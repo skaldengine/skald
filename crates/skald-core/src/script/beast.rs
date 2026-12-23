@@ -1,13 +1,28 @@
 //! Tiere für Skripte: Gangart, Füße, Reiten. Dazu das Sitzen in Fahrzeugen.
 use super::{
+    R,
     access::{V3, attempt, with},
     entity::{Ent, handle, info},
     error::{bad, err},
 };
-use crate::world::Chair;
+use crate::world::{Chair, Wheel};
 use glam::Vec3;
 use mlua::{Table, UserDataFields, UserDataMethods, Value};
 
+/// `nil`: das des Autos, `false`: keines, oder `{ at, tilt, radius, round }`
+fn wheel(v: Value) -> R<Wheel> {
+    match v {
+        Value::Nil | Value::Boolean(true) => Ok(Wheel::Own),
+        Value::Boolean(false) => Ok(Wheel::None),
+        Value::Table(t) => Ok(Wheel::At {
+            at: t.get::<V3>("at")?.0,
+            tilt: t.get::<Option<f32>>("tilt")?.unwrap_or(25.0),
+            radius: t.get::<Option<f32>>("radius")?.unwrap_or(0.18).clamp(0.05, 2.0),
+            round: t.get::<Option<f32>>("round")?.unwrap_or(0.014).clamp(0.003, 0.1),
+        }),
+        _ => bad("e:sit: wheel is false or a table with at, tilt, radius and round"),
+    }
+}
 pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     // "stand", "walk", "amble", "trot", "canter", "gallop", "air", bei anderen Figuren nil
     info(f, "pace", |e| {
@@ -28,14 +43,14 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         let on = on.borrow::<Ent>()?.0;
         attempt(lua, |w| w.mount(t.0, on, seconds.unwrap_or(1.7)).map_err(err))
     });
-    // In ein Ding setzen: { at, yaw, legs = { vor, unter }, out, seconds }
+    // In ein Ding setzen: { at, yaw, legs = { vor, unter }, out, seconds, wheel = { at, tilt, radius, round } }
     m.add_method("sit", |lua, t, (on, o): (mlua::AnyUserData, Option<Table>)| {
         let on = on.borrow::<Ent>()?.0;
         let o = o.map_or_else(|| lua.create_table(), Ok)?;
         for p in o.pairs::<String, Value>() {
             let k = p?.0;
-            if !["at", "yaw", "legs", "out", "seconds"].contains(&k.as_str()) {
-                return bad(format!("e:sit: unknown key '{k}'. Allowed: at, yaw, legs, out, seconds"));
+            if !["at", "yaw", "legs", "out", "seconds", "wheel"].contains(&k.as_str()) {
+                return bad(format!("e:sit: unknown key '{k}'. Allowed: at, yaw, legs, out, seconds, wheel"));
             }
         }
         let chair = Chair {
@@ -44,6 +59,7 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             legs: o.get::<Option<[f32; 2]>>("legs")?.unwrap_or([0.55, 0.30]),
             out: o.get::<Option<V3>>("out")?.map_or(Vec3::NEG_X * 1.4, |v| v.0),
             aim: None,
+            wheel: wheel(o.get("wheel")?)?,
         };
         let seconds = o.get::<Option<f32>>("seconds")?.unwrap_or(0.9);
         attempt(lua, |w| w.sit(t.0, on, chair, seconds).map_err(err))

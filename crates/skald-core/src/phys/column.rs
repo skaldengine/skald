@@ -1,5 +1,5 @@
 //! Senkrecht durch die festen Körper: Wo ist an dieser Stelle Stein, wo Luft?
-use super::{Phys, Stone, layer::group, v};
+use super::{Phys, Stone, Tag, layer::group, v};
 use glam::{Vec2, Vec3};
 use rapier3d::{
     parry::{
@@ -13,18 +13,23 @@ use rapier3d::{
 impl Phys {
     /// Volle Abschnitte (unten, oben) zwischen `bottom` und `top`, ungeordnet. Lose Teile zählen nicht.
     pub fn column(&self, p: Vec2, bottom: f32, top: f32) -> Vec<(f32, f32)> {
+        self.layers(p, bottom, top).into_iter().map(|l| (l.1, l.2)).collect()
+    }
+    /// Dieselben, dazu, zu wem sie gehören
+    pub(super) fn layers(&self, p: Vec2, bottom: f32, top: f32) -> Vec<(Tag, f32, f32)> {
         let f = QueryFilter::only_fixed().groups(group(Group::GROUP_3, Group::GROUP_1));
         let q = self.w.query_pipeline_with_filter(f);
         let line = Aabb::new(v(Vec3::new(p.x, bottom, p.y)), v(Vec3::new(p.x, top, p.y)));
-        let mut out = vec![];
+        let (mut out, mut one) = (vec![], vec![]);
         for (_, c) in q.intersect_aabb_conservative(line) {
-            let at = c.position();
+            let (at, tag) = (c.position(), Tag::of(c.user_data));
             if let Some(m) = c.shape().as_trimesh() {
-                shell(m, |k| m.triangle(k), at, p, bottom, top, &mut out);
-                continue;
+                shell(m, |k| m.triangle(k), at, p, bottom, top, &mut one);
+            } else if let Some(m) = Stone::of(c.shape()) {
+                shell(m, |k| m.triangle(k), at, p, bottom, top, &mut one);
             }
-            if let Some(m) = Stone::of(c.shape()) {
-                shell(m, |k| m.triangle(k), at, p, bottom, top, &mut out);
+            if c.shape().as_trimesh().is_some() || Stone::of(c.shape()).is_some() {
+                out.extend(one.drain(..).map(|(low, high)| (tag, low, high)));
                 continue;
             }
             let cast = |y: f32, d: f32| {
@@ -32,7 +37,7 @@ impl Phys {
                 c.shape().cast_ray(at, &ray, top - bottom, true)
             };
             if let (Some(a), Some(b)) = (cast(top, -1.0), cast(bottom, 1.0)) {
-                out.push((bottom + b, top - a));
+                out.push((tag, bottom + b, top - a));
             }
         }
         out

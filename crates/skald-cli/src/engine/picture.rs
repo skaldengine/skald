@@ -98,6 +98,7 @@ impl Engine {
             v.instances.iter_mut().for_each(|i| i.flags &= !I_UNSEEN);
             w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0], 0);
         }
+        v.cards = w.cards(&v.cam);
         let part = if eye.free() { self.size } else { w.pane_size(0, self.size) };
         v.flat = w.flat_view(eye.free().then_some(&v.cam), 1.0, part);
         v.debug = eye.debug;
@@ -122,8 +123,9 @@ impl Engine {
             let own = (views[0].cam.pos, views[0].cam.target);
             t.view(&mut views[0]);
             if (views[0].cam.pos, views[0].cam.target) != own {
-                // Der Editor sieht sich selbst um
+                // Der Editor sieht sich selbst um, und Bilder in 3D drehen sich zu ihm
                 views.truncate(1);
+                views[0].cards = self.game.world.borrow().cards(&views[0].cam);
             }
         }
         // Bild für einen Spielstand: entsteht nebenher, sobald wieder die Ansicht des Spiels zu sehen ist
@@ -156,6 +158,7 @@ impl Engine {
                 true => View { flat: w.flat_view(None, 1.0, w.pane_size(k, self.size)), ..flat_like(first, w.cam) },
                 false => w.view(&self.r.res.mesh_ids, &self.slots.map),
             };
+            v.cards = w.cards(&v.cam);
             w.look_through(k);
             (v.debug, v.cut) = (first.debug, v.cut || first.cut);
             v

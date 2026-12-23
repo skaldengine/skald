@@ -192,6 +192,16 @@ fn centimetres_and_z_up_become_metres_and_y_up() {
     assert!((b - a).cross(c - a).y > 0.0, "the triangles are turned inside out");
 }
 #[test]
+fn cameras_look_where_the_file_says() {
+    let eye = "\tNodeAttribute: 30, \"NodeAttribute::\", \"Camera\" {\n\t\tTypeFlags: \"Camera\"\n\t}\n\
+        \tModel: 31, \"Model::Eye\", \"Camera\" {\n\t\tVersion: 232\n\t\tProperties70:  {\n\
+        \t\t\tP: \"Lcl Translation\", \"Lcl Translation\", \"\", \"A\",0,0,200\n\t\t}\n\t}\n";
+    let d = read(eye, "\tC: \"OO\",30,31\n\tC: \"OO\",31,0\n");
+    let c = d.cameras(&d.nodes());
+    assert_eq!((c.len(), c[0].name.as_str()), (1, "Eye"));
+    assert!(near(c[0].pos, [0.0, 2.0, 0.0]) && near(c[0].dir, [1.0, 0.0, 0.0]), "{c:?}");
+}
+#[test]
 fn pictures_start_at_the_top() {
     let d = read("", "");
     let n = board(&d);

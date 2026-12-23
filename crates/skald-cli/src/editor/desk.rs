@@ -149,7 +149,8 @@ impl Desk {
         }
         Ok(())
     }
-    /// Dateien sind anders. Szenen, Prefabs, Materialien, Länder und Strecken führt der Editor selbst nach
+    /// Dateien sind anders. Szenen, Prefabs, Materialien, Länder und Strecken führt der Editor selbst nach, Bilder in 2D,
+    /// wenn ihr Text bei ihm offen ist
     fn changed(&mut self) {
         let files = std::mem::take(&mut self.dev.changed);
         self.shell.ed.disk_changed();
@@ -158,7 +159,12 @@ impl Desk {
             ["scenes", "prefabs", "materials", "cutscenes", "lands", "tracks"].into_iter().any(inside)
                 || p.ends_with("materials.toml")
         };
-        if self.dev.still && !files.iter().all(own) {
+        let docs = &self.shell.ed.docs.p;
+        let sprite = |p: &PathBuf| {
+            let rel = p.strip_prefix(docs.game()).ok().map(|r| r.to_string_lossy().replace('\\', "/"));
+            rel.is_some_and(|r| r.starts_with("sprites/") && docs.root(&r).is_some())
+        };
+        if self.dev.still && !files.iter().all(|p| own(p) || sprite(p)) {
             self.rebuild();
         }
         self.busy = 60;

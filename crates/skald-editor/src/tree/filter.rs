@@ -31,6 +31,8 @@ pub const KINDS: &[(&str, &str)] = &[
     ("spline", "Roads, paths and lines"),
     ("region", "Regions"),
     ("map", "Tiles"),
+    ("compute", "Steps with a memory"),
+    ("screen", "Steps over the picture"),
 ];
 /// Zustände: Wort, Anzeige
 const STATES: &[(&str, &str)] = &[

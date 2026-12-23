@@ -58,6 +58,12 @@ pub enum Stir {
         area: f32,
         left: f32,
     },
+    /// Etwas hat Risse bekommen und hält noch
+    Crack {
+        who: u32,
+        pos: Vec3,
+        area: f32,
+    },
     /// Stoff ist gerissen
     Rip {
         who: u32,

@@ -1,6 +1,9 @@
 //! Das Bild eines Dings: welches, in welcher Bewegung, und was gerade mit ihm geschieht.
-use super::{Drawn, puppet::place};
-use crate::world::{Event, World};
+use super::{
+    Drawn,
+    puppet::{place, stand},
+};
+use crate::world::{DRAWN, Event, World};
 use anyhow::{Context, Result};
 use glam::Vec2;
 use skald_scene::flat2d::{
@@ -81,12 +84,18 @@ fn clip(d: &Drawn, name: &str) -> Result<usize> {
 
 impl World {
     /// Bewegungen weiterspielen. Ihre Ereignisse heißen im Skript wie die von Figuren: `anim` und `done`
-    pub(super) fn play_sprites(&mut self) {
+    pub(crate) fn play_sprites(&mut self) {
         let dt = self.dt;
-        let texels = self.flat.as_ref().map_or(16.0, |p| p.desc.canvas.texels);
+        let (texels, flat) = (self.texels2(), self.is_flat());
         let events = &mut self.events;
-        for e in &mut self.entities {
-            let at = e.sprite.as_ref().filter(|s| s.rig.is_some()).map(|s| place(e, s, texels, Vec2::ZERO));
+        let mut k = 0;
+        while let Some(i) = self.entities.next(k, DRAWN) {
+            k = i + 1;
+            let e = &mut self.entities[i];
+            let at = e.sprite.as_ref().filter(|s| s.rig.is_some()).map(|s| match flat {
+                true => place(e, s, texels, Vec2::ZERO),
+                false => stand(e, s, texels),
+            });
             let Some(s) = e.sprite.as_deref_mut() else { continue };
             let id = e.id;
             let mut tell = |clip: &str, what: &str| {

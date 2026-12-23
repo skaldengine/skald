@@ -19,6 +19,7 @@ mod flat;
 mod flat_map;
 mod flat_puppet;
 mod flat_thing;
+mod flight;
 mod game;
 mod guide;
 mod held;

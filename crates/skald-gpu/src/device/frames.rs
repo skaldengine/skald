@@ -20,6 +20,8 @@ pub struct FrameData {
     pub(crate) lanes: Lanes,
     pub(crate) queries: vk::QueryPool,
     pub(crate) ring: Buffer,
+    /// Weitere Stücke, wenn der Ring nicht reicht, siehe `cmd/data.rs`
+    pub(crate) more: Vec<Buffer>,
     pub(crate) value: u64,
     pub(crate) scopes: Vec<(String, u32, u32)>,
     garbage: Vec<Garbage>,
@@ -40,7 +42,7 @@ impl FrameData {
             )?;
             gpu.dev.reset_query_pool(queries, 0, MAX_QUERIES);
             let ring = gpu.buffer("frame ring", RING, MemoryLocation::CpuToGpu)?;
-            Ok(Self { pool, lanes, queries, ring, value: 0, scopes: vec![], garbage: vec![] })
+            Ok(Self { pool, lanes, queries, ring, more: vec![], value: 0, scopes: vec![], garbage: vec![] })
         }
     }
     /// Zeiten des fertigen Bildes und seine ganze Dauer in Millisekunden. `None`: Die Karte hat keine geliefert.
@@ -106,7 +108,6 @@ impl Gpu {
         let old = std::mem::take(&mut f.garbage);
         // Neuer Müll gehört zu allen bisher abgeschickten Frames und wird erst in FRAMES Runden frei.
         f.garbage = std::mem::take(&mut *self.garbage.lock());
-        self.ring_pos.store(0, Ordering::Relaxed);
         drop(f);
         self.collect(old);
         Ok(idx)

@@ -13,6 +13,8 @@ const PAGES: &[(&str, &str)] = &[
     (include_str!("../../../../docs/en/transparency.md"), ""),
     (include_str!("../../../../docs/en/weather.md"), ""),
     (include_str!("../../../../docs/en/physics.md"), "physics"),
+    (include_str!("../../../../docs/en/shaders.md"), ""),
+    (include_str!("../../../../docs/en/planes.md"), "plane"),
 ];
 /// Überschriften ohne Schlüssel darin
 const NAMED: &[(&str, &str)] =
@@ -108,12 +110,16 @@ mod tests {
         has("light", "target", "Instead of dir");
         has("entity", "light.kelvin", "candle");
         has("entity", "boat.bow", "barge");
+        has("entity", "plane.stall", "carry");
         has("water", "sim.rough", "Friction");
         has("water", "swell.spread", "criss-cross");
         has("rope", "link", "between two joints");
         has("joint", "limit", "metres for sliders");
         has("volume", "swirl", "upright axis");
         has("vehicle", "grip", "tyres");
+        has("compute", "rate", "Steps per second");
+        has("screen", "at", "before upscaling");
+        has("screen", "strength", "costs nothing");
         has("cloth", "settle", "already been hanging");
     }
 }

@@ -4,6 +4,7 @@
 mod breakables;
 mod cooker;
 mod faces;
+mod grasp;
 mod held;
 mod needs;
 mod speech;
@@ -11,8 +12,9 @@ mod tables;
 mod upload;
 mod volumes;
 
-pub use cooker::{Cooker, Take, shard_name, voice_name};
+pub use cooker::{Cooker, ShardNames, Take, shard_name, voice_name};
 pub use faces::Surface;
+pub use grasp::Grasps;
 pub use needs::Needs;
 pub use skald_scene::Height;
 pub use skald_ui::{BuildInfo, Folder, GameInfo, Load, MaxSize, Split, Unsaved};

@@ -6,6 +6,7 @@ use super::{
     feet::Plant,
     hands::{Muzzle, Reach, Stock},
     inertia::{Inertia, Off},
+    rail::{Arm, Rail},
     source::Drive,
 };
 use anyhow::Result;
@@ -36,6 +37,7 @@ pub(super) struct Hold {
     pub w: f32,
     pub goal: f32,
     pub fade: f32,
+    pub rail: Rail,
 }
 #[derive(Clone)]
 pub struct Motion {
@@ -137,15 +139,18 @@ impl Motion {
     pub fn reach(&mut self, k: usize, to: Option<Reach>, fade: f32) {
         let fade = fade.max(0.01);
         match (to, &mut self.hold[k]) {
-            (Some(to), h) => *h = Some(Hold { to, w: h.map_or(0.0, |h| h.w), goal: to.w, fade }),
+            (Some(to), h) => {
+                let (w, rail) = h.map_or((0.0, Rail::default()), |h| (h.w, h.rail));
+                *h = Some(Hold { to, w, goal: to.w, fade, rail })
+            }
             (None, Some(h)) => (h.goal, h.fade) = (0.0, fade),
             _ => {}
         }
     }
     /// Das Ziel einer geführten Hand ist weitergezogen. `false`: Sie wurde losgelassen
-    pub fn lead(&mut self, k: usize, pos: Vec3, rot: Option<glam::Quat>) -> bool {
+    pub fn lead(&mut self, k: usize, pos: Vec3, rot: Option<glam::Quat>, bar: Option<Vec3>) -> bool {
         let Some(h) = self.hold[k].as_mut().filter(|h| h.goal > 0.0) else { return false };
-        (h.to.pos, h.to.rot) = (pos, rot);
+        (h.to.pos, h.to.rot, h.to.bar) = (pos, rot, bar);
         true
     }
     /// Führt ein Skript gerade eine Hand?
@@ -156,14 +161,19 @@ impl Motion {
     pub fn grip(&mut self, at: Option<Vec3>, aim: Option<Muzzle>) {
         self.stock.set(at, aim);
     }
-    pub(super) fn holding(&mut self, k: usize, dt: f32) -> Option<Reach> {
+    /// Ziel einer geführten Hand in diesem Bild, und ob sie dort zufasst
+    pub(super) fn holding(&mut self, k: usize, arm: &Arm, dt: f32) -> Option<(Reach, bool)> {
         let h = self.hold[k].as_mut()?;
         h.w += (h.goal - h.w).clamp(-dt / h.fade, dt / h.fade);
-        let r = Reach { w: smooth(h.w), ..h.to };
+        let (mut r, mut firm) = (Reach { w: smooth(h.w), ..h.to }, true);
+        if let Some(end) = h.to.bar {
+            let (pos, rot, w) = h.rail.go([h.to.pos, end], arm, dt);
+            (r.pos, r.rot, r.w, firm) = (pos, h.to.rot.or(Some(rot)), r.w * w, h.rail.firm());
+        }
         if h.w <= 0.0 && h.goal <= 0.0 {
             self.hold[k] = None;
         }
-        Some(r)
+        Some((r, firm))
     }
     /// Führt gerade eine Quelle die Figur?
     pub(super) fn led(&self) -> bool {
@@ -187,7 +197,10 @@ impl Motion {
         self.sim.pos += by;
         self.stood = [None; 2];
         self.plants.iter_mut().for_each(|p| p.shift(by));
-        self.hold.iter_mut().flatten().for_each(|h| h.to.pos += by);
+        self.hold.iter_mut().flatten().for_each(|h| {
+            h.to.pos += by;
+            h.to.bar.iter_mut().for_each(|b| *b += by);
+        });
     }
     pub fn ride(&mut self, carry: &dyn Fn(Vec3) -> Vec3, turn: f32) {
         self.plants.iter_mut().for_each(|p| p.ride(carry));

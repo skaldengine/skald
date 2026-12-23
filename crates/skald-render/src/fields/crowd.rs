@@ -2,7 +2,7 @@
 //! und wohin, alles dazwischen rechnet die Karte. Strahlen sehen davon nichts: Hierher gehört nur, was weit weg ist.
 use super::{
     BLOCK, next,
-    store::{FieldGpu, KindGpu, bare},
+    store::{FieldGpu, KindGpu, bare, widest},
 };
 use crate::{
     own::{Owned, flags},
@@ -178,6 +178,7 @@ impl Herd {
             part: c.part,
             was: c.was,
             time: c.time,
+            reach: widest(&h.kinds),
             paints: if h.paints.is_empty() { 0 } else { cmd.data(&h.paints) },
             ..Zeroable::zeroed()
         }))

@@ -78,7 +78,7 @@ struct Field {
     uint rt;
     float least; // so hoch liegt echter Schnee mindestens
     float fewer; // Anteil, der auf schwachen Karten fehlt
-    uint pad;
+    float reach; // so weit verschiebt ein Shader des Spiels die Ecken höchstens
     Walker* walkers; // statt seeds, wenn die Kopien gehen
     Gait* gaits;
     float part; // Anteil des Wegs in diesem Bild

@@ -1,6 +1,7 @@
 //! Lenkrad, Mensch am Steuer, Wischer und Leuchten: eigene Dinge, die am Auto hängen.
 use super::wipers::Wipers;
 use crate::{
+    anim::Rim,
     scene::{Kind, LightDesc},
     world::{Attach, AttachTo, MOST, World},
 };
@@ -53,6 +54,22 @@ fn beam(d: &CarDesc, share: f32) -> LightDesc {
         gap: 0.6,
         fog: 0.6,
         ..Default::default()
+    }
+}
+/// So weit ist das Lenkrad nach rechts gedreht, Bogenmaß
+pub(super) fn turned(d: &CarDesc, car: &Car) -> f32 {
+    car.s.steer / d.steering.lock.to_radians().max(0.01) * d.steering.turns * std::f32::consts::PI
+}
+impl World {
+    /// Das Lenkrad eines Autos in der Welt, wenn jemand auf dem Platz `seat` es vor sich hat
+    pub(crate) fn helm(&self, id: u32, seat: Vec3) -> Option<Rim> {
+        let (v, e) = (self.car(id)?, self.get(id)?);
+        let d = &v.make.desc.cabin;
+        let ahead = !d.wheel.is_empty() && (seat.x - d.at.x).abs() < 0.3 && seat.z > d.at.z;
+        let [radius, round, deep] = ahead.then(|| self.grasps.rim(&d.wheel))??;
+        let (s, q) = (e.scale.x, e.rot * Quat::from_rotation_x(-d.tilt.to_radians()));
+        let at = e.pos + e.rot * d.at * s + q * Vec3::Z * deep * s;
+        Some(Rim { at, q, radius: radius * s, round: round * s, turn: v.wheel_turn() })
     }
 }
 impl Cabin {
@@ -143,7 +160,7 @@ impl Cabin {
         let (pos, rot) = (car.origin(), car.s.rot);
         let on = if car.pedals.brake > 0.02 && car.s.gear >= 0 { 1.0 } else { 0.0 };
         self.warm += (on - self.warm) * 0.45;
-        let turn = car.s.steer / d.steering.lock.to_radians().max(0.01) * d.steering.turns * std::f32::consts::PI;
+        let turn = turned(d, car);
         let [calm, full] = d.lamps.glow;
         let ring = rot * Quat::from_rotation_x(-d.cabin.tilt.to_radians()) * Quat::from_rotation_z(-turn);
         let hidden = self.veil(w, d.cabin.clear);

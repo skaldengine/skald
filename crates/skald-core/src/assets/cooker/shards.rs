@@ -17,6 +17,19 @@ pub(super) fn whole(name: &str) -> Option<&str> {
 pub fn shard_name(model: &str, k: usize) -> String {
     format!("{model}#{k}")
 }
+/// Namen vieler Bruchstücke nacheinander, ohne für jeden neuen Speicher zu holen
+pub struct ShardNames(String, usize);
+impl ShardNames {
+    pub fn new(model: &str) -> Self {
+        Self(format!("{model}#"), model.len() + 1)
+    }
+    pub fn of(&mut self, k: usize) -> &str {
+        use std::fmt::Write;
+        self.0.truncate(self.1);
+        let _ = write!(self.0, "{k}");
+        &self.0
+    }
+}
 
 impl Cooker {
     /// Bruchstücke von `name`. Entstehen, wenn das Modell oder seine Beschreibung sich geändert hat.

@@ -1,8 +1,12 @@
 //! Figuren aus Teilen: jedes Teil dorthin zeichnen, wo sein Knochen gerade ist, und Knochen in der Welt finden.
-use super::{Sprite, paint::pose, view::Easel};
+use super::{
+    Sprite,
+    paint::{pose, spread},
+    view::Easel,
+};
 use crate::world::{Entity, World};
 use anyhow::{Context, Result};
-use glam::{Mat2, Vec2};
+use glam::{Mat2, Vec2, Vec3};
 use skald_render::{Brush, SpriteGpu};
 use skald_scene::flat2d::puppet::{Place, Puppet, Rig};
 
@@ -11,6 +15,11 @@ pub(super) fn place(t: &Entity, s: &Sprite, texels: f32, eye: Vec2) -> [Vec2; 3]
     let (p, k) = (pose(t, s, eye), per_point(s, texels));
     [p.at, p.x * k.x, p.y * k.y]
 }
+/// Dasselbe in einer 3D-Szene, in der Ebene des Bildes ab dem Fußpunkt
+pub(super) fn stand(t: &Entity, s: &Sprite, texels: f32) -> [Vec2; 3] {
+    let k = per_point(s, texels) * spread(t, s);
+    [Vec2::ZERO, Vec2::X * k.x, Vec2::Y * k.y]
+}
 /// Meter je Punkt
 fn per_point(s: &Sprite, texels: f32) -> Vec2 {
     let sheet = &s.drawn.sheet;
@@ -18,14 +27,14 @@ fn per_point(s: &Sprite, texels: f32) -> Vec2 {
     s.desc.size.map_or(own, |w| Vec2::from(w) / Vec2::from(sheet.size))
 }
 /// Ein Teil an seinem Platz: Zelle im Bogen, Mitte und halbe Kanten
-struct Posed {
-    cell: usize,
-    mid: Vec2,
-    ax: Vec2,
-    ay: Vec2,
+pub(super) struct Posed {
+    pub cell: usize,
+    pub mid: Vec2,
+    pub ax: Vec2,
+    pub ay: Vec2,
 }
 /// Alle sichtbaren Teile von hinten nach vorn
-fn posed(s: &Sprite, p: &Puppet, [at, x, y]: [Vec2; 3]) -> Vec<Posed> {
+pub(super) fn posed(s: &Sprite, p: &Puppet, [at, x, y]: [Vec2; 3]) -> Vec<Posed> {
     let (Some(rig), clips) = (&s.rig, &s.drawn.sheet.clips) else { return vec![] };
     let places = rig.places(p, &s.play, clips);
     let world = |v: Vec2| x * v.x + y * v.y;
@@ -86,7 +95,7 @@ fn named<'a>(i: Option<usize>, what: &str, n: &str, all: impl Iterator<Item = &'
 }
 impl World {
     /// Anfang eines Knochens in der Welt und seine Drehung in Grad gegen die stehende Figur
-    pub fn bone2(&self, id: u32, n: &str) -> Result<(Vec2, f32)> {
+    pub fn bone2(&self, id: u32, n: &str) -> Result<(Vec3, f32)> {
         let e = self.get(id).context("the entity no longer exists")?;
         let s = e.sprite.as_deref().with_context(|| format!("'{}' has no sprite", e.name))?;
         let sheet = &s.drawn.sheet;
@@ -94,12 +103,12 @@ impl World {
             anyhow::bail!("sprite '{}' has no bones, see [bone.name] in docs/en/2d.md", sheet.name)
         };
         let i = named(p.bone(n), "bone", n, p.bones.iter().map(|b| &b.name))?;
-        let texels = self.flat.as_ref().map_or(16.0, |p| p.desc.canvas.texels);
-        let [at, x, y] = place(e, s, texels, Vec2::ZERO);
+        let texels = self.texels2();
+        let [at, x, y] = if self.is_flat() { place(e, s, texels, Vec2::ZERO) } else { stand(e, s, texels) };
         let b: Place = rig.places(p, &s.play, &sheet.clips)[i];
         let turned = b.m * Vec2::X;
         let turned = x * turned.x + y * turned.y;
-        Ok((at + x * b.at.x + y * b.at.y, x.angle_to(turned).to_degrees()))
+        Ok((self.off(e, s, at + x * b.at.x + y * b.at.y), x.angle_to(turned).to_degrees()))
     }
     /// Einen Knochen zusätzlich drehen, in Grad gegen den Uhrzeiger, wenn die Figur nach rechts schaut
     pub fn turn2(&mut self, id: u32, n: &str, by: f32) -> Result<()> {
@@ -109,7 +118,11 @@ impl World {
         Ok(())
     }
     /// Wohin die Glieder aus `[reach.<n>]` greifen, `None`: wieder wie in der Bewegung
-    pub fn reach2(&mut self, id: u32, n: &str, to: Option<Vec2>) -> Result<()> {
+    pub fn reach2(&mut self, id: u32, n: &str, to: Option<Vec3>) -> Result<()> {
+        let to = to.map(|p| match self.get(id).and_then(|e| Some((e, e.sprite.as_deref()?))) {
+            Some((e, s)) => self.onto(e, s, p),
+            None => p.truncate(),
+        });
         let Some(e) = self.get_mut(id) else { return Ok(()) };
         let (p, rig) = figure(e)?;
         let i = p.reaches.iter().position(|r| r.name == n);

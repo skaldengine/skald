@@ -80,7 +80,6 @@ pub struct Gpu {
     pub(crate) frames: Vec<Mutex<FrameData>>,
     pub(crate) frame: AtomicU64,
     pub(crate) garbage: Bin,
-    pub(crate) ring_pos: AtomicU64,
     /// Zeiten des zuletzt fertigen Frames in Millisekunden.
     pub timings: Mutex<Vec<(String, f32)>>,
     /// Vom ersten bis zum letzten Abschnitt dieses Bildes in µs. Läuft etwas nebenher, ist es weniger als die Summe
@@ -157,7 +156,6 @@ impl Gpu {
             frames: vec![],
             frame: AtomicU64::new(0),
             garbage: Bin::default(),
-            ring_pos: AtomicU64::new(0),
             timings: Mutex::new(vec![]),
             span: AtomicU64::new(0),
             waited: AtomicU64::new(0),

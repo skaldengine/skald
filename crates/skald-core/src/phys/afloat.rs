@@ -64,3 +64,21 @@ fn a_boat_stays_upright_under_a_passenger_and_follows_its_rudder() {
     let fore = place(&p).1 * Vec3::NEG_Z;
     assert!(fore.x > 0.3 && fore.y.abs() < 0.3, "{fore}");
 }
+#[test]
+fn a_fast_hull_lifts_itself_out_and_skims() {
+    let run = |skim: f32| {
+        let mut p = Phys::default();
+        let d = BoatDesc { size: [6.0, 2.0, 1.0], mass: 900.0, speed: 20.0, accel: 5.0, skim, ..Default::default() };
+        p.launch(1, &d, Vec3::ZERO, Quat::IDENTITY, 1.0).unwrap();
+        drift(&mut p, 3.0, Vec3::ZERO);
+        p.helm(1).unwrap().power = 1.0;
+        drift(&mut p, 25.0, Vec3::ZERO);
+        let (at, q) = place(&p);
+        assert!((q * Vec3::Y).y > 0.9, "skim {skim}: it turned over");
+        (-p.velocity(1).unwrap().0.z, at.y)
+    };
+    let (slow, deep) = run(0.0);
+    let (fast, high) = run(1.0);
+    assert!(fast > 15.0 && fast > slow + 3.0, "{slow} without, {fast} with");
+    assert!(high > deep + 0.03, "{deep} without, {high} with");
+}

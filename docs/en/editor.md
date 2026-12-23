@@ -44,7 +44,7 @@ Ctrl+P searches commands, things of the scene, models, materials, sounds, settin
 
 The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
 
-The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. Signs in the picture stand for what has no model, a click on one selects it.
+The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. *Shaders of the game* adds a [`[[screen]]` or `[[compute]]`](shaders.md#the-whole-picture) with a shader from `shaders/` that the scene does not use yet; it stands at the top of the outline, with a field for each of its values. Signs in the picture stand for what has no model, a click on one selects it.
 
 Ropes, cloth, wheels and volumes follow every change while you edit. During play, wind and other volumes and the values of vehicles can be changed too, the rest counts from the next start.
 
@@ -208,6 +208,8 @@ A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 
 **Tiles** (T): choose a tile on the left of the picture and drag. Shift erases, Ctrl + click takes the tile below the mouse, Escape takes a stroke back. The three buttons paint tile by tile, a rectangle, or everything that is connected. Signs that stand for a [prefab](2d.md#tiles) are in the same list. Painting beyond the edge makes the map larger to every side. What is written are the `rows` of the `[[map]]`, the way you would type them. The plus makes a new map, on the layer of the present one. A map with a `file` is changed in that file.
 
 Below the tiles are the layers, the front one first: the eye sets `visible`, the arrows change the order, a click selects one and paints on its first map, the plus adds one in front, behind or beside the game.
+
+**Pictures and figures**: the panel *Files* opens `sprites/<name>.toml` with fields for the sheet, its clips and, for a [figure of parts](2d.md#figures-of-parts-and-bones), every bone, part, reach and motion. Where another bone or motion is wanted, you choose from those of the file. A motion has a line for each bone under *Turn*, *Move* and *Grow*, the turns as curves whose points you drag. The slider above them holds the figures of the scene at that second, the button beside it plays the motion over and over. Changes are in the picture at once, before you save.
 
 ## Play
 

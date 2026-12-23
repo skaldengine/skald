@@ -31,4 +31,20 @@ pub struct Chair {
     pub out: Vec3,
     /// Beide Hände an der Waffe, die in diese Richtung der Welt zeigt. Sonst liegen sie am Lenkrad
     pub aim: Option<Vec3>,
+    pub wheel: Wheel,
+}
+/// Woran die Hände lenken
+#[derive(Clone, Copy, Debug, Default)]
+pub enum Wheel {
+    /// Am Lenkrad des Autos, wenn der Sitz dahinter liegt
+    #[default]
+    Own,
+    None,
+    /// Mitte in den Achsen des Dings, Neigung in Grad, Radius bis zur Mitte des Kranzes und der des Kranzes
+    At {
+        at: Vec3,
+        tilt: f32,
+        radius: f32,
+        round: f32,
+    },
 }

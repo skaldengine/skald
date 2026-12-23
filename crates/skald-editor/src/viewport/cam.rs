@@ -22,7 +22,8 @@ impl Cam {
     pub fn looking(pos: Vec3, target: Vec3, fov: f32) -> Self {
         let d = target - pos;
         let n = d.normalize_or(Vec3::NEG_Z);
-        let yaw = (-n.x).atan2(-n.z).to_degrees();
+        // Genau senkrecht gibt es keine Himmelsrichtung, dort liegt −z im Bild oben, siehe Camera::view
+        let yaw = if n.x.hypot(n.z) < 1e-5 { 0.0 } else { (-n.x).atan2(-n.z).to_degrees() };
         Self { pos, yaw, pitch: n.y.clamp(-1.0, 1.0).asin().to_degrees(), fov, dist: d.length().max(0.5) }
     }
     pub fn rot(&self) -> Quat {

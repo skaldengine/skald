@@ -265,10 +265,12 @@ end)
 
 | | |
 |---|---|
-| `e:sit(thing, o)` | `at`: middle of the seat, in metres from the origin of the thing. `yaw`: where the seat faces, 0 = ahead. `legs`: the feet are this far in front of it and below it. `out`: where the character stands after getting out. `seconds`: how long it takes, 0.9, 0 = at once. Ends with the event `done` and `clip = "mount"`. From one seat to another of the same thing takes no time. |
+| `e:sit(thing, o)` | `at`: middle of the seat, in metres from the origin of the thing. `yaw`: where the seat faces, 0 = ahead. `legs`: the feet are this far in front of it and below it. `out`: where the character stands after getting out. `wheel`: see below. `seconds`: how long it takes, 0.9, 0 = at once. Ends with the event `done` and `clip = "mount"`. From one seat to another of the same thing takes no time. |
 | `e:sit_aim(dir)` | The hands hold the weapon in this direction instead of the steering wheel. nil = back to the wheel. |
 | `e:dismount(seconds, side)` | Gets out, `"left"` or `"right"`. Ends with `clip = "dismount"`. |
 | `e.mounted`, `e.seated` | The thing, and 0 = beside it to 1 = sits. As with [animals](beasts.md#riding). |
+
+Whoever sits behind the `cabin.wheel` of a car holds it: the hands turn with the rim, take a new grip one after the other when the wheel goes further, and the fingers close around it. How big and thick the rim is, is measured on the model. On other seats the hands lie on the thighs. Anything else that is steered gets `wheel = { at = v3(0, 0.9, -0.5), tilt = 25, radius = 0.18, round = 0.014 }`: the middle in the axes of the thing, degrees it leans forward, radius of the rim and of the tube it is made of. `wheel = false` means there is nothing to hold.
 
 One seat holds one character; `e:sit` reports an error if somebody is there. Whoever sits does not collide and is not pushed. The [senses](ai.md#senses) of others see them as if the thing around them were open, and they see out of it. The car itself does not know who drives it: a script sets the pedals.
 

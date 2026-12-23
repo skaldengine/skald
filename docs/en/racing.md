@@ -42,8 +42,9 @@ kind = "rail"
 | `verge` | `"grass"` | Surface beside it |
 | `shoulder`, `blend` | 2.5, 20 | |
 | `height` | that of the game | Height map the road lies on, the same as in the scene |
-| `start` | 0 | Start and finish |
-| `reverse` | false | Drive it the other way round |
+| `start` | 0 | Metres along the line: start and finish of a lap, the start of a stage |
+| `finish` | 0 | Stages only: the finish lies this many metres before the end of the road. The rest is for slowing down, 150 is enough for most cars. Drivers stop there |
+| `reverse` | false | Drive it the other way round. On a stage `start` and `finish` then count from the other ends |
 | `sectors` | 3 | Number, or a list of metres |
 | `[grid]` | | `slots` 12, `gap` 8 (m between two rows), `lanes` 2 |
 | `[lines]` | | `edge` 0.12 (width of the white line), `middle` `"none"` (`none`, `dashed`, `solid`), `rubber` 0.7 (dark line of tyres, 0 to 1) |

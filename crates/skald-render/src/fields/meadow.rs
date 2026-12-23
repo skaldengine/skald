@@ -6,7 +6,7 @@ mod tests;
 use super::{
     BLOCK, Seed, ball, largest, next,
     run::Run,
-    store::{FieldGpu, KindGpu, bare},
+    store::{FieldGpu, KindGpu, bare, widest},
 };
 use crate::{I_WIND, View, res::Resources};
 use anyhow::Result;
@@ -181,16 +181,20 @@ impl Soil {
     fn follow(&mut self, cmd: &Cmd, gpu: &Gpu) -> Result<()> {
         if self.card.as_ref().is_none_or(|c| c.room < self.top) {
             let room = self.top.next_power_of_two().max(1024);
-            let seeds = gpu.gpu_buffer("plants", room as u64 * (BLOCK * size_of::<Seed>()) as u64)?;
-            let balls = gpu.gpu_buffer("plant blocks", room as u64 * size_of::<[f32; 4]>() as u64)?;
-            let fars = gpu.gpu_buffer("plant reaches", room as u64 * size_of::<f32>() as u64)?;
+            let (seed, ball, far) = ((BLOCK * size_of::<Seed>()) as u64, size_of::<[f32; 4]>() as u64, 4);
+            let seeds = gpu.gpu_buffer("plants", room as u64 * seed)?;
+            let balls = gpu.gpu_buffer("plant blocks", room as u64 * ball)?;
+            let fars = gpu.gpu_buffer("plant reaches", room as u64 * far)?;
+            // Was schon da ist, zieht auf der Karte um. Auf allen anderen Plätzen steht nichts, bis etwas hinkommt
+            cmd.barrier();
+            let had = self.card.take().map_or(0, |c| {
+                cmd.copy_buffer(&c.seeds, 0, &seeds, 0, c.room as u64 * seed);
+                cmd.copy_buffer(&c.balls, 0, &balls, 0, c.room as u64 * ball);
+                cmd.copy_buffer(&c.fars, 0, &fars, 0, c.room as u64 * far);
+                c.room
+            });
+            cmd.upload(&balls, had as u64 * ball, &vec![NOTHING; (room - had) as usize]);
             self.card = Some(Card { seeds, balls, fars, room });
-            // Der neue Speicher ist leer: noch einmal alles, bis dahin sind die Plätze unsichtbar
-            self.open.extend(self.free.iter().map(|s| (*s, None)));
-            for (k, b) in &self.beds {
-                self.open.extend(b.slots.iter().enumerate().map(|(i, s)| (*s, Some((*k, i as u32)))));
-            }
-            cmd.upload(&self.card.as_ref().unwrap().balls, 0, &vec![NOTHING; self.top as usize]);
         }
         let Some(Card { seeds, balls, fars, .. }) = &self.card else { return Ok(()) };
         if self.open.is_empty() {
@@ -269,6 +273,7 @@ impl Growth {
             block_count: soil.top,
             snow: self.snow,
             least: v.snow_least,
+            reach: widest(&kinds),
             ..Zeroable::zeroed()
         }))
     }

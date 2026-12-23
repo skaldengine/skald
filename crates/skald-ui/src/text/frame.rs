@@ -1,7 +1,7 @@
 //! Rahmen: verschieben, drehen, vergrößern, ausschneiden und ausblenden, was darin gezeichnet wird. Als Tafel steht ein
 //! Rahmen in der Welt, wird mit der Entfernung kleiner und verschwindet hinter Wänden.
 use crate::ui::Ui;
-use glam::{Mat3, Mat4, Vec2, Vec3};
+use glam::{Mat3, Vec2, Vec3};
 use skald_render::{Camera, UiFrame, View};
 
 /// Eine Tafel in der Welt
@@ -118,7 +118,7 @@ impl Ui {
         let k = self.frames.scale;
         let half = Vec2::new(pane[2], pane[3]) * 0.5 * k;
         let mid = Vec2::new(pane[0], pane[1]) * k + half;
-        let look = view_of(&v.cam);
+        let look = v.cam.view();
         let far = half.y / (v.cam.fov.to_radians() * 0.5).tan();
         // Aus Sichtraum auf den Schirm: (x, y, z) → Bildpunkt mal Tiefe, Tiefe
         let lens =
@@ -150,12 +150,6 @@ impl Ui {
             clip: f.clip.map(|c| c * k),
         }
     }
-}
-/// Dieselbe Sicht wie im Renderer, mit Rollen
-fn view_of(c: &Camera) -> Mat4 {
-    let ahead = (c.target - c.pos).normalize_or(Vec3::NEG_Z);
-    let up = Mat4::from_axis_angle(ahead, c.roll.to_radians()).transform_vector3(Vec3::Y);
-    Mat4::look_at_rh(c.pos, c.target, up)
 }
 
 #[cfg(test)]
