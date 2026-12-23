@@ -47,6 +47,7 @@ impl Field {
             }
         });
     }
+    #[inline]
     pub fn at(&self, i: isize, j: isize) -> f32 {
         let m = self.n as isize - 1;
         self.v[j.clamp(0, m) as usize * self.n + i.clamp(0, m) as usize]
@@ -56,10 +57,12 @@ impl Field {
         let u = ((p - self.lo) / self.step).round().clamp(Vec2::ZERO, Vec2::splat((self.n - 1) as f32));
         (u.x as usize, u.y as usize)
     }
+    #[inline]
     pub fn covers(&self, p: Vec2) -> bool {
         p.min_element() >= self.lo && p.max_element() <= self.hi()
     }
     /// Gerade zwischen vier Punkten
+    #[inline]
     pub fn linear(&self, p: Vec2) -> f32 {
         let (i, j, t) = self.part(p);
         let r = |j: isize| {
@@ -70,6 +73,7 @@ impl Field {
         a + (b - a) * t.y
     }
     /// Glatte Fläche durch alle Punkte (Catmull-Rom): Nahe an der Kamera sieht niemand das grobe Raster
+    #[inline]
     pub fn cubic(&self, p: Vec2) -> f32 {
         let (i, j, t) = self.part(p);
         let w = |t: f32| {
@@ -89,6 +93,7 @@ impl Field {
         }
         (0..4).map(|b| (0..4).map(|a| self.at(i + a - 1, j + b - 1) * u[a as usize]).sum::<f32>() * v[b as usize]).sum()
     }
+    #[inline]
     fn part(&self, p: Vec2) -> (isize, isize, Vec2) {
         let u = ((p - self.lo) / self.step).clamp(Vec2::ZERO, Vec2::splat((self.n - 1) as f32));
         let c = u.floor().min(Vec2::splat((self.n - 2) as f32));

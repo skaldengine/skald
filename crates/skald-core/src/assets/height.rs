@@ -78,6 +78,7 @@ impl Height {
             None => self.tiles.first().map_or(Source::Nothing, |t| Source::Tile(t)),
         }
     }
+    #[inline]
     pub fn at(&self, x: f32, z: f32) -> f32 {
         match self.source(x, z) {
             Source::Tile(t) => t.at(x, z),
@@ -115,10 +116,12 @@ enum Source<'a> {
     Nothing,
 }
 impl Tile {
+    #[inline]
     fn covers(&self, x: f32, z: f32) -> bool {
         let w = self.step * (self.n - 1) as f32;
         (self.x..=self.x + w).contains(&x) && (self.z..=self.z + w).contains(&z)
     }
+    #[inline]
     fn at(&self, x: f32, z: f32) -> f32 {
         let m = (self.n - 1) as f32 - 0.001;
         let (u, v) = (((x - self.x) / self.step).clamp(0.0, m), ((z - self.z) / self.step).clamp(0.0, m));
