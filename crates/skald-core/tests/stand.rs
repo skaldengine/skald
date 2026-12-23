@@ -1,7 +1,7 @@
 //! Speichern und Laden: Steht nach dem Laden alles so da wie beim Speichern?
 mod hilfe;
 
-use hilfe::{game, run};
+use hilfe::{game, puppe, run};
 use skald_core::{assets::Assets, script::Game};
 
 /// Dasselbe Spiel aus seinem Spielstand
@@ -82,4 +82,19 @@ fn doors_stay_open_and_locked() {
     run(&mut g, &a, 90);
     let e = pose(&g);
     assert!(e.w_axis.truncate().distance(glam::Vec3::Y) < 1e-3 && e.x_axis.x > 0.999, "{e:?}");
+}
+#[test]
+fn a_figure_of_parts_keeps_what_a_script_did_to_it() {
+    let scene = "[canvas]\n[[entity]]\nname = \"doll\"\nsprite = { image = \"doll\" }\n";
+    let a = game("stand_puppe", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);
+    puppe::doll(&a);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let change = "local d = world:find('doll'); d:turn('arm', 40); d:reach('aim', v3(1, 2, 0)); d:part('leg', false)";
+    g.eval(&format!("{change}; d:part('arm', 'glove'); d:play('walk'); d:play('breathe')")).unwrap();
+    run(&mut g, &a, 5);
+    let want = "walk | arm=40 | aim=1,2 | arm=glove leg= | breathe";
+    assert_eq!(puppe::state(&g, "doll"), want);
+    let mut g = again(&g, &a);
+    run(&mut g, &a, 5);
+    assert_eq!(puppe::state(&g, "doll"), want);
 }

@@ -13,7 +13,7 @@ save.checkpoint("Bridge")    -- the same for save.retry()
 In a save are:
 
 - `store`, and with it [facts, quests and belongings](quests.md)
-- every entity of the scene whose position, rotation, scale, visibility, glow, light, fire, tint, model, collider or attachment differs from the scene file, and those that are gone. In a 2D scene also its picture, the clip it shows, and whether it is flipped
+- every entity of the scene whose position, rotation, scale, visibility, glow, light, fire, tint, model, collider or attachment differs from the scene file, and those that are gone. In a 2D scene also its picture, the clip it shows, whether it is flipped, and what a script turned, reached for or swapped on a [figure of parts](2d.md#figures-of-parts-and-bones)
 - tiles of a [map](2d.md#tiles) that a script has changed
 - entities from `world:spawn` with `save = true`
 - [doors of the navigation mesh](ai.md#navdoor): how far they are open, whether they are locked or held open

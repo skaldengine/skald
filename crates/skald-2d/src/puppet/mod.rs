@@ -1,12 +1,14 @@
 //! Figuren aus Teilen: Bilder hängen an Knochen, Bewegungen drehen und schieben die Knochen. Alles in Punkten, y nach
 //! oben, ab dem Fußpunkt. Steht die Figur still, liegt jeder Knochen wie im Text und ist nicht gedreht.
 mod desc;
+mod marks;
 mod motion;
 mod pose;
 mod rig;
 mod sheet;
 
 pub use desc::{Bend, BoneDesc, Ease, MotionDesc, PartDesc, ReachDesc};
+pub use marks::Marks;
 pub use motion::Motion;
 pub use pose::{Local, Place};
 pub use rig::Rig;

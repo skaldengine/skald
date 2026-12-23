@@ -72,12 +72,32 @@ impl Fit {
         }
     }
 }
+/// Was für ein Ding es ist. Jede Art hat nur die Felder, die sie braucht
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Make {
+    Figure,
+    Thing,
+    /// In 2D
+    Picture,
+    /// Ein Bild aus Teilen an Knochen
+    Puppet,
+}
+impl Make {
+    pub const ALL: [Make; 4] = [Make::Figure, Make::Thing, Make::Picture, Make::Puppet];
+    fn of(e: &Entity) -> Self {
+        match &e.sprite {
+            _ if e.char.is_some() => Self::Figure,
+            None => Self::Thing,
+            Some(s) if s.rig.is_some() => Self::Puppet,
+            Some(_) => Self::Picture,
+        }
+    }
+}
 /// Wie eine Sorte Ding auf der Leitung aussieht. Gehört zum Plan mit derselben Nummer
 #[derive(Clone, Debug)]
 pub struct Sort {
     fit: Fit,
-    /// Nur Figuren, oder nur alles andere
-    pub char: bool,
+    pub make: Make,
     pub whom: Whom,
     /// Feld jedes Teils der Engine
     pub parts: [Option<usize>; PARTS],
@@ -88,11 +108,11 @@ pub struct Sort {
 }
 impl Sort {
     pub(super) fn is(&self, e: &Entity) -> bool {
-        self.char == e.char.is_some() && self.fit.is(e)
+        self.make == Make::of(e) && self.fit.is(e)
     }
 }
 impl ThingDesc {
-    pub fn layout(&self, name: &str, fit: Fit, char: bool) -> Result<(Plan, Sort)> {
+    pub fn layout(&self, name: &str, fit: Fit, make: Make) -> Result<(Plan, Sort)> {
         let at = format!("[thing.{name}]");
         ensure!((0.0005..=1.0).contains(&self.step), "{at} step = {}: possible are 0.0005 to 1 m", self.step);
         let mut p = Plan::new(name);
@@ -104,9 +124,9 @@ impl ThingDesc {
             }
         }
         let mut parts = [None; PARTS];
-        for f in F::ALL.iter().filter(|f| f.suits(char)) {
+        for f in F::ALL.iter().filter(|f| f.suits(make)) {
             if self.send.as_ref().is_none_or(|s| s.iter().any(|w| w == f.word())) {
-                parts[*f as usize] = Some(p.add(f.name(), f.kind(self.step, char)));
+                parts[*f as usize] = Some(p.add(f.name(), f.kind(self.step, make)));
             }
         }
         p.drift = parts[F::Pos as usize].zip(parts[F::Vel as usize]);
@@ -118,6 +138,6 @@ impl ThingDesc {
         }
         ensure!(p.fields.len() < 200 && p.cells < 1000, "{at}: too many fields");
         ensure!(self.whom != Whom::Team || team.is_some(), "{at} for = \"team\" needs a field called 'team'");
-        Ok((p, Sort { fit, char, whom: self.whom, parts, own, team }))
+        Ok((p, Sort { fit, make, whom: self.whom, parts, own, team }))
     }
 }

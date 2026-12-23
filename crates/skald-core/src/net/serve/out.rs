@@ -47,7 +47,9 @@ impl Net {
                 let mine = mine.done();
                 let (epoch, Some(c)) = (s.epoch, s.door.conn(k)) else { continue };
                 let rate = c.pace.rate.min(self.rules.desc.budget as f64 * 1000.0) * send;
-                let budget = (rate as usize).saturating_sub(c.backlog() / 4).max(300);
+                let budget = (rate as usize).saturating_sub(c.backlog() / 4);
+                // Was andere sagten, geht von dem ab, was die Leitung schafft
+                let budget = budget.saturating_sub(std::mem::take(&mut s.seats[k].phone.bytes)).max(300);
                 let Some(v) = &mut s.seats[k].view else { continue };
                 for (tag, mut b) in v.pack(&self.stage.shelf, eye, &mine, budget) {
                     b.push(mark(STATE, epoch));

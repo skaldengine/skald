@@ -8,7 +8,11 @@ use skald_drive::{
     track::{Road, TrackDesc, line, mesh},
 };
 use skald_scene::cars::TRACK as PREFIX;
-use std::path::PathBuf;
+use std::{
+    hash::{DefaultHasher, Hash, Hasher},
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 /// Erhöhen, wenn dasselbe `.toml` ein anderes Netz ergibt
 const MAKER: u32 = 6;
@@ -19,13 +23,32 @@ impl Cooker {
         let p = self.game.join(format!("tracks/{}.toml", model.strip_prefix(PREFIX)?));
         p.is_file().then_some(p)
     }
-    pub(super) fn track_key(&self, track: &std::path::Path) -> String {
+    pub(super) fn track_key(&self, track: &Path) -> String {
         let ground = self.track_desc(track).ok().and_then(|d| self.track_ground(&d));
         let all = [Some(self.game.join("surfaces.toml")), ground].into_iter().flatten().filter_map(|p| stamp(&p));
-        format!("-t{MAKER}-{}", all.collect::<Vec<_>>().join("-"))
+        format!("-t{MAKER}-{}{}", all.collect::<Vec<_>>().join("-"), self.open_key(track))
     }
-    fn track_desc(&self, file: &std::path::Path) -> Result<TrackDesc> {
-        TrackDesc::parse(&files::read_to_string(file)?).with_context(|| file.display().to_string())
+    /// Text einer Strecke, die im Editor offen und noch nicht gespeichert ist
+    fn open_text(&self, track: &Path) -> Option<Arc<str>> {
+        self.unsaved.text(&format!("tracks/{}", track.file_name()?.to_str()?))
+    }
+    /// Kennung dieses Textes, leer, wenn gilt, was auf der Platte steht
+    fn open_key(&self, track: &Path) -> String {
+        let of = |t: Arc<str>| {
+            let mut h = DefaultHasher::new();
+            t.hash(&mut h);
+            format!("-{:x}", h.finish())
+        };
+        self.open_text(track).map(of).unwrap_or_default()
+    }
+    /// Dasselbe für ein Modell, das keine Strecke sein muss
+    pub(in crate::assets) fn open_model(&self, model: &str) -> String {
+        self.track_file(model).map(|f| self.open_key(&f)).unwrap_or_default()
+    }
+    fn track_desc(&self, file: &Path) -> Result<TrackDesc> {
+        let own = || files::read_to_string(file);
+        let text = self.open_text(file).map_or_else(own, |t| Ok(t.to_string()))?;
+        TrackDesc::parse(&text).with_context(|| file.display().to_string())
     }
     /// Höhenkarte, auf der die Strecke liegt: ihre eigene oder die des Spiels
     fn track_ground(&self, d: &TrackDesc) -> Option<PathBuf> {
@@ -41,7 +64,7 @@ impl Cooker {
         let road = Road::new(d, all, &|x, z| h.as_ref().map_or(0.0, |h| h.at(x, z)))?;
         Ok((road, h))
     }
-    pub(super) fn raw_track(&self, file: &std::path::Path) -> Result<RawMesh> {
+    pub(super) fn raw_track(&self, file: &Path) -> Result<RawMesh> {
         let d = self.track_desc(file)?;
         let own = files::read_to_string(self.game.join("surfaces.toml")).unwrap_or_default();
         let all = Surfaces::parse(&own).context("surfaces.toml")?;

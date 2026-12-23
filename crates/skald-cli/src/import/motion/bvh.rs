@@ -34,6 +34,7 @@ pub fn parse(text: &str) -> Result<Source> {
     let v: Vec<f32> =
         rest.map(|x| x.parse().with_context(|| format!("'{x}' is not a number"))).collect::<Result<_>>()?;
     ensure!(v.len() >= width, "the file has no frames");
+    ensure!(v.len() / width * joints.len() < 1 << 25, "it has too many joints for its length");
     s.rest = place(&s, &joints, &vec![0.0; width]);
     // Manche Dateien nennen mehr Bilder, als sie haben
     s.frames = v.chunks_exact(width).take(n).map(|v| place(&s, &joints, v)).collect();

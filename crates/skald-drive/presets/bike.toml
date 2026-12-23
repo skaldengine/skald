@@ -1,0 +1,81 @@
+# Unverkleidetes Motorrad der Mittelklasse mit drei Zylindern, samt Fahrer. Je Achse zwei halbe Räder dicht beieinander:
+# Federn, Massen und Lasten gelten für eine Hälfte
+preset = "bike"
+title = "Motorcycle"
+mass = 270
+balance = 0.49
+centre = 0.62
+size = [2.10, 0.78, 1.50]
+clearance = 0.16
+wheelbase = 1.44
+inertia = [44, 34, 15]
+eyes = [0.0, 1.44, 0.05]
+[lean]
+most = 48
+quick = 150
+[front]
+track = 0.04
+radius = 0.300
+width = 0.12
+wheel_mass = 6
+tyre = "bike"
+spring = 9
+damping = [0.4, 0.65]
+bar = 0
+travel = [0.075, 0.05]
+camber = 0.0
+toe = 0.0
+gain = 0.0
+roll_centre = 0.0
+anti = 0.0
+[rear]
+track = 0.04
+radius = 0.315
+width = 0.18
+wheel_mass = 7.5
+tyre = "bike"
+spring = 11
+damping = [0.4, 0.65]
+bar = 0
+travel = [0.075, 0.05]
+camber = 0.0
+toe = 0.0
+gain = 0.0
+roll_centre = 0.0
+anti = 0.5
+[steering]
+lock = 32
+ackermann = 0.0
+caster = 24
+turns = 0.18
+[engine]
+torque = [[1500, 45], [3000, 66], [5000, 80], [7000, 92], [8500, 93], [10000, 85], [11000, 70]]
+idle = 1200
+limit = 10800
+inertia = 0.012
+drag = 11
+sound = "i3"
+loud = 0.85
+rough = 0.45
+[gearbox]
+gears = [2.63, 1.95, 1.59, 1.35, 1.19, 1.08]
+final = 4.85
+reverse = 3.0
+shift = 0.06
+kind = "dual"
+efficiency = 0.93
+[drive]
+layout = "rear"
+split = 0.0
+front = { preload = 60 }
+rear = { power = 1.0, coast = 1.0, preload = 300 }
+[brakes]
+torque = 1150
+balance = 0.68
+hand = 260
+abs = true
+[aero]
+drag = 0.42
+front = 0.0
+rear = 0.0
+draft = 0.35

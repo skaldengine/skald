@@ -1,4 +1,4 @@
-//! Was dieser Rechner zu bieten hat: Bildschirme, Auflösungen, Hochskalierer, Tonausgänge, Namen der Tasten.
+//! Was dieser Rechner zu bieten hat: Bildschirme, Auflösungen, Hochskalierer, Tonausgänge, Mikrofone, Namen der Tasten.
 use crate::{
     input::{Device, button},
     words::{Words, language_name},
@@ -25,6 +25,9 @@ impl Pick {
     pub fn auto() -> Self {
         Self::both("auto", "Automatic", "Automatisch")
     }
+    pub fn off() -> Self {
+        Self::both("off", "Off", "Aus")
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -47,7 +50,10 @@ impl Machine {
             let all = languages.iter().map(|l| Pick::new(&l[..], language_name(l)));
             return std::iter::once(Pick::auto()).chain(all).collect();
         }
-        self.lists.get(source).cloned().unwrap_or_else(|| vec![Pick::auto()])
+        self.lists.get(source).cloned().unwrap_or_else(|| match source {
+            "microphones" => vec![Pick::off(), Pick::auto()],
+            _ => vec![Pick::auto()],
+        })
     }
     pub fn key_name(&self, d: Device, n: &str, playstation: bool, lang: &str) -> String {
         let own = self.keys.get(n).filter(|_| d == Device::Keys).cloned();

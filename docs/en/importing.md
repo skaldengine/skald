@@ -82,7 +82,7 @@ OBJ knows no unit and no axes. The import assumes metres and y up. For a file in
 
 `skald import FOLDER` takes every model and every motion in the folder and the folders below it.
 
-- Each file becomes a model with the name of the file. If two are called the same, the folder goes in front: `b_chair`. `--name pack` puts `pack_` in front of all.
+- Each file becomes a model with the name of the file. If two are called the same, the one further up keeps the name and the other gets its folder in front: `b_chair`. When you import the folder again, every file keeps the name it has. `--name pack` puts `pack_` in front of all.
 - If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`, in this order.
 - Files that only contain animations go into one library, named after the folder or with `--library`. With `--motions` no file brings its model, only its motions, and files without any are skipped.
 - All other options apply to every file. With `--split` each object of each file is a model.
@@ -101,6 +101,21 @@ Changed the model? Import it again, with the same command or just by its name: `
 To forget your changes to a material, delete its section and import again. Sections the import did not write stay untouched, so do materials from games made before Skald remembered its imports.
 
 Where everything came from is written in `imports.toml` in the folder of the game. Keep it in your version control, it is not part of the finished game. Do not edit pictures in `textures/` that come from a model. Give your own version another name and put that into the material.
+
+## Damaged and very large files
+
+A file from the internet cannot be trusted, so every length, number and reference in it is checked before it is used. A damaged file ends with one sentence that says what is wrong. The limits are far above what a game needs:
+
+| | At most |
+|---|---|
+| A file, or all data of a model unpacked | 4 GB |
+| Objects in a file, below each other | 200 000, 1000 |
+| Triangles of one model | 20 million |
+| Objects with `--split` | 5000 |
+| Bones, shapes of a mesh | 256, 1024 |
+| Edge of a picture | 16384 pixels, stored with 4096 |
+| Distance from the origin | 1000 km. Beyond it the unit is wrong, use `--scale` |
+| Length of a motion | One hour |
 
 ## Materials
 

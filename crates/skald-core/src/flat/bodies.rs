@@ -13,6 +13,8 @@ pub struct Body2 {
     /// Nur Läufer
     pub mover: Option<Mover>,
     pub on: bool,
+    /// Über das Netz geführt: Hier steht er nur da, wo ihn der Server hat
+    pub led: bool,
     /// Anteil unter Wasser
     pub wet: f32,
     /// Wer gerade in diesem Auslöser steht
@@ -26,7 +28,7 @@ impl Body2 {
             let m = Mover::new(d.half(scale));
             Mover { corner: d.corner, step: d.step, top_down, ..m }
         });
-        Self { desc: d.clone(), mover, on: true, wet: 0.0, inside: BTreeSet::new(), last: (Vec2::MAX, 0.0) }
+        Self { desc: d.clone(), mover, on: true, led: false, wet: 0.0, inside: BTreeSet::new(), last: (Vec2::MAX, 0.0) }
     }
 }
 /// Drehung in der Bildebene
@@ -69,10 +71,21 @@ impl World {
         if b.on != on {
             b.on = on;
             let (at, a, scale) = (e.pos.truncate(), angle(e.rot), e.scale.truncate());
+            let loose = b.desc.kind == BodyKind::Loose && !b.led;
             match on && b.desc.kind != BodyKind::Trigger {
-                true => p.space.add(id, &b.desc, at, a, scale, b.desc.kind == BodyKind::Loose),
+                true => p.space.add(id, &b.desc, at, a, scale, loose),
                 false => p.space.remove(id),
             }
+        }
+    }
+    /// Bewegt ihn von jetzt an nur der Server, oder wieder er selbst?
+    pub fn lead2(&mut self, id: u32, led: bool) {
+        let Some(b) = self.get_mut(id).and_then(|e| e.body2.as_mut()).filter(|b| b.led != led) else { return };
+        b.led = led;
+        if b.desc.kind == BodyKind::Loose
+            && let Some(p) = &mut self.flat
+        {
+            p.space.set_loose(id, !led);
         }
     }
     pub fn join2(&mut self, j: &JointDesc) -> Result<()> {
@@ -133,7 +146,7 @@ impl World {
         let g = p.desc.canvas.gravity;
         for e in &mut self.entities {
             let (id, scale) = (e.id, e.scale.truncate());
-            let Some(b) = e.body2.as_mut().filter(|b| b.on) else { continue };
+            let Some(b) = e.body2.as_mut().filter(|b| b.on && !b.led) else { continue };
             let (mid, pull) = (b.desc.mid(scale), g * b.desc.gravity);
             let Some(m) = &mut b.mover else { continue };
             (m.half, m.top_down) = (b.desc.half(scale), g == 0.0);

@@ -79,7 +79,8 @@ end
 -- Gestellt wird die Kamera erst nach dem Schritt, wenn das Auto dort ist, wo das Bild es zeigt
 local wants = {}
 on_draw(function()
-    for seat, w in wants do
+    if camera.film then camera.film() end
+    for seat, w in if camera.film then {} else wants do
         if w.car.entity.alive then camera.step(seat, w.car, w.dt) end
     end
     table.clear(wants)
@@ -94,7 +95,9 @@ function D.rumble(car, dt) rumble(input, car, dt) end
 function D.camera(car, dt) wants[D] = { car = car, dt = dt } end
 function D.cut() camera.cut(D) end
 function D.next_view() next_view(D) end
-function D.hud(car, o) require("skald/drive/hud").draw(car, o) end
+function D.hud(car, o)
+    if not camera.film then require("skald/drive/hud").draw(car, o) end
+end
 
 -- Ein Platz: ein Mensch mit eigenem Gerät, eigener Kamera und eigenem Teil des Bildschirms
 local Seat = {}
@@ -130,7 +133,7 @@ function Seat:look(dt)
 end
 function Seat:cut() camera.cut(self) end
 function Seat:hud(o)
-    if not self.e.alive then return end
+    if not self.e.alive or camera.film then return end
     local hud = require("skald/drive/hud")
     hud.pane(self.pane, function(wide, high)
         hud.draw(self.e.car, o, wide, high)

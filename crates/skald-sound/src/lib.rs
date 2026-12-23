@@ -8,6 +8,7 @@ pub mod dsp;
 pub mod look;
 pub mod mixer;
 pub mod synth;
+pub mod talk;
 
 pub use board::{Board, Target};
 pub use clip::{Library, Source};

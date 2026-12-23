@@ -10,7 +10,7 @@ use super::{
     textures::Set,
     vrm,
 };
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use glam::{Mat4, Vec3};
 use skald_asset::RawMesh;
 use skald_read::gltf::{Doc, Node};
@@ -79,16 +79,20 @@ pub fn convert_with(doc: &Doc, name: &str, o: &Opts, only: Option<usize>, names:
         for by in copies(doc, n, only.is_some(), &mut shape.notes)? {
             for p in mesh["primitives"].as_array().map_or(&[][..], |a| a) {
                 scene.add(at, &by, mesh, p, &mut shape)?;
+                ensure!(
+                    shape.mesh.indices.len() < 3 * MOST && shape.mesh.vertices.len() < 3 * MOST,
+                    "'{}' brings the model above {MOST} triangles. Import with --split and place the copies with \
+                     [[place]]",
+                    n.name
+                );
             }
-            ensure!(
-                shape.mesh.indices.len() < 3 * MOST,
-                "'{}' brings the model above {MOST} triangles. Import with --split and place the copies with [[place]]",
-                n.name
-            );
         }
     }
     let Shape { mut mesh, tint, mut notes } = shape;
     ensure!(!mesh.indices.is_empty(), "The file contains no triangles");
+    if let Some(v) = mesh.vertices.iter().find(|v| v.pos.iter().any(|x| x.abs() > FAR)) {
+        bail!("a point lies at {:?}, more than 1000 km away. If the unit is wrong, import with --scale", v.pos);
+    }
     let lift = if rig.human || rig.beast.is_some() { stand(&mut mesh, &mut notes) } else { 0.0 };
     rig.settle(base, lift);
     mesh.bones = rig.bones();
@@ -120,6 +124,9 @@ pub fn convert_with(doc: &Doc, name: &str, o: &Opts, only: Option<usize>, names:
 }
 /// So viele Dreiecke darf ein Modell haben. Mehr entstehen nur aus Abzügen oder aus einer kaputten Datei
 const MOST: usize = 20_000_000;
+
+/// Weiter weg liegt in keinem Modell etwas, und das Aufbereiten nimmt es auch nicht
+const FAR: f32 = 1e6;
 
 /// Lagen, an denen das Netz eines Knotens steht. `alone`: nur das Netz selbst ist gefragt
 fn copies(doc: &Doc, n: &Node, alone: bool, notes: &mut BTreeSet<String>) -> Result<Vec<Mat4>> {

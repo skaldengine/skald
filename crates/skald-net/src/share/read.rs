@@ -82,7 +82,7 @@ impl Mirror {
         Ok(())
     }
     fn full(&mut self, r: &mut Reader, tick: u32, id: u16) -> Got<()> {
-        let p = r.get(8)? as usize;
+        let p = r.get(9)? as usize;
         let plan = self.plans.get(p).ok_or(Bad("kind of entity"))?;
         let kind = r.get(2)?;
         let n = r.small()?;

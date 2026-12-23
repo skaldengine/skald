@@ -165,7 +165,7 @@ mod tests {
         let t = track(&[(0.2, 1.0), (0.4, 3.0)]);
         let at = |x: f32, e| t.at(x, e, None).x;
         assert_eq!([at(0.0, Ease::Smooth), at(1.0, Ease::Smooth)], [1.0, 3.0]);
-        assert_eq!([at(0.3, Ease::Linear), at(0.3, Ease::Step)], [2.0, 1.0]);
+        assert!((at(0.3, Ease::Linear) - 2.0).abs() < 1e-5 && at(0.3, Ease::Step) == 1.0);
     }
     #[test]
     fn events_split_the_clip() {

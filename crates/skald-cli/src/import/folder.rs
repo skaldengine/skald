@@ -1,11 +1,11 @@
 //! Ein ganzer Ordner auf einmal: jede Datei darin unter ihrem eigenen Namen. Eine kaputte hält die anderen nicht auf,
 //! und am Ende steht, was mitkam und was nicht.
-use super::{Opts, one};
+use super::{Opts, one, record};
 use crate::names::slug;
 use anyhow::{Result, ensure};
 use skald_core::files::Workspace;
 use std::{
-    collections::{BTreeMap, BTreeSet, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     path::{Path, PathBuf},
 };
 
@@ -58,12 +58,32 @@ fn walk(dir: &Path, sub: &Path, deep: usize, out: &mut Vec<PathBuf>) {
         }
     }
 }
-/// Was davon gelesen wird und wie es heißt. `front`: davor in jedem Namen
-fn sort(mut all: Vec<PathBuf>, front: Option<&str>) -> Found {
+/// Wie die Dateien beim letzten Mal hießen: Weg im Ordner → Name. Was sich nicht unterscheiden lässt, fehlt
+fn before(dir: &Path, folder: &Path, all: &[PathBuf]) -> Result<HashMap<PathBuf, String>> {
+    let old = record::load(dir)?;
+    let mut by: HashMap<String, Vec<&PathBuf>> = HashMap::new();
+    all.iter().for_each(|p| by.entry(record::way(dir, &folder.join(p))).or_default().push(p));
+    let mut names: HashMap<&str, Vec<&String>> = HashMap::new();
+    old.iter().for_each(|(n, r)| names.entry(r.file.as_str()).or_default().push(n));
+    let mut out = HashMap::new();
+    for (way, files) in &by {
+        let own = names.get(way.as_str()).map_or(&[][..], |n| n);
+        if let ([p], [n]) = (&files[..], own) {
+            out.insert(p.to_path_buf(), n.to_string());
+        }
+    }
+    Ok(out)
+}
+/// Was davon gelesen wird und wie es heißt. `front`: davor in jedem Namen, `old`: Namen vom letzten Mal
+fn sort(mut all: Vec<PathBuf>, front: Option<&str>, old: &HashMap<PathBuf, String>) -> Found {
     // Dasselbe Ding im besten Format zuerst
     let rank = |p: &Path| skald_read::MODELS.iter().position(|e| *e == end(p));
-    all.sort_by_key(|p| (p.with_extension("").to_string_lossy().to_lowercase(), rank(p), p.clone()));
-    let (mut f, mut things, mut taken) = (Found::default(), HashSet::new(), BTreeSet::new());
+    // Weiter oben liegt, was den kurzen Namen verdient
+    let deep = |p: &Path| p.components().count();
+    all.sort_by_key(|p| (deep(p), p.with_extension("").to_string_lossy().to_lowercase(), rank(p), p.clone()));
+    let (mut f, mut things) = (Found::default(), HashSet::new());
+    // Ein Name vom letzten Mal steht vielleicht schon in Szenen, eine neue Datei darf ihn nicht nehmen
+    let mut taken: BTreeSet<String> = old.values().cloned().collect();
     for p in all {
         let e = end(&p);
         let motion = skald_read::MOTIONS.contains(&e.as_str());
@@ -84,7 +104,13 @@ fn sort(mut all: Vec<PathBuf>, front: Option<&str>) -> Found {
         let front = front.unwrap_or_default();
         // Gibt es den Namen schon, hilft der Ordner, und wenn der nicht reicht, eine Nummer
         let numbered = (2..).map(|k: usize| with(&[front, &above, &own, &k.to_string()]));
-        let mut names = [with(&[front, &own]), with(&[front, &above, &own])].into_iter().chain(numbered);
+        let short = [with(&[front, &own]), with(&[front, &above, &own])];
+        let count = |n: &str| n.strip_prefix(&format!("{}_", short[1])).is_some_and(|k| k.parse::<usize>().is_ok());
+        if let Some(n) = old.get(&p).filter(|n| short.contains(n) || count(n)) {
+            f.files.push((p, n.clone()));
+            continue;
+        }
+        let mut names = short.into_iter().chain(numbered);
         if let Some(n) = names.find(|n| taken.insert(n.clone())) {
             f.files.push((p, n));
         }
@@ -96,7 +122,8 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
     let mut all = vec![];
     walk(&o.file, Path::new(""), 0, &mut all);
     // Nur Bewegungen: --name nennt die Bibliothek und steht nicht vor jeder einzelnen
-    let f = sort(all, o.name.as_deref().filter(|_| !o.motions));
+    let old = before(dir, &o.file, &all)?;
+    let f = sort(all, o.name.as_deref().filter(|_| !o.motions), &old);
     let foreign = f.foreign.iter().map(|(e, n)| format!("{n} × .{e}")).collect::<Vec<_>>().join(", ");
     ensure!(
         !f.files.is_empty(),
@@ -136,15 +163,34 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
 mod tests {
     use super::*;
     fn named(files: &[&str], front: Option<&str>) -> Found {
-        sort(files.iter().map(PathBuf::from).collect(), front)
+        sort(files.iter().map(PathBuf::from).collect(), front, &HashMap::new())
     }
     #[test]
     fn every_file_gets_a_name_of_its_own() {
         let f = named(&["b/Chair.fbx", "a/Chair.fbx", "a/Table 1.glb", "walk.bvh", "run.vrma", "wood.png"], None);
         let names: Vec<&str> = f.files.iter().map(|f| f.1.as_str()).collect();
-        assert_eq!(names, ["chair", "table_1", "b_chair", "run", "walk"]);
+        assert_eq!(names, ["run", "walk", "chair", "table_1", "b_chair"]);
         assert!(f.foreign.is_empty() && f.twins.is_empty());
         assert_eq!(named(&["a/x.obj"], Some("pack")).files[0].1, "pack_x");
+        let f = named(&["a/x.obj", "x.obj"], None);
+        let names: Vec<&str> = f.files.iter().map(|f| f.1.as_str()).collect();
+        assert_eq!(names, ["x", "a_x"], "the upper one comes first");
+    }
+    #[test]
+    fn names_stay_when_a_file_joins() {
+        let dir = std::env::temp_dir().join(format!("skald_folder_{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("pack")).unwrap();
+        let of = |f: &str| record::Record { file: format!("pack/{f}"), ..Default::default() };
+        let old = record::All::from([("x".to_string(), of("a/x.obj")), ("lamp".into(), of("y.obj"))]);
+        record::save(&dir, &old).unwrap();
+        let all: Vec<PathBuf> = ["x.obj", "a/x.obj", "y.obj"].map(PathBuf::from).to_vec();
+        let old = before(&dir, &dir.join("pack"), &all).unwrap();
+        // `y` hieß von Hand anders, das gilt nur für seinen eigenen Auftrag
+        let names: Vec<(String, String)> =
+            sort(all, None, &old).files.into_iter().map(|(p, n)| (p.to_string_lossy().replace('\\', "/"), n)).collect();
+        let is = |p: &str, n: &str| names.contains(&(p.into(), n.into()));
+        assert!(is("a/x.obj", "x") && is("x.obj", "x_2") && is("y.obj", "y"), "{names:?}");
+        std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]
     fn the_best_format_wins() {

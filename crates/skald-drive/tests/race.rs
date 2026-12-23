@@ -3,7 +3,7 @@ use glam::{Quat, Vec2, Vec3};
 use skald_drive::{
     Air, Car, CarDesc, Surfaces,
     car::Help,
-    pilot::{Mood, Other, Pilot},
+    pilot::{Mood, Other, Pilot, Stop},
     track::{Lap, Line, Mark, Pace, Road, Skill, TrackDesc, line, pace},
 };
 use std::sync::Arc;
@@ -32,16 +32,19 @@ fn racer(name: &str, mood: Mood, seed: u64, r: &Road, l: &Line) -> Racer {
 fn run(all: &mut [Racer], r: &Road, l: &Line, seconds: f32) {
     let s = Surfaces::default();
     for _ in 0..(seconds / DT) as usize {
+        let total: Vec<f32> = all.iter().map(|c| c.lap.total).collect();
         let at: Vec<_> = all
             .iter()
             .map(|c| {
                 let p = r.place(c.car.origin()).unwrap_or_default();
                 let v = Vec2::new(c.car.s.vel.x, c.car.s.vel.z).dot(r.at(p.s).t);
-                Other { s: p.s, t: p.t, v, half: Vec2::new(c.car.desc.size[0], c.car.desc.size[1]) * 0.5 }
+                let half = Vec2::new(c.car.desc.size[0], c.car.desc.size[1]) * 0.5;
+                Other { s: p.s, t: p.t, v, half, lead: c.lap.total }
             })
             .collect();
         for (i, c) in all.iter_mut().enumerate() {
-            let near: Vec<Other> = at.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, o)| *o).collect();
+            let near = at.iter().enumerate().filter(|(j, _)| *j != i);
+            let near: Vec<Other> = near.map(|(_, o)| Other { lead: o.lead - total[i], ..*o }).collect();
             c.car.pedals = c.pilot.drive(&c.car, r, l, &c.pace, &near, DT);
             c.car.step(DT, r, &s, &Air::default());
             let p = r.place(c.car.origin());
@@ -75,6 +78,29 @@ fn every_car_gets_round() {
     assert!(wrong.is_empty(), "{wrong:?}");
 }
 #[test]
+fn a_driver_stops_at_the_pit_and_goes_on() {
+    let all = Surfaces::default();
+    let pit = "[[patch]]\nfrom = 20\nto = 340\nside = 'left'\nwidth = 14\nsurface = 'asphalt'\n\
+               [pit]\nfrom = 90\nto = 250\nside = 'left'\nstands = 6";
+    let r = Road::new(&TrackDesc::parse(&format!("{RING}\n{pit}")).unwrap(), &all, &|_, _| 0.0).unwrap();
+    let l = line::best(&r, 1.25);
+    let mut c = [racer("gt", Mood { mistakes: 0.0, ..Default::default() }, 0, &r, &l)];
+    run(&mut c, &r, &l, 12.0);
+    c[0].pilot.stop = Some(Stop { stand: 3, ..Default::default() });
+    let mut waited = 0;
+    while !c[0].pilot.stop.is_some_and(|s| s.there) {
+        run(&mut c, &r, &l, 0.5);
+        waited += 1;
+        assert!(waited < 300, "never got to the pit");
+    }
+    let at = r.place(c[0].car.origin()).unwrap();
+    assert!(r.in_pit(at) && (at.t.abs() - r.at(at.s).half - 9.0).abs() < 1.5, "{at:?}");
+    c[0].pilot.stop.as_mut().unwrap().go = true;
+    run(&mut c, &r, &l, 25.0);
+    let at = r.place(c[0].car.origin()).unwrap();
+    assert!(c[0].pilot.stop.is_none() && at.t.abs() < r.at(at.s).half, "{at:?}");
+}
+#[test]
 fn the_faster_one_overtakes() {
     let all = Surfaces::default();
     let r = Road::new(&TrackDesc::parse(RING).unwrap(), &all, &|_, _| 0.0).unwrap();
@@ -84,4 +110,19 @@ fn the_faster_one_overtakes() {
     run(&mut c, &r, &l, 110.0);
     println!("{:?} {:?}", c.each_ref().map(|c| c.lap.total), c.each_ref().map(|c| c.off));
     assert!(c[1].lap.total > c[0].lap.total + 50.0);
+}
+/// Zwei Runden auf zwei Rädern, ohne zu fallen und fast nur auf der Straße
+#[test]
+fn a_motorcycle_gets_round() {
+    let all = Surfaces::default();
+    let r = Road::new(&TrackDesc::parse(RING).unwrap(), &all, &|_, _| 0.0).unwrap();
+    let l = line::best(&r, 0.75);
+    let mut c = [racer("bike", Mood { level: 0.7, mistakes: 0.0, ..Default::default() }, 0, &r, &l)];
+    let (mut deep, mut fell) = (0.0f32, false);
+    for _ in 0..(c[0].pace.lap * 2.8) as usize {
+        run(&mut c, &r, &l, 1.0);
+        (deep, fell) = (deep.max(c[0].car.slant().abs()), fell || c[0].car.s.down);
+    }
+    println!("planned {:.1}, driven {:?}, {:.0} degrees", c[0].pace.lap, c[0].laps, deep.to_degrees());
+    assert!(!fell && c[0].laps.len() >= 2 && c[0].off < 2.0 && deep > 0.4, "{fell} {:?} {}", c[0].laps, c[0].off);
 }

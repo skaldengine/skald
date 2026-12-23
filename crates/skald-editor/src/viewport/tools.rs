@@ -31,12 +31,14 @@ impl Tools {
         let mouse = ctx.pointer_latest_pos().filter(|m| r.rect.contains(*m) || self.drag.is_some() || self.dots.busy());
         let mods = ctx.input(|i| i.modifiers);
         self.signs.refresh(cx);
+        self.dots.ways.refresh(cx);
         let dropping = self.drop.ui(ui, cx, &p, r);
         if cx.ed.look.flat && cx.ed.look.show.grid {
             super::flat::grid(&g, &p);
         }
         if cx.ed.look.show.outline {
             shapes::draw(&g, cx, &p);
+            self.dots.ways.draw(&g, &p);
         }
         if cx.ed.look.show.icons {
             self.signs.draw(&g, cx, &p);

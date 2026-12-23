@@ -39,8 +39,8 @@ pub struct App {
     pub(super) desk: Desk,
     /// Bildschirme, Tasten und Hochskalierer müssen neu aufgelistet werden
     pub survey: bool,
-    /// Tonausgänge, sobald sie feststehen
-    pub(super) outputs: (Receiver<Vec<Pick>>, Vec<Pick>),
+    /// Tonausgänge und Mikrofone, sobald sie feststehen
+    pub(super) outputs: (Receiver<[Vec<Pick>; 2]>, [Vec<Pick>; 2]),
     pub focused: bool,
     pub grabbed: bool,
     /// Die Bilder des Fensters müssen neu angelegt werden
@@ -74,7 +74,7 @@ impl App {
             display: Display::default(),
             desk: Desk::default(),
             survey: true,
-            outputs: (std::sync::mpsc::channel().1, vec![]),
+            outputs: (std::sync::mpsc::channel().1, Default::default()),
             focused: true,
             grabbed: false,
             stale: false,

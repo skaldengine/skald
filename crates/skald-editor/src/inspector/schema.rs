@@ -85,7 +85,8 @@ fn field(kind: &str, path: &str, d: &Value, part: Option<&str>) -> Field {
         section,
         part: part.map(String::from),
         default: d.clone(),
-        shown: if d.is_null() { automatic(path) } else { d.clone() },
+        // „Nicht gesetzt“ ist bei diesen eine eigene Aussage, kein fehlender Wert
+        shown: if d.is_null() && !matches!(hint, Hint::Maybe(..)) { automatic(path) } else { d.clone() },
         help: help(kind, path).unwrap_or_default(),
         hint: if hint == Hint::Auto && list("color") { Hint::Color } else { hint },
     }
@@ -137,6 +138,11 @@ mod tests {
         }
         assert!(bare.is_empty(), "{bare:?} need a line in inspector/hints");
         assert!(bad.is_empty(), "{bad:?} would show JSON");
+    }
+    #[test]
+    fn a_motor_without_a_goal_shows_none() {
+        let all = fields(Kind::Thing(ThingKind::Joint), "joint");
+        assert!(all.iter().find(|f| f.path == "target").unwrap().shown.is_null());
     }
     #[test]
     fn tables_become_sections() {

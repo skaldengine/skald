@@ -54,6 +54,7 @@ impl Net {
     pub(super) fn inherit(&mut self, w: &mut World) {
         let Some(Orphan { kinds, heir }) = self.orphan.take() else { return };
         for (ent, l) in &self.stage.live {
+            w.lead2(*ent, false);
             if l.mass > 0.0 && w.get(*ent).is_some_and(|e| e.char.is_none()) {
                 weigh(w, *ent, l.mass);
             }

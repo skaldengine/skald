@@ -4,7 +4,7 @@ use super::{Deed, Net, Role, moment::moment, players::press};
 use crate::{
     input::Bits,
     scene::Rng,
-    world::{AudioCmd, MOST, World},
+    world::{AudioCmd, MOST, Thrown, World},
 };
 use glam::Vec3;
 use skald_net::share::{Press, Value};
@@ -36,6 +36,7 @@ pub struct Hush {
     stamps: usize,
     drops: usize,
     sources: usize,
+    decals: Thrown,
     rumble: usize,
     shake: (f32, [f32; MOST]),
     rng: Rng,
@@ -51,6 +52,7 @@ impl Hush {
             stamps: w.stamps.len(),
             drops: w.drops.len(),
             sources: w.fx.sources.len(),
+            decals: w.decals.keep(),
             rumble: w.desk.rumble.len(),
             shake: (w.shake, w.panes.shake),
             rng: Rng(w.rng.0),
@@ -62,6 +64,7 @@ impl Hush {
         self.silence(w);
         w.events.truncate(self.events);
         w.fx.sources.truncate(self.sources);
+        w.decals.go_back(&self.decals);
         ((w.shake, w.panes.shake), w.rng) = (self.shake, self.rng);
     }
     /// Nur Klang und Spuren vergessen. Das Übrige soll gelten

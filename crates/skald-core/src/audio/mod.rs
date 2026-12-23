@@ -14,10 +14,11 @@ mod play;
 mod rank;
 mod shape;
 mod state;
+mod talk;
 mod tape;
 mod voice;
 
-pub use bus::{Bus, devices};
+pub use bus::{Bus, devices, microphones};
 pub use skald_sound::{RATE, mixer::Speakers};
 pub use tape::Tape;
 
@@ -60,6 +61,7 @@ pub struct Audio {
     bodies: bodies::Bodies,
     blend: blend::Blend,
     music: music::Player,
+    talk: talk::Talk,
     values: BTreeMap<String, f32>,
     scene: String,
     missing: Vec<String>,
@@ -103,6 +105,7 @@ impl Audio {
             bodies: Default::default(),
             blend: Default::default(),
             music: Default::default(),
+            talk: Default::default(),
             values: BTreeMap::new(),
             scene: String::new(),
             missing: vec![],
@@ -174,6 +177,7 @@ impl Audio {
         for c in std::mem::take(&mut w.audio) {
             self.obey(c, w);
         }
+        self.run_talk(w, dt);
         self.measure(w);
         self.run_emitters(w);
         self.run_beds(w, dt);

@@ -121,7 +121,7 @@ impl Audio {
             }
         }
     }
-    fn place(&self, how: &Ring, w: &World) -> Place {
+    pub(super) fn place(&self, how: &Ring, w: &World) -> Place {
         match (how.on, how.pos) {
             _ if how.path.len() > 1 => Place::Along(Arc::new(Shape::path(&how.path)), 0),
             (Some(id), off) if w.get(id).is_some() => Place::On(id, off.unwrap_or(Vec3::ZERO)),
@@ -130,8 +130,12 @@ impl Audio {
         }
     }
     pub(super) fn make(&mut self, owner: Owner, name: &str, how: &Ring, w: &World) -> Option<Item> {
-        let rule = Arc::new(self.book.sound.get(name).cloned().unwrap_or_default());
+        let rule = self.book.sound.get(name).cloned().unwrap_or_default();
         let clip = self.choose(name, &rule)?;
+        Some(self.build(owner, name, clip, how, w))
+    }
+    pub(super) fn build(&mut self, owner: Owner, name: &str, clip: Clip, how: &Ring, w: &World) -> Item {
+        let rule = Arc::new(self.book.sound.get(name).cloned().unwrap_or_default());
         let place = self.place(how, w);
         let at = match &place {
             Place::At(p) => Some(*p),
@@ -141,7 +145,7 @@ impl Audio {
         let bus_name = how.bus.clone().or_else(|| rule.bus.clone()).unwrap_or_else(|| {
             let key = if let Owner::Key(k) | Owner::Air(k, _) = &owner { k.as_str() } else { "" };
             match owner {
-                Owner::Voice => Bus::Voice,
+                Owner::Voice | Owner::Caller(_) => Bus::Voice,
                 // Was rollt und rutscht, ist ein Geräusch, auch wenn es andauert
                 Owner::Nobody | Owner::Body(_) => Bus::of(key, name, false),
                 _ => Bus::of(key, name, true),
@@ -159,7 +163,7 @@ impl Audio {
         let mut any = |by: f32| 1.0 + by * (self.rng.f() * 2.0 - 1.0);
         let pitch = how.pitch.unwrap_or(1.0) * rule.pitch * any(rule.vary_pitch);
         let loud = gain(rule.volume + (any(1.0) - 1.0) * rule.vary);
-        Some(Item {
+        Item {
             owner,
             name: name.into(),
             clip,
@@ -195,7 +199,7 @@ impl Audio {
             loud: 0.0,
             turn: self.next,
             rule,
-        })
+        }
     }
     fn choose(&mut self, name: &str, r: &SoundRule) -> Option<Clip> {
         if let Some(kind) = name.strip_prefix(synth::PREFIX).or_else(|| {

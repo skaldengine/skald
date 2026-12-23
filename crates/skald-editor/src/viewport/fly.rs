@@ -117,6 +117,12 @@ pub fn focus(cx: &mut Cx) {
             (lo, hi) = (lo.min(p.pos - 1.0), hi.max(p.pos + 1.0));
         }
     }
+    if lo.x > hi.x {
+        // Tabellen eines Landes sind kein Ding, haben aber Punkte
+        let w = l.game.world.borrow();
+        let dots = cx.ed.select.items().iter().flat_map(|i| super::dots::of(&w, &cx.ed.docs.p, *i, None));
+        (lo, hi) = dots.fold((lo, hi), |(lo, hi), d| (lo.min(d.at - 2.0), hi.max(d.at + 2.0)));
+    }
     if lo.x <= hi.x {
         let mid = (lo + hi) * 0.5;
         let l = &mut cx.ed.look;

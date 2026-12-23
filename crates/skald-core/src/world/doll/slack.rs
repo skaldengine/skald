@@ -48,6 +48,8 @@ impl World {
         if free.len() != plan.parts.len() {
             return false;
         }
+        // Eben lag sie vielleicht noch: Der Sprung in den Stand ist keine Geschwindigkeit
+        self.entities[i].char.as_mut().unwrap().anim.remember();
         self.stand_limbs(i, plan, Fate::Struck, &free);
         true
     }
