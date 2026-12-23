@@ -6,12 +6,14 @@
 mod animator;
 mod arms;
 mod beast;
+mod breath;
 mod clip;
 mod clip_file;
 mod cloth;
 mod doll;
 mod extra;
 mod far;
+mod frame;
 mod free;
 mod gait;
 mod hold;

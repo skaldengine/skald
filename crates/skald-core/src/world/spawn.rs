@@ -231,6 +231,7 @@ impl Char {
         let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
         anim.dress(&desc.cloth);
         anim.hang(&desc.spring);
+        anim.breath.deep = desc.breath;
         if let Some(m) = &moves {
             anim.set_source(Some(m.start()), 0.0);
             anim.motion().shape(m.body);

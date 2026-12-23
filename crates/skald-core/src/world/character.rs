@@ -68,6 +68,9 @@ pub struct CharDesc {
     /// Knochen, die nachfedern: `[spring.hair]`
     #[serde(default)]
     pub spring: BTreeMap<String, SpringDesc>,
+    /// Wie tief sie nach dem Rennen keucht, 0 = atmet nicht
+    #[serde(default = "one")]
+    pub breath: f32,
     /// Wie sie fällt und wieder aufsteht
     #[serde(default)]
     pub ragdoll: RagdollDesc,

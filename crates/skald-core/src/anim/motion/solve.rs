@@ -186,6 +186,11 @@ impl Animator {
             p.rot[H::SPINE] = quat_deg([h.x * 40.0, h.z * 60.0, -h.x * 50.0]) * p.rot[H::SPINE];
             p.rot[H::HEAD] = quat_deg([0.0, h.z * -50.0, h.x * 30.0]) * p.rot[H::HEAD];
         }
+        if let Some(b) = self.breathe(f) {
+            let all = [(H::SPINE, b.spine), (H::CHEST, b.chest), (H::HEAD, b.head)];
+            let clav = [(H::CLAV[0], b.clav[0]), (H::CLAV[1], b.clav[1])];
+            all.into_iter().chain(clav).for_each(|(k, q)| p.rot[k] = (q * p.rot[k]).normalize());
+        }
         // Brust in der Welt: von ihr aus wird geblickt
         let chest = f.ry * p.rot[H::HIPS] * p.rot[H::SPINE] * p.rot[H::CHEST];
         let i = Input { look, ..f.i.clone() };
