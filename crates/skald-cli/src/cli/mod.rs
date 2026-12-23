@@ -64,6 +64,8 @@ enum Cmd {
         #[arg(long)]
         accept: bool,
     },
+    /// Edit the text of a scene thing by thing: list, get, set, add, move, delete, split, … Answers with JSON
+    Scene(tools::scene::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
     /// Look into the pack files (.skp) of a finished game
@@ -130,6 +132,10 @@ pub fn run() -> Result<()> {
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
             Ok(())
         }
+        Cmd::Scene(o) => {
+            println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
+            Ok(())
+        }
         Cmd::Build(o) => tools::build(&root, game, o),
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
         Cmd::Mcp => mcp::serve(&root, game),
@@ -156,6 +162,7 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
 }
 fn check(root: &Path, game: &str) -> Result<()> {
     let e = tools::check(root, game)?;
+    tools::long_files(root, game)?.iter().for_each(|h| println!("{h}"));
     e.iter().for_each(|e| println!("{e}"));
     ensure!(e.is_empty(), "{} error{} found", e.len(), if e.len() == 1 { "" } else { "s" });
     println!("Everything is fine");

@@ -1,0 +1,97 @@
+//! Einzelne Werte ändern. Im Text ändert sich nur der Wert selbst.
+use super::{Project, query::kind};
+use crate::{
+    Item, Kind, ThingId, Value, schema,
+    text::{Block, Path},
+};
+use anyhow::{Context, Result, ensure};
+use std::sync::Arc;
+
+impl Project {
+    /// Einen Wert setzen. Ist es die Vorgabe der Engine, verschwindet der Schlüssel stattdessen aus dem Text.
+    /// Fehlende Tabellen auf dem Weg entstehen: `set(id, "light.power", json!(3))` gibt dem Ding ein Licht.
+    pub fn set(&mut self, i: impl Into<Item>, path: &str, v: Value) -> Result<()> {
+        let i = i.into();
+        if v.is_null() {
+            return self.unset(i, path);
+        }
+        self.edit(&format!("Set {path}"), |p| {
+            if let Some(r) = i.row {
+                return p.set_row(i.thing, r, path, &v);
+            }
+            let b = p.block(i.thing).context("the thing does not exist any more")?;
+            let (k, key) = (kind(b), b.key.clone());
+            let inherited = schema::default(k, &key, path).filter(|d| schema::equal(d, &v)).is_some();
+            let whole = path.split('.').next_back().is_some_and(|l| l.parse::<usize>().is_err());
+            let known = Path::parse(path)?;
+            if k == Kind::Thing(crate::ThingKind::Place) {
+                ensure!(known.first() != "rows", "change the rows of a [[place]] with add_rows, set and delete");
+            }
+            p.change(i.thing, |b| b.set(&known, if inherited && whole { None } else { Some(&v) }))
+        })
+    }
+    /// Schlüssel aus dem Text nehmen, es gilt wieder die Vorgabe
+    pub fn unset(&mut self, i: impl Into<Item>, path: &str) -> Result<()> {
+        let i = i.into();
+        self.edit(&format!("Reset {path}"), |p| match i.row {
+            Some(r) => p.unset_row(i.thing, r, path),
+            None => p.change(i.thing, |b| b.set(&Path::parse(path)?, None)),
+        })
+    }
+    /// Denselben Wert für viele, ein Schritt
+    pub fn set_all(&mut self, items: &[Item], path: &str, v: Value) -> Result<()> {
+        self.edit(&format!("Set {path} of {} things", items.len()), |p| {
+            items.iter().try_for_each(|i| p.set(*i, path, v.clone()))
+        })
+    }
+    /// Text eines Dings mitsamt seinen Kommentaren
+    pub fn source(&self, id: ThingId) -> Option<String> {
+        self.block(id).map(|b| b.to_text())
+    }
+    /// Text eines Dings ersetzen, für ein Textfeld im Editor. Er muss genau eine Tabelle desselben Namens enthalten.
+    pub fn set_source(&mut self, id: ThingId, text: &str) -> Result<()> {
+        self.edit("Edit text", |p| {
+            let b = p.block(id).context("the thing does not exist any more")?;
+            let mut n = 0;
+            let new = crate::text::pieces(text, || {
+                n += 1;
+                ThingId(n)
+            })?;
+            let own: Vec<&Block> =
+                new.iter().filter(|x| x.is_thing() && (b.key.is_empty() || !x.key.is_empty())).collect();
+            let blank = b.key.is_empty() || new[0].to_text().trim().is_empty();
+            ensure!(
+                own.len() == 1 && own[0].key == b.key && own[0].list == b.list && blank,
+                "the text has to contain exactly one table, the same as before"
+            );
+            let mut all = String::new();
+            new.iter().for_each(|b| b.push_text(&mut all));
+            if !all.ends_with('\n') {
+                all.push('\n');
+            }
+            p.change(id, |b| {
+                b.renew(&all);
+                Ok(())
+            })
+        })
+    }
+    /// Ein Stück ändern. Bleibt der Text gleich, geschieht nichts.
+    pub(super) fn change(&mut self, id: ThingId, f: impl FnOnce(&mut Block) -> Result<()>) -> Result<()> {
+        let (file, i) = self.need(id)?;
+        let old = self.files[&file].blocks[i].clone();
+        let mut new = (*old).clone();
+        f(&mut new)?;
+        if new.key.is_empty() && !new.to_text().is_empty() && !new.to_text().ends_with("\n\n") {
+            let more = self.files[&file].blocks.len() > i + 1 && old.to_text().is_empty();
+            if more {
+                let t = new.to_text() + "\n";
+                new.renew(&t);
+            }
+        }
+        if !new.same(&old) {
+            self.touch(&file);
+            self.files.get_mut(&file).unwrap().blocks[i] = Arc::new(new);
+        }
+        Ok(())
+    }
+}
