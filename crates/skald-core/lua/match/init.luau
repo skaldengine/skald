@@ -113,7 +113,9 @@ local function body(g, p)
         error("match: no character. Set [player] character in the match file, or pass make = function(p) … end", 0)
     end
     local at = spawns.pick(g, p)
-    local e = world:spawn({ character = character, name = p.name, pos = at.pos, rot = { at.yaw, 0, 0 }, paint = t and t.paint })
+    local e = world:spawn({
+        character = character, name = p.name, pos = at.pos, rot = { at.yaw, 0, 0 }, paint = t and t.paint,
+    })
     return shooter.new(e, kit(g, p))
 end
 

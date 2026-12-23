@@ -21,9 +21,8 @@ local function best(w)
     end
     return best_at[w.name]
 end
--- Wie gut passt sie auf diese Entfernung? Sekunden bis zum Sieg, kleiner ist besser.
--- `calm`: in Ruhe zählt nur die Waffe selbst, nicht das leere Magazin
-local function worth(a, i, d, calm)
+-- Wie gut passt sie auf diese Entfernung? Sekunden bis zum Sieg, kleiner ist besser
+local function worth(a, i, d)
     local w = arms.load(a.list[i])
     if w.kind == "none" then return math.huge end
     local need = 0
@@ -33,25 +32,38 @@ local function worth(a, i, d, calm)
         d = math.min(d, w.blade.reach)
     elseif a.mags[i] <= 0 then
         if a.stock[i] == 0 then return math.huge end
-        need = if calm then 0 else w.reload.empty
+        need = w.reload.empty
     end
     if w.kind == "shot" and w.shot.blast and d < w.shot.blast.radius * 1.4 then return 30 end
     local cone = math.tan(math.rad(lerp(w.spread.hip, w.spread.aim, 0.6))) * d
     local share = clamp(0.35 / math.max(cone, 0.05), 0.08, 0.75)
     local t = arms.kill_time(w, d, { share = share })
-    return t + need + (if i == a.at or calm then 0 else w.equip + 0.2)
+    return t + need + (if i == a.at then 0 else w.equip + 0.2)
 end
-local function choose(b, d, calm)
+local function choose(b, d)
     local a = b.s.arms
-    if a.reload > 0 and (calm or a.mags[a.at] > 0) then return nil end
-    local pick, score = a.at, worth(a, a.at, d, calm) * 0.75
+    if a.reload > 0 and a.mags[a.at] > 0 then return nil end
+    local pick, score = a.at, worth(a, a.at, d) * (if a.mags[a.at] > 0 then 0.55 else 1)
     for i in a.list do
-        local n = worth(a, i, d, calm)
+        local n = worth(a, i, d)
         if n < score then
             pick, score = i, n
         end
     end
     return if pick ~= a.at then arms.load(a.list[pick]).slot else nil
+end
+
+-- In Ruhe gehört die Hauptwaffe in die Hand, solange es für sie noch etwas zu laden gibt
+local function main(b)
+    local a = b.s.arms
+    if a.reload > 0 then return nil end
+    for i, n in a.list do
+        local w = arms.load(n)
+        if w.kind ~= "blade" and w.kind ~= "none" and (a.mags[i] > 0 or a.stock[i] ~= 0) then
+            return if i ~= a.at then w.slot else nil
+        end
+    end
+    return nil
 end
 
 -- Wen er gerade am ehesten bekämpft: gesehen vor gehört, nah vor fern, angeschlagen vor frisch
@@ -128,7 +140,7 @@ function W.think(b, M)
         return
     end
     -- Wer im Gefecht zur Pistole griff, nimmt danach wieder die Hauptwaffe und lädt sie
-    if b.calm > 1 then b.switch = choose(b, 11, true) end
+    if b.calm > 1 then b.switch = main(b) end
     if b.mode == "hide" and not legs.there(b) then return end
     if b.mode == "hide" and (a.reload > 0 or b.calm < 1.2) then return end
     -- Zuletzt gesehen: nachsehen, wenn es nicht vom Ziel ablenkt
@@ -210,15 +222,21 @@ function W.act(b, c, dt)
     end
     if not w then return end
     local far = b.far or 10
-    c.aim = b.sees and b.wait <= 0 and w.kind == "ray" and w.pellets == 1 and far > 6
+    c.aim = b.sees and b.wait <= 0 and w.kind == "ray" and far > (if w.pellets > 1 then 9 else 6)
     b.pause = math.max(0, (b.pause or 0) - dt)
     if b.sees and b.wait <= 0 then
         local ok
         if w.kind == "blade" then
             ok = far < w.blade.reach + 0.35 and b.error < 30
         else
-            local cone = shooter.arms.spread(a) * 0.6
+            -- Schrot streut zwar weit, voll trifft es nur, wenn die Mitte sitzt
+            local cone = shooter.arms.spread(a) * (if w.pellets > 1 then 0.1 else 0.6)
             ok = b.error < (b.size + cone) * b.l.slack + 0.4 and far < w.range
+            -- Ein einzelner Schuss will ruhig stehen: Er hält an und wartet, bis die Waffe steht
+            if w.mode == "single" and w.pellets == 1 and far > 5 and w.spread.move > 1.5 then
+                if b.pause < 0.3 then c.x, c.y = 0, 0 end
+                ok = ok and cone < b.size * 1.2
+            end
             if w.kind == "shot" and w.shot.blast then ok = b.error < 4 and far > w.shot.blast.radius * 1.2 end
         end
         if ok and b.pause <= 0 then

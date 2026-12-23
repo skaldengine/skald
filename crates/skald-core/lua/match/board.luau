@@ -23,7 +23,8 @@ end
 local function text(x, y, t, size, color, align, o)
     o = o or {}
     return ui:label(x, y, t, {
-        style = style(o.number and L.number or L.style), size = size, color = color and with(color, 1), align = align or 0,
+        style = style(o.number and L.number or L.style), size = size, align = align or 0,
+        color = color and with(color, 1),
         shadow = o.shadow or 0.7,
     })
 end

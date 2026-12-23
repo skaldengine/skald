@@ -1,5 +1,5 @@
 -- Belongs to scenes/pvp.toml: four against four, seven of them bots, for the middle of an old engine works.
--- The rules stand in matches/depot.toml. V = first or third person, B = other equipment, Tab = table, G and F = abilities
+-- Rules in matches/depot.toml. V = first or third person, B = other equipment, Tab = table, G and F = abilities
 local shooter = require("skald/shooter")
 local match = require("skald/match")
 local replay = require("skald/match/replay")

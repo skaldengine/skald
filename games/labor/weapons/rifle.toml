@@ -3,8 +3,8 @@ title = "Longwake"
 note = "Bolt-action rifle"
 slot = 1
 mode = "single"
-rate = 46
-damage = 78
+rate = 40
+damage = 102
 range = 200
 zones = { head = 2.0, arm = 0.8, leg = 0.7 }
 pierce = 0.35
@@ -29,7 +29,7 @@ back = 6
 secs = 2.6
 empty = 3.1
 [aim]
-secs = 0.28
+secs = 0.24
 zoom = 3.6
 speed = 0.42
 scope = true

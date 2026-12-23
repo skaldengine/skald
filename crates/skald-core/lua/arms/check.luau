@@ -1,4 +1,5 @@
--- Für `skald check`: liest alle Waffen, Fähigkeiten, Zustände und Partien und nennt, was falsch ist und was sie brauchen.
+-- Für `skald check`: liest alle Waffen, Fähigkeiten, Zustände und Partien und nennt, was falsch ist und was
+-- sie brauchen.
 local M = {}
 
 -- Modelle und Klänge irgendwo in einer Tabelle

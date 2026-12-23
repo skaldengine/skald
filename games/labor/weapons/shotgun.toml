@@ -3,11 +3,11 @@ title = "Doorman"
 note = "Pump gun"
 slot = 1
 mode = "single"
-rate = 68
-damage = 13
+rate = 78
+damage = 16
 pellets = 9
 range = 40
-falloff = [[6, 1.0], [12, 0.62], [22, 0.18]]
+falloff = [[8, 1.0], [15, 0.62], [26, 0.2]]
 zones = { head = 1.4, arm = 0.9, leg = 0.9 }
 pierce = 0.03
 magazine = 6
@@ -15,8 +15,8 @@ reserve = 30
 push = 1.2
 equip = 0.6
 [spread]
-hip = 3.4
-aim = 2.5
+hip = 2.8
+aim = 1.9
 move = 0.5
 shot = 0
 pattern = [[0, 0], [0.5, 0.05], [-0.5, -0.05], [0.05, 0.5], [-0.05, -0.5], [0.72, 0.68], [-0.72, 0.66], [0.7, -0.7], [-0.68, -0.72]]

@@ -3,19 +3,19 @@ title = "Hornet"
 note = "Machine pistol"
 slot = 1
 rate = 780
-damage = 19
+damage = 15
 range = 90
-falloff = [[12, 1.0], [32, 0.55]]
+falloff = [[9, 1.0], [24, 0.55]]
 zones = { head = 1.6, arm = 0.9, leg = 0.85 }
 pierce = 0.10
 magazine = 32
 reserve = 128
 equip = 0.45
 [spread]
-hip = 2.3
+hip = 2.5
 aim = 0.35
 move = 1.1
-shot = 0.22
+shot = 0.26
 most = 2.6
 [recoil]
 # Up at first, then a slow swing to the left and back
