@@ -10,6 +10,9 @@ use anyhow::Result;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
 use std::sync::Arc;
 
+/// Ab diesem Fehler in Metern gilt ein Netz als Landschaft
+const COARSE: f32 = 0.4;
+
 pub struct World {
     tlas: Arc<Accel>,
     /// Nur das Durchsichtige: So kostet die Frage, was das Licht unterwegs einfärbt, fast nichts
@@ -119,9 +122,9 @@ impl Scene<'_> {
             return Some(TlasInstance::new(bytemuck::cast(rows(&i.xform)), k as u32, mask, blas, false));
         }
         // Das Strahlennetz des Geländes ist gröber als das sichtbare. Um den größten Fehler abgesenkt, ragt es
-        // nirgends heraus und wirft keine falschen Schattenflecken in Mulden.
+        // nirgends heraus und wirft keine falschen Schattenflecken in Mulden. Berge in der Ferne ebenso.
         let mut x = i.xform;
-        if i.flags & I_TERRAIN != 0 {
+        if i.flags & I_TERRAIN != 0 || i.skinned.is_none() && m.info.rt_error > COARSE {
             x.w_axis.y -= m.info.rt_error;
         }
         // Durchbrochene Blätter prüft der Strahl nur in der Nähe genau
