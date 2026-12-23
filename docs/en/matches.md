@@ -272,6 +272,23 @@ sounds.hit, sounds.down = "ui_hit", "ui_kill"        -- also head, armour, broke
 
 After the last round the best three and up to five honours stand below the table: most takedowns, most damage, longest streak, longest shot and so on, at most two for one player. `game.s.honours` = `{ top = { key, … }, list = { { what, key, n }, … } }` has them on every machine. `require("skald/match/honours").list` takes your own, `{ "planted", 1, function(p) return p.planted or 0 end }` with the name, the least it takes and the value, and `board.honour(what, n)` returns the words for it. Give them time with `ending = 14` in the match file.
 
+### For everybody
+
+```toml
+# settings.toml
+use = ["access.aim_assist", "access.team_colours", "access.sounds"]
+```
+
+These three options work in every match and only wait to be listed, because a game decides what its menu offers.
+
+| Option | |
+|---|---|
+| `access.aim_assist` | For a gamepad: over an opponent the stick turns up to 55 % slower, and while somebody walks or turns the view follows the opponent by up to 45 % of their movement. It never aims by itself, does nothing for a mouse, and knows nobody whom the server hides. 50 % at first, 0 turns it off. `require("skald/shooter/assist")` has the numbers |
+| `access.team_colours` | Other colours for teams, signs and for good and bad: `"blue_orange"` for red-green weakness, `"red_cyan"` for blue-yellow weakness. Each team gets the one that is most like its own, so a red team becomes orange and not blue. Places where an enemy was seen get an exclamation mark in addition. The figures keep their `paint`: choose two that differ in brightness too. The names above the own team are there in any case |
+| `access.sounds` | Signs around the middle show where steps, shots and blasts come from, those of the own team pale: [Sounds to see](sound.md#sounds-to-see) |
+
+A script that draws in the colour of a team asks `game:color(side)`, which respects the choice.
+
 ## Spectators
 
 ```lua

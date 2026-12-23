@@ -13,12 +13,14 @@ mod music;
 mod play;
 mod rank;
 mod shape;
+mod signs;
 mod state;
 mod talk;
 mod tape;
 mod voice;
 
 pub use bus::{Bus, devices, microphones};
+pub use signs::{Sign, signs};
 pub use skald_sound::{RATE, mixer::Speakers};
 pub use tape::Tape;
 

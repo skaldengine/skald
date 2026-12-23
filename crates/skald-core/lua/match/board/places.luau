@@ -42,16 +42,25 @@ return function(B, tools)
     local PING = {
         go = { 0.55, 0.95, 0.60 }, danger = { 1, 0.6, 0.15 }, enemy = { 1, 0.26, 0.18 }, item = { 0.55, 0.78, 1 },
     }
+    local hues = require("skald/match/hues")
+    -- Wer Farben schlecht unterscheidet, bekommt andere und dazu ein Zeichen
+    local function ping(kind)
+        if hues.mode() == "game" then return PING[kind] or PING.go, nil end
+        if kind == "item" then return L.ink, nil end
+        if kind == "enemy" or kind == "danger" then return L.bad, "!" end
+        return L.good, nil
+    end
     function B.pings(g, p)
         local cam = B.cam
         for _, m in g.s.pings do
             if m.team ~= p.team then continue end
             local x, y = edge(m.pos + v3(0, 0.3, 0))
             local t = time.now - m.at
-            local c = PING[m.kind] or PING.go
+            local c, sign = ping(m.kind)
             local a = clamp(m.till - time.now, 0, 1)
             if t < 0.6 then ui:ring(x, y, 12 + t * 70, 3, 1, with(c, 1 - t / 0.6)) end
             diamond(x, y, 8, with(c, 0.95 * a), { 0, 0, 0, 0.5 * a })
+            if sign then text(x, y - 32, sign, 20, with(c, a), 0.5) end
             text(x, y + 16, `{math.floor(vector.magnitude(m.pos - cam.pos))} m`, 14, with(c, a), 0.5)
         end
         -- Namen der eigenen Leute. Wer nicht mitspielt, liest alle

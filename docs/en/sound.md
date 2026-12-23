@@ -331,6 +331,7 @@ at = "beat"
 | `audio:portal(name, open)` | Open or close a [portal](#soundportal-doors-and-windows), 0–1 |
 | `audio:space()` | The room at the ear: `decay` (three bands, seconds), `size` (m, radius of a ball with the volume in view), `open` (0–1), `level`, `path` (m, mean way between two walls), `walls` (distances). nil without `space`. |
 | `audio:path(pos, size)` | How a sound from `pos` would arrive: `hidden` (0–1), `direct` (three bands), `around`, `way`, `dir` of the way round the corner |
+| `audio:heard(pos)` | The single sounds of this picture, see [Sounds to see](#sounds-to-see) |
 | `audio:stop_all(fade)` | End all loops and the music in `fade` (1) seconds |
 | `music:play(name, { fade, part })` | Start a piece, the last one fades out in `fade` (1) seconds |
 | `music:intensity(x)` | 0–1 |
@@ -345,6 +346,20 @@ on("step", function(e)
     audio:hit("boot", e.pos, clamp(e.force, 0, 1), { pos = e.pos })
 end)
 ```
+
+### Sounds to see
+
+`require("skald/earshot")` draws signs around the middle of the picture for people who do not hear: where a sound comes from, and whether it was a step, a shot, a blast or something else. The louder it arrives, the clearer the sign. A small angle beside it says that the sound was well above or below. The player switches it on with `access.sounds`, which appears in the menu if the game lists it under `use` in its [`settings.toml`](settings.md#a-games-own-options-settingstoml). Without that it costs nothing. [Matches](matches.md) load the module by themselves.
+
+```lua
+local earshot = require("skald/earshot")
+earshot.own = hero                         -- nobody needs signs for the own steps. Also function(view) → entity
+earshot.names.creak = "step"               -- "step", "shot", "blast", "other", or "" for never
+```
+
+A name that is not in `names` is sorted by what it contains: `step`, `foot` and `boot` are steps, `shot`, `gun` and `rifle` shots. `earshot.kinds` has these words, `radius`, `secs`, `most` and `faint` the rest, `earshot.draw.step = function(x, y, out, size, color)` draws another sign, and `earshot.weigh = function(sound, view)` returns how clear it should be, 0 to 1. Loops and sounds without a place have no sign. Signs show only what this computer plays anyway, so in a match over the network nobody learns more from them than others hear.
+
+`audio:heard(pos)` is what lies underneath: the single sounds of this picture so far, as they arrive at `pos` or at the camera, `{ { name, pos, loud, hidden, on }, … }`. `hidden` = something is in between. It works without loudspeakers too, in `skald test` for example.
 
 ## Hearing by looking
 

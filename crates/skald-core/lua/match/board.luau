@@ -1,6 +1,7 @@
 -- Anzeige einer Partie. Jeder Teil ist eine Funktion und darf ersetzt werden, Farben und Größen stehen in `look`.
 local shooter = require("skald/shooter")
 local arms = require("skald/arms")
+local hues = require("skald/match/hues")
 local B = {
     look = {
         ink = { 0.94, 0.95, 0.96, 1 }, dim = { 0.80, 0.83, 0.86, 0.62 }, plate = { 0.02, 0.025, 0.03, 0.42 },
@@ -248,6 +249,7 @@ require("skald/match/board/ride")(B, tools)
 require("skald/match/board/bounds")(B)
 require("skald/match/board/hall")(B, tools)
 require("skald/match/board/watch")(B)
+require("skald/match/board/heard")
 
 local function one(g, p)
     if not p.e.alive then return end
@@ -263,6 +265,7 @@ local function one(g, p)
 end
 -- Jedem, der hier sitzt, seine Anzeige. Auf einem geteilten Bildschirm kleiner, damit in jedes Bild alles passt
 function B.draw(g)
+    hues.look(L)
     if g.viewer then
         B.cam, B.pane, B.x, B.y, B.k, B.w, B.h = cam, 1, 0, 0, 1, ui.width, 1080
         return B.audience(g, g.viewer)
