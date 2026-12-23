@@ -6,7 +6,7 @@ mod river;
 mod surface;
 mod waves;
 
-use super::{Ctx, fog::Fog};
+use super::{Ctx, fog::Fog, glass::Glass};
 use crate::{WaterSet, gpu_types::FrameGpu};
 use anyhow::Result;
 use bed::Bed;
@@ -114,7 +114,7 @@ impl Water {
         }
     }
 
-    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog) {
+    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog, glass: &Glass) {
         let (Some(lake), Some(wt)) = (&mut self.lake, &x.t.water) else { return };
         let base = WaterPush { f: x.f, w: lake.list.addr, h0: lake.h0.addr, ..Zeroable::zeroed() };
         cmd.scope("waves", |cmd| self.waves.record(cmd, x, lake, &base));
@@ -123,7 +123,7 @@ impl Water {
             self.river.record(cmd, x, lake, &win);
             self.rings.record(cmd, x, lake, &win, &base);
         });
-        cmd.scope("water", |cmd| self.surface.record(cmd, x, lake, wt, fog, &base));
+        cmd.scope("water", |cmd| self.surface.record(cmd, x, lake, wt, fog, glass, &base));
     }
 
     /// Tropfen und Schwaden, wo Wasser aufschlägt. Läuft mitten im Zeichnen der Partikel.

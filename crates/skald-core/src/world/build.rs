@@ -26,6 +26,7 @@ impl World {
         w.furnish_scene(a)?;
         w.plan_zones();
         w.tend_zones(a, true)?;
+        w.tend_decals();
         w.tiles();
         w.phys.step(1.0 / 60.0, |_, _, _| {});
         Ok(w)
@@ -38,6 +39,10 @@ impl World {
         for d in w.scene.entity.clone() {
             w.spawn(&d).with_context(|| format!("scenes/{name}.toml, entity '{}'", d.name))?;
         }
+        for (i, d) in w.scene.decal.iter().enumerate() {
+            w.check_decal(d).with_context(|| format!("scenes/{name}.toml, [[decal]] no. {}", i + 1))?;
+        }
+        w.collect_decals();
         for s in w.scene.scatter.clone() {
             w.scatter(a, &s)?;
         }
@@ -50,6 +55,7 @@ impl World {
             Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
             None => a.height.clone(),
         };
+        let mats = a.materials()?;
         Ok(Self {
             entities: vec![],
             scene_name: name.into(),
@@ -66,6 +72,7 @@ impl World {
             ui: Ui::new(a.font.clone()),
             audio: vec![],
             stamps: vec![],
+            decals: Default::default(),
             water: Arc::new(WaterSet::new(&scene.water)),
             zones: vec![],
             flood: None,
@@ -87,7 +94,8 @@ impl World {
             store_dirty: false,
             log: vec![],
             models: a.models.clone(),
-            materials: a.materials()?.into_iter().map(|m| m.0).collect(),
+            decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),
+            materials: mats.into_iter().map(|m| m.0).collect(),
             chars: HashMap::new(),
             next: 1,
             scene,

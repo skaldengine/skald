@@ -11,6 +11,7 @@ use crate::{
 };
 use glam::{EulerRot, Mat4, Quat, Vec3};
 use mlua::{FromLua, IntoLua, Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
+use std::collections::BTreeMap;
 
 /// Baut die Handles, damit dasselbe Ding in Luau immer derselbe Wert ist.
 struct Handles(Table);
@@ -133,6 +134,10 @@ impl UserData for Ent {
         m.add_method("attach", |lua, t, (p, bone, off, rot): (Ent, Option<String>, Option<V3>, Option<V3>)| {
             let (off, rot) = (off.map_or(Vec3::ZERO, |o| o.0), rot.map_or(Vec3::ZERO, |r| r.0));
             attempt(lua, |w| attach(w, t.0, p.0, bone.as_deref(), off, rot))
+        });
+        // Materialien tauschen, eine leere Tabelle gibt die alten zurück
+        m.add_method("paint", |lua, t, p: BTreeMap<String, String>| {
+            attempt(lua, |w| w.repaint(t.0, p).map_err(err))
         });
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
         character::methods(m);

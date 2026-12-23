@@ -153,6 +153,7 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, and `smooth_pos`: like `po
 | `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle |
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. |
+| `e:paint{ material = "other", … }` | Exchange materials of this one entity, `e:paint{}` gives the old ones back |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
 | `e:detach()` | |
 
@@ -260,6 +261,9 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 | `fx:trail{ who, color, life, from }` | A glowing trail behind the weapon of `who` until `fx:stop(id)`. `life` is how long it lingers, `from` how much of the blade near the hand stays dark, 0 to 1. |
 | `fx:bolt{ from, to, color, width, life, jag, light }` | A branching lightning bolt that lights its surroundings, `light = 0` turns that off |
 | `fx:ring{ pos, from, to, width, life, color }` | A shock wave that runs along the ground from radius `from` to `to`. If both are equal it is a warning circle that fills up during `life`. |
+| `fx:decal{ material, pos, dir, spin, size, cell, alpha, tint, glow, life, fade, fade_in, on }` | Lay blood, soot, cracks or runes onto what is there, or with `on` onto a thing or character. Returns a number. See [Decals](transparency.md#decal). |
+| `fx:fade_decal(id, seconds)`, `fx:clear_decals(seconds)` | Let one decal or all from scripts fade |
+| `fx:decal_count()` | How many exist, with those of the scene |
 | `fx:stamp{ pos, dir, len, width, depth, pack }` | Press a mark into the snow |
 
 | Particle key | Default | |

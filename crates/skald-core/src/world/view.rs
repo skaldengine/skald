@@ -22,6 +22,7 @@ impl World {
             particles: self.fx.view(),
             ribbons: self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z)),
             stamps: self.stamps.clone(),
+            decals: self.decals.all.clone(),
             ui: self.ui.items.clone(),
             water: self.water.clone(),
             drops: self.drops.clone(),

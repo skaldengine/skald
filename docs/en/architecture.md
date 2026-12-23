@@ -47,7 +47,8 @@ These are the passes in order. The names in the first column are the ones `skald
 | `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Mist is added here. |
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
-| `particles` | Snowflakes, spray and script-driven particles |
+| `glass light`, `glass beams`, `glass find`, `glass` | Only with [glass and veils](transparency.md). `glass light` colours the sun behind them. `glass beams` sends a grid of 97 × 97 rays through up to 16 bodies and draws where the light lands. `glass find` marks the tiles of 8 × 8 pixels that show something transparent, `glass` follows the view through all layers there |
+| `particles` | Snowflakes, spray and script-driven particles, from far to near. What is behind glass comes before `glass` |
 | `upscale` | Temporal anti-aliasing and upscaling to the output resolution |
 | `post` | Depth of field, bloom, exposure, sharpening, tone curve, interface |
 
@@ -70,6 +71,12 @@ The CPU submits a list of instances. A compute shader tests each against the vie
 Clusters that were hidden according to last frame's depth go on a second list. After the first pass the depth pyramid is rebuilt from the current frame and that list is tested again, so a surface that has just come into view appears in the same frame.
 
 The frame's limits are 32,768 instances, 65,535 cluster blocks and 524,288 clusters.
+
+### Glass is not drawn
+
+Transparent things never enter the visibility buffer. They are in a ray tracing structure of their own, so the ray of a pixel finds all layers in the right order, bends at each one and ends on the solid world, where the finished picture is reused if it shows that place. A list of the bodies the ray is in decides what it enters and leaves when liquids and vessels overlap.
+
+[Decals](transparency.md#decal) are boxes in a third structure. A point asks with a very short ray which boxes it lies in. That works the same for pixels and for whatever a ray hits, so decals are in reflections and in indirect light.
 
 ### Visibility buffer
 

@@ -46,7 +46,7 @@ It writes `models/<name>.skraw`, the texture sets, and sections in `materials.to
 |---|---|
 | Animation clips | Not converted. Write [clips](animation.md) as poses. |
 | Morph targets | The base shape is used |
-| Transparency: `BLEND` and `MASK` | Drawn opaque |
+| Transparency: `BLEND` and `MASK` | Drawn opaque. Give the material [`glass` or `veil`](transparency.md) |
 | Draco, meshopt and other required extensions | Error |
 | WebP and KTX2 textures | Error |
 | Instancing (`EXT_mesh_gpu_instancing`) | Ignored. Use [`[[scatter]]`](scene-format.md#scatter-many-copies). |

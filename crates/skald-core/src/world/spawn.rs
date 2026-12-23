@@ -3,7 +3,7 @@ use super::{Body, Char, Entity, Look, Stance, World, character::Kind};
 use crate::{anim::Animator, scene::EntityDesc};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Quat, Vec3};
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 impl World {
     pub fn spawn(&mut self, d: &EntityDesc) -> Result<u32> {
@@ -77,8 +77,16 @@ impl World {
             char: None,
             attach: None,
             body: None,
+            decals: Default::default(),
         });
         id
+    }
+    /// Andere Materialien für ein Ding, das schon steht
+    pub fn repaint(&mut self, id: u32, paint: BTreeMap<String, String>) -> Result<()> {
+        let Some(e) = self.get(id) else { return Ok(()) };
+        self.check_paint(&EntityDesc { model: e.model.clone(), paint: paint.clone(), ..Default::default() })?;
+        self.get_mut(id).unwrap().paint = (!paint.is_empty()).then(|| Arc::new(paint));
+        Ok(())
     }
     /// Gibt es die Materialien, die `paint` tauscht?
     fn check_paint(&self, d: &EntityDesc) -> Result<()> {

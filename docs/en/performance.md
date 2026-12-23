@@ -63,6 +63,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `characters+world` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
 | `fog` | Volumetric fog | Constant | |
 | `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen | |
+| `glass find`, `glass`, `glass light` | Finding, tracing and lighting of [glass and veils](transparency.md#cost), patterns of light. Missing when nothing transparent is in view | Glass that fills the screen, many layers, cut stones close up | Lower `bounces`, `thin` for panes |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post` | Snow tracks and sky, particles, composition, upscaling, post-processing | Small and mostly constant | |
 
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
@@ -88,5 +89,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | Vertices of all visible animated characters together | 5 million |
 | Characters with their full mesh in ray tracing | 6, within 11 m. The others use a simplified one. |
 | Particles from scripts | 6,000 |
+| Things with `glass` or `veil` | 4,096 |
+| [Decals](transparency.md#decal) in the world, on one thing | 8,192, 24 |
 
 What exceeds a limit is not drawn.

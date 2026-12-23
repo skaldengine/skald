@@ -76,6 +76,7 @@ impl Packed {
             material_names: m.info.materials.clone(),
             tris: m.info.source_tris,
             cut: false,
+            clear: Default::default(),
             linked: false,
             edition: 0,
             reach: Reach::new(m).into(),

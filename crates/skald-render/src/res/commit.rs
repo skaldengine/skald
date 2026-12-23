@@ -12,6 +12,16 @@ impl Resources {
     /// Was ohne Hintergrund-Thread geladen wurde, fertig machen: Raytracing-Netze und Materialnummern.
     pub fn commit(&mut self) -> Result<()> {
         if self.dirty {
+            for i in 0..self.meshes.len() {
+                let new = self.clear(self.meshes[i].material_names.iter());
+                let m = &mut self.meshes[i];
+                // Aus Stein wurde Glas oder umgekehrt: Der Strahl muss andere Dreiecke nachsehen
+                if std::mem::replace(&mut m.clear, new) != new
+                    && let Some(b) = m.blas.take()
+                {
+                    self.gpu.destroy_accel(b);
+                }
+            }
             self.trace_meshes()?;
             for i in 0..self.meshes.len() {
                 if self.meshes[i].buf.is_some() && !self.meshes[i].linked {

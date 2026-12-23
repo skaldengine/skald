@@ -7,6 +7,9 @@
 /// Zerstreuungskreis in Bildpunkten, vorn positiv
 float coc(Frame* f, float2 u) {
     float z = T2[pc.depth].SampleLevel(S_POINT, u, 0).x;
+    // Wo mehr vom Glas als vom Dahinter zu sehen ist, zählt der Abstand des Glases
+    if (f->glass_depth != NONE && T2[f->glass_mask].SampleLevel(S_POINT, u, 0).x > .3)
+        z = max(z, f->near / max(abs(T2[f->glass_depth].SampleLevel(S_POINT, u, 0).x), f->near));
     return clamp((1 - f->focus * z / f->near) * f->aperture, -1, 1) * pc.size.y * .018;
 }
 

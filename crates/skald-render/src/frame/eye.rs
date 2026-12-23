@@ -16,6 +16,9 @@ pub struct Eye {
     pub frustum: [[f32; 4]; 5],
     /// Pixel je Meter in einem Meter Abstand, geteilt durch den erlaubten Geometriefehler
     pub lod_px: f32,
+    /// Bildgröße und Brennweite in Pixeln
+    pub res: Vec2,
+    pub focal: f32,
 }
 
 /// Der Blick des letzten Bildes
@@ -54,8 +57,9 @@ impl Eye {
             plane(m.w_axis - m.y_axis),
             plane(m.w_axis - Vec4::W * NEAR),
         ];
-        let lod_px = rh / (2.0 * (c.fov.to_radians() * 0.5).tan()) / lod.max(0.1);
-        Self { pos: c.pos, view, vp, vp_clean, jitter, frustum, lod_px }
+        let focal = rh / (2.0 * (c.fov.to_radians() * 0.5).tan());
+        let lod_px = focal / lod.max(0.1);
+        Self { pos: c.pos, view, vp, vp_clean, jitter, frustum, lod_px, res: Vec2::new(rw, rh), focal }
     }
 
     /// Kugel mindestens teilweise im Bild?

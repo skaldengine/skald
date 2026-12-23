@@ -55,6 +55,7 @@ impl World {
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.skinned = skinned;
         i.paint = e.paint.clone();
+        i.decals = (!e.decals.is_empty()).then(|| e.decals.clone());
         if skinned.is_none() {
             i.prev = e.prev;
         } else {

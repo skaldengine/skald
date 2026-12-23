@@ -76,6 +76,7 @@ impl Resources {
             indices: m.gpu.rt_idx + skip as u64 * 12,
             tris,
             opaque: true,
+            once: m.clear.kinds != 0,
         }
     }
 

@@ -124,6 +124,7 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
         return;
     else if (c->parent_error < 1e30 && err_px(i, c->parent_sphere, c->parent_error) <= 1)
         return;
+    if ((i->flags & I_GLASS) != 0 && (pc.f->materials[i->materials[c->counts >> 16]].flags & M_GLASS) != 0) return;
     uint tris = c->counts >> 8 & 0xff;
     bool soft = i->skinned != nullptr || (i->flags & (I_TERRAIN | I_WIND)) != 0;
     float3 wc = obj_center(i, c->sphere);

@@ -63,6 +63,7 @@ void lighting(uint3 id: SV_DispatchThreadID) {
     if (pick_light(f, p, n, s, l, ld, di, e, blue2(f, id.xy, 1))) {
         float nl = saturate(dot(n, ld));
         if (nl > 0 && !shadowed(f, o, ld, .0005, di - max(.03, l.radius * 1.2), 1)) {
+            e *= through(f, o, ld, di);
             diff += e / PI;
             float3 h = normalize(v + ld);
             float aw = saturate(a + l.radius / (2.5 * di));
@@ -74,7 +75,7 @@ void lighting(uint3 id: SV_DispatchThreadID) {
         float3 d = cosine_dir(n, blue2(f, id.xy, 2));
         if (dot(d, ng) < 0) d = reflect(d, ng);
         Hit h = trace(f, o, d, 60, .08);
-        diff += limit(shade(f, h, d, s), f, 12);
+        diff += limit(behind_glass(f, o, d, h.t, 2, shade(f, h, d, s)), f, 12);
         hd = h.t;
     } else
         diff += lerp(f->ambient * .30, f->ambient, n.y * .5 + .5);
@@ -88,7 +89,7 @@ void lighting(uint3 id: SV_DispatchThreadID) {
         float3 d = normalize(t * dt.x + b * dt.y + n * dt.z);
         if (dot(d, ng) < 0) d = reflect(d, ng);
         Hit h = trace(f, o, d, 80, .003 + mt.x * .15);
-        spec += limit(shade(f, h, d, s), f, 40);
+        spec += limit(behind_glass(f, o, d, h.t, mt.x * 5, shade(f, h, d, s)), f, 40);
     } else
         spec += lerp(sky_map(f, reflect(-v, n), 5) * smoothstep(-.4, .5, reflect(-v, n).y), diff, .55);
     RW[pc.out_diff][id.xy] = float4(select(isfinite(diff), diff, float3(0)), hd);

@@ -1,5 +1,6 @@
 // Aussehen eines Bildpunkts: Boden, ferne Pflanzen oder Gegenstand, dann Nässe. Ergebnis sind die Bilder für das Licht.
 #pragma once
+#include "decals.slang"
 #include "geometry_lists.slang"
 #include "material_foliage.slang"
 #include "material_glow.slang"
@@ -66,6 +67,7 @@ GOut shade(VOut v) {
         foliage_far(w, v);
     else
         object(w, v);
+    if (f->decals_n != 0 || w.i->flags >> 16 != 0) decals(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
     // Normalen dürfen nicht hinter die Fläche zeigen

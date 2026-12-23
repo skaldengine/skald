@@ -1,6 +1,8 @@
 //! Alles, was auf der Grafikkarte liegt: Netze, Texturen, Materialien.
 mod commit;
+mod decal;
 mod desc;
+mod glass;
 mod material;
 mod mesh;
 mod pack;
@@ -8,7 +10,10 @@ mod reach;
 mod skinned;
 mod texture;
 
+pub use decal::DecalDesc;
 pub use desc::{LayerDesc, MaterialDesc};
+pub use glass::{GlassDesc, VeilDesc};
+pub(crate) use glass::SOLID;
 pub use mesh::{GpuMesh, Names};
 pub use reach::{Reach, Spot};
 pub use skinned::{POOL, Skinned};
@@ -37,6 +42,8 @@ pub struct Resources {
     /// Geänderte Zeilen der Netztabelle
     rows: Vec<u32>,
     new_materials: bool,
+    /// Zählt jede Änderung an den Werten der Materialien
+    looks: u32,
     descs: Vec<(String, MaterialDesc)>,
     /// Nicht alle Textursätze sind da, weil das Spiel szenenweise lädt
     pub partial: bool,
@@ -62,6 +69,7 @@ impl Resources {
             edition: 0,
             rows: vec![],
             new_materials: true,
+            looks: 0,
             descs: vec![],
             partial: false,
             holes: vec![],

@@ -1,9 +1,11 @@
 //! Was das Spiel dem Renderer für ein Bild übergibt.
 mod camera;
+mod decal;
 mod env;
 mod instance;
 
 pub use camera::Camera;
+pub use decal::{Decal, FOREVER, MAX_DECALS, MAX_ON_THING};
 pub use env::Env;
 pub use instance::*;
 
@@ -28,6 +30,8 @@ pub struct View {
     pub mists: Vec<MistGpu>,
     /// Füße und Flügel, denen Pflanzen nachgeben. Die acht nächsten zählen
     pub treads: Vec<Tread>,
+    /// Fest in der Welt, spätere liegen über früheren. Dieselbe Liste noch einmal kostet nichts
+    pub decals: Arc<Vec<Decal>>,
     pub water: Arc<WaterSet>,
     /// Störungen der Wasseroberfläche in diesem Bild: x, z, Radius, Stärke
     pub drops: Vec<[f32; 4]>,

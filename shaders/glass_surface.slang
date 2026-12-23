@@ -1,0 +1,136 @@
+// Eine durchsichtige Fläche, so genau wie der Blick sie sieht: Normale mit Relief, Schmutz, Kratzer, Blei.
+#pragma once
+#include "decals.slang"
+#include "glass_light.slang"
+#include "glass_types.slang"
+
+/// Was der Blickstrahl als Nächstes trifft, durchsichtig oder nicht
+struct Next {
+    bool any, clear;
+    float t;
+    uint id, prim;
+    float2 bc;
+};
+bool is_glass(Frame* f, uint id, uint prim) {
+    Instance* i = f->instances + id;
+    if ((i->flags & I_GLASS) == 0) return false;
+    if ((i->flags & I_CLEAR) != 0) return true;
+    return (f->materials[i->materials[(f->meshes + i->mesh)->rt_mat[prim + i->rt_first]]].flags & M_GLASS) != 0;
+}
+/// mask: 32 = nur Durchsichtiges, 33 = alles
+Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, uint mask) {
+    Next r = {};
+    RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
+    RayDesc y;
+    y.Origin = o;
+    y.Direction = d;
+    y.TMin = tmin;
+    y.TMax = tmax;
+    q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, mask, y);
+    while (q.Proceed()) {
+        if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
+        uint id = q.CandidateInstanceID(), prim = q.CandidatePrimitiveIndex();
+        if (is_glass(f, id, prim) || solid_at(f, id, prim, q.CandidateTriangleBarycentrics()))
+            q.CommitNonOpaqueTriangleHit();
+    }
+    if (q.CommittedStatus() == COMMITTED_NOTHING) return r;
+    r.any = true;
+    r.t = q.CommittedRayT();
+    r.id = q.CommittedInstanceID();
+    r.prim = q.CommittedPrimitiveIndex();
+    r.bc = q.CommittedTriangleBarycentrics();
+    r.clear = is_glass(f, r.id, r.prim);
+    return r;
+}
+
+struct Face {
+    float3 p, n; // Ort, Normale gegen den Blick
+    float3 flat; // Normale des Dreiecks nach außen, ohne Relief
+    bool front; // der Blick geht hinein
+    Glass g;
+    uint mat;
+    float3 col; // Farbe des Glases
+    float lead; // Anteil undurchsichtig: Bleirute, Rahmen
+    float3 lead_col;
+    float2 dirt;
+    float rough;
+    float3 emissive;
+    float keep; // 1 = ganz da, 0 = aufgelöst
+    float3 lp, prev; // Ort im Modell und im letzten Bild
+    float seed;
+};
+/// px: Größe eines Bildpunkts an der Stelle in Metern
+Face face_at(Frame* f, Next h, float3 o, float3 d, float px) {
+    Face s;
+    Pane a = pane_at(f, h.id, h.prim, h.bc);
+    Instance* i = a.i;
+    Mesh* m = f->meshes + i->mesh;
+    uint pr = h.prim + i->rt_first;
+    uint3 ix = uint3(m->rt_idx[pr * 3], m->rt_idx[pr * 3 + 1], m->rt_idx[pr * 3 + 2]);
+    s.p = o + d * h.t;
+    s.lp = a.lp;
+    s.g = a.m->glass;
+    s.mat = i->materials[m->rt_mat[pr]];
+    s.keep = 1 - i->dissolve;
+    s.seed = i->variation;
+    float3 w = float3(1 - h.bc.x - h.bc.y, h.bc), e1, e2;
+    if (i->skinned != nullptr) {
+        SkinnedVertex* k = i->skinned;
+        e1 = k[ix.y].pos - k[ix.x].pos;
+        e2 = k[ix.z].pos - k[ix.x].pos;
+        s.prev = k[ix.x].prev * w.x + k[ix.y].prev * w.y + k[ix.z].prev * w.z;
+        s.flat = normalize(cross(e1, e2));
+    } else {
+        e1 = m->verts[ix.y].pos - m->verts[ix.x].pos;
+        e2 = m->verts[ix.z].pos - m->verts[ix.x].pos;
+        s.prev = xform(i->p0, i->p1, i->p2, a.lp);
+        s.flat = xform_n(i->m0, i->m1, i->m2, cross(e1, e2));
+    }
+    if (dot(s.flat, a.n) < 0) s.flat = -s.flat;
+    s.front = dot(s.flat, d) < 0;
+    float3 n = a.n;
+    // Relief: geschmolzene Wellen, Kratzer, Textur
+    float3 q = a.lp / s.g.scale;
+    if (s.g.wavy > 0) {
+        float3 b = float3(vnoise(q), vnoise(q + 31.7), vnoise(q + 57.1)) - .5;
+        b += .45 * (float3(vnoise(q * 2.7 + 9), vnoise(q * 2.7 + 41), vnoise(q * 2.7 + 73)) - .5);
+        n += b * s.g.wavy;
+    }
+    s.dirt = px < .02 ? grime(s.g, a.lp, a.n) : float2(s.g.dirt * .25);
+    if (px < .0015) n += scratch(s.g, a.lp) * smoothstep(.0015, .0003, px);
+    Layer l = a.m->a;
+    float4 c = stain(a, clamp(1 / max(px * l.tile, 1e-5), 8, 4096));
+    s.col = c.rgb;
+    s.lead = c.w;
+    s.lead_col = float3(.055, .058, .062);
+    s.rough = saturate(s.g.rough + s.dirt.y * .16);
+    if (s.g.textured != 0 && (a.m->flags & M_UV_A) != 0) {
+        float2 uv = a.uv * l.tile;
+        float k = tex_level(l.norm, clamp(1 / max(px * l.tile, 1e-5), 8, 4096));
+        float2 r = (T2[NonUniformResourceIndex(l.norm)].SampleLevel(S_REPEAT, uv, k).xy * 2 - 1) * l.bump;
+        float2 u1 = m->verts[ix.y].uv - m->verts[ix.x].uv, u2 = m->verts[ix.z].uv - m->verts[ix.x].uv;
+        float det = u1.x * u2.y - u2.x * u1.y;
+        if (abs(det) > 1e-12) {
+            float3 t = (e1 * u2.y - e2 * u1.y) / det, b = (e2 * u1.x - e1 * u2.x) / det;
+            if (i->skinned == nullptr) {
+                t = float3(dot(i->m0.xyz, t), dot(i->m1.xyz, t), dot(i->m2.xyz, t));
+                b = float3(dot(i->m0.xyz, b), dot(i->m1.xyz, b), dot(i->m2.xyz, b));
+            }
+            n += normalize(t) * r.x + normalize(b) * r.y;
+        }
+    }
+    n = normalize(n);
+    s.n = s.front ? n : -n;
+    float over = dot(s.n, d);
+    if (over > -.02) s.n = normalize(s.n - d * (over + .02));
+    s.emissive = a.m->emissive * i->glow * s.col;
+    if (f->decals_n != 0 || i->flags >> 16 != 0) {
+        // Aufkleber auf Glas: Wo er deckt, ist es zu
+        Flat k = { s.lead_col, 0, s.rough, 0, 0 };
+        decals_flat(f, i, s.p, s.front ? a.n : -a.n, a.lp, a.n, px, k);
+        s.lead_col = k.base;
+        s.lead = lerp(s.lead, 1, k.cover);
+        s.emissive = lerp(s.emissive, k.glow, k.cover);
+    }
+    return s;
+}

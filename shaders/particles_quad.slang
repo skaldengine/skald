@@ -10,6 +10,7 @@ struct V {
     [[vk::location(1)]] nointerpolation float4 color: COLOR;
     [[vk::location(2)]] nointerpolation float2 k: KIND;
     [[vk::location(3)]] float w: W;
+    [[vk::location(4)]] float3 light: LIGHT;
 };
 static const float2 Q[6] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, -1), float2(1, 1), float2(-1, 1) };
 
@@ -21,6 +22,15 @@ float3 light_at(Frame* f, float3 p) {
         c += l.color * sq(saturate(1 - sq(d2 / (l.range * l.range)))) / (d2 + l.radius * l.radius + .2) * .22;
     }
     return c;
+}
+/// Licht aus dem Nebel: kennt den Schatten der Sonne und farbiges Glas. Im klarsten Wetter gibt es keinen
+float3 lit(Frame* f, float4 pos, float3 p) {
+    float3 u = float3(pos.xy / pos.w * .5 + .5, pow(saturate(pos.w / f->fog_far), 1 / 2.2));
+    if (pos.w < f->fog_far && pos.w > 0) {
+        float4 c = T3[pc.fog].SampleLevel(S_LINEAR, saturate(u), 0);
+        if (c.a > 3e-5) return c.rgb / c.a * 2.5;
+    }
+    return light_at(f, p);
 }
 V quad(Frame* f, float3 p, float3 vel, float size, float2 q, float stretch) {
     float3 v = f->cam - p;
@@ -42,6 +52,7 @@ V quad(Frame* f, float3 p, float3 vel, float size, float2 q, float stretch) {
     o.w = o.pos.w;
     o.color = 1;
     o.k = 0;
+    o.light = 1;
     return o;
 }
 [shader("vertex")]
@@ -65,7 +76,7 @@ V flakes_vs(uint vi: SV_VertexID) {
     V o = quad(f, p, float3(f->wind * .9, -.8, f->wind * .4), size, Q[vi % 6], .006);
     fade *= smoothstep(.0, .5, d - .25) * smoothstep(box.x * .5, box.x * .36, d) * f->snowfall;
     if (hash1(float(n) * .37) > f->snowfall) fade = 0;
-    o.color = float4(light_at(f, p) * .85, fade * .85);
+    o.color = float4(lit(f, o.pos, p) * .85, fade * .85);
     o.k = float2(0, 0);
     return o;
 }
@@ -77,7 +88,7 @@ V particles_vs(uint vi: SV_VertexID) {
     if (a.kind == 4) eck = float2(eck.x * .8, eck.y * 1.5 + .8);
     V o = quad(f, a.pos, a.vel, a.size, eck, a.kind == 1 || a.kind == 3 ? .022 : a.kind == 5 ? .012 : 0);
     o.color = a.color;
-    if (a.kind == 0 || a.kind == 2 || a.kind == 5) o.color.rgb *= light_at(f, a.pos);
+    if (a.kind == 0 || a.kind == 2 || a.kind == 5) o.light = lit(f, o.pos, a.pos);
     o.uv = Q[vi % 6];
     o.k = float2(a.kind, frac(a.size * 977 + float(vi / 6) * .377));
     return o;
@@ -87,7 +98,7 @@ V particles_vs(uint vi: SV_VertexID) {
 float4 fs(V v): SV_Target {
     Frame* f = pc.f;
     float r = length(v.uv);
-    if (r > 1) discard;
+    if (r > 1 || other_side(v.pos.xy, v.w)) discard;
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
     float sd = z <= 0 ? 1e4 : f->near / z;
     float a;
@@ -118,5 +129,5 @@ float4 fs(V v): SV_Target {
     a = saturate(a * v.color.a);
     bool add = v.k.x == 1 || v.k.x == 3;
     if (add) a = pow(a, 1.5);
-    return float4(v.color.rgb * a, add ? 0 : a);
+    return float4(v.color.rgb * v.light * a, add ? 0 : a);
 }

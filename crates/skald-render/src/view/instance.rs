@@ -1,4 +1,5 @@
 //! Ein Ding im Bild: welches Netz, wo, und was daran anders ist als am Netz selbst.
+use super::Decal;
 use glam::{Mat4, Vec3};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -7,6 +8,11 @@ pub const I_WIND: u32 = 4;
 /// Hat Material, das der Fragment-Shader ausschneidet / alles daran kann Löcher bekommen. Setzt der Renderer selbst
 pub(crate) const I_CUT: u32 = 8;
 pub(crate) const I_HOLES: u32 = 16;
+/// Etwas daran / alles daran lässt Licht durch. Darüber stehen ab Bit 8 die Arten, siehe `res/glass.rs`
+pub(crate) const I_GLASS: u32 = 32;
+pub(crate) const I_CLEAR: u32 = 64;
+/// Ab diesem Bit: wie viele Aufkleber daran haften
+pub(crate) const DECALS_AT: u32 = 16;
 /// Mehr Dinge auf einmal zeichnet der Renderer nicht
 pub const MAX_INST: u32 = 32768;
 
@@ -32,6 +38,8 @@ pub struct Instance {
     pub body: Vec<Vec3>,
     /// Andere Materialien für dieses eine Ding: Name im Netz → Name in materials.toml
     pub paint: Option<Arc<BTreeMap<String, String>>>,
+    /// Aufkleber, die mit dem Ding wandern
+    pub decals: Option<Arc<Vec<Decal>>>,
 }
 impl Instance {
     pub fn new(mesh: u32, xform: Mat4) -> Self {
@@ -51,6 +59,7 @@ impl Instance {
             origin: None,
             body: vec![],
             paint: None,
+            decals: None,
         }
     }
     /// Standort und Größe einer Figur, von `cam` aus gesehen

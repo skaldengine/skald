@@ -13,7 +13,7 @@ struct Pixel {
     float rough, metal, sss;
     float special; // Sonderform, siehe shade() in material.slang
     float3 diff, spec; // indirektes Licht und Spiegelung
-    float sun; // 1 = in der Sonne
+    float3 sun; // 1 = in der Sonne, hinter Glas farbig
 };
 Pixel pixel_at(int2 px, float3 p, float3 d) {
     Pixel s;
@@ -31,6 +31,10 @@ Pixel pixel_at(int2 px, float3 p, float3 d) {
     s.diff = T2[pc.diff].Load(int3(px, 0)).rgb;
     s.spec = T2[pc.spec].Load(int3(px, 0)).rgb;
     s.sun = T2[pc.sun].Load(int3(px, 0)).x;
+    if (pc.f->glass_tint != NONE) {
+        float3 t = T2[pc.f->glass_tint].Load(int3(px, 0)).rgb;
+        s.sun *= t * t;
+    }
     return s;
 }
 

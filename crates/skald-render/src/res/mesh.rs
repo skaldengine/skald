@@ -1,5 +1,9 @@
 //! Netze: ein Buffer je Netz mit Ecken, Clustern, Raytracing-Daten und Materialtabelle.
-use super::{Reach, Resources, material::CUTOUT, pack::Packed};
+use super::{
+    Reach, Resources,
+    material::{CUTOUT, Clear},
+    pack::Packed,
+};
 use crate::gpu_types::MeshGpu;
 use anyhow::{Context, Result};
 use bytemuck::Zeroable;
@@ -27,6 +31,8 @@ pub struct GpuMesh {
     pub tris: usize,
     /// Hat ausgeschnittene Blätter
     pub cut: bool,
+    /// Was daran durchsichtig ist
+    pub clear: Clear,
     /// Materialtabelle steht im Buffer. Sonst schreibt sie [`Resources::commit`]
     pub linked: bool,
     /// Stand der Materialnummern darin
@@ -41,6 +47,7 @@ pub struct Names {
     ids: HashMap<String, u32>,
     edition: u32,
     cut: Vec<bool>,
+    kinds: Vec<u32>,
 }
 impl Names {
     fn id(&self, mesh: &str, n: &String) -> Result<u32> {
@@ -59,13 +66,14 @@ impl GpuMesh {
         let buf = l.buffer(name, &p.data)?;
         let mut g = p.mesh(name, m, buf);
         g.cut = ids.iter().any(|i| names.cut[*i as usize]);
+        g.clear = Clear::of(ids.iter().map(|i| names.kinds[*i as usize]));
         if g.rt_tris > 0 && g.skin == 0 {
             g.blas = Some(l.blas(&g.geo(!g.cut))?);
         }
         (g.linked, g.edition) = (true, names.edition);
         Ok(g)
     }
-    /// Raytracing-Geometrie des unbewegten Netzes
+    /// Raytracing-Geometrie des unbewegten Netzes. `opaque`: Kein Dreieck muss nachgesehen werden
     pub(super) fn geo(&self, opaque: bool) -> BlasGeo {
         BlasGeo {
             vertices: self.gpu.verts,
@@ -73,7 +81,8 @@ impl GpuMesh {
             vertex_count: self.vertex_count,
             indices: self.gpu.rt_idx,
             tris: self.rt_tris,
-            opaque,
+            opaque: opaque && !self.clear.mixed,
+            once: self.clear.kinds != 0,
         }
     }
 }
@@ -92,6 +101,7 @@ impl Resources {
             ids: self.material_ids.clone(),
             edition: self.edition,
             cut: self.materials.iter().map(|m| m.flags & CUTOUT != 0).collect(),
+            kinds: self.materials.iter().map(|m| m.glass.kind).collect(),
         }
     }
     /// Netz einsetzen, ein altes gleichen Namens geht. Rückgabe: seine Nummer

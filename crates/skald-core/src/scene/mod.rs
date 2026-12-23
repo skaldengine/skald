@@ -2,6 +2,7 @@
 //! Jede Datei hier beschreibt die Schlüssel eines Themas, `[env]` und `[[water]]` stehen in `skald-render`.
 mod camera;
 mod cutscene;
+mod decal;
 mod entity;
 mod light;
 mod random;
@@ -11,6 +12,7 @@ mod zone;
 
 pub use camera::CamDesc;
 pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc};
+pub use decal::DecalDesc;
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
 pub use light::{FireDesc, LightDesc, MistDesc};
 pub use random::Rng;
@@ -35,6 +37,8 @@ pub struct SceneDesc {
     pub fire: Option<FireDesc>,
     pub water: Vec<WaterDesc>,
     pub mist: Vec<MistDesc>,
+    /// Blut, Moos, Risse, Runen: aufgeklebt auf das, was da ist
+    pub decal: Vec<DecalDesc>,
     /// Teile einer großen Welt, die mit der Kamera kommen und gehen
     pub zone: Vec<ZoneDesc>,
     /// Luau-Datei, die diese Szene steuert

@@ -20,6 +20,10 @@ impl Fog {
             img: [mk("fog a")?, mk("fog b")?, mk("fog sum")?],
         })
     }
+    /// Licht je Zelle in diesem Bild, mal der Dichte
+    pub fn light(&self, x: &Ctx) -> &Image {
+        &self.img[x.cur]
+    }
     pub fn sum(&self) -> &Image {
         &self.img[2]
     }

@@ -21,7 +21,7 @@ impl World {
             "camera": { "pos": round(self.cam.pos), "target": round(self.cam.target), "fov": self.cam.fov },
             "fade": self.fade,
             "entities": e,
-            "counts": { "entities": self.entities.len(), "particles": self.fx.count(), "bodies": b, "colliders": c },
+            "counts": { "entities": self.entities.len(), "particles": self.fx.count(), "decals": self.decal_count(), "bodies": b, "colliders": c },
             "store": self.store,
         })
     }

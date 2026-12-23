@@ -1,5 +1,8 @@
 //! Die Zwischenbilder eines Rahmens. Sie wechseln mit der Größe von Fenster und Renderauflösung.
-use super::pipes::{D32, F16};
+use super::{
+    glass,
+    pipes::{D32, F16},
+};
 use anyhow::Result;
 use skald_gpu::{Gpu, Image, ImageDesc, vk};
 
@@ -37,6 +40,8 @@ pub struct Inner {
     pub hdr: [Image; 2],
     /// Nur in Szenen mit Wasser: Tiefe, Strömung, Normale, Lage im Band, Bild ohne Wasser
     pub water: Option<[Image; 5]>,
+    /// Nur in Szenen mit Durchsichtigem
+    pub glass: Option<glass::Images>,
 }
 
 impl std::ops::Deref for Targets {
@@ -62,8 +67,8 @@ pub fn inner(out: [u32; 2], scale: f32) -> [u32; 2] {
 }
 
 impl Targets {
-    pub fn new(g: &Gpu, res: [u32; 2], out: [u32; 2], wet: bool) -> Result<Self> {
-        Ok(Self { inner: Inner::new(g, res, wet)?, out, full: Full::new(g, out)? })
+    pub fn new(g: &Gpu, res: [u32; 2], out: [u32; 2], more: More) -> Result<Self> {
+        Ok(Self { inner: Inner::new(g, res, more)?, out, full: Full::new(g, out)? })
     }
     /// Andere Renderauflösung, oder jetzt mit Wasser
     pub fn swap(&mut self, g: &Gpu, new: Inner) {
@@ -77,8 +82,21 @@ impl Targets {
     }
 }
 
+/// Was nur manche Szenen brauchen
+#[derive(Clone, Copy, PartialEq)]
+pub struct More {
+    pub wet: bool,
+    pub glass: bool,
+}
+impl More {
+    /// Reicht dafür, was da ist?
+    pub fn fits(self, i: &Inner) -> bool {
+        (i.water.is_some() || !self.wet) && (i.glass.is_some() || !self.glass)
+    }
+}
+
 impl Inner {
-    pub fn new(g: &Gpu, res: [u32; 2], wet: bool) -> Result<Self> {
+    pub fn new(g: &Gpu, res: [u32; 2], more: More) -> Result<Self> {
         let [w, h] = res;
         let col = |n: &str, i: usize| {
             let d = ImageDesc::d2(n, GFMT[i], w, h);
@@ -111,7 +129,8 @@ impl Inner {
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
             ],
-            water: if wet { Some(water(g, w, h)?) } else { None },
+            water: if more.wet { Some(water(g, w, h)?) } else { None },
+            glass: if more.glass { Some(glass::Images::new(g, w, h)?) } else { None },
         })
     }
 
@@ -125,6 +144,7 @@ impl Inner {
         all.extend(self.len);
         all.extend(self.hdr);
         all.extend(self.water.into_iter().flatten());
+        all.extend(self.glass.into_iter().flat_map(glass::Images::all));
         all.into_iter().for_each(|i| g.destroy_image(i));
     }
 }

@@ -3,6 +3,7 @@ use super::{
     super::{
         Ctx,
         fog::Fog,
+        glass::Glass,
         pipes::{F16, solid},
     },
     WaterPush,
@@ -27,7 +28,17 @@ impl Surface {
     }
 
     /// `wt`: die Wasserbilder aus `Targets`
-    pub fn record(&self, cmd: &Cmd, x: &Ctx, lake: &Lake, wt: &[Image; 5], fog: &Fog, base: &WaterPush) {
+    #[allow(clippy::too_many_arguments)]
+    pub fn record(
+        &self,
+        cmd: &Cmd,
+        x: &Ctx,
+        lake: &Lake,
+        wt: &[Image; 5],
+        fog: &Fog,
+        glass: &Glass,
+        base: &WaterPush,
+    ) {
         let (t, hdr, [wd, wf, wn, wu, dry]) = (x.t, &x.t.hdr[x.cur], wt);
         let base = WaterPush { s: cmd.data(&[images(x, lake, wt, fog)]), ..*base };
         cmd.sampled(&[&t.depth[x.cur]]);
@@ -42,6 +53,7 @@ impl Surface {
                 }
             },
         );
+        glass.behind(cmd, x, fog, wd);
         cmd.blit(hdr, dry);
         cmd.sampled(&[wd, wf, wn, wu, dry]).storage(&[hdr, &t.motion]);
         cmd.dispatch_px(x.pl.get(self.shade), &base, t.res[0], t.res[1]);

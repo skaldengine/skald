@@ -1,0 +1,99 @@
+//! Aufkleber der Welt: die der Szenen, die der Skripte und die, die an einem Ding haften.
+use super::{Entity, World};
+use crate::scene::DecalDesc;
+use anyhow::{Result, ensure};
+use glam::{Mat4, Quat};
+use skald_render::{Decal, FOREVER, MAX_DECALS, MAX_ON_THING};
+use std::sync::Arc;
+
+#[derive(Default)]
+pub struct Decals {
+    /// Aus der Szene und ihren Zonen
+    fixed: Vec<Decal>,
+    /// Von Skripten, mit ihren Nummern, die ältesten zuerst
+    thrown: Vec<(u32, Decal)>,
+    /// Beides zusammen, wie der Renderer es bekommt. Nur neu, wenn sich etwas geändert hat
+    pub all: Arc<Vec<Decal>>,
+    dirty: bool,
+}
+
+impl World {
+    /// Die Aufkleber der Szene und ihrer Zonen neu sammeln
+    pub(super) fn collect_decals(&mut self) {
+        let list = self.places().flat_map(|s| &s.decal).map(|d| d.build(0.0)).collect();
+        (self.decals.fixed, self.decals.dirty) = (list, true);
+    }
+    pub(super) fn check_decal(&self, d: &DecalDesc) -> Result<()> {
+        ensure!(!d.material.is_empty(), "A decal needs a material");
+        ensure!(self.materials.contains(&d.material), "decal: material '{}' is missing in materials.toml", d.material);
+        ensure!(
+            self.decal_materials.contains(&d.material),
+            "decal: material '{}' has no decal = {{ … }}, add it in materials.toml",
+            d.material
+        );
+        Ok(())
+    }
+    /// Aufkleber werfen. Mit `on` haftet er an diesem Ding und wandert mit ihm
+    pub fn decal(&mut self, d: &DecalDesc, on: Option<u32>) -> Result<u32> {
+        self.check_decal(d)?;
+        let (mut new, id) = (d.build(self.clock()), self.new_id());
+        if let Some(e) = on.and_then(|e| self.get_mut(e)) {
+            new.at = e.rest_space(&new.at) * new.at;
+            let list = Arc::make_mut(&mut e.decals);
+            list.push(new);
+            let over = list.len().saturating_sub(MAX_ON_THING);
+            list.drain(..over);
+        } else if on.is_none() {
+            let all = &mut self.decals;
+            all.thrown.push((id, new));
+            let over = (all.fixed.len() + all.thrown.len()).saturating_sub(MAX_DECALS).min(all.thrown.len());
+            all.thrown.drain(..over);
+            all.dirty = true;
+        }
+        Ok(id)
+    }
+    /// Aufkleber vergehen lassen, ohne Nummer alle von Skripten geworfenen
+    pub fn fade_decals(&mut self, id: Option<u32>, seconds: f32) {
+        let ends = self.clock() + seconds.max(1e-3);
+        for (_, d) in self.decals.thrown.iter_mut().filter(|(n, _)| id.is_none_or(|i| i == *n)) {
+            (d.ends, d.fade) = (d.ends.min(ends), seconds);
+        }
+        self.decals.dirty = true;
+    }
+    /// Einmal je Bild: Vergangenes weglegen, Geändertes weiterreichen
+    pub(crate) fn tend_decals(&mut self) {
+        let now = self.clock();
+        let gone = |d: &Decal| d.ends < FOREVER && d.ends <= now;
+        for e in self.entities.iter_mut().filter(|e| e.decals.iter().any(gone)) {
+            Arc::make_mut(&mut e.decals).retain(|d| !gone(d));
+        }
+        let all = &mut self.decals;
+        let n = all.thrown.len();
+        all.thrown.retain(|(_, d)| !gone(d));
+        if all.dirty || n != all.thrown.len() {
+            all.all = Arc::new(all.fixed.iter().chain(all.thrown.iter().map(|t| &t.1)).cloned().collect());
+            all.dirty = false;
+        }
+    }
+    pub fn decal_count(&self) -> usize {
+        let d = &self.decals;
+        d.fixed.len() + d.thrown.len() + self.entities.iter().map(|e| e.decals.len()).sum::<usize>()
+    }
+}
+impl Entity {
+    /// Von der Welt in das ruhende Modell. Bei Figuren zählt der Knochen, der dem Aufkleber am nächsten ist
+    fn rest_space(&self, at: &Mat4) -> Mat4 {
+        let Some(c) = &self.char else { return self.xform().inverse() };
+        let (p, a) = (at.w_axis.truncate(), &c.anim);
+        // Näher am Ende eines Knochens als am Anfang des nächsten: der Mittelpunkt entscheidet
+        let mid = |b: usize| {
+            let kids = (0..a.rig.parent.len()).filter(|k| a.rig.parent[*k] == b as i32);
+            let (sum, n) = kids.fold((a.global[b].1, 1.0), |(s, n), k| (s + a.global[k].1, n + 1.0));
+            (sum / n).distance_squared(p)
+        };
+        let Some(b) = (0..a.global.len()).min_by(|x, y| mid(*x).total_cmp(&mid(*y))) else { return Mat4::IDENTITY };
+        let (q, t): (Quat, _) = a.global[b];
+        let world = Mat4::from_scale_rotation_translation(glam::Vec3::splat(self.scale.x.max(1e-4)), q, t);
+        Mat4::from_translation(a.rig.bind[b]) * world.inverse()
+    }
+}

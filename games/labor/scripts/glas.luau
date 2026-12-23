@@ -1,0 +1,51 @@
+-- Belongs to scenes/glas.toml: turns the gem, lets the ghost walk, makes the shield answer to hits and leaves blood.
+local gem, shield, ghost = world:find("gem"), world:find("shield"), world:find("ghost")
+local WAY = { v3(-3.6, 0, 4.6), v3(-3.6, 0, -5.5), v3(-2.9, 0, -7.2), v3(-3.6, 0, -5.5) }
+local goal = 1
+
+-- Something hits the shield: it flares up, sparks fly
+local function hit()
+    local dir = vector.normalize(v3(rand(-1, 1), rand(-0.1, 0.6), rand(0.2, 1)))
+    shield.glow = 3.2
+    fx:burst({ kind = "funke", pos = shield.pos + dir * 0.55, count = 24, vel = dir * 1.6, spread = 1.4, size = 0.006 })
+end
+-- A wound that dries and disappears
+local function bleed()
+    local at = v3(rand(0.6, 1.3), 0.02, rand(1.1, 2.0))
+    fx:decal({
+        material = "glas_blut",
+        pos = at,
+        size = v3(0.5, 0.5, 0.3),
+        spin = rand(0, 360),
+        cell = math.floor(rand(0, 4)),
+        life = 9,
+        fade = 5,
+        fade_in = 0.15,
+    })
+end
+
+function start()
+    go(function()
+        while true do
+            wait(rand(1.5, 3.5))
+            hit()
+        end
+    end)
+    go(function()
+        while true do
+            wait(4)
+            bleed()
+        end
+    end)
+end
+
+function tick(dt)
+    gem.yaw = time.now * 18
+    shield.glow = damp(shield.glow, 0.6, 3, dt)
+    local to = WAY[goal] - ghost.pos
+    if vector.magnitude(flat(to)) < 0.25 then goal = goal % #WAY + 1 end
+    ghost.vel = vector.normalize(flat(to)) * 0.7
+    turn(ghost, yaw_to(ghost.pos, WAY[goal]), 120, dt)
+    -- It fades where the light of the windows falls on it
+    ghost.dissolve = 0.12 + 0.12 * math.sin(time.now * 0.9)
+end

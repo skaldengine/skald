@@ -202,6 +202,10 @@ A soft cloud in the shape of an ellipsoid, lit like the fog.
 | `density` | 0.15 | In the middle. 0.01 = haze over a river, 0.1 = veil, 0.3 = spray of a waterfall |
 | `rise` | 0.2 | Speed at which it drifts upwards, in m/s |
 
+### `[[decal]]`: blood, moss, cracks, runes
+
+Lays a material onto whatever is at a place. All keys are on the page [Glass, veils and decals](transparency.md#decal).
+
 ### `[[scatter]]`: many copies
 
 Places models at random on the terrain or on other things. The same seed always gives the same result.
@@ -314,6 +318,7 @@ snow = 0.0
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
 | `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Its texture comes with the engine. Visible up to about 160 m. |
 | `special` | `""` | `terrain`, `mountain`, `runes`, `gem` or `ember` |
+| `glass`, `veil`, `decal` | – | Glass and liquids, ghosts and smoke, blood and moss: [Glass, veils and decals](transparency.md) |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
 

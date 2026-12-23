@@ -2,6 +2,8 @@
 // Wasser).
 #pragma once
 #include "common.slang"
+#include "decals.slang"
+#include "glass_light.slang"
 #include "lights.slang"
 #include "math.slang"
 #include "noise.slang"
@@ -21,26 +23,14 @@ float3 blurred(Layer l, float2 uv) {
     let level = tex_level(l.base, 16);
     return T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, uv * l.tile, level).rgb * l.tint.rgb;
 }
-Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
+/// Oberfläche an einem Treffer. cone: Öffnung des Strahls, wählt die Stufe der Textur
+Hit hit_at(Frame* f, uint id, uint prim, float2 bc, float3 o, float3 d, float t, float cone) {
     Hit h = {};
-    h.sky = true;
-    h.t = tmax;
-    RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
-    RayDesc r;
-    r.Origin = o;
-    r.Direction = d;
-    r.TMin = .0005;
-    r.TMax = tmax;
-    q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 0x3, r);
-    WALK(q, f)
-    if (q.CommittedStatus() == COMMITTED_NOTHING) return h;
-    h.sky = false;
-    h.t = q.CommittedRayT();
-    h.pos = o + d * h.t;
-    Instance* i = f->instances + q.CommittedInstanceID();
+    h.t = t;
+    h.pos = o + d * t;
+    Instance* i = f->instances + id;
     Mesh* m = f->meshes + i->mesh;
-    uint pr = q.CommittedPrimitiveIndex() + i->rt_first;
-    float2 bc = q.CommittedTriangleBarycentrics();
+    uint pr = prim + i->rt_first;
     float3 w = float3(1 - bc.x - bc.y, bc);
     uint3 ix = uint3(m->rt_idx[pr * 3], m->rt_idx[pr * 3 + 1], m->rt_idx[pr * 3 + 2]);
     Vertex a = m->verts[ix.x], b = m->verts[ix.y], c = m->verts[ix.z];
@@ -74,7 +64,32 @@ Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
         h.albedo = lerp(h.albedo, float3(.85, .90, .95), smoothstep(1.02 - i->snow * .85, 1.22 - i->snow * .85, h.n.y));
     h.emissive = mt.emissive * i->glow * (mt.glow_mask < 0 ? sq(vc.b) : 1);
     if ((mt.flags & M_EMBER) != 0) h.emissive += float3(5, .9, .07) * vc.b * i->glow * .5;
+    if (f->decals_n != 0 || i->flags >> 16 != 0) {
+        Flat s = { h.albedo, h.emissive, h.rough, h.metal, 0 };
+        float3 ln = normalize(unpack_n(a.normal) * w.x + unpack_n(b.normal) * w.y + unpack_n(c.normal) * w.z);
+        decals_flat(f, i, h.pos, h.n, lp, ln, max(t * cone, .002), s);
+        h.albedo = s.base;
+        h.emissive = s.glow;
+        h.rough = s.rough;
+        h.metal = s.metal;
+    }
     return h;
+}
+Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
+    Hit h = {};
+    h.sky = true;
+    h.t = tmax;
+    RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
+    RayDesc r;
+    r.Origin = o;
+    r.Direction = d;
+    r.TMin = .0005;
+    r.TMax = tmax;
+    q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 0x3, r);
+    WALK(q, f)
+    if (q.CommittedStatus() == COMMITTED_NOTHING) return h;
+    return hit_at(f, q.CommittedInstanceID(), q.CommittedPrimitiveIndex(), q.CommittedTriangleBarycentrics(), o, d,
+        q.CommittedRayT(), cone);
 }
 
 /// Farbe eines getroffenen Punkts. Nutzt wenn möglich das letzte Bild, das enthält bereits alle weiteren Abpraller.
@@ -94,13 +109,14 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
     }
     float3 c = 0;
     float nl = dot(h.n, f->sun_dir);
-    if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1)) c += f->sun_color * nl / PI;
+    if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1))
+        c += f->sun_color * nl / PI * through(f, o, f->sun_dir, 200);
     Light l;
     float3 ld, e;
     float di;
     if (pick_light(f, h.pos, h.n, s, l, ld, di, e, float2(rnd(s), rnd(s)))
         && !shadowed(f, o, ld, .0005, di - max(.03, l.radius * 1.2), 1))
-        c += e / PI;
+        c += e / PI * through(f, o, ld, di);
     // Rest: Himmelslicht von oben, etwas vom Schnee zurückgeworfen
     c += lerp(f->ambient * .30, f->ambient, h.n.y * .5 + .5) * .6;
     return c * lerp(h.albedo, h.albedo * .6, h.metal) + h.emissive;

@@ -18,9 +18,9 @@ impl Needs {
         self.sets.extend(n.sets.iter().cloned());
     }
 }
-/// Textursätze, die ein Material benutzt
+/// Textursätze, die ein Material benutzt. Glattes Glas hat keinen
 fn layers(m: &MaterialDesc) -> impl Iterator<Item = &String> {
-    std::iter::once(&m.a).chain(&m.b).chain(&m.c).map(|l| &l.set)
+    std::iter::once(&m.a).filter(|_| !m.bare()).chain(&m.b).chain(&m.c).map(|l| &l.set)
 }
 /// Textursätze, die auch ohne Material gebraucht werden
 fn base_sets(mats: &[(String, MaterialDesc)]) -> BTreeSet<String> {
@@ -115,6 +115,7 @@ impl Assets {
         let d = SceneDesc::load(self, scene)?;
         let mut models: BTreeSet<String> = d.models().cloned().collect();
         let mut used: BTreeSet<String> = d.entity.iter().flat_map(|e| e.paint.values().cloned()).collect();
+        used.extend(d.decal.iter().map(|d| d.material.clone()));
         let chars = self.characters()?;
         for n in d.entity.iter().filter_map(|e| e.character.as_ref()).chain(&d.preload).chain(&self.info.preload) {
             if chars.contains(n) {

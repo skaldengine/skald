@@ -45,6 +45,7 @@ impl World {
         self.follow();
         self.attacks(&chars);
         self.move_fx(wind);
+        self.tend_decals();
     }
     /// Feste Körper ziehen mit ihrem Ding um, lose Teile bewegen sich.
     fn move_bodies(&mut self) {

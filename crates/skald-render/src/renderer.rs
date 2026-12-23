@@ -1,7 +1,7 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
     View, WaterSet,
-    frame::{Inner, Last, Passes, Targets, inner},
+    frame::{Inner, Last, More, Passes, Targets, inner},
     res::Resources,
 };
 use anyhow::{Context, Result};
@@ -88,7 +88,8 @@ impl Renderer {
     pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, &v.water)?;
-        self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
+        let more = More { wet: self.passes.water.is_wet(), glass: v.instances.iter().any(|i| self.res.is_clear(i)) };
+        self.resize(out, more, swap.is_some())?;
         let mut cmd = self.gpu.begin()?;
         let image = match swap {
             Some(s) => match s.acquire(&cmd)? {
@@ -137,20 +138,20 @@ impl Renderer {
         Ok(())
     }
 
-    /// Zwischenbilder an Ausgabe, Renderauflösung und Wasser anpassen.
+    /// Zwischenbilder an Ausgabe, Renderauflösung und Inhalt der Szene anpassen.
     /// `live`: Das Spiel läuft, eine neue Renderauflösung darf ein paar Bilder später kommen, statt dieses aufzuhalten.
-    fn resize(&mut self, out: [u32; 2], wet: bool, live: bool) -> Result<()> {
+    fn resize(&mut self, out: [u32; 2], more: More, live: bool) -> Result<()> {
         let res = inner(out, self.quality.scale);
         let Some(t) = self.t.as_mut().filter(|t| t.out == out) else {
             self.gpu.wait_idle();
             self.t.take().into_iter().for_each(|t| t.free(&self.gpu));
             self.reset_next = 1;
-            self.t = Some(Targets::new(&self.gpu, res, out, wet)?);
+            self.t = Some(Targets::new(&self.gpu, res, out, more)?);
             return Ok(());
         };
         if let Some(job) = self.coming.take_if(|j| !live || j.is_finished()) {
             let new = job.join().map_err(|_| anyhow::anyhow!("changing the resolution crashed"))??;
-            if new.res == res && (new.water.is_some() || !wet) {
+            if new.res == res && more.fits(&new) {
                 t.swap(&self.gpu, new);
                 self.reset_next = if self.reset_next == 1 { 1 } else { 2 };
             } else {
@@ -158,15 +159,15 @@ impl Renderer {
             }
         }
         // Einmal nass, bleibt der Platz dafür: Die nächste Szene hat meist auch Wasser
-        let wet = wet || t.water.is_some();
-        if t.res == res && t.water.is_some() == wet || self.coming.is_some() {
+        let more = More { wet: more.wet || t.water.is_some(), glass: more.glass || t.glass.is_some() };
+        if t.res == res && more.fits(t) || self.coming.is_some() {
             return Ok(());
         }
         if live {
             let gpu = self.gpu.clone();
-            self.coming = Some(std::thread::spawn(move || Inner::new(&gpu, res, wet)));
+            self.coming = Some(std::thread::spawn(move || Inner::new(&gpu, res, more)));
         } else {
-            t.swap(&self.gpu, Inner::new(&self.gpu, res, wet)?);
+            t.swap(&self.gpu, Inner::new(&self.gpu, res, more)?);
             self.reset_next = if self.reset_next == 1 { 1 } else { 2 };
         }
         Ok(())

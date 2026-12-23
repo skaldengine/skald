@@ -22,6 +22,11 @@ impl TlasInstance {
             | if solid { vk::GeometryInstanceFlagsKHR::FORCE_OPAQUE } else { vk::GeometryInstanceFlagsKHR::empty() };
         Self { xform: rows, id_mask: (id & 0xff_ffff) | (mask as u32) << 24, sbt_flags: f.as_raw() << 24, blas }
     }
+    /// Jedes Dreieck darf nachgesehen werden, auch wenn das Netz als undurchsichtig gebaut ist
+    pub fn open(mut self) -> Self {
+        self.sbt_flags |= vk::GeometryInstanceFlagsKHR::FORCE_NO_OPAQUE.as_raw() << 24;
+        self
+    }
 }
 
 fn tlas_geo(addr: u64) -> vk::AccelerationStructureGeometryKHR<'static> {

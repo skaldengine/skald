@@ -1,11 +1,14 @@
 //! Die Materialtabelle der Karte, gebaut aus den Beschreibungen in `materials.toml`.
-use super::{LayerDesc, MaterialDesc, Resources, TexSet};
-use crate::gpu_types::{LayerGpu, MaterialGpu};
-use anyhow::{Result, bail};
+use super::{DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet, glass};
+use crate::gpu_types::{GlassGpu, LayerGpu, MaterialGpu};
+use anyhow::{Result, bail, ensure};
+use bytemuck::Zeroable;
 use std::collections::HashMap;
 
 /// Schalter im Material: Blätter, deren Form die Textur ausschneidet
 pub(super) const CUTOUT: u32 = 4096;
+/// Lässt Licht durch: wird nicht gezeichnet, sondern von Strahlen gefunden
+pub(super) const GLASS: u32 = 8192;
 
 impl Resources {
     /// Materialtabelle aus den Textbeschreibungen bauen.
@@ -17,7 +20,7 @@ impl Resources {
             out.push(self.material(name, d)?);
         }
         // Andere Nummern oder Schalter: Netze müssen sie neu lernen
-        let cut = |m: &[MaterialGpu]| m.iter().map(|m| m.flags & CUTOUT).collect::<Vec<_>>();
+        let cut = |m: &[MaterialGpu]| m.iter().map(|m| m.flags & (CUTOUT | GLASS)).collect::<Vec<_>>();
         if self.material_ids != ids || cut(&self.materials) != cut(&out) {
             self.meshes.iter_mut().for_each(|m| m.linked = false);
             self.dirty = true;
@@ -27,6 +30,7 @@ impl Resources {
         self.material_ids = ids;
         self.descs = descs.to_vec();
         self.new_materials = true;
+        self.looks += 1;
         Ok(())
     }
     /// Materialien, die diesen Textursatz nennen, mit seinen jetzigen Bildern verbinden.
@@ -36,13 +40,15 @@ impl Resources {
             if [Some(&d.a), d.b.as_ref(), d.c.as_ref()].into_iter().flatten().any(|l| l.set == set) {
                 self.materials[i] = self.material(name, d)?;
                 self.new_materials = true;
+                self.looks += 1;
             }
         }
         Ok(())
     }
 
     fn material(&self, name: &str, d: &MaterialDesc) -> Result<MaterialGpu> {
-        let (a, s) = self.layer(name, &d.a)?;
+        // Glattes Glas nennt keinen Textursatz, irgendeiner steht dann ungelesen in der Tabelle
+        let (a, s) = if d.bare() { self.no_layer() } else { self.layer(name, &d.a)? };
         let b = match &d.b {
             Some(b) => self.layer(name, b)?.0,
             None => a,
@@ -68,9 +74,15 @@ impl Resources {
             glow_mask: d.glow_mask,
             wear: wear(d),
             moss: d.moss,
+            glass: clear(name, d)?,
         })
     }
 
+    fn no_layer(&self) -> (LayerGpu, TexSet) {
+        let s = TexSet { mean: [1.0; 3], ..self.sets.values().next().copied().unwrap_or_default() };
+        let [base, norm, orm] = s.ids;
+        (LayerGpu { base, norm, orm, tile: 1.0, tint: [1.0; 4], rough: 1.0, metal: 0.0, bump: 0.0, pom: 0.0 }, s)
+    }
     fn layer(&self, name: &str, l: &LayerDesc) -> Result<(LayerGpu, TexSet)> {
         // Fehlt ein Satz, gehört er zu einer anderen Szene, oder er ist unterwegs: dann ist er auch nirgends zu sehen
         let s = match self.sets.get(&l.set) {
@@ -98,10 +110,63 @@ impl Resources {
         ))
     }
 
+    /// Ändert sich, sobald ein Material anders aussieht oder heißt
+    pub(crate) fn looks(&self) -> u32 {
+        self.looks
+    }
+    /// Nummer und Werte eines Materials, das als Aufkleber taugt
+    pub(crate) fn decal(&self, name: &str) -> Option<(u32, DecalDesc)> {
+        let id = *self.material_ids.get(name)?;
+        Some((id, self.descs[id as usize].1.decal.clone()?))
+    }
     /// Hat eines dieser Materialien ausgeschnittene Blätter?
     pub(super) fn cut(&self, names: &[String]) -> bool {
         names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & CUTOUT != 0))
     }
+    /// Lässt etwas an diesem Ding Licht durch?
+    pub(crate) fn is_clear(&self, i: &crate::Instance) -> bool {
+        let m = &self.meshes[i.mesh as usize];
+        i.paint.as_ref().map_or(m.clear.kinds, |p| self.clear(m.material_names.iter().map(|n| p.get(n).unwrap_or(n))).kinds)
+            != 0
+    }
+    /// Was an diesen Materialien Licht durchlässt
+    pub(crate) fn clear<'a>(&self, names: impl Iterator<Item = &'a String>) -> Clear {
+        let kind = |n| self.material_ids.get(n).map_or(0, |i| self.materials[*i as usize].glass.kind);
+        Clear::of(names.map(kind))
+    }
+}
+
+/// Was an einem Netz Licht durchlässt
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct Clear {
+    /// Arten, siehe `glass.rs`. 0 = alles undurchsichtig
+    pub kinds: u32,
+    /// Hat auch Undurchsichtiges, etwa eine Flasche mit Korken
+    pub mixed: bool,
+}
+impl Clear {
+    pub(super) fn of(kinds: impl Iterator<Item = u32>) -> Self {
+        let (mut all, mut mixed) = (0, false);
+        for k in kinds {
+            all |= k;
+            mixed |= k == 0;
+        }
+        Self { kinds: all, mixed: mixed && all != 0 }
+    }
+    /// Alles daran lässt Licht durch
+    pub fn pure(self) -> bool {
+        self.kinds != 0 && !self.mixed
+    }
+}
+fn clear(name: &str, d: &MaterialDesc) -> Result<GlassGpu> {
+    ensure!(
+        d.glass.is_none() || d.veil.is_none(),
+        "Material '{name}': it has both glass and veil, only one of them is possible"
+    );
+    if let Some(g) = &d.glass {
+        return glass::glass(name, g, !d.bare());
+    }
+    d.veil.as_ref().map_or(Ok(GlassGpu::zeroed()), |v| glass::veil(name, v, !d.bare()))
 }
 
 /// Schalter für den Shader. Gegenstück: shaders/common.slang
@@ -115,6 +180,7 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         (d.cutout, CUTOUT),
         (d.snow <= 0.0, 128),
         (d.cloth, 256),
+        (d.glass.is_some() || d.veil.is_some(), GLASS),
         (d.grain, 1024),
     ] {
         flags |= if on { f } else { 0 };

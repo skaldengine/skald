@@ -2,6 +2,7 @@
 mod body;
 mod build;
 mod character;
+mod decals;
 mod entity;
 mod event;
 mod instances;
@@ -55,6 +56,7 @@ pub struct World {
     pub ui: Ui,
     pub audio: Vec<AudioCmd>,
     pub stamps: Vec<Stamp>,
+    pub decals: decals::Decals,
     pub water: Arc<WaterSet>,
     pub zones: Vec<Zone>,
     flood: Option<zone::Flood>,
@@ -85,6 +87,8 @@ pub struct World {
     pub log: Vec<String>,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
+    /// Die davon, die sich aufkleben lassen
+    decal_materials: BTreeSet<String>,
     chars: HashMap<String, Kind>,
     next: u32,
 }

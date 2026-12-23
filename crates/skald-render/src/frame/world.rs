@@ -4,20 +4,31 @@ use crate::{
     I_TERRAIN, I_WIND, Instance, MAX_INST,
     gpu_types::{InstanceGpu, rows},
     res::Resources,
+    view::{I_CLEAR, I_GLASS},
 };
 use anyhow::Result;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
 
 pub struct World {
     tlas: Accel,
+    /// Nur das Durchsichtige: So kostet die Frage, was das Licht unterwegs einfärbt, fast nichts
+    clear: Accel,
+    clear_scratch: Buffer,
     scratch: Buffer,
     blas_scratch: Buffer,
 }
+/// So viele durchsichtige Dinge passen in die eigene Welt
+const MAX_CLEAR: usize = 4096;
+
 impl World {
     pub fn new(gpu: &Gpu) -> Result<Self> {
         let tlas = gpu.tlas(MAX_INST)?;
         gpu.bind_tlas(0, &tlas);
+        let clear = gpu.tlas(MAX_CLEAR as u32)?;
+        gpu.bind_tlas(1, &clear);
         Ok(Self {
+            clear_scratch: gpu.gpu_buffer("glass scratch", clear.scratch + 256)?,
+            clear,
             scratch: gpu.gpu_buffer("tlas scratch", tlas.scratch + 256)?,
             blas_scratch: gpu.gpu_buffer("blas scratch", 64 << 20)?,
             tlas,
@@ -30,6 +41,11 @@ impl World {
         cmd.barrier();
         let all: Vec<_> = (0..s.things.len()).filter(|k| s.casts(res, *k)).filter_map(|k| s.entry(res, k)).collect();
         cmd.build_tlas(&self.tlas, &self.scratch, &all);
+        if s.table.iter().any(|t| t.flags & I_GLASS != 0) {
+            let ids = (0..s.things.len()).filter(|k| s.table[*k].flags & I_GLASS != 0 && s.casts(res, *k));
+            let glass: Vec<_> = ids.filter_map(|k| s.pane(res, k)).take(MAX_CLEAR).collect();
+            cmd.build_tlas(&self.clear, &self.clear_scratch, &glass);
+        }
         cmd.barrier();
     }
 
@@ -61,22 +77,42 @@ impl Scene<'_> {
     /// Was kaum drei Pixel groß erscheint, wirft auch keinen sichtbaren Schatten
     fn casts(&self, res: &Resources, k: usize) -> bool {
         let i = &self.things[k];
-        i.rt && i.dissolve < 0.5
+        // Durchsichtiges zeichnen Strahlen auch dann, wenn es keinen Schatten wirft oder gerade vergeht
+        let clear = self.table[k].flags & I_GLASS != 0;
+        (i.rt && i.dissolve < 0.5 || clear && i.dissolve < 1.0)
             && (i.skinned.is_some()
                 || res.meshes[i.mesh as usize].gpu.sphere[3] * self.table[k].scale
                     > 0.004 * (i.xform.w_axis.truncate().distance(self.eye.pos) - 4.0))
     }
 
+    fn blas(&self, res: &Resources, i: &Instance) -> Option<u64> {
+        Some(match i.skinned {
+            Some(s) => {
+                let k = &res.skinned[s as usize];
+                if self.skins.get(&s)?.near { k.near.as_ref()?.addr } else { k.far.as_ref()?.addr }
+            }
+            None => res.meshes[i.mesh as usize].blas.as_ref()?.addr,
+        })
+    }
+
+    /// Eintrag in der Welt des Durchsichtigen. Die Maske sagt, welche Arten daran vorkommen. 128: wirft keinen Schatten
+    fn pane(&self, res: &Resources, k: usize) -> Option<TlasInstance> {
+        let i = &self.things[k];
+        let g = &self.table[k];
+        let mask = if i.rt { (g.flags >> 8 & 7) as u8 } else { 128 };
+        let t = TlasInstance::new(bytemuck::cast(rows(&i.xform)), k as u32, mask, self.blas(res, i)?, false);
+        Some(if g.flags & I_CLEAR == 0 { t.open() } else { t })
+    }
+
     fn entry(&self, res: &Resources, k: usize) -> Option<TlasInstance> {
         let i = &self.things[k];
         let m = &res.meshes[i.mesh as usize];
-        let blas = match i.skinned {
-            Some(s) => {
-                let k = &res.skinned[s as usize];
-                if self.skins[&s].near { k.near.as_ref()?.addr } else { k.far.as_ref()?.addr }
-            }
-            None => m.blas.as_ref()?.addr,
-        };
+        let blas = self.blas(res, i)?;
+        let clear = self.table[k].flags & (I_GLASS | I_CLEAR);
+        // 32: nur für Strahlen durch Glas
+        if clear & I_CLEAR != 0 || clear != 0 && !(i.rt && i.dissolve < 0.5) {
+            return Some(TlasInstance::new(bytemuck::cast(rows(&i.xform)), k as u32, 32, blas, false));
+        }
         // Das Strahlennetz des Geländes ist gröber als das sichtbare. Um den größten Fehler abgesenkt, ragt es
         // nirgends heraus und wirft keine falschen Schattenflecken in Mulden.
         let mut x = i.xform;
@@ -93,6 +129,10 @@ impl Scene<'_> {
         } else {
             0
         };
-        Some(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, mask, blas, far))
+        let x = bytemuck::cast(rows(&x));
+        Some(match clear {
+            0 => TlasInstance::new(x, k as u32, mask, blas, far),
+            _ => TlasInstance::new(x, k as u32, mask | 32, blas, false).open(),
+        })
     }
 }

@@ -1,4 +1,5 @@
 //! Raytracing-Strukturen: gemeinsame Beschreibung, Anlegen und Wegwerfen.
+mod boxes;
 mod dynamic;
 mod fixed;
 mod world;
@@ -25,12 +26,21 @@ pub struct BlasGeo {
     pub indices: u64,
     pub tris: u32,
     pub opaque: bool,
+    /// Jedes Dreieck meldet sich je Strahl nur einmal. Glas rechnet sonst doppelt
+    pub once: bool,
 }
 impl BlasGeo {
     fn vk(&self) -> vk::AccelerationStructureGeometryKHR<'static> {
         vk::AccelerationStructureGeometryKHR::default()
             .geometry_type(vk::GeometryTypeKHR::TRIANGLES)
-            .flags(if self.opaque { vk::GeometryFlagsKHR::OPAQUE } else { vk::GeometryFlagsKHR::empty() })
+            .flags(
+                if self.opaque { vk::GeometryFlagsKHR::OPAQUE } else { vk::GeometryFlagsKHR::empty() }
+                    | if self.once {
+                        vk::GeometryFlagsKHR::NO_DUPLICATE_ANY_HIT_INVOCATION
+                    } else {
+                        vk::GeometryFlagsKHR::empty()
+                    },
+            )
             .geometry(vk::AccelerationStructureGeometryDataKHR {
                 triangles: vk::AccelerationStructureGeometryTrianglesDataKHR::default()
                     .vertex_format(vk::Format::R32G32B32_SFLOAT)

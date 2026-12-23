@@ -2,6 +2,7 @@
 use super::Char;
 use crate::scene::{ColliderDesc, FireDesc, LightDesc};
 use glam::{Mat4, Quat, Vec3};
+use skald_render::Decal;
 use std::{collections::BTreeMap, sync::Arc};
 
 pub struct Entity {
@@ -29,6 +30,8 @@ pub struct Entity {
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
     pub body: Option<Body>,
+    /// Aufkleber, die an ihm haften, Orte im ruhenden Modell
+    pub decals: Arc<Vec<Decal>>,
 }
 /// Festkörper eines Dings: zieht mit ihm um und lässt sich aus- und wieder einschalten
 pub struct Body {

@@ -1,11 +1,13 @@
 //! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen. Jeder Schritt hat seine eigene Datei.
 mod composite;
 mod data;
+mod decals;
 mod denoise;
 mod eye;
 mod figures;
 mod fog;
 mod geometry;
+mod glass;
 mod instances;
 mod lighting;
 mod mips;
@@ -23,7 +25,7 @@ mod work;
 mod world;
 
 pub use eye::Last;
-pub use targets::{Inner, Targets, inner};
+pub use targets::{Inner, More, Targets, inner};
 
 use crate::{MAX_INST, Renderer, View};
 use anyhow::{Context, Result};
@@ -46,6 +48,8 @@ pub struct Passes {
     upscale: upscale::Upscale,
     post: post::Post,
     pub water: water::Water,
+    glass: glass::Glass,
+    decals: decals::Decals,
     ui: ui::Ui,
     world: world::World,
 }
@@ -65,6 +69,8 @@ impl Passes {
             upscale: upscale::Upscale::new(pl),
             post: post::Post::new(gpu, pl)?,
             water: water::Water::new(pl),
+            glass: glass::Glass::new(gpu, pl)?,
+            decals: decals::Decals::new(gpu)?,
             ui: ui::Ui::new(pl),
             world: world::World::new(gpu)?,
         })
@@ -73,6 +79,7 @@ impl Passes {
     pub fn shift(&mut self, by: Vec3) {
         self.tracks.center += Vec2::new(by.x, by.z);
         self.water.shift(Vec2::new(by.x, by.z));
+        self.glass.shift();
     }
 }
 
@@ -86,6 +93,8 @@ pub struct Ctx<'a> {
     /// Welche Hälfte der Bilderpaare zu diesem und welche zum letzten Bild gehört
     cur: usize,
     old: usize,
+    /// Hat die Szene Wasser?
+    wet: bool,
 }
 
 impl Renderer {
@@ -104,10 +113,14 @@ impl Renderer {
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
         let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
+        self.passes.decals.record(cmd, &self.res, &v.decals);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
-        let data = self.data(cmd, v, &eye, &inst, reset);
+        let mut data = self.data(cmd, v, &eye, &inst, reset);
+        let seen = glass::scan(&self.res, things, &inst, &skins, &eye);
+        self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur);
+        let wet = self.passes.water.is_wet();
 
-        let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old };
+        let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old, wet };
         let p = &mut self.passes;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
@@ -124,12 +137,16 @@ impl Renderer {
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
-        p.lighting.record(cmd, &x, self.quality.gi);
+        p.lighting.record(cmd, &x, self.quality.gi, &p.glass);
         p.denoise.record(cmd, &x);
+        p.glass.tint(cmd, &x);
         p.fog.record(cmd, &x, &p.sky);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
-        p.water.record(cmd, &x, &p.fog);
-        p.particles.record(cmd, &x, &p.water);
+        p.glass.prepare(cmd, &x, &p.fog);
+        p.particles.behind(cmd, &x, &p.fog, &p.glass);
+        p.water.record(cmd, &x, &p.fog, &p.glass);
+        p.glass.record(cmd, &x, &p.fog);
+        p.particles.record(cmd, &x, &p.water, &p.fog, &p.glass);
         p.upscale.record(cmd, &x);
         cmd.scope("post", |cmd| {
             p.post.record(cmd, &x, self.quality.sharpen);

@@ -1,0 +1,72 @@
+// Muster von Schleiern, Schmutz auf Glas und Rissen darin.
+#pragma once
+#include "common.slang"
+#include "math.slang"
+#include "noise.slang"
+
+/// Waben: Abstand zur Kante, 0 = auf der Kante
+float hexagons(float2 p) {
+    static const float2 s = float2(1, 1.7320508);
+    float2 a = frac(p / s) - .5, b = frac((p - s * .5) / s) - .5;
+    a *= s;
+    b *= s;
+    float2 g = dot(a, a) < dot(b, b) ? abs(a) : abs(b);
+    return .5 - max(dot(g, s * .5), g.x);
+}
+/// Schleier. a: Deckkraft, x: Muster für Verzerrung, y: Helligkeit des Leuchtens. c: Kosinus zum Blick
+struct Veil {
+    float a, x, y;
+};
+Veil veil(Frame* f, Glass g, float3 lp, float3 n, float c, float seed) {
+    Veil v;
+    float3 p = (lp - g.flow * f->time) / g.scale + seed * 17;
+    float w = vnoise(p * 1.7) - .5;
+    v.x = fbm3(p + w, 4) / .94;
+    v.y = 1;
+    float body = g.opacity + g.rim * pow(saturate(1 - c), g.rim_power);
+    if (g.pattern == 1) {
+        // Waben auf der Hauptebene, einzelne Felder flackern
+        float3 q = lp / g.scale, a = abs(n);
+        float2 u = a.y > a.x && a.y > a.z ? q.xz : a.x > a.z ? q.zy : q.xy;
+        float k = smoothstep(.10, .0, hexagons(u * 4));
+        v.y = .25 + 2.2 * k + 1.2 * sq(v.x);
+        body *= .35 + .9 * k + .4 * v.x;
+    } else if (g.pattern == 2) {
+        float k = .5 + .5 * sin((lp.y - g.flow.y * f->time) / g.scale * 6.2832 + w * 2);
+        v.y = .4 + 1.6 * k * k;
+        body *= .35 + .65 * k;
+    }
+    v.a = saturate(body * lerp(1, smoothstep(g.ragged * .62, g.ragged * .62 + .30, v.x) * 1.15, saturate(g.ragged)));
+    return v;
+}
+
+/// Schmutz auf Glas: x Staub, der Licht streut, y Schlieren und Fingerabdrücke, die es trüben
+float2 grime(Glass g, float3 lp, float3 n) {
+    if (g.dirt <= 0) return 0;
+    float big = fbm3(lp * 5.3 + 3.7, 3) / .88, fine = vnoise(lp * 190) * .5 + vnoise(lp * 83) * .5;
+    float dust = smoothstep(.95 - g.dirt * .75, 1.15 - g.dirt * .35, big * .62 + fine * .42 + saturate(n.y) * .30);
+    // Abdruck: Oval mit Rillen, je Feld von 6 cm höchstens einer
+    float3 q = lp / .06, c = floor(q);
+    float r = hash31(c + 5.3);
+    float mark = 0;
+    if (r < g.dirt * .55) {
+        float3 m = float3(hash31(c + 1.1), hash31(c + 2.2), hash31(c + 3.3)) * .5 + .25, e = (q - c - m) * .06;
+        float l = length(e * float3(1, .75, 1));
+        float ridge = .55 + .45 * sin(length(e + float3(.002, .003, 0)) * 7400 + vnoise(lp * 260) * 5);
+        mark = smoothstep(.0085, .0055, l) * ridge * (.5 + r);
+    }
+    float smear = smoothstep(.45, .8, fbm3(lp * float3(9, 2.2, 9) + 11, 3) / .88) * .5;
+    return float2(dust * saturate(g.dirt * 1.4), saturate(mark + smear * g.dirt));
+}
+/// Kratzer: feine Rillen in mehreren Richtungen. Liefert, wie weit sie die Normale kippen
+float3 scratch(Glass g, float3 lp) {
+    if (g.scratches <= 0) return 0;
+    float3 s = 0;
+    [unroll] for (int k = 0; k < 3; k++) {
+        float a = k * 1.9 + 1.2 * floor(vnoise(lp * 7 + k * 9) * 4);
+        float3 t = float3(cos(a), sin(a), sin(a * 1.7)), b = float3(-sin(a), cos(a), cos(a * 1.7));
+        float line = smoothstep(.80, .93, vnoise(float3(dot(lp, b) * 900, dot(lp, t) * 14, k * 5.5)));
+        s += b * line * smoothstep(.45, .7, vnoise(lp * 22 + k * 3));
+    }
+    return s * g.scratches * .35;
+}

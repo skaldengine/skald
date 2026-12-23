@@ -55,6 +55,7 @@ impl Renderer {
         d.trail_size = tracks::SIZE;
         d.trail_depth = 1.0;
         p.water.fill(d);
+        p.decals.fill(d);
     }
 }
 

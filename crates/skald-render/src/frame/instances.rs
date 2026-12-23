@@ -1,10 +1,10 @@
 //! Die Tabelle aller Dinge im Bild, wie die Shader sie lesen.
-use super::figures::Skins;
+use super::{decals, figures::Skins};
 use crate::{
     Camera, I_TERRAIN, Instance,
     gpu_types::{InstanceGpu, rows},
     res::{GpuMesh, Resources},
-    view::{I_CUT, I_HOLES},
+    view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES},
 };
 use glam::Vec3;
 use skald_gpu::Cmd;
@@ -16,12 +16,13 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
     let entry = |i: &Instance| {
         let m = &res.meshes[i.mesh as usize];
         let skin = i.skinned.map(|s| &skins[&s]);
+        let (decals, stuck) = decals::on_thing(cmd, res, i.decals.as_ref());
         InstanceGpu {
             m: rows(&i.xform),
             p: rows(&i.prev),
             skinned: skin.map_or(0, |s| pool + s.at),
             mesh: i.mesh,
-            flags: flags(i, m, c),
+            flags: flags(i, m, c) | paints.clear(i) | stuck << DECALS_AT,
             scale: i.origin.map_or_else(|| stretch(i), |o| o.1),
             snow: i.snow,
             glow: i.glow,
@@ -32,7 +33,7 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             materials: paints.table(i),
             rt_first: skin.map_or(0, |s| if s.near { 0 } else { m.info.rt_far }),
             lod_error: skin.map_or(0.0, |s| s.error),
-            pad: [0; 2],
+            decals,
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };
                 [p.x, p.y, p.z, o.1]
@@ -69,6 +70,16 @@ struct Paints<'a> {
     known: HashMap<(u32, usize), u64>,
 }
 impl Paints<'_> {
+    /// Was an dem Ding Licht durchlässt, als Schalter für den Shader
+    fn clear(&self, i: &Instance) -> u32 {
+        let m = &self.res.meshes[i.mesh as usize];
+        let c = match &i.paint {
+            Some(p) => self.res.clear(m.material_names.iter().map(|n| p.get(n).unwrap_or(n))),
+            None => m.clear,
+        };
+        let all = if c.kinds == 0 { 0 } else { I_GLASS | c.kinds << 8 };
+        all | if c.pure() { I_CLEAR } else { 0 }
+    }
     fn table(&mut self, i: &Instance) -> u64 {
         let (cmd, ids) = (self.cmd, &self.res.material_ids);
         let g = &self.res.meshes[i.mesh as usize];

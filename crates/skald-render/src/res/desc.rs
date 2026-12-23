@@ -1,8 +1,9 @@
 //! Materialien, wie sie in `materials.toml` stehen.
+use super::{DecalDesc, GlassDesc, VeilDesc};
 use serde::{Deserialize, Serialize};
 
 /// Eine Materiallage, z. B. „gold“ aus `assets/materials.toml`.
-#[derive(Clone, Serialize, Deserialize, Debug)]
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct LayerDesc {
     /// Name des Textursatzes
@@ -65,6 +66,18 @@ pub struct MaterialDesc {
     pub folds: Option<f32>,
     /// Sonderform: "terrain", "runes", "gem", "ember", "mountain" oder leer
     pub special: String,
+    /// Durchsichtig mit Brechung. Ohne eigene Lage `a` ist die Oberfläche glatt
+    pub glass: Option<GlassDesc>,
+    /// Durchscheinend ohne Brechung
+    pub veil: Option<VeilDesc>,
+    /// Aufkleber: die Lage `a` liegt auf dem, was unter ihr ist
+    pub decal: Option<DecalDesc>,
+}
+impl MaterialDesc {
+    /// Lässt Licht durch und braucht keine Texturen
+    pub fn bare(&self) -> bool {
+        (self.glass.is_some() || self.veil.is_some()) && self.a == LayerDesc::default()
+    }
 }
 impl Default for MaterialDesc {
     fn default() -> Self {
@@ -86,6 +99,9 @@ impl Default for MaterialDesc {
             moss: 0.0,
             folds: None,
             special: String::new(),
+            glass: None,
+            veil: None,
+            decal: None,
         }
     }
 }

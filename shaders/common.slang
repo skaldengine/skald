@@ -27,6 +27,8 @@ float tex_size(uint id) {
 /// Stufe, in der die Textur etwa so viele Punkte breit ist
 float tex_level(uint id, float px) { return max(0, log2(tex_size(id) / px)); }
 
+#include "common_clear.slang"
+
 struct Vertex {
     float3 pos;
     uint normal;
@@ -93,13 +95,15 @@ struct Instance {
     float4 origin; // Figuren: Standort und Größe
     uint rt_first; // erstes Dreieck des benutzten Raytracing-Netzes
     float lod_error; // Figuren: erlaubter Fehler für alle Cluster gemeinsam, passend zu den verformten Ecken
-    uint2 pad;
+    Decal* decals; // haften daran, Orte im Modell. Anzahl ab Bit 16 von flags
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
 static const uint I_WIND = 4;
 static const uint I_CUT = 8; // hat ausgeschnittenes Material
 static const uint I_HOLES = 16; // alles daran kann Löcher bekommen
+static const uint I_GLASS = 32; // etwas daran lässt Licht durch, die Arten stehen ab Bit 8
+static const uint I_CLEAR = 64; // alles daran
 
 struct Layer {
     uint base, norm, orm;
@@ -126,6 +130,7 @@ struct Material {
     float glow_mask;
     float wear; // Schmutz, Wasserläufe, abgeriebene Kanten
     float moss; // Moos und Flechten
+    Glass glass;
 };
 static const uint M_UV_A = 1;
 static const uint M_UV_B = 2;
@@ -140,6 +145,7 @@ static const uint M_EMBER = 512;
 static const uint M_GRAIN = 1024;
 static const uint M_MOUNTAIN = 2048;
 static const uint M_CUT = 4096; // Blatt: Deckkraft statt Höhe im Alphakanal, Licht scheint durch
+static const uint M_GLASS = 8192; // lässt Licht durch, siehe Glass
 static const float LEAF = .45; // Kennung im vierten Materialkanal
 
 struct Light {
@@ -269,4 +275,11 @@ struct Frame {
     uint pad_t;
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
     uint pad_o;
+    uint glass_n; // durchsichtige Dinge in TLAS[1], 0 = keine
+    uint glass_tint; // Farbe der Sonne hinter Glas, oder NONE
+    uint glass_depth; // Abstand der vordersten Glasfläche, oder NONE
+    uint decals_n;
+    Decal* decals;
+    uint glass_mask; // wie viel ein Bildpunkt vom Glas statt vom Dahinter zeigt, gilt mit glass_depth
+    uint pad_g;
 };

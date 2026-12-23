@@ -8,6 +8,7 @@ bool solid_at(Frame* f, uint id, uint prim, float2 bc) {
     Mesh* m = f->meshes + i->mesh;
     uint pr = prim + i->rt_first;
     Material* mt = f->materials + i->materials[m->rt_mat[pr]];
+    if ((mt->flags & M_GLASS) != 0) return false; // siehe through() in glass_light.slang
     if ((mt->flags & M_CUT) == 0) return true;
     float2 uv = m->verts[m->rt_idx[pr * 3]].uv * (1 - bc.x - bc.y) + m->verts[m->rt_idx[pr * 3 + 1]].uv * bc.x
         + m->verts[m->rt_idx[pr * 3 + 2]].uv * bc.y;
