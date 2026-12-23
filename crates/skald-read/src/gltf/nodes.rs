@@ -1,5 +1,5 @@
 //! Die Knoten der Szene: Reihenfolge, Eltern und Lage in der Welt.
-use super::{Doc, floats, index};
+use super::{Doc, floats, index, limits::DEEP};
 use glam::{Mat4, Quat, Vec3};
 use serde_json::Value;
 use std::collections::HashSet;
@@ -39,7 +39,7 @@ fn local(n: &Value) -> Mat4 {
 
 impl Doc {
     /// Wurzeln der Startszene. Ohne Szene alle Knoten, die niemandes Kind sind.
-    fn roots(&self) -> Vec<usize> {
+    pub(super) fn roots(&self) -> Vec<usize> {
         let all = self.list("nodes");
         let scene = &self.j["scenes"][self.scene()];
         if scene.is_null() {
@@ -54,10 +54,11 @@ impl Doc {
         let all = self.list("nodes");
         let (mut seen, mut hidden) = (vec![false; all.len()], vec![false; all.len()]);
         let mut todo: Vec<(usize, Option<usize>)> = self.roots().iter().rev().map(|r| (*r, None)).collect();
-        let mut out: Vec<Node> = vec![];
+        let (mut out, mut deep): (Vec<Node>, Vec<usize>) = (vec![], vec![]);
         while let Some((i, parent)) = todo.pop() {
             // Kreise und doppelte Eltern sind verboten, sollen aber nicht hängen bleiben
-            if seen.get(i).copied().unwrap_or(true) {
+            let own = parent.map_or(1, |p| deep[p] + 1);
+            if seen.get(i).copied().unwrap_or(true) || own > DEEP {
                 continue;
             }
             seen[i] = true;
@@ -66,6 +67,7 @@ impl Doc {
             let n = &all[i];
             let global = parent.map_or(Mat4::IDENTITY, |p: usize| out[p].global) * local(n);
             todo.extend(list(&n["children"]).iter().rev().map(|c| (*c, Some(out.len()))));
+            deep.push(own);
             out.push(Node {
                 index: i,
                 name: n["name"].as_str().unwrap_or("").into(),

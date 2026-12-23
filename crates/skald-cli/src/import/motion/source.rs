@@ -14,10 +14,14 @@ pub struct Source {
     pub rest: Vec<Place>,
     pub frames: Vec<Vec<Place>>,
 }
+/// Längste Aufnahme in Sekunden
+const LONGEST: f32 = 3600.0;
+
 impl Source {
     pub fn check(&self) -> Result<()> {
         ensure!(self.frames.len() > 1, "contains no movement (fewer than two frames)");
         ensure!((1.0..=1000.0).contains(&self.rate), "{} frames per second cannot be right", self.rate);
+        ensure!(self.len() <= LONGEST, "it lasts {:.0} s, more than {LONGEST} s are not possible", self.len());
         let good = |p: &Place| p.0.is_finite() && p.1.is_finite();
         ensure!(self.frames.iter().flatten().all(good), "contains invalid numbers");
         Ok(())

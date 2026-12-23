@@ -1,5 +1,6 @@
 //! Prüft den Import an selbst gebauten Dateien.
 mod animal;
+mod broken;
 mod clear;
 mod colors;
 mod directions;
