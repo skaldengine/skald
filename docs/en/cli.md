@@ -9,7 +9,7 @@ skald [--game GAME] [--validate] COMMAND
 | Option | Default | Meaning |
 |---|---|---|
 | `--game GAME` | see below | The game: its folder, or its name. May stand before or after the command. |
-| `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer. Must stand before the command. |
+| `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer, missing barriers included. Must stand before the command. |
 
 ## Which game
 
