@@ -1,6 +1,9 @@
 //! Sehen: Sichtfeld, Entfernung, Licht, Deckung nach Körperteilen. Jeder schaut zehnmal in der Sekunde, reihum.
 use super::{SenseDesc, Senses, Track};
-use crate::world::{CHAR, Char, Entity, Look, World};
+use crate::{
+    phys::Sight,
+    world::{CHAR, Char, Entity, Look, World},
+};
 use glam::Vec3;
 
 /// Alle so vielen Bilder ist einer an der Reihe
@@ -115,8 +118,23 @@ impl Senses {
         sum
     }
 }
-/// Freie Sicht zwischen zwei Orten?
+/// Durch so viele Scheiben hintereinander schaut noch jemand
+const PANES: usize = 4;
+
+/// Freie Sicht zwischen zwei Orten? Klares Glas stört nicht
 pub fn clear(w: &World, a: Vec3, b: Vec3) -> bool {
+    let (d, mut at, mut s) = (b - a, a, Sight::default());
+    for _ in 0..=PANES {
+        let Some(h) = w.phys.look(at, d, at.distance(b) - 0.05, w.height.as_deref(), &s) else { return true };
+        if !w.is_clear(h.entity) {
+            return false;
+        }
+        (at, s.ignore) = (h.pos, h.entity);
+    }
+    false
+}
+/// Liegt nichts dazwischen, auch kein Glas? Für alles, was man hört
+pub(super) fn open(w: &World, a: Vec3, b: Vec3) -> bool {
     let d = b - a;
     w.phys.ray(a, d, d.length() - 0.05, w.height.as_deref()).is_none()
 }

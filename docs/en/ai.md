@@ -186,7 +186,7 @@ Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jum
 | `nav:clear(a, b)` | Can something fly straight from a to b? |
 | `nav:noise(p, radius, who, { kind })` | Make a noise that can be heard this far in the open |
 | `nav:light(p)` | How bright is it there? 0 to 1 |
-| `nav:sees(a, b)` | Nothing solid between two points |
+| `nav:sees(a, b)` | Nothing solid between two points. [Clear glass](#senses) does not count |
 | `nav:friends(a, b)` | These two teams do not mind each other |
 | `nav:show(what)` | As `skald ai show` |
 
@@ -234,7 +234,7 @@ hero:profile({ team = "thief", noise = 0.3, visible = 0.6 })
 | `quick` | 1 | How fast it understands what it sees |
 | `memory` | 14 | Seconds until it begins to forget |
 
-Seeing takes time: a value from 0 to 1 grows with distance, angle, light, movement and with how much of the body is visible. Rays go to head, chest and legs, so a low wall hides who crouches. From 0.35 on somebody is `"suspicious"`, at 1 `"spotted"`. Light is measured where the body is, from the lamps, fires, sun or moon of the scene, and lamps behind a wall do not count.
+Seeing takes time: a value from 0 to 1 grows with distance, angle, light, movement and with how much of the body is visible. Rays go to head, chest and legs, so a low wall hides who crouches. They pass up to four panes of [clear glass](transparency.md#glass) if the pane is a thing of its own with no other material: `rough` below 0.25 and `haze` below 0.4. From 0.35 on somebody is `"suspicious"`, at 1 `"spotted"`. Light is measured where the body is, from the lamps, fires, sun or moon of the scene, and lamps behind a wall do not count.
 
 Steps and hits make noise by themselves: sneaking 2 m, walking 5 m, running 15 m, times `noise`. Sound goes through doorways and around corners, and somebody who hears it turns to the opening it came through. Hearing alone makes suspicious, never `"spotted"`.
 

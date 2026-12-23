@@ -205,6 +205,8 @@ pub struct World {
     materials: BTreeSet<String>,
     /// Die davon, die sich aufkleben lassen
     decal_materials: BTreeSet<String>,
+    /// Klares Glas: Man sieht hindurch
+    clear_materials: BTreeSet<String>,
     /// Bilder für Lampen, die es gibt
     pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,

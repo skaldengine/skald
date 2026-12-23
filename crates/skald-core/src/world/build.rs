@@ -212,6 +212,11 @@ impl World {
             garage: None,
             models: grounds(a, &mats),
             decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),
+            clear_materials: mats
+                .iter()
+                .filter(|m| m.1.glass.as_ref().is_some_and(super::shoot::clear))
+                .map(|m| m.0.clone())
+                .collect(),
             materials: mats.into_iter().map(|m| m.0).collect(),
             pictures: a.lamp_pictures(),
             chars: HashMap::new(),
