@@ -72,7 +72,9 @@ impl Fight {
         let reach = plan.reach.unwrap_or(2.4);
         // Der Angriff, der als Nächstes trifft, auch wenn ihn ein anderer führt
         let mut busy = false;
-        for e in w.entities.iter().filter(|e| Some(e.id) != s.hero && hostile(e, plan, &self.foes)) {
+        let foes: Vec<&Entity> =
+            w.entities.iter().filter(|e| Some(e.id) != s.hero && hostile(e, plan, &self.foes)).collect();
+        for e in foes {
             let Some(c) = e.char.as_deref().filter(|_| e.pos.distance(s.pos) < NEAR) else { continue };
             let Some((clip, left)) = windup(c) else { continue };
             busy |= e.id == foe.id;

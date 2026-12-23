@@ -43,8 +43,6 @@ pub enum End {
 pub struct Path {
     pub points: Vec<Vec3>,
     pub end: End,
-    /// Abgesuchte Zellen
-    pub cells: usize,
 }
 /// Wer sucht: Figur, Uhr und der tiefste Sprung, den er freiwillig macht
 #[derive(Clone, Copy)]
@@ -109,10 +107,10 @@ impl Way {
                 near = (left(at), k);
             }
             if goal(k, at) {
-                return Path { points: trace(&best, &done, k), end: End::There, cells: done.len() };
+                return Path { points: trace(&best, &done, k), end: End::There };
             }
             if done.len() >= MOST {
-                return Path { points: trace(&best, &done, near.1), end: End::Unknown, cells: done.len() };
+                return Path { points: trace(&best, &done, near.1), end: End::Unknown };
             }
             let g = best[&k].0;
             let next = self.next(w, who, k, at).to_vec();
@@ -130,7 +128,7 @@ impl Way {
                 }
             }
         }
-        Path { points: trace(&best, &done, near.1), end: End::Closed, cells: done.len() }
+        Path { points: trace(&best, &done, near.1), end: End::Closed }
     }
     /// Zu einem Ort, höchstens `radius` Meter davon entfernt
     pub fn to(&mut self, w: &World, who: Walker, from: Vec3, goal: Vec3, radius: f32) -> Path {
