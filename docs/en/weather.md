@@ -184,7 +184,7 @@ Measured on an Intel Arc A750 in the game `klamm` with an output of 2560×1440, 
 |---|---|
 | Atmosphere: sky map, air in front of distant things | 0.4 |
 | Clouds, their maps and their shadows | 0.35 to 0.55 |
-| Map of what lies under a roof | 0.1 |
+| Map of what lies under a roof, only while something falls, is wet or carries snow | 0.1 |
 | Laying air and clouds over the picture | 0.15 |
 | Falling rain and splashes | 0.05 |
 | Everything together, against the same scene with a photographed sky | about 1 in the sun, 0.9 to 1.5 in the rain |

@@ -13,7 +13,7 @@ pub const AIR_SOIL: u32 = 8;
 #[derive(Clone, Default)]
 pub struct AirView {
     pub gpu: AirGpu,
-    /// Regen fällt gerade oder eben noch: Die Karten für den Schutz darunter werden gebraucht
+    /// Die Szene hat Wetter: Was fällt, trifft nicht, was unter einem Dach liegt
     pub shelter: bool,
     pub soil: Option<Arc<Soil>>,
 }
