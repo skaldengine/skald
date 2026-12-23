@@ -2898,6 +2898,7 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-core",
+ "skald-drive",
  "skald-edit",
  "skald-editor",
  "skald-files",
@@ -2924,6 +2925,7 @@ dependencies = [
  "serde",
  "serde_json",
  "skald-asset",
+ "skald-drive",
  "skald-files",
  "skald-nav",
  "skald-render",
@@ -2934,6 +2936,16 @@ dependencies = [
  "unicode-linebreak",
  "unicode-script",
  "zstd",
+]
+
+[[package]]
+name = "skald-drive"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "glam 0.30.10",
+ "serde",
+ "toml",
 ]
 
 [[package]]

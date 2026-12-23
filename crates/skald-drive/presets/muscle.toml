@@ -1,0 +1,75 @@
+# Großes Coupé mit V8 vorn und Hinterradantrieb, Klasse Mustang GT
+preset = "muscle"
+title = "Muscle car"
+mass = 1855
+balance = 0.54
+centre = 0.53
+size = [4.81, 1.92, 1.40]
+clearance = 0.14
+wheelbase = 2.72
+eyes = [-0.38, 1.12, 0.42]
+[front]
+track = 1.60
+radius = 0.342
+width = 0.255
+wheel_mass = 44
+tyre = "sport"
+spring = 32
+damping = [0.32, 0.6]
+bar = 34
+travel = [0.08, 0.09]
+camber = -1.0
+toe = 0.05
+gain = 0.45
+roll_centre = 0.05
+anti = 0.2
+[rear]
+track = 1.65
+radius = 0.350
+width = 0.275
+wheel_mass = 46
+tyre = "sport"
+spring = 34
+damping = [0.32, 0.6]
+bar = 13
+travel = [0.085, 0.09]
+camber = -1.2
+toe = 0.12
+gain = 0.65
+roll_centre = 0.11
+anti = 0.35
+[steering]
+lock = 38
+ackermann = 0.7
+caster = 7
+turns = 2.4
+[engine]
+torque = [[800, 320], [1500, 400], [2500, 450], [4000, 515], [4900, 540], [6000, 515], [7250, 435], [7600, 380]]
+idle = 720
+limit = 7500
+inertia = 0.24
+drag = 95
+sound = "v8"
+loud = 0.75
+rough = 0.65
+[gearbox]
+gears = [3.66, 2.43, 1.69, 1.32, 1.0, 0.72]
+final = 3.55
+reverse = 3.3
+shift = 0.22
+kind = "auto"
+efficiency = 0.91
+[drive]
+layout = "rear"
+split = 0.0
+rear = { power = 0.4, coast = 0.2, preload = 80 }
+[brakes]
+torque = 10200
+balance = 0.66
+hand = 3400
+abs = true
+[aero]
+drag = 0.80
+front = -0.02
+rear = 0.02
+draft = 0.6
