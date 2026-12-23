@@ -552,6 +552,7 @@ A zone brings its entities, scatter, lights, fire, water, mist and height map. O
 A zone comes back as its file describes it. With [`remember = "zones"`](saving.md) it comes back the way it was left. Without it, what the player changed there belongs in [`store`](scripting.md#store): react to the event [`zone`](scripting.md#events) and put it in order.
 
 - A zone needs two and a half seconds to appear. Choose `near` larger than the way a character can run in that time.
+- On a [landscape](land.md) plants make room for the houses of a zone when it comes, and are back when it has gone.
 - After a cut, or when the camera jumps more than 25 m, everything near is there at once. The picture waits if it has to.
 - Zones around the camera of the scene file exist before the script starts, so `world:find` works at the top of the script. All others only after their event.
 - Use [`load = "scene"`](#gametoml). With `"all"`, models and textures of every zone are in memory from the start.

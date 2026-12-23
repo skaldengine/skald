@@ -104,6 +104,13 @@ const ALIAS: &[(&str, &str)] = &[
     ("xess", "upscaling"),
     ("hochrechnen", "upscaling"),
     ("flicker", "calm"),
+    ("landscape", "land"),
+    ("landscapes", "land"),
+    ("terrain", "land"),
+    ("biome", "land"),
+    ("biomes", "land"),
+    ("regions", "land"),
+    ("splines", "land"),
 ];
 fn topics() -> String {
     let list: String = DOCS
