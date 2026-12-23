@@ -28,7 +28,8 @@ float3 mirrored(Frame* f, Later m, float2 u, inout uint s) {
     }
     Hit h = trace(f, m.o, d, 160, .003 + sq(m.rough) * .3);
     float3 c = m.dim ? sky_map(f, d, 4) : sky_full(f, d, false);
-    if (!h.sky) c = limit(shade(f, h, d, s, 1, !m.dim), f, m.dim ? 12 : 40);
+    // Ein schwaches Spiegelbild braucht keine scharfen Schatten: Dort genügt der Lichtspeicher
+    if (!h.sky) c = limit(shade(f, h, d, s, 1, !m.dim && lum(m.w) > .15), f, m.dim ? 12 : 40);
     return m.w * behind_glass(f, m.o, d, h.sky ? 160 : h.t, 1, c);
 }
 /// Der zweite Strahl: noch ein Spiegelbild oder das Licht ringsum für Trübes und Staub, dem hier auch Sonne und
@@ -93,6 +94,8 @@ void shade_glass(uint3 g: SV_GroupID, uint3 l: SV_GroupThreadID) {
     float3 d = ray_dir(f, uv);
     float lo, hi;
     if (!span(f, px, uv, d, lo, hi)) return;
+    // Wo die erste Fläche steht, hat find schon gemessen
+    lo = max(lo, z / dot(d, ahead(f)) * .9999 - .0001);
     HAZE = fog_to(f, uv, px, z);
     uint s = seed_of(px, f->number, 11);
     float zap = blue2(f, px, 13).x;

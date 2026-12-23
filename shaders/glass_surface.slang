@@ -19,8 +19,8 @@ bool is_glass(Frame* f, uint id, uint prim) {
     if ((i->flags & I_CLEAR) != 0) return true;
     return (f->materials[i->materials[ray_tri(i, f->meshes + i->mesh, prim).w]].flags & M_GLASS) != 0;
 }
-/// mask: 128 = nur Durchsichtiges, 129 = alles
-Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, uint mask) {
+/// solid: auch Undurchsichtiges. Sonst genügt die kleine Welt, in der nur Durchsichtiges steht
+Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid) {
     Next r = {};
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc y;
@@ -28,7 +28,10 @@ Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, uint mask) {
     y.Direction = d;
     y.TMin = tmin;
     y.TMax = tmax;
-    q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, mask, y);
+    if (solid)
+        q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 129, y);
+    else
+        q.TraceRayInline(RaytracingAccelerationStructure(f->clear_world), RAY_FLAG_NONE, 0xff, y);
     while (q.Proceed()) {
         if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
         uint id = q.CandidateInstanceID(), prim = q.CandidatePrimitiveIndex();
@@ -57,6 +60,7 @@ struct Side {
     float lead; // Anteil undurchsichtig: Bleirute, Rahmen
     float3 lead_col;
     float2 dirt;
+    float drop; // wie sehr ein Regentropfen dort steht
     float rough;
     float3 emissive;
     float keep; // 1 = ganz da, 0 = aufgelöst
@@ -69,8 +73,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
     Side s;
     Pane a = pane_at(f, h.id, h.prim, h.bc);
     Instance* i = a.i;
-    Mesh* m = f->meshes + i->mesh;
-    uint4 ix = ray_tri(i, m, h.prim);
+    uint4 ix = a.ix;
     s.p = o + d * h.t;
     s.lp = a.lp;
     s.uv = a.uv;
@@ -78,7 +81,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
     s.mat = i->materials[ix.w];
     s.keep = 1 - i->dissolve;
     s.seed = i->variation;
-    float3 w = float3(1 - h.bc.x - h.bc.y, h.bc), e1, e2;
+    float3 w = float3(1 - h.bc.x - h.bc.y, h.bc), e1 = a.e1, e2 = a.e2;
     if (i->skinned != nullptr) {
         SkinnedVertex* k = i->skinned;
         e1 = k[ix.y].pos - k[ix.x].pos;
@@ -86,9 +89,6 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
         s.prev = k[ix.x].prev * w.x + k[ix.y].prev * w.y + k[ix.z].prev * w.z;
         s.flat = normalize(cross(e1, e2));
     } else {
-        float3 p0 = ray_point(i, m, ix.x).pos;
-        e1 = ray_point(i, m, ix.y).pos - p0;
-        e2 = ray_point(i, m, ix.z).pos - p0;
         s.prev = xform(i->p0, i->p1, i->p2, a.lp);
         s.flat = xform_n(i->m0, i->m1, i->m2, cross(e1, e2));
     }
@@ -106,7 +106,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
     if (px < .0015) n += scratch(s.g, a.lp) * smoothstep(.0015, .0003, px);
     Layer l = a.m->a;
     // So viele Bildpunkte ist die Textur breit. Bei eigenen Koordinaten sagt das Dreieck, wie viele Meter das sind
-    float2 u0 = ray_uv(i, m, ix.x), u1 = ray_uv(i, m, ix.y) - u0, u2 = ray_uv(i, m, ix.z) - u0;
+    float2 u1 = a.u1, u2 = a.u2;
     float det = u1.x * u2.y - u2.x * u1.y, per = l.tile;
     if ((a.m->flags & M_UV_A) != 0) per *= sqrt(abs(det) / max(length(cross(e1, e2)) * sq(i->scale), 1e-9));
     float wide = clamp(1 / max(px * per, 1e-5), 8, 4096);
@@ -128,10 +128,12 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
             n += normalize(t) * r.x + normalize(b) * r.y;
         }
     }
+    s.drop = 0;
     if (s.g.kind != G_VEIL && (f->air->wet > .004 || i->wet.x > 0)) {
         float4 r = rain_on(f, i, s.p, a.lp, a.n, s.prev, s.g.kind == G_SOLID, px);
         n = lerp(n, a.n, r.w * .7) + r.xyz;
         s.dirt *= 1 - r.w;
+        s.drop = dot(r.xyz, r.xyz) > .02 ? r.w : 0;
         s.rough = lerp(s.rough, saturate(s.g.rough * .7), r.w);
     }
     n = normalize(n);

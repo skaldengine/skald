@@ -202,7 +202,10 @@ impl Glass {
         let (t, hdr) = (x.t, &x.t.hdr[x.cur]);
         let s = cmd.data(&[self.set(x, im, water, Some(fog))]);
         let p = Push { f: x.f, s, behind, id: 1, ..Zeroable::zeroed() };
-        self.find(cmd, x, im, p);
+        // Ohne Wasser davor gilt noch, was `prepare` gefunden hat
+        if water.is_some() {
+            self.find(cmd, x, im, p);
+        }
         cmd.blit(hdr, &im.back);
         mips(cmd, &im.back);
         cmd.sampled(&[&im.back, &im.near, &t.depth[x.cur], &im.glow[x.old]]);

@@ -112,7 +112,9 @@ float3 glints(Frame* f, Shine y, inout uint s) {
     } while (lots.next(f->lamps, id, w));
     e[1] *= sum;
     float3 c = 0;
+    float least = max(.001, .002 / f->exposure);
     [loop] for (uint i = 0; i < 2; i++)
-        if (lum(e[i]) > .001 && !shadowed(f, y.p, dir[i], .002, far[i], 1)) c += e[i] * through(f, y.p, dir[i], far[i]);
+        if (lum(e[i]) > least && !shadowed(f, y.p, dir[i], .002, far[i], 1))
+            c += e[i] * through(f, y.p, dir[i], far[i]);
     return y.w * limit(c, f, 60);
 }
