@@ -1,20 +1,17 @@
 //! Eine Welt einem geänderten Text nachführen: Nur was anders ist, entsteht neu. Alles andere bleibt stehen.
 use super::{
     super::{Entity, World, build::grounds},
-    plan::{Own, Was, pair},
+    flat::Flat,
+    plan::{Own, Was, hash, pair},
 };
 use crate::weather::Weather;
 use crate::{
     assets::Assets,
     scene::{EntityDesc, PlaceDesc, Row, SceneDesc, quat_deg},
 };
-use anyhow::Result;
+use anyhow::{Context, Result};
 use glam::Vec3;
-use std::{
-    fmt::{Debug, Write},
-    hash::{DefaultHasher, Hash, Hasher},
-    mem::swap,
-};
+use std::mem::swap;
 
 /// Welche Dinge der Welt aus welcher Beschreibung entstanden sind
 #[derive(Default)]
@@ -30,6 +27,8 @@ pub struct Follow {
     rest: u64,
     pub(super) weather: u64,
     yard: super::yard::Yarn,
+    flat: Flat,
+    pub(super) street: Option<super::street::Street>,
 }
 impl Follow {
     /// Einer frisch gebauten Welt ansehen, was woraus entstand
@@ -51,16 +50,19 @@ impl Follow {
             key: hash(&bare(&p.base)),
             ids: all.by_ref().take(p.rows.len()).map(|e| e.id).collect(),
         };
-        let place = w.scene.place.iter().map(rows).collect();
+        let place: Vec<Own> = w.scene.place.iter().map(rows).collect();
         let grown = w.scene.scatter.iter().zip(&w.grown);
-        let scatter = grown.map(|(s, (a, b, _))| Own { key: hash(s), ids: (*a..*b).collect() }).collect();
+        let scatter: Vec<Own> = grown.map(|(s, (a, b, _))| Own { key: hash(s), ids: (*a..*b).collect() }).collect();
         let fields = w.scene.scatter.iter().zip(&w.grown).filter_map(|(s, g)| Some((hash(s), g.2?))).collect();
         let (s, yard) = (&w.scene, super::yard::Yarn::adopt(w));
         let [water, decal, zone] = [hash(&s.water), hash(&s.decal), hash(&s.zone)];
         let (weather, rest) = (hash(&s.weather), rest(s));
-        Self { entity, place, scatter, fields, water, decal, zone, rest, weather, yard }
+        let own = entity.iter().chain(&place).chain(&scatter).flat_map(|o| o.ids.iter().copied()).collect();
+        let flat = Flat::adopt(w, &own);
+        Self { entity, place, scatter, fields, water, decal, zone, rest, weather, yard, flat, street: None }
     }
-    /// Leinwand, Karten, Strecke und Baupläne der Autos stehen vor dem ersten Ding fest: Dafür muss die Welt neu entstehen
+    /// Eine andere Strecke, andere Baupläne der Autos, 2D statt 3D: Das steht vor dem ersten Ding fest, also muss die Welt
+    /// neu entstehen
     pub fn outgrown(&self, s: &SceneDesc) -> bool {
         rest(s) != self.rest
     }
@@ -81,6 +83,7 @@ impl World {
         self.know_models(a)?;
         self.scene = s;
         self.follow_land(a, f)?;
+        self.follow_track(a, f)?;
         let sky = hash(&self.scene.weather);
         if sky != f.weather {
             self.weather = Weather::new(&self.scene, self.height.as_deref(), 0)?;
@@ -100,12 +103,19 @@ impl World {
             self.plan_zones();
             self.tend_zones(a, true)?;
         }
+        self.follow_canvas(&mut f.flat);
         let mut bad = None;
         let stuck = hash(&self.scene.decal);
         if stuck != f.decal {
-            f.decal = stuck;
-            match self.scene.decal.iter().try_for_each(|d| self.check_decal(d)) {
-                Ok(()) => self.collect_decals(),
+            // Passt einer nicht, bleiben alle, wie sie waren, und die Meldung bleibt stehen, bis er passt
+            let mut all = self.scene.decal.iter().enumerate();
+            let fit =
+                all.try_for_each(|(i, d)| self.check_decal(d).with_context(|| format!("[[decal]] no. {}", i + 1)));
+            match fit {
+                Ok(()) => {
+                    self.collect_decals();
+                    f.decal = stuck;
+                }
                 Err(e) => bad = Some(e),
             }
         }
@@ -117,6 +127,7 @@ impl World {
         self.follow_places(&mut f.place, &s.place, &mut done, &mut bad);
         done.made += self.follow_yard(&mut f.yard, &s, &mut bad);
         lists(&mut self.scene, &mut s);
+        self.follow_maps(&mut f.flat, &mut bad);
         let moved = done.made + done.gone + done.kept > 0;
         self.follow_scatter(a, f, moved, &mut done, &mut bad);
         if let Err(e) = self.set_the_mood(a) {
@@ -256,17 +267,5 @@ fn lists(a: &mut SceneDesc, b: &mut SceneDesc) {
     swap(&mut a.volume, &mut b.volume);
 }
 fn rest(s: &SceneDesc) -> u64 {
-    hash(&(&s.flat, &s.track, &s.fleet, &s.height))
-}
-pub(super) fn hash(v: &impl Debug) -> u64 {
-    struct Sink(DefaultHasher);
-    impl Write for Sink {
-        fn write_str(&mut self, s: &str) -> std::fmt::Result {
-            s.hash(&mut self.0);
-            Ok(())
-        }
-    }
-    let mut h = Sink(DefaultHasher::new());
-    let _ = write!(h, "{v:?}");
-    h.0.finish()
+    hash(&(s.is_flat(), &s.track, &s.fleet, &s.height))
 }

@@ -3,6 +3,7 @@
 pub mod action;
 pub mod arrange;
 pub mod asset;
+pub mod beside;
 pub mod bots;
 pub mod clips;
 mod commands;

@@ -1,5 +1,6 @@
 //! Formziele: Jeder Regler einer Form wird zu einem Ziel mit Verschiebungen für alle Punkte.
-use super::{Build, three};
+use super::{Build, name, three};
+use crate::gltf::limits::SHAPES;
 use serde_json::{Value, json};
 use ufbx::{BlendShape, Mesh};
 
@@ -29,6 +30,10 @@ impl Build<'_> {
             // "blendShape1.smile": Der Regler heißt hinter dem Punkt
             let own = [&c.element, &s.element].map(|e| e.name.rsplit('.').next().unwrap_or_default().to_string());
             let own = own.into_iter().find(|n| !n.is_empty()).unwrap_or_else(|| format!("morph{}", out.len()));
+            if out.len() == SHAPES {
+                self.note(format!("'{}' has more than {SHAPES} shapes, the rest is left out", name(&m.element)));
+                break;
+            }
             let points = m.num_vertices;
             let (pos, normal) = (spread(s, &s.position_offsets, points), spread(s, &s.normal_offsets, points));
             if c.keyframes.count > 1 {

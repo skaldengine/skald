@@ -1,0 +1,64 @@
+# Surfaces. `skald dev` shows every change at once. All keys: skald docs scene-format
+[ground]
+a = { set = "grass", size = 2.2, tint = [0.95, 0.95, 0.68] }
+b = { set = "earth", size = 1.8, tint = [1.05, 0.94, 0.80] }
+[rock]
+a = { set = "rock", size = 2.0, bump = 1.1, tint = [0.95, 0.95, 0.95] }
+b = { set = "moss", size = 0.6 }
+[stone]
+a = { set = "stone", size = 1.2, bump = 1.2, tint = [0.95, 0.94, 0.92] }
+b = { set = "moss", size = 0.5 }
+wear = 0.6
+[log]
+grain = true
+a = { set = "wood", size = 0.4, tint = [0.80, 0.62, 0.44], rough = 0.95 }
+[timber]
+grain = true
+a = { set = "wood", size = 0.5, tint = [0.42, 0.31, 0.23], rough = 0.95 }
+[ash]
+a = { set = "earth", size = 0.5, tint = [0.16, 0.15, 0.15], rough = 1.0 }
+[iron]
+a = { set = "steel", size = 0.5, tint = [0.25, 0.26, 0.28], rough = 1.2 }
+[steel]
+a = { set = "steel", size = 0.4, tint = [0.9, 0.92, 0.95], rough = 0.7 }
+[grip]
+a = { set = "wood", size = 0.3, tint = [0.75, 0.55, 0.38] }
+
+[needles]
+a = { set = "moss", size = 0.6, tint = [0.62, 0.86, 0.66], rough = 0.8 }
+sss = 0.25
+[bark]
+a = { set = "rock", size = 0.8, tint = [0.62, 0.46, 0.34], bump = 1.4 }
+[grass_blade]
+a = { set = "moss", size = 0.5, tint = [1.45, 1.4, 1.0], rough = 0.75 }
+sss = 0.35
+[blossom]
+a = { set = "cloth", size = 0.2, tint = [1.9, 1.7, 1.0] }
+[stem]
+a = { set = "cloth", size = 0.3, tint = [1.4, 1.3, 1.1] }
+sss = 0.4
+[cap]
+a = { set = "paint", size = 0.9, tint = [0.95, 0.22, 0.09], rough = 0.6 }
+sss = 0.2
+[dots]
+a = { set = "cloth", size = 0.3, tint = [1.8, 1.7, 1.5] }
+
+[wood]
+grain = true
+a = { set = "wood", size = 0.35, tint = [1.25, 1.12, 0.95] }
+[joint]
+grain = true
+a = { set = "wood", size = 0.25, tint = [0.32, 0.26, 0.22], rough = 0.8 }
+[cloak]
+a = { set = "cloth", size = 0.16, tint = [0.20, 0.50, 0.28] }
+cloth = true
+two_sided = true
+[wood_dark]                               # raiders, see `paint` in scripts/raiders.luau
+grain = true
+a = { set = "wood", size = 0.35, tint = [0.22, 0.18, 0.18], rough = 0.8 }
+emissive = [0.10, 0.02, 0.006]            # a little ember, or the night would hide them
+[cloak_dark]
+a = { set = "cloth", size = 0.16, tint = [0.60, 0.05, 0.03] }
+emissive = [0.35, 0.03, 0.01]
+cloth = true
+two_sided = true

@@ -99,7 +99,7 @@ Without a connection the same script runs as if you were alone on your own serve
 |---|---|---|
 | `match` | required | `"tag:x"`, `"name:x"`, `"model:x"` or `"character:x"` |
 | `fields` | none | Own values, read and written as `e.net.<name>`. Types below |
-| `send` | everything it has | What of the engine's own state is shared: any of `"pos"`, `"turn"`, `"scale"`, `"clip"`, `"look"`, `"visible"`, `"glow"`, `"tint"`, `"light"`, `"solid"` |
+| `send` | everything it has | What of the engine's own state is shared: any of `"pos"`, `"turn"`, `"scale"`, `"clip"`, `"look"`, `"visible"`, `"glow"`, `"tint"`, `"light"`, `"solid"`, `"bones"` |
 | `priority` | 1 | Who goes first when the budget is short. Near and fast things go first anyway |
 | `range` | 150 | Metres. Further away a client does not know the entity. 0: always |
 | `for` | `"all"` | `"all"`, `"owner"` or `"team"` (entities whose field `team` equals that of the player's figure) |
@@ -111,7 +111,24 @@ An entity that is in the scene file exists on both sides, and only what changes 
 
 What [breaks](physics.md#things-that-break) and which plants of a [landscape](land.md) are felled is decided by the server, for everything that every program has: the scene, its zones and shared entities. A client that calls `smash`, `crumble` or `mend` only pushes pieces that already lie loose. Who joins later sees the same holes and gaps. How single pieces fly is computed on each client, so loose debris lies a little differently everywhere: do not let a game depend on it. Things that a script spawned and that are not shared break on each client by themselves. Marks on walls (decals), particles and sounds are local: a script that makes them for everybody sends a message.
 
-Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client.
+Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client. Somebody who swims or climbs is in the right place, but the lean of the body is not sent.
+
+Everything else a script changes on an entity stays on the program that did it: `e:paint`, `e:shade`, another `e.model`, faces and speech, wet or dirty skin, 2D pictures, effects. Share the reason as a field and let every program draw the consequence. `field` also comes for entities that appear later, so somebody who joins late sees the same:
+
+```toml
+[thing.boss]
+match = "name:boss"
+fields = { angry = "yes/no" }
+```
+```lua
+net.on("field", function(e, name, new)
+    if name == "angry" then e.model = if new then "boss_angry" else "boss" end
+end)
+```
+
+A [simulation](simulation.md) is not shared: with `sim` in the scene every program runs its own, and they drift apart. Leave decisions to the one of the server and share their results as entities or `[state]`.
+
+In a [2D scene](2d.md) a sprite brings along its picture, the clip and its time, where it faces and how opaque it is, and a [figure of parts](2d.md#figures-of-parts-and-bones) also the motion on top and what a script did with `e:turn`, `e:reach` and `e:part`: up to six turned bones, four goals and any number of parts. `order`, `outline`, `values`, `flash` and `squash` are local. Bodies stand where the server has them. The own figure of a player in 2D is not ahead of the server, it answers after one ping: only characters are computed in advance. For a fast 2D game use `model = "rollback"`.
 
 ### `[state]`: shared values
 
@@ -134,6 +151,17 @@ Names and types of `net.state`. Only the program that decides may write them, on
 | `"text 40"` | per letter | Text of at most 40 bytes, without a number 64 |
 
 A value outside its range is clamped, a value of a wrong type is an error that names the field.
+
+### `[voice]`: talking
+
+| Key | Default | |
+|---|---|---|
+| `to` | `"all"` | Who hears somebody who talks: `"all"`, `"team"` (whose figure has the same field `team`), `"near"` or `"nobody"` |
+| `range` | 25 | `"near"`: how far a voice carries, in metres |
+| `rate` | 24 | kbit per second and speaker, 8 to 64 |
+| `watchers` | false | `true`: people who only watch may talk too |
+
+An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 
 ### `[message.<name>]`: remote calls
 
@@ -166,6 +194,9 @@ A value outside its range is clamped, a value of a wrong type is an error that n
 | `net.add_bot(name)` | Server: a player without a person, moved by your script. Returns the player, or `nil` if the game is full. Their `bot` is true, and `join` comes as for everybody. Bots take the last places, people the first. If the game is full, the last bot leaves for a person |
 | `net.kick(p, text, { ban = 600 })` | Server: remove a player, also a bot. With `ban` nobody comes in from the address of this player for so many seconds. The server forgets it when it ends |
 | `net.pardon()` | Server: let everybody in again who was banned |
+| `net.talk(on)` | While on, the others hear this player, see [Talking](#talking) |
+| `net.can_talk` | This player has allowed a microphone |
+| `net.voice_to(who)` | Server: changes `to` of `[voice]`, for example everybody in the lobby and only the team in the match |
 | `net.stats()` | Ping, loss, kB per second, corrections, delay |
 
 | Event | Where | |
@@ -180,7 +211,7 @@ A value outside its range is clamped, a value of a wrong type is an error that n
 | `takeover` `()` | client | The host left and this program decides from now on, see [When the host leaves](#when-the-host-leaves) |
 | `closed` `(why)` | client | The connection ended: `"host left"`, `"kicked: …"`, `"timeout"`, … The game goes on alone |
 
-A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
+A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, `voice` (how loud this player talks right now, 0 to 1), `muted`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
 
 `p.input` has `x`, `y`, `look_x`, `look_y`, `wheel`, `pad`, `pressed(name)`, `down(name)`, `value(name)` and `consume(name)` like the global `input`, and `yaw` (degrees) and `dir`, where the camera of that player looks. The server has it for everybody, a client only for itself.
 
@@ -196,6 +227,25 @@ net.on("died", function(p) p.watching = mate_of(p).figure end)
 ```
 
 A free camera sees everything that is not hidden by `for`. For a serious match let watchers in only where that does not matter, or set `watching` for everybody.
+
+### Talking
+
+With `[voice]` in `net.toml` players talk to each other. No service in between is needed: the server passes the sound on and decides who hears whom.
+
+```lua
+on_tick(function()
+    net.talk(input:down("talk"))              -- "talk" is an action of your input.toml
+    for _, p in net.players do show_lamp(p, p.voice > 0) end
+end)
+```
+
+- The microphone is off until the player chooses one in the settings (`sound.microphone`). The option appears by itself when the game has a `[voice]`. The device is opened when the player talks for the first time and closed 20 seconds after the last word. While `net.talk` is off, everything from it is thrown away and nothing leaves the computer.
+- For an open microphone call `net.talk(true)` once. Silence is not sent.
+- With `"near"` a voice comes from the figure and passes through walls and rooms like every other sound. Otherwise it sounds the same everywhere, like a radio. Somebody without a figure and without `watching` is neither heard nor hears anything with `"near"`.
+- `p.muted = true` silences a player on this computer. On the server nobody hears them any more.
+- `[sound.players]` in `sound.toml` sets how all of them sound: `volume`, `bus`, `space`. Without it they are on the bus `voice`, so the volume for voices belongs to them.
+- A speaker costs about 4 kB per second for each listener. A listener hears at most eight people at once, and what they say comes out of the `budget`, so figures get a little less of it. Somebody who sends more than one person can say is cut short.
+- The server passes the packets on without looking inside. What is said is not stored anywhere by the engine.
 
 ### Moving the own figure
 

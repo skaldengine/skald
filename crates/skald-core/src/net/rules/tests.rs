@@ -17,6 +17,6 @@ fn mistakes_are_named() {
     let r =
         Rules::parse("[thing.a]\nmatch = \"tag:x\"\nfields = { h = \"0..9\", team = \"a|b\" }\n[state]\nn = \"0..5\"");
     let r = r.unwrap();
-    assert_eq!((r.plans.len(), r.sorts.len(), r.state().fields.len()), (3, 2, 2));
+    assert_eq!((r.plans.len(), r.sorts.len(), r.state().fields.len()), (5, 4, 2));
     assert!(r.sorts[0].team == Some(r.sorts[0].own + 1) && r.plans[0].drift.is_some());
 }

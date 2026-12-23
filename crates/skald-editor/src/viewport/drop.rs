@@ -1,5 +1,10 @@
 //! Etwas aus der Bibliothek ins Bild ziehen: Es steht schon beim Ziehen in voller Grafik auf der Fläche unter der Maus.
-use super::{Proj, gizmo::step, surface};
+use super::{
+    Proj,
+    gizmo::{on_plane, step},
+    stick::{Stick, sticks},
+    surface,
+};
 use crate::{
     asset::{Asset, AssetKind},
     editor::Cx,
@@ -18,6 +23,7 @@ pub struct Drop {
     ghost: Option<(Asset, ThingId)>,
     at: Vec3,
     up: Vec3,
+    stick: Stick,
 }
 impl Drop {
     /// Rückgabe: Gerade wird etwas hereingezogen
@@ -26,13 +32,19 @@ impl Drop {
         let mouse = ui.ctx().pointer_latest_pos().filter(|m| r.rect.contains(*m));
         let (Some(asset), Some(m)) = (load, mouse) else {
             self.leave(cx);
+            self.stick.leave(cx);
             return false;
         };
         let done = ui.input(|i| i.pointer.any_released());
         let mods = ui.input(|i| i.modifiers);
         if asset.kind == AssetKind::Material {
             self.leave(cx);
-            paint(ui, cx, &asset, m, done);
+            if sticks(cx, &asset.name) {
+                self.stick.hold(cx, p, m, &asset.name, done);
+                ui.ctx().request_repaint();
+            } else {
+                paint(ui, cx, &asset, m, done);
+            }
             return true;
         }
         if !matches!(asset.kind, AssetKind::Model | AssetKind::Prefab | AssetKind::Character) {
@@ -70,11 +82,10 @@ impl Drop {
         (self.at, self.up) = (h.pos, h.normal);
         if cx.ed.prefs.snap != mods.command {
             let s = cx.ed.prefs.snap_move;
-            self.at.x = step(self.at.x, s);
-            match cx.ed.look.flat {
-                true => self.at.y = step(self.at.y, s),
-                false => self.at.z = step(self.at.z, s),
-            }
+            self.at = match cx.ed.look.flat {
+                true => Vec3::new(step(self.at.x, s), step(self.at.y, s), self.at.z),
+                false => on_plane(h.pos, h.normal, s),
+            };
         }
         let Some(l) = &cx.live else { return };
         let mut w = l.game.world.borrow_mut();
@@ -125,7 +136,13 @@ impl Drop {
 pub fn ahead(cx: &Cx) -> Vec3 {
     let p = cx.ed.look.proj();
     let (o, d) = p.ray(p.rect.center());
-    surface::ray(cx, o, d, &HashSet::new()).filter(|h| h.dist < 60.0).map_or(o + d * 6.0, |h| h.pos)
+    facing(cx).map_or(o + d * 6.0, |h| h.pos)
+}
+/// Die Fläche, auf die sie blickt, wenn sie nah genug ist
+pub(super) fn facing(cx: &Cx) -> Option<surface::Hit> {
+    let p = cx.ed.look.proj();
+    let (o, d) = p.ray(p.rect.center());
+    surface::ray(cx, o, d, &HashSet::new()).filter(|h| h.dist < 60.0)
 }
 /// Dorthin stellen, wohin die Kamera blickt
 pub fn place(cx: &mut Cx, a: &Asset) {

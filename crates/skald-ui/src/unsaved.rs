@@ -16,7 +16,8 @@ impl Unsaved {
     pub fn all(&self) -> BTreeMap<String, Arc<str>> {
         self.0.read().unwrap().clone()
     }
-    pub(super) fn text(&self, rel: &str) -> Option<Arc<str>> {
+    /// `None`: Auf der Platte steht dasselbe
+    pub fn text(&self, rel: &str) -> Option<Arc<str>> {
         self.0.read().unwrap().get(rel).cloned()
     }
     /// Namen direkt in `dir` ergänzen
