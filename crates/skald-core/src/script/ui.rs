@@ -49,7 +49,7 @@ impl UserData for UiU {
             with(lua, |w| {
                 let c = w.cam;
                 let q = Mat4::look_at_rh(c.pos, c.target, Vec3::Y).transform_point3(p.0);
-                let k = 540.0 / (c.fov.to_radians() * 0.5).tan() / (-q.z).max(0.01);
+                let k = 540.0 / (w.desk.fov(c.fov).to_radians() * 0.5).tan() / (-q.z).max(0.01);
                 (w.ui.width * 0.5 + q.x * k, 540.0 - q.y * k, q.z < -0.1)
             })
         });
@@ -78,6 +78,14 @@ fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
             with(lua, |w| w.ui.gradient(x, y, wide, high, a, b, down.unwrap_or(true)))
         },
     );
+    m.add_method("line", |lua, _, (x, y, x2, y2, th, c): (f32, f32, f32, f32, f32, Color)| {
+        with(lua, |w| w.ui.line([x, y], [x2, y2], th, c))
+    });
+    m.add_method("frame", |lua, _, (x, y, wide, high, th, c, r): (f32, f32, f32, f32, f32, Color, Option<f32>)| {
+        with(lua, |w| w.ui.frame([x, y, wide, high], th, c, r.unwrap_or(0.0)))
+    });
+    // Das Spiel hinter einem Menü verschwimmen lassen, 0 bis 1
+    m.add_method("backdrop", |lua, _, k: f32| with(lua, |w| w.desk.backdrop = k.clamp(0.0, 1.0)));
     m.add_method("ring", |lua, _, (x, y, r, th, fill, c): (f32, f32, f32, f32, f32, Color)| {
         with(lua, |w| w.ui.ring(x, y, r, th, fill, c))
     });

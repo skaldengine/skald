@@ -1,22 +1,19 @@
 //! Ton: einmalige Klänge im Raum, Dauerklänge mit weichen Übergängen, Hall und Dämpfung bei Zeitlupe.
 //! Dateien: `games/<spiel>/sounds/<name>.wav` oder `cache/art/sounds/<name>.wav`.
+mod bus;
 mod files;
 mod tape;
 
+pub use bus::{Bus, devices};
 pub use tape::RATE;
 
 use crate::world::{AudioCmd, World};
 use anyhow::Result;
+use bus::Buses;
 use glam::Vec3;
 use kira::{
-    AudioManager, AudioManagerSettings, Decibels, Panning, Tween,
-    backend::Backend,
-    effect::{
-        filter::{FilterBuilder, FilterHandle},
-        reverb::ReverbBuilder,
-    },
+    AudioManager, Decibels, Panning, Tween,
     sound::static_sound::{StaticSoundData, StaticSoundHandle},
-    track::{SendTrackBuilder, TrackBuilder, TrackHandle},
 };
 use std::{collections::HashMap, path::PathBuf, time::Duration};
 
@@ -42,9 +39,7 @@ enum Out {
 }
 pub struct Audio {
     out: Out,
-    fx: TrackHandle,
-    music: TrackHandle,
-    filter: FilterHandle,
+    buses: Buses,
     sounds: HashMap<String, Vec<StaticSoundData>>,
     loops: HashMap<String, Looped>,
     turn: usize,
@@ -76,8 +71,9 @@ impl Ear {
 
 impl Audio {
     /// `None`, wenn es kein Ausgabegerät gibt. Das Spiel läuft dann stumm.
-    pub fn open(dirs: &[PathBuf]) -> Option<Self> {
-        match Self::new(dirs) {
+    /// `device`: Name aus [`devices`]
+    pub fn open(dirs: &[PathBuf], device: &str) -> Option<Self> {
+        match Self::new(dirs, device) {
             Ok(a) => Some(a),
             Err(e) => {
                 log::warn!("No sound: {e:#}");
@@ -85,15 +81,15 @@ impl Audio {
             }
         }
     }
-    fn new(dirs: &[PathBuf]) -> Result<Self> {
-        let mut m = AudioManager::new(AudioManagerSettings::default()).map_err(|e| anyhow::anyhow!("{e}"))?;
-        let t = Self::tracks(&mut m)?;
+    fn new(dirs: &[PathBuf], device: &str) -> Result<Self> {
+        let mut m = bus::device(device)?;
+        let t = bus::tracks(&mut m)?;
         Ok(Self::with(Out::Device(m), t, dirs))
     }
     /// Ohne Lautsprecher, [`Audio::record`] holt den Ton ab
     pub fn tape(dirs: &[PathBuf]) -> Result<Self> {
         let mut m = tape::manager()?;
-        let t = Self::tracks(&mut m)?;
+        let t = bus::tracks(&mut m)?;
         Ok(Self::with(Out::Tape(m), t, dirs))
     }
     /// Der Ton der nächsten Sekunden, links und rechts im Wechsel, [`RATE`] Abtastungen je Sekunde.
@@ -104,23 +100,10 @@ impl Audio {
             Out::Device(_) => vec![],
         }
     }
-    /// Spuren: Klänge mit Hall und Filter, Musik ohne beides
-    fn tracks<B: Backend>(m: &mut AudioManager<B>) -> Result<(TrackHandle, TrackHandle, FilterHandle)> {
-        let hall = m.add_send_track(
-            SendTrackBuilder::new().with_effect(ReverbBuilder::new().feedback(0.78).damping(0.55).mix(kira::Mix::WET)),
-        )?;
-        let mut t = TrackBuilder::new().with_send(&hall, db(0.16)).sound_capacity(96);
-        let filter = t.add_effect(FilterBuilder::new().cutoff(20000.0));
-        let fx = m.add_sub_track(t)?;
-        let music = m.add_sub_track(TrackBuilder::new().sound_capacity(16))?;
-        Ok((fx, music, filter))
-    }
-    fn with(out: Out, (fx, music, filter): (TrackHandle, TrackHandle, FilterHandle), dirs: &[PathBuf]) -> Self {
+    fn with(out: Out, buses: Buses, dirs: &[PathBuf]) -> Self {
         let mut a = Self {
             out,
-            fx,
-            music,
-            filter,
+            buses,
             sounds: HashMap::new(),
             loops: HashMap::new(),
             turn: 0,
@@ -153,7 +136,8 @@ impl Audio {
             return;
         }
         if let Some(s) = self.pick(name) {
-            let _ = self.fx.play(s.volume(db(k * vol)).panning(Panning(pan)).playback_rate(pitch as f64));
+            let bus = Bus::of("", name, false) as usize;
+            let _ = self.buses.all[bus].play(s.volume(db(k * vol)).panning(Panning(pan)).playback_rate(pitch as f64));
         }
     }
     /// Dauerklang beginnen oder ändern, wenn er schon läuft
@@ -174,7 +158,7 @@ impl Audio {
         }
         let Some(s) = self.pick(name) else { return };
         let s = s.loop_region(0.0..).volume(db(k * src.vol)).panning(Panning(pan)).fade_in_tween(tween(fade));
-        let t = if key.starts_with("music:") { &mut self.music } else { &mut self.fx };
+        let t = &mut self.buses.all[Bus::of(&key, name, true) as usize];
         if let Ok(h) = t.play(s) {
             self.loops.insert(key, Looped { h, src, busy: fade, left: None, name: name.into() });
         }
@@ -205,7 +189,15 @@ impl Audio {
     fn muffle(&mut self, slow: bool) {
         if slow != self.muffled {
             self.muffled = slow;
-            self.filter.set_cutoff(if slow { 700.0 } else { 20000.0 }, tween(0.15));
+            let f = if slow { 700.0 } else { 20000.0 };
+            self.buses.filters.iter_mut().for_each(|h| h.set_cutoff(f, tween(0.15)));
+        }
+    }
+    /// Dauerklänge neu beginnen, die alten gehörten zum vorigen Gerät
+    fn restart_loops(&mut self) {
+        for (key, l) in std::mem::take(&mut self.loops) {
+            let ear = Ear { pos: l.src.pos.unwrap_or_default(), right: Vec3::X };
+            self.keep(key, &l.name, 0.3, l.src, &ear);
         }
     }
     pub fn silence(&mut self, fade: f32) {

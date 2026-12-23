@@ -15,6 +15,7 @@ mod replay;
 mod restart;
 mod rewind;
 mod set;
+mod settings;
 mod state;
 mod step;
 mod strip;
@@ -36,6 +37,7 @@ pub const COMMANDS: &[Command] = &[
     change::CHANGE,
     variants::VARIANTS,
     set::SET,
+    settings::SETTINGS,
     query::QUERY,
     eval::EVAL,
     state::STATE,

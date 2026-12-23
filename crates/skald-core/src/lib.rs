@@ -7,8 +7,10 @@ pub mod input;
 pub mod phys;
 pub mod scene;
 pub mod script;
+pub mod settings;
 pub mod tick;
 pub mod ui;
+pub mod words;
 pub mod world;
 
 /// Dateien lesen, lose oder aus den Paketen eines fertigen Spiels

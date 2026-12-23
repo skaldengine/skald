@@ -1,7 +1,7 @@
 //! Die Rahmendaten: alles, was die Shader über dieses Bild wissen. Gegenstück: `Frame` in shaders/common.slang
 use super::{eye::Eye, tracks};
 use crate::{
-    Env, LightGpu, MistGpu, Renderer, Tread, View,
+    Env, LightGpu, MistGpu, Quality, Renderer, Tread, View,
     gpu_types::{FrameGpu, InstanceGpu},
 };
 use bytemuck::Zeroable;
@@ -25,6 +25,7 @@ impl Renderer {
         d.number = self.n as u32;
         d.reset = reset;
         d.origin = self.origin.into();
+        quality(&mut d, &self.quality);
         d
     }
 
@@ -114,6 +115,15 @@ fn sky(d: &mut FrameGpu, e: &Env, photo: Option<(u32, [f32; 3])>) {
     d.fog_far = e.fog_far.max(5.0);
     d.wind = e.wind;
     d.snowfall = e.snowfall;
+}
+
+/// Was der Spieler sich leistet
+fn quality(d: &mut FrameGpu, q: &Quality) {
+    let traced = |r: crate::Rays| if q.gi { r.stride() } else { 0 };
+    d.rays = [q.shadows.stride().max(1), traced(q.indirect), traced(q.reflections), q.samples.clamp(1, 4)];
+    d.reach = [q.indirect_reach, q.reflection_reach, q.reflection_rough, 0.0];
+    (d.hit_shadows, d.bounces) = (q.hit_shadows as u32, q.bounces);
+    d.water = (q.water as u32).max(1);
 }
 
 /// Kamera als Gerät und die Entwicklung des Bildes

@@ -16,7 +16,11 @@ pub use height::Height;
 pub use needs::Needs;
 pub use unsaved::Unsaved;
 
-use crate::{files, ui::Font};
+use crate::{
+    files,
+    settings::{Desk, Settings},
+    ui::Font,
+};
 use anyhow::{Context, Result, anyhow, ensure};
 use cooker::stamp;
 use glam::Vec3;
@@ -43,6 +47,8 @@ pub struct Assets {
     pub font: Font,
     /// Texte, die ein Editor geändert, aber noch nicht gespeichert hat. Sie gehen den Dateien vor
     pub unsaved: Unsaved,
+    /// Einstellungen, mit denen eine neue Welt beginnt
+    pub desk: Desk,
     /// Grobe Dreiecke von Modellen, auf denen etwas wächst
     surfaces: Arc<Mutex<HashMap<String, (String, Surface)>>>,
 }
@@ -73,7 +79,7 @@ impl Assets {
         let height = if files::exists(&h) { Some(Arc::new(Height::load(&h)?)) } else { None };
         let f = cook.raw_or_cooked("font.json");
         let font = Font::parse(&files::read_to_string(&f)?)?;
-        Ok(Self {
+        let mut a = Self {
             root: root.into(),
             game: dir,
             cook,
@@ -82,8 +88,11 @@ impl Assets {
             height,
             font,
             unsaved: Default::default(),
+            desk: Desk::default(),
             surfaces: Default::default(),
-        })
+        };
+        a.desk.settings = Settings::new(&a)?;
+        Ok(a)
     }
 
     /// Eigene Höhenkarte einer Szene
