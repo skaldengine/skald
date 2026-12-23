@@ -50,6 +50,8 @@ Things made from the same model differ through the material key `vary`, 0–1, d
 
 ## Layers
 
+> Layers are read and checked, but not drawn at the moment: the shader that draws them crashes the shader compiler of Intel cards.
+
 Up to eight further layers lie on top of `a` and `b`. Each is a full layer with textures, and conditions say where it lies.
 
 ```toml
