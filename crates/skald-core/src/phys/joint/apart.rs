@@ -5,7 +5,7 @@ use crate::phys::{nature, v};
 use glam::Vec3;
 use rapier3d::geometry::SolverFlags;
 use rapier3d::prelude::*;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Wer einander nicht berührt
 #[derive(Clone, Default)]
@@ -16,6 +16,8 @@ pub struct Apart {
     pierce: Vec<(u32, u32, f32)>,
     /// Laufende Flächen, m/s in den Achsen ihres Dings
     pub(in crate::phys) belts: BTreeMap<u32, Vec3>,
+    /// So tief ist etwas in weiches Gelände eingesunken, in Metern, siehe `mire.rs`
+    pub(in crate::phys) sink: HashMap<ColliderHandle, f32>,
 }
 /// Hüllen von Nachbarn, die eben noch verbunden waren, stecken ein Stück ineinander. Tiefer als so viele m zählt das
 /// nicht, sonst schleudert der Löser ganze Mauerstücke in die Luft, statt sie sacht zu trennen
@@ -47,6 +49,16 @@ impl PhysicsHooks for Apart {
             let way = run(a, c.collider1).or_else(|| run(b, c.collider2).map(|w| -w));
             if let (Some(w), Some(m)) = (way, c.rigid_mut()) {
                 m.solver_contacts.iter_mut().for_each(|p| p.tangent_velocity = v(w));
+            }
+        }
+        if !self.sink.is_empty() && (a.id == 0 || b.id == 0) {
+            // Kacheln des Geländes gehören zu keinem Körper
+            let of = |soil: Option<RigidBodyHandle>, h: &ColliderHandle| {
+                soil.is_none().then(|| self.sink.get(h)).flatten().copied()
+            };
+            let sunk = of(c.rigid_body1, &c.collider2).or_else(|| of(c.rigid_body2, &c.collider1));
+            if let (Some(sunk), Some(m)) = (sunk, c.rigid_mut()) {
+                m.solver_contacts.iter_mut().for_each(|p| p.dist += sunk);
             }
         }
         if a.id != b.id || a.part == 0 || b.part == 0 {

@@ -119,6 +119,7 @@ impl Weather {
                 life: t + 0.16,
                 jag: (from.y - at.y) * 0.11,
                 light: 0.0,
+                ..Default::default()
             });
         }
         let pitch = (1.12 - dist / 12_000.0).clamp(0.7, 1.12) * r.range(0.93, 1.07);

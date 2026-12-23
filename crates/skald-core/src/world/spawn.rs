@@ -2,6 +2,7 @@
 use super::{Body, Char, Entity, Look, Stance, World, kind::Kind};
 use crate::{
     anim::Animator,
+    phys::Flight,
     scene::{EntityDesc, bits, channels},
     traverse::{Cord, RopeDesc},
 };
@@ -37,6 +38,7 @@ impl World {
         if let Some(l) = &d.light {
             l.check(&format!("light of '{at}'"), !d.model.is_empty() && d.character.is_none(), &self.pictures)?;
         }
+        check_plane(d)?;
         self.entities[i].describe(d);
         self.dress2(id, d)?;
         if !d.parts.is_empty() {
@@ -118,7 +120,9 @@ impl World {
             body: None,
             decals: Default::default(),
             breaks: true,
+            falls: 0.0,
             boat: None,
+            plane: None,
             origin: None,
             row: None,
             climb: None,
@@ -185,6 +189,13 @@ impl World {
         Ok(())
     }
 }
+/// Flügel brauchen etwas, das fliegen kann
+pub(super) fn check_plane(d: &EntityDesc) -> Result<()> {
+    let Some(p) = &d.plane else { return Ok(()) };
+    let loose = d.collider.is_some() && d.mass > 0.0;
+    ensure!(loose || d.boat.is_some(), "plane: the entity needs `mass` and a `collider`, or a `boat` to float on");
+    p.check()
+}
 impl Entity {
     /// Ein Seil: seine Figur ist ein freier Körper, der an der Kette liegt
     fn hang_rope(&mut self, r: &RopeDesc) -> Result<()> {
@@ -205,9 +216,10 @@ impl Entity {
         (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
         self.shade = (!d.shade.is_empty()).then(|| Arc::new(d.shade.clone()));
         self.tags = d.tags.clone();
-        self.breaks = d.breaks;
+        (self.breaks, self.falls) = (d.breaks, d.falls);
         (self.light, self.fire) = (d.light.clone(), d.fire);
         self.effect = d.effect.as_ref().map(|e| e.at());
+        self.plane = d.plane.as_ref().map(|p| Box::new(Flight::new(Arc::new(p.clone()))));
         self.channels = bits(&d.channels);
         self.origin = d.origin.clone();
         (self.climb, self.ladder) = (d.climb, d.ladder.clone());

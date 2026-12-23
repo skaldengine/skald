@@ -2,6 +2,7 @@
 use super::ribbon::{Glow, Kind, Quad, Ribbon, hue};
 use glam::Vec3;
 use serde::Deserialize;
+use skald_render::Shade;
 use std::f32::consts::TAU;
 
 /// Leuchtender Ring am Boden. `from == to` ergibt einen Warnkreis, der sich in `life` Sekunden füllt
@@ -15,10 +16,22 @@ pub struct RingDesc {
     pub life: f32,
     #[serde(deserialize_with = "super::hue::rgba")]
     pub color: [f32; 4],
+    /// Shader des Spiels statt des Aussehens der Engine, und seine Werte
+    pub shader: String,
+    pub values: Shade,
 }
 impl Default for RingDesc {
     fn default() -> Self {
-        Self { pos: Vec3::ZERO, from: 0.5, to: 8.0, width: 0.8, life: 0.5, color: [1.0; 4] }
+        Self {
+            pos: Vec3::ZERO,
+            from: 0.5,
+            to: 8.0,
+            width: 0.8,
+            life: 0.5,
+            color: [1.0; 4],
+            shader: String::new(),
+            values: Shade::new(),
+        }
     }
 }
 pub(super) struct Ring {
@@ -51,6 +64,7 @@ impl Ring {
     }
     pub fn draw(&self, out: &mut Ribbon, ground: &dyn Fn(f32, f32) -> f32) {
         let d = &self.d;
+        out.wear(&d.shader, &d.values);
         let q = (self.t / d.life).clamp(0.0, 1.0);
         // Punkt am Boden: Winkel, Radius, Höhe darüber
         let on = |a: f32, r: f32, h: f32| {

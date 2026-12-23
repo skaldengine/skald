@@ -50,6 +50,9 @@ pub struct Rig {
     pub(super) helpers: Vec<Helper>,
     /// Und die, die nachfedern (`[spring.…]`)
     pub(super) springs: Vec<Springs>,
+    /// Knochen, die sich von selbst bewegen, und die starr an einem davon hängen, wenn Finger und Haare ruhen
+    pub(super) core: Vec<usize>,
+    pub(super) tips: Vec<(usize, usize)>,
     pub ankle: f32,
     /// Kein Mensch: Knochenketten statt Arme und Beine, der Körper folgt einer Linie (`e:body`)
     pub free: Option<Free>,
@@ -152,6 +155,8 @@ impl Rig {
             loose: vec![],
             helpers: vec![],
             springs: vec![],
+            core: vec![],
+            tips: vec![],
             ankle: 0.0,
             free: None,
             beast: None,
@@ -172,6 +177,8 @@ impl Rig {
             loose: vec![],
             helpers: vec![],
             springs: vec![],
+            core: vec![],
+            tips: vec![],
             names: b.names,
             parent: b.parent,
             bind: b.bind,
@@ -186,6 +193,8 @@ impl Rig {
         if self.human() {
             self.helpers = Helper::find(&self);
         }
+        self.tips = Helper::tips(&self);
+        self.core = (0..self.bind.len()).filter(|b| self.tips.binary_search_by_key(b, |t| t.0).is_err()).collect();
         if !self.sheets.is_empty() {
             let u = self.bind[self.spine[0]].y / 0.96;
             let body = super::cloth::body(&self, |b| (Quat::IDENTITY, self.bind[b]), u);

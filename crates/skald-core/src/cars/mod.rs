@@ -1,5 +1,6 @@
 //! Autos und Rennstrecken in der Welt. Gerechnet wird in `skald-drive`, hier bekommen sie Boden, Wände, Räder zum
 //! Ansehen, Klang und Spuren. Eine Szene ohne Autos und ohne Strecke hat keine Garage und zahlt nichts.
+mod ahead;
 mod cabin;
 mod crash;
 mod floor;
@@ -8,6 +9,7 @@ mod load;
 mod marks;
 mod noise;
 mod parts;
+mod roll;
 mod ruts;
 mod scars;
 mod soil;
@@ -21,6 +23,7 @@ pub use load::Track;
 pub use parts::Part;
 pub use scars::Scars;
 pub use skald_scene::cars::{Assist, Make, model_of};
+pub(crate) use soil::snow;
 pub use tick::put_back;
 
 use crate::world::World;
@@ -72,6 +75,8 @@ pub struct Vehicle {
     pub held: bool,
     /// Gefahren wird es auf dem Server oder auf dem Band, hier sieht man es nur
     pub led: bool,
+    /// Ein Mitspieler im Netz fährt es, je Eingabe ein Stück
+    pub ahead: Option<Box<ahead::Ahead>>,
     pub draft: f32,
     /// Zeit, in der es nach einem Zurücksetzen durch andere hindurchfährt
     pub ghost: f32,
@@ -93,6 +98,10 @@ pub struct Driver {
 }
 
 impl Vehicle {
+    /// So weit ist das Lenkrad nach rechts gedreht, Bogenmaß
+    pub fn wheel_turn(&self) -> f32 {
+        cabin::turned(&self.make.desc, &self.car)
+    }
     /// Alle Dinge, die am Auto hängen
     pub fn things(&self) -> impl Iterator<Item = u32> {
         let fixed = self.wheels.into_iter().chain(self.calipers).chain(self.cabin.things());

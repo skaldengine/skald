@@ -6,8 +6,12 @@ use std::collections::BTreeMap;
 pub struct Calls {
     /// Der Spieler hier will reden, gepackt mit so vielen Bits je Sekunde
     pub talk: Option<i32>,
+    /// Sekunden, seit `net` das zuletzt sagte. Steht das Spiel still, gilt es bald nicht mehr
+    pub since: f32,
     /// Er hat ein Mikrofon erlaubt
     pub able: bool,
+    /// Es nimmt gerade auf
+    pub records: bool,
     /// Was er sagte: Nummer und ein gepacktes Stück von 20 ms
     pub said: Vec<(u16, Vec<u8>)>,
     /// Was andere sagten

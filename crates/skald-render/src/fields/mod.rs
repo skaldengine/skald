@@ -2,6 +2,8 @@
 //! Karte, und nur sie sieht nach, welche im Bild sind. Der CPU sind sie bis auf die nahen egal.
 mod crowd;
 mod far;
+mod growth;
+mod laid;
 mod meadow;
 mod near;
 mod patch;
@@ -11,8 +13,9 @@ mod store;
 
 pub use crowd::{Crowd, Dress, Gait, MOST_WALKERS, Walker};
 pub(crate) use far::uneven;
+pub use growth::Growth;
+pub use meadow::Sort;
 pub(crate) use meadow::{Bed, Soil};
-pub use meadow::{Growth, Sort};
 pub use near::Near;
 pub(crate) use store::FieldSet;
 pub use store::Fields;

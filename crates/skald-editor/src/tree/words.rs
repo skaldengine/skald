@@ -71,6 +71,10 @@ fn look(i: &Info, v: Option<&Value>) -> (String, &'static str) {
             "env" => ("Environment".into(), icons::of_kind("env")),
             "camera" => ("Start camera".into(), icons::of_kind("camera")),
             "fire" => ("Fire".into(), icons::of_kind("fire")),
+            k @ ("compute" | "screen") => {
+                let shader = at(v, "shader").and_then(|s| s.as_str()).unwrap_or(k);
+                (label(shader), icons::of_kind(k))
+            }
             k => (k.into(), icons::of_kind(k)),
         },
         Kind::Thing(ThingKind::Entity) if has("character") => (i.label.clone(), icons::of_kind("character")),

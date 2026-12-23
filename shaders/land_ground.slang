@@ -14,7 +14,7 @@ Surf land_flat(Layer l, Work w, float3 p, float tile) {
     s.height = lerp(s.height, .5, smoothstep(.93, .74, w.n.y));
     return s;
 }
-/// Von oben, an steilen Stellen zusätzlich von der Seite: Eine Böschung zöge sonst alles, was auf ihr liegt, zu Streifen
+/// Von oben, an steilen Stellen zusätzlich von der Seite: Eine Böschung zöge sonst alles zu Streifen
 Surf land_side(Layer l, Work w, float3 p, bool sides) {
     float k = sides ? 1 : smoothstep(.9, .78, w.n.y);
     Surf s = {};

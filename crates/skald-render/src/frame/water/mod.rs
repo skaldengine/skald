@@ -122,11 +122,12 @@ impl Water {
     }
 
     /// Das Fenster für bewegtes Wasser vor die Kamera schieben. Vor den Rahmendaten, die schon davon wissen
-    pub fn follow(&mut self, cmd: &Cmd, v: &View, cur: usize) {
-        let Some(s) = &mut self.moving else { return };
+    pub fn follow(&mut self, cmd: &Cmd, v: &View, cur: usize) -> Result<()> {
+        let Some(s) = &mut self.moving else { return Ok(()) };
         s.tide = 0;
-        if let (Some(t), Some(l)) = (&v.tide, self.lake.as_ref().filter(|l| !l.counts.is_empty())) {
-            s.follow(cmd, v, &l.bed, t, cur);
+        match (&v.tide, self.lake.as_ref().filter(|l| !l.counts.is_empty())) {
+            (Some(t), Some(l)) => s.follow(cmd, v, &l.bed, t, cur),
+            _ => Ok(()),
         }
     }
     /// Das Fenster, falls sich in diesem Bild Wasser bewegt

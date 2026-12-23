@@ -37,6 +37,9 @@ pub fn row(at: &str, r: Row) -> Field {
     Field { path, title, section, part: None, default: Value::Null, shown, help, hint }
 }
 
+/// Tabellen einer Szene mit Feldern aus den Typen der Engine
+const TABLES: [&str; 5] = ["env", "camera", "fire", "compute", "screen"];
+
 /// `kind` ist die Art, `key` der Name der Tabelle: `entity`, `env`
 pub fn fields(kind: Kind, key: &str) -> &'static [Field] {
     static ALL: OnceLock<HashMap<String, Vec<Field>>> = OnceLock::new();
@@ -45,7 +48,7 @@ pub fn fields(kind: Kind, key: &str) -> &'static [Field] {
         for k in skald_edit::ThingKind::ALL {
             m.insert(k.key().to_string(), collect(Kind::Thing(k), k.key()));
         }
-        for t in ["env", "camera", "fire"] {
+        for t in TABLES {
             m.insert(format!("[{t}]"), collect(Kind::Table, t));
         }
         m
@@ -122,7 +125,7 @@ mod tests {
     fn nothing_is_left_as_raw_text() {
         let (mut bad, mut bare) = (vec![], vec![]);
         let all = ThingKind::ALL.iter().map(|k| (Kind::Thing(*k), k.key()));
-        for (kind, key) in all.chain([(Kind::Table, "env"), (Kind::Table, "camera"), (Kind::Table, "fire")]) {
+        for (kind, key) in all.chain(TABLES.map(|t| (Kind::Table, t))) {
             for f in fields(kind, key).iter().filter(|f| f.hint == Hint::Auto && f.path != "paint") {
                 let plain = match &f.shown {
                     Value::Array(a) => (1..=4).contains(&a.len()) && a.iter().all(|x| x.is_number()),

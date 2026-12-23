@@ -21,6 +21,8 @@ pub struct BoatDesc {
     pub accel: f32,
     /// Drehung bei voller Fahrt in Grad je Sekunde
     pub turn: f32,
+    /// Hebt sich mit der Fahrt aus dem Wasser: 0 = schiebt sich hindurch, 1 = ein Rennboot, das darüber gleitet
+    pub skim: f32,
 }
 impl Default for BoatDesc {
     fn default() -> Self {
@@ -33,6 +35,7 @@ impl Default for BoatDesc {
             speed: 3.5,
             accel: 1.2,
             turn: 40.0,
+            skim: 0.0,
         }
     }
 }

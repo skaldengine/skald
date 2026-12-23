@@ -4,6 +4,7 @@
 use super::{
     Entity, Sight, World, Yard,
     decals::Thrown,
+    pair::Pair,
     scape::Rooted,
     things::{Things, touched},
     wreck::Wreck,
@@ -101,6 +102,7 @@ pub struct Kept {
     yard: Yard,
     wrecks: BTreeMap<u32, Wreck>,
     dents: BTreeMap<u32, Vec<f32>>,
+    pairs: Vec<Pair>,
     cloths: BTreeMap<u32, Cloth>,
     garage: Option<cars::Kept>,
     reel: Option<crate::reel::Mark>,
@@ -113,6 +115,7 @@ impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
     pub fn begin_round(&mut self) {
         self.entities.begin_round();
+        self.phys.begin_round();
         self.base = Some(Box::new(Base { all: self.entities.to_vec(), next: self.next }));
     }
     /// Dinge, die heute anders dastehen können als zu Beginn der Runde. Ohne Runde: alle
@@ -146,6 +149,7 @@ impl World {
             yard: self.yard.clone(),
             wrecks: self.wrecks.list.clone(),
             dents: self.wrecks.dents.clone(),
+            pairs: self.pairs.now.clone(),
             cloths: self.cloths.list.clone(),
             garage: self.garage.as_ref().map(|g| g.keep()),
             reel: self.reel.as_ref().and_then(|r| r.mark()),
@@ -214,6 +218,7 @@ impl World {
         }
         self.yard = Yard { sketch: self.yard.sketch, ..k.yard.clone() };
         (self.wrecks.list, self.wrecks.dents) = (k.wrecks.clone(), k.dents.clone());
+        self.pairs.now = k.pairs.clone();
         self.cloths.list = k.cloths.clone();
         if let (Some(g), Some(k)) = (&mut self.garage, &k.garage) {
             g.go_back(k, &mut self.audio);

@@ -1,6 +1,6 @@
 //! `[[entity]]`: ein Ding in der Szene, seine Größe und sein Festkörper.
 use super::{EffectRef, FireDesc, LightDesc, Origin};
-use crate::{BoatDesc, LadderDesc, RopeDesc};
+use crate::{BoatDesc, LadderDesc, PlaneDesc, RopeDesc};
 use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
 use skald_2d::{BodyDesc, SpriteDesc};
@@ -113,10 +113,14 @@ pub struct EntityDesc {
     pub collider: Option<ColliderDesc>,
     /// Bewegliche Masse in kg, 0 = fest
     pub mass: f32,
+    /// Steht fest und fällt mit so vielen kg, sobald es nichts mehr trägt, 0 = nie
+    pub falls: f32,
     /// Darf zerbrechen, wenn sein Modell in `breakables.toml` steht
     pub breaks: bool,
     /// Schwimmt und lässt sich steuern, `collider` ist dann das Deck
     pub boat: Option<BoatDesc>,
+    /// Fliegt: Flügel und Triebwerk für einen losen Körper oder ein Boot
+    pub plane: Option<PlaneDesc>,
     pub tags: Vec<String>,
     pub light: Option<LightDesc>,
     /// Lichtkanäle 1 bis 8, auf die es hört
@@ -167,7 +171,9 @@ impl Default for EntityDesc {
             far: 0.0,
             collider: None,
             mass: 0.0,
+            falls: 0.0,
             boat: None,
+            plane: None,
             tags: vec![],
             light: None,
             channels: vec![1],

@@ -4,6 +4,9 @@
 #include "math.slang"
 #include "noise.slang"
 #include "particles_types.slang"
+#ifdef OWN
+#include "own_band.slang"
+#endif
 
 struct Band {
     float3 pos;
@@ -11,7 +14,7 @@ struct Band {
     float4 color;
     float2 uv;
     float seed;
-    float pad;
+    uint own; // Zeile eines Shaders des Spiels in Frame::own, 0 = keiner
 };
 struct B {
     float4 pos: SV_Position;
@@ -20,6 +23,10 @@ struct B {
     [[vk::location(2)]] nointerpolation float kind: KIND;
     [[vk::location(3)]] float w: W;
     [[vk::location(4)]] float seed: SEED;
+#ifdef OWN
+    [[vk::location(5)]] float3 at: PLACE; // in der Welt
+    [[vk::location(6)]] nointerpolation uint own: MINE;
+#endif
 };
 [shader("vertex")]
 B ribbons_vs(uint vi: SV_VertexID) {
@@ -31,6 +38,10 @@ B ribbons_vs(uint vi: SV_VertexID) {
     o.kind = a.kind;
     o.w = o.pos.w;
     o.seed = a.seed;
+#ifdef OWN
+    o.at = a.pos;
+    o.own = a.own;
+#endif
     return o;
 }
 [shader("fragment")]
@@ -40,6 +51,13 @@ Over ribbons_fs(B v) {
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
     float sd = z <= 0 ? 1e4 : f->near / z, a = 0, x = v.uv.x, y = v.uv.y, t = f->time;
     float3 c = v.color.rgb;
+#ifdef OWN
+    float4 h = v.own != 0 ? f->own[v.own] : float4(0);
+    if (h.x > 0) {
+        float4 q = own_band(h, v.uv, v.seed, v.kind, v.color, v.at, sd - v.w);
+        return over(f, q * (v.kind > 1.5 ? smoothstep(.6, 3.2, v.w) : 1));
+    }
+#endif
     if (v.kind < .5) {
         // Klinge: außen scharf und heiß, nach innen und mit dem Alter zerfasert
         float n = fbm3(float3(v.seed * 2.2, y * 3.4 - t * 1.4, t * 1.8), 4), kante = pow(y, 2.2);

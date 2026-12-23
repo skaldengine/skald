@@ -15,6 +15,7 @@ pub struct Passes {
     pub(super) sky: sky::Sky,
     pub(super) fog: fog::Fog,
     pub(super) composite: composite::Composite,
+    pub(super) cards: cards::Cards,
     pub(super) haze: effects::haze::Haze,
     pub(super) volumes: volumes::Volumes,
     pub contact: contact::Contact,
@@ -35,6 +36,8 @@ pub struct Passes {
     pub editor: editor::Editor,
     pub snap: snap::Snap,
     pub(super) bend: bend::Bend,
+    pub(super) compute: compute::Compute,
+    pub(super) screens: screens::Screens,
     pub(super) world: world::World,
 }
 impl Passes {
@@ -51,6 +54,7 @@ impl Passes {
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
+            cards: cards::Cards::new(pl),
             haze: effects::haze::Haze::new(pl),
             volumes: volumes::Volumes::new(pl),
             contact: contact::Contact::new(pl),
@@ -71,7 +75,23 @@ impl Passes {
             editor: editor::Editor::new(gpu, pl)?,
             snap: Default::default(),
             bend: bend::Bend::new(pl),
+            compute: compute::Compute::new(pl),
+            screens: screens::Screens::new(pl),
             world: world::World::new(gpu)?,
         })
+    }
+    /// Was nur Shader des Spiels brauchen, sobald eine Szene sie zum ersten Mal zeigt. `solid`: an Materialien
+    pub(super) fn want_own(&mut self, pl: &mut Pipelines, v: &View, solid: bool) -> Result<()> {
+        if solid {
+            self.geometry.want_own(pl)?;
+            self.bend.want(pl)?;
+        }
+        if !v.compute.is_empty() {
+            self.compute.want(pl)?;
+        }
+        if !v.screens.is_empty() {
+            self.screens.want(pl)?;
+        }
+        Ok(())
     }
 }

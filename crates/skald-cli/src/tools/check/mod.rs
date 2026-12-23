@@ -72,7 +72,8 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
 fn shaders(root: &Workspace, a: &Assets) -> Result<()> {
     let shelf = Shelf::load(&a.shaders())?;
     shelf.prove(&crate::boot::shaders(root))?;
-    shelf.check(&a.materials()?)
+    shelf.check(&a.materials()?)?;
+    skald_core::effects::Library::load(a)?.fit(&shelf)
 }
 /// Was kein Fehler ist, aber oft einer wird
 pub fn hints(root: &Workspace, game: &str) -> Result<Vec<String>> {

@@ -31,6 +31,32 @@ vary = 0.6
 size = 5
 vary = 2
 vary_pitch = 0.05
+[sound.pvp_huelse]
+size = 0.35
+vary = 3
+max = 6
+# The hull of the pump gun: the same, lower and duller
+[sound.pvp_patrone]
+files = ["pvp_huelse"]
+size = 0.3
+volume = -4
+pitch = 0.6
+max = 3
+# What passes the ear: the swing of a blade, much faster
+[sound.pvp_zischen]
+files = ["pvp_hieb"]
+size = 1
+pitch = 1.9
+vary_pitch = 0.08
+every = 0.05
+max = 4
+[sound.pvp_querschlaeger]
+size = 0.8
+vary = 3
+every = 0.15
+max = 3
+[sound.ui_pvp_treffer]
+volume = -3
 [sound.pvp_leer]
 size = 0.35
 [sound.pvp_leder]

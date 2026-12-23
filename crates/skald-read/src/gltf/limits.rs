@@ -55,7 +55,7 @@ impl Doc {
     }
     /// Namen stehen später in Meldungen und in Kommentaren. Steuerzeichen könnten dort etwas auslösen
     fn names(&mut self) {
-        for list in ["nodes", "meshes", "materials", "images", "skins", "scenes", "animations"] {
+        for list in ["nodes", "meshes", "materials", "images", "skins", "scenes", "animations", "cameras"] {
             for x in self.j[list].as_array_mut().into_iter().flatten() {
                 clean(x.get_mut("name"));
             }

@@ -36,13 +36,15 @@ pub(in crate::script) fn track(lua: &Lua) -> R<Option<Table>> {
         let r = g.road()?;
         let (name, t) = (g.track.as_ref()?.name.clone(), r.desc.title.clone());
         let pit = r.pit().map(|p| (r.from_start(p.from), p.len, p.speed, r.desc.pit.as_ref().map_or(1, |p| p.stands)));
-        Some((name, t, r.len, r.desc.closed, r.sectors(), r.desc.grid.slots, r.corners().len(), pit))
+        let ends = (r.len, r.goal());
+        Some((name, t, ends, r.desc.closed, r.sectors(), r.desc.grid.slots, r.corners().len(), pit))
     })?;
-    let Some((name, title, len, closed, sectors, slots, corners, pit)) = all else { return Ok(None) };
+    let Some((name, title, (len, goal), closed, sectors, slots, corners, pit)) = all else { return Ok(None) };
     let t = lua.create_table()?;
     t.set("title", if title.is_empty() { name.clone() } else { title })?;
     t.set("name", name)?;
     t.set("length", len)?;
+    t.set("goal", goal)?;
     t.set("closed", closed)?;
     t.set("sectors", sectors)?;
     t.set("slots", slots)?;

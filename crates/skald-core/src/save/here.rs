@@ -48,6 +48,12 @@ impl World {
         if !self.shades.all.is_empty() {
             out["shades"] = json!(*self.shades.all);
         }
+        if let Some(s) = self.note_steps() {
+            out["steps"] = s;
+        }
+        if let Some(s) = self.note_screens() {
+            out["screens"] = s;
+        }
         out
     }
     pub(super) fn put_here(&mut self, h: &Value) {
@@ -64,6 +70,12 @@ impl World {
         // Was nicht mehr zu einem Shader passt, überliest der Renderer
         if let Some(s) = h.get("shades").and_then(|s| serde_json::from_value(s.clone()).ok()) {
             self.shades.all = Arc::new(s);
+        }
+        if let Some(s) = h.get("steps") {
+            self.put_steps(s);
+        }
+        if let Some(s) = h.get("screens") {
+            self.put_screens(s);
         }
         if let Some(s) = &mut self.scene.sky {
             patch(s, h.get("sky"), "sky");

@@ -100,6 +100,8 @@ Panes and bottles whose model is listed in [`breakables.toml`](physics.md#panes)
 | `flow` | `[0, 0.2, 0]` | How fast the pattern drifts, in m/s |
 | `pattern` | `"smoke"` | `smoke`, `cells` (honeycomb), `bands` |
 
+A [shader of your own](shaders.md#shields-ghosts-and-light) can draw the pattern, for a shield that is hit or ice that grows.
+
 A layer `a` colours the veil. Smoke and cloth are lit by the scene. `dissolve` and `glow` of the entity work on veils and glass too. Painted onto a character, a veil makes a ghost:
 
 ```lua

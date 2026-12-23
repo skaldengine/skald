@@ -8,6 +8,7 @@ fn letters_arrive_and_nonsense_does_not_hurt() {
     let all = [
         Letter::Begin { session: 5, epoch: 2, scene: "a".into() },
         Letter::Roster(vec![(3, "Ada".into(), false, true, 80)]),
+        Letter::Pings(vec![(0, 0), (63, 9999)]),
         Letter::Kind(3, "{}".into()),
         Letter::Gone(vec![1, 70_000]),
         Letter::Ready { epoch: 9 },

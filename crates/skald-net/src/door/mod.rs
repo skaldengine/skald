@@ -40,10 +40,21 @@ fn is_sly(c: char) -> bool {
 pub(crate) fn plain(text: &str) -> String {
     text.chars().filter(|c| !is_sly(*c)).collect::<String>().trim().into()
 }
+/// Dasselbe für etwas, das ein Spiel irgendwo anzeigt: Eine spitze Klammer könnte dort Farben oder Symbole einsetzen
+pub(crate) fn bare(text: &str) -> String {
+    plain(text).replace('<', "‹")
+}
+/// Text aus einer Nachricht: Zeilen bleiben, was unsichtbar steuert oder die Schreibrichtung umdreht, fällt weg
+pub fn clean(text: String) -> String {
+    let bad = |c: char| {
+        (c.is_control() && !matches!(c, '\n' | '\t')) || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+    };
+    if text.contains(bad) { text.replace(bad, "") } else { text }
+}
 /// Name ohne Steuerzeichen, nicht leer und kurz genug
 pub fn tidy(name: &str) -> String {
     let mut s = String::new();
-    for c in plain(name).chars() {
+    for c in bare(name).chars() {
         if s.len() + c.len_utf8() > NAME {
             break;
         }

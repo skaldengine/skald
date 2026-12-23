@@ -104,8 +104,15 @@ fn lands_on_its_wheels() {
     let jump = Hills(|_, z| if (-54.0..-40.0).contains(&z) { (-40.0 - z) / 14.0 * 1.2 } else { 0.0 });
     for name in all() {
         let mut c = car(name, 0.0, 85.0);
-        let mut air = 0.0f32;
-        run(&mut c, &jump, 7.0, |_, _| Pedals::default(), |c| air = air.max(c.s.air));
+        let (mut air, mut nose, mut tilt) = (0.0f32, [0.0f32; 2], 0.0f32);
+        let look = |c: &Car| {
+            air = air.max(c.s.air);
+            let up = (c.s.rot * Vec3::NEG_Z).y.clamp(-1.0, 1.0).asin().to_degrees();
+            nose = [nose[0].min(up), nose[1].max(up)];
+            tilt = tilt.max((c.s.rot * Vec3::X).y.abs());
+        };
+        run(&mut c, &jump, 7.0, |_, _| Pedals::default(), look);
+        println!("{name}: {air:.2} s in the air, nose from {:.0} to {:.0} degrees, tilt {tilt:.2}", nose[0], nose[1]);
         assert!(air > 0.15, "{name} never left the ground: {air}");
         assert!((c.s.rot * Vec3::Y).y > 0.99, "{name} ends on its side");
         assert!(c.origin().y.abs() < 0.12, "{name} does not come to rest: {}", c.origin().y);

@@ -67,11 +67,11 @@ impl Audio {
                 continue;
             }
             let mass = e.body.as_ref().map_or(1.0, |b| b.mass);
-            let own = w.matter(e.id);
+            let own = w.matter(e.id, e.pos);
             if knock > KNOCK && m.rest <= 0.0 {
                 m.rest = 0.07;
                 let under = w.phys.ray(e.pos, Vec3::NEG_Y, 3.0, w.height.as_deref()).map_or(0, |h| h.entity);
-                let floor = if under == e.id { "stone".into() } else { w.matter(under) };
+                let floor = if under == e.id { "stone".into() } else { w.matter(under, e.pos) };
                 let force = (knock / 7.0).min(1.0).sqrt() * (mass / 40.0).powf(0.2).min(1.3);
                 let deep = (mass / 12.0).powf(-0.18).clamp(0.45, 1.8);
                 let how = Ring { pos: Some(e.pos), pitch: Some(deep), size: Some(1.0), ..Default::default() };

@@ -95,11 +95,11 @@ impl UserData for CarRef {
         info(f, "speed", |v| v.car.speed());
         info(f, "kmh", |v| v.car.speed() * 3.6);
         f.add_field_method_get("entity", |lua, t| handle(lua, t.0));
-        info(f, "pos", |v| V3(v.car.origin()));
-        info(f, "turn", |v| v.car.s.rot.to_array());
-        info(f, "forward", |v| V3(v.car.s.rot * Vec3::NEG_Z));
-        info(f, "right", |v| V3(v.car.s.rot * Vec3::X));
-        info(f, "up", |v| V3(v.car.s.rot * Vec3::Y));
+        info(f, "pos", |v| V3(v.pose().0));
+        info(f, "turn", |v| v.pose().1.to_array());
+        info(f, "forward", |v| V3(v.pose().1 * Vec3::NEG_Z));
+        info(f, "right", |v| V3(v.pose().1 * Vec3::X));
+        info(f, "up", |v| V3(v.pose().1 * Vec3::Y));
         info(f, "vel", |v| V3(v.car.s.vel));
         info(f, "spin", |v| V3(v.car.s.spin));
         info(f, "rpm", |v| v.car.rpm());
@@ -177,7 +177,7 @@ impl UserData for CarRef {
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         // Stelle am Auto in der Welt
-        m.add_method("point", |lua, t, p: V3| see(lua, t, |v| V3(v.car.origin() + v.car.s.rot * p.0)));
+        m.add_method("point", |lua, t, p: V3| see(lua, t, |v| V3(v.pose().0 + v.pose().1 * p.0)));
         // Die Kamera des Bildes `n` sitzt im Auto
         m.add_method("sit", |lua, t, (n, on): (usize, bool)| change(lua, t, |v| v.cabin.sit(n.max(1) - 1, on)));
         m.add_method("shift", |lua, t, by: i32| {

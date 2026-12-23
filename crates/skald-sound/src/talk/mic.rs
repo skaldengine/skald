@@ -1,4 +1,5 @@
-//! Das Mikrofon. Offen ist es genau so lange, wie es dieses Ding hier gibt.
+//! Das Mikrofon. Das Gerät ist so lange belegt, wie es dieses Ding hier gibt, und nimmt nur auf, solange [`Mic::listen`]
+//! es sagt.
 use super::FRAME;
 use crate::{RATE, dsp::Resample};
 use anyhow::{Context, Result, bail};
@@ -16,26 +17,45 @@ use std::sync::{
 pub struct Mic {
     rx: Consumer<f32>,
     lost: Arc<AtomicBool>,
-    /// Endet mit ihm, und damit schließt der Thread das Gerät
-    _open: Sender<()>,
+    on: bool,
+    /// Aufnehmen oder nicht. Endet mit ihm, und damit gibt der Thread das Gerät frei
+    tell: Sender<bool>,
 }
 impl Mic {
-    /// `name` aus [`names`], leer oder unbekannt = das des Betriebssystems. Kehrt gleich zurück, das Öffnen dauert
+    /// `name` aus [`names`], leer oder unbekannt = das des Betriebssystems. Kehrt gleich zurück, das Öffnen dauert.
+    /// Aufgenommen wird noch nichts
     pub fn open(name: &str) -> Result<Self> {
         let (tx, rx) = RingBuffer::new(RATE as usize / 2);
-        let (open, end) = channel::<()>();
+        let (tell, told) = channel::<bool>();
         let lost = Arc::new(AtomicBool::new(false));
         let (bad, name) = (lost.clone(), name.to_string());
         std::thread::Builder::new().name("microphone".into()).spawn(move || match start(&name, tx, &bad) {
-            Ok(_stream) => {
-                let _ = end.recv();
+            Ok(stream) => {
+                while let Ok(on) = told.recv() {
+                    // Was sich nicht anhalten lässt, wird ganz zugemacht
+                    if (if on { stream.play() } else { stream.pause() }).is_err() {
+                        bad.store(true, Ordering::Relaxed);
+                        return;
+                    }
+                }
             }
             Err(e) => {
                 log::warn!("The microphone could not be opened: {e:#}");
                 bad.store(true, Ordering::Relaxed);
             }
         })?;
-        Ok(Self { rx, lost, _open: open })
+        Ok(Self { rx, lost, on: false, tell })
+    }
+    /// Aufnehmen, oder sofort damit aufhören. Was von davor noch daliegt, geht niemanden etwas an
+    pub fn listen(&mut self, on: bool) {
+        if self.on != on {
+            self.on = on;
+            let _ = self.tell.send(on);
+            self.forget();
+        }
+        if !on {
+            self.forget();
+        }
     }
     /// Ging nicht auf, oder jemand hat es abgezogen
     pub fn is_lost(&self) -> bool {
@@ -48,8 +68,7 @@ impl Mic {
         }
         Some(std::array::from_fn(|_| self.rx.pop().unwrap_or(0.0)))
     }
-    /// Was bisher ankam, geht niemanden etwas an
-    pub fn forget(&mut self) {
+    fn forget(&mut self) {
         while self.rx.pop().is_ok() {}
     }
 }
@@ -81,7 +100,8 @@ fn start(name: &str, tx: Producer<f32>, bad: &Arc<AtomicBool>) -> Result<cpal::S
             bad.store(true, Ordering::Relaxed);
         }
     };
-    let stream = match format {
+    // Kein `play`: Ob aufgenommen wird, entscheidet `listen`
+    Ok(match format {
         SampleFormat::F32 => {
             d.build_input_stream(config, move |x: &[f32], _: &_| to.run(x.iter().copied()), failed, None)?
         }
@@ -94,9 +114,7 @@ fn start(name: &str, tx: Producer<f32>, bad: &Arc<AtomicBool>) -> Result<cpal::S
             d.build_input_stream(config, f, failed, None)?
         }
         f => bail!("it gives samples as {f}, which is not supported"),
-    };
-    stream.play()?;
-    Ok(stream)
+    })
 }
 /// Läuft auf dem Thread des Geräts
 struct In {

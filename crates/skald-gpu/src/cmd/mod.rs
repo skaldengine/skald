@@ -2,6 +2,7 @@
 mod aside;
 mod compute;
 mod copy;
+mod data;
 mod draw;
 mod patch;
 mod rays;
@@ -14,9 +15,10 @@ pub(crate) use sync::{ANY, SIDE, transition, transition_on};
 
 use crate::Gpu;
 use ash::vk;
+use data::Room;
 use std::{
-    cell::RefCell,
-    sync::{Arc, atomic::Ordering},
+    cell::{Cell, RefCell},
+    sync::Arc,
 };
 use sync::Due;
 
@@ -29,7 +31,9 @@ pub struct Cmd {
     pub(crate) idx: usize,
     queries: vk::QueryPool,
     next_query: u32,
-    ring: (u64, *mut u8, u64),
+    room: RefCell<Room>,
+    /// So viele Stücke von `FrameData::more` benutzt dieses Bild
+    more: Cell<usize>,
     scopes: Vec<(String, u32, u32)>,
     /// Fertige Teile des Bildes und wie viele Puffer dafür schon vergeben sind, siehe `aside.rs`
     parts: Vec<aside::Part>,
@@ -45,15 +49,6 @@ impl Cmd {
     pub fn raw(&self) -> vk::CommandBuffer {
         self.settle();
         self.raw
-    }
-    /// Daten nur für diesen Frame, Rückgabe ist die GPU-Adresse.
-    pub fn data<T: bytemuck::NoUninit>(&self, d: &[T]) -> u64 {
-        let b: &[u8] = bytemuck::cast_slice(d);
-        let size = (b.len() as u64).next_multiple_of(64);
-        let at = self.gpu.ring_pos.fetch_add(size, Ordering::Relaxed);
-        assert!(at + size <= self.ring.2, "the memory for one frame is full");
-        unsafe { std::ptr::copy_nonoverlapping(b.as_ptr(), self.ring.1.add(at as usize), b.len()) };
-        self.ring.0 + at
     }
     fn push<P: bytemuck::NoUninit>(&self, p: &P) {
         let b = bytemuck::bytes_of(p);

@@ -4,7 +4,34 @@
 -- through the ground, and the wheels have to find the surfaces of the land.
 local race = require("skald/race")
 local player = world:find("player")
-local found, still = {}, 0
+local found, still, told, late = {}, 0, false, {}
+
+-- What a car does and what is around it, for the log: this decides whether the road or the driver is to blame
+local function tell(e)
+    local c, w = e.car, {}
+    for _, x in c.wheels do
+        table.insert(w, `{x.surface or "air"} {string.format("%.2f", x.slip)}`)
+    end
+    local n = function(v) return if v then string.format("%.2f", v) else "none" end
+    local floor = world:ground(c.pos.x, c.pos.z)
+    print(`{e.name}: along {n(c.along)}, across {n(c.across)}, speed {n(c.speed)}, gear {c.gear}, rpm {n(c.rpm)}`)
+    print(`  throttle {n(c.throttle)}, brake {n(c.brake)}, steer {n(c.steer)}, held {c.held}, ghost {c.ghost}`)
+    print(`  damage {n(c.damage)}, upright {n(c.up.y)}, above the ground {n(c.pos.y - floor)}, airborne {c.airborne}`)
+    print(`  wheels {table.concat(w, ", ")}, at {c.pos}, forward {c.forward}`)
+    for name, dir in { front = c.forward, back = -c.forward, left = -c.right, right = c.right } do
+        local hit = world:ray(c.pos + v3(0, 0.5, 0), dir, 8, { ignore = e, soil = false })
+        if hit then
+            local what = if hit.entity then hit.entity.name else hit.plant and `plant {hit.plant}` or "something fixed"
+            print(`  {name}: {what} in {n(hit.dist)} m`)
+        end
+    end
+end
+local function tell_all(why)
+    print(`{why}, clock {string.format("%.1f", race.clock)}`)
+    for _, p in race.order() do
+        tell(p.car)
+    end
+end
 return function()
     for _, p in race.order() do
         local c = p.car.car
@@ -16,10 +43,29 @@ return function()
         end
     end
     local c = player.car
-    still = if race.state == "racing" and race.clock > 5 and c.speed < 1 then still + 1 / 60 else 0
-    if still > 14 then fail(`the player is stuck at {c.pos}, {c.along} m`) end
+    -- Every 500 m the time, so that a slow stretch shows
+    local part = (c.along or 0) // 500
+    if part > 0 and not late[part] then
+        late[part] = true
+        print(`player at {part * 500} m after {string.format("%.1f", race.clock)} s`)
+    end
+    -- Backing off counts as moving. Whoever is wedged tries four times to back off and is put back on the road after
+    -- about 17 s, only then something is wrong
+    still = if race.state == "racing" and race.clock > 5 and math.abs(c.speed) < 1 then still + 1 / 60 else 0
+    if still == 0 then told = false end
+    if still > 3 and not told then
+        told = true
+        tell_all("the player stands")
+    end
+    if still > 20 then
+        tell_all("the player is stuck")
+        fail(`the player is stuck at {c.pos}, {c.along} m`)
+    end
     if race.state ~= "finished" then
-        if time.now > 250 then fail(`nobody finished, the player is at {c.along} m`) end
+        if time.now > 250 then
+            tell_all("time is up")
+            fail(`nobody finished, the player is at {c.along} m`)
+        end
         return {}
     end
     if not found.asphalt then fail("no wheel ever stood on the road") end

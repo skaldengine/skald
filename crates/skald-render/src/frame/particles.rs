@@ -62,8 +62,11 @@ impl Particles {
     fn draw(&self, cmd: &mut Cmd, x: &Ctx, fog: &Fog, pane: u32, spray: impl FnOnce(&Cmd), smoke: impl FnOnce(&Cmd)) {
         let (v, pl) = (x.v, x.pl);
         cmd.scope("particles", |cmd| {
-            let bands: Vec<RibbonVert> =
+            let mut bands: Vec<RibbonVert> =
                 if v.ribbons.is_empty() { vec![Zeroable::zeroed()] } else { v.ribbons.clone() };
+            if !v.bands.is_empty() {
+                bands.iter_mut().filter(|b| b.own > 0).for_each(|b| b.own += x.looks[1] - 1);
+            }
             let depth = x.t.depth[x.cur].tex;
             let bp = PartPush { f: x.f, p: cmd.data(&bands), depth, pane, fog: fog.light(x.cur).tex, pad: 0 };
             cmd.sampled(&[fog.light(x.cur)]);

@@ -60,7 +60,7 @@ impl Resources {
     }
     /// Bilder mit aufeinanderfolgenden Nummern, Rückgabe: die erste.
     pub fn sequence(&mut self, name: &str, t: impl ExactSizeIterator<Item = Texture>) -> Result<u32> {
-        let first = self.gpu.reserve_images(t.len() as u32);
+        let first = self.gpu.reserve_images(t.len() as u32)?;
         for (i, t) in t.enumerate() {
             self.texture(name, &t)?;
             self.gpu.fixed_image(self.images.last().unwrap(), first + i as u32);

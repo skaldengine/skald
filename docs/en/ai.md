@@ -43,7 +43,7 @@ The guard walks the round, looks around, hears the hero, goes and looks, calls t
 ```sh
 skald ai                      # everybody: level, what they do, why
 skald ai who guard            # all options with score and reason, and the last decisions
-skald ai show paths,senses    # draw it into the picture. Also: mesh, places, all, off
+skald ai show paths,senses    # draw it into the picture. Also: mesh, places, cover, all, off
 skald ai mesh                 # size of the mesh, build time, tiles from the cache
 ```
 
@@ -59,6 +59,7 @@ skald ai mesh                 # size of the mesh, build time, tiles from the cac
 | lines to a person | What they know about it: red while they see it, orange afterwards |
 | purple posts | Noises |
 | posts from green to red | The last `nav:seek`, good to bad |
+| short posts and hooks towards a wall | [Cover](#cover): green to look over, yellow to look past, blue neither |
 
 ## `[nav]` in the scene file
 
@@ -187,6 +188,7 @@ Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jum
 | `nav:clear(a, b)` | Can something fly straight from a to b? |
 | `nav:noise(p, radius, who, { kind })` | Make a noise that can be heard this far in the open |
 | `nav:light(p)` | How bright is it there? 0 to 1 |
+| `nav:cover({ … })` | Places behind something, see [Cover](#cover) |
 | `nav:sees(a, b)` | Nothing solid between two points. [Clear glass](#senses) does not count |
 | `nav:friends(a, b)` | These two teams do not mind each other |
 | `nav:show(what)` | As `skald ai show` |
@@ -218,6 +220,28 @@ Every test gives 0 to 1, times its weight. The answer is a list of `{ pos, score
 | `above = { goal, weight }`, `away = { goal, weight }` | higher, or further away, than here |
 
 Tests that need rays run last and only for candidates that can still win. `points = { … }` rates your own places instead.
+
+### Cover
+
+```lua
+nav:cover()                                -- once at the start, so that nobody waits for it later
+local c = nav:cover({ from = e.pos, against = foe, radius = 12, shoot = true })[1]
+if c then e:go_to(c.pos) end
+```
+
+Walls, crates, barrels, corners and door frames are found by themselves, no `[[nav.spot]]` is needed: along every edge of the mesh something solid has to stand at the height of the shoulders of somebody who crouches. That is measured once for the whole scene, and after that only for tiles that are built anew, one per frame, for example where a wall broke. A scene in which nobody asks measures nothing. Cars that stand still are looked at when somebody asks. Loose things do not count, because a kick moves them, and neither do things in `ignore`.
+
+| Option | Default | |
+|---|---|---|
+| `from` | | Who looks for it, a place |
+| `against` | | Whom it has to protect from: an entity, a place, or a list of them |
+| `radius` | 14 | m around `from`. A way of twice that length is the most |
+| `near` | 4 | Nothing closer to an enemy than this, m |
+| `shoot` | false | Only places from where one can look out: over it or past it |
+| `apart` | | A list of places that are taken |
+| `count` | 1 | How many answers at most |
+
+The answer is a list, best first: `{ pos, dir, low, left, right, score }`. `dir` points at the thing that protects. `low`: one can shoot over it standing and has to crouch behind it. `left`, `right`: one step to this side, facing the thing, and the view past it is free.
 
 ## Senses
 
@@ -475,6 +499,8 @@ Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true wh
 ### Saves
 
 Minds are part of a [save](saving.md): mood, what they know about whom and where, health, and the numbers, texts and booleans in `me.data`. The script or the scene makes them again as always, and each one goes on where it was. Whoever was dead gets `ai:fallen` instead of `death`, so that nothing is counted twice; with `clips.death` it lies down by itself. That holds for characters with a key, `e.key`.
+
+The same goes for a [zone](scene-format.md#zone-parts-of-a-large-world) that the camera leaves and comes back to: the dead stay dead and the hurt stay hurt, only the search for somebody is over. An enemy that a script removes in the middle of a fight, or that goes with its zone, is forgotten, and whatever was being done about it ends.
 
 ## Cost
 

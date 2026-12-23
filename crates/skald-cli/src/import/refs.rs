@@ -25,7 +25,7 @@ pub struct Way {
 }
 impl Way {
     pub const PLAIN: Self = Self { set: 0, by: Affine2::IDENTITY };
-    fn of(t: &Value) -> Self {
+    pub fn of(t: &Value) -> Self {
         let x = &t["extensions"]["KHR_texture_transform"];
         let (sin, cos) = float(&x["rotation"], 0.0).sin_cos();
         let turn = Mat2::from_cols(Vec2::new(cos, -sin), Vec2::new(sin, cos));
@@ -72,6 +72,13 @@ pub fn pick(t: &Value, lead: &Way) -> Option<Pick> {
     let moved = by.translation - by.translation.round();
     let same = turned.max_element() < 1e-3 && moved.abs().max_element() < 1e-3;
     Some(Pick { tex: index(&t["index"])?, by: (!same).then_some(by) })
+}
+
+/// Drehung und Spiegelung eines Bilds gegen das Material, ohne seine Teilung. `None`: es liegt gerade
+pub fn twist(by: &Affine2) -> Option<Mat2> {
+    let (x, y) = (by.matrix2.x_axis, by.matrix2.y_axis);
+    let straight = x.y.abs() < 1e-3 && y.x.abs() < 1e-3 && x.x > 0.0 && y.y > 0.0;
+    (!straight).then(|| Mat2::from_cols(x.normalize_or(Vec2::X), y.normalize_or(Vec2::Y)))
 }
 
 #[cfg(test)]

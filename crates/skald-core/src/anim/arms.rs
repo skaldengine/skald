@@ -5,7 +5,7 @@ use super::{
     pose::Pose,
     rock::follow,
     settle::{HAND, WRIST},
-    side::{Fists, angle},
+    side::{Fists, Grasp, angle},
 };
 use glam::{Mat4, Quat, Vec3};
 
@@ -65,6 +65,9 @@ impl Animator {
         let bend = (pose.grip[k] - 0.35) * 1.2;
         let bend = grip.map_or(bend, |(g, _)| mix(bend, g.bend.to_radians(), g.w));
         self.side.fists.pose[k] = Fists::from_bend(bend);
+        if let Some((g, _)) = grip.filter(|(g, _)| g.round > 0.0 && g.w > 0.5) {
+            self.side.fists.hold(k, Grasp::Round(g.round / f.i.scale.max(1e-3)));
+        }
         if let Some(fi) = l.end {
             let curl = Quat::from_axis_angle(FWD, s * bend);
             self.global[fi] = (hand * curl, wr + hand * f.off(fi, l.c));

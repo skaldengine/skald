@@ -5,7 +5,7 @@ use super::{
     bus::plain,
     item::{Clip, Owner},
 };
-use crate::world::{Call, Ring, World};
+use crate::world::{Call, Calls, Ring, World};
 use glam::Vec3;
 use skald_sound::talk::{Caller, Live, Mic, PAUSE, Packer, level};
 use std::{collections::BTreeMap, sync::Arc};
@@ -14,8 +14,13 @@ use std::{collections::BTreeMap, sync::Arc};
 const FAINT: f32 = 0.004;
 /// So lange darf jemand Luft holen, ohne dass es ein neuer Satz ist (s)
 const BREATH: f32 = 0.6;
-/// So lange bleibt das Mikrofon danach noch offen: Es aufzumachen dauert, und dann fehlte jedes Mal das erste Wort
+/// So lange bleibt das Gerät danach noch belegt, ohne aufzunehmen: Es aufzumachen dauert, und dann fehlte jedes Mal das
+/// erste Wort
 const OPEN: f32 = 20.0;
+/// So lange nach einem verlorenen Mikrofon der nächste Versuch, danach jedes Mal doppelt so lange, höchstens das Letzte
+const RETRY: [f32; 2] = [2.0, 60.0];
+/// So lange gilt ohne einen neuen Schritt des Spiels, dass er reden will
+const STALE: f32 = 0.25;
 /// So lange nach dem letzten Wort ist eine Stimme vergessen
 const GONE: f32 = 3.0;
 /// Name in `sound.toml`: `[sound.players]` stellt ein, wie alle Mitspieler klingen
@@ -27,6 +32,8 @@ pub(super) struct Talk {
     /// `off`, `auto` oder ein Gerät
     name: String,
     mic: Option<Mic>,
+    /// Sekunden, bis ein verlorenes wieder aufgemacht wird, und wie lange das beim letzten Mal war
+    again: (f32, f32),
     /// Bits je Sekunde, für die er gemacht ist
     packer: Option<(i32, Packer)>,
     /// Nummer des nächsten Stücks
@@ -40,36 +47,50 @@ pub(super) struct Talk {
 impl Default for Talk {
     fn default() -> Self {
         let (still, idle, people) = (f32::INFINITY, 0.0, BTreeMap::new());
-        Self { name: "off".into(), mic: None, packer: None, n: 0, still, idle, people }
+        Self { name: "off".into(), mic: None, again: (0.0, 0.0), packer: None, n: 0, still, idle, people }
     }
 }
 impl Talk {
     pub fn line(&mut self, seat: usize) -> Option<Live> {
         self.people.get_mut(&seat).map(|p| p.0.line())
     }
+    /// Darf das Mikrofon in diesem Bild aufnehmen? Nur, wenn der Spieler eines gewählt hat und gerade reden will, in
+    /// einem Spiel mit `[voice]`, das verbunden ist und läuft. Sonst sagt `net` nichts davon. Zurück kommt die Datenrate
+    fn may(&self, c: &mut Calls, dt: f32) -> Option<i32> {
+        c.able = self.name != "off";
+        c.since += dt;
+        c.talk.filter(|_| c.able && c.since <= STALE + dt)
+    }
     /// Vom Mikrofon holen, was der Spieler sagt
     fn listen(&mut self, w: &mut World, dt: f32) {
         let c = &mut w.others.calls;
-        c.able = self.name != "off";
-        let Some(rate) = c.talk.filter(|_| self.name != "off") else {
+        self.again.0 -= dt;
+        let rate = self.may(c, dt);
+        c.records = rate.is_some();
+        let Some(rate) = rate else {
             (c.own, self.still) = (0.0, f32::INFINITY);
             self.idle += dt;
             if self.idle > OPEN || self.mic.as_ref().is_some_and(Mic::is_lost) {
                 self.mic = None;
             }
-            // Was er sagt, ohne reden zu wollen, geht niemanden etwas an
-            self.mic.iter_mut().for_each(Mic::forget);
+            self.mic.iter_mut().for_each(|m| m.listen(false));
             return;
         };
         self.idle = 0.0;
-        if self.mic.is_none() {
+        if self.mic.as_ref().is_some_and(Mic::is_lost) {
+            let long = (self.again.1 * 2.0).clamp(RETRY[0], RETRY[1]);
+            (self.mic, self.again, c.own) = (None, (long, long), 0.0);
+        }
+        if self.mic.is_none() && self.again.0 <= 0.0 {
             self.mic = Mic::open(plain(&self.name)).ok();
         }
         if self.packer.as_ref().is_none_or(|p| p.0 != rate) {
             self.packer = Packer::new(rate).ok().map(|p| (rate, p));
         }
         let (Some(m), Some((_, p))) = (&mut self.mic, &mut self.packer) else { return };
+        m.listen(true);
         while let Some(x) = m.frame() {
+            self.again = (0.0, 0.0);
             let loud = level(&x);
             c.own = if loud > FAINT { loud } else { 0.0 };
             if loud > FAINT {
@@ -89,10 +110,10 @@ impl Talk {
     }
 }
 impl Audio {
-    /// Mikrofon des Spielers: `off`, `auto` oder ein Name aus [`super::microphones`]. Offen ist es erst, wenn er redet
+    /// Mikrofon des Spielers: `off`, `auto` oder ein Name aus [`super::microphones`]. Es nimmt nur auf, während er redet
     pub fn microphone(&mut self, name: &str) {
         if self.talk.name != name {
-            (self.talk.name, self.talk.mic) = (name.into(), None);
+            (self.talk.name, self.talk.mic, self.talk.again) = (name.into(), None, (0.0, 0.0));
         }
     }
     pub(super) fn run_talk(&mut self, w: &mut World, dt: f32) {
@@ -142,6 +163,18 @@ impl Audio {
 mod tests {
     use super::*;
     use crate::{assets::Assets, scene::SceneDesc};
+    #[test]
+    fn the_microphone_only_records_while_the_player_wants_to_talk() {
+        let (mut t, mut c) = (Talk::default(), Calls { talk: Some(24_000), ..Default::default() });
+        assert!(t.may(&mut c, 0.02).is_none(), "no microphone was chosen");
+        t.name = "auto".into();
+        (c.talk, c.since) = (None, 0.0);
+        assert!(t.may(&mut c, 0.02).is_none(), "nobody wants to talk");
+        (c.talk, c.since) = (Some(24_000), 0.0);
+        assert!(t.may(&mut c, 0.02).is_some());
+        // Das Spiel hält an, während die Taste gedrückt ist
+        assert!((0..60).filter(|_| t.may(&mut c, 0.02).is_some()).count() < 16);
+    }
     #[test]
     fn a_player_is_heard_from_where_the_figure_stands() {
         let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();

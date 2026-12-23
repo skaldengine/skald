@@ -1,5 +1,6 @@
 //! Angehängtes: Waffen in der Hand, Dinge an Knochen. Folgt in jedem Bild seinem Träger.
 use crate::{
+    anim::Grasp,
     scene::quat_deg,
     world::{Attach, AttachTo, Char, HANGS, World},
 };
@@ -53,14 +54,38 @@ impl World {
             let (sc, q, t) = (base * a.local).to_scale_rotation_translation();
             let e = &mut self.entities[i];
             (e.scale, e.rot, e.pos) = (sc, q, t);
-            // Um den Griff schließen sich die Finger
-            if let AttachTo::Hand(k) = a.to
-                && let Some(c) = self.get_mut(a.parent).and_then(|p| p.char.as_mut())
-                && (k == 0 || c.stow < 0.5)
-            {
-                let much = c.desc.weapon.as_ref().map_or(0.8, |w| w.fist);
-                c.anim.side.fists.hold(k, much);
+            if let AttachTo::Hand(k) = a.to {
+                self.close_hand(i, &a, k);
             }
         }
+    }
+    /// Um den Griff des Dings `i` in Hand `k` schließen sich die Finger
+    fn close_hand(&mut self, i: usize, a: &Attach, k: usize) {
+        let Some(c) = self.get(a.parent).and_then(|p| p.char.as_ref()) else { return };
+        if k == 1 && c.stow >= 0.5 {
+            return;
+        }
+        let (model, old) = (&self.entities[i].model, &c.anim.side.held[k]);
+        let mut new = None;
+        let what = match c.desc.weapon.as_ref().and_then(|w| w.fist) {
+            Some(much) => Grasp::Fist(much),
+            // Wer keine einzelnen Finger hat, für den misst niemand
+            None if !c.anim.rig.has_fingers() => Grasp::Fist(0.85),
+            None => {
+                let round = if old.0 == *model && old.1.is_some() {
+                    old.1
+                } else {
+                    let r = self.grasps.round(model, &a.local);
+                    new = Some((model.clone(), r));
+                    r
+                };
+                round.map_or(Grasp::Fist(0.85), Grasp::Round)
+            }
+        };
+        let Some(c) = self.get_mut(a.parent).and_then(|p| p.char.as_mut()) else { return };
+        if let Some(n) = new {
+            c.anim.side.held[k] = n;
+        }
+        c.anim.side.fists.hold(k, what);
     }
 }

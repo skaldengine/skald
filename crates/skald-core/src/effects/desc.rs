@@ -2,6 +2,7 @@
 use super::around::{GlowDesc, LampsDesc, NoiseDesc, PushDesc, VolumeDesc};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
+use skald_render::Shade;
 
 /// Ein Effekt: mehrere Quellen, dazu Licht und Klang
 #[derive(Clone, Deserialize, Serialize, Debug)]
@@ -86,6 +87,10 @@ pub enum When {
 pub struct EmitterDesc {
     pub name: String,
     pub look: LookName,
+    /// Shader des Spiels, der sie zeichnet: `shaders/<name>.slang`. `look` sagt dann nur noch, wie sie im Raum stehen
+    pub shader: String,
+    /// Seine Werte
+    pub values: Shade,
     /// Statt dessen fliegt dieses Modell. `size` ist dann sein Maßstab
     pub model: String,
     /// Teilchen je Sekunde und auf einmal beim Beginn
@@ -165,6 +170,8 @@ impl Default for EmitterDesc {
         Self {
             name: String::new(),
             look: LookName::Smoke,
+            shader: String::new(),
+            values: Shade::new(),
             model: String::new(),
             rate: 0.0,
             burst: 0,

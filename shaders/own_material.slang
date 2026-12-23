@@ -56,6 +56,7 @@ void own_shade(inout Work w, VOut v) {
     s.metal = w.s.metal;
     s.glow = 0;
     s.ao = w.s.ao;
+    s.opacity = 1;
     own_surface_of(w.f, o.nr, o.now, s, p);
     w.s.base = max(s.color, 0);
     w.s.n = own_safe(s.normal, w.n);

@@ -5,6 +5,7 @@ mod bolt;
 mod burst;
 mod hue;
 mod lamps;
+mod looks;
 mod pieces;
 mod ribbon;
 mod ring;
@@ -33,7 +34,7 @@ use lamps::Lamps;
 use pieces::Pieces;
 use ribbon::{Glow, Ribbon};
 use ring::Ring;
-use skald_render::{EffectBatch, EffectKind, EffectsView, RibbonVert};
+use skald_render::{EffectBatch, EffectKind, EffectsView, OwnLook, RibbonVert};
 use stock::Stock;
 use tracer::Tracer;
 use trail::Trail;
@@ -169,13 +170,13 @@ impl Fx {
         v.extend(self.lamps.glows(self.stock.now, floor).map(|(g, fog, nr)| (g, fog, 2 << 32 | nr)));
         v
     }
-    /// Bänder als Dreiecke: Spuren, Blitze, Ringe
-    pub fn ribbons(&self, cam: Vec3, ground: &dyn Fn(f32, f32) -> f32) -> Vec<RibbonVert> {
+    /// Bänder als Dreiecke: Spuren, Blitze, Ringe. Dazu die Shader des Spiels, auf die ihre Ecken zeigen
+    pub fn ribbons(&self, cam: Vec3, ground: &dyn Fn(f32, f32) -> f32) -> (Vec<RibbonVert>, Vec<OwnLook>) {
         let mut o = Ribbon::default();
         self.trails.iter().for_each(|t| t.draw(&mut o));
         self.bolts.iter().for_each(|b| b.draw(&mut o, cam));
         self.rings.iter().for_each(|r| r.draw(&mut o, ground));
-        self.tracers.iter().for_each(|t| t.draw(&mut o.verts, cam));
-        o.verts
+        self.tracers.iter().for_each(|t| t.draw(&mut o, cam));
+        (o.verts, o.looks)
     }
 }

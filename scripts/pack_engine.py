@@ -100,7 +100,7 @@ def slang(to):
 def recipes(to):
     home = tomllib.loads((ROOT / "skald.toml").read_text("utf8"))["recipes"]
     for f in tracked(home):
-        if f.suffix in (".toml", ".luau", ".talk"):
+        if f.suffix in (".toml", ".luau", ".talk", ".slang"):
             put(f, to / "recipes" / f.relative_to(ROOT / home))
 
 

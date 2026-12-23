@@ -42,6 +42,9 @@ impl PoseSource for Single {
     fn playing(&self) -> Option<Playing<'_>> {
         Some(Playing { clip: &self.clip, from: self.was, to: self.t })
     }
+    fn alone(&self) -> bool {
+        true
+    }
     fn report(&self) -> Report {
         Report { take: self.clip.take.name.clone(), t: self.t, ..Default::default() }
     }

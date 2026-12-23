@@ -1,5 +1,5 @@
 //! Die Ferse hebt sich, wenn das Bein nicht reicht: Bergauf und auf Stufen rollt der hintere Fuß über den Ballen ab,
-//! statt vom Boden gezogen zu werden.
+//! statt vom Boden gezogen zu werden. Eine Stufe hinab tastet der vordere Fuß mit dem Ballen zuerst.
 use super::{
     super::{
         animator::{Animator, Frame},
@@ -38,21 +38,33 @@ fn lift(hip: Vec3, ball: Vec3, arm: Vec3, side: Vec3, long: f32) -> f32 {
 
 impl Animator {
     /// Stehende Füße, zu denen das Bein von hier aus nicht reicht, auf den Ballen stellen. Dazu, wie weit sie gedreht
-    /// sind: Die Zehen bleiben liegen
-    pub(super) fn on_toes(&self, f: &Frame, map: &RigMap, plants: &[Plant; 2], feet: &[Foot; 2]) -> [(Foot, Quat); 2] {
+    /// sind: Die Zehen bleiben liegen. `down`: Auch der vordere streckt sich, wenn er tiefer auftritt, als der Körper
+    /// steht. Wie weit die Hüfte sinken soll, wird ohne das bestimmt, sonst bliebe sie oben
+    pub(super) fn on_toes(
+        &self,
+        f: &Frame,
+        map: &RigMap,
+        plants: &[Plant; 2],
+        feet: &[Foot; 2],
+        down: bool,
+    ) -> [(Foot, Quat); 2] {
         [0, 1].map(|k| {
             let mut foot = feet[k];
             let leg = [H::LEG[k], H::SHIN[k], H::FOOT[k]].map(|i| map.bone[i]);
-            let ([Some(a), Some(b), Some(c)], true) = (leg, plants[k].standing().is_some()) else {
+            let [Some(a), Some(b), Some(c)] = leg else { return (foot, Quat::IDENTITY) };
+            let stands = plants[k].standing().is_some();
+            // Auch in der Luft schon, sonst knickte der Fuß beim Auftreten um
+            let step = if down { smooth(((f.i.pos.y - foot.level) / (0.12 * f.u)).clamp(0.0, 1.0)) } else { 0.0 };
+            if !stands && step <= 0.0 {
                 return (foot, Quat::IDENTITY);
-            };
+            }
             let long = (f.off(b, a).length() + f.off(c, b).length()) * FULL;
             let arm = foot.rot * -ball_of(f, map, k);
             let (ball, side) = (foot.ankle - arm, foot.rot * Vec3::X);
-            // Nur der hintere Fuß: Vorn setzt die Ferse auf, auch wenn das Bein gestreckt ist
+            // Sonst nur der hintere Fuß: Vorn setzt die Ferse auf, auch wenn das Bein gestreckt ist
             let hip = self.global[a].1;
             let behind = (ball - hip).dot(f.ry * Vec3::Z) / (0.12 * f.u);
-            let part = smooth(behind.clamp(0.0, 1.0));
+            let part = if stands { smooth(behind.clamp(0.0, 1.0)) } else { 0.0 }.max(step);
             let roll = Quat::from_axis_angle(side, -lift(hip, ball, arm, side, long) * part);
             (foot.ankle, foot.rot) = (ball + roll * arm, roll * foot.rot);
             (foot, roll)

@@ -13,10 +13,11 @@ static const float GROW = .6;
 /// Im letzten Bild verdeckt, dort, wo es damals stand?
 bool hid(float3 c, float r) { return pc.f->reset == 0 && occluded(c, r, true); }
 
-/// Halbmesser eines Blocks mit allem, was darin schwankt. Ferne Kronen sind breiter, siehe `look`
+/// Halbmesser eines Blocks mit allem, was darin schwankt oder ein Shader des Spiels hinausschiebt.
+/// Ferne Kronen sind breiter, siehe `look`
 float room(Field* f, uint k) {
     float r = f->blocks[k].w;
-    return (f->marks != nullptr && f->marks[k].x >= TALL ? r * 1.25 : r) + .25;
+    return (f->marks != nullptr && f->marks[k].x >= TALL ? r * 1.25 : r) + .25 + f->reach;
 }
 
 /// Blöcke des Felds pc.level
@@ -34,15 +35,12 @@ void cull_blocks(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
         float far = f->marks[k].x;
         if (d > (far < 0 ? -far * f->limit.x : far * f->limit.y)) return;
     }
-#ifndef OWN_ROOM
-    // Ganz verdeckt: Darüber entscheidet erst die neue Tiefe. Wie weit ein Shader des Spiels Ecken hinausschiebt, weiß
-    // ein Block nicht
+    // Ganz verdeckt: Darüber entscheidet erst die neue Tiefe
     if (hid(b.xyz, r)) {
         uint at = append(Q_LATE_BLOCKS, 1, 64);
         if (at < pc.w->max_nodes) pc.w->blocks[pc.w->max_nodes - 1 - at] = uint2(pc.level, k);
         return;
     }
-#endif
     uint at = append(Q_BLOCKS, 1, 1);
     if (at < pc.w->max_nodes) pc.w->blocks[at] = uint2(pc.level, k);
 }

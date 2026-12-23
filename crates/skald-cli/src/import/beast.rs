@@ -90,7 +90,7 @@ impl Beast {
                      [rest]\nloop = true\nkey = [\n  { t = 0.0, neck = [0, -3, 0], ears = 0.3 },\n  \
                      { t = 2.4, neck = [6, 0, 0], head = [8, 0, 2], ears = 0.8 },\n  \
                      { t = 5.0, neck = [0, -3, 0], head = [0, 0, 0], ears = 0.3 },\n]\n";
-        j.keep("Character ", "characters", &character)?;
-        j.keep("Character ", "anims", anims)
+        j.keep("Character ", "characters", name, &character)?;
+        j.keep("Character ", "anims", name, anims)
     }
 }

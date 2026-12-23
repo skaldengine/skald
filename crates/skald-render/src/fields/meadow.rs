@@ -5,18 +5,12 @@ mod tests;
 
 use super::{
     BLOCK, Seed, ball, largest, next,
-    run::{Card, Run},
-    store::{FieldGpu, KindGpu, bare},
+    run::{Card, NOTHING, Run},
 };
-use crate::{I_WIND, View, res::Resources};
 use anyhow::Result;
-use bytemuck::Zeroable;
 use glam::Vec3;
 use skald_gpu::{Cmd, Gpu};
-use std::{
-    collections::{BTreeMap, VecDeque},
-    sync::{Arc, Mutex, MutexGuard},
-};
+use std::collections::{BTreeMap, VecDeque};
 
 /// Blöcke, die ein Bild höchstens nachträgt: Sie gehen durch den Speicher für ein Bild. Das zweite gilt unterwegs, damit
 /// kein Bild auf Pflanzen wartet
@@ -78,16 +72,18 @@ pub struct Soil {
     sizes: Vec<f32>,
     /// Freie Plätze unterhalb von `top`
     free: Vec<u32>,
-    top: u32,
+    pub(super) top: u32,
     /// Plätze, die auf der Karte noch nicht stimmen, und was dort hingehört
     open: BTreeMap<u32, Option<(u64, u32)>>,
+    /// Die Modelle sind anders groß, alle Kugeln stimmen nicht mehr. Die Pflanzen selbst bleiben, wie sie sind
+    round: bool,
     /// Ändert sich mit jedem Stück, das kommt, geht oder anders wird
     age: u64,
     /// Sichtweite der Arten, beim Gras negativ
     fars: Vec<f32>,
-    card: Option<Card>,
+    pub(super) card: Option<Card>,
     /// Sekunden, seit es ihn gibt
-    clock: f32,
+    pub(super) clock: f32,
     /// Stücke, die noch wachsen, das älteste zuerst, und wann wieder nach ihnen gesehen wird
     young: VecDeque<u64>,
     look: f32,
@@ -142,10 +138,17 @@ impl Soil {
             return;
         }
         (self.sizes, self.age) = (new, next());
-        for (k, b) in &mut self.beds {
-            b.measure(&self.sizes);
-            self.open.extend(b.slots.iter().enumerate().map(|(i, s)| (*s, Some((*k, i as u32)))));
+        self.beds.values_mut().for_each(|b| b.measure(&self.sizes));
+        self.round = true;
+    }
+    /// Kugeln aller Plätze. Was noch unterwegs ist, bleibt bis dahin unsichtbar
+    fn rounds(&self) -> Vec<[f32; 4]> {
+        let mut all = vec![NOTHING; self.top as usize];
+        for b in self.beds.values() {
+            b.slots.iter().zip(&b.balls).for_each(|(s, ball)| all[*s as usize] = *ball);
         }
+        self.open.keys().for_each(|s| all[*s as usize] = NOTHING);
+        all
     }
     /// Ein Stück kommt dazu. `seeds`: nach Orten sortiert. `late`: Man könnte schon hinsehen, also wächst es heran
     pub fn put(&mut self, key: u64, seeds: Vec<Seed>, rt: bool, late: bool) {
@@ -205,15 +208,19 @@ impl Soil {
         }
     }
     /// Auf die Karte bringen, was sich geändert hat
-    fn follow(&mut self, cmd: &Cmd, gpu: &Gpu) -> Result<()> {
+    pub(super) fn follow(&mut self, cmd: &Cmd, gpu: &Gpu) -> Result<()> {
         if self.card.as_ref().is_none_or(|c| c.room < self.top) {
             self.card = Some(Card::new(cmd, gpu, self.card.take(), self.top)?);
         }
         let Some(card) = &self.card else { return Ok(()) };
-        if self.open.is_empty() {
+        if self.open.is_empty() && !self.round {
             return Ok(());
         }
         cmd.barrier();
+        if std::mem::take(&mut self.round) {
+            cmd.upload(&card.balls, 0, &self.rounds());
+            cmd.barrier();
+        }
         let mut run = Run::default();
         let mut left = PORTION[!self.hurry as usize];
         while left > 0 {
@@ -230,63 +237,5 @@ impl Soil {
         cmd.barrier();
         self.hurry &= !self.open.is_empty();
         Ok(())
-    }
-}
-
-/// Der Bewuchs, wie ihn eine Kamera sieht
-#[derive(Clone)]
-pub struct Growth {
-    pub soil: Arc<Mutex<Soil>>,
-    pub sorts: Arc<Vec<Sort>>,
-    /// Bis zu welchem Teil ihrer Sichtweite etwas steht: Gras, alles andere, und alles andere für Strahlen
-    pub limit: [f32; 3],
-    pub snow: f32,
-    /// Anteil des Grases
-    pub amount: f32,
-}
-impl Growth {
-    pub fn soil(&self) -> MutexGuard<'_, Soil> {
-        self.soil.lock().unwrap()
-    }
-    /// Lässt etwas davon Licht durch?
-    pub(crate) fn is_clear(&self, res: &Resources) -> bool {
-        let mut known = self.sorts.iter().filter_map(|s| res.mesh_ids.get(&s.model));
-        known.any(|i| res.meshes[*i as usize].clear.kinds != 0)
-    }
-    fn kind(&self, res: &Resources, s: &Sort) -> KindGpu {
-        let k = bare(res, &s.model);
-        // Dünne Blätter verschwinden in groben Stufen, und große Lappen statt Laub sieht man weit
-        let cards = k.mesh != u32::MAX && res.meshes[k.mesh as usize].info.cards;
-        KindGpu {
-            flags: k.flags | if s.wind { I_WIND } else { 0 },
-            lod_bias: s.detail * if cards { 1.5 } else { 1.0 },
-            far: s.far,
-            limit: self.limit[!s.grass as usize],
-            amount: if s.grass { self.amount } else { -1.0 },
-            ..k
-        }
-    }
-    /// Das Feld für die Shader
-    pub(super) fn field(&self, cmd: &Cmd, res: &Resources, v: &View) -> Result<Option<FieldGpu>> {
-        let mut soil = self.soil();
-        if soil.top == 0 {
-            return Ok(None);
-        }
-        soil.follow(cmd, &res.gpu)?;
-        let Some(card) = &soil.card else { return Ok(None) };
-        let kinds: Vec<KindGpu> = self.sorts.iter().map(|s| self.kind(res, s)).collect();
-        Ok(Some(FieldGpu {
-            seeds: card.seeds.addr,
-            blocks: card.balls.addr,
-            marks: card.marks.addr,
-            time: soil.clock,
-            limit: [self.limit[0], self.limit[1]],
-            kinds: cmd.data(&kinds),
-            count: soil.top * BLOCK as u32,
-            block_count: soil.top,
-            snow: self.snow,
-            least: v.snow_least,
-            ..Zeroable::zeroed()
-        }))
     }
 }

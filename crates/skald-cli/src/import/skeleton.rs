@@ -17,7 +17,7 @@ pub struct Joint {
     pub parent: i32,
     pub pos: Vec3,
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Skeleton {
     pub joints: Vec<Joint>,
     /// Knoten → Knochen
