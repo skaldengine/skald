@@ -49,6 +49,7 @@ impl Assets {
         for s in self.list("scenes", "toml") {
             let d = self.scene(&s)?;
             m.extend(d.models().cloned());
+            m.extend(crate::sim::sim_models(&d, self)?);
             // Figuren kommen unten dazu, Materialien sind keine Modelle
             m.extend(self.unfold(d.preload.iter())?.into_iter().filter(|n| self.cook.has_mesh(n)));
         }
@@ -125,8 +126,10 @@ impl Assets {
     ) -> Result<(BTreeSet<String>, BTreeSet<String>)> {
         let d = self.scene(scene)?;
         let mut models: BTreeSet<String> = d.models().cloned().collect();
+        models.extend(crate::sim::sim_models(&d, self)?);
         let mut used: BTreeSet<String> = d.descs().flat_map(|e| e.paint.values().cloned()).collect();
         used.extend(d.fleet.values().flat_map(|c| c.desc.paint.values().cloned()));
+        used.extend(crate::sim::sim_materials(&d, self, mats)?);
         let chars = self.characters()?;
         let more = self.unfold(d.preload.iter().chain(&self.info.preload))?;
         for n in d.descs().filter_map(|e| e.character.as_ref()).chain(&more) {

@@ -1,5 +1,5 @@
 //! Felder auf der Karte und was die Shader über sie wissen müssen.
-use super::Field;
+use super::{BLOCK, Field};
 use crate::{I_WIND, View, gpu_types::InstanceGpu, res::Resources};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -41,10 +41,14 @@ struct Bed {
     /// Beginn der Blöcke
     blocks: u64,
     used: u64,
+    /// Fassung des Felds, die auf der Karte liegt
+    version: u64,
 }
 #[derive(Default)]
 pub struct Fields {
     beds: HashMap<u64, Bed>,
+    /// Bestellte Felder mit der Fassung, die unterwegs ist
+    sown: HashMap<u64, u64>,
     /// Zeilen der Instanztabelle, wenn es Felder gibt: vorn die Dinge, dahinter schreibt die Karte
     table: Option<Buffer>,
     rows: u32,
@@ -65,11 +69,13 @@ impl Fields {
                 b.used = n;
             } else if wait || !res.stream.sowing() {
                 res.sow(f, !wait)?;
+                self.sown.entry(f.key).or_insert(f.version);
             }
         }
         for (key, buf) in res.grown(n, wait)? {
+            let version = self.sown.remove(&key).unwrap_or(0);
             if let Some(f) = v.fields.iter().find(|f| f.key == key) {
-                self.beds.insert(key, Bed { buf, blocks: size_of_val(&f.seeds[..]) as u64, used: n });
+                self.beds.insert(key, Bed { buf, blocks: size_of_val(&f.seeds[..]) as u64, used: n, version });
             } else {
                 res.gpu.destroy_buffer(buf);
             }
@@ -94,7 +100,27 @@ impl Fields {
         }
         Ok((self.table.as_ref().unwrap(), self.rows))
     }
-    pub fn list(&self, cmd: &Cmd, res: &Resources, v: &View) -> FieldSet {
+    /// Verborgene und wiedergekehrte Kopien nachtragen, blockweise
+    fn update(&mut self, cmd: &Cmd, v: &View) {
+        let old: Vec<_> =
+            v.fields.iter().filter(|f| self.beds.get(&f.key).is_some_and(|b| b.version != f.version)).collect();
+        if old.is_empty() {
+            return;
+        }
+        cmd.barrier();
+        for f in old {
+            let Some(b) = self.beds.get_mut(&f.key) else { continue };
+            for k in f.since(b.version).unwrap_or_else(|| (0..f.blocks.len() as u32).collect()) {
+                let from = k as usize * BLOCK;
+                let some = &f.seeds[from..f.seeds.len().min(from + BLOCK)];
+                cmd.upload(&b.buf, (from * size_of::<super::Seed>()) as u64, some);
+            }
+            b.version = f.version;
+        }
+        cmd.barrier();
+    }
+    pub fn list(&mut self, cmd: &Cmd, res: &Resources, v: &View) -> FieldSet {
+        self.update(cmd, v);
         let (mut all, mut blocks) = (vec![], vec![]);
         for f in &v.fields {
             let Some(b) = self.beds.get(&f.key) else { continue };

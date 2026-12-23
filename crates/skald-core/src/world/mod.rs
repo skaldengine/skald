@@ -22,6 +22,7 @@ mod place;
 mod plot;
 mod query;
 mod scape;
+mod scatter;
 mod seam;
 mod shoot;
 mod sight;
@@ -191,6 +192,8 @@ pub struct World {
     pub figures: FigureCost,
     /// Wege, Sinne und Pläne der Figuren
     pub ai: crate::ai::Ai,
+    /// Städte, Herden, Fabriken: siehe `sim/mod.rs`
+    pub sim: Option<Box<crate::sim::Living>>,
     /// Lippenbewegungen der Sprachaufnahmen
     pub speech: Speech,
     /// Autos und Rennstrecke, nur wenn die Szene welche hat

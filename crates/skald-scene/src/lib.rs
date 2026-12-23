@@ -100,6 +100,8 @@ pub struct SceneDesc {
     pub sound: SceneSound,
     /// Nur in 2D-Szenen: Leinwand und Ebenen
     pub flat: Option<Box<FlatDesc>>,
+    /// Simulation aus `sims/`, die in dieser Szene läuft
+    pub sim: Option<String>,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml

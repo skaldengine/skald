@@ -1,5 +1,6 @@
 //! Die Kommandozeile von `skald`: welche Unterbefehle es gibt und wer sie ausführt.
 mod shot;
+mod trial;
 pub mod values;
 mod win;
 
@@ -95,6 +96,9 @@ enum Cmd {
     Scene(tools::scene::Opts),
     /// Look at the landscapes in lands/, or start one from a sentence: describe, map, at, section, flat, sketch
     Land(tools::land::Opts),
+    /// Simulations without graphics: run years, try values, measure. Also asks the running dev mode
+    #[command(subcommand)]
+    Sim(tools::sim::Cmd),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
     /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed
@@ -230,8 +234,8 @@ pub fn run() -> Result<()> {
             o.out = place::output(&root, o.out);
             upscale::run(&root, game, validate, &o)
         }
-        Cmd::Check => check(&root, game),
-        Cmd::Test { bot, jobs } => test(&root, game, tools::TestOpts { bot: bot.as_deref(), jobs }),
+        Cmd::Check => trial::check(&root, game),
+        Cmd::Test { bot, jobs } => trial::test(&root, game, tools::TestOpts { bot: bot.as_deref(), jobs }),
         Cmd::Balance(o) => tools::balance::run(&root, game, &o),
         Cmd::Playtest(o) => {
             let r = tools::playtest::playtest(&root, game, &o)?;
@@ -258,6 +262,7 @@ pub fn run() -> Result<()> {
             println!("{}", client::pretty(&tools::land::run(&root, game, o)?));
             Ok(())
         }
+        Cmd::Sim(c) => tools::sim::run(&root, game, c),
         Cmd::Material(o) => {
             println!("{}", client::pretty(&tools::material::run(&root, game, &o)?));
             Ok(())
@@ -273,27 +278,4 @@ pub fn run() -> Result<()> {
         Cmd::Lips { name } => tools::lips(&root, game, &name),
         Cmd::Mcp => mcp::serve(&root, game),
     }
-}
-fn check(root: &Workspace, game: &str) -> Result<()> {
-    let e = tools::check(root, game)?;
-    tools::long_files(root, game)?.iter().for_each(|h| println!("{h}"));
-    e.iter().for_each(|e| println!("{e}"));
-    ensure!(e.is_empty(), "{} error{} found", e.len(), if e.len() == 1 { "" } else { "s" });
-    println!("Everything is fine");
-    Ok(())
-}
-fn test(root: &Workspace, game: &str, o: tools::TestOpts) -> Result<()> {
-    let one = o.bot.is_some();
-    let r = tools::test(root, game, o, |r| println!("{}", r.line()))?;
-    let bad = r.iter().filter(|r| !r.ok).count();
-    ensure!(bad == 0, "{bad} of {} bots failed", r.len());
-    if !one {
-        let mut wrong = vec![];
-        for r in tools::balance::all(root, game)? {
-            println!("{}  balance/{} in {:.1} s", if r.wrong.is_empty() { "OK    " } else { "FAILED" }, r.name, r.secs);
-            wrong.extend(r.wrong);
-        }
-        ensure!(wrong.is_empty(), "Weapons are out of balance:\n  {}", wrong.join("\n  "));
-    }
-    Ok(())
 }

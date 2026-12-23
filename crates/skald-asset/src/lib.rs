@@ -11,5 +11,5 @@ pub mod speech;
 pub mod texture;
 pub mod weave;
 pub use mesh::*;
-pub use room::with_room;
+pub use room::{apart, with_room};
 pub use texture::*;

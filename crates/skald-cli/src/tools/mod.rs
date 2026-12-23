@@ -16,6 +16,7 @@ pub mod package;
 pub mod playtest;
 pub mod recipe;
 pub mod scene;
+pub mod sim;
 mod speech;
 pub mod test;
 pub mod text;

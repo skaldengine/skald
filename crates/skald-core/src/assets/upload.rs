@@ -3,9 +3,8 @@ use super::{Assets, Load, Needs};
 use crate::effects::EffectDesc;
 use crate::{files, scene::SceneDesc};
 use anyhow::{Context, Result, ensure};
-use rayon::prelude::*;
 use serde::Deserialize;
-use skald_asset::{Format, Texture, volume};
+use skald_asset::{Format, Texture, apart, volume};
 use skald_render::{LOAD, Renderer, VolumeTex};
 use std::{collections::BTreeSet, sync::Arc};
 
@@ -66,7 +65,7 @@ impl Assets {
         LOAD.begin(2, todo.len());
         // Texturen sind groß: vier gleichzeitig reichen, um alle Kerne auszulasten
         for c in todo.chunks(4) {
-            let t: Vec<_> = c.par_iter().map(|n| self.set(n).inspect(|_| LOAD.step())).collect::<Result<_>>()?;
+            let t: Vec<_> = apart(c, |n| self.set(n).inspect(|_| LOAD.step()))?;
             for (n, t) in c.iter().zip(&t) {
                 r.res.set(n, t)?;
             }
@@ -77,7 +76,7 @@ impl Assets {
         let new: Vec<_> = models.iter().filter(|m| !r.res.mesh_ids.contains_key(*m)).collect();
         LOAD.begin(3, new.len());
         for c in new.chunks(6) {
-            let t: Vec<_> = c.par_iter().map(|n| self.mesh(n).inspect(|_| LOAD.step())).collect::<Result<_>>()?;
+            let t: Vec<_> = apart(c, |n| self.mesh(n).inspect(|_| LOAD.step()))?;
             for (n, m) in c.iter().zip(t) {
                 self.models.insert((*n).clone(), Arc::new(m.info.clone()));
                 r.res.mesh(n, m)?;
@@ -104,12 +103,7 @@ impl Assets {
     /// Himmel auspacken, das geht nebeneinander und ohne Karte
     pub fn read_skies(&self, want: impl Fn(&str) -> bool) -> Result<Skies> {
         let new: Vec<_> = self.skies()?.into_iter().filter(|s| want(s)).collect();
-        new.into_par_iter()
-            .map(|s| {
-                let t = self.cook.sky(&s)?;
-                Ok((s, t))
-            })
-            .collect()
+        apart(&new, |s| Ok((s.clone(), self.cook.sky(s)?)))
     }
     fn put_skies(&self, r: &mut Renderer, skies: Skies) -> Result<()> {
         for (s, t) in skies {
@@ -140,7 +134,7 @@ impl Assets {
     /// Nur die Kopfdaten laden, für Läufe ohne Grafikkarte.
     pub fn load_infos(&mut self, models: &BTreeSet<String>) -> Result<()> {
         let new: Vec<_> = models.iter().filter(|m| !self.models.contains_key(*m)).cloned().collect();
-        let t: Vec<_> = new.par_iter().map(|n| self.cook.mesh_info(n)).collect::<Result<_>>()?;
+        let t: Vec<_> = apart(&new, |n| self.cook.mesh_info(n))?;
         for (n, i) in new.into_iter().zip(t) {
             self.models.insert(n, Arc::new(i));
         }

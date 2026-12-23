@@ -37,7 +37,7 @@ pub struct Near {
 impl Near {
     pub fn refresh(&mut self, res: &Resources, v: &View) {
         let fields = || v.fields.iter().filter(|f| f.looks.rt);
-        let key: Vec<u64> = fields().map(|f| f.key).chain([res.moves()]).collect();
+        let key: Vec<u64> = fields().flat_map(|f| [f.key, f.version]).chain([res.moves()]).collect();
         if key == self.key && self.at.distance(v.cam.pos) < STEP {
             // Neue Teile sind da oder alte gegangen
             self.stale |= self.parts != res.parts();
@@ -65,7 +65,7 @@ impl Near {
             if self.list.len() >= MOST {
                 break;
             }
-            for s in f.seeds[k * BLOCK..].iter().take(BLOCK) {
+            for s in f.seeds[k * BLOCK..].iter().take(BLOCK).filter(|s| s.scale > 0.0) {
                 let Some(&mesh) = res.mesh_ids.get(&f.looks.models[s.kind as usize]) else { continue };
                 let d = v.cam.pos.distance(s.pos.into());
                 let far = f.looks.far * (0.4 + 0.6 * s.variation());

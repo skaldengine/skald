@@ -40,7 +40,7 @@ impl World {
         let near = |p: [f32; 3]| at.is_none_or(|a| a.distance(p.into()) <= radius);
         let one = |f: &skald_render::Field| {
             let kind = |k: u16| model.is_none_or(|m| f.looks.models[k as usize] == m);
-            f.seeds.iter().filter(|s| kind(s.kind) && near(s.pos)).count()
+            f.seeds.iter().filter(|s| s.scale > 0.0 && kind(s.kind) && near(s.pos)).count()
         };
         self.fields.iter().map(|f| one(f)).sum()
     }

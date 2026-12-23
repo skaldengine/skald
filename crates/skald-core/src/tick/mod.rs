@@ -80,6 +80,7 @@ impl World {
         self.named("particles", Self::move_fx);
         self.sketch();
         self.named("senses", Self::sense_ai);
+        self.named("simulation", Self::step_sim);
         self.named("acoustics", Self::step_acoustics);
         self.named("replay", Self::turn_reel);
     }

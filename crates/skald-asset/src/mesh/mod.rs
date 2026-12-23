@@ -17,6 +17,7 @@ mod reach;
 mod shrink;
 #[cfg(test)]
 mod tests;
+mod thin;
 mod types;
 pub use morph::*;
 pub use pack::*;

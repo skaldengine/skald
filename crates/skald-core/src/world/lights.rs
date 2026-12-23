@@ -43,6 +43,7 @@ impl World {
             lights.push(a);
         }
         lights.extend(self.weather.flash_light());
+        lights.extend(self.sim.iter().flat_map(|l| l.glare(self)));
         (lights, fires)
     }
     /// Brennende Feuer in der Welt, jedes mit einer Zahl, damit nicht alle im Takt flackern

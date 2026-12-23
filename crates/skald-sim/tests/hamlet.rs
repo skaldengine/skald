@@ -1,0 +1,170 @@
+//! Eine Stadt: Leben, Bücher, Wiederholbarkeit, Bauen, Speichern.
+use glam::Vec2;
+use skald_sim::{Flat, Sim, SimDesc, town::col::*};
+
+fn text() -> String {
+    std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/hamlet.toml")).unwrap()
+}
+fn hamlet(seed: u64, changes: &[(&str, &str)]) -> Sim {
+    let c: Vec<_> = changes.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+    Sim::new(SimDesc::read(&[("hamlet.toml".into(), text())], &c).unwrap(), &Flat, seed).unwrap()
+}
+fn days(s: &mut Sim, n: f32) {
+    (0..(n * s.clock.per_day() as f32) as u32).for_each(|_| s.step());
+}
+fn books(s: &Sim) {
+    for f in s.town.as_ref().unwrap().balance(&s.stage) {
+        let off = (f.have - f.should).abs();
+        assert!(off <= f.should.abs().max(100.0) * 2e-3, "{}: {} instead of {}", f.name, f.have, f.should);
+    }
+}
+fn show(s: &Sim) {
+    let last = |n: &str| s.series.last(n).unwrap_or(-1.0);
+    let v =
+        ["people", "buildings", "idle", "open", "beds", "mood", "money", "purse", "wage", "price.bread", "stock.bread"];
+    let w = [
+        "price.grain",
+        "price.wood",
+        "need.food",
+        "need.warmth",
+        "need.company",
+        "starved",
+        "died",
+        "born",
+        "left",
+        "arrived",
+    ];
+    println!("day {:.0} {:?}", s.clock.day(), v.map(|n| (n, last(n))));
+    println!("   {:?}", w.map(|n| (n, last(n))));
+}
+#[test]
+fn it_lives_for_a_year() {
+    let mut s = hamlet(1, &[]);
+    show(&s);
+    let n = s.stage.tables[PEOPLE].count();
+    assert!((420..=520).contains(&n), "{n}");
+    for _ in 0..12 {
+        days(&mut s, 1.0);
+        show(&s);
+        books(&s);
+    }
+    let last = |n: &str| s.series.last(n).unwrap();
+    assert!(last("people") > 350.0 && last("mood") > 0.4 && last("need.food") > 0.4);
+    let t = s.town.as_ref().unwrap();
+    println!("{}", t.explain(&s.stage, PEOPLE, 3));
+    println!("{}", t.explain(&s.stage, HOUSES, 5));
+    println!("{:?} walk {:?}", t.spent, s.spent);
+}
+#[test]
+fn again_and_from_a_save() {
+    let mut a = hamlet(7, &[]);
+    let mut b = hamlet(7, &[]);
+    days(&mut a, 1.3);
+    days(&mut b, 1.3);
+    assert_eq!(a.checksum(), b.checksum());
+    let bytes = a.save().unwrap();
+    println!("{} people: {} bytes", a.stage.tables[PEOPLE].count(), bytes.len());
+    let mut c = Sim::load(a.desc.clone(), &Flat, &bytes).unwrap();
+    assert_eq!(a.checksum(), c.checksum());
+    days(&mut a, 1.0);
+    days(&mut c, 1.0);
+    assert_eq!(a.checksum(), c.checksum(), "it goes on as if nothing had happened");
+    assert!(Sim::load(a.desc.clone(), &Flat, &bytes[..bytes.len() / 2]).is_err());
+    // Ein neueres Spiel mit einer Hausart und einer Ware mehr, und ohne die Brauerei
+    let t = text().replace("[building.brewery]", "[building.attic]").replace("\"brewery\", ", "")
+        + "\n[goods.ale]\nprice = 2\n";
+    let d = SimDesc::read(&[("hamlet.toml".into(), t)], &[]).unwrap();
+    let mut n = Sim::load(d, &Flat, &bytes).unwrap();
+    days(&mut n, 0.5);
+    let name = |s: &Sim, r: usize| s.town.as_ref().unwrap().works(&s.stage, r).name.clone();
+    let count = |s: &Sim, k: &str| s.stage.tables[HOUSES].each().filter(|r| name(s, *r) == k).count();
+    assert!(count(&n, "bakery") > 0 && count(&n, "attic") == 0);
+}
+#[test]
+fn building_and_taking_back() {
+    let mut s = hamlet(3, &[]);
+    days(&mut s, 0.3);
+    let Sim { town, stage, .. } = &mut s;
+    let t = town.as_mut().unwrap();
+    let (money, houses, roads) = (t.books.money, stage.tables[HOUSES].count(), t.roads.live().count());
+    let market = t.list.works.iter().position(|w| w.name == "market").unwrap();
+    let f = t.fits(stage, market, Vec2::new(-290.0, -290.0), 0.0);
+    assert!(f.why.contains("street"), "{}", f.why);
+    // Wo gerade niemand wohnt: neben den Höfen
+    let lane = |x: f32| [Vec2::new(x, 0.0), Vec2::new(x, -150.0), Vec2::new(x + 40.0, -200.0)];
+    let x = (0..30).map(|k| -280.0 + k as f32 * 4.0).find(|x| t.road(stage, 0, &lane(*x)).is_ok()).expect("no lane");
+    let near = (0..40).flat_map(|k| [-12.0, 12.0].map(|d| Vec2::new(x + d, -10.0 - k as f32 * 3.0)));
+    let spot = near.into_iter().find(|p| t.fits(stage, market, *p, 0.0).why.is_empty()).expect("no free place");
+    let id = t.build(stage, market, spot, 0.0).unwrap();
+    assert!(money - t.books.money > 300.0 && stage.tables[HOUSES].count() == houses + 1);
+    let again = t.build(stage, market, spot, 0.0).unwrap_err();
+    assert!(again.to_string().contains("in the way"), "{again}");
+    (0..2).for_each(|_| assert!(t.undo(stage).unwrap()));
+    assert!((money - t.books.money).abs() < 0.01, "{money} {}", t.books.money);
+    assert_eq!((stage.tables[HOUSES].count(), stage.tables[HOUSES].at(id)), (houses, None));
+    (0..2).for_each(|_| assert!(t.redo(stage).unwrap()));
+    assert_eq!(stage.tables[HOUSES].count(), houses + 1);
+    // Mitten durch die Stadt: Alle finden trotzdem weiter
+    let seg = t.roads.nearest(Vec2::new(0.0, 50.0), 20.0).unwrap().spot.seg;
+    t.demolish_road(stage, seg).unwrap();
+    books(&s);
+    days(&mut s, 0.7);
+    books(&s);
+    let Sim { town, stage, .. } = &mut s;
+    let t = town.as_mut().unwrap();
+    assert!(t.undo(stage).unwrap());
+    let _ = roads;
+    days(&mut s, 0.5);
+    books(&s);
+}
+#[test]
+fn a_fire_and_a_fever() {
+    let mut s = hamlet(5, &[]);
+    days(&mut s, 0.2);
+    let Sim { town, stage, .. } = &mut s;
+    let t = town.as_mut().unwrap();
+    let h = stage.tables[HOUSES].each().find(|h| t.works(stage, *h).name == "house").unwrap();
+    t.ignite(stage, h);
+    let r = stage.tables[PEOPLE].each().nth(10).unwrap();
+    t.fall_ill(stage, r, 0);
+    let (mut fought, mut most) = (false, 0.0f32);
+    for _ in 0..24 {
+        days(&mut s, 1.0 / 12.0);
+        let doing = s.stage.tables[PEOPLE].u(DOING);
+        fought |= s.stage.tables[PEOPLE].each().any(|r| doing[r] == FIGHTS);
+        most = most.max(s.series.last("sick").unwrap());
+        books(&s);
+    }
+    println!(
+        "sick: {most}, {:?}",
+        s.events.iter().map(|e| &e.name[..]).filter(|n| ["fire", "saved", "burnt"].contains(n)).collect::<Vec<_>>()
+    );
+    assert!(fought && most > 1.0);
+}
+#[test]
+fn the_town_does_not_care_about_cores() {
+    let run = |n| {
+        let p = rayon::ThreadPoolBuilder::new().num_threads(n).build().unwrap();
+        p.install(|| {
+            let mut s = hamlet(2, &[]);
+            days(&mut s, 0.6);
+            s.checksum()
+        })
+    };
+    assert_eq!(run(1), run(6));
+}
+/// Aufgeschrieben und wieder gelesen steht dieselbe Stadt da
+#[test]
+fn a_plan_builds_the_same_town() {
+    let s = hamlet(4, &[]);
+    let plan = s.town.as_ref().unwrap().plan(&s.stage);
+    let whole = text();
+    let bare = whole.split("[[start.road]]").next().unwrap();
+    let files = [("a.toml".to_string(), bare.to_string()), ("b.toml".to_string(), plan)];
+    let again = Sim::new(SimDesc::read(&files, &[]).unwrap(), &Flat, 4).unwrap();
+    assert_eq!(s.stage.tables[HOUSES].count(), again.stage.tables[HOUSES].count());
+    let (a, b) = (s.town.as_ref().unwrap(), again.town.as_ref().unwrap());
+    assert_eq!(a.zones, b.zones);
+    let long = |t: &skald_sim::Town| t.roads.live().map(|r| r.1.curve.len()).sum::<f32>();
+    assert!((long(a) - long(b)).abs() < 5.0, "{} m, then {} m", long(a), long(b));
+}

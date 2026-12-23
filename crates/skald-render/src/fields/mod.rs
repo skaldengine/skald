@@ -58,6 +58,7 @@ pub struct Looks {
     /// Auch für Strahlen da
     pub rt: bool,
 }
+#[derive(Clone)]
 pub struct Field {
     /// Eindeutig, so lange das Programm läuft
     pub key: u64,
@@ -66,6 +67,9 @@ pub struct Field {
     pub seeds: Vec<Seed>,
     /// Kugel um je [`BLOCK`] Kopien
     pub blocks: Vec<[f32; 4]>,
+    /// Zählt mit, wenn Kopien verschwinden oder wiederkommen, und merkt sich deren Blöcke
+    pub version: u64,
+    changes: Vec<(u64, Vec<u32>)>,
 }
 impl Field {
     /// `sizes`: Halbmesser jedes Modells um seinen Ursprung
@@ -80,16 +84,44 @@ impl Field {
             [c.x, c.y, c.z, r * 1.0001]
         };
         let blocks = seeds.chunks(BLOCK).map(ball).collect();
-        Self { key: next(), looks, seeds, blocks }
+        Self { key: next(), looks, seeds, blocks, version: 0, changes: vec![] }
     }
     /// Dasselbe Feld an einem anderen Ort
     pub fn moved(&self, by: Vec3) -> Self {
-        let mut f =
-            Self { key: next(), looks: self.looks.clone(), seeds: self.seeds.clone(), blocks: self.blocks.clone() };
+        let mut f = Self { key: next(), ..self.clone() };
         let add = |p: &mut [f32]| p.iter_mut().zip(by.to_array()).for_each(|(a, b)| *a += b);
         f.seeds.iter_mut().for_each(|s| add(&mut s.pos));
         f.blocks.iter_mut().for_each(|b| add(&mut b[..3]));
         f
+    }
+    /// Diese Kopien verschwinden oder kommen wieder. Verborgene haben eine negative Größe
+    pub fn show(&mut self, which: &[(u32, bool)]) {
+        if which.is_empty() {
+            return;
+        }
+        for (k, on) in which {
+            let s = &mut self.seeds[*k as usize].scale;
+            *s = if *on { s.abs() } else { -s.abs() };
+        }
+        let mut blocks: Vec<u32> = which.iter().map(|w| w.0 / BLOCK as u32).collect();
+        blocks.sort_unstable();
+        blocks.dedup();
+        self.version += 1;
+        self.changes.push((self.version, blocks));
+        if self.changes.len() > 32 {
+            self.changes.remove(0);
+        }
+    }
+    /// Blöcke, die seit dieser Fassung anders sind. `None`: So weit reicht das Gedächtnis nicht
+    pub(crate) fn since(&self, version: u64) -> Option<Vec<u32>> {
+        let new = self.changes.iter().filter(|c| c.0 > version);
+        if (new.clone().count() as u64) < self.version - version.min(self.version) {
+            return None;
+        }
+        let mut all: Vec<u32> = new.flat_map(|c| c.1.iter().copied()).collect();
+        all.sort_unstable();
+        all.dedup();
+        Some(all)
     }
     /// Abstand zum nächsten Block
     pub fn distance(&self, p: Vec3) -> f32 {
@@ -141,6 +173,17 @@ mod tests {
             assert!(s.iter().all(|s| Vec3::from_slice(b).distance(s.pos.into()) + 2.0 <= b[3] * 1.001));
             assert!(b[3] < 120.0, "{b:?}");
         }
+    }
+    #[test]
+    fn hidden_copies_come_back_and_only_their_blocks_travel() {
+        let seeds = (0..300).map(|i| Seed::new(Vec3::X * i as f32, Quat::IDENTITY, 2.0, 0, 0.5)).collect();
+        let mut f = Field::new(Looks::default(), seeds, &[1.0]);
+        f.show(&[(3, false), (5, false), (200, false)]);
+        f.show(&[(3, true)]);
+        assert_eq!((f.seeds[3].scale, f.seeds[5].scale), (2.0, -2.0));
+        assert_eq!((f.since(0), f.since(1), f.since(2)), (Some(vec![0, 3]), Some(vec![0]), Some(vec![])));
+        (0..40).for_each(|_| f.show(&[(1, true)]));
+        assert_eq!(f.since(2), None);
     }
     #[test]
     fn a_seed_keeps_its_place() {

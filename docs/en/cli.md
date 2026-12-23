@@ -227,6 +227,9 @@ skald land section -400,0 600,120         # a cut through it
 skald land flat 60 40                     # where a place of this size fits
 skald land sketch "river from the north, village on the plateau"   # writes a land file
 ```
+### `skald sim`
+
+Runs the [simulation](simulation.md#commands) of a game without graphics: `run` prints numbers over time, `balance` tries values and says when an economy tips over, `bench` and `rules` measure. `ask`, `why` and `plan` ask the running dev mode, `bake` turns a character into still poses for crowds.
 
 ### `skald scene`
 
@@ -377,6 +380,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `settings [KEY] [VALUE]` | The [options of the player](settings.md): all, one page (`graphics`) or one (`graphics.water high`). `keys.dodge KeyC,Space` changes keys, `--reset` brings back defaults. |
 | `story [FILTER]` | Facts, quests, bag, skills, codex, the running conversation and its answers. `--changed`: only facts that differ from their first value. See [Story](quests.md). |
 | `save list`, `save show SLOT` | [Saved games](saving.md#commands), also `write`, `load`, `delete` |
+| `sim WHAT [OF]` | The [simulation](simulation.md#commands): `state`, `ask "mean(people, mood)"`, `ask people "food < 0.2"`, `why ID`, `plan FILE`, `speed 10` |
 | `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). `perf cpu`, `perf scripts` and `perf memory` show [processor](performance.md#processor) and memory, `perf budget [--write 1]` compares with the [limits of the scene](performance.md#limits-for-a-scene), `perf history` shows [earlier measurements](performance.md#history) and works without dev mode. `perf hitches [NR]` lists [frames that took too long](performance.md#stutters) and works without dev mode. |
 
 Keys for `set` and `variants`:

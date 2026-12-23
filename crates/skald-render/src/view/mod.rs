@@ -11,6 +11,7 @@ mod env;
 mod flat;
 mod flat_air;
 mod instance;
+mod plan;
 mod room;
 mod volumes;
 
@@ -26,6 +27,7 @@ pub use env::Env;
 pub use flat::*;
 pub use flat_air::*;
 pub use instance::*;
+pub use plan::*;
 pub use room::Room;
 pub use volumes::*;
 
@@ -68,6 +70,8 @@ pub struct View {
     pub tide: Option<Tide>,
     /// Störungen der Wasseroberfläche in diesem Bild: x, z, Radius, Stärke
     pub drops: Vec<[f32; 4]>,
+    /// Straßen und Farbkarten auf dem Boden
+    pub plan: Option<Plan>,
     /// 0 = schwarz, 1 = normal
     pub fade: f32,
     /// Harter Schnitt: Zeitverlauf verwerfen

@@ -4,6 +4,7 @@
 #include "lamp_types.slang"
 #include "air_types.slang"
 #include "contact_types.slang"
+#include "plan_types.slang"
 #include "face.slang"
 #include "rubber_types.slang"
 #include "indirect_types.slang"
@@ -195,7 +196,7 @@ struct Frame {
     uint damp_map; // Nässe, die bewegtes Wasser zurücklässt, siehe water_live.slang
     float4 damp_area; // Ecke x, z, 1/Kante, Nullpunkt der Höhen
     Lamps* lamps; // siehe lamp_types.slang
-    uint2 pad_l;
+    Plan* plan; // Straßen und Farbkarten, 0 = keine, siehe plan_types.slang
     // Was der Spieler sich leistet, siehe crates/skald-render/src/quality
     uint4 rays; // ein Strahl je so viele Punkte für Sonne, Indirektes, Spiegelungen (0 = keiner); Proben je Strahl
     float4 reach; // wie weit Indirektes und Spiegelungen reichen (m), bis zu welcher Rauheit gespiegelt wird

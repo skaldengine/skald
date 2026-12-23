@@ -66,7 +66,7 @@ void look(uint2 id, bool late) {
     Kind kind = f->kinds[s.kind];
     if (kind.mesh == NONE) return;
     Mesh* m = pc.f->meshes + kind.mesh;
-    if (m->node_count == 0) return;
+    if (m->node_count == 0 || s.scale <= 0) return; // Verborgenes hat eine negative Größe
     float v = float(s.variation) / 65535, d = length(s.pos - pc.f->cam), shrink = 1;
     float gone = f->far > 0 ? d / (f->far * (.4 + .6 * v) * (1 - f->fewer * .45)) : 0;
     if (gone >= 1) return;

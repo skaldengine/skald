@@ -60,6 +60,7 @@ end)
 | `hop` | `who, name, pos, value` | It begins a jump or a ladder on its way. `name` is the kind, `value` the seconds it takes. |
 | `door` | `who, name, pos` | The [door](ai.md#navdoor) `who` begins to open or has closed, `name` is `"open"` or `"closed"` |
 | `suspicious`, `spotted`, `lost`, `calm`, `heard` | `who, by, pos` | [Senses](ai.md#senses) |
+| `sim` | `name, id, kind, pos, count` | Something happened in the [simulation](simulation.md#scripts) |
 | `setting` | `key` | The player changed an [option](settings.md) |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
 
@@ -337,6 +338,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:frame(x, y, w, h, thickness, color, radius)` | Outline, the thickness grows inwards |
 | `ui:backdrop(k)` | Blur the game behind the interface, 0…1 |
 | `ui:project(pos)` | `x, y, visible` of a point in the world |
+| `ui:ray(x, y)` | The way back: start and direction of the view ray through a point of the screen, for `world:ray` |
 
 `ui:text` uses the font `text` of [`ui.toml`](texts.md#fonts). A game without that file has one font: the built-in one has capitals only, lower-case letters appear as small capitals. Or turn a TTF or OTF file into `font.png` and `font.json` in the game folder, with Python in the folder of the engine: `python scripts/font.py Cinzel.ttf path/to/mygame --weight 500`.
 
@@ -513,6 +515,10 @@ function tick(dt) crowd.update(dt) end
 | `ende` | – | Called at the end of an open path |
 
 `crowd.drop(e)` ends the walk. `crowd.linse` (2.6) is the distance in metres that walkers keep from the camera, 0 turns it off.
+
+## `sim`, `skald/overview`, `skald/builder`, `skald/charts`
+
+Tens of thousands of things that act on their own, a camera from above, building and diagrams: see [Simulation](simulation.md#scripts).
 
 ## `skald/creature`
 

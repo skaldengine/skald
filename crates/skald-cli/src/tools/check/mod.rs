@@ -5,6 +5,7 @@ mod hooks;
 mod lands;
 mod length;
 mod scenes;
+mod sims;
 mod sounds;
 mod story;
 
@@ -47,6 +48,7 @@ pub fn check(root: &Workspace, game: &str) -> Result<Vec<String>> {
     sounds.named(&a, &mut err);
     cutscenes::cutscenes(&a, &sounds, hooks.map(|h| h.concat()).as_deref(), &mut err);
     lands::lands(&a, &mut err);
+    sims::sims(&a, &mut err);
     // Ohne vollständige Modelle lässt sich keine Szene starten
     if scenes::models(&mut a, &mut err) {
         scenes::scenes(&a, &sounds, &mut err);

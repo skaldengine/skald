@@ -1,6 +1,6 @@
 //! Alle Dateien, die ein fertiges Spiel braucht: woher sie kommen und wie sie dort heißen.
 use anyhow::Result;
-use rayon::prelude::*;
+use skald_asset::apart;
 use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, Needs},
@@ -198,13 +198,13 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
     let (models, sets): (Vec<_>, Vec<_>) = (need.models.iter().collect(), need.sets.iter().collect());
     // Immer nur wenige zugleich im Speicher
     for c in models.chunks(6) {
-        c.par_iter().try_for_each(|m| match a.cook.mesh_info(m)?.bones.is_empty() {
+        apart(c, |m| match a.cook.mesh_info(m)?.bones.is_empty() {
             true => Ok(()),
             false => a.cook.girth(m).map(drop),
         })?;
     }
     for c in sets.chunks(4) {
-        c.par_iter().try_for_each(|s| a.cook.set(s).map(drop))?;
+        apart(c, |s| a.cook.set(s).map(drop))?;
     }
     a.lamp_pictures().iter().try_for_each(|s| a.cook.lamp(s).map(drop))?;
     a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))

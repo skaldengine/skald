@@ -52,6 +52,7 @@ impl World {
             treads: self.treads(),
             rubber: self.garage.as_ref().and_then(|g| g.marks.rubber.clone()),
             backdrop: self.desk.backdrop,
+            plan: self.sim.as_ref().and_then(|l| l.ground_plan()),
             ..Default::default()
         };
         self.ui.hand_over(&mut v, self.pane(self.panes.now));

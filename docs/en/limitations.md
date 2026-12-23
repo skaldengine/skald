@@ -22,6 +22,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Characters that find their way by themselves do not enter the caves of a landscape, and walk around the trunks of its trees only when they bump into them.
 - A zone forgets what happened in it when it leaves, unless the script writes it into `store`.
 - Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on), but not on loose bodies or on each other. There are no ladders, ledges to grab or ropes.
+- A [simulation](simulation.md) draws what is in view up to the limit above. People in it walk on streets and in straight lines beside them, they do not use the navigation mesh, and entities do not collide with them.
 - At most 32,768 entities with a model at once. The farthest ones are left out, `skald perf` warns about it. Copies from [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide` do not count.
 - [`relief`](scene-format.md#materials) is not visible to rays: it casts no shadow of its own and does not appear in reflections. Characters stand on the mesh below it.
 - No glass and no blending. Leaves can be cut out of a texture with [`cutout`](scene-format.md#materials), water is a thing of its own.

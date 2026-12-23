@@ -83,6 +83,10 @@ impl Fx {
             self.tracers.push(Tracer::new(d));
         }
     }
+    /// Zufall für Wirkungen, 0 bis 1. Er entscheidet nichts im Spiel
+    pub fn chance(&mut self) -> f32 {
+        self.rng.f()
+    }
     pub fn ring(&mut self, d: RingDesc, floor: Option<Vec3>) {
         if !self.muted {
             self.rings.push(Ring::new(d, floor));

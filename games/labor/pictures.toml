@@ -541,6 +541,22 @@ target = [0, 0, -100]
 fov = 55
 limit = 6
 
+# Simulation: the town from above, a street at noon, the same from the hill in the evening
+[[picture]]
+name = "simulation_town"
+scene = "simulation"
+at = 8
+eval = "pose({ pos = v3(20, 0, 30), dist = 230, yaw = 15, pitch = 34, hour = 10 })"
+[[picture]]
+name = "simulation_plaza"
+scene = "simulation"
+at = 8
+eval = "pose({ pos = v3(0, 0, -50), dist = 46, yaw = 30, pitch = 20, hour = 10 })"
+[[picture]]
+name = "simulation_evening"
+scene = "simulation"
+at = 18
+eval = "pose({ pos = v3(-20, 0, 60), dist = 150, yaw = -35, pitch = 30, hour = 20.3 })"
 # Processor: the clock of stones
 [[picture]]
 name = "takt"

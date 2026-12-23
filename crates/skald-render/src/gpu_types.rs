@@ -102,7 +102,7 @@ gpu! { pub struct FrameGpu {
     treads: u64, treads_n: u32, squeeze: f32,
     origin: [f32; 3], damp_map: u32,
     damp_area: [f32; 4],
-    lamps: u64, pad_l: [u32; 2],
+    lamps: u64, plan: u64,
     rays: [u32; 4],
     reach: [f32; 4],
     hit_shadows: u32, bounces: u32, water: u32, reference: u32,

@@ -38,6 +38,8 @@ mod save;
 mod seek;
 mod settings;
 mod shoot;
+mod sim;
+mod sim_build;
 mod sound;
 mod stir;
 mod store;
@@ -68,7 +70,7 @@ use mlua::Lua;
 type R<T> = mlua::Result<T>;
 
 /// Was ein Skript an Namen vorfindet. `require` und `data` kommen mit dem Spielordner aus `files` dazu.
-const TOPICS: [fn(&Lua) -> R<()>; 17] = [
+const TOPICS: [fn(&Lua) -> R<()>; 18] = [
     entity::register,
     world::register,
     camera::register,
@@ -85,5 +87,6 @@ const TOPICS: [fn(&Lua) -> R<()>; 17] = [
     print::register,
     nav::register,
     tape::register,
+    sim::register,
     net::register,
 ];

@@ -3428,6 +3428,7 @@ dependencies = [
  "skald-net",
  "skald-packages",
  "skald-render",
+ "skald-sim",
  "skald-sound",
  "skald-start",
  "skald-work",
@@ -3460,6 +3461,7 @@ dependencies = [
  "skald-packages",
  "skald-render",
  "skald-scene",
+ "skald-sim",
  "skald-sound",
  "skald-ui",
  "skald-work",
@@ -3643,6 +3645,20 @@ dependencies = [
  "skald-render",
  "skald-ui",
  "toml",
+]
+
+[[package]]
+name = "skald-sim"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam 0.30.10",
+ "rayon",
+ "serde",
+ "serde_json",
+ "toml",
+ "zstd",
 ]
 
 [[package]]

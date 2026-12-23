@@ -18,7 +18,7 @@ NAV = [
         "physics", "sound", "materials", "weather", "cutscenes", "packages", "settings", "testing",
         "playtest", "shipping",
     ]),
-    ("Bring it to life", ["ai", "traversal", "animation", "motion", "moves", "beasts", "faces"]),
+    ("Bring it to life", ["ai", "simulation", "traversal", "animation", "motion", "moves", "beasts", "faces"]),
     ("Competitive games", ["weapons", "abilities", "matches"]),
     ("Drive", ["cars", "racing"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),

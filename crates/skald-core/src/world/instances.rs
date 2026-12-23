@@ -4,7 +4,7 @@ use crate::scene::Kind;
 use glam::{Mat4, Vec3};
 use skald_asset::MeshInfo;
 use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, MAX_INST};
-use skald_work::{each_with, gather};
+use skald_work::{each_with, gather, part};
 use std::collections::HashMap;
 
 /// So viele Dinge sieht ein Kern am Stück durch
@@ -34,6 +34,10 @@ impl World {
             if let Some(w) = self.wrecks.of(s.e) {
                 w.show(mesh, &self.placed(s, gaze.as_ref()), &mut out);
             }
+        }
+        if let Some(l) = &self.sim {
+            part!("simulation");
+            l.instances(self, mesh, &mut out);
         }
         self.nearest(&mut out);
         out

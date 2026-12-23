@@ -46,10 +46,11 @@ struct Head {
     link: Vec<JointDesc>,
     pool: Vec<PoolDesc>,
     air: Vec<AirDesc>,
+    sim: Option<String>,
 }
-pub const HEAD: [&str; 23] = [
+pub const HEAD: [&str; 24] = [
     "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "land", "preload", "remember",
-    "nav", "sound", "accept", "track", "assist", "canvas", "layer", "map", "link", "pool", "air",
+    "nav", "sound", "accept", "track", "assist", "canvas", "layer", "map", "link", "pool", "air", "sim",
 ];
 
 impl SceneDesc {
@@ -123,7 +124,7 @@ impl SceneDesc {
             (h.sky, h.weather, h.physics, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
         self.road = h.track.as_deref().map(model_of).unwrap_or_default();
-        (self.track, self.assist) = (h.track, h.assist);
+        (self.track, self.assist, self.sim) = (h.track, h.assist, h.sim);
         (self.remember, self.nav, self.sound, self.land) = (h.remember, h.nav, h.sound, h.land);
         let flat =
             FlatDesc { layers: h.layer, maps: h.map, joints: h.link, pools: h.pool, airs: h.air, ..Default::default() };

@@ -56,6 +56,9 @@ impl Dev {
                 }
                 o.check(s.e.a.speech().and_then(|l| s.e.game.world.borrow_mut().revoice(l)));
             }
+            // Wird die Welt ohnehin neu gebaut, ist die Simulation schon dabei
+            Kind::Sim if o.world => {}
+            Kind::Sim => o.check(self.sim(s)),
             Kind::World | Kind::Art(_) => o.world = true,
         }
     }

@@ -17,6 +17,8 @@ pub enum Kind {
     Materials,
     Anims,
     World,
+    /// Dateien aus `sims/`
+    Sim,
     Sound,
     Art(Art),
 }
@@ -125,6 +127,7 @@ impl Files {
                 ("speech", "wav" | "ogg" | "txt") => Some(Kind::Sound),
                 ("tracks", "toml") => Some(Kind::Art(Art::Model(model_of(&stem)))),
                 ("pictures", _) => None,
+                ("sims", "toml") => Some(Kind::Sim),
                 (_, "toml" | "luau" | "talk" | "cube") | ("ui" | "fonts" | "sprites" | "tiles" | "maps", _) => {
                     Some(Kind::World)
                 }

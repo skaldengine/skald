@@ -89,6 +89,14 @@ pub enum Event {
         name: String,
         here: bool,
     },
+    /// Eine Simulation meldet etwas: `kind` ist die Tabelle, `count` wie viele es auf einmal waren
+    Sim {
+        kind: String,
+        id: u64,
+        pos: Vec3,
+        name: String,
+        count: u32,
+    },
     /// Etwas aus der Physik
     Stir(super::Stir),
     /// Blitz: Ort am Boden, Entfernung zur Kamera, schlägt er ein?

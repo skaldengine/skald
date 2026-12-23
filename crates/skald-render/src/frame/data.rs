@@ -61,6 +61,7 @@ impl Renderer {
         d.trail_size = tracks::SIZE;
         d.trail_depth = 1.0;
         p.rubber.fill(d, v);
+        d.plan = p.plan.now;
         p.water.fill(d, cmd, v, (self.n & 1) as usize);
     }
 }
