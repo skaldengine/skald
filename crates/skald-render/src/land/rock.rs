@@ -14,8 +14,9 @@ use skald_gpu::{BlasGeo, Gpu, Loader};
 use skald_land::{Land, Shell, tile::bunches};
 use std::sync::Arc;
 
-/// Kleiner als dieser Anteil ihrer Entfernung zeichnet sie niemand mehr
-const SMALL: f32 = 0.012;
+/// Kleiner als dieser Anteil ihrer Entfernung zeichnet sie niemand mehr. Dann sind sie rund zehn Bildpunkte breit: Mehr
+/// wäre zu sehen, wenn sie auf einmal kommen und gehen
+const SMALL: f32 = 0.004;
 
 pub struct Rocks {
     /// Netz, Mitte und Halbmesser
