@@ -3,7 +3,7 @@
 local P = {}
 local BUILT_IN = {
     "door", "switch", "use", "trigger", "pickup", "health", "hurt", "checkpoint", "spawn", "mover", "spin", "bounce",
-    "mind",
+    "mind", "clip",
 }
 local kinds, by = {}, {} -- Art nach Name; Ding → Name → Bauteil
 local order, drawn = {}, {} -- was tick und was draw hat, in der Reihenfolge, in der es kam

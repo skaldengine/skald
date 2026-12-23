@@ -2,7 +2,7 @@
 use super::{SenseDesc, Senses, Track, crowd};
 use crate::{
     phys::Sight,
-    world::{CHAR, Char, Entity, Look, World},
+    world::{CHAR, Entity, Look, World},
 };
 use glam::Vec3;
 
@@ -28,13 +28,13 @@ struct Mark {
     tall: f32,
     team: usize,
 }
-/// Wohin jemand schaut. Der Kopf dreht sich höchstens 70 Grad aus der Laufrichtung.
-fn gaze(w: &World, e: &Entity, c: &Char) -> Vec3 {
+/// Wohin jemand schaut. Der Kopf dreht sich höchstens 70 Grad aus der Laufrichtung. Ein Ding schaut nach vorn.
+fn gaze(w: &World, e: &Entity) -> Vec3 {
     let ahead = e.rot * Vec3::NEG_Z;
-    let at = match c.look {
-        Look::None => return ahead,
-        Look::At(p) => p,
-        Look::Entity(id) => match w.get(id) {
+    let at = match e.char.as_ref().map(|c| &c.look) {
+        None | Some(Look::None) => return ahead,
+        Some(Look::At(p)) => *p,
+        Some(Look::Entity(id)) => match w.get(*id) {
             Some(t) => t.pos,
             None => return ahead,
         },
@@ -64,8 +64,7 @@ impl Senses {
         let n = teams.len();
         let foes: Vec<bool> = (0..n * n).map(|k| self.foes(&teams[k / n], &teams[k % n])).collect();
         for (id, side) in seers.into_iter().zip(sides) {
-            // Ein Ding ohne Körper hört nur
-            let Some((a, c)) = w.get(id).and_then(|e| Some((e, e.char.as_ref()?))) else { continue };
+            let Some(a) = w.get(id) else { continue };
             let foe = |m: &Mark| m.id != id && foes[side * n + m.team];
             let (d, eye) = (SenseDesc { team: String::new(), ..self.list[&id] }, head(a));
             let far = |m: &Mark| m.pos.distance(eye) - m.tall;
@@ -78,7 +77,7 @@ impl Senses {
                     (t.seen, t.part) = (false, 0.0);
                 }
             }
-            let look = gaze(w, a, c);
+            let look = gaze(w, a);
             for (of, share) in pick.now {
                 self.see(w, &d, (a, eye, look), of, dt * share);
             }

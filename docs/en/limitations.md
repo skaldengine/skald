@@ -43,6 +43,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Maps of rhombs and hexagons are for games seen from above: with gravity their slanted edges count as boxes.
 - Shadows come from the outlines of bodies and tiles, not from the pictures.
 - The camera does not turn.
+- In the pixel style all layers share one grid of points, and only the picture as a whole moves by less than a point. So a figure that the camera follows trembles by up to one point against the gliding background, and layers with a `parallax` other than 1 by up to half a point. Rounding camera and figure together would only move the tremble to the background; without any, every layer and the figure would need a picture of its own.
 
 ## Game code
 
@@ -65,7 +66,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Assets
 
-- `skald import` reads models as glTF 2.0, VRM, FBX and OBJ, no `.blend`, `.usd` or other project files. Transparency that varies from place to place becomes even. Animations of objects without a skeleton are left out. [What becomes of a file](importing.md#what-becomes-of-it) has the full list.
+- `skald import` reads models as glTF 2.0, VRM, FBX and OBJ, and scenes of [Godot](importing.md#from-a-godot-project) and [Unity](importing.md#from-a-unity-project), no `.blend`, `.usd` or other project files. Transparency that varies from place to place becomes even. Animations of objects without a skeleton only arrive with a [whole scene](importing.md#things-that-move). [What becomes of a file](importing.md#what-becomes-of-it) has the full list.
 - Characters need a human skeleton, or legs that reach the ground for an [animal](beasts.md). Everything else is a rigid model or a bone chain.
 - [Animals](beasts.md) walk, but do not climb or swim. Flying creatures are bone chains [moved by a script](scripting.md#skaldcreature) or models that a script moves, there is no ready behaviour for birds that take off and land.
 - Rays do not see single hairs: fur casts the shadow of the skin below, and mirrors show the skin.

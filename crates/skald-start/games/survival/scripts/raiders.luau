@@ -40,9 +40,11 @@ local function strike(e, r, goal, amount, reach)
     go(function()
         wait(0.3)
         if not e.alive or not goal.alive or health.of(e).dead or away(e, goal) > reach * 1.2 then return end
+        -- A piece that breaks is gone at once
+        local at = goal.pos
         health.hurt(goal, amount, { by = e, dir = vector.normalize(flat(goal.pos - e.pos)),
             push = if goal == hero then 3 else 0 })
-        if goal ~= hero then audio:play("hit", { pos = goal.pos, vol = 0.4, pitch = 0.7 }) end
+        if goal ~= hero then audio:play("hit", { pos = at, vol = 0.4, pitch = 0.7 }) end
     end)
 end
 local function think(e, r)

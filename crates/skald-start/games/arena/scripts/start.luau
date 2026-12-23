@@ -9,7 +9,7 @@ local menu = require("skald/menu") -- pause, settings, title: skald docs setting
 local title = require("title")
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 
-local MATCHES = { "clash", "hold" } -- one after the other, with the same people
+local MATCHES = { "clash", "hold", "last" } -- one after the other, with the same people
 local LEVEL = "normal" -- of the bots: easy, normal or hard
 local PADS = { "pad1", "pad2", "pad3", "pad4" }
 
@@ -25,7 +25,11 @@ local since = {} -- when each person at this screen came in
 
 local function begin()
     menu.close()
-    game = online.new(MATCHES, { name = "You", team = "red", loadout = "soldier", level = LEVEL })
+    game = online.new(MATCHES, {
+        name = "You", team = "red", loadout = "soldier", level = LEVEL,
+        -- With others: first a waiting room, in which all say that they are ready and vote for the next match
+        lobby = net.online,
+    })
 end
 
 -- Somebody presses D-pad right on a gamepad: comes in, or goes again
@@ -103,7 +107,7 @@ local function keys()
     local several = #game.locals > 1
     for _, me in game.locals do
         local seat = me.s.seat
-        if not seat then continue end
+        if not seat or game.phase == "lobby" then continue end
         since[me] = since[me] or time.now
         local a = clamp((since[me] + SECS - time.now) / 0.8, 0, 1)
         local view = if several then seat.pane else 1

@@ -139,7 +139,7 @@ radius = 0.8
 
 Every entity with a [`ladder`](traversal.md) is a link by itself.
 
-Costs can also be changed for one walk: `e:go_to(p, { costs = { swamp = 1, water = 10 } })`. `water` and `door` always exist.
+Costs can also be changed for one walk: `e:go_to(p, { costs = { swamp = 1, water = 10 } })`. These names always exist: `ground` (1), `water` (3), `deep` (0, water deeper than `wade`), `door` (1.5) and `jump`, metres added for every jump, below 0 = never. 0 = no way leads there.
 
 ## Walking: `e:go_to`
 
@@ -182,7 +182,7 @@ Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jum
 | `nav:random(p, radius)` | A random place that can be reached from p |
 | `nav:danger(p, radius, cost, secs)` | Everybody avoids this circle for a while. Defaults 5 and 4 s |
 | `nav:door(name)` | `{ open, locked, pos, entity }` |
-| `nav:open(name, from)`, `nav:close(name)`, `nav:lock(name, on)` | |
+| `nav:open(name, from)`, `nav:close(name)`, `nav:lock(name, on)` | `open` holds it open until `close`. A locked door stays shut, and `open` returns false |
 | `nav:spots(kind)` | All `[[nav.spot]]`, or those of one kind |
 | `nav:fly(a, b)` | Points through the air space, and whether they reach the goal |
 | `nav:clear(a, b)` | Can something fly straight from a to b? |
@@ -499,7 +499,7 @@ Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true wh
 
 `ai.spots.hour` is the time of day, `ai.spots.day` the length of a day in seconds; at 0 the clock stands still. `ai.spots.add{ kind, pos, … }` adds a spot from a script, `use = function(me, spot)` replaces the animation by a behaviour.
 
-An entry of a `plan` may name a place that belongs to this character alone, `{ 22, "sleep", "bed_3" }`: there it stays until the next entry. Without the name it takes the nearest free spot of the kind and changes to another one after the seconds in `stay`.
+An entry of a `plan` may name a place that belongs to this character alone, `{ 22, "sleep", "bed_3" }`: there it stays until something else is due. Without the name it takes the nearest free spot of the kind and changes to another one after the seconds in `stay`. Only of the kind `sleep` nobody changes: whoever lies down stays until the plan says something else, also past midnight.
 
 ### Events
 

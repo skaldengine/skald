@@ -111,9 +111,12 @@ impl World {
             }
         }
     }
-    pub(super) fn settle_body(&mut self, i: usize) {
+    pub(crate) fn settle_body(&mut self, i: usize) {
         let e = &self.entities[i];
         let at = (e.pos, e.rot, e.scale);
+        if e.boat.is_some() && at.0.is_finite() && at.1.is_finite() {
+            self.phys.berth(e.id, at.0, at.1);
+        }
         if e.body.as_ref().is_none_or(|b| !b.on || b.at == at) {
             return;
         }
@@ -126,10 +129,12 @@ impl World {
                 tell(&format!("'{who}' stays where it was, its new place, turn or size is not a number"));
                 return;
             }
+            let same = b.at.2 == at.2;
             b.at = at;
             match b.mass > 0.0 {
                 // Nur ein Skript bewegt lose Körper von außen
                 true => self.phys.put(e.id, at.0, at.1, false),
+                false if same => self.phys.shift(e.id, &b.desc, at.0, at.1, at.2),
                 false => self.phys.place(e.id, &b.desc, &e.model, at.0, at.1, at.2),
             }
         }

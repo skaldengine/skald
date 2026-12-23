@@ -131,6 +131,14 @@ impl Yard {
         let t = self.eval(&format!("return {code}"));
         t.parse().unwrap_or_else(|_| panic!("{code} = {t}"))
     }
+    /// Speichern und gleich wieder laden
+    pub fn reload(&mut self) {
+        let (name, store) = {
+            let mut w = self.g.world.borrow_mut();
+            (w.scene_name.clone(), w.kept(true))
+        };
+        self.g = Game::new(&self.a, &name, store).unwrap();
+    }
     pub fn run(&mut self, secs: f32) {
         for _ in 0..(secs * 60.0).round() as usize {
             self.g.tick(&self.a, Input { dt: 1.0 / 60.0, ..Default::default() }, [1920, 1080]).unwrap();

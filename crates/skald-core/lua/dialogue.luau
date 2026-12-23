@@ -19,6 +19,8 @@ end
 
 -- Beginn und Ende ---------------------------------------------------------------
 local function finish(t)
+    -- Abgebrochen ist es schon zu Ende, wenn sein Ablauf im nächsten Bild davon erfährt
+    if t.over then return end
     if D.now == t then
         D.now = nil
         D.active = false

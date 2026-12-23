@@ -56,7 +56,7 @@ fn leave_film(cx: &mut Cx, moves: bool) {
         if l.goal.is_none() {
             l.cam = f.cam;
         }
-        l.side = None;
+        l.own_view();
         (cx.ed.sequence.through, cx.ed.sequence.playing) = (false, false);
     }
 }

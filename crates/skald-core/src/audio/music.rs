@@ -19,15 +19,24 @@ pub(super) struct Player {
     level: f32,
 }
 fn feeds(names: &[&str], board: &mut Board, lib: &mut Library, wait: bool, looped: bool) -> Option<Vec<Feed>> {
+    // Erst öffnen, wenn alle da sind. Sonst begänne das Entpacken der ersten in jedem Bild von vorn
+    let mut late = false;
+    for n in names.iter().filter(|n| !n.starts_with(synth::PREFIX)) {
+        late |= lib.versions(n) > 0 && lib.get(n, 0, wait).is_none() && !lib.is_broken(n, 0);
+    }
+    if late {
+        return None;
+    }
     let one = |n: &&str| {
-        if let Some(k) = n.strip_prefix(synth::PREFIX) {
-            return synth::make(k, 1, synth::START).map(Feed::Synth);
-        }
-        if lib.versions(n) == 0 {
-            // Fehlt die Datei, spielen die übrigen Spuren trotzdem
-            return synth::make("wind", 1, [0.0; 4]).map(Feed::Synth);
-        }
-        board.feed(&lib.get(n, 0, wait)?, looped, 0.0).ok()
+        let f = match n.strip_prefix(synth::PREFIX) {
+            Some(k) => synth::make(k, 1, synth::START).map(Feed::Synth),
+            None => lib.get(n, 0, wait).and_then(|s| {
+                let r = board.feed(&s, looped, 0.0);
+                r.inspect_err(|e| log::warn!("Music: the track '{n}' stays silent: {e:#}")).ok()
+            }),
+        };
+        // Fehlt die Datei oder ist sie kaputt, spielen die übrigen Spuren trotzdem
+        f.or_else(|| synth::make("wind", 1, [0.0; 4]).map(Feed::Synth))
     };
     names.iter().map(one).collect()
 }
@@ -79,6 +88,7 @@ impl Player {
                 board.send(Msg::Music(mixer::Tune::Go(p, at, fade)));
             }
             Tune::Level(x) => {
+                anyhow::ensure!(x.is_finite(), "music:intensity did not get a number");
                 self.level = x.clamp(0.0, 1.0);
                 board.send(Msg::Music(mixer::Tune::Level(self.level)));
             }
@@ -88,6 +98,9 @@ impl Player {
                     let have: Vec<_> = m.sting.keys().map(|s| s.as_str()).collect();
                     format!("there is no sting '{n}'. Available: {}", have.join(", "))
                 })?;
+                // Stille an seiner Stelle hielte einen der acht Plätze für immer besetzt
+                let there = s.sound.starts_with(synth::PREFIX) || lib.get(&s.sound, 0, wait).is_some();
+                anyhow::ensure!(there, "'{}' is missing, broken or still loading, no sting '{n}'", s.sound);
                 if let Some(mut f) = feeds(&[&s.sound], board, lib, wait, false) {
                     board.send(Msg::Music(mixer::Tune::Sting(Box::new(f.remove(0)), s.at, gain(s.volume))));
                 }

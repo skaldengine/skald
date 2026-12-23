@@ -145,13 +145,13 @@ function M.use(me, s, o)
 end
 
 -- Tageslauf: plan = { { 6, "work" }, { 12, "talk" }, { 21, "sleep", "bed_3" } }. Welche Art von Ort gilt jetzt, welcher
--- Ort gehört ihm allein, welcher Eintrag ist es? late: So viele Stunden später fängt dieser an
+-- Ort gehört ihm allein? late: So viele Stunden später fängt dieser an
 function M.now(plan, late)
     local best, hour = plan[#plan], (M.hour - (late or 0)) % 24
     for _, p in plan do
         if p[1] <= hour then best = p end
     end
-    return best[2], best[3], best
+    return best[2], best[3]
 end
 
 -- Uhr weiterdrehen: `day` ist die Länge eines Tages in Sekunden, 0 = die Zeit steht oder ein Skript stellt sie

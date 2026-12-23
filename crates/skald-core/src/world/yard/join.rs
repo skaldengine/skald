@@ -41,6 +41,11 @@ impl World {
     pub fn end_at(&self, e: End) -> Option<(Vec3, Quat)> {
         end_in(&self.entities, e)
     }
+    /// Nach dem Laden: Was an einem versetzten Ding hängt, hängt sofort dort, ohne dass sein Haken dorthin rast
+    pub(crate) fn move_pegs(&mut self) {
+        let Self { phys, entities, .. } = self;
+        phys.pull_pegs(0.0, |e| end_in(entities, e));
+    }
     pub fn join(&mut self, d: &JointDesc) -> Result<u32> {
         d.check()?;
         let (a, b) = (self.end(&d.a)?, self.end(&d.b)?);

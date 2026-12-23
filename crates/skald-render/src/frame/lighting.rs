@@ -4,7 +4,7 @@ use super::{Ctx, glass::Glass};
 use crate::{Quality, lamps::Store};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Cmd, Extra, Gpu, Kind, Pipe, PipeDesc, Pipelines, vk};
+use skald_gpu::{Cmd, Extra, Gpu, Image, Kind, Pipe, PipeDesc, Pipelines, vk};
 
 pub struct Lighting {
     first: Pipe,

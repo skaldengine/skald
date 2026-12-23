@@ -48,11 +48,20 @@ pub(super) fn take(lua: &Lua, n: &Net, v: &Value) -> R<V> {
             match n.stage.live.get(&id) {
                 Some(l) => V::Thing(l.net),
                 None if with(lua, |w| w.get(id).is_none())? => V::None,
+                None if unheard(lua, n, id)?.is_some() => V::None,
                 None => return bad("this entity is not shared: no [thing.…] in net.toml matches it"),
             }
         }
         v => return bad(format!("a {} cannot be shared", v.type_name())),
     })
+}
+/// Die Sorte eines Dings, das ein Mitspieler nur aus der Szene kennt: Der Server sagte noch nichts darüber, oder nichts
+/// mehr, weil es zu weit weg ist
+fn unheard(lua: &Lua, n: &Net, id: u32) -> R<Option<usize>> {
+    if n.leads() {
+        return Ok(None);
+    }
+    with(lua, |w| w.get(id).and_then(|e| n.rules.sort_of(e)))
 }
 /// Was im selben Bild entstand, bekommt hier seine Nummer
 fn known(lua: &Lua, n: &mut Net, v: &Value) -> R<V> {
@@ -99,17 +108,22 @@ impl UserData for StateU {
 pub(in super::super) struct EntNet(pub u32);
 
 impl EntNet {
-    fn find(&self, lua: &Lua, n: &mut Net, k: &str) -> R<usize> {
+    /// Stelle eines eigenen Feldes, dazu sein Anfangswert, solange hier noch niemand einen anderen nannte
+    fn find(&self, lua: &Lua, n: &mut Net, k: &str) -> R<(usize, Option<V>)> {
         let id = self.0;
+        let unknown = || bad(format!("e.net.{k}: the fields of this entity in net.toml have no '{k}'"));
         if with(lua, |w| n.stage.meet(w, id).is_none())? {
+            if let Some(sort) = unheard(lua, n, id)? {
+                return n.stage.start(sort, k).map_or_else(unknown, |(k, v)| Ok((k, Some(v))));
+            }
             return bad(match with(lua, |w| w.get(id).is_some())? {
                 true => format!("e.net.{k}: no [thing.…] in net.toml matches this entity"),
                 false => format!("e.net.{k}: the entity no longer exists"),
             });
         }
         match n.stage.field(id, k) {
-            Some(k) => Ok(k),
-            None => bad(format!("e.net.{k}: the fields of this entity in net.toml have no '{k}'")),
+            Some(k) => Ok((k, None)),
+            None => unknown(),
         }
     }
 }
@@ -124,8 +138,8 @@ impl UserData for EntNet {
                 if k == "hidden" {
                     return Ok(Value::Boolean(n.stage.live.get(&e.0).is_some_and(|l| l.veiled)));
                 }
-                let k = e.find(lua, n, &k)?;
-                give(lua, n, &n.stage.live[&e.0].own[k])
+                let (k, start) = e.find(lua, n, &k)?;
+                give(lua, n, start.as_ref().unwrap_or_else(|| &n.stage.live[&e.0].own[k]))
             })
         });
         m.add_meta_method(MetaMethod::NewIndex, |lua, e, (name, v): (String, Value)| {
@@ -133,7 +147,7 @@ impl UserData for EntNet {
                 if name == "owner" {
                     return own(lua, n, e.0, &v);
                 }
-                let k = e.find(lua, n, &name)?;
+                let (k, _) = e.find(lua, n, &name)?;
                 // Ein Mitspieler ändert nur seine eigene Figur, und auch die nur, während sie geht
                 if !n.leads() && n.moving != Some(e.0) {
                     return Ok(());

@@ -88,6 +88,10 @@ impl Acoustics {
         let ear = w.seen_from.unwrap_or(w.cam.pos);
         self.renew(w);
         self.spent = 0;
+        // Ein Ort, der keiner ist, bliebe im Gedächtnis und mit ihm ein Raum, den niemand hört
+        if !ear.is_finite() {
+            return;
+        }
         // Wer mit einem Schritt woanders ist, hört auch sofort den anderen Raum
         let jump = w.cut || ear.distance(self.ear) > 6.0;
         let n = if jump { BURST } else { self.desc.rays };

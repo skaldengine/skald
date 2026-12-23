@@ -18,8 +18,7 @@ impl Mesh {
         if self.get(from.poly).is_some() {
             // Rückwärts springt niemand hinauf, wo es nur hinunter geht
             self.search(s, from, f, &Order { goal: None, far, most: 20_000, narrow: false });
-            let all = s.node.iter().filter(|n| n.poly != NONE && s.known(self, n.poly).is_some());
-            steps.extend(all.map(|n| (n.poly, (n.cost, n.at, n.from, n.via))));
+            steps.extend(s.reached().map(|n| (n.poly, (n.cost, n.at, n.from, n.via))));
         }
         Field { from, steps, version: self.version }
     }

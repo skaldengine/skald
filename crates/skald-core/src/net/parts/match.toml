@@ -82,6 +82,15 @@ rate = 5
 from = "client"
 args = ["position", "text 12"]
 rate = 3
+# In the waiting room: ready or not, which match comes next
+[message.match_ready]
+from = "client"
+args = ["yes/no"]
+rate = 4
+[message.match_vote]
+from = "client"
+args = ["1..32"]
+rate = 6
 # Through whose eyes somebody who is down looks
 [message.match_watch]
 from = "client"

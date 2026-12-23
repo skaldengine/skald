@@ -32,9 +32,12 @@ impl Script {
             if who.is_none() || w.borrow().sim.is_none() {
                 continue;
             }
+            // Was es gar nicht gibt, muss kein Skript beurteilen
+            let odd = w.borrow().sim.as_ref().and_then(|l| l.sim.knows(&wish).err()).map(|e| e.to_string());
             let allow = self.lua.app_data_ref::<Allow>().map(|a| a.0.clone());
             let no = match allow {
                 _ if watches => Some("who only watches cannot change anything".to_string()),
+                _ if odd.is_some() => odd,
                 Some(f) => {
                     let args = self.lua.to_value_with(&wish.args(), plain)?;
                     let (yes, why): (bool, Option<String>) = f.call((someone(&self.lua, who)?, wish.what(), args))?;

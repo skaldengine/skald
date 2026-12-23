@@ -13,10 +13,10 @@ save.checkpoint("Bridge")    -- the same for save.retry()
 In a save are:
 
 - `store`, and with it [facts, quests and belongings](quests.md)
-- every entity of the scene whose position, rotation, scale, visibility, glow, light, fire, tint, dirt, `dissolve`, [shader values](shaders.md#from-a-script), model, collider or attachment differs from the scene file, and those that are gone. In a 2D scene also its picture, the clip it shows, whether it is flipped, and what a script turned, reached for or swapped on a [figure of parts](2d.md#figures-of-parts-and-bones)
+- every entity of the scene whose position, rotation, scale, visibility, glow, light, fire, tint, dirt, `dissolve`, [shader values](shaders.md#from-a-script), model, collider or attachment differs from the scene file, those that are cracked or broken, and those that are gone. Of a broken thing the parts that still stand and large pieces come back, small rubble does not. In a 2D scene also its picture, the clip it shows, whether it is flipped, and what a script turned, reached for or swapped on a [figure of parts](2d.md#figures-of-parts-and-bones)
 - tiles of a [map](2d.md#tiles) that a script has changed
 - entities from `world:spawn` with `save = true`
-- [doors of the navigation mesh](ai.md): how far they are open, whether they are locked or held open
+- [doors of the navigation mesh](ai.md#navdoor): how far they are open, whether they are locked or held open
 - [minds](ai.md#saves) of `skald/ai`: mood, what they know about whom, health, simple values in `me.data`
 - felled trees of a [landscape](land.md); ways lead through where they stood
 - the [simulation](simulation.md#saving), if the scene has one

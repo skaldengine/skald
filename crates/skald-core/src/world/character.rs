@@ -260,6 +260,12 @@ impl World {
             );
         }
         e.model = name.into();
+        // Hülle und Dreiecke gehören zum Modell
+        if let Some(b) = e.body.as_ref().filter(|b| b.on && b.mass <= 0.0)
+            && matches!(&b.desc.shape[..], "hull" | "mesh")
+        {
+            self.phys.place(id, &b.desc, name, b.at.0, b.at.1, b.at.2);
+        }
         Ok(())
     }
     pub fn clip(&self, id: u32, name: &str) -> Result<Arc<Clip>> {
