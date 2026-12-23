@@ -8,23 +8,23 @@ key = [
 [rifle_hold]
 mask = "upper"
 key = [
-  { t = 0, chest = [18, -4, 0], hand_r = [0.16, -0.42, -0.24], hand_l = [-0.16, -0.30, -0.42], elbow_r = 18, elbow_l = 10, blade = [-0.35, 0.80, -0.30], grip = [0.9, 1] },
+  { t = 0, chest = [18, -4, 0], hand_r = [0.14, -0.31, -0.14], hand_l = [-0.10, -0.36, -0.42], elbow_r = 18, elbow_l = 10, blade = [-0.35, 0.80, -0.30], grip = [0.9, 1] },
 ]
 [rifle_aim]
 mask = "upper"
 key = [
-  { t = 0, chest = [26, -2, 0], head = [-22, 6, -6], hand_r = [0.12, -0.10, -0.27], hand_l = [-0.02, -0.12, -0.52], elbow_r = 40, elbow_l = 8, blade = [-0.05, 0.96, -0.28], grip = [0.9, 1] },
+  { t = 0, chest = [34, -2, 0], head = [-30, 6, -6], hand_r = [0.11, -0.03, -0.21], hand_l = [-0.02, -0.05, -0.52], elbow_r = 14, elbow_l = 8, blade = [-0.05, 0.96, -0.28], grip = [0.9, 1] },
 ]
 # The full 60 degrees up and down, blended by how high the look goes
 [rifle_up]
 mask = "upper"
 key = [
-  { t = 0, spine = [0, -9, 0], chest = [26, -17, 0], head = [-22, -15, -6], hand_r = [0.12, 0.12, -0.26], hand_l = [-0.02, 0.28, -0.45], elbow_r = 40, elbow_l = 8, blade = [-0.05, 0.72, 0.69], grip = [0.9, 1] },
+  { t = 0, spine = [0, -9, 0], chest = [34, -17, 0], head = [-30, -15, -6], hand_r = [0.12, 0.17, -0.19], hand_l = [-0.02, 0.33, -0.43], elbow_r = 14, elbow_l = 8, blade = [-0.05, 0.72, 0.69], grip = [0.9, 1] },
 ]
 [rifle_down]
 mask = "upper"
 key = [
-  { t = 0, spine = [0, 9, 0], chest = [26, 13, 0], head = [-22, 27, -6], hand_r = [0.12, -0.26, -0.12], hand_l = [-0.02, -0.45, -0.28], elbow_r = 40, elbow_l = 8, blade = [-0.05, 0.24, -0.97], grip = [0.9, 1] },
+  { t = 0, spine = [0, 9, 0], chest = [34, 13, 0], head = [-30, 27, -6], hand_r = [0.12, -0.20, -0.10], hand_l = [-0.02, -0.40, -0.30], elbow_r = 14, elbow_l = 8, blade = [-0.05, 0.24, -0.97], grip = [0.9, 1] },
 ]
 
 # ---- Pistol: both hands on the grip, only the reload is recorded

@@ -22,7 +22,22 @@ end
 -- Ein Punkt des Modells in den Achsen der Faust
 local function at(w, p) return turn(turned(w), (p - vec(w.hold.grip)) * w.hold.scale) end
 
-function C.left(s, w) s.e:grip(if w.hold.left then at(w, vec(w.hold.left)) else nil) end
+-- Wohin die Waffe in Ruhe zeigt: vor der Brust nach links unten, eine Pistole vor sich auf den Boden
+C.rest = { rifle = v3(-0.62, -0.22, -0.75), pistol = v3(-0.18, -0.62, -0.76) }
+-- Beide Hände: die linke am Vorderschaft, der Lauf zwischen Ruhe und Ziel. `up` = wie sehr gezielt wird
+function C.hold(s, w, up)
+    local l = s.look
+    if not w or w.kind == "blade" or not l.gun then
+        s.e:grip(nil)
+        return
+    end
+    local rest = C.rest[w.hold.pose] or C.rest.rifle
+    local f, r = dir_of(s.e.yaw), s.e.right
+    local dir = vector.normalize(r * rest.x + UP * rest.y - f * rest.z)
+    if up > 0 then dir = vector.normalize(dir + (s:aim() - dir) * smooth(up)) end
+    l.aim.aim = dir
+    s.e:grip(l.left, l.aim)
+end
 
 function C.take(s)
     local l, w = s.look, arms.now(s.arms)
@@ -32,7 +47,10 @@ function C.take(s)
     l.gun = world:spawn({ model = w.hold.model, scale = w.hold.scale, pos = s.e.pos })
     l.gun:attach(s.e, "hand", at(w, v3(0, 0, 0)), turned(w))
     l.gun.unseen = s.e.unseen
-    C.left(s, w)
+    local r = turned(w)
+    l.left = w.hold.left and at(w, vec(w.hold.left)) or nil
+    l.aim = { line = turn(r, v3(0, 0, -1)), up = turn(r, v3(0, 1, 0)) }
+    C.hold(s, w, l.up)
 end
 -- Rückstoß schiebt die Waffe in der Hand nach hinten
 function C.kick(s, dt)
