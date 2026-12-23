@@ -9,6 +9,8 @@ use skald_render::{Cell, Cells, Edge, Live, Tide};
 
 /// Mehr Zellen je Kante zeigt kein Bild
 const SHOWN: usize = 640;
+/// Dünneres Wasser an einer Felswand ist nur Nässe, als Fläche gezeichnet stünde es senkrecht in der Luft
+const FILM: f32 = 0.15;
 
 impl Pools {
     /// Alles bewegte Wasser, gesehen von `eye`. `None`, wenn alles stillsteht
@@ -55,7 +57,7 @@ impl Basin {
 }
 fn cell(g: &Grid, k: usize, quiet: bool) -> Cell {
     let h = g.h[k];
-    if h <= DRY {
+    if h <= DRY || h < FILM && g.steep(k) {
         // Wände liegen unendlich hoch, das Bild braucht eine Zahl
         let bed = if g.bed[k] >= WALL { -9999.0 } else { g.bed[k] };
         return Cell::new(bed, [0.0; 2], 0.0, 0.0);

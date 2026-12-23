@@ -46,13 +46,7 @@ pub fn meet(g: &mut Grid, swell: Option<&Swell>, level: f32, dt: f32, x: (usize,
             let at = corner + (Vec2::new(a as f32, j as f32) + 0.5) * cell;
             let mut waves: Vec<Turn> = swell.map_or(vec![], |s| s.now.iter().map(|t| turn(t, at, cell)).collect());
             for i in a..b {
-                let (mut y, mut v) = (0.0, Vec2::ZERO);
-                for t in &mut waves {
-                    y += t.cos * t.amp;
-                    v += t.dir * (t.cos * t.amp);
-                    let (s, c) = (t.sin * t.step.1 + t.cos * t.step.0, t.cos * t.step.1 - t.sin * t.step.0);
-                    (t.sin, t.cos) = (s, c);
-                }
+                let (y, v) = sum(&mut waves);
                 let k = j * nx + i;
                 let deep = level - bed[k];
                 if deep <= 0.0 {
@@ -70,6 +64,37 @@ pub fn meet(g: &mut Grid, swell: Option<&Swell>, level: f32, dt: f32, x: (usize,
             }
         }
     });
+}
+/// Das ganze Becken so, als liefe die Dünung schon lange herein. Zum Ufer hin läuft sie aus
+pub fn roll(g: &mut Grid, swell: &Swell, level: f32) {
+    let (nx, cell, corner) = (g.nx, g.cell, g.corner);
+    let Grid { bed, h, u, w, .. } = g;
+    let rows = h.par_chunks_mut(nx).zip(u.par_chunks_mut(nx)).zip(w.par_chunks_mut(nx)).zip(bed.par_chunks(nx));
+    rows.enumerate().for_each(|(j, (((h, u), w), bed))| {
+        let at = corner + Vec2::new(0.5, j as f32 + 0.5) * cell;
+        let mut waves: Vec<Turn> = swell.now.iter().map(|t| turn(t, at, cell)).collect();
+        for i in 0..nx {
+            let (y, v) = sum(&mut waves);
+            let deep = level - bed[i];
+            if deep <= 0.0 || h[i] <= 0.0 {
+                continue;
+            }
+            let calm = (deep / 4.0).min(1.0);
+            h[i] = (deep + y * calm).max(0.0);
+            let v = v * calm * (9.81 / deep.max(0.5)).sqrt();
+            (u[i], w[i]) = (v.x, v.y);
+        }
+    });
+}
+/// Auslenkung und Strömung aller Wellen in dieser Zelle, danach eine Zelle weiter
+fn sum(waves: &mut [Turn]) -> (f32, Vec2) {
+    let (mut y, mut v) = (0.0, Vec2::ZERO);
+    for t in waves {
+        y += t.cos * t.amp;
+        v += t.dir * (t.cos * t.amp);
+        (t.sin, t.cos) = (t.sin * t.step.1 + t.cos * t.step.0, t.cos * t.step.1 - t.sin * t.step.0);
+    }
+    (y, v)
 }
 fn turn(t: &skald_render::Train, at: Vec2, cell: f32) -> Turn {
     let k = Vec2::from(t.k);

@@ -34,6 +34,8 @@ pub struct Basin {
     /// Bis zu dieser Zeile ist der Grund abgetastet
     known: usize,
     calm: u32,
+    /// Die Dünung füllt das Becken von Anfang an und muss nicht erst vom Rand hereinlaufen
+    rolling: bool,
     /// Verdrängtes Wasser, für das im letzten Bild kein Platz war
     late: Vec<Push>,
     /// Umgebung, die gerade gerechnet wird, in Zellen
@@ -66,6 +68,7 @@ impl Basin {
             work: Work::new(n[0] * n[1], n[1]),
             known: 0,
             calm: 0,
+            rolling: false,
             late: vec![],
             near: [(0, n[0]), (0, n[1])],
         })
@@ -140,6 +143,10 @@ impl Basin {
         }
         if self.rests() {
             return;
+        }
+        if let Some(s) = swell.filter(|_| self.edge == Edge::Sea && !self.rolling) {
+            self.rolling = true;
+            sea::roll(&mut self.g, s, level);
         }
         let (mid, r) = ((eye - self.g.corner) / self.g.cell, self.reach / self.g.cell);
         let span = |m: f32, n: usize| ((m - r).clamp(0.0, n as f32) as usize, (m + r).clamp(0.0, n as f32) as usize);

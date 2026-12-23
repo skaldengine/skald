@@ -126,5 +126,5 @@ float3 light_on_foam(Frame* f, Spot s, Foam m, float3 n, float3 sun, inout uint 
     float3 ld, e;
     float di;
     if (pick_light(f, s.p, n, r, l, ld, di, e, bl)) licht += e / PI * .8;
-    return float3(.70, .77, .79) * licht;
+    return (s.live ? float3(.84, .88, .89) : float3(.70, .77, .79)) * licht;
 }

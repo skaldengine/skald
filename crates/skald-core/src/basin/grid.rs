@@ -131,6 +131,15 @@ impl Grid {
         }
         (self.qx[k - 1] - self.qx[k] + self.qz[k - self.nx] - self.qz[k]) / self.cell
     }
+    /// Steht der Grund hier steiler als 55 Grad? Wände daneben zählen nicht
+    pub fn steep(&self, k: usize) -> bool {
+        let (i, j, limit) = (k % self.nx, k / self.nx, self.cell * 1.4);
+        let inside = i > 0 && j > 0 && i + 1 < self.nx && j + 1 < self.nz;
+        inside
+            && [k - 1, k + 1, k - self.nx, k + self.nx]
+                .iter()
+                .any(|n| self.bed[*n] < WALL && (self.bed[*n] - self.bed[k]).abs() > limit)
+    }
     /// Bis zum Spiegel `y` füllen, ausgehend von einer Zelle und nur so weit, wie es zusammenhängt
     pub fn fill_from(&mut self, from: (usize, usize), y: f32) {
         let mut seen = vec![false; self.h.len()];

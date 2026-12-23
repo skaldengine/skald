@@ -23,7 +23,7 @@ float2 lace_flow(float2 p, float2 flow, float t, float px) {
 float grown(float2 l, float2 wash) {
     float a = saturate(wash.y * .95 + wash.x * .35);
     float netz = smoothstep(1.02 - a, 1.20 - a * .72, l.x) * smoothstep(.02, .20, a);
-    float decke = smoothstep(.25, .95, wash.x + (l.y - .5) * .55 + (l.x - .5) * .25);
+    float decke = smoothstep(.30, 1.15, wash.x + (l.y - .4) * .75 + (l.x - .45) * .55);
     return saturate(max(netz * (.45 + .5 * a), decke));
 }
 /// wash: frischer und alter Schaum. n: Normale der Wellen
@@ -42,8 +42,8 @@ Foam lace_foam(Spot s, float3 n, float2 wash, float amount, float t) {
         float e = .006 + s.pxm;
         float2 a = lace_flow(p + float2(e, 0), s.flow, t, s.pxm), b = lace_flow(p + float2(0, e), s.flow, t, s.pxm);
         float2 g = (float2(a.y, b.y) - l.y) * .35 + float2(grown(a, wash), grown(b, wash)) - o.cover;
-        o.n = normalize(n - float3(g.x, 0, g.y) * (.010 + .03 * wash.x) / e);
-        o.grain = lerp(.72, 1.05, l.y) * lerp(.82, 1, saturate(wash.x * 1.5));
+        o.n = normalize(n - float3(g.x, 0, g.y) * (.014 + .045 * wash.x) / e);
+        o.grain = lerp(.55, 1.15, saturate(l.y * 1.5)) * lerp(.85, 1, saturate(wash.x * 1.5));
     }
     return o;
 }

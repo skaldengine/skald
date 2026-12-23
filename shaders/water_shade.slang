@@ -68,9 +68,9 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
 
     Relief re = relief_at(s, w->waves, w->rain);
     float3 n = normalize(s.n + float3(-re.slope.x, 0, -re.slope.y) * (1 - s.steep * .7));
-    if (dot(n, v) < .03) n = normalize(n + v * (.03 - dot(n, v)));
     bool back = dot(s.n, v) < 0 && s.steep < .5; // Blick von unten gegen die Oberfläche
     if (back) n = -n;
+    if (dot(n, v) < .03) n = normalize(n + v * (.03 - dot(n, v)));
     Foam foam;
     if (s.live) {
         float2 kamm = float2(re.crest * .9 + saturate(re.ring * 1.2 - .3), re.crest);
