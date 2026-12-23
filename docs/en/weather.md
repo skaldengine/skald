@@ -35,7 +35,7 @@ The game `labor` shows everything in one scene, a day in a minute: `skald --game
 | `latitude` | 47 | Degrees north, negative in the south |
 | `north` | 270 | Where north is, measured like `sun_angle`: 270 is −z, forward |
 | `speed` | 0 | Game hours per minute, 0 = time stands still |
-| `moon_phase` | from `day` | 0 new moon, 0.25 first quarter, 0.5 full moon |
+| `moon_phase` | from `day` | 0 new moon, 0.25 first quarter, 0.5 full moon. By itself there are twelve moons a year, the first new moon on day 6. |
 | `haze` | 1 | Dust and moisture in the air: whiter horizon, redder sunsets |
 | `ozone` | 1 | Makes the twilight blue |
 | `stars` | 1 | Brightness of stars and Milky Way |
