@@ -36,9 +36,7 @@ impl World {
         self.shake = (self.shake - real * 1.9).max(0.0);
         self.moods.step(real);
         self.step_sight(real);
-        for e in &mut self.entities {
-            e.prev = e.xform();
-        }
+        skald_work::each_with(&mut self.entities, 2048, |_, e| e.prev = e.xform());
     }
 
     /// Bewegung, Animation, Physik und Treffer für ein Bild.

@@ -10,6 +10,7 @@ use skald_core::{
 };
 use skald_gpu::{Gpu, LOAD};
 use skald_render::{MaterialDesc, Renderer, TexSet};
+use skald_work::part;
 use std::{
     collections::HashMap,
     sync::Arc,
@@ -134,8 +135,16 @@ impl Stock {
 
     /// Einmal je Bild, neben dem Spiel: Fertiges einhängen, nachsehen, was jetzt fehlt, Überflüssiges abgeben.
     pub fn frame(&mut self, r: &mut Renderer, w: &World, g: &Gaze) -> Result<()> {
-        self.receive(r, Duration::ZERO, 3)?;
-        if self.look(r, w, g, ROUND) {
+        {
+            part!("arrivals");
+            self.receive(r, Duration::ZERO, 3)?;
+        }
+        let done = {
+            part!("look");
+            self.look(r, w, g, ROUND)
+        };
+        if done {
+            part!("wishes");
             let mut jobs = self.sets(r, &self.need);
             jobs.extend(self.meshes(r, &self.need));
             jobs.extend(self.finer(r));
@@ -144,6 +153,7 @@ impl Stock {
             jobs.extend(self.coarser(r));
             self.supply.wish(jobs, r.res.names());
         }
+        part!("tidy");
         self.tidy(r);
         Ok(())
     }

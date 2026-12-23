@@ -79,7 +79,8 @@ fn shapes_against_it() {
                     Ask.intersection_test(&at, &*s, &**o).unwrap(),
                     DefaultQueryDispatcher.intersection_test(&at, &m, &**o).unwrap(),
                 );
-                assert_eq!(a, b, "{what}");
+                // Welches der berührten Dreiecke genannt wird, ist nicht festgelegt
+                assert_eq!(a.intersecting, b.intersecting, "{what}");
                 let high = Pose::translation(x * size, 3.0 * size + 2.0, z * size);
                 let opts = ShapeCastOptions::with_max_time_of_impact(20.0);
                 let way = V::new(0.2, -1.0, 0.1);

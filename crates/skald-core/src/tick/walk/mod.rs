@@ -66,6 +66,7 @@ impl World {
                 continue;
             }
             if c.anim.rig.free.is_some() {
+                part!("long bodies");
                 glide(e, self.dt, wind);
             } else {
                 self.move_char(i, &others, look, wind);
