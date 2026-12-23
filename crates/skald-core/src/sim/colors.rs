@@ -15,7 +15,14 @@ const DIM: [f32; 3] = [0.30, 0.31, 0.33];
 impl Living {
     /// Was in diesem Bild auf dem Boden zu sehen ist
     pub(crate) fn ground_plan(&self) -> Option<Plan> {
-        let mut p = self.paint.as_ref()?.plan.clone();
+        let mut p = match &self.paint {
+            Some(p) => p.plan.clone(),
+            None if self.colors.is_none() && self.lines.is_empty() => return None,
+            // Ohne Stadt ist nichts gemalt. Farben und Linien brauchen trotzdem einen Plan, auf dem sie liegen
+            None => {
+                Plan { per_m: 1.0, w: 2, h: 2, grid: Arc::new(vec![Plan::point(99.0, 0); 4]), ..Default::default() }
+            }
+        };
         p.colors = self.colors.clone();
         p.lines = self.lines.clone();
         self.outlines(&mut p.lines);
