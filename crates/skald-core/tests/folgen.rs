@@ -126,7 +126,7 @@ fn the_yard_follows() {
     let mut f = Follow::adopt(&w);
     let look = |w: &World| {
         let v: Vec<_> = w.yard.volumes.iter().map(|v| format!("{:?}", v.desc)).collect();
-        (seen(w), v, w.yard.vehicles.len())
+        (seen(w), v, w.yard.carts.len())
     };
     let texts = [
         // Nur ein Kommentar darüber: Alles bleibt stehen, die Herkunft wandert mit
