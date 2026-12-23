@@ -168,6 +168,7 @@ impl Phys {
     }
     /// Stoß in Ns auf einen Klumpen, höchstens `most` m/s
     pub fn push_clump(&mut self, h: RigidBodyHandle, j: Vec3, at: Vec3, most: f32) {
+        self.free_far(h);
         if let Some(b) = self.w.bodies.get_mut(h).filter(|b| b.is_dynamic()) {
             let r = at - g(b.center_of_mass());
             let j = j.clamp_length_max(b.mass() * most);

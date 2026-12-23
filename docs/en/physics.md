@@ -26,9 +26,12 @@ steps = 1               # calculation steps per frame, 2 for very fast or very h
 iterations = 4          # more makes chains and towers stiffer
 debris = 600            # at most this many fragments lie around, the oldest small ones fade first
 debris_time = 25        # seconds a small fragment stays after it has come to rest, 0 = forever
+far = 0                 # loose things further from every camera than this wait, see below
 hulls = ["crate"]       # models a script creates with shape = "hull"
 layers = { ghost = ["fixed", "soil"] }   # own layers and what they collide with
 ```
+
+`far = 120` saves time in large worlds: what still falls, swings or slides more than 120 m from every camera stops where it is and goes on with the same speed as soon as somebody comes near or something pushes it. Vehicles, ragdolls and soft bodies always go on. On a split screen every camera counts. In a [game with rollback](networking.md) and on a server without a picture nothing waits.
 
 A layer may list `fixed`, `soil`, `loose` (cars too), `limbs`, `debris`, `characters` and other layers of the scene.
 

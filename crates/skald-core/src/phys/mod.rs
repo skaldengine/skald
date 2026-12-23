@@ -8,6 +8,7 @@ mod cart;
 mod cast;
 mod chips;
 mod column;
+mod far;
 mod field;
 mod flesh;
 mod float;
@@ -124,6 +125,8 @@ pub struct Phys {
     ruins: BTreeMap<u32, RigidBodyHandle>,
     /// Weiche Körper
     flesh: BTreeMap<u32, flesh::Flesh>,
+    /// Was fern von jeder Kamera wartet, siehe `far.rs`
+    still: BTreeMap<(u32, u32), far::Still>,
 }
 /// Umzug eines festen Körpers in einem Bild
 #[derive(Clone, Copy, Debug)]
@@ -165,6 +168,7 @@ impl Default for Phys {
             adrift: Default::default(),
             ruins: Default::default(),
             flesh: Default::default(),
+            still: Default::default(),
         }
     }
 }
