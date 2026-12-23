@@ -49,14 +49,17 @@ pub struct Input {
     pub afloat: f32,
     /// Setzt die Füße voreinander statt nebeneinander, 0..1
     pub narrow: f32,
+    /// Niemand sieht hin: ohne Stoff
+    pub bare: bool,
 }
 /// Linie, der ein freier Körper folgt, und was Skripte dazu drehen
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Line {
     pub at: Vec<Vec3>,
     pub up: Vec<Vec3>,
     pub turn: BTreeMap<usize, Quat>,
 }
+#[derive(Clone)]
 pub struct Animator {
     pub line: Line,
     pub rig: Arc<Rig>,
@@ -82,6 +85,10 @@ pub struct Animator {
     /// War im letzten Bild in der Luft
     pub(super) air: bool,
     pub(super) moved: Vec3,
+    /// Etwas anderes zieht der Figur die fertige Haltung an, siehe `wear`
+    pub worn: bool,
+    /// Knochen im letzten Bild
+    pub(super) past: Vec<(Quat, Vec3)>,
     /// Drehung aus dem Weg einer Aufnahme seit dem letzten Abholen, Bogenmaß
     pub turned: f32,
     pub warp: Option<Warp>,
@@ -162,6 +169,8 @@ impl Animator {
             fresh: true,
             air: false,
             moved: Vec3::ZERO,
+            worn: false,
+            past: vec![],
             turned: 0.0,
             warp: None,
             motion: None,
@@ -210,6 +219,7 @@ impl Animator {
     /// Pose berechnen. `ground(x, z)` liefert Höhe und Normale des Bodens, `probe` auch feste Körper darauf.
     pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
         self.falls.clear();
+        self.past.clone_from(&self.global);
         // Im Sattel führt das Tier den Leib, nicht die Aufnahme
         if self.motion.is_some() && self.saddle.is_none() {
             return self.solve_bones(i, dt, ground, probe);
@@ -258,11 +268,15 @@ impl Animator {
         self.solve_torso(&f, &mix.pose, &feet);
         self.solve_arms(&f, &mix.pose);
         self.solve_legs(&f, &mix.pose, &feet);
-        self.cloth(&f);
+        if !self.worn {
+            self.cloth(&f);
+        }
         self.fresh = false;
         self.air = i.airborne;
         self.hang_rest(&f);
-        self.write_skin(i.scale);
+        if !self.worn {
+            self.write_skin(i.scale);
+        }
     }
     /// Übrige Knochen hängen an ihren Eltern
     pub(super) fn hang_rest(&mut self, f: &Frame) {
@@ -277,17 +291,4 @@ impl Animator {
             };
         }
     }
-    pub(super) fn write_skin(&mut self, scale: f32) {
-        (0..self.rig.bind.len()).for_each(|b| self.skin_bone(b, scale));
-    }
-    pub(super) fn skin_bone(&mut self, b: usize, scale: f32) {
-        let (q, p) = self.global[b];
-        self.skin[b] = skin_bone(q, p, self.rig.bind[b], scale);
-    }
-}
-/// Knochen für die Karte: Drehung, Verschiebung, Größe als duale Quaternion. `bind`: Ruhelage im Modell
-pub(super) fn skin_bone(q: Quat, p: Vec3, bind: Vec3, scale: f32) -> [[f32; 4]; 3] {
-    let t = p - q * (bind * scale);
-    let d = Quat::from_xyzw(t.x, t.y, t.z, 0.0) * q;
-    [q.into(), [d.x * 0.5, d.y * 0.5, d.z * 0.5, d.w * 0.5], [scale, 0.0, 0.0, 0.0]]
 }

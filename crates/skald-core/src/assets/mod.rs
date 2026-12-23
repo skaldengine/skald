@@ -1,6 +1,7 @@
 //! Dateien finden, bei Bedarf aufbereiten und auf die Grafikkarte laden.
-//! Quellen liegen im Spiel (`games/<spiel>/models`, `textures`, `sounds`) oder in `cache/art` (aus Skripten erzeugt),
-//! Schrift und Rauschen in `assets`. Aufbereitetes landet in `cache/cooked`.
+//! Quellen liegen im Spiel (`models`, `textures`, `sounds`) oder im gemeinsamen Vorrat des Arbeitsordners (`cache/art`),
+//! Schrift und Rauschen in `assets` der Engine. Aufbereitetes landet in `cache/cooked`.
+mod breakables;
 mod cooker;
 mod faces;
 mod held;
@@ -8,7 +9,7 @@ mod needs;
 mod speech;
 mod upload;
 
-pub use cooker::{Cooker, Take, voice_name};
+pub use cooker::{Cooker, Take, shard_name, voice_name};
 pub use faces::Surface;
 pub use needs::Needs;
 pub use skald_scene::Height;
@@ -16,6 +17,7 @@ pub use skald_ui::{BuildInfo, Folder, GameInfo, Load, MaxSize, Split, Unsaved};
 pub use speech::Speech;
 pub use upload::Skies;
 
+use crate::files::Workspace;
 use crate::{
     anim::motion::Libs,
     files,
@@ -24,14 +26,15 @@ use crate::{
     text::Kit,
     texts::Texts,
     ui::Font,
+    world::Impacts,
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use skald_asset::{Mesh, MeshInfo, Texture};
 use skald_render::MaterialDesc;
 use std::{
     collections::{BTreeMap, HashMap},
     ops::{Deref, DerefMut},
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::Arc,
 };
 
@@ -72,8 +75,7 @@ impl DerefMut for Assets {
     }
 }
 impl Assets {
-    /// `root` enthält `games/`, `shaders/` und `cache/`.
-    pub fn open(root: &Path, game: &str) -> Result<Self> {
+    pub fn open(root: &Workspace, game: &str) -> Result<Self> {
         let folder = Folder::open(root, game)?;
         let cook = Cooker::new(root, game, &folder.game);
         // Im fertigen Spiel gibt es keine Rohdateien, dort liegt alles aufbereitet
@@ -119,8 +121,8 @@ impl Assets {
     /// Leeres Spiel für Prüfungen
     #[cfg(test)]
     pub fn bare() -> Self {
-        let root = std::env::temp_dir().join(format!("skald-bare-{}", std::process::id()));
-        let game = root.join("games/bare");
+        let root = Workspace::flat(std::env::temp_dir().join(format!("skald-bare-{}", std::process::id())));
+        let game = root.game("bare");
         std::fs::create_dir_all(&game).unwrap();
         std::fs::write(game.join("materials.toml"), "").unwrap();
         let cook = Cooker::new(&root, "bare", &game);
@@ -161,6 +163,16 @@ impl Assets {
     pub fn sounds(&self) -> [PathBuf; 5] {
         let [game, art, cooked] = [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"));
         [game, art, cooked, self.game.join("speech"), self.cook.cooked.join("speech")]
+    }
+
+    /// Klang und Staub beim Aufprall, `impacts.toml` ist freiwillig
+    pub fn impacts(&self) -> Result<Impacts> {
+        if !files::exists(self.game.join("impacts.toml")) {
+            return Ok(Impacts::default());
+        }
+        let i: Impacts = self.toml("impacts.toml")?;
+        i.check().context("impacts.toml")?;
+        Ok(i)
     }
 
     /// Aus `materials.toml` und allen Dateien in `materials/`

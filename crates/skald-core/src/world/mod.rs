@@ -2,10 +2,15 @@
 mod body;
 mod build;
 mod character;
+mod doll;
+mod drape;
 mod edit;
 mod entity;
 mod event;
+mod flesh;
+mod glide;
 mod instances;
+mod keep;
 mod kind;
 mod lights;
 mod mood;
@@ -14,21 +19,30 @@ mod plot;
 mod query;
 mod seam;
 mod sight;
+mod slide;
 mod spawn;
 mod speech;
 mod stance;
 mod view;
 mod wet;
+mod wreck;
+mod yard;
 mod zone;
 
 pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
+pub use doll::{Doll, FallDesc, Fate};
+pub use drape::Cloths;
 pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
+pub use glide::{Moment, Shown};
+pub use keep::{Base, Kept};
 pub use mood::{Moods, merge};
 pub use seam::{Goto, Moved, Seam};
 pub use sight::Sight;
 pub use stance::Stance;
+pub use wreck::{Smash, Wrecks};
+pub use yard::{Blast, Impacts, Stir, Vehicle, Yard, end_in};
 pub use zone::Zone;
 
 use crate::{
@@ -70,6 +84,9 @@ pub struct World {
     pub rng: Rng,
     pub height: Option<Arc<Height>>,
     pub phys: Phys,
+    pub yard: Yard,
+    pub wrecks: Wrecks,
+    pub cloths: Cloths,
     pub fx: Fx,
     pub ui: Ui,
     pub audio: Vec<AudioCmd>,
@@ -138,6 +155,12 @@ pub struct World {
     /// Gezeichnete Listen, für das nächste Bild
     pub spare: skald_work::Spare<skald_render::Instance>,
     next: u32,
+    /// Was seit dem letzten Abholen entstand. Nur, wenn das Netz es wissen will
+    pub births: Option<Vec<(u32, Box<crate::scene::EntityDesc>)>>,
+    /// Nur in einer Runde, die zurückspulen kann: womit sie begann
+    pub base: Option<Box<Base>>,
+    /// Ein Server ohne Bild: Niemand sieht hier hin, alles genügt grob
+    pub blind: bool,
 }
 
 impl World {
@@ -165,6 +188,10 @@ impl World {
     pub fn materials_of(&self, model: &str) -> &[String] {
         self.models.get(model).map_or(&[], |m| &m.materials)
     }
+    /// Die nächste Nummer. Alle kleineren gehören der Szene, solange noch kein Skript lief
+    pub fn edge(&self) -> u32 {
+        self.next
+    }
     pub fn new_id(&mut self) -> u32 {
         self.next += 1;
         self.next - 1
@@ -179,6 +206,7 @@ impl World {
     }
     #[inline]
     pub fn get_mut(&mut self, id: u32) -> Option<&mut Entity> {
+        self.base.iter_mut().for_each(|b| b.touch(id));
         self.index(id).map(|i| &mut self.entities[i])
     }
     pub fn find(&self, name: &str) -> Option<u32> {

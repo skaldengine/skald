@@ -123,11 +123,12 @@ fn bodies_lean_on_it() {
 #[test]
 fn something_comes_to_rest_on_it() {
     let mut p = Phys::default();
-    p.meshes.insert("hills".into(), hills());
-    let desc = |shape: &str, size: &[f32]| ColliderDesc { shape: shape.into(), size: size.into(), offset: Vec3::ZERO };
+    p.meshes.entry("hills".into()).or_default().tri = Some(hills());
+    let desc =
+        |shape: &str, size: &[f32]| ColliderDesc { shape: shape.into(), size: size.into(), ..Default::default() };
     p.fixed(1, &desc("mesh", &[]), "hills", Vec3::ZERO, Quat::IDENTITY, Vec3::splat(2.0)).unwrap();
     let start = Vec3::new(0.5, 3.0, 0.4);
-    p.dynamic(2, &desc("box", &[0.8, 0.4, 0.6]), start, Quat::IDENTITY, Vec3::ONE, 10.0).unwrap();
+    p.dynamic(2, &desc("box", &[0.8, 0.4, 0.6]), "", start, Quat::IDENTITY, Vec3::ONE, 10.0).unwrap();
     let mut way = vec![];
     for _ in 0..400 {
         p.step(1.0 / 60.0, |_, at, _| way.push(at));

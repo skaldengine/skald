@@ -1,11 +1,17 @@
 //! Verlauf: alle Schritte, hin und zurück mit einem Klick, dazu Konflikte mit anderen, die dieselbe Datei ändern.
+mod album;
+pub use album::Album;
+
 use crate::{
     editor::Cx,
     panel::{Home, Panel, PanelInfo},
     theme::{self, icons, widgets},
     toast::Tone,
 };
-use egui::{Align2, Color32, FontId, Frame, Margin, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
+use egui::{
+    Align2, Color32, CornerRadius, FontId, Frame, Margin, Rect, RichText, ScrollArea, Sense, Stroke, TextureHandle, Ui,
+    pos2, vec2,
+};
 
 pub const PANEL: PanelInfo = PanelInfo {
     id: "history",
@@ -16,7 +22,7 @@ pub const PANEL: PanelInfo = PanelInfo {
     actions: &[],
     make: || Box::new(History),
 };
-const HIGH: f32 = 24.0;
+const HIGH: f32 = 38.0;
 
 struct History;
 impl Panel for History {
@@ -30,6 +36,7 @@ impl Panel for History {
             let more = "Everything you change appears here. A click goes back to that moment";
             return widgets::empty(ui, icons::CLOCK_COUNTER_CLOCKWISE, "No steps yet", more);
         }
+        let ids = cx.ed.docs.p.step_ids();
         let mut go = None;
         ui.spacing_mut().item_spacing.y = 0.0;
         let n = list.len() + 1;
@@ -37,7 +44,8 @@ impl Panel for History {
         area.show_rows(ui, HIGH, n, |ui, range| {
             for i in range {
                 let (text, foreign) = if i == 0 { ("Opened", false) } else { list[i - 1] };
-                if row(ui, text, foreign, i, at, n) {
+                let picture = cx.ed.album.get(ui.ctx(), if i == 0 { 0 } else { ids[i - 1] });
+                if row(ui, text, foreign, [i, at, n], picture) {
                     go = Some(i);
                 }
             }
@@ -48,7 +56,8 @@ impl Panel for History {
         }
     }
 }
-fn row(ui: &mut Ui, text: &str, foreign: bool, i: usize, at: usize, n: usize) -> bool {
+/// Rückgabe: angeklickt
+fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: Option<TextureHandle>) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     let g = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     let fill = match (i == at, resp.hovered()) {
@@ -78,11 +87,21 @@ fn row(ui: &mut Ui, text: &str, foreign: bool, i: usize, at: usize, n: usize) ->
         (_, true) => theme::TEXT,
         _ => theme::FAINT,
     };
-    g.text(mid + vec2(15.0, 0.0), Align2::LEFT_CENTER, text, FontId::proportional(12.5), ink);
+    // Der Platz bleibt frei, auch wenn das Bild noch fehlt
+    let frame = Rect::from_min_size(pos2(mid.x + 13.0, r.top() + 3.0), vec2(57.0, HIGH - 6.0));
+    g.rect_filled(frame, 3.0, theme::WELL);
+    if let Some(p) = &picture {
+        crate::pictures::cover_round(ui, p, frame, CornerRadius::same(3));
+    }
+    g.text(mid + vec2(78.0, 0.0), Align2::LEFT_CENTER, text, FontId::proportional(12.5), ink);
     if foreign {
         let at = r.right_center() - vec2(12.0, 0.0);
         g.text(at, Align2::CENTER_CENTER, icons::ROBOT, FontId::proportional(13.0), theme::AGENT);
     }
+    let resp = match picture {
+        Some(p) => resp.on_hover_ui(|ui| drop(ui.image((p.id(), p.resolution_vec2() * 1.6)))),
+        None => resp,
+    };
     let tip = if foreign { "Changed from outside, e.g. by an agent. Undo works on it, too" } else { text };
     resp.on_hover_text(tip).clicked()
 }

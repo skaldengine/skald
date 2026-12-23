@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 pub const DT: f32 = 1.0 / 60.0;
 
-fn bones() -> Vec<Bone> {
+pub fn bones() -> Vec<Bone> {
     let mid =
         [("hips", "", [0.0, 0.96, 0.0]), ("spine", "hips", [0.0, 1.08, 0.01]), ("chest", "spine", [0.0, 1.26, 0.02])];
     let top = [("neck", "chest", [0.0, 1.5, 0.02]), ("head", "neck", [0.0, 1.58, 0.01])];
@@ -107,7 +107,7 @@ impl Lauf {
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
             std::fs::write(p, t).unwrap();
         }
-        let mut a = Assets::open(&root, "t").unwrap();
+        let mut a = Assets::open(&skald_core::files::Workspace::flat(root), "t").unwrap();
         let mut m = MeshInfo::default();
         m.bones = bones();
         a.models.insert("mensch".into(), Arc::new(m));

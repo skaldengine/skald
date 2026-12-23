@@ -1,0 +1,202 @@
+//! Durchsehen, was andere geändert haben, und einzeln zurücknehmen, auch wenn seitdem schon weitergearbeitet wurde.
+use super::Project;
+use crate::{
+    ThingId,
+    text::{Block, Path},
+};
+use anyhow::{Result, bail};
+use serde_json::Value;
+use std::{collections::BTreeMap, sync::Arc};
+
+/// Ein Schlüssel davor und danach, `None`: stand nicht da
+pub type KeyChange = (String, Option<Value>, Option<Value>);
+
+/// Ein von außen geändertes Ding
+#[derive(Clone, Debug)]
+pub struct Foreign {
+    pub thing: ThingId,
+    pub file: String,
+    /// Art der Tabelle, z. B. `entity`
+    pub key: String,
+    /// `None`: ist neu
+    old: Option<Arc<Block>>,
+    /// `None`: wurde gelöscht
+    new: Option<Arc<Block>>,
+}
+/// Derselbe Text? Leerzeilen dahinter gehören zur Datei, nicht zum Ding
+fn alike(a: &Block, b: &Block) -> bool {
+    a.to_text().trim() == b.to_text().trim()
+}
+impl Foreign {
+    pub fn added(&self) -> bool {
+        self.old.is_none()
+    }
+    pub fn removed(&self) -> bool {
+        self.new.is_none()
+    }
+    pub fn name(&self) -> Option<String> {
+        let v = self.new.as_ref().or(self.old.as_ref())?.values();
+        ["name", "model", "prefab", "character"].iter().find_map(|k| v.get(k)?.as_str().map(String::from))
+    }
+    /// Was anders ist. Bei Neuem alles, was es mitbringt
+    pub fn keys(&self) -> Vec<KeyChange> {
+        let none = Value::Object(Default::default());
+        let of = |b: &Option<Arc<Block>>| b.as_ref().map_or(none.clone(), |b| b.values().clone());
+        let mut out = vec![];
+        walk("", Some(&of(&self.old)), Some(&of(&self.new)), &mut out);
+        // Zeilen als Text sagen wenig: Es zählt, wie viele es sind
+        let rows = |b: &Option<Arc<Block>>| b.as_ref().and_then(|b| b.rows()).map(|r| r.count());
+        out.retain(|k| k.0 != "rows");
+        let (a, b) = (rows(&self.old), rows(&self.new));
+        let same = self.old.as_ref().zip(self.new.as_ref()).is_some_and(|(a, b)| alike(a, b));
+        if let (Some(a), Some(b)) = (&self.old, &self.new)
+            && a.is_plain()
+        {
+            let (a, b) = (a.to_text(), b.to_text());
+            let at = a.lines().zip(b.lines()).take_while(|(a, b)| a == b).count();
+            let line = |t: &str| t.lines().nth(at).map(|l| Value::from(l.trim()));
+            out.push(("text".into(), line(&a), line(&b)));
+        }
+        if a != b || a.is_some() && !same && out.is_empty() {
+            out.push(("rows".into(), a.map(Into::into), b.map(Into::into)));
+        }
+        out
+    }
+    /// Zwei Änderungen am selben Ding hintereinander werden eine
+    pub fn join(&mut self, later: Foreign) {
+        (self.new, self.file) = (later.new, later.file);
+    }
+    /// Steht am Ende wieder dasselbe da wie davor?
+    pub fn is_nothing(&self) -> bool {
+        match (&self.old, &self.new) {
+            (Some(a), Some(b)) => alike(a, b),
+            (None, None) => true,
+            _ => false,
+        }
+    }
+}
+fn walk(path: &str, a: Option<&Value>, b: Option<&Value>, out: &mut Vec<KeyChange>) {
+    if a == b {
+        return;
+    }
+    let table = |v: Option<&Value>| v.is_none_or(|v| v.is_object());
+    if !table(a) || !table(b) {
+        return out.push((path.into(), a.cloned(), b.cloned()));
+    }
+    let mut keys: Vec<&String> =
+        [a, b].into_iter().flatten().filter_map(|v| v.as_object()).flat_map(|o| o.keys()).collect();
+    keys.sort();
+    keys.dedup();
+    if keys.is_empty() {
+        return out.push((path.into(), a.cloned(), b.cloned()));
+    }
+    for k in keys {
+        let to = if path.is_empty() { k.clone() } else { format!("{path}.{k}") };
+        walk(&to, a.and_then(|v| v.get(k)), b.and_then(|v| v.get(k)), out);
+    }
+}
+
+impl Project {
+    /// Was der letzte Schritt von außen gebracht hat. Gleich nach [`Self::refresh`] rufen
+    pub fn last_foreign(&self) -> Vec<Foreign> {
+        let mut all: BTreeMap<ThingId, Foreign> = BTreeMap::new();
+        for (file, old, new) in self.last_outside() {
+            for (blocks, is_new) in [(old, false), (new, true)] {
+                for b in blocks.iter().filter(|b| b.is_thing()) {
+                    let f = all.entry(b.id).or_insert_with(|| Foreign {
+                        thing: b.id,
+                        file: file.into(),
+                        key: b.key.clone(),
+                        old: None,
+                        new: None,
+                    });
+                    *(if is_new { &mut f.new } else { &mut f.old }) = Some(b.clone());
+                }
+            }
+        }
+        all.into_values().filter(|f| !f.is_nothing()).collect()
+    }
+    /// Eine fremde Änderung zurücknehmen. Eigene Änderungen an anderen Schlüsseln desselben Dings bleiben
+    pub fn take_back(&mut self, f: &Foreign) -> Result<()> {
+        let name = f.name().unwrap_or_else(|| f.key.clone());
+        self.edit(&format!("Take back: {name}"), |p| match (&f.old, &f.new) {
+            (None, _) if p.exists(f.thing) => p.delete(&[f.thing.into()]),
+            (None, _) => Ok(()),
+            (Some(old), _) if !p.exists(f.thing) => {
+                // Eine Tabelle gibt es nur einmal: Hat jemand sie neu geschrieben, wäre das alte die zweite
+                if !old.list && p.table(&f.file, &old.key).is_some() {
+                    bail!("{} already has a new [{}]", f.file, old.key);
+                }
+                p.insert(&f.file, None, &old.to_text()).map(drop)
+            }
+            (Some(old), new) => {
+                let now = p.source(f.thing).unwrap_or_default();
+                if new.as_ref().is_none_or(|n| n.to_text().trim() == now.trim()) {
+                    let text = old.to_text();
+                    return p.change(f.thing, |b| {
+                        b.renew(&text);
+                        Ok(())
+                    });
+                }
+                for (key, was, is) in f.keys() {
+                    if key == "rows" {
+                        bail!("the rows of {name} were changed again since then, use undo instead");
+                    }
+                    if p.get(f.thing, &key) == is {
+                        // Nicht `set`: Das ließe weg, was der Vorgabe gleicht, hier stand es aber da
+                        p.change(f.thing, |b| b.set(&Path::parse(&key)?, was.as_ref()))?;
+                    }
+                }
+                Ok(())
+            }
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    fn game(name: &str, text: &str) -> (std::path::PathBuf, Project) {
+        let d = std::env::temp_dir().join(format!("skald_review_{}_{name}", std::process::id()));
+        std::fs::create_dir_all(d.join("scenes")).unwrap();
+        std::fs::write(d.join("scenes/a.toml"), text).unwrap();
+        let mut p = Project::new(&d);
+        p.open_scene("a").unwrap();
+        (d, p)
+    }
+    const A: &str = "[[entity]]\nname = \"lamp\"\nmodel = \"lamp\"\npos = [0, 0, 0]\n\n[[entity]]\nname = \"box\"\nmodel = \"box\"\npos = [1, 0, 0]\n";
+
+    #[test]
+    fn what_an_agent_did_can_be_taken_back_one_by_one() {
+        let (d, mut p) = game("one", A);
+        let b = A.replace("pos = [0, 0, 0]", "pos = [0, 2, 0]\nscale = 2")
+            + "\n[[entity]]\nmodel = \"tree\"\npos = [5, 0, 0]\n";
+        std::fs::write(d.join("scenes/a.toml"), b).unwrap();
+        p.refresh().unwrap();
+        let all = p.last_foreign();
+        assert_eq!(all.len(), 2, "{all:?}");
+        let (lamp, tree) = (&all[0], &all[1]);
+        assert_eq!(lamp.keys().iter().map(|k| k.0.as_str()).collect::<Vec<_>>(), ["pos", "scale"]);
+        assert!(tree.added() && tree.name().as_deref() == Some("tree"));
+        // Inzwischen eigenes daran geändert: bleibt
+        p.set(lamp.thing, "tint", json!([1, 0, 0])).unwrap();
+        p.take_back(lamp).unwrap();
+        assert_eq!(p.get(lamp.thing, "pos"), Some(json!([0, 0, 0])));
+        assert_eq!((p.get(lamp.thing, "scale"), p.get(lamp.thing, "tint")), (None, Some(json!([1, 0, 0]))));
+        p.take_back(tree).unwrap();
+        assert!(!p.exists(tree.thing));
+        std::fs::remove_dir_all(d).ok();
+    }
+    #[test]
+    fn what_was_deleted_comes_back() {
+        let (d, mut p) = game("gone", A);
+        std::fs::write(d.join("scenes/a.toml"), A.split_once("\n\n").unwrap().0.to_string() + "\n").unwrap();
+        p.refresh().unwrap();
+        let all = p.last_foreign();
+        assert!(all.len() == 1 && all[0].removed());
+        p.take_back(&all[0]).unwrap();
+        assert!(p.find("a", "box").is_some());
+        std::fs::remove_dir_all(d).ok();
+    }
+}

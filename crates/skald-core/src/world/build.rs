@@ -1,12 +1,12 @@
 //! Eine Welt aus ihrer Szene aufbauen: Figuren laden, Boden und Wände anlegen, Dinge hinstellen, Bewuchs verteilen.
-use super::{Body, Entity, Moods, World};
+use super::{Body, Cloths, Entity, Moods, World, Wrecks, Yard};
 use crate::{
     acoustics::Acoustics,
     assets::{Assets, Height},
     audio::book::Book,
     fx::Fx,
     input::Input,
-    phys::Phys,
+    phys::{Phys, Rules},
     save::{Memory, key, key_at},
     scene::{CamDesc, ColliderDesc, Placed, Rng, ScatterDesc, SceneDesc, Surface},
     story::Story,
@@ -58,6 +58,7 @@ impl World {
             }
         }
         let born = w.furnish_scene(a)?;
+        w.furnish_yard(None)?;
         w.set_the_mood(a)?;
         w.watch(name, born);
         w.plan_zones();
@@ -145,7 +146,10 @@ impl World {
             fade: 1.0,
             rng: Rng(seed),
             height,
-            phys: Phys::default(),
+            phys: Phys::new(Rules::new(&scene.physics)?),
+            yard: Yard { impacts: Arc::new(a.impacts()?), ..Default::default() },
+            wrecks: Wrecks::new(a.shards()?),
+            cloths: Cloths { kinds: a.fabrics_loaded()?, ..Default::default() },
             fx: Fx::default(),
             ui: Ui::new(a.kit.clone()),
             audio: vec![],
@@ -192,20 +196,31 @@ impl World {
             chars: HashMap::new(),
             spare: Default::default(),
             next: 1,
+            births: None,
+            base: None,
+            blind: false,
             scene,
         })
     }
     /// Dreiecke für Wände, an denen Sehstrahlen und Figuren hängen bleiben, gleichzeitig laden
     pub(super) fn load_walls(&mut self, a: &Assets) -> Result<()> {
         let solid: BTreeSet<String> = self.scene.walls().filter(|m| !self.phys.has_mesh(m)).cloned().collect();
+        let mut hull: BTreeSet<String> = self.scene.solids("hull").cloned().collect();
+        hull.extend(self.scene.physics.hulls.iter().cloned());
         let made: Vec<_> = solid.par_iter().map(|m| a.solid(m)).collect::<Result<_>>()?;
-        self.phys.meshes.extend(solid.into_iter().zip(made));
+        for (m, t) in solid.into_iter().zip(made) {
+            self.phys.meshes.entry(m).or_default().tri = Some(t);
+        }
+        let faces: Vec<_> = hull.par_iter().map(|m| a.surface(m)).collect::<Result<_>>()?;
+        for (m, t) in hull.iter().zip(faces) {
+            self.phys.add_hull(m, &t)?;
+        }
         Ok(())
     }
     /// `kept` ist der Boden des letzten Bewuchses. Gras, Farn und Steine wachsen meist auf demselben
     pub(super) fn scatter(&mut self, a: &Assets, s: &ScatterDesc, kept: &mut Option<Soil>) -> Result<()> {
         let body = (s.collide > 0.0).then(|| {
-            Arc::new(ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], offset: Vec3::ZERO })
+            Arc::new(ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], ..Default::default() })
         });
         if !s.on.is_empty() {
             self.soil(a, s, kept)?;

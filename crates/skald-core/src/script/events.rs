@@ -1,4 +1,5 @@
 //! Nach dem Schritt: Ereignisse der Welt an `on(…)` im Skript geben, danach `draw()` aufrufen.
+use super::stir;
 use super::{
     R, Script,
     access::{Shared, V3},
@@ -22,6 +23,10 @@ impl Script {
         for e in events {
             self.dispatch.call::<()>(self.describe(e)?)?;
         }
+        if w.borrow().blind {
+            // Ein Server ohne Bild zeichnet nichts
+            return Ok(());
+        }
         if let Some(d) = &self.draw {
             d.call::<()>(())?;
         }
@@ -32,6 +37,7 @@ impl Script {
         let t = self.lua.create_table()?;
         let h = |id| handle(&self.lua, id);
         let kind = match e {
+            Event::Stir(s) => return stir::describe(&self.lua, s),
             Event::Anim { entity, name, value } => {
                 (t.set("who", h(entity)?)?, t.set("name", name)?, t.set("value", value)?);
                 "anim"

@@ -196,6 +196,9 @@ fn push_out(p: &mut Vec3, (a, b, rad): &Capsule) {
 
 impl Animator {
     pub(super) fn cloth(&mut self, f: &Frame) {
+        if f.i.bare {
+            return;
+        }
         let body = self.capsules(f);
         for (s, sim) in f.rig.sheets.iter().zip(&mut self.sheets) {
             let at = self.global[s.parent];

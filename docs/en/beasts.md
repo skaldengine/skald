@@ -29,7 +29,7 @@ The engine finds the roles by itself. Legs are the branches that end at the grou
 
 If a guess is wrong, name the bones:
 
-| Key in `[beast]` | Default | Meaning |
+| Key of `[beast]` | Default | Meaning |
 |---|---|---|
 | `kind` | `"dog"` | `dog`, `horse`, `cat`, `insect` or `bird`: order of the feet, posture of neck and tail, how far the back bends |
 | `spine` | found | Bones from the pelvis to the chest |

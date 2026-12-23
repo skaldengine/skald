@@ -1,0 +1,205 @@
+//! Suche nach allem mit Strg+P: Befehle, Dinge der Szene, Bibliothek, Einstellungen, Dateien, Anleitung.
+//! Enter führt aus, Tab wechselt den Bereich.
+mod find;
+
+use crate::{
+    editor::{Ask, Cx},
+    theme::{self, icons},
+};
+use egui::{Align2, Context, Frame, Id, Key, Margin, Modifiers, ScrollArea, Sense, Stroke, TextEdit, Ui, vec2};
+pub use find::{Act, Hit, Kind};
+use find::{Sources, find};
+
+/// Offene Suche
+#[derive(Default)]
+pub struct Palette {
+    query: String,
+    /// Nur diese Art, `None`: alles
+    only: Option<Kind>,
+    hits: Vec<Hit>,
+    of: Option<(String, Option<Kind>, u64)>,
+    /// Zeile, auf der die Pfeiltasten stehen
+    at: usize,
+    /// Dorthin soll die Liste rollen
+    jump: bool,
+    sources: Option<Sources>,
+}
+impl Palette {
+    /// Gleich bei den Szenen
+    pub fn scenes() -> Self {
+        Self { only: Some(Kind::Scene), ..Default::default() }
+    }
+    pub fn hits(&self) -> &[Hit] {
+        &self.hits
+    }
+}
+
+pub fn ui(ctx: &Context, cx: &mut Cx) {
+    let Some(mut p) = cx.ed.palette.take() else { return };
+    // Darunter bleibt kein Menü offen
+    egui::Popup::close_all(ctx);
+    let mut open = !ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+    let area = egui::Area::new(Id::unique("palette")).order(egui::Order::Foreground);
+    let r = area.anchor(Align2::CENTER_TOP, vec2(0.0, 76.0)).show(ctx, |ui| {
+        let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
+        f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(8)).show(ui, |ui| {
+            ui.set_width(680.0);
+            p.keys(ui);
+            p.head(ui);
+            p.refresh(cx);
+            ui.add_space(2.0);
+            p.kinds(ui);
+            ui.separator();
+            let enter = ui.input(|i| i.key_pressed(Key::Enter));
+            if let Some(k) = p.list(ui, enter) {
+                run(cx, &p.hits[k].act);
+                open = false;
+            }
+        });
+    });
+    let outside = ctx.input(|i| i.pointer.any_pressed())
+        && ctx.pointer_interact_pos().is_some_and(|m| !r.response.rect.contains(m));
+    if open && !outside {
+        cx.ed.palette = Some(p);
+    }
+}
+impl Palette {
+    fn keys(&mut self, ui: &Ui) {
+        let (down, up, next, back) = ui.input_mut(|i| {
+            (
+                i.count_and_consume_key(Modifiers::NONE, Key::ArrowDown),
+                i.count_and_consume_key(Modifiers::NONE, Key::ArrowUp),
+                i.count_and_consume_key(Modifiers::NONE, Key::Tab),
+                i.count_and_consume_key(Modifiers::SHIFT, Key::Tab),
+            )
+        });
+        let last = self.hits.len().saturating_sub(1);
+        self.jump = down + up > 0;
+        self.at = (self.at + down).min(last).saturating_sub(up);
+        let n = Kind::ALL.len() + 1;
+        let now = self.only.map_or(0, |k| 1 + Kind::ALL.iter().position(|x| *x == k).unwrap_or(0));
+        let new = (now + next + back * (n - 1)) % n;
+        if new != now {
+            self.only = new.checked_sub(1).map(|k| Kind::ALL[k]);
+        }
+    }
+    fn head(&mut self, ui: &mut Ui) {
+        let edit = TextEdit::singleline(&mut self.query)
+            .hint_text("Commands, things, models, settings, files, manual …")
+            .font(egui::FontId::proportional(16.0))
+            .frame(Frame::NONE)
+            .lock_focus(true)
+            .margin(Margin::symmetric(4, 6))
+            .desired_width(f32::INFINITY);
+        ui.horizontal(|ui| {
+            ui.add_space(6.0);
+            ui.label(egui::RichText::new(icons::MAGNIFYING_GLASS).size(17.0).color(theme::FAINT));
+            ui.add(edit).request_focus();
+        });
+    }
+    /// Gesucht wird nur, wenn sich Frage oder Vorrat geändert haben
+    fn refresh(&mut self, cx: &mut Cx) {
+        let stock = cx.ed.docs.p.revision() ^ cx.ed.library.round << 40;
+        let now = Some((self.query.clone(), self.only, stock));
+        if self.of == now {
+            return;
+        }
+        let s = self.sources.get_or_insert_with(|| Sources::read(&cx.ed.root, &cx.ed.game));
+        self.hits = find(cx, s, &self.query, self.only);
+        if self.of.as_ref().map(|o| (&o.0, o.1)) != Some((&self.query, self.only)) {
+            self.at = 0;
+        }
+        self.at = self.at.min(self.hits.len().saturating_sub(1));
+        self.of = now;
+    }
+    fn kinds(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 3.0;
+            ui.add_space(6.0);
+            for k in std::iter::once(None).chain(Kind::ALL.map(Some)) {
+                let on = self.only == k;
+                let t = k.map_or("Everything", Kind::title);
+                let ink = if on { theme::ON_ACCENT } else { theme::WEAK };
+                let b = egui::Button::new(egui::RichText::new(t).size(11.5).color(ink)).stroke(Stroke::NONE);
+                let b = b.fill(if on { theme::ACCENT } else { theme::RAISED }).min_size(vec2(0.0, 20.0));
+                if ui.add(b).clicked() {
+                    self.only = k;
+                }
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.add_space(6.0);
+                ui.label(egui::RichText::new("Tab").size(11.0).color(theme::FAINT));
+            });
+        });
+    }
+    /// Rückgabe: ausgeführte Zeile
+    fn list(&mut self, ui: &mut Ui, enter: bool) -> Option<usize> {
+        let mut out = Some(self.at).filter(|_| enter && !self.hits.is_empty());
+        if self.hits.is_empty() {
+            ui.add_space(8.0);
+            ui.vertical_centered(|ui| ui.weak("Nothing found"));
+            ui.add_space(8.0);
+        }
+        ScrollArea::vertical().max_height(460.0).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            let mut last = None;
+            for (i, h) in self.hits.iter().enumerate() {
+                if self.only.is_none() && last != Some(h.kind) && !self.query.trim().is_empty() {
+                    ui.add_space(if last.is_some() { 6.0 } else { 0.0 });
+                    let t = theme::strong(h.kind.title()).size(11.0).color(theme::FAINT);
+                    ui.horizontal(|ui| {
+                        ui.add_space(12.0);
+                        ui.label(t);
+                    });
+                }
+                last = Some(h.kind);
+                if row(ui, h, i == self.at, self.jump) {
+                    out = Some(i);
+                }
+            }
+        });
+        out
+    }
+}
+fn row(ui: &mut Ui, h: &Hit, on: bool, jump: bool) -> bool {
+    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 27.0), Sense::click());
+    if on || resp.hovered() {
+        ui.painter().rect_filled(r, 5.0, if on { theme::SELECT } else { theme::HOVER });
+    }
+    if on && jump {
+        resp.scroll_to_me(None);
+    }
+    let p = ui.painter();
+    let font = egui::FontId::proportional(13.0);
+    p.text(r.left_center() + vec2(12.0, 0.0), Align2::LEFT_CENTER, h.icon, font.clone(), h.tint);
+    let t = theme::widgets::cut(ui, &h.title, 13.0, theme::BRIGHT, r.width() * 0.62);
+    let w = t.size().x;
+    p.galley(r.left_center() + vec2(38.0, -t.size().y / 2.0), t, theme::BRIGHT);
+    let small = egui::FontId::proportional(11.0);
+    let end = p.text(r.right_center() - vec2(12.0, 0.0), Align2::RIGHT_CENTER, &h.tail, small, theme::FAINT);
+    let room = end.left() - r.left() - w - 62.0;
+    if room > 30.0 {
+        let more = theme::widgets::cut(ui, &h.more, 11.5, theme::WEAK, room);
+        p.galley(r.left_center() + vec2(50.0 + w, -more.size().y / 2.0), more, theme::WEAK);
+    }
+    resp.clicked()
+}
+fn run(cx: &mut Cx, a: &Act) {
+    let ed = &mut *cx.ed;
+    match a {
+        Act::Run(id) => ed.run(id),
+        Act::Show(id) => ed.show.push((*id).into()),
+        Act::Scene(s) => ed.ask(Ask::Scene(s.clone())),
+        Act::Thing(i) => {
+            ed.select.only(*i);
+            ed.show.push("inspector".into());
+            ed.run("view.focus");
+        }
+        Act::Seek(panel, text) => ed.find_in(panel, text),
+        // Was der Editor selbst bearbeitet, öffnet er selbst
+        Act::File(f) if f.starts_with("cutscenes/") => ed.open_cut(f),
+        Act::File(f) if ed.open_story(f) || ed.open_moves(f) || ed.open_clips(f) || ed.open_data(f) => {}
+        Act::File(f) => ed.open_file(f),
+        Act::Page(at) => ed.explain(at),
+    }
+}

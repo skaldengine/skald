@@ -9,7 +9,15 @@ skald --game mygame edit --scene harbour
 
 It reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
+The panel *Review* lists every thing others touched, key by key with the old and the new value. A click shows it in the picture, the check mark keeps it, the arrow takes it back, even if you have worked on since then: your own changes to the same thing stay. The status bar says how many are waiting, the outline shows them in violet.
+
 All live commands work against a running editor, too (`skald look`, `change`, `scene set`, `eval`, …), see [agents](agents.md).
+
+## First steps
+
+The start page (click the raven at the top left) shows the scenes of the game with a picture and the keys of the first hour. *First steps* starts a tour of a few minutes: fly, select, move, change a value, undo, play. It waits until you have done each step. *Skip* goes on without it, *End* closes the tour.
+
+F1 explains whatever is selected, in the manual inside the editor. The question mark next to a field opens the paragraph about that field.
 
 ## Working in the picture
 
@@ -27,17 +35,156 @@ All live commands work against a running editor, too (`skald look`, `change`, `s
 | copy | hold Alt when you grab a handle |
 | set down on the ground | End |
 | hide, lock, group | H, Ctrl+L, Ctrl+G |
-| find any command | Ctrl+P |
+| show only the selection, show everything again | Shift+H, Ctrl+H |
+| find anything | Ctrl+P |
+
+Ctrl+P searches commands, things of the scene, models, materials, sounds, settings, files and the manual at once. Tab stays with one of these. Escape closes it, as it closes every menu.
 
 The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
 
 Drag a model, prefab or character from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
 
+*Show what looks like it* in the menu of a picture, or `like:pine` in the search field, orders the library by appearance: colour, brightness and outline of the pictures. What has no picture yet stands at the end.
+
+## Several scenes
+
+The tabs above the picture are the open scenes. The plus opens another one, Ctrl+Tab switches, Ctrl+W or the middle mouse button closes. Every scene keeps its camera, its selection and what is not saved yet. An orange dot marks unsaved ones, Ctrl+S saves them all. Undo is one history for all of them, because scenes share prefabs and materials.
+
+## Building by hand
+
+**Arrange** (menu *Edit → Arrange*) lines several things up, gives them equal gaps, stacks them or turns each of them at random. It works with the real outline of the models, and the thing selected last stays where it is.
+
+**Brush** (B) spreads models over whatever lies below it, terrain or things. Drag models into its box from the library, or press B with something selected. Shift erases, Ctrl + wheel changes the radius. With other models the distance follows their width, then it is yours to change. A stroke is one step for undo. It writes rows into a `[[place]]` in the group `Painted`, with the columns `model x y z yaw pitch roll scale variation`. The eraser takes only the models of the brush, or everything painted if the brush is empty.
+
+**Blocks** (N) are for the first rough version of a place: drag the floor plan, let go, move for the height, click. A line becomes a wall. Box, ramp, stairs, cylinder, cone, walls with a door or a window, arch. Ramps and stairs rise the way you drag. They are ordinary models, one metre large and sized with `scale`, with a grid of one metre as material `block`. The editor writes a form to `models/block_….skraw` when you first use it.
+
+**Measure** (M): click points to see lengths, height differences and angles. Corners attract the mouse, Ctrl switches that off. With Shift the last line is also split into floor and height.
+
+**Prefabs** (menu *Edit → Make a prefab*) are groups that stand in several places. The inspector lists the parts of the selected copy. Click one, or click a second time in the picture. *Only this copy* writes the difference into this `[[prefab]]` as `set.<part>.<key>`, *All copies* changes the file of the prefab, and every copy in every scene follows. The arrow behind a changed value brings back what the prefab says. The eye leaves a part out of this copy. A part that is itself a prefab opens in the same way, as deep as they are nested.
+
+## Finding things in a long scene
+
+The outline orders by group, by file or by kind. Things without a name show what tells them apart: power and colour of a light, the place, the number of rows. The search takes words and keys, all have to fit. The funnel next to it writes the same words for you.
+
+| Type | To see |
+|---|---|
+| `lamp` | everything with this word in name, model, tag or group |
+| `kind:light` | one kind: `model`, `character`, `light`, `fire`, `wall` (only a collider), `place`, `prefab`, `scatter`, `water`, `mist`, `zone`. Two of them mean either |
+| `tag:rock`, `model:fir`, `group:hall`, `file:north`, `name:gate` | what it belongs to |
+| `has:sway`, `has:light.shadow` | things that have this key in their file |
+| `is:selected`, `is:hidden`, `is:locked`, `is:agent` | state in the editor. `agent` was changed from outside a moment ago |
+| `-tag:rock` | everything else |
+
+A click on a folder selects everything in it, also what the search found.
+
+## Cutscenes
+
+The panel *Sequence* shows a file of `cutscenes/` as a timeline: the camera with its shots and keys above, tracks for fades, lens and environment below. See [cutscenes](cutscenes.md) for what a file can contain. The panel edits the same keys, comments stay.
+
+| Do | With |
+|---|---|
+| preview | Space. Click or drag in the ruler to go to a time |
+| look through its camera, or fly freely beside it | the camera button. Its path is drawn in the picture |
+| set a key from the view you have now | K. Fly somewhere, set the time, press K |
+| move keys and shots, change their length | drag them, or the right edge of a shot. They snap to seconds, other keys and the cursor |
+| delete what is chosen | Backspace |
+| add a shot, a flight, a dolly, orbit, crane, … | the plus, or the right mouse button in the row |
+
+The preview shows the camera, fades, lens and environment. Actors, moods, spoken lines and the shaking of a hand-held camera belong to the running game: the button with the game controller plays the cutscene there.
+
+The film reel renders the cutscene as `cache/film/<name>.mp4`, picture by picture, with characters, moods and sound, while you go on working. It is the same as [`skald film`](cli.md#skald-film---to-secs) and needs ffmpeg.
+
+## The story
+
+The panel *Story* shows the texts of [dialogue](dialogue.md) and [quests](quests.md).
+
+**Conversations.** Each node is a box: what is said, the answers in orange, conditions, and a line to every node it leads to. Where the boxes stand is worked out by the editor, the file knows nothing of it. Click a box to change its text on the right. The text is checked while you type and reaches the game when you leave the field or press Ctrl+Enter. *Rename* changes every jump in the file. A darker box like `camp/start` is a node of another file, double click goes there. A red box is a jump to a node that does not exist.
+
+**Quests.** From the beginning over the steps to the end, with the condition of each. Click a step to change its fields. A dashed line is a way that is only sometimes taken.
+
+**Facts.** Every fact of `facts.toml` with its first value and its note. The magnifying glass lists where it is used.
+
+In the running game, the node that is speaking and the active step are green, what has been visited has a green edge, and a second column shows what the facts are now. Changing that column changes only the running game. The play button starts a conversation at the chosen node.
+
+## Materials
+
+The panel *Material* shows one [material](scene-format.md#materials) on a sphere that turns with the mouse. Choose it above, click one of the materials of the selected things, or right click it in the library and take *Change it*. The game in the picture shows every change at once.
+
+Base layer, second layer and fine structure are closed groups. The plus next to a missing one adds it. Below them, *Layers on top* holds up to eight [further layers](materials.md#layers), the topmost first. Each has a texture and up to four conditions: `Height above the ground 0.9 m → 0.1 m` puts moss on the foot of a wall. The arrows change their order.
+
+The line under the preview says how many things of the scene use the material and selects them. *Create → New material* and the copy button make a new one.
+
+## Animation
+
+The panel *Animation* opens a file from `anims/`. On the left are its clips, in the middle the character that uses them, below it the time line, on the right the fields.
+
+Every diamond in the row *Poses* is one line `{ t = 0.2, hand_r = … }` of the clip. The rows below show in which of them each part of the body moves. A click on a diamond shows its numbers and puts the character into this pose. What a pose does not name appears pale, with the value that still holds from before. Drag a diamond to change its moment, in hundredths of a second, or freely with Alt. A double click into the row adds a pose there that changes nothing yet, so you can start from it.
+
+*Markers* are the events of a clip. The script receives them, and `an`, `aus` and `frei` tell the combat module when a blade hurts and when the next action may begin. See [clips](motion.md).
+
+Clips that show a piece of a recording have a bar instead of diamonds. Set where it begins and ends, whether left and right are swapped and which part of the body it moves. Animals have their own parts: neck, tail, four feet.
+
+The character changes while you drag. The scene in the picture uses the new clip as well.
+
+## Movement
+
+The panel *Movement* shows how a character gets around, a file from `moves/`, as boxes with arrows. A box is a state, an arrow is a way out of it with its condition. Click a box to choose its recordings, click an arrow to change when it is taken. Conditions are checked while you type.
+
+A state that mixes recordings by speed and direction shows them as points on a field. Drag a point to say for which speed a recording is meant. While the game runs, the state of the character is lit and a dot on the field shows its present speed.
+
+## Sound
+
+*Mixer* shows one strip for every [bus](sound.md#busname-the-mixer). While the scene plays, the bars show the level and the line above them the peak. An orange bar at the edge is what a compressor or another bus takes away. A click on a strip opens its filters, its compressor and the list of buses it gives way to. Everything is written to `sound.toml` and heard at once.
+
+*Sounds* lists the files in `sounds/`. The triangle plays one. *Set rules* says how loud it is, how much it varies and how far it carries.
+
+*In this scene* holds the [sources, ambiences and openings](sound.md#sound-in-a-scene) of the scene. A new source starts where the camera looks, a double click on a source takes the camera there. If nothing is chosen, the right side shows the room: echo, reverberation, what the ground sounds like.
+
+## Keys and options
+
+The panel *Keys and options* shows every action of the game with its keys and gamepad buttons, and writes [`input.toml`](settings.md#keys-inputtoml). Click a key and press the new one, or choose it from the list. The plus behind the last key adds another. Right of the list you change the label, the heading in the menu, and whether an action is held or has a strength. If an action of yours shares a key with another one, the key is red. The hint names the other action.
+
+*Options* shows what the player finds in the menu, and writes [`settings.toml`](settings.md#a-games-own-options-settingstoml). The control in each row is the default in this game. The eye hides an option from the menu. *Create → New option* adds one of your own, as a switch, a choice or a slider.
+
+A running game keeps its keys and options until the next start.
+
+## All other files
+
+The panel *Files* shows every `.toml` file of the game as fields: characters, items, moods, quests, faces, music, `game.toml`, `net.toml`, and files with numbers of your own. On the left are the files, in the middle the tables of the chosen file, on the right the fields of the chosen table. Files that have a panel of their own have a button that opens them there.
+
+Names, defaults and choices come from the tables in this manual, so point at a field to read what it does. Comments beside or above a key in the file are shown too. A key the manual does not know is a field as well, with a kind that fits its value: numbers of your own need no registration.
+
+Above the fields are buttons to duplicate, rename, move and delete the table, *Add a value …* takes a line such as `height = 2.5`, and *As text* shows the table the way it stands in the file. The plus over the tables adds another one, the sheet with a plus over the files (*Create → New text file …*) makes a new file: a name with a folder, such as `numbers/waves`. Scripts read it with `data("numbers/waves")`.
+
+## Tests
+
+The panel *Tests* lists the [bots](testing.md) of the game with what each of them checks and how its last run ended. The triangle runs one without a picture in a process of its own, *Run all* runs all of them one after another, after reading every file and trying every scene. You can go on working meanwhile.
+
+*Watch* lets the bot play inside the picture. When it has passed or failed, the game pauses, and you can look around. *Create → New test* writes a bot that walks ahead for three seconds.
+
+## Where the time goes
+
+The panel *Profiler* measures while it is visible. The curve shows the last 600 frames, the slowest stand out. Click one to stop there. Below it are the parts of this frame one after another, for the processor and for the graphics card. *waiting for the card* is no work: the processor has time left. The table on the right shows the mean and the longest time of every part.
+
+*Compare from now on* keeps the present times. Change something, and the table shows what became faster and what became slower.
+
+The numbers come from the editor with its interface around the picture. The finished game is faster: `skald perf` and `skald play --bench` measure that.
+
 ## Play
 
 F5 plays the scene inside the picture, Alt+F5 starts at the camera. F6 pauses, F7 goes one frame ahead, Shift+F5 stops and brings back exactly the state from before. A click into the picture gives mouse and keyboard to the game, Shift+F1 takes them back.
 
-The panels work while playing. What you change is in the running game at once. After stopping, a bar below asks whether to keep these changes.
+Everything you play is recorded. While the game is paused or the mouse is free, a timeline lies below the picture: drag the handle to any moment, F8 goes back three seconds, Shift+F7 one frame. The world is calculated again from the same inputs, so everything stands exactly where it stood then. If you changed a value or a script in between, you see the same seconds with the new value. Shift+F8 shows the recording from this moment on, F5 plays on yourself: what came after is forgotten. Going back takes as long as calculating the time up to that moment since the last change of scene.
+
+### Several players
+
+A game with a [`net.toml`](networking.md) can be played together inside the editor. The number next to the play buttons says how many play, over which line, from the same house to a bad mobile connection, and what the others do: stand still, do what you do, or follow a bot with a `-- net:` line. F5 then starts a server and all players in this program, connected over a simulated line. No port is opened.
+
+You sit with the first player. The row above the picture shows everybody with their ping, a click or F9 goes to the next one, also to the server, which shows what is really true. Point at a player to see how far in the past they see others, how often the server corrected them and how much they receive. The line can be changed while playing. Pause and single steps hold all of them at once. There is no way back in time here. A changed script starts the round again for all. A value changed in a panel is seen by the player in the picture, by the others after the next start.
+
+Every player calculates a whole game, so four players and the server cost five times the time of one on the processor. The graphics card draws only the one you see. *Play from the camera* always plays alone.
+
+The panels work while playing. What you change, add or delete is in the running game at once, except rows of a `[[place]]` and scatter, which follow after stopping. After stopping, a bar below asks whether to keep these changes.
 
 Scripts, shaders and textures reload as in `skald dev`.
 
@@ -73,6 +220,8 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 | `scroll` | `at`, `by` |
 | `key`, `type` | `Ctrl+P`, text into the focused field |
 | `run` | id of a command, for example `edit.undo` |
+| `scene` | open this scene |
+| `panel` | id of a panel to bring to the front, for example `sound` |
 | `camera` | `pos`, `target` |
 | `wait` | frames, 60 per second |
 | `settle` | wait until everything is loaded and every preview is drawn, at most this many seconds |
@@ -155,9 +304,13 @@ Add `pub mod census;` to `lib.rs` and `&crate::census::PANEL` to `PANELS`. Its c
 
 You never have to move a change into the picture yourself. The editor compares the texts with the world after every frame and updates what differs.
 
+### Another kind of file
+
+The panel *Files* needs no code for a new folder of a game. For good names and defaults add an entry to `KINDS` in `crates/skald-editor/src/data/kinds.rs`: the folder, a title, an icon, and for each table of the file the table of the manual that explains it, for example `part("[bus.*]", "sound#bus.<name>")`. `data/words.rs` explains how tables of the manual are found.
+
 ### Building blocks
 
-* `inspector::form::show(ui, cx, &items, fields, filter)` shows fields for any things, with reset, editing of several at once and undo. `inspector::schema::fields(kind, key)` derives them from the Rust types of the scene. How a key looks (range, unit, colour, choice) is one line in `inspector/hints.rs`, its explanation comes from [scene format](scene-format.md).
+* `inspector::form::show(ui, cx, &items, fields, filter)` shows fields for any things, with reset, editing of several at once and undo. Lists, tables in tables, names of other things and points have widgets of their own, nothing is shown as raw text. `inspector::schema::fields(kind, key)` derives them from the Rust types of the scene. How a key looks (range, unit, colour, choice) is one line in `inspector/hints.rs`, its title in `inspector/names.rs`, its explanation comes from [scene format](scene-format.md). Which keys only some shapes use is in `inspector/fits.rs`: a point light shows no cone unless the file has one or you filter for it.
 * `preview::ui(ui, cx, &asset, rect)` shows a model, material, prefab or character in full graphics, the mouse turns it. It follows unsaved changes.
 * `Asset` is what hangs at the mouse while dragging from the library: `resp.dnd_set_drag_payload(asset)`, `DragAndDrop::payload::<Asset>(ctx)`.
 * `theme` has all colours, `theme::icons` all symbols, `theme::widgets` search fields, sections, tool buttons and the look of an empty panel. Panels do not invent colours of their own.

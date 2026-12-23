@@ -100,7 +100,7 @@ impl App {
             .with_title(&a.info.title)
             .with_inner_size(PhysicalSize::new(self.o.size[0], self.o.size[1]))
             .with_min_inner_size(PhysicalSize::new(640, 360));
-        let win = el.create_window(w)?;
+        let win = el.create_window(super::dress(w))?;
         self.display.show(self.wish(&a.desk), &win);
         let gpu = boot::gpu(Some(el.display_handle()?.as_raw()), self.o.validate, &self.o.root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
@@ -267,7 +267,7 @@ impl App {
             if self.o.bench.is_some() {
                 self.bench.gaps.extend(self.swap.iter().flat_map(|s| s.gaps()));
             }
-        } else if !s.paused {
+        } else if !s.halts() {
             s.step(i);
         }
         if let Some(t) = &mut self.trail {

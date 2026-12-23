@@ -39,6 +39,10 @@ pub fn scenes(a: &Assets, sounds: &Sounds, err: &mut Errors) {
             err.insert(format!("Scene '{s}': {e:#}"));
         }
     }
+    match a.impacts() {
+        Ok(i) => i.sounds().for_each(|n| sounds.check(n, "impacts.toml", err)),
+        Err(e) => drop(err.insert(format!("{e:#}"))),
+    }
     let runs: Vec<(Option<String>, Vec<String>)> = crew::all(&all, usual(), |s, seat| {
         let mut played = vec![];
         let e = play(a, s, seat, &mut played).err().map(|e| format!("Scene '{s}': {e:#}"));

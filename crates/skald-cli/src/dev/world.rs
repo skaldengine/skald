@@ -20,6 +20,11 @@ impl Dev {
         let skies = s.e.a.read_skies(|n| !s.e.r.skies.contains_key(n))?;
         s.e.a.upload_basics(&mut s.e.r, &models, skies)?;
         s.e.use_materials(&self.mats)?;
+        if s.e.game.is_online() {
+            let store = s.e.game.world.borrow().store.clone();
+            let g = s.e.game.again(&s.e.a, &scene, store)?;
+            return s.e.replace(g);
+        }
         if !same_actions {
             // Die aufgezeichneten Tasten hießen anders
             let g = fresh(s, &scene)?;

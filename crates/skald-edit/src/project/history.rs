@@ -23,6 +23,26 @@ impl Changes {
     pub fn is_empty(&self) -> bool {
         self.files.is_empty()
     }
+    /// Zwei Stände hintereinander als einer
+    pub fn then(mut self, later: Self) -> Self {
+        for id in later.added {
+            if self.removed.remove(&id) {
+                self.changed.insert(id)
+            } else {
+                self.added.insert(id)
+            };
+        }
+        self.changed.extend(later.changed.into_iter().filter(|id| !self.added.contains(id)));
+        for id in later.removed {
+            self.changed.remove(&id);
+            // Was dazwischen erst entstand, hat niemand gesehen
+            if !self.added.remove(&id) {
+                self.removed.insert(id);
+            }
+        }
+        self.files.extend(later.files);
+        self
+    }
     fn add(&mut self, file: &str, old: &[Arc<Block>], new: &[Arc<Block>]) {
         self.files.insert(file.into());
         let had: BTreeSet<ThingId> = old.iter().filter(|b| b.is_thing()).map(|b| b.id).collect();
@@ -56,6 +76,8 @@ struct Diff {
     is: bool,
 }
 struct Step {
+    /// Bleibt beim Hin und Her gleich, siehe [`Project::step_id`]
+    nr: u64,
     label: String,
     /// Kam von der Platte, nicht aus diesem Projekt
     outside: bool,
@@ -65,6 +87,8 @@ struct Step {
 pub struct History {
     done: Vec<Step>,
     undone: Vec<Step>,
+    /// Schritte seit dem Öffnen, auch verworfene
+    count: u64,
     /// Offener Vorgang: Tiefe, Name und die Dateien, wie sie davor waren
     depth: u32,
     label: String,
@@ -94,7 +118,7 @@ impl Project {
         self.history.depth = 0;
         let label = std::mem::take(&mut self.history.label);
         let diffs = self.diffs();
-        self.play(&Step { label, outside: false, diffs }, false);
+        self.play(&Step { nr: 0, label, outside: false, diffs }, false);
     }
     /// Läuft gerade ein Vorgang?
     pub fn is_open(&self) -> bool {
@@ -134,7 +158,8 @@ impl Project {
             return;
         }
         diffs.iter().for_each(|d| self.history.news.add(&d.file, &d.old, &d.new));
-        self.history.done.push(Step { label, outside, diffs });
+        self.history.count += 1;
+        self.history.done.push(Step { nr: self.history.count, label, outside, diffs });
         self.history.undone.clear();
     }
     fn diffs(&mut self) -> Vec<Diff> {
@@ -188,6 +213,19 @@ impl Project {
         let h = &self.history;
         let all = h.done.iter().chain(h.undone.iter().rev()).map(|s| (s.label.as_str(), s.outside)).collect();
         (all, h.done.len())
+    }
+    /// Nummern aller Schritte wie in [`Self::steps`]
+    pub fn step_ids(&self) -> Vec<u64> {
+        self.history.done.iter().chain(self.history.undone.iter().rev()).map(|s| s.nr).collect()
+    }
+    /// Nummer des Standes, der gerade gilt. 0: wie geöffnet
+    pub fn step_id(&self) -> u64 {
+        self.history.done.last().map_or(0, |s| s.nr)
+    }
+    /// Dateien des letzten Schritts, falls er von außen kam: davor und danach
+    pub(super) fn last_outside(&self) -> impl Iterator<Item = (&str, &Blocks, &Blocks)> {
+        let s = self.history.done.last().filter(|s| s.outside);
+        s.into_iter().flat_map(|s| &s.diffs).map(|d| (d.file.as_str(), &d.old, &d.new))
     }
     /// Was sich seit dem letzten Aufruf geändert hat, auch durch Rückgängig und von außen. Während eines offenen
     /// Vorgangs steht seine Änderung noch nicht dabei.

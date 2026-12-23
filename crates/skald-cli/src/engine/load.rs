@@ -5,6 +5,7 @@ use crate::boot;
 use anyhow::Result;
 use skald_core::{
     assets::{Assets, Needs},
+    files::Workspace,
     script::Game,
     settings::Desk,
     world::World,
@@ -51,7 +52,7 @@ impl Engine {
     /// `limit`: So lange werden Texturen verfeinert, der Rest kommt neben dem Spiel.
     pub fn load(
         gpu: &Arc<Gpu>,
-        root: &Path,
+        root: &Workspace,
         game: &str,
         scene: Option<&str>,
         size: [u32; 2],
@@ -66,7 +67,7 @@ impl Engine {
         let models = a.all_models()?;
         // Die Shader brauchen nichts vom Spiel und das Spiel nichts von ihnen
         let shaders = {
-            let (gpu, root) = (gpu.clone(), root.to_path_buf());
+            let (gpu, root) = (gpu.clone(), root.clone());
             aside("shaders", move || {
                 let t = Instant::now();
                 let r = boot::renderer(&gpu, &root)?;
@@ -135,7 +136,7 @@ impl Engine {
     }
     /// Kleine Engine für Vorschaubilder: nur diese eine Szene aus schon geöffneten Dateien
     #[cfg(feature = "dev")]
-    pub fn studio(gpu: &Arc<Gpu>, root: &Path, mut a: Assets, scene: &str) -> Result<Loaded> {
+    pub fn studio(gpu: &Arc<Gpu>, root: &Workspace, mut a: Assets, scene: &str) -> Result<Loaded> {
         let mut r = boot::renderer(gpu, root)?;
         let models = a.needs(Some(scene))?.models;
         a.load_infos(&models)?;

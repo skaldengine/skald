@@ -23,15 +23,12 @@ use cook::Kitchen;
 use files::Files;
 use serde_json::{Value, json};
 use server::Request;
+use skald_core::files::Workspace;
 use skald_render::MaterialDesc;
-use std::{
-    path::{Path, PathBuf},
-    sync::mpsc::Receiver,
-    time::Instant,
-};
+use std::{path::PathBuf, sync::mpsc::Receiver, time::Instant};
 
 pub struct Dev {
-    pub root: PathBuf,
+    pub root: Workspace,
     /// Ausgaben: Bilder, Berichte
     pub dir: PathBuf,
     /// Ansicht für Bilder und Vergleiche. Leer = Spielkamera
@@ -55,7 +52,7 @@ pub struct Dev {
 }
 
 impl Dev {
-    pub fn start(root: &Path, game: &str) -> Result<Self> {
+    pub fn start(root: &Workspace, game: &str) -> Result<Self> {
         anyhow::ensure!(
             link::connect(root).is_none(),
             "A dev mode is already running for this project. End it with 'skald quit'."
@@ -63,7 +60,7 @@ impl Dev {
         let dir = root.join("cache/dev");
         std::fs::create_dir_all(&dir)?;
         Ok(Self {
-            root: root.into(),
+            root: root.clone(),
             dir,
             eye: Eye::default(),
             mats: vec![],

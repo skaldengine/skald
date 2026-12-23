@@ -14,11 +14,12 @@ URL = "https://vibec-studios.github.io/skald/"
 NAV = [
     ("Begin", ["getting-started", "agents", "seeing", "cli"]),
     ("Make a game", [
-        "editor", "scene-format", "lights", "picture", "scripting", "sound", "materials", "weather", "cutscenes",
-        "settings", "testing", "playtest", "shipping",
+        "editor", "scene-format", "lights", "picture", "scripting", "physics", "sound", "materials", "weather",
+        "cutscenes", "settings", "testing", "playtest", "shipping",
     ]),
     ("Bring it to life", ["ai", "traversal", "animation", "motion", "beasts", "faces"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
+    ("Play together", ["networking"]),
     ("Understand", ["architecture", "performance", "upscaling", "graphics-cards", "limitations"]),
 ]
 
@@ -59,7 +60,7 @@ def build(out, media):
     if out.exists():
         shutil.rmtree(out)
     (out / "docs").mkdir(parents=True)
-    for d in ["fonts", "style.css", "site.js", "icon.svg", "llms.txt"]:
+    for d in ["fonts", "style.css", "home.css", "site.js", "icon.svg", "logo.svg", "raven.svg", "llms.txt"]:
         (shutil.copytree if (site / d).is_dir() else shutil.copy)(site / d, out / d)
     if media.exists():
         shutil.copytree(media, out / "media")

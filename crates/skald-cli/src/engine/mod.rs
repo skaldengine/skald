@@ -21,6 +21,7 @@ pub use slots::Slots;
 use crate::boot;
 use anyhow::Result;
 use aside::Aside;
+use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, Needs},
     audio::Audio,
@@ -31,7 +32,6 @@ use skald_gpu::Gpu;
 use skald_render::{MaterialDesc, Renderer, Stamp};
 use skald_work::{Lent, part};
 use std::{
-    path::Path,
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -116,7 +116,7 @@ impl Engine {
             moving: Default::default(),
         }
     }
-    pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {
+    pub fn headless(root: &Workspace, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {
         let gpu = boot::gpu(None, validate, root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
         let l = Self::load(&gpu, root, game, scene, size, None, Duration::MAX)?;
@@ -131,6 +131,10 @@ impl Engine {
             }
         }
         self.game.tick(&self.a, i, self.size)?;
+        self.ticked()
+    }
+    /// Das Spiel ist einen Schritt weiter: neue Szene, Einstellungen und Klänge übernehmen
+    pub fn ticked(&mut self) -> Result<()> {
         {
             part!("scene");
             self.follow_scene()?;
@@ -149,11 +153,15 @@ impl Engine {
         self.exchange(g).map(drop)
     }
     /// Dasselbe, aber das bisherige Spiel bleibt am Leben
-    pub fn exchange(&mut self, g: Game) -> Result<Game> {
+    pub fn exchange(&mut self, mut g: Game) -> Result<Game> {
+        self.swap(&mut g).map(|_| g)
+    }
+    /// Dasselbe an Ort und Stelle
+    pub fn swap(&mut self, g: &mut Game) -> Result<()> {
         self.a.upload_luts(&mut self.r)?;
         // Zurückspulen und Neuladen ändert nicht, was dieser Rechner kann
         g.world.borrow_mut().desk.machine = self.a.desk.machine.clone();
-        let old = std::mem::replace(&mut self.game, g);
+        std::mem::swap(&mut self.game, g);
         self.obey(false);
         self.waiting = None;
         self.slots.clear(&self.r);
@@ -167,7 +175,7 @@ impl Engine {
         if let Some(a) = &mut self.audio {
             a.silence(0.2);
         }
-        r.map(|_| old)
+        r
     }
     /// Die Szene braucht jetzt anderes: Fehlendes kommt nebenher
     #[cfg(feature = "dev")]

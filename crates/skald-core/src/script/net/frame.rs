@@ -1,0 +1,150 @@
+//! Wann in einem Bild was an der Reihe ist: Meldungen, dann die Figuren der Spieler, dann das Skript wie immer.
+use super::{
+    super::{
+        R, Script,
+        access::Shared,
+        entity::handle,
+        error::{bad, clean},
+    },
+    Hooks, SharedNet,
+    heap::Heap,
+    lobby,
+    player::{data, forget, who},
+    seat, someone,
+    value::give,
+};
+use crate::net::Deed;
+use anyhow::{Context, Result};
+use mlua::{Function, IntoLua, MultiValue, Value};
+
+/// So viele Meldungen in einem Bild sind keine Absicht mehr
+const FLOOD: usize = 20_000;
+
+impl Script {
+    /// Vor dem Skript
+    pub fn net_begin(&self, n: &SharedNet, w: &Shared) -> Result<()> {
+        let _call = self.watch.call();
+        n.borrow_mut().before(&mut w.borrow_mut());
+        self.deliver(n).map_err(clean)?;
+        self.walk(n, w).map_err(clean)?;
+        self.deliver(n).map_err(clean)
+    }
+    /// Nach dem Skript: Was es geändert und geschickt hat, erfährt es noch im selben Bild
+    pub fn net_end(&self, n: &SharedNet) -> Result<()> {
+        let _call = self.watch.call();
+        self.deliver(n).map_err(clean)
+    }
+    fn walk(&self, n: &SharedNet, w: &Shared) -> R<()> {
+        let f = self.lua.app_data_ref::<Hooks>().map(|h| h.walk.clone());
+        loop {
+            let Some(j) = n.borrow_mut().job(&mut w.borrow_mut()) else { return Ok(()) };
+            if let Some(f) = &f {
+                let p = seat(&n.borrow(), j.player);
+                f.call::<()>((handle(&self.lua, j.ent)?, someone(&self.lua, p)?, j.dt))?;
+            }
+            n.borrow_mut().moved(j, &mut w.borrow_mut());
+        }
+    }
+    /// Ein Schritt im Modell `rollback`: Nur wohin sagt das Skript hier, gegangen wird mit allen anderen
+    pub fn net_turn(&self, n: &SharedNet, w: &Shared, t: u32) -> Result<()> {
+        let _call = self.watch.call();
+        n.borrow_mut().turn(&mut w.borrow_mut(), t);
+        self.deliver(n).map_err(clean)?;
+        let dt = w.borrow().dt;
+        let all = if dt > 0.0 { n.borrow().walkers(&w.borrow()) } else { vec![] };
+        let f = self.lua.app_data_ref::<Hooks>().map(|h| h.walk.clone());
+        for (k, ent) in all {
+            let Some(f) = &f else { break };
+            let p = seat(&n.borrow(), k);
+            let call = || f.call::<()>((handle(&self.lua, ent)?, someone(&self.lua, p)?, dt));
+            call().map_err(clean)?;
+        }
+        self.deliver(n).map_err(clean)
+    }
+    /// Alles, was dieses Skript sich gemerkt hat
+    pub fn net_heap(&self) -> Result<Heap> {
+        let roots = self.lua.create_table().and_then(|t| {
+            t.push(self.lua.globals())?;
+            t.push(super::super::files::loaded(&self.lua))?;
+            t.push(data(&self.lua)?)?;
+            Ok(t)
+        });
+        let h = roots.and_then(|t| Heap::take(&self.lua, &t)).map_err(clean)?;
+        h.context("with model = \"rollback\" nothing may wait: use net.after(seconds, f) instead of wait() and tween()")
+    }
+    pub fn net_go_back(&self, h: &Heap) -> Result<()> {
+        h.put(&self.lua).map_err(clean)
+    }
+    fn deliver(&self, n: &SharedNet) -> R<()> {
+        let f = self.lua.app_data_ref::<Hooks>().map(|h| h.hear.clone());
+        let mut count = 0;
+        loop {
+            let (all, games) = {
+                let mut n = n.borrow_mut();
+                (std::mem::take(&mut n.deeds), std::mem::take(&mut n.lobby.news))
+            };
+            let Some(f) = &f else { return Ok(()) };
+            if games {
+                let t = lobby::games(&self.lua, &n.borrow())?;
+                f.call::<()>(("games", t))?;
+            }
+            if all.is_empty() {
+                return Ok(());
+            }
+            count += all.len();
+            if count > FLOOD {
+                return bad("net.on: the functions cause each other without an end");
+            }
+            for d in all {
+                self.deed(n, f, d)?;
+            }
+        }
+    }
+    fn deed(&self, n: &SharedNet, f: &Function, d: Deed) -> R<()> {
+        let lua = &self.lua;
+        let sit = |k: usize| {
+            let p = seat(&n.borrow(), k);
+            someone(lua, p)
+        };
+        match d {
+            Deed::Join(k) => f.call(("join", sit(k)?)),
+            Deed::Lost(k) => f.call(("lost", sit(k)?)),
+            Deed::Back(k) => f.call(("back", sit(k)?)),
+            Deed::Leave(k, why, serial) => {
+                f.call::<()>(("leave", who(lua, k, serial)?, why))?;
+                forget(lua, serial)
+            }
+            Deed::Player(k, here, serial) => f.call(("player", who(lua, k, serial)?, here)),
+            Deed::Closed(why) => f.call(("closed", why)),
+            Deed::State { field, new, old } => {
+                let all = {
+                    let n = n.borrow();
+                    let name = n.rules.state().fields[field + 1].name.clone();
+                    ("state", name, give(lua, &n, &new)?, give(lua, &n, &old)?)
+                };
+                f.call(all)
+            }
+            Deed::Field { ent, field, new, old } => {
+                let all = {
+                    let n = n.borrow();
+                    let name = n.stage.field_name(ent, field).to_string();
+                    ("field", handle(lua, ent)?, name, give(lua, &n, &new)?, give(lua, &n, &old)?)
+                };
+                f.call(all)
+            }
+            Deed::Say { message, from, args } => {
+                let from = from.map_or(Ok(Value::Nil), sit)?;
+                let mut all = MultiValue::new();
+                {
+                    let n = n.borrow();
+                    all.push_back(n.rules.messages[message].name.as_str().into_lua(lua)?);
+                    all.push_back(from);
+                    for v in &args {
+                        all.push_back(give(lua, &n, v)?);
+                    }
+                }
+                f.call(all)
+            }
+        }
+    }
+}

@@ -65,9 +65,10 @@ fn a_value_is_one_line_and_one_step() {
     p.set(held, "pos", json!([0.5f32, 0, 5])).unwrap();
     p.set(held, "glow", json!(0)).unwrap();
     p.set(lamp, "light.power", json!(10)).unwrap();
-    let want = SCENE.replace("[0, 0, 5]", "[0.5, 0, 5]").replace("glow = 1.0\n", "").replace("power = 3, ", "");
+    let want =
+        SCENE.replace("[0, 0, 5]", "[0.5, 0, 5]").replace("glow = 1.0\n", "").replace("power = 3,", "power = 10,");
     assert_eq!(p.text("scenes/tal.toml").unwrap(), want);
-    assert_eq!(p.value(lamp, "light.power"), Some(json!(10.0)));
+    assert_eq!(p.value(lamp, "light.power").and_then(|v| v.as_f64()), Some(10.0));
     assert_eq!(p.save().unwrap().files, ["scenes/tal.toml"]);
     assert_eq!(g.read("scenes/tal.toml"), want);
     assert_eq!(p.undo().unwrap(), "Set light.power");

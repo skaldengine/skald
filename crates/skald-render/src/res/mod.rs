@@ -5,6 +5,7 @@ mod face;
 mod material;
 mod mesh;
 mod pack;
+mod paint;
 mod reach;
 mod sheet;
 mod skinned;
@@ -14,6 +15,7 @@ mod texture;
 pub use desc::{LayerDesc, MaterialDesc};
 pub use face::{Face, FaceLook};
 pub use mesh::{GpuMesh, Names};
+pub use paint::PaintDesc;
 pub use reach::{Reach, Spot};
 pub use sheet::Sheet;
 pub use skinned::{POOL, Skinned};
@@ -32,6 +34,8 @@ pub struct Resources {
     pub images: Vec<Image>,
     pub materials: Vec<MaterialGpu>,
     pub material_ids: HashMap<String, u32>,
+    /// Ein Material hat Lack oder weitere Lagen: Dann läuft der größere Durchgang, siehe geometry_resolve.slang
+    pub rich: bool,
     pub skinned: Vec<Skinned>,
     pub pool: Option<Buffer>,
     pub mesh_buf: Option<Buffer>,
@@ -60,6 +64,7 @@ impl Resources {
             images: vec![],
             materials: vec![],
             material_ids: HashMap::new(),
+            rich: false,
             skinned: vec![],
             pool: None,
             mesh_buf: None,

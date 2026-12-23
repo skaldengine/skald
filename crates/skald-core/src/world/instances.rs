@@ -27,11 +27,18 @@ impl World {
             let all = &self.entities[k * CHUNK..];
             self.shown(&all[..all.len().min(CHUNK)], mesh, slot, out);
         });
-        let shown: Vec<Shown> = parts.into_iter().flatten().collect();
+        // Zerbrochenes zeigt statt seines Netzes viele Stücke
+        let (broken, shown): (Vec<_>, Vec<_>) =
+            parts.into_iter().flatten().partition(|s: &Shown| self.wrecks.of(s.e).is_some());
         // Die Liste von vorhin: Ihr Speicher ist schon da
         let mut out = self.spare.take();
         out.resize_with(shown.len(), || Instance::new(0, Mat4::IDENTITY));
         each_with(&mut out, CHUNK / 4, |k, i| *i = self.drawn(&shown[k]));
+        for s in &broken {
+            if let Some(w) = self.wrecks.of(s.e) {
+                w.show(mesh, &self.drawn(s), &mut out);
+            }
+        }
         self.nearest(&mut out);
         out
     }
@@ -56,7 +63,7 @@ impl World {
             if gone >= 1.0 || thin.0 <= 0.0 || self.hidden(e) {
                 continue;
             }
-            let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some());
+            let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some() || self.cloths.list.contains_key(&e.id));
             if e.char.is_some() && skinned.is_none() {
                 continue;
             }
@@ -121,13 +128,28 @@ impl World {
         }
         let who = e.attach.as_ref().and_then(|a| self.get(a.parent)).unwrap_or(e);
         i.wet = [(who.soak[0] * 255.0).floor() + who.wet.min(0.999), who.pos.y + who.soak[1]];
+        // Was an jemandem hängt, wird mit ihm dreckig
+        let d = if e.dirt > 0.0 { e } else { who };
+        i.dirt = [d.dirt_color[0], d.dirt_color[1], d.dirt_color[2], d.dirt];
         i.paint = e.paint.clone();
         if skinned.is_none() {
             i.prev = e.prev;
         } else {
-            i.origin = Some((e.pos, e.scale.x));
+            i.origin = Some((self.middle(e), e.scale.x));
         }
         i
+    }
+    /// Wo eine Figur oder ein Tuch wirklich ist: Gefallene und Gewehtes sind nicht mehr dort, wo ihr Ding steht
+    fn middle(&self, e: &Entity) -> Vec3 {
+        let model = || self.models.get(&e.model).map_or(Vec3::ZERO, |m| m.center * e.scale.x);
+        if let Some(c) = &e.char {
+            let down = c.anim.worn.then(|| c.anim.global.first()).flatten();
+            return down.map_or(e.pos, |g| g.1 - Vec3::Y * model().y);
+        }
+        self.cloths.list.get(&e.id).map_or(e.pos, |c| {
+            let (lo, hi) = c.bounds();
+            (lo + hi) * 0.5 - model()
+        })
     }
 }
 /// Sonderfälle: lange Leiber, Laub, Gelände

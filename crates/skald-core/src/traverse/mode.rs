@@ -24,6 +24,7 @@ impl Go {
         Swing::grapple(me, rope, cx).map(Go::Rope)
     }
 }
+#[derive(Clone)]
 pub enum Mode {
     Foot,
     Way(Box<Way>),

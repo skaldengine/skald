@@ -1,8 +1,11 @@
 //! Ein Bild Spielzeit: Bewegung, Animation, Physik, Treffer, Teilchen.
 mod attach;
 mod attack;
+mod matter;
 mod traces;
 mod walk;
+
+pub use walk::Led;
 
 use crate::{
     input::Input,
@@ -56,7 +59,9 @@ impl World {
         self.named("physics", Self::move_bodies);
         self.named("attached", Self::follow);
         self.named("hits", |w| w.attacks(&chars));
+        self.named("cloth", Self::drape);
         self.named("particles", |w| w.move_fx(wind));
+        self.sketch();
         self.named("senses", Self::sense_ai);
         self.named("acoustics", Self::step_acoustics);
     }
@@ -91,12 +96,17 @@ impl World {
         self.place_colliders();
         self.tend_water_level();
         self.tiles();
+        self.push_matter();
         let ents = &mut self.entities;
         self.phys.step(self.dt.max(1e-4), |id, p, q| {
             if let Ok(i) = ents.binary_search_by_key(&id, |e| e.id) {
                 (ents[i].pos, ents[i].rot) = (p, q);
+                if let Some(b) = &mut ents[i].body {
+                    b.at = (p, q, b.at.2);
+                }
             }
         });
+        self.hear_matter();
     }
     /// Teilchen, dazu Quellen und Klingenspuren, die ihrem Ding folgen
     fn move_fx(&mut self, wind: Vec3) {
@@ -109,6 +119,10 @@ impl World {
             if self.fx.emitters[k].desc.rate > 0.0 {
                 self.fx.emitters[k].floor = self.deck(self.fx.emitters[k].desc.pos);
             }
+        }
+        if self.fx.muted {
+            // Diese Funken flogen schon
+            return;
         }
         for (id, who) in self.fx.trails() {
             let b = self.blade(who);

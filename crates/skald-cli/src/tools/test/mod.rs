@@ -1,19 +1,24 @@
 //! `skald test`: Testspieler ohne Bild, mehrere gleichzeitig.
 //! Kopfzeilen im Skript: `-- scene: name`, `-- time: Sekunden`, auch `szene` und `zeit`. Mit `-- sound: true` wird der
-//! Ton mitgerechnet, und der Testspieler kann ihn ausmessen (`audio:measure`).
+//! Ton mitgerechnet, und der Testspieler kann ihn ausmessen (`audio:measure`). Mit `-- net: players=4 loss=5` spielt er
+//! bei jedem von mehreren Mitspielern an einer gerechneten schlechten Leitung.
 //! Jeder Schritt wird gemessen und mit `budget.toml` verglichen.
 mod cost;
 
 use super::crew::{self, Seat};
-use crate::{engine::idle, perf::limits};
+use crate::{engine::idle, net::Weather, perf::limits};
 use anyhow::Result;
 use cost::{Cost, Spent, too_much};
 use serde_json::json;
-use skald_core::{assets::Assets, audio::Audio, script::Game, world::World};
-use std::{
-    path::Path,
-    time::{Duration, Instant},
+use skald_core::files::Workspace;
+use skald_core::{
+    assets::Assets,
+    audio::Audio,
+    net::{Member, Party, PartyOpts},
+    script::Game,
+    world::World,
 };
+use std::time::{Duration, Instant};
 
 pub struct TestResult {
     pub bot: String,
@@ -47,7 +52,7 @@ pub struct TestOpts<'a> {
     pub jobs: Option<usize>,
 }
 /// `said` erfährt jedes Urteil, sobald es feststeht
-pub fn test(root: &Path, game: &str, o: TestOpts, said: impl Fn(&TestResult) + Sync) -> Result<Vec<TestResult>> {
+pub fn test(root: &Workspace, game: &str, o: TestOpts, said: impl Fn(&TestResult) + Sync) -> Result<Vec<TestResult>> {
     let mut a = Assets::open(root, game)?;
     let table = limits(&a)?;
     let m = a.all_models()?;
@@ -90,7 +95,7 @@ pub fn test(root: &Path, game: &str, o: TestOpts, said: impl Fn(&TestResult) + S
     Ok(all)
 }
 /// Ein Testspieler bis zu seinem Urteil. Wer scheitert, hinterlässt eine Aufzeichnung.
-fn play(root: &Path, a: &Assets, bot: &str, seat: &mut Seat) -> Result<TestResult> {
+fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat) -> Result<TestResult> {
     let t = Instant::now();
     let src = a.text(&format!("bots/{bot}.luau"))?;
     let scene = scene(&src).unwrap_or_else(|| a.info.start.clone());
@@ -99,6 +104,11 @@ fn play(root: &Path, a: &Assets, bot: &str, seat: &mut Seat) -> Result<TestResul
     let mut a = a.clone();
     a.saves = Default::default();
     let a = &a;
+    if let Some(n) = head(&src, "net") {
+        let (ok, text, game_secs) = together(a, bot, scene, limit, &n, seat)?;
+        let secs = t.elapsed().as_secs_f32();
+        return Ok(TestResult { bot: bot.into(), ok, text, game_secs, secs, spent: vec![] });
+    }
     let mut g = Game::new(a, &scene, Default::default())?;
     g.set_bot(a, Some(bot))?;
     seat.loaded();
@@ -131,13 +141,55 @@ fn play(root: &Path, a: &Assets, bot: &str, seat: &mut Seat) -> Result<TestResul
     }
     Ok(TestResult { bot: bot.into(), ok, text, game_secs: secs, secs: t.elapsed().as_secs_f32(), spent: cost.spent() })
 }
+/// Mehrere spielen miteinander. Bestanden ist es, wenn alle bestanden haben
+fn together(
+    a: &Assets,
+    bot: &str,
+    scene: String,
+    limit: f32,
+    net: &str,
+    seat: &mut Seat,
+) -> Result<(bool, String, f32)> {
+    let w = Weather::parse(net)?;
+    let o = PartyOpts { scene, players: w.players, quality: w.quality(), seed: w.seed, bot: Some(bot.into()) };
+    let mut p = Party::new(a, &o)?;
+    seat.loaded();
+    let word = |m: &Member| {
+        let t = m.word.as_ref()?;
+        Some((t["ok"] == json!(true), t["text"].as_str().unwrap_or("").to_string()))
+    };
+    loop {
+        let secs = p.seconds();
+        if let Err(e) = p.step(a) {
+            return Ok((false, format!("{e:#}"), secs));
+        }
+        let all: Vec<_> = p.guests.iter().map(word).chain([word(&p.host)]).collect();
+        let who = |k: usize| if k == w.players { "server".into() } else { format!("player {}", k + 1) };
+        if let Some((k, Some((_, t)))) = all.iter().enumerate().find(|x| x.1.as_ref().is_some_and(|r| !r.0)) {
+            return Ok((false, format!("{}: {t}", who(k)), secs));
+        }
+        if all[..w.players].iter().all(Option::is_some) {
+            let text = all.into_iter().flatten().next().map(|r| r.1).unwrap_or_default();
+            return Ok((true, format!("{text} ({} players)", w.players), secs));
+        }
+        if let Some(why) = p.lost() {
+            return Ok((false, why, secs));
+        }
+        if secs > limit {
+            let state = |k: usize| p.guests[k].game.net.as_ref().map_or(String::new(), |n| n.borrow().shared());
+            let late = (0..w.players).filter(|k| all[*k].is_none()).map(|k| format!("{} ({})", who(k), state(k)));
+            let late: Vec<_> = late.collect();
+            return Ok((false, format!("no pass() after {limit:.0} s from {}", late.join(", ")), secs));
+        }
+    }
+}
 /// Szene, in der ein Testspieler anfangen will
 pub fn scene(src: &str) -> Option<String> {
     head(src, "scene").or_else(|| head(src, "szene"))
 }
 /// Dasselbe für einen Testspieler des Spiels
-pub fn bot_scene(root: &Path, game: &str, bot: &str) -> Option<String> {
-    scene(&std::fs::read_to_string(root.join(format!("games/{game}/bots/{bot}.luau"))).ok()?)
+pub fn bot_scene(root: &Workspace, game: &str, bot: &str) -> Option<String> {
+    scene(&std::fs::read_to_string(root.game(game).join(format!("bots/{bot}.luau"))).ok()?)
 }
 /// Angabe aus den ersten Kommentarzeilen
 fn head(src: &str, key: &str) -> Option<String> {

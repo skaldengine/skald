@@ -26,7 +26,8 @@ fn materials_become_sets_and_toml() {
         }],
     }));
     let root = std::env::temp_dir().join(format!("skald-import-{}", std::process::id()));
-    let game = root.join("games/probe");
+    let root = skald_core::files::Workspace::flat(root);
+    let game = root.game("probe");
     std::fs::create_dir_all(&game).unwrap();
     std::fs::write(game.join("game.toml"), "").unwrap();
     std::fs::write(game.join("materials.toml"), "[alt]\nwear = 1").unwrap();
@@ -54,5 +55,5 @@ fn materials_become_sets_and_toml() {
     skald_asset::cook_set(&game.join("textures"), "mein_ding").unwrap();
     let m = RawMesh::load(&game.join("models/mein_ding.skraw")).unwrap();
     assert_eq!((m.tri_material.len(), m.cook(&[], &[]).unwrap().info.materials), (2, vec!["mein_ding".to_string()]));
-    std::fs::remove_dir_all(root).ok();
+    std::fs::remove_dir_all(&*root).ok();
 }

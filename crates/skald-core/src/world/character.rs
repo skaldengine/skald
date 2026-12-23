@@ -1,7 +1,7 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt. Geladen werden sie in `kind.rs`.
 use super::{Stance, World};
 use crate::{
-    anim::{Animator, BeastDesc, Clip, ClipSet},
+    anim::{Animator, BeastDesc, Clip, ClipSet, RagdollDesc},
     face::Face,
     traverse::{Marks, Travel},
 };
@@ -51,10 +51,16 @@ pub struct CharDesc {
     /// Steiler als so viele Grad ist kein Boden, sondern eine Wand, von der sie abrutscht
     #[serde(default = "slope")]
     pub slope: f32,
+    /// So stark stemmt sie sich gegen lose Dinge, N
+    #[serde(default = "push")]
+    pub push: f32,
     pub weapon: Option<WeaponDesc>,
     /// Treffbare Stellen: von Knochen, bis Knochen, Radius
     #[serde(default)]
     pub hurt: Vec<(String, String, f32)>,
+    /// Wie sie fällt und wieder aufsteht
+    #[serde(default)]
+    pub ragdoll: RagdollDesc,
     /// Fußabdruck: Länge, Breite, Tiefe in Metern
     #[serde(default = "print")]
     pub print: [f32; 3],
@@ -76,6 +82,9 @@ fn gap() -> f32 {
 }
 fn step() -> f32 {
     0.35
+}
+fn push() -> f32 {
+    450.0
 }
 fn slope() -> f32 {
     50.0
@@ -120,6 +129,7 @@ pub struct Attack {
     pub last: Option<(Vec3, Vec3)>,
     pub done: Vec<u32>,
 }
+#[derive(Clone)]
 pub struct Char {
     /// Name der Datei in `characters/`
     pub name: String,
@@ -142,6 +152,8 @@ pub struct Char {
     pub hurtable: bool,
     pub frozen: bool,
     pub hurt: Vec<(usize, usize, f32)>,
+    /// Nur solange sie fällt, liegt oder ein Glied nachgibt
+    pub doll: Option<Box<super::Doll>>,
     /// Klettern, springen, schwimmen: nur wenn ein Skript es verlangt
     pub travel: Option<Box<Travel>>,
     pub marks: Marks,
@@ -150,6 +162,10 @@ pub struct Char {
     /// Sitzt auf einem Tier
     pub mount: Option<Mount>,
     pub face: Option<Box<Face>>,
+    /// Weg dieses Bildes, wenn ihn das Netz bestimmt
+    pub led: Option<crate::tick::Led>,
+    /// So weit neben `pos` ist der Körper zu sehen, solange eine Berichtigung des Servers ausklingt
+    pub slip: Vec3,
 }
 /// Aufsteigen, reiten, absteigen
 #[derive(Clone, Copy, Debug)]
@@ -175,6 +191,9 @@ impl Char {
         self.stance.shift(by);
         self.stance.on = 0;
         self.attack = None;
+        // Die Körper ihrer Glieder bleiben in der alten Welt
+        self.doll = None;
+        self.anim.worn = false;
         if let Some(t) = &mut self.travel {
             t.release();
         }

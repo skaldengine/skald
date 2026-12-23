@@ -68,14 +68,14 @@ float3 murky(Frame* f, Water* w, float3 c, float3 d, float way, uint2 px, bool s
         float lap = waves_at(e, .10 + deep * .02, max(w->waves, .5) * 1.4).lap;
         float shaft = clamp(1 / max(1 + lap * min(deep, 4) * .5, .22), .25, 4);
         float sun = shadowed(f, p, sd, .02, 200, 1) ? 0 : 1;
-        sum += (f->sun_color * sun * shaft * ph * .30 * saturate(sd.y * 3) + f->ambient * .75
+        sum += (f->sun_color * sun * shaft * ph * .30 * saturate(sd.y * 3) + ambient_mean(f, f->cam) * .75
                    * exp(-w->absorb * deep)) * in_ * ds;
     }
     float3 col = c * exp(-w->absorb * way) * exp(-w->murk * way * .8);
     float3 tone = w->color / max(lum(w->color), .02) * .5 + w->color * 2;
     col += sum * w->murk * tone;
     float m = motes(f, d, way);
-    return col + m * (f->ambient + f->sun_color * .25 * ph) * tone * .5;
+    return col + m * (ambient_mean(f, f->cam) + f->sun_color * .25 * ph) * tone * .5;
 }
 
 /// Von unten durch die Oberfläche: Im Kegel von 97° liegt der ganze Himmel, daneben spiegelt sie völlig
@@ -97,5 +97,5 @@ float inside(float nv) {
 float3 meniscus(Frame* f, float3 c, float h) {
     float k = h / (.0035 + .0015 * vnoise(float3(f->time * 3, h * 40, 2)));
     float dark = exp(-sq(k + .9) * 1.4), light = exp(-sq(k - .8) * 2.2);
-    return c * (1 - .65 * dark) + light * (f->ambient * .35 + c * .4);
+    return c * (1 - .65 * dark) + light * (ambient_mean(f, f->cam) * .35 + c * .4);
 }

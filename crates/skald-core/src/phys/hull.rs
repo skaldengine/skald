@@ -1,6 +1,10 @@
 //! Was ein loses Teil an Wasser verdrängt: Sein Inneres ist in gleich große Zellen geteilt, jede drückt für sich nach
 //! oben. Daraus folgen Tiefgang, Schräglage und Aufrichten von selbst, für Kisten, Fässer und Boote gleichermaßen.
-use super::{Phys, V, g, group, pose, v};
+use super::{
+    Phys, V, g,
+    layer::{LIGHT, MAN, group},
+    pose, v,
+};
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
@@ -31,6 +35,7 @@ pub struct Helm {
     /// Leine: woran und wie lang
     pub moor: Option<(Vec3, f32)>,
 }
+#[derive(Clone)]
 pub struct Hull {
     /// Mitten der Zellen im Teil
     pub cells: Vec<Vec3>,
@@ -86,6 +91,34 @@ impl Hull {
             fresh: true,
         }
     }
+    /// Bruchstück aus vielen Formen oder Glied: eine Zelle je Form
+    pub(super) fn of_parts<'a>(parts: impl Iterator<Item = &'a Collider>) -> Self {
+        let (mut cells, mut all, mut flat) = (vec![], 0.0, 0.0f32);
+        for c in parts {
+            let b = c.shape().compute_local_aabb();
+            let own = c.position_wrt_parent().copied().unwrap_or(Pose::IDENTITY);
+            let at = g(own * b.center());
+            cells.push(at);
+            all += c.volume();
+            flat = flat.max(at.length() + (b.maxs.x - b.mins.x + b.maxs.z - b.mins.z) * 0.25);
+        }
+        if cells.is_empty() {
+            cells.push(Vec3::ZERO);
+        }
+        let volume = all.max(1e-6) / cells.len() as f32;
+        Self {
+            half: volume.cbrt() * 0.5,
+            under: vec![0.0; cells.len()],
+            volume,
+            radius: flat,
+            cells,
+            boat: None,
+            lift: 0.0,
+            own: 0.0,
+            last: Vec3::ZERO,
+            fresh: true,
+        }
+    }
 }
 
 impl Phys {
@@ -107,7 +140,8 @@ impl Phys {
             .friction(0.3)
             .restitution(0.1)
             .user_data(id as u128)
-            .collision_groups(group(Group::GROUP_3, Group::ALL));
+            // Wer darauf steht, drückt es über `load` ein, nicht mit seinem Leib
+            .collision_groups(group(LIGHT, Group::ALL.difference(MAN)));
         let (h, c) = self.w.insert(body, shape);
         self.bodies.insert(id, h);
         let mut hull = Hull::new(&self.w.colliders[c]);

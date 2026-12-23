@@ -4,10 +4,8 @@ mod video;
 use crate::engine::{Engine, Eye, Img, idle};
 use anyhow::{Result, ensure};
 use skald_core::audio::{Audio, Speakers};
-use std::{
-    path::{Path, PathBuf},
-    time::Instant,
-};
+use skald_core::files::Workspace;
+use std::{path::PathBuf, time::Instant};
 use video::Video;
 
 #[derive(clap::Args)]
@@ -62,7 +60,7 @@ pub struct Film {
     mute: bool,
     /// Output file. .mp4 and .mkv need ffmpeg, anything else is a folder for PNG pictures
     #[arg(long, short, default_value = "cache/film.mp4")]
-    out: PathBuf,
+    pub out: PathBuf,
 }
 
 /// Wohin die fertigen Bilder gehen
@@ -79,7 +77,7 @@ impl Target {
     }
 }
 
-pub fn run(root: &Path, game: &str, validate: bool, s: &Film) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, validate: bool, s: &Film) -> Result<()> {
     // Ohne --scene beginnt der Film dort, wo der Testspieler anfangen will
     let start = s.bot.as_ref().and_then(|b| crate::tools::bot_scene(root, game, b));
     let mut e = Engine::headless(root, game, s.scene.as_deref().or(start.as_deref()), s.size, validate)?;

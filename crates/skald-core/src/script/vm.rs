@@ -5,6 +5,7 @@ use super::{
     code,
     error::{clean, err},
     files::{self, Read},
+    net::SharedNet,
     watch::Watch,
 };
 use crate::{assets::Assets, scene::SceneDesc};
@@ -29,24 +30,27 @@ pub struct Script {
 }
 
 impl Script {
-    pub fn new(a: &Assets, w: &Shared, file: &str) -> Result<Self> {
-        Self::build(a, w, file).map_err(clean)
+    pub fn new(a: &Assets, w: &Shared, net: Option<&SharedNet>, file: &str) -> Result<Self> {
+        Self::build(a, w, net, file).map_err(clean)
     }
     /// Ohne das Skript der Szene: für eine Welt, die nur angesehen und bearbeitet wird
     pub fn silent(a: &Assets, w: &Shared) -> Result<Self> {
-        Self::begin(a, w, "silent", String::new()).map_err(clean)
+        Self::begin(a, w, None, "silent", String::new()).map_err(clean)
     }
-    fn build(a: &Assets, w: &Shared, file: &str) -> R<Self> {
+    fn build(a: &Assets, w: &Shared, net: Option<&SharedNet>, file: &str) -> R<Self> {
         let src = match a.text(file) {
             // Eine Zone braucht kein eigenes Skript, auch wenn man sie einzeln ansieht
             Err(_) if SceneDesc::is_zone(a, &w.borrow().scene_name) => String::new(),
             t => t.map_err(err)?,
         };
-        Self::begin(a, w, file, src)
+        Self::begin(a, w, net, file, src)
     }
-    fn begin(a: &Assets, w: &Shared, file: &str, src: String) -> R<Self> {
+    fn begin(a: &Assets, w: &Shared, net: Option<&SharedNet>, file: &str, src: String) -> R<Self> {
         let lua = Lua::new();
         lua.set_app_data(w.clone());
+        if let Some(n) = net {
+            lua.set_app_data(n.clone());
+        }
         TOPICS.iter().try_for_each(|register| register(&lua))?;
         let files = Read::default();
         files::register(&lua, &a.game, &files)?;

@@ -69,8 +69,9 @@ float cloud_form(Frame* f, float3 p, float y, float mip, out float h) {
     d = lerp(d, .5 + .5 * d, saturate(w.x * 2.2 - 1.2) * (1 - art * .55));
     return remap(d * prof, 1 - voll, 1) * voll;
 }
-/// Fransen in die Form schneiden: unten faserig, oben knollig
-float cloud_frayed(Frame* f, float3 p, float y, float form, float h, float mip) {
+/// Fransen in die Form schneiden: unten faserig, oben knollig. nah: 1 dicht vor der Kamera, 0 ab 400 m. Dort zählen
+/// auch Fetzen, und im Inneren wechseln dichte mit lichten Stellen
+float cloud_frayed(Frame* f, float3 p, float y, float form, float h, float mip, float nah = 0) {
     Air* a = f->air;
     float2 q = p.xz - f->origin.xz - a->cloud_drift * 1.06;
     float4 n = T3[a->fine].SampleLevel(S_REPEAT, float3(q.x, y - f->time * 1.5, q.y) / FINE_SIZE, mip);
@@ -81,10 +82,21 @@ float cloud_frayed(Frame* f, float3 p, float y, float form, float h, float mip) 
         float4 m = T3[a->fine].SampleLevel(S_REPEAT, u, mip);
         k += (m.r * .6 + m.g * .4 - .42) * .55 * (1 - mip);
     }
+    if (nah > 0) {
+        float3 u = float3(q.x, (y - f->time * 1.2) * .8, q.y) / (FINE_SIZE * .057) + .71;
+        float4 m = T3[a->fine].SampleLevel(S_REPEAT, u, 0);
+        k += (m.r * .5 + m.a * .5 - .45) * .7 * nah;
+    }
     k = saturate((k - .20) * 1.7);
     k = lerp(k * n.a, 1 - k, saturate(h * 7));
+    // Wo die Form schon ausläuft, blieben sonst lauter lose Krümel stehen
+    k = max(k, .34 * smoothstep(.30, .04, form));
     // Der Rand ist scharf: Schon wenige Meter tief sieht man nichts mehr
-    return saturate(remap(form, k * .80 * (1 - form * .45), 1) * 3.0);
+    float r = saturate(remap(form, k * .80 * (1 - form * .45), 1) * (3 + 2 * nah));
+    if (nah <= 0) return r;
+    float3 u = float3(q.x, (y - f->time * 2) * 1.3, q.y) / (FINE_SIZE * .43) + .19;
+    float2 m = T3[a->fine].SampleLevel(S_REPEAT, u, 0).ra;
+    return r * lerp(1, .12 + 1.2 * smoothstep(.30, .72, m.x * .6 + m.y * .4 + (k - .5) * .25), nah * .9);
 }
 /// Was die Dichte an Schwächung bedeutet. Türme sind unten dichter als Schönwetterwolken
 float cloud_ext(Air* a, float2 q, float d, float h) {

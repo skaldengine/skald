@@ -10,7 +10,7 @@ cargo build --release            # target/release/skald
 cargo test --release --workspace # unit tests, no GPU needed
 ```
 
-`skald new mygame` creates a playable game that needs nothing else. The demo games `winterwacht` (default), `weltenflug` and `klamm` need their models, textures and sounds, see `docs/en/getting-started.md`. If those are missing, work with a game from `skald new` and pass `--game`.
+`skald new mygame` creates a playable game that needs nothing else. The demo games `winterwacht`, `weltenflug` and `klamm` need their models, textures and sounds, see `docs/en/getting-started.md`. If those are missing, work with a game from `skald new`. There is no default game: pass `--game NAME`, or stand in the folder of the game.
 
 ## The loop
 
@@ -40,9 +40,11 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | read state | `skald state`, `skald query boss`, `skald eval "return store"` |
 | ask a character why | `skald ai who guard`, `skald ai show paths,senses` |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
+| try the game with several players | `skald net sim --players 4 --loss 5 --delay 80`, `skald net stats`, `skald docs networking` |
 | translate | `skald text export`, `skald text check` |
 | find what goes wrong when people play | `skald playtest --runs 10`, then open `cache/playtest/<game>/report.html` |
 | find what costs time | `skald perf` |
+| get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
 | bring in a model | `skald --game mygame import chair.glb` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, then `skald pack check dist/<title>` |
@@ -50,7 +52,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | render a film | `skald film --to 10 -o cache/film.mp4` |
 | take a picture without dev mode | `skald shot --scene winterwacht --cam 0,2,6 --target 0,1,0 -o out.png` |
 
-Every command answers with JSON and exits with 1 on errors. `skald <command> --help` lists arguments. `skald --game <name> …` selects the game, default `winterwacht`. The same commands are available as MCP tools through `skald mcp`.
+Every command answers with JSON and exits with 1 on errors. `skald <command> --help` lists arguments. `skald --game <name or folder> …` selects the game, in its folder that is not needed. The same commands are available as MCP tools through `skald mcp`.
 
 ## Before you finish
 
@@ -79,7 +81,8 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-scene/src/` | All scene keys and their defaults, one file per topic. `[env]` and `[[water]]` are in `skald-render` |
 | `crates/skald-edit/` | Editing scene and other TOML files without losing comments. `src/lib.rs` explains it |
 | `crates/skald-editor/` | The editor: panels, viewport, inspector. `docs/en/editor.md` explains how to add a panel |
-| `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. |
+| `crates/skald-net/`, `crates/skald-core/src/net/` | Connections, snapshots, rollback; what is shared, prediction. `net.toml` of a game, module `skald/net` |
+| `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. `workspace.rs`: where the engine is and where the user works, never build such a path yourself |
 | `crates/skald-cli/src/commands/` | All live commands, one file each, listed in `mod.rs` |
 | `crates/skald-cli/template/`, `src/new/`, `src/import/` | `skald new` and `skald import` |
 | `crates/skald-render/src/frame/mod.rs` | The frame, pass by pass |
@@ -88,6 +91,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 
 ## Conventions
 
+- The engine knows no demo. `root.engine("…")` is a file of the engine (read only), `root.join("cache/…")` one of the user, `root.game(name)` the folder of a game. Never `root.join("games")`.
 - One file, one topic. No source file has more than 300 lines or lines wider than 120 characters (Rust, Slang, Luau, Python, shell). When a file grows past that, split it by topic into a folder of the same name.
 - Metres, seconds, degrees. y is up, forward is −z, right is +x.
 - Numbers belong in TOML, logic in scripts. Unknown TOML keys are errors.
