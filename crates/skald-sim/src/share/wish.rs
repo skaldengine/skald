@@ -9,6 +9,12 @@ use serde_json::Value;
 pub const ASKS: [&str; 7] = ["build", "demolish", "road", "zone", "undo", "speed", "send"];
 /// So viele Punkte hat eine Straße oder Fläche höchstens
 const POINTS: usize = 256;
+/// Bytes einer Bitte: Längere Nachrichten nimmt ein Server von niemandem an
+const LONG: usize = 15 << 10;
+/// Kennungen in einer Bitte. Eine größere Gruppe geht in Stücken hinaus
+const IDS: usize = 1000;
+/// So viele setzt der Server wieder zusammen
+const GROUP: usize = 1 << 16;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -63,6 +69,53 @@ impl Wish {
             Wish::Send { .. } | Wish::Halt { .. } => "send",
         }
     }
+    /// Für die Leitung. Was der Server nicht lesen könnte, geht gar nicht erst hinaus
+    pub fn pack(&self) -> Result<Vec<Vec<u8>>> {
+        let one = |w: &Self| -> Result<Vec<u8>> {
+            let b = serde_json::to_vec(w)?;
+            ensure!(b.len() <= LONG, "too much at once");
+            ensure!(Self::open(&b).is_ok(), "this is no place: something was divided by zero");
+            Ok(b)
+        };
+        match self {
+            Wish::Send { ids, to } => ids.chunks(IDS).map(|c| one(&Wish::Send { ids: c.into(), to: *to })).collect(),
+            Wish::Halt { ids } => ids.chunks(IDS).map(|c| one(&Wish::Halt { ids: c.into() })).collect(),
+            _ => Ok(vec![one(self)?]),
+        }
+    }
+    pub fn open(b: &[u8]) -> Result<Self> {
+        ensure!(b.len() <= LONG, "this request is too long");
+        Ok(serde_json::from_slice(b)?)
+    }
+    /// Ein weiteres Stück derselben Gruppe aufnehmen. `false`: Das ist etwas anderes
+    pub fn join(&mut self, next: &Self) -> bool {
+        let (ids, more) = match (self, next) {
+            (Wish::Send { ids, to }, Wish::Send { ids: more, to: there }) if to == there => (ids, more),
+            (Wish::Halt { ids }, Wish::Halt { ids: more }) => (ids, more),
+            _ => return false,
+        };
+        let fits = ids.len() + more.len() <= GROUP;
+        if fits {
+            ids.extend_from_slice(more);
+        }
+        fits
+    }
+    /// Wie viele kleine Bitten sie aufwiegt
+    pub fn heavy(&self) -> usize {
+        match self {
+            Wish::Send { ids, .. } | Wish::Halt { ids } => 1 + ids.len() / 8192,
+            _ => 1,
+        }
+    }
+    /// Alle Orte, von denen sie spricht
+    fn spots(&self) -> &[[f32; 2]] {
+        match self {
+            Wish::Build { at, .. } | Wish::DemolishRoad { at } => std::slice::from_ref(at),
+            Wish::Send { to, .. } => std::slice::from_ref(to),
+            Wish::Road { points: all, .. } | Wish::Zone { area: all, .. } => all,
+            _ => &[],
+        }
+    }
     /// Die Angaben dazu, für Skripte
     pub fn args(&self) -> Value {
         match serde_json::to_value(self) {
@@ -71,21 +124,37 @@ impl Wish {
         }
     }
 }
+/// Der wievielte so heißt. Der Name kommt von draußen und kann lang sein
+fn named<'a>(mut all: impl Iterator<Item = &'a String>, what: &str, name: &str) -> Result<usize> {
+    let k = all.position(|a| a == name);
+    k.with_context(|| format!("there is no [{what}.{}]", name.chars().take(40).collect::<String>()))
+}
 impl Sim {
+    /// Gibt es, wovon die Bitte spricht? Erst dann wird ein Skript gefragt: Es darf sich auf seine Namen verlassen
+    pub fn knows(&self, w: &Wish) -> Result<()> {
+        ensure!(w.spots().iter().flatten().all(|v| v.is_finite()), "this is no place");
+        if matches!(w, Wish::Road { .. } | Wish::Zone { .. }) {
+            let n = w.spots().len();
+            ensure!((2..=POINTS).contains(&n), "a street or area takes 2 to {POINTS} points");
+        }
+        let town = self.town.as_ref();
+        let list = || town.context("this simulation has no town");
+        let found = match w {
+            Wish::Build { kind, .. } => named(list()?.list.works.iter().map(|w| &w.name), "building", kind),
+            Wish::Road { kind, .. } => named(list()?.roads.names.iter(), "road", kind),
+            Wish::Zone { kind: Some(k), .. } => named(list()?.list.zones.iter().map(|z| &z.0), "zone", k),
+            _ => Ok(0),
+        };
+        found.map(|_| ())
+    }
     /// Tun, worum jemand bat. Der Fehler sagt, warum es nicht geht
     pub fn grant(&mut self, w: &Wish) -> Result<()> {
+        self.knows(w)?;
         let g = self.stage.ground;
-        // Zahlen kommen von draußen: Weit außerhalb ist außerhalb, und keine Zahl ist keine
+        // Zahlen kommen von draußen: Weit außerhalb ist außerhalb
         let edge = Vec2::splat(g.cell * 4.0);
-        let on = |p: &[f32; 2]| {
-            let p = Vec2::from(*p);
-            ensure!(p.is_finite(), "this is no place");
-            Ok(p.clamp(g.from - edge, g.to() + edge))
-        };
-        let line = |all: &[[f32; 2]]| {
-            ensure!((2..=POINTS).contains(&all.len()), "a street or area takes 2 to {POINTS} points");
-            all.iter().map(on).collect::<Result<Vec<Vec2>>>()
-        };
+        let on = |p: &[f32; 2]| Vec2::from(*p).clamp(g.from - edge, g.to() + edge);
+        let line = |all: &[[f32; 2]]| all.iter().map(on).collect::<Vec<Vec2>>();
         match w {
             Wish::Again => return Ok(()),
             Wish::Speed(v) => {
@@ -98,7 +167,7 @@ impl Sim {
                 return Ok(());
             }
             Wish::Send { ids, to } => {
-                let to = on(to)?;
+                let to = on(to);
                 return self.told(ids).into_iter().try_for_each(|(t, rows)| self.send(t, &rows, to));
             }
             Wish::Halt { ids } => {
@@ -111,9 +180,9 @@ impl Sim {
         let Some(t) = &mut self.town else { bail!("this simulation has no town") };
         match w {
             Wish::Build { kind, at, yaw } => {
-                let k = t.list.works.iter().position(|w| w.name == *kind);
+                let k = named(t.list.works.iter().map(|w| &w.name), "building", kind)?;
                 let yaw = if yaw.is_finite() { yaw % 360.0 } else { 0.0 };
-                t.build(s, k.with_context(|| format!("there is no [building.{kind}]"))?, on(at)?, yaw)?;
+                t.build(s, k, on(at), yaw)?;
             }
             Wish::Demolish { id } => {
                 let (table, id) = ((id >> 32) as usize, Id(*id as u32));
@@ -121,24 +190,20 @@ impl Sim {
                 t.demolish(s, id)?;
             }
             Wish::Road { kind, points } => {
-                let k = t.roads.names.iter().position(|n| n == kind);
-                let k = k.with_context(|| format!("there is no [road.{kind}]"))?;
-                let p = line(points)?;
+                let k = named(t.roads.names.iter(), "road", kind)?;
+                let p = line(points);
                 let long: f32 = p.windows(2).map(|e| e[0].distance(e[1])).sum();
                 ensure!(long < (g.to() - g.from).element_sum() * 2.0, "too long for one street");
                 t.road(s, k, &p)?;
             }
             Wish::DemolishRoad { at } => {
-                let hit = t.roads.nearest(on(at)?, 8.0).context("there is no street here")?;
+                let hit = t.roads.nearest(on(at), 8.0).context("there is no street here")?;
                 t.demolish_road(s, hit.spot.seg)?;
             }
             Wish::Zone { kind, area } => {
-                let find = |n: &String| {
-                    let k = t.list.zones.iter().position(|z| z.0 == *n);
-                    k.with_context(|| format!("there is no [zone.{n}]"))
-                };
+                let find = |n: &String| named(t.list.zones.iter().map(|z| &z.0), "zone", n);
                 let k = kind.as_ref().map(find).transpose()?;
-                t.mark(s, k, &line(area)?);
+                t.mark(s, k, &line(area));
             }
             Wish::Undo => ensure!(t.undo(s)?, "there is nothing to undo"),
             Wish::Redo => ensure!(t.redo(s)?, "there is nothing to redo"),
@@ -171,10 +236,20 @@ mod tests {
             Wish::Send { ids: vec![4 << 32 | 77], to: [0.0, 3.0] },
         ];
         for w in all {
-            let b = serde_json::to_vec(&w).unwrap();
-            assert_eq!(serde_json::from_slice::<Wish>(&b).unwrap(), w);
+            let b = w.pack().unwrap();
+            assert_eq!((b.len(), Wish::open(&b[0]).unwrap()), (1, w.clone()));
             assert!(ASKS.contains(&w.what()));
         }
+        // Ein Heer passt in keine einzelne Nachricht
+        let w = Wish::Send { ids: (0..5500).map(|k| 9 << 32 | k << 10 | 1).collect(), to: [1.0, 2.0] };
+        let mut all = w.pack().unwrap().into_iter().map(|b| Wish::open(&b).unwrap());
+        let mut first = all.next().unwrap();
+        assert!(all.all(|n| first.join(&n)) && first == w);
+        assert!(!first.join(&Wish::Send { ids: vec![1], to: [1.0, 2.5] }) && !first.join(&Wish::Undo));
+        // Was drüben niemand lesen könnte
+        let at = [f32::NAN, 0.0];
+        assert!(Wish::Build { kind: "mill".into(), at, yaw: 0.0 }.pack().is_err());
+        assert!(Wish::Build { kind: "m".repeat(20_000), at: [0.0; 2], yaw: 0.0 }.pack().is_err());
         assert_eq!(Wish::Demolish { id: 9 }.args()["id"], 9);
         assert_eq!((Wish::Undo.args(), Wish::Again.what()), (Value::Null, ""));
     }

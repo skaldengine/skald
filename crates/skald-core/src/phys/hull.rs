@@ -154,6 +154,14 @@ impl Phys {
         self.hulls.insert(id, hull);
         Ok(())
     }
+    /// Hat ein Skript, das Netz oder ein Spielstand das Boot umgesetzt, kommt sein Rumpf mit
+    pub fn berth(&mut self, id: u32, p: Vec3, q: Quat) {
+        let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get(*h)) else { return };
+        let r = b.rotation();
+        if g(b.translation()) != p || Quat::from_xyzw(r.x, r.y, r.z, r.w) != q {
+            self.put(id, p, q, false);
+        }
+    }
     /// Steuer eines Boots, `None` wenn das Ding keines ist
     pub fn helm(&mut self, id: u32) -> Option<&mut Helm> {
         self.hulls.get_mut(&id)?.boat.as_mut().map(|b| &mut b.1)

@@ -19,15 +19,27 @@ pub fn sun(file: &Source) -> Option<Lamp> {
 }
 /// Zeilen für das Prefab oder die Szene, eine `[[light]]` je Lampe, ohne die Sonne
 pub fn text(file: &Source, notes: &mut BTreeSet<String>) -> Result<String> {
+    let mut t = String::new();
+    all(file, notes).iter().try_for_each(|l| lamp(l, file, &mut t))?;
+    Ok(t)
+}
+pub fn all(file: &Source, notes: &mut BTreeSet<String>) -> Vec<Lamp> {
     let mut all = file.doc.lamps(&file.nodes);
     all.retain(|l| l.shape != Shape::Far);
     if all.len() > MOST {
         notes.insert(format!("Only the first {MOST} of {} lamps are taken", all.len()));
         all.truncate(MOST);
     }
+    all
+}
+pub fn name(l: &Lamp) -> String {
+    Some(super::slug(&l.name)).filter(|n| !n.is_empty()).unwrap_or("lamp".into())
+}
+/// Eine Lampe, die sich mit ihrem Ding bewegt: `light = { … }`
+pub fn carried(l: &Lamp, i: &Source) -> Result<String> {
     let mut t = String::new();
-    all.iter().try_for_each(|l| lamp(l, file, &mut t))?;
-    Ok(t)
+    keys(&Lamp { pos: Vec3::ZERO, ..l.clone() }, i, &mut t)?;
+    Ok(format!("light = {{ {} }}\n", t.trim_end().replace('\n', ", ")))
 }
 /// Bei einer Figur bleiben sie weg
 pub fn leave(file: &Source, i: &mut Import) {
@@ -36,11 +48,13 @@ pub fn leave(file: &Source, i: &mut Import) {
             .insert("The lamps of the file are left out, a character carries an entity with a `light` instead".into());
     }
 }
-fn lamp(l: &Lamp, i: &Source, t: &mut String) -> Result<()> {
+pub fn lamp(l: &Lamp, i: &Source, t: &mut String) -> Result<()> {
+    writeln!(t, "\n[[light]]\nname = \"{}\"", name(l))?;
+    keys(l, i, t)
+}
+fn keys(l: &Lamp, i: &Source, t: &mut String) -> Result<()> {
     let spot = if let Shape::Spot(cone) = l.shape { Some(cone) } else { None };
     let at = |v: Vec3| list(&v.to_array());
-    let own = Some(super::slug(&l.name)).filter(|n| !n.is_empty()).unwrap_or("lamp".into());
-    writeln!(t, "\n[[light]]\nname = \"{own}\"")?;
     if spot.is_some() {
         writeln!(t, "kind = \"spot\"\ndir = {}", at(i.base.transform_vector3(l.dir).normalize_or(Vec3::NEG_Y)))?;
     }

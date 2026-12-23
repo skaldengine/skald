@@ -1,7 +1,7 @@
 //! Der Spiegel wird zur Welt: hinstellen, was der Server kennt, und fortnehmen, was es dort nicht mehr gibt.
 use super::super::{
     Net,
-    stage::{Name, thing_of, zone_of},
+    stage::{Heft, Name, thing_of, zone_of},
 };
 use crate::world::World;
 use glam::Vec3;
@@ -24,6 +24,7 @@ impl Net {
     fn bury_one(&mut self, w: &mut World, name: u32) {
         if let Some(id) = thing_of(w, name) {
             self.stage.forget(id);
+            self.stage.far.remove(&id);
             w.remove(id);
         }
     }
@@ -37,6 +38,7 @@ impl Net {
                 if let Some(f) = self.role.follow() {
                     f.waiting.append(&mut f.away);
                 }
+                self.stage.tidy_far(w);
                 self.mark_zone(zone);
                 continue;
             }
@@ -73,11 +75,16 @@ impl Net {
             if f.mirror.get(net).is_some_and(|c| c.birth == birth) {
                 continue;
             }
-            self.stage.forget(ent);
+            // War es verborgen, stünde es sonst bei seiner Rückkehr da wie Luft
+            self.stage.veil(w, ent, false);
+            let heft = self.stage.forget(ent).map_or(Heft::default(), |l| l.heft);
             match birth {
                 Birth::Made(_) => w.remove(ent),
                 // Nur zu weit weg
-                _ => self.stage.hide(w, ent),
+                _ => {
+                    self.stage.far.insert(ent, heft);
+                    self.stage.hide(w, ent);
+                }
             }
         }
         f.waiting.extend(f.mirror.came.drain(..));
@@ -114,13 +121,15 @@ impl Net {
             }
             // Zerbrach es, bevor es hier ankam?
             f.hurts.extend(f.scars.get(&Name::Net(net)).cloned());
-            let mass = rest(w, ent);
-            self.stage.live.entry(ent).and_modify(|l| l.mass = mass);
+            let new = rest(w, ent);
+            // Wer schon einmal da war, steht seitdem still. Sein Gewicht ist das von damals
+            let heft = self.stage.far.remove(&ent).unwrap_or(new);
+            self.stage.live.entry(ent).and_modify(|l| l.heft = heft);
         }
     }
 }
-/// Einen losen Körper stilllegen: Hier bewegt ihn nur der Server. Rückgabe: was er wog
-fn rest(w: &mut World, ent: u32) -> f32 {
+/// Einen losen Körper stilllegen: Hier bewegt ihn nur der Server. Rückgabe: wie er davor war
+fn rest(w: &mut World, ent: u32) -> Heft {
     if let Some(v) = w.car_mut(ent) {
         v.led = true;
     }
@@ -129,12 +138,13 @@ fn rest(w: &mut World, ent: u32) -> f32 {
     if mass > 0.0 {
         weigh(w, ent, 0.0);
     }
+    let mut falls = 0.0;
     if let Some(e) = w.get_mut(ent) {
         e.visible = true;
         // Ob es fällt, sagt dort der Server
-        e.falls = 0.0;
+        falls = std::mem::take(&mut e.falls);
     }
-    mass
+    Heft { mass, falls }
 }
 /// Einem Körper eine andere Masse geben, 0 = er steht fest
 pub fn weigh(w: &mut World, ent: u32, mass: f32) {

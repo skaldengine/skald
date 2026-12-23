@@ -7,7 +7,10 @@
 //! Satz, der sagt, was nicht stimmt.
 mod fbx;
 pub mod gltf;
+mod godot;
 pub mod picture;
+mod project;
+mod unity;
 
 use anyhow::{Context, Result, bail, ensure};
 use std::path::Path;
@@ -17,10 +20,23 @@ pub const MODELS: [&str; 5] = ["glb", "gltf", "vrm", "fbx", "obj"];
 /// Endungen von Dateien, in denen nur Bewegungen stehen. `.vrma` ist ein glTF, `.bvh` liest `skald import` selbst
 pub const MOTIONS: [&str; 2] = ["bvh", "vrma"];
 
-/// Ein Modell öffnen, gleich in welchem Format
+/// Endungen der Szenen anderer Engines, die [`open`] liest
+pub const SCENES: [&str; 3] = ["tscn", "unity", "prefab"];
+
+/// Ein Modell oder eine Szene öffnen, gleich in welchem Format
 pub fn open(path: &Path) -> Result<gltf::Doc> {
-    let end = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    match end.as_str() {
+    match ending(path).as_str() {
+        "tscn" => godot::open(path),
+        "unity" | "prefab" => unity::open(path),
+        _ => open_model(path),
+    }
+}
+fn ending(path: &Path) -> String {
+    path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
+}
+/// Nur Modelle. Aus ihnen besteht eine Szene, und so kann keine Szene sich selbst enthalten
+fn open_model(path: &Path) -> Result<gltf::Doc> {
+    match ending(path).as_str() {
         "glb" | "gltf" | "vrm" | "vrma" => gltf::Doc::open(path),
         "fbx" => fbx::open(path),
         "obj" => fbx::obj::open(path),

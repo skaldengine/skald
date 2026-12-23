@@ -57,11 +57,16 @@ impl Net {
     /// Der Server ist weg: Was hier steht, gehört jetzt diesem Programm
     pub(super) fn inherit(&mut self, w: &mut World) {
         let Some(Orphan { kinds, heir }) = self.orphan.take() else { return };
-        for (ent, l) in &self.stage.live {
-            w.lead2(*ent, false);
-            w.car_back(*ent, false);
-            if l.mass > 0.0 && w.get(*ent).is_some_and(|e| e.char.is_none()) {
-                weigh(w, *ent, l.mass);
+        // Auch was zuletzt zu fern war, um davon zu hören
+        let far = std::mem::take(&mut self.stage.far);
+        for (ent, h) in self.stage.live.iter().map(|(ent, l)| (*ent, l.heft)).chain(far) {
+            w.lead2(ent, false);
+            w.car_back(ent, false);
+            if h.mass > 0.0 && w.get(ent).is_some_and(|e| e.char.is_none()) {
+                weigh(w, ent, h.mass);
+            }
+            if let Some(e) = w.get_mut(ent).filter(|_| h.falls > 0.0) {
+                e.falls = h.falls;
             }
         }
         self.stage.unhide(w);

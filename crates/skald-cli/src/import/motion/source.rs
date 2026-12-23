@@ -15,7 +15,7 @@ pub struct Source {
     pub frames: Vec<Vec<Place>>,
 }
 /// Längste Aufnahme in Sekunden
-const LONGEST: f32 = 3600.0;
+pub const LONGEST: f32 = 3600.0;
 
 impl Source {
     pub fn check(&self) -> Result<()> {
