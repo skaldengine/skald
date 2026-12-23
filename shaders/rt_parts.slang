@@ -8,6 +8,7 @@
 #include "math.slang"
 #include "noise.slang"
 #include "rays.slang"
+#include "roof.slang"
 #include "rt_face.slang"
 #include "sky.slang"
 #include "trace.slang"
@@ -104,6 +105,12 @@ float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float t;
     float3 c = seen(f, s.o, d, reach, .08, 0, r, t);
     return float4(limit(c, f, 12), t);
+}
+/// Lohnt ein Spiegelstrahl? Im Regen glänzt alles ein wenig: Unter freiem Himmel bekommen ihn dann nur Pfützen und
+/// glatte Filme, sonst kostet jeder nasse Fels einen
+bool mirrors(Frame* f, Lit s) {
+    if (s.mt.x >= f->reach.z) return false;
+    return f->air->wet <= .01 || s.mt.x < f->reach.z * (1 - .45 * f->air->wet) || open_sky(f, s.p + s.n * .05) < .5;
 }
 float3 mirror_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float3 t, b;

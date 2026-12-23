@@ -33,7 +33,7 @@ void light_at(uint3 id) {
     } else
         diff += plain_light(f, s.n);
     // Spiegelungen: nur wo man sie sieht
-    if (pc.quality > 0 && s.mt.x < f->reach.z)
+    if (pc.quality > 0 && mirrors(f, s))
         spec += mirror_ray(f, s, blue2(f, id.xy, 3), f->reach.y, r);
     else
         spec += plain_mirror(f, s, diff);

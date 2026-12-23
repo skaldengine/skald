@@ -149,6 +149,7 @@ def scheinwerfer():
     birne = bogen([(0.0085, -0.080), (0.010, -0.072), (0.0135, -0.052), (0.010, -0.038), (0, -0.034)], 6)
     fassung = bogen([(0, -0.088, 1), (0.012, -0.088, 1), (0.012, -0.074, 1), (0, -0.074, 1)], 2)
     glut = bogen([(0, -0.056), (0.0016, -0.055), (0.0016, -0.051), (0, -0.050)], 3)
+    knauf = [(0, -0.17, 1), (0.045, -0.17, 1), (0.04, -0.16), (0.012, -0.145), (0.011, -0.095), (0, -0.09)]
     dreh = drehung(x=-90)
     teile = [
         drehen("glas_lack", sparsam(np.r_[schale, [[0.100, 0.012]], schale[::-1] * [0.955, 0.955]]), 72),
@@ -158,7 +159,7 @@ def scheinwerfer():
         drehen("glas_messing", fassung, 24),
         drehen("glas_faden", glut, 12),
         streuglas(R),
-        bewegt(drehen("glas_lack", bogen([(0, -0.17, 1), (0.045, -0.17, 1), (0.04, -0.16), (0.012, -0.145), (0.011, -0.095), (0, -0.09)], 5), 32), dreh=drehung(x=90)),
+        bewegt(drehen("glas_lack", bogen(knauf, 5), 32), dreh=drehung(x=90)),
     ]
     schreiben("scheinwerfer", [bewegt(t, dreh=dreh) for t in teile])
 

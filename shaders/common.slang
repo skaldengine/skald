@@ -30,7 +30,6 @@ float tex_size(uint id) {
 }
 /// Stufe, in der die Textur etwa so viele Punkte breit ist
 float tex_level(uint id, float px) { return max(0, log2(tex_size(id) / px)); }
-
 #include "common_clear.slang"
 struct Vertex {
     float3 pos;
@@ -286,16 +285,9 @@ struct Frame {
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
     uint damp_map; // Nässe, die bewegtes Wasser zurücklässt, siehe water_live.slang
     float4 damp_area; // Ecke x, z, 1/Kante, Nullpunkt der Höhen
-    uint glass_n; // durchsichtige Dinge in clear_world, 0 = keine
-    uint glass_tint; // Farbe der Sonne hinter Glas, oder NONE
-    uint glass_depth; // Abstand der vordersten Glasfläche, oder NONE
-    uint decals_n;
-    Decal* decals;
-    uint glass_mask; // wie viel ein Bildpunkt vom Glas statt vom Dahinter zeigt, gilt mit glass_depth
-    uint pad_g;
+    CLEAR_FRAME // siehe common_clear.slang
     Lamps* lamps; // siehe lamp_types.slang
     uint2 pad_l;
-    uint64_t clear_world, decal_world; // Welten für Strahlen: nur Durchsichtiges, nur Aufkleber
     // Was der Spieler sich leistet, siehe crates/skald-render/src/quality
     uint4 rays; // ein Strahl je so viele Punkte für Sonne, Indirektes, Spiegelungen (0 = keiner); Proben je Strahl
     float4 reach; // wie weit Indirektes und Spiegelungen reichen (m), bis zu welcher Rauheit gespiegelt wird
