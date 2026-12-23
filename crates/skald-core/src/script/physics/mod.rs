@@ -1,6 +1,7 @@
 //! Gelenke, Seile, Räume, Stoffe, Druckwellen und Fragen an die Physik: `world:joint{…}`, `world:overlap{…}`.
 mod body;
 mod cloth;
+mod rays;
 mod slide;
 mod things;
 
@@ -157,6 +158,15 @@ pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
         id.map(|id| lua.create_userdata(VehicleU(id))).transpose()
     });
     m.add_method("cloth", |lua, _, t: Table| cloth::hang(lua, &t));
+    // Klinge von a nach b durch Seile und Stoffe. Antwort: so viele Gelenke und Dreiecke sind durchtrennt
+    m.add_method("slash", |lua, _, (a, b, r): (V3, V3, Option<f32>)| {
+        let r = r.unwrap_or(0.03);
+        with(lua, |w| {
+            // Weiche Körper sind innen gefüllt, ein Schnitt in die Haut wäre nur ein Loch
+            let thin = w.cloths.list.values_mut().filter(|c| !c.weave.desc.solid);
+            (w.phys.cut_ropes(a.0, b.0, r), thin.map(|c| c.slash(a.0, b.0, r)).sum::<usize>())
+        })
+    });
     m.add_method("blast", |lua, _, t: Table| {
         let b: Blast = lua.from_value(Value::Table(t))?;
         with(lua, |w| w.blast(&b))
@@ -180,6 +190,7 @@ pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
         ids.dedup();
         ids.into_iter().filter(|i| *i != 0 && !is_plant(*i)).map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
+    m.add_method("rays", |lua, _, a: (Value, Vec<V3>, Option<f32>, Option<Table>)| rays::rays(lua, a));
     m.add_method("sweep", |lua, _, t: Table| {
         let t = ends(lua, &t, &[])?;
         let ignore = ignored(&t)?;

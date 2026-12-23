@@ -1,5 +1,6 @@
 //! Gelenke zwischen losen Körpern, festen Dingen, Knochen und der Welt. Sie haben Motoren und können reißen.
 mod apart;
+mod chain;
 #[cfg(test)]
 mod tests;
 
@@ -28,6 +29,8 @@ pub struct Link {
     pub(in crate::phys) joint: ImpulseJointHandle,
     /// Bruchstück, an dem dieses Ende jetzt hängt, für `a` und `b`
     pub(in crate::phys) chip: [Option<ColliderHandle>; 2],
+    /// Glied eines Seils, dazu das Gelenk, das dessen Enden zusammenhält, 0 = keines
+    rope: Option<u32>,
     /// 0 = reißt nie
     pub strength: f32,
     /// Zug im letzten Schritt, N
@@ -153,7 +156,7 @@ impl Phys {
         if apart {
             self.part(a.id, b.id);
         }
-        let link = Link { name, a, b, kind, apart, joint, chip: [None; 2], strength, force: 0.0 };
+        let link = Link { name, a, b, kind, apart, joint, chip: [None; 2], rope: None, strength, force: 0.0 };
         self.joints.list.insert(id, link);
         if d.target.is_some() || d.speed.is_some() {
             let k = if kind == Kind::Turn { 1f32.to_radians() } else { 1.0 };
@@ -230,19 +233,26 @@ impl Phys {
         self.joints.list.iter().find(|(_, l)| l.name == name).map(|(id, _)| *id)
     }
     pub fn unjoin(&mut self, id: u32) {
-        if let Some(l) = self.joints.list.remove(&id) {
-            self.w.remove_impulse_joint(l.joint);
-            self.recount();
-        }
+        let Some(l) = self.joints.list.remove(&id) else { return };
+        self.w.remove_impulse_joint(l.joint);
+        self.recount();
+        self.part_rope(l.rope);
     }
     /// Gelenke, deren Körper es nicht mehr gibt, vergessen
     pub(super) fn sweep_joints(&mut self) {
         let j = &self.w.impulse_joints;
-        let n = self.joints.list.len();
-        self.joints.list.retain(|_, l| j.contains(l.joint));
-        if self.joints.list.len() < n {
+        let mut gone = vec![];
+        self.joints.list.retain(|_, l| {
+            let here = j.contains(l.joint);
+            if !here {
+                gone.push(l.rope);
+            }
+            here
+        });
+        if !gone.is_empty() {
             self.recount();
         }
+        gone.into_iter().for_each(|r| self.part_rope(r));
         let used: std::collections::BTreeSet<End> = self.joints.list.values().flat_map(|l| [l.a, l.b]).collect();
         for e in self.joints.pegs.keys().filter(|e| !used.contains(e)).copied().collect::<Vec<_>>() {
             self.w.remove_body(self.joints.pegs.remove(&e).unwrap());

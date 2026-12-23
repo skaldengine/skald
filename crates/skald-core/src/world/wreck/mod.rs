@@ -4,8 +4,10 @@ mod crack;
 mod debris;
 mod load;
 mod start;
+mod tape;
 
 pub use crack::Smash;
+pub use tape::{Block, Lie};
 
 use crate::phys::Shells;
 use glam::{Mat4, Quat, Vec3};
@@ -94,7 +96,7 @@ struct Grip {
 }
 fn grip(s: &Shards) -> Grip {
     let (tough, pull, reach) = match s.kind {
-        Stuff::Stone => (2600.0, 26e3, 0.24),
+        Stuff::Block => (2600.0, 26e3, 0.24),
         Stuff::Wood => (7500.0, 260e3, 0.3),
         Stuff::Clay => (1300.0, 90e3, 0.7),
         Stuff::Glass => (500.0, 70e3, 1.1),

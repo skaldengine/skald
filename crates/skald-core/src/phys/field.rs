@@ -32,19 +32,24 @@ impl Phys {
             let near = |p: Vec3| at.map_or(1.0, |a| 3.0 * (-(p.distance_squared(a)) / 0.09).exp());
             return self.shove_flesh(id, |p| j / m * near(p));
         }
-        if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
+        let Some(h) = self.bodies.get(&id).copied() else { return };
+        self.free_far(h);
+        if let Some(b) = self.w.bodies.get_mut(h) {
             let at = at.map_or(b.center_of_mass(), v);
             b.apply_impulse_at_point(v(j), at, true);
         }
     }
     /// Druckwelle auf alle losen Körper
     pub fn blast(&mut self, w: &Blast) {
-        let PhysicsWorld { bodies, colliders, .. } = &mut self.w;
-        for (_, b) in bodies.iter_mut().filter(|b| b.1.is_dynamic()) {
+        let (PhysicsWorld { bodies, colliders, .. }, still) = (&mut self.w, &mut self.still);
+        for (h, b) in bodies.iter_mut().filter(|b| b.1.is_dynamic()) {
             let at = g(b.center_of_mass());
             let (p, dir) = w.at(at);
             if p <= 0.0 {
                 continue;
+            }
+            if let Some(s) = still.remove(&h.into_raw_parts()) {
+                s.free(b);
             }
             let dv = (p * area(b, colliders).min(2.0) / b.mass().max(1e-3)).min(45.0);
             // Außermittig getroffen dreht es sich. Fest aus dem Ort berechnet, damit jeder Lauf gleich ist

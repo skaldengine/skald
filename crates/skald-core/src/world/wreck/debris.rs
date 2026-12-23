@@ -7,9 +7,10 @@ use crate::{
     world::{AudioCmd, Event, Ring, Stir, World},
 };
 use glam::Vec3;
+use rapier3d::prelude::RigidBodyHandle;
 
 /// So lange dauert das Verschwinden
-const FADE: f32 = 1.6;
+pub(super) const FADE: f32 = 1.6;
 /// Größere Klumpen bleiben liegen, kg
 const KEEP: f32 = 160.0;
 
@@ -20,6 +21,10 @@ impl Wrecks {
         for l in w.clumps.iter_mut().filter(|l| !l.fixed && !l.dead && l.wait == 1.0) {
             l.wait = if d.debris_time > 0.0 { d.debris_time * rng.range(0.6, 1.5) } else { f32::MAX };
         }
+    }
+    /// Körper aller losen Klumpen
+    pub fn bodies(&self) -> impl Iterator<Item = RigidBodyHandle> {
+        self.list.values().flat_map(|w| &w.clumps).filter(|l| !l.fixed && !l.dead).map(|l| l.body)
     }
     /// Zahl der losen Klumpen
     pub fn loose(&self) -> usize {

@@ -5,16 +5,19 @@ use crate::{
     scene::ColliderDesc,
     world::{CHAR, LOOSE, World},
 };
-use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
-use std::collections::{BTreeMap, HashSet};
+use glam::{IVec2, Quat, Vec2, Vec3Swizzles};
+use std::{
+    collections::{BTreeMap, HashSet},
+    sync::Arc,
+};
 
 /// Kante eines Felds
 const EDGE: f32 = 16.0;
 /// So nah an einem Feld muss etwas sein, damit seine Stämme fest werden
 const NEAR: f32 = 10.0;
-/// So viele Sekunden voraus stehen Stämme für Autos bereit
+/// So viele Sekunden sieht ein Auto voraus
 const AHEAD: f32 = 0.4;
-/// So viele Felder kommen in einem Bild dazu
+/// So viele Felder kommen in einem Bild dazu, und noch einmal so viele für jedes Auto
 const PORTION: usize = 2;
 /// Nummern der Stämme beginnen hinter denen aller Dinge
 const FIRST: u32 = 0xC000_0000;
@@ -50,7 +53,7 @@ impl Cell {
 #[derive(Clone)]
 pub struct Rooted {
     trunks: BTreeMap<(i32, i32), Cell>,
-    felled: HashSet<u64>,
+    felled: Arc<HashSet<u64>>,
     next: u32,
     tick: u32,
 }
@@ -89,9 +92,7 @@ impl World {
         let loose =
             |e: &&crate::world::Entity| e.char.is_some() || e.body.as_ref().is_some_and(|b| b.on && b.mass > 0.0);
         let mut new: Vec<(i32, i32)> = vec![];
-        let cars = self.garage.iter().flat_map(|g| g.cars.values());
-        let cars = cars.flat_map(|v| [0.0, AHEAD].map(|t| (v.car.origin() + v.car.s.vel * t).xz()));
-        for p in self.entities.of(CHAR | LOOSE).filter(loose).map(|e| e.pos.xz()).chain(cars) {
+        let mut near = |p: Vec2| {
             for c in cells(p) {
                 match s.trunks.get_mut(&c) {
                     Some(t) => t.seen = s.tick,
@@ -99,8 +100,17 @@ impl World {
                     None => {}
                 }
             }
+        };
+        // Autos zuerst, sie sind schnell da
+        let mut most = PORTION;
+        for v in self.garage.iter().flat_map(|g| g.cars.values()) {
+            let (at, way) = (v.car.s.pos.as_vec3().xz(), v.car.s.vel.xz() * AHEAD);
+            let n = (way.length() / EDGE).ceil();
+            (0..=n as u32).for_each(|k| near(at + way * (k as f32 / n.max(1.0))));
+            most += PORTION;
         }
-        for c in new.into_iter().take(if all { usize::MAX } else { PORTION }) {
+        self.entities.of(CHAR | LOOSE).filter(loose).for_each(|e| near(e.pos.xz()));
+        for c in new.into_iter().take(if all { usize::MAX } else { most }) {
             let cell = self.sprout(s, c);
             s.trunks.insert(c, cell);
         }
@@ -116,10 +126,9 @@ impl World {
         let lo = Vec2::new(c.0 as f32, c.1 as f32) * EDGE;
         let country = s.country.clone();
         let hard = |k: &skald_land::flora::Kind| k.desc.hard();
-        let none = HashSet::new();
-        let felled = if s.felled.is_empty() { &none } else { &s.felled };
+        let felled = s.felled.clone();
         let mut cell = Cell { list: vec![], seen: s.tick };
-        for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, felled) {
+        for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, &felled) {
             let k = &country.flora.kinds[p.kind as usize].desc;
             let model = &k.models[p.model as usize];
             let mesh = k.mesh && self.phys.has_mesh(model);

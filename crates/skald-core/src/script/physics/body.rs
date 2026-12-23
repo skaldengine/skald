@@ -20,6 +20,30 @@ struct GrabOpts {
     force: Option<f32>,
 }
 
+/// `e:nature{ … }`: Was fehlt, bleibt, wie es ist
+#[derive(Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+struct Nature {
+    gravity: Option<f32>,
+    drag: Option<f32>,
+    spin_drag: Option<f32>,
+    lock: Option<Vec<String>>,
+    center: Option<Vec3>,
+    belt: Option<Vec3>,
+}
+impl Nature {
+    fn put(self, d: &mut ColliderDesc) {
+        d.gravity = self.gravity.or(d.gravity);
+        d.drag = self.drag.or(d.drag);
+        d.spin_drag = self.spin_drag.or(d.spin_drag);
+        d.center = self.center.or(d.center);
+        d.belt = self.belt.or(d.belt);
+        if let Some(l) = self.lock {
+            d.lock = l;
+        }
+    }
+}
+
 /// `e.speed`, `e.mass` und was sonst nur lose Körper haben
 pub(in crate::script) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     f.add_field_method_get("speed", |lua, t| with(lua, |w| w.phys.motion(t.0).map(|m| V3(m.0))));
@@ -53,7 +77,12 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         with(lua, |w| w.smash(t.0, &s))
     });
     m.add_method("crumble", |lua, t, ()| with(lua, |w| w.crumble(t.0)));
-    m.add_method("mend", |lua, t, ()| with(lua, |w| w.mend(t.0)));
+    m.add_method("mend", |lua, t, ()| {
+        with(lua, |w| {
+            w.phys.unbend_flesh(t.0);
+            w.mend(t.0)
+        })
+    });
     // Umfallen, sterben, geworfen werden
     m.add_method("fall", |lua, t, o: Option<Table>| {
         let d: FallDesc = table_or(lua, o)?;
@@ -64,7 +93,16 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         attempt(lua, |w| w.knock_limb(t.0, at.0, j.0, secs.unwrap_or(0.35)).map_err(err))
     });
     m.add_method("rise", |lua, t, ()| with(lua, |w| w.get_up(t.0)));
-    m.add_method("stand", |lua, t, ()| with(lua, |w| w.stand(t.0)));
+    // Ohne Zeit sofort, sonst in so vielen Sekunden weich in die laufende Bewegung
+    m.add_method("stand", |lua, t, secs: Option<f32>| {
+        with(lua, |w| match secs.filter(|s| *s > 0.0) {
+            Some(s) => w.recover(t.0, s),
+            None => w.stand(t.0),
+        })
+    });
+    m.add_method("slack", |lua, t, (bone, share): (Option<String>, Option<f32>)| {
+        attempt(lua, |w| w.slacken(t.0, bone.as_deref(), share.unwrap_or(1.0)).map_err(err))
+    });
     // Etwas aus der Hand fallen lassen: Es wird ein loser Körper
     m.add_method("loosen", |lua, t, (d, mass): (Table, f32)| {
         let d: ColliderDesc = lua.from_value(Value::Table(d))?;
@@ -72,6 +110,15 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     });
     // Stoß in Ns an einem Punkt der Welt
     m.add_method("kick", |lua, t, (j, at): (V3, Option<V3>)| with(lua, |w| w.phys.kick(t.0, j.0, at.map(|a| a.0))));
+    // Kraft in N und Drehmoment in Nm, solange sie jedes Bild gerufen werden
+    m.add_method("force", |lua, t, (f, at): (V3, Option<V3>)| {
+        with(lua, |w| w.phys.kick(t.0, f.0 * w.dt, at.map(|a| a.0)))
+    });
+    m.add_method("torque", |lua, t, m: V3| with(lua, |w| w.phys.twist(t.0, m.0 * w.dt)));
+    m.add_method("nature", |lua, t, o: Table| {
+        let n: Nature = lua.from_value(Value::Table(o))?;
+        attempt(lua, |w| w.change_nature(t.0, |d| n.put(d)).map_err(err))
+    });
     m.add_method("grab", |lua, t, (item, o): (Ent, Option<Table>)| {
         let o: GrabOpts = table_or(lua, o)?;
         attempt(lua, |w| {

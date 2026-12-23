@@ -264,6 +264,8 @@ impl World {
             if left == 0 {
                 self.phys.drop_clump(l.body);
                 l.dead = true;
+            } else if mine.len() > stay {
+                self.phys.settle_clump(l.body);
             }
         }
         w.busy = BUSY;

@@ -1,8 +1,11 @@
 //! Bilder zwischen zwei Schritten: Rechnet das Spiel in festen Schritten, zeigt der Bildschirm etwas dazwischen. Vor dem
 //! nächsten Schritt steht alles wieder dort, wo es wirklich ist.
+mod soft;
+
 use super::{Entity, World};
 use glam::{Mat4, Quat, Vec2, Vec3};
 use skald_render::Camera;
+use soft::{Folds, Loose, folds};
 
 /// Weiter bewegt sich in einem Schritt niemand, er ist gesprungen. Meter
 const JUMP: f32 = 1.5;
@@ -22,13 +25,17 @@ impl Pose {
 /// Lage aller bewegten Dinge an einem Schritt
 pub struct Moment {
     all: Vec<Pose>,
+    folds: Folds,
     cam: Camera,
     /// In 2D: Mitte und Zoom
     eye: Option<(Vec2, f32)>,
 }
 /// Was gerade zu sehen ist, und wie es wirklich ist
 pub struct Shown {
-    truth: Moment,
+    truth: Vec<Pose>,
+    home: Camera,
+    middle: Option<(Vec2, f32)>,
+    loose: Loose,
     /// Gezeigte Lagen, um zu merken, ob seitdem jemand anders etwas bewegt hat
     seen: Vec<(u32, (Vec3, Quat, Vec3), Mat4)>,
     cam: (Vec3, Vec3),
@@ -36,16 +43,19 @@ pub struct Shown {
 }
 impl World {
     pub fn moment(&self) -> Moment {
-        Moment { all: self.moving().map(Pose::of).collect(), cam: self.cam, eye: self.eye2() }
+        Moment { all: self.poses(), folds: folds(&self.cloths.list), cam: self.cam, eye: self.eye2() }
+    }
+    fn poses(&self) -> Vec<Pose> {
+        self.moving().map(Pose::of).collect()
     }
     fn eye2(&self) -> Option<(Vec2, f32)> {
         self.flat.as_ref().map(|p| (p.eye.at, p.eye.zoom))
     }
     /// `k`: 0 = wie bei `from`, 1 = wie jetzt. `last`: das Bild davor
     pub fn glide(&mut self, from: &Moment, k: f32, last: Option<&Shown>) -> Shown {
-        let truth = self.moment();
-        let mut seen = Vec::with_capacity(truth.all.len());
-        for now in &truth.all {
+        let (truth, home, middle) = (self.poses(), self.cam, self.eye2());
+        let mut seen = Vec::with_capacity(truth.len());
+        for now in &truth {
             let Some(i) = self.index(now.id) else { continue };
             let e = &mut self.entities[i];
             let old = from.all.binary_search_by_key(&now.id, |p| p.id).ok().map(|k| &from.all[k]);
@@ -75,11 +85,13 @@ impl World {
                 (p.eye.at, p.eye.zoom) = (at.lerp(p.eye.at, k), zoom + (p.eye.zoom - zoom) * k);
             }
         }
-        Shown { truth, seen, cam: (self.cam.pos, self.cam.target), eye: self.eye2() }
+        let loose = self.glide_loose(&from.folds, k, last.map(|l| &l.loose));
+        Shown { truth, home, middle, loose, seen, cam: (self.cam.pos, self.cam.target), eye: self.eye2() }
     }
     /// Alles dorthin, wo es wirklich ist
-    pub fn settle_glide(&mut self, s: &Shown) {
-        for (now, seen) in s.truth.all.iter().zip(&s.seen).filter(|(a, b)| a.id == b.0) {
+    pub fn settle_glide(&mut self, s: &mut Shown) {
+        self.settle_loose(&mut s.loose);
+        for (now, seen) in s.truth.iter().zip(&s.seen).filter(|(a, b)| a.id == b.0) {
             let Some(i) = self.index(now.id) else { continue };
             let e = &mut self.entities[i];
             if (e.pos, e.rot, e.scale) == seen.1 {
@@ -91,10 +103,10 @@ impl World {
             }
         }
         if (self.cam.pos, self.cam.target) == s.cam {
-            self.cam = s.truth.cam;
+            self.cam = s.home;
         }
         if self.eye2() == s.eye
-            && let (Some(p), Some(eye)) = (&mut self.flat, s.truth.eye)
+            && let (Some(p), Some(eye)) = (&mut self.flat, s.middle)
         {
             (p.eye.at, p.eye.zoom) = eye;
         }

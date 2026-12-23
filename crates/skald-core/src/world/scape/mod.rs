@@ -26,7 +26,7 @@ pub struct Scape {
     /// Um diese Stellen liegt es, je Kamera eine
     centers: Vec<Vec2>,
     /// Gefällte und gepflückte Pflanzen
-    pub felled: HashSet<u64>,
+    pub felled: Arc<HashSet<u64>>,
     /// Feste Stämme um die Figuren
     trunks: BTreeMap<(i32, i32), Cell>,
     next: u32,
@@ -44,7 +44,7 @@ impl Scape {
             country,
             scene: SceneDesc::default(),
             centers: vec![],
-            felled: HashSet::new(),
+            felled: Arc::default(),
             trunks: BTreeMap::new(),
             next: 0,
             inside: HashSet::new(),
@@ -84,7 +84,7 @@ impl World {
         let Some(p) = s.country.flora.plant(&s.country.land, id).filter(|_| !s.felled.contains(&id)) else {
             return false;
         };
-        s.felled.insert(id);
+        Arc::make_mut(&mut s.felled).insert(id);
         let trunk = s.trunks.values_mut().find_map(|c| c.take(id));
         if let Some(t) = trunk {
             self.phys.remove(t);
@@ -111,8 +111,8 @@ impl World {
     pub(crate) fn recall_plants(&mut self) {
         let Some(s) = &mut self.scape else { return };
         let list = self.store.get("_felled").and_then(|f| f.get(&s.country.name)).and_then(Value::as_array);
-        s.felled = list.into_iter().flatten().filter_map(Value::as_u64).collect();
-        for id in s.felled.clone() {
+        s.felled = Arc::new(list.into_iter().flatten().filter_map(Value::as_u64).collect());
+        for id in s.felled.iter().copied() {
             if let Some(t) = s.trunks.values_mut().find_map(|c| c.take(id)) {
                 self.phys.remove(t);
             }
