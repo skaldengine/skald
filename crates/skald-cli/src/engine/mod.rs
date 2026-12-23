@@ -171,6 +171,10 @@ impl Engine {
         }
         r
     }
+    /// Steht das Spiel, bis seine neue Szene geladen ist?
+    pub fn is_waiting(&self) -> bool {
+        self.waiting.is_some()
+    }
     /// Neben dem Spiel laden statt davor: für das Fenster
     pub fn gently(&mut self) {
         self.gentle = true;
@@ -198,6 +202,6 @@ impl Engine {
     }
     /// Zeit der Grafikkarte für das letzte Bild (ms)
     pub fn gpu_ms(&self) -> f32 {
-        measure::total(&self.timings())
+        self.gpu.busy_ms()
     }
 }

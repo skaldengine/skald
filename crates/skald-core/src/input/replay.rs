@@ -18,24 +18,32 @@ pub struct Replay {
     pub frames: Vec<Input>,
 }
 impl Replay {
-    pub fn save(&self, p: &Path) -> Result<()> {
-        let mut s = format!("skald-replay 1 {} {}\n", self.seed, self.scene);
-        if !self.store.is_empty() {
-            s += &format!("store {}\n", serde_json::to_string(&self.store)?);
-        }
-        let mut i = 0;
-        loop {
-            for (_, code) in self.evals.iter().filter(|e| e.0 == i) {
-                s += &format!("eval {}\n", serde_json::to_string(code)?);
-            }
-            let Some(&f) = self.frames.get(i) else { break };
+    /// Anfang der Datei: Zufall, Szene und Spielstand
+    pub fn head(&self) -> String {
+        let store = if self.store.is_empty() { String::new() } else { format!("store {}\n", json(&self.store)) };
+        format!("skald-replay 1 {} {}\n{store}", self.seed, self.scene)
+    }
+    /// Die Zeilen der Bilder `from..to` mit allem, was davor eingespielt wurde. Aneinandergehängt ergeben Stücke das
+    /// Ganze.
+    pub fn lines(&self, from: usize, to: usize) -> String {
+        let (mut s, mut i) = (String::new(), from);
+        let to = to.min(self.frames.len());
+        while i < to {
+            self.evals.iter().filter(|e| e.0 == i).for_each(|e| s += &format!("eval {}\n", json(&e.1)));
             // Gleiche Bilder bis zum nächsten eval in einer Zeile
-            let end =
-                self.evals.iter().map(|e| e.0).filter(|k| *k > i).min().unwrap_or(usize::MAX).min(self.frames.len());
+            let f = self.frames[i];
+            let end = self.evals.iter().map(|e| e.0).filter(|k| *k > i).min().unwrap_or(usize::MAX).min(to);
             let n = self.frames[i..end].iter().take_while(|g| **g == f).count();
             s += &format!("{n} {}\n", write_input(&f));
             i += n;
         }
+        s
+    }
+    pub fn save(&self, p: &Path) -> Result<()> {
+        let mut s = self.head() + &self.lines(0, self.frames.len());
+        // Nach dem letzten Bild eingespielt
+        let last = self.evals.iter().filter(|e| e.0 >= self.frames.len());
+        last.for_each(|e| s += &format!("eval {}\n", json(&e.1)));
         if let Some(d) = p.parent() {
             std::fs::create_dir_all(d)?;
         }
@@ -61,6 +69,10 @@ impl Replay {
         }
         Ok(r)
     }
+}
+/// Text und Spielstand lassen sich immer als JSON schreiben
+fn json(v: &impl serde::Serialize) -> String {
+    serde_json::to_string(v).unwrap_or_default()
 }
 /// `dt mx my lx ly Aktionen`
 fn write_input(f: &Input) -> String {
