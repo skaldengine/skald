@@ -88,7 +88,7 @@ pub(super) struct Item {
     pub wait: f32,
     pub length: f32,
     pub leaving: bool,
-    /// Darf nach einem nahtlosen Szenenwechsel noch so lange weiterlaufen
+    /// Darf nach einem Wechsel der Szene oder Zone noch so lange weiterlaufen, bis ihn wieder jemand nennt
     pub left: Option<f32>,
     /// Nummer im Mischer, solange er wirklich gerechnet wird
     pub voice: Option<u32>,
@@ -107,9 +107,6 @@ pub(super) struct Item {
     pub turn: u32,
 }
 impl Item {
-    pub fn is_keyed(&self) -> bool {
-        matches!(self.owner, Owner::Key(_) | Owner::Air(..))
-    }
     pub fn is_key(&self, key: &str) -> bool {
         matches!(&self.owner, Owner::Key(k) | Owner::Air(k, _) if k == key)
     }

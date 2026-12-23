@@ -10,6 +10,7 @@ mod emit;
 mod hear;
 mod item;
 mod music;
+mod pass;
 mod play;
 mod rank;
 mod ready;
@@ -170,9 +171,7 @@ impl Audio {
         self.collect();
         if self.scene != w.scene_name {
             self.scene.clone_from(&w.scene_name);
-            self.emit.clear();
-            self.beds.clear();
-            self.bodies.clear();
+            self.leave_scene();
         }
         self.ear = self.ear.at(w, dt);
         for c in std::mem::take(&mut w.audio) {
@@ -217,9 +216,8 @@ impl Audio {
             AudioCmd::Value { name, value } if value.is_finite() => drop(self.values.insert(name, value)),
             AudioCmd::Value { name, .. } => self.tell(format!("audio:set(\"{name}\") did not get a number")),
             AudioCmd::Music(t) => self.music.tell(t, &self.book, &mut self.board, &mut self.lib, self.tape),
-            AudioCmd::Pass => {
-                self.items.iter_mut().filter(|i| i.is_keyed()).for_each(|i| i.left = Some(1.0));
-            }
+            AudioCmd::Pass { shift, ids } => self.pass(shift, &ids),
+            AudioCmd::Cut => self.cut(),
             AudioCmd::StopAll { fade } => self.silence(fade),
         }
     }

@@ -41,10 +41,7 @@ impl Audio {
             if let Place::On(id, _) = i.place
                 && w.get(id).is_none()
             {
-                i.place = i.at.map_or(Place::Flat, Place::At);
-                if i.looped {
-                    i.leave(0.3);
-                }
+                i.fall_off();
             }
         }
         let over = |i: &Item| (i.leaving && i.level <= 0.0) || (!i.looped && i.voice.is_none() && i.clock > i.last());

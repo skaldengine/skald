@@ -163,7 +163,7 @@ A model that no scene mentions has to be listed under `preload` in `game.toml` b
 
 ### Scene changes
 
-`world:load("cave")` is a cut: the new scene begins from its file, only `store` comes along. Call `world:prepare("cave")` some seconds earlier and there is no waiting.
+`world:load("cave")` is a cut: the new scene begins from its file, only `store` comes along. Loops of the old scene and its script fade out, unless the new one names them within a second. Call `world:prepare("cave")` some seconds earlier and there is no waiting.
 
 With a second argument the change is seamless. The player walks from one scene into the next and sees nothing of it:
 

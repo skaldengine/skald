@@ -191,8 +191,14 @@ pub enum AudioCmd {
         vol: f32,
     },
     VoiceStop,
-    /// Nahtlos in der nächsten Szene: Dauerklänge, die sie nicht bald selbst nennt, blenden aus
-    Pass,
+    /// Nahtlos in der nächsten Szene: Dauerklänge, die sie nicht bald selbst nennt, blenden aus.
+    /// `ids`: alte und neue Nummer der Figuren, die mitkommen
+    Pass {
+        shift: Vec3,
+        ids: Vec<(u32, u32)>,
+    },
+    /// Mit einem Schnitt in der nächsten Szene, sonst wie `Pass`
+    Cut,
     StopAll {
         fade: f32,
     },
