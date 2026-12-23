@@ -3,6 +3,8 @@
 mod astro;
 mod cloud;
 mod dawn;
+mod day;
+mod front;
 mod ground;
 mod light;
 mod soil;
@@ -12,6 +14,7 @@ mod view;
 mod views;
 mod wind;
 
+pub(crate) use day::Day;
 pub use skald_scene::weather::{Lage, OwnDesc, PRESETS, SkyDesc, SoundsDesc, WeatherDesc};
 
 use crate::{
@@ -20,6 +23,7 @@ use crate::{
     world::{MOST, World},
 };
 use anyhow::{Context, Result};
+use front::Clouds;
 use glam::{Vec2, Vec3};
 use skald_render::Soil;
 use std::sync::Arc;
@@ -31,7 +35,11 @@ pub struct Weather {
     /// Wetter vor und hinter der Front
     from: Lage,
     to: Lage,
+    /// Dasselbe für die Wolken am ganzen Himmel
+    clouds: Clouds,
     pub name: String,
+    /// Was ein Skript zuletzt für die ganze Szene gewählt hat, sonst gilt `state`. Kehrt nach einer Gegend zurück
+    pub wish: Option<String>,
     /// Übergang: Fortschritt 0 bis 1 und seine Dauer in Sekunden
     pub mix: f32,
     seconds: f32,
@@ -78,6 +86,7 @@ impl Weather {
         let mut w = Self {
             from: first,
             to: first,
+            clouds: Clouds::new(&first),
             now: first,
             name: d.state.clone(),
             mix: 1.0,
@@ -97,19 +106,21 @@ impl Weather {
     }
     /// Neues Wetter zieht in `seconds` herauf
     pub fn change(&mut self, name: &str, to: Lage, seconds: f32) {
+        self.clouds.turn(&self.to, &to, self.mix);
         (self.from, self.to) = (self.now, to);
         self.name = name.into();
         self.seconds = seconds;
         self.mix = 0.0;
         if seconds <= 0.0 {
             (self.from, self.now, self.mix) = (to, to, 1.0);
+            self.clouds = Clouds::new(&to);
         }
     }
     /// Nach einem nahtlosen Wechsel geht das Wetter weiter, wo es war. Gelände und Lage der neuen Szene bleiben.
     pub fn take_over(&mut self, old: &Weather, shift: Vec3) {
         let soil = self.soil.take();
         let (name, to) = (std::mem::take(&mut self.name), self.to);
-        *self = Weather { soil, ..old.clone() };
+        *self = Weather { soil, wish: None, ..old.clone() };
         self.origin += Vec2::new(shift.x, shift.z);
         self.storm.shift(shift);
         self.views.iter_mut().for_each(|v| v.origin += Vec2::new(shift.x, shift.z));
@@ -131,6 +142,7 @@ impl Weather {
         }
         if self.mix >= 1.0 {
             self.from = self.to;
+            self.clouds = Clouds::new(&self.to);
         }
         self.now = self.from.toward(&self.to, self.mix);
     }
@@ -177,7 +189,13 @@ impl World {
     pub fn set_weather(&mut self, name: &str, seconds: f32) -> Result<()> {
         let to = self.weather_desc()?.find(name)?;
         self.weather.change_all(name, to, seconds);
+        self.weather.wish = Some(name.into());
         Ok(())
+    }
+    /// Lage der Szene dort, wo keine Gegend eine eigene hat
+    pub(crate) fn plain_weather(&self) -> Option<String> {
+        let d = self.scene.weather.as_ref()?;
+        Some(self.weather.wish.clone().unwrap_or_else(|| d.state.clone()))
     }
     pub(crate) fn weather_desc(&self) -> Result<&WeatherDesc> {
         self.scene.weather.as_ref().context("this scene has no [weather] table")

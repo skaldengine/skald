@@ -1,5 +1,5 @@
 //! Ein Ding der Szene nennen: eintippen, aus der Liste nehmen oder die Auswahl einsetzen.
-use super::{form::Change, hints::Hint, schema::Field, text, value};
+use super::{form::Change, hints::Hint, numbers, schema::Field, text};
 use crate::{
     editor::Cx,
     theme::{ROW, icons},
@@ -61,7 +61,7 @@ pub fn point(ui: &mut Ui, cx: &mut Cx, f: &Field, vals: &[Value], same: bool) ->
         out = if named {
             name(ui, cx, vals[0].as_str().unwrap_or_default(), same)
         } else {
-            value::vector(ui, if f.hint == Hint::Point { Hint::Step(0.02, " m") } else { f.hint }, vals)
+            numbers::vector(ui, if f.hint == Hint::Point { Hint::Step(0.02, " m") } else { f.hint }, vals)
         };
     });
     out

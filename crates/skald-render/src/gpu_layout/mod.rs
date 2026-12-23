@@ -29,6 +29,7 @@ fields/store.rs FieldGpu geometry_lists.slang Field
 frame/sieve.rs SieveGpu geometry_lists.slang Sieve
 frame/geometry.rs GeoPush geometry_lists.slang Push
 frame/cards.rs Push cards.slang Push
+frame/cards.rs Save bare.slang Save
 frame/pyramid.rs HzbPush hzb.slang HzbPush
 frame/contact.rs Push contact_trace.slang Push
 frame/lighting.rs Push rt_parts.slang Push

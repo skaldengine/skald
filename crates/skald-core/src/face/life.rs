@@ -77,7 +77,8 @@ impl Life {
             // Schiefe Verteilung: meist bald, selten lange nicht. Beim Reden öfter, manchmal doppelt
             let mean = d.blink * (1.0 + sum.blink).max(0.15) / (1.0 + 0.5 * talk);
             let pause = 0.35 - 0.72 * (1.0 - rng.f() * 0.985).ln();
-            self.wait = if rng.f() < 0.1 { 0.36 } else { (mean * pause).clamp(0.5, mean * 3.5) };
+            // Kein `clamp`: Wer sehr oft blinzelt, hat eine obere Grenze unter der unteren
+            self.wait = if rng.f() < 0.1 { 0.36 } else { (mean * pause).min(mean * 3.5).max(0.5) };
         }
         let Some((t, depth, speed)) = &mut self.blink else { return 0.0 };
         *t += dt / *speed;

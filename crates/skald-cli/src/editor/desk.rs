@@ -13,6 +13,7 @@ use skald_editor::{
     Ask, Editor, Live, Shell,
     egui::{PlatformOutput, RawInput},
     paint::{Canvas, Painter},
+    toast::Tone,
     viewport::Cam,
 };
 use skald_gpu::{Gpu, LOAD, Swapchain};
@@ -110,7 +111,7 @@ impl Desk {
         let (gpu, root, game, scene) = (self.gpu.clone(), self.root.clone(), ed.game.clone(), ed.docs.scene.clone());
         LOAD.begin(0, 1);
         let work = move || {
-            let ahead = Ahead::new(&root, &game, Some(&scene), None)?;
+            let ahead = Ahead::new(&root, &game, Some(&scene), None)?.lenient(true);
             Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX)
         };
         let job = std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(work);
@@ -138,6 +139,12 @@ impl Desk {
             return Ok(());
         };
         self.quit |= self.dev.pump(s)?;
+        // Beim Spielen meldet es play.rs
+        if !self.shell.ed.play.on()
+            && let Some(b) = s.banner.take()
+        {
+            self.shell.ed.toasts.add(Tone::Bad, b);
+        }
         if !self.dev.changed.is_empty() {
             self.changed();
         }
@@ -152,16 +159,23 @@ impl Desk {
         }
         Ok(())
     }
-    /// Dateien sind anders. Szenen, Prefabs, Materialien, Länder und Strecken führt der Editor selbst nach, Bilder in 2D,
-    /// wenn ihr Text bei ihm offen ist
+    /// Dateien sind anders. Was in `own` steht, führt der Editor selbst nach, auch Bilder in 2D, deren Text bei ihm offen
+    /// ist. Für alles andere entsteht die Welt neu
     fn changed(&mut self) {
         let files = std::mem::take(&mut self.dev.changed);
         self.shell.ed.disk_changed();
+        let inside = |p: &PathBuf, d: &str| p.components().any(|c| c.as_os_str() == d);
         let own = |p: &PathBuf| {
-            let inside = |d: &str| p.components().any(|c| c.as_os_str() == d);
-            ["scenes", "prefabs", "materials", "cutscenes", "lands", "tracks"].into_iter().any(inside)
+            ["scenes", "prefabs", "materials", "cutscenes", "lands", "tracks", "effects"]
+                .into_iter()
+                .any(|d| inside(p, d))
                 || p.ends_with("materials.toml")
         };
+        if let Some(s) = self.game.as_ref().filter(|_| files.iter().any(|p| inside(p, "effects")))
+            && let Err(e) = s.e.game.world.borrow_mut().know_effects(&s.e.a)
+        {
+            log::error!("{e:#}");
+        }
         let (docs, play) = (&self.shell.ed.docs.p, self.shell.ed.play.on());
         let picture = |p: &PathBuf| {
             let rel = p.strip_prefix(docs.game()).ok().map(|r| r.to_string_lossy().replace('\\', "/"));
@@ -179,6 +193,7 @@ impl Desk {
         let ed = &mut self.shell.ed;
         ed.docs.p.publish(&e.a);
         ed.enter_world(&e.game.world.borrow());
+        ed.catch_up();
         ed.look.enter(&ed.docs.scene, &e.game.world.borrow());
         let mut s = Session::new(e);
         (s.auto_scale, s.paused) = (false, true);

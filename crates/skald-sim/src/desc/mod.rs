@@ -157,6 +157,9 @@ impl SimDesc {
             let taken = ["cells", "people", "buildings", "carts"].contains(&&n[..]);
             ensure!(!taken, "[kind.{n}]: this name belongs to the engine");
         }
+        for (n, l) in &self.layer {
+            ensure!(l.min <= l.max, "[layer.{n}]: min = {} is larger than max = {}, swap them", l.min, l.max);
+        }
         for (n, r) in &self.recipe {
             self.goods_exist(r.from.keys().chain(r.makes.keys()), &format!("[recipe.{n}]"))?;
             ensure!(r.hours > 0.0, "[recipe.{n}]: hours has to be larger than 0");

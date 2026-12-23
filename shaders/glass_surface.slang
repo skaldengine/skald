@@ -35,7 +35,8 @@ Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid) {
     while (q.Proceed()) {
         if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
         uint id = q.CandidateInstanceID(), prim = q.CandidatePrimitiveIndex();
-        if (is_glass(f, id, prim) || solid_at(f, id, prim, q.CandidateTriangleBarycentrics()))
+        float2 bc = q.CandidateTriangleBarycentrics();
+        if (is_glass(f, id, prim) || solid_at(f, id, prim, bc) && !slips(f, id, bc))
             q.CommitNonOpaqueTriangleHit();
     }
     if (q.CommittedStatus() == COMMITTED_NOTHING) return r;

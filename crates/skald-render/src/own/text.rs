@@ -1,6 +1,6 @@
 //! Quelltexte aus den Shadern eines Spiels bauen. Jeder steht in seinem eigenen Namensraum, davor sagt `#line`, wo er
 //! wirklich steht. Dahinter folgen die Schalter, die der Rest der Engine aufruft.
-use super::{CHECK, Does, Kind, OwnShader, Shelf};
+use super::{Does, Kind, OwnShader, Shelf, prove::CHECK};
 use anyhow::{Result, ensure};
 use skald_gpu::Own;
 use std::collections::BTreeSet;

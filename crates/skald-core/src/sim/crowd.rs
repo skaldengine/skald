@@ -134,10 +134,10 @@ impl Living {
         let reach = models.iter().map(|m: &Dress| w.reach_of(&m.model)).fold(1.0, f32::max);
         Far { crowd: Some(Crowd::new(gaits, models)), steps, reach, ..Default::default() }
     }
-    /// `None`: Er ist nah oder hervorgehoben und bleibt ein Ding. Sonst, ob man ihn noch sieht
-    fn beyond(&self, w: &World, l: &Look, p: Vec3, id: u64) -> Option<bool> {
+    /// `None`: Er ist nah oder hervorgehoben und bleibt ein Ding. Sonst, wie viel von seiner Größe übrig ist, 0 = weg
+    fn beyond(&self, w: &World, l: &Look, p: Vec3, id: u64) -> Option<f32> {
         let d = w.eye_near(p).distance(p);
-        (d > SHADE + STEP && !self.is_marked(id)).then_some(l.desc.far <= 0.0 || d < l.desc.far)
+        (d > SHADE + STEP && !self.is_marked(id)).then(|| l.left(d))
     }
     fn far_kind(&self, w: &World, table: usize, l: &Look, all: &[Steps]) -> Vec<Found> {
         let t = &self.sim.stage.tables[table];
@@ -149,7 +149,8 @@ impl Living {
             }
             let high = |x: f32, z: f32| Vec3::new(x, w.ground(x, z) + l.desc.height, z);
             let b = high(x[r], z[r]);
-            if !self.beyond(w, l, b, super::code(table, t.id(r)))? {
+            let left = self.beyond(w, l, b, super::code(table, t.id(r)))?;
+            if left <= 0.0 {
                 return Some((r as u32, None));
             }
             let a = if moves { high(t.f(WAS_X)[r], t.f(WAS_Z)[r]) } else { b };
@@ -161,7 +162,7 @@ impl Living {
                 (s.idle, ((luck >> 20) as f32 * 0.01 * s.rate, 0.0))
             };
             let yaw = yaw[r] + l.desc.turn;
-            let walker = Walker::new((a, yaw), (b, yaw), Self::size(&l.desc, luck), gait, phase);
+            let walker = Walker::new((a, yaw), (b, yaw), Self::size(&l.desc, luck) * left, gait, phase);
             Some((r as u32, Some(walker.looks(Self::shade(luck), l.tint(luck)))))
         };
         gather(t.rows(), GRAIN, |r, out| out.extend(r.filter_map(one)))
@@ -182,7 +183,8 @@ impl Living {
                 Vec3::new(p.x, y + look.desc.height, p.y)
             };
             let b = high(b);
-            if !self.beyond(w, look, b, super::code(PEOPLE, p.id(r)))? {
+            let left = self.beyond(w, look, b, super::code(PEOPLE, p.id(r)))?;
+            if left <= 0.0 {
                 return Some((r as u32, None));
             }
             let s = self.far.steps[kinds + f.look].get(look.dress(f.luck).unwrap_or(0))?;
@@ -190,7 +192,7 @@ impl Living {
             let (gait, per) = if p.u(DOING)[r] == SHOPS { s.load } else { s.walk };
             let phase = ((here + f.lag()) * per, (there - here) * per);
             let to = |d: Vec2| turn(d) + look.desc.turn;
-            let walker = Walker::new((high(a), to(d)), (b, to(e)), f.size, gait, phase);
+            let walker = Walker::new((high(a), to(d)), (b, to(e)), f.size * left, gait, phase);
             Some((r as u32, Some(walker.looks(Self::shade(f.luck), look.tint(f.luck)))))
         };
         gather(p.rows(), GRAIN, |r, out| out.extend(r.filter_map(one)))

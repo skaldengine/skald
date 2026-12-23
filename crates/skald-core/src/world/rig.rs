@@ -106,8 +106,9 @@ impl World {
         let Some(r) = e.char.as_ref().and_then(|c| c.rig.as_deref()) else { return o.gain };
         let miss = r.contrast - c.abs();
         let dark = -c - r.contrast * 2.2;
-        let step = |old: f32, want: f32, low: f32| (old + want.clamp(-1.0, 1.0) * real * 1.5).clamp(low, r.adapt);
-        [step(o.gain[0], miss, -r.adapt), step(o.gain[1], dark, 0.0)]
+        let most = r.adapt.max(0.0);
+        let step = |old: f32, want: f32, low: f32| (old + want.clamp(-1.0, 1.0) * real * 1.5).clamp(low, most);
+        [step(o.gain[0], miss, -most), step(o.gain[1], dark, 0.0)]
     }
     /// Lampen für alle Figuren mit Führungslicht
     pub(super) fn rig_lights(&self, out: &mut Vec<Lamp>) {

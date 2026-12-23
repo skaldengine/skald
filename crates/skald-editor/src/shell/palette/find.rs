@@ -11,7 +11,6 @@ use crate::{
 use egui::Color32;
 use skald_core::files::Workspace;
 use skald_edit::{Item, Kind as Sort};
-use std::path::Path;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
@@ -71,28 +70,9 @@ pub struct Sources {
 }
 impl Sources {
     pub fn read(root: &Workspace, game: &str) -> Self {
-        let mut files = vec![];
-        texts(&root.game(game), "", &mut files);
-        files.sort();
-        Self { files, pages: crate::manual::headings(&root.engine("docs/en")) }
+        Self { files: crate::find::list(&root.game(game)), pages: crate::manual::headings(&root.engine("docs/en")) }
     }
 }
-fn texts(dir: &Path, at: &str, out: &mut Vec<String>) {
-    // Große Ordner ohne Text, sie bleiben außen vor
-    const SKIP: [&str; 6] = ["models", "textures", "skies", "sounds", "speech", "pictures"];
-    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-        let Ok(name) = e.file_name().into_string() else { continue };
-        let path = if at.is_empty() { name.clone() } else { format!("{at}/{name}") };
-        if e.path().is_dir() {
-            if !SKIP.contains(&name.as_str()) && !name.starts_with('.') {
-                texts(&e.path(), &path, out);
-            }
-        } else if [".toml", ".luau", ".talk"].iter().any(|e| name.ends_with(e)) {
-            out.push(path);
-        }
-    }
-}
-
 struct Bag<'q> {
     q: &'q str,
     all: Vec<(i32, Hit)>,
@@ -157,7 +137,12 @@ pub fn find(cx: &mut Cx, src: &Sources, q: &str, only: Option<Kind>) -> Vec<Hit>
             b.add(if head == title { 10 } else { 0 }, title, h);
         }
     }
-    order(b.all, only.is_none())
+    let mut all = order(b.all, only.is_none());
+    if want(Kind::File) && some && !q.trim().is_empty() {
+        let title = format!("Find \"{}\" in all files", q.trim());
+        all.push(hit(Kind::File, icons::LIST_MAGNIFYING_GLASS, title, Act::Seek("find", q.trim().into())));
+    }
+    all
 }
 /// Arten bleiben beisammen, die mit dem besten Treffer steht oben. Die Anleitung kommt zuletzt: Sie erklärt, statt zu
 /// tun, und ihre Überschriften heißen oft genau wie das Gesuchte

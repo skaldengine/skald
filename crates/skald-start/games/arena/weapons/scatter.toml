@@ -34,6 +34,7 @@ eject = [0.026, 0.036, -0.040]
 hands = ["hand_right", "hand_left"]
 pos = [0.100, -0.145, -0.270]
 aim = [0, -0.0785, -0.230]
+rot = [0.5, 1.5, 0]         # degrees, from the hip: points at the middle
 kick = [0, 0.012, 0.055]
 weight = 1.15
 [sound]

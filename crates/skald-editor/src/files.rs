@@ -28,6 +28,18 @@ pub fn size_text(b: u64) -> String {
     }
 }
 impl crate::Editor {
+    /// Was der Editor selbst bearbeitet, öffnet er selbst. `false`: Dafür hat er keinen Bereich
+    pub fn show_file(&mut self, file: &str) -> bool {
+        if file.starts_with("cutscenes/") {
+            self.open_cut(file);
+            return true;
+        }
+        if let Some(n) = file.strip_prefix("effects/").and_then(|f| f.strip_suffix(".toml")) {
+            self.open_effect(n);
+            return true;
+        }
+        self.open_story(file) || self.open_moves(file) || self.open_clips(file) || self.open_data(file)
+    }
     /// Eine Textdatei des Spiels in dem Programm öffnen, das der Benutzer dafür nimmt. `at`: `scenes/a.toml:12`
     pub fn open_file(&mut self, at: &str) {
         let (file, line) = match at.rsplit_once(':').filter(|(_, n)| n.parse::<u32>().is_ok()) {

@@ -36,7 +36,9 @@ skald play
 
 Every command works on the game you are in. From outside, name its folder: `skald --game path/to/mygame play`. [Which game](cli.md#which-game) explains this, and how several games share a folder.
 
-The same works without a command line: a double click on `skald.exe`, or `skald edit` outside of a game, opens the [window with your projects](editor.md#projects). *New project* there creates the same games.
+For a game in 2D begin with `--kind platformer2d` or `topdown2d`, or [from nothing with your own pictures](2d.md#your-first-2d-game).
+
+The same works without a command line: a double click on `skald.exe`, or `skald edit` outside of a game, opens the [window with your projects](editor.md#projects). *New project* there creates the same games. [Your first game, step by step](editor.md#your-first-game-step-by-step) goes on from there to a finished game.
 
 The new game passes `skald check` and `skald test`. `README.md` in the new folder lists the keys and says what to change first. Good places to start are `scenes/start.toml` (what stands where, light, weather) and `scripts/start.luau` (what happens). `AGENTS.md` tells a coding agent how to work on it.
 

@@ -2,6 +2,9 @@
 # Built-in actions this game has. Those below, walking, pause and the menus come in addition
 only = ["sprint"]
 [[action]]
+name = "sprint"
+pad = ["LeftThumb"]         # LT aims
+[[action]]
 name = "fire"
 label = { en = "Fire", de = "Schießen" }
 keys = ["MouseLeft"]

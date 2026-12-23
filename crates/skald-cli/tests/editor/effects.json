@@ -1,0 +1,8 @@
+[
+  { "settle": 60 },
+  { "run": "effect.new" }, { "wait": 5 }, { "type": "test_rauch" }, { "key": "Enter" }, { "settle": 150 },
+  { "see": "smoke" }, { "see": "Add" }, { "see": "Kind of particle" },
+  { "shot": "cache/editor/test/effects_new.png" },
+  { "run": "effect.try" }, { "wait": 90 },
+  { "shot": "cache/editor/test/effects_scene.png" }
+]

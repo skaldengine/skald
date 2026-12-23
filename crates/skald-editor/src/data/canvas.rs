@@ -89,6 +89,7 @@ pub fn refine(p: &Project, i: &Info, out: &mut [Field]) {
             }
             ("map", "tint") => Maybe(&Color, "[1, 1, 1]"),
             ("map", "rows") => Text,
+            ("map", "texels") => Maybe(&Step(1.0, ""), "16"),
             ("air", "between") => Maybe(&METRES, "[0, 4]"),
             ("link", "at") => Maybe(&METRES, "[0, 0]"),
             ("link", "length") => Maybe(&METRES, "3"),

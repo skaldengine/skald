@@ -75,9 +75,23 @@ impl Pool {
         self.rouse = (k.clamp(0.0, 4.0), (k - s.gain).abs() / seconds.max(1e-3));
         true
     }
+    /// Neben einem See einer Landschaft kann eine Senke tiefer liegen als sein Spiegel: Dort zählt das Ufer
     fn covers(&self, p: Vec2) -> bool {
         let d = p - Vec2::new(self.desc.pos.x, self.desc.pos.z);
-        self.desc.path.is_empty() && (d.abs() * 2.0).cmple(Vec2::from(self.desc.size)).all()
+        self.desc.path.is_empty()
+            && (d.abs() * 2.0).cmple(Vec2::from(self.desc.size)).all()
+            && self.desc.shore.as_ref().is_none_or(|s| s.at(p) < s.margin())
+    }
+    /// Dasselbe Gewässer einer Landschaft, nur um eine andere Kamera gelegt
+    fn follows(&self, d: &WaterDesc) -> bool {
+        d.land && self.desc.land && !d.name.is_empty() && self.desc.name == d.name
+    }
+    /// Seinen Stand übernehmen
+    fn resume(&mut self, o: &Self) {
+        (self.lift, self.goal, self.pace, self.rouse) = (o.lift, o.goal, o.pace, o.rouse);
+        if let (Some(new), Some(old)) = (&mut self.swell, &o.swell) {
+            new.gain = old.gain;
+        }
     }
     /// Spiegel eines Sees oder Meeres an dieser Stelle, wenn hier nichts gerechnet wird
     fn plain(&self, p: Vec2) -> Surface {
@@ -114,8 +128,17 @@ impl Pools {
         }
         let mut old = std::mem::take(&mut self.list);
         for d in &set.list {
-            let known = old.iter().position(|p| p.desc == *d);
-            self.list.push(known.map_or_else(|| Pool::new(d, &set.list), |k| old.swap_remove(k)));
+            let pool = match old.iter().position(|p| p.desc == *d) {
+                Some(k) => old.swap_remove(k),
+                None => {
+                    let mut new = Pool::new(d, &set.list);
+                    if let Some(o) = old.iter().chain(&self.list).find(|o| o.follows(d)) {
+                        new.resume(o);
+                    }
+                    new
+                }
+            };
+            self.list.push(pool);
         }
         self.set = Some(set.clone());
     }
@@ -164,16 +187,19 @@ impl Pools {
     /// Oberfläche, die zu diesem Ort gehört: die nächste darüber, sonst die nächste darunter. Dazu die Nummer des
     /// Gewässers. `None`: Hier ist es trocken.
     pub fn at(&self, set: &WaterSet, p: Vec3) -> Option<(usize, Surface)> {
+        self.among(set, p, |_| true)
+    }
+    /// Dasselbe, aber nur unter den Gewässern, die `counts` gelten lässt
+    pub fn among(&self, set: &WaterSet, p: Vec3, counts: impl Fn(&WaterDesc) -> bool) -> Option<(usize, Surface)> {
         let at = Vec2::new(p.x, p.z);
         let mut best: Option<(f32, usize, Surface)> = None;
         let mut offer = |k: usize, s: Surface| {
-            // Was knapp unter dem Ort liegt, kann ihn noch tragen
-            let far = if s.y >= p.y - 1.0 { (s.y - p.y).abs() } else { 1e3 + p.y - s.y };
+            let far = apart(s.y, p.y);
             if best.as_ref().is_none_or(|b| far < b.0) {
                 best = Some((far, k, s));
             }
         };
-        for (k, q) in self.list.iter().enumerate() {
+        for (k, q) in self.list.iter().enumerate().filter(|q| counts(&q.1.desc)) {
             if let Some(b) = q.basin.as_ref().filter(|b| b.covers(at)) {
                 if b.spans(p.y) {
                     b.surface(at).into_iter().for_each(|s| offer(k, s));
@@ -182,7 +208,7 @@ impl Pools {
                 offer(k, q.plain(at));
             }
         }
-        if let Some((k, v)) = set.river(at) {
+        if let Some((k, v)) = set.river(at).filter(|r| counts(&set.list[r.0])) {
             offer(
                 k,
                 Surface {
@@ -195,4 +221,13 @@ impl Pools {
         }
         best.map(|b| (b.1, b.2))
     }
+    /// Um so viel steht dieses Gewässer einer Landschaft anders als in seiner Datei
+    pub fn lift(&self, name: &str) -> f32 {
+        let own = |q: &&Pool| q.desc.land && !name.is_empty() && q.desc.name == name;
+        self.list.iter().find(own).map_or(0.0, |q| q.lift)
+    }
+}
+/// Wie wenig ein Spiegel in Höhe `y` zu einem Ort in Höhe `p` gehört. Was knapp unter ihm liegt, kann ihn noch tragen
+pub fn apart(y: f32, p: f32) -> f32 {
+    if y >= p - 1.0 { (y - p).abs() } else { 1e3 + p - y }
 }

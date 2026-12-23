@@ -66,9 +66,9 @@ impl Renderer {
         self.passes.0 = Some(Box::new(p));
     }
     /// Beim Start: Die Seite für die erste Szene in `pl` anlegen, siehe [`Self::bare`]. Die Shader für 3D übersetzt danach
-    /// der Aufrufer, die wenigen für 2D sind gleich fertig
-    pub fn begin(&mut self, pl: &mut Pipelines, own: Vec<ShaderFile>, flat: bool) -> Result<()> {
-        self.take_shaders(Some(&mut *pl), &own)?;
+    /// der Aufrufer, die wenigen für 2D sind gleich fertig. `lenient`: siehe [`Self::ready_for`]
+    pub fn begin(&mut self, pl: &mut Pipelines, own: Vec<ShaderFile>, flat: bool, lenient: bool) -> Result<()> {
+        self.take_shaders(Some(&mut *pl), &own, lenient)?;
         if !flat {
             let p = solid(&self.gpu, pl)?;
             self.effects = Some(Effects::new(&self.gpu, pl)?);
@@ -94,20 +94,28 @@ impl Renderer {
     }
     /// Shader des Spiels übersetzen und einsetzen, wenn sie andere sind als bisher. Taugen sie nichts, bleiben die alten.
     /// `pl`: noch nicht eingesetzte Pipelines, sonst die eigenen
-    fn take_shaders(&mut self, pl: Option<&mut Pipelines>, own: &[ShaderFile]) -> Result<()> {
-        let shelf = Shelf::load(own)?;
-        if *self.res.own.shelf == shelf {
+    fn take_shaders(&mut self, pl: Option<&mut Pipelines>, own: &[ShaderFile], lenient: bool) -> Result<()> {
+        let mut shelf = Shelf::load(own);
+        let old = self.res.own.shelf.clone();
+        if *old == shelf {
             return Ok(());
         }
         let running = pl.is_none() && self.is_3d();
         let pl = pl.unwrap_or(&mut self.pipelines);
         // Ein fertiges Spiel wurde beim Bauen geprüft und hat keinen Übersetzer
         if !skald_files::finished() {
-            shelf.prove(pl.paths())?;
+            shelf.sift(pl.paths());
         }
-        let old = pl.set_own(shelf.own()?);
+        if !lenient {
+            // Wer noch nie lief, hält die anderen nicht auf
+            shelf.newly(&old)?;
+        }
+        if *old == shelf {
+            return Ok(());
+        }
+        let before = pl.set_own(shelf.own()?);
         if running && let Err(e) = pl.refresh() {
-            pl.restore_own(old);
+            pl.restore_own(before);
             pl.refresh()?;
             return Err(e);
         }
@@ -115,9 +123,10 @@ impl Renderer {
         Ok(())
     }
     /// Die Seite für eine flache oder eine räumliche Szene, samt den Shadern des Spiels. Alle auf einmal, damit im Spiel
-    /// nichts stockt
-    pub fn ready_for(&mut self, own: Vec<ShaderFile>, flat: bool) -> Result<()> {
-        self.take_shaders(None, &own)?;
+    /// nichts stockt. `lenient`: Kaputte Shader sind kein Fehler, an ihrer Stelle zeichnet die Engine, und
+    /// [`crate::Resources::misfit`] sagt, was zu beheben ist
+    pub fn ready_for(&mut self, own: Vec<ShaderFile>, flat: bool, lenient: bool) -> Result<()> {
+        self.take_shaders(None, &own, lenient)?;
         if !flat {
             return self.ready_3d();
         }

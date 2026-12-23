@@ -12,7 +12,7 @@ float3 received(Flat* f, float2 at, float3 n) {
     if (f->steps > 0) {
         // Stufen nach Helligkeit, die Farbe bleibt
         float v = lum(l), k = f->steps;
-        float dither = (int(at.x) + int(at.y) & 1) ? .25 : -.25;
+        float dither = odd_at(f, at) ? .25 : -.25;
         l *= v > 1e-4 ? max(round(sqrt(v) * k + dither), 0) / k / sqrt(v) : 0;
     }
     // In Ecken kommt weniger von dem Licht an, das überall ist

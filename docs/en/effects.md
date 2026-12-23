@@ -130,7 +130,7 @@ To change one, put a file of the same name into `effects/` of the game. It repla
 
 ## Write one
 
-`games/<name>/effects/<effect>.toml`. The file reloads while the game runs.
+`games/<name>/effects/<effect>.toml`. The file reloads while the game runs. The [editor](editor.md#effects) shows it running while you change it.
 
 ```toml
 range = 45                    # nothing starts farther from the camera, metres. 60 if left out
@@ -154,6 +154,10 @@ swirl = 1.1
 power = 4
 range = 6
 ```
+
+| Key | Default | |
+|---|---|---|
+| `range` | 60 | Nothing starts farther away from the camera than this, metres |
 
 | Key of `[[emitter]]` | Default | |
 |---|---|---|
@@ -214,7 +218,13 @@ range = 6
 | `life` | 0 | Goes out after so many seconds, 0 = as long as the effect runs. An effect that is only a light ends with it |
 | `fog` | 1 | How much it brightens fog. A flash that repeats many times a second wants little, or the whole room flickers |
 
-`[sound]` with `name`, `vol` (1) and `range` (30 m) plays one sound at the start.
+A `[sound]` plays once at the start:
+
+| Key of `[sound]` | Default | |
+|---|---|---|
+| `name` | required | A [sound](sound.md) of the game |
+| `vol` | 1 | Loudness |
+| `range` | 30 | How far it carries, metres |
 
 Rough numbers for good pictures: dust and smoke have an opacity of 0.05 to 0.3 and grow three to six times, embers are 2 to 8 millimetres in size and 5 to 15 bright, sparks live less than a second.
 

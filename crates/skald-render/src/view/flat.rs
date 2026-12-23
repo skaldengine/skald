@@ -58,7 +58,7 @@ pub struct LayerGpu {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug)]
 pub struct GlimGpu {
-    /// Ort, dazu die Höhe vor der Ebene
+    /// Ort, dazu die Höhe vor der Ebene. Bei der Sonne die Bildmitte in der Welt
     pub pos: [f32; 3],
     pub range: f32,
     pub color: [f32; 3],
@@ -133,6 +133,8 @@ pub struct FlatView {
     /// Feste Flächen als Dreiecke, in die Licht nur ein Stück weit eindringt
     pub solid: Vec<[f32; 2]>,
     pub fit: Fit,
+    /// Bildmitte in der Welt, auf der Ebene des Spiels
+    pub at: [f32; 2],
     /// So weit steht die Kamera neben dem Punktraster, in Metern
     pub rest: [f32; 2],
     pub back: [[f32; 3]; 4],
