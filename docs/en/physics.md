@@ -192,8 +192,32 @@ inside = "rubble"       # material of the broken faces
 | `grain` | longest side | Wood: direction of the grain |
 | `anchor` | 0.06 | Fragments that reach down to this height stand in the ground. −1 = stands nowhere |
 | `seed` | 0 | Another pattern |
+| `sheet` | 0 | For a [pane of glass](#panes) or anything else without a back: thickness of its pieces in metres, 0.002 to 0.2 |
+| `framed` | false | Only with `sheet`: pieces at the border of the pane stay in the frame |
+| `pattern` | by kind | Only with `sheet`: `star` (long splinters around a point, window glass), `crumbs` (equal small pieces, toughened glass) or `cells` (large and small mixed) |
 
-The mesh should be closed. Texture coordinates of inner faces are in metres. `breaks = false` on an entity protects it.
+Without `sheet` the mesh should be closed. Texture coordinates of inner faces are in metres. `breaks = false` on an entity protects it.
+
+### Panes
+
+A window of [thin glass](transparency.md#glass) is a single sheet. `sheet` gives its pieces a thickness, so it looks the same whole and broken:
+
+```toml
+[window]
+kind = "glass"
+sheet = 0.004
+framed = true           # splinters stay in the frame, only `e:crumble()` clears them out
+pieces = 60
+inside = "glass_edge"   # broken edges: an ordinary material, pale green and smooth
+[car_side_window]
+kind = "glass"
+sheet = 0.004
+pattern = "crumbs"
+pieces = 400
+inside = "glass_edge"
+```
+
+Give the entity a thin box as `collider`. `e:smash(hit.pos, hit.dir * 3)` breaks it, and so does whatever is thrown at it. A model that contains the frame too needs `parts = true`; closed parts of it are not thickened.
 
 What still stands stays solid for characters, rays and the [navigation mesh](ai.md): a hole in a wall becomes a way through it.
 

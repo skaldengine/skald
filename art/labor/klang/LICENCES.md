@@ -4,7 +4,7 @@ The files are not in the repository. `quelle.py`, `klaenge.py`, `musik.py` and `
 
 ## Recordings: footsteps
 
-Taken from the finished sounds of the game Klamm (`games/klamm/lizenzen/Klang.md`), there edited and layered; here made mono, trimmed and levelled by `klaenge.py`.
+Edited and layered from the recordings below, made mono, trimmed and levelled by `klaenge.py`. The edited files `schritt_*.wav` are in the store, see `art/labor/lager.py`.
 
 | Our files | Recording | Author | Licence | Address |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ Notice for the CC-BY recording:
 
 ## Textures and grass
 
-From [Poly Haven](https://polyhaven.com/license), CC0, by way of Klamm, reduced and renamed by `quelle.py`:
+From [Poly Haven](https://polyhaven.com/license), CC0, reduced and renamed by `quelle.py`:
 
 | Our files | Page |
 |---|---|

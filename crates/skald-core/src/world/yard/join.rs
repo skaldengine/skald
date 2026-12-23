@@ -2,17 +2,17 @@
 use crate::{
     phys::End,
     scene::JointDesc,
-    world::{Entity, World},
+    world::{Things, World},
 };
 use anyhow::{Context, Result, bail};
 use glam::{Quat, Vec3};
 
 /// Lage eines Endes in der Welt
-pub fn end_in(list: &[Entity], e: End) -> Option<(Vec3, Quat)> {
+pub fn end_in(list: &Things, e: End) -> Option<(Vec3, Quat)> {
     if e.id == 0 {
         return Some((Vec3::ZERO, Quat::IDENTITY));
     }
-    let t = &list[list.binary_search_by_key(&e.id, |t| t.id).ok()?];
+    let t = &list[list.at(e.id)?];
     match (&t.char, e.bone) {
         (Some(c), Some(b)) => c.anim.global.get(b).map(|(q, p)| (*p, *q)),
         _ => Some((t.pos, t.rot)),

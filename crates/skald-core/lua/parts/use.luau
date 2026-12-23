@@ -2,6 +2,7 @@
 local P = require("skald/parts")
 local who = require("skald/who")
 local glyphs = require("skald/glyphs")
+local panes = require("skald/panes")
 local Use = {
     keys = {
         text = "Use", reach = 1.9, hold = 0, offset = v3(), sends = "", once = false, run = P.may("function"),
@@ -28,7 +29,11 @@ local function best(p)
     return top
 end
 local function step(dt)
-    for _, p in who.all() do
+    local here = who.all()
+    for p in chosen do
+        if not table.find(here, p) then chosen[p] = nil end
+    end
+    for _, p in here do
         local c = chosen[p]
         if not c then
             c = { k = 0, held = 0 }
@@ -60,9 +65,11 @@ local function paint()
         if not seen then continue end
         local text = tr("use." .. u.o.text, nil, u.o.text)
         local wide = 34 + 12 + ui:measure(text, 20)
-        ui:rect(x - wide / 2 - 14, y - 24, wide + 28, 48, { 0.02, 0.025, 0.03, 0.5 * c.k }, 24, 6)
-        glyphs.hint("use", text, x - wide / 2, y, 34, c.k)
-        if c.held > 0 then ui:ring(x - wide / 2 + 17, y, 24, 3, c.held / u.o.hold, { 1, 0.86, 0.5, c.k }) end
+        panes.inside(p.pane or 1, function()
+            ui:rect(x - wide / 2 - 14, y - 24, wide + 28, 48, { 0.02, 0.025, 0.03, 0.5 * c.k }, 24, 6)
+            glyphs.hint("use", text, x - wide / 2, y, 34, c.k, nil, p.input)
+            if c.held > 0 then ui:ring(x - wide / 2 + 17, y, 24, 3, c.held / u.o.hold, { 1, 0.86, 0.5, c.k }) end
+        end)
     end
 end
 function Use.new()

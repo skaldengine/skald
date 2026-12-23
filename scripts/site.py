@@ -25,7 +25,7 @@ NAV = [
     ("Drive", ["cars", "racing"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
     ("Play together", ["networking"]),
-    ("Understand", ["architecture", "performance", "upscaling", "graphics-cards", "limitations"]),
+    ("Understand", ["architecture", "performance", "upscaling", "calm", "graphics-cards", "limitations"]),
     ("Examples", ["demos"]),
 ]
 

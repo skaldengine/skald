@@ -47,7 +47,7 @@ void volume_update(uint3 id: SV_DispatchThreadID) {
     uint n = (at.z * VOL_SIZE.y + at.y) * VOL_SIZE.x + at.x;
     if (!fresh) {
         float4 a0 = pc.store[n * 2], b0 = pc.store[n * 2 + 1];
-        float w = max(1 / (b0.a + 1), pc.level == 0 ? .10 : .20);
+        float w = max(1 / (b0.a + 1), max(pc.level == 0 ? .10 : .20, f->indirect->fresh * .6));
         float la = lum(a.rgb), l0 = lum(a0.rgb), sum_l = lerp(l0, la, w);
         // Richtungen zählen nach ihrer Helligkeit
         b.rgb = sum_l > 0 ? lerp(b0.rgb * l0, b.rgb * la, w) / sum_l : b.rgb;

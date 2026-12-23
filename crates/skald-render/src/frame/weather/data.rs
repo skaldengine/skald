@@ -4,8 +4,9 @@ use crate::{AIR_SKY, AIR_SOIL, AirGpu, AirView};
 use glam::Vec3;
 
 impl Weather {
-    /// `cur`: Hälfte der Bilderpaare für dieses Bild, `cam`: Ort der Kamera, `sun`: Richtung des Lichts
-    pub fn data(&self, v: &AirView, cur: usize, cam: Vec3, sun: Vec3) -> AirGpu {
+    /// `cur`: Hälfte der Bilderpaare für dieses Bild, `cam`: Ort der Kamera, `sun`: Richtung des Lichts, `origin`: der
+    /// Punkt, an dem alle Muster hängen
+    pub fn data(&self, v: &AirView, cur: usize, [cam, sun, origin]: [Vec3; 3]) -> AirGpu {
         let mut a = v.gpu;
         if let Some(l) = self.luts.img.as_ref().filter(|_| a.on & AIR_SKY != 0) {
             [a.img[0], a.img[1], a.img[2], a.img[3]] = [l.trans.tex, l.multi.tex, l.view.tex, l.far.tex];
@@ -28,7 +29,7 @@ impl Weather {
             a.soil_corner = s.corner.into();
             a.soil_scale = 1.0 / (s.step * s.n as f32);
         }
-        (a.shade_center, a.shade_size) = (clouds::shade_center(cam, sun).into(), clouds::SHADE_SIZE);
+        (a.shade_center, a.shade_size) = (clouds::shade_center(cam, sun, origin).into(), clouds::SHADE_SIZE);
         a
     }
 }

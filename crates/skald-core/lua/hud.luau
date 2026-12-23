@@ -2,6 +2,7 @@
 local U = require("skald/ui")
 local M = require("skald/motion")
 local Q = require("skald/quests")
+local panes = require("skald/panes")
 local H = { show = { objective = true, toasts = true, compass = true, markers = true, hint = true }, alpha = 1 }
 local marks = {}
 local GOLD = { 0.95, 0.78, 0.46, 1 }
@@ -34,12 +35,13 @@ local DIRS = {
     { 180, function() return tr("compass.S", nil, "S") end },
     { -90, function() return tr("compass.W", nil, "W") end },
 }
-local function compass(list, a)
-    local wide, span, y = 520, 150, 46
-    local x = ui.width / 2
-    local yaw = -yaw_to(cam.pos, cam.target)
+local function compass(v, list, a)
+    local span, y = 150, v.y + 46
+    local wide = math.min(520, v.w - 80)
+    local x, from = v.x + v.w / 2, v.cam.pos
+    local yaw = -yaw_to(from, v.cam.target)
     -- Oben etwas dunkler, sonst verschwindet der Streifen vor Schnee und hellem Himmel
-    ui:gradient(0, 0, ui.width, 150, { 0, 0, 0, 0.42 * a }, { 0, 0, 0, 0 })
+    ui:gradient(v.x, v.y, v.w, 150, { 0, 0, 0, 0.42 * a }, { 0, 0, 0, 0 })
     ui:gradient(x - wide / 2, y + 17, wide / 2, 1, { 1, 1, 1, 0 }, { 1, 1, 1, 0.35 * a }, false)
     ui:gradient(x, y + 17, wide / 2, 1, { 1, 1, 1, 0.35 * a }, { 1, 1, 1, 0 }, false)
     local at = function(deg)
@@ -62,30 +64,30 @@ local function compass(list, a)
         end
     end
     for _, t in list do
-        local deg = -yaw_to(cam.pos, t.pos)
+        local deg = -yaw_to(from, t.pos)
         local px, k, d = at(deg)
         if k <= 0 then px, k = x + (if d < 0 then -1 else 1) * wide / 2, 0.6 end
         ui:icon(t.icon, px - 9, y + 20, 18, faded(t.color, k * a), 0.6)
     end
 end
 -- Zeiger im Bild. Was hinter der Kamera oder außerhalb liegt, klebt am Rand
-local function markers(list, a)
+local function markers(v, list, a)
+    local cx, cy = v.x + v.w / 2, v.y + v.h / 2
+    local rx, ry = v.w / 2 - 90, 400 * v.h / 1080
     for i, t in list do
-        local far = vector.magnitude(t.pos - cam.pos)
+        local far = vector.magnitude(t.pos - v.cam.pos)
         if far < 3.2 or t.far and far > t.far then continue end
         local up = t.pos + UP * 2.15
-        local x, y, seen = ui:project(up)
-        local cx, cy = ui.width / 2, 540
-        if not seen then
-            x, y = cx - (x - cx) * 50, 1080
+        local x, y, _, ahead = ui:project(up, v.n)
+        if not ahead then
+            x, y = cx - (x - cx) * 50, v.y + v.h
         end
-        local rx, ry = ui.width / 2 - 90, 400
         local k = math.max(math.abs(x - cx) / rx, math.abs(y - cy) / ry)
         local edge = k > 1
         if edge then
             x, y = cx + (x - cx) / k, cy + (y - cy) / k
         end
-        local s = 20 + M.spring("marker" .. i, if edge then 6 else 0, 10)
+        local s = 20 + M.spring(`marker{v.n}.{i}`, if edge then 6 else 0, 10)
         local near = clamp((far - 3.2) / 2, 0, 1)
         -- Mitten im Bild stört ein Zeiger, dort wird er blasser
         local mid = clamp(vector.magnitude(v3(x - cx, y - cy, 0)) / 170, 0.35, 1)
@@ -154,17 +156,19 @@ local function toasts(a)
     local k = smooth(math.min(t.t / 0.5, (long - t.t) / 0.6))
     local head = HEAD[t.kind]
     local small = long < 3
-    local y = if small then 200 else 214
     local color = if t.kind == "failed" then { 0.93, 0.45, 0.35, 1 } else GOLD
     local o = { style = "caption", align = 0.5, alpha = k, color = color }
-    ui:label(ui.width / 2, y, head(), o)
     local size = if small then 22 else 34
     local big = { style = "heading", size = size, align = 0.5, alpha = k, shadow = 0.9 }
-    local w = ui:label(ui.width / 2, y + 34, t.text, big)
-    local r = (w / 2 + 60) * k
-    local line = y + 34 + size + 20
-    ui:gradient(ui.width / 2 - r, line, r, 1.5, faded(GOLD, 0), faded(GOLD, 0.8 * k), false)
-    ui:gradient(ui.width / 2, line, r, 1.5, faded(GOLD, 0.8 * k), faded(GOLD, 0), false)
+    panes.each(function(v)
+        local x, y = v.x + v.w / 2, v.y + (if small then 200 else 214) * v.h / 1080
+        ui:label(x, y, head(), o)
+        local w = ui:label(x, y + 34, t.text, big)
+        local r = (w / 2 + 60) * k
+        local line = y + 34 + size + 20
+        ui:gradient(x - r, line, r, 1.5, faded(GOLD, 0), faded(GOLD, 0.8 * k), false)
+        ui:gradient(x, line, r, 1.5, faded(GOLD, 0.8 * k), faded(GOLD, 0), false)
+    end)
 end
 on("item", function(e)
     if e.change > 0 then
@@ -182,8 +186,10 @@ on_draw(function()
     toasts(if story.active or U.busy() then 0 else 1)
     if a > 0.01 then
         local list = if H.show.compass or H.show.markers then targets() else {}
-        if H.show.markers then markers(list, a) end
-        if H.show.compass then compass(list, a) end
+        panes.each(function(v)
+            if H.show.markers then markers(v, list, a) end
+            if H.show.compass then compass(v, list, a) end
+        end)
         if H.show.objective then objective(a) end
     end
     local h = M.spring("hud.hint", if hint and M.now - hint.at < 0.1 and not busy then 1 else 0, 16, 0)

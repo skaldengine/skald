@@ -1,4 +1,4 @@
-# Erzeugt von art/labor/ki/posen.py. Achsen: x = rechts, y = oben, z = hinten
+# The guards of the scene ki. Axes: x = right, y = up, z = back
 [stand]
 key = [{ t = 0, hips = [0, -0.022, 0], hips_rot = [-6, 0, 0], spine = [3, -2, 0], chest = [3, -1, 0], hand_l = [-0.27, -0.50, -0.10], hand_r = [0.28, -0.50, -0.08], blade = [0.12, -0.62, -0.75], elbow_l = 12, elbow_r = 12, foot_l = [-0.13, 0, -0.06, 14], foot_r = [0.13, 0, 0.07, -18], knees = [6, 8], grip = [0.35, 1.0] }]
 [kampf]

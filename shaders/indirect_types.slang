@@ -38,6 +38,7 @@ struct Indirect {
     float4 vol[5];
     uint2 vol_tex[5]; // Licht, Richtung
     uint on; // 1 = Speicher und Lichtfeld gelten
+    float fresh; // 1 = Sonne oder Himmel sind eben umgesprungen, Gemerktes zählt weniger
 };
 /// Zellen des Speichers. Eine Zweierpotenz
 static const uint CACHE_N = 1u << 19;

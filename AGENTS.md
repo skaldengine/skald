@@ -47,6 +47,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | translate | `skald text export`, `skald text check` |
 | let a town or a swarm run without graphics, try values | `skald sim run --days 10`, `skald sim balance --try KEY=a,b,c` |
 | find what goes wrong when people play | `skald playtest --runs 10`, then open `cache/playtest/<game>/report.html` |
+| find what flickers in motion | `skald calm`, `skald calm --without all`, `skald docs calm` |
 | find what costs time | `skald perf` |
 | make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land describe`, `skald land map` |
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |

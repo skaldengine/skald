@@ -128,14 +128,14 @@ impl Stock {
             d.batch.pos = (Vec3::from(d.batch.pos) + by).into();
         }
     }
-    /// `share`: so viel von dem, was in Massen fliegt
-    pub fn view(&self, cam: Vec3, share: f32, wind: Vec3) -> EffectsView {
+    /// `cams`: alle Kameras, `share`: so viel von dem, was in Massen fliegt
+    pub fn view(&self, cams: &[Vec3], share: f32, wind: Vec3) -> EffectsView {
         let shown = self.shown.swap(self.nr, Ordering::Relaxed);
         let seen = |d: &&Due| d.nr > shown && d.until > self.now;
         let mut batches = vec![];
         for d in self.due.iter().filter(seen) {
             let mut b = d.batch;
-            if Vec3::from(b.pos).distance_squared(cam) > d.range * d.range {
+            if !cams.iter().any(|c| c.distance_squared(b.pos.into()) <= d.range * d.range) {
                 continue;
             }
             if !d.always && share != 1.0 {
@@ -150,6 +150,7 @@ impl Stock {
             world: self.world,
             now: self.now,
             until: self.until,
+            nr: self.nr,
             wind,
             kinds: if self.until > self.now { self.kinds.iter().map(|k| k.0).collect() } else { vec![] },
             models: self.models.clone(),

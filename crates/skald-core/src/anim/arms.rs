@@ -1,7 +1,7 @@
 //! Arme: Schlüsselbein, Ellenbogen und Hand folgen dem Ziel der Pose, die zweite Hand greift mit an die Waffe.
 use super::{
     animator::{Animator, Frame},
-    math::{FWD, OrElse, mix, slerp_dir, turn_to, two_bone},
+    math::{FWD, OrElse, damp, mix, slerp_dir, turn_to, two_bone},
     pose::Pose,
     rock::follow,
     settle::{HAND, WRIST},
@@ -27,6 +27,7 @@ impl Animator {
         let target = grip.map_or(target, |(g, (_, at))| target.lerp(at, g.w));
         let firm = grip.map_or(0.0, |(g, _)| g.w);
         let target = self.settle.ease(HAND + k, (Quat::IDENTITY, target), firm).1;
+        let target = self.clear_hand(f, k, target, firm);
         let sh = self.raise_shoulder(f, k, target);
         let e = (pose.elbow[k] * s).to_radians();
         let mut pole = f.ry * Quat::from_axis_angle(FWD, -e) * Vec3::new(s * 0.45, -0.75, 0.55);
@@ -72,6 +73,14 @@ impl Animator {
         let palm = wr + hand * (d1.normalize() * 0.085 * f.u + Vec3::new(-s * 0.018 * f.u, 0.0, 0.0));
         self.weapon[k] = held(rod, knuckles, palm);
         (wr, blade)
+    }
+    /// Eine Hand ohne Halt gerät nicht in den Fels, an dem die Figur gerade ist. Über niedrige Mauern schwingt sie frei
+    fn clear_hand(&mut self, f: &Frame, k: usize, target: Vec3, firm: f32) -> Vec3 {
+        let rock = f.i.hold.and_then(|h| h.rock[k]).filter(|r| r.deep >= 2.0);
+        let out = rock.map_or(Vec3::ZERO, |r| r.before(target, 0.06 * f.u) - target);
+        // Schneller als ein Fuß: Beim Hinausziehen kommt die Wand mit 3 m/s näher
+        self.push[k] = self.push[k].lerp(out, damp(45.0, f.dt));
+        target + self.push[k] * (1.0 - firm)
     }
     /// Wohin die Hand will und wohin die Waffe zeigt
     fn hand_goal(&self, f: &Frame, pose: &Pose, k: usize, lead: Option<Grip>) -> Grip {

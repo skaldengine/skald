@@ -80,6 +80,8 @@ pub struct WeatherDesc {
     /// Nebelbank im Tal: y ihrer Mitte und Höhe darüber
     pub bank_level: f32,
     pub bank_height: f32,
+    /// Dichte der Nebelbank an einem stillen, klaren Morgen. Braucht `[sky]`
+    pub morning_mist: f32,
     /// Zu Beginn: Nässe und Pfützen 0 bis 1, Schnee in Metern
     pub wet: f32,
     pub puddles: f32,
@@ -124,6 +126,7 @@ impl Default for WeatherDesc {
             wind_angle: 24.0,
             bank_level: 0.0,
             bank_height: 30.0,
+            morning_mist: 0.0,
             wet: 0.0,
             puddles: 0.0,
             snow_depth: 0.0,

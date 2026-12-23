@@ -35,7 +35,7 @@ struct Material {
     float vary; // wie verschieden Dinge aus demselben Material aussehen
     uint stack, stack_n; // weitere Lagen: erste Zeile in der Materialtabelle und wie viele
     float relief; // höchste Stelle aller Lagen
-    float pane; // so viel Licht kommt von der anderen Seite durch, siehe pane.slang
+    float pane; // so viel Licht kommt von der anderen Seite durch, siehe pane_kind.slang
     Glass glass;
     Paint paint;
 };

@@ -32,7 +32,7 @@ function K.rows(t)
         table.insert(rows, { action = e.a })
     end
     table.insert(rows, { all = true })
-    t.cell = t.cell or (if input.pad then 3 else 1)
+    t.cell = t.cell or (if (B.device() or (if input.pad then "pad" else "keys")) == "pad" then 3 else 1)
     t.at = clamp(t.at, 1, #rows)
     if rows[t.at].head then
         t.at += 1

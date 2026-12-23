@@ -35,7 +35,7 @@ pub struct IndirectGpu {
     pub vol: [[f32; 4]; LEVELS],
     pub vol_tex: [[u32; 2]; LEVELS],
     pub on: u32,
-    pub pad: u32,
+    pub fresh: f32,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]

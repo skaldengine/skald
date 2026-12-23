@@ -79,20 +79,24 @@ impl Waters {
     pub fn any(&self) -> bool {
         !self.lakes.is_empty() || !self.rivers.is_empty() || self.sea.is_some()
     }
-    /// Alles Wasser um diese Stelle
-    pub fn near(&self, c: Vec2) -> Vec<WaterDesc> {
-        let (lo, hi) = (c - REACH, c + REACH);
+    /// Alles Wasser um diese Stellen, jedes nur einmal: Beim geteilten Bildschirm sind es mehrere Kameras
+    pub fn near(&self, eyes: &[Vec2]) -> Vec<WaterDesc> {
         let mut out = vec![];
         for d in &self.lakes {
             let (mid, half) = (Vec2::new(d.pos.x, d.pos.z), Vec2::from(d.size) * 0.5);
-            let (a, b) = ((mid - half).max(lo), (mid + half).min(hi));
+            let part = |c: &Vec2| ((mid - half).max(*c - REACH), (mid + half).min(*c + REACH));
+            let all = eyes.iter().map(part).filter(|(a, b)| a.cmplt(*b).all());
+            let (a, b) = all.fold((Vec2::MAX, Vec2::MIN), |o, p| (o.0.min(p.0), o.1.max(p.1)));
             if a.cmplt(b).all() {
                 let mid = (a + b) * 0.5;
                 out.push(WaterDesc { pos: Vec3::new(mid.x, d.pos.y, mid.y), size: (b - a).into(), ..d.clone() });
             }
         }
         for (d, clock) in &self.rivers {
-            let inside = |p: &[f32; 4]| p[0] > lo.x && p[0] < hi.x && p[2] > lo.y && p[2] < hi.y;
+            let inside = |p: &[f32; 4]| {
+                let close = |c: &Vec2| (Vec2::new(p[0], p[2]) - *c).abs().max_element() < REACH;
+                eyes.iter().any(close)
+            };
             let mut at = 0;
             for part in d.path.chunk_by(|a, b| inside(a) == inside(b)) {
                 let (from, to) = (at, at + part.len());
@@ -107,7 +111,7 @@ impl Waters {
                 }
             }
         }
-        if let Some(d) = &self.sea {
+        if let (Some(d), Some(c)) = (&self.sea, eyes.first()) {
             out.push(WaterDesc { pos: Vec3::new(c.x, d.pos.y, c.y), ..d.clone() });
         }
         out
