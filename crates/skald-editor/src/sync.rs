@@ -274,7 +274,8 @@ impl Editor {
             self.toasts.add(Tone::Agent, text);
         }
         for k in &r.conflicts {
-            self.toasts.add(Tone::Bad, format!("{}: both sides changed {}", k.file, k.keys.join(", ")));
+            let what = if k.keys.is_empty() { "something the other deleted".into() } else { k.keys.join(", ") };
+            self.toasts.add(Tone::Bad, format!("{}: both sides changed {what}", k.file));
         }
     }
 }
