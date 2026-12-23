@@ -6,6 +6,7 @@
 #include "composite_sky.slang"
 #include "composite_surface.slang"
 #include "composite_types.slang"
+#include "lamp_seen.slang"
 #include "fog_beyond.slang"
 #include "mask.slang"
 #include "sky.slang"
@@ -47,6 +48,16 @@ void composite(uint3 id: SV_DispatchThreadID) {
         else
             c = (s.special > .01 && s.special < .08 ? flesh(f, s, px) : surface(f, s)) + e;
     }
+    float vz = z <= 0 ? f->fog_far : f->near / z;
+    Light l;
+    float3 shine;
+    bool lamp = f->lamps->shown_n > 0 && lamp_seen(f, f->cam, d, t, shine, l);
+    if (lamp) {
+        c = lamp_back(l, d) ? f->ambient * .02 : shine;
+        vz = -dot(d, float3(f->view[2].xyz)) * t;
+        float4 q = mul(f->vp_prev, float4(f->cam + d * t, 1));
+        RW[pc.motion][px] = float4((q.xy / q.w - (uv * 2 - 1 - f->jitter * 2 * f->res_inv)) * .5, 0, 0);
+    }
     through_air(f, uv, d, t, c);
     fog_beyond(f, d, f->fog_far, z <= 0 ? 9000 : t, c);
     float2 j = blue2(f, id.xy, 6);
@@ -54,14 +65,13 @@ void composite(uint3 id: SV_DispatchThreadID) {
     if (f->fire_count > 0)
         for (uint k = 0; k < f->fires_n; k++) fire(f, k, f->cam, d, t, j.x, c);
     RW[pc.out_mask][px] = float4(changed(plain, c), 0, 0, 0);
-    float vz = z <= 0 ? f->fog_far : f->near / z;
     float4 fg = T3[pc.fog].SampleLevel(
         S_LINEAR, float3(uv + (j - .5) / float2(pc.fog_size.xy) * .8, z_slice(vz) - .5 / pc.fog_size.z), 0);
     c = c * fg.a + fg.rgb;
     // Jenseits des Volumens: Luftperspektive
     float far = max(min(t, 900) - f->fog_far, 0);
-    float k = z <= 0 || (f->air->on & AIR_SKY) != 0 ? 0 : 1 - exp(-far * f->fog_density * .30);
+    float k = z <= 0 && !lamp || (f->air->on & AIR_SKY) != 0 ? 0 : 1 - exp(-far * f->fog_density * .30);
     c = lerp(c, sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8, k);
     if (f->debug > 0 && f->debug < 8) c = inspect(f, px, z, d, t);
-    RW[pc.out_hdr][px] = float4(select(isfinite(c), max(c, 0), float3(0)), 1);
+    RW[pc.out_hdr][px] = float4(select(isfinite(c), max(c, 0), float3(0)), lamp ? 0 : 1);
 }

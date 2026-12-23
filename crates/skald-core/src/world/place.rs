@@ -87,7 +87,7 @@ impl World {
             self.place(p)?;
         }
         for l in &s.light {
-            let light = Some(LightDesc { pos: Vec3::ZERO, ..*l });
+            let light = Some(LightDesc { pos: Vec3::ZERO, ..l.clone() });
             self.spawn(&EntityDesc { pos: l.pos, light, ..Default::default() })?;
         }
         Ok(())

@@ -153,6 +153,7 @@ impl World {
             speech: a.speech()?,
             models: grounds(a, &mats),
             materials: mats.into_iter().map(|m| m.0).collect(),
+            pictures: a.lamp_pictures(),
             chars: HashMap::new(),
             next: 1,
             scene,
