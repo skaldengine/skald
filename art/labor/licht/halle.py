@@ -58,7 +58,10 @@ def laibung(kontur, tief, wulst=0.09):
     p = np.stack([np.stack([*(kontur + n * a).T, np.full(len(kontur), z)], -1) for a, z in pr])
     ao = np.ones(p.shape[:2])
     c = np.stack([ao, 0 * ao, 0 * ao + 0.5, 0 * ao], -1).astype(np.float32)
-    return gitter(ZIER, p, col=c)
+    # Zu sehen ist die Seite zur Öffnung hin, gleich in welcher Richtung die Kontur läuft
+    x, y = kontur.T
+    rechts = (x * np.roll(y, -1) - y * np.roll(x, -1)).sum() < 0
+    return gitter(ZIER, p, col=c, dreh=bool(rechts))
 
 
 def sims(a, y, tief):

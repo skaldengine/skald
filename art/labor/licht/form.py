@@ -75,7 +75,10 @@ def zug(mat, weg, profil, oben=(0, 1, 0), zu=False, **k):
     s /= np.linalg.norm(s, axis=1)[:, None].clip(1e-6)
     h = np.cross(s, t)
     p = w[:, None] + s[:, None] * pr[None, :, :1] + h[:, None] * pr[None, :, 1:]
-    return gitter(mat, p, zu=(zu, True), dreh=True, **k)
+    # Außen bleibt außen, gleich in welcher Richtung das Profil läuft
+    x, y = pr.T
+    links = (x * np.roll(y, -1) - y * np.roll(x, -1)).sum() > 0
+    return gitter(mat, p, zu=(zu, True), dreh=bool(links), **k)
 
 
 def kreis(r, n=10):
