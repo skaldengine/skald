@@ -154,7 +154,7 @@ ai.notice(hero, "reload")       -- [[react]] to = "reload"
 
 ## `[tell]`
 
-A fight is fair when every blow can be seen coming. If the clip of a blow is faster than `least`, the boss draws back more slowly and then strikes at full speed. More than 2.5 times slower it never gets: make the clip longer instead.
+A fight is fair when every blow can be seen coming. If the clip of a blow is faster than `least`, the boss draws back more slowly and then strikes at full speed. More than 2.5 times slower it never gets. If that is not enough, it holds the raised weapon for the rest of the time, also in a phase with a higher `speed`.
 
 | Key | Default | Meaning |
 |---|---|---|
