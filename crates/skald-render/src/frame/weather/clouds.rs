@@ -96,7 +96,7 @@ impl Clouds {
                 big: gpu.image(&ImageDesc::d3("cloud noise", U8, BIG, BIG, BIG).storage())?,
                 fine: gpu.image(&ImageDesc::d3("cloud detail", U8, FINE, FINE, FINE).storage())?,
                 plan: gpu.image(&ImageDesc::d2("cloud plan", U8, PLAN, PLAN).storage())?,
-                shade: gpu.image(&ImageDesc::d2("cloud shadow", vk::Format::R16_SFLOAT, SHADE, SHADE).storage())?,
+                shade: gpu.image(&ImageDesc::d2("cloud shadow", F16, SHADE, SHADE).storage())?,
                 pano: gpu.image(&ImageDesc::d2("cloud pano", F16, PANO[0], PANO[1]).storage())?,
                 ready: false,
             });

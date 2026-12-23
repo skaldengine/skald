@@ -99,11 +99,24 @@ A new state comes as a front: wind first, then the clouds from upwind, then the 
 
 ### What gets wet and white
 
-- The engine looks at the scene from the direction of the rain. What lies under a roof, a bridge or a tree stays dry and free of snow. This follows moving things as well.
+- The engine looks at the scene from the direction of the rain. What lies under a roof, a bridge or a tree stays dry and free of snow. This follows moving things as well: a driving car keeps its seats dry.
 - Rain darkens porous surfaces and makes them shine, runs down steep rock and gathers in hollows of the terrain: puddles stand where water would stand. Nothing has to be marked for that.
 - Characters get wet and dry one by one, and faster in the wind. `ent.wet` reads and sets it. Wading makes them wet as well.
 - Snow lies on what faces up, drifts away from the wind and is pushed aside by feet. It melts when no snow falls, faster in the sun and in rain.
 - The `snow` of an entity still adds to it. The material key `snow` limits how much stays, `0` keeps glass and hot things clear.
+
+### Flying through clouds
+
+The clouds are a volume between `cloud_base` and `cloud_top`, and the camera may go anywhere: under them, into them, above them. Inside, the view ends after some tens of metres and shreds pass by one by one. Things in a cloud lose the sun step by step, above it they stand in full light, and the clouds below show in reflections.
+
+Rain, snow and hail, their sound, the drops on the lens and the haze of the state end halfway up the layer, above it there is clear sky.
+
+```lua
+local rough = world.weather:cloud(plane.pos)   -- 0 to 1
+cam:shake(rough * 0.05)
+```
+
+`:cloud` calculates the same clouds as the picture, without the finest shreds, so it gives the same answer in a recording and without a graphics card. One call costs some microseconds: ask for a few places per frame, not for hundreds. The scene `himmel_flug` of the game `labor` follows a dragon from above the clouds down to the valley and back.
 
 ## In scripts
 
@@ -111,6 +124,7 @@ A new state comes as a front: wind first, then the clouds from upwind, then the 
 |---|---|
 | `:set(state, seconds?)` | A new state rises, in 30 seconds by default. 0 switches at once. |
 | `:strike(pos)` | Lightning strikes here, now |
+| `:cloud(pos)` | How dense the clouds are at a place: 0 clear air, 1 deep inside. For turbulence, hiding, sound. |
 | `.state`, `.progress` | Name of the state, and how far it has come, 0 to 1 |
 | `.rain`, `.snow`, `.hail`, `.sand`, `.clouds`, `.lightning` | What is falling at this moment |
 | `.wind`, `.wind_speed` | Wind as a vector, and its strength in m/s |
@@ -143,6 +157,6 @@ Measured on an Intel Arc A750 in the game `klamm` with an output of 2560×1440, 
 | Map of what lies under a roof | 0.1 |
 | Laying air and clouds over the picture | 0.15 |
 | Falling rain and splashes | 0.05 |
-| Everything together, against the same scene with a photographed sky | about 1 in the sun, 0.9 to 1.7 in the rain |
+| Everything together, against the same scene with a photographed sky | about 1 in the sun, 0.9 to 1.5 in the rain |
 
 The rain costs more than its drops because wet things shine: puddles and smooth films get a reflection ray each. Rough wet rock under the open sky does without one. `graphics.weather` lowers the quality of clouds and the number of drops, see [Settings](settings.md). `skald perf` lists the passes `air`, `far air`, `clouds`, `cloud maps`, `shelter`, `tracks+sky` and `particles`.

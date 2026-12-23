@@ -25,6 +25,12 @@ float3 backdrop(Frame* f, float3 d) {
     return c;
 }
 
+/// Bewegung dieses Bildpunkts, wenn er zeigt, was im letzten Bild an der Stelle old lag
+void moved(Frame* f, int2 px, float2 uv, float3 old) {
+    float4 q = mul(f->vp_prev, float4(old, 1));
+    if (q.w > 0) RW[pc.motion][px] = float4((q.xy / q.w - (uv * 2 - 1 - f->jitter * 2 * f->res_inv)) * .5, 0, 0);
+}
+
 [shader("compute")] [numthreads(8, 8, 1)]
 void composite(uint3 id: SV_DispatchThreadID) {
     Frame* f = pc.f;
@@ -55,11 +61,19 @@ void composite(uint3 id: SV_DispatchThreadID) {
     if (lamp) {
         c = lamp_back(l, d) ? f->ambient * .02 : shine;
         vz = -dot(d, float3(f->view[2].xyz)) * t;
-        float4 q = mul(f->vp_prev, float4(f->cam + d * t, 1));
-        RW[pc.motion][px] = float4((q.xy / q.w - (uv * 2 - 1 - f->jitter * 2 * f->res_inv)) * .5, 0, 0);
+        moved(f, px, uv, f->cam + d * t);
     }
-    through_air(f, uv, d, t, c);
-    fog_beyond(f, d, f->fog_far, z <= 0 ? 9000 : t, c);
+    // Eine Wolke zieht anders durchs Bild als der Himmel oder der Berg hinter ihr
+    float2 cloud = through_air(f, uv, d, t, c);
+    float reach = z <= 0 ? 9000 : t;
+    if (cloud.y > 0) {
+        float3 way = float3(f->air->cloud_move.x, 0, f->air->cloud_move.y) * f->dt;
+        if (cloud.y > .5) moved(f, px, uv, f->cam + d * cloud.x - way);
+        // Nebel nur bis zur Wolke, was dahinter liegt, verdeckt sie
+        reach = lerp(reach, min(reach, cloud.x), cloud.y);
+        vz = lerp(vz, min(vz, -dot(d, float3(f->view[2].xyz)) * cloud.x), cloud.y);
+    }
+    fog_beyond(f, d, f->fog_far, reach, c);
     float2 j = blue2(f, id.xy, 6);
     float3 plain = c;
     if (f->fire_count > 0)
