@@ -258,3 +258,12 @@ scene = "wasser"
 at = 2
 cam = [6, -1.1, 8]
 target = [0, -0.9, -5]
+
+# Processor: the clock of stones
+[[picture]]
+name = "takt"
+scene = "takt"
+at = 7.3
+cam = [-13.5, 8.2, 15.5]
+target = [0, 0.6, 0]
+fov = 48

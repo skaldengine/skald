@@ -1,6 +1,7 @@
 //! Auflösung nachregeln, damit die Bildrate hält, und Messwerte für das Menü.
 use super::Session;
 use skald_core::settings::Stats;
+use std::sync::LazyLock;
 
 /// Anteile, zwischen denen gewechselt wird
 const STEPS: [f32; 11] = [0.33, 0.39, 0.45, 0.5, 0.56, 0.62, 0.67, 0.75, 0.85, 0.92, 1.0];
@@ -54,6 +55,13 @@ impl Session {
     /// Zeichnen und Rechnen gleichzeitig, wenn der Prozessor die Bildrate bestimmt. Ist die Karte langsamer, brächte es
     /// nichts, und die Eingabe wartete länger
     pub(super) fn share_out(&mut self) {
+        // Zum Vergleichen von Hand: `SKALD_APART=1` immer, `0` nie
+        static FIXED: LazyLock<Option<bool>> =
+            LazyLock::new(|| std::env::var("SKALD_APART").ok().map(|v| v.trim() != "0"));
+        if let Some(on) = *FIXED {
+            self.apart = on;
+            return;
+        }
         let k = 0.05;
         let now = [self.real, self.spent[0] + self.spent[1], self.e.gpu_ms()];
         (0..3).for_each(|i| self.load[i] += (now[i] - self.load[i]) * k);

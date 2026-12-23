@@ -12,7 +12,12 @@ use skald_core::{
 use skald_gpu::{Gpu, LOAD};
 use skald_render::Renderer;
 use skald_work::{Clock, part};
-use std::{path::Path, sync::Arc, thread::JoinHandle, time::Instant};
+use std::{
+    path::Path,
+    sync::Arc,
+    thread::JoinHandle,
+    time::{Duration, Instant},
+};
 
 /// Alles, was vor dem ersten Bild fertig sein muss. Entsteht auf einem eigenen Thread.
 pub struct Loaded {
@@ -43,6 +48,7 @@ fn wait<T>(h: JoinHandle<Result<T>>) -> Result<T> {
 
 impl Engine {
     /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
+    /// `limit`: So lange werden Texturen verfeinert, der Rest kommt neben dem Spiel.
     pub fn load(
         gpu: &Arc<Gpu>,
         root: &Path,
@@ -50,6 +56,7 @@ impl Engine {
         scene: Option<&str>,
         size: [u32; 2],
         desk: Option<Desk>,
+        limit: Duration,
     ) -> Result<Loaded> {
         skald_work::begin(Clock::Wall);
         let files = skald_work::enter("files");
@@ -90,7 +97,7 @@ impl Engine {
         stock.share = r.quality.memory;
         {
             part!("models");
-            stock.load_meshes(&mut r)?;
+            stock.load_first(&mut r)?;
         }
         let world = {
             part!("world");
@@ -102,7 +109,7 @@ impl Engine {
         let gaze = Gaze::new(&world.cam, size[1], r.quality.textures);
         {
             part!("textures");
-            stock.load_sets(&mut r, &world, &gaze)?;
+            stock.load_sets(&mut r, &world, &gaze, limit)?;
         }
         LOAD.begin(4, 1);
         let took = skald_work::end();

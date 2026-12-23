@@ -11,7 +11,11 @@ use anyhow::Result;
 use skald_core::{assets::Assets, audio::Audio, settings::Desk};
 use skald_gpu::{Gpu, Swapchain};
 use skald_render::LOAD;
-use std::{sync::Arc, thread::JoinHandle, time::Instant};
+use std::{
+    sync::Arc,
+    thread::JoinHandle,
+    time::{Duration, Instant},
+};
 
 pub struct Loading {
     job: Option<JoinHandle<Result<Loaded>>>,
@@ -81,6 +85,8 @@ impl Loading {
 
 /// Fenstergröße, für die beim Laden Texturen gewählt werden
 const SIZE: [u32; 2] = [1920, 1080];
+/// So lange werden vor dem ersten Bild Texturen verfeinert
+const SHARPEN: Duration = Duration::from_millis(800);
 
 fn start(gpu: &Arc<Gpu>, o: &Opts, desk: &Desk) -> JoinHandle<Result<Loaded>> {
     let desk = desk.clone();
@@ -89,7 +95,7 @@ fn start(gpu: &Arc<Gpu>, o: &Opts, desk: &Desk) -> JoinHandle<Result<Loaded>> {
     std::thread::Builder::new()
         .name("laden".into())
         .stack_size(8 << 20)
-        .spawn(move || Engine::load(&gpu, &root, &game, scene.as_deref(), SIZE, Some(desk)))
+        .spawn(move || Engine::load(&gpu, &root, &game, scene.as_deref(), SIZE, Some(desk), SHARPEN))
         .expect("Thread")
 }
 /// Aus dem Geladenen wird das laufende Spiel mit Spielstand und Ton.

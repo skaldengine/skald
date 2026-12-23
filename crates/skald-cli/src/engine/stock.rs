@@ -20,6 +20,8 @@ use std::{
 const ROOMY: f32 = 0.6;
 /// In so vielen Bildern werden alle Dinge einmal angesehen
 const ROUND: usize = 12;
+/// Kante, mit der beim Start alles beginnt, noch bevor feststeht, was zu sehen ist
+const FIRST: u32 = 512;
 /// So lange bleibt eine feinere Textur, als nötig wäre
 const KEEP: Duration = Duration::from_secs(6);
 
@@ -111,9 +113,11 @@ impl Stock {
         let open = self.sets(r, &self.need).len() + self.meshes(r, &self.need).len();
         1.0 - open as f32 / all.max(1) as f32
     }
-    /// Beim Start: Netze laden, während die Welt noch entsteht.
-    pub fn load_meshes(&mut self, r: &mut Renderer) -> Result<()> {
-        let jobs = self.meshes(r, &self.need);
+    /// Beim Start, während die Welt noch entsteht: Netze und alle Texturen grob. Was näher ist, wird danach feiner
+    pub fn load_first(&mut self, r: &mut Renderer) -> Result<()> {
+        let mut jobs = self.meshes(r, &self.need);
+        let sets = self.sets(r, &self.need).into_iter();
+        jobs.extend(sets.map(|j| if let Job::Set(n, _) = j { Job::Set(n, FIRST) } else { j }));
         LOAD.begin(2, jobs.len());
         self.supply.wish(jobs, r.res.names());
         while !self.supply.idle() {
@@ -121,11 +125,11 @@ impl Stock {
         }
         Ok(())
     }
-    /// Beim Start: Texturen für den ersten Blick
-    pub fn load_sets(&mut self, r: &mut Renderer, w: &World, g: &Gaze) -> Result<()> {
+    /// Beim Start: Texturen für den ersten Blick, die gröbsten zuerst. Was nach `limit` fehlt, kommt neben dem Spiel
+    pub fn load_sets(&mut self, r: &mut Renderer, w: &World, g: &Gaze, limit: Duration) -> Result<()> {
         self.look(r, w, g, 1);
-        LOAD.begin(3, self.sets(r, &self.need).len());
-        self.fill(r, w, g, Duration::MAX).map(drop)
+        LOAD.begin(3, self.sets(r, &self.need).len() + self.finer(r).len());
+        self.fill(r, w, g, limit).map(drop)
     }
 
     /// Einmal je Bild, neben dem Spiel: Fertiges einhängen, nachsehen, was jetzt fehlt, Überflüssiges abgeben.

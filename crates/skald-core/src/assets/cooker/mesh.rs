@@ -4,15 +4,35 @@ use crate::files;
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use skald_asset::{MESH_VERSION, Mesh, MeshInfo, RawMesh};
-use std::{path::Path, time::Instant};
+use std::{
+    path::Path,
+    sync::{Mutex, PoisonError},
+    time::Instant,
+};
 
-/// Welche Materialien des Spiels setzen diesen Schalter? `cutout`: die Textur schneidet sie aus, `fur`: Haare
-fn marked(game: &Path, key: &str) -> Vec<String> {
-    let mut t = toml::Table::new();
-    for f in files::list(game.join("materials")).into_iter().chain([game.join("materials.toml")]) {
-        t.extend(files::read_to_string(f).ok().and_then(|s| s.parse::<toml::Table>().ok()).unwrap_or_default());
+/// Materialien des Spiels mit einem Schalter, der beim Aufbereiten zählt. `cutout`: die Textur schneidet sie aus,
+/// `fur`: Haare
+#[derive(Default)]
+pub struct Marked {
+    /// Stand der Dateien, aus denen das kommt
+    stand: Vec<Option<String>>,
+    names: [Vec<String>; 2],
+}
+/// Für jedes Modell gefragt, aber nur gelesen, wenn sich eine Datei geändert hat
+fn marked(game: &Path, last: &Mutex<Marked>) -> [Vec<String>; 2] {
+    let all: Vec<_> = files::list(game.join("materials")).into_iter().chain([game.join("materials.toml")]).collect();
+    let stand: Vec<_> = all.iter().map(|f| stamp(f)).collect();
+    let mut last = last.lock().unwrap_or_else(PoisonError::into_inner);
+    if last.stand != stand {
+        let mut t = toml::Table::new();
+        for f in all {
+            t.extend(files::read_to_string(f).ok().and_then(|s| s.parse::<toml::Table>().ok()).unwrap_or_default());
+        }
+        let on = |m: &toml::Value, key| m.get(key).and_then(|c| c.as_bool()) == Some(true);
+        let names = ["cutout", "fur"].map(|k| t.iter().filter(|(_, m)| on(m, k)).map(|(n, _)| n.clone()).collect());
+        *last = Marked { stand, names };
     }
-    t.iter().filter(|(_, m)| m.get(key).and_then(|c| c.as_bool()) == Some(true)).map(|(n, _)| n.clone()).collect()
+    last.names.clone()
 }
 
 impl Cooker {
@@ -32,10 +52,8 @@ impl Cooker {
         };
         let mut key = format!("{MESH_VERSION}-{st}");
         let mats = RawMesh::materials(&raw).unwrap_or_default();
-        let [cut, fur] = ["cutout", "fur"].map(|k| {
-            let all = marked(&self.game, k);
-            mats.iter().filter(|m| all.contains(m)).cloned().collect::<Vec<_>>()
-        });
+        let [cut, fur] = marked(&self.game, &self.marked)
+            .map(|all| mats.iter().filter(|m| all.contains(m)).cloned().collect::<Vec<_>>());
         if !cut.is_empty() {
             key += &format!("-{}", cut.join(","));
         }

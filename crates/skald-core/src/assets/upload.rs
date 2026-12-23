@@ -4,7 +4,7 @@ use crate::{files, scene::SceneDesc};
 use anyhow::{Context, Result};
 use rayon::prelude::*;
 use serde::Deserialize;
-use skald_asset::{Format, Texture, cook_single, volume};
+use skald_asset::{Format, volume};
 use skald_render::{LOAD, Renderer};
 use std::{collections::BTreeSet, sync::Arc};
 
@@ -88,11 +88,13 @@ impl Assets {
             .collect())
     }
     pub fn upload_skies(&self, r: &mut Renderer) -> Result<()> {
-        for s in self.skies()? {
-            if !r.skies.contains_key(&s) {
-                let t = self.cook.sky(&s)?;
-                let id = r.res.texture(&format!("sky {s}"), &t)?;
-                r.skies.insert(s, (id, [t.mean[0], t.mean[1], t.mean[2]]));
+        let new: Vec<_> = self.skies()?.into_iter().filter(|s| !r.skies.contains_key(s)).collect();
+        // Auspacken geht nebeneinander, auf die Karte kommen sie nacheinander. Ein Himmel ist bis zu 100 MB groß
+        for c in new.chunks(4) {
+            let t: Vec<_> = c.par_iter().map(|s| self.cook.sky(s)).collect::<Result<_>>()?;
+            for (s, t) in c.iter().zip(&t) {
+                let id = r.res.texture(&format!("sky {s}"), t)?;
+                r.skies.insert(s.clone(), (id, [t.mean[0], t.mean[1], t.mean[2]]));
             }
         }
         self.upload_lamp_pictures(r)
@@ -136,18 +138,7 @@ impl Assets {
         self.upload_fire(r)
     }
     fn upload_table(&self, r: &mut Renderer, n: &str, f: Format) -> Result<u32> {
-        let out = self.cook.cooked.join(format!("{n}.skt"));
-        let src = self.cook.source(&format!("{n}.png"));
-        let t = if files::exists(&src) {
-            let mut t = cook_single(&src, f)?;
-            t.offsets.truncate(1);
-            std::fs::create_dir_all(&self.cook.cooked)?;
-            t.save(&out)?;
-            t
-        } else {
-            Texture::load(&out)?
-        };
-        r.res.texture(n, &t)
+        r.res.texture(n, &self.cook.table(n, f)?)
     }
     fn upload_fire(&self, r: &mut Renderer) -> Result<()> {
         let p = [self.cook.source("fire.vol"), self.cook.cooked.join("fire.vol")];

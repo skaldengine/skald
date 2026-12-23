@@ -192,6 +192,8 @@ let (a, b) = skald_work::join(|| …, || …);             // both at the same t
 
 All three return when everything is done, may borrow from the caller, and compute on the calling thread too. Rules that keep the same recording giving the same result: what happens to one thing depends only on that thing and on what nobody changes meanwhile. No random numbers, no sums over all in the order of arrival. Collect results by number and add them up afterwards. Never hold a lock while calling one of them. `skald test` plays each bot on one core, there they run one after the other: a bot and a window must agree anyway.
 
+**Lending.** `Lent<T>` holds something that another thread may work with for a while. The renderer sits in one: `lend(f)` starts `f` with it on a thread of its own, and whoever touches it before `f` is done waits, without any further code. So every command and every change to the renderer stays correct, and only the usual path, where nobody needs it during the step, gains time. That is how [drawing beside the game](performance.md#drawing-beside-the-game) works: the view of the world is collected first, it owns everything it shows, then the game goes on.
+
 ## Settings of the player
 
 Options are data. `crates/skald-core/src/settings/options/*.toml` describes every option with its label, range, cost and its value in each of the five presets, and a game adds its own in the same form. The menu, `skald settings`, the script API and the file on disk all read this one list. An option without a line there does not exist.

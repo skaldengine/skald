@@ -21,6 +21,8 @@ pub struct Bench {
     pub gaps: Vec<f32>,
     /// Abschnitte des Prozessors
     work: Tally,
+    /// Bilder, die neben dem Spiel gezeichnet wurden
+    apart: usize,
     /// Vom Beginn des Programms bis zum ersten Bild des Spiels (s)
     start: f32,
 }
@@ -32,6 +34,7 @@ impl Bench {
         // Die ersten Bilder nach dem Laden gehören nicht zum Spiel
         if s.meter.frames.len() > 30 || !self.log.frames.is_empty() {
             self.log.push(s, real);
+            self.apart += s.apart as usize;
             self.work.add(s.work.last());
         }
     }
@@ -74,6 +77,7 @@ impl Bench {
         let mut r = self.report(&s.e.gpu.limits.name, size);
         let (got, scene) = (self.measured(s, &r), s.e.game.world.borrow().scene_name.clone());
         r["start_s"] = json!(r2(self.start));
+        r["apart"] = json!(r2(self.apart as f32 / self.log.frames.len().max(1) as f32));
         r["ram_mb"] = ram();
         r["vram_mb"] = json!(s.e.gpu.memory().0 >> 20);
         r["columns"] = json!(COLUMNS);

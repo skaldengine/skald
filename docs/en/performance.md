@@ -112,6 +112,10 @@ A path like `step/characters` means that the part belongs to `step`, so do not a
 
 `skald perf scripts` plays 900 steps without drawing and looks a thousand times per second which line is running. The time includes what the line calls in the engine. The usual finding is a script that searches all entities every frame for every entity. Keep references instead of calling `world:find` in inner loops, and make decisions that do not need every frame in a loop with `wait(0.2)` inside `go`. The dev mode warns above 3 ms and names the lines.
 
+### Drawing beside the game
+
+Usually a frame is computed first and drawn afterwards, on one core. When the processor needs clearly longer than the graphics card, a window changes over by itself: while the next step of the game is computed, another core prepares the picture of the last one. The time per frame is then that of the longer of the two instead of their sum. The player sees each picture one step later, about as much as the shorter frame gives back. When the graphics card is the slower part, nothing is gained, so the engine goes back to one after the other. `apart` in the result of `--bench` says for which share of the frames that was the case, and `input_to_picture_ms` what it did to the delay. The dev mode always computes one after the other. To compare, `SKALD_APART=1` in the environment turns it on for good and `SKALD_APART=0` off.
+
 Scripts are compiled to machine code when they are loaded. The environment variable `SKALD_JIT=0` turns that off, to compare. A script that does not come back within three seconds is stopped with an error that names its line.
 
 ## Memory
@@ -121,9 +125,19 @@ skald perf memory              # main and graphics memory by kind
 skald perf --memory            # GPU time, and the largest allocations of graphics memory
 ```
 
-`ram_mb.private` is what belongs only to this program. When all programs together have used up what the computer has, some of them crash, so this is the number to watch. The shape of a model that others collide with (`collider` with `mesh`) and that plants grow on is held once, however often the model stands in the scene and in whatever size.
+`ram_mb.private` is what belongs only to this program. Windows counts graphics memory in it as well, so subtract `vram_mb` to see what the game itself holds. When all programs together have used up what the computer has, some of them crash, so this is the number to watch. The shape of a model that others collide with (`collider` with `mesh`) and that plants grow on is held once, however often the model stands in the scene and in whatever size.
 
 A texture set at 4096 × 4096 takes about 64 MB of graphics memory, at 2048 × 2048 about 16 MB. Only the part that can be seen is loaded: a set that appears no closer than 20 m away takes a few MB. The engine uses at most 84 percent of the memory and releases what no scene needs from 60 percent on. Repeated models cost memory only once.
+
+## Start
+
+Shaders, the files of the game, the world of the first scene, models and textures load at the same time on several cores. Textures come coarse first, and before the first picture those that are seen from close up get finer for at most 0.8 s. The rest sharpens while the game runs. The log of `skald play` says where the time went (the numbers here only show the format):
+
+```
+Loaded after 2.4 s (files 0.2, shaders 0.3, basics 0.4, models 0.7, world 0.1, textures 0.6), …
+```
+
+`shaders` is long only the first time after an update of the driver or the engine. A long `world` usually means `[[scatter]]` on models with many triangles or a missing file of [ways](ai.md). Models, textures and sounds that `skald build` has packed need no conversion.
 
 ## Limits for a scene
 

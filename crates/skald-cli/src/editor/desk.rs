@@ -97,7 +97,7 @@ impl Desk {
         let ed = &self.shell.ed;
         let (gpu, root, game, scene) = (self.gpu.clone(), self.root.clone(), ed.game.clone(), ed.docs.scene.clone());
         LOAD.begin(0, 1);
-        let work = move || Engine::load(&gpu, &root, &game, Some(&scene), SIZE, None);
+        let work = move || Engine::load(&gpu, &root, &game, Some(&scene), SIZE, None, Duration::MAX);
         let job = std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(work);
         self.job = Some(job.expect("Thread"));
     }
