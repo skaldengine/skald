@@ -1,8 +1,10 @@
 //! Modelle und Materialien prüfen und jede Szene kurz laufen lassen.
 use super::{Errors, sounds::Sounds};
-use crate::engine::idle;
+use crate::{
+    engine::idle,
+    tools::side_by_side::{each, usual},
+};
 use anyhow::{Result, ensure};
-use rayon::prelude::*;
 use skald_core::{assets::Assets, script::Game, world::AudioCmd};
 
 /// Materialien und Modelle laden. Rückgabe: Szenen lassen sich starten.
@@ -41,14 +43,11 @@ pub fn scenes(a: &Assets, sounds: &Sounds, err: &mut Errors) {
         Ok(i) => i.sounds().for_each(|n| sounds.check(n, "impacts.toml", err)),
         Err(e) => drop(err.insert(format!("{e:#}"))),
     }
-    let runs: Vec<(Option<String>, Vec<String>)> = all
-        .par_iter()
-        .map(|s| {
-            let mut played = vec![];
-            let e = play(a, s, &mut played).err().map(|e| format!("Scene '{s}': {e:#}"));
-            (e, played)
-        })
-        .collect();
+    let runs: Vec<(Option<String>, Vec<String>)> = each(&all, usual(), |s| {
+        let mut played = vec![];
+        let e = play(a, s, &mut played).err().map(|e| format!("Scene '{s}': {e:#}"));
+        (e, played)
+    });
     for (e, played) in runs {
         err.extend(e);
         played.iter().for_each(|n| sounds.check(n, "Script", err));
