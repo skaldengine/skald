@@ -17,9 +17,9 @@ pub struct Wipers {
     /// 0 bis 1, so hat es das Skript verlangt. Ohne das entscheidet der Regen
     pub want: Option<f32>,
     /// Anteil des Schwungs, 0 = in Ruhe
-    phase: f32,
+    pub(super) phase: f32,
     /// Sekunden seit dem letzten Schwung
-    rest: f32,
+    pub(super) rest: f32,
 }
 impl Wipers {
     /// Wie eifrig sie wischen, 0 = gar nicht

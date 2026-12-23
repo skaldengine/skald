@@ -1,6 +1,6 @@
 //! Eigenheiten eines Körpers: wie ihn die Schwere zieht, was ihn bremst, wohin er sich nicht bewegen kann, wo sein
 //! Schwerpunkt liegt und ob seine Fläche läuft wie ein Förderband.
-use super::{Moved, Phys, g, v};
+use super::{Moved, Phys, v};
 use crate::scene::ColliderDesc;
 use anyhow::{Result, bail};
 use glam::{Quat, Vec3};
@@ -104,7 +104,7 @@ pub(super) fn turn(c: &Collider) -> Quat {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{super::g, *};
     fn ball(p: &mut Phys, id: u32, at: Vec3, d: ColliderDesc) {
         let d = ColliderDesc { shape: "box".into(), size: vec![0.2, 0.2, 0.2], ..d };
         p.dynamic(id, &d, "", at, Quat::IDENTITY, Vec3::ONE, 5.0).unwrap();

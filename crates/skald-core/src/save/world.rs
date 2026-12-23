@@ -225,7 +225,7 @@ impl World {
             log::warn!("save: {e:#}");
         }
         if let Some(s) = m.get("sprite").and_then(|s| serde_json::from_value(s.clone()).ok())
-            && let Err(e) = self.repaint(id, s)
+            && let Err(e) = self.redraw(id, s)
         {
             log::warn!("save: {e:#}");
         }
@@ -252,7 +252,7 @@ impl World {
         Ok(())
     }
     /// Bild und Bewegung wie im Spielstand. Was zu Ende war, bleibt zu Ende
-    fn repaint(&mut self, id: u32, p: Paint) -> Result<()> {
+    fn redraw(&mut self, id: u32, p: Paint) -> Result<()> {
         let old = self.get(id).and_then(|e| e.sprite.as_ref()).map(|s| s.desc.clone());
         let Some(old) = old else { return Ok(()) };
         if old.image != p.image {

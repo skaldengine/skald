@@ -3,7 +3,6 @@ mod need;
 
 use super::Ctx;
 use crate::res::Resources;
-use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 pub use need::place;
 use skald_gpu::{Cmd, Pipe, Pipelines};

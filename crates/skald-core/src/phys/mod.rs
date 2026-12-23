@@ -170,6 +170,7 @@ impl Default for Phys {
             moved: vec![],
             rolled: vec![],
             span: 0.0,
+            pace: Default::default(),
             threads: 0,
             stirred: None,
             touched: vec![],

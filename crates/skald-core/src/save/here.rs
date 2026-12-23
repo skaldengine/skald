@@ -18,7 +18,7 @@ fn patch<T: Serialize + DeserializeOwned>(to: &mut T, new: Option<&Value>, what:
     }
 }
 fn nums<const N: usize>(v: Option<&Value>) -> Option<[f32; N]> {
-    v.and_then(|v| serde_json::from_value(v.clone()).ok())
+    v.and_then(|v| serde_json::from_value::<Vec<f32>>(v.clone()).ok()?.try_into().ok())
 }
 
 impl World {
