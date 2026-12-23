@@ -31,10 +31,12 @@ model = "stoffe_platz"
 [[entity]]
 name = "hall"
 model = "stoffe_halle"
+paint = { stoffe_beton = "stoffe_platten" }
 collider = { shape = "mesh" }
 [[entity]]
 name = "tubes"
 model = "stoffe_licht"
+glow = 2
 
 [[entity]]
 name = "red"

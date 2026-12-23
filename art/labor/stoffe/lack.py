@@ -1,6 +1,9 @@
 """Die Laborszene `stoffe_lack`: glatte Formen wie die Musterkörper, an denen Autohersteller Lacke beurteilen, vor einer
 Halle mit geraden Kanten und Lichtbändern, die sich darin spiegeln.
-python art/labor/stoffe/lack.py schreibt nach games/labor/models/ (unversioniert)"""
+python art/labor/stoffe/lack.py schreibt nach games/labor/models/ (unversioniert)
+Texturen, ebenso unversioniert:
+skald --game labor material new stoffe_platten --like concrete_panels --wear 0.55
+skald --game labor material new stoffe_putz --like plaster --wear 0.6"""
 
 import os
 import sys
