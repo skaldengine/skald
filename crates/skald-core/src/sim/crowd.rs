@@ -29,7 +29,8 @@ pub(super) struct Far {
     reach: f32,
     /// Je Tabelle: Diese Zeilen zeichnet niemand sonst
     rows: HashMap<usize, Vec<bool>>,
-    key: (u32, u32, usize, Vec<u64>),
+    key: (u32, u32, usize),
+    marked: Vec<u64>,
     eyes: Vec<Vec3>,
 }
 impl Far {
@@ -86,16 +87,12 @@ impl Living {
             return;
         }
         let (tables, town) = (&self.sim.stage.tables, self.sim.town.as_ref());
-        let key = (
-            self.sim.clock.tick,
-            town.map_or(0, |t| t.roads.version),
-            tables.iter().map(|t| t.count()).sum::<usize>(),
-            self.marked.clone(),
-        );
+        let key =
+            (self.sim.clock.tick, town.map_or(0, |t| t.roads.version), tables.iter().map(|t| t.count()).sum::<usize>());
         let eyes: Vec<Vec3> = std::iter::once(w.cam.pos).chain(w.panes.more.iter().map(|m| m.0.pos)).collect();
         let far = &self.far;
         let still = far.eyes.len() == eyes.len() && far.eyes.iter().zip(&eyes).all(|(a, b)| a.distance(*b) < STEP);
-        if far.crowd.is_some() && still && far.key == key {
+        if far.crowd.is_some() && still && far.key == key && far.marked == self.marked {
             return;
         }
         if self.far.crowd.is_none() {
@@ -123,6 +120,7 @@ impl Living {
         }
         let far = &mut self.far;
         (far.key, far.eyes, far.rows) = (key, eyes, rows);
+        far.marked.clone_from(&self.marked);
         if let Some(c) = &mut far.crowd {
             c.fill(all, far.reach);
         }
@@ -139,7 +137,7 @@ impl Living {
     /// `None`: Er ist nah oder hervorgehoben und bleibt ein Ding. Sonst, ob man ihn noch sieht
     fn beyond(&self, w: &World, l: &Look, p: Vec3, id: u64) -> Option<bool> {
         let d = w.eye_near(p).distance(p);
-        (d > SHADE + STEP && !self.marked.contains(&id)).then_some(l.desc.far <= 0.0 || d < l.desc.far)
+        (d > SHADE + STEP && !self.is_marked(id)).then_some(l.desc.far <= 0.0 || d < l.desc.far)
     }
     fn far_kind(&self, w: &World, table: usize, l: &Look, all: &[Steps]) -> Vec<Found> {
         let t = &self.sim.stage.tables[table];

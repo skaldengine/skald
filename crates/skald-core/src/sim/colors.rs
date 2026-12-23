@@ -83,8 +83,9 @@ impl Living {
             out.extend((0..4).map(|k| PlanLine { a: c[k].into(), b: c[(k + 1) % 4].into(), width: 0.05, color }));
         };
         let h = &self.sim.stage.tables[HOUSES];
-        for (table, id) in self.marked.iter().take(12).map(|m| super::decode(*m)) {
-            if let Some(r) = h.at(id).filter(|_| table == HOUSES) {
+        let marked = self.marked.iter().map(|m| super::decode(*m)).filter(|m| m.0 == HOUSES);
+        for (_, id) in marked.take(12) {
+            if let Some(r) = h.at(id) {
                 frame(t.plan_of(&self.sim.stage, r).corners(), rgba([1.0, 0.82, 0.35], 1.0));
             }
         }

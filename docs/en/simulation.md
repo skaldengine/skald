@@ -483,14 +483,14 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 | `sim:write(kind, field, buffer)` | |
 | `sim:spawn(kind, { pos, … })`, `sim:remove(id)` | |
 | `sim:pos(id)`, `sim:kind(id)`, `sim:name(id)` | |
-| `sim:pick(from, dir)`, `sim:inside(x0, y0, x1, y1, kind)` | Under the mouse, inside a rectangle on the screen |
+| `sim:pick(from, dir, kind)`, `sim:inside(x0, y0, x1, y1, kind)` | Under the mouse, inside a rectangle on the screen. `kind` may be missing. With it, everything else is looked through, and it is cheaper |
 | `sim:send(ids, pos)`, `sim:halt(ids)` | Orders for kinds with `speed` |
 | `sim:mark(ids)` | Rings on the ground around them, until the next call |
 | `sim:layer(name, pos)`, `sim:paint(name, pos, radius, value)` | |
 | `sim:price(good)`, `sim:stock(good)` | |
 | `sim:flows()` | What the town took in (positive) and spent (negative) since midnight: `{ { "tax on wages", 412 }, { "help", -95 }, … }` |
 | `sim:shortage(people)` | How many more buildings of each kind would be useful, by name: `sim:shortage(500).bakery`. Fractions are meant: 0.35 of a bakery |
-| `sim:series(name)` | [Time series](#numbers-over-time) as a list |
+| `sim:series(name, n)` | [Time series](#numbers-over-time) as a list, the hours between two values, and how many older ones were left out. With `n` only the last `n` |
 | `sim:last(name)` | Its newest number, `nil` during the first hour. Costs nothing, good for every frame |
 | `sim:stuck()` | What holds the simulation up most, why and what would help, in one sentence, `nil` if nothing does. Looks at everything, so ask once a second at most |
 | `sim:explain(id)` | Why somebody does what they do, or why a building does not work, as text |
