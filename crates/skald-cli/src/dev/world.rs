@@ -10,6 +10,10 @@ impl Dev {
     pub(super) fn world(&mut self, s: &mut Session) -> Result<()> {
         s.e.a.info = s.e.a.toml("game.toml")?;
         let scene = s.e.game.world.borrow().scene_name.clone();
+        if self.still {
+            // Der Editor führt seine Welt selbst nach
+            return Ok(());
+        }
         let models = s.e.a.all_models()?;
         s.e.a.upload_basics(&mut s.e.r, &models)?;
         s.e.use_materials(&self.mats)?;

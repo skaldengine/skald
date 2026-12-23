@@ -53,6 +53,7 @@ impl World {
         let mut i = Instance::new(mesh, if skinned.is_some() { Mat4::IDENTITY } else { e.xform() });
         i.snow = if e.snow < 0.0 { self.scene.env.snow_cover } else { e.snow };
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
+        i.id = e.id;
         i.skinned = skinned;
         i.paint = e.paint.clone();
         if skinned.is_none() {

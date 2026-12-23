@@ -2,6 +2,8 @@
 mod composite;
 mod data;
 mod denoise;
+#[cfg(feature = "editor")]
+mod editor;
 mod eye;
 mod figures;
 mod fog;
@@ -47,6 +49,8 @@ pub struct Passes {
     post: post::Post,
     pub water: water::Water,
     ui: ui::Ui,
+    #[cfg(feature = "editor")]
+    pub editor: editor::Editor,
     world: world::World,
 }
 impl Passes {
@@ -66,6 +70,8 @@ impl Passes {
             post: post::Post::new(gpu, pl)?,
             water: water::Water::new(pl),
             ui: ui::Ui::new(pl),
+            #[cfg(feature = "editor")]
+            editor: editor::Editor::new(gpu, pl)?,
             world: world::World::new(gpu)?,
         })
     }
@@ -135,6 +141,8 @@ impl Renderer {
             p.post.record(cmd, &x, self.quality.sharpen);
             p.ui.record(cmd, &x, self.font);
         });
+        #[cfg(feature = "editor")]
+        p.editor.record(cmd, &x, things, p.geometry.visible(), eye.vp_clean, self.n);
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
         Ok(())
     }

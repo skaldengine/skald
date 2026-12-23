@@ -1,0 +1,181 @@
+//! Der Rahmen des Editors: Fenster, Menü, Werkzeugleiste, Statuszeile, Befehlssuche. Was darin steht, sind Bereiche.
+mod dock;
+mod layout;
+pub(crate) mod menu;
+mod palette;
+mod status;
+mod texts;
+mod topbar;
+
+pub use layout::Place;
+
+use crate::{
+    action::Action,
+    editor::{Ask, Cx, Editor, Live},
+    paint::Drawing,
+    theme,
+};
+use dock::{Dock, Pane};
+use egui::{CentralPanel, Context, Frame, Margin, PlatformOutput, RawInput};
+use egui_tiles::Tree;
+use std::time::{Duration, Instant};
+
+/// Ein Fenster des Betriebssystems
+pub struct Win {
+    pub ctx: Context,
+    pub place: Place,
+    tree: Tree<Pane>,
+}
+/// Ein gezeichnetes Fenster
+pub struct Shown {
+    pub drawing: Drawing,
+    pub platform: PlatformOutput,
+    /// Spätestens dann noch einmal
+    pub again: Duration,
+}
+
+pub struct Shell {
+    pub ed: Editor,
+    /// Das erste ist das Hauptfenster
+    pub wins: Vec<Win>,
+    /// Ohne gespeicherte Anordnung und ohne zu speichern: für Aufnahmen und Tests
+    pub fixed: bool,
+    stored: Instant,
+    last: String,
+    texts: texts::Texts,
+}
+
+impl Shell {
+    pub fn new(ed: Editor, fixed: bool) -> Self {
+        let mut s = Self { ed, wins: vec![], fixed, stored: Instant::now(), last: String::new(), texts: Default::default() };
+        s.wins = s.load_layout();
+        s
+    }
+    /// Ein Fenster rechnen. `size` in Pixeln
+    pub fn frame(&mut self, win: usize, raw: RawInput, size: [u32; 2], live: Option<Live>) -> Shown {
+        let Self { ed, wins, .. } = self;
+        let (w, main) = (&mut wins[win], win == 0);
+        w.ctx.set_zoom_factor(ed.prefs.zoom);
+        ed.log.pump();
+        let mut cx = Cx { ed, live };
+        let ctx = w.ctx.clone();
+        let o = ctx.run_ui(raw, |ui| {
+            cx.shortcuts(ui.ctx());
+            if main {
+                topbar::ui(ui, &mut cx);
+                status::ui(ui, &mut cx);
+            }
+            let f = Frame::new().fill(theme::GAP).inner_margin(Margin { left: 4, right: 4, top: 0, bottom: 4 });
+            CentralPanel::no_frame().frame(f).show(ui, |ui| w.tree.ui(&mut Dock { cx: &mut cx, main }, ui));
+            if main {
+                palette::ui(ui.ctx(), &mut cx);
+                crate::prompt::ui(ui.ctx(), &mut cx);
+                cx.ed.toasts.ui(ui.ctx());
+            }
+            for a in cx.ed.queued() {
+                cx.act(a);
+            }
+        });
+        if main {
+            self.open_shown();
+            self.store(false);
+        }
+        let again = o.viewport_output.values().map(|v| v.repaint_delay).min().unwrap_or(Duration::MAX);
+        if self.fixed {
+            self.texts = texts::Texts::collect(&o.shapes);
+        }
+        let shapes = ctx.tessellate(o.shapes, o.pixels_per_point);
+        let drawing = Drawing { shapes, textures: o.textures_delta, scale: o.pixels_per_point, size };
+        Shown { drawing, platform: o.platform_output, again }
+    }
+    /// Bereiche, die jemand sehen will: nach vorn holen oder öffnen
+    fn open_shown(&mut self) {
+        for id in std::mem::take(&mut self.ed.show) {
+            if id == "=default" {
+                self.wins.truncate(1);
+                self.wins[0].tree = dock::standard("main");
+            } else if !self.wins.iter_mut().any(|w| dock::focus(&mut w.tree, &id)) {
+                dock::open(&mut self.wins[0].tree, Pane::new(&id));
+            }
+        }
+    }
+    /// Bereich in ein eigenes Fenster holen
+    pub fn detach(&mut self, id: &str) {
+        let pane = self.wins.iter_mut().find_map(|w| dock::take(&mut w.tree, id)).unwrap_or_else(|| Pane::new(id));
+        let mut w = Win::new(layout::lone(&format!("window {id}"), pane), Place::default());
+        w.place.title = crate::panel::find(id).map_or("Panel", |p| p.title).into();
+        self.wins.push(w);
+    }
+    /// Fenster schließen: seine Bereiche kommen ins Hauptfenster zurück
+    pub fn close(&mut self, win: usize) {
+        if win == 0 || win >= self.wins.len() {
+            return;
+        }
+        let mut w = self.wins.remove(win);
+        for id in layout::ids(&w.tree) {
+            if let Some(p) = dock::take(&mut w.tree, &id) {
+                dock::open(&mut self.wins[0].tree, p);
+            }
+        }
+    }
+    /// Wo dieser Text gerade steht. Nur ohne Fenster
+    pub fn find_text(&self, t: &str) -> Option<egui::Rect> {
+        self.texts.find(t)
+    }
+    pub fn is_empty(&self, win: usize) -> bool {
+        self.wins[win].tree.is_empty()
+    }
+}
+impl Win {
+    fn new(tree: Tree<Pane>, place: Place) -> Self {
+        let ctx = Context::default();
+        theme::apply(&ctx);
+        Self { ctx, place, tree }
+    }
+}
+
+impl Cx<'_> {
+    /// Befehl sofort ausführen, wenn er gerade geht
+    pub fn act(&mut self, a: &'static Action) {
+        if (a.on)(self) {
+            (a.run)(self);
+        }
+    }
+    /// Strg+C, X und V kommen vom Fenster als eigene Ereignisse
+    fn clipboard(&mut self, ctx: &Context) {
+        for e in ctx.input(|i| i.events.clone()) {
+            let id = match e {
+                egui::Event::Copy => "edit.copy",
+                egui::Event::Cut => "edit.cut",
+                egui::Event::Paste(t) => {
+                    self.ed.clip = t;
+                    "edit.paste"
+                }
+                _ => continue,
+            };
+            if let Some(a) = crate::action::find(id) {
+                self.act(a);
+            }
+        }
+    }
+    fn shortcuts(&mut self, ctx: &Context) {
+        // Beim Spielen gehören alle Tasten dem Spiel, beim Fliegen die Buchstaben der Kamera
+        if self.ed.play.captured || self.ed.look.busy {
+            return;
+        }
+        let typing = ctx.egui_wants_keyboard_input() || self.ed.look.flying;
+        if let Some(t) = self.ed.copied.take() {
+            ctx.copy_text(t);
+        }
+        if !typing {
+            self.clipboard(ctx);
+        }
+        for a in self.ed.keys.pressed(ctx, typing) {
+            self.act(a);
+        }
+    }
+}
+/// Beenden aus der Fensterleiste
+pub fn quit(ed: &mut Editor) {
+    ed.ask(Ask::Quit);
+}

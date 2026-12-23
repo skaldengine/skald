@@ -4,7 +4,7 @@ use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
 use skald_gpu::Swapchain;
-use skald_render::Camera;
+use skald_render::{Camera, Overlay};
 use std::time::Duration;
 
 /// Andere Ansicht für eine Aufnahme, ohne die Kamera des Spiels anzufassen.
@@ -43,8 +43,17 @@ impl Engine {
     }
     /// Aktuellen Moment zeichnen. Rückgabe: Fenster muss neu angelegt werden.
     pub fn draw(&mut self, swap: Option<&Swapchain>, eye: &Eye) -> Result<bool> {
+        self.draw_with(swap, eye, None)
+    }
+    /// Dasselbe, `top` darf die Ansicht noch ändern und zeichnet danach weiter.
+    pub fn draw_with(
+        &mut self,
+        swap: Option<&Swapchain>,
+        eye: &Eye,
+        mut top: Option<&mut dyn Overlay>,
+    ) -> Result<bool> {
         if let Some(begin) = self.waiting {
-            return self.draw_waiting(begin, swap);
+            return self.draw_waiting(begin, swap, top);
         }
         self.visit(eye)?;
         let w = self.game.world.borrow();
@@ -71,7 +80,10 @@ impl Engine {
         drop(w);
         let n = self.backlog.len().min(64);
         v.stamps.extend(self.backlog.drain(..n));
-        self.r.render(&v, self.size, swap)
+        if let Some(t) = &mut top {
+            t.view(&mut v);
+        }
+        self.r.render_with(&v, self.size, swap, top)
     }
     /// Denselben Moment mehrfach zeichnen, bis Licht und Kanten ruhig sind.
     pub fn settle(&mut self, eye: &Eye, frames: u32, cut: bool) -> Result<Img> {

@@ -1,0 +1,194 @@
+//! Text und laufende Welt zusammenhalten: Jede Änderung ist sofort im Bild, ohne dass die Welt neu entsteht.
+use crate::{
+    docs::WorldMap,
+    editor::{Ask, Editor, Live},
+    toast::Tone,
+};
+use anyhow::Result;
+use skald_core::{
+    assets::Assets,
+    scene::{EntityDesc, SceneDesc},
+    world::{Follow, World},
+};
+use skald_edit::{Changes, Item, ThingId};
+use std::{
+    collections::{BTreeSet, HashMap, HashSet},
+    sync::Arc,
+    thread::JoinHandle,
+    time::{Duration, Instant},
+};
+
+type Infos = HashMap<String, Arc<skald_asset::MeshInfo>>;
+
+#[derive(Default)]
+pub struct Sync {
+    follow: Option<Follow>,
+    /// Stand des Textes, den die Welt zeigt
+    seen: u64,
+    last: Option<Instant>,
+    cost: Duration,
+    /// Köpfe neuer Modelle, die gerade geladen werden
+    fetch: Option<JoinHandle<Result<Infos>>>,
+    hidden: HashSet<ThingId>,
+    /// Von jemand anderem geändert: so lange leuchtet es noch
+    pub foreign: HashMap<ThingId, Instant>,
+}
+/// So lange bleibt eine fremde Änderung markiert
+pub const GLOW: Duration = Duration::from_secs(6);
+
+impl Editor {
+    /// Eine frisch gebaute Welt übernehmen
+    pub fn enter_world(&mut self, w: &World) {
+        self.sync.follow = Some(Follow::adopt(w));
+        self.sync.seen = self.docs.p.revision();
+        self.sync.hidden.clear();
+        self.docs.map = WorldMap::build(&self.docs.p, w);
+        self.docs.p.take_changes();
+        self.select.tidy(&self.docs.p);
+    }
+    /// Beim Spielen zeigen dieselben Nummern auf andere Dinge
+    pub fn enter_play(&mut self, w: &World) {
+        self.docs.map = WorldMap::build(&self.docs.p, w);
+        self.sync.seen = self.docs.p.revision();
+        self.docs.p.take_changes();
+    }
+    /// Nach dem Spielen steht wieder die alte Welt da. Sie holt nach, was sich im Text inzwischen getan hat
+    pub fn back_to_edit(&mut self, w: &World) {
+        self.docs.map = WorldMap::build(&self.docs.p, w);
+        (self.sync.seen, self.sync.last) = (u64::MAX, None);
+        self.sync.hidden.clear();
+    }
+    /// Einmal je Bild. Rückgabe: Das Bild muss neu gezeichnet werden
+    pub fn sync(&mut self, live: &mut Live) -> bool {
+        self.sync.foreign.retain(|_, t| t.elapsed() < GLOW);
+        self.docs.keep(self.prefs.autosave);
+        let mut changed = self.hide(live);
+        if let Some(j) = self.sync.fetch.take_if(|j| j.is_finished()) {
+            match j.join().unwrap_or_else(|_| anyhow::bail!("Reading the model crashed")) {
+                Ok(m) => live.a.models.extend(m),
+                Err(e) => self.problem = Some(format!("{e:#}")),
+            }
+        }
+        let r = self.docs.p.revision();
+        if r == self.sync.seen || self.sync.fetch.is_some() {
+            return changed;
+        }
+        // Eine große Szene braucht länger: Beim Ziehen an einem Regler nicht jedes Bild
+        if self.sync.last.is_some_and(|t| t.elapsed() < self.sync.cost * 2) {
+            return true;
+        }
+        let t = Instant::now();
+        self.docs.p.publish(live.a);
+        let news = self.docs.p.take_changes();
+        let done = if self.play.on() { self.into_play(live, &news) } else { self.into_world(live) };
+        match done {
+            Ok(true) => (self.sync.seen, self.problem) = (r, None),
+            Ok(false) => return true,
+            Err(e) => {
+                self.sync.seen = r;
+                self.problem = Some(format!("{e:#}"));
+            }
+        }
+        if news.files.iter().any(|f| f.starts_with("materials")) {
+            self.ask(Ask::Materials);
+        }
+        if news.files.iter().any(|f| f.starts_with("characters/")) {
+            self.ask(Ask::Rebuild);
+        }
+        self.select.tidy(&self.docs.p);
+        (self.sync.last, self.sync.cost) = (Some(Instant::now()), t.elapsed());
+        changed = true;
+        changed
+    }
+    /// Rückgabe `false`: Es fehlt noch ein Modell, gleich noch einmal
+    fn into_world(&mut self, live: &mut Live) -> Result<bool> {
+        let s = SceneDesc::load(live.a, &self.docs.scene)?;
+        let new: BTreeSet<String> = s.models().filter(|m| !live.a.models.contains_key(*m)).cloned().collect();
+        if !new.is_empty() {
+            self.fetch(live.a, new);
+            return Ok(false);
+        }
+        let Some(f) = &mut self.sync.follow else { return Ok(true) };
+        let mut w = live.game.world.borrow_mut();
+        let had = models(&w.scene);
+        let r = w.follow(live.a, f, s);
+        self.docs.map = WorldMap::build(&self.docs.p, &w);
+        self.sync.hidden.clear();
+        if models(&w.scene) != had {
+            self.ask(Ask::Stock);
+        }
+        drop(w);
+        self.hide(live);
+        r.map(|_| true)
+    }
+    fn fetch(&mut self, a: &Assets, new: BTreeSet<String>) {
+        let mut a = a.clone();
+        let work = move || {
+            a.ready(&new)?;
+            a.load_infos(&new)?;
+            Ok(new.iter().filter_map(|n| Some((n.clone(), a.models.get(n)?.clone()))).collect())
+        };
+        self.sync.fetch = std::thread::Builder::new().name("model".into()).spawn(work).ok();
+    }
+    /// Während gespielt wird: nur die geänderten Dinge, das Spiel läuft weiter
+    fn into_play(&mut self, live: &mut Live, c: &Changes) -> Result<bool> {
+        let s = SceneDesc::load(live.a, &self.docs.scene)?;
+        let mut w = live.game.world.borrow_mut();
+        for t in &c.changed {
+            let ids = self.docs.map.ids(Item::from(*t));
+            let own = |d: &&EntityDesc| d.origin.as_ref().is_some_and(|o| self.docs.p.resolve(o, None) == Some((*t).into()));
+            if let (Some(d), [id]) = (s.entity.iter().find(own), &ids[..]) {
+                w.redo(*id, d)?;
+            }
+        }
+        (w.scene.env, w.scene.light, w.scene.mist, w.scene.fire) = (s.env, s.light, s.mist, s.fire);
+        Ok(true)
+    }
+    /// Im Editor Verstecktes ausblenden und wieder zeigen
+    fn hide(&mut self, live: &mut Live) -> bool {
+        let want = &self.select.hidden;
+        if self.sync.hidden == *want || self.play.on() {
+            return false;
+        }
+        let mut w = live.game.world.borrow_mut();
+        for t in want.symmetric_difference(&self.sync.hidden) {
+            let show = !want.contains(t) && self.docs.p.value(*t, "visible").is_none_or(|v| v != false);
+            for id in self.docs.map.ids(Item::from(*t)) {
+                if let Some(e) = w.get_mut(id) {
+                    e.visible = show;
+                }
+            }
+        }
+        self.sync.hidden.clone_from(want);
+        true
+    }
+    /// Der Dateiwächter hat etwas gemeldet: Fremdes übernehmen, markieren und davon erzählen
+    pub fn disk_changed(&mut self) {
+        self.docs.p.take_changes();
+        let r = match self.docs.p.refresh() {
+            Ok(r) => r,
+            Err(e) => return log::error!("{e:#}"),
+        };
+        let c = self.docs.p.take_changes();
+        for t in c.added.iter().chain(&c.changed) {
+            self.sync.foreign.insert(*t, Instant::now());
+        }
+        for (f, e) in &r.errors {
+            log::error!("{f}: {e}");
+            self.problem = Some(e.clone());
+        }
+        if !r.files.is_empty() && !c.is_empty() {
+            let n = [(c.added.len(), "added"), (c.changed.len(), "changed"), (c.removed.len(), "removed")];
+            let parts: Vec<String> = n.iter().filter(|n| n.0 > 0).map(|(n, t)| format!("{n} {t}")).collect();
+            let text = format!("{}: {}", r.files.join(", "), parts.join(", "));
+            log::info!("Changed from outside: {text}");
+            self.toasts.add(Tone::Agent, text);
+        }
+        for k in &r.conflicts {
+            self.toasts.add(Tone::Bad, format!("{}: both sides changed {}", k.file, k.keys.join(", ")));
+        }
+    }
+}
+fn models(s: &SceneDesc) -> BTreeSet<String> {
+    s.models().cloned().chain(s.entity.iter().flat_map(|e| e.paint.values().cloned())).collect()
+}

@@ -28,7 +28,7 @@ impl Dev {
     ) -> Result<()> {
         let t = Instant::now();
         let ms = || t.elapsed().as_secs_f32() * 1000.0;
-        let visual = !cooked.is_empty() || kinds.iter().any(|k| *k != Kind::Sound);
+        let visual = !self.light && !cooked.is_empty() || !self.light && kinds.iter().any(|k| *k != Kind::Sound);
         let before = if visual { Some(self.snapshot(s)?) } else { None };
         let errors = self.install(s, &kinds, cooked);
         s.banner = (!errors.is_empty()).then(|| errors.join("\n"));

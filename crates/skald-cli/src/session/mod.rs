@@ -12,6 +12,7 @@ use anyhow::Result;
 use meter::Meter;
 use skald_core::input::Input;
 use skald_gpu::Swapchain;
+use skald_render::Overlay;
 use std::{
     path::PathBuf,
     time::{Duration, Instant},
@@ -68,6 +69,15 @@ impl Session {
     }
     /// Ein Bild. Rückgabe: Fenster muss neu angelegt werden.
     pub fn frame(&mut self, input: Input, swap: Option<&Swapchain>) -> Result<bool> {
+        self.frame_with(input, swap, None)
+    }
+    /// Dasselbe, `top` zeichnet danach weiter
+    pub fn frame_with(
+        &mut self,
+        input: Input,
+        swap: Option<&Swapchain>,
+        top: Option<&mut dyn Overlay>,
+    ) -> Result<bool> {
         let t = Instant::now();
         // Der echte Abstand, `input.dt` ist geglättet und begrenzt
         let real = (t - self.last).as_secs_f32().min(1.0) * 1000.0;
@@ -86,7 +96,7 @@ impl Session {
             self.draw_overlay();
         }
         let t = Instant::now();
-        let stale = self.e.draw(swap, &Eye::default())?;
+        let stale = self.e.draw_with(swap, &Eye::default(), top)?;
         self.spent = [cpu, t.elapsed().as_secs_f32() * 1000.0];
         let gpu: f32 = self.e.gpu.timings.lock().iter().map(|x| x.1).sum();
         self.meter.push([real, cpu, gpu]);

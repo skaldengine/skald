@@ -1,0 +1,178 @@
+//! Etwas aus der Bibliothek ins Bild ziehen: Es steht schon beim Ziehen in voller Grafik auf der Fläche unter der Maus.
+use super::{Proj, gizmo::step, surface};
+use crate::{
+    asset::{Asset, AssetKind},
+    editor::Cx,
+    theme,
+    toast::Tone,
+};
+use anyhow::Result;
+use egui::{Align2, DragAndDrop, FontId, Pos2, Response, Stroke, Ui};
+use glam::{Quat, Vec3};
+use skald_edit::{Item, ThingId, ThingKind, json};
+use std::collections::HashSet;
+
+#[derive(Default)]
+pub struct Drop {
+    /// Steht zur Probe in der Welt, der Schritt ist noch offen
+    ghost: Option<(Asset, ThingId)>,
+    at: Vec3,
+    up: Vec3,
+}
+impl Drop {
+    /// Rückgabe: Gerade wird etwas hereingezogen
+    pub fn ui(&mut self, ui: &Ui, cx: &mut Cx, p: &Proj, r: &Response) -> bool {
+        let load = DragAndDrop::payload::<Asset>(ui.ctx());
+        let mouse = ui.ctx().pointer_latest_pos().filter(|m| r.rect.contains(*m));
+        let (Some(asset), Some(m)) = (load, mouse) else {
+            self.leave(cx);
+            return false;
+        };
+        let done = ui.input(|i| i.pointer.any_released());
+        let mods = ui.input(|i| i.modifiers);
+        if asset.kind == AssetKind::Material {
+            self.leave(cx);
+            paint(ui, cx, &asset, m, done);
+            return true;
+        }
+        if !matches!(asset.kind, AssetKind::Model | AssetKind::Prefab | AssetKind::Character) {
+            if done {
+                cx.ed.toasts.add(Tone::Info, format!("{} cannot stand in the scene by themselves", asset.kind.title()));
+            }
+            return true;
+        }
+        self.hold(cx, p, m, &asset, mods);
+        ui.ctx().request_repaint();
+        if done {
+            self.put(cx);
+        }
+        true
+    }
+    fn hold(&mut self, cx: &mut Cx, p: &Proj, m: Pos2, a: &Asset, mods: egui::Modifiers) {
+        if self.ghost.as_ref().is_none_or(|g| g.0 != *a) {
+            self.leave(cx);
+            cx.ed.docs.p.begin(&format!("Place {}", a.name));
+            match create(cx, a) {
+                Ok(id) => self.ghost = Some((a.clone(), id)),
+                Err(e) => {
+                    cx.ed.docs.p.cancel();
+                    log::error!("{e:#}");
+                    return;
+                }
+            }
+        }
+        let id = self.ghost.as_ref().unwrap().1;
+        let ids = cx.ed.docs.map.ids(id.into());
+        let own: HashSet<u32> = ids.iter().copied().collect();
+        let (o, d) = p.ray(m);
+        let Some(h) = surface::ray(cx, o, d, &own) else { return };
+        let old = self.at;
+        (self.at, self.up) = (h.pos, h.normal);
+        if cx.ed.prefs.snap != mods.command {
+            let s = cx.ed.prefs.snap_move;
+            (self.at.x, self.at.z) = (step(self.at.x, s), step(self.at.z, s));
+        }
+        let Some(l) = &cx.live else { return };
+        let mut w = l.game.world.borrow_mut();
+        // Teile eines Prefabs wandern gemeinsam
+        let base = if own.is_empty() { Vec3::ZERO } else { old };
+        for id in own {
+            if let Some(e) = w.get_mut(id) {
+                e.pos += self.at - base;
+                if mods.shift && a.kind == AssetKind::Model {
+                    e.rot = Quat::from_rotation_arc(Vec3::Y, self.up);
+                } else if a.kind == AssetKind::Model {
+                    (e.rot, self.up) = (Quat::IDENTITY, Vec3::Y);
+                }
+            }
+        }
+    }
+    fn put(&mut self, cx: &mut Cx) {
+        let Some((a, id)) = self.ghost.take() else { return };
+        let turn = Quat::from_rotation_arc(Vec3::Y, self.up);
+        let p = &mut cx.ed.docs.p;
+        let mut set = || -> Result<()> {
+            p.set(id, "pos", crate::pose::round(self.at, 1000.0))?;
+            if a.kind == AssetKind::Model && self.up.y < 0.9999 {
+                p.set(id, "rot", crate::pose::round(crate::pose::degrees(turn, Vec3::ZERO), 100.0))?;
+            }
+            Ok(())
+        };
+        match set() {
+            Ok(()) => {
+                p.commit();
+                cx.ed.select.only(id);
+            }
+            Err(e) => {
+                p.cancel();
+                log::error!("{e:#}");
+            }
+        }
+        self.at = Vec3::ZERO;
+    }
+    fn leave(&mut self, cx: &mut Cx) {
+        if self.ghost.take().is_some() {
+            cx.ed.docs.p.cancel();
+            self.at = Vec3::ZERO;
+        }
+    }
+}
+/// Neues Ding am Nullpunkt
+fn create(cx: &mut Cx, a: &Asset) -> Result<ThingId> {
+    let docs = &mut cx.ed.docs;
+    let (file, after) = docs.target(cx.ed.select.primary());
+    let (kind, key) = match a.kind {
+        AssetKind::Prefab => (ThingKind::Prefab, "prefab"),
+        AssetKind::Character => (ThingKind::Entity, "character"),
+        _ => (ThingKind::Entity, "model"),
+    };
+    let mut v = json!({"pos": [0, 0, 0]});
+    v[key] = a.name.as_str().into();
+    if a.kind == AssetKind::Character {
+        v["name"] = docs.p.free_name(&file, &a.name).into();
+    }
+    docs.p.add(&file, kind, v, after)
+}
+/// Material auf das Ding unter der Maus
+fn paint(ui: &Ui, cx: &mut Cx, a: &Asset, m: Pos2, done: bool) {
+    let g = ui.painter();
+    let target = cx.ed.select.hover;
+    let text = match target {
+        Some(i) => format!("{} on {}", a.name, cx.ed.docs.name(i)),
+        None => format!("{}: drop it on a thing", a.name),
+    };
+    label(g, m + egui::vec2(18.0, 18.0), &text);
+    let Some(i) = target.filter(|_| done) else { return };
+    if let Err(e) = put_on(cx, i, &a.name) {
+        cx.ed.toasts.add(Tone::Bad, format!("{e:#}"));
+    }
+}
+/// Alle Materialien des Modells gegen dieses tauschen
+fn put_on(cx: &mut Cx, i: Item, name: &str) -> Result<()> {
+    let ids = cx.ed.docs.map.ids(i);
+    let mut from = vec![];
+    if let Some(l) = &cx.live {
+        let w = l.game.world.borrow();
+        let models = ids.iter().filter_map(|id| w.get(*id)).filter_map(|e| l.a.models.get(&e.model));
+        from.extend(models.flat_map(|m| m.materials.iter().cloned()));
+        from.sort();
+        from.dedup();
+    }
+    anyhow::ensure!(!from.is_empty(), "This has no model whose materials could be replaced");
+    let label = format!("Paint {} with {name}", cx.ed.docs.name(i));
+    cx.ed.docs.p.transact(&label, |p| {
+        for f in &from {
+            let v = if f == name { None } else { Some(json!(name)) };
+            let path = format!("paint.{f}");
+            v.map_or_else(|| p.unset(i.thing, &path), |v| p.set(i.thing, &path, v))?;
+        }
+        Ok(())
+    })
+}
+/// Schild neben der Maus
+pub fn label(g: &egui::Painter, at: Pos2, text: &str) {
+    let job = g.layout_no_wrap(text.into(), FontId::proportional(12.5), theme::BRIGHT);
+    let r = Align2::LEFT_TOP.anchor_size(at, job.size() + egui::vec2(16.0, 8.0));
+    g.rect(r, 5.0, theme::POPUP, Stroke::new(1.0, theme::EDGE), egui::StrokeKind::Inside);
+    g.galley(r.min + egui::vec2(8.0, 4.0), job, theme::BRIGHT);
+}

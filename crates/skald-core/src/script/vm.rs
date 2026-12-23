@@ -33,7 +33,19 @@ impl Script {
     pub fn new(a: &Assets, w: &Shared, file: &str) -> Result<Self> {
         Self::build(a, w, file).map_err(clean)
     }
+    /// Ohne das Skript der Szene: für eine Welt, die nur angesehen und bearbeitet wird
+    pub fn silent(a: &Assets, w: &Shared) -> Result<Self> {
+        Self::begin(a, w, "silent", String::new()).map_err(clean)
+    }
     fn build(a: &Assets, w: &Shared, file: &str) -> R<Self> {
+        let src = match a.text(file) {
+            // Eine Zone braucht kein eigenes Skript, auch wenn man sie einzeln ansieht
+            Err(_) if SceneDesc::is_zone(a, &w.borrow().scene_name) => String::new(),
+            t => t.map_err(err)?,
+        };
+        Self::begin(a, w, file, src)
+    }
+    fn begin(a: &Assets, w: &Shared, file: &str, src: String) -> R<Self> {
         let lua = Lua::new();
         lua.set_app_data(w.clone());
         TOPICS.iter().try_for_each(|register| register(&lua))?;
@@ -41,11 +53,6 @@ impl Script {
         files::register(&lua, &a.game, &files)?;
         let clock = watch(&lua);
         lua.load(PRELUDE).set_name("=skald/prelude.luau").exec()?;
-        let src = match a.text(file) {
-            // Eine Zone braucht kein eigenes Skript, auch wenn man sie einzeln ansieht
-            Err(_) if SceneDesc::is_zone(a, &w.borrow().scene_name) => String::new(),
-            t => t.map_err(err)?,
-        };
         files.borrow_mut().push(a.game.join(file));
         lua.load(src).set_name(format!("={file}")).exec()?;
         let g = lua.globals();

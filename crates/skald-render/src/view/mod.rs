@@ -1,9 +1,13 @@
 //! Was das Spiel dem Renderer für ein Bild übergibt.
 mod camera;
+#[cfg(feature = "editor")]
+mod edit;
 mod env;
 mod instance;
 
 pub use camera::Camera;
+#[cfg(feature = "editor")]
+pub use edit::*;
 pub use env::Env;
 pub use instance::*;
 
@@ -36,4 +40,6 @@ pub struct View {
     /// Harter Schnitt: Zeitverlauf verwerfen
     pub cut: bool,
     pub debug: u32,
+    #[cfg(feature = "editor")]
+    pub edit: Option<EditView>,
 }

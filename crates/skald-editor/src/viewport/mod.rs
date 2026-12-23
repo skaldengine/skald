@@ -1,0 +1,126 @@
+//! Der Bildbereich: das Spiel in voller Grafik, darüber Werkzeuge, Griffe und Symbole.
+mod bar;
+pub mod cam;
+mod commands;
+mod drop;
+pub use drop::label;
+mod fly;
+mod gizmo;
+mod look;
+pub mod proj;
+mod shapes;
+mod signs;
+mod surface;
+pub mod tools;
+
+pub use cam::{Cam, Side};
+pub use look::{Look, Shade, Space, Tool};
+pub use gizmo::world as place_of;
+pub use proj::Proj;
+
+use crate::{
+    editor::Cx,
+    paint::PICTURE,
+    panel::{Home, Panel, PanelInfo},
+    theme::{self, icons},
+};
+use egui::{Color32, Rect, Sense, Ui, pos2};
+use std::time::Instant;
+
+pub const PANEL: PanelInfo = PanelInfo {
+    id: "viewport",
+    title: "Viewport",
+    icon: icons::PERSPECTIVE,
+    help: "The game in full graphics: fly around, select, move, play",
+    home: Home::Centre,
+    actions: commands::ACTIONS,
+    make: || Box::new(Viewport::default()),
+};
+
+#[derive(Default)]
+struct Viewport {
+    /// Neue Größe, die noch zur Ruhe kommt
+    wish: Option<([u32; 2], Instant)>,
+    tools: tools::Tools,
+}
+impl Panel for Viewport {
+    fn margin(&self) -> i8 {
+        0
+    }
+    fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
+        let rect = ui.available_rect_before_wrap();
+        self.fit(ui, cx, rect);
+        let r = ui.interact(rect, ui.id().with("picture"), Sense::click_and_drag());
+        if cx.live.is_none() {
+            ui.painter().rect_filled(rect, 0.0, theme::WELL);
+            theme::widgets::empty(ui, icons::HOURGLASS_MEDIUM, "Loading the game", &progress());
+            ui.ctx().request_repaint();
+            return;
+        }
+        let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+        ui.painter().image(PICTURE, rect, uv, Color32::WHITE);
+        cx.ed.look.rect = rect;
+        if cx.ed.play.on() {
+            self.playing(ui, cx, &r);
+        } else {
+            fly::ui(ui, cx, &r);
+            self.tools.ui(ui, cx, &r);
+            bar::ui(ui, cx, rect);
+            problem(ui, cx, rect);
+        }
+    }
+}
+impl Viewport {
+    /// Das Spiel zeichnet in der Größe des Bereichs. Beim Ziehen am Rand wartet das, bis die Größe steht
+    fn fit(&mut self, ui: &Ui, cx: &mut Cx, rect: Rect) {
+        let k = ui.pixels_per_point();
+        let want = [rect.width() * k, rect.height() * k].map(|v| (v.round() as u32).max(64));
+        let l = &mut cx.ed.look;
+        if want == l.size {
+            self.wish = None;
+            return;
+        }
+        let (size, since) = *self.wish.get_or_insert((want, Instant::now()));
+        if size != want {
+            self.wish = Some((want, Instant::now()));
+        } else if since.elapsed().as_millis() > 110 || l.size == [0; 2] {
+            (l.size, self.wish) = (want, None);
+        }
+        ui.ctx().request_repaint();
+    }
+    fn playing(&mut self, ui: &mut Ui, cx: &mut Cx, r: &egui::Response) {
+        let p = &mut cx.ed.play;
+        if r.clicked() && !p.captured && p.mode == crate::play::Mode::Running {
+            p.captured = true;
+        }
+        let edge = if p.mode == crate::play::Mode::Paused { theme::WARN } else { theme::GOOD };
+        let line = egui::Stroke::new(2.0, edge.gamma_multiply(0.8));
+        ui.painter().rect_stroke(r.rect.shrink(1.0), 0.0, line, egui::StrokeKind::Inside);
+        if let Some(e) = &p.error {
+            ui.painter().rect_filled(r.rect, 0.0, theme::shade(150));
+            theme::widgets::empty(ui, icons::WARNING, "The script stopped with an error", e);
+        }
+    }
+}
+/// Die Szene passt nicht zum Text: sagen, warum
+fn problem(ui: &Ui, cx: &Cx, r: Rect) {
+    let Some(t) = &cx.ed.problem else { return };
+    let text = format!("{}  {t}", icons::WARNING);
+    let job = ui.painter().layout(text, egui::FontId::proportional(12.5), theme::BRIGHT, (r.width() - 120.0).max(80.0));
+    let size = job.size() + egui::vec2(24.0, 14.0);
+    let at = Rect::from_min_size(pos2(r.center().x - size.x / 2.0, r.bottom() - size.y - 14.0), size);
+    let line = egui::Stroke::new(1.0, theme::BAD);
+    ui.painter().rect(at, 6.0, theme::POPUP.gamma_multiply(0.96), line, egui::StrokeKind::Inside);
+    ui.painter().galley(at.min + egui::vec2(12.0, 7.0), job, theme::BRIGHT);
+}
+/// Erste Fläche senkrecht unter einem Punkt
+pub fn below(cx: &Cx, p: glam::Vec3, own: &std::collections::HashSet<u32>) -> Option<glam::Vec3> {
+    surface::ray(cx, p, glam::Vec3::NEG_Y, own).map(|h| h.pos)
+}
+/// Wie weit das Laden ist
+fn progress() -> String {
+    const STAGES: [&str; 5] =
+        ["Graphics card", "Preparing shaders", "Loading models", "Loading textures", "Building the world"];
+    let (s, done, all) = skald_render::LOAD.get();
+    format!("{}  {} of {}", STAGES[(s as usize).min(4)], done, all.max(1))
+}

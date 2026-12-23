@@ -1,6 +1,6 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
-    View, WaterSet,
+    Overlay, View, WaterSet,
     frame::{Inner, Last, Passes, Targets, inner},
     res::Resources,
 };
@@ -86,6 +86,16 @@ impl Renderer {
 
     /// Ganzes Bild rendern. `swap` ist das Fensterbild oder `None` ohne Fenster.
     pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
+        self.render_with(v, out, swap, None)
+    }
+    /// Dasselbe, danach zeichnet `top` weiter
+    pub fn render_with(
+        &mut self,
+        v: &View,
+        out: [u32; 2],
+        swap: Option<&Swapchain>,
+        mut top: Option<&mut dyn Overlay>,
+    ) -> Result<bool> {
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, &v.water)?;
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
@@ -101,8 +111,12 @@ impl Renderer {
             None => None,
         };
         self.record(&mut cmd, v)?;
+        let picture = &self.t.as_ref().context("there are no render targets")?.full.ldr;
+        if let Some(t) = &mut top {
+            t.draw(&mut cmd, picture)?;
+        }
         if let Some((s, i)) = image {
-            self.show(&cmd, &s.images[i as usize])?;
+            show(&cmd, top.as_ref().and_then(|t| t.shown()).unwrap_or(picture), &s.images[i as usize]);
         }
         let r = self.gpu.submit(cmd, image)?;
         self.n += 1;
@@ -127,14 +141,6 @@ impl Renderer {
     pub fn restart(&mut self) {
         self.origin = Vec3::ZERO;
         self.trail_fresh = true;
-    }
-
-    /// Fertiges Bild in das Fenster kopieren.
-    fn show(&self, cmd: &Cmd, img: &Image) -> Result<()> {
-        cmd.discard(img);
-        cmd.blit(&self.t.as_ref().context("there are no render targets")?.full.ldr, img);
-        cmd.using(img, Use::Present);
-        Ok(())
     }
 
     /// Zwischenbilder an Ausgabe, Renderauflösung und Wasser anpassen.
@@ -186,9 +192,30 @@ impl Renderer {
         self.gpu.destroy_buffer(b);
         Ok((t.out[0], t.out[1], d))
     }
+    /// Antwort auf `EditView::pick`, einmal abzuholen
+    #[cfg(feature = "editor")]
+    pub fn picked(&mut self) -> Option<crate::Picked> {
+        self.passes.editor.answer.take()
+    }
+    /// Steht noch eine Antwort aus? Sie kommt nur, wenn weitergezeichnet wird
+    #[cfg(feature = "editor")]
+    pub fn picking(&self) -> bool {
+        self.passes.editor.busy()
+    }
+    /// Das fertige Bild, bis zum nächsten Zeichnen
+    pub fn picture(&self) -> Option<&Image> {
+        self.t.as_ref().map(|t| &t.full.ldr)
+    }
     pub fn render_size(&self) -> [u32; 2] {
         self.t.as_ref().map_or([0; 2], |t| t.res)
     }
+}
+
+/// Fertiges Bild in das Fenster kopieren.
+pub fn show(cmd: &Cmd, picture: &Image, window: &Image) {
+    cmd.discard(window);
+    cmd.blit(picture, window);
+    cmd.using(window, Use::Present);
 }
 
 /// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet

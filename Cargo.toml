@@ -14,6 +14,7 @@ skald-gpu = { path = "crates/skald-gpu" }
 skald-asset = { path = "crates/skald-asset" }
 skald-render = { path = "crates/skald-render" }
 skald-core = { path = "crates/skald-core" }
+skald-editor = { path = "crates/skald-editor" }
 anyhow = "1"
 ash = "0.38"
 ash-window = "0.13"

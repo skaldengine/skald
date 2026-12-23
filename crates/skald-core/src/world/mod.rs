@@ -2,6 +2,7 @@
 mod body;
 mod build;
 mod character;
+mod edit;
 mod entity;
 mod event;
 mod instances;

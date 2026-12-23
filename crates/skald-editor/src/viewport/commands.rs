@@ -1,0 +1,65 @@
+//! Befehle des Bildbereichs.
+use super::{Side, Space, Tool, fly};
+use crate::{action::Action, editor::Cx, theme::icons, toast::Tone};
+
+const fn tool(id: &'static str, title: &'static str, keys: &'static str, icon: &'static str, run: fn(&mut Cx)) -> Action {
+    Action::new(id, title, keys, run).icon(icon).menu("Edit/Tool")
+}
+const fn view(id: &'static str, title: &'static str, keys: &'static str, run: fn(&mut Cx)) -> Action {
+    Action::new(id, title, keys, run).menu("View")
+}
+
+pub const ACTIONS: &[Action] = &[
+    tool("tool.select", "Select", "Q", icons::CURSOR, |cx| cx.ed.look.tool = Tool::Select),
+    tool("tool.move", "Move", "W", icons::ARROWS_OUT_CARDINAL, |cx| cx.ed.look.tool = Tool::Move),
+    tool("tool.rotate", "Rotate", "E", icons::ARROWS_CLOCKWISE, |cx| cx.ed.look.tool = Tool::Rotate),
+    tool("tool.scale", "Scale", "R", icons::RESIZE, |cx| cx.ed.look.tool = Tool::Scale),
+    tool("tool.space", "World or local axes", "X", icons::GLOBE, |cx| {
+        let s = &mut cx.ed.look.space;
+        *s = if *s == Space::World { Space::Local } else { Space::World };
+    })
+    .gap(),
+    tool("tool.snap", "Snapping", "G", icons::MAGNET, |cx| cx.ed.prefs.snap ^= true).toggle(|cx| cx.ed.prefs.snap),
+    view("view.focus", "Look at the selection", "F", fly::focus)
+        .icon(icons::CROSSHAIR)
+        .when(|cx| !cx.ed.select.is_empty()),
+    view("view.perspective", "Perspective", "Alt+G", |cx| cx.ed.look.side = None)
+        .icon(icons::PERSPECTIVE)
+        .toggle(|cx| cx.ed.look.side.is_none())
+        .gap(),
+    view("view.top", "Top", "Alt+J", |cx| fly::side(&mut cx.ed.look, Some(Side::Top)))
+        .toggle(|cx| cx.ed.look.side == Some(Side::Top)),
+    view("view.front", "Front", "Alt+H", |cx| fly::side(&mut cx.ed.look, Some(Side::Front)))
+        .toggle(|cx| cx.ed.look.side == Some(Side::Front)),
+    view("view.right", "Right", "Alt+K", |cx| fly::side(&mut cx.ed.look, Some(Side::Right)))
+        .toggle(|cx| cx.ed.look.side == Some(Side::Right)),
+    view("view.grid", "Grid", "Alt+R", |cx| cx.ed.look.show.grid ^= true)
+        .icon(icons::GRID_FOUR)
+        .toggle(|cx| cx.ed.look.show.grid)
+        .gap(),
+    view("view.icons", "Icons of lights, sounds and zones", "Alt+I", |cx| cx.ed.look.show.icons ^= true)
+        .toggle(|cx| cx.ed.look.show.icons),
+    view("view.realtime", "Move wind and water while editing", "", |cx| cx.ed.prefs.realtime ^= true)
+        .toggle(|cx| cx.ed.prefs.realtime),
+    keep("view.keep1", "Remember camera 1", "Ctrl+1", |cx| mark(cx, 0)),
+    keep("view.keep2", "Remember camera 2", "Ctrl+2", |cx| mark(cx, 1)),
+    keep("view.keep3", "Remember camera 3", "Ctrl+3", |cx| mark(cx, 2)),
+    keep("view.keep4", "Remember camera 4", "Ctrl+4", |cx| mark(cx, 3)),
+    keep("view.go1", "Go to camera 1", "1", |cx| go(cx, 0)).gap(),
+    keep("view.go2", "Go to camera 2", "2", |cx| go(cx, 1)),
+    keep("view.go3", "Go to camera 3", "3", |cx| go(cx, 2)),
+    keep("view.go4", "Go to camera 4", "4", |cx| go(cx, 3)),
+];
+const fn keep(id: &'static str, title: &'static str, keys: &'static str, run: fn(&mut Cx)) -> Action {
+    Action::new(id, title, keys, run).icon(icons::BOOKMARK_SIMPLE).menu("View/Cameras")
+}
+fn mark(cx: &mut Cx, i: usize) {
+    cx.ed.look.marks[i] = Some(cx.ed.look.cam);
+    cx.ed.toasts.add(Tone::Info, format!("Camera {} remembered, press {} to come back", i + 1, i + 1));
+}
+fn go(cx: &mut Cx, i: usize) {
+    if let Some(c) = cx.ed.look.marks[i] {
+        cx.ed.look.goal = Some(c);
+        cx.ed.look.side = None;
+    }
+}

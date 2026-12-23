@@ -2,7 +2,7 @@
 mod shot;
 pub mod values;
 
-use crate::{boot, client, dev, film, import, mcp, new, tools, window};
+use crate::{boot, client, dev, editor, film, import, mcp, new, tools, window};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use std::path::Path;
@@ -45,6 +45,8 @@ enum Cmd {
         #[arg(long)]
         headless: bool,
     },
+    /// Open the editor: the game in the middle, panels around it, writes the same text files
+    Edit(editor::Opts),
     /// Render a picture without a window and without a running dev mode
     Shot(shot::Shot),
     /// Render a film without a window: every frame in full quality, evenly spaced in time
@@ -121,6 +123,7 @@ pub fn run() -> Result<()> {
         Cmd::Play(w) => open(&root, game, validate, w, false),
         Cmd::Dev { win, headless: false } => open(&root, game, validate, win, true),
         Cmd::Dev { win, .. } => dev::headless(&root, game, win.scene.as_deref(), win.size, validate),
+        Cmd::Edit(o) => editor::run(&root, game, validate, o),
         Cmd::Shot(s) => shot::run(&root, game, validate, &s),
         Cmd::Film(s) => film::run(&root, game, validate, &s),
         Cmd::Check => check(&root, game),

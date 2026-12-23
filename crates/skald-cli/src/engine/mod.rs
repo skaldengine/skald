@@ -111,9 +111,18 @@ impl Engine {
         size: [u32; 2],
         store: serde_json::Map<String, serde_json::Value>,
     ) -> Result<Self> {
-        let scene = world.scene_name.clone();
         let game = Game::with(&a, world, store)?;
-        Ok(Self {
+        Ok(Self::with(gpu, a, r, game, stock, base, size))
+    }
+    /// Die Szene ohne ihr Skript, für den Editor
+    #[cfg(feature = "dev")]
+    pub fn still(gpu: Arc<Gpu>, Loaded { a, r, world, stock, base }: Loaded, size: [u32; 2]) -> Result<Self> {
+        let game = Game::still(&a, world)?;
+        Ok(Self::with(gpu, a, r, game, stock, base, size))
+    }
+    fn with(gpu: Arc<Gpu>, a: Assets, r: Renderer, game: Game, stock: Stock, base: Needs, size: [u32; 2]) -> Self {
+        let scene = game.world.borrow().scene_name.clone();
+        Self {
             a,
             r,
             gpu,
@@ -129,7 +138,7 @@ impl Engine {
             key: Default::default(),
             waiting: None,
             gentle: false,
-        })
+        }
     }
     pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {
         let gpu = boot::gpu(None, validate, root)?;
@@ -156,7 +165,11 @@ impl Engine {
     }
     /// Spiel austauschen, z. B. nach dem Neuladen eines Skripts.
     pub fn replace(&mut self, g: Game) -> Result<()> {
-        self.game = g;
+        self.exchange(g).map(drop)
+    }
+    /// Dasselbe, aber das bisherige Spiel bleibt am Leben
+    pub fn exchange(&mut self, g: Game) -> Result<Game> {
+        let old = std::mem::replace(&mut self.game, g);
         self.waiting = None;
         self.slots.clear(&self.r);
         let base = self.a.needs(Some(&self.game.world.borrow().scene_name))?;
@@ -169,7 +182,14 @@ impl Engine {
         if let Some(a) = &mut self.audio {
             a.silence(0.2);
         }
-        r
+        r.map(|_| old)
+    }
+    /// Die Szene braucht jetzt anderes: Fehlendes kommt nebenher
+    #[cfg(feature = "dev")]
+    pub fn restock(&mut self) -> Result<()> {
+        let need = self.a.needs(Some(&self.scene))?;
+        self.renew_needs(need);
+        Ok(())
     }
     /// Neben dem Spiel laden statt davor: für das Fenster
     pub fn gently(&mut self) {

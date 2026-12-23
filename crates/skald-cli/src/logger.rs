@@ -10,6 +10,8 @@ impl log::Log for Log {
     fn log(&self, r: &Record) {
         if self.enabled(r.metadata()) && r.target().starts_with("skald") {
             let mark = if r.level() < Level::Info { "! " } else { "" };
+            #[cfg(feature = "dev")]
+            skald_editor::log::post(r.level().into(), r.args().to_string());
             eprintln!("[{:6.2}] {mark}{}", self.0.elapsed().as_secs_f32(), r.args());
         }
     }

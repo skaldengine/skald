@@ -18,6 +18,8 @@ mod commands;
 #[cfg(feature = "dev")]
 mod dev;
 #[cfg(feature = "dev")]
+mod editor;
+#[cfg(feature = "dev")]
 mod film;
 #[cfg(feature = "dev")]
 mod import;
