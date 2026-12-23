@@ -1,6 +1,7 @@
 //! Alle Dateien, die ein fertiges Spiel braucht: woher sie kommen und wie sie dort heißen.
 use anyhow::Result;
 use rayon::prelude::*;
+use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, Needs},
     files::{Item, list, walk},
@@ -20,7 +21,7 @@ pub struct Items(BTreeMap<String, PathBuf>);
 
 impl Items {
     /// Alles aufbereiten, was noch nicht im Cache liegt, und auflisten, was das Spiel wirklich benutzt.
-    pub fn collect(root: &Path, game: &str, a: &Assets, r: &mut Renderer) -> Result<Vec<Item>> {
+    pub fn collect(root: &Workspace, game: &str, a: &Assets, r: &mut Renderer) -> Result<Vec<Item>> {
         let need = a.needs(None)?;
         cook(a, &need)?;
         a.upload_tables(r)?;
@@ -56,10 +57,10 @@ impl Items {
         Ok(())
     }
     /// Quelltexte und fertig übersetzte Shader
-    fn shaders(&mut self, root: &Path, r: &Renderer) -> Result<()> {
+    fn shaders(&mut self, root: &Workspace, r: &Renderer) -> Result<()> {
         // Der Editor bleibt draußen
         let own = |v: Vec<PathBuf>| v.into_iter().filter(|p| !editor(p)).collect();
-        self.all(own(list(root.join("shaders"))), "shaders");
+        self.all(own(list(root.engine("shaders"))), "shaders");
         self.all(own(r.pipelines.files()?), "cache/shaders");
         Ok(())
     }
@@ -187,6 +188,7 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
 /// Testspielern und Vergleichsbildern. `pictures.toml` geht mit, daraus macht `--report` seine Bilder.
 fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
+    v.retain(|p| Workspace::is_source(game, p));
     let pictures = game.join("ui");
     let voice = game.join("voice");
     v.retain(|p| match p.extension().and_then(|x| x.to_str()).unwrap_or("") {
@@ -220,6 +222,8 @@ mod tests {
             "bots/b.luau",
             "pictures/p.png",
             "models/m.skraw",
+            "cache/settings-g.toml",
+            "dist/G/games/g/game.toml",
         ] {
             std::fs::create_dir_all(g.join(f).parent().unwrap()).unwrap();
             std::fs::write(g.join(f), "").unwrap();

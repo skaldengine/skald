@@ -8,18 +8,24 @@ skald [--game NAME] [--validate] COMMAND
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--game NAME` | `winterwacht` | Folder under `games/`. May stand before or after the command. |
+| `--game GAME` | see below | The game: its folder, or its name. May stand before or after the command. |
 | `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer. Must stand before the command. |
 
+## Which game
 
+A game is a folder with a `game.toml`, anywhere on the disk. Inside this folder, and in every folder below it, no command needs `--game`. Everything Skald makes for the game stays in its folder, in `cache/` and `dist/`. Both can be deleted at any time, except that `cache/saves` holds the saved games of the dev mode.
 
-From source, replace `skald` with `cargo run --release -p skald-cli --`, or call `target/release/skald` directly after building.
+From outside, `--game` takes the path: `skald --game path/to/mygame check`. If the current folder holds exactly one game, it is used without being named. With several games Skald asks which one and lists them.
+
+**Several games that share something.** Put an empty file `skald.toml` into a folder and the games into `games/` or `examples/` below it. This folder is then a workspace: its games have one `cache/` together, and models, textures, sounds and motions in `cache/art/` belong to all of them. `skald new` creates new games in its `games/`, and `--game` takes a name from every folder below it.
+
+**The engine.** Skald finds its own files (`shaders/`, `assets/`, `tools/`) beside the program or in a folder above it, and never writes there. The environment variable `SKALD_HOME` names another folder.
 
 ## Commands that work on their own
 
 ### `skald new NAME`
 
-Creates `games/NAME`: a small, playable game with terrain, a character, trees, a script, a bot and two reference views. All models and textures are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small, playable game with terrain, a character, trees, a script, a bot and two reference views. All models and textures are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ### `skald import FILE`
 

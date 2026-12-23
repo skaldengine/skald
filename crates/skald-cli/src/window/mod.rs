@@ -14,11 +14,12 @@ mod watch;
 use crate::{boot, crash};
 use anyhow::Result;
 use app::{App, State};
+use skald_core::files::Workspace;
 use std::path::{Path, PathBuf};
 use winit::event_loop::{ControlFlow, EventLoop};
 
 pub struct Opts {
-    pub root: PathBuf,
+    pub root: Workspace,
     pub game: String,
     pub scene: Option<String>,
     pub validate: bool,

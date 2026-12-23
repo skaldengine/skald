@@ -8,6 +8,7 @@ use anyhow::{Context, Result, ensure};
 use rayon::prelude::*;
 use serde::Deserialize;
 use skald_asset::motion::{Library, Skeleton, Take};
+use skald_core::files::Workspace;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -44,7 +45,7 @@ pub struct SourceDesc {
     pub credit: String,
 }
 
-pub fn run(root: &Path, dir: &Path, file: &Path) -> Result<()> {
+pub fn run(root: &Workspace, dir: &Path, file: &Path) -> Result<()> {
     let what = || file.display().to_string();
     let r: Recipe = toml::from_str(&std::fs::read_to_string(file).with_context(what)?).with_context(what)?;
     let base = r.folder.map_or(file.parent().unwrap_or(Path::new(".")).to_path_buf(), |f| root.join(f));

@@ -86,7 +86,7 @@ return {
         clear = "Entfernen",
         none = "keine",
         speaker = "Wächter",
-        sample = "Seit hundert Wintern hat niemand diese Klamm durchquert.",
+        sample = "Seit hundert Wintern hat niemand diese Schlucht durchquert.",
         bright_help = "Das linke Zeichen soll kaum zu sehen sein, das mittlere schwach, das rechte deutlich.",
         memory_unit = "GB",
     },

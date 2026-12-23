@@ -9,10 +9,11 @@ use crate::{
 };
 use anyhow::{Error, Result};
 use serde_json::json;
-use std::{path::Path, time::Duration};
+use skald_core::files::Workspace;
+use std::time::Duration;
 
 pub fn headless(
-    root: &Path,
+    root: &Workspace,
     game: &str,
     scene: Option<&str>,
     size: [u32; 2],
