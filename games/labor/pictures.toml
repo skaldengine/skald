@@ -384,6 +384,7 @@ eval = "store.quiet=true world.sky.speed=0"
 cam = [-420, 190, 420]
 target = [0, 0, -100]
 fov = 55
+limit = 6
 
 # Through the clouds: above them, inside, sunset. The camera follows the dragon
 [[picture]]
