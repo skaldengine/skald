@@ -28,6 +28,19 @@ impl Player {
         self.frame = clips.get(self.clip).map_or(0, |c| c.frames.len().saturating_sub(1));
         (self.t, self.done, self.fresh) = (0.0, true, false);
     }
+    /// An diese Sekunde der Bewegung springen. Was dabei übergangen wird, meldet sich nicht
+    pub fn seek(&mut self, clips: &[Clip], at: f32) {
+        let Some(c) = clips.get(self.clip).filter(|c| !c.is_empty()) else { return };
+        let (len, last) = (c.len(), c.frames.len() - 1);
+        let mut at = if c.once { at.clamp(0.0, len) } else { at.rem_euclid(len) };
+        self.frame = 0;
+        while self.frame < last && at >= c.frames[self.frame].1 {
+            at -= c.frames[self.frame].1;
+            self.frame += 1;
+        }
+        (self.t, self.done) = (at, false);
+        self.fresh &= self.frame == 0;
+    }
     /// Zelle des Bogens, die gerade zu sehen ist
     pub fn cell(&self, clips: &[Clip]) -> u32 {
         clips.get(self.clip).and_then(|c| c.frames.get(self.frame)).map_or(0, |f| f.0)
@@ -113,5 +126,17 @@ mod tests {
         let mut p = Player::new(2);
         p.finish(&clips());
         assert!(run(&mut p, 5).is_empty() && p.cell(&clips()) == 2);
+    }
+    #[test]
+    fn a_leap_lands_on_the_right_picture_and_tells_nothing() {
+        let c = clips();
+        let mut p = Player::new(0);
+        p.seek(&c, 0.75);
+        assert!(p.frame == 1 && (p.time(&c) - 0.15).abs() < 1e-4, "{p:?}");
+        assert_eq!(run(&mut p, 1), Vec::<String>::new());
+        let mut p = Player::new(2);
+        p.seek(&c, 9.0);
+        assert!(p.frame == 2 && !p.done);
+        assert_eq!(run(&mut p, 1), ["die:end"]);
     }
 }

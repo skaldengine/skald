@@ -2,7 +2,7 @@
 use super::{FINE, JUMP, Live, Stage};
 use crate::{
     net::{
-        cells::{F, same_since, value},
+        cells::{Art, F, is_solid, same_since, value},
         rules::Whom,
     },
     world::{Entity, World},
@@ -10,21 +10,26 @@ use crate::{
 use glam::{Quat, Vec3};
 use skald_net::share::Value;
 
-/// Alles, was sich an einem Ding ohne eigene Werte ändern kann. Figuren und Angehängtes ruhen nie
+/// Alles, was sich an einem Ding ohne eigene Werte ändern kann. Figuren und Angehängtes ruhen nie, auch nicht die aus
+/// Teilen
 #[derive(Clone, Debug, PartialEq)]
 pub struct Look {
     at: (Vec3, Quat, Vec3),
     shine: (f32, f32, [f32; 4], Option<f32>),
     on: (bool, bool),
     whose: (Option<usize>, bool),
+    /// Sein Bild in 2D
+    art: Option<Art>,
 }
 impl Look {
-    fn of(e: &Entity, l: &Live) -> Option<Self> {
-        (e.char.is_none() && e.attach.is_none()).then(|| Self {
+    fn of(e: &Entity, l: &Live, now: f64) -> Option<Self> {
+        let bones = e.sprite.as_ref().is_some_and(|s| s.rig.is_some());
+        (e.char.is_none() && e.attach.is_none() && !bones).then(|| Self {
             at: (e.pos, e.rot, e.scale),
             shine: (e.dissolve, e.glow, e.tint, e.light.as_ref().map(|l| l.strength())),
-            on: (e.visible, e.body.as_ref().is_some_and(|b| b.on)),
+            on: (e.visible, is_solid(e).unwrap_or(false)),
             whose: (l.owner, l.figure),
+            art: e.sprite.as_ref().map(|s| Art::of(s, now)),
         })
     }
 }
@@ -57,7 +62,7 @@ impl Stage {
         for (ent, l) in &self.live {
             let (Some(e), Some(t)) = (w.get(*ent), self.shelf.get(l.net)) else { continue };
             let (plan, sort) = (&self.rules.plans[l.sort], &self.rules.sorts[l.sort]);
-            let look = Look::of(e, l);
+            let look = Look::of(e, l, self.secs);
             let same = look.is_some() && look == l.rest.look;
             // Wer zu einer Gruppe gehört, kann sich ändern, ohne dass sich hier etwas tut
             if same && l.rest.calm && !l.rest.new && sort.whom == Whom::All {
@@ -68,8 +73,10 @@ impl Stage {
             let vel = if leap { Vec3::ZERO } else { way / dt };
             let count = (l.leap + leap as u8) % 16;
             let mut c = t.now().to_vec();
-            let old = sort.parts[F::Since as usize].map(|k| (plan.fields[k].at, c[plan.fields[k].at]));
-            let mut clip = sort.parts[F::Clip as usize].map(|k| c[plan.fields[k].at]);
+            // Bewegungen: wo ihr Beginn und ihr Name stehen, und wie beide im letzten Stand waren
+            let at = |f: F| sort.parts[f as usize].map(|k| plan.fields[k].at);
+            let old = [(F::Since, F::Clip), (F::OverSince, F::Over)]
+                .map(|(a, b)| at(a).zip(at(b)).map(|(a, b)| (a, b, c[a], c[b])));
             c[plan.fields[0].at] = l.owner.map_or(0, |k| k as i32 + 1);
             c[plan.fields[1].at] = l.figure as i32;
             puts.push((*ent, e.pos, count, Rest { look, calm: same, new: false }));
@@ -81,10 +88,9 @@ impl Stage {
                     let _ = f.kind.pack(&v, &mut self.shelf.texts, &mut c[f.span()]);
                 }
             }
-            if let (Some((at, was)), Some(k)) = (old, sort.parts[F::Clip as usize]) {
-                clip = clip.filter(|n| *n == c[plan.fields[k].at]);
-                if clip.is_some() && same_since(was, c[at]) {
-                    c[at] = was;
+            for (since, name, was, clip) in old.into_iter().flatten() {
+                if clip == c[name] && same_since(was, c[since]) {
+                    c[since] = was;
                 }
             }
             for (f, v) in plan.fields[sort.own..].iter().zip(&l.own) {
