@@ -13,6 +13,7 @@ pub mod ramp;
 pub mod schema;
 mod shade;
 pub mod slide;
+mod strict;
 pub mod text;
 mod thing;
 pub mod value;

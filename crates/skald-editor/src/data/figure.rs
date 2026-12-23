@@ -37,8 +37,12 @@ pub const FIGURE: Kind = Kind {
 
 /// Eine Stelle an der Figur oder im Bild, in Punkten
 const SPOT: Hint = Maybe(&Step(0.25, ""), "[0, 0]");
-const RECT: Hint = Maybe(&Step(1.0, ""), "[0, 0, 16, 16]");
-const CELL: Hint = Maybe(&Step(1.0, ""), "[32, 32]");
+/// Ganze Punkte im Bild
+const RECT: Hint = Maybe(&Whole(&Step(1.0, ""), 0), "[0, 0, 16, 16]");
+const CELL: Hint = Maybe(&Whole(&Step(1.0, ""), 1), "[32, 32]");
+const NINE: Hint = Maybe(&Whole(&Step(1.0, ""), 0), "[4, 4, 4, 4]");
+/// Auch für Kacheln
+pub const RELIEF: Hint = Maybe(&Free, r#"{ "bevel": 3, "depth": 1, "detail": 0.5 }"#);
 const TURN: Hint = Maybe(&Curve(&["second", "degrees"], &[[0.0, 0.0], [0.5, 10.0]]), "[[0, 0], [0.5, 10]]");
 const MOVE: Hint = Maybe(&Points(&["second", "to the right", "up"]), "[[0, 0, 0]]");
 const GROW: Hint = Maybe(&Points(&["second", "width", "height"]), "[[0, 1, 1]]");
@@ -99,6 +103,8 @@ pub fn refine(p: &Project, i: &Info, at: &str, out: &mut Vec<Field>) {
             ("bone", "at" | "to") | ("part", "pin") | ("", "foot") => SPOT,
             ("part", "rect") => RECT,
             ("", "cell") => CELL,
+            ("", "nine") => NINE,
+            ("", "relief") => RELIEF,
             ("bone", "loose") => Range(0.0, 1.0, ""),
             ("part", "angle") => Range(-180.0, 180.0, "°"),
             ("reach", "bones") => Words,

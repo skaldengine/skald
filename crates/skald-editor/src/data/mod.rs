@@ -6,7 +6,9 @@ mod fields;
 mod figure;
 mod kinds;
 mod list;
+mod said;
 mod shelf;
+mod tiles;
 mod words;
 mod world;
 
@@ -155,7 +157,7 @@ fn values(ui: &mut Ui, cx: &mut Cx, all: &[Entry], e: &Entry, i: &Info) {
     let r = cx.ed.docs.p.revision();
     let now = (e.id, e.at.clone());
     if cx.ed.data.fields.as_ref().is_none_or(|f| f.entry != now || f.at != r) {
-        let mut said = fields::comments(&cx.ed.docs.p.source(e.id).unwrap_or_default());
+        let mut said = said::comments(&cx.ed.docs.p.source(e.id).unwrap_or_default());
         let said = said.remove(&e.at).unwrap_or_default();
         let all = fields::fields(&cx.ed.docs.p, i, &e.at);
         cx.ed.data.fields = Some(Arc::new(Shown { entry: now, at: r, said, all }));

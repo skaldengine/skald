@@ -3,6 +3,8 @@
 use super::{
     figure, kinds,
     list::{self, quoted},
+    said::comments,
+    tiles,
     words::{self, Word, keep},
 };
 use crate::{
@@ -26,6 +28,7 @@ pub fn fields(p: &Project, i: &Info, at: &str) -> Vec<schema::Field> {
     let mut m = Make { file: &i.file, key: &i.key, base: at, said, out: vec![] };
     m.top(at, &v.unwrap_or_default(), part.map_or("", |p| p.at));
     figure::refine(p, i, at, &mut m.out);
+    tiles::refine(p, i, at, &mut m.out);
     m.out
 }
 /// Stimmungen haben die Felder der Umgebung. `[grade]` ist hier eine eigene Tabelle
@@ -55,8 +58,8 @@ pub fn strip(p: &mut Project, id: ThingId) -> anyhow::Result<()> {
 }
 /// Zahlen, die nur ganz etwas bedeuten. Alle anderen dieser Seiten ziehen sich fein
 const WHOLE: [&str; 8] = ["seed", "octaves", "slots", "lanes", "sectors", "order", "light_steps", "texels"];
-/// Listen von Tabellen: Sie entstehen nicht aus einer leeren Tabelle
-const LISTS: [&str; 1] = ["place"];
+/// Was nicht aus einer leeren Tabelle entsteht: Listen von Tabellen, und Tabellen, in denen etwas stehen muss
+const LISTS: [&str; 4] = ["place", "fill", "rule", "deco"];
 static NONE: Value = Value::Null;
 
 struct Make<'a> {
@@ -117,8 +120,14 @@ impl Make<'_> {
         let way: Vec<&str> = path.split('.').filter(|p| p.parse::<usize>().is_err()).collect();
         let whole = format!("{page}#{}", list::full(self.key, &way.join(".")));
         let near = format!("{page}#{k}");
-        let sure = ["land", "racing", "2d"].contains(&page) && !words::table(&whole).is_empty();
-        if sure { (whole, true) } else { (near, page == "land" && k == "where") }
+        let known = |t: &str| !words::table(t).is_empty();
+        // `[[tile.rock.deco]]` steht dort als `[[tile.x.deco]]`
+        let own = format!("{at}.{k}");
+        match page {
+            "land" | "racing" | "2d" if known(&whole) => (whole, true),
+            "2d" if known(&own) => (own, true),
+            _ => (near, page == "land" && k == "where"),
+        }
     }
     fn field(
         &self,
@@ -129,7 +138,7 @@ impl Make<'_> {
         v: Option<&Value>,
     ) -> schema::Field {
         let mut default = w.map_or(Value::Null, |w| w.default.clone());
-        let fine = ["lands/", "tracks/", "scenes/", "biomes/"].iter().any(|d| self.file.starts_with(d));
+        let fine = ["lands/", "tracks/", "scenes/", "biomes/", "tiles/"].iter().any(|d| self.file.starts_with(d));
         if fine && w.is_some_and(|w| default.is_i64() && !WHOLE.contains(&w.key.as_str())) {
             default = default.as_f64().map_or(Value::Null, Value::from);
         }
@@ -222,71 +231,10 @@ fn unit(help: &str) -> &'static str {
         _ => "",
     }
 }
-/// Kommentar hinter oder über einem Schlüssel. Über einer Tabelle: unter ihrem Weg im Stück, leer für das Stück selbst
-pub fn comments(text: &str) -> HashMap<String, String> {
-    let (mut out, mut above) = (HashMap::new(), String::new());
-    let mut at = String::new();
-    for l in text.lines().map(str::trim) {
-        if let Some(t) = l.strip_prefix('#') {
-            above = format!("{above} {}", t.trim_matches(['#', ' ', '-'])).trim().into();
-            continue;
-        }
-        if let Some(h) = header(l) {
-            at = list::rest(h).into();
-            if !above.is_empty() {
-                out.entry(at.clone()).or_insert(std::mem::take(&mut above));
-            }
-            continue;
-        }
-        if let Some((k, v)) = l.split_once('=').filter(|_| !l.starts_with(['[', '{', '"', '\''])) {
-            let behind = tail(v).unwrap_or_default();
-            let all = [above.as_str(), behind].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n");
-            if !all.is_empty() {
-                out.insert(list::full(&at, k.trim()), all);
-            }
-        }
-        above.clear();
-    }
-    out
-}
-/// `[bus.music]   # leise`: der Weg darin. Zeilen einer Liste fangen auch mit einer Klammer an, haben aber Kommas
-pub fn header(l: &str) -> Option<&str> {
-    let l = l.trim();
-    let end = l.find(']')?;
-    let rest = l[end..].trim_start_matches(']').trim_start();
-    let path = l[..end].strip_prefix('[')?.trim_start_matches('[').trim();
-    let good = !path.is_empty() && !path.contains([',', '=', '[', '{']) && (rest.is_empty() || rest.starts_with('#'));
-    (good && path.parse::<f64>().is_err()).then_some(path)
-}
-/// Was in einer Zeile hinter `#` steht, wenn es nicht in einem Text steckt
-fn tail(v: &str) -> Option<&str> {
-    let (mut quote, mut skip) = (None, false);
-    for (i, c) in v.char_indices() {
-        match (quote, c) {
-            _ if skip => skip = false,
-            (Some('"'), '\\') => skip = true,
-            (Some(q), c) if q == c => quote = None,
-            (None, '"' | '\'') => quote = Some(c),
-            (None, '#') => return Some(v[i + 1..].trim()),
-            _ => {}
-        }
-    }
-    None
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use skald_edit::json;
-    #[test]
-    fn comments_explain_their_key() {
-        let c = comments("# all of it\nspeed = 4.7   # m/s\nname = \"a # b\" # said\n\n[x]\ny = 1");
-        assert_eq!(c["speed"], "all of it\nm/s");
-        assert_eq!(c["name"], "said");
-        let c = comments("# Mix\n[bus.music]\nvolume = -4 # dB\n# Loud\n[bus.fx]\nvolume = 1\na = [\n[1, 2],\n[3]\n]");
-        assert_eq!((c["music"].as_str(), c["music.volume"].as_str(), c["fx"].as_str()), ("Mix", "dB", "Loud"));
-        assert!(!c.contains_key("fx.volume"));
-    }
     #[test]
     fn values_say_how_they_look() {
         assert_eq!(hint("a", "outline_color", &json!([0, 0, 0, 1]), ""), Hint::Tint);
