@@ -1,5 +1,5 @@
 //! Der Weg der Lampen auf die Karte: Plätze vergeben, Tabelle schreiben, Lichtgitter bauen.
-use super::{Lamp, LampsGpu, LightGpu, MAX_LAMPS, MAX_SHOWN, Shape, gpu::PatchGpu, slots::Slots};
+use super::{Lamp, LampsGpu, LightGpu, MAX_LAMPS, MAX_SHOWN, Shape, glow::Piece, gpu::PatchGpu, slots::Slots};
 use crate::res::Resources;
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -126,11 +126,13 @@ fn entry(cmd: &Cmd, l: &Lamp, res: &Resources, pics: &Pictures) -> Option<LightG
         let m = res.meshes.get(*mesh as usize)?;
         let glow = m.glow.as_ref()?;
         let scale = x.x_axis.truncate().length().max(x.y_axis.truncate().length()).max(x.z_axis.truncate().length());
-        let patches: Vec<_> = glow
-            .patches
-            .iter()
-            .map(|(p, n)| PatchGpu::new(x.transform_point3(*p), x.transform_vector3(*n).normalize_or(Vec3::Y)))
-            .collect();
+        // Ungleich gestreckt: Die Scheiben der Stücke dürfen nirgends über den Rand stehen
+        let thin = x.x_axis.truncate().length().min(x.y_axis.truncate().length()).min(x.z_axis.truncate().length());
+        let patch = |p: &Piece| {
+            let n = x.transform_vector3(p.normal).normalize_or(Vec3::Y);
+            PatchGpu::new(x.transform_point3(p.pos), n, p.wide * thin)
+        };
+        let patches: Vec<_> = glow.patches.iter().map(patch).collect();
         let shine = |k: usize| {
             let id = m.material_names.get(k).and_then(|n| res.material_ids.get(n))?;
             res.materials.get(*id as usize).map(|m| m.emissive)
