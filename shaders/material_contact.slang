@@ -80,9 +80,13 @@ Own touch_begin(inout Work w, inout VOut v, Foot foot, float cover) {
     o.color = v.color;
     o.cover = cover;
     float d = clamp(v.world.y - foot.y, 0, .6);
-    // Die Fläche in die Ebene klappen: So läuft das Muster ohne Naht und ohne Streifen vom Boden an der Wand hoch
-    // Immer um die volle Höhe, sonst zieht sich das Muster an runden Kanten zu Strichen
-    float2 fold = w.n.xz / max(length(w.n.xz), .35);
+    // Die Fläche in die Ebene klappen: So läuft das Muster ohne Naht und ohne Streifen vom Boden an der Wand hoch.
+    // Geklappt wird nur entlang einer Achse, jeder Bildpunkt wählt eine nach der Normalen. Drehte sich die Richtung
+    // mit der Normalen mit, zöge sich das Muster an runden Kanten zu Strudeln
+    float3 a4 = w.n * w.n;
+    a4 *= a4;
+    float pick = frac(DITHER + .618) * (a4.x + a4.y + a4.z);
+    float2 fold = pick < a4.x ? float2(sign(w.n.x), 0) : pick < a4.x + a4.z ? float2(0, sign(w.n.z)) : float2(0);
     v.place.xz -= fold * d;
     v.world.xz -= fold * d;
     w.wx.xz -= fold * w.wx.y;

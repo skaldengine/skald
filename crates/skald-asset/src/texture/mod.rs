@@ -53,7 +53,7 @@ pub struct Texture {
 pub fn cook_single(path: &Path, f: Format) -> Result<Texture> {
     let p = Plane::load(path, f == Format::Bc7Srgb)?;
     let mean = p.mean();
-    Ok(pack(&p.chain(), f, mean))
+    Ok(pack(p.chain(), f, mean))
 }
 
 /// Bild für die Oberfläche: Größe und RGBA, ein Byte je Kanal, aus einer PNG- oder JPEG-Datei

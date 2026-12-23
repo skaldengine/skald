@@ -15,6 +15,9 @@ impl Script {
     }
     fn react(&self, w: &Shared) -> R<()> {
         let events = std::mem::take(&mut w.borrow_mut().events);
+        if let Some(seen) = &mut w.borrow_mut().witness {
+            seen.extend_from_slice(&events);
+        }
         for e in events {
             self.dispatch.call::<()>(self.describe(e)?)?;
         }
