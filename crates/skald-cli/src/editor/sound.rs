@@ -1,9 +1,6 @@
 //! Einen Klang aus der Bibliothek anhören, während nichts gespielt wird.
 use crate::session::Session;
-use skald_core::{
-    audio::Audio,
-    world::{AudioCmd, Ring},
-};
+use skald_core::{audio::Audio, world::{AudioCmd, Ring}};
 use skald_editor::{Editor, toast::Tone};
 use std::time::{Duration, Instant};
 

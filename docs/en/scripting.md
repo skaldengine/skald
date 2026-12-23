@@ -222,7 +222,7 @@ Further fields of entities with a `character`:
 | `clip`, `clip_time` | Current clip and its time, read only |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |
 | `heading` | Direction in degrees that the character is turning to. `turn()` sets it. |
-| `state`, `motion` | Current state of its [`moves`](motion.md#moves) and the recording that plays. Read only |
+| `state`, `motion` | Current state of its [`moves`](motion.md#moves) and the recording that plays, nil in a resting state. Read only |
 
 | Method | Effect |
 |---|---|
