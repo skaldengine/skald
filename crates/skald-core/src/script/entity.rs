@@ -101,6 +101,7 @@ impl UserData for Ent {
         value(f, "visible", |e| e.visible, |e, v| e.visible = v);
         value(f, "glow", |e| e.glow, |e, v| e.glow = v);
         value(f, "snow", |e| e.snow, |e, v| e.snow = v);
+        value(f, "wet", |e| e.wet, |e, v| e.wet = v);
         value(f, "dissolve", |e| e.dissolve, |e, v| e.dissolve = v);
         value(f, "tint", |e| e.tint, |e, v| e.tint = v);
         value(f, "yaw", yaw, set_yaw);

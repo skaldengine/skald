@@ -19,6 +19,7 @@ mod store;
 mod time;
 mod ui;
 mod vm;
+mod weather;
 mod world;
 
 pub use access::V3;
@@ -26,6 +27,7 @@ pub use entity::Ent;
 pub use files::STD;
 pub use game::Game;
 pub use vm::{Script, compile};
+pub use weather::readings;
 
 use mlua::Lua;
 

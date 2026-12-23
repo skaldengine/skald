@@ -18,8 +18,11 @@ pub use scatter::{Placed, ScatterDesc};
 pub use surface::Surface;
 pub use zone::ZoneDesc;
 
-use crate::assets::Assets;
-use anyhow::{Result, ensure};
+use crate::{
+    assets::Assets,
+    weather::{SkyDesc, WeatherDesc},
+};
+use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use skald_render::{Env, WaterDesc};
 use std::collections::BTreeSet;
@@ -28,6 +31,9 @@ use std::collections::BTreeSet;
 #[serde(default, deny_unknown_fields)]
 pub struct SceneDesc {
     pub env: Env,
+    /// Berechneter Himmel mit Tageszeit, siehe `weather/desc.rs`
+    pub sky: Option<SkyDesc>,
+    pub weather: Option<WeatherDesc>,
     pub camera: CamDesc,
     pub entity: Vec<EntityDesc>,
     pub scatter: Vec<ScatterDesc>,
@@ -73,6 +79,9 @@ impl SceneDesc {
                 "scenes/{name}.toml: the name '{}' is used twice",
                 e.name
             );
+        }
+        if let Some(w) = &s.weather {
+            w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
         s.check_zones(a, name)?;
         Ok(s)

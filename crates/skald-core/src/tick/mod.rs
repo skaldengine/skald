@@ -37,7 +37,8 @@ impl World {
 
     /// Bewegung, Animation, Physik und Treffer für ein Bild.
     pub fn step(&mut self) {
-        let wind = Vec3::new(1.6, 0.0, 0.7) * self.scene.env.wind;
+        self.weather_step();
+        let wind = self.wind();
         let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
         self.ride();
         self.move_chars(&chars, wind);

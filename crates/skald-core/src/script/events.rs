@@ -52,6 +52,14 @@ impl Script {
                 (t.set("name", name)?, t.set("here", here)?);
                 "zone"
             }
+            Event::Lightning { pos, distance, ground } => {
+                (t.set("pos", V3(pos))?, t.set("distance", distance)?, t.set("ground", ground)?);
+                "lightning"
+            }
+            Event::Thunder { pos, distance, volume } => {
+                (t.set("pos", V3(pos))?, t.set("distance", distance)?, t.set("volume", volume)?);
+                "thunder"
+            }
         };
         Ok((kind, t))
     }

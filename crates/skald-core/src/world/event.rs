@@ -33,6 +33,18 @@ pub enum Event {
         name: String,
         here: bool,
     },
+    /// Blitz: Ort am Boden, Entfernung zur Kamera, schlägt er ein?
+    Lightning {
+        pos: Vec3,
+        distance: f32,
+        ground: bool,
+    },
+    /// Sein Donner kommt jetzt bei der Kamera an
+    Thunder {
+        pos: Vec3,
+        distance: f32,
+        volume: f32,
+    },
 }
 
 #[derive(Clone, Debug, Serialize)]

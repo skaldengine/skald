@@ -9,6 +9,7 @@ pub mod scene;
 pub mod script;
 pub mod tick;
 pub mod ui;
+pub mod weather;
 pub mod world;
 
 /// Dateien lesen, lose oder aus den Paketen eines fertigen Spiels

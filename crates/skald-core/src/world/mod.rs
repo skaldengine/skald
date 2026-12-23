@@ -29,6 +29,7 @@ use crate::{
     scene::Rng,
     scene::SceneDesc,
     ui::Ui,
+    weather::Weather,
 };
 use character::Kind;
 use glam::Vec3;
@@ -42,6 +43,7 @@ pub struct World {
     pub entities: Vec<Entity>,
     pub scene: SceneDesc,
     pub scene_name: String,
+    pub weather: Weather,
     pub time: f32,
     pub dt: f32,
     pub cam: Camera,
