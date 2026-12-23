@@ -5,10 +5,13 @@ use super::{
 };
 use skald_net::{
     conn::TALK,
+    door::tidy,
     line::{SEC, Time},
     secret::Pair,
 };
 
+/// Mehr Beschreibungen, Wunden und wartende Nachrichten nimmt hier niemand von einem Server an
+const MOST: usize = 1 << 16;
 /// So lange bleibt nach einer Unterbrechung stehen, was der Server noch nicht wieder genannt hat
 const PATIENCE: Time = 2 * SEC;
 
@@ -42,6 +45,7 @@ impl Net {
                 for (k, name, bot, here, ping) in all {
                     let Some(place) = self.players.get_mut(k) else { continue };
                     let was = old.get(k).cloned().flatten().unwrap_or_else(|| Player::new(""));
+                    let name = tidy(&name);
                     *place = Some(Player { name, bot, here, ping: ping as f32, ..was });
                 }
                 for (k, was) in old.into_iter().enumerate() {
@@ -56,17 +60,17 @@ impl Net {
                 }
             }
             // Wer neu anfing, bekommt manche noch einmal
-            Letter::Kind(n, t) if n as usize == f.kinds.len() => f.kinds.push(led(&t)),
+            Letter::Kind(n, t) if n as usize == f.kinds.len() && f.kinds.len() < MOST => f.kinds.push(led(&t)),
             Letter::Gone(ids) => self.lost.extend(ids),
-            Letter::Hurt(h) => f.hurts.push(h),
+            Letter::Hurt(h) if f.hurts.len() + f.scars.len() < MOST => f.hurts.push(h),
             Letter::Felled(ids) => f.felled.extend(ids),
-            Letter::Say { message, at, args } => f.held.push_back((at, now, message, args)),
+            Letter::Say { message, at, args } if f.held.len() < MOST => f.held.push_back((at, now, message, args)),
             Letter::Heir(h) => f.name_heir(h),
             Letter::Will(all) if f.succeeds => {
                 f.door.peers = all.iter().map(|p| p.at).collect();
                 f.peers = all;
             }
-            Letter::Will(_) | Letter::Able(_) => {}
+            Letter::Will(_) | Letter::Able(_) | Letter::Hurt(_) | Letter::Say { .. } => {}
             Letter::Kind(..) | Letter::Ready { .. } | Letter::Round { .. } | Letter::Facts { .. } => {}
         }
     }

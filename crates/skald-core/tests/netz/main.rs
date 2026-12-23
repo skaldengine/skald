@@ -1,5 +1,6 @@
 //! Ein Server und mehrere Mitspieler an einer gerechneten schlechten Leitung.
 mod bild;
+mod boese;
 mod erbe;
 #[allow(dead_code)]
 #[path = "../hilfe/mod.rs"]

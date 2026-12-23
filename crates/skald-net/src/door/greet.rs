@@ -1,5 +1,5 @@
 //! Die Pakete vor einer Verbindung: anklopfen, Keks, Annahme, Absage, und die Suche nach Spielen.
-use super::plain;
+use super::{bare, plain};
 use crate::{
     bits::{Bad, Got, Reader, Writer},
     line::MTU,
@@ -103,7 +103,7 @@ impl Info {
     }
     pub fn read(r: &mut Reader) -> Got<Self> {
         Ok(Self {
-            name: plain(&r.text(64)?),
+            name: bare(&r.text(64)?),
             scene: plain(&r.text(64)?),
             players: r.get(8)? as u8,
             most: r.get(8)? as u8,
