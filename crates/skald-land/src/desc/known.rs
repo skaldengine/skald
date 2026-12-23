@@ -11,6 +11,7 @@ impl LayerDesc {
             Hills => (&["height", "size", "octaves", "rough"], &[]),
             Mountains => (&["height", "size", "octaves", "sharp", "warp"], &[]),
             Rough => (&["height", "size", "octaves", "rough"], &[]),
+            Crags => (&["height", "size", "octaves", "sharp", "angle"], &[]),
             Peak => (&["at", "radius", "height", "sharp"], &["at"]),
             Plateau => (&["at", "radius", "area", "height", "soft"], &[]),
             Valley => (&["rows", "width", "depth", "soft"], &["rows"]),

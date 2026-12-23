@@ -27,6 +27,7 @@ void cull_blocks(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
 struct Copy {
     float3 pos;
     float scale;
+    float girth; // Breite im Verhältnis zur Höhe
     float4 rot;
     uint kind;
     float v; // Zufall der Kopie, 0 bis 1
@@ -35,6 +36,7 @@ Copy rooted(Seed s) {
     Copy c;
     c.pos = s.pos;
     c.scale = s.scale;
+    c.girth = s.paint == 0 ? 1 : unpack_u8(s.paint).w * 2;
     c.rot = normalize(float4(int4(s.rot[0], s.rot[1], s.rot[2], s.rot[3])));
     c.kind = s.kind;
     c.v = float(s.variation) / 65535;
@@ -51,6 +53,7 @@ Copy underway(Field* f, Walker w, float part) {
     Copy c;
     c.pos = lerp(w.a, w.b, part);
     c.scale = w.scale;
+    c.girth = 1;
     c.rot = float4(0, sin(half_yaw), 0, cos(half_yaw));
     c.kind = g.first + min(uint(pose), g.count - 1);
     c.v = float(w.variation) / 65535;
@@ -61,9 +64,10 @@ void rows_of(Copy s, float size, out float4 a, out float4 b, out float4 c) {
     float4 q = s.rot;
     float3 x = q.xyz * 2, xx = q.xyz * x, w = q.w * x;
     float xy = q.x * x.y, xz = q.x * x.z, yz = q.y * x.z;
-    a = float4(float3(1 - xx.y - xx.z, xy - w.z, xz + w.y) * size, s.pos.x);
-    b = float4(float3(xy + w.z, 1 - xx.x - xx.z, yz - w.x) * size, s.pos.y);
-    c = float4(float3(xz - w.y, yz + w.x, 1 - xx.x - xx.y) * size, s.pos.z);
+    float3 wide = float3(size * s.girth, size, size * s.girth);
+    a = float4(float3(1 - xx.y - xx.z, xy - w.z, xz + w.y) * wide, s.pos.x);
+    b = float4(float3(xy + w.z, 1 - xx.x - xx.z, yz - w.x) * wide, s.pos.y);
+    c = float4(float3(xz - w.y, yz + w.x, 1 - xx.x - xx.y) * wide, s.pos.z);
 }
 
 /// Zeile für eine Kopie. `old`: wo sie im vorigen Bild stand, `tint`: ihre Farbe mit Deckung.
@@ -83,9 +87,9 @@ void grow(uint row, Field* f, Copy s, Copy old, Kind kind, float shrink, float4 
     i.mesh = kind.mesh;
     i.flags = kind.flags;
     Mesh* m = pc.f->meshes + kind.mesh;
-    float near = length(xform(i.m0, i.m1, i.m2, m->sphere.xyz) - pc.f->cam) - m->sphere.w * size;
+    float near = length(xform(i.m0, i.m1, i.m2, m->sphere.xyz) - pc.f->cam) - m->sphere.w * size * max(s.girth, 1);
     if (pc.f->see_through > 0 && near < max(pc.f->see_through, 6)) i.flags |= I_HOLES;
-    i.scale = size;
+    i.scale = size * max(s.girth, 1);
     i.snow = max(f->snow * (.55 + .6 * s.v), f->least);
     i.glow = 1;
     i.variation = s.v;
@@ -114,7 +118,9 @@ void look(uint2 id, bool late) {
     Copy s, old;
     float4 tint = float4(1, 1, 1, 0);
     if (f->walkers == nullptr) {
-        s = rooted(f->seeds[id.y]);
+        Seed seed = f->seeds[id.y];
+        if (seed.paint != 0) tint = float4(unpack_u8(seed.paint).rgb * 2, 1);
+        s = rooted(seed);
         old = s;
     } else {
         Walker w = f->walkers[id.y];
@@ -128,9 +134,14 @@ void look(uint2 id, bool late) {
     // Verborgenes hat eine negative Größe
     if (m->node_count == 0 || s.scale <= 0 || (kind.flags & I_CLEAR) != 0) return;
     float d = length(s.pos - pc.f->cam), shrink = 1;
-    float gone = f->far > 0 ? d / (f->far * (.4 + .6 * s.v) * (1 - f->fewer * .45)) : 0;
+    float far = f->far * (.4 + .6 * s.v) * (1 - f->fewer * .45);
+    if (kind.far > 0) far = kind.far * (.7 + .3 * s.v) * kind.limit;
+    float gone = far > 0 ? d / far : 0;
     if (gone >= 1) return;
-    if (gone > .8 && f->rt == 0) shrink = (1 - gone) * 5;
+    if (kind.far > 0) {
+        shrink = min((1 - gone) * 7, 1);
+        if (kind.amount >= 0 && s.v >= min(1.35 - gone * kind.limit * 1.2, 1) * kind.amount) return;
+    } else if (gone > .8 && f->rt == 0) shrink = (1 - gone) * 5;
     if (f->fewer > 0) {
         // Schwache Karten: Weiter weg schrumpfen erst die einen, dann die anderen
         float luck = float(id.y * 0x9E3779B1 >> 16) / 65536;
@@ -139,8 +150,9 @@ void look(uint2 id, bool late) {
     }
     // Hülle ohne Drehung: Kugel um den Ursprung, in der die des Netzes liegt
     float4 q = s.rot;
-    float3 o = m->sphere.xyz, c = s.pos + (o + 2 * cross(q.xyz, cross(q.xyz, o) + q.w * o)) * s.scale * shrink;
-    float r = m->sphere.w * s.scale * shrink + ((kind.flags & I_WIND) != 0 ? .25 : 0);
+    float3 o = m->sphere.xyz * float3(s.girth, 1, s.girth);
+    float3 c = s.pos + (o + 2 * cross(q.xyz, cross(q.xyz, o) + q.w * o)) * s.scale * shrink;
+    float r = m->sphere.w * s.scale * max(s.girth, 1) * shrink + ((kind.flags & I_WIND) != 0 ? .25 : 0);
     if (!late) {
         if (!in_frustum(c, r)) return;
         if (m->sphere.w * s.scale * pc.f->lod_px < TINY * d) return;

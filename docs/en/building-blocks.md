@@ -378,6 +378,7 @@ players.start({
 | `players.ready` | At least `least` people are there |
 | `players.colors` | Four colours, `p.color` is one of them |
 | `p.x, p.y, p.w, p.h` | The part of the screen, in the units of `ui` |
+| `p.canvas` | In a [2D scene](2d.md#several-players-at-one-screen): `canvas` with the camera of this player |
 
 The engine underneath:
 

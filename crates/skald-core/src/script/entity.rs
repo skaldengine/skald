@@ -4,7 +4,7 @@ use super::{
     access::{V3, attempt, with},
     beast, character,
     error::{bad, err},
-    flat, lamp, mind, physics, traverse,
+    flat_thing, lamp, mind, physics, traverse,
 };
 use crate::{
     scene::{LightDesc, bits, quat_deg},
@@ -125,7 +125,7 @@ impl UserData for Ent {
         value(f, "channels", channels, |e, v| e.channels = bits(&v));
         value(f, "fire", fire, |e, v| e.fire.get_or_insert_with(Default::default).power = v);
         value(f, "fire_tint", tint, |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
-        flat::fields(f);
+        flat_thing::fields(f);
         character::fields(f);
         physics::fields(f);
         mind::fields(f);
@@ -174,7 +174,7 @@ impl UserData for Ent {
         super::decals::wiper(m);
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
         super::water::boat(m);
-        flat::methods(m);
+        flat_thing::methods(m);
         character::methods(m);
         physics::methods(m);
         mind::methods(m);

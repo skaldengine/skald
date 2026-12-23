@@ -37,7 +37,12 @@ pub(super) fn split(on: &[(usize, &LayerDesc)]) -> usize {
     let whole = on.iter().rposition(|l| l.1.kind.whole()).map_or(0, |i| i + 1);
     let asks = on.iter().rposition(|l| {
         let w = &l.1.place;
-        w.slope.is_some() || w.moist.is_some() || w.light.is_some() || w.curve.is_some() || w.faces.is_some()
+        l.1.kind.leans()
+            || w.slope.is_some()
+            || w.moist.is_some()
+            || w.light.is_some()
+            || w.curve.is_some()
+            || w.faces.is_some()
     });
     whole.max(asks.unwrap_or(0))
 }

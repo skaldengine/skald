@@ -28,7 +28,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-read` | Reads files of other programs for `skald import`: models, figures, motions and pictures, all handed on in the form of glTF. Not part of a finished game |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-ui` | Everything between the game and the person in front of it: fonts and signs, texts in all languages, dialogues, input, settings. Knows no world. |
-| `skald-2d` | [2D scenes](2d.md) as plain data and functions: canvas, sprites and their sheets, tiles with their rules and outlines, bodies in the plane, imports of Aseprite and Tiled |
+| `skald-2d` | [2D scenes](2d.md) as plain data and functions: canvas, sprites and their sheets, tiles with their rules and outlines, bodies in the plane, imports of Aseprite, Tiled and LDtk |
 | `skald-scene` | The scene format with all keys and defaults, prefabs, zones, height maps |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 

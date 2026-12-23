@@ -89,14 +89,10 @@ impl Space {
                     let h = (s.max - s.min) * 0.5;
                     ColliderBuilder::cuboid(h.x, h.y).translation(v(s.min + h))
                 }
-                Form::Slope(l, r) => {
-                    let a = s.min;
-                    let p = [a, Vec2::new(s.max.x, a.y), Vec2::new(s.max.x, a.y + r), Vec2::new(a.x, a.y + l)];
-                    match ColliderBuilder::convex_hull(&p.map(v)) {
-                        Some(b) => b,
-                        None => continue,
-                    }
-                }
+                _ => match ColliderBuilder::convex_hull(&s.corners().into_iter().map(v).collect::<Vec<_>>()) {
+                    Some(b) => b,
+                    None => continue,
+                },
             };
             self.ground.push(self.w.insert_collider(shape.friction(0.8), None));
         }

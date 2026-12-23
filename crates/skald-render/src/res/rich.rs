@@ -3,8 +3,7 @@
 //! der Szene ihn braucht, nicht schon, weil es irgendwo im Spiel ein Auto gibt.
 use super::{Resources, flags};
 use crate::{
-    Instance,
-    fields::{Crowd, Field},
+    Instance, View,
     gpu_types::{LayerGpu, MaterialGpu},
 };
 use std::{
@@ -30,7 +29,7 @@ fn deep(m: &MaterialGpu) -> bool {
     m.flags & flags::TERRAIN == 0 && (on(&m.a, flags::UV_A) || m.flags & flags::SECOND != 0 && on(&m.b, flags::UV_B))
 }
 impl Resources {
-    pub(crate) fn is_rich(&mut self, things: &[Instance], fields: &[Arc<Field>], crowd: Option<&Crowd>) -> bool {
+    pub(crate) fn is_rich(&mut self, things: &[Instance], v: &View) -> bool {
         if !self.rich {
             return false;
         }
@@ -40,7 +39,9 @@ impl Resources {
             self.wearers = Rich { at, meshes };
         }
         let mesh = |i: u32| self.wearers.meshes.get(i as usize).is_some_and(|r| *r);
-        if fields.iter().flat_map(|f| &f.looks.models).filter_map(|m| self.mesh_ids.get(m)).any(|i| mesh(*i)) {
+        let fields = v.fields.iter().flat_map(|f| &f.looks.models);
+        let plants = v.growth.iter().flat_map(|g| g.sorts.iter().map(|s| &s.model));
+        if fields.chain(plants).filter_map(|m| self.mesh_ids.get(m)).any(|i| mesh(*i)) {
             return true;
         }
         // Umgefärbtes trägt andere Materialien als sein Netz, Gleiches wird nur einmal gefragt
@@ -55,7 +56,7 @@ impl Resources {
                         .any(|n| self.wants(p.get(n).filter(|m| self.material_ids.contains_key(*m)).unwrap_or(n)))
             }
         };
-        let far = crowd.filter(|c| !c.is_empty()).map_or(&[][..], |c| c.dresses());
+        let far = v.crowd.as_ref().filter(|c| !c.is_empty()).map_or(&[][..], |c| c.dresses());
         far.iter().any(|d| self.mesh_ids.get(&d.model).is_some_and(|i| one(*i, &d.paint)))
             || things.iter().any(|i| one(i.mesh, &i.paint))
     }

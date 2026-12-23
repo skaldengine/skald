@@ -35,6 +35,8 @@ pub struct Plane {
     /// Wie in der Szene, von Skripten verändert
     pub desc: FlatDesc,
     pub eye: Eye2,
+    /// Die weiteren Bilder eines geteilten Bildschirms
+    pub others: Vec<Eye2>,
     pub shelf: Arc<Shelf>,
     /// Karten und alles Feste
     pub stage: Stage,
@@ -47,11 +49,16 @@ impl Plane {
         Self {
             desc: d.clone(),
             eye: Eye2::new(&d.canvas),
+            others: vec![],
             shelf: a.shelf.clone(),
             stage: Stage::default(),
             space: Space::new(d.canvas.gravity),
             pools: d.pools.iter().map(Pool::new).collect(),
         }
+    }
+    /// Kamera eines Bildes, ab 0
+    pub fn eye_of(&self, k: usize) -> Option<&Eye2> {
+        if k == 0 { Some(&self.eye) } else { self.others.get(k - 1) }
     }
 }
 

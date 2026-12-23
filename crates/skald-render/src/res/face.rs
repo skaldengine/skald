@@ -84,7 +84,7 @@ impl Face {
         };
         if let (Some(b), Some(info)) = (&self.buf, &m.info.morph) {
             // Derselbe Augenblick noch einmal, aus einer anderen Kamera: Vorbild bleibt das Bild davor
-            let again = self.last == n && self.sum != 0;
+            let again = self.last == n;
             let old = if again { 1 - self.half } else { self.half };
             self.half = 1 - old;
             let half = |k: usize| b.addr + k as u64 * info.slots as u64 * SLOT;

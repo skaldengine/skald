@@ -1,12 +1,16 @@
 //! Felder: Millionen unbewegter Kopien weniger Netze, etwa Gras, Steine und Wälder. Sie liegen dicht gepackt auf der
 //! Karte, und nur sie sieht nach, welche im Bild sind. Der CPU sind sie bis auf die nahen egal.
 mod crowd;
+mod meadow;
 mod near;
 mod patch;
+mod run;
 mod shelf;
 mod store;
 
 pub use crowd::{Crowd, Dress, Gait, MOST_WALKERS, Walker};
+pub(crate) use meadow::{Bed, Soil};
+pub use meadow::{Growth, Sort};
 pub use near::Near;
 pub(crate) use store::FieldSet;
 pub use store::Fields;
@@ -28,7 +32,8 @@ pub struct Seed {
     /// Platz in [`Field::models`]
     pub kind: u16,
     variation: u16,
-    pad: u32,
+    /// Halbe Farbe und halbe Breite zu je 8 Bit, 0 = unverändert
+    paint: u32,
 }
 impl Seed {
     pub fn new(pos: Vec3, rot: Quat, scale: f32, kind: usize, variation: f32) -> Self {
@@ -38,15 +43,33 @@ impl Seed {
             rot: rot.normalize().to_array().map(|x| (x * 32767.0).round() as i16),
             kind: kind as u16,
             variation: (variation.clamp(0.0, 1.0) * 65535.0).round() as u16,
-            pad: 0,
+            paint: 0,
         }
+    }
+    /// Eigene Farbe und Breite im Verhältnis zur Höhe, beides bis 2
+    pub fn painted(mut self, tint: [f32; 3], girth: f32) -> Self {
+        self.paint = crate::view::rgba(tint.map(|x| x * 0.5), girth.max(0.01) * 0.5);
+        self
+    }
+    /// Farbe mit Stärke, wie in einer Zeile der Instanztabelle
+    pub fn tint(&self) -> [f32; 4] {
+        let [r, g, b, _] = self.paint.to_le_bytes().map(|x| x as f32 / 127.5);
+        if self.paint == 0 { [1.0, 1.0, 1.0, 0.0] } else { [r, g, b, 1.0] }
+    }
+    pub fn girth(&self) -> f32 {
+        if self.paint == 0 { 1.0 } else { (self.paint >> 24) as f32 / 127.5 }
+    }
+    /// Größte Ausdehnung im Verhältnis zum Modell
+    pub fn stretch(&self) -> f32 {
+        self.scale.abs() * self.girth().max(1.0)
     }
     pub fn variation(&self) -> f32 {
         self.variation as f32 / 65535.0
     }
     pub fn xform(&self) -> Mat4 {
         let q = Quat::from_array(self.rot.map(|x| x as f32 / 32767.0)).normalize();
-        Mat4::from_scale_rotation_translation(Vec3::splat(self.scale), q, self.pos.into())
+        let g = self.girth();
+        Mat4::from_scale_rotation_translation(Vec3::new(g, 1.0, g) * self.scale, q, self.pos.into())
     }
 }
 
@@ -81,16 +104,8 @@ impl Field {
     /// `sizes`: Halbmesser jedes Modells um seinen Ursprung
     pub fn new(looks: Looks, mut seeds: Vec<Seed>, sizes: &[f32]) -> Self {
         by_place(&mut seeds);
-        let ball = |s: &[Seed]| {
-            let r = |s: &Seed| sizes[s.kind as usize] * s.scale;
-            let (lo, hi) =
-                s.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), s| (l.min(s.pos.into()), h.max(s.pos.into())));
-            let c = (lo + hi) * 0.5;
-            let r = s.iter().map(|s| c.distance(s.pos.into()) + r(s)).fold(0.0, f32::max);
-            [c.x, c.y, c.z, r * 1.0001]
-        };
-        let blocks = seeds.chunks(BLOCK).map(ball).collect();
-        let most = seeds.chunks(BLOCK).map(|s| s.iter().map(|s| s.scale.abs()).fold(0.0, f32::max)).collect();
+        let blocks = seeds.chunks(BLOCK).map(|s| ball(s, sizes)).collect();
+        let most = seeds.chunks(BLOCK).map(largest).collect();
         Self { key: next(), looks, seeds, blocks, most, version: 0, changes: vec![] }
     }
     /// Dasselbe Feld an einem anderen Ort
@@ -140,12 +155,24 @@ impl Field {
     }
 }
 
+/// Kugel um einige Kopien. `sizes`: Halbmesser jedes Modells um seinen Ursprung
+fn ball(s: &[Seed], sizes: &[f32]) -> [f32; 4] {
+    let (lo, hi) = s.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), s| (l.min(s.pos.into()), h.max(s.pos.into())));
+    let c = (lo + hi) * 0.5;
+    let far = |s: &Seed| c.distance(s.pos.into()) + sizes[s.kind as usize] * s.stretch();
+    let r = s.iter().map(far).fold(0.0, f32::max);
+    [c.x, c.y, c.z, r * 1.0001]
+}
+/// Größte Kopie darunter, auch verborgene
+fn largest(s: &[Seed]) -> f32 {
+    s.iter().map(Seed::stretch).fold(0.0, f32::max)
+}
 fn next() -> u64 {
     static KEYS: AtomicU64 = AtomicU64::new(1);
     KEYS.fetch_add(1, Ordering::Relaxed)
 }
 /// Rekursiv halbieren, immer quer zur längsten Seite und an einer Blockgrenze: So sind alle Blöcke voll und kompakt
-fn by_place(s: &mut [Seed]) {
+pub(crate) fn by_place(s: &mut [Seed]) {
     if s.len() <= BLOCK {
         return;
     }
@@ -203,5 +230,9 @@ mod tests {
         let m = Seed::new(p, q, 1.5, 3, 0.25).xform();
         let n = Mat4::from_scale_rotation_translation(Vec3::splat(1.5), q, p);
         assert!(m.abs_diff_eq(n, 2e-4));
+        let s = Seed::new(p, q, 1.5, 3, 0.25).painted([1.0, 0.5, 3.0], 1.2);
+        assert!((s.girth() - 1.2).abs() < 0.005 && (s.stretch() - 1.8).abs() < 0.01);
+        let [r, g, b, a] = s.tint();
+        assert!((r - 1.0).abs() < 0.005 && (g - 0.5).abs() < 0.005 && b == 2.0 && a == 1.0);
     }
 }

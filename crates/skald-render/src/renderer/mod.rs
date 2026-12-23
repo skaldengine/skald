@@ -143,7 +143,7 @@ impl Renderer {
     ) -> Result<bool> {
         if v.flat.is_some() {
             self.whole_again();
-            return self.render_flat(v, out, swap, top);
+            return self.render_flat(std::slice::from_ref(v), &[], out, swap, top);
         }
         self.ready_3d()?;
         self.whole_again();
@@ -169,8 +169,7 @@ impl Renderer {
         self.passes.water.prepare(&self.gpu, v)?;
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.passes.contact.prepare(&self.gpu, &v.env)?;
-        let clear =
-            v.instances.iter().any(|i| self.res.is_clear(i)) || v.fields.iter().any(|f| self.res.is_clear_field(f));
+        let clear = self.res.any_clear(v);
         self.resize(out, [self.passes.water.is_wet(), clear], live)?;
         self.generate(twice)?;
         let wish = Wish { quality: self.quality, look: self.look, out };

@@ -17,7 +17,7 @@ mod view;
 mod water;
 mod wide;
 
-pub use fields::{BLOCK as FIELD_BLOCK, Crowd, Dress, Field, Gait, Looks, MOST_WALKERS, Seed, Walker};
+pub use fields::{BLOCK as FIELD_BLOCK, Crowd, Dress, Field, Gait, Growth, Looks, MOST_WALKERS, Seed, Walker};
 pub use frame::{
     Counts, Libraries, Method, RoomGpu, SNAP, T_FOAM, T_JUMP, T_LEAVES, T_LIFT, T_SHINE, T_SPREAD, T_WIND,
 };

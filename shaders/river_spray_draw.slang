@@ -42,7 +42,7 @@ V spray_vs(uint vi: SV_VertexID) {
         o.color.rgb = ambient_foam(f, s.pos, normalize(f->cam - s.pos)) * .95 + f->sun_color * s.sun * (.10 + .30 * ph);
     } else {
         // Kleiner als ein Bildpunkt: nicht kleiner zeichnen, sondern durchsichtiger
-        float px = size * f->lod_px / d * 2;
+        float px = size / (pixel_size(f) * d);
         size *= min(1, 2.2 / px);
         px = min(px, 2.2);
         float l = length(s.vel);

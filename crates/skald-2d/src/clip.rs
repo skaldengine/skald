@@ -34,7 +34,8 @@ impl Frames {
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct ClipDesc {
-    pub frames: Frames,
+    /// Ohne Angabe die Bilder des Tags aus Aseprite, sonst das erste
+    pub frames: Option<Frames>,
     /// Zeile des Bogens, ab der `frames` zählt
     pub row: u32,
     /// Bilder je Sekunde
@@ -49,15 +50,7 @@ pub struct ClipDesc {
 }
 impl Default for ClipDesc {
     fn default() -> Self {
-        Self {
-            frames: Frames::List(vec![0]),
-            row: 0,
-            speed: 10.0,
-            times: vec![],
-            once: false,
-            next: None,
-            events: BTreeMap::new(),
-        }
+        Self { frames: None, row: 0, speed: 10.0, times: vec![], once: false, next: None, events: BTreeMap::new() }
     }
 }
 
@@ -73,7 +66,8 @@ pub struct Clip {
 }
 impl Clip {
     pub fn new(name: &str, d: &ClipDesc, columns: u32, cells: u32) -> Result<Self> {
-        let list = d.frames.list().with_context(|| format!("[clip.{name}] frames"))?;
+        let list =
+            d.frames.as_ref().map_or(Ok(vec![0]), Frames::list).with_context(|| format!("[clip.{name}] frames"))?;
         ensure!(!list.is_empty(), "[clip.{name}] has no frames");
         ensure!(d.speed > 0.0, "[clip.{name}] speed are pictures per second, it has to be larger than 0");
         ensure!(
@@ -92,15 +86,23 @@ impl Clip {
             );
             frames.push((cell, d.times.get(i).copied().unwrap_or(1.0 / d.speed).max(1e-3)));
         }
-        let mut events = vec![];
+        let mut out = Self { name: name.into(), frames, once: false, next: None, events: vec![] };
+        out.follow(d)?;
+        Ok(out)
+    }
+    /// Was nicht in den Bildern steht: Ereignisse, und wie es danach weitergeht
+    pub fn follow(&mut self, d: &ClipDesc) -> Result<()> {
+        let name = &self.name;
         for (at, what) in &d.events {
             let Ok(n) = at.parse::<u32>() else {
                 bail!("[clip.{name}] events: '{at}' has to be the number of a frame, 0 is the first")
             };
-            ensure!((n as usize) < frames.len(), "[clip.{name}] events: frame {n} does not exist");
-            events.push((n, what.clone()));
+            ensure!((n as usize) < self.frames.len(), "[clip.{name}] events: frame {n} does not exist");
+            self.events.push((n, what.clone()));
         }
-        Ok(Self { name: name.into(), frames, once: d.once || d.next.is_some(), next: d.next.clone(), events })
+        self.once |= d.once || d.next.is_some();
+        self.next.clone_from(&d.next);
+        Ok(())
     }
     /// Dauer eines Durchgangs
     pub fn len(&self) -> f32 {

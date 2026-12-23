@@ -127,7 +127,7 @@ impl Renderer {
             figures::faces(cmd, &mut self.res, &skins, self.n);
             skins
         };
-        let rich = self.res.is_rich(things, &v.fields, v.crowd.as_ref());
+        let rich = self.res.is_rich(things, v);
         let mut inst = {
             part!("rows");
             let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
