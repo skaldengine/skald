@@ -3,6 +3,7 @@ pub mod form;
 pub mod hints;
 mod pick;
 pub mod schema;
+pub mod slide;
 mod value;
 
 use crate::{
@@ -31,7 +32,12 @@ impl Panel for Inspector {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let items = cx.ed.select.items().to_vec();
         let Some((last, info)) = items.last().and_then(|i| Some((*i, cx.ed.docs.p.info(i.thing)?))) else {
-            widgets::empty(ui, icons::CURSOR_CLICK, "Nothing selected", "Click something in the picture or in the outline");
+            widgets::empty(
+                ui,
+                icons::CURSOR_CLICK,
+                "Nothing selected",
+                "Click something in the picture or in the outline",
+            );
             return;
         };
         // Nur was dieselbe Art hat wie das zuletzt gewählte, lässt sich gemeinsam ändern

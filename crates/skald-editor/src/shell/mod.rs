@@ -47,7 +47,8 @@ pub struct Shell {
 
 impl Shell {
     pub fn new(ed: Editor, fixed: bool) -> Self {
-        let mut s = Self { ed, wins: vec![], fixed, stored: Instant::now(), last: String::new(), texts: Default::default() };
+        let mut s =
+            Self { ed, wins: vec![], fixed, stored: Instant::now(), last: String::new(), texts: Default::default() };
         s.wins = s.load_layout();
         s
     }

@@ -29,9 +29,11 @@ pub struct Drag {
     /// Eigene Ecke, die an fremden Ecken einrastet
     corner: Option<Vec3>,
     pub change: Change,
+    /// Das Vorbild bleibt am Ende stehen, eine Kopie steht am neuen Ort
+    copy: bool,
 }
 impl Drag {
-    pub fn begin(cx: &mut Cx, p: &Proj, f: Frame, handle: Handle, mouse: Pos2) -> Option<Self> {
+    pub fn begin(cx: &mut Cx, p: &Proj, f: Frame, handle: Handle, mouse: Pos2, copy: bool) -> Option<Self> {
         let sel = &cx.ed.select;
         let movable = |i: &&Item| !sel.locked.contains(&i.thing);
         let items: Vec<(Item, Pose)> =
@@ -42,9 +44,11 @@ impl Drag {
             for (i, _) in &items {
                 let ids = cx.ed.docs.map.ids(*i);
                 bare |= ids.is_empty();
-                ents.extend(ids.iter().filter_map(|id| w.get(*id)).map(|e| {
-                    (e.id, Pose { pos: e.pos, rot: e.rot, scale: e.scale, ground: false })
-                }));
+                ents.extend(
+                    ids.iter()
+                        .filter_map(|id| w.get(*id))
+                        .map(|e| (e.id, Pose { pos: e.pos, rot: e.rot, scale: e.scale, ground: false })),
+                );
             }
         }
         let own: HashSet<u32> = ents.iter().map(|e| e.0).collect();
@@ -61,6 +65,7 @@ impl Drag {
             angle: 0.0,
             corner: None,
             change: Change::at(f.at, f.axes),
+            copy,
         };
         (d.point, d.value) = d.measure(p, mouse)?;
         d.corner = surface::vertex(cx, p, mouse, |id| d.own.contains(&id), 60.0);
@@ -69,6 +74,7 @@ impl Drag {
     }
     fn label(&self, cx: &Cx) -> String {
         let verb = match self.handle {
+            _ if self.copy => "Copy",
             Handle::Move(_) | Handle::Plane(_) | Handle::Surface => "Move",
             Handle::Turn(_) | Handle::Roll => "Rotate",
             Handle::Scale(_) | Handle::Grow => "Scale",
@@ -214,16 +220,32 @@ impl Drag {
         }
     }
     pub fn end(mut self, cx: &mut Cx, keep: bool) {
-        if !keep {
-            self.change = Change::at(self.frame.at, self.frame.axes);
+        let (made, none) = (self.change, Change::at(self.frame.at, self.frame.axes));
+        if !keep || self.copy {
+            self.change = none;
         }
         self.show(cx);
         cx.ed.docs.p.cancel();
+        self.change = made;
         if keep && !self.change.is_none() {
             let label = self.label(cx);
             cx.ed.docs.p.begin(&label);
+            if self.copy {
+                self.twice(cx);
+            }
             self.write(cx);
             cx.ed.docs.p.commit();
+        }
+    }
+    /// Von jetzt an geht es um die Kopien
+    fn twice(&mut self, cx: &mut Cx) {
+        let old: Vec<Item> = self.items.iter().map(|i| i.0).collect();
+        match cx.ed.docs.p.duplicate(&old) {
+            Ok(new) => {
+                self.items.iter_mut().zip(&new).for_each(|(i, n)| i.0 = *n);
+                cx.ed.select.set(new);
+            }
+            Err(e) => log::error!("{e:#}"),
         }
     }
     /// Maß neben der Maus

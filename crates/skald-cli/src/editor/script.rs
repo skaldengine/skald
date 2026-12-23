@@ -16,9 +16,13 @@ pub enum Spot {
     At([f32; 2]),
     Text(String),
     /// `{"view": [0.5, 0.5]}` ist die Mitte des Spielbildes
-    View { view: [f32; 2] },
+    View {
+        view: [f32; 2],
+    },
     /// `{"world": [0, 1, 0]}` ist ein Ort in der Szene
-    World { world: [f32; 3] },
+    World {
+        world: [f32; 3],
+    },
 }
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default)]
 #[serde(rename_all = "lowercase")]
@@ -207,7 +211,8 @@ impl Stage {
         let good = match is {
             Value::Number(n) => n.as_f64().is_some_and(near),
             Value::String(t) => got == *t,
-            v => got == v.to_string(),
+            Value::Null => got == "nil",
+            v => serde_json::from_str::<Value>(&got).is_ok_and(|g| g == *v),
         };
         if !good {
             bail!("'{code}' is {got}, expected {is}");

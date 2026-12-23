@@ -91,7 +91,7 @@ fn visuals() -> Visuals {
     v.popup_shadow = Shadow { offset: [0, 6], blur: 18, spread: 0, color: shade(110) };
     v.indent_has_left_vline = false;
     v.slider_trailing_fill = true;
-    v.handle_shape = egui::style::HandleShape::Rect { aspect_ratio: 0.45 };
+    v.handle_shape = egui::style::HandleShape::Circle;
     v.disabled_alpha = 0.4;
     v
 }

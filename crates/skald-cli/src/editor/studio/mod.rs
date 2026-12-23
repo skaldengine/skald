@@ -15,7 +15,7 @@ use skald_editor::{
 use skald_gpu::{Gpu, Image};
 use stage::{FOV, SCENE, Size};
 use std::{
-    path::PathBuf,
+    path::Path,
     sync::Arc,
     thread::JoinHandle,
     time::{Duration, Instant},
@@ -62,7 +62,7 @@ impl Studio {
         if let Room::Open(e) = &self.room { e.r.picture() } else { None }
     }
     /// Einmal je Runde. `a`: Dateien des Spiels samt Ungespeichertem. Rückgabe: Es ist noch etwas zu tun
-    pub fn step(&mut self, gpu: &Arc<Gpu>, root: &PathBuf, a: &Assets, ed: &mut Editor, most: Duration) -> bool {
+    pub fn step(&mut self, gpu: &Arc<Gpu>, root: &Path, a: &Assets, ed: &mut Editor, most: Duration) -> bool {
         let live = ed.preview.want.take();
         let open = live.is_some() || ed.library.thumbs.waiting() > 0 || self.build.is_some();
         if open {
@@ -70,7 +70,7 @@ impl Studio {
         }
         match &mut self.room {
             Room::Closed if open => {
-                let (gpu, root, a) = (gpu.clone(), root.clone(), a.clone());
+                let (gpu, root, a) = (gpu.clone(), root.to_path_buf(), a.clone());
                 let work = move || {
                     stage::models(&a.cook.made)?;
                     let want = Want { asset: ball(), yaw: 0.0, pitch: 0.0, zoom: 1.0, size: SIZE * 2 };
@@ -142,12 +142,13 @@ impl Studio {
                 self.seen = revision;
                 self.begin(a, w.clone(), None);
             }
-        } else if self.build.is_none() && self.now.as_ref().is_none_or(|n| n.left == 0) {
-            if let Some(e) = ed.library.thumbs.next() {
-                (self.now, ed.preview.shown) = (None, None);
-                let want = Want { asset: e.asset.clone(), yaw: -32.0, pitch: 18.0, zoom: 1.0, size: SIZE * 2 };
-                self.begin(a, want, Some(e));
-            }
+        } else if self.build.is_none()
+            && self.now.as_ref().is_none_or(|n| n.left == 0)
+            && let Some(e) = ed.library.thumbs.next()
+        {
+            (self.now, ed.preview.shown) = (None, None);
+            let want = Want { asset: e.asset.clone(), yaw: -32.0, pitch: 18.0, zoom: 1.0, size: SIZE * 2 };
+            self.begin(a, want, Some(e));
         }
         self.draw(ed, most)
     }

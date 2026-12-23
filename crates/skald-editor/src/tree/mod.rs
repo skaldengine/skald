@@ -41,10 +41,11 @@ impl Panel for Tree {
         0
     }
     fn state(&self) -> Value {
-        json!({ "open": self.model.open, "sort": self.model.sort })
+        json!({ "open": self.model.open, "shut": self.model.shut, "sort": self.model.sort })
     }
     fn restore(&mut self, v: &Value) {
         self.model.open = serde_json::from_value(v["open"].clone()).unwrap_or_default();
+        self.model.shut = serde_json::from_value(v["shut"].clone()).unwrap_or_default();
         self.model.sort = serde_json::from_value(v["sort"].clone()).unwrap_or_default();
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
@@ -156,7 +157,11 @@ impl Tree {
         if m.shift
             && let Some(r) = self.anchor.and_then(|a| self.model.between(a, i))
         {
-            if m.command { cx.ed.select.add(r) } else { cx.ed.select.set(r) }
+            if m.command {
+                cx.ed.select.add(r)
+            } else {
+                cx.ed.select.set(r)
+            }
             return;
         }
         cx.ed.select.click(Some(i), m.command);

@@ -38,9 +38,13 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
                 .hint_text("Commands, panels, scenes …")
                 .font(egui::FontId::proportional(16.0))
                 .frame(Frame::NONE)
-                .margin(Margin::symmetric(8, 6))
+                .margin(Margin::symmetric(4, 6))
                 .desired_width(f32::INFINITY);
-            ui.add(edit).request_focus();
+            ui.horizontal(|ui| {
+                ui.add_space(6.0);
+                ui.label(egui::RichText::new(icons::MAGNIFYING_GLASS).size(17.0).color(theme::FAINT));
+                ui.add(edit).request_focus();
+            });
             if query != before {
                 ui.data_mut(|d| d.insert_temp(id, 0usize));
             }

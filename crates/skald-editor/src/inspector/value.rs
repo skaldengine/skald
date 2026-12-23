@@ -4,12 +4,13 @@ use super::{
     hints::Hint,
     pick,
     schema::Field,
+    slide::{Slide, trim},
 };
 use crate::{
     editor::Cx,
     theme::{self, icons},
 };
-use egui::{Button, DragValue, RichText, Slider, TextEdit, Ui, vec2};
+use egui::{Button, DragValue, RichText, TextEdit, Ui, vec2};
 use skald_edit::{Item, Value, json, schema::equal};
 
 /// `vals`: der geltende Wert je Ding. Rückgabe: was sich ändern soll
@@ -21,7 +22,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
     match (f.hint, kind) {
         (Hint::Color, Value::Array(_)) => color(ui, first, same, false),
         (Hint::Tint, Value::Array(_)) => color(ui, first, same, true),
-        (Hint::Asset(k), _) => pick::one(ui, cx, k, first.as_str().unwrap_or_default(), same).map(|n| Change::All(json!(n))),
+        (Hint::Asset(k), _) => {
+            pick::one(ui, cx, k, first.as_str().unwrap_or_default(), same).map(|n| Change::All(json!(n)))
+        }
         (Hint::Assets(k), _) => pick::many(ui, cx, k, first).map(Change::All),
         (Hint::Choice(c), _) => choice(ui, c, first.as_str().unwrap_or("none"), same),
         _ if f.path == "paint" => pick::paint(ui, cx, items, first).map(Change::All),
@@ -30,7 +33,11 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
         (_, Value::Number(_)) if f.path == "scale" => scale(ui, f, vals),
         (h, Value::Number(_)) => number(ui, h, vals),
         (h, Value::Array(a)) if (1..=4).contains(&a.len()) && a.iter().all(|x| x.is_number()) => {
-            if f.path == "scale" { scale(ui, f, vals) } else { vector(ui, h, vals) }
+            if f.path == "scale" {
+                scale(ui, f, vals)
+            } else {
+                vector(ui, h, vals)
+            }
         }
         (_, Value::String(t)) => text(ui, t, same).map(|t| Change::All(json!(t))),
         _ => raw(ui, first, same),
@@ -58,29 +65,14 @@ fn tidy(v: f64) -> Value {
 }
 fn number(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
     let same = vals.iter().all(|v| equal(v, &vals[0]));
-    let mut v = n(&vals[0]);
     let (lo, hi, unit, log) = match h {
         Hint::Range(a, b, u) => (a as f64, b as f64, u, false),
         Hint::Log(a, b, u) => (a as f64, b as f64, u, true),
         Hint::Step(..) | Hint::Auto => return parts(ui, h, vals, 1),
         _ => (0.0, 1.0, "", false),
     };
-    let before = v;
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 6.0;
-        let num = 64.0;
-        ui.spacing_mut().slider_width = (ui.available_width() - num - 6.0).max(20.0);
-        ui.add(
-            Slider::new(&mut v, lo..=hi)
-                .logarithmic(log)
-                .smallest_positive(1e-3)
-                .clamping(egui::SliderClamping::Never)
-                .show_value(false),
-        );
-        let d = DragValue::new(&mut v).speed((hi - lo) * 0.002).suffix(unit).max_decimals(4);
-        ui.add_sized(vec2(num, 20.0), mixed(d, same));
-    });
-    (v != before).then(|| Change::All(tidy(v)))
+    let slide = Slide { lo, hi, log, unit, mixed: !same };
+    slide.ui(ui, n(&vals[0])).map(|v| Change::All(tidy(v)))
 }
 fn mixed(d: DragValue, same: bool) -> DragValue {
     if same { d } else { d.custom_formatter(|_, _| "—".into()) }
@@ -98,15 +90,16 @@ fn parts(ui: &mut Ui, h: Hint, vals: &[Value], k: usize) -> Option<Change> {
     };
     let get = |v: &Value, i: usize| if v.is_array() { n(&v[i]) } else { n(v) };
     let mut out = None;
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 3.0;
-        let w = (ui.available_width() - 3.0 * (k - 1) as f32) / k as f32;
+    let row = ui.allocate_space(vec2(ui.available_width(), theme::ROW)).1;
+    let w = (row.width() - 3.0 * (k - 1) as f32) / k as f32;
+    ui.scope(|ui| {
         for i in 0..k {
             let one = get(&vals[0], i);
             let same = vals.iter().all(|v| get(v, i) as f32 == one as f32);
             let mut x = one;
-            let r = ui.allocate_space(vec2(w, theme::ROW)).1;
+            let r = egui::Rect::from_min_size(row.min + vec2((w + 3.0) * i as f32, 0.0), vec2(w, theme::ROW));
             let d = DragValue::new(&mut x).speed(step).suffix(unit).max_decimals(3);
+            let d = d.custom_formatter(|v, _| trim((v * 1e3).round() / 1e3));
             let resp = ui.put(r.shrink2(vec2(0.0, 1.0)), mixed(d, same));
             if (2..=3).contains(&k) {
                 let c = if k == 3 { theme::AXES[i] } else { theme::AXES[i * 2] };
@@ -138,8 +131,13 @@ fn scale(ui: &mut Ui, f: &Field, vals: &[Value]) -> Option<Change> {
     let mut out = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 3.0;
-        let (icon, tip) = if three { (icons::LINK_BREAK, "One size for all axes") } else { (icons::LINK, "Three separate sizes") };
-        if ui.add_sized(vec2(20.0, 20.0), Button::new(RichText::new(icon).size(12.0)).frame(false)).on_hover_text(tip).clicked() {
+        let (icon, tip) =
+            if three { (icons::LINK_BREAK, "One size for all axes") } else { (icons::LINK, "Three separate sizes") };
+        if ui
+            .add_sized(vec2(20.0, 20.0), Button::new(RichText::new(icon).size(12.0)).frame(false))
+            .on_hover_text(tip)
+            .clicked()
+        {
             let each = |v: &Value| match v.as_array() {
                 Some(a) if three => a[0].clone(),
                 Some(_) => v.clone(),
@@ -172,7 +170,8 @@ fn color(ui: &mut Ui, v: &Value, same: bool, strength: bool) -> Option<Change> {
         }
         if strength {
             ui.spacing_mut().interact_size = vec2(40.0, 20.0);
-            ui.add(DragValue::new(&mut a).range(0.0..=1.0).speed(0.005).max_decimals(3)).on_hover_text("How strongly it applies");
+            ui.add(DragValue::new(&mut a).range(0.0..=1.0).speed(0.005).max_decimals(3))
+                .on_hover_text("How strongly it applies");
         }
         if !same {
             ui.weak("—");
@@ -183,18 +182,22 @@ fn color(ui: &mut Ui, v: &Value, same: bool, strength: bool) -> Option<Change> {
     if strength {
         out.push(tidy(a as f64));
     }
-    ((c, a) != old).then(|| Change::All(Value::Array(out)))
+    ((c, a) != old).then_some(Change::All(Value::Array(out)))
 }
 fn choice(ui: &mut Ui, all: &[&str], now: &str, same: bool) -> Option<Change> {
     let mut out = None;
     let w = ui.available_width();
-    egui::ComboBox::from_id_salt("choice").width(w - 8.0).selected_text(if same { now } else { "—" }).show_ui(ui, |ui| {
-        for c in all {
-            if ui.selectable_label(*c == now, *c).clicked() {
-                out = Some(Change::All(json!(c)));
+    egui::ComboBox::from_id_salt("choice")
+        .width(w - 8.0)
+        .selected_text(if same { now } else { "—" })
+        .icon(theme::widgets::caret)
+        .show_ui(ui, |ui| {
+            for c in all {
+                if ui.selectable_label(*c == now, *c).clicked() {
+                    out = Some(Change::All(json!(c)));
+                }
             }
-        }
-    });
+        });
     out
 }
 /// Text, der erst gilt, wenn man fertig ist

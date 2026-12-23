@@ -10,9 +10,12 @@ pub fn ui(ui: &Ui, cx: &mut Cx, r: &Response) {
         let m = i.pointer.motion().unwrap_or(i.pointer.delta());
         (i.stable_dt.min(0.1), i.modifiers.alt, m, i.smooth_scroll_delta().y)
     });
+    // Alt am Griff kopiert, statt zu kreisen
+    let alt = alt && !cx.ed.look.busy;
     glide(ctx, cx, dt);
     let down = |b| r.is_pointer_button_down_on() && ctx.input(|i| i.pointer.button_down(b));
-    let (left, right, mid) = (down(PointerButton::Primary), down(PointerButton::Secondary), down(PointerButton::Middle));
+    let (left, right, mid) =
+        (down(PointerButton::Primary), down(PointerButton::Secondary), down(PointerButton::Middle));
     let (l, p) = (&mut cx.ed.look, &mut cx.ed.prefs);
     let turn = vec2(-motion.x, if p.invert_y { motion.y } else { -motion.y }) * p.turn;
     let fly = right && !alt && l.side.is_none();

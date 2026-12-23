@@ -22,7 +22,13 @@ impl Desk {
         self.busy = self.busy.saturating_sub(1);
         run
     }
-    pub(super) fn draw(&mut self, d: &Drawing, canvas: &mut Canvas, swap: Option<&Swapchain>, keys: Input) -> Result<bool> {
+    pub(super) fn draw(
+        &mut self,
+        d: &Drawing,
+        canvas: &mut Canvas,
+        swap: Option<&Swapchain>,
+        keys: Input,
+    ) -> Result<bool> {
         let ready = self.game.is_some() && self.shell.ed.look.size != [0; 2];
         if !ready || !self.moves() {
             return self.only_ui(d, canvas, swap);

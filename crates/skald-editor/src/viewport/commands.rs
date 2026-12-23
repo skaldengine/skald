@@ -2,7 +2,13 @@
 use super::{Side, Space, Tool, fly};
 use crate::{action::Action, editor::Cx, theme::icons, toast::Tone};
 
-const fn tool(id: &'static str, title: &'static str, keys: &'static str, icon: &'static str, run: fn(&mut Cx)) -> Action {
+const fn tool(
+    id: &'static str,
+    title: &'static str,
+    keys: &'static str,
+    icon: &'static str,
+    run: fn(&mut Cx),
+) -> Action {
     Action::new(id, title, keys, run).icon(icon).menu("Edit/Tool")
 }
 const fn view(id: &'static str, title: &'static str, keys: &'static str, run: fn(&mut Cx)) -> Action {

@@ -1,5 +1,8 @@
 //! Eine Zeile im Baum zeichnen und sagen, was mit ihr geschehen soll.
-use super::{Dragged, actions, model::{Node, What}};
+use super::{
+    Dragged, actions,
+    model::{Node, What},
+};
 use crate::{
     editor::Cx,
     theme::{self, ROW, icons},
@@ -16,8 +19,21 @@ pub enum Act {
     Drop(Vec<ThingId>),
 }
 const MENU: &[&str] = &[
-    "view.focus", "-", "edit.cut", "edit.copy", "edit.paste", "edit.twice", "edit.delete", "-", "edit.rename",
-    "edit.group", "edit.prefab", "edit.unpack", "-", "edit.hide", "edit.lock",
+    "view.focus",
+    "-",
+    "edit.cut",
+    "edit.copy",
+    "edit.paste",
+    "edit.twice",
+    "edit.delete",
+    "-",
+    "edit.rename",
+    "edit.group",
+    "edit.prefab",
+    "edit.unpack",
+    "-",
+    "edit.hide",
+    "edit.lock",
 ];
 
 pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
@@ -56,15 +72,23 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
     };
     let tint = if on || foreign { ink } else { theme::WEAK };
     g.text(pos2(left + 23.0, r.center().y), Align2::CENTER_CENTER, n.icon, FontId::proportional(14.5), tint);
-    let room = r.right() - left - 36.0 - 48.0;
+    let room = r.right() - left - 36.0 - 52.0;
     let title = g.layout_no_wrap(n.title.clone(), FontId::proportional(12.5), ink);
     let w = title.size().x.min(room);
     let clip = Rect::from_min_size(pos2(left + 36.0, r.top()), vec2(room, ROW));
     let c = ui.painter().with_clip_rect(clip.intersect(ui.clip_rect()));
     c.galley(pos2(left + 36.0, r.center().y - title.size().y / 2.0), title, ink);
-    c.text(pos2(left + 36.0 + w + 8.0, r.center().y), Align2::LEFT_CENTER, &n.more, FontId::proportional(11.0), theme::FAINT);
+    c.text(
+        pos2(left + 36.0 + w + 8.0, r.center().y),
+        Align2::LEFT_CENTER,
+        &n.more,
+        FontId::proportional(11.0),
+        theme::FAINT,
+    );
     let mut side = false;
-    if let Some(i) = item.filter(|i| i.row.is_none() && cx.ed.docs.p.info(i.thing).is_some_and(|x| matches!(x.kind, Kind::Thing(_)))) {
+    if let Some(i) =
+        item.filter(|i| i.row.is_none() && cx.ed.docs.p.info(i.thing).is_some_and(|x| matches!(x.kind, Kind::Thing(_))))
+    {
         side |= switch(ui, cx, i.thing, r, 0, resp.hovered());
         side |= switch(ui, cx, i.thing, r, 1, resp.hovered());
     }
@@ -124,13 +148,23 @@ fn switch(ui: &mut Ui, cx: &mut Cx, t: ThingId, r: Rect, k: usize, over: bool) -
     if !on && !over {
         return false;
     }
-    let at = Rect::from_center_size(pos2(r.right() - 14.0 - 20.0 * (1 - k) as f32, r.center().y), vec2(18.0, ROW));
+    let at = Rect::from_center_size(pos2(r.right() - 18.0 - 20.0 * (1 - k) as f32, r.center().y), vec2(18.0, ROW));
     let hot = ui.rect_contains_pointer(at);
     let icon = [[icons::EYE, icons::EYE_SLASH], [icons::LOCK_SIMPLE_OPEN, icons::LOCK_SIMPLE]][k][on as usize];
-    let c = if hot { theme::BRIGHT } else if on { theme::ACCENT } else { theme::FAINT };
+    let c = if hot {
+        theme::BRIGHT
+    } else if on {
+        theme::ACCENT
+    } else {
+        theme::FAINT
+    };
     ui.painter().text(at.center(), Align2::CENTER_CENTER, icon, FontId::proportional(13.0), c);
     if hot && ui.input(|i| i.pointer.primary_clicked()) {
-        if on { set.remove(&t) } else { set.insert(t) };
+        if on {
+            set.remove(&t)
+        } else {
+            set.insert(t)
+        };
         return true;
     }
     false

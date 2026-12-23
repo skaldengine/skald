@@ -17,9 +17,7 @@ use crate::{
 use skald_core::{assets::Assets, script::Game, world::World};
 use skald_edit::Item;
 use skald_gpu::Gpu;
-use skald_render::{
-    EditView, Grid, MARK_AGENT, MARK_HOVER, MARK_PRIMARY, MARK_SELECTED, Picked, Renderer,
-};
+use skald_render::{EditView, Grid, MARK_AGENT, MARK_HOVER, MARK_PRIMARY, MARK_SELECTED, Picked, Renderer};
 use std::{collections::HashMap, path::PathBuf, sync::Arc};
 
 /// Die laufende Engine. Alles daran darf ein Bereich lesen und ändern, aber nur kurz: Es läuft in einem Bild.

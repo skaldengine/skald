@@ -32,7 +32,13 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
     g.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, k.icon(), FontId::proportional(13.0), theme::WEAK);
     let clip = g.with_clip_rect(r.with_max_x(r.right() - 18.0).intersect(ui.clip_rect()));
     clip.text(r.left_center() + vec2(27.0, 0.0), Align2::LEFT_CENTER, text, FontId::proportional(12.5), ink);
-    g.text(r.right_center() - vec2(10.0, 0.0), Align2::CENTER_CENTER, icons::CARET_DOWN, FontId::proportional(10.0), theme::FAINT);
+    g.text(
+        r.right_center() - vec2(10.0, 0.0),
+        Align2::CENTER_CENTER,
+        icons::CARET_DOWN,
+        FontId::proportional(10.0),
+        theme::FAINT,
+    );
     if hot && ui.input(|i| i.pointer.any_released()) {
         return DragAndDrop::take_payload::<Asset>(ui.ctx()).map(|a| a.name.clone());
     }
@@ -47,7 +53,9 @@ fn list(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str) -> Option<String> {
     let id = ui.scope_id().with("search");
     let mut q: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
     let fresh = q.is_empty() && !ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
-    let r = ui.add(egui::TextEdit::singleline(&mut q).hint_text("Search").desired_width(f32::INFINITY).margin(vec2(8.0, 5.0)));
+    let r = ui.add(
+        egui::TextEdit::singleline(&mut q).hint_text("Search").desired_width(f32::INFINITY).margin(vec2(8.0, 5.0)),
+    );
     if fresh {
         r.request_focus();
         ui.data_mut(|d| d.insert_temp(id, true));
@@ -60,7 +68,9 @@ fn list(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str) -> Option<String> {
     let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
     let mut out = hits.first().filter(|_| enter && !q.is_empty()).map(|h| h.1.clone());
     ui.data_mut(|d| d.insert_temp(id, q));
-    if !now.is_empty() && ui.add(Button::new(RichText::new(format!("{}   none", icons::X)).color(theme::WEAK)).frame(false)).clicked() {
+    if !now.is_empty()
+        && ui.add(Button::new(RichText::new(format!("{}   none", icons::X)).color(theme::WEAK)).frame(false)).clicked()
+    {
         out = Some(String::new());
     }
     ScrollArea::vertical().max_height(300.0).auto_shrink([false, true]).show_rows(ui, 22.0, hits.len(), |ui, range| {
@@ -77,7 +87,8 @@ fn list(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str) -> Option<String> {
 }
 /// Mehrere Namen untereinander
 pub fn many(ui: &mut Ui, cx: &mut Cx, k: AssetKind, v: &Value) -> Option<Value> {
-    let mut all: Vec<String> = v.as_array().into_iter().flatten().filter_map(|n| n.as_str().map(String::from)).collect();
+    let mut all: Vec<String> =
+        v.as_array().into_iter().flatten().filter_map(|n| n.as_str().map(String::from)).collect();
     let mut changed = false;
     ui.vertical(|ui| {
         for i in 0..=all.len() {
@@ -121,7 +132,11 @@ pub fn paint(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Option<Valu
                 ui.label(RichText::new(m).size(10.5).color(theme::FAINT));
             }
             if let Some(n) = ui.push_id(m, |ui| one(ui, cx, AssetKind::Material, &with, true)).inner {
-                if n.is_empty() || n == *m { now.remove(m) } else { now.insert(m.clone(), json!(n)) };
+                if n.is_empty() || n == *m {
+                    now.remove(m)
+                } else {
+                    now.insert(m.clone(), json!(n))
+                };
                 changed = true;
             }
         }

@@ -11,7 +11,13 @@ use anyhow::Result;
 use glam::Vec3;
 use skald_edit::{Item, Kind, Project, ThingId, ThingKind};
 
-const fn edit(id: &'static str, title: &'static str, keys: &'static str, icon: &'static str, run: fn(&mut Cx)) -> Action {
+const fn edit(
+    id: &'static str,
+    title: &'static str,
+    keys: &'static str,
+    icon: &'static str,
+    run: fn(&mut Cx),
+) -> Action {
     Action::new(id, title, keys, run).icon(icon).menu("Edit")
 }
 fn some(cx: &Cx) -> bool {
@@ -84,9 +90,7 @@ pub const EDIT: &[Action] = &[
         }
     })
     .when(|cx| cx.ed.select.things().iter().any(|t| is(&cx.ed.docs.p, *t, ThingKind::Prefab))),
-    edit("edit.ground", "Set down on the surface below", "End", icons::ARROW_LINE_DOWN, |cx| settle(cx))
-        .when(some)
-        .gap(),
+    edit("edit.ground", "Set down on the surface below", "End", icons::ARROW_LINE_DOWN, settle).when(some).gap(),
     edit("edit.all", "Select all", "Ctrl+A", icons::SELECTION_ALL, |cx| {
         let l = cx.ed.docs.list();
         let all = l.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !cx.ed.select.locked.contains(&i.id));
@@ -110,7 +114,11 @@ pub const EDIT: &[Action] = &[
     .when(some),
 ];
 fn flip(s: &mut std::collections::HashSet<ThingId>, t: ThingId, on: bool) {
-    if on { s.insert(t) } else { s.remove(&t) };
+    if on {
+        s.insert(t)
+    } else {
+        s.remove(&t)
+    };
 }
 fn is(p: &Project, t: ThingId, k: ThingKind) -> bool {
     p.info(t).is_some_and(|i| i.kind == Kind::Thing(k))

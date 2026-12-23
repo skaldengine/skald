@@ -41,12 +41,14 @@ impl Tools {
             }
             return;
         }
-        let free = r.contains_pointer() && !cx.ed.look.flying && !mods.alt;
+        let near = r.contains_pointer() && !cx.ed.look.flying;
+        let free = near && !mods.alt;
         let f = gizmo::frame(cx, &p);
-        let over = f.and_then(|f| gizmo::ui(&g, &p, &f, mouse.filter(|_| free && self.corner.is_none()), None));
+        let over = f.and_then(|f| gizmo::ui(&g, &p, &f, mouse.filter(|_| near && self.corner.is_none()), None));
         let press = r.contains_pointer() && ctx.input(|i| i.pointer.button_pressed(PointerButton::Primary));
         if let (Some(f), Some(h), Some(m), true) = (f, over, mouse, press) {
-            self.drag = gizmo::Drag::begin(cx, &p, f, h, m);
+            self.drag = gizmo::Drag::begin(cx, &p, f, h, m, mods.alt);
+            cx.ed.look.busy = self.drag.is_some();
             return;
         }
         if over.is_some() {
@@ -89,9 +91,8 @@ impl Tools {
     fn pull(&mut self, ui: &Ui, cx: &mut Cx, p: &super::Proj, mouse: Option<Pos2>) -> bool {
         let Some(d) = &mut self.drag else { return false };
         let g = ui.painter().with_clip_rect(p.rect);
-        let (up, esc, mods, v) = ui.input(|i| {
-            (!i.pointer.primary_down(), i.key_pressed(Key::Escape), i.modifiers, i.key_down(Key::V))
-        });
+        let (up, esc, mods, v) =
+            ui.input(|i| (!i.pointer.primary_down(), i.key_pressed(Key::Escape), i.modifiers, i.key_down(Key::V)));
         if let Some(m) = mouse {
             d.go(cx, p, m, mods, v);
             super::drop::label(&g, m + egui::vec2(20.0, 20.0), &d.text());

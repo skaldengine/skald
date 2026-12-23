@@ -85,14 +85,7 @@ impl Behavior<Pane> for Dock<'_, '_> {
             None => r,
         }
     }
-    fn top_bar_right_ui(
-        &mut self,
-        tiles: &Tiles<Pane>,
-        ui: &mut Ui,
-        _: TileId,
-        tabs: &egui_tiles::Tabs,
-        _: &mut f32,
-    ) {
+    fn top_bar_right_ui(&mut self, tiles: &Tiles<Pane>, ui: &mut Ui, _: TileId, tabs: &egui_tiles::Tabs, _: &mut f32) {
         if let Some(p) = tabs.active.and_then(|t| tiles.get_pane(&t)).and_then(|p| p.panel.as_ref()) {
             ui.add_space(4.0);
             p.bar(ui, self.cx);
@@ -172,7 +165,8 @@ pub fn focus(t: &mut Tree<Pane>, id: &str) -> bool {
 /// Bereich neu öffnen, neben anderen mit demselben Zuhause
 pub fn open(t: &mut Tree<Pane>, pane: Pane) {
     let id = pane.id.clone();
-    let home = panel::find(&id).map_or(Home::Right, |p| p.home);
+    // Was selten gebraucht wird, öffnet sich neben dem Bild
+    let home = panel::find(&id).map_or(Home::Right, |p| if p.home == Home::Hidden { Home::Centre } else { p.home });
     let near = t.tiles.iter().find_map(|(i, x)| match x {
         Tile::Pane(p) if panel::find(&p.id).is_some_and(|p| p.home == home) => t.tiles.parent_of(*i),
         _ => None,

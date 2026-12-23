@@ -40,7 +40,8 @@ impl crate::Editor {
             return self.toasts.add(crate::toast::Tone::Bad, format!("{file} does not exist"));
         }
         let path = p.to_string_lossy();
-        let mut words = self.prefs.opener.split_whitespace().map(|w| w.replace("{file}", &path).replace("{line}", line));
+        let mut words =
+            self.prefs.opener.split_whitespace().map(|w| w.replace("{file}", &path).replace("{line}", line));
         let own = words.next().and_then(|p| start(&p, words.collect()));
         if own.is_none() {
             let sys = if cfg!(windows) { "explorer" } else { "xdg-open" };

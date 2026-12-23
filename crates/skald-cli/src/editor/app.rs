@@ -61,7 +61,13 @@ impl App {
         let alive = d.game.is_some() && (d.busy > 0 || ed.prefs.realtime || ed.play.on());
         let front = self.panes.iter().any(|p| p.win.has_focus());
         // Im Hintergrund soll der Editor nicht heizen
-        let fps = if ed.play.on() { 1000 } else if front { ed.prefs.fps.max(10) } else { 8 };
+        let fps = if ed.play.on() {
+            1000
+        } else if front {
+            ed.prefs.fps.max(10)
+        } else {
+            8
+        };
         let least = Duration::from_secs_f32(1.0 / fps as f32);
         let due = alive && now - self.last >= least;
         for i in 0..self.panes.len() {

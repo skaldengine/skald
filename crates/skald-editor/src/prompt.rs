@@ -20,14 +20,16 @@ impl Prompt {
 pub fn ui(ctx: &Context, cx: &mut Cx) {
     let Some(mut p) = cx.ed.prompt.take() else { return };
     let (mut yes, mut no) = (false, ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)));
-    let area = egui::Area::new(Id::unique("prompt")).order(Order::Foreground).anchor(Align2::CENTER_TOP, vec2(0.0, 140.0));
+    let area =
+        egui::Area::new(Id::unique("prompt")).order(Order::Foreground).anchor(Align2::CENTER_TOP, vec2(0.0, 140.0));
     area.show(ctx, |ui| {
         let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(14)).show(ui, |ui| {
             ui.set_width(400.0);
             ui.label(strong(&p.title).size(14.0).color(theme::BRIGHT));
             ui.add_space(4.0);
-            let r = ui.add(TextEdit::singleline(&mut p.text).desired_width(f32::INFINITY).margin(Margin::symmetric(8, 6)));
+            let r =
+                ui.add(TextEdit::singleline(&mut p.text).desired_width(f32::INFINITY).margin(Margin::symmetric(8, 6)));
             if std::mem::take(&mut p.fresh) {
                 r.request_focus();
             }

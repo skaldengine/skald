@@ -14,8 +14,8 @@ mod surface;
 pub mod tools;
 
 pub use cam::{Cam, Side};
-pub use look::{Look, Shade, Space, Tool};
 pub use gizmo::world as place_of;
+pub use look::{Look, Shade, Space, Tool};
 pub use proj::Proj;
 
 use crate::{

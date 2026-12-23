@@ -22,8 +22,9 @@ All live commands work against a running editor, too (`skald look`, `change`, `s
 | remember a camera, return to it | Ctrl+1 to 4, 1 to 4 |
 | select | click, Ctrl + click adds, drag a frame for several |
 | select, move, rotate, scale | Q, W, E, R. X changes between world and local axes |
-| snap | G, or hold Ctrl for the opposite. Hold V while moving to snap corner to corner, Shift to slide along surfaces |
-| copy while moving | hold Alt |
+| snap | G, or hold Ctrl for the opposite. Hold V while moving to snap corner to corner |
+| slide along surfaces | drag the dot in the middle of the arrows. With Shift, the thing leans with the slope |
+| copy | hold Alt when you grab a handle |
 | set down on the ground | End |
 | hide, lock, group | H, Ctrl+L, Ctrl+G |
 | find any command | Ctrl+P |

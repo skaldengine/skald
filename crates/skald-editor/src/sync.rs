@@ -81,7 +81,7 @@ impl Editor {
         let t = Instant::now();
         self.docs.p.publish(live.a);
         let news = self.docs.p.take_changes();
-        let done = if self.play.on() { self.into_play(live, &news) } else { self.into_world(live) };
+        let done = if self.play.on() { self.change_play(live, &news) } else { self.follow_text(live) };
         match done {
             Ok(true) => (self.sync.seen, self.problem) = (r, None),
             Ok(false) => return true,
@@ -105,7 +105,7 @@ impl Editor {
         changed
     }
     /// Rückgabe `false`: Es fehlt noch ein Modell, gleich noch einmal
-    fn into_world(&mut self, live: &mut Live) -> Result<bool> {
+    fn follow_text(&mut self, live: &mut Live) -> Result<bool> {
         let s = SceneDesc::load(live.a, &self.docs.scene)?;
         let new: BTreeSet<String> = s.models().filter(|m| !live.a.models.contains_key(*m)).cloned().collect();
         if !new.is_empty() {
@@ -135,12 +135,13 @@ impl Editor {
         self.sync.fetch = std::thread::Builder::new().name("model".into()).spawn(work).ok();
     }
     /// Während gespielt wird: nur die geänderten Dinge, das Spiel läuft weiter
-    fn into_play(&mut self, live: &mut Live, c: &Changes) -> Result<bool> {
+    fn change_play(&mut self, live: &mut Live, c: &Changes) -> Result<bool> {
         let s = SceneDesc::load(live.a, &self.docs.scene)?;
         let mut w = live.game.world.borrow_mut();
         for t in &c.changed {
             let ids = self.docs.map.ids(Item::from(*t));
-            let own = |d: &&EntityDesc| d.origin.as_ref().is_some_and(|o| self.docs.p.resolve(o, None) == Some((*t).into()));
+            let own =
+                |d: &&EntityDesc| d.origin.as_ref().is_some_and(|o| self.docs.p.resolve(o, None) == Some((*t).into()));
             if let (Some(d), [id]) = (s.entity.iter().find(own), &ids[..]) {
                 w.redo(*id, d)?;
             }

@@ -10,7 +10,7 @@ use crate::{
     theme::{self, ROW, icons, widgets},
 };
 use anyhow::Result;
-use egui::{Align, Context, Id, Layout, Rect, RichText, Sense, Ui, UiBuilder, vec2};
+use egui::{Context, Id, Rect, RichText, Sense, Ui, UiBuilder, vec2};
 use skald_edit::{Item, Project, Value, schema::equal};
 
 /// Breite der Namen links
@@ -49,11 +49,15 @@ fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], first: &Field, own: &[&Fiel
         }
     });
     if let Some(t) = table.filter(|_| act > 0) {
-        let new = if t == "collider" { serde_json::json!({"shape": "box", "size": [0.5, 0.5, 0.5]}) } else { serde_json::json!({}) };
+        let new = if t == "collider" {
+            serde_json::json!({"shape": "box", "size": [0.5, 0.5, 0.5]})
+        } else {
+            serde_json::json!({})
+        };
         let label = format!("{} {t}", if act == 1 { "Add" } else { "Remove" });
-        cx.ed.edit(&label, |p| each(p, items, |p, i| {
-            if act == 1 { p.set(i.thing, t, new.clone()) } else { p.unset(i.thing, t) }
-        }));
+        cx.ed.edit(&label, |p| {
+            each(p, items, |p, i| if act == 1 { p.set(i.thing, t, new.clone()) } else { p.unset(i.thing, t) })
+        });
     }
     if (open || force) && have {
         ui.spacing_mut().item_spacing.y = 1.0;
@@ -91,10 +95,8 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
         ui.spacing_mut().item_spacing.x = 4.0;
         let (r, resp) = ui.allocate_exact_size(vec2(left, ROW), Sense::click());
         let ink = if own { theme::BRIGHT } else { theme::WEAK };
-        let text = RichText::new(&f.title).size(12.0).color(ink);
-        ui.put(r.with_min_x(r.left() + 10.0), |ui: &mut Ui| {
-            ui.with_layout(Layout::left_to_right(Align::Center), |ui| ui.add(egui::Label::new(text).truncate())).inner
-        });
+        let name = widgets::cut(ui, &f.title, 12.0, ink, left - 14.0);
+        ui.painter().galley(r.left_center() + vec2(10.0, -name.size().y / 2.0), name, ink);
         let resp = resp.on_hover_ui(|ui| tip(ui, f));
         resp.context_menu(|ui| {
             if ui.add_enabled(own, egui::Button::new("Back to the default")).clicked() {
@@ -107,9 +109,9 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
             }
         });
         let w = all - left - 4.0 - 22.0;
-        let top = ui.cursor().min;
+        let top = r.right_top() + vec2(4.0, 0.0);
         let place = UiBuilder::new().max_rect(Rect::from_min_size(top, vec2(w, ROW)));
-        let used = ui.scope_builder(place, |ui| {
+        ui.scope_builder(place, |ui| {
             ui.set_width(w);
             ui.push_id(&f.path, |ui| {
                 if let Some(c) = value::ui(ui, cx, items, f, &vals) {
@@ -117,7 +119,6 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
                 }
             });
         });
-        let _ = used;
         let r = Rect::from_min_size(egui::pos2(top.x + w + 2.0, top.y), vec2(20.0, ROW));
         if own {
             let b = ui.interact(r, ui.scope_id().with((&f.path, "reset")), Sense::click());

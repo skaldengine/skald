@@ -15,7 +15,7 @@ impl Chord {
         let mut key = None;
         for p in s.split('+').map(str::trim) {
             match p.to_ascii_lowercase().as_str() {
-                "ctrl" | "cmd" => mods = mods | Modifiers::COMMAND,
+                "ctrl" | "cmd" => mods |= Modifiers::COMMAND,
                 "shift" => mods.shift = true,
                 "alt" => mods.alt = true,
                 _ => key = Some(Key::from_name(p)?),
@@ -25,7 +25,8 @@ impl Chord {
     }
     pub fn name(&self) -> String {
         let mut o = String::new();
-        for (on, n) in [(self.mods.command || self.mods.ctrl, "Ctrl+"), (self.mods.shift, "Shift+"), (self.mods.alt, "Alt+")]
+        for (on, n) in
+            [(self.mods.command || self.mods.ctrl, "Ctrl+"), (self.mods.shift, "Shift+"), (self.mods.alt, "Alt+")]
         {
             o.push_str(if on { n } else { "" });
         }

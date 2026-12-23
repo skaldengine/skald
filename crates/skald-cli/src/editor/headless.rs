@@ -57,7 +57,8 @@ pub fn run(root: &Path, game: &str, validate: bool, o: &Opts) -> Result<()> {
     let messages = s.desk.gpu.messages.0.lock().len();
     ensure!(messages == 0, "{messages} messages from the Vulkan validation layer");
     let st = &s.desk.shell.ed.stats;
-    let ms = json!({"ui": st.ui_ms, "cpu": st.cpu_ms, "gpu": st.gpu_ms, "memory_mb": st.memory[0], "passes": st.scopes});
+    let ms =
+        json!({"ui": st.ui_ms, "cpu": st.cpu_ms, "gpu": st.gpu_ms, "memory_mb": st.memory[0], "passes": st.scopes});
     println!("{:#}", json!({"steps": n, "images": s.pictures, "ms": ms}));
     Ok(())
 }

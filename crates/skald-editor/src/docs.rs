@@ -2,12 +2,7 @@
 use anyhow::Result;
 use skald_core::{scene::ThingKind, world::World};
 use skald_edit::{Info, Item, Kind, Project, RowId, ThingId};
-use std::{
-    collections::HashMap,
-    path::PathBuf,
-    sync::Arc,
-    time::Instant,
-};
+use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Instant};
 
 pub struct Docs {
     pub p: Project,
@@ -118,10 +113,12 @@ impl Docs {
     }
 }
 
+/// Ein Block und seine Zeilen
+type Things = (ThingId, Vec<RowId>);
 impl WorldMap {
     /// Nach jedem Neuaufbau: Herkunft jedes Dings der Welt nachschlagen
     pub fn build(p: &Project, w: &World) -> Self {
-        let mut files: HashMap<String, HashMap<ThingKind, Vec<(ThingId, Vec<RowId>)>>> = HashMap::new();
+        let mut files: HashMap<String, HashMap<ThingKind, Vec<Things>>> = HashMap::new();
         for f in p.files() {
             let own = files.entry(f.into()).or_default();
             for i in p.list(f) {

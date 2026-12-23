@@ -67,8 +67,8 @@ fn turning(g: &Painter, p: &Proj, f: &Frame, mid: Pos2, over: Option<Handle>) {
     let c = tint(Handle::Roll, theme::BRIGHT.gamma_multiply(0.55), over);
     g.circle_stroke(mid, SIZE * 1.18, Stroke::new(3.4, theme::shade(70)));
     g.circle_stroke(mid, SIZE * 1.18, Stroke::new(1.6, c));
-    for i in 0..3 {
-        let c = tint(Handle::Turn(i), AXES[i], over);
+    for (i, axis) in AXES.into_iter().enumerate() {
+        let c = tint(Handle::Turn(i), axis, over);
         let pts = hit::arc(p, f, i);
         let w = if over == Some(Handle::Turn(i)) { 3.4 } else { 2.4 };
         g.add(Shape::line(pts.clone(), Stroke::new(w + 2.2, theme::shade(90))));

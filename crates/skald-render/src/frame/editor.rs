@@ -98,8 +98,20 @@ impl Editor {
         cmd.barrier();
         let half = |v: u64| [v as u32, (v >> 32) as u32];
         let ([a, b], [c, d]) = (half(visible), half(self.bits.addr));
-        let list =
-            [a, b, c, d, t.vis.tex, t.depth[x.cur].tex, from[0], from[1], to[0], to[1], px(p.from[0], 0), px(p.from[1], 1)];
+        let list = [
+            a,
+            b,
+            c,
+            d,
+            t.vis.tex,
+            t.depth[x.cur].tex,
+            from[0],
+            from[1],
+            to[0],
+            to[1],
+            px(p.from[0], 0),
+            px(p.from[1], 1),
+        ];
         cmd.dispatch_px(x.pl.get(self.pick), &ids(x.f, &list), to[0] - from[0] + 1, to[1] - from[1] + 1);
         cmd.barrier();
         cmd.copy_buffer(&self.bits, 0, &self.back[slot], 0, SIZE);

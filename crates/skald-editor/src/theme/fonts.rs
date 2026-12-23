@@ -1,8 +1,5 @@
 //! Schriften: Inter in zwei Stärken, JetBrains Mono, Symbole in Linie und Fläche.
-use egui::{
-    FontData, FontDefinitions, FontFamily, FontId, FontTweak, RichText,
-    epaint::text::VariationCoords,
-};
+use egui::{FontData, FontDefinitions, FontFamily, FontId, FontTweak, RichText, epaint::text::VariationCoords};
 use egui_phosphor::Variant;
 
 const INTER: &[u8] = include_bytes!("../../assets/Inter.ttf");
@@ -18,7 +15,11 @@ pub fn install(ctx: &egui::Context) {
     };
     // Symbole sitzen sonst zu hoch neben der Schrift
     let sign = |v: Variant| {
-        FontData::from_static(v.font_bytes()).tweak(FontTweak { scale: 1.16, y_offset_factor: 0.09, ..Default::default() })
+        FontData::from_static(v.font_bytes()).tweak(FontTweak {
+            scale: 1.16,
+            y_offset_factor: 0.09,
+            ..Default::default()
+        })
     };
     for (n, d) in [
         ("inter", weight(INTER, 430.0)),

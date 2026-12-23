@@ -137,9 +137,7 @@ pub const PARTS: &[(&str, &str, &str)] =
 
 pub fn find(kind: &str, path: &str) -> Option<(usize, &'static str, Hint)> {
     // Ein `[[place]]` hat dieselben Schlüssel wie ein Ding, eine Lampe an einem Ding dieselben wie `[[light]]`
-    let own = |k: &str, p: &str| {
-        HINTS.iter().position(|h| h.0 == k && h.1 == p).map(|i| (i, HINTS[i].2, HINTS[i].3))
-    };
+    let own = |k: &str, p: &str| HINTS.iter().position(|h| h.0 == k && h.1 == p).map(|i| (i, HINTS[i].2, HINTS[i].3));
     let part = path.split_once('.').filter(|(t, _)| PARTS.iter().any(|p| p.0 == *t));
     own(kind, path)
         .or_else(|| part.and_then(|(t, k)| own(t, k)))

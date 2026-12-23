@@ -24,8 +24,10 @@ fn text(t: impl Into<String>, c: Color32) -> RichText {
 fn problems(ui: &mut Ui, cx: &mut Cx) {
     let (e, w) = (cx.ed.log.errors, cx.ed.log.warnings);
     let color = |n: usize, c| if n > 0 { c } else { theme::FAINT };
-    let a = ui.add(egui::Label::new(text(format!("{} {e}", icons::X_CIRCLE), color(e, theme::BAD))).sense(Sense::click()));
-    let b = ui.add(egui::Label::new(text(format!("{} {w}", icons::WARNING), color(w, theme::WARN))).sense(Sense::click()));
+    let a =
+        ui.add(egui::Label::new(text(format!("{} {e}", icons::X_CIRCLE), color(e, theme::BAD))).sense(Sense::click()));
+    let b =
+        ui.add(egui::Label::new(text(format!("{} {w}", icons::WARNING), color(w, theme::WARN))).sense(Sense::click()));
     if (a | b).on_hover_text("Open the console").clicked() {
         cx.ed.show.push("console".into());
     }

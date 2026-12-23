@@ -8,7 +8,8 @@ use crate::{
     theme::{self, icons, widgets},
 };
 use egui::{
-    Align2, Color32, FontId, Frame, Margin, RichText, ScrollArea, Sense, TextFormat, Ui, UiBuilder, text::LayoutJob, vec2,
+    Align2, Color32, FontId, Frame, Margin, RichText, ScrollArea, Sense, TextFormat, Ui, UiBuilder, text::LayoutJob,
+    vec2,
 };
 use serde_json::{Value, json};
 use std::time::UNIX_EPOCH;
@@ -43,9 +44,7 @@ impl Panel for Console {
         Frame::new().inner_margin(Margin { left: 8, right: 8, top: 6, bottom: 4 }).show(ui, |ui| self.head(ui, cx));
         let q = self.search.to_lowercase();
         let info = self.info;
-        let want = |l: &Line| {
-            (info || l.level != Level::Info) && (q.is_empty() || l.text.to_lowercase().contains(&q))
-        };
+        let want = |l: &Line| (info || l.level != Level::Info) && (q.is_empty() || l.text.to_lowercase().contains(&q));
         let all = ui.available_rect_before_wrap();
         let foot = all.with_min_y(all.bottom() - 31.0);
         ui.scope_builder(UiBuilder::new().max_rect(foot), |ui| self.input.ui(ui, cx));

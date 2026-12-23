@@ -37,6 +37,6 @@ pub use action::Action;
 pub use editor::{Ask, Cx, Editor, Live};
 pub use egui;
 pub use egui_winit;
-pub use skald_edit;
 pub use panel::{Home, Panel, PanelInfo};
 pub use shell::Shell;
+pub use skald_edit;

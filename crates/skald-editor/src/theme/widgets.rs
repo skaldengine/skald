@@ -1,6 +1,12 @@
 //! Kleine Bausteine, die überall gleich aussehen: Werkzeugknöpfe, Suchfelder, leere Flächen, Überschriften.
-use super::{ACCENT, BRIGHT, EDGE, FAINT, HOVER, LINE, ON_ACCENT, PRESSED, RAISED, TEXT, WEAK, WELL, icon, icons, strong};
-use egui::{Align2, Color32, FontId, Frame, Margin, Response, RichText, Sense, Stroke, TextEdit, Ui, vec2};
+use super::{
+    ACCENT, BRIGHT, EDGE, FAINT, HOVER, LINE, ON_ACCENT, PRESSED, RAISED, TEXT, WEAK, WELL, icon, icons, strong,
+};
+use egui::{
+    Align2, Color32, FontId, Frame, Margin, Response, RichText, Sense, Stroke, TextEdit, Ui,
+    text::{LayoutJob, TextWrapping},
+    vec2,
+};
 
 /// Knopf nur aus einem Symbol. `down`: eingeschaltet
 pub fn tool(ui: &mut Ui, on: bool, down: bool, i: RichText, tip: &str, width: f32) -> Response {
@@ -43,13 +49,36 @@ pub fn search(ui: &mut Ui, text: &mut String, hint: &str) -> bool {
             ui.spacing_mut().item_spacing.x = 4.0;
             ui.label(RichText::new(icons::MAGNIFYING_GLASS).color(FAINT));
             let w = ui.available_width() - if text.is_empty() { 0.0 } else { 20.0 };
-            ui.add(TextEdit::singleline(text).hint_text(hint).frame(Frame::NONE).desired_width(w));
+            ui.add(
+                TextEdit::singleline(text)
+                    .hint_text(hint)
+                    .frame(Frame::NONE)
+                    .align(egui::Align2::LEFT_CENTER)
+                    .desired_width(w),
+            );
             if !text.is_empty() && ui.add(egui::Label::new(icons::X).sense(Sense::click())).clicked() {
                 text.clear();
             }
         });
     });
     *text != before
+}
+/// Pfeil rechts in Auswahlfeldern
+pub fn caret(ui: &Ui, r: egui::Rect, v: &egui::style::WidgetVisuals, _open: bool) {
+    let font = FontId::proportional(10.5);
+    ui.painter().text(
+        r.center(),
+        Align2::CENTER_CENTER,
+        icons::CARET_DOWN,
+        font,
+        v.fg_stroke.color.gamma_multiply(0.7),
+    );
+}
+/// Eine Zeile Text, zu lange endet mit drei Punkten
+pub fn cut(ui: &Ui, text: &str, size: f32, color: Color32, width: f32) -> std::sync::Arc<egui::Galley> {
+    let mut job = LayoutJob::simple_singleline(text.into(), FontId::proportional(size), color);
+    job.wrap = TextWrapping::truncate_at_width(width.max(10.0));
+    ui.painter().layout_job(job)
 }
 /// Fläche ohne Inhalt erklärt, was hierher gehört
 pub fn empty(ui: &mut Ui, i: &str, title: &str, more: &str) {
@@ -74,9 +103,8 @@ pub fn section(ui: &mut Ui, title: &str, i: &str, open: bool, right: impl FnOnce
     let t = egui::WidgetText::from(strong(title).size(12.5)).into_galley(ui, None, 400.0, egui::TextStyle::Body);
     ui.painter().galley(r.left_center() + vec2(46.0, -t.size().y / 2.0), t, BRIGHT);
     let side = r.with_min_x(r.right() - 90.0);
-    let mut ui2 = ui.new_child(
-        egui::UiBuilder::new().max_rect(side).layout(egui::Layout::right_to_left(egui::Align::Center)),
-    );
+    let mut ui2 =
+        ui.new_child(egui::UiBuilder::new().max_rect(side).layout(egui::Layout::right_to_left(egui::Align::Center)));
     right(&mut ui2);
     if resp.clicked() {
         open = !open;

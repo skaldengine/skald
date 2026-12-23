@@ -36,6 +36,8 @@ pub struct Model {
     pub nodes: Vec<Node>,
     pub search: String,
     pub open: BTreeSet<String>,
+    /// Zugeklappte Ordner. Anders als Dinge mit Zeilen stehen Ordner anfangs offen
+    pub shut: BTreeSet<String>,
     pub sort: Sort,
     key: Option<(u64, String, Sort, usize, String)>,
     touched: usize,
@@ -88,12 +90,12 @@ impl Model {
     }
     fn walk(&mut self, cx: &Cx, list: &[Info], f: &Folder, path: &str, depth: u16) {
         // Was für die ganze Szene gilt, steht über den Ordnern
-        let (head, rest): (Vec<usize>, Vec<usize>) = 
+        let (head, rest): (Vec<usize>, Vec<usize>) =
             f.things.iter().copied().partition(|k| !matches!(list[*k].kind, Kind::Thing(_)));
         head.into_iter().for_each(|k| self.thing(cx, &list[k], depth));
         for (n, sub) in &f.sub {
             let path = if path.is_empty() { n.clone() } else { format!("{path}/{n}") };
-            let open = !self.search.is_empty() || self.open.contains(&path);
+            let open = !self.search.is_empty() || !self.shut.contains(&path);
             self.nodes.push(Node {
                 what: What::Folder,
                 depth,
@@ -137,8 +139,9 @@ impl Model {
         }
     }
     pub fn fold(&mut self, path: &str) {
-        if !self.open.remove(path) {
-            self.open.insert(path.into());
+        let set = if path.starts_with('#') { &mut self.open } else { &mut self.shut };
+        if !set.remove(path) {
+            set.insert(path.into());
         }
         self.touched += 1;
     }
@@ -175,7 +178,7 @@ impl Model {
         let mut at = String::new();
         for p in split(&path, self.sort) {
             at = if at.is_empty() { p.into() } else { format!("{at}/{p}") };
-            self.open.insert(at.clone());
+            self.shut.remove(&at);
         }
         if i.row.is_some() {
             self.open.insert(format!("#{}", i.thing.0));
@@ -199,7 +202,9 @@ fn text(v: Option<&Value>, k: &str) -> Option<String> {
 fn look(i: &Info, v: Option<&Value>) -> (String, &'static str) {
     let has = |k: &str| v.is_some_and(|v| v.get(k).is_some());
     match i.kind {
-        Kind::Root => (if i.file.matches('/').count() > 1 { i.file.clone() } else { "Scene".into() }, icons::FILM_SLATE),
+        Kind::Root => {
+            (if i.file.matches('/').count() > 1 { i.file.clone() } else { "Scene".into() }, icons::FILM_SLATE)
+        }
         Kind::Table => match i.key.as_str() {
             "env" => ("Environment".into(), icons::of_kind("env")),
             "camera" => ("Start camera".into(), icons::of_kind("camera")),

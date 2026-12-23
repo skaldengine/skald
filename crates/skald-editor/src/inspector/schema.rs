@@ -61,10 +61,22 @@ fn field(kind: &str, path: &str, d: &Value) -> Field {
 /// Übersetzt kurze Schlüssel in lesbare Namen
 fn title(key: &str) -> String {
     const NAMES: &[(&str, &str)] = &[
-        ("pos", "Position"), ("rot", "Rotation"), ("rt", "Shadows and reflections"), ("fov", "Field of view"),
-        ("far", "Visible up to"), ("on", "Grows on"), ("ground", "On the ground"), ("clear", "Clarity"),
-        ("snow", "Snow"), ("collide", "Collision radius"), ("sky", "Sky brightness"), ("lift", "Shadow tint"),
-        ("stand_in", "Stand-in model"), ("near", "Loads within"), ("offset", "Offset"), ("path_width", "Path width"),
+        ("pos", "Position"),
+        ("rot", "Rotation"),
+        ("rt", "Shadows and reflections"),
+        ("fov", "Field of view"),
+        ("far", "Visible up to"),
+        ("on", "Grows on"),
+        ("ground", "On the ground"),
+        ("clear", "Clarity"),
+        ("snow", "Snow"),
+        ("collide", "Collision radius"),
+        ("sky", "Sky brightness"),
+        ("lift", "Shadow tint"),
+        ("stand_in", "Stand-in model"),
+        ("near", "Loads within"),
+        ("offset", "Offset"),
+        ("path_width", "Path width"),
     ];
     if let Some(n) = NAMES.iter().find(|n| n.0 == key) {
         return n.1.into();

@@ -78,7 +78,8 @@ fn fitting(ui: &Ui, t: &str, w: f32) -> String {
 fn facts(ui: &mut Ui, cx: &Cx, e: &Entry) {
     ui.label(theme::strong(&e.asset.name));
     let line = |ui: &mut Ui, t: String| drop(ui.label(RichText::new(t).size(11.5).color(theme::WEAK)));
-    let model = cx.live.as_ref().filter(|_| e.asset.kind == AssetKind::Model).and_then(|l| l.a.models.get(&e.asset.name));
+    let model =
+        cx.live.as_ref().filter(|_| e.asset.kind == AssetKind::Model).and_then(|l| l.a.models.get(&e.asset.name));
     if let Some(m) = model {
         let s = m.max - m.min;
         line(ui, format!("{:.2} × {:.2} × {:.2} m", s.x, s.y, s.z));

@@ -17,26 +17,30 @@ pub struct Input {
 impl Input {
     pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let f = Frame::new().fill(theme::WELL).stroke(Stroke::new(1.0, theme::LINE)).corner_radius(4);
-        f.outer_margin(Margin { left: 8, right: 8, top: 2, bottom: 5 }).inner_margin(Margin::symmetric(7, 2)).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(icons::CARET_RIGHT).color(theme::ACCENT_DIM));
-                let e = TextEdit::singleline(&mut self.text).frame(Frame::NONE).font(FontId::monospace(12.0));
-                let hint = "Luau, for example: return world:find('hero').pos";
-                let r = ui.add(e.hint_text(hint).desired_width(f32::INFINITY));
-                if r.has_focus() {
-                    let step = ui.input(|i| i.key_pressed(Key::ArrowDown) as i32 - i.key_pressed(Key::ArrowUp) as i32);
-                    self.older(step);
-                }
-                if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) && !self.text.trim().is_empty() {
-                    let code = std::mem::take(&mut self.text);
-                    run(cx, &code);
-                    self.past.retain(|p| *p != code);
-                    self.past.push(code);
-                    self.at = self.past.len();
-                    r.request_focus();
-                }
-            });
-        });
+        f.outer_margin(Margin { left: 8, right: 8, top: 2, bottom: 5 }).inner_margin(Margin::symmetric(7, 2)).show(
+            ui,
+            |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(icons::CARET_RIGHT).color(theme::ACCENT_DIM));
+                    let e = TextEdit::singleline(&mut self.text).frame(Frame::NONE).font(FontId::monospace(12.0));
+                    let hint = "Luau, for example: return world:find('hero').pos";
+                    let r = ui.add(e.hint_text(hint).align(egui::Align2::LEFT_CENTER).desired_width(f32::INFINITY));
+                    if r.has_focus() {
+                        let step =
+                            ui.input(|i| i.key_pressed(Key::ArrowDown) as i32 - i.key_pressed(Key::ArrowUp) as i32);
+                        self.older(step);
+                    }
+                    if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) && !self.text.trim().is_empty() {
+                        let code = std::mem::take(&mut self.text);
+                        run(cx, &code);
+                        self.past.retain(|p| *p != code);
+                        self.past.push(code);
+                        self.at = self.past.len();
+                        r.request_focus();
+                    }
+                });
+            },
+        );
     }
     fn older(&mut self, by: i32) {
         if by == 0 || self.past.is_empty() {

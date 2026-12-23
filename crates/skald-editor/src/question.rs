@@ -29,7 +29,8 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
         ui.allocate_rect(all, egui::Sense::click_and_drag());
         ui.painter().rect_filled(all, 0.0, theme::shade(120));
     });
-    let area = egui::Area::new(Id::unique("question")).order(Order::Tooltip).anchor(Align2::CENTER_CENTER, vec2(0.0, -60.0));
+    let area =
+        egui::Area::new(Id::unique("question")).order(Order::Tooltip).anchor(Align2::CENTER_CENTER, vec2(0.0, -60.0));
     area.show(ctx, |ui| {
         let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(18)).show(ui, |ui| {
@@ -86,8 +87,9 @@ impl Editor {
         }
         self.question = Some(Question {
             title: "Bring back unsaved work?".into(),
-            text: "The editor did not close properly last time. Its backup holds changes that are not in the files yet."
-                .into(),
+            text:
+                "The editor did not close properly last time. Its backup holds changes that are not in the files yet."
+                    .into(),
             answers: vec![
                 ("Bring back", |cx| match cx.ed.docs.recover() {
                     Ok(f) => cx.ed.toasts.add(Tone::Good, format!("Brought back {}", f.join(", "))),

@@ -30,7 +30,8 @@ impl Panel for Settings {
             ui.add_space(4.0);
             let mut reset = false;
             let open = widgets::section(ui, "Shortcuts", icons::KEYBOARD, true, |ui| {
-                reset = widgets::mini(ui, icons::ARROW_COUNTER_CLOCKWISE, "All shortcuts back to the usual ones").clicked();
+                reset =
+                    widgets::mini(ui, icons::ARROW_COUNTER_CLOCKWISE, "All shortcuts back to the usual ones").clicked();
             });
             if reset {
                 cx.ed.keys.reset();
@@ -104,7 +105,8 @@ impl Settings {
                 let font = FontId::proportional(12.5);
                 ui.painter().text(back.center(), Align2::CENTER_CENTER, icons::ARROW_U_UP_LEFT, font, theme::WEAK);
             }
-            if own && b.on_hover_text(format!("Back to {}", if a.keys.is_empty() { "none" } else { a.keys })).clicked() {
+            if own && b.on_hover_text(format!("Back to {}", if a.keys.is_empty() { "none" } else { a.keys })).clicked()
+            {
                 cx.ed.keys.set(a.id, None);
             } else if resp.on_hover_text("Click, then press the new keys. Escape keeps the old ones").clicked() {
                 cx.ed.keys.waiting = if waiting { None } else { Some(a.id) };
