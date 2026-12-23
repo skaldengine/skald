@@ -90,6 +90,7 @@ impl Phys {
                 .restitution(0.06)
                 .user_data(Tag::new(n.id, k + 1, n.kind).pack())
                 .active_events(ActiveEvents::COLLISION_EVENTS)
+                .active_hooks(ActiveHooks::MODIFY_SOLVER_CONTACTS)
                 .collision_groups(groups(all, n.fixed))
         });
         let own: Vec<_> = own.collect();
@@ -188,5 +189,47 @@ impl Phys {
         let Some(b) = self.w.bodies.get(h).filter(|b| b.mass() >= HEFT && !b.is_sleeping()) else { return };
         let all = b.colliders().iter().map(|c| Moved { handle: *c, id, from, to });
         self.rolled.extend(all);
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn brick(mid: Vec3, half: Vec3) -> Shard {
+        let hull = (0..8).map(|k| half * Vec3::new(sign(k), sign(k >> 1), sign(k >> 2))).collect();
+        Shard { mid, volume: (half * 2.0).element_product(), hull, low: mid.y - half.y, radius: half.length() }
+    }
+    fn sign(k: i32) -> f32 {
+        if k & 1 == 0 { -1.0 } else { 1.0 }
+    }
+    #[test]
+    fn stones_that_overlap_come_apart_gently() {
+        // Eine lange Platte steckt 6 cm tief in zwei Pfeilern, wie es vereinfachte Hüllen krummer Steine tun
+        let post = |x| brick(Vec3::new(x, 0.5, 0.0), Vec3::new(0.2, 0.5, 0.2));
+        let slab = brick(Vec3::new(0.3, 1.09, 0.0), Vec3::new(1.1, 0.15, 0.2));
+        let s = Shards { pieces: vec![post(-0.6), post(0.6), slab], ..Default::default() };
+        let chips: Vec<_> = (0u32..).zip(&s.pieces).map(|(k, p)| (k, p.mid, p.volume * 2400.0)).collect();
+        let mut p = Phys::default();
+        let new = NewClump {
+            id: 5,
+            at: (Vec3::ZERO, Quat::IDENTITY),
+            vel: Vec3::ZERO,
+            spin: Vec3::ZERO,
+            fixed: true,
+            chips: &chips,
+            shells: &Shells::new(&s),
+            scale: Vec3::ONE,
+            kind: 0,
+        };
+        let (body, own) = p.add_clump(&new);
+        p.step(1.0 / 60.0, |_, _, _| {});
+        let slab = p.split_clump(body, &own[2..], 5);
+        let mut up = 0.0f32;
+        for _ in 0..90 {
+            p.step(1.0 / 60.0, |_, _, _| {});
+            up = up.max(p.clump(slab).unwrap().vel.y);
+        }
+        assert!(up < 0.35, "the slab jumps up with {up} m/s");
+        let y = p.w.bodies[slab].center_of_mass().y;
+        assert!((1.03..1.2).contains(&y), "the slab lies at {y} m, not on its posts");
     }
 }

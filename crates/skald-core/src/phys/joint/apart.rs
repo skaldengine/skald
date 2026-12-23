@@ -13,6 +13,9 @@ pub struct Apart {
     /// Geschoss, das Ding, das es gerade durchschlägt, und wie lange noch
     pierce: Vec<(u32, u32, f32)>,
 }
+/// Hüllen von Nachbarn, die eben noch verbunden waren, stecken ein Stück ineinander. Tiefer als so viele m zählt das
+/// nicht, sonst schleudert der Löser ganze Mauerstücke in die Luft, statt sie sacht zu trennen
+const NESTED: f32 = 0.008;
 /// So lange weichen gelöste Stücke einem Geschoss aus, s
 const PIERCE: f32 = 0.12;
 
@@ -30,6 +33,16 @@ impl PhysicsHooks for Apart {
             (hit(a, b) && free(c.rigid_body2)) || (hit(b, a) && free(c.rigid_body1))
         };
         (!self.pairs.contains(&pair(a, b)) && !pierced()).then_some(SolverFlags::default())
+    }
+    fn modify_solver_contacts(&self, c: &mut ContactModificationContext) {
+        let of = |h: ColliderHandle| Tag::of(c.colliders[h].user_data);
+        let (a, b) = (of(c.collider1), of(c.collider2));
+        if a.id != b.id || a.part == 0 || b.part == 0 {
+            return;
+        }
+        if let Some(m) = c.rigid_mut() {
+            m.solver_contacts.iter_mut().for_each(|p| p.dist = p.dist.max(-NESTED));
+        }
     }
 }
 impl Phys {

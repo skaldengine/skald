@@ -17,8 +17,9 @@ pub struct Smash {
     pub radius: f32,
     /// Tempo des Treffers in m/s, 0 = unbekannt. Schnelles schlägt durch, Langsames schiebt nur
     pub speed: f32,
-    /// Der Stoß ist schon in der Bewegung der losen Stücke enthalten, nur was feststand, bekommt ihn noch
-    pub felt: bool,
+    /// Vom Rechnen der Körper gemeldet: welches Stück er traf, 0 = das ganze Ding. Der Stoß steckt dann schon in der
+    /// Bewegung von allem, was lose war
+    pub felt: Option<u32>,
 }
 impl Smash {
     /// Was der Stoß im Stoff anrichtet, Ns
@@ -107,8 +108,10 @@ impl World {
         w.bonds.retain(|b| b.hurt < f32::MAX);
         // Ein Brocken, der irgendwo aufschlägt, spränge sonst mit demselben Schwung noch einmal hoch. Was eben noch
         // heil war, birst zur Seite
-        let push = |c: &super::Chip| match w.lump(c) {
-            Some(l) if s.felt && !l.fixed => (0.0, if whole { 0.35 } else { 0.0 }),
+        let loose = |c: &super::Chip| w.lump(c).is_some_and(|l| !l.fixed);
+        let landed = s.felt.is_some_and(|k| k > 0 && w.chips.get(k as usize - 1).is_some_and(loose));
+        let push = |c: &super::Chip| match s.felt {
+            Some(_) if landed || loose(c) => (0.0, if whole { 0.35 } else { 0.0 }),
             _ => (0.7, 0.35),
         };
         let push: Vec<_> = w.chips.iter().map(push).collect();
@@ -287,7 +290,8 @@ impl World {
             if t.a.id == t.b.id || t.speed < 1.2 {
                 continue;
             }
-            let s = Smash { at: t.pos, impulse: -t.normal * t.impulse, radius: 0.0, speed: t.speed, felt: true };
+            let s =
+                Smash { at: t.pos, impulse: -t.normal * t.impulse, radius: 0.0, speed: t.speed, felt: Some(t.a.part) };
             let used = self.smash(t.a.id, &s);
             if used > 0.0 {
                 // Die Wand gab nach: Was sie traf, fliegt mit dem Rest seines Schwungs weiter
