@@ -57,6 +57,18 @@ impl See<'_> {
         Acoustics::cast(self.w, self.h, a, d, l)
             .is_none_or(|x| x.dist > l - near || (self.own != 0 && x.entity == self.own))
     }
+    /// Durch eine Ritze zwischen zwei Balken passt ein Strahl, aber kaum Schall: Auf einer von zwei Seiten muss Platz sein
+    fn roomy(&self, a: Vec3, b: Vec3) -> bool {
+        let d = (b - a).normalize_or(Vec3::Z);
+        let x = d.cross(Vec3::Y).try_normalize().unwrap_or(Vec3::X);
+        [x, x.cross(d)].iter().all(|v| {
+            [0.04, -0.04].iter().any(|k| {
+                let o = *v * *k;
+                let src = if b == self.src { b + o } else { self.src };
+                See { src, ..*self }.free(a + o, b + o)
+            })
+        })
+    }
 }
 impl Acoustics {
     /// `own`: Ding, von dem der Klang kommt (0 = keins). `size`: seine Größe
@@ -130,6 +142,10 @@ impl Acoustics {
             if let Some(mut new) = new {
                 (new.turn, new.seen, new.begun) = (r.turn, r.seen, true);
                 self.pull(s, ear, &mut new);
+                let p = |i: usize| if i == 0 { ear } else { new.at[i - 1] };
+                if !(0..new.n).all(|i| s.roomy(p(i), p(i + 1))) || !s.roomy(p(new.n), s.src) {
+                    continue;
+                }
                 if r.n == 0 || self.bent(ear, s.src, &new).0[1] > self.bent(ear, s.src, r).0[1] * 1.05 {
                     *r = new;
                 }
