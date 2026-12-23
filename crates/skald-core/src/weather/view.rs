@@ -62,10 +62,7 @@ impl Weather {
         (a.cloud_low, a.cloud_high) = (d.cloud_base, d.top());
         (a.cloud_drift, a.cloud_move) = (self.cloud_drift.into(), self.cloud_move.into());
         a.cloud_lean = (self.dir * n.wind * LEAN).into();
-        (a.bank_y, a.bank_h, a.bank) = (d.bank_level, d.bank_height.max(1.0), n.bank);
-        if let Some(s) = w.scene.sky.as_ref().filter(|_| d.morning_mist > 0.0) {
-            a.bank = a.bank.max(d.morning_mist * dawn::mist(s, n.wind, n.clouds));
-        }
+        (a.bank_y, a.bank_h, a.bank) = (d.bank_level, d.bank_height.max(1.0), self.bank(d, w.scene.sky.as_ref()));
         // Dach über der Linse und Blitze kennt nur das Wetter der Welt
         a.lens = w.weather.lens[w.panes.now.min(MOST - 1)] * d.lens;
         a.gust = (self.wind.length() / 9.0).min(1.6) * n.gust;
@@ -95,6 +92,11 @@ impl Weather {
         let low = smooth(-3.0, 3.0, sun) * smooth(38.0, 14.0, sun);
         env.exposure *= if env.moon { 1.0 } else { 1.0 - 0.45 * milk * low * open };
         a.bow = d.rainbow * self.bow(env);
+    }
+    /// Dichte der Nebelbank samt dem, was sich morgens von selbst sammelt
+    pub(super) fn bank(&self, d: &WeatherDesc, sky: Option<&SkyDesc>) -> f32 {
+        let own = sky.filter(|_| d.morning_mist > 0.0).map(|s| dawn::mist(s, self.now.wind, self.now.clouds));
+        self.now.bank.max(d.morning_mist * own.unwrap_or(0.0))
     }
     /// Regenbogen: gegenüber hängt noch Regen, während die tiefe Sonne schon wieder durchkommt
     fn bow(&self, env: &Env) -> f32 {

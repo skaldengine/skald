@@ -3,6 +3,7 @@
 mod astro;
 mod cloud;
 mod dawn;
+mod day;
 mod ground;
 mod light;
 mod soil;
@@ -12,6 +13,7 @@ mod view;
 mod views;
 mod wind;
 
+pub(crate) use day::Day;
 pub use skald_scene::weather::{Lage, OwnDesc, PRESETS, SkyDesc, SoundsDesc, WeatherDesc};
 
 use crate::{
