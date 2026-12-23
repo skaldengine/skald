@@ -70,8 +70,8 @@ impl World {
         self.swing_wipers();
         let now = self.clock();
         let gone = |d: &Decal| d.ends < FOREVER && d.ends <= now;
-        for e in self.entities.iter_mut().filter(|e| e.decals.iter().any(gone)) {
-            Arc::make_mut(&mut e.decals).retain(|d| !gone(d));
+        for i in self.stuck(&gone) {
+            Arc::make_mut(&mut self.entities[i].decals).retain(|d| !gone(d));
         }
         let all = &mut self.decals;
         let n = all.thrown.len();
@@ -80,6 +80,10 @@ impl World {
             all.all = Arc::new(all.fixed.iter().chain(all.thrown.iter().map(|t| &t.1)).cloned().collect());
             all.dirty = false;
         }
+    }
+    /// Stellen der Dinge, an denen so ein Aufkleber haftet. Nur sie werden angefasst: `iter_mut` hieße, alle bewegen sich
+    pub(super) fn stuck(&self, is: impl Fn(&Decal) -> bool) -> Vec<usize> {
+        (0..self.entities.len()).filter(|i| self.entities[*i].decals.iter().any(&is)).collect()
     }
     pub fn decal_count(&self) -> usize {
         let d = &self.decals;
@@ -101,5 +105,20 @@ impl Entity {
         let (q, t): (Quat, _) = a.global[b];
         let world = Mat4::from_scale_rotation_translation(glam::Vec3::splat(self.scale.x.max(1e-4)), q, t);
         Mat4::from_translation(a.rig.bind[b]) * world.inverse()
+    }
+}
+#[cfg(test)]
+mod tests {
+    use crate::{assets::Assets, scene::SceneDesc, world::World};
+    #[test]
+    fn looking_after_decals_moves_nothing() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
+        for _ in 0..3 {
+            w.add("", "");
+        }
+        w.entities.begin();
+        w.entities.begin();
+        w.tend_decals();
+        assert_eq!(w.entities.next_touched(0), None);
     }
 }

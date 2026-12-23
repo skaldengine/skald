@@ -67,8 +67,8 @@ impl World {
         // Ohne Blatt bleibt die Scheibe nicht ewig trocken
         let wipers = &self.decals.wipers;
         let lost = |d: &Decal| d.wipe.is_some() && !wipers.iter().any(|w| w.blade == d.cell);
-        for e in self.entities.iter_mut().filter(|e| e.decals.iter().any(lost)) {
-            Arc::make_mut(&mut e.decals).retain(|d| !lost(d));
+        for i in self.stuck(lost) {
+            Arc::make_mut(&mut self.entities[i].decals).retain(|d| !lost(d));
         }
     }
 }
