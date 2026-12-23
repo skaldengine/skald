@@ -21,11 +21,11 @@ preload = ["leute", "drache", "lindwurm", "handlaterne", "rabe", "vogel0", "voge
 "vogel2", "vogel3", "segler0", "segler1", "segler2", "reiher", "reiher_l", \
 "reiher_r", "m_rot", "k_dunkel", "s_ocker"]
 [env]
-sky = 2.7
+sky = 2.3
 fog = 0.0012
 fog_height = 16
 fog_far = 120
-exposure = 1.2
+exposure = 1.25
 contrast = 1.28
 vignette = 0.2
 snow_cover = 0

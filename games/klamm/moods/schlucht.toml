@@ -1,4 +1,4 @@
-# Späte Sonne in der Klamm: Gold im Licht, kühles Grün in den Schatten, der Held kein schwarzer Umriss
+# Späte Sonne in der Klamm: Gold im Licht, Grün in den Schatten, der Held kein schwarzer Umriss
 [regions]
 highlights = 0.9
 shadows = 1.0
@@ -6,7 +6,7 @@ detail = 1.08
 [grade]
 temperature = 7200
 vibrance = 0.12
-shadows = { color = [0.92, 1.0, 1.05], stops = 0.2, saturation = 0.9 }
+shadows = { color = [1.03, 1.02, 0.93], stops = 0.3, saturation = 0.9 }
 highlights = { color = [1.10, 1.0, 0.84], saturation = 1.05 }
 [glare]
 bloom = 0.105
