@@ -4,7 +4,7 @@ mod desc;
 mod find;
 mod plan;
 
-pub use catch::Tumble;
+pub use catch::{Brace, Tumble};
 pub use desc::RagdollDesc;
 pub use plan::{DollPlan, Form, Part, Socket};
 

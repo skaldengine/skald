@@ -20,12 +20,14 @@ pub struct Grip {
     pub up: Vec3,
     /// Um so viel Grad krümmen sich die Finger
     pub bend: f32,
+    /// Radius dessen, worum sie sich schließt, Meter in der Welt. 0 = nichts Rundes
+    pub round: f32,
     /// 0 = die Haltung der Animation, 1 = genau hier
     pub w: f32,
 }
 impl Default for Grip {
     fn default() -> Self {
-        Self { at: Vec3::ZERO, out: Vec3::Z, up: Vec3::Y, bend: 0.0, w: 0.0 }
+        Self { at: Vec3::ZERO, out: Vec3::Z, up: Vec3::Y, bend: 0.0, round: 0.0, w: 0.0 }
     }
 }
 /// Halt eines ganzen Körpers

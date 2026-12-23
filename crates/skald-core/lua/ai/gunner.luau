@@ -3,6 +3,7 @@
 local shooter = require("skald/shooter")
 local aim = require("skald/ai/gunner/aim")
 local legs = require("skald/ai/gunner/legs")
+local wheels = require("skald/ai/gunner/ride")
 local wits = require("skald/ai/gunner/wits")
 local M = { list = {}, aim = aim, legs = legs, wits = wits, frozen = false }
 local by_id = {}
@@ -88,6 +89,7 @@ function M.command(b, dt)
     local s = b.s
     if s:dead() then
         b.foe, b.dead, b.path = nil, true, {}
+        wheels.forget(b)
         return shooter.NOTHING
     end
     if b.dead then
@@ -106,8 +108,8 @@ function M.command(b, dt)
     end
     b.bolts = legs.bolts(b)
     aim.step(b, c, dt)
-    legs.step(b, c, dt)
-    wits.act(b, c, dt)
+    if s.ride then wheels.step(b, c) else legs.step(b, c, dt) end
+    if not s.ride or not s.course then wits.act(b, c, dt) end
     return c
 end
 

@@ -627,6 +627,23 @@ cam = [-420, 190, 420]
 target = [0, 0, -100]
 fov = 55
 limit = 6
+# Two walkers at one screen, one below the village, the other half a kilometre down the road
+[[picture]]
+name = "gelaende_split"
+scene = "gelaende"
+at = 3
+eval = "store.quiet=true world.sky.speed=0 together()"
+limit = 6
+# The mouth of the cave at the foot of the bluff: scree that reaches inside, ferns, the light fades
+[[picture]]
+name = "gelaende_den"
+scene = "gelaende"
+at = 3
+eval = "store.quiet=true world.sky.speed=0"
+cam = [-181, 17.6, 231]
+target = [-200, 15.6, 238]
+fov = 60
+limit = 6
 
 # Simulation: the town from above, a street at noon, the same from the hill in the evening
 [[picture]]
@@ -787,3 +804,7 @@ at = 16
 cam = [-9, 5.5, 13]
 target = [-1, 1, 0]
 fov = 52
+[[picture]]
+name = "koepfe_boss"
+scene = "koepfe_boss"
+at = 12

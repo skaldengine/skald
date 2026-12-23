@@ -53,6 +53,9 @@ local function vec(t) return v3(t[1], t[2], t[3]) end
 -- Eine Stelle neben dem Fahrzeug, in seinen Achsen, aber auf der Höhe seines Bodens
 local function beside(r, x, z) return r.e.pos + flat(r.e.right) * x - flat(r.e.forward) * z end
 
+-- Wo man für diesen Platz einsteigt
+function R.door(r, i) return beside(r, r.d.seat[i].out[1], r.d.seat[i].out[3]) end
+
 -- Sitze ---------------------------------------------------------------------
 function R.seat(s) return s.ride and s.ride.d.seat[s.place] end
 function R.drives(s)
@@ -107,7 +110,7 @@ local function vacate(s)
     local r = s.ride
     if not r then return end
     if r.seats[s.place] == s then r.seats[s.place] = nil end
-    s.ride, s.place, s.leaving = nil, nil, nil
+    s.ride, s.place, s.leaving, s.course = nil, nil, nil, nil
     if s.look and s.look.gun and s.look.gun.alive then s.look.gun.visible = true end
     if s.hop then s.s.push = flat(s.hop) * 0.5 end
     s.hop = nil
@@ -200,7 +203,9 @@ function R.step(s, c, dt)
     local st = s.s
     s.e.vel = v3()
     st.push, st.duck, st.runs, st.leapt, st.air = v3(), 0, false, c.jump or false, 0
-    if shooter.decides and R.drives(s) and not s.leaving then pedals(s.ride, c, dt) end
+    if not shooter.decides or not R.drives(s) or s.leaving then return end
+    -- Ein Testspieler hat einen Weg, den der Fahrer aus `car:course` fährt
+    if s.course then s.course:drive(dt) else pedals(s.ride, c, dt) end
 end
 -- Nach allen Schützen
 function R.update(dt)

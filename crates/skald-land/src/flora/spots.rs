@@ -37,6 +37,8 @@ struct Spot {
     dice: u32,
     rank: u32,
     chance: f32,
+    /// Boden der Höhle, in der er liegt
+    den: Option<f32>,
 }
 /// Gleich weit in beide Richtungen, passt in 27 Bit
 const HALF: i32 = 1 << 26;
@@ -93,14 +95,14 @@ impl Flora {
         let size = d.scale[0] + (d.scale[1] - d.scale[0]) * (dice() * 0.65 + grove(0xA6E) * 0.35);
         // Am Rand dessen, was sie verträgt, bleibt sie klein
         let scale = size * (0.72 + 0.28 * (s.chance / self.kinds[k].share.max(1e-3)).clamp(0.0, 1.0));
-        let g = land.setting().slope(s.p) * d.align;
+        let g = if s.den.is_some() { Vec2::ZERO } else { land.setting().slope(s.p) * d.align };
         let tilt = Vec2::from_angle(dice() * std::f32::consts::TAU) * (d.tilt.to_radians().sin() * dice());
         let lean = (-g / (1.0 + g.length_squared()).sqrt() + tilt).clamp_length_max(0.95);
         // Im Wald drängen sich die Kronen, am Rand und auf der Wiese wachsen sie in die Breite
         let free = if d.far >= super::TREE { 1.0 - smooth(0.25, 0.7, land.canopy(s.p)) } else { 0.0 };
         let girth = (d.girth[0] + (d.girth[1] - d.girth[0]) * dice()) * (1.0 + d.spread * free);
         let hue = dice() * 0.5 + grove(0xC01) * 0.5;
-        let y = land.height(s.p, land.desc.cell, crate::Use::Walk) - d.sink * scale;
+        let y = s.den.unwrap_or_else(|| land.height(s.p, land.desc.cell, crate::Use::Walk)) - d.sink * scale;
         Plant {
             id,
             kind: k as u16,
@@ -140,22 +142,30 @@ impl Flora {
                 if want >= kind.share || kind.area.place(p) * kind.mask.place(p) <= 0.0 {
                     return None;
                 }
+                // Um ihre Eltern drängen sie sich, weiter weg werden sie weniger und kleiner
+                let mut close = 1.0;
                 if let Some(o) = &parents {
-                    let d = o.nearest(p);
-                    if d < kind.desc.within[0] || d > kind.desc.within[1] {
+                    let (d, [from, to]) = (o.nearest(p), kind.desc.within);
+                    if d < from || d > to {
                         return None;
                     }
+                    close -= 0.75 * ((d - from) / (to - from).max(0.01)).powf(1.5);
                 }
                 if shy.iter().zip(&kind.shy).any(|(n, (_, far))| n.nearest(p) < *far) {
                     return None;
                 }
-                let facts = land.quick(p);
-                let chance = self.chance(land, k, p, &facts);
-                (want < chance && self.free(land, k, p, facts.height)).then_some(Spot {
+                let den = kind.desc.inside.then(|| land.den(p)).flatten();
+                let mut facts = land.quick(p);
+                if let Some(floor) = den {
+                    (facts.height, facts.slope, facts.light) = (floor, 0.0, facts.light * 0.3);
+                }
+                let chance = self.chance(land, k, p, &facts, 1.0) * close;
+                (want < chance && (den.is_some() || self.free(land, k, p, facts.height))).then_some(Spot {
                     p,
                     dice,
                     rank: hash(i, j, kind.seed ^ 0x77),
                     chance,
+                    den,
                 })
             })
             .collect();

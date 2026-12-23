@@ -54,6 +54,7 @@ const NAMES: &[(&str, &str)] = &[
     ("effect.rate", "Amount"),
     ("ladder.step", "Between two rungs"),
     ("ladder.first", "First rung at"),
+    ("ladder.round", "Radius of a rung"),
     ("rope.end", "Other end fixed at"),
     ("rope.climb", "Can be climbed"),
     ("boat.bow", "Shape of the ends"),

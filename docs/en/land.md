@@ -103,7 +103,7 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `erosion` | Rain: gullies, valleys, fans of gravel | `amount` 1.0, `rock` 0.4 (how hard), `size` 70 (metres between two gullies), `fine` 1.0 (narrow runnels) |
 | `slump` | Slopes steeper than the angle slide down and pile up | `angle` 38, `amount` 1.0 |
 | `smooth` | Takes away bumps | `radius` 12 |
-| `river` | See [Rivers and lakes](#rivers-and-lakes) | `from` required (its spring, x and z), `to` (its mouth, may be missing), `via` (places it has to pass), `width` `[3, 12]` (at the spring and at the end), `depth` 1.2, `valley` 20 (width of the flat ground beside it), `wind` 0.6 (0 = straight, 1 = many bends), `water` (keys of its water), `sound` |
+| `river` | See [Rivers and lakes](#rivers-and-lakes) | `from` required (its spring, x and z), `to` (its mouth, may be missing), `via` (places it has to pass), `width` `[3, 12]` (at the spring and at the end), `depth` 1.2, `valley` 20 (width of the flat ground beside it), `wind` 0.6 (0 = straight, 1 = many bends), `steps` 0.6 (how much it breaks up into pools and small falls where it is steep), `water` (keys of its water), `sound` |
 | `lake` | See [Rivers and lakes](#rivers-and-lakes) | `at` required, `level` (height of its surface), `depth` (digs a hollow where there is none), `radius` 60 (of that hollow), `water` (keys of its water) |
 | `strokes` | What was drawn by hand, see [Strokes](#strokes) | `mode` `"raise"` (`raise`, `flatten`, `smooth`, `paint`, `plants`), `rows` required (x, z, radius, amount and level of a dab per line), `ground` (what `paint` puts there), `kinds` (plants that `plants` changes, none = all) |
 
@@ -125,9 +125,31 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `light` | `[from, to]`, 0 = in the shade of the mountains all day, 1 = open sky |
 | `curve` | `[from, to]`, −1 = hollow, 1 = edge or ridge |
 | `cover` | `[from, to]`, 0 to 1, how closely tall plants stand (`far` of at least 600). For grounds, regions, grass and small plants: leaves under trees, sound of a wood |
-| `near`, `away` | `{ river = 12, road = 4 }`: closer to, or further away than this many metres from a [spline](#splines), a river, a lake (all of a kind, or one by name) or `"water"`. With several, `near` wants one of them close, `away` all of them far |
+| `near`, `away` | `{ river = 12, road = 4 }`: closer to, or further away than this many metres from a [spline](#splines), a river, a lake (all of a kind, or one by name), `"water"`, or something the land [knows by itself](#banks-cliffs-and-caves). With several, `near` wants one of them close, `away` all of them far |
 | `noise` | `[size, share]`: patches of this size, covering this share of the area |
 | `fade` | How soft `height`, `slope` and the others are, as a share of their range, 0.15 |
+| `ragged` | Grounds, plants and grass: how much their edge frays into tongues and islands, 0.6. 0 = an even edge. The area stays the same |
+
+#### Banks, cliffs and caves
+
+`near` and `away` also know places that come about by themselves:
+
+| Name | Where |
+|---|---|
+| `cut_bank` | The outer bank of a river bend, where the water gnaws at the slope |
+| `bar` | The inner bank of a bend, where the river leaves its gravel |
+| `rapid` | Where a river goes down steeply |
+| `cliff` | The foot of a rock face steeper than 45°. Its upper edge does not count |
+| `cave` | The mouth of a cave, up to 24 m away. The `name` of a cave means that one |
+
+```toml
+[[ground]]
+name = "gravel"
+material = { set = "gravel" }
+where = { near = { cliff = 6, cave = 7, bar = 10 }, slope = [0, 41] }
+```
+
+Grounds, plants, grass, biomes and regions may ask for `cliff` and `cave`. Layers may not, because they are what makes them. If a spline or lake has one of these names, the name means that.
 
 ### Rivers and lakes
 
@@ -142,9 +164,12 @@ width = [3, 14]                # at the spring and at the end
 depth = 1.4
 valley = 40                    # width of the flat ground beside it
 wind = 0.6                     # 0 = straight, 1 = many bends
+steps = 0.6                    # 0 = ramps, 1 = pools and falls where it is steep
 ```
 
 A river finds its way by itself: downhill where it can, and where a ridge is in its way it cuts through at the cheapest place. Its bed never climbs. A [`[[water]]`](scene-format.md#water-rivers-lakes-waterfalls) of the same name is put into it, steps in the bed become rapids and waterfalls. It ends in the first river it meets, so list the main river first and its tributaries after it. `sound = "synth:brook"` lets all of it be heard. Water keys go into the table `water = { clear = 3, waves = 0.5 }`.
+
+In a bend the bed is deep at the outer bank, which is steep and stands close to the slope. At the inner bank it is shallow and runs out into a flat bar. Where the river falls more than about 4 m in 100 m, it goes down in `steps`: level pools with a short drop between them. Its bed is higher and uneven there. Put stones on `bar` and `rapid`, see [Banks, cliffs and caves](#banks-cliffs-and-caves).
 
 `kind = "lake"` with `at = [x, z]` fills the hollow at this place up to its lowest edge. `level` sets the height of the surface, or `depth` digs one where there is none, with `radius`. Rivers end in lakes and leave them again.
 
@@ -319,6 +344,17 @@ A cave has a flat floor `floor` × radius below its middle (default 0.6, 1 = a r
 
 With `above = true` the `y` of a row counts from the ground at that place instead of from zero. Volumes melt into the ground and into each other over `soft` metres. Their surface uses the same ground at the same place, so there is no seam. Characters walk in and on them.
 
+At the mouth of a cave the ground from outside reaches some metres inside and gets thinner, and daylight fades with the distance to the opening. The ground in front is moist, so plants with `moist` find it. For scree and ferns use `near = { cave = 6 }`, and `inside = true` for what also lies on the floor of the cave:
+
+```toml
+[[plant]]
+name = "scree"
+models = ["stone0", "stone1"]
+spacing = 1.3
+where = { near = { cliff = 6, cave = 5 } }
+inside = true
+```
+
 ## Biomes
 
 `biomes/<name>.toml` says what grows and lies on the ground. The rules give the same plants every time, and a change in one place does not move the rest.
@@ -357,9 +393,11 @@ far = 90
 | `clump` | 0 | 0 = even, 1 = only in groups |
 | `where` | everywhere | |
 | `ground` | all | Only on these grounds |
-| `of`, `within` | – | Only around plants of this name, at this distance |
+| `of`, `within` | – | Only around plants of this name, at this distance. Close to them they stand densely and are large, further away few and small |
 | `shy` | – | `{ fir = 2 }`: keeps this distance from plants of this name |
 | `scale` | `[0.8, 1.2]` | Smaller towards the edge of where it can grow |
+| `wade` | 0 | May stand in water this deep. 0.35 if its `near` names water |
+| `inside` | false | Also lies on the floor of caves |
 | `sink`, `align`, `tilt` | 0, 0.2, 4 | As in [`[[scatter]]`](scene-format.md#scatter-many-copies) |
 | `collide` | 0 | Radius of its trunk at scale 1 |
 | `mesh` | false | Collides with its triangles, for rocks |
@@ -372,7 +410,7 @@ far = 90
 | `girth` | `[0.9, 1.1]` | Width compared with its height |
 | `spread` | 0.2 | Trees (`far` from 600) grow wider by this part where they stand free or at the edge of a wood |
 
-A wood looks like one when its edge is soft: give it a second row with the same models, `scale = [0.3, 0.8]`, `far = 450` and `where = { cover = [0.1, 0.55] }`, which puts young trees where the wood begins. From 700 m on, crowns are also painted on the ground in the mean colour of the trees, so that a wood stays closed when its trees thin out.
+A wood looks like one when its edge is soft: give it a second row with the same models, `scale = [0.3, 0.8]`, `far = 450` and `where = { cover = [0.1, 0.55] }`, which puts young trees where the wood begins. Kinds with `far` from 1000 thin out over the last 60 % of their range, and the trees that are left get a little wider. From 700 m on, crowns are also painted on the ground in the mean colour of the trees, so that a wood stays closed when its trees thin out.
 
 Grass ends 75 m from the camera at the latest and gets thinner towards that. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
 

@@ -98,6 +98,8 @@ fn numbers<M: UserDataMethods<SimU>>(m: &mut M) {
         v.into_iter().try_for_each(|(n, x)| t.set(n, x))?;
         Ok(t)
     });
+    // Woran es hakt, in einem Satz
+    m.add_method("stuck", |lua, _, ()| living(lua, |l, _| Ok(skald_sim::trial::stuck(&l.sim))));
     // Beschreibung einer Hausart, für Menüs
     m.add_method("about", |lua, _, n: String| {
         let (d, size) = living(lua, |l, _| {

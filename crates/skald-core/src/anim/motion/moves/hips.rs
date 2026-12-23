@@ -93,6 +93,9 @@ impl PoseSource for Hips {
     fn playing(&self) -> Option<Playing<'_>> {
         self.inner.playing()
     }
+    fn alone(&self) -> bool {
+        self.inner.alone() && self.yaw.abs() < 0.1
+    }
     fn explain(&self) -> serde_json::Value {
         let mut j = self.inner.explain();
         j["hips"] = serde_json::json!(self.yaw.to_degrees().round());

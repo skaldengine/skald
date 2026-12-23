@@ -89,6 +89,26 @@ impl Volume {
         }
         d
     }
+    /// Waagrechter Abstand zur Öffnung einer Höhle, darin 0. Weit weg unendlich
+    pub fn away(&self, p: Vec2) -> f32 {
+        if self.hollow() { self.mouth.away(p) } else { f32::MAX }
+    }
+    /// Boden der Höhle an einer Stelle, wo darüber Platz zum Stehen ist
+    pub fn floor(&self, p: Vec2) -> Option<f32> {
+        if !self.hollow() || p.cmplt(self.lo.xz()).any() || p.cmpgt(self.hi.xz()).any() {
+            return None;
+        }
+        let air = |y: f32| self.tube(Vec3::new(p.x, y, p.y)) < 0.0;
+        const STEP: f32 = 0.4;
+        let count = ((self.hi.y - self.lo.y) / STEP) as usize;
+        let k = (1..=count).find(|k| air(self.lo.y + *k as f32 * STEP))?;
+        let (mut a, mut b) = (self.lo.y + (k - 1) as f32 * STEP, self.lo.y + k as f32 * STEP);
+        for _ in 0..6 {
+            let mid = (a + b) * 0.5;
+            if air(mid) { b = mid } else { a = mid }
+        }
+        air(b + 0.8).then_some(b)
+    }
     /// Boden und Decke der Höhle an einer Stelle
     pub fn room(&self, p: Vec2) -> Option<[f32; 2]> {
         let inside = |y: &f32| self.tube(Vec3::new(p.x, *y, p.y)) < 0.0;
@@ -131,6 +151,10 @@ fn fbm3(p: Vec3, seed: u32) -> f32 {
 }
 
 impl Land {
+    /// Boden der Höhle unter oder an dieser Stelle
+    pub fn den(&self, p: Vec2) -> Option<f32> {
+        self.volumes.iter().find_map(|v| v.floor(p))
+    }
     /// Öffnet hier eine Höhle den Boden? Dann steht man auf ihrem Netz
     pub fn open(&self, p: Vec2) -> bool {
         let near = |v: &&Volume| p.cmpge(v.lo.xz()).all() && p.cmple(v.hi.xz()).all() && v.hollow();
@@ -249,6 +273,11 @@ mod tests {
         let under = s.points.iter().any(|p| p.xz().distance(Vec2::new(0.0, 12.0)) < 1.0 && p.y < 24.0);
         let above = s.points.iter().any(|p| p.xz().distance(Vec2::new(0.0, 12.0)) < 1.0 && p.y > 26.0);
         assert!(under && above);
+        // Der Boden, auf dem etwas liegen kann, ist der des Netzes
+        let floor = l.den(Vec2::new(0.0, 12.0)).unwrap();
+        assert!(
+            (v.room(Vec2::new(0.0, 12.0)).unwrap()[0] - floor).abs() < 0.1 && l.den(Vec2::new(30.0, 12.0)).is_none()
+        );
         // Am Eingang ist der Boden offen, über der Kammer nicht
         assert!((50..90).any(|z| l.open(Vec2::new(0.0, z as f32))));
         assert!(!l.open(Vec2::new(0.0, 10.0)) && !l.open(Vec2::new(40.0, 60.0)));

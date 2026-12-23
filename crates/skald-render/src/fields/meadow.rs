@@ -1,9 +1,12 @@
 //! Bewuchs einer Landschaft: ein Feld, von dem ständig Stücke kommen und gehen. Alle liegen in einem Speicher auf der
 //! Karte, und wie bei anderen Feldern sucht nur sie heraus, was im Bild ist. Die CPU trägt nach, was neu ist.
+#[cfg(test)]
+mod tests;
+
 use super::{
     BLOCK, Seed, ball, largest, next,
     run::Run,
-    store::{FieldGpu, KindGpu, bare},
+    store::{FieldGpu, KindGpu, bare, widest},
 };
 use crate::{I_WIND, View, res::Resources};
 use anyhow::Result;
@@ -19,6 +22,13 @@ use std::{
 const PORTION: usize = 5000;
 /// Halbmesser für Modelle, die noch nicht da sind
 const UNKNOWN: f32 = 4.0;
+/// Ab dieser Sichtweite lichtet sich eine Art nach hinten allmählich: Sonst stünde ein ferner Wald so dicht wie ein
+/// naher und kostete am meisten, wo man am wenigsten von ihm sieht. Gegenstück: `TALL` in shaders/fields.slang
+const TALL: f32 = 1000.0;
+/// Um welchen Anteil ihrer Sichtweite manche Pflanzen einer Art früher verschwinden als die letzte
+pub(crate) fn uneven(far: f32) -> f32 {
+    if far >= TALL { 0.6 } else { 0.3 }
+}
 /// Hier liegt nichts
 const NOTHING: [f32; 4] = [0.0, 0.0, 0.0, -1e9];
 
@@ -73,10 +83,29 @@ pub struct Soil {
     open: BTreeMap<u32, Option<(u64, u32)>>,
     /// Ändert sich mit jedem Stück, das kommt, geht oder anders wird
     age: u64,
-    /// Kopien und Kugeln auf der Karte, Platz für so viele Blöcke
-    card: Option<(Buffer, Buffer, u32)>,
+    /// Sichtweite der Arten, beim Gras negativ
+    fars: Vec<f32>,
+    card: Option<Card>,
+}
+/// Was auf der Karte liegt, Platz für `room` Blöcke
+struct Card {
+    seeds: Buffer,
+    /// Kugel um jeden Block
+    balls: Buffer,
+    /// Wie weit man etwas daraus sieht, siehe [`Soil::far`]
+    fars: Buffer,
+    room: u32,
 }
 impl Soil {
+    pub fn new(sorts: &[Sort]) -> Self {
+        Self { fars: sorts.iter().map(|s| if s.grass { -s.far } else { s.far }).collect(), ..Default::default() }
+    }
+    /// Weiter weg ist von diesen Kopien nichts zu sehen. Negativ: Es ist Gras, für das eine eigene Grenze gilt. In einem
+    /// Stück steht nie beides
+    fn far(&self, some: &[Seed]) -> f32 {
+        let far = |s: &Seed| self.fars.get(s.kind as usize).copied().unwrap_or(f32::MAX);
+        some.iter().map(far).max_by(|a, b| a.abs().total_cmp(&b.abs())).unwrap_or(0.0)
+    }
     pub fn beds(&self) -> &BTreeMap<u64, Bed> {
         &self.beds
     }
@@ -150,20 +179,24 @@ impl Soil {
     }
     /// Auf die Karte bringen, was sich geändert hat
     fn follow(&mut self, cmd: &Cmd, gpu: &Gpu) -> Result<()> {
-        if self.card.as_ref().is_none_or(|c| c.2 < self.top) {
+        if self.card.as_ref().is_none_or(|c| c.room < self.top) {
             let room = self.top.next_power_of_two().max(1024);
-            let seeds = gpu.gpu_buffer("plants", room as u64 * (BLOCK * size_of::<Seed>()) as u64)?;
-            let balls = gpu.gpu_buffer("plant blocks", room as u64 * size_of::<[f32; 4]>() as u64)?;
-            self.card = Some((seeds, balls, room));
-            // Der neue Speicher ist leer: noch einmal alles, bis dahin sind die Plätze unsichtbar
-            self.open.extend(self.free.iter().map(|s| (*s, None)));
-            for (k, b) in &self.beds {
-                self.open.extend(b.slots.iter().enumerate().map(|(i, s)| (*s, Some((*k, i as u32)))));
-            }
-            let (_, to, _) = self.card.as_ref().unwrap();
-            cmd.upload(to, 0, &vec![NOTHING; self.top as usize]);
+            let (seed, ball, far) = ((BLOCK * size_of::<Seed>()) as u64, size_of::<[f32; 4]>() as u64, 4);
+            let seeds = gpu.gpu_buffer("plants", room as u64 * seed)?;
+            let balls = gpu.gpu_buffer("plant blocks", room as u64 * ball)?;
+            let fars = gpu.gpu_buffer("plant reaches", room as u64 * far)?;
+            // Was schon da ist, zieht auf der Karte um. Auf allen anderen Plätzen steht nichts, bis etwas hinkommt
+            cmd.barrier();
+            let had = self.card.take().map_or(0, |c| {
+                cmd.copy_buffer(&c.seeds, 0, &seeds, 0, c.room as u64 * seed);
+                cmd.copy_buffer(&c.balls, 0, &balls, 0, c.room as u64 * ball);
+                cmd.copy_buffer(&c.fars, 0, &fars, 0, c.room as u64 * far);
+                c.room
+            });
+            cmd.upload(&balls, had as u64 * ball, &vec![NOTHING; (room - had) as usize]);
+            self.card = Some(Card { seeds, balls, fars, room });
         }
-        let Some((seeds, balls, _)) = &self.card else { return Ok(()) };
+        let Some(Card { seeds, balls, fars, .. }) = &self.card else { return Ok(()) };
         if self.open.is_empty() {
             return Ok(());
         }
@@ -172,16 +205,17 @@ impl Soil {
         for _ in 0..PORTION {
             let Some((slot, what)) = self.open.pop_first() else { break };
             if run.first + run.balls.len() as u32 != slot {
-                run.write(cmd, seeds, balls);
+                run.write(cmd, seeds, balls, fars);
                 run.first = slot;
             }
             let bed = what.and_then(|(k, i)| Some((self.beds.get(&k)?, i as usize)));
             let some = bed.map_or(&[] as &[Seed], |(b, i)| &b.seeds[i * BLOCK..b.seeds.len().min((i + 1) * BLOCK)]);
             run.seeds.extend_from_slice(some);
             run.balls.push(bed.map_or(NOTHING, |(b, i)| b.balls[i]));
+            run.fars.push(self.far(some));
             run.seeds.resize(run.balls.len() * BLOCK, Seed::zeroed());
         }
-        run.write(cmd, seeds, balls);
+        run.write(cmd, seeds, balls, fars);
         cmd.barrier();
         Ok(())
     }
@@ -227,68 +261,20 @@ impl Growth {
             return Ok(None);
         }
         soil.follow(cmd, &res.gpu)?;
-        let Some((seeds, balls, _)) = &soil.card else { return Ok(None) };
+        let Some(card) = &soil.card else { return Ok(None) };
         let kinds: Vec<KindGpu> = self.sorts.iter().map(|s| self.kind(res, s)).collect();
         Ok(Some(FieldGpu {
-            seeds: seeds.addr,
-            blocks: balls.addr,
+            seeds: card.seeds.addr,
+            blocks: card.balls.addr,
+            reaches: card.fars.addr,
+            limit: [self.limit[0], self.limit[1]],
             kinds: cmd.data(&kinds),
             count: soil.top * BLOCK as u32,
             block_count: soil.top,
             snow: self.snow,
             least: v.snow_least,
+            reach: widest(&kinds),
             ..Zeroable::zeroed()
         }))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use glam::Quat;
-    fn seeds(n: usize) -> Vec<Seed> {
-        (0..n).map(|i| Seed::new(Vec3::X * i as f32, Quat::IDENTITY, 1.0, 0, 0.5)).collect()
-    }
-    #[test]
-    fn places_are_used_again() {
-        let mut s = Soil::default();
-        s.resize([Some(1.0)].into_iter());
-        s.put(1, seeds(130), true);
-        s.put(2, seeds(10), false);
-        assert_eq!((s.top, s.count()), (4, 140));
-        s.take(1);
-        assert_eq!(s.open.values().filter(|o| o.is_none()).count(), 3);
-        s.put(3, seeds(100), true);
-        assert_eq!((s.top, s.free.len()), (4, 1));
-        assert_eq!(s.open.values().filter(|o| o.is_some()).count(), 3);
-    }
-    #[test]
-    fn a_felled_tree_leaves_and_comes_back() {
-        let mut s = Soil::default();
-        s.resize([None].into_iter());
-        s.put(1, seeds(100), true);
-        s.open.clear();
-        let old = s.beds[&1].version;
-        s.weed(1, |s| s.pos[0] != 70.0);
-        assert_eq!(s.beds[&1].seeds[70].scale, -1.0);
-        assert!(s.open.len() == 1 && s.beds[&1].version > old);
-        s.weed(1, |_| true);
-        assert_eq!(s.beds[&1].seeds[70].scale, 1.0);
-    }
-    #[test]
-    fn a_house_hides_only_what_is_under_it() {
-        let mut s = Soil::default();
-        s.resize([None].into_iter());
-        s.put(1, seeds(200), true);
-        s.open.clear();
-        let beside = |s: &Seed| !(70.0..80.0).contains(&s.pos[0]);
-        s.weed(1, beside);
-        assert_eq!(s.beds[&1].seeds.iter().filter(|s| s.scale < 0.0).count(), 10);
-        assert_eq!(s.open.len(), 1, "the other blocks stay as they are");
-        let old = s.beds[&1].version;
-        s.weed(1, beside);
-        assert_eq!(s.beds[&1].version, old, "nothing changed");
-        s.weed(1, |_| true);
-        assert!(s.beds[&1].seeds.iter().all(|s| s.scale == 1.0));
     }
 }

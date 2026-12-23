@@ -14,7 +14,7 @@ mod sight;
 mod smoke;
 mod solid;
 
-pub use report::person;
+pub use report::{field, person};
 pub use sight::{Sight, Sights};
 
 use crate::{
@@ -48,8 +48,8 @@ pub struct Living {
     pub lines: Vec<PlanLine>,
     /// Farbkarte, die gerade über dem Boden liegt
     pub show: Option<String>,
-    /// Ausgewählte Dinge: heller gezeichnet
-    pub marked: Vec<u64>,
+    /// Ausgewählte Dinge: heller gezeichnet. Sortiert, siehe [`Living::mark`]
+    marked: Vec<u64>,
     /// Haus, das man gerade setzen will: Art, Ort, Drehung, passt es?
     pub ghost: Option<Ghost>,
     turn: smoke::Turn,
@@ -240,6 +240,15 @@ impl World {
     }
 }
 impl Living {
+    /// Diese hervorheben, sonst niemanden
+    pub fn mark(&mut self, mut ids: Vec<u64>) {
+        ids.sort_unstable();
+        self.marked = ids;
+    }
+    /// Für jedes Ding in jedem Bild gefragt, auch wenn Tausende ausgewählt sind
+    fn is_marked(&self, id: u64) -> bool {
+        self.marked.binary_search(&id).is_ok()
+    }
     pub fn house_top(&self, w: &World, row: usize) -> Vec3 {
         let t = &self.sim.stage.tables[HOUSES];
         let (x, z) = (t.f(0)[row], t.f(1)[row]);

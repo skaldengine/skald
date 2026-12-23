@@ -144,10 +144,10 @@ impl Town {
     }
     /// Einen Karren aus den Schlangen nehmen
     pub(crate) fn off_road(&mut self, s: &mut Stage, row: usize) {
-        let e = s.tables[CARTS].u(EDGE)[row];
+        let (e, next) = (s.tables[CARTS].u(EDGE)[row], s.tables[CARTS].u(NEXT)[row]);
         if e > 0 && e != DIRECT {
             let mut wake = vec![];
-            self.traffic.forget(e - 1, row as u32, self.now.tick, &mut wake);
+            self.traffic.forget(e - 1, next.checked_sub(1), row as u32, self.now.tick, &mut wake);
             self.rouse(s, wake);
         }
     }

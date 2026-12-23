@@ -1,6 +1,6 @@
 //! Straßen mit `find = true`: Zwischen den Punkten der Datei suchen sie sich ihren Weg. Das dauert je Straße bis zu einer
 //! Sekunde, deshalb wird er aufgehoben.
-use super::{Keep, Land, Use, cache};
+use super::{Land, Sources, Use, cache};
 use crate::{
     desc::{Knot, SplineDesc},
     way::Seek,
@@ -10,20 +10,20 @@ use glam::Vec2;
 use twox_hash::XxHash3_64;
 
 /// Ändert sich, wenn sich die Suche ändert
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 impl Land {
     /// Alle Punkte, durch die sie führt. Die Straßen vor ihr liegen schon da
-    pub(super) fn trail(&mut self, d: &SplineDesc, keep: Option<&dyn Keep>) -> Result<Vec<Knot>> {
+    pub(super) fn trail(&mut self, d: &SplineDesc, from: &Sources) -> Result<Vec<Knot>> {
         let knots = d.knots()?;
         if !d.find {
             return Ok(knots);
         }
-        let name = self.trail_file(d)?;
-        let old = keep.and_then(|k| k.get(&name)).and_then(|b| cache::points(&b));
+        let name = self.trail_file(d, from)?;
+        let old = from.keep.and_then(|k| k.get(&name)).and_then(|b| cache::points(&b));
         let runs = old.filter(|r| r.len() == legs(d, &knots)).unwrap_or_else(|| {
             let runs = self.walk(d, &knots);
-            if let Some(k) = keep {
+            if let Some(k) = from.keep {
                 k.put(&name, &cache::pack_points(&runs));
             }
             runs
@@ -43,12 +43,13 @@ impl Land {
         (0..legs(d, knots)).map(|i| s.leg(at(i), at(i + 1), &mut dir)).collect()
     }
     /// Hängt von allem ab, was vor ihr den Boden formt
-    fn trail_file(&self, d: &SplineDesc) -> Result<String> {
+    fn trail_file(&self, d: &SplineDesc, from: &Sources) -> Result<String> {
         let mut own = crate::LandDesc { layer: self.desc.layer.clone(), ..Default::default() };
         own.layer.iter_mut().for_each(|l| l.water = None);
         own.spline = self.desc.spline.iter().take_while(|s| s.name != d.name).chain([d]).cloned().collect();
         let mut text = toml::to_string(&own).context("the splines cannot be written down")?;
         text.push_str(&format!("#{VERSION} {:x}", self.hash));
+        text.push_str(&cache::images(&self.desc.layer, from)?);
         Ok(format!("{:016x}.way", XxHash3_64::oneshot(text.as_bytes())))
     }
 }
@@ -76,7 +77,7 @@ mod tests {
     use super::*;
     use crate::{
         LandDesc,
-        land::{Sources, tests::Shelf},
+        land::{Keep, tests::Shelf},
     };
     use glam::Vec3Swizzles;
 
@@ -118,5 +119,16 @@ rows = """
         assert!(worst < 14.0, "{worst}");
         // Andere Punkte, anderer Weg
         assert_ne!(make(&HILL.replace("-150 40", "-150 60")).kept, a.kept);
+    }
+    #[test]
+    fn another_picture_means_another_way() {
+        let text = "size = 256\nhorizon = 0\n[[layer]]\nkind = \"image\"\nfile = \"a.r16\"\nheight = [0, 40]\n\
+                    [[spline]]\nname = \"pass\"\nkind = \"road\"\nfind = true\nrows = \"-60 0\\n60 10\"\n";
+        let make = |v: u16| {
+            let d = LandDesc::parse(&[("a.toml".into(), text.into())]).unwrap();
+            let read = |_: &str| anyhow::Ok([0, v, 0, v].into_iter().flat_map(u16::to_le_bytes).collect::<Vec<u8>>());
+            Land::new(d, &Sources { read: &read, keep: None }).unwrap().kept
+        };
+        assert_ne!(make(9000), make(60000));
     }
 }

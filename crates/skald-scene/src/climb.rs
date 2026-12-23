@@ -11,10 +11,12 @@ pub struct LadderDesc {
     /// Abstand der Sprossen und Höhe der ersten
     pub step: f32,
     pub first: f32,
+    /// Radius einer Sprosse, darum schließen sich die Finger
+    pub round: f32,
 }
 impl Default for LadderDesc {
     fn default() -> Self {
-        Self { height: 3.0, width: 0.44, step: 0.3, first: 0.3 }
+        Self { height: 3.0, width: 0.44, step: 0.3, first: 0.3, round: 0.016 }
     }
 }
 /// `rope = { … }` an einem Ding mit einer Seilfigur. Es hängt an `pos`.

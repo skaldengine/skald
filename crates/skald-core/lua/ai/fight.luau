@@ -55,6 +55,8 @@ function M.strike(attacks, o)
         run = function(me)
             local e, f = me.e, me.f
             e:halt()
+            squad.hold(me)
+            squad.space(me, me.foe.who, "melee")
             local n = math.random(1, o.combo or 2)
             for k = 1, n do
                 local foe = me.foe
@@ -67,6 +69,7 @@ function M.strike(attacks, o)
                 if #can == 0 then break end
                 me:turn_to(foe.who.pos, 420)
                 local a = can[math.random(1, #can)]
+                squad.struck(me, foe.who, "melee")
                 f:attack(a)
                 me:note("act", a.clip, string.format("%.1f m", d))
                 wait_for(function() return f:ready() or f:dead() end, 4)

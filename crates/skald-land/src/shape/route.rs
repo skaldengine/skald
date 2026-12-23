@@ -1,4 +1,5 @@
 //! Flüsse suchen sich ihren Weg: bergab, durch Täler, und wo ein Rücken im Weg ist, an der billigsten Stelle hindurch.
+use super::steps::Steps;
 use crate::{
     desc::LayerDesc,
     field::{AROUND, Field, flood},
@@ -63,7 +64,8 @@ pub(crate) fn route(f: &Field, d: &LayerDesc, e: &Ends, seed: u32) -> Result<Way
     if let Some((i, _)) = mouth {
         plan.truncate(i + 1);
     }
-    Ok(level(f, &plan, [w0, w1], e, mouth.map(|m| m.1)))
+    let steps = Steps { amount: d.steps.unwrap_or(0.6).clamp(0.0, 1.0), seed };
+    Ok(level(f, &plan, [w0, w1], e, mouth.map(|m| m.1), &steps))
 }
 /// Wasserhöhe des Flusses, in dem die Stelle liegt
 fn joins(rivers: &[Line], p: Vec2) -> Option<f32> {
@@ -142,7 +144,7 @@ fn bend(g: &Field, cells: &[usize], width: f32, wind: f32, seed: u32) -> Vec<Vec
     crate::way::curve(&knots)
 }
 /// Die Wasserfläche: nie bergauf, knapp unter dem Boden daneben
-fn level(f: &Field, plan: &[Vec2], [w0, w1]: [f32; 2], e: &Ends, mouth: Option<f32>) -> Way {
+fn level(f: &Field, plan: &[Vec2], [w0, w1]: [f32; 2], e: &Ends, mouth: Option<f32>, steps: &Steps) -> Way {
     let line: Vec<Vec2> = plan.iter().step_by(4).copied().chain(plan.last().copied()).collect();
     let last = line.len() - 1;
     let wide = |i: usize| w0 + (w1 - w0) * (i as f32 / last as f32).powf(0.6);
@@ -161,6 +163,7 @@ fn level(f: &Field, plan: &[Vec2], [w0, w1]: [f32; 2], e: &Ends, mouth: Option<f
     y.iter_mut().for_each(|y| {
         *y = y.max(sink.unwrap_or(f32::MIN)).min(first.unwrap_or(f32::MAX));
     });
+    steps.cut(&line, &mut y, wide);
     let mut all: Vec<[f32; 4]> = line.iter().zip(&y).enumerate().map(|(i, (p, y))| [p.x, *y, p.y, wide(i)]).collect();
     let end = line[last];
     let half = f.hi();
@@ -173,30 +176,4 @@ fn level(f: &Field, plan: &[Vec2], [w0, w1]: [f32; 2], e: &Ends, mouth: Option<f
         }
     }
     Way::from_line(&all)
-}
-
-/// Bett, Ufer und Tal eines Flusses. `within`: so weit sucht es höchstens
-pub(crate) fn carve(p: Vec2, h: f32, way: &Way, r: &crate::line::River, valley: bool, shore: f32) -> f32 {
-    let widest = way.widest() * 0.5;
-    let flat = if valley { r.valley } else { 0.0 };
-    let Some(n) = way.within(p, widest + if valley { flat * 1.6 + 170.0 } else { 6.0 }) else { return h };
-    let s = way.at(n.s);
-    let (half, y) = (s.width * 0.5, s.pos.y);
-    let over = n.away - half;
-    if over <= 0.0 {
-        let t = n.away / half.max(0.1);
-        let deep = r.depth * (0.75 + 0.4 * fbm(p / (half * 3.0 + 2.0), 77, 2, 0.5, 0.0));
-        return h.min(y - 0.05 - deep * (1.0 - t.powf(2.4)));
-    }
-    let bank = y + 0.4 * smooth(0.0, 1.4, over) - 0.05;
-    let flat = flat * (0.7 + 0.9 * fbm(p / (r.valley * 2.5 + 30.0), 78, 3, 0.5, 0.0)).max(0.05);
-    let t = (over - flat).max(0.0);
-    let rise = if valley { over.min(flat) * 0.025 + t * 0.55 + t * t * 0.006 } else { over * 1.2 };
-    let h = h.min(bank + rise);
-    if shore < 3.0 {
-        return h;
-    }
-    // Neben dem Wasser liegt der Boden nie tiefer als die Fläche
-    let hold = bank - (over - 2.5).max(0.0) * 0.6;
-    h.max(hold)
 }

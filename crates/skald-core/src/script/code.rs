@@ -12,6 +12,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{Arc, LazyLock, Mutex, PoisonError},
 };
+use toml::de::{DeTable, DeValue};
 
 /// Was aus einem Text wurde. Ändert sich der Text, gilt es nicht mehr
 struct Kept<T> {
@@ -61,6 +62,13 @@ pub(super) fn chunk<'a>(lua: &Lua, name: &str, text: &'a str) -> Chunk<'a> {
 pub(super) fn table(name: &str, text: &str) -> R<Arc<toml::Table>> {
     keep(&DATA, name, text, || text.parse())
         .map_err(|e: toml::de::Error| mlua::Error::runtime(format!("{name}.toml: {e}")))
+}
+/// Zeilen, in denen die Einträge der Liste `key` beginnen, damit eine Auskunft die Stelle nennen kann
+pub(super) fn lines(text: &str, key: &str) -> Vec<usize> {
+    let Ok(all) = DeTable::parse(text) else { return vec![] };
+    let list = all.get_ref().iter().find(|(k, _)| &**k.get_ref() == key).map(|(_, v)| v.get_ref());
+    let Some(DeValue::Array(list)) = list else { return vec![] };
+    list.iter().map(|v| text[..v.span().start].matches('\n').count() + 1).collect()
 }
 /// Name eines Skripts, wie `require` ihn bildet
 pub(super) fn module(n: &str) -> String {

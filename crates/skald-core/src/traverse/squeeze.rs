@@ -143,7 +143,7 @@ impl Squeeze {
                 && let Some(h) = cx.feel.ray(want, -self.n, 0.6 * s)
             {
                 let up = (Vec3::Y + r * x * 1.2).normalize();
-                let g = Grip { at: h.pos + h.normal * 0.004, out: h.normal, up, bend: 5.0, w: 1.0 };
+                let g = Grip { at: h.pos + h.normal * 0.004, out: h.normal, up, bend: 5.0, round: 0.0, w: 1.0 };
                 limbs.0[k].reach(g, h.entity, 0.24, 0.05 * s);
             }
         }

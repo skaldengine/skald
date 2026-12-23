@@ -51,6 +51,19 @@ fn points(p: Vec<Vec3>) -> Vec<V3> {
 impl UserData for NavU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("ready", |lua, _| with(lua, |w| w.ai.nav.is_some()));
+        // Für wen es Netze gibt: { name, radius, height }
+        f.add_field_method_get("agents", |lua, _| {
+            let all = with(lua, |w| {
+                let nets = w.ai.nav.iter().flat_map(|n| &n.nets);
+                nets.map(|n| (n.desc.name.clone(), n.desc.radius, n.desc.height)).collect::<Vec<_>>()
+            })?;
+            let table = |(name, radius, height): (String, f32, f32)| -> R<Table> {
+                let t = lua.create_table()?;
+                (t.set("name", name)?, t.set("radius", radius)?, t.set("height", height)?);
+                Ok(t)
+            };
+            all.into_iter().map(table).collect::<R<Vec<Table>>>()
+        });
         f.add_field_method_get("busy", |lua, _| with(lua, |w| w.ai.nav.as_ref().is_some_and(|n| n.busy())));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {

@@ -9,6 +9,7 @@ local HEAD = {
 }
 local PARTS = {
     player = { character = "", stats = {} },
+    bounds = { area = {}, seconds = 8, damage = 30 },
     bomb = { plant = 3, defuse = 5, fuse = 40, radius = 18, damage = 400, model = "" },
 }
 local TEAM = { name = "", title = "", color = { 1, 1, 1 }, character = "", paint = {} }
@@ -66,6 +67,7 @@ function D.make(name, raw, bad)
             c[k][i] = y
         end
     end
+    require("skald/match/bounds").check(c, at, bad, PLACE)
     if not modes[c.mode] or type(modes[c.mode]) ~= "table" then
         local all = {}
         for n, m in modes do

@@ -24,6 +24,7 @@ function O.new(what, o)
     O.list, O.at = list, 1
     local g = match.new(list[1], { make = o.make })
     O.game, O.opts, seats = g, o, {}
+    g.turns = list
     shooter.decides = net.server
     -- Sobald es die eigene Figur gibt
     function o.mine(q)

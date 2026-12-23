@@ -1,5 +1,5 @@
 //! Sehen: Sichtfeld, Entfernung, Licht, Deckung nach Körperteilen. Jeder schaut zehnmal in der Sekunde, reihum.
-use super::{SenseDesc, Senses, Track};
+use super::{SenseDesc, Senses, Track, crowd};
 use crate::{
     phys::Sight,
     world::{CHAR, Entity, Look, World},
@@ -66,20 +66,25 @@ impl Senses {
         for (id, side) in seers.into_iter().zip(sides) {
             let Some(a) = w.get(id) else { continue };
             let foe = |m: &Mark| m.id != id && foes[side * n + m.team];
-            // Erst einmal sieht er keinen mehr
+            let (d, eye) = (SenseDesc { team: String::new(), ..self.list[&id] }, head(a));
+            let far = |m: &Mark| m.pos.distance(eye) - m.tall;
+            let near = marks.iter().filter(|m| foe(m)).map(|m| (far(m), m.id)).filter(|m| m.0 <= d.range * 1.4);
+            let pick = crowd::pick(near.collect(), frame / TURNS);
+            // Erst einmal sieht er keinen mehr, außer denen, die heute nicht dran sind
             for ((_, of), t) in self.tracks.range_mut((id, 0)..=(id, u32::MAX)) {
-                if marks.binary_search_by_key(of, |m| m.id).ok().is_none_or(|k| foe(&marks[k])) {
+                let gone = marks.binary_search_by_key(of, |m| m.id).ok().is_none_or(|k| foe(&marks[k]));
+                if gone && pick.later.binary_search(of).is_err() {
                     (t.seen, t.part) = (false, 0.0);
                 }
             }
-            let (d, eye) = (self.list[&id].clone(), head(a));
-            for m in marks.iter().filter(|m| m.pos.distance(eye) - m.tall <= d.range * 1.4 && foe(m)) {
-                self.see(w, &d, (a, eye), m.id, dt);
+            let look = gaze(w, a);
+            for (of, share) in pick.now {
+                self.see(w, &d, (a, eye, look), of, dt * share);
             }
         }
     }
-    /// `a`: wer schaut und wo seine Augen sind
-    fn see(&mut self, w: &World, d: &SenseDesc, (a, eye): (&Entity, Vec3), of: u32, dt: f32) {
+    /// `a`: wer schaut, wo seine Augen sind und wohin er blickt
+    fn see(&mut self, w: &World, d: &SenseDesc, (a, eye, look): (&Entity, Vec3, Vec3), of: u32, dt: f32) {
         let (id, Some(b)) = (a.id, w.get(of)) else { return };
         let known = self.tracks.get(&(id, of)).map_or(0, |t| t.level) == 2;
         let top = head(b);
@@ -88,7 +93,6 @@ impl Senses {
         if far > reach {
             return;
         }
-        let look = gaze(w, a);
         let off = look.angle_between(to.with_y(0.0).normalize_or(look)).to_degrees();
         let half = d.fov * if known { 0.75 } else { 0.5 };
         // Aus dem Augenwinkel fällt nur auf, was nah ist oder sich bewegt
@@ -98,7 +102,7 @@ impl Senses {
         if far < d.close && speed > 0.4 {
             cone = f32::max(cone, 0.7);
         }
-        let hide = self.profile(of).visible;
+        let hide = self.profiles.get(&of).map_or(1.0, |p| p.visible);
         if cone <= 0.0 || hide <= 0.0 {
             return;
         }

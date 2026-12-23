@@ -1,6 +1,7 @@
 -- Ablauf einer Partie: Aufwärmen, Stillstand, Runde, Pause, Ende. Dazu Zeichen für die eigenen Leute.
 local shooter = require("skald/shooter")
 local ride = require("skald/shooter/ride")
+local bounds = require("skald/match/bounds")
 
 return function(G, M)
     local function go(g, phase, secs)
@@ -131,6 +132,7 @@ return function(G, M)
         elseif s.phase == "after" and s.clock <= 0 then
             new_round(self)
         end
+        bounds.step(self, dt)
         if self.mode.show and s.phase ~= "live" then self.mode.show(self) end
         if self.eyes then self.eyes.update(self, dt) end
     end
@@ -171,10 +173,7 @@ return function(G, M)
     end
 
     -- Ziel eines Testspielers: erst ein frisches Zeichen eines Menschen, dann das der Spielart
-    function M.goal(b)
-        local g = M.now
-        local p = b.s.p
-        if not g or not p or not p.alive then return nil end
+    local function goal(g, p)
         for _, x in g.s.pings do
             if x.kind == "go" and x.team == p.team and p.team ~= "" and time.now - x.at < 6 then
                 local near = true
@@ -191,6 +190,11 @@ return function(G, M)
             if r then return r end
         end
         return M.search(g, p)
+    end
+    function M.goal(b)
+        local g, p = M.now, b.s.p
+        if not g or not p or not p.alive then return nil end
+        return bounds.keep(g, p, goal(g, p))
     end
     -- Ohne Ziel: ungefähr dorthin, wo Gegner sind, damit Runden nicht im Suchen enden
     function M.search(g, p)

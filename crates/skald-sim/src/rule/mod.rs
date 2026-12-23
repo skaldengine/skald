@@ -100,6 +100,9 @@ pub struct Rule {
     /// Bezug auf etwas, dem beim letzten Mal etwas geschah: Zeilen und Nanosekunden, für `skald sim rules`
     pub touched: u64,
     pub spent: u64,
+    /// Wie viele sie seit Beginn verschwinden ließ und zur Welt brachte
+    pub gone: u64,
+    pub born: u64,
 }
 #[derive(Clone, Debug)]
 struct Birth {
@@ -124,6 +127,18 @@ struct Part {
 }
 
 impl Rule {
+    /// Von welcher Tabelle sie etwas wegnimmt
+    pub fn takes(&self) -> Option<usize> {
+        match self.remove {
+            Remove::No => None,
+            Remove::Me => Some(self.table),
+            Remove::Claimed => self.claim.map(|c| c.1),
+        }
+    }
+    /// In welche Tabelle sie etwas setzt
+    pub fn bears(&self) -> Option<usize> {
+        self.spawn.as_ref().map(|b| b.table)
+    }
     pub fn run(&mut self, s: &mut Stage, out: &mut Vec<Happening>) {
         let start = std::time::Instant::now();
         let rows = s.tables[self.table].rows();
@@ -155,7 +170,8 @@ impl Rule {
             some.iter_mut().for_each(|p| self.work(&env, p, &mut g));
         });
         self.touched = parts.iter().map(|p| p.rows.len() as u64).sum();
-        self.act(s, parts, out);
+        let (gone, born) = self.act(s, parts, out);
+        (self.gone, self.born) = (self.gone + gone as u64, self.born + born as u64);
         self.spent = start.elapsed().as_nanos() as u64;
     }
     /// Zeilen eines Stücks, die an der Reihe sind und ihre Bedingung erfüllen
