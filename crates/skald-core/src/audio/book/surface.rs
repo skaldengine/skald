@@ -44,6 +44,7 @@ const BUILT_IN: &[Row] = &[
     ("water", [0.01, 0.015, 0.03], 1000.0, "", &["water*", "wasser*"]),
     ("cloth", [0.10, 0.45, 0.65], 400.0, "", &["cloth*", "tuch*", "stoff*", "leather*", "leder*", "carpet*"]),
     ("leaves", [0.08, 0.30, 0.60], 30.0, "", &["leaves*", "leaf*", "laub*", "blatt*", "foliage*", "nadel*"]),
+    ("flesh", [0.20, 0.45, 0.50], 1050.0, "", &["flesh*", "fleisch*", "skin*", "haut*"]),
 ];
 /// Alle Oberflächen, die eingebauten und die eigenen
 #[derive(Clone, Debug)]
