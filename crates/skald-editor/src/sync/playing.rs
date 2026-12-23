@@ -33,10 +33,10 @@ impl Editor {
         for t in &c.changed {
             let own = parts(p, &s, *t);
             match (&own[..], &m.ids(Item::from(*t))[..]) {
-                ([d], [id]) => w.redo(*id, d)?,
+                ([d], [id]) if w.can_redo(*id, d) => w.redo(*id, d)?,
                 ([], _) => {}
-                // Ein Prefab besteht aus vielen Dingen: Es entsteht neu
-                (own, _) if p.info(*t).is_some_and(|i| i.key == "prefab") => {
+                // Ein Prefab besteht aus vielen Dingen: Es entsteht neu, wie alles, was sich nicht umbauen lässt
+                (own, old) if old.len() == 1 || p.info(*t).is_some_and(|i| i.key == "prefab") => {
                     remove(&mut w, m, *t);
                     add(&mut w, m, *t, own)?;
                 }

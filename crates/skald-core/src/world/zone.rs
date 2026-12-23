@@ -84,6 +84,26 @@ impl World {
             self.zones.push(Zone { desc, state: State::Away, stand_in, height: None, scene, need, fields: vec![] });
         }
     }
+    /// Alle Zonen fortnehmen, samt dem, was sie mitgebracht haben: Der Editor plant sie danach neu
+    pub(super) fn drop_zones(&mut self) -> Result<()> {
+        let mut wet = false;
+        for k in 0..self.zones.len() {
+            let z = &mut self.zones[k];
+            let (in_world, stand_in) = (z.in_world(), z.stand_in);
+            let mut ids = match std::mem::take(&mut z.state) {
+                State::Here(ids) | State::Leaving(ids) => ids,
+                State::Filling(p) => p.ids(),
+                State::Away | State::Coming(..) => vec![],
+            };
+            if in_world {
+                self.depart(k, &mut wet);
+            }
+            ids.extend(stand_in);
+            self.remove_all(&ids);
+        }
+        self.zones.clear();
+        self.tend_water(wet, true)
+    }
     /// Einmal je Bild. `now`: Die Kamera ist gesprungen, was dort steht, muss sofort da sein.
     pub fn tend_zones(&mut self, a: &Assets, now: bool) -> Result<()> {
         let eye = self.seen_from.unwrap_or(self.cam.pos);
@@ -196,7 +216,8 @@ impl World {
             .chain(self.zones.iter().map(|z| &z.scene))
             .chain(self.scape.iter().map(|s| &s.scene))
     }
-    fn tend_water(&mut self, wet: bool, now: bool) -> Result<()> {
+    /// `wet`: Es gibt anderes Wasser. `now`: Es gilt schon in diesem Bild
+    pub(super) fn tend_water(&mut self, wet: bool, now: bool) -> Result<()> {
         if wet {
             let list: Vec<_> = self.places().flat_map(|s| s.water.clone()).collect();
             let set = Arc::new(OnceLock::new());

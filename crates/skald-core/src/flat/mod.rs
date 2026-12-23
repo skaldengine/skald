@@ -69,6 +69,20 @@ impl World {
         self.hang2(id, sprite);
         d.body.as_ref().map_or(Ok(()), |b| self.embody2(id, b))
     }
+    /// Dasselbe für ein Ding, das schon steht. Ein Körper, der gleich bleibt, behält Tempo und Gelenke
+    pub(crate) fn redress2(&mut self, id: u32, d: &EntityDesc, resized: bool) -> Result<()> {
+        let old = self.get(id).and_then(|e| e.body2.as_ref()).map(|b| &b.desc);
+        if old == d.body.as_ref() && !resized {
+            return self.dress2(id, &EntityDesc { body: None, ..d.clone() });
+        }
+        if let Some(e) = self.get_mut(id) {
+            e.body2 = None;
+        }
+        if let Some(p) = &mut self.flat {
+            p.space.remove(id);
+        }
+        self.dress2(id, d)
+    }
     /// Anderes Bild an einem Ding, das es schon gibt
     pub fn set_sprite(&mut self, id: u32, d: &SpriteDesc) -> Result<()> {
         let s = self.picture(d)?;
