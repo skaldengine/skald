@@ -7,6 +7,7 @@ mod file;
 mod indoor;
 mod light;
 mod load;
+mod mood;
 mod origin;
 mod place;
 mod prefab;
@@ -21,6 +22,7 @@ pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
 pub use indoor::IndoorDesc;
 pub use light::{FireDesc, LightDesc, MistDesc};
 pub use load::HEAD;
+pub use mood::MoodDesc;
 pub use origin::{Origin, ThingKind};
 pub use place::{COLUMNS, Column, PlaceDesc, Row};
 pub use prefab::PrefabDesc;
@@ -52,6 +54,8 @@ pub struct SceneDesc {
     pub mist: Vec<MistDesc>,
     /// Innenräume, in die kein Himmelslicht dringt
     pub indoor: Vec<IndoorDesc>,
+    /// Bereiche mit eigener Stimmung
+    pub mood: Vec<MoodDesc>,
     /// Teile einer großen Welt, die mit der Kamera kommen und gehen
     pub zone: Vec<ZoneDesc>,
     /// Luau-Datei, die diese Szene steuert

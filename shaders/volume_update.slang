@@ -8,7 +8,7 @@ struct Push {
     int3 mid; // Mitte des Würfels in Zellen, jetzt und beim letzten Mal
     int3 mid_old;
     uint out_a, out_b;
-    uint fresh; // 1 = alles neu
+    uint fresh; // 1 = alles neu, bei volume_show 2 = leeren
 };
 [[vk::push_constant]] Push pc;
 
@@ -55,6 +55,16 @@ void volume_update(uint3 id: SV_DispatchThreadID) {
     }
     pc.store[n * 2] = a;
     pc.store[n * 2 + 1] = b;
-    RW3[pc.out_a][at] = a;
-    RW3[pc.out_b][at] = float4(b.rgb, 1);
+}
+/// Das Gemessene in die Bilder schreiben, aus denen alle lesen
+[shader("compute")] [numthreads(4, 4, 4)]
+void volume_show(uint3 id: SV_DispatchThreadID) {
+    uint n = (id.z * VOL_SIZE.y + id.y) * VOL_SIZE.x + id.x;
+    float4 a = 0, b = 0;
+    if (pc.fresh != 2) {
+        a = pc.store[n * 2];
+        b = float4(pc.store[n * 2 + 1].rgb, 1);
+    }
+    RW3[pc.out_a][id] = a;
+    RW3[pc.out_b][id] = b;
 }

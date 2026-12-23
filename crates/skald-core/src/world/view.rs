@@ -39,6 +39,7 @@ impl World {
     /// Kamera mit dem Wackeln von `cam:shake`
     fn shaken(&self) -> Camera {
         let mut cam = self.cam;
+        cam.focus = self.focus();
         cam.fov = self.desk.fov(cam.fov);
         let shake = self.shake * self.desk.settings.shake().sqrt();
         if shake > 0.0 {

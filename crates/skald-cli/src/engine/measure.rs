@@ -2,9 +2,15 @@
 use super::{Engine, Eye};
 use anyhow::Result;
 
-/// Mittlere Zeiten je Abschnitt in ms
-pub fn measure(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Vec<(String, f32)>> {
+/// Mittlere Zeiten in ms
+pub struct Times {
+    pub passes: Vec<(String, f32)>,
+    /// Das ganze Bild. Was nebeneinander läuft, zählt nur einmal, also weniger als die Summe der Abschnitte
+    pub total: f32,
+}
+pub fn measure(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Times> {
     let mut sum: Vec<(String, f32)> = vec![];
+    let mut all = 0.0;
     // Steht das Spiel auf einem Schnitt, begänne sonst jedes Bild ohne Vorwissen
     let cut = std::mem::replace(&mut e.game.world.borrow_mut().cut, false);
     for i in 0..frames + 4 {
@@ -12,6 +18,7 @@ pub fn measure(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Vec<(String, f3
         if i < 4 {
             continue;
         }
+        all += e.gpu_ms() / frames as f32;
         for (n, t) in e.timings() {
             match sum.iter_mut().find(|x| x.0 == n) {
                 Some(x) => x.1 += t / frames as f32,
@@ -20,11 +27,7 @@ pub fn measure(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Vec<(String, f3
         }
     }
     e.game.world.borrow_mut().cut = cut;
-    Ok(sum)
-}
-/// Alle Abschnitte zusammen in ms
-pub fn total(t: &[(String, f32)]) -> f32 {
-    t.iter().map(|x| x.1).sum()
+    Ok(Times { passes: sum, total: all })
 }
 /// Auf zwei Stellen gerundet für die Ausgabe
 pub fn r2(v: f32) -> f64 {

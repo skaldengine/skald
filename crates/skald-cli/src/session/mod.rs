@@ -93,7 +93,7 @@ impl Session {
         let t = Instant::now();
         let stale = self.e.draw(swap, &Eye::default())?;
         self.spent = [cpu, t.elapsed().as_secs_f32() * 1000.0];
-        let gpu: f32 = self.e.gpu.timings.lock().iter().map(|x| x.1).sum();
+        let gpu = self.e.gpu_ms();
         self.meter.push([real, cpu, gpu]);
         if self.paused {
             // Im Hintergrund taktet die Karte herunter, diese Zeiten zählen nicht

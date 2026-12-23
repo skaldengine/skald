@@ -54,12 +54,25 @@ impl Volume {
             g.vol_tex[k] = [self.img[k][0].tex, self.img[k][1].tex];
         }
     }
-    pub fn record(&self, cmd: &Cmd, x: &Ctx, pipe: Pipe) {
-        // Ein Würfel fragt beim Messen die anderen
+    /// `ask`: Strahlen schicken, `show`: das Gemessene in die Bilder schreiben, aus denen alle lesen
+    pub fn record(&self, cmd: &Cmd, x: &Ctx, [ask, show]: [Pipe; 2]) {
+        // Beim Messen fragen die Strahlen auch das Lichtfeld selbst. Ganz am Anfang steht dort noch nichts
+        if self.fresh {
+            self.run(cmd, x, show, true, 2);
+        }
         let all: Vec<&Image> = self.img.iter().flatten().collect();
-        cmd.storage(&all).sampled(&all);
+        cmd.sampled(&all);
+        self.run(cmd, x, ask, false, self.fresh as u32);
+        cmd.barrier();
+        self.run(cmd, x, show, true, 0);
+        cmd.sampled(&all);
+    }
+    fn run(&self, cmd: &Cmd, x: &Ctx, pipe: Pipe, writes: bool, mode: u32) {
         for &k in &self.turn {
             let [a, b] = &self.img[k];
+            if writes {
+                cmd.storage(&[a, b]);
+            }
             let each = (SIZE[0] * SIZE[1] * SIZE[2]) as u64 * 32;
             let q = VolumePush {
                 f: x.f,
@@ -69,12 +82,11 @@ impl Volume {
                 mid: self.mid[k].into(),
                 old: self.old[k].into(),
                 out: [a.rw[0], b.rw[0]],
-                fresh: self.fresh as u32,
+                fresh: mode,
                 pad: 0,
             };
             cmd.dispatch(x.pl.get(pipe), &q, SIZE.map(|v| v / 4));
         }
-        cmd.barrier();
     }
     pub fn free(self, gpu: &Gpu) {
         gpu.destroy_buffer(self.store);

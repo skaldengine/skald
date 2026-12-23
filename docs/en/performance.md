@@ -53,7 +53,7 @@ skald perf --at gate --memory
 
 This example shows the format and is shortened. It is not a benchmark.
 
-Look at `budget_ms` first, then at the pass at the top of the list. `fps_possible` counts GPU time only.
+Look at `budget_ms` first, then at the pass at the top of the list. `fps_possible` counts GPU time only. `world (rt)` and `fog` run [beside the geometry](graphics-cards.md#work-beside-drawing) on most cards. The passes then add up to more than `gpu_ms`, and geometry gets a little slower while the frame gets faster.
 
 | Pass | Work | Usual cause | What helps |
 |---|---|---|---|
@@ -63,7 +63,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `recheck` | Second visibility pass | Fast camera, many things becoming visible | |
 | `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]` |
 | `denoise` | Denoising | Depends only on resolution | `quality.scale` to compare |
-| `characters+world` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
+| `characters`, `world (rt)` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
 | `fog` | Volumetric fog | Constant | |
 | `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen | |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post` | Snow tracks and sky, particles, composition, upscaling, post-processing | Small and mostly constant | |
@@ -80,7 +80,26 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 
 ## Stutters
 
-`skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, `slower_passes` what took longer there than usual. A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
+While a game runs in a window, `play` and `dev` watch every frame. If one takes 1.6 times as long as usual and at least 6 ms longer, the last five seconds are kept:
+
+```sh
+skald perf hitches       # all recorded ones, the newest first
+skald perf hitches 3     # one of them with every frame and everything that ran beside it
+```
+
+```json
+{"nr": 3, "scene": "klamm", "time": 41.3, "ms": 48.2, "usual_ms": 16.7,
+ "causes": ["Script, physics and animation: 33.1 ms instead of 2.4 ms", "At the same time, loading: fern, oak_bark (9.8 ms)"],
+ "folder": "cache/hitches/0003-klamm"}
+```
+
+`causes` names what was slower than in the frames before: script, preparing the picture, or passes of the graphics card. Then comes what happened at the same moment on other threads: models and textures being loaded or copied to the card, pipelines being built, zones that came or left, a change of scene. That is a hint, not a proof. In the folder, `picture.png` is the picture shortly after, `skald replay load game.replay` goes back to the moment. The 20 newest are in `cache/hitches/`.
+
+Commands, saved files, loading screens and resizing the window do not count. A finished game records only when it is started with `--hitches`, into `%APPDATA%/<game>/hitches/`.
+
+All pipelines are built before the first frame, with a progress bar, and the driver's result is stored on disk. So none can cause a hitch later, except in dev mode when a shader file changes.
+
+`skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, its driver and the screen, `slower_passes` what took longer there than usual. A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
 
 ## Fixed limits
 

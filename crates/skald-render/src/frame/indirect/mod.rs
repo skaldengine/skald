@@ -16,7 +16,7 @@ use volume::Volume;
 pub struct Indirect {
     list: Pipe,
     update: Pipe,
-    volume: Pipe,
+    volume: [Pipe; 2],
     store: Option<Store>,
     /// Alles vergessen: andere Szene
     fresh: bool,
@@ -35,7 +35,7 @@ impl Indirect {
         Self {
             list: pl.compute("cache_list.slang", "cache_list"),
             update: pl.compute("cache_update.slang", "cache_update"),
-            volume: pl.compute("volume_update.slang", "volume_update"),
+            volume: ["volume_update", "volume_show"].map(|e| pl.compute("volume_update.slang", e)),
             store: None,
             fresh: true,
         }
