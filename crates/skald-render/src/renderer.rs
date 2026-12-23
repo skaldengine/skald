@@ -89,6 +89,10 @@ impl Renderer {
         })
     }
 
+    /// Womit das letzte Bild hochskaliert wurde. Kann vom gewünschten abweichen, siehe `upscalers`
+    pub fn upscaler(&self) -> Method {
+        self.passes.upscale.last
+    }
     /// Ganzes Bild rendern. `swap` ist das Fensterbild oder `None` ohne Fenster.
     pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
         self.res.commit()?;

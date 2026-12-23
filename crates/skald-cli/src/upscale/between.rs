@@ -1,6 +1,6 @@
 //! Zwischenbilder prüfen: Jeder Schritt wird einmal wirklich gezeichnet. Danach wird nur jeder zweite gezeichnet und
 //! der dazwischen errechnet. Verglichen wird das errechnete Bild mit dem gezeichneten desselben Augenblicks.
-use super::{Opts, record, replay, runs, score::Score, sheet};
+use super::{Opts, record, replay, runs, score::Score, sheet, wait};
 use crate::engine::{Engine, Eye, Img, measure};
 use anyhow::{Context, Result};
 use glam::Mat4;
@@ -12,6 +12,7 @@ pub fn run(e: &mut Engine, o: &Opts) -> Result<()> {
     let (m, mode) = runs(e, o)?.swap_remove(0);
     (e.r.upscaling.name, e.r.quality.scale, e.r.reference) = (m.id().into(), mode.1, 1);
     let (tape, from) = record(e, o)?;
+    wait(e, m)?;
     let truth = truth(e, &tape, from)?;
     let (made, drawn, numbers) = made(e, &tape, from)?;
     // Auch gezeichnete Bilder gleichen sich nicht ganz, wenn dazwischen welche fehlen: der Maßstab für die errechneten
