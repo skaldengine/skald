@@ -35,6 +35,12 @@ impl UserData for JointU {
         f.add_field_method_get("at", |lua, t| with(lua, |w| state(w, t.0).0));
         f.add_field_method_get("speed", |lua, t| with(lua, |w| state(w, t.0).1));
         f.add_field_method_set("strength", |lua, t, v: f32| with(lua, |w| w.phys.set_strength(t.0, v)));
+        // Winde: wie lang Seil oder Feder jetzt sind, bei anderen Gelenken nil
+        f.add_field_method_get("length", |lua, t| with(lua, |w| w.phys.joint_length(t.0)));
+        f.add_field_method_set("length", |lua, t, m: f32| {
+            let ok = with(lua, |w| w.phys.joint(t.0).is_none() || w.phys.set_joint_length(t.0, m))?;
+            if ok { Ok(()) } else { bad("only joints of the kinds rope and spring have a length") }
+        });
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("drive", |lua, t, o: Option<Table>| {

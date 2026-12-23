@@ -64,7 +64,7 @@ friction = 4
 | `to` | – | Spring and rope: the other end, in the axes of `b` or in the world |
 | `limit` | – | Degrees for hinges, metres for sliders, twist for balls |
 | `swing` | – | Balls: how far they tilt, degrees |
-| `length` | distance at the start | Of springs and ropes |
+| `length` | distance at the start | Of springs and ropes. A script can change it at any time: a winch, a grappling hook, a lift |
 | `target`, `speed` | – | Motor of hinges and sliders: degrees or metres, or degrees and metres per second |
 | `stiffness`, `damping` | 60, 8 | Of motors and springs, in Nm per radian and Nm per rad/s, or N per metre and N per m/s |
 | `force` | 0 | The motor never pulls harder, Nm or N. 0 = unlimited |
@@ -89,6 +89,8 @@ When the thing that holds a joint breaks, the joint stays on the fragment it was
 | `twist` | 0 | Every second link is turned by this many degrees, 90 for chains |
 | `pair` | 0 | Two joints side by side at this distance keep a bridge level |
 | `damping`, `strength`, `material`, `scale` | 0.6, 0, –, 1 | |
+
+A rope that tears or is cut at one link falls apart into two halves, and each keeps hanging from its own end.
 
 ## Vehicles
 
@@ -277,8 +279,9 @@ heavy = 0.2             # from this many m² of broken surface on
 
 | | |
 |---|---|
-| `world:joint{ … }`, `world:joint(name)` | Create or find. The keys are those of `[[joint]]`; `a` and `b` can be entities, with `a_bone` and `b_bone`. Fields: `alive`, `name`, `at`, `speed`, `force`, `strength` (write only). `j:drive{ target, speed, stiffness, damping, force }`, `j:remove()`. |
+| `world:joint{ … }`, `world:joint(name)` | Create or find. The keys are those of `[[joint]]`; `a` and `b` can be entities, with `a_bone` and `b_bone`. Fields: `alive`, `name`, `at`, `speed`, `force`, `strength` (write only), `length` (ropes and springs). `j:drive{ target, speed, stiffness, damping, force }`, `j:remove()`. A winch: `j.length = math.max(1, j.length - 0.8 * dt)` every frame. |
 | `world:rope{ … }` | List of links |
+| `world:slash(a, b, radius)` | A blade from `a` to `b` cuts every link of a `[[rope]]` and every cloth it touches. Returns how many joints and how many triangles of cloth. |
 | `world:volume{ … }`, `world:volume(name)` | Fields `on`, `pos`, `wind`, `gravity`, `pull`, `swirl`. `v:inside()`, `v:remove()`. |
 | `world:vehicle{ … }`, `world:vehicle(name)` | Fields `drive` (−1 to 1), `steer` (−1 left to 1), `brake` (0 to 1), `speed` (m/s forward), `body`, `alive` |
 | `world:cloth{ … }` | The cloth as an entity. `c:pin{ … }`, `c:unpin(name)` (without a name all of it), `c:slash(a, b, radius)` cuts it. |
