@@ -122,6 +122,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 | [Command line](docs/en/cli.md) | Every command |
 | [Shipping a game](docs/en/shipping.md) | Finished games, pack files, updates |
 | [Performance](docs/en/performance.md) | What the engine regulates and what you decide |
+| [Graphics cards and reports](docs/en/graphics-cards.md) | What a computer can do, and a report when something is wrong on it |
 | [Known limitations](docs/en/limitations.md) | Read before planning a game |
 
 ## Repository

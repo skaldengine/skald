@@ -1,5 +1,5 @@
 //! Auskunft über den Grafikspeicher.
-use super::Gpu;
+use super::{Extra, Gpu};
 use ash::vk;
 
 impl Gpu {
@@ -19,7 +19,7 @@ impl Gpu {
 
     /// Belegter und erlaubter Grafikspeicher in Bytes.
     pub fn memory(&self) -> (u64, u64) {
-        if !self.mem_budget {
+        if !self.extras.has(Extra::MemoryBudget) {
             return (0, self.limits.vram);
         }
         unsafe {

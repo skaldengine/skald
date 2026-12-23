@@ -2,7 +2,7 @@
 mod shot;
 pub mod values;
 
-use crate::{boot, client, dev, film, import, mcp, new, tools, window};
+use crate::{boot, client, dev, doctor, film, import, mcp, new, tools, window};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use std::path::Path;
@@ -66,6 +66,8 @@ enum Cmd {
         #[arg(long)]
         accept: bool,
     },
+    /// Say what this computer can do, and write a report for somebody who looks for a mistake on it
+    Doctor(doctor::Opts),
     /// Edit the text of a scene thing by thing: list, get, set, add, move, delete, split, … Answers with JSON
     Scene(tools::scene::Opts),
     /// Build the finished game into dist/
@@ -151,6 +153,7 @@ pub fn run() -> Result<()> {
             Ok(())
         }
         Cmd::Listen(o) => tools::listen(&root, game, &o),
+        Cmd::Doctor(o) => doctor::run(&root, game, validate, &o),
         Cmd::Scene(o) => {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
             Ok(())
@@ -180,6 +183,7 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
         dev,
         mute: w.mute,
         bench: w.bench,
+        hitches: true,
         bot: w.bot,
     })
 }
