@@ -95,7 +95,7 @@ return Gate
 
 ## Units and axes
 
-Metres and seconds as in Unity. y is up. **Forward is −z**, not +z, and the system is right-handed: a model or a position brought over from Unity has to be mirrored in z. Angles are degrees, `yaw = 90` looks to −x. `skald import` reads glTF, which has the same axes, so models need nothing.
+Metres and seconds as in Unity. y is up. **Forward is −z**, not +z, and the system is right-handed: a model or a position brought over from Unity has to be mirrored in z. Angles are degrees, `yaw = 90` looks to −x. `skald import` turns models by itself, glTF as well as FBX, so they need nothing.
 
 ## What is missing
 
@@ -104,8 +104,8 @@ Know this before you begin:
 - **Platforms.** Windows, on a graphics card with ray tracing and mesh shaders. No consoles, no phones, no web, no Mac. Linux compiles but is untested. VR does not exist. If your game has to run on weak computers, stay with Unity.
 - **2D.** No sprites, no tile maps, no 2D physics. A game seen from the side is made of 3D things.
 - **Own shaders per material.** Materials have many keys, but no custom shader. Whoever needs one changes the engine's Slang files, for all games of the project.
-- **The Asset Store.** Models and sounds come from anywhere glTF and WAV come from. Ready-made game systems you write, or let write.
-- **FBX, `.blend`, PSD.** Only glTF, BVH and PNG.
+- **The Asset Store.** Models and sounds come from anywhere glTF, FBX and WAV come from. An FBX file from a Unity project can be imported as it is, `.mat` and `.prefab` files cannot. Ready-made game systems you write, or let write.
+- **`.blend` and PSD.** Export a `.glb` and save a PNG. [What the import reads](importing.md#what-it-can-read).
 - **Physics.** Fixed colliders, loose bodies and water that carries them. Joints, ragdolls and vehicles are not on the level of PhysX.
 - **Years of answers in forums.** `skald docs <words>` searches this handbook, and there is not much more.
 - **Stability.** Version 0.0: names still change between versions.

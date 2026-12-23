@@ -21,7 +21,7 @@ This writes `motions/<library>.skmo`, a packed file with any number of motions. 
 
 | Option | Default | |
 |---|---|---|
-| `--motions` | off | Only the animations of a glTF file, not its model. Without it a figure brings both. Always on for `.bvh`. |
+| `--motions` | off | Only the animations of a glTF or FBX file, not its model. Without it a figure brings both. Always on for `.bvh`. |
 | `--library NAME` | file name | Library to add to. A motion with the same name is replaced. |
 | `--range A,B` | everything | Only this part, in seconds |
 | `--loop` | off | Look for a part that repeats, and close the seam |
@@ -61,7 +61,7 @@ skald import hero.toml
 
 | `[source.<name>]` | |
 |---|---|
-| `file`, `clip` | The file, and in a glTF file the name of the animation |
+| `file`, `clip` | The file, and in a glTF or FBX file the name of the animation |
 | `credit` | Required. Origin and licence |
 | `ref`, `ref_file` | Second in which the source stands upright, and another file of the same actor in which it does |
 | `bones` | Skald bone → name in the file |

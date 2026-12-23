@@ -1,4 +1,4 @@
-//! Aufgenommene Bewegungen einlesen (BVH, glTF) und auf das gemeinsame Skelett übertragen: `motions/<name>.skmo`.
+//! Aufgenommene Bewegungen einlesen (BVH, glTF, FBX) und auf das gemeinsame Skelett übertragen: `motions/<name>.skmo`.
 mod bones;
 mod bvh;
 mod creature;
@@ -68,8 +68,9 @@ fn read(p: &Path, clip: Option<&str>) -> Result<Source> {
         let b = std::fs::read(p).with_context(name)?;
         return bvh::parse(&String::from_utf8_lossy(&b)).with_context(name);
     }
-    ensure!(is(p, "glb") || is(p, "gltf"), "{}: motions come from .bvh, .glb or .gltf", p.display());
-    let d = Doc::open(p)?;
+    let model = skald_read::MODELS.iter().any(|e| is(p, e));
+    ensure!(model, "{}: motions come from .bvh, {}", p.display(), skald_read::endings());
+    let d = skald_read::open(p)?;
     let all = gltf::names(&d);
     ensure!(!all.is_empty(), "{} contains no animations", p.display());
     let i = match clip {
@@ -87,7 +88,12 @@ pub fn run(root: &Workspace, dir: &Path, name: &str, o: &Opts) -> Result<()> {
         return recipe::run(root, dir, &o.file);
     }
     let doc = if is(&o.file, "bvh") { None } else { Some(super::open(o)?) };
+    doc.iter().for_each(tell);
     bring(dir, name, o, doc.as_ref())
+}
+/// Fehlende Bilder kümmern hier niemanden, ausgelassene Animationen schon
+pub fn tell(doc: &Doc) {
+    doc.notes.iter().filter(|n| n.starts_with("Animation")).for_each(|n| println!("  Note: {n}"));
 }
 /// Alle Animationen einer Datei in eine Bibliothek. `doc`: die Datei, außer bei BVH
 pub fn bring(dir: &Path, name: &str, o: &Opts, doc: Option<&Doc>) -> Result<()> {

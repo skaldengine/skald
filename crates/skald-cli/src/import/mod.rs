@@ -1,4 +1,4 @@
-//! `skald import`: glTF-Dateien werden zu Modell, Textursätzen und Materialien im Ordner eines Spiels.
+//! `skald import`: Modelle aus anderen Programmen werden zu Modell, Textursätzen und Materialien im Ordner eines Spiels.
 //! glTF schaut nach +z und zählt grüne Normalen nach oben, Skald nach −z und nach unten. Beides dreht sich hier um.
 mod beast;
 mod clear;
@@ -33,7 +33,7 @@ use std::path::PathBuf;
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// File: .glb or .gltf, a motion as .bvh, or a recipe for motions as .toml
+    /// File: .glb, .gltf or .fbx, a motion as .bvh, or a recipe for motions as .toml
     file: PathBuf,
     /// Name in the game, default is the file name
     #[arg(long)]
@@ -41,7 +41,7 @@ pub struct Opts {
     /// Scale factor, for example 0.01 if the file was made in centimetres
     #[arg(long, default_value_t = 1.0)]
     scale: f32,
-    /// Turn around the vertical axis, in degrees. Default 180: forward is +z in glTF and −z in Skald
+    /// Turn around the vertical axis, in degrees. Default 180: forward is +z in glTF and FBX, and −z in Skald
     #[arg(long, allow_hyphen_values = true)]
     turn: Option<f32>,
     /// Scene in the file, by name. Default is the one the file opens with
@@ -87,7 +87,7 @@ pub fn range(s: &str) -> Result<[f32; 2], String> {
 }
 /// Die Datei mit der Szene, die gewünscht ist
 fn open(o: &Opts) -> Result<Doc> {
-    let mut doc = Doc::open(&o.file)?;
+    let mut doc = skald_read::open(&o.file)?;
     if let Some(s) = &o.scene {
         doc.choose(s)?;
     }
@@ -113,6 +113,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     }
     let doc = open(o)?;
     if doc.nodes().iter().all(|n| n.mesh.is_none()) && !doc.list("animations").is_empty() {
+        motion::tell(&doc);
         return motion::bring(&dir, &name, o, Some(&doc));
     }
     let list = dir.join("materials.toml");

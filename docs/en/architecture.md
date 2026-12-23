@@ -34,7 +34,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 
 Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`, `skald-net` and `skald-sim`, both it and `skald-render` use `skald-land`, and everything may use `skald-work`. `skald-read` uses none of them. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
-Third-party libraries cover the parts that are not specific to this engine: `rapier3d` and `rapier2d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
+Third-party libraries cover the parts that are not specific to this engine: `rapier3d` and `rapier2d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads. `ufbx`, `draco-core` and `basisu` read files of other programs and are part of the tool only.
 
 ## The engine and the games
 
@@ -347,7 +347,7 @@ Source files are looked up in the game folder, then in `cache/art`, then in `ass
 
 ### `.skraw`: source mesh
 
-A simple format for generators. `art/skraw.py` writes it from numpy arrays, `skald import` from glTF files. All numbers are little-endian.
+A simple format for generators. `art/skraw.py` writes it from numpy arrays, `skald import` from models of other programs. All numbers are little-endian.
 
 | Part | Type |
 |---|---|

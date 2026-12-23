@@ -4,7 +4,7 @@
 
 ```sh
 skald import chair.glb
-skald import hero.glb --name knight
+skald import hero.fbx --name knight
 skald import village.glb --scene winter
 ```
 
@@ -12,12 +12,15 @@ skald import village.glb --scene winter
 
 | File | Content |
 |---|---|
-| `.glb`, `.gltf` | glTF 2.0: models, figures, materials, lamps, animations |
+| `.glb`, `.gltf` | glTF 2.0: models, figures, materials, lamps, animations. The best choice if you have one |
+| `.fbx` | The same from Mixamo, Maya, 3ds Max, Blender and shops, any version since FBX 6, see [FBX](#fbx) |
 | `.bvh` | [Recorded motion](motion.md#import) |
 
 Compressed glTF files are fine: `EXT_meshopt_compression` (gltfpack) and `KHR_draco_mesh_compression` are unpacked. The game stores its meshes compressed in its own way, so nothing is gained by it either.
 
 Pictures may be PNG, JPEG, WebP, TGA, BMP, KTX2 (with or without Basis Universal) or DDS (BC1 to BC5, BC7 and uncompressed), inside the model or next to it. They all become PNG in `textures/`. Pictures packed for the graphics card have already lost detail, so take PNG if you can choose. Pictures with light values (BC6H, EXR), cube maps and Photoshop files are refused, and the message says what to save instead.
+
+`.blend`, `.max`, `.ma` and `.usd` files belong to their programs. Export a `.glb` there.
 
 Metres stay metres. glTF looks along +z and Skald along −z, so everything is turned by 180°. For a human or animal skeleton the engine sees from left and right, or from the head, which way it faces.
 
@@ -40,9 +43,35 @@ Metres stay metres. glTF looks along +z and Skald along −z, so everything is t
 
 The import names everything it leaves out.
 
+## FBX
+
+An FBX file says which unit and which axes it uses. The import follows it: everything arrives in metres, y up, facing the same way as a glTF file. If a model still comes out a hundred times too large, the file states the wrong unit, and `--scale 0.01` puts it right.
+
+| In the file | What happens |
+|---|---|
+| Polygons with more than three corners | Cut into triangles |
+| Mirrored and stretched objects, pivots, offsets | Counted into the mesh and the skeleton |
+| Up to eight weights per corner | The pose is computed with all of them, the game keeps the strongest four |
+| Blend shapes | Shapes, called as the slider is called. Steps in between are left out |
+| Animation layers | Mixed, as they are when the file is played |
+| Several takes | One motion each. Empty takes, which some programs add, are skipped |
+| LOD groups | The finest version. Skald makes its own coarser ones |
+| Hidden objects | Left out |
+| NURBS, subdivision, movements from a cache file | Left out, or taken as the coarse mesh |
+
+Pictures inside the file are used. Others are looked for where the file says, then by name next to the file and in `textures/`, `<file>.fbm/`, `../` and `../textures/`, also with another ending. A picture that is missing is named, and the material comes without it. Full paths such as `C:\work\wood.png` point to somebody else's computer, only their last part counts.
+
+Most FBX files know nothing of metalness and roughness. Shininess becomes roughness, metal stays 0 unless the file says otherwise, and transparency is worked out from colour and factor. Materials of Blender, of 3ds Max (Physical, PBR) and of Arnold carry the real values, and those are taken. A bump picture becomes a normal map. Look at the materials after an import from an old file, and set `metal` and `rough` in `materials.toml` where they are wrong.
+
+FBX does not say how bright a lamp is in a unit anybody shares. Lamps from Blender arrive as in Blender, others need a look at `power` in the prefab.
+
+For **Mixamo**, download the figure once with skin and the other animations without. `skald import hero.fbx` makes the character, `skald import walk.fbx --library hero` adds each further motion.
+
 ## Materials
 
 Each material becomes a section in `materials.toml` and, if it has pictures, a set in `textures/`.
+
+The names are those of glTF. Values from an FBX file take the same way.
 
 | glTF | Skald |
 |---|---|

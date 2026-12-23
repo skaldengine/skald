@@ -85,7 +85,7 @@ end)
 
 ## Units and axes
 
-**Metres, not centimetres**, and **y is up**, not z. Forward is −z, right is +x, right-handed. A position from Unreal becomes `[y / 100, z / 100, -x / 100]`. Angles are degrees, `yaw = 0` looks to −z and grows to the left. `skald import` reads glTF, so exported models need nothing.
+**Metres, not centimetres**, and **y is up**, not z. Forward is −z, right is +x, right-handed. A position from Unreal becomes `[y / 100, z / 100, -x / 100]`. Angles are degrees, `yaw = 0` looks to −z and grows to the left. `skald import` converts the units and axes of exported glTF and FBX files by itself.
 
 ## What is missing
 
@@ -94,7 +94,7 @@ Know this before you begin:
 - **Platforms.** Windows, on a graphics card with ray tracing and mesh shaders. No consoles, no phones, no Mac, no VR. Linux compiles but is untested. There are no scalability levels down to old cards.
 - **Networking at the size of Unreal.** [Playing together](networking.md) is built for up to 64 players and has only been tried on one computer. There is no replication graph, and no server that has proved itself with real players.
 - **Material and particle graphs.** Artists who live in the Material Editor or in Niagara will miss them. Materials are keys in TOML, particles are calls in a script.
-- **Fab, Megascans, MetaHuman.** Assets come as glTF, PNG and WAV from wherever you may take them.
+- **Fab, Megascans, MetaHuman.** Assets come as glTF, FBX, PNG and WAV from wherever you may take them. `.uasset` files cannot be read, export them from Unreal first.
 - **Landscape tools.** Terrain comes as model and height map from elsewhere.
 - **Gameplay Ability System, Mass, Geometry Script, PCG graphs.** No counterpart of that size. Rows of a [`[[place]]`](scene-format.md) scatter things.
 - **Blueprints.** People who do not write text at all have the editor for scenes, but not for rules.

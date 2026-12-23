@@ -1,4 +1,4 @@
-//! Eine glTF-Datei im Speicher in Skald-Form bringen: Haut, Skelett, Netz, Materialien.
+//! Eine Datei, die als glTF im Speicher liegt, in Skald-Form bringen: Haut, Skelett, Netz, Materialien.
 use super::{
     Opts,
     beast::Beast,
@@ -36,7 +36,7 @@ pub struct Import {
 pub fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<Import> {
     let nodes = doc.nodes();
     ensure!(nodes.iter().all(|n| n.global.is_finite()), "an object has an impossible position or size");
-    let mut notes = BTreeSet::new();
+    let mut notes = doc.notes.clone();
     note_scenes(doc, &mut notes);
     let skins = Skins::read(doc, &nodes)?;
     let mut rig =

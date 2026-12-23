@@ -73,7 +73,7 @@ cd mygame
 skald play
 ```
 
-`skald import model.glb` brings in your own glTF models, `skald edit` opens the editor, `skald build` makes the finished game. [Getting started](docs/en/getting-started.md) goes on from here.
+`skald import model.glb` brings in your own glTF and FBX models, `skald edit` opens the editor, `skald build` makes the finished game. [Getting started](docs/en/getting-started.md) goes on from here.
 
 **Where `skald` comes from.** From the next version on it is a folder to download and unpack, with everything in it. Until then build it from its sources, with Rust 1.88 or newer and the C++ build tools of Visual Studio:
 

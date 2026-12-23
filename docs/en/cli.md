@@ -29,13 +29,13 @@ Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which
 
 ### `skald import FILE`
 
-Brings a model, a figure or a motion of another program into the game chosen with `--game`: glTF 2.0 (`.glb`, `.gltf`) and `.bvh`. [Models from other programs](importing.md) says what becomes of meshes, skeletons, materials and lamps.
+Brings a model, a figure or a motion of another program into the game chosen with `--game`: glTF 2.0 (`.glb`, `.gltf`), FBX (`.fbx`) and `.bvh`. [Models from other programs](importing.md) says what becomes of meshes, skeletons, materials and lamps.
 
 | Option | Default | |
 |---|---|---|
 | `--name` | file name | Name of the model in the game |
 | `--scale` | 1 | For example 0.01 if the file was made in centimetres |
-| `--turn DEG` | 180 | Turns the model around the vertical axis. glTF looks along +z, Skald along −z. For a human skeleton the engine sees from left and right which way it faces. |
+| `--turn DEG` | 180 | Turns the model around the vertical axis. glTF and FBX look along +z, Skald along −z. For a human skeleton the engine sees from left and right which way it faces. |
 | `--scene NAME` | the first | Scene in the file, if it has several |
 | `--split` | off | One model per object in the file, named after the objects, each standing at its own origin. For sets of rocks or plants. |
 | `--static` | off | Leave out the skeleton. The model keeps the pose of the file. |
