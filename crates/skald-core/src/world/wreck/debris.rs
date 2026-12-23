@@ -4,7 +4,7 @@ use crate::{
     fx::FxDesc,
     phys::RUB,
     scene::{PhysicsDesc, Rng},
-    world::{AudioCmd, World},
+    world::{AudioCmd, Ring, World},
 };
 use glam::Vec3;
 
@@ -88,7 +88,7 @@ impl World {
         if !name.is_empty() {
             let pitch = self.rng.range(b.pitch[0], b.pitch[1]) * (1.25 - 0.25 * s);
             let (vol, range) = (b.vol * (0.35 + 0.65 * s), b.range * (0.6 + 0.4 * s));
-            self.audio.push(AudioCmd::Play { name: name.clone(), pos: Some(pos), vol, pitch, range });
+            self.audio.push(AudioCmd::Play { name: name.clone(), how: Ring::at(pos, vol, pitch, range) });
         }
         let step = (tears.len() / 14).max(1);
         for (at, a) in tears.iter().step_by(step) {

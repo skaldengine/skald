@@ -105,6 +105,11 @@ pub struct Ring {
     /// Erst nach so vielen Sekunden
     pub delay: f32,
 }
+impl Ring {
+    pub fn at(pos: Vec3, vol: f32, pitch: f32, range: f32) -> Self {
+        Self { pos: Some(pos), vol: Some(vol), pitch: Some(pitch), range: Some(range), ..Default::default() }
+    }
+}
 #[derive(Clone, Debug, Serialize)]
 pub enum AudioCmd {
     Play {

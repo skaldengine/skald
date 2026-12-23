@@ -2,7 +2,7 @@
 use crate::{
     fx::{FxDesc, KINDS},
     phys::Contact,
-    world::{AudioCmd, World},
+    world::{AudioCmd, Ring, World},
 };
 use anyhow::{Result, ensure};
 use serde::Deserialize;
@@ -138,7 +138,7 @@ impl World {
                     let size = share.clamp(0.02, 1.0).powf(0.25);
                     let pitch = self.rng.range(r.pitch[0], r.pitch[1]) * (1.35 - 0.35 * size);
                     let (vol, range) = (r.vol * s.powf(0.7) * (0.35 + 0.65 * size), r.range);
-                    self.audio.push(AudioCmd::Play { name: name.clone(), pos: Some(t.pos), vol, pitch, range });
+                    self.audio.push(AudioCmd::Play { name: name.clone(), how: Ring::at(t.pos, vol, pitch, range) });
                 }
                 for f in &r.fx {
                     let n = (f.count as f32 * s * share.clamp(0.1, 1.5)).round() as u32;
