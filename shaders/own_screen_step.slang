@@ -32,6 +32,7 @@ void screen_step(uint2 id) {
     p.sky = z <= 0;
     p.world = world_of(f, p.uv, z);
     p.view = ray_dir(f, p.uv);
+    p.eye = f->cam;
     p.distance = length(p.world - f->cam);
     p.white = pc.expo == nullptr ? 1 : 1 / max(f->exposure * pc.expo[0], 1e-9);
     p.time = f->time;

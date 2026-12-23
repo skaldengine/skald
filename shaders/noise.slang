@@ -42,3 +42,16 @@ float fbm3(float3 p, int o) {
     }
     return s;
 }
+/// Wie fbm3(), nur ohne die Größen unter einem Bildpunkt: An ihre Stelle tritt ihr Mittel. Sonst flimmern sie von
+/// weitem und kosten dort so viel wie nah. foot: Breite eines Bildpunkts, gemessen wie p
+float fbm_seen(float3 p, int o, float foot) {
+    float s = 0, a = .5;
+    for (int i = 0; i < o; i++) {
+        float k = smoothstep(1.1, .45, foot);
+        s += a * (k > 0 ? lerp(.5, vnoise(p), k) : .5);
+        p = p * 2.03 + 17.1;
+        foot *= 2.03;
+        a *= .5;
+    }
+    return s;
+}
