@@ -206,7 +206,6 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     walker(f, "on_ground", |m| m.ground, |m, v| m.ground = v);
     // Durch dünne Böden fallen, solange es gilt
     walker(f, "drop", |m| m.drop, |m, v| m.drop = v);
-    field(f, "gravity", |e| Ok(body(e)?.desc.gravity), |e, v| Ok(body(e)?.desc.gravity = v));
     // Größe des Körpers in Metern, für Ducken
     field(
         f,

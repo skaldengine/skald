@@ -82,6 +82,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "group", "Script", Auto),
     ("entity", "tags", "Script", Words),
     ("entity", "save", "Script", Auto),
+    ("entity", "parts", "Script", Rare),
     ("entity", "boat.size", "Boat", Step(0.01, " m")),
     ("entity", "boat.offset", "Boat", Step(0.01, " m")),
     ("entity", "boat.mass", "Boat", Step(1.0, " kg")),

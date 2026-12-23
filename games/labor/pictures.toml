@@ -404,6 +404,17 @@ target = [-3.3, 0.95, 2.8]
 fov = 40
 
 [[picture]]
+name = "modi_insel"
+scene = "modi"
+at = 2
+[[picture]]
+name = "modi_geteilt"
+scene = "modi"
+at = 1
+eval = """modi.players.join("keys")
+modi.players.join("pad1")"""
+ui = true
+[[picture]]
 name = "spieltest_bridge"
 scene = "spieltest"
 at = 2

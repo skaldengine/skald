@@ -25,7 +25,7 @@ From outside, `--game` takes the path: `skald --game path/to/mygame check`. If t
 
 ### `skald new NAME`
 
-Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small, playable game with terrain, a character, trees, a script, a bot and two reference views. All models and textures are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `platformer`, `topdown`, `strategy`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ### `skald import FILE`
 
@@ -271,6 +271,10 @@ The finished executable starts in full screen. It knows only these arguments and
 ### `skald pack`
 
 `skald pack list FILE` shows what a pack file holds. `skald pack check DIR` reads a finished game completely and reports everything damaged or missing. See [Pack files](shipping.md#pack-files).
+
+### `skald package list|new|add|check`
+
+[Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot, in the game, or in a [workspace](#which-game) for all its games. `skald package add NAME` writes the present version into `game.toml`. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them.
 
 ### `skald text export|import|check|ids`
 

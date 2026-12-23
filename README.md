@@ -30,6 +30,8 @@ Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang an
 
 **Characters.** An animation says where hands, feet and blade are at a few moments. The engine solves the limbs and adds walking, foot placement, breathing, balance, cloth and hit reactions. Motion capture and animations from other programs can be imported, fitted to any body and mixed in; starts, turns and stops are then found in the recordings while playing.
 
+**Any kind of game.** `skald new mygame --kind platformer` makes a small game that is playable at once: first person, from behind, from above, from the side, a strategy map, a puzzle, a story. Their parts are [building blocks](docs/en/building-blocks.md) that work in every game: ways to move, cameras, split screen for up to four, doors, switches, checkpoints, health, waves, score.
+
 **Stories.** Cutscenes, dialogue, quests, a follow camera, sword combat, crowds and flying creatures come as modules for scripts. Three demos show how they are used: *Winterwacht*, a short story with a boss fight, *Weltenflug*, a camera flight through a valley, a village and a castle, and *Klamm*, a complete small game: a walk through a gorge, a passage behind a waterfall and a temple in the mountain, where a boss with two forms and a dragon waits.
 
 ![The castle of Weltenflug on its rock](docs/media/castle.jpg)

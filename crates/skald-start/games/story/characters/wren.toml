@@ -1,0 +1,9 @@
+# The same model with other colours, see `paint` in the scene
+model = "wanderer"
+anims = "wanderer"
+idle = "wait"
+scale = 0.93
+radius = 0.30
+height = 1.8
+weight = 80
+print = [0, 0, 0]

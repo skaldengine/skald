@@ -17,6 +17,7 @@ use crate::files;
 use crate::files::Workspace;
 use anyhow::Result;
 use skald_asset::make;
+use skald_packages::Packages;
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -37,6 +38,7 @@ pub struct Cooker {
     /// Aufbereitetes aus dem Ordner des Spiels. Getrennt, weil zwei Spiele gleiche Namen benutzen dürfen
     own: PathBuf,
     marked: Arc<Mutex<mesh::Marked>>,
+    packs: Packages,
 }
 
 /// Kennung einer Quelldatei: ändert sich, sobald die Datei neu geschrieben wird.
@@ -47,17 +49,22 @@ pub(super) fn stamp(p: &Path) -> Option<String> {
 
 impl Cooker {
     /// `dir` ist der Ordner des Spiels.
-    pub(super) fn new(root: &Workspace, game: &str, dir: &Path) -> Self {
+    pub(super) fn new(root: &Workspace, game: &str, dir: &Path, packs: Packages) -> Self {
         let cooked = root.join("cache/cooked");
         Self {
             game: dir.into(),
             art: root.join("cache/art"),
             basic: root.engine("assets"),
             made: root.join("cache/basis"),
-            own: cooked.join(game),
+            // Auch ein Spiel neben `games/` bekommt seinen Platz darin
+            own: cooked.join(game.trim_start_matches("../")),
             cooked,
             marked: Default::default(),
+            packs,
         }
+    }
+    pub(super) fn repack(&mut self, packs: Packages) {
+        self.packs = packs;
     }
     /// Eine Datei, die im fertigen Spiel nur noch bei den aufbereiteten liegt.
     pub(crate) fn raw_or_cooked(&self, n: &str) -> PathBuf {
@@ -77,18 +84,24 @@ impl Cooker {
         Ok(std::fs::rename(tmp, out)?)
     }
 
-    /// Eine Quelldatei: erst im Spiel, dann in `cache/art`, dann in `assets`. Ohne Treffer der Ort in `cache/art`.
+    /// Eine Quelldatei: erst im Spiel, dann in seinen Paketen, dann in `cache/art`, dann in `assets`.
+    /// Ohne Treffer der Ort in `cache/art`.
     pub fn source(&self, rel: &str) -> PathBuf {
         let art = self.art.join(rel);
-        [&self.game, &self.art, &self.basic, &self.made]
-            .map(|d| d.join(rel))
-            .into_iter()
+        let packs = self.packs.dirs().map(|d| d.join(rel));
+        std::iter::once(self.game.join(rel))
+            .chain(packs)
+            .chain([&self.art, &self.basic, &self.made].map(|d| d.join(rel)))
             .find(|p| files::exists(p))
             .unwrap_or(art)
     }
     /// Wohin Aufbereitetes aus dieser Quelle gehört
-    fn target(&self, src: &Path) -> &Path {
-        if src.starts_with(&self.game) { &self.own } else { &self.cooked }
+    fn target(&self, src: &Path) -> PathBuf {
+        if let Some(p) = self.packs.list.iter().find(|p| src.starts_with(&p.dir)) {
+            // Je Fassung: Zwei Spiele dürfen verschiedene Fassungen desselben Pakets haben
+            return self.cooked.join(format!("package_{}_{}", p.info.name, p.info.version));
+        }
+        if src.starts_with(&self.game) { self.own.clone() } else { self.cooked.clone() }
     }
     pub fn mesh_files(&self, name: &str) -> (PathBuf, PathBuf) {
         // Ein Bruchstück liegt dort, wo sein ganzes Modell liegt

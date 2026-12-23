@@ -11,6 +11,7 @@ mod res;
 mod rubber;
 mod sides;
 mod snapshot;
+mod split;
 mod view;
 mod water;
 mod wide;

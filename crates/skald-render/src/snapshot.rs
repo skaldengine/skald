@@ -11,13 +11,13 @@ pub struct Snapshot {
 }
 impl Renderer {
     pub fn snapshot(&self) -> Result<Snapshot> {
-        let t = self.t.as_ref().context("no frame has been rendered yet")?;
-        let size = t.out[0] as u64 * t.out[1] as u64 * 4;
+        let i = self.picture().context("no frame has been rendered yet")?;
+        let size = i.w() as u64 * i.h() as u64 * 4;
         let buf = self.gpu.buffer("snapshot", size, gpu_location_readback())?;
         let cmd = self.gpu.begin()?;
-        cmd.copy_to_buffer(&t.full.ldr, &buf);
+        cmd.copy_to_buffer(i, &buf);
         self.gpu.submit(cmd, None)?;
-        Ok(Snapshot { buf, size: t.out, value: self.gpu.newest() })
+        Ok(Snapshot { buf, size: [i.w(), i.h()], value: self.gpu.newest() })
     }
 }
 impl Snapshot {

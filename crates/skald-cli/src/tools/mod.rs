@@ -11,6 +11,7 @@ pub mod listen;
 pub mod material;
 pub mod motions;
 pub mod pack;
+pub mod package;
 pub mod playtest;
 pub mod recipe;
 pub mod scene;

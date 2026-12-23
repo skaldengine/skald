@@ -28,6 +28,7 @@ pub struct FxDesc {
     pub life: f32,
     pub gravity: f32,
     pub drag: f32,
+    #[serde(deserialize_with = "super::hue::rgba")]
     pub color: [f32; 4],
     /// Wie stark der Wind mitnimmt
     pub wind: f32,

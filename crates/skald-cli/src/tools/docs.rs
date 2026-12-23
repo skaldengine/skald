@@ -6,6 +6,11 @@ macro_rules! pages { ($($n:literal),*) => { &[$(($n, include_str!(concat!("../..
 /// Die englische Anleitung aus `docs/en`, fest eingebaut
 pub const DOCS: &[(&str, &str)] = pages!(
     "getting-started",
+    "kinds-of-games",
+    "building-blocks",
+    "packages",
+    "from-unity",
+    "from-unreal",
     "agents",
     "editor",
     "seeing",
@@ -51,10 +56,16 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "limitations"
 );
 /// Kurze und frühere Namen
-const ALIAS: [(&str, &str); 20] = [
+const ALIAS: &[(&str, &str)] = &[
     ("particles", "effects"),
     ("fx", "effects"),
     ("start", "getting-started"),
+    ("kinds", "kinds-of-games"),
+    ("blocks", "building-blocks"),
+    ("parts", "building-blocks"),
+    ("package", "packages"),
+    ("unity", "from-unity"),
+    ("unreal", "from-unreal"),
     ("scripts", "scripting"),
     ("formats", "scene-format"),
     ("graphics", "performance"),
@@ -66,7 +77,6 @@ const ALIAS: [(&str, &str); 20] = [
     ("packs", "shipping"),
     ("doctor", "graphics-cards"),
     ("mocap", "motion"),
-    ("moves", "motion"),
     ("help", "topics"),
     ("fsr", "upscaling"),
     ("dlss", "upscaling"),

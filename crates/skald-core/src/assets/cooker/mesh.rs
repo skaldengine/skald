@@ -4,27 +4,27 @@ use crate::files;
 use anyhow::{Context, Result, ensure};
 use skald_asset::{MESH_VERSION, MeshInfo, Model, RawMesh, room};
 use std::{
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
     time::Instant,
 };
 
-/// Materialien des Spiels mit einem Schalter, der beim Aufbereiten zählt. `cutout`: die Textur schneidet sie aus,
-/// `fur`: Haare
+/// Materialien des Spiels und seiner Pakete mit einem Schalter, der beim Aufbereiten zählt. `cutout`: die Textur
+/// schneidet sie aus, `fur`: Haare
 #[derive(Default)]
 pub struct Marked {
     /// Stand der Dateien, aus denen das kommt
-    stand: Vec<Option<String>>,
+    stand: Vec<(PathBuf, Option<String>)>,
     names: [Vec<String>; 2],
 }
-/// Für jedes Modell gefragt, aber nur gelesen, wenn sich eine Datei geändert hat
-fn marked(game: &Path, last: &Mutex<Marked>) -> [Vec<String>; 2] {
-    let all: Vec<_> = files::list(game.join("materials")).into_iter().chain([game.join("materials.toml")]).collect();
-    let stand: Vec<_> = all.iter().map(|f| stamp(f)).collect();
+/// Für jedes Modell gefragt, aber nur gelesen, wenn sich eine Datei geändert hat. Der letzte Ordner geht vor
+fn marked<'a>(dirs: impl Iterator<Item = &'a Path>, last: &Mutex<Marked>) -> [Vec<String>; 2] {
+    let of = |d: &Path| files::list(d.join("materials")).into_iter().chain([d.join("materials.toml")]);
+    let stand: Vec<_> = dirs.flat_map(of).map(|f| (f.clone(), stamp(&f))).collect();
     let mut last = last.lock().unwrap_or_else(PoisonError::into_inner);
     if last.stand != stand {
         let mut t = toml::Table::new();
-        for f in all {
+        for (f, _) in &stand {
             t.extend(files::read_to_string(f).ok().and_then(|s| s.parse::<toml::Table>().ok()).unwrap_or_default());
         }
         let on = |m: &toml::Value, key| m.get(key).and_then(|c| c.as_bool()) == Some(true);
@@ -46,7 +46,8 @@ impl Cooker {
         };
         let mut key = format!("{MESH_VERSION}-{st}");
         let mats = RawMesh::materials(&raw).unwrap_or_default();
-        let [cut, fur] = marked(&self.game, &self.marked)
+        let dirs = self.packs.dirs().chain([self.game.as_path()]);
+        let [cut, fur] = marked(dirs, &self.marked)
             .map(|all| mats.iter().filter(|m| all.contains(m)).cloned().collect::<Vec<_>>());
         if !cut.is_empty() {
             key += &format!("-{}", cut.join(","));

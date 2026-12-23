@@ -30,10 +30,14 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Create a new game in the folder <name>: playable, with terrain, a character, light and a script
+    /// Create a new game in the folder <name>: small, playable, with a bot that plays it. See skald docs kinds-of-games
+    #[command(after_help = format!("Kinds of games:\n{}", new::list()))]
     New {
         /// Name of the new game and its folder: a–z, digits, _ and -
         name: String,
+        /// Which kind of game, see the list below
+        #[arg(long, default_value = skald_start::DEFAULT)]
+        kind: String,
     },
     /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game, or motions (.bvh, .glb)
     Import(import::Opts),
@@ -96,6 +100,9 @@ enum Cmd {
     /// Translate the game: export, import and check the texts of all languages
     #[command(subcommand)]
     Text(tools::text::Cmd),
+    /// Packages: folders with parts, scripts and models that several games use
+    #[command(subcommand)]
+    Package(tools::package::Cmd),
     /// Look into the pack files (.skp) of a finished game
     #[command(subcommand)]
     Pack(tools::pack::Cmd),
@@ -155,8 +162,8 @@ pub fn run() -> Result<()> {
         return net::directory(o);
     }
     let (home, at) = (boot::home()?, std::env::current_dir()?);
-    if let Cmd::New { name } = &c.cmd {
-        return new::create(&at, name);
+    if let Cmd::New { name, kind } = &c.cmd {
+        return new::create(&at, name, kind);
     }
     let named = c.game.as_deref();
     match &c.cmd {
@@ -185,6 +192,10 @@ pub fn run() -> Result<()> {
     // Der laufende Dev-Modus weiß selbst, welches Spiel er zeigt
     if let Cmd::Live(w) = &c.cmd {
         return client::call(&root, here.game().ok(), w);
+    }
+    // Nur `add` braucht ein bestimmtes Spiel
+    if let Cmd::Package(p) = &c.cmd {
+        return tools::package::run(&here, p);
     }
     let (game, validate) = (here.game()?, c.validate);
     match c.cmd {
@@ -251,7 +262,7 @@ pub fn run() -> Result<()> {
         Cmd::Net(c) => net::run(&root, game, c),
         // Kamen oben schon dran
         Cmd::New { .. } | Cmd::Live(_) | Cmd::Docs { .. } | Cmd::Pack(_) | Cmd::Directory(_) => Ok(()),
-        Cmd::Recipe { .. } | Cmd::Example | Cmd::Shaders { .. } => Ok(()),
+        Cmd::Recipe { .. } | Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(&root, game, &o),
         Cmd::Lips { name } => tools::lips(&root, game, &name),
         Cmd::Mcp => mcp::serve(&root, game),

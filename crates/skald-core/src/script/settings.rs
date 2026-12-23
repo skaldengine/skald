@@ -172,6 +172,7 @@ fn keys<M: UserDataMethods<SettingsU>>(m: &mut M) {
         s.actions
             .list
             .iter()
+            .filter(|a| !a.off)
             .map(|a| {
                 let t = lua.create_table()?;
                 set!(t, "name" => &a.name[..], "label" => a.label.get(l), "fixed" => a.fixed);

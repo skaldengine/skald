@@ -7,6 +7,7 @@ use serde::Deserialize;
 #[derive(Clone, Deserialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct TrailDesc {
+    #[serde(deserialize_with = "super::hue::rgba")]
     pub color: [f32; 4],
     pub life: f32,
     /// Ab welchem Teil der Klinge, 0 = am Heft

@@ -45,7 +45,13 @@ impl World {
         (self.cam, self.cut, self.fade) = (old.cam, false, old.fade);
         self.cam.pos += s.shift;
         self.cam.target += s.shift;
-        (self.shake, self.input, self.last_down) = (old.shake, old.input, old.last_down);
+        self.panes = std::mem::take(&mut old.panes);
+        for (c, _) in &mut self.panes.more {
+            (c.pos, c.target) = (c.pos + s.shift, c.target + s.shift);
+        }
+        self.panes.unseen.clear();
+        (self.shake, self.last_down, self.seat_last) = (old.shake, old.last_down, old.seat_last);
+        self.input = std::mem::take(&mut old.input);
         self.lead = old.clock();
         self.moods.inherit(&old.moods);
         if self.scene.weather.is_some() && old.scene.weather.is_some() {

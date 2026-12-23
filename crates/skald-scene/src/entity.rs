@@ -118,6 +118,8 @@ pub struct EntityDesc {
     pub sprite: Option<SpriteDesc>,
     /// Körper in 2D
     pub body: Option<BodyDesc>,
+    /// Bauteile mit ihren Angaben, siehe lua/parts.luau: `parts.door = { move = [0, 3, 0] }`
+    pub parts: serde_json::Map<String, serde_json::Value>,
     /// Für `world:spawn`: gehört zum Spielstand. Was in der Szene steht, merkt sich die Engine ohnehin
     pub save: bool,
 }
@@ -157,6 +159,7 @@ impl Default for EntityDesc {
             rope: None,
             sprite: None,
             body: None,
+            parts: Default::default(),
             save: false,
         }
     }

@@ -1,0 +1,9 @@
+# What `skald new --kind story` makes besides the files in this folder. It is not copied into the game.
+about = "somebody to talk to, choices, a quest, a cutscene, saving"
+models = [
+    "terrain", "mountains", "rock0", "rock1", "rock2", "menhir0", "menhir1", "menhir2", "column", "column_broken",
+    "lintel", "pedestal", "slab", "crystal", "meadow0", "meadow1", "tree0", "tree1", "wanderer",
+]
+textures = ["grass", "earth", "rock", "stone", "moss", "wood", "cloth"]
+sounds = ["wind", "coin", "win"]
+art = ["meadow"]

@@ -48,6 +48,8 @@ pub struct Face {
     full: [bool; 2],
     /// Bild, in dem zuletzt gerechnet wurde
     last: u64,
+    /// Es hatte ein Vorbild im Bild davor
+    known: bool,
     /// Adresse von [`FaceGpu`] in diesem Bild
     pub at: u64,
     /// Summe dieses Bildes, 0 = kein Ziel aktiv
@@ -81,13 +83,16 @@ impl Face {
             pupil: self.look.pupil,
         };
         if let (Some(b), Some(info)) = (&self.buf, &m.info.morph) {
-            let old = self.half;
+            // Derselbe Augenblick noch einmal, aus einer anderen Kamera: Vorbild bleibt das Bild davor
+            let again = self.last == n && self.sum != 0;
+            let old = if again { 1 - self.half } else { self.half };
             self.half = 1 - old;
             let half = |k: usize| b.addr + k as u64 * info.slots as u64 * SLOT;
-            self.full[self.half] = on && self.active(info).next().is_some();
+            self.full[self.half] = again && self.full[self.half] || on && self.active(info).next().is_some();
             g.now = if self.full[self.half] { half(self.half) } else { 0 };
             // Ohne Vorbild steht das Gesicht still, statt aus der Ruhelage hereinzuspringen
-            let known = !fresh && self.last + 1 == n;
+            let known = !fresh && (self.last + 1 == n || again && self.known);
+            self.known = known;
             g.prev = if !known {
                 g.now
             } else if self.full[old] {

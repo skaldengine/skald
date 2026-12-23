@@ -258,7 +258,7 @@ impl Renderer {
             p.lighting.lamps.record(cmd, x.pl, self.n);
             p.indirect.record(cmd, &x, self.n);
         })?;
-        figures::settle(&mut self.res, &skins);
+        figures::settle(&mut self.res, &skins, v.part.is_some_and(|p| p.more));
 
         let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
         let task = Task { things: things.len() as u32, rows, depth, fields };

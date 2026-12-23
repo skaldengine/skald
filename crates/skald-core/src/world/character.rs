@@ -150,6 +150,12 @@ pub struct Char {
     pub want: Vec3,
     pub vel: Vec3,
     pub vy: f32,
+    /// Fallbeschleunigung, m/s²
+    pub gravity: f32,
+    /// Höhe des Umrisses als Anteil: Wer sich duckt, passt unter mehr hindurch
+    pub low: f32,
+    /// Wie schnell sie zu `want` kommt, m/s². Zuerst der Wert aus der Datei
+    pub accel: f32,
     pub yaw: f32,
     /// Blickrichtung, zu der ein Skript sie in diesem Bild dreht
     pub heading: Option<f32>,
@@ -201,6 +207,7 @@ pub struct Mount {
 }
 
 impl Char {
+    pub const GRAVITY: f32 = 19.0;
     /// Nichts mehr halten und auf nichts mehr zielen, was sich bewegt
     pub(super) fn let_go(&mut self) {
         self.pair = 0;

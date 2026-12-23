@@ -25,9 +25,11 @@ struct Look {
     uses: Vec<Use>,
     moss: bool,
 }
-/// Blick, für den geschätzt wird
+/// Blicke, für die geschätzt wird
 pub struct Gaze {
     pub pos: Vec3,
+    /// Weitere Kameras auf einem geteilten Bildschirm
+    more: Vec<Vec3>,
     /// Texturpunkte, die in einem Meter Abstand auf einen Meter gehören
     pub density: f32,
 }
@@ -36,7 +38,16 @@ impl Gaze {
     pub fn new(c: &Camera, height: u32, sharp: f32) -> Self {
         // Beim Hochskalieren liest der Renderer eine Spur schärfer als ein Punkt je Bildpunkt
         let density = height as f32 * 1.2 * sharp / (2.0 * (c.fov.to_radians() * 0.5).tan());
-        Self { pos: c.pos, density }
+        Self { pos: c.pos, more: vec![], density }
+    }
+    /// Dazu die anderen Kameras der Welt
+    pub fn all(self, w: &World) -> Self {
+        Self { more: w.panes.more.iter().map(|m| m.0.pos).collect(), ..self }
+    }
+    /// Die Kamera, die diesem Ort am nächsten ist
+    fn near(&self, p: Vec3) -> Vec3 {
+        let far = |a: &Vec3| a.distance_squared(p);
+        self.more.iter().copied().fold(self.pos, |a, b| if far(&b) < far(&a) { b } else { a })
     }
 }
 
@@ -102,7 +113,8 @@ impl Detail {
         Some(self.sets.iter().cloned().zip(seen).collect())
     }
     fn thing(&mut self, e: &Entity, w: &World, r: &Resources, g: &Gaze) {
-        let d = e.pos.distance(g.pos);
+        let from = g.near(e.pos);
+        let d = e.pos.distance(from);
         if !e.visible || e.far > 0.0 && d > e.far * 1.2 {
             return;
         }
@@ -114,7 +126,7 @@ impl Detail {
         // Weit weg genügt eine Schätzung für das ganze Ding
         let far = d - (m.radius + m.center.length()) * s;
         let whole = e.char.is_some() || far > 60.0;
-        let eye = (e.rot.inverse() * (g.pos - e.pos)) / e.scale;
+        let eye = (e.rot.inverse() * (from - e.pos)) / e.scale;
         let mut done = 0u64;
         for spot in &reach.spots {
             let k = spot.material as usize;
@@ -140,7 +152,7 @@ impl Detail {
     }
     /// Kopien in einem Feld: Der nächste Block zählt für alle
     fn field(&mut self, f: &Field, w: &World, r: &Resources, g: &Gaze) {
-        let d = f.distance(g.pos).max(NEAR);
+        let d = g.more.iter().map(|p| f.distance(*p)).fold(f.distance(g.pos), f32::min).max(NEAR);
         if f.looks.far > 0.0 && d > f.looks.far * 1.2 {
             return;
         }

@@ -20,6 +20,8 @@ skald-render.workspace = true
 skald-sound.workspace = true
 skald-core.workspace = true
 skald-drive.workspace = true
+skald-packages.workspace = true
+skald-start.workspace = true
 skald-matter = { workspace = true, optional = true }
 skald-net.workspace = true
 skald-editor = { workspace = true, optional = true }

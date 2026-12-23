@@ -6,6 +6,7 @@ use super::{
     error::{clean, err},
     files::{self, Read},
     net::SharedNet,
+    parts,
     watch::Watch,
 };
 use crate::{assets::Assets, scene::SceneDesc};
@@ -54,7 +55,8 @@ impl Script {
         }
         TOPICS.iter().try_for_each(|register| register(&lua))?;
         let files = Read::default();
-        files::register(&lua, &a.game, &files)?;
+        files::register(&lua, &a.packs, &files)?;
+        parts::register(&lua, &a.packs)?;
         // Rechnet mit den Funktionen von `math` und `vector` ohne Umweg, siehe `code`. SKALD_JIT=0 zum Vergleichen
         lua.globals().set_safeenv(true);
         lua.set_compiler(code::plain());
@@ -62,7 +64,9 @@ impl Script {
         let watch = Watch::new(&lua);
         let call = watch.call();
         code::chunk(&lua, "skald/prelude.luau", PRELUDE).exec()?;
-        files.borrow_mut().push(a.game.join(file));
+        files.borrow_mut().push(a.packs.path(file));
+        // Schon beim Lesen des Skripts soll parts.of(…) etwas finden
+        parts::wire(&lua, None)?;
         code::chunk(&lua, file, &src).exec()?;
         drop(call);
         let g = lua.globals();
@@ -78,11 +82,13 @@ impl Script {
             files,
             lua: lua.clone(),
         };
+        let call = s.watch.call();
+        parts::wire(&lua, None)?;
         if let Some(st) = f("start")? {
-            let _call = s.watch.call();
             // start() darf wait() benutzen
             g.get::<Function>("go")?.call::<()>(st)?;
         }
+        drop(call);
         Ok(s)
     }
     pub fn tick(&self, w: &Shared) -> Result<()> {
@@ -91,6 +97,7 @@ impl Script {
             let w = w.borrow();
             (w.dt, w.input.dt.min(0.05))
         };
+        parts::wire(&self.lua, None).map_err(clean)?;
         self.advance.call::<()>((dt, real)).map_err(clean)?;
         if let Some(t) = &self.tick {
             t.call::<()>(dt).map_err(clean)?;

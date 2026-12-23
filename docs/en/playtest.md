@@ -71,6 +71,8 @@ The file is optional. Without it, the players follow open [quests](quests.md), t
 hero = "hero"                      # default: hero, held, player, or whoever the camera looks at
 enemies = ["wolf", "boss"]         # names or tags. Whoever hits the hero is added
 reach = 2.4                        # distance for a blow in metres
+aim = "pointer"                    # they aim on the picture with mouse or right stick, hold `attack` and keep away.
+                                   # Default "camera": they turn the camera and strike
 won = "store.finished"             # ends the run as won
 
 [probe]                            # what a person reads off the screen

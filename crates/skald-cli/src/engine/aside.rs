@@ -69,22 +69,31 @@ impl Aside {
 fn before_card(gone: f32, gpu: f32, lead: f32, work: f32) -> f32 {
     2.0 * gpu - gone - lead * 1.1 - work - skald_gpu::SPARE.as_secs_f32() * 1000.0
 }
+/// Ansichten desselben Augenblicks und wo sie auf dem Bildschirm liegen
+struct Shots {
+    views: Vec<View>,
+    rects: Vec<[f32; 4]>,
+}
 /// Zeichnen. Nach einem Schnitt fehlt Geometrie: Einzelbilder fangen noch einmal an, sobald sie da ist
 fn drawn(
     r: &mut Renderer,
-    v: &mut View,
+    s: &mut Shots,
     size: [u32; 2],
     swap: Option<&Swapchain>,
     mut top: Option<&mut dyn Overlay>,
 ) -> Result<bool> {
-    let mut out = r.render_with(v, size, swap, again(&mut top));
+    let mut once = |r: &mut Renderer, s: &mut Shots| match &mut s.views[..] {
+        [v] => r.render_with(v, size, swap, again(&mut top)),
+        all => r.render_split(all, &s.rects, size, swap, again(&mut top)),
+    };
+    let mut out = once(r, s);
     for _ in 0..4 {
-        if out.is_err() || !v.cut || !r.filled {
+        if out.is_err() || !s.views.iter().any(|v| v.cut) || !r.filled {
             break;
         }
-        v.stamps.clear();
+        s.views.iter_mut().for_each(|v| v.stamps.clear());
         r.once_more();
-        out = r.render_with(v, size, swap, again(&mut top));
+        out = once(r, s);
     }
     out
 }
@@ -121,10 +130,10 @@ impl Engine {
     pub(super) fn stale(&mut self) -> bool {
         std::mem::take(&mut self.aside.stale)
     }
-    /// Zeichnen, hier oder nebenher
+    /// Zeichnen, hier oder nebenher. Mehr als eine Ansicht: ein geteilter Bildschirm
     pub(super) fn render(
         &mut self,
-        mut v: View,
+        views: Vec<View>,
         swap: Option<&Swapchain>,
         top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
@@ -134,14 +143,19 @@ impl Engine {
                 f(t);
             }
         };
-        let spare = self.game.world.borrow().spare.clone();
+        let (spare, rects) = {
+            let w = self.game.world.borrow();
+            (w.spare.clone(), w.panes.layout.rects(views.len()))
+        };
+        let mut s = Shots { views, rects };
         let window = self.aside.window.take().filter(|_| top.is_none());
         let Some(window) = window else {
             self.aside.parts.clear();
             self.aside.spent = [0.0; 3];
-            let r = drawn(&mut self.r, &mut v, size, swap, top);
+            let r = drawn(&mut self.r, &mut s, size, swap, top);
+            let v = &mut s.views[0];
             self.flat = v.flat.take().map(|f| (v.cam, f));
-            spare.give(v.instances);
+            spare.give(std::mem::take(&mut v.instances));
             tell();
             self.snapped();
             return r;
@@ -150,12 +164,13 @@ impl Engine {
         let (out, gpu) = (self.aside.drawn.clone(), self.gpu.clone());
         self.r.lend(move |r| {
             skald_work::begin_as("picture", Clock::Wall);
-            let result = drawn(r, &mut v, size, Some(&window), None);
+            let result = drawn(r, &mut s, size, Some(&window), None);
             tell();
             // Auch das Aufräumen gehört hierher
+            let v = &mut s.views[0];
             spare.give(std::mem::take(&mut v.instances));
             let flat = v.flat.take().map(|f| (v.cam, f));
-            drop((v, window));
+            drop((s, window));
             let waited = gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
             let parts = skald_work::end();
             // Das nächste Bild müsste ohnehin so lange warten, hier erfährt man nebenbei, wann die Karte so weit ist

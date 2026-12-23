@@ -112,7 +112,7 @@ impl Game {
     /// Ein Bild weiter. `out` ist die Bildgröße für die Oberfläche.
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
         let input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
-        self.replay.frames.push(input);
+        self.replay.frames.push(input.clone());
         if self.net.as_ref().is_some_and(|n| n.borrow().awake && n.borrow().rules.roll()) {
             return self.roll(a, input, out);
         }
@@ -121,6 +121,7 @@ impl Game {
             let mut w = self.world.borrow_mut();
             w.begin(input);
             w.ui.begin(out);
+            w.pane_lines();
         }
         let net = self.net.clone().filter(|n| self.awake(n));
         {

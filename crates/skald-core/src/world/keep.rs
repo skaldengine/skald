@@ -84,7 +84,7 @@ impl World {
         match &self.base {
             Some(_) => p,
             None if self.blind && !self.seen => p + glam::Vec3::Y * 1e5,
-            None => self.cam.pos,
+            None => self.eye_near(p),
         }
     }
     pub fn keep(&self) -> Kept {

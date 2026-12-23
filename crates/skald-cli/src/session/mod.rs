@@ -211,7 +211,7 @@ impl Session {
                 std::thread::sleep(Duration::from_secs_f32(i.dt * k as f32).saturating_sub(begin.elapsed()));
                 self.last = Instant::now();
             }
-            self.step(i);
+            self.step(i.clone());
             if let Some(e) = &self.error {
                 anyhow::bail!("{e}");
             }

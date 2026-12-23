@@ -54,14 +54,16 @@ impl World {
             backdrop: self.desk.backdrop,
             ..Default::default()
         };
-        self.ui.hand_over(&mut v);
+        self.ui.hand_over(&mut v, self.pane(self.panes.now));
         v
     }
     /// Kamera mit dem Wackeln von `cam:shake`
     pub(super) fn shaken(&self) -> Camera {
         let mut cam = self.cam;
-        cam.focus = self.focus();
-        cam.fov = self.desk.fov(cam.fov);
+        if self.panes.now == 0 {
+            cam.focus = self.focus();
+        }
+        cam.fov = self.pane_fov(self.panes.now, self.desk.fov(cam.fov));
         let shake = self.shake * self.desk.settings.shake().sqrt();
         if shake > 0.0 {
             let (t, a) = (self.time * 31.0 + self.shake * 9.0, shake * shake);

@@ -53,6 +53,12 @@ impl Renderer {
         }
         Ok(())
     }
+    /// Noch einmal alle Schritte für 3D, für eine weitere Kamera. Ihre Shader sind schon übersetzt
+    pub(crate) fn one_more(&mut self) -> Result<Solid> {
+        let p = solid(&self.gpu, &mut self.pipelines)?;
+        self.pipelines.refresh()?;
+        Ok(Solid(Some(Box::new(p))))
+    }
     fn set_3d(&mut self, p: Passes) {
         self.upscalers = p.upscale.list(&self.gpu);
         self.passes.0 = Some(Box::new(p));
@@ -133,7 +139,7 @@ impl Renderer {
     /// Das fertige Bild, bis zum nächsten Zeichnen
     pub fn picture(&self) -> Option<&Image> {
         match &self.t {
-            Some(t) => Some(&t.full.ldr),
+            Some(t) => self.split.whole.as_ref().or(Some(&t.full.ldr)),
             None => self.flat.as_ref().and_then(|f| f.picture()),
         }
     }

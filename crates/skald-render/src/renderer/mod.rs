@@ -1,4 +1,4 @@
-//! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
+//! Der Renderer von außen: anlegen und ein Bild rendern. Ausgelesen wird es in `wide.rs`.
 mod size;
 
 use crate::{
@@ -33,7 +33,9 @@ pub struct Renderer {
     pub(crate) flat: Option<Box<Flat>>,
     pub(crate) t: Option<Targets>,
     /// Bilder für eine andere Renderauflösung, die gerade entstehen
-    coming: Option<JoinHandle<Result<Inner>>>,
+    pub(crate) coming: Option<JoinHandle<Result<Inner>>>,
+    /// Geteilter Bildschirm, siehe `split.rs`
+    pub(crate) split: crate::split::Split,
     /// Spuren im Schnee beim nächsten Bild vergessen
     pub trail_fresh: bool,
     pub blue_noise: u32,
@@ -89,6 +91,7 @@ impl Renderer {
             hdr: None,
             t: None,
             coming: None,
+            split: Default::default(),
             trail_fresh: true,
             _noise: noise(gpu)?,
             blue_noise: 0,
@@ -129,61 +132,65 @@ impl Renderer {
         mut top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
         if v.flat.is_some() {
+            self.whole_again();
             return self.render_flat(v, out, swap, top);
         }
         self.ready_3d()?;
+        self.whole_again();
+        self.hdr = swap.and_then(|s| s.hdr);
+        // Im Fenster nur, wenn es zwei Bilder nacheinander zeigen kann
+        let twice = self.upscaling.frames > 0 && top.is_none() && swap.is_none_or(|s| s.shows_twice());
+        let mut cmd = self.compose(v, out, swap.is_some(), twice)?;
+        if let Some(t) = &mut top {
+            t.draw(&mut cmd, self.picture().context("there are no render targets")?)?;
+        }
+        self.n += 1;
+        let stale = self.present(cmd, swap, top.as_deref())?;
+        self.complete(1)?;
+        Ok(stale)
+    }
+    /// Alles für ein Bild vorbereiten und aufnehmen. `live`: Es geht in ein Fenster, `twice`: mit errechnetem Bild davor
+    pub(crate) fn compose(&mut self, v: &View, out: [u32; 2], live: bool, twice: bool) -> Result<Cmd> {
         if let Some(f) = &mut self.flat {
             f.rest();
         }
         let ready = skald_work::enter("prepare");
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, v)?;
-        self.hdr = swap.and_then(|s| s.hdr);
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.passes.contact.prepare(&self.gpu, &v.env)?;
-        self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
-        // Im Fenster nur, wenn es zwei Bilder nacheinander zeigen kann
-        self.generate(self.upscaling.frames > 0 && top.is_none() && swap.is_none_or(|s| s.shows_twice()))?;
+        self.resize(out, self.passes.water.is_wet(), live)?;
+        self.generate(twice)?;
         let wish = Wish { quality: self.quality, look: self.look, out };
-        self.passes.fit(&self.gpu, v, &wish, self.n, swap.is_some())?;
+        self.passes.fit(&self.gpu, v, &wish, self.n, live)?;
         if let Some(t) = &self.t {
-            self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), swap.is_some())?;
+            self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), live)?;
         }
         drop(ready);
         let mut cmd = {
             part!("wait for the card");
             self.gpu.begin()?
         };
-        {
-            part!("record");
-            self.record(&mut cmd, v)?;
-        }
-        if let Some(t) = &mut top {
-            t.draw(&mut cmd, &self.t.as_ref().context("there are no render targets")?.full.ldr)?;
-        }
-        self.n += 1;
+        part!("record");
+        self.record(&mut cmd, v)?;
         self.clock += 1;
-        let stale = self.hand_over(cmd, swap, top.as_deref())?;
-        if !self.live {
-            self.complete()?;
-        }
-        Ok(stale)
-    }
-
-    /// Abschicken und zeigen. Rückgabe: Fenster muss neu angelegt werden.
-    fn hand_over(&mut self, cmd: Cmd, swap: Option<&Swapchain>, top: Option<&dyn Overlay>) -> Result<bool> {
         if std::mem::take(&mut self.passes.upscale.news) {
             self.upscalers = self.passes.upscale.list(&self.gpu);
         }
+        Ok(cmd)
+    }
+    /// Abschicken und zeigen. Rückgabe: Fenster muss neu angelegt werden.
+    pub(crate) fn present(&self, cmd: Cmd, swap: Option<&Swapchain>, top: Option<&dyn Overlay>) -> Result<bool> {
         let Some(s) = swap else {
             part!("submit");
             return self.gpu.submit(cmd, None);
         };
         // Erst das errechnete Bild von davor, dann das gezeichnete
         let full = &self.t.as_ref().context("there are no render targets")?.full;
-        let mid = full.between.as_ref().filter(|_| self.passes.framegen.made).map(|b| &b.mid);
+        let made = self.passes.framegen.made && !self.is_split();
+        let mid = full.between.as_ref().filter(|_| made).map(|b| &b.mid);
         let mut shots = vec![];
-        let last = top.and_then(|t| t.shown()).unwrap_or(&full.ldr);
+        let last = top.and_then(|t| t.shown()).or(self.picture()).unwrap_or(&full.ldr);
         for img in mid.into_iter().chain([last]) {
             let Some(shot) = s.acquire()? else {
                 // Was schon geholt ist, gibt das neue Fenster zurück
@@ -197,24 +204,35 @@ impl Renderer {
         self.gpu.submit(cmd, Some((s, &shots)))
     }
 
-    /// Alles holen, was das letzte Bild vermisst hat
-    fn complete(&mut self) -> Result<()> {
+    /// Alles holen, was die letzten `count` Bilder vermisst haben, je Kamera eines. Im laufenden Spiel wartet niemand
+    pub(crate) fn complete(&mut self, count: usize) -> Result<()> {
+        if self.live {
+            return Ok(());
+        }
         self.gpu.wait_submitted()?;
-        self.res.stream.answers(self.passes.geometry.sieve.answers(self.clock - 1), self.clock);
-        self.filled = self.res.stream_all(self.clock)?;
+        self.filled = false;
+        for k in 0..count {
+            self.exchange(k);
+            let n = self.clock - (count - k) as u64;
+            self.res.stream.answers(self.passes.geometry.sieve.answers(n), self.clock);
+            self.exchange(k);
+            self.filled |= self.res.stream_all(self.clock)?;
+        }
         Ok(())
     }
 
     /// Die Welt liegt ab jetzt um `by` verschoben. Alles, was sich der Renderer über Orte gemerkt hat, zieht mit um:
     /// Das nächste Bild schließt ohne Schnitt an.
     pub fn shift(&mut self, by: Vec3) {
-        self.last.vp *= Mat4::from_translation(-by);
-        self.last.inv = Mat4::from_translation(by) * self.last.inv;
-        self.last.cam += by;
+        self.each_pane(|r| {
+            r.last.vp *= Mat4::from_translation(-by);
+            r.last.inv = Mat4::from_translation(by) * r.last.inv;
+            r.last.cam += by;
+            if r.is_3d() {
+                r.passes.shift(by);
+            }
+        });
         self.origin += by;
-        if self.is_3d() {
-            self.passes.shift(by);
-        }
         self.res.shift_skinned(by);
     }
     /// Diese Gewässer gelten bald, siehe `View::water`
@@ -226,10 +244,12 @@ impl Renderer {
     /// Neue Szene mit einem Schnitt
     pub fn restart(&mut self) {
         self.origin = Vec3::ZERO;
-        self.trail_fresh = true;
-        if self.is_3d() {
-            self.passes.indirect.forget();
-        }
+        self.each_pane(|r| {
+            r.trail_fresh = true;
+            if r.is_3d() {
+                r.passes.indirect.forget();
+            }
+        });
     }
 
     /// Antwort auf `EditView::pick`, einmal abzuholen

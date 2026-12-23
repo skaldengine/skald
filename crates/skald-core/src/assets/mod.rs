@@ -81,10 +81,16 @@ impl DerefMut for Assets {
 impl Assets {
     pub fn open(root: &Workspace, game: &str) -> Result<Self> {
         let folder = Folder::open(root, game)?;
-        let cook = Cooker::new(root, game, &folder.game);
+        let cook = Cooker::new(root, game, &folder.game, folder.packs.clone());
         // Im fertigen Spiel gibt es keine Rohdateien, dort liegt alles aufbereitet
         let h = cook.raw_or_cooked(&folder.info.height);
-        let height = if files::exists(&h) { Some(Arc::new(Height::load(&h)?)) } else { None };
+        let height = if folder.info.height == "none" {
+            Some(Arc::new(Height::none()))
+        } else if files::exists(&h) {
+            Some(Arc::new(Height::load(&h)?))
+        } else {
+            None
+        };
         let f = cook.raw_or_cooked("font.json");
         let font = Font::parse(&files::read_to_string(&f)?)?;
         let libs = Libs::new(&cook, &folder.game);
@@ -130,8 +136,8 @@ impl Assets {
         let game = root.game("bare");
         std::fs::create_dir_all(&game).unwrap();
         std::fs::write(game.join("materials.toml"), "").unwrap();
-        let cook = Cooker::new(&root, "bare", &game);
         let folder = Folder::with(&root, &game, toml::from_str("title = 'bare'\nstart = 'bare'").unwrap());
+        let cook = Cooker::new(&root, "bare", &game, folder.packs.clone());
         let font = Font::parse(r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#).unwrap();
         Self {
             libs: Libs::new(&cook, &game),
@@ -151,11 +157,20 @@ impl Assets {
     }
     /// Eigene Höhenkarte einer Szene
     pub fn height_map(&self, n: &str) -> Result<Arc<Height>> {
+        if n == "none" {
+            return Ok(Arc::new(Height::none()));
+        }
         let p = self.cook.raw_or_cooked(n);
         ensure!(files::exists(&p), "the height map {n} is missing in {}", self.game.display());
         Ok(Arc::new(Height::load(&p)?))
     }
 
+    /// `game.toml` neu lesen, samt den Paketen, die sie nennt
+    pub fn reread(&mut self) -> Result<()> {
+        self.folder.reread()?;
+        self.cook.repack(self.folder.packs.clone());
+        Ok(())
+    }
     pub fn characters(&self) -> Result<Vec<String>> {
         Ok(self.list("characters", "toml"))
     }
@@ -167,9 +182,11 @@ impl Assets {
         self.cook.set(name)
     }
     /// Klänge: roh oder aus dem fertigen Spiel
-    pub fn sounds(&self) -> [PathBuf; 5] {
+    pub fn sounds(&self) -> Vec<PathBuf> {
         let [game, art, cooked] = [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"));
-        [game, art, cooked, self.game.join("speech"), self.cook.cooked.join("speech")]
+        let packs = self.packs.dirs().map(|d| d.join("sounds"));
+        let speech = [self.game.join("speech"), self.cook.cooked.join("speech")];
+        std::iter::once(game).chain(packs).chain([art, cooked]).chain(speech).collect()
     }
 
     /// Klang und Staub beim Aufprall, `impacts.toml` ist freiwillig
@@ -184,11 +201,24 @@ impl Assets {
 
     /// Aus `materials.toml` und allen Dateien in `materials/`
     pub fn materials(&self) -> Result<Vec<(String, MaterialDesc)>> {
-        let mut all: BTreeMap<String, MaterialDesc> = match self.has("materials.toml") || !self.is_flat_game() {
-            true => self.toml("materials.toml")?,
-            // Ein 2D-Spiel braucht keine
-            false => BTreeMap::new(),
-        };
+        let mut all: BTreeMap<String, MaterialDesc> = Default::default();
+        // Zuerst die Pakete, dann überschreibt das Spiel, was es selbst haben will
+        for p in self.packs.list.iter() {
+            let f = p.dir.join("materials.toml");
+            if !files::exists(&f) {
+                continue;
+            }
+            let own: BTreeMap<String, MaterialDesc> =
+                toml::from_str(&files::read_to_string(&f)?).with_context(|| format!("error in {}", f.display()))?;
+            for (n, m) in own {
+                let twice = all.insert(n.clone(), m).is_some();
+                ensure!(!twice, "{}: the material '{n}' already exists in another package", f.display());
+            }
+        }
+        // Ein 2D-Spiel braucht keine
+        if self.has("materials.toml") || !self.is_flat_game() {
+            all.extend(self.toml::<BTreeMap<String, MaterialDesc>>("materials.toml")?);
+        }
         for f in self.list("materials", "toml") {
             let f = format!("materials/{f}.toml");
             for (n, m) in self.toml::<BTreeMap<String, MaterialDesc>>(&f)? {

@@ -176,10 +176,14 @@ pub fn faces(cmd: &Cmd, res: &mut Resources, skins: &Skins, n: u64) {
     }
 }
 
-/// Nach dem Bau der Raytracing-Netze: Haltung merken, für Bewegung im nächsten Bild.
-pub fn settle(res: &mut Resources, skins: &Skins) {
+/// Nach dem Bau der Raytracing-Netze: Haltung merken, für Bewegung im nächsten Bild. `more`: Derselbe Augenblick wird
+/// noch einmal gezeichnet
+pub fn settle(res: &mut Resources, skins: &Skins, more: bool) {
     for (s, p) in skins.iter().filter(|(_, p)| p.build) {
         res.skinned[*s as usize].built[p.near as usize] = true;
+    }
+    if more {
+        return;
     }
     for s in &mut res.skinned {
         s.prev.clone_from(&s.bones);

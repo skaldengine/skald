@@ -12,10 +12,10 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/vibec-studios/skald"
 URL = "https://vibec-studios.github.io/skald/"
 NAV = [
-    ("Begin", ["getting-started", "agents", "seeing", "cli"]),
+    ("Begin", ["getting-started", "kinds-of-games", "agents", "seeing", "cli", "from-unity", "from-unreal"]),
     ("Make a game", [
-        "editor", "scene-format", "2d", "lights", "picture", "effects", "scripting", "physics", "sound", "materials",
-        "weather", "cutscenes", "settings", "testing", "playtest", "shipping",
+        "building-blocks", "editor", "scene-format", "2d", "lights", "picture", "effects", "scripting", "physics",
+        "sound", "materials", "weather", "cutscenes", "packages", "settings", "testing", "playtest", "shipping",
     ]),
     ("Bring it to life", ["ai", "traversal", "animation", "motion", "moves", "beasts", "faces"]),
     ("Competitive games", ["weapons", "abilities", "matches"]),

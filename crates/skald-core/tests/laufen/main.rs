@@ -216,3 +216,18 @@ fn rubble_never_traps() {
     let want: Vec<_> = l.film[..42].to_vec();
     assert_eq!(again.film, want);
 }
+
+/// Zwischen zwei Wänden, unter denen man nur geduckt hindurchkommt: Wer sich dort aufrichtet und gegen eine läuft,
+/// bekommt die Hilfe aus Löchern. Geduckt darf sie ihn nicht festhalten
+#[test]
+fn ducking_leads_out_from_between_low_walls() {
+    let wall = |z| quader([0.0, 2.64, z], [2.0, 1.44, 0.15]);
+    let side = |x| quader([x, 2.0, 0.0], [0.15, 2.0, 4.0]);
+    let mut l = Lauf::new("geduckt", [0.0, 0.0, 0.0], &[wall(-0.5), wall(0.5), side(-1.0), side(1.0)]);
+    l.walk(0.0, 0.0, 0.3);
+    let held = l.walk(0.0, 2.0, 1.2);
+    assert!(held.pos.z.abs() < 0.2, "{held:?}");
+    l.eval("held.low = 0.6");
+    let out = l.walk(0.0, -2.0, 1.5);
+    assert!(out.pos.z < -1.5, "{out:?}");
+}

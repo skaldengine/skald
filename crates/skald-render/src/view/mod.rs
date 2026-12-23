@@ -83,4 +83,16 @@ pub struct View {
     pub rubber: Option<Arc<RwLock<Rubber>>>,
     /// Eine 2D-Szene: Dann zählt nur das hier, dazu Zeit, Oberfläche und Blende. Von den Schritten für 3D läuft keiner
     pub flat: Option<Box<FlatView>>,
+    /// Dieses Bild ist ein Teil des Bildschirms
+    pub part: Option<Part>,
+}
+/// Ein Bild auf einem geteilten Bildschirm
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Part {
+    pub at: [u32; 2],
+    pub size: [u32; 2],
+    /// Größe des ganzen Bildschirms
+    pub whole: [u32; 2],
+    /// Es folgen noch andere Bilder desselben Augenblicks
+    pub more: bool,
 }

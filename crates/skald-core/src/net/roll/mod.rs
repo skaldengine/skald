@@ -204,7 +204,7 @@ impl Net {
     /// Eigene Eingabe für den nächsten Schritt
     pub fn press_step(&mut self, input: &Input, w: &World) {
         let (rate, delay) = (self.rules.desc.tick as f32, self.rules.desc.delay);
-        let mut i = *input;
+        let mut i = input.clone();
         if w.desk.seized {
             (i.mv, i.look, i.down) = Default::default();
         }

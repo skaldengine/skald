@@ -3,6 +3,7 @@
 mod again;
 mod bolt;
 mod burst;
+mod hue;
 mod ribbon;
 mod ring;
 mod source;

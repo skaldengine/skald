@@ -1,6 +1,6 @@
 //! Festkörper der Dinge: ein- und ausschalten, mit ihrem Ding umziehen.
 use super::{Body, World};
-use crate::scene::ColliderDesc;
+use crate::{assets::Height, scene::ColliderDesc};
 use anyhow::{Result, ensure};
 use glam::Vec3;
 use std::sync::Arc;
@@ -8,7 +8,8 @@ use std::sync::Arc;
 impl World {
     /// Gelände unter lose Teile legen
     pub fn tiles(&mut self) {
-        if let Some(h) = &self.height {
+        let h = self.height.as_deref().unwrap_or(Height::flat());
+        if !h.is_none() {
             self.phys.tiles(h, self.dt);
         }
     }

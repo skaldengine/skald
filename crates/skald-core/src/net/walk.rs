@@ -130,7 +130,7 @@ impl Net {
         if w.dt <= 0.0 {
             return;
         }
-        let mut input = w.input;
+        let mut input = w.input.clone();
         if w.desk.seized {
             (input.mv, input.look, input.down) = Default::default();
         }

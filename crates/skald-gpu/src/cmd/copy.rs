@@ -59,6 +59,10 @@ impl Cmd {
         unsafe { self.gpu.dev.cmd_clear_color_image(self.raw(), img.raw, to, &zero, &[all]) }
     }
     pub fn blit(&self, src: &Image, dst: &Image) {
+        self.blit_to(src, dst, [0, 0], [dst.w(), dst.h()]);
+    }
+    /// In ein Rechteck von `dst`
+    pub fn blit_to(&self, src: &Image, dst: &Image, at: [u32; 2], size: [u32; 2]) {
         self.using(src, Use::CopySrc);
         self.using(dst, Use::CopyDst);
         let sub = |i: &Image| vk::ImageSubresourceLayers {
@@ -67,7 +71,7 @@ impl Cmd {
             base_array_layer: 0,
             layer_count: 1,
         };
-        let ext = |i: &Image| [vk::Offset3D::default(), vk::Offset3D { x: i.w() as i32, y: i.h() as i32, z: 1 }];
+        let corner = |x: u32, y: u32, z: i32| vk::Offset3D { x: x as i32, y: y as i32, z };
         unsafe {
             self.gpu.dev.cmd_blit_image(
                 self.raw(),
@@ -77,9 +81,9 @@ impl Cmd {
                 vk::ImageLayout::TRANSFER_DST_OPTIMAL,
                 &[vk::ImageBlit {
                     src_subresource: sub(src),
-                    src_offsets: ext(src),
+                    src_offsets: [corner(0, 0, 0), corner(src.w(), src.h(), 1)],
                     dst_subresource: sub(dst),
-                    dst_offsets: ext(dst),
+                    dst_offsets: [corner(at[0], at[1], 0), corner(at[0] + size[0], at[1] + size[1], 1)],
                 }],
                 vk::Filter::LINEAR,
             )

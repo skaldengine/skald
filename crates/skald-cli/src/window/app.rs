@@ -250,7 +250,7 @@ impl App {
         let t = Instant::now();
         if !hidden {
             if let Some(State::Running(s)) = &mut self.state {
-                s.play(i);
+                s.play(i.clone());
             }
             self.fit()?;
         }

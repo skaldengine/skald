@@ -175,7 +175,7 @@ fn play(
         cover.press(input.down, &g.replay.actions);
         g.world.borrow_mut().witness = Some(vec![]);
         let t = Instant::now();
-        g.tick(a, input, [1920, 1080])?;
+        g.tick(a, input.clone(), [1920, 1080])?;
         cost(t.elapsed().as_secs_f32() * 1000.0, s);
         g.world.borrow_mut().audio.clear();
         let w = g.world.borrow();

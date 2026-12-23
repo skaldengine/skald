@@ -35,9 +35,17 @@ impl fmt::Display for Art {
     }
 }
 
+/// Weg innerhalb eines Pakets, ohne dessen Namen
+fn inner(p: &Path) -> &Path {
+    let mut c = p.components();
+    c.next();
+    c.as_path()
+}
+
 pub struct Files {
-    /// Ordner des Spiels
+    /// Ordner des Spiels, und der mit den Paketen aller Spiele
     game: PathBuf,
+    packages: PathBuf,
     changed: Receiver<PathBuf>,
     _watch: notify::RecommendedWatcher,
     /// Geänderte Dateien, die noch zur Ruhe kommen
@@ -55,6 +63,10 @@ impl Files {
             }
         })?;
         w.watch(&game, RecursiveMode::Recursive).with_context(|| format!("{} is missing", game.display()))?;
+        let packages = root.join("packages");
+        if !root.is_single() && packages.exists() {
+            w.watch(&packages, RecursiveMode::Recursive)?;
+        }
         w.watch(&root.engine("shaders"), RecursiveMode::NonRecursive)?;
         // Der gemeinsame Vorrat eines Arbeitsordners
         for d in ["models", "textures", "sounds", "motions"].iter().filter(|_| !root.is_single()) {
@@ -62,7 +74,7 @@ impl Files {
             std::fs::create_dir_all(&d)?;
             w.watch(&d, RecursiveMode::NonRecursive)?;
         }
-        Ok(Self { game, changed, _watch: w, open: BTreeMap::new() })
+        Ok(Self { game, packages, changed, _watch: w, open: BTreeMap::new() })
     }
     pub fn collect(&mut self) {
         while let Ok(p) = self.changed.try_recv() {
@@ -100,10 +112,12 @@ impl Files {
     pub fn kind(&self, p: &Path) -> Option<Kind> {
         let ext = p.extension()?.to_str()?;
         let stem = p.file_stem()?.to_str()?.to_string();
-        if let Ok(r) = p.strip_prefix(&self.game) {
-            if !Workspace::is_source(&self.game, p) {
-                return None;
-            }
+        if p.starts_with(&self.game) && !Workspace::is_source(&self.game, p) {
+            return None;
+        }
+        // Was in einem Paket liegt, wirkt wie dieselbe Datei im Spiel
+        let own = p.strip_prefix(&self.game).ok().map(|r| r.strip_prefix("packages").map_or(r, inner));
+        if let Some(r) = own.or_else(|| p.strip_prefix(&self.packages).ok().map(inner)) {
             let top = r.components().next()?.as_os_str().to_str()?;
             return match (top, ext) {
                 ("materials.toml", _) | ("materials", "toml") => Some(Kind::Materials),

@@ -12,7 +12,7 @@ cargo build --release            # target/release/skald
 cargo test --release --workspace # unit tests, no GPU needed
 ```
 
-`skald new mygame` creates a playable game that needs nothing else. The demo games `winterwacht`, `weltenflug` and `klamm` need their models, textures and sounds, see `docs/en/demos.md`. If those are missing, work with a game from `skald new`. There is no default game: pass `--game NAME`, or stand in the folder of the game.
+`skald new mygame --kind <kind>` creates a playable game that needs nothing else, see `docs/en/kinds-of-games.md`. The demo games `winterwacht`, `weltenflug` and `klamm` need their models, textures and sounds, see `docs/en/demos.md`. If those are missing, work with a game from `skald new`. There is no default game: pass `--game NAME`, or stand in the folder of the game.
 
 ## The loop
 
@@ -77,7 +77,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 |---|---|
 | `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `effects/`, `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
-| `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse`, `ai`, `drive`, `race`, for 2D `platformer`, `topdown` |
+| `crates/skald-core/lua/` | Luau modules: building blocks for any game (`skald/player`, `move`, `view`, `parts`, `health`, `spawn`, `phase`, `score`, `grid`, `players`, … see `docs/en/building-blocks.md`), then `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse`, `ai`, `drive`, `race`, for 2D `platformer`, `topdown` |
 | `crates/skald-2d/`, `crates/skald-core/src/flat/`, `skald-render/src/frame/flat/` | 2D scenes (`[canvas]`): data and rules, world side, frame. `docs/en/2d.md`. Their pictures come from `scripts/flat_art/` |
 | `crates/skald-nav/`, `crates/skald-core/src/ai/` | Navigation mesh and avoidance; walking, senses, doors |
 | `crates/skald-drive/`, `crates/skald-core/src/cars/` | Physics of cars, tracks, drivers without the engine; cars in the world |
@@ -90,7 +90,8 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-net/`, `crates/skald-core/src/net/` | Connections, snapshots, rollback; what is shared, prediction. `net.toml` of a game, module `skald/net` |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. `workspace.rs`: where the engine is and where the user works, never build such a path yourself |
 | `crates/skald-cli/src/commands/` | All live commands, one file each, listed in `mod.rs` |
-| `crates/skald-cli/template/`, `src/new/`, `src/import/` | `skald new` and `skald import` |
+| `crates/skald-start/`, `crates/skald-cli/src/import/` | `skald new` (`games/<kind>/` are the text files and `kind.toml`, `src/models`, `src/textures`, `src/art` the generators) and `skald import` |
+| `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package` |
 | `crates/skald-render/src/frame/mod.rs` | The frame, pass by pass |
 | `docs/en/` | Reference, embedded in `skald docs`, source of the website (`python scripts/site.py`) |
 | `cache/` | Generated, not in the repository |

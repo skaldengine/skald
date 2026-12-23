@@ -109,7 +109,8 @@ impl World {
     fn hidden(&self, e: &Entity) -> bool {
         !e.visible
             || e.dissolve >= 1.0
-            || e.held.as_ref().is_some_and(|h| self.veiled(h))
+            // Was vor dem Auge ist, gehört auf einem geteilten Bildschirm der ersten Kamera
+            || e.held.as_ref().is_some_and(|h| self.panes.now != 0 || self.veiled(h))
             || e.attach.as_ref().is_some_and(|a| self.get(a.parent).is_none_or(|p| !p.visible))
     }
     fn instance(&self, e: &Entity, mesh: u32, skinned: Option<u32>) -> Instance {
@@ -129,6 +130,9 @@ impl World {
         (i.channels, i.scars) = (e.channels, e.scars);
         if e.light.as_ref().is_some_and(|l| l.kind == Kind::Mesh && l.strength() > 0.0) {
             i.flags |= I_LAMP;
+        }
+        if self.panes.hides(e.id) || e.attach.as_ref().is_some_and(|a| self.panes.hides(a.parent)) {
+            i.flags |= I_UNSEEN;
         }
         let who = e.attach.as_ref().and_then(|a| self.get(a.parent)).unwrap_or(e);
         i.wet = [(who.soak[0] * 255.0).floor() + who.wet.min(0.999), who.pos.y + who.soak[1]];

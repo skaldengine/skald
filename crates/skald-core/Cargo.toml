@@ -9,6 +9,7 @@ skald-scene.workspace = true
 skald-ui.workspace = true
 skald-work.workspace = true
 skald-files.workspace = true
+skald-packages.workspace = true
 skald-asset.workspace = true
 skald-render.workspace = true
 skald-nav.workspace = true

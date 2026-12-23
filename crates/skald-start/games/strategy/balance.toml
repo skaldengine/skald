@@ -1,0 +1,26 @@
+# The numbers of the game. scripts/ read them with data("balance").
+start = 90                  # ore at the beginning
+[worker]
+cost = 40
+most = 16
+hp = 50
+speed = 3.4
+load = 10                   # ore per way
+secs = 1.6                  # to break it off
+[turret]
+cost = 80
+hp = 180
+range = 11
+damage = 22
+every = 0.42
+[core]
+hp = 500
+[raider]
+hp = 70
+speed = 2.0
+damage = 9
+every = 0.9
+[waves]
+first = 32                  # seconds until the first one
+pause = 22
+count = [4, 7, 11, 16, 22]

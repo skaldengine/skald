@@ -42,7 +42,7 @@ float framed(V v, uint frame) {
     if (any(v.at.xy < f.clip.xy) || any(v.at.xy > f.clip.zw)) return 0;
     float a = f.alpha;
     if (f.hide > 0) {
-        float z = T2[pc.depth].SampleLevel(S_POINT, v.pos.xy / pc.size, 0).x;
+        float z = T2[pc.depth].SampleLevel(S_POINT, v.pos.xy / pc.f->out_res, 0).x;
         a *= saturate((pc.f->near / max(z, 1e-7) - v.at.z) / f.hide + 1);
     }
     return a;

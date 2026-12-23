@@ -72,7 +72,11 @@ impl Pipelines {
         let vk_cache = vk::PipelineCache::null();
         Self { gpu: gpu.clone(), paths, descs: vec![], raw: vec![], rays: HashMap::new(), vk_cache, stored: 0 }
     }
+    /// Zweimal dieselbe gibt es nicht: Ein geteilter Bildschirm meldet alle Schritte noch einmal an
     pub fn add(&mut self, d: PipeDesc) -> Pipe {
+        if let Some(k) = self.descs.iter().position(|o| *o == d) {
+            return Pipe(k);
+        }
         self.descs.push(d);
         self.raw.push((0, vk::Pipeline::null()));
         Pipe(self.descs.len() - 1)

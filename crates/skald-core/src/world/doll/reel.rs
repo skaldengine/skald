@@ -38,6 +38,6 @@ impl World {
 impl Char {
     /// Wie schnell sie ihre Geschwindigkeit ändern kann, m/s². Wer taumelt, hat kaum Halt
     pub fn grip(&self) -> f32 {
-        self.desc.accel * (1.0 - 0.85 * (self.reel / 0.25).min(1.0))
+        self.accel * (1.0 - 0.85 * (self.reel / 0.25).min(1.0))
     }
 }
