@@ -10,9 +10,11 @@ mod keep;
 mod look;
 mod paint;
 mod report;
+mod sight;
 mod smoke;
 
 pub use report::person;
+pub use sight::{Sight, Sights};
 
 use crate::{
     assets::{Assets, Height},
