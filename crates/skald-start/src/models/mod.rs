@@ -78,7 +78,8 @@ const ALL: &[(&str, Make)] = &[
     ("mirror", board::mirror), ("source", board::source), ("altar", board::altar), ("beam", board::beam),
     // Waffen
     ("sword", arms::sword), ("staff", arms::staff), ("club", arms::club),
-    ("carbine", guns::carbine), ("breaker", guns::breaker), ("sidearm", guns::sidearm), ("grenade", guns::grenade),
+    ("repeater", guns::repeater), ("scatter", guns::scatter), ("longshot", guns::longshot),
+    ("hand_right", guns::hand_right), ("hand_left", guns::hand_left),
     // Lager
     ("hearth", camp::hearth), ("palisade", camp::palisade), ("wicket", camp::wicket), ("stakes", camp::stakes),
     ("bulwark", camp::bulwark), ("stump", camp::stump), ("axe", camp::axe),
@@ -114,7 +115,9 @@ pub fn find(name: &str) -> Option<Make> {
 }
 pub fn write(dir: &Path, names: &[impl AsRef<str> + Sync]) -> Result<()> {
     names.par_iter().map(AsRef::as_ref).try_for_each(|n| {
-        find(n).with_context(|| format!("there is no model '{n}'"))?().save(&dir.join(format!("{n}.skraw")))
+        find(n).with_context(|| format!("there is no model '{n}'"))?().save(&dir.join(format!("{n}.skraw")))?;
+        crate::progress::step();
+        Ok(())
     })
 }
 

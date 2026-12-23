@@ -196,3 +196,52 @@ fn mistakes_in_minds_name_the_file() {
         assert!(words.iter().all(|w| e.contains(w)), "{text}: {e}");
     }
 }
+
+/// Ein Gegner, der mitten im Ablauf verschwindet, bricht das Spiel nicht ab. Ein Fehler im Skript tut es weiterhin
+#[test]
+fn a_foe_may_vanish_at_any_moment() {
+    let s = r#"
+        ai = require("skald/ai")
+        world:spawn({ name = "hero", pos = v3(3, 0, 0) })
+        near, runs = nil, 0
+        ai.mind(world:spawn({ name = "guard" }), { team = "fort", options = { {
+            name = "stare",
+            want = function(me) return if me.foe then 0.9 else 0 end,
+            run = function(me)
+                local foe = me.foe.who
+                runs += 1
+                while true do
+                    -- Auch in einer Bedingung kann das passieren
+                    if asks then wait_for(function() return foe.pos.x > 99 end) end
+                    near = foe.pos.x + if broken then nothing.at.all else 0
+                    wait(0)
+                end
+            end,
+        } } })
+        function tick(dt) ai.update(dt) end
+        function tell() world:find("guard"):tell(world:find("hero"), nil, 1) end
+    "#;
+    let a = game("vanish", &[("scenes/s.toml", ""), ("scripts/s.luau", s)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 2);
+    g.eval("tell()").unwrap();
+    run(&mut g, &a, 40);
+    assert_eq!(g.eval("return runs .. ' ' .. near").unwrap(), "1 3");
+    g.eval("world:find('hero'):remove()").unwrap();
+    run(&mut g, &a, 60);
+    let now = "local me = ai.of(world:find('guard')) return me.foe == nil and #me.path == 0";
+    assert_eq!(g.eval(now).unwrap(), "true");
+    run(&mut g, &a, 400);
+    g.eval("world:spawn({ name = 'hero', pos = v3(3, 0, 0) }) tell()").unwrap();
+    run(&mut g, &a, 40);
+    assert_eq!(g.eval("return runs").unwrap(), "2");
+    g.eval("asks = true").unwrap();
+    run(&mut g, &a, 3);
+    g.eval("world:find('hero'):remove()").unwrap();
+    run(&mut g, &a, 460);
+    g.eval("world:spawn({ name = 'hero', pos = v3(3, 0, 0) }) tell() asks = false").unwrap();
+    run(&mut g, &a, 40);
+    assert_eq!(g.eval("return runs").unwrap(), "3");
+    g.eval("broken = true").unwrap();
+    assert!(g.tick(&a, hilfe::frame(), [1920, 1080]).is_err(), "a mistake of the script is still told");
+}

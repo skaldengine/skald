@@ -189,8 +189,11 @@ impl World {
         Ok(())
     }
 }
-/// Flügel brauchen etwas, das fliegen kann
+/// Flügel brauchen etwas, das fliegen kann, und eine Leiter Sprossen
 pub(super) fn check_plane(d: &EntityDesc) -> Result<()> {
+    if let Some(l) = &d.ladder {
+        l.check()?;
+    }
     let Some(p) = &d.plane else { return Ok(()) };
     let loose = d.collider.is_some() && d.mass > 0.0;
     ensure!(loose || d.boat.is_some(), "plane: the entity needs `mass` and a `collider`, or a `boat` to float on");
@@ -234,6 +237,7 @@ impl Char {
         anim.dress(&desc.cloth);
         anim.hang(&desc.spring);
         anim.breath.deep = desc.breath;
+        anim.life.desc = desc.life;
         if let Some(m) = &moves {
             anim.set_source(Some(m.start()), 0.0);
             anim.motion().shape(m.body);

@@ -7,6 +7,7 @@ local quests = require("skald/quests")
 local journal = require("skald/journal")
 local parts = require("skald/parts")
 local bag = require("skald/bag")
+local board = require("skald/board")
 local save = require("skald/save")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
@@ -14,7 +15,12 @@ require("skald/hud") -- quest, messages and compass
 
 local hero, wren, crystal = world:find("hero"), world:find("wren"), world:find("crystal")
 local home = crystal.pos
-local me = player.new(hero, { kind = "third", view = { dist = 3.6, pitch = 8 } })
+local me = player.new(hero, {
+    kind = "third",
+    -- A walk, and a run with the sprint key. Low values of accel and stop show the weight of the body
+    move = { speed = 2.2, sprint = 2.4, jump = 5.4, accel = 16, stop = 20 },
+    view = { dist = 3.6, pitch = 8 },
+})
 
 function save.place() return "The stone circle" end
 
@@ -69,6 +75,7 @@ local function pause()
     local latest = save.latest()
     local items = { { "Resume", "back" }, { "Save", function() save.write("slot1") end } }
     if latest then table.insert(items, { "Load the last save", function() save.load(latest.slot) end }) end
+    table.insert(items, { "Start again", function() save.fresh("start") end })
     table.insert(items, { "Settings", "settings" })
     table.insert(items, { "Quit", "quit" })
     menu.pause({ items = items, note = CREDIT })
@@ -92,4 +99,11 @@ function tick(dt)
         end
     end
 end
-function draw() story.draw() end
+function draw()
+    story.draw()
+    if not me.active then return end
+    board.keys({
+        { "move", "Walk" }, { "look", "Look around" }, { "sprint", "Run" }, { "jump", "Jump" },
+        { "journal", "Journal" }, { "pause", "Menu, save" },
+    }, { secs = 16 })
+end

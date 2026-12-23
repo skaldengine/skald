@@ -31,6 +31,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "simulation",
     "sound",
     "materials",
+    "first-shader",
     "shaders",
     "importing",
     "own-characters",
@@ -44,6 +45,8 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "moves",
     "beasts",
     "bosses",
+    "companions",
+    "villages",
     "faces",
     "cutscenes",
     "settings",
@@ -101,6 +104,13 @@ const ALIAS: &[(&str, &str)] = &[
     ("xess", "upscaling"),
     ("hochrechnen", "upscaling"),
     ("flicker", "calm"),
+    ("landscape", "land"),
+    ("landscapes", "land"),
+    ("terrain", "land"),
+    ("biome", "land"),
+    ("biomes", "land"),
+    ("regions", "land"),
+    ("splines", "land"),
 ];
 fn topics() -> String {
     let list: String = DOCS

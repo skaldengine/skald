@@ -12,7 +12,7 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 - **Detail.** Models are split into clusters with several levels of detail. The graphics card picks the level for each cluster so that the error stays below about 1.6 pixels. No hand-made LODs.
 - **Pages.** Fine detail is loaded in small pages when it can be seen. The size of the source model costs disk space, not graphics memory.
 - **Copies.** `[[scatter]]` without `collide` never touches the CPU. Hundreds of thousands of plants are fine.
-- **Hiding.** Clusters outside the view or behind something else are not drawn.
+- **Hiding.** Clusters outside the view or behind something else are not drawn. A block of 64 plants that was hidden in the last picture is not looked at plant by plant, only checked once more as a whole, so nothing appears late.
 - **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames, see [Upscaling](upscaling.md).
 - **Light.** Rays are traced at the internal resolution and denoised. Instances that would be smaller than about three pixels are left out of ray tracing.
 - **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing.
@@ -231,6 +231,8 @@ All pipelines are built before the first frame, with a progress bar, and the dri
 - `grid` decides how long that takes, `cell` how many tiles there are close to the camera.
 - Plants cost by `far` and `per_m2`: twice as far is four times as many. Small things need no more than 60 to 100 m.
 - Plants lie on the graphics card, and it picks those that are visible, so the processor only hears of pieces that come and go. Up to 20,000 pieces of grass and 30,000 other plants stand around the camera (14,000 with `graphics.plants` at 0), and the nearest 14,000 throw shadows; with more, all of them end a little closer, and that limit moves slowly so that nothing jumps. Groups of 64 that lie beyond it cost one test. In a split screen every picture has its own, a little fewer each. Tiles that two cameras need exist only once.
+- Who drives or flies fast does not wait for the land. The engine asks for tiles and plants where the camera will be in one and a half seconds (up to 300 m ahead), one picture takes in no more than 16 tiles and about 6,000 plants, and what still comes too late takes shape in half a second instead of appearing. After a cut there is nothing to foresee: the picture waits up to 60 ms, and the rest follows.
+- Memory has a limit. What nobody has looked at for four seconds goes; from 1,536 tiles on (512 more for each further camera), or four million plants, it goes at once, and empty memory is given back. `tiles` and `mb` under `land` show it.
 - `detail` of a grass decides how far it keeps single blades. Together with `far` it is the largest cost of a meadow: compare values with `skald variants`.
 
 ## Fixed limits

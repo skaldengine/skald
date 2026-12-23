@@ -1,6 +1,6 @@
 # Notes for coding agents
 
-This folder is a game made with the engine Skald. It consists of text files. The program `skald` runs, photographs, tests and packages it. Run it inside this folder.
+This folder is a game made with the engine Skald. It consists of text files. The program `skald` runs, photographs, tests and packages it. Run it inside this folder. If the shell does not know `skald`, call it with its full path: it is in the folder where Skald was unpacked.
 
 ## The loop
 
@@ -13,9 +13,11 @@ skald look --at NAME --side front         # picture in cache/dev/look.png, view 
 skald change                              # waits, then: before/after/difference picture, errors, GPU cost
 ```
 
+In PowerShell the first line is `Start-Process skald "dev --headless" -WindowStyle Hidden`.
+
 Always look at the picture. `changed_percent` tells you that something changed, not that it is right. `NAME` is the name of a thing in the scene.
 
-Every command answers with JSON and exits with 1 on errors. `skald <command> --help` lists arguments. `skald mcp` offers the same commands as MCP tools.
+Commands for the running dev mode answer with JSON, all commands exit with 1 on errors. `skald <command> --help` lists arguments. `skald mcp` offers the same commands as MCP tools.
 
 | To | Use |
 |---|---|
@@ -23,23 +25,23 @@ Every command answers with JSON and exits with 1 on errors. `skald <command> --h
 | find an example of a feature | `skald recipe`, `skald recipe water` |
 | try several values at once | `skald variants env.fog 0.004,0.01,0.02` |
 | try one value without a file | `skald set env.fog 0.01` |
-| put something somewhere | `skald place lantern --beside altar:left`, then `--apply 1` |
-| play | `skald press --move "0;1" --frames 60`, `skald press attack` |
-| see a movement | `skald strip 0.1,0.2,0.3 --code "…"` |
+| put something somewhere | `skald place MODEL --beside NAME:left`, the same again with `--apply 1` writes it into the scene |
+| play | `skald press --move "0;1" --frames 60`, `skald press ACTION`, with one of `input.toml` or a built-in one such as `jump` |
+| see a movement | `skald strip --auto --code "…" --at NAME`, `skald strip 0.1,0.2,0.3 --at NAME` |
 | go back | `skald rewind 3`, `skald restart` |
 | read state | `skald state`, `skald query NAME`, `skald eval "return store"` |
 | find what goes wrong when people play | `skald playtest --runs 10` |
 | find what costs time | `skald perf` |
 | get a surface or a model | `skald material list`, `skald material new wall --like brick`, `skald import chair.glb` |
 | take a picture without dev mode | `skald shot --cam 0,2,6 --target 0,1,0 -o out.png` |
-| build the finished game | `skald build`, then `skald pack check dist/<title>` |
+| build the finished game | `skald build`, then `skald pack check "dist/<title>"` |
 
 ## Before you finish
 
 ```sh
 skald check       # all files, all scenes for 3 seconds, no GPU
 skald test        # bots play the game, no GPU
-skald compare     # fixed views against reference pictures
+skald compare     # fixed views against pictures/. The first run stores them there
 ```
 
 Use `skald compare --accept` only after looking at the pictures in `cache/compare/` and only if the difference is intended.
@@ -48,10 +50,13 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 
 | Path | |
 |---|---|
+| `README.md` | The keys, and what to change first. Keep it true |
 | `game.toml` | Title, start scene, what to load |
 | `materials.toml` | Surfaces |
 | `scenes/*.toml` | What stands where, light, weather, camera. A long scene is spread over `scenes/<name>/*.toml` |
 | `scripts/*.luau` | Rules. `scripts/<scene>.luau` belongs to the scene of the same name and has to exist. Building blocks: `skald docs building-blocks` |
+| `input.toml` | Actions and their keys: `skald docs settings` |
+| other `*.toml` | Numbers, levels and words of the game. A script reads `balance.toml` with `data("balance")` |
 | `characters/`, `anims/` | Figures and their movements |
 | `bots/`, `pictures.toml` | Test players, fixed views |
 | `models/`, `textures/`, `sounds/` | Assets |

@@ -4,6 +4,7 @@ mod draw;
 mod marks;
 mod post;
 mod show;
+mod sim;
 mod stand;
 
 pub use post::plain;
@@ -11,23 +12,30 @@ pub use stand::weigh;
 
 use super::{
     Deed, FINE, Net, Player, Role,
-    letters::{Hurt, Letter, Peer, SAY, SORT, STATE, VOICE, mark},
+    letters::{Hurt, Letter, Peer, SAY, SORT, VOICE, mark},
+    mates::inputs,
     moment::moment,
-    own::{Own, Pin},
+    own::Own,
     stage::Name,
-    walk::Settled,
 };
 use crate::{scene::EntityDesc, world::World};
 use skald_net::{
-    bits::{Reader, Writer},
     conn::TALK,
     door::{Guest as Door, News, Phase},
     line::{Line, MS, SEC, Time},
     secret::Pair,
-    share::{Birth, Clock, Mirror, Press, Value, write_presses},
+    share::{Birth, Clock, Mirror, Value},
 };
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+struct Held {
+    at: u32,
+    since: Time,
+    /// Für wen vor diesem Bildschirm
+    to: Option<usize>,
+    message: usize,
+    args: Vec<Value>,
+}
 pub struct Follow {
     pub door: Door,
     pub line: Box<dyn Line>,
@@ -50,13 +58,13 @@ pub struct Follow {
     /// Gemeldet und noch nicht in der Welt
     hurts: Vec<Hurt>,
     felled: Vec<u64>,
+    /// Pakete über die Simulation der Szene, der Reihe nach
+    sims: Vec<Vec<u8>>,
     /// Alles, was zerbrochen ist
     scars: BTreeMap<Name, Hurt>,
     /// Nachrichten, die von etwas sprechen, das noch nicht da ist
-    held: VecDeque<(u32, Time, usize, Vec<Value>)>,
+    held: VecDeque<Held>,
     pub own: Own,
-    /// Neuester Stand der eigenen Figur
-    pin: Option<(u32, Option<Vec<u8>>)>,
     /// Gezeigter Augenblick in Schritten des Regals
     pub shown: f64,
     sent: Time,
@@ -89,10 +97,10 @@ impl Follow {
             patience: 0,
             hurts: vec![],
             felled: vec![],
+            sims: vec![],
             scars: BTreeMap::new(),
             held: VecDeque::new(),
             own: Own::default(),
-            pin: None,
             shown: 0.0,
             sent: 0,
             asked: 0,
@@ -113,12 +121,18 @@ impl Follow {
         self.patience = 0;
         self.hurts.clear();
         self.felled.clear();
+        self.sims.clear();
         self.scars.clear();
         self.held.clear();
         self.kinds.clear();
         self.own.reset();
         self.clock.reset();
-        self.pin = None;
+    }
+    /// Eine Nachricht wartet, bis hier steht, wovon sie spricht. Mehr nimmt von einem Server niemand an
+    pub fn hold(&mut self, at: u32, since: Time, to: Option<usize>, message: usize, args: Vec<Value>) {
+        if self.held.len() < post::MOST {
+            self.held.push_back(Held { at, since, to, message, args });
+        }
     }
 }
 impl Net {
@@ -139,6 +153,7 @@ impl Net {
             self.players.iter_mut().for_each(|p| *p = None);
             self.players[k] = Some(Player::new(&name));
             self.me = Some(k);
+            self.seat_mates();
         }
     }
     /// Post lesen
@@ -185,7 +200,7 @@ impl Net {
         }
         if kind & SORT == SAY {
             if let Ok(Letter::Say { message, at, args }) = Letter::read(data, &self.rules) {
-                f.held.push_back((at, now, message, args));
+                f.hold(at, now, Some(f.seat), message, args);
             }
             return Some(());
         }
@@ -204,67 +219,41 @@ impl Net {
         };
         f.clock.hear(tick, now);
         if let Some(m) = mine
-            && f.pin.as_ref().is_none_or(|p| p.0 < tick)
+            && f.own.pin.as_ref().is_none_or(|p| p.0 < tick)
         {
-            f.pin = Some((tick, Some(m)));
+            f.own.pin = Some((tick, Some(m)));
         }
         Some(())
     }
-    /// Stimmt die eigene Figur noch mit dem Server überein? Sonst: welche Eingaben sie neu gehen muss
-    pub(super) fn settle(&mut self, w: &mut World) -> Option<(Vec<Press>, Settled)> {
-        let me = self.me?;
-        let figure = self.players.get(me)?.as_ref()?.figure;
-        let f = self.role.follow()?;
-        f.own.turn_to(w, figure);
-        let mine = f.pin.as_mut()?.1.take()?;
-        let mut r = Reader::new(&mine);
-        let n = r.get(32).ok()?;
-        f.own.last = n;
-        if !r.bit().ok()? {
-            while f.own.open.front().is_some_and(|o| o.n <= n) {
-                f.own.open.pop_front();
-            }
-            // Beim Server fährt es gerade niemand nach Eingaben
-            f.own.turn_to(w, None);
-            return None;
-        }
-        let ent = figure?;
-        let pin = Pin::read(&mut r, &self.stage, ent).ok()?;
-        // Ohne `net.move` weiß hier niemand, wohin es lenkt: Dann zeigt es, was der Server sagt
-        if pin.is_car() && !self.moves {
-            return None;
-        }
-        f.own.settle(w, &mut self.stage, ent, n, &pin)
-    }
     /// Eingaben und Nachrichten verschicken
     pub(super) fn send(&mut self, w: &World) {
-        let now = self.now;
+        let (now, view) = (self.now, self.mates.first.view);
         let Some(f) = self.role.follow() else { return };
         // Auch bei 240 Bildern genügen 60 Pakete
         if let (Some((_, epoch)), true) = (f.here, now.saturating_sub(f.sent) >= 15 * MS)
             && let Some(c) = f.door.conn()
         {
             f.sent = now;
-            let mut b = Writer::new();
-            w.cam.pos.to_array().iter().for_each(|v| b.signed(v.clamp(-1e6, 1e6).round() as i32));
-            write_presses(&mut b, &f.own.open);
-            let mut b = b.done();
-            b.push(mark(STATE, epoch));
-            c.card(None, b);
+            c.card(None, inputs(w, view, &f.own, epoch));
         }
         f.door.flush(&mut *f.line, now);
+        self.send_mates(w);
     }
-    /// Nachricht an den Server
-    pub fn ask(&mut self, message: usize, args: Vec<Value>) {
+    /// Nachricht an den Server von dem auf Platz `by`, der hier sitzt
+    pub fn ask(&mut self, by: usize, message: usize, args: Vec<Value>) {
         let m = &self.rules.messages[message];
-        if !m.watchers && self.me.is_some_and(|k| self.is_watcher(k)) {
+        if !m.watchers && self.is_watcher(by) {
             return;
         }
+        let (reliable, other) = (m.reliable, self.me != Some(by));
         let Some(f) = self.role.follow() else { return };
         let at = moment(f.shown);
         let mut b = Letter::Say { message, at, args }.write(&self.rules);
+        if other {
+            return self.write_for(by, reliable, b);
+        }
         let (Some((_, epoch)), Some(c)) = (f.here, f.door.conn()) else { return };
-        if m.reliable {
+        if reliable {
             c.write(TALK, &b);
         } else {
             b.push(mark(SAY, epoch));

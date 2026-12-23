@@ -45,6 +45,8 @@ pub struct Key {
     /// Vor der Luft und am Boden
     pub outside: Vec3,
     pub ground: Vec3,
+    /// Was der Himmel dazu gibt, als Beleuchtung
+    pub sky: f32,
     pub sun_light: Vec3,
     pub moon_light: Vec3,
     pub moon: bool,
@@ -55,7 +57,8 @@ pub struct Key {
 }
 /// `y`: Höhe der Kamera in Metern
 pub fn key(s: &SkyDesc, b: &Bodies, haze: f32, y: f32) -> Key {
-    let h = ((s.altitude + y) * 1e-3).max(0.005);
+    // Über der Luft käme der Weg durch sie als Wurzel einer negativen Zahl heraus
+    let h = ((s.altitude + y) * 1e-3).clamp(0.005, 99.0);
     // Der Halbmond ist viel dunkler als halb so hell
     let full = (0.5 - 0.5 * (b.age * TAU).cos()).powf(1.7);
     let (sun_light, moon_light) = (SUN * s.sun, MOON * s.moon * (0.03 + 0.97 * full));
@@ -78,6 +81,7 @@ pub fn key(s: &SkyDesc, b: &Bodies, haze: f32, y: f32) -> Key {
         y: dir.y,
         outside,
         ground,
+        sky: sky + 0.05,
         sun_light,
         moon_light: moon_light * 0.9,
         moon,
@@ -112,6 +116,12 @@ mod tests {
                 last = k;
             }
         }
+    }
+    #[test]
+    fn light_reaches_a_camera_above_the_air() {
+        let s = SkyDesc { time: 6.0, day: 80.0, ..Default::default() };
+        let k = key(&s, &bodies(&s), 1.0, 500_000.0);
+        assert!(k.ground.is_finite() && k.eye.is_finite(), "{} {}", k.ground, k.eye);
     }
     #[test]
     fn the_moon_takes_over_at_night() {

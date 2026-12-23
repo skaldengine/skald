@@ -68,6 +68,14 @@ const fn deep(name: &'static str, about: &'static str, make: fn(&Look) -> Surfac
     Preset { name, about, layer, extra: "wear = 0", make }
 }
 
+/// Ohne Fugen und Reihen: Auf großen Flächen soll niemand die Kachel wiederfinden
+const fn free(p: Preset, layer: &'static str) -> Preset {
+    Preset { layer, ..p }
+}
+/// Läufer und Rippel haben eine Richtung, sie dürfen sich nur verschieben
+const SHIFTED: &str = ", hex = 0";
+const TURNED: &str = ", hex = 1";
+const SILK: &str = "fabric = { fuzz = 0.15, soft = 0.1, drape = 0.7, weave = \"satin\", thread = 0.0004 }";
 const VELVET: &str = "fabric = { fuzz = 1, soft = 0.9, drape = 0.6, sheen = [0.55, 0.16, 0.18] }";
 /// Reihen dürfen sich nicht drehen, wenn sich das Muster nicht wiederholen soll
 const ROWS: &str = ", hex = 0, depth = 0.14, relief = 0.14";
@@ -80,10 +88,10 @@ pub const ALL: &[Preset] = &[
     p("ashlar", "Cut stone blocks with tight joints", wall::ashlar),
     p("rubble", "Field stones of all sizes in mortar", wall::rubble),
     p("cinder_block", "Grey concrete blocks", wall::cinder_block),
-    p("concrete", "Cast concrete with air holes and stains", wall::concrete),
+    free(p("concrete", "Cast concrete with air holes and stains", wall::concrete), SHIFTED),
     p("concrete_boards", "Concrete that shows the grain of its formwork", wall::concrete_boards),
     p("concrete_panels", "Smooth concrete panels with anchor holes", wall::concrete_panels),
-    p("plaster", "Rough plaster", wall::plaster),
+    free(p("plaster", "Rough plaster", wall::plaster), SHIFTED),
     p("plaster_old", "Plaster fallen off in pieces, bricks below", wall::plaster_old),
     p("roof_tiles", "Clay roof tiles in rows", wall::roof_tiles),
     p("slate", "Slate shingles", wall::slate),
@@ -116,13 +124,13 @@ pub const ALL: &[Preset] = &[
     woven("burlap", "Sacking, thick uneven threads", cloth::burlap, "fabric = { fuzz = 0.3, soft = 0.6, drape = 0.2 }"),
     woven("felt", "Pressed felt of hats", cloth::felt, "fabric = { fuzz = 0.7, soft = 1, drape = 0 }"),
     woven("velvet", "Velvet, brushed this way and that", cloth::velvet, VELVET),
-    woven("silk", "Silk with long smooth threads", cloth::silk, "fabric = { fuzz = 0.15, soft = 0.1, drape = 0.7 }"),
+    woven("silk", "Silk with long smooth threads", cloth::silk, SILK),
     woven("carpet", "Short tufts", cloth::carpet, "fabric = { fuzz = 0.5, soft = 0.9, drape = 0 }"),
     p("leather", "Grained leather", cloth::leather),
-    p("sand", "Fine sand with small ripples", ground::sand),
-    p("gravel", "Loose gravel", ground::gravel),
-    p("mud", "Wet mud with puddles", ground::mud),
-    p("mud_cracked", "Dry mud, torn into plates", ground::mud_cracked),
+    free(p("sand", "Fine sand with small ripples", ground::sand), SHIFTED),
+    free(p("gravel", "Loose gravel", ground::gravel), TURNED),
+    free(p("mud", "Wet mud with puddles", ground::mud), TURNED),
+    free(p("mud_cracked", "Dry mud, torn into plates", ground::mud_cracked), TURNED),
     deep("earth", "Crumbly soil with small stones", field::earth, ", depth = 0.05, relief = 0.05"),
     deep("furrows", "Ploughed field, furrows 37 cm apart", field::furrows, ROWS),
     deep("grain", "Ripe grain from above, ears in rows", field::grain, ", hex = 0, depth = 0.16, relief = 0.16"),

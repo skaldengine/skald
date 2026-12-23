@@ -1,4 +1,4 @@
-# What everybody in the same match shares. All keys: skald docs networking
+# Playing together. `match` shares figures, shots, score and clock: skald docs networking, skald docs matches
 players = 8
-watchers = 4                # may only look on: skald play --join ADDRESS --watch
-with = ["match"]            # figures, shots, score, waiting room: skald docs matches
+with = ["match"]
+watchers = 4                # so many more may look on: skald play --join ADDRESS --watch

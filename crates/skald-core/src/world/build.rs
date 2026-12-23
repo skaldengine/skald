@@ -74,6 +74,7 @@ impl World {
         w.tend_decals();
         {
             part!("physics");
+            w.make_room(true);
             w.tend_trunks(true);
             w.tiles();
             w.phys.step(1.0 / 60.0, |_, _, _| {});
@@ -234,7 +235,7 @@ impl World {
             garage: None,
             models,
             decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),
-            shades: super::Shades::load(a, &mats)?,
+            shades: super::Shades::load(a, &mats),
             clear_materials: mats
                 .iter()
                 .filter(|m| m.1.glass.as_ref().is_some_and(super::shoot::clear))

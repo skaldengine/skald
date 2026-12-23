@@ -3,9 +3,12 @@ use super::SkyDesc;
 use glam::Vec3;
 use std::f32::consts::{PI, TAU};
 
-/// Neigung der Erdachse und Dauer eines Mondmonats in Tagen
+/// Neigung der Erdachse
 const TILT: f32 = 0.4091;
-const MONTH: f32 = 29.5306;
+/// Tage eines Jahres und eines Mondmonats. Eine Szene kennt keine Jahreszahl: Nach dem 365. Tag kommt der erste, und
+/// dann muss alles wieder stehen wie zuvor. Darum zwölf ganze Monde, jeder knapp einen Tag länger als in Wirklichkeit
+const YEAR: f32 = 365.0;
+const MONTH: f32 = YEAR / 12.0;
 
 /// Richtungen in der Welt
 pub struct Bodies {
@@ -34,7 +37,9 @@ impl Place {
     fn to(&self, hour: f32, dec: f32) -> Vec3 {
         let ((sl, cl), (sd, cd)) = (self.lat.sin_cos(), dec.sin_cos());
         let (up, north) = (sl * sd + cl * cd * hour.cos(), cl * sd - sl * cd * hour.cos());
-        (self.east * (-cd * hour.sin()) + self.north * north + Vec3::Y * up).normalize()
+        let to = self.east * (-cd * hour.sin()) + self.north * north + Vec3::Y * up;
+        // Im Zenit rundet sich `y` sonst über 1, und von der Höhe bliebe keine Zahl
+        to.normalize().clamp(Vec3::NEG_ONE, Vec3::ONE)
     }
 }
 /// Rektaszension und Deklination eines Orts an der Ekliptik: Länge und Abstand davon
@@ -47,13 +52,13 @@ pub fn bodies(s: &SkyDesc) -> Bodies {
     let here = Place::of(s);
     let days = s.day + s.time / 24.0;
     // Frühlingsanfang am 80. Tag
-    let long = (days - 80.0) / 365.25 * TAU;
+    let long = (days - 80.0) / YEAR * TAU;
     let (ra, dec) = equator(long, 0.0);
     let hour = (s.time - 12.0) / 24.0 * TAU;
     let age = s.moon_phase.unwrap_or((days - 6.0) / MONTH).rem_euclid(1.0);
     // Der Mond steht um seine Phase weiter östlich, seine Bahn ist um 5° geneigt
     let lunar = long + age * TAU;
-    let (mra, mdec) = equator(lunar, 0.089 * (lunar - days / 6798.0 * TAU).sin());
+    let (mra, mdec) = equator(lunar, 0.089 * lunar.sin());
     let at = |a: f32, d: f32| here.to(hour + ra - a, d);
     Bodies {
         sun: here.to(hour, dec),
@@ -82,6 +87,23 @@ mod tests {
     fn full_moon_stands_opposite_the_sun() {
         let b = bodies(&sky(0.0, 355.0));
         assert!(b.moon.dot(b.sun) < -0.98 && b.moon.y > 0.7, "{} {}", b.moon, b.sun);
+    }
+    /// In den Tropen steht die Sonne mittags senkrecht: auch dort hat sie eine Höhe
+    #[test]
+    fn the_zenith_has_a_height() {
+        for i in 0..4000 {
+            let k = i as f32 / 4000.0;
+            let s = SkyDesc { latitude: -23.0 + 46.0 * k, ..sky(11.99 + 0.02 * (k * 37.0).fract(), 365.0 * k) };
+            let b = bodies(&s);
+            assert!(b.sun.y.asin().is_finite() && b.moon.y.asin().is_finite(), "{} {}", b.sun, b.moon);
+        }
+    }
+    #[test]
+    fn nothing_jumps_at_new_year() {
+        let at = |day: f32, time: f32| bodies(&SkyDesc { day, time, ..SkyDesc::default() });
+        let (old, new) = (at(365.0, 23.99), at(1.0, 0.0));
+        assert!(old.sun.distance(new.sun) < 0.01 && old.moon.distance(new.moon) < 0.01, "{} {}", old.moon, new.moon);
+        assert!((old.age - new.age).abs() < 0.001 && old.stars[0].distance(new.stars[0]) < 0.01);
     }
     #[test]
     fn the_pole_star_stays() {

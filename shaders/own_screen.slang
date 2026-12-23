@@ -17,6 +17,7 @@ struct Pixel {
     float distance; // zur Kamera, in Metern. Der Himmel ist sehr weit weg
     float3 world; // was dort steht, in der Welt
     float3 view; // Richtung vom Auge dorthin
+    float3 eye; // Ort der Kamera
     bool sky;
     float white; // so hell ist Weiß an dieser Stelle des Bildes
     float time; // Sekunden

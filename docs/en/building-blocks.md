@@ -59,6 +59,7 @@ parts.add(world:spawn{ model = "coin", pos = p }, "pickup", { score = "coins" })
 | `parts.remove(e, name)` | |
 | `parts.all(name)` | Every part of this kind in the scene |
 | `parts.kinds()` | Names of all kinds there are |
+| `parts.on(name)`, `parts.signal(name, on)` | Is this switch or trigger on? And a signal of your own: every `needs = ["name"]` listens to it like to a switch |
 
 `e.parts` is what the scene file says, as a table. With `world:spawn{ parts = { … } }` a new thing has its parts at once.
 
@@ -119,9 +120,10 @@ Packages bring parts in the same way, see [Packages](packages.md).
 | `reach` | 0.7 | With `weight`: radius |
 | `press` | `[0, -0.05, 0]` | How far it moves when it is on. `tilt` = degrees, for a lever |
 | `glow` | – | `[off, on]`: glow of the thing |
+| `sound` | `""` | Played when it changes |
 | `sends` | `""` | Name of an event for the script |
 
-`switch.on`, `switch:set(on)`. Event `switched`: `who, on, by`. `parts.on("plate")` asks by name.
+`switch.on`, `switch:set(on)`. Event `switched`: `who, on, by, name`. `parts.on("plate")` asks by name.
 
 ### use
 
@@ -134,7 +136,7 @@ Packages bring parts in the same way, see [Packages](packages.md).
 | `sends` | `""` | Name of an event for the script |
 | `once` | false | |
 
-One thing at a time offers itself: the nearest one the player looks at. Scripts add a function: `parts.add(e, "use", { text = "Talk", run = function(who) … end })`. Event `used`: `who, by`.
+One thing at a time offers itself: the nearest one the player looks at. Scripts add a function: `parts.add(e, "use", { text = "Talk", run = function(who) … end })`. With `free = function(who) … end` it only offers itself while that returns true. Event `used`: `who, by`.
 
 ### trigger
 
@@ -146,7 +148,7 @@ One thing at a time offers itself: the nearest one the player looks at. Scripts 
 | `once` | false | |
 | `sends` | `""` | Name of an event: `on("boss_wakes", function(ev) … end)` |
 
-`trigger.on`, `trigger.inside` (list). Events `entered`, `left`: `who, by`.
+`trigger.on`, `trigger.inside` (list). Events `entered`, `left`: `who, by, name`, where `who` is the trigger and `by` who came or went.
 
 A trigger needs no model: an entity with `parts` alone is fine.
 
@@ -163,7 +165,7 @@ A trigger needs no model: an entity with `parts` alone is fine.
 | `spin`, `float` | 90, 0.08 | Degrees per second, metres up and down |
 | `sound`, `color` | `""`, gold | Sound, and colour of the sparks |
 
-Event `picked`: `who, by`.
+Event `picked`: `who, by, name`.
 
 ### health
 
@@ -185,11 +187,11 @@ on("died", function(ev) print(ev.who.name, "was beaten by", ev.by) end)
 |---|---|
 | `health.of(e)` | `hp, max, shield, team, dead, k` (0 to 1), nil without health |
 | `health.hurt(e, amount, { by, pos, dir, kind, push })` | Returns what got through. Fighters of [`skald/combat`](scripting.md#skaldcombat) are hurt through their own rules |
-| `health.heal(e, amount)`, `health.kill(e, by)`, `health.reset(e)` | |
+| `health.heal(e, amount)`, `health.kill(e, by, kind)`, `health.reset(e)` | |
 | `health.near(pos, radius, amount, { by, kind, push })` | Explosion: full in the middle, nothing at the edge, walls protect |
 | `health.before(f)` | `f(hit)` may change `hit.amount` before it counts, or set it to 0: armour, zones, difficulty |
 
-Events `hurt` (`who, by, amount, pos, dir, kind`), `healed` (`who, amount`), `died` (`who, by, kind`).
+Events `hurt` (`who, by, amount, pos, dir, kind`), `healed` (`who, amount`), `died` (the same as `hurt`).
 
 ### hurt
 
@@ -199,14 +201,15 @@ Events `hurt` (`who, by, amount, pos, dir, kind`), `healed` (`who, amount`), `di
 | `size`, `radius` | as `trigger` | |
 | `who` | `"any"` | |
 | `push` | 0 | Throws back, m/s |
-| `needs` | `[]` | Only while these switches are on |
+| `needs` | `[]` | Only while these switches are on. `any = true`: one is enough |
 | `kind`, `sound`, `offset` | `"trap"`, `""`, `[0, 0, 0]` | What events call it, its sound, where the space is relative to the thing |
 | `beat` | – | `[on, off, start]` in seconds: spikes that come and go. `move` = where the thing is while it is off |
 
 ### checkpoint and spawn
 
 `parts.checkpoint = { radius = 2 }` remembers the place for the player who touches it. `glow = [0, 3]` shows it, `sound` is played, `offset` says where one comes back relative to it. `order = 3`: whoever has touched a higher one keeps that. `save = true` also [saves](saving.md).
- `parts.spawn = { team = "red" }` is a place to begin, looking where the thing looks.
+
+`parts.spawn = { team = "red" }` is a place to begin, looking where the thing looks.
 
 ```lua
 local spawn = require("skald/spawn")
@@ -220,7 +223,7 @@ on("died", function(ev) spawn.back(ev.who, 1.5) end)
 | `spawn.home(e, pos, yaw)`, `spawn.home(e)` | Set or ask where `e` comes back to |
 | `spawn.back(e, secs)` | Bring `e` back there after `secs`, with full health |
 | `spawn.best(team, { away = list })` | Place to begin that is farthest from these |
-| `spawn.wave{ what, count, every, at, radius, together, ground }` | Bring in many. `what` = keys for `world:spawn` or a function `f(pos, n)` that returns an entity. `at` = tag of the places or a point, `radius` around it. `together` = at most so many at once. `ground = false`: not down to the ground. Returns a wave: `alive`, `left`, `done`, `list`, `wave:stop()` |
+| `spawn.wave{ what, count, every, at, radius, together, ground }` | Bring in many: `count` 5, one `every` 0.8 seconds. `what` = keys for `world:spawn` or a function `f(pos, n)` that returns an entity. `at` = tag of the places or a point, `radius` around it. `together` = at most so many at once. `ground = false`: not down to the ground. Returns a wave: `alive`, `left`, `done`, `list`, `wave:stop()` |
 
 Events `checkpoint`: `who, by, name`, `back`: `who`.
 
@@ -233,7 +236,7 @@ Events `checkpoint`: `who, by, name`, `back`: `who`.
 | `wait` | 1 | Seconds at each point |
 | `loop` | false | From the last point straight to the first. Otherwise there and back |
 | `soft` | true | Starts and stops gently |
-| `needs` | `[]` | Only runs while these switches are on |
+| `needs` | `[]` | Only runs while these switches are on. `any = true`: one is enough |
 | `start` | 0 | Head start in seconds |
 | `face` | false | Looks where it goes |
 
@@ -241,7 +244,7 @@ Characters on it ride along.
 
 ### spin and bounce
 
-`parts.spin = { speed = 90, float = 0.1, every = 3 }`: degrees per second, height of the floating in metres, seconds for one up and down. `parts.bounce = { up = 11, push = [0, 0, 0], reach = 0.8 }`: upward speed in m/s.
+`parts.spin = { speed = 90, float = 0.1, every = 3 }`: degrees per second, height of the floating in metres, seconds for one up and down. `parts.bounce = { up = 11, push = [0, 0, 0], reach = 0.8 }`: upward speed in m/s. With `sound` it is heard. Event `bounced`: `who, by`.
 
 ### mind
 
@@ -270,7 +273,8 @@ local me = player.new(world:find("hero"), { kind = "first" })
 | `move`, `view` | Options of [`skald/move`](#skaldmove) and [`skald/view`](#skaldview) |
 | `input`, `cam` | Devices and camera of this player, see [Several players](#skaldplayers) |
 | `tick` | false: you call `me:tick(dt)` yourself. Otherwise it runs before the `tick` of the scene |
-| `keys` | Other actions of [`input.toml`](settings.md#keys-inputtoml) for `jump`, `sprint`, `crouch`, `dash`, `aim`, `lean_left`, `lean_right`. An action the game does not have is left out |
+| `keys` | Other actions of [`input.toml`](settings.md#keys-inputtoml) for `jump`, `sprint`, `crouch`, `dash`, `aim`, `lean_left`, `lean_right`. An action the game does not have is left out, only `dash` then lies on `dodge` |
+| `pane` | Number of the picture on a divided screen, 1. `skald/players` sets it |
 
 Fields `me.e`, `me.move`, `me.view`, `me.input`, `me.active` (false = stands still, for menus and scenes), `me.held` (true = somebody else moves the figure, the view goes on), `me.aim` (from above: the point it looks at).
 
@@ -315,6 +319,8 @@ function tick(dt) m:go(way, dt, { jump = input:pressed("jump"), crouch = input:d
 | `m.state` | `"ground"`, `"air"`, `"crouch"`, `"slide"`, `"wall"`, `"dash"` |
 | `m.side` | At a wall: −1 = left, 1 = right |
 
+Clips of the figure named `jump`, `dash`, `land` are played once, `air`, `crouch`, `slide`, `wall` as long as it is in that state. All are optional. For jumps and landings without a clip the engine finds the pose itself.
+
 Event `moved`: `who, what, speed`, with `what` one of `jump`, `land`, `slide`, `wall`, `dash`, `crouch`, `stand`.
 
 For climbing, ropes and swimming put [`skald/traverse`](traversal.md) in its place.
@@ -331,13 +337,13 @@ function tick(dt) v:tick(dt, input) end
 
 | Kind | Options and defaults |
 |---|---|
-| `first` | `height` 0.93 (eyes, share of the height), `fov` 74, `bob` 1, `lean` 0.35 m to the side, `low` −85, `high` 85 |
+| `first` | `height` 0.93 (eyes, share of the height), `fov` 74, `rush` 5 (degrees wider at full speed), `bob` 1, `lean` 0.35 m to the side, `low` −85, `high` 85 |
 | `third` | `dist` 4.2, `height` 1.45, `side` 0.35, `fov` 52, `pitch` 12, `low` −25, `high` 62, `zoom` `[2, 7]` with the wheel |
 | `shoulder` | As `third` with `dist` 2.4, `side` 0.6. `aim = { dist = 1.3, fov = 38 }` while `v.aiming` |
 | `top` | `dist` 17, `pitch` 60, `yaw` 0, `fov` 40, `ahead` 0.18 (how far it leans to the pointer), `turn` false (true: the player may turn it), `zoom` `[10, 26]` |
 | `side` | `dist` 14, `height` 1.6, `fov` 40, `axis` `"x"`, `ahead` 2.2 m, `calm` 1.2 m that a jump may rise before the view follows |
-| `over` | For games without a figure: `at`, `dist` 40, `pitch` 55, `zoom` `[8, 90]`, `speed`, `edge` 14 (points from the border where it begins to move, 0 = off), `area` `[x, z, x2, z2]` |
-| `orbit` | Around `at`: `dist` 6, `zoom`, `low`, `high`, `idle` = degrees per second when nobody touches it |
+| `over` | For games without a figure: `at`, `dist` 40, `pitch` 55, `zoom` `[8, 90]`, `speed`, `edge` 14 (points from the border where it begins to move, 0 = off), `turn` true (the player may turn it), `area` `[x, z, x2, z2]` |
+| `orbit` | Around the figure or `at`: `dist` 6, `zoom` `[2, 14]`, `low` −10, `high` 80, `idle` = degrees per second when nobody touches it, `drag` `"attack"` = action that turns it while the pointer is visible |
 
 | Member | |
 |---|---|
@@ -349,7 +355,7 @@ function tick(dt) v:tick(dt, input) end
 | `v:blend(secs)` | Glide from the present picture |
 | `v:go(to, now)` | Only `over`: look at this point |
 | `v.target` | A figure, or a list: the view then keeps all of them in the picture |
-| `v.cam` | The camera it moves |
+| `v.cam` | The camera it moves. `cam = false` in the options: it only calculates, for example `v:way` |
 
 Walls between figure and camera bring the camera closer. In `first` the player does not see the own body, but its shadow and mirror image remain.
 
@@ -371,7 +377,8 @@ players.start({
 
 | | |
 |---|---|
-| `players.start{ most, least, split, join, make, gone }` | `join` = action that lets somebody in (`"use"`). `split = true` divides the screen, `"rows"` or `"columns"` says how. Without it all share one view |
+| `players.start{ most, least, split, gap, join, make, gone, net }` | `most` 4, `least` 1. `gone(p)` = what happens to the figure of somebody who leaves, without it the figure disappears. `join` = action that lets somebody in (`"use"`). `split = true` divides the screen, `"rows"` or `"columns"` says how. Without it all share one view |
+| `net = true` | With [`skald/net`](networking.md#two-people-at-one-computer): the server makes the figures. `make(p)` runs as soon as `p.figure` is there and again for each new one, `p.who` is the player of `skald/net` |
 | `players.list` | `{ n, input, cam, device, color, player }` |
 | `players.join(device)`, `players.leave(p)` | Without a key press, for tests and menus of your own. `most` counts here too |
 | `players.pressed("pause")` | Who has just pressed this. `menu.pause({ by = p })` then belongs to that player |
@@ -424,7 +431,7 @@ score.add("coins", 1)
 score.best("lap", 61.4, "low")     -- true if that is a record. It stays stored
 ```
 
-`score.get(key, who)`, `score.set(key, n, who)`, `score.add(key, n, who)`: `who` is a player or a team, without it the number belongs to all. `score.table(key)` is sorted. `score.record(key)`, `score.time(secs, digits)` writes `1:01.40`. `score.clock(name)` is a stopwatch: `start()`, `stop()`, `reset()`, `lap()`, `secs`, `text` (`1:01.40`). Event `score`: `key, value, change, who`.
+`score.get(key, who)`, `score.set(key, n, who)`, `score.add(key, n, who)`: `who` is a player or a team, without it the number belongs to all. What one player gets counts for all together too. `score.table(key)` is a list of `{ who, value }`, the highest first, with `score.table(key, "low")` the lowest. `score.record(key)`, `score.time(secs, digits)` writes `1:01.40`. `score.clock(name)` is a stopwatch: `start()`, `stop()`, `reset()`, `lap()`, `secs`, `text` (`1:01.40`). Event `score`: `key, value, change, who`.
 
 ## skald/pointer
 
@@ -459,7 +466,7 @@ hero.pos = g:pos(3, 2)
 | `g:pos(x, z)`, `g:cell(pos)` | Cell to place and back. `cell` returns `x, z` |
 | `g:get(x, z)`, `g:set(x, z, what)`, `g:inside(x, z)` | `what` is anything, nil = empty |
 | `g:find(what)` | List of `{ x, z, what }`, without argument every cell that is not empty |
-| `g:way(from, to, free)` | Shortest way as a list of `{ x, z }`, nil if there is none. `free(x, z, what)` says where one may walk |
+| `g:way(from, to, free)` | Shortest way as a list of `{ x, z }`, without the start, nil if there is none. `free(x, z, what)` says where one may walk, without it every empty cell |
 | `g:reach(from, steps, free)` | Every cell within so many steps as a list of `{ x, z, steps }`, the nearest first, without the start |
 | `g:sees(from, to, shut)` | Nothing in the way of a straight look from one cell to the other? `shut(x, z, what)` says what is, without it every cell that is not empty. Corners do not block, and it is always the same in both directions |
 | `g:mark(more)`, `g:undo()` | Remember the cells, and get them back. `undo` returns `true, more` or false |
@@ -586,8 +593,17 @@ end
 | `board.list(rows, { title, w })` | Rows `{ name, value, mark =, color = }` |
 | `board.banner(text, secs, { small, color, view })` | Large, for 2 seconds. Call it once, not in `draw` |
 | `board.pop(pos, text, { color, size, secs })` | A number or word that rises from a place in the world: damage, points, what somebody gets. Call it once |
+| `board.keys(rows, { secs, size, a })` | What the keys do: rows `{ action, text }`, drawn as the keys or buttons of the device in use. Gone after `secs` seconds of the scene |
+| `board.press(action, text, { size, a })` | One key and what it does now, at the bottom: "E Play again" |
 | `board.note(text, secs, view)` | Short message at the bottom, also once. On a split screen in every picture, or only in `view` |
 
-All in `draw()` take `at`: `"top left"`, `"top"`, `"top right"`, `"center"`, `"bottom left"`, `"bottom"`, `"bottom right"`. Several in one corner stand below each other. `x`, `y` say the place exactly, `view = 2` puts it into the second picture of a split screen (without `view` it belongs to the whole screen), and `key` keeps two of the same kind apart. The font follows [`ui.toml`](texts.md#fonts), colours are in `board.style`: `color, dim, accent, bad, back`.
+All in `draw()` take `at`: `"top left"`, `"top"`, `"top right"`, `"center"`, `"bottom left"`, `"bottom"`, `"bottom right"`. Several in one corner stand below each other. `x`, `y` say the place exactly, one of them alone moves it only in that direction, `view = 2` puts it into the second picture of a split screen (without `view` it belongs to the whole screen), and `key` keeps two of the same kind apart. The font follows [`ui.toml`](texts.md#fonts), colours are in `board.style`: `color, dim, accent, bad, back`.
+
+```lua
+board.keys({ { "move", "Walk" }, { "look", "Look around" }, { "attack", "Strike" } }, { secs = 14 })
+if over then board.press("use", "Play again") end
+```
+
+Besides actions, a row knows `move` (the walking keys or the left stick), `sides` (only left and right), `look` (the mouse or the right stick) and `wheel`. A list such as `{ { "turn_left", "turn_right" }, "Turn" }` shows several keys. What has no key on the device in use is left out, and `device = p.input` asks for one player.
 
 A story has its own display with quests and compass, [`skald/hud`](ui.md).

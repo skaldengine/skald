@@ -238,11 +238,21 @@ fn body<M: UserDataMethods<Ent>>(m: &mut M) {
 }
 
 fn fight<M: UserDataMethods<Ent>>(m: &mut M) {
-    m.add_method("flinch", |lua, t, d: V3| {
+    // Zucken. Mit einer Stelle gibt der Körperteil nach, der dort ist
+    m.add_method("flinch", |lua, t, (d, at): (V3, Option<V3>)| {
         edit(lua, t, |c| {
-            c.anim.flinch(d.0);
+            let d = d.0 * c.desc.hit.flinch;
+            match at {
+                _ if d == glam::Vec3::ZERO => {}
+                Some(at) => c.anim.flinch_at(d, at.0),
+                None => c.anim.flinch(d),
+            }
             Ok(())
         })
+    });
+    // Treffer mit einem Stoß in Ns: Wucht, Richtung und Stelle entscheiden, was sie tut. Gibt zurück, was es war
+    m.add_method("hit", |lua, t, (at, j): (V3, V3)| {
+        attempt(lua, |w| w.hit(t.0, at.0, j.0).map(|r| r.name()).map_err(err))
     });
     m.add_method("blade", |lua, t, ()| {
         with(lua, |w| w.blade(t.0).map_or((None, None), |(a, b)| (Some(V3(a)), Some(V3(b)))))

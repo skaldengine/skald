@@ -39,6 +39,8 @@ end
 function draw() game:draw() end
 ```
 
+A whole game around it, with a title, guns, a yard and bots, is one command: `skald new mygame --kind arena`. Everything in it is a short file to change, see [Two of you in five minutes](networking.md#two-of-you-in-five-minutes).
+
 ## A match file
 
 | Key | Default | Meaning |
@@ -344,7 +346,7 @@ Who leaves during a match has lost it. The list lives in `store.ranks` of whoeve
 
 ## `tape`
 
-The last seconds of everything that moves, kept as poses: figures, things, cars, the pieces of what broke, cloths and soft bodies. A wall that is rubble by now stands again until the moment it broke. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
+The last seconds of everything that moves, kept as poses: figures, things, cars, the pieces of what broke, cloths and soft bodies. A wall that is rubble by now stands again until the moment it broke, its cracks open when they opened, and what was taken away since then is back in its place. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
 
 ```lua
 tape:keep(12)                               -- seconds, from now on

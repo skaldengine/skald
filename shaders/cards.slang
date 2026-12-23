@@ -25,7 +25,7 @@ struct Card {
     /// Von hier dorthin, wo es im letzten Bild stand
     float3 back;
 };
-static const uint C_REPEAT = 1, C_CRISP = 16;
+static const uint C_REPEAT = 1, C_CRISP = 16, C_STILL = 32;
 struct Push {
     Frame* f;
     Card* c;
@@ -38,7 +38,12 @@ struct V {
     [[vk::location(0)]] float2 uv: UV;
     [[vk::location(1)]] float3 p: WORLD;
     [[vk::location(2)]] nointerpolation uint id: ID;
+    [[vk::location(3)]] float3 was: WAS; // Ort im letzten Bild
 };
+/// So weit neigt der Wind den oberen Rand, in Metern. t: Sekunden
+float lean(Card c, float t) {
+    return c.sway * (sin(t * 1.7 + c.seed) * .6 + sin(t * 3.1 + c.seed * 2.3) * .3);
+}
 [shader("vertex")]
 V vs(uint vi: SV_VertexID) {
     static const float2 Q[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
@@ -46,9 +51,11 @@ V vs(uint vi: SV_VertexID) {
     float2 q = Q[vi % 6];
     V o;
     o.p = c.pos + c.ax * (q.x * 2 - 1) + c.ay * (1 - q.y * 2);
+    o.was = o.p + c.back;
     if (c.sway != 0) {
-        float t = pc.f->time, w = sin(t * 1.7 + c.seed) * .6 + sin(t * 3.1 + c.seed * 2.3) * .3;
-        o.p += normalize(c.ax) * c.sway * w * saturate(1 - q.y);
+        float3 x = normalize(c.ax) * saturate(1 - q.y);
+        o.p += x * lean(c, pc.f->time);
+        o.was += x * lean(c, pc.f->time - pc.f->dt);
     }
     o.pos = mul(pc.f->vp, float4(o.p, 1));
     o.uv = lerp(c.uv.xy, c.uv.zw, q);
@@ -119,9 +126,7 @@ float3 haze(Frame* f, float2 px, float3 p, float w, float3 c) {
     float2 uv = px * f->res_inv;
     through_air(f, uv, d, dist, c);
     fog_beyond(f, d, f->fog_far, dist, c);
-    float2 j = blue2(f, uint2(px), 6) - .5;
-    float4 fg = T3[pc.fog].SampleLevel(
-        S_LINEAR, float3(uv + j / float2(160, 90) * .8, pow(saturate(w / f->fog_far), 1 / 2.2) - .5 / 72), 0);
+    float4 fg = fog_within(f, pc.fog, uv, uint2(px), w);
     c = c * fg.a + fg.rgb;
     if ((f->air->on & AIR_SKY) != 0) return c;
     float far = max(min(dist, 900) - f->fog_far, 0);
@@ -170,12 +175,12 @@ Solid fs(V v) {
     float tint = c.tint.a;
     // Der Rand ist scharf, Durchscheinendes wird gestreut: Beides glättet das Hochskalieren
     if (a.a < .5 * tint || a.a <= 0 || tint < .99 && blue2(f, uint2(v.pos.xy), 3).x > tint) discard;
-    float4 q = mul(f->vp_prev, float4(v.p + c.back, 1));
+    float4 q = mul(f->vp_prev, float4(v.was, 1));
     float2 ndc = v.pos.xy * f->res_inv * 2 - 1;
     Solid o;
     o.color = float4(a.rgb, 1);
-    // Wechselt das Bild der Bewegung, passt das alte nicht mehr
-    o.mask = float4(.35, 0, 0, 0);
+    // Wechselt das Bild der Bewegung, passt das alte nicht mehr. Was immer gleich aussieht, darf ruhig stehen
+    o.mask = float4((c.flags & C_STILL) != 0 ? 0 : .35, 0, 0, 0);
     o.motion = float4((q.xy / q.w - (ndc - f->jitter * 2 * f->res_inv)) * .5, 0, 0);
     return o;
 }

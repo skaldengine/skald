@@ -2,7 +2,7 @@
 use super::{Flora, Kind};
 use crate::{
     land::Land,
-    noise::{fbm, hash, next, smooth},
+    noise::{hash, next, smooth},
 };
 use glam::{Vec2, Vec3};
 use std::collections::{HashMap, HashSet};
@@ -36,12 +36,20 @@ struct Spot {
     p: Vec2,
     dice: u32,
     rank: u32,
-    chance: f32,
+    scale: f32,
     /// Boden der Höhle, in der er liegt
     den: Option<f32>,
 }
 /// Gleich weit in beide Richtungen, passt in 27 Bit
 const HALF: i32 = 1 << 26;
+/// Damit fallen die Würfel für das Aussehen anders als die für den Platz
+const LOOKS: u32 = 0x5BD1_E995;
+
+/// Die dritte Zahl für das Aussehen, nach Modell und Drehung: ihre Größe. Die steht schon fest, wenn sie Platz sucht
+fn third(dice: u32) -> f32 {
+    let mut h = dice ^ LOOKS;
+    (next(&mut h), next(&mut h), next(&mut h)).2
+}
 
 pub fn id(kind: usize, i: i32, j: i32) -> u64 {
     (kind as u64) << 56 | ((i + HALF) as u64 & 0x0FFF_FFFF) << 28 | ((j + HALF) as u64 & 0x0FFF_FFFF)
@@ -84,24 +92,20 @@ impl Flora {
     }
     fn grow(&self, land: &Land, k: usize, s: &Spot, id: u64) -> Plant {
         let d = &self.kinds[k].desc;
-        let mut h = s.dice ^ 0x5BD1_E995;
+        let mut h = s.dice ^ LOOKS;
         let mut dice = || next(&mut h);
         let model = (dice() * d.models.len() as f32) as usize;
         let yaw = dice() * 360.0;
-        // Gruppen sind etwa gleich alt und ähnlich gefärbt
-        let grove = |seed: u32| {
-            (0.5 + 0.9 * fbm(s.p / (d.spacing * 9.0), self.kinds[k].seed ^ seed, 2, 0.5, 0.0)).clamp(0.0, 1.0)
-        };
-        let size = d.scale[0] + (d.scale[1] - d.scale[0]) * (dice() * 0.65 + grove(0xA6E) * 0.35);
-        // Am Rand dessen, was sie verträgt, bleibt sie klein
-        let scale = size * (0.72 + 0.28 * (s.chance / self.kinds[k].share.max(1e-3)).clamp(0.0, 1.0));
+        dice();
+        let scale = s.scale;
         let g = if s.den.is_some() { Vec2::ZERO } else { land.setting().slope(s.p) * d.align };
         let tilt = Vec2::from_angle(dice() * std::f32::consts::TAU) * (d.tilt.to_radians().sin() * dice());
         let lean = (-g / (1.0 + g.length_squared()).sqrt() + tilt).clamp_length_max(0.95);
         // Im Wald drängen sich die Kronen, am Rand und auf der Wiese wachsen sie in die Breite
         let free = if d.far >= super::TREE { 1.0 - smooth(0.25, 0.7, land.canopy(s.p)) } else { 0.0 };
         let girth = (d.girth[0] + (d.girth[1] - d.girth[0]) * dice()) * (1.0 + d.spread * free);
-        let hue = dice() * 0.5 + grove(0xC01) * 0.5;
+        // Gruppen sind ähnlich gefärbt
+        let hue = dice() * 0.5 + self.kinds[k].grove(s.p, 0xC01) * 0.5;
         let y = s.den.unwrap_or_else(|| land.height(s.p, land.desc.cell, crate::Use::Walk)) - d.sink * scale;
         Plant {
             id,
@@ -154,23 +158,28 @@ impl Flora {
                 if shy.iter().zip(&kind.shy).any(|(n, (_, far))| n.nearest(p) < *far) {
                     return None;
                 }
-                let den = kind.desc.inside.then(|| land.den(p)).flatten();
                 let mut facts = land.quick(p);
+                // Vor dem Eingang fällt der Hang ab: Dort hinge der Boden der Höhle in der Luft
+                let den = kind.desc.inside.then(|| land.den(p)).flatten().filter(|y| *y < facts.height + 0.3);
                 if let Some(floor) = den {
                     (facts.height, facts.slope, facts.light) = (floor, 0.0, facts.light * 0.3);
                 }
                 let chance = self.chance(land, k, p, &facts, 1.0) * close;
-                (want < chance && (den.is_some() || self.free(land, k, p, facts.height))).then_some(Spot {
+                if want >= chance {
+                    return None;
+                }
+                let scale = kind.stature(p, third(dice), chance);
+                (den.is_some() || self.free(land, k, p, facts.height, scale)).then_some(Spot {
                     p,
                     dice,
                     rank: hash(i, j, kind.seed ^ 0x77),
-                    chance,
+                    scale,
                     den,
                 })
             })
             .collect();
         // Stehen zwei zu dicht, weicht die mit der kleineren Zahl. Das hängt nur von den Nachbarn ab
-        let gap = step * 0.62;
+        let gap = step * kind.close();
         let mut out = vec![];
         for (q, s) in all.iter().enumerate() {
             let Some(s) = s else { continue };

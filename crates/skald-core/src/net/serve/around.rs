@@ -24,7 +24,9 @@ impl Net {
         }
         let far = self.crowd().filter(|(k, p)| Some(*k) != self.me && !p.bot);
         let seer = |(seat, p): (usize, &Player)| {
-            let cam = s.seats.get(seat).filter(|s| s.ready)?.eye;
+            // Wer neben jemandem sitzt, zählt auch, solange seine Szene lädt oder seine Leitung weg ist: Von wem hier
+            // nichts steht, vor dem ist nichts verborgen, und dann sähe der Erste durch ihn alles
+            let cam = s.seats.get(seat).filter(|s| s.ready || s.with.is_some())?.eye;
             // Wer nur zusieht und bei niemandem, hat eine freie Kamera. Wer den Server erben kann, muss alles wissen
             let heir = s.heir.is_some_and(|h| h.seat == seat);
             let all = p.sees_all || heir || (self.is_watcher(seat) && p.watching.is_none());
@@ -58,11 +60,19 @@ impl Net {
         };
         all.filter(|k| from >> k & 1 == 0).collect()
     }
+    /// Wer vor demselben Bildschirm als Erster sitzt. Meistens er selbst
+    pub(in crate::net) fn first_of(&self, k: usize) -> usize {
+        if self.is_local(k) {
+            return self.me.unwrap_or(k);
+        }
+        let Role::Serve(s) = &self.role else { return k };
+        s.seats.get(k).and_then(|s| s.with).unwrap_or(k)
+    }
     /// Auf dem Server: Um jeden Mitspieler ist die Welt da, nicht nur um die Kamera hier
     pub fn surround(&self, w: &mut World) {
         let all: Vec<_> = match &self.role {
             Role::Serve(_) => {
-                let far = self.crowd().filter(|(k, _)| Some(*k) != self.me);
+                let far = self.crowd().filter(|(k, _)| !self.is_local(*k));
                 far.filter_map(|(k, _)| self.eye_of(w, k).map(|(p, stands)| (k, p, stands))).collect()
             }
             _ => vec![],

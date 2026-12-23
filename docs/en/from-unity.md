@@ -39,13 +39,13 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Input System | [`input.toml`](settings.md#keys-inputtoml), players can change their keys without your doing anything |
 | PlayerInputManager | [`skald/players`](building-blocks.md#skaldplayers) |
 | NavMeshAgent | `e:go_to(pos)`, see [Characters that think](ai.md). Nothing is baked by hand |
-| Material, Shader Graph | [`materials.toml`](materials.md): layers, wear, wetness, snow. There is no graph, but [shaders of your own](shaders.md) in Slang |
+| Material, Shader Graph | [`materials.toml`](materials.md): layers, wear, wetness, snow. There is no graph, but [shaders of your own](shaders.md) in Slang. [What is called what in a shader](first-shader.md#coming-from-another-engine) |
 | VFX Graph, particle shaders | [`effects/<name>.toml`](effects.md), with [a shader](shaders.md#particles) where its looks are not enough |
 | Compute shaders | [`[[compute]]`](shaders.md#memory): a grid that all shaders can read |
 | Full Screen Pass, custom post-processing | [`[[screen]]`](shaders.md#the-whole-picture) |
 | Lightmaps, probes, HDRP volumes | Nothing to set up: all light is traced. The look is [`[env]`](scene-format.md#env-light-weather-look) and [moods](picture.md#moods) |
 | LOD Group, occlusion culling | Nothing to set up |
-| Terrain | A model and a height map |
+| Terrain, Terrain Layers, trees and detail | A [landscape](land.md) from a text file, a sentence or the brush of the [editor](editor.md), or a model with a height map |
 | uGUI, UI Toolkit | [`skald/ui`](ui.md) in scripts, [`skald/board`](building-blocks.md#skaldboard) for finished displays |
 | `PlayerPrefs` | `store` within a run, [`skald/save`](saving.md) for saved games |
 | ScriptableObject | A TOML file and `data(…)` |

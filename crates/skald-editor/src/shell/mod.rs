@@ -4,7 +4,7 @@ mod layout;
 pub(crate) mod menu;
 mod palette;
 mod status;
-mod texts;
+pub(crate) mod texts;
 mod topbar;
 
 pub use layout::Place;
@@ -17,7 +17,7 @@ use crate::{
     theme,
 };
 use dock::{Dock, Pane};
-use egui::{CentralPanel, Context, Frame, Margin, PlatformOutput, RawInput};
+use egui::{CentralPanel, Context, Frame, FullOutput, Margin, PlatformOutput, RawInput};
 use egui_tiles::Tree;
 use std::time::{Duration, Instant};
 
@@ -80,6 +80,7 @@ impl Shell {
                 crate::tour::ui(ui.ctx(), &mut cx);
                 crate::prompt::ui(ui.ctx(), &mut cx);
                 crate::import::step(ui.ctx(), &mut cx);
+                crate::projects::menu::ui(ui.ctx(), &mut cx);
                 crate::question::ui(ui.ctx(), &mut cx);
                 cx.ed.toasts.ui(ui.ctx());
             }
@@ -93,13 +94,10 @@ impl Shell {
             self.open_shown();
             self.store(false);
         }
-        let again = o.viewport_output.values().map(|v| v.repaint_delay).min().unwrap_or(Duration::MAX);
         if self.fixed {
             self.texts = texts::Texts::collect(&o.shapes);
         }
-        let shapes = ctx.tessellate(o.shapes, o.pixels_per_point);
-        let drawing = Drawing { shapes, textures: o.textures_delta, scale: o.pixels_per_point, size };
-        Shown { drawing, platform: o.platform_output, again }
+        finish(&ctx, o, size)
     }
     /// Bereiche, die jemand sehen will: nach vorn holen oder öffnen
     fn open_shown(&mut self) {
@@ -185,7 +183,8 @@ impl Cx<'_> {
         }
         // Menü oder Frage offen: Escape schließt sie, bevor es die Auswahl aufhebt
         let menu = egui::Popup::is_any_open(ctx);
-        let asking = self.ed.palette.is_some() || self.ed.prompt.is_some() || self.ed.import.open();
+        let asking =
+            self.ed.palette.is_some() || self.ed.prompt.is_some() || self.ed.import.open() || self.ed.projects.open();
         let typing = ctx.egui_wants_keyboard_input() || self.ed.look.flying || asking;
         if let Some(t) = self.ed.copied.take() {
             ctx.copy_text(t);
@@ -209,6 +208,13 @@ fn let_go(ctx: &Context) {
     if from.is_some_and(|p| !inside(p)) {
         ctx.memory_mut(|m| m.surrender_focus(f));
     }
+}
+/// Aus dem, was egui sagt, wird etwas zum Zeichnen
+pub(crate) fn finish(ctx: &Context, o: FullOutput, size: [u32; 2]) -> Shown {
+    let again = o.viewport_output.values().map(|v| v.repaint_delay).min().unwrap_or(Duration::MAX);
+    let shapes = ctx.tessellate(o.shapes, o.pixels_per_point);
+    let drawing = Drawing { shapes, textures: o.textures_delta, scale: o.pixels_per_point, size };
+    Shown { drawing, platform: o.platform_output, again }
 }
 /// Beenden aus der Fensterleiste
 pub fn quit(ed: &mut Editor) {

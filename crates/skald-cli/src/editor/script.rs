@@ -67,6 +67,8 @@ pub enum Step {
     Run(String),
     /// Diese Szene öffnen
     Scene(String),
+    /// Das Projekt in diesem Ordner öffnen, aus dem Startfenster wie aus dem Editor
+    Project(PathBuf),
     /// Bereich nach vorn holen: `sound`, `story`, …
     Panel(String),
     /// Kamera: Ort und Ziel
@@ -91,16 +93,14 @@ fn twelve() -> u32 {
 
 impl Stage {
     fn spot(&self, s: &Spot) -> Result<Pos2> {
-        let look = &self.desk.shell.ed.look;
+        let look = || self.desk.as_ref().map(|d| &d.shell.ed.look).context("no project is open");
         Ok(match s {
             Spot::At([x, y]) => pos2(*x, *y),
-            Spot::View { view: [x, y] } => look.rect.lerp_inside(vec2(*x, *y)),
+            Spot::View { view: [x, y] } => look()?.rect.lerp_inside(vec2(*x, *y)),
             Spot::World { world } => {
-                look.proj().at((*world).into()).with_context(|| format!("{world:?} is behind the camera"))?
+                look()?.world().at((*world).into()).with_context(|| format!("{world:?} is behind the camera"))?
             }
-            Spot::Text(t) => {
-                self.desk.shell.find_text(t).with_context(|| format!("'{t}' is not visible in the editor"))?.center()
-            }
+            Spot::Text(t) => self.find_text(t).with_context(|| format!("'{t}' is not visible in the editor"))?.center(),
         })
     }
     fn go(&mut self, p: Pos2) -> Result<()> {
@@ -170,20 +170,29 @@ impl Stage {
             }
             Step::Run(id) => {
                 ensure!(skald_editor::action::find(&id).is_some(), "The editor has no command '{id}'");
-                self.desk.shell.ed.run(&id);
+                self.desk()?.shell.ed.run(&id);
                 self.frames(3)
             }
             Step::Scene(s) => {
-                self.desk.shell.ed.ask(Ask::Scene(s));
+                self.desk()?.shell.ed.ask(Ask::Scene(s));
+                self.settle(120.0)
+            }
+            Step::Project(p) => {
+                let p = std::path::absolute(p)?;
+                match &mut self.front {
+                    Some(f) => f.page.choose(p),
+                    None => self.desk()?.shell.ed.ask(Ask::Project(Some(p))),
+                }
+                self.frames(2)?;
                 self.settle(120.0)
             }
             Step::Panel(id) => {
                 ensure!(skald_editor::panel::find(&id).is_some(), "The editor has no panel '{id}'");
-                self.desk.shell.ed.show.push(id);
+                self.desk()?.shell.ed.show.push(id);
                 self.frames(20)
             }
             Step::Camera { pos, target } => {
-                let l = &mut self.desk.shell.ed.look;
+                let l = &mut self.desk()?.shell.ed.look;
                 l.cam = skald_editor::viewport::Cam::looking(pos.into(), target.into(), l.cam.fov);
                 (l.goal, l.side) = (None, None);
                 self.frames(40)
@@ -191,7 +200,7 @@ impl Stage {
             Step::Shot(p) => self.shot(&p),
             Step::See(t) => self.spot(&Spot::Text(t)).map(drop),
             Step::Miss(t) => {
-                ensure!(self.desk.shell.find_text(&t).is_none(), "'{t}' is visible");
+                ensure!(self.find_text(&t).is_none(), "'{t}' is visible");
                 Ok(())
             }
             Step::Eval { code, is } => self.eval(&code, &is),
@@ -222,7 +231,7 @@ impl Stage {
         self.frames(3)
     }
     fn eval(&mut self, code: &str, is: &Value) -> Result<()> {
-        let s = self.desk.game.as_mut().context("the game is not loaded")?;
+        let s = self.desk()?.game.as_mut().context("the game is not loaded")?;
         let got = s.e.game.eval(code)?;
         let near = |a: f64| got.trim().parse::<f64>().is_ok_and(|b| (a - b).abs() < 0.02);
         let good = match is {

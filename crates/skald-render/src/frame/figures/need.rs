@@ -64,7 +64,8 @@ fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
         let near = d < 11.0 * scale.max(0.6) && fine < 6;
         fine += near as usize;
         // Kleinster Fehler, der von hier aus noch erlaubt ist: geometry.slang benutzt genau denselben Wert
-        let mid = if free { pos } else { pos + Vec3::Y * (cam.y - pos.y).clamp(0.0, m.max.y * scale) };
+        // Kein `clamp`: Liegt eine Figur ganz unter ihrem Ursprung, ist die obere Grenze negativ
+        let mid = if free { pos } else { pos + Vec3::Y * (cam.y - pos.y).max(0.0).min(m.max.y * scale) };
         let error = (mid.distance(cam) - 0.35 * scale).max(0.15) / (scale * eye.lod_px * bias);
         // Unsichtbares und Fernes wirft Schatten, die nicht in jedem Bild neu sein müssen. Große Tiere holen weit aus:
         // Ihre Flügel lägen sonst Meter neben dem Netz, das die Strahlen treffen
@@ -102,12 +103,13 @@ fn share(res: &Resources, all: &[Want]) -> Skins {
         more *= 1.2;
     }
     let mut out = BTreeMap::new();
-    let mut at = 0u64;
+    let (mut at, mut full) = (0u64, false);
     for w in all {
-        let n = verts(w, more);
-        let full = at + n as u64 * 32 > limit;
+        let mut n = verts(w, more);
+        full |= at + n as u64 * 32 > limit;
         if full {
-            log::warn!("too many characters at once: at most {} million vertices fit into memory", POOL / 1_000_000);
+            // Die fernsten bleiben weg. Auf dem Platz der ersten zerrissen sie die Figur direkt vor der Kamera
+            n = 0;
         }
         // Auch das Gezeichnete weicht ab, im Mittel um die Hälfte des Erlaubten
         let drawn = 0.5 * w.error[0].max(w.error[1]) * more * w.scale;
@@ -116,12 +118,15 @@ fn share(res: &Resources, all: &[Want]) -> Skins {
             count: n,
             error: w.error.map(|e| e * more),
             near: w.near,
-            build: w.build,
-            seen: w.seen,
+            build: w.build && !full,
+            seen: w.seen && !full,
             lift: if w.near { 0.0 } else { (w.lift + drawn).min(w.most) },
         };
         out.insert(w.s, skin);
         at = (at + n as u64 * 32).next_multiple_of(256);
+    }
+    if full {
+        log::warn!("too many characters at once: at most {} million vertices fit into memory", POOL / 1_000_000);
     }
     out
 }

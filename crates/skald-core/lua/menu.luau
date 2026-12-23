@@ -44,6 +44,11 @@ end
 function M.settings(o) return S.open(o) end
 -- Frage mit Knöpfen: { title, text, choices = { { "Ja", f }, { "Nein" } }, back = f, time = s }
 function M.ask(o) return D.ask(o) end
+-- Eine Liste zum Auswählen: { title, values = { { value, label, missing = Grund? }, … }, value, pick = f(value),
+-- closed = f }. `values` darf sich ändern, während sie offen ist
+function M.pick(o) return D.pick(o) end
+-- Etwas eintippen: { title, text, value, keys = "1234567890.:", most = 40, done = f(text), back = f }
+function M.enter(o) return require("skald/menu/entry").open(o) end
 
 -- Eine Liste mit Einträgen { "Name", f, stay = bool }. f = "settings", "quit" oder "back" sind fertige Einträge
 local function run(p, item)
@@ -112,12 +117,16 @@ local function whose(p, x, y, a)
     if p.color then ui:rect(x - w / 2 - 20, y - 5, 10, 10, { p.color[1], p.color[2], p.color[3], a }, 5) end
 end
 
--- Pause. o: { title, items, note, closed = f, by = Eintrag aus skald/players }
+-- Pause. o: { title, items, restart = f, note, closed = f, by = Eintrag aus skald/players, live = bool }
+-- Mit `live` läuft das Spiel dahinter weiter, wie es muss, wenn andere mitspielen
 function M.pause(o)
     o = o or {}
     local items = o.items
-        or { { B.say("resume"), "back" }, { B.say("settings"), "settings" }, { B.say("quit"), "quit" } }
-    local p = { blur = 1, can_close = true, leave = o.closed, by = o.by }
+    if not items then
+        items = { { B.say("resume"), "back" }, { B.say("settings"), "settings" }, { B.say("quit"), "quit" } }
+        if o.restart then table.insert(items, 2, { B.say("restart"), o.restart }) end
+    end
+    local p = { blur = 1, can_close = true, leave = o.closed, by = o.by, live = o.live }
     list(p, items)
     function p.draw(a)
         ui:rect(0, 0, ui.width, 1080, B.col("shade", 0.58 * a))

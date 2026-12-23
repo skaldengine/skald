@@ -86,7 +86,7 @@ While feet stand, the figure can be up to 25 cm away from the place where the ga
 
 ## Conditions
 
-`when` compares numbers, joined with `and` and `or`: `speed > 0.3 and grounded`, `not armed`, `done or want > 1`. `and` binds more tightly.
+`when` compares numbers, joined with `and` and `or`: `speed > 0.3 and grounded`, `not armed`, `done or want > 1`. `and` binds more tightly. There are `>`, `<` and `=`, each with a number on its right, and no brackets. A name alone holds from 0.5 upwards, `not` goes only with a name alone.
 
 | | |
 |---|---|
@@ -150,6 +150,29 @@ slope = 1
 | `lean` | 1 | Into curves, into a start, against a stop. 0 = only what was recorded |
 | `slope` | 1 | Uphill the body leans forward, downhill it sits back. From about 6 degrees the steps become shorter and quicker, by a quarter at 24 degrees and more |
 | `stride` | 1 | Longer or shorter steps when the character is faster or slower than `rate` allows, instead of sliding feet |
+
+### Weight, gaze and wounds
+
+What follows from the way itself needs no script and no recording. Whoever brakes sinks into the knees while the trunk wants to go on, then swings back. Whoever is about to turn looks there first, then the chest follows, then the feet. On stones and steps the feet go higher and the eyes look for the next foothold. Every bit of it can be weakened or switched off with [`[life]`](scene-format.md#characters) in the character's file, and it also works without a moves file. There a jump needs no clip either: the legs fold at the top and reach for the ground, and the landing goes into the knees, the deeper the higher the fall was. A clip that also leads the legs takes precedence.
+
+The rest is told by a script:
+
+```lua
+hero:strain{ tired = 0.6 }                 -- head and shoulders hang, the feet hardly leave the ground
+hero:strain{ load = 35 }                   -- 35 kg on the back: bent forward, short quick steps
+hero:strain{ load = 15, side = 1 }         -- in the right hand: leans to the left, the free arm balances
+hero:strain{ leg_l = 0.7, belly = 0.4 }    -- limps on the left leg, holds an arm in front of the belly
+hero:strain(false)                         -- fit again
+```
+
+| Value | |
+|---|---|
+| `tired` | 0 to 1 |
+| `load` | kg. What counts is the share of the character's own `weight` |
+| `side` | Where the load is: −1 = left hand, 0 = back, 1 = right hand |
+| `head`, `chest`, `belly`, `arm_l`, `arm_r`, `leg_l`, `leg_r` | How much it hurts there, 0 to 1 |
+
+A wounded leg carries the body for a shorter time than the other, so the steps limp in time as well. The computed gait of characters without a moves file keeps its rhythm and shows a limp only in the body. The values change how somebody looks, not how fast they are: set the speed yourself. While a clip plays or the character aims, rides or climbs, its own bearing steps back.
 
 ### Aiming
 
@@ -247,20 +270,20 @@ Cloth made of triangles instead of bones, which tears and hangs on walls, is des
 
 ## Many characters
 
-The engine spends time where it is seen. What counts is how large a character is in the picture, given here as a distance for a person of 1.80 m at a field of view of 50 degrees. Giants stay exact for longer, and so does everybody when the camera zooms in.
+The engine spends time where it is seen. What counts is how large a character is in the picture, given here as a distance for a person of 1.80 m at a field of view of 50 degrees. Giants stay exact for longer, and so does everybody when the camera zooms in. On a split screen the camera that sees most of a character decides.
 
 | Beyond | |
 |---|---|
-| 12 m | Cloth is worked out in fewer steps, less and less up to 40 m |
+| 12 m | Cloth is worked out in fewer steps, less and less up to 40 m, also on whoever falls |
 | 20 m | A new pose 30 times per second, then 20 (32 m), 15 (44 m), 10 (64 m) and 7.5 (90 m). Every frame in between shows a mix of the last two, so nothing stutters |
-| 26 m | Hair and pouches swing less, from 36 m on they are rigid |
+| 26 m | Hair and pouches swing less, from 36 m on they are rigid. Weight, looking ahead and care on uneven ground from `[life]` fade, from 40 m on they are not worked out. Tiredness, load and wounds stay visible |
 | 40 m | Fingers and everything else that hangs on the body without moving by itself follow their bone |
 | 45 m | Feet use the plane the character stands on instead of feeling for steps and stones |
 | 60 m | Characters of one kind that are at the same place of the same recording share one pose. Each keeps its own state, time, path and footsteps |
 
 All of these changes are gradual, a character that comes closer does not jump. Characters out of view and more than 8 m away get at most 15 poses per second, for their shadows. An attack, a pair, climbing, `e:aim` or `e:reach` always gets the full pose, so that hits do not depend on the camera.
 
-Poses are shared only while nothing but the recording moves the character: no action, no layer, no hit, level ground.
+Poses are shared only while nothing but the recording moves the character: no action, no layer, no hit, no load, wound or tiredness, level ground.
 
 `detail = 2` in `characters/<name>.toml` keeps every step twice as far away.
 
@@ -282,7 +305,7 @@ skald look --at hero --debug 8      # skeleton, feet and paths as a picture
   "from": { "match": "free", "motion": "hero/run_stop_2", "at": 0.63, "rate": 1.04,
     "cost": { "total": 3.1, "feet": 0.8, "speed": 0.4, "path": 1.9 },
     "instead": [{ "motion": "hero/run", "at": 0.2, "total": 5.7 }] },
-  "layers": [{ "name": "wounded", "weight": 0.4, "because": "pain = 0.4" }],
+  "layers": [{ "name": "wounded", "weight": 0.4, "because": { "pain": 0.4 } }],
   "body": { "drift_cm": 6.2, "lean": 3.5, "fade_left": 0.12, "feet": ["stands", "swings"] },
   "waiting": [{ "state": "guard", "when": "armed", "now": { "armed": 0 } }]
 }

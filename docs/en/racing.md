@@ -1,6 +1,6 @@
 # Racing
 
-Tracks, opponents, lap times and races for [cars](cars.md).
+Tracks, opponents, lap times and races for [cars](cars.md). New here? [Your first car on your own track](cars.md#your-first-car-on-your-own-track) takes ten minutes.
 
 ## `tracks/<name>.toml`
 
@@ -42,7 +42,7 @@ kind = "rail"
 | `verge` | `"grass"` | Surface beside it |
 | `shoulder`, `blend` | 2.5, 20 | |
 | `height` | that of the game | Height map the road lies on, the same as in the scene |
-| `start` | 0 | Metres along the line: start and finish of a lap, the start of a stage |
+| `start` | 0 | Metres along the line: start and finish of a lap, the start of a stage. The cars stand behind it, so a stage needs room there: about half of `slots` times `gap` |
 | `finish` | 0 | Stages only: the finish lies this many metres before the end of the road. The rest is for slowing down, 150 is enough for most cars. Drivers stop there |
 | `reverse` | false | Drive it the other way round. On a stage `start` and `finish` then count from the other ends |
 | `sectors` | 3 | Number, or a list of metres |
@@ -54,7 +54,9 @@ kind = "rail"
 | `[pit]` | | A [pit lane](#pit-stops) beside the road |
 | `[materials]` | | Materials for `road`, `line`, `kerb_a`, `kerb_b`, `verge`, `rail`, `concrete`, `tyres`, `tyres_b` (every other four stacks), `fence` and the surface of a `[[patch]]`. Without an entry the material is called `track_road`, `track_line` and so on. The one of the road has `special = "road"` and the rubber of the tyres as its second layer [`b`](materials.md). |
 
-Metres run along the middle of the road from the first point. `skald track show ring` draws the map with metres, corners and the speed on it. `skald track check ring` finds kinks, corners tighter than the road is wide, and places where the ground looks through.
+Metres run along the middle of the road from the first point. `skald track show ring` draws the map with metres, corners and the speed on it. On a lap a `[[wall]]`, `[[kerb]]` or `[[patch]]` that goes over the first point counts on: on a road of 900 m, `from = 850` and `to = 950` end 50 m behind it.
+
+`skald track check ring` finds what makes a track bad to drive, and says for each where it is and how to fix it: kinks, corners tighter than the road is wide, steep places and crests, two parts of the road that meet, a grid without room, walls on the road or in the pit lane, a pit lane on grass, and places where the ground looks through. Both take the only car in `cars/`, or the `gt`; `--car` names another.
 
 ### On the road of a landscape
 
@@ -94,12 +96,15 @@ race.start{ laps = 5, cars = { "player", "rival_1", "rival_2" } }
 
 | | |
 |---|---|
-| `race.start{ … }` | See below |
-| `race.state` | `"grid"`, `"countdown"`, `"racing"`, `"finished"` |
-| `race.order()` | List of `{ car, place, lap, gap, best, last, done }` |
+| `race.start{ … }` | See below. An option it does not know is reported in the log |
+| `race.state` | `"none"` before the first race, `"grid"`, `"countdown"`, `"racing"`, `"finished"` |
+| `race.clock` | Seconds since the start |
+| `race.order()` | List of `{ car, place, lap, gap, behind, best, last, time, done }`. `time` is there after the finish |
+| `race.place(e)` | Place of one car, 0 = it is not in the race |
 | `race.results()` | The same after the finish |
-| `race.hud{ player, pane, list, map }` | Position, laps, times, map. `pane` = picture of a split screen, there without the list of the cars unless `list = true`. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
-| `race.cup{ rounds, points }` | A championship over several races, kept in `store` |
+| `race.hud{ player, pane, list, map, names }` | Position, laps, times, map. `names = { player = "You" }` shows something else than the name of the entity. `pane` = picture of a split screen, there without the list of the cars unless `list = true`. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
+| `race.leave(e)`, `race.take()` | A person goes and a driver goes on for them; a person comes and gets the best placed car that a driver still drives, or nil |
+| `race.cup{ rounds, points, name }` | A [championship](#championship) over several races |
 
 Keys of `race.start`:
 
@@ -109,6 +114,7 @@ Keys of `race.start`:
 | `player` | the first of `cars` | Whose finish ends the race, and who gets no driver |
 | `players` | `{ player }` | The same for several people. The race ends when all of them are home. Whoever is there first is driven on by the computer until then |
 | `rivals`, `makes`, `paints` | 0 | So many opponents are added, with these cars in turn (the player's without `makes`) and these tables of materials for [`paint`](scene-format.md#entity-a-thing) |
+| `names` | `rival 1`, … | List of names for the opponents that are added |
 | `last` | true | The players start behind the opponents that were added |
 | `level` | 0.8 | Of the opponents, see below. Each gets a little more or less |
 | `laps`, `grid`, `countdown` | 3, 1.5, 3 | Laps, seconds before the lights, seconds of the lights |
@@ -127,7 +133,28 @@ Fields of a car on a track: `along` (m from the start), `across` (m from the mid
 
 `on("race_finish", …)`: `e.who`, `e.place`, `e.time`, for everybody who crosses the line at the end, people and drivers.
 
-Ghosts: `race.ghost.save("ring")` keeps the best lap, `race.ghost.show("ring")` lets it drive along.
+Ghosts: `race.ghost.save("ring")` keeps the best lap, `race.ghost.show("ring")` lets it drive along, `race.ghost.time("ring")` is its time or nil. Call the first two once, in `start`. They follow the entity `player`, or the one given as the second value.
+
+### Championship
+
+`rounds` are the names of scenes, each with a race of its own. The points of everybody are kept in `store` under the name of their entity, so give opponents the same `names` in every race.
+
+```lua
+local cup = race.cup({ rounds = { "ring", "pass" }, points = { 10, 6, 4, 2, 1 } })
+race.start({ rivals = 4, names = { "Ada", "Bruno", "Cleo", "Dario" }, on_finish = function(results)
+    cup.add(results)
+end })
+```
+
+| | |
+|---|---|
+| `cup.add(results)` | Gives the points of one race and goes one round further. Returns the standings |
+| `cup.standings()` | List of `{ name, points }`, the best one first |
+| `cup.round()`, `cup.done()` | Number of the round that comes next; are all of them over? |
+| `cup.next()` | Changes to the scene of that round |
+| `cup.reset()` | Starts again from nothing |
+
+`points` are 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 without an entry. With a `name` several championships exist side by side.
 
 ## Pit stops
 
@@ -198,7 +225,7 @@ What broke stays broken: the tape knows where cars were, not the damage to them 
 
 ## Several people
 
-`drive.seat` is one person: a device, a camera, a part of the screen. It fits into [`skald/players`](building-blocks.md#skaldplayers), which lets people in by a key press and divides the screen:
+`drive.seat` is one person: a device, a camera, a part of the screen. It fits into [`skald/players`](building-blocks.md#skaldplayers), which lets people in by a key press and divides the screen. The scene needs `preload = ["kestrel"]`, because only the script creates the cars:
 
 ```lua
 local drive, race = require("skald/drive"), require("skald/race")
@@ -257,7 +284,7 @@ match = "tag:car"
 require("skald/race/online").start({ car = "kestrel", cars = 8, laps = 3 })
 ```
 
-That is the whole game: whoever connects gets a car on the grid, the race starts when everybody pressed `use` or after `wait` seconds, drivers fill the field up to `cars`. Whoever comes during a race takes over the best placed car of a driver, and for whoever leaves a driver goes on.
+That is the whole game: whoever connects gets a car on the grid, the race starts when everybody pressed `use` or after `wait` seconds, drivers fill the field up to `cars`. Whoever comes during a race takes over the best placed car of a driver, and for whoever leaves a driver goes on. If no driver is left, they watch until a car becomes free or the next race begins.
 
 | Key | Default | |
 |---|---|---|
@@ -318,7 +345,9 @@ On a long straight it stays in the slipstream until it has to pull out. If someb
 | `pace` | – | m/s at most, for a formation lap or traffic |
 | `line` | 0 | m beside the fastest line |
 
-`car.driver = nil` gives the car back.
+`car.driver = nil` gives the car back. `car.wanted` is the speed in m/s the driver aims at right now, `nil` without one.
+
+A driver who is wedged backs off and tries again. After nine seconds without getting on it is put back on the road, and if that happens again at the same place a little further along it, so that something that lies across the road never stops a race. Its car passes through others until it stands free.
 
 ### Without a track
 

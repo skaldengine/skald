@@ -2,7 +2,7 @@
 use super::*;
 
 /// Stunden, die ein Betrieb am Tag arbeitet
-const HOURS: f32 = 8.0;
+pub(super) const HOURS: f32 = 8.0;
 
 impl Town {
     /// Wie viele Häuser jeder Art noch nützlich wären, wenn hier so viele Menschen leben
@@ -103,7 +103,10 @@ impl Town {
         let mut miss = self.shortage(s, people + room);
         self.employ(&mut miss, people);
         for _ in 0..1 + (people / 3000.0) as usize {
-            self.sprout(s, &miss);
+            // Ging jetzt keines, geht in diesem Schritt auch kein weiteres: Es wären dieselben Stellen
+            if !self.sprout(s, &miss) {
+                break;
+            }
         }
     }
     /// Viele ohne Arbeit: Jemand macht etwas auf, das seine Löhne einbringt
@@ -125,7 +128,7 @@ impl Town {
         let all = self.list.works.iter().enumerate().filter(|w| w.1.desc.workers > 0 && !w.1.desc.public);
         all.map(|(k, w)| (gain(w), k)).max_by(|a, b| a.0.total_cmp(&b.0))
     }
-    fn sprout(&mut self, s: &mut Stage, miss: &[f32]) {
+    fn sprout(&mut self, s: &mut Stage, miss: &[f32]) -> bool {
         let dice = self.dice(s, 0x6A0 + self.fresh_built.len() as u32);
         let live: Vec<u32> = self.roads.live().map(|g| g.0).collect();
         let mut kinds: Vec<usize> = (0..miss.len()).filter(|k| miss[*k] > 0.3).collect();
@@ -137,10 +140,11 @@ impl Town {
                 if let Some(h) = self.fill_gap(s, e, side, &mut |_, _| Some(k)) {
                     s.tables[HOUSES].u_mut(GROWN)[h] = 1;
                     self.tell(s, "built", HOUSES, h);
-                    return;
+                    return true;
                 }
             }
         }
+        false
     }
     /// Die erste Lücke auf einer Straßenseite, in die etwas passt. `kind` sagt, was in dieser Zone entstehen soll
     fn fill_gap(
@@ -189,7 +193,7 @@ impl Town {
     }
     /// Wie [`Town::fits`], aber Geld spielt keine Rolle: Es kommt von denen, die hier bauen wollen
     fn fits_free(&self, s: &Stage, kind: usize, at: Vec2) -> Fit {
-        let mut f = self.fits(s, kind, at, 0.0);
+        let mut f = self.moved(s, kind, at, 0.0);
         if f.why.starts_with("costs") || f.why.starts_with("needs ") && self.list.works[kind].on.is_none() {
             f.why.clear();
         }

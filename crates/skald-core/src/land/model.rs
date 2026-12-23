@@ -6,7 +6,10 @@ use anyhow::{Context, Result};
 use glam::Vec3;
 use rayon::prelude::*;
 use skald_asset::{MESH_VERSION, RawMesh, Vertex, pack_normal};
-use skald_land::{Land, Shell, sheet::Point};
+use skald_land::{
+    Land, Shell,
+    sheet::{PLAIN, Point},
+};
 use std::{
     collections::HashSet,
     fs,
@@ -21,7 +24,7 @@ pub struct Part {
     pub at: Vec3,
     /// Hält auf und trägt
     pub solid: bool,
-    /// Nur zum Anstoßen da: Gezeichnet wird er mit dem Boden
+    /// Nur zum Anstoßen da: Gezeichnet wird er mit dem Boden oder als einzelne Steine
     pub hidden: bool,
 }
 /// Alte Stände bleiben noch so lange liegen, damit ein laufendes Spiel sie findet
@@ -41,7 +44,7 @@ pub(super) fn write(c: &Cooker, name: &str, land: &Land, shells: &[Shell]) -> Re
     let mut all: Vec<Body> = sheets
         .iter()
         .map(|s| Body {
-            part: Part { model: s.name.clone(), at: s.origin, solid: s.solid, hidden: false },
+            part: Part { model: s.name.clone(), at: s.origin, solid: s.solid, hidden: s.hidden },
             points: s.points.clone(),
             tris: &s.tris,
             material: if s.material.is_empty() { rock.clone() } else { s.material.clone() },
@@ -51,7 +54,7 @@ pub(super) fn write(c: &Cooker, name: &str, land: &Land, shells: &[Shell]) -> Re
         let points = s.points.iter().zip(&s.normals);
         all.push(Body {
             part: Part { model: format!("volume_{k}"), at: Vec3::ZERO, solid: true, hidden: true },
-            points: points.map(|(p, n)| Point { pos: *p, normal: *n, uv: Default::default() }).collect(),
+            points: points.map(|(p, n)| Point { pos: *p, normal: *n, uv: Default::default(), ink: PLAIN }).collect(),
             tris: &s.tris,
             material: rock.clone(),
         });
@@ -76,6 +79,9 @@ impl Body<'_> {
         for p in &self.points {
             let v = [p.pos.to_array(), p.normal.to_array(), [p.uv.x, p.uv.y, 0.0]];
             bytemuck::bytes_of(&v).hash(&mut h);
+            if p.ink != PLAIN {
+                p.ink.hash(&mut h);
+            }
         }
         let first = format!("land_{land}_{}_", self.part.model);
         // Ein anderer Prozessor rundet Winkel anders, die Prüfsumme passt dann nicht. Im Paket liegt nur ein Stand
@@ -92,7 +98,7 @@ impl Body<'_> {
             pos: p.pos.into(),
             normal: pack_normal(p.normal),
             uv: p.uv.into(),
-            color: [255, 255, 128, 0],
+            color: [p.ink[0], 255, p.ink[1], 0],
             ..Default::default()
         };
         let raw = RawMesh {
@@ -114,7 +120,7 @@ impl Body<'_> {
 /// Modelle dieses Landes, die ein fertiges Spiel mitbringt
 fn packed(c: &Cooker, land: &str) -> Vec<String> {
     let dir = c.mesh_files(&format!("land_{land}")).1;
-    let (Some(dir), true) = (dir.parent(), files::packed()) else { return vec![] };
+    let (Some(dir), true) = (dir.parent(), files::finished()) else { return vec![] };
     let all = files::list(dir).into_iter().filter(|p| p.extension().is_some_and(|x| x == "skm"));
     let names = all.filter_map(|p| Some(p.file_stem()?.to_str()?.to_string()));
     names.filter(|n| n.starts_with(&format!("land_{land}_"))).collect()

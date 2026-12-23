@@ -40,7 +40,9 @@ pub(super) struct Tracer {
 }
 impl Tracer {
     /// Beginnt ein Stück vor der Mündung, sonst ist er im ersten Bild ein Punkt
-    pub fn new(d: TracerDesc) -> Self {
+    pub fn new(mut d: TracerDesc) -> Self {
+        // Ohne Tempo käme er nie an und bliebe für immer stehen
+        d.speed = d.speed.max(1.0);
         Self { at: d.len * 0.6, d }
     }
     pub fn step(&mut self, dt: f32) -> bool {
@@ -58,7 +60,7 @@ impl Tracer {
         // Auf dem Bild immer schmal: in der Ferne nicht dünner als ein Bildpunkt, dicht vor der Kamera nicht dicker als
         // zwei. Nur wer eine breitere Spur bestellt, bekommt sie auch dort
         let most = 0.0022 * (d.width / 0.012).max(1.0);
-        let wide = |p: Vec3| d.width.clamp(p.distance(cam) * 0.0009, p.distance(cam) * most);
+        let wide = |p: Vec3| d.width.min(p.distance(cam) * most).max(p.distance(cam) * 0.0009);
         // Hinten vergeht er, und je weiter er fliegt, desto schwächer wird er
         let left = 1.0 - 0.75 * (self.at / 70.0).min(1.0);
         let len = a.distance(b);

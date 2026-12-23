@@ -4,6 +4,9 @@
 #include "material_layers.slang"
 #include "math.slang"
 #include "noise.slang"
+#ifdef OWN_DECALS
+#include "own_decal.slang"
+#endif
 
 /// Mehr übereinander sieht ein Punkt nicht
 static const uint STACK = 8;
@@ -40,6 +43,9 @@ struct Dab {
     Surf s;
     float3 glow;
 };
+#ifdef OWN_DECALS
+static Under UNDER; // Fläche unter dem nächsten `dab`, nur für Shader des Spiels
+#endif
 /// p, n, dx, dy: Ort, Normale und Zuwachs je Bildpunkt im Raum des Aufklebers, Welt oder Modell
 bool dab(Frame* f, Decal d, float3 p, float3 n, float3 dx, float3 dy, out Dab o) {
     o = {};
@@ -56,16 +62,24 @@ bool dab(Frame* f, Decal d, float3 p, float3 n, float3 dx, float3 dy, out Dab o)
     Material m = f->materials[d.material];
     o.s = fetch(m.a, uv, ux, uy);
     float a = o.s.height * k;
+#ifdef OWN_DECALS
+    if (d.own == 2) a = k; // ohne Textur ein volles Quadrat
+#endif
     if (d.ragged > 0) {
         float3 w = float3(q.xy * 3, d.seed * 37);
         float z = vnoise(w) * .6 + vnoise(w * 2.9) * .4;
         a = (a * (1 + d.ragged) - z * d.ragged) / (1 - .6 * d.ragged);
     }
-    o.a = saturate(a) * d.alpha;
-    if (o.a < .004) return false;
     o.s.base *= d.tint;
     o.glow = m.emissive * d.glow * lerp(1, o.s.mask, saturate(m.glow_mask));
-    return true;
+#ifdef OWN_DECALS
+    if (d.own != 0) {
+        a = saturate(a);
+        own_dab(f, d, UNDER, q, n, dx, dy, o.s, o.glow, a);
+    }
+#endif
+    o.a = saturate(a) * d.alpha;
+    return o.a >= .004;
 }
 
 /// Achse aus dem Raum des Aufklebers in die Welt. Bei Figuren dreht sie mit der Haut
@@ -79,6 +93,13 @@ float3 turned(Work w, VOut v, float3 a, bool local) {
 void stick(inout Work w, VOut v, Decal d, bool local) {
     Dab o;
     float3 n = local ? normalize(v.rest) : dot(v.geo, w.view) < 0 ? -v.geo : v.geo;
+#ifdef OWN_DECALS
+    if (d.own != 0) {
+        Under u = { v.world, w.n, w.view, turned(w, v, normalize(d.m0.xyz), local),
+            turned(w, v, normalize(d.m1.xyz), local), w.wx, w.wy, w.dist, false };
+        UNDER = u;
+    }
+#endif
     if (!(local ? dab(w.f, d, v.local, n, w.lx, w.ly, o) : dab(w.f, d, v.world, n, w.wx, w.wy, o))) return;
     float3 x = turned(w, v, normalize(d.m0.xyz), local), y = turned(w, v, normalize(d.m1.xyz), local);
     // Kräftiges Relief ersetzt das der Fläche, statt sich darauf zu türmen
@@ -119,6 +140,22 @@ void press(inout Flat s, Dab o, Decal d) {
     s.glow = s.glow * (1 - o.a * d.color) + o.glow * o.a;
     s.cover = lerp(s.cover, 1, o.a * d.color);
 }
+#ifdef OWN_DECALS
+/// Dasselbe wie in `stick`, so genau, wie es ein Strahl braucht. i: das Ding, an dem er haftet, oder null
+void under_ray(Frame* f, Instance* i, Decal d, float3 p, float3 n, float px) {
+    if (d.own == 0) return;
+    float3 x = normalize(d.m0.xyz), y = normalize(d.m1.xyz), t, b;
+    if (i != nullptr) {
+        x = normalize(float3(dot(i->m0.xyz, x), dot(i->m1.xyz, x), dot(i->m2.xyz, x)));
+        y = normalize(float3(dot(i->m0.xyz, y), dot(i->m1.xyz, y), dot(i->m2.xyz, y)));
+    }
+    basis(n, t, b);
+    float3 eye = f->cam - p;
+    float dist = max(length(eye), 1e-4);
+    Under u = { p, n, eye / dist, x, y, t * px, b * px, dist, true };
+    UNDER = u;
+}
+#endif
 /// p, n: Welt, lp, ln: im Modell. px: Breite eines Bildpunkts an der Stelle
 void decals_flat(Frame* f, Instance* i, float3 p, float3 n, float3 lp, float3 ln, float px, inout Flat s) {
     Dab o;
@@ -127,13 +164,21 @@ void decals_flat(Frame* f, Instance* i, float3 p, float3 n, float3 lp, float3 ln
     if (own > 0) {
         basis(ln, t, b);
         float k = px / max(i->scale, 1e-4);
-        for (uint j = 0; j < own; j++)
+        for (uint j = 0; j < own; j++) {
+#ifdef OWN_DECALS
+            under_ray(f, i, i->decals[j], p, n, px);
+#endif
             if (dab(f, i->decals[j], lp, ln, t * k, b * k, o)) press(s, o, i->decals[j]);
+        }
     }
     if (f->decals_n == 0 || i->skinned != nullptr) return;
     uint id[STACK], c = decals_at(f, p, id);
     if (c == 0) return;
     basis(n, t, b);
-    for (uint j = 0; j < c; j++)
+    for (uint j = 0; j < c; j++) {
+#ifdef OWN_DECALS
+        under_ray(f, nullptr, f->decals[id[j]], p, n, px);
+#endif
         if (dab(f, f->decals[id[j]], p, n, t * px, b * px, o)) press(s, o, f->decals[id[j]]);
+    }
 }

@@ -143,6 +143,19 @@ fn orders_bring_a_crowd_to_a_point() {
     let close = s.stage.ask(&close);
     assert!(close < 0.3, "they stand inside each other: {close}");
 }
+/// Wer auf dem Weg stirbt, hält den Platz seines Befehls nicht besetzt
+#[test]
+fn an_order_ends_with_those_who_follow_it() {
+    let mut s = sim("[kind.man]\nstart = 9\nspeed = 1\n[ground]\narea = [-60, -60, 60, 60]\ncell = 2", 1);
+    let man = s.table("man").unwrap();
+    let all: Vec<usize> = s.stage.tables[man].each().collect();
+    for (k, r) in all[..8].iter().enumerate() {
+        s.send(man, &[*r], glam::Vec2::new(50.0, k as f32)).unwrap();
+        s.stage.tables[man].remove(*r);
+    }
+    s.send(man, &all[8..], glam::Vec2::new(50.0, 50.0)).unwrap();
+    assert_eq!(s.orders.len(), 1);
+}
 #[test]
 fn cells_burn() {
     let t = r#"
@@ -185,6 +198,40 @@ fn mistakes_are_explained() {
         let e = fails(change, with);
         assert!(parts.iter().all(|p| e.contains(p)), "{with}: {e}");
     }
+}
+/// Wörter einer Auswahl gelten hinter `if` und neben dem Feld eines anderen
+#[test]
+fn words_of_a_choice() {
+    let t = r#"
+[kind.hen]
+start = 4
+fields = { state = { choice = ["calm", "afraid"] } }
+[kind.dog]
+start = 1
+fields = { prey = { to = "hen" }, found = 0 }
+[[rule]]
+for = "hen"
+set = { state = "if exists(nearest(dog, 1000)) then afraid else calm" }
+[[rule]]
+for = "dog"
+set = { prey = "nearest(hen, 1000)", found = "if prey.state == afraid then 1 else 0" }
+"#;
+    let mut s = sim(t, 1);
+    (0..3).for_each(|_| s.step());
+    for (ask, want) in [("count(hen, state == afraid)", 4.0), ("sum(dog, found)", 1.0)] {
+        let a = Ask::read(&s.stage, ask).unwrap();
+        assert_eq!(s.stage.ask(&a), want, "{ask}");
+    }
+}
+/// Ein alter Spielstand nimmt die Zahlen, die heute in der Datei stehen, außer ein Skript hat sie geändert
+#[test]
+fn a_save_keeps_what_a_script_has_set() {
+    let text = |bite: f32| format!("[param]\nbite = {bite}\nrain = 1\n[kind.hare]\nstart = 3");
+    let mut s = sim(&text(0.5), 1);
+    s.stage.params[1].1 = 3.0;
+    let d = SimDesc::read(&[("meadow.toml".into(), text(0.25))], &[]).unwrap();
+    let new = Sim::load(d, &Flat, &s.save().unwrap()).unwrap();
+    assert_eq!(new.stage.params, [("bite".to_string(), 0.25), ("rain".to_string(), 3.0)]);
 }
 #[test]
 fn a_kind_that_dies_out_is_named() {

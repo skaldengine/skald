@@ -154,7 +154,7 @@ ai.notice(hero, "reload")       -- [[react]] to = "reload"
 
 ## `[tell]`
 
-A fight is fair when every blow can be seen coming. If the clip of a blow is faster than `least`, the boss draws back more slowly and then strikes at full speed. More than 2.5 times slower it never gets: make the clip longer instead.
+A fight is fair when every blow can be seen coming. If the clip of a blow is faster than `least`, the boss draws back more slowly and then strikes at full speed. More than 2.5 times slower it never gets. If that is not enough, it holds the raised weapon for the rest of the time, also in a phase with a higher `speed`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -172,6 +172,13 @@ A fight is fair when every blow can be seen coming. If the clip of a blow is fas
 | `ai:tell` | `me, who, foe, attack, secs, act`: it draws back, `secs` until it hurts. nil if the clip has no marker `an` |
 | `ai:phase` | `me, who, foe, phase, number, was` |
 | `ai:reset` | `me, who`: it went home and is whole again |
+
+In a network game bosses think on the server, and `sound`, `effect` and the circle of `warn` play only there. Pass them on so that every player gets the warning, here with a [message](networking.md#messagename-remote-calls) `warning` that takes `args = ["position"]`:
+
+```lua
+local net = require("skald/net")
+on("ai:tell", function(ev) net.send_near(ev.who.pos, 60, "warning", ev.who.pos) end)
+```
 
 ## From a script
 

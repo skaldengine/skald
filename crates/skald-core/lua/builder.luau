@@ -27,13 +27,19 @@ function B.use(what)
     end
 end
 function B.undo()
-    if not sim:undo() then B.say("There is nothing to undo") end
+    local ok, why = sim:undo()
+    if not ok then B.say(why or "There is nothing to undo") end
 end
 function B.redo()
-    if not sim:redo() then B.say("There is nothing to do again") end
+    local ok, why = sim:redo()
+    if not ok then B.say(why or "There is nothing to do again") end
 end
 -- Kurze Meldung am Zeiger
 function B.say(text) B.note = { text = text, t = time.now } end
+-- Mit anderen zusammen entscheidet der Server, und seine Antwort kommt etwas später
+on("refused", function(e)
+    if B.tool then B.say(e.why) end
+end)
 
 local function house(at, click)
     if input:pressed(B.keys.turn) then yaw = wrap(yaw + 45) end
@@ -42,7 +48,8 @@ local function house(at, click)
     plan = { ok = f.ok, why = f.why, cost = f.cost }
     if not click then return end
     local id, why = sim:build(B.what, at, yaw)
-    if id then
+    -- Weder noch: Der Server ist gefragt
+    if id or not why then
         if not B.again then B.use(nil) end
     else
         B.say(why)
@@ -91,7 +98,8 @@ local function zone(at, click)
 end
 local function demolish(at, click)
     local d, dir = nil, nil
-    if input.pointer_x then d, dir = ui:ray(input.pointer_x, input.pointer_y) end
+    local x, y = V.pointer()
+    if x then d, dir = ui:ray(x, y) end
     local id = d and sim:pick(d, dir, "buildings")
     victim = id
     local r = if id then nil else sim:nearest_road(at, 4)
@@ -131,7 +139,7 @@ function B.tick(_)
 end
 -- Preis oder Grund am Zeiger
 function B.draw()
-    local x, y = input.pointer_x, input.pointer_y
+    local x, y = V.pointer()
     if not x then return end
     local text, color
     if B.note and time.now - B.note.t < 2.2 then

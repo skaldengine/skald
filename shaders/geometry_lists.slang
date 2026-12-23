@@ -23,6 +23,8 @@ static const uint Q_PAGES = 25; // Seiten, die dieses Bild braucht
 static const uint Q_BLOCKS = 26; // sichtbare Blöcke von Feldern
 static const uint Q_LATE_SEEDS = 27; // im letzten Bild verdeckte Kopien
 static const uint Q_ROWS = 28; // vergebene Zeilen
+static const uint Q_LATE_BLOCKS = 29; // im letzten Bild verdeckte Blöcke, von hinten in derselben Liste
+static const uint Q_BLOCKS_AGAIN = 30; // davon doch sichtbare, hinter denen aus Q_BLOCKS
 static const uint Q_TRIS = 31;
 static const uint Q_DICE = 32; // Cluster mit Relief, die feiner zerlegt werden, 33 im zweiten Durchgang
 static const uint Q_PATCH = 34; // Teile ihrer Dreiecke zum Zeichnen, 35 im zweiten Durchgang
@@ -86,7 +88,7 @@ struct Field {
     float time;
     uint pad_w;
     uint* paints; // eigene Materialtabellen, siehe Kind::paint
-    float* reaches; // eigene Sichtweite jedes Blocks, negativ bei Gras. Fehlt oft
+    float2* marks; // je Block eigene Sichtweite, negativ bei Gras, und seit wann er wächst. Fehlt oft
     float2 limit; // Teil davon, bis zu dem in diesem Bild etwas steht: Gras, alles andere
 };
 

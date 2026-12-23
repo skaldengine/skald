@@ -87,8 +87,8 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `clouds` | 0.45 | Cloud cover |
 | `aurora` | 1.0 | Strength of the northern lights, 0 = none. A bright `zenith`, as by day, hides them |
 | `fog` | 0.010 | Density |
-| `fog_height` | 5.0 | Height in metres over which fog thins out |
-| `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres. Farther away the fog is calculated without shadows and without lamps. |
+| `fog_height` | 5.0 | Height in metres over which fog thins out, at least 0.1 |
+| `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres, at least 5. Farther away the fog is calculated without shadows and without lamps. |
 | `snowfall` | 0.5 | Falling snow. Also sets how fast tracks fill up. |
 | `dust` | 0 | Motes in the air that light up where light falls, 1 = many |
 | `wind` | 1.0 | Moves plants, cloth, fog and particles |
@@ -156,7 +156,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `visible` | true | |
 | `wind` | false | Bend with the wind, for plants. They also give way to the feet of characters and to the downwash of flying creatures. The alpha of the vertex colours says how far a point moves: 1 = about a metre, a blade of grass wants 0.1 at the tip and 0 at the root. |
 | `rt` | true | Visible to rays: casts shadows and appears in reflections. Turn it off for small things nobody would miss there. |
-| `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. With `rt = false` it shrinks before it disappears. |
+| `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. It shrinks before it disappears: over the last fifth of the way with `rt = false`, otherwise over the last sixteenth. Characters disappear at once |
 | `collider` | – | See below |
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms, see [Physics](physics.md) |
 | `falls` | 0 | Above 0 the entity stands fixed until [nothing carries it any more](physics.md#what-loses-its-support), then it falls as a body of that many kilograms |
@@ -180,6 +180,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `box` | Half extents `[x, y, z]` |
 | `sphere` | `[radius]` |
 | `capsule`, `cylinder` | `[radius, half height]` |
+| `hull` | – The convex hull of the model, for loose stones, barrels and fragments |
 | `mesh` | – The triangles of the model itself, for cliffs, caves and buildings. Only for fixed entities in the scene file. |
 | `none` | – |
 
@@ -196,7 +197,9 @@ Ground is the highest surface under the feet that a step can reach: the terrain 
 - Characters with `solid = false` ignore colliders and stay on the terrain.
 - Snow tracks and dust appear on the terrain only.
 
-`offset` moves the collider relative to the entity and defaults to `[0, 0, 0]`. Without an offset it is centred on the entity's origin.
+`offset` moves the collider relative to the entity and defaults to `[0, 0, 0]`. Without an offset it is centred on the entity's origin. `size` and `offset` grow with the `scale` of the entity.
+
+More keys of `collider`, such as `material`, `friction`, `bounce`, `gravity` and `lock`, are in [Physics](physics.md#loose-bodies).
 
 ### `[[place]]`: many things, one line each
 
@@ -313,6 +316,7 @@ size = [46, 37]
 | `clear` | 4.0 | How far one can see into the water, in metres |
 | `color` | `[0.035, 0.12, 0.10]` | Colour of deep water |
 | `foam` | 1.0 | Foam at shores, in rapids, in falls and on breaking waves |
+| `shader`, `values` | – | A [shader of the game](shaders.md#water) with a function `water` changes colour, foam and waves: lava, slime, cartoon water |
 | `rain` | 0 | Rings of raindrops, 1 = cloudburst. Rain from the [weather](weather.md) makes rings by itself wherever no roof is above. |
 | `sim` | – | The water level is computed, see [below](#water-that-rises-and-runs) |
 | `swell` | – | Long waves, see [below](#swell-and-the-open-sea) |
@@ -552,6 +556,7 @@ A zone brings its entities, scatter, lights, fire, water, mist and height map. O
 A zone comes back as its file describes it. With [`remember = "zones"`](saving.md) it comes back the way it was left. Without it, what the player changed there belongs in [`store`](scripting.md#store): react to the event [`zone`](scripting.md#events) and put it in order.
 
 - A zone needs two and a half seconds to appear. Choose `near` larger than the way a character can run in that time.
+- On a [landscape](land.md) plants make room for the houses of a zone when it comes, and are back when it has gone.
 - After a cut, or when the camera jumps more than 25 m, everything near is there at once. The picture waits if it has to.
 - Zones around the camera of the scene file exist before the script starts, so `world:find` works at the top of the script. All others only after their event.
 - Use [`load = "scene"`](#gametoml). With `"all"`, models and textures of every zone are in memory from the start.
@@ -599,7 +604,7 @@ snow = 0.0
 | `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 | `shader`, `values`, `reach` | | A [shader of the game](shaders.md), its values, and how far it may move points |
 
-If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or `fabric` or have a `special`. If `folds` is not set, it is 1 for `cloth = true` without `fabric` and 0 otherwise.
+If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs or have `sss`, `pane` or a `shader`. Cloth, `fabric`, `cutout`, `fur`, `paint` and materials with a `special` never wear, whatever `wear` says. If `folds` is not set, it is 1 for `cloth = true` without `fabric` and 0 otherwise.
 
 | `special` | Effect |
 |---|---|
@@ -674,6 +679,17 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `follow` | 0.3 | Share of the movement of the body that takes it along at once. 1 = swings only when the body turns |
 | `thick` | 0.015 | Distance to the body in metres |
 | `limit` | 70 | No bone bends further than this many degrees out of its shape |
+
+`[life]` is what no recording knows about, for people with and without [`moves`](moves.md#weight-gaze-and-wounds). 1 is like a human being, 0 switches it off:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `weight` | 1 | Starting, braking and turning go into the knees and swing out in the trunk. Without `moves` also the legs and arms of a jump or a fall, and the landing |
+| `lead` | 1 | Head and chest turn before the legs do |
+| `worn` | 1 | How much of [`e:strain`](scripting.md#characters) and of being out of breath one sees |
+| `uneven` | 1 | On rough ground: feet higher, eyes down, arms out, shorter steps |
+
+`[hit]` says how a person reacts to [`e:hit`](physics.md#hits).
 
 `[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 

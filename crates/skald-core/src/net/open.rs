@@ -1,7 +1,8 @@
 //! Ein Spiel öffnen, einem beitreten, Spiele in der Nähe finden.
 use super::{
-    Deed, Follow, Net, Role, Serve, Watch,
+    Deed, Follow, Net, Player, Role, Serve, Watch,
     address::{address, version},
+    mates::MATES,
     roll::Way,
     serve::grace,
 };
@@ -143,11 +144,18 @@ impl Net {
                 self.me = door.sit_at(me, &n, false).then_some(me);
                 self.players[me].iter_mut().for_each(|p| p.name = n.clone());
             }
-            None => self.vacate(),
+            None => {
+                // Hier spielt niemand
+                (1..=MATES).for_each(|n| self.person_leaves(n));
+                self.vacate();
+            }
         }
-        // Wer vom Skript gelenkt wird, behält seinen Platz, wenn es ihn noch gibt
+        // Wer vom Skript gelenkt wird oder neben dem ersten sitzt, behält seinen Platz, wenn es ihn noch gibt
+        let here = self.locals();
         for (k, p) in self.players.iter_mut().enumerate() {
-            if let Some(p) = p.take_if(|p| p.bot && !door.sit_at(k, &p.name, true)) {
+            let sits = |p: &Player| p.bot || (Some(k) != self.me && here.iter().any(|l| l.0 == k));
+            if let Some(p) = p.take_if(|p| sits(p) && !door.sit_at(k, &p.name, p.bot)) {
+                self.mates.list.retain(|_, m| m.seat != Some(k));
                 self.deeds.push(Deed::Leave(k, "made room".into(), p.serial));
                 self.parted.push((k, p));
             }

@@ -10,6 +10,7 @@ mod start;
 mod tape;
 
 pub use crack::Smash;
+pub(crate) use gape::{hurt_of, levels};
 pub use share::Broken;
 pub use tape::{Block, Lie};
 
@@ -32,7 +33,7 @@ pub struct Wrecks {
     /// Nach Nummer des Dings
     pub list: BTreeMap<u32, Wreck>,
     /// Schäden an Dingen, die noch ganz sind: Bindung → Anteil
-    pub(super) dents: BTreeMap<u32, Vec<f32>>,
+    pub(crate) dents: BTreeMap<u32, Vec<f32>>,
 }
 /// Ein zerbrochenes Ding
 #[derive(Clone)]

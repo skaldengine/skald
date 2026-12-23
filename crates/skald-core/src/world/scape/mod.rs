@@ -2,14 +2,21 @@
 mod fall;
 mod grove;
 pub mod region;
+mod room;
 mod trunks;
 
 pub(crate) use grove::Grove;
 pub(crate) use trunks::{Rooted, is_plant};
 
 use super::World;
-use crate::{assets::Height, land::Country, scene::SceneDesc};
+use crate::{
+    assets::Height,
+    land::{Country, REACH},
+    scene::SceneDesc,
+};
 use glam::{Vec2, Vec3Swizzles};
+use region::Place;
+use room::{House, Lot};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, HashSet},
@@ -28,15 +35,20 @@ pub struct Scape {
     centers: Vec<Vec2>,
     /// Gefällte und gepflückte Pflanzen
     pub felled: Arc<HashSet<u64>>,
+    /// Pflanzen, an deren Stelle etwas aus der Szene steht, und je Haus dieselben
+    built: Arc<HashSet<u64>>,
+    lots: Vec<Lot>,
+    /// Diese haben noch keinen Platz
+    wait: Vec<House>,
+    /// Beide zusammen: Diese gibt es hier nicht
+    pub gone: Arc<HashSet<u64>>,
     /// Feste Stämme um die Figuren
     trunks: BTreeMap<(i32, i32), Cell>,
     /// Umgeworfene Bäume und wie lange sie schon liegen
     fallen: Vec<(u32, f32)>,
     next: u32,
-    /// In diesen Gegenden ist die Kamera
-    inside: HashSet<usize>,
-    /// Diese bestimmt das Wetter
-    ruler: Option<usize>,
+    /// Wo jede Kamera ist
+    places: Vec<Place>,
     tick: u32,
     region_tick: u32,
 }
@@ -45,6 +57,10 @@ impl Scape {
     pub(crate) fn waters(&self) -> &[skald_render::WaterDesc] {
         &self.scene.water
     }
+    /// So weit weg von jeder Kamera, dass dort kein Wasser in der Welt steht
+    pub(super) fn is_far(&self, p: Vec2) -> bool {
+        self.centers.iter().all(|c| (p - *c).abs().max_element() > REACH)
+    }
     pub fn new(h: Option<&Arc<Height>>) -> Option<Box<Self>> {
         let country = h?.soil::<Country>()?;
         Some(Box::new(Self {
@@ -52,11 +68,14 @@ impl Scape {
             scene: SceneDesc::default(),
             centers: vec![],
             felled: Arc::default(),
+            built: Arc::default(),
+            lots: vec![],
+            wait: vec![],
+            gone: Arc::default(),
             trunks: BTreeMap::new(),
             fallen: vec![],
             next: 0,
-            inside: HashSet::new(),
-            ruler: None,
+            places: vec![],
             tick: 0,
             region_tick: 0,
         }))
@@ -90,7 +109,7 @@ impl World {
     pub fn cut_plant(&mut self, id: u64) -> bool {
         if self.others.follows() {
             // Das entscheidet der Server. Hier steht sie noch, bis er es sagt
-            let s = self.scape.as_ref().filter(|s| !s.felled.contains(&id));
+            let s = self.scape.as_ref().filter(|s| !s.gone.contains(&id));
             return s.is_some_and(|s| s.country.flora.plant(&s.country.land, id).is_some());
         }
         let cut = self.fell(id);
@@ -103,10 +122,11 @@ impl World {
     /// Sie ist fort. `false`: Dort steht keine
     pub(crate) fn fell(&mut self, id: u64) -> bool {
         let Some(s) = &mut self.scape else { return false };
-        let Some(p) = s.country.flora.plant(&s.country.land, id).filter(|_| !s.felled.contains(&id)) else {
+        let Some(p) = s.country.flora.plant(&s.country.land, id).filter(|_| !s.gone.contains(&id)) else {
             return false;
         };
         Arc::make_mut(&mut s.felled).insert(id);
+        s.count_gone();
         let trunk = s.trunks.values_mut().find_map(|c| c.take(id));
         if let Some(t) = trunk {
             self.phys.remove(t);
@@ -133,6 +153,7 @@ impl World {
         let Some(s) = &mut self.scape else { return };
         let list = self.store.get("_felled").and_then(|f| f.get(&s.country.name)).and_then(Value::as_array);
         s.felled = Arc::new(list.into_iter().flatten().filter_map(Value::as_u64).collect());
+        s.count_gone();
         for id in s.felled.iter().copied() {
             if let Some(t) = s.trunks.values_mut().find_map(|c| c.take(id)) {
                 self.phys.remove(t);

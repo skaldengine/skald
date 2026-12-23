@@ -19,7 +19,7 @@ pub struct Others {
     pub zones: Option<Vec<(usize, bool)>>,
     /// Es gibt Gäste, die von Brüchen und Gefälltem hören wollen
     pub tell: bool,
-    /// Zerbrochenes oder Geflicktes, dazu Ort und Stoß des letzten Schlags
+    /// Zerbrochenes, Angeschlagenes oder Geflicktes, dazu Ort und Stoß des letzten Schlags
     pub breaks: BTreeMap<u32, Option<(Vec3, Vec3)>>,
     pub plants: Vec<u64>,
     /// Was gerade gesagt wird
@@ -70,6 +70,12 @@ impl Others {
     pub(super) fn broke(&mut self, id: u32, hit: Option<(Vec3, Vec3)>) {
         if self.tell {
             self.breaks.insert(id, hit);
+        }
+    }
+    /// Es hält noch, klafft aber weiter. Ein Bruch im selben Bild sagt mehr
+    pub(super) fn cracked(&mut self, id: u32) {
+        if self.tell {
+            self.breaks.entry(id).or_insert(None);
         }
     }
     pub(super) fn felled(&mut self, plant: u64) {

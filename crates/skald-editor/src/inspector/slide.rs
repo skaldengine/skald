@@ -1,6 +1,12 @@
-//! Regler und Zahl in einem: Ziehen ändert den Wert, ein Klick lässt ihn eintippen. Umschalt zieht feiner.
+//! Regler und Zahl in einem: Ziehen ändert den Wert, ein Klick lässt ihn eintippen. Umschalt zieht feiner. Mehrere
+//! Dinge mit verschiedenen Werten behalten beim Ziehen ihre Unterschiede.
+use super::sum;
 use crate::theme::{self, ROW};
 use egui::{Align2, CursorIcon, FontId, Id, Rect, Sense, Stroke, StrokeKind, TextEdit, Ui, pos2, vec2};
+use std::sync::Arc;
+
+/// Weg der Maus am Regler und die Werte, bei denen das Ziehen begann
+type Held = (f64, Arc<Vec<f64>>);
 
 pub struct Slide<'a> {
     pub lo: f64,
@@ -8,8 +14,6 @@ pub struct Slide<'a> {
     /// Unten feiner als oben
     pub log: bool,
     pub unit: &'a str,
-    /// Mehrere Dinge haben verschiedene Werte
-    pub mixed: bool,
 }
 impl Slide<'_> {
     /// Anteil am Regler, 0 bis 1
@@ -28,11 +32,22 @@ impl Slide<'_> {
         let step = 10f64.powf((near * 0.003).log10().floor());
         (v / step).round() * step
     }
-    /// Rückgabe: neuer Wert
-    pub fn ui(&self, ui: &mut Ui, v: f64) -> Option<f64> {
+    /// Wohin ein Wert kommt, wenn der erste von `a` nach `b` geht: um denselben Weg, bei einem Regler, der unten feiner
+    /// ist, im selben Verhältnis
+    fn follow(&self, v: f64, a: f64, b: f64) -> f64 {
+        if v == a {
+            return b;
+        }
+        let new = if self.log && a > 0.0 { v * b / a } else { v + b - a };
+        self.round(new.clamp(self.lo.min(v), self.hi.max(v)))
+    }
+    /// `vals`: ein Wert je Ding. Rückgabe: die neuen
+    pub fn ui(&self, ui: &mut Ui, vals: &[f64]) -> Option<Vec<f64>> {
+        let v = vals[0];
+        let mixed = mixed(vals);
         let id = ui.scope_id().with("slide");
         if let Some(t) = ui.data(|d| d.get_temp::<String>(id)) {
-            return self.typed(ui, id, t);
+            return self.typed(ui, id, t, vals);
         }
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click_and_drag());
         let r = r.shrink2(vec2(0.0, 1.5));
@@ -40,29 +55,38 @@ impl Slide<'_> {
         let mut out = None;
         if resp.dragged() {
             // Der Weg der Maus zählt, nicht der gerundete Wert, sonst klebt der Regler
-            let t = ui.data(|d| d.get_temp(held)).unwrap_or_else(|| self.share(v));
+            let old = ui.data(|d| d.get_temp::<Held>(held)).filter(|h| h.1.len() == vals.len());
+            let (t, from) = old.unwrap_or_else(|| (self.share(v), Arc::new(vals.to_vec())));
             let fine = if ui.input(|i| i.modifiers.shift) { 0.1 } else { 1.0 };
             let t = t + (resp.drag_delta().x / r.width()) as f64 * fine;
-            ui.data_mut(|d| d.insert_temp(held, t));
+            ui.data_mut(|d| d.insert_temp::<Held>(held, (t, from.clone())));
             let new = self.round(self.value(t.clamp(0.0, 1.0)));
-            out = (new != v && resp.drag_delta().x != 0.0).then_some(new);
+            let all = || from.iter().map(|o| self.follow(*o, from[0], new)).collect::<Vec<_>>();
+            out = (new != v && resp.drag_delta().x != 0.0).then(all);
         } else {
-            ui.data_mut(|d| d.remove::<f64>(held));
+            ui.data_mut(|d| d.remove::<Held>(held));
         }
         if resp.clicked() {
-            ui.data_mut(|d| d.insert_temp(id, if self.mixed { String::new() } else { trim(v) }));
+            ui.data_mut(|d| d.insert_temp(id, if mixed { String::new() } else { trim(v) }));
             ui.data_mut(|d| d.insert_temp(id.with("new"), true));
             ui.memory_mut(|m| m.request_focus(id.with("text")));
         }
-        self.paint(ui, r, out.unwrap_or(v), resp.hovered() || resp.dragged());
+        self.paint(ui, r, out.as_deref().unwrap_or(vals), resp.hovered() || resp.dragged());
         resp.on_hover_cursor(CursorIcon::ResizeHorizontal);
         out
     }
-    fn paint(&self, ui: &Ui, r: Rect, v: f64, hot: bool) {
-        let g = ui.painter();
+    fn paint(&self, ui: &Ui, r: Rect, vals: &[f64], hot: bool) {
+        let (g, v, mixed) = (ui.painter(), vals[0], mixed(vals));
+        let place = |v: f64| r.left() + r.width() * self.share(v).clamp(0.0, 1.0) as f32;
         g.rect_filled(r, 4.0, theme::WELL);
-        if !self.mixed {
-            let x = r.left() + r.width() * self.share(v).clamp(0.0, 1.0) as f32;
+        if mixed {
+            // Jedes Ding ein Strich
+            for v in vals.iter().take(200) {
+                let x = place(*v).clamp(r.left() + 1.0, r.right() - 1.0);
+                g.vline(x, r.shrink(4.0).y_range(), Stroke::new(1.5, theme::ACCENT.gamma_multiply(0.7)));
+            }
+        } else {
+            let x = place(v);
             let bar = r.with_max_x(x);
             let fill = theme::ACCENT_DIM.gamma_multiply(if hot { 0.75 } else { 0.5 });
             g.with_clip_rect(bar.intersect(ui.clip_rect())).rect_filled(r, 4.0, fill);
@@ -71,11 +95,16 @@ impl Slide<'_> {
             }
         }
         g.rect_stroke(r, 4.0, Stroke::new(1.0, if hot { theme::EDGE } else { theme::LINE }), StrokeKind::Inside);
-        let text = if self.mixed { "—".into() } else { format!("{}{}", trim(v), self.unit) };
+        let text = if mixed {
+            let (lo, hi) = vals.iter().fold((v, v), |(a, b), v| (a.min(*v), b.max(*v)));
+            format!("{} – {}{}", trim(self.round(lo)), trim(self.round(hi)), self.unit)
+        } else {
+            format!("{}{}", trim(v), self.unit)
+        };
         let at = pos2(r.right() - 7.0, r.center().y);
         g.text(at, Align2::RIGHT_CENTER, text, FontId::proportional(12.0), theme::BRIGHT);
     }
-    fn typed(&self, ui: &mut Ui, id: Id, mut t: String) -> Option<f64> {
+    fn typed(&self, ui: &mut Ui, id: Id, mut t: String, vals: &[f64]) -> Option<Vec<f64>> {
         let edit = TextEdit::singleline(&mut t).id(id.with("text")).margin(vec2(6.0, 2.0));
         let r = ui.add_sized(vec2(ui.available_width(), ROW), edit.align(Align2::RIGHT_CENTER));
         if !r.lost_focus() {
@@ -88,8 +117,13 @@ impl Slide<'_> {
         }
         ui.data_mut(|d| d.remove::<String>(id));
         let esc = ui.input(|i| i.key_pressed(egui::Key::Escape));
-        t.trim().trim_end_matches(self.unit.trim()).trim().replace(',', ".").parse().ok().filter(|_| !esc)
+        // Nur angeklickt und nichts getippt: Sonst ginge verloren, was hinter der vierten Stelle steht
+        let same = !mixed(vals) && t == trim(vals[0]);
+        if esc || same { None } else { sum::apply(&t, self.unit, vals, ui.ctx().cumulative_pass_nr()) }
     }
+}
+fn mixed(vals: &[f64]) -> bool {
+    vals.iter().any(|v| *v as f32 != vals[0] as f32)
 }
 /// Verhältnis zwischen dem größten und dem kleinsten Schritt eines logarithmischen Reglers
 const K: f64 = 400.0;
@@ -114,12 +148,16 @@ mod tests {
     #[test]
     fn a_slider_goes_there_and_back() {
         for log in [false, true] {
-            let s = Slide { lo: 0.0, hi: 0.3, log, unit: "", mixed: false };
+            let s = Slide { lo: 0.0, hi: 0.3, log, unit: "" };
             for v in [0.0, 0.001, 0.0045, 0.12, 0.3] {
                 assert!((s.value(s.share(v)) - v).abs() < 1e-9);
             }
             assert!(!log || s.share(0.0045) > 0.2);
         }
+        let s = Slide { lo: 0.0, hi: 10.0, log: false, unit: "" };
+        assert_eq!([2.0, 5.0, 9.5].map(|v| s.follow(v, 2.0, 3.0)), [3.0, 6.0, 10.0]);
+        let s = Slide { log: true, ..s };
+        assert_eq!([1.0, 3.0].map(|v| s.follow(v, 1.0, 2.0)), [2.0, 6.0]);
         assert_eq!((trim(7.0), trim(0.0045), trim(-0.00001)), ("7".into(), "0.0045".into(), "0".into()));
     }
 }

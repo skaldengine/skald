@@ -43,7 +43,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Nanite | How every model is drawn, see [Geometry](architecture.md#geometry). Characters and leaves too |
 | Lumen | Light is traced in hardware, always. There is no software way |
 | Virtual Shadow Maps | None needed, shadows are traced |
-| Material Editor | [`materials.toml`](materials.md), and [shaders of your own](shaders.md) as text. No graph |
+| Material Editor | [`materials.toml`](materials.md), and [shaders of your own](shaders.md) as text. No graph. [What is called what in a shader](first-shader.md#coming-from-another-engine) |
 | Niagara | [`effects/<name>.toml`](effects.md) and [`fx`](scripting.md#fx) in scripts, with [a shader of your own](shaders.md#particles) where the looks are not enough |
 | Render targets, simulation in materials | [`[[compute]]`](shaders.md#memory): a grid that all shaders can read |
 | Post Process Volume | [`[env]`](scene-format.md#env-light-weather-look), [moods](picture.md#moods) |
@@ -51,6 +51,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Sky Atmosphere, Volumetric Clouds | [`[sky]`, `[weather]`](weather.md) |
 | TSR | [Built in](upscaling.md), also FSR |
 | World Partition | [Zones](scene-format.md#zone-parts-of-a-large-world) |
+| Landscape, its layers and splines, Foliage | A [landscape](land.md): a text file, a sentence or the brush of the [editor](editor.md) |
 | MetaSounds, Sound Cues, attenuation | [Sound](sound.md): spaces and obstacles are computed |
 | UMG | [`skald/ui`](ui.md), [`skald/board`](building-blocks.md#skaldboard) |
 | SaveGame | [`skald/save`](saving.md) |
@@ -97,8 +98,7 @@ Know this before you begin:
 - **Networking at the size of Unreal.** [Playing together](networking.md) is built for up to 64 players and has only been tried on one computer. There is no replication graph, and no server that has proved itself with real players.
 - **Material and particle graphs.** Artists who live in the Material Editor or in Niagara will miss them. Materials are keys in TOML or [shaders](shaders.md) written as text, particles are files and calls in a script.
 - **Fab, Megascans, MetaHuman.** Assets come as glTF, FBX, PNG and WAV from wherever you may take them. `.uasset` files cannot be read, export them from Unreal first.
-- **Landscape tools.** Terrain comes as model and height map from elsewhere.
-- **Gameplay Ability System, Mass, Geometry Script, PCG graphs.** No counterpart of that size. Rows of a [`[[place]]`](scene-format.md) scatter things.
+- **Gameplay Ability System, Mass, Geometry Script, PCG graphs.** No counterpart of that size. What PCG does for woods and roads is done by the rules of a [landscape](land.md).
 - **Blueprints.** People who do not write text at all have the editor for scenes, but not for rules.
 - **C++ speed for rules.** Luau is quick for a script, but thousands of thinking units per frame belong into Rust.
 - **Proof.** Nobody has shipped a big game with it. Version 0.0: names still change.

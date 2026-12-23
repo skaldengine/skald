@@ -41,6 +41,9 @@ pub struct WaterDesc {
     /// Farbe des tiefen Wassers
     pub color: [f32; 3],
     pub foam: f32,
+    /// Shader des Spiels mit einer Funktion `water`, und seine Werte
+    pub shader: String,
+    pub values: crate::Shade,
     /// Regen: 0 = keiner, 1 = Wolkenbruch
     pub rain: f32,
     /// Fluss: Kubikmeter je Sekunde, die er an seinem Anfang aus gerechnetem Wasser holt und am Ende hineingießt
@@ -62,6 +65,9 @@ pub struct WaterDesc {
     /// Stück eines längeren Flusses: So weit ist das Muster an seinem Anfang schon gewandert
     #[serde(skip)]
     pub begin: f32,
+    /// Teil einer Landschaft: Es rückt mit der Kamera nach und bleibt dabei dasselbe Gewässer
+    #[serde(skip)]
+    pub land: bool,
 }
 impl Default for WaterDesc {
     fn default() -> Self {
@@ -75,6 +81,8 @@ impl Default for WaterDesc {
             clear: 4.0,
             color: [0.035, 0.12, 0.10],
             foam: 1.0,
+            shader: String::new(),
+            values: crate::Shade::new(),
             rain: 0.0,
             volume: 0.0,
             sim: None,
@@ -85,6 +93,7 @@ impl Default for WaterDesc {
             bottom: None,
             shore: None,
             begin: 0.0,
+            land: false,
         }
     }
 }

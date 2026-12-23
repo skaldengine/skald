@@ -19,12 +19,7 @@ impl Phys {
         let Some(b) = self.w.bodies.get(h) else { return };
         let all = some.unwrap_or(b.colliders()).iter().filter_map(|c| self.w.colliders.get(*c));
         if let Some(b) = all.map(|c| c.compute_aabb()).reduce(|a, b| a.merged(&b)) {
-            let (low, high) = (g(b.mins), g(b.maxs));
-            self.touched.push((low, high));
-            self.shaken.push((low, high));
-            if let Some(list) = &mut self.stirred {
-                list.push((id, low, high));
-            }
+            self.mark(id, g(b.mins), g(b.maxs));
         }
     }
     /// Alle stehenden Stücke, nach Dingen geordnet

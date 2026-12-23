@@ -158,7 +158,7 @@ hear("hurt", function(e, by, left_hp, amount, armour, zone, pos, dir, weapon)
     if s:dead() then return end
     s.f.hp, s.sure = left_hp, math.max(s.sure or 0, 0.15)
     s.u:interrupt("hurt")
-    e:flinch(dir * 1.6 * clamp((amount + armour) / 60, 0.1, 0.8))
+    e:flinch(dir * 1.6 * clamp((amount + armour) / 60, 0.1, 0.8), pos)
     emit("hurt", {
         s = s, who = e, by = b and b.s, amount = amount, armour = armour, zone = if zone ~= "" then zone else nil,
         pos = pos, dir = dir, weapon = weapon,

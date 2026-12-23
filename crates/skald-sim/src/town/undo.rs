@@ -37,6 +37,16 @@ impl Log {
             self.done.pop_front();
         }
     }
+    /// Dasselbe Haus steht wieder, nur unter einer anderen Kennung: Auch die Schritte davor meinen jetzt dieses
+    fn rename(&mut self, old: Id, new: Id) {
+        for st in self.done.iter_mut().chain(&mut self.undone) {
+            if let Step::House { id, .. } = st
+                && *id == old
+            {
+                *id = new;
+            }
+        }
+    }
     pub fn len(&self) -> (usize, usize) {
         (self.done.len(), self.undone.len())
     }
@@ -83,7 +93,13 @@ impl Town {
     /// Zone über eine Fläche legen, `None` löscht. Gibt die Zahl der geänderten Zellen zurück
     pub fn mark(&mut self, s: &Stage, zone: Option<usize>, area: &[Vec2]) -> usize {
         let new = zone.map_or(0, |z| z as u8 + 1);
-        let hit = |c: &usize| inside(area, s.ground.mid(*c)) && self.zones[*c] != new;
+        let all = || area.iter().copied();
+        let (lo, hi) = (all().fold(Vec2::MAX, Vec2::min), all().fold(Vec2::MIN, Vec2::max));
+        let near = |p: Vec2| p.cmpge(lo).all() && p.cmple(hi).all();
+        let hit = |c: &usize| {
+            let p = s.ground.mid(*c);
+            self.zones[*c] != new && near(p) && inside(area, p)
+        };
         let cells: Vec<_> = (0..self.zones.len()).filter(hit).map(|c| (c as u32, self.zones[c], new)).collect();
         cells.iter().for_each(|c| self.zones[c.0 as usize] = c.2);
         let n = cells.len();
@@ -115,7 +131,9 @@ impl Town {
                     if built {
                         self.bill(s, kind, 1.0);
                     }
-                    self.put_up(s, &f).map(|h| s.tables[HOUSES].id(h)).unwrap_or_default()
+                    let new = self.put_up(s, &f).map(|h| s.tables[HOUSES].id(h)).unwrap_or_default();
+                    self.undo.rename(id, new);
+                    new
                 } else {
                     if let Some(h) = s.tables[HOUSES].at(id) {
                         // Das Geld zum Anfangen geht dorthin zurück, woher es kam

@@ -48,12 +48,29 @@ local frozen = false
 
 local function resume(t, ...)
     local ok, kind, arg, arg2 = coroutine.resume(t.co, ...)
-    if not ok then error(debug.traceback(t.co, tostring(kind)), 0) end
+    if not ok then
+        -- Wer einen Ablauf beginnt, darf sagen, dass sein Scheitern gerade nichts bedeutet: `t.excuse(t)`
+        if t.excuse and t.excuse(t) then
+            t.dead = true
+            return
+        end
+        error(debug.traceback(t.co, tostring(kind)), 0)
+    end
     if coroutine.status(t.co) == "dead" then
         t.dead = true
         return
     end
     t.kind, t.arg, t.arg2 = kind, arg, arg2
+end
+
+-- Trifft die Bedingung von `wait_for` zu? Wie oben darf ihr Scheitern nichts bedeuten, dann endet der Ablauf
+local function holds(t)
+    if not t.excuse then return t.arg() end
+    local ok, value = pcall(t.arg)
+    if ok then return value end
+    if not t.excuse(t) then error(value, 0) end
+    t.dead = true
+    return false
 end
 
 function go(f, ...)
@@ -146,8 +163,8 @@ function _advance(dt, real)
                 if t.arg2 then
                     t.arg2 -= dt
                 end
-                value = t.arg()
-                go_on = value or (t.arg2 and t.arg2 <= 0)
+                value = holds(t)
+                go_on = not t.dead and (value or (t.arg2 and t.arg2 <= 0))
             end
             if go_on then resume(t, value) end
         end

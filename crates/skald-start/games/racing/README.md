@@ -1,0 +1,27 @@
+# TITLE
+
+A kart race made with the engine Skald. Start it with `skald play` in this folder.
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Steer | A D or arrows | Left stick |
+| Throttle, brake and reverse | W S or arrows | Right and left trigger |
+| Handbrake | Space | A |
+| Camera | C | Y |
+| Back on the road | R | B |
+| Pause, start again, settings | Esc | Start |
+
+## What to change first
+
+Keep `skald dev` running: every file you save appears at once.
+
+| To | Change |
+|---|---|
+| more laps, more or better rivals | `LAPS`, `RIVALS` and `LEVEL` at the top of `scripts/start.luau` |
+| another course | the `points` in `tracks/loop.toml`, then `skald track check loop` and `skald track show loop` |
+| another car | `preset` in `cars/kart.toml`, and its numbers: `skald docs cars` |
+| a second car and a second track beside these | `skald docs cars`, *Your first car on your own track* |
+| another time of day | `[env]` in `scenes/start.toml` |
+| other keys | `input.toml`. Players change them in the settings too |
+
+Pit stops, ghosts, replays, a split screen and races over the network are a few lines each: `skald docs racing`.

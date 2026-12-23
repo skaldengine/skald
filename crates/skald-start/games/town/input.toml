@@ -22,22 +22,35 @@ label = { en = "Turn the view", de = "Ansicht drehen" }
 group = "town"
 keys = ["MouseMiddle"]
 [[action]]
-name = "left"
+name = "turn_left"
 label = { en = "Turn left", de = "Nach links drehen" }
 group = "town"
 keys = ["KeyQ"]
 pad = ["LeftTrigger"]
 [[action]]
-name = "right"
+name = "turn_right"
 label = { en = "Turn right", de = "Nach rechts drehen" }
 group = "town"
 keys = ["KeyE"]
 pad = ["RightTrigger"]
 [[action]]
+name = "closer"                           # the wheel of the mouse does it too
+label = { en = "Closer", de = "Näher heran" }
+group = "town"
+keys = ["PageUp"]
+pad = ["RightTrigger2"]
+[[action]]
+name = "farther"
+label = { en = "Farther away", de = "Weiter weg" }
+group = "town"
+keys = ["PageDown"]
+pad = ["LeftTrigger2"]
+[[action]]
 name = "fast"
 label = { en = "Move faster", de = "Schneller bewegen" }
 group = "town"
 keys = ["ShiftLeft"]
+pad = ["LeftThumb"]
 [[action]]
 name = "turn"
 label = { en = "Turn the house", de = "Haus drehen" }
@@ -49,7 +62,7 @@ name = "hold"
 label = { en = "Stop the clock", de = "Uhr anhalten" }
 group = "town"
 keys = ["Space"]
-pad = ["DPadDown"]
+pad = ["Select"]
 [[action]]
 name = "use"                              # play again
 label = { en = "Play again", de = "Noch einmal" }

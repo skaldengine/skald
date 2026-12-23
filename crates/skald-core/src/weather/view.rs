@@ -1,12 +1,10 @@
 //! Was der Renderer von Himmel und Wetter erfährt, und wie sich `[env]` dadurch ändert.
-use super::{SkyDesc, Weather, WeatherDesc, astro, dawn, light, wind};
+use super::{SkyDesc, Weather, WeatherDesc, astro, dawn, front, light, wind};
 use crate::world::{MOST, World};
 use glam::Vec2;
 use skald_render::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirGpu, AirView, Env};
 use skald_scene::weather::smooth;
 
-/// Halbe Breite der Front in Metern
-const FRONT: f32 = 2600.0;
 /// So viele Meter eilt die Spitze einer Wolke je m/s Wind voraus
 const LEAN: f32 = 45.0;
 
@@ -14,14 +12,13 @@ impl World {
     /// Stimmung und Luft dieses Bildes
     pub(crate) fn air(&self) -> (Env, AirView) {
         let (mut env, mut a) = (self.env(), AirGpu::default());
-        let (wind, t) = (self.wind(), self.clock());
-        // Ohne Wetter treibt der Nebel gleichmäßig
-        (a.wind, a.drift) = ([wind.x, wind.z], [wind.x * t, wind.z * 0.914 * t]);
+        let wind = self.wind();
+        (a.wind, a.drift) = ([wind.x, wind.z], self.weather.drift.into());
         if let Some(s) = &self.scene.sky {
             self.fill_sky(s, &mut env, &mut a);
         }
         let Some(d) = &self.scene.weather else { return (env, AirView { gpu: a, ..Default::default() }) };
-        self.weather.fill(d, self, &mut env, &mut a);
+        self.weather_here().fill(d, self, &mut env, &mut a);
         let soil = self.weather.soil.clone().filter(|_| a.pool > 0.0);
         (env, AirView { gpu: a, shelter: true, soil })
     }
@@ -30,7 +27,7 @@ impl World {
         a.on |= AIR_SKY;
         // `env.sky` über 1 hellt nur die Schatten auf, darunter geht auch die Sonne mit
         let open = env.sky.clamp(0.0, 1.0);
-        a.haze = s.haze * if self.scene.weather.is_some() { self.weather.now.haze } else { 1.0 };
+        a.haze = s.haze * if self.scene.weather.is_some() { self.weather_here().now.haze } else { 1.0 };
         let b = astro::bodies(s);
         let k = light::key(s, &b, a.haze, self.cam.pos.y);
         (a.sun_dir, a.moon_dir, a.moon_age) = (b.sun.into(), b.moon.into(), b.age);
@@ -55,21 +52,19 @@ impl Weather {
     fn fill(&self, d: &WeatherDesc, w: &World, env: &mut Env, a: &mut AirGpu) {
         let n = &self.now;
         a.on |= AIR_WEATHER | AIR_CLOUDS;
-        (a.cloud_a, a.cloud_b) = (self.from.clouds_gpu(), self.to.clouds_gpu());
+        let (before, behind, way) = self.clouds.at(&self.to, self.mix);
+        (a.cloud_a, a.cloud_b) = (before.into(), behind.into());
         // Die Front zieht mit dem Wind über die Kamera, zur Halbzeit steht sie genau hier
         let cam = Vec2::new(w.cam.pos.x, w.cam.pos.z) - self.origin;
-        let way = (self.mix * 2.0 - 1.0) * if self.mix < 0.5 { 15_000.0 } else { 26_000.0 };
-        (a.front, a.front_width) = ([self.dir.x, self.dir.y, cam.dot(self.dir) + way], FRONT);
+        (a.front, a.front_width) = ([self.dir.x, self.dir.y, cam.dot(self.dir) + way], front::WIDTH);
         (a.cloud_low, a.cloud_high) = (d.cloud_base, d.top());
         (a.cloud_drift, a.cloud_move) = (self.cloud_drift.into(), self.cloud_move.into());
         a.cloud_lean = (self.dir * n.wind * LEAN).into();
-        (a.bank_y, a.bank_h, a.bank) = (d.bank_level, d.bank_height.max(1.0), n.bank);
-        if let Some(s) = w.scene.sky.as_ref().filter(|_| d.morning_mist > 0.0) {
-            a.bank = a.bank.max(d.morning_mist * dawn::mist(s, n.wind, n.clouds));
-        }
-        a.lens = self.lens[w.panes.now.min(MOST - 1)] * d.lens;
+        (a.bank_y, a.bank_h, a.bank) = (d.bank_level, d.bank_height.max(1.0), self.bank(d, w.scene.sky.as_ref()));
+        // Dach über der Linse und Blitze kennt nur das Wetter der Welt
+        a.lens = w.weather.lens[w.panes.now.min(MOST - 1)] * d.lens;
         a.gust = (self.wind.length() / 9.0).min(1.6) * n.gust;
-        (a.flash_pos, a.flash, a.flash_color) = self.flash();
+        (a.flash_pos, a.flash, a.flash_color) = w.weather.flash();
         let below = d.below(w.cam.pos.y);
         a.lens *= below;
         [a.rain, a.snow, a.hail, a.sand] = [n.rain, n.snow, n.hail, n.sand].map(|v| v * below);
@@ -96,6 +91,11 @@ impl Weather {
         env.exposure *= if env.moon { 1.0 } else { 1.0 - 0.45 * milk * low * open };
         a.bow = d.rainbow * self.bow(env);
     }
+    /// Dichte der Nebelbank samt dem, was sich morgens von selbst sammelt
+    pub(super) fn bank(&self, d: &WeatherDesc, sky: Option<&SkyDesc>) -> f32 {
+        let own = sky.filter(|_| d.morning_mist > 0.0).map(|s| dawn::mist(s, self.now.wind, self.now.clouds));
+        self.now.bank.max(d.morning_mist * own.unwrap_or(0.0))
+    }
     /// Regenbogen: gegenüber hängt noch Regen, während die tiefe Sonne schon wieder durchkommt
     fn bow(&self, env: &Env) -> f32 {
         if env.moon || !(0.5..42.0).contains(&env.sun_height) {
@@ -112,5 +112,24 @@ impl Weather {
 /// Laubfärbung nach dem Tag im Jahr, auf der Südhalbkugel ein halbes Jahr versetzt
 fn autumn(s: &SkyDesc) -> f32 {
     let day = if s.latitude < 0.0 { (s.day + 182.0) % 365.0 } else { s.day };
-    if day < 60.0 { 1.0 } else { ((day - 250.0) / 55.0).clamp(0.0, 1.0) }
+    let day = day + s.time / 24.0;
+    // Das alte Laub verschwindet im März nach und nach unter dem neuen, nicht in einer Nacht
+    ((day - 250.0) / 55.0).max((78.0 - day) / 18.0).clamp(0.0, 1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn leaves_change_day_by_day() {
+        for latitude in [47.0, -35.0] {
+            let at = |h: i32| {
+                let (day, time) = ((h / 24 % 365 + 1) as f32, (h % 24) as f32);
+                autumn(&SkyDesc { day, time, latitude, ..SkyDesc::default() })
+            };
+            assert!((0..365 * 24).all(|h| (at(h + 1) - at(h)).abs() < 0.01));
+        }
+        let north = |day: f32| autumn(&SkyDesc { day, time: 0.0, ..SkyDesc::default() });
+        assert_eq!((north(20.0), north(80.0), north(172.0), north(320.0)), (1.0, 0.0, 0.0, 1.0));
+    }
 }

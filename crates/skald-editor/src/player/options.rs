@@ -48,6 +48,18 @@ fn json_of(v: &Val) -> Value {
         Val::Text(t) => json!(t),
     }
 }
+/// Vorgabe des Spiels für eine eingebaute Option, wenn es eine eigene hat
+pub fn chosen(p: &Project, key: &str) -> Option<Value> {
+    p.get(changed(p, key)?, &quoted(key))
+}
+/// Eine solche Vorgabe setzen, `None`: wieder die der Engine
+pub fn choose(p: &mut Project, key: &str, v: Option<Value>) -> Result<()> {
+    match (v, changed(p, key)) {
+        (Some(v), _) => set(p, key, v),
+        (None, Some(t)) => p.unset(t, &quoted(key)),
+        (None, None) => Ok(()),
+    }
+}
 /// Vorgabe ändern: bei einer eigenen Option in ihr selbst, bei einer eingebauten unter `[defaults]`
 fn set(p: &mut Project, key: &str, v: Value) -> Result<()> {
     if let Some(i) = entry(p, key) {

@@ -23,7 +23,8 @@ void foliage_far(inout Work w, VOut v) {
     w.s.mask = 0;
     float cover = w.i->snow * w.m.snow_scale;
     if (cover > 0 && (w.m.flags & M_NO_SNOW) == 0) {
-        float up = w.n.y + (c.a - .5) * -.25 + (vnoise(v.place * 5) * .875 - .5) * .55 + (v.color.r - 1) * .4;
+        float flake = vnoise_seen(v.place * 5, foot_of(w.wx, w.wy) * 5) * .875 - .5;
+        float up = w.n.y + (c.a - .5) * -.25 + flake * .55 + (v.color.r - 1) * .4;
         float k = max(smoothstep(1.02 - cover * .85, 1.22 - cover * .85, up), v.color.g);
         k = lerp(.06, .94, smoothstep(.15, .85, k));
         w.s.base = lerp(w.s.base, T2[w.f->snow_base].SampleLevel(S_REPEAT, float2(.5), 12).rgb, k);

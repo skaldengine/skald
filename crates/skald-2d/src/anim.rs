@@ -41,6 +41,11 @@ impl Player {
         (self.t, self.done) = (at, false);
         self.fresh &= self.frame == 0;
     }
+    /// Bliebe bei jedem weiteren Schritt dasselbe Bild zu sehen, ohne dass sich etwas meldet?
+    pub fn is_still(&self, clips: &[Clip]) -> bool {
+        let one = |c: &Clip| c.frames.len() < 2 && !c.once && c.events.is_empty();
+        !self.fresh && (self.done || self.speed <= 0.0 || clips.get(self.clip).is_none_or(one))
+    }
     /// Zelle des Bogens, die gerade zu sehen ist
     pub fn cell(&self, clips: &[Clip]) -> u32 {
         clips.get(self.clip).and_then(|c| c.frames.get(self.frame)).map_or(0, |f| f.0)
@@ -114,6 +119,24 @@ mod tests {
     #[test]
     fn loops_and_tells_each_step_once() {
         assert_eq!(run(&mut Player::new(0), 13), ["run:step", "run:step"]);
+    }
+    #[test]
+    fn is_still_only_when_nothing_would_change() {
+        let mut c = clips();
+        c.push(Clip { frames: vec![(5, 0.1)], once: false, next: None, events: vec![], ..c[0].clone() });
+        let mut p = Player::new(3);
+        assert!(!p.is_still(&c), "the first step may still tell something");
+        p.step(&c, 0.05, |_, _| {});
+        assert!(p.is_still(&c));
+        p.play(0, false);
+        p.step(&c, 0.05, |_, _| {});
+        assert!(!p.is_still(&c));
+        p.speed = 0.0;
+        assert!(p.is_still(&c));
+        p.play(2, false);
+        p.speed = 1.0;
+        (0..9).for_each(|_| p.step(&c, 0.05, |_, _| {}));
+        assert!(p.done && p.is_still(&c));
     }
     #[test]
     fn goes_on_with_the_next_or_stops() {

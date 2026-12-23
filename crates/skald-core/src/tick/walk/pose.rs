@@ -103,9 +103,10 @@ impl Around<'_> {
             (g.y - sink, g.normal)
         };
         // Auf einem Körper: die Ebene unter ihr, für den Umhang und für ferne Figuren
+        let most = 0.4 * s.abs();
         let plane = |x: f32, z: f32| {
             let n = st.normal;
-            let y = pos.y - ((n.x * (x - pos.x) + n.z * (z - pos.z)) / n.y.max(0.3)).clamp(-0.4 * s, 0.4 * s);
+            let y = pos.y - ((n.x * (x - pos.x) + n.z * (z - pos.z)) / n.y.max(0.3)).clamp(-most, most);
             let g = soil(x, z);
             if g.0 > y { g } else { (y, n) }
         };
@@ -152,7 +153,7 @@ impl Around<'_> {
             airborne: lean.is_some() || !c.grounded && !st.sliding,
             second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second),
             on: st.on,
-            go: Go { want: c.want, accel: c.grip(), face: c.heading.take(), up: real.y },
+            go: Go { want: c.wish(), accel: c.grip(), face: c.heading.take(), up: real.y },
             narrow: c.travel.as_ref().map_or(0.0, |t| t.narrow),
             hold: lean.map(|l| l.0).or(c.marks.hands),
             afloat: lean.map_or(0.0, |l| l.1),

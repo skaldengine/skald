@@ -2,6 +2,7 @@
 mod bild;
 mod boese;
 mod erbe;
+mod flach;
 #[allow(dead_code)]
 #[path = "../hilfe/mod.rs"]
 mod hilfe;
@@ -9,7 +10,9 @@ mod immer;
 #[allow(dead_code)]
 #[path = "../laufen/hilfe.rs"]
 mod mensch;
+mod paar;
 mod rennen;
+mod stadt;
 mod stimme;
 mod wagen;
 mod wand;

@@ -1,85 +1,10 @@
-# Hold the middle. All keys: skald docs matches
-title = "Hold the middle"
+# The same yard, another aim: stand on the deck in the middle and keep the others away
+like = "clash"              # everything that is not written here
+title = "Hold the deck"
 mode = "zone"
-size = 4                    # players of each team, bots fill what is empty
-score = 80
-time = 300
-warmup = 5
-freeze = 3
-respawn = 4
-shield = 2
-ending = 14                 # time for the last kill, the table and the honours
-
-[[teams]]
-name = "amber"
-title = "Amber"
-color = [1.0, 0.52, 0.10]
-[[teams]]
-name = "teal"
-title = "Teal"
-color = [0.10, 0.75, 0.80]
-paint = { cloak = "cloak_teal" }
-
-[player]
-character = "soldier"
-stats = { hp = 100 }
-
-[loadouts]
-assault = { title = "Assault", weapons = ["carbine", "sidearm"], abilities = ["grenade", "dash"] }
-breacher = { title = "Breacher", weapons = ["breaker", "sidearm"], abilities = ["dash", "grenade"], armour = 30 }
+score = 80                  # a point for every second
 
 [[zone]]
-name = "A"
-pos = [0, 0, 0]
-size = [9, 3, 9]
-
-[[spawn]]
-team = "amber"
-pos = [-19.5, 0, -9]
-yaw = -90
-radius = 0.8
-[[spawn]]
-team = "amber"
-pos = [-19.5, 0, -4.5]
-yaw = -90
-radius = 0.8
-[[spawn]]
-team = "amber"
-pos = [-19.5, 0, 0]
-yaw = -90
-radius = 0.8
-[[spawn]]
-team = "amber"
-pos = [-19.5, 0, 4.5]
-yaw = -90
-radius = 0.8
-[[spawn]]
-team = "amber"
-pos = [-19.5, 0, 9]
-yaw = -90
-radius = 0.8
-[[spawn]]
-team = "teal"
-pos = [19.5, 0, -9]
-yaw = 90
-radius = 0.8
-[[spawn]]
-team = "teal"
-pos = [19.5, 0, -4.5]
-yaw = 90
-radius = 0.8
-[[spawn]]
-team = "teal"
-pos = [19.5, 0, 0]
-yaw = 90
-radius = 0.8
-[[spawn]]
-team = "teal"
-pos = [19.5, 0, 4.5]
-yaw = 90
-radius = 0.8
-[[spawn]]
-team = "teal"
-pos = [19.5, 0, 9]
-yaw = 90
-radius = 0.8
+name = "Deck"
+pos = [0, 1.6, 0]           # on the deck: who stands below it does not count
+size = [4.4, 3, 4.4]

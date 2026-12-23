@@ -5,6 +5,9 @@
 pub mod art;
 mod kinds;
 pub mod models;
+mod names;
+mod place;
+pub mod progress;
 mod skin;
 pub mod sounds;
 mod terrain;
@@ -12,6 +15,8 @@ pub mod textures;
 
 use anyhow::{Context, Result, ensure};
 pub use kinds::{KINDS, Kind};
+pub use names::{name_ok, slug};
+pub use place::NewGame;
 use std::path::Path;
 
 /// Ohne Angabe
@@ -29,13 +34,24 @@ pub fn kind(name: &str) -> Result<&'static Kind> {
 }
 /// Legt den Ordner an, den es noch nicht geben darf
 pub fn create(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
-    ensure!(!dir.exists(), "{} already exists, nothing was overwritten", dir.display());
-    let r = fill(dir, name, kind);
+    free(dir)?;
+    let made = std::fs::create_dir_all(dir).map_err(anyhow::Error::from);
+    let r = made.and_then(|()| fill(dir, name, kind)).with_context(|| {
+        format!(
+            "The game could not be written to {}. Check that you may write there and that the disk has room",
+            dir.display()
+        )
+    });
     if r.is_err() {
         // Halbe Spiele nicht liegen lassen, der Ordner ist von eben
         std::fs::remove_dir_all(dir).ok();
     }
     r
+}
+/// Unter diesem Namen steht noch nichts
+pub(crate) fn free(dir: &Path) -> Result<()> {
+    ensure!(!dir.exists(), "{} already exists, nothing was overwritten. Take another name", dir.display());
+    Ok(())
 }
 /// Modelle, Oberflächen, Klänge und Texte schreiben
 pub fn fill(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
@@ -46,12 +62,25 @@ pub fn fill(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
         let p = dir.join(f);
         std::fs::create_dir_all(p.parent().unwrap())?;
         match std::str::from_utf8(t) {
-            Ok(t) => std::fs::write(p, t.replace("\r\n", "\n").replace("TITLE", &title).replace("NAME", name))?,
+            Ok(t) => std::fs::write(p, word(&word(&t.replace("\r\n", "\n"), "TITLE", &title), "NAME", name))?,
             // Bilder bleiben, wie sie sind
             Err(_) => std::fs::write(p, t)?,
         }
     }
     Ok(())
+}
+/// Ersetzt `mark`, wo es allein steht: `NAMES` in einem Skript ist ein eigenes Wort
+fn word(text: &str, mark: &str, by: &str) -> String {
+    let part = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+    let (mut out, mut rest) = (String::with_capacity(text.len()), text);
+    while let Some(i) = rest.find(mark) {
+        let (before, after) = (&rest[..i], &rest[i + mark.len()..]);
+        let inside = part(before.chars().last().or(out.chars().last())) || part(after.chars().next());
+        out.push_str(before);
+        out.push_str(if inside { mark } else { by });
+        rest = after;
+    }
+    out + rest
 }
 /// Nur was gerechnet wird
 pub fn assets(dir: &Path, kind: &Kind) -> Result<()> {
@@ -69,6 +98,10 @@ pub fn assets(dir: &Path, kind: &Kind) -> Result<()> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_name_goes_only_where_it_stands_alone() {
+        assert_eq!(word("for NAMES in NAME, my_NAME: NAME", "NAME", "duel"), "for NAMES in duel, my_NAME: duel");
+    }
     /// Jede Art nennt nur, was es gibt, und nichts doppelt
     #[test]
     fn kinds_are_complete() {

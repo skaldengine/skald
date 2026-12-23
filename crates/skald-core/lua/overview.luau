@@ -3,6 +3,8 @@
 --   local view = require("skald/overview")
 --   view.start({ pos = v3(0, 0, 0), dist = 120 })
 --   function tick(dt) view.tick(dt) end      -- und view.draw() in draw()
+-- Mit dem Controller schiebt der linke Stick die Ansicht und der rechte den Zeiger aus skald/pointer.
+local P = require("skald/pointer")
 local V = {
     on = false,
     at = nil, -- Boden unter dem Zeiger
@@ -16,6 +18,8 @@ local V = {
         fast = "sprint",
         left = "menu_prev",
         right = "menu_next",
+        near = nil, -- Handlungen zum Zoomen ohne Mausrad, freiwillig
+        far = nil,
     },
     range = { 16, 480 },
     pitch = { 24, 66 }, -- nah und fern
@@ -42,7 +46,9 @@ local function inside(p)
     return v3(clamp(p.x, a[1], a[3]), p.y, clamp(p.z, a[2], a[4]))
 end
 local function place()
-    local k = clamp(math.log(now.dist / V.range[1]) / math.log(V.range[2] / V.range[1]), 0, 1)
+    -- `range = { 50, 50 }` heißt: immer gleich weit weg
+    local span = math.log(V.range[2] / V.range[1])
+    local k = if span > 1e-3 then clamp(math.log(now.dist / V.range[1]) / span, 0, 1) else 0
     local pitch = math.rad(V.pitch[1] + (V.pitch[2] - V.pitch[1]) * k)
     local target = v3(now.pos.x, world:ground(now.pos.x, now.pos.z) + 1.2, now.pos.z)
     local back = heading(now.yaw) * -math.cos(pitch) * now.dist
@@ -61,19 +67,26 @@ function V.start(o)
     want = { pos = o.pos or cam.target, dist = o.dist or 120, yaw = o.yaw or 0 }
     now = table.clone(want)
     V.on, V.follow, travel = true, nil, nil
-    input:cursor(true)
+    P.key, P.frame = V.keys.select, false
+    P.show(true)
     place()
     cam:cut()
 end
 function V.stop()
     V.on = false
-    input:cursor(false)
+    P.show(false)
 end
 -- Dorthin fliegen
 function V.go(pos, dist, yaw, secs)
     local to = { pos = inside(pos), dist = dist or want.dist, yaw = yaw or want.yaw }
-    travel = { from = table.clone(now), to = to, t = 0, secs = secs or 1.2 }
+    travel = { from = table.clone(now), to = to, t = 0, secs = math.max(secs or 1.2, 1e-3) }
     V.follow = nil
+end
+-- Wohin gezeigt wird, nil ohne Maus und Controller
+function V.pointer()
+    if input.pointer_x then return input.pointer_x, input.pointer_y end
+    if input.pad then return P.x, P.y end
+    return nil, nil
 end
 -- Boden unter einem Punkt des Bildes
 function V.ground(x, y)
@@ -91,11 +104,23 @@ local function covered(x, y)
 end
 -- Diese Fläche gehört der Oberfläche: Klicks darauf meinen nicht die Welt. In draw() rufen
 function V.cover(x, y, w, h) table.insert(areas, { x, y, w, h }) end
--- Knopf: true in dem Bild, in dem er gedrückt wurde. In draw() rufen
+-- So breit ist ein Knopf, in den sein Text gut passt. `o` wie bei button
+function V.wide(text, o)
+    local size = o and o.size or 19
+    local sub = if o and o.sub then ui:measure(o.sub, size * 0.84, 0) else 0
+    return math.max(ui:measure(text, size, 0), sub, 34) + 26
+end
+-- Eine Zeile in der Mitte. Was nicht hineinpasst, wird kleiner, statt über den Rand zu stehen
+local function write(x, y, w, text, size, color)
+    local long = ui:measure(text, size, 0)
+    if long > w - 6 then size *= math.max(w - 6, 1) / long end
+    ui:text(x + w / 2, y + size * 0.34, text, { size = size, color = color, align = 0.5, spacing = 0 })
+end
+-- Knopf: true in dem Bild, in dem er gedrückt wurde. In draw() rufen. `o.sub`: kleine Zeile darunter, etwa ein Preis
 function V.button(x, y, w, h, text, o)
     o = o or {}
     V.cover(x, y, w, h)
-    local px, py = input.pointer_x, input.pointer_y
+    local px, py = V.pointer()
     local over = px and px >= x and py >= y and px <= x + w and py <= y + h
     local fill = if o.on
         then { 0.85, 0.66, 0.34, 0.92 }
@@ -108,8 +133,11 @@ function V.button(x, y, w, h, text, o)
     if o.icon then
         ui:icon(o.icon, x + w / 2 - 12, y + h * 0.5 - 12, 24, color)
     else
-        local opts = { size = size, color = color, align = 0.5, spacing = 0 }
-        ui:text(x + w / 2, y + h / 2 + size * 0.34, text, opts)
+        write(x, y + h * (if o.sub then 0.35 else 0.5), w, text, size, color)
+        if o.sub then
+            local soft = if o.on then color else { 0.98, 0.78, 0.42, color[4] }
+            write(x, y + h * 0.74, w, o.sub, size * 0.84, soft)
+        end
     end
     if over and o.tip then V.tip = { x = x + w / 2, y = y, text = o.tip } end
     local hit = press and not o.off and press[1] >= x and press[2] >= y and press[1] <= x + w and press[2] <= y + h
@@ -120,7 +148,7 @@ end
 local function steer(dt)
     local fast = if input:down(V.keys.fast) then 2.6 else 1
     local mx, my = input.x, input.y
-    local px, py = input.pointer_x, input.pointer_y
+    local px, py = V.pointer()
     if px and V.edge > 0 then
         if px < V.edge then mx -= 1 elseif px > ui.width - V.edge then mx += 1 end
         if py < V.edge then my += 1 elseif py > 1080 - V.edge then my -= 1 end
@@ -134,10 +162,11 @@ local function steer(dt)
     if input:down(V.keys.left) then want.yaw += 80 * dt end
     if input:down(V.keys.right) then want.yaw -= 80 * dt end
     if px and input:down(V.keys.drag) and last then want.yaw -= (px - last[1]) * 0.25 end
-    if input.pad then want.yaw -= input.look_x * 0.8 end
     last = if px then { px, py } else nil
-    local wheel = input.wheel + (if input.pad then -input.look_y * 0.05 else 0)
-    if wheel ~= 0 and not (px and covered(px, py)) then
+    local wheel = if px and covered(px, py) then 0 else input.wheel
+    if V.keys.near and input:down(V.keys.near) then wheel += 8 * dt end
+    if V.keys.far and input:down(V.keys.far) then wheel -= 8 * dt end
+    if wheel ~= 0 then
         travel = nil
         local before = want.dist
         want.dist = clamp(before * 0.84 ^ wheel, V.range[1], V.range[2])
@@ -150,7 +179,7 @@ local function steer(dt)
     end
 end
 local function choose()
-    local px, py = input.pointer_x, input.pointer_y
+    local px, py = V.pointer()
     if not px then return end
     if input:pressed(V.keys.select) then
         if covered(px, py) then
@@ -187,7 +216,7 @@ function V.tick(dt)
     if not V.on then return end
     V.clicked, press, shown, areas = nil, nil, areas, {}
     V.tip = nil
-    local px, py = input.pointer_x, input.pointer_y
+    local px, py = V.pointer()
     V.at = if px then V.ground(px, py) else V.ground(ui.width / 2, 540)
     V.over = px and covered(px, py) or false
     steer(dt)
@@ -219,7 +248,7 @@ end
 -- Kasten, Ziel des letzten Befehls und Hinweis am Knopf
 function V.draw()
     if not V.on then return end
-    local px, py = input.pointer_x, input.pointer_y
+    local px, py = V.pointer()
     if box and px and (math.abs(px - box[1]) > 8 or math.abs(py - box[2]) > 8) then
         local x, y = math.min(px, box[1]), math.min(py, box[2])
         local w, h = math.abs(px - box[1]), math.abs(py - box[2])

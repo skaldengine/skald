@@ -12,6 +12,8 @@ local STICKY = 0.08
 local HISTORY = 16
 -- So viele sieht er sich an, wenn er sich für einen Gegner entscheidet
 local NEAR = 12
+-- So lange nach dem Verschwinden eines Gegners kann ein Ablauf noch mit ihm rechnen
+local GONE = 6
 
 -- o: { team, senses = {…}, options = {…}, search = 20, every = 0.25, data = {} }
 function M.new(e, o)
@@ -82,12 +84,16 @@ local function pick(self, all)
     local best, here = nil, self.e.pos
     for _, k in all do
         if k.who.alive and not (M.dead and M.dead(k.who)) then
+            -- `judge(me, k)`: wie sehr ihn dieser etwas angeht, nil = gar nicht. Vergessen wird er deshalb nicht
+            local extra = if self.judge then self.judge(self, k) else 0
+            if not extra then continue end
             local d = dist(k.pos, here)
-            local s = (if k.level == "spotted" then 2 else k.aware) + (if k.seen then 0.5 else 0) - d * 0.02
+            local s = (if k.level == "spotted" then 2 else k.aware) + (if k.seen then 0.5 else 0) - d * 0.02 + extra
             -- Beim alten Gegner bleiben, wenn der neue nicht klar wichtiger ist
             if self.foe and self.foe.who == k.who then s += 0.25 end
             if not best or s > best.s then best = { s = s, k = k } end
         else
+            if not k.who.alive then self.vanished = time.now end
             self.e:forget(k.who)
         end
     end
@@ -167,6 +173,15 @@ function Mind:doing()
     return table.concat(n, " > ")
 end
 
+-- Ein Ablauf scheiterte. Verschwand mittendrin, worum es ging, weil seine Zone ging oder ein Skript es entfernte, ist
+-- das kein Fehler: Beim nächsten Nachdenken fängt er etwas anderes an
+local function excuse(run)
+    local me = run.me
+    local foe, lead = me.foe, me.lead
+    if foe and not foe.who.alive or lead and not lead.alive then me.vanished = time.now end
+    return not me.e.alive or time.now - (me.vanished or -GONE) < GONE
+end
+
 function Mind:choose(list, depth)
     local now = self.path[depth]
     -- Was nicht unterbrochen werden darf, läuft zu Ende
@@ -190,7 +205,10 @@ function Mind:choose(list, depth)
     self.path[depth] = p
     self:note("choice", self:doing(), why, s)
     if o.enter then o.enter(self) end
-    if o.run then p.run = go(function() o.run(self) end) end
+    if o.run then
+        p.run = go(function() o.run(self) end)
+        p.run.me, p.run.excuse = self, excuse
+    end
     if o.options then self:choose(o.options, depth + 1) end
 end
 
@@ -201,12 +219,14 @@ function Mind:dead()
 end
 
 function Mind:update(dt)
-    if self.f then
-        self.f:update(dt, self.foe and self.foe.who)
+    local foe = self.foe
+    if foe and not foe.who.alive then
+        foe, self.foe, self.vanished = nil, nil, time.now
     end
+    if self.f then self.f:update(dt, foe and foe.who) end
     if not self.woken then
         -- Beim ersten Mal, wenn alle schon da sind: Sinne einschalten, an einen Spielstand anknüpfen
-        self.woken = true
+        self.woken, self.key = true, self.e.key
         self.e:senses(self.senses)
         for _, f in M.begun do
             f(self)

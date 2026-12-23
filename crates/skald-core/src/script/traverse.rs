@@ -53,6 +53,11 @@ struct AskU {
     sink: bool,
 }
 
+/// Ein Stick geht von −1 bis 1. Was keine Zahl ist, kommt nirgends an
+fn stick(v: f32) -> f32 {
+    if v.is_nan() { 0.0 } else { v.clamp(-1.0, 1.0) }
+}
+
 /// Die Fortbewegung einer Figur, die sie eingeschaltet hat
 fn travel<T>(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Travel) -> T) -> R<T> {
     attempt(lua, |w| match w.get_mut(t.0).and_then(|e| e.char.as_mut()).and_then(|c| c.travel.as_mut()) {
@@ -84,12 +89,12 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         attempt(lua, |w| {
             let Some(e) = w.get_mut(t.0) else { return Ok(()) };
             let Some(c) = e.char.as_mut() else { return bad(format!("'{}' is not a character", e.name)) };
-            if c.anim.rig.free.is_some() {
-                return bad("hero:traverse needs a character with arms and legs, not one with `body`");
+            if !c.anim.rig.human() {
+                return bad("hero:traverse needs a character with arms and legs, not an animal or one with `body`");
             }
             match &mut c.travel {
-                Some(t) if off => {
-                    t.release();
+                Some(_) if off => {
+                    c.unhand(true);
                     (c.travel, c.stow, c.marks.lean) = (None, 0.0, None);
                 }
                 Some(t) => t.opts = opts,
@@ -101,11 +106,14 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     });
     m.add_method("steer", |lua, t, o: Option<Table>| {
         let a: AskU = table_or(lua, o)?;
-        let ask =
-            Ask { x: a.x, y: a.y, view: a.view, jump: a.jump, drop: a.drop, fast: a.fast, rise: a.rise, sink: a.sink };
+        let (x, y, view) = (stick(a.x), stick(a.y), if a.view.is_finite() { a.view } else { Vec3::ZERO });
+        let ask = Ask { x, y, view, jump: a.jump, drop: a.drop, fast: a.fast, rise: a.rise, sink: a.sink };
         travel(lua, t, |t| t.ask = ask)
     });
-    m.add_method("release", |lua, t, ()| travel(lua, t, |t| t.release()));
+    m.add_method("release", |lua, t, ()| {
+        travel(lua, t, |_| ())?;
+        with(lua, |w| w.get_mut(t.0).and_then(|e| e.char.as_mut()).map_or((), |c| c.unhand(true)))
+    });
     // Haken an ein Seil werfen, dessen Anfang in Reichweite ist
     m.add_method("grapple", |lua, t, rope: Ent| enter(lua, t, |me, cx| Go::grapple(me, rope.0, cx)));
     m.add_method("moving", |lua, t, ()| {
@@ -144,11 +152,13 @@ impl Default for LedgeOpts {
 /// `world:ledge(from, dir, { low, high, reach })`: die nächste Kante vor einer Stelle am Boden
 pub(super) fn ledge(lua: &Lua, (from, dir, o): (V3, V3, Option<Table>)) -> R<Option<Table>> {
     let o: LedgeOpts = table_or(lua, o)?;
+    // Unendlich weit tastet niemand
+    let (low, high, reach) = (o.low.clamp(0.0, 50.0), o.high.clamp(0.0, 50.0), o.reach.clamp(0.0, 50.0));
     let found = with(lua, |w| {
         let me = w.entities.of(CHAR).find(|e| e.char.as_ref().is_some_and(|c| c.travel.is_some())).map(Me::read)?;
         let cx = Ctx::new(w, &me);
         let d = Vec3::new(dir.0.x, 0.0, dir.0.z).normalize_or(Vec3::NEG_Z);
-        let l = *cx.lips(from.0, d, o.low, o.high, o.reach).first()?;
+        let l = *cx.lips(from.0, d, low, high, reach).first()?;
         Some((l, cx.shelf(&me, &l)))
     })?;
     let Some((l, s)) = found else { return Ok(None) };

@@ -15,6 +15,25 @@ priority = 2
 match = "tag:netz_wing"
 range = 0
 
+# ---------------- Scene flach_netz: knights in 2D chase a light
+[thing.flach_knight]
+match = "tag:flach_knight"
+fields = { wisps = "0..99" }
+[thing.flach_wisp]
+match = "name:flach_wisp"
+range = 0
+[thing.flach_lift]
+match = "name:flach_lift"
+range = 0
+# ---------------- Scene flach_netz_oben: sparks in 2D from above colour crystals
+[thing.flach_spirit]
+match = "tag:flach_spirit"
+[thing.flach_crystal]
+match = "tag:flach_crystal"
+fields = { by = "0..8" }
+[thing.flach_crate]
+match = "tag:flach_crate"
+
 [state]
 netz_blue = "0..9"
 netz_green = "0..9"
@@ -26,3 +45,7 @@ from = "client"
 rate = 2
 [message.netz_point]
 args = ["player", "blue|green", "position"]
+[message.flach_catch]
+args = ["player", "position"]
+[message.flach_wake]
+args = ["player", "position"]

@@ -28,6 +28,18 @@ pub fn size_text(b: u64) -> String {
     }
 }
 impl crate::Editor {
+    /// Was der Editor selbst bearbeitet, öffnet er selbst. `false`: Dafür hat er keinen Bereich
+    pub fn show_file(&mut self, file: &str) -> bool {
+        if file.starts_with("cutscenes/") {
+            self.open_cut(file);
+            return true;
+        }
+        if let Some(n) = file.strip_prefix("effects/").and_then(|f| f.strip_suffix(".toml")) {
+            self.open_effect(n);
+            return true;
+        }
+        self.open_story(file) || self.open_moves(file) || self.open_clips(file) || self.open_data(file)
+    }
     /// Eine Textdatei des Spiels in dem Programm öffnen, das der Benutzer dafür nimmt. `at`: `scenes/a.toml:12`
     pub fn open_file(&mut self, at: &str) {
         let (file, line) = match at.rsplit_once(':').filter(|(_, n)| n.parse::<u32>().is_ok()) {
@@ -44,14 +56,19 @@ impl crate::Editor {
             self.prefs.opener.split_whitespace().map(|w| w.replace("{file}", &path).replace("{line}", line));
         let own = words.next().and_then(|p| start(&p, words.collect()));
         if own.is_none() {
-            let sys = match std::env::consts::OS {
-                "windows" => "explorer",
-                "macos" => "open",
-                _ => "xdg-open",
-            };
-            if start(sys, vec![path.to_string()]).is_none() {
-                self.toasts.add(crate::toast::Tone::Bad, format!("No program opens {path}"));
-            }
+            self.show_path(&p);
+        }
+    }
+    /// Eine Datei mit dem Programm des Systems öffnen, einen Ordner im Dateimanager zeigen
+    pub fn show_path(&mut self, p: &Path) {
+        let sys = match std::env::consts::OS {
+            "windows" => "explorer",
+            "macos" => "open",
+            _ => "xdg-open",
+        };
+        let path = p.to_string_lossy();
+        if start(sys, vec![path.to_string()]).is_none() {
+            self.toasts.add(crate::toast::Tone::Bad, format!("No program opens {path}"));
         }
     }
 }

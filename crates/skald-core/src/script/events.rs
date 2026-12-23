@@ -101,14 +101,18 @@ impl Script {
                 (t.set("name", name)?, t.set("here", here)?);
                 "zone"
             }
-            Event::Region { name, here } => {
-                (t.set("name", name)?, t.set("here", here)?);
+            Event::Region { name, here, view } => {
+                (t.set("name", name)?, t.set("here", here)?, t.set("view", view + 1)?);
                 "region"
             }
             Event::Sim { kind, id, pos, name, count } => {
                 (t.set("kind", kind)?, t.set("id", id as f64)?, t.set("pos", V3(pos))?);
                 (t.set("name", name)?, t.set("count", count)?);
                 "sim"
+            }
+            Event::Refused { what, why } => {
+                (t.set("what", what)?, t.set("why", why)?);
+                "refused"
             }
             Event::Lightning { pos, distance, ground } => {
                 (t.set("pos", V3(pos))?, t.set("distance", distance)?, t.set("ground", ground)?);

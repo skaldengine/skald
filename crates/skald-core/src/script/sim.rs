@@ -3,15 +3,16 @@ use super::{
     R,
     access::{V3, attempt, with},
     error::{bad, err},
-    sim_ask, sim_build,
+    net, sim_ask, sim_build, sim_bulk,
+    sim_net::{ask, rule},
 };
 use crate::{
     sim::{Living, code, decode, field, person},
     world::World,
 };
 use glam::Vec2;
-use mlua::{Buffer, Lua, LuaSerdeExt, MetaMethod, Table, UserData, UserDataFields, UserDataMethods, Value};
-use skald_sim::{Ask, rule::CELLS, table::Data};
+use mlua::{Lua, LuaSerdeExt, MetaMethod, Table, UserData, UserDataFields, UserDataMethods, Value};
+use skald_sim::{Id, share::Wish, table::Type};
 
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("sim", SimU)
@@ -43,10 +44,16 @@ impl UserData for SimU {
         f.add_field_method_get("on", |lua, _| with(lua, |w| w.sim.is_some()));
         f.add_field_method_get("speed", |lua, _| living(lua, |l, _| Ok(l.sim.clock.speed)));
         f.add_field_method_set("speed", |lua, _, v: f32| {
+            let v = number(v as f64)? as f32;
+            if ask(lua, || Wish::Speed(v))? {
+                return Ok(());
+            }
             living(lua, |l, _| Ok(l.sim.clock.speed = v.clamp(0.0, 1000.0)))
         });
         f.add_field_method_get("paused", |lua, _| living(lua, |l, _| Ok(l.sim.clock.paused)));
-        f.add_field_method_set("paused", |lua, _, v: bool| living(lua, |l, _| Ok(l.sim.clock.paused = v)));
+        f.add_field_method_set("paused", |lua, _, v: bool| {
+            if ask(lua, || Wish::Pause(v))? { Ok(()) } else { living(lua, |l, _| Ok(l.sim.clock.paused = v)) }
+        });
         f.add_field_method_get("behind", |lua, _| living(lua, |l, _| Ok(l.sim.clock.behind)));
         f.add_field_method_get("steps", |lua, _| living(lua, |l, _| Ok(l.sim.clock.tick)));
         f.add_field_method_get("time", |lua, _| living(lua, |l, _| Ok(l.sim.clock.now().time)));
@@ -56,12 +63,13 @@ impl UserData for SimU {
         f.add_field_method_get("speeds", |lua, _| living(lua, |l, _| Ok(l.sim.clock.desc.speeds.clone())));
         f.add_field_method_get("param", |lua, _| lua.create_userdata(ParamU));
         sim_build::fields(f);
+        net::sim_fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         sim_ask::questions(m);
         things(m);
-        columns(m);
-        ground(m);
+        sim_bulk::columns(m);
+        sim_bulk::ground(m);
         sim_build::methods(m);
     }
 }
@@ -78,9 +86,9 @@ impl UserData for ParamU {
             living(lua, |l, _| Ok(l.sim.stage.params[find(l, &n)?].1))
         });
         m.add_meta_method(MetaMethod::NewIndex, move |lua, _, (n, v): (String, f32)| {
-            living(lua, |l, _| {
+            rule(lua, |l, _| {
                 let k = find(l, &n)?;
-                l.sim.stage.params[k].1 = v;
+                l.sim.stage.params[k].1 = number(v as f64)? as f32;
                 Ok(())
             })
         });
@@ -118,22 +126,22 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
             Some(v) => lua.to_value(&v),
         }
     });
-    m.add_method("set", |lua, _, (id, name, v): (u64, String, f32)| {
-        living(lua, |l, _| {
+    m.add_method("set", |lua, _, (id, name, v): (u64, String, Value)| {
+        rule(lua, |l, _| {
             let (t, r) = need(l, id)?;
             let c = free(l, t, &name)?;
-            l.sim.stage.tables[t].cols[c].set(r, v);
-            Ok(())
+            store(l, t, c, r, &v)
         })
     });
     m.add_method("spawn", |lua, _, (kind, o): (String, Table)| {
         let at: V3 = o.get("pos")?;
         let yaw: Option<f32> = o.get("yaw")?;
-        living(lua, |l, _| {
+        rule(lua, |l, _| {
             let t = l.sim.table(&kind).map_err(err)?;
             if !l.sim.kinds.iter().any(|k| k.table == t) {
                 return bad(format!(
-                    "sim:spawn makes things of your own kinds. For '{kind}' use sim:build or sim:people"
+                    "sim:spawn makes things of your own kinds, not '{kind}'. Houses come from sim:build, and people move \
+                     in by themselves while homes are free"
                 ));
             }
             let Some(id) = l.sim.spawn(t, Vec2::new(at.0.x, at.0.z), yaw.unwrap_or(0.0)) else { return Ok(None) };
@@ -143,14 +151,13 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
                     continue;
                 }
                 let c = free(l, t, &k)?;
-                let Some(v) = v.as_f32() else { return bad(format!("'{k}' has to be a number")) };
-                l.sim.stage.tables[t].cols[c].set(id.row(), v);
+                store(l, t, c, id.row(), &v)?;
             }
             Ok(Some(code(t, id)))
         })
     });
     m.add_method("remove", |lua, _, id: u64| {
-        living(lua, |l, _| {
+        rule(lua, |l, _| {
             let Some((t, r)) = row(l, id) else { return Ok(false) };
             if !l.sim.kinds.iter().any(|k| k.table == t) {
                 return bad("sim:remove is for things of your own kinds. Use sim:demolish for buildings");
@@ -173,11 +180,17 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
     });
     m.add_method("mark", |lua, _, ids: Option<Vec<u64>>| living(lua, |l, _| Ok(l.mark(ids.unwrap_or_default()))));
     m.add_method("send", |lua, _, (ids, to): (Vec<u64>, V3)| {
+        if ask(lua, || Wish::Send { ids: ids.clone(), to: [to.0.x, to.0.z] })? {
+            return Ok(());
+        }
         living(lua, |l, _| {
             each_table(l, &ids, |l, t, rows| l.sim.send(t, rows, Vec2::new(to.0.x, to.0.z)).map_err(err))
         })
     });
     m.add_method("halt", |lua, _, ids: Vec<u64>| {
+        if ask(lua, || Wish::Halt { ids: ids.clone() })? {
+            return Ok(());
+        }
         living(lua, |l, _| {
             each_table(l, &ids, |l, t, rows| {
                 l.sim.halt(t, rows);
@@ -195,8 +208,37 @@ fn each_table(l: &mut Living, ids: &[u64], mut f: impl FnMut(&mut Living, usize,
     }
     Ok(())
 }
+/// Was keine Zahl ist, käme aus keinem Spielstand zurück
+pub(super) fn number(v: f64) -> R<f64> {
+    if v.is_finite() { Ok(v) } else { bad("this is not a number: something was divided by zero") }
+}
+/// Ein Wert in eine Spalte: eine Kennung für einen Bezug, ein Wort für eine Auswahl, sonst eine Zahl
+fn store(l: &mut Living, t: usize, c: usize, r: usize, v: &Value) -> R<()> {
+    let all = &l.sim.stage.tables;
+    let col = &all[t].cols[c];
+    let takes = |what: String| -> R<()> { bad(format!("'{}' takes {what}", col.name)) };
+    let new = match (&col.kind, v) {
+        (Type::Ref(_), Value::Nil) => 0,
+        (Type::Ref(to), v) => match v.as_f64().map(|v| decode(v as u64)) {
+            Some((table, id)) if table == *to || id == Id::NONE => id.0,
+            _ => return takes(format!("the id of a {} or nil", all[*to].name)),
+        },
+        (Type::Choice(w), Value::String(s)) => match w.iter().position(|w| *w == s.to_string_lossy()) {
+            Some(k) => k as u32,
+            None => return takes(format!("one of {}", w.join(", "))),
+        },
+        (Type::Flag, Value::Boolean(b)) => *b as u32,
+        (_, v) => {
+            let Some(x) = v.as_f32().filter(|x| x.is_finite()) else { return takes("a number".into()) };
+            l.sim.stage.tables[t].cols[c].set(r, x);
+            return Ok(());
+        }
+    };
+    l.sim.stage.tables[t].u_mut(c)[r] = new;
+    Ok(())
+}
 /// Spalte, die ein Skript ändern darf
-fn free(l: &Living, t: usize, name: &str) -> R<usize> {
+pub(super) fn free(l: &Living, t: usize, name: &str) -> R<usize> {
     let t = &l.sim.stage.tables[t];
     let open = || t.cols.iter().filter(|c| !c.fixed).map(|c| &c.name[..]).collect::<Vec<_>>().join(", ");
     match t.col(name) {
@@ -204,54 +246,4 @@ fn free(l: &Living, t: usize, name: &str) -> R<usize> {
         Some(_) => bad(format!("'{name}' belongs to the engine and can only be read. You can set: {}", open())),
         None => bad(format!("'{}' has no field '{name}'. You can set: {}", t.name, open())),
     }
-}
-fn columns<M: UserDataMethods<SimU>>(m: &mut M) {
-    m.add_method("column", |lua, _, (kind, formula): (String, String)| {
-        let v = living(lua, |l, _| {
-            let a = Ask::new(&l.sim.stage, "sum", &kind, Some(&formula), None).map_err(err)?;
-            Ok(l.sim.stage.values(&a))
-        })?;
-        Ok((lua.create_buffer(bytemuck::cast_slice::<f32, u8>(&v))?, v.len()))
-    });
-    m.add_method("write", |lua, _, (kind, field, b): (String, String, Buffer)| {
-        living(lua, |l, _| {
-            let t = l.sim.table(&kind).map_err(err)?;
-            let c = free(l, t, &field)?;
-            let bytes = b.to_vec();
-            let n = l.sim.stage.tables[t].rows();
-            if bytes.len() != n * 4 {
-                return bad(format!("the buffer has {} bytes, '{kind}' has {n} rows of 4 bytes", bytes.len()));
-            }
-            let new = bytes.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]));
-            match &mut l.sim.stage.tables[t].cols[c].data {
-                Data::F(v) => v.iter_mut().zip(new).for_each(|(v, x)| *v = x),
-                Data::U(v) => v.iter_mut().zip(new).for_each(|(v, x)| *v = x.max(0.0) as u32),
-            }
-            Ok(())
-        })
-    });
-}
-fn ground<M: UserDataMethods<SimU>>(m: &mut M) {
-    m.add_method("layer", |lua, _, (name, p): (String, V3)| {
-        living(lua, |l, _| {
-            let c = layer(l, &name)?;
-            let s = &l.sim.stage;
-            Ok(s.ground.smooth(s.tables[CELLS].f(c), Vec2::new(p.0.x, p.0.z)))
-        })
-    });
-    m.add_method("paint", |lua, _, (name, p, r, v): (String, V3, f32, f32)| {
-        living(lua, |l, _| {
-            layer(l, &name)?;
-            let (c, g) = (free(l, CELLS, &name)?, l.sim.stage.ground);
-            let to = l.sim.stage.tables[CELLS].f_mut(c);
-            let at = Vec2::new(p.0.x, p.0.z);
-            g.within(at, r.max(g.cell * 0.71)).for_each(|(c, _)| to[c] = v);
-            Ok(())
-        })
-    });
-}
-fn layer(l: &Living, name: &str) -> R<usize> {
-    let t = &l.sim.stage.tables[CELLS];
-    let have = || t.cols.iter().map(|c| &c.name[..]).collect::<Vec<_>>().join(", ");
-    t.col(name).map_or_else(|| bad(format!("there is no layer '{name}'. Known: {}", have())), Ok)
 }

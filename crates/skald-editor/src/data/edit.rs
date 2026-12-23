@@ -1,8 +1,8 @@
 //! Was man mit Dateien und Tabellen tut: anlegen, umbenennen, verdoppeln, verschieben, löschen.
 use super::{
-    fields, figure, kinds,
+    figure, kinds,
     list::{self, Entry, full, quoted},
-    words,
+    said, tiles, words,
 };
 use crate::{
     editor::Cx,
@@ -18,8 +18,8 @@ use skald_edit::{Info, Project, ThingId, Value, json};
 /// Steht das Stück in doppelten Klammern? `[[pair."boot/stone"]]` ist nur eine Tabelle voller Listen
 pub fn is_list(p: &Project, id: ThingId) -> bool {
     let t = p.source(id).unwrap_or_default();
-    let head = t.lines().find(|l| fields::header(l).is_some()).map(str::trim).unwrap_or_default();
-    head.starts_with("[[") && fields::header(head).is_some_and(|h| list::rest(h).is_empty())
+    let head = t.lines().find(|l| said::header(l).is_some()).map(str::trim).unwrap_or_default();
+    head.starts_with("[[") && said::header(head).is_some_and(|h| list::rest(h).is_empty())
 }
 /// `characters/wolf`
 pub fn create(cx: &mut Cx, name: &str) {
@@ -77,7 +77,8 @@ fn add_named(cx: &mut Cx, name: &str) {
     let (key, name) = (cx.ed.data.asked, name.trim());
     let part = kinds::of(&cx.ed.data.file).parts.iter().find(|p| p.shape.trim_matches(['[', ']']) == key);
     if !name.is_empty() {
-        let own = figure::begin(&cx.ed.docs.p, &cx.ed.data.file, key);
+        let (p, file) = (&cx.ed.docs.p, &cx.ed.data.file);
+        let own = figure::begin(p, file, key).or_else(|| tiles::begin(p, file, key));
         let v = own.unwrap_or_else(|| first(part.map_or("", |p| p.at), name));
         insert(cx, &full(key.trim_end_matches(['*', '.']), &quoted(name)), false, v);
     }
@@ -216,7 +217,7 @@ fn rename(cx: &mut Cx, to: &str) {
 /// Überschriften `[old]` und `[old.…]` heißen danach `new`
 fn headers(p: &mut Project, id: ThingId, old: &str, new: &str) -> Result<()> {
     let text = p.source(id).unwrap_or_default();
-    let line = |l: &str| match fields::header(l) {
+    let line = |l: &str| match said::header(l) {
         Some(h) if h == old || h.strip_prefix(old).is_some_and(|r| r.starts_with('.')) => {
             l.replacen(h, &format!("{new}{}", &h[old.len()..]), 1)
         }
@@ -261,6 +262,7 @@ pub fn elsewhere(cx: &mut Cx, own: &str, file: &str, e: &Entry) {
     match own {
         "sequence" => ed.open_cut(file),
         "material" => ed.open_material(&e.title),
+        "effects" => ed.open_effect(file.trim_start_matches("effects/").trim_end_matches(".toml")),
         _ if ed.open_story(file) || ed.open_moves(file) || ed.open_clips(file) => {}
         _ => ed.show.push(own.into()),
     }

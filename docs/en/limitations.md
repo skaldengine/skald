@@ -19,8 +19,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 - Models of characters have to fit into graphics memory as a whole. Everything else is streamed in pages, textures by size.
 - Worlds reach about 4 km from the origin, [landscapes](land.md) 8 km.
-- In a landscape, real water lies within 500 m of the camera. Further away the ground is painted like water.
-- Characters that find their way by themselves do not enter the caves of a landscape, and walk around the trunks of its trees only when they bump into them.
+- In a landscape, water is drawn within 500 m of the camera. Further away the ground is painted like water. Things and characters swim there all the same, but its lakes have no swell and no [`sim`](scene-format.md#water-that-rises-and-runs).
 - A zone that leaves forgets what happened in it, unless the game asks for more with [`remember`](saving.md) or the script writes it into `store`.
 - Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on) and on loose bodies [from 25 kg on](physics.md), but not on each other. Ladders, ledges, ropes and water need the module [`skald/traverse`](traversal.md).
 - A [simulation](simulation.md) draws what is in view up to the limit above. People in it walk on streets and in straight lines beside them, they do not use the navigation mesh, and entities do not collide with them.
@@ -32,7 +31,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Only the computed water next to the camera gets foam that stays, wet shores and spray, within 48 m.
 - The current of rivers with a `path` is computed for rivers within about 20 m of the view, further away it follows the path.
 - [Clouds](weather.md) can be flown through, but nothing stirs them: a plane leaves no hole and no trail in them. They do not show up in ray traced reflections one by one: mirrors see them as part of the sky.
-- One weather for the whole scene. There is no rain in one valley and sun in the next, apart from the front that passes when the weather changes.
+- There is one weather around the camera. [Regions of a landscape](land.md#regions) can have their own, which begins when the camera enters: standing in the sun you do not see the rain in the next valley. Only the front that passes when the weather changes is seen from afar.
 - Lamps reach about 1 km from the camera. Beyond the distance `env.fog_far` they do not light the fog.
 - [Projector pictures and profiles](lights.md#pictures-and-profiles) are loaded once at the start.
 
@@ -47,11 +46,11 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Game code
 
-- In a [split screen](building-blocks.md#skaldplayers) weather, mood and the echo of the room follow the first picture, and there is no frame generation. Every picture costs about what a whole one of its size costs.
+- In a [split screen](building-blocks.md#skaldplayers) the echo of the room, `world.weather`, the wind that moves cloth and the grip of roads follow the first picture, and there is no frame generation. Every picture costs about what a whole one of its size costs.
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
-- On a server, the water of the rivers of a [landscape](land.md) and [simulated water](scene-format.md#water-that-rises-and-runs) lie only around its own camera, not around players far away from it.
+- On a server, [simulated water](scene-format.md#water-that-rises-and-runs) of a [landscape](land.md) lies only around its own camera, not around players far away from it. With `rollback` the lakes of a landscape are flat for whatever swims in them: no swell and no `sim`.
 - A game with a server computes walking figures and [cars](cars.md) ahead. Climbing, riding, carts, boats and loose bodies answer after one round trip.
-- Over the network every program is one player: two people at one computer in a [split screen](building-blocks.md#skaldplayers) cannot join a server together. [Simulations](simulation.md) are not shared.
+- With `rollback` every program is one player: two people at one computer in a [split screen](building-blocks.md#skaldplayers) can only join a [server](networking.md#two-people-at-one-computer) together. A [simulation](simulation.md#several-players) is not shared with it either.
 - Bots of [matches](matches.md) drive a [vehicle](weapons.md#vehicles) to places and never chase anybody with one. They do not give way to each other: where two meet on a road for one, both stop, and the one who loses patience gets out.
 - If the player who hosts leaves, the game ends for the others, unless the game sets [`hand_over`](networking.md#when-the-host-leaves). With `model = "rollback"` nobody takes over.
 - [Talking](networking.md#talking) has no echo cancellation and no noise suppression: with loudspeakers instead of headphones the others hear themselves. It does not exist with `model = "rollback"`.

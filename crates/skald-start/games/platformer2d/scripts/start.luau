@@ -1,5 +1,6 @@
 -- Belongs to scenes/start.toml: the hero, lights that follow, beetles, thorns, the gate, and what stands on the screen.
 local platformer = require("skald/platformer")
+local board = require("skald/board")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 local NEED = 8 -- so many lights open the gate
@@ -16,7 +17,9 @@ local trail = {} -- where the hero has been
 local safe = who.pos -- last place to come back to
 local state = "play" -- play, hurt, done
 local falls, clock = 0, 0
-local hint = { text = "", k = 0 }
+local hint = { text = "", key = nil, k = 0 }
+
+local function again() world:load("start") end
 
 local function dust(at, count, spread)
     fx:burst({
@@ -185,21 +188,21 @@ local function is_safe()
     end
     return #canvas:within(who.pos, v2(4, 2), "beetle") == 0 and #canvas:within(who.pos, v2(2, 2), "thorns") == 0
 end
--- Hints where they are needed
+-- Hints where they are needed, some with a key
 local function hints()
-    local x, text = who.pos.x, ""
+    local x, text, key = who.pos.x, "", nil
     if x < 9 then
-        text = "Run and jump. In the air you can jump once more"
+        text = `Follow the lights. {NEED} of them open the gate at the end`
     elseif x > 49 and x < 72 then
         text = "Dive: under the rock is a way"
     elseif x > 72 and x < 80 and who.pos.y < 17 then
-        text = "Jump from wall to wall"
+        text, key = "Jump from wall to wall", "jump"
     elseif x > 99 and x < 104 then
-        text = "Dash with Shift"
+        text, key = "Dash over the gap, or through a beetle", "dodge"
     elseif x > 110 and #taken < NEED and state == "play" then
         text = `The gate needs {NEED} lights`
     end
-    return text
+    return text, key
 end
 
 function start()
@@ -209,7 +212,7 @@ function start()
 end
 
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
     clock += if state == "play" then dt else 0
     raft.pos = v2(92.9 - math.cos(time.now * 0.65) * 4.2, 17.4 + math.sin(time.now * 1.3) * 0.15)
     hero:step(dt, if state == "play" then nil else { x = 0, y = 0 })
@@ -218,9 +221,9 @@ function tick(dt)
     if is_safe() then safe = who.pos end
     if who.pos.y < -2 then hurt() end
     if state == "play" and #taken >= NEED and math.abs(who.pos.x - gate.pos.x) < 1 and who.grounded then open() end
-    local text = hints()
+    local text, key = hints()
     hint.k = clamp(hint.k + (if text == hint.text and text ~= "" then dt else -dt) * 3, 0, 1)
-    if hint.k == 0 then hint.text = text end
+    if hint.k == 0 then hint.text, hint.key = text, key end
 end
 
 function draw()
@@ -228,7 +231,8 @@ function draw()
     if world.fade > 0 then
         local k = clamp(1 - math.abs(time.now - 2.6) / 1.6, 0, 1)
         ui:text(w / 2, 330, "TITLE", { size = 84, align = 0.5, spacing = 10, color = { 0.92, 1, 0.95, smooth(k) } })
-        ui:text(w / 2, 1010, hint.text, { size = 30, align = 0.5, color = { 0.85, 1, 0.93, hint.k * 0.9 } })
+        if state ~= "done" and hint.text ~= "" then board.press(hint.key, hint.text, { a = hint.k * 0.9, y = 930 }) end
+        board.keys({ { "sides", "Run" }, { "jump", "Jump, in the air once more" }, { "dodge", "Dash" } }, { secs = 14 })
         for i = 1, total do
             local on = i <= #taken
             local x = 60 + (i - 1) * 30
@@ -241,8 +245,8 @@ function draw()
         local s = math.floor(clock)
         local line = `{s // 60}:{string.format("%02d", s % 60)}   {#taken} of {total} lights   {falls} falls`
         ui:text(w / 2, 360, line, { size = 30, align = 0.5, color = { 0.8, 1, 0.9, 0.9 } })
-        ui:text(w / 2, 1010, "Press use to play again", { size = 28, align = 0.5, color = { 0.8, 1, 0.9, 0.7 } })
-        if input:pressed("use") then world:load("start") end
+        board.press("use", "Play again")
+        if input:pressed("use") then again() end
     end
 end
 

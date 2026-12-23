@@ -41,7 +41,7 @@ Look put(uint vi, bool haze) {
     float d = max(length(v), 1e-3);
     v /= d;
     float3 rt = float3(f->view[0].xyz), up = float3(f->view[1].xyz), to = float3(f->view[2].xyz);
-    float size = p.size * size_over(k, life);
+    float size = max(p.size * size_over(k, life), 1e-5); // `grow` darf bei 0 beginnen
     float4 c = half4_of(p.tint) * color_over(k, life);
     // Kleiner als ein Bildpunkt: nicht kleiner zeichnen, sondern durchsichtiger
     float px = size / (pixel_size(f) * d);

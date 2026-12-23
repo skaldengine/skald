@@ -10,17 +10,20 @@ mod keep;
 mod look;
 mod paint;
 mod report;
+mod share;
 mod sight;
 mod smoke;
 mod solid;
+mod step;
 
 pub use report::{field, person};
 pub use sight::{Sight, Sights};
 
 use crate::{
     assets::{Assets, Height},
+    land::Country,
     scene::SceneDesc,
-    world::{Event, World},
+    world::World,
 };
 use anyhow::{Context, Result, ensure};
 use glam::{Vec2, Vec3};
@@ -53,6 +56,8 @@ pub struct Living {
     /// Haus, das man gerade setzen will: Art, Ort, Drehung, passt es?
     pub ghost: Option<Ghost>,
     turn: smoke::Turn,
+    /// Wer sie im Netz mit ansieht, oder wem sie folgt
+    pub(crate) share: share::Share,
     /// Wer als Menge gezeichnet wird
     far: crowd::Far,
     /// Zeit, die das letzte Bild brauchte, in Schritten der Simulation
@@ -76,13 +81,22 @@ pub fn decode(v: u64) -> (usize, Id) {
 struct Soil {
     height: Option<Arc<Height>>,
     water: Arc<WaterSet>,
+    /// Das Wasser einer Landschaft liegt nur um die Kamera, eine Stadt braucht es überall
+    country: Option<Arc<Country>>,
+}
+impl Soil {
+    fn new(height: Option<Arc<Height>>, water: Arc<WaterSet>) -> Self {
+        let country = height.as_ref().and_then(|h| h.soil());
+        Self { height, water, country }
+    }
 }
 impl Land for Soil {
     fn height(&self, x: f32, z: f32) -> f32 {
         self.height.as_ref().map_or(0.0, |h| h.at(x, z))
     }
     fn water(&self, x: f32, z: f32) -> Option<f32> {
-        self.water.at(x, z).map(|w| w.y)
+        let land = self.country.as_ref().and_then(|c| c.land.water(Vec2::new(x, z)));
+        land.or_else(|| self.water.at(x, z).map(|w| w.y))
     }
 }
 /// Dateien einer Simulation, wie `skald_sim::SimDesc::read` sie haben will
@@ -122,7 +136,7 @@ pub fn land(a: &Assets, name: &str) -> Result<Box<dyn Land>> {
             Some(n) => Some(a.height_map(n)?),
             None => a.height.clone(),
         };
-        return Ok(Box::new(Soil { height, water: Arc::new(WaterSet::new(&d.water)) }));
+        return Ok(Box::new(Soil::new(height, Arc::new(WaterSet::new(&d.water)))));
     }
     Ok(Box::new(Flat))
 }
@@ -164,6 +178,7 @@ impl Living {
             marked: vec![],
             ghost: None,
             turn: Default::default(),
+            share: Default::default(),
             far: Default::default(),
             moved: 0.0,
         };
@@ -175,7 +190,7 @@ impl Living {
     }
 }
 fn soil(w: &World) -> Soil {
-    Soil { height: w.height.clone(), water: w.water.clone() }
+    Soil::new(w.height.clone(), w.water.clone())
 }
 impl World {
     /// Die Simulation der Szene aufbauen
@@ -197,46 +212,6 @@ impl World {
         l.settle(self);
         self.sim = Some(Box::new(l));
         Ok(())
-    }
-    /// Dateien neu lesen und mit dem weiterlaufen, was gerade ist
-    pub fn reload_sim(&mut self, a: &Assets) -> Result<()> {
-        let (Some(n), Some(l)) = (self.scene.sim.clone(), &self.sim) else { return self.plan_sim(a) };
-        if n != l.name {
-            return self.plan_sim(a);
-        }
-        let desc = SimDesc::read(&files(a, &n)?, &[])?;
-        let sim = Sim::load(desc, &soil(self), &l.sim.save()?)?;
-        let new = Living::with(a, self, &n, sim)?;
-        if let Some(mut old) = self.sim.take() {
-            old.solid.clear(self);
-        }
-        self.enter_sim(a, new)
-    }
-    /// Ein Bild Spielzeit
-    pub(crate) fn step_sim(&mut self) {
-        let Some(mut l) = self.sim.take() else { return };
-        let wind = self.wind();
-        l.sim.wind = Vec2::new(wind.x, wind.z) * 0.25;
-        let before = l.sim.clock.tick as f32 + l.sim.clock.part();
-        l.sim.advance(self.dt);
-        l.moved = (l.sim.clock.tick as f32 + l.sim.clock.part() - before).max(0.0);
-        l.bridges.fit(&l.sim, self);
-        l.settle(self);
-        let new = l.paint.as_mut().map_or(vec![], |p| p.fit(&l.sim));
-        self.clear_plants(&mut l, &new);
-        l.recolor(self.time);
-        l.smoke(self);
-        l.part_crowd(self);
-        for e in l.sim.events.drain(..).collect::<Vec<_>>() {
-            self.events.push(Event::Sim {
-                kind: l.sim.stage.tables[e.table].name.clone(),
-                id: code(e.table, e.id),
-                pos: Vec3::new(e.x, self.ground(e.x, e.z), e.z),
-                name: e.name,
-                count: e.count as u32,
-            });
-        }
-        self.sim = Some(l);
     }
 }
 impl Living {

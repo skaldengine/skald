@@ -1,9 +1,7 @@
-# One life each round, three rounds win. Teams, equipment and places are those of matches/hold.toml
-like = "hold"
+# The same yard without a way back: who falls looks on until the round is over
+like = "clash"              # everything that is not written here
 title = "Last ones standing"
 mode = "elimination"
 score = 0
-time = 120
-rounds = 3
-swap = 2
-pause = 7
+time = 120                  # per round
+rounds = 3                  # so many won rounds win the match

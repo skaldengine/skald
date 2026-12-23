@@ -118,7 +118,11 @@ impl World {
         }
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
-        let d = c.want - c.vel;
+        // Angehalten an der Wand oder im Wasser: Auch die Schwerkraft wartet
+        if adt == 0.0 && c.travel.as_ref().is_some_and(|t| t.attached()) {
+            return None;
+        }
+        let d = c.wish() - c.vel;
         c.reel = (c.reel - dt).max(0.0);
         c.vel += d.clamp_length_max(c.grip() * dt);
         let mv = others.way(e, root, dt);
@@ -201,7 +205,7 @@ impl World {
             c.vel *= 1.0 - 8.0 * dt;
         }
         // Zwischen Felsen eingeklemmt: nach einer halben Sekunde herausklettern lassen
-        let stuck = foot.near && c.grounded && c.want.length() > 0.3 && got < 0.1 * c.want.length() * dt;
+        let stuck = foot.near && c.grounded && c.wish().length() > 0.3 && got < 0.1 * c.wish().length() * dt;
         c.stance.stuck = if stuck { c.stance.stuck + dt } else { 0.0 };
         c.stance.climb -= dt;
         if c.stance.stuck > 0.5 {

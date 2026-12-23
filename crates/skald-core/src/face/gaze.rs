@@ -64,8 +64,9 @@ impl Gaze {
         let mut n = Now { eyes: [Quat::IDENTITY; 2], look: [[0.0; 2]; 2], head: self.lag(aim, off, e, s.dt), leap };
         for k in 0..2 {
             let d = s.head.0.inverse() * (point - s.eyes[k]).normalize_or(self.dir);
-            let right = d.x.atan2(-d.z).to_degrees().clamp(-e.yaw, e.yaw);
-            let up = d.y.clamp(-1.0, 1.0).asin().to_degrees().clamp(-e.down, e.up);
+            // Die Grenzen stehen in einer Datei, `clamp` beendet das Spiel bei vertauschten
+            let right = d.x.atan2(-d.z).to_degrees().max(-e.yaw).min(e.yaw);
+            let up = d.y.clamp(-1.0, 1.0).asin().to_degrees().max(-e.down).min(e.up);
             n.eyes[k] = Quat::from_rotation_y(-right.to_radians()) * Quat::from_rotation_x(up.to_radians());
             let level = up / if up > 0.0 { e.up } else { e.down };
             n.look[k] = [right / e.yaw * e.lids, level * e.lids];

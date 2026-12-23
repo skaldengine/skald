@@ -3,7 +3,7 @@ use anyhow::Result;
 use skald_core::{land::Country, world::World};
 use skald_gpu::Gpu;
 use skald_render::{GroundLook, LandLook, LandShown, LandStream, Renderer, View};
-use std::{collections::HashSet, sync::Arc, time::Duration};
+use std::{sync::Arc, time::Duration};
 
 /// So lange wartet das erste Bild einer Landschaft im Fenster auf seine Kacheln
 const FIRST: Duration = Duration::from_secs(8);
@@ -60,7 +60,7 @@ pub(super) fn follow(
         // Weniger Bewuchs heißt auch: feine Kacheln nur in der Nähe
         let quality = 0.7 + 0.3 * r.quality.plants;
         let parts = (c.land.clone(), &c.flora, &c.shells[..]);
-        let stream = LandStream::new(gpu, &mut r.res, parts, look(c), quality)?;
+        let mut stream = LandStream::new(gpu, &mut r.res, parts, look(c), quality)?;
         stream.calm(false);
         *now = Some(Ground { country: c.clone(), stream, plants: r.quality.plants, fresh: true });
         log::debug!("Land {} goes to the graphics card, gently: {gentle}", c.name);
@@ -77,16 +77,16 @@ impl Ground {
             (_, _, true) => CUT,
             _ => Duration::ZERO,
         };
+        // Auch nach einem Bild, das auf alles gewartet hat, läuft das Fenster wieder sparsam
+        self.stream.calm(gentle && limit.is_zero());
         if limit > Duration::ZERO {
-            self.stream.calm(false);
             let eyes: Vec<_> = views.iter().map(|v| v.cam.pos).collect();
             self.stream.arrive(&mut r.res, &eyes, limit)?;
             self.stream.calm(gentle);
         }
         self.fresh = false;
-        let none = HashSet::new();
-        let snow = w.scene.env.snow_cover.max(if w.scene.weather.is_some() { w.weather.cover() } else { 0.0 });
-        let shown = LandShown { snow, amount: r.quality.plants, cut: w.scape.as_ref().map_or(&none, |s| &*s.felled) };
+        let none = Arc::default();
+        let shown = LandShown { amount: r.quality.plants, cut: w.scape.as_ref().map_or(&none, |s| &s.gone) };
         self.stream.frame(&mut r.res, views, &shown)?;
         views.iter_mut().for_each(|v| v.trail_heal += self.country.heal(v.cam.target));
         Ok(())

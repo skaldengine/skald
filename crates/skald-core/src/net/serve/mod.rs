@@ -2,6 +2,7 @@
 mod around;
 mod out;
 mod post;
+mod sim;
 mod tales;
 mod veil;
 
@@ -35,6 +36,8 @@ pub struct Seat {
     pub met: bool,
     kinds: usize,
     gone: usize,
+    /// Er sitzt neben dem auf diesem Platz und sieht die Welt durch dessen Leitung
+    pub with: Option<usize>,
     /// Er weiß, was zerbrochen und gefällt ist
     told: bool,
     /// Er könnte weitermachen, wenn dieser Server geht: sein Schlüssel dafür
@@ -59,6 +62,12 @@ impl Seat {
         *lag += (ago - *lag) * (dt as f64 / 1.5).min(1.0);
     }
 }
+impl Seat {
+    /// Bekommt er über seine Leitung, was in der Welt geschieht?
+    pub fn reads(&self) -> bool {
+        self.ready && self.with.is_none()
+    }
+}
 pub struct Serve {
     pub door: Door,
     pub line: Box<dyn Line>,
@@ -79,6 +88,7 @@ pub struct Serve {
     pub refused: u32,
     /// Die Liste der Mitspieler ist neu. Kommen viele zugleich, geht sie trotzdem nur einmal hinaus
     changed: bool,
+    sim: sim::Asked,
 }
 impl Serve {
     pub fn new(door: Door, line: Box<dyn Line>) -> Self {
@@ -99,6 +109,7 @@ impl Serve {
             will: None,
             refused: 0,
             changed: false,
+            sim: sim::Asked::default(),
         }
     }
     /// Andere Szene: Alle müssen sie erst laden
@@ -108,6 +119,7 @@ impl Serve {
         self.past.clear();
         self.veil = Default::default();
         self.wounds.clear();
+        self.sim = sim::Asked::default();
         for s in &mut self.seats {
             // Auch das Skript der neuen Szene hat noch niemanden begrüßt
             (s.ready, s.met, s.lag) = (false, false, None);
@@ -131,15 +143,15 @@ impl Net {
     }
     pub(super) fn begin_all(&mut self) {
         let taken: Vec<usize> = self.role.serve().map(|s| s.door.taken().collect()).unwrap_or_default();
-        let me = self.me;
-        taken.into_iter().filter(|k| Some(*k) != me).for_each(|k| self.begin(k));
+        let here = self.locals();
+        taken.into_iter().filter(|k| here.iter().all(|l| l.0 != *k)).for_each(|k| self.begin(k));
     }
     pub(super) fn tell_roster(&mut self) {
         let b = roster(&self.players).write(&self.rules);
         let Some(s) = self.role.serve() else { return };
         s.changed = false;
         for k in 0..s.seats.len() {
-            if s.seats[k].ready {
+            if s.seats[k].reads() {
                 s.write(k, &b);
             }
         }
@@ -169,7 +181,7 @@ impl Net {
     }
     /// Wie weit `k` hinter dem Server zurück sieht, Sekunden der Stage
     pub fn sees(&mut self, k: usize) -> Option<f64> {
-        let secs = self.stage.secs;
+        let (secs, here) = (self.stage.secs, self.is_local(k));
         let most = self.rules.desc.rewind as f64 / 1000.0;
         let s = self.role.serve()?;
         let seat = s.seats.get(k)?;
@@ -177,7 +189,7 @@ impl Net {
         // Eine Leitung schwankt etwas. Wer sich für jeden Schuss einen Augenblick aussucht, trifft daneben
         let at = seat.lag.map_or(at, |l| at.clamp(secs - l - SWAY, secs - l + SWAY));
         // Älter als erlaubt gilt nicht, und niemand sieht die Zukunft
-        (Some(k) != self.me).then_some(at.clamp(secs - most, secs))
+        (!here).then_some(at.clamp(secs - most, secs))
     }
 }
 /// So weit darf der Augenblick, den jemand gesehen haben will, vom gewohnten abweichen, Sekunden

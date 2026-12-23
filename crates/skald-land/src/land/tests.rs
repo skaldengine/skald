@@ -125,6 +125,40 @@ fn a_stored_land_is_the_same() {
     assert_ne!(other.hash, a.hash);
 }
 #[test]
+fn a_stored_land_is_the_same_outside_too() {
+    // Die Ebene liegt so hoch wie der Boden vor dem See, und zu den Hügeln gab es den Fluss noch nicht
+    let text = r#"
+size = 512
+base = 40
+[[layer]]
+kind = "plateau"
+at = [0, 0]
+radius = 2000
+[[layer]]
+kind = "hills"
+height = 60
+where = { near = { river = 900 } }
+[[layer]]
+kind = "lake"
+name = "tarn"
+at = [0, 0]
+radius = 60
+depth = 8
+[[layer]]
+kind = "river"
+name = "brook"
+from = [-230, -200]
+to = [230, -180]
+"#;
+    let s = Shelf::default();
+    let (a, b) = (make(text, Some(&s)), make(text, Some(&s)));
+    for k in 0..40 {
+        let p = Vec2::from_angle(k as f32 * 0.157) * 900.0;
+        let (y, again) = (a.height(p, 0.5, Use::Walk), b.height(p, 0.5, Use::Walk));
+        assert!((y - again).abs() < 0.02, "{p}: {y} {again}");
+    }
+}
+#[test]
 fn a_brook_ends_in_the_river_it_meets() {
     // Quer über den Bach hinweg, falls ihn niemand aufhält
     let river = |name: &str, from: &str, to: &str, width: &str| {

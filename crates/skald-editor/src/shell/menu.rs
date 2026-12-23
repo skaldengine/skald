@@ -39,6 +39,11 @@ fn items(ui: &mut Ui, cx: &mut Cx, at: &str, list: &[&'static Action]) {
                 ui.separator();
             }
             item(ui, cx, a);
+            match a.id {
+                "project.open" => crate::projects::menu::recent(ui, cx),
+                "project.close" => drop(ui.separator()),
+                _ => {}
+            }
             continue;
         }
         // Untermenü an der Stelle seines ersten Eintrags

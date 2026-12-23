@@ -65,6 +65,8 @@ pub enum Ask {
     Listen(String),
     /// Bereich in ein eigenes Fenster
     NewWindow(String),
+    /// Dieses Projekt schließen und ein anderes öffnen, `None`: das Startfenster
+    Project(Option<PathBuf>),
     Quit,
 }
 
@@ -89,6 +91,10 @@ pub struct Editor {
     /// Zuletzt Kopiertes, und was noch in die Zwischenablage des Systems soll
     pub clip: String,
     pub copied: Option<String>,
+    /// In diesen Achsen stand es dort, wo es herkommt
+    pub clip_at: crate::inside::Frame,
+    /// Kopierte Werte eines Feldes oder Abschnitts, siehe `inspector::values`
+    pub values: Vec<(String, skald_edit::Value)>,
     pub prompt: Option<Prompt>,
     pub import: crate::import::Import,
     pub question: Option<Question>,
@@ -115,6 +121,7 @@ pub struct Editor {
     /// Offene Textdatei im Bereich „Files“
     pub data: crate::data::Data,
     pub material: crate::material::Open,
+    pub effects: crate::effects::Open,
     pub clips: crate::clips::Clips,
     pub bots: crate::bots::Bots,
     pub sound: crate::sound::Sound,
@@ -125,6 +132,8 @@ pub struct Editor {
     /// Seite der Anleitung, die sich öffnen soll, siehe [`Self::explain`]
     pub manual: Option<String>,
     pub tour: Option<crate::tour::Tour>,
+    /// Projekte anlegen, öffnen, wechseln
+    pub projects: crate::projects::Menu,
     asks: Vec<Ask>,
     /// Befehle, die nach der Oberfläche laufen, siehe [`Self::run`]
     queue: Vec<&'static action::Action>,
@@ -164,6 +173,7 @@ impl Editor {
             story: Default::default(),
             data: Default::default(),
             material: Default::default(),
+            effects: Default::default(),
             clips: Default::default(),
             bots: Default::default(),
             sound: Default::default(),
@@ -172,6 +182,7 @@ impl Editor {
             profile: Default::default(),
             manual: None,
             tour: None,
+            projects: Default::default(),
             asks: vec![],
             queue: vec![],
             game: game.into(),
@@ -187,6 +198,8 @@ impl Editor {
             problem: None,
             clip: String::new(),
             copied: None,
+            clip_at: Default::default(),
+            values: vec![],
             prompt: None,
             import: Default::default(),
             question: None,
@@ -258,7 +271,7 @@ impl Editor {
             }
             tools::MORE => self.select.click(one, true),
             tools::BOX | tools::BOX_MORE => {
-                let proj = self.look.proj();
+                let proj = self.look.world();
                 // Gelände und Wände gehen durch jeden Rahmen: Es zählt, wessen Mitte darin liegt
                 let mid = |id: &u32| w.get(*id).and_then(|e| proj.at(e.pos)).is_some_and(|a| self.look.framed(a));
                 let all: Vec<Item> =

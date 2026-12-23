@@ -3,6 +3,7 @@
 //! Ohne eigene Shader ist alles davon leer, und jede Pipeline bleibt genau die der Engine.
 use super::{Pipelines, ShaderPaths, shader::entries};
 use anyhow::{Context, Result, ensure};
+use ash::vk;
 use std::{
     collections::BTreeMap,
     hash::{DefaultHasher, Hash, Hasher},
@@ -70,6 +71,11 @@ impl ShaderPaths {
         let (list, hash) = (entries(&self.text(file)?), self.source_hash(file)?);
         ensure!(!list.is_empty(), "{file} has no entry point");
         list.iter().try_for_each(|(stage, e)| self.code(file, e, *stage, hash).map(drop))
+    }
+    /// Dasselbe, wenn die Einstiege in einer eingebundenen Datei stehen
+    pub fn prove_as(&self, file: &str, list: &[(&str, vk::ShaderStageFlags)]) -> Result<()> {
+        let hash = self.source_hash(file)?;
+        list.iter().try_for_each(|(e, stage)| self.code(file, e, *stage, hash).map(drop))
     }
     /// Erzeugte Quelltexte für den Übersetzer auf die Platte legen. Rückgabe: ihr Ordner
     pub(super) fn unpack(&self) -> Result<PathBuf> {

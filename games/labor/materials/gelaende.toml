@@ -8,7 +8,7 @@ a = { set = "geometrie_rock_pitted_mossy", size = 2.4, bump = 1.2 }
 b = { set = "geometrie_mossy_rock", size = 1.7 }
 moss = 0.4
 [gelaende_wall]
-a = { set = "geometrie_mossy_rock", size = 1.5, bump = 1.3 }
+a = { set = "geometrie_mossy_rock", size = 1, uv = true, bump = 1.3 }
 moss = 0.35
 [gelaende_wood]
 grain = true
