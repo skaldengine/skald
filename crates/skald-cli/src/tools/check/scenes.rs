@@ -1,7 +1,7 @@
 //! Modelle und Materialien prüfen und jede Szene kurz laufen lassen.
 use super::{Errors, sounds::Sounds};
 use crate::engine::idle;
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use rayon::prelude::*;
 use skald_core::{assets::Assets, script::Game, world::AudioCmd};
 
@@ -57,11 +57,12 @@ fn is_defined(g: &Game, name: &str) -> bool {
 /// `played` sammelt die Namen der Klänge, auch wenn die Szene mit einem Fehler endet
 fn play(a: &Assets, scene: &str, played: &mut Vec<String>) -> Result<()> {
     let mut g = Game::new(a, scene, Default::default())?;
+    let flaws = g.world.borrow().ai.nav.as_ref().map(|n| n.flaws(&g.world.borrow())).unwrap_or_default();
+    ensure!(flaws.is_empty(), "{}", flaws.join("; "));
     for _ in 0..180 {
         g.tick(a, idle(), [1920, 1080])?;
-        // Erst einsammeln: `is_defined` leiht sich die Welt noch einmal
-        let heard: Vec<_> = g.world.borrow_mut().audio.drain(..).collect();
-        played.extend(heard.into_iter().filter_map(|c| match c {
+        let orders = std::mem::take(&mut g.world.borrow_mut().audio);
+        played.extend(orders.into_iter().filter_map(|c| match c {
             AudioCmd::Play { name, .. } | AudioCmd::Loop { name, .. } if !is_defined(&g, &name) => Some(name),
             _ => None,
         }));

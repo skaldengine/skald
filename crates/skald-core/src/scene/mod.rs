@@ -11,6 +11,7 @@ mod light;
 mod load;
 mod mist;
 mod mood;
+mod nav;
 mod origin;
 mod place;
 mod prefab;
@@ -30,6 +31,7 @@ pub use light::FireDesc;
 pub use load::HEAD;
 pub use mist::{MistDesc, MistShape};
 pub use mood::MoodDesc;
+pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc, SpotDesc};
 pub use origin::{Origin, ThingKind};
 pub use place::{COLUMNS, Column, PlaceDesc, Row};
 pub use prefab::PrefabDesc;
@@ -64,6 +66,8 @@ pub struct SceneDesc {
     pub mood: Vec<MoodDesc>,
     /// Teile einer großen Welt, die mit der Kamera kommen und gehen
     pub zone: Vec<ZoneDesc>,
+    /// Netz für Wege von Figuren
+    pub nav: Option<NavDesc>,
     pub sound: SceneSound,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
