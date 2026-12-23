@@ -131,7 +131,7 @@ OBJ knows no unit and no axes. The import assumes metres, or centimetres if the 
 
 `skald import FOLDER` takes every model and every motion in the folder and the folders below it.
 
-- Each file becomes a model with the name of the file. If two are called the same, the one further up keeps the name and the other gets its folder in front: `b_chair`. When you import the folder again, every file keeps the name it has. `--name pack` puts `pack_` in front of all.
+- Each file becomes a model with the name of the file. If two are called the same, the one further up keeps the name and the other gets its folder in front: `b_chair`. A name that something from another folder has already is not taken from it. When you import the folder again, every file keeps the name it has. `--name pack` puts `pack_` in front of all.
 - If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`, in this order.
 - Files that only contain animations go into one library, named after the folder or with `--library`. With `--motions` no file brings its model, only its motions, and files without any are skipped.
 - All other options apply to every file. With `--split` each object of each file is a model.
@@ -168,7 +168,7 @@ A file from the internet cannot be trusted, so every length, number and referenc
 
 ## Materials
 
-Each material becomes a section in `materials.toml` and, if it has pictures, a set in `textures/`.
+Each material becomes a section in `materials.toml` and, if it has pictures, a set in `textures/`. If your game already uses the name for something that did not come from this file, the new material gets a number, such as `wood_2`, and yours stays as it is.
 
 The names are those of glTF. Values from FBX and OBJ files take the same way.
 

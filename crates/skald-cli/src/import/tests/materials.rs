@@ -4,6 +4,35 @@ use crate::import::run;
 use skald_asset::RawMesh;
 
 #[test]
+fn pictures_of_the_game_with_the_same_name_stay() {
+    let mut g = Glb::default();
+    let p = quad(&mut g, false);
+    g.image([200, 100, 50]);
+    let b = g.build(json!({
+        "meshes": [{"primitives": [p]}],
+        "nodes": [{"mesh": 0}],
+        "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}],
+    }));
+    let root = std::env::temp_dir().join(format!("skald-import-own-{}", std::process::id()));
+    let root = skald_core::files::Workspace::flat(root);
+    let game = root.game("probe");
+    std::fs::create_dir_all(game.join("textures")).unwrap();
+    std::fs::write(game.join("game.toml"), "").unwrap();
+    std::fs::write(game.join("materials.toml"), "[wood]\na = { set = \"wood\", size = 2 }\n").unwrap();
+    std::fs::write(game.join("textures/wood_base.png"), "mine").unwrap();
+    std::fs::write(root.join("wood.glb"), b).unwrap();
+    // Beim zweiten Mal heißt es wieder so
+    for _ in 0..2 {
+        run(&root, "probe", &Opts { file: root.join("wood.glb"), ..opts() }).unwrap();
+        let t: toml::Table = std::fs::read_to_string(game.join("materials.toml")).unwrap().parse().unwrap();
+        assert_eq!(t.keys().collect::<Vec<_>>(), ["wood", "wood_2"]);
+        assert_eq!(t["wood_2"]["a"]["set"].as_str(), Some("wood_2"));
+    }
+    assert_eq!(std::fs::read(game.join("textures/wood_base.png")).unwrap(), b"mine");
+    assert!(game.join("textures/wood_2_base.png").exists());
+    std::fs::remove_dir_all(&*root).ok();
+}
+#[test]
 fn materials_become_sets_and_toml() {
     let mut g = Glb::default();
     let p = quad(&mut g, false);

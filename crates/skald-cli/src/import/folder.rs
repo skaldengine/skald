@@ -58,7 +58,8 @@ fn walk(dir: &Path, sub: &Path, deep: usize, out: &mut Vec<PathBuf>) {
         }
     }
 }
-/// Wie die Dateien beim letzten Mal hießen: Weg im Ordner → Name. Was sich nicht unterscheiden lässt, fehlt
+/// Wie die Dateien beim letzten Mal hießen: Weg im Ordner → Name. Was sich nicht unterscheiden lässt, fehlt. Dazu die
+/// Namen von Dingen aus anderen Ordnern, damit keine Datei hier sie nimmt. Bei ihnen steht der ganze Weg
 fn before(dir: &Path, folder: &Path, all: &[PathBuf]) -> Result<HashMap<PathBuf, String>> {
     let old = record::load(dir)?;
     let mut by: HashMap<String, Vec<&PathBuf>> = HashMap::new();
@@ -71,6 +72,10 @@ fn before(dir: &Path, folder: &Path, all: &[PathBuf]) -> Result<HashMap<PathBuf,
         if let ([p], [n]) = (&files[..], own) {
             out.insert(p.to_path_buf(), n.to_string());
         }
+    }
+    // Gibt es die Datei nicht mehr, ist sie wohl umgezogen und liegt jetzt hier
+    for (n, r) in old.iter().filter(|(_, r)| !by.contains_key(&r.file) && dir.join(&r.file).exists()) {
+        out.insert(dir.join(&r.file).join(n), n.clone());
     }
     Ok(out)
 }
@@ -190,6 +195,20 @@ mod tests {
             sort(all, None, &old).files.into_iter().map(|(p, n)| (p.to_string_lossy().replace('\\', "/"), n)).collect();
         let is = |p: &str, n: &str| names.contains(&(p.into(), n.into()));
         assert!(is("a/x.obj", "x") && is("x.obj", "x_2") && is("y.obj", "y"), "{names:?}");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn things_from_another_folder_keep_their_names() {
+        let dir = std::env::temp_dir().join(format!("skald_folder_two_{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("old")).unwrap();
+        std::fs::write(dir.join("old/x.obj"), "").unwrap();
+        let of = |f: &str| record::Record { file: f.into(), ..Default::default() };
+        let old = record::All::from([("x".to_string(), of("old/x.obj")), ("y".into(), of("gone/y.obj"))]);
+        record::save(&dir, &old).unwrap();
+        let all: Vec<PathBuf> = ["x.obj", "y.obj"].map(PathBuf::from).to_vec();
+        let old = before(&dir, &dir.join("pack"), &all).unwrap();
+        let names: Vec<String> = sort(all, None, &old).files.into_iter().map(|f| f.1).collect();
+        assert_eq!(names, ["x_2", "y"], "the file of y is gone, so it moved here");
         std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]
