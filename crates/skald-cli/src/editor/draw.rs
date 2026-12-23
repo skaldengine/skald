@@ -3,16 +3,23 @@ use super::desk::Desk;
 use crate::{engine::Eye, see::flat::owner};
 use anyhow::Result;
 use skald_core::input::Input;
-use skald_editor::paint::{Canvas, Drawing, Top};
+use skald_editor::{
+    paint::{Canvas, Drawing, Top},
+    profile::{Frame, Part, WAIT},
+};
 use skald_gpu::Swapchain;
 use skald_render::show;
-use std::time::{Duration, Instant};
+use std::{
+    sync::atomic::Ordering,
+    time::{Duration, Instant},
+};
 
 impl Desk {
     /// Muss das Spiel in diesem Bild neu gezeichnet werden?
     fn moves(&mut self) -> bool {
         let l = &self.shell.ed.look;
-        let now = Some((l.view(), l.size, l.debug));
+        let film = l.film.as_ref().map_or(0, |_| self.shell.ed.sequence.time.to_bits());
+        let now = Some((l.view(), l.size, l.debug, film));
         if self.seen != now || l.pick.is_some() {
             self.busy = self.busy.max(40);
             self.seen = now;
@@ -40,12 +47,15 @@ impl Desk {
         let mut edit = if playing { None } else { Some(ed.edit_view()) };
         // In 2D weiß die Grafikkarte nicht, wem ein Punkt gehört. Die Antwort kommt vom Prozessor, siehe unten
         let ask = edit.as_mut().filter(|_| ed.look.flat).and_then(|e| e.pick.take());
-        let clear_air = ed.look.side.is_some() && !playing;
+        let film = ed.look.film.clone().filter(|_| !playing);
+        let clear_air = ed.look.side.is_some() && film.is_none() && !playing;
         let preview = self.studio.picture();
-        let mut top = Top { painter: &self.painter, canvas, drawing: d, preview, edit, clear_air };
+        let mut top = Top { painter: &self.painter, canvas, drawing: d, preview, edit, film, clear_air };
         let t = Instant::now();
-        let stale = if playing {
-            super::play::frame(s, ed, keys, &mut self.steps, swap, &mut top)?
+        let stale = if let Some(t) = &mut self.together {
+            t.frame(s, ed, keys, &mut self.steps, swap, &mut top)?
+        } else if playing {
+            super::play::frame(s, ed, keys, (&mut self.steps, &mut self.rewind), swap, &mut top)?
         } else {
             if !s.e.arrive(Duration::from_millis(8))? {
                 self.busy = self.busy.max(40);
@@ -65,7 +75,12 @@ impl Desk {
         if let Some(p) = flat.map(|(p, (cam, v))| owner::pick(v, cam, p, s.e.size)).or_else(|| s.e.r.picked()) {
             ed.picked(p, &s.e.game.world.borrow());
         }
-        ed.stats.cpu_ms = t.elapsed().as_secs_f32() * 1000.0;
+        // Verlauf und Startseite bekommen ihr Bild, sobald Licht und Kanten ruhig sind
+        self.snap.step(ed, s.e.r.picture(), self.busy == 0 && !playing)?;
+        // Warten auf Karte und Bildschirm ist keine Arbeit
+        ed.stats.wait_ms = self.gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
+        ed.stats.cpu_ms = (t.elapsed().as_secs_f32() * 1000.0 - ed.stats.wait_ms).max(0.0);
+        self.profile();
         self.measure();
         Ok(stale)
     }
@@ -81,6 +96,27 @@ impl Desk {
         };
         show(&cmd, canvas.image()?, &s.images[shot.image as usize]);
         self.gpu.submit(cmd, Some((s, &[shot])))
+    }
+    /// Für den Profiler jedes Bild, nur solange er zu sehen ist
+    fn profile(&mut self) {
+        let (ed, Some(s)) = (&mut self.shell.ed, &self.game) else { return };
+        let ms = self.last.elapsed().as_secs_f32() * 1000.0;
+        self.last = Instant::now();
+        if ed.sound.wants() {
+            let w = s.e.game.world.borrow();
+            ed.sound.now = s.e.audio.as_ref().map(|a| a.state(&w, 0));
+        }
+        if !ed.profile.wants() || self.drawing {
+            return;
+        }
+        let part = |name: &str, ms: f32| Part { name: name.into(), depth: 0, ms };
+        let st = &ed.stats;
+        let step = if ed.play.on() { s.spent[0].min(st.cpu_ms) } else { 0.0 };
+        let mut cpu = vec![part("interface", st.ui_ms), part("game", step), part("drawing", st.cpu_ms - step)];
+        cpu.push(part(WAIT, st.wait_ms));
+        cpu.retain(|p| p.ms > 0.0);
+        let gpu = s.e.timings().into_iter().map(|(n, ms)| part(&n, ms)).collect();
+        ed.profile.push(Frame { ms, cpu, gpu, gpu_ms: s.e.gpu_ms(), ..Default::default() });
     }
     fn measure(&mut self) {
         let Some(s) = &self.game else { return };

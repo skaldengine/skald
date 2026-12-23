@@ -11,6 +11,7 @@ mod env;
 mod flat;
 mod flat_air;
 mod instance;
+mod room;
 
 pub use air::*;
 pub use camera::Camera;
@@ -24,6 +25,7 @@ pub use env::Env;
 pub use flat::*;
 pub use flat_air::*;
 pub use instance::*;
+pub use room::Room;
 
 use crate::{Lamp, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
 use std::sync::Arc;
@@ -47,6 +49,8 @@ pub struct View {
     /// Ort und Größe, dann Farbe und Hitze
     pub fires: Vec<[f32; 8]>,
     pub mists: Vec<MistGpu>,
+    /// Innenräume, siehe [`Room`]
+    pub rooms: Vec<Room>,
     /// Füße und Flügel, denen Pflanzen nachgeben. Die acht nächsten zählen
     pub treads: Vec<Tread>,
     pub water: Arc<WaterSet>,

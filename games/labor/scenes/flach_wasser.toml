@@ -189,7 +189,7 @@ range = 9
 radius = 0.25
 flicker = 0.12
 fog = 1.5
-[[joint]]
+[[link]]
 kind = "rope"
 a = "lamp"
 at = [14, 13]

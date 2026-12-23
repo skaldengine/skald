@@ -70,7 +70,7 @@ impl Project {
     pub fn root(&self, file: &str) -> Option<ThingId> {
         self.files.get(file)?.blocks.first().map(|b| b.id)
     }
-    /// Eine Tabelle nach ihrem Namen: `table("scenes/klamm.toml", "env")`, `table("materials.toml", "gold")`
+    /// Eine Tabelle nach ihrem Namen: `table("scenes/valley.toml", "env")`, `table("materials.toml", "gold")`
     pub fn table(&self, file: &str, key: &str) -> Option<ThingId> {
         self.files.get(file)?.blocks.iter().find(|b| b.key == key && b.is_thing()).map(|b| b.id)
     }

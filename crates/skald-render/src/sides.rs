@@ -62,7 +62,7 @@ impl Renderer {
             return self.ready_3d();
         }
         self.ready_2d()?;
-        self.pipelines.own = Some(game.join("shaders"));
+        self.pipelines.set_own(game.join("shaders"));
         self.flat.as_mut().map_or(Ok(()), |f| f.paint.effects(&mut self.pipelines, own))
     }
     /// Gibt es die Schritte für 3D schon?

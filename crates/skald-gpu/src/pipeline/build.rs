@@ -20,12 +20,12 @@ impl Pipelines {
             let mut names = vec![];
             if matches!(d.kind, Kind::Rays { .. }) && self.gpu.rays.is_none() {
                 for (e, s) in &d.entries {
-                    self.spirv(d.file, e, *s, hash)?;
+                    self.paths.code(d.file, e, *s, hash)?;
                 }
                 return Ok(Built::Skipped);
             }
             for (e, s) in &d.entries {
-                let code = self.spirv(d.file, e, *s, hash)?;
+                let code = self.paths.code(d.file, e, *s, hash)?;
                 mods.push(dev.create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&code), None)?);
                 names.push(std::ffi::CString::new(*e)?);
             }

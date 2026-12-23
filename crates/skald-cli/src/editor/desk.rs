@@ -1,5 +1,5 @@
 //! Das Herz von `skald edit`: Oberfläche, Spiel und Dev-Modus in einem Bild. Weiß nichts von Fenstern.
-use super::{Opts, sound::Sound, studio::Studio};
+use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together};
 use crate::{
     boot,
     dev::Dev,
@@ -7,6 +7,7 @@ use crate::{
     session::Session,
 };
 use anyhow::Result;
+use skald_core::files::Workspace;
 use skald_core::{input::Input, script::Game};
 use skald_editor::{
     Ask, Editor, Live, Shell,
@@ -14,9 +15,9 @@ use skald_editor::{
     paint::{Canvas, Painter},
     viewport::Cam,
 };
-use skald_gpu::{Gpu, LOAD, ShaderPaths, Swapchain};
+use skald_gpu::{Gpu, LOAD, Swapchain};
 use std::{
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::Arc,
     thread::JoinHandle,
     time::{Duration, Instant},
@@ -34,18 +35,24 @@ pub struct Desk {
     pub dev: Dev,
     /// Die bearbeitete Welt, solange gespielt wird
     pub(super) parked: Option<Game>,
+    /// Mehrere spielen zusammen, dann liegt dort die bearbeitete Welt
+    pub(super) together: Option<Together>,
     pub(super) steps: u32,
+    pub(super) rewind: Rewind,
     pub(super) studio: Studio,
+    pub(super) snap: Snap,
     pub(super) sound: Sound,
-    root: PathBuf,
+    root: Workspace,
     pub(super) mute: bool,
     /// Das Studio zeichnet gerade Vorschaubilder
     pub drawing: bool,
     /// Bilder, die noch gezeichnet werden, bis Licht und Kanten ruhig sind
     pub busy: u32,
-    pub(super) seen: Option<(Cam, [u32; 2], u32)>,
+    pub(super) seen: Option<(Cam, [u32; 2], u32, u32)>,
     pub quit: bool,
     pub(super) frames: (u32, Instant),
+    /// Ende des letzten gezeichneten Bildes
+    pub(super) last: Instant,
 }
 /// Ein Bild eines Fensters
 pub struct Done {
@@ -56,14 +63,12 @@ pub struct Done {
 }
 
 impl Desk {
-    pub fn new(gpu: Arc<Gpu>, root: &Path, game: &str, o: &Opts, fixed: bool) -> Result<Self> {
-        let spirv = root.join("cache/shaders");
-        let driver = spirv.join("pipelines.bin");
-        let paths = ShaderPaths { src: root.join("shaders"), driver, spirv, slangc: boot::slangc(root) };
-        let mut ed = Editor::new(root.into(), game);
+    pub fn new(gpu: Arc<Gpu>, root: &Workspace, game: &str, o: &Opts, fixed: bool) -> Result<Self> {
+        let mut ed = Editor::new(root.clone(), game);
         let scene = o.scene.clone().map_or_else(|| last_scene(&ed, root, game), Ok)?;
         if fixed {
             ed.docs.apart();
+            ed.tabs.apart = true;
         }
         ed.docs.open(&scene)?;
         if !fixed {
@@ -72,22 +77,26 @@ impl Desk {
         let mut dev = Dev::start(root, game)?;
         (dev.light, dev.still) = (true, true);
         let mut d = Self {
-            painter: Painter::new(&gpu, paths)?,
+            painter: Painter::new(&gpu, boot::shaders(root))?,
             shell: Shell::new(ed, fixed),
             game: None,
             job: None,
             dev,
             parked: None,
+            together: None,
             steps: 0,
+            rewind: Rewind::default(),
             studio: Studio::default(),
+            snap: Snap::new(&gpu, !fixed),
             sound: Sound::default(),
-            root: root.into(),
+            root: root.clone(),
             mute: o.mute || fixed,
             drawing: false,
             busy: 60,
             seen: None,
             quit: false,
             frames: (0, Instant::now()),
+            last: Instant::now(),
             gpu,
         };
         d.load();
@@ -143,7 +152,7 @@ impl Desk {
         self.shell.ed.disk_changed();
         let own = |p: &PathBuf| {
             let inside = |d: &str| p.components().any(|c| c.as_os_str() == d);
-            ["scenes", "prefabs", "materials"].into_iter().any(inside) || p.ends_with("materials.toml")
+            ["scenes", "prefabs", "materials", "cutscenes"].into_iter().any(inside) || p.ends_with("materials.toml")
         };
         if self.dev.still && !files.iter().all(own) {
             self.rebuild();
@@ -176,6 +185,7 @@ impl Desk {
         let t = Instant::now();
         if win == 0 {
             self.shell.ed.library.thumbs.forget_seen();
+            self.shell.ed.profile.rest();
         }
         let shown = self.shell.frame(win, raw, size, self.game.as_mut().map(|s| live(s)));
         if let Some(s) = &mut self.game
@@ -202,14 +212,27 @@ impl Desk {
             Ask::Scene(s) => self.open(&s),
             Ask::Rebuild => self.rebuild(),
             Ask::Stock => self.supply(|e| e.restock()),
-            Ask::Materials => self.supply(|e| {
-                let m = e.a.materials()?;
-                e.use_materials(&m)
-            }),
+            Ask::Materials => {
+                let mut now = None;
+                self.supply(|e| {
+                    let m = e.a.materials()?;
+                    e.use_materials(&m)?;
+                    now = Some(m);
+                    Ok(())
+                });
+                // Der Dev-Modus setzt seinen Stand ein, wenn eine Textur neu ist: Es muss derselbe sein
+                self.dev.mats = now.unwrap_or(std::mem::take(&mut self.dev.mats));
+            }
             Ask::Play(s) => self.play(s),
             Ask::Pause(p) => self.pause(p),
             Ask::Step(n) => self.steps += n,
+            Ask::Rewind(t) => self.rewind(t),
+            Ask::Again => {
+                self.pause(false);
+                self.shell.ed.play.again = self.shell.ed.play.on();
+            }
             Ask::Stop => self.stop(),
+            Ask::Code(c) => self.code(&c),
             Ask::Listen(n) => {
                 if let Some(s) = &mut self.game {
                     self.sound.play(s, &n, self.mute, &mut self.shell.ed);
@@ -219,11 +242,11 @@ impl Desk {
     }
 }
 
-fn live(s: &mut Session) -> Live<'_> {
+pub(super) fn live(s: &mut Session) -> Live<'_> {
     Live { a: &mut s.e.a, r: &mut s.e.r, gpu: &s.e.gpu, game: &mut s.e.game }
 }
 /// Zuletzt geöffnete Szene, sonst die erste des Spiels
-fn last_scene(ed: &Editor, root: &Path, game: &str) -> Result<String> {
+fn last_scene(ed: &Editor, root: &Workspace, game: &str) -> Result<String> {
     let a = skald_core::assets::Assets::open(root, game)?;
     let last = std::fs::read_to_string(ed.dir().join("scene.txt")).unwrap_or_default();
     let known = a.list("scenes", "toml").contains(&last);

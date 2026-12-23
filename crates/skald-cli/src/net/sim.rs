@@ -2,8 +2,9 @@
 use super::Weather;
 use crate::tools::test::{bot_scene, scene as scene_of};
 use anyhow::{Context, Result, ensure};
+use skald_core::files::Workspace;
 use skald_core::net::{Party, PartyOpts};
-use std::{path::Path, time::Instant};
+use std::time::Instant;
 
 #[derive(clap::Args)]
 pub struct Opts {
@@ -19,7 +20,7 @@ pub struct Opts {
     #[arg(long, default_value_t = 20.0)]
     seconds: f32,
 }
-pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let a = super::open(root, game)?;
     let fits = |b: &String| {
         let src = a.text(&format!("bots/{b}.luau")).unwrap_or_default();

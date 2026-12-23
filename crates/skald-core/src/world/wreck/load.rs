@@ -1,0 +1,107 @@
+//! Last: Was noch steht, trägt sein Gewicht über die verbliebenen Bindungen zum Boden. Wird eine davon überlastet,
+//! gibt sie nach einer Weile nach. So stürzt ein Bogen ein, dem ein Stein fehlt.
+use super::{Wreck, grip};
+use crate::world::World;
+use glam::Vec3;
+
+/// Druck hält eine Bindung so viel mehr aus als Zug und Scherung
+const PRESS: f32 = 12.0;
+/// Durchläufe je Bild. Der letzte Stand ist der Anfang des nächsten
+const ROUNDS: usize = 14;
+
+impl Wreck {
+    /// Ein Schritt der Rechnung. Gibt überlastete Bindungen zurück, mit dem Vielfachen ihrer Festigkeit.
+    fn bear(&mut self, gravity: Vec3) -> Vec<(usize, f32)> {
+        let g = gravity.length();
+        let down = gravity.normalize_or(Vec3::NEG_Y);
+        let limit = grip(&self.shards).pull;
+        let stands = |k: u32| {
+            let c = &self.chips[k as usize];
+            self.lump(c).is_some_and(|l| l.fixed)
+        };
+        // Leitwert: große Flächen und senkrechte Wege tragen am besten
+        let mut ways: Vec<(usize, u32, u32, f32, f32)> = vec![];
+        for (i, b) in self.bonds.iter().enumerate() {
+            let s = &self.shards.bonds[b.of as usize];
+            if stands(s.a) && stands(s.b) {
+                let turn = self.lump(&self.chips[s.a as usize]).unwrap().at.1;
+                let steep = (turn * s.dir).dot(down);
+                ways.push((i, s.a, s.b, self.area(b.of) * (0.12 + steep * steep), steep));
+            }
+        }
+        let n = self.chips.len();
+        let (mut sum, mut need) = (vec![0.0f32; n], vec![0.0f32; n]);
+        for w in &ways {
+            sum[w.1 as usize] += w.3;
+            sum[w.2 as usize] += w.3;
+        }
+        for (k, c) in self.chips.iter().enumerate() {
+            need[k] = c.mass * g;
+        }
+        let mut inflow = vec![0.0f32; n];
+        for _ in 0..ROUNDS {
+            inflow.copy_from_slice(&need);
+            for w in &ways {
+                inflow[w.1 as usize] += w.3 * self.lift[w.2 as usize];
+                inflow[w.2 as usize] += w.3 * self.lift[w.1 as usize];
+            }
+            for k in 0..n {
+                let new = if self.chips[k].anchor || sum[k] <= 0.0 { 0.0 } else { inflow[k] / sum[k] };
+                self.lift[k] += (new - self.lift[k]) * 0.9;
+            }
+        }
+        let mut out = vec![];
+        for (i, a, b, k, steep) in ways {
+            let flow = k * (self.lift[a as usize] - self.lift[b as usize]);
+            let area = self.area(self.bonds[i].of);
+            // Fließt die Last nach unten, drückt sie auf die Bindung, sonst zieht oder schert sie
+            let press = (flow * steep / flow.abs().max(1e-6)).max(0.0);
+            let hold = limit * (1.0 + (PRESS - 1.0) * press) * area * (1.0 - 0.6 * self.bonds[i].hurt);
+            let over = flow.abs() / hold.max(1e-3);
+            if over > 1.0 {
+                out.push((i, over));
+            }
+        }
+        out
+    }
+}
+
+impl World {
+    /// Einmal je Bild: beschädigte Bauten tragen, nachgeben, einstürzen
+    pub(crate) fn bear_wrecks(&mut self) {
+        let gravity = self.phys.rules.gravity;
+        let ids: Vec<u32> = self.wrecks.list.iter().filter(|w| w.1.busy > 0).map(|w| *w.0).collect();
+        for id in ids {
+            let w = self.wrecks.list.get_mut(&id).unwrap();
+            w.busy -= 1;
+            if !w.clumps.first().is_some_and(|l| l.fixed && !l.dead) {
+                w.busy = 0;
+                continue;
+            }
+            let over = w.bear(gravity);
+            // Die ersten Bilder rechnet sie sich nur ein
+            if w.busy > 142 || over.is_empty() {
+                continue;
+            }
+            let mut torn = vec![];
+            for (i, x) in over {
+                w.bonds[i].hurt += (x - 0.9).min(3.0) * self.dt * 3.5;
+                if w.bonds[i].hurt >= 1.0 {
+                    torn.push(i);
+                }
+                w.busy = w.busy.max(30);
+            }
+            let tears: Vec<_> = torn
+                .iter()
+                .map(|i| super::crack::Tear { at: w.bond_at(&w.bonds[*i]), area: w.area(w.bonds[*i].of) })
+                .collect();
+            for i in torn.into_iter().rev() {
+                w.bonds.swap_remove(i);
+            }
+            if !tears.is_empty() {
+                self.part(id);
+                self.tell_break(id, &tears);
+            }
+        }
+    }
+}

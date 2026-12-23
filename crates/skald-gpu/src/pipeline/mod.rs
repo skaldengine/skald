@@ -24,9 +24,13 @@ pub struct Pipe(usize);
 /// Woher die Shader kommen
 #[derive(Clone)]
 pub struct ShaderPaths {
+    /// Eigene Shader des Spiels
+    pub own: Option<PathBuf>,
     /// Ordner der Quelltexte
     pub src: PathBuf,
-    /// Ordner der übersetzten Shader
+    /// Übersetzte Shader, die mit der Engine kommen. Wird nur gelesen
+    pub ready: PathBuf,
+    /// Ordner der hier übersetzten Shader
     pub spirv: PathBuf,
     /// Hier merkt sich der Treiber fertige Pipelines
     pub driver: PathBuf,
@@ -38,8 +42,6 @@ pub struct ShaderPaths {
 pub struct Pipelines {
     gpu: Arc<Gpu>,
     paths: ShaderPaths,
-    /// Eigene Shader des Spiels
-    pub own: Option<PathBuf>,
     descs: Vec<PipeDesc>,
     raw: Vec<(u64, vk::Pipeline)>,
     /// Shader-Tabellen der Strahlen-Pipelines
@@ -61,7 +63,7 @@ impl Pipelines {
         let vk_cache = unsafe {
             gpu.dev.create_pipeline_cache(&vk::PipelineCacheCreateInfo::default().initial_data(&blob), None)?
         };
-        Ok(Self { gpu: gpu.clone(), paths, own: None, descs: vec![], raw: vec![], rays: HashMap::new(), vk_cache })
+        Ok(Self { gpu: gpu.clone(), paths, descs: vec![], raw: vec![], rays: HashMap::new(), vk_cache })
     }
     pub fn add(&mut self, d: PipeDesc) -> Pipe {
         self.descs.push(d);
@@ -88,7 +90,7 @@ impl Pipelines {
         let mut hashes = HashMap::new();
         for d in &self.descs {
             if !hashes.contains_key(d.file) {
-                hashes.insert(d.file, self.source_hash(d.file)?);
+                hashes.insert(d.file, self.paths.source_hash(d.file)?);
             }
         }
         let todo: Vec<(usize, u64)> = self

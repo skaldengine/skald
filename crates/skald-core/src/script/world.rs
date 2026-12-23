@@ -2,10 +2,10 @@
 use super::{
     R,
     access::{V3, attempt, with},
-    entity::{Ent, handle},
+    entity::handle,
     env::EnvU,
     error::{bad, err},
-    traverse,
+    physics, traverse,
     weather::{SkyU, WeatherU},
 };
 use crate::{
@@ -54,12 +54,15 @@ impl UserData for WorldU {
             })
         });
         // 0 = schwarz, 1 = normal
+        f.add_field_method_get("show_physics", |lua, _| with(lua, |w| w.yard.sketch));
+        f.add_field_method_set("show_physics", |lua, _, v: bool| with(lua, |w| w.yard.sketch = v));
         f.add_field_method_get("fade", |lua, _| with(lua, |w| w.fade));
         f.add_field_method_set("fade", |lua, _, v: f32| with(lua, |w| w.fade = v.clamp(0.0, 1.0)));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         things(m);
         places(m);
+        physics::world(m);
         // Stimmung aus moods/, überblenden in Sekunden. Ohne Namen zurück zu der der Szene
         m.add_method("mood", |lua, _, (n, secs): (Option<String>, Option<f32>)| {
             attempt(lua, |w| w.set_mood(n.as_deref().unwrap_or(""), secs.unwrap_or(0.0)).map_err(err))
@@ -120,20 +123,19 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
         with(lua, |w| w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]))
     });
-    m.add_method("ray", |lua, _, (from, dir, max, but): (V3, V3, f32, Option<Ent>)| {
-        if with(lua, |w| w.is_flat())? {
-            return super::flat_map::ray(lua, from, dir, max, but.map_or(0, |e| e.0));
-        }
-        let Some(h) = with(lua, |w| w.phys.ray(from.0, dir.0, max, w.height.as_deref()))? else {
-            return Ok(None);
+    m.add_method("ray", |lua, _, (from, dir, max, o): (V3, V3, f32, Option<Value>)| {
+        let table = match o {
+            // Kurz für { ignore = ding }
+            Some(Value::UserData(u)) => Some(lua.create_table_from([("ignore", u)])?),
+            Some(Value::Table(t)) => Some(t),
+            None | Some(Value::Nil) => None,
+            _ => return bad("world:ray: the fourth value is an entity to ignore or a table of options"),
         };
-        let t = lua.create_table()?;
-        t.set("pos", V3(h.pos))?;
-        t.set("normal", V3(h.normal))?;
-        t.set("dist", h.dist)?;
-        if h.entity != 0 {
-            t.set("entity", handle(lua, h.entity)?)?;
+        let (sight, soil) = physics::sight(table)?;
+        if with(lua, |w| w.is_flat())? {
+            return super::flat_map::ray(lua, from, dir, max, sight.ignore);
         }
-        Ok(Some(t))
+        let h = with(lua, |w| w.phys.look(from.0, dir.0, max, w.height.as_deref().filter(|_| soil), &sight))?;
+        h.map(|h| physics::hit_table(lua, h)).transpose()
     });
 }

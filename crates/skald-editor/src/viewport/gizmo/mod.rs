@@ -84,7 +84,7 @@ pub fn world(cx: &Cx, i: Item) -> Option<Pose> {
 /// Griffe zur Auswahl, `None`: kein Werkzeug oder nichts, was sich bewegen lässt
 pub fn frame(cx: &Cx, p: &Proj) -> Option<Frame> {
     let l = &cx.ed.look;
-    if l.tool == Tool::Select {
+    if !matches!(l.tool, Tool::Move | Tool::Rotate | Tool::Scale) {
         return None;
     }
     let (docs, sel) = (&cx.ed.docs.p, &cx.ed.select);

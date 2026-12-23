@@ -9,6 +9,7 @@ mod trial;
 use crate::{boot, crash, hitch};
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
+use skald_core::files::Workspace;
 use skald_gpu::{CardInfo, EXTRAS, Usual, cards};
 use std::path::{Path, PathBuf};
 
@@ -29,7 +30,7 @@ pub struct Opts {
     pub shoot: Option<PathBuf>,
 }
 
-pub fn run(root: &Path, game: &str, validate: bool, o: &Opts) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, validate: bool, o: &Opts) -> Result<()> {
     if let Some(dir) = &o.shoot {
         return shoot::run(root, game, validate, dir, o.pictures);
     }
@@ -69,11 +70,11 @@ fn place(wish: Option<&Path>, notes: &Path) -> Result<PathBuf> {
 }
 
 /// Rechner, Karten und Werkzeuge
-pub fn facts(root: &Path) -> Result<Value> {
+pub fn facts(root: &Workspace) -> Result<Value> {
     let all = cards()?;
     let best = all.iter().filter(|c| c.lacks_2d.is_empty());
     let best = best.max_by_key(|c| (c.lacks.is_empty(), c.kind == "discrete", c.vram));
-    let layer = skald_gpu::has_validation(&root.join("tools/vksdk/Bin"));
+    let layer = skald_gpu::has_validation(&root.engine("tools/vksdk/Bin"));
     let warnings = ill::warnings(&all, best);
     Ok(json!({
         "skald": env!("CARGO_PKG_VERSION"),
@@ -115,15 +116,15 @@ fn features() -> Result<Value> {
     Ok(EXTRAS.iter().map(row).collect())
 }
 #[cfg(feature = "dev")]
-fn compiler(root: &Path) -> Value {
+fn compiler(root: &Workspace) -> Value {
     let v = std::process::Command::new(boot::slangc(root)).arg("-v").output();
     match v {
         Ok(o) => json!(format!("slangc {}", String::from_utf8_lossy(&[o.stdout, o.stderr].concat()).trim())),
-        Err(_) => json!("missing: run scripts/setup.ps1 (Windows) or scripts/setup.sh (Linux)"),
+        Err(_) => json!("missing: it belongs into tools/slang of the engine, or set SKALD_SLANGC to your own"),
     }
 }
 #[cfg(not(feature = "dev"))]
-fn compiler(_: &Path) -> Value {
+fn compiler(_: &Workspace) -> Value {
     json!("not needed, the shaders are compiled")
 }
 fn last_crash(notes: &Path) -> Value {

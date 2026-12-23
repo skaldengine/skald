@@ -13,6 +13,7 @@ pub(crate) mod flat;
 mod fog;
 mod framegen;
 mod geometry;
+mod indirect;
 mod instances;
 mod later;
 mod lighting;
@@ -36,6 +37,7 @@ mod work;
 mod world;
 
 pub use eye::Last;
+pub use indirect::RoomGpu;
 pub use snap::SNAP;
 pub use targets::{Inner, Targets, Want};
 pub use upscale::{Libraries, Method};
@@ -52,6 +54,7 @@ use world::Scene;
 pub struct Passes {
     geometry: geometry::Geometry,
     figures: figures::Figures,
+    pub(crate) indirect: indirect::Indirect,
     pub(crate) lighting: lighting::Lighting,
     denoise: denoise::Denoise,
     reference: reference::Reference,
@@ -86,6 +89,7 @@ impl Passes {
         Ok(Self {
             geometry: geometry::Geometry::new(gpu, pl)?,
             figures: figures::Figures::new(pl),
+            indirect: indirect::Indirect::new(pl),
             lighting: lighting::Lighting::new(gpu, pl)?,
             denoise: denoise::Denoise::new(pl),
             reference: reference::Reference::new(pl),
@@ -171,6 +175,8 @@ impl Renderer {
         figures::faces(cmd, &mut self.res, &skins, self.n);
         let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
+        let cached = self.quality.gi && self.quality.cache;
+        self.passes.indirect.prepare(&self.gpu, cached, eye.pos - self.origin, self.n)?;
         self.passes.water.follow(cmd, v, cur);
         let still = reset == 0 && eye.vp_clean == self.last.vp;
         self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
@@ -184,6 +190,7 @@ impl Renderer {
         let x = Ctx { v, t, pl: &self.pipelines, f, cur, old, eye: &eye, last: &self.last, reset, expo, crowd, skin };
         let p = &mut *self.passes;
         p.weather.fine = self.quality.weather;
+        p.geometry.rich = self.res.rich;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);
@@ -205,21 +212,25 @@ impl Renderer {
             p.weather.shelter(cmd, &x, &self.res, &scene);
             cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
         }
-        // Neben der Geometrie: Sie braucht sonst die Welt für die Strahlen nicht
-        if !first {
-            cmd.aside(world)?;
-        }
+        // Neben der Geometrie: Sie braucht sonst weder die Welt für die Strahlen noch das gemerkte Licht
+        cmd.aside(|cmd| {
+            if !first {
+                world(cmd);
+            }
+            p.lighting.lamps.record(cmd, x.pl, self.n);
+            p.indirect.record(cmd, &x, self.n);
+        })?;
         figures::settle(&mut self.res, &skins);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
         cmd.join()?;
-        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), self.n);
+        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible());
         if !p.reference.record(cmd, &x) {
             p.denoise.record(cmd, &x, self.quality.denoise);
         }
         p.skin.record(cmd, &x);
-        // Braucht das Lichtgitter und die Tiefe dieses Bildes
+        // Braucht das Lichtgitter und die Tiefe dieses Bildes: Er lässt aus, was hinter dem Gezeichneten liegt
         p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);

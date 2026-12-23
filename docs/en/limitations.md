@@ -59,4 +59,4 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Characters need a human skeleton, or legs that reach the ground for an [animal](beasts.md). Everything else is a rigid model or a bone chain.
 - Animals walk, but do not climb or swim, and birds do not fly.
 - Rays do not see single hairs: fur casts the shadow of the skin below, and mirrors show the skin.
-- The generator scripts of the demos are part of the repository. Their results and some source files are too large for it. See [Getting started](getting-started.md#assets-of-the-demo-games).
+- The generator scripts of the demos are part of the repository. Their results and some source files are too large for it. See [The demo games](demos.md#assets).

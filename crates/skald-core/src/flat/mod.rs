@@ -57,7 +57,7 @@ impl World {
         self.flat.is_some()
     }
     /// Einem neuen oder geänderten Ding geben, was seine Beschreibung für 2D verlangt
-    pub(crate) fn dress(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
+    pub(crate) fn dress2(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
         let sprite = match &d.sprite {
             None => None,
             Some(s) => Some(self.picture(s)?),
@@ -66,13 +66,13 @@ impl World {
             self.flat.is_none() || (d.model.is_empty() && d.character.is_none()),
             "model and character are 3D, use sprite in a flat scene"
         );
-        self.hang(id, sprite);
+        self.hang2(id, sprite);
         d.body.as_ref().map_or(Ok(()), |b| self.embody2(id, b))
     }
     /// Anderes Bild an einem Ding, das es schon gibt
     pub fn set_sprite(&mut self, id: u32, d: &SpriteDesc) -> Result<()> {
         let s = self.picture(d)?;
-        self.hang(id, Some(s));
+        self.hang2(id, Some(s));
         Ok(())
     }
     fn picture(&self, s: &SpriteDesc) -> Result<Box<Sprite>> {
@@ -94,7 +94,7 @@ impl World {
         p.shelf.check_effect(&s.effect)?;
         Ok(Box::new(Sprite::new(s, p.shelf.get(&s.image)?, p.desc.layer(&s.layer)?)?))
     }
-    fn hang(&mut self, id: u32, sprite: Option<Box<Sprite>>) {
+    fn hang2(&mut self, id: u32, sprite: Option<Box<Sprite>>) {
         if let Some(e) = self.get_mut(id) {
             // Dasselbe Bild läuft weiter, wo es war
             let old = e.sprite.take();

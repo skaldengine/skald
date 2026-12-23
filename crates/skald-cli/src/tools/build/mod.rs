@@ -1,6 +1,8 @@
 //! `skald build`: fertiges Spiel zusammenstellen, Programm ohne Dev-Teile, dazu nur benutzte Dateien,
 //! verpackt in eine oder mehrere Paketdateien.
+mod brand;
 mod dist;
+mod icon;
 mod items;
 mod patch;
 mod program;
@@ -13,6 +15,7 @@ use anyhow::{Context, Result, ensure};
 use dist::{clear, report};
 use items::Items;
 use patch::Old;
+use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, MaxSize, Split},
     files::{Item, Manifest, Writer, seal},
@@ -42,14 +45,17 @@ pub struct Opts {
     patch: Option<PathBuf>,
 }
 
-pub fn build(root: &Path, game: &str, o: Opts) -> Result<()> {
+pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     let t = Instant::now();
     let old = o.patch.as_deref().map(Old::open).transpose()?;
     let err = check(root, game)?;
     ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
-    println!("Checked ({:.0} s). Building the program …", t.elapsed().as_secs_f32());
-    let exe = program::program(root)?;
+    println!("Checked ({:.0} s).", t.elapsed().as_secs_f32());
     let a = Assets::open(root, game)?;
+    let own = &a.info.build.icon;
+    let icon = if own.is_empty() { None } else { Some(icon::make(&a.game, own)?) };
+    let exe = program::program(&root.home)?;
+    let exe = brand::brand(&exe, &root.join("cache/player"), &a.info.title, icon.as_deref())?;
     let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
     for s in a.list("scenes", "toml") {
         r.ready_for(&a.game, &a.list("shaders", "slang"), SceneDesc::head(&a, &s)?.is_flat())?;

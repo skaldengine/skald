@@ -25,7 +25,8 @@ mod tones;
 use crate::names::{name_ok, slug};
 use anyhow::{Context, Result, ensure};
 use skald_asset::gltf::Doc;
-use std::path::{Path, PathBuf};
+use skald_core::files::Workspace;
+use std::path::PathBuf;
 
 #[derive(clap::Args)]
 pub struct Opts {
@@ -74,7 +75,6 @@ pub fn range(s: &str) -> Result<[f32; 2], String> {
 }
 /// Ein Auftrag: welche Datei, unter welchem Namen, in welches Spiel
 struct Job<'a> {
-    game: &'a str,
     /// Ordner des Spiels
     dir: PathBuf,
     name: String,
@@ -82,8 +82,8 @@ struct Job<'a> {
     o: &'a Opts,
 }
 
-pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
-    let dir = root.join("games").join(game);
+pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
+    let dir = root.game(game);
     ensure!(dir.join("game.toml").exists(), "Game '{game}' does not exist. Create it with: skald new {game}");
     ensure!(o.scale > 0.0 && o.scale.is_finite(), "--scale must be greater than 0");
     let name = o.name.clone().unwrap_or_else(|| slug(&o.file.file_stem().unwrap_or_default().to_string_lossy()));
@@ -93,6 +93,6 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
     }
     let list = dir.join("materials.toml");
     store::materials(&list).with_context(|| format!("{} has an error, fix that first", list.display()))?;
-    let j = Job { game, dir, name, doc: Doc::open(&o.file)?, o };
+    let j = Job { dir, name, doc: Doc::open(&o.file)?, o };
     if o.split { split::run(&j) } else { single::run(&j) }
 }

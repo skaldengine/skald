@@ -85,7 +85,9 @@ impl Cmd {
         let st = shaders() | S::ALL_TRANSFER | build;
         let b = [vk::MemoryBarrier2::default()
             .src_stage_mask(st & self.can())
-            .src_access_mask(A::SHADER_STORAGE_WRITE | A::TRANSFER_WRITE | writes)
+            // Nicht SHADER_STORAGE_WRITE: Damit räumt der Treiber von Intel nicht aus, was über Zeiger geschrieben wurde,
+            // und der nächste Schritt liest manchmal Altes
+            .src_access_mask(A::MEMORY_WRITE)
             .dst_stage_mask((st | S::DRAW_INDIRECT | S::INDEX_INPUT) & self.can())
             .dst_access_mask(
                 A::SHADER_READ

@@ -14,6 +14,12 @@ pub enum Tool {
     Move,
     Rotate,
     Scale,
+    /// Strecken und Winkel messen
+    Measure,
+    /// Modelle verteilen
+    Brush,
+    /// Einfache Körper aufziehen
+    Block,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum Space {
@@ -49,6 +55,7 @@ struct Stored {
     show: Show,
     tool: Tool,
     space: Space,
+    craft: super::craft::Set,
 }
 /// Was über dem Bild liegt
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Debug)]
@@ -75,6 +82,8 @@ pub struct Look {
     pub show: Show,
     pub tool: Tool,
     pub space: Space,
+    /// Einstellungen von Pinsel und Körpern
+    pub craft: super::craft::Set,
     pub marks: [Option<Cam>; 9],
     /// Rechte Maustaste gedrückt: WASD fliegt
     pub flying: bool,
@@ -84,6 +93,8 @@ pub struct Look {
     pub size: [u32; 2],
     /// Fläche des Bildes im Fenster
     pub rect: Rect,
+    /// Werkzeuge über dem Bild, zuletzt gezeichnet: Was dahinter liegt, ist nicht unter der Maus
+    pub over: Vec<Rect>,
     /// Frage an den Renderer für das nächste Bild
     pub pick: Option<Pick>,
     /// Zuletzt aufgezogener Rahmen, die Antwort darauf kommt erst später
@@ -91,6 +102,8 @@ pub struct Look {
     pub hint: Option<String>,
     /// Die Kamera gleitet dorthin
     pub goal: Option<Cam>,
+    /// Statt der eigenen Kamera: Blick durch die einer Zwischenszene
+    pub film: Option<crate::sequence::eval::Film>,
     scene: String,
     all: Stored,
     saved: Stored,
@@ -105,15 +118,18 @@ impl Default for Look {
             show: Default::default(),
             tool: Default::default(),
             space: Default::default(),
+            craft: Default::default(),
             marks: Default::default(),
             flying: Default::default(),
             busy: Default::default(),
             size: Default::default(),
             rect: Rect::ZERO,
+            over: vec![],
             pick: Default::default(),
             framed: Default::default(),
             hint: Default::default(),
             goal: Default::default(),
+            film: None,
             scene: Default::default(),
             all: Default::default(),
             saved: Default::default(),
@@ -123,7 +139,10 @@ impl Default for Look {
 impl Look {
     pub fn load(dir: &Path) -> Self {
         let all: Stored = files::read_json(&dir.join("views.json"));
-        Self { show: all.show, tool: all.tool, space: all.space, saved: all.clone(), all, ..Default::default() }
+        // Man kommt zum Auswählen zurück, nicht mit dem Pinsel in der Hand
+        let tool = if matches!(all.tool, Tool::Measure | Tool::Brush | Tool::Block) { Tool::Select } else { all.tool };
+        let (show, space, craft) = (all.show, all.space, all.craft.clone());
+        Self { show, tool, space, craft, saved: all.clone(), all, ..Default::default() }
     }
     /// Szene gewechselt: ihre letzte Ansicht, sonst die Kamera der Szene
     pub fn enter(&mut self, scene: &str, w: &World) {
@@ -142,6 +161,7 @@ impl Look {
             self.all.marks.insert(self.scene.clone(), self.marks);
         }
         (self.all.show, self.all.tool, self.all.space) = (self.show, self.tool, self.space);
+        self.all.craft = self.craft.clone();
     }
     pub fn store(&mut self, dir: &Path) {
         self.keep();
@@ -154,7 +174,10 @@ impl Look {
     }
     /// Kamera, mit der gezeichnet wird
     pub fn view(&self) -> Cam {
-        self.side.map_or(self.cam, |s| s.of(&self.cam))
+        match &self.film {
+            Some(f) => f.cam,
+            None => self.side.map_or(self.cam, |s| s.of(&self.cam)),
+        }
     }
     pub fn framed(&self, p: egui::Pos2) -> bool {
         self.framed.is_none_or(|r| r.contains(p))

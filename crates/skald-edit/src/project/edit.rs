@@ -41,6 +41,22 @@ impl Project {
             p.change(i.thing, |b| b.set(&known, if inherited && whole { None } else { Some(&v) }))
         })
     }
+    /// Einen Eintrag in eine Liste einfügen: `insert_item(shot, "key", 2, …)`. Ihre Form im Text bleibt
+    pub fn insert_item(&mut self, i: ThingId, path: &str, nr: usize, v: Value) -> Result<()> {
+        self.edit(&format!("Insert into {path}"), |p| p.change(i, |b| b.insert(&Path::parse(path)?, nr, &v)))
+    }
+    /// Einen Eintrag als eigene Tabelle einsetzen, auch wenn es noch keinen gibt: `insert_table(gold, "layers", 0, …)`
+    pub fn insert_table(&mut self, i: ThingId, path: &str, nr: usize, v: Value) -> Result<()> {
+        // Steht die Liste schon in einer Zeile, bleibt sie dort
+        if self.get(i, path).is_some() {
+            return self.insert_item(i, path, nr, v);
+        }
+        self.edit(&format!("Insert into {path}"), |p| p.change(i, |b| b.insert_table(&Path::parse(path)?, nr, &v)))
+    }
+    /// Einen Eintrag einer Liste verschieben, mit seinen Kommentaren
+    pub fn move_item(&mut self, i: ThingId, path: &str, from: usize, to: usize) -> Result<()> {
+        self.edit(&format!("Move in {path}"), |p| p.change(i, |b| b.shift(&Path::parse(path)?, from, to)))
+    }
     /// Schlüssel aus dem Text nehmen, es gilt wieder die Vorgabe
     pub fn unset(&mut self, i: impl Into<Item>, path: &str) -> Result<()> {
         let i = i.into();
@@ -63,6 +79,23 @@ impl Project {
     pub fn set_source(&mut self, id: ThingId, text: &str) -> Result<()> {
         self.edit("Edit text", |p| {
             let b = p.block(id).context("the thing does not exist any more")?;
+            if b.is_plain() {
+                // Aus einem Knoten dürfen mehrere werden
+                let (file, i) = p.need(id)?;
+                let all = p.files[&file].blocks.iter().enumerate();
+                let mut new = String::new();
+                for (k, b) in all {
+                    if k == i {
+                        new.push_str(text)
+                    } else {
+                        b.push_text(&mut new)
+                    }
+                    if !new.is_empty() && !new.ends_with('\n') {
+                        new.push('\n');
+                    }
+                }
+                return p.set_text(&file, &new);
+            }
             let mut n = 0;
             let new = crate::text::pieces(text, || {
                 n += 1;
@@ -84,6 +117,20 @@ impl Project {
                 b.renew(&all);
                 Ok(())
             })
+        })
+    }
+    /// Eine ganze Datei neu schreiben, Dinge darin behalten ihre Nummern. Auch für Gespräche und Skripte
+    pub fn set_text(&mut self, file: &str, text: &str) -> Result<()> {
+        self.edit(&format!("Edit {file}"), |p| {
+            let mut new = super::file::Disk::read(file, text, || ThingId(u32::MAX))?.blocks;
+            let now = p.files.get(file).with_context(|| format!("{file} is not open"))?.blocks.clone();
+            if super::file::text(&now) == text {
+                return Ok(());
+            }
+            p.number(&now, &mut new);
+            p.touch(file);
+            p.files.get_mut(file).unwrap().blocks = new;
+            Ok(())
         })
     }
     /// Ein Stück ändern. Bleibt der Text gleich, geschieht nichts.

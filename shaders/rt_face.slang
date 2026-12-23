@@ -105,6 +105,6 @@ FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair,
         o.diff += limit(shade(f, h, d, s, 0), f, 12);
         o.hit = h.t;
     } else
-        o.diff += lerp(f->ambient * .30, f->ambient, n.y * .5 + .5);
+        o.diff += ambient_at(f, p, n);
     return o;
 }

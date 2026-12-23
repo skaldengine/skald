@@ -31,6 +31,9 @@ pub struct Geometry {
     geo: Pipe,
     geo_cut: Pipe,
     resolve: Pipe,
+    resolve_rich: Pipe,
+    /// Ein Material hat Lack oder weitere Lagen
+    pub rich: bool,
     pyramid: Pyramid,
     lists: Buffer,
     chunks: Buffer,
@@ -51,6 +54,8 @@ impl Geometry {
             geo: pl.add(solid("geometry", file, vec![("ms", S::MESH_EXT), ("fs", S::FRAGMENT)], vis.clone())),
             geo_cut: pl.add(solid("geometry cut", file, vec![("ms_cut", S::MESH_EXT), ("fs_cut", S::FRAGMENT)], vis)),
             resolve: pl.compute(file, "resolve"),
+            resolve_rich: pl.compute(file, "resolve_rich"),
+            rich: false,
             pyramid: Pyramid::new(pl),
             lists: gpu.gpu_buffer("lists", 128)?,
             chunks: gpu.gpu_buffer("chunks", 65536 * 8)?,
@@ -98,7 +103,8 @@ impl Geometry {
         });
         cmd.scope("materials", |cmd| {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
-            cmd.dispatch_px(pl.get(self.resolve), &push(0), t.res[0], t.res[1]);
+            let pipe = if self.rich { self.resolve_rich } else { self.resolve };
+            cmd.dispatch_px(pl.get(pipe), &push(0), t.res[0], t.res[1]);
         });
     }
 

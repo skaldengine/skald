@@ -1,6 +1,6 @@
 //! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
-    AcceptDesc, CamDesc, FireDesc, FlatDesc, MoodDesc, NavDesc, SceneDesc, SceneSound, ThingKind,
+    AcceptDesc, CamDesc, FireDesc, FlatDesc, MoodDesc, NavDesc, PhysicsDesc, SceneDesc, SceneSound, ThingKind,
     file::{Changes, File, things},
     prefab::Prefabs,
 };
@@ -25,6 +25,7 @@ struct Head {
     weather: Option<WeatherDesc>,
     camera: CamDesc,
     fire: Option<FireDesc>,
+    physics: PhysicsDesc,
     mood: Vec<MoodDesc>,
     script: Option<String>,
     height: Option<String>,
@@ -36,13 +37,13 @@ struct Head {
     canvas: Option<CanvasDesc>,
     layer: Vec<LayerDesc>,
     map: Vec<MapDesc>,
-    joint: Vec<JointDesc>,
+    link: Vec<JointDesc>,
     pool: Vec<PoolDesc>,
     air: Vec<AirDesc>,
 }
-pub const HEAD: [&str; 19] = [
-    "env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember", "nav", "sound",
-    "accept", "canvas", "layer", "map", "joint", "pool", "air",
+pub const HEAD: [&str; 20] = [
+    "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "preload", "remember", "nav",
+    "sound", "accept", "canvas", "layer", "map", "link", "pool", "air",
 ];
 
 impl SceneDesc {
@@ -111,13 +112,14 @@ impl SceneDesc {
         }
         let h: Head = f.rest(t)?;
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
-        (self.sky, self.weather, self.mood, self.accept) = (h.sky, h.weather, h.mood, h.accept);
+        (self.sky, self.weather, self.physics, self.mood, self.accept) =
+            (h.sky, h.weather, h.physics, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
         (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
         let flat = FlatDesc {
             layers: h.layer,
             maps: h.map,
-            joints: h.joint,
+            joints: h.link,
             pools: h.pool,
             airs: h.air,
             ..Default::default()
@@ -130,6 +132,7 @@ impl SceneDesc {
         if let Some(w) = &self.weather {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
+        self.check_physics().with_context(|| format!("scenes/{name}.toml"))?;
         self.nav.iter().try_for_each(|n| n.check(name))?;
         for (i, w) in self.water.iter().enumerate() {
             if let Some(c) = w.complaint() {

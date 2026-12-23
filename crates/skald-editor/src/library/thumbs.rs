@@ -1,6 +1,10 @@
 //! Vorschaubilder. Modelle, Materialien, Prefabs und Figuren zeichnet das Studio mit der Engine selbst, alles andere
 //! entsteht auf einem Thread. Fertige liegen in cache/editor und gelten, bis sich die Quelle ändert.
-use super::{flat, scan::Entry};
+use super::{
+    flat,
+    looks::{self, Look},
+    scan::Entry,
+};
 use crate::asset::{Asset, AssetKind};
 use egui::{ColorImage, Context, Id, TextureHandle, TextureOptions};
 use std::{
@@ -20,9 +24,14 @@ enum Job {
     Find(Entry),
     /// Vom Studio gezeichnet, nur noch ablegen
     Keep(Entry, Arc<ColorImage>),
+    /// Nur wissen, wie es aussieht. Was noch kein Bild hat, bleibt unbekannt
+    Look(Entry),
 }
-/// `None`: Das muss das Studio zeichnen
-type Answer = (Entry, Result<Option<Arc<ColorImage>>, String>);
+enum Answer {
+    /// `None`: Das muss das Studio zeichnen
+    Image(Entry, Result<Option<Arc<ColorImage>>, String>),
+    Look(Asset, Look),
+}
 enum State {
     Asked,
     Ready(Arc<ColorImage>, u64),
@@ -38,6 +47,10 @@ pub struct Thumbs {
     /// Im letzten Bild gesehen: Nur das lohnt sich zu zeichnen
     seen: HashSet<Asset>,
     count: u64,
+    /// Aussehen in Zahlen, `None`: gefragt
+    looks: HashMap<Asset, Option<Look>>,
+    /// Zählt neue davon
+    pub known: u64,
 }
 impl Thumbs {
     pub fn new(dir: PathBuf) -> Self {
@@ -70,7 +83,10 @@ impl Thumbs {
         let (to, _) = line.get_or_insert_with(|| {
             let ((to, jobs), (out, from)) = (channel::<Job>(), channel());
             let dir = dir.clone();
-            let work = move || jobs.iter().try_for_each(|j| work(&dir, j).map_or(Ok(()), |a| out.send(a)));
+            let work = move || {
+                // Hört niemand mehr zu, ist Schluss
+                let _ = jobs.iter().all(|j| work(&dir, j).is_none_or(|a| out.send(a).is_ok()));
+            };
             if let Err(e) = std::thread::Builder::new().name("thumbs".into()).spawn(work) {
                 log::warn!("No previews: {e}");
             }
@@ -80,19 +96,36 @@ impl Thumbs {
     }
     pub(super) fn pump(&mut self) {
         let news: Vec<Answer> = self.line.iter().flat_map(|l| l.1.try_iter()).collect();
-        for (e, r) in news {
-            match r {
-                Ok(Some(img)) => self.ready(e.asset, img),
-                Ok(None) => self.wanted.push(e),
-                Err(t) => {
+        for a in news {
+            match a {
+                Answer::Look(a, l) => self.learn(a, l),
+                Answer::Image(e, Ok(Some(img))) => self.ready(e.asset, img),
+                Answer::Image(e, Ok(None)) => self.wanted.push(e),
+                Answer::Image(e, Err(t)) => {
                     log::debug!("{}: {t}", e.asset.name);
                     self.have.insert(e.asset, State::Failed);
                 }
             }
         }
     }
+    fn learn(&mut self, a: Asset, l: Look) {
+        self.looks.insert(a, Some(l));
+        self.known += 1;
+    }
+    /// Wie sehr sich zwei gleichen, 0 = gleich. `None`: Eines davon hat noch kein Bild
+    pub fn distance(&mut self, a: &Entry, b: &Entry) -> Option<f32> {
+        for e in [a, b] {
+            if !self.looks.contains_key(&e.asset) {
+                self.looks.insert(e.asset.clone(), None);
+                self.send(Job::Look(e.clone()));
+            }
+        }
+        let look = |e: &Entry| self.looks.get(&e.asset)?.as_ref();
+        Some(looks::distance(look(a)?, look(b)?))
+    }
     fn ready(&mut self, a: Asset, img: Arc<ColorImage>) {
         self.count += 1;
+        self.learn(a.clone(), looks::of(&img));
         self.have.insert(a, State::Ready(img, self.count));
     }
     /// Nächster Auftrag für das Studio. Was gerade niemand mehr sieht, wird erst wieder gefragt, wenn es auftaucht
@@ -140,6 +173,7 @@ impl Thumbs {
             let now = new.get(&e.asset.kind).and_then(|m| m.get(&e.asset.name));
             if now.is_none_or(|n| n.stamp != e.stamp) {
                 self.have.remove(&e.asset);
+                self.looks.remove(&e.asset);
             }
         }
     }
@@ -160,30 +194,32 @@ fn work(dir: &Path, j: Job) -> Option<Answer> {
             }
             None
         }
+        Job::Look(e) => old(dir, &e).map(|i| Answer::Look(e.asset, looks::of(&i))),
         Job::Find(e) => {
-            let p = file(dir, &e);
-            if std::fs::read_to_string(p.with_extension("key")).is_ok_and(|k| k == key(&e))
-                && let Ok(i) = image::open(&p)
-            {
-                let i = i.to_rgba8();
-                let size = [i.width() as usize, i.height() as usize];
-                let img = Arc::new(ColorImage::from_rgba_unmultiplied(size, &i));
-                return Some((e, Ok(Some(img))));
+            if let Some(i) = old(dir, &e) {
+                return Some(Answer::Image(e, Ok(Some(Arc::new(i)))));
             }
             let made = match e.asset.kind {
                 AssetKind::Texture => flat::texture(&e.file),
                 AssetKind::Sky => flat::sky(&e.file),
                 AssetKind::Sound => flat::sound(&e.file),
                 AssetKind::Prefab if let Some(made) = flat::prefab(&e.file) => made,
-                _ => return Some((e, Ok(None))),
+                _ => return Some(Answer::Image(e, Ok(None))),
             };
             let r = made.map(Arc::new).map_err(|t| format!("{t:#}"));
             if let Ok(img) = &r {
                 let _ = keep(dir, &e, img);
             }
-            Some((e, r.map(Some)))
+            Some(Answer::Image(e, r.map(Some)))
         }
     }
+}
+/// Früher gezeichnet und noch gültig
+fn old(dir: &Path, e: &Entry) -> Option<ColorImage> {
+    let p = file(dir, e);
+    std::fs::read_to_string(p.with_extension("key")).ok().filter(|k| *k == key(e))?;
+    let i = image::open(&p).ok()?.to_rgba8();
+    Some(ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], &i))
 }
 fn keep(dir: &Path, e: &Entry, i: &ColorImage) -> anyhow::Result<()> {
     let p = file(dir, e);

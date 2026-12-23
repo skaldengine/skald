@@ -1,4 +1,5 @@
-"""Die Klamm: Gelände, Steinpfad, Karstgipfel und die Szene selbst. Felsen und Pflanzen kommen aus scripts/klamm.py.
+"""Die Klamm: Gelände, Steinpfad, Karstgipfel und die Szene selbst. Felsen und Pflanzen kommen aus
+scripts/demos/klamm.py.
 -> games/klamm/models/{klamm,pfad,gipfel}.skraw, games/klamm/klamm.hgt, games/klamm/scenes/klamm.toml
 python art/klamm.py [hoehen] [terrain] [pfad] [module] [gipfel] [wiese] [klang] [szene]"""
 

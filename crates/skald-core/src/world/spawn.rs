@@ -38,7 +38,7 @@ impl World {
             l.check(&format!("light of '{at}'"), !d.model.is_empty() && d.character.is_none(), &self.pictures)?;
         }
         self.entities[i].describe(d);
-        self.dress(id, d)?;
+        self.dress2(id, d)?;
         if d.ground {
             self.entities[i].pos.y += self.ground(d.pos.x, d.pos.z);
         }
@@ -67,6 +67,7 @@ impl World {
         Ok(())
     }
     pub fn remove(&mut self, id: u32) {
+        self.clear_wreck(id);
         self.phys.remove(id);
         if let Some(p) = &mut self.flat {
             p.space.remove(id);
@@ -107,6 +108,7 @@ impl World {
             char: None,
             attach: None,
             body: None,
+            breaks: true,
             boat: None,
             origin: None,
             row: None,
@@ -185,6 +187,7 @@ impl Entity {
         (self.dirt, self.dirt_color) = (d.dirt, d.dirt_color);
         (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
         self.tags = d.tags.clone();
+        self.breaks = d.breaks;
         (self.light, self.fire) = (d.light.clone(), d.fire);
         self.channels = bits(&d.channels);
         self.origin = d.origin.clone();
@@ -193,7 +196,7 @@ impl Entity {
 }
 impl Char {
     /// Figur in Grundhaltung. `n` ist der Name ihrer Datei.
-    fn new(n: &str, Kind { desc, clips, rig, moves, face }: Kind, yaw: f32) -> Result<Self> {
+    fn new(n: &str, Kind { desc, clips, rig, moves, face, .. }: Kind, yaw: f32) -> Result<Self> {
         let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
         let hurt = desc.hurt.iter().map(|(a, b, r)| Ok((bone(a)?, bone(b)?, *r))).collect::<Result<_>>()?;
         let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
@@ -228,6 +231,7 @@ impl Char {
             led: None,
             slip: Vec3::ZERO,
             hurt,
+            doll: None,
             face: face.map(|k| Box::new(crate::face::Face::new(k, |n| rig.bone(n)))),
             desc,
         })

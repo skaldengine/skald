@@ -38,6 +38,8 @@ pub const ON_ACCENT: Color32 = c(0x1b1408);
 /// Ausgewählte Zeile
 pub const SELECT: Color32 = c(0x3b3225);
 pub const LINK: Color32 = c(0x8fb8f6);
+/// Schlüssel und Befehle im Text
+pub const CODE: Color32 = c(0xe2c08d);
 
 pub const GOOD: Color32 = c(0x79c98a);
 pub const WARN: Color32 = c(0xe9c46a);

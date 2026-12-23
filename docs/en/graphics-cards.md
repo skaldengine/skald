@@ -62,7 +62,7 @@ Times of passes that overlap add up to more than the frame takes. `gpu_ms` count
 ## A report from somebody else's computer
 
 ```sh
-skald --game mygame doctor --report
+skald doctor --report
 ```
 
 renders the fixed views of the game several times and writes everything into one file, `skald-report.html`: hardware, features and limits, the time of every view, ten pictures, messages of the validation layer if it is installed, and the last crash and [hitches](performance.md#stutters) if there are any. The views come from [`pictures.toml`](testing.md#comparing-pictures). A game without that file is photographed at three moments of each scene.

@@ -115,7 +115,7 @@ pub(super) fn methods<M: UserDataMethods<CanvasU>>(m: &mut M) {
     });
     m.add_method("join", |lua, _, t: Table| {
         let d: JointDesc = lua.from_value(Value::Table(t))?;
-        attempt(lua, |w| w.join(&d).map_err(err))
+        attempt(lua, |w| w.join2(&d).map_err(err))
     });
     // Alle Gelenke eines Dings lösen
     m.add_method("cut", |lua, _, e: Ent| {

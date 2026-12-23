@@ -109,7 +109,7 @@ fn turn(p: &mut Project, item: Item, pos: Vec3, yaw: f32) -> Result<()> {
     })
 }
 
-/// Wo ein Ding im Text steht: `scenes/klamm/rocks.toml:12`, bei Teilen eines Prefabs in dessen Datei
+/// Wo ein Ding im Text steht: `scenes/valley/rocks.toml:12`, bei Teilen eines Prefabs in dessen Datei
 pub struct Lines(Option<Project>);
 impl Lines {
     pub fn new(game: &Path, scene: &str) -> Self {

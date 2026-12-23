@@ -109,7 +109,7 @@ impl BodyDesc {
     }
 }
 
-/// `[[joint]]`: hält zwei Dinge zusammen, oder eins an einer Stelle der Welt
+/// `[[link]]`: hält zwei Dinge zusammen, oder eins an einer Stelle der Welt
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct JointDesc {
@@ -170,12 +170,12 @@ impl Default for JointDesc {
 }
 impl JointDesc {
     pub fn check(&self) -> Result<()> {
-        ensure!(!self.a.is_empty(), "[[joint]] needs a, the name of a loose body");
+        ensure!(!self.a.is_empty(), "[[link]] needs a, the name of a loose body");
         ensure!(
             self.b.is_empty() != self.at.is_none(),
-            "[[joint]] needs either b, a name, or at, a point in the world"
+            "[[link]] needs either b, a name, or at, a point in the world"
         );
-        ensure!(self.kind != JointKind::Slide || Vec2::from(self.axis).length() > 1e-4, "[[joint]] axis has no length");
+        ensure!(self.kind != JointKind::Slide || Vec2::from(self.axis).length() > 1e-4, "[[link]] axis has no length");
         Ok(())
     }
 }

@@ -14,8 +14,8 @@ fn drift(p: &mut Phys, seconds: f32, flow: Vec3) {
 }
 fn crate_of(mass: f32) -> Phys {
     let mut p = Phys::default();
-    let d = ColliderDesc { shape: "box".into(), size: vec![0.5, 0.5, 0.5], offset: Vec3::ZERO };
-    p.dynamic(1, &d, Vec3::new(0.0, 1.0, 0.0), Quat::from_rotation_x(0.2), Vec3::ONE, mass).unwrap();
+    let d = ColliderDesc { shape: "box".into(), size: vec![0.5, 0.5, 0.5], offset: Vec3::ZERO, ..Default::default() };
+    p.dynamic(1, &d, "", Vec3::new(0.0, 1.0, 0.0), Quat::from_rotation_x(0.2), Vec3::ONE, mass).unwrap();
     p
 }
 fn place(p: &Phys) -> (Vec3, Quat) {

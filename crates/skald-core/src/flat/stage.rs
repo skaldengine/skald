@@ -118,6 +118,6 @@ impl World {
             }
         }
         let joints = self.flat.as_ref().map(|p| p.desc.joints.clone()).unwrap_or_default();
-        joints.iter().try_for_each(|j| self.join(j))
+        joints.iter().try_for_each(|j| self.join2(j))
     }
 }

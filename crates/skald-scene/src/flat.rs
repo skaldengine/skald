@@ -71,8 +71,15 @@ impl SceneDesc {
             ("[[zone]]", !self.zone.is_empty()),
             ("[[scatter]]", !self.scatter.is_empty()),
             ("[nav]", self.nav.is_some()),
+            ("[[indoor]]", !self.indoor.is_empty()),
+            ("[[joint]]", !self.joint.is_empty()),
+            ("[[rope]]", !self.rope.is_empty()),
+            ("[[cloth]]", !self.cloth.is_empty()),
+            ("[[vehicle]]", !self.vehicle.is_empty()),
+            ("[[volume]]", !self.volume.is_empty()),
         ];
         if let Some((key, _)) = only_3d.iter().find(|k| k.1) {
+            ensure!(*key != "[[joint]]", "{file}: joints of a 2D scene are written as [[link]]. See: skald docs 2d");
             bail!("{file}: {key} belongs to 3D scenes, this one has a [canvas] and is flat. See: skald docs 2d");
         }
         for e in self.entity.iter().chain(self.place.iter().map(|p| &p.base)) {

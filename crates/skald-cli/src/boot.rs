@@ -1,6 +1,6 @@
-//! Start: Projektordner finden, Grafikkarte öffnen, Renderer anlegen.
-use anyhow::{Result, ensure};
-use skald_core::files::{self, MANIFEST, Manifest, Packs};
+//! Start: die Dateien der Engine finden, Grafikkarte öffnen, Renderer anlegen.
+use anyhow::{Context, Result, ensure};
+use skald_core::files::{self, Manifest, Packs, Workspace};
 use skald_gpu::{Gpu, ShaderPaths};
 use skald_render::Renderer;
 use std::{
@@ -15,40 +15,43 @@ pub fn finished() -> Option<&'static Manifest> {
     FINISHED.get()
 }
 
-/// Ordner mit `games/` und `shaders/`: aktueller Ordner oder einer darüber, sonst neben der Programmdatei.
-/// Ist es ein fertiges Spiel, sind danach auch seine Pakete offen.
-pub fn root() -> Result<PathBuf> {
-    let exe = std::env::current_exe().ok();
-    let own = exe.as_ref().and_then(|e| e.parent().map(Path::to_path_buf));
-    if let (Some(e), Some(own)) = (&exe, &own)
-        && let Some((p, m)) = Packs::single(e)?
-    {
+/// Ein fertiges Spiel nimmt immer den Ordner seines Programms, egal von wo es gestartet wird. Danach sind seine Pakete
+/// offen.
+#[cfg_attr(feature = "dev", allow(dead_code))]
+pub fn open_finished() -> Result<Workspace> {
+    let exe = std::env::current_exe()?;
+    let dir = exe.parent().context("the program has no folder")?;
+    if let Some((p, m)) = Packs::single(&exe)? {
         files::mount(p)?;
         FINISHED.set(m).ok();
-        return Ok(own.clone());
+        return Ok(Workspace::flat(dir));
     }
-    // Ein fertiges Spiel nimmt immer seinen eigenen Ordner, egal von wo es gestartet wird
-    if let Some(p) = own.as_ref().filter(|p| p.join(MANIFEST).exists()) {
-        return start(p);
-    }
-    let at = std::iter::once(std::env::current_dir()?).chain(own);
-    for a in at {
-        if let Some(p) = a.ancestors().find(|p| p.join("shaders/common.slang").exists() || p.join(MANIFEST).exists()) {
-            return start(p);
-        }
-    }
-    anyhow::bail!(
-        "No Skald project found. Run this command inside the project folder, the one that contains games/ and shaders/."
-    )
+    let m = Manifest::read(dir)?.context(
+        "This program plays finished games of Skald, but there is none beside it. To make a game, start skald.",
+    )?;
+    ensure!(!m.building, "The game in {} is incomplete, its build was interrupted.", dir.display());
+    Packs::of(dir, &m)?.map(files::mount).transpose()?;
+    FINISHED.set(m).ok();
+    Ok(Workspace::flat(dir))
 }
-/// Ein fertiges Spiel öffnet hier seine Pakete
-fn start(root: &Path) -> Result<PathBuf> {
-    if let Some(m) = Manifest::read(root)? {
-        ensure!(!m.building, "The game in {} is incomplete, its build was interrupted.", root.display());
-        Packs::of(root, &m)?.map(files::mount).transpose()?;
-        FINISHED.set(m).ok();
+/// Ordner mit den Dateien der Engine: `SKALD_HOME`, sonst neben dem Programm oder darüber. Beim Entwickeln der Engine ist
+/// das ihr Repository. Wer ihr Programm woanders hin übersetzt, steht selbst darin.
+pub fn home() -> Result<PathBuf> {
+    let is = |p: &Path| p.join("shaders/common.slang").is_file();
+    if let Some(h) = std::env::var_os("SKALD_HOME").map(PathBuf::from) {
+        ensure!(is(&h), "SKALD_HOME is {}, but the engine is not there: shaders/ is missing", h.display());
+        return Ok(std::path::absolute(h)?);
     }
-    Ok(root.into())
+    let exe = std::env::current_exe()?;
+    let at = [exe.clone(), std::env::current_dir()?];
+    let found = at.iter().find_map(|a| a.ancestors().find(|p| is(p)));
+    found.map(Path::to_path_buf).with_context(|| {
+        format!(
+            "The files of the engine are missing: there is no shaders/ beside {}. Unpack Skald again and leave its \
+             files together, or set SKALD_HOME to its folder.",
+            exe.display()
+        )
+    })
 }
 /// Ordner des Benutzers für dieses Spiel: Spielstand und fertige Pipelines
 pub fn user_dir(game: &str) -> Option<PathBuf> {
@@ -57,35 +60,40 @@ pub fn user_dir(game: &str) -> Option<PathBuf> {
     Some(PathBuf::from(d).join(game))
 }
 
-/// Ordner für Absturzberichte und Ruckler: im Projekt `cache/`, bei einem fertigen Spiel der des Benutzers
+/// Ordner für Absturzberichte und Ruckler: beim Entwickeln `cache/`, bei einem fertigen Spiel der des Benutzers
 pub fn notes_dir(root: &Path) -> PathBuf {
     finished().and_then(|m| user_dir(&m.game)).unwrap_or_else(|| root.join("cache"))
 }
 
-pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool, root: &Path) -> Result<Arc<Gpu>> {
+pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool, root: &Workspace) -> Result<Arc<Gpu>> {
     if validate {
-        let d = root.join("tools/vksdk/Bin");
+        let d = root.engine("tools/vksdk/Bin");
         if d.exists() {
             unsafe { std::env::set_var("VK_ADD_LAYER_PATH", d) };
         }
     }
-    let mut libs = skald_render::Libraries::find(root);
+    let mut libs = skald_render::Libraries::find(&root.home);
     let gpu = Gpu::new(display, validate, &mut libs.guests())?;
     libs.keep();
     crate::crash::card(format!("{} ({})", gpu.limits.name, gpu.limits.driver));
     Ok(gpu)
 }
 
-pub fn renderer(gpu: &Arc<Gpu>, root: &Path) -> Result<Renderer> {
+pub fn renderer(gpu: &Arc<Gpu>, root: &Workspace) -> Result<Renderer> {
+    Renderer::new(gpu, shaders(root))
+}
+/// Shader liest die Engine bei sich, was sie neu übersetzt, landet beim Benutzer
+pub fn shaders(root: &Workspace) -> ShaderPaths {
     let spirv = root.join("cache/shaders");
     // Ein fertiges Spiel schreibt nichts in seinen Ordner
     let own = finished().and_then(|m| user_dir(&m.game));
     let driver = own.unwrap_or_else(|| spirv.clone()).join("pipelines.bin");
-    Renderer::new(gpu, ShaderPaths { src: root.join("shaders"), spirv, driver, slangc: slangc(root) })
+    let (src, ready) = (root.engine("shaders"), root.engine("spirv"));
+    ShaderPaths { own: None, src, ready, spirv, driver, slangc: slangc(root) }
 }
 /// Shader-Übersetzer: SKALD_SLANGC, sonst der aus scripts/setup, sonst irgendeiner im Suchpfad.
-pub fn slangc(root: &Path) -> PathBuf {
+pub fn slangc(root: &Workspace) -> PathBuf {
     let exe = format!("slangc{}", std::env::consts::EXE_SUFFIX);
-    let own = root.join("tools/slang/bin").join(&exe);
+    let own = root.engine("tools/slang/bin").join(&exe);
     std::env::var_os("SKALD_SLANGC").map(PathBuf::from).unwrap_or(if own.exists() { own } else { exe.into() })
 }

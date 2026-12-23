@@ -11,7 +11,7 @@
 //! ```no_run
 //! # use skald_edit::{Project, json};
 //! # fn main() -> anyhow::Result<()> {
-//! let mut p = Project::new("games/klamm");
+//! let mut p = Project::new("mygame");
 //! p.open_scene("hoehle")?;                              // alle Dateien der Szene und ihre Prefabs
 //! let orun = p.find("hoehle", "orun").unwrap();
 //! p.set(orun, "pos", json!([0, 0, -8]))?;               // genau eine Zeile im Text ändert sich
@@ -40,7 +40,7 @@ mod project;
 pub mod schema;
 mod text;
 
-pub use project::{Changes, Conflict, Info, LONG, Project, Refresh, Saved, Split};
+pub use project::{Changes, Conflict, Foreign, Info, KeyChange, LONG, Project, Refresh, Saved, Split};
 pub use serde_json::{Value, json};
 pub use skald_core::scene::{Origin, ThingKind};
 

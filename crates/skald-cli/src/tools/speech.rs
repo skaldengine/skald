@@ -2,7 +2,8 @@
 use anyhow::{Context, Result, ensure};
 use skald_asset::speech::{Lang, Voice, guess, speak};
 use skald_core::assets::Assets;
-use std::path::{Path, PathBuf};
+use skald_core::files::Workspace;
+use std::path::PathBuf;
 
 /// Hz der Aufnahmen, siehe `voice.rs`
 const RATE: u32 = 32_000;
@@ -40,7 +41,7 @@ pub struct VoiceOpts {
     out: Option<PathBuf>,
 }
 
-pub fn voice(root: &Path, game: &str, o: &VoiceOpts) -> Result<()> {
+pub fn voice(root: &Workspace, game: &str, o: &VoiceOpts) -> Result<()> {
     ensure!(o.speed > 0.2 && o.size > 0.4 && o.pitch > 30.0, "speed, size and pitch must be larger");
     let lang = match o.lang.as_deref() {
         Some("de") => Lang::De,
@@ -50,7 +51,7 @@ pub fn voice(root: &Path, game: &str, o: &VoiceOpts) -> Result<()> {
     let v = Voice { pitch: o.pitch, speed: o.speed, size: o.size, breath: o.breath, rough: o.rough, tune: o.tune };
     let (x, _) = speak(&o.text, lang, &v);
     ensure!(!x.is_empty(), "there is nothing to say in '{}'", o.text);
-    let out = o.out.clone().unwrap_or_else(|| root.join("games").join(game).join("speech").join(&o.name));
+    let out = o.out.clone().unwrap_or_else(|| root.game(game).join("speech").join(&o.name));
     let out = out.with_extension("wav");
     std::fs::create_dir_all(out.parent().context("the file needs a folder")?)?;
     std::fs::write(&out, wav(&x, RATE))?;
@@ -61,7 +62,7 @@ pub fn voice(root: &Path, game: &str, o: &VoiceOpts) -> Result<()> {
 }
 
 /// Laute einer Aufnahme mit ihren Zeiten ausgeben
-pub fn lips(root: &Path, game: &str, name: &str) -> Result<()> {
+pub fn lips(root: &Workspace, game: &str, name: &str) -> Result<()> {
     let a = Assets::open(root, game)?;
     let all = a.takes()?;
     let take = all.iter().find(|t| t.name == name).with_context(|| {

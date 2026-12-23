@@ -9,27 +9,28 @@ use egui::{Align, Frame, Layout, Margin, Rect, RichText, Slider, Stroke, Ui, UiB
 
 pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     let row = Rect::from_min_size(r.min + vec2(8.0, 8.0), vec2(r.width() - 16.0, 30.0));
+    cx.ed.look.over.clear();
     let build = |l| UiBuilder::new().max_rect(row).layout(l);
     ui.scope_builder(build(Layout::left_to_right(Align::Center)), |ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
-        plate(ui, |ui| tools(ui, cx));
-        plate(ui, |ui| snapping(ui, cx));
+        plate(ui, cx, tools);
+        plate(ui, cx, snapping);
     });
     ui.scope_builder(build(Layout::right_to_left(Align::Center)), |ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
-        plate(ui, |ui| show(ui, cx));
+        plate(ui, cx, show);
         // In 2D gibt es weder eine andere Seite noch Prüfbilder
         if !cx.ed.look.flat {
-            plate(ui, |ui| shading(ui, cx));
-            plate(ui, |ui| camera(ui, cx));
+            plate(ui, cx, shading);
+            plate(ui, cx, camera);
         }
     });
 }
 /// Dunkle, leicht durchsichtige Unterlage
-fn plate(ui: &mut Ui, f: impl FnOnce(&mut Ui)) {
+fn plate(ui: &mut Ui, cx: &mut Cx, f: fn(&mut Ui, &mut Cx)) {
     let fill = theme::PANEL.gamma_multiply(0.92);
     let look = Frame::new().fill(fill).stroke(Stroke::new(1.0, theme::LINE)).corner_radius(6);
-    look.inner_margin(Margin::symmetric(3, 1)).show(ui, |ui| {
+    let r = look.inner_margin(Margin::symmetric(3, 1)).show(ui, |ui| {
         ui.set_height(26.0);
         ui.spacing_mut().item_spacing.x = 1.0;
         let w = &mut ui.visuals_mut().widgets;
@@ -37,8 +38,9 @@ fn plate(ui: &mut Ui, f: impl FnOnce(&mut Ui)) {
         w.inactive.bg_stroke = Stroke::NONE;
         w.hovered.bg_stroke = Stroke::NONE;
         w.open.bg_stroke = Stroke::NONE;
-        ui.horizontal_centered(f);
+        ui.horizontal_centered(|ui| f(ui, cx));
     });
+    cx.ed.look.over.push(r.response.rect);
 }
 fn button(ui: &mut Ui, cx: &mut Cx, id: &str, down: bool, icon: &str) {
     let Some(a) = action::find(id) else { return };
@@ -53,6 +55,9 @@ fn tools(ui: &mut Ui, cx: &mut Cx) {
     button(ui, cx, "tool.move", t == Tool::Move, icons::ARROWS_OUT_CARDINAL);
     button(ui, cx, "tool.rotate", t == Tool::Rotate, icons::ARROWS_CLOCKWISE);
     button(ui, cx, "tool.scale", t == Tool::Scale, icons::RESIZE);
+    button(ui, cx, "tool.brush", t == Tool::Brush, icons::PAINT_BRUSH_BROAD);
+    button(ui, cx, "tool.block", t == Tool::Block, icons::WALL);
+    button(ui, cx, "tool.measure", t == Tool::Measure, icons::RULER);
     let local = cx.ed.look.space == Space::Local;
     button(ui, cx, "tool.space", false, if local { icons::CUBE } else { icons::GLOBE });
 }

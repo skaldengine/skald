@@ -75,7 +75,7 @@ impl World {
             }
         }
     }
-    pub fn join(&mut self, j: &JointDesc) -> Result<()> {
+    pub fn join2(&mut self, j: &JointDesc) -> Result<()> {
         j.check()?;
         let id = |n: &str| self.find(n).with_context(|| format!("joint: there is no entity '{n}'"));
         let ids = [id(&j.a)?, if j.b.is_empty() { 0 } else { id(&j.b)? }];
@@ -113,7 +113,7 @@ impl World {
         self.step_pools(&mut p, dt);
         self.walk2(&mut p, dt);
         self.apart(&p);
-        self.fall(&mut p, dt);
+        self.fall2(&mut p, dt);
         self.flat = Some(p);
         self.triggers();
     }
@@ -183,7 +183,7 @@ impl World {
         }
     }
     /// Lose Körper fallen. Alles andere ist für sie eine Wand
-    fn fall(&mut self, p: &mut Plane, dt: f32) {
+    fn fall2(&mut self, p: &mut Plane, dt: f32) {
         for e in &mut self.entities {
             let (at, a) = (e.pos.truncate(), angle(e.rot));
             if let Some(b) = e.body2.as_mut().filter(|b| b.on && b.desc.kind != BodyKind::Trigger)
