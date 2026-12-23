@@ -23,10 +23,6 @@ struct SayOpts {
     vol: Option<f32>,
     pitch: Option<f32>,
     range: Option<f32>,
-    /// Der Ton läuft schon woanders, etwa als Stimme eines Gesprächs: nur die Lippen. Ohne Aufnahme bleiben sie still
-    sound: Option<bool>,
-    /// Dauer dieses Tons in Sekunden
-    time: Option<f32>,
     /// Ohne Aufnahme: so lange steht die Zeile, in Sekunden
     time: Option<f32>,
     /// false: nur die Lippen, den Klang spielt schon jemand anders
