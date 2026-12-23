@@ -1,6 +1,7 @@
 // Licht per Raytracing: weiche Schatten, indirektes Licht und Spiegelungen. Ein Strahl pro Pixel und Art,
 // den Rest erledigt das Entrauschen.
 #include "brdf.slang"
+#include "cloud_shade.slang"
 #include "common.slang"
 #include "ground_maps.slang"
 #include "math.slang"
@@ -50,7 +51,10 @@ void lighting(uint3 id: SV_DispatchThreadID) {
         float r = sqrt(u.x) * f->sun_radius, k = 2 * PI * u.y;
         // Blätter sind von beiden Seiten beleuchtet: Der Strahl beginnt auf der Seite der Sonne
         float3 so = abs(mt.w - LEAF) < .02 && dot(ng, f->sun_dir) < 0 ? p - ng * (.004 + dist * .0012) : o;
-        sun = shadowed(f, so, normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k)), .0005, 300, 1) ? 0 : 1;
+        // Unter einem berechneten Himmel werfen auch ferne Berge Schatten
+        float weit = (f->air->on & AIR_SKY) != 0 ? 7000 : 300;
+        float3 sd = normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k));
+        sun = shadowed(f, so, sd, .0005, weit, 1) ? 0 : cloud_shade(f, p);
     }
 
     float3 diff = 0, spec = 0;

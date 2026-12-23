@@ -1,6 +1,7 @@
 // Strahlen verfolgen und Treffer beleuchten. Genutzt von rt.slang (Licht) und water_light.slang (Spiegelbild im
 // Wasser).
 #pragma once
+#include "cloud_shade.slang"
 #include "common.slang"
 #include "lights.slang"
 #include "math.slang"
@@ -94,7 +95,7 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
     }
     float3 c = 0;
     float nl = dot(h.n, f->sun_dir);
-    if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1)) c += f->sun_color * nl / PI;
+    if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1)) c += f->sun_color * cloud_shade(f, h.pos) * nl / PI;
     Light l;
     float3 ld, e;
     float di;

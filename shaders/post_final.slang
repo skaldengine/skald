@@ -1,5 +1,6 @@
 // Letzter Schritt: Schärfe, Lichthof, Randabdunklung, Tonkurve, Farbstimmung und Korn.
 #pragma once
+#include "lens.slang"
 #include "math.slang"
 #include "noise.slang"
 #include "post_types.slang"
@@ -26,6 +27,8 @@ void final(uint3 id: SV_DispatchThreadID) {
     Frame* f = pc.f;
     int2 px = int2(id.xy);
     float2 uv = (float2(px) + .5) / pc.size;
+    float2 off = lens(f, uv, pc.size.x / pc.size.y);
+    if (any(off != 0)) px = clamp(int2((uv + off) * pc.size), int2(0), int2(pc.size) - 1);
     float ex = f->exposure * pc.expo[0];
     if (f->debug > 0) {
         RW[pc.dst][id.xy] = float4(sqrt(saturate(T2[pc.src].Load(int3(px, 0)).rgb)), 1);

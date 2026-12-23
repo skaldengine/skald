@@ -20,10 +20,12 @@ pub struct Quality {
     /// Erlaubter Geometriefehler in Pixeln
     pub lod: f32,
     pub sharpen: f32,
+    /// Feinheit von Wolken und Niederschlag, 0.4 bis 2
+    pub weather: f32,
 }
 impl Default for Quality {
     fn default() -> Self {
-        Self { scale: 0.67, gi: true, lod: 2.2, sharpen: 0.55 }
+        Self { scale: 0.67, gi: true, lod: 2.2, sharpen: 0.55, weather: 1.0 }
     }
 }
 
@@ -88,6 +90,7 @@ impl Renderer {
     pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, &v.water)?;
+        self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
         let mut cmd = self.gpu.begin()?;
         let image = match swap {
