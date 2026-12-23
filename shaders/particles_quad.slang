@@ -29,14 +29,18 @@ float3 light_at(Frame* f, float3 p) {
     }
     return c;
 }
-/// Licht aus dem Nebel: kennt den Schatten der Sonne und farbiges Glas. Im klarsten Wetter gibt es keinen
+/// Licht aus dem Nebel: kennt den Schatten der Sonne und farbiges Glas. Im klarsten Wetter gibt es keinen.
+/// Heller als ohne Schatten wird es nie: Nebel leuchtet gegen die Sonne auf, dichter Staub nicht. Ganz dunkel auch
+/// nicht, sonst verschwindet der Staub eines Einschlags in einer Höhle
 float3 lit(Frame* f, float4 pos, float3 p) {
+    float3 all = light_at(f, p);
     float3 u = float3(pos.xy / pos.w * .5 + .5, pow(saturate(pos.w / f->fog_far), 1 / 2.2));
     if (pos.w < f->fog_far && pos.w > 0) {
         float4 c = T3[pc.fog].SampleLevel(S_LINEAR, saturate(u), 0);
-        if (c.a > 3e-5) return c.rgb / c.a * 2.5;
+        float3 l = c.rgb / max(c.a, 3e-5) * 2.5;
+        if (c.a > 3e-5) return max(l * min(1, lum(all) / max(lum(l), 1e-6)), all * .3);
     }
-    return light_at(f, p);
+    return all;
 }
 V quad(Frame* f, float3 p, float3 vel, float size, float2 q, float stretch) {
     float3 v = f->cam - p;

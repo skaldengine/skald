@@ -70,7 +70,7 @@ def kapelle():
 
     pos, nrm, tri = sdf.mesh(f, (-X - 1, -0.6, -Z - 1), (X + 1, 10.4, Z + 1), 0.052)
     pos, nrm, tri, unten = _schnitt(pos, nrm, tri, 0.04)
-    schreiben("kapelle", [_teil("glas_mauer", pos, nrm, tri[~unten]), _teil("glas_boden", pos, nrm, tri[unten])])
+    schreiben("halle", [_teil("glas_mauer", pos, nrm, tri[~unten]), _teil("glas_boden", pos, nrm, tri[unten])])
 
 
 def _schnitt(pos, nrm, tri, y):
@@ -142,7 +142,7 @@ def grotte():
     # den Boden ragt und ihn verschattet, siehe mesh/ray.rs. Ein Splitter tief im Fels macht den Radius groß genug
     tief = np.array([[0, -14, -16.6], [0.1, -14, -16.6], [0, -14, -16.5]], F)
     oben = np.tile(np.array([0, 1, 0], F), (3, 1))
-    schreiben("grotte", [Part("glas_fels", pos, nrm, tri), Part("glas_fels", tief, oben, [[0, 2, 1]])])
+    schreiben("hoehle", [Part("glas_fels", pos, nrm, tri), Part("glas_fels", tief, oben, [[0, 2, 1]])])
 
 
 def tafel(name, mat, w, h, nx, ny, rund=False):
@@ -183,7 +183,7 @@ def moebel():
                 )
             )
     t.append(quader("glas_holz", (0, 0.23, 0), (0.92, 0.032, 0.045), 0.006))
-    schreiben("tisch", t)
+    schreiben("werktisch", t)
     # Boden der Kapelle, deckt die Naht zwischen Wand und Boden
     schreiben("kapellenboden", [quader("glas_boden", (0, -0.086, 0), (5.5, 0.10, 9.72))])
     # Sockel aus Stein für Kugel und Schmuck

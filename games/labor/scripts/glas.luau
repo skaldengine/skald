@@ -26,6 +26,8 @@ local function bleed()
 end
 
 function start()
+    -- Stands in the block of ice, whose collider would push it out
+    world:find("frozen").solid = false
     go(function()
         while true do
             wait(rand(1.5, 3.5))
