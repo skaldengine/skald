@@ -107,6 +107,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "ladder.width", "Ladder", Step(0.01, " m")),
     ("entity", "ladder.step", "Ladder", Step(0.01, " m")),
     ("entity", "ladder.first", "Ladder", Step(0.01, " m")),
+    ("entity", "ladder.round", "Ladder", Step(0.001, " m")),
     ("entity", "rope.length", "Rope", Step(0.01, " m")),
     ("entity", "rope.end", "Rope", Step(0.01, " m")),
     ("entity", "rope.radius", "Rope", Step(0.001, " m")),

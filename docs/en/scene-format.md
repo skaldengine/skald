@@ -159,7 +159,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
 | `effect` | – | Particles attached to the entity: `"torch"` or `{ name = "torch", pos = [0, 1.7, 0], scale = 1 }`, see [Effects](effects.md) |
 | `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
-| `ladder` | – | `{ height, width, step, first }`, see [ladders](traversal.md#ladders) |
+| `ladder` | – | `{ height, width, step, first, round }`, see [ladders](traversal.md#ladders) |
 | `rope` | – | `{ length, end, climb, radius }`, needs a `character` with `body`, see [ropes](traversal.md#ropes) |
 | `save` | false | For `world:spawn` in scripts: the thing belongs to a [saved game](saving.md). What stands in a scene file is remembered anyway. |
 
@@ -673,7 +673,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `model` | `""` | Empty means the character starts unarmed and a script attaches a weapon later |
 | `offset`, `rot`, `scale` | 0, 0, 1 | Position in the hand |
 | `second` | 0.115 | Where the left hand grips when a pose sets `two = 1`: metres along the weapon behind the right hand |
-| `fist` | 0.85 | How far the fingers close around the grip: 0.35 = loose, 1 = a fist. Only for hands with single finger bones |
+| `fist` | measured | How far the fingers close around the grip: 0.35 = loose, 1 = a fist. Without it they lie around the grip of the model, however thick it is. Only for hands with single finger bones |
 | `blade` | required | `[from, to, radius]`: the part that hits, along the weapon, in metres |
 
 The weapon becomes its own entity called `<entity name>_waffe`.

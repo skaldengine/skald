@@ -132,7 +132,14 @@ impl World {
             let Some(c) = self.get_mut(p.side[who].id).and_then(|e| e.char.as_mut()) else { continue };
             c.tie(
                 g.hand(),
-                on.then_some(Tie { what: Tied::Hand(g.hand()), to: p.side[other].id, bone, at: g.at, rot: None }),
+                on.then_some(Tie {
+                    what: Tied::Hand(g.hand()),
+                    to: p.side[other].id,
+                    bone,
+                    at: g.at,
+                    rot: None,
+                    bar: None,
+                }),
             );
         }
     }
@@ -165,7 +172,7 @@ impl super::super::Char {
     /// Hand an etwas legen, das sich bewegt, oder loslassen
     fn tie(&mut self, k: usize, t: Option<Tie>) {
         self.ties.retain(|t| t.what != Tied::Hand(k));
-        let to = t.map(|_| Reach { pos: Vec3::ZERO, rot: None, w: 1.0 });
+        let to = t.map(|_| Reach { w: 1.0, ..Default::default() });
         self.anim.motion().reach(k, to, 0.15);
         self.ties.extend(t);
     }

@@ -5,7 +5,7 @@ use super::{
     breath::Breath,
     clip::{Clip, EventDesc},
     cloth::{Drape, SheetSim},
-    far::Far,
+    far::{Far, Stand},
     hold::Hold,
     layers::Playing,
     legs::Step,
@@ -102,6 +102,8 @@ pub struct Animator {
     /// Wohin gezielt wird, Grad nach rechts und oben
     pub(super) aims: Vec2,
     pub(super) far: Option<Box<Far>>,
+    /// Wo sie im letzten Bild stand
+    pub(super) stand: Option<Stand>,
     pub warp: Option<Warp>,
     /// Nur für Figuren mit Knochenbewegungen
     pub motion: Option<Box<Motion>>,
@@ -164,6 +166,7 @@ impl Animator {
             aim: None,
             aims: Vec2::ZERO,
             far: None,
+            stand: None,
             warp: None,
             motion: None,
             lands: 0.0,
@@ -219,6 +222,11 @@ impl Animator {
             return self.solve_bones(i, dt, ground, probe);
         }
         let rig = self.rig.clone();
+        let mut own = None;
+        if let Some(h) = self.steer(rig.unit() * i.scale, dt).filter(|_| i.hold.is_none()) {
+            own = Some(Input { hold: Some(h), ..i.clone() });
+        }
+        let i = own.as_ref().unwrap_or(i);
         let leib = i.hold.filter(|h| !h.walks);
         let ry = leib.map_or_else(|| Quat::from_rotation_y(i.yaw.to_radians()), |h| h.body);
         let f = Frame { rig: &rig, i, dt, ground, probe, u: rig.unit() * i.scale, ry };
@@ -273,7 +281,7 @@ impl Animator {
         self.fresh = false;
         self.air = i.airborne;
         self.hang_rest(&f);
-        if !self.worn {
+        if !self.worn && !self.mixes() {
             self.write_skin(i.scale);
         }
     }
