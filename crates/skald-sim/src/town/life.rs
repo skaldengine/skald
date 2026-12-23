@@ -12,9 +12,12 @@ impl Town {
         let year = self.now.year.max(0.1);
         s.tables[PEOPLE].f_mut(AGE)[r] += 1.0 / year;
         let age = s.tables[PEOPLE].f(AGE)[r];
-        if dice.f(row) < (0.0006 + 0.09 * ((age - p.lives) / 7.0).exp()) / year
-            || self.famished(s, r, dice.then(1).f(row))
-        {
+        if self.famished(s, r, dice.then(1).f(row)) {
+            // Erst die Ursache, dann wie bei jedem anderen der Tod
+            self.tell(s, "starved", PEOPLE, r);
+            return self.die(s, r, "died");
+        }
+        if dice.f(row) < (0.0006 + 0.09 * ((age - p.lives) / 7.0).exp()) / year {
             return self.die(s, r, "died");
         }
         self.feel(s, r, age);
