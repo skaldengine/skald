@@ -24,7 +24,7 @@ pub fn find(root: &Workspace, game: &str, seconds: f32) -> Result<()> {
     }
     let one = |(at, g): (&SocketAddr, &skald_net::lan::Found)| {
         json!({
-            "name": g.info.name, "scene": g.info.scene, "players": g.info.players, "most": g.info.most,
+            "name": g.info.name, "tags": g.info.tags, "scene": g.info.scene, "players": g.info.players, "most": g.info.most,
             "locked": g.info.locked, "ping_ms": g.ping.map(|p| p.round()), "from_directory": g.far,
             "address": format!("{at}#{}", spell(&g.info.key)),
         })

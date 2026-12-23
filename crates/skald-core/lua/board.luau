@@ -5,6 +5,7 @@
 --       board.count(score.get("coins"), { at = "top right", icon = "star" })
 --   end
 local M = require("skald/motion")
+local panes = require("skald/panes")
 local B = {}
 B.style = {
     color = { 0.97, 0.97, 0.95, 1 },
@@ -17,7 +18,7 @@ B.style = {
     gap = 12,
 }
 local used, stamp = {}, -1
-local banner, note = {}, nil
+local banner, notes, pops = {}, {}, {}
 
 local function fade(c, a) return { c[1], c[2], c[3], (c[4] or 1) * a } end
 -- Linke obere Ecke für etwas mit dieser Größe
@@ -166,8 +167,35 @@ function B.banner(t, secs, o)
     o = o or {}
     banner[o.view or 0] = { text = t, small = o.small, color = o.color, t = 0, secs = secs or 2, view = o.view }
 end
--- Kurze Mitteilung unten in der Mitte
-function B.note(t, secs) note = { text = t, t = 0, secs = secs or 3 } end
+-- Kurze Mitteilung unten in der Mitte. Auf einem geteilten Bildschirm in jedem Bild oder nur in `view`
+function B.note(t, secs, view) notes[view or 0] = { text = t, t = 0, secs = secs or 3, view = view } end
+-- Zahl oder Wort, das von einem Ort der Welt aufsteigt: Schaden, Punkte, was jemand bekommt. o: color, size, secs
+function B.pop(pos, t, o)
+    o = o or {}
+    -- Was zugleich am selben Ort steht, rückt höher
+    local over = 0
+    for _, p in pops do
+        if p.t < 0.3 and vector.magnitude(p.pos - pos) < 0.4 then over += 1 end
+    end
+    table.insert(pops, { pos = pos, text = tostring(t), t = 0, o = o, secs = o.secs or 1.1, over = over })
+end
+local function show_pops()
+    for i = #pops, 1, -1 do
+        pops[i].t += M.dt
+        if pops[i].t > pops[i].secs then table.remove(pops, i) end
+    end
+    if #pops == 0 then return end
+    panes.each(function(v)
+        for _, p in pops do
+            local x, y, seen = ui:project(p.pos, v.n)
+            if not seen then continue end
+            local k = p.t / p.secs
+            local size = (p.o.size or 30) * math.max(v.h / 1080, 0.7) * (1 + 0.5 * math.max(1 - p.t / 0.12, 0))
+            local up = (1 - (1 - k) ^ 3) * 54 + p.over * size * 1.1
+            text(x, y - up, p.text, size, 0.5, p.o.color or B.style.color, math.min((1 - k) * 3, 1))
+        end
+    end)
+end
 
 local function show_banner(key, b)
     b.t += M.dt
@@ -192,20 +220,24 @@ local function show_banner(key, b)
     ui:pop()
 end
 on_draw(function()
+    show_pops()
     for key, b in table.clone(banner) do
         show_banner(key, b)
     end
-    if not note then return end
-    note.t += M.dt
-    if note.t > note.secs then
-        note = nil
-        return
+    for key, n in table.clone(notes) do
+        n.t += M.dt
+        if n.t > n.secs then notes[key] = nil end
     end
-    local k = smooth(math.min(note.t / 0.2, (note.secs - note.t) / 0.4))
-    local w = ui:measure(note.text, 22) + 44
-    local x, y = (ui.width - w) / 2, 930 - 8 * k
-    ui:rect(x, y, w, 46, fade(B.style.back, k), 23, 4)
-    text(ui.width / 2, y + 23, note.text, 22, 0.5, B.style.color, k)
+    panes.each(function(v)
+        -- Was nur einen angeht, steht vor dem, was alle lesen
+        local n = notes[v.n] or notes[0]
+        if not n then return end
+        local k = smooth(math.min(n.t / 0.2, (n.secs - n.t) / 0.4))
+        local w = ui:measure(n.text, 22) + 44
+        local x, y = v.x + v.w / 2, v.y + v.h - 150 * math.max(v.h / 1080, 0.7) - 8 * k
+        ui:rect(x - w / 2, y, w, 46, fade(B.style.back, k), 23, 4)
+        text(x, y + 23, n.text, 22, 0.5, B.style.color, k)
+    end)
 end, 15)
 
 return B

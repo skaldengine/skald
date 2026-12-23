@@ -44,6 +44,9 @@ glass = { color = [0.36, 0.74, 0.88], depth = 1.5, ior = 1.31, flaws = 0.62, fla
 # ---------------- Panes
 [glas_scheibe]                            # old window glass
 glass = { color = [0.86, 0.94, 0.88], thin = 0.004, wavy = 0.05, wave_size = 0.22, dirt = 0.30, scratches = 0.2 }
+[glas_kante]                              # broken edge of a pane: the glass seen lengthwise
+a = { set = "", tint = [0.24, 0.46, 0.38], rough = 0.12, detail = 0 }
+wear = 0
 [glas_milch]
 glass = { color = [0.90, 0.95, 0.95], thin = 0.004, rough = 0.55, haze = 0.25 }
 [glas_fenster0]
@@ -91,10 +94,10 @@ wear = 0.5
 [glas_kork]
 a = { set = "wood", size = 0.05, tint = [1.1, 0.82, 0.55], rough = 1.1 }
 [glas_messing]
-a = { set = "augen_stone", size = 0.3, tint = [4.6, 3.1, 1.25], rough = 0.42, metal = 1.0, bump = 0.25 }
+a = { set = "animation_bronze", size = 0.5, tint = [2.4, 2.6, 2.2], bump = 0.5 }
 wear = 0.4
 [glas_eisen]
-a = { set = "augen_stone", size = 0.2, tint = [0.9, 0.86, 0.86], rough = 0.6, metal = 0.8, bump = 0.6 }
+a = { set = "animation_eisen", size = 0.4, tint = [1.6, 1.6, 1.6], bump = 0.8 }
 [glas_papier]
 a = { set = "augen_stone", size = 0.3, tint = [3.4, 3.0, 2.3], rough = 1.0, bump = 0.2 }
 [glas_leder]
@@ -107,7 +110,7 @@ a = { set = "cloth", size = 0.05, tint = [0.05, 0.04, 0.03] }
 [glas_kaefer]
 a = { set = "augen_stone", size = 0.05, tint = [0.16, 0.10, 0.07], rough = 0.35, bump = 0.2 }
 [glas_klinge]
-a = { set = "augen_stone", size = 0.4, tint = [2.4, 2.4, 2.45], rough = 0.35, metal = 1.0, bump = 0.3 }
+a = { set = "animation_steel", size = 0.4, bump = 0.5 }
 wear = 0.8
 
 # ---------------- Decals. Textures: python art/labor/glas.py aufkleber
@@ -162,7 +165,8 @@ wear = 0.6
 a = { set = "augen_stone", size = 0.4, tint = [0.12, 0.12, 0.14], rough = 0.30, bump = 0.10 }
 wear = 0.4
 [glas_chrom]
-a = { set = "augen_stone", size = 0.4, tint = [4.0, 4.0, 3.9], rough = 0.12, metal = 1.0, bump = 0.05 }
+a = { set = "", tint = [0.58, 0.58, 0.57], rough = 0.08 }
+wear = 0.2
 [glas_farn]
 a = { set = "geometrie_fern_02", uv = true, tint = [0.80, 0.92, 0.75], metal = 0 }
 wear = 0

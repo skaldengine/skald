@@ -1,0 +1,42 @@
+# Lab scene "stoffe_tuch": cloth and fields. Pictures come from `skald material`, the commands stand in
+# art/labor/stoffe/tuch.py. Keys: skald docs fabric
+[stoffe_wolle]                          # only threads, no texture. The folds of these cloths are modelled: little drape
+fabric = { color = [0.13, 0.055, 0.045], fuzz = 0.7, soft = 0.85, drape = 0.1, weave = "twill" }
+two_sided = true
+[stoffe_leinen]
+fabric = { color = [0.52, 0.47, 0.38], fuzz = 0.3, soft = 0.5, drape = 0.1, thread = 0.001 }
+two_sided = true
+[stoffe_samt]
+fabric = { color = [0.020, 0.045, 0.110], sheen = [0.22, 0.34, 0.62], fuzz = 1, soft = 0.9, drape = 0.1, weave = "none" }
+two_sided = true
+[stoffe_seide]
+fabric = { color = [0.42, 0.30, 0.10], fuzz = 0.15, soft = 0.1, drape = 0.1, weave = "satin", thread = 0.0005 }
+two_sided = true
+[stoffe_strick]                         # threads from the texture, light from here
+a = { set = "stoffe_strick", size = 0.24, detail = 0 }
+fabric = { fuzz = 0.7, soft = 0.8, drape = 0.1 }
+two_sided = true
+[stoffe_wolle_alt]                      # the same red with `cloth` alone, to compare
+a = { set = "stoffe_strick", size = 0.24, detail = 0, tint = [0.29, 0.15, 0.20], bump = 0.2 }
+cloth = true
+two_sided = true
+# Bolts are smooth cylinders: every fold comes from `drape`
+[stoffe_ballen_rot]
+fabric = { color = [0.30, 0.030, 0.025], fuzz = 0.5, soft = 0.7, drape = 0.9 }
+[stoffe_ballen_gruen]
+fabric = { color = [0.045, 0.110, 0.060], fuzz = 0.5, soft = 0.7, drape = 0.4 }
+[stoffe_ballen_grau]
+fabric = { color = [0.22, 0.21, 0.20], fuzz = 0.5, soft = 0.7, drape = 0 }
+
+[stoffe_furchen]
+a = { set = "stoffe_furchen", size = 3.0, hex = 0, relief = 0.14 }
+wear = 0
+[stoffe_aehren]
+a = { set = "stoffe_aehren", size = 1.5, hex = 0, relief = 0.16 }
+wear = 0
+[stoffe_saat]
+a = { set = "stoffe_saat", size = 1.6, hex = 0, relief = 0.09 }
+wear = 0
+[stoffe_stoppeln]
+a = { set = "stoffe_stoppeln", size = 1.5, hex = 0, relief = 0.08 }
+wear = 0

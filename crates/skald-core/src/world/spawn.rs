@@ -20,7 +20,7 @@ impl World {
         // Nichts Halbes stehen lassen
         self.furnish(id, d).inspect_err(|_| self.remove(id))?;
         self.remember_spawned(id, d);
-        if let Some(b) = &mut self.births {
+        if let Some(b) = &mut self.others.births {
             b.push((id, Box::new(d.clone())));
         }
         Ok(id)
@@ -28,9 +28,9 @@ impl World {
     /// Dem neuen, letzten Ding alles geben, was die Beschreibung verlangt
     fn furnish(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
         let i = self.entities.len() - 1;
-        if !d.paint.is_empty() {
+        if !d.paint.is_empty() || !d.shade.is_empty() {
             self.check_paint(d)?;
-            self.entities[i].paint = Some(Arc::new(d.paint.clone()));
+            self.entities[i].paint = (!d.paint.is_empty()).then(|| Arc::new(d.paint.clone()));
         }
         let at = if d.name.is_empty() { &d.model } else { &d.name };
         channels(&d.channels, at)?;
@@ -96,6 +96,7 @@ impl World {
             dirt: 0.0,
             dirt_color: crate::scene::MUD,
             paint: None,
+            shade: None,
             variation: 0.5,
             dissolve: 0.0,
             visible: true,
@@ -136,7 +137,7 @@ impl World {
         self.get_mut(id).unwrap().paint = (!paint.is_empty()).then(|| Arc::new(paint));
         Ok(())
     }
-    /// Gibt es die Materialien, die `paint` tauscht?
+    /// Gibt es die Materialien, die `paint` tauscht, und die Werte aus `shade`?
     pub(super) fn check_paint(&self, d: &EntityDesc) -> Result<()> {
         let of_char = d.character.as_ref().and_then(|c| self.chars.get(c)).map(|k| &k.desc.model);
         let model = of_char.filter(|_| d.model.is_empty()).unwrap_or(&d.model);
@@ -149,7 +150,7 @@ impl World {
             );
             ensure!(self.materials.contains(to), "paint: material '{to}' is missing in materials.toml");
         }
-        Ok(())
+        self.check_shade(model, Some(&d.paint), &d.shade)
     }
     /// Aus dem Ding eine Figur machen, mit ihrer Waffe in der Hand
     fn embody(&mut self, i: usize, n: &str, d: &EntityDesc) -> Result<()> {
@@ -202,6 +203,7 @@ impl Entity {
         (self.snow, self.glow, self.tint) = (d.snow, d.glow, d.tint);
         (self.dirt, self.dirt_color) = (d.dirt, d.dirt_color);
         (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
+        self.shade = (!d.shade.is_empty()).then(|| Arc::new(d.shade.clone()));
         self.tags = d.tags.clone();
         self.breaks = d.breaks;
         (self.light, self.fire) = (d.light.clone(), d.fire);
@@ -218,6 +220,8 @@ impl Char {
         let hurt = desc.hurt.iter().map(|s| Ok((bone(&s.0)?, bone(&s.1)?, s.2))).collect::<Result<_>>()?;
         let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
         anim.dress(&desc.cloth);
+        anim.hang(&desc.spring);
+        anim.breath.deep = desc.breath;
         if let Some(m) = &moves {
             anim.set_source(Some(m.start()), 0.0);
             anim.motion().shape(m.body);
@@ -257,6 +261,7 @@ impl Char {
             slip: Vec3::ZERO,
             hurt,
             doll: None,
+            slack: vec![],
             face: face.map(|k| Box::new(crate::face::Face::new(k, |n| rig.bone(n)))),
             desc,
         })

@@ -114,10 +114,10 @@ impl Plot {
         let ids = &self.ids;
         std::mem::take(&mut self.born).into_iter().filter_map(|(id, k)| Some((*ids.get(&id)?, k))).collect()
     }
-    /// Der Reihe nach: In dieser Folge gehen sie auch wieder, und die Physik rechnet danach in jedem Lauf gleich
-    pub fn ids(self) -> Vec<u32> {
-        let mut all: Vec<u32> = self.ids.into_values().collect();
-        all.sort_unstable();
+    /// Neue und alte Nummern, nach den alten geordnet
+    pub fn ids(self) -> Vec<(u32, u32)> {
+        let mut all: Vec<_> = self.ids.into_iter().map(|(old, new)| (new, old)).collect();
+        all.sort_unstable_by_key(|i| i.1);
         all
     }
 }

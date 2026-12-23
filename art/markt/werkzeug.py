@@ -1,10 +1,9 @@
 """Bausteine: viele kleine Formen, krumme Stangen, Stricke, Tischbohlen"""
 
 import numpy as np
-
-from arena import hsh
 from dorf import N9, ab, maser
 from sdf import F, V, look, noise, seg, st
+from werkstoff import hsh
 
 
 def viele(p, L, nah=0.35, start=9.0):

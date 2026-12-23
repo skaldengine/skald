@@ -5,6 +5,7 @@ use super::{
     hints::Hint,
     pick, points, ramp,
     schema::Field,
+    shade,
     slide::{Slide, trim},
     text, thing,
 };
@@ -38,6 +39,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
             choice(ui, c, now, same)
         }
         _ if f.path == "paint" || f.path.ends_with(".paint") => pick::paint(ui, cx, items, first).map(Change::All),
+        (Hint::Shader, _) => shade::name(ui, cx, first.as_str().unwrap_or_default(), same),
+        (Hint::Values, _) => shade::of_material(ui, cx, items, first),
+        (Hint::Shade, _) => shade::of_thing(ui, cx, items, first),
         (Hint::Words, _) => words(ui, first, same),
         (Hint::Points(names), _) => points::ui(ui, first, names, same),
         (Hint::Curve(names, start), _) => curve::ui(ui, first, names, start, same),
@@ -220,7 +224,7 @@ fn color(ui: &mut Ui, v: &Value, same: bool, strength: bool) -> Option<Change> {
     }
     ((c, a) != old).then_some(Change::All(Value::Array(out)))
 }
-fn choice(ui: &mut Ui, all: &[&str], now: &str, same: bool) -> Option<Change> {
+pub fn choice(ui: &mut Ui, all: &[&str], now: &str, same: bool) -> Option<Change> {
     let mut out = None;
     let word = |c: &str| if c.is_empty() { "none".to_string() } else { c.to_string() };
     let w = ui.available_width();

@@ -15,15 +15,17 @@ NAV = [
     ("Begin", ["getting-started", "kinds-of-games", "agents", "seeing", "cli", "from-unity", "from-unreal"]),
     ("Make a game", [
         "building-blocks", "editor", "scene-format", "2d", "land", "lights", "picture", "effects", "scripting",
-        "physics", "sound", "materials", "transparency", "weather", "cutscenes", "packages", "settings", "testing",
-        "playtest", "shipping",
+        "physics", "sound", "materials", "shaders", "transparency", "importing", "weather", "cutscenes", "packages",
+        "settings", "testing", "playtest", "shipping",
     ]),
-    ("Bring it to life", ["ai", "simulation", "traversal", "animation", "motion", "moves", "beasts", "faces"]),
+    ("Bring it to life", [
+        "ai", "simulation", "traversal", "own-characters", "animation", "motion", "moves", "beasts", "faces",
+    ]),
     ("Competitive games", ["weapons", "abilities", "matches"]),
     ("Drive", ["cars", "racing"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
     ("Play together", ["networking"]),
-    ("Understand", ["architecture", "performance", "upscaling", "graphics-cards", "limitations"]),
+    ("Understand", ["architecture", "performance", "upscaling", "calm", "graphics-cards", "limitations"]),
     ("Examples", ["demos"]),
 ]
 
@@ -64,7 +66,7 @@ def build(out, media):
     if out.exists():
         shutil.rmtree(out)
     (out / "docs").mkdir(parents=True)
-    for d in ["fonts", "style.css", "home.css", "site.js", "icon.svg", "logo.svg", "raven.svg", "llms.txt"]:
+    for d in ["fonts", "style.css", "home.css", "site.js", "reel.js", "icon.svg", "logo.svg", "raven.svg", "llms.txt"]:
         (shutil.copytree if (site / d).is_dir() else shutil.copy)(site / d, out / d)
     if media.exists():
         shutil.copytree(media, out / "media")
@@ -148,7 +150,7 @@ def build(out, media):
     )
     # Innermost conditions first
     rx = re.compile(
-        r"\{\{if ([\w.]+)\}\}((?:(?!\{\{(?:if|else|end)).)*)(?:\{\{else\}\}((?:(?!\{\{(?:if|end)).)*))?\{\{end\}\}",
+        r"\{\{if ([\w.-]+)\}\}((?:(?!\{\{(?:if|else|end)).)*)(?:\{\{else\}\}((?:(?!\{\{(?:if|end)).)*))?\{\{end\}\}",
         re.S,
     )
     while rx.search(t):

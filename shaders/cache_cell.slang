@@ -80,8 +80,15 @@ uint cache_claim(Frame* f, CacheKey k, float3 n) {
 /// Jemand fragt nach dieser Stelle: Sie bleibt am Leben, und mal um mal wandert der gemessene Punkt durch die Zelle
 void cache_touch(Frame* f, uint s, CacheKey k, float3 n, float r) {
     Indirect* g = f->indirect;
-    if (g->seen[s] == f->number) return;
+    uint age = f->number - g->seen[s];
+    if (age == 0) return;
     g->seen[s] = f->number;
+    // Solange niemand fragte, hat auch niemand gemessen: Je länger, desto weniger zählt das alte Licht gegen neues
+    if (age > 8) {
+        float4 c = cache_light(g, s);
+        float most = clamp(240.0 / age, 4, 64);
+        if (c.a > most) g->cells[s].light = cache_pack(c.rgb, most);
+    }
     if (r > .25) return;
     g->cells[s].in_ = cache_spot(k.in_);
     g->cells[s].normal = pack_n(n);

@@ -1,5 +1,6 @@
 //! Den Stand aller Körper festhalten und zurückholen, damit ein Spiel ein paar Schritte zurückspulen kann.
 use super::{Contact, Moved, Phys, cart::Cart, flesh::Flesh, hull::Hull, joint};
+use crate::apace::{CROWD, Later, both};
 use rapier3d::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
@@ -7,11 +8,7 @@ use std::collections::{BTreeMap, HashMap};
 /// der Modelle, die sich nie ändern, und was Wasser und Wege noch neu abtasten müssen: Beide spulen nicht mit zurück.
 #[derive(Clone)]
 pub struct Kept {
-    islands: IslandManager,
-    broad: BroadPhaseBvh,
-    narrow: NarrowPhase,
-    all: RigidBodySet,
-    shapes: ColliderSet,
+    heavy: Later<Heavy>,
     joints: ImpulseJointSet,
     chains: MultibodyJointSet,
     soft: SoftBodySet,
@@ -34,15 +31,42 @@ pub struct Kept {
     span: f32,
     gravity: glam::Vec3,
 }
+/// Was mit der Zahl der Körper wächst: etwa 4 kB je Körper
+struct Heavy {
+    islands: IslandManager,
+    broad: BroadPhaseBvh,
+    narrow: NarrowPhase,
+    all: RigidBodySet,
+    shapes: ColliderSet,
+}
+impl Heavy {
+    fn of(
+        islands: &IslandManager,
+        broad: &BroadPhaseBvh,
+        narrow: &NarrowPhase,
+        all: &RigidBodySet,
+        shapes: &ColliderSet,
+    ) -> Self {
+        let many = all.len() > CROWD;
+        let index = || (islands.clone(), broad.clone());
+        let ((narrow, all), (shapes, (islands, broad))) =
+            both(many, || both(many, || narrow.clone(), || all.clone()), || both(many, || shapes.clone(), index));
+        Self { islands, broad, narrow, all, shapes }
+    }
+}
+impl Clone for Heavy {
+    fn clone(&self) -> Self {
+        Self::of(&self.islands, &self.broad, &self.narrow, &self.all, &self.shapes)
+    }
+}
 impl Phys {
     pub fn keep(&self) -> Kept {
         let w = &self.w;
         Kept {
-            islands: w.islands.clone(),
-            broad: w.broad_phase.clone(),
-            narrow: w.narrow_phase.clone(),
-            all: w.bodies.clone(),
-            shapes: w.colliders.clone(),
+            heavy: Later::new(
+                w.bodies.len() > CROWD,
+                Heavy::of(&w.islands, &w.broad_phase, &w.narrow_phase, &w.bodies, &w.colliders),
+            ),
             joints: w.impulse_joints.clone(),
             chains: w.multibody_joints.clone(),
             soft: w.soft_bodies.clone(),
@@ -69,8 +93,13 @@ impl Phys {
     /// Zurück zu einem gemerkten Stand. Er bleibt erhalten und lässt sich mehrmals holen
     pub fn go_back(&mut self, k: &Kept) {
         let (k, w) = (k.clone(), &mut self.w);
-        (w.islands, w.broad_phase, w.narrow_phase) = (k.islands, k.broad, k.narrow);
-        (w.bodies, w.colliders, w.soft_bodies) = (k.all, k.shapes, k.soft);
+        let mut h = k.heavy;
+        std::mem::swap(&mut w.islands, &mut h.islands);
+        std::mem::swap(&mut w.broad_phase, &mut h.broad);
+        std::mem::swap(&mut w.narrow_phase, &mut h.narrow);
+        std::mem::swap(&mut w.bodies, &mut h.all);
+        std::mem::swap(&mut w.colliders, &mut h.shapes);
+        w.soft_bodies = k.soft;
         (w.impulse_joints, w.multibody_joints) = (k.joints, k.chains);
         (self.bodies, self.fixed, self.soil, self.hulls) = (k.bodies, k.fixed, k.soil, k.hulls);
         (self.adrift, self.joints, self.apart, self.carts) = (k.adrift, k.ties, k.apart, k.carts);

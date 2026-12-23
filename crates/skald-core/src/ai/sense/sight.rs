@@ -1,6 +1,9 @@
 //! Sehen: Sichtfeld, Entfernung, Licht, Deckung nach Körperteilen. Jeder schaut zehnmal in der Sekunde, reihum.
 use super::{SenseDesc, Senses, Track};
-use crate::world::{CHAR, Entity, Look, World};
+use crate::{
+    phys::Sight,
+    world::{CHAR, Entity, Look, World},
+};
 use glam::Vec3;
 
 /// Alle so vielen Bilder ist einer an der Reihe
@@ -13,6 +16,17 @@ pub(super) fn head(e: &Entity) -> Vec3 {
     let c = e.char.as_ref();
     let bone = c.and_then(|c| c.anim.bone_pos("head")).filter(|p| p.distance(e.pos) < 4.0 * e.scale.y);
     bone.unwrap_or(e.pos + Vec3::Y * c.map_or(0.5, |c| c.desc.height * e.scale.y * 0.92))
+}
+/// Höchstens so weit ist sein Kopf von seinen Füßen weg, ohne nachzusehen
+pub(super) fn tall(e: &Entity) -> f32 {
+    e.char.as_ref().map_or(0.5, |c| (c.desc.height * 0.92).max(4.0) * e.scale.y.abs())
+}
+/// Jemand, den andere sehen könnten
+struct Mark {
+    id: u32,
+    pos: Vec3,
+    tall: f32,
+    team: usize,
 }
 /// Wohin jemand schaut. Der Kopf dreht sich höchstens 70 Grad aus der Laufrichtung. Ein Ding schaut nach vorn.
 fn gaze(w: &World, e: &Entity) -> Vec3 {
@@ -29,32 +43,50 @@ fn gaze(w: &World, e: &Entity) -> Vec3 {
     if to.dot(ahead) > 0.34 { to } else { (to + ahead * 1.5).normalize_or(ahead) }
 }
 impl Senses {
+    /// Wer an der Reihe ist, sieht sich alle an, die er nicht mag und die nah genug sind
     pub(super) fn watch(&mut self, w: &World, frame: u32) {
         let dt = w.dt * TURNS as f32;
         let seers: Vec<u32> = self.list.keys().copied().filter(|id| (frame + id).is_multiple_of(TURNS)).collect();
-        let marks: Vec<u32> = w.entities.of(CHAR).filter(|e| e.visible).map(|e| e.id).collect();
-        for id in seers {
-            let d = self.list[&id].clone();
-            for of in marks.iter().filter(|m| **m != id) {
-                if self.hostile(id, *of) {
-                    self.see(w, &d, id, *of, dt);
+        if seers.is_empty() {
+            return;
+        }
+        // Mannschaften als Nummern: In einer Schlacht fragt jeder nach jedem
+        let mut teams: Vec<String> = vec![];
+        let mut number = |t: &str| {
+            teams.iter().position(|x| x == t).unwrap_or_else(|| {
+                teams.push(t.into());
+                teams.len() - 1
+            })
+        };
+        let mark = |e: &Entity| Mark { id: e.id, pos: e.pos, tall: tall(e), team: number(self.team(e.id)) };
+        let marks: Vec<Mark> = w.entities.of(CHAR).filter(|e| e.visible).map(mark).collect();
+        let sides: Vec<usize> = seers.iter().map(|id| number(self.team(*id))).collect();
+        let n = teams.len();
+        let foes: Vec<bool> = (0..n * n).map(|k| self.foes(&teams[k / n], &teams[k % n])).collect();
+        for (id, side) in seers.into_iter().zip(sides) {
+            let Some(a) = w.get(id) else { continue };
+            let foe = |m: &Mark| m.id != id && foes[side * n + m.team];
+            // Erst einmal sieht er keinen mehr
+            for ((_, of), t) in self.tracks.range_mut((id, 0)..=(id, u32::MAX)) {
+                if marks.binary_search_by_key(of, |m| m.id).ok().is_none_or(|k| foe(&marks[k])) {
+                    (t.seen, t.part) = (false, 0.0);
                 }
+            }
+            let (d, eye) = (self.list[&id].clone(), head(a));
+            for m in marks.iter().filter(|m| m.pos.distance(eye) - m.tall <= d.range * 1.4 && foe(m)) {
+                self.see(w, &d, (a, eye), m.id, dt);
             }
         }
     }
-    fn see(&mut self, w: &World, d: &SenseDesc, id: u32, of: u32, dt: f32) {
-        let (Some(a), Some(b)) = (w.get(id), w.get(of)) else { return };
+    /// `a`: wer schaut und wo seine Augen sind
+    fn see(&mut self, w: &World, d: &SenseDesc, (a, eye): (&Entity, Vec3), of: u32, dt: f32) {
+        let (id, Some(b)) = (a.id, w.get(of)) else { return };
         let known = self.tracks.get(&(id, of)).map_or(0, |t| t.level) == 2;
-        let (eye, top) = (head(a), head(b));
+        let top = head(b);
         let (to, far) = (top - eye, top.distance(eye));
         let reach = if known { d.range * 1.4 } else { d.range };
-        let blind = |s: &mut Self| {
-            if let Some(t) = s.tracks.get_mut(&(id, of)) {
-                (t.seen, t.part) = (false, 0.0);
-            }
-        };
         if far > reach {
-            return blind(self);
+            return;
         }
         let look = gaze(w, a);
         let off = look.angle_between(to.with_y(0.0).normalize_or(look)).to_degrees();
@@ -68,11 +100,13 @@ impl Senses {
         }
         let hide = self.profile(of).visible;
         if cone <= 0.0 || hide <= 0.0 {
-            return blind(self);
+            return;
         }
-        let part = self.parts(w, eye, b.pos, top);
+        // Ein Fahrzeug verdeckt weder dem den Blick, der darin sitzt, noch ihn selbst
+        let inside = [a, b].map(|e| e.char.as_ref().and_then(|c| c.mount).filter(|m| m.chair.is_some()).map(|m| m.on));
+        let part = self.parts(w, eye, b.pos, top, inside);
         if part <= 0.0 {
-            return blind(self);
+            return;
         }
         let chest = b.pos.lerp(top, 0.75);
         let light = self.lamps.at(w, chest, Some(of));
@@ -92,7 +126,7 @@ impl Senses {
             level: 0,
         };
         if near <= 0.0 && far > d.close {
-            return blind(self);
+            return;
         }
         let motion = 0.65 + (speed / 4.0).min(0.9);
         let rate = 3.2 * near.max(0.25).powf(1.3) * cone * part.sqrt() * motion * hide * d.quick;
@@ -103,20 +137,39 @@ impl Senses {
         t.vel = b.char.as_ref().map_or(Vec3::ZERO, |c| c.vel);
     }
     /// Sichtbarer Anteil des Körpers
-    fn parts(&mut self, w: &World, eye: Vec3, foot: Vec3, top: Vec3) -> f32 {
+    fn parts(&mut self, w: &World, eye: Vec3, foot: Vec3, top: Vec3, inside: [Option<u32>; 2]) -> f32 {
         let mut sum = 0.0;
         for (h, weight) in PARTS {
             let p = foot.lerp(top, h);
             self.rays += 1;
-            if clear(w, eye, p) {
+            if past(w, eye, p, inside) {
                 sum += weight;
             }
         }
         sum
     }
 }
-/// Freie Sicht zwischen zwei Orten?
+/// Durch so viele Scheiben hintereinander schaut noch jemand
+const PANES: usize = 4;
+
+/// Freie Sicht zwischen zwei Orten? Klares Glas stört nicht
 pub fn clear(w: &World, a: Vec3, b: Vec3) -> bool {
+    past(w, a, b, [None; 2])
+}
+/// Dasselbe an den Dingen `open` vorbei
+fn past(w: &World, a: Vec3, b: Vec3, open: [Option<u32>; 2]) -> bool {
+    let (d, mut at, mut s) = (b - a, a, Sight::default());
+    for _ in 0..=PANES {
+        let Some(h) = w.phys.look(at, d, at.distance(b) - 0.05, w.height.as_deref(), &s) else { return true };
+        if !w.is_clear(h.entity) && !open.contains(&Some(h.entity)) {
+            return false;
+        }
+        (at, s.ignore) = (h.pos, h.entity);
+    }
+    false
+}
+/// Liegt nichts dazwischen, auch kein Glas? Für alles, was man hört
+pub(super) fn open(w: &World, a: Vec3, b: Vec3) -> bool {
     let d = b - a;
     w.phys.ray(a, d, d.length() - 0.05, w.height.as_deref()).is_none()
 }

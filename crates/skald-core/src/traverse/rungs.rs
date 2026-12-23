@@ -1,12 +1,11 @@
 //! Leitern: Hände und Füße gehen im Kreuzgang von Sprosse zu Sprosse.
 use super::{
     Ask, Go,
-    ctx::{Ctx, Me, damp, level, stand, yaw_of},
+    ctx::{Ctx, FLING, Me, damp, level, stand, yaw_of},
     limb::{FOOT, LEFT, Limbs, RIGHT},
     way::{Then, Way, flat_grip, sole_grip},
 };
-use crate::anim::Grip;
-use crate::world::CLIMB;
+use crate::{anim::Grip, phys::Moved, world::CLIMB};
 use glam::{Quat, Vec3};
 use skald_scene::LadderDesc;
 
@@ -25,10 +24,14 @@ pub struct Rungs {
     pub t: f32,
     /// Sprosse, an der jedes Glied ist
     at: [i32; 4],
+    /// Lage der Leiter im letzten Bild, und ihr Tempo: Sie kann an etwas Fahrendem hängen
+    was: Option<(Vec3, Quat)>,
+    pub ride: Vec3,
 }
 /// Lage einer Leiter in der Welt
 struct Place {
     base: Vec3,
+    rot: Quat,
     up: Vec3,
     n: Vec3,
     d: LadderDesc,
@@ -41,7 +44,7 @@ impl Place {
             *v *= e.scale.y;
         }
         d.width *= e.scale.x;
-        Some(Self { base: e.pos, up: e.rot * Vec3::Y, n: e.rot * Vec3::NEG_Z, d })
+        Some(Self { base: e.pos, rot: e.rot, up: e.rot * Vec3::Y, n: e.rot * Vec3::NEG_Z, d })
     }
     fn right(&self) -> Vec3 {
         self.up.cross(self.n)
@@ -64,7 +67,10 @@ fn all<'a>(cx: &'a Ctx) -> impl Iterator<Item = (u32, Place)> + 'a {
 
 impl Rungs {
     pub fn at(id: u32, h: f32, cx: &Ctx) -> Option<Self> {
-        Place::of(id, cx).map(|_| Self { id, h, v: 0.0, t: 0.0, at: [-9; 4] })
+        Place::of(id, cx).map(|_| Self::new(id, h))
+    }
+    fn new(id: u32, h: f32) -> Self {
+        Self { id, h, v: 0.0, t: 0.0, at: [-9; 4], was: None, ride: Vec3::ZERO }
     }
     /// Eine Leiter, in die sie gerade hineinläuft oder -springt
     pub fn near(me: &Me, dir: Vec3, jump: bool, cx: &Ctx) -> Option<Self> {
@@ -77,7 +83,7 @@ impl Rungs {
             let low = if jump { -1.3 } else { -0.4 } * s;
             let fits = (-0.05..reach).contains(&off) && side.abs() < 0.42 * s && h > low && h < p.d.height - 0.8 * s;
             let lies = p.up.y > 0.35 && level(p.n).normalize_or_zero().dot(dir) < -0.5;
-            (fits && lies).then(|| Self { id, h: h.max(0.0), v: 0.0, t: 0.0, at: [-9; 4] })
+            (fits && lies).then(|| Self::new(id, h.max(0.0)))
         })
     }
     /// Oben an der Leiter: umdrehen und hinuntersteigen
@@ -109,6 +115,7 @@ impl Rungs {
         let (s, dt) = (cx.s, cx.dt);
         let Some(p) = Place::of(self.id, cx) else { return (Quat::IDENTITY, Some(Go::Fall(Vec3::ZERO))) };
         self.t += dt;
+        self.follow(&p, me, limbs, cx);
         let fast = if ask.fast { 1.55 } else { 1.0 };
         let want = if ask.y.abs() < 0.2 { 0.0 } else { ask.y * PACE * fast * s };
         self.v += (want - self.v) * damp(9.0, dt);
@@ -128,6 +135,20 @@ impl Rungs {
         self.place(&p, limbs, cx);
         limbs.strain(me);
         (body, self.leave(me, &p, ask, cx))
+    }
+    /// Die Leiter ist umgezogen: Figur und Griffe ziehen mit
+    fn follow(&mut self, p: &Place, me: &mut Me, limbs: &mut Limbs, cx: &Ctx) {
+        let now = (p.base, p.rot);
+        self.ride = Vec3::ZERO;
+        let Some(was) = self.was.replace(now).filter(|w| *w != now) else { return };
+        let m = Moved::of(self.id, was, now);
+        let to = m.carry(me.pos);
+        self.ride = ((to - me.pos) / cx.dt).clamp_length_max(FLING);
+        me.pos = to;
+        // Hat sie einen eigenen Körper, sind die Griffe schon dort
+        if cx.carry(self.id).is_none() {
+            limbs.ride(&m);
+        }
     }
     fn place(&mut self, p: &Place, limbs: &mut Limbs, cx: &Ctx) {
         let s = cx.s;

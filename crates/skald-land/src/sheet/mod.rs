@@ -61,6 +61,10 @@ fn pieces(from: f32, to: f32, at: &[f32]) -> Vec<[f32; 2]> {
     cut.extend(at.iter().copied().filter(|s| (from + 1.0..to - 1.0).contains(s)));
     cut.sort_by(f32::total_cmp);
     cut.dedup_by(|b, a| *b - *a < 1.0);
+    // Kürzer als ein Meter: ein einziges Stück
+    if cut.len() < 2 {
+        return vec![[from, to]];
+    }
     // Das Ende bleibt das Ende, auch wenn kurz davor geschnitten wurde
     *cut.last_mut().unwrap() = to;
     cut.windows(2).map(|w| [w[0], w[1]]).collect()

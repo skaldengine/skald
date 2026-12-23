@@ -1,0 +1,126 @@
+# The songs, one line of `play` per bar. scripts/start.luau reads this with data("songs").
+#   play    what you play: a word is half a beat, a dot is a rest. The digits are the keys, then comes the note
+#   chords  played by the computer, a word is a beat            bass  a word is two beats
+#   drums   one bar that repeats, a word is half a beat: k kick, s snare, h hat, joined with +
+# If the sound comes late to you, as with wireless headphones, write here by how many seconds
+late = 0.0
+
+[[song]]
+name = "Ode to Joy"
+by = "Ludwig van Beethoven, 1824"
+bpm = 112
+play = '''
+2E5 . 2E5 . 3F5 . 4G5 .
+4G5 . 3F5 . 2E5 . 1D5 .
+1C5 . 1C5 . 2D5 . 3E5 .
+3E5 . . 2D5 2D5 . . .
+2E5 . 2E5 . 3F5 . 4G5 .
+4G5 . 3F5 . 2E5 . 1D5 .
+1C5 . 1C5 . 2D5 . 3E5 .
+2D5 . . 1C5 1C5 . . .
+2D5 . 2D5 . 3E5 . 1C5 .
+2D5 . 3E5 4F5 3E5 . 1C5 .
+2D5 . 3E5 4F5 3E5 . 2D5 .
+1C5 . 2D5 . 14G4 . . .
+2E5 . 2E5 . 3F5 . 4G5 .
+4G5 . 3F5 . 2E5 . 1D5 .
+1C5 . 1C5 . 2D5 . 3E5 .
+2D5 . . 1C5 14C5 . . .
+'''
+chords = '''
+. E4+G4 . E4+G4
+. D4+G4 . D4+G4
+. E4+G4 . E4+G4
+. D4+G4 . D4+G4
+. E4+G4 . E4+G4
+. D4+G4 . D4+G4
+. E4+G4 . E4+G4
+. D4+G4 . E4+G4
+. D4+G4 . E4+G4
+. D4+G4 . E4+G4
+. D4+G4 . E4+G#4
+. E4+A4 . D4+G4
+. E4+G4 . E4+G4
+. D4+G4 . D4+G4
+. E4+G4 . E4+G4
+. D4+G4 E4+G4 .
+'''
+bass = '''
+C3 G2
+G2 B2
+C3 E3
+G2 G2
+C3 G2
+G2 B2
+C3 E3
+G2 C3
+G2 C3
+G2 C3
+G2 E2
+A2 G2
+C3 G2
+G2 B2
+C3 E3
+G2 C3
+'''
+drums = "k h s h k h s h"
+
+[[song]]
+name = "Night walk"
+by = "written for this game"
+bpm = 126
+play = '''
+1A4 . 2C5 . 3E5 . 2D5 .
+3C5 . 2B4 . 1A4 . . .
+1A4 . 2C5 . 3E5 . 4G5 .
+3F5 . 2E5 . 1D5 . . .
+1F4 . 2A4 . 3C5 . 4E5 .
+4D5 . 3C5 . 2B4 . 1G4 .
+1A4 . 2B4 3C5 2B4 . 1A4 .
+14E5 . . . 23B4 . . .
+1A4 2C5 3E5 . 4A5 . 3G5 2E5
+3F5 . 2E5 . 1D5 . 2C5 .
+1B4 2D5 3F5 . 4A5 . 3G5 2F5
+3E5 . 2D5 . 3E5 . . .
+4A5 . 3G5 4A5 . 3G5 2E5 .
+3F5 . 2E5 1D5 . 1C5 2D5 .
+3E5 2C5 1B4 2A4 3B4 . 4C5 .
+14A4 . . . 23A4 . . .
+'''
+chords = '''
+. C4+E4 . C4+E4
+. D4+G4 . C4+E4
+. C4+E4 . C4+E4
+. A3+D4 . A3+D4
+. A3+C4 . A3+C4
+. B3+D4 . B3+D4
+. C4+E4 . C4+E4
+. B3+G#4 . B3+G#4
+. C4+E4 . C4+E4
+. A3+D4 . A3+D4
+. B3+F4 . B3+F4
+. C4+G4 . B3+E4
+. C4+E4 . C4+E4
+. A3+D4 . A3+F4
+. C4+E4 . B3+G#4
+. C4+E4 C4+E4 .
+'''
+bass = '''
+A2 E2
+G2 A2
+A2 E2
+D3 A2
+F2 C3
+G2 D3
+A2 E2
+E2 G#2
+A2 E2
+D3 A2
+G2 B2
+C3 E2
+A2 E2
+D3 F2
+E2 E2
+A2 A2
+'''
+drums = "k h s+h k k h s+h h"

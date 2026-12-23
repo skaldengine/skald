@@ -61,7 +61,10 @@ impl Engine {
         }
         self.visit(eye)?;
         let q = &self.r.quality;
-        self.game.world.borrow_mut().desk.fewer = [1.0 - q.plants, 1.0 - q.particles];
+        {
+            let desk = &mut self.game.world.borrow_mut().desk;
+            (desk.fewer, desk.crowd) = ([1.0 - q.plants, 1.0 - q.particles], q.crowd);
+        }
         self.game.world.borrow_mut().reel_in();
         let w = self.game.world.borrow();
         let mut cam = w.cam;
@@ -93,19 +96,17 @@ impl Engine {
             // Von außen gesehen hat die Figur einen Körper und nichts vor dem Auge
             v.instances.retain(|i| i.flags & I_HELD == 0);
             v.instances.iter_mut().for_each(|i| i.flags &= !I_UNSEEN);
-            w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0]);
+            w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0], 0);
         }
-        v.flat = w.flat_view(eye.free().then_some(&v.cam), 1.0, self.size);
+        let part = if eye.free() { self.size } else { w.pane_size(0, self.size) };
+        v.flat = w.flat_view(eye.free().then_some(&v.cam), 1.0, part);
         v.debug = eye.debug;
         if eye.debug == marks::VIEW {
             v.debug = 0;
             marks::draw(&w, &mut v, self.size);
         }
-        if let Some(l) = &mut self.land {
-            l.show(&mut self.r, &w, &mut v, self.gentle)?;
-        }
         drop(w);
-        let more = if eye.free() || v.flat.is_some() { vec![] } else { self.other_views(&v) };
+        let more = if eye.free() { vec![] } else { self.other_views(&v) };
         self.game.world.borrow_mut().reel_out();
         let n = self.backlog.len().min(64);
         v.stamps.extend(self.backlog.drain(..n));
@@ -113,6 +114,9 @@ impl Engine {
         views.extend(more);
         for k in 1..views.len() {
             views[k].stamps = views[0].stamps.clone();
+        }
+        if let Some(l) = self.land.as_mut().filter(|_| views[0].flat.is_none()) {
+            l.show(&mut self.r, &self.game.world.borrow(), &mut views, self.gentle)?;
         }
         if let Some(t) = &mut top {
             let own = (views[0].cam.pos, views[0].cam.target);
@@ -147,7 +151,11 @@ impl Engine {
         let count = w.panes.count();
         let one = |k| {
             w.look_through(k);
-            let mut v = w.view(&self.r.res.mesh_ids, &self.slots.map);
+            let mut v = match w.is_flat() {
+                // Alles Übrige gibt es nur in 3D, und Anzeigen zeichnet die erste Ansicht für alle
+                true => View { flat: w.flat_view(None, 1.0, w.pane_size(k, self.size)), ..flat_like(first, w.cam) },
+                false => w.view(&self.r.res.mesh_ids, &self.slots.map),
+            };
             w.look_through(k);
             (v.debug, v.cut) = (first.debug, v.cut || first.cut);
             v
@@ -204,4 +212,8 @@ impl Engine {
         w.ui.rect(20.0, 1000.0, k + 40.0, 60.0, [0.0, 0.0, 0.0, 0.7], 10.0, 0.0);
         w.ui.text(40.0, 1043.0, t, Text { size: 34.0, spacing: 1.0, ..Default::default() });
     }
+}
+/// Dieselbe Zeit und Blende für ein weiteres Bild einer 2D-Szene
+fn flat_like(v: &View, cam: Camera) -> View {
+    View { cam, time: v.time, dt: v.dt, fade: v.fade, backdrop: v.backdrop, ..Default::default() }
 }

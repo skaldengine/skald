@@ -150,7 +150,7 @@ return function(modes)
         local x = g.cfg.site[g:rank(p) % #g.cfg.site + 1]
         return { pos = x.pos, radius = 7, why = `guards {x.name}`, hold = true }
     end
-    function B.marks(g)
+    function B.marks(g, p)
         local m, out = g.s.mode, {}
         if m.state == "planted" then
             local left = `{math.ceil(m.fuse)}`
@@ -161,8 +161,8 @@ return function(modes)
         for _, x in g.cfg.site do
             table.insert(out, { pos = x.pos + v3(0, 2, 0), text = x.name, side = "", k = 0 })
         end
-        if m.state == "lost" and g.me and g.me.team == attackers(g) then
-            table.insert(out, { pos = m.pos + v3(0, 1, 0), icon = "bomb", side = g.me.team, k = 0 })
+        if m.state == "lost" and p and p.team == attackers(g) then
+            table.insert(out, { pos = m.pos + v3(0, 1, 0), icon = "bomb", side = p.team, k = 0 })
         end
         return out
     end

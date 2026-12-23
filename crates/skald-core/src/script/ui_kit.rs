@@ -3,11 +3,12 @@
 use super::{
     R,
     access::{V3, attempt, table_or, with},
+    camera::view_number,
     error::bad,
     ui::UiU,
 };
 use crate::{
-    text::{Color, Flow, Panel, Style, without_markup},
+    text::{Color, Flow, Panel, Stands, Style, without_markup},
     ui::Ui,
     world::World,
 };
@@ -111,10 +112,12 @@ struct Board {
     /// Immer gleich groß auf dem Schirm, `size` zählt dann nicht
     fixed: bool,
     hide: f32,
+    /// Nur für dieses Bild eines geteilten Bildschirms, ab 1
+    view: Option<usize>,
 }
 impl Default for Board {
     fn default() -> Self {
-        Self { yaw: None, pitch: 0.0, size: 0.25, fixed: false, hide: 0.15 }
+        Self { yaw: None, pitch: 0.0, size: 0.25, fixed: false, hide: 0.15, view: None }
     }
 }
 
@@ -230,9 +233,10 @@ fn frames<M: UserDataMethods<UiU>>(m: &mut M) {
     m.add_method("clip", |lua, _, (x, y, wide, high): (f32, f32, f32, f32)| with(lua, |w| w.ui.clip(x, y, wide, high)));
     m.add_method("panel", |lua, _, (at, o): (V3, Option<Table>)| {
         let o: Board = table_or(lua, o)?;
-        with(lua, |w| {
-            let p = board(w.cam.pos, w.cam.target, w.pane_fov(0, w.cam.fov), at.0, &o);
-            w.ui.panel(p);
+        attempt(lua, |w| {
+            let only = o.view.map(|n| view_number(w, Some(n))).transpose()?;
+            w.ui.panel(Panel { pos: at.0, stands: o.stands(), hide: o.hide, only });
+            Ok(())
         })
     });
     m.add_method("pop", |lua, _, ()| {
@@ -245,24 +249,17 @@ fn frames<M: UserDataMethods<UiU>>(m: &mut M) {
         })
     });
 }
-fn board(eye: Vec3, target: Vec3, fov: f32, at: Vec3, o: &Board) -> Panel {
-    let ahead = (target - eye).normalize_or(Vec3::NEG_Z);
-    let (right, up) = match o.yaw {
-        Some(y) => {
-            let y = y.to_radians();
-            let p = o.pitch.to_radians();
-            // Vorn ist −z: wer davorsteht, sieht rechts dort, wo für die Tafel links ist
-            let front = Vec3::new(-y.sin(), 0.0, -y.cos());
-            (Vec3::Y.cross(front), Vec3::Y * p.cos() - front * p.sin())
-        }
-        None => {
-            let r = ahead.cross(Vec3::Y).normalize_or(Vec3::X);
-            (r, r.cross(ahead))
-        }
-    };
-    let away = (at - eye).dot(ahead).max(0.05);
-    let step = if o.fixed { away * (fov.to_radians() * 0.5).tan() / 540.0 } else { o.size * 0.01 };
-    Panel { pos: at, right: right * step, down: -up * step, hide: o.hide }
+impl Board {
+    fn stands(&self) -> Stands {
+        let step = self.size * 0.01;
+        let Some(y) = self.yaw.map(f32::to_radians) else {
+            return Stands::Facing((!self.fixed).then_some(step));
+        };
+        let p = self.pitch.to_radians();
+        // Vorn ist −z: wer davorsteht, sieht rechts dort, wo für die Tafel links ist
+        let front = Vec3::new(-y.sin(), 0.0, -y.cos());
+        Stands::Fixed { right: Vec3::Y.cross(front) * step, down: (front * p.sin() - Vec3::Y * p.cos()) * step }
+    }
 }
 /// `ui:wrap` und `ui:measure`, mit den Schriften des Spiels, wenn es welche hat
 pub(super) fn wrap(lua: &Lua, t: &str, size: f32, max: f32) -> R<Vec<String>> {

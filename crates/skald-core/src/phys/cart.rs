@@ -12,7 +12,7 @@ use std::f32::consts::TAU;
 #[derive(Clone)]
 pub(super) struct Cart {
     id: u32,
-    ctl: DynamicRayCastVehicleController,
+    pub(super) ctl: DynamicRayCastVehicleController,
 }
 /// Was der Fahrer will: Gas −1 bis 1, Lenkung −1 (links) bis 1, Bremse 0 bis 1
 #[derive(Clone, Copy, Debug, Default)]

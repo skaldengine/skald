@@ -100,9 +100,9 @@ impl Weather {
         }
     }
     /// Regen, Schnee und Sand. Läuft mitten im Zeichnen der Partikel.
-    pub fn draw_fall(&self, cmd: &Cmd, x: &Ctx) {
+    pub fn draw_fall(&self, cmd: &Cmd, x: &Ctx, pane: u32) {
         if x.v.air.gpu.on & AIR_WEATHER != 0 {
-            self.rain.draw(cmd, x, self.fine.min(1.5));
+            self.rain.draw(cmd, x, self.fine.min(1.5), pane);
         }
     }
 }

@@ -54,8 +54,12 @@ impl Nav {
             else {
                 continue;
             };
-            (d.id, d.shut, d.open) = (e.id, (e.pos, e.rot), 0.0);
-            let (ring, mid) = outline(&b.desc, d.desc.depth, (e.pos, e.rot, e.scale));
+            // Aus einem Spielstand kommt sie vielleicht offen: Zu ist sie so, wie sie in der Szene steht
+            (d.id, d.shut, d.open) = (e.id, w.began(e.id).unwrap_or((e.pos, e.rot)), 0.0);
+            if let Some(v) = w.saved_door(e.id, &d.desc.name) {
+                self.shut[k] = d.recall(v);
+            }
+            let (ring, mid) = outline(&b.desc, d.desc.depth, (d.shut.0, d.shut.1, e.scale));
             d.at = mid;
             marks.push(Mark { area: DOOR + k as u8, ring, low: mid.y - 2.0, high: mid.y + 2.0 });
         }
@@ -87,25 +91,6 @@ impl Nav {
             d.side = if thin > 0.0 { hand } else { -hand };
         }
         d.asked = true;
-    }
-    /// Was an den Türen anders ist als am Anfang, für den Spielstand: wie weit offen, von einem Skript offen gehalten,
-    /// abgeschlossen, zu welcher Seite. Die Lage des Dings steht bei den Dingen
-    pub(crate) fn note_doors(&self) -> Option<Value> {
-        let all = self.doors.iter().zip(&self.shut);
-        let new = all.filter(|(d, shut)| d.open > 0.0 || d.hold == f32::INFINITY || **shut != d.desc.locked);
-        let new: Map<String, Value> = new
-            .map(|(d, shut)| (d.desc.name.clone(), json!([d.open, d.hold == f32::INFINITY, shut, d.side])))
-            .collect();
-        (!new.is_empty()).then_some(Value::Object(new))
-    }
-    pub(crate) fn put_doors(&mut self, all: &Value) {
-        for (d, shut) in self.doors.iter_mut().zip(&mut self.shut) {
-            let new = all.get(&d.desc.name).and_then(|v| serde_json::from_value(v.clone()).ok());
-            let Some((open, held, locked, side)) = new.map(|n: (f32, bool, bool, f32)| n) else { continue };
-            *shut = locked;
-            (d.open, d.side) = (open.clamp(0.0, 1.0), side.clamp(-1.0, 1.0));
-            d.hold = if held { f32::INFINITY } else { d.desc.close };
-        }
     }
     /// Von Hand öffnen und offen halten, oder schließen. Eine abgeschlossene öffnet sich nicht
     pub fn set_door(&mut self, k: usize, open: bool, from: Option<Vec3>) {
@@ -165,6 +150,46 @@ impl Nav {
                 let _ = w.collider(d.id, true);
             }
         }
+    }
+}
+impl Door {
+    /// Was der Spielstand über sie wissen muss, `None`: Sie ist, wie die Szene sie hinstellt
+    fn saved(&self, locked: bool) -> Option<Value> {
+        let held = self.hold.is_infinite();
+        let new = self.open > 0.0 || held || locked != self.desc.locked;
+        new.then(|| json!({ "open": self.open, "side": self.side, "held": held, "locked": locked }))
+    }
+    /// Zurück in diesen Zustand. Rückgabe: Ist sie abgeschlossen?
+    fn recall(&mut self, v: &Value) -> bool {
+        let num = |k: &str, or: f32| v.get(k).and_then(Value::as_f64).map_or(or, |v| v as f32);
+        let on = |k: &str, or: bool| v.get(k).and_then(Value::as_bool).unwrap_or(or);
+        self.open = num("open", 0.0).clamp(0.0, 1.0);
+        self.side = if num("side", 1.0) < 0.0 { -1.0 } else { 1.0 };
+        self.hold = if on("held", false) { f32::INFINITY } else { self.desc.close };
+        on("locked", self.desc.locked)
+    }
+}
+impl World {
+    /// Türen einer Szene oder Zone für den Spielstand, nach Namen
+    pub(crate) fn doors_of(&self, place: &str) -> Map<String, Value> {
+        let nav = self.ai.nav.as_deref().into_iter();
+        let all = nav.flat_map(|n| n.doors.iter().zip(&n.shut)).filter(|d| self.place_of(d.0.id) == Some(place));
+        all.filter_map(|(d, locked)| Some((d.desc.name.clone(), d.saved(*locked)?))).collect()
+    }
+    fn saved_door(&self, id: u32, name: &str) -> Option<&Value> {
+        self.store.get("_doors")?.get(self.place_of(id)?)?.get(name)
+    }
+    /// Nach dem Laden eines Spielstands: Türen, die das Netz schon kennt, so öffnen und schließen wie damals
+    pub(crate) fn recall_doors(&mut self) {
+        let mut ai = std::mem::take(&mut self.ai);
+        if let Some(n) = &mut ai.nav {
+            for (d, shut) in n.doors.iter_mut().zip(&mut n.shut).filter(|d| d.0.id != 0) {
+                if let Some(v) = self.saved_door(d.id, &d.desc.name) {
+                    *shut = d.recall(v);
+                }
+            }
+        }
+        self.ai = ai;
     }
 }
 /// Durchgang als Viereck in der Ebene und seine Mitte. Die dünne Seite des Quaders zeigt hindurch.

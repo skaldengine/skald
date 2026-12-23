@@ -28,7 +28,8 @@ M.levels = {
         dance = 1.0, tricks = 1.0, slack = 1.0, hear = 1.2, fov = 130,
     },
 }
--- Wohin, wenn niemand zu sehen ist: goal(bot) → { pos, radius, why, hold, use }. Spiele mit Zielen setzen das
+-- Wohin: goal(bot) → { pos, radius, why, hold, use, urgent, run }. Spiele mit Zielen setzen das. urgent: Er geht hin,
+-- auch wenn er jemanden sieht, und schießt im Gehen. run: Er rennt nur und wehrt sich erst, wenn ihm einer im Weg steht
 M.goal = nil
 
 local function level(l)
@@ -103,6 +104,7 @@ function M.command(b, dt)
         b.think = 0.12 + rand(0, 0.08)
         wits.think(b, M)
     end
+    b.bolts = legs.bolts(b)
     aim.step(b, c, dt)
     legs.step(b, c, dt)
     wits.act(b, c, dt)

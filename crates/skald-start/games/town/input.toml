@@ -1,0 +1,58 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+# Built-in actions this game has. Those below, walking, pause and the menus come in addition
+only = []
+[[group]]
+name = "town"
+label = { en = "Town", de = "Stadt" }
+[[action]]
+name = "select"
+label = { en = "Build, select", de = "Bauen, auswählen" }
+group = "town"
+keys = ["MouseLeft"]
+pad = ["South"]
+[[action]]
+name = "stop"
+label = { en = "Put the tool away", de = "Werkzeug weglegen" }
+group = "town"
+keys = ["MouseRight"]
+pad = ["East"]
+[[action]]
+name = "drag"
+label = { en = "Turn the view", de = "Ansicht drehen" }
+group = "town"
+keys = ["MouseMiddle"]
+[[action]]
+name = "left"
+label = { en = "Turn left", de = "Nach links drehen" }
+group = "town"
+keys = ["KeyQ"]
+pad = ["LeftTrigger"]
+[[action]]
+name = "right"
+label = { en = "Turn right", de = "Nach rechts drehen" }
+group = "town"
+keys = ["KeyE"]
+pad = ["RightTrigger"]
+[[action]]
+name = "fast"
+label = { en = "Move faster", de = "Schneller bewegen" }
+group = "town"
+keys = ["ShiftLeft"]
+[[action]]
+name = "turn"
+label = { en = "Turn the house", de = "Haus drehen" }
+group = "town"
+keys = ["KeyR"]
+pad = ["West"]
+[[action]]
+name = "hold"
+label = { en = "Stop the clock", de = "Uhr anhalten" }
+group = "town"
+keys = ["Space"]
+pad = ["DPadDown"]
+[[action]]
+name = "use"                              # play again
+label = { en = "Play again", de = "Noch einmal" }
+group = "town"
+keys = ["Enter"]
+pad = ["North"]

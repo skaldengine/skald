@@ -46,6 +46,7 @@ function M.all()
     add(arms.check())
     add(ability.check())
     add(require("skald/match/desc").check())
+    add(require("skald/shooter/ride/desc").check())
     -- Was sich lesen lässt, wird auf Modelle und Klänge durchgesehen
     for _, n in folder("weapons") do
         local ok, w = pcall(arms.load, n)

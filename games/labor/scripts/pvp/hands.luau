@@ -23,15 +23,15 @@ return function(g, beat, dt)
     local c = { x = 0, y = 0 }
     local foe, d = target(g, s)
     local want, up = s.s.yaw, 0
-    -- With the charge or a flag there is no time for a fight
-    if foe and not s.carries then
+    local wish = g.mode.goal and g.mode.goal(g, g.me)
+    -- With the charge or a flag there is no time for a fight, only while waiting at home
+    if foe and not (s.carries and wish and not wish.hold) then
         want = yaw_to(s:eye(), foe)
         up = math.deg(math.asin(clamp((foe.y - s:eye().y) / d, -1, 1)))
         c.fire = math.abs(turn(play.yaw, want)) < 3 and beat % 14 < 9
         c.aim = d > 8
         c.ability_1 = d > 8 and d < 20 and beat % 400 < 5
     else
-        local wish = g.mode.goal and g.mode.goal(g, g.me)
         local zone = wish and wish.pos or v3()
         c.use = wish and wish.use and dist(zone, s.e.pos) < 1.4
         if dist(zone, s.e.pos) > (wish and wish.exact and 0.5 or wish and wish.use and 1.2 or 2) then

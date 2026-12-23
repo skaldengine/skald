@@ -9,6 +9,7 @@ edition.workspace = true
 editor = []
 [dependencies]
 skald-work.workspace = true
+skald-files.workspace = true
 skald-gpu.workspace = true
 skald-asset.workspace = true
 skald-land.workspace = true

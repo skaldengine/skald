@@ -15,8 +15,10 @@ In a save are:
 - `store`, and with it [facts, quests and belongings](quests.md)
 - every entity of the scene whose position, rotation, scale, visibility, glow, light, fire, tint, model, collider or attachment differs from the scene file, and those that are gone. In a 2D scene also its picture, the clip it shows, and whether it is flipped
 - tiles of a [map](2d.md#tiles) that a script has changed
-- [doors](ai.md#navdoor) that are open, that a script holds open or that it has locked or unlocked
 - entities from `world:spawn` with `save = true`
+- [doors of the navigation mesh](ai.md#navdoor): how far they are open, whether they are locked or held open
+- [minds](ai.md#saves) of `skald/ai`: mood, what they know about whom, health, simple values in `me.data`
+- felled trees of a [landscape](land.md); ways lead through where they stood
 - the [simulation](simulation.md#saving), if the scene has one
 - values of `world.env` that a script has changed, the time of day and other values of `[sky]`, the power of `[fire]`, the weather with wetness, puddles and snow, the camera, the music
 - the conversation that is running, up to the line
@@ -38,7 +40,7 @@ end
 
 | | |
 |---|---|
-| `save.list()` | Newest first: `slot`, `name`, `scene`, `played` (seconds), `when` (seconds since 1970), `count`, `auto`, `version`, `info` |
+| `save.list()` | Newest first: `slot`, `name`, `scene`, `played` (seconds), `when` (seconds since 1970), `count`, `auto`, `version`, `game_version`, `info`. `game_version` is the `version` of `game.toml` that wrote it, empty if there is none. It is only information; what decides whether a save has to be lifted is `version` |
 | `save.latest()` | For "Continue" |
 | `save.fresh(scene, { "door" })` | For "New game": forgets facts, quests, belongings, codex and conversations, and what else the game names in `store`, then loads the scene. Saves stay. |
 | `save.picture(slot)` | Name for `ui:image`, nil if there is none |

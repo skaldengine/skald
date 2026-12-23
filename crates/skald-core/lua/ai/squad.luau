@@ -5,22 +5,42 @@ local M = { all = {}, limit = { melee = 2, ranged = 2, charge = 1 }, asks = {}, 
 local Squad = {}
 Squad.__index = Squad
 
-function M.get(name)
+-- o: wie er sich abspricht, siehe `skald/ai/tactics`
+function M.get(name, o)
     local s = M.all[name]
     if not s then
-        s = setmetatable({ name = name, list = {}, called = 0 }, Squad)
+        s = setmetatable({ name = name, list = {}, called = 0, o = {}, had = 0 }, Squad)
         M.all[name] = s
+    end
+    for k, v in o or {} do
+        s.o[k] = v
     end
     return s
 end
 
 function Squad:add(me)
+    if me.squad == self then return end
+    if me.squad then me.squad:leave(me) end
     me.squad = self
-    -- Wer aus der Welt ist, zählt nicht mehr dazu
-    for k = #self.list, 1, -1 do
-        if not self.list[k].e.alive then table.remove(self.list, k) end
-    end
+    self.had += 1
     table.insert(self.list, me)
+end
+
+function Squad:leave(me)
+    local i = table.find(self.list, me)
+    if i then table.remove(self.list, i) end
+    -- Wer fiel, zählt weiter als Verlust, wer geht, nicht
+    if not me.gone then self.had -= 1 end
+    me.squad, me.role, me.side, me.sector = nil, nil, nil, nil
+    M.free(me)
+end
+
+-- Der Erste, der noch lebt, führt
+function Squad:lead()
+    for _, m in self.list do
+        if m.e.alive and not m.gone then return m end
+    end
+    return nil
 end
 
 function Squad:others(me)
@@ -61,9 +81,11 @@ end
 function Squad:formation(form, o)
     o = o or {}
     local gap = o.gap or 1.5
-    local lead = self.list[1]
-    for i, m in self.list do
-        if i > 1 and m.e.alive and not m.gone then
+    local lead = self:lead()
+    local i = 1
+    for _, m in self.list do
+        if m ~= lead and m.e.alive and not m.gone then
+            i += 1
             local k, side = math.floor(i / 2), if i % 2 == 0 then -1 else 1
             local right, back
             if type(form) == "table" then
@@ -140,8 +162,16 @@ function M.update()
                 asks[r.me] = nil
             end
         end
+        if next(held) == nil and next(asks) == nil then
+            M.asks[id], M.held[id] = nil, nil
+        end
     end
 end
+
+-- Wer geht, gibt seine Marken zurück
+table.insert(mind.left, function(me)
+    if me.squad then me.squad:leave(me) else M.free(me) end
+end)
 
 on("spotted", function(ev)
     local me = mind.of(ev.who)

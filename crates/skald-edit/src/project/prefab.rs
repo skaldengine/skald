@@ -163,13 +163,13 @@ impl Project {
         if !on || self.get(id, "center").is_some() {
             self.set(id, "center", s.flat(&c))?;
         }
-        for k in ["along", "path", "paths", "avoid"] {
+        for k in ["along", "areas", "path", "paths", "avoid"] {
             if let Some(v) = self.get(id, k) {
                 self.set(id, k, s.flat(&v))?;
             }
         }
         if s.scale != 1.0 {
-            for k in ["radius", "scale", "path_width"] {
+            for k in ["radius", "scale", "path_width", "row", "margin"] {
                 let v = self.value(id, k).unwrap_or(json!(0));
                 self.set(id, k, times(&v, s.scale))?;
             }

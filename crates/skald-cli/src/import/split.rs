@@ -8,14 +8,14 @@ use std::collections::BTreeSet;
 pub fn run(j: &Job) -> Result<()> {
     let nodes = j.doc.nodes();
     let mut done = BTreeSet::new();
-    let mut names = vec![];
+    let (mut names, mut notes) = (vec![], BTreeSet::new());
     for (k, n) in nodes.iter().enumerate().filter(|n| n.1.mesh.is_some()) {
         let own = own_name(&j.name, &n.name, names.len());
         let mut i = convert(&j.doc, &j.name, j.o, Some(k))?;
         let s = center(&mut i.mesh);
         j.write_sets(&i, |s| done.contains(s))?;
         done.extend(i.sets.iter().map(|s| s.name.clone()));
-        j.add_materials(&i.materials)?;
+        j.add_materials(&i.materials, &mut i.notes)?;
         j.save_model(&i.mesh, &own)?;
         println!(
             "  Model      models/{own}.skraw  {} triangles, {:.2} × {:.2} × {:.2} m",
@@ -25,8 +25,13 @@ pub fn run(j: &Job) -> Result<()> {
             s.z
         );
         names.push(own);
+        notes.append(&mut i.notes);
     }
     ensure!(!names.is_empty(), "The file contains no objects");
+    if !j.doc.lamps(&nodes).is_empty() {
+        notes.insert("The lamps of the file are left out with --split".into());
+    }
+    notes.iter().for_each(|n| println!("  Note: {n}"));
     println!("Done: {}", names.join(", "));
     Ok(())
 }

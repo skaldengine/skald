@@ -51,18 +51,22 @@ impl UserData for UiU {
         shapes(m);
         ui_kit::methods(m);
         super::ui_lines::methods(m);
-        // Weltpunkt auf den Bildschirm: x, y, sichtbar
+        // Weltpunkt auf den Bildschirm: x, y, sichtbar, vor der Kamera. Ohne Teilung sind die letzten beiden gleich
         m.add_method("project", |lua, _, (p, n): (V3, Option<usize>)| {
             attempt(lua, |w| {
                 let v = view_number(w, n)?;
+                if let Some(q) = w.project2(v, p.0) {
+                    return Ok(q);
+                }
                 let c = *w.cam_of(v).unwrap();
                 let [x, y, wide, high] = w.pane(v);
                 let q = Mat4::look_at_rh(c.pos, c.target, Vec3::Y).transform_point3(p.0);
                 let fov = w.pane_fov(v, w.desk.fov(c.fov));
                 let k = high * 0.5 / (fov.to_radians() * 0.5).tan() / (-q.z).max(0.01);
                 let (dx, dy) = (q.x * k, q.y * k);
-                let seen = q.z < -0.1 && (w.panes.more.is_empty() || dx.abs() < wide * 0.5 && dy.abs() < high * 0.5);
-                Ok((x + wide * 0.5 + dx, y + high * 0.5 - dy, seen))
+                let ahead = q.z < -0.1;
+                let seen = ahead && (w.panes.more.is_empty() || dx.abs() < wide * 0.5 && dy.abs() < high * 0.5);
+                Ok((x + wide * 0.5 + dx, y + high * 0.5 - dy, seen, ahead))
             })
         });
         // Wo auf dem Bildschirm das Bild einer Kamera liegt: x, y, Breite, Höhe
@@ -73,14 +77,16 @@ impl UserData for UiU {
                 Ok((x, y, wide, high))
             })
         });
-        // Umgekehrt: der Strahl, der durch diese Stelle des Bildes geht
-        m.add_method("ray", |lua, _, (x, y): (f32, f32)| {
-            with(lua, |w| {
-                let c = w.cam;
-                let k = 540.0 / (w.desk.fov(c.fov).to_radians() * 0.5).tan();
-                let q = Vec3::new((x - w.ui.width * 0.5) / k, (540.0 - y) / k, -1.0);
+        // Umgekehrt: der Strahl, der durch diese Stelle des Bildes geht. Ohne Nummer zählt das Bild, das dort liegt
+        m.add_method("ray", |lua, _, (x, y, n): (f32, f32, Option<usize>)| {
+            attempt(lua, |w| {
+                let v = if n.is_some() { view_number(w, n)? } else { w.pane_at(x, y) };
+                let c = *w.cam_of(v).unwrap();
+                let [left, top, wide, high] = w.pane(v);
+                let k = high * 0.5 / (w.pane_fov(v, w.desk.fov(c.fov)).to_radians() * 0.5).tan();
+                let q = Vec3::new((x - left - wide * 0.5) / k, (top + high * 0.5 - y) / k, -1.0);
                 let dir = Mat4::look_at_rh(c.pos, c.target, Vec3::Y).inverse().transform_vector3(q);
-                (V3(c.pos), V3(dir.normalize_or(-Vec3::Y)))
+                Ok((V3(c.pos), V3(dir.normalize_or(-Vec3::Y))))
             })
         });
     }

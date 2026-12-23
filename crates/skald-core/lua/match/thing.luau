@@ -14,7 +14,8 @@ setmetatable(T, {
         if who and who.e.alive then
             if t.back ~= who.key then t.e:attach(who.e, "chest", hold.at, hold.rot) end
             t.back = who.key
-            t.e.visible = (who ~= g.me or not who.s.first) and who.e.visible
+            -- Wer durch die Augen des Trägers sieht, sieht weder ihn noch, was an ihm hängt
+            t.e.visible = who.e.visible
             return
         end
         if t.back then

@@ -90,7 +90,8 @@ class Bau:
 
 def turn(axis, deg):
     c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
-    return np.array({"x": [[1, 0, 0], [0, c, -s], [0, s, c]], "y": [[c, 0, s], [0, 1, 0], [-s, 0, c]]}[axis])
+    x, y, z = [[1, 0, 0], [0, c, -s], [0, s, c]], [[c, 0, s], [0, 1, 0], [-s, 0, c]], [[c, -s, 0], [s, c, 0], [0, 0, 1]]
+    return np.array({"x": x, "y": y, "z": z}[axis])
 
 
 def front(x0, x1, y0, y1, z):

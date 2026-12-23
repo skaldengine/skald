@@ -1,4 +1,4 @@
-# The hero of the climbing course: the model of the game klamm, with cape, skirt and a sword that goes to the back
+# The hero of the climbing course: with cape, skirt and a sword that goes to the back
 # as soon as the hands are needed.
 model = "klettern_held"
 anims = "klettern_held"

@@ -51,7 +51,7 @@ pub(crate) fn valley() -> Land {
 }
 /// Ein Fach im Speicher
 #[derive(Default)]
-struct Shelf(std::sync::Mutex<std::collections::HashMap<String, Vec<u8>>>);
+pub(crate) struct Shelf(std::sync::Mutex<std::collections::HashMap<String, Vec<u8>>>);
 impl Keep for Shelf {
     fn get(&self, n: &str) -> Option<Vec<u8>> {
         self.0.lock().unwrap().get(n).cloned()

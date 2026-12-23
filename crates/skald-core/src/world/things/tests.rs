@@ -1,0 +1,78 @@
+use super::*;
+use crate::{assets::Assets, scene::SceneDesc, world::World};
+use glam::Vec3;
+/// Welt mit `n` leeren Dingen, jedes zehnte heißt wie seine Stelle
+fn world(n: usize) -> World {
+    let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
+    for i in 0..n {
+        w.add(&if i % 10 == 3 { format!("n{i}") } else { String::new() }, "");
+    }
+    w
+}
+#[test]
+fn only_what_was_touched_is_looked_at() {
+    let mut w = world(100);
+    w.entities.begin();
+    w.entities.begin();
+    let moving = |w: &World| {
+        let (mut k, mut all) = (0, vec![]);
+        while let Some(i) = w.entities.next_touched(k) {
+            all.push(i);
+            k = i + 1;
+        }
+        all
+    };
+    assert_eq!(moving(&w), [0usize; 0]);
+    w.entities[40].pos = Vec3::X;
+    w.entities[99].pos = Vec3::X;
+    assert_eq!(moving(&w), [40, 99]);
+    assert_eq!(w.entities[40].prev.w_axis.x, 0.0);
+    w.entities.begin();
+    assert_eq!(w.entities[40].prev.w_axis.x, 1.0, "the way of the last picture is over");
+    assert_eq!(moving(&w), [40, 99], "colliders follow in the next picture at the latest");
+    w.entities.begin();
+    assert_eq!(moving(&w), [0usize; 0]);
+}
+#[test]
+fn kinds_follow_every_change() {
+    let mut w = world(50);
+    let named = |w: &World| w.entities.places(NAMED).collect::<Vec<_>>();
+    assert_eq!(named(&w), [3, 13, 23, 33, 43]);
+    w.entities.begin();
+    w.entities[7].name = "new".into();
+    w.entities[13].name.clear();
+    assert_eq!(named(&w), [3, 7, 23, 33, 43], "in the same picture");
+    w.entities.begin();
+    assert_eq!(named(&w), [3, 7, 23, 33, 43]);
+    w.entities.retain(|e| e.name != "n23");
+    w.entities.remove(0);
+    assert_eq!(named(&w), [2, 6, 31, 41]);
+    assert_eq!(w.find("n33"), Some(w.entities[31].id));
+}
+#[test]
+fn numbers_lead_to_places() {
+    let mut w = world(60);
+    let first = w.entities[0].id;
+    assert_eq!(w.entities.at(first + 59), Some(59));
+    assert_eq!((w.entities.at(first + 60), w.entities.at(first.wrapping_sub(1))), (None, None));
+    w.entities.retain(|e| e.id % 7 != 3);
+    w.entities.remove(5);
+    let new = w.add("", "");
+    for (i, e) in w.entities.iter().enumerate() {
+        assert_eq!(w.entities.at(e.id), Some(i));
+    }
+    let gone = (first..new).filter(|id| w.entities.iter().all(|e| e.id != *id));
+    assert!(gone.count() > 8 && (first..new).all(|id| w.get(id).is_none_or(|e| e.id == id)));
+    let runs = w.entities.runs();
+    assert_eq!(runs.iter().map(|r| (r.1 - r.0) as usize).sum::<usize>(), w.entities.len());
+}
+#[test]
+fn a_world_in_the_editor_comes_to_rest() {
+    let mut w = world(20);
+    w.breathe(0.1);
+    w.entities[4].pos = Vec3::X;
+    w.breathe(0.1);
+    assert_eq!(w.entities[4].prev.w_axis.x, 1.0);
+    w.breathe(0.1);
+    assert_eq!(w.entities.next_touched(0), None, "nothing moves, so nothing is looked at");
+}

@@ -59,6 +59,16 @@ impl World {
         let Some(d) = self.get(id).and_then(|e| e.effect.clone()) else { return Ok(()) };
         self.play_effect(&d, Some(id)).map(drop)
     }
+    /// Modelle, die ein Effekt wirft, fliegen weiter und prallen an der Welt ab
+    pub(crate) fn fly_pieces(&mut self) {
+        if self.fx.pieces.is_empty() {
+            return;
+        }
+        let (wind, dt) = (self.wind(), self.dt);
+        let Self { fx, phys, height, models, .. } = self;
+        let feel = |p: Vec3, dir: Vec3, max: f32| phys.ray(p, dir, max, height.as_deref()).map(|h| (h.pos, h.normal));
+        fx.pieces.step(dt, wind, &feel, &|n: &str| models.get(n).map(|m| (m.min, m.max)));
+    }
     /// Quellen ziehen mit ihrem Ding um
     pub(crate) fn follow_effects(&mut self) {
         let mut all = std::mem::take(&mut self.fx.sources);

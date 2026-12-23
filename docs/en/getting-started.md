@@ -2,7 +2,7 @@
 
 Skald is a game engine for 3D and 2D games of every kind. A game is a folder of text files, written by hand, by a coding agent or in the [editor](editor.md), and one program, `skald`, runs it, checks it, photographs it and packages it.
 
-This page takes you from nothing to a changed game of your own. You need neither Rust nor one of the [demo games](demos.md) for it.
+This page takes you from nothing to a changed game of your own. You need none of the [demo games](demos.md) for it.
 
 ## Requirements
 
@@ -18,9 +18,7 @@ Some names in the file formats and the scripting API are German. This documentat
 
 ## Get Skald
 
-**Ready to use.** The engine is one folder: unpack `skald-<version>-windows-x86_64.zip` anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games. Add the folder to your `PATH`, or call `skald.exe` with its full path.
-
-The [release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1) does not have this folder yet, it comes with the next version. Until then, [build Skald from its sources](#build-from-source).
+There is no finished download of the engine yet: the [release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1) holds demo games. [Build Skald from its sources](#build-from-source), once, with four commands. Then add `target/release` to your `PATH`, or call the program there with its full path.
 
 `skald doctor` says whether your computer can do what the engine needs.
 
@@ -77,7 +75,7 @@ For every feature of the engine there is an example: `skald recipe` lists them, 
 skald import chair.glb
 ```
 
-This reads a glTF 2.0 file (`.glb` or `.gltf`) and writes everything the game needs:
+This reads a glTF 2.0, FBX or OBJ file (`.glb`, `.gltf`, `.fbx`, `.obj`) and writes everything the game needs:
 
 | Written | |
 |---|---|
@@ -85,6 +83,8 @@ This reads a glTF 2.0 file (`.glb` or `.gltf`) and writes everything the game ne
 | `textures/<set>_*.png` | One texture set per material, scaled to sizes that are powers of two |
 | `materials.toml` | New sections at the end. Sections that exist already stay as they are. Delete one and import again to get it fresh. |
 | `characters/<name>.toml`, `anims/<name>.toml` | Only for a human or animal skeleton, and only if they do not exist yet |
+| `motions/<name>.skmo` | Only if a figure brings animations |
+| `prefabs/<name>.toml` | Only if the file has lamps, and only if it does not exist yet |
 
 Then name the model in a scene:
 
@@ -96,7 +96,7 @@ pos = [2, 0, 1]
 ground = true
 ```
 
-Importing the same file again replaces the model and its textures. [`skald import`](cli.md#skald-import-file) lists the options, how skeletons are recognised and what is not supported.
+Importing the same file again replaces the model and its textures. [Models from other programs](importing.md) says what becomes of materials, skeletons, lamps and animations.
 
 ## Where assets come from
 
@@ -124,6 +124,7 @@ mygame/
   settings.toml        optional: options of the game, languages, other defaults
   input.toml           optional: own actions and other keys
   pictures.toml        fixed views for image comparison
+  imports.toml         optional: what `skald import` took from where
   sound.toml, music/*.toml    mixer and rules for sounds, music
   models/, textures/, sounds/, terrain.hgt    the game's own assets
   cache/, dist/        made by Skald: prepared assets, pictures, the finished game
@@ -168,7 +169,7 @@ The finished game is a program with a few large files next to it. [Shipping a ga
 
 ## Build from source
 
-Only for this do you need Rust: to work on the engine itself, or as long as there is no finished folder to download.
+Skald is written in Rust. You need this once to get the program, and again only when you change the engine itself.
 
 | | |
 |---|---|
@@ -190,7 +191,7 @@ On Linux, or in Git Bash, run `scripts/setup.sh` instead of `setup.ps1`.
 
 The setup script downloads one fixed version of `slangc` to `tools/slang` (about 65 MB on Windows, 30 MB on Linux) and compares its checksum. It also names missing tools. Running it again does nothing if the version is right. If you already have `slangc`, you can skip the script: Skald looks at the environment variable `SKALD_SLANGC`, then in `tools/slang/bin`, then on the `PATH`.
 
-Linux needs the packages `build-essential pkg-config libasound2-dev libudev-dev libdbus-1-dev` (Debian and Ubuntu names). The automatic build compiles Skald on Linux, but nobody has run it there with a graphics card yet.
+Linux needs the packages `build-essential pkg-config libasound2-dev libudev-dev` (Debian and Ubuntu names). Running it needs only what they bring along, `libasound2` and `libudev1`, and `libvulkan1`. The automatic build compiles Skald on Linux, but nobody has run it there with a graphics card yet.
 
 The program is `target/release/skald` (`skald.exe` on Windows). It finds the files of the engine in the folders above it, so it works from everywhere as long as it stays there. Your games do not have to be in this repository. If they are, `skald new` puts them into `games/`, and because the repository holds several games, every command needs `--game mygame` outside the folder of the game.
 

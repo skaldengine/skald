@@ -15,7 +15,7 @@ pub struct Passes {
     pub(super) sky: sky::Sky,
     pub(super) fog: fog::Fog,
     pub(super) composite: composite::Composite,
-    pub effects: effects::Effects,
+    pub(super) haze: effects::haze::Haze,
     pub(super) volumes: volumes::Volumes,
     pub contact: contact::Contact,
     pub(super) particles: particles::Particles,
@@ -34,6 +34,7 @@ pub struct Passes {
     #[cfg(feature = "editor")]
     pub editor: editor::Editor,
     pub snap: snap::Snap,
+    pub(super) bend: bend::Bend,
     pub(super) world: world::World,
 }
 impl Passes {
@@ -50,7 +51,7 @@ impl Passes {
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
-            effects: effects::Effects::new(gpu, pl)?,
+            haze: effects::haze::Haze::new(pl),
             volumes: volumes::Volumes::new(pl),
             contact: contact::Contact::new(pl),
             particles: particles::Particles::new(pl),
@@ -60,7 +61,7 @@ impl Passes {
             upscale: upscale::Upscale::new(pl, gpu),
             post: post::Post::new(gpu, pl)?,
             water: water::Water::new(pl),
-            glass: glass::Glass::new(gpu, pl)?,
+            glass: glass::Glass::new(pl),
             decals: decals::Decals::new(gpu)?,
             framegen: framegen::FrameGen::new(pl),
             weather: weather::Weather::new(pl),
@@ -69,6 +70,7 @@ impl Passes {
             #[cfg(feature = "editor")]
             editor: editor::Editor::new(gpu, pl)?,
             snap: Default::default(),
+            bend: bend::Bend::new(pl),
             world: world::World::new(gpu)?,
         })
     }

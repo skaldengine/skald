@@ -17,6 +17,8 @@ fn games_are_listed_found_and_joined() {
         game: 7,
         version: 1,
         players: 4,
+        watchers: 0..0,
+        per_address: 0,
         password: password(""),
         tokens: None,
         rate: 1e5,
@@ -34,11 +36,11 @@ fn games_are_listed_found_and_joined() {
         h.pump(&mut hw, now);
         h.flush(&mut hw, now);
         if f % 30 == 0 && found.is_none() {
-            seeker.send(at(1), &seek(&cookie, 7));
+            seeker.send(at(1), &seek(5, &cookie, 7));
         }
         let mut b = [0; 2048];
         while let Some((n, _)) = seeker.recv(&mut b) {
-            match answer(&b[..n]).unwrap() {
+            match answer(&b[..n], 5).unwrap() {
                 Answer::Cookie(c) => cookie = c,
                 Answer::Games(g) => found = g.into_iter().next().or(found),
             }
@@ -56,6 +58,9 @@ fn games_are_listed_found_and_joined() {
                 rate: 1e5,
                 grace: SEC,
                 meet: Some(at(1)),
+                watch: false,
+                known: vec![],
+                heir: None,
             };
             let g: &mut Guest = guest.get_or_insert_with(|| Guest::new(wish, now));
             g.pump(&mut gw, now);
@@ -74,7 +79,7 @@ fn games_are_listed_found_and_joined() {
 fn strangers_cannot_fill_or_use_it() {
     let air = Air::new(3, Quality::default());
     let (mut d, mut w, mut dice) = (Directory::default(), air.wire(at(1)), Dice(5));
-    let good = question(ENTER, &[0; 16], |w| {
+    let good = question(ENTER, 5, &[0; 16], |w| {
         w.long(7);
         Info::default().write(w);
     });
@@ -85,9 +90,25 @@ fn strangers_cannot_fill_or_use_it() {
             p[k] = dice.next() as u8;
         }
         let _ = d.take(&p, SocketAddr::from((Ipv4Addr::from_bits(n as u32), 5)), &mut w, n);
-        let _ = answer(&p);
+        let _ = answer(&p, 5);
     }
     assert!(d.is_empty());
     let (n, bytes) = air.count();
     assert!(bytes < n.max(1) * 60, "{bytes} bytes in {n} answers");
+}
+/// Wer nur die Adresse des Verzeichnisses fälscht, kann einen Server zu nichts bewegen
+#[test]
+fn a_false_directory_is_not_heard() {
+    let (mut l, a) = (Listing::new(at(1)), at(9));
+    let come = |nonce: u64| {
+        let mut w = head(COME, nonce);
+        write_addr(&mut w, a);
+        w.done()
+    };
+    assert_eq!(l.take(&come(0)), None);
+    let mut w = head(COOKIE, l.nonce ^ 1);
+    w.bytes(&[3; 16]);
+    assert!(l.take(&w.done()).is_none() && l.cookie == [0; 16]);
+    let right = come(l.nonce);
+    assert_eq!(l.take(&right), Some(a));
 }

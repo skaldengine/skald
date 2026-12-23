@@ -1,5 +1,5 @@
 //! Der Spiegel beim Mitspieler: was er vom Regal des Servers weiß, mit etwas Vergangenheit zum Mischen.
-use super::{Birth, Plan, Texts, Value};
+use super::{Birth, Plan, Texts, Value, shelf::Past};
 use std::collections::{BTreeMap, VecDeque};
 
 pub struct Copy {
@@ -7,7 +7,7 @@ pub struct Copy {
     pub birth: Birth,
     /// Zuletzt ganz geschickt
     pub(super) born: u32,
-    pub(super) past: VecDeque<(u32, Box<[i32]>)>,
+    pub(super) past: Past,
     pub(super) gone: Option<u32>,
 }
 /// Zwei Stände und wie weit der Augenblick dazwischen liegt

@@ -5,20 +5,26 @@
 
 [shader("vertex")]
 Look haze_vs(uint vi: SV_VertexID) { return put(vi, true); }
+/// Eine Druckwelle ist ein dünner Ring. Wie weit sie verschiebt, hängt davon ab, wie weit dahinter etwas steht: Eine
+/// Wand gleich hinter ihr bleibt fast gerade, der Himmel zittert. away: vom Mittelpunkt weg auf dem Bild
+float2 wave_ring(float r, float2 away, float tall, float gap, float w) {
+    float q = (r - .90) / .05;
+    return away * (-q * exp(-q * q)) * min(tall, .5) * .05 * gap / (gap + w * .5);
+}
 /// xy: Verschiebung in Teilen der Bildhöhe, z: Entfernung, beides mal a
 [shader("fragment")]
 float4 haze_fs(Look v) {
     float z = T2[pc.depth].Load(int3(v.pos.xy * 2, 0)).x, r = length(v.uv);
     float gap = (z <= 0 ? 1e4 : pc.f->near / z) - v.w;
-    if (r > 1 || gap < 0) discard;
+    // Das Viereck steht gedreht auf dem Bild: Wohin es dort nach außen geht, sagt die Änderung von r
+    float2 out_dir = float2(ddx(r), ddy(r));
+    if (r > 1 || gap < 0 || other_side(pc.pane, v.pos.xy * 2, v.w)) discard;
     float a = saturate(v.color.a);
     // So hoch ist das Teilchen auf dem Bild
-    float tall = v.size * pc.f->lod_px / v.w * pc.f->res_inv.y;
+    float tall = v.size / (pixel_size(pc.f) * v.w) * pc.f->res_inv.y * .45;
     float2 way;
     if (v.k.x > L_HAZE + .5) {
-        float q = (r - .82) / .16;
-        way = v.uv / max(r, 1e-3) * (-q * exp(-q * q)) * tall * .22;
-        a *= smoothstep(1, .93, r);
+        way = wave_ring(r, out_dir / max(length(out_dir), 1e-6), tall, gap, v.w);
     } else {
         float3 p = float3(v.uv * 1.7 + v.k.y * 19, pc.f->time * 2.3 + v.k.y * 7) - float3(0, pc.f->time * 1.9, 0);
         float3 fine = float3(p.xy * 2.7, p.z * 1.6);

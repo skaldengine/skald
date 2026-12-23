@@ -1,9 +1,11 @@
 //! Was ein Gelenk verbindet, stößt nicht aneinander. rapier weiß das nur von losen Körpern. Feste Dinge hängen aber
 //! an mitgeführten Körpern ohne Form, und ihre eigene Form gehört zu keinem Körper.
 use super::{Phys, Tag};
+use crate::phys::{nature, v};
+use glam::Vec3;
 use rapier3d::geometry::SolverFlags;
 use rapier3d::prelude::*;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 /// Wer einander nicht berührt
 #[derive(Clone, Default)]
@@ -12,6 +14,8 @@ pub struct Apart {
     pairs: HashSet<(u32, u32)>,
     /// Geschoss, das Ding, das es gerade durchschlägt, und wie lange noch
     pierce: Vec<(u32, u32, f32)>,
+    /// Laufende Flächen, m/s in den Achsen ihres Dings
+    pub(in crate::phys) belts: BTreeMap<u32, Vec3>,
 }
 /// Hüllen von Nachbarn, die eben noch verbunden waren, stecken ein Stück ineinander. Tiefer als so viele m zählt das
 /// nicht, sonst schleudert der Löser ganze Mauerstücke in die Luft, statt sie sacht zu trennen
@@ -37,6 +41,14 @@ impl PhysicsHooks for Apart {
     fn modify_solver_contacts(&self, c: &mut ContactModificationContext) {
         let of = |h: ColliderHandle| Tag::of(c.colliders[h].user_data);
         let (a, b) = (of(c.collider1), of(c.collider2));
+        if !self.belts.is_empty() {
+            let run = |t: Tag, h: ColliderHandle| self.belts.get(&t.id).map(|w| nature::turn(&c.colliders[h]) * *w);
+            // Gemeint ist, wie schnell sich der zweite Körper über den ersten schieben soll
+            let way = run(a, c.collider1).or_else(|| run(b, c.collider2).map(|w| -w));
+            if let (Some(w), Some(m)) = (way, c.rigid_mut()) {
+                m.solver_contacts.iter_mut().for_each(|p| p.tangent_velocity = v(w));
+            }
+        }
         if a.id != b.id || a.part == 0 || b.part == 0 {
             return;
         }

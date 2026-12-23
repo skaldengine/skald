@@ -1,7 +1,7 @@
 //! Ecken eines Netzteils in Skald-Lage: Ort, Normale, Tangente, UV.
-use super::fields::Fields;
+use super::{fields::Fields, refs::Way};
 use anyhow::Result;
-use glam::{Mat3, Mat4, Vec3};
+use glam::{Mat3, Mat4, Vec2, Vec3};
 use skald_asset::{Skin, Vertex, pack_normal, pack_tangent};
 
 pub struct Corners {
@@ -10,19 +10,12 @@ pub struct Corners {
     pub normals: bool,
     pub tangents: bool,
 }
-/// `set` und `by`: UV-Satz und seine Verschiebung, Drehung, Streckung
-pub fn corners(
-    f: &Fields,
-    place: &[Mat4],
-    mirror: bool,
-    (set, by): (usize, [f32; 5]),
-    color: &[[u8; 4]],
-) -> Result<Corners> {
-    let uv = f.read(&format!("TEXCOORD_{set}"))?;
-    let (sin, cos) = by[2].sin_cos();
+/// `way`: welcher UV-Satz, wie verschoben, gedreht und gestreckt
+pub fn corners(f: &Fields, place: &[Mat4], mirror: bool, way: &Way, color: &[[u8; 4]]) -> Result<Corners> {
+    let uv = f.read(&format!("TEXCOORD_{}", way.set))?;
     let (nrm, tan) = (f.read("NORMAL")?, f.read("TANGENT")?.filter(|t| t.width == 4));
     let corner = |i: usize| {
-        let q = uv.as_ref().map_or(Vec3::ZERO, |f| f.vec(i)) * Vec3::new(by[3], by[4], 1.0);
+        let q: Vec2 = uv.as_ref().map_or(Vec3::ZERO, |f| f.vec(i)).truncate();
         let turn = Mat3::from_mat4(place[i]);
         let n = nrm.as_ref().map_or(Vec3::Y, |f| f.vec(i));
         Vertex {
@@ -33,7 +26,7 @@ pub fn corners(
                 let side = if mirror { 1.0 } else { -1.0 } * t.v[i * 4 + 3] as f32;
                 pack_tangent((turn * t.vec(i)).normalize_or(Vec3::X), side)
             }),
-            uv: [cos * q.x + sin * q.y + by[0], cos * q.y - sin * q.x + by[1]],
+            uv: way.by.transform_point2(q).into(),
             color: color[i],
         }
     };

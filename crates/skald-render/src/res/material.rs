@@ -1,40 +1,24 @@
 //! Die Materialtabelle der Karte, gebaut aus den Beschreibungen in `materials.toml`.
-use super::{DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet, clear::clear, paint, stack};
+use super::{
+    DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet,
+    clear::clear,
+    fabric,
+    flags::{CUTOUT, FLESH, FUR, GLASS, SECOND, contact, flags, hex, relief, wear},
+    own::PIERCED,
+    paint, rich, stack,
+};
 use crate::gpu_types::{LayerGpu, MaterialGpu, PaintGpu};
-use anyhow::{Result, bail, ensure};
+use anyhow::{Result, bail};
 use bytemuck::Zeroable;
-use std::collections::HashMap;
-
-/// Schalter im Material: Blätter, deren Form die Textur ausschneidet
-pub(super) const CUTOUT: u32 = 4096;
-/// Lässt Licht durch: wird nicht gezeichnet, sondern von Strahlen gefunden
-pub(super) const GLASS: u32 = 1 << 14;
-/// Haare und kurzes Fell
-const FUR: u32 = 1 << 19;
-const SECOND: u32 = 4;
-
-/// Wehen Haare mit diesen Materialien im Wind? Der Alphawert der Ecken sagt, wie weit. Trägt er schon die Maske einer
-/// zweiten Lage, geht das nicht
-pub(super) fn blows(flags: &[u32]) -> bool {
-    flags.iter().any(|f| f & FUR != 0) && flags.iter().all(|f| f & SECOND == 0)
-}
-/// Haut, Zähne, Augen und Haare, siehe shaders/face.slang
-const SKIN: u32 = 1 << 20;
-const TEETH: u32 = 1 << 21;
-const EYE: u32 = 1 << 22;
-const HAIR: u32 = 1 << 23;
-const FOLD_MAPS: u32 = 1 << 24;
-/// Straße: Reifenspuren mischen die zweite Lage dazu
-const ROAD: u32 = 1 << 28;
-/// Autolack, und Materialien, deren Lage `a` nur eine Farbe ist
-const PAINT: u32 = 1 << 25;
-const PLAIN: u32 = 1 << 26;
-/// Darin wandert Licht
-pub(super) const FLESH: u32 = SKIN | TEETH;
+use std::collections::{BTreeMap, HashMap};
 
 impl Resources {
     /// Materialtabelle aus den Textbeschreibungen bauen.
     pub fn set_materials(&mut self, descs: &[(String, MaterialDesc)]) -> Result<()> {
+        let own = self.own.shelf.fit_all(descs)?;
+        if self.smooth.is_none() && descs.iter().any(|d| d.1.any_smooth()) {
+            self.smooth = Some(self.smooth_set()?);
+        }
         let mut out = vec![];
         let mut ids = HashMap::new();
         for (name, d) in descs {
@@ -51,7 +35,8 @@ impl Resources {
             self.edition += 1;
         }
         // Hinter den Materialien stehen ihre Lagen, dort bedeuten die Schalter etwas anderes
-        self.rich = out[..descs.len()].iter().any(|m| m.stack_n > 0 || m.flags & (PAINT | PLAIN) != 0);
+        self.rich = out[..descs.len()].iter().any(rich::needs);
+        self.own.set(own);
         self.materials = out;
         self.material_ids = ids;
         self.descs = descs.to_vec();
@@ -90,9 +75,9 @@ impl Resources {
 
     fn material(&self, name: &str, d: &MaterialDesc) -> Result<MaterialGpu> {
         let (mut a, s) = if d.bare() { no_layer() } else { self.layer(name, d, &d.a)? };
-        let lack = d.painted();
-        if let Some(p) = &lack {
-            for (t, c) in a.tint.iter_mut().zip(p.color) {
+        let (lack, cloth) = (d.painted(), d.fabric.as_ref());
+        if let Some(color) = lack.as_ref().map(|p| p.color).or(cloth.map(|c| c.color)) {
+            for (t, c) in a.tint.iter_mut().zip(color) {
                 *t *= c;
             }
         }
@@ -109,12 +94,15 @@ impl Resources {
             b,
             c,
             emissive: d.emissive,
-            flags: flags(name, d)?,
+            flags: flags(name, d)? | if self.is_pierced(d) { PIERCED } else { 0 },
             mean: [0, 1, 2].map(|i| s.mean[i] * a.tint[i]),
-            mean_rough: s.mean_rough * d.a.rough,
+            mean_rough: match cloth {
+                Some(c) if d.bare() => 0.34 + 0.66 * c.soft,
+                _ => s.mean_rough * d.a.rough,
+            },
             mean_metal: lack.as_ref().map_or(s.mean_metal * d.a.metal, |p| p.metal),
             sss: d.sss,
-            folds: d.folds.unwrap_or(d.cloth as u8 as f32),
+            folds: d.folds.unwrap_or((d.cloth && cloth.is_none()) as u8 as f32),
             sparkle: d.sparkle,
             blend_sharp: d.blend,
             snow_scale: d.snow,
@@ -129,13 +117,17 @@ impl Resources {
             relief: relief(d),
             pane: d.pane.clamp(0.0, 1.0),
             glass: clear(name, d)?,
-            paint: lack.map_or(Ok(PaintGpu::zeroed()), |p| paint::row(name, &p))?,
+            paint: match (&lack, cloth) {
+                (Some(p), _) => paint::row(name, p)?,
+                (None, Some(c)) => fabric::row(name, c, d.bare())?,
+                (None, None) => PaintGpu::zeroed(),
+            },
         })
     }
 
     fn layer(&self, name: &str, d: &MaterialDesc, l: &LayerDesc) -> Result<(LayerGpu, TexSet)> {
         // Fehlt ein Satz, gehört er zu einer anderen Szene, oder er ist unterwegs: dann ist er auch nirgends zu sehen
-        let s = match self.sets.get(&l.set) {
+        let s = match self.sets.get(&l.set).or(self.smooth.as_ref().filter(|_| l.set.is_empty())) {
             Some(s) => *s,
             None if self.partial => self.sets.values().next().copied().unwrap_or_default(),
             None => {
@@ -171,6 +163,11 @@ impl Resources {
         let id = *self.material_ids.get(name)?;
         Some((id, self.descs[id as usize].1.decal.clone()?))
     }
+    /// Nummern der Materialien eines Netzes, wenn `paint` manche tauscht
+    pub(crate) fn painted(&self, names: &[String], paint: &BTreeMap<String, String>) -> Vec<u32> {
+        let id = |n: &String| self.material_ids.get(n);
+        names.iter().map(|n| paint.get(n).and_then(id).or_else(|| id(n)).copied().unwrap_or(0)).collect()
+    }
     /// Schalter dieser Materialien
     pub(super) fn flags(&self, names: &[String]) -> Vec<u32> {
         names.iter().map(|n| self.material_ids.get(n).map_or(0, |i| self.materials[*i as usize].flags)).collect()
@@ -192,90 +189,8 @@ impl Resources {
     }
 }
 
-/// Höchste Stelle aller Lagen. Blätter bleiben flach
-fn relief(d: &MaterialDesc) -> f32 {
-    let all = [Some(&d.a), d.b.as_ref(), d.c.as_ref().filter(|_| d.special == "terrain")];
-    let top = all.into_iter().flatten().map(|l| l.relief).fold(0.0, f32::max);
-    if d.cutout { 0.0 } else { top.min(0.5) }
-}
-
 /// Statt einer Lage aus Texturen: glatt und weiß
 fn no_layer() -> (LayerGpu, TexSet) {
     let a = LayerGpu { tile: 1.0, tint: [1.0; 4], rough: 1.0, hex: -1.0, ..LayerGpu::zeroed() };
     (a, TexSet { mean: [1.0; 3], mean_rough: 0.3, ..Default::default() })
-}
-
-/// Schalter für den Shader. Gegenstück: shaders/material_types.slang
-fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
-    ensure!(
-        !d.grain || relief(d) == 0.0,
-        "Material '{name}': relief does not work together with grain. Remove one of the two"
-    );
-    ensure!(
-        d.paint.is_none() || ["", "paint"].contains(&d.special.as_str()),
-        "Material '{name}': paint does not go together with special = \"{}\"",
-        d.special
-    );
-    let mut flags = 0;
-    for (on, f) in [
-        (d.a.uv, 1),
-        (d.b.as_ref().is_some_and(|b| b.uv), 2),
-        (d.b.is_some() && !["runes", "skin"].contains(&d.special.as_str()), SECOND),
-        (d.two_sided || d.cutout || d.fur, 8),
-        (d.cutout, CUTOUT),
-        (d.snow <= 0.0, 128),
-        (d.cloth, 256),
-        (d.glass.is_some() || d.veil.is_some(), GLASS),
-        (d.fur, FUR),
-        (d.painted().is_some(), PAINT),
-        (d.bare(), PLAIN),
-        (d.grain, 1024),
-        (d.evergreen, 8192),
-    ] {
-        flags |= if on { f } else { 0 };
-    }
-    flags |= match d.special.as_str() {
-        "" | "paint" => 0,
-        "terrain" => 16,
-        "runes" => 32,
-        "gem" => 64,
-        "ember" => 512,
-        "mountain" => 2048,
-        "skin" if d.b.is_some() && d.c.is_some() => SKIN | FOLD_MAPS,
-        "skin" => SKIN,
-        "teeth" => TEETH,
-        "eye" => EYE,
-        "hair" => HAIR,
-        "road" if d.b.is_some() => ROAD,
-        "road" => bail!("Material '{name}': special = \"road\" needs a layer b, the rubber on the road"),
-        x => bail!(
-            "Material '{name}': unknown special '{x}'. Allowed: terrain, runes, gem, ember, mountain, skin, teeth, \
-             eye, hair, road, paint"
-        ),
-    };
-    Ok(flags)
-}
-
-/// Boden wiederholt sich nirgends, alles andere nur, wenn niemand etwas dagegen sagt
-fn hex(d: &MaterialDesc, l: &LayerDesc) -> f32 {
-    l.hex.unwrap_or(if d.special == "terrain" { 1.0 } else { -1.0 }).clamp(-1.0, 1.0)
-}
-
-/// Stoff, Blätter, Leuchtendes und Sonderformen bleiben sauber, wenn niemand es anders will
-fn contact(d: &MaterialDesc) -> f32 {
-    // Woran nie Schnee liegen soll, das trägt jemand am Leib
-    let plain = ["", "mountain"].contains(&d.special.as_str())
-        && d.paint.is_none()
-        && d.emissive == [0.0; 3]
-        && d.sss == 0.0
-        && d.snow > 0.0;
-    d.contact.unwrap_or((plain && !d.cloth && !d.cutout && !d.fur) as u8 as f32).clamp(0.0, 1.0)
-}
-
-fn wear(d: &MaterialDesc) -> f32 {
-    if d.special.is_empty() && d.paint.is_none() && !d.cloth && !d.cutout && !d.fur {
-        d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 && d.pane == 0.0 { 0.6 } else { 0.0 })
-    } else {
-        0.0
-    }
 }

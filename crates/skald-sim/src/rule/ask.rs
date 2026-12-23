@@ -5,7 +5,7 @@ use super::{
     program::Reg,
 };
 use anyhow::{Context, Result, bail};
-use rayon::prelude::*;
+use skald_work::gather;
 
 /// Eine übersetzte Frage
 #[derive(Clone, Debug)]
@@ -99,7 +99,10 @@ impl Ask {
             let keep = |k: usize| t.live()[b * N + k] != 0 && self.when.is_none_or(|w| g.get(w).0[k] != 0.0);
             f(g, rows, &keep)
         };
-        (0..t.rows().div_ceil(N)).into_par_iter().with_min_len(16).map_init(Regs::default, one).collect()
+        gather(t.rows().div_ceil(N), 16, |some, out| {
+            let mut g = Regs::default();
+            out.extend(some.map(|b| one(&mut g, b)));
+        })
     }
 }
 impl Stage {

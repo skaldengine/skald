@@ -4,12 +4,16 @@ mod clear;
 mod commit;
 mod decal;
 mod desc;
+mod fabric;
 mod face;
+mod flags;
 mod glass;
 mod material;
 mod mesh;
+mod own;
 mod pack;
 mod paint;
+mod rich;
 mod sheet;
 mod skinned;
 mod stack;
@@ -20,6 +24,7 @@ pub use art::{Art, Levels};
 pub(crate) use clear::Clear;
 pub use decal::DecalDesc;
 pub use desc::{LayerDesc, MaterialDesc};
+pub use fabric::{FabricDesc, Weave};
 pub use face::{Face, FaceLook};
 pub(crate) use glass::SOLID;
 pub use glass::{GlassDesc, VeilDesc};
@@ -43,11 +48,14 @@ pub struct Resources {
     pub meshes: Vec<GpuMesh>,
     pub mesh_ids: HashMap<String, u32>,
     pub sets: HashMap<String, TexSet>,
+    /// Für Lagen ohne Textursatz: weiß, glatt, ganz Metall. Erst da, wenn ein Material ihn braucht
+    smooth: Option<TexSet>,
     pub images: Vec<Image>,
     pub materials: Vec<MaterialGpu>,
     pub material_ids: HashMap<String, u32>,
-    /// Ein Material hat Lack oder weitere Lagen: Dann läuft der größere Durchgang, siehe geometry_resolve.slang
-    pub rich: bool,
+    /// Ein Material des Spiels braucht den größeren Durchgang. Ob es zu sehen ist, sagt [`Self::is_rich`]
+    rich: bool,
+    wearers: rich::Rich,
     pub skinned: Vec<Skinned>,
     pub pool: Option<Buffer>,
     pub mesh_buf: Option<Buffer>,
@@ -74,6 +82,8 @@ pub struct Resources {
     loader: Option<Loader>,
     /// Seiten und Strahlenteile, die kommen und gehen
     pub(crate) stream: stream::Stream,
+    /// Shader des Spiels und welche Materialien sie benutzen
+    pub own: crate::own::Stock,
 }
 
 impl Resources {
@@ -83,10 +93,12 @@ impl Resources {
             meshes: vec![],
             mesh_ids: HashMap::new(),
             sets: HashMap::new(),
+            smooth: None,
             images: vec![],
             materials: vec![],
             material_ids: HashMap::new(),
             rich: false,
+            wearers: Default::default(),
             skinned: vec![],
             pool: None,
             mesh_buf: None,
@@ -103,14 +115,11 @@ impl Resources {
             moves: 0,
             loader: None,
             stream: stream::Stream::new(gpu)?,
+            own: Default::default(),
         })
     }
     /// Ändert sich, sobald ein Netz kommt oder geht
     pub fn moves(&self) -> u64 {
         self.moves
-    }
-    /// Ändert sich, sobald ein Strahlenteil kommt oder geht
-    pub fn parts(&self) -> u64 {
-        self.stream.parts
     }
 }

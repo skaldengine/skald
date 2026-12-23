@@ -65,6 +65,14 @@ fx = [
     { kind = "staub", count = 6, spread = 0.9, size = 0.10, grow = 5, life = 1.8, drag = 2.2, color = [0.60, 0.50, 0.38, 0.20], wind = 0.6 },
 ]
 [[break]]
+kind = "glass"
+sound = "synth:glass"
+heavy = 0.01                # torn area is tiny: a pane is only 4 mm thick
+range = 70
+fx = [
+    { kind = "brocken", count = 14, spread = 2.4, vel = [0, 0.8, 0], size = 0.004, life = 1.4, gravity = 9.8, drag = 0.2, color = [0.80, 0.94, 0.90, 1] },
+]
+[[break]]
 kind = "clay"
 sound = "physik_bruch_ton"
 fx = [

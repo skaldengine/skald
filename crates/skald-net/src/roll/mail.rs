@@ -112,7 +112,7 @@ impl Roll {
         p.ahead = Some(p.ahead.filter(|o| (o - a).abs() < 30.0).map_or(a, |o| o + (a - o) * 0.05));
         // Zwei Schritte Luft
         if margin < 2 {
-            p.lead = (p.lead + 0.1 * (2 - margin) as f64).min(30.0);
+            p.lead = (p.lead + 0.1 * (2.0 - margin as f64)).min(30.0);
         } else if margin > 4 {
             p.lead = (p.lead - 0.02).max(0.0);
         }

@@ -12,3 +12,10 @@ player = true
 color = [0.72, 0.82, 0.95, 1]
 gestures = []
 anim = { nod = "nicken" }
+# The scene erzaehlung. She takes her time: fewer letters per second stand longer
+[Warden]
+name = "Warden"
+entity = "warden"
+color = [0.72, 0.88, 0.74, 1]
+pace = 8
+gestures = ["reden"]

@@ -127,7 +127,8 @@ impl World {
     /// Modelle und Materialien, die seit dem Bau dieser Welt dazugekommen sind
     pub fn know_models(&mut self, a: &Assets) -> Result<()> {
         let mats = a.materials()?;
-        self.models = grounds(a, &mats);
+        self.models = grounds(a, &mats, self.scape.as_deref())?;
+        self.shades.renew(a, &mats)?;
         self.decal_materials = mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect();
         self.materials = mats.into_iter().map(|m| m.0).collect();
         Ok(())

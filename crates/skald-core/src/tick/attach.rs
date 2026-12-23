@@ -53,6 +53,14 @@ impl World {
             let (sc, q, t) = (base * a.local).to_scale_rotation_translation();
             let e = &mut self.entities[i];
             (e.scale, e.rot, e.pos) = (sc, q, t);
+            // Um den Griff schließen sich die Finger
+            if let AttachTo::Hand(k) = a.to
+                && let Some(c) = self.get_mut(a.parent).and_then(|p| p.char.as_mut())
+                && (k == 0 || c.stow < 0.5)
+            {
+                let much = c.desc.weapon.as_ref().map_or(0.8, |w| w.fist);
+                c.anim.side.fists.hold(k, much);
+            }
         }
     }
 }

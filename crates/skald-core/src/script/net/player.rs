@@ -82,6 +82,21 @@ impl UserData for PlayerU {
             })
         });
         f.add_field_method_get("bot", |lua, p| p.read(lua, |p| p.bot));
+        f.add_field_method_get("watcher", |lua, p| net(lua, |n| Ok(n.is_watcher(p.seat))));
+        f.add_field_method_get("watching", |lua, p| match p.read(lua, |p| p.watching)? {
+            Some(e) if with(lua, |w| w.get(e).is_some())? => handle(lua, e),
+            _ => Ok(Value::Nil),
+        });
+        f.add_field_method_set("watching", |lua, p, e: Option<Ent>| {
+            net(lua, |n| match n.leads() {
+                true => {
+                    let stays = p.stays(n);
+                    n.players[p.seat].iter_mut().filter(|_| stays).for_each(|q| q.watching = e.map(|e| e.0));
+                    Ok(())
+                }
+                false => bad("p.watching: only the server decides whom somebody watches"),
+            })
+        });
         f.add_field_method_get("input", |_, p| Ok(InputOf(*p)));
         f.add_field_method_get("figure", |lua, p| {
             let Some(e) = p.read(lua, |p| p.figure)? else { return Ok(Value::Nil) };

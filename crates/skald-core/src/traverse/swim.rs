@@ -5,7 +5,7 @@ use super::{
     ctx::{Ctx, Me, damp, dir_of, level, stand, wrap, yaw_of},
     way::Way,
 };
-use crate::phys::Blob;
+use crate::{anim::Rock, phys::Blob};
 use glam::{Quat, Vec3};
 
 /// Ab dieser Wassertiefe schwimmt sie, und bei dieser steht sie wieder
@@ -28,6 +28,8 @@ pub struct Swim {
     pub below: f32,
     /// Grund unter ihr
     pub floor: f32,
+    /// Wand voraus, in die kein Armzug reicht
+    pub front: Option<Rock>,
     s: f32,
 }
 impl Swim {
@@ -41,7 +43,7 @@ impl Swim {
             // Wer hineinspringt, taucht ein und kommt wieder hoch
             let v = Vec3::new(me.vel.x * 0.6, me.vel.y * 0.45, me.vel.z * 0.6).clamp_length_max(6.0 * s);
             let deep = sunk > 2.4 * s;
-            Self { under: deep, v, pitch: 0.0, roll: 0.0, t: 0.0, below: 0.0, floor: ground, s }
+            Self { under: deep, v, pitch: 0.0, roll: 0.0, t: 0.0, below: 0.0, floor: ground, front: None, s }
         })
     }
     /// Bewegung, Tempo der Animation und wie sehr Stoff schwebt
@@ -81,6 +83,9 @@ impl Swim {
             self.v.y = self.v.y.max(0.0);
         }
         me.vel = (to - mid) / dt;
+        let ahead = cx.feel.ray(me.pos + Vec3::Y * 0.96 * s, dir_of(me.yaw), 1.35 * s);
+        let ahead = ahead.filter(|h| h.normal.y.abs() < 0.75);
+        self.front = ahead.map(|h| Rock { p: h.pos, n: h.normal, top: 1e9, deep: 9.0 });
         (body, self.leave(me, ask, w.y, cx))
     }
     fn steer(&mut self, ask: &Ask, depth: f32, s: f32, dt: f32) {

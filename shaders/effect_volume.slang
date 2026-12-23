@@ -7,6 +7,7 @@
 #include "mask.slang"
 #include "math.slang"
 #include "noise.slang"
+#include "pane_side.slang"
 #include "rays.slang"
 
 struct Vol {
@@ -21,6 +22,10 @@ struct Vol {
     float2 turn; // Kosinus und Sinus der Drehung um y
     uint frames;
     uint loops;
+    float2 lean; // so weit neigt der Wind es je Meter Höhe zur Seite, in x und z der Welt
+    float2 pad;
+    float3 body; // wer gerade hindurchgeht, von der Mitte aus in Koordinaten des Kastens
+    float body_r; // 0 = niemand
 };
 struct VolPush {
     Frame* f;
@@ -29,14 +34,28 @@ struct VolPush {
     uint depth;
     uint cells_out;
     uint cells;
+    uint pane; // siehe pane_side.slang
 };
 [[vk::push_constant]] VolPush pc;
 static const uint3 CELLS = uint3(32, 40, 32);
 static const float SLOTS = 8;
 
-float3 into(Vol v, float3 d) { return float3(d.x * v.turn.x - d.z * v.turn.y, d.y, d.x * v.turn.y + d.z * v.turn.x); }
+/// In die Koordinaten des Kastens und zurück: gedreht und vom Wind geneigt. Gerade Strahlen bleiben gerade
+float3 into(Vol v, float3 d) {
+    d.xz -= v.lean * d.y;
+    return float3(d.x * v.turn.x - d.z * v.turn.y, d.y, d.x * v.turn.y + d.z * v.turn.x);
+}
 float3 out_of(Vol v, float3 d) {
-    return float3(d.x * v.turn.x + d.z * v.turn.y, d.y, d.z * v.turn.x - d.x * v.turn.y);
+    float3 o = float3(d.x * v.turn.x + d.z * v.turn.y, d.y, d.z * v.turn.x - d.x * v.turn.y);
+    o.xz += v.lean * d.y;
+    return o;
+}
+/// Ein Leib drängt den Rauch zur Seite: Was dort war, liegt jetzt dicht um ihn herum. p: von der Mitte aus
+float3 parted(Vol v, float3 p) {
+    if (v.body_r <= 0) return p;
+    float3 d = (p - v.body) * float3(1, .5, 1);
+    float l = length(d) / v.body_r;
+    return l > 2 ? p : v.body + (p - v.body) * sqrt(saturate((l * l - .6) / 3.4)) * 2 / max(l, .05);
 }
 /// Lichtweg je Meter bei vollem Ruß: Ein großer Brand ist so dicht wie ein kleiner
 float thick(Vol v) { return v.density * 9 / v.half.x; }
@@ -132,6 +151,14 @@ Over vol_fs(Box b) {
     float z = T2[pc.depth].Load(int3(b.pos.xy, 0)).x;
     float along = abs(dot(d, float3(f->view[2].xyz)));
     t1 = min(t1, z <= 0 ? 1e5 : f->near / z / max(along, .05));
+    // Steht Glas im Rauch, zählt in jedem Durchgang nur seine Seite davon
+    if ((pc.pane & 3) != 0) {
+        float g = abs(T2[pc.pane >> 2].Load(int3(b.pos.xy, 0)).x) / max(along, .05);
+        if ((pc.pane & 3) == 2)
+            t1 = g > 0 ? min(t1, g) : t1;
+        else
+            t0 = g > 0 ? max(t0, g) : t1;
+    }
     if (t1 <= t0) discard;
     int n = int(lerp(40, 14, saturate((t0 / v.half.x - 4) / 40)));
     float st = min(v.half.x * 2.6, t1 - t0 + v.half.x * .4) / n, j = blue2(f, uint2(b.pos.xy), f->number & 7).x;
@@ -144,7 +171,7 @@ Over vol_fs(Box b) {
     float3 c = 0;
     float tr = 1, dist = 0, seen = 0;
     for (float t = t0 + j * st; t < t1 && tr > .02; t += st) {
-        float3 p = o + r * t, q = p / v.half * .5 + .5;
+        float3 p = parted(v, o + r * t), q = p / v.half * .5 + .5;
         float2 m = lerp(stuff(v, q, 0), stuff(v, q, 1), frac(v.frame));
         if (m.x + m.y < .004) continue;
         // Feine Fransen, die das grobe Volumen nicht auflöst. Sie steigen mit

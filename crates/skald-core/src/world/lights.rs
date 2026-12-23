@@ -28,8 +28,8 @@ impl World {
         for l in self.places().flat_map(|s| &s.light).filter(|l| l.strength() > 0.0) {
             lights.push(lamp(l, l.pos, Quat::IDENTITY, t, l.pos.x, SCENE | place(l.pos)));
         }
-        for (i, ((pos, c, power, range), fog)) in self.fx.lights().into_iter().enumerate() {
-            let (id, color) = (EFFECT | i as u64, Vec3::from(c) * power);
+        for ((pos, c, power, range), fog, id) in self.fx.lights(&|x, z| self.surface(x, z)) {
+            let (id, color) = (EFFECT | id, Vec3::from(c) * power);
             lights.push(Lamp { id, pos, color, range, fog, ..Default::default() });
         }
         for e in self.entities.of(SHINES).filter(|e| e.visible) {

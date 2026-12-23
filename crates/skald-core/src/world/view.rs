@@ -1,16 +1,16 @@
 //! Das Bild beschreiben: Kamera mit Wackeln, Dunst, Luftzug. Lichter und Netze kommen aus `lights` und `instances`.
 use super::things::CHAR;
 use super::{Char, Entity, World};
-use crate::scene::MistDesc;
+use crate::{fx::Scenery, scene::MistDesc};
 use glam::Vec3;
-use skald_render::{Camera, MistGpu, Room, Tread, View};
+use skald_render::{Camera, EffectGust, MistGpu, Room, Tread, View};
 use skald_work::part;
-use std::collections::HashMap;
+use std::{collections::HashMap, iter::once};
 
 impl World {
     /// Bild beschreiben. `slot` liefert zu Figuren die Nummer ihres verformbaren Netzes.
     pub fn view(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> View {
-        let cam = self.shaken();
+        let cam = self.shaken(self.panes.now);
         let (lights, fires) = {
             part!("lights");
             self.lights(mesh)
@@ -18,6 +18,10 @@ impl World {
         let mut ribbons = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
         self.ai_lines(&mut ribbons);
         let (env, air) = self.air();
+        let instances = {
+            part!("things");
+            self.instances(mesh, slot)
+        };
         let mut v = View {
             cam,
             env,
@@ -26,11 +30,9 @@ impl World {
             dt: self.dt.max(1e-4),
             fade: self.fade,
             cut: self.cut,
-            instances: {
-                part!("things");
-                self.instances(mesh, slot)
-            },
             fields: self.fields.clone(),
+            shades: self.shades.all.clone(),
+            crowd: self.sim.as_ref().and_then(|l| l.crowd(self)),
             snow_cover: if self.scene.weather.is_some() { 0.0 } else { self.scene.env.snow_cover },
             snow_least: if self.scene.weather.is_some() { self.weather.cover() } else { 0.0 },
             fewer: self.desk.fewer[0],
@@ -38,9 +40,13 @@ impl World {
             fires,
             effects: {
                 part!("particles");
-                self.fx.view(cam.pos, 1.0 - self.desk.fewer[1], self.wind())
+                // Alle Kameras eines geteilten Bildschirms sehen dieselben Teilchen
+                let cams: Vec<Vec3> = once(cam.pos).chain(self.panes.more.iter().map(|m| m.0.pos)).collect();
+                let row = |id: u32| instances.iter().position(|i| i.id == id).map_or(0, |i| i as u32 + 1);
+                self.fx.view(&Scenery { cams: &cams, share: 1.0 - self.desk.fewer[1], wind: self.wind(), row: &row })
             },
-            volumes: self.fx.volumes(cam.pos),
+            instances,
+            volumes: self.fx.volumes(cam.pos, self.wind()),
             ribbons,
             stamps: self.stamps.clone(),
             decals: self.decals.all.clone(),
@@ -56,19 +62,20 @@ impl World {
             plan: self.sim.as_ref().and_then(|l| l.ground_plan()),
             ..Default::default()
         };
-        self.ui.hand_over(&mut v, self.pane(self.panes.now));
+        self.ui.hand_over(&mut v, self.pane(self.panes.now), self.panes.now);
         v
     }
-    /// Kamera mit dem Wackeln von `cam:shake`
-    pub(super) fn shaken(&self) -> Camera {
-        let mut cam = self.cam;
-        if self.panes.now == 0 {
+    /// Kamera des Bildes `k` mit dem Wackeln von `cam:shake`
+    pub(super) fn shaken(&self, k: usize) -> Camera {
+        let mut cam = *self.eye_of(k);
+        if k == 0 {
             cam.focus = self.focus();
         }
-        cam.fov = self.pane_fov(self.panes.now, self.desk.fov(cam.fov));
-        let shake = self.shake * self.desk.settings.shake().sqrt();
+        cam.fov = self.pane_fov(k, self.desk.fov(cam.fov));
+        let all = (self.shake + self.panes.shake.get(k).copied().unwrap_or(0.0)).min(1.4);
+        let shake = all * self.desk.settings.shake().sqrt();
         if shake > 0.0 {
-            let (t, a) = (self.time * 31.0 + self.shake * 9.0, shake * shake);
+            let (t, a) = (self.time * 31.0 + all * 9.0, shake * shake);
             let n = |k: f32| (t * k).sin() * 0.6 + (t * k * 1.73 + k).sin() * 0.4;
             cam.target += Vec3::new(n(1.0), n(1.31), n(0.83)) * a * 0.10;
             cam.pos += Vec3::new(n(0.7), n(1.17), n(1.05)) * a * 0.035;
@@ -112,8 +119,32 @@ impl World {
                 out.extend(gusts(e, c));
             }
         }
+        self.tyres(&mut out);
         out.extend(self.fx.stirs().map(|(p, r, v)| Tread { pos: p.into(), radius: r, vel: v.into(), gust: 0.0 }));
+        // Druckwellen legen das Gras um
+        let flat = |g: EffectGust| Tread { pos: g.pos, radius: g.front, vel: [0.0; 3], gust: g.power / 8.0 };
+        out.extend(self.fx.gusts().filter(|g| g.front > 0.0).map(flat));
         out
+    }
+}
+impl World {
+    /// Autos drücken Gras vorn und hinten nieder, schnelle zausen es noch neben sich
+    fn tyres(&self, out: &mut Vec<Tread>) {
+        for v in self.garage.iter().flat_map(|g| g.cars.values()) {
+            let (at, d, vel) = (v.car.origin(), &v.make.desc, v.car.s.vel);
+            if at.distance_squared(self.cam.pos) > 60.0 * 60.0 {
+                continue;
+            }
+            let (ahead, speed) = (v.car.s.rot * Vec3::NEG_Z, vel.length());
+            let radius = d.size[1] * 0.5 + 0.2;
+            for k in [-0.5, 0.5] {
+                let pos = (at + ahead * d.wheelbase * k).into();
+                out.push(Tread { pos, radius, vel: vel.into(), gust: 0.0 });
+            }
+            if speed > 12.0 {
+                out.push(Tread { pos: at.into(), radius: 4.0, vel: vel.into(), gust: (speed / 45.0).min(1.0) * 0.8 });
+            }
+        }
     }
 }
 /// Große Leiber ziehen Luft mit: drei Stellen vom Hals zum Schwanz

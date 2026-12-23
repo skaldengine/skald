@@ -6,8 +6,8 @@ local NONE = {}
 local ANY = {}
 local HEAD = {
     title = "", slot = 1, kind = "ray", mode = "auto", burst = 3, rate = 600, damage = 20, pellets = 1, range = 120,
-    falloff = {}, zones = ANY, pierce = 0, bodies = 1, armour = 0.5, push = 0, magazine = 30, reserve = 90, cost = 1,
-    equip = 0.5, speed = 1, noise = 40, icon = "", note = "",
+    falloff = {}, zones = ANY, pierce = 0, bodies = 1, armour = 0.5, push = 0, force = -1, magazine = 30, reserve = 90,
+    cost = 1, equip = 0.5, speed = 1, noise = 40, icon = "", note = "",
 }
 local PARTS = {
     spread = { hip = 2, aim = 0.2, move = 1.5, air = 5, crouch = 0.7, shot = 0.3, most = 4, settle = 8, pattern = {} },
@@ -33,7 +33,7 @@ local PARTS = {
     },
     flash = { size = 1, smoke = 1, shells = 1, tracer = 1, model = "" },
 }
-local BLAST = { radius = 4, damage = 90, edge = 0.2, push = 6, own = 0.5 }
+local BLAST = { radius = 4, damage = 90, edge = 0.2, push = 6, own = 0.5, power = -1 }
 local CHOICE = {
     kind = { "ray", "shot", "blade", "none" },
     mode = { "auto", "single", "burst" },
@@ -100,6 +100,8 @@ function M.make(name, raw, bad)
     w.zones = z
     if w.reload.empty == 0 then w.reload.empty = w.reload.secs end
     if w.shot.blast then w.shot.blast = fill(w.shot.blast, BLAST, `{at}: [shot] blast`, bad) end
+    -- Ein Geschoss aus einer Pistole hat etwa 3 Ns
+    if w.force < 0 then w.force = w.damage * 0.12 end
     if w.view.model == "" then w.view.model = w.hold.model end
     if w.kind == "blade" or w.kind == "none" then w.magazine, w.reserve = 0, 0 end
     if w.rate <= 0 then

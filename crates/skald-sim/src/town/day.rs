@@ -44,14 +44,17 @@ impl Town {
         if t.u(SICK)[r] > 0 {
             return self.stay_ill(s, r, here, home);
         }
-        let plan = self.habits(age, luck).cloned();
-        let (plan, at) = plan.unwrap_or((PlanDesc::default(), None));
+        let plan = self.habits(age, luck).map(|p| (p.0.work, p.0.sleep, p.1));
+        let (work, sleep, at) = plan.unwrap_or_else(|| {
+            let d = PlanDesc::default();
+            (d.work, d.sleep, None)
+        });
         let job = match at {
             Some(tag) => self.closest(s, here, &self.tagged[tag], |_| true),
             None => self.house(s, PEOPLE, r, JOB),
         };
         let mut free = 24.0f32;
-        if let Some((w, job)) = plan.work.zip(job) {
+        if let Some((w, job)) = work.zip(job) {
             let way = self.hours(s, PEOPLE, here, job);
             let does = if at.is_some() { LEARNS } else { WORKS };
             let left = until(hour, w[0]);
@@ -63,11 +66,11 @@ impl Town {
             }
             free = free.min(left - way);
         }
-        if within(hour, plan.sleep) {
+        if within(hour, sleep) {
             let to = home.unwrap_or(here);
-            return self.go(s, r, here, to, SLEEPS, 0, until(hour, plan.sleep[1]).min(free));
+            return self.go(s, r, here, to, SLEEPS, 0, until(hour, sleep[1]).min(free));
         }
-        free = free.min(until(hour, plan.sleep[0]));
+        free = free.min(until(hour, sleep[0]));
         if age >= 5.0 && free > 0.6 && self.seek(s, r, here, home, free) {
             return;
         }

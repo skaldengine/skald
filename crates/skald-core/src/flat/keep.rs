@@ -8,6 +8,7 @@ pub struct Kept {
     layers: Vec<LayerDesc>,
     airs: Vec<AirDesc>,
     eye: Eye2,
+    others: Vec<Eye2>,
     stage: Stage,
     space: KeptSpace,
     pools: Vec<Pool>,
@@ -19,6 +20,7 @@ impl Plane {
             layers: self.desc.layers.clone(),
             airs: self.desc.airs.clone(),
             eye: self.eye.clone(),
+            others: self.others.clone(),
             stage: self.stage.clone(),
             space: self.space.keep(),
             pools: self.pools.clone(),
@@ -29,6 +31,8 @@ impl Plane {
         self.desc.layers = k.layers.clone();
         self.desc.airs = k.airs.clone();
         (self.eye, self.stage, self.pools) = (k.eye.clone(), k.stage.clone(), k.pools.clone());
+        // Wie viele Bilder es gibt, gehört nicht zum Stand des Spiels
+        self.others.iter_mut().zip(&k.others).for_each(|(o, k)| o.clone_from(k));
         self.space.go_back(&k.space);
     }
 }

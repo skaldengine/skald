@@ -40,6 +40,8 @@ pub struct SplineDesc {
     pub columns: String,
     /// Das Ende trifft den Anfang
     pub closed: bool,
+    /// Zwischen den Punkten sucht sie sich ihren Weg selbst
+    pub find: bool,
     pub width: Option<f32>,
     /// Ebener Boden daneben
     pub shoulder: Option<f32>,
@@ -81,6 +83,7 @@ impl Default for SplineDesc {
             rows: String::new(),
             columns: "x z width bank y".into(),
             closed: false,
+            find: false,
             width: None,
             shoulder: None,
             blend: 12.0,

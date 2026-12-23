@@ -5,7 +5,7 @@ local D = {}
 local HEAD = {
     title = "", mode = "deathmatch", size = 4, score = -1, time = 300, rounds = 1, swap = 0, warmup = 10, freeze = 3,
     pause = 6, respawn = 4, shield = 2, overtime = true, attack = "", zone_mode = "all", turn = 60, take = 2.5,
-    recall = 18, loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {},
+    recall = 18, ground = false, loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {},
 }
 local PARTS = {
     player = { character = "", stats = {} },
@@ -13,7 +13,7 @@ local PARTS = {
 }
 local TEAM = { name = "", title = "", color = { 1, 1, 1 }, character = "", paint = {} }
 local PLACE = {
-    spawn = { team = "", pos = { 0, 0, 0 }, yaw = 0, radius = 0 },
+    spawn = { team = "", pos = { 0, 0, 0 }, yaw = 0, radius = 0, zone = "" },
     zone = { name = "A", pos = { 0, 0, 0 }, size = { 6, 3, 6 } },
     flag = { team = "", pos = { 0, 0, 0 }, model = "", paint = {} },
     site = { name = "A", pos = { 0, 0, 0 }, size = { 5, 3, 5 } },
@@ -81,6 +81,13 @@ function D.make(name, raw, bad)
     if modes[c.mode].once then c.respawn = -1 end
     if c.mode == "bomb" and c.attack == "" and c.teams[1] then c.attack = c.teams[1].name end
     if #c.spawn == 0 then bad(`{at}: needs at least one [[spawn]]`) end
+    for i, x in c.spawn do
+        local known = x.zone == ""
+        for _, z in c.zone do
+            known = known or z.name == x.zone
+        end
+        if not known then bad(`{at}: [[spawn]] {i}: there is no [[zone]] with the name "{x.zone}"`) end
+    end
     for n, l in c.loadouts do
         local function each(list, what, load)
             for _, x in list or {} do
@@ -91,6 +98,17 @@ function D.make(name, raw, bad)
         each(l.weapons, "weapon", require("skald/arms").load)
         each(l.abilities, "ability", require("skald/ability").load)
     end
+    return c
+end
+-- `ground`: Höhen in der Datei zählen vom Gelände aus. Erst in der Szene steht fest, wie hoch das ist
+function D.settle(c)
+    if not c.ground then return c end
+    for k in PLACE do
+        for _, x in c[k] do
+            x.pos += UP * world:ground(x.pos.x, x.pos.z)
+        end
+    end
+    c.ground = false
     return c
 end
 function D.load(name)

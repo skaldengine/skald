@@ -23,7 +23,7 @@ end
 local function sound(s, name, o)
     if name == "" then return end
     o = o or {}
-    if s == shooter.player and s.first then
+    if s.first then
         o.vol = (o.vol or 1) * 0.9
     end
     o.pos = o.pos or s:eye()
@@ -146,7 +146,7 @@ end
 function V.fire(s, ev)
     if shooter.quiet then return end
     local w = ev.weapon
-    local mine = s == shooter.player and s.first
+    local mine = s.first
     if s.look then s.look.back = 0.035 * clamp(w.damage * w.pellets / 25, 0.6, 2.4) end
     if s.hands then s.hands:kick(w, ev) end
     if w.kind == "blade" then
@@ -248,6 +248,7 @@ function V.fallen(s, dir, o)
 end
 function V.risen(s)
     if not s.look then return end
+    fx:clear_decals(0, s.e)
     s.look.up, s.look.back = 0, 0
     carry.take(s)
     if s.hands then s.hands:draw() end

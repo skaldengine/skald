@@ -12,7 +12,8 @@ impl Net {
     pub(in crate::net) fn serve(&mut self, w: &World) {
         let (now, secs, send) = (self.now, self.stage.secs, 1.0 / self.rules.desc.send as f64);
         let figures: Vec<(usize, u32)> =
-            self.players.iter().enumerate().filter_map(|(k, p)| Some((k, p.as_ref()?.figure?))).collect();
+            self.crowd().filter_map(|(k, p)| Some((k, p.figure.or(p.watching)?))).collect();
+        let eyes: Vec<_> = (0..self.players.len()).map(|k| self.eye_of(w, k).unwrap_or_default().0).collect();
         let Some(s) = self.role.serve() else { return };
         s.past.keep(w, &self.stage, self.rules.desc.rewind);
         let ping = secs - s.pinged > 1.0;
@@ -35,7 +36,7 @@ impl Net {
                     s.seats[k].gone = self.stage.gone.len();
                 }
                 let figure = self.players[k].as_ref().and_then(|p| p.figure);
-                let eye = figure.and_then(|f| w.get(f)).map_or(s.seats[k].eye, |e| e.pos);
+                let eye = eyes[k];
                 let mut mine = Writer::new();
                 mine.put(s.seats[k].queue.done.n, 32);
                 let pin = figure.and_then(|f| Pin::of(w, f, &self.stage));
@@ -56,6 +57,11 @@ impl Net {
                 }
             }
         }
+        let level = |s: &super::Seat| !s.ready || s.gone == self.stage.gone.len();
+        if self.stage.gone.len() > 4096 && s.seats.iter().all(level) {
+            self.stage.tidy_gone();
+            s.seats.iter_mut().for_each(|s| s.gone = self.stage.gone.len());
+        }
         if ping {
             s.pinged = secs;
             for (k, p) in self.players.iter_mut().enumerate() {
@@ -65,11 +71,14 @@ impl Net {
             }
             if let Some(i) = &mut s.door.info {
                 // Wer sucht, will wissen, wie viele Menschen da sind: Testspieler machen Platz
-                i.players = self.players.iter().flatten().filter(|p| !p.bot).count() as u8;
+                let players = self.players.iter().take(self.rules.desc.players).flatten();
+                i.players = players.filter(|p| !p.bot).count() as u8;
+                i.scene.clone_from(&self.scene);
             }
         }
         s.door.flush(&mut *s.line, now);
         if ping {
+            self.choose_heir();
             self.tell_roster();
         }
     }

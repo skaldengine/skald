@@ -1,8 +1,8 @@
 //! Schichten: eine Zahl je Zelle, die wächst, vergeht, sich ausbreitet und mit dem Wind zieht.
 use crate::{ground::Ground, rule::Formula};
 use glam::Vec2;
-use rayon::prelude::*;
 use serde::Deserialize;
+use skald_work::chunks;
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -64,7 +64,7 @@ impl Layer {
             // Ein Hauch von selbst, sonst wächst aus nichts nie wieder etwas
             let seed = top * 1e-4;
             let push = (d.grow * dt).exp();
-            v.par_chunks_mut(8192).with_min_len(4).for_each(|v| {
+            chunks(v, 8192, 4, |_, v| {
                 for x in v {
                     if d.grow > 0.0 {
                         let p = (*x).max(seed) * push;
@@ -75,9 +75,7 @@ impl Layer {
             });
         }
         if due || self.touched {
-            v.par_chunks_mut(8192)
-                .with_min_len(4)
-                .for_each(|v| v.iter_mut().for_each(|x| *x = x.max(d.min).min(d.max)));
+            chunks(v, 8192, 4, |_, v| v.iter_mut().for_each(|x| *x = x.max(d.min).min(d.max)));
         }
     }
     /// Ausbreiten und verwehen, in so vielen Teilschritten, wie es stabil bleibt
@@ -89,7 +87,7 @@ impl Layer {
         let (w, h) = (g.w, g.h);
         let mut old = v.to_vec();
         for _ in 0..n as usize {
-            v.par_chunks_mut(w).with_min_len(16_384 / w + 1).enumerate().for_each(|(j, row)| {
+            chunks(v, w, 16_384 / w + 1, |j, row| {
                 let line = |j: usize| &old[j * w..(j + 1) * w];
                 // Am Rand zählt die Zelle selbst: Dort geht nichts verloren
                 let (up, mid, down) = (line(j.saturating_sub(1)), line(j), line((j + 1).min(h - 1)));

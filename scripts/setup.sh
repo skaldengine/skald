@@ -41,8 +41,8 @@ else
 fi
 
 command -v cargo >/dev/null || echo "Rust is missing: https://rustup.rs"
-if ! command -v c++ >/dev/null || ! command -v pkg-config >/dev/null || ! pkg-config --exists alsa libudev dbus-1; then
-    packages="build-essential pkg-config libasound2-dev libudev-dev libdbus-1-dev"
+if ! command -v c++ >/dev/null || ! command -v pkg-config >/dev/null || ! pkg-config --exists alsa libudev; then
+    packages="build-essential pkg-config libasound2-dev libudev-dev"
     echo "Some packages are missing. Debian/Ubuntu: sudo apt install $packages"
 fi
 cat <<'T'

@@ -1,15 +1,17 @@
 //! Was in der Welt anders ist als am Anfang: aufschreiben und nach dem Laden wiederherstellen.
-//! Im Spielstand steht es unter `_world.<szene oder zone>`, je Ding ein Eintrag mit den geänderten Werten.
+//! Im Spielstand steht es unter `_world.<szene oder zone>`, je Ding ein Eintrag mit den geänderten Werten, und unter
+//! `_doors.<szene oder zone>` je Tür.
 use super::{
     Remember,
-    here::{DOORS, MAPS},
-    thing::{Paint, Thing, held, hold, put_on},
+    here::MAPS,
+    thing::{Thing, held, hold, put_on},
 };
 use crate::{
-    scene::{EntityDesc, flat2d::SpriteDesc},
+    scene::EntityDesc,
     world::{Entity, World},
 };
 use anyhow::Result;
+use glam::{Quat, Vec3};
 use serde_json::{Map, Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
@@ -40,7 +42,7 @@ pub fn key(d: &EntityDesc) -> String {
     let what = d.character.as_ref().unwrap_or(&d.model);
     key_at(what, d.pos)
 }
-pub fn key_at(what: &str, p: glam::Vec3) -> String {
+pub fn key_at(what: &str, p: Vec3) -> String {
     format!("{what}@{:.2},{:.2},{:.2}", p.x, p.y, p.z)
 }
 /// Dinge aus Prefabs ohne eigenen Namen heißen alle gleich. Dann gehört ihr Ort zum Schlüssel, und stehen sie auch noch
@@ -108,27 +110,42 @@ impl World {
                 out.insert(format!("+{n}"), Value::Object(m));
             }
             out.extend(self.note_maps().map(|m| (MAPS.into(), m)));
-            let doors = self.ai.nav.as_ref().and_then(|n| n.note_doors());
-            out.extend(doors.map(|m| (DOORS.into(), m)));
         }
         out
     }
     fn write_down(&mut self, place: &str) {
-        let m = self.note(place);
-        let all = self.store.entry("_world").or_insert_with(|| json!({}));
-        if let Some(all) = all.as_object_mut() {
+        for (what, m) in [("_world", self.note(place)), ("_doors", self.doors_of(place))] {
             if m.is_empty() {
-                all.remove(place)
-            } else {
-                all.insert(place.into(), Value::Object(m))
-            };
+                self.strike_out(what, place);
+            } else if let Some(all) = self.store.entry(what).or_insert_with(|| json!({})).as_object_mut() {
+                all.insert(place.into(), Value::Object(m));
+            }
         }
         self.store_dirty = true;
     }
     fn forget(&mut self, place: &str) {
-        if let Some(all) = self.store.get_mut("_world").and_then(Value::as_object_mut) {
+        ["_world", "_doors"].into_iter().for_each(|what| self.strike_out(what, place));
+    }
+    fn strike_out(&mut self, what: &str, place: &str) {
+        if let Some(all) = self.store.get_mut(what).and_then(Value::as_object_mut) {
             all.remove(place);
         }
+    }
+    fn base(&self, id: u32) -> Option<(&str, &(u32, String, Thing))> {
+        self.memory.base.iter().find_map(|(p, l)| Some((&p[..], l.iter().find(|b| b.0 == id)?)))
+    }
+    /// Szene oder Zone, in deren Datei dieses Ding steht
+    pub(crate) fn place_of(&self, id: u32) -> Option<&str> {
+        self.base(id).map(|b| b.0)
+    }
+    /// Lage, in der es dort steht
+    pub(crate) fn began(&self, id: u32) -> Option<(Vec3, Quat)> {
+        self.base(id).map(|b| b.1.2.stand())
+    }
+    /// Unter diesem Namen findet ein Spielstand es wieder
+    pub(crate) fn key_of(&self, id: u32) -> Option<String> {
+        let named = || self.get(id).filter(|e| !e.name.is_empty()).map(|e| e.name.clone());
+        self.base(id).map(|b| b.1.1.clone()).or_else(named)
     }
     /// Alles aufschreiben, um genau hier weiterzuspielen
     pub fn capture(&mut self) {
@@ -181,6 +198,9 @@ impl World {
             self.restore_place(p)?;
         }
         self.restore_sim()?;
+        self.recall_doors();
+        // Was fehlt, umfiel oder woanders steht, ändert die Wege, noch bevor das Skript nach einem fragt
+        self.settle_nav();
         let Some(h) = self.store.remove("_here") else { return Ok(()) };
         if h.get("scene").and_then(Value::as_str) != Some(&self.scene_name) {
             return Ok(());
@@ -197,10 +217,7 @@ impl World {
         if let Some(m) = saved.get(MAPS) {
             self.put_maps(m);
         }
-        if let (Some(m), Some(n)) = (saved.get(DOORS), &mut self.ai.nav) {
-            n.put_doors(m);
-        }
-        for (k, v) in saved.iter().filter(|s| s.0 != MAPS && s.0 != DOORS) {
+        for (k, v) in saved.iter().filter(|s| s.0 != MAPS) {
             let Some(m) = v.as_object() else { continue };
             let id = match (ids.get(k), m.get("new")) {
                 (Some(id), _) => *id,
@@ -230,7 +247,7 @@ impl World {
             log::warn!("save: {e:#}");
         }
         if let Some(s) = m.get("sprite").and_then(|s| serde_json::from_value(s.clone()).ok())
-            && let Err(e) = self.repaint(id, s)
+            && let Err(e) = self.redraw(id, s)
         {
             log::warn!("save: {e:#}");
         }
@@ -253,23 +270,6 @@ impl World {
         }
         if want {
             self.collider(id, true)?;
-        }
-        Ok(())
-    }
-    /// Bild und Bewegung wie im Spielstand. Was zu Ende war, bleibt zu Ende
-    fn repaint(&mut self, id: u32, p: Paint) -> Result<()> {
-        let old = self.get(id).and_then(|e| e.sprite.as_ref()).map(|s| s.desc.clone());
-        let Some(old) = old else { return Ok(()) };
-        if old.image != p.image {
-            self.set_sprite(id, &SpriteDesc { image: p.image, clip: String::new(), ..old })?;
-        }
-        let Some(s) = self.get_mut(id).and_then(|e| e.sprite.as_mut()) else { return Ok(()) };
-        (s.desc.flip, s.desc.flop, s.alpha) = (p.flip, p.flop, p.alpha.clamp(0.0, 1.0));
-        if !p.clip.is_empty() {
-            s.go(&p.clip, false)?;
-        }
-        if p.done {
-            s.play.finish(&s.drawn.sheet.clips);
         }
         Ok(())
     }

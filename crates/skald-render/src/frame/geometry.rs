@@ -30,6 +30,11 @@ pub struct Task {
     pub fields: FieldSet,
 }
 
+fn own(pl: &mut Pipelines) -> Option<Pipe> {
+    let file = "own_resolve.slang";
+    pl.own().made.contains_key(file).then(|| pl.compute(file, "resolve_own"))
+}
+
 pub struct Geometry {
     reset: Pipe,
     things: Pipe,
@@ -49,6 +54,10 @@ pub struct Geometry {
     /// Boden einer Landschaft. Entsteht erst mit der ersten
     land: Option<Pipe>,
     resolve_rich: Pipe,
+    /// Dinge mit einem Shader des Spiels. Gibt es nur, wenn es einen mitbringt
+    own: Option<Pipe>,
+    /// So ein Ding steht in diesem Bild
+    pub mine: bool,
     /// Ein Material hat Lack oder weitere Lagen
     pub rich: bool,
     pyramid: Pyramid,
@@ -88,6 +97,8 @@ impl Geometry {
             land: None,
             resolve_rich: pl.compute(file, "resolve_rich"),
             rich: false,
+            own: own(pl),
+            mine: false,
             pyramid: Pyramid::new(pl),
             sieve: Sieve::new(gpu)?,
         })
@@ -98,6 +109,17 @@ impl Geometry {
         if self.land.is_none() {
             self.land = Some(pl.compute("land.slang", "resolve_land"));
             pl.refresh()?;
+        }
+        Ok(())
+    }
+
+    /// Das Spiel hat inzwischen eigene Shader bekommen
+    pub fn want_own(&mut self, pl: &mut Pipelines) -> Result<()> {
+        if self.own.is_none() {
+            self.own = own(pl);
+            if self.own.is_some() {
+                pl.refresh()?;
+            }
         }
         Ok(())
     }
@@ -180,6 +202,9 @@ impl Geometry {
             let pipe = if self.rich { self.resolve_rich } else { self.resolve };
             cmd.dispatch_px(pl.get(pipe), &base, t.res[0], t.res[1]);
             if let (Some(p), Some(_)) = (self.land, &x.v.land) {
+                cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
+            }
+            if let Some(p) = self.own.filter(|_| self.mine) {
                 cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
             }
         });

@@ -1,12 +1,14 @@
 //! Was der Renderer von Himmel und Wetter erfährt, und wie sich `[env]` dadurch ändert.
-use super::{SkyDesc, Weather, WeatherDesc, astro, light, wind};
-use crate::world::World;
+use super::{SkyDesc, Weather, WeatherDesc, astro, dawn, light, wind};
+use crate::world::{MOST, World};
 use glam::Vec2;
 use skald_render::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirGpu, AirView, Env};
 use skald_scene::weather::smooth;
 
 /// Halbe Breite der Front in Metern
 const FRONT: f32 = 2600.0;
+/// So viele Meter eilt die Spitze einer Wolke je m/s Wind voraus
+const LEAN: f32 = 45.0;
 
 impl World {
     /// Stimmung und Luft dieses Bildes
@@ -33,6 +35,7 @@ impl World {
         let k = light::key(s, &b, a.haze, self.cam.pos.y);
         (a.sun_dir, a.moon_dir, a.moon_age) = (b.sun.into(), b.moon.into(), b.age);
         (a.sun_light, a.moon_light, a.key_light) = (k.sun_light.into(), k.moon_light.into(), (k.outside * open).into());
+        a.key_y = k.y;
         [a.star_x, a.star_y, a.star_z] = b.stars.map(Into::into);
         (a.ozone, a.altitude, a.night) = (s.ozone, s.altitude, k.night);
         // Sterne erscheinen, sobald der Himmel dunkel genug ist. Vollmond überstrahlt die schwachen
@@ -59,8 +62,12 @@ impl Weather {
         (a.front, a.front_width) = ([self.dir.x, self.dir.y, cam.dot(self.dir) + way], FRONT);
         (a.cloud_low, a.cloud_high) = (d.cloud_base, d.top());
         (a.cloud_drift, a.cloud_move) = (self.cloud_drift.into(), self.cloud_move.into());
+        a.cloud_lean = (self.dir * n.wind * LEAN).into();
         (a.bank_y, a.bank_h, a.bank) = (d.bank_level, d.bank_height.max(1.0), n.bank);
-        a.lens = self.lens * d.lens;
+        if let Some(s) = w.scene.sky.as_ref().filter(|_| d.morning_mist > 0.0) {
+            a.bank = a.bank.max(d.morning_mist * dawn::mist(s, n.wind, n.clouds));
+        }
+        a.lens = self.lens[w.panes.now.min(MOST - 1)] * d.lens;
         a.gust = (self.wind.length() / 9.0).min(1.6) * n.gust;
         (a.flash_pos, a.flash, a.flash_color) = self.flash();
         let below = d.below(w.cam.pos.y);
@@ -83,8 +90,9 @@ impl Weather {
         let dark = smooth(0.55, 0.95, n.clouds) * n.density.min(1.2) * below;
         env.exposure *= 1.0 + 0.42 * dark * open;
         // Tiefe Sonne im Nebel blendet
-        let milk = (n.bank * 26.0 + n.fog * 60.0).min(1.0) * below * (1.0 - dark).max(0.0);
-        let low = smooth(-2.0, 3.0, env.sun_height) * smooth(38.0, 14.0, env.sun_height);
+        let milk = (a.bank * 26.0 + n.fog * 60.0).min(1.0) * below * (1.0 - dark).max(0.0);
+        let sun = if a.on & AIR_SKY != 0 { a.sun_dir[1].asin().to_degrees() } else { env.sun_height };
+        let low = smooth(-3.0, 3.0, sun) * smooth(38.0, 14.0, sun);
         env.exposure *= if env.moon { 1.0 } else { 1.0 - 0.45 * milk * low * open };
         a.bow = d.rainbow * self.bow(env);
     }

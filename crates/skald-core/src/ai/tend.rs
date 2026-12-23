@@ -4,8 +4,11 @@ use super::{
     Nav,
     bake::{Made, Want},
 };
-use crate::world::{Grove, World, is_plant};
-use glam::Vec3;
+use crate::{
+    assets::Height,
+    world::{Grove, World, is_plant},
+};
+use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 use std::{sync::Arc, thread::JoinHandle};
 
@@ -87,21 +90,36 @@ impl Nav {
                 self.stain(low, high);
             }
         }
-        let same = |a: &Option<Arc<crate::assets::Height>>, b: &Option<Arc<_>>| match (a, b) {
-            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
-            (a, b) => a.is_none() && b.is_none(),
-        };
-        // Das Wasser einer Landschaft zieht mit der Kamera um und ändert für das Netz nichts
-        let wet = Arc::ptr_eq(&self.wet, &w.water) || self.grove.as_ref().is_some_and(|g| g.country.waters.any());
-        if !same(&self.land, &w.height) || !wet {
-            if !same(&self.land, &w.height) {
-                self.grove = Grove::new(w);
-            }
-            (self.land, self.wet) = (w.height.clone(), w.water.clone());
-            self.stain(Vec3::splat(-1e6), Vec3::splat(1e6));
-        }
+        self.soak(w);
         if self.link_doors(w) {
             self.stain_doors(w);
+        }
+    }
+    /// Zonen bringen Boden und Wasser mit und nehmen sie wieder. Nur dort ändern sich die Wege
+    fn soak(&mut self, w: &World) {
+        let mut areas: Vec<(Vec2, Vec2)> = vec![];
+        let old = self.land.as_ref().map(Arc::as_ptr);
+        if old != w.height.as_ref().map(Arc::as_ptr) {
+            let or_flat = |h: &Option<Arc<Height>>| h.as_deref().unwrap_or(Height::flat()).clone();
+            let all = or_flat(&self.land).changes(&or_flat(&w.height));
+            areas.extend(all.unwrap_or(vec![(Vec2::splat(-1e6), Vec2::splat(1e6))]));
+            (self.land, self.grove) = (w.height.clone(), Grove::new(w));
+        }
+        if !Arc::ptr_eq(&self.wet, &w.water) {
+            // Das Wasser einer Landschaft zieht mit der Kamera um und ändert für das Netz nichts: Es kennt alles
+            let near = w.scape.as_ref().map_or(vec![], |s| s.waters().to_vec());
+            let (old, new) = (&self.wet.list, &w.water.list);
+            let gone = old.iter().filter(|d| !new.contains(d));
+            let all = new.iter().filter(|d| !old.contains(d)).chain(gone);
+            areas.extend(all.filter(|d| !near.contains(d) && !self.lakes.contains(d)).map(|d| d.bed()));
+            (self.wet, self.lakes) = (w.water.clone(), near);
+        }
+        for (lo, hi) in areas {
+            let (lo, hi) = (Vec3::new(lo.x, -1e5, lo.y), Vec3::new(hi.x, 1e5, hi.y));
+            if let Some(sky) = &mut self.sky {
+                sky.touch(lo, hi);
+            }
+            self.stain(lo, hi);
         }
     }
     /// Alle Kacheln, in die dieser Quader reicht, müssen neu

@@ -14,7 +14,8 @@ pub fn columns(b: &Block) -> Vec<Column> {
     let two = || b.rows().is_some_and(|r| r.rows().any(|l| l.words().count() == 2));
     let flat = b.values().get("sprite").is_some() || t.is_empty() && b.key == "prefab" && two();
     let own = if flat { FLAT_COLUMNS } else { COLUMNS };
-    Column::list(if t.is_empty() { own } else { t }, flat).unwrap_or_default()
+    let ground = b.values().get("ground").and_then(|v| v.as_bool()).unwrap_or_default();
+    Column::list(if t.is_empty() { own } else { t }, flat, ground).unwrap_or_default()
 }
 /// Spalten, die zusammen einen Wert ergeben
 fn parts(path: &str) -> Option<&'static [Column]> {

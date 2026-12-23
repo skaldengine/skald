@@ -19,6 +19,12 @@ pub struct Opts {
     /// Game time
     #[arg(long, default_value_t = 20.0)]
     seconds: f32,
+    /// People who only watch, besides the players
+    #[arg(long, default_value_t = 0)]
+    watchers: usize,
+    /// The server leaves after so many seconds. With hand_over in net.toml a player goes on
+    #[arg(long, value_name = "SECONDS")]
+    host_leaves: Option<f32>,
 }
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let a = super::open(root, game)?;
@@ -32,13 +38,18 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let opts = PartyOpts {
         scene: scene.clone(),
         players: o.line.players,
+        watchers: o.watchers,
         quality: o.line.quality(),
         seed: o.line.seed,
         bot: bot.clone(),
     };
     let t = Instant::now();
     let mut p = Party::new(&a, &opts)?;
+    let mut leaves = o.host_leaves;
     for _ in 0..(o.seconds.clamp(1.0, 3600.0) * 60.0) as u32 {
+        if leaves.take_if(|s| p.seconds() >= *s).is_some() {
+            p.host.game.net.iter().for_each(|n| n.borrow_mut().leave());
+        }
         p.step(&a)?;
         if let Some(why) = p.lost() {
             anyhow::bail!("after {:.1} s: {why}", p.seconds());

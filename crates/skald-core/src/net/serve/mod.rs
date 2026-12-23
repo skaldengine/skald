@@ -1,11 +1,15 @@
 //! Die Seite, die entscheidet, sobald sie jemanden hereinlässt: Eingaben annehmen, Stände verschicken.
+mod around;
 mod out;
+mod tales;
 
 use super::{
     Deed, Net, Player,
-    letters::{Letter, SAY, roster},
+    letters::{Heir, Letter, Peer, SAY, roster},
+    moment::meant,
     past::Past,
     rules::From,
+    stage::Name,
 };
 use glam::Vec3;
 use skald_net::{
@@ -13,8 +17,10 @@ use skald_net::{
     conn::TALK,
     door::{Host as Door, News},
     line::{Line, SEC},
+    secret::Key,
     share::{Queue, Value, View, read_presses},
 };
+use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub struct Seat {
@@ -28,6 +34,12 @@ pub struct Seat {
     pub met: bool,
     kinds: usize,
     gone: usize,
+    /// Er weiß, was zerbrochen und gefällt ist
+    told: bool,
+    /// Er könnte weitermachen, wenn dieser Server geht: sein Schlüssel dafür
+    pub able: Option<Key>,
+    /// Er weiß, wer es wird
+    pub heired: bool,
     /// Noch erlaubte Nachrichten je Sorte
     purse: Vec<f32>,
     /// Augenblick der anderen, den er zuletzt sah
@@ -43,20 +55,39 @@ pub struct Serve {
     due: f64,
     pub past: Past,
     pinged: f64,
+    /// Zerbrochenes, das erst im Spiel entstand
+    wounds: BTreeMap<u32, Name>,
+    /// Wer nach diesem Server weitermacht und was er schon über die anderen weiß
+    pub heir: Option<Heir>,
+    pub will: Option<Vec<Peer>>,
     /// Verworfene Nachrichten
     pub refused: u32,
 }
 impl Serve {
     pub fn new(door: Door, line: Box<dyn Line>) -> Self {
-        let seats = (0..door.rules.players).map(|_| Seat::default()).collect();
+        let seats = (0..door.size()).map(|_| Seat::default()).collect();
         let session = u64::from_le_bytes(skald_net::secret::random());
-        Self { door, line, seats, session, epoch: 0, due: 0.0, past: Past::default(), pinged: 0.0, refused: 0 }
+        Self {
+            door,
+            line,
+            seats,
+            session,
+            epoch: 0,
+            due: 0.0,
+            past: Past::default(),
+            pinged: 0.0,
+            wounds: BTreeMap::new(),
+            heir: None,
+            will: None,
+            refused: 0,
+        }
     }
     /// Andere Szene: Alle müssen sie erst laden
     pub fn fresh(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
         (self.due, self.pinged) = (0.0, 0.0);
         self.past.clear();
+        self.wounds.clear();
         for s in &mut self.seats {
             // Auch das Skript der neuen Szene hat noch niemanden begrüßt
             (s.ready, s.met) = (false, false);
@@ -121,6 +152,8 @@ impl Net {
                     *seat = Seat::default();
                     self.players[k] = Some(Player { here: false, ..Player::new(&name) });
                 }
+                // Hat er sein Programm neu gestartet, zählt er seine Eingaben wieder von vorn
+                seat.queue.restart();
                 seat.ready = false;
                 self.begin(k);
             }
@@ -150,6 +183,7 @@ impl Net {
                 }
                 Ok(Letter::Ready { .. }) => {}
                 Ok(Letter::Say { message, at, args }) => self.said(k, message, at, args),
+                Ok(Letter::Able(key)) if self.rules.desc.hand_over => s.seats[k].able = Some(key),
                 _ => self.strike(k, 20.0),
             },
             News::Letter { seat: k, .. } => self.strike(k, 20.0),
@@ -172,7 +206,9 @@ impl Net {
         let Some(s) = self.role.serve() else { return };
         let seat = &mut s.seats[k];
         let again = std::mem::replace(&mut seat.ready, true);
-        (seat.kinds, seat.gone) = (0, 0);
+        (seat.kinds, seat.gone, seat.told, seat.heired) = (0, 0, false, false);
+        // War seine Leitung weg, haben sich vielleicht auch die anderen bewegt
+        s.will.take_if(|_| s.heir.is_some_and(|h| h.seat == k));
         seat.view.get_or_insert_with(|| View::new(k)).reset();
         let first = !std::mem::replace(&mut seat.met, true);
         if let Some(p) = &mut self.players[k] {
@@ -188,8 +224,12 @@ impl Net {
         let m = &self.rules.messages[message];
         let Some(s) = self.role.serve() else { return };
         let seat = &mut s.seats[k];
-        if m.from == From::Server || !seat.met {
+        if m.from == From::Server {
             return self.strike(k, 20.0);
+        }
+        if !seat.met || (k >= self.rules.desc.players && !m.watchers) {
+            // Noch aus der vorigen Szene, hier kennt ihn niemand. Oder er soll nur zusehen
+            return;
         }
         if seat.purse[message] < 1.0 {
             s.refused += 1;
@@ -197,6 +237,10 @@ impl Net {
         }
         seat.purse[message] -= 1.0;
         seat.seen = at;
+        // Von etwas zu sprechen, das er nicht sehen darf, verriete dem Skript mehr, als er wissen kann
+        let seen = |n: u16| self.stage.shelf.get(n).is_some_and(|t| t.who >> k & 1 == 1);
+        let args = args.into_iter().map(|v| if matches!(v, Value::Thing(n) if !seen(n)) { Value::None } else { v });
+        let args = args.collect();
         self.deeds.push(Deed::Say { message, from: Some(k), args });
     }
     fn card(&mut self, k: usize, data: &[u8]) -> Option<()> {
@@ -229,16 +273,9 @@ impl Net {
         let secs = self.stage.secs;
         let most = self.rules.desc.rewind as f64 / 1000.0;
         let s = self.role.serve()?;
-        let at = s.seats.get(k)?.seen as f64 / 16.0 / super::FINE;
+        let at = meant(s.seats.get(k)?.seen, secs * super::FINE)? / super::FINE;
         // Älter als erlaubt gilt nicht, und niemand sieht die Zukunft
-        (Some(k) != self.me && at > 0.0).then_some(at.clamp(secs - most, secs))
-    }
-    /// Alle verabschieden und allein weiterspielen
-    pub(super) fn dismiss(&mut self, why: &str) {
-        let now = self.now;
-        if let Some(s) = self.role.serve() {
-            s.door.close(why, &mut *s.line, now);
-        }
+        (Some(k) != self.me).then_some(at.clamp(secs - most, secs))
     }
 }
 /// Geduld, bis ein Platz verfällt

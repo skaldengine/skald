@@ -1,9 +1,9 @@
 """Blockwände, Giebel mit Ortgang, Sockel und Kamin"""
 
 import numpy as np
-
-from arena import hsh, quader, rau
 from sdf import F, noise, poly, smax, smin
+from werkstoff import hsh, quader, rau
+
 from .holz import X, ab, bx, fuge, maser
 from .umriss import Umriss
 

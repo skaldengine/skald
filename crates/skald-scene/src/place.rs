@@ -47,8 +47,8 @@ impl Column {
     pub fn name(self) -> &'static str {
         Self::ALL.iter().find(|c| c.1 == self).unwrap().0
     }
-    /// Namen durch Leerzeichen getrennt, x y z müssen dabei sein, in 2D nur x y
-    pub fn list(text: &str, flat: bool) -> Result<Vec<Self>> {
+    /// Namen durch Leerzeichen getrennt, x y z müssen dabei sein, in 2D nur x y, auf dem Boden nur x z
+    pub fn list(text: &str, flat: bool, ground: bool) -> Result<Vec<Self>> {
         let one = |n: &str| Self::ALL.iter().find(|c| c.0 == n).map(|c| c.1);
         let mut v = vec![];
         for n in text.split_whitespace() {
@@ -58,8 +58,11 @@ impl Column {
             ensure!(!v.contains(&c), "columns: '{n}' is listed twice");
             v.push(c);
         }
-        let (need, names): (&[_], _) =
-            if flat { (&[Self::X, Self::Y], "x y") } else { (&[Self::X, Self::Y, Self::Z], "x y z") };
+        let (need, names): (&[_], _) = match (flat, ground) {
+            (true, _) => (&[Self::X, Self::Y], "x y"),
+            (_, true) => (&[Self::X, Self::Z], "x z"),
+            _ => (&[Self::X, Self::Y, Self::Z], "x y z"),
+        };
         ensure!(need.iter().all(|c| v.contains(c)), "columns: {names} are required");
         Ok(v)
     }
@@ -90,7 +93,7 @@ impl PlaceDesc {
     /// `first` ist die Zeile in der Datei, in der `text` beginnt
     pub(super) fn new(base: EntityDesc, columns: Option<&str>, text: &str, first: u32) -> Result<Self> {
         let flat = base.sprite.is_some();
-        let columns = Column::list(columns.unwrap_or(if flat { FLAT } else { COLUMNS }), flat)?;
+        let columns = Column::list(columns.unwrap_or(if flat { FLAT } else { COLUMNS }), flat, base.ground)?;
         for (is, key) in [(!base.name.is_empty(), "name"), (base.character.is_some(), "character")] {
             ensure!(!is, "[[place]] cannot have a {key}. Use [[entity]] for that");
         }

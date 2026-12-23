@@ -1,11 +1,14 @@
 //! Welche Texturstufen gerade zu sehen sind. Aus der Entfernung reichen grobe, die feinen bleiben auf der Platte.
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use skald_core::{
     land::Country,
     world::{Entity, World},
 };
 use skald_render::{Camera, Field, LayerDesc, MaterialDesc, Reach, Resources};
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
 
 /// Kleiner wird kein Satz geladen, das kostet fast nichts und reicht für die Ferne
 pub const LEAST: u32 = 256;
@@ -54,6 +57,15 @@ impl Gaze {
     }
 }
 
+/// Wie ein Netz steht
+struct Stand {
+    pos: Vec3,
+    rot: Quat,
+    scale: Vec3,
+    /// Bewegt sich in sich, also zählt es im Ganzen
+    whole: bool,
+    snow: bool,
+}
 /// Woran ein Netz zu erkennen ist, und welche `Look` seine Materialien sind
 type Link = (Arc<Reach>, Vec<u32>);
 /// Kein Material mit diesem Namen
@@ -81,7 +93,10 @@ impl Detail {
         }
         for (n, m) in mats {
             let one = |l: &LayerDesc, d: &mut Self| Use { set: d.id(&l.set), metres: l.size, uv: l.uv };
-            let uses = m.every_layer().map(|l| one(l, &mut d)).collect();
+            let mut uses: Vec<_> = m.every_layer().map(|l| one(l, &mut d)).collect();
+            // Wie groß ein eigener Shader seine Bilder auflegt, weiß nur er: ein Meter ist üblich
+            let own: Vec<_> = m.every_set().filter(|s| m.every_layer().all(|l| l.set != **s)).cloned().collect();
+            uses.extend(own.iter().map(|s| Use { set: d.id(s), metres: 1.0, uv: false }));
             d.looks.insert(n.clone(), d.list.len() as u32);
             d.list.push(Look { uses, moss: m.moss > 0.0 || m.special == "terrain" });
         }
@@ -109,6 +124,7 @@ impl Detail {
             return None;
         }
         self.country(w, r, g);
+        self.town(w, r, g);
         self.at = 0;
         for f in &w.fields {
             self.field(f, w, r, g);
@@ -134,20 +150,36 @@ impl Detail {
             }
         }
     }
+    /// Simulation: von jedem Modell das nächste, dazu Straßen und Höfe
+    fn town(&mut self, w: &World, r: &Resources, g: &Gaze) {
+        let eyes: Vec<Vec3> = std::iter::once(g.pos).chain(g.more.iter().copied()).collect();
+        let (all, snow) = (w.sim_sights(&eyes), w.scene.env.snow_cover > 0.0);
+        for t in &all.things {
+            let at = Stand { pos: t.pos, rot: t.rot, scale: Vec3::ONE, whole: false, snow };
+            self.mesh(t.model, &at, None, r, g);
+            t.paints.iter().for_each(|p| self.mesh(t.model, &at, Some(p), r, g));
+        }
+        for (name, d) in &all.ground {
+            let look = self.looks.get(*name).copied().unwrap_or(NONE);
+            self.surface(look, 1.0, 1.0, *d, g, snow);
+        }
+    }
     fn thing(&mut self, e: &Entity, w: &World, r: &Resources, g: &Gaze) {
-        let from = g.near(e.pos);
-        let d = e.pos.distance(from);
-        if !e.visible || e.far > 0.0 && d > e.far * 1.2 {
+        if !e.visible || e.far > 0.0 && e.pos.distance(g.near(e.pos)) > e.far * 1.2 {
             return;
         }
-        let Some(nr) = r.mesh_ids.get(&e.model).map(|i| *i as usize) else { return };
-        let m = &r.meshes[nr];
-        let s = e.scale.abs().max_element();
         let snow = e.snow > 0.0 || e.snow < 0.0 && w.scene.env.snow_cover > 0.0;
+        let at = Stand { pos: e.pos, rot: e.rot, scale: e.scale, whole: e.char.is_some(), snow };
+        self.mesh(&e.model, &at, e.paint.as_deref(), r, g);
+    }
+    fn mesh(&mut self, name: &str, e: &Stand, paint: Option<&BTreeMap<String, String>>, r: &Resources, g: &Gaze) {
+        let Some(nr) = r.mesh_ids.get(name).map(|i| *i as usize) else { return };
+        let (m, from) = (&r.meshes[nr], g.near(e.pos));
+        let (s, d) = (e.scale.abs().max_element(), e.pos.distance(from));
         let (reach, ids) = self.link(nr, &m.reach, &m.material_names);
         // Weit weg genügt eine Schätzung für das ganze Ding
         let far = d - (m.radius + m.center.length()) * s;
-        let whole = e.char.is_some() || far > 60.0;
+        let whole = e.whole || far > 60.0;
         let eye = (e.rot.inverse() * (from - e.pos)) / e.scale;
         let mut done = 0u64;
         for spot in &reach.spots {
@@ -157,9 +189,9 @@ impl Detail {
             }
             done |= 1u64.checked_shl(k as u32).unwrap_or(0);
             let near = if whole { far } else { ((eye - eye.clamp(spot.min, spot.max)) * e.scale).length() }.max(NEAR);
-            let painted = e.paint.as_ref().and_then(|p| p.get(&m.material_names[k]));
+            let painted = paint.and_then(|p| p.get(&m.material_names[k]));
             let look = painted.map_or(ids[k], |n| self.looks.get(n).copied().unwrap_or(NONE));
-            self.surface(look, reach.uv[k] * UV_SPREAD * s, s, near, g, snow);
+            self.surface(look, reach.uv[k] * UV_SPREAD * s, s, near, g, e.snow);
         }
         self.links[nr] = Some((reach, ids));
     }

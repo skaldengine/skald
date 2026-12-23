@@ -1,5 +1,6 @@
 -- Untertitel: Sprecher, höchstens zwei Zeilen auf einmal, Zeit nach Lesegeschwindigkeit oder Sprachaufnahme.
 -- An/aus, Größe, Hintergrund und Namen gehören dem Spieler (settings: access.subtitles …), der Rest dem Spiel.
+local panes = require("skald/panes")
 local S = {
     options = {
         width = 1000, -- schmaler liest sich leichter
@@ -41,11 +42,13 @@ end
 local function look()
     local s = ui:style("subtitle")
     -- Große Buchstaben brauchen längere Zeilen, sonst wird aus jedem Satz ein Turm
-    local max = math.min(S.options.width * math.max(1, size() / 1.3), ui.width - 80)
+    local room = panes.narrowest()
+    local max = math.min(S.options.width * math.max(1, size() / 1.3), room - 80)
     return { style = "subtitle", size = s.size * size(), max = max, even = true, align = 0.5 }
 end
--- Zeile zeigen. l: who (Name), text, secs, color, quiet (Nebenbei Gesagtes, weicht der Hauptzeile),
--- hold (bleibt stehen, bis jemand sie wegnimmt; lange Zeilen blättern trotzdem bis zum letzten Teil)
+-- Zeile zeigen. l: who (Name), text, secs, color, quiet (Nebenbei Gesagtes, weicht der Hauptzeile), view (nur in
+-- diesem Bild eines geteilten Bildschirms, sonst in allen), hold (bleibt stehen, bis jemand sie wegnimmt; lange
+-- Zeilen blättern trotzdem bis zum letzten Teil)
 function S.show(l)
     l.t = 0
     l.secs = l.secs or S.time(l.text)
@@ -69,7 +72,7 @@ local function split(l)
     for _, n in rows do
         all += math.max(n, 1)
     end
-    l.parts, l.lang, l.scale = {}, language.now, size()
+    l.parts, l.lang, l.scale, l.max = {}, language.now, size(), o.max
     local t = 0
     for i = 1, #rows, max do
         local n = 0
@@ -81,8 +84,9 @@ local function split(l)
         t += secs
     end
 end
-local function draw(l, base)
-    if not l.parts or l.lang ~= language.now or l.scale ~= size() then split(l) end
+local function draw(l)
+    local o = look()
+    if not l.parts or l.lang ~= language.now or l.scale ~= size() or l.max ~= o.max then split(l) end
     local part = l.parts[#l.parts]
     for _, p in l.parts do
         if l.t < p.to then
@@ -93,9 +97,13 @@ local function draw(l, base)
     if not part then return end
     local a = clamp(math.min((l.t - part.from) / 0.15, if l.hold then 1 else (l.secs - l.t) / 0.25), 0, 1)
     if a <= 0 then return end
-    local o = look()
     if l.quiet then a *= 0.8 end
-    S.paint(ui.width / 2, base, l, o, a, part.first, part.count)
+    panes.each(function(v)
+        if l.view and l.view ~= v.n then return end
+        -- In einem flachen Bild rückt die Zeile näher an den Rand
+        local base = v.y + v.h - (S.options.bottom + lift) * v.h / 1080
+        S.paint(v.x + v.w / 2, base, l, o, a, part.first, part.count)
+    end)
 end
 
 -- Eine Zeile malen, die unten bei `base` endet
@@ -140,7 +148,7 @@ end, -80)
 on_draw(function()
     if not settings:get("access.subtitles") then return end
     local l = now or faint
-    if l then draw(l, 1080 - S.options.bottom - lift) end
+    if l then draw(l) end
 end, 40)
 
 return S

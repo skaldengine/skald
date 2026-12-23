@@ -15,7 +15,7 @@ struct Found {
 }
 
 pub fn arms(a: &Assets, sounds: &Sounds, err: &mut Errors) -> Result<()> {
-    if ["weapons", "abilities", "matches"].iter().all(|d| a.list(d, "toml").is_empty()) {
+    if ["weapons", "abilities", "matches", "rides"].iter().all(|d| a.list(d, "toml").is_empty()) {
         return Ok(());
     }
     let mut game = Game::new(a, &a.info.start, Default::default())?;

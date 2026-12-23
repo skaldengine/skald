@@ -11,6 +11,7 @@ impl Quality {
             "low" => Self {
                 scale: 0.5,
                 lod: 5.0,
+                fade: 0.0,
                 sharpen: 0.7,
                 shadows: Rays::Half,
                 indirect: Rays::Quarter,

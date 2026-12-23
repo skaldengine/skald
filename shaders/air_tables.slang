@@ -84,7 +84,7 @@ void air_view(uint3 id: SV_DispatchThreadID) {
     }
     if (ground) {
         float3 n0 = normalize(float3(0, r, 0) + d * way);
-        float h = dot(n0, f->sun_dir);
+        float h = a->key_y < .01 ? a->key_y : dot(n0, f->sun_dir);
         l += tr * a->key_light * light_through(a, GROUND_R + .001, h) * saturate(h) * .12 / PI;
     } else
         // Eigenlicht der Nacht, am Horizont stärker, weil der Weg durch die Schicht länger ist
@@ -92,14 +92,19 @@ void air_view(uint3 id: SV_DispatchThreadID) {
     RW[pc.dst][id.xy] = float4(l, 1);
 }
 
-/// Luft zwischen Kamera und Ferne, je Schicht. Wolken werfen Schatten hinein: Strahlen bis zum Horizont
+/// Luft zwischen Kamera und Ferne, je Schicht. Wolken werfen Schatten hinein: Strahlen bis zum Horizont. Den Nebel aus
+/// [env] rechnet fog_beyond.slang, hier zählte er sonst doppelt
 [shader("compute")] [numthreads(8, 8, 1)]
 void air_far(uint3 id: SV_DispatchThreadID) {
     Frame* f = pc.f;
     Air* a = f->air;
     float3 d = ray_dir(f, (float2(id.xy) + .5) / float2(pc.size.xy));
     float r = eye_r(f), last = 0, tr = 1;
-    float3 l = 0, amb = f->ambient;
+    float3 l = 0;
+    // In der Dämmerung leuchten beide, sonst nur einer. So springt nichts, wenn der Mond die Sonne ablöst
+    float dusk = smoothstep(.1, 0, a->sun_dir.y), open = min(f->sky_intensity, 1);
+    float3 sun = a->sun_light * open, moon = a->moon_light * (open * dusk);
+    bool day = a->sun_dir.y > -.22, night = dusk > 0 && a->moon_dir.y > -.1;
     for (uint z = 0; z < pc.size.z; z++) {
         float t1 = pc.reach * sq((z + 1.) / pc.size.z);
         const int n = 3;
@@ -111,14 +116,11 @@ void air_far(uint3 id: SV_DispatchThreadID) {
             float3 up = p / pr;
             AirAt s = air_at(a, pr - GROUND_R);
             float seen = cloud_shade(f, w);
-            // Der Nebel aus [env] geht jenseits seines Volumens hier weiter
-            float fog = t * 1000 > f->fog_far
-                ? f->fog_density * (exp(-max(w.y, 0) / f->fog_height) * 1.2 + .10) * 1000
-                : 0;
-            float3 q = glow_at(a, s, pr, up, d, f->sun_dir, a->key_light, seen);
-            q += fog * (f->sun_color * seen * (phase_mie(dot(d, f->sun_dir)) * .5 + .04) + amb / PI * 2.2);
-            float3 e = s.ext + fog, st = exp(-e * dt);
-            l += tr * q * (1 - st) / max(e, 1e-7);
+            float3 q = 0;
+            if (day) q += glow_at(a, s, pr, up, d, a->sun_dir, sun, seen);
+            if (night) q += glow_at(a, s, pr, up, d, a->moon_dir, moon, seen);
+            float3 st = exp(-s.ext * dt);
+            l += tr * q * (1 - st) / max(s.ext, 1e-7);
             tr *= lum(st);
         }
         last = t1;

@@ -17,6 +17,8 @@ mod views;
 mod window;
 
 #[cfg(feature = "dev")]
+mod calm;
+#[cfg(feature = "dev")]
 mod cli;
 #[cfg(feature = "dev")]
 mod client;
@@ -67,7 +69,7 @@ fn main() {
     if let Err(e) = run() {
         eprintln!("Error: {e:#}");
         crash::failed(&e);
-        #[cfg(all(not(feature = "dev"), windows))]
+        #[cfg(not(feature = "dev"))]
         packaged::show(&format!("{e:#}"));
         std::process::exit(1);
     }

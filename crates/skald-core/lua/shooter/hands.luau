@@ -26,7 +26,7 @@ end
 local function piece(h, model, on)
     local e = world:spawn({ model = model, pos = h.s:eye(), rt = false })
     e.channels = { 1, OWN }
-    e:view({ on = on, fov = h.v.fov })
+    e:view({ on = on, fov = h.v.fov, view = h.s.seat.pane })
     table.insert(h.all, e)
     return e
 end
@@ -58,6 +58,7 @@ function H:shine(dt)
         self.asked, self.lit = 0.3, clamp(self.s.e.lit, 0, 1)
     end
     self.bright = damp(self.bright or self.lit, self.lit, 4, dt)
+    local cam = self.s.seat.cam
     local dir = vector.normalize(cam.target - cam.pos)
     self.lamp.pos = cam.pos + vector.cross(dir, UP) * -0.35 + UP * 0.40 - dir * 0.05
     self.lamp.power = M.fill * (0.12 + 0.88 * self.bright)
@@ -103,7 +104,7 @@ function H:reload(secs) self.blow = nil end
 function H:struck(hit)
     if hit and self.blow then
         self.stick = 0.05
-        cam:shake(0.1)
+        cam:view(self.s.seat.pane):shake(0.1)
     end
 end
 
@@ -141,7 +142,7 @@ function H:update(dt, turned)
     self.phase += pace * dt * math.pi / 0.85
     local go = clamp(pace / 4.5, 0, 1.3) * free
     self.run = damp(self.run, if s.s.runs and a.since > 0.3 then 1 else 0, 9, dt)
-    local cy, cx = (s.command_x or input.x), input.y
+    local cy, cx = (s.command_x or s.seat.input.x), s.seat.input.y
     self.move = damp(self.move, v3(cy, cx, 0), 7, dt)
     local rise = clamp(s.e.vel.y, -7, 7)
     self.airv += (rise * -0.35) * dt * 8

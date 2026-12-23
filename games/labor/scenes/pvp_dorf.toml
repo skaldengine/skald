@@ -1,0 +1,72 @@
+# The village of the landscape as a large map: eight against eight for three places, with a car for each team.
+# Rules in matches/dorf.toml, the cars in rides/kestrel.toml, houses and cover in scenes/pvp_dorf/.
+land = "gelaende"
+preload = [
+    "weapons/*", "abilities/*", "matches/*", "pvp_loch_stein", "pvp_loch_metall", "pvp_loch_holz",
+    "pvp_loch_glas", "pvp_blut",
+    "pvp_team_amber", "pvp_team_teal", "pvp_farbe_amber", "pvp_farbe_teal", "pvp_tuch_amber",
+    "pvp_tuch_teal",
+]
+
+[env]
+exposure = 1.0
+contrast = 1.12
+saturation = 1.04
+vignette = 0.2
+fog = 0.0006
+fog_height = 60
+fog_far = 900
+snow_cover = 0
+snowfall = 0
+
+[sky]
+time = 8.4
+day = 170
+latitude = 46
+north = 270
+altitude = 900
+haze = 1.6
+
+[weather]
+state = "fair"
+cloud_base = 1150
+cloud_top = 3000
+wind_angle = 30
+[weather.sounds]
+rain = "synth:rain"
+wind = "synth:wind"
+
+[camera]
+pos = [-262, 48, 236]
+target = [-330, 40, 250]
+fov = 62
+
+# From one base to the other, with the village to the west. Whoever cannot walk there cannot fight there either
+[nav]
+area = [-420, 128, -236, 362]
+cell = 0.2
+
+[sound]
+[[sound.ambience]]
+outside = true
+[[sound.ambience.detail]]
+sound = "klang_bird_3"
+every = [9, 24]
+distance = [18, 45]
+height = [3, 12]
+
+# One car for each team, on the road where it comes in
+[[entity]]
+name = "car_amber"
+car = "kestrel"
+pos = [-258, 0, 147]
+rot = [168, 0, 0]
+ground = true
+tags = ["match_ride"]
+[[entity]]
+name = "car_teal"
+car = "kestrel"
+pos = [-265, 0, 341]
+rot = [14, 0, 0]
+ground = true
+tags = ["match_ride"]

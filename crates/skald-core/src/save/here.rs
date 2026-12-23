@@ -4,11 +4,10 @@ use crate::{flat::Placed, world::World};
 use glam::Vec2;
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value, json};
+use std::sync::Arc;
 
 /// Hier stehen die Kacheln zwischen den Dingen einer Szene
 pub(super) const MAPS: &str = "[[map]]";
-/// Und hier die Türen aus `[nav]`
-pub(super) const DOORS: &str = "[[nav.door]]";
 
 /// Geänderte Werte eintragen. Passen sie nicht mehr zu dieser Fassung des Spiels, gilt die Szene
 fn patch<T: Serialize + DeserializeOwned>(to: &mut T, new: Option<&Value>, what: &str) {
@@ -20,7 +19,7 @@ fn patch<T: Serialize + DeserializeOwned>(to: &mut T, new: Option<&Value>, what:
     }
 }
 fn nums<const N: usize>(v: Option<&Value>) -> Option<[f32; N]> {
-    v.and_then(|v| serde_json::from_value(v.clone()).ok())
+    v.and_then(|v| serde_json::from_value::<Vec<f32>>(v.clone()).ok()?.try_into().ok())
 }
 
 impl World {
@@ -46,6 +45,9 @@ impl World {
             let new = now.iter().filter(|(k, v)| was.get(k.as_str()) != Some(v));
             out[part] = Value::Object(new.map(|(k, v)| (k.clone(), v.clone())).collect());
         }
+        if !self.shades.all.is_empty() {
+            out["shades"] = json!(*self.shades.all);
+        }
         out
     }
     pub(super) fn put_here(&mut self, h: &Value) {
@@ -56,9 +58,13 @@ impl World {
         if let (Some([x, y, zoom]), Some(p)) = (nums::<3>(h.get("eye")), &self.flat) {
             let mut eye = p.eye.clone();
             (eye.at, eye.zoom) = (Vec2::new(x, y), zoom.clamp(0.05, 20.0));
-            self.show_eye(eye);
+            self.show_eye(0, eye);
         }
         patch(&mut self.scene.env, h.get("env"), "environment");
+        // Was nicht mehr zu einem Shader passt, überliest der Renderer
+        if let Some(s) = h.get("shades").and_then(|s| serde_json::from_value(s.clone()).ok()) {
+            self.shades.all = Arc::new(s);
+        }
         if let Some(s) = &mut self.scene.sky {
             patch(s, h.get("sky"), "sky");
         }

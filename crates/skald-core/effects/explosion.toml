@@ -53,6 +53,7 @@ colors = [[0, 1.4, 1.6, 2, 1], [0.4, 1, 0.75, 0.6, 1], [1, 0.4, 0.15, 0.1, 1]]
 gravity = 9.8
 drag = 0.8
 hit = "bounce"
+light = { count = 4, power = 60, range = 9 }
 [[emitter]]
 name = "stones"
 look = "chunk"
@@ -78,6 +79,11 @@ grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
 color = [1, 1, 1, 1]
 fade = [0, 1]
 always = true
+[push]
+at = [0, 0.8, 0]
+radius = 16
+power = 24
+life = 0.6
 [light]
 at = [0, 0.8, 0]
 color = [1, 0.5, 0.18]

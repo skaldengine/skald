@@ -44,8 +44,11 @@ function M.strike(attacks, o)
         want = function(me)
             local f, d = me.f, foe_dist(me)
             if not me.foe.seen or d > longest or not f:ready() then return 0 end
-            if time.now < (me.data.rest or 0) then return 0, "catching breath" end
+            if time.now < (me.rest or 0) then return 0, "catching breath" end
             local prio = 3 - d - (if f.hp < f.max_hp * 0.3 then 1 else 0)
+            -- Wer drängen soll oder schon in der Flanke steht, kommt eher dran
+            if me.role == "press" or me.role == "flank" then prio += 1.5 end
+            if o.prio then prio += o.prio(me) end
             if not squad.ask(me, me.foe.who, "melee", prio) then return 0, "waits for a turn" end
             return 0.9, string.format("has the turn, %.1f m", d)
         end,
@@ -71,7 +74,7 @@ function M.strike(attacks, o)
             end
             squad.free(me)
             local r = o.rest or { 0.8, 2.2 }
-            me.data.rest = time.now + rand(r[1], r[2])
+            me.rest = time.now + rand(r[1], r[2])
         end,
         exit = function(me) squad.free(me) end,
     }
