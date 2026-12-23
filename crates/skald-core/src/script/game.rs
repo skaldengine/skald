@@ -144,7 +144,11 @@ impl Game {
             None => build(a, &g.scene, self.replay.seed),
         }
         .with_context(|| format!("scene '{}'", g.scene))?;
-        let store = std::mem::take(&mut self.world.borrow_mut().store);
+        let store = g.store.unwrap_or_else(|| {
+            let mut old = self.world.borrow_mut();
+            old.leave();
+            std::mem::take(&mut old.store)
+        });
         w.store = store.clone();
         w.store_dirty = true;
         w.desk.carry(&self.world.borrow().desk);
@@ -186,6 +190,9 @@ fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
 /// Das Skript der Szene beginnen
 fn run(a: &Assets, w: World) -> Result<(Shared, Script)> {
     let file = w.scene.script.clone().unwrap_or_else(|| format!("scripts/{}.luau", w.scene_name));
+    let mut w = w;
+    w.speak(None)?;
+    w.restore()?;
     let w = Rc::new(RefCell::new(w));
     let s = Script::new(a, &w, &file);
     code::forget();

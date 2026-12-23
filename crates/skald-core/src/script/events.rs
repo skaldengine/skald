@@ -21,8 +21,7 @@ impl Script {
         if let Some(d) = &self.draw {
             d.call::<()>(())?;
         }
-        // Für Bausteine, die sich über die Anzeige des Spiels legen, z. B. Menüs
-        self.dispatch.call("draw")
+        self.paint.call::<()>(())
     }
     /// Name des Ereignisses und seine Tabelle
     fn describe(&self, e: Event) -> R<(&'static str, Table)> {

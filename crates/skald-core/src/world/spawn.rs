@@ -19,6 +19,7 @@ impl World {
         let id = self.add(&d.name, &d.model);
         // Nichts Halbes stehen lassen
         self.furnish(id, d).inspect_err(|_| self.remove(id))?;
+        self.remember_spawned(id, d);
         Ok(id)
     }
     /// Dem neuen, letzten Ding alles geben, was die Beschreibung verlangt
@@ -91,6 +92,7 @@ impl World {
             ladder: None,
             rope: None,
             soak: [0.0; 2],
+            saved: None,
         });
         id
     }

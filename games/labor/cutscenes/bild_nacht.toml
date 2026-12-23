@@ -20,7 +20,7 @@ look = "hero:head"
 look_off = [0.05, -0.04, 0]
 fov = 24
 aperture = 1.0
-lens = { blades = 7, cats_eye = 0.6 }
+blur = { blades = 7, cats_eye = 0.6 }
 line = [{ who = "Wanderer", text = "It was dark. Then it was very bright.", t = 0.8 }]
 
 [[shot]]
@@ -30,6 +30,6 @@ to = [-2.0, 1.73, 23.5]
 look = "bote:head"
 fov = 24
 aperture = 1.0
-lens = { squeeze = 1.8, cats_eye = 0.5 }
+blur = { squeeze = 1.8, cats_eye = 0.5 }
 fade_out = 0.8
 line = [{ who = "Guard", text = "Sit down. Your eyes will need a while.", t = 0.6 }]

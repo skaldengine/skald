@@ -16,6 +16,7 @@ mod pipes;
 mod post;
 mod pyramid;
 mod sky;
+mod snap;
 mod targets;
 mod tracks;
 mod ui;
@@ -26,6 +27,7 @@ mod work;
 mod world;
 
 pub use eye::Last;
+pub use snap::SNAP;
 pub use targets::{Inner, Targets, inner};
 
 use crate::{Look, MAX_INST, Quality, Renderer, View};
@@ -52,6 +54,7 @@ pub struct Passes {
     pub water: water::Water,
     pub weather: weather::Weather,
     ui: ui::Ui,
+    pub snap: snap::Snap,
     world: world::World,
 }
 impl Passes {
@@ -77,6 +80,7 @@ impl Passes {
             water: water::Water::new(pl),
             weather: weather::Weather::new(pl),
             ui: ui::Ui::new(pl),
+            snap: Default::default(),
             world: world::World::new(gpu)?,
         })
     }
@@ -163,9 +167,11 @@ impl Renderer {
         cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };
             let rest = p.post.record(cmd, &x, taste, &self.luts);
-            p.ui.record(cmd, &x, self.font);
+            p.snap.record(cmd, &x.t.full.ldr, self.n)?;
+            p.ui.record(cmd, &x, self.font)?;
             rest.into_iter().for_each(|look| p.post.display(cmd, &x, look));
-        });
+            anyhow::Ok(())
+        })?;
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
         Ok(())
     }

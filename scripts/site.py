@@ -17,6 +17,7 @@ NAV = [
         "scene-format", "picture", "scripting", "weather", "traversal", "animation", "motion", "beasts", "cutscenes",
         "settings", "testing", "shipping",
     ]),
+    ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
     ("Understand", ["architecture", "performance", "limitations"]),
 ]
 

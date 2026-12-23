@@ -134,6 +134,7 @@ fn look(d: &mut FrameGpu, v: &View) {
     d.see_through = c.see_through;
     d.focus = c.focus;
     d.aperture = c.aperture;
+    d.squeeze = c.lens.squeeze.max(1.0);
     d.exposure = e.exposure;
     d.grade_lift = e.lift;
     d.saturation = e.saturation;

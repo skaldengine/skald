@@ -19,7 +19,10 @@ pub use unsaved::Unsaved;
 use crate::{
     anim::motion::Libs,
     files,
+    save::Saves,
     settings::{Desk, Settings},
+    text::Kit,
+    texts::Texts,
     ui::Font,
 };
 use anyhow::{Context, Result, anyhow, ensure};
@@ -50,6 +53,12 @@ pub struct Assets {
     pub unsaved: Unsaved,
     /// Einstellungen, mit denen eine neue Welt beginnt
     pub desk: Desk,
+    /// Schriften, Stile und Bilder der Oberfläche
+    pub kit: Arc<Kit>,
+    /// Texte in der gewählten Sprache
+    pub texts: Arc<Texts>,
+    /// Spielstände, ohne Ordner nur im Speicher
+    pub saves: Arc<Saves>,
     /// Grobe Dreiecke von Modellen, auf denen etwas wächst
     surfaces: Arc<Mutex<HashMap<String, (String, Surface)>>>,
     /// Bibliotheken aufgenommener Bewegungen
@@ -90,14 +99,29 @@ impl Assets {
             info,
             models: HashMap::new(),
             height,
-            font,
+            font: font.clone(),
+            kit: Arc::new(Kit::bare(font)),
+            texts: Default::default(),
+            saves: Default::default(),
             unsaved: Default::default(),
             desk: Desk::default(),
             surfaces: Default::default(),
             libs,
         };
         a.desk.settings = Settings::new(&a)?;
+        a.refresh_words()?;
         Ok(a)
+    }
+    /// Texte neu lesen, Schriften und Bilder der Oberfläche nur, wenn sich daran etwas geändert hat
+    pub fn refresh_words(&mut self) -> Result<()> {
+        self.texts = Arc::new(Texts::load(self)?);
+        let stamp = Kit::stamp(self);
+        if self.kit.stamp != stamp {
+            let mut kit = Kit::load(self)?;
+            kit.stamp = stamp;
+            self.kit = Arc::new(kit);
+        }
+        Ok(())
     }
 
     /// Eigene Höhenkarte einer Szene

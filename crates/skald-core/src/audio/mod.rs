@@ -3,6 +3,7 @@
 mod bus;
 mod files;
 mod tape;
+mod voice;
 
 pub use bus::{Bus, devices};
 pub use tape::RATE;
@@ -42,6 +43,7 @@ pub struct Audio {
     buses: Buses,
     sounds: HashMap<String, Vec<StaticSoundData>>,
     loops: HashMap<String, Looped>,
+    voice: Option<voice::Voice>,
     turn: usize,
     missing: Vec<String>,
     muffled: bool,
@@ -106,6 +108,7 @@ impl Audio {
             buses,
             sounds: HashMap::new(),
             loops: HashMap::new(),
+            voice: None,
             turn: 0,
             missing: vec![],
             muffled: false,
@@ -123,6 +126,11 @@ impl Audio {
                 AudioCmd::Loop { key, name, vol, fade, pos, range } => {
                     self.keep(key, &name, fade, Source { vol, pos, range }, &ear)
                 }
+                AudioCmd::Voice { file, pos, vol } => {
+                    let (k, pan) = ear.hear(pos, 40.0);
+                    self.speak(&file, vol * k.max(0.3), pan * 0.6);
+                }
+                AudioCmd::VoiceStop => self.hush(),
                 AudioCmd::Pass => self.loops.values_mut().for_each(|l| l.left = Some(1.0)),
                 AudioCmd::StopAll { fade } => self.silence(fade),
             }

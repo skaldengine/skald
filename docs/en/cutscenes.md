@@ -26,7 +26,7 @@ focus = "held:head"
 line = [{ who = "Wanderer", text = "Three nights. And the wood is running out.", t = 1.2 }]
 ```
 
-`time`, `from` and `look` are required.
+`time` is required, and `from` and `look` unless there is a `rig`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -38,7 +38,7 @@ line = [{ who = "Wanderer", text = "Three nights. And the wood is running out.",
 | `fov`, `fov_to` | current | |
 | `roll` | 0 | |
 | `aperture` | 0 | Depth of field |
-| `lens` | – | Shape of the blur, keys as in [`[camera.lens]`](picture.md#cameralens-blur) |
+| `blur` | – | Shape of the blur, keys as in [`[camera.lens]`](picture.md#cameralens-blur) |
 | `mood`, `mood_time` | –, 0 | Blend to a [mood](picture.md#moods) in so many seconds |
 | `focus` | = `look` | Target in focus, written like `look` |
 | `cut` | true | false = no hard cut before this shot |
@@ -46,6 +46,64 @@ line = [{ who = "Wanderer", text = "Three nights. And the wood is running out.",
 | `clear` | false | Turn the shot around its target until nothing blocks the view. For places the player chooses. |
 | `fade_in`, `fade_out` | – | Seconds |
 | `event` | – | Calls the function registered with `story.hook(name, f)`. Not registered is an error. |
+
+| `lens`, `lens_to` | – | Focal length in millimetres instead of `fov`: 24 wide, 50 normal, 85 for faces |
+| `rig` | – | A move of the camera around a target instead of `from`, `to` and `look`, see below |
+| `focus_pull` | – | Targets in focus one after the other: `[{ t = 0, at = "hero:head" }, { t = 2, at = "gate", time = 0.7 }]`. `time` is how long the ring turns. |
+| `handheld` | from the file | Shake of a camera on the shoulder, 1 = clearly |
+| `name` | – | For `go` and for tracks that begin with this shot |
+| `when` | – | Only shown if this [condition](quests.md#facts) holds |
+| `go` | – | The next shot by its name, `"end"` ends the scene |
+
+At the top of the file: `blend_in` and `blend_out` (seconds from the game camera to the first shot and back, otherwise a cut), `handheld`, `squeeze` (anamorphic lens: 1.6 makes blur oval and draws bright lights out sideways), `bars`.
+
+## Moves around a target
+
+```toml
+[[shot]]
+time = 5
+rig = { kind = "crane", at = "beacon", off = [0, 1, 0], dist = [3.4, 9.5], height = [1, 5.5], yaw = [150, 118] }
+lens = 28
+```
+
+| `kind` | |
+|---|---|
+| `dolly`, `orbit` | `dist`, `height`, `yaw` run from the first to the second value. One number stays. |
+| `crane` | The same on the arc of an arm |
+| `follow` | Beside something that moves: `offset = [right, up, back]`, a little late |
+| `vertigo` | `dist` changes and the angle against it, so the target keeps its size (`size`, metres) |
+| `rail` | Through `points = [[x, y, z], …]` at constant speed |
+
+## Tracks
+
+A track is a time line beside the camera: keys with a time `t`, counted from the start of the scene or, with `shot = "name"`, of that shot. Numbers run softly between keys (`ease = "linear"` evenly), everything else happens at its time.
+
+```toml
+[[track]]
+kind = "light"
+who = "beacon"
+key = [{ t = 0.9, power = 0 }, { t = 1.5, power = 60 }, { t = 3.6, power = 110 }]
+[[track]]
+kind = "actor"
+who = "ketil"
+key = [{ t = 0, pos = [1, 0, 4] }, { t = 3, pos = [4, 0, 4] }, { t = 3.2, clip = "wave", mood = "happy" }]
+```
+
+| `kind` | Keys |
+|---|---|
+| `actor` (`who`) | `pos` (characters walk there), `yaw`, `clip`, `base`, `look`, `mood`, `strength`, `fade`, `hold`, `speed`, `visible` |
+| `light` (`who`) | `power`, `glow` |
+| `env` | Any [environment value](scene-format.md#env-light-weather-look) |
+| `time` | `scale`: slow motion |
+| `fade` | `value`: 0 = black |
+| `sound`, `music` | `name`, `vol`, `at` or `fade` |
+| `fx` | `name`, `at` or `pos`, `offset`, `count`, `up`, `spread`, `size` |
+| `line` | `who`, `text`, `secs`, `voice`, `id` |
+| `event` | `name` for `on(name, f)` |
+
+If the player skips, tracks still put everything where it belongs at the end: last values, positions, basic poses, visibility and events.
+
+`story.play("guard", { background = true })` plays only the tracks, without camera and bars, while the game goes on. Lines and recordings: [Texts](texts.md), [Voices](dialogue.md#voices).
 
 ## Flights through many points
 
@@ -118,7 +176,7 @@ creature.fly(dragon, { keys = keys })
 
 | List | Keys |
 |---|---|
-| `line` | `text`; `who`, `t` (start, 0), `secs` (depends on the length of the text, at least 2.2), `voice` (sound) |
+| `line` | `text`; `who`, `t` (start, 0), `secs` (depends on the length of the text, at least 2.2), `voice` (sound), `id` (fixed key for translation) |
 | `sound` | `name`; `t`, `vol`, `pitch` |
 | `anim` | `who`; `clip`, `look` (entity), `fade` (0.3), `hold`, `speed` |
 

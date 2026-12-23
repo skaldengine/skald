@@ -29,6 +29,8 @@ impl UserData for CamU {
             with(lua, |w| w.cam.lens = l)
         });
         value(f, "aperture", |c| c.aperture, |c, v| c.aperture = v);
+        value(f, "sway", |c| c.sway, |c, v| c.sway = v);
+        value(f, "squeeze", |c| c.lens.squeeze, |c, v| c.lens.squeeze = v.clamp(1.0, 2.5));
         value(f, "see_through", |c| c.see_through, |c, v| c.see_through = v);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {

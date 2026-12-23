@@ -9,6 +9,8 @@ pub struct Goto {
     pub scene: String,
     /// Ohne Schnitt, siehe [`Seam`]
     pub seam: Option<Seam>,
+    /// Geladener Spielstand statt des jetzigen
+    pub store: Option<serde_json::Map<String, serde_json::Value>>,
 }
 /// Nahtloser Wechsel: Was an der Stelle `p` steht, steht danach bei `p + shift`
 #[derive(Clone, Debug)]

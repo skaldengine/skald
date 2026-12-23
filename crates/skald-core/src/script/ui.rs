@@ -2,6 +2,7 @@
 use super::{
     R,
     access::{V3, table_or, with},
+    ui_kit,
 };
 use crate::ui::Text;
 use glam::{Mat4, Vec3};
@@ -35,15 +36,17 @@ impl TextOpts {
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("ui", UiU)
 }
-struct UiU;
+pub(super) struct UiU;
 impl UserData for UiU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         // Bildbreite bei 1080 Zeilen Höhe
         f.add_field_method_get("width", |lua, _| with(lua, |w| w.ui.width));
+        ui_kit::fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         texts(m);
         shapes(m);
+        ui_kit::methods(m);
         // Weltpunkt auf den Bildschirm: x, y, sichtbar
         m.add_method("project", |lua, _, p: V3| {
             with(lua, |w| {
@@ -61,9 +64,9 @@ fn texts<M: UserDataMethods<UiU>>(m: &mut M) {
         with(lua, |w| w.ui.text(x, y, &s, o.text()))
     });
     m.add_method("measure", |lua, _, (s, size, sp): (String, f32, Option<f32>)| {
-        with(lua, |w| w.ui.font.width(&s, size, sp.unwrap_or(0.0)))
+        ui_kit::measure(lua, &s, size, sp.unwrap_or(0.0))
     });
-    m.add_method("wrap", |lua, _, (s, size, max): (String, f32, f32)| with(lua, |w| w.ui.font.wrap(&s, size, max)));
+    m.add_method("wrap", |lua, _, (s, size, max): (String, f32, f32)| ui_kit::wrap(lua, &s, size, max));
 }
 fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
     m.add_method(

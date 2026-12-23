@@ -10,6 +10,7 @@ impl Dev {
     pub(super) fn world(&mut self, s: &mut Session) -> Result<()> {
         s.e.a.info = s.e.a.toml("game.toml")?;
         let same_actions = options(s)?;
+        s.e.a.refresh_words()?;
         let scene = s.e.game.world.borrow().scene_name.clone();
         let models = s.e.a.all_models()?;
         s.e.a.upload_basics(&mut s.e.r, &models)?;

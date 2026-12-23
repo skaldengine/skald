@@ -13,6 +13,7 @@ mod query;
 mod seam;
 mod sight;
 mod spawn;
+mod speech;
 mod stance;
 mod view;
 mod zone;
@@ -80,6 +81,16 @@ pub struct World {
     pub last_down: Bits,
     /// Einstellungen des Spielers und was Skripte vom Fenster wollen
     pub desk: Desk,
+    pub story: Arc<crate::story::Story>,
+    pub texts: Arc<crate::texts::Texts>,
+    /// Anfang der Dinge, um Änderungen in den Spielstand zu schreiben
+    pub memory: crate::save::Memory,
+    pub saves: Arc<crate::save::Saves>,
+    pub save_info: crate::save::SaveInfo,
+    /// Dieser Spielstand möchte ein Bild vom nächsten Augenblick
+    pub snap: Option<String>,
+    /// Tasten, die `input:down` in diesem Bild verschweigt
+    pub muted: Bits,
     pub time_scale: f32,
     pub hitstop: f32,
     /// Szenenwechsel, den ein Skript angefordert hat
