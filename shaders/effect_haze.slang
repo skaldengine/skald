@@ -10,7 +10,7 @@ Look haze_vs(uint vi: SV_VertexID) { return put(vi, true); }
 float4 haze_fs(Look v) {
     float z = T2[pc.depth].Load(int3(v.pos.xy * 2, 0)).x, r = length(v.uv);
     float gap = (z <= 0 ? 1e4 : pc.f->near / z) - v.w;
-    if (r > 1 || gap < 0) discard;
+    if (r > 1 || gap < 0 || other_side(pc.pane, v.pos.xy * 2, v.w)) discard;
     float a = saturate(v.color.a);
     // So hoch ist das Teilchen auf dem Bild
     float tall = v.size * pc.f->lod_px / v.w * pc.f->res_inv.y;

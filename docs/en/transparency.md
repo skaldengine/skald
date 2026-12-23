@@ -159,7 +159,7 @@ With `on` the decal sticks to a thing or a character and moves with it, on chara
 
 ## Particles
 
-Particles, ribbons and snow behind glass or veils appear behind them, those in front in front. Smoke, dust and spray take their light from the fog, so a cloud is dark in the shade of a wall and coloured in the light of a church window.
+Particles, ribbons, rain, snow, spray, burning volumes and hot air behind glass or veils appear behind them, those in front in front: a pane covers and tints what flies outside, and only the view through it shimmers above a fire, not its reflection. Smoke, dust and spray take their light from the fog, so a cloud is dark in the shade of a wall and coloured in the light of a church window.
 
 ## Cost
 

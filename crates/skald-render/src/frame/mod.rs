@@ -207,13 +207,15 @@ impl Renderer {
         p.glass.prepare(cmd, &x, &p.fog);
         p.effects.record(cmd, &x, &p.water);
         p.volumes.record(cmd, &x, &self.res.volumes)?;
-        p.particles.behind(cmd, &x, &p.fog, &p.glass, &p.effects);
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog, &p.glass);
+        // Vor dem Glas, was dahinter fliegt und flimmert: Dann liegt es auch im Bild, durch das man sieht
+        p.particles.behind(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &p.effects));
+        p.effects.haze(cmd, &x, &p.glass, true)?;
         p.glass.record(cmd, &x, &p.fog, p.water.is_wet());
         p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &p.effects));
         p.motes.record(cmd, &x, &p.fog);
-        p.effects.haze(cmd, &x)?;
+        p.effects.haze(cmd, &x, &p.glass, false)?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };

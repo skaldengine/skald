@@ -150,6 +150,11 @@ impl Glass {
     pub fn seen<'a>(&self, x: &Ctx<'a>) -> Option<&'a Images> {
         x.t.glass.as_ref().filter(|_| self.seen.lo.is_some())
     }
+    /// Für alles, was fliegt: vorderste Fläche und ob es dahinter (1) oder davor (2) sein soll. 0: kein Glas zu sehen.
+    /// Gegenstück: shaders/pane_side.slang
+    pub fn side(&self, x: &Ctx, behind: bool) -> u32 {
+        self.seen(x).map_or(0, |im| im.near.tex << 2 | if behind { 1 } else { 2 })
+    }
 
     /// Sonnenlicht hinter Glas einfärben. Vor dem Zusammensetzen
     pub fn tint(&self, cmd: &mut Cmd, x: &Ctx) {

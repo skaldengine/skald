@@ -5,6 +5,7 @@ use crate::{
     LOOK_HAZE,
     frame::{
         Ctx,
+        glass::Glass,
         pipes::{F16, overlay},
     },
 };
@@ -35,11 +36,14 @@ impl Haze {
     }
 }
 impl Effects {
-    pub fn haze(&mut self, cmd: &mut Cmd, x: &Ctx) -> Result<()> {
-        if !x.v.effects.kinds.iter().any(|k| k.look >= LOOK_HAZE) {
+    /// `behind`: nur was hinter Glas flimmert. Das gehört vor das Glas, sonst wackelte auch, was die Scheibe spiegelt
+    pub fn haze(&mut self, cmd: &mut Cmd, x: &Ctx, glass: &Glass, behind: bool) -> Result<()> {
+        let pane = glass.side(x, behind);
+        if behind && pane == 0 || !x.v.effects.kinds.iter().any(|k| k.look >= LOOK_HAZE) {
             return Ok(());
         }
         let Some(push) = self.look(cmd, x) else { return Ok(()) };
+        let push = Push { pane, ..push };
         let (count, haze) = (&self.pool.count, &mut self.haze);
         let (draw, bend) = (x.pl.get(haze.draw), x.pl.get(haze.bend));
         let [before, way] = haze.images(cmd, x.t.res)?;

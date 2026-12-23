@@ -8,6 +8,7 @@
 #include "mask.slang"
 #include "math.slang"
 #include "noise.slang"
+#include "pane_side.slang"
 #include "roof.slang"
 
 struct Push {
@@ -15,6 +16,7 @@ struct Push {
     uint depth;
     uint kind; // 0 Regen, 1 Hagel, 2 Flocken, 3 Sand
     uint count;
+    uint pane; // siehe pane_side.slang
 };
 [[vk::push_constant]] Push pc;
 
@@ -86,7 +88,7 @@ V fall_vs(uint vi: SV_VertexID) {
         p.xz += .18 * float2(sin(t * 1.1 + ph), cos(t * .9 + ph * 1.7));
         float d = length(p - f->cam), size = lerp(.0022, .0068, z * z);
         float nah = smoothstep(.0, .5, d - .25) * smoothstep(box.x * .5, box.x * .36, d);
-        if (nah <= 0 || open_sky(f, p) < .5) return none();
+        if (nah <= 0 || other_side(f, pc.pane, p) || open_sky(f, p) < .5) return none();
         float3 v = float3(a->wind.x, -1, a->wind.y);
         float l = length(v);
         float3 hell = lit(f, p, normalize(p - f->cam), .25);
@@ -96,6 +98,7 @@ V fall_vs(uint vi: SV_VertexID) {
         float3 box = n % 3 == 0 ? float3(8, 6, 8) : float3(32, 12, 32);
         float3 p = place(f, r, box, a->snow_path * (2.4 + z));
         float d = length(p - f->cam), nah = smoothstep(.3, 1, d) * smoothstep(box.x * .5, box.x * .3, d);
+        if (nah <= 0 || other_side(f, pc.pane, p)) return none();
         float3 v = normalize(float3(a->wind.x, sin(ph + f->time * 3) * 1.2, a->wind.y));
         float3 l = lit(f, p, normalize(p - f->cam), .3) * a->sand_color;
         return card(f, p, v, .02 + .05 * z, .0012 + .0012 * z, q, float4(l, nah * .55));
@@ -106,7 +109,7 @@ V fall_vs(uint vi: SV_VertexID) {
     float3 p = place(f, r, box, a->rain_path * (lage == 0 ? 1 : 1));
     float d = length(p - f->cam);
     float nah = smoothstep(.25, .9, d) * smoothstep(box.x * .5, box.x * .38, d);
-    if (nah <= 0 || open_sky(f, p) < .5) return none();
+    if (nah <= 0 || other_side(f, pc.pane, p) || open_sky(f, p) < .5) return none();
     float3 dir = a->rain_dir, blick = normalize(p - f->cam);
     if (pc.kind == 1) {
         float g = lerp(.0025, .0062, z * z);
@@ -145,7 +148,7 @@ V splash_vs(uint vi: SV_VertexID) {
     p.y = max(y, wasser);
     float d = length(p - f->cam);
     float nah = smoothstep(.7, 1.8, d) * smoothstep(box * .5, box * .35, d);
-    if (nah <= 0) return none();
+    if (nah <= 0 || other_side(f, pc.pane, p)) return none();
     float2 e = Q[vi % 6];
     float3 l = lit(f, p, normalize(p - f->cam), .5, .7);
     if (pc.kind == 1) {
@@ -184,7 +187,7 @@ V drip_vs(uint vi: SV_VertexID) {
     float3 p = roof_place(a, q, y0);
     p.y = y;
     float d = length(p - f->cam), nah = smoothstep(.3, .8, d) * smoothstep(box * .5, box * .35, d);
-    if (nah <= 0) return none();
+    if (nah <= 0 || other_side(f, pc.pane, p)) return none();
     float3 l = lit(f, p, normalize(p - f->cam), 1.2, .6);
     return card(f, p, float3(0, 1, 0), .008 + .10 * t, .0030, Q[vi % 6], float4(l * 1.2, nah * .75));
 }
