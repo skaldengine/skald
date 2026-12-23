@@ -222,7 +222,7 @@ impl World {
                 Arc::make_mut(f).show(&new);
             }
         }
-        for (a, b) in self.grown.clone() {
+        for (a, b, _) in self.grown.clone() {
             let from = self.entities.partition_point(|e| e.id < a);
             let to = self.entities.partition_point(|e| e.id < b);
             for i in from..to {

@@ -114,8 +114,8 @@ impl World {
         let mut soil = None;
         for s in w.scene.scatter.clone() {
             let first = w.next;
-            w.scatter(a, &s, &mut soil)?;
-            w.grown.push((first, w.next));
+            let field = w.scatter(a, &s, &mut soil)?;
+            w.grown.push((first, w.next, field));
         }
         w.lay_maps(|id, d| born.push((id, key(d))))?;
         Ok(born)

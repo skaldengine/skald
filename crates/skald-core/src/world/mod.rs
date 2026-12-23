@@ -143,8 +143,8 @@ pub struct World {
     pub zones: Vec<Zone>,
     /// Nur in einer Szene mit `land`
     pub scape: Option<Box<scape::Scape>>,
-    /// Bewuchs: erste Nummer und die nach der letzten, je `[[scatter]]`
-    pub grown: Vec<(u32, u32)>,
+    /// Bewuchs je `[[scatter]]`: erste Nummer und die nach der letzten, und das Feld, wenn es keine Dinge sind
+    pub grown: Vec<(u32, u32, Option<u64>)>,
     flood: Option<zone::Flood>,
     /// Wo die Kamera war, als zuletzt nach den Zonen gesehen wurde
     eye: glam::Vec3,

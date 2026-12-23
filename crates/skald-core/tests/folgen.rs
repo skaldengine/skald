@@ -40,6 +40,8 @@ fn seen(w: &World) -> Vec<String> {
             format!("{} {} {:?} {:?} {:?} {} {solid:?} {from:?}", e.name, e.model, e.pos, e.rot, e.scale, e.glow)
         })
         .collect();
+    // Bewuchs, der nichts aufhält, ist kein Ding, sondern ein Feld
+    v.extend(w.fields.iter().flat_map(|f| f.seeds.iter().map(|s| format!("{:?} {:?} {}", f.looks.models, s.pos, s.scale))));
     v.push(format!("{:?} {:?}", w.scene.light, w.phys.count()));
     v.sort();
     v
@@ -60,6 +62,8 @@ fn a_followed_world_is_a_new_world() {
         SCENE.replace("name = \"a\"\n", "name = \"c\"\nscale = 3\n"),
         SCENE.replace("[[place]]", "[[entity]]\nmodel = \"wurm\"\n[[place]]\nglow = 1"),
         SCENE.replace("count = 20", "count = 5"),
+        SCENE.replace("count = 20", "count = 5\n[[scatter]]\nmodels = [\"wurm\"]\ncount = 7"),
+        SCENE.replace("count = 20", "count = 5\ncollide = 0.2"),
         SCENE.split("[[place]]").next().unwrap().into(),
         "[[light]]\n".into(),
         SCENE.into(),

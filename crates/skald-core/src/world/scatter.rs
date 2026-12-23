@@ -23,8 +23,9 @@ pub(super) struct Soil {
 }
 
 impl World {
-    /// `kept` ist der Boden des letzten Bewuchses. Gras, Farn und Steine wachsen meist auf demselben
-    pub(super) fn scatter(&mut self, a: &Assets, s: &ScatterDesc, kept: &mut Option<Soil>) -> Result<()> {
+    /// `kept` ist der Boden des letzten Bewuchses. Gras, Farn und Steine wachsen meist auf demselben. Zurück kommt das
+    /// Feld, wenn eines daraus wurde
+    pub(super) fn scatter(&mut self, a: &Assets, s: &ScatterDesc, kept: &mut Option<Soil>) -> Result<Option<u64>> {
         let body = (s.collide > 0.0).then(|| {
             Arc::new(ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], ..Default::default() })
         });
@@ -37,23 +38,25 @@ impl World {
         let all = s.place(height.as_deref(), soil, track.as_ref().map(|t| &t.road));
         // Was nichts aufhält, muss kein Ding sein: Als Feld kostet es das Spiel nichts
         let Some(body) = body else {
-            self.sow(s, &all);
-            return Ok(());
+            return Ok(self.sow(s, &all));
         };
         for p in all {
             self.plant(s, &p, &body)?;
         }
-        Ok(())
+        Ok(None)
     }
-    fn sow(&mut self, s: &ScatterDesc, all: &[Placed]) {
+    fn sow(&mut self, s: &ScatterDesc, all: &[Placed]) -> Option<u64> {
         if all.is_empty() {
-            return;
+            return None;
         }
         let looks = Looks { models: s.models.clone(), snow: s.snow, far: s.far, wind: s.wind, rt: s.rt };
         let size = |m: &String| self.models.get(m).map_or(1.0, |i| i.radius + i.center.length());
         let sizes: Vec<f32> = s.models.iter().map(size).collect();
         let seeds = all.par_iter().map(|p| Seed::new(p.pos, p.rot, p.scale, p.model, p.variation)).collect();
-        self.fields.push(Arc::new(Field::new(looks, seeds, &sizes)));
+        let field = Field::new(looks, seeds, &sizes);
+        let key = field.key;
+        self.fields.push(Arc::new(field));
+        Some(key)
     }
     /// Oberfläche der Dinge, auf denen dieser Bewuchs steht
     fn soil(&self, a: &Assets, s: &ScatterDesc, kept: &mut Option<Soil>) -> Result<()> {

@@ -83,8 +83,8 @@ mod tests {
     fn many_large_things_with_inner_work_finish_in_order() {
         let all: Vec<u64> = (0..200).collect();
         let one = |k: &u64| {
-            let _r = room(LIMIT / 2);
-            assert!((0..20_000u64).into_par_iter().map(|x| x ^ k).max() > Some(0));
+            let most = with_room(LIMIT / 2, || (0..20_000u64).into_par_iter().map(|x| x ^ k).max());
+            assert!(most > Some(0));
             Ok(*k)
         };
         assert_eq!(apart(&all, one).unwrap(), all);
