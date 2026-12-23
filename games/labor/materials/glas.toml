@@ -44,6 +44,9 @@ glass = { color = [0.36, 0.74, 0.88], depth = 1.5, ior = 1.31, flaws = 0.62, fla
 # ---------------- Panes
 [glas_scheibe]                            # old window glass
 glass = { color = [0.86, 0.94, 0.88], thin = 0.004, wavy = 0.05, wave_size = 0.22, dirt = 0.30, scratches = 0.2 }
+[glas_kante]                              # broken edge of a pane: the glass seen lengthwise
+a = { set = "", tint = [0.24, 0.46, 0.38], rough = 0.12, detail = 0 }
+wear = 0
 [glas_milch]
 glass = { color = [0.90, 0.95, 0.95], thin = 0.004, rough = 0.55, haze = 0.25 }
 [glas_fenster0]
