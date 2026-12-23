@@ -98,8 +98,14 @@ fn blocks_run_under_their_conditions() {
     run(&mut g, &a, 60);
     assert_eq!((n(&mut g, "pings"), n(&mut g, "world:find('beacon').team")), ("0".into(), "sea".into()));
     assert!(n(&mut g, "ai.who('beacon').options[1].why").contains("lamp is off"));
+    // Datei und Zeile: Beide Regeln nennen ihre, und von der, die läuft, steht sie auch oben
+    let at =
+        "local t = {} for _, o in ai.who('beacon').options do t[o.name] = o.at end return t.call .. ' ' .. t.night";
+    assert_eq!(g.eval(at).unwrap(), "minds/beacon.toml:2 minds/beacon.toml:8");
+    assert_eq!(n(&mut g, "ai.who('beacon').file"), "minds/beacon.toml");
     g.eval("parts.signal('lamp', true)").unwrap();
     run(&mut g, &a, 180);
+    assert_eq!(n(&mut g, "ai.who('beacon').at"), "minds/beacon.toml:2");
     let pings: f32 = n(&mut g, "pings").parse().unwrap();
     assert!((3.0..=6.0).contains(&pings), "{pings}");
     g.eval("ai.spots.hour = 23").unwrap();

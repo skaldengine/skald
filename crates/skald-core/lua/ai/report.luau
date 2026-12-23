@@ -20,6 +20,11 @@ function R.who(name)
         table.insert(history, { ago = time.now - h.t, kind = h.kind, name = h.name, why = h.why, score = h.score })
     end
     local top, f = me.path[1], me.foe
+    -- Die innerste Regel, die gerade gilt und in einer Textdatei steht
+    local at
+    for _, p in me.path do
+        at = p.o.at or at
+    end
     return {
         name = e.name,
         kind = me.kind or "",
@@ -27,6 +32,8 @@ function R.who(name)
         level_for = me:mood(),
         doing = me:doing(),
         why = top and top.why or "",
+        at = at,
+        file = me.file,
         going = e.going or "",
         hp = me.f and me.f.hp,
         squad = me.squad and me.squad.name,
@@ -49,6 +56,7 @@ function R.all()
             level = w.level,
             doing = w.doing,
             why = w.why,
+            at = w.at,
             going = w.going,
             foe = w.foe and w.foe.name,
             token = w.token,

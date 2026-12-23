@@ -127,7 +127,7 @@ function Mind:rate(list, depth)
             s, r = o.want(self)
             s = s or 0
         end
-        self.scores[depth .. o.name] = { name = o.name, depth = depth, score = s, why = r or "" }
+        self.scores[depth .. o.name] = { name = o.name, depth = depth, score = s, why = r or "", at = o.at }
         local has = s + (if self.path[depth] and self.path[depth].o == o then STICKY else 0)
         if s > 0 and has > top then
             best, top, why = o, has, r or ""

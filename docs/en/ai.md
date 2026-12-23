@@ -47,7 +47,7 @@ skald ai show paths,senses    # draw it into the picture. Also: mesh, places, al
 skald ai mesh                 # size of the mesh, build time, tiles from the cache
 ```
 
-`skald ai who` answers with the options as they were rated the last time, for example `strike 0: waits for a turn` or `circle 0.5: waits for an opening`. The reasons are the second value that `want` returns, so your own options explain themselves too.
+`skald ai who` answers with the options as they were rated the last time, for example `strike 0: waits for a turn` or `circle 0.5: waits for an opening`. The reasons are the second value that `want` returns, so your own options explain themselves too. If the option that runs is a [`[[do]]`](#do) of a text file, `at` names the file and the line, for example `minds/captain.toml:14`. Every option from a text file has its own `at`, and `file` is the file of the whole mind.
 
 | Colour in the picture | Meaning |
 |---|---|

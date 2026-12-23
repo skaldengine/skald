@@ -69,6 +69,14 @@ local function merge(base, more)
     return out
 end
 
+-- Wo ein Eintrag steht: "minds/captain.toml:12". Nur für die aus Dateien
+local from = setmetatable({}, { __mode = "k" })
+local function mark(list, file, lines)
+    for k, b in list or {} do
+        if type(b) == "table" and lines[k] then from[b] = `{file}:{lines[k]}` end
+    end
+end
+
 -- Was in `kind` stehen darf. Fehler nennen Datei oder Ding
 local function check(kind, raw, where)
     local keys = table.clone(EVERY)
@@ -88,7 +96,7 @@ local function check(kind, raw, where)
         if c.combat and not c.calm then error(`{where}.clips needs 'calm' as well, for after the fight`, 0) end
     end
     for k, b in o["do"] or {} do
-        blocks.read(b, `{where}: do[{k}]`)
+        blocks.read(b, `{from[b] or where}: do[{k}]`)
     end
     return o
 end
@@ -111,6 +119,7 @@ local function read(name, trail)
         local all = join(M.kinds(), folder("minds"))
         error(`{file}: there is nothing called '{like}'. There are: {table.concat(all, ", ")}`, 0)
     end
+    if type(raw["do"]) == "table" then mark(raw["do"], file, _lines("minds/" .. name, "do")) end
     local o = merge(base, check(kind, raw, file))
     o.like = nil
     files[name] = { kind = kind, o = o }
@@ -182,13 +191,16 @@ function M.make(e, name, more)
     o.options, o.fight = {}, {}
     for k, b in o["do"] or {} do
         local opt, fight = blocks.make(b, `{where}: do[{k}]`, place)
+        opt.at = from[b]
         table.insert(if fight then o.fight else o.options, opt)
     end
     -- Wer kämpft, braucht ein Leben, das man ihm nehmen kann
     if not o.hp and (o.attacks or o.bow or #o.fight > 0) then o.hp = 60 end
     used = true
     local me = kinds[kind](e, o)
-    if name ~= kind then me.kind = name end
+    if name ~= kind then
+        me.kind, me.file = name, `minds/{name}.toml`
+    end
     return me
 end
 
