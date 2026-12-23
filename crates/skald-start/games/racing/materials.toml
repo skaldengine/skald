@@ -22,6 +22,8 @@ a = { set = "steel", size = 0.7 }
 a = { set = "concrete", size = 1.6 }
 [track_tyres]
 a = { set = "concrete", size = 0.5, tint = [0.08, 0.08, 0.085], rough = 0.9 }
+[track_tyres_b]
+a = { set = "concrete", size = 0.5, tint = [0.62, 0.61, 0.58], rough = 0.95 }
 [track_fence]
 a = { set = "steel", size = 0.7 }
 
@@ -63,6 +65,8 @@ a = { set = "paint", size = 0.8, tint = [0.7, 0.1, 0.05] }
 emissive = [9, 0.5, 0.2]
 [pole]
 a = { set = "wood", size = 0.35 }
+[gold]
+a = { set = "paint", size = 0.6, tint = [0.95, 0.62, 0.12], rough = 0.35, metal = 1.0 }
 [flag]
 a = { set = "cloth", size = 0.2, tint = [1.6, 0.28, 0.10] }
 cloth = true

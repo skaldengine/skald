@@ -51,7 +51,7 @@ rows = """
 [[place]]                   # hit one and see
 model = "cone"
 collider = { shape = "cylinder", size = [0.13, 0.25], offset = [0, 0.25, 0] }
-body = { mass = 1.2 }
+mass = 1.2
 rows = """
  7.6 0 -58.0
  6.0 0 -54.5
