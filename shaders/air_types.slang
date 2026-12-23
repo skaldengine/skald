@@ -60,4 +60,6 @@ struct Air {
     float pad1;
     float3 snow_path; // dasselbe für Flocken
     float pad2;
+    float2 cloud_lean; // so weit eilen die Spitzen der Wolken ihrem Fuß voraus (m)
+    float2 pad3;
 };

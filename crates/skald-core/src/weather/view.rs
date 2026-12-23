@@ -7,6 +7,8 @@ use skald_scene::weather::smooth;
 
 /// Halbe Breite der Front in Metern
 const FRONT: f32 = 2600.0;
+/// So viele Meter eilt die Spitze einer Wolke je m/s Wind voraus
+const LEAN: f32 = 45.0;
 
 impl World {
     /// Stimmung und Luft dieses Bildes
@@ -59,6 +61,7 @@ impl Weather {
         (a.front, a.front_width) = ([self.dir.x, self.dir.y, cam.dot(self.dir) + way], FRONT);
         (a.cloud_low, a.cloud_high) = (d.cloud_base, d.top());
         (a.cloud_drift, a.cloud_move) = (self.cloud_drift.into(), self.cloud_move.into());
+        a.cloud_lean = (self.dir * n.wind * LEAN).into();
         (a.bank_y, a.bank_h, a.bank) = (d.bank_level, d.bank_height.max(1.0), n.bank);
         a.lens = self.lens * d.lens;
         a.gust = (self.wind.length() / 9.0).min(1.6) * n.gust;
