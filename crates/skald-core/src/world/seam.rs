@@ -69,7 +69,7 @@ impl World {
         }
         self.fx.inherit(&mut old.fx, s.shift);
         self.audio.append(&mut old.audio);
-        self.audio.push(AudioCmd::Pass);
+        self.audio.push(AudioCmd::Pass { shift: s.shift, ids: ids.clone() });
         self.arrival = Some(s.data.clone());
         self.moved = Some(Moved { shift: s.shift, ids });
         Ok(())
