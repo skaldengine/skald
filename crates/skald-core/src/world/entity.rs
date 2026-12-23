@@ -13,6 +13,8 @@ pub struct Entity {
     pub scale: Vec3,
     pub prev: Mat4,
     pub snow: f32,
+    /// Nur Figuren: 0 trocken bis 1 durchnässt
+    pub wet: f32,
     pub glow: f32,
     pub tint: [f32; 4],
     pub paint: Option<Arc<BTreeMap<String, String>>>,

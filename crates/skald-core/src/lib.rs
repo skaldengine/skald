@@ -11,6 +11,7 @@ pub mod settings;
 pub mod tick;
 pub mod ui;
 pub mod words;
+pub mod weather;
 pub mod world;
 
 /// Dateien lesen, lose oder aus den Paketen eines fertigen Spiels

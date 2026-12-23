@@ -264,9 +264,10 @@ Keys for `set` and `variants`:
 | Key | |
 |---|---|
 | `env.<value>` | [Environment](scene-format.md#env-light-weather-look) |
+| `sky.<key>`, `weather.state` | [Time of day and weather](weather.md), also `weather.wet`, `weather.puddles`, `weather.snow_depth` |
 | `material.<name>.<path>` | For example `material.gold.a.rough` |
 | `<entity>.<value>` | `pos`, `yaw`, `scale`, `tint`, `glow`, `snow`, `visible`, `dissolve` |
-| `quality.<value>` | `scale`, `gi`, `lod`, `sharpen`, only for trying out. The player's [quality](settings.md#quality) is `skald settings graphics.preset low`. |
+| `quality.<value>` | `scale`, `gi`, `lod`, `sharpen`, `weather`, only for trying out. The player's [quality](settings.md#quality) is `skald settings graphics.preset low`. |
 | `time.scale` | |
 
 Vectors and colours use semicolons: `1;0.8;0.5`. The fourth value of an entity's `tint` is its strength, which is 0 unless the scene sets it. With three values it stays as it is. In `variants`, commas separate the values: `1;0.8;0.5,1;1;1`. A value set this way lasts until the file it came from loads again. Write it into the file to keep it.

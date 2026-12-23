@@ -88,6 +88,10 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `vignette` | 0.55 | Darkening towards the corners |
 | `snow_cover` | 0.6 | How much snow lies on things that do not set their own `snow` |
 
+### `[sky]` and `[weather]`
+
+A sky calculated from the time of day, clouds, rain, snow, storms: see [Sky and weather](weather.md).
+
 ### `[camera]`
 
 The view at the start. After that the camera belongs to the script.
@@ -388,6 +392,7 @@ snow = 0.0
 | `sss` | 0 | How far light enters the surface: snow, ice, skin, wax |
 | `sparkle` | 0 | Ice crystals that flash from single angles |
 | `snow` | 1 | How readily snow stays, 0 or less = never |
+| `evergreen` | false | Leaves that keep their colour in [autumn](weather.md#weather) |
 | `two_sided` | false | For thin sheets such as leaves and flags |
 | `cutout` | false | The alpha of the colour texture cuts out the shape, and light shines through: leaves, grass, ferns. `skald import` sets it. |
 | `cloth` | false | Soft sheen at grazing angles |

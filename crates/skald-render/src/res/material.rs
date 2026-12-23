@@ -116,6 +116,7 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         (d.snow <= 0.0, 128),
         (d.cloth, 256),
         (d.grain, 1024),
+        (d.evergreen, 8192),
     ] {
         flags |= if on { f } else { 0 };
     }

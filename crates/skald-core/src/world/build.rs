@@ -7,6 +7,7 @@ use crate::{
     phys::Phys,
     scene::{CamDesc, ColliderDesc, Placed, Rng, ScatterDesc, SceneDesc, Surface},
     ui::Ui,
+    weather::Weather,
 };
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
@@ -55,6 +56,7 @@ impl World {
             None => a.height.clone(),
         };
         Ok(Self {
+            weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
             entities: vec![],
             scene_name: name.into(),
             time: 0.0,

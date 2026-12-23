@@ -62,6 +62,7 @@ impl World {
             scale: Vec3::ONE,
             prev: Mat4::IDENTITY,
             snow: -1.0,
+            wet: 0.0,
             glow: 0.0,
             tint: [1.0, 1.0, 1.0, 0.0],
             paint: None,

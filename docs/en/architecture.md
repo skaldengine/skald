@@ -99,6 +99,21 @@ Fog is traced as well: every cell of the fog volume casts a shadow ray towards t
 
 The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting. Bloom, automatic exposure and an AgX tone curve follow.
 
+## Sky and weather
+
+Only in scenes with [`[sky]` or `[weather]`](weather.md). The other scenes run the same shaders with these parts switched off.
+
+| Pass | What happens |
+|---|---|
+| `air` | Three small tables after Hillaire (2020): how much light the air lets through, light scattered many times, and the sky as seen from the camera. The sky map for reflections and ambient light is painted from them. |
+| `cloud maps` | Shadow of the clouds on the land, 256² over 16 km, and the clouds all around for reflections and ambient light. The noise cubes are calculated once. |
+| `shelter` | Two maps of what lies above every spot, traced along the falling rain against everything but characters: 64 m finely around the camera, 512 m coarsely. A part of them is renewed in each frame. |
+| `clouds` | Rays through the cloud layer in a quarter of the output size, each with another offset, collected over time into half of the output. Depth goes along, so mountains stand in clouds and the camera can fly through. |
+| `far air` | The air between camera and surface |
+| `stars` | 120 real bright stars at their places, 9,000 invented fainter ones |
+
+Rain, hail, snow and sand exist only in the shader that draws them: the place of a drop is a function of its number, the wind and the time. Nothing is stored or simulated, and the sheltering map ends its path at the roof. Splashes, rings in puddles and drips from edges use the same map.
+
 ## Snow
 
 Snow is part of every material rather than a texture. A shader decides per pixel how much lies there from four things: the direction of the surface, noise, how sheltered the spot is, and the snow amounts of the scene, the entity and the material. Vertex colours can force snow or keep a spot free, for example under a roof.

@@ -8,6 +8,7 @@
 #include "material_object.slang"
 #include "material_snow.slang"
 #include "material_wear.slang"
+#include "material_weather.slang"
 #include "material_wet.slang"
 
 /// Gegenstände, Figuren und Berge: alle Schritte in ihrer Reihenfolge
@@ -68,6 +69,7 @@ GOut shade(VOut v) {
         object(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
+    weathered(w, v);
     // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(w.s.n, w.view);
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
