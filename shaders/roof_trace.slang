@@ -46,7 +46,7 @@ void roof_trace(uint3 at: SV_DispatchThreadID) {
         if (r.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
         uint id = r.CandidateInstanceID(), prim = r.CandidatePrimitiveIndex();
         Instance* i = f->instances + id;
-        Material* m = f->materials + i->materials[(f->meshes + i->mesh)->rt_mat[prim + i->rt_first]];
+        Material* m = f->materials + i->materials[ray_tri(i, f->meshes + i->mesh, prim).w];
         if ((m->flags & M_GLASS) != 0 ? m->glass.kind != G_VEIL
                                       : solid_at(f, id, prim, r.CandidateTriangleBarycentrics()))
             r.CommitNonOpaqueTriangleHit();

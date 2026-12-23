@@ -1,7 +1,7 @@
 //! Modelle und Texturen nebenher aufbereiten, das Spiel läuft so lange weiter.
 use super::files::Art;
 use anyhow::Result;
-use skald_asset::{Mesh, Texture};
+use skald_asset::{Model, Texture};
 use skald_core::assets::Cooker;
 use std::{
     fmt,
@@ -9,7 +9,7 @@ use std::{
 };
 
 pub enum Cooked {
-    Model(String, Result<Box<Mesh>>),
+    Model(String, Result<Box<Model>>),
     Set(String, Result<Box<[Texture; 3]>>),
 }
 impl fmt::Display for Cooked {

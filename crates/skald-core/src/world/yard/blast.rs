@@ -2,7 +2,7 @@
 use super::Stir;
 use crate::{
     phys::Sight,
-    world::{Event, FallDesc, World},
+    world::{CHAR, Event, FallDesc, World},
 };
 use glam::Vec3;
 use serde::Deserialize;
@@ -44,7 +44,7 @@ impl World {
         self.blast_cloths(b);
         // Figuren haben keinen losen Körper, sie erfahren davon als Stoß
         let mut hit = vec![];
-        for e in self.entities.iter().filter(|e| e.visible) {
+        for e in self.entities.of(CHAR).filter(|e| e.visible) {
             let Some(c) = &e.char else { continue };
             let s = e.scale.x;
             let way = e.pos + Vec3::Y * c.desc.height * s * 0.5 - b.pos;

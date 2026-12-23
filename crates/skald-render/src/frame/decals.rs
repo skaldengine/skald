@@ -58,8 +58,7 @@ impl Decals {
 }
 
 /// Aufkleber, die an einem Ding haften: Adresse und Anzahl
-pub fn on_thing(cmd: &Cmd, res: &Resources, all: Option<&Arc<Vec<Decal>>>) -> (u64, u32) {
-    let Some(all) = all.filter(|a| !a.is_empty()) else { return (0, 0) };
+pub fn on_thing(cmd: &Cmd, res: &Resources, all: &[Decal]) -> (u64, u32) {
     let list: Vec<_> = all[all.len().saturating_sub(MAX_ON_THING)..].iter().filter_map(|d| gpu(res, d)).collect();
     if list.is_empty() { (0, 0) } else { (cmd.data(&list), list.len() as u32) }
 }

@@ -31,7 +31,7 @@ void trace_beams(uint3 id: SV_DispatchThreadID) {
             thr *= exp(-(g.absorb + g.haze) * h.t);
         }
         if (!h.any) return;
-        if (k == 0 && h.id != pc.id) return;
+        if (k == 0 && h.body != pc.id) return;
         if (!h.clear) {
             if (!own || shadowed(f, at - d * size * 1.2, -d, .001, far, 1)) return;
             out_->pos = o + d * h.t;
@@ -48,7 +48,7 @@ void trace_beams(uint3 id: SV_DispatchThreadID) {
             continue;
         }
         own = true;
-        uint2 me = uint2(a.mat + 1, h.id);
+        uint2 me = uint2(a.mat + 1, h.body);
         float n1 = m != 0 ? f->materials[in_.e[m - 1].x - 1].glass.ior : 1, n2 = a.g.ior;
         bool real;
         if (a.front) {

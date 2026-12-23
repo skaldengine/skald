@@ -1,6 +1,7 @@
 // Licht durch Durchsichtiges: Was ein Strahl unterwegs verliert, einerlei in welcher Reihenfolge er es trifft.
 // Eigene Welt clear_world, in der nur Durchsichtiges steht. Ohne solche Dinge kostet nichts davon etwas.
 #pragma once
+#include "cluster.slang"
 #include "common.slang"
 #include "glass_pattern.slang"
 #include "math.slang"
@@ -18,17 +19,16 @@ Pane pane_at(Frame* f, uint id, uint prim, float2 bc) {
     Pane s;
     s.i = f->instances + id;
     Mesh* m = f->meshes + s.i->mesh;
-    uint pr = prim + s.i->rt_first;
-    s.m = f->materials + s.i->materials[m->rt_mat[pr]];
+    uint4 ix = ray_tri(s.i, m, prim);
+    s.m = f->materials + s.i->materials[ix.w];
     float3 w = float3(1 - bc.x - bc.y, bc);
-    uint3 ix = uint3(m->rt_idx[pr * 3], m->rt_idx[pr * 3 + 1], m->rt_idx[pr * 3 + 2]);
-    Vertex* v = m->verts;
-    s.lp = v[ix.x].pos * w.x + v[ix.y].pos * w.y + v[ix.z].pos * w.z;
-    s.uv = v[ix.x].uv * w.x + v[ix.y].uv * w.y + v[ix.z].uv * w.z;
+    Point a = ray_point(s.i, m, ix.x), b = ray_point(s.i, m, ix.y), c = ray_point(s.i, m, ix.z);
+    s.lp = a.pos * w.x + b.pos * w.y + c.pos * w.z;
+    s.uv = a.uv * w.x + b.uv * w.y + c.uv * w.z;
     SkinnedVertex* k = s.i->skinned;
     float3 n = k != nullptr
         ? unpack_n(k[ix.x].normal) * w.x + unpack_n(k[ix.y].normal) * w.y + unpack_n(k[ix.z].normal) * w.z
-        : unpack_n(v[ix.x].normal) * w.x + unpack_n(v[ix.y].normal) * w.y + unpack_n(v[ix.z].normal) * w.z;
+        : a.normal * w.x + b.normal * w.y + c.normal * w.z;
     s.n = xform_n(s.i->m0, s.i->m1, s.i->m2, n);
     return s;
 }

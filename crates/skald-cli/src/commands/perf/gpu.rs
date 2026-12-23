@@ -1,0 +1,51 @@
+//! Zeit der Karte je Abschnitt und wer den Speicher hält.
+use super::super::{args::Args, view::view};
+use crate::{
+    dev::Dev,
+    engine::measure::{measure, r2},
+    perf::ram,
+    session::{Session, warnings},
+};
+use anyhow::Result;
+use serde_json::{Value, json};
+
+pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value> {
+    let e = view(&s.e, a)?.unwrap_or(d.eye);
+    let times = measure(&mut s.e, &e, frames)?;
+    let (mut t, sum) = (times.passes, times.total);
+    t.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let passes: Vec<Value> = t.iter().map(|x| json!([x.0, r2(x.1)])).collect();
+    let (used, vram) = s.e.gpu.memory();
+    let g = s.e.r.res.streaming();
+    let [on, visible] = s.e.r.lamp_counts();
+    let mut j = json!({
+        "gpu_ms": r2(sum), "budget_ms": r2(s.budget()), "fps_possible": (1000.0 / sum.max(0.1)).round(),
+        "passes": passes, "render": s.e.r.render_size(), "output": s.e.size, "scale": s.e.r.quality.scale,
+        "clusters": s.e.r.stats.clusters, "triangles": s.e.r.stats.tris, "vram_mb": [used >> 20, vram >> 20],
+        "geometry": {
+            "pages": [g.used, g.pages, g.room], "missing": g.missing, "coarser": r2(g.rough),
+            "ray_parts": g.ray_parts, "ray_mb": g.ray_bytes >> 20, "lists_full": r2(s.e.r.stats.load),
+        },
+        "lights": { "on": on, "visible": visible },
+        "warnings": warnings(s, sum),
+    });
+    if a.yes("memory") {
+        j["memory"] = largest(s);
+    }
+    Ok(j)
+}
+fn largest(s: &Session) -> Value {
+    s.e.gpu.memory_by_name().iter().take(30).map(|(n, c, b)| json!([n, c, b >> 20])).collect()
+}
+/// Beide Speicher und was darin liegt, in MB
+pub fn memory(s: &mut Session) -> Result<Value> {
+    let (used, vram) = s.e.gpu.memory();
+    let kb = |b: usize| b as u64 >> 10;
+    Ok(json!({
+        "ram_mb": ram(),
+        "ram_by_kind_mb": s.e.a.held().into_iter().map(|(n, count, b)| json!([n, count, b >> 20])).collect::<Vec<_>>(),
+        "scripts_kb": kb(s.e.game.script.lua.used_memory()),
+        "vram_mb": [used >> 20, vram >> 20],
+        "vram_by_name_mb": largest(s),
+    }))
+}

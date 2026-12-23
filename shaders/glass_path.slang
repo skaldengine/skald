@@ -221,7 +221,7 @@ struct Walk {
         }
         if (a.g.kind == G_PANE) r.c += thr * a.emissive * a.keep;
         cone += sq(a.rough) * .9;
-        float F = a.g.kind == G_PANE ? pane(a, on, past, c, head) : solid(a, on, past, c, head, h.id, m);
+        float F = a.g.kind == G_PANE ? pane(a, on, past, c, head) : solid(a, on, past, c, head, h.body, m);
         mirror(a, on, din, F, head);
     }
 };

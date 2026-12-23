@@ -22,6 +22,7 @@ pub struct Loader {
     pool: vk::CommandPool,
     cmd: vk::CommandBuffer,
     fence: vk::Fence,
+    /// Entsteht mit dem ersten Stück
     staging: Option<Buffer>,
 }
 // Der Zwischenspeicher gehört nur diesem Loader, und der gehört immer nur einem Thread
@@ -50,13 +51,24 @@ impl Loader {
                 &vk::CommandBufferAllocateInfo::default().command_pool(pool).command_buffer_count(1),
             )?[0];
             let fence = d.create_fence(&Default::default(), None)?;
-            let staging = Some(gpu.buffer("loader staging", PIECE as u64, MemoryLocation::CpuToGpu)?);
-            Ok(Self { gpu: gpu.clone(), calm: false, what: String::new(), pool, cmd, fence, staging })
+            Ok(Self { gpu: gpu.clone(), calm: false, what: String::new(), pool, cmd, fence, staging: None })
         }
     }
 
+    /// Zwischenspeicher anlegen, falls er gerade fehlt
+    fn unpack(&mut self) -> Result<()> {
+        if self.staging.is_none() {
+            self.staging = Some(self.gpu.buffer("loader staging", PIECE as u64, MemoryLocation::CpuToGpu)?);
+        }
+        Ok(())
+    }
+    /// Länger nichts zu tun: den Zwischenspeicher zurückgeben. Alles Kopierte ist längst angekommen
+    pub fn rest(&mut self) {
+        self.staging.take().into_iter().for_each(|b| self.gpu.destroy_buffer(b));
+    }
     /// GPU-Buffer mit Startinhalt.
     pub fn buffer(&mut self, name: &str, data: &[u8]) -> Result<Buffer> {
+        self.unpack()?;
         let b = self.gpu.gpu_buffer(name, data.len() as u64)?;
         for (k, c) in data.chunks(PIECE).enumerate() {
             let src = self.stage(c);
@@ -65,8 +77,44 @@ impl Loader {
         }
         Ok(b)
     }
+    /// Mehrere Buffer mit Startinhalt. Kleine reisen zusammen
+    pub fn buffers(&mut self, name: &str, all: &[&[u8]]) -> Result<Vec<Buffer>> {
+        let mut out = Vec::with_capacity(all.len());
+        let mut rest = all;
+        while !rest.is_empty() {
+            let (mut n, mut sum) = (0, 0);
+            while n < rest.len() && sum + rest[n].len() <= PIECE {
+                sum += rest[n].len().next_multiple_of(16);
+                n += 1;
+            }
+            if n == 0 {
+                out.push(self.buffer(name, rest[0])?);
+                rest = &rest[1..];
+                continue;
+            }
+            let (now, later) = rest.split_at(n);
+            let mut at = 0;
+            let mut copies = vec![];
+            for d in now {
+                self.put(at, d);
+                let b = self.gpu.gpu_buffer(name, d.len() as u64)?;
+                copies.push((b.raw, vk::BufferCopy { src_offset: at as u64, dst_offset: 0, size: d.len() as u64 }));
+                out.push(b);
+                at += d.len().next_multiple_of(16);
+            }
+            let src = self.staging.as_ref().unwrap().raw;
+            self.run(|d, c| unsafe { copies.iter().for_each(|(b, r)| d.cmd_copy_buffer(c, src, *b, &[*r])) })?;
+            rest = later;
+        }
+        Ok(out)
+    }
+    /// Sofort freigeben: nur, was kein Bild je sah
+    pub fn free(&self, b: Buffer) {
+        self.gpu.free_buffer(b);
+    }
     /// Fertiges Bild. `offsets`: Beginn jeder Mip-Stufe in den Daten
     pub fn image(&mut self, d: &ImageDesc, data: &[u8], offsets: &[u64]) -> Result<Image> {
+        self.unpack()?;
         let img = self.gpu.image(d)?;
         let all = strips(&img, data.len(), offsets);
         let mut rest = &all[..];
@@ -141,7 +189,7 @@ impl Loader {
                     }
                 }
             };
-            d.wait_for_fences(&[self.fence], true, u64::MAX)?;
+            self.gpu.told(d.wait_for_fences(&[self.fence], true, u64::MAX))?;
             d.reset_fences(&[self.fence])?;
             self.gpu.load_side().iter().for_each(|o| o.arrived(sent));
         }
@@ -167,7 +215,7 @@ impl Drop for Loader {
             self.gpu.dev.destroy_fence(self.fence, None);
             self.gpu.dev.destroy_command_pool(self.pool, None);
         }
-        self.staging.take().into_iter().for_each(|b| self.gpu.destroy_buffer(b));
+        self.rest();
     }
 }
 

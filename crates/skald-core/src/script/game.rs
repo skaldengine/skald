@@ -10,6 +10,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
+use skald_work::part;
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 /// Zufall eines neuen Spiels
@@ -107,23 +108,34 @@ impl Game {
             return self.roll(a, input, out);
         }
         {
+            part!("begin");
             let mut w = self.world.borrow_mut();
             w.begin(input);
             w.ui.begin(out);
         }
         let net = self.net.clone().filter(|n| self.awake(n));
-        if let Some(n) = &net {
-            self.script.net_begin(n, &self.world)?;
-        }
-        self.script.tick(&self.world)?;
-        if let Some(n) = &net {
-            self.script.net_end(n)?;
+        {
+            part!("script");
+            if let Some(n) = &net {
+                self.script.net_begin(n, &self.world)?;
+            }
+            self.script.tick(&self.world)?;
+            if let Some(n) = &net {
+                self.script.net_end(n)?;
+            }
         }
         self.world.borrow_mut().step();
-        let jump = self.world.borrow().cut;
-        self.world.borrow_mut().tend_zones(a, jump)?;
-        self.script.after(&self.world)?;
+        {
+            part!("zones");
+            let jump = self.world.borrow().cut;
+            self.world.borrow_mut().tend_zones(a, jump)?;
+        }
+        {
+            part!("events and draw()");
+            self.script.after(&self.world)?;
+        }
         if let Some(n) = &net {
+            part!("network");
             n.borrow_mut().after(&mut self.world.borrow_mut());
             if let Some(g) = self.follow(a)? {
                 return self.enter(a, g);

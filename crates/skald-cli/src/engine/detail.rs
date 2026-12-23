@@ -1,7 +1,7 @@
 //! Welche Texturstufen gerade zu sehen sind. Aus der Entfernung reichen grobe, die feinen bleiben auf der Platte.
 use glam::Vec3;
 use skald_core::world::{Entity, World};
-use skald_render::{Camera, LayerDesc, MaterialDesc, Reach, Resources};
+use skald_render::{Camera, Field, LayerDesc, MaterialDesc, Reach, Resources};
 use std::{collections::HashMap, sync::Arc};
 
 /// Kleiner wird kein Satz geladen, das kostet fast nichts und reicht für die Ferne
@@ -40,11 +40,20 @@ impl Gaze {
     }
 }
 
+/// Woran ein Netz zu erkennen ist, und welche `Look` seine Materialien sind
+type Link = (Arc<Reach>, Vec<u32>);
+/// Kein Material mit diesem Namen
+const NONE: u32 = u32::MAX;
+
 #[derive(Default)]
 pub struct Detail {
     sets: Vec<String>,
     ids: HashMap<String, u32>,
-    looks: HashMap<String, Look>,
+    /// Nummer zu jedem Material
+    looks: HashMap<String, u32>,
+    list: Vec<Look>,
+    /// Zu jedem Netz die Nummern seiner Materialien, solange dieses Netz dasselbe ist
+    links: Vec<Option<Link>>,
     /// Gesehene Punkte je Satz, in diesem Durchgang
     seen: Vec<f32>,
     /// Bis zu diesem Ding ist der Durchgang gekommen
@@ -59,7 +68,8 @@ impl Detail {
         for (n, m) in mats {
             let one = |l: &LayerDesc, d: &mut Self| Use { set: d.id(&l.set), metres: l.size, uv: l.uv };
             let uses = m.every_layer().map(|l| one(l, &mut d)).collect();
-            d.looks.insert(n.clone(), Look { uses, moss: m.moss > 0.0 || m.special == "terrain" });
+            d.looks.insert(n.clone(), d.list.len() as u32);
+            d.list.push(Look { uses, moss: m.moss > 0.0 || m.special == "terrain" });
         }
         d.seen = vec![0.0; d.sets.len()];
         d
@@ -85,18 +95,22 @@ impl Detail {
             return None;
         }
         self.at = 0;
+        for f in &w.fields {
+            self.field(f, w, r, g);
+        }
         let seen = std::mem::replace(&mut self.seen, vec![0.0; self.sets.len()]);
         Some(self.sets.iter().cloned().zip(seen).collect())
     }
     fn thing(&mut self, e: &Entity, w: &World, r: &Resources, g: &Gaze) {
-        let Some(m) = r.mesh_ids.get(&e.model).map(|i| &r.meshes[*i as usize]) else { return };
-        let s = e.scale.abs().max_element();
         let d = e.pos.distance(g.pos);
         if !e.visible || e.far > 0.0 && d > e.far * 1.2 {
             return;
         }
+        let Some(nr) = r.mesh_ids.get(&e.model).map(|i| *i as usize) else { return };
+        let m = &r.meshes[nr];
+        let s = e.scale.abs().max_element();
         let snow = e.snow > 0.0 || e.snow < 0.0 && w.scene.env.snow_cover > 0.0;
-        let reach: Arc<Reach> = m.reach.clone();
+        let (reach, ids) = self.link(nr, &m.reach, &m.material_names);
         // Weit weg genügt eine Schätzung für das ganze Ding
         let far = d - (m.radius + m.center.length()) * s;
         let whole = e.char.is_some() || far > 60.0;
@@ -109,23 +123,48 @@ impl Detail {
             }
             done |= 1u64.checked_shl(k as u32).unwrap_or(0);
             let near = if whole { far } else { ((eye - eye.clamp(spot.min, spot.max)) * e.scale).length() }.max(NEAR);
-            let name = &m.material_names[k];
-            let name = e.paint.as_ref().and_then(|p| p.get(name)).unwrap_or(name);
-            self.surface(name, reach.uv[k] * UV_SPREAD * s, s, near, g, snow);
+            let painted = e.paint.as_ref().and_then(|p| p.get(&m.material_names[k]));
+            let look = painted.map_or(ids[k], |n| self.looks.get(n).copied().unwrap_or(NONE));
+            self.surface(look, reach.uv[k] * UV_SPREAD * s, s, near, g, snow);
+        }
+        self.links[nr] = Some((reach, ids));
+    }
+    /// Herausnehmen, was zu diesem Netz gehört. Namen nachzuschlagen kostete mehr als alles andere zusammen
+    fn link(&mut self, nr: usize, reach: &Arc<Reach>, names: &[String]) -> Link {
+        if self.links.len() <= nr {
+            self.links.resize_with(nr + 1, || None);
+        }
+        self.links[nr].take().filter(|l| Arc::ptr_eq(&l.0, reach)).unwrap_or_else(|| {
+            (reach.clone(), names.iter().map(|n| self.looks.get(n).copied().unwrap_or(NONE)).collect())
+        })
+    }
+    /// Kopien in einem Feld: Der nächste Block zählt für alle
+    fn field(&mut self, f: &Field, w: &World, r: &Resources, g: &Gaze) {
+        let d = f.distance(g.pos).max(NEAR);
+        if f.looks.far > 0.0 && d > f.looks.far * 1.2 {
+            return;
+        }
+        let snow = f.looks.snow > 0.0 || f.looks.snow < 0.0 && w.scene.env.snow_cover > 0.0;
+        for m in f.looks.models.iter().filter_map(|m| r.mesh_ids.get(m)).map(|i| &r.meshes[*i as usize]) {
+            for (n, uv) in m.material_names.iter().zip(&m.reach.uv) {
+                let look = self.looks.get(n).copied().unwrap_or(NONE);
+                self.surface(look, uv * UV_SPREAD, 1.0, d, g, snow);
+            }
         }
     }
     /// Fläche mit diesem Material in der Entfernung `near`. `uv`: Meter je Einheit UV, `s`: Größe des Dings
-    fn surface(&mut self, name: &str, uv: f32, s: f32, near: f32, g: &Gaze, snow: bool) {
-        let Some(l) = self.looks.get(name) else { return };
+    fn surface(&mut self, look: u32, uv: f32, s: f32, near: f32, g: &Gaze, snow: bool) {
+        let Some(l) = self.list.get(look as usize) else { return };
         let px = g.density / near;
         for u in &l.uses {
             let metres = if u.uv { u.metres * uv } else { u.metres * s };
             let v = &mut self.seen[u.set as usize];
             *v = v.max(px * metres);
         }
-        let moss = l.moss.then_some(MOSS);
-        for (n, near_m, turn, far_m) in SNOW.into_iter().filter(|_| snow).chain(moss) {
-            let v = &mut self.seen[self.ids[n] as usize];
+        // `new` gibt diesen dreien die ersten Nummern
+        let moss = l.moss.then_some((2, MOSS));
+        for (k, (_, near_m, turn, far_m)) in SNOW.into_iter().enumerate().filter(|_| snow).chain(moss) {
+            let v = &mut self.seen[k];
             *v = v.max(px * near_m).max(g.density / near.max(turn) * far_m);
         }
     }

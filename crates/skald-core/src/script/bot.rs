@@ -1,12 +1,11 @@
 //! Testspieler: ein Skript aus `bots/`, das statt der Tastatur die Eingaben liefert.
-use super::{R, Script, error::clean};
+use super::{R, Script, code, error::clean};
 use crate::{
     assets::Assets,
     input::{Actions, Bits, Input},
 };
 use anyhow::{Context, Result};
 use mlua::{Table, Value};
-use std::time::Instant;
 
 impl Script {
     pub fn set_bot(&mut self, a: &Assets, name: Option<&str>) -> Result<()> {
@@ -15,7 +14,7 @@ impl Script {
             return Ok(());
         };
         let f = format!("bots/{name}.luau");
-        let v: Value = self.lua.load(a.text(&f)?).set_name(format!("={f}")).eval().map_err(clean)?;
+        let v: Value = code::chunk(&self.lua, &f, &a.text(&f)?).eval().map_err(clean)?;
         self.bot = Some(v.as_function().with_context(|| format!("{f} must return a function"))?.clone());
         Ok(())
     }
@@ -25,7 +24,7 @@ impl Script {
     }
     fn bot_run(&self, dt: f32, acts: &Actions) -> R<Option<Input>> {
         let Some(b) = &self.bot else { return Ok(None) };
-        self.clock.set(Instant::now());
+        let _call = self.watch.call();
         let t: Option<Table> = b.call(dt)?;
         let mut i = Input { dt, pad: true, ..Default::default() };
         if let Some(t) = t {

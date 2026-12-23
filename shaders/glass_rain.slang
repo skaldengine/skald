@@ -74,7 +74,7 @@ float4 rain_on(Frame* f, Instance* i, float3 p, float3 lp, float3 n, float3 old,
         float facing = smoothstep(-.35, .10, n.y - dot(n.xz, a->rain_dir.xz) * 1.4);
         wet = max(wet, a->wet * facing * open_sky(f, p + n * .06));
     }
-    if (wet > .01 && i->flags >> 16 != 0) wet *= wiped(f, i, lp);
+    if (wet > .01 && (i->flags >> 16 & 31) != 0) wet *= wiped(f, i, lp);
     if (wet <= .01) return 0;
     // Zu fern für einzelne Tropfen: nur trüber
     float close = smoothstep(.0042, .0012, px);

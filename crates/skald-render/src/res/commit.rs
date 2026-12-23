@@ -9,20 +9,10 @@ use skald_gpu::{Buffer, Cmd, vk};
 const ROWS: usize = 4096;
 
 impl Resources {
-    /// Was ohne Hintergrund-Thread geladen wurde, fertig machen: Raytracing-Netze und Materialnummern.
+    /// Was ohne Hintergrund-Thread geladen wurde, fertig machen: die Materialnummern.
     pub fn commit(&mut self) -> Result<()> {
         if self.dirty {
-            for i in 0..self.meshes.len() {
-                let new = self.clear(self.meshes[i].material_names.iter());
-                let m = &mut self.meshes[i];
-                // Aus Stein wurde Glas oder umgekehrt: Der Strahl muss andere Dreiecke nachsehen
-                if std::mem::replace(&mut m.clear, new) != new
-                    && let Some(b) = m.blas.take()
-                {
-                    self.gpu.destroy_accel(b);
-                }
-            }
-            self.trace_meshes()?;
+            self.clear_again()?;
             for i in 0..self.meshes.len() {
                 if self.meshes[i].buf.is_some() && !self.meshes[i].linked {
                     self.meshes[i].cut = self.cut(&self.meshes[i].material_names);
@@ -76,19 +66,6 @@ impl Resources {
         cmd.barrier();
         self.rows.clear();
         self.new_materials = false;
-    }
-
-    /// Raytracing-Netze für alles Unbewegte, das noch keines hat
-    fn trace_meshes(&mut self) -> Result<()> {
-        let todo: Vec<usize> = (0..self.meshes.len())
-            .filter(|i| self.meshes[*i].blas.is_none() && self.meshes[*i].rt_tris > 0 && self.meshes[*i].skin == 0)
-            .collect();
-        let geos: Vec<_> =
-            todo.iter().map(|i| self.meshes[*i].geo(!self.cut(&self.meshes[*i].material_names))).collect();
-        for (i, b) in todo.iter().zip(self.gpu.build_blas(&geos)?) {
-            self.meshes[*i].blas = Some(b);
-        }
-        Ok(())
     }
 
     /// Nummern der Materialien an das Ende des Netzes schreiben.

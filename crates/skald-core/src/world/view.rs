@@ -1,15 +1,20 @@
 //! Das Bild beschreiben: Kamera mit Wackeln, Dunst, Luftzug. Lichter und Netze kommen aus `lights` und `instances`.
+use super::things::CHAR;
 use super::{Char, Entity, World};
 use crate::scene::MistDesc;
 use glam::Vec3;
 use skald_render::{Camera, MistGpu, Room, Tread, View};
+use skald_work::part;
 use std::collections::HashMap;
 
 impl World {
     /// Bild beschreiben. `slot` liefert zu Figuren die Nummer ihres verformbaren Netzes.
     pub fn view(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> View {
         let cam = self.shaken();
-        let (lights, fires) = self.lights(mesh);
+        let (lights, fires) = {
+            part!("lights");
+            self.lights(mesh)
+        };
         let mut ribbons = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
         self.ai_lines(&mut ribbons);
         let (env, air) = self.air();
@@ -21,10 +26,20 @@ impl World {
             dt: self.dt.max(1e-4),
             fade: self.fade,
             cut: self.cut,
-            instances: self.instances(mesh, slot),
+            instances: {
+                part!("things");
+                self.instances(mesh, slot)
+            },
+            fields: self.fields.clone(),
+            snow_cover: if self.scene.weather.is_some() { 0.0 } else { self.scene.env.snow_cover },
+            snow_least: if self.scene.weather.is_some() { self.weather.cover() } else { 0.0 },
+            fewer: self.desk.fewer[0],
             lights,
             fires,
-            particles: self.fx.view(1.0 - self.desk.fewer[1]),
+            particles: {
+                part!("particles");
+                self.fx.view(1.0 - self.desk.fewer[1])
+            },
             ribbons,
             stamps: self.stamps.clone(),
             decals: self.decals.all.clone(),
@@ -79,7 +94,7 @@ impl World {
     /// Füße und Flügel, denen Pflanzen nachgeben
     fn treads(&self) -> Vec<Tread> {
         let mut out = vec![];
-        for e in self.entities.iter().filter(|e| e.visible) {
+        for e in self.entities.of(CHAR).filter(|e| e.visible) {
             let Some(c) = &e.char else { continue };
             if c.anim.rig.free.is_none() {
                 out.push(Tread {

@@ -15,6 +15,8 @@ pub(crate) const I_GLASS: u32 = 128;
 pub(crate) const I_CLEAR: u32 = 64;
 /// Ab diesem Bit: wie viele Aufkleber daran haften
 pub(crate) const DECALS_AT: u32 = 16;
+/// Zeile nur für Strahlen: ein weiterer Teil eines großen Netzes, oder eine Figur außerhalb des Bildes
+pub(crate) const I_UNSEEN: u32 = 1 << 25;
 /// Mehr Dinge auf einmal zeichnet der Renderer nicht
 pub const MAX_INST: u32 = 32768;
 

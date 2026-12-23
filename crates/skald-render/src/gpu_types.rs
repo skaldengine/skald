@@ -12,25 +12,31 @@ macro_rules! gpu {
 }
 
 gpu! { pub struct MeshGpu {
-    verts: u64, clusters: u64, cverts: u64, ctris: u64, rt_idx: u64, rt_mat: u64, materials: u64, chunks: u64,
-    sphere: [f32; 4], cluster_count: u32, chunk_count: u32, rt_error: f32, pad: u32,
+    clusters: u64, data: u64, nodes: u64, materials: u64, verts: u64, cverts: u64, ctris: u64, rt_idx: u64, rt_mat: u64,
+    sphere: [f32; 4], grid_min: [i32; 3], grid: f32,
+    page_first: u32, page_count: u32, node_count: u32, rt_error: f32,
 } }
-gpu! { pub struct ChunkGpu { sphere: [f32; 4], min_error: f32, max_parent: f32, first: u32, count: u32 } }
+gpu! {
+/// Speicher der Seiten, siehe `res/stream`
+pub struct PagesGpu { table: u64, feed: u64, asked: u64, chunks: [u64; 64] } }
+gpu! {
+/// Kopf eines Strahlenteils auf der Karte
+pub struct RayPartGpu { uv: [f32; 4], verts: u32, tris: u32, error: f32, pad: u32 } }
 gpu! { pub struct InstanceGpu {
     m: [[f32; 4]; 3], p: [[f32; 4]; 3], skinned: u64, mesh: u32, flags: u32,
     scale: f32, snow: f32, glow: f32, variation: f32, tint: [f32; 4],
     lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, wet: [f32; 2],
-    face: u64, decals: u64, channels: u32, dirt: u32,
+    face: u64, decals: u64, rays: u64, channels: u32, dirt: u32,
 } }
 gpu! { pub struct LayerGpu {
     base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4],
-    rough: f32, metal: f32, bump: f32, pom: f32, hex: f32,
+    rough: f32, metal: f32, bump: f32, pom: f32, hex: f32, relief: f32,
 } }
 gpu! { pub struct MaterialGpu {
     a: LayerGpu, b: LayerGpu, c: LayerGpu, emissive: [f32; 3], flags: u32, mean: [f32; 3], mean_rough: f32,
     mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32,
     snow_scale: f32, glow_mask: f32, wear: f32, moss: f32, contact: f32, vary: f32, stack: u32, stack_n: u32,
-    pane: f32, glass: GlassGpu, paint: PaintGpu,
+    relief: f32, pane: f32, glass: GlassGpu, paint: PaintGpu,
 } }
 gpu! {
 /// `kind`: 0 undurchsichtig, 1 Körper, 2 Scheibe, 4 Schleier. Werte je Meter, siehe `res/glass.rs`
@@ -115,7 +121,7 @@ gpu! { pub struct FrameGpu {
     rays: [u32; 4],
     reach: [f32; 4],
     hit_shadows: u32, bounces: u32, water: u32, reference: u32,
-    air: u64, indirect: u64, contact: u64,
+    air: u64, indirect: u64, contact: u64, pages: u64,
 } }
 gpu! { pub struct DecalGpu {
     m: [[f32; 4]; 3], uv: [f32; 4], tint: [f32; 3], material: u32,

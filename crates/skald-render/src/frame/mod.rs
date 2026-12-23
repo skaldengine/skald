@@ -9,6 +9,7 @@ mod develop;
 mod editor;
 mod eye;
 mod figures;
+mod fit;
 mod fog;
 mod framegen;
 mod geometry;
@@ -23,7 +24,9 @@ mod particles;
 mod pipes;
 mod post;
 mod pyramid;
+mod rays;
 mod reference;
+mod sieve;
 mod skin;
 mod sky;
 mod snap;
@@ -33,26 +36,29 @@ mod ui;
 mod upscale;
 mod water;
 mod weather;
-mod work;
 mod world;
 
 pub use eye::Last;
+pub use fit::Wish;
 pub use indirect::RoomGpu;
+pub(crate) use instances::see;
+pub use rays::{Finder, Rays};
+pub use sieve::{CLUSTERS, Counts};
 pub use snap::SNAP;
 pub use targets::{Inner, Targets, Want};
 pub use upscale::{Libraries, Method};
 
-use crate::{Look, MAX_INST, Quality, Renderer, View, view::DECALS_AT};
+use crate::{MAX_INST, Renderer, View, view::DECALS_AT};
 use anyhow::{Context, Result};
 use eye::Eye;
-use glam::{Vec2, Vec3};
+use geometry::Task;
+use instances::Scene;
 use skald_gpu::{Cmd, Gpu, Pipelines};
 use std::sync::Arc;
-use world::Scene;
 
 /// Alle Schritte mit dem, was sie von Bild zu Bild behalten. Die Reihenfolge hier ist die der Pipelines.
 pub struct Passes {
-    geometry: geometry::Geometry,
+    pub(crate) geometry: geometry::Geometry,
     figures: figures::Figures,
     pub(crate) indirect: indirect::Indirect,
     pub(crate) lighting: lighting::Lighting,
@@ -80,11 +86,6 @@ pub struct Passes {
     world: world::World,
 }
 impl Passes {
-    /// Platz für das, was Stufe und Geschmack verlangen. `live`: Er darf ein paar Bilder später kommen
-    pub fn fit(&mut self, gpu: &Arc<Gpu>, v: &View, r: &Wish, n: u64, live: bool) -> Result<()> {
-        self.fog.fit(gpu, r.quality.fog, n, live)?;
-        self.post.fit(gpu, v, r, live)
-    }
     /// Meldet alle Pipelines an. Übersetzt werden sie danach gemeinsam mit [`Pipelines::refresh`].
     pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Self> {
         Ok(Self {
@@ -116,25 +117,6 @@ impl Passes {
             world: world::World::new(gpu)?,
         })
     }
-    /// Für `probe.rs`
-    pub fn visible(&self) -> &skald_gpu::Buffer {
-        self.geometry.clusters()
-    }
-    /// Spuren im Schnee ziehen mit um, siehe [`Renderer::shift`]
-    pub fn shift(&mut self, by: Vec3) {
-        self.tracks.center += Vec2::new(by.x, by.z);
-        self.water.shift(Vec2::new(by.x, by.z));
-        self.glass.shift();
-        self.weather.shift(Vec2::new(by.x, by.z));
-        self.contact.shift();
-    }
-}
-
-/// Wofür [`Passes::fit`] Platz schaffen soll
-pub struct Wish {
-    pub quality: Quality,
-    pub look: Look,
-    pub out: [u32; 2],
 }
 
 /// Was jeder Schritt sehen darf
@@ -161,23 +143,49 @@ pub struct Ctx<'a> {
 
 impl Renderer {
     pub(crate) fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
+        // Was kommt und geht, zählt nach dieser Uhr: `n` darf zurückspringen, siehe `steady`
+        let now = self.clock;
+        if self.live {
+            self.res.stream.answers(self.passes.geometry.sieve.answers(now), now);
+        }
+        self.res.stream(cmd, now)?;
+        self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
-        (self.stats_clusters, self.stats_tris) = self.passes.geometry.counts(self.n);
+        self.stats = self.passes.geometry.sieve.counts(now);
         self.contrast = self.passes.post.develop.contrast(self.n);
         // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
         let reset = if v.cut { 1 } else { self.reset_next };
         self.reset_next = 0;
-        let eye = Eye::new(&v.cam, t, self.quality.lod, self.n, if self.reference == 2 { 64 } else { 8 });
+        let lod = self.quality.lod * self.res.stream.rough();
+        let eye = Eye::new(&v.cam, t, lod, self.n, if self.reference == 2 { 64 } else { 8 });
         if self.n == 0 || reset == 1 {
             (self.last.vp, self.last.cam) = (eye.vp_clean, eye.pos);
         }
+        let timing = skald_work::enter("table");
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
         figures::faces(cmd, &mut self.res, &skins, self.n);
-        let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
+        let mut inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
+        let mut rays = rays::things(&mut self.res, &eye, things, &skins, &mut inst, now);
+        self.fields.near.refresh(&self.res, v);
+        rays::copies(&mut self.res, &eye, &mut self.fields.near, &mut inst, &mut rays, now);
         self.passes.decals.record(cmd, &self.res, &v.decals);
+        let fields = self.fields.list(cmd, &self.res, v);
+        let mut rows = [inst.len() as u32, 0];
+        let table = if fields.at == 0 {
+            cmd.data(&inst)
+        } else {
+            self.passes.geometry.sieve.allow_fields(&self.gpu)?;
+            let (t, room) = self.fields.table(&self.gpu, inst.len(), self.stats.copies)?;
+            rows[1] = room;
+            cmd.barrier();
+            cmd.upload(t, 0, &inst);
+            cmd.barrier();
+            t.addr
+        };
+        drop(timing);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let cached = self.quality.gi && self.quality.cache;
         self.passes.indirect.prepare(&self.gpu, cached, eye.pos - self.origin, self.n)?;
@@ -186,9 +194,12 @@ impl Renderer {
         self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
         let lamps = &mut self.passes.lighting.lamps;
         lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
-        let mut data = self.data(cmd, v, &eye, &inst, reset);
-        let seen = glass::scan(&self.res, things, &inst, &skins, &eye);
-        let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT != 0);
+        let mut data = self.data(cmd, v, &eye, table, reset);
+        let seen = match rays.clear.is_empty() {
+            true => Default::default(),
+            false => glass::scan(&self.res, things, &inst, &skins, &eye, &self.fields.near.balls),
+        };
+        let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT & 31 != 0);
         data.clear_world = self.passes.world.clear();
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
@@ -207,15 +218,15 @@ impl Renderer {
             p.weather.ambient(cmd, &x);
         });
         self.trail_fresh = false;
-        let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
         cmd.scope("characters", |cmd| p.figures.record(cmd, &x, &self.res, &skins));
         p.water.tend(cmd, &x);
         let world = |cmd: &mut Cmd| {
-            cmd.scope("world (rt)", |cmd| p.world.record(cmd, &self.res, &scene, self.n));
+            cmd.scope("world (rt)", |cmd| p.world.record(cmd, &self.res, &skins, &rays, self.n));
         };
         // Was über und unter den Dingen liegt, messen Strahlen: Will der Boden das wissen, kommt die Welt zuerst
         let first = v.air.shelter || v.env.contact.is_some();
         if first {
+            let scene = Scene { things, table: &inst };
             world(cmd);
             p.weather.shelter(cmd, &x, &self.res, &scene);
             cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
@@ -230,8 +241,9 @@ impl Renderer {
         })?;
         figures::settle(&mut self.res, &skins);
 
-        let work = work::list(&self.res, &scene);
-        p.geometry.record(cmd, &x, &work, self.n);
+        let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
+        let task = Task { things: things.len() as u32, rows, depth, fields };
+        p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
         p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), &p.glass);
         if !p.reference.record(cmd, &x) {

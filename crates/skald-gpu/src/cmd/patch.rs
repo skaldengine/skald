@@ -20,7 +20,7 @@ impl Cmd {
             .image_offset(vk::Offset3D { x: at[0] as i32, y: at[1] as i32, z: 0 })
             .image_extent(vk::Extent3D { width: at[2], height: at[3], depth: 1 });
         unsafe {
-            self.gpu.dev.cmd_copy_buffer_to_image(self.raw, src, dst.raw, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &[r])
+            self.gpu.dev.cmd_copy_buffer_to_image(self.raw(), src, dst.raw, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &[r])
         }
     }
 }

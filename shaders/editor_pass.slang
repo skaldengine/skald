@@ -1,4 +1,5 @@
 // Zusätze des Editors im fertigen Bild: Umrisse der Auswahl, Raster, und welches Ding wo liegt.
+#include "cluster.slang"
 #include "view.slang"
 
 /// Belegung von `ids` in frame/pipes.rs
@@ -12,9 +13,12 @@ struct PickPush {
 [[vk::push_constant]] PickPush pk;
 
 /// Nummer des Dings + 1, 0 = Himmel
-uint thing(uint2* visible, uint vis, int2 px) {
+uint thing(Frame* f, uint2* visible, uint vis, int2 px) {
     uint n = TU[vis].Load(int3(px, 0));
-    return n == 0 ? 0 : visible[(n - 1) >> 7].x + 1;
+    if (n == 0) return 0;
+    // Dahinter stehen die Kopien aus Feldern, die gehören keinem einzelnen Ding
+    uint t = thing_at(visible, n);
+    return t < f->instance_count ? t + 1 : 0;
 }
 float3 spot(int2 px) {
     float z = T2[pk.depth].Load(int3(px, 0)).r;
@@ -31,7 +35,7 @@ float3 edge(int2 px, int2 d) {
 void pick(uint3 id: SV_DispatchThreadID) {
     uint2 px = pk.from + id.xy;
     if (any(px > pk.to)) return;
-    uint t = thing(pk.visible, pk.vis, px);
+    uint t = thing(pk.f, pk.visible, pk.vis, px);
     if (t > 0) InterlockedOr(pk.answer[16 + (t - 1) / 32], 1u << ((t - 1) % 32));
     if (any(px != pk.at)) return;
     pk.answer[0] = t;
@@ -56,7 +60,7 @@ struct MaskPush {
 [[vk::push_constant]] MaskPush mk;
 
 float4 marked(int2 px) {
-    uint t = thing(mk.visible, mk.vis, clamp(px, 0, int2(mk.f->res) - 1));
+    uint t = thing(mk.f, mk.visible, mk.vis, clamp(px, 0, int2(mk.f->res) - 1));
     if (t == 0) return 0;
     uint m = mk.marks[t - 1];
     return float4((uint4(m) >> uint4(0, 1, 2, 3)) & 1);

@@ -1,4 +1,5 @@
 //! Dinge entstehen und vergehen: aus einer Beschreibung in der Szene oder im Skript.
+use super::things::HANGS;
 use super::{Body, Char, Entity, Look, Stance, World, kind::Kind};
 use crate::{
     anim::Animator,
@@ -69,7 +70,13 @@ impl World {
         self.clear_wreck(id);
         self.phys.remove(id);
         self.fx.emitters.retain(|e| e.follow != Some(id) && e.id != id);
-        self.entities.retain(|e| e.id != id && e.attach.as_ref().is_none_or(|a| a.parent != id));
+        if let Some(i) = self.index(id) {
+            self.entities.remove(i);
+        }
+        let hangs = |e: &Entity| e.attach.as_ref().is_some_and(|a| a.parent == id);
+        if self.entities.of(HANGS).any(hangs) {
+            self.entities.retain(|e| !hangs(e));
+        }
     }
     /// Leeres Ding anhängen
     pub(super) fn add(&mut self, name: &str, model: &str) -> u32 {

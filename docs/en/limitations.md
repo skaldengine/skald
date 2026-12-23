@@ -16,12 +16,13 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## World
 
-- Models have to fit into graphics memory for the current scene and its nearby [zones](scene-format.md#zone-parts-of-a-large-world). Only textures are streamed by size.
+- Models of characters have to fit into graphics memory as a whole. Everything else is streamed in pages, textures by size.
 - Worlds reach about 4 km from the origin.
 - A zone forgets what happened in it when it leaves, unless the script writes it into `store`.
 - Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on), but not on loose bodies or on each other. There are no ladders, ledges to grab or ropes.
-- At most 32,768 instances at once. The farthest ones are left out, `skald perf` warns about it.
-- [Glass and veils](transparency.md) are traced by rays: no more than 4,096 things with them at once, and only 16 surfaces along one look. Glass in reflections of rough surfaces only colours what is behind it, without bending it. Ghosts and glass do not throw patterns of light from more than 16 bodies near the camera.
+- At most 32,768 entities with a model at once. The farthest ones are left out, `skald perf` warns about it. Copies from [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide` do not count.
+- [`relief`](scene-format.md#materials) is not visible to rays: it casts no shadow of its own and does not appear in reflections. Characters stand on the mesh below it.
+- [Glass and veils](transparency.md) are traced by rays: no more than 4,096 things with them at once, and only 16 surfaces along one look. Glass in reflections of rough surfaces only colours what is behind it, without bending it. Ghosts and glass do not throw patterns of light from more than 16 bodies near the camera, and copies from [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide` throw none.
 - [Decals](transparency.md#decal) do not lie on water, plants of `[[scatter]]` keep theirs only as long as they do not sway.
 - Water with [`sim`](scene-format.md#water-that-rises-and-runs) is one surface per place: a breaking wave gets steep and foams, but does not roll over and enclose air. Loose bodies are carried by it but do not dam it up, fixed colliders do. At most 1024 cells per edge.
 - Only the computed water next to the camera gets foam that stays, wet shores and spray, within 48 m.

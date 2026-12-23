@@ -1,6 +1,7 @@
 //! Körper und Kollisionen. Boden kommt aus der Höhenkarte, alles andere aus einfachen Formen.
 #[cfg(test)]
 mod afloat;
+mod ask;
 mod capsule;
 mod car;
 mod cast;
@@ -29,6 +30,7 @@ mod shape;
 mod sketch;
 mod solid;
 mod step;
+mod stone;
 mod tiles;
 mod touch;
 mod wall;
@@ -51,8 +53,9 @@ pub use men::Bump;
 pub use mover::{Met, Slid, SlideDesc};
 pub use rock::{Moving, Rock};
 pub use segment::seg_seg;
-pub use shape::Faces;
+pub use shape::{Faces, solid_mesh};
 pub use solid::Solid;
+pub use stone::Stone;
 pub use touch::{Blob, Touch};
 
 use crate::scene::ColliderDesc;
@@ -76,7 +79,6 @@ fn pose(p: Vec3, q: Quat) -> Pose {
     Pose::from_parts(v(p), rapier3d::math::Rotation::from_xyzw(q.x, q.y, q.z, q.w))
 }
 
-#[derive(Default)]
 pub struct Phys {
     pub w: PhysicsWorld,
     /// Geordnet, damit jeder Lauf gleich rechnet
@@ -128,6 +130,39 @@ pub struct Moved {
     pub to: (Vec3, Quat),
 }
 
+impl Default for Phys {
+    /// Eine leere Welt, die mit geteilten Steinen umgehen kann
+    fn default() -> Self {
+        let mut w = PhysicsWorld::default();
+        w.narrow_phase = NarrowPhase::with_query_dispatcher(ask::Ask);
+        Self {
+            w,
+            bodies: Default::default(),
+            fixed: Default::default(),
+            meshes: Default::default(),
+            rules: Default::default(),
+            joints: Default::default(),
+            apart: Default::default(),
+            men: Default::default(),
+            limbs: Default::default(),
+            others: 0,
+            cars: vec![],
+            ear: Default::default(),
+            heard: vec![],
+            soil: Default::default(),
+            moved: vec![],
+            rolled: vec![],
+            span: 0.0,
+            threads: 0,
+            stirred: None,
+            touched: vec![],
+            hulls: Default::default(),
+            adrift: Default::default(),
+            ruins: Default::default(),
+            flesh: Default::default(),
+        }
+    }
+}
 impl Phys {
     pub fn new(rules: Rules) -> Self {
         Self { rules, ..Default::default() }

@@ -1,5 +1,6 @@
 // Welche Bildpunkte zeigen Durchsichtiges? Ein Strahl je Punkt in der kleinen Welt. Ergebnis: eine Liste von Kacheln.
 #pragma once
+#include "cluster.slang"
 #include "glass_types.slang"
 #include "view.slang"
 
@@ -46,8 +47,8 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
                     if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
                     // Gemischtes: der Korken der Flasche steht schon im Bild
                     Instance* i = f->instances + q.CandidateInstanceID();
-                    uint pr = q.CandidatePrimitiveIndex() + i->rt_first;
-                    if ((f->materials[i->materials[(f->meshes + i->mesh)->rt_mat[pr]]].flags & M_GLASS) != 0)
+                    uint mat = ray_tri(i, f->meshes + i->mesh, q.CandidatePrimitiveIndex()).w;
+                    if ((f->materials[i->materials[mat]].flags & M_GLASS) != 0)
                         q.CommitNonOpaqueTriangleHit();
                 }
                 if (q.CommittedStatus() != COMMITTED_NOTHING) near = q.CommittedRayT() * dot(d, ahead(f));

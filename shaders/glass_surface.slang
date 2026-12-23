@@ -10,13 +10,14 @@ struct Next {
     bool any, clear;
     float t;
     uint id, prim;
+    uint body; // erste Zeile des Dings: So gehören alle Teile eines großen Netzes zusammen
     float2 bc;
 };
 bool is_glass(Frame* f, uint id, uint prim) {
     Instance* i = f->instances + id;
     if ((i->flags & I_GLASS) == 0) return false;
     if ((i->flags & I_CLEAR) != 0) return true;
-    return (f->materials[i->materials[(f->meshes + i->mesh)->rt_mat[prim + i->rt_first]]].flags & M_GLASS) != 0;
+    return (f->materials[i->materials[ray_tri(i, f->meshes + i->mesh, prim).w]].flags & M_GLASS) != 0;
 }
 /// mask: 128 = nur Durchsichtiges, 129 = alles
 Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, uint mask) {
@@ -38,6 +39,8 @@ Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, uint mask) {
     r.any = true;
     r.t = q.CommittedRayT();
     r.id = q.CommittedInstanceID();
+    Instance* i = f->instances + r.id;
+    r.body = r.id - (i->rays != nullptr ? i->rt_first : 0);
     r.prim = q.CommittedPrimitiveIndex();
     r.bc = q.CommittedTriangleBarycentrics();
     r.clear = is_glass(f, r.id, r.prim);
@@ -67,13 +70,12 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
     Pane a = pane_at(f, h.id, h.prim, h.bc);
     Instance* i = a.i;
     Mesh* m = f->meshes + i->mesh;
-    uint pr = h.prim + i->rt_first;
-    uint3 ix = uint3(m->rt_idx[pr * 3], m->rt_idx[pr * 3 + 1], m->rt_idx[pr * 3 + 2]);
+    uint4 ix = ray_tri(i, m, h.prim);
     s.p = o + d * h.t;
     s.lp = a.lp;
     s.uv = a.uv;
     s.g = a.m->glass;
-    s.mat = i->materials[m->rt_mat[pr]];
+    s.mat = i->materials[ix.w];
     s.keep = 1 - i->dissolve;
     s.seed = i->variation;
     float3 w = float3(1 - h.bc.x - h.bc.y, h.bc), e1, e2;
@@ -84,8 +86,9 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
         s.prev = k[ix.x].prev * w.x + k[ix.y].prev * w.y + k[ix.z].prev * w.z;
         s.flat = normalize(cross(e1, e2));
     } else {
-        e1 = m->verts[ix.y].pos - m->verts[ix.x].pos;
-        e2 = m->verts[ix.z].pos - m->verts[ix.x].pos;
+        float3 p0 = ray_point(i, m, ix.x).pos;
+        e1 = ray_point(i, m, ix.y).pos - p0;
+        e2 = ray_point(i, m, ix.z).pos - p0;
         s.prev = xform(i->p0, i->p1, i->p2, a.lp);
         s.flat = xform_n(i->m0, i->m1, i->m2, cross(e1, e2));
     }
@@ -103,7 +106,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
     if (px < .0015) n += scratch(s.g, a.lp) * smoothstep(.0015, .0003, px);
     Layer l = a.m->a;
     // So viele Bildpunkte ist die Textur breit. Bei eigenen Koordinaten sagt das Dreieck, wie viele Meter das sind
-    float2 u1 = m->verts[ix.y].uv - m->verts[ix.x].uv, u2 = m->verts[ix.z].uv - m->verts[ix.x].uv;
+    float2 u0 = ray_uv(i, m, ix.x), u1 = ray_uv(i, m, ix.y) - u0, u2 = ray_uv(i, m, ix.z) - u0;
     float det = u1.x * u2.y - u2.x * u1.y, per = l.tile;
     if ((a.m->flags & M_UV_A) != 0) per *= sqrt(abs(det) / max(length(cross(e1, e2)) * sq(i->scale), 1e-9));
     float wide = clamp(1 / max(px * per, 1e-5), 8, 4096);
@@ -136,7 +139,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
     float over = dot(s.n, d);
     if (over > -.02) s.n = normalize(s.n - d * (over + .02));
     s.emissive = a.m->emissive * i->glow * s.col;
-    if (f->decals_n != 0 || i->flags >> 16 != 0) {
+    if (f->decals_n != 0 || (i->flags >> 16 & 31) != 0) {
         // Aufkleber auf Glas: Wo er deckt, ist es zu
         Flat k = { s.lead_col, 0, s.rough, 0, 0 };
         decals_flat(f, i, s.p, s.front ? a.n : -a.n, a.lp, a.n, px, k);

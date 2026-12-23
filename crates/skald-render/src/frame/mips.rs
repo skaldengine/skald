@@ -7,7 +7,7 @@ pub fn mips(cmd: &Cmd, img: &Image) {
     cmd.using(img, Use::CopyDst);
     let d = &cmd.gpu.dev;
     let bar = |m: u32, from: L, to: L, sa: A, da: A| {
-        let b = [vk::ImageMemoryBarrier2::default()
+        vk::ImageMemoryBarrier2::default()
             .src_stage_mask(S::ALL_TRANSFER)
             .dst_stage_mask(S::ALL_TRANSFER)
             .src_access_mask(sa)
@@ -21,11 +21,19 @@ pub fn mips(cmd: &Cmd, img: &Image) {
                 level_count: 1,
                 base_array_layer: 0,
                 layer_count: 1,
-            })];
-        unsafe { d.cmd_pipeline_barrier2(cmd.raw, &vk::DependencyInfo::default().image_memory_barriers(&b)) }
+            })
     };
+    let put = |b: &[vk::ImageMemoryBarrier2]| unsafe {
+        d.cmd_pipeline_barrier2(cmd.raw(), &vk::DependencyInfo::default().image_memory_barriers(b))
+    };
+    // Die gelesene Stufe geht mit der nächsten zusammen zurück: ein Befehl je Stufe statt zwei
+    let mut back = None;
     for m in 1..img.mips {
-        bar(m - 1, L::TRANSFER_DST_OPTIMAL, L::TRANSFER_SRC_OPTIMAL, A::TRANSFER_WRITE, A::TRANSFER_READ);
+        let read = bar(m - 1, L::TRANSFER_DST_OPTIMAL, L::TRANSFER_SRC_OPTIMAL, A::TRANSFER_WRITE, A::TRANSFER_READ);
+        match back {
+            Some(b) => put(&[b, read]),
+            None => put(&[read]),
+        }
         let sub = |mip| vk::ImageSubresourceLayers {
             aspect_mask: vk::ImageAspectFlags::COLOR,
             mip_level: mip,
@@ -46,7 +54,7 @@ pub fn mips(cmd: &Cmd, img: &Image) {
         }];
         unsafe {
             d.cmd_blit_image(
-                cmd.raw,
+                cmd.raw(),
                 img.raw,
                 L::TRANSFER_SRC_OPTIMAL,
                 img.raw,
@@ -55,6 +63,9 @@ pub fn mips(cmd: &Cmd, img: &Image) {
                 vk::Filter::LINEAR,
             )
         }
-        bar(m - 1, L::TRANSFER_SRC_OPTIMAL, L::TRANSFER_DST_OPTIMAL, A::NONE, A::TRANSFER_WRITE);
+        back = Some(bar(m - 1, L::TRANSFER_SRC_OPTIMAL, L::TRANSFER_DST_OPTIMAL, A::NONE, A::TRANSFER_WRITE));
+    }
+    if let Some(b) = back {
+        put(&[b]);
     }
 }

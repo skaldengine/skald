@@ -1,14 +1,14 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
     Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
-    frame::{Inner, Last, Method, Passes, Targets, Want, Wish},
+    fields::Fields,
+    frame::{Counts, Inner, Last, Method, Passes, Targets, Want, Wish},
     res::Resources,
 };
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec3};
-use skald_gpu::{
-    Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, gpu_location_readback, vk,
-};
+use skald_gpu::{Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, vk};
+use skald_work::part;
 use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
 
 pub struct Renderer {
@@ -16,6 +16,7 @@ pub struct Renderer {
     pub pipelines: Pipelines,
     pub res: Resources,
     pub quality: Quality,
+    pub(crate) fields: Fields,
     /// Für Messungen: 1 = ohne Filmkorn und mit fester Belichtung, 2 = zusätzlich ein Vergleichsbild ansammeln
     pub reference: u32,
     /// Geschmack des Spielers
@@ -41,10 +42,15 @@ pub struct Renderer {
     pub(crate) origin: Vec3,
     /// Nummer des Bildes
     pub(crate) n: u64,
-    pub stats_tris: u32,
+    /// Alle Bilder seit dem Start. Zählt nie zurück
+    pub(crate) clock: u64,
+    pub stats: Counts,
+    /// Das Spiel läuft: Fehlende Geometrie kommt ein paar Bilder später. Sonst wartet das nächste Bild auf sie
+    pub live: bool,
+    /// Ohne `live`: Nach dem letzten Bild kam Geometrie dazu, das nächste sieht also anders aus
+    pub filled: bool,
     /// Figur aus `View::probe` und um wie viele Blendenstufen sie heller ist als ihr Hintergrund
     pub contrast: Option<(u32, f32)>,
-    pub stats_clusters: u32,
     /// Was das nächste Bild vergisst, siehe [`Self::record`]
     pub(crate) reset_next: u32,
     /// Geladene Himmelsbilder: Name → Nummer, mittleres Licht
@@ -57,14 +63,22 @@ pub struct Renderer {
 
 impl Renderer {
     pub fn new(gpu: &Arc<Gpu>, shaders: ShaderPaths) -> Result<Self> {
-        let mut pipelines = Pipelines::new(gpu, shaders)?;
-        let passes = Passes::new(gpu, &mut pipelines)?;
+        let (mut r, mut pipelines) = Self::bare(gpu, shaders)?;
         pipelines.refresh()?;
+        r.pipelines = pipelines;
+        Ok(r)
+    }
+    /// Noch ohne Shader: Er kann schon alles aufnehmen, aber nichts zeichnen. Der Aufrufer übersetzt inzwischen die
+    /// Pipelines und setzt sie dann ein.
+    pub fn bare(gpu: &Arc<Gpu>, shaders: ShaderPaths) -> Result<(Self, Pipelines)> {
+        let mut pipelines = Pipelines::new(gpu, shaders.clone())?;
+        let passes = Passes::new(gpu, &mut pipelines)?;
         let upscalers = passes.upscale.list(gpu);
-        Ok(Self {
+        let r = Self {
             passes,
-            res: Resources::new(gpu),
+            res: Resources::new(gpu)?,
             quality: Default::default(),
+            fields: Fields::default(),
             reference: 0,
             look: Default::default(),
             upscalers,
@@ -80,16 +94,19 @@ impl Renderer {
             last: Last::default(),
             origin: Vec3::ZERO,
             n: 0,
-            stats_tris: 0,
+            clock: 0,
+            stats: Counts::default(),
+            live: false,
+            filled: false,
             contrast: None,
-            stats_clusters: 0,
             reset_next: 1,
             skies: HashMap::new(),
             pictures: HashMap::new(),
             luts: HashMap::new(),
-            pipelines,
+            pipelines: Pipelines::none(gpu, shaders),
             gpu: gpu.clone(),
-        })
+        };
+        Ok((r, pipelines))
     }
 
     /// Womit das letzte Bild hochskaliert wurde. Kann vom gewünschten abweichen, siehe `upscalers`
@@ -108,12 +125,15 @@ impl Renderer {
         swap: Option<&Swapchain>,
         mut top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
+        let ready = skald_work::enter("prepare");
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, v)?;
         self.hdr = swap.and_then(|s| s.hdr);
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.passes.contact.prepare(&self.gpu, &v.env)?;
-        let more = [self.passes.water.is_wet(), v.instances.iter().any(|i| self.res.is_clear(i))];
+        let clear =
+            v.instances.iter().any(|i| self.res.is_clear(i)) || v.fields.iter().any(|f| self.res.is_clear_field(f));
+        let more = [self.passes.water.is_wet(), clear];
         self.resize(out, more, swap.is_some())?;
         // Im Fenster nur, wenn es zwei Bilder nacheinander zeigen kann
         self.generate(self.upscaling.frames > 0 && top.is_none() && swap.is_none_or(|s| s.shows_twice()))?;
@@ -122,21 +142,41 @@ impl Renderer {
         if let Some(t) = &self.t {
             self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), swap.is_some())?;
         }
-        let mut cmd = self.gpu.begin()?;
-        self.record(&mut cmd, v)?;
+        drop(ready);
+        let mut cmd = {
+            part!("wait for the card");
+            self.gpu.begin()?
+        };
+        {
+            part!("record");
+            self.record(&mut cmd, v)?;
+        }
         if let Some(t) = &mut top {
             t.draw(&mut cmd, &self.t.as_ref().context("there are no render targets")?.full.ldr)?;
         }
         self.n += 1;
+        self.clock += 1;
+        let stale = self.hand_over(cmd, swap, top.as_deref())?;
+        if !self.live {
+            self.complete()?;
+        }
+        Ok(stale)
+    }
+
+    /// Abschicken und zeigen. Rückgabe: Fenster muss neu angelegt werden.
+    fn hand_over(&mut self, cmd: Cmd, swap: Option<&Swapchain>, top: Option<&dyn Overlay>) -> Result<bool> {
         if std::mem::take(&mut self.passes.upscale.news) {
             self.upscalers = self.passes.upscale.list(&self.gpu);
         }
-        let Some(s) = swap else { return self.gpu.submit(cmd, None) };
+        let Some(s) = swap else {
+            part!("submit");
+            return self.gpu.submit(cmd, None);
+        };
         // Erst das errechnete Bild von davor, dann das gezeichnete
         let full = &self.t.as_ref().context("there are no render targets")?.full;
         let mid = full.between.as_ref().filter(|_| self.passes.framegen.made).map(|b| &b.mid);
         let mut shots = vec![];
-        let last = top.as_ref().and_then(|t| t.shown()).unwrap_or(&full.ldr);
+        let last = top.and_then(|t| t.shown()).unwrap_or(&full.ldr);
         for img in mid.into_iter().chain([last]) {
             let Some(shot) = s.acquire()? else {
                 // Was schon geholt ist, gibt das neue Fenster zurück
@@ -146,7 +186,16 @@ impl Renderer {
             show(&cmd, img, &s.images[shot.image as usize]);
             shots.push(shot);
         }
+        part!("submit");
         self.gpu.submit(cmd, Some((s, &shots)))
+    }
+
+    /// Alles holen, was das letzte Bild vermisst hat
+    fn complete(&mut self) -> Result<()> {
+        self.gpu.wait_submitted()?;
+        self.res.stream.answers(self.passes.geometry.sieve.answers(self.clock - 1), self.clock);
+        self.filled = self.res.stream_all(self.clock)?;
+        Ok(())
     }
 
     /// Die Welt liegt ab jetzt um `by` verschoben. Alles, was sich der Renderer über Orte gemerkt hat, zieht mit um:
@@ -205,54 +254,6 @@ impl Renderer {
         }
         Ok(())
     }
-
-    /// Das nächste Bild klein und ohne Anzeigen aufheben, [`Self::snapped`] gibt es ein paar Bilder später heraus
-    pub fn snap(&mut self) {
-        self.passes.snap.ask();
-    }
-    /// RGBA in der Größe [`crate::SNAP`]
-    pub fn snapped(&mut self) -> Option<Vec<u8>> {
-        self.passes.snap.take(self.n)
-    }
-    /// Letztes Bild als RGBA8 lesen.
-    pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
-        let t = self.t.as_ref().context("no frame has been rendered yet")?;
-        if t.full.wide { self.read_wide(&t.full.ldr) } else { self.read(&t.full.ldr) }
-    }
-    pub(crate) fn read(&self, img: &Image) -> Result<(u32, u32, Vec<u8>)> {
-        let size = img.w() as u64 * img.h() as u64 * 4;
-        let b = self.gpu.buffer("capture", size, gpu_location_readback())?;
-        let cmd = self.gpu.begin()?;
-        cmd.copy_to_buffer(img, &b);
-        self.gpu.submit(cmd, None)?;
-        self.gpu.wait_submitted()?;
-        let mut d = b.read()[..size as usize].to_vec();
-        d.chunks_exact_mut(4).for_each(|p| p[3] = 255);
-        self.gpu.destroy_buffer(b);
-        Ok((img.w(), img.h(), d))
-    }
-    /// Antwort auf `EditView::pick`, einmal abzuholen
-    #[cfg(feature = "editor")]
-    pub fn picked(&mut self) -> Option<crate::Picked> {
-        self.passes.editor.answer.take()
-    }
-    /// Steht noch eine Antwort aus? Sie kommt nur, wenn weitergezeichnet wird
-    #[cfg(feature = "editor")]
-    pub fn picking(&self) -> bool {
-        self.passes.editor.busy()
-    }
-    /// Das fertige Bild, bis zum nächsten Zeichnen
-    pub fn picture(&self) -> Option<&Image> {
-        self.t.as_ref().map(|t| &t.full.ldr)
-    }
-    /// Brennende Lampen und davon die mit gezeichneter Fläche
-    pub fn lamp_counts(&self) -> [u32; 2] {
-        let l = &self.passes.lighting.lamps.now;
-        [l.count, l.shown]
-    }
-    pub fn render_size(&self) -> [u32; 2] {
-        self.t.as_ref().map_or([0; 2], |t| t.res)
-    }
 }
 
 /// Fertiges Bild in das Fenster kopieren.
@@ -261,7 +262,6 @@ pub fn show(cmd: &Cmd, picture: &Image, window: &Image) {
     cmd.blit(picture, window);
     cmd.using(window, Use::Present);
 }
-
 /// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet
 fn noise(gpu: &Gpu) -> Result<Image> {
     let noise = gpu.image(&ImageDesc::d3("noise", vk::Format::R16_UNORM, 64, 64, 64))?;
@@ -277,4 +277,10 @@ fn noise(gpu: &Gpu) -> Result<Image> {
     gpu.fill_image(&noise, &cells, &[0])?;
     gpu.fixed_image(&noise, 0);
     Ok(noise)
+}
+
+impl Drop for Renderer {
+    fn drop(&mut self) {
+        self.res.stream.finish();
+    }
 }

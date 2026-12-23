@@ -26,13 +26,20 @@ pub(crate) unsafe fn transition_on(
     to: Use,
     can: vk::PipelineStageFlags2,
 ) {
+    if let Some(b) = change(img, to, can) {
+        unsafe { d.cmd_pipeline_barrier2(c, &vk::DependencyInfo::default().image_memory_barriers(&[b])) };
+    }
+}
+/// Der Übergang eines Bildes in seinen neuen Zustand, `None`: Es ist nichts zu tun
+fn change(img: &Image, to: Use, can: vk::PipelineStageFlags2) -> Option<vk::ImageMemoryBarrier2<'static>> {
     let from = Use::from(img.state.load(Ordering::Relaxed));
     if from == to && !to.writes() {
-        return;
+        return None;
     }
+    img.state.store(to as u32, Ordering::Relaxed);
     let (ol, os, oa) = from.info();
     let (nl, ns, na) = to.info();
-    let b = [vk::ImageMemoryBarrier2::default()
+    let b = vk::ImageMemoryBarrier2::default()
         .src_stage_mask(os & can)
         .src_access_mask(if from.writes() { oa } else { vk::AccessFlags2::NONE })
         .dst_stage_mask(ns & can)
@@ -46,9 +53,28 @@ pub(crate) unsafe fn transition_on(
             level_count: vk::REMAINING_MIP_LEVELS,
             base_array_layer: 0,
             layer_count: vk::REMAINING_ARRAY_LAYERS,
-        })];
-    unsafe { d.cmd_pipeline_barrier2(c, &vk::DependencyInfo::default().image_memory_barriers(&b)) };
-    img.state.store(to as u32, Ordering::Relaxed);
+        });
+    Some(b)
+}
+
+/// Barrieren ohne Arbeit dazwischen gelten alle zur selben Zeit. Sie sammeln sich hier und werden ein einziger Befehl:
+/// Jeder einzelne kostet den Treiber einige Mikrosekunden und lässt die Karte noch einmal warten.
+#[derive(Default)]
+pub(super) struct Due {
+    images: Vec<vk::ImageMemoryBarrier2<'static>>,
+    memory: Option<vk::MemoryBarrier2<'static>>,
+}
+impl Due {
+    fn add(&mut self, b: vk::ImageMemoryBarrier2<'static>) {
+        match self.images.iter_mut().find(|o| o.image == b.image) {
+            // Den Zustand dazwischen sah niemand
+            Some(o) => {
+                (o.new_layout, o.dst_stage_mask, o.dst_access_mask) =
+                    (b.new_layout, b.dst_stage_mask, b.dst_access_mask)
+            }
+            None => self.images.push(b),
+        }
+    }
 }
 
 impl Cmd {
@@ -56,7 +82,9 @@ impl Cmd {
         if self.on_side { SIDE } else { ANY }
     }
     pub fn using(&self, img: &Image, to: Use) -> &Self {
-        unsafe { transition_on(&self.gpu.dev, self.raw, img, to, self.can()) };
+        if let Some(b) = change(img, to, self.can()) {
+            self.due.borrow_mut().add(b);
+        }
         self
     }
     pub fn sampled(&self, imgs: &[&Image]) -> &Self {
@@ -79,7 +107,7 @@ impl Cmd {
     pub fn barrier(&self) -> &Self {
         use vk::{AccessFlags2 as A, PipelineStageFlags2 as S};
         let st = shaders() | S::ALL_TRANSFER | S::ACCELERATION_STRUCTURE_BUILD_KHR;
-        let b = [vk::MemoryBarrier2::default()
+        let b = vk::MemoryBarrier2::default()
             .src_stage_mask(st & self.can())
             // Nicht SHADER_STORAGE_WRITE: Damit räumt der Treiber von Intel nicht aus, was über Zeiger geschrieben wurde,
             // und der nächste Schritt liest manchmal Altes
@@ -94,8 +122,19 @@ impl Cmd {
                     | if self.on_side { A::NONE } else { A::INDEX_READ }
                     | A::ACCELERATION_STRUCTURE_READ_KHR
                     | A::ACCELERATION_STRUCTURE_WRITE_KHR,
-            )];
-        unsafe { self.gpu.dev.cmd_pipeline_barrier2(self.raw, &vk::DependencyInfo::default().memory_barriers(&b)) };
+            );
+        self.due.borrow_mut().memory = Some(b);
         self
+    }
+    /// Was an Barrieren aussteht, in den Befehlspuffer schreiben: vor jeder Arbeit und an seinem Ende
+    pub(super) fn settle(&self) {
+        let mut d = self.due.borrow_mut();
+        if d.images.is_empty() && d.memory.is_none() {
+            return;
+        }
+        let info = vk::DependencyInfo::default().image_memory_barriers(&d.images).memory_barriers(d.memory.as_slice());
+        unsafe { self.gpu.dev.cmd_pipeline_barrier2(self.raw, &info) };
+        d.images.clear();
+        d.memory = None;
     }
 }

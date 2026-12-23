@@ -13,6 +13,25 @@ impl Resources {
             .map_or(m.clear.kinds, |p| self.clear(m.material_names.iter().map(|n| p.get(n).unwrap_or(n))).kinds)
             != 0
     }
+    /// Lässt eins der Netze dieses Felds Licht durch?
+    pub(crate) fn is_clear_field(&self, f: &crate::fields::Field) -> bool {
+        let known = f.looks.models.iter().filter_map(|m| self.mesh_ids.get(m));
+        known.into_iter().any(|i| self.meshes[*i as usize].clear.kinds != 0)
+    }
+    /// Haben sich Materialien geändert, wurde vielleicht aus Stein Glas oder umgekehrt
+    pub(super) fn clear_again(&mut self) -> Result<()> {
+        for i in 0..self.meshes.len() {
+            let new = self.clear(self.meshes[i].material_names.iter());
+            let old = std::mem::replace(&mut self.meshes[i].clear, new);
+            if old != new {
+                self.moves += 1;
+            }
+            if (old.kinds == 0) != (new.kinds == 0) {
+                self.rebuild_rays(i)?;
+            }
+        }
+        Ok(())
+    }
     /// Was an diesen Materialien Licht durchlässt
     pub(crate) fn clear<'a>(&self, names: impl Iterator<Item = &'a String>) -> Clear {
         let kind = |n| self.material_ids.get(n).map_or(0, |i| self.materials[*i as usize].glass.kind);

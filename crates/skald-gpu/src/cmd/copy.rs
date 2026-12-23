@@ -14,7 +14,7 @@ impl Cmd {
         let size = std::mem::size_of_val(d) as u64;
         unsafe {
             self.gpu.dev.cmd_copy_buffer(
-                self.raw,
+                self.raw(),
                 src,
                 dst.raw,
                 &[vk::BufferCopy { src_offset: addr - self.ring.0, dst_offset: offset, size }],
@@ -41,11 +41,11 @@ impl Cmd {
             .image_offset(vk::Offset3D { x: at[0] as i32, y: at[1] as i32, z: 0 })
             .image_extent(vk::Extent3D { width: size[0], height: size[1], depth: 1 });
         unsafe {
-            self.gpu.dev.cmd_copy_buffer_to_image(self.raw, src, dst.raw, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &[r])
+            self.gpu.dev.cmd_copy_buffer_to_image(self.raw(), src, dst.raw, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &[r])
         }
     }
     pub fn fill(&self, b: &Buffer, offset: u64, size: u64, v: u32) {
-        unsafe { self.gpu.dev.cmd_fill_buffer(self.raw, b.raw, offset, size, v) }
+        unsafe { self.gpu.dev.cmd_fill_buffer(self.raw(), b.raw, offset, size, v) }
     }
     /// Alles auf null, in allen Stufen
     pub fn clear(&self, img: &Image) {
@@ -56,7 +56,7 @@ impl Cmd {
             .level_count(vk::REMAINING_MIP_LEVELS)
             .layer_count(vk::REMAINING_ARRAY_LAYERS);
         let (to, zero) = (vk::ImageLayout::TRANSFER_DST_OPTIMAL, vk::ClearColorValue::default());
-        unsafe { self.gpu.dev.cmd_clear_color_image(self.raw, img.raw, to, &zero, &[all]) }
+        unsafe { self.gpu.dev.cmd_clear_color_image(self.raw(), img.raw, to, &zero, &[all]) }
     }
     pub fn blit(&self, src: &Image, dst: &Image) {
         self.using(src, Use::CopySrc);
@@ -70,7 +70,7 @@ impl Cmd {
         let ext = |i: &Image| [vk::Offset3D::default(), vk::Offset3D { x: i.w() as i32, y: i.h() as i32, z: 1 }];
         unsafe {
             self.gpu.dev.cmd_blit_image(
-                self.raw,
+                self.raw(),
                 src.raw,
                 vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
                 dst.raw,
@@ -96,13 +96,19 @@ impl Cmd {
             })
             .image_extent(vk::Extent3D { width: img.w(), height: img.h(), depth: img.size[2] });
         unsafe {
-            self.gpu.dev.cmd_copy_image_to_buffer(self.raw, img.raw, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, b.raw, &[r])
+            self.gpu.dev.cmd_copy_image_to_buffer(
+                self.raw(),
+                img.raw,
+                vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
+                b.raw,
+                &[r],
+            )
         }
     }
     pub fn copy_buffer(&self, a: &Buffer, ao: u64, b: &Buffer, bo: u64, size: u64) {
         unsafe {
             self.gpu.dev.cmd_copy_buffer(
-                self.raw,
+                self.raw(),
                 a.raw,
                 b.raw,
                 &[vk::BufferCopy { src_offset: ao, dst_offset: bo, size }],

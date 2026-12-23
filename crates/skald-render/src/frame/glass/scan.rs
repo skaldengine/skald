@@ -6,7 +6,7 @@ use crate::{
     res::{Resources, SOLID},
     view::I_GLASS,
 };
-use glam::{Vec3, Vec4Swizzles};
+use glam::{Vec2, Vec3, Vec4Swizzles};
 
 /// Ein Körper, der Licht bündelt
 #[derive(Clone, Copy, Debug)]
@@ -27,9 +27,18 @@ pub struct Seen {
     pub casters: Vec<Caster>,
 }
 
-pub fn scan(res: &Resources, things: &[Instance], table: &[InstanceGpu], skins: &Skins, eye: &Eye) -> Seen {
-    let mut s = Seen::default();
-    let (mut lo, mut hi) = (glam::Vec2::splat(f32::MAX), glam::Vec2::splat(f32::MIN));
+/// `copies`: Kugeln um Kopien aus Feldern. Licht bündeln sie nicht
+pub fn scan(
+    res: &Resources,
+    things: &[Instance],
+    table: &[InstanceGpu],
+    skins: &Skins,
+    eye: &Eye,
+    copies: &[(Vec3, f32)],
+) -> Seen {
+    let mut s = Seen { n: copies.len() as u32, ..Default::default() };
+    let mut part = Part { lo: Vec2::MAX, hi: Vec2::MIN };
+    copies.iter().for_each(|(mid, r)| part.add(eye, *mid, *r));
     for (k, (i, g)) in things.iter().zip(table).enumerate().filter(|(_, (_, g))| g.flags & I_GLASS != 0) {
         s.n += 1;
         let m = &res.meshes[i.mesh as usize];
@@ -44,27 +53,40 @@ pub fn scan(res: &Resources, things: &[Instance], table: &[InstanceGpu], skins: 
             s.casters.push(Caster { id: k as u32, mesh: i.mesh, mid, r });
         }
         let hidden = i.skinned.is_some_and(|n| !skins.get(&n).is_some_and(|p| p.seen));
-        if hidden || !eye.sees(mid, r) {
-            continue;
+        if !hidden {
+            part.add(eye, mid, r);
         }
-        let q = eye.vp * mid.extend(1.0);
-        if q.w <= r * 1.05 + 0.1 {
-            // Die Kamera steckt fast darin
-            (lo, hi) = (glam::Vec2::ZERO, eye.res);
-            continue;
-        }
-        let px = (q.xy() / q.w * 0.5 + 0.5) * eye.res;
-        let e = r / (q.w * q.w - r * r).sqrt() * eye.focal * (1.0 + px.distance(eye.res * 0.5) / eye.focal) + 3.0;
-        lo = lo.min(px - e);
-        hi = hi.max(px + e);
     }
-    let (lo, hi) = (lo.max(glam::Vec2::ZERO), hi.min(eye.res));
+    let (lo, hi) = (part.lo.max(Vec2::ZERO), part.hi.min(eye.res));
     if hi.cmpgt(lo).all() {
         s.lo = Some([lo.x as u32, lo.y as u32]);
         s.hi = Some([hi.x.ceil() as u32, hi.y.ceil() as u32]);
     }
     s.casters.sort_by(|a, b| a.mid.distance_squared(eye.pos).total_cmp(&b.mid.distance_squared(eye.pos)));
     s
+}
+
+/// Ausschnitt des Bildes
+struct Part {
+    lo: Vec2,
+    hi: Vec2,
+}
+impl Part {
+    fn add(&mut self, eye: &Eye, mid: Vec3, r: f32) {
+        if !eye.sees(mid, r) {
+            return;
+        }
+        let q = eye.vp * mid.extend(1.0);
+        if q.w <= r * 1.05 + 0.1 {
+            // Die Kamera steckt fast darin
+            (self.lo, self.hi) = (Vec2::ZERO, eye.res);
+            return;
+        }
+        let px = (q.xy() / q.w * 0.5 + 0.5) * eye.res;
+        let e = r / (q.w * q.w - r * r).sqrt() * eye.focal * (1.0 + px.distance(eye.res * 0.5) / eye.focal) + 3.0;
+        self.lo = self.lo.min(px - e);
+        self.hi = self.hi.max(px + e);
+    }
 }
 
 /// Die hellste Lampe an einem Ort: ihre Nummer

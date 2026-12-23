@@ -2,7 +2,7 @@
 use super::Stir;
 use crate::{
     scene::VolumeDesc,
-    world::{Event, World},
+    world::{CHAR, Event, LOOSE, World},
 };
 use anyhow::Result;
 use glam::Vec3;
@@ -60,7 +60,7 @@ impl World {
         for v in &mut self.yard.volumes {
             let d = &v.desc;
             let mut now = BTreeSet::new();
-            for e in self.entities.iter().filter(|_| d.on) {
+            for e in self.entities.of(CHAR | LOOSE).filter(|_| d.on) {
                 let moves = e.char.is_some() || e.body.as_ref().is_some_and(|b| b.on && b.mass > 0.0);
                 if !moves || !(d.only.is_empty() || d.only.iter().any(|t| e.tags.contains(t))) {
                     continue;

@@ -13,13 +13,14 @@ mod loader;
 mod memory;
 mod side;
 mod survey;
+mod trail;
 mod upload;
 mod usage;
 
-pub use buffer::{Buffer, gpu_location_readback};
+pub use buffer::{Buffer, gpu_location_readback, gpu_location_upload};
 pub use card::Limits;
 pub use extras::{EXTRAS, Extra, ExtraInfo, Extras, Usual, extra, survey_extras};
-pub use frames::{FRAMES, FrameData};
+pub use frames::{FRAMES, FrameData, SPARE};
 pub(crate) use garbage::{Bin, Garbage};
 pub use guest::{Guest, Guests};
 pub use image::{Image, ImageDesc};
@@ -42,6 +43,7 @@ use parking_lot::Mutex;
 use std::{
     ffi::CString,
     sync::{Arc, atomic::AtomicU64},
+    time::Instant,
 };
 
 pub struct Gpu {
@@ -88,6 +90,9 @@ pub struct Gpu {
     /// So lange hat [`Self::rest`] vor diesem Bild gewartet (µs)
     pub rested: AtomicU64,
     imm_pool: Mutex<vk::CommandPool>,
+    /// Siehe [`Self::memory`]
+    asked: Mutex<Option<(Instant, (u64, u64))>>,
+    pub(crate) trail: Option<trail::Trail>,
     /// Siehe [`Self::world`]
     pub(crate) world: Mutex<Option<Arc<crate::Accel>>>,
 }
@@ -157,11 +162,16 @@ impl Gpu {
             span: AtomicU64::new(0),
             waited: AtomicU64::new(0),
             rested: AtomicU64::new(0),
+            asked: Mutex::new(None),
+            trail: None,
             dev,
         };
         for _ in 0..FRAMES {
             let f = FrameData::new(&gpu)?;
             gpu.frames.push(Mutex::new(f));
+        }
+        if validation && std::env::var_os("SKALD_STEPS").is_some() {
+            gpu.lay_trail()?;
         }
         Ok(Arc::new(gpu))
     }

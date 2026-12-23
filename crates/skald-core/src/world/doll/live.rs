@@ -3,7 +3,7 @@ use super::{Doll, Fate};
 use crate::{
     anim::{DollPlan, Input},
     phys::Phys,
-    world::{Char, Entity, Event, Stir, World},
+    world::{CHAR, Char, Entity, Event, Stir, World},
 };
 use glam::{Quat, Vec3};
 
@@ -84,7 +84,13 @@ impl World {
     /// Vor dem Rechenschritt
     pub fn pull_dolls(&mut self) {
         let Self { entities, phys, dt, .. } = self;
-        for e in entities.iter_mut() {
+        let mut k = 0;
+        while let Some(i) = entities.next(k, CHAR) {
+            k = i + 1;
+            if entities[i].char.as_ref().is_none_or(|c| c.doll.is_none()) {
+                continue;
+            }
+            let e = &mut entities[i];
             let scale = e.scale.x;
             let Some(c) = &mut e.char else { continue };
             let Some(mut d) = c.doll.take() else { continue };
@@ -96,7 +102,9 @@ impl World {
     }
     /// Nach dem Rechenschritt
     pub fn read_dolls(&mut self) {
-        for i in 0..self.entities.len() {
+        let mut k = 0;
+        while let Some(i) = self.entities.next(k, CHAR) {
+            k = i + 1;
             let fate = self.entities[i].char.as_ref().and_then(|c| c.doll.as_ref()).map(|d| d.fate);
             match fate {
                 Some(Fate::Down) => self.lie(i),
