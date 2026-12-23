@@ -147,9 +147,7 @@ impl Net {
             None => {
                 // Hier spielt niemand
                 (1..=MATES).for_each(|n| self.person_leaves(n));
-                let old = self.me.take().unwrap_or(0);
-                self.parted.extend(self.players[old].take().map(|p| (old, p)));
-                self.deeds.retain(|d| !matches!(d, Deed::Join(k) if *k == old));
+                self.vacate();
             }
         }
         // Wer vom Skript gelenkt wird oder neben dem ersten sitzt, behält seinen Platz, wenn es ihn noch gibt

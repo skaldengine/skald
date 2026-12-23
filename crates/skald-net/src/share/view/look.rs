@@ -85,6 +85,9 @@ impl View {
             t.who >> seat & 1 == 1 && near
         };
         let here = same.is_some_and(|t| eyes.iter().any(|e| sees(t, e)));
+        // Wer das Spiel weiterführen soll, muss alles wissen
+        let veiled = same
+            .is_some_and(|t| t.veiled != 0 && !whole && !eyes.iter().any(|e| sees(t, e) && t.veiled >> e.0 & 1 == 0));
         let (op, weight) = match same.filter(|_| here) {
             None if !s.known => {
                 *s = Seen { round: s.round, ..Default::default() };
@@ -101,20 +104,26 @@ impl View {
                     (s.base, s.sent, s.leaving) = (0, 0, false);
                 }
                 s.born = t.born;
+                if s.veiled != veiled {
+                    (s.base, s.sent, s.veiled) = (0, 0, veiled);
+                }
                 if s.sent == 0 {
                     s.since = shelf.now;
                 }
-                let news = t.changed() > s.sent || s.lost || s.sent == 0;
-                let has = s.base > 0 && t.changed() <= s.base;
+                let changed = if veiled { t.told } else { t.changed() };
+                let news = changed > s.sent || s.lost || s.sent == 0;
+                let has = s.base > 0 && changed <= s.base;
                 if !news || has {
                     let list = if has { &mut self.calm } else { &mut self.active };
                     list.push(id);
                     return;
                 }
-                (
-                    if s.base > 0 && t.at(s.base).is_some() { Op::Update } else { Op::Full },
-                    eyes.iter().filter(|e| sees(t, *e)).map(|(k, e)| weight(shelf, t, e, *k)).fold(0.0, f32::max),
-                )
+                let op = match s.base > 0 && t.at(s.base).is_some() {
+                    _ if veiled => Op::Veil,
+                    true => Op::Update,
+                    false => Op::Full,
+                };
+                (op, eyes.iter().filter(|e| sees(t, *e)).map(|(k, e)| weight(shelf, t, e, *k)).fold(0.0, f32::max))
             }
         };
         s.urge += weight;
@@ -133,7 +142,7 @@ fn weight(shelf: &Shelf, t: &Thing, eye: &Eye, seat: usize) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::super::super::{Kind, Plan, Value};
+    use super::super::super::{Kind, Mirror, Plan, Value};
     use super::*;
     /// 63 Figuren im Kreis, und der Platz reicht nur für wenige
     #[test]
@@ -219,5 +228,54 @@ mod tests {
         assert_eq!(go(vec![(5, far)]), 0);
         // Er steht auf: Was nur er sah, geht
         assert_eq!(go(vec![]), 2);
+    }
+    /// Hinter einer Wand: Er weiß, dass es den Gegner gibt und wie viele er besiegt hat, aber nicht, wo er ist
+    #[test]
+    fn nobody_learns_where_a_veiled_thing_is() {
+        let mut p = Plan::new("body");
+        p.add("pos", Kind::Grid(0.01));
+        p.add("kills", Kind::Whole(0, 99));
+        p.hide(|f| f.name != "pos");
+        let (at, kills) = (p.fields[1].clone(), p.fields[2].clone());
+        let mut s = Shelf::new(vec![p.clone()], 60.0);
+        let id = s.add(0, Birth::Made(0)).unwrap();
+        s.veil(id, 1 << 2);
+        let (mut v, mut m) = (View::new(2), Mirror::new(vec![p.clone()], 60.0));
+        let mut dice = crate::line::Dice(4);
+        let mut go = |s: &mut Shelf, m: &mut Mirror, x: f32, n: f64| {
+            s.now += 2;
+            let mut c = s.plans[0].blank();
+            at.kind.pack(&Value::Vector(Vec3::X * x), &mut s.texts, &mut c[at.span()]).unwrap();
+            kills.kind.pack(&Value::Number(n), &mut s.texts, &mut c[kills.span()]).unwrap();
+            s.put(id, &c);
+            let mut bytes = 0;
+            for (tag, data) in v.pack(s, Vec3::ZERO, b"", 2000) {
+                let lost = dice.chance(0.3);
+                if !lost {
+                    m.read(&data).unwrap();
+                }
+                v.fate(tag, !lost);
+                bytes += data.len();
+            }
+            bytes
+        };
+        let know = |m: &Mirror| {
+            let c = m.get(id).unwrap();
+            (c.veiled(&p, &c.at(1e9, 60.0).unwrap()), m.value(c, 1), m.value(c, 2))
+        };
+        (0..30).for_each(|k| _ = go(&mut s, &mut m, k as f32, 3.0));
+        assert_eq!(know(&m), (true, Value::Vector(Vec3::ZERO), Value::Number(3.0)));
+        // Solange sich an dem, was er wissen darf, nichts tut, kommt auch nichts
+        let still = go(&mut s, &mut m, 40.0, 3.0);
+        assert!(go(&mut s, &mut m, 90.0, 3.0) <= still && still < 12, "{still}");
+        (0..20).for_each(|_| _ = go(&mut s, &mut m, 50.0, 4.0));
+        assert_eq!(know(&m).2, Value::Number(4.0));
+        // Er tritt hervor, und dann ist er wieder weg: Bekannt bleibt, wo er zuletzt zu sehen war
+        s.veil(id, 0);
+        (0..20).for_each(|_| _ = go(&mut s, &mut m, 60.0, 4.0));
+        assert_eq!(know(&m), (false, Value::Vector(Vec3::X * 60.0), Value::Number(4.0)));
+        s.veil(id, 1 << 2);
+        (0..20).for_each(|_| _ = go(&mut s, &mut m, 70.0, 5.0));
+        assert_eq!(know(&m), (true, Value::Vector(Vec3::X * 60.0), Value::Number(5.0)));
     }
 }
