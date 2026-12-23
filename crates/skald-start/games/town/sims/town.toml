@@ -1,0 +1,236 @@
+# The town: who lives here, what they need, what is made of what. All keys: skald docs simulation
+#   skald sim run --days 10                                       a table of how it goes when nobody builds
+#   skald sim balance --try recipe.grain.makes.grain=2,4,6        when does it tip over?
+[ground]
+area = [-116, -116, 116, 116]
+cell = 4
+
+[time]
+day = 1200                  # seconds of a day at speed 1
+hour = 7                    # the first morning
+speeds = [1, 3, 10, 30]
+
+[layer.smoke]               # nobody likes to live beside a bakery
+fade = 0.02
+spread = 4
+wind = 0.4
+colors = [[0.95, 0.95, 0.9], [0.75, 0.6, 0.4], [0.35, 0.2, 0.2]]
+
+# ---------------- Goods: farm → mill → bakery, and wood
+[goods.grain]
+price = 3
+[goods.flour]
+price = 4.5
+[goods.bread]
+price = 6
+[goods.wood]
+price = 4
+
+[recipe.grain]              # per hour with everybody at work
+makes = { grain = 4 }
+[recipe.flour]
+from = { grain = 5 }
+makes = { flour = 5 }
+[recipe.bread]
+from = { flour = 6 }
+makes = { bread = 7 }
+[recipe.wood]
+makes = { wood = 3.2 }
+
+# ---------------- Buildings
+[building.house]
+size = [8, 9]
+homes = 7
+cost = { money = 100 }
+wants = { smoke = -0.5 }
+lights = true               # windows glow while somebody is awake
+looks = ["cottage0", "cottage1", "cottage2"]
+chimneys = [[1.3, 6.6, 1.2], [-2.2, 8.5, 0.9], [1.2, 9.0, 1.4]]
+yard = "lane"               # bare ground around it. Trees and grass make room for it
+yard_width = 0.3
+[building.farm]
+size = [14, 20]
+workers = 6
+recipes = ["grain"]
+store = 60
+cost = { money = 160 }
+yard = "field"
+yard_width = 0.4
+lights = true
+looks = ["farm"]
+chimneys = [[-3.6, 7.0, -4.5]]
+[building.mill]
+size = [10, 10]
+workers = 4
+recipes = ["flour"]
+store = 80
+cost = { money = 220 }
+yard = "lane"
+lights = true
+looks = ["mill"]            # the sails turn in scripts/start.luau
+[building.bakery]
+size = [9, 9]
+workers = 4
+recipes = ["bread"]
+sells = ["bread"]
+store = 80
+open = [6, 20]
+cost = { money = 220 }
+spreads = { smoke = [0.12, 18] }
+yard = "cobble"
+lights = true
+looks = ["bakery"]
+chimneys = [[3.6, 5.8, 1.0]]
+spots = [[-1.4, -5.0, 180], [-0.4, -5.1, 170], [0.5, -5.3, 200]]
+[building.woodyard]
+size = [10, 10]
+workers = 4
+recipes = ["wood"]
+store = 60
+cost = { money = 160 }
+yard = "lane"
+looks = ["woodyard"]
+spots = [[-2.2, -3.3, 0], [1.6, -1.4, 90]]
+[building.market]
+size = [12, 12]
+workers = 2
+sells = ["bread", "wood"]
+store = 80
+open = [6, 21]
+cost = { money = 240 }
+yard = "cobble"
+yard_width = 2
+looks = ["market"]
+spots = [
+    [-3.8, -5.5, 180], [-3.0, -5.6, 170], [3.1, -5.5, 185], [4.0, -5.7, 175], [-3.6, 1.4, 180], [3.3, 1.5, 180],
+    [1.4, -0.4, 80], [-1.4, 0.3, 260],
+]
+[building.tavern]
+size = [10, 11]
+workers = 3
+room = 30
+open = [10, 24]
+cost = { money = 300 }
+yard = "cobble"
+lights = true
+looks = ["tavern"]
+chimneys = [[-3.2, 9.1, 2.2]]
+spots = [[-3.1, -5.3, 180], [-2.4, -2.9, 0], [2.4, -5.3, 180], [3.1, -2.9, 0], [0.3, -4.0, 60]]
+[building.gate]             # people and goods from outside come in here. The player cannot build it
+size = [8, 7]
+far = true
+yard = "cobble"
+lights = true
+looks = ["tollhouse"]
+
+# ---------------- People
+[people]
+start = 40
+arrive = 0.8                # share per day that comes while homes and work are free. Much, because the hamlet is small
+tax = 0.15
+likes = ["market", "tavern"]
+look = ["blue", "red"]
+
+[need.food]
+goods = ["bread"]
+deadly = 5                  # days
+weight = 2
+[need.warmth]
+goods = ["wood"]
+amount = 0.4
+lasts = 2
+[need.company]
+at = "tavern"
+lasts = 3
+hours = 1.5
+price = 4
+from = 16
+
+[plan.grown]
+age = [16, 64]
+work = [7, 17]
+[plan.others]
+age = [0, 200]
+
+[carts]
+holds = 20
+look = "cart"
+[trade]                     # keeps a town alive that has forgotten its farms, but dearly
+sells = { grain = 5 }
+buys = { wood = 3 }
+most = 40
+
+[road.lane]
+width = 5
+look = "lane"
+rut = 0.8
+cost = 2
+
+# ---------------- The first morning
+[start]
+money = 1800
+[[start.road]]
+kind = "lane"
+points = [[-108, 6], [-55, -4], [0, 0], [55, 5], [108, -2]]
+[[start.road]]
+kind = "lane"
+points = [[8, -86], [7, -40], [0, 0], [-6, 40], [-2, 86]]
+[[start.building]]
+kind = "gate"
+pos = [102, 8]
+[[start.building]]
+kind = "market"
+pos = [13, 12]
+[[start.building]]
+kind = "bakery"
+pos = [-13, 10]
+[[start.building]]
+kind = "mill"
+pos = [-34, -14]
+[[start.building]]
+kind = "farm"
+pos = [-56, -18]
+[[start.building]]
+kind = "farm"
+pos = [-52, 12]
+[[start.building]]
+kind = "woodyard"
+pos = [44, -8]
+[[start.building]]
+kind = "house"
+pos = [15, -9]
+[[start.building]]
+kind = "house"
+pos = [25, -9]
+[[start.building]]
+kind = "house"
+pos = [29, 12]
+[[start.building]]
+kind = "house"
+pos = [-14, -9]
+[[start.building]]
+kind = "house"
+pos = [-2, -24]
+[[start.building]]
+kind = "house"
+pos = [13, -30]
+[[start.building]]
+kind = "house"
+pos = [6, 28]
+
+# ---------------- How they look
+[look.cart]
+walk = "oxcart"
+load = "oxcart_full"
+[look.blue]
+walk = "folk_blue_#"
+idle = "folk_blue"
+stride = 1.45
+size = [0.93, 1.06]
+far = 260
+[look.red]
+walk = "folk_red_#"
+idle = "folk_red"
+stride = 1.45
+size = [0.93, 1.06]
+far = 260
