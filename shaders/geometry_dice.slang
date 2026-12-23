@@ -45,7 +45,7 @@ void dice(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint q = Q_DICE + (second() ? 1 : 0), k = queue_index(g), first = second() ? pc.w->l->q[Q_DICE].n : 0;
     if (k >= pc.w->l->q[q].n || k + first >= pc.w->max_dice) return;
     uint2 v = pc.w->dice[k + first];
-    Instance* i = pc.f->instances + v.x;
+    Instance* i = pc.f->instances + thing_of(v);
     Mesh* m = pc.f->meshes + i->mesh;
     Slab s = slab(pc.f, m, v.y);
     for (uint n = t; n < (s.c.counts >> 8 & 0xff); n += 64) dice_tri(v, i, m, s, n);
@@ -95,7 +95,7 @@ void ms_patch(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Bum
 uint fs_patch(Bump v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Target0 {
     Frame* f = pc.f;
     uint2 c = pc.w->visible[v.id];
-    Instance* i = f->instances + (c.x & 0x1fffff);
+    Instance* i = f->instances + thing_of(c);
     bool weg = i->dissolve > 0 && fbm3(v.local * 26, 4) * 1.15 < i->dissolve;
     bool both = (f->materials[i->materials[slab(f, f->meshes + i->mesh, c.y & 0x80ffffff).c.counts >> 16]].flags
         & M_TWO_SIDED) != 0;

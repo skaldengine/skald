@@ -13,6 +13,7 @@ const STAY: f32 = 0.88;
 /// Unter diesem Unterschied lohnt kein Sprung
 const LEAST: f32 = 0.35;
 
+#[derive(Clone)]
 pub struct Follow {
     pub table: Arc<Table>,
     clip: usize,

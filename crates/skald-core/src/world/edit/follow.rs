@@ -64,9 +64,7 @@ impl World {
     /// Die Welt zu dieser Szene, `f` muss von derselben Welt stammen. Bei einem Fehler fehlt nur, was ihn ausgelöst hat
     pub fn adapt(&mut self, a: &Assets, f: &mut Follow, s: SceneDesc) -> Result<Followed> {
         let mut done = Followed::default();
-        let mats = a.materials()?;
-        self.models = grounds(a, &mats);
-        self.materials = mats.into_iter().map(|m| m.0).collect();
+        self.know_models(a)?;
         self.scene = s;
         let sky = hash(&self.scene.weather);
         if sky != f.weather {
@@ -97,6 +95,13 @@ impl World {
             bad.get_or_insert(e);
         }
         bad.map_or(Ok(done), Err)
+    }
+    /// Modelle und Materialien, die seit dem Bau dieser Welt dazugekommen sind
+    pub fn know_models(&mut self, a: &Assets) -> Result<()> {
+        let mats = a.materials()?;
+        self.models = grounds(a, &mats);
+        self.materials = mats.into_iter().map(|m| m.0).collect();
+        Ok(())
     }
     fn follow_entities(
         &mut self,

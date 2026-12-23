@@ -17,13 +17,14 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | `skald-render` | The frame: resources, passes, limits, quality settings |
 | `skald-nav` | Navigation mesh, path search, avoidance and air space as plain functions, without knowing the engine |
 | `skald-sound` | The mixer: voices, buses, reverberation, head filters, computed sounds, music, reading and writing sound files. Knows nothing about games. |
+| `skald-net` | Playing together: connections over UDP, encryption, channels, compressed snapshots, rollback, a simulated bad line. Knows nothing about games and reads no clock, time comes from outside. |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-ui` | Everything between the game and the person in front of it: fonts and signs, texts in all languages, dialogues, input, settings. Knows no world. |
 | `skald-scene` | The scene format with all keys and defaults, prefabs, zones, height maps |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound` and `skald-net`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 
@@ -67,6 +68,7 @@ These are the passes in order. The names in the first column are the ones `skald
 | `geometry` | Draws the surviving clusters with mesh shaders into a visibility buffer: one number per pixel that names cluster and triangle |
 | `recheck` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
 | `materials` | Looks up the triangle of every pixel, evaluates its material and writes the G-buffer |
+| `light cache`, `light field` | Renews a part of the remembered indirect light, see [below](#remembered-light). Beside the geometry |
 | `lamps` | Sorts the lamps into a grid around the camera and picks one for every pixel |
 | `light (rt)` | Traces sun shadow, one lamp, one indirect ray and one reflection ray per pixel |
 | `denoise` | Denoises the lighting over time and space |
@@ -137,7 +139,7 @@ There are no shadow maps and no reflection probes. The only screen-space effect 
 - one ray in a random direction, up to 60 m, for indirect light
 - one ray for reflections, up to 80 m, on surfaces with a roughness below 0.62
 
-Where a ray hits something that was visible in the last frame, that frame's finished colour is reused. Light bounces further with every frame at the cost of a single ray. Other hit points are lit on the spot by the sun, one lamp and the sky.
+Where a ray hits something that was visible in the last frame, that frame's finished colour is reused. Light bounces further with every frame at the cost of a single ray. Other hit points read the [remembered light](#remembered-light), except in sharp mirrors, where they are lit on the spot by the sun and one lamp, so that shadows keep their edges.
 
 Which lamp gets the ray decides how noisy the picture is. Two steps find it:
 
@@ -155,6 +157,17 @@ The image is rendered with a jittered camera, and the upscaler collects these sa
 Local exposure works like a photographer who merges three shots of one scene. In quarter resolution the picture is developed three times, normally, darker and brighter. For each place a weight says which of the three is exposed best. Laplacian pyramids join them without seams. What reaches the full picture is not the small result but a straight line per place that maps brightness to brightness (guided filter), so edges against the sky stay free of halos. White balance, tone ranges, the AgX tone curve, curves and `.cube` table are baked into one table of 48³ colours, only when a value has changed.
 
 Depth of field gathers in half resolution, separately for what lies in front of the focus and behind it. A sample contributes where its own disc reaches, with its real brightness, so a small light becomes a clear disc. What is in front covers by area and lets a sharp background through at its rim.
+
+### Remembered light
+
+This part is new and off until it has been measured: `skald set quality.cache true` turns it on.
+
+What the camera does not see has light too, and it must not change when the camera turns away and back. Two stores hold it, both fixed to the world and not to the picture:
+
+1. **Light cache.** A hash table with room for half a million pieces of surface. The key is the place, the side the surface faces and whether it lies [indoors](scene-format.md#indoor-houses-and-caves), so a wall does not take light from its other side. A cell is 25 cm wide near the camera and doubles with distance. A ray of the picture that asks for a cell creates it and keeps it alive. Up to 16384 cells per frame get new light: one ray to the sun, one to a lamp from the light grid, one into the surroundings, which reads the cache or the field at its end. Light therefore travels one bounce further with every frame. A cell averages about 30 measurements, but only a few when its lamp flickers or moves. Cells nobody asked for within 600 frames make room.
+2. **Light field.** Five nested boxes of 24 × 16 × 24 probes around the camera with a spacing of 1 to 16 m. Each probe stores the mean light and its main direction. One box is renewed per frame with four rays per probe. Everything that floats asks here: fog, rain, spray, particles, foam, water. Probes inside rock do not count, and inside a box of `[[indoor]]` only probes within the same box do, so thin walls keep the daylight out.
+
+Shaders do not read either directly. They call `ambient_at`, `ambient_mean` or `ambient_fog` in `shaders/ambient.slang`, which also work when both are off. Both together take 18 MB. The debug views 11 to 13 of [`skald look`](cli.md#views) show them.
 
 ## Sky and weather
 
@@ -195,11 +208,21 @@ One simulation step runs in this order: waiting script coroutines, the script's 
 
 In a window a step is as long as a frame, averaged over the last four and limited to 1/20 s. Without a window, and in tests, bots and pictures, it is exactly 1/60 s.
 
-Characters are not physics bodies. They are capsules that slide along colliders and push each other apart. A ray under the feet finds the ground, terrain or collider, and the capsule begins above the height of a step. Without a collider nearby all of this costs one lookup in the height map. Feet are placed on colliders only within 45 m of the camera, further away they follow the plane the character stands on. Physics handles loose bodies, rays and static colliders. The terrain becomes a collider in tiles of 30 m, wherever a loose body is.
+Walking characters are not physics bodies. They are capsules that slide along colliders and push each other apart. A ray under the feet finds the ground, terrain or collider, and the capsule begins above the height of a step. Without a collider nearby all of this costs one lookup in the height map. Feet are placed on colliders only within 45 m of the camera, further away they follow the plane the character stands on. Physics handles loose bodies, rays and static colliders. The terrain becomes a collider in tiles of 30 m, wherever a loose body is.
 
 The navigation mesh is built from the same colliders and height maps, in tiles of 16 m: solid things become columns of cells, cells a body fits on become areas, areas become polygons. Tiles are stored under a hash of everything they were made of. While the game runs, changed tiles are rebuilt on other threads and put in a fixed number of frames later, so that a recording gives the same result on every machine. For the same reason all budgets count work, not time: at most 3,000 polygons are searched per frame, the rest of the requests wait. See [Characters that think](ai.md).
 
-Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains. See [Animation](animation.md).
+Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains, or on the triangles of the model if it is listed in `fabrics.toml`. When a character falls, a body per limb takes over, and motors in the joints pull towards the animation. See [Physics](physics.md) and [Animation](animation.md).
+
+## Playing together
+
+[Networking](networking.md) sits around the simulation, in `skald-core/src/net/`, and does nothing until a script asks for `skald/net`. There are two models.
+
+**The server decides.** Clients send every press with the length of its step. The server runs `net.move` for each press and sends snapshots: for every shared entity the changes since the last snapshot that this client has confirmed, in as few bits as `net.toml` allows. A budget per client is filled in order of priority, and what does not fit gains priority for the next time, so everything arrives eventually. The client computes its own figure ahead, repeats the unconfirmed presses after every correction, and shows the others between two snapshots, a little in the past. `net.rewind` puts figures back to what a player saw.
+
+**Rollback.** Everybody computes everything from the same input. While input of others is guessed, a snapshot is kept every three steps: of the scene only what differs from its beginning, of the scripts all tables and captured variables that can be reached. When a guess was wrong, the nearest snapshot before it comes back and the steps are computed again without sound and particles.
+
+Below both, `skald-net` turns messages into packets. It has no threads and no clock: it is given packets and the time, and says what to send. That is why the tests can put it behind a simulated line with loss, delay and changed order, and get the same result every time.
 
 ## Settings of the player
 

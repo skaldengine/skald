@@ -21,9 +21,12 @@ impl Scale {
     }
 }
 
+/// Trockener Schlamm
+pub const MUD: [f32; 3] = [0.20, 0.135, 0.08];
+
 /// Festkörper: "box" (halbe Kanten), "capsule"/"cylinder" (Radius, halbe Höhe), "sphere" (Radius),
-/// "mesh" (die Dreiecke des Modells), "none"
-#[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
+/// "mesh" (die Dreiecke des Modells), "hull" (seine konvexe Hülle), "none"
+#[derive(Clone, Default, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ColliderDesc {
     pub shape: String,
@@ -31,6 +34,23 @@ pub struct ColliderDesc {
     pub size: Vec<f32>,
     #[serde(default)]
     pub offset: Vec3,
+    /// Woraus es ist: Klang und Staub beim Aufprall, siehe `impacts.toml`
+    #[serde(default)]
+    pub material: String,
+    /// Eigene Schicht aus `[physics] layers`
+    #[serde(default)]
+    pub layer: String,
+    #[serde(default)]
+    pub friction: Option<f32>,
+    /// 0 = bleibt liegen, 1 = springt gleich hoch zurück
+    #[serde(default)]
+    pub bounce: Option<f32>,
+    /// Sehr schnell, z. B. ein Pfeil: fliegt trotzdem durch nichts hindurch
+    #[serde(default)]
+    pub fast: bool,
+    /// Trägt und hält Figuren auf, auch wenn es leichter als 25 kg ist, etwa das Brett einer Brücke
+    #[serde(default)]
+    pub carries: bool,
 }
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
@@ -50,6 +70,9 @@ pub struct EntityDesc {
     pub snow: f32,
     pub glow: f32,
     pub tint: [f32; 4],
+    /// Dreck, 0 = sauber, 1 = verkrustet, und seine Farbe
+    pub dirt: f32,
+    pub dirt_color: [f32; 3],
     /// Andere Materialien nur für dieses Ding: `{ w_tunic = "tuch_rot" }`
     pub paint: BTreeMap<String, String>,
     pub visible: bool,
@@ -61,6 +84,8 @@ pub struct EntityDesc {
     pub collider: Option<ColliderDesc>,
     /// Bewegliche Masse in kg, 0 = fest
     pub mass: f32,
+    /// Darf zerbrechen, wenn sein Modell in `breakables.toml` steht
+    pub breaks: bool,
     /// Schwimmt und lässt sich steuern, `collider` ist dann das Deck
     pub boat: Option<BoatDesc>,
     pub tags: Vec<String>,
@@ -84,6 +109,7 @@ impl Default for EntityDesc {
         Self {
             name: String::new(),
             model: String::new(),
+            breaks: true,
             character: None,
             pos: Vec3::ZERO,
             rot: [0.0; 3],
@@ -92,6 +118,8 @@ impl Default for EntityDesc {
             snow: -1.0,
             glow: 0.0,
             tint: [1.0, 1.0, 1.0, 0.0],
+            dirt: 0.0,
+            dirt_color: MUD,
             paint: BTreeMap::new(),
             visible: true,
             wind: false,

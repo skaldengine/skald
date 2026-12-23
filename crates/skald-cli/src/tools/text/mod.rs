@@ -9,6 +9,7 @@ pub use check::{Kind, issues};
 
 use anyhow::{Context, Result, bail, ensure};
 use file::Entry;
+use skald_core::files::Workspace;
 use skald_core::{
     assets::Assets,
     scene::CutDesc,
@@ -47,7 +48,7 @@ pub enum Cmd {
     Ids,
 }
 
-pub fn run(root: &Path, game: &str, c: &Cmd) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, c: &Cmd) -> Result<()> {
     let a = Assets::open(root, game)?;
     match c {
         Cmd::Export { languages, csv } => export(root, &a, &pick(&a, languages)?, *csv),
@@ -110,7 +111,7 @@ fn table(a: &Assets, lang: &str) -> Result<Table> {
     if f.exists() { read_table(f) } else { Ok(Table::new()) }
 }
 
-fn export(root: &Path, a: &Assets, languages: &[String], csv: bool) -> Result<()> {
+fn export(root: &Workspace, a: &Assets, languages: &[String], csv: bool) -> Result<()> {
     let all = sources(a)?;
     for l in languages {
         let path = a.texts.file(l);

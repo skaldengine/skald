@@ -5,7 +5,7 @@ use glam::Vec3;
 use std::collections::{BTreeMap, HashMap};
 
 /// Alles Licht der Szene, höchstens zehnmal in der Sekunde gesammelt
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Lamps {
     time: f32,
     /// Ort, Stärke, Reichweite, Richtung, Kosinus am Rand des Kegels

@@ -79,7 +79,12 @@ fn a_lifted_gate_lets_the_water_through_until_both_sides_are_level() {
     let (mut p, set) = pools(d, &mut phys);
     assert_eq!(lock(&p, &set), (2.0, 0.0));
     let before = p.list[0].basin.as_ref().unwrap().g.volume();
-    let gate = crate::scene::ColliderDesc { shape: "box".into(), size: vec![0.3, 1.5, 9.0], offset: Vec3::ZERO };
+    let gate = crate::scene::ColliderDesc {
+        shape: "box".into(),
+        size: vec![0.3, 1.5, 9.0],
+        offset: Vec3::ZERO,
+        ..Default::default()
+    };
     let mut run = |p: &mut Pools, y: f32, n: usize| {
         phys.place(1, &gate, "", Vec3::new(0.0, y, 0.0), glam::Quat::IDENTITY, Vec3::ONE);
         for _ in 0..n {
@@ -151,9 +156,14 @@ fn harbour(seconds: usize) -> (f32, f64) {
     let mut phys = Phys::default();
     let d = WaterDesc { pos: Vec3::Y * 2.0, ..desc([14.0, 10.0], 0.25) };
     for (k, m) in [230.0, 190.0, 280.0].into_iter().enumerate() {
-        let c = crate::scene::ColliderDesc { shape: "box".into(), size: vec![0.43; 3], offset: Vec3::ZERO };
+        let c = crate::scene::ColliderDesc {
+            shape: "box".into(),
+            size: vec![0.43; 3],
+            offset: Vec3::ZERO,
+            ..Default::default()
+        };
         let at = Vec3::new(k as f32 * 2.1 - 5.0, 2.4, 1.5);
-        phys.dynamic(10 + k as u32, &c, at, glam::Quat::IDENTITY, Vec3::ONE, m).unwrap();
+        phys.dynamic(10 + k as u32, &c, "", at, glam::Quat::IDENTITY, Vec3::ONE, m).unwrap();
     }
     let boat = crate::phys::BoatDesc { size: [5.2, 1.75, 0.8], mass: 700.0, ..Default::default() };
     phys.launch(20, &boat, Vec3::new(2.0, 2.3, -2.0), glam::Quat::from_rotation_y(1.2), 1.0).unwrap();

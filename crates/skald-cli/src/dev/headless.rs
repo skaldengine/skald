@@ -1,16 +1,25 @@
-//! Dev-Modus ohne Fenster: rechnet nur, wenn ein Befehl oder eine Datei kommt.
+//! Dev-Modus ohne Fenster: rechnet nur, wenn ein Befehl oder eine Datei kommt, und mit anderen verbunden ohne Pause.
 use super::Dev;
 use crate::{
     boot, crash,
     engine::{Engine, Eye, idle},
+    link::Link,
     session::Session,
     window,
 };
 use anyhow::{Error, Result};
 use serde_json::json;
-use std::{path::Path, time::Duration};
+use skald_core::files::Workspace;
+use std::time::Duration;
 
-pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<()> {
+pub fn headless(
+    root: &Workspace,
+    game: &str,
+    scene: Option<&str>,
+    size: [u32; 2],
+    validate: bool,
+    link: &Link,
+) -> Result<()> {
     crash::watch(&boot::notes_dir(root).join("crash"));
     let mut d = Dev::start(root, game)?;
     let gpu = boot::gpu(None, validate, root)?;
@@ -22,6 +31,9 @@ pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], va
         match r {
             Ok(e) => break Session::new(e),
             Err(e) => {
+                // Was schon auf der Karte lag, gehört niemandem mehr. Ohne Bilder räumt es sonst keiner weg
+                gpu.flush();
+                log::info!("Graphics memory after cleaning up: {} MB", gpu.memory().0 >> 20);
                 if d.wait_for_fix(&e) {
                     return Ok(());
                 }
@@ -30,9 +42,11 @@ pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], va
     };
     s.paused = true;
     s.auto_scale = false;
+    link.apply(&s.e.game)?;
     s.advance(idle(), 2, &Eye::default())?;
     log::info!("Ready. Try: skald look, skald state, skald docs commands");
     while !d.pump(&mut s)? {
+        s.live();
         std::thread::sleep(Duration::from_millis(8));
     }
     s.e.a.saves.finish();

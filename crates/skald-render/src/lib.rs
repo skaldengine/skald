@@ -14,7 +14,7 @@ mod water;
 mod wide;
 
 pub use fields::{Field, Looks, Seed};
-pub use frame::{Counts, Libraries, Method, SNAP};
+pub use frame::{Counts, Libraries, Method, RoomGpu, SNAP};
 pub use gpu_types::{MistGpu, Particle, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
 pub use overlay::Overlay;

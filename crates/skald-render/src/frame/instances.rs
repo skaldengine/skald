@@ -10,6 +10,12 @@ use glam::Vec3;
 use skald_gpu::Cmd;
 use std::{collections::HashMap, sync::Arc};
 
+/// Die Dinge eines Bildes mit ihren Zeilen in der Tabelle
+pub struct Scene<'a> {
+    pub things: &'a [Instance],
+    pub table: &'a [InstanceGpu],
+}
+
 pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins: &Skins) -> Vec<InstanceGpu> {
     let mut paints = Paints { cmd, res, known: HashMap::new() };
     let pool = res.pool.as_ref().map_or(0, |b| b.addr);
@@ -36,7 +42,7 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             wet: i.wet,
             face: i.skinned.and_then(|s| res.skinned[s as usize].face.as_ref()).map_or(0, |f| f.at),
             rays: 0,
-            pad: 0,
+            dirt: dirt(i.dirt),
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };
                 [p.x, p.y, p.z, o.1]
@@ -58,6 +64,16 @@ fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
     i.flags
         | if i.dissolve > 0.0 || c.see_through > 0.0 && near() { I_HOLES } else { 0 }
         | if m.cut || i.paint.is_some() { I_CUT } else { 0 }
+}
+
+/// Farbe (als Wurzel) und Menge, je ein Byte. 0 = sauber
+fn dirt([r, g, b, a]: [f32; 4]) -> u32 {
+    let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    if byte(a) == 0 {
+        0
+    } else {
+        u32::from_le_bytes([byte(r.max(0.0).sqrt()), byte(g.max(0.0).sqrt()), byte(b.max(0.0).sqrt()), byte(a)])
+    }
 }
 
 /// Größte Streckung der drei Achsen

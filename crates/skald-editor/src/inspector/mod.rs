@@ -1,10 +1,17 @@
 //! Eigenschaften der Auswahl. Die Felder kommen aus den Typen der Engine, neue Schlüssel erscheinen von selbst.
+mod fits;
 pub mod form;
+pub mod help;
 pub mod hints;
-mod pick;
+pub mod names;
+pub mod parts;
+pub mod pick;
+mod points;
 pub mod schema;
 pub mod slide;
-mod value;
+pub mod text;
+mod thing;
+pub mod value;
 
 use crate::{
     docs::Docs,
@@ -30,6 +37,9 @@ struct Inspector {
 }
 impl Panel for Inspector {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
+        if let Some(t) = cx.ed.sought("inspector") {
+            self.filter = t;
+        }
         let items = cx.ed.select.items().to_vec();
         let Some((last, info)) = items.last().and_then(|i| Some((*i, cx.ed.docs.p.info(i.thing)?))) else {
             widgets::empty(
@@ -48,6 +58,10 @@ impl Panel for Inspector {
         widgets::search(ui, &mut self.filter, "Filter the fields");
         ui.add_space(4.0);
         ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            let one = group.len() == 1 && info.kind == Kind::Thing(ThingKind::Prefab);
+            if one && parts::ui(ui, cx, last.thing, &self.filter) {
+                return;
+            }
             let fields = schema::fields(info.kind, &info.key);
             if fields.is_empty() {
                 source(ui, cx, last);
@@ -85,6 +99,7 @@ fn kind_name(i: &Info) -> &'static str {
             "env" => "Light, weather and look",
             "camera" => "Camera at the start",
             "fire" => "The fire of the scene",
+            "physics" => "Rules for loose bodies",
             _ => "Table",
         },
         Kind::Thing(k) => match k {
@@ -95,6 +110,12 @@ fn kind_name(i: &Info) -> &'static str {
             ThingKind::Light => "Light",
             ThingKind::Water => "Water",
             ThingKind::Mist => "Mist",
+            ThingKind::Indoor => "Room without light of the sky",
+            ThingKind::Joint => "Joint between two things",
+            ThingKind::Rope => "Rope or chain",
+            ThingKind::Cloth => "Cloth",
+            ThingKind::Volume => "Volume with its own gravity or wind",
+            ThingKind::Vehicle => "Vehicle",
             ThingKind::Zone => "Zone",
         },
     }

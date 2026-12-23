@@ -70,6 +70,22 @@ pub struct Figure {
     pub morphs: Vec<MorphEntry>,
 }
 
+impl Figure {
+    fn new(m: &Mesh, clusters: Vec<PageCluster>) -> Self {
+        Self {
+            vertices: m.vertices.clone(),
+            skin: m.skin.clone(),
+            clusters,
+            cluster_verts: m.cluster_verts.clone(),
+            cluster_tris: m.cluster_tris.clone(),
+            rt_indices: m.rt_indices.clone(),
+            rt_materials: m.rt_materials.clone(),
+            morph_of: m.morph_of.clone(),
+            morphs: m.morphs.clone(),
+        }
+    }
+}
+
 impl Mesh {
     /// Aufteilen und schreiben. Liest sich danach mit [`Model::open`]
     pub fn save(&self, path: &Path) -> Result<Model> {
@@ -79,17 +95,7 @@ impl Mesh {
         if !self.skin.is_empty() {
             let (nodes, depth, clusters) = build::whole(self);
             (m.nodes, m.depth, m.grid) = (nodes, depth, Grid::new(self.info.min, self.info.max));
-            m.figure = Figure {
-                vertices: self.vertices.clone(),
-                skin: self.skin.clone(),
-                clusters,
-                cluster_verts: self.cluster_verts.clone(),
-                cluster_tris: self.cluster_tris.clone(),
-                rt_indices: self.rt_indices.clone(),
-                rt_materials: self.rt_materials.clone(),
-                morph_of: self.morph_of.clone(),
-                morphs: self.morphs.clone(),
-            };
+            m.figure = Figure::new(self, clusters);
             return m.write(path, &bodies);
         }
         let b = build::build(self);

@@ -36,7 +36,7 @@ uint slot(uint3 g, uint q) {
     } \
     uint2 v = pc.w->visible[k]; \
     Frame* f = pc.f; \
-    Instance* i = f->instances + v.x; \
+    Instance* i = f->instances + thing_of(v); \
     Mesh* m = f->meshes + i->mesh; \
     Slab s = slab(f, m, v.y); \
     uint nv = s.c.counts & 0xff, nt = s.c.counts >> 8 & 0xff; \
@@ -102,7 +102,7 @@ bool see_through(Frame* f, Instance* i, bool both, float3 world, float2 px, bool
 uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Target0 {
     Frame* f = pc.f;
     uint2 c = pc.w->visible[v.id];
-    Instance* i = f->instances + c.x;
+    Instance* i = f->instances + thing_of(c);
     Material* m = f->materials + i->materials[slab(f, f->meshes + i->mesh, c.y).c.counts >> 16];
     // Verworfen wird erst ganz am Ende: Der Intel-Compiler verschiebt sonst das Auslesen von Eckwerten hinter
     // das discard, wo sie auf schmalen Dreiecken Müll sind

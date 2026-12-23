@@ -26,7 +26,9 @@ pub struct Pipe(usize);
 pub struct ShaderPaths {
     /// Ordner der Quelltexte
     pub src: PathBuf,
-    /// Ordner der übersetzten Shader
+    /// Übersetzte Shader, die mit der Engine kommen. Wird nur gelesen
+    pub ready: PathBuf,
+    /// Ordner der hier übersetzten Shader
     pub spirv: PathBuf,
     /// Hier merkt sich der Treiber fertige Pipelines
     pub driver: PathBuf,
@@ -43,6 +45,14 @@ pub struct Pipelines {
     /// Shader-Tabellen der Strahlen-Pipelines
     rays: HashMap<usize, Rays>,
     vk_cache: vk::PipelineCache,
+}
+
+impl Drop for Pipelines {
+    fn drop(&mut self) {
+        let all = self.raw.iter().map(|r| r.1).filter(|p| *p != vk::Pipeline::null());
+        all.for_each(|p| self.gpu.destroy_pipeline(p));
+        unsafe { self.gpu.dev.destroy_pipeline_cache(self.vk_cache, None) };
+    }
 }
 
 impl Pipelines {
@@ -78,7 +88,7 @@ impl Pipelines {
         let mut hashes = HashMap::new();
         for d in &self.descs {
             if !hashes.contains_key(d.file) {
-                hashes.insert(d.file, self.source_hash(d.file)?);
+                hashes.insert(d.file, self.paths.source_hash(d.file)?);
             }
         }
         let todo: Vec<(usize, u64)> = self

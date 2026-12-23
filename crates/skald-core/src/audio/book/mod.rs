@@ -17,7 +17,7 @@ use skald_sound::mixer::Speakers;
 use std::{
     collections::BTreeMap,
     hash::{DefaultHasher, Hash, Hasher},
-    path::Path,
+    path::{Path, PathBuf},
     sync::Arc,
 };
 
@@ -74,12 +74,11 @@ impl File {
         all("pair", &mut self.pair, o.pair)
     }
 }
-/// Die TOML-Dateien eines Ordners, sortiert
-fn tomls(dir: std::path::PathBuf) -> impl Iterator<Item = std::path::PathBuf> {
+/// Die TOML-Dateien eines Ordners
+fn tomls(dir: PathBuf) -> Vec<PathBuf> {
     let mut v = files::list(dir);
     v.retain(|p| p.extension().is_some_and(|x| x == "toml"));
-    v.sort();
-    v.into_iter()
+    v
 }
 /// Fertig zum Benutzen
 #[derive(Clone, Debug)]
@@ -99,22 +98,37 @@ impl Default for Book {
     }
 }
 impl Book {
+    /// Auch, was im Editor noch nicht gespeichert ist
     pub fn load(a: &Assets) -> Result<Self> {
-        Self::read(&a.game)
+        let all = |dir: &str| a.list(dir, "toml").into_iter().map(|n| a.game.join(format!("{dir}/{n}.toml"))).collect();
+        let text = |p: &Path| a.text(&p.strip_prefix(&a.game)?.to_string_lossy().replace('\\', "/"));
+        Self::from(&a.game, a.has("sound.toml"), all("sound"), all("music"), text)
     }
     /// `dir`: Ordner des Spiels
     pub fn read(dir: &Path) -> Result<Self> {
+        let one = files::exists(dir.join("sound.toml"));
+        Self::from(dir, one, tomls(dir.join("sound")), tomls(dir.join("music")), |p| Ok(files::read_to_string(p)?))
+    }
+    fn from(
+        dir: &Path,
+        one: bool,
+        mut own: Vec<PathBuf>,
+        mut pieces: Vec<PathBuf>,
+        text: impl Fn(&Path) -> Result<String>,
+    ) -> Result<Self> {
+        // Gleiche Reihenfolge, gleicher Fingerabdruck
+        own.sort();
+        pieces.sort();
         let mut print = DefaultHasher::new();
         // `sound.toml` und alles in `sound/` zählen zusammen
         let mut f = File::default();
-        let one = Some(dir.join("sound.toml")).filter(|p| files::exists(p));
-        for p in one.into_iter().chain(tomls(dir.join("sound"))) {
-            f.join(parse(&p, &mut print)?).with_context(|| format!("error in {}", p.display()))?;
+        for p in one.then(|| dir.join("sound.toml")).into_iter().chain(own) {
+            f.join(parse(&p, &text(&p)?, &mut print)?).with_context(|| format!("error in {}", p.display()))?;
         }
         let mut music = BTreeMap::new();
-        for p in tomls(dir.join("music")) {
+        for p in pieces {
             let n = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-            let m: Music = parse(&p, &mut print)?;
+            let m: Music = parse(&p, &text(&p)?, &mut print)?;
             m.check().with_context(|| format!("error in {}", p.display()))?;
             music.insert(n, m);
         }
@@ -159,10 +173,9 @@ impl Book {
         k.iter().find_map(|k| self.pair.get(k)).map(|v| v.as_slice())
     }
 }
-fn parse<T: serde::de::DeserializeOwned>(p: &Path, print: &mut DefaultHasher) -> Result<T> {
-    let t = files::read_to_string(p)?;
+fn parse<T: serde::de::DeserializeOwned>(p: &Path, t: &str, print: &mut DefaultHasher) -> Result<T> {
     t.hash(print);
-    toml::from_str(&t).with_context(|| format!("error in {}", p.display()))
+    toml::from_str(t).with_context(|| format!("error in {}", p.display()))
 }
 
 #[cfg(test)]

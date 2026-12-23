@@ -18,6 +18,7 @@ pub use slots::Slots;
 use crate::boot;
 use anyhow::Result;
 use detail::Gaze;
+use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, Needs},
     audio::Audio,
@@ -90,7 +91,7 @@ impl Engine {
     /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
     pub fn load(
         gpu: &Arc<Gpu>,
-        root: &Path,
+        root: &Workspace,
         game: &str,
         scene: Option<&str>,
         size: [u32; 2],
@@ -144,7 +145,7 @@ impl Engine {
     }
     /// Kleine Engine für Vorschaubilder: nur diese eine Szene aus schon geöffneten Dateien
     #[cfg(feature = "dev")]
-    pub fn studio(gpu: &Arc<Gpu>, root: &Path, mut a: Assets, scene: &str) -> Result<Loaded> {
+    pub fn studio(gpu: &Arc<Gpu>, root: &Workspace, mut a: Assets, scene: &str) -> Result<Loaded> {
         let mut r = boot::renderer(gpu, root)?;
         let models = a.needs(Some(scene))?.models;
         a.load_infos(&models)?;
@@ -187,7 +188,7 @@ impl Engine {
             moving: Default::default(),
         }
     }
-    pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {
+    pub fn headless(root: &Workspace, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {
         let gpu = boot::gpu(None, validate, root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
         let l = Self::load(&gpu, root, game, scene, size, None)?;
@@ -202,6 +203,10 @@ impl Engine {
             }
         }
         self.game.tick(&self.a, i, self.size)?;
+        self.ticked()
+    }
+    /// Das Spiel ist einen Schritt weiter: neue Szene, Einstellungen und Klänge übernehmen
+    pub fn ticked(&mut self) -> Result<()> {
         self.follow_scene()?;
         self.obey(false);
         let mut w = self.game.world.borrow_mut();
@@ -216,11 +221,15 @@ impl Engine {
         self.exchange(g).map(drop)
     }
     /// Dasselbe, aber das bisherige Spiel bleibt am Leben
-    pub fn exchange(&mut self, g: Game) -> Result<Game> {
+    pub fn exchange(&mut self, mut g: Game) -> Result<Game> {
+        self.swap(&mut g).map(|_| g)
+    }
+    /// Dasselbe an Ort und Stelle
+    pub fn swap(&mut self, g: &mut Game) -> Result<()> {
         self.a.upload_luts(&mut self.r)?;
         // Zurückspulen und Neuladen ändert nicht, was dieser Rechner kann
         g.world.borrow_mut().desk.machine = self.a.desk.machine.clone();
-        let old = std::mem::replace(&mut self.game, g);
+        std::mem::swap(&mut self.game, g);
         self.obey(false);
         self.waiting = None;
         self.slots.clear(&self.r);
@@ -234,7 +243,7 @@ impl Engine {
         if let Some(a) = &mut self.audio {
             a.silence(0.2);
         }
-        r.map(|_| old)
+        r
     }
     /// Die Szene braucht jetzt anderes: Fehlendes kommt nebenher
     #[cfg(feature = "dev")]

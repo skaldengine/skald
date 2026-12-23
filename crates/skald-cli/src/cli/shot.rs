@@ -3,7 +3,8 @@ use super::values::{size, vec3};
 use crate::engine::{Engine, Eye, Img, idle};
 use anyhow::Result;
 use glam::Vec3;
-use std::path::{Path, PathBuf};
+use skald_core::files::Workspace;
+use std::path::PathBuf;
 
 #[derive(clap::Args)]
 pub struct Shot {
@@ -60,10 +61,10 @@ pub struct Shot {
     memory: bool,
     /// Output file
     #[arg(short, long, default_value = "cache/shot.png")]
-    out: PathBuf,
+    pub out: PathBuf,
 }
 
-pub fn run(root: &Path, game: &str, validate: bool, s: &Shot) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, validate: bool, s: &Shot) -> Result<()> {
     let mut e = Engine::headless(root, game, s.scene.as_deref(), s.size, validate)?;
     e.wear(&s.quality, &s.set)?;
     if let Some(k) = s.scale {

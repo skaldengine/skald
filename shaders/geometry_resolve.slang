@@ -5,9 +5,19 @@
 #include "relief.slang"
 #include "view.slang"
 
-/// Material einmal je Pixel: Das Dreieck steht im Bild, seine Ecken werden hier noch einmal ausgerechnet
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve(uint3 id: SV_DispatchThreadID) {
+    RICH = false;
+    pixel(id);
+}
+/// Dasselbe für Spiele, in denen ein Material Lack oder weitere Lagen hat
+[shader("compute")] [numthreads(8, 8, 1)]
+void resolve_rich(uint3 id: SV_DispatchThreadID) {
+    RICH = true;
+    pixel(id);
+}
+/// Material einmal je Pixel: Das Dreieck steht im Bild, seine Ecken werden hier noch einmal ausgerechnet
+void pixel(uint3 id) {
     if (any(id.xy >= pc.size)) return;
     uint n = TU[pc.vis].Load(int3(id.xy, 0));
     // Einzeln, nicht als Schleife: Mit laufendem Index in den Push-Konstanten schreibt der Treiber von Intel in
@@ -28,7 +38,7 @@ void resolve(uint3 id: SV_DispatchThreadID) {
     uint at = (n - 1) >> 7;
     uint2 c = pc.w->visible[at];
     bool raised = at >= pc.w->max_clusters;
-    c.x = thing_at(pc.w->visible, n);
+    c.x = thing_of(c);
     Instance* i = f->instances + c.x;
     Mesh* m = f->meshes + i->mesh;
     Slab sl;
@@ -100,6 +110,11 @@ void resolve(uint3 id: SV_DispatchThreadID) {
         v.color = float4(unpack_u8(h).rgb, 0);
     }
     v.rest = MIX(a.normal, b.normal, d.normal);
+    // Wie schnell sich die Normale dreht: An einer Kante schnell, auf der Fläche gar nicht
+    float3 l3 = l2 - l1;
+    v.bend = max(dot(b.normal - a.normal, l1) / max(dot(l1, l1), 1e-12),
+        max(dot(d.normal - a.normal, l2) / max(dot(l2, l2), 1e-12),
+            dot(d.normal - b.normal, l3) / max(dot(l3, l3), 1e-12)));
     v.rest_t = MIX(a.tangent, b.tangent, d.tangent);
     float3 nn = v.rest, tg = v.rest_t;
     uint hand = a.left;

@@ -71,7 +71,7 @@ int2 grid_corner(uint tri, uint k) {
 }
 /// Teil eines Dreiecks, wie er in der Liste steht: Ding und Cluster, dazu Dreieck, Teilung und Nummer des Teils
 uint2 pack_patch(uint2 v, uint tri, uint level, uint part) {
-    return uint2(v.x | level << 21 | part << 24, v.y | tri << 24);
+    return uint2(thing_of(v) | level << 21 | part << 24, v.y | tri << 24);
 }
 struct Shard {
     Frame* f;
@@ -103,7 +103,7 @@ int3 edge_levels(Frame* f, Instance* i, float height, Point p[3], out float3 w[3
 Shard open_patch(Frame* f, uint2 v) {
     Shard q;
     q.f = f;
-    q.thing = v.x & 0x1fffff;
+    q.thing = thing_of(v);
     q.i = f->instances + q.thing;
     q.m = f->meshes + q.i->mesh;
     q.s = slab(f, q.m, v.y & 0x80ffffff);

@@ -206,7 +206,7 @@ mod tests {
     fn odd_names_are_quoted() {
         for kind in [AssetKind::Model, AssetKind::Material, AssetKind::Prefab, AssetKind::Character] {
             let asset = Asset { kind, name: "a\"b".into() };
-            let w = Want { asset, yaw: 0.0, pitch: 0.0, zoom: 1.0, size: 128 };
+            let w = Want { asset, pose: None, yaw: 0.0, pitch: 0.0, zoom: 1.0, size: 128 };
             let t = texts(&w, &Size::default());
             let s = &t[&format!("scenes/{SCENE}.toml")];
             assert!(toml::from_str::<toml::Table>(s).unwrap().contains_key("entity"), "{s}");

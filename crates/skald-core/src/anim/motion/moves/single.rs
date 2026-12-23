@@ -2,6 +2,7 @@
 use crate::anim::motion::{BoneClip, Drive, PoseSource, Report, SoleState};
 use skald_asset::motion::{BonePose, Spot};
 
+#[derive(Clone)]
 pub struct Single {
     clip: BoneClip,
     looped: bool,
@@ -33,6 +34,7 @@ impl PoseSource for Single {
     }
 }
 /// Nichts Aufgenommenes: Die Figur steht in ihrer Grundhaltung
+#[derive(Clone)]
 pub struct Rest;
 impl PoseSource for Rest {
     fn step(&mut self, _: &Drive) -> Spot {

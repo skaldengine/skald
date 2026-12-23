@@ -8,18 +8,24 @@ skald [--game NAME] [--validate] COMMAND
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--game NAME` | `winterwacht` | Folder under `games/`. May stand before or after the command. |
+| `--game GAME` | see below | The game: its folder, or its name. May stand before or after the command. |
 | `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer. Every step runs strictly after the one before, and if the card stops working, the message names the step. Must stand before the command. |
 
+## Which game
 
+A game is a folder with a `game.toml`, anywhere on the disk. Inside this folder, and in every folder below it, no command needs `--game`. Everything Skald makes for the game stays in its folder, in `cache/` and `dist/`. Both can be deleted at any time, except that `cache/saves` holds the saved games of the dev mode.
 
-From source, replace `skald` with `cargo run --release -p skald-cli --`, or call `target/release/skald` directly after building.
+From outside, `--game` takes the path: `skald --game path/to/mygame check`. If the current folder holds exactly one game, it is used without being named. With several games Skald asks which one and lists them.
+
+**Several games that share something.** Put an empty file `skald.toml` into a folder and the games into `games/` or `examples/` below it. This folder is then a workspace: its games have one `cache/` together, and models, textures, sounds and motions in `cache/art/` belong to all of them. `skald new` creates new games in its `games/`, and `--game` takes a name from every folder below it.
+
+**The engine.** Skald finds its own files (`shaders/`, `assets/`, `tools/`) beside the program or in a folder above it, and never writes there. The environment variable `SKALD_HOME` names another folder.
 
 ## Commands that work on their own
 
 ### `skald new NAME`
 
-Creates `games/NAME`: a small, playable game with terrain, a character, trees, a script, a bot and two reference views. All models and textures are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small, playable game with terrain, a character, trees, a script, a bot and two reference views. All models and textures are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ### `skald import FILE`
 
@@ -76,6 +82,9 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--mute` | off | No sound |
 | `--set KEY=VALUE` | | Start with this [setting](settings.md), for example `graphics.upscaler=fsr`. May be repeated. The saved settings are then neither read nor written |
 | `--bot NAME` | | Let a bot from `bots/` play. Its scene is used unless `--scene` names another. |
+| `--join ADDRESS` | | Join the game of somebody else: an address, `address:port` or an invitation. See [Playing together](networking.md) |
+| `--host` | off | Let others join this game. `--port` chooses the UDP port, `--local` lets in only programs on this computer |
+| `--name TEXT`, `--password TEXT` | | Name of the player, password of the game to join or to host |
 | `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % low, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
 
 ### `skald dev`
@@ -113,6 +122,14 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--memory` | off | List graphics memory |
 | `--reference` | 0 | Average the light of this many frames instead of denoising it, see [Lights](lights.md#cost) |
 | `-o`, `--out` | `cache/shot.png` | |
+
+### `skald host`
+
+A server without a window, graphics and sound. It prints one line of JSON per event and reads commands from its input. [Playing together](networking.md#commands) lists the options.
+
+### `skald net sim|find|token`, `skald directory`
+
+Try the game with several players over a bad line in one process, look for open games, make tickets for players, and keep a list of open games. See [Playing together](networking.md#commands).
 
 ### `skald edit`
 
@@ -177,6 +194,10 @@ Checks all files and starts every scene. No graphics card needed. Gives a hint a
 ### `skald test [bot] [--jobs 4]`
 
 Runs the bots in `bots/`. No graphics card needed. See [Bots](testing.md#bots).
+
+### `skald playtest [--runs N]`
+
+Players of five styles play the game. Reports crashes, holes, dead ends, unreachable goals, hits from outside the picture and more, each with a replay and a picture. Fails if one of them is serious. See [Playtest](playtest.md).
 
 ### `skald doctor [--report]`
 
@@ -300,7 +321,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
 | `--fov` | Field of view, 32 with `--at` |
-| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](motion.md#moves), the wanted path (yellow) and the path of the recording (magenta), 9 movement since the last frame (colour = direction, full strength at 16 pixels), 10 what is left when the last frame is moved along: black where the movement is right |
+| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](motion.md#moves), the wanted path (yellow) and the path of the recording (magenta), 9 movement since the last frame (colour = direction, full strength at 16 pixels), 10 what is left when the last frame is moved along: black where the movement is right, 11 cells of the light cache with the light they remember (dark red: none yet), 12 how often each cell was measured (blue: new, yellow: settled), 13 the light field, which lights fog, water and particles |
 
 ### Seeing
 
@@ -376,6 +397,7 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 |---|---|
 | `cache/dev/` | Pictures and reports of the dev mode |
 | `cache/tests/`, `cache/compare/` | Failed bots and pictures |
+| `cache/playtest/<game>/` | Report, recordings and pictures of the last `skald playtest` |
 | `cache/hitches/`, `cache/crash/` | Frames that took [too long](performance.md#stutters), and [crashes](graphics-cards.md#after-a-crash) |
 | `cache/saves/<game>/` | Saved games of the dev mode |
 | `cache/texts/` | Tables from `skald text export --csv` |

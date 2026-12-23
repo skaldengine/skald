@@ -1,5 +1,5 @@
 //! Buffer: Speicher auf der Grafikkarte, angesprochen über seine Adresse.
-use super::Gpu;
+use super::{Bin, Garbage, Gpu};
 use anyhow::{Context, Result};
 use ash::vk;
 use gpu_allocator::{
@@ -12,6 +12,15 @@ pub struct Buffer {
     pub addr: u64,
     pub size: u64,
     pub(crate) alloc: Option<Allocation>,
+    pub(super) bin: Bin,
+}
+/// Fällt einer weg, etwa weil das Laden mittendrin scheitert, geht sein Speicher zurück, sobald kein Bild ihn mehr liest
+impl Drop for Buffer {
+    fn drop(&mut self) {
+        if let Some(a) = self.alloc.take() {
+            self.bin.lock().push(Garbage::Buffer(self.raw, a));
+        }
+    }
 }
 impl Buffer {
     /// Beschreibbarer Speicher (nur bei CPU-sichtbaren Buffern).
@@ -64,10 +73,11 @@ impl Gpu {
                     linear: true,
                     allocation_scheme: AllocationScheme::GpuAllocatorManaged,
                 })
+                .inspect_err(|_| self.dev.destroy_buffer(raw, None))
                 .with_context(|| format!("Buffer '{name}' with {} MB does not fit into memory", size >> 20))?;
             self.dev.bind_buffer_memory(raw, alloc.memory(), alloc.offset())?;
             let addr = self.dev.get_buffer_device_address(&vk::BufferDeviceAddressInfo::default().buffer(raw));
-            Ok(Buffer { raw, addr, size, alloc: Some(alloc) })
+            Ok(Buffer { raw, addr, size, alloc: Some(alloc), bin: self.garbage.clone() })
         }
     }
     pub fn gpu_buffer(&self, name: &str, size: u64) -> Result<Buffer> {

@@ -8,6 +8,7 @@ const AHEAD: f32 = 0.045;
 const TAIL: f32 = 0.18;
 
 /// Eine laufende Äußerung
+#[derive(Clone)]
 pub struct Talk {
     pub name: String,
     lips: Arc<Lips>,

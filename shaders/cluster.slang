@@ -23,12 +23,14 @@ struct Point {
     uint fixed; // Naht: ein Relief hebt die Ecke nicht an
 };
 
-/// Hinter so vielen Clustern stehen in ihrer Liste die Teile von Reliefs. Gegenstück: `CLUSTERS` in frame/sieve.rs
-static const uint CLUSTERS = 1 << 20;
+/// Eintrag in der Liste der gezeichneten Cluster: Ding in den unteren 21 Bit, in den oberen acht sein Zustand beim
+/// Wechsel der Stufe, 0 = ganz da. Teile von Reliefs haben dort ihre Nummer und keinen Zustand, siehe relief.slang
+uint2 level_pack(uint thing, uint cluster, uint state) { return uint2(thing | state << 24, cluster); }
+uint thing_of(uint2 v) { return v.x & 0x1fffff; }
+uint level_of(uint2 v) { return v.x >> 24; }
 /// Zeile des Dings, das im Bild der Dreiecke an einem Punkt mit der Nummer n > 0 steht
 uint thing_at(uint2* visible, uint n) {
-    uint k = (n - 1) >> 7, x = visible[k].x;
-    return k < CLUSTERS ? x : x & 0x1fffff;
+    return thing_of(visible[(n - 1) >> 7]);
 }
 
 /// Cluster aus seinem Block holen. Der Treiber von Intel liest über einen umgewandelten und weitergerückten Zeiger

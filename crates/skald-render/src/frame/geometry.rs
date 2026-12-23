@@ -46,6 +46,9 @@ pub struct Geometry {
     dice: Pipe,
     geo_patch: Pipe,
     resolve: Pipe,
+    resolve_rich: Pipe,
+    /// Ein Material hat Lack oder weitere Lagen
+    pub rich: bool,
     pyramid: Pyramid,
     pub sieve: Sieve,
 }
@@ -80,6 +83,8 @@ impl Geometry {
                 vis,
             )),
             resolve: pl.compute(file, "resolve"),
+            resolve_rich: pl.compute(file, "resolve_rich"),
+            rich: false,
             pyramid: Pyramid::new(pl),
             sieve: Sieve::new(gpu)?,
         })
@@ -160,7 +165,8 @@ impl Geometry {
         });
         cmd.scope("materials", |cmd| {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
-            cmd.dispatch_px(pl.get(self.resolve), &base, t.res[0], t.res[1]);
+            let pipe = if self.rich { self.resolve_rich } else { self.resolve };
+            cmd.dispatch_px(pl.get(pipe), &base, t.res[0], t.res[1]);
         });
     }
 

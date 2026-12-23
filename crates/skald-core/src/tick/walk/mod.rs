@@ -1,15 +1,18 @@
 //! Figuren bewegen: Animation weiterdrehen, laufen, ausweichen, fallen, danach die Haltung berechnen.
+mod drive;
 mod face;
 mod long;
 mod pose;
+mod reach;
 mod ride;
 mod saddle;
 mod step;
 
 use crate::{
     anim::Input as AnimInput,
-    world::{Char, Entity, Event, Look, World},
+    world::{Char, Entity, Event, Fate, Look, World},
 };
+pub use drive::Led;
 use glam::{Quat, Vec3};
 use step::Mover;
 
@@ -25,6 +28,17 @@ struct Other {
     half: Option<Vec3>,
 }
 impl Other {
+    fn of(e: &Entity, c: &Char) -> Self {
+        Other {
+            id: e.id,
+            pos: e.pos,
+            radius: c.desc.radius * e.scale.x,
+            height: c.desc.height * e.scale.y,
+            weight: c.desc.weight,
+            solid: e.stands() && c.mount.is_none(),
+            half: long::reach(e, c),
+        }
+    }
     /// Kann diese Figur `e` im Weg stehen? Nicht, wenn eine über den Kopf der anderen geht, etwa auf einer Brücke.
     fn blocks(&self, e: &Entity, c: &Char) -> bool {
         let up = self.pos.y - e.pos.y;
@@ -35,22 +49,8 @@ impl Other {
 
 impl World {
     pub(super) fn move_chars(&mut self, chars: &[usize], wind: Vec3) {
-        let others: Vec<Other> = chars
-            .iter()
-            .map(|i| {
-                let e = &self.entities[*i];
-                let c = e.char.as_ref().unwrap();
-                Other {
-                    id: e.id,
-                    pos: e.pos,
-                    radius: c.desc.radius * e.scale.x,
-                    height: c.desc.height * e.scale.y,
-                    weight: c.desc.weight,
-                    solid: c.solid && e.visible && c.mount.is_none(),
-                    half: long::reach(e, c),
-                }
-            })
-            .collect();
+        let others: Vec<Other> =
+            chars.iter().map(|i| &self.entities[*i]).map(|e| Other::of(e, e.char.as_ref().unwrap())).collect();
         for &i in chars {
             let look = self.look_at(i);
             let e = &mut self.entities[i];
@@ -60,6 +60,12 @@ impl World {
             }
             if c.frozen {
                 c.vel = Vec3::ZERO;
+            }
+            if c.is_down() {
+                continue;
+            }
+            if c.doll.as_ref().is_some_and(|d| d.fate == Fate::Rising) {
+                c.want = Vec3::ZERO;
             }
             if e.rope.is_some() {
                 continue;
@@ -101,6 +107,9 @@ impl World {
         let dt = self.dt;
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
+        if let Some(l) = c.led.take() {
+            return self.follow_lead(i, l, look, wind);
+        }
         // Eingefrorene Figuren brauchen trotzdem eine erste Haltung
         let adt = if c.frozen && !c.anim.is_fresh() { 0.0 } else { dt };
         let root = self.clip_time(i, adt);
@@ -138,7 +147,7 @@ impl World {
     /// Um `mv` bewegen, an Wänden entlang und auf dem Boden. Gibt zurück, ob feste Körper in der Nähe sind, und die
     /// wirkliche Geschwindigkeit.
     fn walk(&mut self, i: usize, mv: Vec3) -> (bool, Vec3) {
-        let (dt, eye) = (self.dt, self.cam.pos);
+        let (dt, eye) = (self.dt, self.eye(self.entities[i].pos));
         let Self { entities, phys, height, .. } = self;
         let e = &mut entities[i];
         let (id, s, old) = (e.id, e.scale.x, e.pos);

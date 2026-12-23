@@ -33,6 +33,7 @@ const MENU: &[&str] = &[
     "edit.unpack",
     "-",
     "edit.hide",
+    "edit.isolate",
     "edit.lock",
 ];
 
@@ -62,7 +63,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
         let c = if open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
         g.text(pos2(left + 7.0, r.center().y), Align2::CENTER_CENTER, c, FontId::proportional(10.5), theme::WEAK);
     }
-    let foreign = item.is_some_and(|i| cx.ed.sync.foreign.contains_key(&i.thing));
+    let foreign = item.is_some_and(|i| cx.ed.review.has(i.thing) || cx.ed.sync.foreign.contains_key(&i.thing));
     let gone = item.is_some_and(|i| cx.ed.select.hidden.contains(&i.thing));
     let ink = match (gone, foreign, on) {
         (true, ..) => theme::FAINT,
@@ -70,7 +71,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
         (_, _, true) => theme::BRIGHT,
         _ => theme::TEXT,
     };
-    let tint = if on || foreign { ink } else { theme::WEAK };
+    let tint = n.tint.filter(|_| !gone).unwrap_or(if on || foreign { ink } else { theme::WEAK });
     g.text(pos2(left + 23.0, r.center().y), Align2::CENTER_CENTER, n.icon, FontId::proportional(14.5), tint);
     let room = r.right() - left - 36.0 - 52.0;
     let title = g.layout_no_wrap(n.title.clone(), FontId::proportional(12.5), ink);

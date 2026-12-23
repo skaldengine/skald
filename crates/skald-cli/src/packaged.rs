@@ -1,5 +1,5 @@
 //! Start eines ausgelieferten Spiels: `skald.pack` nennt das Spiel, die Kommandozeile kennt nur `launch.rs`.
-use crate::{boot, doctor, launch, window};
+use crate::{boot, doctor, launch, net, window};
 use anyhow::Result;
 
 pub fn run() -> Result<()> {
@@ -31,8 +31,12 @@ pub fn run() -> Result<()> {
         console();
         return report(doctor::Opts { report: true, pictures: 10, ..Default::default() });
     }
-    let root = boot::root()?;
+    let root = boot::open_finished()?;
     let game = boot::finished().map(|m| m.game.clone()).unwrap_or_default();
+    if l.server {
+        console();
+        return net::host(&root, &game, &net::HostOpts::of(l.link, l.scene));
+    }
     window::run(window::Opts {
         save: Some(window::save_path(&root, &game, false)),
         prefs: Some(window::prefs_path(&root, &game, false)),
@@ -49,11 +53,12 @@ pub fn run() -> Result<()> {
         hitches: l.hitches,
         bot: None,
         set: vec![],
+        link: l.link,
     })
 }
 /// Was `skald doctor` für dieses Spiel tut
 fn report(o: doctor::Opts) -> Result<()> {
-    let root = boot::root()?;
+    let root = boot::open_finished()?;
     let game = boot::finished().map(|m| m.game.clone()).unwrap_or_default();
     doctor::run(&root, &game, false, &o)
 }

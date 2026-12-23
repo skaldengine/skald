@@ -54,7 +54,7 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = queue_index(g) * 64 + t;
     if (k >= min(pc.w->l->q[Q_CLUSTERS + (second() ? 1 : 0)].n, pc.w->max_clusters)) return;
     uint2 v = pc.w->clusters[k];
-    Instance* i = pc.f->instances + v.x;
+    Instance* i = pc.f->instances + thing_of(v);
     Mesh* m = pc.f->meshes + i->mesh;
     Cluster c = slab(pc.f, m, v.y).c;
     if (!right_level(i, m, c)) return;
@@ -82,7 +82,7 @@ void cull_again(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = queue_index(g) * 64 + t;
     if (k >= min(pc.w->l->q[Q_RETRY].n, pc.w->max_clusters)) return;
     uint2 v = pc.w->retry[k];
-    Instance* i = pc.f->instances + v.x;
+    Instance* i = pc.f->instances + thing_of(v);
     Mesh* m = pc.f->meshes + i->mesh;
     Cluster c = slab(pc.f, m, v.y).c;
     float3 at = obj_center(i, c.sphere);

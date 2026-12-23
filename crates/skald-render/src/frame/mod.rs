@@ -11,6 +11,7 @@ mod figures;
 mod fog;
 mod framegen;
 mod geometry;
+mod indirect;
 mod instances;
 mod later;
 mod lighting;
@@ -35,6 +36,7 @@ mod weather;
 mod world;
 
 pub use eye::Last;
+pub use indirect::RoomGpu;
 pub use rays::Finder;
 pub use sieve::{CLUSTERS, Counts};
 pub use snap::SNAP;
@@ -46,6 +48,7 @@ use anyhow::{Context, Result};
 use eye::Eye;
 use geometry::Task;
 use glam::{Vec2, Vec3};
+use instances::Scene;
 use skald_gpu::{Cmd, Gpu, Pipelines};
 use std::sync::Arc;
 
@@ -53,6 +56,7 @@ use std::sync::Arc;
 pub struct Passes {
     pub(crate) geometry: geometry::Geometry,
     figures: figures::Figures,
+    pub(crate) indirect: indirect::Indirect,
     pub(crate) lighting: lighting::Lighting,
     denoise: denoise::Denoise,
     reference: reference::Reference,
@@ -86,6 +90,7 @@ impl Passes {
         Ok(Self {
             geometry: geometry::Geometry::new(gpu, pl)?,
             figures: figures::Figures::new(pl),
+            indirect: indirect::Indirect::new(pl),
             lighting: lighting::Lighting::new(gpu, pl)?,
             denoise: denoise::Denoise::new(pl),
             reference: reference::Reference::new(pl),
@@ -194,6 +199,8 @@ impl Renderer {
             t.addr
         };
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
+        let cached = self.quality.gi && self.quality.cache;
+        self.passes.indirect.prepare(&self.gpu, cached, eye.pos - self.origin, self.n)?;
         self.passes.water.follow(cmd, v, cur);
         let still = reset == 0 && eye.vp_clean == self.last.vp;
         self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
@@ -207,6 +214,7 @@ impl Renderer {
         let x = Ctx { v, t, pl: &self.pipelines, f, cur, old, eye: &eye, last: &self.last, reset, expo, crowd, skin };
         let p = &mut self.passes;
         p.weather.fine = self.quality.weather;
+        p.geometry.rich = self.res.rich;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);
@@ -223,26 +231,31 @@ impl Renderer {
         // Was über und unter den Dingen liegt, messen Strahlen: Will der Boden das wissen, kommt die Welt zuerst
         let first = v.air.shelter || v.env.contact.is_some();
         if first {
+            let scene = Scene { things, table: &inst };
             world(cmd);
-            p.weather.shelter(cmd, &x);
+            p.weather.shelter(cmd, &x, &self.res, &scene);
             cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
         }
-        // Neben der Geometrie: Sie braucht sonst die Welt für die Strahlen nicht
-        if !first {
-            cmd.aside(world)?;
-        }
+        // Neben der Geometrie: Sie braucht sonst weder die Welt für die Strahlen noch das gemerkte Licht
+        cmd.aside(|cmd| {
+            if !first {
+                world(cmd);
+            }
+            p.lighting.lamps.record(cmd, x.pl, self.n);
+            p.indirect.record(cmd, &x, self.n);
+        })?;
         figures::settle(&mut self.res, &skins);
 
         let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
         let task = Task { things: things.len() as u32, rows, depth, fields };
         p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
-        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), self.n);
+        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible());
         if !p.reference.record(cmd, &x) {
             p.denoise.record(cmd, &x, self.quality.denoise);
         }
         p.skin.record(cmd, &x);
-        // Braucht das Lichtgitter und die Tiefe dieses Bildes
+        // Braucht das Lichtgitter und die Tiefe dieses Bildes: Er lässt aus, was hinter dem Gezeichneten liegt
         p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);

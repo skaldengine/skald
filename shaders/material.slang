@@ -2,17 +2,20 @@
 #pragma once
 #include "geometry_lists.slang"
 #include "material_contact.slang"
+#include "material_dirt.slang"
 #include "material_face.slang"
 #include "material_foliage.slang"
 #include "material_glow.slang"
 #include "material_ground.slang"
 #include "material_moss.slang"
 #include "material_object.slang"
+#include "material_paint.slang"
 #include "material_snow.slang"
 #include "material_stack.slang"
 #include "material_wear.slang"
 #include "material_weather.slang"
 #include "material_wet.slang"
+#include "pane_kind.slang"
 
 /// Kein Stein gleicht dem anderen: heller oder dunkler, wärmer oder kühler
 float3 varied(Work w) {
@@ -21,11 +24,15 @@ float3 varied(Work w) {
 }
 /// Gegenstände, Figuren und Berge: alle Schritte in ihrer Reihenfolge
 void object(inout Work w, VOut v) {
-    object_base(w, v);
+    if (RICH && (w.m.flags & M_PLAIN) != 0)
+        plain_base(w);
+    else
+        object_base(w, v);
+    if (RICH && (w.m.flags & M_PAINT) != 0) paint(w, v);
     float schroff = 0;
     if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) schroff = mountain(w, v);
     if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
-    // Weitere Lagen (material_stack.slang) sind aus: Mit ihnen stürzt der Übersetzer von Intel ab (igc 32.0.101.9150)
+    if (RICH && w.m.stack_n > 0) stack(w, v);
     if (w.m.folds > 0 && w.dist < 26) folds(w, v);
     if (w.m.wear > 0) wear(w, v);
     if (w.m.moss > 0 && w.dist < 160)
@@ -87,6 +94,7 @@ GOut shade(VOut v) {
     // Haare leuchten wie die Haut, auf der sie liegen
     if (fur) ng = w.n;
     w.bias = exp2(f->mip_bias);
+    DITHER = blue2(f, uint2(v.pixel), 5).x;
     w.wx = v.dwx * w.bias;
     w.wy = v.dwy * w.bias;
     w.lx = v.dlx * w.bias;
@@ -109,21 +117,28 @@ GOut shade(VOut v) {
         body(w, v);
     else
         object(w, v);
+    if (w.i->dirt != 0) dirty(w, v);
     stand(w, v, soil);
     if (w.i->wet.x >= 1) wet_body(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
     weathered(w, v);
+    if (RICH) paint_done(w, v);
     // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(w.s.n, w.view);
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
     if (fur) w.special = K_FUR * 4;
+    if (w.m.pane > 0) {
+        w.special = K_PANE * 4;
+        w.sss = w.m.pane;
+        w.sparkle = 0;
+    }
     if (w.sparkle > 0) w.sparkle *= smoothstep(16, 2, w.dist);
 
     GOut o;
     o.albedo = float4(f->debug == 7 ? v.color.rgb : saturate(w.s.base), saturate(w.s.ao));
     o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(w.geo) * .5 + .5);
-    // Sonderform: 0 normal, bis .1 siehe K_SKIN in face.slang, .25 Stoff, .5–1 Glitzern
+    // Sonderform: 0 normal, bis .1 siehe K_SKIN in face.slang, .25 Stoff, .36 Scheibe, .5–1 Glitzern
     o.material = float4(clamp(w.s.rough, .035, 1), saturate(w.s.metal), saturate(w.sss),
         w.sparkle > 0 ? .5 + .5 * saturate(w.sparkle) : w.special * .25);
     float2 ndc = v.pixel * f->res_inv * 2 - 1;

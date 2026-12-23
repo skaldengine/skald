@@ -1,6 +1,10 @@
 //! Der Szenenbaum: alle Dinge der Szene in Ordnern, mit Suche, Mehrfachauswahl, Auge und Schloss.
+mod filter;
 mod model;
 mod row;
+mod words;
+
+pub use words::{Words, bright, describe};
 
 use crate::{
     action,
@@ -52,10 +56,13 @@ impl Panel for Tree {
         egui::Frame::new().inner_margin(egui::Margin { left: 6, right: 6, top: 6, bottom: 4 }).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.scope(|ui| {
-                    ui.set_width(ui.available_width() - 32.0);
-                    widgets::search(ui, &mut self.model.search, "Name, model, tag, kind …");
+                    ui.set_width(ui.available_width() - 92.0);
+                    widgets::search(ui, &mut self.model.search, "Name, model, tag, kind:light …");
                 });
+                ui.spacing_mut().item_spacing.x = 2.0;
+                filter::menu(ui, cx, &mut self.model.search);
                 self.sorting(ui);
+                self.folding(ui, cx);
             });
         });
         self.model.refresh(cx);
@@ -83,6 +90,19 @@ impl Tree {
             }
         });
         b.response.on_hover_text("How the outline is ordered");
+    }
+    /// Alles zuklappen. Ist schon alles zu, alles auf
+    fn folding(&mut self, ui: &mut Ui, cx: &mut Cx) {
+        let shut = self.model.all_shut();
+        let (icon, text) = if shut {
+            (icons::ARROWS_OUT_LINE_VERTICAL, "Unfold all folders")
+        } else {
+            (icons::ARROWS_IN_LINE_VERTICAL, "Fold all folders")
+        };
+        if widgets::tool(ui, true, false, crate::theme::icon(icon), text, 26.0).clicked() {
+            self.model.fold_all(!shut);
+            self.model.refresh(cx);
+        }
     }
     fn list(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let n = self.model.nodes.len();

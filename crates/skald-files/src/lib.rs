@@ -6,6 +6,7 @@ mod manifest;
 mod pack;
 mod packs;
 mod stream;
+mod workspace;
 mod write;
 
 #[cfg(test)]
@@ -16,6 +17,7 @@ pub use manifest::{MANIFEST, Manifest, PackId, own_pack, seal};
 pub use pack::Pack;
 pub use packs::{File, Packs};
 pub use stream::Stream;
+pub use workspace::{MARK, Workspace, children, games, is_game};
 pub use write::{Item, Writer, hash};
 
 use std::{
@@ -37,14 +39,6 @@ pub fn mount(p: Packs) -> anyhow::Result<()> {
 fn inside(p: &Path) -> Option<(&'static Packs, String)> {
     let k = PACKS.get()?;
     Some((k, k.name(p)?))
-}
-/// Ort für eine Datei, die gerade entsteht: Erst daneben schreiben, dann umbenennen, so sieht niemand eine halbe.
-/// Jeder Schreiber bekommt einen eigenen, denn zwei Szenen bereiten manchmal gleichzeitig dasselbe auf.
-pub fn beside(p: &Path) -> PathBuf {
-    static NR: AtomicU32 = AtomicU32::new(0);
-    let mut n = p.as_os_str().to_owned();
-    n.push(format!(".{}-{}.tmp", std::process::id(), NR.fetch_add(1, Ordering::Relaxed)));
-    n.into()
 }
 fn missing(p: &Path) -> Error {
     Error::new(ErrorKind::NotFound, format!("{} is missing", p.display()))
@@ -105,6 +99,12 @@ pub fn exists(p: impl AsRef<Path>) -> bool {
         Some((k, n)) => k.get(&n).is_some(),
         None => p.is_file(),
     }
+}
+/// Name neben dieser Datei, den sonst niemand benutzt: erst dorthin schreiben, dann umbenennen. Mit einem festen Namen
+/// nähmen zwei Spiele, die zugleich dasselbe aufbereiten, einander die Datei weg.
+pub fn beside(p: impl AsRef<Path>) -> PathBuf {
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    p.as_ref().with_extension(format!("{}-{}.tmp", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))
 }
 /// Dateien direkt in diesem Ordner, sortiert. Leer, wenn es ihn nicht gibt.
 pub fn list(dir: impl AsRef<Path>) -> Vec<PathBuf> {

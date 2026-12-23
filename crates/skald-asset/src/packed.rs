@@ -2,6 +2,7 @@
 use anyhow::Result;
 use skald_files::Stream;
 use std::{
+    fs::File,
     io::{BufReader, Read, Write},
     path::Path,
 };
@@ -10,7 +11,7 @@ use std::{
 pub(crate) fn save(path: &Path, level: i32, head: &impl serde::Serialize, parts: &[&[u8]]) -> Result<()> {
     let head = serde_json::to_vec(head)?;
     let tmp = skald_files::beside(path);
-    let mut z = zstd::Encoder::new(std::fs::File::create(&tmp)?, level)?;
+    let mut z = zstd::Encoder::new(File::create(&tmp)?, level)?;
     z.multithread(4).ok();
     z.write_all(&(head.len() as u32).to_le_bytes())?;
     z.write_all(&head)?;

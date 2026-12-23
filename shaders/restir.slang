@@ -25,7 +25,8 @@ struct Surf {
     float3 nd; // Normale für gestreutes Licht: beim Auge die der Iris
     float a; // Rauheit²
     float matt, blank; // wie viel sie matt und spiegelnd zurückwirft
-    bool leaf, eye;
+    bool leaf, eye, paint;
+    float metal, base; // nur Lack: Anteil Metall und Rauheit² des Grundlacks
     uint channels;
 };
 /// Glanz der Lampe selbst: Glatte Flächen überlassen ihn dem Spiegelstrahl, der die Lampe scharf sieht
@@ -45,6 +46,11 @@ void lamp_on(Surf s, Light l, Ray2Lamp r, out float3 diff, out float3 spec) {
     if (nl <= 0) return;
     float3 h = normalize(s.v + r.dir);
     float nv = max(dot(s.n, s.v), .02);
+    if (s.paint) {
+        // Metall im Grundlack wirft weich gebündelt zurück statt nach überall
+        float ab = saturate(s.base + (l.kind <= L_SPOT ? l.radius / (2.5 * r.dist) : 0));
+        diff *= lerp(1, PI * d_ggx(saturate(dot(s.n, h)), ab) * v_smith(nv, nl, ab), s.metal);
+    }
     float aw = l.kind <= L_SPOT ? saturate(s.a + l.radius / (2.5 * r.dist)) : max(s.a, .01);
     // Auf dem nassen Auge zählt die Lampe selbst
     float share = s.eye ? 1 : sq(s.a / aw) * gloss_share(l, s.a);
@@ -76,6 +82,13 @@ Surf face_of(float3 p, float3 n, float3 v, float3 alb, float4 m) {
     s.blank = lum(env_brdf(lerp(float3(.04), alb, m.y), m.x, max(dot(n, v), .02)));
     s.leaf = abs(m.w - LEAF) < .02;
     s.eye = is_kind(m.w, K_EYE);
+    s.paint = is_kind(m.w, K_PAINT);
+    s.metal = m.y;
+    s.base = max(m.z * m.z, .02);
+    if (s.paint) {
+        s.matt = max(lum(alb), .08);
+        s.blank = lum(env_brdf(float3(.04), m.x, max(dot(n, v), .02)));
+    }
     s.nd = n;
     s.channels = 255;
     return s;

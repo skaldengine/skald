@@ -8,7 +8,9 @@ mod doctor;
 mod engine;
 mod hitch;
 mod keys;
+mod link;
 mod logger;
+mod net;
 mod session;
 mod views;
 mod window;
@@ -33,6 +35,8 @@ mod mcp;
 mod names;
 #[cfg(feature = "dev")]
 mod new;
+#[cfg(feature = "dev")]
+mod place;
 #[cfg(feature = "dev")]
 mod see;
 #[cfg(feature = "dev")]

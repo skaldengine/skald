@@ -1,0 +1,111 @@
+//! Aus einem ganzen Ding werden seine Stücke, erst einmal noch fest verbunden.
+use super::{Bind, Chip, Lump, Wreck, Wrecks, stuff_name};
+use crate::{
+    phys::{NewClump, Shells},
+    world::{Entity, World},
+};
+use glam::Vec3;
+use skald_asset::shatter::Shards;
+use std::{collections::BTreeMap, sync::Arc};
+
+/// Fällt nichts Schwereres an: kg je m³ gelten für volle Größe, ein kleineres Ding wiegt weniger
+fn volume(s: Vec3) -> f32 {
+    s.x * s.y * s.z
+}
+
+impl World {
+    /// Kann dieses Ding brechen?
+    pub fn breakable(&self, id: u32) -> Option<&Arc<Shards>> {
+        let e = self.get(id)?;
+        if !e.breaks || e.char.is_some() { None } else { self.wrecks.kinds.get(&e.model) }
+    }
+    /// Ding in seine Stücke zerlegen, die noch zusammenhalten. Schäden aus früheren Schlägen bleiben.
+    pub(super) fn take_apart(&mut self, id: u32) -> bool {
+        if self.wrecks.list.contains_key(&id) {
+            return true;
+        }
+        let Some(shards) = self.breakable(id).cloned() else { return false };
+        let dt = self.dt.max(1e-3);
+        self.touch(id);
+        let i = self.index(id).unwrap();
+        let motion = self.phys.motion(id);
+        let e = &mut self.entities[i];
+        let loose = e.attach.is_some() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
+        let vel = motion.map_or((e.pos - e.prev.w_axis.truncate()) / dt, |m| m.0).clamp_length_max(20.0);
+        let spin = motion.map_or(Vec3::ZERO, |m| m.1);
+        let kind = e.body.as_ref().map(|b| b.desc.material.clone()).filter(|m| !m.is_empty());
+        let kind = kind.unwrap_or_else(|| stuff_name(shards.kind).into());
+        // Ein loses Ding wiegt so viel, wie in der Szene steht
+        let real: f32 = shards.pieces.iter().map(|p| p.volume).sum::<f32>() * shards.density * volume(e.scale);
+        let share = e.body.as_ref().filter(|b| b.mass > 0.0).map_or(1.0, |b| b.mass / real.max(1e-4));
+        let (at, scale) = ((e.pos, e.rot), e.scale);
+        e.attach = None;
+        if let Some(b) = &mut e.body {
+            b.on = false;
+        }
+        let hung = self.phys.unhang(id);
+        self.phys.remove(id);
+        let kind = self.phys.rules.kind(&kind);
+        let chips: Vec<_> = (0u32..)
+            .zip(&shards.pieces)
+            .map(|(k, p)| (k, p.mid * scale, (p.volume * shards.density * volume(scale) * share).max(0.002)))
+            .collect();
+        let shells = self.wrecks.shells[&self.entities[i].model].clone();
+        let new = NewClump { id, at, vel, spin, fixed: !loose, chips: &chips, shells: &shells, scale, kind };
+        let (body, own) = self.phys.add_clump(&new);
+        let mids: Vec<_> = own.iter().copied().zip(chips.iter().map(|c| c.1)).collect();
+        self.phys.hang(hung, body, &mids);
+        let anchor = |k: usize| !loose && shards.pieces[k].low <= shards.anchor;
+        let chips: Vec<Chip> = own
+            .into_iter()
+            .zip(&chips)
+            .enumerate()
+            .map(|(k, (body, c))| Chip { body, lump: 0, mass: c.2, anchor: anchor(k) })
+            .collect();
+        let hurt = self.wrecks.dents.remove(&id).unwrap_or_default();
+        let bonds = 0..shards.bonds.len();
+        let bonds = bonds.map(|k| Bind { of: k as u32, hurt: hurt.get(k).copied().unwrap_or(0.0) }).collect();
+        let lump = Lump {
+            body,
+            fixed: !loose,
+            at,
+            prev: at,
+            count: chips.len() as u32,
+            calm: 0.0,
+            fade: 0.0,
+            born: self.time,
+            wait: f32::MAX,
+            dead: false,
+        };
+        let model = self.entities[i].model.clone();
+        let lift = vec![0.0; chips.len()];
+        let w = Wreck { shards, model, scale, chips, bonds, clumps: vec![lump], kind, busy: 0, slick: 0.0, lift };
+        self.wrecks.list.insert(id, w);
+        true
+    }
+    /// Trümmer eines Dings wegräumen
+    pub(in crate::world) fn clear_wreck(&mut self, id: u32) {
+        self.wrecks.dents.remove(&id);
+        if let Some(w) = self.wrecks.list.remove(&id) {
+            w.clumps.iter().filter(|l| !l.dead).for_each(|l| self.phys.drop_clump(l.body));
+        }
+    }
+    /// Zerbrochenes wieder ganz machen
+    pub fn mend(&mut self, id: u32) {
+        if self.wrecks.list.contains_key(&id) {
+            self.clear_wreck(id);
+            let _ = self.collider(id, true);
+        }
+        self.wrecks.dents.remove(&id);
+    }
+}
+impl Wrecks {
+    pub fn new(kinds: BTreeMap<String, Arc<Shards>>) -> Self {
+        let shells = kinds.iter().map(|(n, s)| (n.clone(), Arc::new(Shells::new(s)))).collect();
+        Self { kinds, shells, ..Default::default() }
+    }
+    /// Zeigt dieses Ding schon seine Stücke?
+    pub fn of(&self, e: &Entity) -> Option<&Wreck> {
+        if self.list.is_empty() { None } else { self.list.get(&e.id) }
+    }
+}

@@ -2,10 +2,11 @@
 mod colors;
 mod fonts;
 pub mod icons;
+pub mod logo;
 pub mod widgets;
 
 pub use colors::*;
-pub use fonts::{icon, small, solid, strong};
+pub use fonts::{bold, icon, small, solid, strong};
 
 use egui::{CornerRadius, Margin, Shadow, Stroke, Style, TextStyle, Visuals, style::WidgetVisuals, vec2};
 

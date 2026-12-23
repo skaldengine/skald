@@ -18,6 +18,8 @@ use skald_gpu::TlasInstance;
 pub const MAX_RAYS: usize = 65_536;
 /// Durchbrochene Blätter prüft der Strahl nur bis hierhin genau
 const EXACT: f32 = 14.0;
+/// Ab diesem Fehler in Metern gilt ein Netz als Landschaft
+const COARSE: f32 = 0.4;
 
 /// Einträge der Raytracing-Welt für alle Dinge
 pub fn things(
@@ -138,10 +140,11 @@ impl Finder {
             }
             table[row as usize].rays = r.data.addr;
             let mut x = o.x;
-            if o.flags & I_TERRAIN != 0 {
-                // Das Strahlennetz des Geländes ist gröber als das sichtbare. Um den größten Fehler abgesenkt, ragt es
-                // nirgends heraus und wirft keine falschen Schattenflecken in Mulden.
-                x.w_axis.y -= m.model.as_ref().map_or(0.0, |m| error_of(m, *p));
+            // Das Strahlennetz des Geländes ist gröber als das sichtbare. Um den größten Fehler abgesenkt, ragt es
+            // nirgends heraus und wirft keine falschen Schattenflecken in Mulden. Berge in der Ferne ebenso.
+            let error = m.model.as_ref().map_or(0.0, |m| error_of(m, *p));
+            if o.flags & I_TERRAIN != 0 || error > COARSE {
+                x.w_axis.y -= error;
             }
             out.push(TlasInstance::new(bytemuck::cast(rows(&x)), row, mask, r.blas.addr, far));
         }
