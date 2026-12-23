@@ -101,7 +101,7 @@ pub fn call(root: &Path, game: &str, name: &str, args: Map<String, Value>) -> Va
             e.extend(tools::long_files(root, game)?);
             Ok(json!(e.join("\n")))
         }),
-        "test" => tools::test(root, game, text("bot"))
+        "test" => tools::test(root, game, text("bot"), tools::side_by_side::usual())
             .map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
         "scene" => tools::scene::call(root, game, args),
         _ => dev::ensure(root, game).and_then(|_| dev::ask(root, name, args)),
