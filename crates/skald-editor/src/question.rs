@@ -79,6 +79,8 @@ impl Editor {
         }
         let title = if then == Ask::Quit { "Save before quitting?" } else { "Save before this project closes?" };
         self.projects.going = Some(then);
+        // Mit Alt+F4 mitten im Spiel: Die Maus gehört jetzt der Frage
+        self.play.captured = false;
         self.question = Some(Question {
             title: title.into(),
             text: self.unsaved_text(),
