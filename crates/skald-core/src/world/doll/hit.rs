@@ -104,8 +104,9 @@ impl World {
         }
         let (d, area) = (c.desc.hit, if c.anim.rig.human() { c.anim.struck(at) } else { Area::Chest });
         let speed = impulse.length() / (c.desc.weight * weight).max(1e-3);
+        let hangs = c.travel.as_ref().is_some_and(|t| t.attached());
         let stand = match () {
-            _ if c.mount.is_some() || c.travel.is_some() => Footing::Held,
+            _ if c.mount.is_some() || hangs => Footing::Held,
             _ if !c.grounded => Footing::Air,
             _ if c.anim.kneels() => Footing::Knee,
             _ => Footing::Feet,
