@@ -66,6 +66,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("mist", "size", "Mist", Step(0.05, " m")),
     ("mist", "density", "Mist", Log(0.0, 2.0, "")),
     ("mist", "rise", "Mist", Range(-2.0, 4.0, " m/s")),
+    ("water", "path", "Water", Auto),
     ("water", "pos", "Water", Step(0.01, " m")),
     ("water", "size", "Water", Step(0.1, " m")),
     ("water", "color", "Water", Color),

@@ -61,16 +61,17 @@ impl Project {
     fn divide(&mut self, file: &str, dir: &str, main: bool, max: usize) -> Result<()> {
         let soil = self.soil(file);
         let blocks = self.files[file].blocks.clone();
-        let sections = blocks.iter().any(|b| !b.is_thing() && heading(b).is_some());
+        let sections = blocks.iter().any(|b| heading(b).is_some() && !head(b, main));
         let (mut stay, mut out): (Vec<Arc<Block>>, BTreeMap<String, Vec<Arc<Block>>>) = Default::default();
         let mut part: Target = None;
         for b in &blocks {
-            if let Some(h) = heading(b).filter(|_| !b.is_thing()) {
+            if let Some((short, full)) = heading(b).filter(|_| !head(b, main)) {
                 // „Arena“ und „Arena: Bewuchs“ sind zwei Abschnitte
-                let h = if out.contains_key(&h.0) { h.1 } else { h.0 };
-                out.entry(h.clone()).or_default().push(b.clone());
-                part = Some(h);
-                continue;
+                part = Some(if out.contains_key(&short) { full } else { short });
+                if !b.is_thing() {
+                    out.entry(part.clone().unwrap()).or_default().push(b.clone());
+                    continue;
+                }
             }
             let to = if head(b, main) { None } else { target(b, &soil, &part, sections) };
             match to {
@@ -92,7 +93,9 @@ impl Project {
         let mut parts: Vec<Vec<Arc<Block>>> = vec![vec![]];
         let mut n = 0;
         for b in all {
-            let lines = b.lines() - b.rows().map_or(0, |r| r.count());
+            // Die Leerzeile dahinter kommt erst beim Hineinlegen dazu
+            let gap = !b.to_text().ends_with("\n\n") as usize;
+            let lines = b.lines() + gap - b.rows().map_or(0, |r| r.count());
             if n + lines > max && n > 0 {
                 parts.push(vec![]);
                 n = 0;
@@ -100,8 +103,10 @@ impl Project {
             n += lines;
             parts.last_mut().unwrap().push(b);
         }
+        // Mit gleich vielen Stellen bleibt auch nach Namen sortiert die Reihenfolge
+        let wide = parts.len().to_string().len();
         for (i, all) in parts.into_iter().enumerate() {
-            let base = if i == 0 { format!("{dir}/{name}") } else { format!("{dir}/{name}_{}", i + 1) };
+            let base = if i == 0 { format!("{dir}/{name}") } else { format!("{dir}/{name}_{:0wide$}", i + 1) };
             let more = (2..).map(|n| format!("{base}_{n}.toml"));
             let free = |f: &String| !self.files.contains_key(f) && !self.game.join(f).exists();
             let file = std::iter::once(format!("{base}.toml")).chain(more).find(free).unwrap();
@@ -180,11 +185,9 @@ fn small_ones(out: &mut BTreeMap<String, Vec<Arc<Block>>>, soil: &[BTreeSet<Stri
 /// `# ---------- Mühle, Tor und Steg` → `muehle`, und falls es das schon gibt `muehle_tor_und_steg`
 fn heading(b: &Block) -> Option<(String, String)> {
     let t = b.to_text();
-    let l = t.lines().find(|l| l.starts_with('#'))?.trim_start_matches('#').trim_start();
     let line = |c: char| c == '-' || c == '=';
-    if !l.starts_with(line) {
-        return None;
-    }
+    let above = t.lines().take_while(|l| l.is_empty() || l.starts_with('#'));
+    let l = above.map(|l| l.trim_start_matches(['#', ' '])).find(|l| l.starts_with(line))?;
     let l = l.trim_matches(|c: char| line(c) || c.is_whitespace());
     let name = slug(l.split([':', ',', '.', '(']).next()?);
     (!name.is_empty()).then(|| (name, slug(l)))
@@ -223,7 +226,8 @@ impl Project {
                     .map(|v| v.0.clone())
                     .collect();
                 plain.iter().try_for_each(|n| p.unset(id, &crate::text::key(n)))?;
-                p.change(id, |b| b.tidy())?;
+                let last = p.files[file].blocks.last().is_some_and(|b| b.id == id);
+                p.change(id, |b| b.tidy(last))?;
             }
             Ok(())
         })

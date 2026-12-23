@@ -113,11 +113,18 @@ fn place(g: Group, id: ThingId) -> Result<Block> {
     if models.len() > 1 {
         c.push("model");
     }
-    c.extend(["x", "y", "z", "yaw"]);
+    c.extend(["x", "y", "z"]);
+    if !level || g.of.iter().any(|b| !zero(get(b, "rot", 0))) {
+        c.push("yaw");
+    }
     if !level {
         c.extend(["pitch", "roll"]);
     }
-    c.extend(if wide { &["scale_x", "scale_y", "scale_z"][..] } else { &["scale"] });
+    if wide {
+        c.extend(["scale_x", "scale_y", "scale_z"]);
+    } else if g.of.iter().any(|b| b.values().get("scale").is_some_and(|s| s.as_f64() != Some(1.0))) {
+        c.push("scale");
+    }
     let mut head = g.base;
     if models.len() == 1 && !model(&g.of[0]).is_empty() {
         head["model"] = json!(model(&g.of[0]));

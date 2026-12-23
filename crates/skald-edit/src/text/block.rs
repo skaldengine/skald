@@ -117,8 +117,8 @@ impl Block {
             if r.1.count() == 0 { r.1 = old } else { r.1.adopt(&old) }
         }
     }
-    /// Schlüssel in gewohnter Reihenfolge, eine Leerzeile dahinter. Mit Kommentaren dazwischen bleibt sie, wie sie ist.
-    pub fn tidy(&mut self) -> Result<()> {
+    /// Schlüssel in gewohnter Reihenfolge, eine Leerzeile dahinter, außer am Ende der Datei. Mit Kommentaren dazwischen bleibt sie, wie sie ist.
+    pub fn tidy(&mut self, last: bool) -> Result<()> {
         let mut doc: DocumentMut = self.text.parse().map_err(|e| anyhow!("{e}"))?;
         let above: String = self.text.lines().take(self.above()).map(|l| format!("{l}\n")).collect();
         if !self.text[above.len().min(self.text.len())..].contains('#')
@@ -128,7 +128,7 @@ impl Block {
         }
         let t = doc.to_string();
         let t = t.trim_matches('\n');
-        self.renew(&if t.is_empty() { String::new() } else { format!("{t}\n\n") });
+        self.renew(&if t.is_empty() { String::new() } else { format!("{t}{}", if last { "\n" } else { "\n\n" }) });
         Ok(())
     }
     pub fn adopt_rows(&mut self, old: &Block) {

@@ -38,7 +38,24 @@ Files that are missing in both places are named by `skald check`.
 
 A scene with ground of its own, a cave for instance, names it the same way: `height = "cave.hgt"`. `""` means flat ground at height 0.
 
-With [`load = "scene"`](#gametoml) a scene also names what only its script uses, above the first table: `preload = ["hero", "lantern", "cloth_red"]`. Each entry is a model, a character or a material. Without it, `world:spawn` reports what is missing, and `skald check` finds it before you do.
+With [`load = "scene"`](#gametoml) a scene also names what only its script uses, above the first table: `preload = ["hero", "lantern", "cloth_red"]`. Each entry is a model, a character, a [prefab](#prefab-a-group-of-things-as-one) or a material. Without it, `world:spawn` reports what is missing, and `skald check` finds it before you do.
+
+### A scene in several files
+
+A long scene is easier to work with in parts. Next to `scenes/<name>.toml` a folder `scenes/<name>/` may hold any number of further files, also in subfolders. All of them together are one scene:
+
+```
+scenes/gorge.toml              env, camera, script, height, preload, fire
+scenes/gorge/rocks.toml        things
+scenes/gorge/camp/tents.toml   things
+```
+
+- The main file comes first, then the folder in the order of the paths. A file in a folder is part of the scene, it needs no entry anywhere.
+- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[water]]`, `[[mist]]`, `[[zone]]`. Everything else belongs into the main file.
+- Names are unique in the whole scene. An error names the file and the line.
+- [`skald scene split`](cli.md#skald-scene) divides a long file for you. `skald check` gives a hint above 500 lines. The rows of a `[[place]]` do not count.
+
+Every thing may have two more keys that only bring order and change nothing in the world: `group = "camp/east"` is its folder in the scene tree, and things without a `name` of their own, like `[[light]]`, take one so that you can find them.
 
 ### `[env]`: light, weather, look
 
@@ -134,6 +151,71 @@ Ground is the highest surface under the feet that a step can reach: the terrain 
 - Snow tracks and dust appear on the terrain only.
 
 `offset` moves the collider relative to the entity and defaults to `[0, 0, 0]`. Without an offset it is centred on the entity's origin.
+
+### `[[place]]`: many things, one line each
+
+For anything that stands around more than twice. The table says what the things have in common, with the keys of `[[entity]]`, and every row places one of them:
+
+```toml
+[[place]]
+model = "rock"
+collider = { shape = "mesh" }
+tags = ["rock"]
+rows = """
+-9.2 0 48.7  108
+-7.6 0 13.3  96 0 4 1.2
+ 3.1 0.4 20  12          # beside the bridge
+"""
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `rows` | `""` | One thing per line, values separated by spaces. `#` starts a comment. |
+| `columns` | `"x y z yaw pitch roll scale variation"` | What the values mean. `x y z` are required. A row may leave out values at its end. |
+
+Further columns are `model`, `scale_x`, `scale_y`, `scale_z`, `snow` and `glow`. With `model` one table holds different models: `columns = "model x y z yaw"` and `rock2 4 0 1 90`. What a row does not say comes from the table. `variation` is between 0 and 1, moves the colour a little and is 0.5 without it.
+
+A row has no name and no character, use `[[entity]]` for those. Rows read more than ten times faster than entities: a hundred thousand of them take 0.05 s, and as long again to place.
+
+### `[[prefab]]`: a group of things as one
+
+`prefabs/<name>.toml` holds things around its own origin, written exactly as in a scene: entities with lights, fires and colliders, `[[place]]`, `[[light]]`, `[[scatter]]`, `[[water]]`, `[[mist]]` and other prefabs.
+
+```toml
+# prefabs/camp.toml
+[[entity]]
+name = "tent"
+model = "tent"
+collider = { shape = "mesh" }
+[[entity]]
+name = "lamp"
+model = "lamp"
+pos = [2, 0, 1]
+light = { pos = [0, 1.4, 0], power = 8 }
+```
+
+```toml
+# in a scene
+[[prefab]]
+prefab = "camp"
+name = "east"
+pos = [12, 0, -4]
+rot = [90, 0, 0]
+set.lamp.light.power = 3
+without = ["tent"]
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `prefab` | required | File in `prefabs/` |
+| `name` | `""` | Name of this instance. Its things are then called `east/tent`, `east/lamp`. Without it they keep their names, which then need not be unique. |
+| `pos`, `rot` | 0 | As for an entity |
+| `scale` | 1.0 | One number, also scales lights' positions, water and scatter |
+| `ground` | false | Count `pos.y` from the terrain below the origin, for everything in it together |
+| `set.<thing>.<key>` | | Change a value of one thing in this instance only. Everything else follows the prefab. |
+| `without` | `[]` | Leave out these things |
+
+Things in nested prefabs are reached the same way: `set.house.set.oven.glow = 2`. Scripts place prefabs with [`world:spawn`](scripting.md#world). A prefab that only a script uses has to be listed under `preload`.
 
 ### `[[light]]`
 

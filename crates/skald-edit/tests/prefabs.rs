@@ -46,7 +46,7 @@ fn a_selection_becomes_a_prefab_and_back() {
     let before = world(&g.assets(), "s");
     let ids: Vec<_> = p.things("scenes/s.toml").into_iter().skip(2).collect();
     let i = p.make_prefab(&ids, "hof", None).unwrap();
-    assert_eq!(p.get(i, "pos"), Some(json!([10.0, 1.0, 4.0])));
+    assert_eq!(p.get(i, "pos"), Some(json!([10, 1, 4])));
     p.save().unwrap();
     assert_eq!(world(&g.assets(), "s"), before);
     assert!(g.read("prefabs/hof.toml").contains("name = \"haus\"\nmodel = \"haus\"\nrot = [90, 0, 0]"));

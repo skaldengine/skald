@@ -1,5 +1,5 @@
 //! Ein laufendes Spiel: Welt, Skript und Aufzeichnung, Bild für Bild.
-use super::{Script, access::Shared};
+use super::{Script, access::Shared, code};
 use crate::{
     assets::{Assets, Needs},
     input::{Input, Replay},
@@ -57,6 +57,7 @@ impl Next {
             let _ = told.need.set(a.needs(Some(&s))?);
             let w = build(&a, &s, seed)?;
             let _ = told.water.set(w.water.clone());
+            code::warm(&a.game);
             Ok(w)
         };
         Ok(Self { scene, ahead, job: job.spawn(work)? })
@@ -158,8 +159,17 @@ impl Game {
             Some(s) => w.take_over(&mut self.world.borrow_mut(), s)?,
             None => self.mark = Mark { frame: self.replay.frames.len(), scene: g.scene.clone(), store },
         }
-        (self.world, self.script) = run(a, w).with_context(|| format!("scene '{}'", g.scene))?;
+        let new = run(a, w).with_context(|| format!("scene '{}'", g.scene))?;
+        let old = std::mem::replace(&mut self.world, new.0);
+        self.script = new.1;
+        discard(old);
         self.script.set_bot(a, self.bot.as_deref())
+    }
+}
+/// Eine große Welt abzuräumen dauert länger als ein Bild, das macht ein anderer Thread
+fn discard(w: Shared) {
+    if let Ok(w) = Rc::try_unwrap(w).map(RefCell::into_inner) {
+        let _ = std::thread::Builder::new().name("old scene".into()).spawn(move || drop(w));
     }
 }
 fn load(a: &Assets, scene: &str, store: Map<String, Value>, seed: u64) -> Result<(Shared, Script)> {
@@ -174,7 +184,9 @@ fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
 fn run(a: &Assets, w: World) -> Result<(Shared, Script)> {
     let file = w.scene.script.clone().unwrap_or_else(|| format!("scripts/{}.luau", w.scene_name));
     let w = Rc::new(RefCell::new(w));
-    let s = Script::new(a, &w, &file)?;
+    let s = Script::new(a, &w, &file);
+    code::forget();
+    let s = s?;
     // `start()` darf die Kamera anderswohin gesetzt haben
     w.borrow_mut().tend_zones(a, true)?;
     Ok((w, s))

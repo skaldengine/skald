@@ -59,7 +59,7 @@ impl Project {
             }
             let (path, f) = (self.game.join(&file), self.files.get_mut(&file).unwrap());
             let crlf = f.disk.as_ref().is_some_and(|d| d.crlf);
-            if f.is_blank() && file.matches('/').count() > 1 {
+            if f.is_gone() || f.is_blank() && file.matches('/').count() > 1 {
                 remove(&path)?;
                 f.disk = None;
             } else {

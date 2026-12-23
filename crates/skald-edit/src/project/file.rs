@@ -45,6 +45,10 @@ impl File {
     pub fn first_line(&self, i: usize) -> usize {
         self.blocks[..i].iter().map(|b| b.lines()).sum()
     }
+    /// Es gibt sie nicht mehr, nur auf der Platte vielleicht noch
+    pub fn is_gone(&self) -> bool {
+        self.blocks.is_empty()
+    }
     /// Nichts mehr darin, nicht einmal ein Kommentar
     pub fn is_blank(&self) -> bool {
         self.blocks.iter().all(|b| b.to_text().trim().is_empty())
