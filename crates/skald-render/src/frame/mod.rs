@@ -118,7 +118,7 @@ impl Renderer {
         let mut rays = rays::things(&mut self.res, &eye, things, &skins, &mut inst, now);
         self.fields.near.refresh(&self.res, v);
         rays::copies(&mut self.res, &eye, &mut self.fields.near, &mut inst, &mut rays, now);
-        self.passes.decals.record(cmd, &self.res, &v.decals);
+        self.passes.decals.record(cmd, &self.res, &v.decals)?;
         let fields = self.fields.list(cmd, &self.res, v);
         let mut rows = [inst.len() as u32, 0];
         let table = if fields.at == 0 {

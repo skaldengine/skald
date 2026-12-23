@@ -60,7 +60,7 @@ struct Old {
 Old recall(Frame* f, int2 px, float2 uv, float2 motion, float most) {
     Old o = {};
     float2 at = uv + motion, j = blue2(f, px, 17);
-    if (f->reset == 1 || any(at <= 0) || any(at >= 1)) return o;
+    if (f->reset != 0 || any(at <= 0) || any(at >= 1)) return o;
     float n = T2[pc.s->glow_old].SampleLevel(S_POINT, at, 0).a, w = 0;
     float r = lerp(7, 1.2, saturate(n / 12)), a0 = 6.2832 * j.x;
     [unroll] for (int k = 0; k < 5; k++) {
