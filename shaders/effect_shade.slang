@@ -3,6 +3,7 @@
 #pragma once
 #include "effect_types.slang"
 #include "math.slang"
+#include "noise.slang"
 
 /// Drei Gitter mit je 64³ Zellen von 0,25, 1 und 4 m. Sie liegen hinter den Listen, siehe frame/effects/mod.rs
 static const uint SIDE = 64, LEVELS = 3;

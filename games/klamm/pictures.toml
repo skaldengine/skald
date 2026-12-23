@@ -28,7 +28,7 @@ max_ms = 22
 name = "drache"
 scene = "klamm"
 at = 4.4
-eval = "hin(90); tu(data('werte/klamm').ereignis[3])"
+eval = "hin(90); tu(data('werte/klamm').ereignis[4])"
 limit = 2.5
 max_ms = 22
 

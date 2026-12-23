@@ -116,6 +116,8 @@ void march_clouds(Frame* f, float3 d, float tmax, Glow g, float j, int most, ino
             in_ = false;
         t += small;
     }
+    // Vorzeitig aufgehört heißt undurchsichtig: Durch den kleinsten Rest schiene noch die Sonnenscheibe
+    s.t = saturate((s.t - .012) / .988);
 }
 /// Alles zusammen, von vorn nach hinten
 Seen look_up(Frame* f, float3 d, float tmax, float j, int most) {

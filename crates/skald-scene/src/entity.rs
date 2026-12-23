@@ -1,0 +1,131 @@
+//! `[[entity]]`: ein Ding in der Szene, seine Größe und sein Festkörper.
+use super::{EffectRef, FireDesc, LightDesc, Origin};
+use crate::{BoatDesc, LadderDesc, RopeDesc};
+use glam::{EulerRot, Quat, Vec3};
+use serde::{Deserialize, Serialize};
+use std::{collections::BTreeMap, sync::Arc};
+
+/// Größe: eine Zahl oder drei.
+#[derive(Clone, Copy, Deserialize, Serialize, Debug)]
+#[serde(untagged)]
+pub enum Scale {
+    One(f32),
+    Each([f32; 3]),
+}
+impl Scale {
+    pub fn vec(self) -> Vec3 {
+        match self {
+            Scale::One(s) => Vec3::splat(s),
+            Scale::Each(s) => s.into(),
+        }
+    }
+}
+
+/// Festkörper: "box" (halbe Kanten), "capsule"/"cylinder" (Radius, halbe Höhe), "sphere" (Radius),
+/// "mesh" (die Dreiecke des Modells), "none"
+#[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ColliderDesc {
+    pub shape: String,
+    #[serde(default)]
+    pub size: Vec<f32>,
+    #[serde(default)]
+    pub offset: Vec3,
+}
+
+#[derive(Clone, Deserialize, Serialize, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct EntityDesc {
+    pub name: String,
+    pub model: String,
+    /// Figur aus `characters/<name>.toml`
+    pub character: Option<String>,
+    pub pos: Vec3,
+    /// Drehung in Grad: um y (Blickrichtung), x (nicken), z (rollen)
+    pub rot: [f32; 3],
+    pub scale: Scale,
+    /// true: pos.y zählt ab dem Boden
+    pub ground: bool,
+    /// Automatische Schneeauflage, -1 = Wert der Szene
+    pub snow: f32,
+    pub glow: f32,
+    pub tint: [f32; 4],
+    /// Andere Materialien nur für dieses Ding: `{ w_tunic = "tuch_rot" }`
+    pub paint: BTreeMap<String, String>,
+    pub visible: bool,
+    pub wind: bool,
+    /// Wirft Schatten und erscheint in Spiegelungen. Für kleinen Kram abschalten
+    pub rt: bool,
+    /// Ab dieser Entfernung in Metern unsichtbar, 0 = nie
+    pub far: f32,
+    pub collider: Option<ColliderDesc>,
+    /// Bewegliche Masse in kg, 0 = fest
+    pub mass: f32,
+    /// Schwimmt und lässt sich steuern, `collider` ist dann das Deck
+    pub boat: Option<BoatDesc>,
+    pub tags: Vec<String>,
+    pub light: Option<LightDesc>,
+    /// Lichtkanäle 1 bis 8, auf die es hört
+    pub channels: Vec<u8>,
+    /// Feuer, das am Ding hängt, pos relativ zu ihm
+    pub fire: Option<FireDesc>,
+    /// Effekt aus `effects/`, der am Ding hängt
+    pub effect: Option<EffectRef>,
+    /// Zeile im Text, `None` für Dinge aus Skripten
+    #[serde(skip)]
+    pub origin: Option<Arc<Origin>>,
+    /// true: Figuren klettern frei daran. false: sie halten sich nirgends daran fest
+    pub climb: Option<bool>,
+    pub ladder: Option<LadderDesc>,
+    pub rope: Option<RopeDesc>,
+    /// Für `world:spawn`: gehört zum Spielstand. Was in der Szene steht, merkt sich die Engine ohnehin
+    pub save: bool,
+}
+impl Default for EntityDesc {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            model: String::new(),
+            character: None,
+            pos: Vec3::ZERO,
+            rot: [0.0; 3],
+            scale: Scale::One(1.0),
+            ground: false,
+            snow: -1.0,
+            glow: 0.0,
+            tint: [1.0, 1.0, 1.0, 0.0],
+            paint: BTreeMap::new(),
+            visible: true,
+            wind: false,
+            rt: true,
+            far: 0.0,
+            collider: None,
+            mass: 0.0,
+            boat: None,
+            tags: vec![],
+            light: None,
+            channels: vec![1],
+            fire: None,
+            effect: None,
+            origin: None,
+            climb: None,
+            ladder: None,
+            rope: None,
+            save: false,
+        }
+    }
+}
+impl EntityDesc {
+    pub fn quat(&self) -> Quat {
+        quat_deg(self.rot)
+    }
+    /// Ein Name, den es nur einmal geben darf. Teile eines Prefabs, das selbst keinen Namen hat, dürfen sich
+    /// wiederholen: Sonst ließe es sich nur einmal hinstellen.
+    pub fn has_own_name(&self) -> bool {
+        let part = self.origin.as_ref().is_some_and(|o| o.within.is_some());
+        !self.name.is_empty() && (!part || self.name.contains('/'))
+    }
+}
+pub fn quat_deg(r: [f32; 3]) -> Quat {
+    Quat::from_euler(EulerRot::YXZ, r[0].to_radians(), r[1].to_radians(), r[2].to_radians())
+}
