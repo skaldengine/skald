@@ -127,8 +127,11 @@ impl Mixer {
                 Msg::Stop(id, t) => self.with(id, |v| v.stop(t)),
                 Msg::Buses(d) => self.rebuild(d),
                 Msg::Bus(i, s) => {
-                    if let Some(b) = self.buses.get_mut(i) {
-                        b.goal = s;
+                    if let Some(b) = self.buses.get_mut(i)
+                        && s.gain.is_finite()
+                    {
+                        // Das Verhältnis zu 0 Hz gibt es nicht, und der Bus bliebe für immer dumpf
+                        b.goal = BusSet { cutoff: s.cutoff.max(10.0), ..s };
                     }
                 }
                 Msg::Space(s) => self.space.set(&s),
@@ -264,6 +267,27 @@ mod tests {
         let mut out = vec![0.0; BLOCK * 2 * 4];
         m.render(&mut out, 2);
         out
+    }
+    #[test]
+    fn senseless_values_do_not_stay_in_the_mixer() {
+        let ((mut tx, rx), (back, _keep)) = (RingBuffer::new(8), RingBuffer::new(8));
+        let mut m = Mixer::new(Speakers::Stereo, rx, back);
+        let clip = Arc::new(Pcm { channels: 1, data: vec![12000; 48000] });
+        let mut play = |id, pitch| {
+            let feed = Feed::Pcm { clip: clip.clone(), at: 0, looped: true };
+            let v = Voice::new(id, SPACE, feed, true, Params { pitch, ..Default::default() }, 0.0, 0.0, false);
+            assert!(tx.push(Msg::Start(Box::new(v))).is_ok());
+            assert!(tx.push(Msg::Bus(SPACE, BusSet { gain: 1.0, cutoff: 0.0 })).is_ok());
+            assert!(tx.push(Msg::Set(id, Params { gain: f32::NAN, ..Default::default() })).is_ok());
+            let mut out = vec![0.0; 9600];
+            m.render(&mut out, 2);
+            assert!(tx.push(Msg::Bus(SPACE, BusSet::default())).is_ok());
+            m.render(&mut out, 2);
+            m.render(&mut out, 2);
+            out[9000..].iter().map(|x| x.abs()).sum::<f32>() / 600.0
+        };
+        assert_eq!(play(1, f32::NAN), 0.0);
+        assert!(play(2, 1.0) > 0.1);
     }
     #[test]
     fn a_sound_reaches_the_far_ear_to_its_last_bit() {
