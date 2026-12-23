@@ -135,6 +135,9 @@ enum Cmd {
         /// Take the pictures and measure the cost on this computer, into cache/recipes/
         #[arg(long)]
         measure: bool,
+        /// Write a shader of the list into shaders/ of the game, for example 'skald recipe hologram --save'
+        #[arg(long, requires = "topic", conflicts_with = "measure")]
+        save: bool,
     },
     /// Whole games to look at, how large they are and where to get them
     Example,
@@ -179,7 +182,7 @@ pub fn run() -> Result<()> {
     }
     let named = c.game.as_deref();
     match &c.cmd {
-        Cmd::Recipe { topic, measure: false } => {
+        Cmd::Recipe { topic, measure: false, save: false } => {
             print!("{}", tools::recipe::recipe(&home, topic.as_deref())?);
             return Ok(());
         }
@@ -193,7 +196,7 @@ pub fn run() -> Result<()> {
             print!("{}", tools::example(&home)?);
             return Ok(());
         }
-        Cmd::Recipe { topic, .. } => return tools::recipe::measure(&home, topic.as_deref()),
+        Cmd::Recipe { topic, measure: true, .. } => return tools::recipe::measure(&home, topic.as_deref()),
         Cmd::Doctor(o) if !o.report && o.shoot.is_none() => {
             return doctor::run(&place::Place::or_none(home, &at, named), "", c.validate, o);
         }
@@ -283,7 +286,11 @@ pub fn run() -> Result<()> {
         Cmd::Net(c) => net::run(&root, game, c),
         // Kamen oben schon dran
         Cmd::New { .. } | Cmd::Live(_) | Cmd::Docs { .. } | Cmd::Pack(_) | Cmd::Directory(_) => Ok(()),
-        Cmd::Recipe { .. } | Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) => Ok(()),
+        Cmd::Recipe { topic, .. } => {
+            print!("{}", tools::recipe::save(&root, game, &topic.unwrap_or_default())?);
+            Ok(())
+        }
+        Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(&root, game, &o),
         Cmd::Lips { name } => tools::lips(&root, game, &name),
         Cmd::Mcp => mcp::serve(&root, game),

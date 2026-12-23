@@ -13,6 +13,7 @@ struct Point {
     float3 local; // Ort im Modell, in Ruhe
     float3 normal; // Normale des Netzes in der Welt
     float3 view; // Richtung zum Auge, oder dorthin, woher ein Strahl kam
+    float3 eye; // Ort der Kamera, auch wenn ein Strahl hierher sieht
     float2 uv;
     float4 color; // Farbe der Ecken
     float distance; // zur Kamera, in Metern
@@ -186,6 +187,7 @@ own::Point own_begin(Frame* f, Instance* i, float3 world) {
     p.world = world;
     p.view = normalize(f->cam - world);
     p.distance = length(f->cam - world);
+    p.eye = f->cam;
     p.time = f->time;
     p.seed = i->variation;
     p.size = i->scale;

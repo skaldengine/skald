@@ -95,7 +95,7 @@ fn check(any: impl Fn(fn(Does) -> bool) -> bool) -> String {
                 c.first = false;\n    c.number = 0;\n    c.time = c.dt = 0;\n    c.was.data = pc.f->grids;\n    \
                 c.was.wrap = true;\n    m += own_cell_of(pc.f, id.x, id.y, c).rgb;\n";
     let screen = "    own::Pixel q;\n    q.f = pc.f;\n    q.id = int2(id.xy);\n    q.uv = q.size = q.texel = p.world.xy;\n    \
-                  q.color = q.world = q.view = p.world;\n    q.distance = q.white = q.time = 1;\n    q.sky = false;\n    \
+                  q.color = q.world = q.view = q.eye = p.world;\n    q.distance = q.white = q.time = 1;\n    q.sky = false;\n    \
                   q.image = q.depth = q.normals = 0;\n    m += own_screen_of(pc.f, id.x, id.y, q);\n";
     let cell = if any(|d| d.cell) { cell } else { "" };
     let screen = if any(|d| d.screen) { screen } else { "" };
