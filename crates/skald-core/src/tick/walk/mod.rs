@@ -118,7 +118,7 @@ impl World {
         }
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
-        let d = c.want - c.vel;
+        let d = c.wish() - c.vel;
         c.reel = (c.reel - dt).max(0.0);
         c.vel += d.clamp_length_max(c.grip() * dt);
         let mv = others.way(e, root, dt);

@@ -51,7 +51,7 @@ pub use calls::{Call, Calls};
 pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
 pub use cost::FigureCost;
 pub use decals::Thrown;
-pub use doll::{Doll, FallDesc, Fate};
+pub use doll::{Doll, FallDesc, Fate, HitDesc, Reaction};
 pub use drape::Cloths;
 pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};

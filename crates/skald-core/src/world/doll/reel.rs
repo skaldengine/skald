@@ -36,6 +36,10 @@ impl World {
     }
 }
 impl Char {
+    /// Wohin sie gerade wirklich will: Auf einem Knie geht niemand weiter
+    pub fn wish(&self) -> Vec3 {
+        if self.anim.kneels() { Vec3::ZERO } else { self.want }
+    }
     /// Wie schnell sie ihre Geschwindigkeit ändern kann, m/s². Wer taumelt, hat kaum Halt
     pub fn grip(&self) -> f32 {
         self.accel * (1.0 - 0.85 * (self.reel / 0.25).min(1.0))
