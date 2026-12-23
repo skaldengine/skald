@@ -139,6 +139,7 @@ impl World {
             ghost: 0.0,
             sent: (pos, rot, Vec3::ZERO, Vec3::ZERO),
             since_crash: 1.0,
+            aground: 0.0,
             bang: 0.0,
             noise: Noise::default(),
             ruts: [glam::Vec2::NAN; 4],

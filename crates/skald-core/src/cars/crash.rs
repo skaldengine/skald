@@ -2,12 +2,35 @@
 use super::{Garage, Vehicle, tick::SOFT};
 use crate::{
     fx::FxDesc,
+    phys::Crash,
     world::{Event, World, is_plant},
 };
 use glam::Vec3;
 use skald_drive::desc::Side;
 
+/// So lange liegt es auf etwas Losem, bis es darüber rutscht, s, und so schwer darf das sein, gemessen am Auto
+const AGROUND: (f32, f32) = (1.0, 0.3);
+
 impl Vehicle {
+    /// Räder spüren nur Festes. Liegt es mit dem Bauch auf einem abgerissenen Teil oder einem umgefahrenen Stamm, drehen
+    /// sie in der Luft, und von allein käme es nie weg. Will es fort, gibt das Ding nach einer Sekunde nach
+    fn slide_off(&mut self, w: &mut World, all: &[Crash], cars: &[u32]) {
+        let p = &self.car.pedals;
+        let tries = !self.held && p.throttle.max(p.brake) > 0.2 && self.car.speed().abs() < 1.5;
+        let hangs = self.car.out.wheels.iter().filter(|o| !o.touching).count() >= 2;
+        let under = |c: &&Crash| c.normal.y > 0.5 && !cars.contains(&c.with);
+        if !tries || !hangs || !all.iter().any(|c| under(&c)) {
+            // Es schaukelt darauf: Ein Augenblick ohne Berührung zählt noch nicht als frei
+            self.aground = (self.aground - w.dt * 0.25).max(0.0);
+            return;
+        }
+        self.aground += w.dt;
+        if self.aground > AGROUND.0 {
+            self.aground = 0.0;
+            let most = self.make.desc.mass * AGROUND.1;
+            all.iter().filter(under).for_each(|c| w.phys.let_cars_over(c.with, most));
+        }
+    }
     /// Ein Stoß ändert Tempo und Drehung. Mit Hilfen kippt er den Wagen weniger: Rennen enden selten auf dem Dach
     pub(super) fn knock(&mut self, dv: Vec3, dw: Vec3, help: f32) {
         let up = self.car.s.rot * Vec3::Y;
@@ -19,7 +42,7 @@ impl Vehicle {
 impl Garage {
     pub(super) fn crashes(&mut self, w: &mut World) {
         let ids: Vec<u32> = self.cars.keys().copied().collect();
-        for id in ids {
+        for &id in &ids {
             let dice = (self.dice() % 1000) as f32 / 1000.0;
             let Some(v) = self.cars.get_mut(&id) else { continue };
             v.since_crash += w.dt;
@@ -31,6 +54,7 @@ impl Garage {
             let (_, _, was, turned) = v.sent;
             let (dv, dw) = (vel - was, spin - turned);
             let mut all = w.phys.crashes(id);
+            v.slide_off(w, &all, &ids);
             let mut lost = 0.0;
             if !all.is_empty() || dv.length_squared() >= 1e-6 {
                 // Ein dünner Baum bricht und nimmt nur so viel Schwung mit, wie sein Stamm hielt

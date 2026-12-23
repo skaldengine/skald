@@ -113,3 +113,21 @@ fn a_replay_shows_what_was_and_puts_everything_back() {
     run(&mut g, &a, 60);
     assert!(get(&mut g, "return total()") > total + 5.0, "the race goes on");
 }
+
+/// Der Bug, den der Wagen davor verlor, liegt unter dem Boden: Die Räder hängen in der Luft, und doch fährt es weiter
+#[test]
+fn a_car_on_top_of_a_lost_part_gets_away() {
+    let script = r#"
+        local gt = world:spawn({ name = "gt", car = "gt", pos = v3(0, 0.3, 0) })
+        function tick() gt.car.throttle = 0.6 end
+        function far() return vector.magnitude(gt.pos) end
+    "#;
+    let part = "\n[[entity]]\nname = \"nose\"\npos = [0, 0.03, 0]\nmass = 11\n\
+                collider = { shape = \"box\", size = [0.85, 0.22, 0.28], offset = [0, 0.22, 0] }";
+    let scene = format!("{SCENE}{part}");
+    let a = game("bug", &[("scenes/s.toml", &scene), ("scripts/s.luau", script), ("tracks/ring.toml", RING)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 60 * 6);
+    let far: f32 = g.eval("return far()").unwrap().parse().unwrap();
+    assert!(far > 15.0, "{far}");
+}

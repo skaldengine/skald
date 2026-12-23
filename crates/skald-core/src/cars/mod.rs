@@ -84,6 +84,8 @@ pub struct Vehicle {
     /// Vor dem Schritt der Engine: Ort, Drehung und Tempo, das sie bekommen hat
     sent: (Vec3, glam::Quat, Vec3, Vec3),
     since_crash: f32,
+    /// So lange schon liegt es mit dem Bauch auf etwas Losem und kommt nicht weg, s
+    aground: f32,
     /// Letzter Aufprall, für Rütteln und Klang
     pub bang: f32,
     noise: noise::Noise,
