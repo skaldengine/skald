@@ -144,7 +144,7 @@ end
 on_tick(function()
     if not S.floor then return end
     for _, p in who.all() do
-        if p.e.pos.y < S.floor and not p.dead then health.kill(p.e, nil, "fall") end
+        if p.e.alive and p.e.pos.y < S.floor and not p.dead then health.kill(p.e, nil, "fall") end
     end
 end, -55)
 
