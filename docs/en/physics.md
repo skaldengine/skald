@@ -95,7 +95,7 @@ There are two kinds of things on wheels:
 
 Rule of thumb: if somebody sits at a steering wheel, take a car. If it only has to roll, take a vehicle. Both can stand in one scene and bump into each other.
 
-`[[vehicle]]` puts a loose entity on sprung wheels. Every wheel is a ray with a spring and tyre friction. If the body breaks, the wheels roll away.
+`[[vehicle]]` puts a loose entity on sprung wheels. Every wheel is a ray with a spring and tyre friction. If the body breaks, the wheels roll away. If a script removes it, they go with it.
 
 ```toml
 [[vehicle]]
