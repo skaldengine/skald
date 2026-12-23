@@ -1,10 +1,10 @@
 //! Körper in 2D: Läufer, Festes, Loses und Auslöser. Erst zieht um, was fest ist, dann gehen die Läufer, dann fällt
-//! das Lose, zuletzt melden die Auslöser, wer hineinging.
+//! das Lose, zuletzt melden die Auslöser, wer hineinging. Wer sich überdeckt, findet `meet.rs`.
 use super::Plane;
 use crate::world::{Entity, Event, World};
 use anyhow::{Context, Result};
 use glam::{Quat, Vec2};
-use skald_scene::flat2d::{BodyDesc, BodyKind, BodyShape, JointDesc, Mover, solid::Solid};
+use skald_scene::flat2d::{BodyDesc, BodyKind, JointDesc, Mover, solid::Solid};
 use std::collections::BTreeSet;
 
 #[derive(Clone)]
@@ -16,7 +16,7 @@ pub struct Body2 {
     /// Anteil unter Wasser
     pub wet: f32,
     /// Wer gerade in diesem Auslöser steht
-    inside: BTreeSet<u32>,
+    pub(super) inside: BTreeSet<u32>,
     /// Wo er zuletzt stand. Ist er woanders, hat ihn ein Skript versetzt
     last: (Vec2, f32),
 }
@@ -152,34 +152,6 @@ impl World {
             }
         }
     }
-    /// Läufer, die sich überdecken, weichen einander weich aus
-    fn apart(&mut self, p: &Plane) {
-        let of =
-            |e: &Entity| Some(e.body2.as_ref().filter(|b| b.on && b.mover.is_some())?.desc.apart).filter(|a| *a > 0.0);
-        let all: Vec<usize> = (0..self.entities.len()).filter(|i| of(&self.entities[*i]).is_some()).collect();
-        for (n, i) in all.iter().enumerate() {
-            for j in &all[n + 1..] {
-                let (a, b) = (&self.entities[*i], &self.entities[*j]);
-                let ((a0, a1), (b0, b1)) = (a.box2().unwrap(), b.box2().unwrap());
-                let over = (a1.min(b1) - a0.max(b0)).max(Vec2::ZERO);
-                if over.x <= 0.0 || over.y <= 0.0 {
-                    continue;
-                }
-                let k = of(a).unwrap().min(of(b).unwrap()) * 0.5;
-                let d = ((a0 + a1) - (b0 + b1)) * 0.5;
-                let free = p.desc.canvas.gravity == 0.0;
-                let dir = if free { d.normalize_or(Vec2::X) } else { Vec2::X * if d.x < 0.0 { -1.0 } else { 1.0 } };
-                let push = dir * if free { over.min_element() } else { over.x } * k * 0.5;
-                for (t, by) in [(*i, push), (*j, -push)] {
-                    let e = &mut self.entities[t];
-                    let (lo, hi) = e.box2().unwrap();
-                    if p.stage.solids.hit(lo + by, hi + by, e.id).is_none() {
-                        e.pos += by.extend(0.0);
-                    }
-                }
-            }
-        }
-    }
     /// Lose Körper fallen. Alles andere ist für sie eine Wand
     fn fall2(&mut self, p: &mut Plane, dt: f32) {
         for e in &mut self.entities {
@@ -201,37 +173,6 @@ impl World {
             }
         });
     }
-    /// Wer steht jetzt in einem Auslöser? Beim Hineingehen `touch`, beim Hinausgehen `leave`
-    fn triggers(&mut self) {
-        let on = |e: &&Entity| e.body2.as_ref().is_some_and(|b| b.on);
-        let mut news = vec![];
-        let all: Vec<&Entity> = self.entities.iter().filter(on).collect();
-        let runs = |e: &&Entity| e.body2.as_ref().is_some_and(|b| b.mover.is_some());
-        let movers: Vec<&Entity> = all.iter().copied().filter(runs).collect();
-        for t in all.iter().copied() {
-            let b = t.body2.as_ref().unwrap();
-            if b.desc.kind != BodyKind::Trigger {
-                continue;
-            }
-            // Ohne Wunsch zählen nur Läufer, und davon gibt es wenige
-            let any = b.desc.only.is_empty();
-            let who = if any { &movers } else { &all };
-            let fits = |e: &&Entity| e.id != t.id && (any || e.tags.contains(&b.desc.only)) && overlap(t, e);
-            let now: BTreeSet<u32> = who.iter().copied().filter(fits).map(|e| e.id).collect();
-            if now != b.inside {
-                news.push((t.id, now));
-            }
-        }
-        for (id, now) in news {
-            let Some(e) = self.get_mut(id) else { continue };
-            let (pos, b) = (e.pos, e.body2.as_mut().unwrap());
-            let old = std::mem::replace(&mut b.inside, now.clone());
-            let mut tell =
-                |kind, by| self.events.push(Event::Note { kind, who: id, by, pos, name: String::new(), value: 0.0 });
-            now.difference(&old).for_each(|by| tell("touch", *by));
-            old.difference(&now).for_each(|by| tell("leave", *by));
-        }
-    }
     /// Strahl durch Karten und Körper: Ort, Richtung der Fläche, Entfernung, Ding
     pub fn ray2(&self, from: Vec2, dir: Vec2, max: f32, but: u32) -> Option<(Vec2, Vec2, f32, u32)> {
         let p = self.flat.as_ref()?;
@@ -251,30 +192,5 @@ impl World {
             hit && tag.is_none_or(|t| e.tags.iter().any(|n| n == t))
         };
         self.entities.iter().filter(on).map(|e| e.id).collect()
-    }
-}
-impl World {
-    /// Berühren sich zwei Dinge? Nur mit eingeschalteten Körpern
-    pub fn meet2(&self, a: u32, b: u32) -> bool {
-        let on = |id| self.get(id).filter(|e| e.body2.as_ref().is_some_and(|b| b.on));
-        on(a).zip(on(b)).is_some_and(|(a, b)| overlap(a, b))
-    }
-}
-/// Überdecken sich zwei Körper? Kreise genau, alles andere als aufrechter Kasten
-fn overlap(a: &Entity, b: &Entity) -> bool {
-    let ((a0, a1), (b0, b1)) = (a.box2().unwrap(), b.box2().unwrap());
-    if a0.x >= b1.x || a1.x <= b0.x || a0.y >= b1.y || a1.y <= b0.y {
-        return false;
-    }
-    let circle = |e: &Entity| e.body2.as_ref().is_some_and(|b| b.desc.shape == BodyShape::Circle);
-    let far = |lo: Vec2, hi: Vec2, lo2: Vec2, hi2: Vec2| {
-        let (m, r) = ((lo + hi) * 0.5, (hi.x - lo.x) * 0.5);
-        (m.clamp(lo2, hi2) - m).length() < r
-    };
-    match (circle(a), circle(b)) {
-        (true, true) => ((a0 + a1) - (b0 + b1)).length() < (a1.x - a0.x) + (b1.x - b0.x),
-        (true, false) => far(a0, a1, b0, b1),
-        (false, true) => far(b0, b1, a0, a1),
-        _ => true,
     }
 }

@@ -132,6 +132,8 @@ The CPU submits a list of instances: characters and everything a script can move
 
 `[[scatter]]` without `collide` becomes a field: the copies lie on the graphics card once, in blocks of 64 neighbours, and are never touched by the CPU again. The shader tests the blocks, then the copies of the visible ones, and only what passes gets a row in the instance table. A million copies therefore cost memory (32 bytes each) and a fraction of a millisecond, no matter how many the CPU could handle.
 
+Rays need more: every copy near enough to throw a visible shadow, up to 24,000, gets a row and one or more entries in the ray tracing world. These rows stay on the card as well. The CPU looks after them block by block on all cores, each block in one of eight frames, the closest ones at once. A block is only worked out again when the camera moved, a finer mesh arrived or a copy disappeared, and only blocks that changed are sent. A single picture works out all of them, so it does not depend on the frames before.
+
 Clusters that were hidden according to last frame's depth go on a second list. After the first pass the depth pyramid is rebuilt from the current frame and that list is tested again, so a surface that has just come into view appears in the same frame.
 
 A frame has room for 32,768 instances from the CPU, a million visible copies from fields, and a million clusters. `skald perf` shows under `lists_full` how close the fullest list is to its limit.
