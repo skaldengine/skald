@@ -91,7 +91,8 @@ impl Fx {
         }
     }
     pub fn tracer(&mut self, d: TracerDesc) {
-        if !self.muted {
+        // Ohne ein Ziel, das eine Zahl ist, käme er nie an
+        if !self.muted && d.from.distance(d.to).is_finite() {
             self.tracers.push(Tracer::new(d));
         }
     }
