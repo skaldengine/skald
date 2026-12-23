@@ -434,7 +434,7 @@ far = 400                  # not drawn beyond
 
 `model` is a single still model instead of poses, `height` lifts it above the ground (birds, fish), `turn` rotates it in degrees.
 
-`skald sim bake FIGURE --walk 1.5` writes such models from a [character](scene-format.md#character-files), one step cycle long, and prints the `[look]` for them. `--clip NAME` takes an animation of the figure instead, `--poses 8` their number. A figure made for close views has far more triangles than a crowd needs, so each model gets `--triangles 6000`, or all of them with `0`.
+`skald sim bake FIGURE --walk 1.5` writes such models from a [character](scene-format.md#characters), one step cycle long, and prints the `[look]` for them. `--clip NAME` takes an animation of the figure instead, `--poses 8` their number. A figure made for close views has far more triangles than a crowd needs, so each model gets `--triangles 6000`, or all of them with `0`.
 
 ## Scripts
 
@@ -508,7 +508,7 @@ end
 | `at`, `over`, `clicked` | Ground under the pointer, whether the pointer is over a button, click on the world in this frame |
 | `button(x, y, w, h, text, { on, off, size, icon, tip })` | True when pressed. In `draw()` |
 | `cover(x, y, w, h)` | Clicks here do not reach the world |
-| `keys` | Actions of [`input`](scripting.md#input): `select, order, drag, fast, left, right` |
+| `keys` | Actions of [`input`](scripting.md#cam-input-time): `select, order, drag, fast, left, right` |
 
 | `skald/builder` | Building with preview, price and reason |
 |---|---|
@@ -563,4 +563,4 @@ Over MCP, `sim` also takes `do = "state"` (time, counts, last numbers) and `do =
 
 ## Speed
 
-Measured numbers are in [Performance](performance.md#simulation).
+`skald sim bench --people 100000` measures the time per step and system on your own machine, `skald sim rules` what each rule costs.
