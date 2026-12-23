@@ -30,7 +30,7 @@ fn a_trail_is_as_dense_at_any_speed() {
             fx.sources[0].pos.x += speed * DT;
             fx.step(&l, DT);
         }
-        (fx.count() as i32, fx.view(Vec3::ZERO, 1.0, Vec3::ZERO).batches[0].vel)
+        (fx.count() as i32, fx.view(&[Vec3::ZERO], 1.0, Vec3::ZERO).batches[0].vel)
     };
     let (slow, fast) = (run(2.0), run(60.0));
     assert!((slow.0 - 100).abs() < 6 && (fast.0 - 100).abs() < 6, "{slow:?} {fast:?}");
@@ -40,9 +40,9 @@ fn a_trail_is_as_dense_at_any_speed() {
 fn the_card_gets_every_burst_once() {
     let (mut fx, l) = (Fx::default(), Library::plain());
     fx.burst(&l, &FxDesc { count: 12, life: 2.0, ..Default::default() }, 12).unwrap();
-    let total = |fx: &Fx| fx.view(Vec3::ZERO, 1.0, Vec3::ZERO).batches.iter().map(|b| b.count).sum::<u32>();
+    let total = |fx: &Fx| fx.view(&[Vec3::ZERO], 1.0, Vec3::ZERO).batches.iter().map(|b| b.count).sum::<u32>();
     fx.step(&l, 0.5);
-    let v = fx.view(Vec3::ZERO, 1.0, Vec3::ZERO);
+    let v = fx.view(&[Vec3::ZERO], 1.0, Vec3::ZERO);
     assert_eq!((v.batches.len(), v.batches[0].count), (1, 12));
     assert!((v.batches[0].age - 0.5).abs() < 1e-5, "unseen time has to be caught up");
     fx.step(&l, DT);
@@ -57,7 +57,7 @@ fn a_seam_keeps_what_flies() {
     let (mut a, mut b, l) = (Fx::default(), Fx::default(), Library::plain());
     a.burst(&l, &FxDesc { pos: Vec3::X, ..Default::default() }, 3).unwrap();
     b.inherit(&mut a, Vec3::Y);
-    let v = b.view(Vec3::ZERO, 1.0, Vec3::ZERO);
+    let v = b.view(&[Vec3::ZERO], 1.0, Vec3::ZERO);
     assert_eq!((v.batches[0].pos, v.batches[0].count), ([1.0, 1.0, 0.0], 3));
     assert_eq!(b.count(), 3);
 }
@@ -68,7 +68,7 @@ fn colors_do_not_make_new_kinds() {
         let d = FxDesc { color: [i as f32, 1.0, 1.0, 1.0], size: 0.01 + i as f32, ..Default::default() };
         fx.burst(&l, &d, 1).unwrap();
     }
-    assert_eq!(fx.view(Vec3::ZERO, 1.0, Vec3::ZERO).kinds.len(), 1);
+    assert_eq!(fx.view(&[Vec3::ZERO], 1.0, Vec3::ZERO).kinds.len(), 1);
 }
 #[test]
 fn a_corrected_step_shows_only_what_was_missing() {
@@ -77,7 +77,7 @@ fn a_corrected_step_shows_only_what_was_missing() {
         |fx: &mut Fx, x: f32| fx.burst(&l, &FxDesc { pos: Vec3::X * x, life: 2.0, ..Default::default() }, 4).unwrap();
     fx.sources.push(torch(60.0));
     let kept = fx.sources.clone();
-    let count = |fx: &Fx| fx.view(Vec3::ZERO, 1.0, Vec3::ZERO).batches.iter().filter(|b| b.span == 0.0).count();
+    let count = |fx: &Fx| fx.view(&[Vec3::ZERO], 1.0, Vec3::ZERO).batches.iter().filter(|b| b.span == 0.0).count();
     shot(&mut fx, 0.0);
     (0..6).for_each(|_| fx.step(&l, DT));
     assert_eq!(count(&fx), 1);
@@ -90,7 +90,7 @@ fn a_corrected_step_shows_only_what_was_missing() {
     (0..5).for_each(|_| fx.step(&l, DT));
     fx.muted = false;
     assert_eq!(fx.sources.len(), 1);
-    let v = fx.view(Vec3::ZERO, 1.0, Vec3::ZERO);
+    let v = fx.view(&[Vec3::ZERO], 1.0, Vec3::ZERO);
     assert_eq!((v.batches.len(), v.batches[0].pos[0]), (1, 9.0));
     assert!((v.batches[0].age - 5.0 * DT).abs() < 1e-3, "{}", v.batches[0].age);
     // Ohne Weg zurück bleibt alles Wiederholte still

@@ -136,7 +136,7 @@ mul = { speed = 1.3 }
 | `u:stat(name, base)` | `base` with all buffs. `u:stat("speed", 4)` |
 | `u.casting` | `{ name, t, secs }` or nil |
 | `ability.kinds` | Kinds of effects, yours included |
-| `ability.hurt = function(on, amount, x)`, `ability.heal` | What damage and healing do. The default asks [`skald/combat`](scripting.md#skaldcombat-fighting) |
+| `ability.hurt = function(on, amount, x)`, `ability.heal` | What damage and healing do. The default asks [`skald/combat`](scripting.md#skaldcombat) |
 | `ability.check()` | List of mistakes in the files, also part of `skald check` |
 
 | Event | Fields |

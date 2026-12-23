@@ -1,6 +1,7 @@
 // Der Lebenslauf: Plätze verteilen, Teilchen bewegen, neue und ihre Kinder in die Welt setzen.
 #pragma once
 #include "effect_move.slang"
+#include "land_types.slang"
 
 /// Nur beim ersten Mal und nach einem Wechsel der Welt: Alle Plätze sind frei
 [shader("compute")] [numthreads(64, 1, 1)]
@@ -78,10 +79,13 @@ float3 ground_color(float3 p) {
     if (q.CommittedStatus() == COMMITTED_NOTHING) return .25;
     Instance* i = pc.f->instances + q.CommittedInstanceID();
     Mesh* m = pc.f->meshes + i->mesh;
-    Material* t = pc.f->materials + i->materials[m->rt_mat[q.CommittedPrimitiveIndex() + i->rt_first]];
+    uint4 tri = ray_tri(i, m, q.CommittedPrimitiveIndex());
+    // Eine Landschaft hat keine Farbe je Ding, dort stehen andere Zahlen
+    bool land = (i->flags & I_LAND) != 0;
+    Material* t = pc.f->materials + i->materials[land ? land_first(ray_point(i, m, tri.x).color) : tri.w];
     float3 c = t->mean;
     if ((t->flags & M_TERRAIN) != 0 && i->snow > .5) c = float3(.8, .84, .9);
-    return lerp(c, c * i->tint.rgb, i->tint.a);
+    return land ? c : lerp(c, c * i->tint.rgb, i->tint.a);
 }
 /// Aus einem Stoß wird Teilchen Nummer j. at: Ort, rot: Drehung des Stoßes
 void born(FxBatch* b, float3 at, float4 rot, uint j, uint seed) {
