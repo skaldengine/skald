@@ -97,6 +97,7 @@ Put a recording into `speech/<name>.wav` or `.ogg`, and what is said into `speec
 | | |
 |---|---|
 | `e:say(name, { text, vol, pitch, range })` | Speak. Returns the duration in seconds. Defaults 1, 1 and 30 m. |
+| `e:say(name, { sound = false, time })` | Only the lips, because the recording already plays elsewhere, as in [conversations](dialogue.md). Without a recording in `speech/` nothing happens, and it returns `time`. |
 | `e:hush()` | Stop moving the lips |
 | `e.speaking` | Name of the running recording, or nil |
 | `on("say", function(e) … end)` | Someone begins: `e.who`, `e.sound`, `e.text`, `e.secs`. For subtitles. |

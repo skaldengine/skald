@@ -1,16 +1,29 @@
 //! Aus Beschreibung und übersetzten Shadern die Vulkan-Pipeline bauen.
-use super::{Blend, Kind, PipeDesc, Pipelines};
-use anyhow::{Result, anyhow};
+use super::{Blend, Kind, PipeDesc, Pipelines, Rays};
+use anyhow::{Context, Result, anyhow};
 use ash::vk;
 
-type Built = Result<Vec<vk::Pipeline>, (Vec<vk::Pipeline>, vk::Result)>;
+type Raw = Result<Vec<vk::Pipeline>, (Vec<vk::Pipeline>, vk::Result)>;
+
+pub(super) enum Built {
+    Plain(vk::Pipeline),
+    Rays(Rays),
+    /// Die Karte kann es nicht. Übersetzt ist es trotzdem, denn andere Karten bekommen dieselben Dateien.
+    Skipped,
+}
 
 impl Pipelines {
-    pub(super) fn build(&self, d: &PipeDesc, hash: u64) -> Result<vk::Pipeline> {
+    pub(super) fn build(&self, d: &PipeDesc, hash: u64) -> Result<Built> {
         unsafe {
             let dev = &self.gpu.dev;
             let mut mods = vec![];
             let mut names = vec![];
+            if matches!(d.kind, Kind::Rays { .. }) && self.gpu.rays.is_none() {
+                for (e, s) in &d.entries {
+                    self.spirv(d.file, e, *s, hash)?;
+                }
+                return Ok(Built::Skipped);
+            }
             for (e, s) in &d.entries {
                 let code = self.spirv(d.file, e, *s, hash)?;
                 mods.push(dev.create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&code), None)?);
@@ -25,6 +38,11 @@ impl Pipelines {
                 })
                 .collect();
             let r = match &d.kind {
+                Kind::Rays { depth } => {
+                    let r = self.link_rays(&stages, *depth);
+                    mods.into_iter().for_each(|m| dev.destroy_shader_module(m, None));
+                    return Ok(Built::Rays(r.with_context(|| format!("{} [{}]", d.file, d.name))?));
+                }
                 Kind::Compute => dev.create_compute_pipelines(
                     self.vk_cache,
                     &[vk::ComputePipelineCreateInfo::default().stage(stages[0]).layout(self.gpu.layout)],
@@ -44,7 +62,7 @@ impl Pipelines {
             for m in mods {
                 dev.destroy_shader_module(m, None);
             }
-            Ok(r.map_err(|(_, e)| anyhow!("{} [{}]: Pipeline {e:?}", d.file, d.name))?[0])
+            Ok(Built::Plain(r.map_err(|(_, e)| anyhow!("{} [{}]: Pipeline {e:?}", d.file, d.name))?[0]))
         }
     }
 
@@ -56,7 +74,7 @@ impl Pipelines {
         ds: &vk::PipelineDepthStencilStateCreateInfo,
         cull: vk::CullModeFlags,
         ri: &mut vk::PipelineRenderingCreateInfo,
-    ) -> Built {
+    ) -> Raw {
         let vi = vk::PipelineVertexInputStateCreateInfo::default();
         let ia = vk::PipelineInputAssemblyStateCreateInfo::default().topology(vk::PrimitiveTopology::TRIANGLE_LIST);
         let vp = vk::PipelineViewportStateCreateInfo::default().viewport_count(1).scissor_count(1);

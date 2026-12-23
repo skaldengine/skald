@@ -1,5 +1,5 @@
 //! Eine Welt aus ihrer Szene aufbauen: Figuren laden, Boden und Wände anlegen, Dinge hinstellen, Bewuchs verteilen.
-use super::{Body, World};
+use super::{Body, Moods, World};
 use crate::{
     assets::{Assets, Height},
     fx::Fx,
@@ -41,6 +41,7 @@ impl World {
             w.load_char(a, &n)?;
         }
         let born = w.furnish_scene(a)?;
+        w.set_the_mood(a)?;
         w.watch(name, born);
         w.plan_zones();
         w.tend_zones(a, true)?;
@@ -48,6 +49,20 @@ impl World {
         w.phys.step(1.0 / 60.0, |_, _, _| {});
         w.begin_water();
         Ok(w)
+    }
+    /// Stimmungen laden, Namen prüfen und die Schärfe auf ihr Ding stellen
+    fn set_the_mood(&mut self, a: &Assets) -> Result<()> {
+        let file = format!("scenes/{}.toml", self.scene_name);
+        self.moods = Moods::load(a)?;
+        self.moods.check_env(&self.scene.env).with_context(|| file.clone())?;
+        for m in &self.scene.mood {
+            self.moods.check(&m.mood).with_context(|| format!("{file}, [[mood]]"))?;
+        }
+        let on = self.scene.camera.focus_on.clone();
+        if !on.is_empty() {
+            self.focus_on_name(&on, 0.0).with_context(|| format!("{file}, camera.focus_on"))?;
+        }
+        Ok(())
     }
     /// Alles aufstellen, was in der Szene steht. Nummern und Schlüssel der einzelnen Dinge, ohne den Bewuchs
     pub(super) fn furnish_scene(&mut self, a: &Assets) -> Result<Vec<(u32, String)>> {
@@ -85,6 +100,8 @@ impl World {
             time: 0.0,
             dt: 1.0 / 60.0,
             cam: camera(&scene.camera),
+            sight: None,
+            moods: Moods::default(),
             cut: true,
             shake: 0.0,
             fade: 1.0,
@@ -192,7 +209,7 @@ fn camera(c: &CamDesc) -> Camera {
         focus: if c.focus > 0.0 { c.focus } else { c.pos.distance(c.target) },
         aperture: c.aperture,
         see_through: 0.0,
+        lens: c.lens,
         sway: 0.0,
-        squeeze: 1.0,
     }
 }
