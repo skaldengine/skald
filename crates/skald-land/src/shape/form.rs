@@ -112,12 +112,12 @@ impl Form {
         let d = &self.d;
         let v = match &self.kind {
             Kind::Hills => {
-                let size = d.size.unwrap_or(400.0);
+                let size = d.size.unwrap_or(400.0).max(0.1);
                 let v = fbm(p / size, self.seed, d.octaves.unwrap_or(5), d.rough.unwrap_or(0.5), least / size);
                 d.tall(40.0) * (0.5 + v * 0.85)
             }
             Kind::Mountains => {
-                let size = d.size.unwrap_or(1800.0) * 1.4;
+                let size = d.size.unwrap_or(1800.0).max(0.1) * 1.4;
                 let bend = d.warp.unwrap_or(0.35) * size;
                 let q = p / (size * 1.4);
                 let off =
@@ -130,7 +130,7 @@ impl Form {
                 d.tall(500.0) * (t * t.min(1.0).sqrt() + floor)
             }
             Kind::Rough => {
-                let size = d.size.unwrap_or(6.0);
+                let size = d.size.unwrap_or(6.0).max(0.1);
                 d.tall(0.35) * fbm(p / size, self.seed, d.octaves.unwrap_or(4), d.rough.unwrap_or(0.5), least / size)
             }
             Kind::Peak { at, radius } => {
@@ -196,7 +196,7 @@ impl Form {
             Kind::SeaFloor { half, sea } => {
                 let q = p / half;
                 let r = (q.x.powi(4) + q.y.powi(4)).powf(0.25);
-                let wide = d.wide(500.0);
+                let wide = d.wide(500.0).max(0.1);
                 let bend = fbm(p / (wide * 1.3), self.seed, 5, 0.5, least / wide) * wide * 0.55;
                 let e = (1.0 - r) * half + bend - wide * 0.3;
                 let deep = sea - d.depth.unwrap_or(40.0);
