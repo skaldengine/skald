@@ -19,7 +19,11 @@ end
 
 -- Beginn und Ende ---------------------------------------------------------------
 local function finish(t)
+    -- Abgebrochen kommt der Ablauf selbst noch einmal hier vorbei
+    if t.over then return end
+    t.over = true
     if D.now == t then
+        hold = 0
         D.now = nil
         D.active = false
         stage.fast = false
@@ -32,7 +36,6 @@ local function finish(t)
             voice.feel(e, {})
         end
     end
-    t.over = true
     emit("talk_end", { talk = t.file })
 end
 local function run(t)

@@ -83,6 +83,7 @@ return function(t, line)
     local c = D.cast_of(line.who)
     local stands = tonumber(line.tags.time) or subtitles.time(text, c and c.pace)
     local secs = voice.say(e, line.tags.voice or (t.file .. "/" .. line.key), text, stands)
+    local turn = voice.turn
     secs = secs and secs + 0.25 or stands
     D.note({ who = line.who, name = name, text = text })
     emit("line", { who = line.who, name = name, text = text, key = line.key, talk = t.file })
@@ -117,6 +118,7 @@ return function(t, line)
         end
     end
     t.back, t.next = nil, false
-    if not t.quiet or not D.active then voice.stop() end
+    -- Spricht schon jemand anderes, gehört die Stimme ihm
+    if voice.turn == turn and (not t.quiet or not D.active) then voice.stop() end
     subtitles.clear(shown)
 end
