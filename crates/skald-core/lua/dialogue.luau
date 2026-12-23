@@ -43,8 +43,17 @@ local function run(t)
     while not t.stopped do
         count += 1
         local before = time.now
-        if not step(t) then break end
-        if count > 10000 then error(`dialogue/{t.file}.talk runs in circles without a line`, 0) end
+        -- Geht ein Schritt schief, darf das Spiel nicht mit fester Kamera und ohne Tasten stehen bleiben
+        local ok, more = pcall(step, t)
+        if not ok then
+            finish(t)
+            error(more, 0)
+        end
+        if not more then break end
+        if count > 10000 then
+            finish(t)
+            error(`dialogue/{t.file}.talk runs in circles without a line`, 0)
+        end
         if time.now ~= before then count = 0 end
     end
     finish(t)
