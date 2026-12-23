@@ -49,6 +49,10 @@ impl Writer {
     pub fn float(&mut self, v: f32) {
         self.put(v.to_bits(), 32);
     }
+    /// Auf ein Viertausendstel genau, dafür nur 20 Bits
+    pub fn rough(&mut self, v: f32) {
+        self.put(v.to_bits().saturating_add(0x800) >> 12, 20);
+    }
     /// Meist kleine Zahl: 2 Bits sagen, ob 3, 7, 14 oder 32 folgen
     #[inline]
     pub fn small(&mut self, v: u32) {
@@ -140,6 +144,10 @@ impl<'a> Reader<'a> {
     /// Nur echte Zahlen: Unendlich und NaN haben in keinem Spiel etwas zu suchen
     pub fn float(&mut self) -> Got<f32> {
         let v = f32::from_bits(self.get(32)?);
+        if v.is_finite() { Ok(v) } else { Err(Bad("not a number")) }
+    }
+    pub fn rough(&mut self) -> Got<f32> {
+        let v = f32::from_bits(self.get(20)? << 12);
         if v.is_finite() { Ok(v) } else { Err(Bad("not a number")) }
     }
     #[inline]

@@ -91,7 +91,7 @@ impl Resources {
                     };
                     if s.book.waits(p, order) { s.held.push((p, order, tray)) } else { h.give_back([tray]) }
                 }
-                Done::Part { mesh, key, part, ray } => {
+                Done::Part { mesh, key, part, once, ray } => {
                     s.open -= 1;
                     let ray = match ray {
                         Ok(r) => r,
@@ -101,7 +101,9 @@ impl Resources {
                         }
                     };
                     let m = &mut self.meshes[mesh as usize];
-                    if m.key == key && m.model.is_some() {
+                    // Kam inzwischen Glas daran oder ging, wurde alles neu gebaut: Dann ist dieses von gestern
+                    let fits = m.key == key && m.model.is_some() && once == (m.clear.kinds != 0);
+                    if fits && m.rays[part as usize].ray.is_none() {
                         s.ray_bytes += ray.bytes();
                         m.rays[part as usize] = Slot { ray: Some(ray), ordered: false, used: n };
                     } else {

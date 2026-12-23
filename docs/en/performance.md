@@ -12,7 +12,7 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 - **Detail.** Models are split into clusters with several levels of detail. The graphics card picks the level for each cluster so that the error stays below about 1.6 pixels. No hand-made LODs.
 - **Pages.** Fine detail is loaded in small pages when it can be seen. The size of the source model costs disk space, not graphics memory.
 - **Copies.** `[[scatter]]` without `collide` never touches the CPU. Hundreds of thousands of plants are fine.
-- **Hiding.** Clusters outside the view or behind something else are not drawn.
+- **Hiding.** Clusters outside the view or behind something else are not drawn. A block of 64 plants that was hidden in the last picture is not looked at plant by plant, only checked once more as a whole, so nothing appears late.
 - **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames, see [Upscaling](upscaling.md).
 - **Light.** Rays are traced at the internal resolution and denoised. Instances that would be smaller than about three pixels are left out of ray tracing.
 - **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing.

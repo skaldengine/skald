@@ -7,9 +7,7 @@
 
 /// Nebel bis zum Glas, wie in composite.slang, sonst stünde Glas in der Ferne vor dem Dunst. t: Entfernung, z: Tiefe
 float4 fog_to(Frame* f, float2 uv, uint2 px, float3 d, float z, float t) {
-    float2 j = blue2(f, px, 6) - .5;
-    float4 c = T3[pc.s->fog].SampleLevel(
-        S_LINEAR, float3(uv + j / float2(160, 90) * .8, pow(saturate(z / f->fog_far), 1 / 2.2) - .5 / 72), 0);
+    float4 c = fog_within(f, pc.s->fog, uv, px, z);
     if (t > f->fog_far) {
         float4 a = (f->air->on & AIR_SKY) != 0 ? far_air(f, uv, t) : float4(0, 0, 0, 1);
         float4 b = fog_between(f, d, f->fog_far, t);

@@ -78,7 +78,9 @@ Ray2Lamp to_lamp(Light l, float3 p, float2 u) {
         float3 c = q - p;
         c = normalize(c);
         k = sqrt(saturate(1 - sq(dot(c, l.side))));
-        q += normalize(cross(c, l.side)) * (u.y * 2 - 1) * l.radius;
+        // Genau in der Verlängerung der Röhre zeigt nichts zur Seite
+        float3 to = cross(c, l.side);
+        q += to / max(length(to), 1e-6) * (u.y * 2 - 1) * l.radius;
         own = l.radius * 1.2;
         soft = sq(l.radius) + sq(l.size.x) * .005;
         break;

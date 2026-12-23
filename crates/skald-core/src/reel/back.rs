@@ -7,10 +7,17 @@ pub struct Mark {
     end: f32,
     run: f32,
     speed: Speed,
+    hide: Vec<u32>,
 }
 impl Reel {
     pub fn mark(&self) -> Option<Mark> {
-        self.show.as_ref().map(|p| Mark { at: p.at, end: p.end, run: p.run, speed: p.speed.clone() })
+        self.show.as_ref().map(|p| Mark {
+            at: p.at,
+            end: p.end,
+            run: p.run,
+            speed: p.speed.clone(),
+            hide: p.hide.clone(),
+        })
     }
     /// Was nach `t` aufgenommen wurde, gilt nicht mehr
     pub fn go_back(&mut self, t: f32, m: Option<&Mark>) {
@@ -35,7 +42,7 @@ impl Reel {
             self.show = None;
             return;
         };
-        let p = self.show.get_or_insert_with(|| Play::new(m.at, 0.0, m.speed.clone()));
+        let p = self.show.get_or_insert_with(|| Play::new(m.at, 0.0, m.speed.clone(), m.hide.clone()));
         (p.at, p.end, p.run) = (m.at, m.end, m.run);
     }
 }

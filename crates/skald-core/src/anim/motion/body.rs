@@ -105,7 +105,7 @@ pub struct Aim {
 }
 
 /// Knochen `b` und alles, was an ihm hängt, um sein Gelenk drehen
-pub(super) fn swing(g: &mut [(Quat, Vec3)], parent: &[i32], b: usize, q: Quat) {
+pub(in super::super) fn swing(g: &mut [(Quat, Vec3)], parent: &[i32], b: usize, q: Quat) {
     let at = g[b].1;
     let mut on = [0u64; 8];
     on[b >> 6] |= 1 << (b & 63);

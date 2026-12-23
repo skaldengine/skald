@@ -276,7 +276,7 @@ rows = """
 """
 ```
 
-With `find = true` two points are enough. The road follows the slope where it can, climbs in hairpin bends where the slope is steeper than its `grade`, goes around lakes and crosses rivers where the bridge is short. Give it more points to lead it past something. It takes up to a second for each stretch, once: the way is kept in `cache/cooked` until a layer, an earlier spline or the road itself changes. Later splines see the earlier ones, so list the main road first. Layers that ask for the distance to such a road (`near`, `away`) still see the straight line between its points, because the road needs the finished ground; grounds, plants and regions see the real one.
+With `find = true` two points are enough. The road follows the slope where it can, climbs in hairpin bends where the slope is steeper than its `grade`, goes around lakes and crosses rivers where the bridge is short. Give it more points to lead it past something. It takes up to a second for each stretch, once: the way is kept in `cache/cooked` until a layer, an earlier spline or the road itself changes. Later splines see the earlier ones, so list the main road first. A layer may ask for the distance to such a road (`near`, `away`): the road is then found on the ground without that layer, and the layer follows it. This makes the land once more as long to compute, also only once.
 
 ### Splines in scripts
 
@@ -445,7 +445,9 @@ sound = "moor_wind"
 | `sound` | `""` | Heard everywhere in it |
 | `volume` | 1.0 | Of that sound |
 
-`weather` takes the keys of a [weather state](weather.md), and `base = "rain"` starts from one that exists. A region blends in with the camera, as [moods](picture.md#moods) do. Entering and leaving is the event `region` with `name` and `here`.
+`weather` takes the keys of a [weather state](weather.md), and `base = "rain"` starts from one that exists. A region blends in with the camera, as [moods](picture.md#moods) do. Entering and leaving is the event `region` with `name`, `here` and `view`.
+
+On a [split screen](building-blocks.md#skaldplayers) every picture has the weather, the wet ground and the mood of the region its own camera is in, and `view` says which one entered. `world.weather`, the wind that moves cloth and the grip of roads follow the first camera, `world.weather:set` changes all of them.
 
 ## In scripts
 

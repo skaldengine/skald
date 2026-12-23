@@ -61,7 +61,7 @@ function H.hurt(e, amount, o)
     h.shield -= held
     h.hp = math.max(h.hp - (rest - held), 0)
     h.quiet, h.immune = 0, h.o.safe
-    if e.height > 0 then e:flinch(dir * 1.5) end
+    if e.height > 0 then e:flinch(dir * 1.5, pos) end
     shove(e, dir, o.push or 0)
     emit("hurt", hit)
     if h.hp <= 0 then die(h, hit) end
