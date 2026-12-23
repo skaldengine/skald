@@ -81,4 +81,7 @@ fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
     m.add_method("ring", |lua, _, (x, y, r, th, fill, c): (f32, f32, f32, f32, f32, Color)| {
         with(lua, |w| w.ui.ring(x, y, r, th, fill, c))
     });
+    m.add_method("line", |lua, _, (x0, y0, x1, y1, th, c): (f32, f32, f32, f32, f32, Color)| {
+        with(lua, |w| w.ui.line([x0, y0], [x1, y1], th, c))
+    });
 }

@@ -2,6 +2,7 @@
 mod detail;
 mod diff;
 mod img;
+mod marks;
 pub mod measure;
 mod picture;
 mod slots;

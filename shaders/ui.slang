@@ -2,7 +2,7 @@
 #include "common.slang"
 #include "math.slang"
 
-/// kind: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring
+/// kind: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring, 4 Linie zwischen den Punkten in uv
 struct Item {
     float4 rect;
     float4 uv;
@@ -64,6 +64,11 @@ float4 fs(V v): SV_Target {
         float ang = atan2(v.q.x - h.x, h.y - v.q.y) / (2 * PI);
         ang = frac(ang + 1);
         a = smoothstep(1, .96, r) * smoothstep(i.radius / h.x - .04, i.radius / h.x, r) * (ang <= i.param ? 1 : 0);
+    }
+    if (i.kind == 4) {
+        float2 l = i.uv.zw - i.uv.xy, q = v.q - i.uv.xy;
+        float e = length(q - l * saturate(dot(q, l) / max(dot(l, l), 1e-4)));
+        a = 1 - smoothstep(-.7, .7, e - i.radius);
     }
     a *= c.a;
     return float4(c.rgb * a, a);

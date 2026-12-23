@@ -2,6 +2,7 @@
 use super::{
     clip::{Clip, ClipSet, Ease, EventDesc, Key},
     math::FWD,
+    motion::{Libs, Mask},
     pose::Pose,
 };
 use crate::scene::quat_deg;
@@ -47,7 +48,24 @@ pub struct ClipDesc {
     /// Nur Oberkörper: Beine laufen weiter
     #[serde(default)]
     upper: bool,
+    #[serde(default)]
     key: Vec<KeyDesc>,
+    /// Statt der Haltungen eine Aufnahme aus `motions/`: "bibliothek/name"
+    motion: Option<String>,
+    /// Ausschnitt der Aufnahme in Sekunden
+    from: Option<f32>,
+    to: Option<f32>,
+    /// Körperteil: "full", "upper", "arms" …
+    mask: Option<String>,
+    /// Nur die Abweichung vom ersten Bild auf die Haltung darunter setzen
+    #[serde(default)]
+    add: bool,
+    #[serde(default)]
+    mirror: bool,
+    two: Option<f32>,
+    /// Füße am Boden festhalten, die Figur mitdrehen. Beides normalerweise ja
+    plant: Option<bool>,
+    turn: Option<bool>,
     #[serde(default)]
     event: Vec<EventDesc>,
 }
@@ -94,6 +112,40 @@ impl KeyDesc {
 }
 
 impl ClipDesc {
+    /// Ein Stück einer Aufnahme
+    fn cut(self, name: &str, libs: &Libs, motion: &str) -> Result<Clip> {
+        ensure!(self.key.is_empty() && self.base.is_none(), "has a motion, so it cannot have keys or a base");
+        let mut b = libs.clip(motion)?;
+        let whole = self.from.is_none() && self.to.is_none();
+        let end = b.take.len();
+        (b.from, b.to) = (self.from.unwrap_or(0.0), self.to.unwrap_or(end).min(end));
+        ensure!(b.from >= 0.0 && b.to > b.from, "from and to must lie within 0 and {end} s");
+        b.mask = Mask::named(self.mask.as_deref().unwrap_or(if self.upper { "upper" } else { "full" }))?;
+        b.mirror = self.mirror.then(|| Arc::new(b.skel.mirror()));
+        (b.two, b.plant) = (self.two.unwrap_or(0.0), self.plant.unwrap_or(true));
+        b.turn = self.turn.unwrap_or(true);
+        if self.add {
+            let mut p = Default::default();
+            b.sample(0.0, &mut p);
+            b.base = Some(Arc::new(p));
+        }
+        let own = b.take.marks.iter().filter(|m| m.t >= b.from && m.t <= b.to);
+        let own = own.map(|m| EventDesc { t: m.t - b.from, name: m.name.clone(), value: 0.0 });
+        let events: Vec<EventDesc> = self.event.into_iter().chain(own).collect();
+        let looped = self.r#loop || (b.take.looped && whole);
+        let events = sorted(events, b.len())?;
+        let upper = !b.mask.legs();
+        Ok(Clip {
+            name: name.into(),
+            looped,
+            upper,
+            len: b.len(),
+            keys: vec![],
+            events,
+            bones: Some(b),
+            baked: Default::default(),
+        })
+    }
     /// Haltungen ausrechnen, jede baut auf der vorigen auf, die erste auf `base`.
     fn build(self, name: &str, base: Pose) -> Result<Clip> {
         ensure!(!self.key.is_empty(), "needs at least one [[{name}.key]]");
@@ -109,17 +161,33 @@ impl ClipDesc {
             keys.push(Key { t: k.t, ease: k.easing()?, pose, mv });
         }
         let len = keys.last().unwrap().t.max(1e-3);
-        let mut events = self.event;
-        events.sort_by(|a, b| a.t.total_cmp(&b.t));
-        if let Some(e) = events.iter().find(|e| e.t > len) {
-            bail!("event '{}' is at {} s, but the animation ends at {len} s", e.name, e.t);
-        }
-        Ok(Clip { name: name.into(), looped: self.r#loop, upper: self.upper, len, keys, events })
+        let events = sorted(self.event, len)?;
+        Ok(Clip {
+            name: name.into(),
+            looped: self.r#loop,
+            upper: self.upper,
+            len,
+            keys,
+            events,
+            bones: None,
+            baked: Default::default(),
+        })
     }
 }
 
+fn sorted(mut events: Vec<EventDesc>, len: f32) -> Result<Vec<EventDesc>> {
+    events.sort_by(|a, b| a.t.total_cmp(&b.t));
+    if let Some(e) = events.iter().find(|e| e.t > len) {
+        bail!("event '{}' is at {} s, but the animation ends at {len} s", e.name, e.t);
+    }
+    Ok(events)
+}
+
 impl ClipSet {
-    pub fn parse(text: &str, file: &str) -> Result<Self> {
+    pub fn has_bones(&self) -> bool {
+        self.0.values().any(|c| c.bones.is_some())
+    }
+    pub fn parse(text: &str, file: &str, libs: &Libs) -> Result<Self> {
         let d: BTreeMap<String, ClipDesc> = toml::from_str(text).with_context(|| format!("error in {file}"))?;
         let mut out: BTreeMap<String, Arc<Clip>> = BTreeMap::new();
         // Clips können aufeinander aufbauen: so oft durchgehen, bis alle fertig sind
@@ -127,10 +195,18 @@ impl ClipSet {
         while !left.is_empty() {
             let n = left.len();
             let mut wait = vec![];
-            for (name, c) in left {
+            for (name, mut c) in left {
+                if let Some(m) = c.motion.take() {
+                    let clip = c.cut(&name, libs, &m).with_context(|| format!("{file}, animation '{name}'"))?;
+                    out.insert(name, Arc::new(clip));
+                    continue;
+                }
                 let base = match &c.base {
                     Some(b) => match out.get(b) {
-                        Some(b) => b.keys[0].pose,
+                        Some(b) => {
+                            let first = b.keys.first();
+                            first.with_context(|| format!("{file}, animation '{name}': the base has no keys"))?.pose
+                        }
                         None => {
                             wait.push((name, c));
                             continue;
@@ -160,10 +236,10 @@ mod tests {
     fn clips_inherit_and_report_errors() {
         let text = "[a]\nkey=[{t=0.0, two=1.0},{t=1.0, hips=[0,-0.2,0]}]\n\
                     [b]\nbase=\"a\"\nkey=[{t=0.5}]\nevent=[{t=0.1,name=\"x\"}]";
-        let s = ClipSet::parse(text, "t").unwrap();
+        let s = ClipSet::parse(text, "t", &Libs::default()).unwrap();
         assert_eq!(s.0["b"].sample(0.0).0.two, 1.0);
         assert!((s.0["a"].sample(0.5).0.hips.y + 0.1).abs() < 1e-5);
-        let e = |t: &str| format!("{:#}", ClipSet::parse(t, "t.toml").err().unwrap());
+        let e = |t: &str| format!("{:#}", ClipSet::parse(t, "t.toml", &Libs::default()).err().unwrap());
         assert!(e("[a]\nkey=[{t=1.0},{t=0.5}]").contains("ascend"));
         assert!(e("[a]\nbase=\"z\"\nkey=[{t=0.0}]").contains("a → z"));
         assert!(e("[a]\nkey=[{t=0.0, hnd_r=[0,0,0]}]").contains("hnd_r"));

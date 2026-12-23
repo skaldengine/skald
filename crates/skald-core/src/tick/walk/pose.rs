@@ -1,6 +1,6 @@
 //! Haltung nach dem Weg: Der Körper federt Stufen ab, die Füße ertasten, worauf sie stehen.
 use crate::{
-    anim::{Input, Probe},
+    anim::{Input, Probe, motion::Go},
     phys::Ground,
     world::World,
 };
@@ -64,6 +64,7 @@ impl World {
             airborne: !c.grounded && !st.sliding,
             second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second),
             on: st.on,
+            go: Go { want: c.want, accel: c.desc.accel, face: c.face.take() },
         };
         let probe: Option<Probe> = if fine { Some(&probe) } else { None };
         if st.on != 0 { c.anim.solve(&input, dt, &plane, probe) } else { c.anim.solve(&input, dt, &soil, probe) }

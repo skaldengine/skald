@@ -14,7 +14,7 @@ pub use game_info::{GameInfo, Load};
 pub use height::Height;
 pub use needs::Needs;
 
-use crate::{files, ui::Font};
+use crate::{anim::motion::Libs, files, ui::Font};
 use anyhow::{Context, Result, anyhow, ensure};
 use cooker::stamp;
 use glam::Vec3;
@@ -41,6 +41,8 @@ pub struct Assets {
     pub font: Font,
     /// Grobe Dreiecke von Modellen, auf denen etwas wächst
     surfaces: Arc<Mutex<HashMap<String, (String, Surface)>>>,
+    /// Bibliotheken aufgenommener Bewegungen
+    pub libs: Libs,
 }
 
 /// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
@@ -69,6 +71,7 @@ impl Assets {
         let height = if files::exists(&h) { Some(Arc::new(Height::load(&h)?)) } else { None };
         let f = cook.raw_or_cooked("font.json");
         let font = Font::parse(&files::read_to_string(&f)?)?;
+        let libs = Libs::new(&cook, &dir);
         Ok(Self {
             root: root.into(),
             game: dir,
@@ -78,6 +81,7 @@ impl Assets {
             height,
             font,
             surfaces: Default::default(),
+            libs,
         })
     }
 

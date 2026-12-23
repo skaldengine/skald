@@ -33,8 +33,10 @@ enum Cmd {
         /// Name of the new game and its folder: a–z, digits, _ and -
         name: String,
     },
-    /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game
+    /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game, or motions (.bvh, .glb)
     Import(import::Opts),
+    /// List recorded motions, or draw them as a sheet
+    Motions(tools::motions::Opts),
     /// Play the game as players see it
     Play(Win),
     /// Develop: every saved file appears in the running game at once
@@ -118,6 +120,7 @@ pub fn run() -> Result<()> {
     match c.cmd {
         Cmd::New { name } => new::create(&root, &name),
         Cmd::Import(o) => import::run(&root, game, &o),
+        Cmd::Motions(o) => tools::motions::run(&root, game, &o),
         Cmd::Play(w) => open(&root, game, validate, w, false),
         Cmd::Dev { win, headless: false } => open(&root, game, validate, win, true),
         Cmd::Dev { win, .. } => dev::headless(&root, game, win.scene.as_deref(), win.size, validate),

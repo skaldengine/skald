@@ -1,0 +1,203 @@
+//! Zustand der Knochenbewegungen einer Figur: Grundbewegung, Ebenen für einzelne Körperteile, feste Hände, Übergänge.
+use super::{
+    super::{clip::Clip, math::smooth},
+    BoneClip, PoseSource, RigMap,
+    feet::Plant,
+    hands::Reach,
+    inertia::{Inertia, Off},
+    source::Drive,
+};
+use anyhow::Result;
+use glam::Vec3;
+use skald_asset::motion::{BonePose, Spot};
+use std::{
+    f32::consts::{PI, TAU},
+    sync::Arc,
+};
+
+/// Eine Ebene neben den Aktionen, etwa Winken im Gehen oder ein zitternder Arm. Je Name eine.
+pub struct Overlay {
+    pub name: String,
+    pub clip: BoneClip,
+    pub looped: bool,
+    pub t: f32,
+    pub speed: f32,
+    pub w: f32,
+    /// Ziel und Dauer des Ein- und Ausblendens
+    pub goal: f32,
+    pub fade: f32,
+}
+/// Eine Hand, die ein Skript führt
+#[derive(Clone, Copy)]
+pub(super) struct Hold {
+    pub to: Reach,
+    pub w: f32,
+    pub goal: f32,
+    pub fade: f32,
+}
+pub struct Motion {
+    pub map: RigMap,
+    pub base: Option<Box<dyn PoseSource>>,
+    pub overlays: Vec<Overlay>,
+    pub(super) hold: [Option<Hold>; 2],
+    pub(super) inertia: Inertia,
+    pub(super) plants: [Plant; 2],
+    /// Ergebnis der Text-Animationen, die gemischte Haltung und Platz zum Rechnen
+    pub(super) key: BonePose,
+    pub(super) now: BonePose,
+    pub(super) spare: BonePose,
+    pub(super) keyed: bool,
+    pub(super) two: Off,
+    cut: Option<f32>,
+    /// Platz der Figur im letzten Bild und wie weit die gezeigte daneben steht
+    sim: Spot,
+    pub(super) drift: Spot,
+}
+
+/// Winkel im Bogenmaß auf −π..π
+pub fn wrap_rad(a: f32) -> f32 {
+    (a + PI).rem_euclid(TAU) - PI
+}
+fn near(half: f32, dt: f32) -> f32 {
+    1.0 - (-dt * 0.693 / half).exp()
+}
+
+impl Motion {
+    pub fn new(map: RigMap) -> Self {
+        Self {
+            map,
+            base: None,
+            overlays: vec![],
+            hold: [None; 2],
+            inertia: Inertia::default(),
+            plants: Default::default(),
+            key: BonePose::default(),
+            now: BonePose::default(),
+            spare: BonePose::default(),
+            keyed: false,
+            two: Off::default(),
+            cut: None,
+            sim: Spot::default(),
+            drift: Spot::default(),
+        }
+    }
+    /// Ab jetzt zeigt die Figur etwas anderes. Der Unterschied klingt in `fade` Sekunden aus.
+    pub fn cut(&mut self, fade: f32) {
+        self.cut = Some(self.cut.map_or(fade, |f| f.min(fade)));
+    }
+    pub(super) fn take_cut(&mut self) -> Option<f32> {
+        self.cut.take()
+    }
+    /// Grundbewegung ersetzen, `None`: der errechnete Gang
+    pub fn set_base(&mut self, s: Option<Box<dyn PoseSource>>, fade: f32) {
+        self.base = s;
+        self.cut(fade);
+    }
+    pub fn overlay(&mut self, name: &str, clip: Arc<Clip>, fade: f32, speed: f32, w: f32) -> Result<()> {
+        let bones = clip.baked()?;
+        let old = self.overlays.iter().position(|o| o.name == name).map(|k| self.overlays.remove(k).w);
+        self.overlays.push(Overlay {
+            name: name.into(),
+            clip: bones,
+            looped: clip.looped,
+            t: 0.0,
+            speed,
+            w: old.unwrap_or(0.0),
+            goal: w,
+            fade: fade.max(0.01),
+        });
+        Ok(())
+    }
+    pub fn lift(&mut self, name: &str, fade: f32) {
+        for o in self.overlays.iter_mut().filter(|o| o.name == name) {
+            (o.goal, o.fade) = (0.0, fade.max(0.01));
+        }
+    }
+    /// Hand `k` zu einem Ziel führen, `None` lässt sie los
+    pub fn reach(&mut self, k: usize, to: Option<Reach>, fade: f32) {
+        let fade = fade.max(0.01);
+        match (to, &mut self.hold[k]) {
+            (Some(to), h) => *h = Some(Hold { to, w: h.map_or(0.0, |h| h.w), goal: to.w, fade }),
+            (None, Some(h)) => (h.goal, h.fade) = (0.0, fade),
+            _ => {}
+        }
+    }
+    pub(super) fn holding(&mut self, k: usize, dt: f32) -> Option<Reach> {
+        let h = self.hold[k].as_mut()?;
+        h.w += (h.goal - h.w).clamp(-dt / h.fade, dt / h.fade);
+        let r = Reach { w: smooth(h.w), ..h.to };
+        if h.w <= 0.0 && h.goal <= 0.0 {
+            self.hold[k] = None;
+        }
+        Some(r)
+    }
+    pub(super) fn place_yaw(&self) -> f32 {
+        self.sim.yaw
+    }
+    /// Zeit der Ebenen. Was zu Ende ist, blendet aus.
+    pub(super) fn step_overlays(&mut self, dt: f32) {
+        for o in &mut self.overlays {
+            o.t += dt * o.speed;
+            if !o.looped && o.t > o.clip.len() - o.fade {
+                o.goal = 0.0;
+            }
+            o.w += (o.goal - o.w).clamp(-dt / o.fade, dt / o.fade);
+        }
+        self.overlays.retain(|o| o.w > 0.0 || o.goal > 0.0);
+    }
+    pub fn shift(&mut self, by: Vec3) {
+        self.sim.pos += by;
+        self.plants.iter_mut().for_each(|p| p.shift(by));
+        self.hold.iter_mut().flatten().for_each(|h| h.to.pos += by);
+    }
+    pub fn ride(&mut self, carry: &dyn Fn(Vec3) -> Vec3, turn: f32) {
+        self.plants.iter_mut().for_each(|p| p.ride(carry));
+        self.sim = Spot { pos: carry(self.sim.pos), yaw: self.sim.yaw + turn.to_radians() };
+    }
+    /// Grundbewegung ein Bild weiter. `to`: Platz der Figur jetzt, `busy`: eine Aktion führt die Beine.
+    pub(super) fn drive(&mut self, to: Spot, mut d: Drive, u: f32, busy: bool, fresh: bool) {
+        let jump = fresh || self.sim.pos.distance(to.pos) > 1.2 * u;
+        let was = std::mem::replace(&mut self.sim, to);
+        if jump {
+            self.drift = Spot::default();
+        }
+        let Some(base) = &mut self.base else {
+            self.drift = Spot::default();
+            return;
+        };
+        // Aus Sicht der gezeigten Figur, nicht ihres Platzes
+        d.turn = if d.dt > 1e-5 && !jump { wrap_rad(to.yaw - was.yaw) / d.dt } else { 0.0 };
+        let see = Spot { pos: Vec3::ZERO, yaw: to.yaw + self.drift.yaw }.turn().inverse();
+        (d.vel, d.want) = (see * d.vel / u, see * d.want / u);
+        d.face = wrap_rad(d.face - self.drift.yaw);
+        d.drift = Spot { pos: see * self.drift.pos / u, yaw: self.drift.yaw };
+        let way = base.step(&d);
+        if let Some(c) = base.cut() {
+            self.cut = Some(self.cut.map_or(c, |f| f.min(c)));
+        }
+        if jump {
+            return;
+        }
+        let free = base.may_drift() && !busy;
+        if free {
+            let shown = Spot { pos: was.pos + self.drift.pos, yaw: was.yaw + self.drift.yaw };
+            let now = shown.then(Spot { pos: way.pos * u, yaw: way.yaw });
+            self.drift = Spot { pos: (now.pos - to.pos).with_y(0.0), yaw: wrap_rad(now.yaw - to.yaw) };
+        }
+        self.settle(d.dt, u, way, free);
+    }
+    /// Die gezeigte Figur zu ihrem Platz ziehen: im Gehen nur um einen Teil des Wegs, dann fällt es nicht auf
+    fn settle(&mut self, dt: f32, u: f32, way: Spot, free: bool) {
+        let p = &mut self.drift;
+        let (len, half) = (p.pos.length(), if free { 0.14 } else { 0.07 });
+        let pull = len * near(half, dt);
+        let most = if free { 0.35 * way.pos.length() * u + 0.06 * dt * u } else { f32::MAX };
+        let room = 0.24 * u;
+        let next = (len - pull.min(most)).min(if free { room } else { f32::MAX });
+        p.pos *= if len > 1e-6 { next / len } else { 0.0 };
+        let pull = p.yaw.abs() * near(half * 1.4, dt);
+        let most = if free { 0.5 * way.yaw.abs() + 0.9 * dt } else { f32::MAX };
+        let next = (p.yaw.abs() - pull.min(most)).min(if free { 1.25 } else { f32::MAX });
+        p.yaw = p.yaw.signum() * next;
+    }
+}
