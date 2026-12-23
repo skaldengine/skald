@@ -4,7 +4,7 @@ use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
 use skald_gpu::Swapchain;
-use skald_render::Camera;
+use skald_render::{Camera, Overlay};
 use std::time::Duration;
 
 /// Andere Ansicht für eine Aufnahme, ohne die Kamera des Spiels anzufassen.
@@ -43,8 +43,17 @@ impl Engine {
     }
     /// Aktuellen Moment zeichnen. Rückgabe: Fenster muss neu angelegt werden.
     pub fn draw(&mut self, swap: Option<&Swapchain>, eye: &Eye) -> Result<bool> {
+        self.draw_with(swap, eye, None)
+    }
+    /// Dasselbe, `top` darf die Ansicht noch ändern und zeichnet danach weiter.
+    pub fn draw_with(
+        &mut self,
+        swap: Option<&Swapchain>,
+        eye: &Eye,
+        mut top: Option<&mut dyn Overlay>,
+    ) -> Result<bool> {
         if let Some(begin) = self.waiting {
-            return self.draw_waiting(begin, swap);
+            return self.draw_waiting(begin, swap, top);
         }
         self.visit(eye)?;
         let q = &self.r.quality;
@@ -78,6 +87,9 @@ impl Engine {
         drop(w);
         let n = self.backlog.len().min(64);
         v.stamps.extend(self.backlog.drain(..n));
+        if let Some(t) = &mut top {
+            t.view(&mut v);
+        }
         // Bild für einen Spielstand: entsteht nebenher, sobald wieder die Ansicht des Spiels zu sehen ist
         if !eye.free()
             && let Some(slot) = self.game.world.borrow_mut().snap.take()
@@ -85,7 +97,7 @@ impl Engine {
             self.snapping = Some(slot);
             self.r.snap();
         }
-        let r = self.r.render(&v, self.size, swap);
+        let r = self.r.render_with(&v, self.size, swap, top);
         if let Some(px) = self.r.snapped()
             && let Some(slot) = self.snapping.take()
         {
