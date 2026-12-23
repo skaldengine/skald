@@ -97,6 +97,12 @@ mod tests {
         assert!((8..=14).contains(&n), "{n}");
     }
     #[test]
+    fn to_nowhere_nothing_flies() {
+        let mut fx = crate::fx::Fx::default();
+        fx.tracer(TracerDesc { to: Vec3::NAN, ..Default::default() });
+        assert!(fx.ribbons(Vec3::ZERO, &|_, _| 0.0).0.is_empty());
+    }
+    #[test]
     fn stays_thin_before_the_eye() {
         // Handbreit am Auge vorbei: nirgends breiter als ein paar Bildpunkte
         let eye = Vec3::new(0.08, 0.05, -2.0);

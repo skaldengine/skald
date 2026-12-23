@@ -91,7 +91,8 @@ impl Fx {
         }
     }
     pub fn tracer(&mut self, d: TracerDesc) {
-        if !self.muted {
+        // Von oder nach nirgendwo fliegt nichts
+        if !self.muted && d.from.is_finite() && d.to.is_finite() && d.len.is_finite() {
             self.tracers.push(Tracer::new(d));
         }
     }
