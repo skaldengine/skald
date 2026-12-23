@@ -152,7 +152,7 @@ function S:hurt(amount, o)
         weapon = o.weapon,
     })
     if self:dead() then
-        local d = o.dist or (by and dist(by.e.pos, self.e.pos)) or 0
+        local d = o.dist or (by and by.e.alive and dist(by.e.pos, self.e.pos)) or 0
         emit("down", {
             s = self, by = by, weapon = o.weapon, zone = o.zone, dist = d, assists = helpers(self, by), dir = dir,
             pos = pos,
@@ -274,9 +274,7 @@ function M.update(dt)
         s:step(c or { x = 0, y = 0, yaw = s.s.yaw, pitch = s.s.pitch }, dt)
     end
     ability.world(dt)
-    for _, u in ability.list do
-        if not u.own then ability.step(u, dt) end
-    end
+    ability.others(dt)
     if M.player then require("skald/shooter/play").update(dt) end
 end
 function M.draw() end

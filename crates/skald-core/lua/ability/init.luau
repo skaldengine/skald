@@ -257,10 +257,14 @@ local function step(u, dt)
 end
 -- Einen einzelnen oder alle. `skald/shooter` rechnet seine selbst
 M.step = step
-function M.update(dt)
+function M.others(dt)
     for _, u in table.clone(M.list) do
-        if not u.own then step(u, dt) end
+        -- Mit dem Ding vergehen auch seine Zustände
+        if not u.e.alive then M.forget(u.e) elseif not u.own then step(u, dt) end
     end
+end
+function M.update(dt)
+    M.others(dt)
     M.world(dt)
 end
 -- Zonen und Geschosse gehören niemandem

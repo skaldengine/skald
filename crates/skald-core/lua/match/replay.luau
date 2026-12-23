@@ -11,6 +11,11 @@ function R.start(g, o)
     R.busy, R.film, R.label, R.who, R.t = false, false, nil, nil, 0
     if o.film ~= false then tape:keep(R.keep) end
 end
+-- Den, durch dessen Augen man sah, wieder zeigen. Er kann inzwischen gegangen sein
+local function shown()
+    if R.last and R.last.e.alive then R.last.e.unseen = false end
+    R.last = nil
+end
 local function free(g)
     if R.film then tape:stop() end
     R.busy, R.film, R.label, R.sub, R.who = false, false, nil, nil, nil
@@ -62,7 +67,7 @@ end
 local function follow(g, dt)
     local q = R.who
     local all = others(g)
-    if not q or not q.alive then
+    if not q or not q.alive or not q.e.alive then
         q = all[1]
         R.who = q
         cam:cut()
@@ -91,8 +96,8 @@ local function follow(g, dt)
         if h then back = eye + vector.normalize(back - eye) * math.max(0.4, h.dist - 0.25) end
         eye = back
     end
+    if R.last ~= s then shown() end
     s.e.unseen = R.close or false
-    if R.last and R.last ~= s then R.last.e.unseen = false end
     R.last = s
     cam.pos, cam.target, cam.roll, cam.fov = eye, eye + dir * 5, 0, 52
 end
@@ -107,7 +112,7 @@ function R.update(g, dt)
     if me.alive then
         if R.busy then
             free(g)
-            if R.last then R.last.e.unseen = false end
+            shown()
             play.rest(false)
         end
         R.death = nil

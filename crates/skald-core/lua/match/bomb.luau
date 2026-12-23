@@ -24,6 +24,11 @@ return function(modes)
             p.s.carries = if p.key == m.by then "bomb" else nil
         end
     end
+    -- Geht der Träger im Stillstand, bekommt sie ein anderer. Später bleibt sie liegen, wo er war
+    function B.left(g, p)
+        local m = g.s.mode
+        if m.state == "carried" and m.by == p.key and g.s.phase == "freeze" then m.by = give(g) end
+    end
     local function who(g, key)
         for _, p in g.players do
             if p.key == key then return p end

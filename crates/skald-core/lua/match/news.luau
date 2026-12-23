@@ -12,7 +12,7 @@ return function(B)
         if not me or not ev.s then return end
         if ev.by == me.s and ev.s ~= me.s and ev.amount + (ev.armour or 0) > 0 then
             table.insert(B.hits, { t = time.now, head = ev.zone == "head", down = ev.s:dead() })
-        elseif ev.s == me.s and ev.by and ev.by ~= me.s then
+        elseif ev.s == me.s and ev.by and ev.by ~= me.s and ev.by.e.alive then
             table.insert(B.from, { t = time.now, pos = ev.by.e.pos, k = clamp(ev.amount / 25, 0.45, 1) })
         end
     end)
