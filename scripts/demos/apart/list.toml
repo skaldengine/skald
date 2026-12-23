@@ -109,11 +109,10 @@ then = "python art/dorf.py [Name …]"
 
 [[text]]
 file = "scripts/next_release.py"
-now = """
-LIST is next_release.toml for the next release, or demos/apart/list.toml for the day the demo games have repositories of
-their own. Afterwards"""
-then = """
-LIST is next_release.toml if none is named. Afterwards"""
+now = """for the next release, or demos/apart/list.toml for the day the demo games have repositories of
+their own. Afterwards the entries that were used are gone from the list."""
+then = """if none is named. Afterwards the entries that were used are gone from the
+list."""
 
 [[text]]
 file = "art/labor/lager.py"
