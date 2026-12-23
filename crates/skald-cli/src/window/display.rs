@@ -130,7 +130,7 @@ pub fn upscalers(m: &mut Machine, r: &Renderer, d: &Desk) {
             "quality" => ("Quality", "Qualität"),
             "balanced" => ("Balanced", "Ausgewogen"),
             "performance" => ("Performance", "Leistung"),
-            "fastest" => ("Fastest", "Schnellste"),
+            "ultra" => ("Fastest", "Schnellste"),
             n => (n, n),
         };
         let p = (s * 100.0).round();

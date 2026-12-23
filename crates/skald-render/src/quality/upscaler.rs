@@ -18,7 +18,7 @@ pub struct Upscaler {
 impl Upscaler {
     /// Das eigene Verfahren. Es geht immer
     pub fn own() -> Self {
-        let modes = [("native", 1.0), ("quality", 0.67), ("balanced", 0.59), ("performance", 0.5), ("fastest", 0.34)];
+        let modes = [("native", 1.0), ("quality", 0.67), ("balanced", 0.59), ("performance", 0.5), ("ultra", 0.334)];
         Self {
             id: "skald".into(),
             label: "Skald".into(),
