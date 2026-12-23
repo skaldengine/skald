@@ -8,6 +8,7 @@ pub mod motions;
 pub mod pack;
 pub mod recipe;
 pub mod scene;
+pub mod side_by_side;
 pub mod sim;
 mod speech;
 pub mod test;
