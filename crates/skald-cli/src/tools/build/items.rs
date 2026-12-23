@@ -220,7 +220,8 @@ fn shipped(game: &Path) -> Vec<PathBuf> {
     let pictures = ["ui", "sprites", "tiles", "maps"].map(|d| game.join(d));
     let voice = game.join("voice");
     let lands = game.join("lands");
-    v.retain(|p| match p.extension().and_then(|x| x.to_str()).unwrap_or("") {
+    let kind = |p: &Path| p.extension().and_then(|x| x.to_str()).unwrap_or("").to_ascii_lowercase();
+    v.retain(|p| match kind(p).as_str() {
         "toml" | "luau" | "talk" | "cube" | "slang" => true,
         "tmj" | "tsj" | "tj" | "ldtk" | "ldtkl" => !p.components().any(|c| c.as_os_str() == "backups"),
         "png" | "jpg" | "json" | "txt" | "aseprite" | "ase" => {
@@ -254,6 +255,7 @@ mod tests {
             "ui/map.png",
             "ui/map.psd",
             "lands/alps.hgt",
+            "lands/N46E010.HGT",
             "voice/en/camp/a.ogg",
             "bots/b.luau",
             "pictures/p.png",
@@ -268,7 +270,7 @@ mod tests {
         let have: BTreeSet<_> =
             shipped(&g).iter().map(|p| p.strip_prefix(&g).unwrap().to_string_lossy().replace('\\', "/")).collect();
         let want = "game.toml pictures.toml scripts/a.luau scripts/ui/hud.luau dialoge/dorf/x.toml dialogue/camp.talk \
-                    lands/alps.hgt \
+                    lands/alps.hgt lands/N46E010.HGT \
                     ui/map.png voice/en/camp/a.ogg";
         assert_eq!(have, want.split_whitespace().map(String::from).collect());
     }

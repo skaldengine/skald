@@ -62,13 +62,17 @@ impl World {
         let mut nav = Nav::new(d, self);
         nav.link_doors(self);
         let file = a.cook.nav_files(&self.scene_name);
-        nav.store = Arc::new(file.iter().find_map(|f| read(f)).unwrap_or_default());
+        // Ein anderer Prozessor rundet manche Höhe anders und baut diese Kacheln selbst, die übrigen bringt das fertige
+        // Spiel mit. Jede heißt nach ihrem Inhalt, also passt zusammen, was in beiden steht
+        nav.store = Arc::new(file.iter().filter_map(|f| read(f)).flatten().collect());
         let fresh = nav.build_all(self);
         nav.built = (start.elapsed().as_secs_f32() * 1000.0, nav.keys.len() - fresh);
-        if fresh > 0 || nav.store.len() != nav.keys.values().collect::<BTreeSet<_>>().len() {
+        let old = || nav.store.len() != nav.keys.values().collect::<BTreeSet<_>>().len();
+        if fresh > 0 || !crate::files::finished() && old() {
             // Schreibgeschützt oder schon belegt: Dann baut sie eben der nächste Start noch einmal
             if let Err(e) = nav.write(&file[0]) {
-                log::warn!("the navigation mesh was not stored: {e:#}");
+                let f = file[0].display();
+                log::warn!("the navigation mesh could not be stored in {f}, so every start builds it again: {e:#}");
             }
         }
         nav.sky = nav.desc.air.map(|d| Sky::new(d, self));

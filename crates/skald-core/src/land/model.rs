@@ -2,7 +2,7 @@
 //! Datei, stimmt sie.
 use super::material;
 use crate::{assets::Cooker, files};
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use rayon::prelude::*;
 use skald_asset::{MESH_VERSION, RawMesh, Vertex, pack_normal};
@@ -85,16 +85,21 @@ impl Body<'_> {
             }
         }
         let first = format!("land_{land}_{}_", self.part.model);
+        self.part.model = format!("{first}{:08x}", h.finish() as u32);
+        if c.has_mesh(&self.part.model) {
+            return Ok(false);
+        }
         // Ein anderer Prozessor rundet Winkel anders, die Prüfsumme passt dann nicht. Im Paket liegt nur ein Stand
         if let Some(m) = packed.iter().find(|m| m.strip_prefix(&first).is_some_and(|r| r.len() == 8)) {
             self.part.model = m.clone();
             return Ok(false);
         }
-        self.part.model = format!("{first}{:08x}", h.finish() as u32);
         let model = &self.part.model;
-        if c.has_mesh(model) {
-            return Ok(false);
-        }
+        ensure!(
+            !files::finished(),
+            "the game has no model '{first}…' of this landscape: its files are incomplete or belong to another build. \
+             Install it again"
+        );
         let vertex = |p: &Point| Vertex {
             pos: p.pos.into(),
             normal: pack_normal(p.normal),
