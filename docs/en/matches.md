@@ -65,6 +65,16 @@ function draw() game:draw() end
 
 `[[spawn]]`: `team` (empty = everybody), `pos`, `yaw`, `radius`, `zone`. A place with the name of a zone belongs to whoever holds that zone, as long as nobody contests it: on a large map people return near the front instead of walking all the way again. Each team needs places without `zone` too. Nobody arrives where an enemy looks: each place is rated by the distance to enemies, whether they see it, where somebody has just died, and how far the own team is away. `match.explain()` shows the last ratings.
 
+### Places check themselves
+
+In a scene with [`[nav]`](ai.md#nav-in-the-scene-file) `skald check` tries every `[[spawn]]`, `[[zone]]`, `[[flag]]` and `[[site]]` of the matches its script plays, the ones that follow each other, those with `like` on one of them, and the `[[nav.spot]]` of the scene:
+
+```
+matches/depot.toml:41: [[spawn]] 3: nobody can stand there: it lies in something solid, under the ground or where there is no ground. The nearest free place is pos = [6.35, 0, -2.1]
+```
+
+It also reports places that hang in the air, a zone with no room in it, places from where nobody gets to the others, and a `radius` that reaches into a closed room. What it suggests can be written into the file as it is, with `ground = true` too.
+
 ### The edge of the map
 
 ```toml

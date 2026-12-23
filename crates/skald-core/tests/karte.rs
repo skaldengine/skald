@@ -111,3 +111,66 @@ fn who_leaves_the_map_has_some_seconds_and_then_gets_hurt() {
         "#,
     );
 }
+
+/// Ein Boden mit einem Klotz und einer Kammer ohne Tür
+const ROOM: &str = r#"
+[nav]
+area = [-12, -12, 12, 12]
+[[entity]]
+name = "floor"
+pos = [0, -1, 0]
+collider = { shape = "box", size = [12, 1, 12] }
+[[entity]]
+name = "block"
+pos = [5, 1.5, 0]
+collider = { shape = "box", size = [1, 1.5, 1] }
+[[entity]]
+name = "north"
+pos = [-6, 1.5, -7.7]
+collider = { shape = "box", size = [1.9, 1.5, 0.2] }
+[[entity]]
+name = "south"
+pos = [-6, 1.5, -4.3]
+collider = { shape = "box", size = [1.9, 1.5, 0.2] }
+[[entity]]
+name = "west"
+pos = [-7.7, 1.5, -6]
+collider = { shape = "box", size = [0.2, 1.5, 1.9] }
+[[entity]]
+name = "east"
+pos = [-4.3, 1.5, -6]
+collider = { shape = "box", size = [0.2, 1.5, 1.9] }
+"#;
+
+#[test]
+fn places_nobody_can_use_are_found_with_a_better_one_nearby() {
+    use glam::Vec3;
+    use skald_core::ai::Place;
+    let a = game("karte_platz", &[("scenes/s.toml", ROOM), ("scripts/s.luau", "")]);
+    let g = Game::new(&a, "s", Default::default()).unwrap();
+    let at = |x: f32, y: f32, z: f32| Place { pos: Vec3::new(x, y, z), ..Default::default() };
+    let all = [
+        at(0.0, 0.0, 0.0),
+        at(0.0, 0.0, 4.0),
+        Place { size: Vec3::new(6.0, 3.0, 6.0), ..at(5.0, 0.0, 0.0) },
+        at(5.0, 0.0, 0.0),
+        at(-6.0, 0.0, -6.0),
+        at(0.0, 2.5, 0.0),
+        Place { radius: 1.6, ..at(-3.6, 0.0, -6.0) },
+        Place { radius: 1.6, ..at(0.0, 0.0, 6.0) },
+    ];
+    let w = g.world.borrow();
+    let d = w.ai.nav.as_ref().unwrap().doubt(&all, true);
+    let what: Vec<&str> = d.iter().map(|d| d.as_ref().map_or("", |d| &d.what[..])).collect();
+    for k in [0, 1, 2, 7] {
+        assert_eq!(what[k], "", "place {k}");
+    }
+    assert!(what[3].contains("solid") && what[4].contains("nobody gets from there"), "{what:?}");
+    assert!(what[5].contains("hangs 2.") && what[6].contains("radius = 0.4 fits"), "{what:?}");
+    // Der freie Ort liegt neben dem Klotz und nicht auf ihm, und vor der Kammer statt in ihr
+    let free = |k: usize| d[k].as_ref().and_then(|d| d.free).unwrap();
+    let beside = free(3) - Vec3::new(5.0, 0.0, 0.0);
+    assert!(beside.y.abs() < 0.2 && (1.2..2.0).contains(&beside.length()), "{beside}");
+    let out = free(4) - Vec3::new(-6.0, 0.0, -6.0);
+    assert!(out.x.abs().max(out.z.abs()) > 1.9 && out.length() < 4.0, "{out}");
+}

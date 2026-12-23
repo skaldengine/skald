@@ -72,7 +72,7 @@ The mesh is built when the scene is prepared, on all cores, and kept in `cache/c
 | `ignore` | `[]` | Names, models or tags of fixed things that are in nobody's way |
 | `sun` | 1 | How much sun or moonlight counts when somebody is looked for. Pictures show the moon far brighter than it is: 0.2 to 0.3 makes a night one can hide in. |
 
-`skald check` reports doors without an entity and spots and links that are not on the mesh.
+`skald check` reports doors without an entity and links that are not on the mesh. For a `[[nav.spot]]` nobody can stand at it names file, line and the nearest free place.
 
 While the game runs, the mesh follows the world: a fixed collider that moves, breaks, appears or disappears, and zones that come and go, rebuild the tiles they touch in the background. Loose bodies and characters do not change the mesh, characters walk around them.
 
