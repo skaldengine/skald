@@ -19,6 +19,7 @@ function Point:tick(dt)
         if o.sound ~= "" then audio:play(o.sound, { pos = self.home }) end
         if o.save then require("skald/save").checkpoint(e.name) end
         emit("checkpoint", { who = e, by = p.e, name = e.name })
+        if not e.alive then return end
     end
     local on = false
     for _, p in who.all() do
