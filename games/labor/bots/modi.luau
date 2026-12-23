@@ -22,19 +22,19 @@ local function calm()
     local t = s.t % 2.9
     return t > 1.05 and t < 1.7
 end
--- One runner: points on the way and what to wait for there. `s` = −1 for the left one, 1 for the right one
+-- One runner: points on the way (`on`: a thing that moves) and what to wait for there. `s` = −1 for the left one, 1 for the right one
 local function way(s, falls)
     local ferry = world:find(if s < 0 then "ferry1" else "ferry2")
     local x = s * 1.1
     local list = {
         { at = v3(x, 0, -4.4), near = 0.6 },
         { at = v3(s * 1.8, 0, -12.2), near = 0.3, stay = lifted },
-        { at = v3(s * 0.45, 0, -14.4) },
+        { at = v3(s * 0.45, 0, -15.3) },
         { at = v3(s * 0.45, 0, -21.6) },
         { at = v3(s, 0, -25.0), stay = calm },
         { at = v3(s, 0, -28.6) },
         { at = v3(x, 0, -31.7), stay = function() return ferry.pos.z > -34.0 end },
-        { at = v3(x, 0, -33.9), near = 0.35, stay = function() return ferry.pos.z < -40.3 end },
+        { on = ferry, near = 0.35, stay = function() return ferry.pos.z < -40.3 end },
         { at = v3(x, 0, -43.0) },
         { at = v3(0, 0, -48.4), near = 0.8 },
     }
@@ -53,7 +53,8 @@ local function run(k, dt)
     since[k] += dt
     if since[k] > 16 then fail(`runner {k} is stuck at {e.pos} on the way to point {at[k]}`) end
     if not w then return {} end
-    local far = dist(e.pos, w.at)
+    local to = if w.on then w.on.pos else w.at
+    local far = dist(e.pos, to)
     if w.till then
         if w.till() then
             at[k], since[k] = at[k] + 1, 0
@@ -64,7 +65,7 @@ local function run(k, dt)
         if not w.stay or w.stay() then at[k], since[k] = at[k] + 1, 0 end
         return {}
     end
-    local d = vector.normalize(flat(w.at - e.pos))
+    local d = vector.normalize(flat(to - e.pos))
     local ahead = dir_of(p.view.yaw)
     local fast = clamp(far / 0.5, 0.25, 1)
     return { x = vector.dot(d, vector.cross(ahead, UP)) * fast, y = vector.dot(d, ahead) * fast }

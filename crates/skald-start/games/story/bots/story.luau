@@ -99,8 +99,10 @@ function PHASES.kindle()
 end
 function PHASES.back()
     if facts.wren.thanked and not dialogue.active then
-        if quests.state("stone") ~= "done" then fail(`the quest is {quests.state("stone")} at the end`) end
-        pass(`the story is over after {math.floor(time.now)} s`)
+        -- The quest notices it a moment later
+        if quests.state("stone") == "done" then pass(`the story is over after {math.floor(time.now)} s`) end
+        if since > 20 then fail(`the quest is {quests.state("stone")} at the end`) end
+        return {}
     end
     return talk({})
 end

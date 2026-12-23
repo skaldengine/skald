@@ -56,7 +56,7 @@ impl UserData for InputU {
             with(lua, |w| if t.0.is_none_or(|k| k == 0) { open(w, w.input.wheel) } else { 0.0 })
         });
         // Nur bei einzelnen Geräten von Belang
-        f.add_field_method_get("device", |_, t| Ok(t.0.map(|k| SEATS[k])));
+        f.add_field_method_get("id", |_, t| Ok(t.0.map(|k| SEATS[k])));
         f.add_field_method_get("connected", |lua, t| with(lua, |w| t.seat(w).here));
         f.add_field_method_get("name", |lua, t| {
             with(lua, |w| match t.0 {

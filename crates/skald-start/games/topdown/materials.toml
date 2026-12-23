@@ -40,13 +40,15 @@ a = { set = "wood", size = 0.35, tint = [1.2, 1.1, 0.95] }
 grain = true
 a = { set = "wood", size = 0.25, tint = [0.32, 0.26, 0.22], rough = 0.8 }
 [cloak]
-a = { set = "cloth", size = 0.16, tint = [0.10, 0.30, 0.52] }
+a = { set = "cloth", size = 0.16, tint = [0.16, 0.55, 0.95] }
 cloth = true
 two_sided = true
 [wood_dark]                               # the others, see `paint` in scripts/start.luau
 grain = true
 a = { set = "wood", size = 0.35, tint = [0.20, 0.17, 0.17], rough = 0.8 }
+emissive = [0.10, 0.012, 0.004]           # a little ember, or the night would hide them
 [cloak_dark]
-a = { set = "cloth", size = 0.16, tint = [0.30, 0.02, 0.02] }
+a = { set = "cloth", size = 0.16, tint = [0.60, 0.03, 0.02] }
+emissive = [0.22, 0.012, 0.004]
 cloth = true
 two_sided = true

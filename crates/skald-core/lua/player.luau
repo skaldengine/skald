@@ -93,7 +93,7 @@ function Player:change(kind, o)
         self.view.owner = self
     end
     if kind == "side" then self.lane = vector.dot(self.e.pos, dir_of(self.view.yaw)) end
-    if kind == "top" and not self.input.device then input:cursor(true) end
+    if kind == "top" and not self.input.id then input:cursor(true) end
 end
 -- Diese Ansicht mit einem anderen teilen: Beide stehen dann im selben Bild
 function Player:share(other)

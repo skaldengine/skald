@@ -13,7 +13,7 @@ fn mesh(f: impl Fn(&mut RawMesh)) -> RawMesh {
 /// Boden 4 × 4 m aus vier Platten, Oberkante bei 0
 pub fn floor() -> RawMesh {
     mesh(|m| {
-        slab(m, "seam", V(0.0, -0.16, 0.0), V(2.0, 0.14, 2.0), 0.01);
+        slab(m, "seam", V(0.0, -0.15, 0.0), V(2.0, 0.13, 2.0), 0.01);
         for (x, z) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
             slab(m, "concrete", V(x, -0.15, z), V(0.988, 0.15, 0.988), 0.014);
         }

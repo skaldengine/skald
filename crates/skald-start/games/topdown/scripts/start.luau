@@ -12,7 +12,11 @@ local menu = require("skald/menu") -- pause, settings, title: skald docs setting
 local B = data("balance")
 local hero = world:find("hero")
 local gun = world:find("hero_waffe") -- the engine calls it that: the weapon of "hero"
-local me = player.new(hero, { kind = "top", move = { speed = 4.6, dash = { speed = 15, wait = 1.1 } } })
+local me = player.new(hero, {
+    kind = "top",
+    view = { dist = 12.5, pitch = 55 },
+    move = { speed = 4.6, dash = { speed = 15, wait = 1.1 } },
+})
 local enemies = {} -- entity → { speed, blow }
 local wave, number = nil, 0
 local cool, heat, hit = 0, 0, 0

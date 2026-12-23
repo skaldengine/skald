@@ -378,7 +378,7 @@ The engine underneath:
 | | |
 |---|---|
 | `input:apart(true)` | From now on every device can be asked for itself. `input` stays all of them together |
-| `input:device("pad1")` | Everything `input` can do, for one device: `"keys"`, `"keys2"`, `"pad1"` to `"pad4"`. `connected` and `name` say what is there |
+| `input:device("pad1")` | Everything `input` can do, for one device: `"keys"`, `"keys2"`, `"pad1"` to `"pad4"`. `connected` and `name` say what is there, `id` is what it was asked for with |
 | `keys2 = ["ArrowUp"]` in [`input.toml`](settings.md#keys-inputtoml) | Keys of a second person at the same keyboard |
 | `cam:split(n, { layout, gap })` | 1 to 4 pictures. `cam:split(1)` ends it |
 | `cam:view(n)` | Camera of picture `n`, with the fields of `cam`. `cam` itself is the first |

@@ -16,7 +16,7 @@ local record = false
 local me = player.new(hero, {
     kind = "side",
     move = { speed = 5.6, sprint = 1.25, jump = 8.4, jumps = 2, gravity = 21, air = 0.55 },
-    view = { dist = 14, height = 1.3, pitch = 5, ahead = 2.6 },
+    view = { dist = 12, height = 1.3, pitch = 5, ahead = 2.6 },
 })
 spawn.floor = 33 -- below the islands
 

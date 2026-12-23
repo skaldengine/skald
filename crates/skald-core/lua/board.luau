@@ -165,7 +165,8 @@ function B.note(t, secs) note = { text = t, t = 0, secs = secs or 3 } end
 
 local function show_banner(key, b)
     b.t += M.dt
-    if b.t > b.secs then
+    -- Auch vorbei, wenn sein Bild weg ist, weil jemand ging
+    if b.t > b.secs or (b.view or 1) > cam.views then
         banner[key] = nil
         return
     end
