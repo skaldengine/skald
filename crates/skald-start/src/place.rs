@@ -1,11 +1,11 @@
 //! Wohin ein neues Spiel kommt, und was jedes unabhängig von seiner Art mitbekommt.
-use crate::names::name_ok;
+use crate::{Kind, names::name_ok};
 use anyhow::{Result, ensure};
-use skald_core::files::{Workspace, is_game};
+use skald_files::{Workspace, is_game};
 use std::path::{Path, PathBuf};
 
 const GITIGNORE: &str = "# Made by Skald, can be deleted at any time\n/cache\n/dist\n";
-const AGENTS: &str = include_str!("../../template/AGENTS.md");
+const AGENTS: &str = include_str!("../../skald-cli/template/AGENTS.md");
 
 pub struct NewGame {
     pub dir: PathBuf,
@@ -26,8 +26,17 @@ impl NewGame {
         ensure!(!dir.exists(), "{} already exists, nothing was overwritten", dir.display());
         Ok(Self { dir, name: name.into(), shared: shared.is_some() })
     }
+    /// Alles anlegen. Geht etwas schief, bleibt kein halbes Spiel liegen
+    pub fn create(&self, kind: &Kind) -> Result<()> {
+        crate::create(&self.dir, &self.name, kind)?;
+        let r = self.extras();
+        if r.is_err() {
+            std::fs::remove_dir_all(&self.dir).ok();
+        }
+        r
+    }
     /// Notizen für Agenten, und was nicht in die Versionsverwaltung gehört
-    pub fn extras(&self) -> Result<()> {
+    fn extras(&self) -> Result<()> {
         std::fs::write(self.dir.join(".gitignore"), GITIGNORE)?;
         std::fs::write(self.dir.join("AGENTS.md"), AGENTS.replace("\r\n", "\n"))?;
         Ok(())
@@ -53,7 +62,7 @@ impl NewGame {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use skald_core::files::MARK;
+    use skald_files::MARK;
 
     #[test]
     fn a_new_game_goes_where_one_stands_or_into_the_workspace() {

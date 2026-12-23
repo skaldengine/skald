@@ -5,6 +5,7 @@ mod format;
 mod manifest;
 mod pack;
 mod packs;
+pub mod personal;
 mod stream;
 mod workspace;
 mod write;

@@ -60,7 +60,8 @@ enum Cmd {
         #[arg(long)]
         headless: bool,
     },
-    /// Open the editor: the game in the middle, panels around it, writes the same text files
+    /// Open the editor: the game in the middle, panels around it, writes the same text files. Outside of a game it
+    /// begins with a window to create a project or to open one
     Edit(editor::Opts),
     /// Render a picture without a window and without a running dev mode
     Shot(shot::Shot),
@@ -161,6 +162,10 @@ enum Cmd {
 }
 
 pub fn run() -> Result<()> {
+    // Doppelt angeklickt: der Editor mit seinen Projekten, ohne die Konsole
+    if editor::double_clicked() {
+        return editor::start(None, &[]);
+    }
     let c = Cli::parse();
     // Nachschlagen geht auch außerhalb eines Projekts
     if let Cmd::Docs { topic } = &c.cmd {
@@ -199,6 +204,10 @@ pub fn run() -> Result<()> {
         }
         _ => {}
     }
+    if let Cmd::Edit(o) = &c.cmd {
+        let found = place::Place::find(home.clone(), &at, named).and_then(|p| Ok((p.root.clone(), p.game()?.into())));
+        return editor::open(&home, found, named.is_some(), c.validate, o.clone());
+    }
     let here = place::Place::find(home, &at, named)?;
     let root = here.root.clone();
     // Der laufende Dev-Modus weiß selbst, welches Spiel er zeigt
@@ -227,7 +236,6 @@ pub fn run() -> Result<()> {
             let size = win.size.unwrap_or([1920, 1080]);
             dev::headless(&root, game, win.scene.as_deref(), size, validate, &win.link)
         }
-        Cmd::Edit(o) => editor::run(&root, game, validate, o),
         Cmd::Shot(mut s) => {
             s.out = place::output(&root, s.out);
             shot::run(&root, game, validate, &s)
@@ -282,7 +290,7 @@ pub fn run() -> Result<()> {
         Cmd::Host(o) => net::host(&root, game, &o),
         Cmd::Net(c) => net::run(&root, game, c),
         // Kamen oben schon dran
-        Cmd::New { .. } | Cmd::Live(_) | Cmd::Docs { .. } | Cmd::Pack(_) | Cmd::Directory(_) => Ok(()),
+        Cmd::New { .. } | Cmd::Edit(_) | Cmd::Live(_) | Cmd::Docs { .. } | Cmd::Pack(_) | Cmd::Directory(_) => Ok(()),
         Cmd::Recipe { .. } | Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(&root, game, &o),
         Cmd::Lips { name } => tools::lips(&root, game, &name),
