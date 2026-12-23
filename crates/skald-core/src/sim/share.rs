@@ -54,6 +54,12 @@ impl Share {
         let all = self.guest.as_mut().map(|g| std::mem::take(&mut g.refused)).unwrap_or_default();
         all.into_iter().map(|(what, why)| Event::Refused { what, why })
     }
+    /// Eine Bitte, die gar nicht erst hinausging
+    pub fn deny(&mut self, w: &Wish, why: String) {
+        if let Some(g) = &mut self.guest {
+            g.refused.push((w.what().into(), why));
+        }
+    }
     /// `true`: Alles, was vorher galt, ist vorbei
     fn hear(&mut self, s: &mut Sim, b: &[u8]) -> bool {
         let g = self.guest.get_or_insert_with(Guest::default);
@@ -114,6 +120,11 @@ impl Living {
         if matches!(wish, Wish::Speed(_) | Wish::Pause(_)) {
             s.hushed.retain(|h| !same(h));
             s.hushed.push((wish.clone(), HUSH));
+        }
+        // Einem Zeiger nach: Nur der letzte Ort zählt noch
+        let last = (&wish, g.asks.last());
+        if matches!(last, (Wish::Send { ids, .. }, Some(Wish::Send { ids: old, .. })) if ids == old) {
+            g.asks.pop();
         }
         g.asks.push(wish);
         true
