@@ -15,6 +15,8 @@ pub fn take(root: &Path, game: &str, plan: &Plan, dir: &Path, items: &mut [Item]
     }
     let mut e = Engine::headless(root, game, None, [1280, 720], false)?;
     for i in items.iter_mut().take(most) {
+        // Der Lauf begann ohne Spielstände, auch ohne die der Aufzeichnung davor
+        e.a.saves = Default::default();
         let r = Replay::load(&dir.join(&i.replay), &e.a.desk.settings.actions)?;
         let last = i.finding.frame;
         // Der Moment davor: danach gibt es bei einem Fehler nichts mehr zu sehen

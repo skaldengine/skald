@@ -49,10 +49,11 @@ const place = p => p.map(v => v.toFixed(1)).join(", ");
 document.title = "Playtest of " + R.game;
 put(m, el("h1", "Playtest of " + R.game),
   el("p", R.runs.length + " runs from seed " + R.runs[0].seed + ", computed in " + time(R.seconds), "sub"));
-const count = w => R.findings.filter(f => f.weight === w).length;
+const count = w => R.findings.filter(f => f.weight === w && !f.known).length;
 const sum = el("div", null, "sum");
 const ended = R.runs.filter(r => r.outcome === "won" || r.outcome === "goals").length;
-[[count(3), "must be fixed"], [count(2), "annoying"], [count(1), "worth a look"], [R.gone ? R.gone.length : "–", "gone since last time"],
+[[count(3), "must be fixed"], [count(2), "annoying"], [count(1), "worth a look"], [R.findings.filter(f => f.known).length, "accepted"],
+ [R.gone ? R.gone.length : "–", "gone since last time"],
  [ended + " of " + R.runs.length, "runs finished"], [R.runs.reduce((a, r) => a + r.deaths, 0), "deaths"],
  [time(R.runs.reduce((a, r) => a + r.seconds, 0)), "played"]]
   .forEach(([n, t]) => put(sum, put(el("div"), el("b", n), el("span", t))));

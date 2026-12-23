@@ -27,6 +27,14 @@ fn unknown_styles_are_named() {
     assert_eq!(style::pick(&[]).unwrap().len(), 5);
 }
 #[test]
+fn dying_teaches_but_nobody_becomes_perfect() {
+    for mut s in style::STYLES {
+        let first = s.skill;
+        (0..100).for_each(|_| s.died());
+        assert!(s.skill > first && s.skill <= 0.96, "{}", s.name);
+    }
+}
+#[test]
 fn a_message_cannot_end_the_page() {
     let r = serde_json::json!({ "text": "</script><b>" });
     let h = page::html(&r);

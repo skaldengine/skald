@@ -150,9 +150,11 @@ pub fn compare(items: &mut [Item], old: Option<Value>) -> Option<Vec<Item>> {
 }
 /// Was es im Spiel gibt, damit man sieht, was noch keiner benutzt hat
 fn missing(a: &Assets, s: &Sum) -> Value {
+    // Sie gehen mit dem Stick, Richtungen sind für sie keine Tasten
+    const STEER: [&str; 5] = ["left", "right", "up", "down", "walk"];
     let acts = &a.desk.settings.actions.list;
-    let acts: Vec<_> =
-        acts.iter().filter(|x| x.group != "menu" && !s.actions.contains(&x.name)).map(|x| &x.name).collect();
+    let open = |n: &String| !s.actions.contains(n) && !STEER.contains(&n.as_str());
+    let acts: Vec<_> = acts.iter().filter(|x| x.group != "menu" && open(&x.name)).map(|x| &x.name).collect();
     let story = skald_core::story::Story::load(a).unwrap_or_default();
     let nodes = story.talks.iter().flat_map(|(n, t)| t.nodes.keys().map(move |k| format!("talk {n}/{k}")));
     let steps = story.quests.iter().flat_map(|(n, q)| q.step.iter().map(move |s| format!("quest {n}.{}=done", s.id)));

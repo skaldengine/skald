@@ -57,7 +57,7 @@ impl Sight {
     }
     /// Anzeige ablesen. Fehler in den Ausdrücken zählen als „nicht zu sehen“: vieles gibt es erst später im Spiel
     pub fn read(&mut self, s: &Script, plan: &Plan) {
-        if self.frame % GLANCE != 0 {
+        if !self.frame.is_multiple_of(GLANCE) {
             return;
         }
         let ask = |c: &Option<String>| c.as_ref().and_then(|c| s.ask(c).ok());

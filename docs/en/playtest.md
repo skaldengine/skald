@@ -31,7 +31,7 @@ The command exits with code 1 if there is a finding of the highest weight that i
 | `clumsy` | Reacts late, steers inaccurately, presses wrong keys |
 | `lost` | Forgets where it wanted to go, stands still, wanders off |
 
-A player reacts to an attack only after 0.2 to 0.5 seconds, turns the camera no faster than a hand, and uses either the keyboard or a controller. It knows where its goal is and which ground can be walked on. It does not know what your scripts are up to.
+A player reacts to an attack only after 0.2 to 0.5 seconds, turns the camera no faster than a hand, and uses either the keyboard or a controller. Every death teaches it to make fewer mistakes in a fight, `careful` more than `rushing`. It starts without saved games. It knows where its goal is and which ground can be walked on. It does not know what your scripts are up to.
 
 It finds its way with the same step the characters use, so stairs, ledges, narrow gaps and moved obstacles count as they do in the game. It does not climb, swim or ride on purpose.
 

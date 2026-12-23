@@ -19,9 +19,9 @@ mod style;
 mod tests;
 mod way;
 
+use super::side_by_side::each;
 use anyhow::{Context, Result, ensure};
 use plan::Plan;
-use rayon::prelude::*;
 use report::All;
 use run::{Order, Run};
 use serde_json::{Value, json};
@@ -108,7 +108,6 @@ pub fn playtest(root: &Path, game: &str, o: &Opts) -> Result<Value> {
     let dir = root.join("cache/playtest").join(game);
     let old = std::fs::read_to_string(dir.join("report.json")).ok().and_then(|t| serde_json::from_str(&t).ok());
     tidy(&dir)?;
-    let pool = rayon::ThreadPoolBuilder::new().num_threads(o.threads.max(1)).stack_size(8 << 20).build()?;
     let (mut all, mut reached) = (All::default(), BTreeSet::new());
     let numbers: Vec<usize> = (0..o.runs).collect();
     for wave in numbers.chunks(WAVE) {
@@ -127,7 +126,7 @@ pub fn playtest(root: &Path, game: &str, o: &Opts) -> Result<Value> {
             };
             run::run(&a, &plan, &order)
         };
-        let done: Vec<Run> = pool.install(|| wave.par_iter().map(one).collect());
+        let done: Vec<Run> = each(wave, o.threads, one);
         for r in done {
             eprintln!(
                 "{:>3}  {:<10} {:<5} {:?} after {:.0} s, {} deaths, {} findings, {:.0} s to compute  {}",

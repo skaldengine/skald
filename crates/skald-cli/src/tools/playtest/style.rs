@@ -10,6 +10,8 @@ pub struct Style {
     pub aim: f32,
     /// So oft trifft er im Kampf die richtige Entscheidung, 0 bis 1
     pub skill: f32,
+    /// Dieser Anteil seiner Fehler im Kampf bleibt mit jedem Tod aus
+    pub learn: f32,
     /// Anteil der Wege, die er rennt
     pub sprint: f32,
     /// So oft in der Minute bleibt er stehen und sieht sich um
@@ -31,6 +33,7 @@ pub const STYLES: [Style; 5] = [
         react: [0.30, 0.07],
         aim: 5.0,
         skill: 0.72,
+        learn: 0.14,
         sprint: 0.1,
         pauses: 4.0,
         curious: 0.25,
@@ -44,6 +47,7 @@ pub const STYLES: [Style; 5] = [
         react: [0.24, 0.05],
         aim: 7.0,
         skill: 0.62,
+        learn: 0.08,
         sprint: 1.0,
         pauses: 0.2,
         curious: 0.0,
@@ -57,6 +61,7 @@ pub const STYLES: [Style; 5] = [
         react: [0.29, 0.07],
         aim: 6.0,
         skill: 0.68,
+        learn: 0.12,
         sprint: 0.4,
         pauses: 5.0,
         curious: 1.0,
@@ -70,6 +75,7 @@ pub const STYLES: [Style; 5] = [
         react: [0.42, 0.14],
         aim: 20.0,
         skill: 0.38,
+        learn: 0.07,
         sprint: 0.5,
         pauses: 2.0,
         curious: 0.2,
@@ -83,6 +89,7 @@ pub const STYLES: [Style; 5] = [
         react: [0.36, 0.10],
         aim: 12.0,
         skill: 0.5,
+        learn: 0.09,
         sprint: 0.3,
         pauses: 8.0,
         curious: 0.6,
@@ -92,6 +99,12 @@ pub const STYLES: [Style; 5] = [
         heal: 0.5,
     },
 ];
+impl Style {
+    /// Gestorben, etwas gelernt. Ganz ohne Fehler spielt niemand
+    pub fn died(&mut self) {
+        self.skill += (0.96 - self.skill).max(0.0) * self.learn;
+    }
+}
 /// `careful,lost` oder leer für alle
 pub fn pick(names: &[String]) -> Result<Vec<Style>> {
     if names.is_empty() {

@@ -79,6 +79,10 @@ pub fn run(a: &Assets, plan: &Plan, o: &Order) -> Run {
 }
 fn attempt(a: &Assets, plan: &Plan, o: &Order) -> Run {
     let begun = Instant::now();
+    // Jeder mit eigenen Spielständen, sonst setzt einer das Spiel des anderen fort
+    let mut a = a.clone();
+    a.saves = Default::default();
+    let a = &a;
     let mut p = Player::new(o.style, o.seed, a.desk.settings.actions.clone());
     let (mut s, mut watch, mut cover) = (Sight::new(), Watch::default(), Cover::after(o.past));
     let mut cost = vec![];
@@ -171,7 +175,11 @@ fn play(
         cost(t.elapsed().as_secs_f32() * 1000.0, s);
         g.world.borrow_mut().audio.clear();
         let w = g.world.borrow();
+        let died = watch.deaths.len();
         watch.frame(&w, s, &input, p, &plan.limits);
+        if watch.deaths.len() > died {
+            p.style.died();
+        }
         for e in w.witness.iter().flatten() {
             // Wer ihn trifft, ist ein Gegner, auch wenn ihn niemand genannt hat
             if let skald_core::world::Event::Hit { entity, target, .. } = e

@@ -108,7 +108,7 @@ impl Fight {
             return Act { way: side * 0.5, ..Default::default() };
         }
         self.combo += 1;
-        let rest = self.combo % (2 + (st.skill * 3.0) as u32) == 0;
+        let rest = self.combo.is_multiple_of(2 + (st.skill * 3.0) as u32);
         self.next = s.t + if rest { r.range(0.7, 1.6) } else { r.range(0.22, 0.42) };
         Act { way: to * 0.3, press: Some(if r.f() < 0.15 { "heavy" } else { "attack" }), ..Default::default() }
     }
