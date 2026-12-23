@@ -1,0 +1,5 @@
+title = "Halm"
+text = "Trägt seit einunddreißig Jahren jeden Herbst ein Brot den Fluss hinauf. In diesem Herbst ist er nur bis zum ersten Stein gekommen."
+group = "Menschen"
+order = 1
+unlock = "seen('halm/treffen')"

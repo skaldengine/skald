@@ -34,7 +34,10 @@ pub fn key(d: &EntityDesc) -> String {
         return d.name.clone();
     }
     let what = d.character.as_ref().unwrap_or(&d.model);
-    format!("{what}@{:.2},{:.2},{:.2}", d.pos.x, d.pos.y, d.pos.z)
+    key_at(what, d.pos)
+}
+pub fn key_at(what: &str, p: glam::Vec3) -> String {
+    format!("{what}@{:.2},{:.2},{:.2}", p.x, p.y, p.z)
 }
 impl World {
     /// Nach dem Aufbau: Dinge, die in einer Szenendatei stehen, von jetzt an im Auge behalten

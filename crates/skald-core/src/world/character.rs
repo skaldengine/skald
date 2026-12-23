@@ -3,11 +3,13 @@ use super::{Stance, World};
 use crate::{
     anim::{Animator, BeastDesc, Clip, ClipSet, Rig, motion::Moves, parse_beast},
     assets::Assets,
+    face::{Controls, Face, FaceDesc, FaceKind},
     traverse::{Marks, Travel},
 };
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::Deserialize;
+use skald_asset::MeshInfo;
 use std::sync::Arc;
 
 /// Figur aus `characters/<name>.toml`
@@ -23,6 +25,8 @@ pub struct CharDesc {
     /// Grundhaltung
     #[serde(default)]
     pub idle: String,
+    /// Datei in `faces/`. Ohne Angabe bekommt ein Modell mit Formzielen das eingebaute Gesicht
+    pub face: Option<String>,
     /// Kein Mensch: Name der Knochenkette vom Hals zum Schwanz. Der Körper folgt dann der Linie aus `e:body(punkte)`
     pub body: Option<String>,
     /// Ketten, die von selbst nachwehen, z. B. ["whisker_l", "mane"]
@@ -130,7 +134,7 @@ pub struct Char {
     pub vy: f32,
     pub yaw: f32,
     /// Blickrichtung, zu der ein Skript sie in diesem Bild dreht
-    pub face: Option<f32>,
+    pub heading: Option<f32>,
     pub grounded: bool,
     pub stance: Stance,
     pub look: Look,
@@ -147,6 +151,7 @@ pub struct Char {
     pub stow: f32,
     /// Sitzt auf einem Tier
     pub mount: Option<Mount>,
+    pub face: Option<Box<Face>>,
 }
 /// Aufsteigen, reiten, absteigen
 #[derive(Clone, Copy, Debug)]
@@ -192,6 +197,7 @@ pub(super) struct Kind {
     pub clips: Arc<ClipSet>,
     pub rig: Arc<Rig>,
     pub moves: Option<Arc<Moves>>,
+    pub face: Option<Arc<FaceKind>>,
 }
 impl CharDesc {
     /// Suchtabellen aller Figuren bauen, die noch fehlen. Danach liegen sie im Cache
@@ -204,6 +210,18 @@ impl CharDesc {
             }
         }
         Ok(())
+    }
+    /// Gesicht dieser Figur, falls ihr Modell oder ihre Datei eines verlangt
+    fn face(&self, a: &Assets, m: &MeshInfo) -> Result<Option<Arc<FaceKind>>> {
+        if self.face.is_none() && m.morph.is_none() {
+            return Ok(None);
+        }
+        let file = self.face.as_ref().map(|n| format!("faces/{n}.toml"));
+        let own = file.as_ref().map(|f| a.text(f)).transpose()?.unwrap_or_default();
+        let names = m.morph.iter().flat_map(|m| &m.targets).map(|t| t.name.as_str());
+        let kind = FaceDesc::parse(&own).and_then(|d| FaceKind::new(d, Controls::new(names)));
+        let at = || file.unwrap_or_else(|| "the built-in face".into());
+        Ok(Some(Arc::new(kind.with_context(at)?)))
     }
     /// Animationen dieser Figur. `f` ist ihre Datei, für Meldungen.
     fn clips(&self, a: &Assets, f: &str) -> Result<ClipSet> {
@@ -243,7 +261,8 @@ impl World {
         .with_context(|| format!("{f}: model '{}'", d.model))?;
         let moves = d.moves.as_ref().map(|m| Moves::load(a, m, &clips).with_context(|| f.clone())).transpose()?;
         ensure!(moves.is_none() || rig.free.is_none(), "{f}: moves needs a human skeleton");
-        let kind = Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig), moves: moves.map(Arc::new) };
+        let (face, moves) = (d.face(a, m)?, moves.map(Arc::new));
+        let kind = Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig), moves, face };
         self.chars.insert(n.into(), kind);
         Ok(())
     }
@@ -284,6 +303,7 @@ impl World {
                 if let Some(m) = &k.moves {
                     c.anim.set_source(Some(m.start()), 0.2);
                 }
+                c.face.iter_mut().zip(&k.face).for_each(|(f, k)| f.renew(k.clone()));
             }
         }
         Ok(())

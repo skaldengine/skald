@@ -185,12 +185,12 @@ collider = { shape = "mesh" }
 
 # ---------------- Heath: thick along the route, thinner further away
 [[scatter]]
-models = ["vierbeiner_gras0", "vierbeiner_gras1", "vierbeiner_gras2", "vierbeiner_gras3", "vierbeiner_gras4"]
-count = 24000
+models = ["vierbeiner_wiese0", "vierbeiner_wiese1", "vierbeiner_wiese2", "vierbeiner_wiese3"]
+count = 13000
 seed = 3
 along = [[0, 30], [22, 33], [43, 20], [50, -4], [38, -28], [12, -38], [-14, -34], [-38, -24], [-47, 2], [-36, 24], [-18, 27], [0, 30]]
 radius = [1.1, 11]
-scale = [1.0, 2.3]
+scale = [0.8, 1.45]
 clump = 0.35
 align = 0.7
 max_slope = 42
@@ -199,11 +199,11 @@ wind = true
 rt = false
 far = 52
 [[scatter]]
-models = ["vierbeiner_gras0", "vierbeiner_gras1", "vierbeiner_gras4"]
-count = 6500
+models = ["vierbeiner_wiese0", "vierbeiner_wiese1", "vierbeiner_wiese3"]
+count = 9000
 seed = 4
 radius = [0, 60]
-scale = [1.4, 3.0]
+scale = [0.9, 1.7]
 clump = 0.5
 align = 0.7
 path = [[0, 30], [22, 33], [43, 20], [50, -4], [38, -28], [12, -38], [-14, -34], [-38, -24], [-47, 2], [-36, 24], [-18, 27], [0, 30]]

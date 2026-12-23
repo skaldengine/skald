@@ -2,11 +2,11 @@
 
 # ---------------- Wolf
 [vierbeiner_wolf_haut]
-a = { set = "vierbeiner_wolf", size = 1, uv = true, tint = [0.62, 0.60, 0.58], rough = 1.0 }
+a = { set = "vierbeiner_wolf", size = 1, uv = true, tint = [0.30, 0.285, 0.27], rough = 1.0 }
 wear = 0
 [vierbeiner_wolf_fell]
 fur = true
-a = { set = "vierbeiner_wolf", size = 1, uv = true, tint = [1.0, 0.98, 0.95], rough = 1.0, bump = 0 }
+a = { set = "vierbeiner_wolf", size = 1, uv = true, tint = [0.52, 0.50, 0.48], rough = 1.0, bump = 0 }
 two_sided = true
 wear = 0
 sss = 0.35
@@ -30,12 +30,12 @@ wear = 0
 # ---------------- Pferd: brauner Leib, schwarze Beine, Mähne und Schweif. Die Maske steht im Modell
 [vierbeiner_pferd_fell]
 fur = true
-a = { set = "vierbeiner_decke", size = 0.12, uv = true, tint = [0.17, 0.070, 0.030], rough = 0.8, bump = 0.5 }
+a = { set = "vierbeiner_decke", size = 0.12, uv = true, tint = [0.088, 0.040, 0.021], rough = 0.8, bump = 0.5 }
 b = { set = "vierbeiner_decke", size = 0.12, uv = true, tint = [0.020, 0.016, 0.015], rough = 0.8, bump = 0.5 }
 wear = 0
 [vierbeiner_pferd_haar]
 fur = true
-a = { set = "vierbeiner_pferd", size = 1, uv = true, rough = 1.0, bump = 0 }
+a = { set = "vierbeiner_pferd", size = 1, uv = true, tint = [0.75, 0.72, 0.70], rough = 1.25, bump = 0 }
 two_sided = true
 wear = 0
 [vierbeiner_huf]

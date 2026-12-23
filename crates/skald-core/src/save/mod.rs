@@ -6,7 +6,7 @@ mod world;
 
 pub use slots::{Head, Saves};
 pub use thing::Thing;
-pub use world::{Memory, key};
+pub use world::{Memory, key, key_at};
 
 use serde::Deserialize;
 

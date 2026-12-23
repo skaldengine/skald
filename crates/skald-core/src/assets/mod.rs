@@ -6,6 +6,7 @@ mod cooker;
 mod game_info;
 mod height;
 mod needs;
+mod speech;
 mod unsaved;
 mod upload;
 
@@ -14,6 +15,7 @@ pub use cooker::Cooker;
 pub use game_info::{GameInfo, Load};
 pub use height::Height;
 pub use needs::Needs;
+pub use speech::Speech;
 pub use unsaved::Unsaved;
 
 use crate::{
@@ -49,20 +51,21 @@ pub struct Assets {
     pub models: HashMap<String, Arc<MeshInfo>>,
     pub height: Option<Arc<Height>>,
     pub font: Font,
+    /// Texte, die ein Editor geändert, aber noch nicht gespeichert hat. Sie gehen den Dateien vor
+    pub unsaved: Unsaved,
+    /// Einstellungen, mit denen eine neue Welt beginnt
+    pub desk: Desk,
     /// Schriften, Stile und Bilder der Oberfläche
     pub kit: Arc<Kit>,
     /// Texte in der gewählten Sprache
     pub texts: Arc<Texts>,
     /// Spielstände, ohne Ordner nur im Speicher
     pub saves: Arc<Saves>,
-    /// Texte, die ein Editor geändert, aber noch nicht gespeichert hat. Sie gehen den Dateien vor
-    pub unsaved: Unsaved,
-    /// Einstellungen, mit denen eine neue Welt beginnt
-    pub desk: Desk,
     /// Grobe Dreiecke von Modellen, auf denen etwas wächst
     surfaces: Arc<Mutex<HashMap<String, (String, Surface)>>>,
     /// Bibliotheken aufgenommener Bewegungen
     pub libs: Libs,
+    speech: speech::Cache,
 }
 
 /// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
@@ -107,6 +110,7 @@ impl Assets {
             desk: Desk::default(),
             surfaces: Default::default(),
             libs,
+            speech: Default::default(),
         };
         a.desk.settings = Settings::new(&a)?;
         a.refresh_words()?;
@@ -194,8 +198,9 @@ impl Assets {
         self.cook.set(name)
     }
     /// Klänge: roh oder aus dem fertigen Spiel
-    pub fn sounds(&self) -> [PathBuf; 3] {
-        [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"))
+    pub fn sounds(&self) -> [PathBuf; 5] {
+        let [game, art, cooked] = [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"));
+        [game, art, cooked, self.game.join("speech"), self.cook.cooked.join("speech")]
     }
 
     /// Aus `materials.toml` und allen Dateien in `materials/`

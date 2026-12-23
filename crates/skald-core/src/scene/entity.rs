@@ -65,8 +65,6 @@ pub struct EntityDesc {
     pub light: Option<LightDesc>,
     /// Feuer, das am Ding hängt, pos relativ zu ihm
     pub fire: Option<FireDesc>,
-    /// Für `world:spawn`: gehört zum Spielstand. Was in der Szene steht, merkt sich die Engine ohnehin
-    pub save: bool,
     /// Zeile im Text, `None` für Dinge aus Skripten
     #[serde(skip)]
     pub origin: Option<Arc<Origin>>,
@@ -74,6 +72,8 @@ pub struct EntityDesc {
     pub climb: Option<bool>,
     pub ladder: Option<LadderDesc>,
     pub rope: Option<RopeDesc>,
+    /// Für `world:spawn`: gehört zum Spielstand. Was in der Szene steht, merkt sich die Engine ohnehin
+    pub save: bool,
 }
 impl Default for EntityDesc {
     fn default() -> Self {
@@ -98,11 +98,11 @@ impl Default for EntityDesc {
             tags: vec![],
             light: None,
             fire: None,
-            save: false,
             origin: None,
             climb: None,
             ladder: None,
             rope: None,
+            save: false,
         }
     }
 }

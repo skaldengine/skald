@@ -12,19 +12,24 @@ local function able(e, what)
     end
     return can[what]
 end
--- Spricht die Zeile. Gibt die Länge der Aufnahme zurück, nil = keine da
-function V.say(e, key, text)
+-- Spricht die Zeile. Gibt die Länge der Aufnahme zurück, nil = keine da. Dann bewegt sich der Mund `time` Sekunden
+-- lang zum Text. Wer kein Gesicht hat, bleibt einfach still
+function V.say(e, key, text, time)
     local secs = audio:voice(key, if type(e) == "userdata" then e.pos + UP * 1.6 * e.scale else nil, V.volume)
     if able(e, "say") then
-        local ok, err = pcall(function() e:say(key, { text = text, time = secs, sound = false }) end)
-        if not ok then
-            can.say = false
-            print("voice: " .. tostring(err))
-        end
+        local plain = string.gsub(text, "<[^>]*>", "")
+        pcall(function() e:say("line " .. key, { text = plain, time = secs or time }) end)
     end
     return secs
 end
+function V.hush(e)
+    if able(e, "hush") then pcall(function() e:hush() end) end
+end
 function V.stop() audio:voice_stop() end
+-- Miene der letzten Zeile loslassen
+function V.relax(e)
+    if able(e, "express") then pcall(function() e:express(nil, 0, 0.6) end) end
+end
 -- Stimmung: angry, sad, happy, afraid, surprised, calm …
 function V.express(e, mood, strength, secs)
     if not able(e, "express") then return false end

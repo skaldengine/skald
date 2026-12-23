@@ -47,7 +47,7 @@ pub fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<I
         let Some(mesh) = n.mesh.filter(|_| only.is_none_or(|k| k == at)) else { continue };
         let mesh = doc.list("meshes").get(mesh).context("a mesh is missing in the file")?;
         for p in mesh["primitives"].as_array().map_or(&[][..], |a| a) {
-            scene.add(at, p, &mut shape)?;
+            scene.add(at, mesh, p, &mut shape)?;
         }
     }
     let Shape { mut mesh, tint, mut notes } = shape;

@@ -98,6 +98,8 @@ In a text, `<gold>word</gold>` or `<gold>word</>` changes the style, `<icon:star
 | `ui:image(name, x, y, w, h, o)` | From `ui/*.png` or `.jpg`. `color`, `radius`, `slice`, `uv = { u, v, u2, v2 }` |
 | `ui:picture(name)` | Its width and height |
 | `ui:icon(name, x, y, size, color, shadow)` | |
+| `ui:key(action)` | The word `<key:action>` shows, for signs of your own |
+| `ui:plain(text)` | The text without markup |
 | `ui:box(x, y, w, h, o)` | `fill`, `radius`, `edge`, `line`, `soft` |
 | `ui:line(x, y, x2, y2, thick, color, color2, soft)` | |
 | `ui:gradient(x, y, w, h, a, b, down)` | |

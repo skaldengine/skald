@@ -139,10 +139,10 @@ subtitles.show({ who = "Ketil", text = "Mind the wall.", secs = 3 })
 | `pace` | 15 | Letters per second without a recording |
 | `bottom` | 96 | |
 
-Whether subtitles appear, how large they are, the box behind them and the name of the speaker belong to the player: [`access.subtitles`](settings.md#options-a-game-gets-for-free) and the options after it.
+`subtitles.set({ on, size, background, names })` changes the player's own options. Whether subtitles appear, how large they are, the box behind them and the name of the speaker belong to the player: [`access.subtitles`](settings.md#options-a-game-gets-for-free) and the options after it.
 
 ## Voices
 
-A recording has the key of its line as its name: `voice/<language>/<conversation>/<key>.ogg` (or `.wav`), for cutscenes `voice/<language>/cutscene/<key>.ogg`. Then the line lasts as long as the recording. A language without its own recordings uses those of the first one. If the character has a face, the mouth moves with it.
+A recording has the key of its line as its name: `voice/<language>/<conversation>/<key>.ogg` (or `.wav`), for cutscenes `voice/<language>/cutscene/<key>.ogg`. Then the line lasts as long as the recording. A language without its own recordings uses those of the first one. If the character has a face, the mouth moves with it, also without a recording: then it follows the text. A word in brackets that is an [expression](faces.md#expressions) of the face shows on it until the next line.
 
 `skald text export` lists the keys.

@@ -63,7 +63,8 @@ return function()
     if step == "on" and rider.seated >= 1 then
         pass(
             `feet slide {math.floor(slide * 1e5) / 100} mm, sink {math.floor(deep * 1000) / 10} cm at most, `
-                .. `{math.floor(through * 100) / 100} % of lower legs in rock, {vier.attacks} attacks, {vier.howls} howls`
+                .. `{math.floor(through * 100) / 100} % of lower legs in rock, `
+                .. `{vier.attacks} attacks, {vier.howls} howls`
         )
     end
     return { use = math.floor(t * 2) % 2 == 0 }

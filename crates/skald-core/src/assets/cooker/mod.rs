@@ -1,5 +1,6 @@
 //! Quelldateien finden und aufbereiten. Merkt sich über Kennungen, was im Cache noch aktuell ist.
 mod mesh;
+mod speech;
 mod texture;
 
 use crate::files;

@@ -18,7 +18,7 @@ SK = W.skelett()
 
 
 def kopfort(p):
-    q = (p - W.KOPF) @ W.KR / W.GROSS
+    q = W.im_kopf(p)
     q[:, 0] = np.abs(q[:, 0])
     return q
 
@@ -28,7 +28,7 @@ def fellart(p, n, kopf):
     x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
     r = noise(p, 7, 3, 0.55, 3)
     # Sattel dunkel, Flanken grau, Bauch und Beine hell
-    a = 0.40 + 0.20 * st(0.66, 0.79, y + 0.03 * r) - 0.24 * st(0.60, 0.47, y + 0.03 * r)
+    a = 0.42 + 0.27 * st(0.64, 0.77, y + 0.04 * r) - 0.27 * st(0.60, 0.47, y + 0.03 * r)
     a = np.where(y < 0.47, 0.17 - 0.06 * st(0.40, 0.15, y), a)
     # Vorderseite der Vorderbeine trägt einen dunkleren Strich
     a += 0.12 * st(0.05, 0.0, np.abs(x - 0.10)) * st(-0.33, -0.36, z) * st(0.52, 0.42, y) * st(0.14, 0.2, y)
@@ -55,18 +55,18 @@ def fellart(p, n, kopf):
 
 
 def felllaenge(p, n, kopf):
-    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
-    l = 0.046 + 0.010 * st(0.70, 0.79, y) + 0.004 * st(0.55, 0.45, y)
-    l = l + 0.030 * st(-0.24, -0.40, z) * st(0.50, 0.62, y)  # Halskrause
+    y, z = p[:, 1], p[:, 2]
+    l = 0.052 + 0.012 * st(0.70, 0.79, y) + 0.004 * st(0.55, 0.45, y)
+    l = l + 0.036 * st(-0.22, -0.40, z) * st(0.50, 0.62, y)  # Halskrause
     bein = st(0.50, 0.40, y)
-    l = l * (1 - bein) + bein * (0.014 + 0.018 * st(0.05, 0.4, n[:, 2]) * st(0.18, 0.34, y))
+    l = l * (1 - bein) + bein * (0.016 + 0.022 * st(0.05, 0.4, n[:, 2]) * st(0.18, 0.34, y))
     l = np.where(y < 0.075, 0.008, l)
     s = st(0.53, 0.60, z) * st(0.30, 0.34, y)
     l = l * (1 - s) + s * 0.068
     if kopf:
         q = kopfort(p)
         b = 0.024 - 0.0175 * st(0.045, 0.125, q[:, 2])
-        b = b + 0.030 * st(0.030, 0.055, q[:, 0]) * st(0.07, 0.01, q[:, 2]) * st(0.03, -0.01, q[:, 1])  # Backenbart
+        b = b + 0.046 * st(0.026, 0.055, q[:, 0]) * st(0.08, 0.01, q[:, 2]) * st(0.03, -0.01, q[:, 1])  # Backenbart
         b = b + 0.012 * st(-0.03, -0.05, q[:, 1]) * st(0.10, 0.02, q[:, 2])
         ohr = st(0.050, 0.064, q[:, 1]) * st(0.02, 0.03, q[:, 0])
         b = b * (1 - ohr) + ohr * 0.0085
@@ -169,56 +169,88 @@ def bau(zahl):
     ok = lambda *o: W.am_kopf(o)
     for v in (-1, 1):
         vor = W.KR @ (V(v * 0.62, 0.10, 0.78))
-        teile.append(augapfel(ok(v * W.AUGE[0], W.AUGE[1], W.AUGE[2]), W.AUGE_R * W.GROSS, vor, "vierbeiner_auge_wolf", "head"))
-        z = lambda a, b, r, k, m=(0, 0, 0): teile.append(kegel(ok(a[0] * v, *a[1:]), ok(b[0] * v, *b[1:]), r * W.GROSS, "vierbeiner_zahn", k, krumm=m))
+        teile.append(
+            augapfel(ok(v * W.AUGE[0], W.AUGE[1], W.AUGE[2]), W.AUGE_R * W.GROSS, vor, "vierbeiner_auge_wolf", "head")
+        )
+        z = lambda a, b, r, k, m=(0, 0, 0): teile.append(
+            kegel(ok(a[0] * v, *a[1:]), ok(b[0] * v, *b[1:]), r * W.GROSS, "vierbeiner_zahn", k, krumm=m)
+        )
         z((0.0155, -0.033, 0.212), (0.0158, -0.057, 0.216), 0.0042, "head")  # Fangzähne
         z((0.0135, -0.041, 0.206), (0.0142, -0.0205, 0.219), 0.0038, "jaw")
         for i in range(3):
-            z((0.0035 + 0.0042 * i, -0.036, 0.2285 - 0.002 * i), (0.0035 + 0.0044 * i, -0.0435, 0.2305 - 0.002 * i), 0.0021, "head")
-            z((0.003 + 0.0036 * i, -0.040, 0.2205 - 0.002 * i), (0.003 + 0.0038 * i, -0.0330, 0.2225 - 0.002 * i), 0.0018, "jaw")
+            z(
+                (0.0035 + 0.0042 * i, -0.036, 0.2285 - 0.002 * i),
+                (0.0035 + 0.0044 * i, -0.0435, 0.2305 - 0.002 * i),
+                0.0021,
+                "head",
+            )
+            z(
+                (0.003 + 0.0036 * i, -0.040, 0.2205 - 0.002 * i),
+                (0.003 + 0.0038 * i, -0.0330, 0.2225 - 0.002 * i),
+                0.0018,
+                "jaw",
+            )
         for i in range(5):
             t = 0.185 - 0.0185 * i
-            z((0.0175 + 0.0022 * i, -0.034, t), (0.0175 + 0.0022 * i, -0.046 - 0.0022 * (i in (3, 4)), t - 0.002), 0.0048, "head")
+            z(
+                (0.0175 + 0.0022 * i, -0.034, t),
+                (0.0175 + 0.0022 * i, -0.046 - 0.0022 * (i in (3, 4)), t - 0.002),
+                0.0048,
+                "head",
+            )
             z((0.0150 + 0.0022 * i, -0.042, t - 0.008), (0.0150 + 0.0022 * i, -0.0315, t - 0.009), 0.0044, "jaw")
         for bein, x, z0 in (("paw", 0.098, -0.350), ("hind", 0.088, 0.485)):
             for dx, l in ((-0.0245, 0.052), (-0.009, 0.068), (0.009, 0.068), (0.0245, 0.052)):
                 a = (v * (x + dx * 1.05), 0.017, z0 - l - 0.008)
                 b = (v * (x + dx * 1.08), 0.004, z0 - l - 0.027)
-                teile.append(kegel(a, b, 0.0045, "vierbeiner_kralle", bein + ("_l" if v < 0 else "_r"), 8, BLOSS, (0, 0.003, 0)))
+                teile.append(
+                    kegel(a, b, 0.0045, "vierbeiner_kralle", bein + ("_l" if v < 0 else "_r"), 8, BLOSS, (0, 0.003, 0))
+                )
     if zahl:
         teile += fell(leib, ls, kopf, ks, kiefer, us, np.maximum(kahl, gaumen), innen | rand, sohle, zahl)
     return teile
 
 
 def fell(leib, ls, kopf, ks, kiefer, us, kahl, unten, sohle, zahl):
-    hinten = V(0, 0, 1)
     out = []
     # Leib: dichter, wo das Haar kurz ist
     l = felllaenge(leib.pos, leib.nrm, False)
     q = kopfort(leib.pos)
     im_kopf = (S.ln((q - V(0, 0, 0.02)) / V(0.058, 0.056, 0.055)) < 1).astype(F)
-    d = (0.035 / l).clip(0.6, 2.6) * (1 - im_kopf) * (1 - sohle)
+    d = (0.045 / l).clip(0.85, 2.4) * (1 - im_kopf) * (1 - sohle)
     heb = 0.42 + 0.12 * st(0.05, 0.075, l) + 0.10 * st(0.55, 0.62, leib.pos[:, 2])
     heb = np.where(leib.pos[:, 1] < 0.45, 0.30, heb)
-    out.append(haare(leib, ls, l, d, int(zahl * 0.66), leib.uv[:, 1], FELL, 0.00135, heb, seed=2))
+    out.append(haare(leib, ls, l, d, int(zahl * 0.66), leib.uv[:, 1], FELL, 0.0015, heb, seed=2))
     # Kopf: kurz und fein, Strich vom Fang nach hinten, um Auge und Ohr herum
     l = felllaenge(kopf.pos, kopf.nrm, True)
     q = kopfort(kopf.pos)
     ohr = st(0.050, 0.062, q[:, 1]) * st(0.02, 0.03, q[:, 0])
-    s = ks + 0.7 * np.sign(kopf.pos[:, :1]) * V(1, 0, 0) * (st(0.0, 0.05, q[:, 0]) * st(0.11, 0.04, q[:, 2]) * (1 - ohr))[:, None]
+    s = (
+        ks
+        + 0.7
+        * np.sign(kopf.pos[:, :1])
+        * V(1, 0, 0)
+        * (st(0.0, 0.05, q[:, 0]) * st(0.11, 0.04, q[:, 2]) * (1 - ohr))[:, None]
+    )
     s = s - V(0, 1, 0) * (0.5 * st(0.01, -0.03, q[:, 1]) * (1 - ohr))[:, None]
-    d = (0.016 / l).clip(0.5, 2.6) * (1 - kahl)
+    d = (0.018 / l).clip(0.7, 2.4) * (1 - kahl)
     heb = 0.24 + 0.26 * st(0.018, 0.045, l)
-    out.append(haare(kopf, s, l, d, int(zahl * 0.28), kopf.uv[:, 1], FELL, 0.00080, heb, seed=3, schwung=0.18, buendel=0.35))
+    out.append(
+        haare(kopf, s, l, d, int(zahl * 0.28), kopf.uv[:, 1], FELL, 0.00080, heb, seed=3, schwung=0.18, buendel=0.35)
+    )
     l = np.full(len(kiefer.pos), 0.010, F) + 0.014 * st(0.10, 0.03, kopfort(kiefer.pos)[:, 2])
     d = (1.0 - unten).astype(F)
     s = us - V(0, 0.4, 0)
-    out.append(haare(kiefer, s, l, d, int(zahl * 0.06), kiefer.uv[:, 1], FELL, 0.00085, 0.26, seed=4, schwung=0.18, buendel=0.35))
+    out.append(
+        haare(
+            kiefer, s, l, d, int(zahl * 0.06), kiefer.uv[:, 1], FELL, 0.00085, 0.26, seed=4, schwung=0.18, buendel=0.35
+        )
+    )
     return out
 
 
 if __name__ == "__main__":
-    zahl = int(sys.argv[1]) if len(sys.argv) > 1 else 90000
+    zahl = int(sys.argv[1]) if len(sys.argv) > 1 else 115000
     teile = bau(zahl)
     G.write(os.path.join(G.ZIEL, "models", "vierbeiner_wolf.skraw"), teile, SK.knochen())
     if len(sys.argv) > 2:

@@ -97,11 +97,11 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     // Wohin sie sich gerade dreht. `turn` setzt es, damit aufgenommene Drehungen rechtzeitig beginnen.
     field(
         f,
-        "face",
-        |e| Ok(e.char.as_ref().and_then(|c| c.face)),
+        "heading",
+        |e| Ok(e.char.as_ref().and_then(|c| c.heading)),
         |e, v: Option<f32>| {
             if let Some(c) = e.char.as_mut() {
-                c.face = v;
+                c.heading = v;
             }
             Ok(())
         },

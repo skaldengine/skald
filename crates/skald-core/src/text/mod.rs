@@ -160,7 +160,7 @@ impl Kit {
     fn nested(&self, base: &Style, names: &[String]) -> Style {
         names.iter().filter_map(|n| self.desc.style.get(n)).fold(base.clone(), |s, d| s.with(d))
     }
-    fn key_label(&self, action: &str) -> String {
+    pub fn key_label(&self, action: &str) -> String {
         let own = self.keys.read().unwrap().get(action).cloned();
         own.or_else(|| self.desc.key.get(action).cloned()).unwrap_or_else(|| action.to_uppercase())
     }

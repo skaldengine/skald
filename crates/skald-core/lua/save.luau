@@ -62,6 +62,19 @@ function S.load(slot)
 end
 S.slots, S.version = rules.slots, rules.version
 
+-- Neues Spiel: vergisst Fakten, Aufgaben, Tasche, Wissen und Gespräche, dazu, was das Spiel selbst nennt, und lädt die
+-- Szene. Spielstände bleiben. save.fresh("village", { "door", "met" })
+function S.fresh(scene, more)
+    for _, n in { "facts", "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played" } do
+        store[n] = nil
+    end
+    for _, n in more or {} do
+        store[n] = nil
+    end
+    S.played = 0
+    world:load(scene or world.scene)
+end
+
 local function next_auto()
     local best, age
     for i = 1, rules.autos do

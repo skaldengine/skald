@@ -1,15 +1,17 @@
 //! Ansicht 8: Skelette, stehende Füße und Wege aller Figuren über dem fertigen Bild.
 use glam::{Mat4, Vec3};
 use skald_core::{
+    text::Kit,
     ui::{Text, Ui},
     world::World,
 };
 use skald_render::View;
+use std::sync::Arc;
 
 pub const VIEW: u32 = 8;
 
 pub fn draw(w: &World, v: &mut View, size: [u32; 2]) {
-    let mut ui = Ui::new(w.ui.kit.clone());
+    let mut ui = Ui::new(Arc::new(Kit::bare(w.ui.font.clone())));
     ui.begin(size);
     let see = Mat4::look_at_rh(v.cam.pos, v.cam.target, Vec3::Y);
     let k = 540.0 / (v.cam.fov.to_radians() * 0.5).tan();

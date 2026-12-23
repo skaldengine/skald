@@ -5,7 +5,7 @@ use crate::{
     fx::Fx,
     input::Input,
     phys::Phys,
-    save::{Memory, key},
+    save::{Memory, key, key_at},
     scene::{CamDesc, ColliderDesc, Placed, Rng, ScatterDesc, SceneDesc, Surface},
     story::Story,
     ui::Ui,
@@ -14,11 +14,24 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
 use rayon::prelude::*;
-use skald_render::{Camera, WaterSet};
+use skald_asset::MeshInfo;
+use skald_render::{Camera, MaterialDesc, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
     sync::Arc,
 };
+
+/// Alle Modelle. Wer nur aus einem Material mit special = "terrain" besteht, ist Gelände
+fn grounds(a: &Assets, mats: &[(String, MaterialDesc)]) -> HashMap<String, Arc<MeshInfo>> {
+    let mut all = a.models.clone();
+    for m in all.values_mut() {
+        let [only] = &m.materials[..] else { continue };
+        if mats.iter().any(|(n, d)| n == only && d.special == "terrain") {
+            Arc::make_mut(m).ground = true;
+        }
+    }
+    all
+}
 
 impl World {
     pub fn new(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
@@ -47,7 +60,9 @@ impl World {
             born.push((id, key(&d)));
         }
         for p in w.scene.place.clone() {
+            let first = w.entities.len();
             w.place(&p).with_context(|| format!("{}, [[place]]", p.origin().map_or("".into(), |o| o.to_string())))?;
+            born.extend(w.entities[first..].iter().map(|e| (e.id, key_at(&e.model, e.pos))));
         }
         for s in w.scene.scatter.clone() {
             w.scatter(a, &s)?;
@@ -61,6 +76,7 @@ impl World {
             Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
             None => a.height.clone(),
         };
+        let mats = a.materials()?;
         Ok(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
             entities: vec![],
@@ -70,6 +86,7 @@ impl World {
             cam: camera(&scene.camera),
             cut: true,
             shake: 0.0,
+            muted: 0,
             fade: 1.0,
             rng: Rng(seed),
             height,
@@ -87,14 +104,14 @@ impl World {
             events: vec![],
             input: Input::default(),
             last_down: 0,
+            desk: a.desk.clone(),
+            heard: None,
             story: Default::default(),
             texts: a.texts.clone(),
             memory: Memory::new(a.info.save.remember),
             saves: a.saves.clone(),
             save_info: a.info.save.clone(),
             snap: None,
-            desk: a.desk.clone(),
-            heard: None,
             time_scale: 1.0,
             hitstop: 0.0,
             goto: None,
@@ -106,8 +123,9 @@ impl World {
             store: Default::default(),
             store_dirty: false,
             log: vec![],
-            models: a.models.clone(),
-            materials: a.materials()?.into_iter().map(|m| m.0).collect(),
+            speech: a.speech()?,
+            models: grounds(a, &mats),
+            materials: mats.into_iter().map(|m| m.0).collect(),
             chars: HashMap::new(),
             next: 1,
             scene,

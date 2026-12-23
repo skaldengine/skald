@@ -29,9 +29,10 @@ impl Items {
         i.art(a, &need)?;
         i.sources(a)?;
         i.sounds(a);
-        i.fonts(a);
         CharDesc::cook_moves(a)?;
         i.motions(game, a);
+        i.fonts(a);
+        i.speech(a)?;
         Ok(i.0.into_iter().map(|(path, from)| Item { path, from }).collect())
     }
     fn add(&mut self, from: PathBuf, to: String) {
@@ -88,15 +89,6 @@ impl Items {
         }
         Ok(())
     }
-    /// Nur Schriften, die `ui.toml` nennt
-    fn fonts(&mut self, a: &Assets) {
-        for f in a.kit.desc.font.values().flat_map(|d| d.files.iter().chain(d.language.values().flatten())) {
-            let p = a.cook.source(&format!("fonts/{f}"));
-            if p.is_file() {
-                self.add(p, source(&format!("fonts/{f}")));
-            }
-        }
-    }
     /// Bibliotheken aufgenommener Bewegungen und fertige Suchtabellen
     fn motions(&mut self, game: &str, a: &Assets) {
         for n in a.libs.names() {
@@ -106,11 +98,27 @@ impl Items {
         }
         self.all(list(&a.libs.cooked), &format!("cache/cooked/{game}/moves"));
     }
+    /// Nur Schriften, die `ui.toml` nennt
+    fn fonts(&mut self, a: &Assets) {
+        for f in a.kit.desc.font.values().flat_map(|d| d.files.iter().chain(d.language.values().flatten())) {
+            let p = a.cook.source(&format!("fonts/{f}"));
+            if p.is_file() {
+                self.add(p, source(&format!("fonts/{f}")));
+            }
+        }
+    }
     /// Klänge aus dem Spiel zuletzt, sie gehen vor
     fn sounds(&mut self, a: &Assets) {
         for d in [&a.cook.art, &a.cook.game] {
             self.all(list(d.join("sounds")), "cache/cooked/sounds");
         }
+    }
+    /// Sprachaufnahmen und ihre Lippen
+    fn speech(&mut self, a: &Assets) -> Result<()> {
+        a.speech()?;
+        let all = a.cook.speeches().into_values().flat_map(|p| [a.cook.lips_file(&p), p]);
+        self.all(all.collect(), "cache/cooked/speech");
+        Ok(())
     }
 }
 

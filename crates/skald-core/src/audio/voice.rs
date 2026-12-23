@@ -1,5 +1,5 @@
 //! Sprachaufnahmen: immer nur eine, von der Platte gestreamt, damit keine Zeile beim Entpacken bremst.
-use super::{Audio, db, tween};
+use super::{Audio, bus::Bus, db, tween};
 use crate::files;
 use kira::{
     Panning,
@@ -18,7 +18,9 @@ impl Audio {
         let data = files::read(file).map_err(|e| e.to_string());
         let data = data.and_then(|b| StreamingSoundData::from_cursor(Cursor::new(b)).map_err(|e| e.to_string()));
         match data {
-            Ok(d) => self.voice = self.buses.all[3].play(d.volume(db(vol)).panning(Panning(pan))).ok(),
+            Ok(d) => {
+                self.voice = self.buses.all[Bus::Voice as usize].play(d.volume(db(vol)).panning(Panning(pan))).ok()
+            }
             Err(e) => log::warn!("{}: {e}", file.display()),
         }
     }

@@ -11,10 +11,19 @@ local S = {
 local now, faint = nil, nil
 local lift = 0
 
+-- Was davon in den Einstellungen des Spielers steht
+local OWN = { on = "subtitles", size = "subtitle_size", background = "subtitle_background", names = "speaker_names" }
+
+local function percent(k) return k == "size" or k == "background" end
 function S.set(o)
     for k, v in o do
-        if S.options[k] == nil then error("subtitles.set: unknown option '" .. k .. "'", 2) end
-        S.options[k] = v
+        if OWN[k] then
+            settings:set("access." .. OWN[k], if percent(k) then v * 100 else v)
+        elseif S.options[k] == nil then
+            error("subtitles.set: unknown option '" .. k .. "'", 2)
+        else
+            S.options[k] = v
+        end
     end
 end
 local function size() return settings:get("access.subtitle_size") / 100 end

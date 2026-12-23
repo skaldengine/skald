@@ -53,6 +53,7 @@ local function act(t, line, e, other)
     end
     local c = D.cast_of(line.who)
     local clip = line.tags.anim
+    voice.relax(e)
     for _, m in line.moods do
         if not voice.express(e, m) and c and c.anim[m] then clip = clip or c.anim[m] end
     end
@@ -81,8 +82,9 @@ return function(t, line)
         end
     end
     local c = D.cast_of(line.who)
-    local secs = voice.say(e, line.tags.voice or (t.file .. "/" .. line.key), text)
-    secs = (secs and secs + 0.25) or tonumber(line.tags.time) or subtitles.time(text, c and c.pace)
+    local quiet = tonumber(line.tags.time) or subtitles.time(text, c and c.pace)
+    local secs = voice.say(e, line.tags.voice or (t.file .. "/" .. line.key), text, quiet)
+    secs = if secs then secs + 0.25 else quiet
     D.note({ who = line.who, name = name, text = text })
     emit("line", { who = line.who, name = name, text = text, key = line.key, talk = t.file })
     if line.tags.event then emit(line.tags.event, {}) end
@@ -117,5 +119,6 @@ return function(t, line)
     end
     t.back, t.next = nil, false
     if not t.quiet or not D.active then voice.stop() end
+    if at < secs - 0.3 then voice.hush(e) end
     subtitles.clear(shown)
 end

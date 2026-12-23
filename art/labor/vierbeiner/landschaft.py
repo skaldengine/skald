@@ -14,15 +14,37 @@ from grund import F, Part, noise, write
 KLAMM = os.path.join(G.ROOT, "games", "klamm")
 N, MIN, WEITE = 481, -120.0, 0.5
 # Rundweg des Pferds, dieselben Punkte stehen in scripts/vierbeiner.luau
-WEG = [(0, 30), (22, 33), (43, 20), (50, -4), (38, -28), (12, -38), (-14, -34), (-38, -24), (-47, 2), (-36, 24), (-18, 27)]
+WEG = [
+    (0, 30),
+    (22, 33),
+    (43, 20),
+    (50, -4),
+    (38, -28),
+    (12, -38),
+    (-14, -34),
+    (-38, -24),
+    (-47, 2),
+    (-36, 24),
+    (-18, 27),
+]
 MODELLE = {
-    "boulder_01": "fels", "rock_moss_set_01_rock01": "stein0", "rock_moss_set_01_rock02": "stein1", "rock_moss_set_01_rock05": "stein2",
-    "rock_moss_set_02_rock07": "stein3", "rock_moss_set_02_rock09": "stein4",
-    "grass_medium_01_large_a": "gras0", "grass_medium_01_large_b": "gras1", "grass_medium_01_mid_a": "gras2",
-    "grass_medium_02_b": "gras3", "grass_medium_02_d": "gras4", "fern_02_b": "farn", "weed_plant_02_a": "kraut", "shrub_04_0": "busch",
+    "boulder_01": "fels",
+    "rock_moss_set_01_rock01": "stein0",
+    "rock_moss_set_01_rock02": "stein1",
+    "rock_moss_set_01_rock05": "stein2",
+    "rock_moss_set_02_rock07": "stein3",
+    "rock_moss_set_02_rock09": "stein4",
+    "grass_medium_01_large_a": "gras0",
+    "grass_medium_01_large_b": "gras1",
+    "grass_medium_01_mid_a": "gras2",
+    "grass_medium_02_b": "gras3",
+    "grass_medium_02_d": "gras4",
+    "fern_02_b": "farn",
+    "weed_plant_02_a": "kraut",
+    "shrub_04_0": "busch",
     "dead_tree_trunk_02": "stamm",
 }
-STOFFE = ["moss_01", "brown_mud_leaves_01", "rock_pitted_mossy", "mossy_rock"]
+STOFFE = ["forrest_ground_01", "brown_mud_leaves_01", "rock_pitted_mossy", "mossy_rock"]
 
 
 def weg():
@@ -56,7 +78,9 @@ def tal():
     X, Z = np.meshgrid(a, a, indexing="ij")
     d = fern(X.ravel(), Z.ravel())
     y = hoehe(X.ravel(), Z.ravel(), d).reshape(N, N)
-    open(os.path.join(G.ZIEL, "vierbeiner.hgt"), "wb").write(struct.pack("<4sIff", b"SKHF", N, MIN, WEITE) + y.astype("<f4").tobytes())
+    open(os.path.join(G.ZIEL, "vierbeiner.hgt"), "wb").write(
+        struct.pack("<4sIff", b"SKHF", N, MIN, WEITE) + y.astype("<f4").tobytes()
+    )
     gx, gz = np.gradient(y, WEITE)
     n = np.stack([-gx, np.ones_like(y), -gz], -1).reshape(-1, 3)
     p = np.stack([X, y, Z], -1).reshape(-1, 3)
@@ -65,7 +89,9 @@ def tal():
     fl = noise(p, 0.35, 3, 0.6, 9)
     c = np.zeros((len(p), 4), F)
     c[:, 0] = 1
-    c[:, 1] = np.clip(np.exp(-((d / 1.5) ** 2)) * (1.05 + 0.6 * fl) + 0.5 * np.clip(noise(p, 0.12, 3, 0.6, 11) - 0.35, 0, 1), 0, 1)
+    c[:, 1] = np.clip(
+        np.exp(-((d / 1.5) ** 2)) * (1.05 + 0.6 * fl) + 0.5 * np.clip(noise(p, 0.12, 3, 0.6, 11) - 0.35, 0, 1), 0, 1
+    )
     c[:, 2] = 0.5 + 0.5 * noise(p, 0.05, 3, 0.6, 12)
     write(os.path.join(G.ZIEL, "models", "vierbeiner_tal.skraw"), [Part("vierbeiner_boden", p, n, t, None, c)])
 
@@ -82,7 +108,9 @@ def leihen():
         kopf["materials"] = ["vierbeiner_" + m for m in kopf["materials"]]
         k = json.dumps(kopf).encode()
         k += b" " * (-len(k) % 4)
-        open(os.path.join(G.ZIEL, "models", f"vierbeiner_{neu}.skraw"), "wb").write(b[:4] + struct.pack("<I", len(k)) + k + b[8 + n :])
+        open(os.path.join(G.ZIEL, "models", f"vierbeiner_{neu}.skraw"), "wb").write(
+            b[:4] + struct.pack("<I", len(k)) + k + b[8 + n :]
+        )
         print(neu, kopf["tris"], kopf["materials"])
     for s in sets:
         for e in ("base", "norm", "orm", "height", "alpha", "mask"):

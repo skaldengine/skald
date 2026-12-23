@@ -11,6 +11,7 @@ mod entity;
 mod env;
 mod error;
 mod events;
+mod face;
 mod files;
 mod game;
 mod input;
@@ -52,8 +53,8 @@ const TOPICS: [fn(&Lua) -> R<()>; 13] = [
     ui::register,
     effects::register,
     store::register,
+    settings::register,
     story::register,
     save::register,
-    settings::register,
     print::register,
 ];

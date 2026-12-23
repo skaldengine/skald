@@ -218,13 +218,14 @@ end
 
 function B.top() return B.stack[#B.stack] end
 
-on("draw", function()
+-- Über allem, was das Spiel zeichnet
+on_draw(function()
     for i, p in B.stack do
         spots = {}
         -- Unter einer großen Seite nichts zeichnen
         local over = B.stack[i + 1]
         if not (over and over.full) then p.draw(p.a) end
     end
-end)
+end, 100)
 
 return B

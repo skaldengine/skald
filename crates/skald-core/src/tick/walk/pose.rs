@@ -76,7 +76,7 @@ impl World {
             airborne: !c.grounded && !st.sliding,
             second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second),
             on: st.on,
-            go: Go { want: c.want, accel: c.desc.accel, face: c.face.take() },
+            go: Go { want: c.want, accel: c.desc.accel, face: c.heading.take() },
             narrow: c.travel.as_ref().map_or(0.0, |t| t.narrow),
             hold: c.marks.hands,
             ..Default::default()

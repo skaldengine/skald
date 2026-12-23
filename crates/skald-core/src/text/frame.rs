@@ -101,10 +101,10 @@ impl Ui {
             lens * Mat3::from_cols(to * p.right, to * p.down, look.transform_point3(p.pos))
         };
         let panels: Vec<Mat3> = self.frames.panels.iter().map(place).collect();
-        v.frames = self.frames.done.iter().map(|f| self.to_screen(f, &panels, k)).collect();
+        v.frames = self.frames.done.iter().map(|f| self.placed(f, &panels, k)).collect();
         v.sheets = self.sheets.clone();
     }
-    fn to_screen(&self, f: &Frame, panels: &[Mat3], k: f32) -> UiFrame {
+    fn placed(&self, f: &Frame, panels: &[Mat3], k: f32) -> UiFrame {
         // Die Zeichen sind schon in Bildpunkte umgerechnet
         let shrink = Mat3::from_scale(Vec2::splat(1.0 / k));
         let m = match f.panel {
