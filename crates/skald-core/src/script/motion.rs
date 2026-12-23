@@ -113,6 +113,18 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
             Ok(())
         },
     );
+    // Wie sehr sie außer Atem ist, 0..1
+    field(
+        f,
+        "effort",
+        |e| Ok(e.char.as_ref().map(|c| c.anim.breath.effort)),
+        |e, v: Option<f32>| {
+            if let Some(c) = e.char.as_mut() {
+                c.anim.breath.effort = v.unwrap_or(0.0).clamp(0.0, 1.0);
+            }
+            Ok(())
+        },
+    );
     // Zustand aus moves/ und die Aufnahme, die gerade läuft
     info(f, "state", |e| report(e).map(|r| r.state));
     // Wie schnell stehende Füße gerade rutschen, m/s

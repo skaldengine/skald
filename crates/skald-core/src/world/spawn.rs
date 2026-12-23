@@ -218,6 +218,8 @@ impl Char {
         let hurt = desc.hurt.iter().map(|s| Ok((bone(&s.0)?, bone(&s.1)?, s.2))).collect::<Result<_>>()?;
         let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
         anim.dress(&desc.cloth);
+        anim.hang(&desc.spring);
+        anim.breath.deep = desc.breath;
         if let Some(m) = &moves {
             anim.set_source(Some(m.start()), 0.0);
             anim.motion().shape(m.body);

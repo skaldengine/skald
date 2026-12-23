@@ -8,7 +8,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::Deserialize;
-use skald_body::cloth::ClothDesc;
+use skald_body::{cloth::ClothDesc, spring::SpringDesc};
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Figur aus `characters/<name>.toml`
@@ -65,6 +65,12 @@ pub struct CharDesc {
     /// Wie Umhang, Rock und Haare fallen: `[cloth.cape]` für die Knochen `cape_…`
     #[serde(default)]
     pub cloth: BTreeMap<String, ClothDesc>,
+    /// Knochen, die nachfedern: `[spring.hair]`
+    #[serde(default)]
+    pub spring: BTreeMap<String, SpringDesc>,
+    /// Wie tief sie nach dem Rennen keucht, 0 = atmet nicht
+    #[serde(default = "one")]
+    pub breath: f32,
     /// Wie sie fällt und wieder aufsteht
     #[serde(default)]
     pub ragdoll: RagdollDesc,
@@ -77,6 +83,9 @@ pub struct CharDesc {
 pub struct Spot(pub String, pub String, pub f32, #[serde(default)] pub String);
 fn second() -> f32 {
     0.115
+}
+fn fist() -> f32 {
+    0.85
 }
 fn one() -> f32 {
     1.0
@@ -118,6 +127,9 @@ pub struct WeaponDesc {
     /// Wo die linke Hand bei `two = 1` greift: Abstand zur rechten entlang der Waffe
     #[serde(default = "second")]
     pub second: f32,
+    /// So weit schließen sich die Finger um den Griff, 0,35 = locker, 1 = Faust. Nur für Hände mit einzelnen Fingern
+    #[serde(default = "fist")]
+    pub fist: f32,
     /// Schneide: Anfang und Ende entlang x, Radius
     pub blade: [f32; 3],
 }

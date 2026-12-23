@@ -1,6 +1,7 @@
 //! Aus einem Ausschnitt eine Aufnahme machen: übertragen, Weg und Schritte finden, Runden schließen, Tempo anpassen.
 use super::{
     fit::{Fit, Placed},
+    guess,
     round::{Moving, close},
     source::Source,
     steps::{REST, steps},
@@ -53,6 +54,9 @@ pub struct TakeDesc {
     /// Größter Fehler durch das Packen, Millimeter
     #[serde(default = "half")]
     pub error: f32,
+    /// Ohne Rezept: an der Aufnahme erkennen, ob sie auf der Stelle läuft, eine Runde ist und wohin sie schaut
+    #[serde(skip)]
+    pub guess: bool,
 }
 fn thirty() -> f32 {
     30.0
@@ -91,10 +95,18 @@ pub fn build(s: &Source, fit: &Fit, d: &TakeDesc, credit: &str) -> Result<RawTak
             fit.place(&f)
         })
         .collect();
-    if d.treadmill {
-        belt(&mut placed, d.rate);
+    let go = belt(&placed, d.rate);
+    if d.treadmill || d.guess && guess::on_the_spot(&placed, go, d.rate) {
+        carry(&mut placed, go / d.rate);
     }
     let inner = pre..pre + n;
+    let mut d = d.clone();
+    if d.guess {
+        d.face = guess::face(&way(&placed[inner.clone()], d.rate, Face::Body, false, d.soft));
+        let (a, b) = (placed[pre].root, placed[pre + n - 1].root);
+        d.still |= guess::stands(&d.name) && (b - a).with_y(0.0).length() < 0.1;
+    }
+    let d = &d;
     // Weg nur über den Ausschnitt, wenn er stillsteht oder seine Enden zählen
     let own = d.still || d.face != Face::Body;
     let w = if own {
@@ -119,6 +131,10 @@ pub fn build(s: &Source, fit: &Fit, d: &TakeDesc, credit: &str) -> Result<RawTak
     };
     if d.looped {
         ring(&mut t, fit, d)?;
+    } else if d.guess && guess::round(&t, &fit.skel) {
+        t.looped = true;
+        let heading = guess::heading(&t);
+        seal(&mut t, heading)?;
     }
     settle(&mut t);
     if let Some(v) = d.speed {
@@ -136,7 +152,7 @@ pub fn build(s: &Source, fit: &Fit, d: &TakeDesc, credit: &str) -> Result<RawTak
     Ok(t)
 }
 /// Der tiefere Fuß steht auf einem Laufband. Sein mittleres Tempo, rückwärts genommen, ist das der Figur
-fn belt(p: &mut [Placed], rate: f32) {
+fn belt(p: &[Placed], rate: f32) -> Vec3 {
     let mut v: Vec<(f32, Vec3)> = vec![];
     for w in p.windows(2) {
         v.extend((0..2).map(|k| {
@@ -151,9 +167,12 @@ fn belt(p: &mut [Placed], rate: f32) {
     let ahead = v.iter().map(|v| v.1).sum::<Vec3>().normalize_or_zero();
     let mut fast: Vec<f32> = v.iter().map(|v| v.1.dot(ahead)).collect();
     fast.sort_by(f32::total_cmp);
-    let go = ahead * fast[fast.len() * 7 / 8];
+    fast.get(fast.len() * 7 / 8).map_or(Vec3::ZERO, |v| ahead * *v)
+}
+/// Die Figur geht wirklich, `go`: Meter je Bild
+fn carry(p: &mut [Placed], go: Vec3) {
     for (i, p) in p.iter_mut().enumerate() {
-        let by = go * (i as f32 / rate);
+        let by = go * i as f32;
         p.root += by;
         p.ankle.iter_mut().for_each(|a| *a += by);
     }
@@ -190,11 +209,15 @@ fn ring(t: &mut RawTake, fit: &Fit, d: &TakeDesc) -> Result<()> {
     t.poses = t.poses[a..=b].to_vec();
     t.way = t.way[a..=b].to_vec();
     t.down = t.down[a..=b].to_vec();
+    seal(t, d.heading)
+}
+/// Die Naht einer Runde schließen. `heading`: Richtung, in die sie genau gehen soll
+fn seal(t: &mut RawTake, heading: Option<f32>) -> Result<()> {
     close(&mut t.poses);
     *t.down.last_mut().unwrap() = t.down[0];
     let n = t.way.len() - 1;
     let lap = t.way[0].to(t.way[n]);
-    let Some(h) = d.heading else { return Ok(()) };
+    let Some(h) = heading else { return Ok(()) };
     // Genau geradeaus: Drehung über die Runde herausnehmen, dann den Weg in die Richtung legen
     let first = t.way[0];
     let mean = t.way[..n].iter().map(|w| w.yaw - first.yaw).sum::<f32>() / n as f32;

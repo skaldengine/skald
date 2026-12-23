@@ -156,7 +156,7 @@ The axle of a wheel model lies along x. `drive = false` is a wheel that only rol
 
 Every character can fall. The engine measures the limbs from the skin and builds bodies and joints from the skeleton, for humans, four-legged animals and chains of bones. Muscles keep pulling towards the animation, so nobody collapses like a sack.
 
-People catch themselves: while they fall, both hands go to the place on the ground where the body is about to land, the elbows give way on impact, and the head stays off the ground. High in the air the arms row. The dead (`limp = 0`) do not, `catch` decides otherwise.
+People catch themselves: while they fall, both hands go to the place on the ground where the body is about to land, the elbows give way on impact, and the head stays off the ground. In a fall to the side the lower arm takes the weight, the upper one comes across in front of the chest, and trunk and head bend away from the ground. High in the air the arms row. The dead (`limp = 0`) do not, `catch` decides otherwise.
 
 A hard blow with `e:strike`, or the edge of a `world:blast`, also pushes the whole body: 180 Ns against a man of 85 kg are 2 m/s. For a moment the feet have little grip, so the movement graph picks steps that catch up with the body. From `knock` on it is a fall.
 
