@@ -47,7 +47,7 @@ The game `labor` shows everything in one scene, a day in a minute: `skald --game
 
 The light has no steps: the sun fades where it really sets, clouds and high peaks glow for some minutes longer, and the moon takes over once the sun has left them too.
 
-`[sky]` replaces these keys of `[env]`: `sun_angle`, `sun_height`, `sun_color`, `sun_strength`, `sun_size`, `moon`, `zenith`, `horizon`, `sky_image`, `clouds`, `aurora`. The others still apply: `exposure` is multiplied by the adaptation of the eye, and `sky` is the brightness of the sky and its light: more than 1 brightens the shade, less than 1 also dims sun and moon. Lower `sky` to 0 where a tunnel leaves the daylight behind: the sun, the haze of the weather and the adaptation of the eye fade with it, so nothing jumps when the next scene has no sky at all.
+`[sky]` replaces these keys of `[env]`: `sun_angle`, `sun_height`, `sun_color`, `sun_strength`, `sun_size`, `moon`, `zenith`, `horizon`, `sky_image`, `sky_turn`, `clouds`, `aurora`. The others still apply: `exposure` is multiplied by the adaptation of the eye, and `sky` is the brightness of the sky and its light: more than 1 brightens the shade, less than 1 also dims sun and moon. Lower `sky` to 0 where a tunnel leaves the daylight behind: the sun, the haze of the weather and the adaptation of the eye fade with it, so nothing jumps when the next scene has no sky at all.
 
 Distant things fade into the colour of the air in front of them. That needs no key and no fog.
 
@@ -56,13 +56,13 @@ Distant things fade into the colour of the air in front of them. That needs no k
 | Key | Default | Meaning |
 |---|---|---|
 | `state` | `"fair"` | Weather at the beginning |
-| `cloud_base`, `cloud_top` | 900, 3000 | Height of the clouds, y in metres. Low values hang them into mountains. |
+| `cloud_base`, `cloud_top` | 900, 3000 | Height of the clouds, y in metres. Low values hang them into mountains. The layer is always at least 100 m thick. |
 | `wind_angle` | 24 | Where the wind blows to, measured like `sun_angle` |
-| `bank_level`, `bank_height` | 0, 30 | Fog bank in a valley: height y of its centre, and how far it reaches above and below |
+| `bank_level`, `bank_height` | 0, 30 | Fog bank in a valley: it is dense up to about the height y `bank_level`, its frayed top reaches up to 1.5 × `bank_height` above that, and it fills the valley down to 4 × `bank_height` below |
 | `morning_mist` | 0 | Density the fog bank gathers by itself in a calm, clear night, `0.02` is thick. The morning sun, wind and clouds dissolve it. Needs `[sky]`. |
-| `wet`, `puddles` | 0 | At the beginning, 0 to 1 |
-| `snow_depth` | 0 | Snow at the beginning, in metres |
-| `pace` | 1 | How fast things get wet, dry and white. With 1, rain fills puddles in about two minutes. |
+| `wet`, `puddles` | 0 | At the beginning, 0 to 1. A scene that starts in the rain is wet from the start. |
+| `snow_depth` | 0 | Snow at the beginning, in metres, at most 0.6 |
+| `pace` | 1 | How fast things get wet, dry and white. With 1, rain wets everything in about ten seconds and fills puddles in about 50. Afterwards the ground dries in one to four minutes and puddles in two to seven, fastest in sun and wind. |
 | `melt` | 1 | How readily snow melts, 0 = never |
 | `snow_line` | none | Above this height y there is always snow |
 | `autumn` | from `sky.day` | Colour of leaves, 0 green to 1 brown. Materials with `evergreen = true` keep theirs. |
@@ -71,6 +71,14 @@ Distant things fade into the colour of the air in front of them. That needs no k
 | `rainbow` | 1 | Strength of the rainbow. It appears by itself when a low sun shines while rain is still falling opposite. |
 
 `[weather.sounds]` names loops for `rain`, `hail`, `wind` and a single sound for `thunder`. Their volume follows the weather and drops under a roof, thunder comes late by its distance. In a scene with [`[sound] space`](sound.md#sound-in-a-scene), rain, hail and wind reach a room only through its openings, and rocks and walls throw the thunder back. `synth:rain` and `synth:wind` need no file and follow the strength of the weather. Without an entry they are silent.
+
+`[weather]` takes over some keys of `[env]`:
+
+- `clouds`, `snow_cover` and the falling flakes of `snowfall` have no effect. `snowfall` only sets how fast tracks fill up.
+- `wind` is a factor on the wind of the state: 1 leaves it as it is, 0 makes it calm.
+- The fog of the state is added to `fog`, and thick clouds raise `exposure` a little.
+
+A [landscape](land.md#regions) can give each of its regions a weather of its own. On a split screen every picture then shows the weather around its own camera.
 
 ### States
 
@@ -85,18 +93,37 @@ wind = 20
 lightning = 2
 ```
 
-| Value | Meaning |
-|---|---|
-| `clouds` | Part of the sky they cover, 0 to 1 |
-| `kind` | 0 closed layer, 0.5 heaps, 1 thunderstorm towers |
-| `density` | How dark they are |
-| `cirrus` | Thin veils high up |
-| `rain`, `snow`, `hail`, `sand` | How much of it falls or blows, 0 to 1 |
-| `wind`, `gust` | m/s, and the part of it that comes in gusts |
-| `haze` | Factor on `sky.haze` |
-| `fog` | Added to `env.fog` |
-| `bank` | Density of the fog bank, `0.02` is thick |
-| `lightning` | Flashes per minute |
+`base` is one of the thirteen above. Without it the state starts from `clear`, whose values are the defaults here:
+
+| Value | Default | Meaning |
+|---|---|---|
+| `clouds` | 0 | Part of the sky they cover, 0 to 1 |
+| `kind` | 0.5 | 0 closed layer, 0.5 heaps, 1 thunderstorm towers |
+| `density` | 1 | How dark they are |
+| `cirrus` | 0.15 | Thin veils high up |
+| `rain`, `snow`, `hail`, `sand` | 0 | How much of it falls or blows, 0 to 1 |
+| `wind`, `gust` | 2, 0.35 | m/s, and the part of it that comes in gusts |
+| `haze` | 1 | Factor on `sky.haze` |
+| `fog` | 0 | Added to `env.fog` |
+| `bank` | 0 | Density of the fog bank, `0.02` is thick |
+| `lightning` | 0 | Flashes per minute |
+
+What the others set. An empty field is as in `clear`:
+
+| State | `clouds` | `kind` | `density` | `cirrus` | Falls | `wind` | `gust` | `haze` | `fog` | Also |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `fair` | 0.46 | | | 0.28 | | 2.5 | | | | |
+| `cloudy` | 0.62 | | | 0.5 | | 3.5 | | 1.3 | | |
+| `overcast` | 0.86 | 0.22 | 0.9 | 0.4 | | 3 | | 1.8 | 0.0008 | |
+| `mist` | 0.45 | 0.1 | 0.6 | | | 0.8 | | 3 | 0.003 | `bank` 0.022 |
+| `windy` | 0.4 | | | 0.6 | | 9 | 0.8 | | | |
+| `drizzle` | 0.86 | 0.22 | 0.9 | 0.4 | `rain` 0.28 | 2.5 | | 2.4 | 0.0022 | |
+| `rain` | 0.95 | 0.35 | 1.2 | 0.4 | `rain` 0.65 | 5 | | 2.6 | 0.003 | |
+| `storm` | 0.92 | 0.85 | 1.5 | 0.7 | `rain` 1 | 11 | 0.8 | 3 | 0.004 | `lightning` 9 |
+| `hail` | 0.92 | 0.85 | 1.5 | 0.7 | `hail` 1, `rain` 0.35 | 11 | 0.8 | 3 | 0.004 | `lightning` 5 |
+| `snow` | 0.86 | 0.22 | 0.9 | 0.4 | `snow` 0.55 | 1.6 | | 2.4 | 0.0035 | |
+| `blizzard` | 1 | 0.22 | 0.9 | 0.4 | `snow` 1 | 14 | 0.7 | 5 | 0.022 | |
+| `sandstorm` | | | | 0 | `sand` 1 | 15 | 0.6 | 9 | 0.028 | |
 
 A new state comes as a front: wind first, then the clouds from upwind, then the rain. When it leaves, the rain stops first and the sky opens behind it.
 

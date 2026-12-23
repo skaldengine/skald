@@ -51,7 +51,7 @@ A mesh light takes its colour and strength from `emissive` of the material and t
 | `unit` | `"power"` | `"power"`, `"lm"`, `"cd"` or `"nits"` |
 | `radius` | 0.15 | Size of the source in metres. Larger gives softer shadows. |
 | `range` | 18 | Beyond this distance the light has no effect |
-| `inner`, `outer` | 0.6 × `outer`, 35 | Edges of the cone in degrees, counted from its middle. Setting `inner` gives a cone to other kinds as well. |
+| `inner`, `outer` | 0.6 × `outer`, 35 | Edges of the cone in degrees, counted from its middle, `outer` between 1 and 179. Setting `inner` gives a cone to other kinds as well. |
 | `size` | `[1, 1]` | See above |
 | `texture` | `""` | A picture or a profile, see [Pictures and profiles](#pictures-and-profiles) |
 | `channels` | `[]` | See [Channels](#channels) |
@@ -97,7 +97,7 @@ Numbers from 1 to 8 decide which lamp lights which thing. An entity listens to `
 | `"broken"` | Loose contact: on most of the time, then some dropouts |
 | `"pulse"` | Slow breathing |
 | `"beacon"` | One flash per second |
-| `[[0, 1], [4, 0.6], [8, 1]]` | Your own: `[second, factor]`, repeated after the last point |
+| `[[0, 1], [4, 0.6], [8, 1]]` | Your own: `[second, factor]`, repeated after the last point. At least two points, the first at second 0, each later than the one before |
 
 Every lamp runs with its own offset, except with points of your own.
 
@@ -129,8 +129,8 @@ The time does not depend much on the number of lamps, because every pixel sends 
 To judge noise, compare with a picture that is not denoised but averaged over many frames:
 
 ```sh
-skald shot --scene licht --at 1 -o a.png                    # as the player sees it
-skald shot --scene licht --at 1 --reference 2000 -o ref.png # the same moment without noise
+skald --game labor shot --scene licht --at 1 -o a.png                    # as the player sees it
+skald --game labor shot --scene licht --at 1 --reference 2000 -o ref.png # the same moment without noise
 ```
 
 In dev mode `skald set quality.reference true` and `skald look --frames 2000` do the same. The average starts again whenever the camera moves.
