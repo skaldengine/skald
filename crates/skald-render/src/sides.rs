@@ -99,7 +99,7 @@ impl Renderer {
         let running = pl.is_none() && self.is_3d();
         let pl = pl.unwrap_or(&mut self.pipelines);
         // Ein fertiges Spiel wurde beim Bauen geprüft und hat keinen Übersetzer
-        if !skald_files::packed() {
+        if !skald_files::finished() {
             shelf.prove(pl.paths())?;
         }
         let old = pl.set_own(shelf.own()?);
