@@ -59,6 +59,10 @@ glass = { thin = 0.005, haze = 0.16, dirt = 0.25 }
 a = { set = "glas_rose", size = 1.0, bump = 1.0, uv = true }
 glass = { thin = 0.005, haze = 0.16, dirt = 0.25 }
 
+[glas_flamme]                             # flame of a candle: bends nothing, glows the more the thicker it is
+glass = { color = [1.0, 1.0, 1.0], depth = 1.0, ior = 1.0 }
+emissive = [900.0, 470.0, 130.0]
+
 # ---------------- Veils
 [glas_schild]                             # energy shield
 veil = { opacity = 0.03, rim = 0.75, rim_power = 2.4, add = true, soft = 0.12, edge = 1.6, distort = 0.05, pattern = "cells", scale = 0.42 }

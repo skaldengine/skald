@@ -40,10 +40,11 @@ struct Media {
 struct Later {
     float3 o, d, w;
     float rough;
+    bool dim; // Licht ringsum für Trübes, kein Spiegelbild
 };
 struct Sight {
     float3 c; // Farbe
-    float3 glow, share; // Licht in Trübem und auf Staub, verrauscht, und wie viel davon ankommt
+    Ask ask; // was in Trübem und auf Staub Licht braucht
     float3 keep; // was vom geraden Blick dahinter bleibt
     bool bent; // der Blick wurde gebrochen
     Later mirror[2];
@@ -62,7 +63,6 @@ struct Walk {
     uint left, band, s;
     bool done;
     Sight r;
-    Ask ask;
 
     /// Hier ist Schluss: Festes, Himmel oder das Bild dahinter
     [mutating]
@@ -85,7 +85,7 @@ struct Walk {
         float w = v.a * smoothstep(0, 1, room) * a.keep, line = sq(1 - room) * a.g.edge * a.keep;
         r.c += thr * a.emissive * (w * v.y + line);
         if (a.g.add == 0) {
-            ask.add(f, thr * w * a.col, a.p, 0, s);
+            r.ask.add(f, thr * w * a.col, a.p, 0, s);
             thr *= 1 - w;
         }
         if (a.g.distort > 0) {
@@ -110,7 +110,7 @@ struct Walk {
         float3 t = exp(-a.g.absorb * a.g.thick / in_c) * a.col;
         // Trübes Glas streut das Licht, das von hinten kommt
         float hz = 1 - exp(-a.g.haze * a.g.thick / in_c);
-        if (hz > .002) ask.add(f, thr * lerp(float3(1), t, .7) * hz * a.g.haze_color, past, 0, s);
+        if (hz > .002) r.ask.add(f, thr * lerp(float3(1), t, .7) * hz * a.g.haze_color, past, 0, s);
         if (head) shine(a, on, .06);
         thr = lerp(thr, thr * t * (1 - hz), a.keep);
         // Wohin die Außenseite kippt. Der Blick knickt zum Dicken hin, egal von welcher Seite er kommt
@@ -169,7 +169,7 @@ struct Walk {
     [mutating]
     void mirror(Side a, float3 on, float3 din, float F, bool head) {
         if (F >= 1 || F <= .004) return;
-        Later y = { on, reflect(din, a.n), thr * F, a.rough };
+        Later y = { on, reflect(din, a.n), thr * F, a.rough, false };
         if (head) {
             r.mirror[0] = y;
         } else if (a.front || a.g.kind == G_PANE) {
@@ -188,7 +188,7 @@ struct Walk {
         uint m = in_.top(f);
         if (m != 0) {
             uint2 e = in_.e[m - 1];
-            r.c += body(f, e.x - 1, e.y, o, d, h.any ? h.t : 4, thr, ask, s);
+            r.c += body(f, e.x - 1, e.y, o, d, h.any ? h.t : 4, thr, r.ask, s);
         }
         if (!h.any || !h.clear) {
             end(h);
@@ -216,7 +216,7 @@ struct Walk {
         float cover = (1 - (1 - a.lead) * (1 - a.dirt.x * .8)) * a.keep, c = saturate(-dot(d, a.n));
         if (cover > .004) {
             float3 alb = lerp(float3(.42, .39, .34), a.lead_col, a.lead / max(a.lead + a.dirt.x, 1e-3));
-            ask.add(f, thr * cover * alb, on, a.n, s);
+            r.ask.add(f, thr * cover * alb, on, a.n, s);
             thr *= 1 - cover;
         }
         if (a.g.kind == G_PANE) r.c += thr * a.emissive * a.keep;
@@ -241,11 +241,8 @@ Sight sight(Frame* f, float2 uv, float3 d, float tmin, float tmax, uint band, fl
     w.left = 8;
     w.s = s;
     [loop] for (int k = 0; k < 16 && !w.done && w.left > 0; k++) {
-        float3 from = w.d;
-        w.ask = {};
+        w.r.ask.now = w.d;
         w.step(k == 0 ? tmin : 0);
-        w.r.glow += answer(f, w.ask, from, w.s);
-        w.r.share += w.ask.all;
         if (max(w.thr.r, max(w.thr.g, w.thr.b)) < .008) w.done = true;
     }
     s = w.s;

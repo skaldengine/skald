@@ -1,5 +1,6 @@
 -- Belongs to scenes/glas.toml: turns the gem, lets the ghost walk, makes the shield answer to hits and leaves blood.
 local gem, shield, ghost = world:find("gem"), world:find("shield"), world:find("ghost")
+local flame = world:find("flame")
 local WAY = { v3(-3.6, 0, 4.6), v3(-3.6, 0, -5.5), v3(-2.9, 0, -7.2), v3(-3.6, 0, -5.5) }
 local goal = 1
 
@@ -41,6 +42,11 @@ end
 
 function tick(dt)
     gem.yaw = time.now * 18
+    -- The flame leans in the draught
+    local t = time.now
+    local lean = 4 * math.sin(t * 2.3) + 3 * math.sin(t * 5.9 + 1)
+    local sway = 5 * math.sin(t * 1.7 + 2) + 2 * math.sin(t * 7.3)
+    flame:rotate(0, lean, sway)
     shield.glow = damp(shield.glow, 0.6, 3, dt)
     if vector.magnitude(flat(WAY[goal] - ghost.pos)) < 0.25 then goal = goal % #WAY + 1 end
     local to = WAY[goal] - ghost.pos

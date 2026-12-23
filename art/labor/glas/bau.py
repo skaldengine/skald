@@ -69,9 +69,40 @@ def kapelle():
         return d + 0.010 * noise(p * 2.1, 2) + 0.004 * noise(p * 9, 2)
 
     pos, nrm, tri = sdf.mesh(f, (-X - 1, -0.6, -Z - 1), (X + 1, 10.4, Z + 1), 0.052)
-    m = pos[tri].mean(1)
-    unten = (m[:, 1] < 0.06) & (nrm[tri].mean(1)[:, 1] > 0.6)
+    pos, nrm, tri, unten = _schnitt(pos, nrm, tri, 0.04)
     schreiben("kapelle", [_teil("glas_mauer", pos, nrm, tri[~unten]), _teil("glas_boden", pos, nrm, tri[unten])])
+
+
+def _schnitt(pos, nrm, tri, y):
+    """Dreiecke an der Höhe y teilen, damit zwei Materialien an einer geraden Linie zusammenstoßen. Dazu: Was liegt
+    darunter?"""
+    h = pos[:, 1] - y
+    h = np.where(np.abs(h) < 1e-5, 1e-5, h)
+    u = h[tri] < 0
+    quer = u.any(1) & ~u.all(1)
+    t = tri[quer]
+    # Die Ecke, die allein auf ihrer Seite liegt, nach vorn drehen
+    v = u[quer]
+    allein = np.where(v.sum(1) == 1, v.argmax(1), (~v).argmax(1))
+    a, b, c = (t[np.arange(len(t)), (allein + k) % 3] for k in range(3))
+
+    def mitte(p, q):
+        """Neue Ecken auf den Kanten p–q, für beide Nachbarn dieselbe Rechnung"""
+        p, q = np.minimum(p, q), np.maximum(p, q)
+        w = (h[p] / (h[p] - h[q]))[:, None].astype(pos.dtype)
+        return pos[p] + (pos[q] - pos[p]) * w, nrm[p] + (nrm[q] - nrm[p]) * w
+
+    (ab, nab), (ac, nac) = mitte(a, b), mitte(a, c)
+    n, k = len(pos), np.arange(len(t))
+    x, z = n + k, n + len(t) + k
+    neu = np.concatenate([np.stack([a, x, z], 1), np.stack([x, b, c], 1), np.stack([x, c, z], 1)])
+    ist = h[a] < 0
+    return (
+        np.concatenate([pos, ab, ac]),
+        np.concatenate([nrm, nab, nac]),
+        np.concatenate([tri[~quer], neu]),
+        np.concatenate([u[~quer].all(1), ist, ~ist, ~ist]),
+    )
 
 
 def _teil(mat, pos, nrm, tri):
@@ -102,13 +133,16 @@ def grotte():
         return np.maximum(aussen, -hohl)
 
     pos, nrm, tri = sdf.mesh(f, (-7.5, -2, -25), (8, 6, -9.4), 0.074)
-    # Nur was man von innen sieht. Bis 340 000 Dreiecke sehen Strahlen das ganze Netz (mesh/ray.rs), darüber ein
-    # gröberes, das durch den Boden ragt und ihn verschattet
+    # Nur was man von innen sieht
     innen = np.abs(raum(pos.astype(F))) < 0.05
     tri = tri[innen[tri].any(1)]
     da, tri = np.unique(tri, return_inverse=True)
     pos, nrm, tri = pos[da], nrm[da], tri.reshape(-1, 3)
-    schreiben("grotte", [Part("glas_fels", pos, nrm, tri)])
+    # Strahlen sehen nur bei Netzen über 9 m Radius (und bis 340 000 Dreiecke) alles, sonst ein gröberes, das durch
+    # den Boden ragt und ihn verschattet, siehe mesh/ray.rs. Ein Splitter tief im Fels macht den Radius groß genug
+    tief = np.array([[0, -14, -16.6], [0.1, -14, -16.6], [0, -14, -16.5]], F)
+    oben = np.tile(np.array([0, 1, 0], F), (3, 1))
+    schreiben("grotte", [Part("glas_fels", pos, nrm, tri), Part("glas_fels", tief, oben, [[0, 2, 1]])])
 
 
 def tafel(name, mat, w, h, nx, ny, rund=False):
@@ -219,6 +253,9 @@ def moebel():
         48,
     )
     schreiben("kerze", [drehen("glas_wachs", bogen(p), 40), docht, teller])
+    # Flamme: ein Körper, der umso heller leuchtet, je dicker er ist. Null liegt am Docht, dort kippt sie
+    f = [(0, -0.0035), (0.0028, -0.002), (0.0054, 0.005), (0.0060, 0.011), (0.0046, 0.021), (0.0022, 0.032), (0, 0.041)]
+    schreiben("flamme", [drehen("glas_flamme", bogen(f), 40)])
 
 
 def schilde():

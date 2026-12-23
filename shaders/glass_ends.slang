@@ -46,25 +46,6 @@ float3 end_at(Frame* f, Next h, float3 o, float3 d, float cone, inout uint s) {
     }
     return shade(f, hit_at(f, h.id, h.prim, h.bc, o, d, h.t, .003 + cone), d, s);
 }
-/// Licht ringsum an einem Punkt in der Schwebe (n = 0) oder auf einer matten Fläche: ein Strahl in eine zufällige
-/// Richtung. Der Himmel allein ließe Trübes im Dunkel einer Kapelle leuchten
-float3 around(Frame* f, float3 p, float3 n, inout uint s) {
-    float2 u = float2(rnd(s), rnd(s));
-    float3 d;
-    if (dot(n, n) > .5) d = cosine_dir(n, u);
-    else {
-        float z = u.x * 2 - 1, r = sqrt(1 - z * z);
-        d = float3(r * cos(6.2832 * u.y), z, r * sin(6.2832 * u.y));
-    }
-    Next h = next(f, p, d, .002, 60, 1);
-    return h.any ? limit(end_at(f, h, p, d, .3, s), f, 12) : sky_map(f, d, 4);
-}
-/// Schwaches wird seltener gefragt und zählt dann mehr: Dünner Staub auf hundert Scheiben kostet sonst wie dichter Nebel
-float3 answer(Frame* f, Ask a, float3 d, inout uint s) {
-    float often = saturate(a.sum / .15);
-    if (a.sum <= 1e-4 || rnd(s) > often) return 0;
-    return a.w * a.sum / often * (light_in(f, a.p, d, a.n, s) + around(f, a.p, a.n, s));
-}
 /// Himmel am Ende des Wegs, mit der Sonne darin: Sie macht Kristalle funkeln
 float3 sky_end(Frame* f, float3 d, float cone) {
     float3 c = cone > .1 ? sky_map(f, d, log2(1 + cone * 40)) : sky_full(f, d, false);

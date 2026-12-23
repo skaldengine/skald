@@ -51,9 +51,11 @@ float3 light_in(Frame* f, float3 p, float3 d, float3 n, inout uint s) {
     }
     return c / PI;
 }
-/// Alles, was ein Schritt des Wegs beleuchtet haben will. Licht bekommt nur eines davon, nach Stärke
+/// Alles, was auf dem ganzen Weg beleuchtet werden will. Licht bekommt nur eines davon, nach Stärke: Fünf staubige
+/// Scheiben hintereinander kosten so viel wie eine. Den Rest macht das Mitteln über Bilder, siehe calm
 struct Ask {
     float3 p, n, w;
+    float3 d, now; // Richtung des Blicks dort und gerade
     float3 all; // Anteile zusammen: So viel vom Licht kommt an
     float sum;
     [mutating]
@@ -65,6 +67,7 @@ struct Ask {
             p = at;
             n = normal;
             w = share / g;
+            d = now;
         }
     }
 };

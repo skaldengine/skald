@@ -135,7 +135,12 @@ rot = [20, 0, 0]
 name = "candle"
 model = "glas_kerze"
 pos = [-0.13, 0.876, -0.30]
-fire = { pos = [0, 0.112, 0], scale = 0.12, power = 1.0 }
+[[entity]]
+name = "flame"
+model = "glas_flamme"
+pos = [-0.13, 0.976, -0.30]
+glow = 1.0
+light = { pos = [0, 0.012, 0], color = [1.0, 0.50, 0.17], power = 0.45, radius = 0.008, range = 9, flicker = 0.08 }
 [[entity]]
 name = "amber"
 model = "glas_bernstein"
