@@ -100,7 +100,8 @@ impl Spots {
                     best = Some((d, k));
                 }
             });
-            if best.is_some() || reach >= r {
+            // `r` kommt aus einer Regel und ist womöglich keine Zahl
+            if best.is_some() || reach >= r || r.is_nan() {
                 return best.map(|b| (b.1, b.0.sqrt()));
             }
             reach = (reach * 2.5).min(r);
