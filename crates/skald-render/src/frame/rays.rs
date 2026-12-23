@@ -9,17 +9,61 @@ use crate::{
         Resources,
         rays::{choose, error_of},
     },
-    view::I_UNSEEN,
+    view::{I_CLEAR, I_GLASS, I_UNSEEN},
 };
 use glam::Mat4;
 use skald_gpu::TlasInstance;
 
 /// So viele Einträge fasst die Raytracing-Welt
 pub const MAX_RAYS: usize = 65_536;
+/// So viele durchsichtige passen in ihre eigene
+pub const MAX_CLEAR: usize = 4096;
 /// Durchbrochene Blätter prüft der Strahl nur bis hierhin genau
 const EXACT: f32 = 14.0;
 /// Ab diesem Fehler in Metern gilt ein Netz als Landschaft
 const COARSE: f32 = 0.4;
+/// Glas zeichnen allein die Strahlen: Sein Netz muss um so viel genauer sein als eines für Schatten
+const FINE: f32 = 0.2;
+
+/// Einträge beider Welten
+#[derive(Default)]
+pub struct Rays {
+    pub all: Vec<TlasInstance>,
+    /// Noch einmal nur, was Licht durchlässt. Die Maske sagt, welche Arten daran vorkommen, 128: wirft keinen Schatten
+    pub clear: Vec<TlasInstance>,
+}
+/// Was für alle Teile eines Dings gilt
+struct See {
+    /// Seine Schalter in der Tabelle
+    flags: u32,
+    /// Steht im Raytracing / und ist nicht dabei, sich aufzulösen
+    rt: bool,
+    casts: bool,
+    far: bool,
+}
+impl Rays {
+    /// 1: alles Undurchsichtige, 8: steht dem Wasser im Weg, 16: Figuren, 32: hält Regen ab, 64: Gelände, 128: etwas
+    /// daran ist durchsichtig
+    fn put(&mut self, x: &Mat4, row: u32, mask: u8, blas: u64, s: &See) {
+        let x = bytemuck::cast(rows(x));
+        let new = |mask, far| TlasInstance::new(x, row, mask, blas, far);
+        if s.flags & I_GLASS == 0 {
+            self.all.push(new(mask, s.far));
+            return;
+        }
+        let (pure, kinds) = (s.flags & I_CLEAR != 0, (s.flags >> 8 & 7) as u8);
+        self.all.push(if pure || !s.casts {
+            // Nur für Strahlen durch Glas. Das hält auch Regen ab, ein Schleier nicht
+            new(if s.rt && kinds & 3 != 0 { 128 | 32 } else { 128 }, false)
+        } else {
+            new(mask | 128, false).open()
+        });
+        if self.clear.len() < MAX_CLEAR {
+            let t = new(if s.rt { kinds } else { 128 }, false);
+            self.clear.push(if pure { t } else { t.open() });
+        }
+    }
+}
 
 /// Einträge der Raytracing-Welt für alle Dinge
 pub fn things(
@@ -29,21 +73,22 @@ pub fn things(
     skins: &Skins,
     table: &mut Vec<InstanceGpu>,
     n: u64,
-) -> Vec<TlasInstance> {
-    let mut out = Vec::with_capacity(things.len());
+) -> Rays {
+    let mut out = Rays { all: Vec::with_capacity(things.len()), clear: vec![] };
     let mut find = Finder::default();
     for (k, i) in things.iter().enumerate() {
         let scale = table[k].scale;
-        if !i.rt || i.dissolve >= 0.5 || out.len() >= MAX_RAYS {
+        let (flags, casts) = (table[k].flags, i.rt && i.dissolve < 0.5);
+        // Durchsichtiges zeichnen Strahlen auch dann, wenn es keinen Schatten wirft oder gerade vergeht
+        if !(casts || flags & I_GLASS != 0 && i.dissolve < 1.0) || out.all.len() >= MAX_RAYS {
             continue;
         }
+        let see = See { flags, rt: i.rt, casts, far: is_far(res, i.mesh, &i.xform, scale, eye) };
         if let Some(s) = i.skinned {
             let f = &res.skinned[s as usize];
             let blas = if skins[&s].near { f.near.as_ref() } else { f.far.as_ref() };
             let Some(blas) = blas else { continue };
-            let far = is_far(res, i.mesh, &i.xform, scale, eye);
-            // 16: Figuren
-            out.push(TlasInstance::new(bytemuck::cast(rows(&i.xform)), k as u32, 1 | 16, blas.addr, far));
+            out.put(&i.xform, k as u32, 1 | 16, blas.addr, &see);
             continue;
         }
         let m = &res.meshes[i.mesh as usize];
@@ -52,7 +97,7 @@ pub fn things(
             let mut x = i.xform;
             x.w_axis.y -= m.gpu.rt_error;
             let far = is_far(res, i.mesh, &x, scale, eye);
-            out.push(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, 1 | 8 | 32 | 64, b.addr, far));
+            out.all.push(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, 1 | 8 | 32 | 64, b.addr, far));
             continue;
         }
         // Was kaum drei Pixel groß erscheint, wirft auch keinen sichtbaren Schatten
@@ -60,24 +105,18 @@ pub fn things(
         if size <= 0.004 * (i.xform.w_axis.truncate().distance(eye.pos) - 4.0) {
             continue;
         }
-        let part = One { mesh: i.mesh, x: i.xform, scale, flags: i.flags, row: k as u32 };
+        let part = One { mesh: i.mesh, x: i.xform, scale, row: k as u32, see };
         find.parts(res, eye, &part, table, &mut out);
     }
     find.mark(res, n);
+    out.all.truncate(MAX_RAYS);
     out
 }
 
 /// Dazu die nahen Kopien aus Feldern. Ihre Liste gilt, bis sich etwas ändert
-pub fn copies(
-    res: &mut Resources,
-    eye: &Eye,
-    near: &mut Near,
-    table: &mut Vec<InstanceGpu>,
-    out: &mut Vec<TlasInstance>,
-    n: u64,
-) {
+pub fn copies(res: &mut Resources, eye: &Eye, near: &mut Near, table: &mut Vec<InstanceGpu>, out: &mut Rays, n: u64) {
     if near.stale {
-        (near.stale, near.rows, near.rays) = (false, vec![], vec![]);
+        (near.stale, near.rows, near.rays) = (false, vec![], Rays::default());
         let mut find = Finder::default();
         for c in &near.list {
             let row = near.rows.len() as u32;
@@ -86,6 +125,7 @@ pub fn copies(
                 p: rows(&c.xform),
                 mesh: c.mesh,
                 flags: c.flags | I_UNSEEN,
+                channels: 1,
                 scale: c.scale,
                 snow: c.snow,
                 glow: 1.0,
@@ -95,7 +135,8 @@ pub fn copies(
                 materials: res.meshes[c.mesh as usize].gpu.materials,
                 ..bytemuck::Zeroable::zeroed()
             });
-            let one = One { mesh: c.mesh, x: c.xform, scale: c.scale, flags: c.flags, row };
+            let see = See { flags: c.flags, rt: c.rt, casts: c.rt, far: is_far(res, c.mesh, &c.xform, c.scale, eye) };
+            let one = One { mesh: c.mesh, x: c.xform, scale: c.scale, row, see };
             find.parts(res, eye, &one, &mut near.rows, &mut near.rays);
         }
         near.find = find;
@@ -103,16 +144,20 @@ pub fn copies(
     near.find.mark(res, n);
     let first = table.len() as u32;
     table.extend_from_slice(&near.rows);
-    let room = MAX_RAYS.saturating_sub(out.len());
-    out.extend(near.rays.iter().take(room).map(|r| r.moved(first)));
+    let add = |to: &mut Vec<TlasInstance>, from: &[TlasInstance], most: usize| {
+        let room = most.saturating_sub(to.len());
+        to.extend(from.iter().take(room).map(|r| r.moved(first)));
+    };
+    add(&mut out.all, &near.rays.all, MAX_RAYS);
+    add(&mut out.clear, &near.rays.clear, MAX_CLEAR);
 }
 
 struct One {
     mesh: u32,
     x: Mat4,
     scale: f32,
-    flags: u32,
     row: u32,
+    see: See,
 }
 /// Gefundene und fehlende Teile
 #[derive(Default)]
@@ -121,24 +166,17 @@ pub struct Finder {
     wants: Vec<(u32, u32, f32)>,
 }
 impl Finder {
-    fn parts(
-        &mut self,
-        res: &Resources,
-        eye: &Eye,
-        o: &One,
-        table: &mut Vec<InstanceGpu>,
-        out: &mut Vec<TlasInstance>,
-    ) {
+    fn parts(&mut self, res: &Resources, eye: &Eye, o: &One, table: &mut Vec<InstanceGpu>, out: &mut Rays) {
         let m = &res.meshes[o.mesh as usize];
         let from = self.used.len();
         let wants = &mut self.wants;
         let used = &mut self.used;
-        choose(m, &o.x, o.scale, eye.pos, res.stream.rough(), &mut |p| used.push((o.mesh, p)), &mut |p, w| {
+        let rough = res.stream.rough() * if o.see.flags & I_GLASS != 0 { FINE } else { 1.0 };
+        choose(m, &o.x, o.scale, eye.pos, rough, &mut |p| used.push((o.mesh, p)), &mut |p, w| {
             wants.push((o.mesh, p, w));
         });
-        let far = is_far(res, o.mesh, &o.x, o.scale, eye);
-        // 8: steht dem Wasser im Weg, 32: hält Regen ab, 64: Gelände
-        let mask = 1 | 32 | if o.flags & I_WIND == 0 { 8 } else { 0 } | if o.flags & I_TERRAIN != 0 { 64 } else { 0 };
+        let (wind, terrain) = (o.see.flags & I_WIND != 0, o.see.flags & I_TERRAIN != 0);
+        let mask = 1 | 32 | if wind { 0 } else { 8 } | if terrain { 64 } else { 0 };
         for (_, p) in &self.used[from..] {
             let Some(r) = &m.rays[*p as usize].ray else { continue };
             let mut row = o.row;
@@ -147,15 +185,16 @@ impl Finder {
                 row = table.len() as u32;
                 table.push(InstanceGpu { flags: more.flags | I_UNSEEN, ..more });
             }
-            table[row as usize].rays = r.data.addr;
+            // Wer durch Glas verfolgt, muss die Teile eines Körpers als denselben erkennen
+            (table[row as usize].rays, table[row as usize].rt_first) = (r.data.addr, row - o.row);
             let mut x = o.x;
             // Das Strahlennetz des Geländes ist gröber als das sichtbare. Um den größten Fehler abgesenkt, ragt es
             // nirgends heraus und wirft keine falschen Schattenflecken in Mulden. Berge in der Ferne ebenso.
             let error = m.model.as_ref().map_or(0.0, |m| error_of(m, *p));
-            if o.flags & I_TERRAIN != 0 || error > COARSE {
+            if terrain || error > COARSE {
                 x.w_axis.y -= error;
             }
-            out.push(TlasInstance::new(bytemuck::cast(rows(&x)), row, mask, r.blas.addr, far));
+            out.put(&x, row, mask, r.blas.addr, &o.see);
         }
     }
     /// Benutztes bleibt, Fehlendes wird bestellt

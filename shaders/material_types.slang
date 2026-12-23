@@ -1,6 +1,7 @@
 // Materialien, wie sie in der Tabelle auf der Karte stehen. Gegenstück: `MaterialGpu` in
 // crates/skald-render/src/gpu_types.rs, die Schalter in crates/skald-render/src/res/material.rs
 #pragma once
+#include "common_clear.slang"
 #include "paint_types.slang"
 
 struct Layer {
@@ -35,6 +36,7 @@ struct Material {
     uint stack, stack_n; // weitere Lagen: erste Zeile in der Materialtabelle und wie viele
     float relief; // höchste Stelle aller Lagen
     float pane; // so viel Licht kommt von der anderen Seite durch, siehe pane.slang
+    Glass glass;
     Paint paint;
 };
 static const uint M_UV_A = 1;

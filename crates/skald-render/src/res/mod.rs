@@ -1,8 +1,11 @@
 //! Alles, was auf der Grafikkarte liegt: Netze, Texturen, Materialien.
 mod art;
+mod clear;
 mod commit;
+mod decal;
 mod desc;
 mod face;
+mod glass;
 mod material;
 mod mesh;
 mod pack;
@@ -14,8 +17,12 @@ mod stream;
 mod texture;
 
 pub use art::{Art, Levels};
+pub(crate) use clear::Clear;
+pub use decal::DecalDesc;
 pub use desc::{LayerDesc, MaterialDesc};
 pub use face::{Face, FaceLook};
+pub(crate) use glass::SOLID;
+pub use glass::{GlassDesc, VeilDesc};
 pub use mesh::{GpuMesh, Names};
 pub use paint::PaintDesc;
 pub use sheet::Sheet;
@@ -52,6 +59,8 @@ pub struct Resources {
     /// Geänderte Zeilen der Netztabelle
     rows: Vec<u32>,
     new_materials: bool,
+    /// Zählt jede Änderung an den Werten der Materialien
+    looks: u32,
     descs: Vec<(String, MaterialDesc)>,
     /// Nicht alle Textursätze sind da, weil das Spiel szenenweise lädt
     pub partial: bool,
@@ -86,6 +95,7 @@ impl Resources {
             edition: 0,
             rows: vec![],
             new_materials: true,
+            looks: 0,
             descs: vec![],
             partial: false,
             volumes: HashMap::new(),

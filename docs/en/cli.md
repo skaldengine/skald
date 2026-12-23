@@ -53,7 +53,7 @@ It writes `models/<name>.skraw`, the texture sets, and sections in `materials.to
 | Not supported | What happens |
 |---|---|
 | Animation clips | Left out. Import them with `--motions` or write [clips](animation.md) as poses. |
-| Transparency: `BLEND` and `MASK` | Drawn opaque |
+| Transparency: `BLEND` and `MASK` | Drawn opaque. Give the material [`glass` or `veil`](transparency.md) |
 | Draco, meshopt and other required extensions | Error |
 | WebP and KTX2 textures | Error |
 | Instancing (`EXT_mesh_gpu_instancing`) | Ignored. Use [`[[scatter]]`](scene-format.md#scatter-many-copies). |

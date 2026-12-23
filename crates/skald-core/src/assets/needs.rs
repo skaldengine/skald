@@ -19,7 +19,7 @@ impl Needs {
         self.sets.extend(n.sets.iter().cloned());
     }
 }
-/// Textursätze, die ein Material benutzt
+/// Textursätze, die ein Material benutzt. Glattes Glas hat keinen
 fn layers(m: &MaterialDesc) -> impl Iterator<Item = &String> {
     m.every_layer().map(|l| &l.set)
 }
@@ -130,6 +130,7 @@ impl Assets {
         let mut used: BTreeSet<String> = d.descs().flat_map(|e| e.paint.values().cloned()).collect();
         used.extend(d.fleet.values().flat_map(|c| c.desc.paint.values().cloned()));
         used.extend(crate::sim::sim_materials(&d, self, mats)?);
+        used.extend(d.decal.iter().map(|d| d.material.clone()));
         let chars = self.characters()?;
         let more = self.unfold(d.preload.iter().chain(&self.info.preload))?;
         for n in d.descs().filter_map(|e| e.character.as_ref()).chain(&more) {

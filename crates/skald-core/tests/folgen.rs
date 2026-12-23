@@ -41,7 +41,9 @@ fn seen(w: &World) -> Vec<String> {
         })
         .collect();
     // Bewuchs, der nichts aufhält, ist kein Ding, sondern ein Feld
-    v.extend(w.fields.iter().flat_map(|f| f.seeds.iter().map(|s| format!("{:?} {:?} {}", f.looks.models, s.pos, s.scale))));
+    v.extend(
+        w.fields.iter().flat_map(|f| f.seeds.iter().map(|s| format!("{:?} {:?} {}", f.looks.models, s.pos, s.scale))),
+    );
     v.push(format!("{:?} {:?}", w.scene.light, w.phys.count()));
     v.sort();
     v

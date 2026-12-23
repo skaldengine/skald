@@ -47,8 +47,8 @@ impl Cooker {
         let mut key = format!("{MESH_VERSION}-{st}");
         let mats = RawMesh::materials(&raw).unwrap_or_default();
         let dirs = self.packs.dirs().chain([self.game.as_path()]);
-        let [cut, fur] = marked(dirs, &self.marked)
-            .map(|all| mats.iter().filter(|m| all.contains(m)).cloned().collect::<Vec<_>>());
+        let [cut, fur] =
+            marked(dirs, &self.marked).map(|all| mats.iter().filter(|m| all.contains(m)).cloned().collect::<Vec<_>>());
         if !cut.is_empty() {
             key += &format!("-{}", cut.join(","));
         }

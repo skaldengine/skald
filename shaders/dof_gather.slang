@@ -71,7 +71,7 @@ void dof_merge(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
     float2 uv = (float2(id.xy) + .5) / pc.size;
     float3 c = T2[pc.src].Load(int3(id.xy, 0)).rgb;
-    float r = circle(T2[pc.depth].SampleLevel(S_POINT, uv, 0).x, pc.size.y);
+    float r = circle(sharp_at(uv), pc.size.y);
     float4 back = T2[pc.aux].SampleLevel(S_LINEAR, uv, 0);
     c = lerp(c, back.rgb, smoothstep(.6, 2.2, r));
     float4 front = T2[pc.extra].SampleLevel(S_LINEAR, uv, 0);

@@ -43,6 +43,7 @@ impl World {
             volumes: self.fx.volumes(cam.pos),
             ribbons,
             stamps: self.stamps.clone(),
+            decals: self.decals.all.clone(),
             ui: self.ui.items.clone(),
             water: self.water.clone(),
             tide: self.tide(self.seen_from.unwrap_or(cam.pos)),

@@ -77,6 +77,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `fog` | Volumetric fog | Constant, less when walls are near | |
 | `dust` | Motes in the air | Only with `dust` | |
 | `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen. Computed water also takes processor time | Larger `cell` in `sim`, a smaller `size` |
+| `glass find`, `glass`, `glass light` | Finding, tracing and lighting of [glass and veils](transparency.md#cost), patterns of light. Missing when nothing transparent is in view | Glass that fills the screen, many layers, cut stones close up | Lower `bounces`, `thin` for panes |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post`, `frame generation` | Snow tracks and sky, particles, composition, upscaling, post-processing, computed frames | Small and mostly constant | |
 
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
@@ -241,5 +242,7 @@ All pipelines are built before the first frame, with a progress bar, and the dri
 | Vertices of all visible animated characters together | 5 million |
 | Characters with their full mesh in ray tracing | 6, within 11 m. The others use a simplified one. |
 | Particles | 262,144 |
+| Things with `glass` or `veil` | 4,096 |
+| [Decals](transparency.md#decal) in the world, on one thing | 8,192, 24 |
 
 What exceeds a limit is not drawn.

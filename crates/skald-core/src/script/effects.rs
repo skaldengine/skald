@@ -48,6 +48,7 @@ impl UserData for FxU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         particles(m);
         ribbons(m);
+        super::decals::methods(m);
         // Abdruck im Schnee
         m.add_method("stamp", |lua, _, t: Table| {
             let s: StampOpts = lua.from_value(Value::Table(t))?;

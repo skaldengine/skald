@@ -9,6 +9,7 @@ bool solid_at(Frame* f, uint id, uint prim, float2 bc) {
     Mesh* m = f->meshes + i->mesh;
     uint4 t = ray_tri(i, m, prim);
     Material* mt = f->materials + i->materials[t.w];
+    if ((mt->flags & M_GLASS) != 0) return false; // siehe through() in glass_light.slang
     if ((mt->flags & M_CUT) == 0) return true;
     float2 uv = ray_uv(i, m, t.x) * (1 - bc.x - bc.y) + ray_uv(i, m, t.y) * bc.x + ray_uv(i, m, t.z) * bc.y;
     let level = tex_level(mt->a.base, 512);

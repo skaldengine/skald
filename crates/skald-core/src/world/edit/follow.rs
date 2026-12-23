@@ -249,9 +249,9 @@ impl World {
         self.grown.clear();
         // Erst weg mit den alten Feldern: Auf ihnen soll nichts Neues wachsen
         let mut left = keys.clone();
-        let (mut had, stale): (Vec<_>, Vec<_>) = std::mem::take(&mut f.fields).into_iter().partition(|(k, _)| {
-            left.iter().position(|l| l == k).map(|i| left.swap_remove(i)).is_some()
-        });
+        let (mut had, stale): (Vec<_>, Vec<_>) = std::mem::take(&mut f.fields)
+            .into_iter()
+            .partition(|(k, _)| left.iter().position(|l| l == k).map(|i| left.swap_remove(i)).is_some());
         self.uproot(&stale.iter().map(|s| s.1).collect::<Vec<_>>());
         moved |= !stale.is_empty();
         for (i, s) in new.iter().enumerate() {

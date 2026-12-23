@@ -1,5 +1,5 @@
 //! Die Materialtabelle der Karte, gebaut aus den Beschreibungen in `materials.toml`.
-use super::{LayerDesc, MaterialDesc, Resources, TexSet, paint, stack};
+use super::{DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet, clear::clear, paint, stack};
 use crate::gpu_types::{LayerGpu, MaterialGpu, PaintGpu};
 use anyhow::{Result, bail, ensure};
 use bytemuck::Zeroable;
@@ -7,6 +7,8 @@ use std::collections::HashMap;
 
 /// Schalter im Material: Blätter, deren Form die Textur ausschneidet
 pub(super) const CUTOUT: u32 = 4096;
+/// Lässt Licht durch: wird nicht gezeichnet, sondern von Strahlen gefunden
+pub(super) const GLASS: u32 = 1 << 14;
 /// Haare und kurzes Fell
 const FUR: u32 = 1 << 19;
 const SECOND: u32 = 4;
@@ -41,7 +43,8 @@ impl Resources {
         }
         self.stacks(descs, &mut out)?;
         // Andere Nummern oder Schalter: Netze müssen sie neu lernen
-        let cut = |m: &[MaterialGpu]| m.iter().map(|m| m.flags & (CUTOUT | FUR | SECOND | FLESH)).collect::<Vec<_>>();
+        let kinds = CUTOUT | GLASS | FUR | SECOND | FLESH;
+        let cut = |m: &[MaterialGpu]| m.iter().map(|m| m.flags & kinds).collect::<Vec<_>>();
         if self.material_ids != ids || cut(&self.materials[..self.material_ids.len()]) != cut(&out[..descs.len()]) {
             self.meshes.iter_mut().for_each(|m| m.linked = false);
             self.dirty = true;
@@ -53,6 +56,7 @@ impl Resources {
         self.material_ids = ids;
         self.descs = descs.to_vec();
         self.new_materials = true;
+        self.looks += 1;
         Ok(())
     }
     /// Materialien, die diesen Textursatz nennen, mit seinen jetzigen Bildern verbinden.
@@ -66,6 +70,7 @@ impl Resources {
                     self.materials[at as usize + k] = stack::row(l, self.layer(name, d, &l.a)?.0);
                 }
                 self.new_materials = true;
+                self.looks += 1;
             }
         }
         Ok(())
@@ -123,6 +128,7 @@ impl Resources {
             stack_n: 0,
             relief: relief(d),
             pane: d.pane.clamp(0.0, 1.0),
+            glass: clear(name, d)?,
             paint: lack.map_or(Ok(PaintGpu::zeroed()), |p| paint::row(name, &p))?,
         })
     }
@@ -156,6 +162,15 @@ impl Resources {
         ))
     }
 
+    /// Ändert sich, sobald ein Material anders aussieht oder heißt
+    pub(crate) fn looks(&self) -> u32 {
+        self.looks
+    }
+    /// Nummer und Werte eines Materials, das als Aufkleber taugt
+    pub(crate) fn decal(&self, name: &str) -> Option<(u32, DecalDesc)> {
+        let id = *self.material_ids.get(name)?;
+        Some((id, self.descs[id as usize].1.decal.clone()?))
+    }
     /// Schalter dieser Materialien
     pub(super) fn flags(&self, names: &[String]) -> Vec<u32> {
         names.iter().map(|n| self.material_ids.get(n).map_or(0, |i| self.materials[*i as usize].flags)).collect()
@@ -210,6 +225,7 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         (d.cutout, CUTOUT),
         (d.snow <= 0.0, 128),
         (d.cloth, 256),
+        (d.glass.is_some() || d.veil.is_some(), GLASS),
         (d.fur, FUR),
         (d.painted().is_some(), PAINT),
         (d.bare(), PLAIN),

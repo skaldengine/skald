@@ -511,6 +511,28 @@ at = 9
 eval = "require('skald/drive').view = 'cockpit'"
 ui = true
 limit = 6
+[[picture]]
+name = "glas_tisch"
+scene = "glas"
+at = 2
+cam = [-0.15, 1.2, 0.95]
+target = [-0.12, 0.9, 0.15]
+fov = 34
+[[picture]]
+name = "glas_eis"
+scene = "glas"
+at = 2
+cam = [-0.6, 1.6, -13.6]
+target = [-3, 1.5, -16.4]
+fov = 55
+[[picture]]
+name = "glas_haus"
+scene = "glas_regen"
+at = 3
+[[picture]]
+name = "glas_fahrt"
+scene = "glas_fahrt"
+at = 6
 
 # Landscape: the village under the cliffs, the river in the valley, the whole valley from above
 [[picture]]

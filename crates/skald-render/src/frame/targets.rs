@@ -1,6 +1,7 @@
 //! Die Zwischenbilder eines Rahmens. Sie wechseln mit der Größe von Fenster und Renderauflösung.
 use super::{
     framegen::Between,
+    glass,
     pipes::{D32, F16, MASK},
     upscale::{FsrSet, Method},
 };
@@ -46,6 +47,8 @@ pub struct Inner {
     pub fsr: Option<FsrSet>,
     /// Nur in Szenen mit Wasser: Tiefe, Strömung, Normale, Lage im Band, Bild ohne Wasser
     pub water: Option<[Image; 5]>,
+    /// Nur in Szenen mit Durchsichtigem
+    pub glass: Option<glass::Images>,
 }
 
 impl std::ops::Deref for Targets {
@@ -76,11 +79,12 @@ pub struct Want {
     pub res: [u32; 2],
     pub out: [u32; 2],
     pub wet: bool,
+    pub glass: bool,
     pub fsr: bool,
 }
 impl Want {
-    pub fn new(out: [u32; 2], wet: bool, scale: f32, method: Method) -> Self {
-        Self { res: inner(out, scale), out, wet, fsr: method == Method::Fsr }
+    pub fn new(out: [u32; 2], [wet, glass]: [bool; 2], scale: f32, method: Method) -> Self {
+        Self { res: inner(out, scale), out, wet, glass, fsr: method == Method::Fsr }
     }
 }
 
@@ -150,12 +154,14 @@ impl Inner {
             mask: g.image(&ImageDesc::d2("mask", MASK, w, h).storage().color())?,
             fsr: if want.fsr { Some(FsrSet::new(g, res, want.out)?) } else { None },
             water: if want.wet { Some(water(g, w, h)?) } else { None },
+            glass: if want.glass { Some(glass::Images::new(g, w, h)?) } else { None },
         })
     }
 
     /// Passt es zu dem, was gebraucht wird? Mehr schadet nicht
     pub fn fits(&self, w: Want) -> bool {
-        self.res == w.res && (self.water.is_some() || !w.wet) && self.fsr.is_some() == w.fsr
+        let some = (self.water.is_some() || !w.wet) && (self.glass.is_some() || !w.glass);
+        self.res == w.res && some && self.fsr.is_some() == w.fsr
     }
 
     pub fn free(self, g: &Gpu) {
@@ -171,6 +177,7 @@ impl Inner {
         all.extend(self.len);
         all.extend(self.hdr);
         all.extend(self.water.into_iter().flatten());
+        all.extend(self.glass.into_iter().flat_map(glass::Images::all));
         all.into_iter().for_each(|i| g.destroy_image(i));
     }
 }

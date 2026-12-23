@@ -101,7 +101,7 @@ struct Push {
     float dt;
     uint at; // welche Hälfte der lebenden Teilchen gilt
     float3 wind;
-    uint pad;
+    uint pane; // vorderste Fläche von Glas << 2, dazu 1: nur dahinter, 2: nur davor
     float3 shift;
     uint batches_n;
 };

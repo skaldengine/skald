@@ -34,6 +34,8 @@ pub struct PartJob {
     pub key: u64,
     pub model: Arc<Model>,
     pub part: u32,
+    /// Es ist Glas daran
+    pub once: bool,
 }
 pub enum Done {
     /// Seite, Bestellung, Schale
@@ -196,7 +198,7 @@ fn parts(desk: Shared, tx: Sender<Done>, mut l: Loader) {
             let mut tris = 0;
             while let Some(j) = d.parts.front() {
                 tris += j.model.parts[j.part as usize].tris;
-                if jobs.first().is_some_and(|f| f.key != j.key || tris > BATCH) {
+                if jobs.first().is_some_and(|f| f.key != j.key || f.once != j.once || tris > BATCH) {
                     break;
                 }
                 jobs.extend(d.parts.pop_front());
@@ -205,7 +207,7 @@ fn parts(desk: Shared, tx: Sender<Done>, mut l: Loader) {
         };
         let model = jobs[0].model.clone();
         let list: Vec<u32> = jobs.iter().map(|j| j.part).collect();
-        let all: Vec<Result<RayGpu>> = match RayGpu::build(&mut l, &model, &list) {
+        let all: Vec<Result<RayGpu>> = match RayGpu::build(&mut l, &model, &list, jobs[0].once) {
             Ok(v) => v.into_iter().map(Ok).collect(),
             Err(e) => jobs.iter().map(|_| Err(anyhow::anyhow!("{e:#}"))).collect(),
         };

@@ -203,6 +203,7 @@ fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result
             match kind {
                 ThingKind::Scatter => out.scatter.push(i.typed(f)?),
                 ThingKind::Light => out.light.push(i.typed(f)?),
+                ThingKind::Decal => out.decal.push(i.typed(f)?),
                 ThingKind::Indoor => out.indoor.push(i.typed(f)?),
                 _ => out.mist.push(i.typed(f)?),
             }

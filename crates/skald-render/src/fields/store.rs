@@ -146,10 +146,13 @@ impl Fields {
 /// Fehlt das Netz noch, bleibt die Kopie unsichtbar
 fn kind(res: &Resources, model: &str, f: &Field) -> KindGpu {
     let id = res.mesh_ids.get(model).copied();
-    let cut = id.is_some_and(|i| res.meshes[i as usize].cut);
+    let m = id.map(|i| &res.meshes[i as usize]);
+    let clear = m.map_or(0, |m| crate::frame::see(m.clear));
     KindGpu {
         mesh: id.unwrap_or(u32::MAX),
-        flags: if f.looks.wind { I_WIND } else { 0 } | if cut { crate::view::I_CUT } else { 0 },
+        flags: if f.looks.wind { I_WIND } else { 0 }
+            | if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 }
+            | clear,
         lod_bias: lod_bias(res, id, f),
         pad: 0,
     }

@@ -1,4 +1,5 @@
 //! Ein Ding im Bild: welches Netz, wo, und was daran anders ist als am Netz selbst.
+use super::Decal;
 use glam::{Mat4, Vec3};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -9,6 +10,11 @@ pub(crate) const I_CUT: u32 = 8;
 pub(crate) const I_HOLES: u32 = 16;
 /// Leuchtet als Lampe, siehe `Shape::Mesh`: Sein Licht kommt nicht noch einmal über Abpraller
 pub const I_LAMP: u32 = 32;
+/// Etwas daran / alles daran lässt Licht durch. Darüber stehen ab Bit 8 die Arten, siehe `res/glass.rs`
+pub(crate) const I_GLASS: u32 = 128;
+pub(crate) const I_CLEAR: u32 = 64;
+/// Ab diesem Bit: wie viele Aufkleber daran haften, fünf Stellen
+pub(crate) const DECALS_AT: u32 = 16;
 /// Kachel einer Landschaft, siehe `land/`. `tint` trägt dann, wann sie ihre Gestalt wechselt
 pub(crate) const I_LAND: u32 = 1 << 24;
 /// Nur Strahlen sehen es, Schatten und Spiegelbild bleiben: der eigene Körper in der Ich-Ansicht, ein weiterer Teil
@@ -51,6 +57,8 @@ pub struct Instance {
     pub scars: u32,
     /// Andere Materialien für dieses eine Ding: Name im Netz → Name in materials.toml
     pub paint: Option<Arc<BTreeMap<String, String>>>,
+    /// Aufkleber, die mit dem Ding wandern
+    pub decals: Option<Arc<Vec<Decal>>>,
 }
 impl Instance {
     pub fn new(mesh: u32, xform: Mat4) -> Self {
@@ -75,6 +83,7 @@ impl Instance {
             channels: 1,
             scars: 0,
             paint: None,
+            decals: None,
         }
     }
     /// Standort und Größe einer Figur, von `cam` aus gesehen

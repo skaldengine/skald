@@ -2,6 +2,7 @@
 mod composite;
 mod contact;
 mod data;
+mod decals;
 mod denoise;
 mod develop;
 #[cfg(feature = "editor")]
@@ -9,10 +10,12 @@ mod editor;
 mod effects;
 mod eye;
 mod figures;
+mod fit;
 pub(crate) mod flat;
 mod fog;
 mod framegen;
 mod geometry;
+mod glass;
 mod indirect;
 mod instances;
 mod later;
@@ -20,6 +23,7 @@ mod lighting;
 mod mips;
 mod motes;
 mod particles;
+mod passes;
 mod pipes;
 mod plan;
 mod post;
@@ -41,112 +45,22 @@ mod weather;
 mod world;
 
 pub use eye::Last;
+pub use fit::Wish;
 pub use indirect::RoomGpu;
-pub use rays::Finder;
+pub(crate) use instances::see;
+pub use passes::Passes;
+pub use rays::{Finder, Rays};
 pub use sieve::{CLUSTERS, Counts};
 pub use snap::SNAP;
 pub use targets::{Inner, Targets, Want};
 pub use upscale::{Libraries, Method};
 
-use crate::{Look, MAX_INST, Quality, Renderer, View, land::LandGpu};
+use crate::{MAX_INST, Renderer, View, land::LandGpu, view::DECALS_AT};
 use anyhow::{Context, Result};
 use eye::Eye;
 use geometry::Task;
-use glam::{Vec2, Vec3};
 use instances::Scene;
-use skald_gpu::{Cmd, Gpu, Pipelines};
-use std::sync::Arc;
-
-/// Alle Schritte mit dem, was sie von Bild zu Bild behalten. Die Reihenfolge hier ist die der Pipelines.
-pub struct Passes {
-    pub(crate) geometry: geometry::Geometry,
-    figures: figures::Figures,
-    pub(crate) indirect: indirect::Indirect,
-    pub(crate) lighting: lighting::Lighting,
-    denoise: denoise::Denoise,
-    reference: reference::Reference,
-    pub skin: skin::Skin,
-    sky: sky::Sky,
-    fog: fog::Fog,
-    composite: composite::Composite,
-    pub effects: effects::Effects,
-    volumes: volumes::Volumes,
-    pub contact: contact::Contact,
-    particles: particles::Particles,
-    motes: motes::Motes,
-    tracks: tracks::Tracks,
-    plan: plan::Plans,
-    pub upscale: upscale::Upscale,
-    post: post::Post,
-    pub water: water::Water,
-    pub framegen: framegen::FrameGen,
-    pub weather: weather::Weather,
-    rubber: rubber::RubberMap,
-    ui: ui::Ui,
-    #[cfg(feature = "editor")]
-    pub editor: editor::Editor,
-    pub snap: snap::Snap,
-    world: world::World,
-}
-impl Passes {
-    /// Platz für das, was Stufe und Geschmack verlangen. `live`: Er darf ein paar Bilder später kommen
-    pub fn fit(&mut self, gpu: &Arc<Gpu>, v: &View, r: &Wish, n: u64, live: bool) -> Result<()> {
-        self.fog.fit(gpu, r.quality.fog, n, live)?;
-        self.post.fit(gpu, v, r, live)
-    }
-    /// Meldet alle Pipelines an. Übersetzt werden sie danach gemeinsam mit [`Pipelines::refresh`].
-    pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Self> {
-        Ok(Self {
-            geometry: geometry::Geometry::new(gpu, pl)?,
-            figures: figures::Figures::new(pl),
-            indirect: indirect::Indirect::new(pl),
-            lighting: lighting::Lighting::new(gpu, pl)?,
-            denoise: denoise::Denoise::new(pl),
-            reference: reference::Reference::new(pl),
-            skin: skin::Skin::new(pl),
-            sky: sky::Sky::new(gpu, pl)?,
-            fog: fog::Fog::new(gpu, pl)?,
-            composite: composite::Composite::new(pl),
-            effects: effects::Effects::new(gpu, pl)?,
-            volumes: volumes::Volumes::new(pl),
-            contact: contact::Contact::new(pl),
-            particles: particles::Particles::new(pl),
-            motes: motes::Motes::new(pl),
-            tracks: tracks::Tracks::new(gpu, pl)?,
-            plan: Default::default(),
-            upscale: upscale::Upscale::new(pl, gpu),
-            post: post::Post::new(gpu, pl)?,
-            water: water::Water::new(pl),
-            framegen: framegen::FrameGen::new(pl),
-            weather: weather::Weather::new(pl),
-            rubber: Default::default(),
-            ui: ui::Ui::new(pl),
-            #[cfg(feature = "editor")]
-            editor: editor::Editor::new(gpu, pl)?,
-            snap: Default::default(),
-            world: world::World::new(gpu)?,
-        })
-    }
-    /// Für `probe.rs`
-    pub fn visible(&self) -> &skald_gpu::Buffer {
-        self.geometry.clusters()
-    }
-    /// Spuren im Schnee ziehen mit um, siehe [`Renderer::shift`]
-    pub fn shift(&mut self, by: Vec3) {
-        self.tracks.center += Vec2::new(by.x, by.z);
-        self.water.shift(Vec2::new(by.x, by.z));
-        self.weather.shift(Vec2::new(by.x, by.z));
-        self.effects.shift(by);
-        self.contact.shift();
-    }
-}
-
-/// Wofür [`Passes::fit`] Platz schaffen soll
-pub struct Wish {
-    pub quality: Quality,
-    pub look: Look,
-    pub out: [u32; 2],
-}
+use skald_gpu::{Cmd, Pipelines};
 
 /// Was jeder Schritt sehen darf
 pub struct Ctx<'a> {
@@ -204,6 +118,7 @@ impl Renderer {
         let mut rays = rays::things(&mut self.res, &eye, things, &skins, &mut inst, now);
         self.fields.near.refresh(&self.res, v);
         rays::copies(&mut self.res, &eye, &mut self.fields.near, &mut inst, &mut rays, now);
+        self.passes.decals.record(cmd, &self.res, &v.decals);
         let fields = self.fields.list(cmd, &self.res, v);
         let mut rows = [inst.len() as u32, 0];
         let table = if fields.at == 0 {
@@ -228,7 +143,14 @@ impl Renderer {
         let lamps = &mut self.passes.lighting.lamps;
         lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;
-        let data = self.data(cmd, v, &eye, table, reset);
+        let mut data = self.data(cmd, v, &eye, table, reset);
+        let seen = match rays.clear.is_empty() {
+            true => Default::default(),
+            false => glass::scan(&self.res, things, &inst, &skins, &eye, &self.fields.near.balls),
+        };
+        let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT & 31 != 0);
+        data.clear_world = self.passes.world.clear();
+        self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
         let skin = self.passes.skin.tex(t, things.iter().any(|i| self.res.has_skin(i.mesh)));
@@ -272,20 +194,24 @@ impl Renderer {
         let task = Task { things: things.len() as u32, rows, depth, fields };
         p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
-        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible());
+        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), &p.glass);
         if !p.reference.record(cmd, &x) {
             p.denoise.record(cmd, &x, self.quality.denoise);
         }
         p.skin.record(cmd, &x);
+        p.glass.tint(cmd, &x);
         // Braucht das Lichtgitter und die Tiefe dieses Bildes: Er lässt aus, was hinter dem Gezeichneten liegt
         p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
-        p.weather.stars(cmd, &x);
-        p.water.record(cmd, &x, &p.fog);
+        p.glass.prepare(cmd, &x, &p.fog);
         p.effects.record(cmd, &x, &p.water);
         p.volumes.record(cmd, &x, &self.res.volumes)?;
-        p.particles.record(cmd, &x, &p.water, &p.weather, (&p.volumes, &p.effects));
+        p.particles.behind(cmd, &x, &p.fog, &p.glass, &p.effects);
+        p.weather.stars(cmd, &x);
+        p.water.record(cmd, &x, &p.fog, &p.glass);
+        p.glass.record(cmd, &x, &p.fog, p.water.is_wet());
+        p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &p.effects));
         p.motes.record(cmd, &x, &p.fog);
         p.effects.haze(cmd, &x)?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));

@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 use skald_core::{
     phys::BoatDesc,
     scene::{
-        COLUMNS, CamDesc, ChainDesc, ClothDesc, EffectAt, EntityDesc, FireDesc, IndoorDesc, JointDesc, LightDesc,
-        MistDesc, PhysicsDesc, ScatterDesc, VehicleDesc, VolumeDesc,
+        COLUMNS, CamDesc, ChainDesc, ClothDesc, DecalDesc, EffectAt, EntityDesc, FireDesc, IndoorDesc, JointDesc,
+        LightDesc, MistDesc, PhysicsDesc, ScatterDesc, VehicleDesc, VolumeDesc,
     },
     traverse::{LadderDesc, RopeDesc},
     weather::{SkyDesc, WeatherDesc},
@@ -88,6 +88,7 @@ fn thing(k: ThingKind) -> Value {
         }),
         ThingKind::Scatter => plain(&ScatterDesc::default()),
         ThingKind::Light => plain(&LightDesc::default()),
+        ThingKind::Decal => plain(&DecalDesc::default()),
         ThingKind::Water => plain(&skald_render::WaterDesc::default()),
         ThingKind::Mist => plain(&MistDesc::default()),
         ThingKind::Indoor => plain(&IndoorDesc::default()),

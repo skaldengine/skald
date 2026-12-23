@@ -60,6 +60,8 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     Mesh* m = pc.f->meshes + i->mesh;
     Cluster c = slab(pc.f, m, v.y).c;
     if (!right_level(i, m, c)) return;
+    // Glas zeichnen Strahlen, siehe glass.slang
+    if ((i->flags & I_GLASS) != 0 && (pc.f->materials[i->materials[c.counts >> 16]].flags & M_GLASS) != 0) return;
     float h = 0;
     if (i->skinned == nullptr) {
         float3 at = obj_center(i, c.sphere);

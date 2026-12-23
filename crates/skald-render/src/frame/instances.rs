@@ -1,10 +1,10 @@
 //! Die Tabelle aller Dinge im Bild, wie die Shader sie lesen.
-use super::figures::Skins;
+use super::{decals, figures::Skins};
 use crate::{
     Camera, I_TERRAIN, Instance,
     gpu_types::{InstanceGpu, rows},
-    res::{GpuMesh, Resources},
-    view::{I_CUT, I_HOLES, I_LAND, I_UNSEEN},
+    res::{Clear, GpuMesh, Resources},
+    view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_UNSEEN},
 };
 use glam::Vec3;
 use skald_gpu::Cmd;
@@ -31,17 +31,28 @@ pub fn table(
 ) -> Vec<InstanceGpu> {
     let (meshes, skinned) = (&res.meshes, &res.skinned);
     let mut paints = Paints { meshes, ids: &res.material_ids, known: HashMap::new() };
-    things.iter().for_each(|i| paints.add(cmd, i));
+    let mut stickers = HashMap::new();
+    // Was auf die Karte schreibt, geht den Kernen voraus
+    for i in things {
+        paints.add(cmd, res, i);
+        if let Some(d) = &i.decals {
+            stickers.entry(Arc::as_ptr(d) as usize).or_insert_with(|| decals::on_thing(cmd, res, d));
+        }
+    }
     let pool = res.pool.as_ref().map_or(0, |b| b.addr);
     let entry = |i: &Instance| {
         let m = &meshes[i.mesh as usize];
         let skin = i.skinned.map(|s| &skins[&s]);
+        let (decals, stuck) = i.decals.as_ref().map_or((0, 0), |d| stickers[&(Arc::as_ptr(d) as usize)]);
         InstanceGpu {
             m: rows(&i.xform),
             p: rows(&i.prev),
             skinned: skin.map_or(0, |s| pool + s.at),
             mesh: i.mesh,
-            flags: flags(i, m, c) | if skin.is_some_and(|s| !s.seen) { I_UNSEEN } else { 0 },
+            flags: flags(i, m, c)
+                | see(paints.clear(i))
+                | stuck << DECALS_AT
+                | if skin.is_some_and(|s| !s.seen) { I_UNSEEN } else { 0 },
             scale: i.origin.map_or_else(|| stretch(i), |o| o.1),
             snow: i.snow,
             glow: i.glow,
@@ -52,12 +63,13 @@ pub fn table(
             materials: if i.flags & I_LAND != 0 { land } else { paints.table(i) },
             rt_first: skin.map_or(0, |s| if s.near { 0 } else { m.info.rt_far }),
             lod_error: skin.map_or(0.0, |s| s.error),
+            decals,
             channels: i.channels as u32,
             wet: i.wet,
             face: i.skinned.and_then(|s| skinned[s as usize].face.as_ref()).map_or(0, |f| f.at),
             rays: 0,
             scars: i.scars,
-            pad: 0,
+            pad: [0; 3],
             dirt: dirt(i.dirt),
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };
@@ -82,6 +94,11 @@ fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
         | if m.cut || i.paint.is_some() { I_CUT } else { 0 }
 }
 
+/// Was daran Licht durchlässt, als Schalter für den Shader
+pub(crate) fn see(c: Clear) -> u32 {
+    if c.kinds == 0 { 0 } else { I_GLASS | c.kinds << 8 | if c.pure() { I_CLEAR } else { 0 } }
+}
+
 /// Farbe (als Wurzel) und Menge, je ein Byte. 0 = sauber
 fn dirt([r, g, b, a]: [f32; 4]) -> u32 {
     let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
@@ -102,20 +119,28 @@ fn stretch(i: &Instance) -> f32 {
 struct Paints<'a> {
     meshes: &'a [GpuMesh],
     ids: &'a HashMap<String, u32>,
-    known: HashMap<(u32, usize), u64>,
+    known: HashMap<(u32, usize), (u64, Clear)>,
 }
 impl Paints<'_> {
-    fn add(&mut self, cmd: &Cmd, i: &Instance) {
+    fn add(&mut self, cmd: &Cmd, res: &Resources, i: &Instance) {
         let Some(p) = &i.paint else { return };
         let ids = self.ids;
         self.known.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
             let id = |n: &String| ids.get(p.get(n).unwrap_or(n)).or(ids.get(n)).copied().unwrap_or(0);
-            cmd.data(&self.meshes[i.mesh as usize].material_names.iter().map(id).collect::<Vec<u32>>())
+            let names = &self.meshes[i.mesh as usize].material_names;
+            let table = cmd.data(&names.iter().map(id).collect::<Vec<u32>>());
+            (table, res.clear(names.iter().map(|n| p.get(n).unwrap_or(n))))
         });
+    }
+    fn clear(&self, i: &Instance) -> Clear {
+        match &i.paint {
+            Some(p) => self.known[&(i.mesh, Arc::as_ptr(p) as usize)].1,
+            None => self.meshes[i.mesh as usize].clear,
+        }
     }
     fn table(&self, i: &Instance) -> u64 {
         match &i.paint {
-            Some(p) => self.known[&(i.mesh, Arc::as_ptr(p) as usize)],
+            Some(p) => self.known[&(i.mesh, Arc::as_ptr(p) as usize)].0,
             None => self.meshes[i.mesh as usize].gpu.materials,
         }
     }

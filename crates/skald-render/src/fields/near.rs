@@ -1,9 +1,13 @@
 //! Kopien, die Strahlen treffen können: nur die nahen, denn ferne werfen keinen sichtbaren Schatten. Gesucht wird erst
 //! wieder, wenn sich die Kamera ein Stück bewegt hat.
 use super::{BLOCK, Field, store};
-use crate::{I_WIND, View, frame::Finder, gpu_types::InstanceGpu, res::Resources};
+use crate::{
+    I_WIND, View,
+    frame::{Finder, Rays, see},
+    gpu_types::InstanceGpu,
+    res::Resources,
+};
 use glam::{Mat4, Vec3};
-use skald_gpu::TlasInstance;
 use std::sync::Arc;
 
 /// So viele nahe Kopien kommen höchstens in die Raytracing-Welt, die nächsten Blöcke zuerst
@@ -18,6 +22,8 @@ pub struct Copy {
     pub xform: Mat4,
     pub scale: f32,
     pub flags: u32,
+    /// Wirft Schatten. Sonst ist sie nur hier, weil sie durchsichtig ist
+    pub rt: bool,
     pub snow: f32,
     pub variation: f32,
 }
@@ -31,12 +37,14 @@ pub struct Near {
     /// Zeilen und Einträge dazu müssen neu entstehen, siehe `frame/rays.rs`
     pub(crate) stale: bool,
     pub(crate) rows: Vec<InstanceGpu>,
-    pub(crate) rays: Vec<TlasInstance>,
+    pub(crate) rays: Rays,
+    /// Kugeln um die durchsichtigen davon
+    pub(crate) balls: Vec<(Vec3, f32)>,
     pub(crate) find: Finder,
 }
 impl Near {
     pub fn refresh(&mut self, res: &Resources, v: &View) {
-        let fields = || v.fields.iter().filter(|f| f.looks.rt);
+        let fields = || v.fields.iter().filter(|f| f.looks.rt || res.is_clear_field(f));
         let key: Vec<u64> = fields().flat_map(|f| [f.key, f.version]).chain([res.moves()]).collect();
         if key == self.key && self.at.distance(v.cam.pos) < STEP {
             // Neue Teile sind da oder alte gegangen
@@ -46,6 +54,7 @@ impl Near {
         }
         (self.key, self.at) = (key, v.cam.pos);
         self.list.clear();
+        self.balls.clear();
         self.stale = true;
         let mut blocks: Vec<(f32, &Arc<Field>, usize)> = vec![];
         for f in fields() {
@@ -67,14 +76,23 @@ impl Near {
             }
             for s in f.seeds[k * BLOCK..].iter().take(BLOCK).filter(|s| s.scale > 0.0) {
                 let Some(&mesh) = res.mesh_ids.get(&f.looks.models[s.kind as usize]) else { continue };
+                let m = &res.meshes[mesh as usize];
+                if !f.looks.rt && m.clear.kinds == 0 {
+                    continue;
+                }
                 let d = v.cam.pos.distance(s.pos.into());
                 let far = f.looks.far * (0.4 + 0.6 * s.variation());
-                if d < reach(res.meshes[mesh as usize].gpu.sphere[3] * s.scale) && (far <= 0.0 || d < far) {
+                if d < reach(m.gpu.sphere[3] * s.scale) && (far <= 0.0 || d < far) {
+                    if m.clear.kinds != 0 {
+                        let mid = s.xform().transform_point3(Vec3::from_slice(&m.gpu.sphere[..3]));
+                        self.balls.push((mid, m.gpu.sphere[3] * s.scale));
+                    }
                     self.list.push(Copy {
                         mesh,
                         xform: s.xform(),
                         scale: s.scale,
-                        flags: if f.looks.wind { I_WIND } else { 0 },
+                        flags: see(m.clear) | if f.looks.wind { I_WIND } else { 0 },
+                        rt: f.looks.rt,
                         snow: (store::snow(f, v) * (0.55 + 0.6 * s.variation())).max(v.snow_least),
                         variation: s.variation(),
                     });

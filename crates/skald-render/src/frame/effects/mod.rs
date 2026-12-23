@@ -45,7 +45,8 @@ struct Push {
     dt: f32,
     at: u32,
     wind: [f32; 3],
-    pad: u32,
+    /// Vorderste Fläche von Glas << 2, dazu ob gezeichnet wird, was dahinter (1) oder davor (2) liegt
+    pane: u32,
     shift: [f32; 3],
     batches_n: u32,
 }
@@ -181,7 +182,7 @@ impl Effects {
             dt,
             at: self.at,
             wind: e.wind.into(),
-            pad: 0,
+            pane: 0,
             shift: self.moved.into(),
             batches_n: batches.len() as u32,
         }
@@ -225,8 +226,9 @@ impl Effects {
         cmd.barrier();
     }
     /// Läuft mitten im Zeichnen der übrigen Partikel
-    pub fn draw(&self, c: &Cmd, x: &Ctx) {
+    pub fn draw(&self, c: &Cmd, x: &Ctx, [near, side]: [u32; 2]) {
         if let Some(push) = self.look(c, x) {
+            let push = Push { pane: near << 2 | side, ..push };
             c.bind(x.pl.get(self.pipes.draw), &push);
             c.draw_indirect(&self.pool.count, DRAW);
         }

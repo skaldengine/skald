@@ -15,7 +15,7 @@ use crate::gpu_types::PagesGpu;
 use anyhow::Result;
 use hand::{Done, Hands, PageJob, PartJob, TRAYS};
 use skald_asset::PAGE;
-use skald_gpu::{Buffer, Cmd, FRAMES, Gpu, vk};
+use skald_gpu::{Buffer, Cmd, FRAMES, Gpu, Loader, vk};
 use std::{
     collections::{BTreeMap, HashMap, VecDeque},
     sync::Arc,
@@ -176,6 +176,29 @@ impl Resources {
     /// Stand des Nachladens, für Messungen
     pub fn streaming(&self) -> StreamStats {
         self.stream.stats
+    }
+    /// Alle Strahlenteile eines Netzes neu bauen, weil Glas daran kam oder ging. Was fein war, kommt wieder nach
+    pub(super) fn rebuild_rays(&mut self, mesh: usize) -> Result<()> {
+        let m = &mut self.meshes[mesh];
+        let Some(model) = m.model.clone() else { return Ok(()) };
+        if self.loader.is_none() {
+            self.loader = Some(Loader::new(&self.gpu)?);
+        }
+        let l = self.loader.as_mut().unwrap();
+        let new = RayGpu::build(l, &model, &m.fixed, m.clear.kinds != 0)?;
+        for s in &mut m.rays {
+            if let Some(r) = std::mem::take(s).ray {
+                self.stream.ray_bytes -= r.bytes();
+                self.gpu.destroy_accel(r.blas);
+                self.gpu.destroy_buffer(r.data);
+            }
+        }
+        for (k, r) in m.fixed.iter().zip(new) {
+            self.stream.ray_bytes += r.bytes();
+            m.rays[*k as usize].ray = Some(r);
+        }
+        self.stream.parts += 1;
+        Ok(())
     }
     /// Fertiges einbauen und Fehlendes bestellen. Einmal je Bild, bevor die Tabelle der Netze übertragen wird.
     pub fn stream(&mut self, cmd: &Cmd, n: u64) -> Result<()> {

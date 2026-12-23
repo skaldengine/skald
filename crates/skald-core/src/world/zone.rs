@@ -156,23 +156,31 @@ impl World {
         let z = &mut self.zones[k];
         (z.scene, z.height) = (std::mem::take(&mut p.scene), p.height.take());
         *wet |= !z.scene.water.is_empty();
+        let stuck = !z.scene.decal.is_empty();
         z.fields = p.fields.iter().map(|f| f.key).collect();
         self.fields.append(&mut p.fields);
         if let Some(h) = &z.height {
             self.height = Some(Arc::new(self.height.as_ref().map_or_else(|| h.clone(), |old| old.with(h))));
             self.phys.renew_soil();
         }
+        if stuck {
+            self.collect_decals();
+        }
     }
     fn depart(&mut self, k: usize, wet: &mut bool) {
         self.announce(k, false);
         let z = &mut self.zones[k];
-        *wet |= !std::mem::take(&mut z.scene).water.is_empty();
+        let old = std::mem::take(&mut z.scene);
+        *wet |= !old.water.is_empty();
         let gone = std::mem::take(&mut z.fields);
         self.fields.retain(|f| !gone.contains(&f.key));
         z.need = Default::default();
         if let (Some(h), Some(all)) = (z.height.take(), &self.height) {
             self.height = Some(Arc::new(all.without(&h)));
             self.phys.renew_soil();
+        }
+        if !old.decal.is_empty() {
+            self.collect_decals();
         }
     }
     fn announce(&mut self, k: usize, here: bool) {

@@ -2,6 +2,7 @@
 mod body;
 mod build;
 mod character;
+mod decals;
 mod doll;
 mod drape;
 mod edit;
@@ -34,6 +35,7 @@ mod things;
 mod tie;
 mod view;
 mod wet;
+mod wiper;
 mod wreck;
 mod yard;
 mod zone;
@@ -137,6 +139,7 @@ pub struct World {
     /// Die letzten Sekunden als Haltungen, `tape` im Skript
     pub reel: Option<Box<crate::reel::Reel>>,
     pub stamps: Vec<Stamp>,
+    pub decals: decals::Decals,
     pub water: Arc<WaterSet>,
     /// Gezeiten, Dünung und gerechnete Becken dazu
     pub pools: Pools,
@@ -200,6 +203,8 @@ pub struct World {
     pub garage: Option<Box<crate::cars::Garage>>,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
+    /// Die davon, die sich aufkleben lassen
+    decal_materials: BTreeSet<String>,
     /// Bilder für Lampen, die es gibt
     pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,

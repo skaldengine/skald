@@ -59,6 +59,7 @@ impl World {
             part!("zones");
             w.tend_zones(a, true)?;
         }
+        w.tend_decals();
         {
             part!("physics");
             w.tend_trunks(true);
@@ -109,6 +110,10 @@ impl World {
             let rows = w.entities.iter().skip(first).zip(&p.rows);
             born.extend(rows.map(|(e, r)| (e.id, key_at(&e.model, r.pos))));
         }
+        for (i, d) in w.scene.decal.iter().enumerate() {
+            w.check_decal(d).with_context(|| format!("scene {}, [[decal]] no. {}", w.scene_name, i + 1))?;
+        }
+        w.collect_decals();
         drop(things);
         part!("scatter");
         let mut soil = None;
@@ -166,6 +171,7 @@ impl World {
             tape: None,
             reel: None,
             stamps: vec![],
+            decals: Default::default(),
             water: Arc::new(WaterSet::new(&scene.water)),
             pools: Default::default(),
             zones: vec![],
@@ -205,6 +211,7 @@ impl World {
             speech: a.speech()?,
             garage: None,
             models: grounds(a, &mats),
+            decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),
             materials: mats.into_iter().map(|m| m.0).collect(),
             pictures: a.lamp_pictures(),
             chars: HashMap::new(),

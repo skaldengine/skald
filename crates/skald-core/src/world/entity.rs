@@ -6,6 +6,7 @@ use crate::{
     traverse::{Cord, LadderDesc},
 };
 use glam::{Mat4, Quat, Vec3};
+use skald_render::Decal;
 use std::{collections::BTreeMap, sync::Arc};
 
 #[derive(Clone)]
@@ -52,6 +53,8 @@ pub struct Entity {
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
     pub body: Option<Body>,
+    /// Aufkleber, die an ihm haften, Orte im ruhenden Modell
+    pub decals: Arc<Vec<Decal>>,
     /// Darf zerbrechen, wenn sein Modell Bruchstücke hat
     pub breaks: bool,
     pub boat: Option<Arc<BoatDesc>>,

@@ -126,11 +126,12 @@ fn play(a: &Assets, p: &Plan, c: Option<&Change>, seed: u64) -> Result<Report> {
     let worlds = WORLDS.min(if p.duels() { p.rounds.div_ceil(2) } else { p.rounds }).max(1);
     // Die Runden gerecht verteilt
     let shares: Vec<_> = (0..worlds).map(|k| (k, p.rounds / worlds + usize::from(k < p.rounds % worlds))).collect();
-    let parts: Vec<_> =
-        crew::all(&shares, crew::usual(), |(k, n), seat| world(a, &p.scene, p.task(*n, c), seed * 1000 + *k as u64, || seat.loaded()))
-            .into_iter()
-            .collect::<Result<_>>()
-            .with_context(|| format!("balance/{}.toml", p.name))?;
+    let parts: Vec<_> = crew::all(&shares, crew::usual(), |(k, n), seat| {
+        world(a, &p.scene, p.task(*n, c), seed * 1000 + *k as u64, || seat.loaded())
+    })
+    .into_iter()
+    .collect::<Result<_>>()
+    .with_context(|| format!("balance/{}.toml", p.name))?;
     let mut sum = Sum::default();
     let mut played = 0.0;
     for (r, s) in parts {

@@ -1,5 +1,5 @@
 //! Materialien, wie sie in `materials.toml` stehen.
-use super::{PaintDesc, StackDesc};
+use super::{DecalDesc, GlassDesc, PaintDesc, StackDesc, VeilDesc};
 use serde::{Deserialize, Serialize};
 
 /// Eine Materiallage, z. B. „gold“ aus `assets/materials.toml`.
@@ -86,6 +86,12 @@ pub struct MaterialDesc {
     /// Sonderform: "terrain", "runes", "gem", "ember", "mountain", "skin", "teeth", "eye", "hair", "road", "paint" oder
     /// leer
     pub special: String,
+    /// Durchsichtig mit Brechung. Ohne eigene Lage `a` ist die Oberfläche glatt
+    pub glass: Option<GlassDesc>,
+    /// Durchscheinend ohne Brechung
+    pub veil: Option<VeilDesc>,
+    /// Aufkleber: die Lage `a` liegt auf dem, was unter ihr ist
+    pub decal: Option<DecalDesc>,
     /// Autolack. `special = "paint"` ist dasselbe mit den Vorgaben
     pub paint: Option<PaintDesc>,
 }
@@ -115,6 +121,9 @@ impl Default for MaterialDesc {
             contact: None,
             folds: None,
             special: String::new(),
+            glass: None,
+            veil: None,
+            decal: None,
             paint: None,
         }
     }
@@ -126,9 +135,9 @@ impl MaterialDesc {
     }
     /// Braucht keine Texturen, weil keine genannt sind
     pub fn bare(&self) -> bool {
-        self.painted().is_some() && self.a == LayerDesc::default()
+        (self.glass.is_some() || self.veil.is_some() || self.painted().is_some()) && self.a == LayerDesc::default()
     }
-    /// Alle Lagen, gleich wo sie stehen. Glatter Lack hat keine
+    /// Alle Lagen, gleich wo sie stehen. Glattes Glas und glatter Lack haben keine
     pub fn every_layer(&self) -> impl Iterator<Item = &LayerDesc> {
         let a = Some(&self.a).filter(|_| !self.bare());
         a.into_iter().chain(&self.b).chain(&self.c).chain(self.layers.iter().map(|l| &l.a))

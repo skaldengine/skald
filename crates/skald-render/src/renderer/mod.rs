@@ -159,7 +159,9 @@ impl Renderer {
         self.passes.water.prepare(&self.gpu, v)?;
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.passes.contact.prepare(&self.gpu, &v.env)?;
-        self.resize(out, self.passes.water.is_wet(), live)?;
+        let clear =
+            v.instances.iter().any(|i| self.res.is_clear(i)) || v.fields.iter().any(|f| self.res.is_clear_field(f));
+        self.resize(out, [self.passes.water.is_wet(), clear], live)?;
         self.generate(twice)?;
         let wish = Wish { quality: self.quality, look: self.look, out };
         self.passes.fit(&self.gpu, v, &wish, self.n, live)?;

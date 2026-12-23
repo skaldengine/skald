@@ -25,7 +25,8 @@ impl World {
             "fade": self.fade,
             "entities": e,
             "counts": {
-                "entities": self.entities.len(), "copies": self.copies(None, None, 0.0), "particles": self.fx.count(),
+                "entities": self.entities.len(), "copies": self.copies(None, None, 0.0),
+                "particles": self.fx.count(), "decals": self.decal_count(),
                 "bodies": b, "colliders": c, "lights": lamps.len(),
             },
             "store": self.store,

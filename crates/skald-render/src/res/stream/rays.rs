@@ -16,7 +16,8 @@ impl RayGpu {
     pub fn bytes(&self) -> u64 {
         self.blas.buf.size + self.data.size
     }
-    pub fn build(l: &mut Loader, m: &Model, parts: &[u32]) -> Result<Vec<Self>> {
+    /// `once`: Glas ist daran, siehe [`BlasGeo::once`]
+    pub fn build(l: &mut Loader, m: &Model, parts: &[u32], once: bool) -> Result<Vec<Self>> {
         if parts.is_empty() {
             return Ok(vec![]);
         }
@@ -38,6 +39,7 @@ impl RayGpu {
             indices: tmp.addr + i,
             tris: p.tris.len() as u32,
             opaque: !p.holes,
+            once,
         };
         let blas = l.blas(&all.iter().zip(&at).map(geo).collect::<Vec<_>>())?;
         l.free(tmp);

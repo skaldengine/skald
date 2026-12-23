@@ -8,6 +8,7 @@ pub mod cars;
 mod climb;
 mod curve;
 mod cutscene;
+mod decal;
 mod effect;
 mod entity;
 mod file;
@@ -37,6 +38,7 @@ pub use camera::CamDesc;
 pub use climb::{LadderDesc, RopeDesc};
 pub use curve::{Curve, Named};
 pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
+pub use decal::DecalDesc;
 pub use effect::{EffectAt, EffectRef};
 pub use entity::{ColliderDesc, EntityDesc, MUD, Scale, quat_deg};
 pub use flat::FlatDesc;
@@ -82,6 +84,8 @@ pub struct SceneDesc {
     pub fire: Option<FireDesc>,
     pub water: Vec<WaterDesc>,
     pub mist: Vec<MistDesc>,
+    /// Blut, Moos, Risse, Runen: aufgeklebt auf das, was da ist
+    pub decal: Vec<DecalDesc>,
     /// Innenräume, in die kein Himmelslicht dringt
     pub indoor: Vec<IndoorDesc>,
     /// Bereiche mit eigener Stimmung
@@ -134,8 +138,8 @@ pub struct SceneDesc {
 #[derive(Clone, Debug)]
 struct Lift {
     at: Vec2,
-    /// Nummern in `entity`, `place`, `light`, `mist`, `water`, `indoor`
-    of: [Vec<usize>; 6],
+    /// Nummern in `entity`, `place`, `light`, `mist`, `water`, `indoor`, `decal`
+    of: [Vec<usize>; 7],
 }
 
 impl SceneDesc {

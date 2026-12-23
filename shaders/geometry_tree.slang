@@ -85,7 +85,7 @@ void cull_things(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint t: SV_
         return;
     Instance* i = pc.f->instances + k;
     Mesh* m = pc.f->meshes + i->mesh;
-    if (m->node_count == 0 || (i->flags & I_UNSEEN) != 0) return;
+    if (m->node_count == 0 || (i->flags & (I_UNSEEN | I_CLEAR)) != 0) return;
     float3 c = obj_center(i, m->sphere);
     float r = m->sphere.w * i->scale + slack(i, m);
     if (second() ? occluded(c, r, false) : !in_frustum(c, r)) return;

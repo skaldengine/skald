@@ -63,6 +63,7 @@ impl Renderer {
         p.rubber.fill(d, v);
         d.plan = p.plan.now;
         p.water.fill(d, cmd, v, (self.n & 1) as usize);
+        p.decals.fill(d);
     }
 }
 

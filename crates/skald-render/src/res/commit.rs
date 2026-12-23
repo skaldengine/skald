@@ -12,6 +12,7 @@ impl Resources {
     /// Was ohne Hintergrund-Thread geladen wurde, fertig machen: die Materialnummern.
     pub fn commit(&mut self) -> Result<()> {
         if self.dirty {
+            self.clear_again()?;
             for i in 0..self.meshes.len() {
                 if self.meshes[i].buf.is_some() && !self.meshes[i].linked {
                     self.meshes[i].cut = self.cut(&self.meshes[i].material_names);

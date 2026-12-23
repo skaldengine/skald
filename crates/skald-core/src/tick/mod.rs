@@ -78,6 +78,7 @@ impl World {
         self.named("hits", |w| w.attacks(&chars));
         self.named("cloth", Self::drape);
         self.named("particles", Self::move_fx);
+        self.named("decals", Self::tend_decals);
         self.sketch();
         self.named("senses", Self::sense_ai);
         self.named("simulation", Self::step_sim);

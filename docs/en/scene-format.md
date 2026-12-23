@@ -59,7 +59,7 @@ scenes/gorge/camp/tents.toml   things
 ```
 
 - The main file comes first, then the folder in the order of the paths. A file in a folder is part of the scene, it needs no entry anywhere.
-- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[water]]`, `[[mist]]`, `[[indoor]]`, `[[zone]]`. Everything else belongs into the main file.
+- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[decal]]`, `[[water]]`, `[[mist]]`, `[[indoor]]`, `[[zone]]`. Everything else belongs into the main file.
 - Names are unique in the whole scene. An error names the file and the line.
 - [`skald scene split`](cli.md#skald-scene) divides a long file for you. `skald check` gives a hint above 500 lines. The rows of a `[[place]]` do not count.
 
@@ -213,7 +213,7 @@ A row has no name and no character, use `[[entity]]` for those. Rows read more t
 
 ### `[[prefab]]`: a group of things as one
 
-`prefabs/<name>.toml` holds things around its own origin, written exactly as in a scene: entities with lights, fires and colliders, `[[place]]`, `[[light]]`, `[[scatter]]`, `[[water]]`, `[[mist]]` and other prefabs.
+`prefabs/<name>.toml` holds things around its own origin, written exactly as in a scene: entities with lights, fires and colliders, `[[place]]`, `[[light]]`, `[[decal]]`, `[[scatter]]`, `[[water]]`, `[[mist]]` and other prefabs.
 
 ```toml
 # prefabs/camp.toml
@@ -407,6 +407,10 @@ A body of fog, lit by the sun and every lamp, with shadows. Up to 32 at once.
 | `color` | `[1, 1, 1]` | |
 | `dust` | 0 | Motes that light up in beams, 1 = many |
 
+### `[[decal]]`: blood, moss, cracks, runes
+
+Lays a material onto whatever is at a place. All keys are on the page [Glass, veils and decals](transparency.md#decal).
+
 ### `[[indoor]]`: houses and caves
 
 A box the light of the sky does not enter by itself. Inside it only counts what rays find through doors, windows and holes, for surfaces, fog, water and particles. Put one around every house you can enter and around every cave, so that its walls lie inside the box.
@@ -565,6 +569,7 @@ snow = 0.0
 | `layers` | – | Up to eight further layers with conditions, see [Surfaces with history](materials.md#layers) |
 | `vary` | 0.2 | 0–1: how much things made of this material differ in brightness, above 0.2 also in warmth |
 | `contact` | automatic | 0–1: how much ground, dirt and damp climb up on it with [`[env.contact]`](materials.md#contact-with-the-ground) |
+| `glass`, `veil`, `decal` | – | Glass and liquids, ghosts and smoke, blood and moss: [Glass, veils and decals](transparency.md) |
 | `paint` | – | Values of [car paint](materials.md#car-paint), switches it on |
 | `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 

@@ -64,6 +64,7 @@ impl Rocks {
             vertex_count: m.vertex_count,
             indices: m.gpu.rt_idx,
             tris: m.rt_all,
+            once: false,
             opaque: true,
         };
         let blas = l.blas(&made.iter().map(|m| geo(&m.0)).collect::<Vec<_>>())?;

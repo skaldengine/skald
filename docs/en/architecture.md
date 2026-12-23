@@ -101,7 +101,8 @@ These are the passes in order. The names in the first column are the ones `skald
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
 | `moving water` | Only in scenes with water that [rises and runs](scene-format.md#water-that-rises-and-runs) or has a swell. The processor computes the shallow water equations, conserving momentum and mass, on the grid of `sim`. The card takes over the cells around the camera and keeps a window of 96 × 96 m in cells of 12.5 cm with the surface, the foam that drifts on it and the height up to which the ground is wet |
 | `effects` | Particles: birth, movement, collision, light and order, all on the graphics card |
-| `particles` | Draws snowflakes, trails and particles |
+| `glass light`, `glass beams`, `glass find`, `glass` | Only with [glass and veils](transparency.md). `glass light` colours the sun behind them. `glass beams` sends a grid of 97 × 97 rays through up to 16 bodies and draws where the light lands. `glass find` marks the tiles of 8 × 8 pixels that show something transparent, `glass` follows the view through all layers there |
+| `particles` | Draws snowflakes, spray, trails and particles. What is behind glass comes before `glass` |
 | `upscale` | Temporal anti-aliasing and upscaling to the output resolution, by one of [several methods](upscaling.md) |
 | `lens` | Depth of field, only with an open aperture |
 | `exposure` | Metering, local exposure (exposure fusion), colour table when a value changed |
@@ -144,6 +145,12 @@ The pool grows up to a seventh of the graphics memory. When it is full, the page
 ### Relief
 
 A material layer with `relief` stands out of its mesh by the height in its texture. For clusters near the camera, a compute shader splits every triangle until its parts are about seven pixels long, and the mesh shader lifts their corners. How often an edge is split depends only on its own two ends, so neighbours always agree and no cracks appear. Corners where textures or materials meet stay on the mesh for the same reason. The lift fades out where it would be less than two pixels high.
+
+### Glass is not drawn
+
+Transparent things never enter the visibility buffer. They are in a ray tracing structure of their own, so the ray of a pixel finds all layers in the right order, bends at each one and ends on the solid world, where the finished picture is reused if it shows that place. A list of the bodies the ray is in decides what it enters and leaves when liquids and vessels overlap.
+
+[Decals](transparency.md#decal) are boxes in a third structure. A point asks with a very short ray which boxes it lies in. That works the same for pixels and for whatever a ray hits, so decals are in reflections and in indirect light.
 
 ### Visibility buffer
 

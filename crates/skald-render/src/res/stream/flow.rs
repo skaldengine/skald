@@ -47,7 +47,7 @@ impl Resources {
             let (Some(model), Some(slot)) = (&m.model, m.rays.get_mut(part as usize)) else { continue };
             if !slot.ordered && slot.ray.is_none() {
                 slot.ordered = true;
-                list.push(PartJob { mesh, key: m.key, model: model.clone(), part });
+                list.push(PartJob { mesh, key: m.key, model: model.clone(), part, once: m.clear.kinds != 0 });
             }
         }
         // Teile eines Netzes hintereinander, dann baut die Karte sie gemeinsam

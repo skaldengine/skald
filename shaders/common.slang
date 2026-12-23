@@ -35,6 +35,7 @@ float tex_size(uint id) {
 }
 /// Stufe, in der die Textur etwa so viele Punkte breit ist
 float tex_level(uint id, float px) { return max(0, log2(tex_size(id) / px)); }
+#include "common_clear.slang"
 
 struct Instance {
     float4 m0, m1, m2; // Objekt → Welt, zeilenweise
@@ -51,13 +52,16 @@ struct Instance {
     float dissolve;
     uint* materials; // eigene Farben statt der Tabelle des Netzes, meist die des Netzes
     float4 origin; // Figuren: Standort und Größe
-    uint rt_first; // Figuren: erstes Dreieck des benutzten Raytracing-Netzes
+    uint rt_first; // Figuren: erstes Dreieck des benutzten Raytracing-Netzes. Sonst: so weit hinter seiner ersten Zeile
     float lod_error; // Figuren: erlaubter Fehler für alle Cluster gemeinsam, passend zu den verformten Ecken
     float2 wet; // siehe material_wet.slang: ganzer Teil Wasser * 255, Bruchteil Regen; Höhe in der Welt
     Face* face; // Figuren mit Gesicht
+    Decal* decals; // haften daran, Orte im Modell. Anzahl ab Bit 16 von flags
     uint* rays; // alles andere: Teil des Strahlennetzes, zu dem dieser Eintrag gehört
     uint channels; // welche Lichtkanäle es beleuchten
-    uint scars, dirt, pad; // Schrammen je Seite, Dreck (Wurzel der Farbe, Menge): material_scars, material_dirt
+    uint scars; // Schrammen je Seite: material_scars
+    uint dirt; // Dreck (Wurzel der Farbe, Menge): material_dirt
+    uint pad[3];
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
@@ -184,9 +188,7 @@ struct Frame {
     Mist* mists;
     uint mists_n;
     float fog_far;
-    uint moss_base;
-    uint moss_norm;
-    uint moss_orm;
+    uint moss_base, moss_norm, moss_orm;
     uint falls_n;
     Fall* falls;
     Tread* treads;
@@ -195,6 +197,7 @@ struct Frame {
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
     uint damp_map; // Nässe, die bewegtes Wasser zurücklässt, siehe water_live.slang
     float4 damp_area; // Ecke x, z, 1/Kante, Nullpunkt der Höhen
+    CLEAR_FRAME // siehe common_clear.slang
     Lamps* lamps; // siehe lamp_types.slang
     Plan* plan; // Straßen und Farbkarten, 0 = keine, siehe plan_types.slang
     // Was der Spieler sich leistet, siehe crates/skald-render/src/quality

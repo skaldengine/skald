@@ -194,6 +194,7 @@ fn geo(m: &GpuMesh) -> BlasGeo {
         vertex_count: m.vertex_count,
         indices: m.gpu.rt_idx,
         tris: m.rt_all,
+        once: false,
         opaque: true,
     }
 }

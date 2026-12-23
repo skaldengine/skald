@@ -1,6 +1,7 @@
 //! Netze: ein Buffer je Netz für alles, was immer da ist, dazu Seiten und Strahlenteile nach Bedarf.
 use super::{
     Resources,
+    clear::Clear,
     material::{CUTOUT, FLESH, blows},
     pack::Packed,
     stream::{RayGpu, Slot, rays::fixed},
@@ -40,6 +41,8 @@ pub struct GpuMesh {
     pub tris: usize,
     /// Hat ausgeschnittene Blätter
     pub cut: bool,
+    /// Was daran durchsichtig ist
+    pub clear: Clear,
     /// Was daran leuchtet, für Lampen aus Netzen
     pub glow: Option<Glow>,
     /// Hat Haare, die im Wind wehen
@@ -69,6 +72,7 @@ pub struct Names {
     edition: u32,
     flags: Vec<u32>,
     flesh: Vec<bool>,
+    kinds: Vec<u32>,
     /// Leuchten und seine Maske
     shine: Vec<([f32; 3], f32)>,
 }
@@ -105,6 +109,7 @@ impl GpuMesh {
             cut: false,
             glow: None,
             blows: false,
+            clear: Default::default(),
             flesh: false,
             linked: true,
             edition: 0,
@@ -120,7 +125,8 @@ impl GpuMesh {
     pub fn ready(l: &mut Loader, name: &str, m: Model, names: &Names) -> Result<Self> {
         let ids: Vec<u32> = m.info.materials.iter().map(|n| names.id(name, n)).collect::<Result<_>>()?;
         let glow = Glow::new(&m, |n| names.shine.get(*names.ids.get(n)? as usize).copied())?;
-        let mut g = Self::make(l, name, m, &ids)?;
+        let clear = Clear::of(ids.iter().map(|i| names.kinds[*i as usize]));
+        let mut g = Self::make(l, name, m, &ids, clear)?;
         let flags: Vec<u32> = ids.iter().map(|i| names.flags[*i as usize]).collect();
         g.glow = glow;
         (g.cut, g.blows) = (flags.iter().any(|f| f & CUTOUT != 0), blows(&flags));
@@ -133,13 +139,14 @@ impl GpuMesh {
         self.buf.into_iter().for_each(|b| gpu.destroy_buffer(b));
         self.blas.into_iter().for_each(|b| gpu.destroy_accel(b));
     }
-    fn make(l: &mut Loader, name: &str, m: Model, ids: &[u32]) -> Result<Self> {
+    fn make(l: &mut Loader, name: &str, m: Model, ids: &[u32], clear: Clear) -> Result<Self> {
         let p = Packed::new(&m, ids);
         let buf = l.buffer(name, &p.data)?;
         let mut g = p.mesh(name, m, buf);
+        g.clear = clear;
         if let Some(m) = &g.model {
             g.fixed = fixed(m);
-            for (k, r) in g.fixed.iter().zip(RayGpu::build(l, m, &g.fixed)?) {
+            for (k, r) in g.fixed.iter().zip(RayGpu::build(l, m, &g.fixed, clear.kinds != 0)?) {
                 g.rays[*k as usize].ray = Some(r);
             }
         }
@@ -178,7 +185,8 @@ impl Resources {
         let shine =
             |n: &str| self.materials.get(*self.material_ids.get(n)? as usize).map(|m| (m.emissive, m.glow_mask));
         let glow = Glow::new(&m, shine)?;
-        let mut g = GpuMesh::make(self.loader.as_mut().unwrap(), name, m, &ids)?;
+        let clear = self.clear(m.info.materials.iter());
+        let mut g = GpuMesh::make(self.loader.as_mut().unwrap(), name, m, &ids, clear)?;
         g.glow = glow;
         self.dirty = true;
         Ok(self.put_mesh(name, g))
@@ -190,6 +198,7 @@ impl Resources {
             edition: self.edition,
             flags: self.materials.iter().map(|m| m.flags).collect(),
             flesh: self.materials.iter().map(|m| m.flags & FLESH != 0).collect(),
+            kinds: self.materials.iter().map(|m| m.glass.kind).collect(),
             shine: self.materials.iter().map(|m| (m.emissive, m.glow_mask)).collect(),
         }
     }

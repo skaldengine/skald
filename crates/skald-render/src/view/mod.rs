@@ -3,6 +3,7 @@ mod air;
 mod camera;
 mod contact;
 mod curve;
+mod decal;
 mod develop;
 #[cfg(feature = "editor")]
 mod edit;
@@ -19,6 +20,7 @@ pub use air::*;
 pub use camera::Camera;
 pub use contact::{ContactDesc, ContactGpu};
 pub use curve::{CURVE, curve};
+pub use decal::{Decal, FOREVER, MAX_DECALS, MAX_ON_THING, Wipe};
 pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
 #[cfg(feature = "editor")]
 pub use edit::*;
@@ -65,6 +67,8 @@ pub struct View {
     pub rooms: Vec<Room>,
     /// Füße und Flügel, denen Pflanzen nachgeben. Die acht nächsten zählen
     pub treads: Vec<Tread>,
+    /// Fest in der Welt, spätere liegen über früheren. Dieselbe Liste noch einmal kostet nichts
+    pub decals: Arc<Vec<Decal>>,
     pub water: Arc<WaterSet>,
     /// Wasser, das steigt, fließt oder wogt. `None`, wenn alles stillsteht
     pub tide: Option<Tide>,

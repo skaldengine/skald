@@ -2,6 +2,7 @@
 use super::{AudioCmd, Entity, World};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
+use std::sync::Arc;
 
 /// Szenenwechsel, den ein Skript angefordert hat
 #[derive(Clone, Debug)]
@@ -118,6 +119,8 @@ impl Entity {
         (self.snow, self.glow, self.tint, self.variation) = (a.snow, a.glow, a.tint, a.variation);
         (self.dissolve, self.visible, self.wind, self.rt, self.far) = (a.dissolve, a.visible, a.wind, a.rt, a.far);
         (self.light, self.fire, self.paint) = (a.light.clone(), a.fire, a.paint.clone());
+        // Wischer meldet das neue Skript selbst wieder an
+        self.decals = Arc::new(a.decals.iter().filter(|d| d.wipe.is_none()).cloned().collect());
         self.channels = a.channels;
     }
     fn place(&mut self, a: &Entity, shift: Vec3) {

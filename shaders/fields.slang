@@ -55,7 +55,11 @@ void grow(uint row, Field* f, Seed s, Kind kind, float v, float shrink) {
     i.lod_error = 0;
     i.wet = 0;
     i.face = nullptr;
+    i.decals = nullptr;
     i.rays = nullptr;
+    i.channels = 1;
+    i.dirt = 0;
+    i.scars = 0;
     pc.f->instances[row] = i;
 }
 
@@ -66,7 +70,8 @@ void look(uint2 id, bool late) {
     Kind kind = f->kinds[s.kind];
     if (kind.mesh == NONE) return;
     Mesh* m = pc.f->meshes + kind.mesh;
-    if (m->node_count == 0 || s.scale <= 0) return; // Verborgenes hat eine negative Größe
+    // Verborgenes hat eine negative Größe
+    if (m->node_count == 0 || s.scale <= 0 || (kind.flags & I_CLEAR) != 0) return;
     float v = float(s.variation) / 65535, d = length(s.pos - pc.f->cam), shrink = 1;
     float gone = f->far > 0 ? d / (f->far * (.4 + .6 * v) * (1 - f->fewer * .45)) : 0;
     if (gone >= 1) return;
