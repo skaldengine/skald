@@ -45,3 +45,59 @@ at = 3
 cam = [30, 26, 44]
 target = [0, 0, -4]
 fov = 46
+# Settings
+[[picture]]
+name = "einstellungen_court"
+scene = "einstellungen"
+at = 2
+eval = "require('skald/menu').close()"
+cam = [-6.4, 1.9, 11.4]
+target = [0.2, 2.2, 0]
+fov = 50
+[[picture]]
+name = "einstellungen_menu"
+scene = "einstellungen"
+at = 2
+eval = "require('skald/menu').settings({ tab = 'graphics' })"
+ui = true
+[[picture]]
+name = "einstellungen_title"
+scene = "einstellungen"
+at = 3
+ui = true
+
+[[picture]]
+name = "klettern"
+scene = "klettern"
+at = 1
+cam = [-9.5, 4.2, 25]
+target = [1.5, 3.2, 0]
+fov = 50
+[[picture]]
+name = "klettern_wasser"
+scene = "klettern"
+at = 1
+cam = [20, 2.4, 27]
+target = [9.5, 2.0, 4]
+fov = 54
+# Quadrupeds
+[[picture]]
+name = "vierbeiner_ritt"
+scene = "vierbeiner"
+at = 14
+[[picture]]
+name = "vierbeiner_rudel"
+scene = "vierbeiner"
+at = 47
+
+[[picture]]
+name = "gesichter_portrait"
+scene = "gesichter"
+at = 1.1
+[[picture]]
+name = "gesichter_eyes"
+scene = "gesichter"
+at = 1.1
+cam = [0.13, 1.655, -0.46]
+target = [0.01, 1.645, -0.07]
+fov = 20

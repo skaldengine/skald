@@ -62,7 +62,8 @@ impl Project {
         let soil = self.soil(file);
         let blocks = self.files[file].blocks.clone();
         let sections = blocks.iter().any(|b| heading(b).is_some() && !head(b, main));
-        let (mut stay, mut out): (Vec<Arc<Block>>, BTreeMap<String, Vec<Arc<Block>>>) = Default::default();
+        let mut stay = vec![];
+        let mut out: BTreeMap<String, Vec<Arc<Block>>> = BTreeMap::new();
         let mut part: Target = None;
         for b in &blocks {
             if let Some((short, full)) = heading(b).filter(|_| !head(b, main)) {

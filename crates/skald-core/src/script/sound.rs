@@ -1,7 +1,7 @@
 //! `audio`: einmalige Klänge, Dauerklänge und Musik.
 use super::{
     R,
-    access::{table_or, with},
+    access::{V3, table_or, with},
 };
 use crate::world::AudioCmd;
 use glam::Vec3;
@@ -34,6 +34,15 @@ impl UserData for AudioU {
             let (fade, range) = (fade.unwrap_or(1.0), o.range.unwrap_or(20.0));
             with(lua, |w| w.audio.push(AudioCmd::Loop { key, name, vol, fade, pos: o.pos, range }))
         });
+        // Sprachaufnahme zu einem Schlüssel: ihre Länge, nil = es gibt keine
+        m.add_method("voice", |lua, _, (key, pos, vol): (String, Option<V3>, Option<f32>)| {
+            with(lua, |w| {
+                let (file, secs) = w.texts.voice(&key)?;
+                w.audio.push(AudioCmd::Voice { file, pos: pos.map(|p| p.0), vol: vol.unwrap_or(1.0) });
+                Some(secs)
+            })
+        });
+        m.add_method("voice_stop", |lua, _, ()| with(lua, |w| w.audio.push(AudioCmd::VoiceStop)));
         m.add_method("stop_all", |lua, _, fade: Option<f32>| {
             with(lua, |w| w.audio.push(AudioCmd::StopAll { fade: fade.unwrap_or(1.0) }))
         });

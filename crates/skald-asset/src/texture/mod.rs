@@ -52,6 +52,20 @@ pub fn cook_single(path: &Path, f: Format) -> Result<Texture> {
     Ok(pack(&p.chain(), f, mean))
 }
 
+/// Bild für die Oberfläche: Größe und RGBA, ein Byte je Kanal, aus einer PNG- oder JPEG-Datei
+pub fn picture(file: &[u8]) -> Result<([u32; 2], Vec<u8>)> {
+    let i = image::load_from_memory(file)?.into_rgba8();
+    Ok(([i.width(), i.height()], i.into_raw()))
+}
+
+/// RGBA als PNG-Datei, Deckkraft bleibt weg
+pub fn png([w, h]: [u32; 2], rgba: &[u8]) -> Result<Vec<u8>> {
+    let rgb: Vec<u8> = rgba.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]).collect();
+    let mut out = std::io::Cursor::new(vec![]);
+    image::write_buffer_with_format(&mut out, &rgb, w, h, image::ExtendedColorType::Rgb8, image::ImageFormat::Png)?;
+    Ok(out.into_inner())
+}
+
 /// Volumen (z. B. Rauch oder Feuer), ohne Mips.
 pub fn volume(size: [u32; 3], format: Format, data: Vec<u8>) -> Texture {
     Texture { version: TEX_VERSION, format, size, offsets: vec![0], mean: [0.0; 4], data }

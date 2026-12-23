@@ -1,0 +1,475 @@
+## Translation en -> zh. An empty text is not translated yet and appears in 'en'.
+## '#=' is the text it was translated from. If '#>' follows, the text has changed: adjust the translation
+## and delete the '#=' line. Your own notes start with '# '. 'skald text check zh' finds mistakes.
+
+## ---- cast ----
+
+#: name
+#= "You"
+"cast.Hero" = "你"
+
+#: name
+#= "Ketil"
+"cast.Ketil" = "凯蒂尔"
+
+## ---- quest.beacon ----
+
+#: quest
+#= "The beacon"
+"quest.beacon.title" = "烽火"
+
+#: journal
+#= "The fire on the rock above the camp has been dark for two nights. Whoever crosses the pass now walks blind."
+"quest.beacon.text" = "营地上方岩石上的火已经熄了两夜。现在过山口的人等于摸黑走路。"
+
+#: journal
+#= "It burns again. Somebody on the far side of the valley has lit an answer."
+"quest.beacon.after" = "它又烧起来了。山谷对面有人点火回应。"
+
+#: objective
+#= "Pick up dry wood around the camp"
+"quest.beacon.wood" = "在营地周围捡干柴"
+
+## ---- quest.beacon.wood ----
+
+#: journal
+#= "Ketil threw three bundles down when the snow came."
+"quest.beacon.wood.note" = "下雪时凯蒂尔扔下了三捆柴。"
+
+#: hint
+#= "One lies behind the cart, one at the wall, one under the pines."
+"quest.beacon.wood.hint" = "一捆在车后，一捆在墙边，一捆在松树下。"
+
+## ---- quest.beacon ----
+
+#: objective
+#= "Light the beacon"
+"quest.beacon.light" = "点燃烽火"
+
+## ---- quest.beacon.light ----
+
+#: journal
+#= "The bowl was full of ice."
+"quest.beacon.light.note" = "火盆里结满了冰。"
+
+## ---- quest.beacon ----
+
+#: objective
+#= "Go back to Ketil"
+"quest.beacon.back" = "回到凯蒂尔身边"
+
+## ---- item.lantern ----
+
+#: item
+#= "Runa's lantern"
+"item.lantern.name" = "露娜的提灯"
+
+#: item
+#= "It stood under the wall, in the snow. The glass is whole. RUNA is scratched into the bottom."
+"item.lantern.text" = "它立在墙下的雪里，玻璃完好，底上刻着RUNA。"
+
+## ---- ui ----
+
+#: kind of item
+#= "finds"
+"ui.kind_finds" = "发现"
+
+## ---- item.wood ----
+
+#: item
+#= "Dry wood"
+"item.wood.name" = "干柴"
+
+#: item
+#= "A bundle of split pine, tied with bast. Light enough to carry three."
+"item.wood.text" = "一捆劈好的松木，用树皮扎着。轻得能一次背三捆。"
+
+## ---- ui ----
+
+#: kind of item
+#= "supplies"
+"ui.kind_supplies" = "物资"
+
+## ---- codex.beacons ----
+
+#: codex
+#= "The beacons"
+"codex.beacons.title" = "烽火台"
+
+#: codex
+#= "Nine fires stand between the lowlands and the sea, each in sight of the next. When one is lit, the next one answers.\n\nThe keepers are paid in salt. The fourth fire belongs to Ketil and Runa. Their mother had it before them."
+"codex.beacons.text" = "低地与大海之间立着九座烽火，彼此相望。一座点燃，下一座便回应。\n\n守火人的报酬是盐。第四座属于凯蒂尔和露娜，在他们之前是母亲看守。"
+
+#: codex
+#= "The pass"
+"codex.beacons.group" = "山口"
+
+## ---- codex.runa ----
+
+#: codex
+#= "Runa"
+"codex.runa.title" = "露娜"
+
+#: codex
+#= "Keeps the fire on the rock. Went up two nights ago, shouted something down that Ketil did not understand, and was not seen again. Her lantern stood under the wall, upright."
+"codex.runa.text" = "看守岩石上的火。两夜前上去，朝下喊了句凯蒂尔没听清的话，此后再没人见过她。她的提灯端正地立在墙下。"
+
+#: codex
+#= "People"
+"codex.runa.group" = "人物"
+
+## ---- talk.camp ----
+
+#: Ketil
+#= "Come closer. You're letting the cold in."
+"talk.camp.ketil_6cc2398" = "过来点，你把冷风放进来了。"
+
+#: Hero
+#= "There is no door."
+"talk.camp.hero_7737003" = "这儿没有门。"
+
+#: Ketil
+#= "Twenty winters I've said that to people. You're the first to look for the door."
+"talk.camp.ketil_e211c59" = "这话我对人说了二十个冬天，你是头一个去找门的。"
+
+#: Ketil
+#= "You saw no light on your way up."
+"talk.camp.ketil_8ddcfcb" = "你上来的路上没看见火光。"
+
+#: Hero
+#= "Should I have?"
+"talk.camp.hero_71f5646" = "应该看见吗？"
+
+#: Ketil
+#= "There's a beacon on the rock. My sister Runa keeps it. It has been dark for two nights."
+"talk.camp.ketil_12ae918" = "岩石上有座烽火，是我妹妹露娜看守的。已经黑了两夜。"
+
+#: Ketil
+#= "Back already."
+"talk.camp.ketil_a336dbd" = "这么快就回来了。"
+
+#: choice
+#= "Why haven't you gone up?"
+"talk.camp.choice_bb08182" = "你怎么不上去？"
+
+#: Hero
+#= "Two nights. And you haven't gone up?"
+"talk.camp.hero_ec0148b" = "两夜了，你都没上去？"
+
+#: choice
+#= "Show him the lantern"
+"talk.camp.choice_2cb410e" = "把提灯给他看"
+
+#: Hero
+#= "I found this. It stood under the wall, in the snow."
+"talk.camp.hero_3bbb5f1" = "我找到了这个，立在墙下的雪里。"
+
+#: choice
+#= "I'll light it."
+"talk.camp.choice_a557f0a" = "我去点燃它。"
+
+#: Hero
+#= "I'll light your beacon."
+"talk.camp.hero_5e84c37" = "我去点燃你的烽火。"
+
+#: choice
+#= "That's not my fire."
+"talk.camp.choice_4906dde" = "那不是我的火。"
+
+#: Ketil
+#= "With this knee? I got as far as the first bend. Then I lay there and looked at the sky."
+"talk.camp.ketil_cffabab" = "就我这膝盖？我走到第一个弯，就躺在那儿看天了。"
+
+#: Ketil
+#= "She shouted something down, the first night. I couldn't make it out."
+"talk.camp.ketil_2d1c2a9" = "头一夜她朝下面喊了句什么，我没听清。"
+
+#: Ketil
+#= "No. It never is anybody's."
+"talk.camp.ketil_9b21472" = "是啊，从来都不是谁的。"
+
+#: Ketil
+#= "That's hers."
+"talk.camp.ketil_3e91956" = "是她的。"
+
+#: Ketil
+#= "Stood, you say. Not lay."
+"talk.camp.ketil_e6a36fe" = "你说是立着的，不是倒着的。"
+
+#: Hero
+#= "Stood. The glass is whole."
+"talk.camp.hero_8fe0f4e" = "立着的。玻璃还是好的。"
+
+#: Ketil
+#= "Then she put it down. Nobody puts a lantern down while they're falling."
+"talk.camp.ketil_99ddc60" = "那就是她放下的。没人会在摔下去的时候把灯放好。"
+
+#= "He turns it over once and sets it next to the fire."
+"talk.camp.line_e052d5c" = "他把灯翻过来看了一眼，放在火边。"
+
+#: Ketil
+#= "Then take wood. {beacon.left, plural, one {One dry bundle} other {# dry bundles}}, they're lying about the camp. I threw them down when the snow came."
+"talk.camp.ketil_a2bfb49" = "那就带上柴。{beacon.left, plural, other {#捆干柴}}，散在营地周围，下雪时我随手扔的。"
+
+#: Ketil
+#= "Knock the ice out of the bowl first. She always forgets, and then it hisses at her."
+"talk.camp.ketil_23573e5" = "先把火盆里的冰敲掉。她老是忘，火就冲她嘶嘶响。"
+
+#: Ketil
+#= "That will do. The path goes up on the left. Don't look for a railing."
+"talk.camp.ketil_bb9703b" = "够了。路从左边上去，别指望有栏杆。"
+
+#: Ketil
+#= "{beacon.left, plural, one {One more bundle} other {# more bundles}}. The snow doesn't hide them, it only tries to."
+"talk.camp.ketil_28e0431" = "还差{beacon.left, plural, other {#捆}}。雪藏不住它们，只是想藏。"
+
+#: Ketil
+#= "Still {beacon.left, plural, one {one} other {#}} to go. I can count from here."
+"talk.camp.ketil_4eeff7a" = "还差{beacon.left, plural, other {#捆}}。我坐在这儿也数得清。"
+
+#: Hero
+#= "There is something else. This stood under the wall."
+"talk.camp.hero_01267ce" = "还有一件事。这个立在墙下。"
+
+#: choice
+#= "I'm on my way."
+"talk.camp.choice_7149197" = "我这就去。"
+
+#: Ketil
+#= "Look across the valley."
+"talk.camp.ketil_41d15fb" = "看山谷对面。"
+
+#: Ketil
+#= "That's Runa's fire. She stacks it too high, every time."
+"talk.camp.ketil_57d08e1" = "那是露娜的火。她每次都堆得太高。"
+
+#: Hero
+#= "Then she got across."
+"talk.camp.hero_de6aba2" = "这么说她过去了。"
+
+#: Ketil
+#= "Without a lantern. I'll have something to say about that."
+"talk.camp.ketil_1a92654" = "连灯都没带。这事我得说说她。"
+
+#: Ketil
+#= "Somebody is answering. It could be anyone."
+"talk.camp.ketil_dbc0019" = "有人在回应。可谁都有可能。"
+
+#: choice
+#= "Give him the lantern"
+"talk.camp.choice_2b50da9" = "把提灯给他"
+
+#: Hero
+#= "It isn't anyone. This stood under the wall."
+"talk.camp.hero_ea5b5c0" = "不是随便哪个人。这个立在墙下。"
+
+#: choice
+#= "Say nothing"
+"talk.camp.choice_7b50c7e" = "什么也不说"
+
+#: Hero
+#= "It could be."
+"talk.camp.hero_09ab5c6" = "有可能。"
+
+#: Ketil
+#= "You've had that since you came."
+"talk.camp.ketil_60ad0fa" = "你来的时候就带着它。"
+
+#: Hero
+#= "I didn't know what it meant."
+"talk.camp.hero_b5be04a" = "我不知道那意味着什么。"
+
+#: Ketil
+#= "Neither do I. But you could have said."
+"talk.camp.ketil_ac8d98e" = "我也不知道。但你可以说一声。"
+
+#= "The lantern stays in your bag."
+"talk.camp.line_c10cbe7" = "提灯留在你的包里。"
+
+#: Ketil
+#= "Sit. Now there's a reason to."
+"talk.camp.ketil_86e532d" = "坐吧，现在值得坐了。"
+
+#: Ketil
+#= "Two fires. That's a road again."
+"talk.camp.ketil_26b380b" = "两处火，又是一条路了。"
+
+#: Ketil
+#= "It's burning straight. Good wood."
+"talk.camp.ketil_9746109" = "火烧得很直，好柴。"
+
+#: Ketil
+#= "Snow's turning. Smell that?"
+"talk.camp.ketil_cc26359" = "雪要变了，闻到了吗？"
+
+#: Ketil
+#= "The one at the cart is the driest."
+"talk.camp.ketil_1807ced" = "车旁边那捆最干。"
+
+#: Ketil
+#= "Mind the wall. It's older than it looks."
+"talk.camp.ketil_a528351" = "小心那堵墙，它比看上去老。"
+
+## ---- ui ----
+
+#: story/menu
+#= "Pause"
+"ui.title_pause" = "暂停"
+
+#: story/menu
+#= "Save"
+"ui.save" = "保存"
+
+#: story/menu
+#= "Load"
+"ui.load" = "读取"
+
+## ---- story ----
+
+#: story/menu
+#= "The camp below the pass"
+"story.place" = "山口下的营地"
+
+#: story/menu
+#= "Empty"
+"story.empty" = "空"
+
+## ---- ui ----
+
+#: story/menu
+#= "Resume"
+"ui.resume" = "继续"
+
+#: story/menu
+#= "Back"
+"ui.back" = "返回"
+
+## ---- story ----
+
+#: story
+#= "Talk to Ketil"
+"story.talk" = "与凯蒂尔交谈"
+
+#: story
+#= "Pick up the wood"
+"story.pick_up" = "捡起柴"
+
+#: story
+#= "Light the beacon"
+"story.light" = "点燃烽火"
+
+## ---- compass ----
+
+#: skald/hud
+#= "N"
+"compass.N" = "北"
+
+#: skald/hud
+#= "E"
+"compass.E" = "东"
+
+#: skald/hud
+#= "S"
+"compass.S" = "南"
+
+#: skald/hud
+#= "W"
+"compass.W" = "西"
+
+## ---- ui ----
+
+#: skald/hud
+#= "optional"
+"ui.optional" = "可选"
+
+#: skald/hud
+#= "New quest"
+"ui.quest_new" = "新任务"
+
+#: skald/hud
+#= "Quest complete"
+"ui.quest_done" = "任务完成"
+
+#: skald/hud
+#= "Quest failed"
+"ui.quest_failed" = "任务失败"
+
+#: skald/hud
+#= "Received"
+"ui.item_new" = "获得"
+
+#: skald/hud
+#= "Codex"
+"ui.codex_new" = "见闻"
+
+#: skald/journal
+#= "Not enough points"
+"ui.locked_points" = "点数不足"
+
+#: skald/journal
+#= "Needs another skill first"
+"ui.locked_needs" = "需要先学会另一项"
+
+#: skald/journal
+#= "Mastered"
+"ui.locked_full" = "已精通"
+
+#: skald/journal
+#= "No quests yet"
+"ui.no_quests" = "尚无任务"
+
+#: skald/journal
+#= "You carry nothing"
+"ui.empty_bag" = "身上空无一物"
+
+#: skald/journal
+#= "worn"
+"ui.worn" = "已穿戴"
+
+#: skald/journal
+#= "Nothing discovered yet"
+"ui.no_codex" = "尚无见闻"
+
+#: skald/journal
+#= "Cost"
+"ui.cost" = "花费"
+
+#: skald/journal
+#= "Points"
+"ui.points" = "点数"
+
+#: skald/journal
+#= "There is no map of this place"
+"ui.no_map" = "这里没有地图"
+
+#: skald/journal
+#= "Nothing has been said yet"
+"ui.no_history" = "还没有人说过话"
+
+#: skald/journal
+#= "Quests"
+"ui.page_quests" = "任务"
+
+#: skald/journal
+#= "Belongings"
+"ui.page_bag" = "行囊"
+
+#: skald/journal
+#= "Skills"
+"ui.page_skills" = "技能"
+
+#: skald/journal
+#= "Codex"
+"ui.page_codex" = "见闻"
+
+#: skald/journal
+#= "Map"
+"ui.page_map" = "地图"
+
+#: skald/journal
+#= "Conversations"
+"ui.page_history" = "对话"
+
+#: skald/journal
+#= "Choose"
+"ui.choose" = "选择"

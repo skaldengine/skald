@@ -1,0 +1,132 @@
+# Geschmack: was am fertigen Bild geschieht. `plain` gilt für Aufnahmen und Vergleiche ohne Spieler.
+[[group]]
+name = "picture"
+label = { en = "Picture", de = "Bild" }
+
+[[option]]
+key = "picture.brightness"
+label = { en = "Brightness", de = "Helligkeit" }
+help = { en = "Exposure before the tone curve. Turn it until the left mark in the preview is just barely visible.", de = "Belichtung vor der Tonkurve. So einstellen, dass das linke Zeichen in der Vorschau gerade noch zu sehen ist." }
+range = [50, 150]
+step = 5
+unit = "%"
+default = 100
+preview = "brightness"
+
+[[option]]
+key = "picture.gamma"
+label = "Gamma"
+help = { en = "Lightens or darkens the middle tones and leaves black and white alone.", de = "Hellt die mittleren Töne auf oder dunkelt sie ab und lässt Schwarz und Weiß stehen." }
+range = [0.7, 1.4]
+step = 0.05
+default = 1.0
+preview = "brightness"
+
+[[option]]
+key = "picture.fov"
+label = { en = "Field of view", de = "Sichtfeld" }
+help = { en = "Added to what the camera of the game chooses.", de = "Kommt zu dem dazu, was die Kamera des Spiels wählt." }
+range = [-10, 25]
+step = 1
+unit = "°"
+sign = true
+default = 0
+
+[[option]]
+key = "picture.motion_blur"
+label = { en = "Motion blur", de = "Bewegungsunschärfe" }
+help = { en = "How long the shutter stays open, for the camera and for every moving thing. 50 % is the look of film.", de = "Wie lange die Blende offen bleibt, für die Kamera und alles, was sich bewegt. 50 % sieht aus wie im Film." }
+range = [0, 100]
+step = 5
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 40
+plain = 0
+gpu = 1
+
+[[option]]
+key = "picture.depth_of_field"
+label = { en = "Depth of field", de = "Tiefenschärfe" }
+help = { en = "What the camera does not look at becomes blurred.", de = "Was die Kamera nicht ansieht, wird unscharf." }
+default = true
+gpu = 1
+
+[[option]]
+key = "picture.bloom"
+label = { en = "Glow", de = "Lichthof" }
+help = { en = "Light that spreads around very bright spots.", de = "Licht, das um sehr helle Stellen ausläuft." }
+range = [0, 200]
+step = 10
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 100
+gpu = 1
+
+[[option]]
+key = "picture.grain"
+label = { en = "Film grain", de = "Filmkorn" }
+help = { en = "Fine noise that hides colour steps in the dark.", de = "Feines Rauschen, das Farbstufen im Dunkeln verbirgt." }
+range = [0, 200]
+step = 10
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 100
+
+[[option]]
+key = "picture.aberration"
+label = { en = "Colour fringes", de = "Farbsäume" }
+help = { en = "Slight colour separation towards the edges, like a real lens.", de = "Leichte Farbtrennung zum Rand hin wie bei einem echten Objektiv." }
+range = [0, 100]
+step = 10
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 0
+
+[[option]]
+key = "picture.vignette"
+label = { en = "Dark corners", de = "Dunkle Ecken" }
+range = [0, 200]
+step = 10
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 100
+help = { en = "The picture darkens towards its corners.", de = "Das Bild wird zu den Ecken hin dunkler." }
+
+[[option]]
+key = "picture.sharpness"
+label = { en = "Sharpening", de = "Schärfen" }
+help = { en = "Makes up for the softness of a low render resolution.", de = "Gleicht aus, dass eine kleine Renderauflösung weich aussieht." }
+range = [0, 200]
+step = 10
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 100
+
+[[option]]
+key = "picture.hdr"
+label = "HDR"
+help = { en = "Brighter highlights on a screen that can show them. The operating system must have HDR switched on.", de = "Hellere Lichter auf einem Bildschirm, der sie zeigen kann. Im Betriebssystem muss HDR eingeschaltet sein." }
+default = false
+needs = "hdr"
+
+[[option]]
+key = "picture.hdr_peak"
+label = { en = "HDR peak brightness", de = "HDR-Spitzenhelligkeit" }
+help = { en = "The brightest your screen can get, see its manual.", de = "So hell kann dein Bildschirm höchstens werden, siehe seine Anleitung." }
+range = [400, 4000]
+step = 50
+unit = "cd/m²"
+default = 800
+needs = "hdr"
+when = { "picture.hdr" = true }
+
+[[option]]
+key = "picture.hdr_paper"
+label = { en = "HDR paper white", de = "HDR-Papierweiß" }
+help = { en = "Brightness of texts and of ordinary daylight.", de = "Helligkeit von Schrift und gewöhnlichem Tageslicht." }
+range = [80, 400]
+step = 10
+unit = "cd/m²"
+default = 200
+needs = "hdr"
+when = { "picture.hdr" = true }

@@ -43,7 +43,7 @@ impl Pane {
         let win = el.create_window(w)?;
         let z = win.inner_size();
         let (display, handle) = (win.display_handle()?.as_raw(), win.window_handle()?.as_raw());
-        let swap = Swapchain::new(gpu, display, handle, (z.width, z.height), true)?;
+        let swap = Swapchain::new(gpu, display, handle, (z.width, z.height), skald_gpu::Sync::On, false)?;
         let scale = Some(win.scale_factor() as f32);
         let state = State::new(ctx.clone(), ViewportId::ROOT, &win, scale, Some(Theme::Dark), Some(TEXTURE));
         let canvas = Canvas::new(gpu);

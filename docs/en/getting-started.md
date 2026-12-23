@@ -73,7 +73,7 @@ This reads a glTF 2.0 file (`.glb` or `.gltf`) and writes everything the game ne
 | `models/<name>.skraw` | The mesh, with its skeleton if it has one |
 | `textures/<set>_*.png` | One texture set per material, scaled to sizes that are powers of two |
 | `materials.toml` | New sections at the end. Sections that exist already stay as they are. Delete one and import again to get it fresh. |
-| `characters/<name>.toml`, `anims/<name>.toml` | Only for a human skeleton, and only if they do not exist yet |
+| `characters/<name>.toml`, `anims/<name>.toml` | Only for a human or animal skeleton, and only if they do not exist yet |
 
 Then name the model in a scene:
 
@@ -203,6 +203,8 @@ games/mygame/
   anims/*.toml         movements as timed poses
   cutscenes/*.toml     camera, dialogue, sound
   bots/*.luau          test players
+  settings.toml        optional: options of the game, languages, other defaults
+  input.toml           optional: own actions and other keys
   pictures.toml        fixed views for image comparison
   models/, textures/, sounds/, terrain.hgt    the game's own assets
 ```

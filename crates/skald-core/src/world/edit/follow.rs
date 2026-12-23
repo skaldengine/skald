@@ -1,8 +1,9 @@
 //! Eine Welt einem geänderten Text nachführen: Nur was anders ist, entsteht neu. Alles andere bleibt stehen.
 use super::{
-    super::{Body, World},
+    super::{Body, World, build::grounds},
     plan::{Own, Was, pair},
 };
+use crate::weather::Weather;
 use crate::{
     assets::Assets,
     scene::{EntityDesc, PlaceDesc, Row, ScatterDesc, SceneDesc, quat_deg},
@@ -24,6 +25,7 @@ pub struct Follow {
     scatter: Vec<Own>,
     water: u64,
     zone: u64,
+    weather: u64,
 }
 impl Follow {
     /// Einer frisch gebauten Welt ansehen, was woraus entstand
@@ -45,7 +47,8 @@ impl Follow {
         let place = w.scene.place.iter().map(rows).collect();
         let grown = w.scene.scatter.iter().zip(&w.grown);
         let scatter = grown.map(|(s, (a, b))| Own { key: hash(s), ids: (*a..*b).collect() }).collect();
-        Self { entity, place, scatter, water: hash(&w.scene.water), zone: hash(&w.scene.zone) }
+        let [water, zone, weather] = [hash(&w.scene.water), hash(&w.scene.zone), hash(&w.scene.weather)];
+        Self { entity, place, scatter, water, zone, weather }
     }
 }
 /// Was zu tun war
@@ -61,9 +64,15 @@ impl World {
     /// Die Welt zu dieser Szene, `f` muss von derselben Welt stammen. Bei einem Fehler fehlt nur, was ihn ausgelöst hat
     pub fn adapt(&mut self, a: &Assets, f: &mut Follow, s: SceneDesc) -> Result<Followed> {
         let mut done = Followed::default();
-        self.models.clone_from(&a.models);
-        self.materials = a.materials()?.into_iter().map(|m| m.0).collect();
+        let mats = a.materials()?;
+        self.models = grounds(a, &mats);
+        self.materials = mats.into_iter().map(|m| m.0).collect();
         self.scene = s;
+        let sky = hash(&self.scene.weather);
+        if sky != f.weather {
+            self.weather = Weather::new(&self.scene, self.height.as_deref(), 0)?;
+            f.weather = sky;
+        }
         self.load_walls(a)?;
         self.settle_scene();
         let wet = hash(&self.scene.water);
@@ -131,7 +140,9 @@ impl World {
     /// Lässt sich dieses Ding ändern, ohne neu zu entstehen?
     fn fits(&self, o: &Own, d: &EntityDesc) -> bool {
         let one = if let [id] = o.ids[..] { self.get(id) } else { None };
-        one.is_some_and(|e| e.char.is_none() && d.character.is_none() && e.model == d.model)
+        one.is_some_and(|e| {
+            e.char.is_none() && d.character.is_none() && e.rope.is_none() && d.rope.is_none() && e.model == d.model
+        })
     }
     /// Ein Ding an Ort und Stelle nach neuer Beschreibung
     pub fn redo(&mut self, id: u32, d: &EntityDesc) -> Result<()> {

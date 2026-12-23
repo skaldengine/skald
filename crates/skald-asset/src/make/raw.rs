@@ -10,9 +10,13 @@ impl RawMesh {
     pub fn save(&self, path: &Path) -> Result<()> {
         ensure!(self.tri_material.len() * 3 == self.indices.len(), "every triangle needs a material");
         ensure!(self.skin.is_empty() || self.skin.len() == self.vertices.len(), "every vertex needs bone weights");
+        self.morphs.check(self.vertices.len())?;
+        let morphs: Vec<_> =
+            self.morphs.targets.iter().map(|t| serde_json::json!({"name": t.name, "count": t.slots.len()})).collect();
         let mut head = serde_json::to_vec(&serde_json::json!({
             "verts": self.vertices.len(), "tris": self.tri_material.len(), "materials": self.materials,
             "bones": self.bones, "skinned": !self.skin.is_empty(), "tangents": self.tangents,
+            "morphs": morphs,
         }))?;
         head.resize(head.len().next_multiple_of(4), b' ');
         let mut b = Vec::with_capacity(self.vertices.len() * 60 + self.indices.len() * 6 + head.len());
@@ -32,6 +36,13 @@ impl RawMesh {
                 let t = unpack_normal(v.tangent & !1).extend(if v.tangent & 1 == 1 { -1.0 } else { 1.0 });
                 t.to_array().iter().for_each(|x| b.extend_from_slice(&x.to_le_bytes()));
             }
+        }
+        if !self.morphs.targets.is_empty() {
+            self.morphs.of.iter().for_each(|i| b.extend_from_slice(&i.to_le_bytes()));
+        }
+        for t in &self.morphs.targets {
+            t.slots.iter().for_each(|i| b.extend_from_slice(&i.to_le_bytes()));
+            t.pos.iter().chain(&t.normal).flatten().for_each(|x| b.extend_from_slice(&x.to_le_bytes()));
         }
         put(path, &b)
     }
@@ -61,7 +72,7 @@ impl RawMesh {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mesh::{Bone, Skin, Vertex, pack_tangent};
+    use crate::mesh::{Bone, RawMorph, STILL, Skin, Vertex, pack_tangent};
 
     #[test]
     fn raw_mesh_survives_saving() {
@@ -80,6 +91,9 @@ mod tests {
         m.indices = vec![0, 1, 2];
         m.tri_material = vec![mat];
         m.bones = vec![Bone { name: "wurzel".into(), parent: -1, pos: Vec3::ZERO, rot: glam::Quat::IDENTITY }];
+        m.morphs.of = vec![0, STILL, 1];
+        let (slots, pos, normal) = (vec![0, 1], vec![[0.1; 3], [0.2; 3]], vec![[0.0; 3]; 2]);
+        m.morphs.targets = vec![RawMorph { name: "jawOpen".into(), slots, pos, normal }];
         let p = std::env::temp_dir().join(format!("skald_raw_{}.skraw", std::process::id()));
         m.save(&p).unwrap();
         let k = RawMesh::load(&p).unwrap();
@@ -87,6 +101,7 @@ mod tests {
             (k.vertices, k.indices, k.materials, k.skin.len(), k.bones.len(), k.tangents),
             (m.vertices, m.indices, m.materials, 3, 1, true)
         );
+        assert_eq!(k.morphs, m.morphs);
         // Abgeschnittene Dateien sind ein Fehler, kein Absturz
         let b = std::fs::read(&p).unwrap();
         for n in [0, 6, 9, 40, b.len() - 1] {

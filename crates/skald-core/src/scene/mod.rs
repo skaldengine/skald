@@ -15,7 +15,7 @@ mod surface;
 mod zone;
 
 pub use camera::CamDesc;
-pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc};
+pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
 pub use light::{FireDesc, LightDesc, MistDesc};
 pub use load::HEAD;
@@ -27,6 +27,7 @@ pub use scatter::{Placed, ScatterDesc};
 pub use surface::Surface;
 pub use zone::ZoneDesc;
 
+use crate::weather::{SkyDesc, WeatherDesc};
 use glam::Vec2;
 use skald_render::{Env, WaterDesc};
 use std::{collections::BTreeMap, sync::Arc};
@@ -36,6 +37,9 @@ use std::{collections::BTreeMap, sync::Arc};
 #[derive(Clone, Debug, Default)]
 pub struct SceneDesc {
     pub env: Env,
+    /// Berechneter Himmel mit Tageszeit, siehe `weather/desc.rs`
+    pub sky: Option<SkyDesc>,
+    pub weather: Option<WeatherDesc>,
     pub camera: CamDesc,
     pub entity: Vec<EntityDesc>,
     pub place: Vec<PlaceDesc>,
@@ -52,6 +56,8 @@ pub struct SceneDesc {
     pub height: Option<String>,
     /// Modelle, Figuren, Prefabs und Materialien, die nur das Skript dieser Szene benutzt. Zählt bei `load = "scene"`
     pub preload: Vec<String>,
+    /// Beim Verlassen behalten, was hier geschah. Vorgabe aus `[save]` in game.toml
+    pub remember: Option<bool>,
     /// Alle benutzten und vorgemerkten Prefabs, in ihren eigenen Koordinaten
     pub prefabs: BTreeMap<String, Arc<SceneDesc>>,
     /// Was noch auf den Boden gehoben werden muss

@@ -1,0 +1,67 @@
+-- Bedingungen und Anweisungen aus Textdateien (Gespräche, Aufgaben, Wissen). Sie sehen alle Tatsachen aus facts.toml
+-- als einfache Namen, dazu has(), give(), quest(), seen() … und alles, was Skripte mit logic.add anmelden.
+local L = {}
+local extra, code = {}, {}
+-- Namen, die ein Baustein mitbringt. Er wird erst geladen, wenn ein Text ihn braucht
+local HOME = {
+    has = "skald/bag",
+    count = "skald/bag",
+    give = "skald/bag",
+    take = "skald/bag",
+    worn = "skald/bag",
+    quest = "skald/quests",
+    begin = "skald/quests",
+    step = "skald/quests",
+    done = "skald/quests",
+    fail_quest = "skald/quests",
+    seen = "skald/dialogue",
+    visits = "skald/dialogue",
+    learn = "skald/codex",
+    knows = "skald/codex",
+    skill = "skald/skills",
+    points = "skald/skills",
+}
+
+function L.add(name, f) extra[name] = f end
+
+local env = setmetatable({}, {
+    __index = function(_, k)
+        local v = extra[k]
+        if v ~= nil then return v end
+        if facts:has(k) then return facts[k] end
+        if HOME[k] then
+            require(HOME[k])
+            return extra[k]
+        end
+        v = _G[k]
+        if v == nil then
+            error("'" .. tostring(k) .. "' is neither a fact in facts.toml nor a function for conditions", 0)
+        end
+        return v
+    end,
+    __newindex = function(_, k, v) facts[k] = v end,
+})
+local function get(text, where)
+    local f = code[text]
+    if not f then
+        f = _compile(text, where or "condition", env)
+        code[text] = f
+    end
+    return f
+end
+-- Für `skald check`: gibt es diesen Namen auch ohne Tatsache?
+function L.knows(name) return extra[name] ~= nil or HOME[name] ~= nil or _G[name] ~= nil end
+-- Wert eines Ausdrucks
+function L.value(text, where) return get(text, where)() end
+function L.check(text, where) return not not get(text, where)() end
+function L.run(text, where) get(text, where)() end
+-- Wert für einen Platzhalter im Text: {wood}, {mara.trust}
+function L.lookup(name)
+    local ok, v = pcall(get, name, "text")
+    if not ok then return nil end
+    ok, v = pcall(v)
+    if not ok or type(v) == "function" or type(v) == "userdata" then return nil end
+    return v
+end
+
+return L

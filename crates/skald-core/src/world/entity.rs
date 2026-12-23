@@ -1,6 +1,9 @@
 //! Ein Ding in der Welt: Lage, Aussehen, Licht, Festkörper und woran es hängt.
 use super::Char;
-use crate::scene::{ColliderDesc, FireDesc, LightDesc, Origin};
+use crate::{
+    scene::{ColliderDesc, FireDesc, LightDesc, Origin},
+    traverse::{Cord, LadderDesc},
+};
 use glam::{Mat4, Quat, Vec3};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -13,6 +16,8 @@ pub struct Entity {
     pub scale: Vec3,
     pub prev: Mat4,
     pub snow: f32,
+    /// Nur Figuren: nass vom Regen, 0 bis 1
+    pub wet: f32,
     pub glow: f32,
     pub tint: [f32; 4],
     pub paint: Option<Arc<BTreeMap<String, String>>>,
@@ -33,6 +38,14 @@ pub struct Entity {
     pub origin: Option<Arc<Origin>>,
     /// Die wievielte Zeile eines `[[place]]`, ab 0
     pub row: Option<u32>,
+    /// Darf hier geklettert werden? `None`: Kanten ja, freie Flächen nein
+    pub climb: Option<bool>,
+    pub ladder: Option<LadderDesc>,
+    pub rope: Option<Box<Cord>>,
+    /// Nass aus dem Wasser: 0..1 und bis zu welcher Höhe über den Füßen, Meter
+    pub soak: [f32; 2],
+    /// Vom Skript erzeugt und trotzdem im Spielstand: Beschreibung und Anfang
+    pub saved: Option<Arc<(crate::scene::EntityDesc, crate::save::Thing)>>,
 }
 /// Festkörper eines Dings: zieht mit ihm um und lässt sich aus- und wieder einschalten
 pub struct Body {

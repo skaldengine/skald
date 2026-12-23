@@ -12,11 +12,12 @@ mod plot;
 mod query;
 mod seam;
 mod spawn;
+mod speech;
 mod stance;
 mod view;
 mod zone;
 
-pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
+pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
 pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event};
@@ -25,13 +26,15 @@ pub use stance::Stance;
 pub use zone::Zone;
 
 use crate::{
-    assets::Height,
+    assets::{Height, Speech},
     fx::{Fx, FxDesc},
-    input::Input,
+    input::{Bits, Input},
     phys::{Ground, Phys},
     scene::Rng,
     scene::SceneDesc,
+    settings::Desk,
     ui::Ui,
+    weather::Weather,
 };
 use character::Kind;
 use glam::Vec3;
@@ -45,6 +48,7 @@ pub struct World {
     pub entities: Vec<Entity>,
     pub scene: SceneDesc,
     pub scene_name: String,
+    pub weather: Weather,
     pub time: f32,
     pub dt: f32,
     pub cam: Camera,
@@ -71,7 +75,19 @@ pub struct World {
     pub drops: Vec<[f32; 4]>,
     pub events: Vec<Event>,
     pub input: Input,
-    pub last_down: u16,
+    pub last_down: Bits,
+    /// Einstellungen des Spielers und was Skripte vom Fenster wollen
+    pub desk: Desk,
+    pub story: Arc<crate::story::Story>,
+    pub texts: Arc<crate::texts::Texts>,
+    /// Anfang der Dinge, um Änderungen in den Spielstand zu schreiben
+    pub memory: crate::save::Memory,
+    pub saves: Arc<crate::save::Saves>,
+    pub save_info: crate::save::SaveInfo,
+    /// Dieser Spielstand möchte ein Bild vom nächsten Augenblick
+    pub snap: Option<String>,
+    /// Tasten, die `input:down` in diesem Bild verschweigt
+    pub muted: Bits,
     pub time_scale: f32,
     pub hitstop: f32,
     /// Szenenwechsel, den ein Skript angefordert hat
@@ -88,6 +104,8 @@ pub struct World {
     pub store: serde_json::Map<String, serde_json::Value>,
     pub store_dirty: bool,
     pub log: Vec<String>,
+    /// Lippenbewegungen der Sprachaufnahmen
+    pub speech: Speech,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
     chars: HashMap<String, Kind>,
@@ -143,7 +161,7 @@ impl World {
     pub fn shake(&mut self, a: f32) {
         self.shake = (self.shake + a).min(1.4);
     }
-    pub fn pressed(&self, bit: u16) -> bool {
+    pub fn pressed(&self, bit: Bits) -> bool {
         self.input.down & bit != 0 && self.last_down & bit == 0
     }
 }

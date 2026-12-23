@@ -1,5 +1,5 @@
 //! Rohnetze aus Blender oder dem Import (`.skraw`) lesen und prüfen. Das Schreiben steht in `make`.
-use super::{Bone, Skin, Vertex, pack_normal, pack_tangent};
+use super::{Bone, RawMorph, RawMorphs, Skin, Vertex, pack_normal, pack_tangent};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::Deserialize;
@@ -16,6 +16,15 @@ struct RawHead {
     skinned: bool,
     #[serde(default)]
     tangents: bool,
+    #[serde(default)]
+    morphs: Vec<MorphHead>,
+}
+
+/// Name eines Formziels und wie viele Plätze es bewegt
+#[derive(Deserialize)]
+struct MorphHead {
+    name: String,
+    count: usize,
 }
 
 /// Unverarbeitetes, indiziertes Netz.
@@ -29,6 +38,7 @@ pub struct RawMesh {
     pub bones: Vec<Bone>,
     /// Tangenten stehen schon fest (Import), sonst entstehen sie aus den UV
     pub tangents: bool,
+    pub morphs: RawMorphs,
 }
 
 /// Liest die Datenfelder nacheinander und merkt sich, wo es weitergeht
@@ -89,7 +99,17 @@ impl RawMesh {
             let t = f.floats::<4>(h.verts)?;
             vertices.iter_mut().zip(t).for_each(|(v, t)| v.tangent = pack_tangent(Vec3::new(t[0], t[1], t[2]), t[3]));
         }
-        Ok(Self { vertices, skin, indices, tri_material, materials: h.materials, bones: h.bones, tangents: h.tangents })
+        let mut morphs = RawMorphs::default();
+        if !h.morphs.is_empty() {
+            morphs.of = f.uints(h.verts)?;
+            for m in h.morphs {
+                let (slots, pos) = (f.uints(m.count)?, f.floats::<3>(m.count)?);
+                morphs.targets.push(RawMorph { name: m.name, slots, pos, normal: f.floats::<3>(m.count)? });
+            }
+            morphs.check(h.verts).with_context(|| path.display().to_string())?;
+        }
+        let (materials, bones, tangents) = (h.materials, h.bones, h.tangents);
+        Ok(Self { vertices, skin, indices, tri_material, materials, bones, tangents, morphs })
     }
 
     /// Materialnamen aus dem Kopf der Datei, ohne sie ganz zu lesen
