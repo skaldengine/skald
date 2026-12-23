@@ -23,15 +23,6 @@ local function fill()
     end
 end
 
--- Neigung der Kamera, bei der ein Fass in der Schale landet: die steilere der beiden Bahnen
-local function pitch(from, to)
-    local d, h, v2 = dist(flat(from), flat(to)), to.y - from.y, gehen.SPEED ^ 2
-    local root = v2 * v2 - 9.81 * (9.81 * d * d + 2 * h * v2)
-    if root < 0 then return nil end
-    local up = math.deg(math.atan((v2 + math.sqrt(root)) / (9.81 * d)))
-    return (up - 58) / 1.1
-end
-
 local function think(p, e, goal, dt)
     local m = mind[p]
     if not m or m.e ~= e then
@@ -48,7 +39,7 @@ local function think(p, e, goal, dt)
     local far = vector.magnitude(to)
     local throws = m.wait <= 0 and e.net.cooldown == 0
     local yaw = yaw_to(e.pos, goal) + (if throws then rand(-3, 3) else 0)
-    local up = pitch(gehen.hand(e), goal)
+    local up = gehen.pitch(gehen.hand(e), goal)
     if throws then m.wait = rand(1.4, 3.4) end
     throws = throws and up ~= nil
     local r = math.rad((up or 0) + rand(-1.5, 1.5))

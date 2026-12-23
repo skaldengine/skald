@@ -49,6 +49,8 @@ pub struct Input {
     pub afloat: f32,
     /// Setzt die Füße voreinander statt nebeneinander, 0..1
     pub narrow: f32,
+    /// Niemand sieht hin: ohne Stoff
+    pub bare: bool,
 }
 /// Linie, der ein freier Körper folgt, und was Skripte dazu drehen
 #[derive(Clone, Default)]

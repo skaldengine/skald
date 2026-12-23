@@ -153,7 +153,7 @@ A value outside its range is clamped, a value of a wrong type is an error that n
 | `net.on(name, f)` | Messages: `f(player, …)`, where `player` is `nil` if it came from the server. And the events below |
 | `net.rewind(p, f)` | Server: call `f` with all shared figures standing where player `p` saw them. Elsewhere it just calls `f` |
 | `net.after(seconds, f)` | Call `f` later, in game time. Returns a function that cancels it. Also works with `rollback` |
-| `net.add_bot(name)` | Server: a player without a person, moved by your script. Returns the player, or `nil` if the game is full. Their `bot` is true, and `join` comes as for everybody |
+| `net.add_bot(name)` | Server: a player without a person, moved by your script. Returns the player, or `nil` if the game is full. Their `bot` is true, and `join` comes as for everybody. Bots take the last places, people the first |
 | `net.kick(p, text)` | Server: remove a player, also a bot |
 | `net.stats()` | Ping, loss, kB per second, corrections, delay |
 
@@ -241,7 +241,7 @@ If the program of the host ends, the game ends for the others with the event `cl
 
 | | |
 |---|---|
-| `skald host` | Server without graphics. `--scene`, `--port`, `--players`, `--name`, `--password`, `--tokens`, `--directory`, `--local` (only this computer) |
+| `skald host` | Server without graphics: no pictures, no sound, no cloth, and `draw` is not called. `--scene`, `--port`, `--players`, `--name`, `--password`, `--tokens`, `--directory`, `--local` (only this computer) |
 | `skald play --join <address>`, `--host` | Also with `skald dev`. `--name` sets the name of the player |
 | `skald directory` | The list of open games |
 | `skald net sim` | Server and clients in one process over a simulated line, faster than real time: `--players`, `--loss` (%), `--delay` (ms there and back), `--jitter` (ms), `--reorder` (%), `--duplicate` (%), `--limit` (kB/s), `--bot`, `--seconds`, `--scene` |

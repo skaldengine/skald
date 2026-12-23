@@ -104,12 +104,12 @@ impl Net {
     }
     /// Einen Mitspieler, den das Skript lenkt, auf den nächsten freien Platz setzen
     pub fn add_bot(&mut self, name: &str) -> Option<usize> {
+        // Von hinten, Menschen kommen von vorn
+        let mut free = (0..self.players.len()).rev().filter(|k| self.players[*k].is_none());
         let k = match &mut self.role {
-            Role::Serve(s) => s.door.sit(name)?,
-            Role::Alone => self.players.iter().position(Option::is_none)?,
+            Role::Serve(s) => free.find(|k| s.door.sit_at(*k, name))?,
             Role::Follow(_) => return None,
-            // Von hinten, Menschen kommen von vorn
-            Role::Roll(_) => self.players.iter().rposition(Option::is_none)?,
+            _ => free.next()?,
         };
         self.players[k] = Some(Player { bot: true, ..Player::new(name) });
         self.deeds.push(Deed::Join(k));

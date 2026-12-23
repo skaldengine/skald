@@ -216,6 +216,7 @@ impl Net {
     /// Beginn eines Bildes, nach `World::begin`
     pub fn before(&mut self, w: &mut World) {
         self.clock();
+        w.blind = self.me.is_none() && matches!(self.role, Role::Serve(_));
         self.bury(w);
         self.parted.clear();
         self.players.iter_mut().flatten().for_each(|p| (p.fresh, p.spent) = (0, 0));

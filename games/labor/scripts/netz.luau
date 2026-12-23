@@ -89,7 +89,9 @@ local function fly(dt)
         k.t += dt
         local gone = k.t > 7 or not k.e.alive
         if not gone then
-            local at, v = k.e.pos, vector.magnitude(k.e.vel)
+            local at = k.e.pos
+            local v = if k.at and dt > 0 then dist(at, k.at) / dt else gehen.SPEED
+            k.at = at
             for side, goal in goals do
                 if side ~= k.team and dist(flat(at), flat(goal)) < 0.95 and math.abs(at.y - goal.y) < 0.7 then
                     point(k, side)

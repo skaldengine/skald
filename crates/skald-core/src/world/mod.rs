@@ -142,6 +142,8 @@ pub struct World {
     pub births: Option<Vec<(u32, Box<crate::scene::EntityDesc>)>>,
     /// Nur in einer Runde, die zurückspulen kann: womit sie begann
     pub base: Option<Box<Base>>,
+    /// Ein Server ohne Bild: Niemand sieht hier hin, alles genügt grob
+    pub blind: bool,
 }
 
 impl World {

@@ -18,6 +18,10 @@ impl Script {
         for e in events {
             self.dispatch.call::<()>(self.describe(e)?)?;
         }
+        if w.borrow().blind {
+            // Ein Server ohne Bild zeichnet nichts
+            return Ok(());
+        }
         if let Some(d) = &self.draw {
             d.call::<()>(())?;
         }

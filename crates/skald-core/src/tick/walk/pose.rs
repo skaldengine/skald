@@ -12,7 +12,7 @@ pub(super) const FINE: f32 = 45.0;
 impl World {
     /// `near`: es liegen feste Körper in Reichweite. `real`: wirkliche Geschwindigkeit
     pub(crate) fn pose(&mut self, i: usize, near: bool, real: Vec3, look: Option<Vec3>, wind: Vec3) {
-        let (dt, eye) = (self.dt, self.eye(self.entities[i].pos));
+        let (dt, eye, bare) = (self.dt, self.eye(self.entities[i].pos), self.blind);
         let Self { entities, phys, height, .. } = self;
         let e = &mut entities[i];
         let (pos, s) = (e.pos, e.scale.x);
@@ -79,6 +79,7 @@ impl World {
             go: Go { want: c.want, accel: c.desc.accel, face: c.heading.take() },
             narrow: c.travel.as_ref().map_or(0.0, |t| t.narrow),
             hold: c.marks.hands,
+            bare,
             ..Default::default()
         };
         let probe: Option<Probe> = if fine { Some(&probe) } else { None };

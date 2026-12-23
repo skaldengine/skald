@@ -1,13 +1,35 @@
 -- Wie sich eine Figur bewegt. Das läuft auf dem Server für alle und bei jedem Mitspieler für seine eigene Figur, dort
 -- auch mehrmals. Deshalb steht alles, was sich die Funktion merkt, in `e.net`.
 local net = require("skald/net")
-local M = { SPEED = 15, WAIT = 1.1 }
+local M = { SPEED = 16.5, WAIT = 1.1 }
 
 -- Wohin ein Fass fliegt: in der Richtung der Kamera, aber im Bogen
 function M.aim(dir)
     local up = clamp(math.deg(math.asin(clamp(dir.y, -1, 1))) * 1.1 + 58, 4, 76)
     local side = vector.normalize(v3(dir.x, 0, dir.z))
     return side * math.cos(math.rad(up)) + UP * math.sin(math.rad(up))
+end
+-- Höhe der Bahn nach `d` Metern bei `up` Grad. Die Luft bremst ein loses Ding um 15 % in der Sekunde
+local DRAG = 0.15
+local function height(up, d)
+    local vx, vy = M.SPEED * math.cos(math.rad(up)), M.SPEED * math.sin(math.rad(up))
+    local left = 1 - DRAG * d / vx
+    if left <= 0 then return -1e9 end
+    return (vy + 9.81 / DRAG) * (1 - left) / DRAG + 9.81 * math.log(left) / DRAG ^ 2
+end
+-- Neigung der Kamera, bei der ein Fass von `from` in der Schale `to` landet: die steilere der beiden Bahnen. Zu weit: nil
+function M.pitch(from, to)
+    local d, h = dist(flat(from), flat(to)), to.y - from.y
+    local low, high = 50, 86
+    while height(low, d) < h do
+        low += 1
+        if low > 70 then return nil end
+    end
+    for _ = 1, 20 do
+        local mid = (low + high) / 2
+        if height(mid, d) > h then low = mid else high = mid end
+    end
+    return (low - 58) / 1.1
 end
 function M.hand(e) return e.pos + UP * 1.75 + dir_of(e.yaw) * 0.35 end
 

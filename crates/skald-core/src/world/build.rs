@@ -163,6 +163,7 @@ impl World {
             next: 1,
             births: None,
             base: None,
+            blind: false,
             scene,
         })
     }

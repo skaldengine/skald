@@ -27,10 +27,12 @@ return function()
         pass(`{won} won, {seen} kegs in the fire, corrections {net.stats().corrections}`)
     end
     if time.now > 140 then fail(`only {seen} kegs hit in 140 s, winner {won}, gate opened {opened}`) end
-    -- Einer geht zuerst zum Tor und macht es auf
+    -- Einer geht zuerst zum Tor und macht es auf. Menschen haben die ersten Nummern
     if net.me.id == 1 and not opened then
-        local to = flat(-e.pos)
-        if vector.magnitude(to) < 4.6 then
+        -- Neben dem Tor stehen Kisten, also erst in die Mitte des Hofs und dann geradeaus
+        local mid = v3(if e.pos.x < 0 then -8 else 8, 0, 0)
+        local to = flat((if math.abs(e.pos.z) > 1 then mid else v3()) - e.pos)
+        if vector.magnitude(flat(e.pos)) < 4.6 then
             asked = not asked
             return { use = asked }
         end
@@ -39,19 +41,15 @@ return function()
         return r
     end
     local goal = world:find(if e.net.team == "blue" then "fire_green" else "fire_blue").pos + UP * 2.05
-    local from = gehen.hand(e)
-    local d, h, v2 = dist(flat(from), flat(goal)), goal.y - from.y, gehen.SPEED ^ 2
-    local root = v2 * v2 - 9.81 * (9.81 * d * d + 2 * h * v2)
+    local want = gehen.pitch(gehen.hand(e), goal)
     local yaw = yaw_to(e.pos, goal)
-    if root < 0 or d > 21 then
+    if not want then
         local r = look(yaw, 8)
         r.y = 1
         return r
     end
-    local up = math.deg(math.atan((v2 + math.sqrt(root)) / (9.81 * d)))
     local dir = vector.normalize(cam.target - cam.pos)
     local now = math.deg(math.asin(dir.y))
-    local want = (up - 58) / 1.1
     local off = wrap(yaw_to(v3(), dir) - yaw)
     local r = { look_x = clamp(off, -9, 9), look_y = clamp(now - want, -6, 6) }
     r.attack = math.abs(off) < 1 and math.abs(now - want) < 1 and math.floor(time.now * 4) % 2 == 0

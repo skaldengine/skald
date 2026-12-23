@@ -130,10 +130,11 @@ impl Net {
                 self.deeds.retain(|d| !matches!(d, Deed::Join(0)));
             }
         }
-        // Wer vom Skript gelenkt wird, behält seinen Platz
-        for (k, p) in self.players.iter().enumerate().filter_map(|(k, p)| Some((k, p.as_ref()?))) {
-            if p.bot && !door.sit_at(k, &p.name) {
-                bail!("net.host: with {} bots there is no room for {players} players", k);
+        // Wer vom Skript gelenkt wird, behält seinen Platz, wenn es ihn noch gibt
+        for (k, p) in self.players.iter_mut().enumerate() {
+            if let Some(p) = p.take_if(|p| p.bot && !door.sit_at(k, &p.name)) {
+                self.deeds.push(Deed::Leave(k, "made room".into(), p.serial));
+                self.parted.push((k, p));
             }
         }
         self.role = Role::Serve(Box::new(Serve::new(door, line)));

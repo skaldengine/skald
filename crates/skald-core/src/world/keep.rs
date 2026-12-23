@@ -71,7 +71,11 @@ impl World {
     }
     /// Von hier wird gemessen, was fern genug ist, um es grob zu rechnen. In einer Runde ist nichts fern
     pub(crate) fn eye(&self, p: glam::Vec3) -> glam::Vec3 {
-        if self.base.is_some() { p } else { self.cam.pos }
+        match &self.base {
+            Some(_) => p,
+            None if self.blind => p + glam::Vec3::Y * 1e5,
+            None => self.cam.pos,
+        }
     }
     pub fn keep(&self) -> Kept {
         let mut runs: Vec<(u32, u32)> = vec![];
