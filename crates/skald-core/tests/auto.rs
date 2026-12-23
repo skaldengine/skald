@@ -83,7 +83,13 @@ fn a_replay_shows_what_was_and_puts_everything_back() {
         function show()
             here = cars[2].pos
             race.replay.play({ from = seen.t, who = "c2" })
-            race.replay.paused = true
+            race.replay.paused, began = true, time.now
+        end
+        -- Mitten in dem, was während der Wiederholung verging
+        function hole()
+            local at = world:replay_cars((began + ended) / 2)
+            world:replay_cars(nil)
+            return at - ended
         end
         function away() return vector.magnitude(cars[2].pos - seen.pos) end
         function faster() return math.abs(cars[2].car.kmh - seen.kmh) end
@@ -108,8 +114,10 @@ fn a_replay_shows_what_was_and_puts_everything_back() {
     run(&mut g, &a, 60);
     assert!(get(&mut g, "return away()") > 5.0, "it moves");
     assert_eq!(get(&mut g, "return total()"), total, "a replay counts no metres");
-    g.eval("race.replay.stop()").unwrap();
+    g.eval("race.replay.stop() ended = time.now").unwrap();
     assert!(get(&mut g, "return back()") < 0.01);
     run(&mut g, &a, 60);
     assert!(get(&mut g, "return total()") > total + 5.0, "the race goes on");
+    let hole = get(&mut g, "return hole()");
+    assert!((-0.01..0.05).contains(&hole), "a second replay skips what nobody recorded: {hole}");
 }
