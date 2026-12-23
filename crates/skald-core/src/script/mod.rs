@@ -1,6 +1,7 @@
 //! Luau-Schnittstelle: Was Skripte sehen und tun können. Jede Datei hier ist ein Thema (`cam` steht in `camera`,
 //! `fx` in `effects` …), die Liste darunter meldet sie alle an. Komplette Beschreibung in docs/en/scripting.md.
 mod access;
+mod beast;
 mod bot;
 mod camera;
 mod character;
@@ -13,14 +14,17 @@ mod events;
 mod files;
 mod game;
 mod input;
+mod motion;
 mod print;
 mod rewind;
 mod settings;
 mod sound;
 mod store;
 mod time;
+mod traverse;
 mod ui;
 mod vm;
+mod weather;
 mod world;
 
 pub use access::V3;
@@ -28,6 +32,7 @@ pub use entity::Ent;
 pub use files::STD;
 pub use game::Game;
 pub use vm::{Script, compile};
+pub use weather::readings;
 
 use mlua::Lua;
 

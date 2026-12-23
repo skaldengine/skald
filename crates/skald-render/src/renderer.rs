@@ -90,6 +90,7 @@ impl Renderer {
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, &v.water)?;
         self.hdr = swap.and_then(|s| s.hdr);
+        self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
         let wish = Wish { quality: self.quality, look: self.look, out };
         self.passes.fit(&self.gpu, v, &wish, self.n, swap.is_some())?;

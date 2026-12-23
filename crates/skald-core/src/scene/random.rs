@@ -2,7 +2,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Kleiner, überall gleicher Zufallsgenerator.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Rng(pub u64);
 impl Rng {
     pub fn next(&mut self) -> u64 {

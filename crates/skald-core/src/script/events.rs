@@ -53,9 +53,22 @@ impl Script {
                 t.set("key", key)?;
                 "setting"
             }
+            Event::Traverse { entity, what, value, speed } => {
+                (t.set("who", h(entity)?)?, t.set("what", what)?);
+                (t.set("value", value)?, t.set("speed", speed)?);
+                "traverse"
+            }
             Event::Zone { name, here } => {
                 (t.set("name", name)?, t.set("here", here)?);
                 "zone"
+            }
+            Event::Lightning { pos, distance, ground } => {
+                (t.set("pos", V3(pos))?, t.set("distance", distance)?, t.set("ground", ground)?);
+                "lightning"
+            }
+            Event::Thunder { pos, distance, volume } => {
+                (t.set("pos", V3(pos))?, t.set("distance", distance)?, t.set("volume", volume)?);
+                "thunder"
             }
         };
         Ok((kind, t))

@@ -1,6 +1,7 @@
 // Die Teile des Lichts an einem Bildpunkt: Sonne, eine Lampe, Indirektes, Spiegelung. Je ein Strahl.
 #pragma once
 #include "brdf.slang"
+#include "cloud_shade.slang"
 #include "common.slang"
 #include "ground_maps.slang"
 #include "math.slang"
@@ -52,7 +53,10 @@ float sun_ray(Frame* f, Lit s, uint2 px) {
     float r = sqrt(u.x) * f->sun_radius, k = 2 * PI * u.y;
     // Blätter sind von beiden Seiten beleuchtet: Der Strahl beginnt auf der Seite der Sonne
     float3 so = abs(s.mt.w - LEAF) < .02 && dot(s.ng, f->sun_dir) < 0 ? s.p - s.ng * (.004 + s.dist * .0012) : s.o;
-    return shadowed(f, so, normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k)), .0005, 300, 1) ? 0 : 1;
+    // Unter einem berechneten Himmel werfen auch ferne Berge Schatten
+    float far = (f->air->on & AIR_SKY) != 0 ? 7000 : 300;
+    float3 d = normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k));
+    return shadowed(f, so, d, .0005, far, 1) ? 0 : cloud_shade(f, s.p);
 }
 /// Lagerfeuer, Runen, Funkenschlag
 void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout float3 spec) {

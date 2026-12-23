@@ -1,0 +1,13 @@
+[[entity]]
+model = "hoehle_fluegelwesen"
+pos = [-19.5, 0.258, -27.5]
+rot = [219.685, 0, 0]
+scale = 15
+tags = ["waechter"]
+
+[[entity]]
+model = "hoehle_fluegelwesen"
+pos = [20, 0.604, -27]
+rot = [138.991, 0, 0]
+scale = 15
+tags = ["waechter"]

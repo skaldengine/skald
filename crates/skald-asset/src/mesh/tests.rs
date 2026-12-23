@@ -47,7 +47,7 @@ fn errors(m: &Mesh) -> Vec<f32> {
 /// Jeder Schnitt durch die Hierarchie muss die Fläche genau einmal und ohne Risse abdecken.
 #[test]
 fn every_lod_cut_is_watertight() {
-    let m = bumpy(160).cook(&[]).unwrap();
+    let m = bumpy(160).cook(&[], &[]).unwrap();
     let errs = errors(&m);
     let mut last = usize::MAX;
     for q in [0.0, 0.3, 0.6, 0.8, 0.95, 1.0] {
@@ -104,7 +104,7 @@ fn needles_keep_their_area() {
         m.indices.extend([n, n + 1, n + 3, n + 1, n + 2, n + 3, n + 2, n, n + 3]);
         m.tri_material.extend([0; 3]);
     }
-    let m = m.cook(&[]).unwrap();
+    let m = m.cook(&[], &[]).unwrap();
     let errs: Vec<f32> = errors(&m).into_iter().filter(|e| *e > 0.0).collect();
     let area = |e: f32| {
         cut(&m, e)
@@ -139,13 +139,13 @@ fn loose_blocks_fit_into_clusters() {
             m.tri_material.push(0);
         }
     }
-    let m = m.cook(&[]).unwrap();
+    let m = m.cook(&[], &[]).unwrap();
     assert!(m.clusters.iter().all(|c| c.verts() <= MAX_V && c.tris() <= MAX_T));
 }
 
 #[test]
 fn roundtrip() {
-    let m = bumpy(40).cook(&[]).unwrap();
+    let m = bumpy(40).cook(&[], &[]).unwrap();
     let p = std::env::temp_dir().join("skald_mesh_test.skm");
     m.save(&p).unwrap();
     let k = Mesh::load(&p).unwrap();

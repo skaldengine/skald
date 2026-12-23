@@ -1,4 +1,5 @@
 //! Prüft den Import an selbst gebauten Dateien.
+mod animal;
 mod colors;
 mod directions;
 mod figure;
@@ -17,7 +18,21 @@ use skald_asset::gltf::Doc;
 use std::path::Path;
 
 fn opts() -> Opts {
-    Opts { file: "test.glb".into(), name: None, scale: 1.0, turn: None, rigid: false, masks: false, split: false }
+    Opts {
+        file: "test.glb".into(),
+        name: None,
+        scale: 1.0,
+        turn: None,
+        rigid: false,
+        masks: false,
+        split: false,
+        motions: false,
+        library: None,
+        bones: None,
+        range: None,
+        round: false,
+        credit: None,
+    }
 }
 fn load(b: &[u8], o: &Opts) -> Result<Import> {
     convert(&Doc::parse(b, Path::new("."))?, "ding", o, None)

@@ -1,8 +1,11 @@
 //! `skald check`: alles prüfen, was ohne Grafikkarte geht.
 mod cutscenes;
 mod hooks;
+mod length;
 mod scenes;
 mod sounds;
+
+pub use length::long_files;
 
 use anyhow::Result;
 use skald_core::{assets::Assets, files, script::compile};

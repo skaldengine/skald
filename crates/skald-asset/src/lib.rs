@@ -3,6 +3,7 @@ mod color;
 pub mod gltf;
 pub mod make;
 pub mod mesh;
+pub mod motion;
 mod packed;
 pub mod texture;
 pub use mesh::*;

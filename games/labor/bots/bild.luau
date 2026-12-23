@@ -13,7 +13,8 @@ return function()
     if not store.talk and cam.pos.z < 29.5 and math.abs(warm - 6700) > 1 then
         fail("the mood of the cave does not end outside: " .. warm)
     end
-    if store.talk == 1 and world.mood_name == "bild_nacht" and world:env_here("grade").lut == "mondfilm" then night = true end
+    local dark = world.mood_name == "bild_nacht" and world:env_here("grade").lut == "mondfilm"
+    if store.talk == 1 and dark then night = true end
     if store.talk == 2 and world.mood_name == "" and math.abs(warm - 6700) < 1 then
         if cave and night then
             pass("cave, day and night had their moods")

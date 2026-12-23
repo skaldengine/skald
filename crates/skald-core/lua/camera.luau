@@ -1,5 +1,5 @@
 -- Verfolgerkamera mit Zielerfassung, Kollision und weichen Übergängen zu Kamerafahrten.
-local C = { yaw = 0, pitch = 12, dist = 4.2, height = 1.45, side = 0.35, fov = 52, blend = 1 }
+local C = { yaw = 0, pitch = 12, dist = 4.2, height = 1.45, side = 0.35, fov = 52, blend = 1, low = -25, high = 62 }
 C.pos, C.target = cam.pos, cam.target
 local from = nil
 
@@ -23,7 +23,7 @@ end
 -- e: Figur, lock: anvisiertes Ding oder nil
 function C.follow(e, lock, dt)
     C.yaw = C.yaw - input.look_x
-    C.pitch = clamp(C.pitch + input.look_y, -25, 62)
+    C.pitch = clamp(C.pitch + input.look_y, C.low, C.high)
     -- `smooth_pos` federt Treppenstufen ab
     local head = e.smooth_pos + UP * C.height * e.scale
     local want = C.dist

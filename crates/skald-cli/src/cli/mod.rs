@@ -33,8 +33,10 @@ enum Cmd {
         /// Name of the new game and its folder: a–z, digits, _ and -
         name: String,
     },
-    /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game
+    /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game, or motions (.bvh, .glb)
     Import(import::Opts),
+    /// List recorded motions, or draw them as a sheet
+    Motions(tools::motions::Opts),
     /// Play the game as players see it
     Play(Win),
     /// Develop: every saved file appears in the running game at once
@@ -64,6 +66,8 @@ enum Cmd {
         #[arg(long)]
         accept: bool,
     },
+    /// Edit the text of a scene thing by thing: list, get, set, add, move, delete, split, … Answers with JSON
+    Scene(tools::scene::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
     /// Look into the pack files (.skp) of a finished game
@@ -119,6 +123,7 @@ pub fn run() -> Result<()> {
     match c.cmd {
         Cmd::New { name } => new::create(&root, &name),
         Cmd::Import(o) => import::run(&root, game, &o),
+        Cmd::Motions(o) => tools::motions::run(&root, game, &o),
         Cmd::Play(w) => open(&root, game, validate, w, false),
         Cmd::Dev { win, headless: false } => open(&root, game, validate, win, true),
         Cmd::Dev { win, .. } => {
@@ -131,6 +136,10 @@ pub fn run() -> Result<()> {
         Cmd::Compare { name, accept } => {
             let good = tools::compare(&root, game, accept, name.as_deref(), validate)?;
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
+            Ok(())
+        }
+        Cmd::Scene(o) => {
+            println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
             Ok(())
         }
         Cmd::Build(o) => tools::build(&root, game, o),
@@ -160,6 +169,7 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
 }
 fn check(root: &Path, game: &str) -> Result<()> {
     let e = tools::check(root, game)?;
+    tools::long_files(root, game)?.iter().for_each(|h| println!("{h}"));
     e.iter().for_each(|e| println!("{e}"));
     ensure!(e.is_empty(), "{} error{} found", e.len(), if e.len() == 1 { "" } else { "s" });
     println!("Everything is fine");

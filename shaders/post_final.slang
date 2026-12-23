@@ -2,6 +2,7 @@
 #pragma once
 #include "expose_apply.slang"
 #include "grade_table.slang"
+#include "lens.slang"
 #include "math.slang"
 #include "noise.slang"
 #include "post_types.slang"
@@ -24,6 +25,8 @@ void final(uint3 id: SV_DispatchThreadID) {
     Frame* f = pc.f;
     int2 px = int2(id.xy);
     float2 uv = (float2(px) + .5) / pc.size;
+    float2 rain = lens(f, uv, pc.size.x / pc.size.y);
+    if (any(rain != 0)) px = clamp(int2((uv + rain) * pc.size), int2(0), int2(pc.size) - 1);
     float ex = f->exposure * pc.expo[0];
     if (f->debug > 0) {
         RW[pc.dst][id.xy] = float4(sqrt(saturate(T2[pc.src].Load(int3(px, 0)).rgb)), 1);
@@ -50,8 +53,8 @@ void final(uint3 id: SV_DispatchThreadID) {
     if (look->aberration > 0) {
         // Rot und Blau werden zum Rand hin verschieden stark gebrochen
         float2 off = (uv - .5) * dot(uv - .5, uv - .5) * look->aberration * .012;
-        c.r = T2[pc.src].SampleLevel(S_LINEAR, uv + off, 0).r;
-        c.b = T2[pc.src].SampleLevel(S_LINEAR, uv - off, 0).b;
+        c.r = T2[pc.src].SampleLevel(S_LINEAR, uv + rain + off, 0).r;
+        c.b = T2[pc.src].SampleLevel(S_LINEAR, uv + rain - off, 0).b;
     }
     Develop* d = pc.dev;
     float3 glow = T2[pc.aux].SampleLevel(S_LINEAR, uv, 0).rgb;

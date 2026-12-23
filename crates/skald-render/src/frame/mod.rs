@@ -21,6 +21,7 @@ mod tracks;
 mod ui;
 mod upscale;
 mod water;
+mod weather;
 mod work;
 mod world;
 
@@ -49,6 +50,7 @@ pub struct Passes {
     upscale: upscale::Upscale,
     post: post::Post,
     pub water: water::Water,
+    pub weather: weather::Weather,
     ui: ui::Ui,
     world: world::World,
 }
@@ -73,6 +75,7 @@ impl Passes {
             upscale: upscale::Upscale::new(pl),
             post: post::Post::new(gpu, pl)?,
             water: water::Water::new(pl),
+            weather: weather::Weather::new(pl),
             ui: ui::Ui::new(pl),
             world: world::World::new(gpu)?,
         })
@@ -81,6 +84,7 @@ impl Passes {
     pub fn shift(&mut self, by: Vec3) {
         self.tracks.center += Vec2::new(by.x, by.z);
         self.water.shift(Vec2::new(by.x, by.z));
+        self.weather.shift(Vec2::new(by.x, by.z));
     }
 }
 
@@ -128,10 +132,13 @@ impl Renderer {
         let crowd = self.quality.particles;
         let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old, crowd };
         let p = &mut self.passes;
+        p.weather.fine = self.quality.weather;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
+            p.weather.before(cmd, &x);
             p.sky.record(cmd, &x);
             cmd.sampled(&[&p.sky.img, p.tracks.now(cur)]);
+            p.weather.ambient(cmd, &x);
         });
         self.trail_fresh = false;
         let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
@@ -140,15 +147,18 @@ impl Renderer {
             p.world.record(cmd, &self.res, &scene, self.n);
         });
         figures::settle(&mut self.res, &skins);
+        p.weather.shelter(cmd, &x);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
         p.lighting.record(cmd, &x, self.quality.gi, self.quality.sparse());
         p.denoise.record(cmd, &x, self.quality.denoise);
         p.fog.record(cmd, &x, &p.sky);
+        p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
+        p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog);
-        p.particles.record(cmd, &x, &p.water);
+        p.particles.record(cmd, &x, &p.water, &p.weather);
         p.upscale.record(cmd, &x);
         cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };

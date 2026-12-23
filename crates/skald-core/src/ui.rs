@@ -125,13 +125,13 @@ impl Ui {
     pub fn line(&mut self, a: [f32; 2], b: [f32; 2], thick: f32, color: [f32; 4]) {
         let (k, r) = (self.k, thick * 0.5);
         let (x, y) = (a[0].min(b[0]) - r, a[1].min(b[1]) - r);
-        let i = self.item([x, y, (a[0] - b[0]).abs() + thick, (a[1] - b[1]).abs() + thick], color, 4);
+        let i = self.item([x, y, (a[0] - b[0]).abs() + thick, (a[1] - b[1]).abs() + thick], color, 8);
         (i.radius, i.uv) = (r * k, [a[0] - x, a[1] - y, b[0] - x, b[1] - y].map(|v| v * k));
     }
     /// Rahmen, `thick` nach innen
     pub fn frame(&mut self, rect: [f32; 4], thick: f32, color: [f32; 4], radius: f32) {
         let k = self.k;
-        let i = self.item(rect, color, 5);
+        let i = self.item(rect, color, 9);
         (i.radius, i.param) = (radius * k, thick * k);
     }
     /// `y` ist die Grundlinie. Gibt die Breite zurück.

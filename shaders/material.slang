@@ -8,6 +8,7 @@
 #include "material_object.slang"
 #include "material_snow.slang"
 #include "material_wear.slang"
+#include "material_weather.slang"
 #include "material_wet.slang"
 
 /// Gegenstände, Figuren und Berge: alle Schritte in ihrer Reihenfolge
@@ -46,7 +47,10 @@ GOut shade(VOut v) {
     w.view /= w.dist;
     if (dot(ng, w.view) < 0) ng = -ng;
     // Blattkarten haben gemittelte Normalen, die nicht zur Drehrichtung passen müssen
-    if ((w.m.flags & M_TWO_SIDED) != 0 && dot(w.n, v.geo) < 0) w.n = -w.n;
+    bool fur = (w.m.flags & M_FUR) != 0;
+    if ((w.m.flags & M_TWO_SIDED) != 0 && !fur && dot(w.n, v.geo) < 0) w.n = -w.n;
+    // Haare leuchten wie die Haut, auf der sie liegen
+    if (fur) ng = w.n;
     w.bias = exp2(f->mip_bias);
     w.wx = v.dwx * w.bias;
     w.wy = v.dwy * w.bias;
@@ -66,22 +70,25 @@ GOut shade(VOut v) {
         foliage_far(w, v);
     else
         object(w, v);
+    if (w.i->wet.x >= 1) wet_body(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
+    weathered(w, v);
     // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(w.s.n, w.view);
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
+    if (fur) w.special = HAIR * 4;
     if (w.sparkle > 0) w.sparkle *= smoothstep(16, 2, w.dist);
 
     GOut o;
     o.albedo = float4(f->debug == 7 ? v.color.rgb : saturate(w.s.base), saturate(w.s.ao));
     o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(ng) * .5 + .5);
-    // Sonderform: 0 normal, .25 Stoff, .5–1 Glitzern
+    // Sonderform: 0 normal, .0625 Haar, .25 Stoff, .5–1 Glitzern
     o.material = float4(clamp(w.s.rough, .035, 1), saturate(w.s.metal), saturate(w.sss),
         w.sparkle > 0 ? .5 + .5 * saturate(w.sparkle) : w.special * .25);
     float2 ndc = v.pixel * f->res_inv * 2 - 1;
     float4 pc0 = mul(f->vp_prev, float4(v.world + v.shift, 1));
     o.motion = (pc0.xy / pc0.w - (ndc - f->jitter * 2 * f->res_inv)) * .5;
-    o.emissive = float4(w.emissive, 0);
+    o.emissive = float4(fur ? normalize(v.tangent.xyz) * .5 + .5 : w.emissive, 0);
     return o;
 }

@@ -4,7 +4,7 @@ Everything in a game folder is TOML, except scripts. Every key has a default, so
 
 Units are metres, seconds and degrees. y points up, forward is −z, right is +x. Colours are linear RGB and may exceed 1.
 
-Animation clips and cutscenes have their own pages: [Animation](animation.md), [Cutscenes](cutscenes.md).
+Animation clips, recorded motion and cutscenes have their own pages: [Animation](animation.md), [Recorded motion](motion.md), [Cutscenes](cutscenes.md).
 
 ## `game.toml`
 
@@ -38,7 +38,24 @@ Files that are missing in both places are named by `skald check`.
 
 A scene with ground of its own, a cave for instance, names it the same way: `height = "cave.hgt"`. `""` means flat ground at height 0.
 
-With [`load = "scene"`](#gametoml) a scene also names what only its script uses, above the first table: `preload = ["hero", "lantern", "cloth_red"]`. Each entry is a model, a character or a material. Without it, `world:spawn` reports what is missing, and `skald check` finds it before you do.
+With [`load = "scene"`](#gametoml) a scene also names what only its script uses, above the first table: `preload = ["hero", "lantern", "cloth_red"]`. Each entry is a model, a character, a [prefab](#prefab-a-group-of-things-as-one) or a material. Without it, `world:spawn` reports what is missing, and `skald check` finds it before you do.
+
+### A scene in several files
+
+A long scene is easier to work with in parts. Next to `scenes/<name>.toml` a folder `scenes/<name>/` may hold any number of further files, also in subfolders. All of them together are one scene:
+
+```
+scenes/gorge.toml              env, camera, script, height, preload, fire
+scenes/gorge/rocks.toml        things
+scenes/gorge/camp/tents.toml   things
+```
+
+- The main file comes first, then the folder in the order of the paths. A file in a folder is part of the scene, it needs no entry anywhere.
+- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[water]]`, `[[mist]]`, `[[zone]]`. Everything else belongs into the main file.
+- Names are unique in the whole scene. An error names the file and the line.
+- [`skald scene split`](cli.md#skald-scene) divides a long file for you. `skald check` gives a hint above 500 lines. The rows of a `[[place]]` do not count.
+
+Every thing may have two more keys that only bring order and change nothing in the world: `group = "camp/east"` is its folder in the scene tree, and things without a `name` of their own, like `[[light]]`, take one so that you can find them.
 
 ### `[env]`: light, weather, look
 
@@ -72,6 +89,10 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `snow_cover` | 0.6 | How much snow lies on things that do not set their own `snow` |
 | `meter`, `regions`, `grade`, `glare` | | Tables for automatic exposure, local exposure, colours and glare, see [Exposure, colour, lens](picture.md) |
 
+### `[sky]` and `[weather]`
+
+A sky calculated from the time of day, clouds, rain, snow, storms: see [Sky and weather](weather.md).
+
 ### `[camera]`
 
 The view at the start. After that the camera belongs to the script.
@@ -92,7 +113,7 @@ A box with values of its own for `[env]`, see [Moods](picture.md#moods).
 
 ### `[[entity]]`: a thing
 
-An entity needs at least one of `model`, `character`, `collider`, `light` or `fire`.
+An entity needs at least one of `model`, `character`, `collider`, `light`, `fire` or `ladder`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -116,6 +137,9 @@ An entity needs at least one of `model`, `character`, `collider`, `light` or `fi
 | `tags` | `[]` | Groups for `world:all(tag)` |
 | `light` | – | A light attached to the entity, `pos` relative to it |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
+| `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
+| `ladder` | – | `{ height, width, step, first }`, see [ladders](traversal.md#ladders) |
+| `rope` | – | `{ length, end, climb, radius }`, needs a `character` with `body`, see [ropes](traversal.md#ropes) |
 
 `collider = { shape = "box", size = [0.5, 0.4, 0.5], offset = [0, 0.4, 0] }`
 
@@ -141,6 +165,71 @@ Ground is the highest surface under the feet that a step can reach: the terrain 
 - Snow tracks and dust appear on the terrain only.
 
 `offset` moves the collider relative to the entity and defaults to `[0, 0, 0]`. Without an offset it is centred on the entity's origin.
+
+### `[[place]]`: many things, one line each
+
+For anything that stands around more than twice. The table says what the things have in common, with the keys of `[[entity]]`, and every row places one of them:
+
+```toml
+[[place]]
+model = "rock"
+collider = { shape = "mesh" }
+tags = ["rock"]
+rows = """
+-9.2 0 48.7  108
+-7.6 0 13.3  96 0 4 1.2
+ 3.1 0.4 20  12          # beside the bridge
+"""
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `rows` | `""` | One thing per line, values separated by spaces. `#` starts a comment. |
+| `columns` | `"x y z yaw pitch roll scale variation"` | What the values mean. `x y z` are required. A row may leave out values at its end. |
+
+Further columns are `model`, `scale_x`, `scale_y`, `scale_z`, `snow` and `glow`. With `model` one table holds different models: `columns = "model x y z yaw"` and `rock2 4 0 1 90`. What a row does not say comes from the table. `variation` is between 0 and 1, moves the colour a little and is 0.5 without it.
+
+A row has no name and no character, use `[[entity]]` for those. Rows read more than ten times faster than entities: a hundred thousand of them take 0.05 s, and as long again to place.
+
+### `[[prefab]]`: a group of things as one
+
+`prefabs/<name>.toml` holds things around its own origin, written exactly as in a scene: entities with lights, fires and colliders, `[[place]]`, `[[light]]`, `[[scatter]]`, `[[water]]`, `[[mist]]` and other prefabs.
+
+```toml
+# prefabs/camp.toml
+[[entity]]
+name = "tent"
+model = "tent"
+collider = { shape = "mesh" }
+[[entity]]
+name = "lamp"
+model = "lamp"
+pos = [2, 0, 1]
+light = { pos = [0, 1.4, 0], power = 8 }
+```
+
+```toml
+# in a scene
+[[prefab]]
+prefab = "camp"
+name = "east"
+pos = [12, 0, -4]
+rot = [90, 0, 0]
+set.lamp.light.power = 3
+without = ["tent"]
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `prefab` | required | File in `prefabs/` |
+| `name` | `""` | Name of this instance. Its things are then called `east/tent`, `east/lamp`. Without it they keep their names, which then need not be unique. |
+| `pos`, `rot` | 0 | As for an entity |
+| `scale` | 1.0 | One number, also scales lights' positions, water and scatter |
+| `ground` | false | Count `pos.y` from the terrain below the origin, for everything in it together |
+| `set.<thing>.<key>` | | Change a value of one thing in this instance only. Everything else follows the prefab. |
+| `without` | `[]` | Leave out these things |
+
+Things in nested prefabs are reached the same way: `set.house.set.oven.glow = 2`. Scripts place prefabs with [`world:spawn`](scripting.md#world). A prefab that only a script uses has to be listed under `preload`.
 
 ### `[[light]]`
 
@@ -313,9 +402,11 @@ snow = 0.0
 | `sss` | 0 | How far light enters the surface: snow, ice, skin, wax |
 | `sparkle` | 0 | Ice crystals that flash from single angles |
 | `snow` | 1 | How readily snow stays, 0 or less = never |
+| `evergreen` | false | Leaves that keep their colour in [autumn](weather.md#weather) |
 | `two_sided` | false | For thin sheets such as leaves and flags |
 | `cutout` | false | The alpha of the colour texture cuts out the shape, and light shines through: leaves, grass, ferns. `skald import` sets it. |
 | `cloth` | false | Soft sheen at grazing angles |
+| `fur` | false | Hair: highlights along the strands, light from behind, wind. See [Fur](beasts.md#fur). |
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
@@ -361,6 +452,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `model` | required | |
 | `anims` | `""` | `anims/<name>.toml` |
 | `idle` | `""` | Clip for the resting pose |
+| `moves` | – | `moves/<name>.toml`: walk and run with [recorded motion](motion.md#moves) instead of the built-in gait |
 | `scale` | 1 | |
 | `radius` | required | Radius of the collision capsule |
 | `height` | required | Height of the collision capsule |
@@ -372,7 +464,9 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `print` | `[0.15, 0.062, 0.05]` | Footprint in snow: length, width, depth. `[0, 0, 0]` means no footprints, for firm ground. |
 | `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius |
 | `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |
-| `hair` | `[]` | Bone chains that trail behind a creature by themselves |
+| `hair` | `[]` | Bone chains that trail behind a creature or an animal by themselves |
+
+`[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 
 `[weapon]`
 
@@ -387,7 +481,7 @@ The weapon becomes its own entity called `<entity name>_waffe`.
 
 ### Humanoid skeleton
 
-Without `body` the engine expects a human skeleton with these bone names:
+Without `body` and `[beast]` the engine expects a human skeleton with these bone names:
 
 `hips`, `spine`, `chest`, `neck`, `head`, and on both sides (`_l`, `_r`) `clav`, `arm`, `fore`, `hand`, `leg`, `shin`, `foot`. Optional are `fingers_l/r` and `toe_l/r`.
 

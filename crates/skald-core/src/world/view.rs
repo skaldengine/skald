@@ -9,9 +9,11 @@ impl World {
     pub fn view(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> View {
         let cam = self.shaken();
         let (lights, fires) = self.lights();
+        let (env, air) = self.air();
         View {
             cam,
-            env: self.env(),
+            env,
+            air,
             time: self.clock(),
             dt: self.dt.max(1e-4),
             fade: self.fade,

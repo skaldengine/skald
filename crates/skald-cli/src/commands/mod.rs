@@ -25,6 +25,7 @@ mod view;
 
 pub use args::{Arg, Kind};
 pub use help::help;
+pub use set::parse;
 
 use crate::{dev::Dev, session::Session};
 use anyhow::{Context, Result, bail};

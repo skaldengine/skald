@@ -32,10 +32,29 @@ pub enum Event {
     Setting {
         key: String,
     },
+    /// Klettern, springen, schwimmen: was beginnt oder geschah, dazu Höhe und Tempo
+    Traverse {
+        entity: u32,
+        what: &'static str,
+        value: f32,
+        speed: f32,
+    },
     /// Eine Zone ist jetzt da oder geht gerade
     Zone {
         name: String,
         here: bool,
+    },
+    /// Blitz: Ort am Boden, Entfernung zur Kamera, schlägt er ein?
+    Lightning {
+        pos: Vec3,
+        distance: f32,
+        ground: bool,
+    },
+    /// Sein Donner kommt jetzt bei der Kamera an
+    Thunder {
+        pos: Vec3,
+        distance: f32,
+        volume: f32,
     },
 }
 

@@ -1,8 +1,10 @@
 //! Arme: Schlüsselbein, Ellenbogen und Hand folgen dem Ziel der Pose, die zweite Hand greift mit an die Waffe.
 use super::{
     animator::{Animator, Frame},
-    math::{FWD, OrElse, slerp_dir, turn_to, two_bone},
+    math::{FWD, OrElse, mix, slerp_dir, turn_to, two_bone},
     pose::Pose,
+    rock::follow,
+    settle::{HAND, WRIST},
 };
 use glam::{Mat4, Quat, Vec3};
 use std::f32::consts::{PI, TAU};
@@ -20,12 +22,29 @@ impl Animator {
         let l = &f.rig.arm[k];
         let s = if k == 0 { -1.0 } else { 1.0 };
         let (target, blade) = self.hand_goal(f, pose, k, lead);
+        let d1 = f.rig.bind[l.c] - f.rig.bind[l.b];
+        let grip = f.i.hold.map(|h| h.hand[k]).filter(|g| g.w > 0.0).map(|g| (g, g.wrist(d1, s, f.u)));
+        let target = grip.map_or(target, |(g, (_, at))| target.lerp(at, g.w));
+        let firm = grip.map_or(0.0, |(g, _)| g.w);
+        let target = self.settle.ease(HAND + k, (Quat::IDENTITY, target), firm).1;
         let sh = self.raise_shoulder(f, k, target);
         let e = (pose.elbow[k] * s).to_radians();
-        let pole = f.ry * Quat::from_axis_angle(FWD, -e) * Vec3::new(s * 0.45, -0.75, 0.55);
-        let (el, wr) = two_bone(sh, target, l.la * f.i.scale, l.lb * f.i.scale, pole);
+        let mut pole = f.ry * Quat::from_axis_angle(FWD, -e) * Vec3::new(s * 0.45, -0.75, 0.55);
+        if let Some((g, _)) = grip {
+            // Ellenbogen nach unten, außen und weg von der Wand
+            // In einer Spalte ist hinter ihr auch Fels
+            let off = if f.i.hold.is_some_and(|h| h.walks) { 0.0 } else { 0.5 };
+            let bent = f.ry * Vec3::new(s * 0.55, -0.7, 0.0) + g.out * off;
+            pole = pole.lerp(bent, g.w);
+        }
+        let long = (l.la * f.i.scale, l.lb * f.i.scale);
+        let (el, wr) = two_bone(sh, target, long.0, long.1, pole);
+        let clear = f.i.hold.and_then(|h| h.rock[k]).and_then(|r| r.bend(sh, el, wr, f.ry * Vec3::X * s, 0.065 * f.u));
+        let pole =
+            f.ry * follow(&mut self.bent[k], f.ry.inverse() * (wr - sh), f.ry.inverse() * clear.unwrap_or(pole), f.dt);
+        let el =
+            if f.i.hold.is_some() || self.settle.busy() { two_bone(sh, target, long.0, long.1, pole).0 } else { el };
         let d0 = f.rig.bind[l.b] - f.rig.bind[l.a];
-        let d1 = f.rig.bind[l.c] - f.rig.bind[l.b];
         // Gelenkachse in Ruhe: Unterarm klappt nach vorne
         let hinge0 = d0.cross(FWD).normalize();
         let hinge = (el - sh).cross(wr - el).normalize_or_else(|| (el - sh).cross(-pole).normalize());
@@ -34,12 +53,18 @@ impl Animator {
         // Hand: Stab liegt quer in der Faust, Fingerknöchel in Verlängerung des Unterarms
         let knuckles = (wr - el).normalize_or(Vec3::NEG_Y);
         let rod = Quat::from_axis_angle(knuckles, pose.roll[k].to_radians()) * blade;
-        let hand = turn_to((rod, knuckles), (FWD, d1));
+        let mut hand = turn_to((rod, knuckles), (FWD, d1));
+        if let Some((g, (q, _))) = grip {
+            hand = hand.slerp(q, g.w);
+        }
+        let hand = self.settle.ease(WRIST + k, (hand, Vec3::ZERO), firm).0;
         self.global[l.a] = (upper, sh);
         self.global[l.b] = (twist(fore, hand, d1.normalize()), el);
         self.global[l.c] = (hand, wr);
         if let Some(fi) = l.end {
-            let curl = Quat::from_axis_angle(FWD, s * (pose.grip[k] - 0.35) * 1.2);
+            let bend = (pose.grip[k] - 0.35) * 1.2;
+            let bend = grip.map_or(bend, |(g, _)| mix(bend, g.bend.to_radians(), g.w));
+            let curl = Quat::from_axis_angle(FWD, s * bend);
             self.global[fi] = (hand * curl, wr + hand * f.off(fi, l.c));
         }
         // Griffmitte liegt in der Handfläche
@@ -93,7 +118,7 @@ fn twist(fore: Quat, hand: Quat, axis: Vec3) -> Quat {
     fore * Quat::from_axis_angle(axis, ang.clamp(-1.9, 1.9) * 0.5)
 }
 /// Lage der Waffe: x entlang des Stabs, z zu den Knöcheln
-fn held(rod: Vec3, knuckles: Vec3, palm: Vec3) -> Mat4 {
+pub(super) fn held(rod: Vec3, knuckles: Vec3, palm: Vec3) -> Mat4 {
     let x = rod.normalize();
     let z = (knuckles - x * knuckles.dot(x)).normalize_or_else(|| x.any_orthonormal_vector());
     Mat4::from_cols(x.extend(0.0), z.cross(x).extend(0.0), z.extend(0.0), palm.extend(1.0))

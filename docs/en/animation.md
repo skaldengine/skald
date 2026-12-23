@@ -4,6 +4,8 @@ A clip does not store bone rotations. It says where the hands, the feet, the hip
 
 Walking, running, foot placement, breathing, leaning, looking and hit reactions are procedural and need no clips. A character needs a resting pose and the movements that are special to it.
 
+Motion capture and animations from other programs are a second way, and both mix: [Recorded motion](motion.md).
+
 ## A clip file
 
 `anims/<name>.toml` holds any number of clips. A character names the file in `anims`.
@@ -25,6 +27,7 @@ event = [{ t = 0.24, name = "an" }, { t = 0.45, name = "aus" }, { t = 0.50, name
 | `base` | – | Start from the first pose of this clip. Without it, from the engine's neutral standing pose. |
 | `loop` | false | Repeat |
 | `upper` | false | Upper body only, the legs keep walking |
+| `mask` | – | Another part of the body: `arm_r`, `arms`, `head` and [others](motion.md#recordings-as-clips) |
 | `key` | required | Poses, times ascending |
 | `event` | `[]` | Markers: `t`, `name`, and an optional number `value` |
 
