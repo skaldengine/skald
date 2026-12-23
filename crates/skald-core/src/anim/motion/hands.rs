@@ -63,6 +63,16 @@ impl Animator {
         let rot = turn_to((rod, pos - elbow), (FWD, knuckles(f, 0)));
         self.reach_hand(f, map, 0, &Reach { pos, rot: Some(rot), w });
     }
+    /// Linke Hand an den Vorderschaft: `at` in den Achsen der Waffe, x entlang des Laufs
+    pub(super) fn grip_stock(&mut self, f: &Frame, map: &RigMap, at: Vec3, w: f32) {
+        let l = &f.rig.arm;
+        let (q, p) = self.global[l[1].c];
+        let gun = held(q * FWD, q * knuckles(f, 1), p + q * palm(f, 1));
+        let pos = gun.transform_point3(at * f.u);
+        let elbow = self.global[l[0].b].1;
+        let rot = turn_to((q * FWD, pos - elbow), (FWD, knuckles(f, 0)));
+        self.reach_hand(f, map, 0, &Reach { pos, rot: Some(rot), w });
+    }
     /// Waffen liegen in den Händen, wie auch immer die dorthin gekommen sind
     pub(super) fn hold_weapons(&mut self, f: &Frame) {
         for k in 0..2 {

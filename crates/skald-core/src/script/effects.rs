@@ -1,6 +1,6 @@
 //! `fx`: Teilchen, Quellen, Klingenspuren, Blitze, Ringe und Abdrücke im Schnee.
 use super::{R, access::with, entity::Ent, error::bad};
-use crate::fx::{BoltDesc, FxDesc, KINDS, RingDesc, TrailDesc};
+use crate::fx::{BoltDesc, FxDesc, KINDS, RingDesc, TracerDesc, TrailDesc};
 use glam::{Vec2, Vec3};
 use mlua::{Lua, LuaSerdeExt, Table, UserData, UserDataMethods, Value};
 use serde::Deserialize;
@@ -93,6 +93,11 @@ fn ribbons<M: UserDataMethods<FxU>>(m: &mut M) {
     m.add_method("bolt", |lua, _, t: Table| {
         let d: BoltDesc = lua.from_value(Value::Table(t))?;
         with(lua, |w| w.fx.bolt(d))
+    });
+    // Leuchtspur eines Geschosses
+    m.add_method("tracer", |lua, _, t: Table| {
+        let d: TracerDesc = lua.from_value(Value::Table(t))?;
+        with(lua, |w| w.fx.tracer(d))
     });
     // Leuchtender Ring am Boden, from == to: Warnkreis
     m.add_method("ring", |lua, _, t: Table| {

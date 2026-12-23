@@ -50,6 +50,8 @@ pub struct Motion {
     pub(super) spare: BonePose,
     pub(super) keyed: bool,
     pub(super) two: Off,
+    /// Wo die linke Hand eine Waffe mit Vorderschaft hält: Ort in deren Achsen, Stärke jetzt und Ziel
+    pub(super) stock: (Vec3, f32, f32),
     cut: Option<f32>,
     /// Platz der Figur im letzten Bild und wie weit die gezeigte daneben steht
     sim: Spot,
@@ -79,6 +81,7 @@ impl Motion {
             spare: BonePose::default(),
             keyed: false,
             two: Off::default(),
+            stock: (Vec3::ZERO, 0.0, 0.0),
             cut: None,
             sim: Spot::default(),
             drift: Spot::default(),
@@ -124,6 +127,10 @@ impl Motion {
             (None, Some(h)) => (h.goal, h.fade) = (0.0, fade),
             _ => {}
         }
+    }
+    /// Linke Hand an einen Ort der rechten Waffe legen, `None` nimmt sie wieder weg
+    pub fn grip(&mut self, at: Option<Vec3>) {
+        self.stock = (at.unwrap_or(self.stock.0), self.stock.1, if at.is_some() { 1.0 } else { 0.0 });
     }
     pub(super) fn holding(&mut self, k: usize, dt: f32) -> Option<Reach> {
         let h = self.hold[k].as_mut()?;

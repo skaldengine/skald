@@ -13,6 +13,8 @@ use glam::Vec3;
 impl World {
     /// Anfang eines Bildes: Zeit und Eingabe festlegen.
     pub fn begin(&mut self, i: Input) {
+        // Noch mit dem Blick des letzten Bildes
+        self.remember();
         self.last_down = self.input.down;
         self.input = i;
         self.desk.seized = false;
@@ -35,9 +37,6 @@ impl World {
         self.shake = (self.shake - real * 1.9).max(0.0);
         self.moods.step(real);
         self.step_sight(real);
-        for e in &mut self.entities {
-            e.prev = e.xform();
-        }
     }
 
     /// Bewegung, Animation, Physik und Treffer für ein Bild.
@@ -51,10 +50,12 @@ impl World {
         self.ropes(&chars, wind);
         self.move_bodies();
         self.follow();
+        self.hold_up();
         self.attacks(&chars);
         self.move_fx(wind);
         self.sense_ai();
         self.step_acoustics();
+        self.turn_reel(wind);
     }
     /// Figuren einer stehenden Welt: Wer neu ist oder versetzt wurde, nimmt seine Haltung ein. Dabei rührt sich niemand
     pub(crate) fn hold_still(&mut self) {
@@ -106,6 +107,10 @@ impl World {
             let b = self.blade(who);
             self.fx.sweep(id, b);
         }
+        self.step_fx(wind);
+    }
+    /// Was schon fliegt und leuchtet, einen Schritt weiter
+    pub(crate) fn step_fx(&mut self, wind: Vec3) {
         let (h, water, pools) = (self.height.as_deref(), &self.water, &self.pools);
         self.fx.step(self.dt, wind, &|x, z| h.map_or(0.0, |h| h.at(x, z)), &|x, z| {
             // Ohne bewegtes Wasser genügt die Karte

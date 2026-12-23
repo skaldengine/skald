@@ -74,13 +74,22 @@ impl Game {
         build(a, scene, SEED)
     }
     /// Mit einer Welt aus [`Self::world`] beginnen
-    pub fn with(a: &Assets, mut w: World, store: Map<String, Value>) -> Result<Self> {
+    pub fn with(a: &Assets, w: World, store: Map<String, Value>) -> Result<Self> {
+        Self::seeded(a, w, store, SEED)
+    }
+    fn seeded(a: &Assets, mut w: World, store: Map<String, Value>, seed: u64) -> Result<Self> {
         let scene = w.scene_name.clone();
         w.store = store.clone();
         let (world, script) = run(a, w)?;
-        let replay = Replay { scene: scene.clone(), store: store.clone(), ..fresh(a) };
+        let replay = Replay { seed, scene: scene.clone(), store: store.clone(), ..fresh(a) };
         let mark = Mark { frame: 0, scene, store, settings: replay.settings.clone() };
         Ok(Self { world, script, mark, replay, bot: None, next: None })
+    }
+    /// Eine Szene mit einem mitgelieferten Baustein statt ihres Skripts und eigenem Zufall, für `skald balance`
+    pub fn drill(a: &Assets, scene: &str, module: &str, store: Map<String, Value>, seed: u64) -> Result<Self> {
+        let mut w = build(a, scene, seed)?;
+        w.scene.script = Some(module.into());
+        Self::seeded(a, w, store, seed)
     }
     /// Eine Welt aus [`Self::world`] ohne ihr Skript: Es geschieht nichts von selbst. Für den Editor
     pub fn still(a: &Assets, w: World) -> Result<Self> {

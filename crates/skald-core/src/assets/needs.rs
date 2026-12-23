@@ -41,12 +41,12 @@ impl Assets {
     }
     /// Alle Modelle, die das Spiel irgendwo benutzt: Szenen, Figuren, Waffen, preload.
     pub fn all_models(&self) -> Result<BTreeSet<String>> {
-        let mut m: BTreeSet<String> = self.info.preload.iter().cloned().collect();
+        let mut m = self.unfold(self.info.preload.iter())?;
         for s in self.list("scenes", "toml") {
             let d = SceneDesc::load(self, &s)?;
             m.extend(d.models().cloned());
             // Figuren kommen unten dazu, Materialien sind keine Modelle
-            m.extend(d.preload.into_iter().filter(|n| self.cook.has_mesh(n)));
+            m.extend(self.unfold(d.preload.iter())?.into_iter().filter(|n| self.cook.has_mesh(n)));
         }
         for c in self.characters()? {
             m.extend(self.character(&c)?.models());
@@ -116,7 +116,8 @@ impl Assets {
         let mut models: BTreeSet<String> = d.models().cloned().collect();
         let mut used: BTreeSet<String> = d.descs().flat_map(|e| e.paint.values().cloned()).collect();
         let chars = self.characters()?;
-        for n in d.descs().filter_map(|e| e.character.as_ref()).chain(&d.preload).chain(&self.info.preload) {
+        let more = self.unfold(d.preload.iter().chain(&self.info.preload))?;
+        for n in d.descs().filter_map(|e| e.character.as_ref()).chain(&more) {
             if chars.contains(n) {
                 models.extend(self.character(n)?.models());
             } else if self.cook.has_mesh(n) {

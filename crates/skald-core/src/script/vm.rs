@@ -43,6 +43,7 @@ impl Script {
     fn build(a: &Assets, w: &Shared, file: &str) -> R<Self> {
         let src = match a.text(file) {
             // Eine Zone braucht kein eigenes Skript, auch wenn man sie einzeln ansieht
+            Err(_) if file.starts_with("skald/") => format!("require(\"{file}\")"),
             Err(_) if SceneDesc::is_zone(a, &w.borrow().scene_name) => String::new(),
             t => t.map_err(err)?,
         };

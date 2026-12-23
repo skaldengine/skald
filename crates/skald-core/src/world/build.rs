@@ -123,6 +123,7 @@ impl World {
             acoustics: scene.sound.space.then(|| Box::new(Acoustics::new(&scene.sound, book.surfaces.clone()))),
             book,
             tape: None,
+            reel: None,
             stamps: vec![],
             water: Arc::new(WaterSet::new(&scene.water)),
             pools: Default::default(),

@@ -4,7 +4,7 @@ use super::{
         animator::{Animator, Frame, Ground, Input},
         clip::Clip,
         legs::Foot,
-        math::damp,
+        math::{damp, smooth},
         torso::reach,
         tread::Probe,
     },
@@ -193,6 +193,11 @@ impl Animator {
         }
         if m.two.x.x > 0.01 {
             self.grip_both(f, &m.map, m.two.x.x);
+        }
+        let (at, w, goal) = m.stock;
+        m.stock.1 = w + (goal - w).clamp(-dt / 0.14, dt / 0.14);
+        if m.stock.1 > 0.0 {
+            self.grip_stock(f, &m.map, at, smooth(m.stock.1));
         }
         let goals = m.base.as_ref().map_or(vec![], |b| b.goals().to_vec());
         for (limb, r) in goals {

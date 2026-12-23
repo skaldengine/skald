@@ -62,6 +62,8 @@ enum Cmd {
         /// Only this bot
         bot: Option<String>,
     },
+    /// Let bots fight each other and count who wins with what, no graphics card needed
+    Balance(tools::balance::Opts),
     /// Compare the fixed views in pictures.toml with the stored pictures
     Compare {
         /// Only this picture
@@ -165,6 +167,7 @@ pub fn run() -> Result<()> {
         Cmd::Upscale(o) => upscale::run(&root, game, validate, &o),
         Cmd::Check => check(&root, game),
         Cmd::Test { bot } => test(&root, game, bot.as_deref()),
+        Cmd::Balance(o) => tools::balance::run(&root, game, &o),
         Cmd::Compare { name, accept } => {
             let good = tools::compare(&root, game, accept, name.as_deref(), validate)?;
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
@@ -224,5 +227,13 @@ fn test(root: &Path, game: &str, bot: Option<&str>) -> Result<()> {
     r.iter().for_each(|r| println!("{}", r.line()));
     let bad = r.iter().filter(|r| !r.ok).count();
     ensure!(bad == 0, "{bad} of {} bots failed", r.len());
+    if bot.is_none() {
+        let mut wrong = vec![];
+        for r in tools::balance::all(root, game)? {
+            println!("{}  balance/{} in {:.1} s", if r.wrong.is_empty() { "OK    " } else { "FAILED" }, r.name, r.secs);
+            wrong.extend(r.wrong);
+        }
+        ensure!(wrong.is_empty(), "Weapons are out of balance:\n  {}", wrong.join("\n  "));
+    }
     Ok(())
 }

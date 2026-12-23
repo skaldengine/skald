@@ -4,7 +4,7 @@ use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
 use skald_gpu::Swapchain;
-use skald_render::{Camera, Overlay};
+use skald_render::{Camera, I_HELD, I_UNSEEN, Overlay};
 use std::time::Duration;
 
 /// Andere Ansicht für eine Aufnahme, ohne die Kamera des Spiels anzufassen.
@@ -58,6 +58,7 @@ impl Engine {
         self.visit(eye)?;
         let q = &self.r.quality;
         self.game.world.borrow_mut().desk.fewer = [1.0 - q.plants, 1.0 - q.particles];
+        self.game.world.borrow_mut().reel_in();
         let w = self.game.world.borrow();
         let mut cam = w.cam;
         eye.turn(&mut cam);
@@ -77,6 +78,9 @@ impl Engine {
             // Freie Ansichten zeigen die Szene auch, wenn das Spiel gerade abgeblendet hat
             v.fade = 1.0;
             v.cam.roll = 0.0;
+            // Von außen gesehen hat die Figur einen Körper und nichts vor dem Auge
+            v.instances.retain(|i| i.flags & I_HELD == 0);
+            v.instances.iter_mut().for_each(|i| i.flags &= !I_UNSEEN);
             w.ui.hand_over(&mut v);
         }
         v.debug = eye.debug;
@@ -85,6 +89,7 @@ impl Engine {
             marks::draw(&w, &mut v, self.size);
         }
         drop(w);
+        self.game.world.borrow_mut().reel_out();
         let n = self.backlog.len().min(64);
         v.stamps.extend(self.backlog.drain(..n));
         if let Some(t) = &mut top {
@@ -122,9 +127,7 @@ impl Engine {
             }
             let mut w = self.game.world.borrow_mut();
             w.stamps.clear();
-            for e in &mut w.entities {
-                e.prev = e.xform();
-            }
+            w.remember();
         }
         self.game.world.borrow_mut().cut = old;
         self.capture()
@@ -141,7 +144,8 @@ impl Engine {
     /// Dinge, die im letzten Schritt des Spiels nicht stillstanden
     pub fn in_motion(&self) -> impl Iterator<Item = u32> + use<> {
         let w = self.game.world.borrow();
-        let on = w.entities.iter().filter(|e| e.char.is_none() && !e.prev.abs_diff_eq(e.xform(), 1e-6));
+        let on =
+            w.entities.iter().filter(|e| e.char.is_none() && e.held.is_none() && !e.prev.abs_diff_eq(e.xform(), 1e-6));
         on.map(|e| e.id).collect::<Vec<_>>().into_iter()
     }
     pub fn capture(&self) -> Result<Img> {

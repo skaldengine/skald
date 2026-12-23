@@ -49,6 +49,11 @@ pub enum Event {
         speed: f32,
         size: f32,
     },
+    /// Die Vorführung ist bei einer Bemerkung angekommen, "end" = vorbei
+    Tape {
+        name: String,
+        data: serde_json::Value,
+    },
     /// Eine Einstellung ist jetzt anders. Abschnitt oder leer: mehrere
     Setting {
         key: String,

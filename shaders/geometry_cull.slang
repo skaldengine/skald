@@ -113,6 +113,7 @@ void emit(uint2 v, uint tris, bool second, bool cut) {
 void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint2 w = pc.chunks[g.x];
     Instance* i = pc.f->instances + w.x;
+    if ((i->flags & I_UNSEEN) != 0) return;
     Mesh* m = pc.f->meshes + i->mesh;
     Chunk* k = m->chunks + w.y;
     if (t >= k->count) return;

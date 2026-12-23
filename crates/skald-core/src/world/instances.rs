@@ -2,12 +2,13 @@
 use super::{Entity, World};
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
-use skald_render::{I_LAMP, I_TERRAIN, I_WIND, Instance, MAX_INST};
+use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, MAX_INST};
 use std::collections::HashMap;
 
 impl World {
     pub(super) fn instances(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> Vec<Instance> {
         let mut out = vec![];
+        let gaze = self.any_held().then(|| self.gaze());
         for e in &self.entities {
             let Some(&m) = mesh.get(&e.model) else { continue };
             let thin = self.thinned(e);
@@ -27,6 +28,10 @@ impl World {
             }
             if thin.0 < 1.0 {
                 i.xform *= Mat4::from_scale(Vec3::splat(thin.0));
+            }
+            if let (Some(h), Some(g)) = (&e.held, &gaze) {
+                (i.xform, i.rt) = (self.drawn(h, g), false);
+                i.flags |= I_HELD;
             }
             self.tune(e, &mut i);
             out.push(i);
@@ -63,6 +68,7 @@ impl World {
     fn hidden(&self, e: &Entity) -> bool {
         !e.visible
             || e.dissolve >= 1.0
+            || e.held.as_ref().is_some_and(|h| self.veiled(h))
             || e.attach.as_ref().is_some_and(|a| self.get(a.parent).is_none_or(|p| !p.visible))
     }
     fn instance(&self, e: &Entity, mesh: u32, skinned: Option<u32>) -> Instance {
@@ -75,6 +81,9 @@ impl World {
         }
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.id = e.id;
+        if e.unseen {
+            i.flags |= I_UNSEEN;
+        }
         i.skinned = skinned;
         i.channels = e.channels;
         if e.light.as_ref().is_some_and(|l| l.kind == Kind::Mesh && l.strength() > 0.0) {

@@ -7,12 +7,14 @@ mod entity;
 mod event;
 mod instances;
 mod kind;
+mod lens;
 mod lights;
 mod mood;
 mod place;
 mod plot;
 mod query;
 mod seam;
+mod shoot;
 mod sight;
 mod spawn;
 mod speech;
@@ -25,8 +27,10 @@ pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
 pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
+pub use lens::Held;
 pub use mood::{Moods, merge};
 pub use seam::{Goto, Moved, Seam};
+pub use shoot::{Shot, Struck};
 pub use sight::Sight;
 pub use stance::Stance;
 pub use zone::Zone;
@@ -78,6 +82,8 @@ pub struct World {
     pub book: Arc<Book>,
     /// Der letzte Ton, wenn ein Test zuhört
     pub tape: Option<Box<Tape>>,
+    /// Die letzten Sekunden als Haltungen, `tape` im Skript
+    pub reel: Option<Box<crate::reel::Reel>>,
     pub stamps: Vec<Stamp>,
     pub water: Arc<WaterSet>,
     /// Gezeiten, Dünung und gerechnete Becken dazu
@@ -164,6 +170,12 @@ impl World {
     pub fn new_id(&mut self) -> u32 {
         self.next += 1;
         self.next - 1
+    }
+    pub(crate) fn next_id(&self) -> u32 {
+        self.next
+    }
+    pub(crate) fn set_next_id(&mut self, n: u32) {
+        self.next = n;
     }
     pub fn index(&self, id: u32) -> Option<usize> {
         self.entities.binary_search_by_key(&id, |e| e.id).ok()

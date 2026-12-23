@@ -12,6 +12,7 @@ pub mod face;
 pub mod fx;
 pub mod input;
 pub mod phys;
+pub mod reel;
 pub mod save;
 pub mod scene;
 pub mod script;

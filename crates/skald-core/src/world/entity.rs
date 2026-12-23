@@ -27,6 +27,10 @@ pub struct Entity {
     pub visible: bool,
     pub wind: bool,
     pub rt: bool,
+    /// Nur Schatten und Spiegelbild sind zu sehen
+    pub unseen: bool,
+    /// Vor dem Auge statt in der Welt
+    pub held: Option<super::Held>,
     /// Ab hier unsichtbar, 0 = nie
     pub far: f32,
     pub tags: Vec<String>,

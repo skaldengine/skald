@@ -4,12 +4,14 @@ mod bolt;
 mod particles;
 mod ribbon;
 mod ring;
+mod tracer;
 mod trail;
 
 pub use bolt::BoltDesc;
 pub use particles::{Emitter, FxDesc, KINDS};
 pub use ribbon::beam;
 pub use ring::RingDesc;
+pub use tracer::TracerDesc;
 pub use trail::TrailDesc;
 
 use crate::scene::Rng;
@@ -19,6 +21,7 @@ use particles::P;
 use ribbon::{Glow, Ribbon};
 use ring::Ring;
 use skald_render::RibbonVert;
+use tracer::Tracer;
 use trail::Trail;
 
 pub struct Fx {
@@ -26,12 +29,21 @@ pub struct Fx {
     trails: Vec<Trail>,
     bolts: Vec<Bolt>,
     rings: Vec<Ring>,
+    tracers: Vec<Tracer>,
     pub emitters: Vec<Emitter>,
     rng: Rng,
 }
 impl Default for Fx {
     fn default() -> Self {
-        Self { p: vec![], trails: vec![], bolts: vec![], rings: vec![], emitters: vec![], rng: Rng(99) }
+        Self {
+            p: vec![],
+            trails: vec![],
+            bolts: vec![],
+            rings: vec![],
+            tracers: vec![],
+            emitters: vec![],
+            rng: Rng(99),
+        }
     }
 }
 
@@ -42,6 +54,9 @@ impl Fx {
     pub fn bolt(&mut self, d: BoltDesc) {
         let seed = (self.rng.range(0.0, 1.0) * 1e9) as u64;
         self.bolts.push(Bolt::new(d, seed));
+    }
+    pub fn tracer(&mut self, d: TracerDesc) {
+        self.tracers.push(Tracer::new(d));
     }
     pub fn ring(&mut self, d: RingDesc, floor: Option<Vec3>) {
         self.rings.push(Ring::new(d, floor));
@@ -67,6 +82,7 @@ impl Fx {
         self.trails.retain_mut(|t| t.step(dt));
         self.bolts.retain_mut(|b| b.step(dt));
         self.rings.retain_mut(|r| r.step(dt));
+        self.tracers.retain_mut(|t| t.step(dt));
         self.emit(dt);
         self.p.retain_mut(|p| p.step(dt, wind, ground, see));
     }
@@ -89,6 +105,7 @@ impl Fx {
         self.trails.iter().for_each(|t| t.draw(&mut o));
         self.bolts.iter().for_each(|b| b.draw(&mut o, cam));
         self.rings.iter().for_each(|r| r.draw(&mut o, ground));
+        self.tracers.iter().for_each(|t| t.draw(&mut o.verts, cam));
         o.verts
     }
 }

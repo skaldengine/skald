@@ -1,4 +1,5 @@
 //! Werkzeuge ohne laufenden Dev-Modus: prüfen, testen, Bilder vergleichen, ausliefern, nachschlagen.
+pub mod balance;
 mod build;
 mod check;
 mod compare;

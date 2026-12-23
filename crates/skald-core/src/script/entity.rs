@@ -120,6 +120,7 @@ impl UserData for Ent {
         mind::fields(f);
         super::motion::fields(f);
         beast::fields(f);
+        super::held::fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_meta_method("__tostring", |lua, t, ()| {
@@ -154,6 +155,7 @@ impl UserData for Ent {
         super::motion::methods(m);
         traverse::methods(m);
         beast::methods(m);
+        super::held::methods(m);
     }
 }
 /// Etwas am Ding ändern. Gibt es das Ding nicht mehr, passiert nichts.

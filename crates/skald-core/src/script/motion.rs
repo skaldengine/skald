@@ -131,6 +131,13 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             Ok(())
         })
     });
+    // Linke Hand an den Vorderschaft der Waffe in der rechten, Ort in deren Achsen
+    m.add_method("grip", |lua, t, at: Option<V3>| {
+        edit(lua, t, |c| {
+            c.anim.motion().grip(at.map(|v| v.0));
+            Ok(())
+        })
+    });
     m.add_method("reach", |lua, t, (hand, to, o): (String, Option<V3>, Option<Table>)| {
         let k = match hand.as_str() {
             "hand_l" => 0,

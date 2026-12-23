@@ -7,6 +7,7 @@ mod game_info;
 mod height;
 mod needs;
 mod speech;
+mod tables;
 mod unsaved;
 mod upload;
 
