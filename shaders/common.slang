@@ -63,7 +63,8 @@ struct Instance {
     uint channels; // welche Lichtkanäle es beleuchten
     uint scars; // Schrammen je Seite: material_scars
     uint dirt; // Dreck (Wurzel der Farbe, Menge): material_dirt
-    uint pad[3];
+    float lift; // Figuren: So weit (m) steht ihr Raytracing-Netz höchstens vom gezeichneten ab
+    uint pad[2];
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
@@ -229,6 +230,8 @@ struct Frame {
     float level_min; // kleinere Gruppen wechseln auf einmal, Bildpunkte
     float2 level_px; // lod_px an beiden Orten
     float2 level_time; // Sekunden seit dem Anfang und bis zum Ende
+    uint lifts; // 1 = eine sichtbare Figur hat Instance.lift
+    uint pad_l;
 };
 /// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
 float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }

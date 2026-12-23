@@ -1,13 +1,11 @@
-//! Figuren verformen: für jede entscheiden, wie genau sie sein muss, und ihre Ecken berechnen.
-use super::{Ctx, Turn, eye::Eye};
-use crate::{
-    Instance,
-    res::{POOL, Resources},
-};
+//! Figuren verformen: ihre Ecken aus Knochen, Stoff und Formzielen berechnen.
+mod need;
+
+use super::Ctx;
+use crate::res::Resources;
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use glam::Vec3;
-use skald_asset::Mesh;
+pub use need::place;
 use skald_gpu::{Cmd, Pipe, Pipelines};
 use std::collections::BTreeMap;
 
@@ -21,6 +19,8 @@ pub struct Skin {
     pub build: bool,
     /// Kann im Bild sein. Sonst sind nur die Ecken für das Raytracing berechnet, zeichnen darf man sie nicht.
     pub seen: bool,
+    /// So weit (m) kann ihr Raytracing-Netz vom gezeichneten abstehen, 0 = nicht der Rede wert
+    pub lift: f32,
 }
 /// Nummer der Figur → ihr Platz in diesem Bild
 pub type Skins = BTreeMap<u32, Skin>;
@@ -193,106 +193,4 @@ pub fn settle(res: &mut Resources, skins: &Skins, more: bool) {
         }
         s.fresh = false;
     }
-}
-
-/// Was eine Figur braucht, bevor der gemeinsame Speicher verteilt ist
-struct Want {
-    s: u32,
-    error: [f32; 2],
-    seen: bool,
-    near: bool,
-    build: bool,
-}
-
-/// Für jede Figur entscheiden, wie viele Ecken und welches Raytracing-Netz dieses Bild braucht.
-/// Figuren in der Ferne kosten dadurch fast nichts, außerhalb des Bildes bewegt sich nur ihr Schatten.
-pub fn place(res: &mut Resources, things: &[Instance], eye: &Eye, turn: Turn, n: u64) -> Result<Skins> {
-    let mut all = wants(res, things, eye, n);
-    for w in &mut all {
-        let k = &mut res.skinned[w.s as usize];
-        k.level = match turn {
-            Turn::On if !k.fresh => k.level,
-            Turn::Start if !k.fresh => [k.level[1], w.error[1]],
-            _ => w.error,
-        };
-        w.error = k.level;
-    }
-    let out = share(res, &all);
-    for (s, p) in &out {
-        if p.near && res.skinned[*s as usize].near.is_none() {
-            let b = res.gpu.dynamic_blas(&res.skin_geo(res.skinned[*s as usize].mesh, false, 0))?;
-            res.skinned[*s as usize].near = Some(b);
-        }
-    }
-    Ok(out)
-}
-
-/// Alle Figuren, die nächste zuerst
-fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
-    let cam = eye.pos;
-    let mut fine = 0;
-    let mut who: Vec<_> =
-        things.iter().filter_map(|i| Some((i.skinned?, i.spot(cam)?, i.lod_bias, !i.body.is_empty()))).collect();
-    who.sort_by(|a, b| a.1.0.distance_squared(cam).total_cmp(&b.1.0.distance_squared(cam)));
-    let mut all = vec![];
-    for (s, (pos, scale), bias, free) in who {
-        let k = &res.skinned[s as usize];
-        let m = &res.meshes[k.mesh as usize];
-        let size = (m.radius + m.center.length()) * scale * 1.3;
-        let d = pos.distance(cam);
-        let seen = eye.frustum[..4].iter().all(|p| Vec3::from_slice(p).dot(pos) + p[3] > -size);
-        let near = d < 11.0 * scale.max(0.6) && fine < 6;
-        fine += near as usize;
-        // Kleinster Fehler, der von hier aus noch erlaubt ist: geometry.slang benutzt genau denselben Wert
-        let mid = if free { pos } else { pos + Vec3::Y * (cam.y - pos.y).clamp(0.0, m.max.y * scale) };
-        let error = (mid.distance(cam) - 0.35 * scale).max(0.15) / (scale * eye.lod_px * bias);
-        // Unsichtbares und Fernes wirft Schatten, die nicht in jedem Bild neu sein müssen
-        let every = if near {
-            1
-        } else if seen {
-            (d / 18.0) as u64 + 1
-        } else {
-            (d / 9.0) as u64 + 2
-        }
-        .min(12);
-        let build = k.fresh || !k.built[near as usize] || (n + s as u64) % every == 0;
-        all.push(Want { s, error: [error; 2], seen, near, build });
-    }
-    all
-}
-
-/// Den gemeinsamen Speicher für verformte Ecken verteilen.
-fn share(res: &Resources, all: &[Want]) -> Skins {
-    let limit = POOL * 32;
-    let verts = |w: &Want, more: f32| {
-        let m = &res.meshes[res.skinned[w.s as usize].mesh as usize];
-        let rt = m.rt_need[!w.near as usize];
-        (if w.seen { Mesh::need(&m.info, w.error[0].min(w.error[1]) * more).max(rt) } else { rt }).min(m.vertex_count)
-    };
-    // Stehen zu viele Figuren direkt vor der Kamera, werden alle gemeinsam etwas gröber
-    let total = |more: f32| all.iter().map(|w| (verts(w, more) as u64 * 32).next_multiple_of(256)).sum::<u64>();
-    let mut more = 1.0;
-    while more < 1e4 && total(more) > limit {
-        more *= 1.2;
-    }
-    let mut out = BTreeMap::new();
-    let mut at = 0u64;
-    for w in all {
-        let n = verts(w, more);
-        let full = at + n as u64 * 32 > limit;
-        if full {
-            log::warn!("too many characters at once: at most {} million vertices fit into memory", POOL / 1_000_000);
-        }
-        let skin = Skin {
-            at: if full { 0 } else { at },
-            count: n,
-            error: w.error.map(|e| e * more),
-            near: w.near,
-            build: w.build,
-            seen: w.seen,
-        };
-        out.insert(w.s, skin);
-        at = (at + n as u64 * 32).next_multiple_of(256);
-    }
-    out
 }

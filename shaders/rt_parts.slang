@@ -30,6 +30,7 @@ struct Lit {
     float3 p, v, n, ng;
     float3 nd; // Normale für gestreutes Licht: beim Auge die der Iris
     float3 o; // Startpunkt der Strahlen
+    float lift; // Figuren: so weit muss er mindestens weg sein
     float dist;
     float4 mt; // Rauheit, Metall, Streuung, Sonderform
     float a;
@@ -54,7 +55,13 @@ bool lit_at(Frame* f, uint2 px, out Lit s) {
     }
     s.a = max(s.mt.x * s.mt.x, .002);
     // Startpunkt anheben: das Raytracing-Netz ist gröber als das gezeichnete, und Spuren im Schnee kennt es nicht
-    s.o = s.p + s.ng * ((is_kind(s.mt.w, K_FUR) ? .009 : .0025) + s.dist * .0012);
+    // Ferne Figuren: Ihr Netz ist noch gröber und steht in einer etwas älteren Haltung. Ohne mehr Abstand träfe jeder
+    // zweite Strahl sie selbst, und sie wären voller dunkler Punkte
+    if (f->lifts != 0) {
+        uint n = TU[pc.vis].Load(int3(px, 0));
+        if (n > 0) s.lift = f->instances[thing_at(pc.visible, n)].lift;
+    }
+    s.o = s.p + s.ng * max((is_kind(s.mt.w, K_FUR) ? .009 : .0025) + s.dist * .0012, s.lift);
     if (s.ng.y > .3) s.o.y += trail(f, s.p.xz).x * 1.05;
     return true;
 }
@@ -150,7 +157,7 @@ void write_light(uint2 px, float4 diff, float3 spec, float sun) {
 bool write_flesh(Frame* f, Lit s, uint2 px, inout uint r) {
     bool hair = is_kind(s.mt.w, K_HAIR);
     if (!hair && !is_kind(s.mt.w, K_SKIN)) return false;
-    FaceRays q = face_rays(f, px, s.p, hair ? s.n : s.ng, s.mt, hair, pc.quality > 0, r);
+    FaceRays q = face_rays(f, px, s.p, hair ? s.n : s.ng, s.mt, hair, s.lift, pc.quality > 0, r);
     write_light(px, float4(q.diff, q.hit), q.lit, q.sun);
     return true;
 }

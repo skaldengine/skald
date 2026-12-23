@@ -70,7 +70,8 @@ pub fn table(
             face: i.skinned.and_then(|s| skinned[s as usize].face.as_ref()).map_or(0, |f| f.at),
             rays: 0,
             scars: i.scars,
-            pad: [0; 3],
+            lift: skin.map_or(0.0, |s| s.lift),
+            pad: [0; 2],
             dirt: dirt(i.dirt),
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };

@@ -42,6 +42,7 @@ Pictures go to `cache/calm`: `<path>.png` is the last frame, `<path>_ref.png` ho
 | `leaves` | The edges of leaves and needles stand still instead of being scattered anew in every frame |
 | `fade` | Levels of detail change at once instead of fading. The share should be negative |
 | `growth` | Leaves and blades double at once when the level of detail changes, instead of growing into it. The share should be negative |
+| `lift` | Rays from distant characters start right at their surface. The mesh for rays is coarser there and a few frames old, so they would hit it and the character would be full of dark dots. The share should be negative |
 | `noise` | Four rays per pixel instead of one: shadows, indirect light and reflections |
 | `resolution` | Drawn at full resolution |
 | `upscaler` | FSR instead of Skald's own |
