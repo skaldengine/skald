@@ -26,6 +26,7 @@ const OWN: &[Line] = &[
     ("emissive", "Glows in", "Light", Color),
     ("glow_mask", "Where it glows", "Light", Range(-1.0, 1.0, "")),
     ("sss", "Light enters the surface", "Light", Range(0.0, 1.0, "")),
+    ("pane", "Cloudy glass, daylight comes through", "Light", Range(0.0, 1.0, "")),
     ("sparkle", "Sparkling crystals", "Light", Range(0.0, 1.0, "")),
     ("wear", "Dirt and rubbed edges", "Age and weather", Range(0.0, 1.0, "")),
     ("moss", "Moss and lichen", "Age and weather", Range(0.0, 1.0, "")),
