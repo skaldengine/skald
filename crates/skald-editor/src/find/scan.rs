@@ -1,4 +1,5 @@
 //! Textdateien eines Spiels auflisten und Zeile für Zeile durchsuchen. Läuft auf einem eigenen Thread.
+use skald_core::files::Workspace;
 use std::{collections::HashMap, path::Path};
 
 /// Mehr Zeilen liest niemand
@@ -44,6 +45,10 @@ fn walk(dir: &Path, at: &str, out: &mut Vec<String>) {
     const ENDS: [&str; 4] = [".toml", ".luau", ".talk", ".slang"];
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let Ok(name) = e.file_name().into_string() else { continue };
+        // Bei einem Spiel, das für sich steht, liegen Cache und fertiger Bau im selben Ordner
+        if at.is_empty() && !Workspace::is_source(dir, &e.path()) {
+            continue;
+        }
         let path = if at.is_empty() { name.clone() } else { format!("{at}/{name}") };
         if e.path().is_dir() {
             if !SKIP.contains(&name.as_str()) && !name.starts_with('.') {
@@ -120,6 +125,18 @@ mod tests {
         assert_eq!(find(l, &q("Altar", true, true)), None);
         assert_eq!(find(l, &q("\"altar\"", false, false)), Some((22, 27)));
         assert_eq!(find("name = \"altar_2\"", &q("\"altar\"", false, false)), None);
+    }
+    #[test]
+    fn a_finished_game_beside_the_source_is_not_searched() {
+        let dir = std::env::temp_dir().join(format!("skald_find_{}", std::process::id()));
+        for f in ["scenes/a.toml", "scripts/dist/a.luau", "dist/Game/scenes/a.toml", "cache/x.toml", "models/m.toml"] {
+            let f = dir.join(f);
+            std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+            std::fs::write(f, "").unwrap();
+        }
+        let all = list(&dir);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(all, ["scenes/a.toml", "scripts/dist/a.luau"]);
     }
     #[test]
     fn a_long_line_is_cut_around_the_hit() {
