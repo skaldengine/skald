@@ -53,6 +53,9 @@ fn a_block_knows_how_far_it_is_seen() {
     let s = Soil::new(&[sort(60.0, true), sort(300.0, false), sort(90.0, false)]);
     assert_eq!(s.far(&[one(0), one(0)]), -60.0);
     assert_eq!(s.far(&[one(2), one(1), one(2)]), 300.0);
+    let all = |d| wider(2000.0, 0.5, d);
+    assert_eq!([all(300.0), all(700.0), all(1000.0), all(5000.0)], [1.0, 1.125, 1.25, 1.25]);
+    assert_eq!(wider(300.0, 1.0, 300.0), 1.0, "low plants keep their width");
     // Woher das kommt, weiß niemand: dann gilt keine Grenze
     assert!(Soil::default().far(&[one(1)]) > 1e9);
 }
