@@ -18,14 +18,25 @@ bool contact_covers(Frame* f, float2 xz, float size) {
     float2 d = abs(xz - f->cam.xz);
     return max(d.x, d.y) < size * .47;
 }
+/// Wie viel eine Karte dieser Kante hier zählt: Sie wandert mit der Kamera, deshalb läuft sie am Rand aus
+float contact_share(Frame* f, float2 xz, float size) {
+    float2 d = abs(xz - f->cam.xz);
+    return smoothstep(size * .47, size * .40, max(d.x, d.y));
+}
 /// Nur Höhe und Nähe, für die billige erste Frage. x = NO_GROUND: kein Boden bekannt
 float2 contact_height(Frame* f, float2 xz) {
     Contact* c = f->contact;
-    bool near = contact_covers(f, xz, c->size.x);
-    if (!near && !contact_covers(f, xz, c->size.y)) return float2(NO_GROUND, 0);
-    return T2[NonUniformResourceIndex(near ? c->height : c->far_height)]
-        .SampleLevel(S_REPEAT, xz / (near ? c->size.x : c->size.y), 0)
-        .xy;
+    float k = contact_share(f, xz, c->size.x);
+    float2 h = float2(NO_GROUND, 0);
+    if (k < 1) {
+        if (!contact_covers(f, xz, c->size.y)) return h;
+        h = T2[c->far_height].SampleLevel(S_REPEAT, xz / c->size.y, 0).xy;
+        if (k <= 0) return h;
+    }
+    float2 n = T2[c->height].SampleLevel(S_REPEAT, xz / c->size.x, 0).xy;
+    // Mit „kein Boden“ mischt sich nichts
+    if (k < 1 && min(h.x, n.x) <= NO_GROUND * .5) return k > .5 ? n : h;
+    return lerp(h, n, k);
 }
 /// Alles über den Boden an dieser Stelle. Nur dort fragen, wo contact_height etwas fand
 Foot contact_foot(Frame* f, float2 xz, float2 h) {

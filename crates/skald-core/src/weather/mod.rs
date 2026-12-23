@@ -121,6 +121,10 @@ impl Weather {
             self.change(&name, to, 20.0);
         }
     }
+    /// Nach einem Wechsel zwischen Szenen mit und ohne Wetter ziehen wenigstens die Schwaden weiter
+    pub fn go_on(&mut self, old: &Weather) {
+        self.drift = old.drift;
+    }
     fn step_mix(&mut self, dt: f32) {
         if self.mix < 1.0 {
             self.mix = (self.mix + dt / self.seconds.max(1e-3)).min(1.0);
@@ -139,6 +143,7 @@ impl World {
         if let Some(s) = &mut self.scene.sky {
             s.advance(dt);
         }
+        self.waft(dt);
         let Some(d) = self.scene.weather.clone() else { return };
         // Das Wetter braucht die Welt und die Welt das Wetter: so lange liegt es daneben
         let mut w = std::mem::take(&mut self.weather);
@@ -151,6 +156,14 @@ impl World {
         w.thunder(self, &d, dt);
         w.sounds(self, &d);
         self.weather = w;
+    }
+    /// Ohne Wetter treiben Nebel und Staub mit dem Wind aus `[env]`. Aufsummiert, damit nichts springt, wenn er sich
+    /// ändert
+    pub(crate) fn waft(&mut self, dt: f32) {
+        if self.scene.weather.is_none() {
+            let v = self.wind();
+            self.weather.drift += Vec2::new(v.x, v.z * 0.914) * dt;
+        }
     }
     /// Wind in m/s, wie ihn Stoff und Teilchen spüren
     pub fn wind(&self) -> Vec3 {

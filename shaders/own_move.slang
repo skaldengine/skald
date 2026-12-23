@@ -21,7 +21,12 @@ void own_corner(Frame* f, Instance* i, Mesh* m, Slab s, uint k, inout float3 w, 
     p.uv = q.uv;
     p.color = unpack_u8(q.color);
     w += own_push(f, o.nr, o.now, o.reach, p);
+    // Dasselbe im letzten Bild: Auch das Ding und das Auge standen woanders
     p.world = wp;
     p.time = f->time - f->dt;
+    p.eye = f->cam_prev;
+    p.view = normalize(p.eye - wp);
+    p.distance = length(p.eye - wp);
+    if (i->skinned == nullptr) p.at = float3(i->p0.w, i->p1.w, i->p2.w);
     wp += own_push(f, o.nr, o.before, o.reach, p);
 }

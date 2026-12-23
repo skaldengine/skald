@@ -3,7 +3,7 @@
 use super::{
     kinds::{Kind, part},
     list::{Entry, full, quoted},
-    words::keep,
+    words::{keep, keep_list},
 };
 use crate::{
     editor::Cx,
@@ -17,7 +17,6 @@ use crate::{
 };
 use egui::{Id, Ui};
 use skald_edit::{Info, Project, Value, json};
-use std::{collections::BTreeSet, sync::Mutex};
 
 pub const FIGURE: Kind = Kind {
     at: "sprites/",
@@ -37,8 +36,12 @@ pub const FIGURE: Kind = Kind {
 
 /// Eine Stelle an der Figur oder im Bild, in Punkten
 const SPOT: Hint = Maybe(&Step(0.25, ""), "[0, 0]");
-const RECT: Hint = Maybe(&Step(1.0, ""), "[0, 0, 16, 16]");
-const CELL: Hint = Maybe(&Step(1.0, ""), "[32, 32]");
+/// Ganze Punkte im Bild
+const RECT: Hint = Maybe(&Whole(&Step(1.0, ""), 0), "[0, 0, 16, 16]");
+const CELL: Hint = Maybe(&Whole(&Step(1.0, ""), 1), "[32, 32]");
+const NINE: Hint = Maybe(&Whole(&Step(1.0, ""), 0), "[4, 4, 4, 4]");
+/// Auch für Kacheln
+pub const RELIEF: Hint = Maybe(&Free, r#"{ "bevel": 3, "depth": 1, "detail": 0.5 }"#);
 const TURN: Hint = Maybe(&Curve(&["second", "degrees"], &[[0.0, 0.0], [0.5, 10.0]]), "[[0, 0], [0.5, 10]]");
 const MOVE: Hint = Maybe(&Points(&["second", "to the right", "up"]), "[[0, 0, 0]]");
 const GROW: Hint = Maybe(&Points(&["second", "width", "height"]), "[[0, 1, 1]]");
@@ -70,17 +73,9 @@ impl Names {
         n
     }
 }
-/// Eine Auswahl, die es nur einmal gibt und die bleibt. Leer steht vorn: nichts davon
+/// Eins davon. Leer steht vorn: keins
 fn one_of(all: &[String]) -> Hint {
-    static ALL: Mutex<BTreeSet<&'static [&'static str]>> = Mutex::new(BTreeSet::new());
-    let new: Vec<&'static str> = [""].into_iter().chain(all.iter().map(|t| keep(t))).collect();
-    let mut have = ALL.lock().unwrap();
-    if let Some(old) = have.get(&new[..]) {
-        return Choice(*old);
-    }
-    let new: &'static [&'static str] = new.leak();
-    have.insert(new);
-    Choice(new)
+    Choice(keep_list([""].into_iter().chain(all.iter().map(|t| keep(t))).collect()))
 }
 
 /// Die Felder aus der Anleitung um das ergänzen, was nur diese Datei weiß. `at`: Weg der Tabelle im Stück `i`
@@ -99,6 +94,8 @@ pub fn refine(p: &Project, i: &Info, at: &str, out: &mut Vec<Field>) {
             ("bone", "at" | "to") | ("part", "pin") | ("", "foot") => SPOT,
             ("part", "rect") => RECT,
             ("", "cell") => CELL,
+            ("", "nine") => NINE,
+            ("", "relief") => RELIEF,
             ("bone", "loose") => Range(0.0, 1.0, ""),
             ("part", "angle") => Range(-180.0, 180.0, "°"),
             ("reach", "bones") => Words,
@@ -246,11 +243,8 @@ mod tests {
         assert_eq!(find(&head, "head.at").hint, SPOT);
         let walk = of(&p, "motion", "walk");
         assert!(matches!(find(&walk, "walk.next").hint, Choice(c) if c.contains(&"slash") && !c.contains(&"head")));
-        assert_eq!(find(&walk, "walk.ease").hint, Choice(keep_all(&["smooth", "linear", "step"])));
-        assert_eq!(find(&of(&p, "reach", "arm_l"), "arm_l.bend").hint, Choice(keep_all(&["front", "back"])));
-    }
-    fn keep_all(all: &[&str]) -> &'static [&'static str] {
-        all.iter().map(|t| keep(t)).collect::<Vec<_>>().leak()
+        assert_eq!(find(&walk, "walk.ease").hint, Choice(&["smooth", "linear", "step"]));
+        assert_eq!(find(&of(&p, "reach", "arm_l"), "arm_l.bend").hint, Choice(&["front", "back"]));
     }
     #[test]
     fn every_bone_can_be_moved_in_a_motion() {

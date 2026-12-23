@@ -22,13 +22,15 @@ impl Drawn {
     }
     /// Sind nur Knochen oder Bewegungen anders, bleiben die Bilder, die schon auf der Karte liegen
     pub(super) fn keep_art(&self, old: &Self) {
-        let (a, b) = (&self.sheet.atlas, &old.sheet.atlas);
         if let Some(art) = old.art.get()
-            && (&a.color, &a.normal, &a.glow) == (&b.color, &b.normal, &b.glow)
+            && same(&self.sheet.atlas, &old.sheet.atlas)
         {
             let _ = self.art.set(art.clone());
         }
     }
+}
+fn same(a: &Atlas, b: &Atlas) -> bool {
+    (&a.color, &a.normal, &a.glow) == (&b.color, &b.normal, &b.glow)
 }
 /// Ein Satz Kacheln, sonst wie [`Drawn`]
 pub struct Laid {
@@ -113,6 +115,29 @@ impl Shelf {
             !files.contains(&format!("sprites/{n}.toml")) && !d.sheet.files.iter().any(|f| files.contains(f))
         };
         self.all.lock().unwrap().retain(|n, d| other(n, d));
+    }
+    /// Sätze aus diesen Dateien neu lesen, auch wenn sich nur ihr Text im Editor geändert hat. Lässt sich einer nicht
+    /// lesen, bleibt er, wie er war. Dazu: Karten müssen neu gelegt werden
+    pub fn retile(&self, files: &BTreeSet<String>) -> (bool, Result<()>) {
+        let mut sets = self.sets.lock().unwrap();
+        // Wer beim letzten Mal nicht zu lesen war, ist es jetzt vielleicht
+        let name = |f: &String| f.strip_prefix("tiles/").and_then(|f| f.strip_suffix(".toml")).map(String::from);
+        let (mut new, mut bad) = (files.iter().filter_map(name).any(|n| !sets.contains_key(&n)), Ok(()));
+        for (n, old) in sets.iter_mut().filter(|(n, _)| files.contains(&format!("tiles/{n}.toml"))) {
+            match TileSet::load(n, |f| self.read(f)) {
+                Ok(s) => {
+                    let d = self.wrap(Arc::new(s));
+                    if let Some(art) = old.art.get()
+                        && same(&d.set.atlas, &old.set.atlas)
+                    {
+                        let _ = d.art.set(art.clone());
+                    }
+                    (*old, new) = (d, true);
+                }
+                Err(e) => bad = bad.and(Err(e)),
+            }
+        }
+        (new, bad)
     }
     /// Vergessen, was sich auf der Platte geändert hat. Zurück kommen die Namen
     pub fn refresh(&self) -> Vec<String> {

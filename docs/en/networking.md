@@ -11,6 +11,42 @@ There are two models. Scripts look the same in both.
 | `server` | One program decides, the others send their input. Your own figure answers at once and is corrected if the server disagrees, everything else is shown a moment late but smooth. | Up to 64 players, large worlds, competitive games |
 | `rollback` | Everyone computes everything. Missing input is guessed, and if a guess was wrong the last moments are computed again. | 2 to 8 players: fighting, racing, co-op |
 
+## Two of you in five minutes
+
+```sh
+skald new mygame --kind arena
+cd mygame
+skald play
+```
+
+*Play* begins a match with five bots. That is already the whole game: with other people nothing else runs, they only take the places of the bots.
+
+**On two computers in the same network**
+
+1. Both need the same files. Copy the folder `mygame` to the other computer, or build the game with `skald build` and copy that. Whoever has other files is shown as *another version* and cannot come in.
+2. One chooses *Host a game*. The match begins. Windows asks once whether Skald may be reached from the network: allow it for private networks. The pause menu shows the address, for example `192.168.1.20`.
+3. The other one chooses *Join a game*. The match of the first one is in the list. If it is not, *Type an address* always works.
+
+**Without a menu**, for example from a terminal on both sides: `skald play --host`, and `skald play --join 192.168.1.20`.
+
+**Over the internet** somebody has to be reachable from outside: forward the UDP port 7461 in the router of the host, or run `skald host` on a rented computer. For ordinary routers a [directory](#hosting-and-finding-games) brings both together without that.
+
+**At one screen** choose *Split screen* and press D-pad right on every gamepad that wants to play. Somebody with keys and mouse is always the first.
+
+**On your own**, to see how it feels over a bad line: `skald net sim --players 4 --loss 5 --delay 80` lets four clients and a server play in one program, `skald test` does the same with the bot in `bots/together.luau`.
+
+What to change first:
+
+| File | |
+|---|---|
+| `matches/clash.toml`, `matches/hold.toml` | Players per team, points, time, where they come from. More modes: [Matches](matches.md#modes) |
+| `weapons/*.toml` | Damage, rate, spread, recoil, magazine: [Weapons](weapons.md) |
+| `scenes/start/walls.toml` | The yard, on a grid of 4 m |
+| `scripts/title.luau` | The menu: `net.host`, `net.find`, `net.join`, and nothing else |
+| `net.toml` | How many may play. `with = ["match"]` shares the whole match |
+
+Your own things, a door, a flag, a message, are shared as the next section shows.
+
 ## Quick start
 
 ```toml
@@ -130,7 +166,7 @@ end)
 
 A [simulation](simulation.md) is computed by the server. Everybody else sees the same town or herd, a third of a second later, and what they build or order is a request to the server. Nothing has to be written for it, and `[share]` in the file of the simulation says how much may be sent and what they may ask for: [Several players](simulation.md#several-players). With `model = "rollback"` every program runs its own.
 
-In a [2D scene](2d.md) a sprite brings along its picture, the clip and its time, where it faces and how opaque it is, and a [figure of parts](2d.md#figures-of-parts-and-bones) also the motion on top and what a script did with `e:turn`, `e:reach` and `e:part`: up to six turned bones, four goals and any number of parts. `order`, `outline`, `values`, `flash` and `squash` are local. Bodies stand where the server has them. The own figure of a player in 2D is not ahead of the server, it answers after one ping: only characters are computed in advance. For a fast 2D game use `model = "rollback"`.
+In a [2D scene](2d.md) a sprite brings along its picture, the clip and its time, where it faces and how opaque it is, and a [figure of parts](2d.md#figures-of-parts-and-bones) also the motion on top and what a script did with `e:turn`, `e:reach` and `e:part`: up to six turned bones, four goals and any number of parts. `order`, `outline`, `values`, `flash` and `squash` are local. Bodies stand where the server has them. The own figure of a player answers at once if it has `body = { kind = "mover" }` and `net.move` moves it, see [Moving the own figure in 2D](#moving-the-own-figure-in-2d). For a fighting game, where two figures touch all the time, `model = "rollback"` is still the better choice.
 
 #### Nothing to find behind a wall
 
@@ -200,6 +236,7 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `net.player(e)` | Whose figure is this? |
 | `net.state` | Shared values from `[state]` |
 | `net.move(f)` | `f(figure, input, dt, player)` moves a player's figure, see below |
+| `net.keep(e, t)` | What a script remembers about the figure `e` in the table `t` is corrected together with it. Returns `t` |
 | `net.send(name, …)` | A client sends to the server, the server to everybody |
 | `net.send_as(p, name, …)` | The same from another player at this computer. Inside `net.move` a message always comes from the player whose figure moves |
 | `net.send_to(p, name, …)` | Server: only to this player, or to a list of players |
@@ -300,13 +337,38 @@ end)
 
 `net.move` is the one function that has to work without knowing everything. It gets the figure, the input of its player and the time, and it may read and change the figure: `vel`, `yaw`, `jump`, `play`, `root_scale`, `pos` and `e.net.<field>`. The client calls it at once, so the figure answers without delay. The server calls it with the same input and the same `dt` when it arrives and is always right. If the results differ, the client takes the state of the server, calls the function again for all input that is still on the way, and lets the picture glide over the difference.
 
-- Keep what the function needs to remember in `e.net` fields, for example `cooldown = "0..3 step 0.01"`. A local variable is not corrected.
+- Keep what the function needs to remember in `e.net` fields, for example `cooldown = "0..3 step 0.01"`. A local variable is not corrected. For a table there is `net.keep(figure, table)`: when the figure is corrected, the table gets back the numbers, texts and vectors it held at that input, also those in tables directly inside it. It is not sent, so the server and the player each have their own.
 - Sounds, particles and shaking in it are only carried out the first time.
 - `net.again` is true while old input is walked again, and `input.n` is the number of an input, the same both times. With them a script can note what it worked out the first time and take that instead of computing it again.
 - `input` is the same as the [global one](scripting.md#cam-input-time), but belongs to that player.
 - The figure may be a [car](cars.md): set `throttle`, `brake`, `steer` and `handbrake` of `e.car`, or let [`drive.pedals`](racing.md#with-a-server) do it. Both sides then drive it once for every input, along walls and barriers too. A contact with another car, a loose thing or a tree is decided by the server, and the picture glides over the difference. For races wheel to wheel take `rollback` and [`skald/race/online`](racing.md#over-the-network).
 - Climbing, riding and loose bodies are not computed ahead. The client shows them as the server sends them. [`skald/traverse`](traversal.md#several-players) takes the input of a player.
 - A client that claims more time than has passed is held back by the server.
+
+### Moving the own figure in 2D
+
+A figure with a [mover](2d.md#bodies) as its body goes once for every input of its player, on the server exactly as on the player's own computer. [`skald/platformer`](2d.md#skaldplatformer) and [`skald/topdown`](2d.md#skaldtopdown) fit in as they are:
+
+```lua
+local net = require("skald/net")
+local platformer = require("skald/platformer")
+local heroes = {}
+net.on("join", function(p)
+    p.figure = world:spawn({ sprite = { image = "hero" }, body = { kind = "mover", size = { 0.6, 1.2 } },
+        pos = v3(p.id, 2, 0), tags = { "player" } })
+end)
+net.move(function(e, input, dt)
+    if not heroes[e] then heroes[e] = net.keep(e, platformer.new(e, { speed = 6 })) end
+    heroes[e]:step(dt, platformer.input(input))
+end)
+```
+
+- On the server `heroes` has everybody, on a client only its own figure. The others are shown as the server sends them, with their clips and bones.
+- What the picture of the own figure does comes from `net.move` too: `play`, `flip`, `turn`, `reach`, `part`. A clip that only the server starts is shown as soon as it hears of it. Bones that only the server turns are not shown on the own figure. `alpha`, another picture, `scale` and `tint` come from the server.
+- Share what a figure can stand on and what moves: platforms, lifts and crates need an entry in `net.toml`. Then the player stands on them at the place where the server has them. Tiles and things that do not move need nothing.
+- A loose crate is moved by the server. The own figure stops at it, and one ping later it gives way.
+- A tile that a script changes with `map:set` is not sent. Share the reason, for example with a message, and let every program change it.
+- The camera follows the own figure with `canvas.follow = net.me.figure`, for example in `tick` when `net.me.figure` is a new one.
 
 ### Hits
 

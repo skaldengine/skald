@@ -8,7 +8,12 @@ local desk = require("desk") -- scripts/desk.luau
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 local T = data("wildlife")
 
-view.keys = { select = "select", order = "stop", drag = "drag", fast = "fast", left = "left", right = "right" }
+view.keys = {
+    select = "select", order = "stop", drag = "drag", fast = "fast", left = "turn_left", right = "turn_right",
+    near = "closer", far = "farther",
+}
+
+local function again() world:load("start") end
 
 -- The kind that is gone, nil while there are both
 local function gone()
@@ -46,11 +51,11 @@ game = phase.new({
             audio:play("lose")
         end,
         tick = function()
-            if input:pressed("use") then world:load("start") end
+            if input:pressed("use") then again() end
         end,
         draw = function(g)
             board.list({ { "Days", sim.day } }, { title = `The last {g.lost} is gone` })
-            board.note("Press use to begin again", 0.3)
+            board.press("use", "Begin again")
         end,
     },
 }, "live")
@@ -70,11 +75,18 @@ function start()
     board.banner("TITLE", 3, { small = `Hares eat grass, foxes eat hares. Keep both alive for {T.goal} days` })
 end
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
     view.tick(dt)
     if game.name ~= "over" then desk.tick() end
 end
 function draw()
-    if game.name ~= "over" then desk.draw() end
+    if game.name ~= "over" then
+        desk.draw()
+        board.keys({
+            { "move", "Move the view" }, { { "turn_left", "turn_right" }, "Turn it" },
+            { if input.pad then { "closer", "farther" } else "wheel", "Zoom" }, { "stop", "Put the tool away" },
+            { "hold", "Stop the clock" },
+        }, { at = "bottom", y = 936, secs = 24 })
+    end
     view.draw()
 end

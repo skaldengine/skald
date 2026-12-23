@@ -60,7 +60,7 @@ impl Net {
             });
             let (yaw, air, lean) = (s.yaw(), s.flag(F::Air).unwrap_or(false), s.lean());
             if matches!(sort.make, Make::Picture | Make::Puppet) {
-                draw(w, ent, &s, f.shown / FINE);
+                draw(w, ent, &s, f.shown / FINE, own);
             }
             let Some(e) = w.get_mut(ent) else { continue };
             dress(e, &s);

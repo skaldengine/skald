@@ -36,11 +36,12 @@ Surf moss_at(Frame* f, float3 p, float3 n, float3 dx, float3 dy, float dist, flo
     return q;
 }
 
-/// Moos sitzt in Fugen und auf Absätzen, Flechten als Krusten auf offenen Flächen
-void grow(
-    Frame* f, inout Surf s, float3 p, float3 n, float3 dx, float3 dy, float ao, float amount, float dist, float braun) {
+/// Moos sitzt in Fugen und auf Absätzen, Flechten als Krusten auf offenen Flächen. seen: wie viel davon zu sehen ist.
+/// Wo der Aufrufer es enden lässt, soll es vorher verblassen
+void grow(Frame* f, inout Surf s, float3 p, float3 n, float3 dx, float3 dy, float ao, float amount, float dist,
+    float braun, float seen) {
     float foot = max(length(dx), length(dy));
-    float big = fbm3(p * .55 + 3, 3), mid = fbm_seen(p * 5.5 + 9, 3, foot * 5.5);
+    float big = fbm_seen(p * .55 + 3, 3, foot * .55), mid = fbm_seen(p * 5.5 + 9, 3, foot * 5.5);
     float k = (big - .52) * 3.4 + (1 - ao) * 1.0 + (1 - s.ao) * .6 + (s.n.y - .1) * .55 + (mid - .5) * 1.5
         + (amount - .5) * 1.5 - .15;
     if (k > .02) {
@@ -48,7 +49,7 @@ void grow(
         q.base *= lerp(float3(1), float3(1.5, .85, .8), braun * smoothstep(.55, .75, vnoise(p * 1.7 + 31)));
         // Einzelne Triebe laufen über den Rand hinaus. Von weitem sieht man sie nicht mehr, dort wäre ein scharfer Rand
         // nur eine Kante um einen Klumpen
-        k = height_blend(s.height, q.height, saturate(k), lerp(7, 2, smoothstep(.015, .06, foot)));
+        k = height_blend(s.height, q.height, saturate(k), lerp(7, 2, smoothstep(.015, .06, foot))) * seen;
         s.base = lerp(s.base, q.base, k * .96);
         s.rough = lerp(s.rough, q.rough, k);
         s.metal *= 1 - k;
@@ -59,23 +60,28 @@ void grow(
         k = 0;
     // Flechten: Krusten mit hellem, ausgefranstem Rand, dazu viele kleine Tupfer. Wo keine hinkommen, rechnet auch
     // niemand ihren Rand aus
-    float room = (1 - k) * saturate(amount * 1.4);
+    float room = (1 - k) * saturate(amount * 1.4) * seen;
     if (room <= .01) return;
     float wo = smoothstep(.47, .60, vnoise(p * .8 + 60)) * room;
     float wt = dist < 26 ? smoothstep(.42, .6, vnoise(p * 1.9 + 21)) * smoothstep(26, 12, dist) * room : 0;
     if (max(wo, wt) <= .01) return;
-    float fr = dist < 20 ? (vnoise(p * 47) - .5) * .05 + (vnoise(p * 113) - .5) * .03 : 0;
+    // Fransen und Körner von Millimetern: verblassen, bevor sie kleiner sind als ein Bildpunkt
+    float fine = smoothstep(20, 11, dist);
+    float fr = fine > 0 ? ((vnoise(p * 47) - .5) * .05 + (vnoise(p * 113) - .5) * .03) * fine : 0;
     float c0 = wo > .01 ? fbm_seen(p * 7.5 + 40, 4, foot * 7.5) + fr : .5;
     // Von weitem ist der Rand einer Kruste schmaler als ein Bildpunkt
     float soft = .012 + .06 * saturate(foot * 7.5 - .3);
     float cr = smoothstep(.578 - soft, .578 + soft, c0) * wo;
     if (wt > .01) cr = max(cr, smoothstep(.70, .74, vnoise(p * 23 + 5) + fr * 2) * wt * .8);
     if (cr > .01) {
-        float w = vnoise(p * 1.1 + 5), korn = dist < 20 ? .72 + .56 * vnoise(p * 85) : 1;
+        float w = vnoise(p * 1.1 + 5), korn = 1;
+        if (fine > 0) korn += .56 * (vnoise(p * 85) - .5) * fine;
         float3 c = w > .62 ? float3(.36, .235, .045) : w > .3 ? float3(.33, .35, .29) : float3(.17, .20, .10);
         s.base = lerp(s.base, c * korn * lerp(1.15, .85, smoothstep(.59, .66, c0)), cr * .78);
         s.rough = lerp(s.rough, .92, cr);
         if (dist < 14)
-            s.n = normalize(s.n + (float3(vnoise(p * 70), vnoise(p * 70 + 7), vnoise(p * 70 + 13)) - .5) * .8 * cr);
+            s.n = normalize(s.n
+                + (float3(vnoise(p * 70), vnoise(p * 70 + 7), vnoise(p * 70 + 13)) - .5) * .8 * cr
+                    * smoothstep(14, 8, dist));
     }
 }

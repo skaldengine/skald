@@ -3,8 +3,8 @@
 use super::{super::cells::Seen, plain};
 use crate::{scene::flat2d::SpriteDesc, world::World};
 
-/// `now`: gezeigter Augenblick in Sekunden
-pub(super) fn draw(w: &mut World, ent: u32, s: &Seen, now: f64) {
+/// `now`: gezeigter Augenblick in Sekunden. `own`: die eigene Figur, die ihm voraus ist
+pub(super) fn draw(w: &mut World, ent: u32, s: &Seen, now: f64, own: bool) {
     let Some(old) = w.get(ent).and_then(|e| e.sprite.as_ref()) else { return };
     // Der Server darf nur nennen, was es hier im Spiel gibt
     if let Some(image) = s.image().filter(|i| *i != old.desc.image && plain(i)) {
@@ -18,6 +18,6 @@ pub(super) fn draw(w: &mut World, ent: u32, s: &Seen, now: f64) {
         }
     }
     if let Some(p) = w.get_mut(ent).and_then(|e| e.sprite.as_deref_mut()) {
-        s.paint(p, now);
+        s.paint(p, now, own);
     }
 }

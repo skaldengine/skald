@@ -560,6 +560,14 @@ name = "flach_knochen"
 scene = "flach_knochen"
 at = 1.5
 [[picture]]
+name = "flach_netz"
+scene = "flach_netz"
+at = 1.5
+[[picture]]
+name = "flach_netz_oben"
+scene = "flach_netz_oben"
+at = 1
+[[picture]]
 name = "fahrzeug_grid"
 scene = "fahrzeug"
 at = 2

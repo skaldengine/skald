@@ -23,7 +23,7 @@ struct VolHead {
 impl VolHead {
     /// Größe eines der Volumen: je Punkt Hitze und Ruß
     fn bytes(&self) -> usize {
-        self.size.iter().product::<u32>() as usize * 2
+        self.size.iter().map(|n| *n as usize).product::<usize>() * 2
     }
 }
 /// Kopf und Volumen. Die Volumen dürfen mit zstd gepackt sein
@@ -32,6 +32,8 @@ fn read(b: &[u8]) -> Result<(VolHead, Cow<'_, [u8]>)> {
     let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
     let (head, rest) = b[8..].split_at_checked(n).context("the file is cut off")?;
     let h: VolHead = serde_json::from_slice(head)?;
+    ensure!(h.size.iter().all(|n| (1..=1024).contains(n)), "size needs three numbers from 1 to 1024");
+    ensure!((0..3).all(|i| h.max[i] > h.min[i]), "max has to be above min on every axis");
     let packed = rest.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]);
     let all = if packed { Cow::from(zstd::decode_all(rest)?) } else { Cow::from(rest) };
     ensure!(h.frames > 0 && all.len() == h.bytes() * h.frames as usize, "the file is cut off");

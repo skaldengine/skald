@@ -1,7 +1,8 @@
 //! `skald track`: eine Rennstrecke als Karte zeigen, auf Fehler prüfen und das Gelände an sie anpassen.
 mod beside;
+mod check;
 
-use super::motions::Canvas;
+use super::{car::usual, motions::Canvas};
 use anyhow::Result;
 use glam::Vec3;
 use serde_json::{Value, json};
@@ -20,15 +21,24 @@ pub enum Cmd {
         /// File in tracks/
         name: String,
         /// Car for the speeds, from cars/ or a preset
-        #[arg(long, default_value = "gt")]
-        car: String,
+        /// [default: the only one in cars/, otherwise gt]
+        #[arg(long)]
+        car: Option<String>,
         /// Where to put the map
         /// [default: cache/track_<name>.png]
         #[arg(long, short)]
         out: Option<PathBuf>,
     },
-    /// Find kinks, corners tighter than the road is wide, steep places, jumps and ground that looks through
-    Check { name: String },
+    /// Find kinks, tight corners, steep places, jumps, roads that meet themselves, a grid without room, walls in the
+    /// way, a pit lane on grass and ground that looks through, each with a fix
+    Check {
+        /// File in tracks/
+        name: String,
+        /// Car that has to fit on the grid
+        /// [default: the only one in cars/, otherwise gt]
+        #[arg(long)]
+        car: Option<String>,
+    },
     /// Write the height map again with the terrain laid against the road
     Heights {
         name: String,
@@ -50,8 +60,8 @@ pub enum Cmd {
 pub fn run(root: &Workspace, game: &str, c: &Cmd) -> Result<Value> {
     let a = Assets::open(root, game)?;
     match c {
-        Cmd::Show { name, car, out } => show(root, &a, name, car, out.as_deref()),
-        Cmd::Check { name } => check(&a, name),
+        Cmd::Show { name, car, out } => show(root, &a, name, &car.clone().unwrap_or_else(|| usual(&a)), out.as_deref()),
+        Cmd::Check { name, car } => check::check(&a, name, car.as_deref()),
         Cmd::Beside(o) => beside::run(&a, o),
         Cmd::Heights { name, from, to, size, step } => {
             let t = a.track(name)?;
@@ -122,62 +132,6 @@ fn show(root: &Workspace, a: &Assets, name: &str, car: &str, out: Option<&Path>)
         "lap_time": (p.lap * 100.0).round() / 100.0,
         "average_kmh": (r.len / p.lap.max(0.1) * 3.6).round(), "map": file,
     }))
-}
-fn check(a: &Assets, name: &str) -> Result<Value> {
-    let t = a.track(name)?;
-    let r = &t.road;
-    let mut out: Vec<Value> = vec![];
-    // Benachbarte Befunde derselben Art zählen als einer
-    let mut say = |what: &str, s: f32, fix: String| {
-        let near = |v: &&mut Value| v["what"] == what && s - (v["to"].as_f64().unwrap_or(-1e9) as f32) < 25.0;
-        match out.iter_mut().find(near) {
-            Some(v) => v["to"] = s.round().into(),
-            None => out.push(json!({"what": what, "from": s.round(), "to": s.round(), "fix": fix})),
-        }
-    };
-    let n = r.list.len();
-    for i in 0..n {
-        let (c, s) = (&r.list[i], i as f32 * r.step);
-        let radius = 1.0 / c.k.abs().max(1e-5);
-        if radius < c.half + 1.0 {
-            let fix = format!("radius {radius:.1} m with {:.1} m of road: move the points apart", c.half * 2.0);
-            say("corner tighter than the road is wide", s, fix);
-        }
-        if c.slope.abs() > 0.22 {
-            say("very steep", s, format!("{:.0} %: spread the height over more points", c.slope.abs() * 100.0));
-        }
-        let next = &r.list[(i + 1) % n];
-        if i + 1 < n || r.desc.closed {
-            let bend = (next.slope - c.slope) / r.step;
-            if bend < -0.018 {
-                say(
-                    "crest that throws cars into the air",
-                    s,
-                    "raise the points beside it or leave it as a jump".into(),
-                );
-            }
-            if (next.k - c.k).abs() / r.step > 0.012 {
-                say("kink", s, "the corner begins at once: give it one more point before it".into());
-            }
-        }
-    }
-    // Gelände, das durch die Straße sieht
-    let ground = r.desc.height.as_deref().map(|h| a.height_map(h)).transpose()?.or(a.height.clone());
-    if let Some(h) = ground {
-        for i in 0..n {
-            let (c, s) = (&r.list[i], i as f32 * r.step);
-            for k in -4..=4 {
-                let p = r.point(s, c.half * k as f32 / 4.0);
-                let over = h.at(p.x, p.z) - p.y;
-                if over > 0.0 {
-                    let fix = format!("{over:.2} m too high: 'skald track heights {name} --from <map> --to <map>'");
-                    say("the ground looks through the road", s, fix);
-                    break;
-                }
-            }
-        }
-    }
-    Ok(json!({"track": name, "length": r.len.round(), "good": out.is_empty(), "findings": out}))
 }
 /// Rot langsam, gelb mittel, grün schnell
 fn heat(k: f32) -> [u8; 3] {

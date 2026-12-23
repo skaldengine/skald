@@ -33,6 +33,7 @@ local function tick(v, g)
         k, unit = 1e3, "k"
     end
     local places = math.clamp(math.ceil(-math.log10(g / k) - 1e-6), 0, 4)
+    if places == 0 then places = 0 end -- aufgerundet kann es -0 sein, und das stünde dann im Muster
     return string.format(`%.{places}f`, v / k) .. unit
 end
 -- Was alle Namen vorne gemeinsam haben, sagt nichts: price.bread, price.grain → bread, grain

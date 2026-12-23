@@ -1,5 +1,6 @@
 -- Belongs to scenes/start.toml: the hero and his sword, crystals that follow him, the stone circle, the screen.
 local topdown = require("skald/topdown")
+local board = require("skald/board")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
 local slimes = require("slimes")
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
@@ -13,6 +14,8 @@ local hearts, safe, blow = HEARTS, 0, 0
 local carried, placed, awake = {}, {}, 0 -- crystals, and how many have reached their socket
 local trail = {}
 local state, clock = "play", 0 -- play, dead, won
+
+local function again() world:load("start") end
 
 local function sparks(at, count, color, speed)
     fx:burst({ kind = "funke", pos = at, count = count, spread = speed or 3, size = 0.05, life = 0.6,
@@ -41,7 +44,7 @@ local function hurt(from)
     go(function()
         tween(0.6, function(k) who.dissolve = k end)
         tween(0.5, function(k) world.fade = 1 - k end)
-        world:load("start")
+        again()
     end)
 end
 
@@ -145,7 +148,7 @@ function start()
 end
 
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
     safe, blow = math.max(safe - dt, 0), math.max(blow - dt, 0)
     who.alpha = if safe > 0 and state == "play" and safe * 12 % 2 < 1 then 0.45 else 1
     if state == "play" then
@@ -155,7 +158,7 @@ function tick(dt)
     hero:step(dt, if state == "play" then nil else { x = 0, y = 0 })
     slimes.step(dt, who, hurt)
     crystals(dt)
-    if state == "won" and input:pressed("use") then world:load("start") end
+    if state == "won" and input:pressed("use") then again() end
 end
 
 local function heart(x, y, full)
@@ -173,8 +176,9 @@ function draw()
     local k = clamp(1 - math.abs(time.now - 2.4) / 1.6, 0, 1)
     ui:text(w / 2, 320, "TITLE", { size = 84, align = 0.5, spacing = 10, color = { 1, 0.95, 0.85, smooth(k) } })
     local hint = smooth(clamp((9 - time.now) / 2, 0, 1)) * smooth(clamp(time.now - 3.5, 0, 1))
-    local text = "Bring three crystals to the stone circle. Space strikes, Shift rolls"
-    ui:text(w / 2, 1000, text, { size = 30, align = 0.5, color = { 1, 0.95, 0.85, hint * 0.9 } })
+    local text = "Bring three crystals to the stone circle"
+    ui:text(w / 2, 940, text, { size = 30, align = 0.5, color = { 1, 0.95, 0.85, hint * 0.9 } })
+    board.keys({ { "move", "Walk" }, { "attack", "Strike" }, { "dodge", "Roll" } }, { secs = 14 })
     if king and king.hp > 0 and vector.magnitude(king.e.pos - who.pos) < 9 then
         ui:rect(w / 2 - 304, 56, 608, 20, { 0.08, 0.05, 0.14, 0.8 })
         ui:rect(w / 2 - 300, 60, 600 * king.hp / king.kind.hp, 12, { 0.95, 0.45, 0.85, 1 })
@@ -184,6 +188,6 @@ function draw()
         local s = math.floor(clock)
         local line = `{s // 60}:{string.format("%02d", s % 60)}   {hearts} hearts left`
         ui:text(w / 2, 372, line, { size = 30, align = 0.5, color = { 0.8, 0.95, 1, 0.9 } })
-        ui:text(w / 2, 1000, "Press E to play again", { size = 28, align = 0.5, color = { 0.8, 0.95, 1, 0.8 } })
+        board.press("use", "Play again")
     end
 end
