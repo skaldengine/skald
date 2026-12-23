@@ -101,6 +101,13 @@ return function(dt)
         for k, p in list do
             local d = dist(cam:view(k).pos, p.player.e.pos)
             expect(d < 9, `the camera of runner {k} is {d} m away from them`)
+            -- To the screen and back through the picture that lies there
+            local chest = p.player.e.pos + UP
+            local x, y, seen, ahead = ui:project(chest, k)
+            local eye, dir = ui:ray(x, y)
+            expect(seen and ahead, `runner {k} is not in the own picture`)
+            local off = vector.dot(vector.normalize(chest - eye), dir)
+            expect(off > 0.999, `the ray through the picture of runner {k} misses them, {off}`)
         end
         expect(died == 1 and back == 1, `one fall was planned, there were {died} and {back} came back`)
         expect(checks == 2, `{checks} checkpoints instead of 2`)

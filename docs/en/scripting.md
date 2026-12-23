@@ -253,7 +253,7 @@ Further fields of entities with a `character`:
 | `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top of everything else, one per slot. nil takes it away. |
 | `e:reach("hand_r", pos, { fade, weight, rot })` | Bring a hand to a place in the world and keep it there. nil lets go. |
 | `e:grip(point, { aim, line, up })` | The left hand takes hold of the thing in the right one. `point` is measured in the right fist: x along its stick, z towards the knuckles, y to the right. Far from the fist the hand carries from below, close to it it wraps around. nil lets go. `aim` turns the right hand until what it holds points along this direction of the world. `line` and `up` say which way that thing points and where its top is, in the same axes, normally `v3(0, 0, 1)` and `v3(1, 0, 0)`. Call it again when the direction changes. [`skald/shooter`](weapons.md) does this for guns. |
-| `e:view{ pos, rot, fov, on }` | Hold a thing with a model in front of the eye, with its own field of view, for hands and weapons in first person. `rot` is `v3(pitch, yaw, roll)`. `on` is another thing in front of the eye that it sticks to. It has to be named in every call. `e:view()` ends it. |
+| `e:view{ pos, rot, fov, on }` | Hold a thing with a model in front of the eye, with its own field of view, for hands and weapons in first person. `rot` is `v3(pitch, yaw, roll)`. `on` is another thing in front of the eye that it sticks to, `view` the picture of a [split screen](building-blocks.md#skaldplayers) whose player holds it. It has to be named in every call. `e:view()` ends it. |
 | `e.unseen` | Only shadow and reflection are left, for the own body in first person |
 | `e:spot(point)` | Where a point of the model is in the world, also when it is held in front of the eye |
 | `e:events(clip)` | Markers of a clip as `{ { t, name, value }, … }` |
@@ -291,7 +291,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `cam.sway`, `cam.squeeze` | Shake of a camera on the shoulder (0 to 1), anamorphic lens (1 = off, 1.6 = oval blur and streaks). `cam.squeeze` is the same as `cam.lens.squeeze`. |
 | `cam.see_through` | Fixed things closer than this distance dissolve in the middle of the image. 0 = off. |
 | `cam:cut()` | A hard cut. Clears the image history. Call it after every jump. |
-| `cam:shake(strength)` | |
+| `cam:shake(strength)` | On a split screen every picture shakes, `cam:view(2):shake(…)` only one |
 | `input.x`, `input.y` | Movement, −1…1, forward is `y = 1` |
 | `input.look_x`, `input.look_y` | Camera movement in degrees this frame |
 | `input.pad` | True if a gamepad was used |
@@ -339,8 +339,8 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:line(x, y, x2, y2, thickness, color)` | With round ends |
 | `ui:frame(x, y, w, h, thickness, color, radius)` | Outline, the thickness grows inwards |
 | `ui:backdrop(k)` | Blur the game behind the interface, 0…1 |
-| `ui:project(pos)` | `x, y, visible` of a point in the world |
-| `ui:ray(x, y)` | The way back: start and direction of the view ray through a point of the screen, for `world:ray` |
+| `ui:project(pos, view)` | `x, y, visible, ahead` of a point in the world. On a split screen `visible` also means inside that picture, `ahead` only in front of the camera |
+| `ui:ray(x, y, view)` | The way back: start and direction of the view ray through a point of the screen, for `world:ray`. On a split screen it belongs to the picture that lies there, or to the one you name |
 
 `ui:text` uses the font `text` of [`ui.toml`](texts.md#fonts). A game without that file has one font: the built-in one has capitals only, lower-case letters appear as small capitals. Or turn a TTF or OTF file into `font.png` and `font.json` in the game folder, with Python in the folder of the engine: `python scripts/font.py Cinzel.ttf path/to/mygame --weight 500`.
 

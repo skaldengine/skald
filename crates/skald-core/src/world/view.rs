@@ -10,7 +10,7 @@ use std::{collections::HashMap, iter::once};
 impl World {
     /// Bild beschreiben. `slot` liefert zu Figuren die Nummer ihres verformbaren Netzes.
     pub fn view(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> View {
-        let cam = self.shaken();
+        let cam = self.shaken(self.panes.now);
         let (lights, fires) = {
             part!("lights");
             self.lights(mesh)
@@ -58,19 +58,20 @@ impl World {
             plan: self.sim.as_ref().and_then(|l| l.ground_plan()),
             ..Default::default()
         };
-        self.ui.hand_over(&mut v, self.pane(self.panes.now));
+        self.ui.hand_over(&mut v, self.pane(self.panes.now), self.panes.now);
         v
     }
-    /// Kamera mit dem Wackeln von `cam:shake`
-    pub(super) fn shaken(&self) -> Camera {
-        let mut cam = self.cam;
-        if self.panes.now == 0 {
+    /// Kamera des Bildes `k` mit dem Wackeln von `cam:shake`
+    pub(super) fn shaken(&self, k: usize) -> Camera {
+        let mut cam = *self.eye_of(k);
+        if k == 0 {
             cam.focus = self.focus();
         }
-        cam.fov = self.pane_fov(self.panes.now, self.desk.fov(cam.fov));
-        let shake = self.shake * self.desk.settings.shake().sqrt();
+        cam.fov = self.pane_fov(k, self.desk.fov(cam.fov));
+        let all = (self.shake + self.panes.shake.get(k).copied().unwrap_or(0.0)).min(1.4);
+        let shake = all * self.desk.settings.shake().sqrt();
         if shake > 0.0 {
-            let (t, a) = (self.time * 31.0 + self.shake * 9.0, shake * shake);
+            let (t, a) = (self.time * 31.0 + all * 9.0, shake * shake);
             let n = |k: f32| (t * k).sin() * 0.6 + (t * k * 1.73 + k).sin() * 0.4;
             cam.target += Vec3::new(n(1.0), n(1.31), n(0.83)) * a * 0.10;
             cam.pos += Vec3::new(n(0.7), n(1.17), n(1.05)) * a * 0.035;

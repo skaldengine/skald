@@ -20,7 +20,7 @@ All menus work with the mouse, the keyboard and a gamepad, in the language of th
 | Function | |
 |---|---|
 | `menu.settings({ tab, tabs, live, closed })` | The settings. `tab` = first page, `tabs` = only these pages, `closed` = function called afterwards. All of it is optional. |
-| `menu.pause({ title, items, note, closed })` | Resume, Settings, Quit, or your own `items` |
+| `menu.pause({ title, items, note, closed, by })` | Resume, Settings, Quit, or your own `items`. `by` = one of [several players](building-blocks.md#skaldplayers): only this one steers the menu. `settings` and `ask` know it too |
 | `menu.title({ title, sub, items, note, size, delay })` | Title screen. The world goes on behind it. |
 | `menu.ask({ title, text, choices, back, time, at })` | A question. `choices = { { "Yes", f }, { "No" } }`, `back` = function for cancelling, which also happens after `time` seconds |
 | `menu.is_open()`, `menu.close()`, `menu.wait()` | `wait` belongs into `go` and returns when everything is closed |
@@ -44,9 +44,10 @@ The menus come in English and German. Add a language with `menu.words.fr = { set
 local glyphs = require("skald/glyphs")
 glyphs.hint("use", "Open", x, y)     -- the key for `use` and a text, returns the width
 glyphs.action("dodge", x, y, 34)     -- only the key, 34 high
+glyphs.hint("use", "Open", x, y, 34, 1, nil, p.input)  -- for one of several players: the button of their device
 ```
 
-They show what the player really has to press: the key of their keyboard layout, or the button of an Xbox or PlayStation gamepad. All symbols are drawn by the engine. `glyphs.draw(name, x, y, height)` draws any key from the list in [`input.toml`](#keys-inputtoml).
+They show what the player really has to press: the key of their keyboard layout, or the button of an Xbox or PlayStation gamepad. All symbols are drawn by the engine. `glyphs.draw(name, x, y, height)` draws any key from the list in [`input.toml`](#keys-inputtoml). `glyphs.of("use", p.input)` returns its name. When several play at one computer, pass the device of the player as the last argument, otherwise the symbol follows whoever pressed something last.
 
 ## Options a game gets for free
 
@@ -149,6 +150,7 @@ pad = [190, 133]                         # degrees per second with the stick ful
 [[group]]                                # a heading on the page "Key bindings"
 name = "glider"
 label = { en = "Glider", de = "Gleiter" }
+alone = true                             # never active together with other groups, so they may share its keys
 [[action]]
 name = "deploy"
 label = { en = "Open the glider", de = "Gleiter öffnen" }
@@ -192,7 +194,7 @@ When a player gives an action a key that another one uses, the menu asks: swap, 
 | `settings:save_point()`, `settings:restore(point)` | Remember all settings and bring them back |
 | `settings:actions()` | Actions with their labels and keys |
 | `settings:bind(action, device, slot, key)`, `unbind`, `reset_keys` | `device` is `"keys"` or `"pad"`, `slot` counts from 1 |
-| `settings:clashes(action, device, key)` | Who uses this key already |
+| `settings:clashes(action, device, key)` | Who uses this key already. Actions that share a key by default, or whose group is `alone`, do not count |
 | `settings:key_name(key, device)` | What is printed on the key |
 | `settings:listen(device)`, `settings:heard()` | Wait for the next key and fetch its name. `listen(nil)` stops waiting. |
 | `settings:stats()` | `gpu_ms`, `fps`, `memory`, `memory_total` (MB), `render`, `output`, `card`, `measuring` |
