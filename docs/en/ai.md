@@ -6,7 +6,7 @@ Characters find their way, notice things, and decide what to do. Three layers, e
 |---|---|---|
 | Ways | A navigation mesh from terrain and colliders, `e:go_to(goal)` | [`[nav]`](#nav-in-the-scene-file), [`nav`](#nav-in-scripts) |
 | Senses | Sight, hearing, memory: who knows what about whom | [`e:senses`](#senses) |
-| Behaviour | Guard, fighter, archer, beast, pack, civilian, trader, or your own, from a [text file](#behaviour-as-a-text-file) or a script | [`skald/ai`](#behaviour-skaldai) |
+| Behaviour | Guard, fighter, archer, beast, pack, [boss](bosses.md), civilian, trader, or your own, from a [text file](#behaviour-as-a-text-file) or a script | [`skald/ai`](#behaviour-skaldai) |
 
 A scene without a `[nav]` table has none of this and pays nothing.
 
@@ -47,7 +47,7 @@ skald ai show paths,senses    # draw it into the picture. Also: mesh, places, al
 skald ai mesh                 # size of the mesh, build time, tiles from the cache
 ```
 
-`skald ai who` answers with the options as they were rated the last time, for example `strike 0: waits for a turn` or `circle 0.5: waits for an opening`. The reasons are the second value that `want` returns, so your own options explain themselves too.
+`skald ai who` answers with the options as they were rated the last time, for example `strike 0: waits for a turn` or `circle 0.5: waits for an opening`. The reasons are the second value that `want` returns, so your own options explain themselves too. If the option that runs is a [`[[do]]`](#do) of a text file, `at` names the file and the line, for example `minds/captain.toml:14`. Every option from a text file has its own `at`, and `file` is the file of the whole mind.
 
 | Colour in the picture | Meaning |
 |---|---|
@@ -242,7 +242,7 @@ Steps and hits make noise by themselves: sneaking 2 m, walking 5 m, running 15 m
 | Method | Meaning |
 |---|---|
 | `e:knows(other)` | `{ who, aware, level, seen, pos, vel, since, how, light, part }` or nil. `pos` is the last known place, `how` is `"sight"`, `"sound"` or `"told"` |
-| `e:known()` | The same for everybody it knows about, most important first |
+| `e:known(most)` | The same for everybody it knows about, most important first: spotted, in sight, near. With `most` only so many, which is much cheaper in a battle |
 | `e:tell(other, pos, aware, ago)` | Let it know about somebody. With `ago` it has known for that many seconds, and no event is sent |
 | `e:forget(other)` | Without `other`: everybody |
 | `e.team` | Its team in the eyes of the others, `""` = nobody minds it. Can be set |
@@ -307,7 +307,7 @@ These keys go with every archetype. Those of the [archetype](#archetypes) itself
 
 | Key | Default | Meaning |
 |---|---|---|
-| `like` | nothing but the blocks | An archetype or another file: `"guard"`, `"melee"`, `"archer"`, `"beast"`, `"pack"`, `"civilian"`, `"trader"` |
+| `like` | nothing but the blocks | An archetype or another file: `"guard"`, `"melee"`, `"archer"`, `"beast"`, `"pack"`, `"civilian"`, `"trader"`, `"boss"` |
 | `team` | nobody minds it | Everybody of another team is an enemy |
 | `squad` | none | Those with the same word call and help each other |
 | `hp` | 60 | Health of whoever fights |
@@ -381,6 +381,7 @@ Every block also takes:
 | `ai.archer(e, o)` | `arrow` (model), `bow = { clip, at, damage, speed, range, every, spread }`, `post` or `route`, `stay = true` keeps the post, `cover = true` shoots from behind things: it waits where the enemy cannot see it, steps out, looses one arrow and goes back. `duck`: clip behind low things, without it only high ones count |
 | `ai.beast(e, o)` | `attacks`, `home`, `roam`, `brave` (share of health at which it runs) |
 | `ai.pack(e, o)` | As a beast, with a `squad` of its own. The first one leads, the others follow. They close a ring around the prey, and who stands behind it snaps first. The more are near, the braver each one is; when four of ten are left, they leave |
+| `ai.boss(e, o)` | Patterns of blows, phases, answers, see [Boss fights](bosses.md) |
 | `ai.civilian(e, o)` | `plan = { { 6, "work" }, { 12, "talk" }, { 21, "sit" } }`, `safe` (kind of spot to hide at), `shy`, `call` (metres in which its own people hear it and come) |
 | `ai.trader(e, o)` | `stall` (kind or name of a spot, `"trade"`), `open = { 8, 19 }`, `greet` (metres), `lines = { greet = { … }, bye = { … } }`, after closing time `plan`; `safe`, `call` |
 
@@ -450,7 +451,7 @@ Whoever fights in a squad has a task. It is given out anew every few seconds and
 |---|---|---|
 | `"press"` | The closest, as many as may strike at once | attack from the front |
 | `"flank"` | The next one, `flankers` of them | walks around the enemy and comes from the side. Among archers alone, one moves while the others shoot |
-| `"cover"` | Archers | shoot faster and keep the enemy busy |
+| `"cover"` | Archers | shoot faster but less exactly, and keep the enemy busy |
 | `"hold"` | Everybody else | wait in a circle |
 
 When the enemy is lost, each one searches in a direction of its own, one of them where it was last heading.
@@ -459,7 +460,9 @@ How many go around, and when a squad has had enough, is in [`[tactics]`](#tactic
 
 `ai.alarm(me, radius)` tells everybody of its team in this circle where the enemy is.
 
-Not everybody attacks at once. `ai.limit` says how many may, per enemy: `{ melee = 2, ranged = 2, charge = 1 }`. The others circle and wait. Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true while they have the turn, and give it back with `ai.free(me)`.
+Not everybody attacks at once. `ai.limit` says how many may, per enemy: `{ melee = 2, ranged = 2, charge = 1 }`. The others circle and wait. Between the blows of two attackers against the same enemy there are at least `ai.gap = { melee = 0.6, ranged = 0.5 }` seconds, so that both can be dodged.
+
+Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true while they have the turn. When the blow begins, `ai.hold(me)` keeps the turn however long it takes, `ai.space(me, foe, "melee")` waits for the gap, and `ai.free(me)` in `exit` gives the turn back.
 
 ### Spots and routines
 
@@ -467,7 +470,7 @@ Not everybody attacks at once. `ai.limit` says how many may, per enemy: `{ melee
 
 ### Events
 
-`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded). All with `me` and `who`. Play voices and sounds there.
+`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded), and those of a [boss](bosses.md#events). All with `me` and `who`. Play voices and sounds there.
 
 ### Saves
 
@@ -477,4 +480,4 @@ Minds are part of a [save](saving.md): mood, what they know about whom and where
 
 Measured on the fort of the lab, 13 characters: 0.10 ms per tick for walking and 0.30 ms for posing. 200 walking characters take 0.52 ms.
 
-Characters look ten times per second, in turns, and only at enemies within range, so the cost grows with who can meet whom and not with how many there are. A mind decides four times per second, further than 60 m from every camera a third of that. Finding cover is the dearest single thing a mind does, and it does it once per hiding place.
+Characters look ten times per second, in turns, and only at enemies within range, so the cost grows with who can meet whom and not with how many there are. With more than 24 enemies within range a character looks at the nearest 12 every time and at the others in turns, so somebody far away in a battle is noticed up to a second later. A mind decides four times per second, further than 60 m from every camera a third of that. Finding cover is the dearest single thing a mind does, and it does it once per hiding place.

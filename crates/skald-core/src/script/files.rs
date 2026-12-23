@@ -168,6 +168,12 @@ pub(super) fn register(lua: &Lua, packs: &Packages, seen: &Read) -> R<()> {
         Ok(Vec::from_iter(all))
     };
     g.set("folder", lua.create_function(names)?)?;
+    let dir = packs.clone();
+    // Zeilen, in denen `[[key]]` in dieser Datei steht
+    let lines = move |_: &Lua, (n, key): (String, String)| {
+        Ok(code::read(&dir.path(&format!("{n}.toml"))).map_or(vec![], |s| code::lines(&s, &key)))
+    };
+    g.set("_lines", lua.create_function(lines)?)?;
     let (dir, read) = (packs.clone(), seen.clone());
     g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &read))?)
 }

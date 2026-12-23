@@ -2,6 +2,8 @@
 -- Zeitfenster stehen als Ereignisse in der Animation: "an" (Schaden an), "aus" (Schaden aus),
 -- "frei" (ab hier darf die nächste Aktion beginnen), "drehen_aus" (Ziel nicht mehr verfolgen).
 local M = { list = {} }
+-- Kämpfer nach Ding, und für welche Liste das gilt: In einer Schlacht wird tausendmal je Sekunde gefragt
+local by, known, count = {}, nil, -1
 local F = {}
 F.__index = F
 require("skald/who").combat = M -- skald/health verletzt Kämpfer nach ihren eigenen Regeln
@@ -23,15 +25,26 @@ function M.fighter(e, o)
         hits = {},
         free = true,
     }, F)
+    -- Nur wenn seit dem letzten Mal niemand die Liste änderte, sonst zählt `of` neu
+    local same = known == M.list and count == #M.list
     table.insert(M.list, f)
+    if same then
+        by[e] = by[e] or f
+        count += 1
+    else
+        count = -1
+    end
     return f
 end
 
 function M.of(e)
-    for _, f in M.list do
-        if f.e == e then return f end
+    if known ~= M.list or count ~= #M.list then
+        by, known, count = {}, M.list, #M.list
+        for _, f in M.list do
+            by[f.e] = by[f.e] or f
+        end
     end
-    return nil
+    return if e == nil then nil else by[e]
 end
 
 function M.clear() M.list = {} end

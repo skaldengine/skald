@@ -14,11 +14,27 @@ local function plain(t)
     return out
 end
 
+-- Einmal nachsehen, ob es etwas zu erinnern gibt
+local function saved()
+    if past ~= nil then return past end
+    local m = world.restored and store._minds
+    past = if m and m.scene == world.scene then m else false
+    if past and past.hour then spots.hour = past.hour end
+    store._minds = nil
+    return past
+end
+
 on("saving", function()
     local all = {}
     for _, me in mind.list do
         local key = me.e.key
         if not key then continue end
+        if not me.woken then
+            -- Gleich nach dem Laden gespeichert: Was er noch nicht aufgenommen hat, bleibt stehen
+            local p = saved()
+            all[key] = p and p.all[key] or nil
+            continue
+        end
         local knows = {}
         for _, k in me.e:known() do
             local name = k.who.alive and k.who.key
@@ -39,18 +55,10 @@ on("saving", function()
     if next(all) == nil then return end
     store._minds = { scene = world.scene, hour = spots.hour, all = all }
 end)
--- Nur für die Datei, nicht für die laufende Szene
-on("saved", function() store._minds = nil end)
-
--- Einmal nachsehen, ob es etwas zu erinnern gibt
-local function saved()
-    if past ~= nil then return past end
-    local m = world.restored and store._minds
-    past = if m and m.scene == world.scene then m else false
-    if past and past.hour then spots.hour = past.hour end
-    store._minds = nil
-    return past
-end
+-- Nur für die Datei, nicht für die laufende Szene. Was noch niemand abgeholt hat, wartet weiter
+on("saved", function()
+    if past ~= nil or not world.restored then store._minds = nil end
+end)
 
 local function named(key)
     for _, m in mind.list do

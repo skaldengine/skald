@@ -804,3 +804,7 @@ at = 16
 cam = [-9, 5.5, 13]
 target = [-1, 1, 0]
 fov = 52
+[[picture]]
+name = "koepfe_boss"
+scene = "koepfe_boss"
+at = 12
