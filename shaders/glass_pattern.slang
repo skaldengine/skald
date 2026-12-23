@@ -64,6 +64,21 @@ float2 grime(Glass g, float3 lp, float3 n, float px) {
     float smear = smoothstep(.45, .8, fbm3(lp * float3(9, 2.2, 9) + 11, 3) / .88) * .5;
     return float2(dust * saturate(g.dirt * 1.4), saturate(mark + smear * g.dirt));
 }
+/// Dreck des Dings (`dirt`), wie in material_dirt.slang: Spritzer von unten, Staub auf dem, was nach oben zeigt.
+/// Dünner Dreck lässt auf Glas noch hindurchsehen. a: wie viel er deckt
+float4 mud(Instance* i, float3 p, float3 lp, float3 n, float px) {
+    float4 d = unpack_u8(i->dirt);
+    float3 q = lp * i->scale;
+    float high = p.y - (i->skinned != nullptr ? i->origin.y : i->m1.w);
+    float cloud = vnoise(q * float3(1.9, 1.4, 1.9) + 5), blob = vnoise(q * 14 + 3);
+    float grit = lerp(.5, vnoise(q * 95), smoothstep(.01, .003, px));
+    float where = max(saturate(1.2 - high / (.25 + 1.1 * d.a)) * .8, smoothstep(.35, .95, n.y) * .40 + .12);
+    float film = saturate(d.a * 1.3) * (.22 + .55 * where) * (.55 + .5 * cloud + .4 * blob);
+    float uneven = cloud * .45 + blob * .33 + grit * .22;
+    float crust = smoothstep(-.05, .40, where * (.35 + 1.15 * d.a) + d.a * .25 - uneven * 1.15) * saturate(d.a * 5);
+    float k = saturate(max(film * (.8 + .4 * grit), crust));
+    return float4(d.rgb * d.rgb * (.72 + .55 * grit), k * lerp(.35, .96, smoothstep(.45, .95, k)));
+}
 /// Kratzer: feine Rillen in mehreren Richtungen. Liefert, wie weit sie die Normale kippen
 float3 scratch(Glass g, float3 lp) {
     if (g.scratches <= 0) return 0;

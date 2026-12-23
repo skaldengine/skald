@@ -128,6 +128,11 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
             n += normalize(t) * r.x + normalize(b) * r.y;
         }
     }
+    if (i->dirt != 0 && s.g.kind != G_VEIL) {
+        float4 m = mud(i, s.p, a.lp, a.n, px);
+        s.lead_col = lerp(s.lead_col, m.rgb, m.a / max(m.a + s.lead * (1 - m.a), 1e-4));
+        s.lead = 1 - (1 - s.lead) * (1 - m.a);
+    }
     s.drop = 0;
     if (s.g.kind != G_VEIL && (f->air->wet > .004 || i->wet.x > 0)) {
         float4 r = rain_on(f, i, s.p, a.lp, a.n, s.prev, s.g.kind == G_SOLID, px);
