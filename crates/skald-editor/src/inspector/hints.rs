@@ -19,6 +19,10 @@ pub enum Hint {
     Choice(&'static [&'static str]),
     /// Punkte, jeder mit diesen Zahlen
     Points(&'static [&'static str]),
+    /// Kurve durch Punkte: was die beiden Zahlen heißen, und womit eine leere anfängt
+    Curve(&'static [&'static str], &'static [[f32; 2]]),
+    /// Farbverlauf
+    Ramp,
     /// Name eines Dings der Szene
     Thing,
     /// Stelle oder Name eines Dings
@@ -37,6 +41,9 @@ pub enum Hint {
     Free,
 }
 use Hint::*;
+
+const SAME: &[[f32; 2]] = &[[0.0, 0.0], [1.0, 1.0]];
+const IN_OUT: Hint = Curve(&["in", "out"], SAME);
 
 /// Art, Weg, Abschnitt, Aussehen. Die Reihenfolge ist die im Inspektor. Ohne Abschnitt: der ihrer Tabelle aus `names`
 pub const HINTS: &[(&str, &str, &str, Hint)] = &[
@@ -249,10 +256,10 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("env", "grade.highlights.stops", "", Range(-2.0, 2.0, " stops")),
     ("env", "grade.highlights.saturation", "", Range(0.0, 2.0, "×")),
     ("env", "grade.split", "", Step(0.02, " stops")),
-    ("env", "grade.curve", "", Points(&["in", "out"])),
-    ("env", "grade.red", "", Points(&["in", "out"])),
-    ("env", "grade.green", "", Points(&["in", "out"])),
-    ("env", "grade.blue", "", Points(&["in", "out"])),
+    ("env", "grade.curve", "", IN_OUT),
+    ("env", "grade.red", "", IN_OUT),
+    ("env", "grade.green", "", IN_OUT),
+    ("env", "grade.blue", "", IN_OUT),
     ("env", "grade.lut", "", Auto),
     ("env", "grade.lut_strength", "", Range(0.0, 1.0, "")),
     ("env", "glare.bloom", "", Log(0.0, 1.0, "")),

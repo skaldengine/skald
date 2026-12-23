@@ -1,8 +1,9 @@
 //! Das Eingabefeld für einen Wert, passend zu seiner Art. Haben mehrere Dinge verschiedene Werte, steht dort ein Strich.
 use super::{
+    curve,
     form::Change,
     hints::Hint,
-    pick, points,
+    pick, points, ramp,
     schema::Field,
     slide::{Slide, trim},
     text, thing,
@@ -34,6 +35,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
         _ if f.path == "paint" || f.path.ends_with(".paint") => pick::paint(ui, cx, items, first).map(Change::All),
         (Hint::Words, _) => words(ui, first, same),
         (Hint::Points(names), _) => points::ui(ui, first, names, same),
+        (Hint::Curve(names, start), _) => curve::ui(ui, first, names, start, same),
+        (Hint::Ramp, _) => ramp::ui(ui, first, same),
         (Hint::Thing, _) => thing::name(ui, cx, first.as_str().unwrap_or_default(), same),
         (Hint::Point, _) => thing::point(ui, cx, f, vals, same),
         (Hint::Channels, _) => channels(ui, first, same),

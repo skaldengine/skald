@@ -1,6 +1,10 @@
 //! Textdateien als Felder, bedient wie von Hand.
 use super::Hand;
-use skald_editor::{egui::PointerButton, skald_edit::json, theme::icons};
+use skald_editor::{
+    egui::{PointerButton, pos2, vec2},
+    skald_edit::json,
+    theme::icons,
+};
 
 /// Text der offenen Datei
 fn text(h: &Hand) -> String {
@@ -80,6 +84,29 @@ fn a_mood_has_the_fields_of_the_environment() {
     h.frames(6);
     h.picture("files_mood");
     assert!(h.sees("Sun height"));
+}
+/// Kurven und Farbverläufe lassen sich ziehen
+#[test]
+fn curves_and_ramps_are_drawn() {
+    let mut h = Hand::new();
+    h.shell.ed.edit("test", |p| {
+        p.create("numbers/shape.toml")?;
+        let t = "grow = [[0, 1], [0.5, 3], [1, 4]]\ncolors = [[0, 9, 3, 0.6, 1], [0.6, 1, 0.2, 0.1, 0.6], [1, 0.1, 0.1, 0.1, 0]]\n";
+        p.set_text("numbers/shape.toml", t)
+    });
+    assert!(h.shell.ed.open_data("numbers/shape.toml"));
+    h.size[1] = 1600;
+    h.frames(6);
+    h.picture("files_curve");
+    let before = h.shell.ed.docs.p.text("numbers/shape.toml").unwrap();
+    // Der mittlere Punkt liegt in der Mitte des Feldes, das über "3 points" so breit ist wie die Zeile
+    let under = h.shell.find_text("3 points").unwrap();
+    eprintln!("{under:?}");
+    h.drag(pos2(1127.0, under.center().y - 78.0), vec2(0.0, 14.0));
+    let after = h.shell.ed.docs.p.text("numbers/shape.toml").unwrap();
+    assert_ne!(after, before);
+    assert!(after.contains("[0, 1]") && after.contains("[1, 4]"), "{after}");
+    h.picture("files_curve_dragged");
 }
 /// Jede Textdatei des Labors lässt sich zeigen, und keine Zeile ist rohes JSON von mehr als einem Bildschirm
 #[test]

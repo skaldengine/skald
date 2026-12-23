@@ -154,6 +154,8 @@ The panel *Files* shows every `.toml` file of the game as fields: characters, it
 
 Names, defaults and choices come from the tables in this manual, so point at a field to read what it does. Comments beside or above a key in the file are shown too. A key the manual does not know is a field as well, with a kind that fits its value: numbers of your own need no registration.
 
+A list of points `[[0, 1], [0.5, 3], [1, 4]]` with rising first numbers is drawn as a curve: drag a point, double click to add one or take one away. The colour curves in *Environment* work the same way. A list of `[place, red, green, blue, cover]` that ends at place 1 is a gradient: drag the marks under the bar, double click to add one, and choose its colour below. The numbers stay there for exact values.
+
 Above the fields are buttons to duplicate, rename, move and delete the table, *Add a value …* takes a line such as `height = 2.5`, and *As text* shows the table the way it stands in the file. The plus over the tables adds another one, the sheet with a plus over the files (*Create → New text file …*) makes a new file: a name with a folder, such as `numbers/waves`. Scripts read it with `data("numbers/waves")`.
 
 ## Tests
@@ -310,7 +312,7 @@ The panel *Files* needs no code for a new folder of a game. For good names and d
 
 ### Building blocks
 
-* `inspector::form::show(ui, cx, &items, fields, filter)` shows fields for any things, with reset, editing of several at once and undo. Lists, tables in tables, names of other things and points have widgets of their own, nothing is shown as raw text. `inspector::schema::fields(kind, key)` derives them from the Rust types of the scene. How a key looks (range, unit, colour, choice) is one line in `inspector/hints.rs`, its title in `inspector/names.rs`, its explanation comes from [scene format](scene-format.md). Which keys only some shapes use is in `inspector/fits.rs`: a point light shows no cone unless the file has one or you filter for it.
+* `inspector::form::show(ui, cx, &items, fields, filter)` shows fields for any things, with reset, editing of several at once and undo. Lists, tables in tables, names of other things, points, curves (`Hint::Curve`) and gradients (`Hint::Ramp`) have widgets of their own, nothing is shown as raw text. `inspector::schema::fields(kind, key)` derives them from the Rust types of the scene. How a key looks (range, unit, colour, choice) is one line in `inspector/hints.rs`, its title in `inspector/names.rs`, its explanation comes from [scene format](scene-format.md). Which keys only some shapes use is in `inspector/fits.rs`: a point light shows no cone unless the file has one or you filter for it.
 * `preview::ui(ui, cx, &asset, rect)` shows a model, material, prefab or character in full graphics, the mouse turns it. It follows unsaved changes.
 * `Asset` is what hangs at the mouse while dragging from the library: `resp.dnd_set_drag_payload(asset)`, `DragAndDrop::payload::<Asset>(ctx)`.
 * `theme` has all colours, `theme::icons` all symbols, `theme::widgets` search fields, sections, tool buttons and the look of an empty panel. Panels do not invent colours of their own.
