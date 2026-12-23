@@ -258,3 +258,20 @@ scene = "wasser"
 at = 2
 cam = [6, -1.1, 8]
 target = [0, -0.9, -5]
+# Movement on uneven ground
+[[picture]]
+name = "bewegung_treppe"
+scene = "bewegung"
+at = 4.4
+eval = "world:find('hero'):teleport(v3(0, 0.14, -2.6), 0); run_to(v3(0, 0, -1), 1.7)"
+cam = [3.6, 2.6, -5.5]
+target = [0, 2.0, -9]
+fov = 46
+[[picture]]
+name = "bewegung_kiste"
+scene = "bewegung"
+at = 2.5
+eval = "world:find('hero'):teleport(v3(-3.2, 0.14, 3.2), 20); lift(true)"
+cam = [-5.6, 1.7, 4.6]
+target = [-3.3, 0.95, 2.8]
+fov = 40
