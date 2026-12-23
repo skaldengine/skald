@@ -37,7 +37,8 @@ struct Body<'a> {
     material: String,
 }
 
-pub(super) fn write(c: &Cooker, name: &str, land: &Land, shells: &[Shell]) -> Result<Vec<Part>> {
+/// `lands`: alle Länder des Spiels
+pub(super) fn write(c: &Cooker, name: &str, lands: &[String], land: &Land, shells: &[Shell]) -> Result<Vec<Part>> {
     let sheets = land.sheets();
     let g = &land.desc.ground;
     let rock = g.iter().find(|g| g.sides).or(g.first()).map_or("rock".into(), |g| material(name, &g.name));
@@ -67,7 +68,7 @@ pub(super) fn write(c: &Cooker, name: &str, land: &Land, shells: &[Shell]) -> Re
     }
     let parts: Vec<Part> = all.into_iter().map(|b| b.part).collect();
     if fresh {
-        tidy(c, name, &parts);
+        tidy(c, name, lands, &parts);
     }
     Ok(parts)
 }
@@ -125,16 +126,19 @@ fn packed(c: &Cooker, land: &str) -> Vec<String> {
     let names = all.filter_map(|p| Some(p.file_stem()?.to_str()?.to_string()));
     names.filter(|n| n.starts_with(&format!("land_{land}_"))).collect()
 }
-fn tidy(c: &Cooker, land: &str, now: &[Part]) {
+fn tidy(c: &Cooker, land: &str, lands: &[String], now: &[Part]) {
     let dir = c.mesh_files(&format!("land_{land}")).1;
     let Some(dir) = dir.parent().and_then(|d| fs::read_dir(d).ok()) else { return };
     let used: HashSet<&str> = now.iter().map(|p| p.model.as_str()).collect();
     let first = format!("land_{land}_");
+    // "valley" räumt nicht bei "valley_north" auf
+    let longer: Vec<String> = lands.iter().map(|l| format!("land_{l}_")).filter(|l| l.len() > first.len()).collect();
+    let mine = |stem: &str| stem.starts_with(&first) && !longer.iter().any(|l| stem.starts_with(l));
     for f in dir.flatten() {
         let p = f.path();
         let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
         let old = || f.metadata().ok()?.modified().ok()?.elapsed().ok();
-        let is = p.extension().is_some_and(|x| x == "skm") && stem.starts_with(&first) && !used.contains(stem);
+        let is = p.extension().is_some_and(|x| x == "skm") && mine(stem) && !used.contains(stem);
         if is && old().is_some_and(|a| a > AGE) {
             let _ = fs::remove_file(&p);
         }

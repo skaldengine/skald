@@ -119,12 +119,13 @@ impl Assets {
         let t = Instant::now();
         let dir = self.game.join("lands");
         let read = |f: &str| files::read(dir.join(f)).with_context(|| format!("lands/{f}"));
-        let shelf = Shelf::new(&self.cook);
+        let all = self.list("lands", "toml");
+        let shelf = Shelf::new(&self.cook, all.len());
         let mut land = Land::new(d, &Sources { read: &read, keep: Some(&shelf) })?;
         let flora = Flora::new(&land, |b| self.text(&format!("biomes/{b}.toml")))?;
         land.plant(&flora);
         let shells: Vec<Shell> = land.volumes.iter().map(|v| land.shell(v)).collect();
-        let parts = model::write(&self.cook, name, &land, &shells)?;
+        let parts = model::write(&self.cook, name, &all, &land, &shells)?;
         log::info!("Land {name}: {} m, {} models, {:.2} s", land.desc.size, parts.len(), t.elapsed().as_secs_f32());
         let waters = Waters::new(&land)?;
         Ok(Country::new(name, land, flora, parts, shells, waters))
