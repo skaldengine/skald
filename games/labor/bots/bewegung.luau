@@ -70,7 +70,8 @@ local function run()
     during(2, function() return toward(v3(0.4, 0, 1)) end, function()
         for k, side in { hand_l = 0.44, hand_r = -0.44 } do
             local yaw = math.rad(crate.yaw)
-            local at = crate.pos + v3(math.cos(yaw) * side, 0.34, -math.sin(yaw) * side)
+            local right, back = v3(math.cos(yaw), 0, -math.sin(yaw)), v3(math.sin(yaw), 0, math.cos(yaw))
+            local at = crate.pos + right * side - back * 0.12 + UP * 0.34
             -- The bone is the wrist, the palm lies 9 cm further on
             worst = math.max(worst, dist(hero:bone(k), at))
         end
@@ -88,13 +89,18 @@ local function run()
         off = math.max(off, math.deg(math.acos(clamp(vector.dot(along, to), -1, 1))))
     end)
     expect(off < 12, `the sword points {off} degrees past the partner`)
-    during(0.3, {})
+    during(1.5, {})
     -- A wound bends the back
-    local straight = hero:bone("head").y - hero.pos.y
+    -- How far the head is in front of the hips
+    local function bow()
+        local ahead = vector.create(-math.sin(math.rad(hero.yaw)), 0, -math.cos(math.rad(hero.yaw)))
+        return vector.dot(hero:bone("head") - hero:bone("hips"), ahead)
+    end
+    local straight = bow()
     during(0.1, { heavy = true })
-    during(1, {})
-    local bent = hero:bone("head").y - hero.pos.y
-    expect(bent < straight - 0.03, `a wound changes nothing: head at {bent} m instead of {straight} m`)
+    during(1.5, {})
+    local bent = bow()
+    expect(bent > straight + 0.06, `a wound changes nothing: head {bent} m in front of the hips, before {straight} m`)
     during(0.1, { heavy = true })
     -- Two at once
     go(partner.pos + v3(-1.6, 0, 0.8), { walk = true })

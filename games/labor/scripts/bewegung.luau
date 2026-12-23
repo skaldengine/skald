@@ -21,8 +21,8 @@ end
 function lift(yes)
     S.carry = yes
     if yes then
-        hero:reach("hand_l", crate, { at = v3(0.44, 0.34, 0), rot = { 0, 0, 0 }, fade = 0.35 })
-        hero:reach("hand_r", crate, { at = v3(-0.44, 0.34, 0), rot = { 0, 0, 0 }, fade = 0.35 })
+        hero:reach("hand_l", crate, { at = v3(0.44, 0.34, -0.12), rot = { 0, 0, 0 }, fade = 0.35 })
+        hero:reach("hand_r", crate, { at = v3(-0.44, 0.34, -0.12), rot = { 0, 0, 0 }, fade = 0.35 })
     else
         hero:reach("hand_l", nil)
         hero:reach("hand_r", nil)
@@ -95,9 +95,9 @@ function tick(dt)
     end
     if S.carry then
         local ahead = vector.create(-math.sin(math.rad(hero.yaw)), 0, -math.cos(math.rad(hero.yaw)))
-        local goal = hero.pos + ahead * 0.52 + UP * 0.78
+        local goal = hero.pos + ahead * 0.52 + UP * 0.84
         crate.pos = vector.lerp(crate.pos, goal, 1 - math.exp(-12 * dt))
-        crate.rot = { hero.yaw + 180, 0, 0 }
+        crate:rotate(hero.yaw + 180, 0, 0)
     end
     camera.follow(hero, nil, dt)
 end

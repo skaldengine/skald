@@ -10,7 +10,7 @@ mod step;
 
 use crate::{
     anim::Input as AnimInput,
-    world::{Char, Entity, Event, Look, World},
+    world::{Entity, Event, Look, World},
 };
 use crowd::Others;
 use glam::{Quat, Vec3};
