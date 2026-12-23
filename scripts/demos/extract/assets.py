@@ -26,7 +26,7 @@ def digest(p):
 def pack(out):
     out.mkdir(parents=True, exist_ok=True)
     files = [p for d in KINDS for p in sorted((ROOT / d).rglob("*")) if p.is_file()]
-    files += sorted([*ROOT.glob("*.hgt"), *ROOT.glob("*.vol")])
+    files += sorted(ROOT.glob("*.hgt"))
     parts, size = [[]], 0
     for f in files:
         size += f.stat().st_size

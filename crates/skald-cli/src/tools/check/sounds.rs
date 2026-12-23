@@ -43,6 +43,10 @@ impl Sounds {
             }
         }
     }
+    /// Hat das Spiel Klänge, aber diesen nicht?
+    pub fn lacks(&self, n: &str) -> bool {
+        !self.0.is_empty() && !self.0.contains(n)
+    }
     /// `at`: wo der Klang genannt wird. Ganz ohne Klänge wird nichts gemeldet.
     pub fn check(&self, n: &str, at: &str, err: &mut Errors) {
         if let Some(k) = n.strip_prefix(synth::PREFIX) {
@@ -52,7 +56,7 @@ impl Sounds {
             }
             return;
         }
-        if !self.0.is_empty() && !self.0.contains(n) {
+        if self.lacks(n) {
             err.insert(format!("{at}: sound '{n}' is neither in sounds/ nor in cache/art/sounds"));
         }
     }

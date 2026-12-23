@@ -7,8 +7,8 @@ use crate::{
 use anyhow::{Result, ensure};
 use skald_core::{assets::Assets, script::Game, world::AudioCmd};
 
-/// Materialien und Modelle laden. Rückgabe: Szenen lassen sich starten.
-pub fn models(a: &mut Assets, err: &mut Errors) -> bool {
+/// Materialien und Modelle laden. `all`: jede fehlende Datei einzeln nennen. Rückgabe: Szenen lassen sich starten.
+pub fn models(a: &mut Assets, all: bool, err: &mut Errors) -> bool {
     let mats = match a.materials() {
         Ok(m) => m,
         Err(e) => {
@@ -16,6 +16,13 @@ pub fn models(a: &mut Assets, err: &mut Errors) -> bool {
             vec![]
         }
     };
+    if all && !mats.is_empty() {
+        let miss = a.all_models().and_then(|m| a.lacks(&m)).unwrap_or_default();
+        if !miss.is_empty() {
+            err.extend(miss.iter().map(|m| format!("Missing: {m}")));
+            return false;
+        }
+    }
     let r = a
         .all_models()
         .and_then(|m| if mats.is_empty() { Ok(m) } else { a.ready(&m).map(|_| m) })

@@ -37,9 +37,9 @@ without = [
 about = "A short story with one boss fight in the snow, made with Skald"
 art = [
     "arena", "ruine", "wanderer", "waechter", "terrain", "nature", "nature_assets", "ground", "sword", "engraving",
-    "export", "klang", "textures", "maserung", "fire", "fire_export",
+    "export", "klang", "textures", "maserung",
 ]
-data = ["terrain.hgt", "fire.vol"]
+data = ["terrain.hgt"]
 
 [winterwacht.files]
 "scripts/demos/arena_layout.py" = "art/arena_layout.py"

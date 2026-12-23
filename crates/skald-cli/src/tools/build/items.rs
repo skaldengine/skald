@@ -87,11 +87,11 @@ impl Items {
         self.all(["font.skt", "blue.skt"].map(|f| ck.cooked.join(f)).into(), "cache/cooked");
         Ok(())
     }
-    /// Schrift, Feuer und Höhenkarten liegen unverändert bei
+    /// Schrift, Höhenkarten und, wenn es im Spiel brennt, das Feuer liegen unverändert bei
     fn sources(&mut self, a: &Assets) -> Result<()> {
         let own = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::head(a, &s).ok()?.height);
-        let all = ["font.json", a.info.height.as_str(), "fire.vol"].map(String::from);
-        for f in all.into_iter().chain(own) {
+        let all = ["font.json", a.info.height.as_str()].map(String::from);
+        for f in all.into_iter().chain(a.burns().then(|| "fire.vol".into())).chain(own) {
             let p = a.cook.source(&f);
             // Ohne Höhenkarte ist der Name leer und zeigt auf den Ordner
             if p.is_file() {

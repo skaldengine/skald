@@ -189,7 +189,7 @@ Computes the sound of a scene without loudspeakers and without a graphics card, 
 
 ### `skald check`
 
-Checks all files and starts every scene. No graphics card needed. Gives a hint about scene files that have grown too long. See [Testing](testing.md#skald-check).
+Checks all files and starts every scene. No graphics card needed. Gives hints about what is no error but often becomes one. `--all` names every missing model and texture set, not only the first five. See [Testing](testing.md#skald-check).
 
 ### `skald test [bot] [--jobs 4]`
 

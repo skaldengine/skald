@@ -17,7 +17,7 @@ pub mod test;
 pub mod text;
 
 pub use build::{Opts as BuildOpts, build};
-pub use check::{check, long_files};
+pub use check::{check, hints};
 pub use compare::compare;
 pub use docs::{DOCS, docs};
 pub use example::example;

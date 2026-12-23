@@ -135,7 +135,7 @@ def main():
     put(READY / f"skald-player{EXE}", new / f"player/skald-player{EXE}")
     for f in tracked("shaders"):
         put(f, new / "shaders" / f.name)
-    for f in ("font.json", "font.png", "blue.png"):
+    for f in ("font.json", "font.png", "blue.png", "fire.vol"):
         put(ROOT / "assets" / f, new / "assets" / f)
     for f in tracked("docs/en"):
         put(f, new / "docs/en" / f.name)

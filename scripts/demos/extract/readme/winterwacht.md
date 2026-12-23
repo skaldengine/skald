@@ -30,7 +30,6 @@ The scripts in `art/` make them all. They need Python 3.11 or newer with `numpy`
 | `art/textures.py [name …]` | Texture sets |
 | `art/klang.py [name …]` | Sound effects and music |
 | `art/sword.py`, `art/engraving.py`, `art/nature_assets.py`, `art/export.py` | Sword, logs, rocks and plants, in Blender |
-| `art/fire.py`, `art/fire_export.py` | The volume of the campfire, `fire.vol`, simulated in Blender |
 
 ## Licence
 

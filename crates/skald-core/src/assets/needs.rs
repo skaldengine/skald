@@ -1,9 +1,12 @@
 //! Was das Spiel oder eine Szene braucht, und ob alles da ist.
 use super::{Assets, Load};
-use crate::{scene::SceneDesc, world::CharDesc};
+use crate::{files, scene::SceneDesc, world::CharDesc};
 use anyhow::{Result, bail, ensure};
 use skald_render::MaterialDesc;
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::PathBuf,
+};
 
 /// Was auf der Grafikkarte liegen muss
 #[derive(Default, Debug, PartialEq, Clone)]
@@ -57,6 +60,11 @@ impl Assets {
 
     /// Was fehlt, bevor es ans Laden geht: eine Meldung statt vieler einzelner Fehler.
     pub fn ready(&self, models: &BTreeSet<String>) -> Result<()> {
+        let miss = self.lacks(models)?;
+        if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
+    }
+    /// Alles, was davon fehlt, jedes für sich: `model 'x'`, `texture set 'y' (material 'z')`
+    pub fn lacks(&self, models: &BTreeSet<String>) -> Result<Vec<String>> {
         let mats = self.materials()?;
         let mut miss: Vec<String> =
             models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("model '{m}'")).collect();
@@ -66,7 +74,17 @@ impl Assets {
                 .filter(|(s, _)| !self.cook.has_set(s))
                 .map(|(s, m)| format!("texture set '{s}' (material '{m}')")),
         );
-        if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
+        Ok(miss)
+    }
+    /// Brennt in diesem Spiel irgendwo etwas? Skripte zählen schon, wenn das Wort darin steht
+    pub fn burns(&self) -> bool {
+        let scene = |s: &String| {
+            SceneDesc::load(self, s).is_ok_and(|d| d.fire.is_some() || d.descs().any(|e| e.fire.is_some()))
+        };
+        let script = |p: PathBuf| {
+            p.extension().is_some_and(|x| x == "luau") && files::read_to_string(p).is_ok_and(|t| t.contains("fire"))
+        };
+        self.list("scenes", "toml").iter().any(scene) || files::walk(&self.game).into_iter().any(script)
     }
     fn missing(&self, miss: &[String]) -> String {
         let (n, name) = (miss.len(), self.game.file_name().unwrap_or_default().to_string_lossy());
@@ -74,7 +92,7 @@ impl Assets {
         let mut t = format!(
             "The game '{name}' is missing {n} files: {}{}",
             miss[..n.min(5)].join(", "),
-            if n > 5 { format!(" and {} more", n - 5) } else { String::new() }
+            if n > 5 { format!(" and {} more ('skald check --all' lists them)", n - 5) } else { String::new() }
         );
         t += &format!("\nSearched for models/ and textures/ in {own}, then in {art}.");
         if n > 5 && !self.cook.art.join("models").read_dir().is_ok_and(|mut d| d.next().is_some()) {

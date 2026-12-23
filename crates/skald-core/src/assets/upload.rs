@@ -1,18 +1,35 @@
 //! Auf die Grafikkarte laden, was gebraucht wird, und wieder herunternehmen, was nicht.
 use super::{Assets, Load, Needs};
 use crate::{files, scene::SceneDesc};
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use rayon::prelude::*;
 use serde::Deserialize;
 use skald_asset::{Format, Texture, cook_single, volume};
 use skald_render::{LOAD, Renderer};
-use std::{collections::BTreeSet, sync::Arc};
+use std::{borrow::Cow, collections::BTreeSet, sync::Arc};
 
 /// Kopf von `fire.vol`
 #[derive(Deserialize)]
 struct FireHead {
     size: [u32; 3],
     frames: u32,
+}
+impl FireHead {
+    /// Größe eines der Volumen
+    fn bytes(&self) -> usize {
+        self.size.iter().product::<u32>() as usize * 2
+    }
+}
+/// Kopf und Volumen aus `fire.vol`. Die Volumen dürfen gepackt sein
+fn fire(b: &[u8]) -> Result<(FireHead, Cow<'_, [u8]>)> {
+    ensure!(b.len() > 8 && &b[..4] == b"SKVL", "fire.vol is not a fire. Unpack Skald again.");
+    let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
+    let (head, rest) = b[8..].split_at_checked(n).context("fire.vol is cut off. Unpack Skald again.")?;
+    let h: FireHead = serde_json::from_slice(head)?;
+    let packed = rest.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]);
+    let all = if packed { Cow::from(zstd::decode_all(rest)?) } else { Cow::from(rest) };
+    ensure!(all.len() == h.bytes() * h.frames as usize, "fire.vol is cut off. Unpack Skald again.");
+    Ok((h, all))
 }
 
 impl Assets {
@@ -151,13 +168,36 @@ impl Assets {
     }
     fn upload_fire(&self, r: &mut Renderer) -> Result<()> {
         let p = [self.cook.source("fire.vol"), self.cook.cooked.join("fire.vol")];
-        let Some(b) = p.iter().find_map(|p| files::read(p).ok()) else { return Ok(()) };
-        let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
-        let h: FireHead = serde_json::from_slice(&b[8..8 + n])?;
-        let len = (h.size[0] * h.size[1] * h.size[2] * 2) as usize;
-        let all = (0..h.frames as usize)
-            .map(|i| volume(h.size, Format::Rg8, b[8 + n + i * len..8 + n + (i + 1) * len].to_vec()));
+        let Some(b) = p.iter().find_map(|p| files::read(p).ok()) else {
+            // Ein fertiges Spiel ohne Feuer hat die Datei mit Absicht nicht
+            if self.burns() {
+                log::warn!(
+                    "The game has a fire, but fire.vol is missing: only its light is there. Unpack Skald again."
+                );
+            }
+            return Ok(());
+        };
+        let (h, b) = fire(&b)?;
+        let len = h.bytes();
+        let all = (0..h.frames as usize).map(|i| volume(h.size, Format::Rg8, b[i * len..(i + 1) * len].to_vec()));
         r.fire_tex = (r.res.sequence("fire", all)?, h.frames);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_fire_of_the_engine_can_be_read() {
+        let b = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fire.vol")).unwrap();
+        let (h, all) = fire(&b).unwrap();
+        assert_eq!((h.size, h.frames, all.len()), ([56, 112, 56], 48, 33_718_272));
+        // Ungepackt geht dieselbe Datei auch, abgeschnitten nicht
+        let n = 8 + u32::from_le_bytes(b[4..8].try_into().unwrap()) as usize;
+        let raw = [&b[..n], &all[..]].concat();
+        assert_eq!(fire(&raw).unwrap().1, all);
+        assert!(fire(&raw[..raw.len() - 9]).is_err() && fire(&b[..60]).is_err() && fire(b"RIFF....").is_err());
     }
 }

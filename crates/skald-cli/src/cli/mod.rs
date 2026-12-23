@@ -58,7 +58,11 @@ enum Cmd {
     /// Compare the upscalers on a moving scene: sharpness, flicker and time per mode, with pictures
     Upscale(upscale::Opts),
     /// Check all files, no graphics card needed
-    Check,
+    Check {
+        /// Name every missing model and texture set, not only the first five
+        #[arg(long)]
+        all: bool,
+    },
     /// Let the bots in bots/ play the game, no graphics card needed
     Test {
         /// Only this bot
@@ -201,7 +205,7 @@ pub fn run() -> Result<()> {
             o.out = place::output(&root, o.out);
             upscale::run(&root, game, validate, &o)
         }
-        Cmd::Check => check(&root, game),
+        Cmd::Check { all } => check(&root, game, all),
         Cmd::Test { bot, jobs } => test(&root, game, bot.as_deref(), jobs),
         Cmd::Playtest(o) => {
             let r = tools::playtest::playtest(&root, game, &o)?;
@@ -240,9 +244,9 @@ pub fn run() -> Result<()> {
         Cmd::Mcp => mcp::serve(&root, game),
     }
 }
-fn check(root: &Workspace, game: &str) -> Result<()> {
-    let e = tools::check(root, game)?;
-    tools::long_files(root, game)?.iter().for_each(|h| println!("{h}"));
+fn check(root: &Workspace, game: &str, all: bool) -> Result<()> {
+    let e = tools::check(root, game, all)?;
+    tools::hints(root, game)?.iter().for_each(|h| println!("{h}"));
     e.iter().for_each(|e| println!("{e}"));
     ensure!(e.is_empty(), "{} error{} found", e.len(), if e.len() == 1 { "" } else { "s" });
     println!("Everything is fine");

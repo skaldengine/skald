@@ -5,7 +5,6 @@
 /skies/
 /motions/
 /*.hgt
-/*.vol
 # Made by Skald and by the scripts in art/
 /cache/
 /dist/
