@@ -94,7 +94,8 @@ fn line(f: &mut Found) {
             let fix = "raise the points beside it or leave it as a jump";
             f.say("crest that throws cars into the air", s, fix.into());
         }
-        if (next.k - c.k).abs() / r.step > 0.012 {
+        // Enge Kurven fährt man langsam: Dort darf sich die Krümmung schneller ändern
+        if (next.k - c.k).abs() / r.step > 0.012f32.max(0.2 * c.k.abs().max(next.k.abs())) {
             f.say("kink", s, "the corner begins at once: give it one more point before it".into());
         }
     }
