@@ -21,7 +21,8 @@ struct Past {
 /// Merkt sich das letzte Bild: Was sich verschiebt, hinterlässt sonst falsche Bewegung
 #[derive(Default)]
 pub(crate) struct Table {
-    time: f32,
+    /// Nummer und Zeit des Bildes, zu dem `now` gehört
+    at: (u64, f32),
     now: Past,
     before: Past,
 }
@@ -49,19 +50,11 @@ fn at<T>(p: &Option<Arc<T>>) -> usize {
 }
 /// Namen der Materialien, wie dieses Ding sie trägt
 fn worn<'a>(res: &'a Resources, i: &'a Instance) -> impl Iterator<Item = &'a String> {
-    painted(res, i.mesh, &i.paint)
-}
-pub(crate) fn painted<'a>(res: &'a Resources, mesh: u32, paint: &'a Paint) -> impl Iterator<Item = &'a String> {
-    res.meshes[mesh as usize].material_names.iter().map(move |n| match paint {
-        Some(p) => p.get(n).filter(|n| res.material_ids.contains_key(*n)).unwrap_or(n),
-        None => n,
-    })
+    res.worn(&res.meshes[i.mesh as usize].material_names, i.paint.as_deref())
 }
 fn of(l: &OwnLook) -> (&String, &Shade) {
     (&l.shader, &l.values)
 }
-/// Alles, was [`flags`] setzen kann
-pub(crate) const ALL: u32 = I_OWN | I_MOVED | I_PIERCED;
 /// Schalter eines Dings mit solchen Materialien
 pub(crate) fn flags(o: Owned) -> u32 {
     if !o.any {
@@ -71,6 +64,17 @@ pub(crate) fn flags(o: Owned) -> u32 {
 }
 
 impl Resources {
+    /// Namen dieser Materialien, nachdem `paint` sie ersetzt hat
+    pub(crate) fn worn<'a>(
+        &'a self,
+        names: &'a [String],
+        paint: Option<&'a BTreeMap<String, String>>,
+    ) -> impl Iterator<Item = &'a String> {
+        names.iter().map(move |n| match paint {
+            Some(p) => p.get(n).filter(|n| self.material_ids.contains_key(*n)).unwrap_or(n),
+            None => n,
+        })
+    }
     /// Was an diesen Materialien eigen ist
     pub(crate) fn owned<'a>(&self, names: impl Iterator<Item = &'a String>) -> Owned {
         let mut o = Owned::default();
@@ -123,17 +127,18 @@ impl Resources {
 }
 
 impl Table {
-    /// Zeilen für dieses Bild. Leer, wenn nichts darin einen eigenen Shader hat
-    pub fn build(&mut self, res: &Resources, v: &View, things: &[Instance], grids: &Grids) -> Rows {
+    /// Zeilen für dieses Bild, das `n`-te. Leer, wenn nichts darin einen eigenen Shader hat
+    pub fn build(&mut self, res: &Resources, v: &View, things: &[Instance], grids: &Grids, n: u64) -> Rows {
         let any = res.own.any();
         let looks = !v.effects.looks.is_empty() || !v.bands.is_empty();
         if !any && !looks && v.compute.is_empty() && v.screens.is_empty() {
             return Rows::default();
         }
-        // Mehrere Ansichten desselben Augenblicks teilen sich dasselbe letzte Bild
-        if v.time != self.time {
+        // Mehrere Ansichten desselben Augenblicks teilen sich dasselbe letzte Bild. Steht nur die Zeit still, geht es
+        // trotzdem weiter: Sonst bewegte sich in einer Pause für immer, was sich zuletzt bewegt hat
+        if self.at != (n, v.time) {
             self.before = std::mem::take(&mut self.now);
-            self.time = v.time;
+            self.at = (n, v.time);
         }
         self.now.materials = v.shades.clone();
         if v.cut {

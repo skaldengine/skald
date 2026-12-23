@@ -6,6 +6,7 @@ mod hooks;
 mod lands;
 mod length;
 mod modules;
+mod places;
 mod scenes;
 mod sims;
 mod sounds;

@@ -77,7 +77,7 @@ float3 fur(Frame* f, Pixel s, float3 t) {
     // Umgebung: am stärksten quer zur Strähne, am Rand scheint der Himmel durch die Spitzen
     float3 q = normalize(s.v - t * dot(s.v, t));
     c += s.spec * env_brdf(float3(.0465), max(s.rough, .45), max(dot(q, s.v), .02)) * s.ao * .6;
-    return c + s.diff * lerp(s.albedo, float3(1), .15) * pow(1 - nv, 3) * .35 * s.ao;
+    return c + s.diff * lerp(s.albedo, float3(1), .15) * pow(saturate(1 - nv), 3) * .35 * s.ao;
 }
 
 /// Haut, Haar und Augen haben eigene Regeln
@@ -120,7 +120,8 @@ float3 surface(Frame* f, Pixel s) {
     c += alb * di * lerp(float3(s.ao), float3(1), s.albedo * .45 * (1 - s.ao)); // helle Flächen verdecken weicher
     // Stoff: Flaum leuchtet am Rand
     bool stoff = s.special > .1 && s.special < .3;
-    if (stoff) c += (di + sun * saturate(nl + .3) / PI) * lerp(s.albedo, float3(1), .25) * pow(1 - nv, 3.5) * .55;
+    float rand = pow(saturate(1 - nv), 3.5); // nv kann gerundet knapp über 1 liegen
+    if (stoff) c += (di + sun * saturate(nl + .3) / PI) * lerp(s.albedo, float3(1), .25) * rand * .55;
     float so = saturate(pow(nv + s.ao, exp2(-16 * s.rough - 1)) - 1 + s.ao);
     // Rauer Stoff glänzt nicht, sonst sieht er aus wie Wachs
     float gloss = stoff ? lerp(1, .2, smoothstep(.55, .90, s.rough)) : 1;

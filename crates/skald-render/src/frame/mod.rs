@@ -135,7 +135,7 @@ impl Renderer {
         };
         let rich = self.res.is_rich(things, v);
         let grids = self.passes.compute.plan(&self.gpu, v)?;
-        let own = self.own.build(&self.res, v, things, &grids);
+        let own = self.own.build(&self.res, v, things, &grids, self.n);
         let mut inst = {
             part!("rows");
             let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));

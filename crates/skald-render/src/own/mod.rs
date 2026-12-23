@@ -22,7 +22,7 @@ pub(crate) use step::Grids;
 pub use step::{ComputeDesc, ScreenAt, ScreenDesc, ScreenView};
 pub use stock::Stock;
 pub(crate) use stock::{OwnMat, Owned};
-pub(crate) use table::{ALL, Rows, Table, flags, painted};
+pub(crate) use table::{Rows, Table, flags};
 
 use anyhow::{Context, Result, anyhow, ensure};
 use parse::{Head, read};

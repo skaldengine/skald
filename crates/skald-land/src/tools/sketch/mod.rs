@@ -95,6 +95,23 @@ mod tests {
         assert!(k.forest && k.text.contains("\n[[biome]]"));
     }
     #[test]
+    fn lines_lead_somewhere() {
+        let read = |s: &str| {
+            let text = sketch(s, 1024.0, 3, &Stock::default()).unwrap().text;
+            LandDesc::parse(&[("a".into(), text)]).unwrap()
+        };
+        let d = read("river through the middle");
+        let river = d.layer.iter().find(|l| l.kind == LayerKind::River).unwrap();
+        assert!(Vec2::from(river.from.unwrap()).distance(river.to.unwrap().into()) > 800.0);
+        for s in ["road through the middle", "village on the hill, road from the village"] {
+            let k = read(s).spline[0].knots().unwrap();
+            let (a, b) = (k[0], k[k.len() - 1]);
+            assert!(Vec2::new(a.x - b.x, a.z - b.z).length() > 300.0, "{s}");
+        }
+        // Jedes liegt beim nächsten, im Kreis
+        read("village on the hills, hills near the lake, lake by the village");
+    }
+    #[test]
     fn unknown_words_are_said() {
         let k = sketch("hills with a spaceship", 1024.0, 3, &Stock::default()).unwrap();
         assert!(k.notes[0].contains("spaceship"));

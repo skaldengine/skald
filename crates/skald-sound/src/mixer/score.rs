@@ -160,7 +160,11 @@ impl Score {
             let old = self.run.remove(0);
             let _ = back.push(Back::Feeds(old.feeds));
         }
-        let level = d.parts[part].layers.iter().map(|l| weight(l.fade, self.level) * l.gain).collect();
+        // Lädt das Spiel ein geändertes Stück, bringt ein Teil womöglich mehr Spuren mit, als hier bekannt sind. Die
+        // bleiben stumm
+        let layers = &d.parts[part].layers;
+        let level = |j: usize| layers.get(j).map_or(0.0, |l| weight(l.fade, self.level) * l.gain);
+        let level = (0..feeds.len()).map(level).collect();
         self.run.push(Running { part, feeds, level, pos: 0, env: 1.0, fade: 0.0, gain: d.gain });
         self.leads = true;
         let _ = back.push(Back::Used(part));
@@ -223,5 +227,32 @@ impl Score {
                 let _ = back.push(Back::Feed(s.feed));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        clip::Pcm,
+        mixer::msg::{LayerDesc, PartDesc},
+    };
+    use std::sync::Arc;
+    #[test]
+    fn a_track_added_while_the_music_plays_stays_silent() {
+        let layers = vec![LayerDesc { gain: 1.0, fade: [0.0, 0.0, 2.0, 2.0] }];
+        let d = ScoreDesc { bpm: 120.0, beats: 4, gain: 1.0, parts: vec![PartDesc { bars: 1, next: 0, layers }] };
+        let feed = |v: i16| {
+            let clip = Arc::new(Pcm { channels: 1, data: vec![v; RATE as usize] });
+            Feed::Pcm { clip, at: 0, looped: true }
+        };
+        let (mut back, _rx) = rtrb::RingBuffer::new(8);
+        let mut s = Score::new();
+        s.tell(Tune::Load(Box::new(d), 0.0), &mut back);
+        s.tell(Tune::Arm(0, vec![feed(8000), feed(20000)]), &mut back);
+        s.tell(Tune::Go(0, Grid::Now, 0.0), &mut back);
+        let (mut out, mut missed) = ([[0.0; BLOCK]; 2], 0);
+        s.run(BLOCK, &mut out, &mut back, &mut missed);
+        assert!(out[0].iter().all(|x| (x - 8000.0 / 32767.0).abs() < 1e-3), "{:?}", out[0]);
     }
 }
