@@ -29,6 +29,11 @@ const TALL: f32 = 1000.0;
 pub(crate) fn uneven(far: f32) -> f32 {
     if far >= TALL { 0.6 } else { 0.3 }
 }
+/// So viel breiter ist eine Pflanze in `d` Metern, damit die übrigen ihre Lücken teils füllen. `far`: wie weit man ihre
+/// Art sieht, `limit`: bis zu welchem Teil davon in diesem Bild etwas steht. Dasselbe in `look`, shaders/fields.slang
+pub(crate) fn wider(far: f32, limit: f32, d: f32) -> f32 {
+    if far >= TALL { 1.0 + 0.25 * ((d / (far * limit) - 0.4) / 0.6).clamp(0.0, 1.0) } else { 1.0 }
+}
 /// Hier liegt nichts
 const NOTHING: [f32; 4] = [0.0, 0.0, 0.0, -1e9];
 
@@ -81,6 +86,8 @@ pub struct Soil {
     top: u32,
     /// Plätze, die auf der Karte noch nicht stimmen, und was dort hingehört
     open: BTreeMap<u32, Option<(u64, u32)>>,
+    /// Die Modelle sind anders groß, alle Kugeln stimmen nicht mehr. Die Pflanzen selbst bleiben, wie sie sind
+    round: bool,
     /// Ändert sich mit jedem Stück, das kommt, geht oder anders wird
     age: u64,
     /// Sichtweite der Arten, beim Gras negativ
@@ -122,10 +129,17 @@ impl Soil {
             return;
         }
         (self.sizes, self.age) = (new, next());
-        for (k, b) in &mut self.beds {
-            b.measure(&self.sizes);
-            self.open.extend(b.slots.iter().enumerate().map(|(i, s)| (*s, Some((*k, i as u32)))));
+        self.beds.values_mut().for_each(|b| b.measure(&self.sizes));
+        self.round = true;
+    }
+    /// Kugeln aller Plätze. Was noch unterwegs ist, bleibt bis dahin unsichtbar
+    fn rounds(&self) -> Vec<[f32; 4]> {
+        let mut all = vec![NOTHING; self.top as usize];
+        for b in self.beds.values() {
+            b.slots.iter().zip(&b.balls).for_each(|(s, ball)| all[*s as usize] = *ball);
         }
+        self.open.keys().for_each(|s| all[*s as usize] = NOTHING);
+        all
     }
     /// Ein Stück kommt dazu. `seeds`: nach Orten sortiert
     pub fn put(&mut self, key: u64, seeds: Vec<Seed>, rt: bool) {
@@ -197,10 +211,14 @@ impl Soil {
             self.card = Some(Card { seeds, balls, fars, room });
         }
         let Some(Card { seeds, balls, fars, .. }) = &self.card else { return Ok(()) };
-        if self.open.is_empty() {
+        if self.open.is_empty() && !self.round {
             return Ok(());
         }
         cmd.barrier();
+        if std::mem::take(&mut self.round) {
+            cmd.upload(balls, 0, &self.rounds());
+            cmd.barrier();
+        }
         let mut run = Run::default();
         for _ in 0..PORTION {
             let Some((slot, what)) = self.open.pop_first() else { break };

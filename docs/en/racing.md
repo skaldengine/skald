@@ -234,7 +234,7 @@ end
 
 | | |
 |---|---|
-| `drive.seat(e, { input, cam, pane, view, rumble })` | `e` is an entity with a car. `view` as `drive.view`, each person changes their own. `rumble = false`: this gamepad does not shake |
+| `drive.seat(e, { input, cam, pane, view, rumble, steer })` | `e` is an entity with a car. `view` as `drive.view`, each person changes their own. `rumble = false`: this gamepad does not shake. `steer = false`: something else sets the pedals |
 | `s:drive(dt)` | `drive.input` for this device. While the car has a `driver` only the camera can be changed |
 | `s:look(dt)`, `s:cut()`, `s:hud()` | `drive.camera`, `drive.cut`, `drive.hud` for its part of the screen |
 | `s:place(n, cam)`, `s:remove()` | Another picture, or none. `skald/players` calls them |
@@ -272,7 +272,34 @@ That is the whole game: whoever connects gets a car on the grid, the race starts
 
 `online.state` is `waiting`, `race` or `results`, `online.left` the seconds until the next race, `online.mine()` the [seat](#several-people) at this screen.
 
-With `model = "server"` cars drive on the server, and the pedals of your own car take the way there and back, so use it for games in which driving is not the point. Clients see the cars roll, steer, brake and sound as they do on the server; damage and dirt are not sent.
+### With a server
+
+With `model = "server"` your own car answers at once as well, if [`net.move`](networking.md#moving-the-own-figure) sets its pedals. The server drives the same way and is right in the end. That is the model for a world in which people drive, walk and shoot, and for more than eight of them.
+
+```lua
+local net = require("skald/net")
+local drive = require("skald/drive")
+local seat
+
+net.on("join", function(p)
+    p.figure = world:spawn({ car = "kestrel", pos = v3(p.id * 4, 0, 0), tags = { "car" } })
+end)
+net.move(function(e, input, dt) drive.pedals(e.car, input, dt) end)
+
+function tick(dt)
+    local e = net.me and net.me.figure
+    if not e then return end
+    if not seat or seat.e ~= e then seat = drive.seat(e, { input = net.me.input, steer = false }) end
+    seat:drive(dt)
+    seat:look(dt)
+end
+```
+
+- `drive.pedals(car, input, dt)` turns keys, stick and triggers into pedals and shifts and resets the car. It remembers nothing outside of the car, so the same input always ends the same way.
+- `steer = false`: the seat leaves the pedals alone and only cares for camera and rumble.
+- `held`, `limiter`, `auto`, fuel, tyre wear, damage and the slipstream of your own car come from the server. Tyres and `help` do not: change them on both sides.
+- Without `net.move` the client only shows the car, and the pedals take the way there and back.
+- Clients see the other cars roll, steer, brake and sound as they do on the server, about a tenth of a second late. Their damage and dirt are not sent. The state of your own car costs about 5 kB per second.
 
 ## Opponents
 

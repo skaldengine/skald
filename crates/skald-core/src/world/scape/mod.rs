@@ -10,6 +10,7 @@ pub(crate) use trunks::{Rooted, is_plant};
 use super::World;
 use crate::{assets::Height, land::Country, scene::SceneDesc};
 use glam::{Vec2, Vec3Swizzles};
+use region::Place;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, HashSet},
@@ -33,10 +34,8 @@ pub struct Scape {
     /// Umgeworfene Bäume und wie lange sie schon liegen
     fallen: Vec<(u32, f32)>,
     next: u32,
-    /// In diesen Gegenden ist die Kamera
-    inside: HashSet<usize>,
-    /// Diese bestimmt das Wetter
-    ruler: Option<usize>,
+    /// Wo jede Kamera ist
+    places: Vec<Place>,
     tick: u32,
     region_tick: u32,
 }
@@ -55,8 +54,7 @@ impl Scape {
             trunks: BTreeMap::new(),
             fallen: vec![],
             next: 0,
-            inside: HashSet::new(),
-            ruler: None,
+            places: vec![],
             tick: 0,
             region_tick: 0,
         }))
