@@ -37,6 +37,8 @@ pub struct Tally {
 }
 pub struct View {
     seat: usize,
+    /// Er erfährt auch, was weit weg ist: Er soll das Spiel weiterführen können
+    pub whole: bool,
     seen: Vec<Seen>,
     /// Alle, von denen der andere etwas hat oder bekommen soll
     active: Vec<u16>,
@@ -62,6 +64,7 @@ impl View {
     pub fn new(seat: usize) -> Self {
         Self {
             seat,
+            whole: false,
             seen: vec![],
             active: vec![],
             round: 0,
@@ -164,7 +167,11 @@ impl View {
         for id in std::mem::take(&mut self.active) {
             self.look(shelf, eye, id);
         }
-        shelf.near(eye, &mut |id| self.look(shelf, eye, id));
+        if self.whole {
+            (0..shelf.things.len()).for_each(|id| self.look(shelf, eye, id as u16));
+        } else {
+            shelf.near(eye, &mut |id| self.look(shelf, eye, id));
+        }
     }
     fn look(&mut self, shelf: &Shelf, eye: Vec3, id: u16) {
         let Some(s) = self.seen.get_mut(id as usize).filter(|s| s.round != self.round) else { return };
@@ -175,7 +182,7 @@ impl View {
         let away = same.map_or(f32::MAX, |t| t.pos.distance(eye));
         let here = same.is_some_and(|t| {
             let range = shelf.plans[t.plan].range * if s.known { 1.15 } else { 1.0 };
-            t.who >> self.seat & 1 == 1 && (range <= 0.0 || away < range || t.owner == Some(self.seat))
+            t.who >> self.seat & 1 == 1 && (self.whole || range <= 0.0 || away < range || t.owner == Some(self.seat))
         });
         let (op, weight) = match same.filter(|_| here) {
             None if !s.known => {

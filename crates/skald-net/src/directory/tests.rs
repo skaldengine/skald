@@ -17,6 +17,7 @@ fn games_are_listed_found_and_joined() {
         game: 7,
         version: 1,
         players: 4,
+        watchers: 0..0,
         per_address: 0,
         password: password(""),
         tokens: None,
