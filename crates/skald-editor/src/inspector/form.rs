@@ -1,13 +1,13 @@
 //! Felder für mehrere Dinge zugleich. Jeder Zug an einem Regler ist ein Schritt für Rückgängig.
 //! Auch andere Bereiche dürfen das benutzen, z. B. die Umgebung.
-use super::{fits::fits, hints::Hint, names::PARTS, schema::Field, value, values};
+use super::{fits::fits, hints::Hint, names::PARTS, schema::Field, solid, value, values};
 use crate::{
     editor::{Cx, Editor},
     theme::{self, ROW, icons, widgets},
 };
 use anyhow::Result;
 use egui::{Context, Id, Rect, RichText, Sense, Ui, UiBuilder, vec2};
-use skald_edit::{Item, Project, ThingId, Value, schema::equal};
+use skald_edit::{Item, Project, Value, json, schema::equal};
 
 /// Breite der Namen links
 pub const LEFT: f32 = 0.38;
@@ -58,17 +58,17 @@ fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], own: &[&Field], lead: bool,
         }
     });
     if let Some(t) = table.filter(|_| act > 0) {
-        let new = if t == "collider" {
-            serde_json::json!({"shape": "box", "size": [0.5, 0.5, 0.5]})
-        } else if ["b", "c"].contains(&t) {
+        let new = |i: &Item| match t {
+            "collider" => solid::fresh(cx, i.thing),
             // Zweite Lage eines Materials: erst dieselbe Textur, die gibt es sicher
-            serde_json::json!({ "set": cx.ed.docs.p.get(items[0].thing, "a.set").unwrap_or("rock".into()) })
-        } else {
-            serde_json::json!({})
+            "b" | "c" => json!({ "set": cx.ed.docs.p.get(i.thing, "a.set").unwrap_or("rock".into()) }),
+            _ => json!({}),
         };
+        let new: Vec<Value> = items.iter().map(new).collect();
         let label = format!("{} {t}", if act == 1 { "Add" } else { "Remove" });
         cx.ed.edit(&label, |p| {
-            each(p, items, |p, i| if act == 1 { p.set(i.thing, t, new.clone()) } else { p.unset(i.thing, t) })
+            let mut all = items.iter().zip(new);
+            all.try_for_each(|(i, v)| if act == 1 { p.set(i.thing, t, v) } else { p.unset(i.thing, t) })
         });
         widgets::open_section(ui, first.section, act == 1);
     }
@@ -223,28 +223,7 @@ pub(super) fn put(p: &mut Project, i: Item, path: &str, v: &Value) -> Result<()>
         return Ok(());
     }
     p.set(i.thing, path, v.clone())?;
-    refit(p, i.thing, path)
-}
-/// Eine Kugel hat eine Zahl als Größe, ein Kasten drei: Eine neue Form behält, was davon passt
-fn refit(p: &mut Project, i: ThingId, path: &str) -> Result<()> {
-    if path == "kind" {
-        return crate::data::strip(p, i);
-    }
-    let Some(at) = path.strip_suffix("shape") else { return Ok(()) };
-    let n = match p.get(i, path).as_ref().and_then(Value::as_str) {
-        Some("box") => 3,
-        Some("sphere") => 1,
-        Some("capsule" | "cylinder") => 2,
-        _ => return Ok(()),
-    };
-    let size = format!("{at}size");
-    let Some(Value::Array(mut old)) = p.get(i, &size) else { return Ok(()) };
-    if old.is_empty() || old.len() == n {
-        return Ok(());
-    }
-    let last = old[old.len() - 1].clone();
-    old.resize(n, last);
-    p.set(i, &size, Value::Array(old))
+    if path == "kind" { crate::data::strip(p, i.thing) } else { solid::refit(p, i.thing, path) }
 }
 fn each(p: &mut Project, items: &[Item], f: impl Fn(&mut Project, Item) -> Result<()>) -> Result<()> {
     items.iter().try_for_each(|i| f(p, *i))

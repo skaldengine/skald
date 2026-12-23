@@ -9,14 +9,23 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use std::path::PathBuf;
 
-pub const ACTIONS: &[Action] = &[Action::new("scene.copy", "Copy this scene …", "", |cx| {
-    let now = &cx.ed.docs.scene;
-    let hint = format!("Name of the copy of {now}, with its files and its script as you see them now");
-    cx.ed.prompt = Some(Prompt::new("Copy this scene", &hint, &format!("{now}_copy"), copy));
-})
-.icon(icons::COPY_SIMPLE)
-.menu("File")
-.when(|cx| !cx.ed.docs.scene.is_empty())];
+pub const ACTIONS: &[Action] = &[
+    Action::new("scene.script", "Open the script of the scene", "", |cx| {
+        let at = format!("scripts/{}.luau", cx.ed.docs.scene);
+        cx.ed.open_file(&at);
+    })
+    .icon(icons::FILE_CODE)
+    .menu("File")
+    .when(|cx| !cx.ed.docs.scene.is_empty()),
+    Action::new("scene.copy", "Copy this scene …", "", |cx| {
+        let now = &cx.ed.docs.scene;
+        let hint = format!("Name of the copy of {now}, with its files and its script as you see them now");
+        cx.ed.prompt = Some(Prompt::new("Copy this scene", &hint, &format!("{now}_copy"), copy));
+    })
+    .icon(icons::COPY_SIMPLE)
+    .menu("File")
+    .when(|cx| !cx.ed.docs.scene.is_empty()),
+];
 
 const SCENE: &str = r#"# {title}
 

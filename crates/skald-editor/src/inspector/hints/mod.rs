@@ -85,7 +85,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "rt", "Look", Auto),
     ("entity", "far", "Look", Step(1.0, " m")),
     ("entity", "channels", "Look", Channels),
-    ("entity", "collider.shape", "Collider", Choice(&["box", "sphere", "capsule", "cylinder", "mesh", "none"])),
+    ("entity", "collider.shape", "Collider", Choice(&["box", "sphere", "capsule", "cylinder", "hull", "mesh", "none"])),
     ("entity", "collider.size", "Collider", Step(0.01, " m")),
     ("entity", "collider.offset", "Collider", Step(0.01, " m")),
     ("entity", "mass", "Collider", Step(0.5, " kg")),
