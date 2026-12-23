@@ -14,7 +14,7 @@ There are two models. Scripts look the same in both.
 ## Quick start
 
 ```toml
-# games/mygame/net.toml
+# net.toml in the folder of the game
 players = 8
 
 [thing.hero]

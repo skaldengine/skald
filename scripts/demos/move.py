@@ -21,8 +21,9 @@ OLD, NEW = "games", "examples"
 NAMES = [e["name"] for e in tomllib.loads((ROOT / "examples.toml").read_text("utf8"))["example"]]
 
 
-def git(*a):
-    return subprocess.run(["git", *a], cwd=ROOT, check=True, capture_output=True).stdout.decode()
+def git(*a, given=""):
+    r = subprocess.run(["git", *a], cwd=ROOT, check=True, capture_output=True, input=given.encode())
+    return r.stdout.decode()
 
 
 def linked(p):
@@ -70,7 +71,7 @@ def follow(names):
 
 
 def main():
-    twice = []
+    twice, known = [], [f for f in git("ls-files", "-z", OLD).split("\0") if f]
     for n in NAMES:
         a, b = ROOT / OLD / n, ROOT / NEW / n
         if a.is_dir():
@@ -82,8 +83,14 @@ def main():
         elif not b.is_dir():
             print(f"{n} is neither in {OLD}/ nor in {NEW}/")
     if not DRY:
-        # The index follows first, so that the search below finds the files in their new place
-        git("add", "-A", "--", *[d for d in (OLD, NEW) if (ROOT / d).exists() or git("ls-files", d)])
+        # The index follows first, so that the search below finds the files in their new place. Only what Git knew
+        moved = [(f, NEW + f.removeprefix(OLD)) for f in known if not (ROOT / f).exists()]
+        moved = [m for m in moved if (ROOT / m[1]).exists()]
+        read = ("--pathspec-from-file=-", "--pathspec-file-nul")
+        if moved:
+            # Some files are in the repository although .gitignore names their folder
+            git("add", "-f", *read, given="\0".join(m[1] for m in moved))
+            git("rm", "-q", "--cached", *read, given="\0".join(m[0] for m in moved))
     changed = follow(NAMES)
     print(f"{len(changed)} files name the new place:", *changed, sep="\n  ")
     if twice:

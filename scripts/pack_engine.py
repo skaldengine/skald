@@ -137,6 +137,7 @@ def main():
         put(f, new / "shaders" / f.name)
     for f in ("font.json", "font.png", "blue.png"):
         put(ROOT / "assets" / f, new / "assets" / f)
+    put(ROOT / "scripts/font.py", new / "scripts/font.py")
     put(ROOT / "examples.toml", new / "examples.toml")
     put(READY / "COMMIT.txt", new / "COMMIT.txt")
     (new / "README.txt").write_text(README, "utf8")
