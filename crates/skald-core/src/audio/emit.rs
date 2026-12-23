@@ -39,6 +39,8 @@ pub(super) struct Field {
     all: Vec<Emitter>,
     spots: Vec<Spot>,
     grid: [HashMap<(i32, i32), Vec<u32>>; 4],
+    /// Reicht weiter als die größten Zellen, etwa ein langer Fluss: Nach ihr wird immer gesehen
+    wide: Vec<u32>,
     /// Hängt an etwas, das sich bewegt
     moving: Vec<u32>,
     /// Was gerade klingt, bei einzelnen Klängen mit der Zeit bis zum nächsten
@@ -71,6 +73,7 @@ impl Field {
             .collect();
         self.spots.clear();
         self.moving.clear();
+        self.wide.clear();
         self.grid.iter_mut().for_each(HashMap::clear);
         for (k, e) in self.all.iter().enumerate() {
             let emitter = k as u32;
@@ -88,21 +91,29 @@ impl Field {
                 self.spots.push(Spot { pos: x.pos + e.d.pos, reach: e.reach, emitter, entity: x.id });
             }
         }
+        self.sort();
+    }
+    /// Jede in ihr Gitter
+    fn sort(&mut self) {
         for (k, s) in self.spots.iter().enumerate() {
-            let g = CELLS.iter().position(|c| *c >= s.reach).unwrap_or(3);
+            let Some(g) = CELLS.iter().position(|c| *c >= s.reach) else {
+                self.wide.push(k as u32);
+                continue;
+            };
             self.grid[g].entry(cell(s.pos, CELLS[g])).or_default().push(k as u32);
         }
     }
     /// Quellen in Hörweite
     fn near(&self, ear: Vec3, w: &World) -> Vec<u32> {
-        let mut v = vec![];
+        let heard = |k: &&u32| {
+            let s = &self.spots[**k as usize];
+            s.pos.distance_squared(ear) < s.reach * s.reach
+        };
+        let mut v: Vec<u32> = self.wide.iter().filter(heard).copied().collect();
         for (g, size) in self.grid.iter().zip(CELLS).filter(|g| !g.0.is_empty()) {
             let (x, z) = cell(ear, size);
             for c in (-1..=1).flat_map(|i| (-1..=1).map(move |k| (x + i, z + k))) {
-                v.extend(g.get(&c).into_iter().flatten().filter(|k| {
-                    let s = &self.spots[**k as usize];
-                    s.pos.distance_squared(ear) < s.reach * s.reach
-                }));
+                v.extend(g.get(&c).into_iter().flatten().filter(heard));
             }
         }
         for k in &self.moving {
@@ -233,6 +244,16 @@ fn ring(d: &EmitterDesc, entity: u32) -> Ring {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{assets::Assets, scene::SceneDesc};
+    #[test]
+    fn a_long_river_is_heard_from_everywhere_along_it() {
+        let w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
+        let spot = |x: f32, reach| Spot { pos: Vec3::X * x, reach, emitter: 0, entity: 0 };
+        let mut f =
+            Field { spots: vec![spot(4000.0, 4100.0), spot(9000.0, 4100.0), spot(30.0, 40.0)], ..Default::default() };
+        f.sort();
+        assert_eq!(f.near(Vec3::ZERO, &w), [0, 2]);
+    }
     #[test]
     fn hours_pass_midnight() {
         let v = |h: f32| BTreeMap::from([("hour".to_string(), h)]);
