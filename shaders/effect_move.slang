@@ -38,15 +38,14 @@ void look_ahead(inout Part p, float3 dir, float reach) {
     if (q.CommittedStatus() == COMMITTED_NOTHING) return;
     Instance* i = pc.f->instances + q.CommittedInstanceID();
     Mesh* m = pc.f->meshes + i->mesh;
-    uint pr = q.CommittedPrimitiveIndex() + i->rt_first;
+    uint4 t = ray_tri(i, m, q.CommittedPrimitiveIndex());
     float3 n;
     if (i->skinned != nullptr) {
-        n = unpack_n(i->skinned[m->rt_idx[pr * 3]].normal);
+        n = unpack_n(i->skinned[t.x].normal);
     } else {
-        uint* t = m->rt_idx + pr * 3;
-        Vertex a = m->verts[t[0]], b = m->verts[t[1]], c = m->verts[t[2]];
-        n = cross(b.pos - a.pos, c.pos - a.pos);
-        n = dot(n, n) > 1e-14 ? normalize(n) : unpack_n(a.normal);
+        Point a = ray_point(i, m, t.x);
+        n = cross(ray_point(i, m, t.y).pos - a.pos, ray_point(i, m, t.z).pos - a.pos);
+        n = dot(n, n) > 1e-14 ? normalize(n) : a.normal;
     }
     n = xform_n(i->m0, i->m1, i->m2, n);
     if (dot(n, dir) > 0) n = -n;
