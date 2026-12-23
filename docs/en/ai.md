@@ -294,11 +294,49 @@ pos = [2, 0, 5]
 parts.mind = { is = "captain", route = ["gate", "well", [3, 0, 4]] }
 ```
 
-The keys are those of the [archetype](#archetypes), plus `team`, `squad`, `hp`, `poise`, `senses`, `search`, `lose`, `data`, `home`, `help`, `drop`, `tactics`, `clips` and `[[do]]`. Without `like` there is nothing but the blocks. A file takes everything from the one it is like; tables are mixed, lists replaced, `[[do]]` and `drop` are added to. Places are three numbers, the name of a thing or the name of a `[[nav.spot]]`. All files of the folder are checked as soon as one is used, and an unknown key is an error with the name of the file.
+A file takes everything from the one it is like; tables are mixed, lists replaced, `[[do]]` and `drop` are added to. Places are three numbers, the name of a thing or the name of a `[[nav.spot]]`. All files of the folder are checked as soon as one is used, and an unknown key is an error with the name of the file.
 
 `parts.mind` takes `is`, `team`, `squad`, `hp`, `route`, `post`, `yaw`, `home`, and in `set = { … }` everything else a file may say. From a script it is `ai.make(e, "captain", { route = { … } })`.
 
-`clips` are for characters without a script: the pose in and after a fight, the stumble, the death. Whoever fights and has no `hp` gets 60. As soon as one mind comes from a file, players without a team belong to `"player"`, so that somebody notices them. A player with the part [`health`](building-blocks.md#health) is hurt by blows and arrows too.
+As soon as one mind comes from a file, players without a team belong to `"player"`, so that somebody notices them. A player with the part [`health`](building-blocks.md#health) is hurt by blows and arrows too.
+
+#### `minds/<name>.toml`
+
+These keys go with every archetype. Those of the [archetype](#archetypes) itself, like `route` or `attacks`, stand beside them.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `like` | nothing but the blocks | An archetype or another file: `"guard"`, `"melee"`, `"archer"`, `"beast"`, `"pack"`, `"civilian"`, `"trader"` |
+| `team` | nobody minds it | Everybody of another team is an enemy |
+| `squad` | none | Those with the same word call and help each other |
+| `hp` | 60 | Health of whoever fights |
+| `poise`, `poise_regen` | 20, 8 | How much it takes before it stumbles, and how fast that comes back |
+| `search`, `lose` | 20, 3.5 | Seconds it searches, and seconds out of sight until it begins to |
+| `every` | 0.25 | Seconds between two decisions |
+| `home` | where it stands | A place it stays near or comes back to |
+| `help` | none | Kind of spot it runs to when it is alone, to call the others |
+| `drop` | none | Options of the archetype it does without (texts) |
+| `data` | none | Starting values of `me.data` |
+
+#### `[tactics]`
+
+| Key | Default | Meaning |
+|---|---|---|
+| `flankers` | 1 | How many go around the enemy |
+| `morale` | 0 | If only this share is left, they fall back. 0: they fight to the last |
+| `rally` | home of the first | Where they gather |
+| `regroup` | 15 | Seconds until they dare again |
+
+#### `[clips]`
+
+For characters without a script.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `calm` | none | Pose outside a fight. Needed if there is a `combat` |
+| `combat` | none | Pose while it fights or searches |
+| `hurt` | none | It stumbles |
+| `death` | none | It falls and stays there |
 
 #### Blocks
 
@@ -317,19 +355,22 @@ The keys are those of the [archetype](#archetypes), plus `team`, `squad`, `hp`, 
 | `retreat` | `below`, `speed` |
 | `shoot`, `take_position`, `use_cover`, `keep_watch` | `bow`, `arrow`, `speed`, `stay`, for `use_cover` also `duck` |
 
+#### `[[do]]`
+
 Every block also takes:
 
-| Key | Meaning |
-|---|---|
-| `want` | A fixed score instead of its own. Idle things have 0.3, a routine in the shop 0.4, looking for somebody 0.65, a fight 0.85 |
-| `when = ["calm", "suspicious", "searching", "combat"]` | Only in these moods |
-| `hurt = 0.5` | Only below this share of health |
-| `near`, `beyond` | Only if the enemy is closer, or further away, than this |
-| `hours = [22, 4]` | Only at this time of `ai.spots.hour` |
-| `needs = ["lamp"]` | Only while these [switches](building-blocks.md#switch) are on |
-| `cooldown`, `lock` | Seconds before it is possible again, and in which nothing interrupts it |
-| `name` | Two blocks of the same kind need different names. The name of an option of the archetype replaces it |
-| `fight` | true: one of the choices inside the fight, false: beside it |
+| Key | Default | Meaning |
+|---|---|---|
+| `what` | required | The block: `"patrol"`, `"post"`, `"roam"`, `"follow"`, `"routine"`, `"tend"`, `"investigate"`, `"search"`, `"flee"`, `"fetch_help"`, `"fall_back"`, `"stalk"`, `"run_away"`, `"play"`, `"use"`, `"strike"`, `"close_in"`, `"circle"`, `"surround"`, `"flank"`, `"retreat"`, `"shoot"`, `"take_position"`, `"use_cover"`, `"keep_watch"` |
+| `want` | its own | A fixed score. Idle things have 0.3, the shop 0.4, looking for somebody 0.65, a fight 0.85 |
+| `when` | always | Only in these moods: `["calm", "suspicious", "searching", "combat"]` (texts) |
+| `hurt` | 1 | Only below this share of health |
+| `near`, `beyond` | any distance | Only if the enemy is closer, or further away, than this, in metres |
+| `hours` | always | Only at this time of `ai.spots.hour`: `[22, 4]` |
+| `needs` | none | Only while these [switches](building-blocks.md#switch) are on (texts) |
+| `cooldown`, `lock` | 0, 0 | Seconds before it is possible again, and in which nothing interrupts it |
+| `name` | that of the block | Two blocks of the same kind need different names. The name of an option of the archetype replaces it |
+| `fight` | as the table above says | true: one of the choices inside the fight, false: beside it |
 
 ### Archetypes
 
@@ -413,12 +454,7 @@ Whoever fights in a squad has a task. It is given out anew every few seconds and
 
 When the enemy is lost, each one searches in a direction of its own, one of them where it was last heading.
 
-| `ai.squad("yard", { … })`, `tactics` | Default | |
-|---|---|---|
-| `flankers` | 1 | How many go around |
-| `morale` | 0 | If only this share is left, they fall back. 0: they fight to the last |
-| `rally` | home of the first | Where they gather |
-| `regroup` | 15 | Seconds until they dare again |
+How many go around, and when a squad has had enough, is in [`[tactics]`](#tactics), or from a script `ai.squad("yard", { flankers = 2, morale = 0.4 })`.
 
 `ai.alarm(me, radius)` tells everybody of its team in this circle where the enemy is.
 
