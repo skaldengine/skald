@@ -99,7 +99,7 @@ Without a connection the same script runs as if you were alone on your own serve
 |---|---|---|
 | `match` | required | `"tag:x"`, `"name:x"`, `"model:x"` or `"character:x"` |
 | `fields` | none | Own values, read and written as `e.net.<name>`. Types below |
-| `send` | everything it has | What of the engine's own state is shared: any of `"pos"`, `"turn"`, `"scale"`, `"clip"`, `"look"`, `"visible"`, `"glow"`, `"tint"`, `"light"`, `"solid"` |
+| `send` | everything it has | What of the engine's own state is shared: any of `"pos"`, `"turn"`, `"scale"`, `"clip"`, `"look"`, `"visible"`, `"glow"`, `"tint"`, `"light"`, `"solid"`, `"bones"` |
 | `priority` | 1 | Who goes first when the budget is short. Near and fast things go first anyway |
 | `range` | 150 | Metres. Further away a client does not know the entity. 0: always |
 | `for` | `"all"` | `"all"`, `"owner"` or `"team"` (entities whose field `team` equals that of the player's figure) |
@@ -112,6 +112,8 @@ An entity that is in the scene file exists on both sides, and only what changes 
 What [breaks](physics.md#things-that-break) and which plants of a [landscape](land.md) are felled is decided by the server, for everything that every program has: the scene, its zones and shared entities. A client that calls `smash`, `crumble` or `mend` only pushes pieces that already lie loose. Who joins later sees the same holes and gaps. How single pieces fly is computed on each client, so loose debris lies a little differently everywhere: do not let a game depend on it. Things that a script spawned and that are not shared break on each client by themselves. Marks on walls (decals), particles and sounds are local: a script that makes them for everybody sends a message.
 
 Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client.
+
+In a [2D scene](2d.md) a sprite brings along its picture, the clip and its time, where it faces and how opaque it is, and a [figure of parts](2d.md#figures-of-parts-and-bones) also the motion on top and what a script did with `e:turn`, `e:reach` and `e:part`: up to six turned bones, four goals and any number of parts. `order`, `outline`, `values`, `flash` and `squash` are local. Bodies stand where the server has them. The own figure of a player in 2D is not ahead of the server, it answers after one ping: only characters are computed in advance. For a fast 2D game use `model = "rollback"`.
 
 ### `[state]`: shared values
 

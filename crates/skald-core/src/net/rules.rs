@@ -8,7 +8,7 @@ use skald_net::share::{Kind, Plan};
 use std::collections::BTreeMap;
 use things::{Fit, Sort, ThingDesc};
 
-pub use things::Whom;
+pub use things::{Make, Whom};
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -112,7 +112,7 @@ pub struct Message {
 }
 pub struct Rules {
     pub desc: NetDesc,
-    /// Je Regel zwei: für Figuren und für alles andere. Am Ende die gemeinsamen Werte
+    /// Je Regel einer für jede Art von Ding, siehe [`Make`]. Am Ende die gemeinsamen Werte
     pub plans: Vec<Plan>,
     pub sorts: Vec<Sort>,
     pub messages: Vec<Message>,
@@ -170,8 +170,8 @@ impl Rules {
         let (mut plans, mut sorts) = (vec![], vec![]);
         for (name, d) in &desc.thing {
             let fit = Fit::parse(&d.fit).with_context(|| format!("[thing.{name}]"))?;
-            for char in [true, false] {
-                let (p, s) = d.layout(name, fit.clone(), char)?;
+            for make in Make::ALL {
+                let (p, s) = d.layout(name, fit.clone(), make)?;
                 plans.push(p);
                 sorts.push(s);
             }

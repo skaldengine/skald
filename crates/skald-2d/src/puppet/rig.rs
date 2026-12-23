@@ -49,6 +49,10 @@ impl Rig {
         self.from = self.base(p, now, clips);
         (self.age, self.blend) = (0.0, p.motions[to].blend);
     }
+    /// Klingt aus, was über der Bewegung liegt?
+    pub fn leaves(&self) -> bool {
+        self.leave
+    }
     /// Eine Bewegung darüberlegen, oder mit `None` die laufende beenden
     pub fn play_over(&mut self, clip: Option<usize>, again: bool) {
         match (clip, &mut self.over) {
