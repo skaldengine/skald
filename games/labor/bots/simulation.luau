@@ -10,7 +10,7 @@ local built, burning, wait_look = false, nil, 0
 on("sim", function(e)
     if e.name == "born" then seen.born += 1 end
     if e.name == "burnt" then seen.burnt += 1 end
-    if e.name == "starved" then fail(`{sim:name(e.id)} starved on day {sim.day}`) end
+    if e.name == "starved" then fail(`somebody starved on day {sim.day}`) end
 end)
 
 local function near(a, b, slack) return math.abs(a - b) <= slack end

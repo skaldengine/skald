@@ -89,10 +89,12 @@ impl Traffic {
         self.enter(next, who);
         true
     }
-    /// Jemanden überall vergessen
-    pub fn forget(&mut self, edge: u32, who: u32, now: u32, wake: &mut Wakes) {
+    /// Jemanden von der Straße nehmen, auch wenn er gerade auf Platz auf `next` wartet
+    pub fn forget(&mut self, edge: u32, next: Option<u32>, who: u32, now: u32, wake: &mut Wakes) {
         self.leave(edge, who, now, wake);
-        self.wait.iter_mut().for_each(|w| w.retain(|x| *x != who));
+        if let Some(w) = next.and_then(|n| self.wait.get_mut(n as usize)) {
+            w.retain(|x| *x != who);
+        }
     }
     /// Alle von den Straßen nehmen
     pub fn clear(&mut self) {
