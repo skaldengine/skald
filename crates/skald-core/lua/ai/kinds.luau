@@ -106,10 +106,26 @@ end
 
 local MILD = { fov = 150, range = 16, quick = 0.8 }
 
--- Bewohner: Tageslauf, Angst. o: { plan = { {6, "work"}, … }, safe = "home" }
+-- Bewohner: Tageslauf, Angst. o: { plan = { {6, "work"}, … }, safe = "home", social, shelter, wary, spread }
 function M.civilian(e, o)
-    local flee = parts.flee({ safe = o.safe, shy = o.shy, speed = o.speed, call = o.call })
-    return frame.base(e, o, "civilian", MILD, { parts.routine(o.plan or { { 0, "talk" } }), flee })
+    local plan = o.plan or { { 0, "talk" } }
+    local list = { parts.routine(plan), parts.flee({ safe = o.safe, shy = o.shy, speed = o.speed, call = o.call }) }
+    if o.social and o.social > 0 then table.insert(list, parts.chat({ chance = o.social })) end
+    if o.shelter then table.insert(list, parts.take_shelter({ shelter = o.shelter })) end
+    if o.wary and o.wary > 0 then table.insert(list, parts.keep_away({ far = o.wary })) end
+    local me = frame.base(e, o, "civilian", MILD, list)
+    -- Nicht alle gehen zur selben Minute los, aber jeder jeden Tag zu seiner
+    me.plan, me.late = plan, (e.id * 37 % 101 / 100 - 0.5) * (o.spread or 0)
+    return me
+end
+
+-- Dorfbewohner: redet unterwegs, stellt sich unter, hält sich aus Kämpfen heraus, merkt sich Diebe. Sparsam genug für
+-- Hunderte
+function M.villager(e, o)
+    local usual = { social = 0.3, shelter = "shelter", wary = 14, spread = 0.6, law = 60, every = 0.5 }
+    local me = M.civilian(e, with(o, usual))
+    me.kind, me.easy = "villager", true
+    return me
 end
 
 -- Händler: steht zu den Öffnungszeiten am Stand, begrüßt, wer kommt, und ruft um Hilfe, wenn es gefährlich wird

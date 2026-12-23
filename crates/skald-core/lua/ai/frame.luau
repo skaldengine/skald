@@ -48,11 +48,12 @@ function M.base(e, o, kind, senses, options)
         home = o.home or o.post,
         lose = o.lose,
         every = o.every,
+        law = o.law,
     })
     for _, t in o.friends or {} do
         nav:friends(me.team, t)
     end
-    me.kind, me.route, me.clips = kind, o.route, o.clips
+    me.kind, me.route, me.clips, me.lines = kind, o.route, o.clips, o.lines
     if o.hp then
         -- Wer schon einer war, fängt neu an
         local old = combat.of(e)
