@@ -104,15 +104,17 @@ fn sky(d: &mut FrameGpu, e: &Env, photo: Option<(u32, [f32; 3])>) {
     d.sun_radius = (e.sun_size * 0.5).to_radians().tan();
     d.sun_color = (Vec3::from(e.sun_color) * e.sun_strength).into();
     d.moon = e.moon as u32;
+    // Nordlicht gibt es nur vor dunklem Himmel, am Tag stünde es als türkiser Fleck zwischen den Wolken
+    let bright = Vec3::from(e.zenith).dot(Vec3::new(0.2126, 0.7152, 0.0722));
+    d.aurora = e.aurora * ((0.10 - bright) / 0.035).clamp(0.0, 1.0);
     // Umgebungslicht: Mittel des Himmels, für Partikel, Nebel und letzte Abpraller
     let ambient = (Vec3::from(e.zenith) * 0.55 + Vec3::from(e.horizon) * 0.45) * e.sky
-        + Vec3::new(0.02, 0.10, 0.06) * e.aurora * 0.12;
+        + Vec3::new(0.02, 0.10, 0.06) * d.aurora * 0.12;
     d.ambient = photo.map_or(ambient, |p| Vec3::from(p.1) * e.sky).into();
     (d.sky_zenith, d.sky_horizon) = photo.map_or((e.zenith, e.horizon), |p| (p.1, p.1));
     d.sky_intensity = e.sky;
     d.sky_img = photo.map_or(u32::MAX, |p| p.0);
     d.sky_turn = e.sky_turn / 360.0;
-    d.aurora = e.aurora;
     d.cloud = e.clouds;
     d.fog_color = e.horizon;
     d.fog_density = e.fog;
