@@ -38,6 +38,8 @@ pub struct Weather {
     /// Dasselbe für die Wolken am ganzen Himmel
     clouds: Clouds,
     pub name: String,
+    /// Was ein Skript zuletzt für die ganze Szene gewählt hat, sonst gilt `state`. Kehrt nach einer Gegend zurück
+    pub wish: Option<String>,
     /// Übergang: Fortschritt 0 bis 1 und seine Dauer in Sekunden
     pub mix: f32,
     seconds: f32,
@@ -118,7 +120,7 @@ impl Weather {
     pub fn take_over(&mut self, old: &Weather, shift: Vec3) {
         let soil = self.soil.take();
         let (name, to) = (std::mem::take(&mut self.name), self.to);
-        *self = Weather { soil, ..old.clone() };
+        *self = Weather { soil, wish: None, ..old.clone() };
         self.origin += Vec2::new(shift.x, shift.z);
         self.storm.shift(shift);
         self.views.iter_mut().for_each(|v| v.origin += Vec2::new(shift.x, shift.z));
@@ -187,7 +189,13 @@ impl World {
     pub fn set_weather(&mut self, name: &str, seconds: f32) -> Result<()> {
         let to = self.weather_desc()?.find(name)?;
         self.weather.change_all(name, to, seconds);
+        self.weather.wish = Some(name.into());
         Ok(())
+    }
+    /// Lage der Szene dort, wo keine Gegend eine eigene hat
+    pub(crate) fn plain_weather(&self) -> Option<String> {
+        let d = self.scene.weather.as_ref()?;
+        Some(self.weather.wish.clone().unwrap_or_else(|| d.state.clone()))
     }
     pub(crate) fn weather_desc(&self) -> Result<&WeatherDesc> {
         self.scene.weather.as_ref().context("this scene has no [weather] table")
