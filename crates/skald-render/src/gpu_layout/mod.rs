@@ -21,6 +21,8 @@ gpu_types.rs Tread common.slang Tread
 gpu_types.rs MistGpu common.slang Mist
 gpu_types.rs Stamp trail.slang Stamp
 gpu_types.rs WaterSetGpu water_types.slang Set
+fields/crowd.rs Walker geometry_lists.slang Walker
+fields/crowd.rs Gait geometry_lists.slang Gait
 fields/mod.rs Seed geometry_lists.slang Seed
 fields/store.rs KindGpu geometry_lists.slang Kind
 fields/store.rs FieldGpu geometry_lists.slang Field
@@ -70,6 +72,7 @@ view/air.rs AirGpu air_types.slang Air
 view/contact.rs ContactGpu contact_types.slang Contact
 view/flat.rs SpriteGpu flat_types.slang Sprite
 view/flat.rs GlimGpu flat_types.slang Glim
+view/flat_spark.rs SparkBurst flat_spark.slang Burst
 view/plan.rs PlanLine plan_types.slang PlanLine
 water/course.rs WVert water_types.slang WVert
 water/live.rs Hull water_live.slang Hull
