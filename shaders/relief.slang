@@ -73,7 +73,7 @@ int2 grid_corner(uint tri, uint k) {
 uint2 pack_patch(uint2 v, uint tri, uint level, uint part) {
     return uint2(v.x | level << 21 | part << 24, v.y | tri << 24);
 }
-struct Patch {
+struct Shard {
     Frame* f;
     Instance* i;
     Mesh* m;
@@ -100,8 +100,8 @@ int3 edge_levels(Frame* f, Instance* i, float height, Point p[3], out float3 w[3
     return int3(edge_level(f, height, p[0], p[1], w[0], w[1]), edge_level(f, height, p[1], p[2], w[1], w[2]),
         edge_level(f, height, p[2], p[0], w[2], w[0]));
 }
-Patch open_patch(Frame* f, uint2 v) {
-    Patch q;
+Shard open_patch(Frame* f, uint2 v) {
+    Shard q;
     q.f = f;
     q.thing = v.x & 0x1fffff;
     q.i = f->instances + q.thing;
@@ -128,7 +128,7 @@ int snap(int x, int level, int edge) {
     return (x + (s >> 1)) / s * s;
 }
 /// Gewichte der drei Ecken für eine Stelle im Gitter des Teils
-float3 patch_weights(Patch q, int2 g) {
+float3 patch_weights(Shard q, int2 g) {
     int2 at = q.a * q.n + (q.b - q.a) * (g.x - g.y) + (q.c - q.a) * g.y;
     int all = 1 << q.level;
     // Kanten auf die gröbere Teilung ziehen, die auch der Nachbar kennt
@@ -141,7 +141,7 @@ float3 patch_weights(Patch q, int2 g) {
     return float3(all - at.x, at.x - at.y, at.y) / all;
 }
 /// Eine Ecke des Reliefs: ihre Ruhelage auf der Fläche, dazu der angehobene Ort in der Welt, jetzt und im letzten Bild
-Point patch_corner(Patch q, int2 g, out float3 w, out float3 wp) {
+Point patch_corner(Shard q, int2 g, out float3 w, out float3 wp) {
     float3 k = patch_weights(q, g);
 #define THREE(what) (q.p[0].what * k.x + q.p[1].what * k.y + q.p[2].what * k.z)
     Point o;

@@ -37,7 +37,7 @@ void resolve(uint3 id: SV_DispatchThreadID) {
     Point e[3];
     float3 now[3], old[3];
     if (raised) {
-        Patch p = open_patch(f, pc.w->visible[at]);
+        Shard p = open_patch(f, pc.w->visible[at]);
         sl = p.s;
         [loop]
         for (uint n0 = 0; n0 < 3; n0++) e[n0] = patch_corner(p, grid_corner(n - 1 & 127, n0), now[n0], old[n0]);

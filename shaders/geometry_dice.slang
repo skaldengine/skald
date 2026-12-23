@@ -68,7 +68,7 @@ void ms_patch(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Bum
         return;
     }
     k += pc.w->max_clusters;
-    Patch p = open_patch(pc.f, pc.w->visible[k]);
+    Shard p = open_patch(pc.f, pc.w->visible[k]);
     uint nt = uint(p.n * p.n);
     SetMeshOutputCounts(uint((p.n + 1) * (p.n + 2) / 2), nt);
     if (t < uint((p.n + 1) * (p.n + 2) / 2)) {

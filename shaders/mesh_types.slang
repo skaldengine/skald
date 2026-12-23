@@ -33,7 +33,7 @@ struct Node {
 };
 static const uint GROUP = 0x80000000;
 /// Ecke eines Clusters: Ort auf dem Raster des Netzes, Normale und Tangente zusammen in 32 Bit
-struct Corner {
+struct MeshCorner {
     uint2 pos;
     uint frame;
     uint uv;

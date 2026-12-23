@@ -50,11 +50,11 @@ float3 corner_pos(Mesh* m, uint2 p) {
     int3 q = int3(p.x & 0x1fffff, (p.x >> 21 | p.y << 11) & 0x1fffff, p.y >> 10 & 0x1fffff);
     return float3(q + m->grid_min) * m->grid;
 }
-/// Ecke k in Worten ab d[at]. Der Treiber von Intel verträgt weder einen Zeiger auf Corner noch einen
+/// Ecke k in Worten ab d[at]. Der Treiber von Intel verträgt weder einen Zeiger auf MeshCorner noch einen
 /// weitergerückten, durch den mehrmals gelesen wird. Deshalb rückt hier und unten die Nummer weiter, nicht der Zeiger
-Corner corner_at(uint* d, uint at, uint k) {
+MeshCorner corner_at(uint* d, uint at, uint k) {
     at += k * 5;
-    Corner c;
+    MeshCorner c;
     c.pos = uint2(d[at], d[at + 1]);
     c.frame = d[at + 2];
     c.uv = d[at + 3];
@@ -69,7 +69,7 @@ float3 slab_pos(Mesh* m, Slab s, uint k, out uint color) {
         color = v->color;
         return v->pos;
     }
-    Corner c = corner_at(s.data, s.c->vert_off, k);
+    MeshCorner c = corner_at(s.data, s.c->vert_off, k);
     color = c.color;
     return corner_pos(m, c.pos);
 }
@@ -91,7 +91,7 @@ uint3 slab_tri(Mesh* m, Slab s, uint t) {
 }
 
 float3 frame_normal(uint f) { return oct_dec(float2(f & 2047, f >> 11 & 2047) / 2047.0 * 2 - 1); }
-Point unpack(Mesh* m, Corner c, float4 uv) {
+Point unpack(Mesh* m, MeshCorner c, float4 uv) {
     Point p;
     p.pos = corner_pos(m, c.pos);
     p.normal = frame_normal(c.frame);
