@@ -62,6 +62,10 @@ impl Ribbon {
         }
     }
 }
+/// Nur richtige Zahlen? Ein Skript kann durch null geteilt haben
+pub(super) fn is_real(at: &[Vec3], n: &[f32]) -> bool {
+    at.iter().all(|p| p.is_finite()) && n.iter().all(|x| x.is_finite())
+}
 /// Farbe auf 1 gebracht, dazu ihre Stärke
 pub(super) fn hue(c: [f32; 4]) -> ([f32; 3], f32) {
     let m = c[0].max(c[1]).max(c[2]).max(1e-4);

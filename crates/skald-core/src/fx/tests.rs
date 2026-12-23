@@ -1,5 +1,5 @@
 use super::*;
-use crate::effects::{EffectDesc, EmitterDesc, PushDesc, Shape};
+use crate::effects::{EffectDesc, EmitterDesc, GlowDesc, PushDesc, Shape};
 use glam::Quat;
 use std::sync::Arc;
 
@@ -178,4 +178,70 @@ fn a_source_with_its_own_values_changes_what_flies() {
     assert_eq!(v.looks[0].values, shade(3.0));
     fx.shade(|id, _| id == 7, &Default::default());
     assert_eq!(seen(&fx).looks[0].values, shade(1.0));
+}
+#[test]
+fn a_flash_that_is_only_a_light_ends_with_it() {
+    let (mut fx, l) = (Fx::default(), Library::plain());
+    let lamp = |life: f32| {
+        let light = Some(GlowDesc { life, ..Default::default() });
+        Source::new(1, Arc::new(EffectDesc { light, ..Default::default() }), Vec3::ZERO)
+    };
+    fx.sources.extend([lamp(0.2), lamp(0.0)]);
+    (0..30).for_each(|_| fx.step(&l, DT));
+    assert_eq!(fx.sources.len(), 1, "the one without an end burns on");
+}
+#[test]
+fn a_burst_comes_once_however_the_steps_fall() {
+    let l = Library::plain();
+    // Genau auf die Schrittgrenze, dazwischen und sofort
+    for delay in [0.5, 0.6, 0.0] {
+        let mut fx = Fx::default();
+        let e = EmitterDesc { burst: 5, delay, ..Default::default() };
+        fx.sources.push(Source::new(1, Arc::new(EffectDesc { emitter: vec![e], ..Default::default() }), Vec3::ZERO));
+        let n: u32 = (0..8)
+            .map(|_| {
+                fx.step(&l, 0.25);
+                seen(&fx).batches.iter().map(|b| b.count).sum::<u32>()
+            })
+            .sum();
+        assert_eq!(n, 5, "delay {delay}");
+    }
+}
+#[test]
+fn numbers_that_are_none_reach_no_picture() {
+    let (mut fx, l) = (Fx::default(), Library::plain());
+    fx.burst(&l, &FxDesc { vel: Vec3::NAN, ..Default::default() }, 3).unwrap();
+    fx.burst(&l, &FxDesc { color: [f32::INFINITY, 1.0, 1.0, 1.0], ..Default::default() }, 3).unwrap();
+    fx.bolt(BoltDesc { to: Vec3::NAN, ..Default::default() });
+    fx.ring(RingDesc { pos: Vec3::NAN, ..Default::default() }, None);
+    fx.burst(&l, &FxDesc { gravity: f32::NAN, ..Default::default() }, 3).unwrap();
+    fx.sources.push(torch(60.0));
+    fx.sources[0].pos = Vec3::NAN;
+    fx.step(&l, DT);
+    assert!(seen(&fx).batches.is_empty() && seen(&fx).kinds.is_empty() && fx.count() == 0);
+    assert!(fx.lights(&|_, _| 0.0).is_empty() && fx.ribbons(Vec3::ZERO, &|_, _| 0.0).0.is_empty());
+    // Steht die Quelle wieder irgendwo, geht es weiter
+    fx.sources[0].pos = Vec3::X;
+    fx.step(&l, 0.5);
+    assert!(!seen(&fx).batches.is_empty());
+}
+#[test]
+fn a_source_that_jumps_leaves_no_trail_across_the_map() {
+    let (mut fx, l) = (Fx::default(), Library::plain());
+    fx.sources.push(torch(60.0));
+    let far = |fx: &Fx| seen(fx).batches.iter().map(|b| Vec3::from(b.step).length()).fold(0.0, f32::max);
+    for (x, way) in [(0.0, 0.0), (2.0, 2.0), (40.0, 0.0)] {
+        fx.sources[0].pos.x = x;
+        fx.step(&l, 0.1);
+        assert_eq!(far(&fx), way);
+    }
+}
+#[test]
+fn of_many_pushes_the_nearest_count() {
+    let mut fx = Fx::default();
+    let push = Some(PushDesc { radius: 10.0, power: 20.0, life: 1.0, at: Vec3::ZERO });
+    let e = Arc::new(EffectDesc { push, ..Default::default() });
+    fx.sources.extend((0..40).map(|i| Source::new(i, e.clone(), Vec3::X * (39 - i) as f32)));
+    let v = seen(&fx).gusts;
+    assert!(v.len() == 16 && v.iter().all(|g| g.pos[0] < 16.0), "{v:?}");
 }
