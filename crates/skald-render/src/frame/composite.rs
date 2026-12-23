@@ -50,7 +50,7 @@ pub fn numbers(x: &Ctx, fog: &Fog, sky: &Sky, out_hdr: u32, hist: u32, out_fog: 
             sky::SIZE[1],
             t.hzb.tex,
             t.motion.rw[0],
-            fog::level(&t.hzb).to_bits(),
+            fog.level(&t.hzb).to_bits(),
             x.skin,
         ],
     )

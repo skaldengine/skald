@@ -2,6 +2,7 @@
 //! `name_base.png` (Farbe), `name_height.png`, `name_norm.png`, `name_orm.png` (Verdeckung, Rauheit, Metall)
 //! ergeben einen Satz aus drei GPU-Texturen: Farbe+Höhe, Normale, ORM+Maske.
 mod compress;
+mod cube;
 mod file;
 mod lamp;
 mod plane;
@@ -9,6 +10,7 @@ mod set;
 mod sky;
 use anyhow::Result;
 use compress::pack;
+pub use cube::parse_cube;
 pub use lamp::{LAMP_VERSION, cook_lamp};
 pub use plane::Plane;
 use serde::{Deserialize, Serialize};

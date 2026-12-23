@@ -46,7 +46,9 @@ void lamp_on(Surf s, Light l, Ray2Lamp r, out float3 diff, out float3 spec) {
     float3 h = normalize(s.v + r.dir);
     float nv = max(dot(s.n, s.v), .02);
     float aw = l.kind <= L_SPOT ? saturate(s.a + l.radius / (2.5 * r.dist)) : max(s.a, .01);
-    spec = e * d_ggx(saturate(dot(s.n, h)), aw) * v_smith(nv, nl, aw) * (s.eye ? 1 : sq(s.a / aw) * gloss_share(l, s.a)); // Auf dem nassen Auge zählt die Lampe selbst
+    // Auf dem nassen Auge zählt die Lampe selbst
+    float share = s.eye ? 1 : sq(s.a / aw) * gloss_share(l, s.a);
+    spec = e * d_ggx(saturate(dot(s.n, h)), aw) * v_smith(nv, nl, aw) * share;
 }
 /// Wie sehr sich ein Los lohnt: die Helligkeit, die ohne Schatten herauskäme
 float worth(Surf s, Light l, Ray2Lamp r) {

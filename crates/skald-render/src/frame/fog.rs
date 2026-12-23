@@ -18,10 +18,6 @@ pub struct Fog {
     /// Licht aus der vorigen Einteilung: Der Verlauf läuft beim Umschalten weiter
     left: Option<Image>,
 }
-/// Stufe der Tiefenpyramide, deren Punkte mindestens so groß sind wie eine Nebelzelle
-pub fn level(hzb: &Image) -> f32 {
-    (hzb.w() / SIZE[0]).max(1).ilog2() as f32 + 1.0
-}
 impl Fog {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
         let size = SIZES[Level::High as usize];
@@ -36,6 +32,10 @@ impl Fog {
     }
     pub fn sum(&self) -> &Image {
         &self.img[2]
+    }
+    /// Stufe der Tiefenpyramide, deren Punkte mindestens so groß sind wie eine Nebelzelle
+    pub fn level(&self, hzb: &Image) -> f32 {
+        (hzb.w() / self.size[0]).max(1).ilog2() as f32 + 1.0
     }
     /// Licht je Zelle in diesem Bild
     pub fn light(&self, cur: usize) -> &Image {
