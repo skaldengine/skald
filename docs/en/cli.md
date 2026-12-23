@@ -74,8 +74,9 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--fullscreen` | off | |
 | `--no-vsync` | off | |
 | `--mute` | off | No sound |
+| `--set KEY=VALUE` | | Start with this [setting](settings.md), for example `graphics.upscaler=fsr`. May be repeated. The saved settings are then neither read nor written |
 | `--bot NAME` | | Let a bot from `bots/` play. Its scene is used unless `--scene` names another. |
-| `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % low, CPU and GPU time, render scale, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
+| `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % low, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
 
 ### `skald dev`
 
@@ -111,6 +112,10 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--scale` | from the quality | Internal resolution |
 | `--memory` | off | List graphics memory |
 | `-o`, `--out` | `cache/shot.png` | |
+
+### `skald upscale`
+
+Compares the [upscalers](upscaling.md#compare-for-yourself) on the same moving scene, with pictures and numbers. `--between` checks frame generation.
 
 ### `skald film --to SECS`
 
@@ -149,6 +154,10 @@ Runs the bots in `bots/`. No graphics card needed. See [Bots](testing.md#bots).
 ### `skald playtest [--runs N]`
 
 Players of five styles play the game. Reports crashes, holes, dead ends, unreachable goals, hits from outside the picture and more, each with a replay and a picture. Fails if one of them is serious. See [Playtest](playtest.md).
+
+### `skald doctor [--report]`
+
+Says what this computer can do and what it lacks. With `--report` it renders the fixed views of the game and writes everything into one HTML file for somebody who looks for a mistake on a card they do not own. Nothing is sent. See [Graphics cards and reports](graphics-cards.md).
 
 ### `skald compare [name] [--accept]`
 
@@ -264,7 +273,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
 | `--fov` | Field of view, 32 with `--at` |
-| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](motion.md#moves), the wanted path (yellow) and the path of the recording (magenta) |
+| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](motion.md#moves), the wanted path (yellow) and the path of the recording (magenta), 9 movement since the last frame (colour = direction, full strength at 16 pixels), 10 what is left when the last frame is moved along: black where the movement is right |
 
 ### Seeing
 
@@ -273,6 +282,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `look` | view, `--out`, `--ui`, `--reset`, `--frames` (32) | Picture of this moment, in `cache/dev/look.png`. The view stays active for `change`. `--reset` returns to the game camera. |
 | `change` | | Waits until saved files have loaded and reports the last change: before and after side by side, changed area in percent, errors with line numbers, GPU time and memory before and after |
 | `variants KEY VALUES` | view, `--cols`, `--out` | Tries several values for one key and shows them on one labelled sheet, then restores the old value |
+| `match PICTURE` | view, `--rounds` (3), `--fog` (true), `--keep`, `--out` | Proposes `[env]` values that give this view the mood of a reference picture, see [Exposure, colour, lens](picture.md#skald-match-like-this-picture) |
 | `strip TIMES` | view, `--code`, `--cols` (4), `--keep`, `--out` | Photographs the next moments, such as `0.1,0.2,0.3`, on one sheet, then rewinds. `--code` runs first. `--keep` does not rewind. |
 
 ### Reading and changing
@@ -286,18 +296,19 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `settings [KEY] [VALUE]` | The [options of the player](settings.md): all, one page (`graphics`) or one (`graphics.water high`). `keys.dodge KeyC,Space` changes keys, `--reset` brings back defaults. |
 | `story [FILTER]` | Facts, quests, bag, skills, codex, the running conversation and its answers. `--changed`: only facts that differ from their first value. See [Story](quests.md). |
 | `save list`, `save show SLOT` | [Saved games](saving.md#commands), also `write`, `load`, `delete` |
-| `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). |
+| `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). `perf hitches [NR]` lists [frames that took too long](performance.md#stutters) and works without dev mode. |
 
 Keys for `set` and `variants`:
 
 | Key | |
 |---|---|
-| `env.<value>` | [Environment](scene-format.md#env-light-weather-look) |
+| `env.<value>` | [Environment](scene-format.md#env-light-weather-look), also deeper: `env.grade.temperature` |
 | `sky.<key>`, `weather.state` | [Time of day and weather](weather.md), also `weather.wet`, `weather.puddles`, `weather.snow_depth` |
 | `material.<name>.<path>` | For example `material.gold.a.rough` |
 | `<entity>.<value>` | `pos`, `yaw`, `scale`, `tint`, `glow`, `snow`, `visible`, `dissolve` |
 | `quality.<value>` | `scale`, `gi`, `lod`, `sharpen`, `weather`, only for trying out. The player's [quality](settings.md#quality) is `skald settings graphics.preset low`. |
 | `time.scale` | |
+| `feature.<name>` | An [optional feature](graphics-cards.md#optional-features) of the graphics card, `true` or `false` |
 
 Vectors and colours use semicolons: `1;0.8;0.5`. The fourth value of an entity's `tint` is its strength, which is 0 unless the scene sets it. With three values it stays as it is. In `variants`, commas separate the values: `1;0.8;0.5,1;1;1`. A value set this way lasts until the file it came from loads again. Write it into the file to keep it.
 
@@ -335,6 +346,7 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/dev/` | Pictures and reports of the dev mode |
 | `cache/tests/`, `cache/compare/` | Failed bots and pictures |
 | `cache/playtest/<game>/` | Report, recordings and pictures of the last `skald playtest` |
+| `cache/hitches/`, `cache/crash/` | Frames that took [too long](performance.md#stutters), and [crashes](graphics-cards.md#after-a-crash) |
 | `cache/saves/<game>/` | Saved games of the dev mode |
 | `cache/texts/` | Tables from `skald text export --csv` |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |

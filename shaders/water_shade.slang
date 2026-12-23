@@ -92,4 +92,6 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     if (pc.s->under > 0) c = sink(f, w, c, s.dist);
     RW[pc.s->hdr_out][px] = float4(select(isfinite(c), max(c, 0), float3(0)), 1);
     RW[pc.s->motion_out][px] = float4(motion_of(f, s, foam.cover, fall), 0, 0);
+    // Spiegelung und Grund wandern anders als die Fläche, fallendes Wasser wechselt sein Muster
+    RW[pc.s->mask_out][px] = float4(0, lerp(.35 * (1 - foam.cover), .6, fall), 0, 0);
 }

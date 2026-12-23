@@ -1,5 +1,6 @@
 // Teilchen als Vierecke zur Kamera: Schneeflocken entstehen allein aus der Zeit, alle anderen kommen vom Programm.
 #pragma once
+#include "mask.slang"
 #include "math.slang"
 #include "noise.slang"
 #include "particles_types.slang"
@@ -84,7 +85,7 @@ V particles_vs(uint vi: SV_VertexID) {
 }
 
 [shader("fragment")]
-float4 fs(V v): SV_Target {
+Over fs(V v) {
     Frame* f = pc.f;
     float r = length(v.uv);
     if (r > 1) discard;
@@ -109,7 +110,7 @@ float4 fs(V v): SV_Target {
         a = smoothstep(.02, .42, hitze) * saturate((sd - v.w) * 4 + .15) * smoothstep(.8, 2.8, v.w);
         float3 c = v.color.rgb * (.10 + 1.25 * hitze * hitze);
         c = lerp(c, lum(c) * .9 + c * .6, smoothstep(.55, .95, hitze) * .6);
-        return float4(c * a, a * .25);
+        return over(f, float4(c * a, a * .25));
     } else {
         a = smoothstep(1, .35, r);
         if (v.k.x == 5) a *= .7;
@@ -118,5 +119,5 @@ float4 fs(V v): SV_Target {
     a = saturate(a * v.color.a);
     bool add = v.k.x == 1 || v.k.x == 3;
     if (add) a = pow(a, 1.5);
-    return float4(v.color.rgb * a, add ? 0 : a);
+    return over(f, float4(v.color.rgb * a, add ? 0 : a));
 }
