@@ -34,7 +34,7 @@ function M.fire(o)
 end
 
 local function point(s)
-    if not s.e then return end
+    if not s.e or not s.e.alive then return end
     local d = vector.normalize(s.vel)
     s.e.pos = s.pos
     s.e:rotate(math.deg(math.atan2(-d.x, -d.z)), math.deg(math.asin(clamp(d.y, -1, 1))))
