@@ -1,0 +1,20 @@
+# ---------------- Tal
+
+[[entity]]
+name = "boden"
+model = "tal"
+
+[[entity]]
+name = "eis"
+model = "flusseis"
+snow = 0.02
+
+[[entity]]
+name = "berge"
+model = "talberge"
+
+[[entity]]
+name = "bruecke"
+model = "bruecke"
+pos = [31.7, 0, 55]
+snow = 0.55

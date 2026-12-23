@@ -37,6 +37,9 @@ pub fn bake(c: &Arc<Clip>) -> Result<BoneClip> {
         second: 0.115,
         on: 0,
         go: Go::default(),
+        hold: None,
+        afloat: 0.0,
+        narrow: 0.0,
     };
     let flat = |_: f32, _: f32| (0.0, Vec3::Y);
     let n = ((c.len * RATE).ceil() as usize).max(1) + 1;

@@ -1,6 +1,10 @@
 //! Dinge entstehen und vergehen: aus einer Beschreibung in der Szene oder im Skript.
 use super::{Body, Char, Entity, Look, Stance, World, character::Kind};
-use crate::{anim::Animator, scene::EntityDesc};
+use crate::{
+    anim::Animator,
+    scene::EntityDesc,
+    traverse::{Cord, RopeDesc},
+};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Quat, Vec3};
 use std::sync::Arc;
@@ -30,6 +34,9 @@ impl World {
         }
         if let Some(n) = &d.character {
             self.embody(i, n, d)?;
+        }
+        if let Some(r) = &d.rope {
+            self.entities[i].hang_rope(r)?;
         }
         let e = &mut self.entities[i];
         e.prev = e.xform();
@@ -62,6 +69,7 @@ impl World {
             scale: Vec3::ONE,
             prev: Mat4::IDENTITY,
             snow: -1.0,
+            wet: 0.0,
             glow: 0.0,
             tint: [1.0, 1.0, 1.0, 0.0],
             paint: None,
@@ -77,11 +85,17 @@ impl World {
             char: None,
             attach: None,
             body: None,
+            origin: None,
+            row: None,
+            climb: None,
+            ladder: None,
+            rope: None,
+            soak: [0.0; 2],
         });
         id
     }
     /// Gibt es die Materialien, die `paint` tauscht?
-    fn check_paint(&self, d: &EntityDesc) -> Result<()> {
+    pub(super) fn check_paint(&self, d: &EntityDesc) -> Result<()> {
         let of_char = d.character.as_ref().and_then(|c| self.chars.get(c)).map(|k| &k.desc.model);
         let model = of_char.filter(|_| d.model.is_empty()).unwrap_or(&d.model);
         let Some(m) = self.models.get(model) else { return Ok(()) };
@@ -126,13 +140,24 @@ impl World {
     }
 }
 impl Entity {
+    /// Ein Seil: seine Figur ist ein freier Körper, der an der Kette liegt
+    fn hang_rope(&mut self, r: &RopeDesc) -> Result<()> {
+        let (at, scale) = (self.pos, self.scale.x);
+        let long = self.char.as_ref().and_then(|c| c.anim.rig.long()).context(
+            "rope: the entity needs a character with `body`, a chain of bones that the rope can move",
+        )?;
+        self.rope = Some(Box::new(Cord::new(r.clone(), at, long * scale)));
+        Ok(())
+    }
     /// Einfache Werte aus der Beschreibung übernehmen
-    fn describe(&mut self, d: &EntityDesc) {
+    pub(super) fn describe(&mut self, d: &EntityDesc) {
         (self.pos, self.rot, self.scale) = (d.pos, d.quat(), d.scale.vec());
         (self.snow, self.glow, self.tint) = (d.snow, d.glow, d.tint);
         (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
         self.tags = d.tags.clone();
         (self.light, self.fire) = (d.light, d.fire);
+        self.origin = d.origin.clone();
+        (self.climb, self.ladder) = (d.climb, d.ladder.clone());
     }
 }
 impl Char {
@@ -165,6 +190,9 @@ impl Char {
             hurtable: true,
             stance: Stance::default(),
             frozen: false,
+            travel: None,
+            marks: Default::default(),
+            stow: 0.0,
             hurt,
             desc,
         })

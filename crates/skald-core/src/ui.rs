@@ -121,12 +121,18 @@ impl Ui {
         let i = self.item([x - r, y - r, r * 2.0, r * 2.0], color, 3);
         (i.radius, i.param) = ((r - thick) * k, fill);
     }
+    /// Strich mit runden Enden
     pub fn line(&mut self, a: [f32; 2], b: [f32; 2], thick: f32, color: [f32; 4]) {
+        let (k, r) = (self.k, thick * 0.5);
+        let (x, y) = (a[0].min(b[0]) - r, a[1].min(b[1]) - r);
+        let i = self.item([x, y, (a[0] - b[0]).abs() + thick, (a[1] - b[1]).abs() + thick], color, 8);
+        (i.radius, i.uv) = (r * k, [a[0] - x, a[1] - y, b[0] - x, b[1] - y].map(|v| v * k));
+    }
+    /// Rahmen, `thick` nach innen
+    pub fn frame(&mut self, rect: [f32; 4], thick: f32, color: [f32; 4], radius: f32) {
         let k = self.k;
-        let (lo, r) = ([a[0].min(b[0]), a[1].min(b[1])], thick * 0.5);
-        let i = self.item([lo[0] - r, lo[1] - r, (a[0] - b[0]).abs() + thick, (a[1] - b[1]).abs() + thick], color, 4);
-        i.uv = [a[0] - lo[0] + r, a[1] - lo[1] + r, b[0] - lo[0] + r, b[1] - lo[1] + r].map(|v| v * k);
-        i.radius = r * k;
+        let i = self.item(rect, color, 9);
+        (i.radius, i.param) = (radius * k, thick * k);
     }
     /// `y` ist die Grundlinie. Gibt die Breite zurück.
     pub fn text(&mut self, x: f32, y: f32, t: &str, s: Text) -> f32 {

@@ -13,7 +13,7 @@ REPO = "https://github.com/vibec-studios/skald"
 URL = "https://vibec-studios.github.io/skald/"
 NAV = [
     ("Begin", ["getting-started", "agents", "cli"]),
-    ("Make a game", ["scene-format", "scripting", "animation", "motion", "cutscenes", "testing", "shipping"]),
+    ("Make a game", ["scene-format", "scripting", "weather", "traversal", "animation", "motion", "cutscenes", "settings", "testing", "shipping"]),
     ("Understand", ["architecture", "performance", "limitations"]),
 ]
 

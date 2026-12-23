@@ -1,0 +1,13 @@
+[[place]]
+columns = "model x y z"
+tags = ["gangwasser"]
+rows = """
+gang_vorn_wasser00 -7 -1 -170.75
+gang_vorn_wasser01 -7 -1 -170.75
+gang_naht_wasser00 -7 -1 -170.75
+gang_naht_wasser01 -7 -1 -170.75
+gang_naht_wasser02 -7 -1 -170.75
+gang_naht_wasser03 -7 -1 -170.75
+gang_naht_wasser04 -7 -1 -170.75
+gang_naht_wasser05 -7 -1 -170.75
+"""

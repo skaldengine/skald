@@ -2,10 +2,13 @@
 use super::{
     clip::{Clip, EventDesc},
     cloth::SheetSim,
+    hold::Hold,
     layers::Playing,
     legs::Step,
     motion::{Go, Motion, Warp},
+    math::damp,
     rig::Rig,
+    settle::{FOOT, Settle},
     tread::{Probe, Treads},
 };
 use glam::{Mat4, Quat, Vec3};
@@ -21,7 +24,7 @@ pub struct Footfall {
     /// Ding, auf dem er steht, 0 = Gelände
     pub on: u32,
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Input {
     pub pos: Vec3,
     pub yaw: f32,
@@ -38,6 +41,12 @@ pub struct Input {
     pub on: u32,
     /// Was sie will, für Knochenbewegungen
     pub go: Go,
+    /// Hände und Füße haben Halt an der Welt, statt auf dem Boden zu gehen
+    pub hold: Option<Hold>,
+    /// So viel vom Körper ist unter Wasser, 0..1: Stoff schwebt
+    pub afloat: f32,
+    /// Setzt die Füße voreinander statt nebeneinander, 0..1
+    pub narrow: f32,
 }
 /// Linie, der ein freier Körper folgt, und was Skripte dazu drehen
 #[derive(Default)]
@@ -73,6 +82,14 @@ pub struct Animator {
     pub warp: Option<Warp>,
     /// Nur für Figuren mit Knochenbewegungen
     pub motion: Option<Box<Motion>>,
+    /// Sekunden, in denen nach einer Landung noch der Gang die Beine führt
+    pub(super) lands: f32,
+    /// Wohin Ellenbogen und Knie zuletzt knickten, in Figurachsen
+    pub(super) bent: [Option<Vec3>; 4],
+    /// So weit hält der Fels die Füße gerade ab
+    pub(super) push: [Vec3; 2],
+    pub(super) settle: Settle,
+    pub(super) last_pos: Vec3,
     /// Ergebnis: Knochen in der Welt
     pub global: Vec<(Quat, Vec3)>,
     pub skin: Vec<[[f32; 4]; 3]>,
@@ -135,6 +152,11 @@ impl Animator {
             turned: 0.0,
             warp: None,
             motion: None,
+            lands: 0.0,
+            bent: [None; 4],
+            push: [Vec3::ZERO; 2],
+            settle: Settle::default(),
+            last_pos: Vec3::ZERO,
             global: vec![(Quat::IDENTITY, Vec3::ZERO); n],
             skin: vec![[[0.0; 4]; 3]; n],
             weapon: [Mat4::IDENTITY; 2],
@@ -154,6 +176,10 @@ impl Animator {
     pub fn reset(&mut self) {
         self.fresh = true;
     }
+    /// Gleich ändert sich die Haltung sprunghaft: Der Körper holt den Sprung weich ein.
+    pub fn glide(&mut self) {
+        self.settle.ask();
+    }
     pub fn bone_pos(&self, n: &str) -> Option<Vec3> {
         self.rig.bone(n).map(|b| self.global[b].1)
     }
@@ -165,14 +191,35 @@ impl Animator {
             return self.solve_bones(i, dt, ground, probe);
         }
         let rig = self.rig.clone();
-        let ry = Quat::from_rotation_y(i.yaw.to_radians());
+        let leib = i.hold.filter(|h| !h.walks);
+        let ry = leib.map_or_else(|| Quat::from_rotation_y(i.yaw.to_radians()), |h| h.body);
         let f = Frame { rig: &rig, i, dt, ground, probe, u: rig.unit() * i.scale, ry };
         self.notice(&f);
+        if self.air && !i.airborne {
+            // Gelandet: die Füße gleiten aus dem Flug unter den Körper
+            self.settle.ask();
+        }
+        if self.fresh {
+            self.bent = [None; 4];
+        }
+        self.settle.begin(dt, i.pos - self.last_pos, self.fresh);
+        self.last_pos = i.pos;
         let mut mix = self.blend(dt);
         let gait = self.step_gait(&f, mix.full);
         gait.sway(&mut mix.pose, mix.act);
         self.spring(&f, &mut mix.pose);
-        let feet = self.plan_feet(&f, &mix.pose, &gait);
+        let mut feet = match &leib {
+            Some(h) => self.hold_feet(&f, &mix.pose, h),
+            None => self.plan_feet(&f, &mix.pose, &gait),
+        };
+        for (k, foot) in feet.iter_mut().enumerate() {
+            let firm = leib.map_or(0.0, |h| h.foot[k].w);
+            (foot.rot, foot.ankle) = self.settle.ease(FOOT + k, (foot.rot, foot.ankle), firm);
+            let rock = leib.and_then(|h| h.rock[k]);
+            let out = rock.map_or(Vec3::ZERO, |r| r.before(foot.ankle, 0.06 * f.u) - foot.ankle);
+            self.push[k] = self.push[k].lerp(out, damp(28.0, dt));
+            foot.ankle += self.push[k] * (1.0 - firm);
+        }
         self.solve_torso(&f, &mix.pose, &feet);
         self.solve_arms(&f, &mix.pose);
         self.solve_legs(&f, &mix.pose, &feet);

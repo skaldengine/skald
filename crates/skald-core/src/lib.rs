@@ -1,4 +1,7 @@
 //! Spielkern von Skald: Dateien, Szenen, Figuren, Physik, Skripte, Ton. Läuft auch ganz ohne Fenster und Grafikkarte.
+#[cfg(test)]
+extern crate self as skald_core;
+
 pub mod anim;
 pub mod assets;
 pub mod audio;
@@ -7,8 +10,12 @@ pub mod input;
 pub mod phys;
 pub mod scene;
 pub mod script;
+pub mod settings;
 pub mod tick;
+pub mod traverse;
 pub mod ui;
+pub mod words;
+pub mod weather;
 pub mod world;
 
 /// Dateien lesen, lose oder aus den Paketen eines fertigen Spiels

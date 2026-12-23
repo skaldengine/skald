@@ -7,6 +7,7 @@ use crate::{
     phys::Phys,
     scene::{CamDesc, ColliderDesc, Placed, Rng, ScatterDesc, SceneDesc, Surface},
     ui::Ui,
+    weather::Weather,
 };
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
@@ -32,11 +33,15 @@ impl World {
     }
     /// Alles aufstellen, was in der Szene steht
     pub(super) fn furnish_scene(&mut self, a: &Assets) -> Result<()> {
-        let name = self.scene_name.clone();
         let w = self;
         w.load_walls(a)?;
+        w.settle_scene();
         for d in w.scene.entity.clone() {
-            w.spawn(&d).with_context(|| format!("scenes/{name}.toml, entity '{}'", d.name))?;
+            let at = || d.origin.as_ref().map(|o| o.to_string()).unwrap_or_default();
+            w.spawn(&d).with_context(|| format!("{}, entity '{}'", at(), d.name))?;
+        }
+        for p in w.scene.place.clone() {
+            w.place(&p).with_context(|| format!("{}, [[place]]", p.origin().map_or("".into(), |o| o.to_string())))?;
         }
         for s in w.scene.scatter.clone() {
             w.scatter(a, &s)?;
@@ -51,6 +56,7 @@ impl World {
             None => a.height.clone(),
         };
         Ok(Self {
+            weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
             entities: vec![],
             scene_name: name.into(),
             time: 0.0,
@@ -75,6 +81,7 @@ impl World {
             events: vec![],
             input: Input::default(),
             last_down: 0,
+            desk: a.desk.clone(),
             time_scale: 1.0,
             hitstop: 0.0,
             goto: None,
@@ -95,13 +102,7 @@ impl World {
     }
     /// Dreiecke für Wände, an denen Sehstrahlen und Figuren hängen bleiben, gleichzeitig laden
     fn load_walls(&mut self, a: &Assets) -> Result<()> {
-        let solid: BTreeSet<String> = self
-            .scene
-            .entity
-            .iter()
-            .filter(|e| e.collider.as_ref().is_some_and(|c| c.shape == "mesh"))
-            .map(|e| e.model.clone())
-            .collect();
+        let solid: BTreeSet<String> = self.scene.walls().cloned().collect();
         solid.par_iter().try_for_each(|m| a.surface(m).map(|_| ()))?;
         for m in &solid {
             self.phys.add_mesh(m, &a.surface(m)?)?;

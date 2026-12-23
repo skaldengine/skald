@@ -4,6 +4,7 @@ use super::{
     legs::Foot,
     math::damp,
     pose::Pose,
+    settle::{CHEST, HIPS, SPINE},
 };
 use crate::scene::quat_deg;
 use glam::{Quat, Vec3};
@@ -29,10 +30,11 @@ impl Animator {
         let hips = f.root(Vec3::new(0.0, f.rig.bind[hi].y * f.i.scale, 0.0) + pose.hips * f.u);
         let low = if f.probe.is_some() { reach(f, rh, hips, feet) } else { sink(f, pose) };
         let hips = hips + Vec3::Y * self.ease_sink(f, low);
+        let (rh, hips) = self.settle.ease(HIPS, (rh, hips), 0.0);
         self.global[hi] = (rh, hips);
-        let rs = rh * pose.spine;
+        let rs = self.settle.turn(SPINE, rh * pose.spine);
         self.global[si] = (rs, hips + rh * f.off(si, hi));
-        let rc = rs * pose.chest;
+        let rc = self.settle.turn(CHEST, rs * pose.chest);
         self.global[ci] = (rc, self.global[si].1 + rs * f.off(ci, si));
         self.turn_look(f, rc);
         let lk = quat_deg([self.look.x * 0.5, self.look.y * 0.5, 0.0]);

@@ -17,6 +17,8 @@ impl Animator {
         if let Some(m) = &mut self.motion {
             m.shift(by);
         }
+        self.settle.shift(by);
+        self.last_pos += by;
         for s in &mut self.sheets {
             s.at.1 += by;
             s.p.iter_mut().chain(&mut s.old).for_each(|p| *p += by);

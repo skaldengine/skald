@@ -43,6 +43,8 @@ end
 -- Abläufe -----------------------------------------------------------------
 -- go(f) startet f nebenher. Darin: wait(sekunden), wait_real(sekunden), wait_for(bedingung, höchstens)
 local running = {}
+local current = {} -- was `_advance` gerade durchgeht
+local frozen = false
 
 local function resume(t, ...)
     local ok, kind, arg, arg2 = coroutine.resume(t.co, ...)
@@ -63,6 +65,18 @@ end
 
 function stop(t)
     if t then t.dead = true end
+end
+
+-- Alle laufenden Abläufe anhalten, auch die in echter Zeit: für Menüs. Was danach beginnt, läuft
+function freeze(on)
+    if on == frozen then return end
+    frozen = on
+    local me = coroutine.running()
+    for _, list in { running, current } do
+        for _, t in list do
+            t.held = on and t.co ~= me
+        end
+    end
 end
 
 function wait(s) return coroutine.yield("time", s or 0) end
@@ -88,9 +102,9 @@ end
 
 function _advance(dt, real)
     local list = running
-    running = {}
+    running, current = {}, list
     for _, t in list do
-        if not t.dead then
+        if not t.dead and not t.held then
             local go_on, value = false, dt
             if t.kind == "time" then
                 t.arg -= dt
@@ -110,7 +124,7 @@ function _advance(dt, real)
         end
     end
     local new = running
-    running = {}
+    running, current = {}, {}
     for _, t in list do
         if not t.dead then table.insert(running, t) end
     end

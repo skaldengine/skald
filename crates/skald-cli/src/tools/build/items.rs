@@ -76,7 +76,7 @@ impl Items {
     }
     /// Schrift, Feuer und Höhenkarten liegen unverändert bei
     fn sources(&mut self, a: &Assets) -> Result<()> {
-        let own = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::load(a, &s).ok()?.height);
+        let own = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::head(a, &s).ok()?.height);
         let all = ["font.json", a.info.height.as_str(), "fire.vol"].map(String::from);
         for f in all.into_iter().chain(own) {
             let p = a.cook.source(&f);

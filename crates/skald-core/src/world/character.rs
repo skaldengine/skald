@@ -3,6 +3,7 @@ use super::{Stance, World};
 use crate::{
     anim::{Animator, Clip, ClipSet, Rig, motion::Moves},
     assets::Assets,
+    traverse::{Marks, Travel},
 };
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
@@ -137,6 +138,11 @@ pub struct Char {
     pub hurtable: bool,
     pub frozen: bool,
     pub hurt: Vec<(usize, usize, f32)>,
+    /// Klettern, springen, schwimmen: nur wenn ein Skript es verlangt
+    pub travel: Option<Box<Travel>>,
+    pub marks: Marks,
+    /// Waffe auf dem Rücken statt in der Hand, 0..1
+    pub stow: f32,
 }
 
 impl Char {
@@ -146,6 +152,9 @@ impl Char {
         self.stance.shift(by);
         self.stance.on = 0;
         self.attack = None;
+        if let Some(t) = &mut self.travel {
+            t.release();
+        }
         self.look = match self.look {
             Look::At(p) => Look::At(p + by),
             _ => Look::None,

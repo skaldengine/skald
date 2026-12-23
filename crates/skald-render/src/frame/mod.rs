@@ -7,6 +7,7 @@ mod figures;
 mod fog;
 mod geometry;
 mod instances;
+mod later;
 mod lighting;
 mod mips;
 mod particles;
@@ -19,17 +20,19 @@ mod tracks;
 mod ui;
 mod upscale;
 mod water;
+mod weather;
 mod work;
 mod world;
 
 pub use eye::Last;
 pub use targets::{Inner, Targets, inner};
 
-use crate::{MAX_INST, Renderer, View};
+use crate::{Look, MAX_INST, Quality, Renderer, View};
 use anyhow::{Context, Result};
 use eye::Eye;
 use glam::{Vec2, Vec3};
 use skald_gpu::{Cmd, Gpu, Pipelines};
+use std::sync::Arc;
 use world::Scene;
 
 /// Alle Schritte mit dem, was sie von Bild zu Bild behalten. Die Reihenfolge hier ist die der Pipelines.
@@ -46,10 +49,16 @@ pub struct Passes {
     upscale: upscale::Upscale,
     post: post::Post,
     pub water: water::Water,
+    pub weather: weather::Weather,
     ui: ui::Ui,
     world: world::World,
 }
 impl Passes {
+    /// Platz für das, was Stufe und Geschmack verlangen. `live`: Er darf ein paar Bilder später kommen
+    pub fn fit(&mut self, gpu: &Arc<Gpu>, r: &Wish, n: u64, live: bool) -> Result<()> {
+        self.fog.fit(gpu, r.quality.fog, n, live)?;
+        self.post.fit(gpu, r.out, &r.look, live)
+    }
     /// Meldet alle Pipelines an. Übersetzt werden sie danach gemeinsam mit [`Pipelines::refresh`].
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
         Ok(Self {
@@ -65,6 +74,7 @@ impl Passes {
             upscale: upscale::Upscale::new(pl),
             post: post::Post::new(gpu, pl)?,
             water: water::Water::new(pl),
+            weather: weather::Weather::new(pl),
             ui: ui::Ui::new(pl),
             world: world::World::new(gpu)?,
         })
@@ -73,7 +83,15 @@ impl Passes {
     pub fn shift(&mut self, by: Vec3) {
         self.tracks.center += Vec2::new(by.x, by.z);
         self.water.shift(Vec2::new(by.x, by.z));
+        self.weather.shift(Vec2::new(by.x, by.z));
     }
+}
+
+/// Wofür [`Passes::fit`] Platz schaffen soll
+pub struct Wish {
+    pub quality: Quality,
+    pub look: Look,
+    pub out: [u32; 2],
 }
 
 /// Was jeder Schritt sehen darf
@@ -86,6 +104,8 @@ pub struct Ctx<'a> {
     /// Welche Hälfte der Bilderpaare zu diesem und welche zum letzten Bild gehört
     cur: usize,
     old: usize,
+    /// Anteil von allem, was in Massen fliegt
+    crowd: f32,
 }
 
 impl Renderer {
@@ -107,12 +127,16 @@ impl Renderer {
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let data = self.data(cmd, v, &eye, &inst, reset);
 
-        let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old };
+        let crowd = self.quality.particles;
+        let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old, crowd };
         let p = &mut self.passes;
+        p.weather.fine = self.quality.weather;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
+            p.weather.before(cmd, &x);
             p.sky.record(cmd, &x);
             cmd.sampled(&[&p.sky.img, p.tracks.now(cur)]);
+            p.weather.ambient(cmd, &x);
         });
         self.trail_fresh = false;
         let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
@@ -121,19 +145,23 @@ impl Renderer {
             p.world.record(cmd, &self.res, &scene, self.n);
         });
         figures::settle(&mut self.res, &skins);
+        p.weather.shelter(cmd, &x);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
-        p.lighting.record(cmd, &x, self.quality.gi);
-        p.denoise.record(cmd, &x);
+        p.lighting.record(cmd, &x, self.quality.gi, self.quality.sparse());
+        p.denoise.record(cmd, &x, self.quality.denoise);
         p.fog.record(cmd, &x, &p.sky);
+        p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
+        p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog);
-        p.particles.record(cmd, &x, &p.water);
+        p.particles.record(cmd, &x, &p.water, &p.weather);
         p.upscale.record(cmd, &x);
         cmd.scope("post", |cmd| {
-            p.post.record(cmd, &x, self.quality.sharpen);
+            let rest = p.post.record(cmd, &x, &self.quality, &self.look, self.hdr);
             p.ui.record(cmd, &x, self.font);
+            rest.into_iter().for_each(|look| p.post.display(cmd, &x, look));
         });
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
         Ok(())
