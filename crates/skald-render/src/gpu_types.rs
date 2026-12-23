@@ -120,6 +120,7 @@ gpu! { pub struct FrameGpu {
     hit_shadows: u32, bounces: u32, water: u32, reference: u32,
     air: u64, indirect: u64, contact: u64, pages: u64,
     rubber: u32, rubber_band: f32, rubber_half: f32, pad_r: u32,
+    tests: u32, lod: f32,
 } }
 gpu! { pub struct DecalGpu {
     m: [[f32; 4]; 3], uv: [f32; 4], tint: [f32; 3], material: u32,

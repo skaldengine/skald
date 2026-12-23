@@ -116,7 +116,8 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
         // In der Ferne franst der Rand zufällig aus, die Kantenglättung macht daraus weiche Kronen
         float fern = saturate(dist / 30);
         float a = T2[NonUniformResourceIndex(m->a.base)].SampleBias(S_REPEAT, v.uv * m->a.tile, f->mip_bias).a;
-        if (a < lerp(.5, lerp(.12, .42, dither(f, v.pos.xy)), fern)) weg = true;
+        float n = (f->tests & T_LEAVES) != 0 ? .5 : dither(f, v.pos.xy);
+        if (a < lerp(.5, lerp(.12, .42, n), fern)) weg = true;
     }
     if (weg) discard;
     return (v.id << 7 | tri) + 1;

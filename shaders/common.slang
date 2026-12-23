@@ -112,6 +112,11 @@ struct Fall {
     float2 pad;
 };
 
+// Zum Messen: `skald calm --without …`. Gegenstück: crates/skald-render/src/frame/trial.rs
+static const uint T_LEAVES = 1; // Ränder von Blättern stehen still
+static const uint T_FOAM = 4; // Wasser ohne Schaum
+static const uint T_SPREAD = 8; // Sonne und Spiegelbild auf Wasser ohne Streuung
+
 struct Frame {
     Instance* instances;
     Mesh* meshes;
@@ -212,4 +217,6 @@ struct Frame {
     Contact* contact; // Boden an Dingen, 0 = aus
     Pages* pages;
     Rubber rubber; // Reifenspuren der Strecke
+    uint tests; // zum Messen einzeln abgeschaltet, siehe T_LEAVES
+    float lod; // erlaubter Geometriefehler in Bildpunkten, steckt schon in lod_px
 };

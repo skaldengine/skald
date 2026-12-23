@@ -87,9 +87,10 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     } else {
         foam = foam_at(s, n, foam_amount(s, re, w->foam, f->time), f->time);
     }
+    if ((f->tests & T_FOAM) != 0) foam = foam_at(s, n, 0, f->time);
 
     float3 o = s.p + n * (.01 + s.dist * .001);
-    float2 bl = blue2(f, id.xy, 9);
+    float2 bl = (f->tests & T_SPREAD) != 0 ? float2(.5) : blue2(f, id.xy, 9);
     float3 sun = f->sun_color * sun_on_water(f, s, o, fall, bl);
     uint r = seed_of(id.xy, f->number, 3);
 
