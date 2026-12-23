@@ -2,6 +2,7 @@
 //! `[sky]` die berechnete Atmosphäre ein und mit `[weather]` Wolken und Wetter. Ohne beides passiert hier nichts.
 mod astro;
 mod cloud;
+mod dawn;
 mod ground;
 mod light;
 mod soil;

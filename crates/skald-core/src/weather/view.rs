@@ -1,5 +1,5 @@
 //! Was der Renderer von Himmel und Wetter erfährt, und wie sich `[env]` dadurch ändert.
-use super::{SkyDesc, Weather, WeatherDesc, astro, light, wind};
+use super::{SkyDesc, Weather, WeatherDesc, astro, dawn, light, wind};
 use crate::world::{MOST, World};
 use glam::Vec2;
 use skald_render::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirGpu, AirView, Env};
@@ -64,6 +64,9 @@ impl Weather {
         (a.cloud_drift, a.cloud_move) = (self.cloud_drift.into(), self.cloud_move.into());
         a.cloud_lean = (self.dir * n.wind * LEAN).into();
         (a.bank_y, a.bank_h, a.bank) = (d.bank_level, d.bank_height.max(1.0), n.bank);
+        if let Some(s) = w.scene.sky.as_ref().filter(|_| d.morning_mist > 0.0) {
+            a.bank = a.bank.max(d.morning_mist * dawn::mist(s, n.wind, n.clouds));
+        }
         a.lens = self.lens[w.panes.now.min(MOST - 1)] * d.lens;
         a.gust = (self.wind.length() / 9.0).min(1.6) * n.gust;
         (a.flash_pos, a.flash, a.flash_color) = self.flash();
@@ -87,7 +90,7 @@ impl Weather {
         let dark = smooth(0.55, 0.95, n.clouds) * n.density.min(1.2) * below;
         env.exposure *= 1.0 + 0.42 * dark * open;
         // Tiefe Sonne im Nebel blendet
-        let milk = (n.bank * 26.0 + n.fog * 60.0).min(1.0) * below * (1.0 - dark).max(0.0);
+        let milk = (a.bank * 26.0 + n.fog * 60.0).min(1.0) * below * (1.0 - dark).max(0.0);
         let sun = if a.on & AIR_SKY != 0 { a.sun_dir[1].asin().to_degrees() } else { env.sun_height };
         let low = smooth(-3.0, 3.0, sun) * smooth(38.0, 14.0, sun);
         env.exposure *= if env.moon { 1.0 } else { 1.0 - 0.45 * milk * low * open };

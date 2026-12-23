@@ -45,6 +45,8 @@ The game `labor` shows everything in one scene, a day in a minute: `skald --game
 | `altitude` | 600 | Metres above the sea at y = 0. Higher places have a darker sky. |
 | `adapt` | 1 | How much the eye gets used to dusk and night. 0 leaves the night really dark. |
 
+The light has no steps: the sun fades where it really sets, clouds and high peaks glow for some minutes longer, and the moon takes over once the sun has left them too.
+
 `[sky]` replaces these keys of `[env]`: `sun_angle`, `sun_height`, `sun_color`, `sun_strength`, `sun_size`, `moon`, `zenith`, `horizon`, `sky_image`, `clouds`, `aurora`. The others still apply: `exposure` is multiplied by the adaptation of the eye, and `sky` is the brightness of the sky and its light: more than 1 brightens the shade, less than 1 also dims sun and moon. Lower `sky` to 0 where a tunnel leaves the daylight behind: the sun, the haze of the weather and the adaptation of the eye fade with it, so nothing jumps when the next scene has no sky at all.
 
 Distant things fade into the colour of the air in front of them. That needs no key and no fog.
@@ -57,6 +59,7 @@ Distant things fade into the colour of the air in front of them. That needs no k
 | `cloud_base`, `cloud_top` | 900, 3000 | Height of the clouds, y in metres. Low values hang them into mountains. |
 | `wind_angle` | 24 | Where the wind blows to, measured like `sun_angle` |
 | `bank_level`, `bank_height` | 0, 30 | Fog bank in a valley: height y of its centre, and how far it reaches above and below |
+| `morning_mist` | 0 | Density the fog bank gathers by itself in a calm, clear night, `0.02` is thick. The morning sun, wind and clouds dissolve it. Needs `[sky]`. |
 | `wet`, `puddles` | 0 | At the beginning, 0 to 1 |
 | `snow_depth` | 0 | Snow at the beginning, in metres |
 | `pace` | 1 | How fast things get wet, dry and white. With 1, rain fills puddles in about two minutes. |
