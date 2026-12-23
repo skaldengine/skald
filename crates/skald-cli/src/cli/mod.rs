@@ -2,7 +2,7 @@
 mod shot;
 pub mod values;
 
-use crate::{boot, client, dev, film, import, mcp, new, tools, window};
+use crate::{boot, client, dev, doctor, editor, film, import, mcp, new, tools, upscale, window};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use std::path::Path;
@@ -47,16 +47,23 @@ enum Cmd {
         #[arg(long)]
         headless: bool,
     },
+    /// Open the editor: the game in the middle, panels around it, writes the same text files
+    Edit(editor::Opts),
     /// Render a picture without a window and without a running dev mode
     Shot(shot::Shot),
     /// Render a film without a window: every frame in full quality, evenly spaced in time
     Film(film::Film),
+    /// Compare the upscalers on a moving scene: sharpness, flicker and time per mode, with pictures
+    Upscale(upscale::Opts),
     /// Check all files, no graphics card needed
     Check,
     /// Let the bots in bots/ play the game, no graphics card needed
     Test {
         /// Only this bot
         bot: Option<String>,
+        /// How many bots play at the same time. A large scene needs 2 to 3 GB for each
+        #[arg(long, default_value_t = tools::side_by_side::usual())]
+        jobs: usize,
     },
     /// Compare the fixed views in pictures.toml with the stored pictures
     Compare {
@@ -66,10 +73,14 @@ enum Cmd {
         #[arg(long)]
         accept: bool,
     },
+    /// Say what this computer can do, and write a report for somebody who looks for a mistake on it
+    Doctor(doctor::Opts),
     /// Edit the text of a scene thing by thing: list, get, set, add, move, delete, split, … Answers with JSON
     Scene(tools::scene::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
+    /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed
+    Listen(tools::Listen),
     /// Translate the game: export, import and check the texts of all languages
     #[command(subcommand)]
     Text(tools::text::Cmd),
@@ -86,6 +97,14 @@ enum Cmd {
     /// Read the reference. Without a topic: getting-started. 'skald docs topics' lists all,
     /// other words are searched for
     Docs { topic: Vec<String> },
+    /// Running examples of every engine feature with files, keys, picture and cost. Without a name: list them
+    Recipe {
+        /// Name of the example, or a key or function it uses
+        topic: Option<String>,
+        /// Take the pictures and measure the cost on this computer, into cache/recipes/
+        #[arg(long)]
+        measure: bool,
+    },
     /// Tools for agents over the Model Context Protocol
     Mcp,
     #[command(external_subcommand)]
@@ -116,6 +135,10 @@ struct Win {
     /// Let a bot from bots/ play
     #[arg(long)]
     bot: Option<String>,
+    /// One setting of the player, for example graphics.upscaler=fsr. May be repeated. The saved settings are then
+    /// neither read nor written
+    #[arg(long, value_name = "KEY=VALUE")]
+    set: Vec<String>,
 }
 
 pub fn run() -> Result<()> {
@@ -139,15 +162,19 @@ pub fn run() -> Result<()> {
         Cmd::Dev { win, .. } => {
             dev::headless(&root, game, win.scene.as_deref(), win.size.unwrap_or([1920, 1080]), validate)
         }
+        Cmd::Edit(o) => editor::run(&root, game, validate, o),
         Cmd::Shot(s) => shot::run(&root, game, validate, &s),
         Cmd::Film(s) => film::run(&root, game, validate, &s),
+        Cmd::Upscale(o) => upscale::run(&root, game, validate, &o),
         Cmd::Check => check(&root, game),
-        Cmd::Test { bot } => test(&root, game, bot.as_deref()),
+        Cmd::Test { bot, jobs } => test(&root, game, bot.as_deref(), jobs),
         Cmd::Compare { name, accept } => {
             let good = tools::compare(&root, game, accept, name.as_deref(), validate)?;
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
             Ok(())
         }
+        Cmd::Listen(o) => tools::listen(&root, game, &o),
+        Cmd::Doctor(o) => doctor::run(&root, game, validate, &o),
         Cmd::Scene(o) => {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
             Ok(())
@@ -157,6 +184,11 @@ pub fn run() -> Result<()> {
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(&root, game, &o),
         Cmd::Lips { name } => tools::lips(&root, game, &name),
+        Cmd::Recipe { topic, measure: true } => tools::recipe::measure(&root, topic.as_deref()),
+        Cmd::Recipe { topic, .. } => {
+            print!("{}", tools::recipe::recipe(&root, topic.as_deref())?);
+            Ok(())
+        }
         Cmd::Mcp => mcp::serve(&root, game),
         Cmd::Live(w) => client::call(&root, &w),
     }
@@ -173,11 +205,13 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
         vsync: !w.no_vsync,
         // Ein Messlauf fasst den Spielstand nicht an
         save: Some(window::save_path(root, game, dev)).filter(|_| w.bench.is_none()),
-        prefs: Some(window::prefs_path(root, game, dev)).filter(|_| w.bench.is_none()),
+        prefs: Some(window::prefs_path(root, game, dev)).filter(|_| w.bench.is_none() && w.set.is_empty()),
         dev,
         mute: w.mute,
         bench: w.bench,
+        hitches: true,
         bot: w.bot,
+        set: w.set,
     })
 }
 fn check(root: &Path, game: &str) -> Result<()> {
@@ -188,8 +222,8 @@ fn check(root: &Path, game: &str) -> Result<()> {
     println!("Everything is fine");
     Ok(())
 }
-fn test(root: &Path, game: &str, bot: Option<&str>) -> Result<()> {
-    let r = tools::test(root, game, bot)?;
+fn test(root: &Path, game: &str, bot: Option<&str>, jobs: usize) -> Result<()> {
+    let r = tools::test(root, game, bot, jobs)?;
     r.iter().for_each(|r| println!("{}", r.line()));
     let bad = r.iter().filter(|r| !r.ok).count();
     ensure!(bad == 0, "{bad} of {} bots failed", r.len());

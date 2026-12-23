@@ -21,23 +21,30 @@ gpu! {
 pub struct PagesGpu { table: u64, feed: u64, asked: u64, chunks: [u64; 64] } }
 gpu! {
 /// Kopf eines Strahlenteils auf der Karte
-pub struct RayPartGpu { uv: [f32; 4], verts: u32, tris: u32, pad: [u32; 2] } }
+pub struct RayPartGpu { uv: [f32; 4], verts: u32, tris: u32, error: f32, pad: u32 } }
 gpu! { pub struct InstanceGpu {
     m: [[f32; 4]; 3], p: [[f32; 4]; 3], skinned: u64, mesh: u32, flags: u32,
     scale: f32, snow: f32, glow: f32, variation: f32, tint: [f32; 4],
     lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, wet: [f32; 2],
-    face: u64, rays: u64,
+    face: u64, rays: u64, channels: u32, pad: u32,
 } }
 gpu! { pub struct LayerGpu {
     base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4],
-    rough: f32, metal: f32, bump: f32, pom: f32, relief: f32,
+    rough: f32, metal: f32, bump: f32, pom: f32, hex: f32, relief: f32,
 } }
 gpu! { pub struct MaterialGpu {
     a: LayerGpu, b: LayerGpu, c: LayerGpu, emissive: [f32; 3], flags: u32, mean: [f32; 3], mean_rough: f32,
     mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32,
-    snow_scale: f32, glow_mask: f32, wear: f32, moss: f32, relief: f32,
+    snow_scale: f32, glow_mask: f32, wear: f32, moss: f32, contact: f32, vary: f32, stack: u32, stack_n: u32,
+    relief: f32,
 } }
-gpu! { pub struct LightGpu { pos: [f32; 3], radius: f32, color: [f32; 3], range: f32, dir: [f32; 3], cone: f32 } }
+gpu! { pub struct TermGpu { by: u32, from: f32, scale: f32, size: f32 } }
+gpu! {
+/// Eine Lage aus `res/stack.rs`. Liegt in einer Zeile der Materialtabelle und muss hineinpassen
+pub struct StackGpu {
+    a: LayerGpu, sharp: f32, amount: f32, coat: f32, flags: u32, terms: u32, term: [TermGpu; 4],
+} }
+const _: () = assert!(size_of::<StackGpu>() <= size_of::<MaterialGpu>());
 gpu! {
 /// `kind`: 0 Staub/Atem, 1 Glut, 2 Schneebrocken, 3 Funke, 4 Flamme, 5 Gischt
 pub struct Particle { pos: [f32; 3], size: f32, color: [f32; 4], vel: [f32; 3], kind: f32 } }
@@ -92,21 +99,30 @@ gpu! { pub struct FrameGpu {
     moss_base: u32, moss_norm: u32, moss_orm: u32, falls_n: u32,
     falls: u64,
     treads: u64, treads_n: u32, squeeze: f32,
-    origin: [f32; 3], pad_o: u32,
+    origin: [f32; 3], damp_map: u32,
+    damp_area: [f32; 4],
+    lamps: u64, pad_l: [u32; 2],
     rays: [u32; 4],
     reach: [f32; 4],
-    hit_shadows: u32, bounces: u32, water: u32, pad_q: u32,
-    air: u64, pages: u64,
+    hit_shadows: u32, bounces: u32, water: u32, reference: u32,
+    air: u64, contact: u64, pages: u64,
 } }
 gpu! {
 /// Drückt Pflanzen beiseite oder zaust sie, `vel` in m/s
 pub struct Tread { pos: [f32; 3], radius: f32, vel: [f32; 3], gust: f32 } }
-gpu! { pub struct MistGpu { pos: [f32; 3], density: f32, size: [f32; 3], rise: f32 } }
+gpu! {
+/// `x`, `y`, `z`: Achsen des Körpers, durch seine halbe Ausdehnung geteilt. `kind`: 0 Ellipsoid, 1 Kasten, 2 Zylinder,
+/// 3 Kegel
+pub struct MistGpu {
+    pos: [f32; 3], density: f32, x: [f32; 3], rise: f32, y: [f32; 3], kind: u32, z: [f32; 3], soft: f32,
+    color: [f32; 3], clumps: f32, dust: f32, pad: [u32; 3],
+} }
 gpu! { pub struct WaterSetGpu {
     depth: u32, normal: u32, sun: u32, hdr_in: u32, hdr_out: u32, motion_out: u32, fog: u32,
     wdepth: u32, wflow: u32, wnormal: u32, wuv: u32, prev_hdr: u32, prev_depth: u32,
     wave_a: [u32; 3], wave_b: [u32; 3], ripple: u32, ripple_pos: [f32; 2], ripple_size: f32, under: f32,
-    river: u32, ground: u32, falls: u64, falls_n: u32, pad: u32,
+    river: u32, ground: u32, falls: u64, falls_n: u32, mask_out: u32, above: u32, pad: u32,
+    tide: u64, lace: u32, eye_level: f32,
 } }
 
 /// Die drei Zeilen einer Matrix, die der Shader braucht

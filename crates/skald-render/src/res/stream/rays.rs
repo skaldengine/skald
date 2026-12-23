@@ -43,15 +43,21 @@ impl RayGpu {
         l.free(tmp);
         let bodies: Vec<Vec<u8>> = all
             .iter()
-            .map(|p| {
-                let head =
-                    RayPartGpu { uv: p.uv, verts: p.corners.len() as u32, tris: p.tris.len() as u32, pad: [0; 2] };
+            .zip(parts)
+            .map(|(p, n)| {
+                let (verts, tris) = (p.corners.len() as u32, p.tris.len() as u32);
+                let head = RayPartGpu { uv: p.uv, verts, tris, error: error_of(m, *n), pad: 0 };
                 [bytemuck::bytes_of(&head), &p.bytes()].concat()
             })
             .collect();
         let data = l.buffers("ray part", &bodies.iter().map(|b| &b[..]).collect::<Vec<_>>())?;
         Ok(blas.into_iter().zip(data).map(|(blas, data)| Self { blas, data }).collect())
     }
+}
+
+/// So weit weicht dieser Teil höchstens vom Netz ab, in Metern
+pub fn error_of(m: &Model, part: u32) -> f32 {
+    m.levels.iter().rev().find(|l| l.first <= part).map_or(0.0, |l| l.error)
 }
 
 /// Teil eines Netzes: da, bestellt oder keins von beiden

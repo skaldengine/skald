@@ -55,7 +55,7 @@ pub const QUEUE: u64 = 16;
 
 const NODES: u32 = 1 << 19;
 /// Gezeichnete Cluster eines Bildes, Dichtes und Ausgeschnittenes zusammen. Ihre Nummern haben 25 Bit
-const CLUSTERS: u32 = 1 << 20;
+pub const CLUSTERS: u32 = 1 << 20;
 const SOLID: u32 = CLUSTERS / 8 * 5;
 const ANSWERS: u32 = 1 << 16;
 const LATE: u32 = 1 << 20;
@@ -78,7 +78,7 @@ pub struct Sieve {
     pub lists: Buffer,
     nodes: [Buffer; 2],
     clusters: Buffer,
-    visible: Buffer,
+    pub visible: Buffer,
     dice: Buffer,
     retry: Buffer,
     late_nodes: Buffer,

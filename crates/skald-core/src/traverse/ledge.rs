@@ -147,7 +147,7 @@ impl Ctx<'_> {
             let (p, n) = self.floor(q, 0.95 * s)?;
             (n.y > 0.64 && self.fits(&me.build, p + Vec3::Y * 0.01)).then_some(p)
         };
-        let room = [0.32, 0.45, 0.2].into_iter().find_map(|d| place(d * s));
+        let room = [0.32, 0.45, 0.2, 0.12].into_iter().find_map(|d| place(d * s));
         let back = self.floor(l.p + into * (depth + 0.55 * s) + Vec3::Y * 0.35 * s, 6.0 * s).map(|f| f.0);
         Shelf { depth, room, back }
     }

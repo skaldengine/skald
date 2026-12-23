@@ -6,6 +6,7 @@ mod upscaler;
 
 pub use look::{Hdr, Look, Vision};
 pub use preset::PRESETS;
+pub(crate) use upscaler::MODES;
 pub use upscaler::{Upscaler, Upscaling};
 
 use serde::{Deserialize, Serialize};
@@ -87,6 +88,8 @@ pub struct Quality {
     pub memory: f32,
     /// Proben für Tiefenschärfe und Bewegungsunschärfe
     pub effects: Level,
+    /// Statt zu entrauschen alle Bilder mitteln, seit die Kamera steht: das Vorbild für Vergleiche
+    pub reference: bool,
 }
 impl Default for Quality {
     fn default() -> Self {
@@ -113,6 +116,7 @@ impl Default for Quality {
             textures: 1.0,
             memory: 0.84,
             effects: Level::High,
+            reference: false,
         }
     }
 }

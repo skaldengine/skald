@@ -2,29 +2,40 @@
 mod body;
 mod build;
 mod character;
+mod edit;
 mod entity;
 mod event;
 mod instances;
+mod kind;
 mod lights;
+mod mood;
 mod place;
 mod plot;
 mod query;
 mod seam;
+mod sight;
 mod spawn;
 mod speech;
 mod stance;
 mod view;
+mod wet;
 mod zone;
 
 pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
+pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
-pub use event::{AudioCmd, Event};
+pub use event::{AudioCmd, Event, Ring, Tune};
+pub use mood::{Moods, merge};
 pub use seam::{Goto, Moved, Seam};
+pub use sight::Sight;
 pub use stance::Stance;
 pub use zone::Zone;
 
 use crate::{
+    acoustics::Acoustics,
     assets::{Height, Speech},
+    audio::{Tape, book::Book},
+    basin::Pools,
     fx::{Fx, FxDesc},
     input::{Bits, Input},
     phys::{Ground, Phys},
@@ -34,8 +45,8 @@ use crate::{
     ui::Ui,
     weather::Weather,
 };
-use character::Kind;
 use glam::Vec3;
+use kind::Kind;
 use skald_render::{Camera, Field, Stamp, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
@@ -52,6 +63,9 @@ pub struct World {
     pub time: f32,
     pub dt: f32,
     pub cam: Camera,
+    /// Schärfe auf einem Ding, geht vor `cam.focus`
+    pub sight: Option<Sight>,
+    pub moods: Moods,
     pub cut: bool,
     pub shake: f32,
     pub fade: f32,
@@ -61,9 +75,18 @@ pub struct World {
     pub fx: Fx,
     pub ui: Ui,
     pub audio: Vec<AudioCmd>,
+    /// Raum um den Hörer, nur mit `[sound] space = true`
+    pub acoustics: Option<Box<Acoustics>>,
+    pub book: Arc<Book>,
+    /// Der letzte Ton, wenn ein Test zuhört
+    pub tape: Option<Box<Tape>>,
     pub stamps: Vec<Stamp>,
     pub water: Arc<WaterSet>,
+    /// Gezeiten, Dünung und gerechnete Becken dazu
+    pub pools: Pools,
     pub zones: Vec<Zone>,
+    /// Bewuchs: erste Nummer und die nach der letzten, je `[[scatter]]`
+    pub grown: Vec<(u32, u32)>,
     flood: Option<zone::Flood>,
     /// Wo die Kamera war, als zuletzt nach den Zonen gesehen wurde
     eye: glam::Vec3,
@@ -76,6 +99,7 @@ pub struct World {
     pub last_down: Bits,
     /// Einstellungen des Spielers und was Skripte vom Fenster wollen
     pub desk: Desk,
+    heard: Option<speech::Heard>,
     pub story: Arc<crate::story::Story>,
     pub texts: Arc<crate::texts::Texts>,
     /// Anfang der Dinge, um Änderungen in den Spielstand zu schreiben
@@ -102,10 +126,14 @@ pub struct World {
     pub store: serde_json::Map<String, serde_json::Value>,
     pub store_dirty: bool,
     pub log: Vec<String>,
+    /// Wege, Sinne und Pläne der Figuren
+    pub ai: crate::ai::Ai,
     /// Lippenbewegungen der Sprachaufnahmen
     pub speech: Speech,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
+    /// Bilder für Lampen, die es gibt
+    pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
     next: u32,
 }
@@ -128,28 +156,26 @@ impl World {
         let deck = self.deck(d.pos);
         self.fx.burst(d, n, deck);
     }
-    /// Boden oder Wasserspiegel, was höher liegt
-    pub fn surface(&self, x: f32, z: f32) -> f32 {
-        self.ground(x, z) + self.depth(x, z)
-    }
-    /// Wassertiefe über dem Boden, 0 = trocken
-    pub fn depth(&self, x: f32, z: f32) -> f32 {
-        self.water.at(x, z).map_or(0.0, |w| (w.y - self.ground(x, z)).max(0.0))
-    }
     /// Uhr für alles, was über einen nahtlosen Szenenwechsel hinweg gleichmäßig weiterläuft
     pub fn clock(&self) -> f32 {
         self.time + self.lead
+    }
+    pub fn materials_of(&self, model: &str) -> &[String] {
+        self.models.get(model).map_or(&[], |m| &m.materials)
     }
     pub fn new_id(&mut self) -> u32 {
         self.next += 1;
         self.next - 1
     }
+    #[inline]
     pub fn index(&self, id: u32) -> Option<usize> {
         self.entities.binary_search_by_key(&id, |e| e.id).ok()
     }
+    #[inline]
     pub fn get(&self, id: u32) -> Option<&Entity> {
         self.index(id).map(|i| &self.entities[i])
     }
+    #[inline]
     pub fn get_mut(&mut self, id: u32) -> Option<&mut Entity> {
         self.index(id).map(|i| &mut self.entities[i])
     }

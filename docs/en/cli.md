@@ -9,7 +9,7 @@ skald [--game NAME] [--validate] COMMAND
 | Option | Default | Meaning |
 |---|---|---|
 | `--game NAME` | `winterwacht` | Folder under `games/`. May stand before or after the command. |
-| `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer. Must stand before the command. |
+| `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer. Every step runs strictly after the one before, and if the card stops working, the message names the step. Must stand before the command. |
 
 
 
@@ -74,8 +74,9 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--fullscreen` | off | |
 | `--no-vsync` | off | |
 | `--mute` | off | No sound |
+| `--set KEY=VALUE` | | Start with this [setting](settings.md), for example `graphics.upscaler=fsr`. May be repeated. The saved settings are then neither read nor written |
 | `--bot NAME` | | Let a bot from `bots/` play. Its scene is used unless `--scene` names another. |
-| `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % low, CPU and GPU time, render scale, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
+| `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % low, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
 
 ### `skald dev`
 
@@ -110,7 +111,24 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--set KEY=VALUE` | – | An option of the player, for example `picture.motion_blur=50`. May be repeated. |
 | `--scale` | from the quality | Internal resolution |
 | `--memory` | off | List graphics memory |
+| `--reference` | 0 | Average the light of this many frames instead of denoising it, see [Lights](lights.md#cost) |
 | `-o`, `--out` | `cache/shot.png` | |
+
+### `skald edit`
+
+Opens the [editor](editor.md) on the game chosen with `--game`: the running game in the middle, the panels around it. It writes the same files, and all commands of `skald dev` work against it.
+
+| Option | Default | |
+|---|---|---|
+| `--scene S` | the one opened last | |
+| `--mute` | off | No sound while playing |
+| `--script FILE` | | No window: run the [steps](editor.md#without-hands) in this JSON file and exit with 1 if one fails |
+| `--shot FILE` | | No window: picture of the whole editor at the end |
+| `--size WxH`, `--scale N` | 1920x1080, 1 | Without a window: size of the picture and scale of the interface |
+
+### `skald upscale`
+
+Compares the [upscalers](upscaling.md#compare-for-yourself) on the same moving scene, with pictures and numbers. `--between` checks frame generation.
 
 ### `skald film --to SECS`
 
@@ -131,6 +149,7 @@ Renders a film without a window. The engine calculates every step of 1/60 s from
 | `--crf` | 14 | Quality of the video, smaller is better |
 | `--bot NAME` | – | This bot from `bots/` plays while the film is rendered |
 | `--eval LUAU` | – | Run code before the first frame. May be repeated. |
+| `--output` | `stereo` | Sound for `stereo`, `headphones`, `5.1` or `7.1` |
 | `--mute` | – | Film without sound |
 | `-o`, `--out` | `cache/film.mp4` | `.mp4` and `.mkv` need `ffmpeg` on the `PATH`. Any other name is a folder for numbered PNG pictures. |
 
@@ -138,13 +157,30 @@ Renders a film without a window. The engine calculates every step of 1/60 s from
 skald --game weltenflug film --from 10 --to 20 -o cache/flight.mp4
 ```
 
+### `skald listen [file]`
+
+Computes the sound of a scene without loudspeakers and without a graphics card, or looks at one sound file. Writes a WAV file, a picture of its waves and frequencies, and prints [numbers](sound.md#hearing-by-looking). The same input always gives the same samples.
+
+| Option | Default | |
+|---|---|---|
+| `--scene`, `--bot` | start scene, – | |
+| `--seconds`, `--from` | 10, 0 | Length, and the first second to keep |
+| `--eval LUAU` | – | Run code before the first frame. May be repeated. |
+| `--output` | `stereo` | `stereo`, `headphones`, `5.1`, `7.1` |
+| `--width` | 1400 | Width of the picture |
+| `-o`, `--out` | `cache/listen.wav` | The picture gets the same name with `.png` |
+
 ### `skald check`
 
 Checks all files and starts every scene. No graphics card needed. Gives a hint about scene files that have grown too long. See [Testing](testing.md#skald-check).
 
-### `skald test [bot]`
+### `skald test [bot] [--jobs 4]`
 
 Runs the bots in `bots/`. No graphics card needed. See [Bots](testing.md#bots).
+
+### `skald doctor [--report]`
+
+Says what this computer can do and what it lacks. With `--report` it renders the fixed views of the game and writes everything into one HTML file for somebody who looks for a mistake on a card they do not own. Nothing is sent. See [Graphics cards and reports](graphics-cards.md).
 
 ### `skald compare [name] [--accept]`
 
@@ -233,6 +269,10 @@ Shows which sounds were recognised in `speech/<name>`, and when.
 
 Prints this documentation, which is part of the program. `skald docs topics` lists the topics: the pages by name, such as `scene-format`, and `commands` for all live commands. Anything else is a search: `skald docs fog density` shows the lines that contain both words. Without a topic it prints [Getting started](getting-started.md).
 
+### `skald recipe [name]`
+
+Running examples of the engine's features from the game `labor`: what is special in their files, picture and cost. Without a name it lists them. `--measure` takes the pictures and times on this computer. See [`skald recipe`](seeing.md#skald-recipe).
+
 ### `skald mcp`
 
 Offers all commands to an agent over the Model Context Protocol. See [MCP server](agents.md#mcp-server).
@@ -251,25 +291,28 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 
 ### Views
 
-`look`, `variants`, `perf` and `strip` accept the same view options:
+`look`, `describe`, `inspect`, `place`, `variants`, `perf` and `strip` accept the same view options:
 
 | Option | Meaning |
 |---|---|
-| `--at NAME` | Frame this entity. `NAME:bone` frames the area around a bone, such as `held:head`. |
+| `--at NAME` | Frame this entity: a name, a model, or `model#number` as `describe` and `inspect` print it. `NAME:bone` frames the area around a bone, such as `held:head`. |
 | `--side` | `drei` (oblique, default), `front`, `back`, `left`, `right`, `top` or an angle in degrees |
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
 | `--fov` | Field of view, 32 with `--at` |
-| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](motion.md#moves), the wanted path (yellow) and the path of the recording (magenta) |
+| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](motion.md#moves), the wanted path (yellow) and the path of the recording (magenta), 9 movement since the last frame (colour = direction, full strength at 16 pixels), 10 what is left when the last frame is moved along: black where the movement is right |
 
 ### Seeing
 
 | Command | Options | |
 |---|---|---|
 | `look` | view, `--out`, `--ui`, `--reset`, `--frames` (32) | Picture of this moment, in `cache/dev/look.png`. The view stays active for `change`. `--reset` returns to the game camera. |
-| `change` | | Waits until saved files have loaded and reports the last change: before and after side by side, changed area in percent, errors with line numbers, GPU time and memory before and after |
+| `change` | | Waits until saved files have loaded and reports the last change: before, after and a map of the visible difference, its strength, places and probable cause, errors with line numbers, GPU time and memory before and after |
+| `describe` | view, `--budget` (500), `--around`, `--only`, `--full`, `--picture`, `--frames` (12) | The picture in words: what is visible, how large, where, how bright and what hides it. Then the surroundings. See [Seeing](seeing.md#skald-describe). |
+| `inspect` | view, `--only`, `--radius` (60), `--hero`, `--reach`, `--seconds`, `--move`, `--picture`, `--accepted`, `--most` (20) | Finds mistakes, each with a number, its limit and a fix. See [Seeing](seeing.md#skald-inspect). |
 | `variants KEY VALUES` | view, `--cols`, `--out` | Tries several values for one key and shows them on one labelled sheet, then restores the old value |
-| `strip TIMES` | view, `--code`, `--cols` (4), `--keep`, `--out` | Photographs the next moments, such as `0.1,0.2,0.3`, on one sheet, then rewinds. `--code` runs first. `--keep` does not rewind. |
+| `match PICTURE` | view, `--rounds` (3), `--fog` (true), `--keep`, `--out` | Proposes `[env]` values that give this view the mood of a reference picture, see [Exposure, colour, lens](picture.md#skald-match-like-this-picture) |
+| `strip [TIMES]` | view, `--auto`, `--seconds` (1.5), `--count` (8), `--code`, `--versus`, `--move`, `--who`, `--cols` (4), `--keep`, `--out` | Photographs the next moments, such as `0.1,0.2,0.3`, on one sheet, then rewinds. `--code` runs first. `--keep` does not rewind. `--auto` or no times: picks the moments itself and adds a time line. See [Judging a movement](seeing.md#judging-a-movement). |
 
 ### Reading and changing
 
@@ -279,21 +322,24 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `query [FILTER]` | Named entities with place, animation and speed, plus camera, counts and store. Filters by name, model or tag. |
 | `eval CODE` | Runs Luau in the game and returns the result |
 | `set KEY [VALUE]` | Changes a value. Without a value, shows it. |
+| `ai [WHAT] [NAME]` | What characters are doing and [why](ai.md#asking-why): `list`, `who NAME`, `show paths,senses`, `mesh` |
+| `place WHAT` | Finds places for a model or an entity from relations: `--on`, `--against`, `--beside`, `--facing`, `--reachable`, `--near`. `--apply 1` writes the first into the scene file. See [Seeing](seeing.md#skald-place). |
 | `settings [KEY] [VALUE]` | The [options of the player](settings.md): all, one page (`graphics`) or one (`graphics.water high`). `keys.dodge KeyC,Space` changes keys, `--reset` brings back defaults. |
 | `story [FILTER]` | Facts, quests, bag, skills, codex, the running conversation and its answers. `--changed`: only facts that differ from their first value. See [Story](quests.md). |
 | `save list`, `save show SLOT` | [Saved games](saving.md#commands), also `write`, `load`, `delete` |
-| `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). |
+| `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). `perf hitches [NR]` lists [frames that took too long](performance.md#stutters) and works without dev mode. |
 
 Keys for `set` and `variants`:
 
 | Key | |
 |---|---|
-| `env.<value>` | [Environment](scene-format.md#env-light-weather-look) |
+| `env.<value>` | [Environment](scene-format.md#env-light-weather-look), also deeper: `env.grade.temperature` |
 | `sky.<key>`, `weather.state` | [Time of day and weather](weather.md), also `weather.wet`, `weather.puddles`, `weather.snow_depth` |
 | `material.<name>.<path>` | For example `material.gold.a.rough` |
 | `<entity>.<value>` | `pos`, `yaw`, `scale`, `tint`, `glow`, `snow`, `visible`, `dissolve` |
 | `quality.<value>` | `scale`, `gi`, `lod`, `sharpen`, `weather`, only for trying out. The player's [quality](settings.md#quality) is `skald settings graphics.preset low`. |
 | `time.scale` | |
+| `feature.<name>` | An [optional feature](graphics-cards.md#optional-features) of the graphics card, `true` or `false` |
 
 Vectors and colours use semicolons: `1;0.8;0.5`. The fourth value of an entity's `tint` is its strength, which is 0 unless the scene sets it. With three values it stays as it is. In `variants`, commas separate the values: `1;0.8;0.5,1;1;1`. A value set this way lasts until the file it came from loads again. Write it into the file to keep it.
 
@@ -330,8 +376,10 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 |---|---|
 | `cache/dev/` | Pictures and reports of the dev mode |
 | `cache/tests/`, `cache/compare/` | Failed bots and pictures |
+| `cache/hitches/`, `cache/crash/` | Frames that took [too long](performance.md#stutters), and [crashes](graphics-cards.md#after-a-crash) |
 | `cache/saves/<game>/` | Saved games of the dev mode |
 | `cache/texts/` | Tables from `skald text export --csv` |
+| `cache/recipes/` | Pictures and cost of the examples |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
 | `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `~/.local/share/<game>/`. |

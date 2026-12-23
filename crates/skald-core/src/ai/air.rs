@@ -1,0 +1,79 @@
+//! Luftraum einer Szene: wo etwas Fliegendes hindurchpasst. Wird wie das Netz am Boden nebenher nachgezogen.
+use crate::{assets::Height, phys::Rock, scene::AirSpace, world::World};
+use glam::Vec3;
+use rayon::prelude::*;
+use skald_nav::{Air, AirDesc, Chunk};
+use std::{collections::BTreeMap, sync::Arc, thread::JoinHandle};
+
+/// Stücke im Bau, seit wie vielen Bildern und nach wie vielen sie gelten
+type Work = (JoinHandle<Vec<(usize, Chunk)>>, u32, u32);
+
+pub struct Sky {
+    pub air: Air,
+    dirty: BTreeMap<usize, u32>,
+    job: Option<Work>,
+}
+/// Alles Feste, das in diesem Luftraum zählt
+fn solid(d: AirDesc, w: &World) -> impl Fn(usize) -> Chunk + Send + Sync + 'static {
+    let mut rocks = w.phys.rocks();
+    rocks.retain(|r| w.get(r.id).is_none_or(|e| e.char.is_none()));
+    let height: Option<Arc<Height>> = w.height.clone();
+    move |i| {
+        let (low, high) = (d.corner(i) - d.radius, d.corner(i) + d.chunk() + d.radius);
+        let near = |r: &&Rock| r.low.cmple(high).all() && r.high.cmpge(low).all();
+        let near: Vec<&Rock> = rocks.iter().filter(near).collect();
+        let ground = |x: f32, z: f32| height.as_ref().map_or(0.0, |h| h.at(x, z));
+        d.build(i, &|m, h| {
+            let probe = [(0.0, 0.0), (-h, -h), (h, -h), (-h, h), (h, h)];
+            probe.iter().any(|(x, z)| ground(m.x + x, m.z + z) > m.y - h) || near.iter().any(|r| r.meets(m, h))
+        })
+    }
+}
+impl Sky {
+    pub(super) fn new(d: AirSpace, w: &World) -> Self {
+        let d = AirDesc { radius: d.radius, cell: d.cell, low: d.low, high: d.high };
+        let mut air = Air::new(d);
+        let make = solid(d, w);
+        let all: Vec<Chunk> = (0..air.chunks()).into_par_iter().map(make).collect();
+        all.into_iter().enumerate().for_each(|(i, c)| air.set(i, Arc::new(c)));
+        Self { air, dirty: BTreeMap::new(), job: None }
+    }
+    pub(super) fn touch(&mut self, low: Vec3, high: Vec3) {
+        let (d, s) = (self.air.desc, self.air.desc.chunk());
+        for i in 0..self.air.chunks() {
+            let a = d.corner(i) - d.radius;
+            if a.cmple(high).all() && (a + s + 2.0 * d.radius).cmpge(low).all() {
+                self.dirty.insert(i, 0);
+            }
+        }
+    }
+    pub(super) fn tend(&mut self, w: &World, now: bool) {
+        if let Some((_, age, due)) = &mut self.job {
+            *age += 1;
+            if *age < *due && !now {
+                return;
+            }
+            let made = self.job.take().unwrap().0.join().unwrap_or_default();
+            made.into_iter().for_each(|(i, c)| self.air.set(i, Arc::new(c)));
+        }
+        self.dirty.values_mut().for_each(|n| *n += 1);
+        let ready = self.dirty.iter().filter(|d| *d.1 > 15 || now).map(|d| *d.0);
+        let list: Vec<usize> = ready.take(if now { usize::MAX } else { 4 }).collect();
+        if list.is_empty() {
+            return;
+        }
+        self.dirty.retain(|i, _| !list.contains(i));
+        let make = solid(self.air.desc, w);
+        if now {
+            let made: Vec<_> = list.into_par_iter().map(|i| (i, make(i))).collect();
+            made.into_iter().for_each(|(i, c)| self.air.set(i, Arc::new(c)));
+            return;
+        }
+        let due = 10 + 10 * list.len() as u32;
+        let work = std::thread::Builder::new().name("air".into());
+        match work.spawn(move || list.into_iter().map(|i| (i, make(i))).collect()) {
+            Ok(work) => self.job = Some((work, 0, due)),
+            Err(e) => log::warn!("the air space cannot be updated: {e}"),
+        }
+    }
+}

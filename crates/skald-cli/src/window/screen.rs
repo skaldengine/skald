@@ -71,11 +71,13 @@ impl Screen {
         ui.begin(self.canvas.size);
         let c = ui.width / 2.0;
         let gold = [0.93, 0.78, 0.5, 1.0];
-        let title = Text { size: 86.0, align: 0.5, spacing: 14.0, color: [0.93, 0.95, 1.0, 1.0], shadow: 0.0 };
+        let title =
+            Text { size: 86.0, align: 0.5, spacing: 14.0, color: [0.93, 0.95, 1.0, 1.0], shadow: 0.0, weight: 0.0 };
         ui.text(c, 540.0, &self.title, title);
         ui.rect(c - 260.0, 640.0, 520.0, 3.0, [0.3, 0.34, 0.42, 1.0], 1.5, 0.0);
         ui.rect(c - 260.0, 640.0, (520.0 * p.bar).max(3.0), 3.0, gold, 1.5, 0.0);
-        let stage = Text { size: 17.0, align: 0.5, spacing: 3.0, color: [0.6, 0.66, 0.76, 1.0], shadow: 0.0 };
+        let stage =
+            Text { size: 17.0, align: 0.5, spacing: 3.0, color: [0.6, 0.66, 0.76, 1.0], shadow: 0.0, weight: 0.0 };
         ui.text(c, 690.0, p.stage, stage);
         if let Some(e) = p.error {
             ui.rect(c - 700.0, 740.0, 1400.0, 300.0, [0.22, 0.04, 0.04, 1.0], 12.0, 0.0);
@@ -90,14 +92,14 @@ impl Screen {
         let cmd = gpu.begin()?;
         let img = self.img.as_ref().unwrap();
         cmd.fill_image(img, &self.canvas.px);
-        let Some(i) = swap.acquire(&cmd)? else {
+        let Some(shot) = swap.acquire()? else {
             gpu.submit(cmd, None)?;
             return Ok(true);
         };
-        let dst = &swap.images[i as usize];
+        let dst = &swap.images[shot.image as usize];
         cmd.discard(dst);
         cmd.blit(img, dst);
         cmd.using(dst, Use::Present);
-        gpu.submit(cmd, Some((swap, i)))
+        gpu.submit(cmd, Some((swap, &[shot])))
     }
 }

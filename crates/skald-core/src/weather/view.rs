@@ -10,7 +10,7 @@ const FRONT: f32 = 2600.0;
 impl World {
     /// Stimmung und Luft dieses Bildes
     pub(crate) fn air(&self) -> (Env, AirView) {
-        let (mut env, mut a) = (self.scene.env.clone(), AirGpu::default());
+        let (mut env, mut a) = (self.env(), AirGpu::default());
         let (wind, t) = (self.wind(), self.clock());
         // Ohne Wetter treibt der Nebel gleichmäßig
         (a.wind, a.drift) = ([wind.x, wind.z], [wind.x * t, wind.z * 0.914 * t]);

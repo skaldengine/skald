@@ -1,7 +1,7 @@
 //! Nachladen neben dem laufenden Spiel: eigener Befehlspuffer und fester Zwischenspeicher für einen Hintergrund-Thread.
 //! Mit `calm` geht je gezeichnetem Bild nur ein Stück auf die Karte, damit kein Bild darauf warten muss.
 use super::{Buffer, Gpu, Image, ImageDesc, Use};
-use crate::cmd::transition;
+use crate::cmd::{ANY, SIDE, transition_on};
 use anyhow::Result;
 use ash::vk;
 use gpu_allocator::MemoryLocation;
@@ -17,6 +17,8 @@ pub struct Loader {
     pub gpu: Arc<Gpu>,
     /// Zwischen zwei Stücken ein Bild abwarten
     pub calm: bool,
+    /// Was gerade geladen wird, für die Suche nach Rucklern
+    pub what: String,
     pool: vk::CommandPool,
     cmd: vk::CommandBuffer,
     fence: vk::Fence,
@@ -40,7 +42,7 @@ impl Loader {
         unsafe {
             let pool = d.create_command_pool(
                 &vk::CommandPoolCreateInfo::default()
-                    .queue_family_index(gpu.family)
+                    .queue_family_index(gpu.load_side().map_or(gpu.family, |s| s.family))
                     .flags(vk::CommandPoolCreateFlags::TRANSIENT),
                 None,
             )?;
@@ -49,7 +51,7 @@ impl Loader {
             )?[0];
             let fence = d.create_fence(&Default::default(), None)?;
             let staging = Some(gpu.buffer("loader staging", PIECE as u64, MemoryLocation::CpuToGpu)?);
-            Ok(Self { gpu: gpu.clone(), calm: false, pool, cmd, fence, staging })
+            Ok(Self { gpu: gpu.clone(), calm: false, what: String::new(), pool, cmd, fence, staging })
         }
     }
 
@@ -122,14 +124,15 @@ impl Loader {
                 })
                 .collect();
             let src = self.staging.as_ref().unwrap().raw;
+            let can = if self.gpu.load_side().is_some() { SIDE } else { ANY };
             let (first, last) = (rest.len() == all.len(), later.is_empty());
             self.run(|d, c| unsafe {
                 if first {
-                    transition(d, c, &img, Use::CopyDst);
+                    transition_on(d, c, &img, Use::CopyDst, can);
                 }
                 d.cmd_copy_buffer_to_image(c, src, img.raw, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &regions);
                 if last {
-                    transition(d, c, &img, Use::Sampled);
+                    transition_on(d, c, &img, Use::Sampled, can);
                 }
             })?;
             rest = later;
@@ -140,6 +143,7 @@ impl Loader {
     pub fn run(&self, f: impl FnOnce(&ash::Device, vk::CommandBuffer)) -> Result<()> {
         let d = &self.gpu.dev;
         let before = self.gpu.frame.load(Ordering::Relaxed);
+        let begin = Instant::now();
         unsafe {
             d.reset_command_pool(self.pool, vk::CommandPoolResetFlags::empty())?;
             let once = vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
@@ -153,13 +157,30 @@ impl Loader {
             d.cmd_pipeline_barrier2(self.cmd, &vk::DependencyInfo::default().memory_barriers(&mb));
             d.end_command_buffer(self.cmd)?;
             let ci = [vk::CommandBufferSubmitInfo::default().command_buffer(self.cmd)];
-            {
+            let sent = {
                 let _q = self.gpu.queue_lock.lock();
-                d.queue_submit2(self.gpu.queue, &[vk::SubmitInfo2::default().command_buffer_infos(&ci)], self.fence)?;
-            }
-            d.wait_for_fences(&[self.fence], true, u64::MAX)?;
+                let info = vk::SubmitInfo2::default().command_buffer_infos(&ci);
+                match self.gpu.load_side() {
+                    Some(o) => {
+                        let n = o.send();
+                        let tell = [vk::SemaphoreSubmitInfo::default()
+                            .semaphore(o.loaded)
+                            .value(n)
+                            .stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS)];
+                        d.queue_submit2(o.load, &[info.signal_semaphore_infos(&tell)], self.fence)?;
+                        n
+                    }
+                    None => {
+                        d.queue_submit2(self.gpu.queue, &[info], self.fence)?;
+                        0
+                    }
+                }
+            };
+            self.gpu.told(d.wait_for_fences(&[self.fence], true, u64::MAX))?;
             d.reset_fences(&[self.fence])?;
+            self.gpu.load_side().iter().for_each(|o| o.arrived(sent));
         }
+        crate::mark("copying to the graphics card", self.what.as_str(), begin, 0);
         // Zeichnet gerade niemand, geht es bald weiter
         let t = Instant::now();
         while self.calm && self.gpu.frame.load(Ordering::Relaxed) == before && t.elapsed() < Duration::from_millis(12) {

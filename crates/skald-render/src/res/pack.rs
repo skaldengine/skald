@@ -92,6 +92,7 @@ impl Packed {
             material_names: i.materials.clone(),
             tris: i.source_tris,
             cut: false,
+            glow: None,
             blows: false,
             flesh: false,
             linked: false,

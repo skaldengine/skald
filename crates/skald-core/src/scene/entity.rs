@@ -1,5 +1,6 @@
 //! `[[entity]]`: ein Ding in der Szene, seine Größe und sein Festkörper.
 use super::{FireDesc, LightDesc, Origin};
+use crate::phys::BoatDesc;
 use crate::traverse::{LadderDesc, RopeDesc};
 use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
@@ -61,8 +62,12 @@ pub struct EntityDesc {
     pub collider: Option<ColliderDesc>,
     /// Bewegliche Masse in kg, 0 = fest
     pub mass: f32,
+    /// Schwimmt und lässt sich steuern, `collider` ist dann das Deck
+    pub boat: Option<BoatDesc>,
     pub tags: Vec<String>,
     pub light: Option<LightDesc>,
+    /// Lichtkanäle 1 bis 8, auf die es hört
+    pub channels: Vec<u8>,
     /// Feuer, das am Ding hängt, pos relativ zu ihm
     pub fire: Option<FireDesc>,
     /// Zeile im Text, `None` für Dinge aus Skripten
@@ -95,8 +100,10 @@ impl Default for EntityDesc {
             far: 0.0,
             collider: None,
             mass: 0.0,
+            boat: None,
             tags: vec![],
             light: None,
+            channels: vec![1],
             fire: None,
             origin: None,
             climb: None,

@@ -6,7 +6,7 @@ use super::{
     loading::{Loading, begin},
     pace::Pace,
 };
-use crate::{boot, keys::Keys, session::Session};
+use crate::{boot, crash::Trail, hitch::Recorder, keys::Keys, session::Session};
 use anyhow::Result;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use skald_core::{
@@ -15,8 +15,8 @@ use skald_core::{
 };
 use skald_gpu::{Gpu, Swapchain, Sync};
 use std::{
-    sync::{Arc, mpsc::Receiver},
-    time::Duration,
+    sync::{Arc, atomic::Ordering, mpsc::Receiver},
+    time::{Duration, Instant},
 };
 use winit::{dpi::PhysicalSize, event_loop::ActiveEventLoop, window::Window};
 
@@ -44,7 +44,13 @@ pub struct App {
     pub grabbed: bool,
     /// Die Bilder des Fensters müssen neu angelegt werden
     pub(super) stale: bool,
+    /// Diese Karte kann keine Zwischenbilder zeigen
+    alone: bool,
+    /// So lange dauerte es zuletzt von der Eingabe bis zum Abschicken (s), großzügig geschätzt
+    work: f32,
     bench: Bench,
+    hitches: Option<Recorder>,
+    trail: Option<Trail>,
     pub result: Result<()>,
     #[cfg(feature = "dev")]
     dev: Option<crate::dev::Dev>,
@@ -53,7 +59,10 @@ impl App {
     pub fn new(o: Opts) -> Result<Self> {
         #[cfg(feature = "dev")]
         let dev = if o.dev { Some(crate::dev::Dev::start(&o.root, &o.game)?) } else { None };
+        let notes = boot::notes_dir(&o.root);
         Ok(Self {
+            hitches: o.hitches.then(|| Recorder::new(notes.join("hitches"))),
+            trail: Some(Trail::new(&notes.join("crash"))),
             o,
             keys: Keys::default(),
             state: None,
@@ -68,6 +77,8 @@ impl App {
             focused: true,
             grabbed: false,
             stale: false,
+            alone: false,
+            work: 0.0,
             bench: Bench::default(),
             result: Ok(()),
             #[cfg(feature = "dev")]
@@ -80,6 +91,7 @@ impl App {
         if let Some(p) = &self.o.prefs {
             s.read(p).iter().for_each(|m| log::warn!("Settings: {m}"));
         }
+        a.desk.player = crate::boot::finished().is_some();
         // Beim Entwickeln ein Fenster, es sei denn, jemand hat etwas anderes gewählt
         let quiet = crate::boot::finished().is_none() && !s.chosen("display.mode");
         self.o.mode = self.o.mode.or(quiet.then_some("window"));
@@ -130,6 +142,19 @@ impl App {
             None => Ok(()),
         }
     }
+    /// Alles Warten auf Karte und Bildschirm, bevor die nächste Eingabe gelesen wird: Was in dieser Zeit gedrückt
+    /// wird, gehört noch zum nächsten Bild
+    pub fn rest(&mut self) -> Result<()> {
+        let (Some(gpu), Some(swap), Some(State::Running(_))) = (&self.gpu, &self.swap, &self.state) else {
+            return Ok(());
+        };
+        swap.catch_up();
+        if !self.desk.settings.get("display.low_latency").on() {
+            return Ok(());
+        }
+        gpu.rest(Duration::from_secs_f32(self.work.min(0.1)))?;
+        if self.stale { Ok(()) } else { swap.early() }
+    }
     /// Bilder an die Größe des Fensters anpassen. Rückgabe: seine Größe, `None` ohne Fenster.
     fn fit(&mut self) -> Result<Option<[u32; 2]>> {
         let (Some(win), Some(swap)) = (&self.window, &mut self.swap) else { return Ok(None) };
@@ -138,6 +163,14 @@ impl App {
         if !hidden && (self.stale || swap.images.first().is_some_and(|i| i.w() != z.width || i.h() != z.height)) {
             swap.resize((z.width, z.height))?;
             self.stale = false;
+            self.hitches.iter_mut().for_each(Recorder::skip);
+        }
+        if !hidden && let Some(State::Running(s)) = &self.state {
+            let on = s.e.r.upscaling.frames > 0;
+            let got = swap.twice(on && !self.alone)?;
+            if on && !got && !std::mem::replace(&mut self.alone, true) {
+                log::warn!("No frame generation: this graphics card has no second queue that can show pictures");
+            }
         }
         Ok(Some([z.width, z.height]))
     }
@@ -184,11 +217,16 @@ impl App {
         let Some(State::Running(s)) = &mut self.state else { return Ok(()) };
         s.e.size = self.display.output([w.max(1), h.max(1)]);
         #[cfg(feature = "dev")]
-        if let Some(d) = &mut self.dev
-            && d.pump(s)?
-        {
-            el.exit();
-            return Ok(());
+        if let Some(d) = &mut self.dev {
+            let t = std::time::Instant::now();
+            if d.pump(s)? {
+                el.exit();
+                return Ok(());
+            }
+            // Ein Befehl oder eine geänderte Datei darf dauern
+            if t.elapsed() > Duration::from_millis(3) {
+                self.hitches.iter_mut().for_each(Recorder::skip);
+            }
         }
         if !self.o.dev && self.o.bench.is_none() {
             let stop = s.e.a.desk.settings.get("display.pause_in_background").on();
@@ -196,16 +234,33 @@ impl App {
             s.e.hush(!self.focused);
         }
         let i = self.input(dt)?;
-        let Some(State::Running(s)) = &mut self.state else { return Ok(()) };
+        let t = Instant::now();
+        let (Some(State::Running(s)), Some(gpu)) = (&mut self.state, &self.gpu) else { return Ok(()) };
         if !hidden {
             self.stale |= s.frame(i, self.swap.as_ref())?;
+            // Ein Ausreißer nach oben zählt sofort, kürzer wird es nur langsam
+            let work = t.elapsed().as_secs_f32() - gpu.waited.load(Ordering::Relaxed) as f32 * 1e-6;
+            self.work = work.max(self.work * 0.95);
+            if self.o.bench.is_some() {
+                self.bench.sent(gpu, t);
+                self.bench.gaps.extend(self.swap.iter().flat_map(|s| s.gaps()));
+            }
         } else if !s.paused {
             s.step(i);
+        }
+        if let Some(t) = &mut self.trail {
+            t.follow(&s.e.game);
+        }
+        match &mut self.hitches {
+            Some(h) if hidden => h.skip(),
+            Some(h) => h.frame(s, real),
+            None => {}
         }
         if let Some(t) = self.o.bench {
             self.bench.push(s, real);
             if self.bench.seconds() >= t && !el.exiting() {
-                println!("{:#}", self.bench.report(&s.e.gpu.limits.name, [w, h]));
+                println!("{:#}", self.bench.report(&gpu.limits.name, [w, h]));
+                gpu.messages.0.lock().iter().take(12).for_each(|m| println!("VULKAN: {m}"));
                 el.exit();
             }
         }

@@ -25,6 +25,7 @@ bool solid_at(Frame* f, uint id, uint prim, float2 bc) {
 
 /// Ist der Weg versperrt? mask: welche Dinge zählen
 bool shadowed(Frame* f, float3 o, float3 d, float tmin, float tmax, uint mask) {
+    if (tmax <= tmin) return false;
     RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc r;
     r.Origin = o;

@@ -13,14 +13,14 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 - **Pages.** Fine detail is loaded in small pages when it can be seen. The size of the source model costs disk space, not graphics memory.
 - **Copies.** `[[scatter]]` without `collide` never touches the CPU. Hundreds of thousands of plants are fine.
 - **Hiding.** Clusters outside the view or behind something else are not drawn.
-- **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames.
+- **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames, see [Upscaling](upscaling.md).
 - **Light.** Rays are traced at the internal resolution and denoised. Instances that would be smaller than about three pixels are left out of ray tracing.
 - **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing.
 - **Assets.** Meshes, textures and shaders are converted once and stored in `cache/`. Only what changed is converted again.
 
 The player chooses a [quality](settings.md#quality), and the first start chooses it for them. Build and measure at `high`, which is what the dev mode shows, then look at `low` once: `skald settings graphics.preset low`.
 
-Five more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
+Six more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
 
 | Key | Default | |
 |---|---|---|
@@ -28,6 +28,7 @@ Five more values exist only for trying things out, through `skald set`. They las
 | `quality.gi` | true | Indirect light |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.sharpen` | 0.55 | |
+| `quality.reference` | false | Average the light of all frames since the camera stopped instead of denoising it, see [Lights](lights.md#cost) |
 | `quality.weather` | 1 | Steps through [clouds](weather.md) and number of drops and flakes, 0.4 to 2 |
 
 ## Reading `skald perf`
@@ -50,6 +51,7 @@ skald perf --at gate --memory
   "triangles": 1803454,
   "vram_mb": [5677, 7007],
   "geometry": { "pages": [2210, 3584, 8192], "missing": 0, "coarser": 1.0, "ray_parts": 412, "ray_mb": 310, "lists_full": 0.21 },
+  "lights": { "on": 28, "visible": 3 },
   "warnings": []
 }
 ```
@@ -58,7 +60,7 @@ This example shows the format and is shortened. It is not a benchmark.
 
 `geometry` shows the state of streaming: pages in use, pages there is memory for now, and at most; `missing` pages on their way; `coarser` above 1 means that memory is short and detail was reduced; `lists_full` above 1 means that something is missing in the picture.
 
-Look at `budget_ms` first, then at the pass at the top of the list. `fps_possible` counts GPU time only.
+Look at `budget_ms` first, then at the pass at the top of the list. `fps_possible` counts GPU time only. `world (rt)` and `fog` run [beside the geometry](graphics-cards.md#work-beside-drawing) on most cards. The passes then add up to more than `gpu_ms`, and geometry gets a little slower while the frame gets faster.
 
 | Pass | Work | Usual cause | What helps |
 |---|---|---|---|
@@ -66,12 +68,14 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `geometry` | Drawing geometry | Leaves, needles or grass close to the camera, many layers behind each other, `relief` that fills the screen | Coarser model, fewer thin parts, `relief` only where it can be seen from the side |
 | `materials` | Evaluating materials, once per pixel | Depends mostly on resolution | Fewer layers per material |
 | `recheck` | Second visibility pass | Fast camera, many things becoming visible | |
+| `lamps` | Choosing a lamp for every pixel | Many lamps that reach the same place | Smaller `range` |
 | `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]` |
 | `denoise` | Denoising | Depends only on resolution | `quality.scale` to compare |
-| `characters+world` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
-| `fog` | Volumetric fog | Constant | |
-| `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen | |
-| `tracks+sky`, `particles`, `composite`, `upscale`, `post` | Snow tracks and sky, particles, composition, upscaling, post-processing | Small and mostly constant | |
+| `characters`, `world (rt)` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
+| `fog` | Volumetric fog | Constant, less when walls are near | |
+| `dust` | Motes in the air | Only with `dust` | |
+| `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen. Computed water also takes processor time | Larger `cell` in `sim`, a smaller `size` |
+| `tracks+sky`, `particles`, `composite`, `upscale`, `post`, `frame generation` | Snow tracks and sky, particles, composition, upscaling, post-processing, computed frames | Small and mostly constant | |
 
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
 
@@ -85,7 +89,26 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 
 ## Stutters
 
-`skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, `slower_passes` what took longer there than usual. A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
+While a game runs in a window, `play` and `dev` watch every frame. If one takes 1.6 times as long as usual and at least 6 ms longer, the last five seconds are kept:
+
+```sh
+skald perf hitches       # all recorded ones, the newest first
+skald perf hitches 3     # one of them with every frame and everything that ran beside it
+```
+
+```json
+{"nr": 3, "scene": "klamm", "time": 41.3, "ms": 48.2, "usual_ms": 16.7,
+ "causes": ["Script, physics and animation: 33.1 ms instead of 2.4 ms", "At the same time, loading: fern, oak_bark (9.8 ms)"],
+ "folder": "cache/hitches/0003-klamm"}
+```
+
+`causes` names what was slower than in the frames before: script, preparing the picture, or passes of the graphics card. Then comes what happened at the same moment on other threads: models and textures being loaded or copied to the card, pipelines being built, zones that came or left, a change of scene. That is a hint, not a proof. In the folder, `picture.png` is the picture shortly after, `skald replay load game.replay` goes back to the moment. The 20 newest are in `cache/hitches/`.
+
+Commands, saved files, loading screens and resizing the window do not count. A finished game records only when it is started with `--hitches`, into `%APPDATA%/<game>/hitches/`.
+
+All pipelines are built before the first frame, with a progress bar, and the driver's result is stored on disk. So none can cause a hitch later, except in dev mode when a shader file changes.
+
+`skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, its driver and the screen, `slower_passes` what took longer there than usual. A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
 
 ## Fixed limits
 

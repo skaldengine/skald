@@ -3,6 +3,7 @@
 #include "geometry_corner.slang"
 #include "material.slang"
 #include "relief.slang"
+#include "view.slang"
 
 /// Material einmal je Pixel: Das Dreieck steht im Bild, seine Ecken werden hier noch einmal ausgerechnet
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -15,7 +16,11 @@ void resolve(uint3 id: SV_DispatchThreadID) {
         RW[pc.dst[0]][id.xy] = 0;
         RW[pc.dst[1]][id.xy] = 0;
         RW[pc.dst[2]][id.xy] = 0;
-        RW[pc.dst[3]][id.xy] = 0;
+        // Der Himmel liegt unendlich weit: Nur die Drehung der Kamera bewegt ihn
+        float2 uv = (float2(id.xy) + .5) * pc.f->res_inv;
+        float4 h = mul(pc.f->vp_prev, float4(ray_dir(pc.f, uv), 0));
+        float2 mv = h.w > 1e-6 ? h.xy / h.w * .5 + .5 - (uv - pc.f->jitter * pc.f->res_inv) : 0;
+        RW[pc.dst[3]][id.xy] = float4(mv, 0, 0);
         RW[pc.dst[4]][id.xy] = 0;
         return;
     }
@@ -23,7 +28,7 @@ void resolve(uint3 id: SV_DispatchThreadID) {
     uint at = (n - 1) >> 7;
     uint2 c = pc.w->visible[at];
     bool raised = at >= pc.w->max_clusters;
-    if (raised) c.x &= 0x1fffff;
+    c.x = thing_at(pc.w->visible, n);
     Instance* i = f->instances + c.x;
     Mesh* m = f->meshes + i->mesh;
     Slab sl;

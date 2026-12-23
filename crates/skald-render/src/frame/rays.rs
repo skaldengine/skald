@@ -5,7 +5,10 @@ use crate::{
     I_TERRAIN, I_WIND, Instance,
     fields::Near,
     gpu_types::{InstanceGpu, rows},
-    res::{Resources, rays::choose},
+    res::{
+        Resources,
+        rays::{choose, error_of},
+    },
     view::I_UNSEEN,
 };
 use glam::Mat4;
@@ -123,8 +126,8 @@ impl Finder {
             wants.push((o.mesh, p, w));
         });
         let far = is_far(res, o.mesh, &o.x, o.scale, eye);
-        // 8: steht dem Wasser im Weg, 32: hält Regen ab
-        let mask = if o.flags & I_WIND == 0 { 1 | 8 | 32 } else { 1 | 32 };
+        // 8: steht dem Wasser im Weg, 32: hält Regen ab, 64: Gelände
+        let mask = 1 | 32 | if o.flags & I_WIND == 0 { 8 } else { 0 } | if o.flags & I_TERRAIN != 0 { 64 } else { 0 };
         for (_, p) in &self.used[from..] {
             let Some(r) = &m.rays[*p as usize].ray else { continue };
             let mut row = o.row;
@@ -138,8 +141,7 @@ impl Finder {
             if o.flags & I_TERRAIN != 0 {
                 // Das Strahlennetz des Geländes ist gröber als das sichtbare. Um den größten Fehler abgesenkt, ragt es
                 // nirgends heraus und wirft keine falschen Schattenflecken in Mulden.
-                let level = m.model.as_ref().and_then(|m| m.levels.iter().rev().find(|l| l.first <= *p));
-                x.w_axis.y -= level.map_or(0.0, |l| l.error);
+                x.w_axis.y -= m.model.as_ref().map_or(0.0, |m| error_of(m, *p));
             }
             out.push(TlasInstance::new(bytemuck::cast(rows(&x)), row, mask, r.blas.addr, far));
         }

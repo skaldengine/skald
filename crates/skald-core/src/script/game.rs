@@ -82,11 +82,35 @@ impl Game {
         let mark = Mark { frame: 0, scene, store, settings: replay.settings.clone() };
         Ok(Self { world, script, mark, replay, bot: None, next: None })
     }
+    /// Eine Welt aus [`Self::world`] ohne ihr Skript: Es geschieht nichts von selbst. Für den Editor
+    pub fn still(a: &Assets, w: World) -> Result<Self> {
+        let scene = w.scene_name.clone();
+        let world = Rc::new(RefCell::new(w));
+        let script = Script::silent(a, &world)?;
+        let replay = Replay { seed: SEED, scene: scene.clone(), ..Default::default() };
+        let mark = Mark { frame: 0, scene, store: Map::new(), settings: Default::default() };
+        Ok(Self { world, script, mark, replay, bot: None, next: None })
+    }
     /// Beginnen, wie es die Aufzeichnung vorgibt. Ihre Bilder kommen aus `run`.
     pub(super) fn start(a: &Assets, r: Replay) -> Result<Self> {
         let (world, script) = load(a, &r)?;
         let mark = Mark { frame: 0, scene: r.scene.clone(), store: r.store.clone(), settings: r.settings.clone() };
         Ok(Self { world, script, mark, replay: r, bot: None, next: None })
+    }
+    /// Eine Aufzeichnung, die beim letzten Szenenwechsel beginnt, noch ohne Bilder, und das Bild, ab dem sie gilt
+    pub fn recording(&self) -> (Replay, usize) {
+        let m = &self.mark;
+        let evals = self.replay.evals.iter().filter(|e| e.0 >= m.frame).map(|e| (e.0 - m.frame, e.1.clone())).collect();
+        let r = Replay {
+            seed: self.replay.seed,
+            scene: m.scene.clone(),
+            store: m.store.clone(),
+            settings: m.settings.clone(),
+            actions: self.replay.actions.clone(),
+            evals,
+            frames: vec![],
+        };
+        (r, m.frame)
     }
     /// Testspieler übernehmen lassen, `None` beendet ihn.
     pub fn set_bot(&mut self, a: &Assets, name: Option<&str>) -> Result<()> {

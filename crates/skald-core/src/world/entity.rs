@@ -1,6 +1,7 @@
 //! Ein Ding in der Welt: Lage, Aussehen, Licht, Festkörper und woran es hängt.
 use super::Char;
 use crate::{
+    phys::BoatDesc,
     scene::{ColliderDesc, FireDesc, LightDesc, Origin},
     traverse::{Cord, LadderDesc},
 };
@@ -30,10 +31,13 @@ pub struct Entity {
     pub far: f32,
     pub tags: Vec<String>,
     pub light: Option<LightDesc>,
+    /// Lichtkanäle als Bits
+    pub channels: u8,
     pub fire: Option<FireDesc>,
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
     pub body: Option<Body>,
+    pub boat: Option<Arc<BoatDesc>>,
     /// Woher es kommt: Datei und Zeile. `None` für Bewuchs und alles, was ein Skript hinstellt
     pub origin: Option<Arc<Origin>>,
     /// Die wievielte Zeile eines `[[place]]`, ab 0
@@ -70,6 +74,7 @@ pub enum AttachTo {
     Bone(usize),
 }
 impl Entity {
+    #[inline]
     pub fn xform(&self) -> Mat4 {
         Mat4::from_scale_rotation_translation(self.scale, self.rot, self.pos)
     }

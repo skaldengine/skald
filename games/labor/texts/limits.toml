@@ -1,0 +1,5 @@
+# How much room a text has, `skald text check` measures every language against it
+"ui.*" = { width = 520, style = "body", lines = 1 }
+"menu.*" = { width = 380, style = "body", lines = 1 }
+"story.*" = { width = 520, style = "body", lines = 1 }
+"camp.*" = { width = 1100, style = "body", lines = 3 }

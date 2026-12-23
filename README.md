@@ -8,7 +8,7 @@ Skald is a game engine for story-driven action games in which everything, from t
 
 [Trailer](https://vibec-studios.github.io/skald/#trailer) · [Website](https://vibec-studios.github.io/skald/) · [Documentation](https://vibec-studios.github.io/skald/docs/getting-started.html) · [Release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
 
-Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang and game code in Luau. It has no graphical editor. A coding agent, or a person with a text editor, changes a file, and the running game shows the result, says what it cost and reports what broke.
+Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang and game code in Luau. A game is a folder of text files. A coding agent, or a person with a text editor or in the graphical editor `skald edit`, changes a file, and the running game shows the result, says what it cost and reports what broke.
 
 ## What it does
 
@@ -116,12 +116,14 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 | [Scene and data formats](docs/en/scene-format.md) | Every key with type and default |
 | [Scripting](docs/en/scripting.md) | Every function and module |
 | [Climbing, ropes and swimming](docs/en/traversal.md) | Ledges, rock, ladders, ropes, water |
+| [Seeing, measured](docs/en/seeing.md) | The picture in words, finding mistakes, placing things |
 | [Animation](docs/en/animation.md), [Recorded motion](docs/en/motion.md), [Cutscenes](docs/en/cutscenes.md) | Movement and camera work |
 | [Settings, menus and input](docs/en/settings.md) | Quality levels, ready-made menus, keys, accessibility |
 | [Testing](docs/en/testing.md) | Bots, replays, picture comparison |
 | [Command line](docs/en/cli.md) | Every command |
 | [Shipping a game](docs/en/shipping.md) | Finished games, pack files, updates |
 | [Performance](docs/en/performance.md) | What the engine regulates and what you decide |
+| [Graphics cards and reports](docs/en/graphics-cards.md) | What a computer can do, and a report when something is wrong on it |
 | [Known limitations](docs/en/limitations.md) | Read before planning a game |
 
 ## Repository
@@ -144,5 +146,5 @@ Source comments and a few names in the file formats are German. File formats and
 ## License
 
 <!-- LICENSE -->
-Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com), the sculptures in its temple from 3D scans of the [Smithsonian](https://www.si.edu/openaccess). Both are in the public domain (CC0). Some sounds and pieces of music in Klamm are under CC BY, among them music by Kevin MacLeod, and its titles use the font Cinzel under the SIL Open Font License. Authors and links are listed in [`games/klamm/lizenzen`](games/klamm/lizenzen). None of these files except the font are part of the repository. The website uses the fonts Grenze and Source Sans 3 under the SIL Open Font License.
+Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com), the sculptures in its temple from 3D scans of the [Smithsonian](https://www.si.edu/openaccess). Both are in the public domain (CC0). Some sounds and pieces of music in Klamm are under CC BY, among them music by Kevin MacLeod, and its titles use the font Cinzel under the SIL Open Font License. Authors and links are listed in [`games/klamm/lizenzen`](games/klamm/lizenzen). The shaders of FSR 3.1 are a port of AMD's FidelityFX SDK under the [MIT licence](docs/licences/fidelityfx.txt). None of these files except the font and the shaders are part of the repository. The filters for headphones in `crates/skald-sound/data` are computed from the [SADIE II database](https://www.york.ac.uk/sadie-project/database.html) of the University of York (Apache License 2.0). The website uses the fonts Grenze and Source Sans 3 under the SIL Open Font License.
 <!-- /LICENSE -->

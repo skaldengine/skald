@@ -2,6 +2,7 @@
 local P = require("hoehle/stand")
 local K, A = require("kamera"), require("anzeige")
 local kurve = require("kurve")
+local save, geschichte = require("skald/save"), require("geschichte/stand")
 local O = P.O
 
 local function schluss()
@@ -21,15 +22,22 @@ local function schluss()
     end, { ein = 5, abbruch = function() return P.te > 4 and input:pressed("skip") end })
     fade_to(0, 2.5)
     play_music(nil, 0, 2)
-    store.klamm = nil
-    store.kampf = nil
-    world:load("klamm")
+    -- Der Weg ist zu Ende, „Fortsetzen“ führte nur noch zu einem Kampf, der gewonnen ist
+    for _, p in save.list() do
+        save.delete(p.slot)
+    end
+    geschichte.neu("klamm")
 end
 
 local function zeichne_ende()
     local a = O.ende
-    local d = a.dauer / (#a.text + 0.4)
-    for i, z in a.text do
+    -- Kam das Brot an, steht das vor allem anderen
+    local texte = if facts.brot.gelegt then { "ende.brot" } else {}
+    for _, z in a.text do
+        table.insert(texte, z)
+    end
+    local d = a.dauer / (#texte + 0.4)
+    for i, z in texte do
         local t = P.te - (i - 1) * d - 4
         local k = clamp(math.min(t / 1.6, (d - 1.5 - t) / 1.6), 0, 1)
         if k > 0 then
@@ -37,13 +45,13 @@ local function zeichne_ende()
             ui:text(
                 ui.width / 2,
                 800,
-                z[1],
+                tr(z .. "_oben"),
                 { size = 74, color = { 0.95, 0.93, 0.87, k }, align = 0.5, spacing = 10, shadow = 0.7 }
             )
             ui:text(
                 ui.width / 2,
                 856,
-                z[2],
+                tr(z .. "_unten"),
                 { size = 27, color = { 0.86, 0.72, 0.46, k }, align = 0.5, spacing = 4, shadow = 0.7 }
             )
         end

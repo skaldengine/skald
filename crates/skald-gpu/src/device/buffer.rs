@@ -25,12 +25,23 @@ impl Buffer {
 
 impl Gpu {
     pub fn buffer(&self, name: &str, size: u64, location: MemoryLocation) -> Result<Buffer> {
+        self.buffer_for(name, size, location, vk::BufferUsageFlags::empty())
+    }
+    /// `more`: Verwendung über die übliche hinaus
+    pub(crate) fn buffer_for(
+        &self,
+        name: &str,
+        size: u64,
+        location: MemoryLocation,
+        more: vk::BufferUsageFlags,
+    ) -> Result<Buffer> {
         use vk::BufferUsageFlags as U;
         let size = size.max(16).next_multiple_of(16);
         unsafe {
+            let both = self.families();
             let raw = self.dev.create_buffer(
-                &vk::BufferCreateInfo::default().size(size).usage(
-                    U::STORAGE_BUFFER
+                &shared(vk::BufferCreateInfo::default().size(size), &both).usage(
+                    more | U::STORAGE_BUFFER
                         | U::TRANSFER_DST
                         | U::TRANSFER_SRC
                         | U::INDIRECT_BUFFER
@@ -68,6 +79,11 @@ impl Gpu {
 pub fn gpu_location_upload() -> MemoryLocation {
     MemoryLocation::CpuToGpu
 }
+/// Von beiden Warteschlangen benutzbar, ohne ihn jedes Mal zu übergeben. Bei Buffern kostet das nichts.
+fn shared<'a>(b: vk::BufferCreateInfo<'a>, both: &'a [u32]) -> vk::BufferCreateInfo<'a> {
+    if both.len() < 2 { b } else { b.sharing_mode(vk::SharingMode::CONCURRENT).queue_family_indices(both) }
+}
+
 /// Speicherort für Daten, die die CPU zurückliest.
 pub fn gpu_location_readback() -> MemoryLocation {
     MemoryLocation::GpuToCpu

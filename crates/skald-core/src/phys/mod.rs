@@ -1,8 +1,13 @@
 //! Körper und Kollisionen. Boden kommt aus der Höhenkarte, alles andere aus einfachen Formen.
+#[cfg(test)]
+mod afloat;
 mod capsule;
 mod cast;
+mod column;
 mod float;
 mod ground;
+mod hull;
+mod rock;
 mod segment;
 mod shape;
 mod solid;
@@ -11,7 +16,10 @@ mod touch;
 
 pub use capsule::Build;
 pub use cast::Hit;
+pub use float::{Wake, Water};
 pub use ground::{Footing, Ground};
+pub use hull::{BoatDesc, Helm};
+pub use rock::{Moving, Rock};
 pub use segment::seg_seg;
 pub use solid::Solid;
 pub use touch::{Blob, Touch};
@@ -46,6 +54,12 @@ pub struct Phys {
     /// Feste Körper, die in diesem Bild umgezogen sind, und seine Dauer
     moved: Vec<Moved>,
     span: f32,
+    /// Wo sich Festes geändert hat, falls jemand zuhört
+    stirred: Option<Vec<Moving>>,
+    /// Quader, in denen feste Körper dazukamen, gingen oder umzogen. Gerechnetes Wasser tastet dort neu ab
+    pub touched: Vec<(Vec3, Vec3)>,
+    /// Auftrieb der losen Teile, siehe `hull.rs`
+    hulls: BTreeMap<u32, hull::Hull>,
 }
 /// Umzug eines festen Körpers in einem Bild
 #[derive(Clone, Copy, Debug)]
@@ -69,13 +83,19 @@ impl Phys {
             let b = b
                 .position(pose(p + q * (d.offset * scale), q))
                 .user_data(id as u128)
-                .collision_groups(group(Group::GROUP_1, Group::ALL));
+                .collision_groups(self.fixed_group(id));
             self.fixed.insert(id, self.w.insert_collider(b, None));
+            self.touch(id);
         }
         Ok(())
     }
+    /// Das Deck eines Boots trägt nur Figuren. Gegen alles andere stößt sein Rumpf, siehe `hull.rs`
+    fn fixed_group(&self, id: u32) -> InteractionGroups {
+        group(Group::GROUP_1, if self.hulls.contains_key(&id) { Group::GROUP_4 } else { Group::ALL })
+    }
     /// Festen Körper an die neue Lage und Größe seines Dings setzen.
     pub fn place(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) {
+        self.touch(id);
         if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h))
             && let Ok(Some(b)) = shape::builder(d, scale, self.meshes.get(model))
         {
@@ -84,6 +104,20 @@ impl Phys {
             // Figuren tasten noch in diesem Bild danach
             let bounds = c.compute_aabb();
             self.w.broad_phase.set_aabb(&self.w.integration_parameters, self.fixed[&id], bounds);
+        }
+        self.touch(id);
+    }
+    /// Merken, wo ein fester Körper liegt. Das Deck eines Boots zählt nicht, um das Boot kümmert sich `float`.
+    fn touch(&mut self, id: u32) {
+        if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get(*h))
+            && !self.hulls.contains_key(&id)
+        {
+            let b = c.compute_aabb();
+            let (low, high) = (g(b.mins), g(b.maxs));
+            self.touched.push((low, high));
+            if let Some(s) = &mut self.stirred {
+                s.push((id, low, high));
+            }
         }
     }
     /// Beginn eines Bildes: noch nichts ist umgezogen
@@ -127,6 +161,8 @@ impl Phys {
         Ok(())
     }
     pub fn remove(&mut self, id: u32) {
+        self.touch(id);
+        self.hulls.remove(&id);
         if let Some(h) = self.bodies.remove(&id) {
             self.w.remove_body(h);
         }

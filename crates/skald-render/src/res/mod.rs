@@ -7,6 +7,7 @@ mod mesh;
 mod pack;
 mod sheet;
 mod skinned;
+mod stack;
 mod stream;
 mod texture;
 
@@ -16,6 +17,7 @@ pub use mesh::{GpuMesh, Names};
 pub use sheet::Sheet;
 pub use skald_asset::{Reach, Spot};
 pub use skinned::{POOL, Skinned};
+pub use stack::{By, MOST_LAYERS, StackDesc, TermDesc};
 pub use stream::StreamStats;
 pub(crate) use stream::rays;
 pub use texture::{SetImages, TexSet};

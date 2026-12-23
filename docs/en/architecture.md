@@ -15,13 +15,28 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
+| `skald-nav` | Navigation mesh, path search, avoidance and air space as plain functions, without knowing the engine |
+| `skald-sound` | The mixer: voices, buses, reverberation, head filters, computed sounds, music, reading and writing sound files. Knows nothing about games. |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
 
-Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `kira` for sound, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
+Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
+
+## Compile time
+
+`cargo build --release` is the profile to work with, `skald build` uses `dist`. The working profile in `Cargo.toml` is made so that one changed line compiles in seconds:
+
+- **No optimisation across code units** (`lto = "off"`). With it, one line made the compiler generate most of `skald-core` again.
+- **256 small code units.** With few units the compiler merges modules by size, and one new line shuffles them.
+- **Crates of others, and our small hot ones** (`skald-sound`, `skald-nav`, `skald-files`) are compiled in one piece: rarely built, as fast as in the finished game.
+- **The linker of Rust** (`rust-lld`) on Windows, set in `.cargo/config.toml`.
+
+The price: a small function is not inlined into another module on its own. Write `#[inline]` above a short function that runs thousands of times per frame and is called from other files.
+
+`python scripts/build_times.py core render` changes one line in each of these crates, builds, takes it back and prints time, CPU time and memory of the slowest crates (needs `pip install psutil`). `--sizes` only counts lines and warns above 25,000: such a crate should give a topic to a crate of its own.
 
 ## The GPU layer
 
@@ -38,21 +53,32 @@ These are the passes in order. The names in the first column are the ones `skald
 | Pass | What happens |
 |---|---|
 | `tracks+sky` | Updates the snow trail map (2048² texels over 48 m around the camera) and draws the sky into a 512 × 256 map with mips, used for ambient light and misses |
-| `characters+world` | Skins characters in a compute shader, refits or rebuilds their acceleration structures, rebuilds the top-level structure |
+| `characters` | Skins characters in a compute shader |
+| `world (rt)` | Refits or rebuilds the acceleration structures of the characters, rebuilds the top-level structure. Runs beside the geometry, see below |
 | `select` | Culls scattered copies and instances, then walks down the cluster trees, then culls clusters. Splits near triangles that have [relief](#relief) |
 | `geometry` | Draws the surviving clusters with mesh shaders into a visibility buffer: one number per pixel that names cluster and triangle |
 | `recheck` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
 | `materials` | Looks up the triangle of every pixel, evaluates its material and writes the G-buffer |
-| `light (rt)` | Traces sun shadow, one local light, one indirect ray and one reflection ray per pixel |
+| `lamps` | Sorts the lamps into a grid around the camera and picks one for every pixel |
+| `light (rt)` | Traces sun shadow, one lamp, one indirect ray and one reflection ray per pixel |
 | `denoise` | Denoises the lighting over time and space |
-| `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Mist is added here. |
+| `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Every cell sends one ray to the sun and one to a lamp. Mist is added here. Cells behind walls are skipped. |
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
+| `moving water` | Only in scenes with water that [rises and runs](scene-format.md#water-that-rises-and-runs) or has a swell. The processor computes the shallow water equations, conserving momentum and mass, on the grid of `sim`. The card takes over the cells around the camera and keeps a window of 96 × 96 m in cells of 12.5 cm with the surface, the foam that drifts on it and the height up to which the ground is wet |
 | `particles` | Snowflakes, spray and script-driven particles |
-| `upscale` | Temporal anti-aliasing and upscaling to the output resolution |
-| `post` | Depth of field, motion blur, bloom, exposure, sharpening, tone curve, interface |
+| `upscale` | Temporal anti-aliasing and upscaling to the output resolution, by one of [several methods](upscaling.md) |
+| `lens` | Depth of field, only with an open aperture |
+| `exposure` | Metering, local exposure (exposure fusion), colour table when a value changed |
+| `post` | Motion blur, glare, sharpening, colour table |
+| `frame generation` | Only when it is on: scatters the movement of every pixel to the middle between two frames, fills the gaps from the background and mixes both frames where they can see the spot |
+| `ui` | Interface, on the drawn and on the computed picture. Then colours for HDR, gamma and colour blindness, only when one of them is set |
 
-Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last two passes run at full resolution.
+Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last passes run at full resolution.
+
+`world (rt)` needs nothing that `select` to `materials` draw, so it runs at the same time on a second queue that can only compute, if the card has one. `light (rt)` waits for it. Models and textures are uploaded on another queue of that kind. For this a frame is recorded into several command buffers, and timeline semaphores say who waits for whom. With a single queue the same commands run one after the other. See [Work beside drawing](graphics-cards.md#work-beside-drawing).
+
+Rays are traced with queries inside compute shaders. `bounce` in `trace.slang` is the one function for a ray that comes back with light, and `rt_rays.slang` holds the same pass as a ray tracing pipeline, for [cards where that is faster](graphics-cards.md#optional-features).
 
 ## Geometry
 
@@ -96,20 +122,31 @@ Skinning uses dual quaternions with four weights per vertex and up to 256 joints
 
 ## Light
 
-There are no shadow maps, reflection probes or screen-space effects. For every pixel of the internal resolution the lighting pass traces:
+There are no shadow maps and no reflection probes. The only screen-space effect is a short march for contact shadows of lamps. For every pixel of the internal resolution the lighting pass traces:
 
 - one ray towards a random point on the sun's (or moon's) disc, up to 300 m, for soft shadows
-- one ray towards one local light, chosen at random in proportion to its contribution
+- one ray towards one [lamp](lights.md), chosen as described below
 - one ray in a random direction, up to 60 m, for indirect light
 - one ray for reflections, up to 80 m, on surfaces with a roughness below 0.62
 
-Where a ray hits something that was visible in the last frame, that frame's finished colour is reused. Light bounces further with every frame at the cost of a single ray. Other hit points are lit on the spot by the sun, one local light and the sky.
+Where a ray hits something that was visible in the last frame, that frame's finished colour is reused. Light bounces further with every frame at the cost of a single ray. Other hit points are lit on the spot by the sun, one lamp and the sky.
+
+Which lamp gets the ray decides how noisy the picture is. Two steps find it:
+
+1. **Light grid.** Four nested cubes of 16³ cells surround the camera, with cells of 2, 8, 32 and 128 m. A compute shader fills them from coarse to fine with the lamps that reach each cell. If too many do, the list becomes a fair sample in which every entry counts for several.
+2. **Reservoirs (ReSTIR DI).** If at most twelve lamps reach a cell, a pixel weighs all of them by the light they would bring without shadows. Otherwise it draws eight, and compares them with the lamp that won at the same place in the last frame. Then it asks two neighbouring pixels for their winners. Each candidate counts by how likely both would have been to pick it, so the result stays true on average. Two lamps that were last found to be hidden are remembered per pixel and drawn less often.
+
+Glowing surfaces work the same way, with a random point on the surface. Smooth materials take their highlight from the reflection ray instead, which sees the surface with its picture. A few steps through the depth picture add shadows of details that the ray tracing mesh does not have.
 
 The result is noisy. The denoiser keeps diffuse, specular and sun light apart, reuses up to 40 earlier frames for each pixel and then smooths four times with growing distance, respecting depth and normals.
 
-Fog is traced as well: every cell of the fog volume casts a shadow ray towards the sun, which gives visible shafts behind trees and walls. Fire is a looped volume that is marched in the composite pass and emits a real light.
+Fog is traced as well: every cell of the fog volume casts one shadow ray towards the sun and one towards a lamp from the light grid, which gives visible shafts behind trees and walls and in front of every window. The cells keep about 16 frames of history, less where a lamp moves or flickers. Fire is a looped volume that is marched in the composite pass and emits a real light.
 
-The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting. Bloom, automatic exposure and an AgX tone curve follow.
+The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting, compares with the old depth to notice what has just come into view, and remembers lines thinner than a pixel so that wires and grass do not blink. Particles, water and reflections mark where the past cannot be trusted. Bloom, exposure and colour follow.
+
+Local exposure works like a photographer who merges three shots of one scene. In quarter resolution the picture is developed three times, normally, darker and brighter. For each place a weight says which of the three is exposed best. Laplacian pyramids join them without seams. What reaches the full picture is not the small result but a straight line per place that maps brightness to brightness (guided filter), so edges against the sky stay free of halos. White balance, tone ranges, the AgX tone curve, curves and `.cube` table are baked into one table of 48³ colours, only when a value has changed.
+
+Depth of field gathers in half resolution, separately for what lies in front of the focus and behind it. A sample contributes where its own disc reaches, with its real brightness, so a small light becomes a clear disc. What is in front covers by area and lets a sharp background through at its rim.
 
 ## Sky and weather
 
@@ -146,11 +183,13 @@ A seamless scene change moves the coordinates of everything that lasts from fram
 
 ## The simulation
 
-One simulation step runs in this order: waiting script coroutines, the script's `tick`, moved platforms with whoever stands on them, characters with movement and animation, loose bodies, attached objects, blade hits, particles. Then the events of that step are delivered to the script and its `draw` builds the interface.
+One simulation step runs in this order: waiting script coroutines, the script's `tick`, ways and avoidance, moved platforms with whoever stands on them, characters with movement and animation, loose bodies, attached objects, blade hits, particles. Then the events of that step are delivered to the script and its `draw` builds the interface.
 
 In a window a step is as long as a frame, averaged over the last four and limited to 1/20 s. Without a window, and in tests, bots and pictures, it is exactly 1/60 s.
 
 Characters are not physics bodies. They are capsules that slide along colliders and push each other apart. A ray under the feet finds the ground, terrain or collider, and the capsule begins above the height of a step. Without a collider nearby all of this costs one lookup in the height map. Feet are placed on colliders only within 45 m of the camera, further away they follow the plane the character stands on. Physics handles loose bodies, rays and static colliders. The terrain becomes a collider in tiles of 30 m, wherever a loose body is.
+
+The navigation mesh is built from the same colliders and height maps, in tiles of 16 m: solid things become columns of cells, cells a body fits on become areas, areas become polygons. Tiles are stored under a hash of everything they were made of. While the game runs, changed tiles are rebuilt on other threads and put in a fixed number of frames later, so that a recording gives the same result on every machine. For the same reason all budgets count work, not time: at most 3,000 polygons are searched per frame, the rest of the requests wait. See [Characters that think](ai.md).
 
 Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains. See [Animation](animation.md).
 
@@ -178,6 +217,14 @@ Dev mode records all input since the game started. What happens on a save depend
 | Everything else in the game folder | Rebuild the world and replay the input recorded since the last scene change, up to the same moment |
 
 The replay may take up to five seconds of computing time. If it takes longer, the scene starts from the beginning. If a file has an error, the last working state keeps running.
+
+## Sound
+
+The game decides in every frame what is heard and how: `skald-core/src/audio` keeps a list of all sounds, sorts them by loudness and priority, and lets only the most important ones become voices. The rest keep their place in time and cost nothing but a counter. `skald-core/src/acoustics` follows rays through the colliders and derives the room, echoes and obstacles from them.
+
+The mixer runs on the thread of the sound device in blocks of at most 256 samples. It gets changes through a ring buffer, allocates nothing and waits for nobody. Files are unpacked on another thread. Every voice has a filter of three bands for obstacles and air, a delay for its distance, and up to six echoes. All voices share three halls (networks of 16 delay lines with their own decay for three bands), of which two fade into each other while the listener changes rooms.
+
+Films, tests and `skald listen` run the same mixer without a device, step by step with the game.
 
 ## Assets and formats
 

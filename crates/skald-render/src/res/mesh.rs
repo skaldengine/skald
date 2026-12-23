@@ -5,7 +5,7 @@ use super::{
     pack::Packed,
     stream::{RayGpu, Slot, rays::fixed},
 };
-use crate::gpu_types::MeshGpu;
+use crate::{Glow, gpu_types::MeshGpu};
 use anyhow::{Context, Result};
 use bytemuck::Zeroable;
 use glam::Vec3;
@@ -40,6 +40,8 @@ pub struct GpuMesh {
     pub tris: usize,
     /// Hat ausgeschnittene Blätter
     pub cut: bool,
+    /// Was daran leuchtet, für Lampen aus Netzen
+    pub glow: Option<Glow>,
     /// Hat Haare, die im Wind wehen
     pub blows: bool,
     /// Hat Haut, in der Licht wandert
@@ -65,6 +67,8 @@ pub struct Names {
     edition: u32,
     flags: Vec<u32>,
     flesh: Vec<bool>,
+    /// Leuchten und seine Maske
+    shine: Vec<([f32; 3], f32)>,
 }
 impl Names {
     fn id(&self, mesh: &str, n: &String) -> Result<u32> {
@@ -79,8 +83,10 @@ impl GpuMesh {
     /// Fertig für die Karte, samt Materialtabelle und grobem Strahlennetz. Läuft neben dem Spiel.
     pub fn ready(l: &mut Loader, name: &str, m: Model, names: &Names) -> Result<Self> {
         let ids: Vec<u32> = m.info.materials.iter().map(|n| names.id(name, n)).collect::<Result<_>>()?;
+        let glow = Glow::new(&m, |n| names.shine.get(*names.ids.get(n)? as usize).copied())?;
         let mut g = Self::make(l, name, m, &ids)?;
         let flags: Vec<u32> = ids.iter().map(|i| names.flags[*i as usize]).collect();
+        g.glow = glow;
         (g.cut, g.blows) = (flags.iter().any(|f| f & CUTOUT != 0), blows(&flags));
         g.flesh = ids.iter().any(|i| names.flesh[*i as usize]);
         (g.linked, g.edition) = (true, names.edition);
@@ -107,7 +113,11 @@ impl Resources {
         if self.loader.is_none() {
             self.loader = Some(Loader::new(&self.gpu)?);
         }
-        let g = GpuMesh::make(self.loader.as_mut().unwrap(), name, m, &ids)?;
+        let shine =
+            |n: &str| self.materials.get(*self.material_ids.get(n)? as usize).map(|m| (m.emissive, m.glow_mask));
+        let glow = Glow::new(&m, shine)?;
+        let mut g = GpuMesh::make(self.loader.as_mut().unwrap(), name, m, &ids)?;
+        g.glow = glow;
         self.dirty = true;
         Ok(self.put_mesh(name, g))
     }
@@ -118,6 +128,7 @@ impl Resources {
             edition: self.edition,
             flags: self.materials.iter().map(|m| m.flags).collect(),
             flesh: self.materials.iter().map(|m| m.flags & FLESH != 0).collect(),
+            shine: self.materials.iter().map(|m| (m.emissive, m.glow_mask)).collect(),
         }
     }
     /// Netz einsetzen, ein altes gleichen Namens geht. Rückgabe: seine Nummer

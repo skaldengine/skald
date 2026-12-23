@@ -29,7 +29,7 @@ Models, texture sets, sounds and the height map are looked up in the game folder
 |---|---|
 | `model = "stone"` | `models/stone.skraw` |
 | `set = "rock"` | `textures/rock_base.png` and the other pictures of the set |
-| `name = "wind"` for a sound | `sounds/wind.wav` or `sounds/wind.ogg` |
+| `name = "wind"` for a sound | `sounds/wind.wav`, `.opus`, `.ogg`, `.flac` or `.mp3` |
 | `e:say("intro")` in a script | `speech/intro.wav` or `speech/intro.ogg`, only in the game folder |
 | `height = "terrain.hgt"` | `terrain.hgt` |
 
@@ -81,8 +81,9 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `aurora` | 1.0 | Strength of the northern lights, 0 = none |
 | `fog` | 0.010 | Density |
 | `fog_height` | 5.0 | Height in metres over which fog thins out |
-| `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres. Farther away the fog is calculated without shadows. |
+| `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres. Farther away the fog is calculated without shadows and without lamps. |
 | `snowfall` | 0.5 | Falling snow. Also sets how fast tracks fill up. |
+| `dust` | 0 | Motes in the air that light up where light falls, 1 = many |
 | `wind` | 1.0 | Moves plants, cloth, fog and particles |
 | `exposure` | 1.6 | Brightness of the image |
 | `saturation` | 1.05 | |
@@ -90,6 +91,9 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `lift` | `[0.004, 0.006, 0.012]` | Colour added to the darkest tones |
 | `vignette` | 0.55 | Darkening towards the corners |
 | `snow_cover` | 0.6 | How much snow lies on things that do not set their own `snow` |
+| `meter`, `regions`, `grade`, `glare` | | Tables for automatic exposure, local exposure, colours and glare, see [Exposure, colour, lens](picture.md) |
+
+`[env.contact]` joins things to the ground they stand on, see [Surfaces with history](materials.md#contact-with-the-ground).
 
 ### `[sky]` and `[weather]`
 
@@ -106,6 +110,12 @@ The view at the start. After that the camera belongs to the script.
 | `fov` | 50 | Vertical field of view |
 | `focus` | 0 | Distance in focus, 0 = distance to `target` |
 | `aperture` | 0 | Depth of field, 0 = everything sharp |
+| `focus_on` | `""` | Keep this thing in focus: `"entity"` or `"entity:bone"` |
+| `lens` | | Shape of the blur, see [Exposure, colour, lens](picture.md#cameralens-blur) |
+
+### `[[mood]]`
+
+A box with values of its own for `[env]`, see [Moods](picture.md#moods).
 
 ### `[[entity]]`: a thing
 
@@ -130,8 +140,10 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. With `rt = false` it shrinks before it disappears. |
 | `collider` | – | See below |
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms |
+| `boat` | – | Makes the entity a [boat](#boats-and-things-that-float) |
 | `tags` | `[]` | Groups for `world:all(tag)` |
-| `light` | – | A light attached to the entity, `pos` relative to it |
+| `light` | – | A [lamp](lights.md) attached to the entity, `pos` relative to it |
+| `channels` | `[1]` | [Light channels](lights.md#channels) it listens to |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
 | `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
 | `ladder` | – | `{ height, width, step, first }`, see [ladders](traversal.md#ladders) |
@@ -230,16 +242,18 @@ Things in nested prefabs are reached the same way: `set.house.set.oven.glow = 2`
 
 ### `[[light]]`
 
-Point lights with ray-traced shadows.
+A lamp with ray-traced shadows: ball, spot light, projector, glowing surface or rod. [Lights](lights.md) describes all kinds and keys. The most common ones:
 
 | Key | Default | Meaning |
 |---|---|---|
+| `kind` | `"point"` | `"point"`, `"spot"`, `"rect"`, `"disc"` or `"tube"`, on entities also `"mesh"` |
 | `pos` | `[0, 1, 0]` | |
-| `color` | `[1, 0.45, 0.14]` | |
+| `dir` or `target` | down | Where it shines |
+| `color` or `kelvin` | `[1, 0.45, 0.14]` | |
 | `power` | 10 | |
 | `radius` | 0.15 | Size of the light source in metres. Larger gives softer shadows. |
 | `range` | 18 | Beyond this distance the light has no effect |
-| `flicker` | 0 | Unsteadiness, for flames |
+| `curve` | – | `"candle"`, `"torch"`, `"broken"`, `"pulse"`, `"beacon"` or points of your own |
 
 ### `[fire]`
 
@@ -274,7 +288,13 @@ size = [46, 37]
 | `waves` | 0.4 | 0 = mirror, 0.4 = pond, 1 = wind on a lake, 2 = storm |
 | `clear` | 4.0 | How far one can see into the water, in metres |
 | `color` | `[0.035, 0.12, 0.10]` | Colour of deep water |
-| `foam` | 1.0 | Foam at shores, in rapids and falls |
+| `foam` | 1.0 | Foam at shores, in rapids, in falls and on breaking waves |
+| `rain` | 0 | Rings of raindrops, 1 = cloudburst. Rain from the [weather](weather.md) makes rings by itself wherever no roof is above. |
+| `sim` | – | The water level is computed, see [below](#water-that-rises-and-runs) |
+| `swell` | – | Long waves, see [below](#swell-and-the-open-sea) |
+| `fill`, `springs` | `[]` | Only with `sim`, see below |
+| `volume` | 0 | For a river: m³/s it takes from computed water at its first point and pours into computed water at its last |
+| `top`, `bottom` | – | The water only exists between these heights. For waters above each other and under roofs. Things above `top` or below `bottom` are not in it. |
 
 Water reflects and refracts with traced rays, throws moving light on its bed, and wets the ground at its edge. A river finds its own way around whatever stands in it. Within about 20 m of the view the engine computes the current on a grid of 8 cm cells: rays find stones, logs, statues and wading characters, water dams up in front of them, speeds up in the gaps, swirls behind them, and foam and droplets appear where it hits. Moving an entity is enough, there is nothing to bake.
 
@@ -284,16 +304,100 @@ Characters who wade, footsteps and loose bodies make waves, and loose bodies flo
 
 The waves of a river that ends in a lake look calmest if both have the same height where they meet. A row of stones on each step of a river hides the straight edge.
 
-### `[[mist]]`: spray and haze
+#### Water that rises and runs
 
-A soft cloud in the shape of an ellipsoid, lit like the fog.
+```toml
+[[water]]
+name = "harbour"
+pos = [0, 0, -3]               # y is the level the water starts at
+size = [38, 90]
+sim = { cell = 0.25 }
+fill = [[0, 2.6, -30]]         # the canal behind the gate starts at 2.6
+springs = [{ name = "canal", pos = [0, 1.6, -44], radius = 2.5, rate = 0 }]
+```
+
+With `sim`, the level is no longer a fixed height. The water runs over the terrain and around colliders, fills rooms through their openings, runs off and leaves the ground wet, and piles up into a wave when a gate opens. Nothing has to be marked: every fixed `collider` is a wall, a floor or a roof for it. Lift the collider of a gate from a script and water shoots out below it.
+
+| Key of `sim` | Default | Meaning |
+|---|---|---|
+| `cell` | 0.25 | Edge of a cell in metres. Walls thinner than a cell still hold, openings should be three cells wide. |
+| `size`, `center` | all of it | Compute only this part of the water. The rest is a calm level with its swell. |
+| `edge` | `"wall"`, with `size` `"sea"` | `"wall"`: nothing leaves. `"open"`: water runs off over the edge. `"sea"`: the water outside continues, its level and swell come in and waves go out. |
+| `rough` | 1.0 | Friction of the ground: 0 = glass, 1 = gravel, 3 = undergrowth |
+| `reach` | 160 | Further away from the camera the water stands still |
+
+`fill` lists points on the surface of rooms that start at another level than `pos`. Water spreads from each point as far as walls let it.
+
+| Key of `springs` | Default | Meaning |
+|---|---|---|
+| `name` | `""` | For [`pool:spring`](scripting.md#water) |
+| `pos`, `radius` | `[0, 0, 0]`, 0.5 | |
+| `rate` | 0 | m³/s, negative = drain |
+| `vel` | `[0, 0, 0]` | Velocity it comes in with |
+
+The amount of water is exact: what is not poured in or drained stays. The result only depends on the scene and its scripts, so recordings and bots see the same water every time. A basin in which nothing moves costs no computing time. The time grows with the number of wet cells and with depth: 40 × 90 m at 0.25 m are 58,000 cells. Take 0.5 m for a coast.
+
+Several waters can lie above each other. Give each a `top` or `bottom`, for example a flooded cellar with `top = -0.5` below a pond. Put `bottom` inside the floor that carries the water, not into the room below it. A cave under a lake needs its own `[[water]]`.
+
+#### Swell and the open sea
+
+```toml
+[[water]]
+name = "sea"
+pos = [0, 0, 0]
+size = [8000, 8000]
+waves = 1.6
+swell = { height = 1.8, length = 42, dir = 90, spread = 0.3 }
+sim = { cell = 0.5, size = [140, 130], center = [0, 10] }
+```
+
+| Key of `swell` | Default | Meaning |
+|---|---|---|
+| `height` | 0 | From trough to crest in metres, mean of the higher waves. 0 = no swell |
+| `length` | 40 | Length of the strongest waves in metres |
+| `dir` | 0 | Where they run to, in degrees like `sun_angle`: 0 = +x, 90 = +z |
+| `spread` | 0.35 | 0 = all in the same direction, 1 = criss-cross |
+
+The swell never repeats and moves boats exactly as it looks. Where `sim` covers the shore, the waves become steeper in shallow water, break, run up the beach and flow back, and throw spray where they hit a rock. `waves` stays responsible for the small waves on top. A storm needs both: `waves = 2` and a swell of 3 m or more.
+
+#### Boats and things that float
+
+A loose body (`mass`) floats by the shape of its collider: a flat box lies flat, a heavy one lies deeper, and one with more mass than the water it pushes aside sinks. Current and waves take it along.
+
+`boat = { size = [5.2, 1.75, 0.8], mass = 380 }` turns an entity into a boat. It has a hull of its own, keeps water out, carries whoever stands on its `collider`, leaves a wake and is steered with [`e:sail`](scripting.md#water). The bow points to −z like everything else.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `pos` | `[0, 0, 0]` | |
+| `size` | `[4, 1.4, 0.7]` | Length, width and height of the hull |
+| `offset` | `[0, 0, 0]` | Middle of the hull from the origin of the model |
+| `mass` | 250 | |
+| `ballast` | 0.25 | How far the centre of mass is below the middle of the hull. Deeper lies calmer |
+| `bow` | 2.2 | Shape of the ends: 1 = diamond, 2 = rowing boat, 6 = barge |
+| `speed`, `accel` | 3.5, 1.2 | Top speed in m/s and acceleration in m/s² |
+| `turn` | 40 | Degrees per second at full speed |
+
+The `collider` of a boat is its deck, not its hull: a flat box or a `mesh` where people stand.
+
+### `[[mist]]`: spray and haze
+
+A body of fog, lit by the sun and every lamp, with shadows. Up to 32 at once.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `shape` | `"ellipsoid"` | `"ellipsoid"`, `"box"`, `"cylinder"` (upright) or `"cone"` (tip at the top) |
+| `pos` | `[0, 0, 0]` | Its centre |
+| `rot` | `[0, 0, 0]` | Yaw, pitch, roll |
 | `size` | `[5, 5, 5]` | Half extents |
-| `density` | 0.15 | In the middle. 0.01 = haze over a river, 0.1 = veil, 0.3 = spray of a waterfall |
+| `density` | 0.15 | In the middle. 0.01 = haze over a river or in a hall, 0.1 = veil, 0.3 = spray of a waterfall |
+| `soft` | 0.35 | Width of the soft edge, 1 = up to the middle. An ellipsoid always fades up to the middle. |
+| `clumps` | 1 | 0 = even, 1 = drifting wisps |
 | `rise` | 0.2 | Speed at which it drifts upwards, in m/s |
+| `color` | `[1, 1, 1]` | |
+| `dust` | 0 | Motes that light up in beams, 1 = many |
+
+### `[sound]`: what is heard
+
+Reverberation from the geometry, sources, ambience and doors: see [Sound](sound.md#sound-in-a-scene).
 
 ### `[[scatter]]`: many copies
 
@@ -344,6 +448,20 @@ align = 0.3
 wind = true
 collide = 0.3
 ```
+
+### `[nav]`: ways for characters
+
+Gives the scene a navigation mesh, so that characters find their way with `e:go_to`. An empty table is enough. Sizes, doors, costs, ladders and places to sit are in [Characters that think](ai.md#nav-in-the-scene-file).
+
+### `[[accept]]`: a finding that is meant to be
+
+[`skald inspect`](seeing.md#skald-inspect) no longer reports what is listed here. The game itself ignores it.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `kind` | required | Kind of finding, for example `floats`. `skald inspect --only list` shows all |
+| `thing` | `""` | Name or model, `*` at the end stands for any rest. Empty: the picture as a whole |
+| `reason` | required | Why it is right |
 
 ### `[[zone]]`: parts of a large world
 
@@ -410,6 +528,9 @@ snow = 0.0
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
 | `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Its texture comes with the engine. Visible up to about 160 m. |
+| `layers` | – | Up to eight further layers with conditions, see [Surfaces with history](materials.md#layers) |
+| `vary` | 0.2 | 0–1: how much things made of this material differ in brightness, above 0.2 also in warmth |
+| `contact` | automatic | 0–1: how much ground, dirt and damp climb up on it with [`[env.contact]`](materials.md#contact-with-the-ground) |
 | `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair` or `teeth` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
@@ -437,6 +558,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `relief` | 0 | Height in metres by which the surface stands out of the mesh, taken from `<set>_height.png`: real geometry near the camera, with real outlines. At most 0.5. Not for figures, for `cutout` or together with `grain`. Needs smooth normals: at hard edges and texture seams the surface stays where it is. Replaces `depth` where it is visible. |
 | `uv` | false | Use the UVs of the mesh |
 | `detail` | 1 | Fine structure close up and large blotches from afar. Only without `uv`. |
+| `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain, otherwise −1 |
 
 Without `uv` a layer is projected from the two axes that face the surface best. Models then need no UVs and show no seams.
 
@@ -514,6 +636,7 @@ Fixed views for `skald compare`. See [Testing](testing.md#comparing-pictures).
 | `at` | 0 | Seconds to simulate first |
 | `eval` | `""` | Luau to run before the picture |
 | `cam`, `target`, `fov` | – | View. Without them the game's own camera is used. |
-| `limit` | 2.0 | Allowed deviation in percent |
+| `limit` | 2.0 | On so many percent of the picture a difference may be visible |
+| `flip` | 0.1 | Largest mean [FLIP](seeing.md#comparing-pictures-as-the-eye-does) value |
 | `max_ms` | 0 | Allowed GPU time, 0 = not checked |
 | `ui` | false | Include the interface |

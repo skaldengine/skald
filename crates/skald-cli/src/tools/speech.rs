@@ -62,13 +62,13 @@ pub fn voice(root: &Path, game: &str, o: &VoiceOpts) -> Result<()> {
 
 /// Laute einer Aufnahme mit ihren Zeiten ausgeben
 pub fn lips(root: &Path, game: &str, name: &str) -> Result<()> {
-    let c = Assets::open(root, game)?.cook;
-    let all = c.speeches();
-    let file = all.get(name).with_context(|| {
-        let known: Vec<_> = all.keys().map(String::as_str).collect();
+    let a = Assets::open(root, game)?;
+    let all = a.takes()?;
+    let take = all.iter().find(|t| t.name == name).with_context(|| {
+        let known: Vec<_> = all.iter().map(|t| t.name.as_str()).collect();
         format!("There is no recording speech/{name}.wav or .ogg. Known: {}", known.join(", "))
     })?;
-    let l = c.lips(file)?;
+    let l = a.cook.lips(take)?;
     println!("{name}: {:.2} s", l.len());
     l.phones().iter().for_each(|(p, a, b)| println!("{a:7.3} {b:7.3}  {p}"));
     Ok(())

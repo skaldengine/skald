@@ -1,13 +1,16 @@
 //! Alle Pipelines der Engine: anmelden, nachschlagen und bei geänderten Shadern ersetzen.
 mod build;
 mod desc;
+mod rays;
 mod shader;
 
 pub use desc::{Blend, Kind, PipeDesc};
+pub use rays::Rays;
 
 use crate::Gpu;
 use anyhow::{Result, anyhow};
 use ash::vk;
+use build::Built;
 use rayon::prelude::*;
 use std::{
     collections::{BTreeSet, HashMap},
@@ -37,6 +40,8 @@ pub struct Pipelines {
     paths: ShaderPaths,
     descs: Vec<PipeDesc>,
     raw: Vec<(u64, vk::Pipeline)>,
+    /// Shader-Tabellen der Strahlen-Pipelines
+    rays: HashMap<usize, Rays>,
     vk_cache: vk::PipelineCache,
 }
 
@@ -46,7 +51,7 @@ impl Pipelines {
         let vk_cache = unsafe {
             gpu.dev.create_pipeline_cache(&vk::PipelineCacheCreateInfo::default().initial_data(&blob), None)?
         };
-        Ok(Self { gpu: gpu.clone(), paths, descs: vec![], raw: vec![], vk_cache })
+        Ok(Self { gpu: gpu.clone(), paths, descs: vec![], raw: vec![], rays: HashMap::new(), vk_cache })
     }
     pub fn add(&mut self, d: PipeDesc) -> Pipe {
         self.descs.push(d);
@@ -62,9 +67,14 @@ impl Pipelines {
     pub fn get(&self, p: Pipe) -> vk::Pipeline {
         self.raw[p.0].1
     }
+    /// `None`: Die Karte kann keine Strahlen-Pipelines
+    pub fn rays(&self, p: Pipe) -> Option<&Rays> {
+        self.rays.get(&p.0)
+    }
 
     /// Baut alles Neue oder Geänderte. Bei Fehlern bleibt der letzte funktionierende Stand aktiv.
     pub fn refresh(&mut self) -> Result<Vec<&'static str>> {
+        let begin = std::time::Instant::now();
         let mut hashes = HashMap::new();
         for d in &self.descs {
             if !hashes.contains_key(d.file) {
@@ -91,7 +101,18 @@ impl Pipelines {
         let mut names = vec![];
         for (i, h, r) in done {
             match r {
-                Ok(p) => {
+                Ok(built) => {
+                    let p = match built {
+                        Built::Plain(p) => p,
+                        Built::Skipped => vk::Pipeline::null(),
+                        Built::Rays(r) => {
+                            let raw = r.raw;
+                            if let Some(old) = self.rays.insert(i, r) {
+                                self.gpu.destroy_buffer(old.table);
+                            }
+                            raw
+                        }
+                    };
                     if self.raw[i].1 != vk::Pipeline::null() {
                         self.gpu.destroy_pipeline(self.raw[i].1);
                     }
@@ -105,11 +126,16 @@ impl Pipelines {
             }
         }
         if !names.is_empty() {
+            crate::mark("building pipelines", names.join(", "), begin, 0);
             unsafe {
                 if let Ok(b) = self.gpu.dev.get_pipeline_cache_data(self.vk_cache) {
                     let p = &self.paths.driver;
                     p.parent().map(std::fs::create_dir_all);
-                    let _ = std::fs::write(p, b);
+                    // Erst daneben: Eine halbe Datei nach einem Absturz ließe den Treiber alles neu übersetzen
+                    let tmp = p.with_extension(format!("{}.tmp", std::process::id()));
+                    if std::fs::write(&tmp, b).and_then(|_| std::fs::rename(&tmp, p)).is_err() {
+                        std::fs::remove_file(&tmp).ok();
+                    }
                 }
             }
         }

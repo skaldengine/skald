@@ -11,7 +11,7 @@ mod unsaved;
 mod upload;
 
 pub use build_info::{BuildInfo, MaxSize, Split};
-pub use cooker::Cooker;
+pub use cooker::{Cooker, Take, voice_name};
 pub use game_info::{GameInfo, Load};
 pub use height::Height;
 pub use needs::Needs;
@@ -128,6 +128,33 @@ impl Assets {
         Ok(())
     }
 
+    /// Leeres Spiel für Prüfungen
+    #[cfg(test)]
+    pub fn bare() -> Self {
+        let root = std::env::temp_dir().join(format!("skald-bare-{}", std::process::id()));
+        let game = root.join("games/bare");
+        std::fs::create_dir_all(&game).unwrap();
+        std::fs::write(game.join("materials.toml"), "").unwrap();
+        let cook = Cooker::new(&root, "bare", &game);
+        let font = Font::parse(r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#).unwrap();
+        Self {
+            libs: Libs::new(&cook, &game),
+            cook,
+            info: toml::from_str("title = 'bare'\nstart = 'bare'").unwrap(),
+            models: HashMap::new(),
+            height: None,
+            kit: Arc::new(Kit::bare(font.clone())),
+            font,
+            texts: Default::default(),
+            saves: Default::default(),
+            unsaved: Default::default(),
+            desk: Desk::default(),
+            speech: Default::default(),
+            surfaces: Default::default(),
+            root,
+            game,
+        }
+    }
     /// Eigene Höhenkarte einer Szene
     pub fn height_map(&self, n: &str) -> Result<Arc<Height>> {
         let p = self.cook.raw_or_cooked(n);

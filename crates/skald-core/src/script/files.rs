@@ -11,15 +11,25 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 41] = [
+pub const STD: [(&str, &str); 51] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
     ("skald/camera", include_str!("../../lua/camera.luau")),
     ("skald/traverse", include_str!("../../lua/traverse.luau")),
+    ("skald/traverse/spray", include_str!("../../lua/traverse/spray.luau")),
     ("skald/beast", include_str!("../../lua/beast.luau")),
     ("skald/pack", include_str!("../../lua/pack.luau")),
     ("skald/story", include_str!("../../lua/story.luau")),
+    ("skald/ai", include_str!("../../lua/ai/init.luau")),
+    ("skald/ai/mind", include_str!("../../lua/ai/mind.luau")),
+    ("skald/ai/squad", include_str!("../../lua/ai/squad.luau")),
+    ("skald/ai/spots", include_str!("../../lua/ai/spots.luau")),
+    ("skald/ai/shot", include_str!("../../lua/ai/shot.luau")),
+    ("skald/ai/duty", include_str!("../../lua/ai/duty.luau")),
+    ("skald/ai/fight", include_str!("../../lua/ai/fight.luau")),
+    ("skald/ai/parts", include_str!("../../lua/ai/parts.luau")),
+    ("skald/ai/kinds", include_str!("../../lua/ai/kinds.luau")),
     ("skald/menu", include_str!("../../lua/menu.luau")),
     ("skald/glyphs", include_str!("../../lua/glyphs.luau")),
     ("skald/menu/base", include_str!("../../lua/menu/base.luau")),
@@ -70,7 +80,8 @@ fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<
         return Ok(have);
     }
     let v: Value = if let Some((_, s)) = STD.iter().find(|(k, _)| *k == n) {
-        code::chunk(lua, &format!("{n}.luau"), s).eval()?
+        let own = fresh(&n, seen);
+        code::chunk(lua, &format!("{n}.luau"), own.as_deref().unwrap_or(s)).eval()?
     } else {
         let p = game.join(code::module(&n));
         let Ok(s) = code::read(&p) else {
@@ -86,6 +97,13 @@ fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<
     let v = if v.is_nil() { Value::Boolean(true) } else { v };
     loaded.set(n, &v)?;
     Ok(v)
+}
+/// Für die Arbeit an den Bausteinen selbst: SKALD_LUA nennt den Ordner, aus dem sie statt aus dem Programm kommen
+fn fresh(n: &str, seen: &Read) -> Option<String> {
+    let p = Path::new(&std::env::var_os("SKALD_LUA")?).join(format!("{}.luau", n.strip_prefix("skald/")?));
+    let s = std::fs::read_to_string(&p).ok()?;
+    seen.borrow_mut().push(p);
+    Some(s)
 }
 /// Tabellen aus toml-Dateien des Spiels, z. B. Dialoge
 fn data(lua: &Lua, n: &str, game: &Path, seen: &Read) -> R<Value> {

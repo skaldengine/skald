@@ -1,7 +1,7 @@
 //! Dev-Modus ohne Fenster: rechnet nur, wenn ein Befehl oder eine Datei kommt.
 use super::Dev;
 use crate::{
-    boot,
+    boot, crash,
     engine::{Engine, Eye, idle},
     session::Session,
     window,
@@ -11,6 +11,7 @@ use serde_json::json;
 use std::{path::Path, time::Duration};
 
 pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<()> {
+    crash::watch(&boot::notes_dir(root).join("crash"));
     let mut d = Dev::start(root, game)?;
     let gpu = boot::gpu(None, validate, root)?;
     log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);

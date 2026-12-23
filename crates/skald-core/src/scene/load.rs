@@ -1,6 +1,6 @@
 //! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
-    CamDesc, FireDesc, SceneDesc, ThingKind,
+    AcceptDesc, CamDesc, FireDesc, MoodDesc, NavDesc, SceneDesc, SceneSound, ThingKind,
     file::{Changes, File, things},
     prefab::Prefabs,
 };
@@ -23,12 +23,19 @@ struct Head {
     weather: Option<WeatherDesc>,
     camera: CamDesc,
     fire: Option<FireDesc>,
+    mood: Vec<MoodDesc>,
     script: Option<String>,
     height: Option<String>,
     preload: Vec<String>,
     remember: Option<bool>,
+    nav: Option<NavDesc>,
+    sound: SceneSound,
+    accept: Vec<AcceptDesc>,
 }
-pub const HEAD: [&str; 9] = ["env", "sky", "weather", "camera", "fire", "script", "height", "preload", "remember"];
+pub const HEAD: [&str; 13] = [
+    "env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember", "nav", "sound",
+    "accept",
+];
 
 impl SceneDesc {
     /// Die Dateien einer Szene in der Reihenfolge, in der sie gelesen werden, Pfade im Ordner des Spiels
@@ -39,7 +46,8 @@ impl SceneDesc {
     }
     pub fn load(a: &Assets, name: &str) -> Result<Self> {
         let s = Self::read(a, name)?;
-        s.verify(name)?;
+        s.verify(a, name)?;
+        s.check_accept(name)?;
         s.check_zones(a, name)?;
         Ok(s)
     }
@@ -86,22 +94,28 @@ impl SceneDesc {
         }
         let h: Head = f.rest(t)?;
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
-        (self.sky, self.weather) = (h.sky, h.weather);
+        (self.sky, self.weather, self.mood, self.accept) = (h.sky, h.weather, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
-        self.remember = h.remember;
+        (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
         Ok(())
     }
-    fn verify(&self, name: &str) -> Result<()> {
+    fn verify(&self, a: &Assets, name: &str) -> Result<()> {
+        self.sound.check(&format!("scenes/{name}.toml"))?;
         if let Some(w) = &self.weather {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
+        self.nav.iter().try_for_each(|n| n.check(name))?;
         for (i, w) in self.water.iter().enumerate() {
-            ensure!(
-                w.path.len() >= 2 || (w.path.is_empty() && w.size[0] > 0.0 && w.size[1] > 0.0),
-                "scenes/{name}.toml: [[water]] no. {} needs either a path with at least \
-                 two points [x, y, z, width] or a size",
-                i + 1
-            );
+            if let Some(c) = w.complaint() {
+                bail!("scenes/{name}.toml: [[water]] no. {} {c}", i + 1);
+            }
+        }
+        let pics = if self.light.is_empty() { Default::default() } else { a.lamp_pictures() };
+        for (i, l) in self.light.iter().enumerate() {
+            l.check(&format!("scenes/{name}.toml: [[light]] no. {}", i + 1), false, &pics)?;
+        }
+        if let Some(w) = &self.weather {
+            w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
         let mut seen: BTreeMap<&str, String> = BTreeMap::new();
         for e in &self.entity {

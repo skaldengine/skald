@@ -1,6 +1,5 @@
 //! Laufendes Spiel samt Renderer. Grundlage für Fenster, Dev-Modus, Einzelbilder und Tests.
 mod detail;
-mod diff;
 mod img;
 mod marks;
 pub mod measure;
@@ -77,6 +76,8 @@ pub struct Engine {
     key: (u64, bool),
     /// Seitdem wartet das Spiel auf seine neue Szene
     waiting: Option<Instant>,
+    /// Zeitpunkt des letzten Einzelbilds, und welche Dinge da gerade in Bewegung waren
+    pub moving: (f32, std::collections::BTreeSet<u32>),
     pub applied: Applied,
     /// Im Fenster läuft das Laden nebenher weiter, sonst wartet der Schritt darauf
     pub gentle: bool,
@@ -138,9 +139,33 @@ impl Engine {
         size: [u32; 2],
         store: serde_json::Map<String, serde_json::Value>,
     ) -> Result<Self> {
-        let scene = world.scene_name.clone();
         let game = Game::with(&a, world, store)?;
-        Ok(Self {
+        Ok(Self::with(gpu, a, r, game, stock, base, size))
+    }
+    /// Kleine Engine für Vorschaubilder: nur diese eine Szene aus schon geöffneten Dateien
+    #[cfg(feature = "dev")]
+    pub fn studio(gpu: &Arc<Gpu>, root: &Path, mut a: Assets, scene: &str) -> Result<Loaded> {
+        let mut r = boot::renderer(gpu, root)?;
+        let models = a.needs(Some(scene))?.models;
+        a.load_infos(&models)?;
+        a.upload_tables(&mut r)?;
+        r.res.partial = true;
+        r.res.set_materials(&a.materials()?)?;
+        let mut stock = Stock::new(gpu, &a)?;
+        let base = a.needs(Some(scene))?;
+        stock.enter(base.clone(), Needs::default());
+        let world = Game::world(&a, scene)?;
+        Ok(Loaded { a, r, world, stock, base })
+    }
+    /// Die Szene ohne ihr Skript, für den Editor
+    #[cfg(feature = "dev")]
+    pub fn still(gpu: Arc<Gpu>, Loaded { a, r, world, stock, base }: Loaded, size: [u32; 2]) -> Result<Self> {
+        let game = Game::still(&a, world)?;
+        Ok(Self::with(gpu, a, r, game, stock, base, size))
+    }
+    fn with(gpu: Arc<Gpu>, a: Assets, r: Renderer, game: Game, stock: Stock, base: Needs, size: [u32; 2]) -> Self {
+        let scene = game.world.borrow().scene_name.clone();
+        Self {
             a,
             r,
             gpu,
@@ -159,7 +184,8 @@ impl Engine {
             gentle: false,
             fresh: false,
             snapping: None,
-        })
+            moving: Default::default(),
+        }
     }
     pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {
         let gpu = boot::gpu(None, validate, root)?;
@@ -187,9 +213,14 @@ impl Engine {
     }
     /// Spiel austauschen, z. B. nach dem Neuladen eines Skripts.
     pub fn replace(&mut self, g: Game) -> Result<()> {
+        self.exchange(g).map(drop)
+    }
+    /// Dasselbe, aber das bisherige Spiel bleibt am Leben
+    pub fn exchange(&mut self, g: Game) -> Result<Game> {
+        self.a.upload_luts(&mut self.r)?;
         // Zurückspulen und Neuladen ändert nicht, was dieser Rechner kann
         g.world.borrow_mut().desk.machine = self.a.desk.machine.clone();
-        self.game = g;
+        let old = std::mem::replace(&mut self.game, g);
         self.obey(false);
         self.waiting = None;
         self.slots.clear(&self.r);
@@ -203,7 +234,18 @@ impl Engine {
         if let Some(a) = &mut self.audio {
             a.silence(0.2);
         }
-        r
+        r.map(|_| old)
+    }
+    /// Die Szene braucht jetzt anderes: Fehlendes kommt nebenher
+    #[cfg(feature = "dev")]
+    pub fn restock(&mut self) -> Result<()> {
+        let need = self.a.needs(Some(&self.scene))?;
+        self.renew_needs(need);
+        Ok(())
+    }
+    /// Steht das Spiel, bis seine neue Szene geladen ist?
+    pub fn is_waiting(&self) -> bool {
+        self.waiting.is_some()
     }
     /// Neben dem Spiel laden statt davor: für das Fenster
     pub fn gently(&mut self) {
@@ -213,7 +255,7 @@ impl Engine {
     /// Andere Materialien benutzen und holen, was sie an Texturen brauchen.
     pub fn use_materials(&mut self, m: &[(String, MaterialDesc)]) -> Result<()> {
         for (n, d) in m {
-            for l in std::iter::once(&d.a).chain(&d.b).chain(&d.c) {
+            for l in d.every_layer() {
                 anyhow::ensure!(self.a.cook.has_set(&l.set), "Material '{n}': texture set '{}' does not exist", l.set);
             }
         }
@@ -232,6 +274,6 @@ impl Engine {
     }
     /// Zeit der Grafikkarte für das letzte Bild (ms)
     pub fn gpu_ms(&self) -> f32 {
-        measure::total(&self.timings())
+        self.gpu.busy_ms()
     }
 }

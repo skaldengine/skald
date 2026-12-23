@@ -4,8 +4,37 @@
 #include "material_pixel.slang"
 #include "noise.slang"
 
+/// Wo bewegtes Wasser stand, bleibt es nass und trocknet langsam: erst die Kuppen, zuletzt die Mulden. false: nicht im
+/// Fenster
+bool wet_swash(inout Work w, VOut v) {
+    float4 a = w.f->damp_area;
+    float2 u = (v.world.xz - a.xy) * a.z;
+    if (any(u < .004) || any(u > .996)) return false;
+    float4 d = T2[w.f->damp_map].SampleLevel(S_LINEAR, u, 0);
+    if (d.w < .02 || d.z < -50) return true;
+    float over = v.world.y - w.f->damp_area.w - d.z;
+    float rau = vnoise(v.place * 2.7) - .4;
+    // Wasser zieht ein Stück in den Stein hinauf
+    float wet = smoothstep(.10, -.02, over - rau * .16) * smoothstep(.0, .45, d.w - (w.s.height - .3) * .35 - rau * .2);
+    if (wet <= .01) return true;
+    float film = wet * smoothstep(.75, 1, d.w);
+    float3 dark = w.s.base * lerp(float3(1), float3(.36, .38, .41), wet * (w.sss > .3 ? .5 : 1));
+    w.s.base = dark;
+    w.s.rough = lerp(w.s.rough, lerp(.22 + .35 * w.s.rough * w.s.rough, .07, film), wet);
+    w.sparkle *= 1 - wet;
+    // Frisch überspült rinnt noch ein Film hinab
+    float hang = 1 - w.n.y;
+    if (film > .05 && w.dist < 40) {
+        float t = w.f->time;
+        float3 q = float3(v.place.x * 9, v.place.y * 2.2 + t * 1.6 * saturate(hang * 3), v.place.z * 9);
+        float e = vnoise(q), ex = vnoise(q + float3(.12, 0, 0)), ez = vnoise(q + float3(0, 0, .12));
+        w.s.n = normalize(lerp(w.s.n, w.n, film * .5) + float3(e - ex, 0, e - ez) * film * 1.1);
+    }
+    return true;
+}
 /// Nasser Saum über dem Wasserspiegel, darunter grünlicher Belag
 void wet_shore(inout Work w, VOut v) {
+    if (w.f->damp_map != NONE && wet_swash(w, v)) return;
     float over = v.world.y - water_at(w.f, v.world.xz) - (vnoise(v.place * 2.7) - .3) * w.f->water_area.w;
     float wet = smoothstep(w.f->water_area.w, 0, over) * (w.sss > .3 ? .4 : 1);
     if (wet > .01) {

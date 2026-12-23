@@ -7,13 +7,17 @@ pub const I_WIND: u32 = 4;
 /// Hat Material, das der Fragment-Shader ausschneidet / alles daran kann Löcher bekommen. Setzt der Renderer selbst
 pub(crate) const I_CUT: u32 = 8;
 pub(crate) const I_HOLES: u32 = 16;
+/// Leuchtet als Lampe, siehe `Shape::Mesh`: Sein Licht kommt nicht noch einmal über Abpraller
+pub const I_LAMP: u32 = 32;
 /// Zeile nur für Strahlen: ein weiterer Teil eines großen Netzes, oder eine Figur außerhalb des Bildes
-pub(crate) const I_UNSEEN: u32 = 32;
+pub(crate) const I_UNSEEN: u32 = 1 << 25;
 /// Mehr Dinge auf einmal zeichnet der Renderer nicht
 pub const MAX_INST: u32 = 32768;
 
 #[derive(Clone, Debug)]
 pub struct Instance {
+    /// Kennung des Dings in der Welt, 0 = keines
+    pub id: u32,
     pub mesh: u32,
     pub xform: Mat4,
     pub prev: Mat4,
@@ -34,12 +38,15 @@ pub struct Instance {
     /// Lange Körper ohne feste Haltung (Drachen, Schlangen): Punkte darauf. Der nächste zur Kamera bestimmt den
     /// Detailgrad
     pub body: Vec<Vec3>,
+    /// Lichtkanäle, ein Bit je Kanal: Nur Lampen mit einem gemeinsamen Kanal beleuchten es
+    pub channels: u8,
     /// Andere Materialien für dieses eine Ding: Name im Netz → Name in materials.toml
     pub paint: Option<Arc<BTreeMap<String, String>>>,
 }
 impl Instance {
     pub fn new(mesh: u32, xform: Mat4) -> Self {
         Self {
+            id: 0,
             mesh,
             xform,
             prev: xform,
@@ -55,6 +62,7 @@ impl Instance {
             rt: true,
             origin: None,
             body: vec![],
+            channels: 1,
             paint: None,
         }
     }

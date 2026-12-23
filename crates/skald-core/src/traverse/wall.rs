@@ -62,7 +62,7 @@ impl Wall {
         let pull = if limbs.busy().0 > 0 { 0.72 } else { 1.15 };
         let to = (r * want.x + u * want.y * if want.y < 0.0 { 1.0 } else { 0.92 }) * PACE * pull * s;
         self.go = to;
-        self.v += (to * limbs.brake(to, me) - self.v) * damp(9.0, dt);
+        self.v += (to * limbs.brake(4, to, me) - self.v) * damp(9.0, dt);
         let mut next = self.advance(limbs, cx).map(|l| {
             let up = cx.shelf(me, &l).room.map(|room| cx.mantle(me, &l, room, "climb_up"));
             up.filter(|w| w.clear(cx, 0.3)).map_or(Go::Hang(l), |w| Go::Way(Box::new(w)))
@@ -157,7 +157,7 @@ impl Wall {
             let off = (l.goal().at - self.rest(k, s)).length();
             let back = (l.goal().at - self.rest(k, s)).dot(self.go) < 0.0;
             let due = l.goal().w < 0.5 || off > 0.40 * s || (off > if speed > 0.1 { 0.15 } else { 0.27 } * s && back);
-            if !due || !limbs.may(k) {
+            if !(due || back && limbs.long(k, me)) || !limbs.may(k) {
                 continue;
             }
             let time = (0.34 - 0.10 * speed).max(0.2);

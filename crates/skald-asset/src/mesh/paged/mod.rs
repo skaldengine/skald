@@ -5,11 +5,13 @@ mod build;
 mod groups;
 mod quant;
 mod seams;
+mod surface;
 mod table;
 mod tree;
 
 pub use blob::{Blob, FINEST, HERE, PageCluster, cluster_size};
 pub use quant::{Corner, Grid, uv_range};
+pub use surface::Face;
 pub use table::{Block, PageInfo, PartInfo};
 pub use tree::{LEAF, Node};
 
@@ -18,7 +20,6 @@ use super::{
     rays::{RayLevel, RayPart, rays},
 };
 use anyhow::{Context, Result};
-use glam::Vec3;
 use rayon::prelude::*;
 use std::{
     collections::BTreeMap,
@@ -134,33 +135,5 @@ impl Model {
         let p = &self.parts[n];
         let b = skald_files::read_range(&self.path, self.start + p.at, p.len as usize)?;
         RayPart::decode(&b, p.uv, p.min.into(), p.max.into(), p.holes != 0)
-    }
-    /// Dreiecke der Oberfläche, für Festkörper und Bewuchs
-    pub fn surface(&self) -> Result<Vec<[Vec3; 3]>> {
-        if !self.figure.vertices.is_empty() {
-            let (v, t) = (&self.figure.vertices, &self.figure.rt_indices);
-            return Ok(t.chunks_exact(3).map(|t| [0, 1, 2].map(|k| v[t[k] as usize].pos.into())).collect());
-        }
-        let Some(l) = self.levels.iter().find(|l| l.tris as usize <= self.solid()).or(self.levels.last()) else {
-            return Ok(vec![]);
-        };
-        let parts: Vec<RayPart> =
-            (l.first..l.first + l.count).into_par_iter().map(|p| self.part(p as usize)).collect::<Result<_>>()?;
-        let one = |p: RayPart| {
-            let at = p.places(&self.grid);
-            p.tris.iter().map(|t| t.v.map(|i| at[i as usize])).collect::<Vec<_>>()
-        };
-        Ok(parts.into_iter().flat_map(one).collect())
-    }
-    /// So viele Dreiecke darf ein Festkörper haben
-    fn solid(&self) -> usize {
-        let (r, total) = (self.info.radius, self.info.source_tris);
-        if r > 150.0 {
-            (total / 2).clamp(2_000, 1_600_000)
-        } else if r > 9.0 {
-            (total / 2).clamp(2_000, 900_000)
-        } else {
-            (total / 4).clamp(14_000, 160_000)
-        }
     }
 }

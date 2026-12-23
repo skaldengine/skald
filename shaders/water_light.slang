@@ -45,6 +45,24 @@ float caustics(Frame* f, Spot s, float3 at, float deep, float2 uv, float waves) 
     float anteil = hell * lum(f->sun_color) * .32 / (hell * lum(f->sun_color) * .32 + lum(f->ambient) + 1e-4);
     return lerp(1, fk, anteil * smoothstep(.02, .25, deep) * exp(-deep * .25));
 }
+/// Dasselbe für bewegtes Wasser, aus der wirklichen Oberfläche: Jeder Strahl landet am Grund verschoben. Wie sehr sich
+/// die Flächen dabei stauchen, ist die Helligkeit. h: Neigung aller Wellen an einer Stelle
+float2 bend(Spot s, float2 p, float px, float waves) {
+    float2 g = waves_at(p, px, waves).slope + ring_slope(p) * 1.5;
+    return s.fine ? g + level_slope(p) : g;
+}
+float caustics_live(Frame* f, Spot s, float3 at, float deep, float2 uv, float waves) {
+    float2 p = at.xz + f->sun_dir.xz / max(f->sun_dir.y, .2) * deep * .75;
+    // Die Sonne ist keine Punktquelle: Je tiefer, desto weicher
+    float e = max(max(s.pxm, .012), deep * .010), k = min(deep, 5) * .25;
+    waves = max(waves, .35) * 1.3;
+    float2 xx = (bend(s, p + float2(e, 0), e, waves) - bend(s, p - float2(e, 0), e, waves)) / (2 * e);
+    float2 zz = (bend(s, p + float2(0, e), e, waves) - bend(s, p - float2(0, e), e, waves)) / (2 * e);
+    float j = (1 - k * xx.x) * (1 - k * zz.y) - k * k * xx.y * zz.x;
+    float hell = clamp(1 / max(abs(j), .12), .35, 6);
+    float sun = T2[pc.s->sun].SampleLevel(S_LINEAR, uv, 0).x * lum(f->sun_color) * .32;
+    return lerp(1, hell, sun / (sun + lum(f->ambient) + 1e-4) * smoothstep(.01, .2, deep) * exp(-deep * .16));
+}
 /// Brechung: das Bild dahinter, verschoben, vom Nebel davor befreit und vom Lichtnetz überzogen
 Below refraction(Frame* f, Spot s, float3 n, float waves) {
     float3 rn = normalize(mul((float3x3)f->view, n - s.n));
@@ -61,9 +79,12 @@ Below refraction(Frame* f, Spot s, float3 n, float waves) {
     b.deep = max(s.p.y - rp.y, 0);
     b.c = T2[pc.s->hdr_in].SampleLevel(S_LINEAR, ru, 0).rgb;
     float bvz = rz > 0 ? f->near / rz : f->fog_far;
+    // Hinter einem Vorhang aus Wasser steht wieder Luft: Nur der Nebel davor kommt später noch einmal dazu
+    if (s.steep > .5) bvz = min(bvz, f->near / s.z);
     float4 fb = T3[pc.s->fog].SampleLevel(S_LINEAR, float3(ru, pow(saturate(bvz / f->fog_far), 1 / 2.2)), 0);
     b.c = max(b.c - fb.rgb, 0) / max(fb.a, .05);
-    if (rz > 0 && b.deep > .02 && s.steep < .4) b.c *= caustics(f, s, rp, b.deep, ru, waves);
+    if (rz > 0 && b.deep > .02 && s.steep < .4)
+        b.c *= s.live ? caustics_live(f, s, rp, b.deep, ru, waves) : caustics(f, s, rp, b.deep, ru, waves);
     return b;
 }
 
@@ -89,6 +110,9 @@ float3 mirror(Frame* f, Spot s, float3 o, float3 n, float waves, bool back, inou
     float3 q = reflect(s.d, normalize(n + (bl.y - .5) * float3(a, 0, 0) + (bl.x - .5) * float3(0, 0, a)));
     if (!back && q.y < .01 && s.steep < .4) q = normalize(float3(q.x, .01 + abs(q.y) * .2, q.z));
     Hit h = trace(f, o, q, float4(50, 100, 160, 240)[f->water - 1], .004 + a * .2);
+    float3 shine;
+    Light lamp;
+    if (f->lamps->shown_n > 0 && lamp_seen(f, o, q, h.t, shine, lamp)) return limit(shine, f, 40);
     float3 c = h.sky ? sky_full(f, q, false) : limit(shade(f, h, q, r), f, 40);
     if (!h.sky) {
         float k = 1 - exp(-max(h.t - 8, 0) * f->fog_density * .5);
@@ -107,5 +131,5 @@ float3 light_on_foam(Frame* f, Spot s, Foam m, float3 n, float3 sun, inout uint 
     float3 ld, e;
     float di;
     if (pick_light(f, s.p, n, r, l, ld, di, e, bl)) licht += e / PI * .8;
-    return float3(.70, .77, .79) * licht;
+    return (s.live ? float3(.84, .88, .89) : float3(.70, .77, .79)) * licht;
 }

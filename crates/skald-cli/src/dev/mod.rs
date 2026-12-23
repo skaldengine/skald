@@ -15,6 +15,7 @@ pub use link::{ask, ensure};
 use crate::{
     commands,
     engine::{Eye, Img},
+    see::space::Shelf,
     session::Session,
 };
 use anyhow::Result;
@@ -30,7 +31,7 @@ use std::{
 };
 
 pub struct Dev {
-    root: PathBuf,
+    pub root: PathBuf,
     /// Ausgaben: Bilder, Berichte
     pub dir: PathBuf,
     /// Ansicht für Bilder und Vergleiche. Leer = Spielkamera
@@ -39,6 +40,14 @@ pub struct Dev {
     /// Bericht zur letzten Änderung
     pub last: Option<Value>,
     pub quit: bool,
+    /// Im Editor: Änderungen ohne Bilder davor und danach einspielen, er zeigt sie ohnehin sofort
+    pub light: bool,
+    /// Im Editor steht beim Bearbeiten eine Welt ohne Skript
+    pub still: bool,
+    /// Geänderte Dateien, für den Editor
+    pub changed: Vec<PathBuf>,
+    /// Oberflächen der Modelle für `describe` und `inspect`
+    pub shelf: Shelf,
     id: u64,
     files: Files,
     kitchen: Kitchen,
@@ -60,6 +69,10 @@ impl Dev {
             mats: vec![],
             last: None,
             quit: false,
+            light: false,
+            still: false,
+            changed: vec![],
+            shelf: Shelf::default(),
             id: 0,
             files: Files::watch(root, game)?,
             kitchen: Kitchen::new(),

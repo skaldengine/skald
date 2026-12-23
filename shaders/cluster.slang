@@ -22,6 +22,14 @@ struct Point {
     uint fixed; // Naht: ein Relief hebt die Ecke nicht an
 };
 
+/// Hinter so vielen Clustern stehen in ihrer Liste die Teile von Reliefs. Gegenstück: `CLUSTERS` in frame/sieve.rs
+static const uint CLUSTERS = 1 << 20;
+/// Zeile des Dings, das im Bild der Dreiecke an einem Punkt mit der Nummer n > 0 steht
+uint thing_at(uint2* visible, uint n) {
+    uint k = (n - 1) >> 7, x = visible[k].x;
+    return k < CLUSTERS ? x : x & 0x1fffff;
+}
+
 uint* page_at(Frame* f, uint slot) { return f->pages->chunks[slot >> 9] + (slot & 511) * 32768; }
 
 Slab slab(Frame* f, Mesh* m, uint id) {
@@ -42,14 +50,15 @@ float3 corner_pos(Mesh* m, uint2 p) {
     int3 q = int3(p.x & 0x1fffff, (p.x >> 21 | p.y << 11) & 0x1fffff, p.y >> 10 & 0x1fffff);
     return float3(q + m->grid_min) * m->grid;
 }
-/// Ecke k ab d, Wort für Wort: Ein Zeiger auf Corner bringt den Compiler des Intel-Treibers zum Absturz
-Corner corner_at(uint* d, uint k) {
-    d = d + k * 5;
+/// Ecke k in Worten ab d[at]. Der Treiber von Intel verträgt weder einen Zeiger auf Corner noch einen
+/// weitergerückten, durch den mehrmals gelesen wird. Deshalb rückt hier und unten die Nummer weiter, nicht der Zeiger
+Corner corner_at(uint* d, uint at, uint k) {
+    at += k * 5;
     Corner c;
-    c.pos = uint2(d[0], d[1]);
-    c.frame = d[2];
-    c.uv = d[3];
-    c.color = d[4];
+    c.pos = uint2(d[at], d[at + 1]);
+    c.frame = d[at + 2];
+    c.uv = d[at + 3];
+    c.color = d[at + 4];
     return c;
 }
 float2 corner_uv(float4 range, uint uv) { return range.xy + float2(uv & 0xffff, uv >> 16) * range.zw; }
@@ -60,13 +69,13 @@ float3 slab_pos(Mesh* m, Slab s, uint k, out uint color) {
         color = v->color;
         return v->pos;
     }
-    Corner c = corner_at(s.data + s.c->vert_off, k);
+    Corner c = corner_at(s.data, s.c->vert_off, k);
     color = c.color;
     return corner_pos(m, c.pos);
 }
 float2 slab_uv(Mesh* m, Slab s, uint k) {
     if (m->verts != nullptr) return m->verts[figure_vertex(m, s.c, k)].uv;
-    return corner_uv(s.c->uv, corner_at(s.data + s.c->vert_off, k).uv);
+    return corner_uv(s.c->uv, corner_at(s.data, s.c->vert_off, k).uv);
 }
 /// Drei Nummern im Cluster
 uint3 slab_tri(Mesh* m, Slab s, uint t) {
@@ -74,10 +83,9 @@ uint3 slab_tri(Mesh* m, Slab s, uint t) {
     if (m->verts != nullptr)
         w = m->ctris[s.c->tri_off + t];
     else {
-        uint* d = s.data + s.c->tri_off + (t * 3 >> 2);
-        uint r = (t * 3 & 3) * 8;
-        w = d[0] >> r;
-        if (r > 8) w |= d[1] << (32 - r);
+        uint at = s.c->tri_off + (t * 3 >> 2), r = (t * 3 & 3) * 8;
+        w = s.data[at] >> r;
+        if (r > 8) w |= s.data[at + 1] << (32 - r);
     }
     return uint3(w, w >> 8, w >> 16) & 255;
 }
@@ -110,12 +118,14 @@ Point unpack(Vertex v) {
 }
 Point slab_point(Mesh* m, Slab s, uint k) {
     if (m->verts != nullptr) return unpack(m->verts[figure_vertex(m, s.c, k)]);
-    return unpack(m, corner_at(s.data + s.c->vert_off, k), s.c->uv);
+    return unpack(m, corner_at(s.data, s.c->vert_off, k), s.c->uv);
 }
 
-/// Kopf eines Strahlenteils: Bereich der UV, Zahl der Ecken und Dreiecke, zwei leer. Gegenstück: `RayPartGpu`
+/// Kopf eines Strahlenteils: Bereich der UV, Zahl der Ecken und Dreiecke, Fehler, eins leer. Gegenstück: `RayPartGpu`
 static const uint RAY_HEAD = 8;
 float4 ray_range(uint* r) { return asfloat(uint4(r[0], r[1], r[2], r[3])); }
+/// So weit liegt das Strahlennetz eines Geländes unter ihm
+float ray_error(Instance* i) { return i->rays == nullptr ? 0 : asfloat(i->rays[6]); }
 /// Dreieck, das ein Strahl getroffen hat: Nummern seiner Ecken und sein Material im Netz
 uint4 ray_tri(Instance* i, Mesh* m, uint prim) {
     if (i->rays == nullptr) {
@@ -123,14 +133,15 @@ uint4 ray_tri(Instance* i, Mesh* m, uint prim) {
         return uint4(m->rt_idx[k * 3], m->rt_idx[k * 3 + 1], m->rt_idx[k * 3 + 2], m->rt_mat[k]);
     }
     // Vier Zahlen zu 16 Bit, als Worte gelesen: siehe `corner_at`
-    uint* w = i->rays + RAY_HEAD + i->rays[4] * 5 + prim * 2;
-    return uint4(w[0] & 0xffff, w[0] >> 16, w[1] & 0xffff, w[1] >> 16);
+    uint* r = i->rays;
+    uint at = RAY_HEAD + r[4] * 5 + prim * 2, a = r[at], b = r[at + 1];
+    return uint4(a & 0xffff, a >> 16, b & 0xffff, b >> 16);
 }
 Point ray_point(Instance* i, Mesh* m, uint k) {
     if (i->rays == nullptr) return unpack(m->verts[k]);
-    return unpack(m, corner_at(i->rays + RAY_HEAD, k), ray_range(i->rays));
+    return unpack(m, corner_at(i->rays, RAY_HEAD, k), ray_range(i->rays));
 }
 float2 ray_uv(Instance* i, Mesh* m, uint k) {
     if (i->rays == nullptr) return m->verts[k].uv;
-    return corner_uv(ray_range(i->rays), corner_at(i->rays + RAY_HEAD, k).uv);
+    return corner_uv(ray_range(i->rays), corner_at(i->rays, RAY_HEAD, k).uv);
 }

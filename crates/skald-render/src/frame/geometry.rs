@@ -85,6 +85,15 @@ impl Geometry {
         })
     }
 
+    /// Liste der Cluster, auf die das Bild der Dreiecke zeigt: Ding und Cluster, dahinter die Teile von Reliefs
+    pub fn clusters(&self) -> &Buffer {
+        &self.sieve.visible
+    }
+    /// Ihre Adresse
+    pub fn visible(&self) -> u64 {
+        self.sieve.visible.addr
+    }
+
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx, j: &Task, n: u64) {
         let (pl, t, hz, s) = (x.pl, x.t, &x.t.hzb, &self.sieve);
         let base = GeoPush {

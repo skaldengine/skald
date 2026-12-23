@@ -24,7 +24,7 @@ impl Session {
         self.e.r.quality = Quality::default();
         let t = measure::measure(&mut self.e, &Eye::default(), 6);
         self.e.r.quality = q;
-        let (ms, vram) = (measure::total(&t?), self.e.gpu.memory().1 as f32 / 1e6);
+        let (ms, vram) = (t?.total, self.e.gpu.memory().1 as f32 / 1e6);
         let budget = 1000.0 / self.goal();
         let p = choose(ms, budget, vram);
         log::info!("Measured {ms:.1} ms at {}×{} on {}: quality {p}", size[0], size[1], self.e.gpu.limits.name);

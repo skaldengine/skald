@@ -3,6 +3,7 @@
 #pragma once
 #include "cloud_shade.slang"
 #include "common.slang"
+#include "lamp_seen.slang"
 #include "lights.slang"
 #include "math.slang"
 #include "noise.slang"
@@ -18,16 +19,22 @@ struct Hit {
     float3 pos, n, albedo, emissive;
     float rough, metal, t;
     bool sky;
+    bool lamp; // gehört zu einer Lampe, siehe I_LAMP
+    uint channels;
 };
+/// Der Strahl hat nichts getroffen
+Hit nothing(float tmax) {
+    Hit h = {};
+    h.sky = true;
+    h.t = tmax;
+    return h;
+}
 /// Zweite und dritte Lage: ihre Farbe in 16 × 16 Punkten
 float3 blurred(Layer l, float2 uv) {
     let level = tex_level(l.base, 16);
     return T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, uv * l.tile, level).rgb * l.tint.rgb;
 }
 Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
-    Hit h = {};
-    h.sky = true;
-    h.t = tmax;
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc r;
     r.Origin = o;
@@ -36,15 +43,19 @@ Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
     r.TMax = tmax;
     q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 0x3, r);
     WALK(q, f)
-    if (q.CommittedStatus() == COMMITTED_NOTHING) return h;
-    h.sky = false;
-    h.t = q.CommittedRayT();
+    if (q.CommittedStatus() == COMMITTED_NOTHING) return nothing(tmax);
+    return hit_at(f, q.CommittedInstanceID(), q.CommittedPrimitiveIndex(), q.CommittedTriangleBarycentrics(), o, d,
+        q.CommittedRayT(), cone);
+}
+/// Was an einem getroffenen Dreieck ist
+Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float t, float cone) {
+    Hit h = {};
+    h.t = t;
     h.pos = o + d * h.t;
-    Instance* i = f->instances + q.CommittedInstanceID();
+    Instance* i = f->instances + inst;
     Mesh* m = f->meshes + i->mesh;
-    float2 bc = q.CommittedTriangleBarycentrics();
     float3 w = float3(1 - bc.x - bc.y, bc);
-    uint4 ix = ray_tri(i, m, q.CommittedPrimitiveIndex());
+    uint4 ix = ray_tri(i, m, prim);
     Point a = ray_point(i, m, ix.x), b = ray_point(i, m, ix.y), c = ray_point(i, m, ix.z);
     float3 n = i->skinned != nullptr ? unpack_n(i->skinned[ix.x].normal) * w.x + unpack_n(i->skinned[ix.y].normal) * w.y
             + unpack_n(i->skinned[ix.z].normal) * w.z
@@ -63,6 +74,8 @@ Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
                                          : lp.xy;
     float lod = clamp(log2(max(h.t * cone * mt.a.tile * tex_size(mt.a.base), 1)), 0, 9);
     h.albedo = T2[NonUniformResourceIndex(mt.a.base)].SampleLevel(S_REPEAT, uv * mt.a.tile, lod).rgb * mt.a.tint.rgb;
+    h.lamp = (i->flags & I_LAMP) != 0;
+    h.channels = i->channels;
     h.rough = mt.mean_rough;
     h.metal = mt.mean_metal;
     if ((mt.flags & M_LAYER_B) != 0)
@@ -80,18 +93,22 @@ Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
 }
 
 /// Farbe eines getroffenen Punkts. Nutzt wenn möglich das letzte Bild, das enthält bereits alle weiteren Abpraller.
-float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
+/// own: Anteil, zu dem das Leuchten von Lampen zählt. 0, wenn ihr Licht schon direkt gerechnet ist
+float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1) {
     FRESH = false;
     if (h.sky) return sky_map(f, d, 1);
     float3 o = h.pos + h.n * (.004 + h.t * .001);
-    if (f->reset == 0) {
+    if (f->reset == 0 && !(h.lamp && own < 1)) {
         float4 q = mul(f->vp_prev, float4(h.pos, 1));
         if (q.w > f->near) {
             float2 uv = q.xy / q.w * .5 + .5;
             if (all(uv > .01) && all(uv < .99)) {
                 float z = T2[PREV_DEPTH].SampleLevel(S_POINT, uv, 0).x;
-                if (abs(f->near / max(z, 1e-7) - q.w) < q.w * .015 + .01)
-                    return T2[PREV_HDR].SampleLevel(S_LINEAR, uv, 0).rgb;
+                if (abs(f->near / max(z, 1e-7) - q.w) < q.w * .015 + .01) {
+                    // Deckkraft 0: Davor leuchtet eine Lampe, die nicht im Tiefenbild steht
+                    float4 last = T2[PREV_HDR].SampleLevel(S_LINEAR, uv, 0);
+                    if (last.a > .9) return last.rgb;
+                }
             }
         }
     }
@@ -102,13 +119,24 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
     Light l;
     float3 ld, e;
     float di;
-    if (pick_light(f, h.pos, h.n, s, l, ld, di, e, float2(rnd(s), rnd(s)))
-        && (f->hit_shadows == 0 || !shadowed(f, o, ld, .0005, di - max(.03, l.radius * 1.2), 1)))
+    if (pick_light(f, h.pos, h.n, s, l, ld, di, e, float2(rnd(s), rnd(s)), h.channels)
+        && (f->hit_shadows == 0 || !shadowed(f, o, ld, .0005, free_way(l, di), 1)))
         c += e / PI;
     // Rest: Himmelslicht von oben, etwas vom Schnee zurückgeworfen
     c += lerp(f->ambient * .30, f->ambient, h.n.y * .5 + .5) * .6;
-    return c * lerp(h.albedo, h.albedo * .6, h.metal) + h.emissive;
+    return c * lerp(h.albedo, h.albedo * .6, h.metal) + h.emissive * (h.lamp ? own : 1);
 }
+
+#ifdef RAYS_PIPELINE
+#include "rays_pipe.slang"
+#else
+/// Ein Strahl und das Licht, das er zurückbringt. t: wie weit er kam. Mit eigener Strahlen-Pipeline: rays_pipe.slang
+float3 bounce(Frame* f, float3 o, float3 d, float tmax, float cone, inout uint s, out float t) {
+    Hit h = trace(f, o, d, tmax, cone);
+    t = h.t;
+    return shade(f, h, d, s);
+}
+#endif
 
 float3 limit(float3 c, Frame* f, float k) {
     float m = k / f->exposure, l = lum(c);
