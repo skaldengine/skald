@@ -49,8 +49,8 @@ local function share()
         return
     end
     -- Ein gemeinsames Bild zeigt alle
-    if o.split or n == 0 or not M.list[1].player or M.list[1].player.place then return end
-    local first = M.list[1].player
+    local first = n > 0 and M.list[1].player
+    if o.split or not first or first.place or not first.view then return end
     if first.view.owner ~= first then first.view.owner = first end
     first.view.target = if #all > 1 then all else all[1]
     for i = 2, n do
