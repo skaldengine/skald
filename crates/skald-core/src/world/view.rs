@@ -5,7 +5,7 @@ use crate::scene::MistDesc;
 use glam::Vec3;
 use skald_render::{Camera, MistGpu, Room, Tread, View};
 use skald_work::part;
-use std::collections::HashMap;
+use std::{collections::HashMap, iter::once};
 
 impl World {
     /// Bild beschreiben. `slot` liefert zu Figuren die Nummer ihres verformbaren Netzes.
@@ -38,7 +38,9 @@ impl World {
             fires,
             effects: {
                 part!("particles");
-                self.fx.view(cam.pos, 1.0 - self.desk.fewer[1], self.wind())
+                // Alle Kameras eines geteilten Bildschirms sehen dieselben Teilchen
+                let cams: Vec<Vec3> = once(cam.pos).chain(self.panes.more.iter().map(|m| m.0.pos)).collect();
+                self.fx.view(&cams, 1.0 - self.desk.fewer[1], self.wind())
             },
             volumes: self.fx.volumes(cam.pos),
             ribbons,

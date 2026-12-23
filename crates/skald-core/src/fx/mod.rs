@@ -127,9 +127,10 @@ impl Fx {
     pub fn count(&self) -> usize {
         self.stock.count()
     }
-    /// Was die Karte über Teilchen wissen muss. `share`: so viel von dem, was in Massen fliegt
-    pub fn view(&self, cam: Vec3, share: f32, wind: Vec3) -> EffectsView {
-        self.stock.view(cam, share, wind)
+    /// Was die Karte über Teilchen wissen muss. Fern von allen `cams` entsteht keines, `share`: so viel von dem, was in
+    /// Massen fliegt
+    pub fn view(&self, cams: &[Vec3], share: f32, wind: Vec3) -> EffectsView {
+        self.stock.view(cams, share, wind)
     }
     /// Alles, was in einer 2D-Szene fliegt: Stoß, Art und Sekunden seit der Entstehung
     pub fn flying(&self) -> impl Iterator<Item = (&EffectBatch, &EffectKind, f32)> {
