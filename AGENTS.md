@@ -32,9 +32,11 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | put something somewhere | `skald place lantern --beside altar:left --facing altar`, then `--apply 1` |
 | find an example of a feature | `skald recipe`, `skald recipe water` |
 | see a movement | `skald strip --auto --code "…" --at held`, or `skald strip 0.1,0.2,0.3 --code "world:find('held'):play('hieb1')" --at held` |
+| edit a scene from the command line | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |
 | go back | `skald rewind 3`, `skald restart` |
 | let time pass | `skald step --seconds 2` |
+| change what the player can set | `skald settings graphics.preset low`, `skald settings picture` |
 | read state | `skald state`, `skald query boss`, `skald eval "return store"` |
 | find what costs time | `skald perf` |
 | bring in a model | `skald --game mygame import chair.glb` |
@@ -62,11 +64,13 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 
 | Path | |
 |---|---|
-| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml` |
+| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `settings.toml`, `input.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
-| `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature` |
+| `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `menu`, `glyphs` |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |
+| `crates/skald-core/src/settings/` | Options of the player (`options/*.toml`), key bindings, `settings.toml`. What a quality means is in `skald-render/src/quality/` |
 | `crates/skald-core/src/scene/` | All scene keys and their defaults, one file per topic. `[env]` and `[[water]]` are in `skald-render` |
+| `crates/skald-edit/` | Editing scene and other TOML files without losing comments. `src/lib.rs` explains it |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. |
 | `crates/skald-cli/src/commands/` | All live commands, one file each, listed in `mod.rs` |
 | `crates/skald-cli/template/`, `src/new/`, `src/import/` | `skald new` and `skald import` |
@@ -81,6 +85,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 - Numbers belong in TOML, logic in scripts. Unknown TOML keys are errors.
 - Randomness and time come from the engine (`rand`, `time.now`, `wait`), so that recordings stay valid.
 - `scripts/<scene>.luau` belongs to the scene of the same name and has to exist.
+- A long scene is spread over `scenes/<name>/*.toml`. Anything that stands around three times or more goes into rows of a `[[place]]`, a group that appears more than once into `prefabs/`.
 - Models, textures and sounds are looked up in the game folder first, then in `cache/art`.
 - When you add a key, function or command, update `docs/en/`. A new page also has to be added to `DOCS` in `crates/skald-cli/src/tools/docs.rs` and to `scripts/site.py`.
 - Messages say what is wrong and how to fix it, in one plain English sentence.

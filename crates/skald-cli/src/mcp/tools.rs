@@ -20,6 +20,7 @@ pub fn list() -> Vec<Value> {
         "Let the bots in bots/ play the game without a picture.",
         json!({"bot": {"type": "string", "description": "Only this bot"}}),
     ));
+    v.push(scene());
     let pages = tools::DOCS.iter().map(|d| d.0).collect::<Vec<_>>().join(", ");
     let topic = format!("{pages}, commands. Any other text is searched for");
     v.push(tool(
@@ -36,6 +37,36 @@ pub fn list() -> Vec<Value> {
 }
 fn tool(name: &str, help: &str, args: Value) -> Value {
     json!({"name": name, "description": help, "inputSchema": {"type": "object", "properties": args}})
+}
+/// `skald scene`, alle Unterbefehle in einem Werkzeug
+fn scene() -> Value {
+    let text = |t: &str| json!({"type": "string", "description": t});
+    let all = ["list", "get", "set", "add", "move", "delete", "copy", "prefab", "unpack", "split", "format"];
+    let mut t = tool(
+        "scene",
+        "Edit the text files of a scene thing by thing and keep comments, order and formatting. list without a thing \
+         shows the files. get and set work with keys like pos or light.power. A running dev mode reloads the result.",
+        json!({
+            "do": {"type": "string", "enum": all},
+            "scene": text("Default: the start scene"),
+            "thing": text("Name, file.toml:line, tag:x, model:x, kind:light, group:x, file:x, prefab:x, *, or several \
+                           with commas. Also: env, camera, top"),
+            "key": text("For get and set: pos, light.power, path.0"),
+            "value": {"description": "For set. null removes the key"},
+            "kind": text("For add: entity, place, prefab, scatter, light, water, mist, zone"),
+            "values": {"type": "object", "description": "For add: the table of the new thing"},
+            "rows": text("For add place: one row per line, x y z yaw pitch roll scale"),
+            "file": text("For add and move: file in the folder of the scene, created if missing"),
+            "after": text("For add and move: behind this thing"),
+            "group": text("For move: folder in the scene tree"),
+            "name": text("For prefab: name of the new file in prefabs/"),
+            "max": {"type": "integer", "description": "For split: longest file in lines"},
+            "limit": {"type": "integer", "description": "For list"},
+            "dry": {"type": "boolean", "description": "Only say what would change"},
+        }),
+    );
+    t["inputSchema"]["required"] = json!(["do"]);
+    t
 }
 /// Ein Live-Befehl. Anders als bei den übrigen Werkzeugen stehen Pflichtangaben und das Verbot unbekannter dabei.
 fn live(c: &Command) -> Value {
@@ -63,10 +94,16 @@ pub fn call(root: &Path, game: &str, name: &str, args: Map<String, Value>) -> Va
     let r = match name {
         "docs" => tools::docs(text("topic")).map(Value::String),
         "recipe" => tools::recipe::recipe(root, text("topic")).map(Value::String),
-        "check" => tools::check(root, game)
-            .map(|e| if e.is_empty() { json!("Everything is fine") } else { json!(e.join("\n")) }),
+        "check" => tools::check(root, game).and_then(|mut e| {
+            if e.is_empty() {
+                e.push("Everything is fine".into());
+            }
+            e.extend(tools::long_files(root, game)?);
+            Ok(json!(e.join("\n")))
+        }),
         "test" => tools::test(root, game, text("bot"))
             .map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
+        "scene" => tools::scene::call(root, game, args),
         _ => dev::ensure(root, game).and_then(|_| dev::ask(root, name, args)),
     };
     match r {

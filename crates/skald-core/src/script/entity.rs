@@ -101,6 +101,7 @@ impl UserData for Ent {
         value(f, "visible", |e| e.visible, |e, v| e.visible = v);
         value(f, "glow", |e| e.glow, |e, v| e.glow = v);
         value(f, "snow", |e| e.snow, |e, v| e.snow = v);
+        value(f, "wet", |e| e.wet, |e, v| e.wet = v);
         value(f, "dissolve", |e| e.dissolve, |e, v| e.dissolve = v);
         value(f, "tint", |e| e.tint, |e, v| e.tint = v);
         value(f, "yaw", yaw, set_yaw);
@@ -108,6 +109,7 @@ impl UserData for Ent {
         value(f, "fire", fire, |e, v| e.fire.get_or_insert_with(Default::default).power = v);
         value(f, "fire_tint", tint, |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
         character::fields(f);
+        super::motion::fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_meta_method("__tostring", |lua, t, ()| {
@@ -136,6 +138,7 @@ impl UserData for Ent {
         });
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
         character::methods(m);
+        super::motion::methods(m);
     }
 }
 /// Etwas am Ding ändern. Gibt es das Ding nicht mehr, passiert nichts.

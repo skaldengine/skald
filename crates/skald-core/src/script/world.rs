@@ -5,9 +5,10 @@ use super::{
     entity::handle,
     env::EnvU,
     error::{bad, err},
+    weather::{SkyU, WeatherU},
 };
 use crate::{
-    scene::EntityDesc,
+    scene::{EntityDesc, PrefabDesc},
     world::{Goto, Seam},
 };
 use glam::Vec3;
@@ -34,6 +35,8 @@ fn nothing() -> serde_json::Value {
 impl UserData for WorldU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("env", |lua, _| lua.create_userdata(EnvU));
+        f.add_field_method_get("weather", |lua, _| lua.create_userdata(WeatherU));
+        f.add_field_method_get("sky", |lua, _| lua.create_userdata(SkyU));
         f.add_field_method_get("arrival", |lua, _| {
             with(lua, |w| w.arrival.as_ref().map_or(Ok(Value::Nil), |v| lua.to_value(v)))?
         });
@@ -84,6 +87,10 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
         ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
     m.add_method("spawn", |lua, _, t: Table| {
+        if t.contains_key("prefab")? {
+            let d: PrefabDesc = lua.from_value(Value::Table(t))?;
+            return handle(lua, attempt(lua, |w| w.spawn_prefab(&d).map_err(err))?);
+        }
         let d: EntityDesc = lua.from_value(Value::Table(t))?;
         handle(lua, attempt(lua, |w| w.spawn(&d).map_err(err))?)
     });

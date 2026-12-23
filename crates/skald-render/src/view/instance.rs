@@ -20,6 +20,8 @@ pub struct Instance {
     pub skinned: Option<u32>,
     pub flags: u32,
     pub snow: f32,
+    /// So nass ist eine Figur, 0 bis 1. Alles andere wird nass, wo es regnet
+    pub wet: f32,
     pub glow: f32,
     pub variation: f32,
     pub tint: [f32; 4],
@@ -45,6 +47,7 @@ impl Instance {
             skinned: None,
             flags: 0,
             snow: 0.0,
+            wet: 0.0,
             glow: 1.0,
             variation: 0.5,
             tint: [1.0, 1.0, 1.0, 0.0],

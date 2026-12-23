@@ -2,6 +2,7 @@
 mod frame;
 mod gpu_types;
 mod probe;
+mod quality;
 mod renderer;
 mod res;
 mod view;
@@ -9,7 +10,8 @@ mod water;
 
 pub use gpu_types::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiItem, rows};
 pub use probe::{NOTHING, Seen};
-pub use renderer::{Quality, Renderer};
+pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling, Vision};
+pub use renderer::Renderer;
 pub use res::*;
 pub use skald_gpu::LOAD;
 pub use view::*;

@@ -54,11 +54,7 @@ fn remarks(j: &Job, i: &mut Import, s: Vec3) {
     }
     let clips: Vec<&str> = j.doc.list("animations").iter().map(|a| a["name"].as_str().unwrap_or("unnamed")).collect();
     if !clips.is_empty() {
-        i.notes.insert(format!(
-            "Animation clips are not imported ({}). \
-             anims/*.toml describes targets for hands and feet, not bone curves",
-            clips.join(", ")
-        ));
+        i.notes.insert(format!("The file has animations ({}). Import them with --motions", clips.join(", ")));
     }
 }
 /// Gehen und Stehen rechnet die Engine, dafür genügt eine Grundhaltung. Vorhandene Dateien bleiben.

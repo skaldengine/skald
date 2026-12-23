@@ -1,5 +1,5 @@
 """Setzt die Arena von Winterwacht zusammen: Steinkreis, Säulen, Mauern, Feuer, Relikte. Schreibt
-scenes/winterwacht.toml neu.
+scenes/winterwacht/arena.toml neu.
 Einmal-Werkzeug für die grobe Verteilung, danach wird die toml von Hand weiter bearbeitet."""
 
 import math, random, os
@@ -147,10 +147,7 @@ for k in range(9):
         extra='tags = ["bannEis"]\n',
     )
 arena = "\n".join(out)
-p = os.path.join(os.path.dirname(__file__), "..", "games", "winterwacht", "scenes", "winterwacht.toml")
-s = open(p, encoding="utf8").read()
-a = s.index("# ---------------- Arena")
-b = s.index("[[scatter]]")
+p = os.path.join(os.path.dirname(__file__), "..", "games", "winterwacht", "scenes", "winterwacht", "arena.toml")
 kopf = """# ---------------- Arena
 [[entity]]
 name = "platz"
@@ -190,6 +187,5 @@ ground = true
 tags = ["held"]
 
 """
-s = s[:a] + kopf + arena + "\n" + s[b:]
-open(p, "w", encoding="utf8", newline="\n").write(s)
+open(p, "w", encoding="utf8", newline="\n").write(kopf + arena + "\n")
 print(len(out), "Dinge")

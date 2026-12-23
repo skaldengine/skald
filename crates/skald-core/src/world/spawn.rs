@@ -62,6 +62,7 @@ impl World {
             scale: Vec3::ONE,
             prev: Mat4::IDENTITY,
             snow: -1.0,
+            wet: 0.0,
             glow: 0.0,
             tint: [1.0, 1.0, 1.0, 0.0],
             paint: None,
@@ -77,11 +78,13 @@ impl World {
             char: None,
             attach: None,
             body: None,
+            origin: None,
+            row: None,
         });
         id
     }
     /// Gibt es die Materialien, die `paint` tauscht?
-    fn check_paint(&self, d: &EntityDesc) -> Result<()> {
+    pub(super) fn check_paint(&self, d: &EntityDesc) -> Result<()> {
         let of_char = d.character.as_ref().and_then(|c| self.chars.get(c)).map(|k| &k.desc.model);
         let model = of_char.filter(|_| d.model.is_empty()).unwrap_or(&d.model);
         let Some(m) = self.models.get(model) else { return Ok(()) };
@@ -127,20 +130,28 @@ impl World {
 }
 impl Entity {
     /// Einfache Werte aus der Beschreibung übernehmen
-    fn describe(&mut self, d: &EntityDesc) {
+    pub(super) fn describe(&mut self, d: &EntityDesc) {
         (self.pos, self.rot, self.scale) = (d.pos, d.quat(), d.scale.vec());
         (self.snow, self.glow, self.tint) = (d.snow, d.glow, d.tint);
         (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
         self.tags = d.tags.clone();
         (self.light, self.fire) = (d.light, d.fire);
+        self.origin = d.origin.clone();
     }
 }
 impl Char {
     /// Figur in Grundhaltung. `n` ist der Name ihrer Datei.
-    fn new(n: &str, Kind { desc, clips, rig }: Kind, yaw: f32) -> Result<Self> {
+    fn new(n: &str, Kind { desc, clips, rig, moves }: Kind, yaw: f32) -> Result<Self> {
         let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
         let hurt = desc.hurt.iter().map(|(a, b, r)| Ok((bone(a)?, bone(b)?, *r))).collect::<Result<_>>()?;
-        let anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
+        let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
+        if let Some(m) = &moves {
+            anim.set_source(Some(m.start()), 0.0);
+        } else if clips.has_bones() {
+            anim.motion();
+            let idle = anim.base.clone();
+            anim.rest_on(&idle, 0.0);
+        }
         Ok(Self {
             name: n.into(),
             clips,
@@ -149,6 +160,7 @@ impl Char {
             vel: Vec3::ZERO,
             vy: 0.0,
             yaw,
+            face: None,
             grounded: true,
             look: Look::None,
             root_scale: 1.0,

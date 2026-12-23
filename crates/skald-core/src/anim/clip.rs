@@ -1,8 +1,13 @@
 //! Eine Animation: Haltungen auf einer Zeitleiste, dazu Ereignisse. Gelesen wird sie in `clip_file`.
-use super::{math::smooth, pose::Pose};
+use super::{math::smooth, motion::BoneClip, pose::Pose};
+use anyhow::Result;
 use glam::Vec3;
 use serde::Deserialize;
-use std::{collections::BTreeMap, sync::Arc};
+use skald_asset::motion::Spot;
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, OnceLock},
+};
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
@@ -47,14 +52,28 @@ pub struct Clip {
     pub len: f32,
     pub(super) keys: Vec<Key>,
     pub events: Vec<EventDesc>,
+    /// Statt der Haltungen: ein Stück einer Aufnahme
+    pub bones: Option<BoneClip>,
+    /// Dieselbe Animation als Knochen, beim ersten Mal ausgerechnet
+    pub(super) baked: OnceLock<BoneClip>,
 }
 /// Alle Animationen einer Datei
 pub struct ClipSet(pub BTreeMap<String, Arc<Clip>>);
 
 impl Clip {
+    pub fn baked(self: &Arc<Self>) -> Result<BoneClip> {
+        if let Some(b) = self.baked.get() {
+            return Ok(b.clone());
+        }
+        let b = super::motion::bake(self)?;
+        Ok(self.baked.get_or_init(|| b).clone())
+    }
     /// Haltung und zurückgelegter Weg zur Zeit `t`
     pub fn sample(&self, t: f32) -> (Pose, Vec3) {
         let k = &self.keys;
+        if k.is_empty() {
+            return Default::default(); // eine Aufnahme: Haltung und Weg stecken in `bones`
+        }
         let t = if self.looped { t.rem_euclid(self.len.max(1e-3)) } else { t.clamp(0.0, self.len) };
         let i = k.iter().rposition(|k| k.t <= t).unwrap_or(0);
         if i + 1 >= k.len() {
@@ -63,6 +82,13 @@ impl Clip {
         let (a, b) = (&k[i], &k[i + 1]);
         let u = b.ease.at(((t - a.t) / (b.t - a.t).max(1e-4)).clamp(0.0, 1.0));
         (a.pose.lerp(&b.pose, u), a.mv.lerp(b.mv, u))
+    }
+    /// Weg und Drehung von `a` bis `b`, gesehen von der Stelle zur Zeit `a`
+    pub fn travel(&self, a: f32, b: f32) -> Spot {
+        match &self.bones {
+            Some(c) => c.travel(a.clamp(0.0, self.len), b.clamp(0.0, self.len)),
+            None => Spot { pos: self.sample(b).1 - self.sample(a).1, yaw: 0.0 },
+        }
     }
     /// Für Körper ohne Animationsdatei
     pub fn empty() -> Self {
@@ -73,6 +99,8 @@ impl Clip {
             len: 1.0,
             keys: vec![Key { t: 0.0, ease: Ease::Smooth, pose: Pose::default(), mv: Vec3::ZERO }],
             events: vec![],
+            bones: None,
+            baked: OnceLock::new(),
         }
     }
 }

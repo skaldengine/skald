@@ -45,7 +45,7 @@ impl Animator {
         self.global[he] = (rc * level * lk * lk * pose.head, self.global[ni].1 + self.global[ni].0 * f.off(he, ni));
     }
     /// Blick: Kopf dreht mit Grenzen, Hals übernimmt die Hälfte
-    fn turn_look(&mut self, f: &Frame, rc: Quat) {
+    pub(super) fn turn_look(&mut self, f: &Frame, rc: Quat) {
         let [_, _, ci, _, he] = f.rig.spine;
         let want = f.i.look.map_or(Vec3::ZERO, |t| {
             let eye = self.global[ci].1 + rc * f.off(he, ci);
@@ -60,7 +60,7 @@ impl Animator {
     }
 }
 /// Auf Stufen und Steinen: Hüfte sinkt nur so weit, wie ein Bein sonst zu kurz wäre
-fn reach(f: &Frame, rh: Quat, hips: Vec3, feet: &[Foot; 2]) -> f32 {
+pub(super) fn reach(f: &Frame, rh: Quat, hips: Vec3, feet: &[Foot; 2]) -> f32 {
     if f.i.airborne {
         return 0.0;
     }

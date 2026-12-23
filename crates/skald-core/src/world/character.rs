@@ -1,7 +1,7 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt und das Laden ihrer Animationen.
 use super::{Stance, World};
 use crate::{
-    anim::{Animator, Clip, ClipSet, Rig},
+    anim::{Animator, Clip, ClipSet, Rig, motion::Moves},
     assets::Assets,
 };
 use anyhow::{Context, Result, ensure};
@@ -17,6 +17,8 @@ pub struct CharDesc {
     /// Datei in `anims/`, bei Körpern mit `body` überflüssig
     #[serde(default)]
     pub anims: String,
+    /// Datei in `moves/`: wie sie sich mit aufgenommenen Bewegungen fortbewegt. Ohne sie läuft der errechnete Gang
+    pub moves: Option<String>,
     /// Grundhaltung
     #[serde(default)]
     pub idle: String,
@@ -124,6 +126,8 @@ pub struct Char {
     pub vel: Vec3,
     pub vy: f32,
     pub yaw: f32,
+    /// Blickrichtung, zu der ein Skript sie in diesem Bild dreht
+    pub face: Option<f32>,
     pub grounded: bool,
     pub stance: Stance,
     pub look: Look,
@@ -155,15 +159,27 @@ pub(super) struct Kind {
     pub desc: Arc<CharDesc>,
     pub clips: Arc<ClipSet>,
     pub rig: Arc<Rig>,
+    pub moves: Option<Arc<Moves>>,
 }
 impl CharDesc {
+    /// Suchtabellen aller Figuren bauen, die noch fehlen. Danach liegen sie im Cache
+    pub fn cook_moves(a: &Assets) -> Result<()> {
+        for n in a.list("characters", "toml") {
+            let f = format!("characters/{n}.toml");
+            let d: Self = a.toml(&f)?;
+            if let Some(m) = &d.moves {
+                Moves::load(a, m, &d.clips(a, &f)?).with_context(|| f.clone())?;
+            }
+        }
+        Ok(())
+    }
     /// Animationen dieser Figur. `f` ist ihre Datei, für Meldungen.
     fn clips(&self, a: &Assets, f: &str) -> Result<ClipSet> {
         if self.body.is_some() {
             return Ok(ClipSet([(self.idle.clone(), Arc::new(Clip::empty()))].into()));
         }
         let file = format!("anims/{}.toml", self.anims);
-        let clips = ClipSet::parse(&a.text(&file)?, &file)?;
+        let clips = ClipSet::parse(&a.text(&file)?, &file, &a.libs)?;
         ensure!(
             clips.0.contains_key(&self.idle),
             "{f}: the idle clip '{}' is missing in {file}. Available: {:?}",
@@ -186,7 +202,10 @@ impl World {
             None => Rig::new(&m.bones),
         }
         .with_context(|| format!("{f}: model '{}'", d.model))?;
-        self.chars.insert(n.into(), Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig) });
+        let moves = d.moves.as_ref().map(|m| Moves::load(a, m, &clips).with_context(|| f.clone())).transpose()?;
+        ensure!(moves.is_none() || rig.free.is_none(), "{f}: moves needs a human skeleton");
+        let kind = Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig), moves: moves.map(Arc::new) };
+        self.chars.insert(n.into(), kind);
         Ok(())
     }
     /// Anderes Netz für ein Ding, etwa die zweite Gestalt eines Gegners. Eine Figur behält Haltung und Bewegung.
@@ -208,6 +227,7 @@ impl World {
     }
     /// Animationen und Figuren aus den Dateien neu lesen, ohne das Spiel anzuhalten.
     pub fn reload_anims(&mut self, a: &Assets) -> Result<()> {
+        a.libs.forget();
         let old = std::mem::take(&mut self.chars);
         for n in old.keys() {
             if let Err(e) = self.load_char(a, n) {
@@ -222,6 +242,9 @@ impl World {
                 c.clips = k.clips.clone();
                 c.anim.base = k.clips.0[&k.desc.idle].clone();
                 c.desc = k.desc.clone();
+                if let Some(m) = &k.moves {
+                    c.anim.set_source(Some(m.start()), 0.2);
+                }
             }
         }
         Ok(())

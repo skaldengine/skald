@@ -179,7 +179,7 @@ In a second terminal, take a picture. The examples use the demo `winterwacht`. F
 skald look --at boss --side front
 ```
 
-`boss` is the name of an entity in `games/winterwacht/scenes/winterwacht.toml`. The image is written to `cache/dev/look.png`, and the view is remembered for later comparisons.
+`boss` is the name of an entity in `games/winterwacht/scenes/winterwacht/arena.toml`. The image is written to `cache/dev/look.png`, and the view is remembered for later comparisons.
 
 Now open `games/winterwacht/scenes/winterwacht.toml`, change `fog = 0.006` to `fog = 0.03` and save. The game reloads and returns to the moment it was in. Then ask what happened:
 
@@ -203,6 +203,8 @@ games/mygame/
   anims/*.toml         movements as timed poses
   cutscenes/*.toml     camera, dialogue, sound
   bots/*.luau          test players
+  settings.toml        optional: options of the game, languages, other defaults
+  input.toml           optional: own actions and other keys
   pictures.toml        fixed views for image comparison
   models/, textures/, sounds/, terrain.hgt    the game's own assets
 ```

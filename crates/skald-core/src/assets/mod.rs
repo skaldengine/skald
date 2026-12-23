@@ -6,6 +6,7 @@ mod cooker;
 mod game_info;
 mod height;
 mod needs;
+mod unsaved;
 mod upload;
 
 pub use build_info::{BuildInfo, MaxSize, Split};
@@ -13,8 +14,13 @@ pub use cooker::Cooker;
 pub use game_info::{GameInfo, Load};
 pub use height::Height;
 pub use needs::Needs;
+pub use unsaved::Unsaved;
 
-use crate::{files, ui::Font};
+use crate::{
+    anim::motion::Libs, files,
+    settings::{Desk, Settings},
+    ui::Font,
+};
 use anyhow::{Context, Result, anyhow, ensure};
 use cooker::stamp;
 use glam::Vec3;
@@ -39,8 +45,14 @@ pub struct Assets {
     pub models: HashMap<String, Arc<MeshInfo>>,
     pub height: Option<Arc<Height>>,
     pub font: Font,
+    /// Texte, die ein Editor geändert, aber noch nicht gespeichert hat. Sie gehen den Dateien vor
+    pub unsaved: Unsaved,
+    /// Einstellungen, mit denen eine neue Welt beginnt
+    pub desk: Desk,
     /// Grobe Dreiecke von Modellen, auf denen etwas wächst
     surfaces: Arc<Mutex<HashMap<String, (String, Surface)>>>,
+    /// Bibliotheken aufgenommener Bewegungen
+    pub libs: Libs,
 }
 
 /// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
@@ -69,7 +81,8 @@ impl Assets {
         let height = if files::exists(&h) { Some(Arc::new(Height::load(&h)?)) } else { None };
         let f = cook.raw_or_cooked("font.json");
         let font = Font::parse(&files::read_to_string(&f)?)?;
-        Ok(Self {
+        let libs = Libs::new(&cook, &dir);
+        let mut a = Self {
             root: root.into(),
             game: dir,
             cook,
@@ -77,8 +90,13 @@ impl Assets {
             models: HashMap::new(),
             height,
             font,
+            unsaved: Default::default(),
+            desk: Desk::default(),
             surfaces: Default::default(),
-        })
+            libs,
+        };
+        a.desk.settings = Settings::new(&a)?;
+        Ok(a)
     }
 
     /// Eigene Höhenkarte einer Szene
@@ -90,7 +108,14 @@ impl Assets {
 
     /// Text aus dem Spielordner, Fehler nennen die Datei.
     pub fn text(&self, rel: &str) -> Result<String> {
-        Ok(files::read_to_string(self.game.join(rel))?)
+        match self.unsaved.text(rel) {
+            Some(t) => Ok(t.to_string()),
+            None => Ok(files::read_to_string(self.game.join(rel))?),
+        }
+    }
+    /// Gibt es diese Datei im Spielordner?
+    pub fn has(&self, rel: &str) -> bool {
+        self.unsaved.text(rel).is_some() || files::exists(self.game.join(rel))
     }
     pub fn toml<T: serde::de::DeserializeOwned>(&self, rel: &str) -> Result<T> {
         toml::from_str(&self.text(rel)?).with_context(|| format!("error in {}", self.game.join(rel).display()))
@@ -99,9 +124,21 @@ impl Assets {
     /// Namen aller Dateien mit dieser Endung in einem Ordner des Spiels.
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
         let v = files::list(self.game.join(dir)).into_iter();
-        v.filter(|p| p.extension().is_some_and(|x| x == ext))
+        let v = v
+            .filter(|p| p.extension().is_some_and(|x| x == ext))
             .filter_map(|p| Some(p.file_stem()?.to_str()?.to_string()))
-            .collect()
+            .collect();
+        self.unsaved.list(dir, ext, v)
+    }
+    /// Dateien mit dieser Endung in einem Ordner des Spiels und allen darunter, mit ganzem Pfad ab dem Spielordner.
+    /// Nach diesem Pfad sortiert, auf jedem System gleich, lose und aus Paketen.
+    pub fn below(&self, dir: &str, ext: &str) -> Vec<String> {
+        let v = files::walk(self.game.join(dir)).into_iter();
+        let v = v
+            .filter(|p| p.extension().is_some_and(|x| x == ext))
+            .filter_map(|p| Some(p.strip_prefix(&self.game).ok()?.to_str()?.replace('\\', "/")))
+            .collect();
+        self.unsaved.below(dir, ext, v)
     }
     pub fn characters(&self) -> Result<Vec<String>> {
         Ok(self.list("characters", "toml"))

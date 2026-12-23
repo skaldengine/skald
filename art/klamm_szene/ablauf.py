@@ -2,6 +2,7 @@
 
 import numpy as np
 
+import szenen
 from klamm import SPIEL, UFER, fluss_x, pfad_x
 from .buch import Buch, KOPF, f
 from .felswaende import karstnadeln, rueckwand, talende, vorspruenge, waende
@@ -47,5 +48,5 @@ def szene():
     fallsteine(ding)
     trittfelsen(ding)
     W = wasser()
-    open(SPIEL + "scenes/klamm.toml", "w", encoding="utf8", newline="\n").write(KOPF + "\n".join(T) + "\n" + W)
+    szenen.schreibe(SPIEL, "klamm", KOPF + "\n".join(T) + "\n" + W, andere=("gang",))
     print("Szene", len(T), flush=True)

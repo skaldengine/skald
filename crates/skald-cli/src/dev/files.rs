@@ -54,7 +54,7 @@ impl Files {
             }
         })?;
         w.watch(&game, RecursiveMode::Recursive).with_context(|| format!("{} is missing", game.display()))?;
-        for d in ["shaders", "cache/art/models", "cache/art/textures", "cache/art/sounds"] {
+        for d in ["shaders", "cache/art/models", "cache/art/textures", "cache/art/sounds", "cache/art/motions"] {
             let d = root.join(d);
             std::fs::create_dir_all(&d)?;
             w.watch(&d, RecursiveMode::NonRecursive)?;
@@ -101,7 +101,7 @@ impl Files {
             let top = r.components().next()?.as_os_str().to_str()?;
             return match (top, ext) {
                 ("materials.toml", _) | ("materials", "toml") => Some(Kind::Materials),
-                ("anims", "toml") => Some(Kind::Anims),
+                ("anims" | "moves", "toml") => Some(Kind::Anims),
                 ("pictures", _) => None,
                 (_, "toml" | "luau") => Some(Kind::World),
                 _ => self.raw(p, ext, stem),
@@ -115,6 +115,7 @@ impl Files {
             "skraw" => Some(Kind::Art(Art::Model(stem))),
             "png" if p.parent()?.ends_with("textures") => Some(Kind::Art(Art::Set(stem.rsplit_once('_')?.0.into()))),
             "wav" | "ogg" => Some(Kind::Sound),
+            "skmo" => Some(Kind::Anims),
             _ => None,
         }
     }
