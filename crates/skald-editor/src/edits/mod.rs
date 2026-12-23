@@ -159,6 +159,9 @@ impl Editor {
     pub fn save(&mut self) {
         match self.docs.p.save() {
             Ok(s) => {
+                if !s.blocked.is_empty() {
+                    self.show.push("history".into());
+                }
                 for c in &s.blocked {
                     let t = format!("{} was changed here and on disk. Decide in the history panel", c.file);
                     self.toasts.add(Tone::Bad, t);
