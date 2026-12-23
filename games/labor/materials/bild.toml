@@ -1,0 +1,13 @@
+# Surfaces of scenes/bild.toml
+[bild_fels]
+a = { set = "rock", size = 2.6, bump = 1.3, tint = [0.86, 0.84, 0.82], rough = 0.82 }
+b = { set = "moss", size = 0.7 }
+[bild_boden]
+a = { set = "earth", size = 1.6, tint = [0.62, 0.58, 0.54] }
+b = { set = "earth", size = 1.6, tint = [0.30, 0.28, 0.27], rough = 0.22, bump = 0.5 }     # puddles
+[bild_lampe]
+a = { set = "stone", size = 0.3, tint = [0.5, 0.35, 0.2] }
+emissive = [9.0, 4.2, 1.3]
+[bild_lampe_kalt]
+a = { set = "stone", size = 0.3, tint = [0.2, 0.35, 0.5] }
+emissive = [2.2, 6.5, 9.0]

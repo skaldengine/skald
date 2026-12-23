@@ -3,11 +3,16 @@ use super::{Errors, sounds::Sounds};
 use skald_core::{
     assets::Assets,
     scene::{CutDesc, CutFace, ShotDesc, TrackDesc},
+    world::Moods,
 };
 use std::collections::BTreeMap;
 
 /// `hooks`: angemeldete Ereignisse, `None`, wenn ein Skript Namen erst zur Laufzeit bildet
 pub fn cutscenes(a: &Assets, sounds: &Sounds, hooks: Option<&[String]>, err: &mut Errors) {
+    let moods = Moods::load(a).unwrap_or_else(|e| {
+        err.insert(format!("{e:#}"));
+        Moods::default()
+    });
     let speech = a.cook.speeches();
     for c in a.list("cutscenes", "toml") {
         let file = format!("cutscenes/{c}.toml");
@@ -20,7 +25,12 @@ pub fn cutscenes(a: &Assets, sounds: &Sounds, hooks: Option<&[String]>, err: &mu
                     track(t, &file, sounds, err);
                 }
                 for (i, s) in d.shot.iter().enumerate() {
-                    shot(s, hooks, &format!("{file}: [[shot]] no. {}", i + 1), err);
+                    let at = format!("{file}: [[shot]] no. {}", i + 1);
+                    shot(s, hooks, &at, err);
+                    let named = s.key.iter().map(|k| &k.mood).chain([&s.mood]).flatten().filter(|m| !m.is_empty());
+                    for e in named.filter_map(|m| moods.check(m).err()) {
+                        err.insert(format!("{at}: {e}"));
+                    }
                 }
                 d.shot.iter().flat_map(|s| &s.sound).for_each(|s| sounds.check(&s.name, &file, err));
                 d.shot.iter().flat_map(|s| &s.face).for_each(|f| face(f, &speech, &file, err));
