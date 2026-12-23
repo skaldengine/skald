@@ -126,7 +126,7 @@ function W.think(b, M)
             b.why = "running for cover"
             return
         end
-        if weak and rand() < l.care then
+        if weak and not b.bolts and rand() < l.care then
             local p = hide(b)
             if p then
                 b.mode, b.why = "hide", if hurt < 0.35 then "hurt" else "reloading"
@@ -134,7 +134,7 @@ function W.think(b, M)
                 return
             end
         end
-        if w and w.kind == "blade" and d > w.blade.reach * 0.8 then
+        if w and w.kind == "blade" and not b.bolts and d > w.blade.reach * 0.8 then
             b.mode, b.why = "rush", "blade in the hand"
             legs.go(b, foe.e.pos, { near = 0.9 })
             return
@@ -152,7 +152,7 @@ function W.think(b, M)
     if b.mode == "hide" and not legs.there(b) then return end
     if b.mode == "hide" and (a.reload > 0 or b.calm < 1.2) then return end
     -- Zuletzt gesehen: nachsehen, wenn es nicht vom Ziel ablenkt
-    if foe and k.since < 5 and (not b.goal or not b.goal.urgent) and hurt > 0.3 then
+    if foe and k.since < 5 and not s.carries and (not b.goal or not b.goal.urgent) and hurt > 0.3 then
         b.mode, b.why = "hunt", `looks for {foe.name}`
         b.watch = k.pos + v3(0, 1.3, 0)
         if not b.goal or not b.goal.hold or dist(k.pos, b.goal.pos) < 14 then
@@ -228,7 +228,7 @@ function W.act(b, c, dt)
     if b.goal and b.goal.use and not b.sees and dist(b.goal.pos, b.e.pos) < (b.goal.radius or 1.2) then
         c.use, c.x, c.y, c.crouch = true, 0, 0, true
     end
-    if not w then return end
+    if not w or b.bolts then return end
     local far = b.far or 10
     c.aim = b.sees and b.wait <= 0 and w.kind == "ray" and far > (if w.pellets > 1 then 9 else 6)
     b.pause = math.max(0, (b.pause or 0) - dt)

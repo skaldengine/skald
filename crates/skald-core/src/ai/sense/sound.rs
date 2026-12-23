@@ -53,7 +53,7 @@ impl Senses {
                 }
                 self.rays += 1;
                 let (mut dist, mut from) = (straight, n.at);
-                if !sight::clear(w, ear, n.at + Vec3::Y * 0.4) {
+                if !sight::open(w, ear, n.at + Vec3::Y * 0.4) {
                     dist = straight + WALL;
                     let f = way.get_or_insert_with(|| nav.as_deref_mut().and_then(|v| spread(v, &n)));
                     let around = f.as_ref().zip(nav.as_deref()).and_then(|(f, v)| {

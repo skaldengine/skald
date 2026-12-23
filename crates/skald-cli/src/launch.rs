@@ -1,7 +1,8 @@
 //! Womit ein ausgeliefertes Spiel gestartet werden darf: seine wenigen Angaben und ihre Hilfe.
 use crate::link::Link;
+use std::path::PathBuf;
 
-const ARGS: [(&str, &str); 13] = [
+const ARGS: [(&str, &str); 14] = [
     ("--window", "Play in a window instead of full screen"),
     ("--mute", "No sound"),
     ("--hitches", "Record frames that take too long, for the developer"),
@@ -13,6 +14,7 @@ const ARGS: [(&str, &str); 13] = [
     ("--password TEXT", "Password of the game to join or to host"),
     ("--port NUMBER", "UDP port for --host and --server"),
     ("--scene NAME", "Scene of --server"),
+    ("--keep FILE", "What --server remembers, such as a ranking, stays in this file"),
     ("--local", "With --host and --server: only this computer can join"),
     ("--help", "Show this list"),
 ];
@@ -25,6 +27,7 @@ pub struct Launch {
     pub report: bool,
     pub server: bool,
     pub scene: Option<String>,
+    pub keep: Option<PathBuf>,
     pub link: Link,
 }
 /// `None`: nur die Hilfe zeigen. Der Fehler ist ein fertiger Satz.
@@ -48,6 +51,7 @@ pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, Stri
                 l.link.port = Some(p.parse().map_err(|_| format!("'{p}' is not a port, it has to be 1 to 65535."))?);
             }
             "--scene" => l.scene = Some(next()?),
+            "--keep" => l.keep = Some(next()?.into()),
             "--local" => l.link.local = true,
             "--help" | "-h" => return Ok(None),
             _ => return Err(format!("Unknown argument '{w}', only {} are allowed.", ARGS.map(|a| a.0).join(", "))),

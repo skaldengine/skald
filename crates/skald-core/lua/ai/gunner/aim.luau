@@ -37,7 +37,9 @@ function A.step(b, c, dt)
     b.drift += dt
     local want, up, far
     b.error = 90
-    if foe and b.sees and b.wait <= 0 then
+    if b.bolts then
+        want, up = b.way, 0
+    elseif foe and b.sees and b.wait <= 0 then
         local p = spot(b, foe)
         local d = vector.magnitude(p - eye)
         -- Vorhalten für fliegende Geschosse, nachhinken bei Strahlen
@@ -68,9 +70,9 @@ function A.step(b, c, dt)
     end
     if want then
         -- Schnell hin, dann weich ausrichten, nie schneller als die Hand
-        local rate = if b.sees then 13 else 7
+        local rate = if b.sees or b.bolts then 13 else 7
         local dy, dp = wrap(want - b.yaw), up - b.pitch
-        local most = l.turn * dt * (if b.sees then 1 else 0.6)
+        local most = l.turn * dt * (if b.sees or b.bolts then 1 else 0.6)
         local k = 1 - math.exp(-rate * dt)
         b.yaw = (b.yaw + clamp(dy * k, -most, most)) % 360
         b.pitch = clamp(b.pitch + clamp(dp * k, -most, most), -80, 80)

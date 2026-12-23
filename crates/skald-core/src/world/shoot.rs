@@ -84,7 +84,19 @@ impl Char {
     }
 }
 
+/// Sieht man durch dieses Glas noch, wer dahinter steht?
+pub(super) fn clear(g: &skald_render::GlassDesc) -> bool {
+    g.rough < 0.25 && g.haze < 0.4
+}
+
 impl World {
+    /// Ist dieses Ding eine klare Scheibe? Nur, wenn alles daran aus klarem Glas ist
+    pub(crate) fn is_clear(&self, id: u32) -> bool {
+        let Some(e) = self.get(id).filter(|_| !self.clear_materials.is_empty()) else { return false };
+        let all = self.materials_of(&e.model);
+        let glass = |m: &String| self.clear_materials.contains(e.paint.as_ref().and_then(|p| p.get(m)).unwrap_or(m));
+        !all.is_empty() && all.iter().all(glass)
+    }
     /// Alles, was ein Schuss der Reihe nach trifft
     pub fn shoot(&self, s: &Shot) -> Vec<Struck> {
         let mut out: Vec<Struck> = vec![];

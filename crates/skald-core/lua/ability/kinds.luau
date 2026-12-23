@@ -22,7 +22,7 @@ for name, keys in
         buff = { buff = "", secs = 0, stacks = 1 },
         cleanse = { tag = "bad" },
         push = { speed = 6, up = 0.3 },
-        blast = { radius = 4, damage = 90, edge = 0.2, push = 6, own = 0.5, sound = "blast" },
+        blast = { radius = 4, damage = 90, edge = 0.2, push = 6, own = 0.5, power = -1, sound = "blast" },
         dash = { speed = 14, secs = 0.2, up = 0 },
         blink = {},
         shot = with({ effect = {} }),

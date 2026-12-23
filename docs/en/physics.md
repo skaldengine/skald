@@ -298,7 +298,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `world:volume{ … }`, `world:volume(name)` | Fields `on`, `pos`, `wind`, `gravity`, `pull`, `swirl`. `v:inside()`, `v:remove()`. |
 | `world:vehicle{ … }`, `world:vehicle(name)` | Fields `drive` (−1 to 1), `steer` (−1 left to 1), `brake` (0 to 1), `speed` (m/s forward), `body`, `alive` |
 | `world:cloth{ … }` | The cloth as an entity. `c:pin{ … }`, `c:unpin(name)` (without a name all of it), `c:slash(a, b, radius)` cuts it. |
-| `world:blast{ pos, radius, power, lift, cover, soft }` | Pressure wave. `power` is in Ns per m²: 200 topples crates, 2000 takes a wall apart. Walls protect characters unless `cover = false`. `soft` breaks nothing. |
+| `world:blast{ pos, radius, power, lift, cover, soft, figures }` | Pressure wave. `power` is in Ns per m²: 200 topples crates, 2000 takes a wall apart. Walls protect characters unless `cover = false`. `soft` breaks nothing. `figures = false` leaves characters alone. |
 | `world:gravity(v)`, `world:wind(pos)` | Read or change gravity, read the wind |
 | `world:overlap{ shape, size, pos, rot }` | Entities a shape touches. Also `fixed`, `loose`, `limbs`, `ignore`. |
 | `world:sweep{ shape, size, pos, dir, max }` | The first thing a moving shape hits, like `world:ray` |
@@ -309,7 +309,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `e:grab(item, { bone, at, force })`, `e:throw(velocity)`, `e.holding` | Carry and throw, without a velocity it is let go. Too heavy a thing slips away (`drop`). |
 | `e:fall{ vel, impulse, at, tone, limp, catch, rise }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand()`, `e.down` | Ragdoll. `stand` is up at once. |
 | `e:loosen(collider, mass)` | A thing in a hand becomes a loose body |
-| `e:smash(at, impulse, radius)` | Hit a breakable thing. Returns how much of the push it used up. |
+| `e:smash(at, impulse, radius, speed)` | Hit a breakable thing. Returns which share of the push it used up. `radius = nil` follows from the material and the push. With `speed` in m/s a fast hit punches through and a slow one only pushes. |
 | `e:crumble()`, `e:mend()`, `e.broken`, `e.standing` | Break all of it, make it whole, 1 = stands completely |
 
 `world.show_physics = true` draws colliders, joints and cloth over the picture: blue is fixed, orange moves, grey sleeps, pink is a joint, green is cloth. In dev mode: `skald eval "world.show_physics = true"`.

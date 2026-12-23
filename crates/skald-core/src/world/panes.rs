@@ -174,6 +174,7 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{assets::Assets, scene::SceneDesc};
     #[test]
     fn pictures_fill_the_screen() {
         for l in [Layout::Auto, Layout::Columns, Layout::Rows] {
@@ -184,5 +185,19 @@ mod tests {
             }
         }
         assert_eq!(Layout::Auto.rects(3)[0], [0.0, 0.0, 1.0, 0.5]);
+    }
+    #[test]
+    fn every_eye_is_found_while_another_one_looks() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
+        w.split(3, Layout::Auto, 0.0);
+        for k in 0..3 {
+            w.cam_of(k).unwrap().pos = Vec3::X * k as f32;
+        }
+        let all = |w: &World| [0, 1, 2].map(|k| w.eye_of(k).pos.x);
+        assert_eq!(all(&w), [0.0, 1.0, 2.0]);
+        w.look_through(2);
+        assert_eq!(all(&w), [0.0, 1.0, 2.0]);
+        w.look_through(2);
+        assert_eq!(all(&w), [0.0, 1.0, 2.0]);
     }
 }

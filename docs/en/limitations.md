@@ -45,7 +45,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Game code
 
-- In a [split screen](building-blocks.md#skaldplayers) weather and mood follow the first picture, sounds are muffled by walls as the first player hears them, and there is no frame generation. Every picture costs about what a whole one of its size costs.
+- In a [split screen](building-blocks.md#skaldplayers) weather, mood and the echo of the room follow the first picture, and there is no frame generation. Every picture costs about what a whole one of its size costs.
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
 - A game with a server computes only walking figures ahead. Vehicles, climbing and loose bodies answer after one round trip.
 - If the player who hosts leaves, the game ends for the others. Nobody takes over.
