@@ -207,7 +207,7 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, and `smooth_pos`: li
 
 `where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.
 
-A fixed collider follows its entity when a script moves, turns or scales it. Rays and characters notice from the next frame on. It [carries characters](scene-format.md#what-characters-walk-on) that stand on it and pushes others aside. The position of a loose body belongs to the physics, so move one with `e:push`.
+A fixed collider follows its entity when a script moves, turns or scales it. Rays and characters notice from the next frame on. It [carries characters](scene-format.md#what-characters-walk-on) that stand on it and pushes others aside. The position of a loose body belongs to the physics, so move one with `e:push`. A thing without a body that should stop at walls, glide along them and climb steps, such as a drone or a player of your own, moves with [`e:slide`](physics.md#moving-things-by-hand).
 
 ## Characters
 

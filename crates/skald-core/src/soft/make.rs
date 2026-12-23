@@ -1,67 +1,40 @@
 //! Stoff anlegen: Kanten, Massen, Halt. Festmachen und lösen.
 use super::{Cloth, Edge, Pin};
 use glam::Vec3;
-use serde::{Deserialize, Serialize};
 use skald_asset::weave::Weave;
+use skald_scene::PinDesc;
 use std::{
     collections::{BTreeMap, BinaryHeap},
     sync::Arc,
 };
 
-/// Wo ein Tuch festgemacht ist
-#[derive(Clone, Deserialize, Serialize, Debug)]
-#[serde(default, deny_unknown_fields)]
-pub struct PinDesc {
-    /// Name zum Lösen mit `cloth:unpin(name)`
-    pub name: String,
-    /// "top", "bottom", "left", "right", "front", "back": dieser Rand. "corners": die vier oberen und unteren Ecken
-    pub edge: String,
-    /// Stelle in den Achsen des Modells, wenn kein Rand genannt ist
-    pub at: Vec3,
-    /// Alle Punkte in diesem Umkreis in m, bei Rändern die Breite des Streifens
-    pub radius: f32,
-    /// Ding oder `ding/knochen`, leer = die Welt
-    pub to: String,
-}
-impl Default for PinDesc {
-    fn default() -> Self {
-        Self { name: String::new(), edge: String::new(), at: Vec3::ZERO, radius: 0.05, to: String::new() }
-    }
-}
-impl PinDesc {
-    pub fn check(&self) -> anyhow::Result<()> {
-        let known = ["", "top", "bottom", "left", "right", "front", "back", "corners"];
-        anyhow::ensure!(known.contains(&&self.edge[..]), "pin: unknown edge '{}'. Allowed: {known:?}", self.edge);
-        Ok(())
-    }
-    /// Punkte des Netzes, die diese Beschreibung meint
-    pub fn knots(&self, w: &Weave) -> Vec<u32> {
-        let all = 0..w.knots.len();
-        let (lo, hi) = all.clone().map(|k| w.at(k)).fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
-        let r = self.radius;
-        let near = |p: Vec3| match &self.edge[..] {
-            "" => p.distance(self.at) <= r,
-            "top" => p.y >= hi.y - r,
-            "bottom" => p.y <= lo.y + r,
-            "left" => p.x <= lo.x + r,
-            "right" => p.x >= hi.x - r,
-            "front" => p.z <= lo.z + r,
-            "back" => p.z >= hi.z - r,
-            _ => {
-                // Ecken in den beiden längsten Richtungen
-                let side = (p - lo).min(hi - p);
-                let flat = (hi - lo).min_position();
-                (0..3).filter(|k| *k != flat).all(|k| side[k] <= r.max(w.desc.spacing))
-            }
-        };
-        let mut out: Vec<u32> = all.clone().filter(|k| near(w.at(*k))).map(|k| k as u32).collect();
-        // Liegt kein Punkt nah genug, gilt der nächste
-        if out.is_empty() && self.edge.is_empty() {
-            let far = |k: &usize| w.at(*k).distance_squared(self.at);
-            out.extend(all.min_by(|a, b| far(a).total_cmp(&far(b))).map(|k| k as u32));
+/// Punkte des Netzes, die diese Beschreibung meint
+pub fn knots(d: &PinDesc, w: &Weave) -> Vec<u32> {
+    let all = 0..w.knots.len();
+    let (lo, hi) = all.clone().map(|k| w.at(k)).fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
+    let r = d.radius;
+    let near = |p: Vec3| match &d.edge[..] {
+        "" => p.distance(d.at) <= r,
+        "top" => p.y >= hi.y - r,
+        "bottom" => p.y <= lo.y + r,
+        "left" => p.x <= lo.x + r,
+        "right" => p.x >= hi.x - r,
+        "front" => p.z <= lo.z + r,
+        "back" => p.z >= hi.z - r,
+        _ => {
+            // Ecken in den beiden längsten Richtungen
+            let side = (p - lo).min(hi - p);
+            let flat = (hi - lo).min_position();
+            (0..3).filter(|k| *k != flat).all(|k| side[k] <= r.max(w.desc.spacing))
         }
-        out
+    };
+    let mut out: Vec<u32> = all.clone().filter(|k| near(w.at(*k))).map(|k| k as u32).collect();
+    // Liegt kein Punkt nah genug, gilt der nächste
+    if out.is_empty() && d.edge.is_empty() {
+        let far = |k: &usize| w.at(*k).distance_squared(d.at);
+        out.extend(all.min_by(|a, b| far(a).total_cmp(&far(b))).map(|k| k as u32));
     }
+    out
 }
 
 impl Cloth {

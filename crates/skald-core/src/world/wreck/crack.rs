@@ -1,5 +1,5 @@
 //! Schläge und Druckwellen: Welche Bindungen reißen, und was danach noch zusammenhängt.
-use super::{Grip, Lump, NONE, Wreck, grip, stuff_name};
+use super::{Grip, Lump, NONE, grip, stuff_name};
 use crate::{
     phys::Contact,
     world::{Blast, Event, Stir, World},
@@ -17,6 +17,8 @@ pub struct Smash {
     pub radius: f32,
     /// Tempo des Treffers in m/s, 0 = unbekannt. Schnelles schlägt durch, Langsames schiebt nur
     pub speed: f32,
+    /// Der Stoß ist schon in der Bewegung der losen Stücke enthalten, nur was feststand, bekommt ihn noch
+    pub felt: bool,
 }
 impl Smash {
     /// Was der Stoß im Stoff anrichtet, Ns
@@ -58,7 +60,8 @@ impl World {
         let g = grip(&shards);
         let j = s.bite();
         let reach = if s.radius > 0.0 { s.radius } else { g.reach * (1.0 + (1.0 + j / 60.0).ln() * 0.55) };
-        if !self.wrecks.list.contains_key(&id) {
+        let whole = !self.wrecks.list.contains_key(&id);
+        if whole {
             // Erst nachsehen, ob überhaupt etwas reißt: Ein Kratzer zerlegt noch keine Mauer
             let e = self.get(id).unwrap();
             let (at, size) = (e.xform(), (e.scale.x * e.scale.y * e.scale.z).powf(2.0 / 3.0));
@@ -102,34 +105,42 @@ impl World {
             }
         }
         w.bonds.retain(|b| b.hurt < f32::MAX);
+        // Ein Brocken, der irgendwo aufschlägt, spränge sonst mit demselben Schwung noch einmal hoch. Was eben noch
+        // heil war, birst zur Seite
+        let push = |c: &super::Chip| match w.lump(c) {
+            Some(l) if s.felt && !l.fixed => (0.0, if whole { 0.35 } else { 0.0 }),
+            _ => (0.7, 0.35),
+        };
+        let push: Vec<_> = w.chips.iter().map(push).collect();
         if tears.is_empty() {
-            self.shove_chips(id, s, reach);
+            self.shove_chips(id, s, reach, &push);
             return 0.0;
         }
         self.part(id);
-        self.shove_chips(id, s, reach);
+        self.shove_chips(id, s, reach, &push);
         self.tell_break(id, &tears);
         ((1.0 - (left + j * (1.0 - SPENT)) / j.max(1e-3)) / s.edge()).clamp(0.12, 1.0)
     }
-    /// Stoß auf die losen Klumpen in der Nähe verteilen
-    fn shove_chips(&mut self, id: u32, s: &Smash, reach: f32) {
+    /// Stoß auf die losen Klumpen in der Nähe verteilen. `push`: Anteil nach vorn und zur Seite für jedes Stück
+    fn shove_chips(&mut self, id: u32, s: &Smash, reach: f32, push: &[(f32, f32)]) {
         let Some(w) = self.wrecks.list.get(&id) else { return };
         // Ein Treffer nimmt mit, was vor ihm liegt. Verteilt auf die halbe Wand bliebe er darin stecken
         let wide = reach * if s.speed > 0.0 { 0.6 } else { 1.4 };
-        let mut near: Vec<(usize, f32, f32, Vec3)> = vec![];
+        let mut near: Vec<(usize, usize, f32, f32, Vec3)> = vec![];
         for (k, c) in w.chips.iter().enumerate().filter(|(_, c)| c.lump != NONE) {
             let (l, p) = (&w.clumps[c.lump as usize], w.spot(k));
             let d = p.distance(s.at) / wide;
             if !l.fixed && !l.dead && d < 2.0 {
-                near.push((c.lump as usize, (-d * d).exp(), c.mass, p));
+                near.push((k, c.lump as usize, (-d * d).exp(), c.mass, p));
             }
         }
-        let all: f32 = near.iter().map(|n| n.1 * n.2).sum();
+        let all: f32 = near.iter().map(|n| n.2 * n.3).sum();
         let j = s.impulse;
-        for (l, k, mass, p) in near {
+        for (of, l, k, mass, p) in near {
+            let (ahead, aside) = push[of];
             // Nahe Stücke fliegen auch zur Seite weg, nicht nur nach vorne
-            let out = (p - s.at).normalize_or_zero() * j.length() * 0.35;
-            let share = (j * 0.7 + out) * (k * mass / all.max(1e-3));
+            let out = (p - s.at).normalize_or_zero() * j.length() * aside;
+            let share = (j * ahead + out) * (k * mass / all.max(1e-3));
             self.phys.push_clump(w.clumps[l].body, share, p, 16.0);
         }
     }
@@ -276,19 +287,12 @@ impl World {
             if t.a.id == t.b.id || t.speed < 1.2 {
                 continue;
             }
-            let s = Smash { at: t.pos, impulse: -t.normal * t.impulse, radius: 0.0, speed: t.speed };
+            let s = Smash { at: t.pos, impulse: -t.normal * t.impulse, radius: 0.0, speed: t.speed, felt: true };
             let used = self.smash(t.a.id, &s);
             if used > 0.0 {
                 // Die Wand gab nach: Was sie traf, fliegt mit dem Rest seines Schwungs weiter
                 self.phys.go_on(t.b, t.a.id, -t.normal, t.speed * (1.0 - used) * 0.9);
             }
         }
-    }
-}
-impl Wreck {
-    /// Das nächste Stück zu einem Punkt, für Treffer ohne genaue Angabe
-    pub fn nearest(&self, p: Vec3) -> Option<Vec3> {
-        let all = (0..self.chips.len()).filter(|k| self.chips[*k].lump != NONE).map(|k| self.spot(k));
-        all.min_by(|a, b| a.distance_squared(p).total_cmp(&b.distance_squared(p)))
     }
 }

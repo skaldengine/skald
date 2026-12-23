@@ -4,7 +4,7 @@ use crate::{
     anim::Form,
     phys::End,
     scene::{ClothDesc, EntityDesc, Scale},
-    soft::{Air, Cloth, Hold, Limb, Pin, PinDesc, Wall},
+    soft::{self, Air, Cloth, Hold, Limb, Pin, PinDesc, Wall},
 };
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
@@ -119,8 +119,7 @@ impl World {
         let hold = if to.id == 0 { Hold::World } else { Hold::Thing(to) };
         let group = c.groups.len() as u32;
         c.groups.push(d.name.clone());
-        let new: Vec<Pin> = d
-            .knots(&c.weave)
+        let new: Vec<Pin> = soft::knots(d, &c.weave)
             .into_iter()
             .map(|knot| Pin { knot, to: hold, at: q.inverse() * (c.p[knot as usize] - o), group })
             .collect();

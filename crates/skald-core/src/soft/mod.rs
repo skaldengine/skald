@@ -5,7 +5,8 @@ mod solve;
 #[cfg(test)]
 mod tests;
 
-pub use make::PinDesc;
+pub use make::knots;
+pub use skald_scene::PinDesc;
 
 use crate::phys::End;
 use glam::{Quat, Vec3};

@@ -20,7 +20,7 @@ fn sheet(n: u32, size: f32, d: FabricDesc) -> Arc<Weave> {
 }
 fn hung(d: FabricDesc) -> Cloth {
     let w = sheet(13, 1.2, d);
-    let top = PinDesc { edge: "top".into(), radius: 0.01, ..Default::default() }.knots(&w);
+    let top = knots(&PinDesc { edge: "top".into(), radius: 0.01, ..Default::default() }, &w);
     assert_eq!(top.len(), 13);
     let mut c = Cloth::new(w.clone(), 1.0, |p| p);
     c.pin(top.into_iter().map(|knot| Pin { knot, to: Hold::World, at: w.at(knot as usize), group: 0 }));

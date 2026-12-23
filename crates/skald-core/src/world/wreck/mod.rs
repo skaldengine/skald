@@ -145,6 +145,11 @@ impl Wreck {
     pub fn places(&self) -> Vec<Vec3> {
         (0..self.chips.len()).filter(|k| self.chips[*k].lump != NONE).map(|k| self.spot(k)).collect()
     }
+    /// Das nächste Stück zu einem Punkt, für Treffer ohne genaue Angabe
+    pub fn nearest(&self, p: Vec3) -> Option<Vec3> {
+        let all = (0..self.chips.len()).filter(|k| self.chips[*k].lump != NONE).map(|k| self.spot(k));
+        all.min_by(|a, b| a.distance_squared(p).total_cmp(&b.distance_squared(p)))
+    }
     /// Alle Stücke fürs Bild. `like` gibt Farbe, Schnee und Tausch der Materialien vor.
     pub fn show(&self, mesh: &HashMap<String, u32>, like: &Instance, out: &mut Vec<Instance>) {
         for (k, c) in self.chips.iter().enumerate() {

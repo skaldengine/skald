@@ -59,6 +59,27 @@ fn a_ball_breaks_a_hole_into_a_wall_and_flies_on() {
     assert!(y.num("log['break']") >= 1.0);
 }
 #[test]
+fn what_falls_out_of_a_wall_stays_down() {
+    let wall = "[[entity]]\nname = \"wall\"\nmodel = \"wall\"\ncollider = { shape = \"box\", size = [2, 1, 0.15], \
+                offset = [0, 1, 0] }\n[[entity]]\nname = \"ball\"\npos = [0, 1.1, 6]\nmass = 70\n\
+                collider = { shape = \"sphere\", size = [0.2], fast = true }\n";
+    let mut y = Yard::new("down", wall);
+    y.run(0.1);
+    y.eval("world:find('ball').speed = v3(0, 0, -46)");
+    let mut last: Vec<glam::Vec3> = vec![];
+    for t in 0..150 {
+        y.run(1.0 / 60.0);
+        let now: Vec<_> = y.g.world.borrow().wrecks.list.values().flat_map(|w| w.places()).collect();
+        // Kurz nach dem Treffer fliegen Splitter, danach fällt alles nur noch
+        if t > 30 && now.len() == last.len() {
+            let up = now.iter().zip(&last).map(|(a, b)| (a.y - b.y) * 60.0).fold(0.0, f32::max);
+            assert!(up < 1.8, "a piece jumps up with {up} m/s after {} s", t as f32 / 60.0);
+        }
+        last = now;
+    }
+    assert!(!last.is_empty());
+}
+#[test]
 fn a_jar_bursts_on_the_ground_but_not_from_a_small_height() {
     let jar = |h: f32| {
         format!(

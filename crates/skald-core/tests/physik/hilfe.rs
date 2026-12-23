@@ -60,18 +60,37 @@ pub struct Yard {
     pub g: Game,
     a: Assets,
 }
+fn models(dir: &std::path::Path) {
+    std::fs::create_dir_all(dir).unwrap();
+    block(Vec3::new(-2.0, 0.0, -0.15), Vec3::new(2.0, 2.0, 0.15)).save(&dir.join("wall.skraw")).unwrap();
+    block(Vec3::new(-0.15, 0.0, -0.15), Vec3::new(0.15, 0.4, 0.15)).save(&dir.join("jar.skraw")).unwrap();
+    block(Vec3::new(-0.2, 0.0, -0.2), Vec3::new(0.2, 3.0, 0.2)).save(&dir.join("tower.skraw")).unwrap();
+    let mut man = block(Vec3::new(-0.2, 0.0, -0.1), Vec3::new(0.2, 1.8, 0.1));
+    man.bones = bones();
+    man.skin = vec![skald_asset::Skin { joints: [0; 4], weights: [255, 0, 0, 0] }; man.vertices.len()];
+    man.save(&dir.join("mensch.skraw")).unwrap();
+}
+/// Alle Höfe liegen in einem Ordner: Bruchstücke und Gewebe werden nur einmal aufbereitet, das dauert am längsten
+static FIRST: std::sync::Mutex<bool> = std::sync::Mutex::new(true);
+
 impl Yard {
     /// `scene` kommt zu einem Boden dazu. `held` heißt der Mensch darin, wenn es einen gibt
     pub fn new(name: &str, scene: &str) -> Self {
-        let root = std::env::temp_dir().join(format!("skald_physik_{name}_{}", std::process::id()));
-        std::fs::remove_dir_all(&root).ok();
+        let mut lock = FIRST.lock().unwrap_or_else(|e| e.into_inner());
+        let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("physik");
+        let first = std::mem::take(&mut *lock);
+        if first {
+            std::fs::remove_dir_all(&root).ok();
+        }
         let scene = format!(
             "{scene}\n[[entity]]\nname = \"floor\"\npos = [0, -1, 0]\n\
              collider = {{ shape = \"box\", size = [40, 1, 40], material = \"earth\" }}\n"
         );
         let who = "model = \"mensch\"\nanims = \"a\"\nidle = \"steht\"\nradius = 0.3\nheight = 1.8\naccel = 60\n";
+        let game = format!("title = \"t\"\nstart = \"{name}\"\npreload = [\"wall\", \"jar\", \"tower\"]");
+        let [scene_file, script] = [format!("games/t/scenes/{name}.toml"), format!("games/t/scripts/{name}.luau")];
         let files = [
-            ("games/t/game.toml", "title = \"t\"\nstart = \"s\"\npreload = [\"wall\", \"jar\", \"tower\"]"),
+            ("games/t/game.toml", &game[..]),
             ("games/t/materials.toml", ""),
             (
                 "games/t/breakables.toml",
@@ -79,9 +98,9 @@ impl Yard {
             ),
             ("games/t/characters/mensch.toml", who),
             ("games/t/anims/a.toml", "[steht]\nloop = true\nkey = [{ t = 0, hips = [0, -0.02, 0] }, { t = 2 }]\n"),
-            ("games/t/scenes/s.toml", &scene),
+            (&scene_file[..], &scene),
             (
-                "games/t/scripts/s.luau",
+                &script,
                 "log = {}\nfor _, n in {'touch','fall','rest','rise','break','snap','enter','leave','bump','rip'} do\n\
                  log[n] = 0; on(n, function() log[n] += 1 end) end\nheld = world:find('held')\n",
             ),
@@ -92,19 +111,14 @@ impl Yard {
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
             std::fs::write(p, t).unwrap();
         }
-        let dir = root.join("games/t/models");
-        std::fs::create_dir_all(&dir).unwrap();
-        block(Vec3::new(-2.0, 0.0, -0.15), Vec3::new(2.0, 2.0, 0.15)).save(&dir.join("wall.skraw")).unwrap();
-        block(Vec3::new(-0.15, 0.0, -0.15), Vec3::new(0.15, 0.4, 0.15)).save(&dir.join("jar.skraw")).unwrap();
-        block(Vec3::new(-0.2, 0.0, -0.2), Vec3::new(0.2, 3.0, 0.2)).save(&dir.join("tower.skraw")).unwrap();
+        if first {
+            models(&root.join("games/t/models"));
+        }
         let mut a = Assets::open(&root, "t").unwrap();
-        let mut man = block(Vec3::new(-0.2, 0.0, -0.1), Vec3::new(0.2, 1.8, 0.1));
-        man.bones = bones();
-        man.skin = vec![skald_asset::Skin { joints: [0; 4], weights: [255, 0, 0, 0] }; man.vertices.len()];
-        man.save(&dir.join("mensch.skraw")).unwrap();
         let all = a.all_models().unwrap();
         a.load_infos(&all).unwrap();
-        let g = Game::new(&a, "s", Default::default()).unwrap();
+        let g = Game::new(&a, name, Default::default()).unwrap();
+        drop(lock);
         Self { g, a }
     }
     pub fn eval(&mut self, code: &str) -> String {

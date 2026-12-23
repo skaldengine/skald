@@ -1,7 +1,7 @@
 //! Seile, Ketten und Hängebrücken: eine Reihe von Gliedern, jedes ein eigenes Ding, mit Gelenken dazwischen.
 use crate::{
     phys::End,
-    scene::{ColliderDesc, EntityDesc, JointDesc, RopeDesc, Scale},
+    scene::{ChainDesc, ColliderDesc, EntityDesc, JointDesc, Scale},
     world::World,
 };
 use anyhow::{Context, Result, ensure};
@@ -12,7 +12,7 @@ const MOST: usize = 400;
 
 impl World {
     /// Glieder und Gelenke anlegen. Gibt die Glieder vom Anfang zum Ende zurück.
-    pub fn rope(&mut self, d: &RopeDesc) -> Result<Vec<u32>> {
+    pub fn rope(&mut self, d: &ChainDesc) -> Result<Vec<u32>> {
         d.check()?;
         let (a, b) = (self.end(&d.a)?, self.end(&d.b)?);
         let gone = "the entity no longer exists";
@@ -58,7 +58,7 @@ impl World {
         }
         Ok(links)
     }
-    fn link(&mut self, d: &RopeDesc, p: Vec3, q: Vec3, i: usize) -> Result<u32> {
+    fn link(&mut self, d: &ChainDesc, p: Vec3, q: Vec3, i: usize) -> Result<u32> {
         let dir = q - p;
         let long = dir.length();
         let flat = Vec3::new(dir.x, 0.0, dir.z).length();

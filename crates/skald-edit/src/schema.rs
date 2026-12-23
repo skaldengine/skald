@@ -4,7 +4,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use skald_core::{
     scene::{
-        COLUMNS, CamDesc, ClothDesc, EntityDesc, FireDesc, JointDesc, LightDesc, MistDesc, PhysicsDesc, RopeDesc,
+        COLUMNS, CamDesc, ChainDesc, ClothDesc, EntityDesc, FireDesc, JointDesc, LightDesc, MistDesc, PhysicsDesc,
         ScatterDesc, VehicleDesc, VolumeDesc,
     },
     weather::{SkyDesc, WeatherDesc},
@@ -89,7 +89,7 @@ fn thing(k: ThingKind) -> Value {
         ThingKind::Water => plain(&skald_render::WaterDesc::default()),
         ThingKind::Mist => plain(&MistDesc::default()),
         ThingKind::Joint => plain(&JointDesc::default()),
-        ThingKind::Rope => plain(&RopeDesc::default()),
+        ThingKind::Rope => plain(&ChainDesc::default()),
         ThingKind::Cloth => plain(&ClothDesc::default()),
         ThingKind::Volume => plain(&VolumeDesc::default()),
         ThingKind::Vehicle => plain(&VehicleDesc::default()),

@@ -79,14 +79,3 @@ impl World {
         self.events.extend(news.into_iter().map(|(name, who, here)| Event::Stir(Stir::Volume { name, who, here })));
     }
 }
-impl VolumeDesc {
-    /// Bewegung der Luft an einer Stelle
-    fn air(&self, p: Vec3) -> Vec3 {
-        if self.wind == Vec3::ZERO && self.swirl == 0.0 {
-            return Vec3::ZERO;
-        }
-        let up = self.quat() * Vec3::Y;
-        let r = p - self.pos;
-        (self.wind + up.cross(r - up * r.dot(up)).normalize_or_zero() * self.swirl) * self.share(p)
-    }
-}

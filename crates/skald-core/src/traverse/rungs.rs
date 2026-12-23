@@ -7,23 +7,8 @@ use super::{
 };
 use crate::anim::Grip;
 use glam::{Quat, Vec3};
-use serde::{Deserialize, Serialize};
+use skald_scene::LadderDesc;
 
-/// `ladder = { height = 4 }` an einem Ding. Es steht am Fuß der Leiter, geklettert wird auf der Seite, zu der es blickt.
-#[derive(Clone, Deserialize, Serialize, Debug)]
-#[serde(default, deny_unknown_fields)]
-pub struct LadderDesc {
-    pub height: f32,
-    pub width: f32,
-    /// Abstand der Sprossen und Höhe der ersten
-    pub step: f32,
-    pub first: f32,
-}
-impl Default for LadderDesc {
-    fn default() -> Self {
-        Self { height: 3.0, width: 0.44, step: 0.3, first: 0.3 }
-    }
-}
 const PACE: f32 = 0.95;
 /// Abstand der Hüfte von den Sprossen
 const OFF: f32 = 0.40;

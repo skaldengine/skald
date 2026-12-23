@@ -3,7 +3,7 @@
 use super::{Blast, World};
 use crate::{
     phys::FleshDesc,
-    soft::{Cloth, PinDesc},
+    soft::{self, Cloth, PinDesc},
 };
 use anyhow::{Context, Result};
 use glam::Vec3;
@@ -33,7 +33,7 @@ impl World {
     fn stitch_solid(&mut self, id: u32, c: &Cloth, d: &PinDesc, group: u32) -> Result<()> {
         let to = self.end(&d.to)?;
         let at = self.end_at(to).with_context(|| format!("'{}' no longer exists", d.to))?;
-        self.phys.stitch_flesh(id, &d.knots(&c.weave), to, at, group);
+        self.phys.stitch_flesh(id, &soft::knots(d, &c.weave), to, at, group);
         Ok(())
     }
     /// Einen weichen Körper zusätzlich festmachen

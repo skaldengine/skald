@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{
     phys::{Hit, Sight},
-    scene::{ColliderDesc, JointDesc, RopeDesc, VehicleDesc, VolumeDesc, quat_deg},
+    scene::{ChainDesc, ColliderDesc, JointDesc, VehicleDesc, VolumeDesc, quat_deg},
     world::Blast,
 };
 use glam::Vec3;
@@ -122,7 +122,7 @@ pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
         id.map(|id| lua.create_userdata(JointU(id))).transpose()
     });
     m.add_method("rope", |lua, _, t: Table| {
-        let d: RopeDesc = lua.from_value(Value::Table(ends(lua, &t, &["a", "b"])?))?;
+        let d: ChainDesc = lua.from_value(Value::Table(ends(lua, &t, &["a", "b"])?))?;
         let ids = attempt(lua, |w| w.rope(&d).map_err(err))?;
         ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
