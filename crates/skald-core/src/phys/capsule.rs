@@ -37,6 +37,10 @@ impl Phys {
     /// Erstes Hindernis auf dem Weg: Strecke bis dorthin und seine Normale
     pub(super) fn sweep(&self, b: &Build, feet: Vec3, way: Vec3) -> Option<(f32, Vec3, ColliderHandle)> {
         let len = way.length();
+        // Kein Weg oder keine Zahl: Es gibt keine Richtung, in die etwas liegen könnte
+        if len < 1e-9 || !len.is_finite() {
+            return None;
+        }
         let q = self.w.query_pipeline_with_filter(Self::solid(self.fixed.get(&b.id).copied()));
         let o = ShapeCastOptions {
             max_time_of_impact: len,

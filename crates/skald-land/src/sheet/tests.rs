@@ -99,3 +99,30 @@ fn corners_become_edges() {
     let t = strokes(&[[1.0, 0.0], [1.0, 2.0], [-1.0, 2.0], [-1.0, 0.0]], 1.0);
     assert_eq!((s[0][0].x, t[0][0].x), (-1.0, -1.0));
 }
+#[test]
+fn a_dry_wall_has_single_stones_and_an_uneven_top() {
+    let l =
+        land("[[spline]]\nname = \"w\"\nkind = \"wall\"\nmaterial = \"stone\"\nstones = 0.3\nrows = \"0 0\\n0 -60\"");
+    let all = l.sheets();
+    let (body, seen): (Vec<_>, Vec<_>) = all.iter().partition(|s| s.solid);
+    assert_eq!((body.len(), seen.len()), (2, 2));
+    assert!(body.iter().all(|s| s.hidden) && seen.iter().all(|s| !s.hidden));
+    let mut top = [f32::MIN; 120];
+    for s in &seen {
+        assert!((1000..4000).contains(&(s.tris.len() / 30)), "{} triangles in 30 m", s.tris.len());
+        for t in &s.tris {
+            let [a, b, c] = t.map(|i| s.points[i as usize]);
+            let n = (b.pos - a.pos).cross(c.pos - a.pos);
+            assert!(n.dot(a.normal + b.normal + c.normal) >= -1e-6, "{n} {}", a.normal);
+        }
+        for p in &s.points {
+            assert!(p.pos.is_finite() && (p.normal.length() - 1.0).abs() < 1e-3);
+            let at = p.pos + s.origin;
+            assert!(at.x.abs() < 0.45 && at.z < 0.2 && at.z > -60.2, "{at}");
+            let k = ((-at.z * 2.0).max(0.0) as usize).min(119);
+            top[k] = top[k].max(at.y);
+        }
+    }
+    let (low, high) = top.iter().fold((f32::MAX, f32::MIN), |(l, h), y| (l.min(*y), h.max(*y)));
+    assert!(high - low > 0.05 && high - low < 0.6, "from {low} to {high}");
+}

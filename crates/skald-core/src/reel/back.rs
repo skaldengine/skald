@@ -33,6 +33,8 @@ impl Reel {
             k.since <= t && !k.keys.is_empty()
         });
         self.ruins.undo(t);
+        self.cracks.undo(t);
+        self.hidden = None;
         self.sheets.undo(t);
         while self.notes.back().is_some_and(|n| n.t > t) {
             self.notes.pop_back();

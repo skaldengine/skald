@@ -61,6 +61,7 @@ end)
 | `door` | `who, name, pos` | The [door](ai.md#navdoor) `who` begins to open or has closed, `name` is `"open"` or `"closed"` |
 | `suspicious`, `spotted`, `lost`, `calm`, `heard` | `who, by, pos` | [Senses](ai.md#senses) |
 | `sim` | `name, id, kind, pos, count` | Something happened in the [simulation](simulation.md#scripts) |
+| `refused` | `what, why` | With [several players](simulation.md#several-players): the server did not do what this one wanted to change in the simulation |
 | `setting` | `key` | The player changed an [option](settings.md) |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
 

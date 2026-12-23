@@ -1,5 +1,5 @@
 //! Lose Körper: aufstellen, anstoßen, versetzen, ihre Bewegung lesen. Weiche zählen dazu.
-use super::{Phys, V, g, layer::*, nature, pose, shape, v};
+use super::{Phys, V, g, layer::*, nature, pose, sane::*, shape, v};
 use crate::scene::ColliderDesc;
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
@@ -34,6 +34,9 @@ impl Phys {
         Ok(())
     }
     pub fn impulse(&mut self, id: u32, dv: Vec3, spin: Vec3) {
+        if !sound("a new speed of", id, &[dv, spin]) {
+            return;
+        }
         if let Some(mid) = self.flesh_mid(id) {
             return self.shove_flesh(id, |p| dv + spin.cross(p - mid));
         }
@@ -47,6 +50,9 @@ impl Phys {
     }
     /// Losen Körper versetzen. Seine Geschwindigkeit behält er nur mit `keep`.
     pub fn put(&mut self, id: u32, p: Vec3, q: Quat, keep: bool) {
+        if !sound("a new place of", id, &[p]) || !sound_turn(q) {
+            return;
+        }
         if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
             b.set_position(pose(p, q), true);
             if !keep {

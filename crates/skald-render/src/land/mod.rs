@@ -1,5 +1,6 @@
 //! Landschaften im Bild: Kacheln kommen und gehen neben dem Spiel, alle mit denselben Dreiecken. Wie der Boden aussieht,
 //! rechnet `shaders/land.slang` je Bildpunkt aus. Ohne Land läuft nichts davon.
+mod ahead;
 mod crew;
 mod hands;
 mod look;

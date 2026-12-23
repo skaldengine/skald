@@ -1,5 +1,5 @@
 //! Trümmer von außen: was das Band von ihnen aufnimmt und wieder hinstellt, und Bilder zwischen zwei Schritten.
-use super::{Chip, Lump, NONE, Wreck, debris::FADE};
+use super::{Bind, Chip, Lump, NONE, Wreck, debris::FADE, hurt_of, levels};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::{ColliderHandle, RigidBodyHandle};
 use skald_asset::shatter::Shards;
@@ -20,6 +20,10 @@ impl Wreck {
     pub fn parts(&self) -> impl ExactSizeIterator<Item = u32> {
         self.chips.iter().map(|c| c.lump)
     }
+    /// Bindungen, die klaffen, und wie weit
+    pub fn open(&self) -> impl Iterator<Item = (u32, u8)> + Clone {
+        levels(self.bonds.iter().map(|b| (b.of, b.hurt)))
+    }
     pub fn lumps(&self) -> usize {
         self.clumps.len()
     }
@@ -33,6 +37,7 @@ impl Wreck {
         model: &str,
         scale: Vec3,
         parts: &[u32],
+        open: &[(u32, u8)],
         lies: impl Iterator<Item = Option<(Lie, Option<f32>)>>,
         was: Option<&Self>,
     ) -> Self {
@@ -62,8 +67,8 @@ impl Wreck {
         };
         let chips = parts.iter().map(chip).collect();
         let (shards, model) = (shards.clone(), model.to_string());
-        let (bonds, lift) = (vec![], vec![]);
-        let creaked = 0.0;
+        let bonds = open.iter().map(|o| Bind { of: o.0, hurt: hurt_of(o.1) }).collect();
+        let (lift, creaked) = (vec![], 0.0);
         Self { shards, model, scale, chips, bonds, clumps, kind: 0, busy: 0, slick: 0.0, lift, creaked }
     }
     /// Klumpen, die gerade unterwegs sind

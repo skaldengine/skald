@@ -503,7 +503,7 @@ An entry of a `plan` may name a place that belongs to this character alone, `{ 2
 
 ### Events
 
-`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded), and those of a [boss](bosses.md#events) a [companion](companions.md#events) and a [village](villages.md#events). All with `me` and `who`. Play voices and sounds there.
+`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded), and those of a [boss](bosses.md#events), a [companion](companions.md#events) and a [village](villages.md#events). All with `me` and `who`. Play voices and sounds there.
 
 ### Saves
 
@@ -515,4 +515,4 @@ The same goes for a [zone](scene-format.md#zone-parts-of-a-large-world) that the
 
 Measured on the fort of the lab, 13 characters: 0.10 ms per tick for walking and 0.30 ms for posing. 200 walking characters take 0.52 ms.
 
-Characters look ten times per second, in turns, and only at enemies within range, so the cost grows with who can meet whom and not with how many there are. With more than 24 enemies within range a character looks at the nearest 12 every time and at the others in turns, so somebody far away in a battle is noticed up to a second later. A mind decides four times per second, further than 60 m from every camera a third of that. Finding cover is the dearest single thing a mind does, and it does it once per hiding place.
+Characters look ten times per second, in turns, and only at enemies within range, so the cost grows with who can meet whom and not with how many there are. With more than 24 enemies within range a character looks at the nearest 12 every time and at the others in turns, so somebody far away in a battle is noticed up to a second later. A mind decides four times per second, a [villager](villages.md) twice, further than 60 m from every camera a third of that. Finding cover is the dearest single thing a mind does, and it does it once per hiding place.

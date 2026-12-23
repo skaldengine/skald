@@ -12,6 +12,8 @@ const MANY: usize = 4096;
 
 impl Net {
     pub(in crate::net) fn tell_changes(&mut self, w: &mut World) {
+        self.tell_sim(w);
+        self.ask_sim(w);
         w.others.tell = self.role.serve().is_some();
         let (breaks, plants) = (std::mem::take(&mut w.others.breaks), std::mem::take(&mut w.others.plants));
         let Some(s) = self.role.serve() else { return };
@@ -48,7 +50,7 @@ impl Net {
             vec![]
         } else {
             let mut all: Vec<Letter> =
-                w.wrecks.list.keys().filter_map(|id| hurt(*id, None, true).inspect(|l| note(*id, l))).collect();
+                w.wrecks.marked().filter_map(|id| hurt(id, None, true).inspect(|l| note(id, l))).collect();
             all.extend(w.scape.iter().flat_map(|s| trees(&s.felled.iter().copied().collect::<Vec<_>>())));
             all.iter().map(|l| l.write(&self.rules)).collect()
         };
