@@ -7,6 +7,7 @@ use super::{
         math::smooth,
         tread::Sole,
     },
+    body::Body,
     inertia::Off,
     map::RigMap,
     source::SoleState,
@@ -138,11 +139,12 @@ impl Animator {
         plants: &mut [Plant; 2],
         soles: &[SoleState; 2],
         cut: Option<f32>,
-        stride: f32,
+        body: &Body,
     ) -> [Foot; 2] {
         // Längere Schritte: Füße in Laufrichtung weiter vom Körper weg, stehend wie schwingend
         let along = f.i.vel.with_y(0.0).normalize_or_zero();
-        let wide = |p: Vec3| p + along * (p - f.i.pos).dot(along) * (stride - 1.0);
+        let wide = |p: Vec3| p + along * (p - f.i.pos).dot(along) * (body.stride - 1.0);
+        let low = body.low();
         [0, 1].map(|k| {
             let (r, ankle) = self.global[map.bone[H::FOOT[k]].unwrap_or(0)];
             let to_ball = ball_of(f, map, k);
@@ -151,7 +153,8 @@ impl Animator {
             let s = &soles[k];
             let high = (ball.y - f.i.pos.y - rest).max(0.0);
             // Ein stehender Fuß liegt auf. Steht er nur auf der Ferse, rollt er noch ab
-            let high = if s.down { roll_off(high / f.u) * f.u } else { high };
+            let high =
+                if s.down { roll_off(high / f.u) * f.u } else { high * (1.0 + (low - 1.0) * (s.air * 5.0).min(1.0)) };
             let p = &mut plants[k];
             if self.fresh {
                 p.note(ball.with_y(high), 0.0);

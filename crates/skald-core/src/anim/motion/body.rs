@@ -61,6 +61,11 @@ impl Body {
         let steep = ((self.slope.abs() - 6.0) / 18.0).clamp(0.0, 1.0);
         BRISK * smooth(steep) * self.desc.slope.clamp(0.0, 1.0) * self.desc.stride.clamp(0.0, 1.0)
     }
+    /// Bergab hebt sich ein Fuß weniger: Er ist schon höher als der, auf den man tritt. Anteil des Schwungs nach oben
+    pub fn low(&self) -> f32 {
+        let down = (-self.slope - 4.0).clamp(0.0, 40.0).to_radians().tan();
+        1.0 / (1.0 + 2.2 * down * self.desc.slope.clamp(0.0, 1.0))
+    }
     /// Den Körper neigen: um den Boden unter ihm, der Kopf bleibt aufrechter
     pub fn tilt(&mut self, p: &mut BonePose, dt: f32, grounded: bool) {
         if p.rot.len() != H::COUNT {
@@ -213,6 +218,13 @@ mod tests {
         let mut g = vec![(i, Vec3::ZERO), (i, Vec3::Y), (i, Vec3::Y * 2.0), (i, Vec3::X), (i, Vec3::Y * 3.0)];
         swing(&mut g, &[-1, 0, 1, 0, 2], 1, Quat::from_rotation_z(std::f32::consts::FRAC_PI_2));
         assert!(g[4].1.distance(Vec3::new(-2.0, 1.0, 0.0)) < 1e-5 && g[3].1 == Vec3::X && g[1].1 == Vec3::Y);
+    }
+    #[test]
+    fn steep_ways_take_short_low_steps() {
+        let on = |slope: f32| Body { slope, ..Body::new() };
+        assert_eq!((on(0.0).brisk(), on(0.0).low()), (0.0, 1.0));
+        assert!(on(20.0).low() == 1.0 && on(20.0).brisk() > 0.2 && on(-20.0).brisk() > 0.2);
+        assert!(on(-30.0).low() < 0.5 && on(-10.0).low() > 0.7);
     }
     #[test]
     fn leans_into_a_start_and_against_a_hill() {

@@ -299,10 +299,10 @@ target = [0, -0.9, -5]
 [[picture]]
 name = "bewegung_treppe"
 scene = "bewegung"
-at = 4.4
+at = 3.0
 eval = "world:find('hero'):teleport(v3(0, 0.14, -2.6), 0); run_to(v3(0, 0, -1), 1.7)"
 cam = [3.6, 2.6, -5.5]
-target = [0, 2.0, -9]
+target = [0, 1.7, -8]
 fov = 46
 [[picture]]
 name = "bewegung_kiste"

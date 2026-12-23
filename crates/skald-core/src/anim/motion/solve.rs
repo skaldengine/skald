@@ -65,7 +65,7 @@ impl Animator {
         m.map.write(&f, &now, &mut self.global);
         let feet = match legs {
             Legs::Keys(f) => Some(f),
-            Legs::Soles(s) if !f.i.airborne => Some(self.plant(&f, &m.map, &mut m.plants, &s, cut, m.body.stride)),
+            Legs::Soles(s) if !f.i.airborne => Some(self.plant(&f, &m.map, &mut m.plants, &s, cut, &m.body)),
             _ => None,
         };
         if let Some(feet) = &feet {
