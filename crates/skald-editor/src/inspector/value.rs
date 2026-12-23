@@ -58,11 +58,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
         (_, Value::Number(_)) if f.path == "scale" && has_sides(cx, items) => scale(ui, f, vals),
         (h, Value::Number(_)) => number(ui, h, vals),
         (h, Value::Array(a)) if (1..=4).contains(&a.len()) && a.iter().all(|x| x.is_number()) => {
-            if f.path == "scale" && has_sides(cx, items) {
-                scale(ui, f, vals)
-            } else {
-                vector(ui, h, vals)
-            }
+            if f.path == "scale" && has_sides(cx, items) { scale(ui, f, vals) } else { vector(ui, h, vals) }
         }
         (Hint::Text, Value::String(t)) => text::long(ui, t, same).map(|t| Change::All(json!(t))),
         (_, Value::String(t)) => text::line(ui, t, same).map(|t| Change::All(json!(t))),
