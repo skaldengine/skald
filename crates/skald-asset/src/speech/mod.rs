@@ -7,6 +7,7 @@ mod german;
 mod lips;
 mod model;
 mod phones;
+mod silent;
 #[cfg(test)]
 mod tests;
 mod text;
@@ -15,6 +16,7 @@ mod voice;
 pub use align::Seg;
 pub use lips::{LIPS_VERSION, Lips, STRESS};
 pub use phones::LIPS;
+pub use silent::lips_of;
 pub use text::{Lang, guess, parse, spell};
 pub use voice::{Voice, speak};
 

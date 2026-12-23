@@ -2,6 +2,8 @@
 local camera = require("skald/camera")
 local subtitles = require("skald/subtitles")
 local cutscene = require("skald/cutscene")
+local voice = require("skald/voice")
+local D = require("skald/dialogue/core")
 local S = { bars = 0, line = nil, active = false, quests = {}, done = {}, skip_hold = 0 }
 local want_bars = 0
 
@@ -26,8 +28,9 @@ function S.speak(name, l)
     local key = l.id or _line_key(l.who or "", l.text)
     local text = tr("cutscene." .. name .. "." .. key, nil, l.text)
     local who = if l.who and l.who ~= "" then tr("cutscene.who." .. _line_key("", l.who), nil, l.who) else l.who
-    local secs = audio:voice("cutscene/" .. key)
-    S.say(who, text, secs or l.secs, l.voice)
+    local stands = l.secs or math.max(2.2, #text * 0.062)
+    local e = if l.who and l.who ~= "" then D.thing(l.who) else nil
+    S.say(who, text, voice.say(e, "cutscene/" .. key, text, stands, true) or stands, l.voice)
 end
 
 function S.letterbox(on) want_bars = if on then 1 else 0 end
