@@ -121,78 +121,15 @@ event = [{ t = 0.31, name = "an" }, { t = 0.46, name = "aus" }, { t = 0.6, name 
 
 The way of the recording moves the character like `move` in a clip of poses. Everything that works with clips works with these too: `e:play`, `e:base`, events, `gap`, [`skald/combat`](scripting.md#skaldcombat).
 
-## Moves
+## Getting around
 
-`moves/<name>.toml` says how a character gets around. `moves = "<name>"` in `characters/<name>.toml` switches it on. Scripts still only set `e.vel` and call `turn`. Without `moves`, the engine works out walking and running by itself as before.
-
-```toml
-start = "free"
-
-[match.free]
-motions = ["hero/walk*", "hero/run*", "hero/turn*", "hero/stop*", "hero/idle*"]
-mirror = true
-
-[state.free]
-match = "free"
-to = [{ state = "guard", when = "armed", fade = 0.25 }]
-
-[state.guard]
-blend = { axes = ["side", "ahead"], motions = [
-  { motion = "hero/guard_idle", at = [0, 0] },
-  { motion = "hero/guard_f", at = [0, 1.8] },
-  { motion = "hero/guard_b", at = [0, -1.5] },
-  { motion = "hero/guard_l", at = [-1.6, 0] },
-  { motion = "hero/guard_l", at = [1.6, 0], mirror = true },
-] }
-to = [{ state = "free", when = "not armed" }]
-
-[param]
-armed = 0
-```
-
-A state has exactly one of these:
-
-| | |
-|---|---|
-| `match` | **Motion matching.** Ten times a second the engine looks for the moment in all given recordings that fits best to the current pose and to where the character wants to be in one third, two thirds and one second. Starts, stops and turns come out by themselves if they were recorded. |
-| `blend` | **Blend space.** Recordings stand at points along one or more axes. The nearest are mixed in step. `follow` (8) is how fast the point follows, per second. |
-| `motion` | One recording. When it is over, `done` is true. |
-| `rest = true` | No recording: the resting pose set with `e:base` and the built-in gait, as for a character without `moves`. Good for a stance that was written as a pose. |
-
-`upper = "guard"` puts a clip of the character on the upper body in this state, `upper_weight` (1) how strongly. If the clip has a `mask` of its own, only that part is covered. This is how a run that was recorded with empty hands becomes a run with a sword: a pose with `mask = "arm_r"` and `upper_weight = 0.75` holds the weapon and still lets the arm swing a little.
-
-`hips = 80` turns the hips and legs of this state towards the way, by at most this many degrees, while the upper body keeps looking ahead. With `upper` this lets a character run around an opponent although only running straight ahead was recorded. Walking backwards does not turn the hips.
-
-When a script changes the resting pose with `e:base("guard")` and a state has the same name, the character also enters this state. Conditions can lead on from there.
-
-| `[match.<name>]` | Default | |
-|---|---|---|
-| `motions` | required | `hero/run*` takes all that begin like this |
-| `mirror` | false | Use everything a second time with left and right swapped |
-| `body`, `path` | 1 | How much the pose and how much the path count |
-| `every` | 0.1 | Seconds between two searches. A new direction does not wait for it. |
-| `fade` | 0.3 | How long the difference after a change takes to fade |
-| `rate` | `[0.85, 1.2]` | How much a recording may be slowed down or sped up to match the speed of the character |
-
-`when` compares numbers, joined with `and`: `speed > 0.3 and grounded`, `not armed`, `done`.
-
-| | |
-|---|---|
-| `speed`, `want` | Actual and wanted speed in m/s, for a character 1.80 m tall |
-| `ahead`, `side` | Speed forward and to the right |
-| `face`, `turn` | Degrees still to turn, and degrees per second |
-| `grounded`, `time`, `done` | Standing on something, seconds in this state, recording over |
-| names under `[param]` | Your own numbers, set with `e:param(name, value)` |
-
-The table for motion matching is built on the first start and kept in `cache/cooked`. `skald build` packs it with the libraries that the game uses.
-
-While feet stand, the figure can be up to 25 cm away from the place where the game keeps it (`e.pos`). This is what lets a heavy start look heavy while the control stays exact. Collision, hits and the camera use `e.pos`.
+`moves/<name>.toml` describes how a character walks, runs, stops, turns and stands, and what lies on top of that: [Movement graphs](moves.md).
 
 ## In scripts
 
 | | |
 |---|---|
-| `e:enter(state)` | Change the state of `moves` now |
+| `e:enter(state)` | Change the state of [`moves`](moves.md) now |
 | `e:param(name, value)` | Set a number from `[param]` |
 | `e.state`, `e.motion` | Current state, and recording that plays. Read only. |
 | `e.heading` | Where the character is turning to, in degrees. `turn()` sets it. |

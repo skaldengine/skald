@@ -1,4 +1,4 @@
-# Wie der Held läuft: aufgenommene Bewegungen, siehe skald docs motion#moves. Bibliothek: art/labor/animation/held.toml
+# Wie der Held läuft: aufgenommene Bewegungen, siehe skald docs moves. Bibliothek: art/labor/animation/held.toml
 # Zustände mit dem Namen einer Grundhaltung (stand, kampf, block, rasten) wählt held/lenken.luau über e:base
 start = "stand"
 
