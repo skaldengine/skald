@@ -3,6 +3,7 @@ mod frame;
 mod gpu_types;
 mod renderer;
 mod res;
+mod snapshot;
 mod view;
 mod water;
 
@@ -10,5 +11,6 @@ pub use gpu_types::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiIte
 pub use renderer::{Quality, Renderer};
 pub use res::*;
 pub use skald_gpu::LOAD;
+pub use snapshot::Snapshot;
 pub use view::*;
 pub use water::{WaterDesc, WaterSet};

@@ -1,13 +1,24 @@
 //! Licht mit Strahlen: Sonne, Lampen, Umgebung und Spiegelungen, noch verrauscht.
 use super::{Ctx, pipes::ids};
-use skald_gpu::{Cmd, Pipe, Pipelines};
+use skald_gpu::{Cmd, Extra, Kind, Pipe, PipeDesc, Pipelines, vk};
 
 pub struct Lighting {
     pipe: Pipe,
+    /// Dasselbe Licht mit einer Strahlen-Pipeline, wo sie eingeschaltet ist
+    rays: Pipe,
 }
 impl Lighting {
     pub fn new(pl: &mut Pipelines) -> Self {
-        Self { pipe: pl.compute("rt.slang", "lighting") }
+        use vk::ShaderStageFlags as S;
+        let entries = vec![
+            ("lighting_rays", S::RAYGEN_KHR),
+            ("sky_seen", S::MISS_KHR),
+            ("surface", S::CLOSEST_HIT_KHR),
+            ("leaf", S::ANY_HIT_KHR),
+        ];
+        let file = "rt_rays.slang";
+        let rays = pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } });
+        Self { pipe: pl.compute("rt.slang", "lighting"), rays }
     }
     /// `gi`: Indirektes und Spiegelungen mit Strahlen statt vorberechnetem Umgebungslicht
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx, gi: bool) {
@@ -37,7 +48,10 @@ impl Lighting {
                 t.noisy[2].rw[0],
                 gi as u32,
             ];
-            cmd.dispatch_px(x.pl.get(self.pipe), &ids(x.f, &q), t.res[0], t.res[1]);
+            match x.pl.rays(self.rays).filter(|_| cmd.gpu.extras.on(Extra::RayPipeline)) {
+                Some(r) => cmd.trace(r, &ids(x.f, &q), t.res[0], t.res[1]),
+                None => cmd.dispatch_px(x.pl.get(self.pipe), &ids(x.f, &q), t.res[0], t.res[1]),
+            }
         });
     }
 }

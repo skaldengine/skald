@@ -61,6 +61,7 @@ impl Gpu {
 
     /// Einmal-Befehle sofort ausführen und warten. Nur zum Laden gedacht.
     pub fn immediate(&self, f: impl FnOnce(&ash::Device, vk::CommandBuffer)) -> Result<()> {
+        let begin = std::time::Instant::now();
         let pool = self.imm_pool.lock();
         unsafe {
             let d = &self.dev;
@@ -90,6 +91,7 @@ impl Gpu {
             d.destroy_fence(fence, None);
             d.free_command_buffers(*pool, &[c]);
         }
+        crate::mark("waiting for one-time commands", "upload outside of the loader", begin, 0);
         Ok(())
     }
 }

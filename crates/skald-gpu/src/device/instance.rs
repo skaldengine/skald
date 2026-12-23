@@ -29,6 +29,17 @@ unsafe extern "system" fn debug_cb(
     vk::FALSE
 }
 
+/// Ist die Prüfschicht installiert? `more`: Ordner, in dem außerdem gesucht wird
+pub fn has_validation(more: &std::path::Path) -> bool {
+    let known = |e: ash::Entry| unsafe { e.enumerate_instance_layer_properties() };
+    more.join("VkLayer_khronos_validation.json").exists()
+        || unsafe { ash::Entry::load() }
+            .ok()
+            .and_then(|e| known(e).ok())
+            .is_some_and(|v| v.iter().any(|l| l.layer_name_as_c_str() == Ok(LAYER)))
+}
+const LAYER: &CStr = c"VK_LAYER_KHRONOS_validation";
+
 /// `validation`: mit Prüfschicht, falls sie installiert ist.
 pub(super) fn open(
     display: Option<raw_window_handle::RawDisplayHandle>,
@@ -44,7 +55,7 @@ pub(super) fn open(
             Some(d) => ash_window::enumerate_required_extensions(d)?.to_vec(),
             None => vec![],
         };
-        let layer = c"VK_LAYER_KHRONOS_validation";
+        let layer = LAYER;
         let have_layer = validation
             && entry.enumerate_instance_layer_properties()?.iter().any(|l| l.layer_name_as_c_str() == Ok(layer));
         if validation && !have_layer {

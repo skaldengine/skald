@@ -17,7 +17,9 @@ struct Push {
 [[vk::push_constant]] Push pc;
 
 [shader("compute")] [numthreads(8, 8, 1)]
-void lighting(uint3 id: SV_DispatchThreadID) {
+void lighting(uint3 id: SV_DispatchThreadID) { light_at(id); }
+/// Ein Bildpunkt. Mit eigener Strahlen-Pipeline ruft ihn rt_rays.slang
+void light_at(uint3 id) {
     Frame* f = pc.f;
     if (any(float2(id.xy) >= f->res)) return;
     PREV_HDR = pc.prev_hdr;
@@ -73,9 +75,7 @@ void lighting(uint3 id: SV_DispatchThreadID) {
     if (pc.quality > 0) {
         float3 d = cosine_dir(n, blue2(f, id.xy, 2));
         if (dot(d, ng) < 0) d = reflect(d, ng);
-        Hit h = trace(f, o, d, 60, .08);
-        diff += limit(shade(f, h, d, s), f, 12);
-        hd = h.t;
+        diff += limit(bounce(f, o, d, 60, .08, s, hd), f, 12);
     } else
         diff += lerp(f->ambient * .30, f->ambient, n.y * .5 + .5);
     // Spiegelungen: nur wo man sie sieht
@@ -87,8 +87,8 @@ void lighting(uint3 id: SV_DispatchThreadID) {
         float3 dt = reflect(-vt, m);
         float3 d = normalize(t * dt.x + b * dt.y + n * dt.z);
         if (dot(d, ng) < 0) d = reflect(d, ng);
-        Hit h = trace(f, o, d, 80, .003 + mt.x * .15);
-        spec += limit(shade(f, h, d, s), f, 40);
+        float far;
+        spec += limit(bounce(f, o, d, 80, .003 + mt.x * .15, s, far), f, 40);
     } else
         spec += lerp(sky_map(f, reflect(-v, n), 5) * smoothstep(-.4, .5, reflect(-v, n).y), diff, .55);
     RW[pc.out_diff][id.xy] = float4(select(isfinite(diff), diff, float3(0)), hd);

@@ -116,17 +116,19 @@ impl Renderer {
         });
         self.trail_fresh = false;
         let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
-        cmd.scope("characters+world", |cmd| {
-            p.figures.record(cmd, &x, &self.res, &skins);
-            p.world.record(cmd, &self.res, &scene, self.n);
-        });
+        cmd.scope("characters", |cmd| p.figures.record(cmd, &x, &self.res, &skins));
+        // Neben der Geometrie: Sie braucht weder die Welt für die Strahlen noch den Nebel
+        cmd.aside(|cmd| {
+            cmd.scope("world (rt)", |cmd| p.world.record(cmd, &self.res, &scene, self.n));
+            p.fog.record(cmd, &x, &p.sky);
+        })?;
         figures::settle(&mut self.res, &skins);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
+        cmd.join()?;
         p.lighting.record(cmd, &x, self.quality.gi);
         p.denoise.record(cmd, &x);
-        p.fog.record(cmd, &x, &p.sky);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.water.record(cmd, &x, &p.fog);
         p.particles.record(cmd, &x, &p.water);

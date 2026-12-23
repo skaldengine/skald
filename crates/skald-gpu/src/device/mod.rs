@@ -2,6 +2,7 @@
 mod bindless;
 mod buffer;
 mod card;
+mod extras;
 mod features;
 mod frames;
 mod garbage;
@@ -9,17 +10,23 @@ mod image;
 mod instance;
 mod loader;
 mod memory;
+mod side;
+mod survey;
 mod upload;
 mod usage;
 
 pub use buffer::{Buffer, gpu_location_readback};
 pub use card::Limits;
+pub use extras::{EXTRAS, Extra, ExtraInfo, Extras, Usual, extra, survey_extras};
 pub use frames::{FRAMES, FrameData};
 pub(crate) use garbage::Garbage;
 pub use image::{Image, ImageDesc};
-pub use instance::Messages;
+pub use instance::{Messages, has_validation};
 pub use loader::Loader;
+pub(crate) use side::Side;
+pub use survey::{CardInfo, cards};
 pub use usage::Use;
+pub(crate) use usage::shaders;
 
 use anyhow::Result;
 use ash::{ext, khr, vk};
@@ -44,8 +51,14 @@ pub struct Gpu {
     /// Beim Laden schickt ein zweiter Thread Befehle ab. Die Warteschlange verträgt nur einen gleichzeitig.
     pub(crate) queue_lock: Mutex<()>,
     pub family: u32,
+    /// Zweite Warteschlange, die neben der ersten rechnet, siehe `cmd/aside.rs`
+    pub(crate) side: Option<Side>,
     pub mesh: ext::mesh_shader::Device,
     pub accel: khr::acceleration_structure::Device,
+    /// Nur mit [`Extra::RayPipeline`]
+    pub rays: Option<khr::ray_tracing_pipeline::Device>,
+    /// Was die Karte über die Pflicht hinaus kann
+    pub extras: Extras,
     pub limits: Limits,
     pub messages: Arc<Messages>,
     pub set_layout: vk::DescriptorSetLayout,
@@ -62,10 +75,11 @@ pub struct Gpu {
     pub(crate) ring_pos: AtomicU64,
     /// Zeiten des zuletzt fertigen Frames in Millisekunden.
     pub timings: Mutex<Vec<(String, f32)>>,
-    /// So lange hat das letzte Bild auf Karte und Bildschirm gewartet (µs)
+    /// Vom ersten bis zum letzten Abschnitt dieses Bildes in µs. Läuft etwas nebenher, ist es weniger als die Summe
+    pub(crate) span: AtomicU64,
+    /// So lange hat das letzte Bild auf Karte, Treiber und Bildschirm gewartet (µs)
     pub waited: AtomicU64,
     imm_pool: Mutex<vk::CommandPool>,
-    mem_budget: bool,
 }
 
 impl Gpu {
@@ -73,8 +87,13 @@ impl Gpu {
     pub fn new(display: Option<raw_window_handle::RawDisplayHandle>, validation: bool) -> Result<Arc<Self>> {
         let (entry, instance, messages) = instance::open(display, validation)?;
         let card = Card::best(&instance)?;
-        let dev = features::device(&instance, &card, display.is_some())?;
+        let extras = Extras::find(&instance, &card);
+        let dev = features::device(&instance, &card, &extras, display.is_some())?;
         let queue = unsafe { dev.get_device_queue(card.family, 0) };
+        let side = match card.side.filter(|_| extras.has(Extra::AsyncCompute)) {
+            Some(s) => Some(Side::new(&dev, s.family, s.queues)?),
+            None => None,
+        };
         let limits = card.limits(&instance)?;
         let alloc = Allocator::new(&AllocatorCreateDesc {
             instance: instance.clone(),
@@ -92,12 +111,15 @@ impl Gpu {
             imm_pool: Mutex::new(immediate_pool(&dev, card.family)?),
             mesh: ext::mesh_shader::Device::new(&instance, &dev),
             accel: khr::acceleration_structure::Device::new(&instance, &dev),
+            rays: extras.has(Extra::RayPipeline).then(|| khr::ray_tracing_pipeline::Device::new(&instance, &dev)),
+            extras,
             entry,
             instance,
             phys: card.phys,
             queue,
             queue_lock: Mutex::new(()),
             family: card.family,
+            side,
             limits,
             messages,
             set_layout: all.set_layout,
@@ -113,8 +135,8 @@ impl Gpu {
             garbage: Mutex::new(vec![]),
             ring_pos: AtomicU64::new(0),
             timings: Mutex::new(vec![]),
+            span: AtomicU64::new(0),
             waited: AtomicU64::new(0),
-            mem_budget: card.mem_budget,
             dev,
         };
         for _ in 0..FRAMES {
@@ -122,6 +144,10 @@ impl Gpu {
             gpu.frames.push(Mutex::new(f));
         }
         Ok(Arc::new(gpu))
+    }
+    /// Alle Familien, deren Warteschlangen Skald benutzt
+    fn families(&self) -> Vec<u32> {
+        std::iter::once(self.family).chain(self.side.as_ref().map(|s| s.family)).collect()
     }
     pub fn wait_idle(&self) {
         unsafe {
