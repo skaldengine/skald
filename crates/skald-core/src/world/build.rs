@@ -9,13 +9,14 @@ use crate::{
     fx::Fx,
     input::Input,
     phys::{Phys, Rules},
-    save::{Memory, key, key_at},
+    save::{Memory, key, key_at, tell_apart},
     scene::{CamDesc, Rng, SceneDesc},
     story::Story,
     ui::Ui,
     weather::Weather,
 };
 use anyhow::{Context, Result};
+use glam::Vec3;
 use skald_asset::{MeshInfo, apart};
 use skald_render::{Camera, MaterialDesc, WaterSet};
 use skald_work::part;
@@ -133,6 +134,7 @@ impl World {
             w.grown.push((first, w.next, field));
         }
         w.lay_maps(|id, d| born.push((id, key(d))))?;
+        tell_apart(&mut born, |id| w.get(id).map_or(Vec3::ZERO, |e| e.pos));
         Ok(born)
     }
     /// Die Welt vor dem ersten Ding

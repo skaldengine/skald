@@ -3,17 +3,17 @@
 //! nachgeladene Zonen und das Netz der Wege bleiben, wie sie sind.
 use super::{Entity, Sight, World, Yard, scape::Rooted, things::touched, wreck::Wreck};
 use crate::{
-    ai, cars,
+    ai, cars, flat,
     fx::Source,
     input::{Bits, Input},
     phys,
-    scene::Rng,
+    scene::{FireDesc, Rng, weather::SkyDesc},
     soft::Cloth,
     weather::Weather,
     world::Moods,
 };
 use serde_json::{Map, Value};
-use skald_render::Camera;
+use skald_render::{Camera, Env};
 use std::collections::BTreeMap;
 
 /// Womit die Runde begann. Was seitdem niemand anfasste, steht noch genauso da und wird nicht jedes Mal kopiert
@@ -67,6 +67,9 @@ pub struct Kept {
     cloths: BTreeMap<u32, Cloth>,
     garage: Option<cars::Kept>,
     rooted: Option<Rooted>,
+    /// Was Skripte und die Uhr an der Szene ändern
+    scene: (Env, Option<SkyDesc>, Option<FireDesc>),
+    flat: Option<flat::Kept>,
 }
 impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
@@ -119,6 +122,8 @@ impl World {
             cloths: self.cloths.list.clone(),
             garage: self.garage.as_ref().map(|g| g.keep()),
             rooted: self.scape.as_ref().map(|s| s.keep()),
+            scene: (self.scene.env.clone(), self.scene.sky.clone(), self.scene.fire),
+            flat: self.flat.as_ref().map(|p| p.keep()),
         }
     }
     /// Alle Dinge wie damals
@@ -178,6 +183,10 @@ impl World {
         }
         if let (Some(s), Some(k)) = (&mut self.scape, &k.rooted) {
             s.go_back(k);
+        }
+        (self.scene.env, self.scene.sky, self.scene.fire) = k.scene.clone();
+        if let (Some(p), Some(k)) = (&mut self.flat, &k.flat) {
+            p.go_back(k);
         }
         self.events.clear();
         self.births.iter_mut().for_each(Vec::clear);

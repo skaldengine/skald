@@ -136,7 +136,7 @@ impl World {
             let Some(b) = e.body2.as_mut().filter(|b| b.on) else { continue };
             let (mid, pull) = (b.desc.mid(scale), g * b.desc.gravity);
             let Some(m) = &mut b.mover else { continue };
-            m.half = b.desc.half(scale);
+            (m.half, m.top_down) = (b.desc.half(scale), g == 0.0);
             let (was, fell) = (m.ground, m.vel.y);
             m.vel.y -= if m.top_down { 0.0 } else { pull * dt };
             let at = m.step(&p.stage.solids, e.pos.truncate() + mid, id, dt) - mid;
@@ -154,11 +154,15 @@ impl World {
     }
     /// Lose Körper fallen. Alles andere ist für sie eine Wand
     fn fall2(&mut self, p: &mut Plane, dt: f32) {
+        p.space.set_gravity(p.desc.canvas.gravity);
+        let loose = p.space.any_loose();
         for e in &mut self.entities {
-            let (at, a) = (e.pos.truncate(), angle(e.rot));
-            if let Some(b) = e.body2.as_mut().filter(|b| b.on && b.desc.kind != BodyKind::Trigger)
-                && b.last != (at, a)
-            {
+            let (at, a, scale) = (e.pos.truncate(), angle(e.rot), e.scale.truncate());
+            let Some(b) = e.body2.as_mut().filter(|b| b.on && b.desc.kind != BodyKind::Trigger) else { continue };
+            if loose {
+                p.space.refit(e.id, &b.desc, scale);
+            }
+            if b.last != (at, a) {
                 p.space.place(e.id, at, a);
                 b.last = (at, a);
             }

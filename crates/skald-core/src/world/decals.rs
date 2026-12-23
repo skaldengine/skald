@@ -115,3 +115,18 @@ impl Entity {
         Mat4::from_translation(a.rig.bind[b]) * world.inverse()
     }
 }
+#[cfg(test)]
+mod tests {
+    use crate::{assets::Assets, scene::SceneDesc, world::World};
+    #[test]
+    fn looking_after_decals_moves_nothing() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
+        for _ in 0..3 {
+            w.add("", "");
+        }
+        w.entities.begin();
+        w.entities.begin();
+        w.tend_decals();
+        assert_eq!(w.entities.next_touched(0), None);
+    }
+}

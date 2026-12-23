@@ -23,6 +23,11 @@ impl Player {
             *self = Self { speed: self.speed, ..Self::new(clip) };
         }
     }
+    /// Ans Ende springen, ohne etwas zu melden
+    pub fn finish(&mut self, clips: &[Clip]) {
+        self.frame = clips.get(self.clip).map_or(0, |c| c.frames.len().saturating_sub(1));
+        (self.t, self.done, self.fresh) = (0.0, true, false);
+    }
     /// Zelle des Bogens, die gerade zu sehen ist
     pub fn cell(&self, clips: &[Clip]) -> u32 {
         clips.get(self.clip).and_then(|c| c.frames.get(self.frame)).map_or(0, |f| f.0)
@@ -105,5 +110,8 @@ mod tests {
         let mut p = Player::new(2);
         assert_eq!(run(&mut p, 20), ["die:step", "die:end"]);
         assert!(p.done && p.cell(&clips()) == 2);
+        let mut p = Player::new(2);
+        p.finish(&clips());
+        assert!(run(&mut p, 5).is_empty() && p.cell(&clips()) == 2);
     }
 }
