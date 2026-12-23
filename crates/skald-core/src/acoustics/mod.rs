@@ -13,7 +13,7 @@ pub use route::{Heard, Route};
 
 use crate::{audio::book::Surfaces, scene::SceneSound, world::World};
 use echo::Walls;
-use glam::Vec3;
+use glam::{Vec3, Vec3Swizzles};
 use std::{collections::HashMap, sync::Arc};
 use trace::Chain;
 
@@ -128,6 +128,24 @@ impl World {
             a.step(self);
             self.acoustics = Some(a);
         }
+    }
+    /// Oberfläche des Geländes an einer Stelle: die der Straße oder des Bodens eines Landes, sonst `[sound] ground`
+    pub fn soil_at(&self, p: Vec3) -> String {
+        let all = &self.book.surfaces;
+        let own = self.scape.as_ref().and_then(|s| {
+            let (land, p) = (&s.country.land, p.xz());
+            for l in land.lines.iter().rev().filter(|l| !l.desc.surface.is_empty()) {
+                if l.way.within(p, l.widest * 0.5).is_some_and(|n| n.away <= l.way.at(n.s).width * 0.5) {
+                    return all.find([&l.desc.surface[..]]);
+                }
+            }
+            let g = &land.desc.ground[land.ground_at(p)?];
+            let set = g.material.get("set").and_then(|s| s.as_str()).unwrap_or_default();
+            let at = all.find([&g.name[..], set])?;
+            // „wood“ als Boden ist der Wald und nicht die Diele
+            if all.get(at).name == "wood" { all.find(["leaves"]) } else { Some(at) }
+        });
+        own.map_or_else(|| self.scene.sound.ground.clone(), |i| all.get(i).name.clone())
     }
     /// Oberfläche nach den Materialien und dem Namen des Modells
     pub fn surface_of(&self, s: &Surfaces, e: &crate::world::Entity) -> Option<usize> {

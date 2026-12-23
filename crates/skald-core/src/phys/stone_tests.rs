@@ -155,10 +155,12 @@ fn boxes_tumble_over_it_and_do_so_again() {
         p.impulse(2 + k, Vec3::new(4.0 - k as f32 * 0.2, 0.0, 2.5), Vec3::Y * 5.0);
     }
     let run = |p: &mut Phys, n: usize| {
-        let mut all = vec![];
+        // Wer schläft, meldet sich nicht mehr, es zählt seine letzte Lage
+        let mut all = std::collections::BTreeMap::new();
         for _ in 0..n {
-            all.clear();
-            p.step(1.0 / 60.0, |id, at, turn| all.push((id, at.to_array(), turn.to_array())));
+            p.step(1.0 / 60.0, |id, at, turn| {
+                all.insert(id, (at.to_array(), turn.to_array()));
+            });
         }
         format!("{all:?}")
     };
