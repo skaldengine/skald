@@ -420,6 +420,8 @@ fill = 1.0                # build in the zones until all people have a home
 
 Everything that acts is drawn as copies of a few models. Walking is baked: a figure and a recording or clip become a handful of still poses, and every person shows the one that fits the distance walked. So a crowd costs as much as a forest. Far away the engine's [levels of detail](architecture.md#clusters-and-levels-of-detail) reduce a person to a few triangles.
 
+`skald set quality.crowd true` goes further: everything on foot beyond about 116 m is drawn as one field. The processor then writes where each of them goes once per step of the simulation, four times a second at normal speed, and the graphics card does the walking in between. They look the same and still can be clicked. They cast no shadow there with or without it. Carts, houses and people who stand at the `spots` of a building stay single things.
+
 ```toml
 [look.townsman]
 walk = "sim_man_walk_#"    # models sim_man_walk_0, _1 …, one step cycle

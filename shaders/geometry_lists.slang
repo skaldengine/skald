@@ -44,6 +44,24 @@ struct Kind {
     float lod_bias;
     uint pad;
 };
+/// Eine Kopie auf dem Weg von a nach b und die Posen, die sie dabei zeigt. Gegenstück: fields/crowd.rs
+struct Walker {
+    float3 a;
+    float phase; // Runden durch die Posen bei a
+    float3 b;
+    float pace; // Runden bis b
+    int16_t yaw[2]; // 65536 ist eine Drehung
+    float scale;
+    uint16_t gait;
+    uint16_t variation;
+    uint tint; // 0 = keine Farbe
+};
+struct Gait {
+    uint first;
+    uint count;
+    float rate; // Runden je Sekunde für alle, die stehen
+    uint pad;
+};
 struct Field {
     Seed* seeds;
     float4* blocks;
@@ -56,6 +74,12 @@ struct Field {
     float least; // so hoch liegt echter Schnee mindestens
     float fewer; // Anteil, der auf schwachen Karten fehlt
     uint pad;
+    Walker* walkers; // statt seeds, wenn die Kopien gehen
+    Gait* gaits;
+    float part; // Anteil des Wegs in diesem Bild
+    float was; // und im vorigen
+    float time;
+    uint pad_w;
 };
 
 struct Sieve {

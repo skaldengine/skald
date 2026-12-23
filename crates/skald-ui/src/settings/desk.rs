@@ -46,6 +46,8 @@ pub struct Desk {
     pub heard: Option<String>,
     /// Um so viel weniger Pflanzen und Teilchen zeigt das Bild, 0 = alle. Das Spiel selbst ändert sich nicht
     pub fewer: [f32; 2],
+    /// Ferne Leute und Schwärme als ein Feld zeichnen, `quality.crowd`
+    pub crowd: bool,
     /// Die Karte soll neu gemessen werden
     pub detect: bool,
 }
@@ -53,7 +55,7 @@ impl Desk {
     /// In die nächste Szene mitnehmen, was dem Spieler gehört
     pub fn carry(&mut self, old: &Desk) {
         (self.settings, self.machine) = (old.settings.clone(), old.machine.clone());
-        (self.stats, self.detect, self.fewer) = (old.stats, old.detect, old.fewer);
+        (self.stats, self.detect, self.fewer, self.crowd) = (old.stats, old.detect, old.fewer, old.crowd);
         (self.player, self.apart, self.pads) = (old.player, old.apart, old.pads.clone());
     }
     /// Öffnungswinkel samt Wunsch des Spielers. Teleaufnahmen bleiben, wie sie gedacht sind

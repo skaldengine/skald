@@ -61,7 +61,10 @@ impl Engine {
         }
         self.visit(eye)?;
         let q = &self.r.quality;
-        self.game.world.borrow_mut().desk.fewer = [1.0 - q.plants, 1.0 - q.particles];
+        {
+            let desk = &mut self.game.world.borrow_mut().desk;
+            (desk.fewer, desk.crowd) = ([1.0 - q.plants, 1.0 - q.particles], q.crowd);
+        }
         self.game.world.borrow_mut().reel_in();
         let w = self.game.world.borrow();
         let mut cam = w.cam;

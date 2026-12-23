@@ -32,7 +32,18 @@ pub(super) fn poses(name: &str, has: &dyn Fn(&str) -> bool) -> Vec<String> {
     let n = (0..64).take_while(|k| has(&one(*k))).count().max(1);
     (0..n).map(one).collect()
 }
+impl Look {
+    /// Farbe für jemanden mit diesem Zufall
+    pub fn tint(&self, luck: u32) -> Option<[f32; 3]> {
+        let t = &self.desc.tints;
+        (!t.is_empty()).then(|| t[luck as usize % t.len()])
+    }
+}
 impl Looks {
+    /// Erwachsene, dahinter Kinder
+    pub fn figure(&self, k: usize) -> &Look {
+        self.people.get(k).unwrap_or_else(|| &self.children[k - self.people.len()])
+    }
     pub fn new(s: &Sim, has: &dyn Fn(&str) -> bool) -> Result<Self> {
         let all: BTreeMap<&String, Look> = s.desc.look.iter().map(|(n, d)| (n, look(d, has))).collect();
         for (n, l) in &all {
