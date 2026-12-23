@@ -107,6 +107,33 @@ fn a_gap_is_jumped() {
     assert!(!p.whole && p.end.x > -0.8, "without jumps it stops at the edge: {:?}", p.end);
 }
 #[test]
+fn a_far_jump_finds_its_end_again() {
+    let (b, r) = (Body::default(), Raster::default());
+    let mut m = world(&[], &b);
+    let (from, to) = (Vec3::new(-30.0, 0.0, -30.0), Vec3::new(30.0, 0.0, 30.0));
+    m.give(vec![crate::Jump { kind: crate::JumpKind::Given, from, to, poly: 0 }]);
+    // Drei Kacheln weiter entsteht ein Hof, dort zählen die Vielecke danach anders
+    let yard = [cube([18.0, 0.0, 18.0], [22.0, 2.0, 28.0]), cube([24.0, 0.0, 20.0], [28.0, 2.0, 27.0])];
+    let site =
+        Site { shapes: &yard, land: &|_, _| Some((0.0, 1.0)), hollow: &|_| false, water: &|_, _| None, marks: &[] };
+    m.set(vec![Arc::new(build(&site, &b, &r, (1, 1)))]);
+    let hops: Vec<_> = m.slots.iter().flat_map(|s| &s.hops).map(|h| h.to).collect();
+    assert_eq!(hops, [spot(&m, 30.0, 0.0, 30.0).poly]);
+}
+#[test]
+fn wild_costs_end_the_search() {
+    let m = world(&[cube([-10.0, 0.0, -0.5], [10.0, 3.0, 0.5])], &Body::default());
+    let (a, b) = (spot(&m, 0.0, 0.0, -3.0), spot(&m, 0.0, 0.0, 3.0));
+    for cost in [-50.0, f32::INFINITY, f32::NAN] {
+        let danger = [crate::Danger { at: Vec3::new(9.0, 0.0, 0.0), radius: 8.0, cost }];
+        let f = Filter { danger: &danger, ..Default::default() };
+        assert!(m.path(&mut Scratch::default(), a, b, &f).unwrap().whole, "danger that costs {cost}");
+        let mut f = Filter::default();
+        f.cost[crate::GROUND as usize] = cost;
+        assert!(!m.path(&mut Scratch::default(), a, b, &f).unwrap().whole, "ground that costs {cost}");
+    }
+}
+#[test]
 fn stored_tiles_come_back() {
     let m = world(&[cube([-3.0, 0.0, -3.0], [2.0, 1.0, 2.0])], &Body { drop: 3.0, ..Body::default() });
     let all: Vec<_> = (0..16).filter_map(|s| m.tile(s)).collect();

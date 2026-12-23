@@ -36,12 +36,13 @@ impl Net {
             _ => None,
         };
         let led = orphan.is_some();
-        // Wer nur zusah, bekommt jetzt den ersten Platz
-        let stays = Some(*self.me.get_or_insert(0)).filter(|k| !self.is_watcher(*k));
+        // Wer nur zusah oder hier gar nicht mitspielte, bekommt jetzt den ersten Platz
+        let stays = self.me.filter(|k| !self.is_watcher(*k));
         let here = self.locals();
         for k in 0..self.players.len() {
             let sits = Some(k) == stays || (here.iter().any(|l| l.0 == k) && !self.is_watcher(k));
-            if let Some(p) = self.players[k].take_if(|p| !sits && (led || !p.bot)) {
+            let taken = stays.is_none() && k == 0;
+            if let Some(p) = self.players[k].take_if(|p| taken || (!sits && (led || !p.bot))) {
                 let (why, n) = ("the game was closed".into(), p.serial);
                 self.deeds.push(if led { Deed::Player(k, false, n) } else { Deed::Leave(k, why, n) });
                 self.parted.push((k, p));

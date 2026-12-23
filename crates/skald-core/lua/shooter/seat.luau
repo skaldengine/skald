@@ -271,7 +271,7 @@ return function()
     function P.late()
         local s, dt = me, P.wait
         P.wait = nil
-        if dt and s and s.ride and s.e.alive and not P.held then look(s, dt) end
+        if dt and s and s.ride and s.ride.e.alive and s.e.alive and not P.held then look(s, dt) end
     end
     on("rise", function(n)
         if n.s == me then P.risen = n.s.s.yaw end

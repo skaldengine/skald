@@ -121,8 +121,10 @@ end
 -- Wer getroffen wird, weiß ungefähr, woher
 on("hurt", function(ev)
     local b = ev.s and by_id[ev.s.e.id]
-    if not b or not ev.by or ev.by == ev.s or not ev.by.e.alive or not b.e.alive then return end
+    if not b or not ev.by or ev.by == ev.s or not b.e.alive then return end
     b.hit = time.now
+    -- Seine Granate kann ihn überleben, wenn er das Spiel verlässt
+    if not ev.by.e.alive then return end
     local p = ev.by.e.pos
     local d = dist(p, b.e.pos) * 0.12
     b.e:tell(ev.by.e, p + v3(rand(-d, d), 0, rand(-d, d)), 0.7)

@@ -206,6 +206,7 @@ impl Nav {
                 "water" => f.cost[skald_nav::WATER as usize] = *c,
                 "deep" => f.cost[skald_nav::DEEP as usize] = *c,
                 "ground" => f.cost[skald_nav::GROUND as usize] = *c,
+                "door" => f.door = *c,
                 "jump" => f.jump = [*c; 5],
                 n => {
                     if let Some(i) = self.desc.zone.iter().position(|z| z.name == n) {

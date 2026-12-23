@@ -55,6 +55,35 @@ fn a_flat_scene_keeps_its_bodies_and_its_camera() {
     assert_eq!(g.eval("return canvas:free(v2(0, 1), v2(0.5, 0.5)), world:find('box').pos.x").unwrap(), "true 6");
 }
 #[test]
+fn doors_stay_open_and_locked() {
+    let door = |n: &str, x: u32| {
+        format!(
+            "[[entity]]\nname = \"{n}\"\npos = [{x}, 1, 0]\ncollider = {{ shape = \"box\", size = [0.5, 1, 0.05] }}\n\
+             [[nav.door]]\nname = \"{n}\"\nlocked = true\nhinge = [-0.5, 0, 0]\n"
+        )
+    };
+    let floor = "[[entity]]\npos = [0, -0.5, 0]\ncollider = { shape = \"box\", size = [6, 0.5, 4] }\n";
+    let scene = format!("[nav]\ncell = 0.25\n{floor}{}{}", door("a", 0), door("b", 3));
+    let a = game("stand_tuer", &[("scenes/s.toml", &scene), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    assert_eq!(g.eval("return nav:open('b')").unwrap(), "false");
+    g.eval("nav:lock('a', false); nav:open('a')").unwrap();
+    run(&mut g, &a, 90);
+    let state = "local a, b = nav:door('a'), nav:door('b'); return a.open, a.locked, b.open, b.locked";
+    assert_eq!(g.eval(state).unwrap(), "1 false 0 true");
+    let pose = |g: &Game| g.world.borrow().get(g.world.borrow().find("a").unwrap()).unwrap().xform();
+    let open = pose(&g);
+    let mut g = again(&g, &a);
+    run(&mut g, &a, 300);
+    assert_eq!(g.eval(state).unwrap(), "1 false 0 true");
+    assert!(pose(&g).abs_diff_eq(open, 1e-3));
+    // Und zu ist sie wieder genau in ihrem Rahmen
+    g.eval("nav:close('a')").unwrap();
+    run(&mut g, &a, 90);
+    let e = pose(&g);
+    assert!(e.w_axis.truncate().distance(glam::Vec3::Y) < 1e-3 && e.x_axis.x > 0.999, "{e:?}");
+}
+#[test]
 fn a_figure_of_parts_keeps_what_a_script_did_to_it() {
     let scene = "[canvas]\n[[entity]]\nname = \"doll\"\nsprite = { image = \"doll\" }\n";
     let a = game("stand_puppe", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);

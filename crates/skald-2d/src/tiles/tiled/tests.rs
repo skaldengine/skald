@@ -71,3 +71,17 @@ fn single_pictures_on_rhombs() {
     assert_eq!(m.look, [Vec2::new(0.625, 1.25), Vec2::new(0.125, 1.0)]);
     assert_eq!(m.set.size, [20, 40]);
 }
+#[test]
+fn a_picture_that_got_smaller_is_an_error() {
+    let map = r#"{"orientation":"orthogonal","width":1,"height":1,"tilewidth":16,"tileheight":16,
+        "tilesets":[{"firstgid":1,"source":"../tiles/a.tsj"}],"layers":[
+        {"type":"tilelayer","name":"main","width":1,"height":1,"data":[3]}]}"#;
+    let read = |n: &str| match n {
+        "maps/m.tmj" => Ok(map.as_bytes().to_vec()),
+        "tiles/a.tsj" => Ok(SET.as_bytes().to_vec()),
+        "tiles/a.png" => Ok(png(32, 16)),
+        o => bail!("{o}"),
+    };
+    let e = Tiled::load("maps/m.tmj", Vec2::ZERO, 16.0, &read).unwrap_err();
+    assert!(format!("{e:#}").contains("layer 'main': the map uses picture 2 of the tile set 'a'"), "{e:#}");
+}

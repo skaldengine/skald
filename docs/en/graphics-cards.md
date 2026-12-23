@@ -73,13 +73,16 @@ A finished game can do the same, without tools or sources:
 
 ```sh
 "My Game.exe" --report
+"My Game.exe" --report --out C:\Temp\report.html --pictures 5
 ```
 
 **Nothing is sent.** The file can be opened in any browser before it goes to anybody. User name, computer name and the paths that contain them are replaced by `<user>`. It shows pictures of the game, never of the screen.
 
+Both ways know the same options:
+
 | Option | Default | |
 |---|---|---|
-| `--out FILE` | `skald-report.html` | Where to write. Without write access there, a finished game uses its folder in `%APPDATA%`. The last line of the output names the file |
+| `--out FILE` | `skald-report.html` | Where to write. Without write access there, a finished game uses its folder in `%APPDATA%`. The line `Written: …` in the output names the file |
 | `--pictures N` | 10 | Views per run |
 
 ## After a crash

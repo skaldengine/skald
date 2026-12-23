@@ -43,7 +43,8 @@ impl Replay {
             // Gleiche Bilder bis zum nächsten eval in einer Zeile
             let f = &self.frames[i];
             let end = self.evals.iter().map(|e| e.0).filter(|k| *k > i).min().unwrap_or(usize::MAX).min(to);
-            let n = self.frames[i..end].iter().take_while(|g| *g == f).count();
+            // Eine Eingabe, die keine Zahl ist, gleicht nicht einmal sich selbst
+            let n = self.frames[i..end].iter().take_while(|g| *g == f).count().max(1);
             s += &format!("{n} {}\n", line::write(f, &self.actions));
             i += n;
         }

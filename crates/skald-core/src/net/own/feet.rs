@@ -81,6 +81,9 @@ impl Pin {
         let (wall, clip) = (r.signed()?.clamp(-1, 1), r.small()?);
         let (ground, thin, ceiling, drop, flip) = (r.bit()?, r.bit()?, r.bit()?, r.bit()?, r.bit()?);
         let on = if r.bit()? { Some((r.get(16)? as u16, Vec2::new(r.float()?, r.float()?))) } else { None };
+        if on.is_some_and(|(_, at)| at.abs().max_element() > WILD[0]) || gravity.abs().max(slope.abs()) > WILD[1] {
+            return Err(Bad("a figure"));
+        }
         Ok(Self { pos, vel, gravity, slope, wall, clip, on, ground, thin, ceiling, drop, flip })
     }
     /// So weit liegen beide auseinander
@@ -157,6 +160,12 @@ mod tests {
         let far = Pin { pos: Vec2::ZERO, ..p.clone() };
         assert!(p.agrees(&far) && p.off(&far) < 0.001);
         assert!(!p.agrees(&Pin { on: None, ..p.clone() }) && !p.agrees(&Pin { ground: false, ..p.clone() }));
+        // Auch von einem Ding aus steht niemand am Ende der Welt, und niemand fällt dorthin
+        for wild in [Pin { on: Some((513, Vec2::splat(1e30))), ..p.clone() }, Pin { gravity: 1e30, ..p.clone() }] {
+            let mut w = Writer::new();
+            wild.write(&mut w);
+            assert!(Pin::read(&mut Reader::new(&w.done())).is_err());
+        }
         // Halb angekommen ist nichts
         assert!((0..b.len()).all(|n| Pin::read(&mut Reader::new(&b[..n])).is_err()));
     }

@@ -133,6 +133,7 @@ fn card(ui: &mut Ui, cx: &mut Cx, f: &Foreign) {
                 ui.label(RichText::new(word).size(11.5).color(color));
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     if ui.add(title).on_hover_text("Show it").clicked() && !f.removed() {
+                        crate::inside::make_way(cx, f.thing);
                         cx.ed.select.only(f.thing);
                         cx.ed.run("view.focus");
                     }
