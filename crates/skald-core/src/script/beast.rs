@@ -1,10 +1,12 @@
-//! Tiere für Skripte: Gangart, Füße, Reiten.
+//! Tiere für Skripte: Gangart, Füße, Reiten. Dazu das Sitzen in Fahrzeugen.
 use super::{
     access::{V3, attempt, with},
     entity::{Ent, handle, info},
     error::{bad, err},
 };
-use mlua::{UserDataFields, UserDataMethods, Value};
+use crate::world::Chair;
+use glam::Vec3;
+use mlua::{Table, UserDataFields, UserDataMethods, Value};
 
 pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     // "stand", "walk", "amble", "trot", "canter", "gallop", "air", bei anderen Figuren nil
@@ -25,6 +27,35 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("mount", |lua, t, (on, seconds): (mlua::AnyUserData, Option<f32>)| {
         let on = on.borrow::<Ent>()?.0;
         attempt(lua, |w| w.mount(t.0, on, seconds.unwrap_or(1.7)).map_err(err))
+    });
+    // In ein Ding setzen: { at, yaw, legs = { vor, unter }, out, seconds }
+    m.add_method("sit", |lua, t, (on, o): (mlua::AnyUserData, Option<Table>)| {
+        let on = on.borrow::<Ent>()?.0;
+        let o = o.map_or_else(|| lua.create_table(), Ok)?;
+        for p in o.pairs::<String, Value>() {
+            let k = p?.0;
+            if !["at", "yaw", "legs", "out", "seconds"].contains(&k.as_str()) {
+                return bad(format!("e:sit: unknown key '{k}'. Allowed: at, yaw, legs, out, seconds"));
+            }
+        }
+        let chair = Chair {
+            at: o.get::<Option<V3>>("at")?.map_or(Vec3::Y * 0.45, |v| v.0),
+            yaw: o.get::<Option<f32>>("yaw")?.unwrap_or(0.0),
+            legs: o.get::<Option<[f32; 2]>>("legs")?.unwrap_or([0.55, 0.30]),
+            out: o.get::<Option<V3>>("out")?.map_or(Vec3::NEG_X * 1.4, |v| v.0),
+            aim: None,
+        };
+        let seconds = o.get::<Option<f32>>("seconds")?.unwrap_or(0.9);
+        attempt(lua, |w| w.sit(t.0, on, chair, seconds).map_err(err))
+    });
+    // Wer sitzt, hält seine Waffe dorthin. nil: Hände ans Lenkrad
+    m.add_method("sit_aim", |lua, t, dir: Option<V3>| {
+        with(lua, |w| {
+            let c = w.get_mut(t.0).and_then(|e| e.char.as_mut());
+            if let Some(s) = c.and_then(|c| c.mount.as_mut()).and_then(|m| m.chair.as_mut()) {
+                s.aim = dir.and_then(|d| d.0.try_normalize());
+            }
+        })
     });
     m.add_method("dismount", |lua, t, (seconds, side): (Option<f32>, Option<String>)| {
         let side = match side.as_deref() {

@@ -1,6 +1,6 @@
 //! Welche Teile der Strahlennetze ein Ding benutzt. Das rechnen mehrere Kerne zugleich, deshalb sammelt jeder für sich,
 //! und danach kommt alles der Reihe nach zusammen.
-use super::{Rays, See};
+use super::{super::bend::Movable, Rays, See};
 use crate::{
     I_TERRAIN, I_WIND,
     gpu_types::InstanceGpu,
@@ -8,7 +8,7 @@ use crate::{
         GpuMesh, Resources,
         rays::{choose, error_of},
     },
-    view::{I_GLASS, I_UNSEEN},
+    view::{I_GLASS, I_MOVED, I_UNSEEN},
 };
 use glam::{Mat4, Vec3};
 
@@ -31,8 +31,9 @@ impl<'a> Look<'a> {
     pub fn new(res: &'a Resources, eye: Vec3) -> Self {
         Self { meshes: &res.meshes, eye, rough: res.stream.rough() }
     }
-    pub fn is_far(&self, mesh: u32, x: &Mat4, scale: f32) -> bool {
-        x.w_axis.truncate().distance(self.eye) - self.meshes[mesh as usize].gpu.sphere[3] * scale > EXACT
+    /// `at`: wo das Ding steht
+    pub fn is_far(&self, mesh: u32, at: Vec3, scale: f32) -> bool {
+        at.distance(self.eye) - self.meshes[mesh as usize].gpu.sphere[3] * scale > EXACT
     }
 }
 /// Ein Ding mit seiner Zeile
@@ -41,6 +42,8 @@ pub struct One {
     pub x: Mat4,
     pub scale: f32,
     pub row: u32,
+    /// Nummer des Dings, 0 = eine von vielen Kopien
+    pub who: u32,
     pub see: See,
 }
 /// Was ein Kern gefunden hat
@@ -77,8 +80,20 @@ impl Found {
             if terrain || error > COARSE {
                 x.w_axis.y -= error;
             }
+            let movable = |at: usize, row: u32| Movable {
+                at,
+                row,
+                who: o.who,
+                mesh: o.mesh,
+                part: *p,
+                tris: m.model.as_ref().map_or(0, |m| m.parts[*p as usize].tris),
+                anchor: o.x.w_axis.truncate(),
+                place: x.w_axis.truncate(),
+            };
+            let moves = o.see.flags & I_MOVED != 0 && o.who != 0;
             if own.rays == 0 {
                 (own.rays, own.rt_first) = (r.data.addr, 0);
+                self.own.movable.extend(moves.then(|| movable(self.own.all.len(), o.row)));
                 self.own.put(&x, o.row, mask, r.blas.addr, &o.see);
                 continue;
             }
@@ -87,6 +102,7 @@ impl Found {
             let row = self.rows.len() as u32;
             let rt_first = row.wrapping_sub(o.row);
             self.rows.push(InstanceGpu { flags: own.flags | I_UNSEEN, rays: r.data.addr, rt_first, ..*own });
+            self.more.movable.extend(moves.then(|| movable(self.more.all.len(), row)));
             self.more.put(&x, row, mask, r.blas.addr, &o.see);
         }
     }

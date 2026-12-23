@@ -21,7 +21,7 @@ impl Needs {
 }
 /// Textursätze, die ein Material benutzt. Glattes Glas hat keinen
 fn layers(m: &MaterialDesc) -> impl Iterator<Item = &String> {
-    m.every_layer().map(|l| &l.set)
+    m.every_set()
 }
 /// Textursätze, die auch ohne Material gebraucht werden
 fn base_sets(mats: &[(String, MaterialDesc)], flat: bool) -> BTreeSet<String> {
@@ -60,6 +60,7 @@ impl Assets {
         for c in self.characters()? {
             m.extend(self.character(&c)?.models());
         }
+        m.extend(self.thrown_models()?);
         self.add_shards(&mut m)?;
         Ok(m)
     }
@@ -161,6 +162,7 @@ impl Assets {
                 used.insert(n.clone());
             }
         }
+        models.extend(self.thrown_models()?);
         self.add_shards(&mut models)?;
         for m in &models {
             match self.models.get(m) {

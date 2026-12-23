@@ -7,9 +7,9 @@ use skald_core::{
     script::Game,
     world::World,
 };
+use skald_render::ShaderFile;
 use std::{
     collections::BTreeSet,
-    path::PathBuf,
     sync::mpsc::{Receiver, channel},
     thread::JoinHandle,
 };
@@ -27,8 +27,8 @@ pub(super) fn wait<T>(h: Job<T>) -> Result<T> {
 
 /// Läuft schon, [`super::Engine::load`] holt es ab
 pub struct Ahead(Job<Found>, Receiver<Side>);
-/// Welche Seite des Renderers die erste Szene braucht: Ordner und Namen der eigenen Shader, und ob sie flach ist
-pub(super) type Side = ((PathBuf, Vec<String>), bool);
+/// Welche Seite des Renderers die erste Szene braucht: die eigenen Shader, und ob sie flach ist
+pub(super) type Side = (Vec<ShaderFile>, bool);
 /// Die Dateien sind gelesen, Himmel und Welt entstehen noch
 pub(super) struct Found {
     pub a: Assets,

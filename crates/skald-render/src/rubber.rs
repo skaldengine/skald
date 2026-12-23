@@ -9,6 +9,10 @@ pub const CELL: [f32; 2] = [0.10, 0.05];
 pub const WIDE: u32 = 8192;
 /// So viele Änderungen merkt sie sich. Wer länger wegsieht, liest sie ganz
 const KEPT: usize = 2048;
+/// Springt eine Spur weiter als so viele Zellen, ist sie über die Startlinie gefahren
+const JUMP: u32 = 64;
+/// Noch nichts geändert: von x, y bis x, y
+const NONE: [u32; 4] = [u32::MAX, u32::MAX, 0, 0];
 
 #[derive(Clone, Debug)]
 pub struct Rubber {
@@ -33,13 +37,17 @@ impl Rubber {
     pub fn paint(&mut self, at: [f32; 2], go: [f32; 2], width: f32, dark: f32) {
         let steps = (go[0].hypot(go[1]) / 0.07).ceil().clamp(1.0, 60.0) as u32;
         let across = (width / CELL[1]).round().max(1.0) as i32;
-        let (mut low, mut high) = ([u32::MAX; 2], [0u32; 2]);
+        let (mut part, mut last) = (NONE, None::<[u32; 2]>);
         for k in 0..steps {
             let f = k as f32 / steps as f32;
             let s = (at[0] - go[0] * f).rem_euclid(self.len);
             let t = at[1] - go[1] * f + self.half;
             let i = (s / CELL[0]) as u32;
             let (x, row) = (i % WIDE, i / WIDE);
+            // Über die Startlinie oder in den nächsten Streifen: Ein Rechteck um beide Enden wäre fast die ganze Karte
+            if last.replace([x, row]).is_some_and(|l| l[1] != row || l[0].abs_diff(x) > JUMP) {
+                self.note(std::mem::replace(&mut part, NONE));
+            }
             let first = (t / CELL[1]) as i32 - across / 2;
             for j in 0..across {
                 let y = first + j;
@@ -55,16 +63,18 @@ impl Rubber {
                 let c = &mut self.data[(y * WIDE + x) as usize];
                 // Je dunkler, desto weniger kommt dazu
                 *c = c.saturating_add((v * (1.0 - *c as f32 / 235.0).max(0.0)) as u8);
-                low = [low[0].min(x), low[1].min(y)];
-                high = [high[0].max(x + 1), high[1].max(y + 1)];
+                part = [part[0].min(x), part[1].min(y), part[2].max(x + 1), part[3].max(y + 1)];
             }
         }
-        if low[0] < high[0] {
+        self.note(part);
+    }
+    fn note(&mut self, part: [u32; 4]) {
+        if part[0] < part[2] {
             self.version += 1;
             if self.changed.len() == KEPT {
                 self.changed.pop_front();
             }
-            self.changed.push_back([low[0], low[1], high[0], high[1]]);
+            self.changed.push_back(part);
         }
     }
     /// Änderungen nach dieser Fassung. `None`: zu lange her
@@ -95,5 +105,16 @@ mod tests {
         };
         assert!(read(999.5, 2.0) > 60 && read(999.5, 2.4) == 0 && read(1001.0, 2.0) == 0);
         assert_eq!(r.changed.len(), 6);
+    }
+    #[test]
+    fn a_skid_over_the_line_changes_only_its_ends() {
+        let mut r = Rubber::new(1700.0, 7.0);
+        // Über die Startlinie und von einem Streifen in den nächsten
+        for at in [0.5, WIDE as f32 * CELL[0] + 0.5] {
+            r.paint([at, 0.0], [1.2, 0.0], 0.24, 1.0);
+        }
+        assert_eq!(r.changed.len(), 4);
+        assert!(r.changed.iter().all(|c| (c[2] - c[0]) * (c[3] - c[1]) < 200), "{:?}", r.changed);
+        assert_eq!(r.since(1).unwrap().count(), 4);
     }
 }

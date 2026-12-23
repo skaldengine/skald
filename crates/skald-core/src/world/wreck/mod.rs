@@ -6,9 +6,11 @@ mod debris;
 mod load;
 mod share;
 mod start;
+mod tape;
 
 pub use crack::Smash;
 pub use share::Broken;
+pub use tape::{Block, Lie};
 
 use crate::phys::Shells;
 use glam::{Mat4, Quat, Vec3};

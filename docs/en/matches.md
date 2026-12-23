@@ -59,10 +59,17 @@ function draw() game:draw() end
 | `take`, `zone_mode`, `turn` | 2.5, `"all"`, 60 | Mode `zone`: seconds one alone needs to take a zone, which zones count, seconds until the next one with `"turn"` |
 | `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
 | `attack` | first team | Mode `bomb`: who plants |
+| `ground` | false | true: heights of `pos` in this file count from the ground of the [landscape](land.md) |
 
 `[player]`: `character` is the figure of everybody, `stats` what every [shooter](weapons.md) starts with, for example `{ hp = 100, armour = 25 }`. A team can have its own `character`, and `paint`: other materials for the same figure, `paint = { jacket = "jacket_teal" }`. `[bomb]`: `plant`, `defuse`, `fuse` in seconds, `radius`, `damage`, `model`.
 
-`[[spawn]]`: `team` (empty = everybody), `pos`, `yaw`, `radius`. Nobody arrives where an enemy looks: each place is rated by the distance to enemies, whether they see it, where somebody has just died, and how far the own team is away. `match.explain()` shows the last ratings.
+`[[spawn]]`: `team` (empty = everybody), `pos`, `yaw`, `radius`, `zone`. A place with the name of a zone belongs to whoever holds that zone, as long as nobody contests it: on a large map people return near the front instead of walking all the way again. Each team needs places without `zone` too. Nobody arrives where an enemy looks: each place is rated by the distance to enemies, whether they see it, where somebody has just died, and how far the own team is away. `match.explain()` shows the last ratings.
+
+### Large maps
+
+A match on a [landscape](land.md) is a match file with `ground = true` and a scene with `land` and [`[nav]`](ai.md#nav-in-the-scene-file). Give `area` there: bots stay inside it, and only this part gets a mesh. `cell = 0.2` is enough outdoors. On slopes a zone needs height, 6 m instead of 3; its floor is the ground in its middle.
+
+Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots go on foot. `games/labor/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
 
 ## Modes
 
@@ -70,7 +77,7 @@ function draw() game:draw() end
 |---|---|---|
 | `deathmatch` | Most kills | |
 | `elimination` | The team that is left | `respawn = -1`, set by itself |
-| `zone` | Points for every second a zone is held by one team alone | `[[zone]]`. `zone_mode = "all"` counts every zone, `"turn"` moves on after `turn = 60` seconds. Several people take a zone faster, and nobody takes it while both teams stand in it. |
+| `zone` | Points for every second a zone is held by one team alone | `[[zone]]`. `zone_mode = "all"` counts every zone, `"turn"` moves on after `turn = 60` seconds. Several people take a zone faster, and nobody takes it while both teams stand in it. With several zones some bots stay and guard, the others move on. |
 | `flag` | Carries the flag of the others home | `[[flag]]` with `team`, `pos`, `model`, `paint` |
 | `bomb` | Attackers plant and guard it, defenders prevent or defuse it | `[[site]]`, `attack = "amber"`, `[bomb]` with `plant = 3`, `defuse = 5`, `fuse = 40` |
 
@@ -86,7 +93,7 @@ A mode is a table of functions, all of them optional. Yours can stand in a scrip
 | `time(game)` | time is up | The side that wins, nil for a tie, `false` if the round goes on |
 | `goal(game, p)` | a bot asks where to go | `{ pos, radius, why, urgent, hold, use }` or nil |
 | `show(game)` | every step where `tick` does not run: before the round, and for those who join online | What can be seen: models, `p.s.carries` |
-| `marks(game)` | every picture | Signs in the world: `{ { pos, text, side, k, busy }, … }` |
+| `marks(game, player)` | every picture | Signs in the world, as this player sees them: `{ { pos, text, side, k, busy }, … }` |
 
 `title` and `hint` are shown before the match, `once = true` means that nobody comes back within a round, `needs = "zone"` names the list the match file must have.
 
@@ -140,6 +147,8 @@ function draw() game:draw() end
 | `level` | Of the bots that fill the teams. `bots = false`: none. A person who joins takes the place of a bot |
 | `view`, `fov`, `replay` | As in `shooter.play`. `replay = false` keeps no recording |
 | `make` | As in `match.new`. The figure needs the tag `match_player` |
+| `ranks` | `true`, or the options of [`ranks.start`](#a-ranking): matches count for a rating |
+| `device` | What the first person plays with while the [screen is split](#a-split-screen), `"keys"` |
 
 `online.new({ "depot", "depot_flag" })` plays several matches in turn, with the same people. `online.next()` goes on at once, alone and on the server. Whoever joins plays what the server plays, whatever their own script says; the match file has to be in their game too.
 
@@ -153,13 +162,33 @@ What happens where:
 - Damage, deaths, points and zones come from the server. A hit mark appears after one trip there and back, blood and holes at once.
 - States that others put on you (`stun`, `root`, …) come from the server. Your own hold immediately.
 
+[Vehicles](weapons.md#vehicles) need the tag `match_ride` in the scene. The server drives them, so the steering answers after one trip there and back, and each machine makes the vehicle with `ride.new` itself.
+
 Pings are sent only to the own team. Everybody knows where everybody stands, also behind walls, so a changed program can show it.
 
 Try it without other people: `skald net sim --players 4 --loss 5 --delay 80 --scene arena`, or in a [bot](testing.md) with `-- net: players=4 loss=5 delay=80`.
 
+### A split screen
+
+Up to four people play in front of one screen, together with bots, as long as nobody is connected:
+
+```lua
+local pad = input:device("pad1")                       -- needs input:apart(true) once
+if pad.connected and pad:pressed("join") then online.join("pad1", { team = "teal" }) end
+```
+
+| | |
+|---|---|
+| `online.join(device, { team, loadout, name, view })` | Divides the screen and gives the new person a figure, in the team of the first one unless it says otherwise. They take the place of a bot. Returns the player, or `nil` and the reason |
+| `online.leave(device)` | Somebody stops. A bot comes back |
+| `game.locals` | Everybody at this screen, `game.me` is the first |
+| `p.s.seat` | `input`, `cam`, `pane`, `yaw`, `pitch`, `view` of the person who plays `p` |
+
+Each picture has its own weapon in front of the eye, its own display, a little smaller, and its own view when its player has fallen. Without `online`, give `shooter.play(s, { pane = 2, input = input:device("pad1") })` a picture after `cam:split(2)`.
+
 ## On the screen
 
-`game:draw()` draws what a player needs: crosshair, health, magazine, abilities, score and clock, objectives with their distance, kills, pings, where damage came from, and the table of players while `scores` is held or `board.open` is true. Every part is a function in `skald/match/board` that can be replaced: `board.kills = function(game) … end`. Colours and sizes are in `board.look`.
+`game:draw()` draws what a player needs: crosshair, health, magazine, abilities, score and clock, objectives with their distance, kills, pings, where damage came from, and the table of players while `scores` is held or `board.open` is true. Every part is a function in `skald/match/board` that can be replaced: `board.kills = function(game, player) … end`. It draws into the picture of that player: use `board.w` and `board.h` instead of the size of the screen, `board.cam`, and `board.project(pos)`. `board.say(game, text, color, player)` shows a line in the middle, without `player` for everybody at this screen. Colours and sizes are in `board.look`.
 
 ## Spectators
 
@@ -169,9 +198,40 @@ require("skald/match/replay").start(game)
 
 Who has fallen sees how it happened once more from the other side, over the shoulder of whoever shot, slower at the end. `skip` or `jump` leaves it. If there is no way back into the round, the view then goes to the others: `attack` next, `heavy` previous, `use` changes between their eyes and behind them. `game:watch(p)` does the same from a script. `start(game, { film = false })` leaves out the replay.
 
+When a match is over, everybody sees its last kill, as long as it happened within the last seconds and `pause` leaves time for it: 4 seconds or more. `require("skald/match/replay").final = false` turns that off. The recording shows the whole world of that moment in every picture, so on a split screen there is no replay of the own death.
+
+## A ranking
+
+```lua
+local ranks = require("skald/match/ranks")
+ranks.start(game, { board = "duel" })        -- before game:begin(), or online.new("duel", { ranks = { board = "duel" } })
+for _, x in ranks.top(10, "duel") do print(x.place, x.name, x.rating) end
+```
+
+At the end of a match everybody who took part gains or loses rating, after the method of Elo: beating stronger people brings more, losing to weaker ones costs more. A team counts with the average of its members, and without teams everybody is compared with everybody. The table of players then shows the rating and what this match changed.
+
+| | Default | |
+|---|---|---|
+| `board` | `"all"` | Name of the list. One per kind of match, or one for all |
+| `k` | 32 | The most one match can change |
+| `first`, `new` | 1000, 10 | Rating at the beginning. The first `new` matches count twice, so that people get to their place quickly |
+| `bots` | true | Bots count as opponents, `ranks.levels` says what they are worth. With `false` only people do |
+| `least` | 0.35 | Part of the match somebody has to be there for it to count |
+| `most` | 1000 | How many people the list keeps. Who has not played for the longest time goes first |
+
+| | |
+|---|---|
+| `ranks.top(n, board)` | The best: `place, name, rating, best, games, wins, kills, deaths, assists, run`. `run` is the number of wins in a row |
+| `ranks.of(name, board)` | The same for one person, or nil |
+| `ranks.forget(name, board)` | Takes one person out, without a name everybody |
+| `ranks.who = function(p) … end` | How a person is recognised, their name by default. `nil` for people who do not count |
+| Event `match:ranked` | `{ changes = { { p, name, rating, gain }, … }, board }`, where the match is decided |
+
+Who leaves during a match has lost it. The list lives in `store.ranks` of whoever decides: alone and as the host on the own computer, on a server in the file of [`skald host --keep`](networking.md#commands). On a public server a name proves nothing. Hand out [tokens](networking.md#hosting-and-finding-games): the name then comes from the token, and nobody can play as somebody else.
+
 ## `tape`
 
-The last seconds of everything that moves, kept as poses. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
+The last seconds of everything that moves, kept as poses: figures, things, cars, the pieces of what broke, cloths and soft bodies. A wall that is rubble by now stands again until the moment it broke. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
 
 ```lua
 tape:keep(12)                               -- seconds, from now on

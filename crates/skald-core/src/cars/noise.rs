@@ -37,9 +37,9 @@ impl Noise {
 }
 impl Garage {
     pub(super) fn sing(&mut self, w: &mut World) {
-        let ear = w.cam.pos;
         for (id, v) in &mut self.cars {
-            if v.car.s.pos.as_vec3().distance(ear) > FAR {
+            let at = v.car.s.pos.as_vec3();
+            if at.distance(w.eye_near(at)) > FAR {
                 v.noise.silence(*id, &mut w.audio);
                 v.noise.on = [false; 3];
                 continue;
@@ -53,6 +53,7 @@ impl Garage {
 fn sing(id: u32, v: &mut Vehicle, loose: f32, wet: f32, w: &mut World) {
     let (car, e) = (&v.car, &v.make.desc.engine);
     let ease = 1.0 - (-w.dt / 0.035).exp();
+    let eye = w.eye_near(car.s.pos.as_vec3());
     // Der Mensch hört sein eigenes Auto vor allen anderen
     let own = v.driver.is_none();
     let (vol, priority) = if own { (1.0, Some(0.95)) } else { (0.75, Some(0.6)) };
@@ -91,7 +92,7 @@ fn sing(id: u32, v: &mut Vehicle, loose: f32, wet: f32, w: &mut World) {
     v.noise.hold(id, 1, "synth:tyre".into(), vol_t, how, out);
 
     // Fahrtwind hört nur, wer mitfährt
-    let near = 1.0 - smooth(8.0, 22.0, car.s.pos.as_vec3().distance(w.cam.pos));
+    let near = 1.0 - smooth(8.0, 22.0, eye.distance(car.s.pos.as_vec3()));
     let gale = smooth(14.0, 85.0, speed) * near;
     let values = [gale, 1.15, 0.35, 0.0];
     let how = Ring { on: Some(id), pos: at(mid), values: Some(values), range: Some(60.0), ..Ring::default() };

@@ -1,5 +1,6 @@
 //! Materialien, wie sie in `materials.toml` stehen.
 use super::{DecalDesc, FabricDesc, GlassDesc, PaintDesc, StackDesc, VeilDesc};
+use crate::own::{Shade, names};
 use serde::{Deserialize, Serialize};
 
 /// Eine Materiallage, z. B. „gold“ aus `assets/materials.toml`.
@@ -94,6 +95,12 @@ pub struct MaterialDesc {
     pub decal: Option<DecalDesc>,
     /// Autolack. `special = "paint"` ist dasselbe mit den Vorgaben
     pub paint: Option<PaintDesc>,
+    /// Shader des Spiels: `shaders/<name>.slang` rechnet die Fläche aus, siehe docs/en/shaders.md
+    pub shader: Option<String>,
+    /// Seine Werte
+    pub values: Shade,
+    /// So weit darf er Ecken höchstens verschieben, in Metern
+    pub reach: f32,
     /// Woraus Stoff besteht, schließt `cloth` ein
     pub fabric: Option<FabricDesc>,
 }
@@ -127,6 +134,9 @@ impl Default for MaterialDesc {
             veil: None,
             decal: None,
             paint: None,
+            shader: None,
+            values: Default::default(),
+            reach: 0.0,
             fabric: None,
         }
     }
@@ -143,7 +153,7 @@ impl MaterialDesc {
     /// Braucht keine Texturen, weil keine genannt sind
     pub fn bare(&self) -> bool {
         let own = self.glass.is_some() || self.veil.is_some() || self.fabric.is_some() || self.painted().is_some();
-        own && self.a == LayerDesc::default()
+        (own || self.shader.is_some()) && self.a == LayerDesc::default()
     }
     /// Alle Lagen, gleich wo sie stehen. Glattes Glas, glatter Lack und Stoff aus bloßen Fäden haben keine
     pub fn every_layer(&self) -> impl Iterator<Item = &LayerDesc> {
@@ -155,5 +165,9 @@ impl MaterialDesc {
     pub(super) fn any_smooth(&self) -> bool {
         let more = self.b.iter().chain(&self.c).chain(self.layers.iter().map(|l| &l.a));
         std::iter::once(&self.a).chain(more).any(|l| l.set.is_empty())
+    }
+    /// Alle Textursätze, auch die in den Werten eines eigenen Shaders
+    pub fn every_set(&self) -> impl Iterator<Item = &String> {
+        self.every_layer().map(|l| &l.set).chain(names(&self.values))
     }
 }

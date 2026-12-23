@@ -2,7 +2,7 @@
 use super::{Garage, tick::SOFT};
 use crate::{
     fx::FxDesc,
-    world::{Event, World},
+    world::{Event, World, is_plant},
 };
 use glam::Vec3;
 use skald_drive::desc::Side;
@@ -15,6 +15,9 @@ impl Garage {
             let Some(v) = self.cars.get_mut(&id) else { continue };
             v.since_crash += w.dt;
             v.bang = (v.bang - w.dt * 3.0).max(0.0);
+            if v.led {
+                continue;
+            }
             let Some((vel, spin)) = w.phys.velocity(id) else { continue };
             let (_, _, was, turned) = v.sent;
             let (dv, dw) = (vel - was, spin - turned);
@@ -39,7 +42,9 @@ impl Garage {
             let flat = past - c.normal * past.dot(c.normal);
             let rub = flat.length();
             if rub > 6.0 && hard > SOFT * w.dt {
-                sparks(w, c.pos, c.normal, flat, (rub / 30.0).min(1.0));
+                if !is_plant(c.with) {
+                    sparks(w, c.pos, c.normal, flat, (rub / 30.0).min(1.0));
+                }
                 v.scars.hit(side, (rub / 30.0).min(1.5) * w.dt * 0.35);
             }
             if hard < 0.7 || v.since_crash < 0.12 {
@@ -66,7 +71,9 @@ impl Garage {
                 w.events.push(Event::Note { kind: "part", who: id, by: thing, pos: c.pos, name, value: hard });
             }
             let name = [c.normal.x, c.normal.y, c.normal.z].map(|x| format!("{x:.3}")).join(" ");
-            w.events.push(Event::Note { kind: "crash", who: id, by: c.with, pos: c.pos, name, value: hard });
+            // Ein Baum ist kein Ding, das ein Skript anfassen könnte
+            let by = if is_plant(c.with) { 0 } else { c.with };
+            w.events.push(Event::Note { kind: "crash", who: id, by, pos: c.pos, name, value: hard });
             sparks(w, c.pos, c.normal, flat * 0.5, (hard / 8.0).min(1.0));
         }
     }

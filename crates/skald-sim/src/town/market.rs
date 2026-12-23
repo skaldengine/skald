@@ -114,8 +114,11 @@ impl Town {
         let shop: Vec<usize> = t.each().filter(|h| self.works(s, *h).trades()).collect();
         // Mehr als die Hälfte der Regale steht nie voll, wenn sie klein sind: Auch das ist ein gewöhnlicher Vorrat
         let mut room = vec![0.0f32; self.list.goods.len()];
+        // Ein voller Speicher macht nichts billig: Er liegt für schlechte Zeiten da
+        let mut kept = room.clone();
         for h in &shop {
             let w = self.works(s, *h);
+            w.keeps.iter().for_each(|g| kept[*g] += t.f(self.list.stock(*g))[*h]);
             w.makes.iter().chain(&w.buys).for_each(|g| room[*g] += w.store[*g]);
         }
         let b = &mut self.books;
@@ -126,7 +129,7 @@ impl Town {
             b.daily[g] += (per_day - b.daily[g]) * 0.04;
             let usual = (b.daily[g] * COVER).min(room[g] * 0.5).max(0.01);
             // Knapp: bis zu einem Drittel am Tag teurer. Der übliche Preis zieht zurück, sonst liefe er bis ans Ende
-            let short = ((usual - b.stock[g]) / usual).clamp(-1.0, 1.0);
+            let short = ((usual + kept[g] - b.stock[g]) / usual).clamp(-1.0, 1.0);
             let base = self.list.base[g];
             let back = (base / b.prices[g]).ln() * 0.012;
             b.prices[g] = (b.prices[g] * (short * 0.012 + back).exp()).clamp(base * 0.2, base * 5.0);

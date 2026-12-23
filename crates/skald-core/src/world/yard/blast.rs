@@ -20,10 +20,12 @@ pub struct Blast {
     pub cover: bool,
     /// Nur stoßen, nichts zerbrechen
     pub soft: bool,
+    /// Auch Figuren stoßen. Wer sie selbst bewegt, will das nicht
+    pub figures: bool,
 }
 impl Default for Blast {
     fn default() -> Self {
-        Self { pos: Vec3::ZERO, radius: 5.0, power: 600.0, lift: 0.35, cover: true, soft: false }
+        Self { pos: Vec3::ZERO, radius: 5.0, power: 600.0, lift: 0.35, cover: true, soft: false, figures: true }
     }
 }
 impl Blast {
@@ -44,7 +46,7 @@ impl World {
         self.blast_cloths(b);
         // Figuren haben keinen losen Körper, sie erfahren davon als Stoß
         let mut hit = vec![];
-        for e in self.entities.of(CHAR).filter(|e| e.visible) {
+        for e in self.entities.of(CHAR).filter(|e| b.figures && e.visible) {
             let Some(c) = &e.char else { continue };
             let s = e.scale.x;
             let way = e.pos + Vec3::Y * c.desc.height * s * 0.5 - b.pos;

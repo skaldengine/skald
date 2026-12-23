@@ -49,6 +49,8 @@ Ropes, cloth, wheels and volumes follow every change while you edit. During play
 
 Drag a model, prefab or character from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
 
+Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`), a motion (`.bvh`, `.vrma`) or a whole folder from the file manager into the window, or choose it with *File, Import models …* (Ctrl+Shift+I). There you can also give the options of [`skald import`](cli.md#skald-import-file), such as `--scale 0.01`. The model appears in the library, what was taken and what not stands in the console. Import a changed file again in the same way: your own changes to its materials [stay](importing.md#importing-again).
+
 *Show what looks like it* in the menu of a picture, or `like:pine` in the search field, orders the library by appearance: colour, brightness and outline of the pictures. What has no picture yet stands at the end.
 
 ## Several scenes

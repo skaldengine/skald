@@ -1,0 +1,36 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+# Built-in actions this game has. Those below, walking (it moves the ring), pause and the menus come in addition
+only = []
+[[group]]
+name = "command"
+label = { en = "Command", de = "Befehle" }
+[[action]]
+name = "select"
+label = { en = "Choose, walk, strike", de = "Wählen, gehen, zuschlagen" }
+group = "command"
+keys = ["MouseLeft"]
+pad = ["RightTrigger2"]
+[[action]]
+name = "use"
+label = { en = "The same with the ring", de = "Dasselbe mit dem Ring" }
+group = "command"
+keys = ["Space", "Enter"]
+pad = ["South"]
+[[action]]
+name = "undo"
+label = { en = "Take the way back", de = "Weg zurücknehmen" }
+group = "command"
+keys = ["KeyZ", "Backspace"]
+pad = ["West"]
+[[action]]
+name = "next"
+label = { en = "Next figure", de = "Nächste Figur" }
+group = "command"
+keys = ["Tab"]
+pad = ["RightTrigger"]
+[[action]]
+name = "end_turn"
+label = { en = "End the turn", de = "Zug beenden" }
+group = "command"
+keys = ["KeyE"]
+pad = ["North"]

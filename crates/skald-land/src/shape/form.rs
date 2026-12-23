@@ -6,7 +6,7 @@ use crate::{
     field::Field,
     image::Heights,
     mask::{Mask, Setting, inside},
-    noise::{fbm, ridges, smooth},
+    noise::{fbm, ribs, ridges, smooth},
     way::Way,
 };
 use anyhow::{Context, Result};
@@ -16,6 +16,7 @@ enum Kind {
     Hills,
     Mountains,
     Rough,
+    Crags,
     /// Richtung des Gefälles durch die Größe des Landes
     Tilt {
         along: Vec2,
@@ -72,6 +73,7 @@ impl Form {
             Hills => Kind::Hills,
             Mountains => Kind::Mountains,
             Rough => Kind::Rough,
+            Crags => Kind::Crags,
             Peak => Kind::Peak { at: d.at.context("at")?.into(), radius: d.radius.unwrap_or(600.0).max(1.0) },
             Plateau => {
                 let at = d.at.map(Vec2::from).unwrap_or_else(|| {
@@ -112,12 +114,12 @@ impl Form {
         let d = &self.d;
         let v = match &self.kind {
             Kind::Hills => {
-                let size = d.size.unwrap_or(400.0);
+                let size = d.size.unwrap_or(400.0).max(0.1);
                 let v = fbm(p / size, self.seed, d.octaves.unwrap_or(5), d.rough.unwrap_or(0.5), least / size);
                 d.tall(40.0) * (0.5 + v * 0.85)
             }
             Kind::Mountains => {
-                let size = d.size.unwrap_or(1800.0) * 1.4;
+                let size = d.size.unwrap_or(1800.0).max(0.1) * 1.4;
                 let bend = d.warp.unwrap_or(0.35) * size;
                 let q = p / (size * 1.4);
                 let off =
@@ -130,8 +132,24 @@ impl Form {
                 d.tall(500.0) * (t * t.min(1.0).sqrt() + floor)
             }
             Kind::Rough => {
-                let size = d.size.unwrap_or(6.0);
+                let size = d.size.unwrap_or(6.0).max(0.1);
                 d.tall(0.35) * fbm(p / size, self.seed, d.octaves.unwrap_or(4), d.rough.unwrap_or(0.5), least / size)
+            }
+            Kind::Crags => {
+                let (size, tall) = (d.size.unwrap_or(16.0).max(0.1), d.tall(4.0));
+                // Dem Hang folgen, nicht jeder Rinne, die der Regen schon hineingrub
+                let g = s.fall(p, size * 0.6);
+                let from = d.angle.unwrap_or(34.0);
+                let steep = smooth(from - 7.0, from + 9.0, g.length().atan().to_degrees());
+                if steep <= 0.0 {
+                    return h;
+                }
+                let v = ribs(p / size, g * size, tall, self.seed, d.octaves.unwrap_or(3), least / size);
+                // Scharf: breite Rippen mit engen Rinnen dazwischen
+                let sharp = d.sharp.unwrap_or(0.6).clamp(0.0, 1.0);
+                let v = v + (1.0 - (1.0 - v) * (1.0 - v) * 0.5 - v) * sharp;
+                let uneven = 0.6 + 0.8 * fbm(p / (size * 6.0), self.seed ^ 0x77, 2, 0.5, 0.0);
+                tall * 0.5 * v * steep * uneven.max(0.0)
             }
             Kind::Peak { at, radius } => {
                 let t = 1.0 - p.distance(*at) / radius;
@@ -196,7 +214,7 @@ impl Form {
             Kind::SeaFloor { half, sea } => {
                 let q = p / half;
                 let r = (q.x.powi(4) + q.y.powi(4)).powf(0.25);
-                let wide = d.wide(500.0);
+                let wide = d.wide(500.0).max(0.1);
                 let bend = fbm(p / (wide * 1.3), self.seed, 5, 0.5, least / wide) * wide * 0.55;
                 let e = (1.0 - r) * half + bend - wide * 0.3;
                 let deep = sea - d.depth.unwrap_or(40.0);

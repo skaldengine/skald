@@ -56,6 +56,8 @@ pub struct Quality {
     pub gi: bool,
     /// Erlaubter Geometriefehler in Pixeln
     pub lod: f32,
+    /// So lange dauert der Wechsel von einer Detailstufe zur nächsten (s), 0 = auf einmal
+    pub fade: f32,
     pub sharpen: f32,
     /// Strahlen zu Sonne und Lampen
     pub shadows: Rays,
@@ -84,6 +86,8 @@ pub struct Quality {
     pub particles: f32,
     /// Anteil der Pflanzen und kleinen Dinge aus `[[scatter]]` ohne festen Körper
     pub plants: f32,
+    /// Ferne Leute und Schwärme rechnet die Karte. Aus: Jeder ist ein Ding für sich, wie in der Nähe
+    pub crowd: bool,
     /// Schärfe der Texturen: 1 = ein Texturpunkt je Bildpunkt
     pub textures: f32,
     /// Höchster Anteil des Grafikspeichers
@@ -99,6 +103,7 @@ impl Default for Quality {
             scale: 0.67,
             gi: true,
             lod: 2.2,
+            fade: 0.15,
             sharpen: 0.55,
             shadows: Rays::Full,
             indirect: Rays::Full,
@@ -116,6 +121,7 @@ impl Default for Quality {
             weather: 1.0,
             particles: 1.0,
             plants: 1.0,
+            crowd: false,
             textures: 1.0,
             memory: 0.84,
             effects: Level::High,

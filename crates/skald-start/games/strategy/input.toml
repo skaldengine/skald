@@ -28,3 +28,7 @@ label = { en = "Make a worker", de = "Arbeiter machen" }
 group = "command"
 keys = ["Digit2"]
 pad = ["DPadDown"]
+[[action]]
+name = "use"                              # play again
+keys = ["Enter", "KeyE"]
+pad = ["North"]

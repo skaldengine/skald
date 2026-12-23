@@ -71,7 +71,7 @@ pub fn ring(m: &mut RawMesh, mat: &str, at: Vec3, axis: Vec3, big: f32, thin: f3
     close(m, from);
 }
 /// Dreiecke ab Ecke `from` so drehen, dass ihre Vorderseite dorthin zeigt, wohin die Normalen zeigen
-fn wind(m: &mut RawMesh, from: usize) {
+pub fn wind(m: &mut RawMesh, from: usize) {
     let v = &m.vertices;
     let wrong = |t: &[u32]| {
         let p = [0, 1, 2].map(|k| Vec3::from(v[t[k] as usize].pos));

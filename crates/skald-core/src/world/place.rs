@@ -12,16 +12,19 @@ impl World {
         let h = self.height.clone();
         let wet = self.scene.settle(|x, z| h.as_ref().map_or(0.0, |h| h.at(x, z)));
         if wet {
-            self.water = Arc::new(WaterSet::new(&self.scene.water));
+            let all: Vec<_> = self.places().flat_map(|s| s.water.clone()).collect();
+            self.water = Arc::new(WaterSet::new(&all));
         }
     }
     /// Eins je Zeile. Farben und Festkörper teilen sie sich.
     pub(super) fn place(&mut self, p: &PlaceDesc) -> Result<()> {
         for m in p.models.iter().filter(|m| !m.is_empty()) {
             ensure!(self.models.contains_key(m), "Model '{m}' is not loaded. Is there a file models/{m}.skraw?");
-            self.check_paint(&EntityDesc { model: m.clone(), paint: p.base.paint.clone(), ..Default::default() })?;
+            let (model, paint, shade) = (m.clone(), p.base.paint.clone(), p.base.shade.clone());
+            self.check_paint(&EntityDesc { model, paint, shade, ..Default::default() })?;
         }
         let paint = (!p.base.paint.is_empty()).then(|| Arc::new(p.base.paint.clone()));
+        let shade = (!p.base.shade.is_empty()).then(|| Arc::new(p.base.shade.clone()));
         let parts = (!p.base.parts.is_empty()).then(|| Arc::new(p.base.parts.clone()));
         let solid = p.base.collider.as_ref().map(|c| Arc::new(c.clone()));
         self.entities.reserve(p.rows.len());
@@ -36,6 +39,7 @@ impl World {
             (e.pos, e.rot, e.scale) = (Vec3::new(r.pos.x, y, r.pos.z), quat_deg(r.rot), r.scale);
             (e.variation, e.snow, e.glow) = (r.variation, r.snow, r.glow);
             (e.paint, e.row, e.parts) = (paint.clone(), Some(nr as u32), parts.clone());
+            e.shade.clone_from(&shade);
             e.prev = e.xform();
             if parts.is_some() {
                 self.unwired.push(id);
@@ -83,8 +87,11 @@ impl World {
             let loose = e.is_free2() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
             e.attach.is_some() || e.char.is_some() || e.parts.is_some() || loose
         };
-        for e in self.entities.iter_mut().filter(|e| e.id >= first && !free(e)) {
-            e.attach = Some(Attach { parent: root, to: AttachTo::Root, local: to_root * e.xform() });
+        for i in self.entities.partition_point(|e| e.id < first)..self.entities.len() {
+            if !free(&self.entities[i]) {
+                let e = &mut self.entities[i];
+                e.attach = Some(Attach { parent: root, to: AttachTo::Root, local: to_root * e.xform() });
+            }
         }
         Ok(root)
     }

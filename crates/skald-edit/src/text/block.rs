@@ -161,9 +161,7 @@ impl Block {
         }
         let a = at.as_array_mut().context("this is not a list")?;
         ensure!(from.max(to) < a.len(), "the list has {} items", a.len());
-        let mut one = a.remove(from);
-        one.decor_mut().clear();
-        list::insert(a, to, one);
+        list::shift(a, from, to);
         self.renew(&doc.to_string());
         Ok(())
     }

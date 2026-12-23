@@ -4,16 +4,18 @@ use super::{
     clear::clear,
     fabric,
     flags::{CUTOUT, FLESH, FUR, GLASS, SECOND, contact, flags, hex, relief, wear},
+    own::PIERCED,
     paint, rich, stack,
 };
 use crate::gpu_types::{LayerGpu, MaterialGpu, PaintGpu};
 use anyhow::{Result, bail};
 use bytemuck::Zeroable;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 impl Resources {
     /// Materialtabelle aus den Textbeschreibungen bauen.
     pub fn set_materials(&mut self, descs: &[(String, MaterialDesc)]) -> Result<()> {
+        let own = self.own.shelf.fit_all(descs)?;
         if self.smooth.is_none() && descs.iter().any(|d| d.1.any_smooth()) {
             self.smooth = Some(self.smooth_set()?);
         }
@@ -34,6 +36,7 @@ impl Resources {
         }
         // Hinter den Materialien stehen ihre Lagen, dort bedeuten die Schalter etwas anderes
         self.rich = out[..descs.len()].iter().any(rich::needs);
+        self.own.set(own);
         self.materials = out;
         self.material_ids = ids;
         self.descs = descs.to_vec();
@@ -91,12 +94,15 @@ impl Resources {
             b,
             c,
             emissive: d.emissive,
-            flags: flags(name, d)?,
+            flags: flags(name, d)? | if self.is_pierced(d) { PIERCED } else { 0 },
             mean: [0, 1, 2].map(|i| s.mean[i] * a.tint[i]),
-            mean_rough: if cloth.is_some() && d.bare() { 0.9 } else { s.mean_rough * d.a.rough },
+            mean_rough: match cloth {
+                Some(c) if d.bare() => 0.34 + 0.66 * c.soft,
+                _ => s.mean_rough * d.a.rough,
+            },
             mean_metal: lack.as_ref().map_or(s.mean_metal * d.a.metal, |p| p.metal),
             sss: d.sss,
-            folds: d.folds.unwrap_or(d.woven() as u8 as f32),
+            folds: d.folds.unwrap_or((d.cloth && cloth.is_none()) as u8 as f32),
             sparkle: d.sparkle,
             blend_sharp: d.blend,
             snow_scale: d.snow,
@@ -156,6 +162,11 @@ impl Resources {
     pub(crate) fn decal(&self, name: &str) -> Option<(u32, DecalDesc)> {
         let id = *self.material_ids.get(name)?;
         Some((id, self.descs[id as usize].1.decal.clone()?))
+    }
+    /// Nummern der Materialien eines Netzes, wenn `paint` manche tauscht
+    pub(crate) fn painted(&self, names: &[String], paint: &BTreeMap<String, String>) -> Vec<u32> {
+        let id = |n: &String| self.material_ids.get(n);
+        names.iter().map(|n| paint.get(n).and_then(id).or_else(|| id(n)).copied().unwrap_or(0)).collect()
     }
     /// Schalter dieser Materialien
     pub(super) fn flags(&self, names: &[String]) -> Vec<u32> {

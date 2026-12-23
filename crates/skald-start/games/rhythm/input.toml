@@ -1,0 +1,36 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+# Built-in actions this game has. Those below, pause and the menus come in addition
+only = []
+[[group]]
+name = "play"
+label = { en = "Play", de = "Spielen" }
+[[action]]
+name = "lane1"
+label = { en = "First lane", de = "Erste Bahn" }
+group = "play"
+keys = ["KeyD", "ArrowLeft"]
+pad = ["DPadLeft"]
+[[action]]
+name = "lane2"
+label = { en = "Second lane", de = "Zweite Bahn" }
+group = "play"
+keys = ["KeyF", "ArrowDown"]
+pad = ["DPadRight"]
+[[action]]
+name = "lane3"
+label = { en = "Third lane", de = "Dritte Bahn" }
+group = "play"
+keys = ["KeyJ", "ArrowUp"]
+pad = ["West"]
+[[action]]
+name = "lane4"
+label = { en = "Fourth lane", de = "Vierte Bahn" }
+group = "play"
+keys = ["KeyK", "ArrowRight"]
+pad = ["East"]
+[[action]]
+name = "use"
+label = { en = "Go on", de = "Weiter" }
+group = "play"
+keys = ["Enter", "Space"]
+pad = ["South"]

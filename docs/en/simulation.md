@@ -290,6 +290,7 @@ People leave early enough to be there in time. Whoever has no plan for an hour s
 | `workers` | 0 | |
 | `recipes` | `[]` | The most profitable one whose ingredients are there is made |
 | `sells` | `[]` | Goods for people. The building orders them. |
+| `keeps` | `[]` | Goods it [stores for others](#storehouses) |
 | `store` | 40 | Units per good |
 | `stores` | `{}` | Another number for single goods, for example `{ cloth = 20 }`. What lies in full stores for weeks gets cheap |
 | `room` | 20 | Visitors at the same time |
@@ -306,10 +307,11 @@ People leave early enough to be there in time. Whoever has no plan for an hour s
 | `far` | false | May stand without a street |
 | `on` | | Formula for cells it has to stand on: `"ore > 0.2"` |
 | `looks` | `[]` | Models, chosen at random |
+| `solid` | `"box"` | What characters, the [navigation mesh](ai.md) and `world:ray` meet: `"box"` as large as the model but not larger than `size`, `"model"` its triangles, for halls and gates one can walk through, `"none"`. Only used in scenes with characters or `[nav]`. Models lower than 0.4 m, such as fields, never block. Decks of bridges are solid as well |
 | `chimneys` | `[]` | `[x, y, z]` in the house, one per look in the same order, or one for all. Smoke rises there while somebody is awake inside or works |
 | `spots` | `[]` | Where people stand while they are here and outside: `[x, z, yaw]`. Without spots nobody is seen. |
 | `lights` | false | Glowing surfaces of the model, its windows, only glow when it is dark and somebody is at home and awake |
-| `yard` | | [Material](materials.md) of the ground around it |
+| `yard` | | [Material](materials.md) of the ground around it. Without one the ground stays as it is |
 | `yard_width` | 1.4 | How far that ground reaches beyond the walls, in metres. Wide yards that touch make a square |
 | `fields` | | Like in `[kind]` |
 
@@ -325,6 +327,20 @@ If a stock runs low, a building orders from the seller with the lowest price inc
 | `speed` | 3 | Metres per second |
 | `length` | 6 | Room on the street |
 | `look` | | |
+
+### Storehouses
+
+```toml
+[building.granary]
+size = [12, 16]
+workers = 2
+public = true             # the town pays the workers and the goods
+keeps = ["grain", "flour"]
+store = 600
+carts = 3
+```
+
+A storehouse takes what workshops have to spare (more than 35 % of their own store) while the good costs no more than a tenth above its `price`, and only with its own carts. Whoever needs the good fetches it from the nearest place that has it, so a granary between farms and mills turns many long trips into a few full ones and lasts through a bad week. What lies in it does not push the price down. With `public = true` the town pays for the goods, never below its reserve, and gets the income once a day. Without it the storehouse is a business that lives on a tenth of what passes through. Storehouses do not appear in zones by themselves, and none fetches from another.
 
 ### Trade
 
@@ -416,9 +432,15 @@ money = 5000              # of the town
 fill = 1.0                # build in the zones until all people have a home
 ```
 
+### Plants make room
+
+Nothing grows on streets, yards and houses: `[[scatter]]`, and grass, bushes, trees and rocks of a [landscape](land.md), disappear where something is built and come back when it is torn down, with their colliders. At a wall without a `yard`, wide plants keep up to 2 m away. Beside a street and a yard everything may stand 0.4 m from the edge, so an avenue is possible.
+
 ## Looks
 
 Everything that acts is drawn as copies of a few models. Walking is baked: a figure and a recording or clip become a handful of still poses, and every person shows the one that fits the distance walked. So a crowd costs as much as a forest. Far away the engine's [levels of detail](architecture.md#clusters-and-levels-of-detail) reduce a person to a few triangles.
+
+`skald set quality.crowd true` goes further: everything on foot beyond about 116 m is drawn as one field. The processor then writes where each of them goes once per step of the simulation, four times a second at normal speed, and the graphics card does the walking in between. They look the same and still can be clicked. They cast no shadow there with or without it. Carts, houses and people who stand at the `spots` of a building stay single things.
 
 ```toml
 [look.townsman]
@@ -430,7 +452,13 @@ load = "sim_man_carry_#"   # while carrying goods
 tints = [[0.7, 0.3, 0.2], [0.3, 0.4, 0.5]]
 size = [0.92, 1.08]
 far = 400                  # not drawn beyond
+paints = [                 # clothes: swaps materials of the model, everybody wears one of these and keeps it
+    { wool_red = "wool_blue", linen = "linen_grey" },
+    { wool_red = "wool_green" },
+]
 ```
+
+`tints` multiply the colour of the whole figure, skin included. `paints` change single materials, so ten of them make ten differently dressed people out of one model, without another file. They cost next to nothing: one small table for each model and entry.
 
 `model` is a single still model instead of poses, `height` lifts it above the ground (birds, fish), `turn` rotates it in degrees.
 
@@ -476,7 +504,7 @@ far = 400                  # not drawn beyond
 | `sim:road(kind, points, { try })` | The same for streets. `try = true` only asks |
 | `sim:zone(kind, points)`, `sim:zone(nil, points)` | Mark or clear an area |
 | `sim:demolish(id)`, `sim:demolish_road(pos)` | |
-| `sim:about(kind)` | `cost, homes, workers, size, tags, upkeep, recipes, sells, room` |
+| `sim:about(kind)` | `cost, homes, workers, size, tags, upkeep, recipes, sells, keeps, room` |
 | `sim:nearest_road(pos, r)` | `{ pos, dir, dist }` or nil |
 | `sim:ignite(id)` | Sets a building on fire |
 | `sim:ghost(kind, pos, yaw, ok)`, `sim:ghost()` | A see-through preview, green or red |
@@ -486,7 +514,7 @@ far = 400                  # not drawn beyond
 
 ### Camera, tools and charts
 
-Three modules make a playable city builder out of this. The scene `simulation` of the lab game uses all of them.
+Three modules make a playable city builder out of this. `skald new mytown --kind town` is a small one to start from, the scene `simulation` of the lab game a large one.
 
 ```lua
 local view, build = require("skald/overview"), require("skald/builder")

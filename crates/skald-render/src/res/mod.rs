@@ -10,6 +10,7 @@ mod flags;
 mod glass;
 mod material;
 mod mesh;
+mod own;
 mod pack;
 mod paint;
 mod rich;
@@ -81,6 +82,8 @@ pub struct Resources {
     loader: Option<Loader>,
     /// Seiten und Strahlenteile, die kommen und gehen
     pub(crate) stream: stream::Stream,
+    /// Shader des Spiels und welche Materialien sie benutzen
+    pub own: crate::own::Stock,
 }
 
 impl Resources {
@@ -112,6 +115,7 @@ impl Resources {
             moves: 0,
             loader: None,
             stream: stream::Stream::new(gpu)?,
+            own: Default::default(),
         })
     }
     /// Ändert sich, sobald ein Netz kommt oder geht

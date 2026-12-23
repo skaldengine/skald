@@ -4,10 +4,13 @@
 #include "geometry_tree.slang"
 #include "material_pixel.slang"
 
+/// Blendet der Cluster gerade zwischen zwei Stufen? Bei Halmen und Blättern heißt der Zustand etwas anderes
+bool is_fading(Cluster c, uint2 v) { return c.grow == 0 && level_of(v) != 0; }
 /// Muss der Fragment-Shader Pixel verwerfen können?
-bool is_cut(Instance* i, Cluster c) {
+bool is_cut(Instance* i, Cluster c, uint2 v) {
+    if (is_fading(c, v)) return true;
     if ((i->flags & (I_CUT | I_HOLES)) != I_CUT) return (i->flags & I_HOLES) != 0;
-    return (pc.f->materials[i->materials[c.counts >> 16]].flags & M_CUT) != 0;
+    return (pc.f->materials[i->materials[c.counts >> 16]].flags & (M_CUT | M_PIERCED)) != 0;
 }
 /// Zum Zeichnen vormerken. `cut` muss für die ganze Welle gleich sein, deshalb der Umweg über `emit`
 void emit_to(uint2 v, uint tris, bool cut) {
@@ -26,8 +29,14 @@ float relief_at(Instance* i, Cluster c, float3 at) {
     if (h <= 0) return 0;
     return length(at - pc.f->cam) - c.sphere.w * i->scale < relief_end(pc.f, h) ? h : 0;
 }
-void emit(uint2 v, uint tris, bool cut, bool raised) {
+void emit(Instance* i, Cluster c, uint2 v, bool raised) {
+    uint tris = c.counts >> 8 & 0xff;
+    bool cut = is_cut(i, c, v);
+    uint leaving = WaveActiveSum(uint(is_fading(c, v) && level_of(v) >= LEAVING));
+    if (WaveIsFirstLane() && leaving > 0) InterlockedAdd(pc.w->l->q[Q_LEAVING].n, leaving);
     if (raised) {
+        // Aus der Nähe wächst nichts
+        if (c.grow != 0) v = level_pack(thing_of(v), v.y, 0);
         uint at = append(Q_DICE + (second() ? 1 : 0), 1, 1);
         if (second()) at += pc.w->l->q[Q_DICE].n;
         if (at < pc.w->max_dice) pc.w->dice[at] = v;
@@ -36,11 +45,22 @@ void emit(uint2 v, uint tris, bool cut, bool raised) {
     else
         emit_to(v, tris, false);
 }
-/// Gröbere Cluster gelten auch, solange die feineren nicht da sind
-bool right_level(Instance* i, Mesh* m, Cluster c) {
-    if (i->skinned != nullptr) return c.lod_error <= i->lod_error && c.parent_error > i->lod_error;
-    if (c.child == FINEST || err_px(i, c.lod_sphere, c.lod_error) <= 1) return true;
-    return c.child != HERE && pc.f->pages->table[m->page_first + c.child] == NONE;
+/// Zustand, in dem der Cluster zu zeichnen ist, NONE = gar nicht. Gröbere Cluster gelten auch, solange die feineren
+/// nicht da sind. Die Gruppe selbst hat `judge` schon geprüft, siehe `follow`
+uint right_level(Instance* i, Mesh* m, Cluster c, uint2 v) {
+    // Ohne feinere Fassung bleibt hier NONE
+    uint page = c.child == FINEST || c.child == HERE ? c.child : pc.f->pages->table[m->page_first + c.child];
+    if (c.grow != 0) {
+        float own = err_px(i, c.lod_sphere, c.lod_error), next = 511.0 / float(max(v.x >> 23, 1u));
+        if (next <= 1 || own > 1 && page != NONE) return NONE;
+        if ((c.grow & (GROW_CARDS | GROW_BLADES)) == 0 || (pc.f->tests & T_JUMP) != 0) return 0;
+        return uint(growth(own, next) * 255 + .5);
+    }
+    // Figuren sind immer ganz da
+    uint there = i->skinned != nullptr ? AT_BOTH : page_ends(page);
+    uint finer = there == 0 ? 0 : too_coarse(i, c.lod_sphere, c.lod_error) & there;
+    uint ends = v.x >> 21 & 3 & ~finer;
+    return ends == 0 ? NONE : fade_state(pc.f, ends);
 }
 bool turned_away(Instance* i, Cluster c, float3 at, float r) {
     if ((pc.f->materials[i->materials[c.counts >> 16]].flags & M_TWO_SIDED) != 0) return false;
@@ -60,13 +80,9 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     Instance* i = pc.f->instances + thing_of(v);
     Mesh* m = pc.f->meshes + i->mesh;
     Cluster c = slab(pc.f, m, v.y).c;
-    if (!right_level(i, m, c)) return;
-    float next = 511.0 / float(max(v.x >> 23, 1u));
-    v = level_pack(thing_of(v), v.y, 0);
-    if (c.grow != 0 && (pc.f->tests & T_JUMP) == 0) {
-        float grown = growth(err_px(i, c.lod_sphere, c.lod_error), next);
-        v = level_pack(v.x, v.y, uint(grown * 255 + .5));
-    }
+    uint state = right_level(i, m, c, v);
+    if (state == NONE) return;
+    v = level_pack(thing_of(v), v.y, state);
     // Glas zeichnen Strahlen, siehe glass.slang
     if ((i->flags & I_GLASS) != 0 && (pc.f->materials[i->materials[c.counts >> 16]].flags & M_GLASS) != 0) return;
     float h = 0;
@@ -75,7 +91,7 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
         h = relief_at(i, c, at);
         float r = c.sphere.w * i->scale + slack(i, m) + h;
         if (!in_frustum(at, r)) return;
-        if ((i->flags & (I_TERRAIN | I_WIND)) == 0 && turned_away(i, c, at, r)) return;
+        if ((i->flags & (I_TERRAIN | I_WIND | I_MOVED)) == 0 && turned_away(i, c, at, r)) return;
         if (second() ? occluded(at, r, false) : was_hidden(i, c.sphere, r)) {
             if (!second()) {
                 uint n = append(Q_RETRY, 1, 64);
@@ -84,7 +100,7 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
             return;
         }
     }
-    emit(v, c.counts >> 8 & 0xff, is_cut(i, c), h > 0);
+    emit(i, c, v, h > 0);
 }
 
 /// Zurückgestelltes noch einmal gegen die neue Tiefe prüfen
@@ -98,5 +114,5 @@ void cull_again(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     Cluster c = slab(pc.f, m, v.y).c;
     float3 at = obj_center(i, c.sphere);
     float h = relief_at(i, c, at), r = c.sphere.w * i->scale + slack(i, m) + h;
-    if (!occluded(at, r, false)) emit(v, c.counts >> 8 & 0xff, is_cut(i, c), h > 0);
+    if (!occluded(at, r, false)) emit(i, c, v, h > 0);
 }

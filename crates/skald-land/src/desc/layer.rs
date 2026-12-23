@@ -13,6 +13,7 @@ pub enum LayerKind {
     Hills,
     Mountains,
     Rough,
+    Crags,
     Peak,
     Plateau,
     Valley,
@@ -28,6 +29,10 @@ pub enum LayerKind {
     Strokes,
 }
 impl LayerKind {
+    /// Richtet sich nach dem Gefälle der Schichten davor
+    pub fn leans(self) -> bool {
+        self == Self::Crags
+    }
     /// Braucht das ganze Land auf einmal und rechnet deshalb auf dem Raster
     pub fn whole(self) -> bool {
         matches!(self, Self::Erosion | Self::Slump | Self::Smooth | Self::River | Self::Lake)

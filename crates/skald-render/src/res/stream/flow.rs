@@ -83,8 +83,9 @@ impl Resources {
                     let tray = match tray {
                         Ok(t) => t,
                         Err(e) => {
-                            // Bleibt bestellt: Ein zweiter Versuch ginge genauso aus. Meist wird die Datei gerade erneuert
+                            // Ein zweiter Versuch ginge genauso aus. Meist wird die Datei gerade erneuert
                             log::warn!("A part of a model could not be read, it stays coarse: {e:#}");
+                            s.book.lose(p, order);
                             continue;
                         }
                     };
@@ -148,7 +149,11 @@ impl Resources {
         let mut parts = 0;
         for m in &mut self.meshes {
             for (k, r) in m.rays.iter_mut().enumerate() {
-                parts += r.ray.is_some() as usize;
+                // Von großen Netzen ist immer nur wenig da
+                if r.ray.is_none() {
+                    continue;
+                }
+                parts += 1;
                 if r.used + keep < n
                     && !m.fixed.contains(&(k as u32))
                     && let Some(r) = r.ray.take()

@@ -27,12 +27,25 @@ slot = "0..15"
 mag = "0..999"
 stock = "-1..9999"
 shots = "0..65535"
+# The vehicle it sits in and the place there
+ride = "entity"
+seat = "0..15"
 # The table
 kills = "0..999"
 deaths = "0..999"
 assists = "0..999"
 points = "-999..9999"
 damage = "0..99999"
+# Place in the ranking, 0 = there is none, and what the last match changed
+rating = "0..9999"
+gain = "-999..999"
+
+# Vehicles of `skald/shooter/ride`, if they carry this tag
+[thing.match_ride]
+match = "tag:match_ride"
+range = 0
+priority = 2
+fields = { hp = "0..9999", wreck = "yes/no" }
 
 [message.match_state]
 args = ["text 4000"]

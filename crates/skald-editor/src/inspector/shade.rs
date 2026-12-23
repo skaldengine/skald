@@ -1,0 +1,122 @@
+//! Shader des Spiels: welcher es ist, und seine Werte aus `struct Values`, jeder mit dem Feld, das zu ihm passt.
+use super::{form::Change, hints::Hint, schema::Field, value};
+use crate::{asset::AssetKind, editor::Cx, theme};
+use egui::{RichText, Ui};
+use skald_edit::{Item, Value, json};
+use skald_render::{Given, OwnKind, OwnValue};
+
+fn note(ui: &mut Ui, t: &str) {
+    ui.label(RichText::new(t).size(12.0).color(theme::FAINT));
+}
+/// Einer der Shader des Spiels, oder keiner
+pub fn name(ui: &mut Ui, cx: &mut Cx, now: &str, same: bool) -> Option<Change> {
+    let all: Vec<String> =
+        cx.live.as_ref().map(|l| l.game.world.borrow().shaders().cloned().collect()).unwrap_or_default();
+    if all.is_empty() && now.is_empty() {
+        note(ui, if cx.live.is_none() { "after loading" } else { "the game has none in shaders/" });
+        return None;
+    }
+    let names: Vec<&str> = std::iter::once("").chain(all.iter().map(|s| s.as_str())).collect();
+    value::choice(ui, &names, now, same)
+}
+/// Werte eines Materials
+pub fn of_material(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Option<Change> {
+    let name = cx.ed.docs.p.info(items[0].thing).map(|i| i.key.clone()).unwrap_or_default();
+    let all = cx.live.as_ref().and_then(|l| {
+        let w = l.game.world.borrow();
+        let s = w.shader_of(&name)?.0;
+        Some(s.values.iter().map(|v| (v.clone(), v.given())).collect::<Vec<_>>())
+    });
+    match all {
+        Some(all) => rows(ui, cx, items, v, &all),
+        None => {
+            note(ui, "needs a shader");
+            None
+        }
+    }
+}
+/// Werte nur für dieses Ding. Was es nicht selbst sagt, kommt vom Material
+pub fn of_thing(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Option<Change> {
+    let id = items.first().and_then(|i| cx.ed.part_ids().into_iter().chain(cx.ed.docs.map.ids(*i)).next());
+    let mut all: Vec<(OwnValue, Given)> = vec![];
+    if let (Some(l), Some(id)) = (&cx.live, id) {
+        let w = l.game.world.borrow();
+        let own = w.get(id).map(|e| w.shaders_of(&e.model, e.paint.as_deref())).unwrap_or_default();
+        for (s, given) in own {
+            for v in &s.values {
+                if !all.iter().any(|a| a.0.name == v.name) {
+                    all.push((v.clone(), given.get(&v.name).cloned().unwrap_or_else(|| v.given())));
+                }
+            }
+        }
+    }
+    if all.is_empty() {
+        note(ui, if cx.live.is_none() { "after loading" } else { "none of its materials has a shader" });
+        return None;
+    }
+    rows(ui, cx, items, v, &all)
+}
+/// Je Wert sein Name und darunter das Feld. Ein Klick auf den Namen gibt die Vorgabe zurück
+fn rows(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, all: &[(OwnValue, Given)]) -> Option<Change> {
+    let mut now = v.as_object().cloned().unwrap_or_default();
+    let mut changed = false;
+    ui.vertical(|ui| {
+        for (o, base) in all {
+            let own = now.contains_key(&o.name);
+            let ink = if own { theme::BRIGHT } else { theme::FAINT };
+            let l = egui::Label::new(RichText::new(&o.name).size(11.0).color(ink)).sense(egui::Sense::click());
+            let l = ui.add(l);
+            let l = if o.note.is_empty() { l } else { l.on_hover_text(&o.note) };
+            if own && l.on_hover_text("Click to go back to the default").clicked() {
+                now.remove(&o.name);
+                changed = true;
+                continue;
+            }
+            let shown = now.get(&o.name).cloned().unwrap_or_else(|| json!(base));
+            let f = Field {
+                // Ein Wert namens `scale` ist nicht die Größe des Dings
+                path: format!("={}", o.name),
+                title: o.name.clone(),
+                section: "",
+                part: None,
+                default: Value::Null,
+                shown: Value::Null,
+                help: "",
+                hint: hint(o),
+            };
+            let new = match ui.push_id(&o.name, |ui| value::ui(ui, cx, items, &f, &[shown])).inner {
+                Some(Change::All(v)) => v,
+                Some(Change::Each(v)) if !v.is_empty() => v[0].clone(),
+                _ => continue,
+            };
+            now.insert(o.name.clone(), new);
+            changed = true;
+        }
+    });
+    changed.then_some(Change::All(Value::Object(now)))
+}
+fn hint(o: &OwnValue) -> Hint {
+    let said = format!("{} {}", o.name, o.note).to_lowercase();
+    let color = ["color", "colour", "tint"].iter().any(|w| said.contains(w));
+    match o.kind {
+        OwnKind::Image => Hint::Asset(AssetKind::Texture),
+        OwnKind::Float(3) if color => Hint::Color,
+        OwnKind::Float(4) if color => Hint::Tint,
+        OwnKind::Int => Hint::Step(0.05, ""),
+        _ => Hint::Step(0.01, ""),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_colour_gets_the_field_of_a_colour() {
+        let v = |name: &str, kind, note: &str| {
+            hint(&OwnValue { name: name.into(), kind, default: [0.0; 4], note: note.into() })
+        };
+        assert_eq!(v("rim", OwnKind::Float(3), "Colour of the edge"), Hint::Color);
+        assert_eq!(v("wind", OwnKind::Float(3), "Where it blows to"), Hint::Step(0.01, ""));
+        assert_eq!(v("cracks", OwnKind::Image, ""), Hint::Asset(AssetKind::Texture));
+    }
+}

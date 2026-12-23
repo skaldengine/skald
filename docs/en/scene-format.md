@@ -144,6 +144,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `dirt` | 0 | 0–1: [mud and dust](materials.md#dirt), 1 = caked |
 | `dirt_color` | `[0.20, 0.135, 0.08]` | |
 | `paint` | `{}` | Swap materials for this entity only: `{ w_cloak = "cloak_red" }` |
+| `shade` | `{}` | Values for a [shader of the game](shaders.md), for this entity only: `{ melt = 0.4 }` |
 | `visible` | true | |
 | `wind` | false | Bend with the wind, for plants. They also give way to the feet of characters and to the downwash of flying creatures. The alpha of the vertex colours says how far a point moves: 1 = about a metre, a blade of grass wants 0.1 at the tip and 0 at the root. |
 | `rt` | true | Visible to rays: casts shadows and appears in reflections. Turn it off for small things nobody would miss there. |
@@ -206,7 +207,7 @@ rows = """
 | Key | Default | Meaning |
 |---|---|---|
 | `rows` | `""` | One thing per line, values separated by spaces. `#` starts a comment. |
-| `columns` | `"x y z yaw pitch roll scale variation"` | What the values mean. `x y z` are required. A row may leave out values at its end. |
+| `columns` | `"x y z yaw pitch roll scale variation"` | What the values mean. `x y z` are required, with `ground = true` only `x z`. A row may leave out values at its end. |
 
 Further columns are `model`, `scale_x`, `scale_y`, `scale_z`, `snow` and `glow`. With `model` one table holds different models: `columns = "model x y z yaw"` and `rock2 4 0 1 90`. What a row does not say comes from the table. `variation` is between 0 and 1, moves the colour a little and is 0.5 without it.
 
@@ -449,6 +450,9 @@ Without `collide` the copies are not entities: they cost no time on the processo
 | `center` | `[0, 0]` | x, z |
 | `radius` | `[0, 10]` | Inner and outer radius of the ring that is filled. With `along`: smallest and largest distance from the line. |
 | `along` | `[]` | Spread along a line instead of around `center`: `[[x, z], …]`, such as the course of a river |
+| `areas` | `[]` | Outlines that are filled instead: `[[[x, z], [x, z], [x, z]], …]`, such as fields, vineyards and beds. `center` and `radius` then do not count. With `along`, `on`, `road` or `verge`: only what lies inside them grows. |
+| `row` | 0 | In `areas`: plant in rows this many metres apart, along the longest side of each outline. `spacing` is then the distance within a row. 0 = at random |
+| `margin` | 0 | In `areas`: only this close to the edge, in metres, for hedges and the last stalks around a field. 0 = everywhere |
 | `road` | `[0, 0]` | Spread beside the [track](racing.md) of the scene: smallest and largest distance in metres from the edge of its verge and run-off. Nothing that is scattered ever stands on a track, with or without this key. |
 | `verge` | `[0, 0]` | Spread on the verge of the track: smallest and largest distance in metres from the asphalt, for grass that grows up to the road. Kerbs and run-off stay free. |
 | `on` | `[]` | Grow on the surface of these entities instead of the terrain: names, tags or models. `radius` then only counts if `center` is set. `max_slope` and `align` refer to that surface. |
@@ -485,6 +489,14 @@ sink = 0.1
 align = 0.3
 wind = true
 collide = 0.3
+
+[[scatter]]              # a vineyard: rows 1.8 m apart, a vine every 1.2 m
+models = ["vine"]
+count = 5000
+areas = [[[20, 10], [80, 14], [78, 50], [18, 44]]]
+row = 1.8
+spacing = 1.2
+scale = [0.9, 1.1]
 ```
 
 ### `[nav]`: ways for characters
@@ -574,8 +586,9 @@ snow = 0.0
 | `glass`, `veil`, `decal` | – | Glass and liquids, ghosts and smoke, blood and moss: [Glass, veils and decals](transparency.md) |
 | `paint` | – | Values of [car paint](materials.md#car-paint), switches it on |
 | `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
+| `shader`, `values`, `reach` | | A [shader of the game](shaders.md), its values, and how far it may move points |
 
-If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or `fabric` or have a `special`. If `folds` is not set, it is 1 for cloth and `fabric` and 0 otherwise.
+If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or `fabric` or have a `special`. If `folds` is not set, it is 1 for `cloth = true` without `fabric` and 0 otherwise.
 
 | `special` | Effect |
 |---|---|
@@ -633,9 +646,23 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius |
 | `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |
 | `hair` | `[]` | Bone chains that trail behind a creature or an animal by themselves |
+| `breath` | 1 | How deeply it gasps after running, and bends over when it then stands still. 0 = does not breathe: machines, statues, the dead. `e.effort` reads and sets how much it is out of breath |
 | `detail` | 1 | 2 = keeps its [full pose](moves.md#many-characters) twice as far from the camera |
 
 `[cloth.<name>]` says how a cape, a skirt or hair made of bones falls: [Capes, coats and hair](moves.md#capes-coats-and-hair).
+
+`[spring.<name>]`: bones that swing after the body, such as strands of hair, pouches, tails, ears and straps. Any skeleton can have them, see [Characters of your own](own-characters.md#hair-pouches-and-tails).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `bones` | required | Names of bones, with `*` for any characters: `["x_hair*"]`. Everything that hangs on these bones swings too |
+| `stiff` | 0.5 | How strongly it wants back into its shape: 0 = a loose rope, 1 = a springy wire |
+| `damping` | 0.35 | How soon it stops swinging |
+| `gravity` | 1 | How much it hangs down when the body bends. At rest it hangs as it was modelled |
+| `air` | 0.5 | How much wind and headwind it catches |
+| `follow` | 0.3 | Share of the movement of the body that takes it along at once. 1 = swings only when the body turns |
+| `thick` | 0.015 | Distance to the body in metres |
+| `limit` | 70 | No bone bends further than this many degrees out of its shape |
 
 `[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 
@@ -646,6 +673,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `model` | `""` | Empty means the character starts unarmed and a script attaches a weapon later |
 | `offset`, `rot`, `scale` | 0, 0, 1 | Position in the hand |
 | `second` | 0.115 | Where the left hand grips when a pose sets `two = 1`: metres along the weapon behind the right hand |
+| `fist` | 0.85 | How far the fingers close around the grip: 0.35 = loose, 1 = a fist. Only for hands with single finger bones |
 | `blade` | required | `[from, to, radius]`: the part that hits, along the weapon, in metres |
 
 The weapon becomes its own entity called `<entity name>_waffe`.
@@ -654,7 +682,7 @@ The weapon becomes its own entity called `<entity name>_waffe`.
 
 Without `body` and `[beast]` the engine expects a human skeleton with these bone names:
 
-`hips`, `spine`, `chest`, `neck`, `head`, and on both sides (`_l`, `_r`) `clav`, `arm`, `fore`, `hand`, `leg`, `shin`, `foot`. Optional are `fingers_l/r` and `toe_l/r`.
+`hips`, `spine`, `chest`, `neck`, `head`, and on both sides (`_l`, `_r`) `clav`, `arm`, `fore`, `hand`, `leg`, `shin`, `foot`. Optional are `fingers_l/r` and `toe_l/r`. More bones may hang on them: single fingers, more vertebrae and twist bones [move by themselves](own-characters.md#more-bones-than-needed).
 
 Cloth is a grid of bones called `<sheet>_<column>_<row>`, starting at `_0_0`. The sheet hangs from the parent of its first bone. A sheet whose name starts with `skirt` is closed to a ring.
 

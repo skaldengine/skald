@@ -9,13 +9,14 @@ use crate::{
     fx::Fx,
     input::Input,
     phys::{Phys, Rules},
-    save::{Memory, key, key_at},
+    save::{Memory, key, key_at, tell_apart},
     scene::{CamDesc, Rng, SceneDesc},
     story::Story,
     ui::Ui,
     weather::Weather,
 };
 use anyhow::{Context, Result};
+use glam::Vec3;
 use skald_asset::{MeshInfo, apart};
 use skald_render::{Camera, MaterialDesc, WaterSet};
 use skald_work::part;
@@ -77,9 +78,10 @@ impl World {
             w.phys.step(1.0 / 60.0, |_, _, _| {});
         }
         w.begin_water();
+        // Vor dem Netz der Wege: Es führt um ihre Häuser herum
+        w.plan_sim(a)?;
         part!("ways");
         w.plan_nav(a)?;
-        w.plan_sim(a)?;
         Ok(w)
     }
     /// Stimmungen laden, Namen prüfen und die Schärfe auf ihr Ding stellen
@@ -133,6 +135,7 @@ impl World {
             w.grown.push((first, w.next, field));
         }
         w.lay_maps(|id, d| born.push((id, key(d))))?;
+        tell_apart(&mut born, |id| w.get(id).map_or(Vec3::ZERO, |e| e.pos));
         Ok(born)
     }
     /// Die Welt vor dem ersten Ding
@@ -224,6 +227,12 @@ impl World {
             garage: None,
             models,
             decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),
+            shades: super::Shades::load(a, &mats)?,
+            clear_materials: mats
+                .iter()
+                .filter(|m| m.1.glass.as_ref().is_some_and(super::shoot::clear))
+                .map(|m| m.0.clone())
+                .collect(),
             materials: mats.into_iter().map(|m| m.0).collect(),
             pictures: a.lamp_pictures(),
             chars: HashMap::new(),

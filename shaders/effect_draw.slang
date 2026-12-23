@@ -1,7 +1,6 @@
-// Teilchen zeichnen: ein Viereck je Teilchen, von fern nach nah. Was darauf zu sehen ist, steht in effect_look.slang.
+// Teilchen zeichnen: ein Viereck je Teilchen, von fern nach nah. Was darauf zu sehen ist, steht in effect_looks.slang.
 #pragma once
-#include "effect_look.slang"
-#include "effect_look_more.slang"
+#include "effect_looks.slang"
 #include "effect_types.slang"
 #include "mask.slang"
 #include "pane_side.slang"
@@ -33,7 +32,7 @@ void leaf_axes(Part p, FxKind* k, out float3 x, out float3 y) {
 Look put(uint vi, bool haze) {
     Frame* f = pc.f;
     Part p = pc.parts[pc.lists[pc.cap * 3 + vi / 6]];
-    FxKind* k = pc.kinds + p.kind;
+    FxKind* k = kind_of(p);
     float life = p.age / p.life;
     float2 e = Q[vi % 6];
     Look o = {};
@@ -45,7 +44,7 @@ Look put(uint vi, bool haze) {
     float size = p.size * size_over(k, life);
     float4 c = half4_of(p.tint) * color_over(k, life);
     // Kleiner als ein Bildpunkt: nicht kleiner zeichnen, sondern durchsichtiger
-    float px = size * f->lod_px / d * 2;
+    float px = size / (pixel_size(f) * d);
     bool streak = k->stretch > 0;
     if (k->look != L_SMOKE && px < 1.15) {
         size *= 1.15 / max(px, .01);
@@ -106,7 +105,7 @@ Look fx_vs(uint vi: SV_VertexID) { return put(vi, false); }
 [shader("fragment")]
 Over fx_fs(Look v) {
     if (other_side(pc.pane, v.pos.xy, v.w)) discard;
-    float4 c = v.k.x > L_MOTE + .5 ? more_of(v) : seen_as(v);
+    float4 c = seen_as(v);
     if (max(c.a, lum(c.rgb)) <= 0) discard;
     c.rgb = c.rgb * v.fog.a + v.fog.rgb * c.a;
     return over(pc.f, c);

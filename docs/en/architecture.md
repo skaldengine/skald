@@ -25,15 +25,16 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
 | `skald-packages` | Reads [packages](packages.md) and says which file counts |
 | `skald-start` | The games of [`skald new`](kinds-of-games.md): their text files, and the generators for their models and textures |
+| `skald-read` | Reads files of other programs for `skald import`: models, figures, motions and pictures, all handed on in the form of glTF. Not part of a finished game |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-ui` | Everything between the game and the person in front of it: fonts and signs, texts in all languages, dialogues, input, settings. Knows no world. |
-| `skald-2d` | [2D scenes](2d.md) as plain data and functions: canvas, sprites and their sheets, tiles with their rules and outlines, bodies in the plane, imports of Aseprite and Tiled |
+| `skald-2d` | [2D scenes](2d.md) as plain data and functions: canvas, sprites and their sheets, tiles with their rules and outlines, bodies in the plane, imports of Aseprite, Tiled and LDtk |
 | `skald-scene` | The scene format with all keys and defaults, prefabs, zones, height maps |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`, `skald-net` and `skald-sim`, both it and `skald-render` use `skald-land`, and everything may use `skald-work`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`, `skald-net` and `skald-sim`, both it and `skald-render` use `skald-land`, and everything may use `skald-work`. `skald-read` uses none of them. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
-Third-party libraries cover the parts that are not specific to this engine: `rapier3d` and `rapier2d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
+Third-party libraries cover the parts that are not specific to this engine: `rapier3d` and `rapier2d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads. `ufbx`, `draco-core` and `basisu` read files of other programs and are part of the tool only.
 
 ## The engine and the games
 
@@ -73,7 +74,7 @@ Some rules exist because drivers misread correct shaders. All three were found o
 
 Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers. It collects them until the next dispatch, draw or copy and then records one command for all. Whoever records commands of their own takes the command buffer from `cmd.raw()`, which writes the waiting barriers first.
 
-Shaders are written in Slang and compiled to SPIR-V by `slangc`. Every pipeline is built before the first frame, so nothing compiles during play. In dev mode a changed shader is recompiled together with everything that includes it, and if it does not compile, the previous version stays active.
+Shaders are written in Slang and compiled to SPIR-V by `slangc`. Every pipeline is built before the first frame, so nothing compiles during play. In dev mode a changed shader is recompiled together with everything that includes it, and if it does not compile, the previous version stays active. [Shaders of a game](shaders.md#how-it-works-and-its-limits) join them through generated text: `crates/skald-render/src/own`.
 
 ## A frame in 2D
 
@@ -124,6 +125,8 @@ When a mesh is cooked, it is split into clusters of at most 64 vertices and 124 
 
 At runtime a cluster is drawn when its own error is below the allowed number of pixels and that of its replacement is not. Because group edges are locked and errors only grow towards coarser levels, neighbouring clusters always agree and the surface has no cracks. Detail therefore changes in small patches across a model instead of for the whole model at once, and there are no levels of detail to author.
 
+A patch does not change at once. The levels are chosen from two places: where the camera was at the start of a short transition (0.15 seconds) and where it will be at its end. Clusters that only one of them asks for dissolve into dots and give way to the others dot by dot, and the temporal filter makes a soft change of it. While the camera stands, both places are the same and nothing is drawn twice. A page that arrives from the disk waits for the next transition and then fades in the same way. Patches of a few pixels change at once, and the limit rises when more than 3 percent of all clusters are drawn twice. Leaves and blades need no fading: the coarser level has half as many, twice as large, so on the way there one of two neighbours shrinks to nothing while the other takes over its area and colour.
+
 Leaves whose shape a texture cuts out stay rectangles at every level: two become one larger one that keeps showing a leaf. Needles and grass made of geometry consist of many loose parts, which ordinary simplification would simply delete. For such meshes the cooker merges blades and keeps their total area, so a distant tree gets coarser but not thinner.
 
 ### Selection on the GPU
@@ -131,6 +134,8 @@ Leaves whose shape a texture cuts out stay rectangles at every level: two become
 The CPU submits a list of instances: characters and everything a script can move. A compute shader tests each against the view frustum, its projected size and last frame's depth pyramid. Every mesh has a tree over its cluster groups, whose nodes know the largest error below them. The shader walks down these trees level by level and skips whole branches that are outside the view, hidden or finer than needed. What remains are single clusters, where it applies the error test and drops those that face away. The result is one indirect mesh shader draw.
 
 `[[scatter]]` without `collide` becomes a field: the copies lie on the graphics card once, in blocks of 64 neighbours, and are never touched by the CPU again. The shader tests the blocks, then the copies of the visible ones, and only what passes gets a row in the instance table. A million copies therefore cost memory (32 bytes each) and a fraction of a millisecond, no matter how many the CPU could handle.
+
+Rays need more: every copy near enough to throw a visible shadow, up to 24,000, gets a row and one or more entries in the ray tracing world. These rows stay on the card as well. The CPU looks after them block by block on all cores, each block in one of eight frames, the closest ones at once. A block is only worked out again when the camera moved, a finer mesh arrived or a copy disappeared, and only blocks that changed are sent. A single picture works out all of them, so it does not depend on the frames before.
 
 Clusters that were hidden according to last frame's depth go on a second list. After the first pass the depth pyramid is rebuilt from the current frame and that list is tested again, so a surface that has just come into view appears in the same frame.
 
@@ -348,7 +353,7 @@ Source files are looked up in the game folder, then in `cache/art`, then in `ass
 
 ### `.skraw`: source mesh
 
-A simple format for generators. `art/skraw.py` writes it from numpy arrays, `skald import` from glTF files. All numbers are little-endian.
+A simple format for generators. `art/skraw.py` writes it from numpy arrays, `skald import` from models of other programs. All numbers are little-endian.
 
 | Part | Type |
 |---|---|

@@ -68,7 +68,7 @@ impl Game {
     /// Ein Bild
     pub(super) fn roll(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
         let n = self.net.clone().expect("only called with a net.toml");
-        if let Some(s) = &self.rolled.shown {
+        if let Some(s) = &mut self.rolled.shown {
             self.world.borrow_mut().settle_glide(s);
         }
         if self.world.borrow().base.is_none() {

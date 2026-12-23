@@ -7,7 +7,7 @@ use crate::{
 use glam::{Vec2, Vec3};
 use skald_nav::{DOOR, Jam, Mate, Mesh, Spot, Ways, avoid};
 
-/// Weiter weg von der Kamera genügt es, seltener nachzudenken
+/// Weiter weg von jeder Kamera und jedem Spieler genügt es, seltener nachzudenken
 const FAR: f32 = 55.0;
 /// So stark bremst jemand, m/s²
 const BRAKE: f32 = 3.2;
@@ -27,7 +27,7 @@ impl Walk {
         if m.hop.is_some() {
             return self.fly(m, id, nav, w);
         }
-        let far = w.eye(p).distance(p) > FAR;
+        let far = w.onlooker(p).distance(p) > FAR;
         if c.frozen || dt <= 0.0 || (far && !(frame + id).is_multiple_of(3)) {
             return;
         }

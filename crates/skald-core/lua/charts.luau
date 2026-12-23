@@ -56,6 +56,8 @@ local function step(span)
     end
     return p * 10
 end
+-- Höhe einer Zeile: Was zu eng würde, fällt lieber weg
+local function lines_of(h, n) return math.clamp(h / math.max(n, 1), 18, 28) end
 local function frame(x, y, w, h, o)
     if o.plain then return x, y, w, h end
     ui:rect(x, y, w, h, o.fill or C.paper, 6)
@@ -100,29 +102,44 @@ function C.line(x, y, w, h, list, o)
     local tall = if names then h - 24 else h
     local wide = w - 46
     local g = step(hi - lo)
-    for v = math.ceil(lo / g) * g, hi, g do
+    -- In ganzen Schritten gezählt, sonst fehlt die oberste Linie, und aus der Null wird -0
+    for i = math.ceil(lo / g - 1e-6), math.floor(hi / g + 1e-6) do
+        local v = i * g + 0
         local py = y + tall - (v - lo) / (hi - lo) * tall
         ui:rect(x + 46, py, wide, 1, dim(C.ink, 0.12))
         ui:text(x + 38, py + 5, tick(v, g), { size = 14, align = 1, color = dim(C.ink, 0.6), spacing = 0 })
     end
-    local px = x
+    local px, long = x, 0
+    for _, s in rows do
+        s.text = `{s.name or ""}  {C.short(s.values[#s.values] or 0)}`
+        long += ui:measure(s.text, 15, 0) + 36
+    end
+    -- Zu viele Reihen für eine Zeile: nur die Namen
+    if long > w + 18 then
+        for _, s in rows do
+            s.text = s.name or ""
+        end
+    end
     for _, s in rows do
         local n = #s.values
         local count = n - s.first
         -- Nicht mehr Punkte, als man sieht
         local hop = math.max(math.ceil(count / (wide / 3)), 1)
-        local ax, ay = nil, nil
-        for k = s.first, n, hop do
+        local ax, ay, k = nil, nil, s.first
+        while k <= n do
             local bx = x + 46 + (k - s.first) / math.max(count, 1) * wide
             local by = y + tall - clamp((s.values[k] - lo) / (hi - lo), 0, 1) * tall
             if ax then ui:line(ax, ay, bx, by, 2, s.color) end
             ax, ay = bx, by
+            if k == n then break end
+            -- Immer dieselben Stellen, sonst zittert die Linie, wenn vorn eine wegfällt. Die letzte gehört dazu
+            k = math.min((k // hop + 1) * hop, n)
         end
-        if names then
-            local t = `{s.name or ""}  {C.short(s.values[n] or 0)}`
+        local size = ui:measure(s.text, 15, 0)
+        if names and px + 18 + size <= x + w + 8 then
             ui:rect(px, y + h - 10, 12, 4, s.color, 2)
-            ui:text(px + 18, y + h - 2, t, { size = 15, color = dim(C.ink, 0.85), spacing = 0 })
-            px += ui:measure(t, 15, 0) + 36
+            ui:text(px + 18, y + h - 2, s.text, { size = 15, color = dim(C.ink, 0.85), spacing = 0 })
+            px += size + 36
         end
     end
 end
@@ -136,7 +153,8 @@ function C.bars(x, y, w, h, list, o)
         if not o.max then most = math.max(most, b[2]) end
         wide = math.max(wide, ui:measure(b[1], 16, 0))
     end
-    local high = math.min(h / math.max(#all, 1), 28)
+    wide = math.min(wide, w * 0.5)
+    local high = lines_of(h, #all)
     for i, b in all do
         local by = y + (i - 1) * high
         if by + high > y + h + 1 then break end
@@ -159,7 +177,7 @@ function C.flow(x, y, w, h, list, o)
         end
     end
     table.sort(all, function(a, b) return a[2] > b[2] end)
-    local mid, high = x + w / 2, math.min(h / math.max(#all, 1), 28)
+    local mid, high = x + w / 2, lines_of(h, #all)
     for i, f in all do
         local by = y + (i - 1) * high
         if by + high > y + h + 1 then break end
@@ -172,6 +190,6 @@ function C.flow(x, y, w, h, list, o)
         local b = { size = 15, align = if up then 0 else 1, color = dim(C.ink, 0.65), spacing = 0 }
         ui:text(mid + (if up then len + 8 else -len - 8), by + high * 0.5 + 5, C.short(f[2]), b)
     end
-    ui:rect(mid - 0.5, y, 1, #all * high, dim(C.ink, 0.4))
+    ui:rect(mid - 0.5, y, 1, math.min(#all * high, h), dim(C.ink, 0.4))
 end
 return C

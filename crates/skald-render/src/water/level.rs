@@ -72,6 +72,13 @@ impl WaterSet {
     }
 }
 
+impl WaterDesc {
+    /// Rechteck, in dem dieses Gewässer steht oder fließt, mit seinem Ufer
+    pub fn bed(&self) -> (Vec2, Vec2) {
+        let (lo, hi) = bounds(std::slice::from_ref(self), &[self.run()]);
+        (lo - 3.0, hi + 3.0)
+    }
+}
 /// Mitte und halbe Kanten eines Sees
 fn lake(w: &WaterDesc) -> (Vec2, Vec2) {
     (Vec2::new(w.pos.x, w.pos.z), Vec2::from(w.size) * 0.5)

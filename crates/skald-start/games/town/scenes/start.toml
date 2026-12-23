@@ -1,0 +1,72 @@
+# A plain between woods. The town on it is the simulation sims/town.toml, this file only holds what is around it.
+# All keys: skald docs scene-format
+sim = "town"
+
+[env]
+fog = 0.0015
+fog_height = 30
+fog_far = 120
+exposure = 1.0
+contrast = 1.12
+saturation = 1.08
+vignette = 0.22
+wind = 0.8
+snowfall = 0.0
+snow_cover = 0.0
+
+[sky]                       # the script moves the time of day with the clock of the town
+time = 7
+day = 172
+latitude = 46
+haze = 0.8
+moon_phase = 0.45
+altitude = 400
+[weather]
+state = "fair"
+cloud_base = 900
+cloud_top = 2200
+
+[camera]
+pos = [0, 50, 60]
+target = [0, 0, 0]
+fov = 42
+
+[[entity]]
+name = "plain"
+model = "plain"
+
+# ---------------- Woods and meadow make room where the town builds, and come back when it leaves
+[[scatter]]
+models = ["tree0", "tree1", "tree0"]
+count = 900
+seed = 5
+radius = [74, 158]
+scale = [0.8, 1.5]
+sink = 0.1
+align = 0
+tilt = 3
+spacing = 3.6
+clump = 0.6
+wind = true
+[[scatter]]
+models = ["tree1", "tree0"]
+count = 60
+seed = 8
+radius = [12, 74]
+scale = [0.6, 1.1]
+sink = 0.1
+align = 0
+tilt = 3
+spacing = 5
+clump = 0.8
+wind = true
+[[scatter]]
+models = ["meadow0", "meadow1"]
+count = 4200
+seed = 3
+radius = [4, 100]
+scale = [0.8, 1.7]
+spacing = 1.0
+clump = 0.6
+wind = true
+rt = false

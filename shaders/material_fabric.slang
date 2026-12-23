@@ -41,53 +41,75 @@ float3 threads(float2 q, uint kind, out float one) {
     float2 tilt = float2(across * 1.8, dive * .9);
     return float3(up ? tilt : tilt.yx, sqrt(saturate(1 - 3.4 * across * across)) * (1 - .4 * dive * dive));
 }
+/// Was von den Fäden bleibt, wenn sie kleiner sind als ein Bildpunkt: Garn ist ungleich, einzelne Stücke sind heller
+/// und stehen schräger. size: Dicke eines Strangs in Fäden. xy: Neigung, z: Helligkeit, alles um 0
+float3 yarn(float2 q, uint kind, float size) {
+    q /= size;
+    // Flor und Filz haben keine Richtung
+    if (kind == 0) return float3(0, 0, (vnoise(float3(q * .8, size * 3.7)) - .5) * 2.6);
+    float2 i = floor(q);
+    float a = hash31(float3(i.x, floor(q.y / 6 + hash31(float3(i.x, size, 1)) * 6), size));
+    float b = hash31(float3(floor(q.x / 6 + hash31(float3(i.y, size, 2)) * 6), i.y, size + 40));
+    return float3(a - .5, b - .5, kind == 3 ? (a - .5) * 1.6 : a + b - 1);
+}
+/// Körnung des Gewebes aus jeder Entfernung: Ihre Stränge sind immer gut zwei Bildpunkte breit
+float3 grain(float2 q, Fabric c, float foot) {
+    float level = log2(max(foot * 2.2, 1)), l = floor(level), size = exp2(l);
+    float3 g = lerp(yarn(q, c.weave, size), yarn(q, c.weave, size * 2), level - l);
+    return g * exp2(-.2 * level) * smoothstep(.045, .012, size * c.thread) * (.35 + .65 * c.soft);
+}
+/// Nah einzelne Fäden, weiter weg ihre Körnung
 void weave(inout Work w, VOut v, Fabric c) {
     float s = w.i->scale, foot = max(length(w.lx), length(w.ly)) * s / c.thread;
-    float near = smoothstep(.55, .18, foot);
-    if (near <= .01) return;
+    float near = c.weave == 0 ? 0 : smoothstep(.55, .18, foot);
+    // Eine Textur zeigt nah selbst, woraus sie ist
+    float far = (w.m.flags & M_PLAIN) != 0 ? 1 - near : (1 - near) * smoothstep(.25, .9, foot) * .6;
     // Eine der drei Achsen. Am Übergang würfelt jeder Bildpunkt, das Glätten über die Zeit mischt
     float3 a = abs(normalize(v.rest)), p = v.local * s / c.thread;
     a *= a;
     a *= a;
     a /= a.x + a.y + a.z;
-    float one;
-    float3 o, g;
-    if (DITHER < a.x) {
-        o = threads(p.zy, c.weave, one);
-        g = float3(0, o.y, o.x);
-    } else if (DITHER < a.x + a.y) {
-        o = threads(p.xz, c.weave, one);
-        g = float3(o.x, 0, o.y);
-    } else {
-        o = threads(p.xy, c.weave, one);
-        g = float3(o.x, o.y, 0);
+    int axis = DITHER < a.x ? 0 : DITHER < a.x + a.y ? 1 : 2;
+    float2 q = axis == 0 ? p.zy : axis == 1 ? p.xz : p.xy, tilt = 0;
+    if (near > .01) {
+        float one;
+        float3 o = threads(q, c.weave, one);
+        tilt = o.xy * near * .6;
+        w.s.base *= lerp(1, (.62 + .52 * o.z) * (.90 + .20 * one), near);
+        w.s.ao *= lerp(1, .55 + .45 * o.z, near);
     }
-    w.s.n = normalize(w.s.n + world_slope(w, v, g) * near * .6);
-    w.s.base *= lerp(1, (.62 + .52 * o.z) * (.90 + .20 * one), near);
-    w.s.ao *= lerp(1, .55 + .45 * o.z, near);
+    if (far > .01) {
+        float3 o = grain(q, c, foot) * far;
+        tilt += o.xy * .40;
+        w.s.base *= max(1 + .36 * o.z, .3);
+        w.s.ao *= 1 + .30 * min(o.z, 0);
+    }
+    float3 g = axis == 0 ? float3(0, tilt.y, tilt.x) : axis == 1 ? float3(tilt.x, 0, tilt.y) : float3(tilt, 0);
+    w.s.n = normalize(w.s.n + world_slope(w, v, g));
 }
 
-/// Höhe der langen Falten: runde Rücken, scharfe Täler, an Rock und Ärmel von oben nach unten
+/// Höhe der langen Falten: runde Rücken, scharfe Täler. Sie laufen fast gerade hinab, nur hier und da etwas schräg
 float hang(float3 p) {
-    return abs(vnoise(p * float3(8.5, .9, 8.5)) - .5) * 1.5
-        + abs(vnoise(p * float3(19, 2.1, 19) + 7) - .5) * .5;
+    p.xz += (vnoise(p * float3(1.7, 1.1, 1.7) + 3) - .5) * .10;
+    return abs(vnoise(p * float3(9, .32, 9)) - .5) * 1.5 + abs(vnoise(p * float3(21, .7, 21) + 7) - .5) * .45;
 }
 void drape(inout Work w, VOut v, Fabric c) {
     float s = w.i->scale, foot = max(length(w.lx), length(w.ly)) * s;
     // Auf Schultern und Tischen liegt er glatt
-    float k = c.drape * smoothstep(.04, .014, foot) * smoothstep(.95, .55, abs(normalize(v.rest).y));
+    float k = c.drape * smoothstep(.04, .014, foot) * smoothstep(.80, .40, abs(normalize(v.rest).y));
     if (k <= .01) return;
     float3 p = v.local * s;
     float e = .012, h = hang(p);
     float3 g = float3(hang(p + float3(e, 0, 0)), hang(p + float3(0, e, 0)), hang(p + float3(0, 0, e))) - h;
     w.s.n = normalize(w.s.n - world_slope(w, v, g) * (k * .024 / e));
-    w.s.ao *= lerp(1, saturate(.42 + h * 2), k * .8);
-    w.s.base *= lerp(1, .78 + h * .7, k);
+    // Falten sind Form, keine Farbe: Nur die Täler liegen im Dunkeln
+    w.s.ao *= lerp(1, saturate(.45 + h * 2.4), k * .8);
 }
 /// Gleich nach der Grundlage, unter allen weiteren Lagen
 void fabric_base(inout Work w, VOut v) {
     Fabric c = fabric_of(w.m.paint);
-    if (c.weave != 0) weave(w, v, c);
+    if ((w.m.flags & M_PLAIN) != 0) w.s.rough = lerp(.34, 1, c.soft);
+    weave(w, v, c);
     if (c.drape > 0) drape(w, v, c);
 }
 /// Zum Schluss: Die Emission trägt den Flaum, die Kennung, wie weich er ist. Beides liest composite_fabric.slang
@@ -101,6 +123,6 @@ void fabric_done(inout Work w) {
     Fabric c = fabric_of(w.m.paint);
     float3 sheen = c.sheen.x < 0 ? lerp(w.s.base, float3(1), .22) : c.sheen;
     // Nasser Flaum liegt an
-    w.emissive = sheen * c.fuzz * smoothstep(.25, .60, w.s.rough);
+    w.emissive = sheen * c.fuzz * smoothstep(.15, .40, w.s.rough);
     w.special = lerp(K_FABRIC, K_FABRIC_SOFT, c.soft) * 4;
 }

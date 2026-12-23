@@ -3,6 +3,7 @@ mod body;
 mod build;
 mod calls;
 mod character;
+mod cost;
 mod decals;
 mod doll;
 mod drape;
@@ -18,6 +19,7 @@ mod kind;
 mod lens;
 mod lights;
 mod mood;
+mod mount;
 mod others;
 mod pair;
 mod panes;
@@ -27,6 +29,7 @@ mod query;
 mod scape;
 mod scatter;
 mod seam;
+mod shade;
 mod shoot;
 mod sight;
 mod slide;
@@ -43,7 +46,8 @@ mod yard;
 mod zone;
 
 pub use calls::{Call, Calls};
-pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
+pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
+pub use cost::FigureCost;
 pub use doll::{Doll, FallDesc, Fate};
 pub use drape::Cloths;
 pub use edit::{Follow, Followed};
@@ -53,18 +57,20 @@ pub use glide::{Moment, Shown};
 pub use keep::{Base, Kept};
 pub use lens::Held;
 pub use mood::{Moods, merge};
+pub use mount::{Chair, Mount};
 pub use others::Others;
 pub use pair::{PairHow, Pairs};
 pub use panes::{Layout, MOST, Panes};
 pub(crate) use scape::{Grove, is_plant};
 pub use scape::{Scape, region};
 pub use seam::{Goto, Moved, Seam};
+pub use shade::Shades;
 pub use shoot::{Shot, Struck};
 pub use sight::Sight;
 pub use stance::Stance;
 pub use things::{BOAT, CHAR, CLIMB, HANGS, HELD, LOOSE, NAMED, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
-pub use wreck::{Broken, Smash, Wrecks};
+pub use wreck::{Broken, Lie, Smash, Wreck, Wrecks};
 pub use yard::{Blast, Cart, Impacts, Stir, Yard, end_in};
 pub use zone::Zone;
 
@@ -90,19 +96,6 @@ use std::{
     sync::Arc,
 };
 
-/// Zeit für alle Figuren, seit Beginn der Szene
-#[derive(Clone, Copy, Debug, Default)]
-pub struct FigureCost {
-    /// Was dabei gemessen wird: wirkliche Zeit oder Rechenzeit
-    pub clock: skald_work::Clock,
-    pub frames: u32,
-    /// Sekunden für Wege und Stöße, und für Haltungen samt Stoff
-    pub walk: f64,
-    pub pose: f64,
-    /// Neue Haltungen, und wie viele es ohne Entfernung gewesen wären
-    pub posed: u32,
-    pub all: u32,
-}
 pub struct World {
     pub entities: Things,
     /// Kopien ohne Festkörper aus `[[scatter]]`, auch die der Zonen
@@ -206,10 +199,14 @@ pub struct World {
     pub speech: Speech,
     /// Autos und Rennstrecke, nur wenn die Szene welche hat
     pub garage: Option<Box<crate::cars::Garage>>,
-    models: HashMap<String, Arc<skald_asset::MeshInfo>>,
+    pub(crate) models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
+    /// Shader des Spiels an Materialien und ihre Werte aus Skripten
+    pub shades: Shades,
     /// Die davon, die sich aufkleben lassen
     decal_materials: BTreeSet<String>,
+    /// Klares Glas: Man sieht hindurch
+    clear_materials: BTreeSet<String>,
     /// Bilder für Lampen, die es gibt
     pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
@@ -246,10 +243,6 @@ impl World {
     pub fn clock(&self) -> f32 {
         self.time + self.lead
     }
-    /// Hat dieses Modell ausgeschnittene Blätter?
-    pub fn has_cards(&self, model: &str) -> bool {
-        self.models.get(model).is_some_and(|m| m.cards)
-    }
     pub fn materials_of(&self, model: &str) -> &[String] {
         self.models.get(model).map_or(&[], |m| &m.materials)
     }
@@ -278,18 +271,6 @@ impl World {
     }
     pub fn find(&self, name: &str) -> Option<u32> {
         self.entities.of(NAMED).find(|e| e.name == name).map(|e| e.id)
-    }
-    /// Nummern der Dinge in dieser Entfernung, das nächste zuerst. Ohne `what` Figuren und lose Körper
-    pub fn near(&self, p: Vec3, far: f32, what: Option<&str>) -> Vec<u32> {
-        let moves = |e: &Entity| e.char.is_some() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
-        let meant = |e: &Entity| match what {
-            None => moves(e),
-            Some(t) => e.name == t || e.model == t || e.tags.iter().any(|x| x == t),
-        };
-        let close = self.entities.iter().map(|e| (e.pos.distance_squared(p), e)).filter(|d| d.0 <= far * far);
-        let mut all: Vec<(f32, u32)> = close.filter(|d| meant(d.1)).map(|d| (d.0, d.1.id)).collect();
-        all.sort_by(|a, b| a.0.total_cmp(&b.0));
-        all.into_iter().map(|d| d.1).collect()
     }
     pub fn shake(&mut self, a: f32) {
         self.shake = (self.shake + a).min(1.4);

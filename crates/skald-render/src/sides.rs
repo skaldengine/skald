@@ -1,18 +1,18 @@
 //! Die zwei Seiten des Renderers: die Schritte für 3D und die für 2D. Jede entsteht erst, wenn eine Szene sie braucht.
 //! Ein reines 2D-Spiel übersetzt so keinen einzigen Shader für 3D und braucht auch keine Karte, die ihn ausführen kann.
 use crate::{
-    Overlay, Renderer, View,
+    Overlay, Part, Renderer, View,
     frame::{
         Effects, Passes,
         flat::{Flat, Set},
     },
+    own::{ShaderFile, Shelf},
     show,
 };
 use anyhow::{Context, Result, ensure};
 use skald_gpu::{Extra, Gpu, Image, Pipelines, Swapchain};
 use std::{
     ops::{Deref, DerefMut},
-    path::PathBuf,
     sync::Arc,
 };
 
@@ -66,14 +66,14 @@ impl Renderer {
     }
     /// Beim Start: Die Seite für die erste Szene in `pl` anlegen, siehe [`Self::bare`]. Die Shader für 3D übersetzt danach
     /// der Aufrufer, die wenigen für 2D sind gleich fertig
-    pub fn begin(&mut self, pl: &mut Pipelines, (dir, own): (PathBuf, Vec<String>), flat: bool) -> Result<()> {
+    pub fn begin(&mut self, pl: &mut Pipelines, own: Vec<ShaderFile>, flat: bool) -> Result<()> {
+        self.take_shaders(Some(&mut *pl), &own)?;
         if !flat {
             let p = solid(&self.gpu, pl)?;
             self.effects = Some(Effects::new(&self.gpu, pl)?);
             self.set_3d(p);
             return Ok(());
         }
-        pl.set_own(dir);
         let mut f = Flat::new(&self.gpu, pl)?;
         pl.refresh()?;
         f.paint.effects(pl, &own)?;
@@ -89,24 +89,47 @@ impl Renderer {
         }
         Ok(())
     }
-    /// Die Seite für eine flache oder eine räumliche Szene, samt den Shadern des Spiels aus `dir`. Alle auf einmal,
-    /// damit im Spiel nichts stockt
-    pub fn ready_for(&mut self, (dir, own): (PathBuf, Vec<String>), flat: bool) -> Result<()> {
+    /// Shader des Spiels übersetzen und einsetzen, wenn sie andere sind als bisher. Taugen sie nichts, bleiben die alten.
+    /// `pl`: noch nicht eingesetzte Pipelines, sonst die eigenen
+    fn take_shaders(&mut self, pl: Option<&mut Pipelines>, own: &[ShaderFile]) -> Result<()> {
+        let shelf = Shelf::load(own)?;
+        if *self.res.own.shelf == shelf {
+            return Ok(());
+        }
+        let running = pl.is_none() && self.is_3d();
+        let pl = pl.unwrap_or(&mut self.pipelines);
+        // Ein fertiges Spiel wurde beim Bauen geprüft und hat keinen Übersetzer
+        if !skald_files::packed() {
+            shelf.prove(pl.paths())?;
+        }
+        let old = pl.set_own(shelf.own()?);
+        if running && let Err(e) = pl.refresh() {
+            pl.restore_own(old);
+            pl.refresh()?;
+            return Err(e);
+        }
+        self.res.set_shaders(shelf);
+        Ok(())
+    }
+    /// Die Seite für eine flache oder eine räumliche Szene, samt den Shadern des Spiels. Alle auf einmal, damit im Spiel
+    /// nichts stockt
+    pub fn ready_for(&mut self, own: Vec<ShaderFile>, flat: bool) -> Result<()> {
+        self.take_shaders(None, &own)?;
         if !flat {
             return self.ready_3d();
         }
         self.ready_2d()?;
-        self.pipelines.set_own(dir);
         self.flat.as_mut().map_or(Ok(()), |f| f.paint.effects(&mut self.pipelines, &own))
     }
     /// Gibt es die Schritte für 3D schon?
     pub fn is_3d(&self) -> bool {
         self.passes.0.is_some()
     }
-    /// Ein Bild einer 2D-Szene
+    /// Ein Bild einer 2D-Szene. Mehrere Ansichten: ein geteilter Bildschirm, `parts` sagt, wo sie liegen
     pub(crate) fn render_flat(
         &mut self,
-        v: &View,
+        views: &[View],
+        parts: &[Part],
         out: [u32; 2],
         swap: Option<&Swapchain>,
         mut top: Option<&mut dyn Overlay>,
@@ -118,10 +141,10 @@ impl Renderer {
             t.free(&self.gpu);
         }
         self.hdr = swap.and_then(|s| s.hdr);
-        let (Some(w), Some(f)) = (&v.flat, &mut self.flat) else { return Ok(false) };
+        let Some(f) = &mut self.flat else { return Ok(false) };
         let mut cmd = self.gpu.begin()?;
         let set = Set { font: self.font, n: self.n, look: &self.look, hdr: self.hdr };
-        f.record(&mut cmd, &mut self.pipelines, v, w, out, &set)?;
+        f.record(&mut cmd, &mut self.pipelines, (views, parts), out, &set)?;
         let ldr = f.picture().context("there are no render targets")?;
         if let Some(t) = &mut top {
             t.draw(&mut cmd, ldr)?;

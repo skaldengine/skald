@@ -90,7 +90,7 @@ fn icon(section: &str) -> &'static str {
         "Base layer" | "Second layer" | "Rock on slopes, fine structure" => icons::STACK,
         "Age and weather" => icons::LEAF,
         "Collider" => icons::SHIELD,
-        "Script" => icons::CODE,
+        "Script" | "Own shader" => icons::CODE,
         "Light" => icons::LIGHTBULB,
         "Fire" => icons::FIRE,
         "Water" => icons::WAVES,
@@ -257,7 +257,8 @@ impl Editor {
             self.edit(label, f);
             return;
         }
-        if self.editing.is_none() {
+        // Speichern und Rückgängig schließen den Schritt mitten im Schreiben ab
+        if self.editing.is_none() || !self.docs.p.is_open() {
             self.docs.p.begin(label);
             self.editing = id;
         }

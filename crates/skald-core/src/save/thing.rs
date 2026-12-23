@@ -1,8 +1,45 @@
 //! Zustand eines Dings, soweit er in den Spielstand gehört. Gespeichert wird nur der Unterschied zum Anfang.
-use crate::world::{Attach, AttachTo, Entity};
+use crate::{
+    scene::flat2d::SpriteDesc,
+    world::{Attach, AttachTo, Entity, World},
+};
+use anyhow::Result;
 use glam::{Mat4, Quat, Vec3};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use skald_render::Shade;
+use std::sync::Arc;
 
+/// Das Bild eines Dings in 2D
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Paint {
+    pub image: String,
+    pub clip: String,
+    /// Die Bewegung ist zu Ende und bleibt so stehen
+    pub done: bool,
+    pub flip: bool,
+    pub flop: bool,
+    pub alpha: f32,
+}
+impl World {
+    /// Bild und Bewegung wie im Spielstand. Was zu Ende war, bleibt zu Ende
+    pub(super) fn redraw(&mut self, id: u32, p: Paint) -> Result<()> {
+        let old = self.get(id).and_then(|e| e.sprite.as_ref()).map(|s| s.desc.clone());
+        let Some(old) = old else { return Ok(()) };
+        if old.image != p.image {
+            self.set_sprite(id, &SpriteDesc { image: p.image, clip: String::new(), ..old })?;
+        }
+        let Some(s) = self.get_mut(id).and_then(|e| e.sprite.as_mut()) else { return Ok(()) };
+        (s.desc.flip, s.desc.flop, s.alpha) = (p.flip, p.flop, p.alpha.clamp(0.0, 1.0));
+        if !p.clip.is_empty() {
+            s.go(&p.clip, None, false)?;
+        }
+        if p.done {
+            s.play.finish(&s.drawn.sheet.clips);
+        }
+        Ok(())
+    }
+}
 #[derive(Clone, Debug, PartialEq)]
 pub struct Thing {
     pos: Vec3,
@@ -16,10 +53,12 @@ pub struct Thing {
     dissolve: f32,
     tint: [f32; 4],
     dirt: f32,
+    shade: Option<Arc<Shade>>,
     light: Option<f32>,
     fire: Option<f32>,
     /// Festkörper an
     solid: Option<bool>,
+    sprite: Option<Paint>,
 }
 /// Kleinere Verschiebungen sind nur das Zittern der Physik
 const NEAR: f32 = 0.02;
@@ -35,6 +74,9 @@ fn floats<const N: usize>(v: &Value) -> Option<[f32; N]> {
     v.try_into().ok().filter(|v: &[f32; N]| v.iter().all(|v| v.is_finite()))
 }
 impl Thing {
+    pub fn stand(&self) -> (Vec3, Quat) {
+        (self.pos, self.rot)
+    }
     pub fn of(e: &Entity) -> Self {
         Self {
             pos: e.pos,
@@ -47,9 +89,18 @@ impl Thing {
             dissolve: e.dissolve,
             tint: e.tint,
             dirt: e.dirt,
+            shade: e.shade.clone(),
             light: e.light.as_ref().map(|l| l.strength()),
             fire: e.fire.map(|f| f.power),
-            solid: e.body.as_ref().map(|b| b.on),
+            solid: e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on)),
+            sprite: e.sprite.as_ref().map(|s| Paint {
+                image: s.desc.image.clone(),
+                clip: s.clip().into(),
+                done: s.play.done,
+                flip: s.desc.flip,
+                flop: s.desc.flop,
+                alpha: s.alpha,
+            }),
         }
     }
     /// Was seit `base` anders ist
@@ -77,9 +128,11 @@ impl Thing {
         put("dissolve", apart(self.dissolve, base.dissolve), round(self.dissolve));
         put("tint", self.tint.iter().zip(base.tint).any(|(a, b)| apart(*a, b)), list(&self.tint));
         put("dirt", apart(self.dirt, base.dirt), round(self.dirt));
+        put("shade", self.shade != base.shade, json!(self.shade.as_deref()));
         put("light", apart_some(self.light, base.light), round(self.light.unwrap_or(0.0)));
         put("fire", apart_some(self.fire, base.fire), round(self.fire.unwrap_or(0.0)));
         put("solid", self.solid != base.solid, json!(self.solid));
+        put("sprite", self.sprite != base.sprite, json!(self.sprite));
         m
     }
 }
@@ -100,6 +153,9 @@ pub fn put_on(e: &mut Entity, m: &Map<String, Value>) {
     }
     if let Some(t) = m.get("tint").and_then(floats::<4>) {
         e.tint = t;
+    }
+    if let Some(s) = m.get("shade") {
+        e.shade = serde_json::from_value(s.clone()).ok().map(Arc::new);
     }
     e.glow = num("glow").unwrap_or(e.glow);
     e.dirt = num("dirt").unwrap_or(e.dirt);

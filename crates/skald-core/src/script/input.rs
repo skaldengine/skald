@@ -114,7 +114,12 @@ impl UserData for InputU {
                 Some(_) => return Ok(()),
             };
             let r = Rumble { strong, weak: weak.unwrap_or(strong), secs: secs.unwrap_or(0.15).clamp(0.0, 5.0), pad };
-            with(lua, |w| w.desk.rumble.push(r))
+            // Ein Server oder ein Lauf ohne Fenster holt nie etwas davon ab
+            with(lua, |w| {
+                if w.desk.rumble.len() < 64 {
+                    w.desk.rumble.push(r)
+                }
+            })
         });
     }
 }

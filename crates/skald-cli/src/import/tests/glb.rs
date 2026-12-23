@@ -27,8 +27,13 @@ impl Glb {
         self.fields.len() - 1
     }
     pub fn image(&mut self, px: [u8; 3]) {
+        self.picture(|_| [px[0], px[1], px[2], 255]);
+    }
+    /// 20 × 20 Bildpunkte, von links nach rechts verschieden
+    pub fn picture(&mut self, px: impl Fn(u32) -> [u8; 4]) {
         let mut b = std::io::Cursor::new(vec![]);
-        image::RgbImage::from_pixel(20, 20, image::Rgb(px)).write_to(&mut b, image::ImageFormat::Png).unwrap();
+        let img = image::RgbaImage::from_fn(20, 20, |x, _| image::Rgba(px(x)));
+        img.write_to(&mut b, image::ImageFormat::Png).unwrap();
         let view = self.view(&b.into_inner());
         self.images.push(json!({"bufferView": view, "mimeType": "image/png"}));
     }

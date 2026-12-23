@@ -68,7 +68,7 @@ const fn deep(name: &'static str, about: &'static str, make: fn(&Look) -> Surfac
     Preset { name, about, layer, extra: "wear = 0", make }
 }
 
-const VELVET: &str = "fabric = { fuzz = 1, soft = 0.9, drape = 0.6, sheen = [0.55, 0.16, 0.18] }\nfolds = 0.4";
+const VELVET: &str = "fabric = { fuzz = 1, soft = 0.9, drape = 0.6, sheen = [0.55, 0.16, 0.18] }";
 /// Reihen dürfen sich nicht drehen, wenn sich das Muster nicht wiederholen soll
 const ROWS: &str = ", hex = 0, depth = 0.14, relief = 0.14";
 const ROWS_LOW: &str = ", hex = 0, depth = 0.08, relief = 0.08";
@@ -110,14 +110,14 @@ pub const ALL: &[Preset] = &[
     p("cast_iron", "Dark cast iron, sandy", metal::cast_iron),
     woven("linen", "Coarse linen", cloth::linen, "fabric = { fuzz = 0.3, soft = 0.5, drape = 0.5 }"),
     woven("denim", "Blue twill", cloth::denim, "fabric = { fuzz = 0.25, soft = 0.5, drape = 0.2 }"),
-    woven("knit", "Knitted wool", cloth::knit, "fabric = { fuzz = 0.7, soft = 0.8, drape = 0.4 }\nfolds = 0.4"),
+    woven("knit", "Knitted wool", cloth::knit, "fabric = { fuzz = 0.7, soft = 0.8, drape = 0.4 }"),
     woven("wool", "Fulled wool of coats, the weave shows through", cloth::wool, "fabric = { fuzz = 0.6, soft = 0.8 }"),
     woven("tweed", "Herringbone of light and dark yarn", cloth::tweed, "fabric = { fuzz = 0.5, soft = 0.7 }"),
     woven("burlap", "Sacking, thick uneven threads", cloth::burlap, "fabric = { fuzz = 0.3, soft = 0.6, drape = 0.2 }"),
-    woven("felt", "Pressed felt of hats", cloth::felt, "fabric = { fuzz = 0.7, soft = 1, drape = 0 }\nfolds = 0.3"),
+    woven("felt", "Pressed felt of hats", cloth::felt, "fabric = { fuzz = 0.7, soft = 1, drape = 0 }"),
     woven("velvet", "Velvet, brushed this way and that", cloth::velvet, VELVET),
     woven("silk", "Silk with long smooth threads", cloth::silk, "fabric = { fuzz = 0.15, soft = 0.1, drape = 0.7 }"),
-    woven("carpet", "Short tufts", cloth::carpet, "fabric = { fuzz = 0.5, soft = 0.9, drape = 0 }\nfolds = 0"),
+    woven("carpet", "Short tufts", cloth::carpet, "fabric = { fuzz = 0.5, soft = 0.9, drape = 0 }"),
     p("leather", "Grained leather", cloth::leather),
     p("sand", "Fine sand with small ripples", ground::sand),
     p("gravel", "Loose gravel", ground::gravel),

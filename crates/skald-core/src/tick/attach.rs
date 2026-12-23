@@ -43,14 +43,24 @@ impl World {
             let base = match (&p.char, a.to) {
                 (Some(c), AttachTo::Hand(1)) if c.stow > 0.0 => c.stowed() * s,
                 (Some(c), AttachTo::Hand(k)) => c.anim.weapon[k] * s,
-                (Some(c), AttachTo::Bone(b)) => {
-                    Mat4::from_rotation_translation(c.anim.global[b].0, c.anim.global[b].1) * s
-                }
+                // Die Nummer kann aus einem alten Spielstand oder von einem anderen Rechner kommen
+                (Some(c), AttachTo::Bone(b)) => match c.anim.global.get(b) {
+                    Some((q, at)) => Mat4::from_rotation_translation(*q, *at) * s,
+                    None => p.xform(),
+                },
                 _ => p.xform(),
             };
             let (sc, q, t) = (base * a.local).to_scale_rotation_translation();
             let e = &mut self.entities[i];
             (e.scale, e.rot, e.pos) = (sc, q, t);
+            // Um den Griff schließen sich die Finger
+            if let AttachTo::Hand(k) = a.to
+                && let Some(c) = self.get_mut(a.parent).and_then(|p| p.char.as_mut())
+                && (k == 0 || c.stow < 0.5)
+            {
+                let much = c.desc.weapon.as_ref().map_or(0.8, |w| w.fist);
+                c.anim.side.fists.hold(k, much);
+            }
         }
     }
 }

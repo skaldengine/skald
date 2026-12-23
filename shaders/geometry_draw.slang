@@ -2,6 +2,7 @@
 #pragma once
 #include "geometry_corner.slang"
 #include "geometry_lists.slang"
+#include "levels.slang"
 
 struct Solid {
     float4 pos: SV_Position;
@@ -13,6 +14,11 @@ struct Cut {
     [[vk::location(1)]] float2 uv: UV;
     [[vk::location(2)]] float3 world: WORLD;
     [[vk::location(3)]] float3 local: LOCAL;
+#ifdef OWN
+    [[vk::location(4)]] float3 normal: NORMAL;
+    [[vk::location(5)]] float3 rest: REST;
+    [[vk::location(6)]] float4 color: COLOR;
+#endif
 };
 struct Prim {
     uint tri: SV_PrimitiveID;
@@ -76,6 +82,13 @@ void ms_cut(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Cut, 
         verts[t].uv = slab_uv(m, s, t);
         verts[t].world = w;
         verts[t].local = p;
+#ifdef OWN
+        Point q = slab_point(m, s, t);
+        float3 n = i->skinned != nullptr ? unpack_n(i->skinned[figure_vertex(m, s.c, t)].normal) : q.normal;
+        verts[t].normal = xform_n(i->m0, i->m1, i->m2, n);
+        verts[t].rest = q.normal;
+        verts[t].color = unpack_u8(color);
+#endif
     }
     TRIANGLES
 }
@@ -103,10 +116,11 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
     Frame* f = pc.f;
     uint2 c = pc.w->visible[v.id];
     Instance* i = f->instances + thing_of(c);
-    Material* m = f->materials + i->materials[slab(f, f->meshes + i->mesh, c.y).c.counts >> 16];
+    Cluster cl = slab(f, f->meshes + i->mesh, c.y).c;
+    Material* m = f->materials + i->materials[cl.counts >> 16];
     // Verworfen wird erst ganz am Ende: Der Intel-Compiler verschiebt sonst das Auslesen von Eckwerten hinter
     // das discard, wo sie auf schmalen Dreiecken Müll sind
-    bool weg = false;
+    bool weg = cl.grow == 0 && level_hides(level_of(c), dither(f, v.pos.xy));
     if (i->dissolve > 0 && fbm3(v.local * 26, 4) * 1.15 < i->dissolve) weg = true;
     // Unter null: gleichmäßig durchscheinend, für Geister. Die Kantenglättung mittelt das Muster weg
     if (i->dissolve < 0 && dither(f, v.pos.xy) < -i->dissolve) weg = true;
@@ -119,6 +133,28 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
         float n = (f->tests & T_LEAVES) != 0 ? .5 : dither(f, v.pos.xy);
         if (a < lerp(.5, lerp(.12, .42, n), fern)) weg = true;
     }
+#ifdef OWN
+    float2 ux = ddx(v.uv), uy = ddy(v.uv);
+    Mine o = own_of(f, i, slab(f, f->meshes + i->mesh, c.y).c.counts >> 16);
+    if (o.nr != 0 && (m->flags & M_PIERCED) != 0) {
+        own::Point p = own_begin(f, i, v.world);
+        p.local = v.local;
+        p.normal = normalize(v.normal);
+        p.rest = normalize(v.rest);
+        p.uv = v.uv;
+        p.color = v.color;
+        // Größer als ein Bildpunkt wird er selbst nach dem Hochskalieren nicht
+        float px = dist / max(f->lod_px, 1);
+        basis(p.normal, p.tangent, p.across);
+        p.dwx = p.tangent * px;
+        p.dwy = p.across * px;
+        p.dlx = mul(transpose(p.turn), p.dwx) / max(p.size, 1e-6);
+        p.dly = mul(transpose(p.turn), p.dwy) / max(p.size, 1e-6);
+        p.dux = ux;
+        p.duy = uy;
+        if (own_hole_of(f, o.nr, o.now, p)) weg = true;
+    }
+#endif
     if (weg) discard;
     return (v.id << 7 | tri) + 1;
 }

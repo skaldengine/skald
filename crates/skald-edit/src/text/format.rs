@@ -5,7 +5,12 @@ use serde_json::Value;
 pub fn number(v: f64) -> String {
     let short = v as f32;
     let t = if short as f64 == v { short.to_string() } else { v.to_string() };
-    if t == "-0" { "0".into() } else { t }
+    match t.as_str() {
+        "-0" => "0".into(),
+        // Mehr Stellen hat eine ganze Zahl in TOML nicht
+        _ if t.len() > 18 && !t.contains('.') => t + ".0",
+        _ => t,
+    }
 }
 /// Schlüssel, bei Bedarf in Anführungszeichen
 pub fn key(k: &str) -> String {
@@ -50,5 +55,6 @@ mod tests {
     fn values_look_handwritten() {
         let v = json!({"pos": [0.1f32, 2.0, -3], "a b": "x\"y", "on": true, "big": 1e-7});
         assert_eq!(write_value(&v), r#"{ "a b" = 'x"y', big = 0.0000001, on = true, pos = [0.1, 2, -3] }"#);
+        assert!(write_value(&json!(1e30)).parse::<toml_edit::Value>().unwrap().is_float());
     }
 }

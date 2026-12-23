@@ -1,25 +1,31 @@
 //! Bewuchs eines Landes im Bild: Stücke kommen neben dem Spiel, kleine Pflanzen nur nahe der Kamera, große weit weg.
+//! Sie liegen auf der Karte, und die sucht heraus, was zu sehen ist, siehe `fields/meadow.rs`.
 mod cell;
-mod stand;
+mod sow;
+mod way;
 
 use super::crew::Crew;
-use crate::view::{Camera, Instance};
+use crate::{
+    Plan,
+    fields::{Growth, Soil, Sort},
+    res::Resources,
+};
 use anyhow::Result;
-use cell::{Cell, Sown, limit};
-use glam::{EulerRot, Mat4, Quat, Vec2, Vec3, Vec3Swizzles};
-use skald_land::{Flora, Land, flora::Plant};
-use stand::{Models, Stand, thin};
+use cell::{Cell, limit};
+use glam::{Vec2, Vec3, Vec3Swizzles};
+use skald_land::{Flora, Land};
+use sow::{Sower, Sown};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
 /// Kante eines Stücks und bis zu welcher Sichtweite seine Arten reichen. Das erste ist das Gras
 const RINGS: [(f32, f32); 5] = [(16.0, 0.0), (32.0, 100.0), (64.0, 320.0), (128.0, 1000.0), (256.0, f32::MAX)];
-/// Mehr davon stehen nicht zugleich im Bild, die fernsten bleiben weg
-const MOST: [usize; 2] = [14000, 14000];
-/// Weiter als so wächst kein Gras: Jedes Stück ist ein eigenes Ding
+/// Mehr davon stehen nicht zugleich um die Kamera, die fernsten bleiben weg: Gras, alles andere, davon für Strahlen
+const MOST: [f32; 3] = [20_000.0, 40_000.0, 14_000.0];
+/// Weiter als so wächst kein Gras: Jedes sichtbare Stück ist eine Zeile in der Tabelle der Dinge
 const GRASS: f32 = 75.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
@@ -32,15 +38,22 @@ impl Key {
     fn lo(self) -> Vec2 {
         Vec2::new(self.x as f32, self.z as f32) * RINGS[self.ring as usize].0
     }
+    /// Das Stück dieses Rings, in dem die Stelle liegt
+    fn at(ring: usize, p: Vec2) -> Self {
+        let c = (p / RINGS[ring].0).floor().as_ivec2();
+        Self { ring: ring as u8, x: c.x, z: c.y }
+    }
+    fn number(self) -> u64 {
+        let part = |v: i32| (v as u32 & 0x0FFF_FFFF) as u64;
+        (self.ring as u64) << 56 | part(self.x) << 28 | part(self.z)
+    }
     fn distance(self, p: Vec2) -> f32 {
         let h = RINGS[self.ring as usize].0 * 0.5;
         ((p - self.lo() - h).abs() - h).max(Vec2::ZERO).length()
     }
 }
-/// Was der Aufrufer über die Modelle weiß
+/// Was das Spiel zu diesem Bild sagt
 pub struct Shown<'a> {
-    /// Hat ausgeschnittene Blätter
-    pub cards: &'a dyn Fn(&str) -> bool,
     pub snow: f32,
     /// Anteil der kleinen Pflanzen, 0 bis 1
     pub amount: f32,
@@ -48,19 +61,24 @@ pub struct Shown<'a> {
     pub cut: &'a HashSet<u64>,
 }
 pub struct Plants {
+    land: Arc<Land>,
     flora: Arc<Flora>,
     /// Sichtweite je Ring, 0 = nichts zu tun
     reach: [f32; 5],
-    crew: Crew<Key, Vec<Sown>>,
+    crew: Crew<Key, Sown>,
     have: BTreeMap<Key, Cell>,
-    /// Netze der Arten, erst Gras, dann Pflanzen
-    models: [Vec<Models>; 2],
+    /// Was davon auf der Karte liegt
+    soil: Arc<Mutex<Soil>>,
+    sorts: Arc<Vec<Sort>>,
     /// Bis zu welchem Teil ihrer Sichtweite sie stehen, je Kamera, siehe `cell::limit`
-    limit: Vec<[f32; 2]>,
-    /// Schnee, Anteil des Grases, Zahl der Gefällten beim letzten Bild
-    was: (f32, f32, usize),
-    /// Zählt, was alle Stücke zugleich ändert
-    mark: u64,
+    limit: Vec<[f32; 3]>,
+    /// Anteil des Grases beim letzten Bild
+    amount: f32,
+    /// Gefällte, und in welchem Stück sie wo standen
+    cut: HashSet<u64>,
+    gaps: HashMap<Key, Vec<Vec3>>,
+    /// Straßen und Häuser, auf denen nichts wächst
+    plan: Option<Plan>,
     want: Vec<Key>,
     n: u64,
 }
@@ -81,18 +99,23 @@ impl Plants {
         if reach == [0.0; 5] {
             return Ok(None);
         }
-        let (l, f) = (land.clone(), flora.clone());
+        let sower = Sower::new(land.clone(), flora.clone());
+        let sorts = Arc::new(sower.sorts());
         let n = std::thread::available_parallelism().map_or(4, |n| n.get());
-        let crew = Crew::new("plants", (n / 4).clamp(2, 4), move |k| sow(&l, &f, k))?;
+        let crew = Crew::new("plants", (n / 4).clamp(2, 4), move |k| sower.sow(k))?;
         Ok(Some(Self {
+            land: land.clone(),
             flora: flora.clone(),
             reach,
             crew,
             have: BTreeMap::new(),
-            models: Default::default(),
+            soil: Default::default(),
+            sorts,
             limit: vec![],
-            was: (0.0, 0.0, 0),
-            mark: 0,
+            amount: 1.0,
+            cut: HashSet::new(),
+            gaps: HashMap::new(),
+            plan: None,
             want: vec![],
             n: 0,
         }))
@@ -101,7 +124,7 @@ impl Plants {
         self.want.len()
     }
     pub fn count(&self) -> usize {
-        self.have.values().map(|c| c.sown.len()).sum()
+        self.soil.lock().unwrap().count()
     }
     fn select(&mut self, eyes: &[Vec3]) {
         self.want.clear();
@@ -136,8 +159,9 @@ impl Plants {
         }
     }
     /// Warten, bis alles um diese Stellen da ist
-    pub fn arrive(&mut self, eyes: &[Vec3], limit: Duration) -> bool {
+    pub fn arrive(&mut self, res: &Resources, eyes: &[Vec3], limit: Duration) -> bool {
         let t = Instant::now();
+        self.measure(res);
         self.select(eyes);
         self.crew.wish(self.want.iter().copied());
         let mut open: HashSet<Key> = self.want.iter().copied().collect();
@@ -145,103 +169,108 @@ impl Plants {
             let Some(rest) = limit.checked_sub(t.elapsed()) else { return false };
             if let Some((k, v)) = self.crew.take(rest) {
                 open.remove(&k);
-                self.have.insert(k, Cell::new(k, v, self.n));
+                self.put(k, v);
             }
         }
         self.want.clear();
         true
     }
-    /// Einmal je Bild, danach [`Self::show`] für jede Kamera
-    pub fn begin(&mut self, eyes: &[Vec3], s: &Shown, mesh: &HashMap<String, u32>) {
-        self.n += 1;
-        let n = self.n;
-        while let Some((k, v)) = self.crew.take(Duration::ZERO) {
-            self.have.insert(k, Cell::new(k, v, n));
+    fn put(&mut self, k: Key, v: Sown) {
+        let cell = Cell::new(k, &v, &self.sorts, self.n);
+        let mut soil = self.soil.lock().unwrap();
+        soil.put(k.number(), v.seeds, v.rt);
+        if self.plan.is_some() || self.gaps.contains_key(&k) {
+            self.weed(&mut soil, k);
         }
-        if n % 8 == 1 {
+        self.have.insert(k, cell);
+    }
+    /// Größe der Modelle, sobald sie da sind
+    fn measure(&self, res: &Resources) {
+        let size = |s: &Sort| {
+            let m = &res.meshes[*res.mesh_ids.get(&s.model)? as usize];
+            Some(m.radius + m.center.length())
+        };
+        self.soil.lock().unwrap().resize(self.sorts.iter().map(size));
+    }
+    /// Einmal je Bild, danach [`Self::show`] für jede Kamera. `plan`: Straßen und Häuser, auf denen nichts wächst
+    pub fn begin(&mut self, eyes: &[Vec3], s: &Shown, res: &Resources, plan: Option<&Plan>) {
+        self.n += 1;
+        self.measure(res);
+        while let Some((k, v)) = self.crew.take(Duration::ZERO) {
+            self.put(k, v);
+        }
+        let turn = self.n % 8 == 1;
+        if turn {
             self.select(eyes);
             self.crew.wish(self.want.iter().copied());
-            self.have.retain(|_, c| c.seen + 240 > n);
-            self.have.values_mut().for_each(|c| c.rest(n));
-        }
-        self.look(eyes, s, mesh);
-    }
-    /// Die Pflanzen für Kamera `nr`
-    pub fn show(&mut self, nr: usize, c: &Camera, s: &Shown, out: &mut Vec<Instance>) {
-        let (n, eye) = (self.n, c.pos);
-        let Self { have, flora, models, limit, reach, mark, .. } = self;
-        let limit = limit[nr];
-        for (k, cell) in have {
-            let part = (k.ring > 0) as usize;
-            let far = reach[k.ring as usize] * limit[part];
-            if !cell.visible(c, k.ring, far) {
-                continue;
-            }
-            let stand = Stand { flora, models: &models[part], grass: part == 0, limit: limit[part], eye, s };
-            let list = cell.show((nr, eye), (*mark, limit[part]), far * 0.012, n, |all, out| stand.put(all, out));
-            out.extend_from_slice(list);
-        }
-    }
-    /// Was für alle Stücke gilt. Ändert es sich, werden alle neu hingestellt
-    fn look(&mut self, eyes: &[Vec3], s: &Shown, mesh: &HashMap<String, u32>) {
-        let find = |m: &String| mesh.get(m).map(|i| (*i, (s.cards)(m)));
-        let of = |m: &Vec<String>| m.iter().map(find).collect::<Vec<_>>();
-        let models = [
-            self.flora.grasses.iter().map(|g| of(&g.desc.models)).collect::<Vec<_>>(),
-            self.flora.kinds.iter().map(|k| of(&k.desc.models)).collect(),
-        ];
-        let (snow, amount, cut) = self.was;
-        let mut new = models != self.models || cut != s.cut.len();
-        new |= (snow - s.snow).abs() > 0.01 || (amount - s.amount).abs() > 0.001;
-        let fresh = self.limit.len() != eyes.len();
-        self.limit.resize(eyes.len(), [1.0; 2]);
-        if new || fresh || self.n % 8 == 1 {
-            // Jedes Bild eines geteilten Bildschirms ist kleiner und kommt mit weniger aus
-            let most = MOST.map(|m| (m as f32 / (eyes.len() as f32).sqrt()) as usize);
-            let cells = |grass: bool| self.have.iter().filter(move |c| (c.0.ring == 0) == grass).map(|c| c.1);
-            for (now, eye) in self.limit.iter_mut().zip(eyes) {
-                let grass = limit(cells(true), *eye, most[0], |d| thin(d) * s.amount);
-                let want = [grass, limit(cells(false), *eye, most[1], |_| 1.0)];
-                let far = |a: f32, b: f32| (a - b).abs() > 0.02 * b;
-                if far(want[0], now[0]) || far(want[1], now[1]) {
-                    *now = want;
+            let (n, mut soil) = (self.n, self.soil.lock().unwrap());
+            self.have.retain(|k, c| {
+                let keep = c.seen + 240 > n;
+                if !keep {
+                    soil.take(k.number());
                 }
+                keep
+            });
+        }
+        self.give_way(plan);
+        if *s.cut != self.cut {
+            self.fell(s.cut);
+        }
+        if turn || self.limit.len() != eyes.len() || (self.amount - s.amount).abs() > 0.001 {
+            self.amount = s.amount;
+            self.thin(eyes);
+        }
+    }
+    /// Die Pflanzen, wie Kamera `nr` sie sieht
+    pub fn show(&self, nr: usize, s: &Shown) -> Growth {
+        Growth {
+            soil: self.soil.clone(),
+            sorts: self.sorts.clone(),
+            limit: self.limit[nr],
+            snow: s.snow,
+            amount: s.amount,
+        }
+    }
+    /// Seit dem letzten Bild gefällt oder nachgewachsen
+    fn fell(&mut self, cut: &HashSet<u64>) {
+        let mut near = HashSet::new();
+        for id in cut.symmetric_difference(&self.cut) {
+            let Some(p) = self.flora.plant(&self.land, *id) else { continue };
+            let k = Key::at(ring(self.flora.kinds[p.kind as usize].desc.far), p.pos.xz());
+            let gone = cut.contains(id);
+            near.insert(k);
+            let gaps = self.gaps.entry(k).or_default();
+            gaps.retain(|g| *g != p.pos);
+            if gone {
+                gaps.push(p.pos);
             }
         }
-        if new {
-            (self.models, self.was) = (models, (s.snow, s.amount, s.cut.len()));
-            self.mark += 1;
+        self.cut.clone_from(cut);
+        let mut soil = self.soil.lock().unwrap();
+        near.into_iter().for_each(|k| self.weed(&mut soil, k));
+    }
+    /// Damit nicht zu viele stehen, endet alles etwas näher
+    fn thin(&mut self, eyes: &[Vec3]) {
+        // Jedes Bild eines geteilten Bildschirms ist kleiner und kommt mit weniger aus, eine schwache Karte ebenso
+        let share = 1.0 / (eyes.len() as f32).sqrt();
+        let trees = MOST[2] + (MOST[1] - MOST[2]) * self.amount;
+        let amount = self.amount;
+        let cells = |grass: bool| self.have.iter().filter(move |c| (c.0.ring == 0) == grass).map(|c| c.1);
+        self.limit.resize(eyes.len(), [1.0; 3]);
+        for (now, eye) in self.limit.iter_mut().zip(eyes) {
+            let want = [
+                limit(cells(true), *eye, MOST[0] * share, |d| thin(d) * amount),
+                limit(cells(false), *eye, trees * share, |_| 1.0),
+                limit(cells(false).filter(|c| c.rt), *eye, MOST[2] * share, |_| 1.0),
+            ];
+            // Kleine Schwankungen sähe man nur als Unruhe am Rand
+            if want.iter().zip(&*now).any(|(a, b)| (a - b).abs() > 0.02 * b) {
+                *now = want;
+            }
         }
     }
 }
-fn sow(land: &Land, flora: &Flora, k: Key) -> Vec<Sown> {
-    let (lo, edge) = (k.lo(), RINGS[k.ring as usize].0);
-    let mut out = vec![];
-    if k.ring == 0 {
-        for g in 0..flora.grasses.len() {
-            let far = flora.grasses[g].desc.far.min(GRASS);
-            out.extend(flora.grass(land, g, lo, edge).iter().map(|p| sown(p, far)));
-        }
-        return out;
-    }
-    let own = |f: &skald_land::flora::Kind| ring(f.desc.far) == k.ring as usize;
-    for p in flora.some(land, lo, lo + edge, &own, &HashSet::new()) {
-        out.push(sown(&p, flora.kinds[p.kind as usize].desc.far));
-    }
-    out
-}
-fn sown(p: &Plant, far: f32) -> Sown {
-    let up = Vec3::new(p.lean.x, (1.0 - p.lean.length_squared()).max(0.05).sqrt(), p.lean.y).normalize();
-    let rot = Quat::from_rotation_arc(Vec3::Y, up) * Quat::from_euler(EulerRot::YXZ, p.yaw.to_radians(), 0.0, 0.0);
-    // Aus Drehung und Nummer, damit dieselbe Pflanze immer gleich aussieht
-    let variation = (p.yaw * 7.31 + (p.id % 1009) as f32 * 0.618).fract();
-    Sown {
-        id: p.id,
-        xform: Mat4::from_scale_rotation_translation(p.size(), rot, p.pos),
-        kind: p.kind,
-        model: p.model,
-        variation,
-        hue: p.hue,
-        far: far * (0.7 + 0.3 * variation),
-    }
+/// Weiter weg steht Gras dünner, wie in `look` in shaders/fields.slang
+fn thin(d: f32) -> f32 {
+    (1.35 - d * 1.2).min(1.0)
 }

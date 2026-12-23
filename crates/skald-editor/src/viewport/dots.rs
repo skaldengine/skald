@@ -154,13 +154,8 @@ impl Dots {
         let (Some(d), Some(m)) = (over, mouse) else { return false };
         let more = if d.list { "   Alt adds a point   Double click removes it" } else { "" };
         cx.ed.look.hint = Some(format!("{}: drag it   Shift up and down   V to a corner{more}", d.name));
-        let (press, twice, alt) = ui.input(|i| {
-            let b = PointerButton::Primary;
-            (i.pointer.button_pressed(b), i.pointer.button_double_clicked(b), i.modifiers.alt)
-        });
-        if twice && d.list {
-            cx.ed.edit("Remove a point", |q| q.unset(d.item, &d.path));
-        } else if press {
+        let (press, alt) = ui.input(|i| (i.pointer.button_pressed(PointerButton::Primary), i.modifiers.alt));
+        if press {
             let off = d.at - plane(p, m, d.at, false).unwrap_or(d.at);
             cx.ed.docs.p.begin(&format!("Move {}", d.name.to_lowercase()));
             self.held = Some(Held { dot: d.clone(), off, new: alt && d.list });
@@ -172,15 +167,20 @@ impl Dots {
         let Some(h) = &mut self.held else { return false };
         let (up, esc, mods, corner) =
             ui.input(|i| (!i.pointer.primary_down(), i.key_pressed(Key::Escape), i.modifiers, i.key_down(Key::V)));
+        // Der zweite Klick zählt erst beim Loslassen, da hält die Maus den Punkt schon
+        let twice = !esc && ui.input(|i| i.pointer.button_double_clicked(PointerButton::Primary));
         cx.ed.look.busy = true;
         ui.ctx().request_repaint();
         if esc || up {
-            if esc {
+            let gone = self.held.take().map(|h| h.dot).filter(|d| twice && d.list);
+            if esc || gone.is_some() {
                 cx.ed.docs.p.cancel()
             } else {
                 cx.ed.docs.p.commit()
             }
-            self.held = None;
+            if let Some(d) = gone {
+                cx.ed.edit("Remove a point", |q| q.unset(d.item, &d.path));
+            }
             return true;
         }
         let Some(m) = mouse else { return true };

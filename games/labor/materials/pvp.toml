@@ -387,19 +387,19 @@ a = { set = "pvp_granate", uv = true }
 wear = 0
 two_sided = true
 
-# Bullet holes: flat discs, the cut comes from the texture (art/labor/pvp/loecher.py)
+# Marks of shots, laid onto what is there (art/labor/pvp/loecher.py). Cracks and blood take the shapes of the scene glas
 [pvp_loch_stein]
-a = { set = "pvp_loch_stein", uv = true }
-cutout = true
-wear = 0
-contact = 0
+a = { set = "pvp_loch_stein", bump = 1.0 }
+decal = { angle = 65 }
 [pvp_loch_metall]
-a = { set = "pvp_loch_metall", uv = true }
-cutout = true
-wear = 0
-contact = 0
+a = { set = "pvp_loch_metall", bump = 1.0 }
+decal = { angle = 65 }
 [pvp_loch_holz]
-a = { set = "pvp_loch_holz", uv = true }
-cutout = true
-wear = 0
-contact = 0
+a = { set = "pvp_loch_holz", bump = 1.0 }
+decal = { angle = 65 }
+[pvp_loch_glas]
+a = { set = "glas_risse", bump = 1.0, tint = [2.6, 2.7, 2.7], rough = 0.5 }
+decal = { cells = [2, 2], edge = 0.5, angle = 60 }
+[pvp_blut]
+a = { set = "glas_blut", bump = 0.8, tint = [0.62, 0.55, 0.55] }
+decal = { cells = [2, 2], ragged = 0.3, angle = 80 }

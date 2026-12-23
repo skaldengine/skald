@@ -15,6 +15,7 @@ impl Renderer {
             }
         });
         self.effects.iter_mut().for_each(|e| e.shift(by));
+        self.levels.shift(by);
         self.origin += by;
         self.res.shift_skinned(by);
     }

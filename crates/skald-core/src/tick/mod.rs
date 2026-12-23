@@ -71,6 +71,7 @@ impl World {
         self.named("cars", Self::drive_cars);
         self.named("physics", Self::move_bodies);
         self.named("cars", Self::driven);
+        self.named("characters", |w| w.seat_riders(&chars, wind, true));
         self.named("attached", |w| {
             w.follow();
             w.hold_up();
@@ -105,6 +106,7 @@ impl World {
         let (dt, wind) = (std::mem::replace(&mut self.dt, 1.0 / 60.0), self.wind());
         self.move_chars(&chars, wind);
         self.ropes(&chars, wind);
+        self.seat_riders(&chars, wind, true);
         self.follow();
         self.dt = dt;
         for (i, (pos, rot)) in chars.into_iter().zip(was) {
@@ -151,5 +153,8 @@ impl World {
     /// Was schon leuchtet und was neu entsteht, einen Schritt weiter. Geflogen wird auf der Karte
     pub(crate) fn step_fx(&mut self) {
         self.fx.step(&self.effects, self.dt);
+        if !self.fx.muted {
+            self.fly_pieces();
+        }
     }
 }

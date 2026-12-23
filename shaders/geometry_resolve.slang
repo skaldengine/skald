@@ -16,12 +16,24 @@ void resolve_rich(uint3 id: SV_DispatchThreadID) {
     RICH = true;
     pixel(id);
 }
+/// Dreht sich die Normale innerhalb eines Bildpunkts, spiegelt er in viele Richtungen zugleich: Er ist rauer. Sonst
+/// blitzten Schuppen, Nieten und Kanten in der Ferne in jedem Bild anders auf. x, y: Zuwachs der Normale je Bildpunkt.
+/// Nach Tokuyoshi und Kaplanyan. Was die Normalen einer Textur streuen, steckt schon in ihren kleineren Stufen
+float blunt(Frame* f, float rough, float3 x, float3 y) {
+    if ((f->tests & T_SHINE) != 0) return rough;
+    // Hochskaliert zählt der Bildpunkt der Ausgabe, wie bei den Texturen
+    float spread = .5 * (dot(x, x) + dot(y, y)) * exp2(2 * f->mip_bias);
+    return sqrt(sqrt(min(sq(sq(rough)) + min(spread, .18), 1)));
+}
 /// Material einmal je Pixel: Das Dreieck steht im Bild, seine Ecken werden hier noch einmal ausgerechnet
 void pixel(uint3 id) {
     if (any(id.xy >= pc.size)) return;
     uint n = TU[pc.vis].Load(int3(id.xy, 0));
     // Einzeln, nicht als Schleife: Mit laufendem Index in den Push-Konstanten schreibt der Treiber von Intel in
     // fremde Bilder
+#ifdef OWN
+    if (n == 0) return; // den Himmel macht schon resolve
+#endif
     if (n == 0) {
         RW[pc.dst[0]][id.xy] = 0;
         RW[pc.dst[1]][id.xy] = 0;
@@ -40,18 +52,30 @@ void pixel(uint3 id) {
     bool raised = at >= pc.w->max_clusters;
     c.x = thing_of(c);
     Instance* i = f->instances + c.x;
-    if ((i->flags & I_LAND) != 0) return; // macht resolve_land
+#ifdef OWN
+    if ((i->flags & I_OWN) == 0) return;
+#else
+    if ((i->flags & (I_LAND | I_OWN)) != 0) return; // machen resolve_land und resolve_own
+#endif
     Mesh* m = f->meshes + i->mesh;
     Slab sl;
     uint3 k = 0;
     // Eine Schleife statt dreier Aufrufe: Sonst übersetzt der Treiber von Intel eine halbe Minute daran
     Point e[3];
     float3 now[3], old[3];
+#ifdef OWN
+    float3 calm[3]; // ohne Verschiebung
+#endif
     if (raised) {
         Shard p = open_patch(f, pc.w->visible[at]);
         sl = p.s;
         [loop]
-        for (uint n0 = 0; n0 < 3; n0++) e[n0] = patch_corner(p, grid_corner(n - 1 & 127, n0), now[n0], old[n0]);
+        for (uint n0 = 0; n0 < 3; n0++) {
+            e[n0] = patch_corner(p, grid_corner(n - 1 & 127, n0), now[n0], old[n0]);
+#ifdef OWN
+            calm[n0] = now[n0];
+#endif
+        }
     } else {
         sl = slab_drawn(f, m, pc.w->visible[at]);
         k = slab_tri(m, sl, n - 1 & 127);
@@ -59,6 +83,9 @@ void pixel(uint3 id) {
         for (uint n0 = 0; n0 < 3; n0++) {
             e[n0] = drawn_point(m, sl, k[n0]);
             corner(f, i, m, sl, k[n0], e[n0].pos, e[n0].color, now[n0], old[n0]);
+#ifdef OWN
+            calm[n0] = OWN_FLAT;
+#endif
         }
     }
     Point a = e[0], b = e[1], d = e[2];
@@ -117,19 +144,29 @@ void pixel(uint3 id) {
         max(dot(d.normal - a.normal, l2) / max(dot(l2, l2), 1e-12),
             dot(d.normal - b.normal, l3) / max(dot(l3, l3), 1e-12)));
     v.rest_t = MIX(a.tangent, b.tangent, d.tangent);
-    float3 nn = v.rest, tg = v.rest_t;
+    float3 nn = v.rest, tg = v.rest_t, r0 = a.normal, r1 = b.normal, r2 = d.normal;
     uint hand = a.left;
     if (i->skinned != nullptr) {
         SkinnedVertex* s = i->skinned;
         uint3 vi = uint3(figure_vertex(m, cl, k.x), figure_vertex(m, cl, k.y), figure_vertex(m, cl, k.z));
-        nn = MIX(unpack_n(s[vi.x].normal), unpack_n(s[vi.y].normal), unpack_n(s[vi.z].normal));
+        r0 = unpack_n(s[vi.x].normal);
+        r1 = unpack_n(s[vi.y].normal);
+        r2 = unpack_n(s[vi.z].normal);
+        nn = MIX(r0, r1, r2);
         tg = MIX(unpack_n(s[vi.x].tangent & ~1u), unpack_n(s[vi.y].tangent & ~1u), unpack_n(s[vi.z].tangent & ~1u));
         hand = s[vi.x].tangent & 1;
     }
     v.normal = xform_n(i->m0, i->m1, i->m2, nn);
     v.tangent =
         float4(normalize(float3(dot(i->m0.xyz, tg), dot(i->m1.xyz, tg), dot(i->m2.xyz, tg))), hand != 0 ? -1 : 1);
+#ifdef OWN
+    OWN_SLOT = cl.counts >> 16;
+    OWN_BASE = MIX(calm[0], calm[1], calm[2]);
+#endif
     GOut o = shade(v);
+    r1 -= r0;
+    r2 -= r0;
+    o.material.x = blunt(f, o.material.x, r1 * bx.x + r2 * bx.y, r1 * by.x + r2 * by.y);
     // Speicherbilder kennen kein sRGB: hier von Hand
     float3 al = o.albedo.rgb;
     al = select(al <= .0031308, al * 12.92, 1.055 * pow(max(al, 1e-5), 1 / 2.4) - .055);

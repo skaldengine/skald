@@ -206,7 +206,7 @@ impl SceneDesc {
             if c.on.is_empty() || c.center != Vec2::ZERO {
                 c.center = s.flat(c.center);
             }
-            for l in [&mut c.along, &mut c.path].into_iter().chain(&mut c.paths) {
+            for l in [&mut c.along, &mut c.path].into_iter().chain(&mut c.paths).chain(&mut c.areas) {
                 l.iter_mut().for_each(|q| *q = s.flat(*q));
             }
             for q in &mut c.avoid {
@@ -215,7 +215,9 @@ impl SceneDesc {
             }
             c.radius = c.radius.map(|r| r * s.scale);
             c.scale = c.scale.map(|r| r * s.scale);
-            c.path_width *= s.scale;
+            for w in [&mut c.path_width, &mut c.row, &mut c.margin] {
+                *w *= s.scale;
+            }
             self.scatter.push(c);
         }
         let (point, turn) = (|p| s.point(p), |r| s.turn(r));

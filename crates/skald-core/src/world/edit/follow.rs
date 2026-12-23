@@ -1,20 +1,19 @@
 //! Eine Welt einem geänderten Text nachführen: Nur was anders ist, entsteht neu. Alles andere bleibt stehen.
 use super::{
-    super::{Body, World, build::grounds},
+    super::{Entity, World, build::grounds},
     plan::{Own, Was, pair},
 };
 use crate::weather::Weather;
 use crate::{
     assets::Assets,
-    scene::{EntityDesc, PlaceDesc, Row, ScatterDesc, SceneDesc, quat_deg},
+    scene::{EntityDesc, PlaceDesc, Row, SceneDesc, quat_deg},
 };
-use anyhow::{Context, Result};
+use anyhow::Result;
 use glam::Vec3;
-use skald_render::WaterSet;
 use std::{
     fmt::{Debug, Write},
     hash::{DefaultHasher, Hash, Hasher},
-    sync::Arc,
+    mem::swap,
 };
 
 /// Welche Dinge der Welt aus welcher Beschreibung entstanden sind
@@ -24,21 +23,26 @@ pub struct Follow {
     place: Vec<Own>,
     pub(super) scatter: Vec<Own>,
     /// Felder aus Bewuchs, mit dem Inhalt der Beschreibung
-    fields: Vec<(u64, u64)>,
+    pub(super) fields: Vec<(u64, u64)>,
     water: u64,
+    decal: u64,
     zone: u64,
+    rest: u64,
     pub(super) weather: u64,
     yard: super::yard::Yarn,
 }
 impl Follow {
     /// Einer frisch gebauten Welt ansehen, was woraus entstand
     pub fn adopt(w: &World) -> Self {
-        let mut all = w.entities.iter().peekable();
+        // Die Straße liegt vor allem anderen da und gehört keiner Beschreibung
+        let road = w.garage.as_ref().map_or(0, |g| g.road);
+        let mut all = w.entities.iter().filter(|e| e.id != road).peekable();
+        let extra = |e: &Entity| e.origin.is_none() && (e.attach.is_some() || w.car_of(e.id).is_some());
         let mut entity = vec![];
         for d in &w.scene.entity {
             let mut ids: Vec<u32> = all.next().map(|e| e.id).into_iter().collect();
-            // Waffen und anderes, was die Beschreibung mitbringt
-            while let Some(e) = all.next_if(|e| e.origin.is_none() && e.attach.is_some()) {
+            // Waffen, Räder und anderes, was die Beschreibung mitbringt
+            while let Some(e) = all.next_if(|e| extra(e)) {
                 ids.push(e.id);
             }
             entity.push(Own { key: hash(&bare(d)), ids });
@@ -51,8 +55,14 @@ impl Follow {
         let grown = w.scene.scatter.iter().zip(&w.grown);
         let scatter = grown.map(|(s, (a, b, _))| Own { key: hash(s), ids: (*a..*b).collect() }).collect();
         let fields = w.scene.scatter.iter().zip(&w.grown).filter_map(|(s, g)| Some((hash(s), g.2?))).collect();
-        let [water, zone, weather] = [hash(&w.scene.water), hash(&w.scene.zone), hash(&w.scene.weather)];
-        Self { entity, place, scatter, fields, water, zone, weather, yard: super::yard::Yarn::adopt(w) }
+        let (s, yard) = (&w.scene, super::yard::Yarn::adopt(w));
+        let [water, decal, zone] = [hash(&s.water), hash(&s.decal), hash(&s.zone)];
+        let (weather, rest) = (hash(&s.weather), rest(s));
+        Self { entity, place, scatter, fields, water, decal, zone, rest, weather, yard }
+    }
+    /// Leinwand, Karten, Strecke und Baupläne der Autos stehen vor dem ersten Ding fest: Dafür muss die Welt neu entstehen
+    pub fn outgrown(&self, s: &SceneDesc) -> bool {
+        rest(s) != self.rest
     }
 }
 /// Was zu tun war
@@ -80,21 +90,33 @@ impl World {
         self.settle_scene();
         let wet = hash(&self.scene.water);
         if wet != f.water {
-            self.water = Arc::new(WaterSet::new(&self.scene.water));
             f.water = wet;
+            self.tend_water(true, true)?;
         }
         let zone = hash(&self.scene.zone);
         if zone != f.zone {
             f.zone = zone;
+            self.drop_zones()?;
             self.plan_zones();
             self.tend_zones(a, true)?;
         }
         let mut bad = None;
-        let s = std::mem::take(&mut self.scene);
+        let stuck = hash(&self.scene.decal);
+        if stuck != f.decal {
+            f.decal = stuck;
+            match self.scene.decal.iter().try_for_each(|d| self.check_decal(d)) {
+                Ok(()) => self.collect_decals(),
+                Err(e) => bad = Some(e),
+            }
+        }
+        self.tend_decals();
+        // Nur die Listen heraus: Wer entsteht, fragt die Szene nach anderem, ein Auto etwa nach seinem Bauplan
+        let mut s = SceneDesc::default();
+        lists(&mut self.scene, &mut s);
         self.follow_entities(&mut f.entity, &s.entity, &mut done, &mut bad);
         self.follow_places(&mut f.place, &s.place, &mut done, &mut bad);
         done.made += self.follow_yard(&mut f.yard, &s, &mut bad);
-        self.scene = s;
+        lists(&mut self.scene, &mut s);
         let moved = done.made + done.gone + done.kept > 0;
         self.follow_scatter(a, f, moved, &mut done, &mut bad);
         if let Err(e) = self.set_the_mood(a) {
@@ -106,6 +128,8 @@ impl World {
     pub fn know_models(&mut self, a: &Assets) -> Result<()> {
         let mats = a.materials()?;
         self.models = grounds(a, &mats, self.scape.as_deref())?;
+        self.shades.renew(a, &mats)?;
+        self.decal_materials = mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect();
         self.materials = mats.into_iter().map(|m| m.0).collect();
         Ok(())
     }
@@ -153,23 +177,8 @@ impl World {
     }
     /// Lässt sich dieses Ding ändern, ohne neu zu entstehen?
     fn fits(&self, o: &Own, d: &EntityDesc) -> bool {
-        let one = if let [id] = o.ids[..] { self.get(id) } else { None };
-        one.is_some_and(|e| {
-            e.char.is_none() && d.character.is_none() && e.rope.is_none() && d.rope.is_none() && e.model == d.model
-        })
-    }
-    /// Ein Ding an Ort und Stelle nach neuer Beschreibung
-    pub fn redo(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
-        self.check_paint(d)?;
-        self.phys.remove(id);
-        let y = if d.ground { self.ground(d.pos.x, d.pos.z) } else { 0.0 };
-        let e = self.get_mut(id).context("the thing is gone")?;
-        e.describe(d);
-        e.pos.y += y;
-        e.name.clone_from(&d.name);
-        e.paint = (!d.paint.is_empty()).then(|| Arc::new(d.paint.clone()));
-        e.body = d.collider.as_ref().map(|c| body(Arc::new(c.clone()), d.mass));
-        if e.body.is_some() { self.collider(id, true) } else { Ok(()) }
+        let one = if let [id] = o.ids[..] { Some(id) } else { None };
+        d.character.is_none() && one.is_some_and(|id| self.can_redo(id, d))
     }
     fn follow_places(
         &mut self,
@@ -233,60 +242,23 @@ impl World {
         e.model.clone_from(model);
         true
     }
-    /// `moved`: Womöglich hat sich verschoben, worauf etwas wächst
-    fn follow_scatter(
-        &mut self,
-        a: &Assets,
-        f: &mut Follow,
-        mut moved: bool,
-        done: &mut Followed,
-        bad: &mut Option<anyhow::Error>,
-    ) {
-        let new: Vec<ScatterDesc> = self.scene.scatter.clone();
-        let keys: Vec<u64> = new.iter().map(hash).collect();
-        let mut plan = pair(std::mem::take(&mut f.scatter), &keys);
-        self.remove_all(&plan.gone());
-        self.grown.clear();
-        // Erst weg mit den alten Feldern: Auf ihnen soll nichts Neues wachsen
-        let mut left = keys.clone();
-        let (mut had, stale): (Vec<_>, Vec<_>) = std::mem::take(&mut f.fields)
-            .into_iter()
-            .partition(|(k, _)| left.iter().position(|l| l == k).map(|i| left.swap_remove(i)).is_some());
-        self.uproot(&stale.iter().map(|s| s.1).collect::<Vec<_>>());
-        moved |= !stale.is_empty();
-        for (i, s) in new.iter().enumerate() {
-            let old = had.iter().position(|h| h.0 == keys[i]).map(|k| had.swap_remove(k).1);
-            let (ids, field) = match plan.take(i) {
-                Was::Same(o) if s.on.is_empty() || !moved => (o.ids, old),
-                other => {
-                    self.remove_all(&other.ids());
-                    self.uproot(old.as_slice());
-                    (done.made, moved) = (done.made + 1, true);
-                    let first = self.next;
-                    let field = self.scatter(a, s, &mut None).unwrap_or_else(|e| {
-                        bad.get_or_insert(e.context(format!("[[scatter]] no. {}", i + 1)));
-                        None
-                    });
-                    ((first..self.next).collect(), field)
-                }
-            };
-            self.grown.push((ids.first().copied().unwrap_or(0), ids.last().map_or(0, |i| i + 1), field));
-            f.fields.extend(field.map(|k| (keys[i], k)));
-            f.scatter.push(Own { key: keys[i], ids });
-        }
-        self.remove_all(&plan.gone());
-    }
-    fn uproot(&mut self, fields: &[u64]) {
-        self.fields.retain(|f| !fields.contains(&f.key));
-    }
 }
 fn bare(d: &EntityDesc) -> EntityDesc {
     EntityDesc { origin: None, ..d.clone() }
 }
-fn body(desc: Arc<crate::scene::ColliderDesc>, mass: f32) -> Body {
-    Body { desc, mass, on: false, at: Default::default(), rode: Default::default() }
+/// Was hier Stück für Stück nachgeführt wird, mit dem einer leeren Szene tauschen und zurück
+fn lists(a: &mut SceneDesc, b: &mut SceneDesc) {
+    swap(&mut a.entity, &mut b.entity);
+    swap(&mut a.place, &mut b.place);
+    swap(&mut a.rope, &mut b.rope);
+    swap(&mut a.cloth, &mut b.cloth);
+    swap(&mut a.vehicle, &mut b.vehicle);
+    swap(&mut a.volume, &mut b.volume);
 }
-fn hash(v: &impl Debug) -> u64 {
+fn rest(s: &SceneDesc) -> u64 {
+    hash(&(&s.flat, &s.track, &s.fleet, &s.height))
+}
+pub(super) fn hash(v: &impl Debug) -> u64 {
     struct Sink(DefaultHasher);
     impl Write for Sink {
         fn write_str(&mut self, s: &str) -> std::fmt::Result {

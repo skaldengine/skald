@@ -9,6 +9,8 @@ M.colors = { { 0.35, 0.72, 1, 1 }, { 1, 0.52, 0.36, 1 }, { 0.55, 0.9, 0.42, 1 },
 local o = nil
 local OPTIONS = { most = 4, least = 1, split = false, join = "use", make = false, gone = false, gap = 4 }
 
+-- Das Ding einer Person. In 2D heißt es who
+local function figure(p) return p.player.e or p.player.who end
 -- Bilder verteilen, nachdem jemand kam oder ging
 local function share()
     local n = #M.list
@@ -20,7 +22,11 @@ local function share()
         if o.split then
             p.cam = cam:view(i)
             p.x, p.y, p.w, p.h = ui:view(i)
-            if p.player then
+            if canvas.active then p.canvas = canvas:camera(i) end
+            -- Wer selbst weiß, wie er in ein Bild kommt, etwa ein Auto von drive.seat
+            if p.player and p.player.place then
+                p.player:place(i, p.cam)
+            elseif p.player and p.player.view then
                 p.player.pane, p.player.cam = i, p.cam
                 p.player.view:stop()
                 p.player.view.cam = p.cam
@@ -29,12 +35,20 @@ local function share()
         else
             p.cam = cam
             p.x, p.y, p.w, p.h = 0, 0, ui.width, 1080
+            if canvas.active then p.canvas = canvas end
         end
-        if p.player then table.insert(all, p.player.e) end
+        if p.player then table.insert(all, figure(p)) end
     end
     M.ready = n >= o.least
+    if canvas.active then
+        if not o.split and #all > 0 then canvas.follow = all end
+        for _, p in M.list do
+            if o.split and p.player then p.canvas.follow = figure(p) end
+        end
+        return
+    end
     -- Ein gemeinsames Bild zeigt alle
-    if o.split or n == 0 or not M.list[1].player then return end
+    if o.split or n == 0 or not M.list[1].player or M.list[1].player.place then return end
     local first = M.list[1].player
     if first.view.owner ~= first then first.view.owner = first end
     first.view.target = if #all > 1 then all else all[1]
@@ -82,8 +96,8 @@ function M.leave(p)
     local i = table.find(M.list, p)
     if not i then return end
     table.remove(M.list, i)
-    if p.player then p.player:remove() end
-    if o.gone then o.gone(p) elseif p.player then p.player.e:remove() end
+    if p.player and p.player.remove then p.player:remove() end
+    if o.gone then o.gone(p) elseif p.player then figure(p):remove() end
     share()
     emit("gone", p)
 end

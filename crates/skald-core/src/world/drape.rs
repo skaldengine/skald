@@ -13,7 +13,7 @@ use rayon::prelude::*;
 use skald_asset::weave::{Knot, Weave};
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Weiter weg von der Kamera steht der Stoff still
+/// Weiter weg von jeder Kamera steht der Stoff still. In einem Spiel, das alle Mitspieler rechnen, tut er es nie
 const FAR: f32 = 90.0;
 
 /// Alle Stoffe einer Welt
@@ -157,13 +157,13 @@ impl World {
             return;
         }
         self.dress();
-        let (dt, eye) = (self.dt, self.cam.pos);
+        let dt = self.dt;
         let mut list = std::mem::take(&mut self.cloths.list);
         list.retain(|id, _| self.index(*id).is_some());
         let mut work: Vec<(&u32, &mut Cloth, Vec<Limb>, Vec<Wall>, Vec3)> = vec![];
         for (id, c) in &mut list {
             let e = self.get(*id).unwrap();
-            if c.weave.desc.solid || !e.visible || e.pos.distance(eye) > FAR.max(e.far.min(200.0)) {
+            if c.weave.desc.solid || !e.visible || e.pos.distance(self.eye(e.pos)) > FAR.max(e.far.min(200.0)) {
                 continue;
             }
             self.lead_cloth(e, c);

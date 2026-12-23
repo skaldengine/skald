@@ -1,8 +1,9 @@
 //! Alle Bilder von hinten nach vorn. Eine Liste, ein Zug, solange sich die Art zu mischen nicht ändert.
 use super::{Ctx, NONE, targets::SCENE};
 use crate::{
-    Brush, PoolGpu, Run, SpriteGpu,
+    Brush, LayerGpu, PoolGpu, Run, SpriteGpu,
     frame::pipes::{F16, overlay},
+    own::{ShaderFile, Shelf},
 };
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
@@ -26,6 +27,16 @@ struct OnePush {
     f: u64,
     what: u64,
 }
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct SparkPush {
+    f: u64,
+    kinds: u64,
+    bursts: u64,
+    layer: u64,
+    count: u32,
+    pad: u32,
+}
 /// Listen dieses Bildes auf der Karte
 #[derive(Clone, Copy)]
 pub struct Lists {
@@ -41,12 +52,14 @@ pub struct Paint {
     pool: Pipe,
     pool_emit: Pipe,
     air: Pipe,
+    sparks: Pipe,
+    sparks_emit: Pipe,
     /// Shader aus dem Ordner des Spiels, und ob sie sehen, was hinter ihnen liegt
     own: HashMap<String, (Pipe, bool)>,
 }
 impl Paint {
     pub fn new(pl: &mut Pipelines) -> Self {
-        let (file, pool) = ("flat_paint.slang", "flat_pool.slang");
+        let (file, pool, spark) = ("flat_paint.slang", "flat_pool.slang", "flat_spark.slang");
         let mut multiply = overlay("flat multiply", file, ["vs", "multiply_fs"], SCENE);
         if let Kind::Graphics { blend, .. } = &mut multiply.kind {
             *blend = Blend::Multiply;
@@ -59,16 +72,19 @@ impl Paint {
             pool: pl.add(overlay("flat pool", pool, ["vs", "fs"], SCENE)),
             pool_emit: pl.add(overlay("flat pool light", pool, ["vs", "emit_fs"], F16)),
             air: pl.add(overlay("flat air", "flat_air.slang", ["vs", "fs"], SCENE)),
+            sparks: pl.add(overlay("flat sparks", spark, ["vs", "fs"], SCENE)),
+            sparks_emit: pl.add(overlay("flat sparks light", spark, ["vs", "emit_fs"], F16)),
             own: HashMap::new(),
         }
     }
     /// Eigene Shader des Spiels anmelden. Übersetzt wird jeder nur einmal
-    pub fn effects(&mut self, pl: &mut Pipelines, names: &[String]) -> Result<()> {
+    pub fn effects(&mut self, pl: &mut Pipelines, files: &[ShaderFile]) -> Result<()> {
         let mut new = false;
-        for n in names {
+        for f in files {
+            let n = &f.name;
             if !self.own.contains_key(n) {
                 // Es sind wenige, und sie gelten, solange das Programm läuft
-                let file: &'static str = Box::leak(format!("{n}.slang").into_boxed_str());
+                let file: &'static str = Box::leak(Shelf::file(n).into_boxed_str());
                 let text = pl.text(file)?;
                 if !text.contains("void effect(") {
                     // Gehört zu einem anderen, der ihn einbindet
@@ -100,15 +116,31 @@ impl Paint {
     /// Nur was leuchtet oder Licht weitergibt
     pub(super) fn emit(&self, c: &Cmd, x: &Ctx, l: &Lists) {
         for r in &x.w.runs {
-            if let Brush::Pool(i) = r.brush {
-                if x.w.pools[i as usize].gpu.glow > 0.0 {
-                    self.pool(c, x, i, self.pool_emit);
+            match r.brush {
+                Brush::Pool(i) => {
+                    if x.w.pools[i as usize].gpu.glow > 0.0 {
+                        self.pool(c, x, i, self.pool_emit);
+                    }
                 }
-            } else if !matches!(r.brush, Brush::Air(_)) {
-                c.bind(x.pl.get(self.emit), &self.push(x, l, r.first));
-                c.draw(r.count * 6, 1);
+                Brush::Air(_) => {}
+                Brush::Sparks => self.sparks(c, x, l, self.sparks_emit),
+                Brush::Plain | Brush::Multiply | Brush::Effect(_) => {
+                    c.bind(x.pl.get(self.emit), &self.push(x, l, r.first));
+                    c.draw(r.count * 6, 1);
+                }
             }
         }
+    }
+    /// Alle Teilchen in einem Zug
+    fn sparks(&self, c: &Cmd, x: &Ctx, l: &Lists, pipe: Pipe) {
+        let s = &x.w.sparks;
+        if s.bursts.is_empty() {
+            return;
+        }
+        let layer = l.layers + s.layer as u64 * size_of::<LayerGpu>() as u64;
+        let (kinds, bursts, count) = (c.data(&s.kinds), c.data(&s.bursts), s.bursts.len() as u32);
+        c.bind(x.pl.get(pipe), &SparkPush { f: x.f, kinds, bursts, layer, count, pad: 0 });
+        c.draw(s.count * 6, 1);
     }
     fn pool(&self, c: &Cmd, x: &Ctx, i: u32, pipe: Pipe) {
         let p = &x.w.pools[i as usize];
@@ -171,6 +203,10 @@ impl Paint {
                     Brush::Effect(i) => self.own(x, i).map_or(self.plain, |o| o.0),
                     Brush::Pool(i) => {
                         self.pool(c, x, i, self.pool);
+                        continue;
+                    }
+                    Brush::Sparks => {
+                        self.sparks(c, x, l, self.sparks);
                         continue;
                     }
                     Brush::Air(i) => {

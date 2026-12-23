@@ -40,7 +40,7 @@ enum Cmd {
         #[arg(long, default_value = skald_start::DEFAULT)]
         kind: String,
     },
-    /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game, or motions (.bvh, .glb)
+    /// Bring a model (.glb, .gltf, .vrm, .fbx, .obj) with materials, textures and skeleton into a game, or motions (also .bvh)
     Import(import::Opts),
     /// List recorded motions, or draw them as a sheet
     Motions(tools::motions::Opts),

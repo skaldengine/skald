@@ -1,0 +1,108 @@
+# The houses and what lies around them, as in scenes/gelaende/village.toml
+[[place]]
+model = "ki_haus0"
+ground = true
+collider = { shape = "mesh" }
+tags = ["house"]
+rows = """
+-293.1 0.1 248.9 -10
+-332.6 0.1 257.9 155
+-370.7 0.1 227.8 17
+-393.9 0.1 254.7 -176
+"""
+[[place]]
+model = "ki_haus1"
+ground = true
+collider = { shape = "mesh" }
+tags = ["house"]
+rows = """
+-313.9 0.1 265.1 169
+-347.8 0.1 230.1 -27
+-374.9 0.1 250.8 -159
+-404.9 0.1 235.2 16
+"""
+[[place]]
+model = "himmel_haus"
+ground = true
+collider = { shape = "mesh" }
+tags = ["house"]
+rows = """
+-323.5 0.05 219.4 -8
+-309.5 0.05 284.0 150
+"""
+[[entity]]
+name = "well"
+model = "ki_brunnen"
+pos = [-328.5, 0, 241.5]
+ground = true
+collider = { shape = "cylinder", size = [1.0, 0.45], offset = [0, 0.45, 0] }
+[[place]]
+model = "ki_karren"
+ground = true
+collider = { shape = "box", size = [1, 0.62, 0.7], offset = [0, 0.62, 0] }
+rows = """
+-302.5 0 250.2 35
+-359.5 0 226.4 110
+"""
+[[place]]
+model = "ki_fass"
+ground = true
+collider = { offset = [0, 0.46, 0], shape = "cylinder", size = [0.34, 0.46] }
+rows = """
+-297.6 0 251.6
+-298.3 0 251.0 40
+-337.0 0 254.6 80
+-366.0 0 229.9 10
+-352.0 0 232.6 70
+"""
+[[place]]
+model = "ki_kiste"
+ground = true
+collider = { offset = [0, 0.31, 0], shape = "box", size = [0.42, 0.31, 0.3] }
+rows = """
+-289.0 0 251.5 -8
+-289.2 0.62 251.4 14
+-328.1 0 255.2 60
+-398.6 0 251.6 25
+"""
+[[place]]
+model = "gelaende_signpost"
+ground = true
+rows = """
+-286.5 0 257.5 24
+"""
+
+# Wood for the winter against the walls, hay in the pasture
+[[place]]
+model = "gelaende_woodpile"
+ground = true
+collider = { shape = "box", size = [1.45, 0.9, 0.3], offset = [0, 0.9, 0] }
+rows = """
+-286.6 0 246.6 82
+-326.0 0 259.5 155
+-354.6 0 231.6 -27
+-363.9 0 230.6 107
+-399.6 0 238.4 106
+"""
+[[place]]
+model = "gelaende_block"
+ground = true
+collider = { shape = "cylinder", size = [0.26, 0.22], offset = [0, 0.22, 0] }
+rows = """
+-288.8 0 254.6 20
+-355.0 0 234.6 200
+"""
+[[place]]
+model = "gelaende_haystack"
+ground = true
+collider = { shape = "cylinder", size = [0.85, 1.1], offset = [0, 1.1, 0] }
+rows = """
+-309 0 196
+-317 0 189 70
+-306 0 183 140
+-324 0 200 210
+-314 0 176 280
+-366 0 284 30
+-374 0 291 110
+-361 0 294 190
+"""

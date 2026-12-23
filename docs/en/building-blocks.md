@@ -41,6 +41,7 @@ Whoever stands on the plate opens the gate. A thing can have several parts, one 
 | [`mover`](#mover) | travels along a path: lifts, platforms, patrols |
 | [`spin`](#spin-and-bounce) | turns and floats |
 | [`bounce`](#spin-and-bounce) | throws up whoever steps on it |
+| [`mind`](#mind) | thinks for itself: guard, archer, pack, trader, or a file from `minds/` |
 
 ### In scripts
 
@@ -242,6 +243,10 @@ Characters on it ride along.
 
 `parts.spin = { speed = 90, float = 0.1, every = 3 }`: degrees per second, height of the floating in metres, seconds for one up and down. `parts.bounce = { up = 11, push = [0, 0, 0], reach = 0.8 }`: upward speed in m/s.
 
+### mind
+
+`parts.mind = { is = "guard", team = "fort", route = [[0, 0, 4], [6, 0, 4]], set = { attacks = [ … ] } }` gives a character a head of its own. `is` is an archetype or a file `minds/<name>.toml`, see [Characters that think](ai.md#behaviour-as-a-text-file). The scene needs a `[nav]` table. Other keys: `squad`, `hp`, `post`, `yaw`, `home`. From a script, `require("skald/ai").of(e)` is the mind from the first frame on.
+
 ## skald/player
 
 A player is a figure, a way to move, a view, and the devices that control it.
@@ -373,6 +378,7 @@ players.start({
 | `players.ready` | At least `least` people are there |
 | `players.colors` | Four colours, `p.color` is one of them |
 | `p.x, p.y, p.w, p.h` | The part of the screen, in the units of `ui` |
+| `p.canvas` | In a [2D scene](2d.md#several-players-at-one-screen): `canvas` with the camera of this player |
 
 The engine underneath:
 
@@ -383,6 +389,7 @@ The engine underneath:
 | `keys2 = ["ArrowUp"]` in [`input.toml`](settings.md#keys-inputtoml) | Keys of a second person at the same keyboard |
 | `cam:split(n, { layout, gap })` | 1 to 4 pictures. `cam:split(1)` ends it |
 | `cam:view(n)` | Camera of picture `n`, with the fields of `cam`. `cam` itself is the first |
+| `cam:view(n):hide(e, on)` | This picture does not show the thing, only its shadow and reflection. What is attached to it goes too |
 | `ui:view(n)` | Its `x, y, w, h` |
 | `ui:project(pos, n)`, `ui:ray(x, y, n)` | A place in the world in this picture, and back |
 | `ui:panel(pos, { view = n })` | A panel in the world for one player. Without `view` all see it, and it turns to each of them |
@@ -453,7 +460,110 @@ hero.pos = g:pos(3, 2)
 | `g:get(x, z)`, `g:set(x, z, what)`, `g:inside(x, z)` | `what` is anything, nil = empty |
 | `g:find(what)` | List of `{ x, z, what }`, without argument every cell that is not empty |
 | `g:way(from, to, free)` | Shortest way as a list of `{ x, z }`, nil if there is none. `free(x, z, what)` says where one may walk |
+| `g:reach(from, steps, free)` | Every cell within so many steps as a list of `{ x, z, steps }`, the nearest first, without the start |
+| `g:sees(from, to, shut)` | Nothing in the way of a straight look from one cell to the other? `shut(x, z, what)` says what is, without it every cell that is not empty. Corners do not block, and it is always the same in both directions |
 | `g:mark(more)`, `g:undo()` | Remember the cells, and get them back. `undo` returns `true, more` or false |
+
+## skald/deck
+
+Piles of cards: draw, play, put aside. When the pile is empty, the dropped cards are shuffled into a new one.
+
+```lua
+local deck = require("skald/deck")
+local d = deck.new({ "strike", "strike", "guard" })     -- shuffled
+d:draw(5)
+d:drop(d.hand[1])
+```
+
+The piles are lists: `d.pile`, `d.hand`, `d.dropped`, `d.out`. A card is `{ what, n }`, where `what` is yours, a name or a table, and `n` its number in this deck.
+
+| | |
+|---|---|
+| `d:draw(n, most)` | Draws `n` cards, but never holds more than `most`. Returns the cards, and true if it had to shuffle |
+| `d:drop(card)`, `d:drop_all()` | From wherever it is to `dropped`, or the whole hand |
+| `d:away(card)` | To `out`: it does not come back |
+| `d:take(card)` | Off every pile while it does its work, so that it cannot be drawn by its own effect. Then `drop` or `away` |
+| `d:add(what, where)` | A new card on top of `"pile"` or of another one |
+| `d:gather()` | All of them back on one shuffled pile |
+| `deck.pick(list, n)`, `deck.shuffle(list)` | So many different ones out of any list, for example as a reward. `shuffle` changes the list |
+
+## skald/hand
+
+Cards on the screen, as a fan or side by side. It arranges them, lifts the one that is pointed at, and moves each from the pile and to where it goes when it is played. What a card looks like is up to you.
+
+```lua
+local hand = require("skald/hand")
+local mine = hand.new({ face = function(card, w, h, k)
+    ui:box(0, 0, w, h, { fill = { 0.1, 0.1, 0.12, 1 }, radius = 10 })
+    ui:label(w / 2, 20, card.what, { align = 0.5 })
+end })
+function tick(dt)
+    local card = mine:tick(d.hand, dt)
+    if card then play(card) end
+end
+function draw() mine:draw(d.hand) end
+```
+
+`face` draws into a box from 0, 0 to `w`, `h`, however the card is turned at the moment. `k` goes from 0 to 1 while it is lifted. A card can be anything that is a table, the same one stays the same card.
+
+| | |
+|---|---|
+| `mine:tick(list, dt)` | Returns the card that was chosen, otherwise nil: with the mouse and [`pointer.key`](#skaldpointer), or left, right and the action `use` |
+| `mine:draw(list)` | What has left the list since the last frame flies away |
+| `mine.aim` | The lifted card or nil |
+| `mine:where(list, card)` | Point on the screen where the mouse has to be for it. For bots |
+
+| Key of `hand.new` | Default | Meaning |
+|---|---|---|
+| `face` | required | `function(card, w, h, k)` |
+| `x`, `y` | middle, 1130 | Middle of the hand and lower edge of the cards |
+| `w`, `h` | 196, 272 | Size of a card |
+| `room` | 1180 | Widest the hand may be. Beyond that the cards move together |
+| `gap` | -16 | Between two cards, negative: they overlap |
+| `turn` | 3.2 | Degrees from card to card, 0 = side by side |
+| `big` | 1.3 | Size of the lifted card |
+| `use` | `"use"` | Action that chooses besides the mouse |
+| `from`, `to` | lower corners | `{ x, y }` where cards come from and go to |
+
+## skald/beat
+
+Anything in time with music: a clock that counts in beats, notes from text, sounds that start to the millisecond, and a judge for keys. Also good for lamps, machines and enemies that move to a beat.
+
+```lua
+local beat = require("skald/beat")
+local song = beat.new({ bpm = 108, notes = beat.read("1E5 . 2E5 . | 3F5 . 4G5 .", 0.5) })
+song:add(beat.read("C3 G2", 2), function(ev, delay)
+    audio:play("bass", { pitch = beat.pitch(ev.word, "A2"), delay = delay })
+end, 4)                                                       -- again every 4 beats
+function tick()
+    if input:pressed("lane2") then
+        local note, how = song:hit(2)
+        if note then audio:play("chime", { pitch = beat.pitch(note.word) }) end
+    end
+end
+```
+
+| | |
+|---|---|
+| `beat.read(text, step)` | List of `{ at, word, lanes }` and the length in beats. Every word lasts `step` beats, `.` is a rest, `|` and line breaks only help the eye. Digits in front are lanes: `14C5` lies on 1 and 4 |
+| `beat.pitch(note, base)` | For `audio:play`, if the recording has the tone `base` (`"A4"`). Notes are `C4`, `F#4`, `Bb3` |
+| `beat.new{ bpm, notes, … }` | Starts at once. More keys below |
+| `song.beat` | Where it is, negative while it counts in. `song:secs(at)` = seconds until that beat |
+| `song:add(events, f, every)` | `f(ev, delay)` a moment before each of them. Give `delay` to `audio:play`, then it is exact at any frame rate |
+| `song:hit(lane)` | The first open note on this lane, if it is near enough: `note, how, off`. `how` is 1, 2 or 3, see `windows`, `off` seconds beside it, negative = early. Otherwise nil |
+| `song:ahead(beats)` | Open notes of the next beats, to draw them |
+| `song:start()`, `song:stop()`, `song:close()` | From the beginning, hold, end for good |
+
+| Key of `beat.new` | Default | Meaning |
+|---|---|---|
+| `bpm`, `beats` | 120, 4 | Tempo, beats per bar |
+| `notes` | – | What the player has to hit |
+| `lead`, `tail` | 4, 4 | Beats before the first and after the last note |
+| `length` | from the notes | Beats until the end. Without notes it goes on until it is stopped |
+| `windows` | `{ 0.05, 0.1, 0.15 }` | Seconds a key may be beside the note, for `how` 1, 2, 3 |
+| `late` | 0 | Seconds the sound needs to the ear, for example 0.15 with wireless headphones |
+
+Events: `"beat"` `{ n, bar }` on every beat, `"missed"` `{ note }`, `"song_over"`. All of them carry `song`. It runs in game time, so it stands still in a pause and is the same in every recording.
 
 ## skald/board
 
@@ -475,6 +585,7 @@ end
 | `board.cross{ spread, size, color, dot, hit }` | Crosshair. `hit = true` marks a hit |
 | `board.list(rows, { title, w })` | Rows `{ name, value, mark =, color = }` |
 | `board.banner(text, secs, { small, color, view })` | Large, for 2 seconds. Call it once, not in `draw` |
+| `board.pop(pos, text, { color, size, secs })` | A number or word that rises from a place in the world: damage, points, what somebody gets. Call it once |
 | `board.note(text, secs, view)` | Short message at the bottom, also once. On a split screen in every picture, or only in `view` |
 
 All in `draw()` take `at`: `"top left"`, `"top"`, `"top right"`, `"center"`, `"bottom left"`, `"bottom"`, `"bottom right"`. Several in one corner stand below each other. `x`, `y` say the place exactly, `view = 2` puts it into the second picture of a split screen (without `view` it belongs to the whole screen), and `key` keeps two of the same kind apart. The font follows [`ui.toml`](texts.md#fonts), colours are in `board.style`: `color, dim, accent, bad, back`.

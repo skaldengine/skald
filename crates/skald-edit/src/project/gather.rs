@@ -10,7 +10,7 @@ use crate::{
     text::{Block, write_value},
 };
 use anyhow::{Context, Result};
-use skald_core::scene::{COLUMNS, Column};
+use skald_core::scene::{COLUMNS, Column, FLAT_COLUMNS};
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
@@ -57,13 +57,17 @@ fn common(b: &Block) -> Option<Value> {
     let v = b.values().as_object()?;
     let alone =
         b.key != "entity" || ["name", "character"].iter().any(|k| v.contains_key(*k)) || b.to_text().contains('#');
-    if alone {
+    // In einer Zeile trennen Leerzeichen die Werte
+    let spaced = v.get("model").and_then(|m| m.as_str()).is_some_and(|m| m.is_empty() || m.contains(' '));
+    if alone || spaced {
         return None;
     }
     Some(v.iter().filter(|(k, _)| !OWN.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect())
 }
 struct Group {
     base: Value,
+    /// Ohne Modell, etwa nur ein Bild
+    bare: bool,
     of: Vec<Arc<Block>>,
     /// Nur Aufeinanderfolgendes, die Reihenfolge zählt
     strict: Option<usize>,
@@ -81,14 +85,15 @@ pub(super) fn gathered(
             continue;
         };
         let strict = grown_on(&b, soil);
-        let last = |g: &Group| g.base == base && g.strict == strict;
+        let bare = b.values().get("model").is_none();
+        let last = |g: &Group| g.base == base && g.bare == bare && g.strict == strict;
         let g = match strict {
             Some(_) => groups.iter_mut().rev().find(|g| g.strict == strict).filter(|g| last(g)),
             None => groups.iter_mut().find(|g| last(g)),
         };
         match g {
             Some(g) => g.of.push(b),
-            None => groups.push(Group { base, of: vec![b], strict }),
+            None => groups.push(Group { base, bare, of: vec![b], strict }),
         }
     }
     let mut places = vec![];
@@ -104,7 +109,11 @@ pub(super) fn gathered(
 }
 fn place(g: Group, id: ThingId) -> Result<Block> {
     let model = |b: &Block| b.values().get("model").and_then(|m| m.as_str()).unwrap_or_default().to_string();
-    let get = |b: &Block, k: &str, i: usize| b.values().get(k).and_then(|v| v.get(i)).cloned();
+    // Eine Drehung aus einer einzelnen Zahl ist die in der Bildebene
+    let get = |b: &Block, k: &str, i: usize| match b.values().get(k)? {
+        v if v.is_number() => Some(v.clone()).filter(|_| k == "rot" && i == 2),
+        v => v.get(i).cloned(),
+    };
     let models: BTreeSet<String> = g.of.iter().map(|b| model(b)).collect();
     let zero = |v: Option<Value>| v.and_then(|v| v.as_f64()).unwrap_or(0.0) == 0.0;
     let level = g.of.iter().all(|b| zero(get(b, "rot", 1)) && zero(get(b, "rot", 2)));
@@ -113,27 +122,37 @@ fn place(g: Group, id: ThingId) -> Result<Block> {
     if models.len() > 1 {
         c.push("model");
     }
-    c.extend(["x", "y", "z"]);
-    if !level || g.of.iter().any(|b| !zero(get(b, "rot", 0))) {
-        c.push("yaw");
+    let flat = g.base.get("sprite").is_some();
+    let some = |k: &str, i: usize| g.of.iter().any(|b| !zero(get(b, k, i)));
+    c.extend(["x", "y"]);
+    if !flat || some("pos", 2) {
+        c.push("z");
     }
-    if !level {
-        c.extend(["pitch", "roll"]);
+    if flat {
+        let turned = ["yaw", "pitch", "roll"].into_iter().enumerate().filter(|(i, _)| some("rot", *i));
+        c.extend(turned.map(|t| t.1));
+    } else {
+        if !level || some("rot", 0) {
+            c.push("yaw");
+        }
+        if !level {
+            c.extend(["pitch", "roll"]);
+        }
     }
     if wide {
         c.extend(["scale_x", "scale_y", "scale_z"]);
     } else if g.of.iter().any(|b| b.values().get("scale").is_some_and(|s| s.as_f64() != Some(1.0))) {
         c.push("scale");
     }
-    let mut head = g.base;
+    let mut head = g.base.clone();
     if models.len() == 1 && !model(&g.of[0]).is_empty() {
         head["model"] = json!(model(&g.of[0]));
     }
     let columns = c.join(" ");
-    if !COLUMNS.starts_with(&columns) {
+    if !(if flat { FLAT_COLUMNS } else { COLUMNS }).starts_with(&columns) {
         head["columns"] = json!(columns);
     }
-    let all = Column::list(&columns, false)?;
+    let all = Column::list(&columns, flat, false)?;
     let base: Vec<String> = all.iter().map(|c| if c.name().starts_with("scale") { "1" } else { "0" }.into()).collect();
     let mut t = write_table("place", true, &head) + "rows = \"\"\"\n";
     for b in &g.of {

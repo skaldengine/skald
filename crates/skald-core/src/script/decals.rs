@@ -32,5 +32,11 @@ pub(super) fn methods<T: UserData, M: UserDataMethods<T>>(m: &mut M) {
         with(lua, |w| w.fade_decals(Some(id), s.unwrap_or(1.0)))
     });
     m.add_method("decal_count", |lua, _, ()| with(lua, |w| w.decal_count()));
-    m.add_method("clear_decals", |lua, _, s: Option<f32>| with(lua, |w| w.fade_decals(None, s.unwrap_or(0.0))));
+    m.add_method("clear_decals", |lua, _, (s, on): (Option<f32>, Option<Ent>)| {
+        let s = s.unwrap_or(0.0);
+        with(lua, |w| match on {
+            Some(e) => w.wash(e.0, s),
+            None => w.fade_decals(None, s),
+        })
+    });
 }

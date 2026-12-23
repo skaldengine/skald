@@ -1,16 +1,23 @@
 //! `tape`: die letzten Sekunden von allem, was sich bewegt, als Haltungen. Kein zweites Spiel: Während eine alte Szene
 //! zu sehen ist, geht das jetzige weiter. Beim Zeichnen tauschen Welt und Aufnahme kurz ihre Haltungen.
+mod back;
 mod keys;
+mod ruin;
+mod sheet;
 mod show;
 
+pub use back::Mark;
 pub use show::{Play, Speed};
 
 use crate::{
     fx::Fx,
-    world::{Entity, World},
+    soft::Cloth,
+    world::{Entity, World, Wreck},
 };
 use glam::{Quat, Vec3};
 use keys::{Bone, Keys, Lay, Track, pack};
+use ruin::Ruins;
+use sheet::Sheets;
 use std::collections::{BTreeMap, VecDeque};
 
 /// Aufnahmen je Sekunde. Dazwischen wird überblendet
@@ -35,23 +42,38 @@ pub struct Reel {
     secs: f32,
     figs: BTreeMap<u32, VecDeque<(f32, Fig)>>,
     things: BTreeMap<u32, Track>,
+    ruins: Ruins,
+    sheets: Sheets,
     notes: VecDeque<Note>,
     /// Ab dieser Nummer kam alles erst während der Aufnahme
     first: u32,
     last: f32,
+    /// Zeit der ersten Aufnahme
+    since: f32,
     show: Option<Play>,
 }
 impl Reel {
     fn new(secs: f32, first: u32) -> Self {
-        let empty = BTreeMap::new();
-        Self { secs, figs: empty, things: BTreeMap::new(), notes: VecDeque::new(), first, last: f32::MIN, show: None }
+        Self {
+            secs,
+            figs: BTreeMap::new(),
+            things: BTreeMap::new(),
+            ruins: Ruins::default(),
+            sheets: Sheets::default(),
+            notes: VecDeque::new(),
+            first,
+            last: f32::MIN,
+            since: f32::MAX,
+            show: None,
+        }
     }
     /// Belegter Speicher in Byte
     pub fn bytes(&self) -> usize {
         let figs = self.figs.values().flatten().map(|f| size_of::<(f32, Fig)>() + size_of_val(&*f.1.skin));
-        figs.sum::<usize>() + self.things.values().map(Track::bytes).sum::<usize>()
+        let things: usize = self.things.values().map(Track::bytes).sum();
+        figs.sum::<usize>() + things + self.ruins.bytes() + self.sheets.bytes()
     }
-    fn record(&mut self, now: f32, all: &[Entity]) {
+    fn record(&mut self, now: f32, all: &[Entity], broken: &BTreeMap<u32, Wreck>, cloths: &BTreeMap<u32, Cloth>) {
         let old = now - self.secs - 1.0;
         for e in all {
             if let Some(c) = &e.char {
@@ -65,7 +87,7 @@ impl Reel {
                 };
                 self.figs.entry(e.id).or_default().push_back((now, f));
             } else if e.held.is_none() {
-                self.thing(now, e);
+                self.thing(now, e, broken.contains_key(&e.id));
             }
         }
         for q in self.figs.values_mut() {
@@ -84,14 +106,16 @@ impl Reel {
         while self.notes.front().is_some_and(|n| n.t < old) {
             self.notes.pop_front();
         }
-        self.last = now;
+        self.ruins.record(now, self.last == f32::MIN, old, broken);
+        self.sheets.record(now, old, cloths);
+        (self.last, self.since) = (now, self.since.min(now));
     }
-    /// Nur was sich bewegt oder neu ist, bekommt eine Spur, und nur bei Änderungen einen Eintrag
-    fn thing(&mut self, now: f32, e: &Entity) {
+    /// Nur was sich bewegt, neu ist oder zerbrach, bekommt eine Spur, und nur bei Änderungen einen Eintrag
+    fn thing(&mut self, now: f32, e: &Entity, broken: bool) {
         let lay = Lay { pos: e.pos, rot: e.rot, scale: e.scale, visible: e.visible && e.dissolve < 1.0 };
         if let Some(t) = self.things.get_mut(&e.id) {
             t.keys.add(now, lay);
-        } else if e.id >= self.first || e.prev != e.xform() {
+        } else if e.id >= self.first || broken || e.prev != e.xform() {
             let mut keys = Keys::default();
             let born = e.id >= self.first;
             if !born {
@@ -148,7 +172,7 @@ impl World {
     pub(crate) fn turn_reel(&mut self) {
         let Some(mut r) = self.reel.take() else { return };
         if self.time - r.last >= 1.0 / RATE - 1e-4 {
-            r.record(self.time, &self.entities);
+            r.record(self.time, &self.entities, &self.wrecks.list, &self.cloths.list);
         }
         if let Some(mut p) = r.show.take() {
             let was = p.at;
@@ -178,7 +202,7 @@ impl World {
     pub fn play_tape(&mut self, ago: f32, secs: f32, speed: Speed) -> bool {
         let now = self.time;
         let Some(r) = &mut self.reel else { return false };
-        let first = r.figs.values().filter_map(|q| q.front()).map(|f| f.0).fold(now, f32::min);
+        let first = r.since.max(now - r.secs - 1.0).min(now);
         r.show = Some(Play::new((now - ago).max(first), secs, speed));
         self.cut = true;
         true

@@ -60,13 +60,13 @@ impl World {
         let bonds = std::mem::take(&mut w.bonds);
         let tears: Vec<Tear> = bonds.iter().map(|b| Tear { at: w.bond_at(b), area: w.area(b.of) }).collect();
         self.part(id);
-        self.loosen(id);
+        self.untie_wreck(id);
         self.others.broke(id, None);
         self.tell_break(id, &tears);
         true
     }
     /// Nichts hält mehr aneinander
-    pub(super) fn loosen(&mut self, id: u32) {
+    pub(super) fn untie_wreck(&mut self, id: u32) {
         // Passgenaue Stücke blieben sonst aufeinander stehen wie eine Trockenmauer
         let w = self.wrecks.list.get_mut(&id).unwrap();
         w.slick = SLICK;

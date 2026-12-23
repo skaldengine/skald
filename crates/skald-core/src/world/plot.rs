@@ -1,5 +1,5 @@
 //! Eine Zone, wie sie neben dem Spiel entsteht, und wie sie Stück für Stück in die Welt kommt.
-use super::{Entity, World, kind::Kind};
+use super::{Entity, World, kind::Kind, things::HANGS};
 use crate::{
     assets::{Assets, Height, Needs},
     phys::Solid,
@@ -144,13 +144,69 @@ impl Move for SceneDesc {
 impl World {
     /// Viele Dinge auf einmal entfernen, samt dem, was an ihnen hängt
     pub(super) fn remove_all(&mut self, ids: &[u32]) {
-        let gone: HashSet<u32> = ids.iter().copied().collect();
-        for id in ids {
+        let (all, gone) = self.with_hung(ids);
+        for id in &all {
+            self.scrap(*id);
             self.clear_wreck(*id);
             self.phys.remove(*id);
+            if let Some(p) = &mut self.flat {
+                p.space.remove(*id);
+            }
         }
+        self.panes.unseen.retain(|u| !gone.contains(&u.0));
+        self.yard.carts.retain(|c| !gone.contains(&c.id));
         self.yard.volumes.retain(|v| !gone.contains(&v.id));
         self.fx.sources.retain(|e| e.follow.is_none_or(|f| !gone.contains(&f)) && !gone.contains(&e.id));
-        self.entities.retain(|e| !gone.contains(&e.id) && e.attach.as_ref().is_none_or(|a| !gone.contains(&a.parent)));
+        if let [id] = all[..] {
+            if let Some(i) = self.index(id) {
+                self.entities.remove(i);
+            }
+        } else {
+            self.entities.retain(|e| !gone.contains(&e.id));
+        }
+    }
+    /// Diese Dinge, die Räder ihrer Wagen und alles, was an ihnen hängt: Auch das hat Körper und Effekte
+    fn with_hung(&self, ids: &[u32]) -> (Vec<u32>, HashSet<u32>) {
+        let mut all = ids.to_vec();
+        let mut gone: HashSet<u32> = ids.iter().copied().collect();
+        for c in self.yard.carts.iter().filter(|c| ids.contains(&c.id)) {
+            all.extend(c.wheels.iter().filter(|w| gone.insert(**w)));
+        }
+        loop {
+            let n = all.len();
+            for e in self.entities.of(HANGS) {
+                if e.attach.as_ref().is_some_and(|a| gone.contains(&a.parent)) && gone.insert(e.id) {
+                    all.push(e.id);
+                }
+            }
+            if all.len() == n {
+                return (all, gone);
+            }
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        scene::{ColliderDesc, EntityDesc},
+        world::{Attach, AttachTo},
+    };
+    use glam::Mat4;
+    #[test]
+    fn what_hangs_goes_with_its_body() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
+        let solid = ColliderDesc { shape: "box".into(), size: vec![1.0, 1.0, 1.0], ..Default::default() };
+        let d = EntityDesc { collider: Some(solid), ..Default::default() };
+        let before = w.phys.count();
+        let ids: Vec<u32> = (0..3).map(|_| w.spawn(&d).unwrap()).collect();
+        // Eins hängt am anderen
+        for k in [1, 2] {
+            let hung = Attach { parent: ids[k - 1], to: AttachTo::Root, local: Mat4::IDENTITY };
+            w.get_mut(ids[k]).unwrap().attach = Some(hung);
+        }
+        w.remove(ids[0]);
+        assert!(w.entities.is_empty());
+        assert_eq!(w.phys.count(), before, "invisible walls stay behind");
     }
 }

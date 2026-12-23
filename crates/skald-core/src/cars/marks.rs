@@ -23,9 +23,9 @@ impl Garage {
         if w.fx.muted {
             return;
         }
-        let eye = w.cam.pos;
         for (id, v) in &self.cars {
-            let far = v.car.s.pos.as_vec3().distance(eye);
+            let at = v.car.s.pos.as_vec3();
+            let far = at.distance(w.eye_near(at));
             let speed = v.car.s.vel.length();
             for (i, o) in v.car.out.wheels.iter().enumerate().filter(|(_, o)| o.touching) {
                 let s = self.surfaces.get(o.surface);
@@ -37,7 +37,7 @@ impl Garage {
                 let dark = slip * s.mark * (1.0 - s.loose) * (1.0 - 0.8 * wet);
                 if dark > 0.02
                     && o.who == 0
-                    && let Some(t) = &self.track
+                    && let Some(t) = self.track.as_ref().filter(|t| !t.road.desc.on_land())
                     && let Some(at) = t.road.place(o.at)
                 {
                     let r = self.marks.rubber.get_or_insert_with(|| {

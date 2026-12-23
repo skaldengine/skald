@@ -121,6 +121,9 @@ impl Net {
 }
 /// Einen losen Körper stilllegen: Hier bewegt ihn nur der Server. Rückgabe: was er wog
 fn rest(w: &mut World, ent: u32) -> f32 {
+    if let Some(v) = w.car_mut(ent) {
+        v.led = true;
+    }
     let mass = w.get(ent).and_then(|e| e.body.as_ref()).map_or(0.0, |b| b.mass);
     if mass > 0.0 {
         weigh(w, ent, 0.0);

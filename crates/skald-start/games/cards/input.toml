@@ -1,0 +1,25 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+# Built-in actions this game has. Those below, left and right (they move from card to card), pause and the menus come in
+# addition
+only = []
+[[group]]
+name = "cards"
+label = { en = "Cards", de = "Karten" }
+[[action]]
+name = "select"
+label = { en = "Play the card under the pointer", de = "Karte unter dem Zeiger spielen" }
+group = "cards"
+keys = ["MouseLeft"]
+pad = ["RightTrigger2"]
+[[action]]
+name = "use"
+label = { en = "Play the lifted card", de = "Hervorgehobene Karte spielen" }
+group = "cards"
+keys = ["Space", "Enter"]
+pad = ["South"]
+[[action]]
+name = "end_turn"
+label = { en = "End the turn, take no card", de = "Zug beenden, keine Karte nehmen" }
+group = "cards"
+keys = ["KeyE"]
+pad = ["North"]

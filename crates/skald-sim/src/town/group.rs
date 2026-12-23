@@ -68,8 +68,9 @@ impl Town {
         };
         self.tagged = self.list.tags.iter().map(|t| group(&|w| w.is_a(t))).collect();
         let g = 0..self.list.goods.len();
-        self.makers =
-            g.clone().map(|g| group(&|w| w.makes.contains(&g) || w.gate && self.list.sells_out[g] > 0.0)).collect();
+        let has = |w: &Works, g: usize| w.makes.contains(&g) || w.keeps.contains(&g);
+        let sent = |w: &Works, g: usize| w.gate && self.list.sells_out[g] > 0.0;
+        self.makers = g.clone().map(|g| group(&|w| has(w, g) || sent(w, g))).collect();
         self.shops = g.map(|g| group(&|w| w.sells.contains(&g))).collect();
         self.all = group(&|_| true);
         self.fresh_built.clear();

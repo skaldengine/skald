@@ -13,7 +13,7 @@ pub const SET: Command = Command::new(
     "Change a value in the running game without a file. Without value: show it. Keys: env.*, sky.*, effect.<name>.*, effect.<name>.<emitter>.*, \
      weather.state/wet/puddles/snow_depth, quality.*, feature.<name> (see skald doctor), material.<name>.*, \
      canvas.*, layer.<name>.*, \
-     <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, time.scale",
+     <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, <entity>.shade.<value>, time.scale",
     &[must("key", Text, "Key"), may("value", Text, "New value: 0.5, true, 1;0.8;0.5")],
     show_or_set,
 );
@@ -46,6 +46,7 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
         "effect" if p.len() >= 3 => effect(s, key, p[1], &p[2..], new),
         "time" if key == "time.scale" => time_scale(s, new),
         name if p.len() == 2 => entity(s, key, name, p[1], new),
+        name if p.len() == 3 && p[1] == "shade" => shade(s, key, name, p[2], new),
         _ => bail!(
             "'{key}': expected env.<value>, sky.<value>, weather.<value>, quality.<value>, material.<name>.<value>, \
              effect.<name>.<emitter>.<value>, canvas.<value>, layer.<name>.<value>, <entity>.<value> or time.scale"
@@ -134,6 +135,9 @@ fn material(d: &mut Dev, s: &mut Session, key: &str, name: &str, path: &[&str], 
         .find(|m| m.0 == name)
         .with_context(|| format!("Material '{name}' does not exist. Available: {have}"))?;
     let mut j = serde_json::to_value(&m.1)?;
+    if m.1.shader.is_some() {
+        j["values"] = serde_json::to_value(s.e.r.res.shade_of(&m.1))?;
+    }
     let set = new.is_some();
     let old = dig(&mut j, path, new, key)?;
     if set {
@@ -192,6 +196,20 @@ fn entity(s: &mut Session, key: &str, name: &str, field: &str, new: Option<Value
             tint(&mut v, &old);
         }
         s.e.game.eval(&format!("world:find({name:?}).{field} = {}", lua(&v, true)))?;
+    }
+    Ok(old)
+}
+
+/// Wert für einen Shader des Spiels an einem einzelnen Ding
+fn shade(s: &mut Session, key: &str, name: &str, field: &str, new: Option<Value>) -> Result<Value> {
+    let old = {
+        let w = s.e.game.world.borrow();
+        let e = w.find(name).and_then(|i| w.get(i));
+        let e = e.with_context(|| format!("'{key}': there is no entity '{name}' in this scene"))?;
+        json!(e.shade.as_ref().and_then(|s| s.get(field)))
+    };
+    if let Some(v) = new {
+        s.e.game.eval(&format!("world:find({name:?}):shade{{ {field} = {} }}", lua(&v, false)))?;
     }
     Ok(old)
 }

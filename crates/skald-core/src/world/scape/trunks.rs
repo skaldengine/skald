@@ -1,18 +1,23 @@
-//! Stämme, gegen die man läuft: Körper gibt es nur um Figuren und lose Teile. Alles hängt allein davon ab, wo die
-//! sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
+//! Stämme, gegen die man läuft und fährt: Körper gibt es nur um Figuren, Autos und lose Teile. Alles hängt allein davon
+//! ab, wo die sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
 use super::Scape;
 use crate::{
     scene::ColliderDesc,
     world::{CHAR, LOOSE, World},
 };
-use glam::{IVec2, Quat, Vec2, Vec3Swizzles};
-use std::collections::HashSet;
+use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
+use std::{
+    collections::{BTreeMap, HashSet},
+    sync::Arc,
+};
 
 /// Kante eines Felds
 const EDGE: f32 = 16.0;
 /// So nah an einem Feld muss etwas sein, damit seine Stämme fest werden
 const NEAR: f32 = 10.0;
-/// So viele Felder kommen in einem Bild dazu
+/// So viele Sekunden sieht ein Auto voraus
+const AHEAD: f32 = 0.4;
+/// So viele Felder kommen in einem Bild dazu, und noch einmal so viele für jedes Auto
 const PORTION: usize = 2;
 /// Nummern der Stämme beginnen hinter denen aller Dinge
 const FIRST: u32 = 0xC000_0000;
@@ -29,7 +34,7 @@ pub(super) fn shape_of(k: &skald_land::desc::PlantDesc, mesh: bool, yaw: f32) ->
     (ColliderDesc { shape: shape.into(), size, material, ..Default::default() }, turn)
 }
 /// Stämme eines Felds: Pflanze und Körper
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Cell {
     list: Vec<(u64, u32)>,
     /// Bild, in dem zuletzt jemand in der Nähe war
@@ -44,7 +49,22 @@ impl Cell {
         Some(self.list.swap_remove(k).1)
     }
 }
+/// Was gerade fest dasteht und was gefällt ist, zum Zurückspulen. Die Körper selbst merkt sich die Physik
+#[derive(Clone)]
+pub struct Rooted {
+    trunks: BTreeMap<(i32, i32), Cell>,
+    felled: Arc<HashSet<u64>>,
+    next: u32,
+    tick: u32,
+}
 impl Scape {
+    pub fn keep(&self) -> Rooted {
+        Rooted { trunks: self.trunks.clone(), felled: self.felled.clone(), next: self.next, tick: self.tick }
+    }
+    pub fn go_back(&mut self, k: &Rooted) {
+        let k = k.clone();
+        (self.trunks, self.felled, self.next, self.tick) = (k.trunks, k.felled, k.next, k.tick);
+    }
     /// Pflanze, zu der dieser Körper gehört
     pub fn plant_of(&self, body: u32) -> Option<u64> {
         if !is_plant(body) {
@@ -67,21 +87,47 @@ impl World {
         }
         self.scape = Some(s);
     }
+    /// Hier wurde gebaut oder abgerissen: Die Stämme entstehen neu, wo noch welche stehen dürfen
+    pub(crate) fn clear_trunks(&mut self, areas: &[(Vec2, Vec2)], paths: bool) {
+        let Some(s) = self.scape.as_mut().filter(|s| s.country.flora.kinds.iter().any(|k| k.desc.hard())) else {
+            return;
+        };
+        for (lo, hi) in areas {
+            let (a, b) = ((*lo / EDGE).floor().as_ivec2(), (*hi / EDGE).floor().as_ivec2());
+            let near: Vec<_> =
+                s.trunks.keys().copied().filter(|c| c.0 >= a.x && c.0 <= b.x && c.1 >= a.y && c.1 <= b.y).collect();
+            for t in near.iter().filter_map(|c| s.trunks.remove(c)).flat_map(|c| c.list) {
+                self.phys.remove(t.1);
+            }
+            if let Some(n) = self.ai.nav.as_mut().filter(|_| paths) {
+                n.stain(Vec3::new(lo.x, 0.0, lo.y), Vec3::new(hi.x, 0.0, hi.y));
+            }
+        }
+    }
     fn trunks(&mut self, s: &mut Scape, all: bool) {
         s.tick += 1;
         let loose =
             |e: &&crate::world::Entity| e.char.is_some() || e.body.as_ref().is_some_and(|b| b.on && b.mass > 0.0);
         let mut new: Vec<(i32, i32)> = vec![];
-        for e in self.entities.of(CHAR | LOOSE).filter(loose) {
-            for c in cells(e.pos.xz()) {
+        let mut near = |p: Vec2| {
+            for c in cells(p) {
                 match s.trunks.get_mut(&c) {
                     Some(t) => t.seen = s.tick,
                     None if !new.contains(&c) => new.push(c),
                     None => {}
                 }
             }
+        };
+        // Autos zuerst, sie sind schnell da
+        let mut most = PORTION;
+        for v in self.garage.iter().flat_map(|g| g.cars.values()) {
+            let (at, way) = (v.car.s.pos.as_vec3().xz(), v.car.s.vel.xz() * AHEAD);
+            let n = (way.length() / EDGE).ceil();
+            (0..=n as u32).for_each(|k| near(at + way * (k as f32 / n.max(1.0))));
+            most += PORTION;
         }
-        for c in new.into_iter().take(if all { usize::MAX } else { PORTION }) {
+        self.entities.of(CHAR | LOOSE).filter(loose).for_each(|e| near(e.pos.xz()));
+        for c in new.into_iter().take(if all { usize::MAX } else { most }) {
             let cell = self.sprout(s, c);
             s.trunks.insert(c, cell);
         }
@@ -97,11 +143,13 @@ impl World {
         let lo = Vec2::new(c.0 as f32, c.1 as f32) * EDGE;
         let country = s.country.clone();
         let hard = |k: &skald_land::flora::Kind| k.desc.hard();
-        let none = HashSet::new();
-        let felled = if s.felled.is_empty() { &none } else { &s.felled };
+        let felled = s.felled.clone();
         let mut cell = Cell { list: vec![], seen: s.tick };
-        for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, felled) {
+        for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, &felled) {
             let k = &country.flora.kinds[p.kind as usize].desc;
+            if !self.may_grow(p.pos.xz(), k.spacing * 0.25) {
+                continue;
+            }
             let model = &k.models[p.model as usize];
             let mesh = k.mesh && self.phys.has_mesh(model);
             let (d, turn) = shape_of(k, mesh, p.yaw);

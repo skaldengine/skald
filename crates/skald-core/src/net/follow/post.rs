@@ -71,7 +71,7 @@ impl Net {
         }
     }
     /// Die Welt steht, ab jetzt will er Stände
-    pub(super) fn tell_ready(&mut self) {
+    pub(in crate::net) fn tell_ready(&mut self) {
         let plays = !self.me.is_some_and(|k| self.is_watcher(k));
         if let Some(f) = self.role.follow()
             && let (Some((_, epoch)), Some(c)) = (f.here, f.door.conn())
