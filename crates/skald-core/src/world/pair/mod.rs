@@ -89,7 +89,7 @@ fn back(s: Spot) -> Spot {
 
 impl World {
     /// Platz einer Figur und wie viele Meter ein Meter ihrer Animation ist
-    fn stand(&self, id: u32) -> Option<(Spot, f32)> {
+    fn spot_of(&self, id: u32) -> Option<(Spot, f32)> {
         let e = self.get(id)?;
         let c = e.char.as_ref()?;
         let at = Spot { pos: e.pos, yaw: c.yaw.to_radians() };
@@ -103,7 +103,7 @@ impl World {
         ensure!(a != b, "world:pair needs two different characters");
         let ca = self.clip(a, &d.a)?;
         let cb = d.b.as_ref().map(|n| self.clip(b, n)).transpose()?;
-        let (Some((sa, ua)), Some((sb, ub))) = (self.stand(a), self.stand(b)) else {
+        let (Some((sa, ua)), Some((sb, ub))) = (self.spot_of(a), self.spot_of(b)) else {
             bail!("world:pair needs two characters");
         };
         let meet = moment(&d.meet, &ca)?;
@@ -113,7 +113,7 @@ impl World {
         for g in &d.hold {
             let (who, other) = if g.who.is_a() { (a, b) } else { (b, a) };
             ensure!(self.bone(other, &g.on).is_some(), "pair '{name}': there is no bone '{}' to hold on to", g.on);
-            ensure!(self.stand(who).is_some());
+            ensure!(self.spot_of(who).is_some());
             let from = g.from.as_ref().map_or(Ok(meet), |m| moment(m, &ca))?;
             grab.push((from, g.to.as_ref().map_or(Ok(ca.len), |m| moment(m, &ca))?, false));
         }
@@ -125,8 +125,8 @@ impl World {
         if far > d.most * ua.max(ub) {
             return Ok(None);
         }
-        self.part(a);
-        self.part(b);
+        self.unpair(a);
+        self.unpair(b);
         let clips = [Some(ca), cb];
         for (k, id) in [a, b].into_iter().enumerate() {
             let partner = [b, a][k];

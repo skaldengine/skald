@@ -41,7 +41,7 @@ impl World {
             // Der andere kann aufgehalten werden: das Ziel gilt von dort aus, wo er gerade ist
             if !p.met && p.desc.lead != Lead::Both {
                 let (me, he) = (&p.side[k], &p.side[1 - k]);
-                if let Some((at, u)) = self.stand(he.id) {
+                if let Some((at, u)) = self.spot_of(he.id) {
                     let then = at.then(travel(he.clip.as_ref(), he.t, he.meet, u));
                     let to = then.then(if k == 1 { p.rel } else { back(p.rel) });
                     let anim = self.get_mut(me.id).and_then(|e| e.char.as_mut()).map(|c| &mut c.anim);
@@ -67,7 +67,7 @@ impl World {
                 p.met = true;
                 self.note_pair(&p, "meet");
             }
-            self.grab(&mut p);
+            self.join_hands(&mut p);
             self.pairs.now.push(p);
         }
     }
@@ -98,7 +98,7 @@ impl World {
     fn close_up(&mut self, p: &Pair) {
         let k = p.follower();
         let (me, he) = (&p.side[k], &p.side[1 - k]);
-        let (Some((at, um)), Some((lead, uh))) = (self.stand(me.id), self.stand(he.id)) else { return };
+        let (Some((at, um)), Some((lead, uh))) = (self.spot_of(me.id), self.spot_of(he.id)) else { return };
         let mut u = [um; 2];
         u[1 - k] = uh;
         // Ohne eigene Animation wird sie bis zum Treffen herangezogen
@@ -119,7 +119,7 @@ impl World {
         c.yaw += turn.to_degrees();
         e.rot = glam::Quat::from_rotation_y(c.yaw.to_radians());
     }
-    fn grab(&mut self, p: &mut Pair) {
+    fn join_hands(&mut self, p: &mut Pair) {
         let t = p.side[0].t;
         for (g, now) in p.desc.hold.iter().zip(&mut p.grab) {
             let on = t >= now.0 && t < now.1;
@@ -154,7 +154,7 @@ impl World {
         self.note_pair(&p, what);
     }
     /// Was diese Figur gerade mit einer anderen tut, endet
-    pub(super) fn part(&mut self, id: u32) {
+    pub(super) fn unpair(&mut self, id: u32) {
         while let Some(k) = self.pairs.now.iter().position(|p| p.side.iter().any(|s| s.id == id)) {
             let p = self.pairs.now.remove(k);
             self.end_pair(p, "apart");

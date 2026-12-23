@@ -8,7 +8,7 @@ use super::{
 use crate::anim::{
     animator::{Animator, Frame},
     math::{damp, smooth},
-    shift::skin_bone,
+    skin::skin_bone,
 };
 use glam::{Mat4, Quat, Vec3};
 use std::f32::consts::TAU;

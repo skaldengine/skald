@@ -241,6 +241,11 @@ fn plural(k: ThingKind) -> &'static str {
         ThingKind::Light => "Lights",
         ThingKind::Water => "Water",
         ThingKind::Mist => "Mist",
+        ThingKind::Joint => "Joints",
+        ThingKind::Rope => "Ropes",
+        ThingKind::Cloth => "Cloths",
+        ThingKind::Volume => "Volumes",
+        ThingKind::Vehicle => "Vehicles",
         ThingKind::Zone => "Zones",
     }
 }

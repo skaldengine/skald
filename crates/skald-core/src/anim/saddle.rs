@@ -5,7 +5,7 @@ use super::{
     layers::Blend,
     math::{damp, mix, smooth, spring},
     pose::Pose,
-    shift::skin_bone,
+    skin::skin_bone,
 };
 use crate::scene::quat_deg;
 use glam::{Quat, Vec3};

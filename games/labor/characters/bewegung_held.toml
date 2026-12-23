@@ -15,6 +15,9 @@ model = "animation_schwert"
 offset = [0.10, 0.0, 0.0]
 blade = [0.05, 0.98, 0.14]
 
+[ragdoll]
+rise_back = "rise"          # recorded; the other way up is built in
+
 # Heavy wool
 [cloth.cape]
 weight = 0.8

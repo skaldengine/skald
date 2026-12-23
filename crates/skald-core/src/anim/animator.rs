@@ -90,6 +90,10 @@ pub struct Animator {
     /// War im letzten Bild in der Luft
     pub(super) air: bool,
     pub(super) moved: Vec3,
+    /// Etwas anderes zieht der Figur die fertige Haltung an, siehe `wear`
+    pub worn: bool,
+    /// Knochen im letzten Bild
+    pub(super) past: Vec<(Quat, Vec3)>,
     /// Drehung aus dem Weg einer Aufnahme seit dem letzten Abholen, Bogenmaß
     pub turned: f32,
     pub aim: Option<Aim>,
@@ -177,6 +181,8 @@ impl Animator {
             fresh: true,
             air: false,
             moved: Vec3::ZERO,
+            worn: false,
+            past: vec![],
             turned: 0.0,
             aim: None,
             aims: Vec2::ZERO,
@@ -228,6 +234,7 @@ impl Animator {
     /// Pose berechnen. `ground(x, z)` liefert Höhe und Normale des Bodens, `probe` auch feste Körper darauf.
     pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
         self.falls.clear();
+        self.past.clone_from(&self.global);
         // Im Sattel führt das Tier den Leib, nicht die Aufnahme
         if self.motion.is_some() && self.saddle.is_none() {
             return self.solve_bones(i, dt, ground, probe);
@@ -276,11 +283,15 @@ impl Animator {
         self.solve_torso(&f, &mix.pose, &feet);
         self.solve_arms(&f, &mix.pose);
         self.solve_legs(&f, &mix.pose, &feet);
-        self.cloth(&f);
+        if !self.worn {
+            self.cloth(&f);
+        }
         self.fresh = false;
         self.air = i.airborne;
         self.hang_rest(&f);
-        self.write_skin(i.scale);
+        if !self.worn {
+            self.write_skin(i.scale);
+        }
     }
     /// Übrige Knochen hängen an ihren Eltern
     pub(super) fn hang_rest(&mut self, f: &Frame) {

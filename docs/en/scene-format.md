@@ -141,7 +141,8 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `rt` | true | Visible to rays: casts shadows and appears in reflections. Turn it off for small things nobody would miss there. |
 | `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. With `rt = false` it shrinks before it disappears. |
 | `collider` | – | See below |
-| `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms |
+| `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms, see [Physics](physics.md) |
+| `breaks` | true | May break if its model is listed in [`breakables.toml`](physics.md#things-that-break) |
 | `boat` | – | Makes the entity a [boat](#boats-and-things-that-float) |
 | `tags` | `[]` | Groups for `world:all(tag)` |
 | `light` | – | A [lamp](lights.md) attached to the entity, `pos` relative to it |

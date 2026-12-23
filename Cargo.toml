@@ -55,7 +55,8 @@ unicode-bidi = "0.3"
 unicode-linebreak = "0.1"
 unicode-script = "0.5"
 mlua = { version = "0.12", features = ["luau", "luau-jit", "vendored", "serde"] }
-rapier3d = "0.36"
+rapier3d = { version = "0.36", features = ["parallel", "debug-render"] }
+spade = "2.15"
 cpal = "0.18"
 symphonia = { version = "0.6", default-features = false, features = ["ogg", "vorbis", "flac", "mp3"] }
 unsafe-libopus = "0.2"

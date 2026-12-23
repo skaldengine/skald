@@ -12,7 +12,7 @@ mod step;
 
 use crate::{
     anim::Input as AnimInput,
-    world::{Entity, Event, Look, World},
+    world::{Entity, Event, Fate, Look, World},
 };
 use crowd::Others;
 pub use drive::Led;
@@ -36,6 +36,12 @@ impl World {
             }
             if c.frozen {
                 c.vel = Vec3::ZERO;
+            }
+            if c.is_down() {
+                continue;
+            }
+            if c.doll.as_ref().is_some_and(|d| d.fate == Fate::Rising) {
+                c.want = Vec3::ZERO;
             }
             if e.rope.is_some() {
                 continue;
@@ -104,7 +110,8 @@ impl World {
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
         let d = c.want - c.vel;
-        c.vel += d.clamp_length_max(c.desc.accel * dt);
+        c.reel = (c.reel - dt).max(0.0);
+        c.vel += d.clamp_length_max(c.grip() * dt);
         let mv = others.way(e, root, dt);
         let (near, real) = self.walk(i, mv);
         self.wade(i, real);

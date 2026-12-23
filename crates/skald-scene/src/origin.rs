@@ -12,10 +12,28 @@ pub enum ThingKind {
     Water,
     Mist,
     Zone,
+    Joint,
+    Rope,
+    Cloth,
+    Volume,
+    Vehicle,
 }
 impl ThingKind {
-    pub const ALL: [Self; 8] =
-        [Self::Entity, Self::Prefab, Self::Place, Self::Scatter, Self::Light, Self::Water, Self::Mist, Self::Zone];
+    pub const ALL: [Self; 13] = [
+        Self::Entity,
+        Self::Prefab,
+        Self::Place,
+        Self::Scatter,
+        Self::Light,
+        Self::Water,
+        Self::Mist,
+        Self::Zone,
+        Self::Joint,
+        Self::Rope,
+        Self::Cloth,
+        Self::Volume,
+        Self::Vehicle,
+    ];
     /// Name der Tabelle: `[[entity]]`
     pub const fn key(self) -> &'static str {
         match self {
@@ -27,6 +45,11 @@ impl ThingKind {
             Self::Water => "water",
             Self::Mist => "mist",
             Self::Zone => "zone",
+            Self::Joint => "joint",
+            Self::Rope => "rope",
+            Self::Cloth => "cloth",
+            Self::Volume => "volume",
+            Self::Vehicle => "vehicle",
         }
     }
     pub fn from_key(k: &str) -> Option<Self> {

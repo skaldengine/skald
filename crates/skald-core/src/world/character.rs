@@ -1,7 +1,7 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt. Geladen werden sie in `kind.rs`.
 use super::{Stance, Tie, Tied, World};
 use crate::{
-    anim::{Animator, BeastDesc, Clip, ClipSet},
+    anim::{Animator, BeastDesc, Clip, ClipSet, RagdollDesc},
     face::Face,
     traverse::{Marks, Travel},
 };
@@ -52,6 +52,9 @@ pub struct CharDesc {
     /// Steiler als so viele Grad ist kein Boden, sondern eine Wand, von der sie abrutscht
     #[serde(default = "slope")]
     pub slope: f32,
+    /// So stark stemmt sie sich gegen lose Dinge, N
+    #[serde(default = "push")]
+    pub push: f32,
     pub weapon: Option<WeaponDesc>,
     /// Treffbare Stellen: von Knochen, bis Knochen, Radius
     #[serde(default)]
@@ -62,6 +65,9 @@ pub struct CharDesc {
     /// Wie Umhang, Rock und Haare fallen: `[cloth.cape]` für die Knochen `cape_…`
     #[serde(default)]
     pub cloth: BTreeMap<String, ClothDesc>,
+    /// Wie sie fällt und wieder aufsteht
+    #[serde(default)]
+    pub ragdoll: RagdollDesc,
     /// Fußabdruck: Länge, Breite, Tiefe in Metern
     #[serde(default = "print")]
     pub print: [f32; 3],
@@ -83,6 +89,9 @@ fn gap() -> f32 {
 }
 fn step() -> f32 {
     0.35
+}
+fn push() -> f32 {
+    450.0
 }
 fn slope() -> f32 {
     50.0
@@ -146,6 +155,8 @@ pub struct Char {
     pub look: Look,
     /// Hände und Waffe, die einem Ding folgen
     pub ties: Vec<Tie>,
+    /// So lange taumelt sie noch, Sekunden
+    pub reel: f32,
     /// Mit dieser Figur tut sie gerade etwas zusammen, 0 = mit keiner
     pub pair: u32,
     pub root_scale: f32,
@@ -154,6 +165,8 @@ pub struct Char {
     pub hurtable: bool,
     pub frozen: bool,
     pub hurt: Vec<(usize, usize, f32)>,
+    /// Nur solange sie fällt, liegt oder ein Glied nachgibt
+    pub doll: Option<Box<super::Doll>>,
     /// Klettern, springen, schwimmen: nur wenn ein Skript es verlangt
     pub travel: Option<Box<Travel>>,
     pub marks: Marks,
@@ -186,7 +199,7 @@ pub struct Mount {
 
 impl Char {
     /// Nichts mehr halten und auf nichts mehr zielen, was sich bewegt
-    fn let_go(&mut self) {
+    pub(super) fn let_go(&mut self) {
         self.pair = 0;
         for t in std::mem::take(&mut self.ties) {
             match t.what {
@@ -202,6 +215,9 @@ impl Char {
         self.stance.on = 0;
         self.attack = None;
         self.let_go();
+        // Die Körper ihrer Glieder bleiben in der alten Welt
+        self.doll = None;
+        self.anim.worn = false;
         if let Some(t) = &mut self.travel {
             t.release();
         }

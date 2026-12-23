@@ -32,7 +32,8 @@ impl World {
         let root = self.clip_time(i, if frozen { 0.0 } else { dt });
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
-        c.vel = if frozen { Vec3::ZERO } else { c.vel + (c.want - c.vel).clamp_length_max(c.desc.accel * dt) };
+        c.reel = (c.reel - dt).max(0.0);
+        c.vel = if frozen { Vec3::ZERO } else { c.vel + (c.want - c.vel).clamp_length_max(c.grip() * dt) };
         let mv = others.way(e, root, dt);
         let (near, _) = self.walk(i, mv);
         self.dt = was;

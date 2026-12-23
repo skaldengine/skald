@@ -183,6 +183,10 @@ impl Rig {
     pub fn cloths(&self) -> Vec<&String> {
         self.sheets.iter().map(|s| &s.name).collect()
     }
+    /// Zwei Beine, zwei Arme, Namen wie bei einem Menschen
+    pub fn human(&self) -> bool {
+        self.free.is_none() && self.beast.is_none()
+    }
     pub fn bone(&self, n: &str) -> Option<usize> {
         self.names.iter().position(|x| x == n)
     }

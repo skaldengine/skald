@@ -126,7 +126,7 @@ impl Around<'_> {
             airborne: !c.grounded && !st.sliding,
             second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second),
             on: st.on,
-            go: Go { want: c.want, accel: c.desc.accel, face: c.heading.take(), up: real.y },
+            go: Go { want: c.want, accel: c.grip(), face: c.heading.take(), up: real.y },
             narrow: c.travel.as_ref().map_or(0.0, |t| t.narrow),
             hold: c.marks.hands,
             coarse: far.coarse,

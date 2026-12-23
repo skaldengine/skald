@@ -68,6 +68,9 @@ impl Items {
         let ck = &a.cook;
         for m in &need.models {
             self.add(ck.mesh_files(m).1, mesh(m));
+            for (f, to) in ck.beside_mesh(m) {
+                self.add(f, format!("cache/cooked/{to}"));
+            }
         }
         for s in a.skies()? {
             self.add(ck.sky_files(&s).1, sky(&s));
@@ -175,7 +178,10 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
     let (models, sets): (Vec<_>, Vec<_>) = (need.models.iter().collect(), need.sets.iter().collect());
     // Immer nur wenige zugleich im Speicher
     for c in models.chunks(6) {
-        c.par_iter().try_for_each(|m| a.cook.mesh_info(m).map(drop))?;
+        c.par_iter().try_for_each(|m| match a.cook.mesh_info(m)?.bones.is_empty() {
+            true => Ok(()),
+            false => a.cook.girth(m).map(drop),
+        })?;
     }
     for c in sets.chunks(4) {
         c.par_iter().try_for_each(|s| a.cook.set(s).map(drop))?;

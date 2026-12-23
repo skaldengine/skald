@@ -1,5 +1,5 @@
 //! Senkrecht durch die festen Körper: Wo ist an dieser Stelle Stein, wo Luft?
-use super::{Phys, group, v};
+use super::{Phys, layer::group, v};
 use glam::{Vec2, Vec3};
 use rapier3d::{
     parry::{bounding_volume::Aabb, query::Ray, shape::TriMesh},
@@ -74,7 +74,7 @@ mod tests {
         let mut t = cube(Vec3::new(-1.0, 0.0, -1.0), Vec3::new(1.0, 1.0, 1.0));
         t.extend(cube(Vec3::new(-1.0, 5.0, -1.0), Vec3::new(1.0, 6.0, 1.0)));
         p.add_mesh("m", &t).unwrap();
-        let d = ColliderDesc { shape: "mesh".into(), size: vec![], offset: Vec3::ZERO };
+        let d = ColliderDesc { shape: "mesh".into(), size: vec![], offset: Vec3::ZERO, ..Default::default() };
         p.fixed(2, &d, "m", Vec3::ZERO, Quat::IDENTITY, Vec3::ONE).unwrap();
         p.step(0.016, |_, _, _| {});
         let mut c = p.column(Vec2::new(0.3, 0.2), -5.0, 9.0);

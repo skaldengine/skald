@@ -33,7 +33,7 @@ impl Others {
         let mut most = 0f32;
         for e in chars.iter().map(|i| &entities[*i]) {
             let c = e.char.as_ref().unwrap();
-            if !(c.solid && e.visible && c.mount.is_none()) {
+            if !(e.stands() && c.mount.is_none()) {
                 continue;
             }
             let (radius, half) = (c.desc.radius * e.scale.x, long::reach(e, c));

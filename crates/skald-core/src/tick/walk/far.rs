@@ -55,6 +55,7 @@ impl Sight {
             || c.frozen
             || c.travel.is_some()
             || c.pair != 0
+            || c.doll.is_some()
             || c.anim.bound();
         let every = match away {
             _ if busy => 1,

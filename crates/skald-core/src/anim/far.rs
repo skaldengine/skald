@@ -54,6 +54,7 @@ impl Animator {
             return Some(f.wait);
         }
         let k = f.count as f32 / every as f32;
+        self.past.clone_from(&self.global);
         self.between(k, s);
         None
     }

@@ -1,7 +1,7 @@
 //! Figuren aus ihren Dateien laden: Animationen, Skelett, aufgenommene Bewegungen, Gesicht.
 use super::{CharDesc, World};
 use crate::{
-    anim::{Clip, ClipSet, Rig, motion::Moves, parse_beast},
+    anim::{Clip, ClipSet, DollPlan, Rig, motion::Moves, parse_beast},
     assets::Assets,
     face::{Controls, FaceDesc, FaceKind},
 };
@@ -15,6 +15,8 @@ pub(super) struct Kind {
     pub desc: Arc<CharDesc>,
     pub clips: Arc<ClipSet>,
     pub rig: Arc<Rig>,
+    /// Bauplan zum Umfallen
+    pub doll: Arc<DollPlan>,
     pub moves: Option<Arc<Moves>>,
     pub face: Option<Arc<FaceKind>>,
 }
@@ -82,10 +84,12 @@ impl World {
         if let Some(n) = d.cloth.keys().find(|n| !sheets.contains(n)) {
             bail!("{f}: there are no bones {n}_0_0, {n}_0_1 … for [cloth.{n}]. Available: {sheets:?}");
         }
+        let girth = a.girth(&d.model, &rig)?;
+        let doll = Arc::new(DollPlan::new(&rig, &d.ragdoll, &girth).with_context(|| f.clone())?);
         let moves = d.moves.as_ref().map(|m| Moves::load(a, m, &clips).with_context(|| f.clone())).transpose()?;
         ensure!(moves.is_none() || rig.free.is_none(), "{f}: moves needs a human skeleton");
         let (face, moves) = (d.face(a, m)?, moves.map(Arc::new));
-        let kind = Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig), moves, face };
+        let kind = Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig), moves, face, doll };
         self.chars.insert(n.into(), kind);
         Ok(())
     }
