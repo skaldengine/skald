@@ -121,7 +121,7 @@ pub(super) fn device(instance: &ash::Instance, card: &Card, extras: &Extras, win
     let family =
         |f, n: u32| vk::DeviceQueueCreateInfo::default().queue_family_index(f).queue_priorities(&prio[..n as usize]);
     let mut queues = vec![family(card.family, 1)];
-    queues.extend(card.side.filter(|_| extras.has(Extra::AsyncCompute)).map(|s| family(s.family, s.queues)));
+    queues.extend(card.side.filter(|_| extras.side()).map(|s| family(s.family, s.queues)));
     let mut ci = vk::DeviceCreateInfo::default()
         .queue_create_infos(&queues)
         .enabled_extension_names(&exts)

@@ -17,6 +17,7 @@ pub enum Extra {
     OpacityMicromap,
     PositionFetch,
     AsyncCompute,
+    AsyncLoading,
 }
 use Extra::*;
 use Usual::*;
@@ -55,7 +56,7 @@ const fn row(
     ExtraInfo { id, name, needs, used, otherwise, state }
 }
 /// Reihenfolge wie in [`Extra`]
-pub const EXTRAS: [ExtraInfo; 6] = [
+pub const EXTRAS: [ExtraInfo; 7] = [
     row(
         MemoryBudget,
         "memory_budget",
@@ -100,8 +101,16 @@ pub const EXTRAS: [ExtraInfo; 6] = [
         AsyncCompute,
         "async_compute",
         "a second queue family that can compute",
-        "compute passes and loading beside drawing",
-        "everything on one queue, one after the other",
+        "ray tracing structures and fog beside drawing",
+        "one pass after the other",
+        Off,
+    ),
+    row(
+        AsyncLoading,
+        "async_loading",
+        "a second queue family that can compute",
+        "copying models and textures to the card beside drawing",
+        "copying between the frames, on the same queue",
         On,
     ),
 ];
@@ -144,12 +153,15 @@ impl Extras {
             (OpacityMicromap, om.micromap != 0),
             (PositionFetch, pf.ray_tracing_position_fetch != 0),
             (AsyncCompute, card.side.is_some()),
+            (AsyncLoading, card.side.is_some()),
         ] {
             let x = &EXTRAS[id as usize];
             let named = |l: &[String]| l.iter().any(|n| n == x.name);
+            let wanted = x.state != Off || named(&with);
             e.can[id as usize] = yes;
-            e.has[id as usize] = yes && (x.state != Off || named(&with)) && !named(&without);
-            e.on[id as usize].store(e.has[id as usize], Relaxed);
+            // Nebenher rechnen kostet nichts, solange es niemand tut. Es bleibt also im laufenden Spiel schaltbar
+            e.has[id as usize] = yes && (wanted || id == AsyncCompute) && !named(&without);
+            e.on[id as usize].store(e.has[id as usize] && wanted, Relaxed);
         }
         e
     }
@@ -164,6 +176,10 @@ impl Extras {
     /// Jetzt benutzen?
     pub fn on(&self, x: Extra) -> bool {
         self.on[x as usize].load(Relaxed)
+    }
+    /// Wird die zweite Warteschlange gebraucht?
+    pub(super) fn side(&self) -> bool {
+        self.has(AsyncCompute) || self.has(AsyncLoading)
     }
     /// Ein- oder ausschalten. Was die Karte nicht hat, bleibt aus.
     pub fn switch(&self, x: Extra, on: bool) {
