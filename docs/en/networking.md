@@ -243,7 +243,7 @@ If the program of the host ends, the game ends for the others with the event `cl
 
 | | |
 |---|---|
-| `skald host` | Server without graphics: no pictures, no sound, no cloth, and `draw` is not called. `--scene`, `--port`, `--players`, `--name`, `--password`, `--tokens`, `--directory`, `--local` (only this computer) |
+| `skald host` | Server without graphics: no pictures, no sound, no cloth, and `draw` is not called. `--scene`, `--port`, `--players`, `--name`, `--password`, `--tokens`, `--directory`, `--keep`, `--local` (only this computer) |
 | `skald play --join <address>`, `--host` | Also with `skald dev`. `--name` sets the name of the player |
 | `skald directory` | The list of open games |
 | `skald net sim` | Server and clients in one process over a simulated line, faster than real time: `--players`, `--loss` (%), `--delay` (ms there and back), `--jitter` (ms), `--reorder` (%), `--duplicate` (%), `--limit` (kB/s), `--bot`, `--seconds`, `--scene` |
@@ -253,7 +253,9 @@ If the program of the host ends, the game ends for the others with the event `cl
 
 `skald host` prints one line of JSON per event and reads commands from its input: `stats`, `quit`, and anything else is run as Luau, for example `net.kick(net.players[2])`.
 
-A finished game from `skald build` knows `--join <address>`, `--host`, `--server` (no window), `--scene`, `--name`, `--password`, `--port` and `--local`.
+A server forgets its [`store`](scripting.md#store) when it ends. With `--keep standings.json` it reads it from this file at the start and writes it there within a second of every change. Give every server a file of its own.
+
+A finished game from `skald build` knows `--join <address>`, `--host`, `--server` (no window), `--scene`, `--name`, `--password`, `--port`, `--keep` and `--local`.
 
 In the dev mode a changed file starts the scene again for everybody, the connections stay. Changes in `net.toml` only count after `net.leave()` and `skald restart`. `skald rewind` works only without a connection.
 

@@ -35,7 +35,7 @@ pub fn run() -> Result<()> {
     let game = boot::finished().map(|m| m.game.clone()).unwrap_or_default();
     if l.server {
         console();
-        return net::host(&root, &game, &net::HostOpts::of(l.link, l.scene));
+        return net::host(&root, &game, &net::HostOpts::of(l.link, l.scene, l.keep));
     }
     window::run(window::Opts {
         save: Some(window::save_path(&root, &game, false)),
