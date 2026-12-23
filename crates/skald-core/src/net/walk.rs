@@ -6,7 +6,7 @@ use crate::{
     scene::Rng,
     world::{AudioCmd, MOST, Thrown, World},
 };
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use skald_net::share::{Press, Value};
 
 /// Ein Aufruf von `net.move`
@@ -26,7 +26,7 @@ pub enum Todo {
 /// Wie es vor einer Berichtigung war
 pub struct Settled {
     /// Von hier gleitet das Bild zur neuen Lage
-    pub from: Option<Vec3>,
+    pub from: Option<(Vec3, Quat)>,
     pub own: Vec<Value>,
 }
 /// Was ein Schritt an Klang und Funken auslöste, zählt beim zweiten Mal nicht
@@ -122,6 +122,9 @@ impl Net {
         if let Some(c) = figure.and_then(|e| w.get_mut(e)).and_then(|e| e.char.as_mut()) {
             c.slip *= ease;
         }
+        if let Some(v) = figure.and_then(|e| w.car_mut(e)) {
+            v.ease(ease);
+        }
         if let (Some((all, was)), Some(ent)) = (settled, figure) {
             if let (Some(p), Some(b)) = (&mut self.players[me], self.role.follow().and_then(|f| f.own.base)) {
                 p.now = b;
@@ -181,10 +184,13 @@ impl Net {
                     self.speak(w);
                     let Some(ent) = self.me.and_then(|k| self.players[k].as_ref()?.figure) else { continue };
                     if let (Some(e), Some(from)) = (w.get_mut(ent), was.from) {
-                        let d = from - e.pos;
+                        let d = from.0 - e.pos;
                         if let Some(c) = &mut e.char {
                             c.slip = if d.length() < 3.0 { d } else { Vec3::ZERO };
                         }
+                    }
+                    if let (Some(v), Some(from)) = (w.car_mut(ent), was.from) {
+                        v.glide(from);
                     }
                     let own = self.stage.live.get(&ent).map_or(&[][..], |l| &l.own);
                     let new = was.own.into_iter().zip(own).enumerate().filter(|(_, (a, b))| a != *b);
@@ -212,10 +218,28 @@ impl Net {
             h.end(w);
         }
     }
+    /// Ein Auto fährt je Eingabe, sobald das Skript für jede sagt, wohin: beim Server das eines Gastes, beim Gast das
+    /// eigene. Wer selbst der Server ist, fährt wie immer mit allen anderen
+    fn drive_car(&self, j: Job, w: &mut World) {
+        if self.leads() {
+            let robot = w.car(j.ent).is_none_or(|v| v.driver.is_some());
+            if !self.moves || self.me == Some(j.player) || robot {
+                return;
+            }
+            w.car_ahead(j.ent, false);
+        }
+        // Lose Teile stehen beim Gast fest, beim Server weichen sie aus
+        let loose = |id: u32| self.stage.live.get(&id).is_some_and(|l| l.mass > 0.0);
+        w.drive_car(j.ent, j.dt, j.again, &loose);
+    }
     /// Das Skript hat gesagt, wohin. Jetzt geht die Figur
     pub fn moved(&mut self, j: Job, w: &mut World) {
         self.moving = None;
-        w.drive(j.ent, j.dt);
+        if w.car(j.ent).is_some() {
+            self.drive_car(j, w);
+        } else {
+            w.drive(j.ent, j.dt);
+        }
         if let Role::Follow(f) = &mut self.role
             && f.own.ent == Some(j.ent)
         {

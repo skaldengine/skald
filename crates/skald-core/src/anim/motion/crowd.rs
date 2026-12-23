@@ -92,7 +92,7 @@ impl Animator {
         let b = m.base.as_ref().filter(|b| !b.resting() && b.alone())?;
         let bare = self.layers.is_empty() && m.overlays.is_empty() && !i.airborne && i.hold.is_none();
         let calm = self.hurt.length_squared() < 1e-4 && self.aims.length_squared() < 1.0 && i.afloat <= 0.0;
-        if !bare || !calm || ground(i.pos.x, i.pos.z).1.y < 0.985 {
+        if !bare || !calm || !self.life.calm() || ground(i.pos.x, i.pos.z).1.y < 0.985 {
             return None;
         }
         let p = b.playing()?;

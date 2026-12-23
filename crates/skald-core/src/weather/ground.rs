@@ -40,9 +40,9 @@ impl Weather {
     pub(super) fn shelter(&mut self, w: &mut World, d: &WeatherDesc, dt: f32) {
         let up = -self.rain_dir();
         let free = |w: &World, p: Vec3| w.phys.ray(p, up, REACH, None).is_none();
-        let falls = self.now.rain + self.now.hail * 0.4;
         for k in 0..w.panes.count().min(MOST) {
             let (cam, cut) = if k == 0 { (w.cam, w.cut) } else { w.panes.more[k - 1] };
+            let n = self.of(k).now;
             let above = &mut self.above[k];
             if (self.tick + k as u32) % 6 == 1 {
                 let o = free(w, cam.pos) as u8 as f32;
@@ -50,10 +50,11 @@ impl Weather {
                 *above = if cut || self.tick == 1 { o } else { *above + (o - *above) * 0.35 };
             }
             let into = (cam.target - cam.pos).normalize_or_zero().dot(up) * 0.5 + 0.55;
-            let drops = (falls * into.clamp(0.15, 1.0) + self.now.snow * 0.12) * *above;
+            let drops = ((n.rain + n.hail * 0.4) * into.clamp(0.15, 1.0) + n.snow * 0.12) * *above;
             near(&mut self.lens[k], drops.min(1.0), dt, [0.7, 0.22]);
         }
         self.open = self.above[0];
+        let falls = self.now.rain + self.now.hail * 0.4;
         let mut from = 0;
         while let Some(k) = w.entities.next(from, CHAR) {
             from = k + 1;

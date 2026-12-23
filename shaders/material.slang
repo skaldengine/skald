@@ -142,7 +142,7 @@ GOut shade(VOut v) {
     weathered(w, v);
     if (RICH) {
         paint_done(w, v);
-        fabric_done(w);
+        fabric_done(w, v);
     }
     // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(w.s.n, w.view);

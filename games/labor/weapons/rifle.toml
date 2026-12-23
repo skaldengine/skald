@@ -19,12 +19,16 @@ speed = 0.94
 hip = 4.5
 aim = 0.02
 move = 3
+run = 3
+land = 4
 crouch = 0.6
 shot = 0
 [recoil]
 pattern = [[0.15, 2.6]]
 random = 0.3
+rise = 0.05
 back = 6
+shake = 0.14
 [reload]
 secs = 2.6
 empty = 3.1
@@ -36,6 +40,8 @@ scope = true
 [flash]
 size = 1.5
 smoke = 1.6
+# The case comes out when the hand pulls the bolt back
+shell_at = 0.64
 [hold]
 model = "pvp_gewehr"
 grip = [0, 0.008, 0.024]
@@ -77,6 +83,10 @@ cycle = [
 [sound]
 fire = "pvp_gewehr"
 far = "pvp_fern"
+blend = [50, 90]
+glance = "pvp_querschlaeger"
+pass = "pvp_zischen"
+shell = "pvp_huelse"
 empty = "pvp_leer"
 equip = "pvp_leder"
 cues = [[0.13, "pvp_riegel_auf"], [0.50, "pvp_ladestreifen"], [0.76, "pvp_riegel_zu"]]

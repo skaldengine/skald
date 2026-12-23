@@ -215,9 +215,7 @@ impl Net {
         let me = self.me?;
         let figure = self.players.get(me)?.as_ref()?.figure;
         let f = self.role.follow()?;
-        if figure.is_none() {
-            f.own.ent = None;
-        }
+        f.own.turn_to(w, figure);
         let mine = f.pin.as_mut()?.1.take()?;
         let mut r = Reader::new(&mine);
         let n = r.get(32).ok()?;
@@ -226,10 +224,16 @@ impl Net {
             while f.own.open.front().is_some_and(|o| o.n <= n) {
                 f.own.open.pop_front();
             }
+            // Beim Server fährt es gerade niemand nach Eingaben
+            f.own.turn_to(w, None);
             return None;
         }
         let ent = figure?;
         let pin = Pin::read(&mut r, &self.stage, ent).ok()?;
+        // Ohne `net.move` weiß hier niemand, wohin es lenkt: Dann zeigt es, was der Server sagt
+        if pin.is_car() && !self.moves {
+            return None;
+        }
         f.own.settle(w, &mut self.stage, ent, n, &pin)
     }
     /// Eingaben und Nachrichten verschicken

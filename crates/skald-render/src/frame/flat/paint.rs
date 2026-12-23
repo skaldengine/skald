@@ -3,7 +3,7 @@ use super::{Ctx, NONE, targets::SCENE};
 use crate::{
     Brush, LayerGpu, PoolGpu, Run, SpriteGpu,
     frame::pipes::{F16, overlay},
-    own::{ShaderFile, Shelf},
+    own::{Shelf, is_effect},
 };
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
@@ -77,23 +77,22 @@ impl Paint {
             own: HashMap::new(),
         }
     }
-    /// Eigene Shader des Spiels anmelden. Übersetzt wird jeder nur einmal
-    pub fn effects(&mut self, pl: &mut Pipelines, files: &[ShaderFile]) -> Result<()> {
+    /// Eigene Shader des Spiels anmelden, die `pl` schon kennt. Übersetzt wird jeder nur einmal
+    pub fn effects(&mut self, pl: &mut Pipelines) -> Result<()> {
         let mut new = false;
-        for f in files {
-            let n = &f.name;
-            if !self.own.contains_key(n) {
-                // Es sind wenige, und sie gelten, solange das Programm läuft
-                let file: &'static str = Box::leak(Shelf::file(n).into_boxed_str());
-                let text = pl.text(file)?;
-                if !text.contains("void effect(") {
-                    // Gehört zu einem anderen, der ihn einbindet
-                    continue;
-                }
-                let behind = text.contains("behind(");
-                self.own.insert(n.clone(), (pl.add(overlay("flat effect", file, ["vs", "fs"], SCENE)), behind));
-                new = true;
+        let names: Vec<String> = pl.own().files.keys().filter_map(|f| Some(f.strip_suffix(".slang")?.into())).collect();
+        for n in names.into_iter().filter(|n| !self.own.contains_key(n)).collect::<Vec<_>>() {
+            let file = Shelf::file(&n);
+            let text = pl.text(&file)?;
+            if !is_effect(&text) {
+                // Gehört zu einem anderen, der ihn einbindet
+                continue;
             }
+            let behind = text.contains("behind(");
+            // Es sind wenige, und sie gelten, solange das Programm läuft
+            let file: &'static str = Box::leak(file.into_boxed_str());
+            self.own.insert(n, (pl.add(overlay("flat effect", file, ["vs", "fs"], SCENE)), behind));
+            new = true;
         }
         if new { pl.refresh().map(drop).context("effect of a sprite") } else { Ok(()) }
     }

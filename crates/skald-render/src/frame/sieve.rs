@@ -46,6 +46,8 @@ pub const Q_PAGES: u64 = 25;
 pub const Q_BLOCKS: u64 = 26;
 pub const Q_LATE_SEEDS: u64 = 27;
 const Q_ROWS: u64 = 28;
+pub const Q_LATE_BLOCKS: u64 = 29;
+pub const Q_BLOCKS_AGAIN: u64 = 30;
 const Q_TRIS: u64 = 31;
 pub const Q_DICE: u64 = 32;
 pub const Q_PATCH: u64 = 34;
@@ -127,7 +129,9 @@ impl Sieve {
         for k in 0..16 {
             load = load.max(part(q(Q_NODES + k), NODES));
         }
-        load = load.max(0.0).max(part(q(Q_LATE_SEEDS), LATE)).max(part(q(Q_BLOCKS), NODES));
+        // Alle Blöcke teilen sich eine Liste
+        let blocks = q(Q_BLOCKS) + q(Q_LATE_BLOCKS) + q(Q_BLOCKS_AGAIN);
+        load = load.max(part(q(Q_LATE_SEEDS), LATE)).max(part(blocks, NODES));
         load = load.max(part(q(Q_LATE_NODES).max(q(Q_LATE_THINGS)), NODES));
         load = load.max(part(q(Q_DICE) + q(Q_DICE + 1), DICE)).max(part(q(Q_PATCH) + q(Q_PATCH + 1), PATCHES));
         Counts { clusters: solid + cut, tris: q(Q_TRIS), load, copies: q(Q_ROWS), leaving: q(Q_LEAVING) }
