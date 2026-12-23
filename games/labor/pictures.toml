@@ -391,3 +391,9 @@ scene = "himmel_flug"
 at = 3
 eval = "world.sky.time=19.3 store.second=105"
 limit = 6
+
+# Painted figures in a 3D world
+[[picture]]
+name = "flach_welt"
+scene = "flach_welt"
+at = 2

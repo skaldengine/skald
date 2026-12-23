@@ -1,4 +1,5 @@
 //! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen. Jeder Schritt hat seine eigene Datei.
+mod cards;
 mod composite;
 mod contact;
 mod data;
@@ -58,6 +59,7 @@ pub struct Passes {
     sky: sky::Sky,
     fog: fog::Fog,
     composite: composite::Composite,
+    cards: cards::Cards,
     pub contact: contact::Contact,
     particles: particles::Particles,
     motes: motes::Motes,
@@ -97,6 +99,7 @@ impl Passes {
             tracks: tracks::Tracks::new(gpu, pl)?,
             upscale: upscale::Upscale::new(pl, gpu),
             post: post::Post::new(gpu, pl)?,
+            cards: cards::Cards::new(pl),
             water: water::Water::new(pl),
             framegen: framegen::FrameGen::new(pl),
             weather: weather::Weather::new(pl),
@@ -221,6 +224,7 @@ impl Renderer {
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.weather.stars(cmd, &x);
+        p.cards.record(cmd, &x, &p.fog, self.n)?;
         p.water.record(cmd, &x, &p.fog);
         p.particles.record(cmd, &x, &p.water, &p.weather);
         p.motes.record(cmd, &x, &p.fog);

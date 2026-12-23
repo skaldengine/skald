@@ -143,6 +143,7 @@ impl World {
             input: Input::default(),
             last_down: 0,
             desk: a.desk.clone(),
+            shelf: a.shelf.clone(),
             heard: None,
             story: Default::default(),
             texts: a.texts.clone(),

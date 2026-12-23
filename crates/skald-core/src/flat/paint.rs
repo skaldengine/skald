@@ -9,7 +9,7 @@ use skald_render::*;
 use skald_scene::flat2d::Blend;
 
 /// Farbe von 0 bis 1 mit Deckkraft in einer Zahl
-fn packed(c: [f32; 4]) -> u32 {
+pub(super) fn packed(c: [f32; 4]) -> u32 {
     c.iter().rev().fold(0, |n, v| n << 8 | (v.clamp(0.0, 1.0) * 255.0).round() as u32)
 }
 /// Lage eines Bildes in der Welt: Fußpunkt und zwei Richtungen je Meter
@@ -100,7 +100,7 @@ pub(super) fn paint(e: &mut Easel, t: &Entity, s: &Sprite) {
     }
 }
 /// Ein Bild am Stück, oder neun Teile, von denen die Ecken ihre Größe behalten
-fn parts(s: &Sprite, c: [f32; 4], shift: [f32; 2], texels: f32) -> Vec<Part> {
+pub(super) fn parts(s: &Sprite, c: [f32; 4], shift: [f32; 2], texels: f32) -> Vec<Part> {
     let (sheet, d) = (&s.drawn.sheet, &s.desc);
     let own = sheet.size.map(|v| v / texels);
     let size = d.size.unwrap_or(own);
