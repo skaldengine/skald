@@ -40,7 +40,7 @@ local function hurt(from)
     state = "dead"
     go(function()
         tween(0.6, function(k) who.dissolve = k end)
-        tween(0.5, function(k) world.fade = k end)
+        tween(0.5, function(k) world.fade = 1 - k end)
         world:load("start")
     end)
 end
@@ -140,8 +140,8 @@ function start()
         if s.king then king = s end
     end
     audio:loop("wind", "wind", 0.15)
-    world.fade = 1
-    go(function() tween(1, function(k) world.fade = 1 - k end) end)
+    world.fade = 0
+    go(function() tween(1, function(k) world.fade = k end) end)
 end
 
 function tick(dt)

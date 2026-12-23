@@ -26,12 +26,12 @@ def block(s, pts, seed, tone=1.0, bulge=9):
     return d
 
 
-def cushion(s, d, seed, thick=9):
+def cushion(s, d, seed, thick=9, where=True):
     """Moos auf allem, was nach oben zeigt. `d`: die Form darunter"""
     up = np.gradient(d, axis=0) * s.ss
     long = thick * (0.4 + 1.1 * noise(s.x / 13, s.y * 0 + seed, 0, seed))
     m = np.maximum(-d - long, d - 2.5)
-    s.lay(np.where((up < -0.45) & (d > -thick * 2), m, 9.0), MOSS, 4, 5, dry=0.25, seed=seed, soft=0.8)
+    s.lay(np.where((up < -0.45) & (d > -thick * 2) & where, m, 9.0), MOSS, 4, 5, dry=0.25, seed=seed, soft=0.8)
 
 
 def gate(w=336, h=416):
@@ -147,6 +147,7 @@ def trunk(w=256, h=560, seed=6):
     s = Sheet(w, h, 2)
     x, y, m = s.x, s.y, w / 2
     d = stroke(x, y, [(m - 6, h + 20), (m + 12, h * 0.62), (m - 14, h * 0.28), (m + 6, -30)], [66, 44, 40, 38, 42])
+    stem = d
     for k, far, z in ((-1, 118, 0), (1, 112, 6), (-0.4, 70, 12), (0.5, 78, 12)):
         d = np.minimum(
             d, stroke(x, y, [(m + k * 20, h - 110), (m + k * 52, h - 40), (m + k * far, h + z)], [26, 20, 7])
@@ -162,7 +163,8 @@ def trunk(w=256, h=560, seed=6):
     s.lay(hole, "0a0a18", 4, -10, dry=0, soft=1.5)
     for k in (-1, 1):
         s.lay(oval(x, y, m + 4 + k * 5, h * 0.47 - 2, 2.2, 3.4), "fff0a0", 1, -8, glow=1.2, dry=0)
-    cushion(s, d + np.maximum(h * 0.8 - y, 0) * 0.5, seed, 13)
+    # Moos nur auf den Wurzeln, in Flecken
+    cushion(s, d, seed, 11, (stem > -3) & (fbm(x / 26, y / 26, 2, 0, 4) > 0.42))
     return s.out(0.6)
 
 

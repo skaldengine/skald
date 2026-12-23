@@ -3,6 +3,7 @@ use super::thumbs::SIZE;
 use anyhow::{Context, Result, ensure};
 use egui::{Color32, ColorImage};
 use image::imageops::FilterType;
+use skald_core::scene::flat2d::Sheet;
 use std::path::Path;
 
 fn from(i: &image::RgbaImage) -> ColorImage {
@@ -11,6 +12,23 @@ fn from(i: &image::RgbaImage) -> ColorImage {
 pub fn texture(p: &Path) -> Result<ColorImage> {
     // `thumbnail` mittelt über ganze Kästchen: schnell auch bei 4096 Punkten Kante
     Ok(from(&image::open(p)?.thumbnail(SIZE, SIZE).to_rgba8()))
+}
+/// Das erste Bild eines Prefabs für 2D. `None`: Es ist aus Modellen, das zeichnet das Studio
+pub fn prefab(p: &Path) -> Option<Result<ColorImage>> {
+    let t: toml::Table = std::fs::read_to_string(p).ok()?.parse().ok()?;
+    let name = t.get("entity")?.as_array()?.iter().find_map(|e| {
+        let s = e.get("sprite")?;
+        s.as_str().or_else(|| s.get("image")?.as_str()).map(str::to_owned)
+    })?;
+    let root = p.parent()?.parent()?.to_owned();
+    Some((|| {
+        let s = Sheet::load(&name, |n| root.join(n).is_file(), |n| Ok(std::fs::read(root.join(n))?))?;
+        let [x, y, w, h] = *s.atlas.cells.first().context("no picture")?;
+        let c = &s.atlas.color;
+        let all = image::RgbaImage::from_raw(c.w, c.h, c.px.clone()).context("broken picture")?;
+        let cut = image::imageops::crop_imm(&all, x, y, w, h).to_image();
+        Ok(from(&image::DynamicImage::from(cut).thumbnail(SIZE, SIZE).to_rgba8()))
+    })())
 }
 /// Der Ausschnitt um den Horizont, belichtet auf die mittlere Helligkeit
 pub fn sky(p: &Path) -> Result<ColorImage> {

@@ -165,6 +165,8 @@ L lamp_fs(V v) {
         float hard = T2[pc.f->mask].SampleLevel(S_LINEAR, flat_uv(pc.f, v.at), 0).x;
         // In Festem versickert das Licht, statt an der Kante aufzuhören
         float sunk = exp(-into / max(pc.f->soak, 1e-3) * 2.5);
+        // Kein Rand davor, aber im Festen: Der Rand liegt weit draußen
+        if (sun) sunk *= smoothstep(-.3, -.05, along - seen(v.id * RAYS, u));
         open = lerp(open, sunk, hard);
     }
     float3 c = g.color * power * open;

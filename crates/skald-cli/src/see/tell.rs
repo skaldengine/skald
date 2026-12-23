@@ -133,7 +133,7 @@ pub fn whole(v: &mut Value) {
 /// Sonnenlicht in einem Wort. Ohne Sonne bleibt das Feld leer.
 fn lit(sun: f32, w: &World) -> Value {
     match sun {
-        _ if w.scene.env.sun_strength <= 0.0 => Value::Null,
+        _ if w.is_flat() || w.scene.env.sun_strength <= 0.0 => Value::Null,
         s if s > 0.7 => "full".into(),
         s if s > 0.15 => "partly".into(),
         _ => "shade".into(),

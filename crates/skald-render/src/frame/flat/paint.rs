@@ -1,5 +1,5 @@
 //! Alle Bilder von hinten nach vorn. Eine Liste, ein Zug, solange sich die Art zu mischen nicht ändert.
-use super::{Ctx, NONE};
+use super::{Ctx, NONE, targets::SCENE};
 use crate::{
     Brush, PoolGpu, Run, SpriteGpu,
     frame::pipes::{F16, overlay},
@@ -47,18 +47,18 @@ pub struct Paint {
 impl Paint {
     pub fn new(pl: &mut Pipelines) -> Self {
         let (file, pool) = ("flat_paint.slang", "flat_pool.slang");
-        let mut multiply = overlay("flat multiply", file, ["vs", "multiply_fs"], F16);
+        let mut multiply = overlay("flat multiply", file, ["vs", "multiply_fs"], SCENE);
         if let Kind::Graphics { blend, .. } = &mut multiply.kind {
             *blend = Blend::Multiply;
         }
         Self {
-            back: pl.add(overlay("flat back", file, ["back_vs", "back_fs"], F16)),
-            plain: pl.add(overlay("flat sprites", file, ["vs", "fs"], F16)),
+            back: pl.add(overlay("flat back", file, ["back_vs", "back_fs"], SCENE)),
+            plain: pl.add(overlay("flat sprites", file, ["vs", "fs"], SCENE)),
             multiply: pl.add(multiply),
             emit: pl.add(overlay("flat emit", file, ["vs", "emit_fs"], F16)),
-            pool: pl.add(overlay("flat pool", pool, ["vs", "fs"], F16)),
+            pool: pl.add(overlay("flat pool", pool, ["vs", "fs"], SCENE)),
             pool_emit: pl.add(overlay("flat pool light", pool, ["vs", "emit_fs"], F16)),
-            air: pl.add(overlay("flat air", "flat_air.slang", ["vs", "fs"], F16)),
+            air: pl.add(overlay("flat air", "flat_air.slang", ["vs", "fs"], SCENE)),
             own: HashMap::new(),
         }
     }
@@ -75,14 +75,14 @@ impl Paint {
                     continue;
                 }
                 let behind = text.contains("behind(");
-                self.own.insert(n.clone(), (pl.add(overlay("flat effect", file, ["vs", "fs"], F16)), behind));
+                self.own.insert(n.clone(), (pl.add(overlay("flat effect", file, ["vs", "fs"], SCENE)), behind));
                 new = true;
             }
         }
         if new { pl.refresh().map(drop).context("effect of a sprite") } else { Ok(()) }
     }
     /// Liste aller Bilder mit ihren Nummern auf der Karte
-    pub fn lists(&self, cmd: &Cmd, x: &Ctx, ids: &[[u32; 3]]) -> Lists {
+    pub(super) fn lists(&self, cmd: &Cmd, x: &Ctx, ids: &[[u32; 3]]) -> Lists {
         let link = |s: &SpriteGpu| {
             let [color, normal, glow] = ids.get(s.color as usize).copied().unwrap_or([0, NONE, NONE]);
             SpriteGpu { color, normal, glow, ..*s }
@@ -98,7 +98,7 @@ impl Paint {
         PaintPush { f: x.f, sprites, layers: l.layers, values: l.values, behind, pad: 0 }
     }
     /// Nur was leuchtet oder Licht weitergibt
-    pub fn emit(&self, c: &Cmd, x: &Ctx, l: &Lists) {
+    pub(super) fn emit(&self, c: &Cmd, x: &Ctx, l: &Lists) {
         for r in &x.w.runs {
             if let Brush::Pool(i) = r.brush {
                 if x.w.pools[i as usize].gpu.glow > 0.0 {
@@ -130,10 +130,10 @@ impl Paint {
             _ => false,
         }
     }
-    pub fn needs_behind(&self, x: &Ctx) -> bool {
+    pub(super) fn needs_behind(&self, x: &Ctx) -> bool {
         x.w.runs.iter().any(|r| self.looks_behind(x, r.brush))
     }
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, l: &Lists) {
+    pub(super) fn record(&self, cmd: &mut Cmd, x: &Ctx, l: &Lists) {
         let runs = &x.w.runs;
         let mut from = 0;
         while from == 0 || from < runs.len() {
@@ -176,7 +176,7 @@ impl Paint {
                     Brush::Air(i) => {
                         let what = c.data(&[x.w.airs[i as usize]]);
                         c.bind(x.pl.get(self.air), &OnePush { f: x.f, what });
-                        c.draw(3, 1);
+                        c.draw(6, 1);
                         continue;
                     }
                 };

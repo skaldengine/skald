@@ -9,7 +9,7 @@ back = [[0.010, 0.035, 0.075], [0.020, 0.095, 0.130], [0.060, 0.230, 0.240], [0.
 ambient = [0.20, 0.32, 0.42]
 haze = [0.075, 0.300, 0.300]
 air = 0.10
-soak = 0.7
+soak = 2.0
 [canvas.follow]
 who = "hero"
 offset = [0, 1.6]
@@ -37,18 +37,18 @@ parallax = 0.04
 lit = 0
 [[layer]]
 name = "far"
-parallax = 0.22
+parallax = [0.22, 0.06]     # sideways and up: little up, so that its lower edge stays out of view
 lit = 0
 haze = 0.62
 [[layer]]
 name = "mid"
-parallax = 0.42
-lit = 0.05
+parallax = [0.42, 0.10]
+lit = 0
 haze = 0.34
 [[layer]]
 name = "near"
-parallax = 0.66
-lit = 0.15
+parallax = [0.66, 0.14]
+lit = 0
 haze = 0.12
 [[layer]]
 name = "main"
@@ -71,7 +71,8 @@ order = 9
 kind = "spores"
 layer = "main"
 color = [0.55, 1.0, 0.75]
-amount = 0.30
+amount = 0.16
+size = 0.7
 wind = [0.12, 0.05]
 [[air]]
 kind = "leaves"

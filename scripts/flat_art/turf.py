@@ -34,7 +34,7 @@ def earth(x, y, d, up, seed=0):
     """Farbe und Höhe: am Rand Steine im Lehm, innen Ruhe"""
     near, gap, ident = cells(x / 24, y / 24, 4, seed)
     clay = fbm(x / 12, y / 12, 4, 8, seed + 1)
-    fade = smooth(46, 10, d)
+    fade = smooth(47, 16, d)
     stone = (ident > 0.45) * smooth(0.05, 0.22, gap)
     light = 0.30 + (clay - 0.5) * 0.5 + stone * (0.16 + 0.25 * (0.4 - near))
     light += smooth(9, 1, d) * 0.12
@@ -95,9 +95,10 @@ def inside(n=4, seed=0):
     border = np.minimum(np.minimum(x, size - x), np.minimum(y, size - y))
     k = smooth(4, 40, border)
     v = DARK + k * (
-        (ident > 0.6) * smooth(0.02, 0.2, gap) * 0.10 + (fbm(x / 24, y / 24, 3, size // 24, seed) - 0.5) * 0.10
+        (ident > 0.5) * smooth(0.02, 0.2, gap) * (0.10 + 0.22 * (0.45 - near) + 0.12 * ident)
+        + (fbm(x / 24, y / 24, 4, size // 24, seed) - 0.5) * 0.24
     )
-    e = smooth(0.0, 0.4, gap) * (ident > 0.6) * 5 * k
+    e = smooth(0.0, 0.4, gap) * (ident > 0.5) * 9 * k
     return np.dstack([blend(EARTH, v), np.ones(x.shape)]), np.dstack([normals(e, 0.5), np.ones(x.shape)])
 
 

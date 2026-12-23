@@ -1,16 +1,24 @@
 # What stands around. Columns: x y roll scale
 [[place]]
 sprite = { image = "moon", layer = "sky", blend = "add" }
-rows = "7.5 12.2"
+rows = '''
+7.5   12.2
+'''
 [[place]]
 sprite = { image = "far", layer = "far", size = [200, 18.5], repeat = true }
-rows = "30 -0.5"
+rows = '''
+30    -6.5
+'''
 [[place]]
 sprite = { image = "mid", layer = "mid", size = [226, 15.3], repeat = true }
-rows = "40 -0.5"
+rows = '''
+40    -6.4
+'''
 [[place]]
 sprite = { image = "near", layer = "near", size = [244, 14.6], repeat = true, order = 1 }
-rows = "50 -0.5"
+rows = '''
+50    -5.6
+'''
 [[place]]
 sprite = { image = "front", layer = "front" }
 rows = '''

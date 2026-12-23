@@ -71,7 +71,7 @@ local function hurt()
     sparks(who.pos + v2(0, 0.6), 40, { 3, 1.6, 0.7, 1 }, 5)
     go(function()
         tween(0.35, function(k) who.dissolve = k end)
-        tween(0.25, function(k) world.fade = k end)
+        tween(0.25, function(k) world.fade = 1 - k end)
         who:teleport(safe)
         who:collider(true)
         who.dissolve = 0
@@ -79,7 +79,7 @@ local function hurt()
         trail = {}
         wait(0.1)
         state = "play"
-        tween(0.3, function(k) world.fade = 1 - k end)
+        tween(0.3, function(k) world.fade = k end)
     end)
 end
 
@@ -204,8 +204,8 @@ end
 
 function start()
     audio:loop("wind", "wind", 0.25)
-    world.fade = 1
-    go(function() tween(1.2, function(k) world.fade = 1 - k end) end)
+    world.fade = 0
+    go(function() tween(1.2, function(k) world.fade = k end) end)
 end
 
 function tick(dt)
@@ -225,7 +225,7 @@ end
 
 function draw()
     local w = ui.width
-    if world.fade < 1 then
+    if world.fade > 0 then
         local k = clamp(1 - math.abs(time.now - 2.6) / 1.6, 0, 1)
         ui:text(w / 2, 330, "TITLE", { size = 84, align = 0.5, spacing = 10, color = { 0.92, 1, 0.95, smooth(k) } })
         ui:text(w / 2, 1010, hint.text, { size = 30, align = 0.5, color = { 0.85, 1, 0.93, hint.k * 0.9 } })

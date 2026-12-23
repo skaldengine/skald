@@ -3,6 +3,9 @@ use crate::{FlatView, frame::pipes::F16};
 use anyhow::Result;
 use skald_gpu::{Gpu, Image, ImageDesc, vk};
 
+/// Halb so groß wie [`F16`]: Das fertige Bild braucht keine Deckkraft, und seine Stufen sind feiner als die von sRGB
+pub const SCENE: vk::Format = vk::Format::B10G11R11_UFLOAT_PACK32;
+
 /// Wovon die Größe der Bilder abhängt
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Want {
@@ -39,7 +42,7 @@ pub struct Targets {
 impl Targets {
     pub fn need_behind(&mut self, gpu: &Gpu) -> Result<()> {
         if self.behind.is_none() {
-            self.behind = Some(gpu.image(&ImageDesc::d2("flat behind", F16, self.size[0], self.size[1]))?);
+            self.behind = Some(gpu.image(&ImageDesc::d2("flat behind", SCENE, self.size[0], self.size[1]))?);
         }
         Ok(())
     }
@@ -93,7 +96,7 @@ impl Targets {
         Ok(Self {
             want,
             size,
-            scene: color("flat scene", size)?,
+            scene: gpu.image(&ImageDesc::d2("flat scene", SCENE, size[0], size[1]).color())?,
             behind: None,
             light: [color("flat light", small)?, color("flat light", small)?, color("flat light", small)?],
             mask: gpu.image(&r8)?,

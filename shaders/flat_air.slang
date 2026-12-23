@@ -20,8 +20,12 @@ struct Push {
 struct V { float4 pos: SV_Position; };
 [shader("vertex")]
 V vs(uint vi: SV_VertexID) {
+    float2 q = float2(vi == 1 || vi == 4 || vi == 5 ? 1 : -1, vi == 2 || vi == 3 || vi == 5 ? 1 : -1);
+    // Nur der Streifen, in dem etwas sein kann
+    if (pc.air->high > pc.air->low)
+        q.y = clamp(((q.y > 0 ? pc.air->high : pc.air->low) - pc.air->at.y) / pc.f->half_size.y, -1, 1);
     V o;
-    o.pos = float4(vi == 1 ? 3 : -1, vi == 2 ? 3 : -1, 0, 1);
+    o.pos = float4(q * float2(1, -1), 0, 1);
     return o;
 }
 
@@ -58,15 +62,20 @@ float rain(float2 p, float t) {
 }
 /// Runde Punkte in Fächern, die mit dem Wind ziehen. `cell`: Größe eines Fachs, `r`: Größe eines Punkts
 float dots(float2 p, float t, float cell, float r, float fall, float swing, float k) {
-    float2 q = (p - pc.air->wind * t * (1 + k * .15) + float2(0, fall * t)) / cell;
-    float2 c = floor(q), f = q - c;
+    float2 off = float2(0, fall * t) - pc.air->wind * t * (1 + k * .15), q = (p + off) / cell, c = floor(q);
     float4 d = dice(c, k);
     if (d.x > pc.air->amount) return 0;
-    float2 m = .25 + .5 * d.yz;
+    float s = r * (.45 + d.w * d.w);
+    // So weit darf sich der Punkt aus der Mitte entfernen, ohne am Rand des Fachs abgeschnitten zu werden
+    float2 m = .5 + (d.yz - .5) * max(1 - 2 * swing - 3.4 * s / cell, 0);
     float ph = d.w * 6.3 + t * (.6 + d.y);
     m += float2(sin(ph), cos(ph * .73)) * swing;
-    float dist = length(f - m) * cell, s = r * (.6 + .8 * d.w);
-    if (pc.f->pixel) return dist < max(s, .5 / pc.f->texels) ? 1 : 0;
+    float2 at = (c + m) * cell - off;
+    if (pc.f->pixel) {
+        at = (floor(at * pc.f->texels) + .5) / pc.f->texels;
+        return length(p - at) < max(s, .6 / pc.f->texels) ? 1 : 0;
+    }
+    float dist = length(p - at);
     return smoothstep(s * 1.6, s * .4, dist);
 }
 float leaf(float2 p, float t, float k) {
