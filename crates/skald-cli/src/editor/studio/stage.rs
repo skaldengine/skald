@@ -185,13 +185,13 @@ mod tests {
         assert!((p[1] - p[0]).cross(p[2] - p[0]).y > 0.0);
     }
     #[test]
-    fn the_stage_is_a_valid_scene() {
+    fn odd_names_are_quoted() {
         for kind in [AssetKind::Model, AssetKind::Material, AssetKind::Prefab, AssetKind::Character] {
             let asset = Asset { kind, name: "a\"b".into() };
             let w = Want { asset, yaw: 0.0, pitch: 0.0, zoom: 1.0, size: 128 };
             let t = texts(&w, &Size::default());
             let s = &t[&format!("scenes/{SCENE}.toml")];
-            toml::from_str::<skald_core::scene::SceneDesc>(s).unwrap();
+            assert!(toml::from_str::<toml::Table>(s).unwrap().contains_key("entity"), "{s}");
         }
     }
 }

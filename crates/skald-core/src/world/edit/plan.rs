@@ -15,7 +15,7 @@ pub struct Plan {
     /// Neue Stelle → alte Stelle mit demselben Inhalt
     same: Vec<Option<usize>>,
     /// Alte ohne Gegenstück, der Reihe nach
-    pub rest: Vec<usize>,
+    rest: Vec<usize>,
     /// So viele neue ohne Gegenstück gibt es
     open: usize,
 }

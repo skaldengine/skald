@@ -95,8 +95,9 @@ impl World {
     ) {
         let keys: Vec<u64> = new.iter().map(|d| hash(&bare(d))).collect();
         let mut plan = pair(std::mem::take(old), &keys);
-        self.remove_all(&plan.gone());
-        done.gone += plan.rest.len();
+        let gone = plan.gone();
+        done.gone += gone.len();
+        self.remove_all(&gone);
         for (i, d) in new.iter().enumerate() {
             let ids = match plan.take(i) {
                 Was::Same(o) => {
@@ -155,8 +156,9 @@ impl World {
         // Der Schlüssel meint nur, was die Zeilen gemeinsam haben: Einzelne Zeilen ändern sich an Ort und Stelle
         let keys: Vec<u64> = new.iter().map(|p| hash(&bare(&p.base))).collect();
         let mut plan = pair(std::mem::take(old), &keys);
-        self.remove_all(&plan.gone());
-        done.gone += plan.rest.len();
+        let gone = plan.gone();
+        done.gone += gone.len();
+        self.remove_all(&gone);
         for (i, p) in new.iter().enumerate() {
             let mut ids = match plan.take(i) {
                 Was::Same(o) => o.ids,
