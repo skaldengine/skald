@@ -19,6 +19,7 @@ end
 -- Einschalten: die letzten Sekunden behalten
 function R.start(g, o)
     o = o or {}
+    if reel then R.stop() end
     g.eyes, g_now = R, g
     reel, last, ending = nil, nil, nil
     for _, p in g.locals do
@@ -27,10 +28,11 @@ function R.start(g, o)
     if o.film ~= false then tape:keep(R.keep) end
 end
 local function close_up(p, on)
+    -- Wer inzwischen ging, hat keinen Platz mehr, sein Bild aber gibt es noch
     local e, seat = eyes(p), p.s.seat
-    if e.last and e.last.alive then seat.cam:hide(e.last, false) end
-    e.last = on
-    if on then seat.cam:hide(on, true) end
+    if e.last and e.last.alive then e.cam:hide(e.last, false) end
+    e.last, e.cam = on, seat and seat.cam
+    if on then e.cam:hide(on, true) end
 end
 local function others(g, p)
     local out = {}
@@ -89,6 +91,7 @@ local function stop()
     end
     reel = nil
 end
+R.stop = stop
 local function show_film()
     local d, ago = reel.d, tape.time
     local over = ago == nil
@@ -98,7 +101,7 @@ local function show_film()
         if i and i:pressed("use") and not d.ride then
             reel.eyes, reel.eye, reel.look = not reel.eyes, nil, nil
             for _, q in reel.who do
-                q.s.seat.cam:cut()
+                if q.s.seat then q.s.seat.cam:cut() end
             end
         end
     end
