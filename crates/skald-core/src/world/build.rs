@@ -67,9 +67,10 @@ impl World {
             w.phys.step(1.0 / 60.0, |_, _, _| {});
         }
         w.begin_water();
+        // Vor dem Netz der Wege: Es führt um ihre Häuser herum
+        w.plan_sim(a)?;
         part!("ways");
         w.plan_nav(a)?;
-        w.plan_sim(a)?;
         Ok(w)
     }
     /// Stimmungen laden, Namen prüfen und die Schärfe auf ihr Ding stellen

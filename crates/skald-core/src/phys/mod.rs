@@ -69,6 +69,13 @@ use layer::{DECK, FIXED};
 use rapier3d::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
+/// Ab hier gehören Nummern von Körpern zu keinem Ding: Häuser einer Simulation, danach die Pflanzen einer Landschaft
+pub const NOBODY: u32 = 0xA000_0000;
+/// Gehört dieser Körper einem Ding? Gelände ist 0
+pub fn is_thing(body: u32) -> bool {
+    body != 0 && body < NOBODY
+}
+
 type V = rapier3d::math::Vector;
 #[inline]
 fn v(a: Vec3) -> V {
