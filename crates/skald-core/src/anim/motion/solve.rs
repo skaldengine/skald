@@ -13,7 +13,7 @@ use super::{
     source::{Drive, Limb, SoleState},
 };
 use glam::{Quat, Vec3};
-use skald_asset::motion::{BonePose, Human as H, Spot};
+use skald_asset::motion::{Human as H, Spot};
 
 /// Woher die Beine in diesem Bild kommen
 enum Legs {
