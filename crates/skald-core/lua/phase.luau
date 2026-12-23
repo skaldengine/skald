@@ -1,5 +1,6 @@
 -- Was das Spiel gerade tut: warten, spielen, vorbei.
 --   local game = require("skald/phase").new({ ready = { secs = 3, next = "play" }, play = { tick = f } }, "ready")
+-- Von außen, für `skald eval`, Testspieler und playtest.toml: require("skald/phase").is("over")
 local who = require("skald/who")
 local M = {}
 local Phase = {}
@@ -21,9 +22,11 @@ function M.new(list, first)
         local p = g.list[g.name]
         if p and p.draw then p.draw(g) end
     end)
+    M.now = g
     g:go(first)
     return g
 end
+function M.is(name) return M.now ~= nil and M.now.name == name end
 function Phase:step(dt)
     local p = self.list[self.name]
     self.t += dt

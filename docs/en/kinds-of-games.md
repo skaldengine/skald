@@ -32,7 +32,7 @@ Several people at one screen are [`skald/players`](building-blocks.md#skaldplaye
 
 ## Is it any good?
 
-A bot proves that one way through the game works. [`skald playtest`](playtest.md) sends made-up players who do what people do, and reports holes, dead ends and places where nothing happens. They steer a figure on foot, so they learn little about a game with a pointer like `strategy`.
+A bot proves that one way through the game works. [`skald playtest`](playtest.md) sends made-up players who do what people do, and reports holes, dead ends and places where nothing happens. They steer a figure on foot, so they learn little about a game with a pointer like `strategy`. What they are after, how much life the hero has and when the game is won stands in `playtest.toml`; without it they only wander about, and nobody dies or wins in the report.
 
 ## Adding a kind to Skald
 

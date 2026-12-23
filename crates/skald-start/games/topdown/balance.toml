@@ -8,14 +8,14 @@ push = 3.0
 
 [enemy]
 hp = 60
-speed = [2.3, 3.4]          # slowest and fastest, m/s
+speed = [3.2, 4.8]          # slowest and fastest, m/s
 damage = 14
 every = 1.0                 # seconds between two blows
 reach = 1.25
 
 [waves]
 count = [6, 9, 13, 18, 24]  # enemies per wave
-together = [5, 7, 9, 12, 16] # how many at once
+together = [6, 9, 12, 16, 20] # how many at once
 pause = 4.0                 # seconds before the next wave
 
 [barrel]

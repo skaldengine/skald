@@ -35,7 +35,8 @@ fn level(v: Vec3) -> Vec3 {
 impl<'a> Mover<'a> {
     /// `s`: Größe der Figur
     pub fn new(phys: &'a Phys, foot: Footing<'a>, b: Build, c: &Char, s: f32) -> Self {
-        let free = c.stance.climb > 0.0;
+        // Geduckt nicht: Mit so hohen Füßen wäre sie größer als aufrecht und steckte unter jeder niedrigen Decke fest
+        let free = c.stance.climb > 0.0 && c.low >= 1.0;
         // Aus einem Loch zieht sie sich an den Händen heraus
         let step = if free { c.desc.height * s * 0.6 } else { c.step(s) };
         let slope = if free { 80.0 } else { c.desc.slope };

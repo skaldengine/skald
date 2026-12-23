@@ -402,6 +402,8 @@ local game = phase.new({
 
 Each phase may have `start(g, …)`, `tick(g, dt)`, `draw(g)`, `stop(g)`, `secs` with `next`, and `still = true` (figures of players do not move). `g.name`, `g.t` (seconds in it), `g.left`, `g:go(name, …)`. Event `phase`: `name, before`.
 
+From outside, for example in `skald eval` or in [`playtest.toml`](playtest.md#playtesttoml): `require('skald/phase').is("over")`.
+
 ## skald/score
 
 ```lua
