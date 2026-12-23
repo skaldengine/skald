@@ -69,22 +69,15 @@ impl Desk {
     /// Nur die Oberfläche neu, das Bild des Spiels steht
     pub(super) fn only_ui(&mut self, d: &Drawing, canvas: &mut Canvas, swap: Option<&Swapchain>) -> Result<bool> {
         let cmd = self.gpu.begin()?;
-        let image = match swap {
-            Some(s) => match s.acquire(&cmd)? {
-                Some(i) => Some((s, i)),
-                None => {
-                    self.gpu.submit(cmd, None)?;
-                    return Ok(true);
-                }
-            },
-            None => None,
-        };
         let pictures = [self.game.as_ref().and_then(|s| s.e.r.picture()), self.studio.picture()];
         self.painter.draw(&cmd, canvas, d, pictures)?;
-        if let Some((s, i)) = image {
-            show(&cmd, canvas.image()?, &s.images[i as usize]);
-        }
-        self.gpu.submit(cmd, image)
+        let Some(s) = swap else { return self.gpu.submit(cmd, None) };
+        let Some(shot) = s.acquire()? else {
+            self.gpu.submit(cmd, None)?;
+            return Ok(true);
+        };
+        show(&cmd, canvas.image()?, &s.images[shot.image as usize]);
+        self.gpu.submit(cmd, Some((s, &[shot])))
     }
     fn measure(&mut self) {
         let Some(s) = &self.game else { return };

@@ -7,7 +7,7 @@ skald pack check "dist/My Game"
 
 `skald build` runs `check`, builds the engine without its dev tools and puts everything the game uses into `dist/<title>/`. That needs Cargo and a graphics card, because the assets are cooked and the shaders compiled in the process. `skald pack check` then reads the finished folder completely, as a last test before it goes out.
 
-All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/`, `pictures/` and `pictures.toml`. Of the models, textures and skies only those that a scene, a character or `preload` names. Recordings in `speech/` come along with their finished lip movements.
+All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/` and `pictures/`. `pictures.toml` is there so that players can write a [report](graphics-cards.md#a-report-from-somebody-elses-computer) with `--report`. Of the models, textures and skies only those that a scene, a character or `preload` names. Recordings in `speech/` come along with their finished lip movements.
 
 ## What the folder contains
 
@@ -17,7 +17,9 @@ All `.toml` and `.luau` files of the game folder come along, subfolders included
 | `base.skp`, `scene-….skp`, … | [Pack files](#pack-files) with everything else |
 | `skald.pack` | A small text file: which game to start and which pack files belong to it |
 
-The folder can be copied anywhere. The program reads only its own folder and writes nothing into it. The saved games (`saves/`) and the driver's pipeline cache are in `%APPDATA%/<game>/`, on Linux in `~/.local/share/<game>/`.
+The folder can be copied anywhere. The program reads only its own folder and writes nothing into it, except a report that somebody asks for. The saved games (`saves/`), the driver's pipeline cache and notes about [crashes](graphics-cards.md#after-a-crash) are in `%APPDATA%/<game>/`, on Linux in `~/.local/share/<game>/`.
+
+The shaders of FSR 3.1 are under the MIT licence of AMD. Add the text of `docs/licences/fidelityfx.txt` to your credits or as a file. [XeSS and DLSS](upscaling.md#xess-and-dlss) do not come along by themselves.
 
 If a pack file is missing, damaged or comes from another build, the game says so and names the file.
 

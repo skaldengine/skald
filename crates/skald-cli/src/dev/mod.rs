@@ -30,7 +30,7 @@ use std::{
 };
 
 pub struct Dev {
-    root: PathBuf,
+    pub root: PathBuf,
     /// Ausgaben: Bilder, Berichte
     pub dir: PathBuf,
     /// Ansicht für Bilder und Vergleiche. Leer = Spielkamera

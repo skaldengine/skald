@@ -12,6 +12,7 @@ skald-gpu.workspace = true
 skald-asset.workspace = true
 anyhow.workspace = true
 ash.workspace = true
+libloading.workspace = true
 glam.workspace = true
 bytemuck.workspace = true
 half.workspace = true

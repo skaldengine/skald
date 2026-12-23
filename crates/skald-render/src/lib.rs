@@ -5,15 +5,17 @@ mod overlay;
 mod quality;
 mod renderer;
 mod res;
+mod snapshot;
 mod view;
 mod water;
 
-pub use frame::SNAP;
+pub use frame::{Libraries, Method, SNAP};
 pub use gpu_types::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use overlay::Overlay;
 pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling, Vision};
 pub use renderer::{Renderer, show};
 pub use res::*;
 pub use skald_gpu::LOAD;
+pub use snapshot::Snapshot;
 pub use view::*;
 pub use water::{WaterDesc, WaterSet};

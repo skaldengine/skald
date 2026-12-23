@@ -18,6 +18,7 @@ impl Engine {
             return;
         }
         self.key = key;
+        skald_gpu::mark("entering or leaving", "a zone", Instant::now(), 0);
         let (mut need, mut next) = w.zone_needs();
         need.add(&self.base);
         if let (Some(n), Some(name)) = (self.game.upcoming(), self.game.preparing()) {
@@ -52,6 +53,7 @@ impl Engine {
             None => self.a.needs(Some(&now))?,
         };
         self.scene = now;
+        skald_gpu::mark("changing the scene to", self.scene.as_str(), Instant::now(), 0);
         self.renew_needs(base);
         self.waiting = Some(Instant::now());
         match &moved {

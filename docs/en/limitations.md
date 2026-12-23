@@ -4,10 +4,10 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Hardware
 
-- Tested on one machine: Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested.
+- Tested on one machine: Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested. If you have one, a [report](graphics-cards.md#a-report-from-somebody-elses-computer) helps.
 - Required: Vulkan 1.3 with mesh shaders, ray queries and acceleration structures. There is no fallback for older cards.
 - Linux compiles in the automatic build, but nobody has run it there with a graphics card.
-- Upscaling is the engine's own. DLSS, FSR, XeSS and frame generation are not supported.
+- The engine's own [upscaler](upscaling.md), FSR 3.1 and frame generation work. DLSS and XeSS are connected, but have never run with the real libraries.
 
 ## Language
 

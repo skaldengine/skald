@@ -2,6 +2,7 @@
 use anyhow::{Context, Result};
 use std::path::Path;
 
+#[derive(Clone)]
 pub struct Img {
     pub w: u32,
     pub h: u32,

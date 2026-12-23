@@ -9,8 +9,9 @@ mod events;
 mod loading;
 mod pace;
 mod screen;
+mod watch;
 
-use crate::boot;
+use crate::{boot, crash};
 use anyhow::Result;
 use app::{App, State};
 use std::path::{Path, PathBuf};
@@ -32,11 +33,16 @@ pub struct Opts {
     pub mute: bool,
     /// So viele Sekunden messen, das Ergebnis ausgeben und beenden
     pub bench: Option<f32>,
+    /// Ruckler aufzeichnen
+    pub hitches: bool,
     /// Testspieler, der statt der Tastatur spielt
     pub bot: Option<String>,
+    /// Gewünschte Qualität, je `schlüssel=wert`
+    pub set: Vec<String>,
 }
 
 pub fn run(o: Opts) -> Result<()> {
+    crash::watch(&boot::notes_dir(&o.root).join("crash"));
     let ev = EventLoop::new()?;
     ev.set_control_flow(ControlFlow::Poll);
     let mut app = App::new(o)?;
