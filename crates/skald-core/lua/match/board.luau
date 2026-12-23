@@ -1,6 +1,7 @@
 -- Anzeige einer Partie. Jeder Teil ist eine Funktion und darf ersetzt werden, Farben und Größen stehen in `look`.
 local shooter = require("skald/shooter")
 local arms = require("skald/arms")
+local buffs = require("skald/ability/buffs")
 local B = {
     look = {
         ink = { 0.94, 0.95, 0.96, 1 }, dim = { 0.80, 0.83, 0.86, 0.62 }, plate = { 0.02, 0.025, 0.03, 0.42 },
@@ -150,10 +151,11 @@ function B.life(g, p)
         ui:box(bx, y - 30, bw * clamp(s.s.armour / s.armour, 0, 1), 6, { fill = L.armour, radius = 2 })
     end
     local ix = bx
-    for name, b in s.u.s.buffs do
-        local d = shooter.ability.load and b.title or name
-        text(ix, y - 60, `{d or name}`, 15, L.armour)
-        ix += ui:size(`{d or name}`, { style = style(L.style), size = 15 }) + 14
+    for _, b in s.u.s.buffs do
+        local title = buffs.sheet(b).title
+        if title == "" then title = b.name end
+        text(ix, y - 60, title, 15, L.armour)
+        ix += ui:size(title, { style = style(L.style), size = 15 }) + 14
     end
 end
 
