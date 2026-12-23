@@ -142,8 +142,8 @@ float3 plain_mirror(Frame* f, Lit s, float3 diff) {
     return lerp(sky_map(f, q, 5) * smoothstep(-.4, .5, q.y) * (1 - indoor_at(f, s.p)), diff, .55);
 }
 void write_light(uint2 px, float4 diff, float3 spec, float sun) {
-    RW[pc.out_diff][px] = float4(select(isfinite(diff.rgb), diff.rgb, float3(0)), diff.a);
-    RW[pc.out_spec][px] = float4(select(isfinite(spec), spec, float3(0)), 0);
+    RW[pc.out_diff][px] = float4(min(select(isfinite(diff.rgb), diff.rgb, float3(0)), F16_MOST), diff.a);
+    RW[pc.out_spec][px] = float4(min(select(isfinite(spec), spec, float3(0)), F16_MOST), 0);
     RW[pc.out_sun][px] = sun;
 }
 /// Haut und Haar haben eigene Strahlen. false: nichts davon

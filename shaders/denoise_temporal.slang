@@ -102,8 +102,8 @@ void temporal(uint3 id: SV_DispatchThreadID) {
     }
     float vr = max(mo.y - sq(mo.x), 0);
     if (n < 5) vr = max(vr, dv) * (6 - n);
-    RW[pc.out_diff][px] = float4(d, vr);
-    RW[pc.out_spec][px] = float4(s, lum(ss) * lum(ss) / (n + 1));
+    RW[pc.out_diff][px] = float4(d, min(vr, F16_MOST));
+    RW[pc.out_spec][px] = float4(s, min(sq(lum(ss)) / (n + 1), F16_MOST));
     RW[pc.out_sun][px] = float4(su, us * us / (n * .3 + 1), 0, 0);
     RW[pc.out_len][px] = float4((n + 1) / 255, 0, 0, 0);
 }
