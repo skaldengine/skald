@@ -56,7 +56,8 @@ local function compass(list, a)
     for _, d in DIRS do
         local px, k = at(d[1])
         if k > 0 then
-            local o = { style = "caption", size = 14, align = 0.5, spacing = 0, alpha = k * a, color = { 1, 0.97, 0.9, 1 } }
+            local o = { style = "caption", size = 14, align = 0.5, spacing = 0, alpha = k * a }
+            o.color = { 1, 0.97, 0.9, 1 }
             ui:label(px, y - 4, d[2](), o)
         end
     end
