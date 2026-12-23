@@ -131,3 +131,30 @@ fn a_car_on_top_of_a_lost_part_gets_away() {
     let far: f32 = g.eval("return far()").unwrap().parse().unwrap();
     assert!(far > 15.0, "{far}");
 }
+
+/// Wer mitten in einem anderen Auto auf die Straße zurückkommt, schleudert es nicht weg und stößt erst wieder an, wenn er
+/// daneben steht
+#[test]
+fn a_car_put_back_into_another_one_drives_out_of_it() {
+    let script = r#"
+        local a = world:spawn({ name = "a", car = "gt", pos = v3(0, 0.05, -40) })
+        local b = world:spawn({ name = "b", car = "gt", pos = v3(0.4, 0.05, -41) })
+        a.car.held, b.car.ghost = true, true
+        function solid() b.car.ghost = false end
+        function go() b.car.throttle = 0.6 end
+        function pushed() return math.abs(a.pos.x) + math.abs(a.pos.z + 40) end
+        function ghost() return if b.car.ghost then 1 else 0 end
+    "#;
+    let a = game("geist", &[("scenes/s.toml", SCENE), ("scripts/s.luau", script), ("tracks/ring.toml", RING)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let get = |g: &mut Game, s: &str| -> f32 { g.eval(s).unwrap().parse().unwrap() };
+    run(&mut g, &a, 30);
+    g.eval("solid()").unwrap();
+    run(&mut g, &a, 60);
+    assert_eq!(get(&mut g, "return ghost()"), 1.0, "it still stands in the other one");
+    g.eval("go()").unwrap();
+    run(&mut g, &a, 60 * 4);
+    assert_eq!(get(&mut g, "return ghost()"), 0.0);
+    let pushed = get(&mut g, "return pushed()");
+    assert!(pushed < 0.3, "{pushed}");
+}

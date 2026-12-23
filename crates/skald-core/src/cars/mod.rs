@@ -81,6 +81,8 @@ pub struct Vehicle {
     pub draft: f32,
     /// Zeit, in der es nach einem Zurücksetzen durch andere hindurchfährt
     pub ghost: f32,
+    /// So steht es gerade in der Physik
+    through: bool,
     /// Vor dem Schritt der Engine: Ort, Drehung und Tempo, das sie bekommen hat
     sent: (Vec3, glam::Quat, Vec3, Vec3),
     since_crash: f32,
