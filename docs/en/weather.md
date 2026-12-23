@@ -65,7 +65,7 @@ Distant things fade into the colour of the air in front of them. That needs no k
 | `pace` | 1 | How fast things get wet, dry and white. With 1, rain wets everything in about ten seconds and fills puddles in about 50. Afterwards the ground dries in one to four minutes and puddles in two to seven, fastest in sun and wind. |
 | `melt` | 1 | How readily snow melts, 0 = never |
 | `snow_line` | none | Above this height y there is always snow |
-| `autumn` | from `sky.day` | Colour of leaves, 0 green to 1 brown. Materials with `evergreen = true` keep theirs. |
+| `autumn` | from `sky.day` | Colour of leaves, 0 green to 1 brown. By itself they turn from day 250 to 305 and are green again on day 78, half a year later in the south. Materials with `evergreen = true` keep theirs. |
 | `sand_color` | `[0.86, 0.62, 0.38]` | Colour of a sandstorm |
 | `lens` | 0.6 | Drops on the lens when the camera stands in the rain, 0 = none |
 | `rainbow` | 1 | Strength of the rainbow. It appears by itself when a low sun shines while rain is still falling opposite. |
