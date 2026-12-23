@@ -1,0 +1,71 @@
+# Clouds one flies through: a dragon goes round the valley of `himmel`, above the sea of clouds, down through it,
+# under it over the valley floor and up again. scripts/himmel_flug.luau. Keys: skald docs weather
+height = "himmel_tal.hgt"
+
+[env]
+fog = 0.0002
+fog_height = 30
+fog_far = 120
+exposure = 0.92
+contrast = 1.14
+saturation = 1.06
+vignette = 0.25
+snow_cover = 0
+snowfall = 0
+
+[sky]
+time = 17.2
+day = 190
+latitude = 47
+north = 180
+altitude = 900
+
+[weather]
+state = "sea"
+cloud_base = 430            # y in metres: the peaks around the valley reach 1000 to 1700
+cloud_top = 1450
+wind_angle = 112
+snow_line = 1100
+[weather.states.sea]        # a sea of clouds with holes and a few towers
+base = "fair"
+clouds = 0.78
+kind = 0.65
+density = 1.0
+cirrus = 0.35
+
+[camera]
+pos = [-150, 1200, 1500]
+target = [0, 1000, 300]
+fov = 58
+
+[[entity]]
+name = "terrain"
+model = "himmel_tal"
+[[entity]]
+name = "mountains"
+model = "himmel_berge"
+[[entity]]
+name = "far"
+model = "himmel_ferne"
+[[entity]]
+name = "dragon"
+character = "himmel_drache"
+pos = [-150, 1170, 1500]
+snow = 0
+
+[[scatter]]
+models = ["himmel_kiefer0", "himmel_kiefer1", "himmel_kiefer1"]
+on = ["mountains"]
+count = 9000
+seed = 11
+center = [0, 0]
+radius = [262, 2300]
+scale = [0.9, 1.9]
+sink = 0.5
+spacing = 9
+max_slope = 56
+height = [-10, 760]
+align = 0
+tilt = 3
+clump = 0.35
+wind = true

@@ -48,7 +48,7 @@ void cloud_join(uint3 id: SV_DispatchThreadID) {
     float lim = limit_at(f, uv, d);
     bool mine = all(px == q * 2 + TURN[f->number & 3]);
     float4 sum = 0, lo = 1e9, hi = -1e9;
-    float ws = 0, far = 0;
+    float ws = 0, far = 0, fs = 0;
     float2 at = (float2(px) - float2(TURN[f->number & 3])) * .5;
     for (int y = -1; y <= 1; y++)
         for (int x = -1; x <= 1; x++) {
@@ -57,7 +57,10 @@ void cloud_join(uint3 id: SV_DispatchThreadID) {
             float2 i = T2[pc.src_info].Load(int3(n, 0)).xy, r = float2(n) - at;
             float g = same(i.y, lim), w = g * exp(-dot(r, r) * 1.6);
             sum += c * w;
-            far += min(i.x, 80) * w;
+            // Leere Luft hat keine Entfernung, sonst zöge sie den Rand einer nahen Wolke in die Ferne
+            float v = w * (1.01 - c.a);
+            far += min(i.x, 80) * v;
+            fs += v;
             ws += w;
             if (g > .3) {
                 lo = min(lo, c);
@@ -65,7 +68,7 @@ void cloud_join(uint3 id: SV_DispatchThreadID) {
             }
         }
     float4 cur = sum / ws;
-    far /= ws;
+    far /= fs;
     if (mine) cur = T2[pc.src].Load(int3(q, 0));
     // Wohin die Wolke seit dem letzten Bild gewandert ist
     float3 p = f->cam + d * far * 1000 - float3(f->air->cloud_move.x, 0, f->air->cloud_move.y) * f->dt;
@@ -94,7 +97,8 @@ void cloud_pano(uint3 id: SV_DispatchThreadID) {
     float a = ((id.x + .5) / pc.size.x - .5) * 2 * PI, e = (id.y + .5) / pc.size.y * PI;
     float3 d = float3(sin(e) * cos(a), cos(e), sin(e) * sin(a));
     Seen s = { float3(0), 1, 0 };
-    if (d.y > -.02) s = look_up(f, d, 1e6, .5, 28);
+    // Von unten gesehen liegt unter dem Horizont keine Wolke
+    if (d.y > -.02 || f->cam.y > f->air->cloud_low) s = look_up(f, d, 1e6, .5, 28);
     // Ferne Wolken versinken im Dunst
     float k = 1 - exp(-s.far / 38000);
     if ((f->air->on & AIR_SKY) != 0) s.l = lerp(s.l, sky_air(f, d) * (1 - s.t), k);
@@ -111,15 +115,16 @@ void cloud_shade_map(uint3 id: SV_DispatchThreadID) {
     float2 u = (float2(id.xy) + .5) / float2(pc.size) - .5;
     float3 l = float3(f->sun_dir.x, max(f->sun_dir.y, .06), f->sun_dir.z);
     float3 p0 = float3(a->shade_center.x + u.x * a->shade_size, 0, a->shade_center.y + u.y * a->shade_size);
-    float od = 0;
+    float4 od = 0;
     const int n = 12;
     float dy = (a->cloud_high - a->cloud_low) / n;
     for (int i = 0; i < n; i++) {
         float y = a->cloud_low + (i + .5) * dy;
         float3 p = p0 + l * (y / l.y);
         float h, form = cloud_form(f, p, y, 1, h);
-        od += cloud_ext(a, p.xz - f->origin.xz, form * form, h) * dy / max(l.y, .25);
+        // Was unterhalb liegt, wirft auf die höheren Stufen keinen Schatten, siehe cloud_shade
+        float4 above = step(float4(0, 3, 6, 9), float(i));
+        od += above * cloud_ext(a, p.xz - f->origin.xz, form * form, h) * dy / max(l.y, .25);
     }
-    float s = exp(-od * .55);
-    RW[pc.dst][id.xy] = s;
+    RW[pc.dst][id.xy] = exp(-od * .55);
 }

@@ -57,14 +57,14 @@ impl Weather {
         let cam = Vec2::new(w.cam.pos.x, w.cam.pos.z) - self.origin;
         let way = (self.mix * 2.0 - 1.0) * if self.mix < 0.5 { 15_000.0 } else { 26_000.0 };
         (a.front, a.front_width) = ([self.dir.x, self.dir.y, cam.dot(self.dir) + way], FRONT);
-        (a.cloud_low, a.cloud_high) = (d.cloud_base, d.cloud_top.max(d.cloud_base + 100.0));
+        (a.cloud_low, a.cloud_high) = (d.cloud_base, d.top());
         (a.cloud_drift, a.cloud_move) = (self.cloud_drift.into(), self.cloud_move.into());
         (a.bank_y, a.bank_h, a.bank) = (d.bank_level, d.bank_height.max(1.0), n.bank);
         a.lens = self.lens * d.lens;
         a.gust = (self.wind.length() / 9.0).min(1.6) * n.gust;
         (a.flash_pos, a.flash, a.flash_color) = self.flash();
-        // Über den Wolken regnet es nicht
-        let below = 1.0 - ((w.cam.pos.y - d.cloud_base) / (a.cloud_high - d.cloud_base) * 2.0).clamp(0.0, 1.0);
+        let below = d.below(w.cam.pos.y);
+        a.lens *= below;
         [a.rain, a.snow, a.hail, a.sand] = [n.rain, n.snow, n.hail, n.sand].map(|v| v * below);
         (a.wet, a.pool, a.snow_depth) = (self.wet, self.puddles, self.snow_depth);
         (a.drip, a.melt) = (self.drip, self.melt);
@@ -80,10 +80,10 @@ impl Weather {
         env.fog += n.fog * below * open;
         env.clouds = 0.0;
         // Unter dichten Wolken öffnet sich das Auge
-        let dark = smooth(0.55, 0.95, n.clouds) * n.density.min(1.2);
+        let dark = smooth(0.55, 0.95, n.clouds) * n.density.min(1.2) * below;
         env.exposure *= 1.0 + 0.42 * dark * open;
         // Tiefe Sonne im Nebel blendet
-        let milk = (n.bank * 26.0 + n.fog * 60.0).min(1.0) * (1.0 - dark).max(0.0);
+        let milk = (n.bank * 26.0 + n.fog * 60.0).min(1.0) * below * (1.0 - dark).max(0.0);
         let low = smooth(-2.0, 3.0, env.sun_height) * smooth(38.0, 14.0, env.sun_height);
         env.exposure *= if env.moon { 1.0 } else { 1.0 - 0.45 * milk * low * open };
         a.bow = d.rainbow * self.bow(env);
