@@ -25,6 +25,7 @@ effect = { name = "torch", pos = [0, 1.7, 0] }
 | `scale` | 1 | Size of the place, the particles and the way they fly |
 | `rate` | 1 | Factor for the number of particles per second |
 | `color` | white | Multiplied with the colors of the effect |
+| `values` | – | Values for the [shaders of the game](shaders.md#particles) on its particles |
 
 In a script:
 
@@ -36,18 +37,19 @@ fx:rate(id, 0)
 
 | Method | |
 |---|---|
-| `fx:play(name, { pos, rot, scale, rate, color, … })` | Start an effect, returns an id |
+| `fx:play(name, { pos, rot, scale, rate, color, values, … })` | Start an effect, returns an id |
 | … `follow = e` | It moves and turns with this entity, `pos` is relative to it |
 | … `normal = v` | Turns the effect so that its y points along `v`: away from a wall, along a barrel |
 | … `vel = v` | Speed of what it comes from, m/s, for `inherit`. With `follow` it is measured. |
 | … `on = e` | What it happens on: an entity, `true` for the terrain or the name of a [surface](sound.md). Picks a variant, see below. |
 | `fx:rate(id, n)` | Factor for its number of particles, 0 = pause |
 | `fx:color(id, { r, g, b, a })` | Factor for the color of new particles |
+| `fx:shade(id, { … })` | Values for its [shaders](shaders.md#particles), `{}` goes back to the file |
 | `fx:move(id, pos)` | Move a source that follows nothing. Particles are spread along the way. |
 | `fx:stop(id)` | End it. What already flies lives on. |
 | `fx:count()` | About how many particles are alive |
 
-`rate`, `color` and `stop` also take an entity and then mean every effect on it. An effect without `rate` ends on its own, one with `rate` goes on until it is stopped or its entity is gone. A hidden entity pauses its effects.
+`rate`, `color`, `shade` and `stop` also take an entity and then mean every effect on it. An effect without `rate` ends on its own, one with `rate` goes on until it is stopped or its entity is gone. A hidden entity pauses its effects.
 
 ### By surface
 
@@ -126,6 +128,7 @@ range = 6
 |---|---|---|
 | `name` | – | For `skald set` and messages |
 | `look` | `"smoke"` | `smoke` soft puffs, `glow` round and bright, `spark` streaks, `chunk` solid pieces, `flame` tongues of fire from the recorded flow that `fire` uses, `drop` water, `leaf` leaves that turn over, `mote` fine dust, `flash` a jagged flash, `star` a glint with four points, `shard` glass, `paper` scraps, `bubble` air under water. `haze` and `shock` draw nothing, they bend the picture behind them: hot air, the front of an explosion. The opacity is their strength |
+| `shader`, `values` | – | A [shader of the game](shaders.md#particles) draws them. `look` then only says how they stand in space |
 | `rate`, `burst` | 0 | Particles per second, particles at the start |
 | `per_metre` | 0 | Particles per metre that the source moves: a trail stays equally dense at any speed |
 | `delay`, `duration` | 0 | Seconds until it starts, seconds it runs, 0 = on and on |

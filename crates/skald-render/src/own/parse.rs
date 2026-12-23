@@ -45,11 +45,31 @@ pub struct OwnValue {
     /// Kommentar in derselben Zeile, für den Editor
     pub note: String,
 }
-#[derive(Debug, Default, PartialEq)]
-pub(super) struct Head {
+/// Welche Funktionen ein Shader hat, und damit, wofür er taugt
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Does {
     pub surface: bool,
     pub moves: bool,
     pub holes: bool,
+    pub particle: bool,
+    pub ribbon: bool,
+}
+impl Does {
+    /// Für Materialien
+    pub fn things(self) -> bool {
+        self.surface || self.moves || self.holes
+    }
+    pub(super) fn any(self) -> bool {
+        self.things() || self.particle || self.ribbon
+    }
+}
+/// Funktionen, die nur mit ihrem ersten Parameter gemeint sind: So darf ein Helfer für 2D heißen, wie er will
+pub(super) const PARTICLE: &str = "float4 particle(Particle p, Values v)";
+pub(super) const RIBBON: &str = "float4 ribbon(Ribbon r, Values v)";
+
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct Head {
+    pub does: Does,
     pub values: Vec<OwnValue>,
 }
 
@@ -128,10 +148,13 @@ pub(super) fn read(text: &str) -> Result<Head> {
         if next(2) != "(" {
             continue;
         }
-        let (on, wants) = match (t.0, next(1)) {
-            ("void", "surface") => (&mut h.surface, "void surface(inout Surface s, Point p, Values v)"),
-            ("float3", "move") => (&mut h.moves, "float3 move(Point p, Values v)"),
-            ("bool", "hole") => (&mut h.holes, "bool hole(Point p, Values v)"),
+        let d = &mut h.does;
+        let (on, wants) = match (t.0, next(1), next(3)) {
+            ("void", "surface", _) => (&mut d.surface, "void surface(inout Surface s, Point p, Values v)"),
+            ("float3", "move", _) => (&mut d.moves, "float3 move(Point p, Values v)"),
+            ("bool", "hole", _) => (&mut d.holes, "bool hole(Point p, Values v)"),
+            ("float4", "particle", "Particle") => (&mut d.particle, PARTICLE),
+            ("float4", "ribbon", "Ribbon") => (&mut d.ribbon, RIBBON),
             _ => continue,
         };
         // Der Übersetzer würde einen Fehler im erzeugten Teil melden, den niemand kennt

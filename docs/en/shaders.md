@@ -2,6 +2,14 @@
 
 A game can bring its own shaders. They are small text files in [Slang](https://shader-slang.org), a language close to HLSL, in `shaders/` of the game or of one of its [packages](packages.md). A file only holds the functions you need. There is nothing to include, no vertex layout and no pipeline to describe: the engine calls the functions wherever the surface shows up.
 
+| To draw | Write | Named in |
+|---|---|---|
+| [A surface](#a-material), moved points, holes | `surface`, `move`, `hole` | `materials.toml` |
+| [Particles](#particles) | `particle` | `effects/*.toml` |
+| [Trails, bolts, rings, tracers](#ribbons) | `ribbon` | `fx:trail{…}` and its siblings |
+
+One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere.
+
 This page is about 3D. For sprites see [2D effects](2d.md#effects).
 
 ## A material
@@ -115,9 +123,92 @@ Values may change in every frame, that compiles nothing. Those of a thing go bef
 
 On the command line: `skald set material.ice.values.melt 0.5`, `skald set block.shade.melt 0.5`.
 
+## Particles
+
+`shaders/ember.slang`:
+
+```c
+struct Values {
+    float3 hot = float3(9, 4, 1); // colour in the middle
+    float heat = 1; // 0 is cold ash
+}
+
+float4 particle(Particle p, Values v) {
+    float r = length(p.uv);
+    float body = smoothstep(1, 0, r + noise(float3(p.uv * 3, p.random * 50 + p.age * 2)) * .6);
+    float3 ash = p.color.rgb * p.light;
+    float glow = v.heat * (1 - p.age);
+    return float4((ash + v.hot * glow) * body, body * (1 - glow)) * p.color.a * p.soft;
+}
+```
+
+`effects/forge_ember.toml`:
+
+```toml
+[[emitter]]
+name = "ember"
+shader = "ember"
+values = { heat = 1.5 }
+rate = 20
+life = [0.8, 2]
+size = [0.02, 0.05]
+```
+
+`particle` is called for every pixel on the square of a particle. It returns the light that is added in `rgb`, and in `a` how much of the picture behind it is hidden. So a colour has to be multiplied with its opacity, and `a = 0` only glows. Fog, glass and the order from far to near are added by the engine, and what is behind something solid is not drawn.
+
+`look` of the [emitter](effects.md#write-one) still decides how the square stands: `leaf`, `shard` and `paper` turn over in space, `flame` stands upright, and with `stretch` it lies along the way it flies. All others face the camera. It does not go together with `haze`, `shock` and `model`. The trail behind a particle keeps the look of the engine.
+
+| Field of `p` | Meaning |
+|---|---|
+| `uv` | −1 to 1, y is up, or forward with `stretch` |
+| `age`, `random` | 0 to 1 over its life, and a number from 0 to 1 that differs from particle to particle |
+| `color` | From the effect, with its course, `palette` and fading. Multiply with `color.a` to keep the fading |
+| `light` | What shines on it. 1 with `lit = 0`, which is the default of looks that glow |
+| `size` | Half its width in metres |
+| `world`, `view`, `distance`, `time` | As for a surface |
+| `room`, `soft` | Metres to what is behind it, and the same as 0 right in front of it to 1 at the distance `soft` of the emitter |
+| `pixel` | Width of a pixel in `uv` |
+
+Other values while it runs: `effect = { name = "forge_ember", values = { heat = 2 } }` at an entity, `fx:play("forge_ember", { values = { heat = 2 } })`, or
+
+```lua
+fx:shade(id, { heat = 0.2 })   -- an effect, everything on an entity, or a trail
+fx:shade(id, {})               -- back to the file
+```
+
+An effect that got values this way keeps its own set, so its particles change even while they fly. Those that started before the first call keep what they had.
+
+## Ribbons
+
+`fx:trail`, `fx:bolt`, `fx:ring` and `fx:tracer` take `shader` and `values` as well:
+
+```c
+float4 ribbon(Ribbon r, Values v) {
+    float along = r.way * 4 - r.time * 6;
+    float wave = smoothstep(.3, 0, abs(r.uv.y - .5 - sin(along) * .3));
+    return float4(r.color.rgb * wave, 0) * (1 - r.uv.x) * r.color.a;
+}
+```
+
+```lua
+local id = fx:trail{ who = hero, color = v4(2, 4, 9, 1), life = 0.4, shader = "wave" }
+```
+
+It returns the same as `particle`. What `uv` means depends on the ribbon:
+
+| `part` | From | `uv.x` | `uv.y` | `way` |
+|---|---|---|---|---|
+| 0 | `fx:trail` | Age, 0 to 1 | Along the blade, 1 at the tip | Metres it has moved |
+| 1 | `fx:bolt`, `fx:tracer` | Along it, 0 to 1 | Across, −1 to 1, 0 in the middle | A bolt: as `uv.x` |
+| 2 | `fx:ring` | Its life, 0 to 1 | 0 inside, 1 outside | Metres around |
+| 3 | `fx:ring` with `from == to` | Its life, 0 to 1 | 0 in the middle, 1 at the rim | Angle in radians |
+| 4 | The upright edge of `fx:ring` | Its life, 0 to 1 | 0 at the ground, 1 at the top | Metres around |
+
+`color`, `world`, `distance`, `time`, `room` and `pixel` are as for a particle. The lights that these effects cast stay as they are.
+
 ## Mistakes
 
-`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. `skald check` compiles all of them and compares every material with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
+`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. `skald check` compiles all of them and compares every material and every effect with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
 
 ## How it works, and its limits
 
@@ -134,4 +225,5 @@ What follows from it:
 - **A changed shader** takes some seconds, a changed value none.
 - **`move`**: shadows and reflections follow for the 48 nearest parts of things within 40 m, up to 200,000 triangles. Beyond that, and for copies from [`[[scatter]]`](scene-format.md) without `collide`, they show the shape at rest. Physics does not know about it either. Triangles stay whole: a coarse mesh moves coarsely, and at hard edges, where a corner has two normals, moving along the normal opens a gap. Move along `p.world - p.at` or a fixed direction there.
 - **`hole`**: seen by the picture, the sun, lamps, reflections and bounced light. Rain, contact with the ground and particles that hit something take the surface as closed.
+- **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
 - Not together with `glass`, `veil`, `decal`, `fur` or a `special` for ground, skin, eyes, teeth, hair, roads and paint. Not `relief` together with `move` or `hole`.

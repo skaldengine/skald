@@ -1,6 +1,6 @@
 //! Leuchtende Bänder aus Dreiecken und das Licht, das sie werfen.
 use glam::Vec3;
-use skald_render::RibbonVert;
+use skald_render::{OwnLook, RibbonVert, Shade};
 
 /// Licht eines Effekts: Ort, Farbe, Stärke, Reichweite
 pub type Glow = (Vec3, [f32; 3], f32, f32);
@@ -19,6 +19,9 @@ pub(super) enum Kind {
 #[derive(Default)]
 pub(super) struct Ribbon {
     pub verts: Vec<RibbonVert>,
+    pub looks: Vec<OwnLook>,
+    /// Platz darin ab 1, den neue Ecken bekommen
+    own: u32,
 }
 /// Viereck. Ecken 0 und 3 liegen am Anfang des Bandes, 1 und 2 am Ende, `seed` und `color` gelten für Anfang und Ende.
 pub(super) struct Quad {
@@ -28,6 +31,23 @@ pub(super) struct Quad {
     pub color: [[f32; 4]; 2],
 }
 impl Ribbon {
+    /// Was ab jetzt kommt, zeichnet dieser Shader des Spiels. Leer = die Engine
+    pub fn wear(&mut self, shader: &str, values: &Shade) {
+        self.own = 0;
+        if shader.is_empty() {
+            return;
+        }
+        let known = self.looks.iter().position(|l| l.shader == shader && l.values == *values);
+        let k = known.unwrap_or_else(|| {
+            self.looks.push(OwnLook { shader: shader.into(), values: values.clone() });
+            self.looks.len() - 1
+        });
+        self.own = k as u32 + 1;
+    }
+    /// Ecken ab dieser Nummer gehören auch dazu
+    pub fn dress(&mut self, from: usize) {
+        self.verts[from..].iter_mut().for_each(|v| v.own = self.own);
+    }
     pub fn quad(&mut self, kind: Kind, q: Quad) {
         for k in [0, 1, 2, 0, 2, 3] {
             let end = usize::from(k == 1 || k == 2);
@@ -37,7 +57,7 @@ impl Ribbon {
                 color: q.color[end],
                 uv: q.uv[k],
                 seed: q.seed[end],
-                pad: 0.0,
+                own: self.own,
             });
         }
     }
@@ -50,7 +70,7 @@ pub(super) fn hue(c: [f32; 4]) -> ([f32; 3], f32) {
 /// Leuchtende Linie, die der Kamera immer ihre Breite zeigt. Für Anzeigen, nicht fürs Spiel.
 pub fn beam(out: &mut Vec<RibbonVert>, eye: Vec3, (a, b): (Vec3, Vec3), wide: f32, color: [f32; 4]) {
     let side = (b - a).cross(eye - a).normalize_or(Vec3::X) * wide * 2.5;
-    let mut r = Ribbon { verts: std::mem::take(out) };
+    let mut r = Ribbon { verts: std::mem::take(out), ..Default::default() };
     r.quad(
         Kind::Bolt,
         Quad {

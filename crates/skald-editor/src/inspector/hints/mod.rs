@@ -51,6 +51,8 @@ pub enum Hint {
     Shader,
     Values,
     Shade,
+    /// Dasselbe für die Teilchen seines Effekts
+    Sparks,
     /// Liste von Tabellen dieser Art, siehe `list`
     Tables(&'static str),
     /// Niemand weiß, was hineingehört: Zahl, `true`, Liste, sonst ist es ein Text

@@ -17,7 +17,7 @@ fn own(all: Vec<(ShaderFile, String)>) -> Own {
 fn values_and_functions_are_found() {
     let s = Shelf::read(vec![file("frost", FROST)]).unwrap();
     let (nr, f) = s.get("frost").unwrap();
-    assert_eq!((nr, f.surface, f.moves, f.holes), (1, true, true, false));
+    assert_eq!((nr, f.does.surface, f.does.moves, f.does.holes), (1, true, true, false));
     let names: Vec<_> = f.values.iter().map(|v| (v.name.as_str(), v.kind, v.default[0])).collect();
     let want = [("rim", Kind::Float(3), 0.3), ("melt", Kind::Float(1), 0.0), ("wet", Kind::Bool, 1.0)];
     assert_eq!(names[..3], want);
@@ -59,4 +59,16 @@ fn values_from_a_file_have_to_fit() {
     assert!(f.check(&shade(r#"{"rim": [1, 0]}"#)).unwrap_err().to_string().contains("3 numbers"));
     assert!(f.check(&shade(r#"{"rime": 1}"#)).unwrap_err().to_string().contains("rim, melt"));
     assert_eq!(f.sets(&shade(r#"{"cracks": "ice"}"#)).count(), 1);
+}
+#[test]
+fn particles_and_ribbons_need_no_step_for_materials() {
+    let user = "float4 particle(Particle p, Values v) { return p.color; }\nfloat4 ribbon(int a) { return a; }\n";
+    let s = Shelf::read(vec![file("ember", user)]).unwrap();
+    let o = s.own().unwrap();
+    assert_eq!(o.twins.keys().collect::<Vec<_>>(), ["effects.slang:fx_fs", "effects.slang:fx_vs"]);
+    assert!(o.made["own_game.slang"].contains("case 1: return own::s_ember::particle"));
+    assert!(o.made["own_check.slang"].contains("own_seen"));
+    s.fits(Hook::Particle, "ember", &Shade::new()).unwrap();
+    assert!(s.fits(Hook::Ribbon, "ember", &Shade::new()).unwrap_err().to_string().contains("float4 ribbon"));
+    assert!(s.fits(Hook::Ribbon, "", &Shade::new()).is_ok());
 }

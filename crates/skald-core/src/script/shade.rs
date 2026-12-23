@@ -28,7 +28,7 @@ pub(super) fn world<M: UserDataMethods<WorldU>>(m: &mut M) {
     });
 }
 /// `None`: Es war nur eine Frage
-fn values(lua: &Lua, who: &str, v: Option<Value>) -> R<Option<Shade>> {
+pub(super) fn values(lua: &Lua, who: &str, v: Option<Value>) -> R<Option<Shade>> {
     let v = match v {
         None | Some(Value::Nil) => return Ok(None),
         Some(v @ Value::Table(_)) => lua.from_value::<serde_json::Value>(v)?,

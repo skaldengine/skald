@@ -91,6 +91,10 @@ impl Detail {
         d.seen = vec![0.0; d.sets.len()];
         d
     }
+    /// Kommt dieser Satz an einem Ding vor? Sonst gehört er zu Teilchen oder zu einem Schritt über das ganze Bild
+    pub fn knows(&self, n: &str) -> bool {
+        self.ids.contains_key(n)
+    }
     fn id(&mut self, n: &str) -> u32 {
         if let Some(i) = self.ids.get(n) {
             return *i;

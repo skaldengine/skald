@@ -53,6 +53,7 @@ impl World {
             part!("files");
             let mut w = Self::empty(a, name, scene, seed)?;
             w.story = Arc::new(Story::load(a)?);
+            w.check_effects()?;
             w
         };
         {

@@ -89,6 +89,8 @@ pub struct Ctx<'a> {
     crowd: f32,
     /// Bild mit dem Licht in der Haut, siehe `skin.rs`
     skin: u32,
+    /// Erste Zeile der Shader des Spiels an Teilchen und an Bändern, siehe `own/look.rs`
+    looks: [u32; 2],
 }
 
 impl Renderer {
@@ -185,7 +187,8 @@ impl Renderer {
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
         let skin = self.passes.skin.tex(t, things.iter().any(|i| self.res.has_skin(i.mesh)));
         let (f, expo) = (cmd.data(&[data]), self.passes.post.develop.expo.addr);
-        let x = Ctx { v, t, pl: &self.pipelines, f, cur, old, eye: &eye, last: &self.last, reset, expo, crowd, skin };
+        let (pl, last) = (&self.pipelines, &self.last);
+        let x = Ctx { v, t, pl, f, cur, old, eye: &eye, last, reset, expo, crowd, skin, looks: own.looks };
         let p = &mut *self.passes;
         let fx = self.effects.as_mut().context("there are no particles without the 3D side")?;
         p.weather.fine = self.quality.weather;

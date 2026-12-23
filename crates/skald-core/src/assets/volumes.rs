@@ -7,7 +7,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use skald_asset::{Format, volume};
-use skald_render::{Renderer, VolumeTex};
+use skald_render::{Renderer, Shelf, VolumeTex};
 use std::{borrow::Cow, collections::BTreeSet};
 
 /// Kopf einer Datei, als JSON
@@ -87,6 +87,16 @@ impl Assets {
     pub(super) fn thrown_models(&self) -> Result<BTreeSet<String>> {
         let all = self.effects()?.into_iter().flat_map(|d| d.emitter).map(|e| e.model);
         Ok(all.filter(|m| !m.is_empty()).collect())
+    }
+    /// Textursätze, die Shader des Spiels an Teilchen benutzen
+    pub(super) fn effect_sets(&self) -> Result<BTreeSet<String>> {
+        let all: Vec<_> = self.effects()?.into_iter().flat_map(|d| d.emitter).collect();
+        if all.iter().all(|e| e.shader.is_empty()) {
+            return Ok(BTreeSet::new());
+        }
+        let shelf = Shelf::load(&self.shaders())?;
+        let sets = all.iter().filter_map(|e| Some(shelf.find(&e.shader)?.1.sets(&e.values)));
+        Ok(sets.flatten().cloned().collect())
     }
     fn effects(&self) -> Result<Vec<EffectDesc>> {
         self.list("effects", "toml").iter().map(|n| self.toml(&format!("effects/{n}.toml"))).collect()

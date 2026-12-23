@@ -53,10 +53,10 @@ impl Stock {
         let mats = descs.iter().map(|(n, d)| {
             self.shelf.fit(n, d).unwrap_or_else(|e| {
                 wrong.push(format!("{e:#}"));
-                let (nr, s) = self.shelf.find(d.shader.as_deref()?)?;
+                let (nr, s) = self.shelf.find(d.shader.as_deref()?).filter(|s| s.1.does.things())?;
                 let values = d.values.iter().filter(|(k, g)| s.value(k).and_then(|v| g.numbers(v.1)).is_ok());
                 let values = values.map(|(k, g)| (k.clone(), g.clone())).collect();
-                Some(OwnMat { nr, reach: reach(s, d), holes: s.holes, values })
+                Some(OwnMat { nr, reach: reach(s, d), holes: s.does.holes, values })
             })
         });
         let mats = mats.collect();
@@ -65,7 +65,7 @@ impl Stock {
     }
 }
 fn reach(s: &OwnShader, d: &MaterialDesc) -> f32 {
-    if s.moves { d.reach.clamp(0.0, FAR) } else { 0.0 }
+    if s.does.moves { d.reach.clamp(0.0, FAR) } else { 0.0 }
 }
 
 impl Shelf {
@@ -86,6 +86,11 @@ impl Shelf {
             return Ok(None);
         };
         let (nr, s) = self.get(shader).with_context(|| format!("Material '{name}'"))?;
+        ensure!(
+            s.does.things(),
+            "Material '{name}': {} needs a function `void surface(inout Surface s, Point p, Values v)`",
+            s.label
+        );
         s.check(&d.values).with_context(|| format!("Material '{name}', values"))?;
         let not = [
             (!["", "runes", "gem", "ember", "mountain"].contains(&d.special.as_str()), "this `special`"),
@@ -100,18 +105,18 @@ impl Shelf {
             );
         }
         ensure!(
-            !s.moves || d.reach > 0.0,
+            !s.does.moves || d.reach > 0.0,
             "Material '{name}': {} moves points, so add `reach`, how far at most in metres, e.g. `reach = 0.2`",
             s.label
         );
-        ensure!(s.moves || d.reach == 0.0, "Material '{name}': `reach` needs a function `move` in {}", s.label);
+        ensure!(s.does.moves || d.reach == 0.0, "Material '{name}': `reach` needs a function `move` in {}", s.label);
         ensure!(d.reach <= FAR, "Material '{name}': `reach` can be at most {FAR} metres");
         let relief = d.every_layer().any(|l| l.relief > 0.0);
         ensure!(
-            !(relief && (s.moves || s.holes)),
+            !(relief && (s.does.moves || s.does.holes)),
             "Material '{name}': relief does not go together with `move` or `hole` in {}. Remove relief",
             s.label
         );
-        Ok(Some(OwnMat { nr, reach: reach(s, d), holes: s.holes, values: d.values.clone() }))
+        Ok(Some(OwnMat { nr, reach: reach(s, d), holes: s.does.holes, values: d.values.clone() }))
     }
 }

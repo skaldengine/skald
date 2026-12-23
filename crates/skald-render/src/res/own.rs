@@ -35,6 +35,6 @@ impl Resources {
         self.descs.iter().enumerate().map(|(i, d)| (i as u32, &d.0))
     }
     pub(super) fn is_pierced(&self, d: &MaterialDesc) -> bool {
-        d.shader.as_deref().and_then(|s| self.own.shelf.find(s)).is_some_and(|s| s.1.holes)
+        d.shader.as_deref().and_then(|s| self.own.shelf.find(s)).is_some_and(|s| s.1.does.holes)
     }
 }

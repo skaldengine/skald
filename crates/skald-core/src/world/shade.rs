@@ -1,9 +1,9 @@
 //! Werte für Shader des Spiels, die ein Skript setzt: für ein Ding oder für ein Material überall. Geprüft wird sofort,
 //! auch ohne Grafikkarte.
 use super::World;
-use crate::assets::Assets;
+use crate::{assets::Assets, effects::EffectDesc};
 use anyhow::{Context, Result, ensure};
-use skald_render::{MaterialDesc, OwnShader, Shade, Shelf};
+use skald_render::{Hook, MaterialDesc, OwnShader, Shade, Shelf};
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Material des Modells → anderes Material
@@ -28,6 +28,15 @@ impl Shades {
         (self.shelf, self.of) = (new.shelf, new.of);
         Ok(())
     }
+    /// Kennt einer dieser Shader jeden dieser Werte?
+    pub(super) fn known<'a>(&self, shaders: impl Iterator<Item = &'a String>, new: &Shade) -> Result<()> {
+        if new.is_empty() {
+            return Ok(());
+        }
+        let mine: Vec<_> = shaders.filter_map(|s| Some(self.shelf.find(s)?.1)).collect();
+        let first = mine.first().context("none of its particles has a shader of the game that could take values")?;
+        new.iter().try_for_each(|(k, g)| mine.iter().find(|s| s.value(k).is_ok()).unwrap_or(first).fits(k, g))
+    }
     fn shader(&self, material: &str) -> Option<(&OwnShader, &Shade)> {
         let (name, given) = self.of.get(material)?;
         Some((self.shelf.find(name)?.1, given))
@@ -46,7 +55,21 @@ fn merged(old: Option<&Shade>, new: Shade) -> Option<Shade> {
 impl World {
     /// Shader oder Materialien des Spiels haben sich geändert
     pub fn know_shaders(&mut self, a: &Assets) -> Result<()> {
-        self.shades.renew(a, &a.materials()?)
+        self.shades.renew(a, &a.materials()?)?;
+        self.check_effects()
+    }
+    /// Passen die Effekte des Spiels zu seinen Shadern?
+    pub(super) fn check_effects(&self) -> Result<()> {
+        self.effects.fit(&self.shades.shelf)
+    }
+    /// Einen Effekt im laufenden Spiel ersetzen
+    pub fn put_effect(&mut self, name: &str, d: EffectDesc) -> Result<()> {
+        d.fit(&self.shades.shelf).with_context(|| format!("effects/{name}.toml"))?;
+        self.effects.put(name, d)
+    }
+    /// Taugt dieser Shader für ein Band aus `fx:trail`, `fx:bolt` und ihren Geschwistern?
+    pub fn check_ribbon(&self, shader: &str, values: &Shade) -> Result<()> {
+        self.shades.shelf.fits(Hook::Ribbon, shader, values)
     }
     /// Werte nur für dieses Ding. Genannte ändern sich, leer gibt die des Materials zurück
     pub fn shade(&mut self, id: u32, new: Shade) -> Result<()> {
@@ -62,13 +85,18 @@ impl World {
         let worn = names.iter().map(|m| paint.and_then(|p| p.get(m)).unwrap_or(m));
         worn.filter_map(|m| self.shades.shader(m)).collect()
     }
+    /// Die Shader des Spiels an den Teilchen dieses Effekts, mit den Werten aus seiner Datei
+    pub fn shaders_in(&self, effect: &str) -> Vec<(&OwnShader, &Shade)> {
+        let all = self.effects.get(effect).map(|e| e.emitter.as_slice()).unwrap_or_default();
+        all.iter().filter_map(|e| Some((self.shades.shelf.find(&e.shader)?.1, &e.values))).collect()
+    }
     /// Der Shader dieses Materials, wenn er vom Spiel ist
     pub fn shader_of(&self, material: &str) -> Option<(&OwnShader, &Shade)> {
         self.shades.shader(material)
     }
     /// Namen aller Shader des Spiels für Materialien
     pub fn shaders(&self) -> impl Iterator<Item = &String> {
-        self.shades.shelf.shaders.iter().map(|s| &s.name)
+        self.shades.shelf.shaders.iter().filter(|s| s.does.things()).map(|s| &s.name)
     }
     /// Kennt ein Shader an diesem Modell diese Werte?
     pub(super) fn check_shade(&self, model: &str, paint: Option<&Paint>, new: &Shade) -> Result<()> {

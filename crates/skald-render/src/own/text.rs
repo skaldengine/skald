@@ -1,6 +1,6 @@
 //! Quelltexte aus den Shadern eines Spiels bauen. Jeder steht in seinem eigenen Namensraum, davor sagt `#line`, wo er
 //! wirklich steht. Dahinter folgen die Schalter, die der Rest der Engine aufruft.
-use super::{CHECK, Kind, OwnShader, Shelf};
+use super::{CHECK, Does, Kind, OwnShader, Shelf};
 use anyhow::{Result, ensure};
 use skald_gpu::Own;
 use std::collections::BTreeSet;
@@ -25,37 +25,59 @@ const DRAW: [&str; 3] = ["ms", "ms_cut", "fs_cut"];
 
 pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     own.made.insert(GAME.into(), game(shelf)?);
-    let twin = |of: &str, more: &str| format!("#define OWN\n{more}#include \"{of}\"\n#include \"{GAME}\"\n");
+    let any = |f: fn(Does) -> bool| shelf.shaders.iter().any(|s| f(s.does));
+    let twin = |of: &str| format!("#define OWN\n#include \"{of}\"\n#include \"{GAME}\"\n");
+    if any(|d| d.things()) {
+        things(own, twin, any(|d| d.moves), any(|d| d.moves || d.holes));
+    }
+    for (on, file, of, entries) in [
+        (any(|d| d.particle), "own_effects.slang", "effects.slang", ["fx_vs", "fx_fs"]),
+        (any(|d| d.ribbon), "own_particles.slang", "particles.slang", ["ribbons_vs", "ribbons_fs"]),
+    ] {
+        if on {
+            own.made.insert(file.into(), twin(of));
+            for e in entries {
+                own.twins.insert(format!("{of}:{e}"), file.into());
+            }
+        }
+    }
+    own.made.insert(CHECK.into(), check(any(|d| d.particle || d.ribbon)));
+    Ok(())
+}
+/// Alle Schritte, die ein Material brauchen
+fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) {
     for f in RAYS {
-        own.made.insert(format!("own_{f}"), twin(f, ""));
+        own.made.insert(format!("own_{f}"), twin(f));
         own.twins.insert(f.into(), format!("own_{f}"));
     }
-    own.made.insert("own_water.slang".into(), twin("water.slang", ""));
+    own.made.insert("own_water.slang".into(), twin("water.slang"));
     own.twins.insert("water.slang:shade_water".into(), "own_water.slang".into());
     let resolve = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_own(uint3 id: SV_DispatchThreadID) {\n    \
                    RICH = true;\n    pixel(id);\n}\n";
-    own.made.insert("own_resolve.slang".into(), twin("geometry.slang", "") + resolve);
-    let any = |f: fn(&OwnShader) -> bool| shelf.shaders.iter().any(f);
-    if any(|s| s.moves || s.holes) {
-        own.made.insert("own_draw.slang".into(), twin("geometry.slang", ""));
+    own.made.insert("own_resolve.slang".into(), twin("geometry.slang") + resolve);
+    if cut {
+        own.made.insert("own_draw.slang".into(), twin("geometry.slang"));
         for e in DRAW {
             own.twins.insert(format!("geometry.slang:{e}"), "own_draw.slang".into());
         }
     }
-    if any(|s| s.moves) {
+    if moves {
         for e in CULL {
             own.twins.insert(format!("geometry.slang:{e}"), "own_cull.slang".into());
         }
         let bend = "[shader(\"compute\")] [numthreads(64, 1, 1)]\nvoid own_bend(uint3 g: SV_GroupID, uint t: \
                     SV_GroupIndex) { bend(g, t); }\n";
-        own.made.insert("own_bent.slang".into(), twin("own_bend.slang", "") + bend);
+        own.made.insert("own_bent.slang".into(), twin("own_bend.slang") + bend);
     }
-    own.made.insert(CHECK.into(), check());
-    Ok(())
 }
 
-/// Ruft jeden Shader einmal auf. Mehr braucht es nicht, um seine Fehler zu finden
-fn check() -> String {
+/// Ruft jeden Shader einmal auf. Mehr braucht es nicht, um seine Fehler zu finden. `seen`: auch die, die nur beim
+/// Zeichnen laufen und nach dem Nachbarn auf dem Bildschirm fragen dürfen
+fn check(seen: bool) -> String {
+    let drawn = "struct Seen { float4 pos: SV_Position; [[vk::location(0)]] nointerpolation uint2 id: ID; };\n\
+                 [shader(\"fragment\")]\nfloat4 own_seen(Seen i): SV_Target {\n    own::Particle p = {};\n    \
+                 own::Ribbon r = {};\n    p.uv = r.uv = i.pos.xy;\n    \
+                 return own_particle_of(pc.f, i.id.x, i.id.y, p) + own_ribbon_of(pc.f, i.id.x, i.id.y, r);\n}\n";
     format!(
         "#define OWN\n#include \"own_api.slang\"\n#include \"{GAME}\"\nstruct Push {{ Frame* f; }};\n\
          [[vk::push_constant]] Push pc;\n[shader(\"compute\")] [numthreads(1, 1, 1)]\n\
@@ -63,7 +85,8 @@ fn check() -> String {
          own::Surface s = {{}};\n    own_surface_of(pc.f, id.x, id.y, s, p);\n    \
          float3 m = own_move_of(pc.f, id.x, id.y, p) + s.color + s.normal + s.glow;\n    \
          bool h = own_hole_of(pc.f, id.x, id.y, p);\n    \
-         RW[0][id.xy] = float4(m, s.rough + s.metal + s.ao + (h ? 1 : 0));\n}}\n"
+         RW[0][id.xy] = float4(m, s.rough + s.metal + s.ao + (h ? 1 : 0));\n}}\n{}",
+        if seen { drawn } else { "" }
     )
 }
 
@@ -128,18 +151,32 @@ fn game(shelf: &Shelf) -> Result<String> {
         one.macros.iter().for_each(|m| all += &format!("#undef {m}\n"));
     }
     top.insert("own_api.slang".into());
+    let more = shelf.shaders.iter().any(|s| s.does.particle || s.does.ribbon);
+    if more {
+        top.insert("own_more.slang".into());
+    }
     let mut out: String = top.iter().map(|f| format!("#include \"{f}\"\n")).collect();
     out += &all;
     out += &switch(shelf, "void own_surface_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
-        s.surface.then(|| format!("own::s_{0}::surface(s, p, own::s_{0}::load_values(f, at)); break;", s.name))
+        s.does.surface.then(|| format!("own::s_{0}::surface(s, p, own::s_{0}::load_values(f, at)); break;", s.name))
     });
     out += "/// In Metern in der Welt\n";
     out += &switch(shelf, "float3 own_move_of(Frame* f, uint nr, uint at, own::Point p)", |s| {
-        s.moves.then(|| format!("return own::s_{0}::move(p, own::s_{0}::load_values(f, at));", s.name))
+        s.does.moves.then(|| format!("return own::s_{0}::move(p, own::s_{0}::load_values(f, at));", s.name))
     });
     out += &switch(shelf, "bool own_hole_of(Frame* f, uint nr, uint at, own::Point p)", |s| {
-        s.holes.then(|| format!("return own::s_{0}::hole(p, own::s_{0}::load_values(f, at));", s.name))
+        s.does.holes.then(|| format!("return own::s_{0}::hole(p, own::s_{0}::load_values(f, at));", s.name))
     });
+    let drawn = |has: fn(Does) -> bool, kind: &str, name: &str| {
+        let head = format!("float4 own_{name}_of(Frame* f, uint nr, uint at, own::{kind} p)");
+        switch(shelf, &head, |s| {
+            has(s.does).then(|| format!("return own::s_{0}::{name}(p, own::s_{0}::load_values(f, at));", s.name))
+        })
+    };
+    if more {
+        out += &drawn(|d| d.particle, "Particle", "particle");
+        out += &drawn(|d| d.ribbon, "Ribbon", "ribbon");
+    }
     Ok(out)
 }
 fn switch(shelf: &Shelf, head: &str, case: impl Fn(&OwnShader) -> Option<String>) -> String {
@@ -154,6 +191,8 @@ fn switch(shelf: &Shelf, head: &str, case: impl Fn(&OwnShader) -> Option<String>
         "    return false;\n}\n"
     } else if head.starts_with("float3") {
         "    return float3(0);\n}\n"
+    } else if head.starts_with("float4") {
+        "    return float4(0);\n}\n"
     } else {
         "}\n"
     };

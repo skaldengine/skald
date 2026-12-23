@@ -5,7 +5,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(
+    untagged,
+    expecting = "a value for a shader is a number, true or false, a list of numbers or the name of a texture set"
+)]
 pub enum Given {
     Flag(bool),
     Number(f32),

@@ -15,7 +15,7 @@ impl World {
             part!("lights");
             self.lights(mesh)
         };
-        let mut ribbons = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
+        let (mut ribbons, bands) = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
         self.ai_lines(&mut ribbons);
         let (env, air) = self.air();
         let instances = {
@@ -48,6 +48,7 @@ impl World {
             instances,
             volumes: self.fx.volumes(cam.pos, self.wind()),
             ribbons,
+            bands,
             stamps: self.stamps.clone(),
             decals: self.decals.all.clone(),
             ui: self.ui.items.clone(),

@@ -69,6 +69,8 @@ pub struct View {
     pub effects: EffectsView,
     pub volumes: Vec<VolumeView>,
     pub ribbons: Vec<RibbonVert>,
+    /// Shader des Spiels, auf die Ecken der Bänder zeigen
+    pub bands: Vec<crate::OwnLook>,
     pub stamps: Vec<Stamp>,
     pub ui: Vec<UiItem>,
     pub frames: Vec<UiFrame>,

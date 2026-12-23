@@ -35,14 +35,18 @@ pub fn of_material(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Optio
         }
     }
 }
-/// Werte nur für dieses Ding. Was es nicht selbst sagt, kommt vom Material
-pub fn of_thing(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Option<Change> {
+/// Werte nur für dieses Ding. Was es nicht selbst sagt, kommt vom Material. `sparks`: für die Teilchen seines Effekts
+pub fn of_thing(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, sparks: bool) -> Option<Change> {
     let id = items.first().and_then(|i| cx.ed.part_ids().into_iter().chain(cx.ed.docs.map.ids(*i)).next());
     let mut all: Vec<(OwnValue, Given)> = vec![];
     if let (Some(l), Some(id)) = (&cx.live, id) {
         let w = l.game.world.borrow();
-        let own = w.get(id).map(|e| w.shaders_of(&e.model, e.paint.as_deref())).unwrap_or_default();
-        for (s, given) in own {
+        let own = w.get(id).map(|e| match &e.effect {
+            Some(f) if sparks => w.shaders_in(&f.name),
+            _ if sparks => vec![],
+            _ => w.shaders_of(&e.model, e.paint.as_deref()),
+        });
+        for (s, given) in own.unwrap_or_default() {
             for v in &s.values {
                 if !all.iter().any(|a| a.0.name == v.name) {
                     all.push((v.clone(), given.get(&v.name).cloned().unwrap_or_else(|| v.given())));
@@ -51,7 +55,8 @@ pub fn of_thing(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Option<C
         }
     }
     if all.is_empty() {
-        note(ui, if cx.live.is_none() { "after loading" } else { "none of its materials has a shader" });
+        let none = if sparks { "none of its particles has a shader" } else { "none of its materials has a shader" };
+        note(ui, if cx.live.is_none() { "after loading" } else { none });
         return None;
     }
     rows(ui, cx, items, v, &all)
