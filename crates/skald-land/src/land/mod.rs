@@ -11,6 +11,7 @@ mod maps;
 mod paint;
 #[cfg(test)]
 pub(crate) mod tests;
+mod trail;
 
 pub(crate) use bank::SPREAD;
 pub use bank::lean;
@@ -42,9 +43,9 @@ pub trait Keep: Sync {
     fn put(&self, name: &str, data: &[u8]);
 }
 impl Land {
-    /// Name, unter dem das fertig gerechnete Raster liegt
-    pub fn file(&self) -> String {
-        cache::file(self.hash)
+    /// Namen, unter denen das fertig gerechnete Raster und die gefundenen Wege liegen
+    pub fn files(&self) -> Vec<String> {
+        [cache::file(self.hash)].into_iter().chain(self.kept.iter().cloned()).collect()
     }
 }
 pub struct Land {
@@ -67,6 +68,8 @@ pub struct Land {
     grounds: Vec<Mask>,
     regions: Vec<Mask>,
     pub volumes: Vec<Volume>,
+    /// Dateien der Straßen, die sich ihren Weg gesucht haben
+    kept: Vec<String>,
     /// Was beim Rechnen auffiel, für `skald land describe` und `skald inspect`
     pub notes: Vec<String>,
     /// Sekunden je Schicht, als es zuletzt ausgerechnet wurde

@@ -204,6 +204,7 @@ side = 4.2                     # to the right of the middle, negative = left
 | `kind` | `"line"` | `road`, `path`, `fence`, `wall`, `cable`, `line`: only a set of defaults for the keys below |
 | `rows`, `columns` | `"x z width bank y"` | Points, one per line. A missing width comes from `width`, a missing `y` from the ground, a missing `bank` from `camber`. |
 | `closed` | false | The end meets the start: a circuit |
+| `find` | false | It finds its own way from point to point, see [below](#roads-that-find-their-way) |
 | `width` | 6 / 1.6 / 0 | Of the surface |
 | `shoulder` | 1.5 | Flat ground beside it |
 | `blend` | 12 | Over this distance the ground returns to its own shape. Where the line cuts deep into a slope or stands high above it, a bank of about 45 degrees, steeper the higher it is, takes over: it ends where it meets the slope, `blend` × 2.5 away at most |
@@ -222,6 +223,21 @@ side = 4.2                     # to the right of the middle, negative = left
 | `sag` | 0 | A cable hangs through between two points, in metres |
 | `clear` | 1 | Plants keep this distance from its edge. A `line` with no surface, paint, shape, profile or things along it is only a guide for layers and rules: nothing keeps away from it |
 | `place` | – | Things along it: `model`, `every`, `side`, `turn`, `pitch` (follow the slope, true), `from`, `to`, `scale`, `sink`, `collider`, `jitter`, `far`, `wires` |
+
+### Roads that find their way
+
+```toml
+[[spline]]
+name = "pass"
+kind = "road"
+find = true
+rows = """
+-900 1200                      # the village
+ 640 -780                      # the pass
+"""
+```
+
+With `find = true` two points are enough. The road follows the slope where it can, climbs in hairpin bends where the slope is steeper than its `grade`, goes around lakes and crosses rivers where the bridge is short. Give it more points to lead it past something. It takes up to a second for each stretch, once: the way is kept in `cache/cooked` until a layer, an earlier spline or the road itself changes. Later splines see the earlier ones, so list the main road first. Layers that ask for the distance to such a road (`near`, `away`) still see the straight line between its points, because the road needs the finished ground; grounds, plants and regions see the real one.
 
 Poles carry their wires themselves. `at` says where on the model they hang, one entry of x, y, z per wire:
 
