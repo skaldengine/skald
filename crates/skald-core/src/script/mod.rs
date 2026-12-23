@@ -1,6 +1,7 @@
 //! Luau-Schnittstelle: Was Skripte sehen und tun können. Jede Datei hier ist ein Thema (`cam` steht in `camera`,
 //! `fx` in `effects` …), die Liste darunter meldet sie alle an. Komplette Beschreibung in docs/en/scripting.md.
 mod access;
+mod beast;
 mod bot;
 mod camera;
 mod character;

@@ -152,6 +152,7 @@ impl Char {
             grounded: true,
             look: Look::None,
             root_scale: 1.0,
+            mount: None,
             attack: None,
             solid: true,
             hurtable: true,

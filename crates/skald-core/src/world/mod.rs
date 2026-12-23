@@ -14,7 +14,7 @@ mod stance;
 mod view;
 mod zone;
 
-pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
+pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event};
 pub use seam::{Goto, Moved, Seam};

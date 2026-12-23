@@ -1,6 +1,8 @@
 //! Figuren bewegen: Animation weiterdrehen, laufen, ausweichen, fallen, danach die Haltung berechnen.
+mod long;
 mod pose;
 mod ride;
+mod saddle;
 mod step;
 
 use crate::{
@@ -18,6 +20,8 @@ struct Other {
     height: f32,
     weight: f32,
     solid: bool,
+    /// Halber Leib, siehe [`long`]
+    half: Option<Vec3>,
 }
 impl Other {
     /// Kann diese Figur `e` im Weg stehen? Nicht, wenn eine über den Kopf der anderen geht, etwa auf einer Brücke.
@@ -41,7 +45,8 @@ impl World {
                     radius: c.desc.radius * e.scale.x,
                     height: c.desc.height * e.scale.y,
                     weight: c.desc.weight,
-                    solid: c.solid && e.visible,
+                    solid: c.solid && e.visible && c.mount.is_none(),
+                    half: long::reach(e, c),
                 }
             })
             .collect();
@@ -49,6 +54,9 @@ impl World {
             let look = self.look_at(i);
             let e = &mut self.entities[i];
             let c = e.char.as_mut().unwrap();
+            if c.mount.is_some() {
+                continue;
+            }
             if c.frozen {
                 c.vel = Vec3::ZERO;
             }
@@ -58,31 +66,27 @@ impl World {
                 self.move_char(i, &others, look, wind);
             }
         }
+        self.seat_riders(chars, wind);
     }
     /// Wohin die Figur blicken soll
     fn look_at(&self, i: usize) -> Option<Vec3> {
         match self.entities[i].char.as_ref().unwrap().look {
             Look::None => None,
             Look::At(p) => Some(p),
-            Look::Entity(id) => self
-                .get(id)
-                .map(|t| t.char.as_ref().and_then(|c| c.anim.bone_pos("head")).unwrap_or(t.pos + Vec3::Y * 0.2)),
+            Look::Entity(id) => {
+                self.get(id).map(|t| t.char.as_ref().and_then(|c| c.anim.head_pos()).unwrap_or(t.pos + Vec3::Y * 0.2))
+            }
         }
     }
     fn move_char(&mut self, i: usize, others: &[Other], look: Option<Vec3>, wind: Vec3) {
         let dt = self.dt;
         let e = &mut self.entities[i];
-        let (id, s) = (e.id, e.scale.x);
         let c = e.char.as_mut().unwrap();
         // Eingefrorene Figuren brauchen trotzdem eine erste Haltung
         let adt = if c.frozen && !c.anim.is_fresh() { 0.0 } else { dt };
-        let root = c.anim.advance(adt) * c.anim.rig.unit() * s * c.root_scale;
-        for ev in c.anim.fired.drain(..) {
-            self.events.push(Event::Anim { entity: id, name: ev.name, value: ev.value });
-        }
-        if let Some(clip) = c.anim.finished.take() {
-            self.events.push(Event::Done { entity: id, clip });
-        }
+        let root = self.clip_time(i, adt);
+        let e = &mut self.entities[i];
+        let c = e.char.as_mut().unwrap();
         let d = c.want - c.vel;
         c.vel += d.clamp_length_max(c.desc.accel * dt);
         let mv = way(e, others, root, dt);
@@ -93,6 +97,19 @@ impl World {
         self.wade(i, real);
         self.footfalls(i, real);
     }
+    /// Animationen weiterdrehen und ihre Ereignisse melden. Gibt ihren Weg zurück, Meter in Figurachsen
+    fn clip_time(&mut self, i: usize, dt: f32) -> Vec3 {
+        let e = &mut self.entities[i];
+        let (id, s, c) = (e.id, e.scale.x, e.char.as_mut().unwrap());
+        let root = c.anim.advance(dt) * c.anim.rig.unit() * s * c.root_scale;
+        for ev in c.anim.fired.drain(..) {
+            self.events.push(Event::Anim { entity: id, name: ev.name, value: ev.value });
+        }
+        if let Some(clip) = c.anim.finished.take() {
+            self.events.push(Event::Done { entity: id, clip });
+        }
+        root
+    }
     /// Um `mv` bewegen, an Wänden entlang und auf dem Boden. Gibt zurück, ob feste Körper in der Nähe sind, und die
     /// wirkliche Geschwindigkeit.
     fn walk(&mut self, i: usize, mv: Vec3) -> (bool, Vec3) {
@@ -100,11 +117,13 @@ impl World {
         let Self { entities, phys, height, .. } = self;
         let e = &mut entities[i];
         let (id, s, old) = (e.id, e.scale.x, e.pos);
+        let half = long::reach(e, e.char.as_ref().unwrap());
         let c = e.char.as_mut().unwrap();
         c.stance.settle(old, s);
         let mv = mv + c.stance.push * dt;
         // So weit reichen in diesem Bild der Leib und die Füße, auch der nächste Schritt
-        let wide = c.desc.radius * s + mv.length() + (c.vel.length() * 0.4).max(0.6 * s);
+        let wide =
+            c.desc.radius * s + half.map_or(0.0, Vec3::length) + mv.length() + (c.vel.length() * 0.4).max(0.6 * s);
         let (low, high) =
             (c.step(s) * 1.4 + wide * 0.8 - (c.vy * dt).min(0.0), c.desc.height * s + (c.vy * dt).max(0.0));
         let mut foot = phys.footing(height.as_deref(), id);
@@ -125,6 +144,9 @@ impl World {
         let from = p;
         p = m.go(&mut c.stance, c.grounded, p, mv);
         p = m.fall(c, p, dt);
+        if let Some(half) = half.filter(|_| foot.near && c.solid && c.grounded) {
+            p += long::ends(phys, &foot, &m.build, p, half, dt);
+        }
         let d = p - from;
         // Stufen federt der Körper ab. Reines Gelände hat keine, und aus der Ferne sieht es niemand.
         let (jump, aim) = if was && c.grounded && foot.near && eye.distance(p) < pose::FINE * s {
@@ -154,11 +176,11 @@ impl World {
 /// Weg in diesem Bild: Geschwindigkeit, Ausfallschritt der Animation (`root`) und Abstand zu den anderen
 fn way(e: &Entity, others: &[Other], root: Vec3, dt: f32) -> Vec3 {
     let (s, c) = (e.scale.x, e.char.as_ref().unwrap());
-    let radius = c.desc.radius * s;
+    let (radius, half) = (c.desc.radius * s, long::reach(e, c));
     let mut lunge = Quat::from_rotation_y(c.yaw.to_radians()) * root;
     // Ausfallschritte enden vor dem Gegner, sonst landet die Klinge hinter ihm
     for o in others.iter().filter(|o| o.blocks(e, c)) {
-        let to = Vec3::new(o.pos.x - e.pos.x, 0.0, o.pos.z - e.pos.z);
+        let to = long::between(e.pos, half, o.pos, o.half);
         let (d, room) = (to.length(), to.length() - radius - o.radius - c.desc.gap * s);
         if d < 1e-3 {
             continue;
@@ -170,7 +192,7 @@ fn way(e: &Entity, others: &[Other], root: Vec3, dt: f32) -> Vec3 {
     }
     let mut mv = c.vel * dt + lunge;
     for o in others.iter().filter(|o| o.blocks(e, c)) {
-        let d = Vec3::new(e.pos.x - o.pos.x, 0.0, e.pos.z - o.pos.z);
+        let d = -long::between(e.pos, half, o.pos, o.half);
         let gap = radius + o.radius - d.length();
         if gap > 0.0 {
             mv += d.normalize_or(Vec3::X) * gap * (o.weight / (o.weight + c.desc.weight)) * 0.6;

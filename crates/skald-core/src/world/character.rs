@@ -1,7 +1,7 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt und das Laden ihrer Animationen.
 use super::{Stance, World};
 use crate::{
-    anim::{Animator, Clip, ClipSet, Rig},
+    anim::{Animator, BeastDesc, Clip, ClipSet, Rig, parse_beast},
     assets::Assets,
 };
 use anyhow::{Context, Result, ensure};
@@ -25,6 +25,8 @@ pub struct CharDesc {
     /// Ketten, die von selbst nachwehen, z. B. ["whisker_l", "mane"]
     #[serde(default)]
     pub hair: Vec<String>,
+    /// Tier mit Beinen: läuft in Gangarten, `anims` enthält dann Haltungen für Tiere
+    pub beast: Option<BeastDesc>,
     #[serde(default = "one")]
     pub scale: f32,
     pub radius: f32,
@@ -133,6 +135,24 @@ pub struct Char {
     pub hurtable: bool,
     pub frozen: bool,
     pub hurt: Vec<(usize, usize, f32)>,
+    /// Sitzt auf einem Tier
+    pub mount: Option<Mount>,
+}
+/// Aufsteigen, reiten, absteigen
+#[derive(Clone, Copy, Debug)]
+pub struct Mount {
+    /// Das Tier
+    pub on: u32,
+    /// 0 = steht daneben, 1 = sitzt. `rate`: Änderung je Sekunde, beim Absteigen negativ
+    pub k: f32,
+    pub rate: f32,
+    /// Auf- und Absteigen: −1 links, 1 rechts
+    pub side: f32,
+    /// Standort neben dem Tier in dessen Achsen und die Drehung gegen das Tier in Grad
+    pub from: Vec3,
+    pub turn: f32,
+    /// Beim Absteigen: wo er landet
+    pub place: Option<Vec3>,
 }
 
 impl Char {
@@ -142,6 +162,9 @@ impl Char {
         self.stance.shift(by);
         self.stance.on = 0;
         self.attack = None;
+        if let Some(p) = self.mount.as_mut().and_then(|m| m.place.as_mut()) {
+            *p += by;
+        }
         self.look = match self.look {
             Look::At(p) => Look::At(p + by),
             _ => Look::None,
@@ -163,7 +186,11 @@ impl CharDesc {
             return Ok(ClipSet([(self.idle.clone(), Arc::new(Clip::empty()))].into()));
         }
         let file = format!("anims/{}.toml", self.anims);
-        let clips = ClipSet::parse(&a.text(&file)?, &file)?;
+        if self.beast.is_some() && self.anims.is_empty() {
+            return Ok(ClipSet([(self.idle.clone(), Arc::new(Clip::empty()))].into()));
+        }
+        let text = a.text(&file)?;
+        let clips = if self.beast.is_some() { parse_beast(&text, &file)? } else { ClipSet::parse(&text, &file)? };
         ensure!(
             clips.0.contains_key(&self.idle),
             "{f}: the idle clip '{}' is missing in {file}. Available: {:?}",
@@ -181,9 +208,11 @@ impl World {
         ensure!((0.0..=89.0).contains(&d.slope), "{f}: slope is an angle from 0 to 89 degrees");
         let clips = d.clips(a, &f)?;
         let m = self.models.get(&d.model).with_context(|| format!("{f}: model '{}' is not loaded", d.model))?;
-        let rig = match &d.body {
-            Some(body) => Rig::creature(&m.bones, body, &d.hair),
-            None => Rig::new(&m.bones),
+        ensure!(d.body.is_none() || d.beast.is_none(), "{f}: a character has either body or [beast], not both");
+        let rig = match (&d.body, &d.beast) {
+            (Some(body), _) => Rig::creature(&m.bones, body, &d.hair),
+            (_, Some(b)) => Rig::beast(&m.bones, b, &d.hair),
+            _ => Rig::new(&m.bones),
         }
         .with_context(|| format!("{f}: model '{}'", d.model))?;
         self.chars.insert(n.into(), Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig) });

@@ -98,6 +98,20 @@ impl Animator {
         root
     }
 
+    /// Laufende Ebenen von unten nach oben: Animation, Zeit, Gewicht
+    pub(super) fn playing(&self) -> impl Iterator<Item = (&Clip, f32, f32)> {
+        self.layers.iter().map(|l| (&*l.clip, l.t, l.w))
+    }
+    /// Die vorige Grundhaltung ausblenden
+    pub(super) fn age_base(&mut self, dt: f32) {
+        self.old_base = self.old_base.take().map(|(c, w)| (c, w - dt * 3.5)).filter(|(_, w)| *w > 0.0);
+    }
+    pub(super) fn fade_base(&self, f: impl FnOnce(&Clip, f32, f32)) {
+        if let Some((b, w)) = &self.old_base {
+            f(b, self.time, smooth(*w).clamp(0.0, 1.0));
+        }
+    }
+
     /// Grundhaltung mit Atmung, darüber die Ebenen
     pub(super) fn blend(&mut self, dt: f32) -> Blend {
         let mut pose = self.base.sample(self.time).0;
