@@ -93,6 +93,7 @@ impl Animator {
         }
         self.fresh = false;
         self.air = f.i.airborne;
+        self.read_fists(&m);
         self.hang_rest(&f);
         if !self.worn {
             self.write_skin(f.i.scale);
@@ -121,6 +122,7 @@ impl Animator {
         if keys {
             let kept = (!lead).then(|| (self.treads.clone(), self.feet, self.falls.len()));
             let feet = self.solve_keys(f, m);
+            self.write_fists(m);
             if let Some((t, s, n)) = kept {
                 (self.treads, self.feet) = (t, s);
                 self.falls.truncate(n);

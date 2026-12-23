@@ -5,9 +5,9 @@ use super::{
     pose::Pose,
     rock::follow,
     settle::{HAND, WRIST},
+    side::{Fists, angle},
 };
 use glam::{Mat4, Quat, Vec3};
-use std::f32::consts::{PI, TAU};
 
 /// Handgelenk und Richtung der Waffe
 type Grip = (Vec3, Vec3);
@@ -61,9 +61,10 @@ impl Animator {
         self.global[l.a] = (upper, sh);
         self.global[l.b] = (twist(fore, hand, d1.normalize()), el);
         self.global[l.c] = (hand, wr);
+        let bend = (pose.grip[k] - 0.35) * 1.2;
+        let bend = grip.map_or(bend, |(g, _)| mix(bend, g.bend.to_radians(), g.w));
+        self.side.fists.pose[k] = Fists::from_bend(bend);
         if let Some(fi) = l.end {
-            let bend = (pose.grip[k] - 0.35) * 1.2;
-            let bend = grip.map_or(bend, |(g, _)| mix(bend, g.bend.to_radians(), g.w));
             let curl = Quat::from_axis_angle(FWD, s * bend);
             self.global[fi] = (hand * curl, wr + hand * f.off(fi, l.c));
         }
@@ -106,16 +107,7 @@ impl Animator {
 }
 /// Unterarm dreht sich zur Hälfte mit der Hand mit
 fn twist(fore: Quat, hand: Quat, axis: Vec3) -> Quat {
-    let tw = fore.inverse() * hand;
-    let ang = 2.0 * Vec3::new(tw.x, tw.y, tw.z).dot(axis).atan2(tw.w);
-    let ang = if ang > PI {
-        ang - TAU
-    } else if ang < -PI {
-        ang + TAU
-    } else {
-        ang
-    };
-    fore * Quat::from_axis_angle(axis, ang.clamp(-1.9, 1.9) * 0.5)
+    fore * Quat::from_axis_angle(axis, angle(fore.inverse() * hand, axis) * 0.5)
 }
 /// Lage der Waffe: x entlang des Stabs, z zu den Knöcheln
 pub(super) fn held(rod: Vec3, knuckles: Vec3, palm: Vec3) -> Mat4 {

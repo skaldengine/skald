@@ -74,12 +74,14 @@ impl World {
         let clips = d.clips(a, &f)?;
         let m = self.models.get(&d.model).with_context(|| format!("{f}: model '{}' is not loaded", d.model))?;
         ensure!(d.body.is_none() || d.beast.is_none(), "{f}: a character has either body or [beast], not both");
-        let rig = match (&d.body, &d.beast) {
+        let mut rig = match (&d.body, &d.beast) {
             (Some(body), _) => Rig::creature(&m.bones, body, &d.hair),
             (_, Some(b)) => Rig::beast(&m.bones, b, &d.hair),
             _ => Rig::new(&m.bones),
         }
         .with_context(|| format!("{f}: model '{}'", d.model))?;
+        ensure!(d.body.is_none() || d.spring.is_empty(), "{f}: [spring] does not work with `body`, use `hair` instead");
+        rig.spring(&d.spring).with_context(|| f.clone())?;
         let sheets = rig.cloths();
         if let Some(n) = d.cloth.keys().find(|n| !sheets.contains(n)) {
             bail!("{f}: there are no bones {n}_0_0, {n}_0_1 … for [cloth.{n}]. Available: {sheets:?}");
@@ -115,7 +117,11 @@ impl World {
                 c.clips = k.clips.clone();
                 c.anim.base = k.clips.0[&k.desc.idle].clone();
                 c.desc = k.desc.clone();
+                if c.anim.rig.names == k.rig.names {
+                    c.anim.rig = k.rig.clone();
+                }
                 c.anim.dress(&c.desc.cloth);
+                c.anim.hang(&c.desc.spring);
                 if let Some(m) = &k.moves {
                     c.anim.set_source(Some(m.start()), 0.2);
                     c.anim.motion().shape(m.body);

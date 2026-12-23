@@ -90,6 +90,7 @@ pub const KINDS: &[Kind] = &[
         parts: &[
             part("", "scene-format#characters"),
             part("[weapon]", "scene-format#weapon"),
+            part("[spring.*]", "scene-format#spring.<name>"),
             part("[beast]", "beasts#beast"),
         ],
         own: None,
