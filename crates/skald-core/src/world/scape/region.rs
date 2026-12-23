@@ -1,4 +1,5 @@
-//! Gegenden eines Landes: Stimmung, Wetter und Klang folgen der Kamera, Skripte erfahren, wo sie ist.
+//! Gegenden eines Landes: Stimmung, Wetter und Klang folgen der Kamera, Skripte erfahren, wo sie ist. Rechnen alle
+//! Mitspieler dasselbe Spiel, folgen Wetter und Skripte der ersten Figur, sonst wäre es bei jedem anders.
 use super::Scape;
 use crate::world::{AudioCmd, Event, Ring, World};
 use glam::{Vec3, Vec3Swizzles};
@@ -34,6 +35,7 @@ pub fn state(region: &str) -> String {
 }
 impl World {
     pub(crate) fn tend_regions(&mut self) {
+        let (here, ear) = (self.common_eye(), self.cam.pos);
         let Some(s) = self.scape.as_mut().filter(|s| !s.country.land.desc.region.is_empty()) else { return };
         s.region_tick = s.region_tick.wrapping_add(1);
         if s.region_tick % EVERY != 1 {
@@ -42,7 +44,13 @@ impl World {
         let country = s.country.clone();
         let all = &country.land.desc.region;
         let mut share = vec![0f32; all.len()];
-        country.land.regions(self.cam.pos.xz()).for_each(|(i, k)| share[i] = k);
+        country.land.regions(here.xz()).for_each(|(i, k)| share[i] = k);
+        // Hören soll es jeder dort, wo er selbst ist
+        let mut loud = share.clone();
+        if here != ear {
+            loud.fill(0.0);
+            country.land.regions(ear.xz()).for_each(|(i, k)| loud[i] = k);
+        }
         for (i, r) in all.iter().enumerate() {
             let was = s.inside.contains(&i);
             if share[i] > IN && !was || share[i] < OUT && was {
@@ -54,7 +62,7 @@ impl World {
                 self.events.push(Event::Region { name: r.name.clone(), here: !was });
             }
             if !r.sound.is_empty() {
-                let vol = if share[i] < 0.01 { 0.0 } else { share[i] * r.volume };
+                let vol = if loud[i] < 0.01 { 0.0 } else { loud[i] * r.volume };
                 let (key, how) = (format!("region {i}"), Ring { outside: true, ..Ring::default() });
                 self.audio.push(AudioCmd::Loop { key, name: r.sound.clone(), vol, fade: 0.8, how });
             }

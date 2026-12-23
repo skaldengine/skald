@@ -78,13 +78,13 @@ impl Weather {
             w.events.push(Event::Thunder { pos: t.pos, distance: t.dist, volume: vol });
         }
     }
-    /// Meist vor der Kamera, selten nah
+    /// Meist vor der Kamera, selten nah. In einer Runde schaut jeder woandershin, dann irgendwo um die erste Figur
     fn aim(&mut self, w: &World) -> Vec3 {
         let r = &mut self.rng;
-        let look = w.cam.target - w.cam.pos;
+        let (eye, look) = (w.common_eye(), if w.base.is_some() { Vec3::X } else { w.cam.target - w.cam.pos });
         let wide = if r.f() < 0.65 { 0.6 } else { std::f32::consts::PI };
         let a = look.z.atan2(look.x) + r.range(-wide, wide);
-        let p = w.cam.pos + Vec3::new(a.cos(), 0.0, a.sin()) * (700.0 + 5200.0 * r.f().powf(1.4));
+        let p = eye + Vec3::new(a.cos(), 0.0, a.sin()) * (700.0 + 5200.0 * r.f().powf(1.4));
         Vec3::new(p.x, w.ground(p.x, p.z), p.z)
     }
     /// Blitz über `at`. `ground`: schlägt dort ein, sonst leuchtet nur die Wolke
@@ -104,7 +104,8 @@ impl Weather {
                 s
             })
             .collect();
-        let far = at.distance(w.cam.pos);
+        let eye = w.common_eye();
+        let far = at.distance(eye);
         if ground && from.y - at.y > 5.0 {
             w.fx.bolt(BoltDesc {
                 from,
@@ -119,7 +120,7 @@ impl Weather {
             });
         }
         let cloud = Vec3::new(from.x, d.cloud_base + high * 0.3, from.z);
-        let dist = far.min(cloud.distance(w.cam.pos));
+        let dist = far.min(cloud.distance(eye));
         let pitch = (1.12 - dist / 12_000.0).clamp(0.7, 1.12) * r.range(0.93, 1.07);
         self.storm.thunder.push(Thunder { after: dist / SOUND, pos: at, dist, pitch });
         (self.storm.at, self.storm.age, self.storm.strokes) = (cloud, 0.0, strokes);

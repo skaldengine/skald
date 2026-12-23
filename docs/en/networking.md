@@ -283,7 +283,8 @@ With `model = "rollback"` all programs start from the same state and exchange on
 - Make figures in `join`, not in `start()`. Even a player who is alone joins with the first step.
 - `net.send` with `from = "client"` reaches everybody in the same step, with at most 240 bytes. `from = "server"` is not sent at all, every program calls its own function. `lost` and `back` do not come: whoever is cut off stands still.
 - The order of `pairs` over a table with names as keys can differ between computers. Go through lists when the order matters.
-- Water that is computed (`sim` in `[[water]]`), the mesh of paths and a [simulation](simulation.md) are not taken back. Nothing that has to be equal may depend on them.
+- Water that is computed (`sim` in `[[water]]`), the mesh of paths and a [simulation](simulation.md) are not taken back. Nothing that has to be equal may depend on them. Water and paths look again where a wall, a rock or a tree came back.
+- The camera is somewhere else on every computer. The weather of a [region](land.md#regions), the event `region` and lightning therefore follow the oldest character of the scene. The sound of a region follows the camera of each player.
 - Put what has to be equal on all computers into `net.state` or on entities. Every second all programs compare a checksum of it. If they differ, the log names the first value that does, on which step, and what each side had. The one that differs computes the round again, and after the third time it is disconnected.
 
 A picture and a step are not the same thing here. Steps come at the fixed rate `tick`, and pictures between two steps are blended.

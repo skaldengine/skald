@@ -80,7 +80,7 @@ use anyhow::Result;
 use glam::{Quat, Vec3};
 use layer::{DECK, FIXED};
 use rapier3d::prelude::*;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 /// Ab hier gehören Nummern von Körpern zu keinem Ding: Häuser einer Simulation, danach die Pflanzen einer Landschaft
 pub const NOBODY: u32 = 0xA000_0000;
@@ -152,6 +152,9 @@ pub struct Phys {
     still: BTreeMap<(u32, u32), far::Still>,
     /// Kann noch einmal rechnen, was schon war, siehe `keep.rs`
     again: bool,
+    /// Wo sich zuletzt Festes änderte und wie viel es je war, siehe `keep.rs`
+    past: VecDeque<Moving>,
+    told: u64,
 }
 impl Default for Phys {
     /// Eine leere Welt, die mit geteilten Steinen umgehen kann
@@ -188,6 +191,8 @@ impl Default for Phys {
             flesh: Default::default(),
             still: Default::default(),
             again: false,
+            past: Default::default(),
+            told: 0,
         }
     }
 }
@@ -233,12 +238,7 @@ impl Phys {
             && !self.is_deck(id)
         {
             let b = c.compute_aabb();
-            let (low, high) = (g(b.mins), g(b.maxs));
-            self.touched.push((low, high));
-            self.shaken.push((low, high));
-            if let Some(s) = &mut self.stirred {
-                s.push((id, low, high));
-            }
+            self.mark(id, g(b.mins), g(b.maxs));
         }
     }
     /// Beginn eines Bildes: noch nichts ist umgezogen

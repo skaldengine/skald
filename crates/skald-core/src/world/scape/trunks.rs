@@ -57,6 +57,10 @@ pub struct Rooted {
     fallen: Vec<(u32, f32)>,
     next: u32,
     tick: u32,
+    /// In welchen Gegenden man ist, welche das Wetter macht und wann wieder nachgesehen wird
+    inside: HashSet<usize>,
+    ruler: Option<usize>,
+    region_tick: u32,
 }
 impl Scape {
     pub fn keep(&self) -> Rooted {
@@ -66,12 +70,24 @@ impl Scape {
             fallen: self.fallen.clone(),
             next: self.next,
             tick: self.tick,
+            inside: self.inside.clone(),
+            ruler: self.ruler,
+            region_tick: self.region_tick,
         }
     }
-    pub fn go_back(&mut self, k: &Rooted) {
+    /// Zurück, und an welchen Stellen nun wieder eine Pflanze steht oder doch keine mehr
+    pub fn go_back(&mut self, k: &Rooted) -> Vec<Vec3> {
         let k = k.clone();
+        let mut spots = vec![];
+        if !Arc::ptr_eq(&self.felled, &k.felled) {
+            let (land, flora) = (&self.country.land, &self.country.flora);
+            let ids = self.felled.symmetric_difference(&k.felled);
+            spots.extend(ids.filter_map(|id| flora.plant(land, *id)).map(|p| p.pos));
+        }
         (self.trunks, self.felled, self.fallen) = (k.trunks, k.felled, k.fallen);
         (self.next, self.tick) = (k.next, k.tick);
+        (self.inside, self.ruler, self.region_tick) = (k.inside, k.ruler, k.region_tick);
+        spots
     }
     /// Pflanze, zu der dieser Körper gehört
     pub fn plant_of(&self, body: u32) -> Option<u64> {

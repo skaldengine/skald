@@ -50,9 +50,10 @@ fn a_place_that_is_not_a_number_changes_nothing() {
     let box_ = "[[entity]]\nname = \"box\"\npos = [2, 0.5, 0]\n\
                 collider = { shape = \"box\", size = [0.5, 0.5, 0.5] }\n";
     let mut y = Yard::new("nan", box_);
-    y.eval("box = world:find('box'); box.pos = v3(0/0, 1, 0)");
+    y.eval("world:find('box').pos = v3(0/0, 1, 0)");
     y.run(0.1);
-    assert!((y.num("box.pos.x") - 2.0).abs() < 1e-4 && (y.num("box.pos.y") - 0.5).abs() < 1e-4);
+    let (a, b) = (y.num("world:find('box').pos.x"), y.num("world:find('box').pos.y"));
+    assert!((a - 2.0).abs() < 1e-4 && (b - 0.5).abs() < 1e-4, "it is at {a} {b}");
     assert_eq!(y.eval("return pcall(function() world:gravity(v3(0/0, 0, 0)) end)").split(' ').next(), Some("false"));
 }
 #[test]
