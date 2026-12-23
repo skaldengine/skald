@@ -260,6 +260,8 @@ dent = 0                # 0.02 = what is bent by more than 2 % stays bent
 material = "cloth"      # sound and dust
 ```
 
+Scripts change it while the game runs: `sack:soft{ firm = 4 }` lets it slump, `tyre:soft{ air = 0.5 }` lets half of the air out and `air = 1.3` pumps it up. `air` is the volume it tries to reach compared with its own, 1 is no pressure from inside. `can:mend()` takes the dents out.
+
 Things of the scene, fragments and falling characters press into it. Characters that walk do not: put a thin collider where they shall stand on it.
 
 ## Sounds and dust
@@ -290,7 +292,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `world:slash(a, b, radius)` | A blade from `a` to `b` cuts every link of a `[[rope]]` and every cloth it touches. Returns how many joints and how many triangles of cloth. |
 | `world:volume{ … }`, `world:volume(name)` | Fields `on`, `pos`, `wind`, `gravity`, `pull`, `swirl`. `v:inside()`, `v:remove()`. |
 | `world:vehicle{ … }`, `world:vehicle(name)` | Fields `drive` (−1 to 1), `steer` (−1 left to 1), `brake` (0 to 1), `speed` (m/s forward), `body`, `alive` |
-| `world:cloth{ … }` | The cloth as an entity. `c:pin{ … }`, `c:unpin(name)` (without a name all of it), `c:slash(a, b, radius)` cuts it. |
+| `world:cloth{ … }` | The cloth as an entity. `c:pin{ … }`, `c:unpin(name)` (without a name all of it), `c:slash(a, b, radius)` cuts it. `c:soft{ firm, air }` for [solid ones](#soft-all-the-way-through). |
 | `world:blast{ pos, radius, power, lift, cover, soft }` | Pressure wave. `power` is in Ns per m²: 200 topples crates, 2000 takes a wall apart. Walls protect characters unless `cover = false`. `soft` breaks nothing. |
 | `world:gravity(v)`, `world:wind(pos)` | Read or change gravity, read the wind |
 | `world:overlap{ shape, size, pos, rot }` | Entities a shape touches. Also `fixed`, `loose`, `limbs`, `ignore`. |
@@ -305,7 +307,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `e:fall{ vel, impulse, at, tone, limp, catch, rise }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand(seconds)`, `e:slack(bone, share)`, `e.down` | [Ragdoll](#ragdolls). `stand` without a time is up at once. |
 | `e:loosen(collider, mass)` | A thing in a hand becomes a loose body |
 | `e:smash(at, impulse, radius)` | Hit a breakable thing. Returns how much of the push it used up. |
-| `e:crumble()`, `e:mend()`, `e.broken`, `e.standing` | Break all of it, make it whole, 1 = stands completely |
+| `e:crumble()`, `e:mend()`, `e.broken`, `e.standing` | Break all of it, make it whole and take out dents, 1 = stands completely |
 
 `world.show_physics = true` draws colliders, joints and cloth over the picture: blue is fixed, orange moves, grey sleeps, pink is a joint, green is cloth. In dev mode: `skald eval "world.show_physics = true"`.
 

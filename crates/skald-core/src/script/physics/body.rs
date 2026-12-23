@@ -76,7 +76,12 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         with(lua, |w| w.smash(t.0, &s))
     });
     m.add_method("crumble", |lua, t, ()| with(lua, |w| w.crumble(t.0)));
-    m.add_method("mend", |lua, t, ()| with(lua, |w| w.mend(t.0)));
+    m.add_method("mend", |lua, t, ()| {
+        with(lua, |w| {
+            w.phys.unbend_flesh(t.0);
+            w.mend(t.0)
+        })
+    });
     // Umfallen, sterben, geworfen werden
     m.add_method("fall", |lua, t, o: Option<Table>| {
         let d: FallDesc = table_or(lua, o)?;

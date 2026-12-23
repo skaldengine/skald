@@ -162,7 +162,9 @@ pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
     m.add_method("slash", |lua, _, (a, b, r): (V3, V3, Option<f32>)| {
         let r = r.unwrap_or(0.03);
         with(lua, |w| {
-            (w.phys.cut_ropes(a.0, b.0, r), w.cloths.list.values_mut().map(|c| c.slash(a.0, b.0, r)).sum::<usize>())
+            // Weiche Körper sind innen gefüllt, ein Schnitt in die Haut wäre nur ein Loch
+            let thin = w.cloths.list.values_mut().filter(|c| !c.weave.desc.solid);
+            (w.phys.cut_ropes(a.0, b.0, r), thin.map(|c| c.slash(a.0, b.0, r)).sum::<usize>())
         })
     });
     m.add_method("blast", |lua, _, t: Table| {
