@@ -32,7 +32,7 @@ pub struct Upscale {
     xess: Option<xess::Xess>,
     dlss: Option<dlss::Dlss>,
     /// Damit lief das letzte Bild. Ein anderes Verfahren versteht dessen Verlauf nicht
-    last: Method,
+    pub last: Method,
     /// Warum ein Verfahren aufgegeben hat
     lost: [Option<String>; 4],
     /// Seit dem letzten Bild hat eines aufgegeben

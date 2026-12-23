@@ -54,7 +54,7 @@ They show what the player really has to press: the key of their keyboard layout,
 
 | Page | Options |
 |---|---|
-| Graphics | Quality, upscaling, render resolution, frame generation, shadows, indirect light, reflections, fog, water, geometry, textures, texture memory, particles, vegetation, blur quality |
+| Graphics | Quality, upscaling, render resolution, frame generation, shadows, indirect light, reflections, fog, water, weather, geometry, textures, texture memory, particles, vegetation, blur quality |
 | Picture | Brightness, gamma, field of view, motion blur, depth of field, bloom, film grain, colour fringes, vignette, sharpness, HDR with peak and paper white |
 | Display | Window, borderless or exclusive full screen, monitor, resolution, vertical sync, low latency, frame limit, limit and pause in the background |
 | Controls | Mouse and stick speed, inverted axes, stick curve, dead zones, swapped sticks, vibration, button symbols, hold or toggle for every action that is held |

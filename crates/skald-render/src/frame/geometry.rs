@@ -60,6 +60,11 @@ impl Geometry {
         })
     }
 
+    /// Liste der Cluster, auf die das Bild der Dreiecke zeigt: Ding und Cluster
+    pub fn clusters(&self) -> &Buffer {
+        &self.visible
+    }
+
     /// Gezeichnete Cluster und Dreiecke des letzten fertigen Bildes
     pub fn counts(&self, n: u64) -> (u32, u32) {
         let s: &[u32] = bytemuck::cast_slice(&self.stats[(n % FRAMES as u64) as usize].read()[..128]);

@@ -53,7 +53,7 @@ impl Ui {
         }
     }
     fn built_in(&mut self, c: char, x: f32, y: f32, s: &Style, a: f32) {
-        let t = Text { size: s.size, color: fade(s.color, a), align: 0.0, spacing: 0.0, shadow: s.shadow };
+        let t = Text { size: s.size, color: fade(s.color, a), spacing: 0.0, shadow: s.shadow, ..Default::default() };
         let mut b = [0; 4];
         self.old_text(x, y, c.encode_utf8(&mut b), t);
     }

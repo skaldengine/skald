@@ -1,4 +1,4 @@
-//! Die Werkzeuge, die ein Agent sieht: alle Live-Befehle, dazu `check`, `test` und `docs`.
+//! Die Werkzeuge, die ein Agent sieht: alle Live-Befehle, dazu `check`, `test`, `docs` und `recipe`.
 use super::picture::jpeg;
 use crate::{
     client::pretty,
@@ -40,6 +40,11 @@ pub fn list() -> Vec<Value> {
         "docs",
         "Read the reference. Without a topic: getting-started.",
         json!({"topic": {"type": "string", "description": topic}}),
+    ));
+    v.push(tool(
+        "recipe",
+        "Running examples of engine features: files, keys, calls, picture and cost. Without a topic: list them.",
+        json!({"topic": {"type": "string", "description": "Name of an example, or a key or function it uses"}}),
     ));
     v
 }
@@ -101,6 +106,7 @@ pub fn call(root: &Path, game: &str, name: &str, args: Map<String, Value>) -> Va
     let text = |k: &str| args.get(k).and_then(|t| t.as_str());
     let r = match name {
         "docs" => tools::docs(text("topic")).map(Value::String),
+        "recipe" => tools::recipe::recipe(root, text("topic")).map(Value::String),
         "check" => tools::check(root, game).and_then(|mut e| {
             if e.is_empty() {
                 e.push("Everything is fine".into());

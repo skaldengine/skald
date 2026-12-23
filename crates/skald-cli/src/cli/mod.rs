@@ -96,6 +96,14 @@ enum Cmd {
     /// Read the reference. Without a topic: getting-started. 'skald docs topics' lists all,
     /// other words are searched for
     Docs { topic: Vec<String> },
+    /// Running examples of every engine feature with files, keys, picture and cost. Without a name: list them
+    Recipe {
+        /// Name of the example, or a key or function it uses
+        topic: Option<String>,
+        /// Take the pictures and measure the cost on this computer, into cache/recipes/
+        #[arg(long)]
+        measure: bool,
+    },
     /// Tools for agents over the Model Context Protocol
     Mcp,
     #[command(external_subcommand)]
@@ -182,6 +190,11 @@ pub fn run() -> Result<()> {
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(&root, game, &o),
         Cmd::Lips { name } => tools::lips(&root, game, &name),
+        Cmd::Recipe { topic, measure: true } => tools::recipe::measure(&root, topic.as_deref()),
+        Cmd::Recipe { topic, .. } => {
+            print!("{}", tools::recipe::recipe(&root, topic.as_deref())?);
+            Ok(())
+        }
         Cmd::Mcp => mcp::serve(&root, game),
         Cmd::Live(w) => client::call(&root, &w),
     }
