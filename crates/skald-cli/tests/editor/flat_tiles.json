@@ -1,0 +1,9 @@
+[
+  { "settle": 60 },
+  { "key": "T" }, { "wait": 10 }, { "see": "Layers, the front one first" }, { "see": "Painting beyond the edge" },
+  { "shot": "cache/editor/test/tiles_panel.png" },
+  { "drag": { "from": { "world": [8, 6.5, 0] }, "to": { "world": [13, 7.5, 0] }, "steps": 12 } }, { "wait": 20 },
+  { "shot": "cache/editor/test/tiles_painted.png" },
+  { "key": "Ctrl+Z" }, { "wait": 20 },
+  { "shot": "cache/editor/test/tiles_back.png" }
+]

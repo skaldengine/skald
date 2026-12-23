@@ -1,0 +1,23 @@
+# What the player can do, and what the game is about. How the animals live stands in sims/wildlife.toml
+goal = 5                    # so many days with both kinds alive
+start = 3                   # favours at the beginning
+most = 5                    # no more than this can be saved up
+again = 0.5                 # days until the next favour
+
+[[tool]]
+what = "rain"
+name = "Rain"
+radius = 16
+tip = "Grass stands high again here.\nHares follow the grass, foxes the hares"
+[[tool]]
+what = "hare"
+name = "Hares"
+radius = 6
+count = 25
+tip = "25 hares move in"
+[[tool]]
+what = "fox"
+name = "Foxes"
+radius = 4
+count = 3
+tip = "3 foxes move in. Each needs a hare about every 40 seconds"

@@ -74,6 +74,8 @@ impl Rule {
             event: d.event.clone(),
             touched: 0,
             spent: 0,
+            gone: 0,
+            born: 0,
         })
     }
 }

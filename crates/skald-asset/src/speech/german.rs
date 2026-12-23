@@ -77,7 +77,8 @@ fn vowel(c: char) -> bool {
 pub fn word(w: &str) -> (Vec<u8>, usize) {
     if let Some((_, p)) = KNOWN.iter().find(|k| k.0 == w) {
         let v = split(p);
-        return (v, 0);
+        let stress = v.iter().position(|p| is_vowel(*p)).unwrap_or(0);
+        return (v, stress);
     }
     let c: Vec<char> = w.chars().collect();
     let mut r = Reader { c: &c, out: vec![], first: true };

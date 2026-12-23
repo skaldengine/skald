@@ -6,18 +6,32 @@ use glam::{Mat4, Quat};
 use skald_render::{Decal, FOREVER, MAX_DECALS, MAX_ON_THING};
 use std::sync::Arc;
 
+/// Billig festzuhalten: Kopiert wird erst, wenn sich danach etwas ändert
+pub type Thrown = Arc<Vec<(u32, Decal)>>;
+
 #[derive(Default)]
 pub struct Decals {
     /// Aus der Szene und ihren Zonen
     fixed: Vec<Decal>,
     /// Von Skripten, mit ihren Nummern, die ältesten zuerst
-    thrown: Vec<(u32, Decal)>,
+    thrown: Thrown,
     /// Beides zusammen, wie der Renderer es bekommt. Nur neu, wenn sich etwas geändert hat
     pub all: Arc<Vec<Decal>>,
     dirty: bool,
     pub(super) wipers: Vec<super::wiper::Wiper>,
 }
 
+impl Decals {
+    /// Was Skripte bis jetzt aufklebten
+    pub fn keep(&self) -> Thrown {
+        self.thrown.clone()
+    }
+    pub fn go_back(&mut self, t: &Thrown) {
+        if !Arc::ptr_eq(&self.thrown, t) {
+            (self.thrown, self.dirty) = (t.clone(), true);
+        }
+    }
+}
 impl World {
     /// Die Aufkleber der Szene und ihrer Zonen neu sammeln
     pub(super) fn collect_decals(&mut self) {
@@ -33,6 +47,10 @@ impl World {
             d.material
         );
         Ok(())
+    }
+    /// Materialien, die sich aufkleben lassen
+    pub fn decal_materials(&self) -> impl Iterator<Item = &String> {
+        self.decal_materials.iter()
     }
     /// Aufkleber werfen. Mit `on` haftet er an diesem Ding und wandert mit ihm
     pub fn decal(&mut self, d: &DecalDesc, on: Option<u32>) -> Result<u32> {
@@ -50,9 +68,10 @@ impl World {
             }
         } else if on.is_none() {
             let all = &mut self.decals;
-            all.thrown.push((id, new));
-            let over = (all.fixed.len() + all.thrown.len()).saturating_sub(MAX_DECALS).min(all.thrown.len());
-            all.thrown.drain(..over);
+            let thrown = Arc::make_mut(&mut all.thrown);
+            thrown.push((id, new));
+            let over = (all.fixed.len() + thrown.len()).saturating_sub(MAX_DECALS).min(thrown.len());
+            thrown.drain(..over);
             all.dirty = true;
         }
         Ok(id)
@@ -60,7 +79,7 @@ impl World {
     /// Aufkleber vergehen lassen, ohne Nummer alle von Skripten geworfenen
     pub fn fade_decals(&mut self, id: Option<u32>, seconds: f32) {
         let ends = self.clock() + seconds.max(1e-3);
-        for (_, d) in self.decals.thrown.iter_mut().filter(|(n, _)| id.is_none_or(|i| i == *n)) {
+        for (_, d) in Arc::make_mut(&mut self.decals.thrown).iter_mut().filter(|(n, _)| id.is_none_or(|i| i == *n)) {
             (d.ends, d.fade) = (d.ends.min(ends), seconds);
         }
         self.decals.dirty = true;
@@ -86,9 +105,16 @@ impl World {
             }
         }
         let all = &mut self.decals;
-        let n = all.thrown.len();
-        all.thrown.retain(|(_, d)| !gone(d));
-        if all.dirty || n != all.thrown.len() {
+        if all.thrown.iter().any(|t| gone(&t.1)) {
+            Arc::make_mut(&mut all.thrown).retain(|t| !gone(&t.1));
+            all.dirty = true;
+        }
+        self.hand_on_decals();
+    }
+    /// Geändertes an den Renderer geben, ohne dass Zeit vergeht
+    pub(super) fn hand_on_decals(&mut self) {
+        let all = &mut self.decals;
+        if all.dirty {
             all.all = Arc::new(all.fixed.iter().chain(all.thrown.iter().map(|t| &t.1)).cloned().collect());
             all.dirty = false;
         }
@@ -117,6 +143,7 @@ impl Entity {
 }
 #[cfg(test)]
 mod tests {
+    use super::{Arc, DecalDesc};
     use crate::{assets::Assets, scene::SceneDesc, world::World};
     #[test]
     fn looking_after_decals_moves_nothing() {
@@ -128,5 +155,18 @@ mod tests {
         w.entities.begin();
         w.tend_decals();
         assert_eq!(w.entities.next_touched(0), None);
+    }
+    #[test]
+    fn going_back_takes_the_marks_of_that_time() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
+        let mark = |w: &mut World, id| {
+            Arc::make_mut(&mut w.decals.thrown).push((id, DecalDesc::default().build(0.0)));
+        };
+        mark(&mut w, 1);
+        let k = w.keep();
+        mark(&mut w, 2);
+        w.go_back(&k);
+        mark(&mut w, 3);
+        assert_eq!(w.decals.thrown.iter().map(|t| t.0).collect::<Vec<_>>(), [1, 3]);
     }
 }

@@ -40,6 +40,9 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | PlayerInputManager | [`skald/players`](building-blocks.md#skaldplayers) |
 | NavMeshAgent | `e:go_to(pos)`, see [Characters that think](ai.md). Nothing is baked by hand |
 | Material, Shader Graph | [`materials.toml`](materials.md): layers, wear, wetness, snow. There is no graph, but [shaders of your own](shaders.md) in Slang |
+| VFX Graph, particle shaders | [`effects/<name>.toml`](effects.md), with [a shader](shaders.md#particles) where its looks are not enough |
+| Compute shaders | [`[[compute]]`](shaders.md#memory): a grid that all shaders can read |
+| Full Screen Pass, custom post-processing | [`[[screen]]`](shaders.md#the-whole-picture) |
 | Lightmaps, probes, HDRP volumes | Nothing to set up: all light is traced. The look is [`[env]`](scene-format.md#env-light-weather-look) and [moods](picture.md#moods) |
 | LOD Group, occlusion culling | Nothing to set up |
 | Terrain | A model and a height map |

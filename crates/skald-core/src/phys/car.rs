@@ -51,6 +51,8 @@ impl Phys {
     pub fn car(&mut self, id: u32, d: &CarDesc, p: Vec3, q: Quat) -> Result<()> {
         let shape = ColliderBuilder::convex_hull(&corners(d)).context("size of the car must be larger than 0")?;
         let i = d.turning();
+        // Für `impacts.toml`: Blech auf Stein klingt anders als Holz auf Stein
+        let kind = self.rules.kind("car");
         let body = RigidBodyBuilder::dynamic()
             .pose(pose(p, q))
             .gravity_scale(0.0)
@@ -64,7 +66,9 @@ impl Phys {
             .density(0.0)
             .friction(0.22)
             .restitution(0.12)
-            .user_data(Tag::new(id, 0, 0).pack())
+            .user_data(Tag::new(id, 0, kind).pack())
+            // Zerbrechliches erfährt nur so, dass ein Auto kam
+            .active_events(ActiveEvents::COLLISION_EVENTS)
             .collision_groups(group(CAR, Group::ALL ^ SOIL));
         let (h, _) = self.w.insert(body, shape);
         self.bodies.insert(id, h);

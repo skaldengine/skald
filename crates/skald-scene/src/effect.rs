@@ -21,10 +21,20 @@ pub struct EffectAt {
     /// Faktor für die Zahl der Teilchen, 0 = Pause
     pub rate: f32,
     pub color: [f32; 4],
+    /// Werte für die Shader des Spiels an seinen Teilchen
+    pub values: skald_render::Shade,
 }
 impl Default for EffectAt {
     fn default() -> Self {
-        Self { name: String::new(), pos: Vec3::ZERO, rot: [0.0; 3], scale: 1.0, rate: 1.0, color: [1.0; 4] }
+        Self {
+            name: String::new(),
+            pos: Vec3::ZERO,
+            rot: [0.0; 3],
+            scale: 1.0,
+            rate: 1.0,
+            color: [1.0; 4],
+            values: Default::default(),
+        }
     }
 }
 impl EffectRef {

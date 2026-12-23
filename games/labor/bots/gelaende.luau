@@ -5,6 +5,7 @@
 local hero, road = world:find("hero"), world:spline("pass")
 local from = hero.pos
 local began, cut
+local DEN = v3(-212, 15.3, 242) -- in the cave below the village, see lands/gelaende/caves.toml
 
 local function check_road()
     if road.length < 3000 then fail(`the road is only {road.length} m long`) end
@@ -26,11 +27,22 @@ local function check_plants()
     for _, p in all do
         local _, side, away = road:nearest(p.pos)
         if away < 3 then fail(`a {p.name} stands on the road at {p.pos}`) end
-        local ground = world:ground(p.pos.x, p.pos.z)
+        -- Scree lies on the floor of the cave, below the ground
+        local ground = if p.name == "scree" then p.pos.y else world:ground(p.pos.x, p.pos.z)
         if math.abs(p.pos.y - ground) > 1.5 then fail(`a {p.name} stands {p.pos.y - ground} m above the ground`) end
         if p.name == "pine" then tree = tree or p end
     end
     return tree
+end
+
+local function check_cave()
+    local floor, low = 0, 0
+    for _, p in world:plants(DEN, 14) do
+        if p.name ~= "scree" then continue end
+        floor += 1
+        if p.pos.y < world:ground(p.pos.x, p.pos.z) - 2 then low += 1 end
+    end
+    if low < 1 then fail(`none of the {floor} stones at the mouth of the den lies on its floor`) end
 end
 
 return function(dt)
@@ -38,6 +50,7 @@ return function(dt)
         began = time.now
         check_road()
         local tree = check_plants()
+        check_cave()
         if not tree then fail("there is no tree near the village") end
         world:cut_plant(tree.id)
         cut = tree

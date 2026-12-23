@@ -369,7 +369,19 @@ function start() ride.new(world:find("buggy"), "buggy") end
 
 Events: `ride` `{ s, ride, seat, on }`, `ride_hurt` `{ ride, by, amount, weapon }`, `ride_wreck` `{ ride, by, weapon }`. Whoever dies in it or under it counts for whoever caused it. In a match the [board](matches.md#on-the-screen) shows the state of the vehicle and the key to get in.
 
-Bots shoot at vehicles and at those inside, but do not get in.
+Bots shoot at vehicles and at those inside. They use them too if the scene has a [`[[nav.agent]]`](ai.md#navagent-sizes) at least as wide as the vehicle, next to the one for people:
+
+```toml
+[[nav.agent]]                    # people, always first
+[[nav.agent]]
+name = "car"
+radius = 1.5                     # half the width of the car and some room for the bends
+height = 1.5
+step = 0.25
+slope = 24
+```
+
+Who has more than 45 m to go and a vehicle of nobody or of the own team within 25 m takes the wheel, if the vehicle faces the way and fits through. Others with the same goal get in too, shoot from their seats and get out where the driver stops. With a person at the wheel they ride along until their goal is near. Whoever is in the way of the own team makes a bot slow down.
 
 ## Bots
 

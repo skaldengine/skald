@@ -19,7 +19,7 @@ impl Swing {
         let out = if k == 0 { -right } else { right };
         // Die Faust schließt sich um das Seil, der Daumen zeigt hinauf
         let ahead = (self.face - along * self.face.dot(along)).normalize_or(self.face);
-        Grip { at: p + ahead * 0.012 + out * 0.012, out, up: ahead, bend: 118.0, w: 1.0 }
+        Grip { at: p + ahead * 0.012 + out * 0.012, out, up: ahead, bend: 118.0, round: 0.018, w: 1.0 }
     }
     /// Hand über Hand, mit dem Seil mitgehend
     pub(super) fn hands(&mut self, limbs: &mut Limbs, anchor: Vec3, moved: Vec3, s: f32) {

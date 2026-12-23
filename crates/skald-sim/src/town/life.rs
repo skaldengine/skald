@@ -8,13 +8,16 @@ impl Town {
     pub(super) fn birthday(&mut self, s: &mut Stage, r: usize) {
         let dice = self.dice(s, 0xA6E);
         let row = r as u32;
-        let p = self.people.clone();
+        let (lives, leave, births) = (self.people.lives, self.people.leave, self.people.births);
         let year = self.now.year.max(0.1);
         s.tables[PEOPLE].f_mut(AGE)[r] += 1.0 / year;
         let age = s.tables[PEOPLE].f(AGE)[r];
-        if dice.f(row) < (0.0006 + 0.09 * ((age - p.lives) / 7.0).exp()) / year
-            || self.famished(s, r, dice.then(1).f(row))
-        {
+        if self.famished(s, r, dice.then(1).f(row)) {
+            // Erst die Ursache, dann wie bei jedem anderen der Tod
+            self.tell(s, "starved", PEOPLE, r);
+            return self.die(s, r, "died");
+        }
+        if dice.f(row) < (0.0006 + 0.09 * ((age - lives) / 7.0).exp()) / year {
             return self.die(s, r, "died");
         }
         self.feel(s, r, age);
@@ -28,7 +31,7 @@ impl Town {
             self.quit(s, r);
         }
         let mood = s.tables[PEOPLE].f(MOOD)[r];
-        if age >= 18.0 && mood < 0.35 && dice.then(2).f(row) < p.leave * (0.35 - mood) * 6.0 {
+        if age >= 18.0 && mood < 0.35 && dice.then(2).f(row) < leave * (0.35 - mood) * 6.0 {
             return self.leave(s, r, "left");
         }
         let Some(home) = self.house(s, PEOPLE, r, HOME) else {
@@ -46,7 +49,7 @@ impl Town {
             .enumerate()
             .all(|(k, n)| n.goods.is_empty() || s.tables[PEOPLE].f(NEEDS + k)[r] > 0.1);
         let room = self.free_beds(s, home) > 0;
-        if (18.0..43.0).contains(&age) && grown >= 2 && room && fed && dice.then(4).f(row) < p.births * 0.5 / year {
+        if (18.0..43.0).contains(&age) && grown >= 2 && room && fed && dice.then(4).f(row) < births * 0.5 / year {
             if let Some(c) = self.newborn(s, 0.0, dice.then(5).bits(row)) {
                 self.move_in(s, c, home);
                 s.tables[PEOPLE].u_mut(PLACE)[c] = s.tables[HOUSES].id(home).0;
@@ -206,6 +209,9 @@ impl Town {
             let kids = if (24.0..52.0).contains(&old) { dice.pick(5, 4) } else { 0 };
             ages.extend((0..kids).map(|k| dice.range(6 + k as u32, 0.0, (old - 20.0).clamp(1.0, 15.0))));
         }
+        // Einmal für alle gesucht: Es gibt viele Häuser und höchstens ein paar Tore
+        let gate = || self.all.rows.iter().map(|g| *g as usize).find(|g| self.works(s, *g).gate);
+        let gate = if walks { gate() } else { None };
         let mut n = 0;
         for (k, age) in ages.into_iter().take(self.free_beds(s, h) as usize).enumerate() {
             let k = k as u32;
@@ -217,8 +223,7 @@ impl Town {
             self.move_in(s, r, h);
             self.books.came += 1;
             n += 1;
-            let gate = self.all.rows.iter().map(|g| *g as usize).find(|g| self.works(s, *g).gate);
-            match gate.filter(|_| walks) {
+            match gate {
                 Some(g) => {
                     let stay = self.now.tick + self.now.per_hour;
                     s.tables[PEOPLE].u_mut(STAY)[r] = stay;
@@ -230,7 +235,7 @@ impl Town {
                     self.ring(s, PEOPLE, r, self.now.tick + 1 + dice.then(30).bits(k) % self.now.per_hour);
                 }
             }
-            let at = self.at(s, HOUSES, gate.filter(|_| walks).unwrap_or(h));
+            let at = self.at(s, HOUSES, gate.unwrap_or(h));
             (s.tables[PEOPLE].f_mut(X)[r], s.tables[PEOPLE].f_mut(Z)[r]) = (at.x, at.y);
             if walks && k == 0 {
                 self.tell(s, "arrived", PEOPLE, r);

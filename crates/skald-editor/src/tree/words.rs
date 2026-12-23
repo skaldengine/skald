@@ -13,7 +13,7 @@ pub struct Words {
     pub tint: Option<Color32>,
 }
 pub fn describe(i: &Info, v: Option<&Value>) -> Words {
-    let (title, icon) = look(i, v);
+    let (title, icon) = crate::beside::look(i, v).unwrap_or_else(|| look(i, v));
     Words { more: more(i, v, &title), tint: tint(i, v), title, icon }
 }
 pub fn text(v: Option<&Value>, k: &str) -> Option<String> {
@@ -26,7 +26,7 @@ fn number(v: Option<&Value>, path: &str) -> Option<f32> {
     at(v, path)?.as_f64().map(|n| n as f32)
 }
 fn more(i: &Info, v: Option<&Value>, title: &str) -> String {
-    let Kind::Thing(k) = i.kind else { return String::new() };
+    let Kind::Thing(k) = i.kind else { return crate::beside::more(i, v) };
     let made = text(v, "model").or(text(v, "prefab")).or(text(v, "character")).filter(|m| m != title);
     let power = |path: &str| number(v, path).map(|p| format!("power {}", (p * 10.0).round() / 10.0));
     let what = match k {
@@ -34,6 +34,7 @@ fn more(i: &Info, v: Option<&Value>, title: &str) -> String {
         ThingKind::Scatter => number(v, "count").map(|n| format!("{n} copies")),
         ThingKind::Light => power("power"),
         ThingKind::Zone => text(v, "scene"),
+        ThingKind::Decal => text(v, "material"),
         _ => made.or_else(|| power("light.power")).or_else(|| power("fire.power")),
     };
     // Ohne eigenen Namen sagt der Ort, welches gemeint ist
@@ -70,6 +71,10 @@ fn look(i: &Info, v: Option<&Value>) -> (String, &'static str) {
             "env" => ("Environment".into(), icons::of_kind("env")),
             "camera" => ("Start camera".into(), icons::of_kind("camera")),
             "fire" => ("Fire".into(), icons::of_kind("fire")),
+            k @ ("compute" | "screen") => {
+                let shader = at(v, "shader").and_then(|s| s.as_str()).unwrap_or(k);
+                (label(shader), icons::of_kind(k))
+            }
             k => (k.into(), icons::of_kind(k)),
         },
         Kind::Thing(ThingKind::Entity) if has("character") => (i.label.clone(), icons::of_kind("character")),

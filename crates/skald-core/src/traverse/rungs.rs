@@ -44,6 +44,7 @@ impl Place {
             *v *= e.scale.y;
         }
         d.width *= e.scale.x;
+        d.round *= e.scale.x;
         Some(Self { base: e.pos, rot: e.rot, up: e.rot * Vec3::Y, n: e.rot * Vec3::NEG_Z, d })
     }
     fn right(&self) -> Vec3 {
@@ -169,7 +170,7 @@ impl Rungs {
             let time = if self.t < 0.3 { 0.14 } else { (0.30 - 0.06 * self.v.abs() / s).max(0.18) };
             if k < FOOT {
                 let at = p.rung(n.max(0)) + r * (p.d.width * 0.5 - 0.07 * s) + p.n * 0.012 * s;
-                let g = Grip { at, out: p.n, up: p.up, bend: 96.0, w: 1.0 };
+                let g = Grip { at, out: p.n, up: p.up, bend: 96.0, round: p.d.round, w: 1.0 };
                 limbs.0[k].reach(g, self.id, time, 0.05 * s);
             } else if low {
                 // Unter der ersten Sprosse steht der Fuß am Boden

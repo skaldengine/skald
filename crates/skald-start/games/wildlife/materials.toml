@@ -1,0 +1,31 @@
+# Surfaces. `skald dev` shows every change at once. All keys: skald docs scene-format
+[ground]
+a = { set = "grass", size = 2.4, tint = [1.0, 1.0, 0.72] }
+b = { set = "earth", size = 2.0, tint = [1.05, 1.0, 0.80] }
+[rock]
+a = { set = "rock", size = 1.4, tint = [0.95, 0.92, 0.86], bump = 1.2 }
+b = { set = "moss", size = 0.8, tint = [0.9, 1.0, 0.7] }
+
+[fur]
+a = { set = "cloth", size = 0.10, tint = [0.62, 0.45, 0.28], rough = 1.0 }
+vary = 0.7
+[fur_white]
+a = { set = "cloth", size = 0.10, tint = [1.9, 1.8, 1.65], rough = 1.0 }
+[fox]
+a = { set = "cloth", size = 0.10, tint = [1.25, 0.42, 0.12], rough = 1.0 }
+vary = 0.4
+[fox_dark]
+a = { set = "cloth", size = 0.10, tint = [0.13, 0.09, 0.07], rough = 1.0 }
+[eye]
+a = { set = "stone", size = 1.0, tint = [0.02, 0.018, 0.015], rough = 0.15, bump = 0.0 }
+
+[needles]
+a = { set = "moss", size = 0.6, tint = [0.7, 0.95, 0.7], rough = 0.8 }
+sss = 0.25
+[bark]
+a = { set = "rock", size = 0.8, tint = [0.62, 0.46, 0.34], bump = 1.4 }
+[grass_blade]
+a = { set = "moss", size = 0.5, tint = [1.6, 1.5, 1.1], rough = 0.75 }
+sss = 0.35
+[blossom]
+a = { set = "cloth", size = 0.2, tint = [1.9, 1.1, 1.5] }

@@ -172,7 +172,15 @@ hero:reach("hand_r", crate, { at = v3(0.4, 0, 0), rot = { -90, 0, 0 } })
 
 `bone = "hand_r"` holds on to a bone of another character, `at` and `rot` then count from there.
 
-If a hand cannot get there, the back bends and turns towards it before the arm is stretched.
+`round = 0.02` closes the fingers around something of this radius, in metres. Without it the hand stays open. A handrail, a pole or the handle of a cart has two ends:
+
+```lua
+hero:reach("hand_r", stairs, { at = v3(0.9, 0.95, 0), to = v3(0.9, 2.95, -4), round = 0.022 })
+```
+
+The hand takes hold where the bar from `at` to `to` is closest, stays there while the character walks on, and takes a new grip before the arm gets too short. Where the bar is out of reach it lets go, and it comes back by itself. With a place instead of an entity, `at` and `to` count from that place.
+
+If a hand cannot get to a single point, the back bends and turns towards it before the arm is stretched.
 
 ## Two characters
 
@@ -239,9 +247,22 @@ Cloth made of triangles instead of bones, which tears and hangs on walls, is des
 
 ## Many characters
 
-The engine spends time where it is seen. Close to the camera every character is worked out in every frame. Further away, hands, cloth and feet become simpler and the pose is worked out less often and filled in between. Characters out of view and more than 8 m away get a new pose in every fourth frame, for their shadows. An attack, a pair, climbing, `e:aim` or `e:reach` always gets the full pose, so that hits do not depend on the camera.
+The engine spends time where it is seen. What counts is how large a character is in the picture, given here as a distance for a person of 1.80 m at a field of view of 50 degrees. Giants stay exact for longer, and so does everybody when the camera zooms in.
 
-`detail = 2` in `characters/<name>.toml` keeps the full pose twice as far away.
+| Beyond | |
+|---|---|
+| 12 m | Cloth is worked out in fewer steps, less and less up to 40 m |
+| 20 m | A new pose 30 times per second, then 20 (32 m), 15 (44 m), 10 (64 m) and 7.5 (90 m). Every frame in between shows a mix of the last two, so nothing stutters |
+| 26 m | Hair and pouches swing less, from 36 m on they are rigid |
+| 40 m | Fingers and everything else that hangs on the body without moving by itself follow their bone |
+| 45 m | Feet use the plane the character stands on instead of feeling for steps and stones |
+| 60 m | Characters of one kind that are at the same place of the same recording share one pose. Each keeps its own state, time, path and footsteps |
+
+All of these changes are gradual, a character that comes closer does not jump. Characters out of view and more than 8 m away get at most 15 poses per second, for their shadows. An attack, a pair, climbing, `e:aim` or `e:reach` always gets the full pose, so that hits do not depend on the camera.
+
+Poses are shared only while nothing but the recording moves the character: no action, no layer, no hit, level ground.
+
+`detail = 2` in `characters/<name>.toml` keeps every step twice as far away.
 
 ## Why does it do that?
 
@@ -280,5 +301,5 @@ In the running game, [debug view 8](motion.md#looking-at-motions) draws the skel
 | `e.state`, `e.motion` | Current state, and recording that plays. Read only. |
 | `e.slide` | How fast the standing feet slide right now, m/s. Read only, for bots |
 | `e:aim(target, { with, at, weight, fade })` | See [Aiming](#aiming) |
-| `e:reach(hand, target, { at, rot, bone, fade, weight })` | See [Hands on things](#hands-on-things) |
+| `e:reach(hand, target, { at, to, round, rot, bone, fade, weight })` | See [Hands on things](#hands-on-things) |
 | `world:pair(name, a, b, { speed, fade, hold })` | See [Two characters](#two-characters) |

@@ -1,0 +1,58 @@
+use super::*;
+use glam::Quat;
+fn seeds(n: usize) -> Vec<Seed> {
+    (0..n).map(|i| Seed::new(Vec3::X * i as f32, Quat::IDENTITY, 1.0, 0, 0.5)).collect()
+}
+#[test]
+fn places_are_used_again() {
+    let mut s = Soil::default();
+    s.resize([Some(1.0)].into_iter());
+    s.put(1, seeds(130), true);
+    s.put(2, seeds(10), false);
+    assert_eq!((s.top, s.count()), (4, 140));
+    s.take(1);
+    assert_eq!(s.open.values().filter(|o| o.is_none()).count(), 3);
+    s.put(3, seeds(100), true);
+    assert_eq!((s.top, s.free.len()), (4, 1));
+    assert_eq!(s.open.values().filter(|o| o.is_some()).count(), 3);
+}
+#[test]
+fn a_felled_tree_leaves_and_comes_back() {
+    let mut s = Soil::default();
+    s.resize([None].into_iter());
+    s.put(1, seeds(100), true);
+    s.open.clear();
+    let old = s.beds[&1].version;
+    s.weed(1, |s| s.pos[0] != 70.0);
+    assert_eq!(s.beds[&1].seeds[70].scale, -1.0);
+    assert!(s.open.len() == 1 && s.beds[&1].version > old);
+    s.weed(1, |_| true);
+    assert_eq!(s.beds[&1].seeds[70].scale, 1.0);
+}
+#[test]
+fn a_house_hides_only_what_is_under_it() {
+    let mut s = Soil::default();
+    s.resize([None].into_iter());
+    s.put(1, seeds(200), true);
+    s.open.clear();
+    let beside = |s: &Seed| !(70.0..80.0).contains(&s.pos[0]);
+    s.weed(1, beside);
+    assert_eq!(s.beds[&1].seeds.iter().filter(|s| s.scale < 0.0).count(), 10);
+    assert_eq!(s.open.len(), 1, "the other blocks stay as they are");
+    let old = s.beds[&1].version;
+    s.weed(1, beside);
+    assert_eq!(s.beds[&1].version, old, "nothing changed");
+    s.weed(1, |_| true);
+    assert!(s.beds[&1].seeds.iter().all(|s| s.scale == 1.0));
+}
+#[test]
+fn a_block_knows_how_far_it_is_seen() {
+    let sort =
+        |far: f32, grass: bool| Sort { model: "fir".into(), far, detail: 1.0, wind: true, rt: true, grass, reach: 1.0 };
+    let one = |kind: usize| Seed::new(Vec3::ZERO, Quat::IDENTITY, 1.0, kind, 0.5);
+    let s = Soil::new(&[sort(60.0, true), sort(300.0, false), sort(90.0, false)]);
+    assert_eq!(s.far(&[one(0), one(0)]), -60.0);
+    assert_eq!(s.far(&[one(2), one(1), one(2)]), 300.0);
+    // Woher das kommt, weiß niemand: dann gilt keine Grenze
+    assert!(Soil::default().far(&[one(1)]) > 1e9);
+}

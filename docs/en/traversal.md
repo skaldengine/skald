@@ -155,6 +155,7 @@ The ladder stands at `pos` and is climbed on its forward side (−z). It needs n
 | `width` | 0.44 | Between the stiles |
 | `step` | 0.3 | From rung to rung |
 | `first` | 0.3 | Height of the lowest rung |
+| `round` | 0.016 | Radius of a rung, around which single fingers close |
 
 Hands and feet go from rung to rung, so `step` and `first` have to match the model. Lean the entity with its pitch, and the climber leans along.
 

@@ -1,6 +1,6 @@
 //! Festkörper, Gelenke und Stoffnetze über das Bild gezeichnet.
 use crate::world::World;
-use glam::{Mat4, Vec3};
+use glam::Vec3;
 
 const FAR: f32 = 25.0;
 /// Mehr Striche liest niemand mehr
@@ -12,7 +12,7 @@ impl World {
             return;
         }
         let Self { phys, ui, cam, cloths, .. } = self;
-        let view = Mat4::look_at_rh(cam.pos, cam.target, Vec3::Y);
+        let view = cam.view();
         let k = 540.0 / (cam.fov.to_radians() * 0.5).tan();
         let mut n = 0;
         let mut line = |a: Vec3, b: Vec3, color: [f32; 4]| {

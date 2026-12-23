@@ -20,6 +20,7 @@ mod rules;
 mod serve;
 mod stage;
 mod stats;
+mod voice;
 mod walk;
 
 pub use address::version;
@@ -30,6 +31,7 @@ pub use players::Player;
 pub use roll::{Coming, Kept, Round, between};
 pub use rules::{From, Message, Model, NetDesc, PORT, Rules};
 pub use stage::{FINE, Live, Stage, round};
+pub use voice::To;
 pub use walk::{Hush, Job};
 
 use crate::{scene::EntityDesc, world::World};
@@ -136,6 +138,10 @@ pub struct Net {
     memory: Memory,
     /// Das Skript will zusammen spielen, oder es gibt eine Verbindung. Sonst geschieht hier in keinem Bild etwas
     pub awake: bool,
+    /// Der Spieler hier will reden, wer jemanden hört, und was gerade gesagt wurde
+    pub talks: bool,
+    pub speak_to: To,
+    pieces: Vec<voice::Piece>,
     /// Ein Schritt, den es schon gab, wird noch einmal gerechnet
     pub replaying: bool,
 }
@@ -164,6 +170,9 @@ impl Net {
             lobby: Lobby::default(),
             memory: Memory::new(w.saves.clone()),
             awake: false,
+            talks: false,
+            speak_to: rules.desc.voice.unwrap_or_default().to,
+            pieces: vec![],
             replaying: false,
             rules,
         };
@@ -255,6 +264,7 @@ impl Net {
         self.stage.secs += dt as f64;
         self.hear_guests(w.dt);
         self.hear_host();
+        self.voices(w);
         if !self.leads() {
             self.mirror(w);
         }

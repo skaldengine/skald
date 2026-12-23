@@ -19,10 +19,15 @@ pub struct Marks {
 
 impl Garage {
     pub(super) fn trace(&mut self, w: &mut World) {
+        // Der Würfel fällt in jedem Schritt, auch beim Nachrechnen: Aus ihm kommen Fehler der Fahrer und wohin Teile
+        // fliegen, und die müssen auf jedem Rechner dieselben sein
+        self.dice();
         // Beim Nachrechnen eines Netzspiels liegt der Gummi schon auf der Straße
         if w.fx.muted {
             return;
         }
+        // Auf dem Band rutscht, wer seinen Strich schon gezogen hat
+        let film = self.plays();
         for (id, v) in &self.cars {
             let at = v.car.s.pos.as_vec3();
             let far = at.distance(w.eye_near(at));
@@ -36,6 +41,7 @@ impl Garage {
                 let slip = smooth(0.95, 1.9, o.slip) * smooth(0.6, 3.5, o.slide) * press.min(1.3);
                 let dark = slip * s.mark * (1.0 - s.loose) * (1.0 - 0.8 * wet);
                 if dark > 0.02
+                    && !film
                     && o.who == 0
                     && let Some(t) = self.track.as_ref().filter(|t| !t.road.desc.on_land())
                     && let Some(at) = t.road.place(o.at)
@@ -85,7 +91,6 @@ impl Garage {
                 sparks(w, c.at, c.normal, c.vel, (c.vel.length() / 40.0).min(1.0));
             }
         }
-        self.dice();
     }
 }
 #[allow(clippy::too_many_arguments)]

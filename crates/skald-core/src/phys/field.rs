@@ -1,5 +1,5 @@
 //! Kräfte, die im Raum wirken: Wind, Sog, Druckwellen.
-use super::{Phys, g, v};
+use super::{Phys, g, v, wing::WINGS};
 use crate::world::Blast;
 use glam::Vec3;
 use rapier3d::prelude::*;
@@ -18,7 +18,9 @@ impl Phys {
         let PhysicsWorld { bodies, colliders, .. } = &mut self.w;
         for (_, b) in bodies.iter_mut().filter(|b| b.1.is_dynamic()) {
             let vel = g(b.linvel());
-            let dv = f(g(b.center_of_mass()), vel, area(b, colliders) / b.mass().max(1e-3));
+            // An Flügeln zieht die Luft schon, siehe `wing.rs`
+            let area = if b.user_data & WINGS == 0 { area(b, colliders) } else { 0.0 };
+            let dv = f(g(b.center_of_mass()), vel, area / b.mass().max(1e-3));
             // Ein Hauch weckt nichts auf
             if dv.length_squared() > 1e-7 && (!b.is_sleeping() || dv.length() > 0.02) {
                 b.set_linvel(v(vel + dv), true);

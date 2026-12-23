@@ -1,5 +1,6 @@
 //! Teilchen, wie das Spiel sie bestellt: Arten, Stöße und Uhrzeit. Bewegt werden sie auf der Karte, siehe
 //! `frame/effects`. Gegenstück der Speicherlayouts: shaders/effect_types.slang
+use crate::OwnLook;
 use bytemuck::{Pod, Zeroable};
 use glam::{Quat, Vec3};
 
@@ -83,7 +84,9 @@ pub struct EffectKind {
     /// Sekunden, die eine Spur zurückreicht, und ihre Breite mal der Größe
     pub trail: f32,
     pub trail_width: f32,
-    pub pad: [u32; 2],
+    /// Platz in [`EffectsView::looks`] ab 1, 0 = keiner
+    pub own: u32,
+    pub pad: u32,
 }
 
 fn both(p: u32) -> [f32; 2] {
@@ -194,6 +197,8 @@ pub struct EffectsView {
     pub nr: u64,
     pub wind: Vec3,
     pub kinds: Vec<EffectKind>,
+    /// Shader des Spiels, auf die Arten zeigen
+    pub looks: Vec<OwnLook>,
     pub models: Vec<EffectBatch>,
     /// Neu seit dem letzten Bild
     pub batches: Vec<EffectBatch>,

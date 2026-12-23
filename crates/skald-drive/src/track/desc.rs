@@ -156,6 +156,8 @@ pub struct TrackDesc {
     /// Höhenkarte, auf der die Strecke liegt. Ohne sie die des Spiels
     pub height: Option<String>,
     pub start: f32,
+    /// Nur bei einer Etappe: so viele Meter vor dem Ende der Straße liegt das Ziel, der Rest ist Auslauf
+    pub finish: f32,
     pub reverse: bool,
     pub sectors: Sectors,
     pub grid: GridDesc,
@@ -163,6 +165,7 @@ pub struct TrackDesc {
     pub kerb: Vec<KerbDesc>,
     pub wall: Vec<WallDesc>,
     pub patch: Vec<PatchDesc>,
+    pub pit: Option<super::pit::PitDesc>,
     pub materials: BTreeMap<String, String>,
 }
 impl Default for TrackDesc {
@@ -181,6 +184,7 @@ impl Default for TrackDesc {
             blend: 20.0,
             height: None,
             start: 0.0,
+            finish: 0.0,
             reverse: false,
             sectors: Sectors::Count(3),
             grid: GridDesc::default(),
@@ -188,6 +192,7 @@ impl Default for TrackDesc {
             kerb: vec![],
             wall: vec![],
             patch: vec![],
+            pit: None,
             materials: BTreeMap::new(),
         }
     }
@@ -218,6 +223,7 @@ impl TrackDesc {
                 ensure!(w == "auto", "kerb.from is a number of metres or \"auto\", not \"{w}\"");
             }
         }
+        d.pit.iter().try_for_each(|p| p.check())?;
         if d.on_land() {
             ensure!(!d.spline.is_empty(), "land = \"{}\" also needs spline, the name of a road in it", d.land);
             let own = !d.points.is_empty() || !d.kerb.is_empty() || !d.wall.is_empty() || !d.patch.is_empty();

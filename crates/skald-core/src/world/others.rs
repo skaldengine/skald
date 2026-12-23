@@ -1,6 +1,6 @@
 //! Was die Welt vom Netz weiß: wo noch jemand spielt, den hier keine Kamera zeigt, was hier ein anderer entscheidet,
 //! und was das Netz über Neues erfahren will. Ohne Verbindung ist alles leer.
-use super::{World, zone::JUMP};
+use super::{Calls, World, zone::JUMP};
 use crate::scene::{EntityDesc, ZoneDesc};
 use glam::Vec3;
 use std::collections::{BTreeMap, HashSet};
@@ -22,6 +22,8 @@ pub struct Others {
     /// Zerbrochenes oder Geflicktes, dazu Ort und Stoß des letzten Schlags
     pub breaks: BTreeMap<u32, Option<(Vec3, Vec3)>>,
     pub plants: Vec<u64>,
+    /// Was gerade gesagt wird
+    pub calls: Calls,
     /// Nummern davor stehen in der Szene
     first: Option<u32>,
     /// Hier entscheidet der Server über alles, was er kennt
