@@ -44,7 +44,8 @@ def grat(X, Z, f, o, seed):
 
 @numba.njit(fastmath=True)
 def regen(h, tropfen, leben, saat):
-    """Tropfen laufen bergab, reißen Erde mit und lassen sie liegen, wo sie langsamer werden"""
+    """Tropfen laufen bergab, reißen Erde mit und lassen sie liegen, wo sie langsamer werden. Tempo, Fracht und Abtrag
+    haben Grenzen: Ohne sie gräbt ein schneller Tropfen ein Loch, das den nächsten noch schneller macht"""
     np.random.seed(saat)
     n = h.shape[0]
     for _ in range(tropfen):
@@ -68,16 +69,16 @@ def regen(h, tropfen, leben, saat):
             p, q = x - k, y - m
             dort = h[k, m] * (1 - p) * (1 - q) + h[k + 1, m] * p * (1 - q) + h[k, m + 1] * (1 - p) * q
             fall = dort + h[k + 1, m + 1] * p * q - hier
-            kann = max(-fall, 0.02) * v * w * 5.0
+            kann = min(max(-fall, 0.02) * v * w * 5.0, 4.0)
             if last > kann or fall > 0:
-                lege = min(last, fall) if fall > 0 else (last - kann) * 0.25
+                lege = min(last, fall, 0.2) if fall > 0 else min((last - kann) * 0.25, 0.2)
                 last -= lege
                 h[i, j] += lege * (1 - u) * (1 - t)
                 h[i + 1, j] += lege * u * (1 - t)
                 h[i, j + 1] += lege * (1 - u) * t
                 h[i + 1, j + 1] += lege * u * t
             else:
-                nimm = min((kann - last) * 0.3, -fall)
+                nimm = min((kann - last) * 0.3, -fall, 0.2)
                 last += nimm
                 # Breit abtragen, sonst entstehen Kerben von einem Meter
                 for r in range(-2, 3):
@@ -85,7 +86,7 @@ def regen(h, tropfen, leben, saat):
                         g = max(0.0, 2.6 - np.sqrt(r * r + s * s)) / 26.65
                         e, f = min(max(i + r, 0), n - 1), min(max(j + s, 0), n - 1)
                         h[e, f] -= nimm * g
-            v = np.sqrt(max(v * v - fall * 4.0, 0.01))
+            v = min(np.sqrt(max(v * v - fall * 4.0, 0.01)), 5.0)
             w *= 0.985
     return h
 
@@ -138,9 +139,13 @@ def boden(X, Z, h, d):
 if __name__ == "__main__":
     X, Z, h, d = hoehen()
     print("Höhen", h.min(), h.max(), flush=True)
+    assert -200 < h.min() and h.max() < 1200, "Die Auswaschung ist aus dem Ruder gelaufen"
     boden(X, Z, h, d)
     kopf = struct.pack("<4sIff", b"SKHF", N, -HALB, 2 * HALB / (N - 1))
-    open(SPIEL + "geometrie.hgt", "wb").write(kopf + h.astype("<f4").tobytes())
+    # Daneben schreiben: Die Datei kann über Hardlinks mit anderen Ordnern geteilt sein
+    with open(SPIEL + "geometrie.hgt.tmp", "wb") as f:
+        f.write(kopf + h.astype("<f4").tobytes())
+    os.replace(SPIEL + "geometrie.hgt.tmp", SPIEL + "geometrie.hgt")
     if len(sys.argv) > 1:
         from PIL import Image
 

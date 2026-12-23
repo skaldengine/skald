@@ -1,6 +1,6 @@
 //! Rohnetze aus Blender oder dem Import (`.skraw`) lesen und prüfen. Das Schreiben steht in `make`.
 use super::{Bone, RawMorph, RawMorphs, Skin, Vertex, pack_normal, pack_tangent};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use glam::Vec3;
 use serde::Deserialize;
 use std::{io::Read, path::Path};
@@ -124,8 +124,18 @@ impl RawMesh {
 }
 
 /// Zahlen, Verweise und Materialien müssen gültig sein, sonst stürzt erst das Aufbereiten ab
+/// Weiter weg liegt in keinem Modell etwas
+const FAR: f32 = 1e6;
+
 fn check(path: &Path, h: &RawHead, pos: &[[f32; 3]], indices: &[u32], tri_material: &[u32]) -> Result<()> {
     ensure!(pos.iter().flatten().all(|v| v.is_finite()), "{}: invalid positions (NaN)", path.display());
+    // Ein einziger verirrter Punkt macht das Raster aller Orte so grob, dass vom Rest nichts übrig bleibt
+    if let Some(p) = pos.iter().find(|p| p.iter().any(|v| v.abs() > FAR)) {
+        bail!(
+            "{}: a point lies at {p:?}, more than 1000 km away. The program that made this model went wrong",
+            path.display()
+        );
+    }
     ensure!(indices.iter().all(|i| (*i as usize) < h.verts), "{}: an index points outside the mesh", path.display());
     ensure!(
         tri_material.iter().all(|m| (*m as usize) < h.materials.len()),
@@ -133,4 +143,19 @@ fn check(path: &Path, h: &RawHead, pos: &[[f32; 3]], indices: &[u32], tri_materi
         path.display()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stray_point_is_named() {
+        let h: RawHead =
+            serde_json::from_str(r#"{"verts": 3, "tris": 1, "materials": ["a"], "bones": [], "skinned": false}"#)
+                .unwrap();
+        let one = |y| check(Path::new("a.skraw"), &h, &[[0.0; 3], [1.0, 0.0, 0.0], [0.0, y, 0.0]], &[0, 1, 2], &[0]);
+        assert!(one(1.0).is_ok());
+        assert!(one(-1.6e14).unwrap_err().to_string().contains("1000 km"));
+    }
 }

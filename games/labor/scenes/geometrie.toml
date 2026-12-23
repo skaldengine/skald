@@ -1,4 +1,5 @@
-# Written by art/labor/geometrie/szene.py. A valley with 1,061,520 scattered copies, 71 billion triangles in the source
+# Written by art/labor/geometrie/szene.py. A valley with 1,061,520 scattered copies,
+# 71 billion triangles in the source
 # models. Scatter without `collide` costs the game nothing per frame: the GPU picks what is visible.
 height = "geometrie.hgt"
 [env]
@@ -22,8 +23,8 @@ snowfall = 0
 wind = 0.7
 
 [camera]
-pos = [45.75, -2.14, 333]
-target = [45.75, -3.35, 318]
+pos = [45.75, 1.83, 333]
+target = [45.75, 0.95, 318]
 fov = 52
 
 [[entity]]
