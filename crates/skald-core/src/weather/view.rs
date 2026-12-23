@@ -29,7 +29,7 @@ impl World {
         let b = astro::bodies(s);
         let k = light::key(s, &b, a.haze, self.cam.pos.y);
         (a.sun_dir, a.moon_dir, a.moon_age) = (b.sun.into(), b.moon.into(), b.age);
-        (a.sun_light, a.moon_light, a.key_light) = (k.sun_light.into(), k.moon_light.into(), k.outside.into());
+        (a.sun_light, a.moon_light, a.key_light) = (k.sun_light.into(), k.moon_light.into(), (k.outside * env.sky).into());
         [a.star_x, a.star_y, a.star_z] = b.stars.map(Into::into);
         (a.ozone, a.altitude, a.night) = (s.ozone, s.altitude, k.night);
         // Sterne erscheinen, sobald der Himmel dunkel genug ist. Vollmond überstrahlt die schwachen
@@ -38,10 +38,10 @@ impl World {
         a.moon_size = (s.moon_size * 0.5).to_radians();
         env.sun_angle = k.dir.z.atan2(k.dir.x).to_degrees();
         env.sun_height = k.dir.y.asin().to_degrees();
-        (env.sun_color, env.sun_strength) = (k.ground.into(), 1.0);
+        (env.sun_color, env.sun_strength) = ((k.ground * env.sky).into(), 1.0);
         (env.moon, env.sun_size, env.aurora, env.clouds) = (k.moon, s.sun_size, 0.0, 0.0);
         env.sky_image.clear();
-        env.exposure *= k.eye;
+        env.exposure *= 1.0 + (k.eye - 1.0) * env.sky.clamp(0.0, 1.0);
     }
 }
 
@@ -72,15 +72,17 @@ impl Weather {
         (a.rain_path, a.snow_path, a.sand_color) = (self.rain_path.into(), self.snow_path.into(), d.sand_color);
         // Pflanzen biegen sich nicht beliebig weit. Was ein Skript über 1 hinaus bläst, kommt dazu
         env.wind = 2.8 * (1.0 - (-self.wind.length() / 5.2).exp()) + (env.wind - 1.0).max(0.0);
-        env.fog += n.fog * below;
+        // `sky = 0` heißt: von hier ist kein Himmel zu sehen, etwa tief in einem Gang. Dann ändert er auch nichts
+        let open = if w.scene.sky.is_some() { env.sky.clamp(0.0, 1.0) } else { 1.0 };
+        env.fog += n.fog * below * open;
         env.clouds = 0.0;
         // Unter dichten Wolken öffnet sich das Auge
         let dark = smooth(0.55, 0.95, n.clouds) * n.density.min(1.2);
-        env.exposure *= 1.0 + 0.42 * dark;
+        env.exposure *= 1.0 + 0.42 * dark * open;
         // Tiefe Sonne im Nebel blendet
         let milk = (n.bank * 26.0 + n.fog * 60.0).min(1.0) * (1.0 - dark).max(0.0);
         let low = smooth(-2.0, 3.0, env.sun_height) * smooth(38.0, 14.0, env.sun_height);
-        env.exposure *= if env.moon { 1.0 } else { 1.0 - 0.45 * milk * low };
+        env.exposure *= if env.moon { 1.0 } else { 1.0 - 0.45 * milk * low * open };
         a.bow = d.rainbow * self.bow(env);
     }
     /// Regenbogen: gegenüber hängt noch Regen, während die tiefe Sonne schon wieder durchkommt

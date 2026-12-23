@@ -45,7 +45,7 @@ The game `labor` shows everything in one scene, a day in a minute: `skald --game
 | `altitude` | 600 | Metres above the sea at y = 0. Higher places have a darker sky. |
 | `adapt` | 1 | How much the eye gets used to dusk and night. 0 leaves the night really dark. |
 
-`[sky]` replaces these keys of `[env]`: `sun_angle`, `sun_height`, `sun_color`, `sun_strength`, `sun_size`, `moon`, `zenith`, `horizon`, `sky_image`, `clouds`, `aurora`. The others still apply: `sky` makes the calculated sky and its light brighter or darker, `exposure` is multiplied by the adaptation of the eye.
+`[sky]` replaces these keys of `[env]`: `sun_angle`, `sun_height`, `sun_color`, `sun_strength`, `sun_size`, `moon`, `zenith`, `horizon`, `sky_image`, `clouds`, `aurora`. The others still apply: `exposure` is multiplied by the adaptation of the eye, and `sky` is the brightness of everything that comes from the sky, sun and moon included. Lower `sky` to 0 where a tunnel leaves the daylight behind: the sun, the haze of the weather and the adaptation of the eye fade with it, so nothing jumps when the next scene has no sky at all.
 
 Distant things fade into the colour of the air in front of them. That needs no key and no fog.
 
