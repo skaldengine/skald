@@ -11,8 +11,8 @@ use glam::Vec3;
 impl Animator {
     /// Haltung aus Schlüsseln berechnen und in `m.key` ablegen. Blick und Treffer kommen erst nach dem Mischen dazu.
     pub(super) fn solve_keys(&mut self, f: &Frame, m: &mut Motion) -> [Foot; 2] {
-        let led = m.base.is_some();
-        if led && !m.keyed && !self.fresh {
+        let led = m.led();
+        if m.base.is_some() && !m.keyed && !self.fresh {
             // Die Füße stehen noch, wo die andere Bewegung sie ließ, und setzen von dort nach
             for (s, p) in self.feet.iter_mut().zip(&m.plants) {
                 *s = Step::at(p.ground().with_y(0.0), p.yaw);

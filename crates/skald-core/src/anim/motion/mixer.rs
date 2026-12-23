@@ -134,6 +134,10 @@ impl Motion {
         }
         Some(r)
     }
+    /// Führt gerade eine Quelle die Figur?
+    pub(super) fn led(&self) -> bool {
+        self.base.as_ref().is_some_and(|b| !b.resting())
+    }
     pub(super) fn place_yaw(&self) -> f32 {
         self.sim.yaw
     }
