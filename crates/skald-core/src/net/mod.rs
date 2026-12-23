@@ -131,6 +131,8 @@ pub struct Net {
     lost: Vec<u32>,
     dead: HashSet<u32>,
     orphan: Option<Orphan>,
+    /// Das Skript hat ein `net.move`
+    pub moves: bool,
     /// Läuft gerade `net.move` für diese Figur?
     pub moving: Option<u32>,
     pub lobby: Lobby,
@@ -166,6 +168,7 @@ impl Net {
             lost: vec![],
             dead: HashSet::new(),
             orphan: None,
+            moves: false,
             moving: None,
             lobby: Lobby::default(),
             memory: Memory::new(w.saves.clone()),
@@ -208,7 +211,7 @@ impl Net {
         }
         self.scene = w.scene_name.clone();
         // Reden zu wollen gilt für das Skript, das es sagte
-        self.talks = false;
+        (self.talks, self.moves) = (false, false);
         self.arrive();
         let lead = self.leads();
         self.stage = Stage::new(&self.rules, w, lead);

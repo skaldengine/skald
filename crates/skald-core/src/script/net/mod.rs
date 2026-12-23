@@ -149,6 +149,12 @@ impl UserData for NetU {
                 Ok(())
             })
         });
+        m.add_method("moves", |lua, _, on: bool| {
+            net(lua, |n| {
+                n.moves = on;
+                Ok(())
+            })
+        });
         // Fehler, wenn es diese Nachricht nicht gibt
         m.add_method("knows", |lua, _, n: String| net(lua, |net| message(net, &n).map(drop)));
         m.add_method("send", |lua, _, (n, args): (String, MultiValue)| send(lua, &n, None, args));

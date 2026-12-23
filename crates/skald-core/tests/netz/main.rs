@@ -10,6 +10,7 @@ mod immer;
 mod mensch;
 mod rennen;
 mod stimme;
+mod wagen;
 mod zurueck;
 
 use skald_asset::MeshInfo;
