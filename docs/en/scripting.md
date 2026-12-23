@@ -127,7 +127,7 @@ local harbour = world:pool("harbour")
 harbour:spring("canal", 9)          -- let 9 m³/s in
 wait_for(function() return world:water(0, -11).y > 2.35 end)
 harbour:spring("canal", 0)
-boat:drive(1, 0.3)                  -- ahead, slightly to starboard
+boat:sail(1, 0.3)                   -- ahead, slightly to starboard
 ```
 
 | Member | Meaning |
@@ -138,7 +138,7 @@ boat:drive(1, 0.3)                  -- ahead, slightly to starboard
 | `pool:tide(y, seconds)` | Raise or lower the level in so many seconds. With `sim` and `edge = "sea"` the tide comes in from outside |
 | `pool:swell(k, seconds)` | Make the swell stronger or calmer: 1 = as in the scene, 0 = flat |
 | `pool:spring(name, rate)` | Open or close a spring or drain, m³/s |
-| `e:drive(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |
+| `e:sail(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |
 | `e:moor(pos, slack)` | Tie a boat to a point with a rope of this slack in metres (0.5). `nil` casts off |
 
 A model that no scene mentions has to be listed under `preload` in `game.toml` before a script can spawn it. If the game loads per scene (`load = "scene"`), list it under `preload` in the scene file, characters and materials too.
@@ -300,7 +300,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 
 | Method | |
 |---|---|
-| `ui:text(x, y, text, { size, color, align, spacing, shadow })` | `y` is the baseline, `align` 0, 0.5 or 1. Returns the width. Default size 22. |
+| `ui:text(x, y, text, { size, color, align, spacing, shadow, weight })` | `y` is the baseline, `align` 0, 0.5 or 1. Returns the width. Default size 22. `weight = 0.1` thickens the strokes, which helps text below size 16. |
 | `ui:measure(text, size, spacing)` | Width |
 | `ui:wrap(text, size, max)` | List of lines |
 | `ui:rect(x, y, w, h, color, radius, soft)` | |

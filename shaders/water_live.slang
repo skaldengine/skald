@@ -3,7 +3,7 @@
 #pragma once
 #include "common.slang"
 
-struct Cell {
+struct LiveCell {
     float level; // in trockenen Zellen die Höhe des Grundes
     uint flow; // zwei halbe Zahlen
     uint deep; // Tiefe und Brodeln, zwei halbe Zahlen
@@ -14,7 +14,7 @@ struct Train {
     float shift;
 };
 struct Live {
-    Cell* cells;
+    LiveCell* cells;
     Train* trains;
     float2 corner; // des Ausschnitts, den die Zellen zeigen
     float cell;
@@ -112,6 +112,28 @@ bool in_cells(Live* l, float2 p) {
     float2 u = (p - l->corner) / l->cell;
     return l->cells != nullptr && all(u >= 0) && u.x < float(l->nx) && u.y < float(l->nz);
 }
+/// Zelle unter einem Ort, wenn dort ein Tor zwischen zwei Spiegeln steht, siehe `bars` in basin/grid.rs
+bool barred(Live* l, float2 p) {
+    int2 c = clamp(int2(floor((p - l->corner) / l->cell)), int2(0), int2(l->nx, l->nz) - 1);
+    return halves(l->cells[c.y * int(l->nx) + c.x].deep).y < 0;
+}
+/// Seite des Tors, zu der ein Ort gehört: Er selbst, oder im Tor die nächste Stelle davor
+float2 side_of(Live* l, float2 p) {
+    if (!barred(l, p)) return p;
+    float2 mid = l->corner + (floor((p - l->corner) / l->cell) + .5) * l->cell, best = p;
+    float near = 1e9;
+    for (int k = 0; k < 8; k++) {
+        float2 e = (k & 1 ? 1 : -1) * float2(k & 2 ? 0 : 1, k & 2 ? 1 : 0), q = mid + e * l->cell * float(1 + k / 4);
+        int2 c = int2(floor((q - l->corner) / l->cell));
+        if (any(c < 0) || c.x >= int(l->nx) || c.y >= int(l->nz)) continue;
+        if (halves(l->cells[c.y * int(l->nx) + c.x].deep).x <= 0) continue;
+        float d = dot(q - p, e);
+        if (d >= near) continue;
+        near = d;
+        best = q;
+    }
+    return best;
+}
 /// Gerechnetes Wasser zwischen vier Zellen. Nur nasse zählen, deshalb steht es bis an die Wand waagrecht
 Pond pond_at(Live* l, float2 p) {
     Pond o = {};
@@ -121,7 +143,7 @@ Pond pond_at(Live* l, float2 p) {
     float w = 0, q[4], best = -1e4;
     for (int k = 0; k < 4; k++) {
         int2 e = int2(k & 1, k >> 1);
-        Cell z = l->cells[(c.y + e.y) * int(l->nx) + c.x + e.x];
+        LiveCell z = l->cells[(c.y + e.y) * int(l->nx) + c.x + e.x];
         float2 deep = halves(z.deep);
         float a = (e.x == 1 ? f.x : 1 - f.x) * (e.y == 1 ? f.y : 1 - f.y);
         q[k] = -1e5;
