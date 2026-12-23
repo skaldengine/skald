@@ -30,8 +30,10 @@ impl<'a> ImageDesc<'a> {
     pub fn d3(name: &'a str, format: vk::Format, w: u32, h: u32, d: u32) -> Self {
         Self { size: [w, h, d], ..Self::d2(name, format, w, h) }
     }
+    /// So viele Stufen, oder weniger, wenn ein kleines Bild vorher bei einem Punkt ankommt
     pub fn mips(mut self, m: u32) -> Self {
-        self.mips = m;
+        let edge = self.size.iter().fold(1, |a, s| a.max(*s));
+        self.mips = m.min(edge.ilog2() + 1);
         self
     }
     pub fn storage(mut self) -> Self {
