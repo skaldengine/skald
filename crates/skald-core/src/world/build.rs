@@ -73,6 +73,7 @@ impl World {
         w.tend_decals();
         {
             part!("physics");
+            w.make_room();
             w.tend_trunks(true);
             w.tiles();
             w.phys.step(1.0 / 60.0, |_, _, _| {});

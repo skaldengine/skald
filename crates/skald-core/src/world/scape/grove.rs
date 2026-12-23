@@ -18,7 +18,8 @@ const REACH: f32 = 4.0;
 #[derive(Clone)]
 pub(crate) struct Grove {
     pub country: Arc<Country>,
-    felled: Arc<HashSet<u64>>,
+    /// Gefällt, oder ein Haus steht dort
+    gone: Arc<HashSet<u64>>,
     /// Straßen und Häuser einer Stadt, auf denen nichts steht
     plan: Option<Plan>,
     /// Dreiecke der Felsen
@@ -30,15 +31,15 @@ impl Grove {
         let firm = w.scene.firm.iter().filter_map(|m| Some((m.clone(), w.phys.meshes.get(m)?.clone())));
         Some(Self {
             country: s.country.clone(),
-            felled: s.felled.clone(),
+            gone: s.gone.clone(),
             plan: Self::town(w),
             molds: Arc::new(firm.collect()),
         })
     }
     /// Dieselben Felsen, aber was inzwischen gefällt ist, fehlt
     pub fn now(&self, w: &World) -> Self {
-        let felled = w.scape.as_ref().map_or(self.felled.clone(), |s| s.felled.clone());
-        Self { felled, plan: Self::town(w), ..self.clone() }
+        let gone = w.scape.as_ref().map_or(self.gone.clone(), |s| s.gone.clone());
+        Self { gone, plan: Self::town(w), ..self.clone() }
     }
     fn town(w: &World) -> Option<Plan> {
         w.sim.as_ref().and_then(|l| l.plan()).cloned()
@@ -48,7 +49,7 @@ impl Grove {
         let c = &self.country;
         let hard = |k: &skald_land::flora::Kind| k.desc.hard();
         let mut out = vec![];
-        for p in c.flora.some(&c.land, lo - REACH, hi + REACH, &hard, &self.felled) {
+        for p in c.flora.some(&c.land, lo - REACH, hi + REACH, &hard, &self.gone) {
             let k = &c.flora.kinds[p.kind as usize].desc;
             if self.plan.as_ref().is_some_and(|t| !t.free(p.pos.xz(), k.spacing * 0.25)) {
                 continue;

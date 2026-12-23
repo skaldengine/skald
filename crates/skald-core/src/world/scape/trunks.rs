@@ -72,6 +72,7 @@ impl Scape {
         let k = k.clone();
         (self.trunks, self.felled, self.fallen) = (k.trunks, k.felled, k.fallen);
         (self.next, self.tick) = (k.next, k.tick);
+        self.count_gone();
     }
     /// Pflanze, zu der dieser Körper gehört
     pub fn plant_of(&self, body: u32) -> Option<u64> {
@@ -152,9 +153,9 @@ impl World {
         let lo = Vec2::new(c.0 as f32, c.1 as f32) * EDGE;
         let country = s.country.clone();
         let hard = |k: &skald_land::flora::Kind| k.desc.hard();
-        let felled = s.felled.clone();
+        let gone = s.gone.clone();
         let mut cell = Cell { list: vec![], seen: s.tick };
-        for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, &felled) {
+        for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, &gone) {
             let k = &country.flora.kinds[p.kind as usize].desc;
             if !self.may_grow(p.pos.xz(), k.spacing * 0.25) {
                 continue;

@@ -131,6 +131,9 @@ impl World {
         self.follow_maps(&mut f.flat, &mut bad);
         let moved = done.made + done.gone + done.kept > 0;
         self.follow_scatter(a, f, moved, &mut done, &mut bad);
+        if moved {
+            self.make_room();
+        }
         if let Err(e) = self.set_the_mood(a) {
             bad.get_or_insert(e);
         }
