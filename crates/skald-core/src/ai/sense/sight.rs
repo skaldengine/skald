@@ -114,7 +114,7 @@ impl Senses {
         }
         let chest = b.pos.lerp(top, 0.75);
         let light = self.lamps.at(w, chest, Some(of));
-        let fog = (-w.scene.env.fog * far * 0.6).exp();
+        let fog = (-w.murk(chest.y) * far * 0.6).exp();
         // Im Dunkeln wirkt alles weiter weg
         let clear = (0.22 + 0.78 * light) * fog;
         let near = 1.0 - far / (reach * clear).max(0.1);

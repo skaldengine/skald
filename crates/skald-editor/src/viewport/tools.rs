@@ -42,7 +42,8 @@ impl Tools {
         }
         if cx.ed.look.show.icons {
             self.signs.draw(&g, cx, &p);
-            crate::sequence::path::draw(&g, cx, &p);
+            let world = cx.ed.look.world();
+            crate::sequence::path::draw(&g, cx, &world);
         }
         if self.pull(ui, cx, &p, mouse) || dropping {
             if dropping {
@@ -79,6 +80,10 @@ impl Tools {
             return;
         }
         let more = mods.shift || mods.command;
+        let on = cx.ed.select.hover;
+        if free && !more && r.double_clicked() && crate::inside::twice(cx, on) {
+            return;
+        }
         if r.clicked()
             && !mods.alt
             && let Some(m) = r.interact_pointer_pos()
@@ -112,6 +117,7 @@ impl Tools {
             ui.input(|i| (!i.pointer.primary_down(), i.key_pressed(Key::Escape), i.modifiers, i.key_down(Key::V)));
         if let Some(m) = mouse {
             d.go(cx, p, m, mods, v);
+            d.draw(&g, p, v);
             super::drop::label(&g, m + egui::vec2(20.0, 20.0), &d.text());
         }
         if let Some(f) = gizmo::frame(cx, p) {

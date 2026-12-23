@@ -1,11 +1,19 @@
 //! An einem Griff ziehen: Die Dinge der Welt folgen sofort, der Text bekommt am Ende einen einzigen Schritt.
-use super::{Frame, Handle, settle::settle, snap};
+mod measure;
+
+use super::{
+    Frame, Handle,
+    settle::settle,
+    sides::{PULL, Sides},
+    snap,
+};
 use crate::{
     editor::Cx,
     pose::{self, Change, Pose},
+    theme,
     viewport::{Proj, surface},
 };
-use egui::{Modifiers, Pos2};
+use egui::{Modifiers, Painter, Pos2, Stroke};
 use glam::{Quat, Vec3};
 use skald_edit::Item;
 use std::collections::HashSet;
@@ -19,15 +27,18 @@ pub struct Drag {
     mouse: Pos2,
     /// Lage im Text vor dem Ziehen
     items: Vec<(Item, Pose)>,
-    /// Lage in der Welt vor dem Ziehen
+    /// Lage der Dinge in der Welt vor dem Ziehen, in den Achsen, in denen gearbeitet wird
     ents: Vec<(u32, Pose)>,
     own: HashSet<u32>,
     /// Manches steht nicht als Ding in der Welt: Lichter, Dunst. Dafür ändert sich der Text schon beim Ziehen
     bare: bool,
     /// Gesamter Winkel, auch über mehrere Umdrehungen
     angle: f32,
-    /// Eigene Ecke, die an fremden Ecken einrastet
+    /// Eigene Ecke, die an fremden Ecken einrastet, und die fremde
     corner: Option<Vec3>,
+    onto: Option<Vec3>,
+    /// Nachbarn, an deren Seiten es einrastet
+    sides: Option<Sides>,
     pub change: Change,
     /// Das Vorbild bleibt am Ende stehen, eine Kopie steht am neuen Ort
     copy: bool,
@@ -49,7 +60,8 @@ impl Drag {
                 ents.extend(
                     ids.iter()
                         .filter_map(|id| w.get(*id))
-                        .map(|e| (e.id, Pose { pos: e.pos, rot: e.rot, scale: e.scale, ground: false })),
+                        .map(|e| (e.id, Pose { pos: e.pos, rot: e.rot, scale: e.scale, ground: false }))
+                        .map(|(id, p)| (id, cx.ed.look.frame.pose_into(&p))),
                 );
             }
         }
@@ -66,11 +78,18 @@ impl Drag {
             bare,
             angle: 0.0,
             corner: None,
+            onto: None,
+            sides: None,
             change: Change::at(f.at, f.axes),
             copy,
         };
         (d.point, d.value) = d.measure(p, mouse)?;
         d.corner = surface::vertex(cx, p, mouse, |id| d.own.contains(&id), 60.0);
+        // Gedrehte Achsen haben mit den Seiten der Nachbarn nichts gemein
+        if cx.ed.prefs.snap_sides && matches!(handle, Handle::Move(_) | Handle::Plane(_)) && d.straight() {
+            let items: Vec<Item> = d.items.iter().map(|i| i.0).collect();
+            d.sides = Sides::around(cx, &items, &d.own, copy);
+        }
         cx.ed.docs.p.begin(&d.label(cx));
         Some(d)
     }
@@ -85,40 +104,6 @@ impl Drag {
             [(i, _)] => format!("{verb} {}", cx.ed.docs.name(*i)),
             all => format!("{verb} {} things", all.len()),
         }
-    }
-    /// Stelle unter der Maus auf diesem Griff und ihr Maß: Meter, Winkel oder Verhältnis
-    fn measure(&self, p: &Proj, m: Pos2) -> Option<(Vec3, f32)> {
-        let f = &self.frame;
-        let (o, d) = p.ray(m);
-        let plane = |n: Vec3| {
-            let k = d.dot(n);
-            (k.abs() > 1e-4).then(|| o + d * ((f.at - o).dot(n) / k)).filter(|q| (*q - o).dot(d) > 0.0)
-        };
-        Some(match self.handle {
-            Handle::Move(i) | Handle::Scale(i) => {
-                let t = along(o, d, f.at, f.axis(i));
-                (f.at + f.axis(i) * t, t)
-            }
-            Handle::Plane(i) => (plane(f.axis(i))?, 0.0),
-            Handle::Surface => (f.at, 0.0),
-            Handle::Turn(i) => {
-                let n = f.axis(i);
-                if d.dot(n).abs() < 0.17 {
-                    // Fast von der Seite: Der Weg auf dem Bildschirm entlang des Kreises zählt
-                    let (u, v) = f.arc(p, i);
-                    let (a, b) = (p.at(f.at + u * f.size)?, p.at(f.at + u * f.size + v * f.size * 0.2)?);
-                    return Some((f.at, (m - self.mouse).dot((b - a).normalized()) / super::SIZE));
-                }
-                let q = plane(n)? - f.at;
-                let (u, v) = f.plane(i);
-                (f.at + q, q.dot(v).atan2(q.dot(u)))
-            }
-            Handle::Roll => {
-                let c = p.at(f.at)?;
-                (f.at, -(m.y - c.y).atan2(m.x - c.x))
-            }
-            Handle::Grow => (f.at, ((m - self.mouse).x - (m - self.mouse).y) / 140.0),
-        })
     }
     /// `mods`: Strg schaltet das Raster um, Umschalt lehnt an die Fläche an. `corner`: an Ecken einrasten
     pub fn go(&mut self, cx: &mut Cx, p: &Proj, m: Pos2, mods: Modifiers, corner: bool) {
@@ -136,15 +121,27 @@ impl Drag {
             }
             Handle::Move(_) | Handle::Plane(_) => {
                 c.shift = q - self.point;
+                self.onto = None;
+                self.sides.iter_mut().for_each(|s| s.clear());
                 if corner && let Some(to) = surface::vertex(cx, p, m, |id| !self.own.contains(&id), 40.0) {
+                    self.onto = Some(to);
                     let by = to - self.corner.unwrap_or(f.at);
                     c.shift = match self.handle {
                         Handle::Move(i) => f.axis(i) * by.dot(f.axis(i)),
                         Handle::Plane(i) => by - f.axis(i) * by.dot(f.axis(i)),
                         _ => by,
                     };
-                } else if on {
-                    c.shift = self.on_grid(c.shift, moves);
+                } else {
+                    let raw = c.shift;
+                    if on {
+                        c.shift = self.on_grid(raw, moves);
+                    }
+                    let free = self.free();
+                    if let Some(s) = self.sides.as_mut().filter(|_| !mods.command) {
+                        let to = s.pull(raw, free, p.metre(q) * PULL);
+                        c.shift = Vec3::from_array([0, 1, 2].map(|k| to[k].unwrap_or(c.shift[k])));
+                        s.settle(c.shift);
+                    }
                 }
             }
             Handle::Turn(i) => {
@@ -171,13 +168,31 @@ impl Drag {
     fn on_grid(&self, by: Vec3, s: f32) -> Vec3 {
         let f = &self.frame;
         let own = f.axes.inverse() * by;
-        let free = match self.handle {
+        let from = if self.straight() { f.at } else { Vec3::ZERO };
+        f.axes * snap::grid(from, own, self.free(), s)
+    }
+    fn straight(&self) -> bool {
+        self.frame.axes.abs_diff_eq(Quat::IDENTITY, 1e-5)
+    }
+    /// Achsen, an denen dieser Griff bewegt
+    fn free(&self) -> [bool; 3] {
+        match self.handle {
             Handle::Move(i) => [i == 0, i == 1, i == 2],
             Handle::Plane(i) => [i != 0, i != 1, i != 2],
             _ => [true; 3],
-        };
-        let from = if f.axes.abs_diff_eq(Quat::IDENTITY, 1e-5) { f.at } else { Vec3::ZERO };
-        f.axes * snap::grid(from, own, free, s)
+        }
+    }
+    /// Woran es gerade einrastet. `corner`: Es geht um Ecken
+    pub fn draw(&self, g: &Painter, p: &Proj, corner: bool) {
+        if let Some(s) = &self.sides {
+            s.draw(g, p);
+        }
+        let own = self.corner.map(|c| c + self.change.shift);
+        for (at, color) in [(self.onto, theme::GOOD), (own.filter(|_| corner), theme::ACCENT)] {
+            if let Some(s) = at.and_then(|a| p.at(a)) {
+                g.circle(s, 5.0, color.gamma_multiply(0.35), Stroke::new(1.6, color));
+            }
+        }
     }
     /// Welt und, wo nötig, Text dem Griff nachführen
     fn show(&self, cx: &mut Cx) {
@@ -185,7 +200,7 @@ impl Drag {
             let mut w = l.game.world.borrow_mut();
             for (id, from) in &self.ents {
                 if let Some(e) = w.get_mut(*id) {
-                    let n = self.change.pose(from);
+                    let n = cx.ed.look.frame.pose_out(&self.change.pose(from));
                     (e.pos, e.rot, e.scale) = (n.pos, n.rot, n.scale);
                     if let Some(c) = &mut e.char {
                         c.yaw = pose::degrees(n.rot, Vec3::ZERO).x;
@@ -203,9 +218,9 @@ impl Drag {
     }
     fn write(&self, cx: &mut Cx) {
         let Some(l) = &cx.live else { return };
-        let w = l.game.world.borrow();
+        let (w, f) = (l.game.world.borrow(), cx.ed.look.frame);
         for (i, from) in &self.items {
-            if let Err(e) = pose::apply(&mut cx.ed.docs.p, *i, from, &self.change, &|x, z| w.ground(x, z)) {
+            if let Err(e) = pose::apply(&mut cx.ed.docs.p, *i, from, &self.change, &|x, z| f.rise(&w, x, z)) {
                 log::error!("{e:#}");
             }
         }
@@ -239,43 +254,8 @@ impl Drag {
             Err(e) => log::error!("{e:#}"),
         }
     }
-    /// Maß neben der Maus
-    pub fn text(&self) -> String {
-        let c = &self.change;
-        match self.handle {
-            Handle::Move(i) => format!("{}  {:+.2} m", ["X", "Y", "Z"][i], c.shift.dot(self.frame.axis(i))),
-            Handle::Plane(_) | Handle::Surface => {
-                format!("{:+.2}  {:+.2}  {:+.2} m", c.shift.x, c.shift.y, c.shift.z)
-            }
-            Handle::Turn(_) | Handle::Roll => {
-                let (n, a) = c.turn.to_axis_angle();
-                let sign = if let Handle::Turn(i) = self.handle { n.dot(self.frame.axis(i)).signum() } else { 1.0 };
-                format!("{:+.1}°", a.to_degrees() * sign)
-            }
-            Handle::Scale(i) => format!("{}  ×{:.2}", ["X", "Y", "Z"][i], c.scale[i]),
-            Handle::Grow => format!("×{:.2}", c.scale.x),
-        }
-    }
 }
 /// Nie auf null oder umgestülpt
 fn positive(v: f32, s: f32) -> f32 {
     v.max(s.clamp(0.01, 0.1))
-}
-/// Stelle auf der Achse, die dem Sehstrahl am nächsten kommt
-fn along(o: Vec3, d: Vec3, at: Vec3, axis: Vec3) -> f32 {
-    let (b, r) = (d.dot(axis), at - o);
-    let k = 1.0 - b * b;
-    if k < 1e-5 { 0.0 } else { (b * d.dot(r) - axis.dot(r)) / k }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn the_nearest_point_on_an_axis() {
-        let t = along(Vec3::new(2.0, 5.0, 0.0), Vec3::NEG_Y, Vec3::ZERO, Vec3::X);
-        assert!((t - 2.0).abs() < 1e-5, "{t}");
-        let t = along(Vec3::new(-3.0, 1.0, 9.0), Vec3::NEG_Z, Vec3::new(1.0, 0.0, 0.0), Vec3::X);
-        assert!((t + 4.0).abs() < 1e-5, "{t}");
-    }
 }

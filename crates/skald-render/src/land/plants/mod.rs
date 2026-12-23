@@ -255,7 +255,7 @@ impl Plants {
             sorts: self.sorts.clone(),
             limit: self.limit[nr],
             // Gemalter Schnee gilt überall, echter dort, wo diese Kamera ist
-            snow: v.env.snow_cover.max(v.snow_least),
+            snow: v.snow_cover.max(v.snow_least),
             amount: s.amount,
         }
     }

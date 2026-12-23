@@ -37,6 +37,10 @@ pub const ACTIONS: &[Action] = &[
     tool("tool.tiles", "Paint tiles", "T", icons::GRID_FOUR, super::craft::tiles::start).when(|cx| cx.ed.look.flat),
     tool("tool.measure", "Measure", "M", icons::RULER, |cx| cx.ed.look.tool = Tool::Measure),
     tool("tool.snap", "Snapping", "G", icons::MAGNET, |cx| cx.ed.prefs.snap ^= true).toggle(|cx| cx.ed.prefs.snap),
+    tool("tool.sides", "Snap to the sides of neighbours", "Shift+G", icons::ALIGN_LEFT_SIMPLE, |cx| {
+        cx.ed.prefs.snap_sides ^= true
+    })
+    .toggle(|cx| cx.ed.prefs.snap_sides),
     view("view.focus", "Look at the selection", "F", fly::focus)
         .icon(icons::CROSSHAIR)
         .when(|cx| !cx.ed.select.is_empty()),
@@ -56,7 +60,7 @@ pub const ACTIONS: &[Action] = &[
         .gap(),
     view("view.icons", "Icons of lights, sounds and zones", "Alt+I", |cx| cx.ed.look.show.icons ^= true)
         .toggle(|cx| cx.ed.look.show.icons),
-    view("view.realtime", "Move wind and water while editing", "", |cx| cx.ed.prefs.realtime ^= true)
+    view("view.realtime", "Move wind, water and effects while editing", "", |cx| cx.ed.prefs.realtime ^= true)
         .toggle(|cx| cx.ed.prefs.realtime),
     keep("view.keep1", "Remember camera 1", "Ctrl+1", |cx| mark(cx, 0)),
     keep("view.keep2", "Remember camera 2", "Ctrl+2", |cx| mark(cx, 1)),

@@ -40,7 +40,7 @@ mod project;
 pub mod schema;
 mod text;
 
-pub use project::{Changes, Conflict, Foreign, Info, KeyChange, LONG, Project, Refresh, Saved, Split, write};
+pub use project::{Changes, Conflict, Foreign, Info, KeyChange, LONG, Project, Refresh, Saved, Split, Spot, write};
 pub use serde_json::{Value, json};
 pub use skald_core::scene::{Origin, ThingKind};
 

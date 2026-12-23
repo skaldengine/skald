@@ -3,9 +3,12 @@ use super::SkyDesc;
 use glam::Vec3;
 use std::f32::consts::{PI, TAU};
 
-/// Neigung der Erdachse und Dauer eines Mondmonats in Tagen
+/// Neigung der Erdachse
 const TILT: f32 = 0.4091;
-const MONTH: f32 = 29.5306;
+/// Tage eines Jahres und eines Mondmonats. Eine Szene kennt keine Jahreszahl: Nach dem 365. Tag kommt der erste, und
+/// dann muss alles wieder stehen wie zuvor. Darum zwölf ganze Monde, jeder knapp einen Tag länger als in Wirklichkeit
+const YEAR: f32 = 365.0;
+const MONTH: f32 = YEAR / 12.0;
 
 /// Richtungen in der Welt
 pub struct Bodies {
@@ -49,13 +52,13 @@ pub fn bodies(s: &SkyDesc) -> Bodies {
     let here = Place::of(s);
     let days = s.day + s.time / 24.0;
     // Frühlingsanfang am 80. Tag
-    let long = (days - 80.0) / 365.25 * TAU;
+    let long = (days - 80.0) / YEAR * TAU;
     let (ra, dec) = equator(long, 0.0);
     let hour = (s.time - 12.0) / 24.0 * TAU;
     let age = s.moon_phase.unwrap_or((days - 6.0) / MONTH).rem_euclid(1.0);
     // Der Mond steht um seine Phase weiter östlich, seine Bahn ist um 5° geneigt
     let lunar = long + age * TAU;
-    let (mra, mdec) = equator(lunar, 0.089 * (lunar - days / 6798.0 * TAU).sin());
+    let (mra, mdec) = equator(lunar, 0.089 * lunar.sin());
     let at = |a: f32, d: f32| here.to(hour + ra - a, d);
     Bodies {
         sun: here.to(hour, dec),
@@ -94,6 +97,13 @@ mod tests {
             let b = bodies(&s);
             assert!(b.sun.y.asin().is_finite() && b.moon.y.asin().is_finite(), "{} {}", b.sun, b.moon);
         }
+    }
+    #[test]
+    fn nothing_jumps_at_new_year() {
+        let at = |day: f32, time: f32| bodies(&SkyDesc { day, time, ..SkyDesc::default() });
+        let (old, new) = (at(365.0, 23.99), at(1.0, 0.0));
+        assert!(old.sun.distance(new.sun) < 0.01 && old.moon.distance(new.moon) < 0.01, "{} {}", old.moon, new.moon);
+        assert!((old.age - new.age).abs() < 0.001 && old.stars[0].distance(new.stars[0]) < 0.01);
     }
     #[test]
     fn the_pole_star_stays() {

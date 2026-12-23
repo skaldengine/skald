@@ -22,7 +22,7 @@ float hg(float c, float g) {
 float4 fog_at(Frame* f, float3 p) {
     float h = exp(-max(p.y, 0) / f->fog_height);
     float3 o = p - f->origin;
-    float n = fbm3(o * float3(.22, .5, .22) + float3(f->air->drift.x, 0, f->air->drift.y) * .0625, 3);
+    float n = fbm3(o * float3(.22, .5, .22) - float3(f->air->drift.x, 0, f->air->drift.y) * .0625, 3);
     float4 den = f->fog_density * (h * lerp(.35, 2.1, n) + .10);
     for (uint k = 0; k < f->mists_n; k++) {
         Mist m = f->mists[k];

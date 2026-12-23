@@ -15,12 +15,35 @@ pub struct Want {
     pub asset: Asset,
     /// Nur für Figuren: Haltung aus einer Animation
     pub pose: Option<Pose>,
+    /// Nur für Effekte
+    pub run: Run,
     /// Grad, und Abstand im Verhältnis zum üblichen
     pub yaw: f32,
     pub pitch: f32,
     pub zoom: f32,
     /// Kante in Pixeln, das Bild ist quadratisch
     pub size: u32,
+}
+impl Want {
+    /// Hier vergeht Zeit: Das Bild wird nie fertig
+    pub fn runs(&self) -> bool {
+        self.asset.kind == AssetKind::Effect && self.run.speed > 0.0
+    }
+}
+/// Wie ein Effekt abläuft
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Run {
+    /// Eine andere Nummer: von vorn
+    pub nr: u32,
+    /// 1 = wie im Spiel, 0 = angehalten
+    pub speed: f32,
+    /// Nur diese Quelle, ohne Licht und Rauchvolumen
+    pub only: Option<usize>,
+}
+impl Default for Run {
+    fn default() -> Self {
+        Self { nr: 0, speed: 1.0, only: None }
+    }
 }
 /// Augenblick einer Animation
 #[derive(Clone, PartialEq, Debug)]
@@ -52,17 +75,36 @@ struct Turn {
     zoom: f32,
 }
 
+/// So lange läuft ein Effekt, den niemand mit der Maus berührt. Danach wird das Studio für anderes frei
+const SHOWN: f64 = 8.0;
+
 /// Vorschau in ein Rechteck zeichnen. Ziehen dreht, das Rad geht näher heran, ein Doppelklick stellt zurück
 pub fn ui(ui: &mut Ui, cx: &mut Cx, asset: &Asset, rect: Rect) {
-    posed(ui, cx, asset, None, rect);
+    let mut run = Run::default();
+    if asset.kind == AssetKind::Effect {
+        let id = ui.scope_id().with(("since", &asset.name));
+        let now = ui.input(|i| i.time);
+        let since = ui.data(|d| d.get_temp(id)).filter(|_| !ui.rect_contains_pointer(rect)).unwrap_or(now);
+        ui.data_mut(|d| d.insert_temp(id, since));
+        run.speed = if now - since < SHOWN { 1.0 } else { 0.0 };
+    }
+    show(ui, cx, asset, (None, run), rect);
 }
+/// Eine Figur in einer Haltung
 pub fn posed(ui: &mut Ui, cx: &mut Cx, asset: &Asset, pose: Option<Pose>, rect: Rect) {
+    show(ui, cx, asset, (pose, Run::default()), rect);
+}
+/// Ein Effekt, dessen Ablauf der Aufrufer bestimmt
+pub fn running(ui: &mut Ui, cx: &mut Cx, asset: &Asset, run: Run, rect: Rect) {
+    show(ui, cx, asset, (None, run), rect);
+}
+fn show(ui: &mut Ui, cx: &mut Cx, asset: &Asset, (pose, run): (Option<Pose>, Run), rect: Rect) {
     let rect = Rect::from_center_size(rect.center(), Vec2::splat(rect.width().min(rect.height())));
     let id = ui.scope_id().with(("preview", &asset.name));
     let r = ui.interact(rect, id, Sense::click_and_drag());
     // Figuren blicken nach −z, man will ihr Gesicht sehen
     let yaw = if asset.kind == AssetKind::Character { 148.0 } else { -32.0 };
-    let usual = Turn { yaw, pitch: 18.0, zoom: 1.0 };
+    let usual = Turn { yaw, pitch: if asset.kind == AssetKind::Effect { 10.0 } else { 18.0 }, zoom: 1.0 };
     let mut t = ui.data(|d| d.get_temp(id)).unwrap_or(usual);
     let d = r.drag_delta();
     t.yaw -= d.x * 0.5;
@@ -76,7 +118,11 @@ pub fn posed(ui: &mut Ui, cx: &mut Cx, asset: &Asset, pose: Option<Pose>, rect: 
     }
     ui.data_mut(|m| m.insert_temp(id, t));
     let size = ((rect.width() * ui.pixels_per_point()) as u32).clamp(128, 1024) / 8 * 8;
-    cx.ed.preview.want = Some(Want { asset: asset.clone(), pose, yaw: t.yaw, pitch: t.pitch, zoom: t.zoom, size });
+    let want = Want { asset: asset.clone(), pose, run, yaw: t.yaw, pitch: t.pitch, zoom: t.zoom, size };
+    if want.runs() {
+        ui.ctx().request_repaint();
+    }
+    cx.ed.preview.want = Some(want);
     ui.painter().rect_filled(rect, 6.0, theme::WELL);
     if let Some(tex) = texture(ui, &cx.ed.preview, asset) {
         let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));

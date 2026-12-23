@@ -220,11 +220,14 @@ impl Renderer {
             });
         };
         // Was über und unter den Dingen liegt, messen Strahlen: Will der Boden das wissen, kommt die Welt zuerst
-        let first = v.air.shelter || v.env.contact.is_some();
+        let roofs = p.weather.needs_roof(v, things);
+        let first = roofs || v.env.contact.is_some();
         if first {
             let scene = Scene { things, table: &inst };
             world(cmd);
-            p.weather.shelter(cmd, &x, &self.res, &scene);
+            if roofs {
+                p.weather.shelter(cmd, &x, &self.res, &scene);
+            }
             cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
         }
         // Neben der Geometrie: Sie braucht sonst weder die Welt für die Strahlen noch das gemerkte Licht
