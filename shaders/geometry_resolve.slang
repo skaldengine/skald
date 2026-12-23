@@ -2,6 +2,7 @@
 #pragma once
 #include "geometry_corner.slang"
 #include "material.slang"
+#include "relief.slang"
 #include "view.slang"
 
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -34,25 +35,39 @@ void pixel(uint3 id) {
         return;
     }
     Frame* f = pc.f;
-    uint2 c = pc.visible[(n - 1) >> 7];
+    uint at = (n - 1) >> 7;
+    uint2 c = pc.w->visible[at];
+    bool raised = at >= pc.w->max_clusters;
+    c.x = thing_of(c);
     Instance* i = f->instances + c.x;
     if ((i->flags & I_LAND) != 0) return; // macht resolve_land
     Mesh* m = f->meshes + i->mesh;
-    Cluster* cl = m->clusters + c.y;
-    uint w = m->ctris[cl->tri_off + (n - 1 & 127)];
-    uint3 vi = uint3(m->cverts[cl->vert_off + (w & 255)], m->cverts[cl->vert_off + (w >> 8 & 255)],
-        m->cverts[cl->vert_off + (w >> 16 & 255)]);
-    Vertex* a = m->verts + vi.x;
-    Vertex* b = m->verts + vi.y;
-    Vertex* d = m->verts + vi.z;
-    float3 p0, p1, p2, q0, q1, q2;
-    corner(f, i, a, vi.x, f->time, p0, q0);
-    corner(f, i, b, vi.y, f->time, p1, q1);
-    corner(f, i, d, vi.z, f->time, p2, q2);
+    Slab sl;
+    uint3 k = 0;
+    // Eine Schleife statt dreier Aufrufe: Sonst übersetzt der Treiber von Intel eine halbe Minute daran
+    Point e[3];
+    float3 now[3], old[3];
+    if (raised) {
+        Shard p = open_patch(f, pc.w->visible[at]);
+        sl = p.s;
+        [loop]
+        for (uint n0 = 0; n0 < 3; n0++) e[n0] = patch_corner(p, grid_corner(n - 1 & 127, n0), now[n0], old[n0]);
+    } else {
+        sl = slab(f, m, c.y);
+        k = slab_tri(m, sl, n - 1 & 127);
+        [loop]
+        for (uint n0 = 0; n0 < 3; n0++) {
+            e[n0] = slab_point(m, sl, k[n0]);
+            corner(f, i, m, sl, k[n0], e[n0].pos, e[n0].color, now[n0], old[n0]);
+        }
+    }
+    Point a = e[0], b = e[1], d = e[2];
+    float3 p0 = now[0], p1 = now[1], p2 = now[2], q0 = old[0], q1 = old[1], q2 = old[2];
+    Cluster cl = sl.c;
     // Sehstrahl gegen die Ebene des Dreiecks, dazu sein Zuwachs je Pixel
     VOut v;
     v.pixel = float2(id.xy) + .5;
-    v.ids = uint2(c.x, i->materials[cl->counts >> 16]);
+    v.ids = uint2(c.x, i->materials[cl.counts >> 16]);
     float2 uv = v.pixel * f->res_inv;
     float4 h0 = mul(f->inv_vp, float4(uv * 2 - 1, 1e-3, 1));
     float iw = 1 / h0.w;
@@ -78,16 +93,16 @@ void pixel(uint3 id) {
 #define MIX(x, y, z) ((x) * b0 + (y) * b1 + (z) * b2)
     v.world = p0 + e1 * b1 + e2 * b2;
     v.shift = MIX(q0 - p0, q1 - p1, q2 - p2);
-    float3 l1 = b->pos - a->pos, l2 = d->pos - a->pos;
-    v.local = a->pos + l1 * b1 + l2 * b2;
+    float3 l1 = b.pos - a.pos, l2 = d.pos - a.pos;
+    v.local = a.pos + l1 * b1 + l2 * b2;
     v.dlx = l1 * bx.x + l2 * bx.y;
     v.dly = l1 * by.x + l2 * by.y;
-    float2 u1 = b->uv - a->uv, u2 = d->uv - a->uv;
-    v.uv = a->uv + u1 * b1 + u2 * b2;
+    float2 u1 = b.uv - a.uv, u2 = d.uv - a.uv;
+    v.uv = a.uv + u1 * b1 + u2 * b2;
     v.dux = u1 * bx.x + u2 * bx.y;
     v.duy = u1 * by.x + u2 * by.y;
     v.geo = g / sqrt(gg) * (nd < 0 ? 1 : -1);
-    v.color = MIX(unpack_u8(a->color), unpack_u8(b->color), unpack_u8(d->color));
+    v.color = MIX(unpack_u8(a.color), unpack_u8(b.color), unpack_u8(d.color));
     if (f->debug == 7) {
         uint h = (c.y * 2654435761u) ^ (c.x * 40503u);
         h ^= h >> 15;
@@ -95,17 +110,18 @@ void pixel(uint3 id) {
         h ^= h >> 13;
         v.color = float4(unpack_u8(h).rgb, 0);
     }
-    float3 na = unpack_n(a->normal), nb = unpack_n(b->normal), nd3 = unpack_n(d->normal);
-    v.rest = MIX(na, nb, nd3);
+    v.rest = MIX(a.normal, b.normal, d.normal);
     // Wie schnell sich die Normale dreht: An einer Kante schnell, auf der Fläche gar nicht
     float3 l3 = l2 - l1;
-    v.bend = max(dot(nb - na, l1) / max(dot(l1, l1), 1e-12),
-        max(dot(nd3 - na, l2) / max(dot(l2, l2), 1e-12), dot(nd3 - nb, l3) / max(dot(l3, l3), 1e-12)));
-    v.rest_t = MIX(unpack_n(a->tangent & ~1u), unpack_n(b->tangent & ~1u), unpack_n(d->tangent & ~1u));
+    v.bend = max(dot(b.normal - a.normal, l1) / max(dot(l1, l1), 1e-12),
+        max(dot(d.normal - a.normal, l2) / max(dot(l2, l2), 1e-12),
+            dot(d.normal - b.normal, l3) / max(dot(l3, l3), 1e-12)));
+    v.rest_t = MIX(a.tangent, b.tangent, d.tangent);
     float3 nn = v.rest, tg = v.rest_t;
-    uint hand = a->tangent & 1;
+    uint hand = a.left;
     if (i->skinned != nullptr) {
         SkinnedVertex* s = i->skinned;
+        uint3 vi = uint3(figure_vertex(m, cl, k.x), figure_vertex(m, cl, k.y), figure_vertex(m, cl, k.z));
         nn = MIX(unpack_n(s[vi.x].normal), unpack_n(s[vi.y].normal), unpack_n(s[vi.z].normal));
         tg = MIX(unpack_n(s[vi.x].tangent & ~1u), unpack_n(s[vi.y].tangent & ~1u), unpack_n(s[vi.z].tangent & ~1u));
         hand = s[vi.x].tangent & 1;

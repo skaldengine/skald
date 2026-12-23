@@ -23,6 +23,10 @@ impl TlasInstance {
             | if solid { vk::GeometryInstanceFlagsKHR::FORCE_OPAQUE } else { vk::GeometryInstanceFlagsKHR::empty() };
         Self { xform: rows, id_mask: (id & 0xff_ffff) | (mask as u32) << 24, sbt_flags: f.as_raw() << 24, blas }
     }
+    /// Derselbe Eintrag für eine um `by` spätere Zeile
+    pub fn moved(&self, by: u32) -> Self {
+        Self { id_mask: self.id_mask + by, ..*self }
+    }
 }
 
 fn tlas_geo(addr: u64) -> vk::AccelerationStructureGeometryKHR<'static> {
@@ -84,6 +88,6 @@ impl Cmd {
                 device_address: scratch.addr.next_multiple_of(self.gpu.limits.scratch_align),
             });
         let r = [vk::AccelerationStructureBuildRangeInfoKHR::default().primitive_count(inst.len() as u32)];
-        unsafe { self.gpu.accel.cmd_build_acceleration_structures(self.raw, &[info], &[&r]) };
+        unsafe { self.gpu.accel.cmd_build_acceleration_structures(self.raw(), &[info], &[&r]) };
     }
 }

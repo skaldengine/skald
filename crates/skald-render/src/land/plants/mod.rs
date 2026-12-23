@@ -52,7 +52,7 @@ pub struct Plants {
     crew: Crew<Key, Vec<Sown>>,
     have: BTreeMap<Key, Cell>,
     /// Netze der Arten, erst Gras, dann Pflanzen
-    models: [Vec<Vec<Option<(u32, bool)>>>; 2],
+    models: [Vec<Models>; 2],
     /// Bis zu welchem Teil ihrer Sichtweite sie stehen, siehe `cell::limit`
     limit: [f32; 2],
     /// Schnee, Anteil des Grases, Zahl der Gefällten beim letzten Bild
@@ -196,10 +196,12 @@ impl Plants {
 fn thin(d: f32) -> f32 {
     (1.35 - d * 1.2).min(1.0)
 }
+/// Netze einer Art, soweit sie da sind, und ob sie ausgeschnittene Blätter haben
+type Models = Vec<Option<(u32, bool)>>;
 /// Pflanzen eines Stücks als Dinge im Bild
 struct Stand<'a> {
     flora: &'a Flora,
-    models: &'a [Vec<Option<(u32, bool)>>],
+    models: &'a [Models],
     grass: bool,
     limit: f32,
     eye: Vec3,

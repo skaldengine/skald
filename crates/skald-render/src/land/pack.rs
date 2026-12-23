@@ -1,19 +1,21 @@
 //! Eine Kachel so hinlegen, wie die Karte Netze liest. Dreiecke gehören allen gemeinsam, jede Kachel bringt nur ihre
-//! Ecken, die Hüllen ihrer Häufchen und zwei Brocken mit.
-use crate::gpu_types::ChunkGpu;
+//! Ecken, die Hüllen ihrer Häufchen und den kleinen Baum darüber mit. Der Karte ist sie, was eine Figur ist: gemeinsame
+//! Ecken und Listen darüber.
 use glam::{Vec2, Vec3};
-use skald_asset::{Cluster, Vertex};
+use skald_asset::{FAN, FINEST, HERE, LEAF, Node, PageCluster as Cluster, Vertex, hull, tree};
 use skald_land::tile::{Corner, QUADS, SIDE, SKIRT, Tile, Topology, topology};
 
 pub const VERTS: usize = SIDE * SIDE + SKIRT;
 /// Dreiecke der gemeinsamen Liste für Strahlen: jedes zweite Feld genügt
 const HALF: usize = QUADS / 2;
+/// Häufchen je Gruppe: So viele wählt der Baum gemeinsam aus
+const GROUP: usize = 8;
 
 /// Beginn der Teile in einem Stück Speicher, alle auf 64 Bytes gerundet
 #[derive(Clone, Copy, Debug)]
 pub struct Shape {
     pub clusters: u64,
-    pub chunks: u64,
+    pub nodes: u64,
     pub size: u64,
 }
 pub fn shape(clusters: usize) -> Shape {
@@ -23,7 +25,17 @@ fn shape_of(verts: usize, clusters: usize) -> Shape {
     let up = |n: usize| n.next_multiple_of(64) as u64;
     let c = up(verts * size_of::<Vertex>());
     let k = c + up(clusters * size_of::<Cluster>());
-    Shape { clusters: c, chunks: k, size: k + up(clusters.div_ceil(64) * size_of::<ChunkGpu>()) }
+    Shape { clusters: c, nodes: k, size: k + up(nodes(clusters) * size_of::<Node>()) }
+}
+/// So viele Knoten hat der Baum über so vielen Häufchen höchstens
+pub fn nodes(clusters: usize) -> usize {
+    let mut row = clusters.div_ceil(GROUP);
+    let mut all = row + 1;
+    while row > FAN {
+        row = row.div_ceil(FAN);
+        all += row;
+    }
+    all
 }
 
 /// Die Dreiecke: Ecken der Häufchen, ihre Dreiecke, dann die Liste für Strahlen samt Materialien
@@ -99,29 +111,30 @@ pub fn tile(t: &Tile, cell: f32, topo: &Topology) -> Vec<u8> {
     let at = |k: usize, down: f32| vertex(&t.v[k], (k % SIDE) as f32 * step, (k / SIDE) as f32 * step, down);
     let mut v: Vec<Vertex> = (0..SIDE * SIDE).map(|k| at(k, 0.0)).collect();
     v.extend((0..SKIRT).map(|k| at(skald_land::tile::rim(k / SIDE, k % SIDE), skirt)));
-    bytes(&v, topo, shape(topo.clusters.len()))
+    bytes(&v, topo, shape(topo.clusters.len())).0
 }
-/// Ecken, Hüllen der Häufchen und Brocken
-fn bytes(v: &[Vertex], topo: &Topology, s: Shape) -> Vec<u8> {
+/// Ecken, Hüllen der Häufchen und der Baum. Rückgabe: alles, die Zahl der Knoten und seine Tiefe
+fn bytes(v: &[Vertex], topo: &Topology, s: Shape) -> (Vec<u8>, [u32; 2]) {
     let clusters: Vec<Cluster> = topo.clusters.iter().map(|c| cluster(c, topo, v)).collect();
-    let chunks: Vec<ChunkGpu> = clusters.chunks(64).enumerate().map(|(k, c)| chunk(k, c)).collect();
+    let groups = clusters.chunks(GROUP).enumerate().map(|(k, c)| group(k, c)).collect();
+    let (nodes, depth) = tree(vec![groups]);
     let mut out = vec![0u8; s.size as usize];
     let mut put = |at: u64, d: &[u8]| out[at as usize..at as usize + d.len()].copy_from_slice(d);
     put(0, bytemuck::cast_slice(v));
     put(s.clusters, bytemuck::cast_slice(&clusters));
-    put(s.chunks, bytemuck::cast_slice(&chunks));
-    out
+    put(s.nodes, bytemuck::cast_slice(&nodes));
+    (out, [nodes.len() as u32, depth])
 }
 /// Netz einer Höhle: Ecken wie bei einer Kachel, dahinter ihre eigenen Dreiecke. Rückgabe: alles, seine Aufteilung,
-/// die Dreiecke und wo sie beginnen
-pub fn body(points: &[Vec3], skin: &[Corner], topo: &Topology) -> (Vec<u8>, Shape, Tris) {
+/// die Dreiecke und wo sie beginnen, Zahl der Knoten und Tiefe des Baums
+pub fn body(points: &[Vec3], skin: &[Corner], topo: &Topology) -> (Vec<u8>, Shape, Tris, [u32; 2]) {
     let v: Vec<Vertex> = points.iter().zip(skin).map(|(p, c)| vertex(c, p.x, p.z, 0.0)).collect();
     let s = shape_of(v.len(), topo.clusters.len());
-    let mut data = bytes(&v, topo, s);
+    let (mut data, tree) = bytes(&v, topo, s);
     let mut t = tris(topo, true);
     t.off.iter_mut().for_each(|o| *o += data.len() as u64);
     data.append(&mut t.data);
-    (data, s, t)
+    (data, s, t, tree)
 }
 /// Hülle eines Häufchens, in feiner und in grober Gestalt
 fn cluster(c: &[u32; 4], t: &Topology, v: &[Vertex]) -> Cluster {
@@ -142,26 +155,17 @@ fn cluster(c: &[u32; 4], t: &Topology, v: &[Vertex]) -> Cluster {
         tri_off: c[2],
         counts: c[1] | c[3] << 8,
         lod_sphere: sphere,
-        parent_sphere: sphere,
         lod_error: 0.0,
         parent_error: 1e30,
+        child: FINEST,
+        ..Cluster::default()
     }
 }
-fn chunk(k: usize, c: &[Cluster]) -> ChunkGpu {
-    let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
-    for s in c.iter().map(|c| c.sphere) {
-        let m = Vec3::from_slice(&s[..3]);
-        (lo, hi) = (lo.min(m - s[3]), hi.max(m + s[3]));
-    }
-    let m = (lo + hi) * 0.5;
-    let r = c.iter().map(|c| m.distance(Vec3::from_slice(&c.sphere[..3])) + c.sphere[3]).fold(0.0, f32::max);
-    ChunkGpu {
-        sphere: [m.x, m.y, m.z, r],
-        min_error: 0.0,
-        max_parent: 1e30,
-        first: k as u32 * 64,
-        count: c.len() as u32,
-    }
+/// Eine Gruppe gilt aus jeder Entfernung: Wie fein der Boden ist, entscheidet die Wahl der Kacheln
+fn group(k: usize, c: &[Cluster]) -> Node {
+    let sphere = hull(c.iter().map(|c| &c.sphere));
+    let (first, count) = ((k * GROUP) as u32, LEAF | c.len() as u32);
+    Node { sphere, lod_sphere: sphere, error: 1e30, first, count, page: HERE }
 }
 
 #[cfg(test)]
@@ -186,8 +190,9 @@ mod tests {
         let v: &[Vertex] = bytemuck::cast_slice(&d[..VERTS * 32]);
         let c: &[Cluster] =
             bytemuck::cast_slice(&d[s.clusters as usize..][..topo.clusters.len() * size_of::<Cluster>()]);
-        let k: &[ChunkGpu] = bytemuck::cast_slice(&d[s.chunks as usize..][..2 * size_of::<ChunkGpu>()]);
-        assert_eq!((k[0].count, k[1].count, k[1].first), (64, 8, 64));
+        let k: &[Node] = bytemuck::cast_slice(&d[s.nodes as usize..][..nodes(topo.clusters.len()) * size_of::<Node>()]);
+        assert_eq!((k.len(), k[0].first, k[0].count), (10, 1, 9));
+        assert_eq!((k[1].count, k[2].first, k[9].first), (LEAF | 8, 8, 64));
         for (n, (c, q)) in c.iter().zip(&topo.clusters).enumerate() {
             let m = Vec3::from_slice(&c.sphere[..3]);
             for i in &topo.verts[q[0] as usize..][..q[1] as usize] {
@@ -197,7 +202,7 @@ mod tests {
                         && m.distance(p.with_y(v[*i as usize].uv[0])) <= c.sphere[3] + 1e-3
                 );
             }
-            let big = &k[n / 64];
+            let big = &k[1 + n / GROUP];
             assert!(m.distance(Vec3::from_slice(&big.sphere[..3])) + c.sphere[3] <= big.sphere[3] + 1e-3);
         }
     }

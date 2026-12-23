@@ -40,7 +40,6 @@ pub struct MorphTarget {
 pub struct MorphInfo {
     pub slots: u32,
     pub targets: Vec<MorphTarget>,
-    pub(super) lens: [usize; 2],
 }
 
 /// Ein bewegter Platz eines Ziels, Gegenstück in `shaders/morph.slang`:

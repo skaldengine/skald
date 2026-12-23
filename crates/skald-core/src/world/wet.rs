@@ -1,4 +1,5 @@
 //! Wasser in der Welt: Wie hoch steht es hier, was schwimmt darin, was richtet das Schwimmende an?
+use super::things::CHAR;
 use super::{Event, World};
 use crate::{
     basin::{Push, Surface},
@@ -92,7 +93,7 @@ impl World {
     }
     /// Wer auf einem Boot steht, drückt es dort ein
     fn weigh_down(&mut self) {
-        for e in &self.entities {
+        for e in self.entities.of(CHAR) {
             if let Some(c) = e.char.as_ref().filter(|c| c.grounded && c.stance.on != 0)
                 && self.phys.helm(c.stance.on).is_some()
             {

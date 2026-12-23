@@ -18,6 +18,7 @@ skald-scene = { path = "crates/skald-scene" }
 skald-core = { path = "crates/skald-core" }
 skald-nav = { path = "crates/skald-nav" }
 skald-land = { path = "crates/skald-land" }
+skald-work = { path = "crates/skald-work" }
 skald-net = { path = "crates/skald-net" }
 skald-editor = { path = "crates/skald-editor" }
 skald-sound = { path = "crates/skald-sound" }
@@ -53,7 +54,7 @@ skrifa = "0.50"
 unicode-bidi = "0.3"
 unicode-linebreak = "0.1"
 unicode-script = "0.5"
-mlua = { version = "0.12", features = ["luau", "vendored", "serde"] }
+mlua = { version = "0.12", features = ["luau", "luau-jit", "vendored", "serde"] }
 rapier3d = { version = "0.36", features = ["parallel", "debug-render"] }
 spade = "2.15"
 cpal = "0.18"

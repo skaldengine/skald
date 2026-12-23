@@ -1,5 +1,5 @@
 //! Warum brauchte ein Bild so lange? Vergleich mit den Bildern davor und mit dem, was nebenher lief.
-use super::log::{Frame, median, slower, usual};
+use super::log::{Frame, longer, median, slower, usual};
 use skald_gpu::Mark;
 use std::{collections::BTreeMap, time::Duration};
 
@@ -10,13 +10,16 @@ const LEAST: f32 = 1.0;
 pub fn causes(f: &Frame, before: &[&Frame], marks: &[Mark]) -> Vec<String> {
     let mid = |g: fn(&Frame) -> f32| median(before.iter().map(|f| g(f)));
     let mut out: Vec<(f32, String)> = vec![];
-    let mut cpu = |name: &str, now: f32, was: f32| {
+    let mut cpu = |name: &str, part: &str, now: f32, was: f32| {
         if now - was > LEAST {
-            out.push((now - was, format!("{name}: {now:.1} ms instead of {was:.1} ms")));
+            let which: Vec<_> = longer(f, before, part, LEAST * 0.5);
+            let which: Vec<_> = which.iter().take(3).map(|(n, t)| format!("{n} +{t:.1} ms")).collect();
+            let which = if which.is_empty() { String::new() } else { format!(" ({})", which.join(", ")) };
+            out.push((now - was, format!("{name}: {now:.1} ms instead of {was:.1} ms{which}")));
         }
     };
-    cpu("Script, physics and animation", f.step, mid(|f| f.step));
-    cpu("Preparing the picture", f.draw, mid(|f| f.draw));
+    cpu("Script, physics and animation", "step", f.step, mid(|f| f.step));
+    cpu("Preparing the picture", "draw", f.draw, mid(|f| f.draw));
     let usual = usual(before.iter().copied());
     let gpu = f.gpu - mid(|f| f.gpu);
     let slow = slower(f, &usual, LEAST * 0.5);
@@ -78,7 +81,20 @@ mod tests {
         let passes: Vec<_> = passes.iter().map(|(n, t)| (n.to_string(), *t)).collect();
         let gpu = passes.iter().map(|p| p.1).sum();
         let (draw, wait, scale, time, scene) = (1.0, 0.0, 0.67, 0.0, String::new());
-        Frame { at, real, step, draw, wait, gpu, scale, time, scene, passes, replay: 0 }
+        Frame {
+            at,
+            real,
+            step,
+            draw,
+            wait,
+            gpu,
+            scale,
+            time,
+            scene,
+            passes,
+            parts: vec![("step", "physics", step)],
+            replay: 0,
+        }
     }
     #[test]
     fn names_the_slow_pass() {
@@ -97,7 +113,7 @@ mod tests {
         let m =
             Mark { end: t + Duration::from_millis(20), ms: 10.0, kind: "loading", what: "oak".into(), bytes: 1 << 20 };
         let c = causes(&bad, &usual.iter().collect::<Vec<_>>(), &[m]);
-        assert!(c[0].starts_with("Script"), "{c:?}");
+        assert!(c[0].starts_with("Script") && c[0].ends_with("(physics +43.0 ms)"), "{c:?}");
         assert!(c[1].contains("loading: oak (10.0 ms, 1.0 MB)"), "{c:?}");
     }
     #[test]

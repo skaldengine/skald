@@ -1,11 +1,11 @@
 //! Alles Feste als Dreiecke, für das Netz der Wege. Wer zuhört, erfährt auch, wo sich etwas geändert hat.
-use super::Phys;
+use super::{Phys, Stone, ask::Ask};
 use crate::scene::ColliderDesc;
 use glam::{Quat, Vec3};
 use rapier3d::{
     parry::{
         bounding_volume::Aabb,
-        query::intersection_test,
+        query::QueryDispatcher,
         shape::{Cuboid, TypedShape},
     },
     prelude::*,
@@ -43,6 +43,15 @@ impl Rock {
         let mesh = |(p, i): (Vec<V>, Vec<[u32; 3]>), out: &mut Vec<[Vec3; 3]>| {
             i.iter().for_each(|t| put(t.map(|k| p[k as usize]), out));
         };
+        if let Some(m) = Stone::of(&*self.shape) {
+            let mut hit: Vec<u32> = m.near(&self.within(low, high)).collect();
+            hit.sort_unstable();
+            for k in hit {
+                let t = m.triangle(k);
+                put([t.a, t.b, t.c], out);
+            }
+            return;
+        }
         match self.shape.as_typed_shape() {
             TypedShape::Cuboid(s) => mesh(s.to_trimesh(), out),
             TypedShape::Ball(s) => mesh(s.to_trimesh(12, 8), out),
@@ -50,8 +59,7 @@ impl Rock {
             TypedShape::ConvexPolyhedron(s) => mesh(s.to_trimesh(), out),
             TypedShape::Cylinder(s) => mesh(s.to_trimesh(16), out),
             TypedShape::TriMesh(m) => {
-                let part = Aabb::new(super::v(low), super::v(high)).transform_by(&self.at.inverse());
-                let mut hit: Vec<u32> = m.bvh().intersect_aabb(&part).collect();
+                let mut hit: Vec<u32> = m.bvh().intersect_aabb(&self.within(low, high)).collect();
                 hit.sort_unstable();
                 hit.iter().for_each(|i| {
                     let t = m.triangle(*i);
@@ -61,6 +69,10 @@ impl Rock {
             _ => {}
         }
     }
+    /// Ein Quader der Welt, vom Körper aus gesehen
+    fn within(&self, low: Vec3, high: Vec3) -> Aabb {
+        Aabb::new(super::v(low), super::v(high)).transform_by(&self.at.inverse())
+    }
     /// Berührt dieser Würfel den Körper?
     pub fn meets(&self, mid: Vec3, half: f32) -> bool {
         if (mid + half).cmplt(self.low).any() || (mid - half).cmpgt(self.high).any() {
@@ -68,7 +80,7 @@ impl Rock {
         }
         let cube = Cuboid::new(V::splat(half));
         let at = super::pose(mid, glam::Quat::IDENTITY);
-        intersection_test(&self.at, &*self.shape, &at, &cube).map_or(true, |i| i.intersecting)
+        Ask.intersection_test(&self.at.inv_mul(&at), &*self.shape, &cube).map_or(true, |i| i.intersecting)
     }
 }
 type V = rapier3d::math::Vector;

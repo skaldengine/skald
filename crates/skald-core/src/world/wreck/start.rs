@@ -26,7 +26,6 @@ impl World {
         }
         let Some(shards) = self.breakable(id).cloned() else { return false };
         let dt = self.dt.max(1e-3);
-        self.touch(id);
         let i = self.index(id).unwrap();
         let motion = self.phys.motion(id);
         let e = &mut self.entities[i];

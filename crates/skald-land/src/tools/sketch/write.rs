@@ -139,7 +139,7 @@ impl Paper<'_> {
             }
             _ => return,
         };
-        self.say(&format!("\n[[layer]]                      # \"{}\"\n{text}", t.word).trim_end());
+        self.say(format!("\n[[layer]]                      # \"{}\"\n{text}", t.word).trim_end());
     }
     fn sea_side(&self, t: &Thing) -> String {
         if t.what == What::Island { String::new() } else { self.side(t) }

@@ -8,6 +8,9 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
+/// Schalter der Prüfschicht
+const SYNC: &str = "VK_KHRONOS_VALIDATION_VALIDATE_SYNC";
+
 static FINISHED: OnceLock<Manifest> = OnceLock::new();
 
 /// Läuft hier ein fertiges Spiel aus `skald build`? Dann seine Beschreibung
@@ -70,6 +73,10 @@ pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool,
         let d = root.engine("tools/vksdk/Bin");
         if d.exists() {
             unsafe { std::env::set_var("VK_ADD_LAYER_PATH", d) };
+        }
+        // Auch Barrieren, die fehlen: Auf der eigenen Karte sieht man davon oft nichts
+        if std::env::var_os(SYNC).is_none() {
+            unsafe { std::env::set_var(SYNC, "1") };
         }
     }
     let mut libs = skald_render::Libraries::find(&root.home);

@@ -1,4 +1,5 @@
 // Die Karten des Bodens nachführen: neue Ränder sofort, das Übrige reihum mit einem Strahl von oben.
+#include "cluster.slang"
 #include "contact_map.slang"
 #include "math.slang"
 #include "noise.slang"
@@ -68,21 +69,18 @@ void contact_trace(uint3 id: SV_DispatchThreadID) {
         if (abs(y - want) >= best) continue;
         Instance* i = f->instances + q.CandidateInstanceID();
         Mesh* m = f->meshes + i->mesh;
-        uint pr = q.CandidatePrimitiveIndex() + i->rt_first;
         if ((i->flags & I_LAND) != 0) continue; // seine Ecken tragen keine Farbe
-        uint id_m = i->materials[m->rt_mat[pr]];
+        uint4 t = ray_tri(i, m, q.CandidatePrimitiveIndex());
+        uint id_m = i->materials[t.w];
         if ((f->materials[id_m].flags & M_TERRAIN) == 0) continue;
         float2 bc = q.CandidateTriangleBarycentrics();
         float3 w = float3(1 - bc.x - bc.y, bc);
-        Vertex* a = m->verts + m->rt_idx[pr * 3];
-        Vertex* b = m->verts + m->rt_idx[pr * 3 + 1];
-        Vertex* c = m->verts + m->rt_idx[pr * 3 + 2];
+        Point a = ray_point(i, m, t.x), b = ray_point(i, m, t.y), c = ray_point(i, m, t.z);
         best = abs(y - want);
-        // Das Strahlennetz liegt um seinen Fehler tiefer, siehe world.rs
-        at.y = y + m->rt_error;
-        n = xform_n(i->m0, i->m1, i->m2,
-            unpack_n(a->normal) * w.x + unpack_n(b->normal) * w.y + unpack_n(c->normal) * w.z);
-        color = unpack_u8(a->color) * w.x + unpack_u8(b->color) * w.y + unpack_u8(c->color) * w.z;
+        // Das Strahlennetz liegt um seinen Fehler tiefer, siehe rays.rs
+        at.y = y + ray_error(i);
+        n = xform_n(i->m0, i->m1, i->m2, a.normal * w.x + b.normal * w.y + c.normal * w.z);
+        color = unpack_u8(a.color) * w.x + unpack_u8(b.color) * w.y + unpack_u8(c.color) * w.z;
         mat = id_m;
     }
     if (n.y < 0) n = -n;

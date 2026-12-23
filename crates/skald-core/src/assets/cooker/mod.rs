@@ -18,6 +18,7 @@ use anyhow::Result;
 use skald_asset::make;
 use std::{
     path::{Path, PathBuf},
+    sync::{Arc, Mutex},
     time::UNIX_EPOCH,
 };
 
@@ -34,6 +35,7 @@ pub struct Cooker {
     pub cooked: PathBuf,
     /// Aufbereitetes aus dem Ordner des Spiels. Getrennt, weil zwei Spiele gleiche Namen benutzen dürfen
     own: PathBuf,
+    marked: Arc<Mutex<mesh::Marked>>,
 }
 
 /// Kennung einer Quelldatei: ändert sich, sobald die Datei neu geschrieben wird.
@@ -53,6 +55,7 @@ impl Cooker {
             made: root.join("cache/basis"),
             own: cooked.join(game),
             cooked,
+            marked: Default::default(),
         }
     }
     /// Eine Datei, die im fertigen Spiel nur noch bei den aufbereiteten liegt.

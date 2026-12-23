@@ -55,3 +55,11 @@ struct GOut {
     float2 motion;
     float4 emissive;
 };
+
+/// Bis hierhin lohnt ein Relief dieser Höhe: Dann ist es im Bild noch zwei Pixel hoch
+float relief_end(Frame* f, float height) { return min(height * f->lod_px * .5, 45); }
+/// 1 = volles Relief, 0 = flach
+float relief_fade(Frame* f, float height, float dist) {
+    float end = relief_end(f, height);
+    return smoothstep(end, end * .55, dist);
+}

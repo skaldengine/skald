@@ -176,7 +176,7 @@ fn ready(l: &mut Loader, slots: &Slots, all: &[Made], cell: f32) -> Result<Vec<D
         })
         .collect();
     let geos: Vec<_> = meshes.iter().map(geo).collect();
-    let blas = l.blas_all(&geos)?;
+    let blas = l.blas(&geos)?;
     Ok(meshes
         .into_iter()
         .zip(blas)
@@ -193,7 +193,7 @@ fn geo(m: &GpuMesh) -> BlasGeo {
         stride: size_of::<Vertex>() as u64,
         vertex_count: m.vertex_count,
         indices: m.gpu.rt_idx,
-        tris: m.rt_tris,
+        tris: m.rt_all,
         opaque: true,
     }
 }
@@ -203,27 +203,27 @@ fn mesh(t: &Tile, s: &Slot, own: Option<Buffer>, topo: &Topology, tris: &Tris, s
     let (min, max) = (Vec3::new(0.0, t.lo, 0.0), Vec3::new(edge, t.hi, edge));
     let (center, radius) = ((min + max) * 0.5, min.distance(max) * 0.5 + t.error);
     let n = topo.clusters.len();
-    let Shape { clusters, chunks, .. } = pack::shape(n);
+    let Shape { clusters, nodes, .. } = pack::shape(n);
     let base = own.as_ref().map_or(shared, |b| b.addr);
     let gpu = MeshGpu {
         verts: s.addr,
         clusters: s.addr + clusters,
-        chunks: s.addr + chunks,
+        data: s.addr + clusters,
+        nodes: s.addr + nodes,
         cverts: base + tris.off[0],
         ctris: base + tris.off[1],
         rt_idx: base + tris.off[2],
         rt_mat: base + tris.off[3],
         materials: base + tris.off[3],
         sphere: [center.x, center.y, center.z, radius],
-        cluster_count: n as u32,
-        chunk_count: n.div_ceil(64) as u32,
+        node_count: pack::nodes(n) as u32,
         rt_error: t.error,
         ..MeshGpu::zeroed()
     };
     let info = MeshInfo::ground(center, radius, [min, max], t.error);
     let mut m = GpuMesh::bare(info, gpu);
     m.buf = own;
-    (m.vertex_count, m.rt_tris, m.rt_all) = (pack::VERTS as u32, tris.rt, tris.rt);
+    (m.vertex_count, m.rt_all, m.depth) = (pack::VERTS as u32, tris.rt, 1);
     m.tris = topo.tris.len();
     m
 }

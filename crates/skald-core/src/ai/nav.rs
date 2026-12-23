@@ -8,7 +8,7 @@ use super::{
 use crate::{
     assets::{Assets, Height},
     scene::{AgentDesc, NavDesc, ZoneDesc},
-    world::{Grove, World, is_plant},
+    world::{CHAR, CLIMB, Grove, World, is_plant},
 };
 use anyhow::{Context, Result};
 use glam::Vec3;
@@ -116,7 +116,7 @@ impl Nav {
             let j = Jump { kind, from: h.from, to: h.to, poly: 0 };
             std::iter::once(j).chain(h.both.then_some(Jump { from: h.to, to: h.from, ..j }))
         };
-        let rungs = w.entities.iter().filter_map(|e| Some((e, e.ladder.as_ref()?))).flat_map(|(e, l)| {
+        let rungs = w.entities.of(CLIMB).filter_map(|e| Some((e, e.ladder.as_ref()?))).flat_map(|(e, l)| {
             let (up, front) = (e.rot * Vec3::Y * l.height * e.scale.y, e.rot * Vec3::NEG_Z);
             let (from, to) = (e.pos + front * 0.5, e.pos + up - front * 0.6);
             [(from, to), (to, from)].map(|(from, to)| Jump { kind: JumpKind::Ladder, from, to, poly: 0 })
@@ -234,7 +234,7 @@ fn extent(d: &NavDesc, w: &World, r: &Raster) -> ((i32, i32), (i32, i32)) {
             let h = Vec3::new(size[0], 0.0, size[1]) * 0.5;
             take(*pos - h, *pos + h);
         }
-        w.entities.iter().filter(|e| e.char.is_some()).for_each(|e| take(e.pos - d.margin, e.pos + d.margin));
+        w.entities.of(CHAR).for_each(|e| take(e.pos - d.margin, e.pos + d.margin));
     }
     if lo.x > hi.x {
         (lo, hi) = (Vec3::ZERO, Vec3::ONE);

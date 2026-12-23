@@ -45,6 +45,8 @@ pub struct Pipelines {
     /// Shader-Tabellen der Strahlen-Pipelines
     rays: HashMap<usize, Rays>,
     vk_cache: vk::PipelineCache,
+    /// So groß war das Gemerkte zuletzt auf der Platte
+    stored: usize,
 }
 
 impl Drop for Pipelines {
@@ -58,10 +60,15 @@ impl Drop for Pipelines {
 impl Pipelines {
     pub fn new(gpu: &Arc<Gpu>, paths: ShaderPaths) -> Result<Self> {
         let blob = std::fs::read(&paths.driver).unwrap_or_default();
-        let vk_cache = unsafe {
-            gpu.dev.create_pipeline_cache(&vk::PipelineCacheCreateInfo::default().initial_data(&blob), None)?
-        };
-        Ok(Self { gpu: gpu.clone(), paths, descs: vec![], raw: vec![], rays: HashMap::new(), vk_cache })
+        let mut p = Self::none(gpu, paths);
+        let ci = vk::PipelineCacheCreateInfo::default().initial_data(&blob);
+        (p.vk_cache, p.stored) = (unsafe { gpu.dev.create_pipeline_cache(&ci, None)? }, blob.len());
+        Ok(p)
+    }
+    /// Platzhalter ohne eine einzige Pipeline
+    pub fn none(gpu: &Arc<Gpu>, paths: ShaderPaths) -> Self {
+        let vk_cache = vk::PipelineCache::null();
+        Self { gpu: gpu.clone(), paths, descs: vec![], raw: vec![], rays: HashMap::new(), vk_cache, stored: 0 }
     }
     pub fn add(&mut self, d: PipeDesc) -> Pipe {
         self.descs.push(d);
@@ -98,15 +105,15 @@ impl Pipelines {
             .filter_map(|(i, d)| (self.raw[i].0 != hashes[d.file]).then_some((i, hashes[d.file])))
             .collect();
         let this = &*self;
-        crate::LOAD.begin(1, todo.len());
-        let done: Vec<_> = todo
-            .par_iter()
-            .map(|&(i, h)| {
-                let p = this.build(&this.descs[i], h);
-                crate::LOAD.step();
-                (i, h, p)
-            })
-            .collect();
+        crate::LOAD.begin_shaders(todo.len());
+        let one = |&(i, h): &(usize, u64)| {
+            let p = this.build(&this.descs[i], h);
+            crate::LOAD.shader();
+            (i, h, p)
+        };
+        // Eigene Threads: Der Treiber hält jeden lange fest, und beim Start warten Welt und Modelle auf die gemeinsamen
+        let own = rayon::ThreadPoolBuilder::new().num_threads(rayon::current_num_threads().min(todo.len().max(1)));
+        let done: Vec<_> = own.build()?.install(|| todo.par_iter().map(one).collect());
         let mut errs = BTreeSet::new();
         let mut names = vec![];
         for (i, h, r) in done {
@@ -127,6 +134,7 @@ impl Pipelines {
                         self.gpu.destroy_pipeline(self.raw[i].1);
                     }
                     self.raw[i] = (h, p);
+                    self.gpu.name_pipe(p, self.descs[i].name);
                     names.push(self.descs[i].name);
                 }
                 Err(e) => {
@@ -136,18 +144,29 @@ impl Pipelines {
         }
         if !names.is_empty() {
             crate::mark("building pipelines", names.join(", "), begin, 0);
-            unsafe {
-                if let Ok(b) = self.gpu.dev.get_pipeline_cache_data(self.vk_cache) {
-                    let p = &self.paths.driver;
-                    p.parent().map(std::fs::create_dir_all);
-                    // Erst daneben: Eine halbe Datei nach einem Absturz ließe den Treiber alles neu übersetzen
-                    let tmp = p.with_extension(format!("{}.tmp", std::process::id()));
-                    if std::fs::write(&tmp, b).and_then(|_| std::fs::rename(&tmp, p)).is_err() {
-                        std::fs::remove_file(&tmp).ok();
-                    }
-                }
-            }
+            self.keep();
         }
         if errs.is_empty() { Ok(names) } else { Err(anyhow!(errs.into_iter().collect::<Vec<_>>().join("\n"))) }
+    }
+    /// Was der Treiber übersetzt hat, für den nächsten Start aufheben. Kam nichts dazu, bleibt die Datei: Es sind
+    /// Dutzende MB, und Neues macht sie immer größer
+    fn keep(&mut self) {
+        let Ok(size) = (unsafe { self.cache_size() }) else { return };
+        if size == self.stored {
+            return;
+        }
+        let Ok(b) = (unsafe { self.gpu.dev.get_pipeline_cache_data(self.vk_cache) }) else { return };
+        self.stored = b.len();
+        let p = &self.paths.driver;
+        p.parent().map(std::fs::create_dir_all);
+        // Erst daneben: Eine halbe Datei nach einem Absturz ließe den Treiber alles neu übersetzen
+        let tmp = p.with_extension(format!("{}.tmp", std::process::id()));
+        if std::fs::write(&tmp, b).and_then(|_| std::fs::rename(&tmp, p)).is_err() {
+            std::fs::remove_file(&tmp).ok();
+        }
+    }
+    unsafe fn cache_size(&self) -> Result<usize, vk::Result> {
+        let (get, mut n) = (self.gpu.dev.fp_v1_0().get_pipeline_cache_data, 0);
+        unsafe { get(self.gpu.dev.handle(), self.vk_cache, &mut n, std::ptr::null_mut()) }.result_with_success(n)
     }
 }

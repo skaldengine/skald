@@ -39,6 +39,7 @@ mod traverse;
 mod ui;
 mod ui_kit;
 mod vm;
+mod watch;
 mod water;
 mod weather;
 mod world;
@@ -49,6 +50,7 @@ pub use files::STD;
 pub use game::Game;
 pub use net::SharedNet;
 pub use vm::{Script, compile};
+pub use watch::Hot;
 pub use weather::readings;
 
 use mlua::Lua;

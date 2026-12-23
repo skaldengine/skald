@@ -1,7 +1,8 @@
 //! Die Oberfläche eines Modells auf der CPU: Strahlen treffen sie, Abstände lassen sich messen.
 use super::bvh::{Bvh, enter};
+use anyhow::Result;
 use glam::{Vec2, Vec3};
-use skald_asset::Mesh;
+use skald_asset::Model;
 use std::cell::Cell;
 
 /// Die Dreiecke, die auch die Strahlen des Renderers sehen: etwas vereinfacht
@@ -20,24 +21,22 @@ pub struct Shape {
     pub cards: bool,
 }
 impl Shape {
-    pub fn new(m: &Mesh) -> Self {
-        let many = if m.info.rt_far > 0 { m.info.rt_far as usize } else { m.rt_materials.len() };
-        let v = |i: u32| &m.vertices[i as usize];
-        let rows = || m.rt_indices.chunks_exact(3).take(many);
-        let tris: Vec<[Vec3; 3]> = rows().map(|t| [0, 1, 2].map(|k| Vec3::from(v(t[k]).pos))).collect();
+    pub fn new(m: &Model) -> Result<Self> {
+        let (faces, error) = m.faces()?;
+        let tris: Vec<[Vec3; 3]> = faces.iter().map(|f| f.pos).collect();
         let boxes: Vec<_> = tris.iter().map(|[a, b, c]| (a.min(*b).min(*c), a.max(*b).max(*c))).collect();
         let (min, max) = boxes.iter().fold((Vec3::MAX, Vec3::MIN), |s, b| (s.0.min(b.0), s.1.max(b.1)));
-        Self {
-            uv: rows().map(|t| [0, 1, 2].map(|k| Vec2::from(v(t[k]).uv))).collect(),
-            mat: m.rt_materials.iter().take(many).map(|k| *k as u16).collect(),
+        Ok(Self {
+            uv: faces.iter().map(|f| f.uv).collect(),
+            mat: faces.iter().map(|f| f.material).collect(),
             materials: m.info.materials.clone(),
             bvh: Bvh::new(&boxes),
             tris,
-            error: m.info.rt_error,
+            error,
             min,
             max,
             cards: m.info.cards,
-        }
+        })
     }
     /// Nächster Treffer in Vielfachen von `d`, dazu das Dreieck
     pub fn ray(&self, o: Vec3, d: Vec3, max: f32) -> Option<(f32, u32)> {

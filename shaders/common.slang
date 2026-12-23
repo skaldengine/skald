@@ -7,6 +7,7 @@
 #include "face.slang"
 #include "indirect_types.slang"
 #include "material_types.slang"
+#include "mesh_types.slang"
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
@@ -33,55 +34,6 @@ float tex_size(uint id) {
 /// Stufe, in der die Textur etwa so viele Punkte breit ist
 float tex_level(uint id, float px) { return max(0, log2(tex_size(id) / px)); }
 
-struct Vertex {
-    float3 pos;
-    uint normal;
-    uint tangent;
-    float2 uv;
-    uint color;
-};
-struct Cluster {
-    float4 sphere;
-    uint cone;
-    uint vert_off;
-    uint tri_off;
-    uint counts;
-    float4 lod_sphere;
-    float4 parent_sphere;
-    float lod_error;
-    float parent_error;
-};
-/// Zusammenfassung von 64 Clustern, damit weit entfernte Objekte fast nichts kosten.
-struct Chunk {
-    float4 sphere;
-    float min_error;
-    float max_parent;
-    uint first;
-    uint count;
-};
-struct SkinnedVertex {
-    float3 pos;
-    uint normal;
-    float3 prev;
-    uint tangent;
-};
-
-struct Mesh {
-    Vertex* verts;
-    Cluster* clusters;
-    uint* cverts;
-    uint* ctris;
-    uint* rt_idx;
-    uint* rt_mat;
-    uint* materials;
-    Chunk* chunks;
-    float4 sphere;
-    uint cluster_count;
-    uint chunk_count;
-    float rt_error;
-    uint pad;
-};
-
 struct Instance {
     float4 m0, m1, m2; // Objekt → Welt, zeilenweise
     float4 p0, p1, p2; // dasselbe im letzten Frame
@@ -97,10 +49,11 @@ struct Instance {
     float dissolve;
     uint* materials; // eigene Farben statt der Tabelle des Netzes, meist die des Netzes
     float4 origin; // Figuren: Standort und Größe
-    uint rt_first; // erstes Dreieck des benutzten Raytracing-Netzes
+    uint rt_first; // Figuren: erstes Dreieck des benutzten Raytracing-Netzes
     float lod_error; // Figuren: erlaubter Fehler für alle Cluster gemeinsam, passend zu den verformten Ecken
     float2 wet; // siehe material_wet.slang: ganzer Teil Wasser * 255, Bruchteil Regen; Höhe in der Welt
     Face* face; // Figuren mit Gesicht
+    uint* rays; // alles andere: Teil des Strahlennetzes, zu dem dieser Eintrag gehört
     uint channels; // welche Lichtkanäle es beleuchten
     uint dirt; // Dreck: Wurzel der Farbe und wie viel, je 8 Bit, siehe material_dirt.slang
 };
@@ -111,6 +64,7 @@ static const uint I_CUT = 8; // hat ausgeschnittenes Material
 static const uint I_HOLES = 16; // alles daran kann Löcher bekommen
 static const uint I_LAND = 1u << 24; // Kachel einer Landschaft, siehe land_types.slang
 static const uint I_LAMP = 32; // ist selbst eine Lampe: Sein Leuchten zählt schon als direktes Licht
+static const uint I_UNSEEN = 1u << 25; // nur für Strahlen da
 
 /// Feuer als Volumen: Farbe wird mit der Flammenfarbe gemischt, heat = 0 ist aus
 struct Fire {
@@ -251,4 +205,5 @@ struct Frame {
     Air* air; // Himmel, Wolken, Wetter
     Indirect* indirect; // Licht aus der Umgebung, siehe ambient.slang
     Contact* contact; // Boden an Dingen, 0 = aus
+    Pages* pages;
 };

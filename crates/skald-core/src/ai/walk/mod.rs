@@ -6,7 +6,7 @@ mod slot;
 mod steer;
 
 use super::Nav;
-use crate::world::World;
+use crate::world::{CHAR, World};
 use glam::{Vec2, Vec3};
 use hop::Flight;
 use skald_nav::{Corner, Danger, Field, Grid, Path, Spot};
@@ -187,7 +187,7 @@ impl Walk {
     /// Wer steht wo?
     fn gather(&mut self, w: &World) {
         self.figs.clear();
-        for e in w.entities.iter().filter(|e| e.visible) {
+        for e in w.entities.of(CHAR).filter(|e| e.visible) {
             let Some(c) = e.char.as_ref().filter(|c| c.solid && c.anim.rig.free.is_none()) else { continue };
             let m = self.list.get(&e.id);
             let gives = m.is_some_and(|m| m.phase == Phase::Going || !m.order.hold && m.phase == Phase::There);

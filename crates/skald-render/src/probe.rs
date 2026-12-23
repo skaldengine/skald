@@ -1,6 +1,6 @@
 //! Nachsehen, was im letzten Bild steht: je Bildpunkt Ding, Entfernung, Richtung der Fläche, Farbe und Licht.
 //! Nur auf Abruf, das laufende Spiel kostet es nichts.
-use crate::Renderer;
+use crate::{Renderer, frame::CLUSTERS};
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec2, Vec3, Vec4};
 use skald_gpu::{Buffer, Image, gpu_location_readback};
@@ -14,7 +14,7 @@ const NEAR: f32 = 0.05;
 pub struct Seen {
     pub w: u32,
     pub h: u32,
-    /// Platz in `View::instances`, `NOTHING` = Himmel
+    /// Platz in `View::instances`, `NOTHING` = Himmel, dahinter: Kopie aus einem Feld
     pub thing: Vec<u32>,
     /// Abstand zur Kamera entlang der Blickrichtung, unendlich = Himmel
     pub depth: Vec<f32>,
@@ -34,6 +34,10 @@ impl Renderer {
     /// Ab jetzt fallen die Zufallszahlen wie bei jeder anderen Aufnahme. Danach gehört ein Schnitt.
     pub fn steady(&mut self) {
         self.n = START;
+    }
+    /// Das nächste Bild ersetzt das letzte: gleiche Nummer, gleiche Zufallszahlen
+    pub fn once_more(&mut self) {
+        self.n -= 1;
     }
     /// Zwischenbilder des letzten Bildes holen. Wartet auf die Karte.
     pub fn seen(&self) -> Result<Seen> {
@@ -56,10 +60,16 @@ impl Renderer {
         let owners: &[[u32; 2]] = bytemuck::cast_slice(&clusters.read()[..list.size as usize]);
         let quads: &[[u16; 4]] = bytemuck::cast_slice(&back[2].read()[..n * 8]);
         let color = |v: &u32| [0, 8, 16].map(|s| linear((v >> s & 255) as f32 / 255.0));
+        // Hinter den Clustern stehen Teile von Reliefs, dort teilt sich das Ding sein Wort mit anderem
+        let thing = |v: &u32| match v.wrapping_sub(1) as usize >> 7 {
+            _ if *v == 0 => NOTHING,
+            k if k >= CLUSTERS as usize => owners[k][0] & 0x1f_ffff,
+            k => owners[k][0],
+        };
         let seen = Seen {
             w,
             h,
-            thing: words(0).iter().map(|v| if *v == 0 { NOTHING } else { owners[(v - 1) as usize >> 7][0] }).collect(),
+            thing: words(0).iter().map(thing).collect(),
             depth: words(1).iter().map(|v| NEAR / f32::from_bits(*v)).collect(),
             normal: quads.iter().map(|q| octahedron(q[2], q[3])).collect(),
             albedo: words(3).iter().map(color).collect(),

@@ -17,15 +17,17 @@ void find(uint2 id, uint n, uint2 c, out VOut v, out Spot s) {
     Frame* f = pc.f;
     Instance* i = f->instances + c.x;
     Mesh* m = f->meshes + i->mesh;
-    Cluster* cl = m->clusters + c.y;
-    uint q = m->ctris[cl->tri_off + (n - 1 & 127)];
-    Vertex* a = m->verts + m->cverts[cl->vert_off + (q & 255)];
-    Vertex* b = m->verts + m->cverts[cl->vert_off + (q >> 8 & 255)];
-    Vertex* d = m->verts + m->cverts[cl->vert_off + (q >> 16 & 255)];
-    float3 p0, p1, p2, q0, q1, q2;
-    corner(f, i, a, 0, f->time, p0, q0);
-    corner(f, i, b, 0, f->time, p1, q1);
-    corner(f, i, d, 0, f->time, p2, q2);
+    Slab sl = slab(f, m, c.y);
+    uint3 k3 = slab_tri(m, sl, n - 1 & 127);
+    Vertex e[3];
+    float3 now[3], old[3];
+    [loop]
+    for (uint n0 = 0; n0 < 3; n0++) {
+        e[n0] = m->verts[figure_vertex(m, sl.c, k3[n0])];
+        corner(f, i, m, sl, k3[n0], e[n0].pos, e[n0].color, now[n0], old[n0]);
+    }
+    Vertex a = e[0], b = e[1], d = e[2];
+    float3 p0 = now[0], p1 = now[1], p2 = now[2], q0 = old[0], q1 = old[1], q2 = old[2];
     v = {};
     v.pixel = float2(id) + .5;
     float2 uv = v.pixel * f->res_inv;
@@ -52,16 +54,16 @@ void find(uint2 id, uint n, uint2 c, out VOut v, out Spot s) {
     v.shift = (q0 - p0) * w.x + (q1 - p1) * w.y + (q2 - p2) * w.z;
     v.geo = g / sqrt(gg) * (nd < 0 ? 1 : -1);
     float k = land_morph(i, distance(v.world, f->cam));
-    float3 fine = unpack_n(a->normal) * w.x + unpack_n(b->normal) * w.y + unpack_n(d->normal) * w.z;
-    float3 wide = land_coarse_n(a->uv.y) * w.x + land_coarse_n(b->uv.y) * w.y + land_coarse_n(d->uv.y) * w.z;
+    float3 fine = unpack_n(a.normal) * w.x + unpack_n(b.normal) * w.y + unpack_n(d.normal) * w.z;
+    float3 wide = land_coarse_n(a.uv.y) * w.x + land_coarse_n(b.uv.y) * w.y + land_coarse_n(d.uv.y) * w.z;
     v.normal = normalize(lerp(fine, wide, k));
     for (uint n = 0; n < 8; n++)
-        s.w[n] = land_part(a->color, n) * w.x + land_part(b->color, n) * w.y + land_part(d->color, n) * w.z;
-    float4 e = unpack_u8(a->tangent) * w.x + unpack_u8(b->tangent) * w.y + unpack_u8(d->tangent) * w.z;
-    s.light = e.x;
-    s.moist = e.y;
-    s.wood = e.z;
-    s.water = e.w;
+        s.w[n] = land_part(a.color, n) * w.x + land_part(b.color, n) * w.y + land_part(d.color, n) * w.z;
+    float4 g4 = unpack_u8(a.tangent) * w.x + unpack_u8(b.tangent) * w.y + unpack_u8(d.tangent) * w.z;
+    s.light = g4.x;
+    s.moist = g4.y;
+    s.wood = g4.z;
+    s.water = g4.w;
 }
 /// Spuren von Füßen, Körpern und Rädern: ihre Wände und ihr festgetretener Grund
 void tracks(inout Work w, VOut v) {
@@ -111,7 +113,8 @@ void resolve_land(uint3 id: SV_DispatchThreadID) {
     uint n = TU[pc.vis].Load(int3(id.xy, 0));
     if (n == 0) return;
     Frame* f = pc.f;
-    uint2 c = pc.visible[(n - 1) >> 7];
+    uint2 c = pc.w->visible[(n - 1) >> 7];
+    c.x = thing_of(c);
     Instance* i = f->instances + c.x;
     if ((i->flags & I_LAND) == 0) return;
     VOut v;

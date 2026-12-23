@@ -1,5 +1,5 @@
 //! Ein Bild der losen Welt: Figuren stemmen sich dagegen, Räume und Gelenke ziehen, danach klingt, was aufprallt.
-use crate::world::{Event, FallDesc, Stir, World, end_in};
+use crate::world::{CHAR, Event, FallDesc, Stir, World, end_in};
 use glam::Vec3;
 use std::collections::BTreeSet;
 
@@ -23,7 +23,7 @@ impl World {
         let dt = self.dt.max(1e-3);
         let Self { phys, entities, events, .. } = self;
         let (mut keep, mut fell) = (BTreeSet::new(), vec![]);
-        for e in entities.iter() {
+        for e in entities.of(CHAR) {
             let Some(c) = e.char.as_ref().filter(|c| e.stands() && c.anim.rig.free.is_none()) else {
                 continue;
             };

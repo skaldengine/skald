@@ -12,6 +12,7 @@ impl Cmd {
     pub fn render(&self, colors: &[Attach], depth: Option<Attach>, f: impl FnOnce(&Self)) {
         let first = colors.first().or(depth.as_ref()).unwrap().img;
         let (w, h) = (first.w(), first.h());
+        self.gpu.step(self.raw, "draw");
         for c in colors {
             self.using(c.img, Use::Color);
         }
@@ -41,7 +42,7 @@ impl Cmd {
         }
         unsafe {
             let d = &self.gpu.dev;
-            d.cmd_begin_rendering(self.raw, &ri);
+            d.cmd_begin_rendering(self.raw(), &ri);
             d.cmd_set_viewport(
                 self.raw,
                 0,

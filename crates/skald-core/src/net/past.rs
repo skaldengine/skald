@@ -1,6 +1,6 @@
 //! Wo alles vor einem Augenblick war: Ein Schuss gilt dem, was der Schütze auf seinem Bildschirm sah.
 use super::stage::Stage;
-use crate::world::World;
+use crate::world::{CHAR, World};
 use glam::{Quat, Vec3};
 use std::collections::VecDeque;
 
@@ -95,7 +95,7 @@ pub fn ray(w: &World, from: Vec3, dir: Vec3, max: f32, without: Option<u32>) -> 
     let d = dir.try_normalize()?;
     let solid = w.phys.ray(from, d, max, w.height.as_deref());
     let mut best = solid.map(|h| Shot { pos: h.pos, normal: h.normal, dist: h.dist, entity: h.entity, part: None });
-    let figures = w.entities.iter().filter(|e| Some(e.id) != without && e.visible);
+    let figures = w.entities.of(CHAR).filter(|e| Some(e.id) != without && e.visible);
     for (e, c) in figures.filter_map(|e| Some((e, e.char.as_ref().filter(|c| c.hurtable)?))) {
         // Weit daneben
         let mid = e.pos + Vec3::Y * c.desc.height * e.scale.x * 0.5;

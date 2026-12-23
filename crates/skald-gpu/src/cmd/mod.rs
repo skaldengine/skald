@@ -14,12 +14,18 @@ pub(crate) use sync::{ANY, SIDE, transition, transition_on};
 
 use crate::Gpu;
 use ash::vk;
-use std::sync::{Arc, atomic::Ordering};
+use std::{
+    cell::RefCell,
+    sync::{Arc, atomic::Ordering},
+};
+use sync::Due;
 
 /// Befehle eines Frames. Bild-Übergänge laufen über [`Cmd::using`].
 pub struct Cmd {
     pub gpu: Arc<Gpu>,
-    pub raw: vk::CommandBuffer,
+    raw: vk::CommandBuffer,
+    /// Barrieren, die vor der nächsten Arbeit gemeinsam hineinkommen, siehe `sync.rs`
+    due: RefCell<Due>,
     pub(crate) idx: usize,
     queries: vk::QueryPool,
     next_query: u32,
@@ -35,6 +41,11 @@ pub struct Cmd {
 }
 
 impl Cmd {
+    /// Der Befehlspuffer für eigene Befehle. Alles davor Verlangte ist dann schon darin
+    pub fn raw(&self) -> vk::CommandBuffer {
+        self.settle();
+        self.raw
+    }
     /// Daten nur für diesen Frame, Rückgabe ist die GPU-Adresse.
     pub fn data<T: bytemuck::NoUninit>(&self, d: &[T]) -> u64 {
         let b: &[u8] = bytemuck::cast_slice(d);
@@ -55,11 +66,13 @@ impl Cmd {
             unsafe { self.gpu.dev.cmd_bind_descriptor_sets(self.raw, bp, self.gpu.layout, 0, &[self.gpu.set], &[]) };
         }
     }
-    /// GPU-Zeit eines Abschnitts messen.
-    pub fn scope<R>(&mut self, name: &str, f: impl FnOnce(&mut Self) -> R) -> R {
+    /// Zeit eines Abschnitts messen: auf der Karte und beim Aufschreiben auf diesem Thread.
+    pub fn scope<R>(&mut self, name: &'static str, f: impl FnOnce(&mut Self) -> R) -> R {
+        skald_work::part!(name);
         let q = self.next_query;
         self.next_query += 2;
         let on = q + 1 < 256;
+        self.gpu.step(self.raw, name);
         unsafe {
             if on {
                 self.gpu.dev.cmd_write_timestamp2(self.raw, vk::PipelineStageFlags2::ALL_COMMANDS, self.queries, q);

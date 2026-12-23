@@ -14,27 +14,17 @@ const FLAGS: vk::BuildAccelerationStructureFlagsKHR = vk::BuildAccelerationStruc
 type Run<'a> = &'a dyn Fn(&dyn Fn(&ash::Device, vk::CommandBuffer)) -> Result<()>;
 
 impl Loader {
-    /// Ein Netz neben dem laufenden Spiel bauen
-    pub fn blas(&self, g: &BlasGeo) -> Result<Accel> {
-        let mut v = self.gpu.build_batch(&[*g], &|f| self.run(f))?;
-        Ok(v.remove(0))
-    }
-    /// Mehrere kleine auf einmal
-    pub fn blas_all(&self, g: &[BlasGeo]) -> Result<Vec<Accel>> {
-        if g.is_empty() { Ok(vec![]) } else { self.gpu.build_batch(g, &|f| self.run(f)) }
+    /// Netze neben dem laufenden Spiel bauen
+    pub fn blas(&self, geos: &[BlasGeo]) -> Result<Vec<Accel>> {
+        let mut out = Vec::with_capacity(geos.len());
+        for g in groups(geos) {
+            out.extend(self.gpu.build_batch(g, &|f| self.run(f))?);
+        }
+        Ok(out)
     }
 }
 
 impl Gpu {
-    /// Viele statische BLAS in Stapeln bauen und anschließend verdichten. Nur zwischen zwei Bildern aufrufen.
-    pub fn build_blas(&self, geos: &[BlasGeo]) -> Result<Vec<Accel>> {
-        let mut out = Vec::with_capacity(geos.len());
-        for batch in groups(geos) {
-            out.extend(self.build_batch(batch, &|f| self.immediate(f))?);
-            self.flush();
-        }
-        Ok(out)
-    }
     /// Ein Stapel: bauen, messen, verdichten
     fn build_batch(&self, batch: &[BlasGeo], run: Run) -> Result<Vec<Accel>> {
         let vkg: Vec<_> = batch.iter().map(|g| [g.vk()]).collect();

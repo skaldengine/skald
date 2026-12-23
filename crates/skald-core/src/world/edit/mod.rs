@@ -33,8 +33,6 @@ impl World {
         self.events.clear();
         self.audio.clear();
         self.ui.items.clear();
-        for e in &mut self.entities {
-            e.prev = e.xform();
-        }
+        self.entities.rest();
     }
 }

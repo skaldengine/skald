@@ -32,29 +32,30 @@ impl Rocks {
         let mut made = vec![];
         for (v, s) in land.volumes.iter().zip(shells).filter(|s| !s.1.tris.is_empty()) {
             let topo = bunches(&s.points, &s.tris);
-            let (data, shape, tris) = pack::body(&s.points, &land.skin(v, s), &topo);
+            let (data, shape, tris, [nodes, depth]) = pack::body(&s.points, &land.skin(v, s), &topo);
             let buf = l.buffer("land cave", &data)?;
             let (lo, hi) = s.points.iter().fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(*p), b.max(*p)));
             let (center, radius) = ((lo + hi) * 0.5, lo.distance(hi) * 0.5);
-            let (base, n) = (buf.addr, topo.clusters.len());
+            let base = buf.addr;
             let g = MeshGpu {
                 verts: base,
                 clusters: base + shape.clusters,
-                chunks: base + shape.chunks,
+                data: base + shape.clusters,
+                nodes: base + shape.nodes,
                 cverts: base + tris.off[0],
                 ctris: base + tris.off[1],
                 rt_idx: base + tris.off[2],
                 rt_mat: base + tris.off[3],
                 materials: base + tris.off[3],
                 sphere: [center.x, center.y, center.z, radius],
-                cluster_count: n as u32,
-                chunk_count: n.div_ceil(64) as u32,
+                node_count: nodes,
                 ..MeshGpu::zeroed()
             };
             let info = MeshInfo::ground(center, radius, [lo, hi], 0.0);
             let mut m = GpuMesh::bare(info, g);
             m.buf = Some(buf);
-            (m.vertex_count, m.rt_tris, m.rt_all, m.tris) = (s.points.len() as u32, tris.rt, tris.rt, topo.tris.len());
+            (m.vertex_count, m.rt_all, m.tris) = (s.points.len() as u32, tris.rt, topo.tris.len());
+            m.depth = depth;
             made.push((m, center, radius));
         }
         let geo = |m: &GpuMesh| BlasGeo {
@@ -62,10 +63,10 @@ impl Rocks {
             stride: size_of::<Vertex>() as u64,
             vertex_count: m.vertex_count,
             indices: m.gpu.rt_idx,
-            tris: m.rt_tris,
+            tris: m.rt_all,
             opaque: true,
         };
-        let blas = l.blas_all(&made.iter().map(|m| geo(&m.0)).collect::<Vec<_>>())?;
+        let blas = l.blas(&made.iter().map(|m| geo(&m.0)).collect::<Vec<_>>())?;
         for ((mut m, center, radius), b) in made.into_iter().zip(blas) {
             m.blas = Some(b);
             all.push((res.put_bare(m), center, radius));

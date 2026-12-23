@@ -1,19 +1,22 @@
-//! Netze: ein Buffer je Netz mit Ecken, Clustern, Raytracing-Daten und Materialtabelle.
+//! Netze: ein Buffer je Netz für alles, was immer da ist, dazu Seiten und Strahlenteile nach Bedarf.
 use super::{
-    Reach, Resources,
+    Resources,
     material::{CUTOUT, FLESH, blows},
     pack::Packed,
+    stream::{RayGpu, Slot, rays::fixed},
 };
 use crate::{Glow, gpu_types::MeshGpu};
 use anyhow::{Context, Result};
 use bytemuck::Zeroable;
 use glam::Vec3;
-use skald_asset::Mesh;
-use skald_gpu::{Accel, BlasGeo, Buffer, Loader};
+use skald_asset::{Model, Reach};
+use skald_gpu::{Accel, Buffer, Loader};
 use std::{collections::HashMap, sync::Arc};
 
 pub struct GpuMesh {
     pub name: String,
+    /// Kennung: Dasselbe Netz neu geladen ist ein anderes
+    pub key: u64,
     pub gpu: MeshGpu,
     /// Fehlt, solange das Netz entladen ist
     pub buf: Option<Buffer>,
@@ -22,12 +25,13 @@ pub struct GpuMesh {
     pub morph_of: u64,
     pub morphs: u64,
     pub vertex_count: u32,
-    pub rt_tris: u32,
+    /// Dreiecke für Strahlen, nur Figuren
     pub rt_all: u32,
     /// So viele Ecken braucht das nahe und das ferne Raytracing-Netz
     pub rt_need: [u32; 2],
+    /// Stufen des Baums, siehe [`Model::depth`]
+    pub depth: u32,
     pub info: skald_asset::MeshInfo,
-    pub blas: Option<Accel>,
     pub center: Vec3,
     pub radius: f32,
     pub min: Vec3,
@@ -48,6 +52,14 @@ pub struct GpuMesh {
     pub edition: u32,
     /// Wo welches Material sitzt, zum Nachladen der Texturen
     pub reach: Arc<Reach>,
+    /// Die Datei dahinter, aus der Seiten und Strahlenteile kommen. Figuren sind immer ganz da
+    pub model: Option<Arc<Model>>,
+    /// Zu jedem Strahlenteil des Netzes, ob es da ist
+    pub rays: Vec<Slot>,
+    /// Teile, die bleiben, solange es das Netz gibt
+    pub fixed: Vec<u32>,
+    /// Ein einziges Strahlennetz über den eigenen Ecken, siehe [`GpuMesh::bare`]
+    pub blas: Option<Accel>,
 }
 
 /// Nummern der Materialien und ihre Schalter: Stand für einen Hintergrund-Thread
@@ -74,16 +86,16 @@ impl GpuMesh {
     pub(crate) fn bare(info: skald_asset::MeshInfo, gpu: MeshGpu) -> Self {
         Self {
             name: String::new(),
+            key: 0,
             gpu,
             buf: None,
             skin: 0,
             morph_of: 0,
             morphs: 0,
             vertex_count: 0,
-            rt_tris: 0,
             rt_all: 0,
             rt_need: [0; 2],
-            blas: None,
+            depth: 0,
             center: info.center,
             radius: info.radius,
             min: info.min,
@@ -97,22 +109,22 @@ impl GpuMesh {
             linked: true,
             edition: 0,
             reach: Default::default(),
+            model: None,
+            rays: vec![],
+            fixed: vec![],
+            blas: None,
             info,
         }
     }
-    /// Fertig für die Karte, samt Materialtabelle und Raytracing-Netz. Läuft neben dem Spiel.
-    pub fn ready(l: &mut Loader, name: &str, m: &Mesh, names: &Names) -> Result<Self> {
+    /// Fertig für die Karte, samt Materialtabelle und grobem Strahlennetz. Läuft neben dem Spiel.
+    pub fn ready(l: &mut Loader, name: &str, m: Model, names: &Names) -> Result<Self> {
         let ids: Vec<u32> = m.info.materials.iter().map(|n| names.id(name, n)).collect::<Result<_>>()?;
-        let p = Packed::new(m, &ids);
-        let buf = l.buffer(name, &p.data)?;
-        let mut g = p.mesh(name, m, buf);
+        let glow = Glow::new(&m, |n| names.shine.get(*names.ids.get(n)? as usize).copied())?;
+        let mut g = Self::make(l, name, m, &ids)?;
         let flags: Vec<u32> = ids.iter().map(|i| names.flags[*i as usize]).collect();
-        g.glow = Glow::new(m, |n| names.shine.get(*names.ids.get(n)? as usize).copied());
+        g.glow = glow;
         (g.cut, g.blows) = (flags.iter().any(|f| f & CUTOUT != 0), blows(&flags));
         g.flesh = ids.iter().any(|i| names.flesh[*i as usize]);
-        if g.rt_tris > 0 && g.skin == 0 {
-            g.blas = Some(l.blas(&g.geo(!g.cut))?);
-        }
         (g.linked, g.edition) = (true, names.edition);
         Ok(g)
     }
@@ -121,16 +133,17 @@ impl GpuMesh {
         self.buf.into_iter().for_each(|b| gpu.destroy_buffer(b));
         self.blas.into_iter().for_each(|b| gpu.destroy_accel(b));
     }
-    /// Raytracing-Geometrie des unbewegten Netzes
-    pub(super) fn geo(&self, opaque: bool) -> BlasGeo {
-        BlasGeo {
-            vertices: self.gpu.verts,
-            stride: size_of::<skald_asset::Vertex>() as u64,
-            vertex_count: self.vertex_count,
-            indices: self.gpu.rt_idx,
-            tris: self.rt_tris,
-            opaque,
+    fn make(l: &mut Loader, name: &str, m: Model, ids: &[u32]) -> Result<Self> {
+        let p = Packed::new(&m, ids);
+        let buf = l.buffer(name, &p.data)?;
+        let mut g = p.mesh(name, m, buf);
+        if let Some(m) = &g.model {
+            g.fixed = fixed(m);
+            for (k, r) in g.fixed.iter().zip(RayGpu::build(l, m, &g.fixed)?) {
+                g.rays[*k as usize].ray = Some(r);
+            }
         }
+        Ok(g)
     }
 }
 
@@ -156,16 +169,19 @@ impl Resources {
         self.holes.push(id);
         self.rows.push(id);
     }
-    /// Netz laden oder ersetzen. Raytracing-Daten entstehen gesammelt in [`Self::commit`].
-    pub fn mesh(&mut self, name: &str, m: &Mesh) -> Result<u32> {
-        let p = Packed::new(m, &vec![0; m.info.materials.len()]);
-        let buf = self.gpu.buffer_with(name, &p.data)?;
-        self.dirty = true;
-        let mut new = p.mesh(name, m, buf);
+    /// Netz laden oder ersetzen. Die Materialtabelle entsteht in [`Self::commit`].
+    pub fn mesh(&mut self, name: &str, m: Model) -> Result<u32> {
+        let ids = vec![0; m.info.materials.len()];
+        if self.loader.is_none() {
+            self.loader = Some(Loader::new(&self.gpu)?);
+        }
         let shine =
             |n: &str| self.materials.get(*self.material_ids.get(n)? as usize).map(|m| (m.emissive, m.glow_mask));
-        new.glow = Glow::new(m, shine);
-        Ok(self.put_mesh(name, new))
+        let glow = Glow::new(&m, shine)?;
+        let mut g = GpuMesh::make(self.loader.as_mut().unwrap(), name, m, &ids)?;
+        g.glow = glow;
+        self.dirty = true;
+        Ok(self.put_mesh(name, g))
     }
     /// Für [`GpuMesh::ready`]
     pub fn names(&self) -> Names {
@@ -186,9 +202,9 @@ impl Resources {
         }
         let id = match (self.mesh_ids.get(name).copied(), self.holes.is_empty()) {
             (Some(id), _) => {
+                self.stream.remove(&self.gpu, &mut self.meshes[id as usize]);
                 let old = std::mem::replace(&mut self.meshes[id as usize], new);
                 old.buf.into_iter().for_each(|b| self.gpu.destroy_buffer(b));
-                old.blas.into_iter().for_each(|b| self.gpu.destroy_accel(b));
                 id
             }
             (None, false) => {
@@ -201,8 +217,10 @@ impl Resources {
                 self.meshes.len() as u32 - 1
             }
         };
+        self.stream.add(id, &mut self.meshes[id as usize]);
         self.mesh_ids.insert(name.into(), id);
         self.rows.push(id);
+        self.moves += 1;
         id
     }
 
@@ -210,15 +228,14 @@ impl Resources {
     pub fn drop_mesh(&mut self, name: &str) {
         let Some(id) = self.mesh_ids.remove(name) else { return };
         let m = &mut self.meshes[id as usize];
-        if let Some(b) = m.blas.take() {
-            self.gpu.destroy_accel(b);
-        }
+        self.stream.remove(&self.gpu, m);
         if let Some(b) = m.buf.take() {
             self.gpu.destroy_buffer(b);
         }
-        (m.gpu, m.skin, m.rt_tris, m.rt_all) = (MeshGpu::zeroed(), 0, 0, 0);
+        (m.gpu, m.skin, m.rt_all, m.depth) = (MeshGpu::zeroed(), 0, 0, 0);
         m.material_names.clear();
         self.drop_skinned_of(id);
+        self.moves += 1;
         self.holes.push(id);
         self.rows.push(id);
     }

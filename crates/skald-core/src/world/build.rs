@@ -1,5 +1,5 @@
 //! Eine Welt aus ihrer Szene aufbauen: Figuren laden, Boden und Wände anlegen, Dinge hinstellen, Bewuchs verteilen.
-use super::{Body, Cloths, Moods, World, Wrecks, Yard};
+use super::{Body, Cloths, Entity, Moods, World, Wrecks, Yard};
 use crate::{
     acoustics::Acoustics,
     assets::{Assets, Height},
@@ -17,7 +17,8 @@ use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
 use rayon::prelude::*;
 use skald_asset::MeshInfo;
-use skald_render::{Camera, MaterialDesc, WaterSet};
+use skald_render::{Camera, Field, Looks, MaterialDesc, Seed, WaterSet};
+use skald_work::part;
 use std::{
     collections::{BTreeSet, HashMap},
     sync::Arc,
@@ -35,23 +36,45 @@ pub(super) fn grounds(a: &Assets, mats: &[(String, MaterialDesc)]) -> HashMap<St
     all
 }
 
+/// Boden für Bewuchs und die Dinge, aus denen er besteht
+pub(super) struct Soil {
+    /// Dinge, und Platz eines Feldes mit dem der Kopie darin
+    ids: (Vec<u32>, Vec<(usize, usize)>),
+    slope: f32,
+    surface: Surface,
+}
+
 impl World {
     pub fn new(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
-        let mut w = Self::empty(a, name, scene, seed)?;
-        w.story = Arc::new(Story::load(a)?);
-        for n in a.characters()? {
-            w.load_char(a, &n)?;
+        let mut w = {
+            part!("files");
+            let mut w = Self::empty(a, name, scene, seed)?;
+            w.story = Arc::new(Story::load(a)?);
+            w
+        };
+        {
+            part!("characters");
+            for n in a.characters()? {
+                w.load_char(a, &n)?;
+            }
         }
         let born = w.furnish_scene(a)?;
         w.furnish_yard(None)?;
         w.set_the_mood(a)?;
         w.watch(name, born);
         w.plan_zones();
-        w.tend_zones(a, true)?;
-        w.tend_trunks(true);
-        w.tiles();
-        w.phys.step(1.0 / 60.0, |_, _, _| {});
+        {
+            part!("zones");
+            w.tend_zones(a, true)?;
+        }
+        {
+            part!("physics");
+            w.tend_trunks(true);
+            w.tiles();
+            w.phys.step(1.0 / 60.0, |_, _, _| {});
+        }
         w.begin_water();
+        part!("ways");
         w.plan_nav(a)?;
         Ok(w)
     }
@@ -73,7 +96,11 @@ impl World {
     pub(super) fn furnish_scene(&mut self, a: &Assets) -> Result<Vec<(u32, String)>> {
         let mut born = vec![];
         let w = self;
-        w.load_walls(a)?;
+        {
+            part!("walls");
+            w.load_walls(a)?;
+        }
+        let things = skald_work::enter("things");
         w.settle_scene();
         for d in w.scene.entity.clone() {
             let at = || d.origin.as_ref().map(|o| o.to_string()).unwrap_or_default();
@@ -84,12 +111,15 @@ impl World {
             let first = w.entities.len();
             w.place(&p).with_context(|| format!("{}, [[place]]", p.origin().map_or("".into(), |o| o.to_string())))?;
             // Der Ort aus der Datei, wie bei `[[entity]]`: Ein Spielstand passt auch noch, wenn der Boden sich hebt
-            let rows = w.entities[first..].iter().zip(&p.rows);
+            let rows = w.entities.iter().skip(first).zip(&p.rows);
             born.extend(rows.map(|(e, r)| (e.id, key_at(&e.model, r.pos))));
         }
+        drop(things);
+        part!("scatter");
+        let mut soil = None;
         for s in w.scene.scatter.clone() {
             let first = w.next;
-            w.scatter(a, &s)?;
+            w.scatter(a, &s, &mut soil)?;
             w.grown.push((first, w.next));
         }
         Ok(born)
@@ -107,7 +137,8 @@ impl World {
         let scape = super::Scape::new(height.as_ref());
         Ok(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
-            entities: vec![],
+            entities: Default::default(),
+            fields: vec![],
             scene_name: name.into(),
             time: 0.0,
             dt: 1.0 / 60.0,
@@ -169,6 +200,7 @@ impl World {
             materials: mats.into_iter().map(|m| m.0).collect(),
             pictures: a.lamp_pictures(),
             chars: HashMap::new(),
+            spare: Default::default(),
             next: 1,
             births: None,
             base: None,
@@ -182,40 +214,77 @@ impl World {
         let solid: BTreeSet<String> = self.scene.walls().filter(|m| !self.phys.has_mesh(m)).cloned().collect();
         let mut hull: BTreeSet<String> = self.scene.solids("hull").cloned().collect();
         hull.extend(self.scene.physics.hulls.iter().cloned());
-        solid.union(&hull).collect::<Vec<_>>().par_iter().try_for_each(|m| a.surface(m).map(|_| ()))?;
-        for m in &hull {
-            self.phys.add_hull(m, &a.surface(m)?)?;
+        let made: Vec<_> = solid.par_iter().map(|m| a.solid(m)).collect::<Result<_>>()?;
+        for (m, t) in solid.into_iter().zip(made) {
+            self.phys.meshes.entry(m).or_default().tri = Some(t);
         }
-        for m in &solid {
-            self.phys.add_mesh(m, &a.surface(m)?)?;
+        let faces: Vec<_> = hull.par_iter().map(|m| a.surface(m)).collect::<Result<_>>()?;
+        for (m, t) in hull.iter().zip(faces) {
+            self.phys.add_hull(m, &t)?;
         }
         Ok(())
     }
-    pub(super) fn scatter(&mut self, a: &Assets, s: &ScatterDesc) -> Result<()> {
+    /// `kept` ist der Boden des letzten Bewuchses. Gras, Farn und Steine wachsen meist auf demselben
+    pub(super) fn scatter(&mut self, a: &Assets, s: &ScatterDesc, kept: &mut Option<Soil>) -> Result<()> {
         let body = (s.collide > 0.0).then(|| {
             Arc::new(ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], ..Default::default() })
         });
-        let soil = if s.on.is_empty() { None } else { Some(self.soil(a, s)?) };
+        if !s.on.is_empty() {
+            self.soil(a, s, kept)?;
+        }
+        let soil = kept.as_ref().filter(|_| !s.on.is_empty()).map(|k| &k.surface);
         let height: Option<Arc<Height>> = self.height.clone();
-        for p in s.place(height.as_deref(), soil.as_ref()) {
-            self.plant(s, &p, body.as_ref())?;
+        let all = s.place(height.as_deref(), soil);
+        // Was nichts aufhält, muss kein Ding sein: Als Feld kostet es das Spiel nichts
+        let Some(body) = body else {
+            self.sow(s, &all);
+            return Ok(());
+        };
+        for p in all {
+            self.plant(s, &p, &body)?;
         }
         Ok(())
     }
+    fn sow(&mut self, s: &ScatterDesc, all: &[Placed]) {
+        if all.is_empty() {
+            return;
+        }
+        let looks = Looks { models: s.models.clone(), snow: s.snow, far: s.far, wind: s.wind, rt: s.rt };
+        let size = |m: &String| self.models.get(m).map_or(1.0, |i| i.radius + i.center.length());
+        let sizes: Vec<f32> = s.models.iter().map(size).collect();
+        let seeds = all.par_iter().map(|p| Seed::new(p.pos, p.rot, p.scale, p.model, p.variation)).collect();
+        self.fields.push(Arc::new(Field::new(looks, seeds, &sizes)));
+    }
     /// Oberfläche der Dinge, auf denen dieser Bewuchs steht
-    fn soil(&self, a: &Assets, s: &ScatterDesc) -> Result<Surface> {
-        let mut f = Surface::default();
-        for e in &self.entities {
-            if !e.model.is_empty()
+    fn soil(&self, a: &Assets, s: &ScatterDesc, kept: &mut Option<Soil>) -> Result<()> {
+        let on = |e: &&Entity| {
+            !e.model.is_empty()
                 && e.char.is_none()
                 && s.on.iter().any(|n| *n == e.name || *n == e.model || e.tags.contains(n))
-            {
-                f.add(&a.surface(&e.model)?, e.xform(), s.max_slope);
-            }
+        };
+        let things: Vec<_> = self.entities.iter().filter(on).collect();
+        // Auch auf Bewuchs, der selbst nur ein Feld ist, kann etwas wachsen
+        let mut grown = vec![];
+        for (f, x) in self.fields.iter().enumerate() {
+            let on = |q: &Seed| s.on.contains(&x.looks.models[q.kind as usize]);
+            grown.extend(x.seeds.iter().enumerate().filter(|(_, q)| on(q)).map(|(k, _)| (f, k)));
         }
-        Ok(f)
+        let ids = (things.iter().map(|e| e.id).collect::<Vec<_>>(), grown.clone());
+        if kept.as_ref().is_some_and(|k| k.slope == s.max_slope && k.ids == ids) {
+            return Ok(());
+        }
+        let grown: Vec<_> = grown.iter().map(|(f, k)| (&self.fields[*f], &self.fields[*f].seeds[*k])).collect();
+        let kind = |f: &'_ Field, q: &Seed| f.looks.models[q.kind as usize].clone();
+        let mut models: BTreeSet<String> = things.iter().map(|e| e.model.clone()).collect();
+        models.extend(grown.iter().map(|(f, q)| kind(f, q)));
+        let load = |m: &String| Ok((m.clone(), a.surface(m)?));
+        let faces: HashMap<String, _> = models.par_iter().map(load).collect::<Result<_>>()?;
+        let mut parts: Vec<_> = things.iter().map(|e| (faces[&e.model].clone(), e.xform())).collect();
+        parts.extend(grown.iter().map(|(f, q)| (faces[&kind(f, q)].clone(), q.xform())));
+        *kept = Some(Soil { ids, slope: s.max_slope, surface: Surface::new(parts, s.max_slope) });
+        Ok(())
     }
-    fn plant(&mut self, s: &ScatterDesc, p: &Placed, body: Option<&Arc<ColliderDesc>>) -> Result<()> {
+    fn plant(&mut self, s: &ScatterDesc, p: &Placed, d: &Arc<ColliderDesc>) -> Result<()> {
         let id = self.add("", &s.models[p.model]);
         let e = self.entities.last_mut().unwrap();
         (e.pos, e.rot, e.scale) = (p.pos, p.rot, Vec3::splat(p.scale));
@@ -223,13 +292,9 @@ impl World {
         e.far = s.far * (0.4 + 0.6 * p.variation);
         (e.wind, e.variation, e.rt) = (s.wind, p.variation, s.rt);
         e.prev = e.xform();
-        if let Some(d) = body {
-            // Steht senkrecht, auch wenn das Ding geneigt ist
-            e.body =
-                Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale), rode: (e.pos, e.rot) });
-            self.phys.fixed(id, d, "", p.pos, Quat::IDENTITY, Vec3::splat(p.scale))?;
-        }
-        Ok(())
+        // Steht senkrecht, auch wenn das Ding geneigt ist
+        e.body = Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale), rode: (e.pos, e.rot) });
+        self.phys.fixed(id, d, "", p.pos, Quat::IDENTITY, Vec3::splat(p.scale))
     }
 }
 /// Kamera beim Start der Szene

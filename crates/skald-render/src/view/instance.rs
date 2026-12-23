@@ -11,6 +11,8 @@ pub(crate) const I_HOLES: u32 = 16;
 pub const I_LAMP: u32 = 32;
 /// Kachel einer Landschaft, siehe `land/`. `tint` trägt dann, wann sie ihre Gestalt wechselt
 pub(crate) const I_LAND: u32 = 1 << 24;
+/// Zeile nur für Strahlen: ein weiterer Teil eines großen Netzes, oder eine Figur außerhalb des Bildes
+pub(crate) const I_UNSEEN: u32 = 1 << 25;
 /// Mehr Dinge auf einmal zeichnet der Renderer nicht
 pub const MAX_INST: u32 = 32768;
 

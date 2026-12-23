@@ -35,6 +35,9 @@ pub struct Tile {
     y: Arc<Vec<f32>>,
 }
 impl Height {
+    pub fn bytes(&self) -> u64 {
+        self.tiles.iter().map(|t| size_of_val(&t.y[..]) as u64).sum()
+    }
     /// Quadrat ab der Ecke (`min`, `min`), zeilenweise entlang z
     pub fn new(n: usize, min: f32, step: f32, y: Vec<f32>) -> Self {
         Self { tiles: vec![Arc::new(Tile { n, x: min, z: min, step, lift: 0.0, y: Arc::new(y) })], land: None }

@@ -2,7 +2,7 @@
 use anyhow::Result;
 use skald_core::{land::Country, world::World};
 use skald_gpu::Gpu;
-use skald_render::{GroundLook, Instance, LandLook, LandShown, LandStream, Renderer, View};
+use skald_render::{GroundLook, LandLook, LandShown, LandStream, Renderer, View};
 use std::{collections::HashSet, sync::Arc, time::Duration};
 
 /// So lange wartet das erste Bild einer Landschaft im Fenster auf seine Kacheln
@@ -62,6 +62,7 @@ pub(super) fn follow(
 }
 impl Ground {
     pub fn show(&mut self, r: &mut Renderer, w: &World, v: &mut View, gentle: bool) -> Result<()> {
+        skald_work::part!("land");
         let limit = match (gentle, self.fresh, v.cut) {
             (false, ..) => Duration::MAX,
             (_, true, _) => FIRST,
@@ -86,10 +87,6 @@ impl Ground {
         self.stream.frame(&mut r.res, v, &shown)?;
         v.trail_heal += self.country.heal(v.cam.target);
         Ok(())
-    }
-    /// Die Liste der Dinge eines fertigen Bildes, das nächste füllt sie wieder
-    pub fn keep(&mut self, list: Vec<Instance>) {
-        self.stream.keep(list);
     }
     /// Kacheln auf der Karte, davon im Bild, Pflanzen, Megabyte, was noch fehlt
     pub fn count(&self) -> serde_json::Value {

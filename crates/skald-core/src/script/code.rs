@@ -30,9 +30,25 @@ fn keep<T, E>(store: &Store<T>, name: &str, text: &str, make: impl FnOnce() -> R
     lock().insert(name.into(), Kept { from: text.into(), made: made.clone() });
     Ok(made)
 }
+/// Tabellen von Luau selbst. Ihre Funktionen darf der Übersetzer beim Laden nachschlagen, sie ändern sich nie
+const FIXED: [&str; 8] = ["math", "string", "table", "vector", "coroutine", "bit32", "buffer", "utf8"];
+
+/// Alles andere kann sich ändern (`time.now`, `store.gold`, eine Tabelle aus einem anderen Skript): Der Übersetzer muss
+/// jedes Mal nachsehen. Er kennt nur eine Liste der Veränderlichen, also bekommt er jedes Wort des Textes
+fn compiler(text: &str) -> Compiler {
+    let words = text
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+        .filter(|w| w.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') && !FIXED.contains(w) && w.len() < 60);
+    let words: BTreeSet<&str> = words.collect();
+    Compiler::new().set_optimization_level(2).set_type_info_level(1).set_mutable_globals(words)
+}
+/// Für kurze Texte von außen (`skald eval`): nichts nachschlagen, nichts umbauen
+pub(super) fn plain() -> Compiler {
+    Compiler::new().set_optimization_level(0)
+}
 /// Ein Stück Skript, fertig übersetzt. `name` steht in Fehlermeldungen
 pub(super) fn chunk<'a>(lua: &Lua, name: &str, text: &'a str) -> Chunk<'a> {
-    let made = keep(&CODE, name, text, || Compiler::new().compile(text));
+    let made = keep(&CODE, name, text, || compiler(text).compile(text));
     match made {
         Ok(b) => lua.load(b.to_vec()).set_mode(ChunkMode::Binary),
         // Luau meldet den Fehler noch einmal, dann mit Datei und Zeile
@@ -66,7 +82,7 @@ pub(super) fn forget() {
 /// Alle Skripte eines Spiels lesen und übersetzen, dazu die Ordner mit Tabellen, die es schon benutzt hat.
 /// Fehler zeigen sich erst beim Benutzen
 pub(super) fn warm(game: &Path) {
-    let make = |name: &str, text: &str| drop(keep(&CODE, name, text, || Compiler::new().compile(text)));
+    let make = |name: &str, text: &str| drop(keep(&CODE, name, text, || compiler(text).compile(text)));
     STD.iter().for_each(|(n, text)| make(&format!("{n}.luau"), text));
     let known: Vec<String> = DATA.lock().unwrap_or_else(PoisonError::into_inner).keys().cloned().collect();
     let dirs: BTreeSet<PathBuf> = known.iter().filter_map(|n| game.join(n).parent().map(Path::to_path_buf)).collect();

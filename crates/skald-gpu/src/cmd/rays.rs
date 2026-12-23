@@ -11,7 +11,7 @@ impl Cmd {
         let none = vk::StridedDeviceAddressRegionKHR::default();
         unsafe {
             self.gpu.dev.cmd_bind_pipeline(self.raw, vk::PipelineBindPoint::RAY_TRACING_KHR, r.raw);
-            rt.cmd_trace_rays(self.raw, &r.parts[0], &r.parts[1], &r.parts[2], &none, w, h, 1);
+            rt.cmd_trace_rays(self.raw(), &r.parts[0], &r.parts[1], &r.parts[2], &none, w, h, 1);
         }
     }
 }

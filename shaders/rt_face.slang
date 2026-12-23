@@ -18,7 +18,7 @@ bool blocked(Frame* f, float3 o, float3 d, float tmax, inout uint s) {
         if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
         uint id = q.CandidateInstanceID(), pr = q.CandidatePrimitiveIndex();
         Instance* i = f->instances + id;
-        uint m = i->materials[(f->meshes + i->mesh)->rt_mat[pr + i->rt_first]];
+        uint m = i->materials[ray_tri(i, f->meshes + i->mesh, pr).w];
         if ((f->materials[m].flags & M_HAIR) != 0 && rnd(s) < .55) continue;
         if (solid_at(f, id, pr, q.CandidateTriangleBarycentrics())) q.CommitNonOpaqueTriangleHit();
     }

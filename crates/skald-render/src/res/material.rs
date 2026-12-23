@@ -119,6 +119,7 @@ impl Resources {
             vary: if lack.is_some() { 0.0 } else { d.vary.clamp(0.0, 1.0) },
             stack: 0,
             stack_n: 0,
+            relief: relief(d),
             pane: d.pane.clamp(0.0, 1.0),
             paint: lack.map_or(Ok(PaintGpu::zeroed()), |p| paint::row(name, &p))?,
         })
@@ -147,6 +148,7 @@ impl Resources {
                 bump: l.bump,
                 pom: l.depth,
                 hex: hex(d, l),
+                relief: l.relief.clamp(0.0, 0.5),
             },
             s,
         ))
@@ -173,6 +175,13 @@ impl Resources {
     }
 }
 
+/// Höchste Stelle aller Lagen. Blätter bleiben flach
+fn relief(d: &MaterialDesc) -> f32 {
+    let all = [Some(&d.a), d.b.as_ref(), d.c.as_ref().filter(|_| d.special == "terrain")];
+    let top = all.into_iter().flatten().map(|l| l.relief).fold(0.0, f32::max);
+    if d.cutout { 0.0 } else { top.min(0.5) }
+}
+
 /// Statt einer Lage aus Texturen: glatt und weiß
 fn no_layer() -> (LayerGpu, TexSet) {
     let a = LayerGpu { tile: 1.0, tint: [1.0; 4], rough: 1.0, hex: -1.0, ..LayerGpu::zeroed() };
@@ -181,6 +190,10 @@ fn no_layer() -> (LayerGpu, TexSet) {
 
 /// Schalter für den Shader. Gegenstück: shaders/material_types.slang
 fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
+    ensure!(
+        !d.grain || relief(d) == 0.0,
+        "Material '{name}': relief does not work together with grain. Remove one of the two"
+    );
     ensure!(
         d.paint.is_none() || ["", "paint"].contains(&d.special.as_str()),
         "Material '{name}': paint does not go together with special = \"{}\"",
