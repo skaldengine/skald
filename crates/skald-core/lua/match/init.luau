@@ -234,8 +234,7 @@ function G:revive(p)
     local at = spawns.pick(self, p)
     p.s:respawn(at.pos, at.yaw)
     p.s.s.shield = if self.s.phase == "freeze" then 0 else self.cfg.shield
-    p.alive, p.back, p.s.busy = true, 0, false
-    p.s.held = self.s.phase == "freeze" or self.s.phase == "lobby"
+    p.alive, p.back, p.s.busy, p.s.held = true, 0, false, table.find({ "freeze", "lobby" }, self.s.phase) ~= nil
     emit("match:spawn", { p = p })
 end
 local function counts(g) return g.s.phase == "live" end
