@@ -138,7 +138,7 @@ pub(super) fn read(text: &str) -> Result<Head> {
     let clean = bare(text);
     let all = tokens(&clean);
     let mut h = Head::default();
-    let mut deep = 0i32;
+    let (mut deep, mut empty) = (0i32, None);
     for (k, t) in all.iter().enumerate() {
         match t.0 {
             "{" => deep += 1,
@@ -151,6 +151,7 @@ pub(super) fn read(text: &str) -> Result<Head> {
         let next = |n: usize| all.get(k + n).map_or("", |t| t.0);
         if t.0 == "struct" && next(1) == "Values" && next(2) == "{" {
             h.values = values(text, &all[k + 3..])?;
+            empty = h.values.is_empty().then(|| line(text, t.1));
             continue;
         }
         if next(2) != "(" {
@@ -171,7 +172,16 @@ pub(super) fn read(text: &str) -> Result<Head> {
         let has = all[k + 3..].iter().take_while(|t| t.0 != ")").filter(|t| t.0 == ",").count();
         let need = wants.matches(',').count();
         ensure!(has == need, "line {}: this function has to be `{wants}`", line(text, t.1));
+        // Ohne `inout` übersetzt sie, und nichts von dem, was sie tut, kommt an
+        ensure!(
+            t.0 != "void" || next(3) == "inout",
+            "line {}: without `inout` the surface stays as it was, write `{wants}`",
+            line(text, t.1)
+        );
         *on = true;
+    }
+    if let Some(at) = empty.filter(|_| h.does.any()) {
+        bail!("line {at}: `struct Values` is empty. Remove it, or write a value like `float amount = 1;` into it")
     }
     Ok(h)
 }
