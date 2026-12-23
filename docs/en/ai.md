@@ -499,7 +499,7 @@ Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true wh
 
 `ai.spots.hour` is the time of day, `ai.spots.day` the length of a day in seconds; at 0 the clock stands still. `ai.spots.add{ kind, pos, … }` adds a spot from a script, `use = function(me, spot)` replaces the animation by a behaviour.
 
-An entry of a `plan` may name a place that belongs to this character alone, `{ 22, "sleep", "bed_3" }`: there it stays until the next entry. Without the name it takes the nearest free spot of the kind and changes to another one after the seconds in `stay`.
+An entry of a `plan` may name a place that belongs to this character alone, `{ 22, "sleep", "bed_3" }`: there it stays until something else is due. Without the name it takes the nearest free spot of the kind and changes to another one after the seconds in `stay`. Only of the kind `sleep` nobody changes: whoever lies down stays until the plan says something else, also past midnight.
 
 ### Events
 
