@@ -4,6 +4,7 @@ mod draw;
 mod marks;
 mod post;
 mod show;
+mod sim;
 mod stand;
 
 pub use post::plain;
@@ -50,6 +51,8 @@ pub struct Follow {
     /// Gemeldet und noch nicht in der Welt
     hurts: Vec<Hurt>,
     felled: Vec<u64>,
+    /// Pakete über die Simulation der Szene, der Reihe nach
+    sims: Vec<Vec<u8>>,
     /// Alles, was zerbrochen ist
     scars: BTreeMap<Name, Hurt>,
     /// Nachrichten, die von etwas sprechen, das noch nicht da ist
@@ -89,6 +92,7 @@ impl Follow {
             patience: 0,
             hurts: vec![],
             felled: vec![],
+            sims: vec![],
             scars: BTreeMap::new(),
             held: VecDeque::new(),
             own: Own::default(),
@@ -113,6 +117,7 @@ impl Follow {
         self.patience = 0;
         self.hurts.clear();
         self.felled.clear();
+        self.sims.clear();
         self.scars.clear();
         self.held.clear();
         self.kinds.clear();

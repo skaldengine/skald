@@ -10,6 +10,7 @@ mod immer;
 #[path = "../laufen/hilfe.rs"]
 mod mensch;
 mod rennen;
+mod stadt;
 mod stimme;
 mod wagen;
 mod zurueck;

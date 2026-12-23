@@ -691,6 +691,39 @@ smoke = "mean(cells, smoke)"
 
 A [save](saving.md) contains the whole simulation. Columns are stored one after the other and compressed: 20,000 people with a town around them take two megabytes and about 16 milliseconds. New fields in a newer version of the game start with their first value, and fields that no longer exist are forgotten.
 
+## Several players
+
+In a game with a [`net.toml`](networking.md) the server computes the simulation, and all others watch it. Whoever joins gets the town piece by piece, what is near first. From then on only changes are sent, near ones more often. Between two messages everybody walks on by themselves, so a street full of people costs little. If the host leaves and the game [goes on](networking.md#when-the-host-leaves), the town goes on with it.
+
+Scripts and the [builder](#camera-tools-and-charts) stay as they are. On a client these become requests to the server: `sim:build`, `sim:demolish`, `sim:road`, `sim:demolish_road`, `sim:zone`, `sim:undo`, `sim:redo`, `sim:send`, `sim:halt`, `sim.speed` and `sim.paused`. The result is seen a moment later:
+
+- `sim:build` gives neither an id nor a reason if the request is on its way, `sim:road` says `built = true`, `sim:undo` says `true`.
+- What the client itself can see is wrong, such as a place that is taken, is said at once. If the server says no, the client gets `on("refused", f)` with `what` (one of the words of `ask` below) and `why`.
+- `undo` takes back the last step of all, not that of the one who asks.
+
+Everything else that changes something, such as `sim:set`, `sim:spawn`, `sim:paint`, `sim.money` or `sim.param`, does nothing on a client: do it on the server, where [`net.server`](networking.md) is true, and let clients ask with a message. `on("sim", f)` is called everywhere.
+
+```toml
+[share]
+on = true        # false: every program runs a simulation of its own
+budget = 48      # most kB per second to each client
+near = 150       # metres. Twice as far away, changes come less often
+ask = ["build", "demolish", "road", "zone", "undo", "speed", "send"]   # requests the server grants to clients
+```
+
+`ask = []` lets clients only watch. To decide case by case, the script of the server sets a function. Without one, everything in `ask` is granted:
+
+```lua
+sim.allow = function(player, what, args)
+    if what == "speed" then return false, "Only the host changes the speed" end
+    return player.figure ~= nil
+end
+```
+
+`args` holds what was asked for: `kind`, `at = { x, z }` and `yaw` for `build`, `id` or `at` for `demolish`, `kind` and `points` for `road`, `kind` and `area` for `zone`, `ids` and `to` for `send`, a number or `true` / `false` for `speed`. Whoever only watches the game can change nothing.
+
+`near` is measured from the figure of the player, or from the camera if they have none. A server sends all of this in addition to the `budget` in `net.toml`, but never more than half of what the line carries.
+
 ## Commands
 
 Without a name they take the simulation of the start scene, or the only one. `--set param.rain=0.2` changes a value for the run, `--seed 5` the random numbers, `--years`, `--days` and `--ticks` the length.

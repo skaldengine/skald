@@ -58,6 +58,8 @@ pub enum Letter {
         step: u32,
         all: Vec<Fact>,
     },
+    /// Vom Server: was sich an der Simulation der Szene änderte. Vom Gast: worum er sie bittet
+    Sim(Vec<u8>),
     Hurt(Hurt),
     /// Gefällte Pflanzen
     Felled(Vec<u64>),
@@ -93,6 +95,10 @@ impl Letter {
                 w.long(*session);
                 w.put(*epoch as u32, 8);
                 w.text(scene);
+            }
+            Letter::Sim(b) => {
+                w.put(0, 4);
+                w.blob(b);
             }
             Letter::Roster(all) => {
                 w.put(2, 4);
@@ -178,6 +184,7 @@ impl Letter {
         let mut r = Reader::new(b);
         let count = |r: &mut Reader, most: u32| r.small().and_then(|n| if n > most { Err(Bad("list")) } else { Ok(n) });
         Ok(match r.get(4)? {
+            0 => Letter::Sim(r.blob(4 << 20)?),
             1 => Letter::Begin { session: r.long()?, epoch: r.get(8)? as u8, scene: r.text(200)? },
             2 => {
                 let one = |r: &mut Reader| {

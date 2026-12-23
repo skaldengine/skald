@@ -12,6 +12,8 @@ const MANY: usize = 4096;
 
 impl Net {
     pub(in crate::net) fn tell_changes(&mut self, w: &mut World) {
+        self.tell_sim(w);
+        self.ask_sim(w);
         w.others.tell = self.role.serve().is_some();
         let (breaks, plants) = (std::mem::take(&mut w.others.breaks), std::mem::take(&mut w.others.plants));
         let Some(s) = self.role.serve() else { return };

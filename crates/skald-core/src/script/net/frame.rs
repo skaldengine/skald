@@ -26,6 +26,7 @@ impl Script {
         let _call = self.watch.call();
         n.borrow_mut().before(&mut w.borrow_mut());
         self.deliver(n).map_err(clean)?;
+        self.wishes(n, w).map_err(clean)?;
         self.walk(n, w).map_err(clean)?;
         self.deliver(n).map_err(clean)
     }
