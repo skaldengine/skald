@@ -41,6 +41,8 @@ const QUEUE: usize = 256;
 /// Spätestens dann ein Lebenszeichen
 const BEAT: Time = 200 * MS;
 pub const SILENCE: Time = 10 * SEC;
+/// So oft wird ein Abschied verschickt, bevor die Verbindung endet
+const BYES: u32 = 10;
 
 struct Sent {
     n: u64,
@@ -81,6 +83,8 @@ pub struct Conn {
     /// Die andere Seite hat aufgelegt, mit diesem Grund
     pub closed: Option<String>,
     farewell: Option<String>,
+    /// So oft ging der Abschied hinaus
+    byes: u32,
     pub tally: Tally,
 }
 /// Zähler seit Beginn
@@ -119,6 +123,7 @@ impl Conn {
             cards: vec![],
             closed: None,
             farewell: None,
+            byes: 0,
             tally: Tally::default(),
         }
     }
@@ -143,6 +148,13 @@ impl Conn {
     /// Auflegen. Der Grund geht noch ein paar Mal hinaus
     pub fn close(&mut self, why: &str) {
         self.farewell = Some(why.chars().take(200).collect());
+    }
+    pub fn is_leaving(&self) -> bool {
+        self.farewell.is_some()
+    }
+    /// Der eigene Abschied war oft genug draußen: Damit ist die Verbindung zu Ende, auch wenn drüben niemand hört
+    pub fn said_bye(&self) -> Option<String> {
+        self.farewell.clone().filter(|_| self.byes >= BYES)
     }
     /// Verstummt?
     pub fn is_dead(&self, now: Time, limit: Time) -> bool {

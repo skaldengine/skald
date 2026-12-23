@@ -35,7 +35,13 @@ struct FxKind {
     float spin, soft;
     uint child, childs;
     uint2 palette[6];
-    uint palette_n, pad;
+    uint palette_n;
+    float follow; // Anteil der Bewegung seiner Quelle, den ein Teilchen mitmacht
+    float pull, orbit; // Beschleunigung zu einem Punkt der Quelle hin und um ihre y-Achse herum
+    float3 pull_at;
+    float pull_range; // so weit reicht beides, 0 = überall
+    float trail, trail_width; // Sekunden, die eine Spur zurückreicht, und ihre Breite mal der Größe
+    uint2 pad;
 };
 static const uint L_SMOKE = 0, L_GLOW = 1, L_CHUNK = 2, L_SPARK = 3, L_FLAME = 4, L_DROP = 5, L_LEAF = 6, L_MOTE = 7;
 static const uint L_FLASH = 8, L_STAR = 9, L_SHARD = 10, L_PAPER = 11, L_BUBBLE = 12;
@@ -43,6 +49,8 @@ static const uint L_FLASH = 8, L_STAR = 9, L_SHARD = 10, L_PAPER = 11, L_BUBBLE 
 static const uint L_HAZE = 13, L_SHOCK = 14;
 static const uint HIT = 7, HIT_SLIDE = 1, HIT_BOUNCE = 2, HIT_LAND = 3, HIT_DIE = 4;
 static const uint FX_SINKS = 8, FX_FLOATS = 16, FX_CHILD_HIT = 32, FX_CHILD_END = 64, FX_WATER = 128;
+/// Vergeht in der Mitte, zu der es gezogen wird
+static const uint FX_SINK = 256;
 
 struct FxBatch {
     float3 pos;
@@ -60,7 +68,45 @@ struct FxBatch {
     float age, span, outward;
     uint seed;
     uint first;
-    uint3 pad;
+    uint home; // Platz der Quelle in `homes`, 0 = keiner
+    uint thing; // auf dem es entsteht: Zeile in `instances` + 1
+    uint tris; // Dreiecke einer Figur
+};
+/// Quelle, nach der sich lebende Teilchen richten: jetzt und im letzten Bild
+struct FxHome {
+    float3 pos;
+    float scale;
+    float4 rot;
+    float3 last;
+    uint pad;
+    float4 last_rot;
+};
+/// Druckwelle, die Luft vor sich herschiebt
+struct FxGust {
+    float3 pos;
+    float radius;
+    float power; // m/s
+    float front; // so weit ist sie schon gekommen
+    float age;
+    uint pad;
+};
+/// Spur hinter einem Teilchen: die letzten Orte im Kreis, in w die Uhrzeit
+struct FxTrail {
+    uint owner;
+    uint head;
+    uint2 pad;
+    float4 at[16];
+};
+static const uint TRAILS = 4096, TRAIL = 16;
+/// Was außer den Teilchen selbst noch gebraucht wird
+struct FxWorld {
+    FxBatch* models;
+    FxHome* homes;
+    FxGust* gusts;
+    FxTrail* trails;
+    uint* trailing; // Nummern der Teilchen mit Spur
+    uint gusts_n;
+    uint pad;
 };
 /// Ein Teilchen bringt andere hervor
 struct FxEvent {
@@ -79,10 +125,12 @@ struct FxCount {
     uint3 step_args;
     uint shown;
     uint3 child_args;
-    uint pad0;
+    uint trail_next;
     uint4 draw;
     uint3 show_args;
     uint pad1;
+    uint trail_verts;
+    uint3 trail_rest;
     uint bins[BINS];
 };
 
@@ -94,7 +142,7 @@ struct Push {
     FxCount* count;
     FxKind* kinds;
     FxBatch* batches;
-    FxBatch* models;
+    FxWorld* world;
     FxEvent* events;
     uint depth, sheet_a, sheet_b, flow;
     uint n, cap;
@@ -124,5 +172,8 @@ float size_over(FxKind* k, float q) {
     uint i = min(uint(x), 14u);
     return lerp(size_at(k, i), size_at(k, i + 1), x - i);
 }
+/// Untere Hälfte von `kind`: die Art, darüber der Platz der Quelle
+FxKind* kind_of(Part p) { return pc.kinds + (p.kind & 0xffff); }
+uint home_of(Part p) { return p.kind >> 16; }
 /// Punkt mit einem Quaternion drehen
 float3 turned(float4 q, float3 v) { return v + 2 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }

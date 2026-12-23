@@ -112,6 +112,8 @@ impl World {
         for d in of_carts {
             let name = d.name.clone();
             self.vehicle(d).with_context(|| format!("{file}, vehicle '{name}'"))?;
+            // Gehen mit ihrer Zone
+            new.extend(self.yard.carts.last().into_iter().flat_map(|c| c.wheels.clone()));
         }
         for d in volumes {
             new.push(self.volume(d)?);

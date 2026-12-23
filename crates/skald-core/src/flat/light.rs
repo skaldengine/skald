@@ -44,7 +44,7 @@ pub(super) fn glims(w: &World, p: &Plane, at: Vec2, half: Vec2) -> Vec<GlimGpu> 
             put(l, e.pos.truncate().extend(0.0) + e.rot * l.pos * e.scale, e.rot, e.id as f32);
         }
     }
-    for ((pos, c, power, range), _) in w.fx.lights() {
+    for ((pos, c, power, range), ..) in w.fx.lights(&|_, _| f32::MIN) {
         let l = LightDesc { color: Some(c), power: Some(power), range, ..Default::default() };
         put(&l, pos, Quat::IDENTITY, 0.0);
     }

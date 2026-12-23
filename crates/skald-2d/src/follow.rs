@@ -65,6 +65,10 @@ impl Follow {
         // Am Ziel rastet es ein, sonst wären die Punkte im Pixelstil nie wieder alle gleich groß
         if !self.begun || (want - now).abs() < 0.002 { want } else { now + (want - now) * ease(0.25, dt) }
     }
+    /// Alles ist um dieses Stück verschoben
+    pub fn shift(&mut self, by: Vec2) {
+        self.aim += by;
+    }
     /// Ein Bild weiter. `at`: Mitte der Kamera, `to`: Ort des Dings, `vel`: seine Geschwindigkeit
     pub fn step(&mut self, d: &FollowDesc, at: Vec2, to: Vec2, vel: Vec2, ground: bool, dt: f32) -> Vec2 {
         let to = to + Vec2::from(d.offset);

@@ -6,6 +6,7 @@ mod immer;
 #[allow(dead_code)]
 #[path = "../laufen/hilfe.rs"]
 mod mensch;
+mod rennen;
 mod zurueck;
 
 use skald_asset::MeshInfo;

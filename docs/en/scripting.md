@@ -115,6 +115,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world.fire_power` | Power of the scene's `[fire]` |
 | `world.scene` | Name of the scene, read only |
 | `world.version` | `version` of `game.toml`, `""` if there is none, read only |
+| `world.decides` | False in a program that has joined a [server](networking.md): what happens in the world is decided there |
 | `world:find(name)` | Entity or nil |
 | `world:all(what)` | List of entities with this tag or this model. Without argument: all of them |
 | `world:copies(model, pos, radius)` | How many scattered copies of a model there are, optionally only around a place. Counts `[[scatter]]` without `collide`, whose copies are not entities |
@@ -125,7 +126,8 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:pool(name)` | A `[[water]]` of the scene, see [Water](#water) |
 | `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction, see [traversal](traversal.md#without-the-module) |
 | `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
-| `world:ray(from, dir, max, options)` | First hit as `{ pos, normal, dist, entity, plant }` or nil. `entity` is nil for terrain. `plant` is the id of a tree or rock of a [landscape](land.md#biomes). Characters are not hit. `options` is a table: `ignore = e` lets the ray through a thing, for example the one it starts in, `soil = false` leaves out the terrain, `loose = false` what lies around loose, `fixed = false` what stands fast, and `limbs = true` counts ragdolls and debris. |
+| `world:rays(from, dirs, max, options)` | Many rays in one call, computed on several cores: feelers of a swarm, a radar, cover behind a hundred points. `from` is one point or as many as there are directions. With `points = true` the list holds points instead of directions, and each ray ends at its point. `radius` makes them spheres. The other options are those of `world:ray`. Returns columns: `dist[i]` (`max` if nothing was hit), `pos[i]`, `normal[i]` (zero if nothing was hit), `entity[i]` (only where there is one), and `free`, the number of rays that hit nothing. |
+| `world:ray(from, dir, max, options)` | First hit as `{ pos, normal, dist, entity, plant, building }` or nil. `entity` is nil for terrain. `plant` is the id of a tree or rock of a [landscape](land.md#biomes), `building` that of a house of the [simulation](simulation.md). Characters are not hit. `options` is a table: `ignore = e` lets the ray through a thing, for example the one it starts in, `soil = false` leaves out the terrain, `loose = false` what lies around loose, `fixed = false` what stands fast, and `limbs = true` counts ragdolls and debris. |
 | `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
 | `world:prepare(scene)` | Build a scene in the background and fetch its models and textures |
 | `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |
@@ -253,6 +255,7 @@ Further fields of entities with a `character`:
 | `e:enter(state)`, `e:param(name, value)` | Control the [`moves`](moves.md) of a character with recorded motion |
 | `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top of everything else, one per slot. nil takes it away. |
 | `e:reach("hand_r", pos, { fade, weight, rot })` | Bring a hand to a place in the world and keep it there. nil lets go. |
+| `e:fingers("hand_r", 1)` | Close a hand: 0 = stretched, 0.35 = loose, 1 = a fist. nil gives it back to the pose. A hand that holds an attached thing closes by itself. |
 | `e:grip(point, { aim, line, up })` | The left hand takes hold of the thing in the right one. `point` is measured in the right fist: x along its stick, z towards the knuckles, y to the right. Far from the fist the hand carries from below, close to it it wraps around. nil lets go. `aim` turns the right hand until what it holds points along this direction of the world. `line` and `up` say which way that thing points and where its top is, in the same axes, normally `v3(0, 0, 1)` and `v3(1, 0, 0)`. Call it again when the direction changes. [`skald/shooter`](weapons.md) does this for guns. |
 | `e:view{ pos, rot, fov, on }` | Hold a thing with a model in front of the eye, with its own field of view, for hands and weapons in first person. `rot` is `v3(pitch, yaw, roll)`. `on` is another thing in front of the eye that it sticks to, `view` the picture of a [split screen](building-blocks.md#skaldplayers) whose player holds it. It has to be named in every call. `e:view()` ends it. |
 | `e.unseen` | Only shadow and reflection are left, for the own body in first person |
@@ -365,7 +368,7 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 | `fx:bolt{ from, to, color, width, life, jag, light }` | A branching lightning bolt that lights its surroundings, `light = 0` turns that off |
 | `fx:ring{ pos, from, to, width, life, color }` | A shock wave that runs along the ground from radius `from` to `to`. If both are equal it is a warning circle that fills up during `life`. |
 | `fx:decal{ material, pos, dir, spin, size, cell, alpha, tint, glow, life, fade, fade_in, on }` | Lay blood, soot, cracks or runes onto what is there, or with `on` onto a thing or character. Returns a number. See [Decals](transparency.md#decal). |
-| `fx:fade_decal(id, seconds)`, `fx:clear_decals(seconds)` | Let one decal or all from scripts fade |
+| `fx:fade_decal(id, seconds)`, `fx:clear_decals(seconds, on)` | Let one decal or all from scripts fade, with `on` all that stick to this thing |
 | `fx:decal_count()` | How many exist, with those of the scene |
 | `fx:stamp{ pos, dir, len, width, depth, pack }` | Press a mark into the snow |
 

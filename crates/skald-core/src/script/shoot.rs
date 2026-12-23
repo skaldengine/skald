@@ -6,7 +6,10 @@ use super::{
     error::bad,
     world::WorldU,
 };
-use crate::world::{Shot, Struck};
+use crate::{
+    phys::is_thing,
+    world::{Shot, Struck},
+};
 use mlua::{Lua, Table, UserDataMethods, Value};
 
 const KEYS: [&str; 8] = ["from", "dir", "range", "by", "skip", "width", "pierce", "bodies"];
@@ -47,7 +50,7 @@ fn table(lua: &Lua, h: Struck) -> R<Table> {
     t.raw_set("depth", h.depth)?;
     t.raw_set("zone", h.zone)?;
     t.raw_set("out", h.out.map(V3))?;
-    if h.entity != 0 {
+    if is_thing(h.entity) {
         t.raw_set("entity", handle(lua, h.entity)?)?;
     }
     Ok(t)

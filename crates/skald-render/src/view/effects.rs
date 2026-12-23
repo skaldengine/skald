@@ -1,7 +1,7 @@
 //! Teilchen, wie das Spiel sie bestellt: Arten, Stöße und Uhrzeit. Bewegt werden sie auf der Karte, siehe
 //! `frame/effects`. Gegenstück der Speicherlayouts: shaders/effect_types.slang
 use bytemuck::{Pod, Zeroable};
-use glam::Vec3;
+use glam::{Quat, Vec3};
 
 /// Stützstellen der Verläufe über das Leben eines Teilchens
 pub const STEPS: usize = 16;
@@ -36,6 +36,8 @@ pub const FX_FLOATS: u32 = 16;
 pub const FX_CHILD_HIT: u32 = 32;
 pub const FX_CHILD_END: u32 = 64;
 pub const FX_WATER: u32 = 128;
+/// Vergeht dort, wohin es gezogen wird
+pub const FX_SINK: u32 = 256;
 
 /// Eine Art von Teilchen: Aussehen, Kräfte und Verläufe
 #[repr(C)]
@@ -70,7 +72,18 @@ pub struct EffectKind {
     /// Farben, von denen jedes Teilchen eine bekommt, gepackt wie `color`
     pub palette: [[u32; 2]; PALETTE],
     pub palette_n: u32,
-    pub pad: u32,
+    /// Anteil der Bewegung seiner Quelle, den ein Teilchen mitmacht
+    pub follow: f32,
+    /// Beschleunigung zu einem Punkt der Quelle hin und um ihre y-Achse herum, m/s²
+    pub pull: f32,
+    pub orbit: f32,
+    pub pull_at: [f32; 3],
+    /// So weit reicht beides, 0 = überall
+    pub pull_range: f32,
+    /// Sekunden, die eine Spur zurückreicht, und ihre Breite mal der Größe
+    pub trail: f32,
+    pub trail_width: f32,
+    pub pad: [u32; 2],
 }
 
 /// Teilchen, die zugleich entstehen. Als Vorlage für Kinder zählt nur, was nicht den Ort betrifft
@@ -82,7 +95,7 @@ pub struct EffectBatch {
     /// Weg der Quelle in der Zeit `span`
     pub step: [f32; 3],
     pub kind: u32,
-    /// Halbe Kanten des Ortes, `shape`: 0 Kasten, 1 Kugel, 2 Ring
+    /// Halbe Kanten des Ortes, `shape`: 0 Kasten, 1 Kugel, 2 Ring, 3 Oberfläche eines Dings
     pub area: [f32; 3],
     pub shape: u32,
     pub vel: [f32; 3],
@@ -99,7 +112,45 @@ pub struct EffectBatch {
     pub seed: u32,
     /// Vom Renderer gesetzt: Nummer des ersten Teilchens
     pub first: u32,
-    pub pad: [u32; 3],
+    /// Platz der Quelle in `EffectsView::homes`, 0 = keiner
+    pub home: u32,
+    /// Bei `shape` 3 das Ding, auf dem sie entstehen: im Spiel seine Kennung, für die Karte seine Zeile + 1
+    pub thing: u32,
+    /// Vom Renderer gesetzt: Dreiecke einer Figur
+    pub tris: u32,
+}
+/// Eine Quelle, nach der sich lebende Teilchen richten
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct EffectHome {
+    /// Wem der Platz gerade gehört. Wechselt das, springt er
+    pub nr: u64,
+    pub pos: Vec3,
+    pub rot: Quat,
+    pub scale: f32,
+}
+/// Druckwelle, die leichte Teilchen vor sich herschiebt
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable, Debug)]
+pub struct EffectGust {
+    pub pos: [f32; 3],
+    pub radius: f32,
+    /// m/s, und wie weit sie schon gekommen ist
+    pub power: f32,
+    pub front: f32,
+    /// Was jünger ist, entstand mit ihr und bleibt unberührt
+    pub age: f32,
+    pub pad: u32,
+}
+impl EffectGust {
+    /// So schnell ist die Luft bei `p`, wie `blown` in shaders/effect_force.slang
+    pub fn at(&self, p: Vec3) -> Vec3 {
+        let d = p - Vec3::from(self.pos);
+        let l = d.length();
+        if l > self.front || self.front <= 0.0 {
+            return Vec3::ZERO;
+        }
+        d * (self.power * (1.0 - l / self.radius) * (0.35 + 0.65 * l / self.front) / l.max(0.1))
+    }
 }
 
 /// Was der Renderer über die Teilchen eines Bildes wissen muss
@@ -118,4 +169,7 @@ pub struct EffectsView {
     pub models: Vec<EffectBatch>,
     /// Neu seit dem letzten Bild
     pub batches: Vec<EffectBatch>,
+    /// Der erste Platz ist leer. Ohne solche Quellen fehlt auch er
+    pub homes: Vec<EffectHome>,
+    pub gusts: Vec<EffectGust>,
 }

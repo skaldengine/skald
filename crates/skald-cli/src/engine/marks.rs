@@ -3,7 +3,7 @@ use glam::{Mat4, Vec3};
 use skald_core::{
     text::Kit,
     ui::{Text, Ui},
-    world::World,
+    world::{CHAR, World},
 };
 use skald_render::View;
 use std::sync::Arc;
@@ -18,7 +18,7 @@ pub fn draw(w: &World, v: &mut View, size: [u32; 2]) {
     let mid = ui.width * 0.5;
     let on = |p: Vec3| [mid + p.x * k / -p.z, 540.0 - p.y * k / -p.z];
     let mut marks = vec![];
-    for e in &w.entities {
+    for e in w.entities.of(CHAR) {
         let Some(c) = &e.char else { continue };
         marks.clear();
         let text = c.anim.marks(e.pos, &mut marks);

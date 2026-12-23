@@ -21,6 +21,8 @@ struct Seen {
     /// Sein Verschwinden ist unterwegs
     leaving: bool,
     urge: f32,
+    /// Bei diesem Durchgang schon angesehen
+    round: u32,
 }
 struct Parcel {
     tick: u32,
@@ -36,6 +38,9 @@ pub struct Tally {
 pub struct View {
     seat: usize,
     seen: Vec<Seen>,
+    /// Alle, von denen der andere etwas hat oder bekommen soll
+    active: Vec<u16>,
+    round: u32,
     parcels: HashMap<u32, Parcel>,
     next: u32,
     want: Vec<(f32, u16, Op)>,
@@ -55,13 +60,23 @@ const EACH: usize = 400;
 
 impl View {
     pub fn new(seat: usize) -> Self {
-        let want = vec![];
-        Self { seat, seen: vec![], parcels: HashMap::new(), next: 0, want, tally: vec![], starved: 0 }
+        Self {
+            seat,
+            seen: vec![],
+            active: vec![],
+            round: 0,
+            parcels: HashMap::new(),
+            next: 0,
+            want: vec![],
+            tally: vec![],
+            starved: 0,
+        }
     }
     /// Von vorn: Der andere hat nichts mehr. Die Nummern der Pakete gehen weiter, sonst gälte eine alte Quittung einem
     /// neuen Paket
     pub fn reset(&mut self) {
         self.seen.clear();
+        self.active.clear();
         self.parcels.clear();
     }
     /// Ein Paket kam an oder ging verloren
@@ -141,48 +156,60 @@ impl View {
         }
         out
     }
-    /// Alles, was etwas Neues hat
+    /// Alles, was etwas Neues hat. Angesehen wird nur, was der andere kennt oder was in seiner Nähe ist
     fn choose(&mut self, shelf: &Shelf, eye: Vec3) {
         self.want.clear();
         self.seen.resize(shelf.things.len().max(self.seen.len()), Seen::default());
-        for (id, s) in self.seen.iter_mut().enumerate() {
-            let t = shelf.things.get(id).and_then(Option::as_ref);
-            // Dieselbe Nummer, aber ein anderes Ding: Das alte muss erst weg
-            let same = t.filter(|t| s.born == 0 || s.born == t.born);
-            let away = same.map_or(f32::MAX, |t| t.pos.distance(eye));
-            let here = same.is_some_and(|t| {
-                let range = shelf.plans[t.plan].range * if s.known { 1.15 } else { 1.0 };
-                t.who >> self.seat & 1 == 1 && (range <= 0.0 || away < range || t.owner == Some(self.seat))
-            });
-            let (op, weight) = match same.filter(|_| here) {
-                None if !s.known => {
-                    *s = Seen::default();
-                    continue;
-                }
-                None if s.leaving && !s.lost => continue,
-                None => (Op::Gone, 2.0),
-                Some(t) => {
-                    if s.leaving {
-                        // Kommt zurück, bevor sein Gehen bestätigt ist: ganz neu
-                        (s.base, s.sent, s.leaving) = (0, 0, false);
-                    }
-                    s.born = t.born;
-                    if s.sent == 0 {
-                        s.since = shelf.now;
-                    }
-                    let news = t.changed() > s.sent || s.lost || s.sent == 0;
-                    if !news || (s.base > 0 && t.changed() <= s.base) {
-                        continue;
-                    }
-                    (
-                        if s.base > 0 && t.at(s.base).is_some() { Op::Update } else { Op::Full },
-                        weight(shelf, t, away, self.seat),
-                    )
-                }
-            };
-            s.urge += weight;
-            self.want.push((s.urge, id as u16, op));
+        self.round = self.round.wrapping_add(1).max(1);
+        for id in std::mem::take(&mut self.active) {
+            self.look(shelf, eye, id);
         }
+        shelf.near(eye, &mut |id| self.look(shelf, eye, id));
+    }
+    fn look(&mut self, shelf: &Shelf, eye: Vec3, id: u16) {
+        let Some(s) = self.seen.get_mut(id as usize).filter(|s| s.round != self.round) else { return };
+        s.round = self.round;
+        let t = shelf.things.get(id as usize).and_then(Option::as_ref);
+        // Dieselbe Nummer, aber ein anderes Ding: Das alte muss erst weg
+        let same = t.filter(|t| s.born == 0 || s.born == t.born);
+        let away = same.map_or(f32::MAX, |t| t.pos.distance(eye));
+        let here = same.is_some_and(|t| {
+            let range = shelf.plans[t.plan].range * if s.known { 1.15 } else { 1.0 };
+            t.who >> self.seat & 1 == 1 && (range <= 0.0 || away < range || t.owner == Some(self.seat))
+        });
+        let (op, weight) = match same.filter(|_| here) {
+            None if !s.known => {
+                *s = Seen { round: s.round, ..Default::default() };
+                return;
+            }
+            None if s.leaving && !s.lost => {
+                self.active.push(id);
+                return;
+            }
+            None => (Op::Gone, 2.0),
+            Some(t) => {
+                if s.leaving {
+                    // Kommt zurück, bevor sein Gehen bestätigt ist: ganz neu
+                    (s.base, s.sent, s.leaving) = (0, 0, false);
+                }
+                s.born = t.born;
+                if s.sent == 0 {
+                    s.since = shelf.now;
+                }
+                let news = t.changed() > s.sent || s.lost || s.sent == 0;
+                if !news || (s.base > 0 && t.changed() <= s.base) {
+                    self.active.push(id);
+                    return;
+                }
+                (
+                    if s.base > 0 && t.at(s.base).is_some() { Op::Update } else { Op::Full },
+                    weight(shelf, t, away, self.seat),
+                )
+            }
+        };
+        s.urge += weight;
+        self.active.push(id);
+        self.want.push((s.urge, id, op));
     }
     fn write(&self, w: &mut Writer, shelf: &Shelf, id: u16, op: Op) {
         w.put(id as u32, 16);

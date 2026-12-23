@@ -28,6 +28,8 @@ pub struct Finder {
     local: bool,
     next: Time,
     asked: (u64, Time),
+    /// Nummer der Fragen an das Verzeichnis, bleibt dieselbe
+    nonce: u64,
     pub games: BTreeMap<SocketAddr, Found>,
     pub directory: Option<SocketAddr>,
     cookie: [u8; 16],
@@ -41,6 +43,7 @@ impl Finder {
             local,
             next: 0,
             asked: (0, 0),
+            nonce: u64::from_le_bytes(crate::secret::random()),
             games: BTreeMap::new(),
             directory: None,
             cookie: [0; 16],
@@ -54,7 +57,7 @@ impl Finder {
         for _ in 0..500 {
             let Some((n, from)) = self.line.recv(&mut buf) else { break };
             if Some(from) == self.directory {
-                match answer(&buf[..n]) {
+                match answer(&buf[..n], self.nonce) {
                     Ok(Answer::Cookie(c)) => (self.cookie, self.next) = (c, now),
                     Ok(Answer::Games(all)) => {
                         for (at, info) in all {
@@ -84,7 +87,7 @@ impl Finder {
                 }
             }
             if let Some(d) = self.directory {
-                self.line.send(d, &seek(&self.cookie, self.game));
+                self.line.send(d, &seek(self.nonce, &self.cookie, self.game));
                 for at in self.games.iter().filter(|g| g.1.far).map(|g| *g.0) {
                     self.line.send(at, &q);
                 }

@@ -186,7 +186,8 @@ fn truth_at(e: &mut Engine, o: &Opts, r: &Ride, c: Option<&Cause>, lod: f32) -> 
     c.into_iter().for_each(|c| c.switch_off(e, lod));
     // Ohne Nachschärfen: Das gemittelte Bild ist so scharf, wie die Bildpunkte es erlauben
     (e.r.quality.scale, e.r.quality.sharpen) = (1.0, 0.0);
-    e.r.quality.lod = lod;
+    // Jeder Augenblick für sich: Im Vergleichsbild wechselt nichts
+    (e.r.quality.lod, e.r.quality.fade) = (lod, 0.0);
     (e.r.upscaling.name, e.r.reference) = (Method::Skald.id().into(), 2);
     let mut t = Truth { light: vec![], way: vec![], group: vec![], names: vec![], crops: vec![], last: None, lod };
     let mut full = false;

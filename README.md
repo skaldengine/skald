@@ -1,47 +1,164 @@
-# Skald
+<div align="center">
 
-Skald is an all-in-one game engine for 3D and 2D. It started with story-driven action games and is growing into racing, PvP and simulations. Everything, from the scene to the camera work to the test run, is a text file and a command.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
+  <img src="docs/media/logo-light.svg" alt="Skald" width="420">
+</picture>
 
-> This repository holds version 0.0.1, made for story games. The editor, weather, water and more are finished and come with the next version. Racing, networking, PvP, simulation and 2D are being built. [What works today](https://vibec-studios.github.io/skald/#t-state)
+### An all-in-one game engine for 3D and 2D, made of text files
 
-[![Winter landscape from the demo game Weltenflug, rendered by Skald](docs/media/hero.jpg)](https://vibec-studios.github.io/skald/#trailer)
+Ray traced light without baking · every change visible the moment you save · built for people *and* coding agents
 
-*Weltenflug, one of the three demo games in this repository. The picture leads to the trailer. Trailer and pictures were rendered with `skald film`: the same engine and scene as in the game, at full resolution and finer detail. What the game looks like at 60 frames per second is shown under [Performance](#performance).*
+![Status: early alpha](https://img.shields.io/badge/status-early%20alpha-e5534b) ![Rust](https://img.shields.io/badge/Rust-1.88%2B-F2A541) ![Vulkan 1.3](https://img.shields.io/badge/Vulkan-1.3-F2A541) ![Windows](https://img.shields.io/badge/Windows-11-F2A541) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-F2A541)](LICENSE)
 
-[Trailer](https://vibec-studios.github.io/skald/#trailer) · [Website](https://vibec-studios.github.io/skald/) · [Documentation](https://vibec-studios.github.io/skald/docs/getting-started.html) · [Release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
+**[Website](https://vibec-studios.github.io/skald/)** · **[Documentation](https://vibec-studios.github.io/skald/docs/getting-started.html)** · **[Quick start](#quick-start)** · **[Known limitations](docs/en/limitations.md)**
 
-Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang and game code in Luau. A game is a folder of text files. A coding agent, or a person with a text editor or in the graphical editor `skald edit`, changes a file, and the running game shows the result, says what it cost and reports what broke.
+</div>
 
-## What it does
+> [!CAUTION]
+> ## ⚠️ Early version. Do not build a serious game on it yet.
+>
+> Skald is a **very early alpha**. It is there to look at, try out and play with.
+>
+> - **Things will break.** File formats, script functions and commands change without notice, and nothing converts an old game for you.
+> - **Expect bugs:** crashes, stutters, flickering in the distance and visible jumps in detail. Some automatic tests fail at times.
+> - **Tested on a single computer:** Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested. Linux compiles, but nobody has run it there with a graphics card.
+> - **3D needs a modern graphics card** with mesh shaders and ray tracing (RTX 20, RX 6000, Arc A or newer). There is no fallback.
+> - **`main` moves fast** and is far ahead of [release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1). Most of what this page describes is only in `main`, and much of it is new and barely tested.
+>
+> Keep backups, and read the [known limitations](docs/en/limitations.md) before you plan anything.
 
-![The white dragon of Weltenflug in flight](docs/media/dragon.jpg)
+[![The Skald editor: outline, viewport, material library and the settings of the sky](docs/media/editor.jpg)](docs/en/editor.md)
 
-**Geometry.** Models are cut into clusters of up to 124 triangles with a continuous chain of detail levels. The graphics card decides for every cluster whether it is visible and how fine it has to be, then draws it with mesh shaders. There are no hand-made levels of detail.
+## What is Skald?
 
-**Light.** Sun, moon, lamps, indirect light and reflections are traced with hardware ray tracing and denoised. There are no shadow maps, light maps or probes, so nothing has to be baked. The picture is rendered at a lower resolution and reconstructed over several frames.
+Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang and game code in Luau. A game is a folder of text files. You change one, in a text editor, in the graphical editor or through a coding agent, and the running game shows the result, says what it cost and reports what broke.
 
-![A market stall in the snow](docs/media/market.jpg)
+- **No baking.** Sun, lamps, reflections and bounced light are ray traced on every frame.
+- **No detail levels by hand.** The graphics card picks the detail for every piece of every model.
+- **No waiting.** Scenes, scripts, materials and shaders reload while the game runs, at the moment you were in.
+- **No black box.** Everything the editor does is a text file you can read, search and compare, and nearly everything has a command.
 
-**Winter.** Snow settles on whatever faces upwards, stays off sheltered places and keeps footprints. Fog is a lit volume. Fire is a volume that emits light.
+## One engine, many kinds of games
 
-**Water and growth.** Rivers, lakes and waterfalls are described by a few points. The water reflects and refracts with traced rays, flows around every stone and leg in its way, breaks into spray where it hits, falls as a volume, carries loose bodies along and answers to every footstep. Plants spread over the ground and over rocks, logs and statues, and give way when somebody walks through them.
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/media/kind-story.jpg" alt="A turquoise river between cliffs"><br><b>Story and action</b></td>
+    <td align="center" width="33%"><img src="docs/media/kind-race.jpg" alt="A blue sports car on a race track"><br><b>Racing</b></td>
+    <td align="center" width="33%"><img src="docs/media/kind-shoot.jpg" alt="Two teams in an old factory hall"><br><b>Shooters</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/media/kind-town.jpg" alt="A town of red roofs in the evening"><br><b>Towns and simulation</b></td>
+    <td align="center" width="33%"><img src="docs/media/kind-flat.jpg" alt="A small spirit in a glowing 2D forest"><br><b>2D</b></td>
+    <td align="center" width="33%"><img src="docs/media/kind-fly.jpg" alt="A road and a river through a wooded valley"><br><b>Open landscapes</b></td>
+  </tr>
+</table>
 
-![A wanderer in the gorge of Klamm](docs/media/gorge.jpg)
+<div align="center"><sub>All of these were drawn by Skald, in its demo and test scenes.</sub></div>
 
-**Characters.** An animation says where hands, feet and blade are at a few moments. The engine solves the limbs and adds walking, foot placement, breathing, balance, cloth and hit reactions. Motion capture and animations from other programs can be imported, fitted to any body and mixed in; starts, turns and stops are then found in the recordings while playing.
+There are no modes to choose between. Every part works in every game, so a platformer can have dialogue and a story can have a car race. `skald new` starts you off with one of 11 small games that are playable at once:
 
-**Any kind of game.** `skald new mygame --kind platformer` makes a small game that is playable at once: first person, from behind, from above, from the side, a strategy map, a puzzle, a story. Their parts are [building blocks](docs/en/building-blocks.md) that work in every game: ways to move, cameras, split screen for up to four, doors, switches, checkpoints, health, waves, score.
+`thirdperson` · `firstperson` · `platformer` · `topdown` · `strategy` · `puzzle` · `racing` · `story` · `platformer2d` · `topdown2d` · `empty`
 
-**Stories.** Cutscenes, dialogue, quests, a follow camera, sword combat, crowds and flying creatures come as modules for scripts. Three demos show how they are used: *Winterwacht*, a short story with a boss fight, *Weltenflug*, a camera flight through a valley, a village and a castle, and *Klamm*, a complete small game: a walk through a gorge, a passage behind a waterfall and a temple in the mountain, where a boss with two forms and a dragon waits.
+## What is in it
 
-![The castle of Weltenflug on its rock](docs/media/castle.jpg)
+| Area | What the engine brings |
+|---|---|
+| **Light and picture** | Ray traced sun, lamps, reflections and indirect light, [lit fog](docs/en/weather.md), [glass and decals](docs/en/transparency.md), [upscaling](docs/en/upscaling.md) with the engine's own method or FSR 3.1 |
+| **Geometry** | Models cut into clusters of up to 124 triangles, culled and refined on the graphics card, drawn with mesh shaders, streamed from disk |
+| **Worlds** | [Landscapes](docs/en/land.md) of up to 16 × 16 km from a text file, [weather and clouds](docs/en/weather.md), rivers, waterfalls and coasts, plants that give way |
+| **Characters** | [Animation](docs/en/animation.md) from a few key poses or from [motion capture](docs/en/motion.md), [movement graphs](docs/en/moves.md), [faces](docs/en/faces.md) that speak, [climbing and swimming](docs/en/traversal.md), [animals](docs/en/beasts.md) |
+| **Physics** | [Ragdolls, joints, ropes, cloth, breaking walls](docs/en/physics.md) and [cars](docs/en/cars.md) built from the numbers of a data sheet |
+| **AI** | [Path finding, eyes, ears, memory and decisions](docs/en/ai.md) |
+| **Gameplay** | [Building blocks](docs/en/building-blocks.md) for movement, cameras, health, waves and score, [weapons](docs/en/weapons.md), [abilities](docs/en/abilities.md), [matches](docs/en/matches.md), [races](docs/en/racing.md) |
+| **Stories** | [Dialogue](docs/en/dialogue.md), [quests](docs/en/quests.md), [cutscenes](docs/en/cutscenes.md), [saved games](docs/en/saving.md), [translation](docs/en/texts.md) |
+| **Many at once** | [Simulations](docs/en/simulation.md) with tens of thousands of people, animals or goods |
+| **Playing together** | [Networking](docs/en/networking.md) with prediction and rollback, split screen for up to four. So far only tried on one computer |
+| **2D** | A [renderer of its own](docs/en/2d.md) with light and shadow, on cards without ray tracing too |
+| **Sound** | [Echo, obstacles and headphones in 3D](docs/en/sound.md), computed from the scene |
+| **Effects and surfaces** | A library of [particle effects](docs/en/effects.md) and [materials](docs/en/materials.md) that need no download |
+| **Tools** | [Editor](docs/en/editor.md), rewind, [bots that test your game](docs/en/testing.md), [made-up players](docs/en/playtest.md) that find what goes wrong, film rendering, [finished builds](docs/en/shipping.md) |
 
-**Repeatable runs.** The same inputs give the same result. That makes it possible to rewind a running game, replay a failed test and reload a scene without losing the moment.
+## What a game looks like
+
+Things stand in a scene, for example `scenes/start.toml`:
+
+```toml
+[[entity]]
+name = "crystal"
+model = "crystal"
+pos = [0, 1.85, 0]
+glow = 0.6
+light = { color = [0.25, 0.85, 1.0], power = 5, radius = 0.15, range = 12 }
+```
+
+What they do stands in a script, `scripts/start.luau`:
+
+```lua
+local crystal = world:find("crystal")
+local home = crystal.pos
+
+function tick(dt)
+    crystal.pos = home + UP * 0.07 * math.sin(time.now * 1.4) -- it floats
+    crystal.yaw = time.now * 25 -- and turns
+end
+```
+
+Save either file and the running game shows it. Misspell a key and Skald names the file and the line.
+
+## Quick start
+
+There is no finished download of the current engine yet, so for now you build it. You need Windows, [Rust](https://rustup.rs) 1.88 or newer and the C++ build tools of Visual Studio.
+
+**1. Build the engine**
+
+```powershell
+git clone https://github.com/vibec-studios/skald
+cd skald
+powershell -ExecutionPolicy Bypass -File scripts/setup.ps1     # downloads the shader compiler
+cargo build --release                                          # target/release/skald.exe
+```
+
+**2. Make a game**, in any folder. Add `target/release` to your `PATH`, or call `skald.exe` with its full path.
+
+```powershell
+skald doctor                          # can this computer run it?
+skald new mygame --kind platformer    # models and textures are generated, nothing is downloaded
+cd mygame
+skald play
+```
+
+**3. Change it**
+
+```powershell
+skald dev                 # every saved file appears in the running game
+skald edit                # or work in the editor
+skald import chair.glb    # bring in your own models
+skald build               # make the finished game
+```
+
+[Getting started](docs/en/getting-started.md) goes on from here. Coming from [Unity](docs/en/from-unity.md) or [Unreal](docs/en/from-unreal.md)? These pages say what is called what, and what is missing.
+
+## Made for coding agents too
+
+Start the engine without a window and leave it running. An agent can then look at the game, play it, compare before and after, and go back when an idea was bad.
+
+```console
+$ skald dev --headless &
+$ skald look --at boss --side front          # photograph the boss
+$ skald variants env.fog 0.004,0.01,0.02     # three values on one sheet
+$ skald change                               # after an edit: before, after, difference, errors, GPU cost
+$ skald press --move "0;1" --frames 60       # walk for one second
+$ skald rewind 3                             # and go back
+$ skald check && skald test                  # validate all files, let bots play the game
+```
+
+Answers are JSON plus picture files. `skald mcp` offers the same commands as tools over the Model Context Protocol, and every new game comes with an `AGENTS.md`. [Working with an agent](docs/en/agents.md) explains the loop.
 
 ## Performance
 
 <!-- PERF -->
-Measured on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a window without vertical sync.
+Measured with example games on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a window without vertical sync, on 22 December 2026. The engine has changed a lot since then.
 
 | Scene | Output | Frames per second | Slowest 1 % | GPU per frame | Drawn at |
 |---|---|---|---|---|---|
@@ -57,100 +174,39 @@ Measured on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a wi
 `skald --game weltenflug play --no-vsync --bench 88` repeats the first row on your machine.
 <!-- /PERF -->
 
-![A frame of Weltenflug at the settings of the first row](docs/media/realtime.jpg)
-
-*A frame at the settings of the first row.*
-
-`skald perf` shows the time of every render pass on your own machine. What the numbers mean is explained in the [performance guide](docs/en/performance.md).
-
-## Quick start
-
-You need Windows, a graphics card with Vulkan mesh shaders and ray queries, Rust 1.88 or newer and the C++ build tools of Visual Studio. Build Skald once from its sources:
-
-```powershell
-git clone https://github.com/vibec-studios/skald
-cd skald
-powershell -ExecutionPolicy Bypass -File scripts/setup.ps1     # downloads the shader compiler
-cargo build --release                                          # target/release/skald.exe
-$env:Path += ";$pwd\target\release"                            # skald works from every folder, in this window
-```
-
-A game lives in a folder of its own, anywhere:
-
-```powershell
-skald new mygame        # a small playable game: models and textures are generated, nothing is downloaded
-cd mygame
-skald play
-```
-
-`skald import model.glb` brings in your own glTF models, `skald edit` opens the editor, `skald build` makes the finished game. [Getting started](docs/en/getting-started.md) goes on from here.
-
-**The demo games** are examples, no game needs them. Winterwacht and Weltenflug are ready to run in the [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1). Weltenflug comes in two parts, unpack both into the same folder. [How to change them, and where Klamm is](docs/en/demos.md).
-
-## Working with an agent
-
-In the folder of the game, start the engine without a window and leave it running. Every other command talks to it.
-
-```console
-$ skald dev --headless &
-$ skald look --at boss --side front          # photograph the boss
-$ skald variants env.fog 0.004,0.01,0.02     # three values on one sheet
-$ sed -i 's/^fog = .*/fog = 0.01/' scenes/start.toml
-$ skald change                               # before, after, difference, errors, GPU cost
-$ skald press --move "0;1" --frames 60       # walk for one second
-$ skald rewind 3                             # and go back
-$ skald check && skald test                  # validate all files, let bots play the game
-```
-
-Answers are JSON plus picture files. `skald mcp` offers the same commands as tools over the Model Context Protocol and returns the pictures directly.
-
-`skald new` writes an `AGENTS.md` for the agent into every new game. [Working with an agent](docs/en/agents.md) explains the loop for the person beside it.
-
-![The village of Weltenflug in its snowy valley](docs/media/village.jpg)
+`skald perf` shows the time of every render pass on your own machine, and the [performance guide](docs/en/performance.md) explains the numbers.
 
 ## Documentation
 
-| | |
-|---|---|
-| [Getting started](docs/en/getting-started.md) | Create a game, change something, import a model |
-| [Architecture](docs/en/architecture.md) | How a frame and the simulation work |
-| [Scene and data formats](docs/en/scene-format.md) | Every key with type and default |
-| [Scripting](docs/en/scripting.md) | Every function and module |
-| [Climbing, ropes and swimming](docs/en/traversal.md) | Ledges, rock, ladders, ropes, water |
-| [Physics](docs/en/physics.md) | Ragdolls, joints, ropes, breaking things, cloth |
-| [Seeing, measured](docs/en/seeing.md) | The picture in words, finding mistakes, placing things |
-| [Animation](docs/en/animation.md), [Recorded motion](docs/en/motion.md), [Cutscenes](docs/en/cutscenes.md) | Movement and camera work |
-| [Settings, menus and input](docs/en/settings.md) | Quality levels, ready-made menus, keys, accessibility |
-| [Testing](docs/en/testing.md) | Bots, replays, picture comparison |
-| [Playtest](docs/en/playtest.md) | Made-up players who find what goes wrong |
-| [Command line](docs/en/cli.md) | Every command |
-| [Shipping a game](docs/en/shipping.md) | Finished games, pack files, updates |
-| [Performance](docs/en/performance.md) | What the engine regulates and what you decide |
-| [Graphics cards and reports](docs/en/graphics-cards.md) | What a computer can do, and a report when something is wrong on it |
-| [The demo games](docs/en/demos.md) | Play them, get their files, build them again |
-| [Known limitations](docs/en/limitations.md) | Read before planning a game |
+All pages are on the [website](https://vibec-studios.github.io/skald/docs/getting-started.html), in [`docs/en`](docs/en) and in the program: `skald docs topics` lists them, `skald docs fog density` searches them, `skald recipe water` prints a working example.
 
-## Repository
+| Start | Build | Look up |
+|---|---|---|
+| [Getting started](docs/en/getting-started.md) | [Building blocks](docs/en/building-blocks.md) | [Scene and data formats](docs/en/scene-format.md) |
+| [Kinds of games](docs/en/kinds-of-games.md) | [The editor](docs/en/editor.md) | [Scripting](docs/en/scripting.md) |
+| [Working with an agent](docs/en/agents.md) | [Settings, menus and input](docs/en/settings.md) | [Command line](docs/en/cli.md) |
+| [Known limitations](docs/en/limitations.md) | [Shipping a game](docs/en/shipping.md) | [Architecture](docs/en/architecture.md) |
 
-| | |
+## In this repository
+
+| Folder | What is in it |
 |---|---|
-| `crates/` | The engine: `skald-files`, `skald-gpu`, `skald-asset`, `skald-render`, `skald-core`, `skald-cli` |
+| `crates/` | The engine, one crate per topic |
 | `shaders/` | Slang shaders |
-| `games/`, `examples/` | The three demos and the laboratory as text files. The engine does not need them. |
-| `art/` | Python scripts that generate the models, textures and sounds of the demos |
-| `docs/en/` | Documentation. `skald docs` prints and searches it. |
+| `docs/en/` | Documentation |
 | `site/`, `scripts/` | Website, setup and small tools |
+| `games/`, `art/` | Example games and the scripts that generate their models, textures and sounds. The engine does not need them |
 
-## Status
+The examples *Winterwacht*, *Weltenflug* and *Klamm* are there to look at and to learn from. [The demo games](docs/en/demos.md) says how to play them and where their files are.
 
-Version 0.0.1 is the first public version. It has been tested on one computer, with an Intel Arc A750 under Windows 11. NVIDIA and AMD cards may work, because the engine uses no vendor-specific extensions, but nobody has tried. On Linux Skald builds and passes its automatic tests, but nobody has run it there with a graphics card. There is no fallback for cards without mesh shaders or ray tracing.
+## Try it and tell us
 
-Source comments and a few names in the file formats are German. File formats and script functions can change in any version. There is no streaming while a scene runs and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
+Reports from other computers help most right now, above all from NVIDIA and AMD cards. Run [`skald doctor --report`](docs/en/graphics-cards.md#a-report-from-somebody-elses-computer) in the folder of a game: it writes one file with your hardware, times and pictures. Open an [issue](https://github.com/vibec-studios/skald/issues) and tell us what went wrong, or what worked. Source comments and a few names in the file formats are German, the [glossary](docs/en/getting-started.md#german-words-you-will-meet) translates them.
 
 ## License
 
 <!-- LICENSE -->
-Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com), the sculptures in its temple from 3D scans of the [Smithsonian](https://www.si.edu/openaccess). Both are in the public domain (CC0). Some sounds and pieces of music in Klamm are under CC BY, among them music by Kevin MacLeod, and its titles use the font Cinzel under the SIL Open Font License. Authors and links are listed in [`games/klamm/lizenzen`](games/klamm/lizenzen). The shaders of FSR 3.1 are a port of AMD's FidelityFX SDK under the [MIT licence](docs/licences/fidelityfx.txt). None of these files except the font and the shaders are part of the repository. The filters for headphones in `crates/skald-sound/data` are computed from the [SADIE II database](https://www.york.ac.uk/sadie-project/database.html) of the University of York (Apache License 2.0). The website uses the font Archivo under the SIL Open Font License.
+Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com), the sculptures in its temple from 3D scans of the [Smithsonian](https://www.si.edu/openaccess). Both are in the public domain (CC0). Some sounds and pieces of music in Klamm are under CC BY, among them music by Kevin MacLeod, and its titles use the font Cinzel under the SIL Open Font License. Authors and links are listed in [`games/klamm/lizenzen`](games/klamm/lizenzen). The shaders of FSR 3.1 are a port of AMD's FidelityFX SDK under the [MIT licence](docs/licences/fidelityfx.txt). None of these files except the font and the shaders are part of the repository. The filters for headphones in `crates/skald-sound/data` are computed from the [SADIE II database](https://www.york.ac.uk/sadie-project/database.html) of the University of York (Apache License 2.0). The website uses the fonts Archivo, Grenze and Source Sans 3 under the SIL Open Font License.
 
 If you make a game with Skald, we would be glad to find “Made with Skald” in its credits. This is a request, not a condition.
 <!-- /LICENSE -->

@@ -1,7 +1,7 @@
 //! Was fest ist: Kästen, Schrägen und die Zellen von Karten aus Rauten und Sechsecken. Was sich nicht
 //! bewegt, liegt in einem Raster, damit auch riesige Karten nichts kosten.
 use glam::Vec2;
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Form {
@@ -123,9 +123,9 @@ impl Solid {
 const CELL: f32 = 4.0;
 #[derive(Clone, Debug, Default)]
 pub struct Solids {
-    /// Fest an ihrem Platz
-    still: Vec<Solid>,
-    cells: HashMap<(i32, i32), Vec<u32>>,
+    /// Fest an ihrem Platz. Kopien teilen es sich
+    still: Arc<Vec<Solid>>,
+    cells: Arc<HashMap<(i32, i32), Vec<u32>>>,
     /// Bewegt sich, jedes Bild neu
     pub live: Vec<Solid>,
 }
@@ -136,12 +136,13 @@ impl Solids {
     pub fn add(&mut self, s: Solid) {
         let (a, b) = (cell(s.min), cell(s.max));
         let i = self.still.len() as u32;
+        let cells = Arc::make_mut(&mut self.cells);
         for y in a.1..=b.1 {
             for x in a.0..=b.0 {
-                self.cells.entry((x, y)).or_default().push(i);
+                cells.entry((x, y)).or_default().push(i);
             }
         }
-        self.still.push(s);
+        Arc::make_mut(&mut self.still).push(s);
     }
     pub fn clear(&mut self) {
         (self.still, self.cells) = Default::default();

@@ -1,5 +1,6 @@
 //! `entity.car`: Pedale, Messwerte, Runden und der Fahrer eines Autos. `world:track()` beschreibt die Strecke.
 mod track;
+mod wheels;
 pub(super) use track::{describe, track, track_at};
 
 use super::{
@@ -131,10 +132,11 @@ impl UserData for CarRef {
             let [l, w, h] = v.make.desc.size;
             V3(Vec3::new(w, h, l))
         });
-        value(f, "inside", |v| v.cabin.inside, |v, x| v.cabin.inside = x);
+        value(f, "inside", |v| v.cabin.inside & 1 == 1, |v, x| v.cabin.sit(0, x));
+        value(f, "wipers", |v| v.cabin.wipers.want, |v, x: Option<f32>| v.cabin.wipers.want = x.map(unit));
         value(f, "lights", |v| v.cabin.lights, |v, x| v.cabin.lights = unit(x));
         info(f, "eyes", |v| V3(v.make.desc.eyes()));
-        f.add_field_method_get("wheels", wheels);
+        f.add_field_method_get("wheels", wheels::wheels);
         f.add_field_method_get("things", |lua, t| {
             let all: Vec<u32> = see(lua, t, |v| v.things().collect())?;
             all.into_iter().map(|id| handle(lua, id)).collect::<R<Vec<_>>>()
@@ -168,6 +170,8 @@ impl UserData for CarRef {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         // Stelle am Auto in der Welt
         m.add_method("point", |lua, t, p: V3| see(lua, t, |v| V3(v.car.origin() + v.car.s.rot * p.0)));
+        // Die Kamera des Bildes `n` sitzt im Auto
+        m.add_method("sit", |lua, t, (n, on): (usize, bool)| change(lua, t, |v| v.cabin.sit(n.max(1) - 1, on)));
         m.add_method("shift", |lua, t, by: i32| {
             change(lua, t, |v| {
                 let to = v.car.s.gear + by;
@@ -240,33 +244,6 @@ fn settle(w: &mut World, id: u32) {
         e.prev = e.xform();
     }
 }
-fn wheels(lua: &Lua, t: &CarRef) -> R<Table> {
-    let all = attempt(lua, |w| {
-        let Some(g) = &w.garage else { return bad("the car no longer exists") };
-        let Some(v) = g.cars.get(&t.0) else { return bad("the car no longer exists") };
-        let name = |o: &skald_drive::car::WheelOut| o.touching.then(|| g.surfaces.name(o.surface).to_string());
-        Ok([0, 1, 2, 3].map(|i| {
-            let (o, s, a) = (v.car.out.wheels[i], v.car.s.wheels[i], v.make.desc.axle(i));
-            let share = (s.travel + a.travel[1]) / (a.travel[0] + a.travel[1]).max(0.01);
-            (o, s, share.clamp(0.0, 1.0), name(&o), v.car.wheel_pose(i, false).0)
-        }))
-    })?;
-    let list = lua.create_table()?;
-    for (o, s, travel, surface, pos) in all {
-        let r = lua.create_table()?;
-        let force = [("load", o.load), ("slip", o.slip), ("slide", o.slide), ("angle", o.angle), ("wet", o.wet)];
-        let heat = [("heat", s.heat.core), ("skin", s.heat.skin), ("wear", s.heat.wear)];
-        for (k, v) in force.into_iter().chain(heat).chain([("travel", travel), ("spin", s.spin), ("kick", o.kick)]) {
-            r.set(k, v)?;
-        }
-        r.set("surface", surface)?;
-        r.set("touching", o.touching)?;
-        r.set("pos", V3(pos))?;
-        list.push(r)?;
-    }
-    Ok(list)
-}
-
 pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     f.add_field_method_get("car", |lua, t| with(lua, |w| w.car(t.0).map(|_| CarRef(t.0))));
 }

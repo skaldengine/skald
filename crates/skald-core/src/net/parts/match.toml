@@ -33,6 +33,9 @@ deaths = "0..999"
 assists = "0..999"
 points = "-999..9999"
 damage = "0..99999"
+# Place in the ranking, 0 = there is none, and what the last match changed
+rating = "0..9999"
+gain = "-999..999"
 
 [message.match_state]
 args = ["text 4000"]

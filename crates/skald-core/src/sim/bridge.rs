@@ -15,6 +15,8 @@ pub(super) struct Bridges {
     pub high: HashMap<u32, Vec<f32>>,
     /// Stücke der Brücken: Modell und Lage
     parts: Vec<(String, Mat4)>,
+    /// Dieselben Stücke als Platten: Mitte der Fahrbahn, Drehung, halbe Breite und Länge
+    plates: Vec<(Vec3, Quat, Vec2)>,
 }
 impl Bridges {
     /// Nach Änderungen an den Straßen neu messen
@@ -26,6 +28,7 @@ impl Bridges {
         self.version = t.roads.version;
         self.high.clear();
         self.parts.clear();
+        self.plates.clear();
         for (i, g) in t.roads.live().filter(|g| t.roads.desc(g.0).bridge) {
             let ground = |p: &[f32; 2]| w.ground(p[0], p[1]);
             let wet = |p: &[f32; 2]| w.water.at(p[0], p[1]).is_some_and(|v| v.y > ground(p));
@@ -56,7 +59,7 @@ impl Bridges {
             let p = c.at(s);
             Vec3::new(p.x, self.at(seg, s, c.step).unwrap_or(0.0), p.y)
         };
-        let mut new = vec![];
+        let (mut new, mut plates) = (vec![], vec![]);
         for i in 0..n {
             let s = over.start + long * i as f32;
             let (a, b) = (spot(s), spot(s + long));
@@ -65,12 +68,19 @@ impl Bridges {
             // Ein wenig länger, damit in Kurven keine Fuge klafft
             let size = Vec3::new(1.0, 1.0, v.length() * 1.02 / d.piece);
             new.push((d.deck.clone(), Mat4::from_scale_rotation_translation(size, q, (a + b) * 0.5)));
+            plates.push(((a + b) * 0.5, q, Vec2::new(d.width, v.length() * 1.02) * 0.5));
             if !d.pier.is_empty() && i > 0 && i % d.span.max(1) == 0 {
                 let q = Quat::from_rotation_y((-v.x).atan2(-v.z));
                 new.push((d.pier.clone(), Mat4::from_rotation_translation(q, a)));
             }
         }
         self.parts.extend(new);
+        self.plates.extend(plates);
+    }
+    /// Quader so dick wie `thick`, Oberkante auf der Fahrbahn: Mitte, Drehung, halbe Kanten
+    pub fn decks(&self, thick: f32) -> Vec<(Vec3, Quat, Vec3)> {
+        let half = thick * 0.5;
+        self.plates.iter().map(|(p, q, s)| (*p - *q * Vec3::Y * half, *q, Vec3::new(s.x, half, s.y))).collect()
     }
     pub fn draw(&self, mesh: &HashMap<String, u32>, out: &mut Vec<Instance>) {
         out.extend(self.parts.iter().filter_map(|(n, m)| Some(Instance::new(*mesh.get(n)?, *m))));

@@ -17,6 +17,7 @@ mod kind;
 mod lens;
 mod lights;
 mod mood;
+mod others;
 mod pair;
 mod panes;
 mod place;
@@ -50,6 +51,7 @@ pub use glide::{Moment, Shown};
 pub use keep::{Base, Kept};
 pub use lens::Held;
 pub use mood::{Moods, merge};
+pub use others::Others;
 pub use pair::{PairHow, Pairs};
 pub use panes::{Layout, MOST, Panes};
 pub(crate) use scape::{Grove, is_plant};
@@ -60,7 +62,7 @@ pub use sight::Sight;
 pub use stance::Stance;
 pub use things::{BOAT, CHAR, CLIMB, HANGS, HELD, LOOSE, NAMED, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
-pub use wreck::{Smash, Wrecks};
+pub use wreck::{Broken, Lie, Smash, Wreck, Wrecks};
 pub use yard::{Blast, Cart, Impacts, Stir, Yard, end_in};
 pub use zone::Zone;
 
@@ -207,6 +209,8 @@ pub struct World {
     materials: BTreeSet<String>,
     /// Die davon, die sich aufkleben lassen
     decal_materials: BTreeSet<String>,
+    /// Klares Glas: Man sieht hindurch
+    clear_materials: BTreeSet<String>,
     /// Bilder für Lampen, die es gibt
     pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
@@ -215,8 +219,8 @@ pub struct World {
     next: u32,
     /// Dinge mit Bauteilen, von denen das Skript noch nichts weiß
     pub unwired: Vec<u32>,
-    /// Was seit dem letzten Abholen entstand. Nur, wenn das Netz es wissen will
-    pub births: Option<Vec<(u32, Box<crate::scene::EntityDesc>)>>,
+    /// Mitspieler an anderen Bildschirmen, und was das Netz wissen will
+    pub others: Others,
     /// Nur in einer Runde, die zurückspulen kann: womit sie begann
     pub base: Option<Box<Base>>,
     /// Ein Server ohne Bild: Niemand sieht hier hin, alles genügt grob
@@ -258,9 +262,6 @@ impl World {
         self.next += 1;
         self.next - 1
     }
-    pub(crate) fn next_id(&self) -> u32 {
-        self.next
-    }
     pub(crate) fn set_next_id(&mut self, n: u32) {
         self.next = n;
     }
@@ -278,18 +279,6 @@ impl World {
     }
     pub fn find(&self, name: &str) -> Option<u32> {
         self.entities.of(NAMED).find(|e| e.name == name).map(|e| e.id)
-    }
-    /// Nummern der Dinge in dieser Entfernung, das nächste zuerst. Ohne `what` Figuren und lose Körper
-    pub fn near(&self, p: Vec3, far: f32, what: Option<&str>) -> Vec<u32> {
-        let moves = |e: &Entity| e.char.is_some() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
-        let meant = |e: &Entity| match what {
-            None => moves(e),
-            Some(t) => e.name == t || e.model == t || e.tags.iter().any(|x| x == t),
-        };
-        let close = self.entities.iter().map(|e| (e.pos.distance_squared(p), e)).filter(|d| d.0 <= far * far);
-        let mut all: Vec<(f32, u32)> = close.filter(|d| meant(d.1)).map(|d| (d.0, d.1.id)).collect();
-        all.sort_by(|a, b| a.0.total_cmp(&b.0));
-        all.into_iter().map(|d| d.1).collect()
     }
     pub fn shake(&mut self, a: f32) {
         self.shake = (self.shake + a).min(1.4);

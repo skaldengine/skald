@@ -72,8 +72,8 @@ pub struct TileMap {
     pub pos: Vec2,
     /// Nur fest, nicht zu sehen
     pub hidden: bool,
-    /// Unterste Reihe zuerst
-    cells: Vec<Cell>,
+    /// Unterste Reihe zuerst. Wer die Karte kopiert, teilt sie sich, bis einer etwas ändert
+    cells: Arc<Vec<Cell>>,
     /// Zählt Änderungen
     pub version: u32,
 }
@@ -85,7 +85,7 @@ impl TileMap {
     pub fn empty(name: &str, set: Arc<TileSet>, [w, h]: [u32; 2], pos: Vec2, grid: Grid, texels: f32) -> Self {
         let half = Vec2::new(set.size[0] as f32, set.size[1] as f32) * 0.5 / texels;
         let lift = Vec2::from(set.offset.map(|o| o as f32 / texels)) + Vec2::Y * (half.y - grid.cell.y * 0.5);
-        let cells = vec![Cell::default(); (w * h) as usize];
+        let cells = Arc::new(vec![Cell::default(); (w * h) as usize]);
         let look = [half, lift];
         Self { name: name.into(), set, w, h, tile: grid.cell.x, grid, look, pos, hidden: false, cells, version: 0 }
     }
@@ -121,7 +121,7 @@ impl TileMap {
                     let have: String = m.set.tiles.iter().filter_map(|t| t.key).collect();
                     bail!("row {}: '{c}' is neither a tile of '{}' ({have}) nor listed in things", i + 1, m.set.name)
                 };
-                m.cells[y * w + x] = Cell { tile: t + 1, turn: 0 };
+                Arc::make_mut(&mut m.cells)[y * w + x] = Cell { tile: t + 1, turn: 0 };
             }
         }
         Ok((m, spots))
@@ -137,7 +137,7 @@ impl TileMap {
         if let Some(i) = self.slot(x, y)
             && self.cells[i] != c
         {
-            self.cells[i] = c;
+            Arc::make_mut(&mut self.cells)[i] = c;
             self.version += 1;
         }
     }
@@ -151,6 +151,15 @@ impl TileMap {
         };
         self.put(x, y, Cell { tile, turn: 0 });
         Ok(())
+    }
+    /// Was seit `first` anders ist: Spalte, Reihe und Name der Kachel, die jetzt dort liegt
+    pub fn since(&self, first: &Self) -> Vec<(i32, i32, Option<&str>)> {
+        if Arc::ptr_eq(&self.cells, &first.cells) || (self.w, self.h) != (first.w, first.h) {
+            return vec![];
+        }
+        let new = self.cells.iter().zip(first.cells.iter()).enumerate().filter(|(_, (a, b))| a != b);
+        let at = |i: usize| (i as i32 % self.w as i32, i as i32 / self.w as i32);
+        new.map(|(i, _)| (at(i).0, at(i).1, self.name_at(at(i).0, at(i).1))).collect()
     }
     pub fn name_at(&self, x: i32, y: i32) -> Option<&str> {
         let t = self.at(x, y).tile;
@@ -214,9 +223,9 @@ impl TileMap {
             if slope || self.shade(a, b) == Shape::None { Cell::default() } else { self.at(a, b) }
         };
         let rows = (-more..h + more).flat_map(|y| (-more..w + more).map(move |x| (x, y)));
-        let cells = rows.map(|(x, y)| at(x, y)).collect();
+        let cells: Vec<Cell> = rows.map(|(x, y)| at(x, y)).collect();
         let pos = self.pos - self.grid.stride() * more as f32;
-        Self { cells, w: (w + more * 2) as u32, h: (h + more * 2) as u32, pos, ..self.clone() }
+        Self { cells: Arc::new(cells), w: (w + more * 2) as u32, h: (h + more * 2) as u32, pos, ..self.clone() }
     }
     /// Kacheln in diesem Ausschnitt: von, bis, ohne das Ende
     pub fn range(&self, min: Vec2, max: Vec2) -> [i32; 4] {
@@ -247,51 +256,4 @@ impl TileMap {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::{Paper, solid::Form, tiles::*};
-    fn map(rows: &str) -> TileMap {
-        let d: SetDesc = toml::from_str(
-            "size = 16\n[tile.rock]\nkey = '#'\nsolid = true\n[tile.up]\nkey = '/'\nsolid = '/'\njoins = ['rock']\n\
-             [tile.thin]\nkey = '-'\nsolid = true\none_way = true\n",
-        )
-        .unwrap();
-        let set = Arc::new(TileSet::build("a", &d, [Some(Paper::new(16, 16)), None, None]).unwrap());
-        TileMap::parse(&MapDesc { rows: rows.into(), ..Default::default() }, set, 16.0).unwrap().0
-    }
-    #[test]
-    fn rows_start_at_the_top() {
-        let m = map("\n#..\n###\n");
-        assert_eq!((m.w, m.h), (3, 2));
-        assert_eq!([m.name_at(0, 1), m.name_at(1, 1), m.name_at(2, 0)], [Some("rock"), None, Some("rock")]);
-        assert_eq!(m.find(Vec2::new(0.5, 1.5)), (0, 1));
-    }
-    #[test]
-    fn neighbours_merge_into_large_boxes() {
-        let s = solids(&map("....\n####\n####\n####"));
-        assert_eq!(s.len(), 1);
-        assert_eq!((s[0].min, s[0].max), (Vec2::ZERO, Vec2::new(4.0, 3.0)));
-        let s = solids(&map("--.\n../\n###"));
-        assert_eq!(s.iter().map(|s| s.one_way).collect::<Vec<_>>(), [false, true, false]);
-        assert_eq!(s[2].form, Form::Slope(0.0, 1.0));
-    }
-    #[test]
-    fn the_outline_has_no_inner_edges() {
-        let e = edges(&map("....\n.##.\n.##.\n...."));
-        assert_eq!(e.len(), 4, "{e:?}");
-        assert!(e.iter().all(|e| (e[1] - e[0]).length() == 2.0));
-        // Eine Schräge neben einem Block: unten, links nichts, schräg, rechts am Block weiter
-        let e = edges(&map("....\n./#.\n...."));
-        let long: f32 = e.iter().map(|e| (e[1] - e[0]).length()).sum();
-        assert!((long - (2.0 + 1.0 + 1.0 + 2f32.sqrt())).abs() < 1e-4, "{e:?}");
-        assert_eq!(triangles(&map("--\n##").shades(0)).len(), 6);
-    }
-    #[test]
-    fn things_stand_on_the_lower_edge() {
-        let set = map("#").set;
-        let things = [("o".to_string(), "coin".to_string())].into();
-        let d = MapDesc { rows: "o.\n##".into(), things, ..Default::default() };
-        let (m, s) = TileMap::parse(&d, set, 16.0).unwrap();
-        assert_eq!((s, m.count()), (vec![('o', Vec2::new(0.5, 1.0))], 2));
-    }
-}
+mod tests;

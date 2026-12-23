@@ -148,7 +148,7 @@ V vs(uint vi: SV_VertexID) {
     float back = roll(s);
     float3 place;
     if (b->shape == 0) place = cube(s);
-    else if (b->shape == 1) place = ball(s);
+    else if (b->shape != 2) place = ball(s); // Auf Dingen entsteht in 2D nichts
     else {
         float w = roll(s) * 2 * PI;
         place = float3(cos(w), sin(w), 0);

@@ -83,7 +83,8 @@ impl World {
                 let (mut vel, mut ground) = (Vec2::ZERO, true);
                 if let [e] = who[..] {
                     vel = (e.pos - e.prev.w_axis.truncate()).truncate() / self.dt.max(1e-4);
-                    ground = e.body2.as_ref().and_then(|b| b.mover.as_ref()).is_none_or(|m| m.ground);
+                    // Wer weder steht noch fällt, zählt wie einer, der steht
+                    ground = e.body2.as_ref().and_then(|b| b.mover.as_ref()).is_none_or(|m| m.ground || m.top_down);
                 }
                 eye.at = eye.follow.step(d, eye.at, to, vel, ground, self.dt);
             }
@@ -92,6 +93,21 @@ impl World {
             eye.at = inside(eye.at, Vec2::from(self.fit(eye.near(), 1.0, out).size) * 0.5, b);
         }
         eye
+    }
+    /// Nahtlos aus einer anderen Szene: Wer jemandem folgt, folgt ihm weiter. Sonst gilt, was in dieser Szene steht.
+    /// Wem die weiteren Bilder folgen, sagt wieder ein Skript, denn hier heißen alle Dinge anders
+    pub(crate) fn take_eye(&mut self, old: &World, shift: Vec2) {
+        let Some(p) = &mut self.flat else { return };
+        if let Some(o) = old.flat.as_ref().filter(|_| p.desc.canvas.follow.is_some()) {
+            let moved = |e: &Eye2| {
+                let mut e = Eye2 { at: e.at + shift, who: vec![], ..e.clone() };
+                e.follow.shift(shift);
+                e
+            };
+            (p.eye, p.others) = (moved(&o.eye), o.others.iter().map(moved).collect());
+        }
+        let eye = p.eye.clone();
+        self.show_eye(0, eye);
     }
     /// Kamera eines Bildes übernehmen, hier und in `cam`
     pub fn show_eye(&mut self, k: usize, eye: Eye2) {

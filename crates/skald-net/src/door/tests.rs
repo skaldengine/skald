@@ -14,6 +14,7 @@ fn rules(players: usize) -> Rules {
         game: 7,
         version: 3,
         players,
+        per_address: 0,
         password: password("elk"),
         tokens: None,
         rate: 1e6,
@@ -160,7 +161,7 @@ fn strangers_get_less_than_they_send_and_cost_no_memory() {
             0 => ask(7, n),
             1 => {
                 let noise = vec![1; 48];
-                greet::knock(&greet::Knock { version: 1, game: 7, nonce: n, cookie: [n as u8; 16], noise })
+                greet::knock(&greet::Knock { version: greet::VERSION, game: 7, nonce: n, cookie: [n as u8; 16], noise })
             }
             _ => (0..d.below(1300)).map(|_| d.next() as u8).collect(),
         };
@@ -179,6 +180,81 @@ fn strangers_get_less_than_they_send_and_cost_no_memory() {
         assert!(got <= p.len(), "{got} for {}", p.len());
     }
     assert!(h.pending.is_empty() && h.at.is_empty());
+}
+/// Viele Pakete unter fremden Adressen halten niemanden draußen
+#[test]
+fn a_flood_does_not_close_the_door() {
+    let mut s = Stage::new(rules(4), vec![wish("Ada")], Quality { delay: 40 * MS, ..Default::default() });
+    let mut n = 0u32;
+    for _ in 0..90 {
+        for _ in 0..200 {
+            n += 1;
+            let noise = vec![1; 48];
+            let p = greet::knock(&greet::Knock { version: greet::VERSION, game: 7, nonce: 1, cookie: [0; 16], noise });
+            let from = SocketAddr::from(((20 << 24 | n).to_be_bytes(), 5));
+            s.host.0.take(&p, from, &mut s.host.1, s.now);
+            // Auch unter seiner eigenen Adresse kommt nichts Falsches zwischen ihn und den Server
+            s.host.0.take(&[0x40; 60], addr(2), &mut s.host.1, s.now);
+        }
+        s.run(1.0 / 60.0);
+    }
+    assert!(matches!(s.guests[0].0.phase, Phase::In(_)), "{:?}", s.guests[0].0.phase);
+}
+#[test]
+fn silent_strangers_make_way_for_others() {
+    let mut s = Stage::new(rules(4), vec![], Quality::default());
+    let key = password("elk");
+    let mut pair = |ip: u32, port: u16| {
+        let from = SocketAddr::from((ip.to_be_bytes(), port));
+        let mut n = crate::secret::begin(&7u64.to_le_bytes(), &key, None).unwrap();
+        let mut b = [0; 256];
+        let len = n.write_message(&[], &mut b).unwrap();
+        let (h, w) = &mut s.host;
+        let mut back = s.air.wire(from);
+        let mut cookie = [0; 16];
+        for t in 0..2 {
+            let noise = b[..len].to_vec();
+            let k = greet::Knock { version: greet::VERSION, game: 7, nonce: port as u64, cookie, noise };
+            h.take(&greet::knock(&k), from, w, s.now);
+            s.now += 200;
+            s.air.advance(s.now);
+            let mut b = [0; 2048];
+            let (n, _) = back.recv(&mut b).unwrap();
+            let mut r = greet::read_head(&b[..n]).unwrap().3;
+            assert_eq!(b[0], if t == 0 { greet::COOKIE } else { greet::ACCEPT });
+            cookie = if t == 0 { r.bytes(16).unwrap().try_into().unwrap() } else { cookie };
+        }
+        s.now += SEC / 10;
+        h.pending.len()
+    };
+    let one: Vec<_> = (0..30).map(|k| pair(1 << 24 | 1, 10 + k)).collect();
+    assert_eq!((one[0], one[29]), (1, 16));
+    let many: Vec<_> = (0..40).map(|k| pair(1 << 24 | (2 + k), 10)).collect();
+    assert!(many.iter().all(|n| *n <= 48), "{many:?}");
+}
+#[test]
+fn banned_and_crowding_addresses_stay_outside() {
+    let r = Rules { per_address: 1, ..rules(4) };
+    let mut s = Stage::new(r, vec![wish("Ada")], Quality { delay: 20 * MS, ..Default::default() });
+    s.run(1.0);
+    let Phase::In(seat) = s.guests[0].0.phase else { panic!() };
+    // Noch einer von derselben Adresse
+    let twin = SocketAddr::new(addr(2).ip(), 77);
+    s.guests.push((Guest::new(wish("Eve"), s.now), s.air.wire(twin)));
+    s.run(1.0);
+    assert!(s.over(1).contains("share your address"));
+    let (h, w) = &mut s.host;
+    h.ban(seat, 5 * SEC, s.now);
+    h.kick(seat, "enough", w, s.now);
+    s.run(0.5);
+    assert_eq!(s.over(0), "enough");
+    s.guests[0].0 = Guest::new(wish("Ada"), s.now);
+    s.run(1.0);
+    assert!(s.over(0).contains("does not let you in"));
+    s.run(4.0);
+    s.guests[0].0 = Guest::new(wish("A\u{202e}d\u{200b}a"), s.now);
+    s.run(1.0);
+    assert_eq!(s.host.0.name(0), Some("Ada"));
 }
 #[test]
 fn games_can_be_found() {

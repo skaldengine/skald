@@ -136,6 +136,9 @@ impl Game {
         self.world.borrow_mut().step();
         {
             part!("zones");
+            if let Some(n) = &net {
+                n.borrow().surround(&mut self.world.borrow_mut());
+            }
             let jump = self.world.borrow().cut;
             self.world.borrow_mut().tend_zones(a, jump)?;
         }
@@ -163,7 +166,7 @@ impl Game {
     fn awake(&self, n: &SharedNet) -> bool {
         let on = n.borrow().awake;
         if !on {
-            self.world.borrow_mut().births = None;
+            self.world.borrow_mut().others.sleep();
         }
         on
     }

@@ -36,5 +36,5 @@ pub use paper::Paper;
 pub use pool::{Pool, PoolDesc};
 pub use relief::Relief;
 pub use sheet::{ENDINGS, Sheet, SheetDesc};
-pub use space::Space;
+pub use space::{KeptSpace, Space};
 pub use sprite::{Blend, SpriteDesc, named};

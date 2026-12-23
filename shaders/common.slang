@@ -53,7 +53,9 @@ struct Instance {
     uint* materials; // eigene Farben statt der Tabelle des Netzes, meist die des Netzes
     float4 origin; // Figuren: Standort und Größe
     uint rt_first; // Figuren: erstes Dreieck des benutzten Raytracing-Netzes. Sonst: so weit hinter seiner ersten Zeile
-    float lod_error; // Figuren: erlaubter Fehler für alle Cluster gemeinsam, passend zu den verformten Ecken
+    // Figuren: erlaubter Fehler für alle Cluster gemeinsam, passend zu den verformten Ecken, am Anfang des Übergangs.
+    // Der am Ende steht bei ihnen in lod_bias
+    float lod_error;
     float2 wet; // siehe material_wet.slang: ganzer Teil Wasser * 255, Bruchteil Regen; Höhe in der Welt
     Face* face; // Figuren mit Gesicht
     Decal* decals; // haften daran, Orte im Modell. Anzahl ab Bit 16 von flags
@@ -61,7 +63,8 @@ struct Instance {
     uint channels; // welche Lichtkanäle es beleuchten
     uint scars; // Schrammen je Seite: material_scars
     uint dirt; // Dreck (Wurzel der Farbe, Menge): material_dirt
-    uint pad[3];
+    float lift; // Figuren: So weit (m) steht ihr Raytracing-Netz höchstens vom gezeichneten ab
+    uint pad[2];
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
@@ -117,6 +120,7 @@ static const uint T_LEAVES = 1; // Ränder von Blättern stehen still
 static const uint T_FOAM = 4; // Wasser ohne Schaum
 static const uint T_SPREAD = 8; // Sonne und Spiegelbild auf Wasser ohne Streuung
 static const uint T_JUMP = 16; // Blätter und Halme wachsen nicht, sie verdoppeln sich auf einmal
+static const uint T_SHINE = 64; // Glanz ohne Rücksicht darauf, wie gekrümmt die Fläche im Bildpunkt ist
 
 struct Frame {
     Instance* instances;
@@ -220,6 +224,15 @@ struct Frame {
     Rubber rubber; // Reifenspuren der Strecke
     uint tests; // zum Messen einzeln abgeschaltet, siehe T_LEAVES
     float lod; // erlaubter Geometriefehler in Bildpunkten, steckt schon in lod_px
+    // Wechsel der Detailstufen, siehe levels.slang
+    float3 level_a; // Ort am Anfang des Übergangs
+    float level_mix; // so viel davon ist um, 1 = nichts wechselt
+    float3 level_b; // Ort am Ende
+    float level_min; // kleinere Gruppen wechseln auf einmal, Bildpunkte
+    float2 level_px; // lod_px an beiden Orten
+    float2 level_time; // Sekunden seit dem Anfang und bis zum Ende
+    uint lifts; // 1 = eine sichtbare Figur hat Instance.lift
+    uint pad_l;
 };
 /// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
 float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }

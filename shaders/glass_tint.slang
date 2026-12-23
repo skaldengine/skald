@@ -2,6 +2,7 @@
 #pragma once
 #include "glass_light.slang"
 #include "glass_types.slang"
+#include "rays.slang"
 #include "view.slang"
 
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -21,8 +22,8 @@ void tint(uint3 id: SV_DispatchThreadID) {
     basis(f->sun_dir, t, b);
     float2 u = blue2(f, id.xy, 0);
     float r = sqrt(u.x) * f->sun_radius, a = 2 * PI * u.y;
-    float3 c = through(f, p + n * (.0025 + dist * .0012), normalize(f->sun_dir + t * r * cos(a) + b * r * sin(a)), 300);
-    c = sqrt(saturate(c));
+    float3 d = normalize(f->sun_dir + t * r * cos(a) + b * r * sin(a));
+    float3 c = sqrt(saturate(through(f, p + n * lift_at(f, dist), d, 300)));
     float2 q = uv + T2[pc.s->motion].Load(int3(px, 0)).xy;
     float len = 0;
     if (f->reset == 0 && all(q > 0) && all(q < 1)) {

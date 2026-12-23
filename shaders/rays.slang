@@ -3,6 +3,10 @@
 #include "cluster.slang"
 #include "common.slang"
 
+/// So weit hebt ein Strahl von der gezeichneten Fläche ab. Je Meter Abstand weicht sie bis zu 1 / lod_px vom Modell ab,
+/// sein Strahlennetz noch einmal ein wenig, siehe allowed() in res/stream/rays.rs. Sonst läge sie im eigenen Schatten
+float lift_at(Frame* f, float dist) { return .0025 + dist * max(.0012, 1 / f->lod_px + .0005); }
+
 /// Trifft der Strahl ein Blatt oder die Luft daneben?
 bool solid_at(Frame* f, uint id, uint prim, float2 bc) {
     Instance* i = f->instances + id;

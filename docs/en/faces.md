@@ -10,7 +10,7 @@ local secs = monk:say("intro_1", { text = "They say the mountain sleeps." })
 
 ## The model
 
-`skald import` keeps the morph targets of a glTF file. The engine controls them by name:
+`skald import` keeps the morph targets of a file. A thing without a skeleton gets one with two bones and a character file, so that its shapes can move as well. The engine controls them by name:
 
 - **ARKit names**, the 52 of Apple's face tracking: `jawOpen`, `mouthSmileLeft`, `browInnerUp` … `mouthSmile_L` is understood as well. Most character tools can export them.
 - **Everything else in the model** keeps its own name and can be used like any other shape. `tongueUp` and `tongueOut` are used for speech if they exist.

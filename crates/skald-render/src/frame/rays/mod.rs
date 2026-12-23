@@ -109,7 +109,9 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
     if !(casts || flags & I_GLASS != 0 && i.dissolve < 1.0) {
         return;
     }
-    let see = See { flags, rt: i.rt, casts, far: l.is_far(i.mesh, &i.xform, scale) };
+    // Die Ecken einer Figur stehen schon in der Welt, ihre Matrix sagt nicht, wo sie ist
+    let at = i.spot(l.eye).map_or(i.xform.w_axis.truncate(), |o| o.0);
+    let see = See { flags, rt: i.rt, casts, far: l.is_far(i.mesh, at, scale) };
     if let Some(s) = i.skinned {
         let f = &figures.1[s as usize];
         let blas = if figures.0[&s].near { f.near.as_ref() } else { f.far.as_ref() };
@@ -123,7 +125,7 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
         // Boden einer Landschaft: ein Netz über den eigenen Ecken, um seinen Fehler abgesenkt wie anderes Gelände
         let mut x = i.xform;
         x.w_axis.y -= m.gpu.rt_error;
-        let far = l.is_far(i.mesh, &x, scale);
+        let far = l.is_far(i.mesh, x.w_axis.truncate(), scale);
         out.own.all.push(TlasInstance::new(bytemuck::cast(rows(&x)), k, 1 | 8 | 32 | 64, b.addr, far));
         return;
     }

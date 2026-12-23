@@ -45,6 +45,10 @@ pub struct Panes {
     pub now: usize,
     /// Wackeln einzelner Bilder, zusätzlich zu dem, das alle trifft
     pub shake: [f32; MOST],
+    /// Server: Hier stehen die Figuren der Spieler, die woanders zusehen
+    pub guests: Vec<Vec3>,
+    /// Dieses Programm schaut nur zu, was in der Welt geschieht, entscheidet ein Server
+    pub follows: bool,
 }
 impl Panes {
     pub fn count(&self) -> usize {
@@ -169,6 +173,12 @@ impl World {
         let more = self.panes.more.iter().map(|m| m.0.pos);
         more.fold(self.cam.pos, |a, b| if b.distance_squared(p) < a.distance_squared(p) { b } else { a })
     }
+    /// Der nächste Zuschauer: eine Kamera oder die Figur von jemandem, der über das Netz mitspielt. Danach richtet sich,
+    /// wer genau überlegen und gehen muss
+    pub(crate) fn onlooker(&self, p: Vec3) -> Vec3 {
+        let near = |a: Vec3, b: &Vec3| if b.distance_squared(p) < a.distance_squared(p) { *b } else { a };
+        self.panes.guests.iter().fold(self.eye_near(p), near)
+    }
     /// Die Ohren der anderen Spieler: Ort und Drehung aus ihrer Sicht in die des ersten
     pub(crate) fn other_ears(&self) -> impl Iterator<Item = (Vec3, Mat3)> + '_ {
         let head = |c: &Camera| {
@@ -183,6 +193,7 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{assets::Assets, scene::SceneDesc};
     #[test]
     fn pictures_fill_the_screen() {
         for l in [Layout::Auto, Layout::Columns, Layout::Rows] {
@@ -193,5 +204,19 @@ mod tests {
             }
         }
         assert_eq!(Layout::Auto.rects(3)[0], [0.0, 0.0, 1.0, 0.5]);
+    }
+    #[test]
+    fn every_eye_is_found_while_another_one_looks() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
+        w.split(3, Layout::Auto, 0.0);
+        for k in 0..3 {
+            w.cam_of(k).unwrap().pos = Vec3::X * k as f32;
+        }
+        let all = |w: &World| [0, 1, 2].map(|k| w.eye_of(k).pos.x);
+        assert_eq!(all(&w), [0.0, 1.0, 2.0]);
+        w.look_through(2);
+        assert_eq!(all(&w), [0.0, 1.0, 2.0]);
+        w.look_through(2);
+        assert_eq!(all(&w), [0.0, 1.0, 2.0]);
     }
 }

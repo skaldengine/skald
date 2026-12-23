@@ -1,0 +1,86 @@
+-- Gerüst der fertigen Figuren: Sinne, Leben und Trupp aus den Angaben, Dienst und Kampf als Möglichkeiten.
+local mind = require("skald/ai/mind")
+local squad = require("skald/ai/squad")
+local parts = require("skald/ai/parts")
+local combat = require("skald/combat")
+local M = {}
+
+-- `more` kommt dazu, gleiche Namen ersetzen, und was in `drop` steht, fällt weg
+function M.change(options, more, drop)
+    for _, x in more or {} do
+        local at
+        for k, y in options do
+            if y.name == x.name then at = k end
+        end
+        if at then options[at] = x else table.insert(options, x) end
+    end
+    -- "close in" darf wie der Baustein auch "close_in" heißen
+    local gone = {}
+    for _, n in drop or {} do
+        gone[(n:gsub("_", " "))] = true
+    end
+    for k = #options, 1, -1 do
+        if gone[options[k].name] then table.remove(options, k) end
+    end
+end
+
+-- o: { team, squad, tactics, hp, poise, senses, search, lose, every, data, home, options, fight, drop, help, clips }
+function M.base(e, o, kind, senses, options)
+    if o.help then table.insert(options, parts.fetch_help({ at = o.help })) end
+    M.change(options, o.options, o.drop)
+    -- Wer sonst nicht kämpft, tut es, wenn er etwas dafür bekommt
+    local fights = false
+    for _, x in options do
+        fights = fights or x.name == "fight"
+    end
+    if o.fight and #o.fight > 0 and not fights then table.insert(options, M.fight({}, o)) end
+    local s = table.clone(senses)
+    for k, v in o.senses or {} do
+        s[k] = v
+    end
+    local me = mind.new(e, {
+        team = o.team,
+        senses = s,
+        options = options,
+        search = o.search,
+        data = o.data,
+        home = o.home or o.post,
+        lose = o.lose,
+        every = o.every,
+    })
+    me.kind, me.route, me.clips = kind, o.route, o.clips
+    if o.hp then
+        -- Wer schon einer war, fängt neu an
+        local old = combat.of(e)
+        if old then table.remove(combat.list, table.find(combat.list, old)) end
+        me.f = combat.fighter(e, { hp = o.hp, poise = o.poise, poise_regen = o.poise_regen, team = o.team })
+    end
+    if o.squad then squad.get(o.squad, o.tactics):add(me) end
+    return me
+end
+
+-- Dienst nach Vorschrift: Runde oder Posten
+function M.duty(o)
+    if o.route then return parts.patrol(o.route, { speed = o.walk, wait = o.wait }) end
+    return parts.post(o.post or o.home, o.yaw)
+end
+
+-- o.fight: weitere Möglichkeiten im Kampf
+function M.fight(options, o)
+    M.change(options, o.fight, o.drop)
+    return {
+        name = "fight",
+        want = function(me)
+            if me.level ~= "combat" or not me.foe then return 0 end
+            return 0.85, string.format("%s %s", me.foe.how, me.foe.who.name)
+        end,
+        enter = function(me) emit("ai:fight", { me = me, who = me.e, foe = me.foe.who }) end,
+        exit = function(me)
+            squad.free(me)
+            me.e:look(nil)
+        end,
+        options = options,
+    }
+end
+
+return M

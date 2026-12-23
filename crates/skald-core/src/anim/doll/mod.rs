@@ -76,7 +76,9 @@ impl Animator {
             }
         }
         let ry = Quat::from_rotation_y(i.yaw.to_radians());
-        self.cloth(&Frame { rig: &rig, i, dt, ground, probe: None, u: rig.unit() * i.scale, ry });
+        let f = Frame { rig: &rig, i, dt, ground, probe: None, u: rig.unit() * i.scale, ry };
+        self.cloth(&f);
+        self.swing(&f);
         self.write_skin(i.scale);
     }
     /// Hüfte in der Haltung dieser Animation zur Zeit 0, in den Achsen der Figur, Meter bei Größe 1

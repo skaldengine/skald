@@ -1,6 +1,8 @@
 //! Der Bewegungszustand einer Figur und der Ablauf eines Bildes: Haltung, Gang, Rumpf, Arme, Beine, Stoff.
+pub(super) use super::frame::{Frame, Ground};
 use super::{
     beast::Beast,
+    breath::Breath,
     clip::{Clip, EventDesc},
     cloth::{Drape, SheetSim},
     far::Far,
@@ -12,6 +14,7 @@ use super::{
     rig::Rig,
     saddle::{Bounce, Ride},
     settle::{FOOT, Settle},
+    side::Side,
     tread::{Probe, Treads},
 };
 use glam::{Mat4, Quat, Vec2, Vec3};
@@ -36,7 +39,6 @@ pub struct Input {
     pub vel: Vec3,
     pub look: Option<Vec3>,
     pub wind: Vec3,
-    /// Wie stark das Gelände die Füße kippt
     pub airborne: bool,
     /// Abstand der linken Hand von der rechten an der Waffe, Meter
     pub second: f32,
@@ -110,6 +112,9 @@ pub struct Animator {
     /// So weit hält der Fels Hände und Füße gerade ab
     pub(super) push: [Vec3; 4],
     pub(super) settle: Settle,
+    /// Finger, Haare und was sonst an der Haltung hängt
+    pub side: Side,
+    pub breath: Breath,
     /// Mitte der Figur im letzten Bild, um sie dreht sich der Leib, und seine Lage
     pub(super) last_pos: Vec3,
     last_turn: Quat,
@@ -124,34 +129,6 @@ pub struct Animator {
     pub falls: Vec<Footfall>,
     pub fired: Vec<EventDesc>,
     pub finished: Option<String>,
-}
-
-/// Höhe und Normale des Bodens an einer Stelle
-pub(super) type Ground<'a> = &'a dyn Fn(f32, f32) -> (f32, Vec3);
-/// Was in einem Bild für alle Körperteile gilt
-pub(super) struct Frame<'a> {
-    pub rig: &'a Rig,
-    pub i: &'a Input,
-    pub dt: f32,
-    pub ground: Ground<'a>,
-    /// Ertastet feste Körper unter den Füßen. Fehlt, wo keine in der Nähe sind
-    pub probe: Option<Probe<'a>>,
-    /// Meter in der Welt je Meter in der Pose
-    pub u: f32,
-    /// Blickrichtung der Figur
-    pub ry: Quat,
-}
-impl Frame<'_> {
-    /// Von Figurachsen in die Welt
-    #[inline]
-    pub fn root(&self, v: Vec3) -> Vec3 {
-        self.i.pos + self.ry * v
-    }
-    /// Knochen `c` in Ruhe, von Knochen `p` aus gesehen
-    #[inline]
-    pub fn off(&self, c: usize, p: usize) -> Vec3 {
-        (self.rig.bind[c] - self.rig.bind[p]) * self.i.scale
-    }
 }
 
 impl Animator {
@@ -193,6 +170,8 @@ impl Animator {
             bent: [None; 4],
             push: [Vec3::ZERO; 4],
             settle: Settle::default(),
+            side: Side::default(),
+            breath: Breath::default(),
             last_pos: Vec3::ZERO,
             last_turn: Quat::IDENTITY,
             beast: Beast::default(),
@@ -217,6 +196,7 @@ impl Animator {
     /// Nach einem Ortswechsel: Füße und Stoff neu ansetzen.
     pub fn reset(&mut self) {
         self.fresh = true;
+        self.still();
     }
     /// Gleich ändert sich die Haltung sprunghaft: Der Körper holt den Sprung weich ein.
     pub fn glide(&mut self) {
@@ -230,7 +210,6 @@ impl Animator {
     pub fn bone_pos(&self, n: &str) -> Option<Vec3> {
         self.rig.bone(n).map(|b| self.global[b].1)
     }
-
     /// Pose berechnen. `ground(x, z)` liefert Höhe und Normale des Bodens, `probe` auch feste Körper darauf.
     pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
         self.falls.clear();
@@ -268,6 +247,10 @@ impl Animator {
         let gait = self.step_gait(&f, mix.full);
         gait.sway(&mut mix.pose, mix.act);
         self.spring(&f, &mut mix.pose);
+        if let Some(h) = self.breathe(&f) {
+            let p = &mut mix.pose;
+            (p.spine, p.chest, p.head) = (h.spine * p.spine, h.chest * p.chest, h.head * p.head);
+        }
         let mut feet = match &leib {
             Some(h) => self.hold_feet(&f, &mix.pose, h),
             None => self.plan_feet(&f, &mix.pose, &gait),

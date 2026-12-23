@@ -1,6 +1,9 @@
--- Geschosse: Pfeile, Speere, Steine. Sie fliegen im Bogen, bleiben stecken und treffen Kämpfer aus skald/combat.
+-- Geschosse: Pfeile, Speere, Steine. Sie fliegen im Bogen, bleiben stecken und treffen Kämpfer aus skald/combat
+-- und Figuren mit dem Bauteil `health`.
 local M = { list = {}, gravity = 9.8 }
 local combat = require("skald/combat")
+local health = require("skald/health")
+local P = require("skald/parts")
 
 -- Richtung, in die man schießen muss, um `to` zu treffen. nil = zu weit
 function M.aim(from, to, speed, arc)
@@ -37,21 +40,47 @@ local function point(s)
     s.e:rotate(math.deg(math.atan2(-d.x, -d.z)), math.deg(math.asin(clamp(d.y, -1, 1))))
 end
 
+-- Wie nah kommt die Strecke a–b an diese Figur? Der Ort, wenn sie getroffen ist
+local function near(s, e, a, b)
+    local p = e.pos
+    local d = b - a
+    local t = clamp(vector.dot(p + v3(0, 1, 0) - a, d) / math.max(vector.dot(d, d), 1e-6), 0, 1)
+    local q = a + d * t
+    if dist(q, p) < (s.wide or 0.42) and q.y > p.y - 0.1 and q.y < p.y + 1.95 then return q end
+    return nil
+end
+-- Wer sein Leben im Bauteil hat. Rückgabe: true, wenn er getroffen wurde
+local function wound(s, a, b, alive)
+    for _, h in alive do
+        local e, by = h.e, s.by
+        if h.dead or not e.alive or by and (e == by.e or h.team ~= "" and h.team == by.team) then continue end
+        local q = near(s, e, a, b)
+        if q then
+            local dir = vector.normalize(s.vel)
+            health.hurt(e, s.act.damage, { by = by and by.e, pos = q, dir = dir, kind = "arrow" })
+            return true
+        end
+    end
+    return false
+end
+
 -- Trifft die Strecke a–b jemanden?
 local function struck(s, a, b)
     for _, f in combat.list do
         if not f:dead() and f.e.alive and f.e.hurtable and not (s.by and (f == s.by or f.team == s.by.team)) then
-            local p = f.e.pos
-            local d = b - a
-            local t = clamp(vector.dot(p + v3(0, 1, 0) - a, d) / math.max(vector.dot(d, d), 1e-6), 0, 1)
-            local q = a + d * t
-            if dist(q, p) < (s.wide or 0.42) and q.y > p.y - 0.1 and q.y < p.y + 1.95 then return f, q end
+            local q = near(s, f.e, a, b)
+            if q then return f, q end
         end
     end
     return nil
 end
 
 function M.update(dt)
+    if #M.list == 0 then return end
+    local alive = {}
+    for _, h in P.all("health") do
+        if h.e.height > 0 and not combat.of(h.e) then table.insert(alive, h) end
+    end
     for k = #M.list, 1, -1 do
         local s = M.list[k]
         s.left -= dt
@@ -78,6 +107,8 @@ function M.update(dt)
                 s.pos = b
                 s.by = f -- vorbei: diesen trifft er nicht noch einmal
             end
+        elseif #alive > 0 and wound(s, a, if wall then wall.pos else b, alive) then
+            s.stuck, s.left = true, 0
         elseif wall then
             s.pos, s.stuck, s.left = wall.pos, true, s.stay
             emit("ai:shot", { pos = wall.pos, normal = wall.normal, entity = wall.entity })

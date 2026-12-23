@@ -1,6 +1,6 @@
 //! Figuren der Spieler bewegen: für jede Eingabe ruft das Skript seine Funktion aus `net.move` auf, dann geht die Figur
 //! ihr Stück.
-use super::{Deed, Net, Role, players::press};
+use super::{Deed, Net, Role, moment::moment, players::press};
 use crate::{
     input::Bits,
     scene::Rng,
@@ -140,7 +140,7 @@ impl Net {
             && f.here.is_some()
         {
             f.own.count += 1;
-            (p.n, p.seen) = (f.own.count, (f.shown * 16.0) as u32);
+            (p.n, p.seen) = (f.own.count, moment(f.shown));
             f.own.open.push_back(p);
             // Ohne Antwort vom Server sammelt sich nichts ohne Ende an
             while f.own.open.len() > 240 {

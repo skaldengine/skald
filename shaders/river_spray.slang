@@ -60,7 +60,8 @@ void strike(Fall a, float u, inout Spray s, inout Birth b, inout uint r) {
     if (fels && s.pos.y > a.base.y + .4) b.dunst = b.dunst && rnd(r) < .4;
 }
 void born_at_fall(inout Spray s, inout Birth b, inout uint r) {
-    Fall a = pc.falls[min(uint(rnd(r) * pc.falls_n), pc.falls_n - 1)];
+    // Aus den Rahmendaten: Dort enden sie, wo bewegtes Wasser jetzt steht
+    Fall a = pc.f->falls[min(uint(rnd(r) * pc.falls_n), pc.falls_n - 1)];
     float d = length(a.base - pc.f->cam);
     float u = (rnd(r) + rnd(r) - 1) * .5;
     if (d < 70 && rnd(r) < saturate(1.2 - d / 80) * (b.dunst ? saturate(a.width / 6) : 1)) strike(a, u, s, b, r);
@@ -126,6 +127,7 @@ void spray_step(uint3 id: SV_DispatchThreadID) {
     float dt = pc.dt;
     uint r = pcg(id.x * 7919 + pcg(pc.turn * 31));
     if (pc.fresh == 1) s.life = 0;
+    s.pos.xz += pc.moved;
     if (s.life > 0) fly(s, dt);
     if (s.life <= 0) {
         s = {};

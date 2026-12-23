@@ -152,6 +152,7 @@ return function(G, M)
     -- Was der Spieler anvisiert, wird zum Zeichen: Gegner oder Stelle
     function G:point(p)
         local s = p.s
+        local cam = s.seat and s.seat.cam or cam
         local from, dir = cam.pos, vector.normalize(cam.target - cam.pos)
         local h = world:shoot({ from = from, dir = dir, range = 120, by = s.e, width = 0.3 })[1]
         if not h then return end
@@ -227,6 +228,12 @@ return function(G, M)
             end
         end
     end)
+    -- Wer vor diesem Bildschirm sitzt: `locals`, der erste davon ist `me`
+    function G:sits(p)
+        if not p.player then return end
+        table.insert(self.locals, p)
+        self.me = self.locals[1]
+    end
     function G:draw()
         require("skald/match/board").draw(self)
     end
