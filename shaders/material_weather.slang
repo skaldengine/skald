@@ -54,7 +54,8 @@ float puddle(inout Work w, VOut v, float open) {
     float fleck = fbm3(float3(v.place.xz * .42, 4), 4);
     float tief = mulde * .75 + (fleck - .5) * .95 + (.5 - w.s.height) * .30 + smoothstep(.96, 1, w.n.y) * .18;
     float voll = tief - (1.02 - a->pool * .72);
-    float k = smoothstep(0, .07, voll) * lerp(.35, 1, open);
+    // Unter einem Dach bleibt der Boden trocken
+    float k = smoothstep(0, .07, voll) * smoothstep(.05, .5, open);
     if (k <= .003) return 0;
     float3 trueb = float3(.060, .052, .040);
     w.s.base = lerp(w.s.base, lerp(w.s.base * .55, trueb, smoothstep(.02, .34, voll)), k);

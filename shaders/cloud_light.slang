@@ -36,8 +36,9 @@ Glow glow_of(Frame* f, float3 d) {
     g.sun = key_at(f, mid);
     if ((a->on & AIR_SKY) != 0) {
         float3 hor = normalize(float3(f->sun_dir.x, .12, f->sun_dir.z) + 1e-4);
-        g.top = sky_air(f, float3(0, 1, 0)) * .7 + sky_air(f, normalize(hor * float3(-1, 1, -1))) * .3;
-        g.low = sky_air(f, hor) * .10 + g.sun * saturate(f->sun_dir.y) * .035;
+        float open = min(f->sky_intensity, 1);
+        g.top = (sky_air(f, float3(0, 1, 0)) * .7 + sky_air(f, normalize(hor * float3(-1, 1, -1))) * .3) * open;
+        g.low = sky_air(f, hor) * .10 * open + g.sun * saturate(f->sun_dir.y) * .035;
     } else {
         g.top = lerp(f->sky_zenith, f->sky_horizon, .4) * f->sky_intensity;
         g.low = g.top * .30 + g.sun * saturate(f->sun_dir.y) * .03;
