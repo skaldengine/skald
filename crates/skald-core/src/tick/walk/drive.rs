@@ -1,7 +1,7 @@
 //! Figuren, deren Weg das Netz bestimmt: die eigene, die für jede Eingabe einzeln ein Stück geht, und fremde, die dorthin
 //! gestellt werden, wo sie beim Server waren. Beide nehmen danach im gewöhnlichen Schritt nur noch ihre Haltung ein.
 use super::{crowd::Others, pose::Job};
-use crate::world::{Entity, World};
+use crate::world::{CHAR, World};
 use glam::{Quat, Vec3};
 
 /// Weg, den das Netz in diesem Bild schon festgelegt hat
@@ -25,8 +25,8 @@ impl World {
             return false;
         }
         let (from, frozen) = (e.pos, c.frozen);
-        let near = |o: &Entity| o.char.is_some() && o.pos.distance_squared(from) < 144.0;
-        let near: Vec<usize> = (0..self.entities.len()).filter(|k| near(&self.entities[*k])).collect();
+        let near = |k: &usize| self.entities[*k].pos.distance_squared(from) < 144.0;
+        let near: Vec<usize> = self.entities.places(CHAR).filter(near).collect();
         let others = Others::new(&self.entities, &near);
         let was = std::mem::replace(&mut self.dt, dt);
         let root = self.clip_time(i, if frozen { 0.0 } else { dt });
