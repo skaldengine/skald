@@ -253,6 +253,7 @@ function S:step(c, dt)
 end
 -- Alle: der Spieler, Testspieler und wer sonst einen Befehl hat
 function M.update(dt)
+    ride.clean()
     for _, s in table.clone(M.list) do
         -- `true`: `skald/match/drive` hat ihn schon bewegt. "far": Das rechnet der Server
         if s.led then
