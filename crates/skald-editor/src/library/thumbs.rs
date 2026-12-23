@@ -83,7 +83,10 @@ impl Thumbs {
         let (to, _) = line.get_or_insert_with(|| {
             let ((to, jobs), (out, from)) = (channel::<Job>(), channel());
             let dir = dir.clone();
-            let work = move || jobs.iter().try_for_each(|j| work(&dir, j).map_or(Ok(()), |a| out.send(a)));
+            let work = move || {
+                // Hört niemand mehr zu, ist Schluss
+                let _ = jobs.iter().all(|j| work(&dir, j).is_none_or(|a| out.send(a).is_ok()));
+            };
             if let Err(e) = std::thread::Builder::new().name("thumbs".into()).spawn(work) {
                 log::warn!("No previews: {e}");
             }

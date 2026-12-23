@@ -21,7 +21,7 @@ const fn edit(
     Action::new(id, title, keys, run).icon(icon).menu("Edit")
 }
 fn some(cx: &Cx) -> bool {
-    !cx.ed.select.is_empty() && !cx.ed.play.on()
+    !cx.ed.select.is_empty()
 }
 
 pub const FILE: &[Action] = &[
@@ -90,7 +90,9 @@ pub const EDIT: &[Action] = &[
         }
     })
     .when(|cx| cx.ed.select.things().iter().any(|t| is(&cx.ed.docs.p, *t, ThingKind::Prefab))),
-    edit("edit.ground", "Set down on the surface below", "End", icons::ARROW_LINE_DOWN, settle).when(some).gap(),
+    edit("edit.ground", "Set down on the surface below", "End", icons::ARROW_LINE_DOWN, settle)
+        .when(|cx| some(cx) && !cx.ed.play.on())
+        .gap(),
     edit("edit.all", "Select all", "Ctrl+A", icons::SELECTION_ALL, |cx| {
         let l = cx.ed.docs.list();
         let all = l.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !cx.ed.select.locked.contains(&i.id));

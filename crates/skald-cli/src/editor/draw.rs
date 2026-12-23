@@ -5,11 +5,14 @@ use anyhow::Result;
 use skald_core::input::Input;
 use skald_editor::{
     paint::{Canvas, Drawing, Top},
-    profile::{Frame, Part},
+    profile::{Frame, Part, WAIT},
 };
 use skald_gpu::Swapchain;
 use skald_render::show;
-use std::time::{Duration, Instant};
+use std::{
+    sync::atomic::Ordering,
+    time::{Duration, Instant},
+};
 
 impl Desk {
     /// Muss das Spiel in diesem Bild neu gezeichnet werden?
@@ -69,7 +72,9 @@ impl Desk {
         }
         // Verlauf und Startseite bekommen ihr Bild, sobald Licht und Kanten ruhig sind
         self.snap.step(ed, s.e.r.picture(), self.busy == 0 && !playing)?;
-        ed.stats.cpu_ms = t.elapsed().as_secs_f32() * 1000.0;
+        // Warten auf Karte und Bildschirm ist keine Arbeit
+        ed.stats.wait_ms = self.gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
+        ed.stats.cpu_ms = (t.elapsed().as_secs_f32() * 1000.0 - ed.stats.wait_ms).max(0.0);
         self.profile();
         self.measure();
         Ok(stale)
@@ -100,7 +105,11 @@ impl Desk {
             return;
         }
         let part = |name: &str, ms: f32| Part { name: name.into(), depth: 0, ms };
-        let cpu = vec![part("interface", ed.stats.ui_ms), part("game and picture", ed.stats.cpu_ms)];
+        let st = &ed.stats;
+        let step = if ed.play.on() { s.spent[0].min(st.cpu_ms) } else { 0.0 };
+        let mut cpu = vec![part("interface", st.ui_ms), part("game", step), part("drawing", st.cpu_ms - step)];
+        cpu.push(part(WAIT, st.wait_ms));
+        cpu.retain(|p| p.ms > 0.0);
         let gpu = s.e.timings().into_iter().map(|(n, ms)| part(&n, ms)).collect();
         ed.profile.push(Frame { ms, cpu, gpu, gpu_ms: s.e.gpu_ms(), ..Default::default() });
     }

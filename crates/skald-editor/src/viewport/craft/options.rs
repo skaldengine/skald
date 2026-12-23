@@ -28,7 +28,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     });
 }
 fn title(ui: &mut Ui, icon: &str, text: &str) {
-    ui.label(theme::strong(&format!("{icon}  {text}")).size(13.5).color(theme::BRIGHT));
+    ui.label(theme::strong(format!("{icon}  {text}")).size(13.5).color(theme::BRIGHT));
     ui.add_space(4.0);
 }
 fn brush_ui(ui: &mut Ui, cx: &mut Cx) {

@@ -124,7 +124,7 @@ const ACTIONS: &[Action] = &[
     })
     .icon(icons::VIDEO_CAMERA)
     .toggle(|cx| cx.ed.sequence.through),
-    act("sequence.key", "Set a camera key from this view", "K", |cx| edit::key_here(cx)).icon(icons::KEY),
+    act("sequence.key", "Set a camera key from this view", "K", edit::key_here).icon(icons::KEY),
     act("sequence.delete", "Delete the chosen part of the cutscene", "Backspace", |cx| edit::delete(cx.ed))
         .icon(icons::TRASH),
     act("sequence.game", "Play the cutscene in the game", "", |cx| {

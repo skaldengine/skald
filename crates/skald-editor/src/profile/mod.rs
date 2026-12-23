@@ -32,6 +32,9 @@ const ACTIONS: &[Action] = &[
     Action::new("profile.mark", "Compare from now on", "", |cx| cx.ed.profile.mark()).icon(icons::BOOKMARK_SIMPLE),
 ];
 
+/// Name des Teils, in dem der Prozessor nur auf Karte und Bildschirm wartet. Er zählt nicht als Arbeit
+pub const WAIT: &str = "waiting for the card";
+
 /// Ein benannter Teil eines Bildes. Was in ihm steckt, folgt direkt mit größerer Tiefe
 #[derive(Clone, Debug, PartialEq)]
 pub struct Part {
@@ -51,7 +54,7 @@ pub struct Frame {
 }
 impl Frame {
     pub fn cpu_ms(&self) -> f32 {
-        self.cpu.iter().filter(|p| p.depth == 0).map(|p| p.ms).sum()
+        self.cpu.iter().filter(|p| p.depth == 0 && p.name != WAIT).map(|p| p.ms).sum()
     }
 }
 /// So viele Bilder bleiben: bei 60 je Sekunde zehn Sekunden
@@ -107,6 +110,9 @@ impl Profile {
 
 /// Gleiche Namen haben immer dieselbe Farbe
 fn ink(name: &str) -> Color32 {
+    if name == WAIT {
+        return theme::WEAK;
+    }
     const ALL: [(u8, u8, u8); 10] = [
         (0x6a, 0x9f, 0xd8),
         (0xd9, 0x8c, 0x5f),
@@ -199,6 +205,7 @@ mod tests {
     }
     #[test]
     fn parts_inside_parts_count_once() {
-        assert_eq!(frame(9.0, &[("step", 0, 3.0), ("script", 1, 2.0), ("draw", 0, 1.0)]).cpu_ms(), 4.0);
+        let parts = [("step", 0, 3.0), ("script", 1, 2.0), ("draw", 0, 1.0), (WAIT, 0, 5.0)];
+        assert_eq!(frame(9.0, &parts).cpu_ms(), 4.0);
     }
 }

@@ -117,7 +117,7 @@ mod tests {
     use super::*;
     #[test]
     fn times_are_short_numbers() {
-        assert_eq!((secs(1.2000001), secs(3.0)), (json!(1.2), json!(3)));
+        assert_eq!((secs(1.200_04), secs(3.0)), (json!(1.2), json!(3)));
     }
     #[test]
     fn a_new_key_keeps_the_list_readable() {

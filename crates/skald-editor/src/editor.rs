@@ -130,6 +130,8 @@ pub struct Stats {
     pub gpu_ms: f32,
     pub cpu_ms: f32,
     pub ui_ms: f32,
+    /// So lange wartet der Prozessor auf Karte und Bildschirm
+    pub wait_ms: f32,
     /// Grafikspeicher in MB: benutzt, vorhanden
     pub memory: [u64; 2],
     pub scopes: Vec<(String, f32)>,

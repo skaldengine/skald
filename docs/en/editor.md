@@ -156,7 +156,7 @@ The panel *Tests* lists the [bots](testing.md) of the game with what each of the
 
 ## Where the time goes
 
-The panel *Profiler* measures while it is visible. The curve shows the last 600 frames, the slowest stand out. Click one to stop there. Below it are the parts of this frame one after another, for the processor and for the graphics card. The table on the right shows the mean and the longest time of every part.
+The panel *Profiler* measures while it is visible. The curve shows the last 600 frames, the slowest stand out. Click one to stop there. Below it are the parts of this frame one after another, for the processor and for the graphics card. *waiting for the card* is no work: the processor has time left. The table on the right shows the mean and the longest time of every part.
 
 *Compare from now on* keeps the present times. Change something, and the table shows what became faster and what became slower.
 
