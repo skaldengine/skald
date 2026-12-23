@@ -82,9 +82,10 @@ impl Editor {
             let first = v.text.lines().next().unwrap_or_default();
             self.toasts.add(Tone::Bad, format!("{what}: {first}"));
         }
+        let file = self.dir().join("tests.json");
         let done = self.bots.done.get_or_insert_default();
         done.insert(name.into(), v);
-        let r = files::write_json(&self.dir().join("tests.json"), done);
+        let r = files::write_json(&file, done);
         if let Err(e) = r {
             log::warn!("{e:#}");
         }
@@ -130,7 +131,8 @@ impl Panel for Panels {
             ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 row(ui, cx, CHECK, "Files and scenes", "Reads every file and runs every scene for three seconds");
-                for b in all.iter().filter(|b| fuzzy::score(&cx.ed.bots.find, &b.name).is_some()) {
+                let find = cx.ed.bots.find.clone();
+                for b in all.iter().filter(|b| fuzzy::score(&find, &b.name).is_some()) {
                     row(ui, cx, &b.name, &b.name, &b.about);
                 }
             });
