@@ -1,0 +1,368 @@
+# Land
+
+> Being built. The interface on this page is what other parts can count on, not everything works yet.
+
+A land is a landscape described by a text file: its shape, its ground, its roads and rivers, what grows on it. It can be 16 × 16 km large and is still 25 cm fine where the camera stands. Nothing is modelled and nothing is baked by hand, a saved file is visible a moment later.
+
+```toml
+# scenes/valley.toml
+land = "valley"                # lands/valley.toml instead of a height map
+```
+
+```toml
+# lands/valley.toml
+size = 4096                    # edge in metres, around the origin
+seed = 7
+base = 40                      # height before the first layer
+
+[[layer]]
+kind = "mountains"
+height = 620
+size = 1900                    # from one ridge to the next
+
+[[layer]]
+kind = "erosion"               # rain carves valleys and carries the soil down
+
+[[layer]]
+kind = "river"
+name = "brook"
+from = [-300, -1900]           # finds its own way downhill
+
+[[spline]]
+name = "road"
+kind = "road"
+width = 6
+rows = """
+-900 1200
+-420  700
+  60  380
+"""
+
+[[ground]]
+name = "meadow"
+material = { set = "grass", size = 2.2 }
+[[ground]]
+name = "rock"
+material = { set = "rock", size = 6 }
+where = { slope = [36, 90] }
+
+[[biome]]
+file = "firs"                  # biomes/firs.toml
+where = { height = [30, 420], slope = [0, 34] }
+```
+
+`skald land describe valley` says what came out of it in words and numbers, `skald land map valley` draws it with contour lines, and `skald land sketch` writes such a file from a sentence. See [Tools](#tools).
+
+## The land file
+
+`lands/<name>.toml`, and next to it a folder `lands/<name>/` with any number of further files, which count as one file with it, exactly as with [scenes](scene-format.md#a-scene-in-several-files). Everything is in metres and degrees, `x` to the east, `z` to the south, `y` up.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `size` | 2048 | Edge of the land, up to 16384. It lies around the origin. Beyond it the first layers go on without erosion up to the horizon. |
+| `seed` | 1 | Another number, another land |
+| `base` | 0 | Height before the first layer |
+| `grid` | automatic | Distance of the points on which erosion, rivers and lakes are computed: `size` / 2048, at least 1. Smaller is finer and slower. |
+| `cell` | 0.25 | Finest distance of two points of the ground, next to the camera |
+| `sea` | – | Water surface at this height, up to the horizon |
+| `horizon` | 12000 | How far the ground is drawn, from the camera |
+| `[[layer]]` | | Shape, one after the other |
+| `[[spline]]` | | Roads, paths, fences, walls, cables |
+| `[[volume]]` | | Caves, arches, overhangs |
+| `[[ground]]` | | What the ground is made of, up to 8 |
+| `[[biome]]` | | What grows and lies there |
+| `[[region]]` | | Named places with weather, sound and mood of their own |
+
+### Layers
+
+Layers are like those of a picture: each changes what the ones before it made, none is ever destroyed, and `off = true` takes one out. The land is computed again from the text whenever it changes.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `kind` | required | See below |
+| `name` | `""` | For the editor, for `skald set` and for other parts of the file |
+| `off` | false | |
+| `strength` | 1 | 0 = none of it, 1 = all, more is possible |
+| `blend` | `"add"` | `"add"`, `"set"`, `"max"`, `"min"` |
+| `where` | everywhere | [Where](#where) it counts |
+| `seed` | – | Its own randomness, otherwise from `seed` of the land and its number |
+
+| `kind` | Makes | Its keys |
+|---|---|---|
+| `hills` | Soft rolling ground | `height` 40, `size` 400, `octaves` 5, `rough` 0.5 |
+| `mountains` | Ridges and valleys | `height` 500, `size` 1800, `octaves` 7, `sharp` 1.0, `warp` 0.35 (how far ridges bend) |
+| `rough` | Bumps and stones, the detail for near | `height` 0.35, `size` 6, `octaves` 4 |
+| `peak` | One mountain | `at`, `radius` 600, `height` 400, `sharp` 1.0 |
+| `plateau` | A flat top or a clearing with an even floor | `at`, `radius` 120 or `area`, `height` (otherwise what is there), `soft` 40 |
+| `valley` | A trough along a line | `rows`, `width` 200, `depth` 60, `soft` 1.0 (0 = canyon, 1 = round) |
+| `terraces` | Steps | `step` 12, `sharp` 0.7 |
+| `cliff` | A step along a line, the ground to its left stays | `rows`, `height` 30, `soft` 4 |
+| `sea_floor` | Lets the edge sink into the sea: an island | `width` 500, `depth` 40 |
+| `image` | Real heights, see [Real heights](#real-heights) | `file`, `height` `[0, 100]`, `at`, `span` |
+| `erosion` | Rain: gullies, valleys, fans of gravel | `amount` 1.0, `rock` 0.4 (how hard), `fine` 1.0 (narrow gullies) |
+| `slump` | Slopes steeper than the angle slide down and pile up | `angle` 38, `amount` 1.0 |
+| `smooth` | | `radius` 12 |
+| `river` | See [Rivers and lakes](#rivers-and-lakes) | |
+| `lake` | See [Rivers and lakes](#rivers-and-lakes) | |
+| `strokes` | What was drawn by hand, see [Strokes](#strokes) | |
+
+`erosion`, `slump`, `smooth`, `river` and `lake` need to know the whole land. They work on the points of `grid`, and all layers before them do too. Layers after the last of them are computed for every point of the ground, down to `cell`. So put `rough`, `strokes` and small forms at the end.
+
+### Where
+
+`where` says where a layer, a ground, a biome, a plant or a region counts. All conditions have to be met, each fades out softly.
+
+| Key | Meaning |
+|---|---|
+| `at`, `radius` | A circle: `at = [x, z]`, `radius = 80` |
+| `area` | A polygon: `[[x, z], …]` |
+| `soft` | Width of its edge in metres, 20 |
+| `height` | `[from, to]` in metres |
+| `slope` | `[from, to]` in degrees |
+| `faces` | `[direction, width]`: slopes that face this compass direction, 0 = north. `[180, 90]` is the sunny side |
+| `moist` | `[from, to]`, 0 = dry ridge, 1 = wet hollow, next to water 1 |
+| `light` | `[from, to]`, 0 = in the shade of the mountains all day, 1 = open sky |
+| `curve` | `[from, to]`, −1 = hollow, 1 = edge or ridge |
+| `near`, `away` | `{ river = 12, road = 4 }`: closer to, or further away than this many metres from a [spline](#splines), a river, a lake (all of a kind, or one by name) or `"water"` |
+| `noise` | `[size, share]`: patches of this size, covering this share of the area |
+| `fade` | How soft `height`, `slope` and the others are, as a share of their range, 0.15 |
+
+### Rivers and lakes
+
+```toml
+[[layer]]
+kind = "river"
+name = "brook"
+from = [-300, -1900]           # spring
+via = [[120, -200]]            # must pass here, may be missing
+to = [900, 2048]               # may be missing: then it runs to the edge, to the sea or into a lake
+width = [3, 14]                # at the spring and at the end
+depth = 1.4
+valley = 40                    # width of the flat ground beside it
+wind = 0.6                     # 0 = straight, 1 = many bends
+```
+
+A river finds its way by itself: downhill where it can, and where a ridge is in its way it cuts through at the cheapest place. Its bed never climbs. A [`[[water]]`](scene-format.md#water-rivers-lakes-waterfalls) of the same name is put into it, steps in the bed become rapids and waterfalls. Water keys go into the table `water = { clear = 3, waves = 0.5 }`.
+
+`kind = "lake"` with `at = [x, z]` fills the hollow at this place up to its lowest edge. `level` sets the height of the surface, or `depth` digs one where there is none, with `radius`. Rivers end in lakes and leave them again.
+
+### Strokes
+
+```toml
+[[layer]]
+kind = "strokes"
+mode = "raise"                 # raise, flatten, smooth, or paint and plants, see below
+rows = """
+120 -40 30  2.5                # x z radius amount
+126 -44 30  2.5
+"""
+```
+
+This is what the brush of the editor writes, and it can be written by hand. `raise` adds metres (negative digs), `flatten` pulls to the height in the fifth column, `smooth` takes away bumps. `mode = "paint"` with `ground = "mud"` puts a ground there, `mode = "plants"` with an `amount` from 0 to 2 multiplies what grows there, `kinds = ["fir"]` only that.
+
+### Real heights
+
+```toml
+[[layer]]
+kind = "image"
+file = "dolomites.png"         # in the folder of the game: lands/dolomites.png
+height = [1200, 2900]          # what black and white mean
+span = 8000                    # edge in metres
+```
+
+PNG with 8 or 16 bits, `.r16` and `.r32` (raw, square), SRTM tiles `.hgt` and ESRI `.asc`. The last two carry their own heights and distances, `height = [0, 1]` then only scales them.
+
+## Splines
+
+A spline is a line through points that shapes the ground, paints it, gets a surface of its own and places things along itself.
+
+```toml
+[[spline]]
+name = "pass"
+kind = "road"
+width = 7
+grade = 8                      # climbs at most 8 %
+camber = 4                     # leans into bends, up to 4 degrees
+paint = "gravel"               # ground of its shoulders
+surface = "asphalt"            # material of its surface
+columns = "x z width bank"
+rows = """
+-900 1200
+-420  700  8
+  60  380  8  6
+"""
+[[spline.place]]
+model = "post"
+every = 25
+side = 4.2                     # to the right of the middle, negative = left
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | required | |
+| `kind` | `"line"` | `road`, `path`, `fence`, `wall`, `cable`, `line`: only a set of defaults for the keys below |
+| `rows`, `columns` | `"x z width bank y"` | Points, one per line. A missing width comes from `width`, a missing `y` from the ground, a missing `bank` from `camber`. |
+| `closed` | false | The end meets the start: a circuit |
+| `width` | 6 / 1.6 / 0 | Of the surface |
+| `shoulder` | 1.5 | Flat ground beside it |
+| `blend` | 12 | Over this distance the ground returns to its own shape |
+| `shape` | road, path: 1 | How much the ground follows the line, 0 = not at all |
+| `grade` | 10 / 25 | Steepest climb in percent. The line cuts through and fills up for it. |
+| `camber` | 0 | Most lean in bends, in degrees. The tighter the bend, the more. |
+| `speed` | 0 | Above 0, `camber` is what a car of this speed in km/h needs there |
+| `crown` | 2 % for roads | The middle is higher than the edges |
+| `lift` | 0 | Height above the ground, for walls and cables |
+| `paint` | `""` | Name of a `[[ground]]` on the shoulders, or all of it if there is no `surface` |
+| `surface` | `""` | Material of a strip that lies on the ground. `u` runs across from 0 to 1, `v` along in metres divided by `tile`. |
+| `tile` | 6 | Length of one repetition of the surface |
+| `kerb` | – | `{ width = 0.8, height = 0.05, material = "kerb", inside = true, outside = false }`, only in bends tighter than `radius = 200` |
+| `profile` | – | Cross section pulled along the line: `[[x, y], …]` with `material`. Walls, rails, ditches, ropes. |
+| `sag` | 0 | A cable hangs through between two points, in metres |
+| `clear` | 1 | Plants keep this distance from its edge |
+| `place` | – | Things along it: `model`, `every`, `side`, `turn`, `pitch` (follow the slope, true), `from`, `to`, `scale`, `collider`, `jitter` |
+
+### Splines in scripts
+
+```lua
+local road = world:spline("pass")
+local s, side = road:nearest(car.pos)      -- metres from the start, metres to the right of the middle
+local p = road:at(s + 30)                  -- p.pos, p.dir, p.right, p.up, p.width, p.bank, p.curve, p.grade
+print(road.length, road.closed)
+```
+
+`p.curve` is 1 / radius of the bend, positive to the right. `side` beyond ± `p.width / 2` is off the road. A search costs under a microsecond. `road:nearest(pos, s)` with the last `s` stays on the same stretch where a road crosses itself.
+
+In Rust the same is `skald_land::Way`: `at(s) -> Spot`, `nearest(p) -> Near`, `points()`, one point per half metre. The crate knows nothing about the engine, so `skald-drive` and others can use it in their tests. `Way::new(&SplineDesc, |x, z| height)` makes one from points alone.
+
+## Ground
+
+Up to eight kinds. The first lies everywhere, each later one covers those before it where its `where` holds.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | required | Also what [`world:ground_kind`](scripting.md) returns, for steps, tyres and sounds |
+| `material` | required | A layer as in [`materials.toml`](scene-format.md#materials): `set`, `size`, `tint`, `rough`, `bump`, `depth` |
+| `where` | everywhere | |
+| `sides` | false | Seen from all sides, for rock on steep faces |
+| `blend` | 0.35 | Share of the edge in which the higher stones of one break through the other |
+| `soft` | 0 | How deep tracks go, in metres: snow 0.25, mud 0.08, sand 0.05 |
+| `heal` | 0 | How fast they close again, in metres per minute. Falling snow does it as well. |
+| `wet` | 0 | Shine of standing water in hollows |
+| `grip` | 1 | For vehicles |
+
+Feet, bodies and wheels press tracks into everything that is `soft`.
+
+## Volumes
+
+The height map has one height per place. A volume adds or takes away rock where that is not enough.
+
+```toml
+[[volume]]
+kind = "cave"
+name = "den"
+rows = """
+40 12 -80  5                   # x y z radius
+52 10 -96  6
+70  8 -110 9
+"""
+rough = 0.6                    # how uneven the walls are
+ground = "rock"
+```
+
+| `kind` | |
+|---|---|
+| `cave` | A tube along the points, open where it leaves the ground |
+| `arch` | Rock along the points |
+| `overhang` | A ledge that sticks out of a slope |
+| `rock` | A lump around each point |
+
+Volumes melt into the ground and into each other over `soft` metres. Their surface uses the same ground at the same place, so there is no seam. Characters walk in and on them.
+
+## Biomes
+
+`biomes/<name>.toml` says what grows and lies on the ground. The rules give the same plants every time, and a change in one place does not move the rest.
+
+```toml
+[[plant]]
+name = "fir"
+models = ["fir0", "fir1", "fir2"]
+spacing = 5.5                  # metres between two of them
+share = 0.7                    # of the places that are possible
+where = { slope = [0, 34], moist = [0.15, 1], away = { road = 3, water = 2 } }
+scale = [0.6, 1.4]
+collide = 0.35
+far = 2500
+
+[[plant]]
+name = "fern"
+models = ["fern0", "fern1"]
+of = "fir"                     # grows around firs
+within = [0.8, 3.5]
+share = 0.5
+far = 90
+
+[[grass]]                      # drawn by the graphics card, never stored
+models = ["grass0", "grass1"]
+per_m2 = 9
+ground = ["meadow"]
+far = 90
+```
+
+| Key of `[[plant]]` | Default | Meaning |
+|---|---|---|
+| `name`, `models` | required | |
+| `spacing` | 4 | |
+| `share` | 1 | |
+| `clump` | 0 | 0 = even, 1 = only in groups |
+| `where` | everywhere | |
+| `ground` | all | Only on these grounds |
+| `of`, `within` | – | Only around plants of this name, at this distance |
+| `shy` | – | `{ fir = 2 }`: keeps this distance from plants of this name |
+| `scale` | `[0.8, 1.2]` | Smaller towards the edge of where it can grow |
+| `sink`, `align`, `tilt` | 0, 0.2, 4 | As in [`[[scatter]]`](scene-format.md#scatter-many-copies) |
+| `collide` | 0 | Radius of its trunk at scale 1 |
+| `mesh` | false | Collides with its triangles, for rocks |
+| `wind`, `rt` | true | |
+| `far` | 200 | Not drawn beyond |
+| `tint` | `[1, 1, 1]` | |
+
+Plants are not entities. Nobody finds them with `world:find`, and a million of them cost a few megabytes. Scripts ask with `world:plants(pos, radius)` and take one away with `world:cut_plant(id)`. A [saved game](saving.md) remembers it.
+
+## Regions
+
+```toml
+[[region]]
+name = "moor"
+where = { area = [[-900, 200], [-200, 260], [-340, 900]], soft = 120 }
+mood = "moor"                  # moods/moor.toml
+weather = { fog = 0.03, rain = 0.4 }
+sound = "moor_wind"
+```
+
+A region blends in with the camera, as [moods](picture.md#moods) do. Entering and leaving is the event `region` with `name` and `here`.
+
+## In scripts
+
+| | |
+|---|---|
+| `world:ground(x, z)` | Height, as everywhere |
+| `world:ground_kind(x, z)` | Name of the ground, `"road"` and the like on the surface of a spline |
+| `world:spline(name)` | See [above](#splines-in-scripts) |
+| `world:region(pos)` | Names of the regions there |
+| `world:plants(pos, radius)` | `{ { id, name, pos, scale }, … }` |
+| `world:cut_plant(id)` | |
+
+## Tools
+
+| | |
+|---|---|
+| `skald land describe [name]` | Heights, slopes, rivers with their falls, lakes, roads with climbs and tightest bends, ground and plants by share, flat places for a village, views, and everything that looks wrong |
+| `skald land map [name]` | Picture with contour lines, water, roads, woods, names and scale: `cache/land/<name>.png`. `--at 200,-400 --size 500` a part of it, `--show slope`, `moist`, `light`, `ground`, `plants` |
+| `skald land at 120 -40` | Everything the engine knows about one place, and why the ground and the plants there are what they are |
+| `skald land section -400,0 600,120` | A cut through the land as a picture and as numbers |
+| `skald land sketch "river from the north, village on the plateau"` | Writes a land file. Every part of the sentence becomes a layer, a spline or a region with a comment, ready to be changed. |
+| `skald land flat 60 40` | Where a place of this size fits, best first |
+
+## What it costs
+
+The ground around the camera is a tree of tiles with 56 × 56 fields each. Far tiles are larger. Before a tile is replaced by finer ones it has already taken their shape, so nothing jumps. Tiles are computed on other threads. The numbers are in [Performance](performance.md#land).
