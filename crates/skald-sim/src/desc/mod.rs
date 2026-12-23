@@ -158,7 +158,7 @@ impl SimDesc {
             ensure!(r.hours > 0.0, "[recipe.{n}]: hours has to be larger than 0");
         }
         for (n, b) in &self.building {
-            self.goods_exist(b.sells.iter().chain(b.cost.goods()), &format!("[building.{n}]"))?;
+            self.goods_exist(b.sells.iter().chain(b.cost.goods()).chain(b.stores.keys()), &format!("[building.{n}]"))?;
             if let Some(r) = b.recipes.iter().find(|r| !self.recipe.contains_key(*r)) {
                 bail!("[building.{n}]: there is no [recipe.{r}]");
             }

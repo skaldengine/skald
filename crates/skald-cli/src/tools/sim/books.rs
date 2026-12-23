@@ -17,5 +17,6 @@ pub fn books(s: &Sim) -> Result<String> {
         .map(|f| &f.name[..])
         .collect();
     ensure!(bad.is_empty(), "the books do not balance: {}\n{}", bad.join(", "), grid(&rows));
-    Ok(format!("\nBooks\n{}Nothing appears or vanishes.\n", grid(&rows)))
+    let flows: Vec<_> = t.books.flows.iter().map(|(n, v)| format!("{n} {}", number(*v as f32))).collect();
+    Ok(format!("\nBooks\n{}Nothing appears or vanishes. Money in and out: {}\n", grid(&rows), flows.join(", ")))
 }

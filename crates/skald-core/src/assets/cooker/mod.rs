@@ -57,7 +57,7 @@ impl Cooker {
     }
     fn done(&self, out: &Path, key: &str) -> Result<()> {
         // Erst daneben schreiben: der Cache kann über Hardlinks mit einem anderen Ordner geteilt sein
-        let (k, tmp) = (out.with_extension("key"), out.with_extension("key.tmp"));
+        let (k, tmp) = (out.with_extension("key"), out.with_extension(format!("{}.key.tmp", std::process::id())));
         std::fs::write(&tmp, key)?;
         Ok(std::fs::rename(tmp, k)?)
     }

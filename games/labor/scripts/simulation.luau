@@ -13,7 +13,7 @@ local MAPS = {
     { "mood", "Mood" }, { "traffic", "Traffic" }, { "work", "Work" }, { "smoke", "Smoke" }, { "zones", "Zones" },
 }
 local INK, GOLD, SOFT = { 0.95, 0.92, 0.85, 1 }, { 0.98, 0.78, 0.42, 1 }, { 0.95, 0.92, 0.85, 0.62 }
-local sails, smoke = {}, {}
+local sails = {}
 local shown, panel, hour = nil, "", 9
 local fixed = nil -- Uhrzeit des Himmels von Hand
 local plain = false -- ohne Bedienung, für Bilder und Filme
@@ -67,7 +67,7 @@ function tick(dt)
     end
     for _, s in sails do
         s.turn = (s.turn + dt * 38) % 360
-        s.e.rot = v3(s.yaw, 0, s.turn)
+        s.e:rotate(s.yaw, 0, s.turn)
     end
     sky(dt)
     view.tick(dt)

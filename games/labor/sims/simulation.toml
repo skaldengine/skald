@@ -66,7 +66,7 @@ makes = { wares = 0.7 }
 # ---------------- Homes
 [building.house]
 size = [8, 9]
-homes = 9
+homes = 14
 burns = 0.35
 lights = true
 looks = [
@@ -80,11 +80,12 @@ chimneys = [
 wants = { smoke = -0.5, noise = -0.3 }
 [building.workshop]
 size = [10, 11]
-homes = 12
+homes = 16
 workers = 10
 recipes = ["wares"]
 sells = ["wares"]
 store = 60
+stores = { wares = 12 }
 burns = 0.4
 lights = true
 looks = ["simulation_gross_0", "simulation_gross_1", "simulation_gross_2", "simulation_gross_3"]
@@ -112,6 +113,7 @@ workers = 8
 recipes = ["beer"]
 sells = ["beer"]
 store = 400
+stores = { beer = 160 }
 burns = 0.3
 lights = true
 looks = ["simulation_brauer"]
@@ -124,6 +126,7 @@ homes = 4
 recipes = ["cloth"]
 sells = ["cloth"]
 store = 60
+stores = { cloth = 12 }
 burns = 0.4
 lights = true
 looks = ["simulation_weber_0", "simulation_weber_1"]
@@ -132,7 +135,8 @@ chimneys = [[1.71, 10.87, 0.84], [2.1, 10.37, 0.84]]
 size = [20, 16]
 workers = 14
 sells = ["bread", "wood", "beer", "cloth", "wares"]
-store = 600
+store = 1400
+stores = { cloth = 60, wares = 120 }
 room = 60
 open = [7, 18]
 tags = ["market"]
@@ -248,7 +252,7 @@ looks = ["simulation_muehle"]
 # ---------------- People
 [people]
 start = 20000
-tax = 0.12
+tax = 0.17
 likes = ["market", "tavern", "church", "well"]
 look = ["mann_a", "mann_b", "mann_c", "frau_a", "frau_b", "frau_c"]
 child = ["kind_a", "kind_b"]
@@ -278,7 +282,7 @@ lasts = 10
 weight = 0.6
 [need.company]
 at = "tavern"
-lasts = 4
+lasts = 3
 hours = 1.5
 price = 1.5
 from = 16

@@ -31,12 +31,18 @@ pub struct Works {
     /// Zellen, auf denen es stehen darf
     pub on: Option<Ask>,
     pub carts: u32,
+    /// Platz je Ware
+    pub store: Vec<f32>,
     /// Hier geht es nach draußen
     pub gate: bool,
 }
 impl Works {
     pub fn is_a(&self, tag: &str) -> bool {
         !tag.is_empty() && (self.name == tag || self.desc.tags.iter().any(|t| t == tag))
+    }
+    /// Ein Betrieb oder Laden, kein reines Wohnhaus
+    pub fn trades(&self) -> bool {
+        self.desc.workers > 0 || !self.sells.is_empty()
     }
     pub fn size(&self) -> glam::Vec2 {
         self.desc.size.into()
@@ -161,6 +167,7 @@ impl Lists {
                 spreads: b.spreads.iter().filter_map(|(l, e)| Some((layer(l)?, e.0, e.1))).collect(),
                 likes: b.wants.iter().filter_map(|(l, w)| Some((layer(l)?, *w))).collect(),
                 on: on.transpose().with_context(|| format!("[building.{n}] on"))?,
+                store: self.goods.iter().map(|g| b.stores.get(g).copied().unwrap_or(b.store)).collect(),
                 gate: false,
                 desc: b.clone(),
                 recipes,

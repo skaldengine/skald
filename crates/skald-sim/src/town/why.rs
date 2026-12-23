@@ -101,7 +101,7 @@ impl Town {
                     ));
                 }
             }
-            if r.makes.iter().any(|(g, _)| t.f(self.list.stock(*g))[h] > w.desc.store * 0.98) {
+            if r.makes.iter().any(|(g, _)| t.f(self.list.stock(*g))[h] > w.store[*g] * 0.98) {
                 v.push("its store is full, nobody fetches the goods".into());
             }
         }

@@ -39,7 +39,7 @@ impl Town {
     fn possible(&self, s: &Stage, h: usize, w: &Works, r: usize) -> f32 {
         let (t, r) = (&s.tables[HOUSES], &self.list.recipes[r]);
         let from = r.from.iter().map(|(g, n)| t.f(self.list.stock(*g))[h] / n.max(1e-6));
-        let room = r.makes.iter().map(|(g, n)| (w.desc.store - t.f(self.list.stock(*g))[h]).max(0.0) / n.max(1e-6));
+        let room = r.makes.iter().map(|(g, n)| (w.store[*g] - t.f(self.list.stock(*g))[h]).max(0.0) / n.max(1e-6));
         from.chain(room).fold(f32::MAX, f32::min)
     }
     fn produce(&mut self, s: &mut Stage, h: usize, w: &Works) {
@@ -84,10 +84,10 @@ impl Town {
         for g in w.buys.iter().copied() {
             let t = &s.tables[HOUSES];
             let have = t.f(self.list.stock(g))[h] + t.f(self.list.coming(g))[h];
-            let want = w.desc.store * 0.8 - have;
+            let want = w.store[g] * 0.8 - have;
             let load = self.holds();
             // Erst wenn es sich lohnt, dafür einen Karren zu schicken
-            if want < (w.desc.store * 0.3).min(load * 0.5) {
+            if want < (w.store[g] * 0.3).min(load * 0.5) {
                 continue;
             }
             // Für alle Zutaten soll Geld bleiben
@@ -125,7 +125,8 @@ impl Town {
         if d.public {
             self.books.money -= d.upkeep as f64;
             self.books.flow("upkeep", -d.upkeep);
-            s.tables[HOUSES].u_mut(WANTS)[h] = if self.books.money > 0.0 { d.workers } else { d.workers / 2 };
+            s.tables[HOUSES].u_mut(WANTS)[h] =
+                if self.books.money > self.books.reserve as f64 { d.workers } else { d.workers.div_ceil(2) };
             return;
         }
         let wages = self.books.wage * d.workers as f32;
@@ -135,7 +136,7 @@ impl Town {
         self.books.money += rent as f64;
         let cash = t.f(CASH)[h];
         // Was nicht für Löhne und Zutaten gebraucht wird, bekommen die, die hier arbeiten
-        let store: f32 = w.buys.iter().map(|g| self.books.prices[*g] * d.store * 0.8).sum();
+        let store: f32 = w.buys.iter().map(|g| self.books.prices[*g] * w.store[*g] * 0.8).sum();
         let keep = wages * 6.0 + store + d.upkeep * 3.0;
         let staff = self.staff[h].clone();
         if cash > keep && !staff.is_empty() {
@@ -148,7 +149,7 @@ impl Town {
         }
         // Volle Lager: weniger Leute. Kein Geld: nur noch die nötigsten
         let t = &s.tables[HOUSES];
-        let full = !w.makes.is_empty() && w.makes.iter().all(|g| t.f(self.list.stock(*g))[h] > d.store * 0.93);
+        let full = !w.makes.is_empty() && w.makes.iter().all(|g| t.f(self.list.stock(*g))[h] > w.store[*g] * 0.93);
         let poor = cash < wages * 0.5;
         let share = if poor {
             0.34
@@ -191,7 +192,7 @@ impl Town {
         if w.desc.public || w.desc.workers == 0 && w.sells.is_empty() {
             return 0.0;
         }
-        let store: f32 = w.buys.iter().map(|g| self.books.prices[*g] * w.desc.store).sum();
+        let store: f32 = w.buys.iter().map(|g| self.books.prices[*g] * w.store[*g]).sum();
         self.books.wage * w.desc.workers as f32 * 6.0 + store
     }
     /// Lage: wie gern man hier wäre

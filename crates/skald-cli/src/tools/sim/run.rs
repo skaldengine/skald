@@ -1,6 +1,6 @@
 //! `skald sim run`: einmal laufen lassen und zeigen, wie es ging.
 use super::{Time, World, books, table, write};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Args;
 use serde::Deserialize;
 use serde_json::{Map, json};
@@ -38,6 +38,9 @@ pub struct Opts {
     /// Keep the state at the end in this file
     #[arg(long)]
     save: Option<PathBuf>,
+    /// Write the streets, buildings and zones at the end as [[start.…]] tables
+    #[arg(long)]
+    plan: Option<PathBuf>,
 }
 pub fn run(root: &Path, game: &str, o: &Opts) -> Result<String> {
     let r = o.world.open(root, game)?;
@@ -61,6 +64,10 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<String> {
     if let Some(p) = &o.save {
         write(p, &s.save()?)?;
     }
+    if let Some(p) = &o.plan {
+        let t = s.town.as_ref().context("this simulation has no town")?;
+        write(p, t.plan(&s.stage).as_bytes())?;
+    }
     let tipped = tip(&s);
     if o.json {
         let all: Map<_, _> = cols.iter().map(|c| (c.clone(), json!(s.series.get(c)))).collect();
@@ -82,6 +89,10 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<String> {
     if !seen.is_empty() {
         let all: Vec<_> = seen.iter().map(|((k, n), c)| format!("{k} {n} {c}")).collect();
         let _ = writeln!(out, "Events: {}", all.join(", "));
+    }
+    if let Some(t) = &s.town {
+        let all: Vec<_> = t.kinds(&s.stage).iter().map(|(n, k)| format!("{n} {k}")).collect();
+        let _ = writeln!(out, "Buildings: {}", all.join(", "));
     }
     if let Some(t) = tipped {
         let _ = writeln!(out, "{}", words(&t));

@@ -61,7 +61,8 @@ impl World {
         let saved = self.store.get("_sim").and_then(|s| s.get(&self.scene_name)?.as_str()).map(bytes).transpose()?;
         // Läuft jetzt weiter, der alte Stand wäre nur Ballast
         self.forget_sim();
-        let (Some(b), Some(mut l)) = (saved, self.sim.take()) else { return Ok(()) };
+        let Some(b) = saved else { return Ok(()) };
+        let Some(mut l) = self.sim.take() else { return Ok(()) };
         l.sim = Sim::load(l.sim.desc.clone(), &soil(self), &b)?;
         l.bridges = Default::default();
         l.paint = super::paint::Paint::new(&l.sim);

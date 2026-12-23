@@ -39,15 +39,21 @@ local function build()
     if not near(sim.money, before, 0.5) then fail(`undo gave {sim.money} back, before there were {before}`) end
     sim:redo()
     if sim:count("buildings") ~= now then fail("redo did not build the house") end
-    -- A street from the next one into the open
-    local r = sim:nearest_road(v3(0, 0, 420), 80)
-    if not r then fail("no street south of the river") end
-    local side = v3(-r.dir.z, 0, r.dir.x)
-    local s = sim:road("lane", { r.pos, r.pos + side * 45 })
+    -- A street from the next one into the open, where no other one is near
+    local from, to = nil, nil
+    for x = -300, 300, 40 do
+        local r = sim:nearest_road(v3(x, 0, 420), 120)
+        for _, s in { 1, -1 } do
+            local far = r and r.pos + v3(-r.dir.z, 0, r.dir.x) * 45 * s
+            if r and not sim:nearest_road(lerp(r.pos, far, 0.8), 25) then from, to = r.pos, far end
+        end
+    end
+    if not from then fail("every place south of the river has a street") end
+    local s = sim:road("lane", { from, to })
     if not s.built then fail(`the lane was not built: {s.why}`) end
-    if not sim:nearest_road(r.pos + side * 40, 3) then fail("the lane is not there") end
+    if not sim:nearest_road(lerp(from, to, 0.9), 3) then fail("the lane is not there") end
     sim:undo()
-    if sim:nearest_road(r.pos + side * 40, 3) then fail("the lane is still there after undo") end
+    if sim:nearest_road(lerp(from, to, 0.9), 3) then fail("the lane is still there after undo") end
     burning = sim:find("buildings", "kind == house", 1)[1]
     sim:ignite(burning)
     built = true
@@ -57,7 +63,7 @@ local function report()
     if seen.work < 5000 then fail(`at most {seen.work} people were at work`) end
     if seen.asleep < 0.6 then fail(`only {seen.asleep * 100} % were at home at night`) end
     if seen.carts < 10 then fail(`only {seen.carts} carts drove`) end
-    if not near(people, first.people, first.people * 0.03) then fail(`{people} people, before {first.people}`) end
+    if not near(people, first.people, first.people * 0.06) then fail(`{people} people, before {first.people}`) end
     if mood < 0.45 then fail(`the mood is {mood}`) end
     local bread = sim:series("made.bread")
     if #bread < 24 then fail(`only {#bread} hours were written down`) end

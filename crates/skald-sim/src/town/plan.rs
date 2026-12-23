@@ -4,6 +4,13 @@ use crate::roads::Curve;
 use std::fmt::Write;
 
 impl Town {
+    /// Wie viele Häuser jeder Art stehen
+    pub fn kinds(&self, s: &Stage) -> Vec<(String, usize)> {
+        let h = &s.tables[HOUSES];
+        let mut n = vec![0; self.list.works.len()];
+        h.each().for_each(|r| n[h.u(KIND)[r] as usize] += 1);
+        self.list.works.iter().map(|w| w.name.clone()).zip(n).filter(|k| k.1 > 0).collect()
+    }
     pub fn plan(&self, s: &Stage) -> String {
         let mut t = String::from("# Written by skald sim plan\n");
         for (_, r) in self.roads.live() {

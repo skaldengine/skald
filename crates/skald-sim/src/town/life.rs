@@ -99,8 +99,24 @@ impl Town {
     /// Wer nichts verdient, bekommt ein wenig von der Stadt
     fn support(&mut self, s: &mut Stage, r: usize, age: f32) {
         let t = &s.tables[PEOPLE];
-        let help = self.people.help * self.books.wage;
-        if age >= 16.0 && t.u(JOB)[r] == 0 && t.f(MONEY)[r] < help * 6.0 && self.books.money > help as f64 * 20.0 {
+        // Genug fürs Nötigste, auch wenn es gerade teuer ist
+        let bread: f32 = self
+            .list
+            .needs
+            .iter()
+            .filter(|n| n.desc.deadly > 0.0 && !n.goods.is_empty())
+            .map(|n| {
+                let cheap = n.goods.iter().map(|g| self.books.prices[*g]).fold(f32::MAX, f32::min);
+                cheap * n.desc.amount * 1.3
+            })
+            .sum();
+        if age < 16.0 || t.u(JOB)[r] != 0 || self.people.help <= 0.0 {
+            return;
+        }
+        // Ist die Kasse knapp, gibt es nur das Nötigste, und nur für die, die nichts mehr haben
+        let rich = self.books.money > self.books.reserve as f64;
+        let (help, days) = if rich { ((self.people.help * self.books.wage).max(bread), 6.0) } else { (bread, 2.0) };
+        if t.f(MONEY)[r] < help * days && self.books.money > help as f64 {
             self.books.money -= help as f64;
             s.tables[PEOPLE].f_mut(MONEY)[r] += help;
         }

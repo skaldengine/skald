@@ -26,7 +26,7 @@ impl Town {
                     && self.books.prices[g] >= self.list.sells_out[g] * 0.95;
             }
             // Nach draußen geht nur, was hier übrig ist
-            left(o) > if gate { self.works(s, o).desc.store * 0.35 } else { (n * 0.3).max(0.5) }
+            left(o) > if gate { self.works(s, o).store[g] * 0.35 } else { (n * 0.3).max(0.5) }
         };
         let Some(from) = self.closest(s, h, &self.makers[g], has) else { return false };
         let free = |o: usize| self.carts[o].iter().copied().find(|c| s.tables[CARTS].u(TASK)[*c as usize] == IDLE);

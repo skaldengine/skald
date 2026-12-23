@@ -59,11 +59,11 @@ impl Plan {
         d.max(Vec2::ZERO).length() + d.max_element().min(0.0)
     }
     pub fn hits(&self, o: &Self) -> bool {
-        // Ein paar Zentimeter dürfen sie sich teilen: Häuser stehen Wand an Wand
+        // Ein Stück dürfen sie sich teilen: Häuser stehen Wand an Wand, in einer Kurve rücken sie hinten zusammen
         let d = o.at - self.at;
         [self.right, self.up(), o.right, o.up()].iter().all(|a| {
             let wide = |p: &Self| p.half.x * p.right.dot(*a).abs() + p.half.y * p.up().dot(*a).abs();
-            d.dot(*a).abs() < wide(self) + wide(o) - 0.12
+            d.dot(*a).abs() < wide(self) + wide(o) - 0.45
         })
     }
 }

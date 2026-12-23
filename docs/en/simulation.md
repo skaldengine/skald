@@ -235,7 +235,7 @@ People are the kind `people`: rows with `age` (years), `home`, `job`, `place` (t
 | `arrive`, `leave` | 0.02, 0.02 | Share per day that moves in while homes and work are free, and that leaves when unhappy |
 | `wage` | 12 | Money per working day, changed by supply and demand of labour |
 | `tax` | 0.1 | Share of wages and profits that goes to the town. It pays [public](#buildingname) buildings and `help` |
-| `help` | 0.35 | Share of the wage that people without one get from the town |
+| `help` | 0.35 | Share of the wage that people without one get from the town. Above 0 it is never less than the food for a day costs. With less than three days of public wages left, only the food is paid, and only to those who have nothing |
 | `purse` | 60 | Money everybody brings along |
 | `likes` | `[]` | Tags of buildings that attract people in their free time |
 | `fields` | | Like in `[kind]` |
@@ -291,12 +291,13 @@ People leave early enough to be there in time. Whoever has no plan for an hour s
 | `recipes` | `[]` | The most profitable one whose ingredients are there is made |
 | `sells` | `[]` | Goods for people. The building orders them. |
 | `store` | 40 | Units per good |
+| `stores` | `{}` | Another number for single goods, for example `{ cloth = 20 }`. What lies in full stores for weeks gets cheap |
 | `room` | 20 | Visitors at the same time |
 | `tags` | `[]` | For `at`, for rules and for scripts |
 | `open` | `[0, 24]` | |
 | `cost` | `{}` | `money` and goods. Goods are taken from stores in the town. |
 | `upkeep` | 0 | Money per day |
-| `public` | false | The town pays wages and upkeep: schools, watches |
+| `public` | false | The town pays wages and upkeep: schools, watches. With less than three days of such wages left it fills only half of the places, so that `help` can still be paid |
 | `carts` | | Carriers that belong to it. Default: 1 if it has workers or sells goods, otherwise none |
 | `uses`, `gives` | `{}` | [Supply networks](#supply-networks): `{ water = 2 }` |
 | `spreads` | `{}` | Adds to layers around it: `{ smoke = 0.3 }` per second, or `{ noise = [0.5, 40] }` with a radius |
@@ -313,7 +314,7 @@ People leave early enough to be there in time. Whoever has no plan for an hour s
 
 ### Goods, prices, carts
 
-Every workshop keeps `cash`, buys what it needs, pays wages and sells what it makes. A price rises where more is wanted than there is, and falls where stores are full. Workshops that cannot pay let people go, and people change to work that pays better. Money is neither created nor lost, except through [`[trade]`](#trade) and your script. `skald sim run --books` checks that.
+Every workshop keeps `cash`, buys what it needs, pays wages and sells what it makes. A price rises while the stores hold less than two days of what is wanted (or less than half of what fits in), falls while they hold more, and is drawn back slowly to the `price` of the good. Workshops that cannot pay let people go, and people change to work that pays better. Money is neither created nor lost, except through [`[trade]`](#trade) and your script. `skald sim run --books` checks that.
 
 If a stock runs low, a building orders from the seller with the lowest price including the way. A cart drives there on the streets, loads, drives back. Carts queue: a street takes only so many, and a jam reaches back into the streets before it.
 
@@ -547,7 +548,7 @@ Without a name they take the simulation of the start scene, or the only one. `--
 
 | | |
 |---|---|
-| `skald sim run [NAME] --years 10` | Run without graphics and print a table. `--show people,price.*` picks the columns, `--rows 40`, `--csv FILE`, `--json`, `--books` checks money and goods, `--save FILE` |
+| `skald sim run [NAME] --years 10` | Run without graphics and print a table. `--show people,price.*` picks the columns, `--rows 40`, `--csv FILE`, `--json`, `--books` checks money and goods, `--save FILE`, `--plan FILE` writes the town at the end as `[[start.…]]` tables |
 | `skald sim balance [NAME] --try KEY=a,b,c` | Runs every combination on all cores and says for each when the economy tips over and what went first. `--seeds 3`, `--goal "people > 500"`, `--show`, `--json` |
 | `skald sim bench [NAME] --people 100000` | Time per step and system |
 | `skald sim rules [NAME]` | Every rule with what it costs and how many rows it touched |

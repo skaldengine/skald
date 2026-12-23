@@ -49,8 +49,8 @@ impl Town {
                 s.tables[HOUSES].f_mut(self.list.stock(g))[h] += n;
                 self.books.made[g] += n as f64;
             };
-            w.buys.iter().for_each(|g| give(*g, w.desc.store * 0.6));
-            w.makes.iter().for_each(|g| give(*g, w.desc.store * 0.5));
+            w.buys.iter().for_each(|g| give(*g, w.store[*g] * 0.6));
+            w.makes.iter().for_each(|g| give(*g, w.store[*g] * 0.5));
             if w.desc.homes > 0 {
                 for n in self.list.needs.iter().filter(|n| !n.goods.is_empty()) {
                     give(n.goods[0], n.desc.amount * w.desc.homes as f32 * 2.0);

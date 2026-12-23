@@ -12,6 +12,9 @@ pub struct Books {
     pub money: f64,
     pub prices: Vec<f32>,
     pub wage: f32,
+    /// Was die Stadt zurücklegt, ehe sie alle Stellen besetzt: drei Tageslöhne für jede. Davon lebt, wer keine hat
+    #[serde(default)]
+    pub reserve: f32,
     /// Verbrauch je Tag, gleitend
     pub daily: Vec<f32>,
     /// Lager aller Betriebe und Läden
@@ -97,20 +100,27 @@ impl Town {
     /// Jede Stunde: Preise folgen Vorrat und Verbrauch, Löhne den offenen Stellen
     pub(super) fn prices(&mut self, s: &Stage) {
         let t = &s.tables[HOUSES];
-        let shop: Vec<usize> = t.each().filter(|h| self.works(s, *h).desc.homes == 0).collect();
+        let shop: Vec<usize> = t.each().filter(|h| self.works(s, *h).trades()).collect();
+        // Mehr als die Hälfte der Regale steht nie voll, wenn sie klein sind: Auch das ist ein gewöhnlicher Vorrat
+        let mut room = vec![0.0f32; self.list.goods.len()];
+        for h in &shop {
+            let w = self.works(s, *h);
+            w.makes.iter().chain(&w.buys).for_each(|g| room[*g] += w.store[*g]);
+        }
         let b = &mut self.books;
         for g in 0..self.list.goods.len() {
             let col = t.f(self.list.stock(g));
             b.stock[g] = shop.iter().map(|h| col[*h]).sum();
             let per_day = std::mem::take(&mut b.wished[g]) * 24.0;
             b.daily[g] += (per_day - b.daily[g]) * 0.04;
-            let days = b.stock[g] / b.daily[g].max(0.01);
-            // Knapp: bis zu einem Drittel am Tag teurer. Der übliche Preis zieht ein wenig zurück
-            let short = ((COVER - days) / COVER).clamp(-1.0, 1.0);
+            let usual = (b.daily[g] * COVER).min(room[g] * 0.5).max(0.01);
+            // Knapp: bis zu einem Drittel am Tag teurer. Der übliche Preis zieht zurück, sonst liefe er bis ans Ende
+            let short = ((usual - b.stock[g]) / usual).clamp(-1.0, 1.0);
             let base = self.list.base[g];
-            let back = (base / b.prices[g]).ln() * 0.004;
+            let back = (base / b.prices[g]).ln() * 0.012;
             b.prices[g] = (b.prices[g] * (short * 0.012 + back).exp()).clamp(base * 0.2, base * 5.0);
         }
+        let posts: u32 = shop.iter().map(|h| &self.works(s, *h).desc).filter(|d| d.public).map(|d| d.workers).sum();
         let t = &s.tables[PEOPLE];
         let (mut idle, mut all, mut mood) = (0, 0, 0.0f64);
         for r in t.each() {
@@ -121,11 +131,14 @@ impl Town {
             }
         }
         let b = &mut self.books;
+        b.reserve = posts as f32 * b.wage * 3.0;
         b.idle = idle;
         b.mood = if t.count() > 0 { (mood / t.count() as f64) as f32 } else { 0.7 };
-        let short = ((b.open as f32 - idle as f32) / (all as f32 * 0.05).max(3.0)).clamp(-1.0, 1.0);
+        // Ein paar suchen immer gerade etwas Neues
+        let all = all as f32;
+        let short = ((b.open as f32 - idle as f32 + all * 0.05) / (all * 0.1).max(3.0)).clamp(-1.0, 1.0);
         let base = self.people.wage;
-        let back = (base / b.wage.max(0.01)).ln() * 0.002;
+        let back = (base / b.wage.max(0.01)).ln() * 0.005;
         b.wage =
             if b.wage == 0.0 { base } else { (b.wage * (short * 0.003 + back).exp()).clamp(base * 0.4, base * 2.5) };
         if self.now.tick / self.now.per_hour % 24 == 0 {

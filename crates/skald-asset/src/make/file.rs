@@ -8,7 +8,7 @@ pub(super) fn put(path: &Path, b: &[u8]) -> Result<()> {
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d)?;
     }
-    let tmp = path.with_extension("tmp");
+    let tmp = crate::packed::beside(path);
     std::fs::write(&tmp, b).with_context(|| format!("could not write {}", path.display()))?;
     std::fs::rename(&tmp, path).with_context(|| format!("could not write {}", path.display()))
 }

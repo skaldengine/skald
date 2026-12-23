@@ -2,7 +2,7 @@
 use super::*;
 
 /// Stunden, die ein Betrieb am Tag arbeitet
-const HOURS: f32 = 9.0;
+const HOURS: f32 = 8.0;
 
 impl Town {
     /// Wie viele Häuser jeder Art noch nützlich wären, wenn hier so viele Menschen leben
@@ -44,7 +44,7 @@ impl Town {
         let have: Vec<f32> =
             (0..need.len()).map(|g| l.works.iter().zip(&count).map(|(w, n)| makes(w, g) * n).sum()).collect();
         let sold: Vec<f32> = (0..need.len())
-            .map(|g| l.works.iter().zip(&count).filter(|w| w.0.sells.contains(&g)).map(|w| w.0.desc.store * w.1).sum())
+            .map(|g| l.works.iter().zip(&count).filter(|w| w.0.sells.contains(&g)).map(|w| w.0.store[g] * w.1).sum())
             .collect();
         let beds: f32 = l.works.iter().zip(&count).map(|(w, n)| w.desc.homes as f32 * n).sum();
         let missing = |w: &Works| -> f32 {
@@ -53,9 +53,10 @@ impl Town {
                 m = m.max((need[*g] * 1.15 - have[*g]) / makes(w, *g).max(1e-6));
             }
             for g in w.sells.iter().filter(|g| !w.makes.contains(g)) {
-                m = m.max((eaten[*g] * 1.6 - sold[*g]) / w.desc.store.max(1.0));
+                m = m.max((eaten[*g] * 1.6 - sold[*g]) / w.store[*g].max(1.0));
             }
-            m.max(self.service(w, &count, people)).max(if w.desc.homes > 0 {
+            // Betten sind nur für Wohnhäuser ein Grund: Niemand baut eine Backstube, um dort zu schlafen
+            m.max(self.service(w, &count, people)).max(if w.desc.homes > 0 && w.desc.workers == 0 {
                 (people - beds) / w.desc.homes as f32
             } else {
                 0.0
@@ -99,9 +100,26 @@ impl Town {
         let people = s.tables[PEOPLE].count() as f32;
         // Ein paar Betten mehr, als gerade gebraucht werden, solange es den Leuten hier gefällt
         let room = if self.books.mood > 0.45 { (people * 0.03).max(6.0) } else { 0.0 };
-        let miss = self.shortage(s, people + room);
+        let mut miss = self.shortage(s, people + room);
+        self.employ(&mut miss, people);
         for _ in 0..1 + (people / 3000.0) as usize {
             self.sprout(s, &miss);
+        }
+    }
+    /// Viele ohne Arbeit: Jemand macht etwas auf, das seine Löhne einbringt
+    fn employ(&self, miss: &mut [f32], people: f32) {
+        let spare = self.books.idle as f32 - self.books.open as f32 - people * 0.04;
+        if spare <= 0.0 {
+            return;
+        }
+        let gain = |w: &Works| {
+            let best = w.recipes.iter().map(|r| self.margin(*r) / self.list.recipes[*r].hours).fold(0.0, f32::max);
+            best * HOURS / w.desc.workers.max(1) as f32
+        };
+        let all = self.list.works.iter().enumerate().filter(|w| w.1.desc.workers > 0 && !w.1.desc.public);
+        let best = all.map(|(k, w)| (gain(w), k)).max_by(|a, b| a.0.total_cmp(&b.0));
+        if let Some((_, k)) = best.filter(|b| b.0 > self.books.wage * 1.3) {
+            miss[k] = miss[k].max(spare / self.list.works[k].desc.workers as f32);
         }
     }
     fn sprout(&mut self, s: &mut Stage, miss: &[f32]) {
@@ -162,7 +180,7 @@ impl Town {
                 *at += size.x + 0.05;
                 return self.put_up(s, &f);
             }
-            *at += 1.5;
+            *at += 0.75;
         }
         None
     }
@@ -203,7 +221,8 @@ impl Town {
                 let (beds, all) = (self.list.works[k].desc.homes as f32, self.list.works.clone());
                 miss[k] -= 1.0;
                 if beds > 0.0 {
-                    all.iter().enumerate().filter(|w| w.0 != k && w.1.desc.homes > 0).for_each(|(o, w)| {
+                    let homes = |w: &(usize, &Works)| w.0 != k && w.1.desc.homes > 0 && w.1.desc.workers == 0;
+                    all.iter().enumerate().filter(homes).for_each(|(o, w)| {
                         miss[o] -= beds / w.desc.homes as f32;
                     });
                 }
