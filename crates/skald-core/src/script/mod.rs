@@ -29,6 +29,7 @@ mod traverse;
 mod ui;
 mod ui_kit;
 mod vm;
+mod water;
 mod weather;
 mod world;
 
