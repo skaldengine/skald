@@ -3,10 +3,8 @@ use super::{fields::Fields, part::Shape};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat3, Mat4, Vec3};
 use serde_json::Value;
-use skald_asset::{
-    RawMorph, STILL,
-    gltf::{Doc, index},
-};
+use skald_asset::{RawMorph, STILL};
+use skald_read::gltf::{Doc, index};
 use std::collections::HashMap;
 
 /// Bewegung unter dieser Länge in Metern zählt nicht
@@ -22,7 +20,7 @@ pub struct Part<'a> {
     pub idx: &'a [u32],
 }
 
-/// Ohne Skelett verformt Skald nichts, dann bleibt die Grundform
+/// Skald verformt nur, was ein Skelett hat. Einem Modell ohne gibt `Skeleton::puppet` eins
 pub fn add(p: &Part, f: &Fields, out: &mut Shape) -> Result<()> {
     let m = &mut out.mesh;
     let Some(targets) = p.part["targets"].as_array().filter(|t| !t.is_empty()) else {
@@ -32,7 +30,7 @@ pub fn add(p: &Part, f: &Fields, out: &mut Shape) -> Result<()> {
         return Ok(());
     };
     if m.skin.is_empty() {
-        out.notes.insert("Morph targets need a skeleton, the base shape is used".into());
+        out.notes.insert("Morph targets are left out with --static and --split, the base shape is used".into());
         return Ok(());
     }
     let first = m.morphs.of.iter().filter(|s| **s != STILL).max().map_or(0, |s| s + 1);

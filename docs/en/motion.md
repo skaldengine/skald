@@ -21,7 +21,7 @@ This writes `motions/<library>.skmo`, a packed file with any number of motions. 
 
 | Option | Default | |
 |---|---|---|
-| `--motions` | off | Import the animations of a glTF file, not its model. Always on for `.bvh`. |
+| `--motions` | off | Only the animations of a glTF file, not its model. Without it a figure brings both. Always on for `.bvh`. |
 | `--library NAME` | file name | Library to add to. A motion with the same name is replaced. |
 | `--range A,B` | everything | Only this part, in seconds |
 | `--loop` | off | Look for a part that repeats, and close the seam |

@@ -6,11 +6,8 @@ use super::{
 };
 use anyhow::{Context, Result, bail, ensure};
 use glam::{Mat4, Quat, Vec3};
-use skald_asset::{
-    Bone,
-    gltf::{Doc, Node, place},
-    motion::Skeleton as Common,
-};
+use skald_asset::{Bone, motion::Skeleton as Common};
+use skald_read::gltf::{Doc, Node, place};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// Gelenk der Datei, erst in deren Lage, nach `Skeleton::settle` in Skald-Lage
@@ -86,6 +83,11 @@ impl Skeleton {
             s.joints.len()
         );
         Ok(s)
+    }
+    /// Zwei Knochen für etwas, das keine hat und sich trotzdem verformt. Alles hängt starr am ersten
+    pub fn puppet() -> Self {
+        let bone = |k: i32| Joint { name: format!("body_{k}"), parent: k - 1, pos: Vec3::Y * k as f32 };
+        Self { joints: vec![bone(0), bone(1)], ..Default::default() }
     }
     /// Schaut eine Figur nach der Drehung um `turn` Grad nach hinten? Links ist von vorne gesehen −x.
     pub fn backwards(&self, turn: f32) -> bool {

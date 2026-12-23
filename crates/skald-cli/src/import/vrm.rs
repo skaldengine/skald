@@ -1,6 +1,6 @@
 //! VRM sagt selbst, welcher Knoten welcher Knochen ist, egal wie er heißt. Fassung 0 und 1 und Animationen dazu.
 use super::limbs::slots;
-use skald_asset::gltf::{Doc, index};
+use skald_read::gltf::{Doc, index};
 
 /// Gelenk des gemeinsamen Skeletts, Nummer des Knotens in der Datei und Name bei VRM. Leer, wenn es kein VRM ist
 pub fn bones(d: &Doc) -> Vec<(usize, usize, String)> {

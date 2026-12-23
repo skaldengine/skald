@@ -1,43 +1,45 @@
 //! Animationen von Wesen, die keine Menschen sind: Ihr eigenes Skelett bleibt, nur die Bindung wird zur Ruhelage.
-use super::{Library, Take, gltf, source::Source};
-use anyhow::{Result, ensure};
+use super::{Library, Take, gltf, names, source::Source};
+use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
-use skald_asset::{
-    gltf::Doc,
-    motion::{BonePose, RawTake, Skeleton, Spot},
-};
+use skald_asset::motion::{BonePose, RawTake, Skeleton, Spot};
+use skald_read::gltf::Doc;
 use std::{collections::BTreeMap, path::Path};
 
-/// Hat die Datei ein menschliches Skelett?
-pub fn human(file: &Path) -> Result<bool> {
-    Ok(super::bones::find(&gltf::read(&Doc::open(file)?, 0)?, &BTreeMap::new()).is_ok())
+/// Hat die Aufnahme ein menschliches Skelett?
+pub fn human(s: &Source) -> bool {
+    super::bones::find(s, &BTreeMap::new()).is_ok()
 }
 /// Knoten, die in einer Haut Gelenke sind, mit Eltern vor Kindern
 fn joints(d: &Doc) -> Vec<usize> {
     let used: Vec<usize> = d
         .list("skins")
         .iter()
-        .flat_map(|s| {
-            s["joints"].as_array().map_or(vec![], |a| a.iter().filter_map(skald_asset::gltf::index).collect())
-        })
+        .flat_map(|s| s["joints"].as_array().map_or(vec![], |a| a.iter().filter_map(skald_read::gltf::index).collect()))
         .collect();
     let nodes = d.nodes();
     (0..nodes.len()).filter(|i| used.contains(&nodes[*i].index)).collect()
 }
-pub fn run(dir: &Path, library: &str, file: &Path, credit: &str) -> Result<()> {
-    let d = Doc::open(file)?;
-    let used = joints(&d);
+/// `name`: so heißen Bewegungen, denen die Datei keinen brauchbaren Namen gibt
+pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Result<()> {
+    let used = joints(d);
     ensure!(!used.is_empty(), "the file has no skeleton");
     let mut lib: Option<Library> = None;
-    for (i, name) in gltf::names(&d).iter().enumerate() {
-        let s = gltf::read(&d, i)?;
+    for (i, name) in names::titles(&gltf::names(d), name).into_iter().enumerate() {
+        let s = match gltf::read(d, i) {
+            Ok(s) => s,
+            Err(e) => {
+                println!("  Note: '{name}' was left out: {e:#}");
+                continue;
+            }
+        };
         let skel = skeleton(&s, &used);
-        let raw = RawTake { name: super::super::slug(name), source: credit.into(), ..take(&s, &used, &skel) };
+        let raw = RawTake { name, source: credit.into(), ..take(&s, &used, &skel) };
         let t = Take::pack(&raw, &skel, 0.0005)?;
         super::report(&t, 0.0);
         lib.get_or_insert_with(|| Library::new(skel)).add(t);
     }
-    super::save(dir, library, &lib.unwrap())
+    super::save(dir, library, &lib.context("no motion could be read")?)
 }
 /// glTF schaut nach +z, Skald nach −z
 fn back() -> Quat {

@@ -29,41 +29,26 @@ Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which
 
 ### `skald import FILE`
 
-Brings a glTF 2.0 model (`.glb` or `.gltf`) into the game chosen with `--game`.
+Brings a model, a figure or a motion of another program into the game chosen with `--game`: glTF 2.0 (`.glb`, `.gltf`) and `.bvh`. [Models from other programs](importing.md) says what becomes of meshes, skeletons, materials and lamps.
 
 | Option | Default | |
 |---|---|---|
 | `--name` | file name | Name of the model in the game |
 | `--scale` | 1 | For example 0.01 if the file was made in centimetres |
 | `--turn DEG` | 180 | Turns the model around the vertical axis. glTF looks along +z, Skald along −z. For a human skeleton the engine sees from left and right which way it faces. |
+| `--scene NAME` | the first | Scene in the file, if it has several |
 | `--split` | off | One model per object in the file, named after the objects, each standing at its own origin. For sets of rocks or plants. |
 | `--static` | off | Leave out the skeleton. The model keeps the pose of the file. |
 | `--masks` | off | The vertex colours are [Skald masks](architecture.md#skraw-source-mesh), not a colour |
+| `--calm` | off | Cut-out parts do not sway in the wind |
+| `--no-motions` | off | Only the model, not its animations |
+| `--motions` | off | Only the animations, not the model |
 
-It writes `models/<name>.skraw`, the texture sets, and sections in `materials.toml`. Existing sections are not changed. To get a fresh one, delete it and import again. A second import replaces the model and the textures.
+It writes `models/<name>.skraw`, the texture sets, and sections in `materials.toml`. Existing sections are not changed. To get a fresh one, delete it and import again. A second import replaces the model, the textures and the motions.
 
 **Skeletons.** A human skeleton is recognised by its bone names: Mixamo, Unreal, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, Synty and similar, also skeletons named after joints (`Knee` instead of `Shin`). A `.vrm` file says itself which bone is which. If bones are not recognised, the import lists them: assign them in a TOML file, `fore_l = "MyElbowL"`, and pass it with `--bones FILE`. Feet that hang on the root for the controls of another program are put back on the shins. The skeleton is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files. Check the printed roles. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
 
-**Morph targets** become the shapes of a [face](faces.md#the-model). Their names are kept.
-
-**Vertex colours.** Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each.
-
-**Glow.** A material that emits light needs `glow = 1` on the entity.
-
-| Not supported | What happens |
-|---|---|
-| Animation clips | Left out. Import them with `--motions` or write [clips](animation.md) as poses. |
-| Transparency: `BLEND` and `MASK` | Drawn opaque. Give the material [`glass` or `veil`](transparency.md) |
-| Draco, meshopt and other required extensions | Error |
-| WebP and KTX2 textures | Error |
-| Instancing (`EXT_mesh_gpu_instancing`) | Ignored. Use [`[[scatter]]`](scene-format.md#scatter-many-copies). |
-| A texture with other UVs than the colour texture | Left out |
-| Points and lines | Left out |
-| Clearcoat, sheen, transmission and similar material extensions | Ignored |
-
-The import names what it left out.
-
-**Motions.** `--motions`, a `.bvh` file or a `.toml` recipe brings in recorded animation instead of a model. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
+**Motions.** A file with a skeleton and animations brings both. `--motions`, a `.bvh` file or a `.toml` recipe bring in only recorded animation. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
 
 ### `skald motions [NAME…]`
 
