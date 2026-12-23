@@ -45,7 +45,7 @@ impl World {
             self.phys.touched.clear();
             return;
         }
-        let (time, eye) = (self.lead + self.time, self.cam.pos);
+        let (time, eye) = (self.lead + self.time, self.eye(Vec3::ZERO));
         self.pools.step(&self.water, &mut self.phys, self.height.as_deref(), self.dt, time, eye);
         self.weigh_down();
         let mut out = Wake::default();

@@ -9,6 +9,7 @@ const FAR: f32 = 3.0;
 /// Näher als so viele Meter schielt niemand
 const CLOSE: f32 = 0.18;
 
+#[derive(Clone)]
 pub(super) struct Gaze {
     /// Jetzige Blickrichtung in der Welt
     dir: Vec3,
