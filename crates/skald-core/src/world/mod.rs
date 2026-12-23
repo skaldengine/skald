@@ -96,6 +96,7 @@ pub struct World {
     pub last_down: Bits,
     /// Einstellungen des Spielers und was Skripte vom Fenster wollen
     pub desk: Desk,
+    heard: Option<speech::Heard>,
     pub story: Arc<crate::story::Story>,
     pub texts: Arc<crate::texts::Texts>,
     /// Anfang der Dinge, um Änderungen in den Spielstand zu schreiben

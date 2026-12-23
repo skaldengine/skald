@@ -38,6 +38,10 @@ pub enum Event {
         name: String,
         value: f32,
     },
+    /// Texte erscheinen jetzt in einer anderen Sprache
+    Language {
+        now: String,
+    },
     /// Etwas Loses schlägt aufs Wasser, `speed` in m/s
     Splash {
         entity: u32,

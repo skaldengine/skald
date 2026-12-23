@@ -224,7 +224,7 @@ Further fields of entities with a `character`:
 | `root_scale` | Scales the distance clips travel |
 | `clip`, `clip_time` | Current clip and its time, read only |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |
-| `face` | Direction in degrees that the character is turning to. `turn()` sets it. |
+| `heading` | Direction in degrees that the character is turning to. `turn()` sets it. |
 | `state`, `motion` | Current state of its [`moves`](motion.md#moves) and the recording that plays. Read only |
 
 | Method | Effect |
@@ -277,7 +277,7 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 | `input:seize()` | For menus: nobody else sees input for the rest of this frame |
 | `input:pressed(action)` | Pressed in this frame |
 | `input:down(action)` | Held |
-| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. Without an action all keys and the movement. |
+| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. |
 | `time.now`, `time.dt`, `time.real_dt` | |
 | `time.scale` | Slow motion, 0–4 |
 | `time:hitstop(s)` | Almost stop the world for a moment |

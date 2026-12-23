@@ -1,0 +1,61 @@
+# Motions for a giant: heavy, proud steps. Build: skald --game klamm import art/labor/animation/riese.toml
+# -> cache/art/motions/riese.skmo. A body 2.45 times as tall moves about 1.5 times as slowly, so the speeds are low
+library = "riese"
+folder = "cache/art/mocap"
+shared = true
+
+[source.idle]
+file = "style/Proud_ID.bvh"
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.fw]
+file = "style/Proud_FW.bvh"
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.bw]
+file = "style/Proud_BW.bvh"
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.sw]
+file = "style/Proud_SW.bvh"
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.fr]
+file = "style/Proud_FR.bvh"
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+
+[[take]]
+name = "idle"
+source = "idle"
+frames = [705, 1147]
+loop = true
+lap = [3, 6]
+still = true
+[[take]]
+name = "walk"
+source = "fw"
+frames = [497, 737]
+loop = true
+lap = [0.5, 1.7]
+heading = 0
+speed = 0.75
+[[take]]
+name = "back"
+source = "bw"
+frames = [770, 1010]
+loop = true
+lap = [0.5, 1.7]
+heading = 180
+speed = 0.55
+[[take]]
+name = "side"
+source = "sw"
+frames = [704, 944]
+loop = true
+lap = [0.5, 1.7]
+heading = -90
+speed = 0.55
+[[take]]
+name = "run"
+source = "fr"
+frames = [485, 725]
+loop = true
+lap = [0.5, 1.7]
+heading = 0
+speed = 1.9
