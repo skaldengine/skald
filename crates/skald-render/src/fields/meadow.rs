@@ -152,16 +152,18 @@ impl Soil {
     fn follow(&mut self, cmd: &Cmd, gpu: &Gpu) -> Result<()> {
         if self.card.as_ref().is_none_or(|c| c.2 < self.top) {
             let room = self.top.next_power_of_two().max(1024);
-            let seeds = gpu.gpu_buffer("plants", room as u64 * (BLOCK * size_of::<Seed>()) as u64)?;
-            let balls = gpu.gpu_buffer("plant blocks", room as u64 * size_of::<[f32; 4]>() as u64)?;
+            let (seed, ball) = ((BLOCK * size_of::<Seed>()) as u64, size_of::<[f32; 4]>() as u64);
+            let seeds = gpu.gpu_buffer("plants", room as u64 * seed)?;
+            let balls = gpu.gpu_buffer("plant blocks", room as u64 * ball)?;
+            // Was schon da ist, zieht auf der Karte um. Auf allen anderen Plätzen steht nichts, bis etwas hinkommt
+            cmd.barrier();
+            let had = self.card.take().map_or(0, |(s, b, had)| {
+                cmd.copy_buffer(&s, 0, &seeds, 0, had as u64 * seed);
+                cmd.copy_buffer(&b, 0, &balls, 0, had as u64 * ball);
+                had
+            });
+            cmd.upload(&balls, had as u64 * ball, &vec![NOTHING; (room - had) as usize]);
             self.card = Some((seeds, balls, room));
-            // Der neue Speicher ist leer: noch einmal alles, bis dahin sind die Plätze unsichtbar
-            self.open.extend(self.free.iter().map(|s| (*s, None)));
-            for (k, b) in &self.beds {
-                self.open.extend(b.slots.iter().enumerate().map(|(i, s)| (*s, Some((*k, i as u32)))));
-            }
-            let (_, to, _) = self.card.as_ref().unwrap();
-            cmd.upload(to, 0, &vec![NOTHING; self.top as usize]);
         }
         let Some((seeds, balls, _)) = &self.card else { return Ok(()) };
         if self.open.is_empty() {
