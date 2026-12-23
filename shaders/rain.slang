@@ -60,7 +60,7 @@ V card(Frame* f, float3 p, float3 axis, float len, float wide, float2 q, float4 
     float3 v = f->cam - p;
     float d = length(v);
     v /= d;
-    float px = wide * f->lod_px / d * 2.2, dicker = max(1, 1.2 / max(px, 1e-3));
+    float px = wide / (pixel_size(f) * d), dicker = max(1, 1.2 / max(px, 1e-3));
     float3 s = cross(axis, v);
     if (dot(s, s) < 1e-6) return none();
     V o;

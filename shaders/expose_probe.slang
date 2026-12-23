@@ -13,7 +13,7 @@ void probe() {
     if (min(a.w, b.w) < .1) return;
     // In Anteilen der Bildhöhe, damit die Breite stimmt
     float2 wide = float2(pc.src_size.x / pc.src_size.y, 1);
-    float2 p = (a.xy / a.w * float2(.5, -.5) + .5) * wide, e = (b.xy / b.w * float2(.5, -.5) + .5) * wide - p;
+    float2 p = (a.xy / a.w * .5 + .5) * wide, e = (b.xy / b.w * .5 + .5) * wide - p;
     float2 side = normalize(float2(-e.y, e.x) + 1e-6);
     float r = length(e) * q->radius / max(distance(q->foot, q->head), .01), far = (a.w + b.w) * .5;
     float2 on = 0, off = 0; // Summe der Blendenstufen, Zahl

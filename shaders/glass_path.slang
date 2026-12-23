@@ -251,7 +251,7 @@ Sight sight(Frame* f, float2 uv, float3 d, float tmin, float tmax, uint band, fl
     w.d = d;
     w.thr = 1;
     w.tmax = tmax;
-    w.px = 2 / (f->lod_px * 2.2);
+    w.px = 2 * pixel_size(f);
     w.zap = zap;
     w.band = band;
     w.left = 8;
