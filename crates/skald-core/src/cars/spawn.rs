@@ -30,6 +30,7 @@ impl World {
             marks: Default::default(),
             known: Default::default(),
             beds: Default::default(),
+            tape: None,
             seed: self.rng.0,
         };
         // Eine Straße des Landes steht schon da

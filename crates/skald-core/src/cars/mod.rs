@@ -12,6 +12,7 @@ mod ruts;
 mod scars;
 mod soil;
 mod spawn;
+mod tape;
 mod tick;
 mod wipers;
 
@@ -45,6 +46,8 @@ pub struct Garage {
     known: BTreeMap<u32, u8>,
     /// Böden eines Landes, über die schon ein Rad gerollt ist
     beds: soil::Beds,
+    /// Mitschnitt für die Wiederholung, nur wenn ein Skript einen will
+    tape: Option<Box<tape::Tape>>,
     seed: u64,
 }
 #[derive(Clone)]
@@ -67,7 +70,7 @@ pub struct Vehicle {
     pub scars: Scars,
     /// Festgehalten bis zum Start
     pub held: bool,
-    /// Gefahren wird es auf dem Server, hier sieht man es nur
+    /// Gefahren wird es auf dem Server oder auf dem Band, hier sieht man es nur
     pub led: bool,
     pub draft: f32,
     /// Zeit, in der es nach einem Zurücksetzen durch andere hindurchfährt

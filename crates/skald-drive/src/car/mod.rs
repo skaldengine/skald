@@ -6,12 +6,14 @@ mod gears;
 mod help;
 mod led;
 mod out;
+mod shot;
 mod step;
 mod stock;
 mod wheel;
 
 pub use help::Help;
 pub use out::{Out, Scrape, WheelOut};
+pub use shot::Shot;
 
 use crate::{
     desc::{CarDesc, TyreDesc},

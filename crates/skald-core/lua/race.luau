@@ -2,6 +2,7 @@
 local R = {
     state = "none", laps = 3, clock = 0, lights = 0,
     ghost = require("skald/race/ghost"), pit = require("skald/race/pit"),
+    replay = require("skald/race/replay"),
 }
 local cars, done = {}, {}
 -- Dazugestellte Gegner, und Autos von Menschen, die der Computer nach dem Ziel ausrollen lässt
@@ -23,6 +24,7 @@ local function ahead(a, b)
 end
 
 function R.start(o)
+    R.replay.stop()
     local track = assert(world:track(), "race.start needs a track: set track in the scene")
     for _, e in extra do
         if e.alive then e:remove() end
@@ -73,6 +75,7 @@ function R.start(o)
         end
     end
     R.pit.start(cars, o.pits)
+    if o.replay then R.replay.record(cars, o.replay) end
     R.players, R.player, R.state = own, own[1], "grid"
     since, hold = 0, nil
 end
@@ -132,6 +135,9 @@ on("lap", function(e)
     end
 end)
 on_tick(function(dt)
+    -- Während der Wiederholung steht das Rennen
+    if R.replay.on then return R.replay.step(dt) end
+    R.replay.watch(dt)
     if R.state == "racing" or R.state == "finished" then
         R.clock += dt
         R.pit.step(dt, R.laps, R.state == "racing")
@@ -170,6 +176,7 @@ function R.place(e)
     return 0
 end
 function R.hud(o)
+    if R.replay.on then return R.replay.hud() end
     local hud = require("skald/race/hud")
     if not (o and o.pane) then return hud.draw(R, o) end
     require("skald/drive/hud").pane(o.pane, function(wide, high) hud.draw(R, o, wide, high) end)

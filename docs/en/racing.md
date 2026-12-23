@@ -113,6 +113,7 @@ Keys of `race.start`:
 | `watch` | false | The player's car drives itself too |
 | `wear` | 1 | Tyres and fuel go this many times as fast, so that a short race has [stops](#pit-stops) too |
 | `pits` | false | true or a table: stops at the [pit lane](#pit-stops) |
+| `replay` | false | true or a number of seconds: record for a [replay](#replays) |
 | `on_start`, `on_finish` | | Functions. `on_finish(results)` |
 
 A driver whose car lies on its roof or cannot get free is put back on the road. For the player that is `car:reset()`, on the action `reset` in `drive.input`.
@@ -161,6 +162,36 @@ on("pit_stop", function(e) print(e.who.name, e.time, e.tyres, e.stops) end)
 Drivers come in with a flat or worn tyre, with fuel for less than the next lap and a bit, with the wrong tyres for the weather, or badly damaged. A person drives into the lane, where the limiter holds the speed, and stops anywhere in it: the car stands until the work is done. They get the tyres for the weather and fuel to the end. `race.pit.order(player)` is a table in which a menu changes that before the stop: `tyres` (a name, or false to keep them), `fuel` (litres) and `mend` (true or false). `race.pit.see(player)` tells `why` it is time for one, `inside`, the seconds `left` and the `stops` so far; `race.hud` shows it.
 
 Without `race`: `car.in_pit`, `car:pit(stand)` sends a driver in, `car.stopping` is `"in"`, `"there"` or `"out"`, and `car:leave_pit()` lets it go. `world:track().pit` has `from`, `length`, `speed` and `stands`.
+
+## Replays
+
+```lua
+race.start{ laps = 3, rivals = 5, replay = true, on_finish = function()
+    race.replay.play{ on_end = show_results }
+end }
+```
+
+With `replay = true` the last ten minutes are recorded, 30 times a second and for all cars: place, steering, suspension, wheels, pedals, engine. That is about 60 bytes per car and picture, or 9 MB for eight cars and ten minutes. In a replay nobody drives. Smoke, dust, brake lights and engines come back from the tape, and a cubic curve between the pictures keeps slow motion smooth.
+
+| | |
+|---|---|
+| `race.replay.play{ … }` | Shows it. The race stands still, and the camera and the displays of the game step back |
+| `race.replay.stop()` | Puts every car back where it was |
+| `race.replay.next()`, `skip(seconds)` | Next shot; forward or back |
+| `race.replay.input(input)` | In `tick`: left and right wind the tape, `use` pauses, `camera` changes the shot |
+| `on`, `t`, `speed`, `paused` | Is it running, where, how fast. The last two can be set |
+| `moments` | `{ t, kind, who, with }`: every `"crash"` above 8 m/s, `"overtake"` and the `"finish"` |
+
+| Key of `play` | Default | |
+|---|---|---|
+| `who` | | A car, or its name. Without it, the car with the closest pursuer, chosen anew for every shot |
+| `from`, `to` | all | Seconds of `time.now` during the race |
+| `speed` | 1 | 0.5 = slow motion |
+| `moments` | false | Only the `moments`, crashes slowed down |
+| `views` | a mix | Shots in turn: those of [`drive.view`](cars.md#skalddrive) |
+| `loop`, `hud`, `on_end` | false, true | Again from the start; name and time bar; a function for the end |
+
+What broke stays broken: the tape knows where cars were, not the damage to them or to a fence. It does not run while others play along over the network. `world:record_cars(seconds)`, `world:replay_cars(t)` (nil = end) and `world:recorded_cars()` (from, to) do the same without `race`, for instance for a game with its own cameras.
 
 ## Several people
 

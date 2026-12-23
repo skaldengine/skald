@@ -236,7 +236,7 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | Function | |
 |---|---|
 | `drive.input(car, dt)` | Reads the actions `throttle`, `brake`, `steer_left`, `steer_right`, `handbrake`, `shift_up`, `shift_down`, `camera` and `reset` if `input.toml` has them, otherwise the movement stick and `jump`. Keys are smoothed, sticks get a curve. |
-| `drive.camera(car, dt)` | Moves the camera. `drive.view` is `chase`, `far`, `bonnet`, `cockpit`, `bumper` or `tv`; the action `camera` changes it. |
+| `drive.camera(car, dt)` | Moves the camera. `drive.view` is `chase`, `far`, `bonnet`, `cockpit`, `bumper` or `tv`; the action `camera` changes it. For [replays](racing.md#replays) and films there are also `heli`, `side`, `wheel`, `back` (from the roof to the rear) and `nose` (from the front onto the windscreen). |
 | `drive.rumble(car)` | Motors of the gamepad: engine, kerbs, sliding, crashes. Part of `input`. |
 | `drive.hud(car)` | Speed, gear, revs, tyres, in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
 

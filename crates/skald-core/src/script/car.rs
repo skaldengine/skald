@@ -1,7 +1,9 @@
 //! `entity.car`: Pedale, Messwerte, Runden und der Fahrer eines Autos. `world:track()` beschreibt die Strecke.
 mod stock;
+mod tape;
 mod track;
 mod wheels;
+pub(super) use tape::methods as tape;
 pub(super) use track::{describe, track, track_at};
 
 use super::{

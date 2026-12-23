@@ -29,6 +29,7 @@ impl World {
     pub(crate) fn drive_cars(&mut self) {
         let Some(mut g) = self.garage.take() else { return };
         if self.dt > 1e-5 && !g.cars.is_empty() {
+            g.playback();
             g.follow_things(self);
             g.drivers(self);
             g.slipstream();
@@ -45,6 +46,7 @@ impl World {
                 g.laps(self);
                 g.trace(self);
                 g.press(self);
+                g.write(self.time);
             }
             g.show(self);
             g.sing(self);
@@ -60,10 +62,13 @@ impl Garage {
     /// Skript oder Editor haben ein Auto woandershin gestellt
     fn follow_things(&mut self, w: &World) {
         self.cars.retain(|id, _| w.index(*id).is_some());
+        let film = self.plays();
         for (id, v) in &mut self.cars {
             let Some(e) = w.get(*id) else { continue };
             if v.led {
-                v.car.follow(e.pos, e.rot.normalize(), w.dt);
+                if !film {
+                    v.car.follow(e.pos, e.rot.normalize(), w.dt);
+                }
                 continue;
             }
             if e.pos.distance_squared(v.car.origin()) > 1e-4 || e.rot.dot(v.car.s.rot).abs() < 0.99999 {
@@ -203,9 +208,14 @@ impl Garage {
         }
     }
     fn laps(&mut self, w: &mut World) {
+        let film = self.plays();
         let Some(t) = &self.track else { return };
         for (id, v) in &mut self.cars {
             v.place = t.road.place(v.car.origin());
+            // Diese Runden sind schon gezählt
+            if film {
+                continue;
+            }
             let along = v.place.map_or(0.0, |p| {
                 let d = t.road.at(p.s).t;
                 Vec2::new(v.car.s.vel.x, v.car.s.vel.z).dot(d)

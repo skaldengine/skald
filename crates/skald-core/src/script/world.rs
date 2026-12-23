@@ -140,6 +140,7 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     super::shoot::methods(m);
     m.add_method("track", |lua, _, ()| super::car::track(lua));
     m.add_method("track_at", |lua, _, (s, t): (f32, Option<f32>)| super::car::track_at(lua, s, t.unwrap_or(0.0)));
+    super::car::tape(m);
     super::land::places(m);
     super::land::fell(m);
     m.add_method("ledge", |lua, _, a: (V3, V3, Option<Table>)| traverse::ledge(lua, a));

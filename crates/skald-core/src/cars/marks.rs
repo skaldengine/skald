@@ -23,6 +23,8 @@ impl Garage {
         if w.fx.muted {
             return;
         }
+        // Auf dem Band rutscht, wer seinen Strich schon gezogen hat
+        let film = self.plays();
         for (id, v) in &self.cars {
             let at = v.car.s.pos.as_vec3();
             let far = at.distance(w.eye_near(at));
@@ -36,6 +38,7 @@ impl Garage {
                 let slip = smooth(0.95, 1.9, o.slip) * smooth(0.6, 3.5, o.slide) * press.min(1.3);
                 let dark = slip * s.mark * (1.0 - s.loose) * (1.0 - 0.8 * wet);
                 if dark > 0.02
+                    && !film
                     && o.who == 0
                     && let Some(t) = self.track.as_ref().filter(|t| !t.road.desc.on_land())
                     && let Some(at) = t.road.place(o.at)
