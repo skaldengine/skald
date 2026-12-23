@@ -246,7 +246,7 @@ impl Maker<'_> {
             }
         }
     }
-    /// Startlinie im Schachbrett und die Plätze der Aufstellung
+    /// Start und Ziel im Schachbrett und die Plätze der Aufstellung
     fn start(&mut self) {
         let r = self.r;
         let mut flat = |s: f32, t: f32, l: f32, w: f32| {
@@ -257,12 +257,14 @@ impl Maker<'_> {
             let v = q.map(|x| p.corner(x, n, Vec2::new(x.x, x.z), 0.0));
             p.quad(v[0], v[1], v[2], v[3]);
         };
-        let c = r.at(r.start);
-        let (size, wide) = (0.5, c.half - 0.35);
-        let n = (wide * 2.0 / size) as usize;
-        for i in 0..n {
-            for j in (0..2).filter(|j| (i + j) % 2 == 0) {
-                flat(r.start + j as f32 * size - size, -wide + i as f32 * size, size, size);
+        let two = !r.desc.closed && r.desc.finish > 0.0;
+        for at in [Some(r.start), two.then(|| r.start + r.goal())].into_iter().flatten() {
+            let (size, wide) = (0.5, r.at(at).half - 0.35);
+            let n = (wide * 2.0 / size) as usize;
+            for i in 0..n {
+                for j in (0..2).filter(|j| (i + j) % 2 == 0) {
+                    flat(at + j as f32 * size - size, -wide + i as f32 * size, size, size);
+                }
             }
         }
         for k in 0..r.desc.grid.slots {

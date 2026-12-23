@@ -14,6 +14,7 @@ const PAGES: &[(&str, &str)] = &[
     (include_str!("../../../../docs/en/weather.md"), ""),
     (include_str!("../../../../docs/en/physics.md"), "physics"),
     (include_str!("../../../../docs/en/shaders.md"), ""),
+    (include_str!("../../../../docs/en/planes.md"), "plane"),
 ];
 /// Überschriften ohne Schlüssel darin
 const NAMED: &[(&str, &str)] =
@@ -109,6 +110,7 @@ mod tests {
         has("light", "target", "Instead of dir");
         has("entity", "light.kelvin", "candle");
         has("entity", "boat.bow", "barge");
+        has("entity", "plane.stall", "carry");
         has("water", "sim.rough", "Friction");
         has("water", "swell.spread", "criss-cross");
         has("rope", "link", "between two joints");

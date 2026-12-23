@@ -161,6 +161,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms, see [Physics](physics.md) |
 | `breaks` | true | May break if its model is listed in [`breakables.toml`](physics.md#things-that-break) |
 | `boat` | – | Makes the entity a [boat](#boats-and-things-that-float) |
+| `plane` | – | Gives a loose entity or a boat wings and an engine, see [Planes](planes.md) |
 | `tags` | `[]` | Groups for `world:all(tag)` |
 | `light` | – | A [lamp](lights.md) attached to the entity, `pos` relative to it |
 | `channels` | `[1]` | [Light channels](lights.md#channels) it listens to |
@@ -397,6 +398,7 @@ A loose body (`mass`) floats by the shape of its collider: a flat box lies flat,
 | `bow` | 2.2 | Shape of the ends: 1 = diamond, 2 = rowing boat, 6 = barge |
 | `speed`, `accel` | 3.5, 1.2 | Top speed in m/s and acceleration in m/s² |
 | `turn` | 40 | Degrees per second at full speed |
+| `skim` | 0 | 0 = pushes through the water, 1 = a speedboat: with speed it lifts itself out, meets less drag and leans into bends. Without it a fast boat never gets near its `speed` |
 
 The `collider` of a boat is its deck, not its hull: a flat box or a `mesh` where people stand.
 

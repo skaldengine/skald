@@ -156,6 +156,8 @@ pub struct TrackDesc {
     /// Höhenkarte, auf der die Strecke liegt. Ohne sie die des Spiels
     pub height: Option<String>,
     pub start: f32,
+    /// Nur bei einer Etappe: so viele Meter vor dem Ende der Straße liegt das Ziel, der Rest ist Auslauf
+    pub finish: f32,
     pub reverse: bool,
     pub sectors: Sectors,
     pub grid: GridDesc,
@@ -182,6 +184,7 @@ impl Default for TrackDesc {
             blend: 20.0,
             height: None,
             start: 0.0,
+            finish: 0.0,
             reverse: false,
             sectors: Sectors::Count(3),
             grid: GridDesc::default(),

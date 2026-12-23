@@ -103,7 +103,7 @@ There are two kinds of things on wheels:
 | Cost of one | one ray per wheel and step | about 0.25 ms per frame |
 | Breaks | into pieces like any other body | loses parts, gets scratches |
 
-Rule of thumb: if somebody sits at a steering wheel, take a car. If it only has to roll, take a vehicle. Both can stand in one scene and bump into each other.
+Rule of thumb: if somebody sits at a steering wheel, take a car. If it only has to roll, take a vehicle. Both can stand in one scene and bump into each other. What flies has [`plane`](planes.md), what floats has [`boat`](scene-format.md#boats-and-things-that-float).
 
 `[[vehicle]]` puts a loose entity on sprung wheels. Every wheel is a ray with a spring and tyre friction. If the body breaks, the wheels roll away. If a script removes it, they go with it.
 

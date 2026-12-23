@@ -24,6 +24,7 @@ mod nav;
 mod origin;
 mod physics;
 mod place;
+mod plane;
 mod prefab;
 mod random;
 mod scatter;
@@ -53,6 +54,7 @@ pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc, SpotDe
 pub use origin::{Origin, ThingKind};
 pub use physics::{ChainDesc, ClothDesc, JointDesc, PhysicsDesc, PinDesc, VehicleDesc, VolumeDesc};
 pub use place::{COLUMNS, Column, FLAT as FLAT_COLUMNS, PlaceDesc, Row};
+pub use plane::PlaneDesc;
 pub use prefab::PrefabDesc;
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
