@@ -91,6 +91,8 @@ pub struct Editor {
     pub copied: Option<String>,
     /// In diesen Achsen stand es dort, wo es herkommt
     pub clip_at: crate::inside::Frame,
+    /// Kopierte Werte eines Feldes oder Abschnitts, siehe `inspector::values`
+    pub values: Vec<(String, skald_edit::Value)>,
     pub prompt: Option<Prompt>,
     pub import: crate::import::Import,
     pub question: Option<Question>,
@@ -192,6 +194,7 @@ impl Editor {
             clip: String::new(),
             copied: None,
             clip_at: Default::default(),
+            values: vec![],
             prompt: None,
             import: Default::default(),
             question: None,

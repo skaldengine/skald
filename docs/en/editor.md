@@ -61,6 +61,18 @@ The tabs above the picture are the open scenes. The plus opens another one, Ctrl
 
 ## Building by hand
 
+**Several things at once**: the inspector changes everything selected. Where they differ, a slider shows a stroke for each and the range, and dragging keeps the differences. If the selection has things of several kinds, the row at the top chooses one kind, or *All* for what they have in common, such as their place. Every field of a number can reckon, for one thing or for many:
+
+| Type | |
+|---|---|
+| `2.5` | all get this value |
+| `*1.5`, `/2`, `+0.3`, `-=0.3` | each from its own value. `-0.3` alone is a negative number |
+| `(x + 1) / 2` | `x` is the old value |
+| `0.8..1.2` | each a random one from this range |
+| `0->10` | equal steps from the first to the last, in the order you selected them |
+
+A right click on the name of a field copies its value or everything set in that section, and pastes it into whatever is selected next, as far as it has these fields.
+
 **Arrange** (menu *Edit → Arrange*) lines several things up, gives them equal gaps, stacks them or turns each of them at random. It works with the real outline of the models, and the thing selected last stays where it is.
 
 **Brush** (B) spreads models over whatever lies below it, terrain or things. Drag models into its box from the library, or press B with something selected. Shift erases, Ctrl + wheel changes the radius. With other models the distance follows their width, then it is yours to change. A stroke is one step for undo. It writes rows into a `[[place]]` in the group `Painted`, with the columns `model x y z yaw pitch roll scale variation`. The eraser takes only the models of the brush, or everything painted if the brush is empty.

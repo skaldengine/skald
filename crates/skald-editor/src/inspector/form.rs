@@ -1,6 +1,6 @@
 //! Felder für mehrere Dinge zugleich. Jeder Zug an einem Regler ist ein Schritt für Rückgängig.
 //! Auch andere Bereiche dürfen das benutzen, z. B. die Umgebung.
-use super::{fits::fits, hints::Hint, names::PARTS, schema::Field, value};
+use super::{fits::fits, hints::Hint, names::PARTS, schema::Field, value, values};
 use crate::{
     editor::{Cx, Editor},
     theme::{self, ROW, icons, widgets},
@@ -143,16 +143,7 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
         let name = widgets::cut(ui, &f.title, 12.0, ink, left - 14.0);
         ui.painter().galley(r.left_center() + vec2(10.0, -name.size().y / 2.0), name, ink);
         let resp = resp.on_hover_ui(|ui| tip(ui, f));
-        resp.context_menu(|ui| {
-            if ui.add_enabled(own, egui::Button::new("Back to the default")).clicked() {
-                reset(cx, items, f);
-                ui.close();
-            }
-            if ui.button("Copy the key").clicked() {
-                ui.ctx().copy_text(f.path.clone());
-                ui.close();
-            }
-        });
+        resp.context_menu(|ui| values::menu(ui, cx, items, f, own));
         let w = all - left - 4.0 - 22.0;
         let top = r.right_top() + vec2(4.0, 0.0);
         let place = UiBuilder::new().max_rect(Rect::from_min_size(top, vec2(w, ROW)));
@@ -193,7 +184,7 @@ pub fn short(v: &Value) -> String {
         v => n(v),
     }
 }
-fn reset(cx: &mut Cx, items: &[Item], f: &Field) {
+pub(super) fn reset(cx: &mut Cx, items: &[Item], f: &Field) {
     cx.ed.edit(&format!("Reset {}", f.title.to_lowercase()), |p| each(p, items, |p, i| p.unset(i, &f.path)));
 }
 
@@ -219,14 +210,19 @@ fn change(ctx: &Context, ed: &mut Editor, items: &[Item], f: &Field, c: Change) 
                 v = &Value::Null;
             }
             if !p.get(*i, &f.path).is_some_and(|o| equal(&o, v)) {
-                // Zeilen kennen nur ihre Spalten, alles andere gilt für das ganze [[place]]
-                let to = if i.row.is_some() && p.set(*i, &f.path, v.clone()).is_ok() { continue } else { i.thing };
-                p.set(to, &f.path, v.clone())?;
-                refit(p, to, &f.path)?;
+                put(p, *i, &f.path, v)?;
             }
         }
         Ok(())
     });
+}
+/// Zeilen kennen nur ihre Spalten, alles andere gilt für das ganze [[place]]
+pub(super) fn put(p: &mut Project, i: Item, path: &str, v: &Value) -> Result<()> {
+    if i.row.is_some() && p.set(i, path, v.clone()).is_ok() {
+        return Ok(());
+    }
+    p.set(i.thing, path, v.clone())?;
+    refit(p, i.thing, path)
 }
 /// Eine Kugel hat eine Zahl als Größe, ein Kasten drei: Eine neue Form behält, was davon passt
 fn refit(p: &mut Project, i: ThingId, path: &str) -> Result<()> {

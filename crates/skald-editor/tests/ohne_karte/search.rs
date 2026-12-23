@@ -1,6 +1,9 @@
 //! Menüs, Suche nach allem und die Felder aus Tabellen: Was offen ist, bekommt die Tasten.
 use super::Hand;
-use skald_editor::{egui::vec2, shell::Found};
+use skald_editor::{
+    egui::{PointerButton, vec2},
+    shell::Found,
+};
 
 impl Hand {
     pub(super) fn sees(&self, t: &str) -> bool {
@@ -83,6 +86,35 @@ fn the_search_finds_things_settings_and_the_manual() {
     h.click("pedestal");
     let it = h.named("pedestal").unwrap();
     assert_eq!(h.shell.ed.select.items(), [it]);
+}
+#[test]
+fn many_things_change_together_and_reckon() {
+    let mut h = Hand::new();
+    let (a, b) = (h.named("crystal").unwrap(), h.named("pedestal").unwrap());
+    h.shell.ed.docs.p.set(b, "glow", 2.0.into()).unwrap();
+    h.shell.ed.select.set([a, b]);
+    h.frames(4);
+    let glow = |h: &Hand| [a, b].map(|i| h.shell.ed.docs.p.value(i, "glow").and_then(|v| v.as_f64()).unwrap());
+    for (text, want) in [("*2", [1.6, 4.0]), ("+=1", [2.6, 5.0]), ("3->4", [3.0, 4.0]), ("0,5", [0.5, 0.5])] {
+        let at = h.at("Glow") + vec2(150.0, 0.0);
+        h.click_at(at, PointerButton::Primary);
+        h.write(text);
+        h.key("Enter");
+        assert_eq!(glow(&h), want, "{text}");
+    }
+    // Drei Zahlen nebeneinander, eine davon wächst bei beiden um dasselbe
+    let sum = |h: &Hand| {
+        [a, b].map(|i| {
+            let pos = h.shell.ed.docs.p.value(i, "pos").unwrap();
+            pos.as_array().unwrap().iter().filter_map(|v| v.as_f64()).sum::<f64>()
+        })
+    };
+    let old = sum(&h);
+    h.click_at(h.at("Position") + vec2(200.0, 0.0), PointerButton::Primary);
+    h.write("+0.25");
+    h.key("Enter");
+    h.picture("mehrere");
+    assert_eq!(sum(&h), old.map(|v| v + 0.25));
 }
 #[test]
 fn contact_with_the_ground_has_real_fields() {
