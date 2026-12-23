@@ -14,6 +14,20 @@ pub struct Surface {
     /// Woraus sie klingt, wenn es keine Aufnahme gibt: wood, stone, metal, glass
     pub strike: Option<String>,
 }
+impl Surface {
+    /// Namen aus mehreren Dateien zusammen, alles andere darf nur einmal dastehen
+    pub(super) fn join(&mut self, o: Self) -> bool {
+        fn one<T>(a: &mut Option<T>, b: Option<T>) -> bool {
+            let ok = a.is_none() || b.is_none();
+            *a = a.take().or(b);
+            ok
+        }
+        self.names.extend(o.names);
+        let absorb = one(&mut self.absorb, o.absorb);
+        let density = one(&mut self.density, o.density);
+        one(&mut self.strike, o.strike) && absorb && density
+    }
+}
 /// Absorption bei 200, 1200 und 5500 Hz (nach den üblichen Tabellen der Raumakustik, Fels rau), Dichte
 type Row = (&'static str, [f32; 3], f32, &'static str, &'static [&'static str]);
 const BUILT_IN: &[Row] = &[

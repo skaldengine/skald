@@ -71,7 +71,9 @@ function M.make(name, raw, bad)
     return a
 end
 
-local function strict(list) return if #list > 0 then error(table.concat(list, "\n"), 0) end
+local function strict(list)
+    if #list > 0 then error(table.concat(list, "\n"), 0) end
+end
 
 function M.load(name)
     if not M.sheets[name] then

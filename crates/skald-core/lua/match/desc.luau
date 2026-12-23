@@ -71,7 +71,8 @@ function D.make(name, raw, bad)
     for n, l in c.loadouts do
         local function each(list, what, load)
             for _, x in list or {} do
-                if not pcall(load, x) then bad(`{at}: loadouts.{n}: {what} "{x}" is missing or wrong`) end
+                local ok, e = pcall(load, x)
+                if not ok then bad(`{at}: loadouts.{n}: {what} "{x}" is missing or wrong: {e}`) end
             end
         end
         each(l.weapons, "weapon", require("skald/arms").load)

@@ -74,10 +74,10 @@ local places = {}
 local function find_places(d)
     local list = {}
     local mid = T.mid and v3(table.unpack(T.mid)) or v3()
-    for _ = 1, 900 do
+    for _ = 1, 1500 do
         local p = nav:random(mid, 60)
-        if not p then break end
-        local q = nav:random(p, d * 1.15)
+        -- Nicht jeder Wurf trifft das Netz
+        local q = p and nav:random(p, d * 1.15)
         if q and math.abs(dist(p, q) - d) < math.max(0.8, d * 0.12) and math.abs(p.y - q.y) < 2.5 then
             if nav:sees(p + v3(0, 1.5, 0), q + v3(0, 1.5, 0)) then table.insert(list, { p, q }) end
         end

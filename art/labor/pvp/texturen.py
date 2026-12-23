@@ -86,8 +86,14 @@ def kleider():
     schreibe("stiefel", a * 0.9 + 14, n, orm)
 
 
+MODELLE = dict(
+    old_gas_mask=("maske", 2048), bolt_action_rifle_7_62=("gewehr", 2048), service_pistol=("pistole", 2048),
+    machete=("machete", 1024), stick_grenade=("granate", 1024),
+)  # fmt: skip
+
+
 def modelle():
-    for n, z, k in (("old_gas_mask", "maske", 2048), ("bolt_action_rifle_7_62", "gewehr", 2048), ("service_pistol", "pistole", 2048), ("machete", "machete", 1024), ("stick_grenade", "granate", 1024)):  # fmt: skip
+    for n, (z, k) in MODELLE.items():
         d = os.path.join(Q, n, "textures")
         satz = {}
         for f in sorted(os.listdir(d)):
@@ -99,13 +105,23 @@ def modelle():
             schreibe(z + zusatz, x["base"], gruen(x["norm"]), x["orm"], kante=k)
 
 
+# Kantenlänge für alles, was größer hereinkommt, als man sieht
+KLEIN = {
+    1024: "barrier_ overhead_crane_ covered_car_ flood_lights_ gewehr_accesories_",
+    512: "vice drill_press hand_truck ladder welding_cart trash_can can_rusted extinguisher wall_lamp fluorescent_lights"
+    " hanging_lamp utility_box power_box old_tyre trashbag cardboard_box cement_bag jerrycan shelves rack propane_tank"
+    " tool_chest barrel_03",
+}
+
+
 def klein():
     """Was zu groß hereinkam, auf ein Maß bringen, das man noch sieht"""
-    for f in os.listdir(OUT):
-        if f.startswith(("pvp_barrier_base", "pvp_barrier_norm", "pvp_barrier_orm")):
-            b = Image.open(os.path.join(OUT, f))
-            if b.size[0] > 1024:
-                b.resize((1024, 1024), Image.LANCZOS).save(os.path.join(OUT, f))
+    for k, namen in KLEIN.items():
+        for f in os.listdir(OUT):
+            if f.startswith(tuple("pvp_" + n for n in namen.split())):
+                b = Image.open(os.path.join(OUT, f))
+                if b.size[0] > k:
+                    b.resize((k, k), Image.LANCZOS).save(os.path.join(OUT, f))
 
 
 if __name__ == "__main__":

@@ -25,6 +25,8 @@ return function(G, M)
     end
     function G:begin()
         if self.cfg.warmup > 0 then
+            -- Auch beim Aufwärmen gibt es schon Zonen und Fahnen, nur zählen sie nicht
+            if self.mode.begin then self.mode.begin(self) end
             go(self, "warmup", self.cfg.warmup)
             for _, p in self.players do
                 self:revive(p)

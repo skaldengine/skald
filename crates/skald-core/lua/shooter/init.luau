@@ -25,7 +25,7 @@ function M.new(e, o)
     end
     local s = setmetatable({ e = e, name = o.name or e.name, team = o.team or "", harm = {}, kit = o }, S)
     for k, v in DEFAULT do
-        s[k] = o[k] or v
+        s[if k == "eye" then "eye_height" else k] = o[k] or v
     end
     s.f = combat.of(e) or combat.fighter(e, { hp = s.hp, team = s.team, poise = 1e6 })
     s.f.team = s.team
@@ -56,9 +56,8 @@ end
 
 -- Stellen und Richtungen --------------------------------------------------
 function S:eye()
-    return self.e.smooth_pos + v3(0, lerp(self.eye_height or self.eye, self.low, smooth(self.s.duck)) * self.e.scale, 0)
+    return self.e.smooth_pos + v3(0, lerp(self.eye_height, self.low, smooth(self.s.duck)) * self.e.scale, 0)
 end
-S.eye_of = S.eye
 function M.ahead(yaw, pitch)
     local y, p = math.rad(yaw), math.rad(pitch)
     return v3(-math.sin(y) * math.cos(p), math.sin(p), -math.cos(y) * math.cos(p))

@@ -1,0 +1,15 @@
+# Sound of the arena: what the things there are made of, and what shots and boots sound like on them
+[surface.stone]
+names = ["pvp_fest_stein", "pvp_beton", "pvp_boden", "pvp_barrier*"]
+[surface.brick]
+names = ["pvp_fest_ziegel", "pvp_ziegel"]
+[surface.metal]
+names = [
+    "pvp_fest_metall", "pvp_stahl", "pvp_barrel*", "pvp_generator*", "pvp_compressor*", "pvp_covered_car*",
+    "pvp_tool_chest", "pvp_rack", "pvp_power_box", "pvp_utility_box", "pvp_propane_tank", "pvp_trash_can*",
+    "pvp_drill_press", "pvp_welding_cart*", "pvp_overhead_crane*",
+]
+[surface.wood]
+names = ["pvp_fest_holz", "pvp_crate", "pvp_militarybox", "pvp_ammo_box"]
+[surface.cloth]
+names = ["pvp_cement_bag", "pvp_trashbag", "pvp_cardboard_box"]

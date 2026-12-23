@@ -41,7 +41,7 @@ local function arm(s)
     s.e:grip(if h.left then v3(table.unpack(h.left)) else nil)
 end
 function V.new(s)
-    s.look = { up = 0, back = 0 }
+    s.look = { up = 0, back = 0, lay = {} }
     arm(s)
 end
 function V.remove(s)
@@ -61,7 +61,7 @@ end
 
 -- Oberkörper: halten, zielen, neigen --------------------------------------
 local function lay(s, slot, clip, weight, o)
-    local l = s.look
+    local l = s.look.lay
     local had = l[slot]
     if not clip or not has(s.e, clip) then
         if had then s.e:overlay(slot, nil, { fade = 0.12 }) end

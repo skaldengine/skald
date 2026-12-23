@@ -23,12 +23,12 @@ end
 local function text(x, y, t, size, color, align, o)
     o = o or {}
     return ui:label(x, y, t, {
-        style = style(o.number and L.number or L.style), size = size, color = color, align = align or 0,
+        style = style(o.number and L.number or L.style), size = size, color = color and with(color, 1), align = align or 0,
         shadow = o.shadow or 0.7,
     })
 end
 B.text = text
-local function plate(x, y, w, h, color, r) ui:box(x, y, w, h, { fill = color or L.plate, radius = r or 3 }) end
+local function plate(x, y, w, h, color, r) ui:box(x, y, w, h, { fill = with(color or L.plate, 1), radius = r or 3 }) end
 -- Raute, das Zeichen für Orte
 local function diamond(x, y, r, color, line)
     ui:push({ x = x, y = y, turn = 45, pivot = { 0, 0 } })

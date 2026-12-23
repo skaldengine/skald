@@ -15,19 +15,16 @@ mask = "upper"
 key = [
   { t = 0, chest = [26, -2, 0], head = [-22, 6, -6], hand_r = [0.12, -0.10, -0.27], hand_l = [-0.02, -0.12, -0.52], elbow_r = 40, elbow_l = 8, blade = [-0.05, 0.96, -0.28], grip = [0.9, 1] },
 ]
+# The full 60 degrees up and down, blended by how high the look goes
 [rifle_up]
 mask = "upper"
-add = true
 key = [
-  { t = 0 },
-  { t = 0.01, spine = [0, 18, 0], chest = [0, 22, 0], head = [0, 10, 0] },
+  { t = 0, spine = [0, -9, 0], chest = [26, -17, 0], head = [-22, -15, -6], hand_r = [0.12, 0.12, -0.26], hand_l = [-0.02, 0.28, -0.45], elbow_r = 40, elbow_l = 8, blade = [-0.05, 0.72, 0.69], grip = [0.9, 1] },
 ]
 [rifle_down]
 mask = "upper"
-add = true
 key = [
-  { t = 0 },
-  { t = 0.01, spine = [0, -18, 0], chest = [0, -22, 0], head = [0, -10, 0] },
+  { t = 0, spine = [0, 9, 0], chest = [26, 13, 0], head = [-22, 27, -6], hand_r = [0.12, -0.26, -0.12], hand_l = [-0.02, -0.45, -0.28], elbow_r = 40, elbow_l = 8, blade = [-0.05, 0.24, -0.97], grip = [0.9, 1] },
 ]
 
 # ---- Pistol: recorded

@@ -47,8 +47,17 @@ local function names(t)
     return table.concat(out, ", ")
 end
 
--- Werte aus `t` über die Vorgaben legen. `bad(text)` sammelt Fehler
-local function fill(t, defaults, at, bad)
+-- Gewöhnliche Tabellen: was aus einer Datei kommt, ist für `table.clone` gesperrt
+local function plain(v)
+    if type(v) ~= "table" then return v end
+    local out = {}
+    for k, x in v do
+        out[k] = plain(x)
+    end
+    return out
+end
+-- Werte aus `t` über die Vorgaben legen. `bad(text)` sammelt Fehler, `choice` nennt erlaubte Worte
+local function fill(t, defaults, at, bad, choice)
     local out = {}
     for k, d in defaults do
         if d ~= NONE and d ~= ANY then out[k] = if type(d) == "table" then table.clone(d) else d end
@@ -59,10 +68,10 @@ local function fill(t, defaults, at, bad)
             bad(`{at}: unknown key '{k}'. Known: {names(defaults)}`)
         elseif d ~= NONE and d ~= ANY and type(v) ~= type(d) then
             bad(`{at}: '{k}' has to be a {type(d)}, not a {type(v)}`)
-        elseif CHOICE[k] and not table.find(CHOICE[k], v) then
-            bad(`{at}: {k} = "{v}" does not exist. Allowed: {table.concat(CHOICE[k], ", ")}`)
+        elseif choice and choice[k] and not table.find(choice[k], v) then
+            bad(`{at}: {k} = "{v}" does not exist. Allowed: {table.concat(choice[k], ", ")}`)
         else
-            out[k] = v
+            out[k] = plain(v)
         end
     end
     return out
@@ -76,7 +85,7 @@ function M.make(name, raw, bad)
     for k, v in raw do
         if not PARTS[k] then head[k] = v end
     end
-    local w = fill(head, HEAD, at, bad)
+    local w = fill(head, HEAD, at, bad, CHOICE)
     w.name = name
     if w.title == "" then w.title = name end
     for part, defaults in PARTS do

@@ -206,7 +206,7 @@ density = 90
 
 | Key | Meaning |
 |---|---|
-| `names` | Materials, models or tags. `*` at the start or end stands for anything. |
+| `names` | Materials, models or tags. `*` at the start or end stands for anything. Several files may add names to the same surface. |
 | `absorb` | Share it swallows in low, middle and high frequencies, 0–1 |
 | `density` | kg/m³. Heavy things let less through. |
 | `strike` | `wood`, `stone`, `metal` or `glass`: what a hit sounds like without a recording |

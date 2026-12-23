@@ -11,7 +11,7 @@ pub use sound::{Follow, Pair, SoundRule, Target};
 pub use surface::{Surface, Surfaces};
 
 use crate::{assets::Assets, files};
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use skald_sound::mixer::Speakers;
 use std::{
@@ -69,7 +69,10 @@ impl File {
         self.master = self.master.take().or(o.master);
         all("bus", &mut self.bus, o.bus)?;
         all("snapshot", &mut self.snapshot, o.snapshot)?;
-        all("surface", &mut self.surface, o.surface)?;
+        for (k, v) in o.surface {
+            let s = self.surface.entry(k.clone()).or_default();
+            ensure!(s.join(v), "[surface.{k}] has the same value in two files. Only `names` may come from several");
+        }
         all("sound", &mut self.sound, o.sound)?;
         all("pair", &mut self.pair, o.pair)
     }
