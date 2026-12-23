@@ -17,11 +17,9 @@ mod way;
 use super::Opts;
 use anyhow::{Context, Result, bail, ensure};
 use recipe::SourceDesc;
-use skald_asset::{
-    gltf::Doc,
-    motion::{Library, Skeleton, Take},
-};
+use skald_asset::motion::{Library, Skeleton, Take};
 use skald_core::files::Workspace;
+use skald_read::gltf::Doc;
 use source::Source;
 use std::path::Path;
 use take::{TakeDesc, build, speed};

@@ -24,8 +24,8 @@ mod tones;
 
 use crate::names::{name_ok, slug};
 use anyhow::{Context, Result, ensure};
-use skald_asset::gltf::Doc;
 use skald_core::files::Workspace;
+use skald_read::gltf::Doc;
 use std::path::PathBuf;
 
 #[derive(clap::Args)]

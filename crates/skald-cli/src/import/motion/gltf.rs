@@ -2,7 +2,7 @@
 use super::source::{Place, Source};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Quat, Vec3, Vec4};
-use skald_asset::gltf::{Doc, Node, floats, index};
+use skald_read::gltf::{Doc, Node, floats, index};
 use std::collections::HashMap;
 
 struct Curve {

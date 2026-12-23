@@ -11,10 +11,8 @@ use super::{
 };
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Vec3};
-use skald_asset::{
-    RawMesh,
-    gltf::{Doc, Node},
-};
+use skald_asset::RawMesh;
+use skald_read::gltf::{Doc, Node};
 use std::collections::BTreeSet;
 
 pub struct Import {

@@ -6,7 +6,7 @@ use super::{
 use anyhow::Result;
 use glam::Vec3;
 use serde_json::Value;
-use skald_asset::gltf::{Doc, float, floats, index};
+use skald_read::gltf::{Doc, float, floats, index};
 use std::fmt::Write;
 
 /// Texturverweise eines Materials: Farbe, Normale, Rauheit und Metall, Verdeckung, Leuchten

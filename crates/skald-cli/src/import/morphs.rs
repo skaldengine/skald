@@ -3,10 +3,8 @@ use super::{fields::Fields, part::Shape};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat3, Mat4, Vec3};
 use serde_json::Value;
-use skald_asset::{
-    RawMorph, STILL,
-    gltf::{Doc, index},
-};
+use skald_asset::{RawMorph, STILL};
+use skald_read::gltf::{Doc, index};
 use std::collections::HashMap;
 
 /// Bewegung unter dieser Länge in Metern zählt nicht

@@ -3,10 +3,8 @@ use super::{fields::Fields, part::Scene};
 use crate::skin::weights;
 use anyhow::{Context, Result, ensure};
 use glam::Mat4;
-use skald_asset::{
-    Skin,
-    gltf::{Doc, Node, index},
-};
+use skald_asset::Skin;
+use skald_read::gltf::{Doc, Node, index};
 use std::collections::{BTreeSet, HashMap};
 
 /// Gelenke einer Haut als Knoten der Szene, dazu ihre inversen Grundhaltungen

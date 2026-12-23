@@ -15,7 +15,7 @@ use anyhow::Result;
 use glam::Vec3;
 use glb::Glb;
 use serde_json::{Value, json};
-use skald_asset::gltf::Doc;
+use skald_read::gltf::Doc;
 use std::path::Path;
 
 fn opts() -> Opts {

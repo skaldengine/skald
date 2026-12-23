@@ -2,10 +2,8 @@
 use super::{Library, Take, gltf, source::Source};
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
-use skald_asset::{
-    gltf::Doc,
-    motion::{BonePose, RawTake, Skeleton, Spot},
-};
+use skald_asset::motion::{BonePose, RawTake, Skeleton, Spot};
+use skald_read::gltf::Doc;
 use std::{collections::BTreeMap, path::Path};
 
 /// Hat die Datei ein menschliches Skelett?
@@ -17,9 +15,7 @@ fn joints(d: &Doc) -> Vec<usize> {
     let used: Vec<usize> = d
         .list("skins")
         .iter()
-        .flat_map(|s| {
-            s["joints"].as_array().map_or(vec![], |a| a.iter().filter_map(skald_asset::gltf::index).collect())
-        })
+        .flat_map(|s| s["joints"].as_array().map_or(vec![], |a| a.iter().filter_map(skald_read::gltf::index).collect()))
         .collect();
     let nodes = d.nodes();
     (0..nodes.len()).filter(|i| used.contains(&nodes[*i].index)).collect()

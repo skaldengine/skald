@@ -11,10 +11,8 @@ use super::{
 use anyhow::{Result, ensure};
 use glam::{Mat4, Vec3};
 use serde_json::Value;
-use skald_asset::{
-    RawMesh,
-    gltf::{Doc, Node, index},
-};
+use skald_asset::RawMesh;
+use skald_read::gltf::{Doc, Node, index};
 use std::collections::{BTreeSet, HashMap};
 
 /// Was alle Netzteile gemeinsam haben

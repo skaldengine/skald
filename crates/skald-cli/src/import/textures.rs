@@ -2,10 +2,8 @@
 use anyhow::Result;
 use glam::Vec3;
 use image::{RgbaImage, imageops};
-use skald_asset::{
-    gltf::Doc,
-    make::{linear, save_png},
-};
+use skald_asset::make::{linear, save_png};
+use skald_read::gltf::Doc;
 use std::path::Path;
 
 /// Ein Textursatz, aus dem mehrere Materialien schöpfen dürfen

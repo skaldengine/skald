@@ -6,10 +6,8 @@ use super::{
 };
 use anyhow::{Result, ensure};
 use glam::{Mat4, Quat, Vec3};
-use skald_asset::{
-    Bone,
-    gltf::{Node, place},
-};
+use skald_asset::Bone;
+use skald_read::gltf::{Node, place};
 use std::collections::{BTreeSet, HashMap};
 
 /// Gelenk der Datei, erst in deren Lage, nach `Skeleton::settle` in Skald-Lage
