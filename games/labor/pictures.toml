@@ -32,6 +32,7 @@ eval = """require("skald/quests").start("beacon")
 language:set("ar")
 require("skald/journal").open("quests")"""
 ui = true
+[[picture]]
 name = "editor_hall"
 scene = "editor"
 at = 2
@@ -57,6 +58,7 @@ cam = [0.6, 1.8, -11.6]
 target = [5.2, 1.9, -16.6]
 fov = 52
 
+[[picture]]
 name = "hochrechnen_fence"
 scene = "hochrechnen"
 at = 2.2
@@ -102,6 +104,7 @@ at = 1
 cam = [-6.0, 1.9, -3.0]
 target = [-9, 1.4, -8]
 fov = 55
+[[picture]]
 name = "szenen_village"
 scene = "szenen"
 at = 3
@@ -197,6 +200,25 @@ at = 1.1
 cam = [0.13, 1.655, -0.46]
 target = [0.01, 1.645, -0.07]
 fov = 20
+
+# Surfaces with history
+[[picture]]
+name = "stoffe_wall"
+scene = "stoffe"
+at = 2
+[[picture]]
+name = "stoffe_foot"
+scene = "stoffe"
+at = 2
+cam = [-2.6, 0.8, 3.1]
+target = [-1.2, 0.35, 0.2]
+fov = 48
+[[picture]]
+name = "stoffe_plain"
+scene = "stoffe"
+at = 2
+eval = "plainly(true)"
+
 # Graphics card
 [[picture]]
 name = "karte circle"

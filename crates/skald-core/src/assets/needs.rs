@@ -20,7 +20,7 @@ impl Needs {
 }
 /// Textursätze, die ein Material benutzt. Glattes Glas hat keinen
 fn layers(m: &MaterialDesc) -> impl Iterator<Item = &String> {
-    std::iter::once(&m.a).filter(|_| !m.bare()).chain(&m.b).chain(&m.c).map(|l| &l.set)
+    m.every_layer().map(|l| &l.set)
 }
 /// Textursätze, die auch ohne Material gebraucht werden
 fn base_sets(mats: &[(String, MaterialDesc)]) -> BTreeSet<String> {

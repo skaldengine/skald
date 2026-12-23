@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 pub struct Decals {
     cube: Accel,
-    tlas: Accel,
+    tlas: Arc<Accel>,
     scratch: Buffer,
     table: Buffer,
     /// Stand, der auf der Karte liegt
@@ -20,8 +20,7 @@ pub struct Decals {
 }
 impl Decals {
     pub fn new(gpu: &Gpu) -> Result<Self> {
-        let tlas = gpu.tlas(MAX_DECALS as u32)?;
-        gpu.bind_tlas(2, &tlas);
+        let tlas = gpu.world(2, MAX_DECALS as u32)?;
         Ok(Self {
             cube: gpu.box_blas()?,
             scratch: gpu.gpu_buffer("decal scratch", tlas.scratch + 256)?,
@@ -33,7 +32,9 @@ impl Decals {
     }
     /// Vor allen Schritten des Bildes
     pub fn record(&mut self, cmd: &Cmd, res: &Resources, all: &Arc<Vec<Decal>>) {
-        if self.held.as_ref().is_some_and(|(h, e)| Arc::ptr_eq(h, all) && *e == res.looks()) {
+        // Teilt noch jemand diese Welt, kann inzwischen anderes darin stehen
+        let own = Arc::strong_count(&self.tlas) == 2;
+        if self.held.as_ref().is_some_and(|(h, e)| own && Arc::ptr_eq(h, all) && *e == res.looks()) {
             return;
         }
         // Zu viele: die ältesten weichen

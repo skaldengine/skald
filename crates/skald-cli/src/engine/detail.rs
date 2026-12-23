@@ -58,7 +58,7 @@ impl Detail {
         }
         for (n, m) in mats {
             let one = |l: &LayerDesc, d: &mut Self| Use { set: d.id(&l.set), metres: l.size, uv: l.uv };
-            let uses = std::iter::once(&m.a).filter(|_| !m.bare()).chain(&m.b).chain(&m.c).map(|l| one(l, &mut d)).collect();
+            let uses = m.every_layer().map(|l| one(l, &mut d)).collect();
             d.looks.insert(n.clone(), Look { uses, moss: m.moss > 0.0 || m.special == "terrain" });
         }
         d.seen = vec![0.0; d.sets.len()];

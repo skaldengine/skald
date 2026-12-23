@@ -88,6 +88,8 @@ pub struct Gpu {
     /// So lange hat [`Self::rest`] vor diesem Bild gewartet (µs)
     pub rested: AtomicU64,
     imm_pool: Mutex<vk::CommandPool>,
+    /// Siehe [`Self::world`]
+    pub(crate) worlds: Mutex<[Option<Arc<crate::Accel>>; 3]>,
 }
 
 impl Gpu {
@@ -122,6 +124,7 @@ impl Gpu {
         all.samplers(&dev)?;
         let mut gpu = Self {
             timeline: timeline(&dev)?,
+            worlds: Default::default(),
             imm_pool: Mutex::new(immediate_pool(&dev, card.family)?),
             mesh: ext::mesh_shader::Device::new(&instance, &dev),
             accel: khr::acceleration_structure::Device::new(&instance, &dev),

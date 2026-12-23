@@ -17,7 +17,7 @@ bool is_glass(Frame* f, uint id, uint prim) {
     if ((i->flags & I_CLEAR) != 0) return true;
     return (f->materials[i->materials[(f->meshes + i->mesh)->rt_mat[prim + i->rt_first]]].flags & M_GLASS) != 0;
 }
-/// mask: 32 = nur Durchsichtiges, 33 = alles
+/// mask: 128 = nur Durchsichtiges, 129 = alles
 Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, uint mask) {
     Next r = {};
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;

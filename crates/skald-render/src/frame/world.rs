@@ -8,11 +8,12 @@ use crate::{
 };
 use anyhow::Result;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
+use std::sync::Arc;
 
 pub struct World {
-    tlas: Accel,
+    tlas: Arc<Accel>,
     /// Nur das Durchsichtige: So kostet die Frage, was das Licht unterwegs einfärbt, fast nichts
-    clear: Accel,
+    clear: Arc<Accel>,
     clear_scratch: Buffer,
     scratch: Buffer,
     blas_scratch: Buffer,
@@ -22,10 +23,8 @@ const MAX_CLEAR: usize = 4096;
 
 impl World {
     pub fn new(gpu: &Gpu) -> Result<Self> {
-        let tlas = gpu.tlas(MAX_INST)?;
-        gpu.bind_tlas(0, &tlas);
-        let clear = gpu.tlas(MAX_CLEAR as u32)?;
-        gpu.bind_tlas(1, &clear);
+        let tlas = gpu.world(0, MAX_INST)?;
+        let clear = gpu.world(1, MAX_CLEAR as u32)?;
         Ok(Self {
             clear_scratch: gpu.gpu_buffer("glass scratch", clear.scratch + 256)?,
             clear,
@@ -109,9 +108,9 @@ impl Scene<'_> {
         let m = &res.meshes[i.mesh as usize];
         let blas = self.blas(res, i)?;
         let clear = self.table[k].flags & (I_GLASS | I_CLEAR);
-        // 32: nur für Strahlen durch Glas
+        // 128: nur für Strahlen durch Glas
         if clear & I_CLEAR != 0 || clear != 0 && !(i.rt && i.dissolve < 0.5) {
-            return Some(TlasInstance::new(bytemuck::cast(rows(&i.xform)), k as u32, 32, blas, false));
+            return Some(TlasInstance::new(bytemuck::cast(rows(&i.xform)), k as u32, 128, blas, false));
         }
         // Das Strahlennetz des Geländes ist gröber als das sichtbare. Um den größten Fehler abgesenkt, ragt es
         // nirgends heraus und wirft keine falschen Schattenflecken in Mulden.
@@ -121,18 +120,19 @@ impl Scene<'_> {
         }
         // Durchbrochene Blätter prüft der Strahl nur in der Nähe genau
         let far = i.xform.w_axis.truncate().distance(self.eye.pos) - m.gpu.sphere[3] * self.table[k].scale > 14.0;
-        // 8: steht dem Wasser im Weg, 16: Figuren, 32: hält Regen ab
-        let mask = 1 | if i.skinned.is_some() {
-            16
-        } else if i.flags & I_WIND == 0 {
-            8 | 32
-        } else {
-            32
-        };
+        // 8: steht dem Wasser im Weg, 16: Figuren, 32: hält Regen ab, 64: Gelände, 128: etwas daran ist durchsichtig
+        let mask =
+            1 | if i.skinned.is_some() {
+                16
+            } else if i.flags & I_WIND == 0 {
+                8 | 32
+            } else {
+                32
+            } | if i.flags & I_TERRAIN != 0 { 64 } else { 0 };
         let x = bytemuck::cast(rows(&x));
         Some(match clear {
             0 => TlasInstance::new(x, k as u32, mask, blas, far),
-            _ => TlasInstance::new(x, k as u32, mask | 32, blas, false).open(),
+            _ => TlasInstance::new(x, k as u32, mask | 128, blas, false).open(),
         })
     }
 }

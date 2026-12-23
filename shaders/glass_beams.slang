@@ -26,7 +26,7 @@ void trace_beams(uint3 id: SV_DispatchThreadID) {
     Media in_ = {};
     bool own = false;
     for (int k = 0; k < 14; k++) {
-        Next h = next(f, o, d, 0, k == 0 ? size * 2.4 : pc.reach, 33);
+        Next h = next(f, o, d, 0, k == 0 ? size * 2.4 : pc.reach, 129);
         uint m = in_.top(f);
         if (m != 0) {
             Glass g = f->materials[in_.e[m - 1].x - 1].glass;

@@ -73,9 +73,11 @@ function tick(dt)
     local t = time.now
     local waves = 0.3 * math.sin(t * 0.31) + 0.2 * math.sin(t * 0.73 + 1) + 0.12 * math.sin(t * 1.9)
     audio:set("gust", clamp(0.45 + waves, 0, 1))
-    open += clamp(goal - open, -dt / 0.9, dt / 0.9)
+    if open ~= goal then
+        open += clamp(goal - open, -dt / 0.9, dt / 0.9)
+        audio:portal("tavern", smooth(open))
+    end
     door.yaw = HOME - 105 * smooth(open)
-    audio:portal("tavern", smooth(open))
     local near = dist(hero.pos, DOOR) < 2.0
     hint = damp(hint, if near then 1 else 0, 8, dt)
     if near and input:pressed("use") then toggle() end

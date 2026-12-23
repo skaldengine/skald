@@ -41,7 +41,7 @@ pub struct Hold {
     /// Tiefer hängt kein freier Fuß
     pub floor: f32,
     /// Hier stecken Knie und Ellenbogen der linken und der rechten Seite nie drin
-    pub rock: [Option<Rock>; 2],
+    pub rock: [Option<Rock>; 4],
     /// Nur die Hände haben Halt, die Füße gehen wie immer
     pub walks: bool,
 }
@@ -97,7 +97,7 @@ impl Animator {
             let high = f.rig.ankle * f.i.scale;
             let free = f.ry * quat_deg([pose.foot_yaw[k], -h.point, 0.0]);
             let mut hung = f.root(pose.foot[k] * f.u + Vec3::Y * high);
-            hung.y = hung.y.max(h.floor.max(h.rock[k].map_or(f32::MIN, |r| r.over(hung))) + high);
+            hung.y = hung.y.max(h.floor.max(h.rock[2 + k].map_or(f32::MIN, |r| r.over(hung))) + high);
             let g = &h.foot[k];
             let sole = g.sole();
             let stood = g.at - sole * Vec3::new(0.0, -high, -BALL * f.u);

@@ -180,7 +180,7 @@ struct Walk {
     }
     [mutating]
     void step(float tmin) {
-        Next h = next(f, o, d, tmin, r.bent ? 300 : max(tmax - gone, 0), r.bent ? 33 : 32);
+        Next h = next(f, o, d, tmin, r.bent ? 300 : max(tmax - gone, 0), r.bent ? 129 : 128);
         uint m = in_.top(f);
         if (m != 0) {
             uint2 e = in_.e[m - 1];

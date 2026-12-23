@@ -1,0 +1,52 @@
+# ---------------- Ground and the fort
+[[entity]]
+name = "boden"
+model = "ki_boden"
+
+[[entity]]
+name = "berge"
+model = "mountains"
+rt = false
+
+[[entity]]
+name = "festung"            # what characters walk on and hide behind, never drawn
+model = "ki_koerper"
+visible = false
+rt = false
+collider = { shape = "mesh" }
+
+[[place]]
+columns = "model x y z yaw scale_x scale_y scale_z"
+rows = """
+ki_mauer0 -12.35 0 14
+ki_mauer1 -6.45 0 14
+ki_mauer0 6.45 0 14
+ki_mauer1 12.35 0 14
+ki_mauer1 -12.24 0 -16 180 1.02
+ki_mauer0 -6.12 0 -16 180 1.02
+ki_mauer1 0 0 -16 180 1.02
+ki_mauer0 6.12 0 -16 180 1.02
+ki_mauer1 12.24 0 -16 180 1.02
+ki_mauer0 18 0 8.225 90 1.025
+ki_mauer1 18 0 2.075 90 1.025
+ki_bresche 18 0 -4.075 90 1.025
+ki_mauer0 18 0 -10.225 90 1.025
+ki_mauer1 -18 0 8.225 -90 1.025
+ki_mauer0 -18 0 2.075 -90 1.025
+ki_mauer1 -18 0 -4.075 -90 1.025
+ki_mauer0 -18 0 -10.225 -90 1.025
+ki_ecke 18 0 14
+ki_ecke 18 0 -16 90
+ki_ecke -18 0 -16 180
+ki_ecke -18 0 14 -90
+ki_dach 18 0 14
+ki_dach 18 0 -16 90
+ki_dach -18 0 14 -90
+ki_torbau 0 0 14
+ki_treppe -16.18 0 -2 -90
+ki_treppe 4 0 -14.18 180
+ki_steg 0 0 21.7
+ki_haus1 -9.5 0.12 -8.6
+ki_haus0 10.5 0.12 6.4 -90
+ki_pult 11 0 -10.5 20
+"""

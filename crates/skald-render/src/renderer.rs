@@ -112,6 +112,7 @@ impl Renderer {
         self.passes.water.prepare(&self.gpu, v)?;
         self.hdr = swap.and_then(|s| s.hdr);
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
+        self.passes.contact.prepare(&self.gpu, &v.env)?;
         let more = [self.passes.water.is_wet(), v.instances.iter().any(|i| self.res.is_clear(i))];
         self.resize(out, more, swap.is_some())?;
         // Im Fenster nur, wenn es zwei Bilder nacheinander zeigen kann

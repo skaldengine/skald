@@ -1,5 +1,5 @@
 //! Materialien, wie sie in `materials.toml` stehen.
-use super::{DecalDesc, GlassDesc, VeilDesc};
+use super::{DecalDesc, GlassDesc, StackDesc, VeilDesc};
 use serde::{Deserialize, Serialize};
 
 /// Eine Materiallage, z. B. „gold“ aus `assets/materials.toml`.
@@ -19,6 +19,9 @@ pub struct LayerDesc {
     pub uv: bool,
     /// Feine Struktur aus der Nähe und Flecken aus der Ferne (nur ohne UV), 0 = aus
     pub detail: f32,
+    /// Muster ohne sichtbare Wiederholung: 1 = Sechsecke, jedes gedreht und versetzt, 0 = nur versetzt, -1 = aus.
+    /// Ohne Angabe 1 auf Gelände, sonst aus
+    pub hex: Option<f32>,
 }
 impl Default for LayerDesc {
     fn default() -> Self {
@@ -32,6 +35,7 @@ impl Default for LayerDesc {
             depth: 0.0,
             uv: false,
             detail: 1.0,
+            hex: None,
         }
     }
 }
@@ -66,6 +70,12 @@ pub struct MaterialDesc {
     pub wear: Option<f32>,
     /// Moos in Fugen und auf Absätzen, dazu Flechten, 0..1. Beim Gelände wächst es auf dem Fels
     pub moss: f32,
+    /// Weitere Lagen, von unten nach oben
+    pub layers: Vec<StackDesc>,
+    /// Wie verschieden Dinge aus diesem Material aussehen, 0 bis 1
+    pub vary: f32,
+    /// Wie sehr der Boden an ihm hochkriecht, siehe `[env.contact]`. Ohne Angabe 1 auf allem Festen
+    pub contact: Option<f32>,
     /// Knitterfalten, ohne Angabe 1 auf Stoff
     pub folds: Option<f32>,
     /// Sonderform: "terrain", "runes", "gem", "ember", "mountain", "skin", "teeth", "eye", "hair" oder leer
@@ -103,11 +113,21 @@ impl Default for MaterialDesc {
             grain: false,
             wear: None,
             moss: 0.0,
+            layers: vec![],
+            vary: 0.2,
+            contact: None,
             folds: None,
             special: String::new(),
             glass: None,
             veil: None,
             decal: None,
         }
+    }
+}
+impl MaterialDesc {
+    /// Alle Lagen, gleich wo sie stehen. Glattes Glas hat keine
+    pub fn every_layer(&self) -> impl Iterator<Item = &LayerDesc> {
+        let a = Some(&self.a).filter(|_| !self.bare());
+        a.into_iter().chain(&self.b).chain(&self.c).chain(self.layers.iter().map(|l| &l.a))
     }
 }

@@ -1,5 +1,5 @@
 //! Die Materialtabelle der Karte, gebaut aus den Beschreibungen in `materials.toml`.
-use super::{DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet, glass};
+use super::{DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet, glass, stack};
 use crate::gpu_types::{GlassGpu, LayerGpu, MaterialGpu};
 use anyhow::{Result, bail, ensure};
 use bytemuck::Zeroable;
@@ -36,10 +36,11 @@ impl Resources {
             ids.insert(name.clone(), out.len() as u32);
             out.push(self.material(name, d)?);
         }
+        self.stacks(descs, &mut out)?;
         // Andere Nummern oder Schalter: Netze müssen sie neu lernen
         let kinds = CUTOUT | GLASS | FUR | SECOND | FLESH;
         let cut = |m: &[MaterialGpu]| m.iter().map(|m| m.flags & kinds).collect::<Vec<_>>();
-        if self.material_ids != ids || cut(&self.materials) != cut(&out) {
+        if self.material_ids != ids || cut(&self.materials[..self.material_ids.len()]) != cut(&out[..descs.len()]) {
             self.meshes.iter_mut().for_each(|m| m.linked = false);
             self.dirty = true;
             self.edition += 1;
@@ -55,8 +56,12 @@ impl Resources {
     pub(super) fn relink(&mut self, set: &str) -> Result<()> {
         for i in 0..self.descs.len() {
             let (name, d) = &self.descs[i];
-            if [Some(&d.a), d.b.as_ref(), d.c.as_ref()].into_iter().flatten().any(|l| l.set == set) {
-                self.materials[i] = self.material(name, d)?;
+            if d.every_layer().any(|l| l.set == set) {
+                let (at, n) = (self.materials[i].stack, self.materials[i].stack_n);
+                self.materials[i] = MaterialGpu { stack: at, stack_n: n, ..self.material(name, d)? };
+                for (k, l) in d.layers.iter().enumerate() {
+                    self.materials[at as usize + k] = stack::row(l, self.layer(name, d, &l.a)?.0);
+                }
                 self.new_materials = true;
                 self.looks += 1;
             }
@@ -64,15 +69,27 @@ impl Resources {
         Ok(())
     }
 
+    /// Weitere Lagen hinter alle Materialien schreiben
+    fn stacks(&self, descs: &[(String, MaterialDesc)], out: &mut Vec<MaterialGpu>) -> Result<()> {
+        for (i, (name, d)) in descs.iter().enumerate() {
+            stack::check(name, &d.layers)?;
+            (out[i].stack, out[i].stack_n) = (out.len() as u32, d.layers.len() as u32);
+            for l in &d.layers {
+                out.push(stack::row(l, self.layer(name, d, &l.a)?.0));
+            }
+        }
+        Ok(())
+    }
+
     fn material(&self, name: &str, d: &MaterialDesc) -> Result<MaterialGpu> {
         // Glattes Glas nennt keinen Textursatz, irgendeiner steht dann ungelesen in der Tabelle
-        let (a, s) = if d.bare() { self.no_layer() } else { self.layer(name, &d.a)? };
+        let (a, s) = if d.bare() { self.no_layer() } else { self.layer(name, d, &d.a)? };
         let b = match &d.b {
-            Some(b) => self.layer(name, b)?.0,
+            Some(b) => self.layer(name, d, b)?.0,
             None => a,
         };
         let c = match &d.c {
-            Some(c) => self.layer(name, c)?.0,
+            Some(c) => self.layer(name, d, c)?.0,
             None => LayerGpu { tile: 0.0, ..a },
         };
         Ok(MaterialGpu {
@@ -92,6 +109,10 @@ impl Resources {
             glow_mask: d.glow_mask,
             wear: wear(d),
             moss: d.moss,
+            contact: contact(d),
+            vary: d.vary.clamp(0.0, 1.0),
+            stack: 0,
+            stack_n: 0,
             glass: clear(name, d)?,
         })
     }
@@ -101,7 +122,7 @@ impl Resources {
         let [base, norm, orm] = s.ids;
         (LayerGpu { base, norm, orm, tile: 1.0, tint: [1.0; 4], rough: 1.0, metal: 0.0, bump: 0.0, pom: 0.0 }, s)
     }
-    fn layer(&self, name: &str, l: &LayerDesc) -> Result<(LayerGpu, TexSet)> {
+    fn layer(&self, name: &str, d: &MaterialDesc, l: &LayerDesc) -> Result<(LayerGpu, TexSet)> {
         // Fehlt ein Satz, gehört er zu einer anderen Szene, oder er ist unterwegs: dann ist er auch nirgends zu sehen
         let s = match self.sets.get(&l.set) {
             Some(s) => *s,
@@ -123,6 +144,7 @@ impl Resources {
                 metal: l.metal,
                 bump: l.bump,
                 pom: l.depth,
+                hex: hex(d, l),
             },
             s,
         ))
@@ -238,6 +260,19 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         ),
     };
     Ok(flags)
+}
+
+/// Boden wiederholt sich nirgends, alles andere nur, wenn niemand etwas dagegen sagt
+fn hex(d: &MaterialDesc, l: &LayerDesc) -> f32 {
+    l.hex.unwrap_or(if d.special == "terrain" { 1.0 } else { -1.0 }).clamp(-1.0, 1.0)
+}
+
+/// Stoff, Blätter, Leuchtendes und Sonderformen bleiben sauber, wenn niemand es anders will
+fn contact(d: &MaterialDesc) -> f32 {
+    // Woran nie Schnee liegen soll, das trägt jemand am Leib
+    let plain =
+        ["", "mountain"].contains(&d.special.as_str()) && d.emissive == [0.0; 3] && d.sss == 0.0 && d.snow > 0.0;
+    d.contact.unwrap_or((plain && !d.cloth && !d.cutout && !d.fur) as u8 as f32).clamp(0.0, 1.0)
 }
 
 fn wear(d: &MaterialDesc) -> f32 {

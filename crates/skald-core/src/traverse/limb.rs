@@ -105,7 +105,7 @@ impl Limbs {
     }
     pub fn hold(&self, body: Quat, point: f32) -> Hold {
         let g = |k: usize| self.0[k].grip;
-        Hold { hand: [g(0), g(1)], foot: [g(2), g(3)], body, point, floor: f32::MIN, rock: [None; 2], walks: false }
+        Hold { hand: [g(0), g(1)], foot: [g(2), g(3)], body, point, floor: f32::MIN, rock: [None; 4], walks: false }
     }
     /// Kommt dieses Glied von hier aus an den Griff? `slack`: so viel darf noch fehlen
     pub fn can(k: usize, g: &Grip, me: &Me, slack: f32) -> bool {
@@ -113,13 +113,18 @@ impl Limbs {
         g.joint(k < FOOT, high, me.s).distance(me.pos + root) < long * 0.94 + slack * me.s
     }
     /// So schnell darf der Leib in Richtung `way`, 0..1: Ein Glied, das noch hält, bremst ihn, ehe es zu kurz wird
-    pub fn brake(&self, way: Vec3, me: &Me) -> f32 {
+    /// `n`: Nur die ersten `n` Glieder zählen, 2 = die Hände. Füße geben lieber nach
+    pub fn brake(&self, n: usize, way: Vec3, me: &Me) -> f32 {
         let part = |(k, l): (usize, &Limb)| {
             let (root, long, high) = me.root[k];
             let d = l.grip.joint(k < FOOT, high, me.s) - me.pos - root;
             if !l.holds() || d.dot(way) >= 0.0 { 1.0 } else { ((0.94 - d.length() / long) * 11.0).clamp(0.0, 1.0) }
         };
-        self.0.iter().enumerate().map(part).fold(1.0, f32::min)
+        self.0.iter().take(n).enumerate().map(part).fold(1.0, f32::min)
+    }
+    /// Ist dieses Glied fast so weit gestreckt, dass es bremst?
+    pub fn long(&self, k: usize, me: &Me) -> bool {
+        self.0[k].holds() && !Self::can(k, &self.0[k].grip, me, -0.035)
     }
     /// Loslassen, woran sie nicht mehr heranreicht, bevor der Arm länger würde als er ist
     pub fn strain(&mut self, me: &Me) {
