@@ -15,7 +15,7 @@ NAV = [
     ("Begin", ["getting-started", "agents", "seeing", "cli"]),
     ("Make a game", [
         "editor", "scene-format", "lights", "picture", "scripting", "sound", "materials", "weather", "cutscenes",
-        "settings", "testing", "shipping",
+        "settings", "testing", "playtest", "shipping",
     ]),
     ("Bring it to life", ["ai", "traversal", "animation", "motion", "beasts", "faces"]),
     ("Drive", ["cars", "racing"]),
