@@ -1,0 +1,35 @@
+# Forge: glowing coals throw sparks, hot air carries ash
+[[emitter]]
+name = "sparks"
+look = "spark"
+rate = 40
+area = [0.25, 0.03, 0.2]
+vel = [0, 2.8, 0]
+spread = 1.4
+life = [0.4, 1.1]
+size = [0.002, 0.005]
+color = [14, 6.5, 1.6, 1]
+gravity = 6
+drag = 0.7
+swirl = 1.4
+swirl_size = 0.5
+hit = "bounce"
+[[emitter]]
+name = "ash"
+look = "mote"
+rate = 14
+area = [0.3, 0.05, 0.25]
+vel = [0, 1.0, 0]
+spread = 0.4
+life = [2, 5]
+size = [0.002, 0.005]
+color = [0.35, 0.33, 0.32, 0.8]
+gravity = 0.05
+wind = 0.4
+swirl = 0.8
+[light]
+at = [0, 0.4, 0]
+color = [1, 0.36, 0.09]
+power = 9
+range = 9
+flicker = 0.25

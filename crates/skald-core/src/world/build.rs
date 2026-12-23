@@ -2,6 +2,7 @@
 use super::{Body, World};
 use crate::{
     assets::{Assets, Height},
+    effects::Library,
     fx::Fx,
     input::Input,
     phys::Phys,
@@ -91,6 +92,7 @@ impl World {
             height,
             phys: Phys::default(),
             fx: Fx::default(),
+            effects: Library::load(a)?,
             ui: Ui::new(a.kit.clone()),
             audio: vec![],
             stamps: vec![],

@@ -1,15 +1,17 @@
 //! Was das Spiel dem Renderer für ein Bild übergibt.
 mod air;
 mod camera;
+mod effects;
 mod env;
 mod instance;
 
 pub use air::*;
 pub use camera::Camera;
+pub use effects::*;
 pub use env::Env;
 pub use instance::*;
 
-use crate::{LightGpu, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tread, UiFrame, UiItem, WaterSet};
+use crate::{LightGpu, MistGpu, RibbonVert, Sheet, Stamp, Tread, UiFrame, UiItem, WaterSet};
 use std::sync::Arc;
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
@@ -22,7 +24,7 @@ pub struct View {
     pub dt: f32,
     pub instances: Vec<Instance>,
     pub lights: Vec<LightGpu>,
-    pub particles: Vec<Particle>,
+    pub effects: EffectsView,
     pub ribbons: Vec<RibbonVert>,
     pub stamps: Vec<Stamp>,
     pub ui: Vec<UiItem>,

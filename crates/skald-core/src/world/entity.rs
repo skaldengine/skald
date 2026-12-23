@@ -1,7 +1,7 @@
 //! Ein Ding in der Welt: Lage, Aussehen, Licht, Festkörper und woran es hängt.
 use super::Char;
 use crate::{
-    scene::{ColliderDesc, FireDesc, LightDesc, Origin},
+    scene::{ColliderDesc, EffectAt, FireDesc, LightDesc, Origin},
     traverse::{Cord, LadderDesc},
 };
 use glam::{Mat4, Quat, Vec3};
@@ -31,6 +31,8 @@ pub struct Entity {
     pub tags: Vec<String>,
     pub light: Option<LightDesc>,
     pub fire: Option<FireDesc>,
+    /// Effekt, mit dem es entstanden ist
+    pub effect: Option<EffectAt>,
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
     pub body: Option<Body>,

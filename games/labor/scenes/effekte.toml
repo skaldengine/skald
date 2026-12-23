@@ -1,0 +1,95 @@
+# Particles: a burning mill in the wind above a river. Torches, embers that light up and land, smoke that the fire
+# lights from below, mist on the water, leaves that float away, and one burst after the other at the bowl by the bank.
+# scripts/effekte.luau plays the library. Things made by art/labor/effekte/bauen.py
+height = "effekte.hgt"
+[env]
+sun_angle = 292
+sun_height = 9
+sun_color = [1.0, 0.62, 0.36]
+sun_strength = 5.0
+moon = false
+sky = 0.75
+clouds = 0.45
+zenith = [0.050, 0.085, 0.17]
+horizon = [0.34, 0.25, 0.22]
+fog = 0.0045
+fog_height = 9
+exposure = 1.25
+contrast = 1.14
+vignette = 0.25
+wind = 1.4
+snow_cover = 0
+snowfall = 0
+
+[camera]
+pos = [7.5, 2.5, 13.5]
+target = [-4.5, 3.6, -9]
+fov = 56
+
+[[entity]]
+name = "ground"
+model = "effekte_land"
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [3.2, 0, 10.5]
+ground = true
+[[entity]]
+name = "mill"
+model = "effekte_muehle"
+pos = [-7, 0.9, -13]
+rot = [28, 0, 0]
+glow = 1
+collider = { shape = "cylinder", size = [2.6, 4], offset = [0, 4, 0] }
+effect = { name = "smoke_column", pos = [0, 9.2, 0], scale = 1.1 }
+
+# ---------------- Fire. The flames are volumes, the effects add embers, sparks and smoke
+[[entity]]
+name = "blaze_top"
+pos = [-7, 9.2, -13]
+fire = { scale = 4.2, power = 260 }
+effect = { name = "brazier", scale = 3.4, rate = 6 }
+[[entity]]
+name = "blaze_door"
+pos = [-5.4, 1.2, -10.4]
+fire = { scale = 2.4, power = 90 }
+effect = { name = "campfire", scale = 2, rate = 2 }
+[[entity]]
+name = "blaze_side"
+pos = [-4.3, 4.6, -12.6]
+fire = { scale = 2.0, power = 70 }
+effect = { name = "campfire", scale = 1.8, rate = 2 }
+[[entity]]
+name = "torch1"
+model = "effekte_fackel"
+pos = [5.6, 0, 7.4]
+rot = [0, 5, 3]
+ground = true
+glow = 1
+fire = { pos = [0, 1.62, 0], scale = 0.42, power = 9 }
+effect = { name = "torch", pos = [0, 1.7, 0] }
+[[entity]]
+name = "torch2"
+model = "effekte_fackel"
+pos = [0.2, 0, 8.4]
+rot = [120, 4, 0]
+ground = true
+glow = 1
+fire = { pos = [0, 1.62, 0], scale = 0.42, power = 9 }
+effect = { name = "torch", pos = [0, 1.7, 0] }
+
+# ---------------- River and air
+[[water]]
+name = "river"
+path = [[-95, -0.55, -1, 7], [-60, -0.58, -1.8, 7], [-40, -0.6, -2.5, 7], [-20, -0.62, -0.7, 7], [0, -0.65, 3.2, 7], [18, -0.68, 5.7, 7], [35, -0.7, 5.6, 7], [60, -0.75, 1.5, 7], [95, -0.8, -2.6, 7]]
+flow = 1.2
+waves = 0.4
+clear = 2.5
+[[entity]]
+name = "mist"
+pos = [-2, -0.5, 3]
+effect = { name = "ground_mist", scale = 1.6 }
+[[entity]]
+name = "leaves"
+pos = [-9, 4, 1]
+effect = { name = "leaves", scale = 1.5 }

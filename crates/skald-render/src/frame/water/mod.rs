@@ -103,6 +103,11 @@ impl Water {
         self.wet().is_some()
     }
 
+    /// Karte der Strömung, liegt wie die des Wasserstands. `u32::MAX`: kein Wasser
+    pub fn flow(&self) -> u32 {
+        self.wet().map_or(u32::MAX, |w| w.flow.tex)
+    }
+
     pub fn fill(&self, d: &mut FrameGpu) {
         d.water_map = u32::MAX;
         if let Some(w) = self.wet() {

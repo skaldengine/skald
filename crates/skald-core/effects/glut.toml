@@ -1,0 +1,12 @@
+# Glowing embers that float: kind "glut" of fx:burst
+[[emitter]]
+name = "embers"
+look = "glow"
+burst = 10
+vel = [0, 1, 0]
+spread = 0.5
+size = [0.006, 0.014]
+fade = [0.08, 0.35]
+color = [6, 2.2, 0.5, 1]
+swirl = 0.7
+swirl_size = 0.8

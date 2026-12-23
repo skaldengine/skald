@@ -1,0 +1,129 @@
+//! Effekte als Text: `effects/<name>.toml` im Spiel, dazu die Bibliothek der Engine in `crates/skald-core/effects`.
+//! Gleicher Name im Spiel geht vor. Was daraus gerade läuft, steht in `fx/source.rs`.
+mod desc;
+mod kind;
+#[cfg(test)]
+mod tests;
+
+pub use desc::{EffectDesc, EmitterDesc, GlowDesc, Hit, InWater, LookName, NoiseDesc, Shape, When};
+
+use crate::assets::Assets;
+use anyhow::{Context, Result, ensure};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, OnceLock},
+};
+
+macro_rules! library {
+    ($($n:literal),* $(,)?) => { [$(($n, include_str!(concat!("../../effects/", $n, ".toml")))),*] };
+}
+/// Mitgelieferte Effekte. Die ersten sechs sind die Arten von `fx:burst`
+const LIBRARY: [(&str, &str); 37] = library![
+    "staub",
+    "glut",
+    "brocken",
+    "funke",
+    "flamme",
+    "gischt",
+    "torch",
+    "campfire",
+    "brazier",
+    "forge",
+    "chimney",
+    "candle",
+    "embers",
+    "dust_step",
+    "snow_step",
+    "water_step",
+    "dust_puff",
+    "dust_motes",
+    "stone_hit",
+    "metal_hit",
+    "wood_hit",
+    "blood",
+    "splash",
+    "splash_drop",
+    "waterfall_mist",
+    "ground_mist",
+    "drip",
+    "fireflies",
+    "flies",
+    "pollen",
+    "leaves",
+    "ash",
+    "explosion",
+    "collapse",
+    "magic",
+    "smoke_column",
+    "stone_dust",
+];
+
+#[derive(Clone, Debug, Default)]
+pub struct Library(BTreeMap<String, Arc<EffectDesc>>);
+
+fn built_in() -> &'static BTreeMap<String, Arc<EffectDesc>> {
+    static ALL: OnceLock<BTreeMap<String, Arc<EffectDesc>>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let read = |(n, t): &(&str, &str)| {
+            let d = toml::from_str(t).unwrap_or_else(|e| panic!("the engine's effects/{n}.toml: {e}"));
+            (n.to_string(), Arc::new(d))
+        };
+        LIBRARY.iter().map(read).collect()
+    })
+}
+
+impl Library {
+    /// Nur, was die Engine mitbringt
+    pub fn plain() -> Self {
+        Self(built_in().clone())
+    }
+    pub fn load(a: &Assets) -> Result<Self> {
+        let mut l = Self::plain();
+        for n in a.list("effects", "toml") {
+            let d: EffectDesc = a.toml(&format!("effects/{n}.toml"))?;
+            l.0.insert(n, Arc::new(d));
+        }
+        l.check()?;
+        Ok(l)
+    }
+    pub fn get(&self, n: &str) -> Result<&Arc<EffectDesc>> {
+        self.0.get(n).with_context(|| {
+            let have: Vec<_> = self.0.keys().map(String::as_str).collect();
+            format!("There is no effect '{n}'. Write effects/{n}.toml or use one of these: {}", have.join(", "))
+        })
+    }
+    /// Im laufenden Spiel ersetzen, für `skald set effect.…`
+    pub fn put(&mut self, n: &str, d: EffectDesc) -> Result<()> {
+        let mut new = self.clone();
+        new.0.insert(n.into(), Arc::new(d));
+        new.check()?;
+        *self = new;
+        Ok(())
+    }
+    fn check(&self) -> Result<()> {
+        for (n, d) in &self.0 {
+            self.check_one(d).with_context(|| format!("effects/{n}.toml"))?;
+        }
+        Ok(())
+    }
+    fn check_one(&self, d: &EffectDesc) -> Result<()> {
+        ensure!(!d.emitter.is_empty() || d.light.is_some(), "an effect needs at least one [[emitter]] or a [light]");
+        for (i, e) in d.emitter.iter().enumerate() {
+            let at = if e.name.is_empty() { format!("[[emitter]] no. {}", i + 1) } else { format!("'{}'", e.name) };
+            ensure!(e.rate >= 0.0 && e.rate <= 60_000.0, "{at}: rate has to be between 0 and 60000");
+            ensure!(e.life[0] > 0.0 && e.life[1] >= e.life[0], "{at}: life needs two rising numbers above 0");
+            ensure!(e.size[0] > 0.0 && e.size[1] >= e.size[0], "{at}: size needs two rising numbers above 0");
+            let rise = |v: &[f32]| v.windows(2).all(|w| w[0] <= w[1]);
+            let (g, c): (Vec<f32>, Vec<f32>) =
+                (e.grow.iter().map(|k| k[0]).collect(), e.colors.iter().map(|k| k[0]).collect());
+            ensure!(rise(&g) && rise(&c), "{at}: the first numbers in grow and colors have to rise from 0 to 1");
+            if !e.child.is_empty() {
+                let c = self.get(&e.child).with_context(|| format!("{at}, child"))?;
+                let plain = c.emitter.iter().all(|x| x.child.is_empty());
+                ensure!(plain, "{at}: the child '{}' must not have a child of its own", e.child);
+                ensure!(c.emitter.iter().any(|x| x.burst > 0), "{at}: the child '{}' needs a burst", e.child);
+            }
+        }
+        Ok(())
+    }
+}

@@ -2,6 +2,7 @@
 mod composite;
 mod data;
 mod denoise;
+mod effects;
 mod eye;
 mod figures;
 mod fog;
@@ -48,6 +49,7 @@ pub struct Passes {
     sky: sky::Sky,
     fog: fog::Fog,
     composite: composite::Composite,
+    pub effects: effects::Effects,
     particles: particles::Particles,
     tracks: tracks::Tracks,
     upscale: upscale::Upscale,
@@ -75,6 +77,7 @@ impl Passes {
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
+            effects: effects::Effects::new(gpu, pl)?,
             particles: particles::Particles::new(pl),
             tracks: tracks::Tracks::new(gpu, pl)?,
             upscale: upscale::Upscale::new(pl),
@@ -91,6 +94,7 @@ impl Passes {
         self.tracks.center += Vec2::new(by.x, by.z);
         self.water.shift(Vec2::new(by.x, by.z));
         self.weather.shift(Vec2::new(by.x, by.z));
+        self.effects.shift(by);
     }
 }
 
@@ -168,7 +172,8 @@ impl Renderer {
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog);
-        p.particles.record(cmd, &x, &p.water, &p.weather);
+        p.effects.record(cmd, &x, &p.water);
+        p.particles.record(cmd, &x, &p.water, &p.weather, &p.effects);
         p.upscale.record(cmd, &x);
         cmd.scope("post", |cmd| {
             let rest = p.post.record(cmd, &x, &self.quality, &self.look, self.hdr);

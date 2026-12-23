@@ -2,6 +2,7 @@
 //! Jede Datei hier beschreibt die Schlüssel eines Themas, `[env]` und `[[water]]` stehen in `skald-render`.
 mod camera;
 mod cutscene;
+mod effect;
 mod entity;
 mod file;
 mod light;
@@ -16,6 +17,7 @@ mod zone;
 
 pub use camera::CamDesc;
 pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
+pub use effect::{EffectAt, EffectRef};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
 pub use light::{FireDesc, LightDesc, MistDesc};
 pub use load::HEAD;

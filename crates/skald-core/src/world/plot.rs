@@ -100,7 +100,7 @@ impl Plot {
             }
         }
         w.entities.push(e);
-        Ok(())
+        w.start_effect(id)
     }
     /// Dinge aus der Szenendatei mit ihrer neuen Nummer
     pub fn born(&mut self) -> Vec<(u32, String)> {
@@ -128,7 +128,7 @@ impl World {
     pub(super) fn remove_all(&mut self, ids: &[u32]) {
         let gone: HashSet<u32> = ids.iter().copied().collect();
         ids.iter().for_each(|id| self.phys.remove(*id));
-        self.fx.emitters.retain(|e| e.follow.is_none_or(|f| !gone.contains(&f)) && !gone.contains(&e.id));
+        self.fx.sources.retain(|e| e.follow.is_none_or(|f| !gone.contains(&f)) && !gone.contains(&e.id));
         self.entities.retain(|e| !gone.contains(&e.id) && e.attach.as_ref().is_none_or(|a| !gone.contains(&a.parent)));
     }
 }

@@ -1,0 +1,21 @@
+# Materials of the scene 'effekte': a bank with a burning mill
+[effekte_boden]
+special = "terrain"
+moss = 0.4
+a = { set = "vierbeiner_forrest_ground_01", size = 2.6, depth = 0.04, tint = [0.60, 0.58, 0.40] }
+b = { set = "klettern_ganges_river_pebbles", size = 1.8, depth = 0.06, tint = [0.60, 0.58, 0.54] }
+c = { set = "vierbeiner_brown_mud_leaves_01", size = 2.2, depth = 0.05, tint = [0.24, 0.22, 0.20] }
+[effekte_kohle]
+special = "ember"
+a = { set = "bark", size = 0.6, tint = [0.20, 0.18, 0.17] }
+b = { set = "ash", size = 0.5, tint = [0.30, 0.28, 0.27] }
+blend = 3.0
+snow = 0.0
+[effekte_balken]
+grain = true
+a = { set = "wood", size = 0.55, tint = [0.20, 0.165, 0.14] }
+snow = 0.0
+[effekte_stab]
+grain = true
+a = { set = "wood", size = 0.3, tint = [0.46, 0.38, 0.30] }
+snow = 0.0

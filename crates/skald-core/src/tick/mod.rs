@@ -8,7 +8,6 @@ use crate::{
     input::Input,
     world::{Event, World},
 };
-use glam::Vec3;
 
 impl World {
     /// Anfang eines Bildes: Zeit und Eingabe festlegen.
@@ -48,7 +47,7 @@ impl World {
         self.move_bodies();
         self.follow();
         self.attacks(&chars);
-        self.move_fx(wind);
+        self.move_fx();
     }
     /// Feste Körper ziehen mit ihrem Ding um, lose Teile bewegen sich.
     fn move_bodies(&mut self) {
@@ -66,24 +65,12 @@ impl World {
         });
     }
     /// Teilchen, dazu Quellen und Klingenspuren, die ihrem Ding folgen
-    fn move_fx(&mut self, wind: Vec3) {
-        for k in 0..self.fx.emitters.len() {
-            if let Some(f) = self.fx.emitters[k].follow
-                && let Some(p) = self.get(f).map(|e| e.pos)
-            {
-                self.fx.emitters[k].desc.pos = p;
-            }
-            if self.fx.emitters[k].desc.rate > 0.0 {
-                self.fx.emitters[k].floor = self.deck(self.fx.emitters[k].desc.pos);
-            }
-        }
+    fn move_fx(&mut self) {
+        self.follow_effects();
         for (id, who) in self.fx.trails() {
             let b = self.blade(who);
             self.fx.sweep(id, b);
         }
-        let (h, water) = (self.height.as_deref(), &self.water);
-        self.fx.step(self.dt, wind, &|x, z| h.map_or(0.0, |h| h.at(x, z)), &|x, z| {
-            water.at(x, z).map_or(f32::MIN, |w| w.y)
-        });
+        self.fx.step(&self.effects, self.dt);
     }
 }

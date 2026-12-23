@@ -51,11 +51,11 @@ impl World {
             });
             self.collider(id, true)?;
         }
-        Ok(())
+        self.start_effect(id)
     }
     pub fn remove(&mut self, id: u32) {
         self.phys.remove(id);
-        self.fx.emitters.retain(|e| e.follow != Some(id) && e.id != id);
+        self.fx.sources.retain(|e| e.follow != Some(id) && e.id != id);
         self.entities.retain(|e| e.id != id && e.attach.as_ref().is_none_or(|a| a.parent != id));
     }
     /// Leeres Ding anhängen
@@ -83,6 +83,7 @@ impl World {
             tags: vec![],
             light: None,
             fire: None,
+            effect: None,
             char: None,
             attach: None,
             body: None,
@@ -163,6 +164,7 @@ impl Entity {
         (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
         self.tags = d.tags.clone();
         (self.light, self.fire) = (d.light, d.fire);
+        self.effect = d.effect.as_ref().map(|e| e.at());
         self.origin = d.origin.clone();
         (self.climb, self.ladder) = (d.climb, d.ladder.clone());
     }

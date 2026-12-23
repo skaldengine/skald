@@ -109,7 +109,7 @@ The view at the start. After that the camera belongs to the script.
 
 ### `[[entity]]`: a thing
 
-An entity needs at least one of `model`, `character`, `collider`, `light`, `fire` or `ladder`.
+An entity needs at least one of `model`, `character`, `collider`, `light`, `fire`, `effect` or `ladder`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -133,6 +133,7 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `tags` | `[]` | Groups for `world:all(tag)` |
 | `light` | – | A light attached to the entity, `pos` relative to it |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
+| `effect` | – | Particles attached to the entity: `"torch"` or `{ name = "torch", pos = [0, 1.7, 0], scale = 1 }`, see [Effects](effects.md) |
 | `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
 | `ladder` | – | `{ height, width, step, first }`, see [ladders](traversal.md#ladders) |
 | `rope` | – | `{ length, end, climb, radius }`, needs a `character` with `body`, see [ropes](traversal.md#ropes) |

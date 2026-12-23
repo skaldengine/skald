@@ -48,7 +48,8 @@ These are the passes in order. The names in the first column are the ones `skald
 | `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Mist is added here. |
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
-| `particles` | Snowflakes, spray and script-driven particles |
+| `effects` | Particles: birth, movement, collision, light and order, all on the graphics card |
+| `particles` | Draws snowflakes, trails and particles |
 | `upscale` | Temporal anti-aliasing and upscaling to the output resolution |
 | `post` | Depth of field, motion blur, bloom, exposure, sharpening, tone curve, interface |
 

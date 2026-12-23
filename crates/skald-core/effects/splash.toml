@@ -1,0 +1,33 @@
+# Something falls into water
+range = 90
+[[emitter]]
+name = "crown"
+look = "drop"
+shape = "ring"
+burst = 90
+area = [0.22, 0.02, 0.22]
+vel = [0, 3.4, 0]
+spread = 0.8
+outward = 1.7
+life = [0.7, 1.4]
+size = [0.005, 0.018]
+color = [0.92, 0.97, 1, 0.7]
+fade = [0, 0.25]
+gravity = 9.8
+drag = 0.25
+hit = "die"
+water = "die"
+[[emitter]]
+name = "mist"
+burst = 12
+area = [0.25, 0.05, 0.25]
+vel = [0, 1.6, 0]
+spread = 0.7
+life = [0.6, 1.5]
+size = [0.12, 0.26]
+grow = [[0, 1], [1, 3.4]]
+color = [0.88, 0.94, 1, 0.20]
+fade = [0.05, 1]
+gravity = 1.4
+drag = 1.6
+wind = 0.5

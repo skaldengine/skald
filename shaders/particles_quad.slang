@@ -1,4 +1,4 @@
-// Teilchen als Vierecke zur Kamera: Schneeflocken entstehen allein aus der Zeit, alle anderen kommen vom Programm.
+// Schneeflocken als Vierecke zur Kamera. Sie entstehen allein aus der Zeit. Andere Teilchen: effects.slang
 #pragma once
 #include "math.slang"
 #include "noise.slang"
@@ -69,20 +69,7 @@ V flakes_vs(uint vi: SV_VertexID) {
     o.k = float2(0, 0);
     return o;
 }
-[shader("vertex")]
-V particles_vs(uint vi: SV_VertexID) {
-    Frame* f = pc.f;
-    Particle a = pc.p[vi / 6];
-    float2 eck = Q[vi % 6];
-    if (a.kind == 4) eck = float2(eck.x * .8, eck.y * 1.5 + .8);
-    V o = quad(f, a.pos, a.vel, a.size, eck, a.kind == 1 || a.kind == 3 ? .022 : a.kind == 5 ? .012 : 0);
-    o.color = a.color;
-    if (a.kind == 0 || a.kind == 2 || a.kind == 5) o.color.rgb *= light_at(f, a.pos);
-    o.uv = Q[vi % 6];
-    o.k = float2(a.kind, frac(a.size * 977 + float(vi / 6) * .377));
-    return o;
-}
-
+/// k.x: noch nur Schneeflocken
 [shader("fragment")]
 float4 fs(V v): SV_Target {
     Frame* f = pc.f;
@@ -90,33 +77,7 @@ float4 fs(V v): SV_Target {
     if (r > 1) discard;
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
     float sd = z <= 0 ? 1e4 : f->near / z;
-    float a;
-    if (v.k.x == 0 && v.k.y > 0) {
-        // Schwade: der Rand franst aus, innen Knäuel statt einer glatten Kugel
-        float n = fbm3(float3(v.uv * 1.7 + v.k.y * 40, f->time * .5), 4);
-        float g = fbm3(float3(v.uv * .9 - v.k.y * 23, f->time * .3 + 7), 3);
-        a = smoothstep(1, .12, r + 1.1 * (g - .5)) * smoothstep(1, .72, r) * smoothstep(.12, .8, n + .32 * (1 - r))
-            * 1.35;
-        a *= saturate((sd - v.w) * 5) * smoothstep(.3, 1.6, v.w);
-    } else if (v.k.x == 4) {
-        // Flamme: Zungen, die nach oben schmaler werden und von oben her aufreißen
-        float2 u = v.uv;
-        float h = u.y * .5 + .5, s0 = v.k.y * 40;
-        u.x += (vnoise(float3(s0, h * 1.8 - f->time * 2.6, 3)) - .5) * .9 * h;
-        float n = fbm3(float3(u.x * 1.9 + s0, h * 1.7 - f->time * 2.4, f->time * .7 + s0), 4);
-        float form = abs(u.x) * lerp(1.25, 3.2, h) + sq(max(h - .1, 0)) * .85 + smoothstep(.16, 0, h) * .8;
-        float hitze = saturate(n * 1.55 + .42 - form - (1 - v.color.a) * .7);
-        a = smoothstep(.02, .42, hitze) * saturate((sd - v.w) * 4 + .15) * smoothstep(.8, 2.8, v.w);
-        float3 c = v.color.rgb * (.10 + 1.25 * hitze * hitze);
-        c = lerp(c, lum(c) * .9 + c * .6, smoothstep(.55, .95, hitze) * .6);
-        return float4(c * a, a * .25);
-    } else {
-        a = smoothstep(1, .35, r);
-        if (v.k.x == 5) a *= .7;
-        if (sd < v.w) discard;
-    }
-    a = saturate(a * v.color.a);
-    bool add = v.k.x == 1 || v.k.x == 3;
-    if (add) a = pow(a, 1.5);
-    return float4(v.color.rgb * a, add ? 0 : a);
+    if (sd < v.w) discard;
+    float a = saturate(smoothstep(1, .35, r) * v.color.a);
+    return float4(v.color.rgb * a, a);
 }

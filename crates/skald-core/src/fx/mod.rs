@@ -1,36 +1,41 @@
-//! Funken, Schneestaub, Atem, Splitter, Klingenspuren, Blitze, Ringe. Beschrieben als Tabelle, simuliert auf dem
-//! Prozessor. Jede Art hat ihre Datei, hier laufen sie zusammen.
+//! Effekte, die gerade laufen: Quellen von Teilchen, Klingenspuren, Blitze, Ringe. Jede Art hat ihre Datei, hier
+//! laufen sie zusammen. Wie ein Effekt beschrieben wird, steht in `effects`, geflogen wird auf der Karte.
 mod bolt;
-mod particles;
+mod burst;
 mod ribbon;
 mod ring;
+mod source;
+mod stock;
+#[cfg(test)]
+mod tests;
 mod trail;
 
 pub use bolt::BoltDesc;
-pub use particles::{Emitter, FxDesc, KINDS};
+pub use burst::FxDesc;
 pub use ring::RingDesc;
+pub use source::Source;
 pub use trail::TrailDesc;
 
-use crate::scene::Rng;
+use crate::{effects::Library, scene::Rng};
 use bolt::Bolt;
 use glam::Vec3;
-use particles::P;
 use ribbon::{Glow, Ribbon};
 use ring::Ring;
-use skald_render::RibbonVert;
+use skald_render::{EffectsView, RibbonVert};
+use stock::Stock;
 use trail::Trail;
 
 pub struct Fx {
-    p: Vec<P>,
     trails: Vec<Trail>,
     bolts: Vec<Bolt>,
     rings: Vec<Ring>,
-    pub emitters: Vec<Emitter>,
+    pub sources: Vec<Source>,
+    stock: Stock,
     rng: Rng,
 }
 impl Default for Fx {
     fn default() -> Self {
-        Self { p: vec![], trails: vec![], bolts: vec![], rings: vec![], emitters: vec![], rng: Rng(99) }
+        Self { trails: vec![], bolts: vec![], rings: vec![], sources: vec![], stock: Stock::default(), rng: Rng(99) }
     }
 }
 
@@ -47,7 +52,7 @@ impl Fx {
     }
     /// Quelle oder Spur beenden. Was schon fliegt, vergeht von selbst.
     pub fn stop(&mut self, id: u32) {
-        self.emitters.retain(|e| e.id != id);
+        self.sources.retain(|e| e.id != id);
         self.trails.iter_mut().filter(|t| t.id == id).for_each(|t| t.on = false);
     }
     /// Laufende Spuren und wem sie folgen
@@ -61,18 +66,29 @@ impl Fx {
         }
     }
 
-    /// Ein Bild weiter. `ground`: Höhe des Bodens, `see`: Höhe des Wasserspiegels
-    pub fn step(&mut self, dt: f32, wind: Vec3, ground: &dyn Fn(f32, f32) -> f32, see: &dyn Fn(f32, f32) -> f32) {
+    /// Ein Bild weiter
+    pub fn step(&mut self, l: &Library, dt: f32) {
         self.trails.retain_mut(|t| t.step(dt));
         self.bolts.retain_mut(|b| b.step(dt));
         self.rings.retain_mut(|r| r.step(dt));
-        self.emit(dt);
-        self.p.retain_mut(|p| p.step(dt, wind, ground, see));
+        self.stock.step(dt);
+        self.emit(l, dt);
+    }
+    /// Teilchen, die leben. Geschätzt aus dem, was entstand
+    pub fn count(&self) -> usize {
+        self.stock.count()
+    }
+    /// Was die Karte über Teilchen wissen muss. `share`: so viel von dem, was in Massen fliegt
+    pub fn view(&self, cam: Vec3, share: f32, wind: Vec3) -> EffectsView {
+        self.stock.view(cam, share, wind)
     }
     /// Was in der alten Szene noch flog, fliegt in der neuen um `by` verschoben weiter.
     pub fn inherit(&mut self, old: &mut Fx, by: Vec3) {
-        self.p.append(&mut old.p);
-        self.p.iter_mut().for_each(|p| p.shift(by));
+        self.stock.inherit(&mut old.stock, by);
+    }
+    /// Schwünge von Klingen, die Teilchen und Pflanzen aufwirbeln: Ort, Reichweite, Tempo
+    pub fn stirs(&self) -> impl Iterator<Item = (Vec3, f32, Vec3)> {
+        self.trails.iter().filter_map(Trail::stir)
     }
     /// Lichter der Effekte: Ort, Farbe, Stärke, Reichweite
     pub fn lights(&self) -> Vec<Glow> {
@@ -80,6 +96,7 @@ impl Fx {
         v.extend(self.bolts.iter().filter_map(Bolt::lights).flatten());
         v.extend(self.rings.iter().filter_map(Ring::light));
         v.extend(self.trails.iter().filter_map(Trail::light));
+        v.extend(self.glows());
         v
     }
     /// Bänder als Dreiecke: Spuren, Blitze, Ringe

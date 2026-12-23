@@ -33,9 +33,6 @@ gpu! { pub struct MaterialGpu {
 } }
 gpu! { pub struct LightGpu { pos: [f32; 3], radius: f32, color: [f32; 3], range: f32, dir: [f32; 3], cone: f32 } }
 gpu! {
-/// `kind`: 0 Staub/Atem, 1 Glut, 2 Schneebrocken, 3 Funke, 4 Flamme, 5 Gischt
-pub struct Particle { pos: [f32; 3], size: f32, color: [f32; 4], vel: [f32; 3], kind: f32 } }
-gpu! {
 /// Ecke eines leuchtenden Bandes. `kind`: 0 Klingenspur, 1 Blitz, 2 Ring, 3 Warnkreis, 4 stehende Kante des Rings
 pub struct RibbonVert { pos: [f32; 3], kind: f32, color: [f32; 4], uv: [f32; 2], seed: f32, pad: f32 } }
 gpu! { pub struct Stamp { pos: [f32; 2], dir: [f32; 2], len: f32, width: f32, depth: f32, pack: f32 } }

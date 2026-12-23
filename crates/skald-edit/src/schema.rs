@@ -2,7 +2,7 @@
 use crate::{Kind, ThingKind};
 use serde::Serialize;
 use serde_json::{Value, json};
-use skald_core::scene::{COLUMNS, CamDesc, EntityDesc, FireDesc, LightDesc, MistDesc, ScatterDesc};
+use skald_core::scene::{COLUMNS, CamDesc, EffectAt, EntityDesc, FireDesc, LightDesc, MistDesc, ScatterDesc};
 use std::sync::OnceLock;
 
 /// Reihenfolge, in der ein neues Ding seine Schlüssel bekommt. Was fehlt, kommt danach.
@@ -96,6 +96,7 @@ pub fn default(kind: Kind, key: &str, path: &str) -> Option<Value> {
         at = match (at.get(p), p.as_str(), at.is_object()) {
             (Some(Value::Null), "light", _) => plain(&LightDesc::default()),
             (Some(Value::Null), "fire", _) => plain(&FireDesc::default()),
+            (Some(Value::Null), "effect", _) => plain(&EffectAt::default()),
             (Some(Value::Null), "collider", _) => json!({"shape": null, "size": [], "offset": [0.0, 0.0, 0.0]}),
             (Some(v), _, _) => v.clone(),
             (None, _, false) => at.get(p.parse::<usize>().ok()?)?.clone(),

@@ -2,6 +2,7 @@
 mod body;
 mod build;
 mod character;
+mod effects;
 mod entity;
 mod event;
 mod instances;
@@ -25,7 +26,8 @@ pub use zone::Zone;
 
 use crate::{
     assets::{Height, Speech},
-    fx::{Fx, FxDesc},
+    effects::Library,
+    fx::Fx,
     input::{Bits, Input},
     phys::{Ground, Phys},
     scene::Rng,
@@ -57,6 +59,7 @@ pub struct World {
     pub height: Option<Arc<Height>>,
     pub phys: Phys,
     pub fx: Fx,
+    pub effects: Library,
     pub ui: Ui,
     pub audio: Vec<AudioCmd>,
     pub stamps: Vec<Stamp>,
@@ -120,11 +123,6 @@ impl World {
     pub fn deck(&self, p: Vec3) -> Option<Vec3> {
         let g = self.phys.footing(self.height.as_deref(), 0).top(p.x, p.z, p.y + 0.3, 3.3);
         (g.entity != 0).then_some(Vec3::new(p.x, g.y, p.z))
-    }
-    /// Teilchen ausstoßen, die auf dem landen, was unter ihnen liegt
-    pub fn burst(&mut self, d: &FxDesc, n: u32) {
-        let deck = self.deck(d.pos);
-        self.fx.burst(d, n, deck);
     }
     /// Boden oder Wasserspiegel, was höher liegt
     pub fn surface(&self, x: f32, z: f32) -> f32 {

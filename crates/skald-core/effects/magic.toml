@@ -1,0 +1,41 @@
+# Jade light that gathers and rises. Any other color through `color`
+range = 80
+[[emitter]]
+name = "sparks"
+look = "glow"
+shape = "ring"
+rate = 90
+area = [0.6, 0.05, 0.6]
+vel = [0, 0.8, 0]
+spread = 0.15
+outward = -0.5
+life = [0.8, 1.9]
+size = [0.003, 0.010]
+color = [1.4, 7, 4, 1]
+colors = [[0, 1.6, 1.4, 1.5, 1], [1, 0.4, 0.8, 0.7, 1]]
+gravity = -0.6
+drag = 0.9
+swirl = 1.6
+swirl_size = 0.5
+[[emitter]]
+name = "veil"
+rate = 14
+area = [0.5, 0.05, 0.5]
+vel = [0, 0.7, 0]
+spread = 0.15
+life = [0.9, 1.8]
+size = [0.16, 0.30]
+grow = [[0, 1], [1, 2.4]]
+color = [0.05, 0.34, 0.20, 0.22]
+fade = [0.3, 0.9]
+lit = 0
+drag = 0.8
+swirl = 0.6
+swirl_size = 0.7
+spin = 60
+[light]
+at = [0, 0.6, 0]
+color = [0.25, 1, 0.6]
+power = 7
+range = 9
+flicker = 0.25
