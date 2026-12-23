@@ -9,9 +9,10 @@ impl World {
         let mut out = vec![];
         for e in &self.entities {
             let Some(&m) = mesh.get(&e.model) else { continue };
+            let thin = self.thinned(e);
             // 1 = an der Grenze, ab der das Ding verschwindet
-            let gone = if e.far > 0.0 { e.pos.distance(self.cam.pos) / e.far } else { 0.0 };
-            if gone >= 1.0 || self.hidden(e) {
+            let gone = if e.far > 0.0 { e.pos.distance(self.cam.pos) / (e.far * thin.1) } else { 0.0 };
+            if gone >= 1.0 || thin.0 <= 0.0 || self.hidden(e) {
                 continue;
             }
             let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some());
@@ -23,11 +24,26 @@ impl World {
                 // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild
                 i.xform *= Mat4::from_scale(Vec3::splat((1.0 - gone) * 5.0));
             }
+            if thin.0 < 1.0 {
+                i.xform *= Mat4::from_scale(Vec3::splat(thin.0));
+            }
             self.tune(e, &mut i);
             out.push(i);
         }
         self.nearest(&mut out);
         out
+    }
+    /// Weniger Bewuchs für schwache Karten: Größe und Reichweite, je 0 bis 1. In der Nähe bleibt alles stehen, weiter
+    /// weg schrumpfen erst die einen, dann die anderen
+    fn thinned(&self, e: &Entity) -> (f32, f32) {
+        let less = self.desk.fewer[0];
+        if less <= 0.0 || !e.name.is_empty() || e.far <= 0.0 || e.rt || e.body.is_some() {
+            return (1.0, 1.0);
+        }
+        let d = e.pos.distance(self.cam.pos);
+        let keep = 1.0 - less * ((d - 7.0) / 12.0).clamp(0.0, 1.0);
+        let luck = (e.id.wrapping_mul(0x9E37_79B1) >> 16) as f32 / 65536.0;
+        (((keep - luck) * 9.0).clamp(0.0, 1.0), 1.0 - less * 0.45)
     }
     /// Mehr Dinge, als die Karte fasst: Die fernsten bleiben weg. Die Reihenfolge der übrigen ändert sich nicht.
     fn nearest(&self, all: &mut Vec<Instance>) {
@@ -52,8 +68,14 @@ impl World {
         // Die Ecken von Figuren liegen schon in Weltkoordinaten
         let mut i = Instance::new(mesh, if skinned.is_some() { Mat4::IDENTITY } else { e.xform() });
         i.snow = if e.snow < 0.0 { self.scene.env.snow_cover } else { e.snow };
+        if self.scene.weather.is_some() {
+            // Dann schneit es wirklich, statt nach [env] zu liegen
+            i.snow = e.snow.max(self.weather.cover());
+        }
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.skinned = skinned;
+        let who = e.attach.as_ref().and_then(|a| self.get(a.parent)).unwrap_or(e);
+        i.wet = [(who.soak[0] * 255.0).floor() + who.wet.min(0.999), who.pos.y + who.soak[1]];
         i.paint = e.paint.clone();
         if skinned.is_none() {
             i.prev = e.prev;

@@ -6,6 +6,7 @@ mod entity;
 mod event;
 mod instances;
 mod lights;
+mod place;
 mod plot;
 mod query;
 mod seam;
@@ -14,7 +15,7 @@ mod stance;
 mod view;
 mod zone;
 
-pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
+pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event};
 pub use seam::{Goto, Moved, Seam};
@@ -24,11 +25,13 @@ pub use zone::Zone;
 use crate::{
     assets::Height,
     fx::{Fx, FxDesc},
-    input::Input,
+    input::{Bits, Input},
     phys::{Ground, Phys},
     scene::Rng,
     scene::SceneDesc,
+    settings::Desk,
     ui::Ui,
+    weather::Weather,
 };
 use character::Kind;
 use glam::Vec3;
@@ -42,6 +45,7 @@ pub struct World {
     pub entities: Vec<Entity>,
     pub scene: SceneDesc,
     pub scene_name: String,
+    pub weather: Weather,
     pub time: f32,
     pub dt: f32,
     pub cam: Camera,
@@ -66,7 +70,9 @@ pub struct World {
     pub drops: Vec<[f32; 4]>,
     pub events: Vec<Event>,
     pub input: Input,
-    pub last_down: u16,
+    pub last_down: Bits,
+    /// Einstellungen des Spielers und was Skripte vom Fenster wollen
+    pub desk: Desk,
     pub time_scale: f32,
     pub hitstop: f32,
     /// Szenenwechsel, den ein Skript angefordert hat
@@ -138,7 +144,7 @@ impl World {
     pub fn shake(&mut self, a: f32) {
         self.shake = (self.shake + a).min(1.4);
     }
-    pub fn pressed(&self, bit: u16) -> bool {
+    pub fn pressed(&self, bit: Bits) -> bool {
         self.input.down & bit != 0 && self.last_down & bit == 0
     }
 }

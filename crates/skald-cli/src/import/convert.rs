@@ -1,6 +1,7 @@
 //! Eine glTF-Datei im Speicher in Skald-Form bringen: Haut, Skelett, Netz, Materialien.
 use super::{
     Opts,
+    beast::Beast,
     material::cut,
     naming::name_materials,
     part::{Scene, Shape},
@@ -22,6 +23,7 @@ pub struct Import {
     pub materials: Vec<(String, String)>,
     pub sets: Vec<Set>,
     pub human: bool,
+    pub beast: Option<Beast>,
     pub notes: BTreeSet<String>,
 }
 
@@ -30,11 +32,13 @@ pub fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<I
     let nodes = doc.nodes();
     let mut notes = BTreeSet::new();
     let skins = Skins::read(doc, &nodes)?;
-    let mut rig = if o.rigid { Skeleton::default() } else { Skeleton::collect(&nodes, &skins.used, &mut notes)? };
+    let mut rig =
+        if o.rigid { Skeleton::default() } else { Skeleton::collect(&nodes, &skins.used, o.turn, &mut notes)? };
     let mut turn = o.turn.unwrap_or(180.0);
     if o.turn.is_none() && rig.backwards(turn) {
         turn = 0.0;
     }
+    turn = rig.beast.as_ref().map_or(turn, |b| b.turn);
     let base = Mat4::from_scale(Vec3::splat(o.scale)) * Mat4::from_rotation_y(turn.to_radians());
     let scene = Scene { doc, nodes: &nodes, skins: &skins, bone: &rig.bone, base, masks: o.masks };
     let mut shape = Shape { mesh: RawMesh { tangents: true, ..Default::default() }, tint: vec![], notes };
@@ -48,13 +52,13 @@ pub fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<I
     }
     let Shape { mut mesh, tint, mut notes } = shape;
     ensure!(!mesh.indices.is_empty(), "The file contains no triangles");
-    let lift = if rig.human { stand(&mut mesh, &mut notes) } else { 0.0 };
+    let lift = if rig.human || rig.beast.is_some() { stand(&mut mesh, &mut notes) } else { 0.0 };
     rig.settle(base, lift);
     mesh.bones = rig.bones();
     if mesh.bones.is_empty() && doc.list("materials").iter().any(|m| cut(doc, m)) {
         sway(&mut mesh);
     }
-    let mut i = Import { mesh, materials: vec![], sets: vec![], human: rig.human, notes };
+    let mut i = Import { mesh, materials: vec![], sets: vec![], human: rig.human, beast: rig.beast, notes };
     name_materials(doc, name, &tint, &mut i)?;
     Ok(i)
 }

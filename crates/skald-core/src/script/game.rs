@@ -4,6 +4,7 @@ use crate::{
     assets::{Assets, Needs},
     input::{Input, Replay},
     scene::SceneDesc,
+    settings::Saved,
     world::{Goto, World},
 };
 use anyhow::{Context, Result};
@@ -24,6 +25,7 @@ pub(super) struct Mark {
     pub frame: usize,
     pub scene: String,
     pub store: Map<String, Value>,
+    pub settings: Saved,
 }
 pub struct Game {
     pub world: Shared,
@@ -65,7 +67,7 @@ impl Next {
 }
 impl Game {
     pub fn new(a: &Assets, scene: &str, store: Map<String, Value>) -> Result<Self> {
-        Self::start(a, Replay { seed: SEED, scene: scene.into(), store, ..Default::default() })
+        Self::start(a, Replay { scene: scene.into(), store, ..fresh(a) })
     }
     /// Die Welt einer Szene, noch ohne Skript. Geht auf jedem Thread
     pub fn world(a: &Assets, scene: &str) -> Result<World> {
@@ -76,22 +78,29 @@ impl Game {
         let scene = w.scene_name.clone();
         w.store = store.clone();
         let (world, script) = run(a, w)?;
-        let replay = Replay { seed: SEED, scene: scene.clone(), store: store.clone(), ..Default::default() };
-        let mark = Mark { frame: 0, scene, store };
+        let replay = Replay { scene: scene.clone(), store: store.clone(), ..fresh(a) };
+        let mark = Mark { frame: 0, scene, store, settings: replay.settings.clone() };
         Ok(Self { world, script, mark, replay, bot: None, next: None })
     }
     /// Beginnen, wie es die Aufzeichnung vorgibt. Ihre Bilder kommen aus `run`.
     pub(super) fn start(a: &Assets, r: Replay) -> Result<Self> {
-        let (world, script) = load(a, &r.scene, r.store.clone(), r.seed)?;
-        let mark = Mark { frame: 0, scene: r.scene.clone(), store: r.store.clone() };
+        let (world, script) = load(a, &r)?;
+        let mark = Mark { frame: 0, scene: r.scene.clone(), store: r.store.clone(), settings: r.settings.clone() };
         Ok(Self { world, script, mark, replay: r, bot: None, next: None })
     }
     /// Eine Aufzeichnung, die beim letzten Szenenwechsel beginnt, noch ohne Bilder, und das Bild, ab dem sie gilt
     pub fn recording(&self) -> (Replay, usize) {
         let m = &self.mark;
         let evals = self.replay.evals.iter().filter(|e| e.0 >= m.frame).map(|e| (e.0 - m.frame, e.1.clone())).collect();
-        let r =
-            Replay { seed: self.replay.seed, scene: m.scene.clone(), store: m.store.clone(), evals, frames: vec![] };
+        let r = Replay {
+            seed: self.replay.seed,
+            scene: m.scene.clone(),
+            store: m.store.clone(),
+            settings: m.settings.clone(),
+            actions: self.replay.actions.clone(),
+            evals,
+            frames: vec![],
+        };
         (r, m.frame)
     }
     /// Testspieler übernehmen lassen, `None` beendet ihn.
@@ -108,7 +117,7 @@ impl Game {
     }
     /// Ein Bild weiter. `out` ist die Bildgröße für die Oberfläche.
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
-        let input = self.script.bot_input(input.dt)?.unwrap_or(input);
+        let input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
         self.replay.frames.push(input);
         {
             let mut w = self.world.borrow_mut();
@@ -153,10 +162,14 @@ impl Game {
         let store = std::mem::take(&mut self.world.borrow_mut().store);
         w.store = store.clone();
         w.store_dirty = true;
+        w.desk.carry(&self.world.borrow().desk);
         match &g.seam {
             // Von hier aus ließe sich nichts nachspielen, das Mitgebrachte fehlte. Es gilt weiter der letzte Schnitt
             Some(s) => w.take_over(&mut self.world.borrow_mut(), s)?,
-            None => self.mark = Mark { frame: self.replay.frames.len(), scene: g.scene.clone(), store },
+            None => {
+                let settings = w.desk.settings.saved.clone();
+                self.mark = Mark { frame: self.replay.frames.len(), scene: g.scene.clone(), store, settings }
+            }
         }
         let new = run(a, w).with_context(|| format!("scene '{}'", g.scene))?;
         let old = std::mem::replace(&mut self.world, new.0);
@@ -171,9 +184,15 @@ fn discard(w: Shared) {
         let _ = std::thread::Builder::new().name("old scene".into()).spawn(move || drop(w));
     }
 }
-fn load(a: &Assets, scene: &str, store: Map<String, Value>, seed: u64) -> Result<(Shared, Script)> {
-    let mut w = build(a, scene, seed)?;
-    w.store = store;
+/// Aufzeichnung eines Spiels, das jetzt beginnt
+fn fresh(a: &Assets) -> Replay {
+    let s = &a.desk.settings;
+    Replay { seed: SEED, settings: s.saved.clone(), actions: s.actions.clone(), ..Default::default() }
+}
+fn load(a: &Assets, r: &Replay) -> Result<(Shared, Script)> {
+    let mut w = build(a, &r.scene, r.seed)?;
+    w.store = r.store.clone();
+    w.desk.settings.saved = r.settings.clone();
     run(a, w)
 }
 fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {

@@ -33,8 +33,10 @@ enum Cmd {
         /// Name of the new game and its folder: a–z, digits, _ and -
         name: String,
     },
-    /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game
+    /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game, or motions (.bvh, .glb)
     Import(import::Opts),
+    /// List recorded motions, or draw them as a sheet
+    Motions(tools::motions::Opts),
     /// Play the game as players see it
     Play(Win),
     /// Develop: every saved file appears in the running game at once
@@ -66,6 +68,8 @@ enum Cmd {
     },
     /// Say what this computer can do, and write a report for somebody who looks for a mistake on it
     Doctor(doctor::Opts),
+    /// Edit the text of a scene thing by thing: list, get, set, add, move, delete, split, … Answers with JSON
+    Scene(tools::scene::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
     /// Look into the pack files (.skp) of a finished game
@@ -89,8 +93,9 @@ struct Win {
     #[arg(long)]
     fullscreen: bool,
     /// Size of the picture in pixels
-    #[arg(long, default_value = "1920x1080", value_parser = values::size)]
-    size: [u32; 2],
+    /// [default: 1920x1080]
+    #[arg(long, value_parser = values::size)]
+    size: Option<[u32; 2]>,
     /// Do not bind the frame rate to the screen
     #[arg(long)]
     no_vsync: bool,
@@ -120,9 +125,12 @@ pub fn run() -> Result<()> {
     match c.cmd {
         Cmd::New { name } => new::create(&root, &name),
         Cmd::Import(o) => import::run(&root, game, &o),
+        Cmd::Motions(o) => tools::motions::run(&root, game, &o),
         Cmd::Play(w) => open(&root, game, validate, w, false),
         Cmd::Dev { win, headless: false } => open(&root, game, validate, win, true),
-        Cmd::Dev { win, .. } => dev::headless(&root, game, win.scene.as_deref(), win.size, validate),
+        Cmd::Dev { win, .. } => {
+            dev::headless(&root, game, win.scene.as_deref(), win.size.unwrap_or([1920, 1080]), validate)
+        }
         Cmd::Shot(s) => shot::run(&root, game, validate, &s),
         Cmd::Film(s) => film::run(&root, game, validate, &s),
         Cmd::Check => check(&root, game),
@@ -133,6 +141,10 @@ pub fn run() -> Result<()> {
             Ok(())
         }
         Cmd::Doctor(o) => doctor::run(&root, game, validate, &o),
+        Cmd::Scene(o) => {
+            println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
+            Ok(())
+        }
         Cmd::Build(o) => tools::build(&root, game, o),
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
         Cmd::Mcp => mcp::serve(&root, game),
@@ -146,11 +158,12 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
         game: game.into(),
         scene: w.scene.or_else(|| tools::bot_scene(root, game, w.bot.as_deref()?)),
         validate,
-        fullscreen: w.fullscreen,
-        size: w.size,
+        mode: if w.fullscreen { Some("borderless") } else { w.size.map(|_| "window") },
+        size: w.size.unwrap_or([1920, 1080]),
         vsync: !w.no_vsync,
         // Ein Messlauf fasst den Spielstand nicht an
         save: Some(window::save_path(root, game, dev)).filter(|_| w.bench.is_none()),
+        prefs: Some(window::prefs_path(root, game, dev)).filter(|_| w.bench.is_none()),
         dev,
         mute: w.mute,
         bench: w.bench,
@@ -160,6 +173,7 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
 }
 fn check(root: &Path, game: &str) -> Result<()> {
     let e = tools::check(root, game)?;
+    tools::long_files(root, game)?.iter().for_each(|h| println!("{h}"));
     e.iter().for_each(|e| println!("{e}"));
     ensure!(e.is_empty(), "{} error{} found", e.len(), if e.len() == 1 { "" } else { "s" });
     println!("Everything is fine");

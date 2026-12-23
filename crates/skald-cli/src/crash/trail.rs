@@ -99,7 +99,7 @@ mod tests {
         };
         let p = std::env::temp_dir().join(format!("skald_trail_{}.replay", std::process::id()));
         std::fs::write(&p, r.head() + &r.lines(0, 1) + &r.lines(1, 3) + &r.lines(3, 4)).unwrap();
-        let b = Replay::load(&p).unwrap();
+        let b = Replay::load(&p, &r.actions).unwrap();
         std::fs::remove_file(&p).ok();
         assert_eq!((b.evals, b.frames), (r.evals, r.frames));
     }

@@ -2,7 +2,7 @@
 #include "common.slang"
 #include "math.slang"
 
-/// kind: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring
+/// kind: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring, 8 Strich (uv = Enden), 9 Rahmen (param = Dicke)
 struct Item {
     float4 rect;
     float4 uv;
@@ -57,6 +57,12 @@ float4 fs(V v): SV_Target {
     float2 h = i.rect.zw * .5, p = abs(v.q - h) - h + i.radius;
     float d = length(max(p, 0)) + min(max(p.x, p.y), 0) - i.radius;
     float a = 1 - smoothstep(-.7, max(i.soft, .7), d);
+    if (i.kind == 9) a *= smoothstep(-.7, .7, d + i.param);
+    if (i.kind == 8) {
+        float2 pa = v.q - i.uv.xy, ba = i.uv.zw - i.uv.xy;
+        float l = length(pa - ba * saturate(dot(pa, ba) / max(dot(ba, ba), 1e-4))) - i.radius;
+        a = 1 - smoothstep(-.7, .7, l);
+    }
     float t = v.q.x / max(i.rect.z, 1);
     float4 c = lerp(i.color, i.color2, i.kind == 2 ? saturate(v.q.y / max(i.rect.w, 1)) : saturate(t));
     if (i.kind == 3) {

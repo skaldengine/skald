@@ -4,7 +4,9 @@ use skald_gpu::{Cmd, Extra, Kind, Pipe, PipeDesc, Pipelines, vk};
 
 pub struct Lighting {
     pipe: Pipe,
-    /// Dasselbe Licht mit einer Strahlen-Pipeline, wo sie eingeschaltet ist
+    /// Weniger oder mehr als ein Strahl je Punkt
+    sparse: Pipe,
+    /// Dasselbe Licht wie `pipe` mit einer Strahlen-Pipeline, wo sie eingeschaltet ist
     rays: Pipe,
 }
 impl Lighting {
@@ -18,10 +20,12 @@ impl Lighting {
         ];
         let file = "rt_rays.slang";
         let rays = pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } });
-        Self { pipe: pl.compute("rt.slang", "lighting"), rays }
+        let sparse = pl.compute("rt_sparse.slang", "lighting_sparse");
+        Self { pipe: pl.compute("rt.slang", "lighting"), sparse, rays }
     }
     /// `gi`: Indirektes und Spiegelungen mit Strahlen statt vorberechnetem Umgebungslicht
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, gi: bool) {
+    /// `sparse`: Nicht jeder Punkt bekommt eigene Strahlen, siehe [`crate::Quality`]
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, gi: bool, sparse: bool) {
         let (t, cur, old) = (x.t, x.cur, x.old);
         let g = [
             &t.depth[cur],
@@ -48,9 +52,10 @@ impl Lighting {
                 t.noisy[2].rw[0],
                 gi as u32,
             ];
-            match x.pl.rays(self.rays).filter(|_| cmd.gpu.extras.on(Extra::RayPipeline)) {
+            let pipe = if sparse { self.sparse } else { self.pipe };
+            match x.pl.rays(self.rays).filter(|_| !sparse && cmd.gpu.extras.on(Extra::RayPipeline)) {
                 Some(r) => cmd.trace(r, &ids(x.f, &q), t.res[0], t.res[1]),
-                None => cmd.dispatch_px(x.pl.get(self.pipe), &ids(x.f, &q), t.res[0], t.res[1]),
+                None => cmd.dispatch_px(x.pl.get(pipe), &ids(x.f, &q), t.res[0], t.res[1]),
             }
         });
     }

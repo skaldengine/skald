@@ -1,5 +1,5 @@
 //! Den jetzigen Moment zeichnen und aufnehmen, auf Wunsch mit einer anderen Kamera.
-use super::{Engine, Img, detail::Gaze};
+use super::{Engine, Img, detail::Gaze, marks};
 use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
@@ -47,10 +47,12 @@ impl Engine {
             return self.draw_waiting(begin, swap);
         }
         self.visit(eye)?;
+        let q = &self.r.quality;
+        self.game.world.borrow_mut().desk.fewer = [1.0 - q.plants, 1.0 - q.particles];
         let w = self.game.world.borrow();
         let mut cam = w.cam;
         eye.turn(&mut cam);
-        let g = Gaze::new(&cam, self.size[1]);
+        let g = Gaze::new(&cam, self.size[1], self.r.quality.textures);
         if self.gentle {
             self.stock.frame(&mut self.r, &w, &g)?;
         } else {
@@ -68,6 +70,10 @@ impl Engine {
             v.cam.roll = 0.0;
         }
         v.debug = eye.debug;
+        if eye.debug == marks::VIEW {
+            v.debug = 0;
+            marks::draw(&w, &mut v, self.size);
+        }
         drop(w);
         let n = self.backlog.len().min(64);
         v.stamps.extend(self.backlog.drain(..n));

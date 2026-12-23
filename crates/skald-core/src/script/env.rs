@@ -24,7 +24,7 @@ impl UserData for EnvU {
         });
     }
 }
-fn names(o: &Map<String, Json>) -> String {
+pub(super) fn names(o: &Map<String, Json>) -> String {
     o.keys().cloned().collect::<Vec<_>>().join(", ")
 }
 impl World {

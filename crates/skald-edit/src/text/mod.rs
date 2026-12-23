@@ -1,0 +1,12 @@
+//! Der Text einer Datei als Folge von Stücken. Was niemand anfasst, bleibt Zeichen für Zeichen stehen.
+mod block;
+mod format;
+mod path;
+mod rows;
+mod scan;
+
+pub(crate) use block::Block;
+pub(crate) use format::{key, write_value};
+pub(crate) use path::Path;
+pub(crate) use rows::{Line, Rows};
+pub(crate) use scan::pieces;

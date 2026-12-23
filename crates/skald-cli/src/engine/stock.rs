@@ -16,8 +16,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Anteil des Grafikspeichers, den das Spiel nutzt
-const SHARE: f32 = 0.84;
 /// Ab diesem Anteil geht, was keine Szene mehr braucht
 const ROOMY: f32 = 0.6;
 /// In so vielen Bildern werden alle Dinge einmal angesehen
@@ -39,6 +37,8 @@ pub struct Stock {
     want: HashMap<String, Want>,
     /// Kleiner als 1, wenn der Speicher nicht für alles Gewünschte reicht
     thrift: f32,
+    /// Anteil des Grafikspeichers, den das Spiel nutzt
+    pub share: f32,
 }
 
 impl Stock {
@@ -50,6 +50,7 @@ impl Stock {
             next: Needs::default(),
             want: HashMap::new(),
             thrift: 1.0,
+            share: 0.84,
         })
     }
     pub fn set_materials(&mut self, m: &[(String, MaterialDesc)]) {
@@ -177,7 +178,7 @@ impl Stock {
     fn saving(&self, r: &Renderer) -> f32 {
         let (used, total) = r.gpu.memory();
         let have: u64 = r.res.sets.values().map(|s| s.bytes).sum();
-        let room = (total as f64 * SHARE as f64 - used.saturating_sub(have) as f64).max(256e6);
+        let room = (total as f64 * self.share as f64 - used.saturating_sub(have) as f64).max(256e6);
         let cost = |s: &TexSet, px: u32| s.bytes as f64 * (px.min(s.full) as f64 / s.px.max(1) as f64).powi(2);
         let mut k = 1.0f32;
         while k > 0.05 {

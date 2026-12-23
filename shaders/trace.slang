@@ -1,6 +1,7 @@
 // Strahlen verfolgen und Treffer beleuchten. Genutzt von rt.slang (Licht) und water_light.slang (Spiegelbild im
 // Wasser).
 #pragma once
+#include "cloud_shade.slang"
 #include "common.slang"
 #include "lights.slang"
 #include "math.slang"
@@ -10,6 +11,8 @@
 
 /// Letztes Bild und seine Tiefe, vom Einstieg gesetzt
 static uint PREV_HDR, PREV_DEPTH;
+/// Hat der letzte Aufruf von shade() den Treffer selbst beleuchtet? Sonst kam er aus dem letzten Bild
+static bool FRESH;
 
 struct Hit {
     float3 pos, n, albedo, emissive;
@@ -87,6 +90,7 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
 
 /// Farbe eines getroffenen Punkts. Nutzt wenn möglich das letzte Bild, das enthält bereits alle weiteren Abpraller.
 float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
+    FRESH = false;
     if (h.sky) return sky_map(f, d, 1);
     float3 o = h.pos + h.n * (.004 + h.t * .001);
     if (f->reset == 0) {
@@ -100,14 +104,15 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
             }
         }
     }
+    FRESH = true;
     float3 c = 0;
     float nl = dot(h.n, f->sun_dir);
-    if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1)) c += f->sun_color * nl / PI;
+    if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1)) c += f->sun_color * cloud_shade(f, h.pos) * nl / PI;
     Light l;
     float3 ld, e;
     float di;
     if (pick_light(f, h.pos, h.n, s, l, ld, di, e, float2(rnd(s), rnd(s)))
-        && !shadowed(f, o, ld, .0005, di - max(.03, l.radius * 1.2), 1))
+        && (f->hit_shadows == 0 || !shadowed(f, o, ld, .0005, di - max(.03, l.radius * 1.2), 1)))
         c += e / PI;
     // Rest: Himmelslicht von oben, etwas vom Schnee zurückgeworfen
     c += lerp(f->ambient * .30, f->ambient, h.n.y * .5 + .5) * .6;

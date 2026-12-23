@@ -1,10 +1,18 @@
 //! Eingaben als Daten: aus Tastatur, Controller, Bot oder Aufzeichnung. Dadurch ist jeder Lauf wiederholbar.
+mod actions;
+pub mod button;
+mod line;
 mod replay;
 
+pub use actions::{Action, Actions, Device, Group, LookSpeed, PULLS};
 pub use replay::Replay;
 
 use glam::Vec2;
 
+/// Ein Bit je Handlung aus [`Actions`]
+pub type Bits = u128;
+
+/// Die ältesten Handlungen, in jedem Spiel an derselben Stelle. Alle stehen in [`Actions`]
 pub const ACTIONS: [&str; 16] = [
     "attack", "heavy", "dodge", "jump", "lock", "use", "heal", "sprint", "pause", "skip", "block", "left", "right",
     "up", "down", "walk",
@@ -18,12 +26,19 @@ pub struct Input {
     pub mv: Vec2,
     /// Kameradrehung in Grad für dieses Bild
     pub look: Vec2,
-    pub down: u16,
+    pub down: Bits,
     /// Controller statt Tastatur
     pub pad: bool,
+    /// Mauszeiger auf dem Bild bei 1080 Zeilen, solange er sichtbar ist
+    pub at: Option<Vec2>,
+    /// Rasten des Mausrads in diesem Bild, nach oben positiv
+    pub wheel: f32,
+    /// Stufenlose Handlungen, 0 bis 1
+    pub pull: [f32; PULLS],
 }
 impl Input {
-    pub fn action(name: &str) -> Option<u16> {
+    /// Eine der eingebauten Handlungen aus [`ACTIONS`]
+    pub fn action(name: &str) -> Option<Bits> {
         ACTIONS.iter().position(|a| *a == name).map(|i| 1 << i)
     }
     pub fn set(&mut self, name: &str) {

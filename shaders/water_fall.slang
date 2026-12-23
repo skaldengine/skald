@@ -94,7 +94,7 @@ float3 march_fall(Frame* f, Spot s, Curtain c, float2 stones, float3 sun, float3
     len = min(len, max(length(s.bed - s.p) - vor, 0));
     if (vor < 0) len = min(len, s.dist);
     float fern = smoothstep(20, 60, s.dist);
-    const int M = 14;
+    int M = int4(8, 10, 14, 20)[f->water - 1];
     float ds = len / M;
     tr = 1;
     float3 ls = 0;
