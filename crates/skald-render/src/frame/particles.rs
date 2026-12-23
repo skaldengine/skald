@@ -46,7 +46,7 @@ impl Particles {
             cmd.render(&[Attach { img: &x.t.hdr[x.cur], clear: None }], None, |c| {
                 if v.env.snowfall > 0.0 {
                     c.bind(pl.get(self.flakes), &pp);
-                    c.draw(FLAKES * 6, 1);
+                    c.draw((FLAKES as f32 * x.crowd) as u32 * 6, 1);
                 }
                 water.draw_spray(c, x);
                 if !v.ribbons.is_empty() {

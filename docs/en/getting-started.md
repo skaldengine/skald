@@ -203,6 +203,8 @@ games/mygame/
   anims/*.toml         movements as timed poses
   cutscenes/*.toml     camera, dialogue, sound
   bots/*.luau          test players
+  settings.toml        optional: options of the game, languages, other defaults
+  input.toml           optional: own actions and other keys
   pictures.toml        fixed views for image comparison
   models/, textures/, sounds/, terrain.hgt    the game's own assets
 ```

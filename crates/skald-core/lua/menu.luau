@@ -1,0 +1,153 @@
+-- Fertige Menüs: Einstellungen, Pause, Titel. Maus, Tastatur und Controller.
+--   local menu = require("skald/menu")
+--   menu.settings()                                        -- alles, was Engine und Spiel an Optionen haben
+--   menu.pause()                                           -- hält das Spiel an: Weiter, Einstellungen, Verlassen
+--   menu.title({ title = "…", items = { { "Beginnen", f } } }) -- das Spiel läuft dahinter weiter
+--   menu.style({ accent = { 0.4, 0.8, 1 }, sounds = { move = "klick" } })
+local B = require("skald/menu/base")
+B.words = table.clone(require("skald/menu/words"))
+local D = require("skald/menu/dialog")
+local G = require("skald/glyphs")
+local S = require("skald/menu/page")
+local M = { words = B.words, glyphs = G, look = B.look }
+
+function M.style(o)
+    for k, v in o do
+        if B.look[k] == nil then
+            local known = {}
+            for n in B.look do
+                table.insert(known, n)
+            end
+            table.sort(known)
+            error("menu.style: unknown key '" .. k .. "'. Known keys: " .. table.concat(known, ", "), 2)
+        end
+        B.look[k] = v
+    end
+end
+
+-- Offen? Ein Spiel fragt damit, ob es selbst noch auf Tasten hören soll
+function M.is_open() return #B.stack > 0 end
+function M.close()
+    while #B.stack > 0 do
+        B.pop()
+    end
+end
+
+-- In go(): warten, bis alle Menüs zu sind
+function M.wait()
+    while M.is_open() do
+        wait_real(0)
+    end
+end
+
+-- o: { tab = "graphics", tabs = { "graphics", "sound" }, live = bool, closed = f }, alles freiwillig
+function M.settings(o) return S.open(o) end
+-- Frage mit Knöpfen: { title, text, choices = { { "Ja", f }, { "Nein" } }, back = f, time = s }
+function M.ask(o) return D.ask(o) end
+
+-- Eine Liste mit Einträgen { "Name", f, stay = bool }. f = "settings", "quit" oder "back" sind fertige Einträge
+local function run(p, item)
+    B.sound("ok")
+    local f = item[2]
+    if f == "settings" then
+        S.open({ live = p.live })
+    elseif f == "quit" then
+        world:quit()
+    else
+        if not item.stay then B.pop(p) end
+        if type(f) == "function" then f() end
+    end
+end
+
+local function list(p, items)
+    p.at, p.items, p.glow = 1, items, {}
+    function p.update(n, dt)
+        p.age = (p.age or 0) + dt
+        if n.y ~= 0 then
+            p.at = (p.at - 1 + n.y) % #items + 1
+            B.sound("move")
+        end
+        for i in items do
+            p.glow[i] = damp(p.glow[i] or 0, if i == p.at then 1 else 0, 16, dt)
+        end
+        if n.ok then
+            run(p, items[p.at])
+        elseif (n.back or n.pause) and p.can_close then
+            B.sound("back")
+            B.pop(p)
+        end
+    end
+end
+
+local function entries(p, x, y, size, a, align)
+    local row = size * 2.35
+    for i, it in p.items do
+        local cy, g = y + (i - 1) * row, p.glow[i] or 0
+        local w = ui:measure(it[1], size, size * 0.08)
+        local left = x - w * align
+        local pad = size * 1.3
+        if g > 0.01 then
+            local c, none = B.col("accent", 0.26 * a * g), B.col("accent", 0)
+            if align == 0 then
+                ui:gradient(left - pad, cy - row * 0.42, w + pad * 4, row * 0.84, c, none, false)
+                ui:rect(left - pad, cy - row * 0.42, 3, row * 0.84, B.col("accent", a * g), 1)
+            else
+                ui:gradient(x - w / 2 - pad * 2, cy - row * 0.42, w / 2 + pad * 2, row * 0.84, none, c, false)
+                ui:gradient(x, cy - row * 0.42, w / 2 + pad * 2, row * 0.84, c, none, false)
+            end
+        end
+        local style = { a = a * (0.62 + 0.38 * g), align = align, spacing = 0.08 }
+        B.text(x + (if align == 0 then g * 8 else 0), cy, it[1], size, style)
+        B.spot(left - pad, cy - row / 2, w + pad * 2, row, {
+            over = function() p.at = i end,
+            click = function() run(p, it) end,
+        })
+    end
+end
+
+-- Pause. o: { title, items, note, closed = f }
+function M.pause(o)
+    o = o or {}
+    local items = o.items
+        or { { B.say("resume"), "back" }, { B.say("settings"), "settings" }, { B.say("quit"), "quit" } }
+    local p = { blur = 1, can_close = true, leave = o.closed }
+    list(p, items)
+    function p.draw(a)
+        ui:rect(0, 0, ui.width, 1080, B.col("shade", 0.58 * a))
+        local x = ui.width / 2
+        local top = 540 - #items * 40
+        B.text(x, top - 60, o.title or B.say("pause"), 46, { align = 0.5, a = a, spacing = 0.18, max = ui.width - 100 })
+        ui:gradient(x - 170, top - 12, 170, 2, B.col("accent", 0), B.col("accent", 0.9 * a), false)
+        ui:gradient(x, top - 12, 170, 2, B.col("accent", 0.9 * a), B.col("accent", 0), false)
+        entries(p, x, top + 70, 24, a, 0.5)
+        if o.note then
+            B.text(x, top + 120 + #items * 57, o.note, 15, { align = 0.5, a = a, color = "dim", max = ui.width - 100 })
+        end
+        D.foot({ { "menu_ok", B.say("select") }, { "menu_back", B.say("back") } }, ui.width - 80, 1032, a)
+    end
+    return B.push(p)
+end
+
+-- Titel. o: { title, sub, items, note, size }
+function M.title(o)
+    local p = { live = true }
+    local items = o.items
+    list(p, items)
+    function p.draw(a)
+        a *= smooth(((p.age or 0) - (o.delay or 0)) / 1.2)
+        local x = math.max(90, ui.width * 0.085)
+        ui:gradient(0, 0, ui.width * 0.62, 1080, B.col("shade", 0.80 * a), B.col("shade", 0), false)
+        B.text(x, 380, o.title, o.size or 96, { a = a, spacing = 0.10, max = ui.width - x * 2 })
+        ui:gradient(x + 4, 380 + (o.size or 96) * 0.86, 560, 2, B.col("accent", 0.9 * a), B.col("accent", 0), false)
+        if o.sub then
+            local style = { a = a, color = "accent", spacing = 0.12, max = ui.width - x * 2 }
+            B.text(x + 3, 418 + (o.size or 96) * 0.86, o.sub, 21, style)
+        end
+        entries(p, x + 4, 640, 25, a, 0)
+        if o.note then B.text(x + 4, 1032, o.note, 14, { a = 0.8 * a, color = "dim" }) end
+        D.foot({ { "menu_ok", B.say("select") } }, ui.width - 80, 1032, a)
+    end
+    return B.push(p)
+end
+
+return M

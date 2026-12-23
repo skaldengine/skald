@@ -32,6 +32,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |
 | go back | `skald rewind 3`, `skald restart` |
 | let time pass | `skald step --seconds 2` |
+| change what the player can set | `skald settings graphics.preset low`, `skald settings picture` |
 | read state | `skald state`, `skald query boss`, `skald eval "return store"` |
 | find what costs time | `skald perf` |
 | bring in a model | `skald --game mygame import chair.glb` |
@@ -59,10 +60,11 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 
 | Path | |
 |---|---|
-| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml` |
+| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `settings.toml`, `input.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
-| `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature` |
+| `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `menu`, `glyphs` |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |
+| `crates/skald-core/src/settings/` | Options of the player (`options/*.toml`), key bindings, `settings.toml`. What a quality means is in `skald-render/src/quality/` |
 | `crates/skald-core/src/scene/` | All scene keys and their defaults, one file per topic. `[env]` and `[[water]]` are in `skald-render` |
 | `crates/skald-edit/` | Editing scene and other TOML files without losing comments. `src/lib.rs` explains it |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. |

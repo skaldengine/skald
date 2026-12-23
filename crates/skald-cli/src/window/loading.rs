@@ -8,7 +8,7 @@ use crate::{
     session::{STAGES, Session},
 };
 use anyhow::Result;
-use skald_core::{assets::Assets, audio::Audio};
+use skald_core::{assets::Assets, audio::Audio, settings::Desk};
 use skald_gpu::{Gpu, Swapchain};
 use skald_render::LOAD;
 use std::{sync::Arc, thread::JoinHandle, time::Instant};
@@ -21,19 +21,20 @@ pub struct Loading {
     /// Balken, 0..1
     shown: f32,
     fade: f32,
+    desk: Desk,
     /// So lange hat die letzte Ausgabe gedauert (s)
     pub wait: f32,
 }
 impl Loading {
     pub fn new(gpu: &Arc<Gpu>, a: &Assets, o: &Opts) -> Result<Self> {
         let screen = Screen::new(a)?;
-        let job = Some(start(gpu, o));
-        Ok(Self { job, ready: None, error: None, screen, shown: 0.0, fade: 0.0, wait: 0.0 })
+        let job = Some(start(gpu, o, &a.desk));
+        Ok(Self { desk: a.desk.clone(), job, ready: None, error: None, screen, shown: 0.0, fade: 0.0, wait: 0.0 })
     }
     /// Noch einmal von vorn, der Fehler ist vermutlich behoben
     pub fn retry(&mut self, gpu: &Arc<Gpu>, o: &Opts) {
         (self.error, self.shown) = (None, 0.0);
-        self.job = Some(start(gpu, o));
+        self.job = Some(start(gpu, o, &self.desk));
     }
     /// Ein Bild. Rückgabe: Fenster muss neu angelegt werden. Fehler beim Laden bleiben im Dev-Modus auf dem Schirm.
     pub fn frame(&mut self, gpu: &Arc<Gpu>, swap: Option<&Swapchain>, dt: f32, dev: bool) -> Result<bool> {
@@ -79,13 +80,14 @@ impl Loading {
 /// Fenstergröße, für die beim Laden Texturen gewählt werden
 const SIZE: [u32; 2] = [1920, 1080];
 
-fn start(gpu: &Arc<Gpu>, o: &Opts) -> JoinHandle<Result<Loaded>> {
+fn start(gpu: &Arc<Gpu>, o: &Opts, desk: &Desk) -> JoinHandle<Result<Loaded>> {
+    let desk = desk.clone();
     let (gpu, root, game, scene) = (gpu.clone(), o.root.clone(), o.game.clone(), o.scene.clone());
     LOAD.begin(0, 1);
     std::thread::Builder::new()
         .name("laden".into())
         .stack_size(8 << 20)
-        .spawn(move || Engine::load(&gpu, &root, &game, scene.as_deref(), SIZE))
+        .spawn(move || Engine::load(&gpu, &root, &game, scene.as_deref(), SIZE, Some(desk)))
         .expect("Thread")
 }
 /// Aus dem Geladenen wird das laufende Spiel mit Spielstand und Ton.
@@ -94,13 +96,18 @@ pub fn begin(gpu: &Arc<Gpu>, l: Loaded, o: &Opts, size: [u32; 2]) -> Result<Sess
     let mut e = Engine::new(gpu.clone(), l, size, store)?;
     e.gently();
     if !o.mute {
-        e.audio = Audio::open(&e.a.sounds());
+        let device = e.a.desk.settings.get("sound.device");
+        e.audio = Audio::open(&e.a.sounds(), device.text());
+        e.sounds_on(device.text());
     }
-    // Große Fenster beginnen mit kleinerem Anteil und arbeiten sich hoch, statt ruckelnd zu beginnen
-    let k = e.r.quality.scale * (1080.0 / size[1] as f32).min(1.0);
-    e.r.quality.scale = k.max(0.45);
+    e.play_for_someone();
+    if e.applied.auto {
+        // Große Fenster beginnen mit kleinerem Anteil und arbeiten sich hoch, statt ruckelnd zu beginnen
+        e.r.quality.scale = (e.r.quality.scale * (1080.0 / size[1] as f32).min(1.0)).max(0.36);
+    }
     e.game.set_bot(&e.a, o.bot.as_deref())?;
     let mut s = Session::new(e);
     s.save = o.save.clone();
+    s.prefs = o.prefs.clone();
     Ok(s)
 }
