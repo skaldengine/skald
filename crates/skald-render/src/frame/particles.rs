@@ -1,6 +1,6 @@
 //! Schneeflocken, Gischt, leuchtende Bänder und Partikel über dem fertigen Bild.
-use super::{Ctx, pipes::veil, water::Water};
-use crate::{Particle, RibbonVert};
+use super::{Ctx, pipes::veil, water::Water, weather::Weather};
+use crate::{AIR_WEATHER, Particle, RibbonVert};
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Attach, Cmd, Pipe, Pipelines};
 
@@ -29,7 +29,7 @@ impl Particles {
             ribbons: pl.add(veil("ribbons", file, ["ribbons_vs", "ribbons_fs"])),
         }
     }
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, water: &Water) {
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, water: &Water, weather: &Weather) {
         let (v, pl) = (x.v, x.pl);
         cmd.scope("particles", |cmd| {
             let parts: Vec<Particle> =
@@ -41,11 +41,12 @@ impl Particles {
             let pp = PartPush { f: x.f, p: cmd.data(&parts), depth, count: 0 };
             let onto = [&x.t.hdr[x.cur], &x.t.mask].map(|img| Attach { img, clear: None });
             cmd.render(&onto, None, |c| {
-                if v.env.snowfall > 0.0 {
+                if v.env.snowfall > 0.0 && v.air.gpu.on & AIR_WEATHER == 0 {
                     c.bind(pl.get(self.flakes), &pp);
-                    c.draw(FLAKES * 6, 1);
+                    c.draw((FLAKES as f32 * x.crowd) as u32 * 6, 1);
                 }
                 water.draw_spray(c, x);
+                weather.draw_fall(c, x);
                 if !v.ribbons.is_empty() {
                     c.bind(pl.get(self.ribbons), &bp);
                     c.draw(v.ribbons.len() as u32, 1);

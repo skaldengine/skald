@@ -1,4 +1,4 @@
-// Kontrollansichten 8 und 9: Stimmen die Bewegungen, von denen Hochskalieren und Zwischenbilder leben?
+// Kontrollansichten 9 und 10: Stimmen die Bewegungen, von denen Hochskalieren und Zwischenbilder leben?
 #pragma once
 #include "post_final.slang"
 
@@ -17,7 +17,7 @@ void movement(uint3 id: SV_DispatchThreadID) {
     float2 m = T2[pc.depth].SampleLevel(S_POINT, uv, 0).xy;
     float ex = f->exposure * pc.expo[0];
     float3 now = agx(T2[pc.src].Load(int3(id.xy, 0)).rgb * ex), c;
-    if (f->debug == 8) {
+    if (f->debug == 9) {
         c = lum(now) * .25 + way(m * pc.size) * .8;
     } else {
         // Zieht man das alte Bild entlang der Bewegung herüber, dürfte kein Unterschied bleiben.

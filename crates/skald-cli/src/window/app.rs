@@ -2,22 +2,24 @@
 use super::{
     Opts,
     bench::Bench,
+    display::Display,
     loading::{Loading, begin},
+    pace::Pace,
 };
 use crate::{boot, keys::Keys, session::Session};
 use anyhow::Result;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
-use skald_core::assets::Assets;
-use skald_gpu::{Gpu, Swapchain};
+use skald_core::{
+    assets::Assets,
+    settings::{Desk, Pick},
+};
+use skald_gpu::{Gpu, Swapchain, Sync};
 use std::{
-    sync::{Arc, atomic::Ordering},
-    time::{Duration, Instant},
+        let i = self.input(dt)?;
+        let t = Instant::now();
+        let (Some(State::Running(s)), Some(gpu)) = (&mut self.state, &self.gpu) else { return Ok(()) };
 };
-use winit::{
-    dpi::PhysicalSize,
-    event_loop::ActiveEventLoop,
-    window::{Fullscreen, Window},
-};
+use winit::{dpi::PhysicalSize, event_loop::ActiveEventLoop, window::Window};
 
 pub enum State {
     Loading(Box<Loading>),
@@ -28,11 +30,17 @@ pub struct App {
     pub keys: Keys,
     // Reihenfolge = Abbaureihenfolge
     pub state: Option<State>,
-    swap: Option<Swapchain>,
+    pub(super) swap: Option<Swapchain>,
     gpu: Option<Arc<Gpu>>,
     pub window: Option<Window>,
-    last: Instant,
-    dts: [f32; 4],
+    pace: Pace,
+    pub(super) display: Display,
+    /// Einstellungen vor dem Laden, danach gehören sie dem Spiel
+    pub(super) desk: Desk,
+    /// Bildschirme, Tasten und Hochskalierer müssen neu aufgelistet werden
+    pub survey: bool,
+    /// Tonausgänge, sobald sie feststehen
+    pub(super) outputs: (Receiver<Vec<Pick>>, Vec<Pick>),
     pub focused: bool,
     pub grabbed: bool,
     /// Die Bilder des Fensters müssen neu angelegt werden
@@ -52,13 +60,16 @@ impl App {
         let dev = if o.dev { Some(crate::dev::Dev::start(&o.root, &o.game)?) } else { None };
         Ok(Self {
             o,
-            keys: Keys::new(),
+            keys: Keys::default(),
             state: None,
             swap: None,
             gpu: None,
             window: None,
-            last: Instant::now(),
-            dts: [1.0 / 60.0; 4],
+            pace: Pace::default(),
+            display: Display::default(),
+            desk: Desk::default(),
+            survey: true,
+            outputs: (std::sync::mpsc::channel().1, vec![]),
             focused: true,
             grabbed: false,
             stale: false,
@@ -71,15 +82,20 @@ impl App {
         })
     }
     pub fn open(&mut self, el: &ActiveEventLoop) -> Result<()> {
-        let a = Assets::open(&self.o.root, &self.o.game)?;
-        let mut w = Window::default_attributes()
+        let mut a = Assets::open(&self.o.root, &self.o.game)?;
+        let s = &mut a.desk.settings;
+        if let Some(p) = &self.o.prefs {
+            s.read(p).iter().for_each(|m| log::warn!("Settings: {m}"));
+        }
+        // Beim Entwickeln ein Fenster, es sei denn, jemand hat etwas anderes gewählt
+        let quiet = crate::boot::finished().is_none() && !s.chosen("display.mode");
+        self.o.mode = self.o.mode.or(quiet.then_some("window"));
+        let w = Window::default_attributes()
             .with_title(&a.info.title)
             .with_inner_size(PhysicalSize::new(self.o.size[0], self.o.size[1]))
             .with_min_inner_size(PhysicalSize::new(640, 360));
-        if self.o.fullscreen {
-            w = w.with_fullscreen(Some(Fullscreen::Borderless(None)));
-        }
         let win = el.create_window(w)?;
+        self.display.show(self.wish(&a.desk), &win);
         let gpu = boot::gpu(Some(el.display_handle()?.as_raw()), self.o.validate, &self.o.root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
         let z = win.inner_size();
@@ -88,18 +104,30 @@ impl App {
             win.display_handle()?.as_raw(),
             win.window_handle()?.as_raw(),
             (z.width, z.height),
-            self.o.vsync,
+            if self.o.vsync { Sync::On } else { Sync::Fast },
+            false,
         )?;
         self.state = Some(State::Loading(Box::new(Loading::new(&gpu, &a, &self.o)?)));
         (self.window, self.gpu, self.swap) = (Some(win), Some(gpu), Some(swap));
-        self.last = Instant::now();
+        self.desk = a.desk;
+        self.ask_for_outputs();
+        self.pace.reset();
         Ok(())
+    }
+    /// Fenster, wie es sein soll: eingestellt oder von der Kommandozeile
+    pub(super) fn wish(&self, d: &Desk) -> Display {
+        let mut s = d.settings.clone();
+        if let Some(m) = self.o.mode {
+            let _ = s.set("display.mode", m.into());
+        }
+        Display::of(&s)
     }
 
     pub fn frame(&mut self, el: &ActiveEventLoop) -> Result<()> {
         let Some([w, h]) = self.fit()? else { return Ok(()) };
         let hidden = w == 0 || h == 0;
-        let (real, dt) = self.pace();
+        let least = self.least();
+        let (real, dt) = self.pace.wait(least);
         if hidden {
             std::thread::sleep(Duration::from_millis(30));
         }
@@ -116,7 +144,7 @@ impl App {
             return Ok(());
         };
         swap.catch_up();
-        if !s.e.r.quality.low_latency {
+        if !self.desk.settings.get("display.low_latency").on() {
             return Ok(());
         }
         gpu.rest(Duration::from_secs_f32(self.work.min(0.1)))?;
@@ -132,7 +160,7 @@ impl App {
             self.stale = false;
         }
         if !hidden && let Some(State::Running(s)) = &self.state {
-            let on = s.e.r.quality.frame_generation;
+            let on = s.e.r.upscaling.frames > 0;
             let got = swap.twice(on && !self.alone)?;
             if on && !got && !std::mem::replace(&mut self.alone, true) {
                 log::warn!("No frame generation: this graphics card has no second queue that can show pictures");
@@ -140,24 +168,22 @@ impl App {
         }
         Ok(Some([z.width, z.height]))
     }
-    /// Auf den nächsten Zeitpunkt warten. Rückgabe: echter Bildabstand (ms) und geglätteter Schritt (s).
-    fn pace(&mut self) -> (f32, f32) {
-        // Ohne sichtbares Fenster bremst kein Bildschirm: der Ladebildschirm darf dem Laden nicht die
-        // Grafikkarte wegnehmen, und im Hintergrund soll das Spiel nicht heizen
-        let least = match &self.state {
-            // Ein schlafender oder ferner Bildschirm hält jede Ausgabe lange auf, und solange wartet auch das Laden
+    /// Kürzester Abstand zwischen zwei Bildern (s)
+    fn least(&self) -> f32 {
+        match &self.state {
+            // Ohne sichtbares Fenster bremst kein Bildschirm: der Ladebildschirm darf dem Laden nicht die
+            // Grafikkarte wegnehmen. Ein schlafender oder ferner Bildschirm hält jede Ausgabe lange auf, und
+            // solange wartet auch das Laden
             Some(State::Loading(l)) => (1.0 / 30.0f32).max(l.wait * 8.0),
-            _ if !self.focused && !self.o.dev && self.o.bench.is_none() => 1.0 / 30.0,
+            Some(State::Running(s)) if self.o.bench.is_none() => {
+                let get = |k: &str| s.e.a.desk.settings.get(k).num();
+                let limit = get("display.fps_limit");
+                // Im Hintergrund soll das Spiel nicht heizen
+                let back = if self.focused || self.o.dev { 0.0 } else { get("display.background_fps").max(1.0) };
+                [limit, back].iter().filter(|f| **f > 0.0).map(|f| 1.0 / f).fold(0.0, f32::max)
+            }
             _ => 0.0,
-        };
-        std::thread::sleep(Duration::from_secs_f32((least - self.last.elapsed().as_secs_f32()).max(0.0)));
-        let dt = self.last.elapsed().as_secs_f32();
-        self.last = Instant::now();
-        let real = dt * 1000.0;
-        // Vier Bilder mitteln: gleichmäßige Schritte statt Zittern durch das Betriebssystem
-        self.dts.rotate_left(1);
-        self.dts[3] = dt.clamp(1.0 / 500.0, 1.0 / 20.0);
-        (real, self.dts.iter().sum::<f32>() / 4.0)
+        }
     }
     fn load(&mut self, [w, h]: [u32; 2], hidden: bool, dt: f32) -> Result<()> {
         let (Some(State::Loading(l)), Some(gpu)) = (&mut self.state, &self.gpu) else { return Ok(()) };
@@ -175,17 +201,15 @@ impl App {
         }
         if let Some(s) = next {
             self.state = Some(State::Running(Box::new(s)));
-            self.last = Instant::now();
+            self.pace.reset();
             self.keys.clear();
-            if !self.o.dev && self.o.bench.is_none() {
-                self.grab(true);
-            }
+            self.first_start()?;
         }
         Ok(())
     }
     fn play(&mut self, el: &ActiveEventLoop, [w, h]: [u32; 2], hidden: bool, real: f32, dt: f32) -> Result<()> {
-        let (Some(State::Running(s)), Some(gpu)) = (&mut self.state, &self.gpu) else { return Ok(()) };
-        s.e.size = [w.max(1), h.max(1)];
+        let Some(State::Running(s)) = &mut self.state else { return Ok(()) };
+        s.e.size = self.display.output([w.max(1), h.max(1)]);
         #[cfg(feature = "dev")]
         if let Some(d) = &mut self.dev
             && d.pump(s)?
@@ -194,9 +218,13 @@ impl App {
             return Ok(());
         }
         if !self.o.dev && self.o.bench.is_none() {
-            s.paused = !self.focused;
+            let stop = s.e.a.desk.settings.get("display.pause_in_background").on();
+            s.paused = !self.focused && stop;
+            s.e.hush(!self.focused);
         }
-        let (i, t) = (self.keys.take(dt), Instant::now());
+        let i = self.input(dt)?;
+        let t = Instant::now();
+        let (Some(State::Running(s)), Some(gpu)) = (&mut self.state, &self.gpu) else { return Ok(()) };
         if !hidden {
             self.stale |= s.frame(i, self.swap.as_ref())?;
             // Ein Ausreißer nach oben zählt sofort, kürzer wird es nur langsam
@@ -219,6 +247,7 @@ impl App {
         }
         if s.e.game.world.borrow().quit {
             s.store(true);
+            s.keep_prefs(true);
             el.exit();
         }
         Ok(())

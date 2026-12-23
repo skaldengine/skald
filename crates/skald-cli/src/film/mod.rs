@@ -36,12 +36,18 @@ pub struct Film {
     /// Permitted geometry error in pixels
     #[arg(long, default_value_t = 1.4)]
     lod: f32,
-    /// Debug view 1 to 9, as in look
+    /// Debug view 1 to 10, as in look
     #[arg(long, default_value_t = 0)]
     debug: u32,
     /// Quality for x264: smaller is better
     #[arg(long, default_value_t = 14)]
     crf: u32,
+    /// Quality level: low, medium, high, ultra, cinematic
+    #[arg(long, default_value = "high")]
+    quality: String,
+    /// Any option of the settings, for example picture.motion_blur=50
+    #[arg(long, value_name = "KEY=VALUE")]
+    set: Vec<String>,
     /// Luau to run before the first frame. May be repeated
     #[arg(long)]
     eval: Vec<String>,
@@ -76,6 +82,7 @@ pub fn run(root: &Path, game: &str, validate: bool, s: &Film) -> Result<()> {
     let mut e = Engine::headless(root, game, s.scene.as_deref().or(start.as_deref()), s.size, validate)?;
     ensure!((1..=60).contains(&s.fps) && 60 % s.fps == 0, "--fps {} does not work: 60 must be divisible by it", s.fps);
     ensure!(s.to > s.from, "--to must be later than --from");
+    e.wear(&s.quality, &s.set)?;
     (e.r.quality.scale, e.r.quality.lod) = (s.scale, s.lod);
     if let Some(b) = &s.bot {
         e.game.set_bot(&e.a, Some(b))?;

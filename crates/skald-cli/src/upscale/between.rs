@@ -9,8 +9,8 @@ use skald_core::input::Replay;
 use std::collections::{BTreeMap, HashMap};
 
 pub fn run(e: &mut Engine, o: &Opts) -> Result<()> {
-    let (m, mode) = runs(e, o)?[0];
-    (e.r.quality.upscaler, e.r.quality.scale, e.r.reference) = (m, mode.scale, 1);
+    let (m, mode) = runs(e, o)?.swap_remove(0);
+    (e.r.upscaling.name, e.r.quality.scale, e.r.reference) = (m.id().into(), mode.1, 1);
     let (tape, from) = record(e, o)?;
     let truth = truth(e, &tape, from)?;
     let (made, drawn, numbers) = made(e, &tape, from)?;
@@ -48,7 +48,7 @@ pub fn run(e: &mut Engine, o: &Opts) -> Result<()> {
         "{}",
         json!({"images": [p], "generated": s.result(), "previous_frame_again": old.result(),
         "both_blended": mix.result(), "drawn_every_second_time": again.result(), "worst_frame": worst.1, "worst_frame_wrong_percent": worst.0,
-        "compared": made.len(), "upscaler": m.id(), "mode": mode.id, "cost": numbers})
+        "compared": made.len(), "upscaler": m.id(), "mode": mode.0, "cost": numbers})
     );
     Ok(())
 }
@@ -69,7 +69,7 @@ fn truth(e: &mut Engine, tape: &Replay, from: usize) -> Result<Vec<Img>> {
 type Pics = BTreeMap<usize, Img>;
 /// Nur die geraden Schritte zeichnen. Rückgabe: errechnete Bilder zu den ungeraden, die gezeichneten, die Kosten
 fn made(e: &mut Engine, tape: &Replay, from: usize) -> Result<(Pics, Pics, Value)> {
-    e.r.quality.frame_generation = true;
+    e.r.upscaling.frames = 1;
     let (mut out, mut drawn, mut ms) = (Pics::new(), Pics::new(), 0.0);
     // Stand beim letzten gezeichneten Bild
     let (mut was, mut cut, mut dt) = (HashMap::<u32, Mat4>::new(), false, 0.0);
@@ -101,7 +101,7 @@ fn made(e: &mut Engine, tape: &Replay, from: usize) -> Result<(Pics, Pics, Value
         Ok(())
     });
     let mb = e.gpu.memory_by_name().iter().filter(|x| x.0.starts_with("framegen")).map(|x| x.2).sum::<u64>() >> 20;
-    e.r.quality.frame_generation = false;
+    e.r.upscaling.frames = 0;
     r?;
     let ms = measure::r2(ms / out.len().max(1) as f32);
     Ok((out, drawn, json!({"gpu_ms": ms, "extra_mb": mb})))

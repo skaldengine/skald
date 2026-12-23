@@ -18,6 +18,8 @@ impl UserData for CamU {
         value(f, "roll", |c| c.roll, |c, v| c.roll = v);
         value(f, "focus", |c| c.focus, |c, v| c.focus = v);
         value(f, "aperture", |c| c.aperture, |c, v| c.aperture = v);
+        value(f, "sway", |c| c.sway, |c, v| c.sway = v);
+        value(f, "squeeze", |c| c.squeeze, |c, v| c.squeeze = v.clamp(1.0, 2.5));
         value(f, "see_through", |c| c.see_through, |c, v| c.see_through = v);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {

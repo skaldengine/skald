@@ -4,3 +4,9 @@ title = "Labor"
 start = "start"
 height = "terrain.hgt"
 load = "scene"
+
+# The first language is the one the game is written in, the others are in texts/
+languages = ["en", "de", "ar", "zh"]
+[save]
+version = 1
+autos = 3

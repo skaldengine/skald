@@ -3,12 +3,14 @@
 Skald draws the picture smaller than the window and works out the missing pixels from the frames before. Four methods can do that. They take the same input, so you can switch between them while the game runs:
 
 ```sh
-skald set quality.upscaler fsr
-skald play --quality upscaler=fsr,scale=0.5
+skald settings graphics.upscaler fsr
+skald play --set graphics.upscaler=fsr --set graphics.upscale_mode=performance
 skald upscale --list          # what works on this computer, and why the rest does not
 ```
 
-| `quality.upscaler` | | Comes with Skald | Tested |
+The player finds it in the menu under Graphics, see [Settings](settings.md#quality).
+
+| `graphics.upscaler` | | Comes with Skald | Tested |
 |---|---|---|---|
 | `skald` | The engine's own, the default. The cheapest, and calm on thin things such as grass and wires | yes | Intel Arc |
 | `fsr` | AMD FSR 3.1, ported from AMD's source to Slang. A little sharper, 0.2 ms slower, takes more memory | yes | Intel Arc |
@@ -19,17 +21,17 @@ If the chosen method is missing or fails, Skald's own takes over from the next f
 
 ## Modes
 
-Every method knows the same five modes. A mode is a value for `quality.scale`:
+Every method knows the same five modes. A mode is a share of the output resolution:
 
-| Mode | `quality.scale` | Drawn at 2560 × 1440 |
+| `graphics.upscale_mode` | Share | Drawn at 2560 × 1440 |
 |---|---|---|
 | `native` | 1.0 | 2560 × 1440, only smoothing |
 | `quality` | 0.667 | 1707 × 960 |
 | `balanced` | 0.588 | 1505 × 847 |
 | `performance` | 0.5 | 1280 × 720 |
-| `fastest` | 0.334 | 855 × 481 |
+| `ultra` | 0.334 | 855 × 481 |
 
-Without a fixed `quality.scale`, a window moves between 0.45 and 0.75 [by itself](performance.md#what-the-engine-does-by-itself). That works with every method. FSR and Skald's own keep their history when the resolution changes, XeSS and DLSS are started for a range of resolutions.
+With `auto`, the default, the resolution [follows the frame rate](performance.md#what-the-engine-does-by-itself). With `custom` it is the share in `graphics.resolution`. That works with every method. FSR and Skald's own keep their history when the resolution changes, XeSS and DLSS are started for a range of resolutions.
 
 <!-- NUMBERS -->
 
@@ -72,8 +74,8 @@ It writes `strip.png`, one row per method and one column per moment, at full siz
 ## Frame generation
 
 ```sh
-skald set quality.frame_generation true
-skald play --quality frame_generation=true
+skald settings graphics.frame_generation 1
+skald play --set graphics.frame_generation=1
 ```
 
 Off by default. Between every two drawn frames the graphics card computes one more from their movement, and the window shows both at even distance. The interface of the game is drawn on each of them separately and stays sharp. It works with every upscaler, needs nothing from outside and runs on every card with a second queue that can show pictures. Without one, a line in the log says so and nothing changes.
@@ -90,7 +92,7 @@ To check it, `skald upscale --between` draws every step for real, then draws onl
 
 ## Latency
 
-Waiting happens before the input is read, not after it: the engine first waits for the graphics card and the screen, then reads buttons and mouse, calculates the step and draws. With `quality.low_latency` (default `true`) it also begins each frame as late as possible, so that no finished frame stands in line in front of the graphics card. That is what NVIDIA calls Reflex and AMD calls Anti-Lag, done by the engine itself, without anything from the driver and on every card. NVIDIA's and AMD's own versions are not connected.
+Waiting happens before the input is read, not after it: the engine first waits for the graphics card and the screen, then reads buttons and mouse, calculates the step and draws. With `display.low_latency` (on by default) it also begins each frame as late as possible, so that no finished frame stands in line in front of the graphics card. That is what NVIDIA calls Reflex and AMD calls Anti-Lag, done by the engine itself, without anything from the driver and on every card. NVIDIA's and AMD's own versions are not connected.
 
 `skald play --bench 20 --no-vsync` reports `input_to_picture_ms`: the time from reading the input until the graphics card has finished the picture, and with frame generation until it is shown. What the screen and the mouse add cannot be measured by a program.
 
@@ -124,5 +126,5 @@ What the upscalers get, all at the internal resolution:
 
 - A surface that moves by itself, such as wind in leaves or a skinned character, has to calculate its place in the last frame and write the difference as movement. Otherwise it leaves a trail.
 - A pass that draws something transparent without depth has to add its opacity to the mask. The particle pass has two attachments for that: colour and mask.
-- `skald look --debug 8` shows the movement as colour, `--debug 9` what is left when the last frame is moved along. Whatever lights up there has wrong movement, or changes its brightness.
-- Settings menus get the list from `Renderer::upscalers()`: id, name, modes, whether it works and why not.
+- `skald look --debug 9` shows the movement as colour, `--debug 10` what is left when the last frame is moved along. Whatever lights up there has wrong movement, or changes its brightness.
+- Menus get the list from `Renderer::upscalers`: name, modes, number of computed frames, and why a method is missing.

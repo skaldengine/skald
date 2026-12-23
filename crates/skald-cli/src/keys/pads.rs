@@ -1,0 +1,155 @@
+//! Controller: gedrückte Knöpfe, Sticks, Vibration.
+use gilrs::{
+    Axis, Button, EventType, Gilrs,
+    ff::{BaseEffect, BaseEffectType, Effect, EffectBuilder, Replay, Ticks},
+};
+use glam::Vec2;
+use skald_core::settings::Rumble;
+use std::{
+    collections::HashSet,
+    time::{Duration, Instant},
+};
+
+const SONY: u16 = 0x054c;
+/// Ab hier zählt ein Stick als Knopf in seine Richtung
+const TILT: f32 = 0.5;
+
+pub struct Pads {
+    all: Option<Gilrs>,
+    /// Gedrückte Knöpfe, auch kurze Drücker zwischen zwei Bildern
+    pub held: HashSet<String>,
+    taps: HashSet<String>,
+    /// Neu gedrückt, für das Umbelegen
+    pub seen: Vec<String>,
+    /// In diesem Bild hat jemand einen Knopf gedrückt
+    pub used: bool,
+    pub playstation: bool,
+    /// Laufende Vibrationen und ihr Ende
+    running: Vec<(Effect, Instant)>,
+}
+impl Default for Pads {
+    fn default() -> Self {
+        // Tests und der Dev-Modus ohne Fenster brauchen keinen Controller
+        let all = if cfg!(test) { None } else { open() };
+        Self {
+            all,
+            held: HashSet::new(),
+            taps: HashSet::new(),
+            seen: vec![],
+            used: false,
+            playstation: false,
+            running: vec![],
+        }
+    }
+}
+fn open() -> Option<Gilrs> {
+    Gilrs::new().map_err(|e| log::warn!("Gamepads are not available: {e}")).ok()
+}
+impl Pads {
+    /// Einmal je Bild
+    pub fn poll(&mut self) {
+        self.used = false;
+        self.taps.clear();
+        let Some(g) = &mut self.all else { return };
+        while let Some(e) = g.next_event() {
+            let EventType::ButtonPressed(b, _) = e.event else { continue };
+            self.used = true;
+            let p = g.gamepad(e.id);
+            let name = p.name().to_lowercase();
+            let sony = ["dualsense", "dualshock", "playstation", "ps4", "ps5"].iter().any(|n| name.contains(n));
+            self.playstation = p.vendor_id() == Some(SONY) || sony;
+            if b != Button::Unknown {
+                self.taps.insert(format!("{b:?}"));
+            }
+        }
+        let before = std::mem::take(&mut self.held);
+        for (_, p) in g.gamepads() {
+            for b in BUTTONS.iter().filter(|b| p.is_pressed(**b)) {
+                self.held.insert(format!("{b:?}"));
+            }
+            for (side, x, y) in SIDES {
+                let v = Vec2::new(p.value(x), p.value(y));
+                for (name, k) in [("Up", v.y), ("Down", -v.y), ("Right", v.x), ("Left", -v.x)] {
+                    if k > TILT {
+                        self.held.insert(format!("{side}Stick{name}"));
+                    }
+                }
+            }
+        }
+        self.seen.extend(self.held.union(&self.taps).filter(|n| !before.contains(*n)).cloned());
+        // Niemand wartet darauf: nicht endlos sammeln
+        let n = self.seen.len().saturating_sub(4);
+        self.seen.drain(..n);
+        self.running.retain(|r| r.1 > Instant::now());
+    }
+    /// Wie weit ein Knopf gedrückt ist, 0 bis 1
+    pub fn value(&self, name: &str) -> f32 {
+        let trigger = match name {
+            "LeftTrigger2" => Some(Button::LeftTrigger2),
+            "RightTrigger2" => Some(Button::RightTrigger2),
+            _ => None,
+        };
+        let pulled = |b| {
+            let all = self.all.iter().flat_map(|g| g.gamepads());
+            all.filter_map(|(_, p)| Some(p.button_data(b)?.value())).fold(0.0, f32::max)
+        };
+        let on = (self.held.contains(name) || self.taps.contains(name)) as u32 as f32;
+        // Gedrückt heißt auch bei einem Abzug nicht ganz durchgezogen
+        match trigger.map(pulled) {
+            Some(v) if v > 0.02 => v.max(on * 0.51),
+            _ => on,
+        }
+    }
+    pub fn sticks(&self) -> (Vec2, Vec2) {
+        let far = |x, y| {
+            let all = self.all.iter().flat_map(|g| g.gamepads());
+            let v = all.map(|(_, p)| Vec2::new(p.value(x), p.value(y)));
+            v.fold(Vec2::ZERO, |a, b| if b.length() > a.length() { b } else { a })
+        };
+        (far(Axis::LeftStickX, Axis::LeftStickY), far(Axis::RightStickX, Axis::RightStickY))
+    }
+    pub fn rumble(&mut self, r: &Rumble, k: f32) {
+        let Some(g) = &mut self.all else { return };
+        let ids: Vec<_> = g.gamepads().filter(|(_, p)| p.is_ff_supported()).map(|(id, _)| id).collect();
+        if ids.is_empty() || k * r.strong.max(r.weak) < 0.01 {
+            return;
+        }
+        let power = |v: f32| (v.clamp(0.0, 1.0) * k * 65535.0) as u16;
+        let kinds =
+            [BaseEffectType::Strong { magnitude: power(r.strong) }, BaseEffectType::Weak { magnitude: power(r.weak) }];
+        let time = Ticks::from_ms((r.secs * 1000.0) as u32);
+        // Nach dem Ende lange nichts: der Effekt wird vorher abgeräumt
+        let scheduling = Replay { play_for: time, with_delay: Ticks::from_ms(600_000), ..Default::default() };
+        let mut b = EffectBuilder::new();
+        for kind in kinds {
+            b.add_effect(BaseEffect { kind, scheduling, ..Default::default() });
+        }
+        match b.gamepads(&ids).finish(g).and_then(|e| e.play().map(|_| e)) {
+            Ok(e) => self.running.push((e, Instant::now() + Duration::from_secs_f32(r.secs + 0.05))),
+            Err(e) => log::debug!("Vibration: {e}"),
+        }
+        let n = self.running.len().saturating_sub(8);
+        self.running.drain(..n);
+    }
+}
+const SIDES: [(&str, Axis, Axis); 2] =
+    [("Left", Axis::LeftStickX, Axis::LeftStickY), ("Right", Axis::RightStickX, Axis::RightStickY)];
+const BUTTONS: [Button; 17] = [
+    Button::South,
+    Button::East,
+    Button::North,
+    Button::West,
+    Button::LeftTrigger,
+    Button::LeftTrigger2,
+    Button::RightTrigger,
+    Button::RightTrigger2,
+    Button::Select,
+    Button::Start,
+    Button::Mode,
+    Button::LeftThumb,
+    Button::RightThumb,
+    Button::DPadUp,
+    Button::DPadDown,
+    Button::DPadLeft,
+    Button::DPadRight,
+];

@@ -5,43 +5,69 @@ use crate::{
     fx::Fx,
     input::Input,
     phys::Phys,
+    save::{Memory, key, key_at},
     scene::{CamDesc, ColliderDesc, Placed, Rng, ScatterDesc, SceneDesc, Surface},
+    story::Story,
     ui::Ui,
+    weather::Weather,
 };
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
 use rayon::prelude::*;
-use skald_render::{Camera, WaterSet};
+use skald_asset::MeshInfo;
+use skald_render::{Camera, MaterialDesc, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
     sync::Arc,
 };
 
+/// Alle Modelle. Wer nur aus einem Material mit special = "terrain" besteht, ist Gelände
+fn grounds(a: &Assets, mats: &[(String, MaterialDesc)]) -> HashMap<String, Arc<MeshInfo>> {
+    let mut all = a.models.clone();
+    for m in all.values_mut() {
+        let [only] = &m.materials[..] else { continue };
+        if mats.iter().any(|(n, d)| n == only && d.special == "terrain") {
+            Arc::make_mut(m).ground = true;
+        }
+    }
+    all
+}
+
 impl World {
     pub fn new(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
         let mut w = Self::empty(a, name, scene, seed)?;
+        w.story = Arc::new(Story::load(a)?);
         for n in a.characters()? {
             w.load_char(a, &n)?;
         }
-        w.furnish_scene(a)?;
+        let born = w.furnish_scene(a)?;
+        w.watch(name, born);
         w.plan_zones();
         w.tend_zones(a, true)?;
         w.tiles();
         w.phys.step(1.0 / 60.0, |_, _, _| {});
         Ok(w)
     }
-    /// Alles aufstellen, was in der Szene steht
-    pub(super) fn furnish_scene(&mut self, a: &Assets) -> Result<()> {
-        let name = self.scene_name.clone();
+    /// Alles aufstellen, was in der Szene steht. Nummern und Schlüssel der einzelnen Dinge, ohne den Bewuchs
+    pub(super) fn furnish_scene(&mut self, a: &Assets) -> Result<Vec<(u32, String)>> {
+        let mut born = vec![];
         let w = self;
         w.load_walls(a)?;
+        w.settle_scene();
         for d in w.scene.entity.clone() {
-            w.spawn(&d).with_context(|| format!("scenes/{name}.toml, entity '{}'", d.name))?;
+            let at = || d.origin.as_ref().map(|o| o.to_string()).unwrap_or_default();
+            let id = w.spawn(&d).with_context(|| format!("{}, entity '{}'", at(), d.name))?;
+            born.push((id, key(&d)));
+        }
+        for p in w.scene.place.clone() {
+            let first = w.entities.len();
+            w.place(&p).with_context(|| format!("{}, [[place]]", p.origin().map_or("".into(), |o| o.to_string())))?;
+            born.extend(w.entities[first..].iter().map(|e| (e.id, key_at(&e.model, e.pos))));
         }
         for s in w.scene.scatter.clone() {
             w.scatter(a, &s)?;
         }
-        Ok(())
+        Ok(born)
     }
     /// Die Welt vor dem ersten Ding
     pub(super) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
@@ -50,7 +76,9 @@ impl World {
             Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
             None => a.height.clone(),
         };
+        let mats = a.materials()?;
         Ok(Self {
+            weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
             entities: vec![],
             scene_name: name.into(),
             time: 0.0,
@@ -63,7 +91,7 @@ impl World {
             height,
             phys: Phys::default(),
             fx: Fx::default(),
-            ui: Ui::new(a.font.clone()),
+            ui: Ui::new(a.kit.clone()),
             audio: vec![],
             stamps: vec![],
             water: Arc::new(WaterSet::new(&scene.water)),
@@ -75,6 +103,14 @@ impl World {
             events: vec![],
             input: Input::default(),
             last_down: 0,
+            desk: a.desk.clone(),
+            story: Default::default(),
+            texts: a.texts.clone(),
+            muted: 0,
+            memory: Memory::new(a.info.save.remember),
+            saves: a.saves.clone(),
+            save_info: a.info.save.clone(),
+            snap: None,
             time_scale: 1.0,
             hitstop: 0.0,
             goto: None,
@@ -86,8 +122,8 @@ impl World {
             store: Default::default(),
             store_dirty: false,
             log: vec![],
-            models: a.models.clone(),
-            materials: a.materials()?.into_iter().map(|m| m.0).collect(),
+            models: grounds(a, &mats),
+            materials: mats.into_iter().map(|m| m.0).collect(),
             chars: HashMap::new(),
             next: 1,
             scene,
@@ -95,13 +131,7 @@ impl World {
     }
     /// Dreiecke für Wände, an denen Sehstrahlen und Figuren hängen bleiben, gleichzeitig laden
     fn load_walls(&mut self, a: &Assets) -> Result<()> {
-        let solid: BTreeSet<String> = self
-            .scene
-            .entity
-            .iter()
-            .filter(|e| e.collider.as_ref().is_some_and(|c| c.shape == "mesh"))
-            .map(|e| e.model.clone())
-            .collect();
+        let solid: BTreeSet<String> = self.scene.walls().cloned().collect();
         solid.par_iter().try_for_each(|m| a.surface(m).map(|_| ()))?;
         for m in &solid {
             self.phys.add_mesh(m, &a.surface(m)?)?;
@@ -159,5 +189,7 @@ fn camera(c: &CamDesc) -> Camera {
         focus: if c.focus > 0.0 { c.focus } else { c.pos.distance(c.target) },
         aperture: c.aperture,
         see_through: 0.0,
+        sway: 0.0,
+        squeeze: 1.0,
     }
 }

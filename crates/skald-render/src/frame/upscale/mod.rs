@@ -12,7 +12,7 @@ mod xess_api;
 
 pub use dll::Libraries;
 pub use fsr_set::FsrSet;
-pub use list::{Method, Mode, UpscalerInfo};
+pub use list::Method;
 
 use super::{Ctx, Targets};
 use skald_gpu::{Cmd, Gpu, Pipelines};
@@ -35,12 +35,14 @@ pub struct Upscale {
     last: Method,
     /// Warum ein Verfahren aufgegeben hat
     lost: [Option<String>; 4],
+    /// Seit dem letzten Bild hat eines aufgegeben
+    pub news: bool,
 }
 impl Upscale {
     pub fn new(pl: &mut Pipelines, gpu: &Arc<Gpu>) -> Self {
         let (own, fsr) = (own::Own::new(pl), fsr::Fsr::new(pl));
         let (xess, dlss) = (xess::Xess::new(gpu), dlss::Dlss::new(gpu));
-        Self { own, fsr, xess, dlss, last: Method::Skald, lost: Default::default() }
+        Self { own, fsr, xess, dlss, last: Method::Skald, lost: Default::default(), news: false }
     }
     /// Läuft es hier, und mit welcher Version oder warum nicht
     fn status(&self, m: Method) -> (bool, String) {
@@ -85,6 +87,7 @@ impl Upscale {
     fn lose(&mut self, m: Method, e: anyhow::Error) -> Method {
         log::warn!("{} is switched off, Skald's own upscaler takes over: {e:#}", m.name());
         self.lost[m as usize] = Some(format!("{e:#}"));
+        self.news = true;
         Method::Skald
     }
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, want: Method) {

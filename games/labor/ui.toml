@@ -1,0 +1,22 @@
+# Fonts, styles and icons of the lab. Everything else comes from the engine: skald docs ui
+[font.text]
+files = ["story_garamond.ttf", "story_amiri.ttf", "story_serif_sc.ttf"]
+weight = 500
+language = { ja = ["story_garamond.ttf", "story_serif_jp.ttf"] }
+[font.italic]
+files = ["story_garamond_italic.ttf", "story_amiri.ttf", "story_serif_sc.ttf"]
+weight = 450
+
+[style.subtitle]
+size = 24
+[style.aside]
+font = "italic"
+size = 24
+color = [0.86, 0.87, 0.90, 0.95]
+shadow = 1
+
+[icon]
+wood = "M3 15 A3.2 3.2 0 1 1 9.4 15 A3.2 3.2 0 1 1 3 15 Z M10 15 A3.2 3.2 0 1 1 16.4 15 A3.2 3.2 0 1 1 10 15 Z M6.5 9 A3.2 3.2 0 1 1 12.9 9 A3.2 3.2 0 1 1 6.5 9 Z M17 13 L21 6 L22.6 7 L18.6 14 Z"
+lantern = "M9 2 H15 V4 H9 Z M7 5 H17 L18 8 H6 Z M7 9 H9 V18 H7 Z M15 9 H17 V18 H15 Z M12 10 C14 13 14.4 14 13.8 15.6 C13.4 17 10.6 17 10.2 15.6 C9.6 14 10 13 12 10 Z M6 19 H18 V22 H6 Z"
+
+[key]

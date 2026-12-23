@@ -1,7 +1,7 @@
 //! Der Weg vom Rohnetz zum fertigen Netz, Schritt für Schritt.
 use super::{
     MESH_VERSION, Mesh, MeshInfo, RawMesh, Vertex,
-    foliage::foliage,
+    foliage::{Sort, foliage},
     hierarchy::{Surface, hierarchy},
     parts::{part_size, tufts},
     ray::add_ray_meshes,
@@ -36,7 +36,8 @@ impl Bounds {
 
 impl RawMesh {
     /// `cut`: Materialien, deren Umriss die Textur ausschneidet. Ihre Blätter bleiben auch in der Ferne Karten.
-    pub fn cook(mut self, cut: &[String]) -> Result<Mesh> {
+    /// `fur`: Fell. Durch einzelne Haare gehen Strahlen hindurch bis zur Haut, die Schatten wirft und empfängt.
+    pub fn cook(mut self, cut: &[String], fur: &[String]) -> Result<Mesh> {
         self.clean();
         if self.indices.is_empty() {
             bail!("the mesh contains no triangles");
@@ -50,16 +51,25 @@ impl RawMesh {
         // Kleine Felsen und Dinge behalten im Strahlennetz ihre Form, sonst liegt der Schatten auf der eigenen
         // Oberfläche
         let floor = if loose.is_empty() { 14_000 } else { 2_000 };
+        // Glattes Haarkleid auf geschlossener Haut bleibt für Strahlen sichtbar, nur einzelne Haare nicht
+        let hair: Vec<u32> = loose.iter().map(|l| l.1).filter(|m| fur.contains(&self.materials[*m as usize])).collect();
         for (parts, m) in loose {
             let cards = cut.contains(&self.materials[m as usize]);
             out.info.cards |= cards;
-            foliage(parts, m, cards, &mut out);
+            let sort = if cards {
+                Sort::Cards
+            } else if hair.contains(&m) {
+                Sort::Hair
+            } else {
+                Sort::Blades
+            };
+            foliage(parts, m, sort, &mut out);
         }
         prune(&mut out, 1.5e-4);
 
-        let total = self.indices.len() / 3;
-        let (rt_error, rt_far) = add_ray_meshes(&mut out, bounds.radius, total, floor);
-        let need = if out.skin.is_empty() { vec![] } else { sort_by_need(&mut out, rt_far as usize) };
+        let total = self.tri_material.iter().filter(|m| !hair.contains(m)).count();
+        let (rt_error, rt_far) = add_ray_meshes(&mut out, bounds.radius, total, floor, &hair);
+        let need = if out.skin.is_empty() { vec![] } else { sort_by_need(&mut out, rt_far as usize, !hair.is_empty()) };
         out.info = MeshInfo {
             version: MESH_VERSION,
             materials: self.materials,
@@ -68,12 +78,13 @@ impl RawMesh {
             min: bounds.min,
             max: bounds.max,
             bones: self.bones,
-            source_tris: total,
+            source_tris: self.tri_material.len(),
             rt_error,
             rt_far,
             need,
             lens: [0; 7],
             cards: out.info.cards,
+            ground: false,
         };
         Ok(out)
     }

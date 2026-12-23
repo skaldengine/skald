@@ -1,0 +1,70 @@
+# Fenster und Bildschirm. `source` sind Listen, die erst das Programm kennt.
+[[group]]
+name = "display"
+label = { en = "Display", de = "Anzeige" }
+
+[[option]]
+key = "display.mode"
+label = { en = "Window mode", de = "Fenstermodus" }
+help = { en = "Borderless switches to other programs fastest. Exclusive can have the lowest delay on older systems.", de = "Randlos wechselt am schnellsten zu anderen Programmen. Exklusiv hat auf älteren Systemen die kürzeste Verzögerung." }
+values = ["window", "borderless", "exclusive"]
+names = { window = { en = "Window", de = "Fenster" }, borderless = { en = "Borderless", de = "Randlos" }, exclusive = { en = "Exclusive", de = "Exklusiv" } }
+default = "borderless"
+apply = "confirm"
+
+[[option]]
+key = "display.monitor"
+label = { en = "Monitor", de = "Bildschirm" }
+help = { en = "The screen the game appears on.", de = "Auf diesem Bildschirm erscheint das Spiel." }
+source = "monitors"
+default = "auto"
+apply = "confirm"
+
+[[option]]
+key = "display.resolution"
+label = { en = "Resolution", de = "Auflösung" }
+help = { en = "Size of the finished picture. Leave it at the size of the screen and lower the render resolution under Graphics instead, texts then stay sharp.", de = "Größe des fertigen Bildes. Am besten so groß wie der Bildschirm lassen und lieber unter Grafik die Renderauflösung senken, dann bleibt Schrift scharf." }
+source = "resolutions"
+default = "auto"
+apply = "confirm"
+gpu = 3
+memory = 2
+
+[[option]]
+key = "display.vsync"
+label = { en = "Vertical sync", de = "Vertikale Synchronisation" }
+help = { en = "On: no tearing. Adaptive: a late picture appears at once. Fast: no tearing and little delay, but the graphics card works at full load. Off: least delay, the picture may tear.", de = "An: kein Zerreißen. Adaptiv: ein verspätetes Bild erscheint sofort. Schnell: kein Zerreißen und wenig Verzögerung, dafür rechnet die Grafikkarte ohne Pause. Aus: geringste Verzögerung, das Bild kann zerreißen." }
+values = ["off", "on", "adaptive", "fast"]
+names = { off = { en = "Off", de = "Aus" }, on = { en = "On", de = "An" }, adaptive = { en = "Adaptive", de = "Adaptiv" }, fast = { en = "Fast", de = "Schnell" } }
+default = "on"
+
+[[option]]
+key = "display.low_latency"
+label = { en = "Low latency", de = "Geringe Verzögerung" }
+help = { en = "Begins every picture as late as possible, so that inputs show sooner. Turn it off if the frame rate becomes uneven.", de = "Beginnt jedes Bild so spät wie möglich, damit Eingaben früher zu sehen sind. Ausschalten, falls die Bildrate ungleichmäßig wird." }
+default = true
+
+[[option]]
+key = "display.fps_limit"
+label = { en = "Frame rate limit", de = "Bildrate begrenzen" }
+help = { en = "Keeps the computer cool and quiet. 0 = no limit.", de = "Hält den Rechner kühl und leise. 0 = keine Grenze." }
+range = [0, 360]
+step = 10
+unit = "fps"
+zero = { en = "Unlimited", de = "Unbegrenzt" }
+default = 0
+
+[[option]]
+key = "display.background_fps"
+label = { en = "Limit in the background", de = "Grenze im Hintergrund" }
+help = { en = "Frame rate while another window is active.", de = "Bildrate, während ein anderes Fenster aktiv ist." }
+range = [5, 60]
+step = 5
+unit = "fps"
+default = 30
+
+[[option]]
+key = "display.pause_in_background"
+label = { en = "Pause in the background", de = "Im Hintergrund anhalten" }
+help = { en = "The game stops while another window is active.", de = "Das Spiel steht, solange ein anderes Fenster aktiv ist." }
+default = true

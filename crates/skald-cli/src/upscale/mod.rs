@@ -12,7 +12,7 @@ use skald_core::{
     input::{Input, Replay},
     script::Game,
 };
-use skald_render::{Method, Mode};
+use skald_render::Method;
 use std::path::{Path, PathBuf};
 
 #[derive(clap::Args)]
@@ -47,7 +47,7 @@ pub struct Opts {
     /// Upscalers: skald, fsr, xess, dlss. Default: all that work here
     #[arg(long, value_delimiter = ',')]
     methods: Vec<String>,
-    /// Modes: native, quality, balanced, performance, fastest
+    /// Modes: native, quality, balanced, performance, ultra
     #[arg(long, value_delimiter = ',', default_value = "quality,performance")]
     modes: Vec<String>,
     /// Part of the picture for the sheet, not reduced: x,y,width,height in pixels
@@ -71,7 +71,7 @@ pub fn run(root: &Path, game: &str, validate: bool, o: &Opts) -> Result<()> {
     let start = o.bot.as_ref().and_then(|b| crate::tools::bot_scene(root, game, b));
     let mut e = Engine::headless(root, game, o.scene.as_deref().or(start.as_deref()), o.size, validate)?;
     if o.list {
-        println!("{}", serde_json::to_string_pretty(&e.r.upscalers())?);
+        println!("{}", serde_json::to_string_pretty(&e.r.upscalers)?);
         return Ok(());
     }
     if o.between { between::run(&mut e, o) } else { compare(&mut e, o) }?;
@@ -87,11 +87,11 @@ fn compare(e: &mut Engine, o: &Opts) -> Result<()> {
     let mut rows = vec![("reference".to_string(), sheet::pick(&truth, o))];
     let mut out = vec![];
     for (m, mode) in runs {
-        let name = format!("{} {}", m.id(), mode.id);
-        let (pics, j) = trial(e, o, &tape, from, (m, mode), &truth)?;
+        let name = format!("{} {}", m.id(), mode.0);
+        let (pics, j) = trial(e, o, &tape, from, (m, &mode), &truth)?;
         println!("{}", json!({"run": name, "result": j}));
         out.push(j);
-        pics.last().context("no frames")?.save(&o.out.join(format!("{}_{}.png", m.id(), mode.id)))?;
+        pics.last().context("no frames")?.save(&o.out.join(format!("{}_{}.png", m.id(), mode.0)))?;
         rows.push((name, sheet::pick(&pics, o)));
     }
     truth.last().context("no frames")?.save(&o.out.join("reference.png"))?;
@@ -101,18 +101,21 @@ fn compare(e: &mut Engine, o: &Opts) -> Result<()> {
     Ok(())
 }
 
+/// Name der Stufe und Renderauflösung im Verhältnis zur Ausgabe
+type Mode = (String, f32);
 /// Gewünschte Paare aus Verfahren und Stufe
 fn runs(e: &Engine, o: &Opts) -> Result<Vec<(Method, Mode)>> {
-    let all = e.r.upscalers();
+    let all = &e.r.upscalers;
     let mut v = vec![];
-    for (m, info) in Method::ALL.into_iter().zip(&all) {
+    for (m, info) in Method::ALL.into_iter().zip(all) {
+        let works = info.missing.is_none();
         let asked = o.methods.iter().any(|n| n == info.id);
-        ensure!(!asked || info.available, "The upscaler '{}' does not work here: {}", info.id, info.note);
-        if asked || o.methods.is_empty() && info.available {
+        ensure!(!asked || works, "The upscaler '{}' does not work here: {}", info.id, info.note);
+        if asked || o.methods.is_empty() && works {
             for n in &o.modes {
-                let have = || info.modes.iter().map(|m| m.id).collect::<Vec<_>>().join(", ");
-                let mode = info.modes.iter().find(|m| m.id == n);
-                v.push((m, *mode.with_context(|| format!("Mode '{n}' does not exist. Available: {}", have()))?));
+                let have = || info.modes.iter().map(|m| &m.0[..]).collect::<Vec<_>>().join(", ");
+                let mode = info.modes.iter().find(|m| m.0 == *n);
+                v.push((m, mode.cloned().with_context(|| format!("Mode '{n}' does not exist. Available: {}", have()))?));
             }
         }
     }
@@ -158,9 +161,10 @@ fn replay(
 }
 /// Das Bild, wie es sein sollte: volle Auflösung, viele Durchgänge
 fn truth(e: &mut Engine, o: &Opts, tape: &Replay, from: usize) -> Result<Vec<Img>> {
-    let old = (e.r.quality, std::mem::replace(&mut e.r.reference, 2));
+    let old = (e.r.quality, e.r.upscaling.clone(), std::mem::replace(&mut e.r.reference, 2));
     // Ohne Nachschärfen: Das gemittelte Bild ist so scharf, wie die Bildpunkte es erlauben
-    (e.r.quality.scale, e.r.quality.upscaler, e.r.quality.sharpen) = (1.0, Method::Skald, 0.0);
+    (e.r.quality.scale, e.r.quality.sharpen) = (1.0, 0.0);
+    e.r.upscaling.name = Method::Skald.id().into();
     let mut v = vec![];
     let r = replay(e, tape, from, |e, k| {
         if k < -1 {
@@ -172,7 +176,7 @@ fn truth(e: &mut Engine, o: &Opts, tape: &Replay, from: usize) -> Result<Vec<Img
         }
         Ok(())
     });
-    (e.r.quality, e.r.reference) = old;
+    (e.r.quality, e.r.upscaling, e.r.reference) = old;
     r.map(|_| v)
 }
 /// Ein Verfahren in einer Stufe: Bilder und Zahlen
@@ -181,11 +185,11 @@ fn trial(
     o: &Opts,
     tape: &Replay,
     from: usize,
-    (m, mode): (Method, Mode),
+    (m, mode): (Method, &Mode),
     truth: &[Img],
 ) -> Result<(Vec<Img>, Value)> {
-    let old = (e.r.quality, std::mem::replace(&mut e.r.reference, 1));
-    (e.r.quality.scale, e.r.quality.upscaler) = (mode.scale, m);
+    let old = (e.r.quality, e.r.upscaling.clone(), std::mem::replace(&mut e.r.reference, 1));
+    (e.r.quality.scale, e.r.upscaling.name) = (mode.1, m.id().into());
     let (mut pics, mut score, mut up, mut all) = (vec![], Score::default(), 0.0, 0.0);
     let r = replay(e, tape, from, |e, k| {
         e.draw(None, &Eye::default())?;
@@ -203,11 +207,11 @@ fn trial(
     });
     let res = e.r.render_size();
     let mb = e.gpu.memory_by_name().iter().filter(|x| x.0.starts_with(m.id())).map(|x| x.2).sum::<u64>() >> 20;
-    (e.r.quality, e.r.reference) = old;
+    (e.r.quality, e.r.upscaling, e.r.reference) = old;
     r?;
     let mut j = score.result();
     let (up, all) = (measure::r2(up), measure::r2(all));
-    let more = json!({"upscaler": m.id(), "mode": mode.id, "render": res, "output": o.size, "upscale_ms": up,
+    let more = json!({"upscaler": m.id(), "mode": mode.0, "render": res, "output": o.size, "upscale_ms": up,
         "gpu_ms": all, "extra_mb": mb});
     j.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
     Ok((pics, j))

@@ -2,6 +2,7 @@
 use super::{
     R,
     access::{V3, table_or, with},
+    ui_kit,
 };
 use crate::ui::Text;
 use glam::{Mat4, Vec3};
@@ -35,21 +36,23 @@ impl TextOpts {
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("ui", UiU)
 }
-struct UiU;
+pub(super) struct UiU;
 impl UserData for UiU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         // Bildbreite bei 1080 Zeilen Höhe
         f.add_field_method_get("width", |lua, _| with(lua, |w| w.ui.width));
+        ui_kit::fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         texts(m);
         shapes(m);
+        ui_kit::methods(m);
         // Weltpunkt auf den Bildschirm: x, y, sichtbar
         m.add_method("project", |lua, _, p: V3| {
             with(lua, |w| {
                 let c = w.cam;
                 let q = Mat4::look_at_rh(c.pos, c.target, Vec3::Y).transform_point3(p.0);
-                let k = 540.0 / (c.fov.to_radians() * 0.5).tan() / (-q.z).max(0.01);
+                let k = 540.0 / (w.desk.fov(c.fov).to_radians() * 0.5).tan() / (-q.z).max(0.01);
                 (w.ui.width * 0.5 + q.x * k, 540.0 - q.y * k, q.z < -0.1)
             })
         });
@@ -61,9 +64,9 @@ fn texts<M: UserDataMethods<UiU>>(m: &mut M) {
         with(lua, |w| w.ui.text(x, y, &s, o.text()))
     });
     m.add_method("measure", |lua, _, (s, size, sp): (String, f32, Option<f32>)| {
-        with(lua, |w| w.ui.font.width(&s, size, sp.unwrap_or(0.0)))
+        ui_kit::measure(lua, &s, size, sp.unwrap_or(0.0))
     });
-    m.add_method("wrap", |lua, _, (s, size, max): (String, f32, f32)| with(lua, |w| w.ui.font.wrap(&s, size, max)));
+    m.add_method("wrap", |lua, _, (s, size, max): (String, f32, f32)| ui_kit::wrap(lua, &s, size, max));
 }
 fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
     m.add_method(
@@ -78,6 +81,14 @@ fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
             with(lua, |w| w.ui.gradient(x, y, wide, high, a, b, down.unwrap_or(true)))
         },
     );
+    m.add_method("line", |lua, _, (x, y, x2, y2, th, c): (f32, f32, f32, f32, f32, Color)| {
+        with(lua, |w| w.ui.line([x, y], [x2, y2], th, c))
+    });
+    m.add_method("frame", |lua, _, (x, y, wide, high, th, c, r): (f32, f32, f32, f32, f32, Color, Option<f32>)| {
+        with(lua, |w| w.ui.frame([x, y, wide, high], th, c, r.unwrap_or(0.0)))
+    });
+    // Das Spiel hinter einem Menü verschwimmen lassen, 0 bis 1
+    m.add_method("backdrop", |lua, _, k: f32| with(lua, |w| w.desk.backdrop = k.clamp(0.0, 1.0)));
     m.add_method("ring", |lua, _, (x, y, r, th, fill, c): (f32, f32, f32, f32, f32, Color)| {
         with(lua, |w| w.ui.ring(x, y, r, th, fill, c))
     });

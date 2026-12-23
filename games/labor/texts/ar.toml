@@ -1,0 +1,475 @@
+## Translation en -> ar. An empty text is not translated yet and appears in 'en'.
+## '#=' is the text it was translated from. If '#>' follows, the text has changed: adjust the translation
+## and delete the '#=' line. Your own notes start with '# '. 'skald text check ar' finds mistakes.
+
+## ---- cast ----
+
+#: name
+#= "You"
+"cast.Hero" = "أنت"
+
+#: name
+#= "Ketil"
+"cast.Ketil" = "كيتيل"
+
+## ---- quest.beacon ----
+
+#: quest
+#= "The beacon"
+"quest.beacon.title" = "المنارة"
+
+#: journal
+#= "The fire on the rock above the camp has been dark for two nights. Whoever crosses the pass now walks blind."
+"quest.beacon.text" = "النار على الصخرة فوق المخيم مظلمة منذ ليلتين. من يعبر الممر الآن يسير أعمى."
+
+#: journal
+#= "It burns again. Somebody on the far side of the valley has lit an answer."
+"quest.beacon.after" = "إنها تشتعل من جديد. وأحدهم على الجانب الآخر من الوادي أشعل الجواب."
+
+#: objective
+#= "Pick up dry wood around the camp"
+"quest.beacon.wood" = "اجمع الحطب الجاف حول المخيم"
+
+## ---- quest.beacon.wood ----
+
+#: journal
+#= "Ketil threw three bundles down when the snow came."
+"quest.beacon.wood.note" = "رمى كيتيل ثلاث حزم حين جاء الثلج."
+
+#: hint
+#= "One lies behind the cart, one at the wall, one under the pines."
+"quest.beacon.wood.hint" = "واحدة خلف العربة، وواحدة عند الجدار، وواحدة تحت الصنوبر."
+
+## ---- quest.beacon ----
+
+#: objective
+#= "Light the beacon"
+"quest.beacon.light" = "أشعل المنارة"
+
+## ---- quest.beacon.light ----
+
+#: journal
+#= "The bowl was full of ice."
+"quest.beacon.light.note" = "كان الوعاء مليئًا بالجليد."
+
+## ---- quest.beacon ----
+
+#: objective
+#= "Go back to Ketil"
+"quest.beacon.back" = "عد إلى كيتيل"
+
+## ---- item.lantern ----
+
+#: item
+#= "Runa's lantern"
+"item.lantern.name" = "فانوس رونا"
+
+#: item
+#= "It stood under the wall, in the snow. The glass is whole. RUNA is scratched into the bottom."
+"item.lantern.text" = "كان واقفًا تحت الجدار في الثلج. الزجاج سليم. وعلى قاعدته نُقش اسم RUNA."
+
+## ---- ui ----
+
+#: kind of item
+#= "finds"
+"ui.kind_finds" = "لقى"
+
+## ---- item.wood ----
+
+#: item
+#= "Dry wood"
+"item.wood.name" = "حطب جاف"
+
+#: item
+#= "A bundle of split pine, tied with bast. Light enough to carry three."
+"item.wood.text" = "حزمة من الصنوبر المشقوق مربوطة باللحاء. خفيفة بما يكفي لحمل ثلاث."
+
+## ---- ui ----
+
+#: kind of item
+#= "supplies"
+"ui.kind_supplies" = "مؤن"
+
+## ---- codex.beacons ----
+
+#: codex
+#= "The beacons"
+"codex.beacons.title" = "المنارات"
+
+#: codex
+#= "Nine fires stand between the lowlands and the sea, each in sight of the next. When one is lit, the next one answers.\n\nThe keepers are paid in salt. The fourth fire belongs to Ketil and Runa. Their mother had it before them."
+"codex.beacons.text" = "تسع نيران تقف بين السهول والبحر، كل واحدة على مرأى من التالية. إذا أُشعلت واحدة أجابتها التي بعدها.\n\nيُدفع للحراس بالملح. النار الرابعة لكيتيل ورونا، وكانت لأمهما من قبلهما."
+
+#: codex
+#= "The pass"
+"codex.beacons.group" = "الممر"
+
+## ---- codex.runa ----
+
+#: codex
+#= "Runa"
+"codex.runa.title" = "رونا"
+
+#: codex
+#= "Keeps the fire on the rock. Went up two nights ago, shouted something down that Ketil did not understand, and was not seen again. Her lantern stood under the wall, upright."
+"codex.runa.text" = "ترعى النار على الصخرة. صعدت قبل ليلتين وصاحت بشيء لم يفهمه كيتيل، ولم يرها أحد بعدها. كان فانوسها قائمًا تحت الجدار."
+
+#: codex
+#= "People"
+"codex.runa.group" = "أشخاص"
+
+## ---- talk.camp ----
+
+#: Ketil
+#= "Come closer. You're letting the cold in."
+"talk.camp.ketil_6cc2398" = "اقترب. أنت تُدخل البرد."
+
+#: Hero
+#= "There is no door."
+"talk.camp.hero_7737003" = "لا يوجد باب هنا."
+
+#: Ketil
+#= "Twenty winters I've said that to people. You're the first to look for the door."
+"talk.camp.ketil_e211c59" = "أقول هذا للناس منذ عشرين شتاءً. أنت أول من بحث عن الباب."
+
+#: Ketil
+#= "You saw no light on your way up."
+"talk.camp.ketil_8ddcfcb" = "لم ترَ ضوءًا في طريقك إلى هنا."
+
+#: Hero
+#= "Should I have?"
+"talk.camp.hero_71f5646" = "وهل كان عليّ أن أراه؟"
+
+#: Ketil
+#= "There's a beacon on the rock. My sister Runa keeps it. It has been dark for two nights."
+"talk.camp.ketil_12ae918" = "على الصخرة منارة نار ترعاها أختي رونا. وهي مظلمة منذ ليلتين."
+
+#: Ketil
+#= "Back already."
+"talk.camp.ketil_a336dbd" = "عدت سريعًا."
+
+#: choice
+#= "Why haven't you gone up?"
+"talk.camp.choice_bb08182" = "لماذا لم تصعد؟"
+
+#: Hero
+#= "Two nights. And you haven't gone up?"
+"talk.camp.hero_ec0148b" = "ليلتان، ولم تصعد؟"
+
+#: choice
+#= "Show him the lantern"
+"talk.camp.choice_2cb410e" = "أره الفانوس"
+
+#: Hero
+#= "I found this. It stood under the wall, in the snow."
+"talk.camp.hero_3bbb5f1" = "وجدت هذا. كان واقفًا تحت الجدار في الثلج."
+
+#: choice
+#= "I'll light it."
+"talk.camp.choice_a557f0a" = "سأشعلها."
+
+#: Hero
+#= "I'll light your beacon."
+"talk.camp.hero_5e84c37" = "سأشعل منارتك."
+
+#: choice
+#= "That's not my fire."
+"talk.camp.choice_4906dde" = "ليست ناري."
+
+#: Ketil
+#= "With this knee? I got as far as the first bend. Then I lay there and looked at the sky."
+"talk.camp.ketil_cffabab" = "بهذه الركبة؟ وصلت إلى المنعطف الأول، ثم استلقيت هناك أنظر إلى السماء."
+
+#: Ketil
+#= "She shouted something down, the first night. I couldn't make it out."
+"talk.camp.ketil_2d1c2a9" = "صاحت بشيء في الليلة الأولى. لم أفهم ما قالت."
+
+#: Ketil
+#= "No. It never is anybody's."
+"talk.camp.ketil_9b21472" = "لا. ليست نار أحد أبدًا."
+
+#: Ketil
+#= "That's hers."
+"talk.camp.ketil_3e91956" = "هذا فانوسها."
+
+#: Ketil
+#= "Stood, you say. Not lay."
+"talk.camp.ketil_e6a36fe" = "كان واقفًا، تقول. لا ملقى."
+
+#: Hero
+#= "Stood. The glass is whole."
+"talk.camp.hero_8fe0f4e" = "واقفًا. والزجاج سليم."
+
+#: Ketil
+#= "Then she put it down. Nobody puts a lantern down while they're falling."
+"talk.camp.ketil_99ddc60" = "إذن هي من وضعته. لا أحد يضع فانوسه وهو يسقط."
+
+#= "He turns it over once and sets it next to the fire."
+"talk.camp.line_e052d5c" = "قلّبه مرة ثم وضعه إلى جانب النار."
+
+#: Ketil
+#= "Then take wood. {beacon.left, plural, one {One dry bundle} other {# dry bundles}}, they're lying about the camp. I threw them down when the snow came."
+"talk.camp.ketil_a2bfb49" = "خذ حطبًا إذن. {beacon.left, plural, one {حزمة جافة واحدة} two {حزمتان جافتان} few {# حزم جافة} zero {لا حزم} many {# حزمة جافة} other {# حزمة جافة}} حول المخيم. رميتها حين جاء الثلج."
+
+#: Ketil
+#= "Knock the ice out of the bowl first. She always forgets, and then it hisses at her."
+"talk.camp.ketil_23573e5" = "اكسر الجليد في الوعاء أولًا. هي تنسى ذلك دائمًا فتفحّ النار في وجهها."
+
+#: Ketil
+#= "That will do. The path goes up on the left. Don't look for a railing."
+"talk.camp.ketil_bb9703b" = "هذا يكفي. الطريق يصعد من اليسار. ولا تبحث عن درابزين."
+
+#: Ketil
+#= "{beacon.left, plural, one {One more bundle} other {# more bundles}}. The snow doesn't hide them, it only tries to."
+"talk.camp.ketil_28e0431" = "بقيت {beacon.left, plural, one {حزمة واحدة} two {حزمتان} few {# حزم} zero {لا شيء} many {# حزمة} other {# حزمة}}. الثلج لا يخفيها، إنه يحاول فقط."
+
+#: Ketil
+#= "Still {beacon.left, plural, one {one} other {#}} to go. I can count from here."
+"talk.camp.ketil_4eeff7a" = "ما زالت تنقص {beacon.left, plural, one {واحدة} two {اثنتان} few {# حزم} zero {لا شيء} many {# حزمة} other {#}}. أستطيع العدّ من هنا."
+
+#: Hero
+#= "There is something else. This stood under the wall."
+"talk.camp.hero_01267ce" = "هناك شيء آخر. كان هذا تحت الجدار."
+
+#: choice
+#= "I'm on my way."
+"talk.camp.choice_7149197" = "أنا ذاهب."
+
+#: Ketil
+#= "Look across the valley."
+"talk.camp.ketil_41d15fb" = "انظر عبر الوادي."
+
+#: Ketil
+#= "That's Runa's fire. She stacks it too high, every time."
+"talk.camp.ketil_57d08e1" = "هذه نار رونا. تكوّم الحطب أعلى من اللازم في كل مرة."
+
+#: Hero
+#= "Then she got across."
+"talk.camp.hero_de6aba2" = "إذن فقد عبرت."
+
+#: Ketil
+#= "Without a lantern. I'll have something to say about that."
+"talk.camp.ketil_1a92654" = "من دون فانوس. سيكون لي كلام معها في هذا."
+
+#: Ketil
+#= "Somebody is answering. It could be anyone."
+"talk.camp.ketil_dbc0019" = "أحدهم يجيب. قد يكون أي شخص."
+
+#: choice
+#= "Give him the lantern"
+"talk.camp.choice_2b50da9" = "أعطه الفانوس"
+
+#: Hero
+#= "It isn't anyone. This stood under the wall."
+"talk.camp.hero_ea5b5c0" = "ليس أي شخص. كان هذا تحت الجدار."
+
+#: choice
+#= "Say nothing"
+"talk.camp.choice_7b50c7e" = "لا تقل شيئًا"
+
+#: Hero
+#= "It could be."
+"talk.camp.hero_09ab5c6" = "ربما."
+
+#: Ketil
+#= "You've had that since you came."
+"talk.camp.ketil_60ad0fa" = "كان معك منذ وصلت."
+
+#: Hero
+#= "I didn't know what it meant."
+"talk.camp.hero_b5be04a" = "لم أعرف ما معناه."
+
+#: Ketil
+#= "Neither do I. But you could have said."
+"talk.camp.ketil_ac8d98e" = "ولا أنا. لكن كان يمكنك أن تخبرني."
+
+#= "The lantern stays in your bag."
+"talk.camp.line_c10cbe7" = "يبقى الفانوس في حقيبتك."
+
+#: Ketil
+#= "Sit. Now there's a reason to."
+"talk.camp.ketil_86e532d" = "اجلس. الآن هناك سبب لذلك."
+
+#: Ketil
+#= "Two fires. That's a road again."
+"talk.camp.ketil_26b380b" = "ناران. صار لدينا طريق من جديد."
+
+#: Ketil
+#= "It's burning straight. Good wood."
+"talk.camp.ketil_9746109" = "تشتعل مستقيمة. حطب جيد."
+
+#: Ketil
+#= "Snow's turning. Smell that?"
+"talk.camp.ketil_cc26359" = "الثلج يتغير. أتشم ذلك؟"
+
+#: Ketil
+#= "The one at the cart is the driest."
+"talk.camp.ketil_1807ced" = "التي عند العربة هي الأجفّ."
+
+#: Ketil
+#= "Mind the wall. It's older than it looks."
+"talk.camp.ketil_a528351" = "احذر الجدار. إنه أقدم مما يبدو."
+
+## ---- ui ----
+
+#: story/menu
+#= "Pause"
+"ui.title_pause" = "توقف"
+
+#: story/menu
+#= "Save"
+"ui.save" = "حفظ"
+
+#: story/menu
+#= "Load"
+"ui.load" = "تحميل"
+
+## ---- story ----
+
+#: story/menu
+#= "The camp below the pass"
+"story.place" = "المخيم أسفل الممر"
+
+#: story/menu
+#= "Empty"
+"story.empty" = "فارغ"
+
+## ---- ui ----
+
+#: story/menu
+#= "Resume"
+"ui.resume" = "متابعة"
+
+#: story/menu
+#= "Back"
+"ui.back" = "رجوع"
+
+## ---- story ----
+
+#: story
+#= "Talk to Ketil"
+"story.talk" = "تحدث إلى كيتيل"
+
+#: story
+#= "Pick up the wood"
+"story.pick_up" = "التقط الحطب"
+
+#: story
+#= "Light the beacon"
+"story.light" = "أشعل المنارة"
+
+## ---- compass ----
+
+#: skald/hud
+#= "N"
+"compass.N" = "ش"
+
+#: skald/hud
+#= "E"
+"compass.E" = "ق"
+
+#: skald/hud
+#= "S"
+"compass.S" = "ج"
+
+#: skald/hud
+#= "W"
+"compass.W" = "غ"
+
+## ---- ui ----
+
+#: skald/hud
+#= "optional"
+"ui.optional" = "اختياري"
+
+#: skald/hud
+#= "New quest"
+"ui.quest_new" = "مهمة جديدة"
+
+#: skald/hud
+#= "Quest complete"
+"ui.quest_done" = "اكتملت المهمة"
+
+#: skald/hud
+#= "Quest failed"
+"ui.quest_failed" = "فشلت المهمة"
+
+#: skald/hud
+#= "Received"
+"ui.item_new" = "حصلت على"
+
+#: skald/hud
+#= "Codex"
+"ui.codex_new" = "الموسوعة"
+
+#: skald/journal
+#= "Not enough points"
+"ui.locked_points" = "النقاط غير كافية"
+
+#: skald/journal
+#= "Needs another skill first"
+"ui.locked_needs" = "تتطلب مهارة أخرى أولًا"
+
+#: skald/journal
+#= "Mastered"
+"ui.locked_full" = "أُتقنت"
+
+#: skald/journal
+#= "No quests yet"
+"ui.no_quests" = "لا مهام بعد"
+
+#: skald/journal
+#= "You carry nothing"
+"ui.empty_bag" = "لا تحمل شيئًا"
+
+#: skald/journal
+#= "worn"
+"ui.worn" = "مُرتدى"
+
+#: skald/journal
+#= "Nothing discovered yet"
+"ui.no_codex" = "لم تكتشف شيئًا بعد"
+
+#: skald/journal
+#= "Cost"
+"ui.cost" = "التكلفة"
+
+#: skald/journal
+#= "Points"
+"ui.points" = "النقاط"
+
+#: skald/journal
+#= "There is no map of this place"
+"ui.no_map" = "لا توجد خريطة لهذا المكان"
+
+#: skald/journal
+#= "Nothing has been said yet"
+"ui.no_history" = "لم يُقل شيء بعد"
+
+#: skald/journal
+#= "Quests"
+"ui.page_quests" = "المهام"
+
+#: skald/journal
+#= "Belongings"
+"ui.page_bag" = "الأمتعة"
+
+#: skald/journal
+#= "Skills"
+"ui.page_skills" = "المهارات"
+
+#: skald/journal
+#= "Codex"
+"ui.page_codex" = "الموسوعة"
+
+#: skald/journal
+#= "Map"
+"ui.page_map" = "الخريطة"
+
+#: skald/journal
+#= "Conversations"
+"ui.page_history" = "المحادثات"
+
+#: skald/journal
+#= "Choose"
+"ui.choose" = "اختيار"

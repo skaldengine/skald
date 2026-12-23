@@ -6,6 +6,7 @@ use super::{
 use anyhow::Result;
 use skald_core::{
     assets::Assets,
+    text::Kit,
     ui::{Text, Ui},
 };
 use skald_gpu::{Gpu, Image, ImageDesc, Swapchain, Use, vk};
@@ -32,7 +33,7 @@ impl Screen {
             img: None,
             back: vec![],
             canvas: Canvas { size: [0; 2], px: vec![], glyphs: Glyphs::load(a)? },
-            ui: Ui::new(a.font.clone()),
+            ui: Ui::new(Arc::new(Kit::bare(a.font.clone()))),
             title: a.info.title.clone(),
         })
     }

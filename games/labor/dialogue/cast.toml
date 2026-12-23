@@ -1,0 +1,14 @@
+# Who speaks. The name of an entry is the name in the .talk files.
+[Ketil]
+name = "Ketil"
+entity = "ketil"
+color = [0.93, 0.74, 0.44, 1]
+gestures = ["reden", "waermen"]
+anim = { nod = "nicken", no = "kopfschuetteln", point = "zeigen" }
+[Hero]
+name = "You"
+entity = "hero"
+player = true
+color = [0.72, 0.82, 0.95, 1]
+gestures = []
+anim = { nod = "nicken" }

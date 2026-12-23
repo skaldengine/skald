@@ -46,7 +46,13 @@ pub(super) fn open(
             None => vec![],
         };
         let known = entry.enumerate_instance_extension_properties(None)?;
-        for g in guests.iter().filter(|g| known.iter().any(|k| k.extension_name_as_c_str() == Ok(g.as_c_str()))) {
+        let has = |n: &CStr| known.iter().any(|k| k.extension_name_as_c_str() == Ok(n));
+        // Farbräume für HDR, falls der Treiber sie kennt
+        let space = ext::swapchain_colorspace::NAME;
+        if display.is_some() && has(space) {
+            exts.push(space.as_ptr());
+        }
+        for g in guests.iter().filter(|g| has(g.as_c_str())) {
             if !exts.iter().any(|e| CStr::from_ptr(*e) == g.as_c_str()) {
                 exts.push(g.as_ptr());
             }

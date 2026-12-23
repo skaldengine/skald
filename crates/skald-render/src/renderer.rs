@@ -1,45 +1,15 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
-    View, WaterSet,
-    frame::{Inner, Last, Method, Passes, Targets, Want},
+    Look, Quality, Upscaler, Upscaling, View, WaterSet,
+    frame::{Inner, Last, Method, Passes, Targets, Want, Wish},
     res::Resources,
 };
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec3};
-use serde::{Deserialize, Serialize};
-use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, gpu_location_readback, vk};
+use skald_gpu::{
+    Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, gpu_location_readback, vk,
+};
 use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct Quality {
-    /// Renderauflösung im Verhältnis zur Ausgabe
-    pub scale: f32,
-    /// false: vorberechnetes Umgebungslicht statt Raytracing für Indirektes und Spiegelungen
-    pub gi: bool,
-    /// Erlaubter Geometriefehler in Pixeln
-    pub lod: f32,
-    pub sharpen: f32,
-    /// Verfahren, das aus der Renderauflösung die Ausgabe macht. Fehlt es, springt das eigene ein
-    pub upscaler: Method,
-    /// Zwischen je zwei gezeichneten Bildern ein errechnetes zeigen
-    pub frame_generation: bool,
-    /// Kurz vor knapp zeichnen, damit zwischen Eingabe und Bild nichts wartet
-    pub low_latency: bool,
-}
-impl Default for Quality {
-    fn default() -> Self {
-        Self {
-            scale: 0.67,
-            gi: true,
-            lod: 2.2,
-            sharpen: 0.55,
-            upscaler: Method::Skald,
-            frame_generation: false,
-            low_latency: true,
-        }
-    }
-}
 
 pub struct Renderer {
     pub gpu: Arc<Gpu>,
@@ -48,6 +18,13 @@ pub struct Renderer {
     pub quality: Quality,
     /// Für Messungen: 1 = ohne Filmkorn und mit fester Belichtung, 2 = zusätzlich ein Vergleichsbild ansammeln
     pub reference: u32,
+    /// Geschmack des Spielers
+    pub look: Look,
+    /// Alle Hochskalierer, auch die, die hier nicht gehen, und der gewählte
+    pub upscalers: Vec<Upscaler>,
+    pub upscaling: Upscaling,
+    /// Farbraum des Bildschirms, `None` = gewöhnlich
+    pub(crate) hdr: Option<HdrSpace>,
     pub(crate) passes: Passes,
     pub(crate) t: Option<Targets>,
     /// Bilder für eine andere Renderauflösung, die gerade entstehen
@@ -77,11 +54,16 @@ impl Renderer {
         let mut pipelines = Pipelines::new(gpu, shaders)?;
         let passes = Passes::new(gpu, &mut pipelines)?;
         pipelines.refresh()?;
+        let upscalers = passes.upscale.list(gpu);
         Ok(Self {
             passes,
             res: Resources::new(gpu),
             quality: Default::default(),
             reference: 0,
+            look: Default::default(),
+            upscalers,
+            upscaling: Default::default(),
+            hdr: None,
             t: None,
             coming: None,
             trail_fresh: true,
@@ -105,12 +87,19 @@ impl Renderer {
     pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, &v.water)?;
+        self.hdr = swap.and_then(|s| s.hdr);
+        self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
         // Im Fenster nur, wenn es zwei Bilder nacheinander zeigen kann
-        self.generate(self.quality.frame_generation && swap.is_none_or(|s| s.shows_twice()))?;
+        self.generate(self.upscaling.frames > 0 && swap.is_none_or(|s| s.shows_twice()))?;
+        let wish = Wish { quality: self.quality, look: self.look, out };
+        self.passes.fit(&self.gpu, &wish, self.n, swap.is_some())?;
         let mut cmd = self.gpu.begin()?;
         self.record(&mut cmd, v)?;
         self.n += 1;
+        if std::mem::take(&mut self.passes.upscale.news) {
+            self.upscalers = self.passes.upscale.list(&self.gpu);
+        }
         let Some(s) = swap else { return self.gpu.submit(cmd, None) };
         // Erst das errechnete Bild von davor, dann das gezeichnete
         let full = &self.t.as_ref().context("there are no render targets")?.full;
@@ -151,12 +140,13 @@ impl Renderer {
     /// Zwischenbilder an Ausgabe, Renderauflösung und Wasser anpassen.
     /// `live`: Das Spiel läuft, eine neue Renderauflösung darf ein paar Bilder später kommen, statt dieses aufzuhalten.
     fn resize(&mut self, out: [u32; 2], wet: bool, live: bool) -> Result<()> {
-        let want = |wet| Want::new(out, wet, self.quality.scale, self.quality.upscaler);
-        let Some(t) = self.t.as_mut().filter(|t| t.out == out) else {
+        let (scale, method) = (self.quality.scale, Method::of(&self.upscaling.name));
+        let (want, wide) = (|wet| Want::new(out, wet, scale, method), self.hdr.is_some());
+        let Some(t) = self.t.as_mut().filter(|t| t.out == out && t.full.wide == wide) else {
             self.gpu.wait_idle();
             self.t.take().into_iter().for_each(|t| t.free(&self.gpu));
             self.reset_next = 1;
-            self.t = Some(Targets::new(&self.gpu, want(wet))?);
+            self.t = Some(Targets::new(&self.gpu, want(wet), wide)?);
             return Ok(());
         };
         if let Some(job) = self.coming.take_if(|j| !live || j.is_finished()) {
@@ -183,9 +173,18 @@ impl Renderer {
         Ok(())
     }
 
+    /// Das nächste Bild klein und ohne Anzeigen aufheben, [`Self::snapped`] gibt es ein paar Bilder später heraus
+    pub fn snap(&mut self) {
+        self.passes.snap.ask();
+    }
+    /// RGBA in der Größe [`crate::SNAP`]
+    pub fn snapped(&mut self) -> Option<Vec<u8>> {
+        self.passes.snap.take(self.n)
+    }
     /// Letztes Bild als RGBA8 lesen.
     pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
-        self.read(&self.t.as_ref().context("no frame has been rendered yet")?.full.ldr)
+        let t = self.t.as_ref().context("no frame has been rendered yet")?;
+        if t.full.wide { self.read_wide(&t.full.ldr) } else { self.read(&t.full.ldr) }
     }
     pub(crate) fn read(&self, img: &Image) -> Result<(u32, u32, Vec<u8>)> {
         let size = img.w() as u64 * img.h() as u64 * 4;
@@ -199,6 +198,24 @@ impl Renderer {
         self.gpu.destroy_buffer(b);
         Ok((img.w(), img.h(), d))
     }
+    /// Ein HDR-Bild steht in anderer Kurve da. Die Aufnahme zeigt nur ungefähr, was zu sehen war
+    pub(crate) fn read_wide(&self, img: &Image) -> Result<(u32, u32, Vec<u8>)> {
+        let size = img.w() as u64 * img.h() as u64 * 8;
+        let b = self.gpu.buffer("capture", size, gpu_location_readback())?;
+        let cmd = self.gpu.begin()?;
+        cmd.copy_to_buffer(img, &b);
+        self.gpu.submit(cmd, None)?;
+        self.gpu.wait_submitted()?;
+        let half: Vec<half::f16> = bytemuck::pod_collect_to_vec(&b.read()[..size as usize]);
+        self.gpu.destroy_buffer(b);
+        let (pq, paper) = (self.hdr == Some(HdrSpace::Pq), self.look.hdr.paper);
+        let one = |(i, v): (usize, &half::f16)| match i % 4 {
+            3 => 255,
+            _ if pq => (from_pq(v.to_f32()) / paper).powf(1.0 / 2.2).mul_add(255.0, 0.5) as u8,
+            _ => (v.to_f32().max(0.0) * 80.0 / paper).powf(1.0 / 2.2).mul_add(255.0, 0.5) as u8,
+        };
+        Ok((img.w(), img.h(), half.iter().enumerate().map(one).collect()))
+    }
     pub fn render_size(&self) -> [u32; 2] {
         self.t.as_ref().map_or([0; 2], |t| t.res)
     }
@@ -210,6 +227,12 @@ fn show(cmd: &Cmd, from: &Image, window: &Image) {
     cmd.blit(from, window);
     cmd.using(window, Use::Present);
 }
+/// Candela je Quadratmeter zu einem Wert der Kurve PQ
+fn from_pq(v: f32) -> f32 {
+    let p = v.clamp(0.0, 1.0).powf(1.0 / 78.84375);
+    10000.0 * ((p - 0.835_937_5).max(0.0) / (18.851_563 - 18.6875 * p)).powf(1.0 / 0.159_301_76)
+}
+
 /// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet
 fn noise(gpu: &Gpu) -> Result<Image> {
     let noise = gpu.image(&ImageDesc::d3("noise", vk::Format::R16_UNORM, 64, 64, 64))?;

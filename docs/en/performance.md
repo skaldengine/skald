@@ -16,7 +16,9 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 - **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing.
 - **Assets.** Meshes, textures and shaders are converted once and stored in `cache/`. Only what changed is converted again.
 
-There are no quality levels, and a game cannot set one. The values under `quality` are for measuring, through `skald set` and `skald play --quality`:
+The player chooses a [quality](settings.md#quality), and the first start chooses it for them. Build and measure at `high`, which is what the dev mode shows, then look at `low` once: `skald settings graphics.preset low`.
+
+Five more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
 
 | Key | Default | |
 |---|---|---|
@@ -24,9 +26,7 @@ There are no quality levels, and a game cannot set one. The values under `qualit
 | `quality.gi` | true | Indirect light |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.sharpen` | 0.55 | |
-| `quality.upscaler` | `skald` | `skald`, `fsr`, `xess` or `dlss`, see [Upscaling](upscaling.md) |
-| `quality.frame_generation` | false | Compute a frame between every two, see [Frame generation](upscaling.md#frame-generation) |
-| `quality.low_latency` | true | Begin every frame as late as possible, see [Latency](upscaling.md#latency) |
+| `quality.weather` | 1 | Steps through [clouds](weather.md) and number of drops and flakes, 0.4 to 2 |
 
 ## Reading `skald perf`
 

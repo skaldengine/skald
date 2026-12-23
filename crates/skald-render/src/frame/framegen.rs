@@ -132,6 +132,7 @@ impl Renderer {
     /// Zwischenbild zum letzten Bild als RGBA8. `None`: Es gab keines
     pub fn capture_between(&self) -> Result<Option<(u32, u32, Vec<u8>)>> {
         let mid = self.t.as_ref().and_then(|t| t.full.between.as_ref()).filter(|_| self.passes.framegen.made);
-        mid.map(|b| self.read(&b.mid)).transpose()
+        let wide = self.hdr.is_some();
+        mid.map(|b| if wide { self.read_wide(&b.mid) } else { self.read(&b.mid) }).transpose()
     }
 }

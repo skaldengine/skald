@@ -47,7 +47,7 @@ fn errors(m: &Mesh) -> Vec<f32> {
 /// Jeder Schnitt durch die Hierarchie muss die Fläche genau einmal und ohne Risse abdecken.
 #[test]
 fn every_lod_cut_is_watertight() {
-    let m = bumpy(160).cook(&[]).unwrap();
+    let m = bumpy(160).cook(&[], &[]).unwrap();
     let errs = errors(&m);
     let mut last = usize::MAX;
     for q in [0.0, 0.3, 0.6, 0.8, 0.95, 1.0] {
@@ -104,7 +104,7 @@ fn needles_keep_their_area() {
         m.indices.extend([n, n + 1, n + 3, n + 1, n + 2, n + 3, n + 2, n, n + 3]);
         m.tri_material.extend([0; 3]);
     }
-    let m = m.cook(&[]).unwrap();
+    let m = m.cook(&[], &[]).unwrap();
     let errs: Vec<f32> = errors(&m).into_iter().filter(|e| *e > 0.0).collect();
     let area = |e: f32| {
         cut(&m, e)
@@ -122,9 +122,30 @@ fn needles_keep_their_area() {
     assert!(cut(&m, f32::MAX * 0.5).len() < 60);
 }
 
+/// Viele lose Teile, deren Flächen keine Ecken teilen: Keines passt in einen Cluster, der Zeichner erlaubt nicht mehr
+#[test]
+fn loose_blocks_fit_into_clusters() {
+    let mut m = RawMesh { materials: vec!["a".into()], ..Default::default() };
+    for part in 0..220 {
+        for t in 0..40u32 {
+            let (x, y) = ((t / 2 % 5) as f32 + part as f32 * 9.0, (t / 10) as f32);
+            let square = [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]];
+            for k in if t % 2 == 0 { [0, 1, 2] } else { [2, 1, 3] } {
+                m.indices.push(m.vertices.len() as u32);
+                let normal = pack_normal(Vec3::new(t as f32, 9.0, 1.0).normalize());
+                let [a, b] = square[k];
+                m.vertices.push(Vertex { pos: [x + a, 0.0, y + b], normal, ..Default::default() });
+            }
+            m.tri_material.push(0);
+        }
+    }
+    let m = m.cook(&[], &[]).unwrap();
+    assert!(m.clusters.iter().all(|c| c.verts() <= MAX_V && c.tris() <= MAX_T));
+}
+
 #[test]
 fn roundtrip() {
-    let m = bumpy(40).cook(&[]).unwrap();
+    let m = bumpy(40).cook(&[], &[]).unwrap();
     let p = std::env::temp_dir().join("skald_mesh_test.skm");
     m.save(&p).unwrap();
     let k = Mesh::load(&p).unwrap();

@@ -2,6 +2,7 @@
 mod compute;
 mod copy;
 mod draw;
+mod patch;
 mod submit;
 mod sync;
 
