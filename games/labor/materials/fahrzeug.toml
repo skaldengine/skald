@@ -219,6 +219,24 @@ a = { set = "himmel_fels", size = 110.0, bump = 1.5, tint = [0.74, 0.73, 0.72], 
 b = { set = "himmel_wiese", size = 13.0, tint = [0.44, 0.60, 0.31] }
 wear = 0
 [fahrzeug_halm]
-a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.105, 0.150, 0.028], rough = 0.8, metal = 0 }
+a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.098, 0.150, 0.026], rough = 0.8, metal = 0 }
 sss = 0.45
+wear = 0
+vary = 0.7
+[fahrzeug_halm_trocken]
+a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.36, 0.30, 0.125], rough = 0.85, metal = 0 }
+sss = 0.35
+wear = 0
+vary = 0.7
+[fahrzeug_klee]
+a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.050, 0.118, 0.026], rough = 0.75, metal = 0 }
+sss = 0.4
+wear = 0
+[fahrzeug_bluete_weiss]
+a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.78, 0.78, 0.74], rough = 0.8, metal = 0 }
+sss = 0.3
+wear = 0
+[fahrzeug_bluete_gelb]
+a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.80, 0.56, 0.02], rough = 0.6, metal = 0 }
+sss = 0.3
 wear = 0
