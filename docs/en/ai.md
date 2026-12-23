@@ -256,7 +256,7 @@ Events: `suspicious`, `spotted`, `lost`, `calm` and `heard` with `who`, `by`, `p
 
 | | Options |
 |---|---|
-| `ai.guard(e, o)`, `ai.melee(e, o)` | `route = { … }` or `post`, `yaw`; `attacks` as in [`skald/combat`](scripting.md#skaldcombat-fighting) with `reach = { from, to }`; `speed`, `walk`, `combo`, `rest = { from, to }`, `ring`, `retreat` |
+| `ai.guard(e, o)`, `ai.melee(e, o)` | `route = { … }` or `post`, `yaw`; `attacks` as in [`skald/combat`](scripting.md#skaldcombat) with `reach = { from, to }`; `speed`, `walk`, `combo`, `rest = { from, to }`, `ring`, `retreat` |
 | `ai.archer(e, o)` | `arrow` (model), `bow = { clip, at, damage, speed, range, every, spread }`, `post` or `route`, `stay = true` keeps the post |
 | `ai.beast(e, o)` | `attacks`, `home`, `roam`, `brave` (share of health at which it runs) |
 | `ai.civilian(e, o)` | `plan = { { 6, "work" }, { 12, "talk" }, { 21, "sit" } }`, `safe` (kind of spot to hide at), `shy` |

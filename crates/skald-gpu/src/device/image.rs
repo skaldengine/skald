@@ -1,5 +1,5 @@
 //! Bilder: Beschreibung, Speicher, Sichten und ihr Platz im Descriptor-Set.
-use super::{Gpu, Use};
+use super::{Bin, Garbage, Gpu, Use};
 use anyhow::{Context, Result};
 use ash::vk;
 use gpu_allocator::{
@@ -63,6 +63,17 @@ pub struct Image {
     pub rw: Vec<u32>,
     pub(crate) state: AtomicU32,
     pub(crate) alloc: Option<Allocation>,
+    pub(crate) bin: Bin,
+}
+/// Wie bei Buffern. Bilder eines Fensters haben keinen eigenen Speicher und gehen mit ihm
+impl Drop for Image {
+    fn drop(&mut self) {
+        if let Some(a) = self.alloc.take() {
+            let mut v = std::mem::take(&mut self.mip_views);
+            v.push(self.view);
+            self.bin.lock().push(Garbage::Image(self.raw, v, a, self.tex, std::mem::take(&mut self.rw)));
+        }
+    }
 }
 impl Image {
     pub fn w(&self) -> u32 {
@@ -128,6 +139,7 @@ impl Gpu {
             rw,
             state: AtomicU32::new(Use::Undefined as u32),
             alloc: Some(alloc),
+            bin: self.garbage.clone(),
         })
     }
 
@@ -167,6 +179,7 @@ impl Gpu {
                     linear: false,
                     allocation_scheme: AllocationScheme::GpuAllocatorManaged,
                 })
+                .inspect_err(|_| self.dev.destroy_image(raw, None))
                 .with_context(|| format!("Image '{}' {:?} does not fit into memory", d.name, d.size))?;
             self.dev.bind_image_memory(raw, alloc.memory(), alloc.offset())?;
             Ok((raw, alloc))

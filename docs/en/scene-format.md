@@ -134,6 +134,8 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `snow` | −1 | Snow cover, −1 = `env.snow_cover` |
 | `glow` | 0 | Multiplies all emissive parts of the material |
 | `tint` | `[1, 1, 1, 0]` | Colour, and how strongly it applies |
+| `dirt` | 0 | 0–1: [mud and dust](materials.md#dirt), 1 = caked |
+| `dirt_color` | `[0.20, 0.135, 0.08]` | |
 | `paint` | `{}` | Swap materials for this entity only: `{ w_cloak = "cloak_red" }` |
 | `visible` | true | |
 | `wind` | false | Bend with the wind, for plants. They also give way to the feet of characters and to the downwash of flying creatures. The alpha of the vertex colours says how far a point moves: 1 = about a metre, a blade of grass wants 0.1 at the tip and 0 at the root. |
@@ -530,7 +532,8 @@ snow = 0.0
 | `layers` | – | Up to eight further layers with conditions, see [Surfaces with history](materials.md#layers) |
 | `vary` | 0.2 | 0–1: how much things made of this material differ in brightness, above 0.2 also in warmth |
 | `contact` | automatic | 0–1: how much ground, dirt and damp climb up on it with [`[env.contact]`](materials.md#contact-with-the-ground) |
-| `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair` or `teeth` |
+| `paint` | – | Values of [car paint](materials.md#car-paint), switches it on |
+| `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
 
@@ -542,6 +545,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `gem` | Refracting stone with inner light |
 | `ember` | Glowing cracks that move slowly |
 | `skin`, `eye`, `hair`, `teeth` | See [Faces](faces.md#materials) |
+| `paint` | Lacquered metal: soft base coat with flakes below a mirroring clear coat, see [Car paint](materials.md#car-paint) |
 
 ### Layers
 
@@ -556,9 +560,9 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `depth` | 0 | Real, visible depth in metres (parallax). Only with `uv = true` and on terrain. Fades out between 5 and 14 m. |
 | `uv` | false | Use the UVs of the mesh |
 | `detail` | 1 | Fine structure close up and large blotches from afar. Only without `uv`. |
-| `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain, otherwise −1 |
+| `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain, otherwise −1. Not with `uv` |
 
-Without `uv` a layer is projected from the two axes that face the surface best. Models then need no UVs and show no seams.
+Without `uv` a layer is projected from the two axes that face the surface best. Models then need no UVs and show no seams. On walls the top of the picture points up, so bricks lie level on every side; on floors it points along −z.
 
 Tone and contrast are not material properties. They belong to the scene: `env.contrast`, `env.saturation`, `env.lift`.
 

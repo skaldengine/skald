@@ -29,7 +29,7 @@ use glam::Vec3;
 use trunk::Motion;
 
 /// Bewegungszustand eines Tiers
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Beast {
     feet: Vec<Foot>,
     beat: Beat,
