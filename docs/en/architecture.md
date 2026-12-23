@@ -48,10 +48,12 @@ These are the passes in order. The names in the first column are the ones `skald
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
 | `particles` | Snowflakes, spray and script-driven particles |
-| `upscale` | Temporal anti-aliasing and upscaling to the output resolution |
-| `post` | Depth of field, bloom, exposure, sharpening, tone curve, interface |
+| `upscale` | Temporal anti-aliasing and upscaling to the output resolution, by one of [several methods](upscaling.md) |
+| `post` | Depth of field, bloom, exposure, sharpening, tone curve |
+| `frame generation` | Only when it is on: scatters the movement of every pixel to the middle between two frames, fills the gaps from the background and mixes both frames where they can see the spot |
+| `ui` | Interface, on the drawn and on the computed picture |
 
-Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last two passes run at full resolution.
+Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last passes run at full resolution.
 
 ## Geometry
 
@@ -96,7 +98,7 @@ The result is noisy. The denoiser keeps diffuse, specular and sun light apart, r
 
 Fog is traced as well: every cell of the fog volume casts a shadow ray towards the sun, which gives visible shafts behind trees and walls. Fire is a looped volume that is marched in the composite pass and emits a real light.
 
-The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting. Bloom, automatic exposure and an AgX tone curve follow.
+The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting, compares with the old depth to notice what has just come into view, and remembers lines thinner than a pixel so that wires and grass do not blink. Particles, water and reflections mark where the past cannot be trusted. Bloom, automatic exposure and an AgX tone curve follow.
 
 ## Snow
 

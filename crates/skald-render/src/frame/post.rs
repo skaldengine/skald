@@ -25,8 +25,10 @@ pub struct Post {
     meter: Pipe,
     dof: Pipe,
     last: Pipe,
+    /// Kontrollansichten für die Bewegung
+    movement: Pipe,
     /// Belichtung, die sich träge anpasst
-    expo: Buffer,
+    pub expo: Buffer,
 }
 impl Post {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
@@ -38,6 +40,7 @@ impl Post {
             meter: pl.compute(file, "meter"),
             dof: pl.compute(file, "dof"),
             last: pl.compute(file, "final"),
+            movement: pl.compute("post_debug.slang", "movement"),
             expo,
         })
     }
@@ -54,6 +57,11 @@ impl Post {
         cmd.sampled(&[glow, src]).storage(&[&t.ldr]);
         let size = [ow as f32, oh as f32];
         let q = PostPush { aux: glow.tex, amount: sharpen, size, ..self.push(x, src, Some(&t.ldr)) };
+        if x.v.debug >= 8 {
+            cmd.sampled(&[&x.t.motion, &t.taa[x.old]]);
+            let q = PostPush { aux: t.taa[x.old].tex, depth: x.t.motion.tex, ..q };
+            return cmd.dispatch_px(x.pl.get(self.movement), &q, ow, oh);
+        }
         cmd.dispatch_px(x.pl.get(self.last), &q, ow, oh);
     }
 

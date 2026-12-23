@@ -67,8 +67,9 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--fullscreen` | off | |
 | `--no-vsync` | off | |
 | `--mute` | off | No sound |
+| `--quality KEY=VALUE,…` | | Start with these [quality values](performance.md#what-the-engine-does-by-itself), for example `upscaler=fsr,scale=0.5` |
 | `--bot NAME` | | Let a bot from `bots/` play. Its scene is used unless `--scene` names another. |
-| `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % low, CPU and GPU time, render scale, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
+| `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % low, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
 
 ### `skald dev`
 
@@ -102,6 +103,10 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--scale` | 0.67 | Internal resolution |
 | `--memory` | off | List graphics memory |
 | `-o`, `--out` | `cache/shot.png` | |
+
+### `skald upscale`
+
+Compares the [upscalers](upscaling.md#compare-for-yourself) on the same moving scene, with pictures and numbers. `--between` checks frame generation.
 
 ### `skald film --to SECS`
 
@@ -193,7 +198,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
 | `--fov` | Field of view, 32 with `--at` |
-| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters |
+| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 movement since the last frame (colour = direction, full strength at 16 pixels), 9 what is left when the last frame is moved along: black where the movement is right |
 
 ### Seeing
 
@@ -221,7 +226,7 @@ Keys for `set` and `variants`:
 | `env.<value>` | [Environment](scene-format.md#env-light-weather-look) |
 | `material.<name>.<path>` | For example `material.gold.a.rough` |
 | `<entity>.<value>` | `pos`, `yaw`, `scale`, `tint`, `glow`, `snow`, `visible`, `dissolve` |
-| `quality.<value>` | `scale`, `gi`, `lod`, `sharpen` |
+| `quality.<value>` | `scale`, `gi`, `lod`, `sharpen`, `upscaler`, `frame_generation`, `low_latency` |
 | `time.scale` | |
 
 Vectors and colours use semicolons: `1;0.8;0.5`. The fourth value of an entity's `tint` is its strength, which is 0 unless the scene sets it. With three values it stays as it is. In `variants`, commas separate the values: `1;0.8;0.5,1;1;1`. A value set this way lasts until the file it came from loads again. Write it into the file to keep it.

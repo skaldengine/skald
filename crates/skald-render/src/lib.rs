@@ -6,6 +6,7 @@ mod res;
 mod view;
 mod water;
 
+pub use frame::{Libraries, Method, Mode, UpscalerInfo};
 pub use gpu_types::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiItem, rows};
 pub use renderer::{Quality, Renderer};
 pub use res::*;

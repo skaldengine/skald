@@ -35,6 +35,7 @@ pub fn run() -> Result<()> {
         mute: l.mute,
         bench: None,
         bot: None,
+        quality: vec![],
     })
 }
 /// Unter Windows gehört das Spiel zu keiner Konsole. Für Hilfe und Fehler leiht es sich die des Aufrufers.

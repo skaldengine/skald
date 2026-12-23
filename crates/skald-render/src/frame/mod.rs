@@ -5,6 +5,7 @@ mod denoise;
 mod eye;
 mod figures;
 mod fog;
+mod framegen;
 mod geometry;
 mod instances;
 mod lighting;
@@ -23,13 +24,15 @@ mod work;
 mod world;
 
 pub use eye::Last;
-pub use targets::{Inner, Targets, inner};
+pub use targets::{Inner, Targets, Want};
+pub use upscale::{Libraries, Method, Mode, UpscalerInfo};
 
 use crate::{MAX_INST, Renderer, View};
 use anyhow::{Context, Result};
 use eye::Eye;
 use glam::{Vec2, Vec3};
 use skald_gpu::{Cmd, Gpu, Pipelines};
+use std::sync::Arc;
 use world::Scene;
 
 /// Alle Schritte mit dem, was sie von Bild zu Bild behalten. Die Reihenfolge hier ist die der Pipelines.
@@ -43,15 +46,16 @@ pub struct Passes {
     composite: composite::Composite,
     particles: particles::Particles,
     tracks: tracks::Tracks,
-    upscale: upscale::Upscale,
+    pub upscale: upscale::Upscale,
     post: post::Post,
     pub water: water::Water,
+    pub framegen: framegen::FrameGen,
     ui: ui::Ui,
     world: world::World,
 }
 impl Passes {
     /// Meldet alle Pipelines an. Übersetzt werden sie danach gemeinsam mit [`Pipelines::refresh`].
-    pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
+    pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Self> {
         Ok(Self {
             geometry: geometry::Geometry::new(gpu, pl)?,
             figures: figures::Figures::new(pl),
@@ -62,9 +66,10 @@ impl Passes {
             composite: composite::Composite::new(pl),
             particles: particles::Particles::new(pl),
             tracks: tracks::Tracks::new(gpu, pl)?,
-            upscale: upscale::Upscale::new(pl),
+            upscale: upscale::Upscale::new(pl, gpu),
             post: post::Post::new(gpu, pl)?,
             water: water::Water::new(pl),
+            framegen: framegen::FrameGen::new(pl),
             ui: ui::Ui::new(pl),
             world: world::World::new(gpu)?,
         })
@@ -86,6 +91,12 @@ pub struct Ctx<'a> {
     /// Welche Hälfte der Bilderpaare zu diesem und welche zum letzten Bild gehört
     cur: usize,
     old: usize,
+    eye: &'a Eye,
+    last: &'a Last,
+    /// 1: Dieses Bild schließt an keines an, 2: nur die Verläufe in Renderauflösung beginnen neu
+    reset: u32,
+    /// Adresse der gemessenen Belichtung
+    expo: u64,
 }
 
 impl Renderer {
@@ -97,7 +108,7 @@ impl Renderer {
         // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
         let reset = if v.cut { 1 } else { self.reset_next };
         self.reset_next = 0;
-        let eye = Eye::new(&v.cam, t, self.quality.lod, self.n);
+        let eye = Eye::new(&v.cam, t, self.quality.lod, self.n, if self.reference == 2 { 64 } else { 8 });
         if self.n == 0 || reset == 1 {
             (self.last.vp, self.last.cam) = (eye.vp_clean, eye.pos);
         }
@@ -107,7 +118,9 @@ impl Renderer {
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let data = self.data(cmd, v, &eye, &inst, reset);
 
-        let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old };
+        let (f, expo) = (cmd.data(&[data]), self.passes.post.expo.addr);
+        let t = self.t.as_ref().unwrap();
+        let x = Ctx { v, t, pl: &self.pipelines, f, cur, old, eye: &eye, last: &self.last, reset, expo };
         let p = &mut self.passes;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
@@ -130,10 +143,15 @@ impl Renderer {
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.water.record(cmd, &x, &p.fog);
         p.particles.record(cmd, &x, &p.water);
-        p.upscale.record(cmd, &x);
+        p.upscale.record(cmd, &x, self.quality.upscaler);
         cmd.scope("post", |cmd| {
             p.post.record(cmd, &x, self.quality.sharpen);
-            p.ui.record(cmd, &x, self.font);
+        });
+        let mid = p.framegen.record(cmd, &x);
+        cmd.scope("ui", |cmd| {
+            for img in std::iter::once(&x.t.full.ldr).chain(mid) {
+                p.ui.record(cmd, &x, self.font, img);
+            }
         });
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
         Ok(())

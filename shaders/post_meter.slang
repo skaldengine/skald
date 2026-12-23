@@ -16,6 +16,10 @@ void meter(uint3 id: SV_DispatchThreadID) {
         }
     float t = clamp(.16 / exp2(s / w), .55, 2.4);
     t = pow(t, .55);
+    if (pc.f->reference != 0) {
+        pc.expo[0] = 1;
+        return;
+    }
     float o = pc.expo[0];
     pc.expo[0] = o <= 0 || pc.f->reset == 1 ? t : lerp(o, t, 1 - exp(-pc.f->dt * 1.6));
 }

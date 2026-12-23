@@ -10,7 +10,7 @@ use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use skald_core::assets::Assets;
 use skald_gpu::{Gpu, Swapchain};
 use std::{
-    sync::Arc,
+    sync::{Arc, atomic::Ordering},
     time::{Duration, Instant},
 };
 use winit::{
@@ -37,6 +37,10 @@ pub struct App {
     pub grabbed: bool,
     /// Die Bilder des Fensters müssen neu angelegt werden
     stale: bool,
+    /// Diese Karte kann keine Zwischenbilder zeigen
+    alone: bool,
+    /// So lange dauerte es zuletzt von der Eingabe bis zum Abschicken (s), großzügig geschätzt
+    work: f32,
     bench: Bench,
     pub result: Result<()>,
     #[cfg(feature = "dev")]
@@ -58,6 +62,8 @@ impl App {
             focused: true,
             grabbed: false,
             stale: false,
+            alone: false,
+            work: 0.0,
             bench: Bench::default(),
             result: Ok(()),
             #[cfg(feature = "dev")]
@@ -103,6 +109,19 @@ impl App {
             None => Ok(()),
         }
     }
+    /// Alles Warten auf Karte und Bildschirm, bevor die nächste Eingabe gelesen wird: Was in dieser Zeit gedrückt
+    /// wird, gehört noch zum nächsten Bild
+    pub fn rest(&mut self) -> Result<()> {
+        let (Some(gpu), Some(swap), Some(State::Running(s))) = (&self.gpu, &self.swap, &self.state) else {
+            return Ok(());
+        };
+        gpu.rest(Duration::from_secs_f32(self.work.min(0.1)), s.e.r.quality.low_latency)?;
+        swap.catch_up();
+        if s.e.r.quality.low_latency && !self.stale {
+            swap.early()?;
+        }
+        Ok(())
+    }
     /// Bilder an die Größe des Fensters anpassen. Rückgabe: seine Größe, `None` ohne Fenster.
     fn fit(&mut self) -> Result<Option<[u32; 2]>> {
         let (Some(win), Some(swap)) = (&self.window, &mut self.swap) else { return Ok(None) };
@@ -111,6 +130,13 @@ impl App {
         if !hidden && (self.stale || swap.images.first().is_some_and(|i| i.w() != z.width || i.h() != z.height)) {
             swap.resize((z.width, z.height))?;
             self.stale = false;
+        }
+        if !hidden && let Some(State::Running(s)) = &self.state {
+            let on = s.e.r.quality.frame_generation;
+            let got = swap.twice(on && !self.alone)?;
+            if on && !got && !std::mem::replace(&mut self.alone, true) {
+                log::warn!("No frame generation: this graphics card has no second queue that can show pictures");
+            }
         }
         Ok(Some([z.width, z.height]))
     }
@@ -170,9 +196,16 @@ impl App {
         if !self.o.dev && self.o.bench.is_none() {
             s.paused = !self.focused;
         }
-        let i = self.keys.take(dt);
+        let (i, t) = (self.keys.take(dt), Instant::now());
         if !hidden {
             self.stale |= s.frame(i, self.swap.as_ref())?;
+            // Ein Ausreißer nach oben zählt sofort, kürzer wird es nur langsam
+            let work = t.elapsed().as_secs_f32() - gpu.waited.load(Ordering::Relaxed) as f32 * 1e-6;
+            self.work = work.max(self.work * 0.95);
+            if self.o.bench.is_some() {
+                self.bench.sent(gpu, t);
+                self.bench.gaps.extend(self.swap.iter().flat_map(|s| s.gaps()));
+            }
         } else if !s.paused {
             s.step(i);
         }

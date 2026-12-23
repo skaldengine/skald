@@ -38,6 +38,12 @@ impl Cmd {
         assert!(b.len() <= 128);
         unsafe { self.gpu.dev.cmd_push_constants(self.raw, self.gpu.layout, vk::ShaderStageFlags::ALL, 0, b) };
     }
+    /// Unser Descriptor-Set wieder einhängen, nachdem eine fremde Bibliothek Befehle in dieses Bild geschrieben hat
+    pub fn rebind(&self) {
+        for bp in [vk::PipelineBindPoint::COMPUTE, vk::PipelineBindPoint::GRAPHICS] {
+            unsafe { self.gpu.dev.cmd_bind_descriptor_sets(self.raw, bp, self.gpu.layout, 0, &[self.gpu.set], &[]) };
+        }
+    }
     /// GPU-Zeit eines Abschnitts messen.
     pub fn scope<R>(&mut self, name: &str, f: impl FnOnce(&mut Self) -> R) -> R {
         let q = self.next_query;

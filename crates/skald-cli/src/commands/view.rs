@@ -24,7 +24,8 @@ pub const VIEW: &[Arg] = &[
         "debug",
         Num,
         "Debug view: 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 received light, \
-         5 occlusion, 6 distance, 7 clusters",
+         5 occlusion, 6 distance, 7 clusters, 8 movement (colour = direction), \
+         9 what the movement does not explain",
     ),
 ];
 

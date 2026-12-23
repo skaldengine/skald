@@ -31,6 +31,8 @@ mod new;
 mod skin;
 #[cfg(feature = "dev")]
 mod tools;
+#[cfg(feature = "dev")]
+mod upscale;
 
 #[cfg(any(not(feature = "dev"), test))]
 mod launch;

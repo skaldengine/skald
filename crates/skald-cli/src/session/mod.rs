@@ -1,6 +1,7 @@
 //! Spielablauf Bild für Bild: ticken, zeichnen, messen, Auflösung nachregeln, Spielstand sichern.
 mod meter;
 mod overlay;
+mod quality;
 #[cfg(feature = "dev")]
 mod warnings;
 

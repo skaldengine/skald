@@ -1,7 +1,7 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
     View, WaterSet,
-    frame::{Inner, Last, Passes, Targets, inner},
+    frame::{Inner, Last, Method, Passes, Targets, Want},
     res::Resources,
 };
 use anyhow::{Context, Result};
@@ -20,10 +20,24 @@ pub struct Quality {
     /// Erlaubter Geometriefehler in Pixeln
     pub lod: f32,
     pub sharpen: f32,
+    /// Verfahren, das aus der Renderauflösung die Ausgabe macht. Fehlt es, springt das eigene ein
+    pub upscaler: Method,
+    /// Zwischen je zwei gezeichneten Bildern ein errechnetes zeigen
+    pub frame_generation: bool,
+    /// Kurz vor knapp zeichnen, damit zwischen Eingabe und Bild nichts wartet
+    pub low_latency: bool,
 }
 impl Default for Quality {
     fn default() -> Self {
-        Self { scale: 0.67, gi: true, lod: 2.2, sharpen: 0.55 }
+        Self {
+            scale: 0.67,
+            gi: true,
+            lod: 2.2,
+            sharpen: 0.55,
+            upscaler: Method::Skald,
+            frame_generation: false,
+            low_latency: true,
+        }
     }
 }
 
@@ -32,6 +46,8 @@ pub struct Renderer {
     pub pipelines: Pipelines,
     pub res: Resources,
     pub quality: Quality,
+    /// Für Messungen: 1 = ohne Filmkorn und mit fester Belichtung, 2 = zusätzlich ein Vergleichsbild ansammeln
+    pub reference: u32,
     pub(crate) passes: Passes,
     pub(crate) t: Option<Targets>,
     /// Bilder für eine andere Renderauflösung, die gerade entstehen
@@ -65,6 +81,7 @@ impl Renderer {
             passes,
             res: Resources::new(gpu),
             quality: Default::default(),
+            reference: 0,
             t: None,
             coming: None,
             trail_fresh: true,
@@ -89,24 +106,26 @@ impl Renderer {
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, &v.water)?;
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
+        // Im Fenster nur, wenn es zwei Bilder nacheinander zeigen kann
+        self.generate(self.quality.frame_generation && swap.is_none_or(|s| s.shows_twice()))?;
         let mut cmd = self.gpu.begin()?;
-        let image = match swap {
-            Some(s) => match s.acquire(&cmd)? {
-                Some(i) => Some((s, i)),
-                None => {
-                    self.gpu.submit(cmd, None)?;
-                    return Ok(true);
-                }
-            },
-            None => None,
-        };
         self.record(&mut cmd, v)?;
-        if let Some((s, i)) = image {
-            self.show(&cmd, &s.images[i as usize])?;
-        }
-        let r = self.gpu.submit(cmd, image)?;
         self.n += 1;
-        Ok(r)
+        let Some(s) = swap else { return self.gpu.submit(cmd, None) };
+        // Erst das errechnete Bild von davor, dann das gezeichnete
+        let full = &self.t.as_ref().context("there are no render targets")?.full;
+        let mid = full.between.as_ref().filter(|_| self.passes.framegen.made).map(|b| &b.mid);
+        let mut shots = vec![];
+        for img in mid.into_iter().chain([&full.ldr]) {
+            let Some(shot) = s.acquire()? else {
+                // Was schon geholt ist, gibt das neue Fenster zurück
+                self.gpu.submit(cmd, None)?;
+                return Ok(true);
+            };
+            show(&cmd, img, &s.images[shot.image as usize]);
+            shots.push(shot);
+        }
+        self.gpu.submit(cmd, Some((s, &shots)))
     }
 
     /// Die Welt liegt ab jetzt um `by` verschoben. Alles, was sich der Renderer über Orte gemerkt hat, zieht mit um:
@@ -129,28 +148,20 @@ impl Renderer {
         self.trail_fresh = true;
     }
 
-    /// Fertiges Bild in das Fenster kopieren.
-    fn show(&self, cmd: &Cmd, img: &Image) -> Result<()> {
-        cmd.discard(img);
-        cmd.blit(&self.t.as_ref().context("there are no render targets")?.full.ldr, img);
-        cmd.using(img, Use::Present);
-        Ok(())
-    }
-
     /// Zwischenbilder an Ausgabe, Renderauflösung und Wasser anpassen.
     /// `live`: Das Spiel läuft, eine neue Renderauflösung darf ein paar Bilder später kommen, statt dieses aufzuhalten.
     fn resize(&mut self, out: [u32; 2], wet: bool, live: bool) -> Result<()> {
-        let res = inner(out, self.quality.scale);
+        let want = |wet| Want::new(out, wet, self.quality.scale, self.quality.upscaler);
         let Some(t) = self.t.as_mut().filter(|t| t.out == out) else {
             self.gpu.wait_idle();
             self.t.take().into_iter().for_each(|t| t.free(&self.gpu));
             self.reset_next = 1;
-            self.t = Some(Targets::new(&self.gpu, res, out, wet)?);
+            self.t = Some(Targets::new(&self.gpu, want(wet))?);
             return Ok(());
         };
         if let Some(job) = self.coming.take_if(|j| !live || j.is_finished()) {
             let new = job.join().map_err(|_| anyhow::anyhow!("changing the resolution crashed"))??;
-            if new.res == res && (new.water.is_some() || !wet) {
+            if new.fits(want(wet)) {
                 t.swap(&self.gpu, new);
                 self.reset_next = if self.reset_next == 1 { 1 } else { 2 };
             } else {
@@ -158,15 +169,15 @@ impl Renderer {
             }
         }
         // Einmal nass, bleibt der Platz dafür: Die nächste Szene hat meist auch Wasser
-        let wet = wet || t.water.is_some();
-        if t.res == res && t.water.is_some() == wet || self.coming.is_some() {
+        let want = want(wet || t.water.is_some());
+        if t.fits(want) || self.coming.is_some() {
             return Ok(());
         }
         if live {
             let gpu = self.gpu.clone();
-            self.coming = Some(std::thread::spawn(move || Inner::new(&gpu, res, wet)));
+            self.coming = Some(std::thread::spawn(move || Inner::new(&gpu, want)));
         } else {
-            t.swap(&self.gpu, Inner::new(&self.gpu, res, wet)?);
+            t.swap(&self.gpu, Inner::new(&self.gpu, want)?);
             self.reset_next = if self.reset_next == 1 { 1 } else { 2 };
         }
         Ok(())
@@ -174,23 +185,31 @@ impl Renderer {
 
     /// Letztes Bild als RGBA8 lesen.
     pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
-        let t = self.t.as_ref().context("no frame has been rendered yet")?;
-        let size = t.out[0] as u64 * t.out[1] as u64 * 4;
+        self.read(&self.t.as_ref().context("no frame has been rendered yet")?.full.ldr)
+    }
+    pub(crate) fn read(&self, img: &Image) -> Result<(u32, u32, Vec<u8>)> {
+        let size = img.w() as u64 * img.h() as u64 * 4;
         let b = self.gpu.buffer("capture", size, gpu_location_readback())?;
         let cmd = self.gpu.begin()?;
-        cmd.copy_to_buffer(&t.full.ldr, &b);
+        cmd.copy_to_buffer(img, &b);
         self.gpu.submit(cmd, None)?;
         self.gpu.wait_submitted()?;
         let mut d = b.read()[..size as usize].to_vec();
         d.chunks_exact_mut(4).for_each(|p| p[3] = 255);
         self.gpu.destroy_buffer(b);
-        Ok((t.out[0], t.out[1], d))
+        Ok((img.w(), img.h(), d))
     }
     pub fn render_size(&self) -> [u32; 2] {
         self.t.as_ref().map_or([0; 2], |t| t.res)
     }
 }
 
+/// Fertiges Bild in das Fenster kopieren
+fn show(cmd: &Cmd, from: &Image, window: &Image) {
+    cmd.discard(window);
+    cmd.blit(from, window);
+    cmd.using(window, Use::Present);
+}
 /// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet
 fn noise(gpu: &Gpu) -> Result<Image> {
     let noise = gpu.image(&ImageDesc::d3("noise", vk::Format::R16_UNORM, 64, 64, 64))?;

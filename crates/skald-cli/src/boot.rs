@@ -64,7 +64,10 @@ pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool,
             unsafe { std::env::set_var("VK_ADD_LAYER_PATH", d) };
         }
     }
-    Gpu::new(display, validate)
+    let mut libs = skald_render::Libraries::find(root);
+    let gpu = Gpu::new(display, validate, &mut libs.guests())?;
+    libs.keep();
+    Ok(gpu)
 }
 
 pub fn renderer(gpu: &Arc<Gpu>, root: &Path) -> Result<Renderer> {

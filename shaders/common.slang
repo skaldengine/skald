@@ -268,5 +268,5 @@ struct Frame {
     uint treads_n;
     uint pad_t;
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
-    uint pad_o;
+    uint reference; // 1 = messen: kein Korn, feste Belichtung. 2 = Vergleichsbild ansammeln
 };

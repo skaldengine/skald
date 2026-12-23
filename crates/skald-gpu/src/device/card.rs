@@ -24,6 +24,8 @@ pub struct Limits {
 pub(super) struct Card {
     pub phys: vk::PhysicalDevice,
     pub family: u32,
+    /// Zweite Warteschlange, die nur rechnet: Sie zeigt Bilder an, während die erste noch zeichnet
+    pub side: Option<u32>,
     /// Kann sagen, wie viel Speicher belegt und erlaubt ist
     pub mem_budget: bool,
     name: String,
@@ -49,7 +51,7 @@ impl Card {
             let score = (props.device_type == vk::PhysicalDeviceType::DISCRETE_GPU, vram);
             if best.as_ref().is_none_or(|(s, _)| *s < score) {
                 let mem_budget = have.iter().any(|h| h.extension_name_as_c_str() == Ok(ext::memory_budget::NAME));
-                best = Some((score, Self { phys, family: 0, mem_budget, name, vram, props }));
+                best = Some((score, Self { phys, family: 0, side: None, mem_budget, name, vram, props }));
             }
         }
         let Some((_, card)) = best else {
@@ -58,7 +60,7 @@ impl Card {
                  (RTX 20, RX 6000, Arc A or newer). {missing:?}"
             )
         };
-        Ok(Self { family: family(instance, card.phys)?, ..card })
+        Ok(Self { family: family(instance, card.phys)?, side: side(instance, card.phys), ..card })
     }
 
     pub fn limits(&self, instance: &ash::Instance) -> Result<Limits> {
@@ -86,6 +88,13 @@ fn vram(instance: &ash::Instance, phys: vk::PhysicalDevice) -> u64 {
         .map(|h| h.size)
         .max()
         .unwrap_or(0)
+}
+
+/// Warteschlange, die rechnen, aber nicht zeichnen kann
+fn side(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Option<u32> {
+    let all = unsafe { instance.get_physical_device_queue_family_properties(phys) };
+    let fits = |q: vk::QueueFlags| q.contains(vk::QueueFlags::COMPUTE) && !q.contains(vk::QueueFlags::GRAPHICS);
+    all.iter().position(|q| fits(q.queue_flags)).map(|i| i as u32)
 }
 
 /// Warteschlange, die zeichnen und rechnen kann

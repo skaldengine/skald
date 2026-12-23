@@ -1,17 +1,45 @@
 //! Das logische Gerät mit genau den Fähigkeiten, die Skald benutzt.
-use super::card::{Card, NEED};
+use super::{
+    card::{Card, NEED},
+    guest::{self, Guests},
+};
 use anyhow::{Context, Result};
 use ash::{ext, khr, vk};
-use std::ffi::c_char;
+use std::ffi::{CString, c_char};
 
-/// `window`: Das Gerät soll auch Fensterbilder anzeigen.
-pub(super) fn device(instance: &ash::Instance, card: &Card, window: bool) -> Result<ash::Device> {
+/// `window`: Das Gerät soll auch Fensterbilder anzeigen. Scheitert es mit den Gästen, geht es ohne sie weiter.
+pub(super) fn device(instance: &ash::Instance, card: &Card, window: bool, all: &mut Guests) -> Result<ash::Device> {
+    let (mut come, more) = guest::admit(all, instance, card);
+    if come.contains(&true) {
+        match open(instance, card, window, all, &mut come, &more) {
+            Ok(d) => return Ok(d),
+            Err(e) => {
+                let why = format!("The graphics driver refused it: {e:#}.");
+                all.iter_mut().zip(&come).filter(|x| *x.1).for_each(|(g, _)| g.refuse(why.clone()));
+            }
+        }
+    }
+    open(instance, card, window, all, &mut vec![false; all.len()], &[])
+}
+fn open(
+    instance: &ash::Instance,
+    card: &Card,
+    window: bool,
+    all: &mut Guests,
+    come: &mut [bool],
+    more: &[CString],
+) -> Result<ash::Device> {
     let mut exts: Vec<*const c_char> = NEED.iter().map(|n| n.as_ptr()).collect();
     if window {
         exts.push(khr::swapchain::NAME.as_ptr());
     }
     if card.mem_budget {
         exts.push(ext::memory_budget::NAME.as_ptr());
+    }
+    for m in more {
+        if !exts.iter().any(|e| unsafe { std::ffi::CStr::from_ptr(*e) } == m.as_c_str()) {
+            exts.push(m.as_ptr());
+        }
     }
     let core = vk::PhysicalDeviceFeatures::default()
         .shader_storage_image_read_without_format(true)
@@ -57,16 +85,19 @@ pub(super) fn device(instance: &ash::Instance, card: &Card, window: bool) -> Res
         .descriptor_binding_acceleration_structure_update_after_bind(true);
     let mut rq = vk::PhysicalDeviceRayQueryFeaturesKHR::default().ray_query(true);
     let prio = [1.0];
-    let queues = [vk::DeviceQueueCreateInfo::default().queue_family_index(card.family).queue_priorities(&prio)];
-    let ci = vk::DeviceCreateInfo::default()
-        .queue_create_infos(&queues)
-        .enabled_extension_names(&exts)
-        .enabled_features(&core)
+    let families = std::iter::once(card.family).chain(card.side);
+    let queue = |f| vk::DeviceQueueCreateInfo::default().queue_family_index(f).queue_priorities(&prio);
+    let queues: Vec<_> = families.map(queue).collect();
+    let mut chain = vk::PhysicalDeviceFeatures2::default()
+        .features(core)
         .push_next(&mut v11)
         .push_next(&mut v12)
         .push_next(&mut v13)
         .push_next(&mut ms)
         .push_next(&mut asf)
         .push_next(&mut rq);
+    let first = guest::wish(all, come, instance, card, (&raw mut chain).cast());
+    let mut ci = vk::DeviceCreateInfo::default().queue_create_infos(&queues).enabled_extension_names(&exts);
+    ci.p_next = first;
     unsafe { instance.create_device(card.phys, &ci, None) }.context("could not create the Vulkan device")
 }

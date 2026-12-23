@@ -3,7 +3,7 @@ use anyhow::{Context, Result};
 use ash::{ext, vk};
 use parking_lot::Mutex;
 use std::{
-    ffi::{CStr, c_char, c_void},
+    ffi::{CStr, CString, c_char, c_void},
     sync::Arc,
 };
 
@@ -33,6 +33,7 @@ unsafe extern "system" fn debug_cb(
 pub(super) fn open(
     display: Option<raw_window_handle::RawDisplayHandle>,
     validation: bool,
+    guests: &[CString],
 ) -> Result<(ash::Entry, ash::Instance, Arc<Messages>)> {
     unsafe {
         let entry = ash::Entry::load().context("Vulkan is not installed. Update the graphics driver")?;
@@ -44,6 +45,12 @@ pub(super) fn open(
             Some(d) => ash_window::enumerate_required_extensions(d)?.to_vec(),
             None => vec![],
         };
+        let known = entry.enumerate_instance_extension_properties(None)?;
+        for g in guests.iter().filter(|g| known.iter().any(|k| k.extension_name_as_c_str() == Ok(g.as_c_str()))) {
+            if !exts.iter().any(|e| CStr::from_ptr(*e) == g.as_c_str()) {
+                exts.push(g.as_ptr());
+            }
+        }
         let layer = c"VK_LAYER_KHRONOS_validation";
         let have_layer = validation
             && entry.enumerate_instance_layer_properties()?.iter().any(|l| l.layer_name_as_c_str() == Ok(layer));

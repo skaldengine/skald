@@ -2,7 +2,7 @@
 mod shot;
 pub mod values;
 
-use crate::{boot, client, dev, film, import, mcp, new, tools, window};
+use crate::{boot, client, dev, film, import, mcp, new, tools, upscale, window};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use std::path::Path;
@@ -49,6 +49,8 @@ enum Cmd {
     Shot(shot::Shot),
     /// Render a film without a window: every frame in full quality, evenly spaced in time
     Film(film::Film),
+    /// Compare the upscalers on a moving scene: sharpness, flicker and time per mode, with pictures
+    Upscale(upscale::Opts),
     /// Check all files, no graphics card needed
     Check,
     /// Let the bots in bots/ play the game, no graphics card needed
@@ -101,6 +103,9 @@ struct Win {
     /// Let a bot from bots/ play
     #[arg(long)]
     bot: Option<String>,
+    /// Quality values to start with, for example upscaler=fsr,scale=0.5,frame_generation=true
+    #[arg(long, value_delimiter = ',', value_name = "KEY=VALUE")]
+    quality: Vec<String>,
 }
 
 pub fn run() -> Result<()> {
@@ -123,6 +128,7 @@ pub fn run() -> Result<()> {
         Cmd::Dev { win, .. } => dev::headless(&root, game, win.scene.as_deref(), win.size, validate),
         Cmd::Shot(s) => shot::run(&root, game, validate, &s),
         Cmd::Film(s) => film::run(&root, game, validate, &s),
+        Cmd::Upscale(o) => upscale::run(&root, game, validate, &o),
         Cmd::Check => check(&root, game),
         Cmd::Test { bot } => test(&root, game, bot.as_deref()),
         Cmd::Compare { name, accept } => {
@@ -152,6 +158,7 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
         mute: w.mute,
         bench: w.bench,
         bot: w.bot,
+        quality: w.quality,
     })
 }
 fn check(root: &Path, game: &str) -> Result<()> {

@@ -1,9 +1,14 @@
 //! Messlauf für `--bench`: jedes Bild einzeln, denn Mittelwerte verstecken Ruckler.
 //! Zu jedem Ruckler steht im Ergebnis, wo die Zeit blieb.
+use super::watch::Watch;
 use crate::{engine::measure::r2, session::Session};
 use serde_json::{Value, json};
-use skald_gpu::FRAMES;
-use std::{collections::HashMap, sync::atomic::Ordering};
+use skald_gpu::{FRAMES, Gpu};
+use std::{
+    collections::HashMap,
+    sync::{Arc, atomic::Ordering},
+    time::Instant,
+};
 
 /// Ein Bild, alle Zeiten in ms
 #[derive(Default)]
@@ -25,6 +30,9 @@ struct Frame {
 #[derive(Default)]
 pub struct Bench {
     frames: Vec<Frame>,
+    watch: Option<Watch>,
+    /// Abstände der gezeigten Bilder, wenn errechnete dabei sind
+    pub gaps: Vec<f32>,
 }
 impl Bench {
     pub fn push(&mut self, s: &Session, real: f32) {
@@ -44,19 +52,33 @@ impl Bench {
             f.real = real;
         }
         let w = s.e.game.world.borrow();
-        let wait = s.e.gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
+        let [wait, rest] = [&s.e.gpu.waited, &s.e.gpu.rested].map(|t| t.load(Ordering::Relaxed) as f32 / 1000.0);
         self.frames.push(Frame {
             step: s.spent[0],
             draw: (s.spent[1] - wait).max(0.0),
-            wait,
+            wait: wait + rest,
             scale: s.e.r.quality.scale,
             time: w.time,
             scene: w.scene_name.clone(),
             ..Default::default()
         });
     }
+    /// Ein Bild ist abgeschickt, dessen Eingabe zu `since` gelesen wurde
+    pub fn sent(&mut self, gpu: &Arc<Gpu>, since: Instant) {
+        if self.watch.is_none() {
+            self.watch = Some(Watch::new(gpu.clone()));
+        }
+        self.watch.iter().for_each(|w| w.sent(since));
+    }
     pub fn seconds(&self) -> f32 {
         self.frames.iter().map(|f| f.real).sum::<f32>() / 1000.0
+    }
+    /// Mittlerer Abstand gezeigter Bilder und wie weit sie im Mittel davon abweichen (ms)
+    fn pacing(&self) -> Option<(f32, f32)> {
+        let v: Vec<f32> = self.gaps.iter().copied().filter(|g| *g > 0.0 && *g < 100.0).collect();
+        let n = v.len() as f32;
+        let mid = v.iter().sum::<f32>() / n;
+        (n > 10.0).then(|| (mid, v.iter().map(|g| (g - mid).abs()).sum::<f32>() / n))
     }
     pub fn report(&self, gpu: &str, size: [u32; 2]) -> Value {
         // Den letzten Bildern fehlen noch Abstand und Zeiten der Karte
@@ -76,6 +98,9 @@ impl Bench {
             "median_ms": r2(mid), "slowest_frame_ms": r2(t.first().map_or(0.0, |f| f.real)),
             "cpu_ms": r2(avg(|f| f.step)), "draw_ms": r2(avg(|f| f.draw)), "gpu_ms": r2(avg(|f| f.gpu)),
             "render_scale": r2(avg(|f| f.scale)),
+            // Mit Zwischenbildern kommt das gezeichnete Bild einen halben Abstand später
+            "input_to_picture_ms": self.watch.as_ref().map(|w| r2(w.mean() + self.pacing().map_or(0.0, |p| p.0))),
+            "shown": self.pacing().map(|(mid, off)| json!({"fps": r2(1000.0 / mid.max(1e-3)), "uneven_ms": r2(off)})),
             "stutters": bad,
             "slowest": t.iter().take(12.min(bad.max(3))).map(|f| slow(f, &usual)).collect::<Vec<_>>(),
         })

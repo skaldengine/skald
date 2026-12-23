@@ -58,7 +58,7 @@ void final(uint3 id: SV_DispatchThreadID) {
     c = l + (c - l) * f->saturation;
     c = c + f->grade_lift * (1 - c) * (1 - c) * .5;
     float g = (blue2(f, id.xy, 8).x - .5);
-    c += g * lerp(.022, .006, saturate(l));
+    if (f->reference == 0) c += g * lerp(.022, .006, saturate(l));
     c = saturate(c) * f->fade;
     RW[pc.dst][id.xy] = float4(c, 1);
 }

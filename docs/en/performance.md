@@ -11,12 +11,12 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 
 - **Detail.** Models are split into clusters with several levels of detail. The graphics card picks the level for each cluster so that the error stays below about 1.6 pixels. No hand-made LODs.
 - **Hiding.** Clusters outside the view or behind something else are not drawn.
-- **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames.
+- **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames, see [Upscaling](upscaling.md).
 - **Light.** Rays are traced at the internal resolution and denoised. Instances that would be smaller than about three pixels are left out of ray tracing.
 - **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing.
 - **Assets.** Meshes, textures and shaders are converted once and stored in `cache/`. Only what changed is converted again.
 
-There are no quality levels, and a game cannot set one. The four values under `quality` exist for measuring and only through `skald set`:
+There are no quality levels, and a game cannot set one. The values under `quality` are for measuring, through `skald set` and `skald play --quality`:
 
 | Key | Default | |
 |---|---|---|
@@ -24,6 +24,9 @@ There are no quality levels, and a game cannot set one. The four values under `q
 | `quality.gi` | true | Indirect light |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.sharpen` | 0.55 | |
+| `quality.upscaler` | `skald` | `skald`, `fsr`, `xess` or `dlss`, see [Upscaling](upscaling.md) |
+| `quality.frame_generation` | false | Compute a frame between every two, see [Frame generation](upscaling.md#frame-generation) |
+| `quality.low_latency` | true | Begin every frame as late as possible, see [Latency](upscaling.md#latency) |
 
 ## Reading `skald perf`
 
@@ -63,7 +66,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `characters+world` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
 | `fog` | Volumetric fog | Constant | |
 | `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen | |
-| `tracks+sky`, `particles`, `composite`, `upscale`, `post` | Snow tracks and sky, particles, composition, upscaling, post-processing | Small and mostly constant | |
+| `tracks+sky`, `particles`, `composite`, `upscale`, `post`, `frame generation` | Snow tracks and sky, particles, composition, upscaling, post-processing, computed frames | Small and mostly constant | |
 
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
 

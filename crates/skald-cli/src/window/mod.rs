@@ -6,6 +6,7 @@ mod canvas;
 mod events;
 mod loading;
 mod screen;
+mod watch;
 
 use crate::boot;
 use anyhow::Result;
@@ -28,6 +29,8 @@ pub struct Opts {
     pub bench: Option<f32>,
     /// Testspieler, der statt der Tastatur spielt
     pub bot: Option<String>,
+    /// Gewünschte Qualität, je `schlüssel=wert`
+    pub quality: Vec<String>,
 }
 
 pub fn run(o: Opts) -> Result<()> {

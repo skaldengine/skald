@@ -1,10 +1,6 @@
 //! Strömung um Steine und Figuren, im Fenster vor der Kamera. Dazu Gischt, wo Wasser aufprallt.
 use super::{
-    super::{
-        Ctx,
-        mips::mips,
-        pipes::{F16, overlay},
-    },
+    super::{Ctx, mips::mips, pipes::veil},
     lake::{CELL, Lake, RINGS, SPRAY, Window},
 };
 use bytemuck::{Pod, Zeroable};
@@ -50,7 +46,7 @@ impl River {
             relax: pl.compute(file, "relax"),
             project: pl.compute(file, "project_flow"),
             spray_step: pl.compute(file, "spray_step"),
-            spray: pl.add(overlay("spray", file, ["spray_vs", "spray_fs"], F16)),
+            spray: pl.add(veil("spray", file, ["spray_vs", "spray_fs"])),
         }
     }
 

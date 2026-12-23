@@ -5,6 +5,7 @@ mod card;
 mod features;
 mod frames;
 mod garbage;
+mod guest;
 mod image;
 mod instance;
 mod loader;
@@ -16,6 +17,7 @@ pub use buffer::{Buffer, gpu_location_readback};
 pub use card::Limits;
 pub use frames::{FRAMES, FrameData};
 pub(crate) use garbage::Garbage;
+pub use guest::{Guest, Guests};
 pub use image::{Image, ImageDesc};
 pub use instance::Messages;
 pub use loader::Loader;
@@ -43,7 +45,13 @@ pub struct Gpu {
     pub queue: vk::Queue,
     /// Beim Laden schickt ein zweiter Thread Befehle ab. Die Warteschlange verträgt nur einen gleichzeitig.
     pub(crate) queue_lock: Mutex<()>,
+    /// Dasselbe für `side`
+    pub(crate) side_lock: Mutex<()>,
     pub family: u32,
+    /// Rechnende Warteschlange neben der ersten und ihre Familie
+    pub side: Option<(vk::Queue, u32)>,
+    /// Mit den Fensterfunktionen eines Gastes, falls er sie sehen will
+    pub(crate) hooked: ash::Instance,
     pub mesh: ext::mesh_shader::Device,
     pub accel: khr::acceleration_structure::Device,
     pub limits: Limits,
@@ -64,16 +72,24 @@ pub struct Gpu {
     pub timings: Mutex<Vec<(String, f32)>>,
     /// So lange hat das letzte Bild auf Karte und Bildschirm gewartet (µs)
     pub waited: AtomicU64,
+    /// So lange hat [`Self::rest`] vor diesem Bild gewartet (µs)
+    pub rested: AtomicU64,
     imm_pool: Mutex<vk::CommandPool>,
     mem_budget: bool,
 }
 
 impl Gpu {
     /// `validation`: Vulkan-Prüfschicht einschalten (langsamer, findet Fehler).
-    pub fn new(display: Option<raw_window_handle::RawDisplayHandle>, validation: bool) -> Result<Arc<Self>> {
-        let (entry, instance, messages) = instance::open(display, validation)?;
+    pub fn new(
+        display: Option<raw_window_handle::RawDisplayHandle>,
+        validation: bool,
+        guests: &mut Guests,
+    ) -> Result<Arc<Self>> {
+        let more: Vec<_> = guests.iter_mut().flat_map(|g| g.instance()).collect();
+        let (entry, instance, messages) = instance::open(display, validation, &more)?;
         let card = Card::best(&instance)?;
-        let dev = features::device(&instance, &card, display.is_some())?;
+        let dev = features::device(&instance, &card, display.is_some(), guests)?;
+        let hooked = guest::hooked(&instance, guests.iter().find_map(|g| g.hook()));
         let queue = unsafe { dev.get_device_queue(card.family, 0) };
         let limits = card.limits(&instance)?;
         let alloc = Allocator::new(&AllocatorCreateDesc {
@@ -96,7 +112,10 @@ impl Gpu {
             instance,
             phys: card.phys,
             queue,
+            side: card.side.map(|f| (unsafe { dev.get_device_queue(f, 0) }, f)),
+            hooked,
             queue_lock: Mutex::new(()),
+            side_lock: Mutex::new(()),
             family: card.family,
             limits,
             messages,
@@ -114,6 +133,7 @@ impl Gpu {
             ring_pos: AtomicU64::new(0),
             timings: Mutex::new(vec![]),
             waited: AtomicU64::new(0),
+            rested: AtomicU64::new(0),
             mem_budget: card.mem_budget,
             dev,
         };
@@ -125,7 +145,7 @@ impl Gpu {
     }
     pub fn wait_idle(&self) {
         unsafe {
-            let _q = self.queue_lock.lock();
+            let (_q, _s) = (self.queue_lock.lock(), self.side_lock.lock());
             let _ = self.dev.device_wait_idle();
         }
     }
