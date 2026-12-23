@@ -10,10 +10,15 @@ use std::collections::HashMap;
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct KindGpu {
-    mesh: u32,
-    flags: u32,
-    lod_bias: f32,
-    pad: u32,
+    pub mesh: u32,
+    pub flags: u32,
+    pub lod_bias: f32,
+    /// Eigene Sichtweite, 0 = die des Felds, und bis zu welchem Teil davon in diesem Bild etwas steht
+    pub far: f32,
+    pub limit: f32,
+    /// Ab 0: Steht nach außen hin dünner, und nur dieser Anteil. Darunter: nicht
+    pub amount: f32,
+    pub pad: [u32; 2],
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -148,6 +153,10 @@ impl Fields {
             });
             blocks.push(f.blocks.len() as u32);
         }
+        if let Some(f) = v.growth.as_ref().map(|g| g.field(cmd, res, v)).transpose()?.flatten() {
+            all.push(f);
+            blocks.push(f.block_count);
+        }
         if let Some(f) = Herd::follow(&mut self.herd, cmd, res, v.crowd.as_ref())? {
             all.push(f);
             blocks.push(f.block_count);
@@ -170,7 +179,10 @@ pub(super) fn bare(res: &Resources, model: &str) -> KindGpu {
         mesh: id.unwrap_or(u32::MAX),
         flags: if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 } | clear,
         lod_bias: 1.0,
-        pad: 0,
+        far: 0.0,
+        limit: 1.0,
+        amount: -1.0,
+        pad: [0; 2],
     }
 }
 /// Laub verzeiht grobe Stufen, und es ist überall

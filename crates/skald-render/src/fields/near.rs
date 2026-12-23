@@ -3,7 +3,7 @@
 use super::{BLOCK, Field, store};
 use crate::{
     I_WIND, View,
-    frame::{Finder, Rays, see},
+    frame::{Finder, Rays, Shade, see},
     gpu_types::InstanceGpu,
     res::Resources,
 };
@@ -41,6 +41,8 @@ pub struct Near {
     /// Kugeln um die durchsichtigen davon
     pub(crate) balls: Vec<(Vec3, f32)>,
     pub(crate) find: Finder,
+    /// Dasselbe für die Pflanzen einer Landschaft
+    pub(crate) shade: Shade,
 }
 impl Near {
     pub fn refresh(&mut self, res: &Resources, v: &View) {

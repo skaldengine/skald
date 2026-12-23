@@ -241,10 +241,6 @@ impl World {
     pub fn clock(&self) -> f32 {
         self.time + self.lead
     }
-    /// Hat dieses Modell ausgeschnittene Blätter?
-    pub fn has_cards(&self, model: &str) -> bool {
-        self.models.get(model).is_some_and(|m| m.cards)
-    }
     pub fn materials_of(&self, model: &str) -> &[String] {
         self.models.get(model).map_or(&[], |m| &m.materials)
     }

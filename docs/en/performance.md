@@ -229,7 +229,7 @@ All pipelines are built before the first frame, with a progress bar, and the dri
 - The first start computes the whole landscape once and keeps it in `cache/cooked`. Later starts read it. Roads, grounds, plants, regions and every layer after the last river or erosion can be changed without computing it again.
 - `grid` decides how long that takes, `cell` how many tiles there are close to the camera.
 - Plants cost by `far` and `per_m2`: twice as far is four times as many. Small things need no more than 60 to 100 m.
-- Only plants in the view, and those close enough to throw a shadow into it, are handed to the graphics card. At most 14,000 pieces of grass and 14,000 other plants stand around the camera; with more, all of them end a little closer. In a split screen every picture has its own, a little fewer each. Tiles that two cameras need exist only once.
+- Plants lie on the graphics card, and it picks those that are visible, so the processor only hears of pieces that come and go. Up to 20,000 pieces of grass and 40,000 other plants stand around the camera (14,000 with `graphics.plants` at 0), and the nearest 14,000 throw shadows; with more, all of them end a little closer. In a split screen every picture has its own, a little fewer each. Tiles that two cameras need exist only once.
 - `detail` of a grass decides how far it keeps single blades. Together with `far` it is the largest cost of a meadow: compare values with `skald variants`.
 
 ## Fixed limits

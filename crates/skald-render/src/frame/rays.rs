@@ -1,6 +1,6 @@
 //! Welche Teile der Strahlennetze dieses Bild benutzt. Das erste gehört zur Zeile des Dings selbst, jedes weitere
 //! bekommt eine eigene am Ende der Tabelle.
-use super::{eye::Eye, figures::Skins};
+use super::{eye::Eye, figures::Skins, shade::add};
 use crate::{
     I_TERRAIN, I_WIND, Instance,
     fields::Near,
@@ -33,13 +33,13 @@ pub struct Rays {
     pub clear: Vec<TlasInstance>,
 }
 /// Was für alle Teile eines Dings gilt
-struct See {
+pub(super) struct See {
     /// Seine Schalter in der Tabelle
-    flags: u32,
+    pub flags: u32,
     /// Steht im Raytracing / und ist nicht dabei, sich aufzulösen
-    rt: bool,
-    casts: bool,
-    far: bool,
+    pub rt: bool,
+    pub casts: bool,
+    pub far: bool,
 }
 impl Rays {
     /// 1: alles Undurchsichtige, 8: steht dem Wasser im Weg, 16: Figuren, 32: hält Regen ab, 64: Gelände, 128: etwas
@@ -144,20 +144,16 @@ pub fn copies(res: &mut Resources, eye: &Eye, near: &mut Near, table: &mut Vec<I
     near.find.mark(res, n);
     let first = table.len() as u32;
     table.extend_from_slice(&near.rows);
-    let add = |to: &mut Vec<TlasInstance>, from: &[TlasInstance], most: usize| {
-        let room = most.saturating_sub(to.len());
-        to.extend(from.iter().take(room).map(|r| r.moved(first)));
-    };
-    add(&mut out.all, &near.rays.all, MAX_RAYS);
-    add(&mut out.clear, &near.rays.clear, MAX_CLEAR);
+    add(&mut out.all, &near.rays.all, MAX_RAYS, first);
+    add(&mut out.clear, &near.rays.clear, MAX_CLEAR, first);
 }
 
-struct One {
-    mesh: u32,
-    x: Mat4,
-    scale: f32,
-    row: u32,
-    see: See,
+pub(super) struct One {
+    pub mesh: u32,
+    pub x: Mat4,
+    pub scale: f32,
+    pub row: u32,
+    pub see: See,
 }
 /// Gefundene und fehlende Teile
 #[derive(Default)]
@@ -166,7 +162,7 @@ pub struct Finder {
     wants: Vec<(u32, u32, f32)>,
 }
 impl Finder {
-    fn parts(&mut self, res: &Resources, eye: &Eye, o: &One, table: &mut Vec<InstanceGpu>, out: &mut Rays) {
+    pub(super) fn parts(&mut self, res: &Resources, eye: &Eye, o: &One, table: &mut Vec<InstanceGpu>, out: &mut Rays) {
         let m = &res.meshes[o.mesh as usize];
         let from = self.used.len();
         let wants = &mut self.wants;
@@ -197,8 +193,16 @@ impl Finder {
             out.put(&x, row, mask, r.blas.addr, &o.see);
         }
     }
+    /// Jedes Teil nur einmal, wenn die Liste länger gilt
+    pub(super) fn tidy(&mut self) {
+        self.used.sort_unstable();
+        self.used.dedup();
+        // Vom selben Teil zählt der dringendste Wunsch
+        self.wants.sort_unstable_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then(b.2.total_cmp(&a.2)));
+        self.wants.dedup_by_key(|w| (w.0, w.1));
+    }
     /// Benutztes bleibt, Fehlendes wird bestellt
-    fn mark(&mut self, res: &mut Resources, n: u64) {
+    pub(super) fn mark(&mut self, res: &mut Resources, n: u64) {
         for (m, p) in &self.used {
             res.meshes[*m as usize].rays[*p as usize].used = n;
         }
@@ -207,6 +211,6 @@ impl Finder {
         }
     }
 }
-fn is_far(res: &Resources, mesh: u32, x: &Mat4, scale: f32, eye: &Eye) -> bool {
+pub(super) fn is_far(res: &Resources, mesh: u32, x: &Mat4, scale: f32, eye: &Eye) -> bool {
     x.w_axis.truncate().distance(eye.pos) - res.meshes[mesh as usize].gpu.sphere[3] * scale > EXACT
 }

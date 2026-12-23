@@ -36,13 +36,16 @@ struct Seed {
     int16_t rot[4];
     uint16_t kind;
     uint16_t variation;
-    uint pad;
+    uint paint; // halbe Farbe und halbe Breite, 0 = unverändert
 };
 struct Kind {
     uint mesh;
     uint flags;
     float lod_bias;
-    uint pad;
+    float far; // eigene Sichtweite, 0 = die des Felds
+    float limit; // bis zu diesem Teil davon steht in diesem Bild etwas
+    float amount; // ab 0: nach außen hin dünner, und nur dieser Anteil
+    uint2 pad;
 };
 /// Eine Kopie auf dem Weg von a nach b und die Posen, die sie dabei zeigt. Gegenstück: fields/crowd.rs
 struct Walker {

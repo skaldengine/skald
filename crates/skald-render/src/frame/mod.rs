@@ -31,6 +31,7 @@ mod pyramid;
 mod rays;
 mod reference;
 mod rubber;
+mod shade;
 mod sieve;
 mod skin;
 mod sky;
@@ -51,6 +52,7 @@ pub use indirect::RoomGpu;
 pub(crate) use instances::see;
 pub use passes::Passes;
 pub use rays::{Finder, Rays};
+pub(crate) use shade::Shade;
 pub use sieve::{CLUSTERS, Counts};
 pub use snap::SNAP;
 pub use targets::{Inner, Targets, Want};
@@ -119,6 +121,7 @@ impl Renderer {
         let mut rays = rays::things(&mut self.res, &eye, things, &skins, &mut inst, now);
         self.fields.near.refresh(&self.res, v);
         rays::copies(&mut self.res, &eye, &mut self.fields.near, &mut inst, &mut rays, now);
+        self.fields.near.shade.record(&mut self.res, &eye, v.growth.as_ref(), &mut inst, &mut rays, now);
         self.passes.decals.record(cmd, &self.res, &v.decals);
         let fields = self.fields.list(cmd, &self.res, v)?;
         let mut rows = [inst.len() as u32, 0];
@@ -147,7 +150,11 @@ impl Renderer {
         let mut data = self.data(cmd, v, &eye, table, reset);
         let seen = match rays.clear.is_empty() {
             true => Default::default(),
-            false => glass::scan(&self.res, things, &inst, &skins, &eye, &self.fields.near.balls),
+            false => {
+                let near = &self.fields.near;
+                let copies: Vec<_> = near.balls.iter().copied().chain(near.shade.balls()).collect();
+                glass::scan(&self.res, things, &inst, &skins, &eye, &copies)
+            }
         };
         let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT & 31 != 0);
         data.clear_world = self.passes.world.clear();

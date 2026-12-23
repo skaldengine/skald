@@ -33,7 +33,9 @@ pub use plan::*;
 pub use room::Room;
 pub use volumes::*;
 
-use crate::{Crowd, Field, Lamp, MistGpu, RibbonVert, Rubber, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
+use crate::{
+    Crowd, Field, Growth, Lamp, MistGpu, RibbonVert, Rubber, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet,
+};
 use std::sync::{Arc, RwLock};
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
@@ -46,6 +48,8 @@ pub struct View {
     pub dt: f32,
     pub instances: Vec<Instance>,
     pub fields: Vec<Arc<Field>>,
+    /// Bewuchs einer Landschaft
+    pub growth: Option<Growth>,
     /// Fernes, das geht
     pub crowd: Option<Crowd>,
     /// Schneeauflage für Felder ohne eigene
