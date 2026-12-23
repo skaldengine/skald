@@ -369,6 +369,7 @@ players.start({
 | `players.start{ most, least, split, join, make, gone }` | `join` = action that lets somebody in (`"use"`). `split = true` divides the screen, `"rows"` or `"columns"` says how. Without it all share one view |
 | `players.list` | `{ n, input, cam, device, color, player }` |
 | `players.join(device)`, `players.leave(p)` | Without a key press, for tests and menus of your own. `most` counts here too |
+| `players.pressed("pause")` | Who has just pressed this. `menu.pause({ by = p })` then belongs to that player |
 | `players.ready` | At least `least` people are there |
 | `players.colors` | Four colours, `p.color` is one of them |
 | `p.x, p.y, p.w, p.h` | The part of the screen, in the units of `ui` |

@@ -20,7 +20,7 @@ All menus work with the mouse, the keyboard and a gamepad, in the language of th
 | Function | |
 |---|---|
 | `menu.settings({ tab, tabs, live, closed })` | The settings. `tab` = first page, `tabs` = only these pages, `closed` = function called afterwards. All of it is optional. |
-| `menu.pause({ title, items, note, closed })` | Resume, Settings, Quit, or your own `items` |
+| `menu.pause({ title, items, note, closed, by })` | Resume, Settings, Quit, or your own `items`. `by` = one of [several players](building-blocks.md#skaldplayers): only this one steers the menu. `settings` and `ask` know it too |
 | `menu.title({ title, sub, items, note, size, delay })` | Title screen. The world goes on behind it. |
 | `menu.ask({ title, text, choices, back, time, at })` | A question. `choices = { { "Yes", f }, { "No" } }`, `back` = function for cancelling, which also happens after `time` seconds |
 | `menu.is_open()`, `menu.close()`, `menu.wait()` | `wait` belongs into `go` and returns when everything is closed |
