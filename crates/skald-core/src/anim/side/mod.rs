@@ -47,6 +47,13 @@ impl Helper {
         v.dedup_by_key(|h| h.bone);
         v
     }
+    /// Finger, Haare, Schmuck: Knochen, die ohne eigene Bewegung starr an einem anderen hängen, und an welchem
+    pub fn tips(r: &Rig) -> Vec<(usize, usize)> {
+        let turns = |b: usize| r.helpers.iter().any(|h| h.bone == b && !matches!(h.way, Way::Finger { .. }));
+        let firm = |b: usize| r.loose.binary_search(&b).is_ok() && !turns(b);
+        let hang = |b: usize| twist::above(r, b).find(|p| !firm(*p)).map(|p| (b, p));
+        r.loose.iter().filter(|b| firm(**b)).filter_map(|b| hang(*b)).collect()
+    }
     /// Drehung in der Welt. `own`: starr am Elternteil
     fn turn(&self, own: Quat, global: &[(Quat, Vec3)], fists: &Fists) -> Quat {
         match self.way {

@@ -190,6 +190,9 @@ impl PoseSource for Blend {
         let at = |phase: f32| p.time(phase).rem_euclid(p.clip.len().max(1e-3));
         Some(Playing { clip: &p.clip, from: at(self.was), to: at(self.phase) })
     }
+    fn alone(&self) -> bool {
+        true
+    }
     fn explain(&self) -> serde_json::Value {
         let round = |x: f32| (f64::from(x) * 100.0).round() / 100.0;
         let used = self.space.points.iter().zip(&self.w).filter(|p| *p.1 > 1e-3);

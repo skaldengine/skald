@@ -165,6 +165,9 @@ impl PoseSource for Follow {
     fn playing(&self) -> Option<Playing<'_>> {
         Some(Playing { clip: &self.table.clips[self.clip], from: self.was, to: self.t })
     }
+    fn alone(&self) -> bool {
+        true
+    }
     fn explain(&self) -> serde_json::Value {
         let two = |x: f32| (f64::from(x) * 100.0).round() / 100.0;
         let t = &self.table;

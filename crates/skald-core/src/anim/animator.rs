@@ -5,7 +5,7 @@ use super::{
     breath::Breath,
     clip::{Clip, EventDesc},
     cloth::{Drape, SheetSim},
-    far::Far,
+    far::{Far, Stand},
     hold::Hold,
     layers::Playing,
     legs::Step,
@@ -102,6 +102,8 @@ pub struct Animator {
     /// Wohin gezielt wird, Grad nach rechts und oben
     pub(super) aims: Vec2,
     pub(super) far: Option<Box<Far>>,
+    /// Wo sie im letzten Bild stand
+    pub(super) stand: Option<Stand>,
     pub warp: Option<Warp>,
     /// Nur für Figuren mit Knochenbewegungen
     pub motion: Option<Box<Motion>>,
@@ -164,6 +166,7 @@ impl Animator {
             aim: None,
             aims: Vec2::ZERO,
             far: None,
+            stand: None,
             warp: None,
             motion: None,
             lands: 0.0,
@@ -278,7 +281,7 @@ impl Animator {
         self.fresh = false;
         self.air = i.airborne;
         self.hang_rest(&f);
-        if !self.worn {
+        if !self.worn && !self.mixes() {
             self.write_skin(i.scale);
         }
     }

@@ -222,6 +222,7 @@ impl World {
             witness: None,
             ai: Default::default(),
             figures: Default::default(),
+            crowd: Default::default(),
             sim: None,
             speech: a.speech()?,
             grasps: a.grasps(),

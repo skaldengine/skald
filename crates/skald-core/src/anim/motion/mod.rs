@@ -4,6 +4,7 @@
 mod bake;
 mod body;
 mod clip;
+mod crowd;
 mod explain;
 mod feet;
 mod hands;
@@ -25,6 +26,7 @@ mod warp;
 pub use bake::bake;
 pub use body::Aim;
 pub use clip::{BoneClip, ball, flip, soles};
+pub use crowd::{Crowd, Gift};
 pub use hands::{Muzzle, Reach};
 pub use libs::Libs;
 pub use map::RigMap;

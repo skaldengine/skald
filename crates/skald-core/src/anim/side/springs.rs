@@ -4,6 +4,7 @@ use super::twist::above;
 use crate::anim::{
     animator::{Animator, Frame},
     cloth::body,
+    math::smooth,
     rig::Rig,
 };
 use anyhow::{Result, ensure};
@@ -14,8 +15,8 @@ use skald_body::{
 };
 use std::collections::BTreeMap;
 
-/// So fern der Kamera sieht es niemand mehr
-const FAR: f32 = 0.7;
+/// Ab hier federt es weniger, und ab hier hängt es starr am Körper, siehe `Input::coarse`. Das sind 26 und 36 m
+const FAR: [f32; 2] = [0.5, 0.86];
 
 /// Knochen eines Eintrags
 #[derive(Clone, Debug)]
@@ -114,7 +115,8 @@ impl Animator {
         if self.side.springs.is_empty() {
             return;
         }
-        if f.i.bare || f.i.coarse > FAR {
+        let much = smooth(((FAR[1] - f.i.coarse) / (FAR[1] - FAR[0])).clamp(0.0, 1.0));
+        if f.i.bare || much <= 0.0 {
             return self.still();
         }
         let skin = shape(f.rig, |b| self.global[b], f.u);
@@ -134,7 +136,9 @@ impl Animator {
             };
             sim.step(&s.links, d, &a);
             for (b, o) in s.bones.iter().zip(&sim.out) {
-                self.global[*b] = *o;
+                // `global` ist hier noch die starre Lage
+                let g = &mut self.global[*b];
+                *g = if much < 1.0 { (g.0.slerp(o.0, much), g.1.lerp(o.1, much)) } else { *o };
             }
         }
     }

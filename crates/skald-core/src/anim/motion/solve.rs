@@ -47,10 +47,18 @@ impl Animator {
         };
         m.drive(place, d, u, busy, self.fresh);
         self.tell(&mut m);
+        let key = self.alike(&m, i, u, ground);
+        if key.is_some_and(|k| self.mimic(&k, &mut m, i, u)) {
+            self.motion = Some(m);
+            return;
+        }
+        self.return_to_self();
+        let settled = !self.fresh;
         // Ab hier steht die Figur, wo man sie sieht
         let mut i = Input { pos: i.pos + m.drift.pos, yaw: i.yaw + m.drift.yaw.to_degrees(), ..i.clone() };
         let ry = Quat::from_rotation_y(i.yaw.to_radians());
-        let look = i.look.take();
+        // Aus der Ferne sieht niemand, wohin sie schaut, und andere schauen woandershin
+        let look = i.look.take().filter(|_| key.is_none());
         let f = Frame { rig: &rig, i: &i, dt, ground, probe, u, ry };
         self.notice(&f);
         self.sight(&f);
@@ -95,7 +103,10 @@ impl Animator {
         self.air = f.i.airborne;
         self.read_fists(&m);
         self.hang_rest(&f);
-        if !self.worn {
+        if let Some(k) = key {
+            self.give(k, &m, f.i, settled);
+        }
+        if !self.worn && !self.mixes() {
             self.write_skin(f.i.scale);
         }
         self.motion = Some(m);

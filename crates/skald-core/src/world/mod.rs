@@ -190,6 +190,8 @@ pub struct World {
     pub log: Vec<String>,
     /// Was Gehen und Haltungen der Figuren gekostet haben, nur zum Ansehen
     pub figures: FigureCost,
+    /// Haltungen, die sich ferne Figuren teilen
+    pub crowd: Arc<crate::anim::motion::Crowd>,
     /// Wege, Sinne und Pläne der Figuren
     pub ai: crate::ai::Ai,
     /// Städte, Herden, Fabriken: siehe `sim/mod.rs`

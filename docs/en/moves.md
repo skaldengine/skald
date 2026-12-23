@@ -247,9 +247,22 @@ Cloth made of triangles instead of bones, which tears and hangs on walls, is des
 
 ## Many characters
 
-The engine spends time where it is seen. Close to the camera every character is worked out in every frame. Further away, hands, cloth and feet become simpler and the pose is worked out less often and filled in between. Characters out of view and more than 8 m away get a new pose in every fourth frame, for their shadows. An attack, a pair, climbing, `e:aim` or `e:reach` always gets the full pose, so that hits do not depend on the camera.
+The engine spends time where it is seen. What counts is how large a character is in the picture, given here as a distance for a person of 1.80 m at a field of view of 50 degrees. Giants stay exact for longer, and so does everybody when the camera zooms in.
 
-`detail = 2` in `characters/<name>.toml` keeps the full pose twice as far away.
+| Beyond | |
+|---|---|
+| 12 m | Cloth is worked out in fewer steps, less and less up to 40 m |
+| 20 m | A new pose 30 times per second, then 20 (32 m), 15 (44 m), 10 (64 m) and 7.5 (90 m). Every frame in between shows a mix of the last two, so nothing stutters |
+| 26 m | Hair and pouches swing less, from 36 m on they are rigid |
+| 40 m | Fingers and everything else that hangs on the body without moving by itself follow their bone |
+| 45 m | Feet use the plane the character stands on instead of feeling for steps and stones |
+| 60 m | Characters of one kind that are at the same place of the same recording share one pose. Each keeps its own state, time, path and footsteps |
+
+All of these changes are gradual, a character that comes closer does not jump. Characters out of view and more than 8 m away get at most 15 poses per second, for their shadows. An attack, a pair, climbing, `e:aim` or `e:reach` always gets the full pose, so that hits do not depend on the camera.
+
+Poses are shared only while nothing but the recording moves the character: no action, no layer, no hit, level ground.
+
+`detail = 2` in `characters/<name>.toml` keeps every step twice as far away.
 
 ## Why does it do that?
 
