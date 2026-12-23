@@ -94,8 +94,7 @@ struct Instance {
     float4 origin; // Figuren: Standort und Größe
     uint rt_first; // erstes Dreieck des benutzten Raytracing-Netzes
     float lod_error; // Figuren: erlaubter Fehler für alle Cluster gemeinsam, passend zu den verformten Ecken
-    float wet; // Figuren: so nass sind sie
-    uint pad;
+    float2 wet; // siehe material_wet.slang: ganzer Teil Wasser * 255, Bruchteil Regen; Höhe in der Welt
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;

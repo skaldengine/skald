@@ -67,6 +67,7 @@ GOut shade(VOut v) {
         foliage_far(w, v);
     else
         object(w, v);
+    if (w.i->wet.x >= 1) wet_body(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
     weathered(w, v);

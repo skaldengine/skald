@@ -1,0 +1,9 @@
+# Only the resting pose. Everything on walls, ropes and in the water comes with the engine (tr_…), see
+# docs/en/traversal.md. A clip of the same name in this file would replace it.
+[stand]
+loop = true
+key = [
+  { t = 0, hips = [0.012, -0.022, 0], hips_rot = [-6, 0, 1], spine = [3, -2, 0], chest = [3, -1, 0], hand_l = [-0.27, -0.5, -0.1], hand_r = [0.29, -0.499, -0.06], elbow_l = 12, elbow_r = 12, blade = [0.141, -0.643, -0.753], grip = [0.35, 1], foot_l = [-0.13, 0, -0.06, 14], foot_r = [0.13, 0, 0.07, -18], knees = [6, 8] },
+  { t = 2.1, hips = [0.010, -0.026, 0], chest = [3, 1, 0], hand_l = [-0.275, -0.492, -0.105], hand_r = [0.295, -0.492, -0.065] },
+  { t = 4.2, hips = [0.012, -0.022, 0], chest = [3, -1, 0], hand_l = [-0.27, -0.5, -0.1], hand_r = [0.29, -0.499, -0.06] },
+]

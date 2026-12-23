@@ -6,6 +6,7 @@ use super::{
     env::EnvU,
     error::{bad, err},
     weather::{SkyU, WeatherU},
+    traverse,
 };
 use crate::{
     scene::{EntityDesc, PrefabDesc},
@@ -111,6 +112,7 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
         t.set("flow", V3(Vec3::new(p.x, 0.0, p.z)))?;
         Ok(Some(t))
     });
+    m.add_method("ledge", |lua, _, a: (V3, V3, Option<Table>)| traverse::ledge(lua, a));
     m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
         with(lua, |w| w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]))
     });

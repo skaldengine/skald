@@ -18,13 +18,13 @@ pub struct Instance {
     pub skinned: Option<u32>,
     pub flags: u32,
     pub snow: f32,
-    /// So nass ist eine Figur, 0 bis 1. Alles andere wird nass, wo es regnet
-    pub wet: f32,
     pub glow: f32,
     pub variation: f32,
     pub tint: [f32; 4],
     pub lod_bias: f32,
     pub dissolve: f32,
+    /// Nässe einer Figur: ganzer Teil aus dem Wasser * 255, Bruchteil vom Regen; dazu die Höhe des Wassersaums
+    pub wet: [f32; 2],
     /// Im Raytracing sichtbar? Kleinkram kostet dort mehr, als man sieht.
     pub rt: bool,
     /// Figuren: Standort und Größe, für Sichtbarkeit und Detailgrad (die Ecken liegen schon in Weltkoordinaten)
@@ -44,12 +44,12 @@ impl Instance {
             skinned: None,
             flags: 0,
             snow: 0.0,
-            wet: 0.0,
             glow: 1.0,
             variation: 0.5,
             tint: [1.0, 1.0, 1.0, 0.0],
             lod_bias: 1.0,
             dissolve: 0.0,
+            wet: [0.0; 2],
             rt: true,
             origin: None,
             body: vec![],

@@ -109,8 +109,9 @@ impl SceneDesc {
                     || e.character.is_some()
                     || e.collider.is_some()
                     || e.light.is_some()
-                    || e.fire.is_some(),
-                "{at}: [[entity]] '{}' needs model, character, light, fire or collider",
+                    || e.fire.is_some()
+                    || e.ladder.is_some(),
+                "{at}: [[entity]] '{}' needs model, character, light, fire, collider or ladder",
                 e.name
             );
             if !e.has_own_name() {

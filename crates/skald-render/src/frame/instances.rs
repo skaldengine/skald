@@ -33,7 +33,6 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             rt_first: skin.map_or(0, |s| if s.near { 0 } else { m.info.rt_far }),
             lod_error: skin.map_or(0.0, |s| s.error),
             wet: i.wet,
-            pad: 0,
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };
                 [p.x, p.y, p.z, o.1]

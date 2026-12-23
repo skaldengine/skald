@@ -58,3 +58,18 @@ name = "einstellungen_title"
 scene = "einstellungen"
 at = 3
 ui = true
+
+[[picture]]
+name = "klettern"
+scene = "klettern"
+at = 1
+cam = [-9.5, 4.2, 25]
+target = [1.5, 3.2, 0]
+fov = 50
+[[picture]]
+name = "klettern_wasser"
+scene = "klettern"
+at = 1
+cam = [20, 2.4, 27]
+target = [9.5, 2.0, 4]
+fov = 54

@@ -20,6 +20,7 @@ mod settings;
 mod sound;
 mod store;
 mod time;
+mod traverse;
 mod ui;
 mod vm;
 mod weather;

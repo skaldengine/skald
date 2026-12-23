@@ -174,6 +174,12 @@ impl Animator {
     }
 }
 impl Treads {
+    /// Ohne Boden: Fuß `k` ist auf der Höhe `y`, von dort aus tritt er wieder auf
+    pub fn lift(&mut self, k: usize, y: f32) {
+        self.level[k] = y;
+        (self.now[k], self.next[k]) = Default::default();
+        self.body = y;
+    }
     /// An einen anderen Ort der Welt. Was unter den Füßen liegt, wird dort neu ertastet.
     pub fn shift(&mut self, by: Vec3) {
         for t in self.now.iter_mut().chain(&mut self.next) {

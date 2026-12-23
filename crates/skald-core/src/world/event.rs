@@ -32,6 +32,13 @@ pub enum Event {
     Setting {
         key: String,
     },
+    /// Klettern, springen, schwimmen: was beginnt oder geschah, dazu Höhe und Tempo
+    Traverse {
+        entity: u32,
+        what: &'static str,
+        value: f32,
+        speed: f32,
+    },
     /// Eine Zone ist jetzt da oder geht gerade
     Zone {
         name: String,

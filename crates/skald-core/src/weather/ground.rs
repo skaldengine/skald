@@ -53,11 +53,10 @@ impl Weather {
             let e = &w.entities[k];
             let Some(c) = e.char.as_ref().filter(|_| (self.tick + e.id) % 10 == 0) else { continue };
             let tall = c.desc.height * e.scale.x;
-            let deep = (w.surface(e.pos.x, e.pos.z) - e.pos.y) / tall.max(0.1);
             let rain = if free(w, e.pos + Vec3::Y * (tall + 0.15)) { falls * 0.22 + self.now.snow * 0.02 } else { 0.0 };
             let dry = if rain == 0.0 { (0.2 + 0.03 * self.wind.length()) / 45.0 } else { 0.0 };
             let e = &mut w.entities[k];
-            e.wet = (e.wet + (rain - dry) * dt * d.pace * 10.0).clamp(deep.clamp(0.0, 0.9), 1.0);
+            e.wet = (e.wet + (rain - dry) * dt * d.pace * 10.0).clamp(0.0, 1.0);
         }
     }
 }
