@@ -2,10 +2,11 @@
 //! dessen Beispielszenen und Testspieler enthält.
 use crate::tools;
 use anyhow::{Context, Result, ensure};
+use skald_core::files::Workspace;
 use skald_packages::Package;
 use std::path::Path;
 
-pub fn run(root: &Path, name: &str) -> Result<()> {
+pub fn run(root: &Workspace, name: &str) -> Result<()> {
     let from = root.join("packages").join(name);
     ensure!(from.join("package.toml").exists(), "There is no packages/{name}/package.toml");
     let p = Package::read(&from)?;

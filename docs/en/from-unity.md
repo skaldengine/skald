@@ -4,7 +4,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 
 ## The three big differences
 
-1. **Everything is a text file.** There is no scene in a binary form, no `.meta`, no Library folder that has to be right. A game is `games/<name>/`, and every change of a file is in the running game about a tenth of a second later, also in the middle of a jump.
+1. **Everything is a text file.** There is no scene in a binary form, no `.meta`, no Library folder that has to be right. A game is a folder with a `game.toml`, and every change of a file is in the running game about a tenth of a second later, also in the middle of a jump.
 2. **There is no C# and no compile step.** Rules are [Luau](scripting.md), a typed relative of Lua with vectors built in. A list begins at 1, `~=` means "not equal", and a table is both `List` and `Dictionary`.
 3. **You can ask the engine.** `skald describe` says in words what stands where, `skald inspect` names what floats or flickers, `skald test` lets bots play the game to its end without a graphics card. There is an [editor](editor.md), but nothing needs it.
 
@@ -12,7 +12,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 
 | Unity | Skald |
 |---|---|
-| Project | `games/<name>/`, begun with [`skald new --kind`](kinds-of-games.md) |
+| Project | A folder with a `game.toml`, begun with [`skald new --kind`](kinds-of-games.md) |
 | Scene | `scenes/<name>.toml` and its script `scripts/<name>.luau` |
 | GameObject | `[[entity]]` in a scene, `world:spawn{ … }` in a script |
 | Empty with children | A [prefab](scene-format.md#prefab-a-group-of-things-as-one), or `e:attach(other)`. There is no tree of things in a scene |

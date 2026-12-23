@@ -4,7 +4,8 @@ Start here. One command makes a small game of the kind you want. It is finished 
 
 ```sh
 skald new mygame --kind platformer
-skald --game mygame play
+cd mygame
+skald play
 ```
 
 | `--kind` | What you get | Built from |

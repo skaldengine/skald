@@ -31,7 +31,7 @@ pub fn run() -> Result<()> {
         console();
         return report(doctor::Opts { report: true, pictures: 10, ..Default::default() });
     }
-    let root = boot::root()?;
+    let root = boot::open_finished()?;
     let game = boot::finished().map(|m| m.game.clone()).unwrap_or_default();
     if l.server {
         console();
@@ -58,7 +58,7 @@ pub fn run() -> Result<()> {
 }
 /// Was `skald doctor` für dieses Spiel tut
 fn report(o: doctor::Opts) -> Result<()> {
-    let root = boot::root()?;
+    let root = boot::open_finished()?;
     let game = boot::finished().map(|m| m.game.clone()).unwrap_or_default();
     doctor::run(&root, &game, false, &o)
 }

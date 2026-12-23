@@ -1,10 +1,15 @@
 //! Ein Server und seine Mitspieler in einem Programm, verbunden über eine gerechnete schlechte Leitung. Läuft schneller
 //! als die Uhr und jedes Mal gleich: für `skald net sim`, für Testspieler und für Prüfungen.
+mod report;
+mod table;
+
+pub use table::Turn;
+
 use super::{HostOpts, JoinOpts, Net, Role};
 use crate::{assets::Assets, input::Input, script::Game};
 use anyhow::{Context, Result, bail};
 use glam::Vec3;
-use serde_json::{Value, json};
+use serde_json::Value;
 use skald_net::{
     door::Phase,
     line::{Air, Quality, SEC, Time},
@@ -48,6 +53,7 @@ pub struct Party {
 }
 /// Bilder je Sekunde der Mitspieler, reihum
 const RATES: [u64; 4] = [60, 75, 144, 40];
+const HD: [u32; 2] = [1920, 1080];
 const SERVER: &str = "10.0.0.1:7461";
 
 fn quiet(dt: f32) -> Input {
@@ -99,8 +105,12 @@ impl Party {
         game.set_bot(a, o.bot.as_deref())?;
         let (frame, next) = (SEC / RATES[k % RATES.len()], self.now + k as Time * 3000);
         self.guests.push(Member { game, at, frame, next, off: (0.0, 0, 0.0), word: None });
+        let most = self.now + 20 * SEC;
         while !self.sits(k)? {
             self.step(a)?;
+            if self.now > most {
+                bail!("player {} was not let in within 20 s. Does the script of the scene use skald/net?", k + 1);
+            }
         }
         Ok(())
     }
@@ -120,7 +130,9 @@ impl Party {
     }
     /// Sechzigstel Sekunde weiter. Ein Fehler nennt, bei wem er auftrat
     pub fn step(&mut self, a: &Assets) -> Result<()> {
-        let end = self.now + SEC / 60;
+        self.until(a, self.now + SEC / 60)
+    }
+    fn until(&mut self, a: &Assets, end: Time) -> Result<()> {
         loop {
             let first = self.guests.iter().map(|g| g.next).chain([self.host.next]).min().unwrap_or(end);
             if first >= end {
@@ -131,13 +143,14 @@ impl Party {
             self.air.advance(first);
             if self.host.next == first {
                 let t = Instant::now();
-                self.host.tick(a, first).context("server")?;
+                self.host.tick(a, first, quiet(self.host.frame as f32 / SEC as f32), HD, false).context("server")?;
                 let s = t.elapsed().as_secs_f64();
                 self.work = (self.work.0.max(s), self.work.1 + s, self.work.2 + 1);
                 self.remember()?;
             }
             for (k, g) in self.guests.iter_mut().enumerate().filter(|g| g.1.next == first) {
-                g.tick(a, first).with_context(|| format!("player {}", k + 1))?;
+                let i = quiet(g.frame as f32 / SEC as f32);
+                g.tick(a, first, i, HD, false).with_context(|| format!("player {}", k + 1))?;
                 g.compare(&self.trace)?;
             }
         }
@@ -175,87 +188,17 @@ impl Party {
             _ => Some(format!("player {} is no longer connected", k + 1)),
         })
     }
-    /// Zahlen für Menschen und Agenten
-    pub fn report(&mut self) -> Value {
-        let secs = (self.now - SEC) as f64 / SEC as f64;
-        let round = |v: f64| (v * 1000.0).round() / 1000.0;
-        let mut players = vec![];
-        for (k, g) in self.guests.iter().enumerate() {
-            let Some(n) = &g.game.net else { continue };
-            let s: BTreeMap<_, _> = n.borrow_mut().stats().into_iter().collect();
-            let get = |k: &str| s.get(k).copied().unwrap_or(0.0);
-            if let Role::Roll(r) = &n.borrow().role {
-                players.push(json!({
-                    "player": k + 1,
-                    "frames_per_second": SEC / g.frame,
-                    "ping_ms": get("ping").round(),
-                    "received_kb_per_s": round(get("got_kb") / secs),
-                    "sent_kb_per_s": round(get("sent_kb") / secs),
-                    "steps": get("steps"),
-                    "steps_computed_again": get("computed_again"),
-                    "desyncs": get("desyncs"),
-                    "last_desync": r.fault,
-                    "bot": g.word,
-                }));
-                continue;
-            }
-            players.push(json!({
-                "player": k + 1,
-                "frames_per_second": SEC / g.frame,
-                "ping_ms": get("ping").round(),
-                "shown_delay_ms": get("delay").round(),
-                "received_kb_per_s": round(get("got_kb") / secs),
-                "sent_kb_per_s": round(get("sent_kb") / secs),
-                "corrections": get("corrections"),
-                "corrected_m": round(get("corrected_m")),
-                "bot": g.word,
-                "others_off_m": { "mean": round(g.off.0 / g.off.1.max(1) as f64), "worst": round(g.off.2 as f64) },
-            }));
-        }
-        let mut kinds: BTreeMap<String, [u64; 2]> = BTreeMap::new();
-        if let Some(n) = &self.host.game.net {
-            let mut n = n.borrow_mut();
-            let mut names: Vec<_> = n.rules.plans.iter().map(|p| p.name.clone()).collect();
-            names.push("overhead".into());
-            for v in n.role.serve().iter().flat_map(|s| &s.seats).filter_map(|s| s.view.as_ref()) {
-                for (t, name) in v.tally.iter().zip(&names) {
-                    let k = kinds.entry(name.clone()).or_default();
-                    (k[0], k[1]) = (k[0] + t.bits, k[1] + t.updates);
-                }
-            }
-        }
-        let per = 1.0 / secs / self.guests.len().max(1) as f64;
-        let kinds: BTreeMap<_, _> = kinds
-            .into_iter()
-            .filter(|k| k.1[0] > 0)
-            .map(|(n, [bits, updates])| {
-                let each = json!({
-                    "bytes_per_s": (bits as f64 / 8.0 * per).round(),
-                    "updates_per_s": (updates as f64 * per).round(),
-                });
-                (n, each)
-            })
-            .collect();
-        let (sent, lost) = self.air.count();
-        json!({
-            "seconds": round(secs),
-            "players": players,
-            "state_per_player": kinds,
-            "packets": { "sent": sent, "lost": lost },
-            "server_step_ms": {
-                "mean": round(self.work.1 / self.work.2.max(1) as f64 * 1000.0),
-                "slowest": round(self.work.0 * 1000.0),
-            },
-        })
-    }
 }
 impl Member {
-    fn tick(&mut self, a: &Assets, now: Time) -> Result<()> {
+    /// `heard`: Seine Klänge holt jemand ab
+    fn tick(&mut self, a: &Assets, now: Time, keys: Input, out: [u32; 2], heard: bool) -> Result<()> {
         net(&self.game)?.borrow_mut().set_time(now);
         self.next = now + self.frame;
-        self.game.tick(a, quiet(self.frame as f32 / SEC as f32), [1920, 1080])?;
+        self.game.tick(a, keys, out)?;
         let mut w = self.game.world.borrow_mut();
-        w.audio.clear();
+        if !heard {
+            w.audio.clear();
+        }
         if self.word.is_none() {
             self.word = w.store.get("_test").cloned();
         }

@@ -180,7 +180,10 @@ impl Renderer {
     /// Neue Szene mit einem Schnitt
     pub fn restart(&mut self) {
         self.origin = Vec3::ZERO;
-        self.each_pane(|r| r.trail_fresh = true);
+        self.each_pane(|r| {
+            r.trail_fresh = true;
+            r.passes.indirect.forget();
+        });
     }
 
     /// Zwischenbilder an Ausgabe, Renderauflösung und Wasser anpassen.

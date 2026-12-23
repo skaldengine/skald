@@ -10,6 +10,7 @@ mod cutscene;
 mod entity;
 mod file;
 mod height;
+mod indoor;
 mod lamp;
 mod light;
 mod load;
@@ -17,6 +18,7 @@ mod mist;
 mod mood;
 mod nav;
 mod origin;
+mod physics;
 mod place;
 mod prefab;
 mod random;
@@ -34,6 +36,7 @@ pub use curve::{Curve, Named};
 pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
 pub use entity::{ColliderDesc, EntityDesc, MUD, Scale, quat_deg};
 pub use height::Height;
+pub use indoor::IndoorDesc;
 pub use lamp::{Kind, LightDesc, Unit, bits, channels};
 pub use light::FireDesc;
 pub use load::HEAD;
@@ -41,6 +44,7 @@ pub use mist::{MistDesc, MistShape};
 pub use mood::MoodDesc;
 pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc, SpotDesc};
 pub use origin::{Origin, ThingKind};
+pub use physics::{ChainDesc, ClothDesc, JointDesc, PhysicsDesc, PinDesc, VehicleDesc, VolumeDesc};
 pub use place::{COLUMNS, Column, PlaceDesc, Row};
 pub use prefab::PrefabDesc;
 pub use random::Rng;
@@ -70,10 +74,19 @@ pub struct SceneDesc {
     pub fire: Option<FireDesc>,
     pub water: Vec<WaterDesc>,
     pub mist: Vec<MistDesc>,
+    /// Innenräume, in die kein Himmelslicht dringt
+    pub indoor: Vec<IndoorDesc>,
     /// Bereiche mit eigener Stimmung
     pub mood: Vec<MoodDesc>,
     /// Teile einer großen Welt, die mit der Kamera kommen und gehen
     pub zone: Vec<ZoneDesc>,
+    /// Regeln für lose Körper, Gelenke, Seile und Räume mit eigener Schwerkraft
+    pub physics: PhysicsDesc,
+    pub joint: Vec<JointDesc>,
+    pub rope: Vec<ChainDesc>,
+    pub cloth: Vec<ClothDesc>,
+    pub vehicle: Vec<VehicleDesc>,
+    pub volume: Vec<VolumeDesc>,
     /// Netz für Wege von Figuren
     pub nav: Option<NavDesc>,
     pub sound: SceneSound,
@@ -96,8 +109,8 @@ pub struct SceneDesc {
 #[derive(Clone, Debug)]
 struct Lift {
     at: Vec2,
-    /// Nummern in `entity`, `place`, `light`, `mist`, `water`
-    of: [Vec<usize>; 5],
+    /// Nummern in `entity`, `place`, `light`, `mist`, `water`, `indoor`
+    of: [Vec<usize>; 6],
 }
 
 impl SceneDesc {
@@ -105,7 +118,9 @@ impl SceneDesc {
         let own = self.entity.iter().map(|e| &e.model).chain(self.place.iter().flat_map(|p| &p.models));
         let all = own.chain(self.scatter.iter().flat_map(|s| &s.models)).chain(self.zone.iter().map(|z| &z.stand_in));
         let kept: Vec<&String> = self.prefabs.values().flat_map(|p| p.models()).collect();
-        all.chain(kept).filter(|m| !m.is_empty())
+        let yard = self.rope.iter().map(|r| &r.model).chain(self.cloth.iter().map(|c| &c.model));
+        let wheels = self.vehicle.iter().flat_map(|v| &v.wheel).map(|w| &w.model);
+        all.chain(yard).chain(wheels).chain(kept).filter(|m| !m.is_empty())
     }
     /// Beschreibungen aller Dinge, auch der nur vorgemerkten: was ihnen gemeinsam ist, nicht wo sie stehen
     pub fn descs(&self) -> impl Iterator<Item = &EntityDesc> {
@@ -114,8 +129,12 @@ impl SceneDesc {
     }
     /// Modelle, deren Dreiecke selbst fest sind
     pub fn walls(&self) -> impl Iterator<Item = &String> {
-        let mesh = |e: &EntityDesc| e.collider.as_ref().is_some_and(|c| c.shape == "mesh");
-        let kept: Vec<&String> = self.prefabs.values().flat_map(|p| p.walls()).collect();
+        self.solids("mesh")
+    }
+    /// Modelle, deren Form selbst der Festkörper `shape` ist
+    pub fn solids(&self, shape: &'static str) -> impl Iterator<Item = &String> {
+        let mesh = move |e: &EntityDesc| e.collider.as_ref().is_some_and(|c| c.shape == shape);
+        let kept: Vec<&String> = self.prefabs.values().flat_map(|p| p.solids(shape)).collect();
         let rows = self.place.iter().filter(move |p| mesh(&p.base)).flat_map(|p| &p.models);
         self.entity.iter().filter(move |e| mesh(e)).map(|e| &e.model).chain(rows).chain(kept)
     }

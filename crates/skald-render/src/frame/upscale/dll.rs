@@ -17,10 +17,10 @@ pub struct Libraries {
     pub(super) dlss: Result<DlssLib, String>,
 }
 impl Libraries {
-    /// Vor [`skald_gpu::Gpu::new`] aufrufen: Die Bibliotheken wollen beim Anlegen des Geräts mitreden
-    pub fn find(root: &Path) -> Self {
+    /// `home`: Ordner der Engine. Vor [`skald_gpu::Gpu::new`] aufrufen: Die Bibliotheken wollen beim Anlegen des Geräts mitreden
+    pub fn find(home: &Path) -> Self {
         let exe = std::env::current_exe().ok().and_then(|p| p.parent().map(Into::into));
-        let dirs: Vec<PathBuf> = exe.into_iter().chain([root.join("tools/upscalers")]).collect();
+        let dirs: Vec<PathBuf> = exe.into_iter().chain([home.join("tools/upscalers")]).collect();
         let why = |e: anyhow::Error| format!("{e:#}");
         Self { xess: XessLib::load(&dirs).map_err(why), dlss: DlssLib::load(&dirs).map_err(why) }
     }

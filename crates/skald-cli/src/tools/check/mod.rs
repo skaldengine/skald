@@ -9,15 +9,16 @@ mod story;
 pub use length::long_files;
 
 use anyhow::Result;
+use skald_core::files::Workspace;
 use skald_core::{assets::Assets, files, script::compile};
 use sounds::Sounds;
-use std::{collections::BTreeSet, path::Path};
+use std::collections::BTreeSet;
 
 /// Sortiert und ohne Wiederholungen
 type Errors = BTreeSet<String>;
 
 /// Rückgabe: Fehlerliste
-pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
+pub fn check(root: &Workspace, game: &str) -> Result<Vec<String>> {
     let mut a = Assets::open(root, game)?;
     let mut err = Errors::new();
     let lua: Vec<_> = files::walk(&a.game).into_iter().filter(|p| p.extension().is_some_and(|x| x == "luau")).collect();

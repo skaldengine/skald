@@ -26,7 +26,9 @@ pub struct Pipe(usize);
 pub struct ShaderPaths {
     /// Ordner der Quelltexte
     pub src: PathBuf,
-    /// Ordner der übersetzten Shader
+    /// Übersetzte Shader, die mit der Engine kommen. Wird nur gelesen
+    pub ready: PathBuf,
+    /// Ordner der hier übersetzten Shader
     pub spirv: PathBuf,
     /// Hier merkt sich der Treiber fertige Pipelines
     pub driver: PathBuf,
@@ -90,7 +92,7 @@ impl Pipelines {
         let mut hashes = HashMap::new();
         for d in &self.descs {
             if !hashes.contains_key(d.file) {
-                hashes.insert(d.file, self.source_hash(d.file)?);
+                hashes.insert(d.file, self.paths.source_hash(d.file)?);
             }
         }
         let todo: Vec<(usize, u64)> = self

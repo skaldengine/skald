@@ -28,7 +28,7 @@ impl Place {
         std::fs::read_to_string(self.game().join(f)).unwrap()
     }
     pub fn assets(&self) -> Assets {
-        Assets::open(&self.0, "t").unwrap()
+        Assets::open(&skald_core::files::Workspace::flat(&self.0), "t").unwrap()
     }
 }
 /// Jedes Ding der geladenen Szene als Text, sortiert: gleich, wenn dieselbe Welt entsteht

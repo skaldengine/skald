@@ -3,7 +3,7 @@
 A package is a folder with things several games can use: parts, scripts, models, materials, prefabs, whole scenes. A game names it in one line, and everything in it is there.
 
 ```toml
-# games/mygame/game.toml
+# game.toml of the game
 [packages]
 lanterns = "1.2"
 ```
@@ -17,7 +17,7 @@ pos = [4, 0, -2]
 
 ## Where packages are
 
-First `games/<game>/packages/<name>/`, then `packages/<name>/` of the project, which all games share. Copying a folder is installing it. There is no server and nothing is downloaded.
+First in the folder `packages/<name>/` of the game. In a [workspace](cli.md#which-game), a folder with several games, then in `packages/<name>/` beside `games/`, which all of them share. Copying a folder is installing it. There is no server and nothing is downloaded.
 
 ## The folder
 
@@ -66,9 +66,9 @@ Scripts, prefabs and scenes carry the name of the package in front. Inside a pac
 
 | | |
 |---|---|
-| `skald package list` | Packages of the project and who uses them |
+| `skald package list` | The packages there are and who uses them |
 | `skald package new <name>` | A small package that works, to begin from |
-| `skald --game mygame package add <name>` | Write it into `game.toml` |
+| `skald package add <name>` | Write it into `game.toml` |
 | `skald package check <name>` | Check it alone, with its example scenes |
 
 `skald check` also checks every package a game uses: version, needs, clashes, unknown keys, scripts that do not compile. `skald build` packs only what the game uses.

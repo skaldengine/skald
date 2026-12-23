@@ -1,6 +1,6 @@
 //! Was sich einstellen lässt: die Listen in `options/`, dazu `settings.toml` im Spielordner mit eigenen Optionen.
 use super::{Pick, Val};
-use crate::{Folder, files, input::Actions, words::Words};
+use crate::{Folder, input::Actions, words::Words};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -172,9 +172,9 @@ impl Catalog {
         if !a.info.languages.is_empty() {
             c.languages = a.info.languages.clone();
         }
-        let f = a.game.join("settings.toml");
-        if files::exists(&f) {
-            c.add(&files::read_to_string(&f)?).with_context(|| format!("error in {}", f.display()))?;
+        if a.has("settings.toml") {
+            let at = || format!("error in {}", a.game.join("settings.toml").display());
+            c.add(&a.text("settings.toml")?).with_context(at)?;
         }
         Ok(c)
     }

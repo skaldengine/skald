@@ -3,23 +3,29 @@
 One program does everything:
 
 ```sh
-skald [--game NAME] [--validate] COMMAND
+skald [--game GAME] [--validate] COMMAND
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--game NAME` | see right | Folder under `games/`. May stand before or after the command. Without it: the game in whose folder you are, else the only one there is, else `winterwacht` |
+| `--game GAME` | see below | The game: its folder, or its name. May stand before or after the command. |
 | `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer. Must stand before the command. |
 
+## Which game
 
+A game is a folder with a `game.toml`, anywhere on the disk. Inside this folder, and in every folder below it, no command needs `--game`. Everything Skald makes for the game stays in its folder, in `cache/` and `dist/`. Both can be deleted at any time, except that `cache/saves` holds the saved games of the dev mode.
 
-From source, replace `skald` with `cargo run --release -p skald-cli --`, or call `target/release/skald` directly after building.
+From outside, `--game` takes the path: `skald --game path/to/mygame check`. If the current folder holds exactly one game, it is used without being named. With several games Skald asks which one and lists them.
+
+**Several games that share something.** Put an empty file `skald.toml` into a folder and the games into `games/` or `examples/` below it. This folder is then a workspace: its games have one `cache/` together, and models, textures, sounds and motions in `cache/art/` belong to all of them. `skald new` creates new games in its `games/`, and `--game` takes a name from every folder below it.
+
+**The engine.** Skald finds its own files (`shaders/`, `assets/`, `tools/` and so on) beside the program or in a folder above it, and never writes there. The environment variable `SKALD_HOME` names another folder.
 
 ## Commands that work on their own
 
 ### `skald new NAME`
 
-Creates `games/NAME`: a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `platformer`, `topdown`, `strategy`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `platformer`, `topdown`, `strategy`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ### `skald import FILE`
 
@@ -165,7 +171,7 @@ Renders a film without a window. The engine calculates every step of 1/60 s from
 | `-o`, `--out` | `cache/film.mp4` | `.mp4` and `.mkv` need `ffmpeg` on the `PATH`. Any other name is a folder for numbered PNG pictures. |
 
 ```sh
-skald --game weltenflug film --from 10 --to 20 -o cache/flight.mp4
+skald film --from 10 --to 20 -o cache/flight.mp4
 ```
 
 ### `skald listen [file]`
@@ -260,7 +266,7 @@ The finished executable starts in full screen. It knows only these arguments and
 
 ### `skald package list|new|add|check`
 
-[Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot. `skald --game mygame package add NAME` writes the present version into `game.toml`. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them.
+[Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot, in the game, or in a [workspace](#which-game) for all its games. `skald package add NAME` writes the present version into `game.toml`. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them.
 
 ### `skald text export|import|check|ids`
 
@@ -290,7 +296,11 @@ Prints this documentation, which is part of the program. `skald docs topics` lis
 
 ### `skald recipe [name]`
 
-Running examples of the engine's features from the game `labor`: what is special in their files, picture and cost. Without a name it lists them. `--measure` takes the pictures and times on this computer. See [`skald recipe`](seeing.md#skald-recipe).
+Examples of the engine's features: what is special in their files, and where the whole files are. Without a name it lists them. This works everywhere, no game is needed. In the repository of Skald the examples also run, and `--measure` takes their pictures and times on this computer. See [`skald recipe`](seeing.md#skald-recipe).
+
+### `skald example`
+
+Lists the [demo games](demos.md), how large they are and where to get them. They are not part of the engine.
 
 ### `skald mcp`
 
@@ -319,7 +329,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
 | `--fov` | Field of view, 32 with `--at` |
-| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](motion.md#moves), the wanted path (yellow) and the path of the recording (magenta), 9 movement since the last frame (colour = direction, full strength at 16 pixels), 10 what is left when the last frame is moved along: black where the movement is right |
+| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](motion.md#moves), the wanted path (yellow) and the path of the recording (magenta), 9 movement since the last frame (colour = direction, full strength at 16 pixels), 10 what is left when the last frame is moved along: black where the movement is right, 11 cells of the light cache with the light they remember (dark red: none yet), 12 how often each cell was measured (blue: new, yellow: settled), 13 the light field, which lights fog, water and particles |
 
 ### Seeing
 

@@ -1,6 +1,11 @@
 //! Vorschau in voller Grafik: Das Studio zeigt ein Modell, ein Material oder ein Prefab, die Maus dreht es.
 //! Gezeichnet wird mit derselben Engine wie das Spiel, neben ihm und nur, solange es jemand ansieht.
-use crate::{asset::Asset, editor::Cx, paint::PREVIEW, theme};
+use crate::{
+    asset::{Asset, AssetKind},
+    editor::Cx,
+    paint::PREVIEW,
+    theme,
+};
 use egui::{Color32, ColorImage, Id, Rect, Sense, TextureHandle, TextureId, TextureOptions, Ui, Vec2, pos2, vec2};
 use std::sync::Arc;
 
@@ -8,12 +13,20 @@ use std::sync::Arc;
 #[derive(Clone, PartialEq, Debug)]
 pub struct Want {
     pub asset: Asset,
+    /// Nur für Figuren: Haltung aus einer Animation
+    pub pose: Option<Pose>,
     /// Grad, und Abstand im Verhältnis zum üblichen
     pub yaw: f32,
     pub pitch: f32,
     pub zoom: f32,
     /// Kante in Pixeln, das Bild ist quadratisch
     pub size: u32,
+}
+/// Augenblick einer Animation
+#[derive(Clone, PartialEq, Debug)]
+pub struct Pose {
+    pub clip: String,
+    pub t: f32,
 }
 /// Es gibt nur ein Studio: Wer zuletzt fragt, bekommt es
 #[derive(Default)]
@@ -41,10 +54,15 @@ struct Turn {
 
 /// Vorschau in ein Rechteck zeichnen. Ziehen dreht, das Rad geht näher heran, ein Doppelklick stellt zurück
 pub fn ui(ui: &mut Ui, cx: &mut Cx, asset: &Asset, rect: Rect) {
+    posed(ui, cx, asset, None, rect);
+}
+pub fn posed(ui: &mut Ui, cx: &mut Cx, asset: &Asset, pose: Option<Pose>, rect: Rect) {
     let rect = Rect::from_center_size(rect.center(), Vec2::splat(rect.width().min(rect.height())));
     let id = ui.scope_id().with(("preview", &asset.name));
     let r = ui.interact(rect, id, Sense::click_and_drag());
-    let usual = Turn { yaw: -32.0, pitch: 18.0, zoom: 1.0 };
+    // Figuren blicken nach −z, man will ihr Gesicht sehen
+    let yaw = if asset.kind == AssetKind::Character { 148.0 } else { -32.0 };
+    let usual = Turn { yaw, pitch: 18.0, zoom: 1.0 };
     let mut t = ui.data(|d| d.get_temp(id)).unwrap_or(usual);
     let d = r.drag_delta();
     t.yaw -= d.x * 0.5;
@@ -58,7 +76,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, asset: &Asset, rect: Rect) {
     }
     ui.data_mut(|m| m.insert_temp(id, t));
     let size = ((rect.width() * ui.pixels_per_point()) as u32).clamp(128, 1024) / 8 * 8;
-    cx.ed.preview.want = Some(Want { asset: asset.clone(), yaw: t.yaw, pitch: t.pitch, zoom: t.zoom, size });
+    cx.ed.preview.want = Some(Want { asset: asset.clone(), pose, yaw: t.yaw, pitch: t.pitch, zoom: t.zoom, size });
     ui.painter().rect_filled(rect, 6.0, theme::WELL);
     if let Some(tex) = texture(ui, &cx.ed.preview, asset) {
         let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));

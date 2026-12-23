@@ -12,7 +12,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 
 | Unreal | Skald |
 |---|---|
-| `.uproject`, template | `games/<name>/`, begun with [`skald new --kind`](kinds-of-games.md) |
+| `.uproject`, template | A folder with a `game.toml`, begun with [`skald new --kind`](kinds-of-games.md) |
 | Level | `scenes/<name>.toml` |
 | Level Blueprint | `scripts/<name>.luau` |
 | Actor | `[[entity]]`, `world:spawn{ … }` |

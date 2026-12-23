@@ -5,8 +5,8 @@ use clap::Subcommand;
 use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Value, json};
 use skald_core::assets::Assets;
+use skald_core::files::Workspace;
 use skald_edit::{Item, LONG, Project, ThingId, ThingKind};
-use std::path::Path;
 
 /// Kommandozeile und MCP lesen dieselbe Beschreibung.
 #[derive(Subcommand, Deserialize, Debug)]
@@ -111,16 +111,16 @@ pub struct Opts {
     cmd: Cmd,
 }
 
-pub fn run(root: &Path, game: &str, o: Opts) -> Result<Value> {
+pub fn run(root: &Workspace, game: &str, o: Opts) -> Result<Value> {
     act(root, game, o.scene, o.dry, o.cmd)
 }
 /// Aufruf über MCP: `{"do": "set", "thing": "lamp", …}`
-pub fn call(root: &Path, game: &str, mut args: Map<String, Value>) -> Result<Value> {
+pub fn call(root: &Workspace, game: &str, mut args: Map<String, Value>) -> Result<Value> {
     let scene = args.remove("scene").and_then(|s| s.as_str().map(String::from));
     let dry = args.remove("dry").is_some_and(|d| d == true);
     act(root, game, scene, dry, serde_json::from_value(args.into())?)
 }
-fn act(root: &Path, game: &str, scene: Option<String>, dry: bool, c: Cmd) -> Result<Value> {
+fn act(root: &Workspace, game: &str, scene: Option<String>, dry: bool, c: Cmd) -> Result<Value> {
     let a = Assets::open(root, game)?;
     let scene = scene.unwrap_or_else(|| a.info.start.clone());
     let mut p = Project::new(&a.game);

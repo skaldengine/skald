@@ -37,11 +37,15 @@ impl Shell {
     fn layout_file(&self) -> PathBuf {
         self.ed.root.join("cache/editor/layout.json")
     }
-    pub(super) fn load_layout(&self) -> Vec<Win> {
+    pub(super) fn load_layout(&mut self) -> Vec<Win> {
         let all: Vec<Stored> = if self.fixed { vec![] } else { files::read_json(&self.layout_file()) };
         let known = |s: &Stored| ids(&s.tree).iter().all(|i| panel::find(i).is_some());
         if !all.is_empty() && all.iter().all(known) {
             return all.into_iter().map(|s| Win::new(s.tree, s.place)).collect();
+        }
+        // Zum ersten Mal hier: mit der Startseite beginnen
+        if !self.fixed {
+            self.ed.show.push("start".into());
         }
         let place = Place { size: [1920, 1080], maximized: true, ..Default::default() };
         vec![Win::new(dock::standard("main"), place)]

@@ -1,22 +1,24 @@
 //! Die Kommandozeile von `skald`: welche Unterbefehle es gibt und wer sie ausführt.
 mod shot;
 pub mod values;
+mod win;
 
-use crate::{boot, client, dev, doctor, editor, film, import, link::Link, mcp, net, new, tools, upscale, window};
+use crate::{boot, client, dev, doctor, editor, film, import, mcp, net, new, place, tools, upscale};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
-use std::path::Path;
+use skald_core::files::Workspace;
+use win::{Win, open};
 
 #[derive(Parser)]
 #[command(
     name = "skald",
     version,
-    about = "Skald: a game engine for every kind of game, controlled entirely through text",
+    about = "Skald: a game engine for 3D and 2D games of every kind, controlled entirely through text",
     after_help = "Commands for the running dev mode (look, change, variants, set, query, eval, state, perf, press, \
                   step, strip, rewind, …): skald docs commands"
 )]
 struct Cli {
-    /// Game in games/<name>. Default: the one whose folder you are in, else the only one there is, else winterwacht
+    /// The game: its folder, or its name in a workspace. Default: the game you are in, else the only one here
     #[arg(long, global = true)]
     game: Option<String>,
     /// Turn on the Vulkan validation layer (slow, finds mistakes in the renderer)
@@ -28,7 +30,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Create a new game in games/<name>: small, playable, with a bot that plays it. See skald docs kinds-of-games
+    /// Create a new game in the folder <name>: small, playable, with a bot that plays it. See skald docs kinds-of-games
     #[command(after_help = format!("Kinds of games:\n{}", new::list()))]
     New {
         /// Name of the new game and its folder: a–z, digits, _ and -
@@ -114,6 +116,8 @@ enum Cmd {
         #[arg(long)]
         measure: bool,
     },
+    /// Whole games to look at, how large they are and where to get them
+    Example,
     /// Surfaces in stock, made from rules: brick, asphalt, rust, leather, … Write one into the game as a material
     #[command(subcommand)]
     Material(tools::material::Cmd),
@@ -124,42 +128,16 @@ enum Cmd {
     Net(net::Cmd),
     /// Keep a list of open games, for games whose net.toml names this computer as its directory
     Directory(net::DirectoryOpts),
+    /// Compile all shaders of the engine, no graphics card needed. For scripts/pack_engine.py
+    #[command(hide = true)]
+    Shaders {
+        /// Folder for the result
+        out: std::path::PathBuf,
+    },
     /// Tools for agents over the Model Context Protocol
     Mcp,
     #[command(external_subcommand)]
     Live(Vec<String>),
-}
-
-#[derive(clap::Args)]
-struct Win {
-    /// Scene, default is the start scene of the game
-    #[arg(long)]
-    scene: Option<String>,
-    /// Full screen instead of a window
-    #[arg(long)]
-    fullscreen: bool,
-    /// Size of the picture in pixels
-    /// [default: 1920x1080]
-    #[arg(long, value_parser = values::size)]
-    size: Option<[u32; 2]>,
-    /// Do not bind the frame rate to the screen
-    #[arg(long)]
-    no_vsync: bool,
-    /// No sound
-    #[arg(long)]
-    mute: bool,
-    /// Measure for this many seconds, print frame rate and frame times as JSON, then quit
-    #[arg(long, value_name = "SECONDS")]
-    bench: Option<f32>,
-    /// Let a bot from bots/ play
-    #[arg(long)]
-    bot: Option<String>,
-    /// One setting of the player, for example graphics.upscaler=fsr. May be repeated. The saved settings are then
-    /// neither read nor written
-    #[arg(long, value_name = "KEY=VALUE")]
-    set: Vec<String>,
-    #[command(flatten)]
-    link: Link,
 }
 
 pub fn run() -> Result<()> {
@@ -175,11 +153,44 @@ pub fn run() -> Result<()> {
     if let Cmd::Directory(o) = &c.cmd {
         return net::directory(o);
     }
-    let root = boot::root()?;
-    let game = c.game.unwrap_or_else(|| boot::game(&root));
-    let (game, validate) = (game.as_str(), c.validate);
+    let (home, at) = (boot::home()?, std::env::current_dir()?);
+    if let Cmd::New { name, kind } = &c.cmd {
+        return new::create(&at, name, kind);
+    }
+    let named = c.game.as_deref();
+    match &c.cmd {
+        Cmd::Recipe { topic, measure: false } => {
+            print!("{}", tools::recipe::recipe(&home, topic.as_deref())?);
+            return Ok(());
+        }
+        Cmd::Shaders { out } => {
+            let p = boot::shaders(&Workspace::shared(&home, &at));
+            let n = skald_gpu::ShaderPaths { ready: out.clone(), spirv: out.clone(), ..p }.compile_all()?;
+            println!("{n} shaders are in {}", out.display());
+            return Ok(());
+        }
+        Cmd::Example => {
+            print!("{}", tools::example(&home)?);
+            return Ok(());
+        }
+        Cmd::Recipe { topic, .. } => return tools::recipe::measure(&home, topic.as_deref()),
+        Cmd::Doctor(o) if !o.report && o.shoot.is_none() => {
+            return doctor::run(&place::Place::or_none(home, &at, named), "", c.validate, o);
+        }
+        _ => {}
+    }
+    let here = place::Place::find(home, &at, named)?;
+    let root = here.root.clone();
+    // Der laufende Dev-Modus weiß selbst, welches Spiel er zeigt
+    if let Cmd::Live(w) = &c.cmd {
+        return client::call(&root, w);
+    }
+    // Nur `add` braucht ein bestimmtes Spiel
+    if let Cmd::Package(p) = &c.cmd {
+        return tools::package::run(&here, p);
+    }
+    let (game, validate) = (here.game()?, c.validate);
     match c.cmd {
-        Cmd::New { name, kind } => new::create(&root, &name, &kind),
         Cmd::Import(o) => import::run(&root, game, &o),
         Cmd::Motions(o) => tools::motions::run(&root, game, &o),
         Cmd::Play(w) => open(&root, game, validate, w, false),
@@ -189,9 +200,18 @@ pub fn run() -> Result<()> {
             dev::headless(&root, game, win.scene.as_deref(), size, validate, &win.link)
         }
         Cmd::Edit(o) => editor::run(&root, game, validate, o),
-        Cmd::Shot(s) => shot::run(&root, game, validate, &s),
-        Cmd::Film(s) => film::run(&root, game, validate, &s),
-        Cmd::Upscale(o) => upscale::run(&root, game, validate, &o),
+        Cmd::Shot(mut s) => {
+            s.out = place::output(&root, s.out);
+            shot::run(&root, game, validate, &s)
+        }
+        Cmd::Film(mut s) => {
+            s.out = place::output(&root, s.out);
+            film::run(&root, game, validate, &s)
+        }
+        Cmd::Upscale(mut o) => {
+            o.out = place::output(&root, o.out);
+            upscale::run(&root, game, validate, &o)
+        }
         Cmd::Check => check(&root, game),
         Cmd::Test { bot, jobs } => test(&root, game, bot.as_deref(), jobs),
         Cmd::Playtest(o) => {
@@ -206,7 +226,10 @@ pub fn run() -> Result<()> {
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
             Ok(())
         }
-        Cmd::Listen(o) => tools::listen(&root, game, &o),
+        Cmd::Listen(mut o) => {
+            o.out = place::output(&root, o.out);
+            tools::listen(&root, game, &o)
+        }
         Cmd::Doctor(o) => doctor::run(&root, game, validate, &o),
         Cmd::Scene(o) => {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
@@ -218,44 +241,17 @@ pub fn run() -> Result<()> {
         }
         Cmd::Build(o) => tools::build(&root, game, o),
         Cmd::Text(t) => tools::text::run(&root, game, &t),
-        Cmd::Package(p) => tools::package::run(&root, game, &p),
         Cmd::Host(o) => net::host(&root, game, &o),
         Cmd::Net(c) => net::run(&root, game, c),
-        Cmd::Docs { .. } | Cmd::Pack(_) | Cmd::Directory(_) => Ok(()),
+        // Kamen oben schon dran
+        Cmd::New { .. } | Cmd::Live(_) | Cmd::Docs { .. } | Cmd::Pack(_) | Cmd::Directory(_) => Ok(()),
+        Cmd::Recipe { .. } | Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(&root, game, &o),
         Cmd::Lips { name } => tools::lips(&root, game, &name),
-        Cmd::Recipe { topic, measure: true } => tools::recipe::measure(&root, topic.as_deref()),
-        Cmd::Recipe { topic, .. } => {
-            print!("{}", tools::recipe::recipe(&root, topic.as_deref())?);
-            Ok(())
-        }
         Cmd::Mcp => mcp::serve(&root, game),
-        Cmd::Live(w) => client::call(&root, &w),
     }
 }
-/// Spiel im Fenster, `dev`: mit Nachladen und Befehlen
-fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()> {
-    window::run(window::Opts {
-        root: root.into(),
-        game: game.into(),
-        scene: w.scene.or_else(|| tools::bot_scene(root, game, w.bot.as_deref()?)),
-        validate,
-        mode: if w.fullscreen { Some("borderless") } else { w.size.map(|_| "window") },
-        size: w.size.unwrap_or([1920, 1080]),
-        vsync: !w.no_vsync,
-        // Ein Messlauf fasst den Spielstand nicht an
-        save: Some(window::save_path(root, game, dev)).filter(|_| w.bench.is_none()),
-        prefs: Some(window::prefs_path(root, game, dev)).filter(|_| w.bench.is_none() && w.set.is_empty()),
-        dev,
-        mute: w.mute,
-        bench: w.bench,
-        hitches: true,
-        bot: w.bot,
-        set: w.set,
-        link: w.link,
-    })
-}
-fn check(root: &Path, game: &str) -> Result<()> {
+fn check(root: &Workspace, game: &str) -> Result<()> {
     let e = tools::check(root, game)?;
     tools::long_files(root, game)?.iter().for_each(|h| println!("{h}"));
     e.iter().for_each(|e| println!("{e}"));
@@ -263,7 +259,7 @@ fn check(root: &Path, game: &str) -> Result<()> {
     println!("Everything is fine");
     Ok(())
 }
-fn test(root: &Path, game: &str, bot: Option<&str>, jobs: usize) -> Result<()> {
+fn test(root: &Workspace, game: &str, bot: Option<&str>, jobs: usize) -> Result<()> {
     let r = tools::test(root, game, bot, jobs)?;
     r.iter().for_each(|r| println!("{}", r.line()));
     let bad = r.iter().filter(|r| !r.ok).count();

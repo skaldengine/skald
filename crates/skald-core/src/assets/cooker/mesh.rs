@@ -1,5 +1,5 @@
 //! Modelle aufbereiten: aus dem Rohnetz werden Cluster und Dreiecke für Strahlen.
-use super::{Cooker, stamp};
+use super::{Cooker, shards::whole, stamp};
 use crate::files;
 use anyhow::{Context, Result, ensure};
 use skald_asset::{MESH_VERSION, Mesh, MeshInfo, RawMesh, room};
@@ -17,6 +17,9 @@ fn marked(dirs: &[&Path], key: &str) -> Vec<String> {
 
 impl Cooker {
     pub fn mesh(&self, name: &str) -> Result<Mesh> {
+        if whole(name).is_some() {
+            return self.shard(name);
+        }
         let (raw, out) = self.mesh_files(name);
         let Some(st) = stamp(&raw) else {
             ensure!(files::exists(&out), "Model '{name}' does not exist. Expected: {}", raw.display());
@@ -32,6 +35,11 @@ impl Cooker {
         if !cut.is_empty() {
             key += &format!("-{}", cut.join(","));
         }
+        // Stoff, der bisher starr war, bekommt einen Knochen
+        let soft = self.cloth(name);
+        if let Some(d) = &soft {
+            key += &format!("-{}-cloth", d.materials.join(","));
+        }
         if !fur.is_empty() {
             key += &format!("-fur3-{}", fur.join(","));
         }
@@ -41,7 +49,11 @@ impl Cooker {
         let t = Instant::now();
         std::fs::create_dir_all(out.parent().unwrap())?;
         let _room = room(std::fs::metadata(&raw)?.len() * 8);
-        let m = RawMesh::load(&raw)?.cook(&cut, &fur).with_context(|| format!("model '{name}'"))?;
+        let mut r = RawMesh::load(&raw)?;
+        if let Some(d) = &soft {
+            r.soften(d);
+        }
+        let m = r.cook(&cut, &fur).with_context(|| format!("model '{name}'"))?;
         m.save(&out)?;
         self.done(&out, &key)?;
         log::info!(
@@ -56,10 +68,14 @@ impl Cooker {
     }
     /// Kopfdaten eines Modells. Liegt es noch nicht aufbereitet vor, wird es das jetzt
     pub fn mesh_info(&self, name: &str) -> Result<MeshInfo> {
+        if whole(name).is_some() {
+            return self.shard_info(name);
+        }
         let (raw, out) = self.mesh_files(name);
         let old = stamp(&raw).is_some_and(|st| {
-            !std::fs::read_to_string(out.with_extension("key"))
-                .is_ok_and(|k| k.starts_with(&format!("{MESH_VERSION}-{st}")))
+            !std::fs::read_to_string(out.with_extension("key")).is_ok_and(|k| {
+                k.starts_with(&format!("{MESH_VERSION}-{st}")) && k.contains("-cloth") == self.cloth(name).is_some()
+            })
         });
         if old { Ok(self.mesh(name)?.info) } else { Mesh::info(&out).or_else(|_| Ok(self.mesh(name)?.info)) }
     }

@@ -1,17 +1,17 @@
-//! `skald recipe`: laufende Beispiele aus der Laborwelt, mit Bild und Kosten. Jede Szene dort zeigt ein Thema der
-//! Engine. Entsteht aus den Dateien selbst und ist deshalb nie veraltet.
+//! `skald recipe`: laufende Beispiele mit Bild und Kosten. Jede Szene zeigt ein Thema der Engine. Entsteht aus den
+//! Dateien selbst und ist deshalb nie veraltet. Im Repository gehören sie zu einem ganzen Spiel, eine installierte
+//! Engine hat nur ihre Texte.
 mod excerpt;
 mod measure;
 
 pub use measure::measure;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use excerpt::Excerpt;
 use serde::{Deserialize, Serialize};
+use skald_core::files::{MARK, Workspace};
 use std::path::{Path, PathBuf};
 
-/// Hier stehen die Beispiele
-const GAME: &str = "labor";
 /// Diese Szene ist die gemeinsame Grundlage. Was es schon in ihr gibt, ist keine Besonderheit
 const BASE: &str = "start";
 
@@ -25,9 +25,41 @@ struct Cost {
     passes: Vec<(String, f32)>,
 }
 
-/// Ohne `topic`: alle Beispiele mit einem Satz dazu
-pub fn recipe(root: &Path, topic: Option<&str>) -> Result<String> {
-    let home = root.join("games").join(GAME);
+/// Wo die Beispiele stehen
+struct Kitchen {
+    dir: PathBuf,
+}
+impl Kitchen {
+    /// `recipes/` neben der Engine, in ihrem Repository der Ordner, den `skald.toml` nennt
+    fn find(home: &Path) -> Result<Self> {
+        let mut dir = home.join("recipes");
+        if let Ok(t) = std::fs::read_to_string(home.join(MARK)) {
+            let t: toml::Table = t.parse().with_context(|| format!("error in {MARK}"))?;
+            if let Some(d) = t.get("recipes").and_then(|d| d.as_str()) {
+                dir = home.join(d);
+            }
+        }
+        ensure!(
+            dir.is_dir(),
+            "The recipes belong to the engine, but {} is missing. Unpack Skald again.",
+            dir.display()
+        );
+        Ok(Self { dir })
+    }
+    fn game(&self, home: &Path) -> (Workspace, String) {
+        Workspace::of(home, &self.dir)
+    }
+    /// Sind auch die Modelle da?
+    fn runs(&self) -> bool {
+        self.dir.join("models").is_dir()
+    }
+}
+
+/// `home`: Ordner der Engine. Ohne `topic`: alle Beispiele mit einem Satz dazu
+pub fn recipe(home: &Path, topic: Option<&str>) -> Result<String> {
+    let k = Kitchen::find(home)?;
+    let ((root, game), from) = (k.game(home), k.dir.strip_prefix(home).unwrap_or(&k.dir).to_string_lossy());
+    let (root, home) = (&*root, k.dir.clone());
     let names = names(&home)?;
     let Some(t) = topic else {
         let row = |n: &String| {
@@ -45,7 +77,14 @@ pub fn recipe(root: &Path, topic: Option<&str>) -> Result<String> {
         [n] => n,
         _ => bail!("Several recipes use '{t}': {}", found.into_iter().cloned().collect::<Vec<_>>().join(", ")),
     };
-    let mut out = Excerpt::read(&home, name, BASE)?.text();
+    let mut out = Excerpt::read(&home, name, BASE)?.text(&from);
+    if !k.runs() {
+        let at = home.display();
+        out +=
+            &format!("## Everything\nThe whole scene is {at}/scenes/{name}.toml, its script ../scripts/{name}.luau\n");
+        out += &format!("({} tokens)\n", crate::commands::cost::text(&out.as_str().into()));
+        return Ok(out);
+    }
     out += &match cost(root, name) {
         Some(c) => {
             let p: Vec<_> = c.passes.iter().map(|(n, ms)| format!("{n} {ms:.1}")).collect();
@@ -58,14 +97,13 @@ pub fn recipe(root: &Path, topic: Option<&str>) -> Result<String> {
         }
         None => "## Cost\nNot measured on this computer yet: skald recipe --measure\n".into(),
     };
-    out += &format!("## Run it\nskald --game {GAME} dev --scene {name}\nskald --game {GAME} test {name}\n");
+    out += &format!("## Run it\nskald --game {game} dev --scene {name}\nskald --game {game} test {name}\n");
     out += &format!("({} tokens)\n", crate::commands::cost::text(&out.as_str().into()));
     Ok(out)
 }
 fn names(home: &Path) -> Result<Vec<String>> {
     let dir = home.join("scenes");
-    let list = std::fs::read_dir(&dir)
-        .with_context(|| format!("The examples are part of the repository, but {} is missing", dir.display()))?;
+    let list = std::fs::read_dir(&dir).with_context(|| format!("{} is missing", dir.display()))?;
     let mut v: Vec<String> = list
         .filter_map(|f| Some(f.ok()?.file_name().to_str()?.strip_suffix(".toml")?.to_string()))
         .filter(|n| n != BASE)

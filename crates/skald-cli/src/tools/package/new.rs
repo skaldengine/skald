@@ -1,7 +1,7 @@
 //! `skald package new`: ein kleines Paket, das schon etwas tut. Lampen, die angehen, wenn jemand kommt.
 use anyhow::{Result, ensure};
+use skald_core::files::Workspace;
 use skald_packages::valid_name;
-use std::path::Path;
 
 macro_rules! first {
     ($($to:literal = $f:literal),+ $(,)?) => { [$(($to, include_str!(concat!("first/", $f)))),+] };
@@ -18,7 +18,7 @@ const FILES: [(&str, &str); 8] = first![
     "bots/demo.luau" = "bot.luau",
 ];
 
-pub fn create(root: &Path, name: &str) -> Result<()> {
+pub fn create(root: &Workspace, name: &str) -> Result<()> {
     ensure!(valid_name(name), "'{name}' cannot be the name of a package. Allowed: a-z, digits and _, but not 'skald'");
     let dir = root.join("packages").join(name);
     ensure!(!dir.exists(), "{} already exists, nothing was overwritten", dir.display());
@@ -34,11 +34,12 @@ pub fn create(root: &Path, name: &str) -> Result<()> {
         std::fs::rename(dir.join(format!("models/{m}.skraw")), dir.join(format!("models/{name}_{m}.skraw")))?;
     }
     skald_start::textures::write(&dir.join("textures"), &["cobble", "steel", "stone", "paint"])?;
+    let game = if root.is_single() { "" } else { " --game mygame" };
     println!(
         "Done.\n\
          Next steps:\n\
          \x20 skald package check {name}               check it and let its bot play\n\
-         \x20 skald --game mygame package add {name}   use it in a game\n\
+         \x20 skald{game} package add {name}   use it in a game\n\
          \x20 packages/{name}/README.md tells the games what is in it"
     );
     Ok(())

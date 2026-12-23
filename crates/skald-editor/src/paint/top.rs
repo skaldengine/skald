@@ -12,12 +12,17 @@ pub struct Top<'a> {
     pub preview: Option<&'a Image>,
     /// Umrisse, Raster, Auswahl. `None` beim Spielen
     pub edit: Option<EditView>,
+    /// Blick durch die Kamera einer Zwischenszene
+    pub film: Option<crate::sequence::eval::Film>,
     /// Ansicht von der Seite: ohne Nebel, sonst läge auf dem weiten Weg nur Grau
     pub clear_air: bool,
 }
 impl Overlay for Top<'_> {
     fn view(&mut self, v: &mut View) {
         v.edit = self.edit.take();
+        if let Some(f) = self.film.take() {
+            f.apply(v);
+        }
         if self.clear_air {
             (v.env.fog, v.env.snowfall) = (0.0, 0.0);
             v.mists.clear();

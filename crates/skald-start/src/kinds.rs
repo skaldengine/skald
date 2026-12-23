@@ -38,7 +38,7 @@ const FOLDERS: &[(Text, Text, &[(Text, Text)])] = include!(concat!(env!("OUT_DIR
 /// Nach Namen geordnet. Dass sich jede lesen lässt, prüft der Test in `lib.rs`
 pub static KINDS: LazyLock<Vec<Kind>> = LazyLock::new(|| {
     let read = |(name, about, files): &(Text, Text, &'static [(Text, Text)])| {
-        let k: Kind = toml::from_str(about).unwrap_or_else(|e| panic!("games/{name}/kind.toml: {e}"));
+        let k: Kind = toml::from_str(about).unwrap_or_else(|e| panic!("kind.toml of {name}: {e}"));
         Kind { name, files, ..k }
     };
     FOLDERS.iter().map(read).collect()

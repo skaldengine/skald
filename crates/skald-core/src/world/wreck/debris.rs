@@ -1,0 +1,112 @@
+//! Trümmer nach dem Bruch: Lage ablesen, liegen lassen, aufräumen. Dazu Klang und Staub.
+use super::{NONE, Wrecks, crack::Tear, stuff_name};
+use crate::{
+    fx::FxDesc,
+    phys::RUB,
+    scene::{PhysicsDesc, Rng},
+    world::{AudioCmd, Event, Ring, Stir, World},
+};
+use glam::Vec3;
+
+/// So lange dauert das Verschwinden
+const FADE: f32 = 1.6;
+/// Größere Klumpen bleiben liegen, kg
+const KEEP: f32 = 160.0;
+
+impl Wrecks {
+    /// Jedem neuen losen Klumpen sagen, wie lange er liegen bleibt
+    pub(super) fn patience(&mut self, id: u32, d: &PhysicsDesc, rng: &mut Rng) {
+        let Some(w) = self.list.get_mut(&id) else { return };
+        for l in w.clumps.iter_mut().filter(|l| !l.fixed && !l.dead && l.wait == 1.0) {
+            l.wait = if d.debris_time > 0.0 { d.debris_time * rng.range(0.6, 1.5) } else { f32::MAX };
+        }
+    }
+    /// Zahl der losen Klumpen
+    pub fn loose(&self) -> usize {
+        self.list.values().flat_map(|w| &w.clumps).filter(|l| !l.fixed && !l.dead).count()
+    }
+}
+
+impl World {
+    /// Skripten, Lautsprechern und Teilchen sagen, was gebrochen ist
+    pub(super) fn tell_break(&mut self, id: u32, tears: &[Tear]) {
+        let Some(w) = self.wrecks.list.get(&id) else { return };
+        let (area, kind) = (tears.iter().map(|t| t.area).sum::<f32>(), stuff_name(w.shards.kind));
+        let pos = tears.iter().map(|t| t.at * t.area).sum::<Vec3>() / area.max(1e-9);
+        let own = self.phys.rules.kind_name(w.kind).to_string();
+        let left = w.standing();
+        let at: Vec<(Vec3, f32)> = tears.iter().map(|t| (t.at, t.area)).collect();
+        self.sound_break(kind, &own, pos, area, &at);
+        self.events.push(Event::Stir(Stir::Break { who: id, pos, area, left }));
+    }
+    /// Nach dem Rechenschritt: neue Lagen, Ruhe, Verschwinden
+    pub(crate) fn read_wrecks(&mut self) {
+        if self.wrecks.list.is_empty() {
+            return;
+        }
+        let (dt, most) = (self.dt, self.scene.physics.debris);
+        let Self { wrecks, phys, .. } = self;
+        let mut old: Vec<(f32, u32, usize)> = vec![];
+        for (id, w) in &mut wrecks.list {
+            let mut gone = vec![];
+            if w.slick > 0.0 {
+                w.slick -= dt;
+                if w.slick <= 0.0 {
+                    w.clumps.iter().filter(|l| !l.dead).for_each(|l| phys.slip(l.body, RUB));
+                }
+            }
+            for (k, l) in w.clumps.iter_mut().enumerate().filter(|(_, l)| !l.dead) {
+                l.prev = l.at;
+                if l.fixed {
+                    continue;
+                }
+                let Some(c) = phys.clump(l.body) else { continue };
+                l.at = c.at;
+                l.calm = if c.asleep || c.vel.length() < 0.05 { l.calm + dt } else { 0.0 };
+                phys.roll_clump(l.body, *id, l.prev, l.at);
+                let lost = c.at.0.y < -400.0;
+                if l.fade > 0.0 || lost || (l.calm > l.wait && c.mass < KEEP) {
+                    l.fade += dt / FADE;
+                    if l.fade >= 1.0 || lost {
+                        l.dead = true;
+                        phys.drop_clump(l.body);
+                        gone.push(k as u32);
+                    }
+                } else {
+                    old.push((l.born + if c.mass < KEEP { 0.0 } else { 1e6 }, *id, k));
+                }
+            }
+            if !gone.is_empty() {
+                w.chips.iter_mut().filter(|c| gone.contains(&c.lump)).for_each(|c| c.lump = NONE);
+            }
+        }
+        // Zu viele: die ältesten kleinen gehen zuerst
+        if old.len() > most {
+            old.sort_by(|a, b| a.0.total_cmp(&b.0).then((a.1, a.2).cmp(&(b.1, b.2))));
+            for (_, id, k) in old.iter().take(old.len() - most) {
+                wrecks.list.get_mut(id).unwrap().clumps[*k].fade = 0.01;
+            }
+        }
+    }
+    /// Bruch hören und sehen: Staub quillt aus den Rissen, nicht aus der Mitte des Dings
+    pub(super) fn sound_break(&mut self, stuff: &str, own: &str, pos: Vec3, area: f32, tears: &[(Vec3, f32)]) {
+        let table = self.yard.impacts.clone();
+        let find = |n: &str| table.breaks.iter().find(|b| b.kind == n);
+        let Some(b) = find(own).or_else(|| find(stuff)) else { return };
+        let big = !b.heavy_sound.is_empty() && area >= b.heavy;
+        let name = if big { &b.heavy_sound } else { &b.sound };
+        let s = (area / b.heavy.max(1e-3)).clamp(0.02, 1.0).powf(0.35);
+        if !name.is_empty() {
+            let pitch = self.rng.range(b.pitch[0], b.pitch[1]) * (1.25 - 0.25 * s);
+            let (vol, range) = (b.vol * (0.35 + 0.65 * s), b.range * (0.6 + 0.4 * s));
+            self.audio.push(AudioCmd::Play { name: name.clone(), how: Ring::at(pos, vol, pitch, range) });
+        }
+        let step = tears.len().div_ceil(14).max(1);
+        for (at, a) in tears.iter().step_by(step) {
+            for f in &b.fx {
+                let n = (f.count as f32 * (a / b.heavy.max(1e-3) * 14.0).clamp(0.12, 1.0)).ceil() as u32;
+                self.burst(&FxDesc { pos: *at + f.pos, ..f.clone() }, n);
+            }
+        }
+    }
+}

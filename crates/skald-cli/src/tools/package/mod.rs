@@ -2,14 +2,16 @@
 mod new;
 mod trial;
 
+use crate::place::Place;
 use anyhow::{Context, Result, ensure};
 use clap::Subcommand;
+use skald_core::files::Workspace;
 use skald_packages::{Package, Packages, all_in, homes};
 use std::path::{Path, PathBuf};
 
 #[derive(Subcommand)]
 pub enum Cmd {
-    /// Packages of this project and the games that use them
+    /// Packages of this workspace and the games that use them
     List,
     /// Create packages/<name>: a small package that works, to begin from
     New { name: String },
@@ -19,20 +21,14 @@ pub enum Cmd {
     Check { name: String },
 }
 
-pub fn run(root: &Path, game: &str, c: &Cmd) -> Result<()> {
+pub fn run(here: &Place, c: &Cmd) -> Result<()> {
+    let root = &here.root;
     match c {
         Cmd::List => list(root),
         Cmd::New { name } => new::create(root, name),
-        Cmd::Add { name } => add(root, game, name),
+        Cmd::Add { name } => add(root, here.game()?, name),
         Cmd::Check { name } => trial::run(root, name),
     }
-}
-/// Alle Spiele des Projekts
-fn games(root: &Path) -> Vec<PathBuf> {
-    let dirs = std::fs::read_dir(root.join("games")).into_iter().flatten().flatten().map(|d| d.path());
-    let mut v: Vec<PathBuf> = dirs.filter(|d| d.join("game.toml").exists()).collect();
-    v.sort();
-    v
 }
 fn name(d: &Path) -> String {
     d.file_name().unwrap_or_default().to_string_lossy().into_owned()
@@ -43,12 +39,13 @@ fn wanted(game: &Path) -> Result<Vec<String>> {
     let t: toml::Table = std::fs::read_to_string(&f)?.parse().with_context(|| format!("error in {}", f.display()))?;
     Ok(t.get("packages").and_then(|p| p.as_table()).map(|p| p.keys().cloned().collect()).unwrap_or_default())
 }
-fn list(root: &Path) -> Result<()> {
-    let games = games(root);
+fn list(root: &Workspace) -> Result<()> {
+    let games: Vec<PathBuf> = root.games().iter().map(|g| root.game(g)).collect();
     let used: Vec<(String, Vec<String>)> = games.iter().map(|g| Ok((name(g), wanted(g)?))).collect::<Result<_>>()?;
     let mut any = false;
-    let shared = (root.join("packages"), None);
-    for (home, own) in std::iter::once(shared).chain(games.iter().map(|g| (g.join("packages"), Some(name(g))))) {
+    // Steht ein Spiel für sich allein, gibt es nur seine eigenen
+    let shared = (!root.is_single()).then(|| (root.join("packages"), None));
+    for (home, own) in shared.into_iter().chain(games.iter().map(|g| (g.join("packages"), Some(name(g))))) {
         for p in all_in(&home) {
             any = true;
             let p = p?;
@@ -56,7 +53,7 @@ fn list(root: &Path) -> Result<()> {
             let users: Vec<&str> = used.iter().filter(who).map(|u| u.0.as_str()).collect();
             let users =
                 if users.is_empty() { "nobody uses it".into() } else { format!("used by {}", users.join(", ")) };
-            let place = own.as_ref().map_or(String::new(), |g| format!(", only in {g}"));
+            let place = own.as_ref().filter(|_| !root.is_single()).map_or(String::new(), |g| format!(", only in {g}"));
             println!(
                 "{:<16} {:<8} {}\n{:25} {users}{place}",
                 p.info.name,
@@ -72,8 +69,8 @@ fn list(root: &Path) -> Result<()> {
     Ok(())
 }
 /// Eine Zeile in `[packages]`, alles andere bleibt, wie es ist
-fn add(root: &Path, game: &str, name: &str) -> Result<()> {
-    let dir = root.join("games").join(game);
+fn add(root: &Workspace, game: &str, name: &str) -> Result<()> {
+    let dir = root.game(game);
     let f = dir.join("game.toml");
     let text = std::fs::read_to_string(&f).with_context(|| format!("{} is missing", f.display()))?;
     ensure!(!wanted(&dir)?.iter().any(|n| n == name), "{} already names '{name}'", f.display());

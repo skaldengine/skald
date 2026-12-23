@@ -105,7 +105,7 @@ impl Project {
     fn appeared(&mut self, file: &str, r: &mut Refresh) {
         let text = std::fs::read_to_string(self.game.join(file)).unwrap_or_default();
         self.touch(file);
-        match super::file::File::read(&text, || fresh(&mut self.next)) {
+        match super::file::File::read(file, &text, || fresh(&mut self.next)) {
             Ok(f) => {
                 self.files.insert(file.into(), f);
                 r.files.push(file.into());
@@ -133,7 +133,7 @@ impl Project {
                 if d.as_ref().is_some_and(|d| *d.text == *t || (d.crlf && *d.text == t.replace("\r\n", "\n"))) {
                     return;
                 }
-                match Disk::read(&t, || ThingId(u32::MAX)) {
+                match Disk::read(file, &t, || ThingId(u32::MAX)) {
                     Ok(theirs) => {
                         self.merge(file, theirs);
                         r.files.push(file.into());

@@ -1,6 +1,6 @@
 //! Handlungen mit Namen und ihre Tasten: die eingebauten aus `actions.toml`, dazu die des Spiels aus `input.toml`.
 use super::Bits;
-use crate::{Folder, files, words::Words};
+use crate::{Folder, words::Words};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -115,11 +115,13 @@ impl Actions {
     }
     /// Die eingebauten und die des Spiels
     pub fn of(a: &Folder) -> Result<Self> {
+        let text = if a.has("input.toml") { a.text("input.toml")? } else { String::new() };
+        Self::with(&text).with_context(|| format!("error in {}", a.game.join("input.toml").display()))
+    }
+    /// Die eingebauten und die aus diesem Text
+    pub fn with(text: &str) -> Result<Self> {
         let mut all = Self::builtin();
-        let f = a.game.join("input.toml");
-        if files::exists(&f) {
-            all.add(&files::read_to_string(&f)?).with_context(|| format!("error in {}", f.display()))?;
-        }
+        all.add(text)?;
         Ok(all)
     }
     fn add(&mut self, text: &str) -> Result<()> {

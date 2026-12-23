@@ -8,6 +8,7 @@ mod foliage;
 mod hierarchy;
 mod morph;
 mod pack;
+mod part_of;
 mod parts;
 mod raw;
 mod ray;
@@ -17,6 +18,7 @@ mod tests;
 mod types;
 pub use morph::*;
 pub use pack::*;
+pub(crate) use part_of::loose_parts;
 pub use raw::RawMesh;
 pub use types::*;
 

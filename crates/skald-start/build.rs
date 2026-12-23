@@ -15,8 +15,8 @@ fn files(dir: &Path, at: &str, out: &mut Vec<String>) -> io::Result<()> {
     Ok(())
 }
 fn main() -> io::Result<()> {
-    let root = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("games");
-    let mut kinds: Vec<_> = fs::read_dir(&root)?.collect::<Result<_, _>>()?;
+    let root = format!("{}/games", env::var("CARGO_MANIFEST_DIR").unwrap());
+    let mut kinds: Vec<_> = fs::read_dir(root)?.collect::<Result<_, _>>()?;
     kinds.sort_by_key(|k| k.file_name());
     let mut code = String::from("&[");
     for k in kinds.iter().map(|k| k.path()).filter(|k| k.join("kind.toml").exists()) {

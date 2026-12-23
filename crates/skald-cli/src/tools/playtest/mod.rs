@@ -28,6 +28,7 @@ use report::All;
 use run::{Order, Run};
 use serde_json::{Value, json};
 use skald_core::assets::Assets;
+use skald_core::files::Workspace;
 use std::{collections::BTreeSet, path::Path, time::Instant};
 
 /// So viele Läufe wissen voneinander nichts. Fest, damit die Zahl der Threads nichts am Ergebnis ändert
@@ -97,7 +98,7 @@ fn variants(o: &Opts, plan: &Plan) -> Result<Vec<(String, Option<String>)>> {
     values.split(',').map(one).collect()
 }
 /// Gibt das Ergebnis als JSON zurück. Die Seite liegt danach in `cache/playtest/<spiel>/report.html`
-pub fn playtest(root: &Path, game: &str, o: &Opts) -> Result<Value> {
+pub fn playtest(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     let begun = Instant::now();
     ensure!(o.runs > 0, "--runs must be at least 1");
     let mut a = Assets::open(root, game)?;

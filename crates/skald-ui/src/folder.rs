@@ -1,4 +1,5 @@
 //! Der Ordner eines Spiels: `game.toml` und alle Texte darin, so wie sie auf der Platte oder im Editor stehen.
+use crate::files::Workspace;
 use crate::{GameInfo, Unsaved, files};
 use anyhow::{Context, Result, anyhow};
 use skald_packages::Packages;
@@ -9,8 +10,7 @@ use std::{
 
 #[derive(Clone)]
 pub struct Folder {
-    /// Enthält `games/`, `shaders/` und `cache/`
-    pub root: PathBuf,
+    pub root: Workspace,
     pub game: PathBuf,
     /// Aus Skripten erzeugte Quellen, die mehrere Spiele benutzen
     pub art: PathBuf,
@@ -22,23 +22,15 @@ pub struct Folder {
 }
 
 /// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
-fn game_info(root: &Path, dir: &Path) -> Result<GameInfo> {
+fn game_info(root: &Workspace, dir: &Path) -> Result<GameInfo> {
     let f = dir.join("game.toml");
-    let t = files::read_to_string(&f).map_err(|e| {
-        let have: Vec<_> = std::fs::read_dir(root.join("games"))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.file_name().to_string_lossy().into_owned())
-            .collect();
-        anyhow!("{e}. Available games: {have:?}")
-    })?;
+    let t = files::read_to_string(&f).map_err(|e| anyhow!("{e}. Available games: {:?}", root.games()))?;
     toml::from_str(&t).with_context(|| f.display().to_string())
 }
 
 impl Folder {
-    pub fn open(root: &Path, game: &str) -> Result<Self> {
-        let dir = root.join("games").join(game);
+    pub fn open(root: &Workspace, game: &str) -> Result<Self> {
+        let dir = root.game(game);
         let mut f = Self::with(root, &dir, game_info(root, &dir)?);
         f.packs = Packages::load(root, &dir, &f.info.packages)?;
         Ok(f)
@@ -50,16 +42,16 @@ impl Folder {
         Ok(())
     }
     /// Ohne Pakete
-    pub fn with(root: &Path, dir: &Path, info: GameInfo) -> Self {
+    pub fn with(root: &Workspace, dir: &Path, info: GameInfo) -> Self {
         let packs = Packages { game: dir.into(), ..Default::default() };
         let art = root.join("cache/art");
-        Self { root: root.into(), game: dir.into(), art, info, packs, unsaved: Default::default() }
+        Self { root: root.clone(), game: dir.into(), art, info, packs, unsaved: Default::default() }
     }
 
     /// Eine Quelldatei: im Spiel, in seinen Paketen, in `cache/art`, in `assets`. Im fertigen Spiel liegt sie bei
     /// den aufbereiteten
     pub fn raw_or_cooked(&self, rel: &str) -> PathBuf {
-        let rest = [self.art.clone(), self.root.join("assets"), self.root.join("cache/basis")];
+        let rest = [self.art.clone(), self.root.engine("assets"), self.root.join("cache/basis")];
         let packs = self.packs.dirs().map(PathBuf::from);
         let all = std::iter::once(self.game.clone()).chain(packs).chain(rest);
         let found = all.map(|d| d.join(rel)).find(|p| files::exists(p));
