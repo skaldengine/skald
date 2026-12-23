@@ -42,11 +42,15 @@ pub struct Renderer {
     /// Nummer des Bildes
     pub(crate) n: u64,
     pub stats_tris: u32,
+    /// Figur aus `View::probe` und um wie viele Blendenstufen sie heller ist als ihr Hintergrund
+    pub contrast: Option<(u32, f32)>,
     pub stats_clusters: u32,
     /// Was das nächste Bild vergisst, siehe [`Self::record`]
     pub(crate) reset_next: u32,
     /// Geladene Himmelsbilder: Name → Nummer, mittleres Licht
     pub skies: HashMap<String, (u32, [f32; 3])>,
+    /// Geladene Farbtabellen: Name → Nummer, Kennung des Inhalts
+    pub luts: HashMap<String, (u32, u64)>,
 }
 
 impl Renderer {
@@ -75,9 +79,11 @@ impl Renderer {
             origin: Vec3::ZERO,
             n: 0,
             stats_tris: 0,
+            contrast: None,
             stats_clusters: 0,
             reset_next: 1,
             skies: HashMap::new(),
+            luts: HashMap::new(),
             pipelines,
             gpu: gpu.clone(),
         })
@@ -93,7 +99,7 @@ impl Renderer {
         // Im Fenster nur, wenn es zwei Bilder nacheinander zeigen kann
         self.generate(self.upscaling.frames > 0 && swap.is_none_or(|s| s.shows_twice()))?;
         let wish = Wish { quality: self.quality, look: self.look, out };
-        self.passes.fit(&self.gpu, &wish, self.n, swap.is_some())?;
+        self.passes.fit(&self.gpu, v, &wish, self.n, swap.is_some())?;
         if let Some(t) = &self.t {
             self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), swap.is_some())?;
         }

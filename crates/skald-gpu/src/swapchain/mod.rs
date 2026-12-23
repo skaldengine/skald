@@ -124,9 +124,9 @@ impl Swapchain {
     }
     /// Die zweite Warteschlange, falls sie in dieses Fenster zeigen darf
     fn side(&self) -> Option<(vk::Queue, u32)> {
-        let (g, s) = (&self.gpu, self.gpu.side?);
-        let may = unsafe { self.sl.get_physical_device_surface_support(g.phys, s.1, self.surface) };
-        may.unwrap_or(false).then_some(s)
+        let (g, s) = (&self.gpu, self.gpu.side.as_ref()?);
+        let may = unsafe { self.sl.get_physical_device_surface_support(g.phys, s.family, self.surface) };
+        may.unwrap_or(false).then_some((s.show, s.family))
     }
     pub fn resize(&mut self, size: (u32, u32)) -> Result<()> {
         let twice = self.pacer.is_some();

@@ -32,7 +32,7 @@ impl Watch {
         Self { gpu, tx, sum }
     }
     pub fn sent(&self, since: Instant) {
-        let _ = self.tx.send((self.gpu.last_submitted(), since));
+        let _ = self.tx.send((self.gpu.newest(), since));
     }
     pub fn mean(&self) -> f32 {
         let s = self.sum.lock().unwrap();

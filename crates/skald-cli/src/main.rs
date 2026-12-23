@@ -3,10 +3,14 @@
 #![cfg_attr(not(feature = "dev"), allow(dead_code))]
 #![cfg_attr(not(feature = "dev"), windows_subsystem = "windows")]
 mod boot;
+mod crash;
+mod doctor;
 mod engine;
+mod hitch;
 mod keys;
 mod logger;
 mod session;
+mod views;
 mod window;
 
 #[cfg(feature = "dev")]
@@ -48,6 +52,7 @@ fn main() {
     logger::start();
     if let Err(e) = run() {
         eprintln!("Error: {e:#}");
+        crash::failed(&e);
         #[cfg(all(not(feature = "dev"), windows))]
         packaged::show(&format!("{e:#}"));
         std::process::exit(1);

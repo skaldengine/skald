@@ -1,5 +1,6 @@
 //! Was jedes Bild in Arbeit für sich hat: Befehlspuffer, Datenring, Zeitmessung und Weggeworfenes.
 use super::{Buffer, Garbage, Gpu};
+use crate::cmd::Lanes;
 use anyhow::Result;
 use ash::vk;
 use gpu_allocator::MemoryLocation;
@@ -16,7 +17,7 @@ const SPARE: Duration = Duration::from_micros(1500);
 
 pub struct FrameData {
     pub(crate) pool: vk::CommandPool,
-    pub(crate) cmd: vk::CommandBuffer,
+    pub(crate) lanes: Lanes,
     pub(crate) queries: vk::QueryPool,
     pub(crate) ring: Buffer,
     pub(crate) value: u64,
@@ -32,27 +33,27 @@ impl FrameData {
                     .flags(vk::CommandPoolCreateFlags::TRANSIENT),
                 None,
             )?;
-            let cmd = gpu.dev.allocate_command_buffers(
-                &vk::CommandBufferAllocateInfo::default().command_pool(pool).command_buffer_count(1),
-            )?[0];
+            let lanes = Lanes::new(gpu, pool)?;
             let queries = gpu.dev.create_query_pool(
                 &vk::QueryPoolCreateInfo::default().query_type(vk::QueryType::TIMESTAMP).query_count(MAX_QUERIES),
                 None,
             )?;
             gpu.dev.reset_query_pool(queries, 0, MAX_QUERIES);
             let ring = gpu.buffer("frame ring", RING, MemoryLocation::CpuToGpu)?;
-            Ok(Self { pool, cmd, queries, ring, value: 0, scopes: vec![], garbage: vec![] })
+            Ok(Self { pool, lanes, queries, ring, value: 0, scopes: vec![], garbage: vec![] })
         }
     }
-    /// Zeiten des fertigen Bildes in Millisekunden. `None`: Die Karte hat keine geliefert.
-    fn timings(&self, gpu: &Gpu) -> Option<Vec<(String, f32)>> {
+    /// Zeiten des fertigen Bildes und seine ganze Dauer in Millisekunden. `None`: Die Karte hat keine geliefert.
+    fn timings(&self, gpu: &Gpu) -> Option<(Vec<(String, f32)>, f32)> {
         let n = self.scopes.iter().map(|s| s.2 + 1).max()?;
         let mut t = vec![0u64; n as usize];
         unsafe { gpu.dev.get_query_pool_results(self.queries, 0, &mut t, vk::QueryResultFlags::TYPE_64).ok()? };
         let ms = |a: u32, b: u32| {
             (t[b as usize].saturating_sub(t[a as usize]) as f64 * gpu.limits.timestamp_ns * 1e-6) as f32
         };
-        Some(self.scopes.iter().map(|(n, a, b)| (n.clone(), ms(*a, *b))).collect())
+        // Der erste und der letzte Abschnitt laufen immer auf der Warteschlange zum Zeichnen
+        let span = ms(self.scopes.first()?.1, self.scopes.last()?.2);
+        Some((self.scopes.iter().map(|(n, a, b)| (n.clone(), ms(*a, *b))).collect(), span))
     }
 }
 
@@ -67,7 +68,7 @@ impl Gpu {
         unsafe { self.dev.wait_semaphores(&info.semaphores(&[self.timeline]).values(&[v]), u64::MAX)? };
         // Nur wer hier warten musste, war schneller als die Karte. Sie fängt gerade jetzt das letzte Bild an
         if t.elapsed() > SPARE / 8 {
-            let gpu = Duration::from_secs_f32(self.timings.lock().iter().map(|t| t.1).sum::<f32>() / 1000.0);
+            let gpu = Duration::from_secs_f32(self.busy_ms() / 1000.0);
             std::thread::sleep(gpu.saturating_sub(work + SPARE).min(Duration::from_millis(50)));
         }
         self.rested.store(t.elapsed().as_micros() as u64, Ordering::Relaxed);
@@ -84,12 +85,16 @@ impl Gpu {
                 u64::MAX,
             )?;
             self.waited.store(t.elapsed().as_micros() as u64, Ordering::Relaxed);
-            if let Some(t) = f.timings(self) {
+            if let Some((t, span)) = f.timings(self) {
                 *self.timings.lock() = t;
+                self.span.store((span * 1000.0) as u64, Ordering::Relaxed);
             }
             f.scopes.clear();
             self.dev.reset_query_pool(f.queries, 0, MAX_QUERIES);
             self.dev.reset_command_pool(f.pool, vk::CommandPoolResetFlags::empty())?;
+            if f.lanes.side_pool != vk::CommandPool::null() {
+                self.dev.reset_command_pool(f.lanes.side_pool, vk::CommandPoolResetFlags::empty())?;
+            }
         }
 
         let old = std::mem::take(&mut f.garbage);
@@ -99,5 +104,10 @@ impl Gpu {
         drop(f);
         self.collect(old);
         Ok(idx)
+    }
+    /// So lange war die Karte mit dem zuletzt fertigen Bild beschäftigt (ms). Was nebenher lief, zählt nicht doppelt.
+    pub fn busy_ms(&self) -> f32 {
+        let sum = self.timings.lock().iter().map(|t| t.1).sum::<f32>();
+        sum.min(self.span.load(Ordering::Relaxed) as f32 / 1000.0)
     }
 }

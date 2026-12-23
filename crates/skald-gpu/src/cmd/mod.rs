@@ -1,13 +1,16 @@
 //! Befehle eines Bildes: Daten hochladen und Zeit messen. Jede Art von Befehl hat ihre eigene Datei.
+mod aside;
 mod compute;
 mod copy;
 mod draw;
 mod patch;
+mod rays;
 mod submit;
 mod sync;
 
+pub(crate) use aside::Lanes;
 pub use draw::Attach;
-pub(crate) use sync::transition;
+pub(crate) use sync::{ANY, SIDE, transition, transition_on};
 
 use crate::Gpu;
 use ash::vk;
@@ -22,6 +25,13 @@ pub struct Cmd {
     next_query: u32,
     ring: (u64, *mut u8, u64),
     scopes: Vec<(String, u32, u32)>,
+    /// Fertige Teile des Bildes und wie viele Puffer dafür schon vergeben sind, siehe `aside.rs`
+    parts: Vec<aside::Part>,
+    parts_main: usize,
+    /// Abschnitte nebenher: begonnen und abgewartet
+    sides: u32,
+    joined: u32,
+    on_side: bool,
 }
 
 impl Cmd {

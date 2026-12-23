@@ -148,18 +148,19 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
     }
     a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))
 }
-/// Texte, die das fertige Spiel braucht, dazu Bilder der Anzeige und Sprachaufnahmen, samt Unterordnern: alles außer Testspielern und Vergleichsbildern.
+/// Texte, die das fertige Spiel braucht, dazu Bilder der Anzeige und Sprachaufnahmen, samt Unterordnern: alles außer
+/// Testspielern und Vergleichsbildern. `pictures.toml` geht mit, daraus macht `--report` seine Bilder.
 fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
     let pictures = game.join("ui");
     let voice = game.join("voice");
     v.retain(|p| match p.extension().and_then(|x| x.to_str()).unwrap_or("") {
-        "toml" | "luau" | "talk" => true,
+        "toml" | "luau" | "talk" | "cube" => true,
         "png" | "jpg" => p.starts_with(&pictures),
         "ogg" | "wav" => p.starts_with(&voice),
         _ => false,
     });
-    v.retain(|p| !["bots", "pictures", "pictures.toml"].iter().any(|n| p.starts_with(game.join(n))));
+    v.retain(|p| !["bots", "pictures"].iter().any(|n| p.starts_with(game.join(n))));
     v
 }
 
@@ -190,8 +191,8 @@ mod tests {
         }
         let have: BTreeSet<_> =
             shipped(&g).iter().map(|p| p.strip_prefix(&g).unwrap().to_string_lossy().replace('\\', "/")).collect();
-        let want = "game.toml scripts/a.luau scripts/ui/hud.luau dialoge/dorf/x.toml dialogue/camp.talk ui/map.png \
-                    voice/en/camp/a.ogg";
+        let want = "game.toml pictures.toml scripts/a.luau scripts/ui/hud.luau dialoge/dorf/x.toml dialogue/camp.talk \
+                    ui/map.png voice/en/camp/a.ogg";
         assert_eq!(have, want.split_whitespace().map(String::from).collect());
     }
 }

@@ -108,7 +108,8 @@ impl Line {
         let (wait, chain, index) = ([wait], [self.raw], [image]);
         let info = vk::PresentInfoKHR::default().wait_semaphores(&wait).swapchains(&chain).image_indices(&index);
         let _s = self.lock.lock();
-        let _q = self.gpu.side_lock.lock();
+        let shared = self.gpu.side.as_ref().is_some_and(|s| s.shared);
+        let _q = if shared { self.gpu.queue_lock.lock() } else { self.gpu.side_lock.lock() };
         matches!(unsafe { self.loader.queue_present(self.queue, &info) }, Ok(false))
     }
 }

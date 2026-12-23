@@ -34,7 +34,7 @@ impl Upscale {
                 label: m.name().into(),
                 modes: MODES.map(|(n, s)| (n.into(), s)).into(),
                 // Zwischenbilder rechnet die Engine selbst, sie gehen mit jedem Verfahren
-                frames: gpu.side.map(|_| 1).into_iter().collect(),
+                frames: if gpu.shows_beside() { vec![1] } else { vec![] },
                 missing: (!works).then(|| note.clone()),
                 note,
             }
