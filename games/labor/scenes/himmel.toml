@@ -61,14 +61,12 @@ character = "wanderer"
 pos = [5.2, 0, 17]
 ground = true
 
-[[entity]]
+[[prefab]]
+prefab = "himmel_huette"     # to walk into
 name = "hut"
-model = "himmel_haus"
 pos = [17.5, 0, 13.5]
 rot = [-64, 0, 0]
 ground = true
-collider = { shape = "mesh" }
-light = { pos = [0, 1.6, 4], power = 3.0, range = 9, color = [1, 0.47, 0.16], radius = 0.35, flicker = 0.12 }
 [[entity]]
 name = "boat"
 model = "himmel_boot"
