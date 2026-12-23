@@ -28,7 +28,8 @@ float3 running(float2 q, float b, float amount, float t, float v) {
     float y = floor(q.y / len), k = hash31(float3(x, y, 2.3));
     if (k > amount) return 0;
     // Ruckweise: Er hängt, sammelt Wasser und rutscht weiter
-    float s = frac(t * (.12 + .2 * k) + k * 9), at = len * (.62 + .30 * (smoothstep(0, .75, s) - smoothstep(.75, 1, s)));
+    float s = frac(t * (.12 + .2 * k) + k * 9);
+    float at = len * (.62 + .30 * (smoothstep(0, .75, s) - smoothstep(.75, 1, s)));
     float2 p = float2(q.x - (x + .5) * b, q.y - y * len);
     float weg = (vnoise(float3(p.y * 60 + h * 90, x, 1)) - .5) * b * .55 + (k - .5) * b * .3;
     p.x -= weg;
@@ -49,8 +50,10 @@ float3 running(float2 q, float b, float amount, float t, float v) {
 float4 rain_on(Frame* f, Instance* i, float3 p, float3 n, float3 old, bool round_, float px) {
     Air* a = f->air;
     float wet = frac(i->wet.x);
-    if ((a->on & AIR_WEATHER) != 0 && a->wet > .004)
-        wet = max(wet, a->wet * smoothstep(-.35, .10, n.y - dot(n.xz, a->rain_dir.xz) * 1.4) * open_sky(f, p + n * .06));
+    if ((a->on & AIR_WEATHER) != 0 && a->wet > .004) {
+        float facing = smoothstep(-.35, .10, n.y - dot(n.xz, a->rain_dir.xz) * 1.4);
+        wet = max(wet, a->wet * facing * open_sky(f, p + n * .06));
+    }
     if (wet <= .01) return 0;
     // Zu fern für einzelne Tropfen: nur trüber
     float close = smoothstep(.0042, .0012, px);

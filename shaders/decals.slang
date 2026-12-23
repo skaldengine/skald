@@ -1,4 +1,4 @@
-// Aufkleber: Blut, Moos, Risse, Nässe, Runen. Ein Punkt fragt TLAS[2], in welchen Quadern er liegt.
+// Aufkleber: Blut, Moos, Risse, Nässe, Runen. Ein Punkt fragt decal_world, in welchen Quadern er liegt.
 #pragma once
 #include "common.slang"
 #include "material_layers.slang"
@@ -18,7 +18,7 @@ uint decals_at(Frame* f, float3 p, out uint id[STACK]) {
     r.Direction = float3(0, 1, 0);
     r.TMin = 0;
     r.TMax = 1e-4;
-    q.TraceRayInline(TLAS[2], RAY_FLAG_NONE, 0xff, r);
+    q.TraceRayInline(RaytracingAccelerationStructure(f->decal_world), RAY_FLAG_NONE, 0xff, r);
     while (q.Proceed()) {
         uint k = q.CandidateInstanceID();
         if (n == STACK) {

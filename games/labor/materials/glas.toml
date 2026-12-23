@@ -73,24 +73,24 @@ veil = { opacity = 0.9, add = true, ragged = 0.3, scale = 0.07, flow = [0.0, 0.3
 
 # ---------------- Around it
 [glas_mauer]
-a = { set = "stone", size = 1.4, bump = 1.0, tint = [0.86, 0.80, 0.72] }
+a = { set = "klang_cave", size = 2.6, bump = 1.0, tint = [0.82, 0.78, 0.72] }
 wear = 0.7
 [glas_boden]
-a = { set = "stone", size = 1.1, bump = 0.7, tint = [0.62, 0.57, 0.52], rough = 0.55 }
+a = { set = "wasser_platten", size = 2.4, bump = 0.9, tint = [1.15, 1.12, 1.10] }
 wear = 0.4
 [glas_fels]
-a = { set = "rock", size = 1.8, bump = 1.2, tint = [0.60, 0.60, 0.66] }
+a = { set = "klettern_hoehle_marble_cliff_05", size = 3.2, bump = 1.2, tint = [0.62, 0.62, 0.70] }
 wear = 0.5
 [glas_holz]
-a = { set = "wood", size = 0.45, tint = [0.46, 0.34, 0.25], bump = 1.2 }
+a = { set = "story_wood", size = 0.7, tint = [0.80, 0.66, 0.54], bump = 1.2 }
 wear = 0.5
 [glas_kork]
 a = { set = "wood", size = 0.05, tint = [1.1, 0.82, 0.55], rough = 1.1 }
 [glas_messing]
-a = { set = "stone", size = 0.3, tint = [0.95, 0.62, 0.24], rough = 0.42, metal = 1.0, bump = 0.25 }
+a = { set = "augen_stone", size = 0.3, tint = [4.6, 3.1, 1.25], rough = 0.42, metal = 1.0, bump = 0.25 }
 wear = 0.4
 [glas_eisen]
-a = { set = "stone", size = 0.2, tint = [0.20, 0.19, 0.19], rough = 0.6, metal = 0.8, bump = 0.6 }
+a = { set = "augen_stone", size = 0.2, tint = [0.9, 0.86, 0.86], rough = 0.6, metal = 0.8, bump = 0.6 }
 [glas_papier]
 a = { set = "cloth", size = 0.05, tint = [1.5, 1.32, 1.0], rough = 1.0, bump = 0.4 }
 [glas_leder]
@@ -101,9 +101,9 @@ sss = 0.5
 [glas_docht]
 a = { set = "cloth", size = 0.05, tint = [0.05, 0.04, 0.03] }
 [glas_kaefer]
-a = { set = "stone", size = 0.05, tint = [0.05, 0.03, 0.02], rough = 0.35, bump = 0.2 }
+a = { set = "augen_stone", size = 0.05, tint = [0.16, 0.10, 0.07], rough = 0.35, bump = 0.2 }
 [glas_klinge]
-a = { set = "stone", size = 0.4, tint = [0.60, 0.60, 0.62], rough = 0.35, metal = 1.0, bump = 0.3 }
+a = { set = "augen_stone", size = 0.4, tint = [2.4, 2.4, 2.45], rough = 0.35, metal = 1.0, bump = 0.3 }
 wear = 0.8
 
 # ---------------- Decals. Textures: python art/labor/glas.py aufkleber
@@ -127,3 +127,50 @@ a = { set = "glas_bann", bump = 1.0 }
 decal = { angle = 50, ragged = 0.2 }
 emissive = [0.35, 1.7, 3.0]
 glow_mask = 1.0
+
+# ---------------- Greenhouse in the rain (scenes/glas_regen.toml), lamp glass and windscreens
+[glas_haus]                               # drawn glass, green at the edge, limed by years of rain
+glass = { color = [0.88, 0.95, 0.90], thin = 0.004, wavy = 0.03, wave_size = 0.35, dirt = 0.42, scratches = 0.15 }
+[glas_wagen]                              # windscreen of a car: flat, clean, a little green
+glass = { color = [0.80, 0.90, 0.84], thin = 0.005, dirt = 0.12, scratches = 0.25 }
+[glas_streuglas]                          # headlamp lens, the ribs are in the mesh
+glass = { color = [0.93, 0.96, 0.95], depth = 0.02, ior = 1.5, dirt = 0.15 }
+[glas_birne]
+glass = { color = [0.97, 0.97, 0.95], thin = 0.0006 }
+[glas_faden]
+a = { set = "cloth", size = 0.05, tint = [1.0, 0.9, 0.7] }
+emissive = [90.0, 52.0, 22.0]
+[glas_rahmen]                             # white paint over iron
+a = { set = "augen_stone", size = 0.6, tint = [3.0, 3.0, 2.85], rough = 0.62, metal = 0.0, bump = 0.35 }
+wear = 0.8
+[glas_ziegel]
+a = { set = "animation_mauer", size = 1.1, tint = [1.7, 1.15, 0.95], bump = 1.0 }
+wear = 0.7
+[glas_stein]
+a = { set = "augen_stone", size = 0.8, tint = [1.6, 1.55, 1.42], bump = 0.8 }
+wear = 0.6
+[glas_erde]
+a = { set = "earth", size = 1.6, tint = [0.62, 0.55, 0.48], bump = 1.2 }
+[glas_ton]
+a = { set = "augen_stone", size = 0.3, tint = [3.4, 1.65, 0.98], rough = 0.95, bump = 0.5 }
+wear = 0.6
+[glas_lack]                               # black enamel
+a = { set = "augen_stone", size = 0.4, tint = [0.12, 0.12, 0.14], rough = 0.30, bump = 0.10 }
+wear = 0.4
+[glas_chrom]
+a = { set = "augen_stone", size = 0.4, tint = [4.0, 4.0, 3.9], rough = 0.12, metal = 1.0, bump = 0.05 }
+[glas_farn]
+a = { set = "geometrie_fern_02", uv = true, tint = [0.80, 0.92, 0.75], metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6
+[glas_kraut]
+a = { set = "geometrie_celandine_01", uv = true, metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6
+[glas_gras]
+a = { set = "geometrie_grass_medium_01", uv = true, metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6

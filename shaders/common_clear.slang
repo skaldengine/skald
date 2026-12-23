@@ -19,7 +19,7 @@ static const uint G_SOLID = 1;
 static const uint G_PANE = 2;
 static const uint G_VEIL = 4;
 
-/// Aufkleber: ein Quader, der seine Oberfläche auf alles legt, was in ihm liegt. TLAS[2] findet ihn
+/// Aufkleber: ein Quader, der seine Oberfläche auf alles legt, was in ihm liegt. Strahlen in decal_world finden ihn
 struct Decal {
     float4 m0, m1, m2; // Welt oder Modell → Quader, −1 bis 1. Die Farbe kommt von +z
     float4 uv; // Ausschnitt der Textur

@@ -1,5 +1,5 @@
 // Licht durch Durchsichtiges: Was ein Strahl unterwegs verliert, einerlei in welcher Reihenfolge er es trifft.
-// Eigene Welt TLAS[1], in der nur Durchsichtiges steht. Ohne solche Dinge kostet nichts davon etwas.
+// Eigene Welt clear_world, in der nur Durchsichtiges steht. Ohne solche Dinge kostet nichts davon etwas.
 #pragma once
 #include "common.slang"
 #include "glass_pattern.slang"
@@ -73,7 +73,7 @@ Way way(Frame* f, float3 o, float3 d, float tmax, float px, uint mask) {
     y.Direction = d;
     y.TMin = .0005;
     y.TMax = tmax;
-    q.TraceRayInline(TLAS[1], RAY_FLAG_NONE, mask, y);
+    q.TraceRayInline(RaytracingAccelerationStructure(f->clear_world), RAY_FLAG_NONE, mask, y);
     while (q.Proceed()) {
         if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
         Pane s = pane_at(f, q.CandidateInstanceID(), q.CandidatePrimitiveIndex(), q.CandidateTriangleBarycentrics());
@@ -119,7 +119,7 @@ float3 through(Frame* f, float3 o, float3 d, float tmax) {
     y.Direction = d;
     y.TMin = .0005;
     y.TMax = tmax;
-    q.TraceRayInline(TLAS[1], RAY_FLAG_NONE, 7, y);
+    q.TraceRayInline(RaytracingAccelerationStructure(f->clear_world), RAY_FLAG_NONE, 7, y);
     while (q.Proceed()) {
         if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
         Pane s = pane_at(f, q.CandidateInstanceID(), q.CandidatePrimitiveIndex(), q.CandidateTriangleBarycentrics());

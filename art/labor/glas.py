@@ -1,5 +1,5 @@
 """Alles für die Laborszene „glas“. Teile in art/labor/glas/.
-python art/labor/glas.py [gefaesse] [steine] [kristalle] [scheiben] [bau] [aufkleber]     ohne Namen: alles"""
+python art/labor/glas.py [gefaesse] [steine] [kristalle] [scheiben] [bau] [haus] [aufkleber]     ohne Namen: alles"""
 
 import os
 import sys
@@ -12,6 +12,7 @@ SCHRITTE = {
     "kristalle": ("kristalle", "alle"),
     "scheiben": ("scheiben", "alle"),
     "bau": ("bau", "alle"),
+    "haus": ("haus", "alle"),
     "aufkleber": ("aufkleber", "alle"),
 }
 

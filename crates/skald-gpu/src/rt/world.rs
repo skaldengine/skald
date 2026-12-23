@@ -23,11 +23,6 @@ impl TlasInstance {
             | if solid { vk::GeometryInstanceFlagsKHR::FORCE_OPAQUE } else { vk::GeometryInstanceFlagsKHR::empty() };
         Self { xform: rows, id_mask: (id & 0xff_ffff) | (mask as u32) << 24, sbt_flags: f.as_raw() << 24, blas }
     }
-    /// Jedes Dreieck darf nachgesehen werden, auch wenn das Netz als undurchsichtig gebaut ist
-    pub fn open(mut self) -> Self {
-        self.sbt_flags |= vk::GeometryInstanceFlagsKHR::FORCE_NO_OPAQUE.as_raw() << 24;
-        self
-    }
 }
 
 fn tlas_geo(addr: u64) -> vk::AccelerationStructureGeometryKHR<'static> {
@@ -40,21 +35,21 @@ fn tlas_geo(addr: u64) -> vk::AccelerationStructureGeometryKHR<'static> {
 }
 
 impl Gpu {
-    /// Eine Welt, in der alle Shader ihre Strahlen suchen, mit Platz für `max` Dinge. `TLAS[0]`: alles, 1: das
-    /// Durchsichtige, 2: die Aufkleber. Zeichnen zwei auf
+    /// Die Welt, in der alle Shader ihre Strahlen suchen (`TLAS[0]`), mit Platz für `max` Dinge. Zeichnen zwei auf
     /// derselben Karte, Spiel und Studio des Editors, teilen sie sich diese eine: Jeder trägt vor seinem Bild alles
     /// neu ein, und die Bilder laufen nacheinander.
-    pub fn world(&self, slot: usize, max: u32) -> Result<Arc<Accel>> {
-        let w = &mut self.worlds.lock()[slot];
-        if let Some(a) = w {
+    pub fn world(&self, max: u32) -> Result<Arc<Accel>> {
+        let mut w = self.world.lock();
+        if let Some(a) = &*w {
             return Ok(a.clone());
         }
         let a = Arc::new(self.tlas(max)?);
-        self.bind_tlas(slot as u32, &a);
+        self.bind_tlas(0, &a);
         *w = Some(a.clone());
         Ok(a)
     }
-    fn tlas(&self, max: u32) -> Result<Accel> {
+    /// Eine weitere Welt. Shader erreichen sie über ihre Adresse: Den zweiten Platz im Feld `TLAS` liest Intel falsch.
+    pub fn tlas(&self, max: u32) -> Result<Accel> {
         let g = [tlas_geo(0)];
         self.accel_new(
             vk::AccelerationStructureTypeKHR::TOP_LEVEL,

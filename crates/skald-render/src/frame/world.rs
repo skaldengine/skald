@@ -13,7 +13,7 @@ use std::sync::Arc;
 pub struct World {
     tlas: Arc<Accel>,
     /// Nur das Durchsichtige: So kostet die Frage, was das Licht unterwegs einfärbt, fast nichts
-    clear: Arc<Accel>,
+    clear: Accel,
     clear_scratch: Buffer,
     scratch: Buffer,
     blas_scratch: Buffer,
@@ -23,8 +23,8 @@ const MAX_CLEAR: usize = 4096;
 
 impl World {
     pub fn new(gpu: &Gpu) -> Result<Self> {
-        let tlas = gpu.world(0, MAX_INST)?;
-        let clear = gpu.world(1, MAX_CLEAR as u32)?;
+        let tlas = gpu.world(MAX_INST)?;
+        let clear = gpu.tlas(MAX_CLEAR as u32)?;
         Ok(Self {
             clear_scratch: gpu.gpu_buffer("glass scratch", clear.scratch + 256)?,
             clear,
@@ -32,6 +32,11 @@ impl World {
             blas_scratch: gpu.gpu_buffer("blas scratch", 64 << 20)?,
             tlas,
         })
+    }
+
+    /// Adresse der Welt des Durchsichtigen
+    pub fn clear(&self) -> u64 {
+        self.clear.addr
     }
 
     /// `n`: Nummer des Bildes
