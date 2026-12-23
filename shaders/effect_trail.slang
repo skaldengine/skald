@@ -61,6 +61,8 @@ Band fx_trail_vs(uint vi: SV_VertexID) {
     uint nr = trail_of(p);
     if (nr == 0 || k->trail <= 0) return o;
     FxTrail* t = pc.world->trails + (nr - 1);
+    // Ein neues Teilchen hat den Platz in diesem Bild übernommen
+    if (t->owner != i) return o;
     float2 e = Q[vi % 6];
     uint n = seg + (e.y > 0 ? 1 : 0);
     float4 a = trail_at(t, p, n), b = trail_at(t, p, max(n, 1) - 1), c = trail_at(t, p, min(n + 1, TRAIL - 1));
@@ -73,7 +75,8 @@ Band fx_trail_vs(uint vi: SV_VertexID) {
     float3 side = cross(dir, v);
     // Steht es still, hat das Band keine Breite
     side = dot(side, side) < 1e-12 ? float3(0) : normalize(side);
-    float px = f->lod_px / max(d, .05), size = p.size * size_over(k, life) * k->trail_width * lerp(1, .15, old);
+    float px = 1 / (pixel_size(f) * max(d, .05));
+    float size = p.size * size_over(k, life) * k->trail_width * lerp(1, .15, old);
     float4 col = half4_of(p.tint) * color_over(k, life);
     // Dünner als ein Bildpunkt: durchsichtiger statt schmaler
     float thin = min(size * px * 2 / 1.2, 1);
