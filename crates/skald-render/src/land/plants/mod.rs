@@ -85,6 +85,8 @@ pub struct Plants {
     /// Straßen und Häuser, auf denen nichts wächst
     plan: Option<Plan>,
     want: Vec<Key>,
+    /// Was zwischen zwei Bildern fertig wird, wächst heran, statt dazustehen
+    pub late: bool,
     n: u64,
 }
 fn ring(far: f32) -> usize {
@@ -123,6 +125,7 @@ impl Plants {
             gaps: HashMap::new(),
             plan: None,
             want: vec![],
+            late: false,
             n: 0,
         }))
     }
@@ -218,7 +221,7 @@ impl Plants {
             && let Some((k, v)) = self.crew.take(Duration::ZERO)
         {
             new += v.seeds.len();
-            self.put(k, v, true);
+            self.put(k, v, self.late);
         }
         let turn = self.n % 8 == 1;
         if turn {

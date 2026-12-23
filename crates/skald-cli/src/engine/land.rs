@@ -60,7 +60,7 @@ pub(super) fn follow(
         // Weniger Bewuchs heißt auch: feine Kacheln nur in der Nähe
         let quality = 0.7 + 0.3 * r.quality.plants;
         let parts = (c.land.clone(), &c.flora, &c.shells[..]);
-        let stream = LandStream::new(gpu, &mut r.res, parts, look(c), quality)?;
+        let mut stream = LandStream::new(gpu, &mut r.res, parts, look(c), quality)?;
         stream.calm(false);
         *now = Some(Ground { country: c.clone(), stream, plants: r.quality.plants, fresh: true });
         log::debug!("Land {} goes to the graphics card, gently: {gentle}", c.name);
@@ -77,8 +77,9 @@ impl Ground {
             (_, _, true) => CUT,
             _ => Duration::ZERO,
         };
+        // Auch nach einem Bild, das auf alles gewartet hat, läuft das Fenster wieder sparsam
+        self.stream.calm(gentle && limit.is_zero());
         if limit > Duration::ZERO {
-            self.stream.calm(false);
             let eyes: Vec<_> = views.iter().map(|v| v.cam.pos).collect();
             self.stream.arrive(&mut r.res, &eyes, limit)?;
             self.stream.calm(gentle);

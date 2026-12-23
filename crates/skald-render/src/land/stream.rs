@@ -60,6 +60,8 @@ pub struct LandStream {
     soon: Vec<Vec3>,
     /// Wann das letzte Bild war: Steht das Spiel, wächst trotzdem fertig, was noch wächst
     last: Instant,
+    /// Das Spiel läuft in einem Fenster und wartet auf nichts. Sonst steht in jedem Bild schon alles da
+    gentle: bool,
     n: u64,
 }
 impl LandStream {
@@ -89,12 +91,15 @@ impl LandStream {
             want: vec![],
             soon: vec![],
             last: Instant::now(),
+            gentle: false,
             n: 0,
         })
     }
     /// Sparsam, solange ein Fenster läuft
-    pub fn calm(&self, on: bool) {
+    pub fn calm(&mut self, on: bool) {
+        self.gentle = on;
         self.hands.calm(on);
+        self.plants.iter_mut().for_each(|p| p.late = on);
     }
     /// Kacheln und Stücke mit Pflanzen, die für diese Blicke noch fehlen
     pub fn missing(&self) -> usize {
@@ -133,7 +138,8 @@ impl LandStream {
         }
         let real = std::mem::replace(&mut self.last, Instant::now()).elapsed().as_secs_f32().min(0.1);
         let dt = views.iter().map(|v| v.dt).fold(0.0, f32::max);
-        let dt = if dt > STILL { dt } else { real };
+        // Ein Film hängt nie davon ab, wie schnell er gerechnet wird
+        let dt = if dt > STILL || !self.gentle { dt } else { real };
         let eyes: Vec<Vec3> = views.iter().map(|v| v.cam.pos).collect();
         self.select(&eyes);
         for (s, v) in self.sights.iter_mut().zip(&*views) {
@@ -178,7 +184,9 @@ impl LandStream {
     /// Bestellen, was fehlt, und danach, was gleich fehlen wird
     fn expect(&mut self) {
         self.soon.clear();
-        self.soon.extend(self.sights.iter().filter_map(|s| s.ahead.point()));
+        if self.gentle {
+            self.soon.extend(self.sights.iter().filter_map(|s| s.ahead.point()));
+        }
         if self.soon.is_empty() {
             return self.hands.wish(&self.want);
         }
