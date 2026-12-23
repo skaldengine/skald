@@ -1,7 +1,7 @@
 //! Welcher Durchgang rechnet die Materialien? Lack, `fabric` und weitere Lagen kennt nur der größere, siehe
 //! `shaders/geometry_resolve.slang`. Allein dass ihr Code dasteht, kostet Zeit. Deshalb läuft er nur, solange etwas in
 //! der Szene ihn braucht, nicht schon, weil es irgendwo im Spiel ein Auto gibt.
-use super::{Resources, flags};
+use super::{Resources, flags, own::OWN};
 use crate::{
     Instance, View,
     gpu_types::{LayerGpu, MaterialGpu},
@@ -15,9 +15,9 @@ pub(super) struct Rich {
     at: Option<(u32, u64)>,
     meshes: Vec<bool>,
 }
-/// Glas zeichnet ein eigener Durchgang
+/// Glas zeichnet ein eigener Durchgang, und was ein Shader des Spiels ausrechnet, ebenso
 pub(super) fn needs(m: &MaterialGpu) -> bool {
-    m.flags & flags::GLASS == 0
+    m.flags & (flags::GLASS | OWN) == 0
         && (m.stack_n > 0 || m.flags & (flags::PAINT | flags::PLAIN | flags::FABRIC) != 0 || deep(m))
 }
 /// Tiefe in einer Textur, die ohne UV auf dem Modell liegt. Auf Gelände und mit UV kann sie auch der kleine Durchgang

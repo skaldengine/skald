@@ -4,6 +4,7 @@ use super::{
     clear::clear,
     fabric,
     flags::{CUTOUT, FLESH, FUR, GLASS, SECOND, contact, flags, hex, relief, wear},
+    own::PIERCED,
     paint, rich, stack,
 };
 use crate::gpu_types::{LayerGpu, MaterialGpu, PaintGpu};
@@ -14,6 +15,7 @@ use std::collections::HashMap;
 impl Resources {
     /// Materialtabelle aus den Textbeschreibungen bauen.
     pub fn set_materials(&mut self, descs: &[(String, MaterialDesc)]) -> Result<()> {
+        let own = self.own.shelf.fit_all(descs)?;
         if self.smooth.is_none() && descs.iter().any(|d| d.1.any_smooth()) {
             self.smooth = Some(self.smooth_set()?);
         }
@@ -34,6 +36,7 @@ impl Resources {
         }
         // Hinter den Materialien stehen ihre Lagen, dort bedeuten die Schalter etwas anderes
         self.rich = out[..descs.len()].iter().any(rich::needs);
+        self.own.set(own);
         self.materials = out;
         self.material_ids = ids;
         self.descs = descs.to_vec();
@@ -91,7 +94,7 @@ impl Resources {
             b,
             c,
             emissive: d.emissive,
-            flags: flags(name, d)?,
+            flags: flags(name, d)? | if self.is_pierced(d) { PIERCED } else { 0 },
             mean: [0, 1, 2].map(|i| s.mean[i] * a.tint[i]),
             mean_rough: match cloth {
                 Some(c) if d.bare() => 0.34 + 0.66 * c.soft,

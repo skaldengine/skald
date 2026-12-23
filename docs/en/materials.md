@@ -118,7 +118,7 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 | `wet`, `snow` | [Weather](weather.md): how wet the scene or the character is, how much snow lies |
 | `seed` | Random number of the entity, 0–1: `from = 0.6, to = 0.7` gives the layer to every third thing |
 
-All materials run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. As long as something in the scene wears a material with paint, `fabric`, layers, or `depth` without `uv`, a larger version of the shader runs, which took 0.2 ms longer in Klamm (1920×1080, Arc A750). Scenes without them keep the smaller one, whatever else the game contains. Reflections and bounced light see `a` and `b` only.
+All materials without a [shader of their own](shaders.md) run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. As long as something in the scene wears a material with paint, `fabric`, layers, or `depth` without `uv`, a larger version of the shader runs, which took 0.2 ms longer in Klamm (1920×1080, Arc A750). Scenes without them keep the smaller one, whatever else the game contains. Reflections and bounced light see `a` and `b` only.
 
 ### Worn paint
 

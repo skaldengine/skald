@@ -38,7 +38,10 @@ pub use volumes::*;
 use crate::{
     Crowd, Field, Growth, Lamp, MistGpu, RibbonVert, Rubber, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet,
 };
-use std::sync::{Arc, RwLock};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, RwLock},
+};
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
 #[derive(Default)]
@@ -50,6 +53,8 @@ pub struct View {
     pub dt: f32,
     pub instances: Vec<Instance>,
     pub fields: Vec<Arc<Field>>,
+    /// Werte für Shader des Spiels, die ein Skript für ganze Materialien gesetzt hat
+    pub shades: Arc<BTreeMap<String, crate::Shade>>,
     /// Bewuchs einer Landschaft
     pub growth: Option<Growth>,
     /// Fernes, das geht

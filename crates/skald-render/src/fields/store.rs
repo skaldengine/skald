@@ -18,7 +18,9 @@ pub struct KindGpu {
     pub limit: f32,
     /// Ab 0: Steht nach außen hin dünner, und nur dieser Anteil. Darunter: nicht
     pub amount: f32,
-    pub pad: [u32; 2],
+    /// So weit verschiebt ein Shader des Spiels die Ecken
+    pub reach: f32,
+    pub pad: u32,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -80,6 +82,8 @@ pub struct FieldSet {
     pub at: u64,
     /// Blöcke jedes Felds
     pub blocks: Vec<u32>,
+    /// Eine der Kopien hat ein Material mit einem Shader des Spiels
+    pub own: bool,
 }
 
 impl Fields {
@@ -191,8 +195,17 @@ impl Fields {
             all.push(f);
             blocks.push(f.block_count);
         }
-        Ok(FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks })
+        let own = res.own.any() && has_own(res, v);
+        Ok(FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks, own })
     }
+}
+/// Trägt eine der vielen Kopien ein Material mit einem Shader des Spiels?
+fn has_own(res: &Resources, v: &View) -> bool {
+    let fields = v.fields.iter().flat_map(|f| &f.looks.models);
+    let plants = v.growth.iter().flat_map(|g| g.sorts.iter().map(|s| &s.model));
+    let walkers = v.crowd.iter().flat_map(|c| c.models.iter());
+    let mut all = fields.chain(plants).chain(walkers);
+    all.any(|m| bare(res, m).flags & crate::view::I_OWN != 0)
 }
 fn kind(res: &Resources, model: &str, f: &Field) -> KindGpu {
     let mut k = bare(res, model);
@@ -205,14 +218,16 @@ pub(super) fn bare(res: &Resources, model: &str) -> KindGpu {
     let id = res.mesh_ids.get(model).copied();
     let m = id.map(|i| &res.meshes[i as usize]);
     let clear = m.map_or(0, |m| crate::frame::see(m.clear));
+    let own = m.map_or_else(Default::default, |m| res.owned(m.material_names.iter()));
     KindGpu {
         mesh: id.unwrap_or(u32::MAX),
-        flags: if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 } | clear,
+        flags: if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 } | clear | crate::own::flags(own),
         lod_bias: 1.0,
         far: 0.0,
         limit: 1.0,
         amount: -1.0,
-        pad: [0; 2],
+        reach: own.reach,
+        pad: 0,
     }
 }
 /// Laub verzeiht grobe Stufen, und es ist überall

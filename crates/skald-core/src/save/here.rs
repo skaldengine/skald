@@ -4,6 +4,7 @@ use crate::{flat::Placed, world::World};
 use glam::Vec2;
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value, json};
+use std::sync::Arc;
 
 /// Hier stehen die Kacheln zwischen den Dingen einer Szene
 pub(super) const MAPS: &str = "[[map]]";
@@ -44,6 +45,9 @@ impl World {
             let new = now.iter().filter(|(k, v)| was.get(k.as_str()) != Some(v));
             out[part] = Value::Object(new.map(|(k, v)| (k.clone(), v.clone())).collect());
         }
+        if !self.shades.all.is_empty() {
+            out["shades"] = json!(*self.shades.all);
+        }
         out
     }
     pub(super) fn put_here(&mut self, h: &Value) {
@@ -57,6 +61,10 @@ impl World {
             self.show_eye(0, eye);
         }
         patch(&mut self.scene.env, h.get("env"), "environment");
+        // Was nicht mehr zu einem Shader passt, überliest der Renderer
+        if let Some(s) = h.get("shades").and_then(|s| serde_json::from_value(s.clone()).ok()) {
+            self.shades.all = Arc::new(s);
+        }
         if let Some(s) = &mut self.scene.sky {
             patch(s, h.get("sky"), "sky");
         }

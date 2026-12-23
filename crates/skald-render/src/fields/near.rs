@@ -10,6 +10,7 @@ use crate::{
     View,
     frame::{Look, Rays, mark},
     gpu_types::InstanceGpu,
+    own::{self, Owned},
     res::{GpuMesh, Resources},
 };
 use glam::Vec3;
@@ -40,6 +41,7 @@ const PAUSE: u64 = 6;
 struct Known {
     field: u64,
     meshes: Vec<Option<u32>>,
+    own: Vec<Owned>,
     sign: u64,
     /// Geht Strahlen etwas an
     hit: bool,
@@ -86,12 +88,12 @@ impl Near {
             .iter()
             .zip(known.iter())
             .filter(|(_, k)| k.hit)
-            .map(|(f, k)| Sort::new(f, &k.meshes, k.sign, v))
+            .map(|(f, k)| Sort::new(f, (&k.meshes, &k.own), k.sign, v))
             .collect();
         // Danach die Stücke einer Landschaft: Jedes ist wie ein kleines Feld
         if let (Some((g, soil)), Some((_, k))) = (&soil, plants.as_ref().filter(|p| p.1.hit)) {
             let beds = soil.beds().values().filter(|b| b.rt);
-            sorts.extend(beds.map(|b| Sort::plants(b, g, &k.meshes, k.sign, v)));
+            sorts.extend(beds.map(|b| Sort::plants(b, g, (&k.meshes, &k.own), k.sign, v)));
         }
         let look = Look::new(res, v.cam.pos);
         let moved = self.at.distance(look.eye);
@@ -183,13 +185,16 @@ impl Near {
 }
 fn known(field: u64, models: &mut dyn Iterator<Item = &String>, rt: bool, res: &Resources) -> Known {
     let meshes: Vec<Option<u32>> = models.map(|m| res.mesh_ids.get(m).copied()).collect();
+    let of = |i: &Option<u32>| i.map(|i| res.owned(res.meshes[i as usize].material_names.iter())).unwrap_or_default();
+    let own: Vec<Owned> = meshes.iter().map(of).collect();
     let mut h = DefaultHasher::new();
+    own.iter().for_each(|o| own::flags(*o).hash(&mut h));
     for i in &meshes {
         let about = |m: &GpuMesh| (m.key, m.clear.kinds, m.clear.mixed, m.gpu.materials);
         i.map(|i| (i, about(&res.meshes[i as usize]))).hash(&mut h);
     }
     let hit = rt || meshes.iter().flatten().any(|i| res.meshes[*i as usize].clear.kinds != 0);
-    Known { field, meshes, sign: h.finish(), hit }
+    Known { field, meshes, own, sign: h.finish(), hit }
 }
 /// Die nächsten Blöcke aller Felder. Was schon da war, behält seine Zeilen
 fn search(patches: &mut Vec<Patch>, shelf: &mut Shelf, sorts: &[Sort], l: &Look) {

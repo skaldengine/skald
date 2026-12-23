@@ -108,6 +108,8 @@ void grow(uint row, Field* f, Copy s, Copy old, Kind kind, float shrink, float4 
     i.dirt = 0;
     i.scars = 0;
     i.lift = 0;
+    i.own = 0;
+    i.reach = kind.reach;
     pc.f->instances[row] = i;
 }
 
@@ -152,6 +154,9 @@ void look(uint2 id, bool late) {
     float3 o = m->sphere.xyz * float3(s.girth, 1, s.girth);
     float3 c = s.pos + (o + 2 * cross(q.xyz, cross(q.xyz, o) + q.w * o)) * s.scale * shrink;
     float r = m->sphere.w * s.scale * max(s.girth, 1) * shrink + ((kind.flags & I_WIND) != 0 ? .25 : 0);
+#ifdef OWN_ROOM
+    r += kind.reach;
+#endif
     if (!late) {
         if (!in_frustum(c, r)) return;
         if (m->sphere.w * s.scale * pc.f->lod_px < TINY * d) return;

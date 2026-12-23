@@ -1,5 +1,5 @@
 //! Schalter eines Materials für die Shader, und was gilt, wenn in `materials.toml` nichts steht.
-use super::{LayerDesc, MaterialDesc};
+use super::{LayerDesc, MaterialDesc, own::OWN};
 use anyhow::{Result, bail, ensure};
 
 /// Schalter im Material: Blätter, deren Form die Textur ausschneidet
@@ -65,6 +65,7 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         (d.painted().is_some(), PAINT),
         (d.bare(), PLAIN),
         (d.fabric.is_some(), FABRIC),
+        (d.shader.is_some(), OWN),
         (d.grain, 1024),
         (d.evergreen, 8192),
     ] {
@@ -116,7 +117,10 @@ pub(super) fn contact(d: &MaterialDesc) -> f32 {
 }
 
 pub(super) fn wear(d: &MaterialDesc) -> f32 {
-    if d.special.is_empty() && d.paint.is_none() && !d.woven() && !d.cutout && !d.fur {
+    if d.shader.is_some() {
+        // Wer die Fläche selbst ausrechnet, will keinen Schmutz, den er nicht bestellt hat
+        d.wear.unwrap_or(0.0)
+    } else if d.special.is_empty() && d.paint.is_none() && !d.woven() && !d.cutout && !d.fur {
         d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 && d.pane == 0.0 { 0.6 } else { 0.0 })
     } else {
         0.0

@@ -9,7 +9,8 @@ use crate::{
     I_WIND, View,
     frame::{Found, Look, One, Rays, See, see},
     gpu_types::{InstanceGpu, rows},
-    view::I_UNSEEN,
+    own::{self, Owned},
+    view::{I_MOVED, I_UNSEEN},
 };
 use glam::{Mat4, Vec3};
 use std::{cell::RefCell, mem::swap};
@@ -38,6 +39,8 @@ pub struct Sort<'a> {
     pub all: Option<[f32; 4]>,
     /// Zu jedem Modell sein Netz, wenn es da ist
     pub meshes: &'a [Option<u32>],
+    /// Zu jedem Modell, was ein Shader des Spiels an ihm tut
+    pub own: &'a [Owned],
     /// Kennzahl dieser Netze: Ändert sie sich, gilt nichts mehr
     pub sign: u64,
     pub snow: f32,
@@ -45,7 +48,7 @@ pub struct Sort<'a> {
     pub least: f32,
 }
 impl<'a> Sort<'a> {
-    pub fn new(field: &'a Field, meshes: &'a [Option<u32>], sign: u64, v: &View) -> Self {
+    pub fn new(field: &'a Field, (meshes, own): (&'a [Option<u32>], &'a [Owned]), sign: u64, v: &View) -> Self {
         Self {
             key: field.key,
             seeds: &field.seeds,
@@ -58,14 +61,21 @@ impl<'a> Sort<'a> {
             far: field.looks.far,
             all: None,
             meshes,
+            own,
             sign,
             snow: super::store::snow(field, v),
             least: v.snow_least,
         }
     }
-    pub fn plants(b: &'a Bed, g: &'a Growth, meshes: &'a [Option<u32>], sign: u64, v: &View) -> Self {
+    pub fn plants(
+        b: &'a Bed,
+        g: &'a Growth,
+        (meshes, own): (&'a [Option<u32>], &'a [Owned]),
+        sign: u64,
+        v: &View,
+    ) -> Self {
         let limit = g.limit[2].max(1e-3);
-        let own = b.kinds.iter().map(|k| &g.sorts[*k as usize]);
+        let here = b.kinds.iter().map(|k| &g.sorts[*k as usize]);
         Self {
             key: b.version,
             seeds: &b.seeds,
@@ -75,9 +85,10 @@ impl<'a> Sort<'a> {
             sorts: &g.sorts,
             kinds: &b.kinds,
             limit,
-            far: own.filter(|s| s.rt).map(|s| s.far * limit).fold(1e-3, f32::max),
+            far: here.filter(|s| s.rt).map(|s| s.far * limit).fold(1e-3, f32::max),
             all: Some(b.mid.extend(b.radius).into()),
             meshes,
+            own,
             sign,
             snow: g.snow,
             least: v.snow_least,
@@ -212,7 +223,9 @@ impl Patch {
             if m.clear.kinds != 0 {
                 self.balls.push((x.transform_point3(Vec3::from_slice(&m.gpu.sphere[..3])), size * grown));
             }
-            let flags = see(m.clear) | if style.wind { I_WIND } else { 0 };
+            // Kopien verschieben ihre Ecken nur im Bild
+            let mine = own::flags(s.own[c.kind as usize]) & !I_MOVED;
+            let flags = see(m.clear) | if style.wind { I_WIND } else { 0 } | mine;
             let mut own = InstanceGpu {
                 m: rows(&x),
                 p: rows(&x),
@@ -231,7 +244,7 @@ impl Patch {
             // Schatten wirft nur, was dafür da ist. Das andere ist hier, weil es durchsichtig ist
             let far = l.is_far(mesh, x.w_axis.truncate(), scale);
             let see = See { flags, rt: style.rt, casts: style.rt, far };
-            found.parts(l, &One { mesh, x, scale, row: self.rows.len() as u32, see }, &mut own);
+            found.parts(l, &One { mesh, x, scale, row: self.rows.len() as u32, who: 0, see }, &mut own);
             self.rows.push(own);
         }
     }

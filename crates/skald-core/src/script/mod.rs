@@ -39,6 +39,7 @@ mod roll;
 mod save;
 mod seek;
 mod settings;
+mod shade;
 mod shoot;
 mod sim;
 mod sim_build;

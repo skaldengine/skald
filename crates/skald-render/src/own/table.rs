@@ -1,0 +1,163 @@
+//! Die Werte aller eigenen Shader auf der Karte, jedes Bild neu: Es sind wenige, und Skripte ändern sie ständig.
+//! Vorn steht je Material eine Zeile (Shader, erste Zeile seiner Werte jetzt und im letzten Bild, Weite), dahinter die
+//! Werte und für Dinge mit eigenen Werten je Material eine Zeile. Gegenstück: `own_of` in shaders/own_api.slang
+use super::{Given, Kind, OwnMat, Owned, Shade};
+use crate::{
+    Instance, View,
+    res::Resources,
+    view::{I_CUT, I_MOVED, I_OWN, I_PIERCED},
+};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
+
+/// Werte aus Skripten in einem Augenblick
+#[derive(Default)]
+struct Past {
+    materials: Arc<BTreeMap<String, Shade>>,
+    things: HashMap<u32, Arc<Shade>>,
+}
+/// Merkt sich das letzte Bild: Was sich verschiebt, hinterlässt sonst falsche Bewegung
+#[derive(Default)]
+pub(crate) struct Table {
+    time: f32,
+    now: Past,
+    before: Past,
+}
+/// Netz, Umfärbung, Werte jetzt und davor
+type Key = (u32, usize, usize, usize);
+/// Die Tabelle eines Bildes
+#[derive(Default)]
+pub(crate) struct Rows {
+    pub data: Vec<[f32; 4]>,
+    lists: HashMap<Key, u32>,
+    owned: HashMap<(u32, usize), Owned>,
+    /// Werte im letzten Bild
+    past: HashMap<u32, Arc<Shade>>,
+}
+
+fn at<T>(p: &Option<Arc<T>>) -> usize {
+    p.as_ref().map_or(0, |p| Arc::as_ptr(p) as usize)
+}
+/// Namen der Materialien, wie dieses Ding sie trägt
+fn worn<'a>(res: &'a Resources, i: &'a Instance) -> impl Iterator<Item = &'a String> {
+    res.meshes[i.mesh as usize].material_names.iter().map(move |n| match &i.paint {
+        Some(p) => p.get(n).filter(|n| res.material_ids.contains_key(*n)).unwrap_or(n),
+        None => n,
+    })
+}
+/// Schalter eines Dings mit solchen Materialien
+pub(crate) fn flags(o: Owned) -> u32 {
+    if !o.any {
+        return 0;
+    }
+    I_OWN | if o.reach > 0.0 { I_MOVED } else { 0 } | if o.holes { I_PIERCED | I_CUT } else { 0 }
+}
+
+impl Resources {
+    /// Was an diesen Materialien eigen ist
+    pub(crate) fn owned<'a>(&self, names: impl Iterator<Item = &'a String>) -> Owned {
+        let mut o = Owned::default();
+        if self.own.any() {
+            for m in names.filter_map(|n| self.own.of(*self.material_ids.get(n)?)) {
+                o = Owned { any: true, reach: o.reach.max(m.reach), holes: o.holes | m.holes };
+            }
+        }
+        o
+    }
+    /// Zeilen eines Materials: Vorgabe, dann `materials.toml`, dann Skripte, das Spätere gilt
+    fn own_rows(&self, m: &OwnMat, more: [Option<&Shade>; 2], out: &mut Vec<[f32; 4]>) -> u32 {
+        let first = out.len() as u32;
+        let s = &self.own.shelf.shaders[m.nr as usize - 1];
+        for v in &s.values {
+            let all = [Some(&m.values), more[0], more[1]];
+            let given = all.into_iter().flatten().rev().filter_map(|s| s.get(&v.name));
+            // Was nicht passt, haben Datei und Skript schon gemeldet
+            let mut row = None;
+            for g in given {
+                row = g.numbers(v).ok().map(|n| match g {
+                    Given::Name(n) => self.picture(n),
+                    _ => n,
+                });
+                if row.is_some() {
+                    break;
+                }
+            }
+            let none = if v.kind == Kind::Image { [-1.0; 4] } else { v.default };
+            out.push(row.unwrap_or(none));
+        }
+        first
+    }
+    /// Nummern eines Textursatzes. Solange er fehlt, ist er weiß
+    fn picture(&self, name: &str) -> [f32; 4] {
+        self.sets.get(name).map_or([-1.0; 4], |s| [s.ids[0] as f32, s.ids[1] as f32, s.ids[2] as f32, 0.0])
+    }
+}
+
+impl Table {
+    /// Zeilen für dieses Bild. Leer, wenn kein Material einen eigenen Shader hat
+    pub fn build(&mut self, res: &Resources, v: &View, things: &[Instance]) -> Rows {
+        if !res.own.any() {
+            return Rows::default();
+        }
+        // Mehrere Ansichten desselben Augenblicks teilen sich dasselbe letzte Bild
+        if v.time != self.time {
+            self.before = std::mem::take(&mut self.now);
+            self.time = v.time;
+        }
+        self.now.materials = v.shades.clone();
+        if v.cut {
+            self.before = Past { materials: v.shades.clone(), things: HashMap::new() };
+        }
+        let mut out = Rows { data: vec![[0.0; 4]; res.own.mats().len()], ..Default::default() };
+        for (id, name) in res.names() {
+            let Some(m) = res.own.of(id) else { continue };
+            let [now, then] = [&self.now, &self.before].map(|p| p.materials.get(name));
+            let first = res.own_rows(m, [now, None], &mut out.data);
+            let old = if m.reach > 0.0 && now != then { res.own_rows(m, [then, None], &mut out.data) } else { first };
+            out.data[id as usize] = [m.nr as f32, first as f32, old as f32, m.reach];
+        }
+        for i in things {
+            let owned = *out.owned.entry((i.mesh, at(&i.paint))).or_insert_with(|| res.owned(worn(res, i)));
+            let Some(s) = i.shade.as_ref().filter(|_| owned.any) else { continue };
+            self.now.things.insert(i.id, s.clone());
+            let past = self.before.things.get(&i.id).unwrap_or(s);
+            out.past.insert(i.id, past.clone());
+            let key = (i.mesh, at(&i.paint), Arc::as_ptr(s) as usize, Arc::as_ptr(past) as usize);
+            if out.lists.contains_key(&key) {
+                continue;
+            }
+            let rows: Vec<[f32; 4]> = worn(res, i)
+                .map(|n| {
+                    let Some(m) = res.material_ids.get(n).and_then(|id| res.own.of(*id)) else { return [0.0; 4] };
+                    let first = res.own_rows(m, [self.now.materials.get(n), Some(s)], &mut out.data);
+                    let old = if m.reach > 0.0 {
+                        res.own_rows(m, [self.before.materials.get(n), Some(past)], &mut out.data)
+                    } else {
+                        first
+                    };
+                    [first as f32, old as f32, 0.0, 0.0]
+                })
+                .collect();
+            out.lists.insert(key, out.data.len() as u32);
+            out.data.extend(rows);
+        }
+        out
+    }
+}
+impl Rows {
+    /// Trägt eins der Dinge so ein Material?
+    pub fn shown(&self) -> bool {
+        self.owned.values().any(|o| o.any)
+    }
+    pub fn owned(&self, i: &Instance) -> Owned {
+        self.owned.get(&(i.mesh, at(&i.paint))).copied().unwrap_or_default()
+    }
+    /// Zeile der eigenen Werte dieses Dings, 0 = keine
+    pub fn list(&self, i: &Instance) -> u32 {
+        let (Some(s), Some(p)) = (&i.shade, self.past.get(&i.id)) else { return 0 };
+        let key = (i.mesh, at(&i.paint), Arc::as_ptr(s) as usize, Arc::as_ptr(p) as usize);
+        self.lists.get(&key).copied().unwrap_or(0)
+    }
+}

@@ -43,7 +43,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Nanite | How every model is drawn, see [Geometry](architecture.md#geometry). Characters and leaves too |
 | Lumen | Light is traced in hardware, always. There is no software way |
 | Virtual Shadow Maps | None needed, shadows are traced |
-| Material Editor | [`materials.toml`](materials.md). No graph |
+| Material Editor | [`materials.toml`](materials.md), and [shaders of your own](shaders.md) as text. No graph |
 | Niagara | [`fx`](scripting.md#fx) in scripts, a fixed set of particle kinds |
 | Post Process Volume | [`[env]`](scene-format.md#env-light-weather-look), [moods](picture.md#moods) |
 | Sky Atmosphere, Volumetric Clouds | [`[sky]`, `[weather]`](weather.md) |
@@ -93,7 +93,7 @@ Know this before you begin:
 
 - **Platforms.** Windows, on a graphics card with ray tracing and mesh shaders. No consoles, no phones, no Mac, no VR. Linux compiles but is untested. There are no scalability levels down to old cards.
 - **Networking at the size of Unreal.** [Playing together](networking.md) is built for up to 64 players and has only been tried on one computer. There is no replication graph, and no server that has proved itself with real players.
-- **Material and particle graphs.** Artists who live in the Material Editor or in Niagara will miss them. Materials are keys in TOML, particles are calls in a script.
+- **Material and particle graphs.** Artists who live in the Material Editor or in Niagara will miss them. Materials are keys in TOML or [shaders](shaders.md) written as text, particles are files and calls in a script.
 - **Fab, Megascans, MetaHuman.** Assets come as glTF, PNG and WAV from wherever you may take them.
 - **Landscape tools.** Terrain comes as model and height map from elsewhere.
 - **Gameplay Ability System, Mass, Geometry Script, PCG graphs.** No counterpart of that size. Rows of a [`[[place]]`](scene-format.md) scatter things.

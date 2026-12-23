@@ -46,7 +46,8 @@ struct Kind {
     float far; // eigene Sichtweite, 0 = die des Felds
     float limit; // bis zu diesem Teil davon steht in diesem Bild etwas
     float amount; // ab 0: nach außen hin dünner, und nur dieser Anteil
-    uint2 pad;
+    float reach; // siehe Instance.reach
+    uint pad;
 };
 /// Eine Kopie auf dem Weg von a nach b und die Posen, die sie dabei zeigt. Gegenstück: fields/crowd.rs
 struct Walker {
