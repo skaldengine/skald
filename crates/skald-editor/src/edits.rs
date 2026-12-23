@@ -177,10 +177,15 @@ fn back(cx: &mut Cx, forward: bool) {
 }
 /// In die Zwischenablage kommt lesbarer Text, wie er auch in der Datei steht
 fn copy(ed: &mut Editor) {
-    let all: Vec<String> = ed.select.things().iter().filter_map(|t| ed.docs.p.source(*t)).collect();
+    let one = |t: &ThingId| {
+        // Einzelne Zeilen eines `[[place]]`: nur sie, nicht alle
+        let rows = ed.select.items().iter().filter(|i| i.thing == *t).map(|i| i.row).collect::<Option<Vec<_>>>();
+        rows.map_or_else(|| ed.docs.p.source(*t), |r| ed.docs.p.source_rows(*t, &r))
+    };
+    let all: Vec<String> = ed.select.things().iter().filter_map(one).collect();
     ed.clip = all.iter().map(|t| t.trim_end()).collect::<Vec<_>>().join("\n\n") + "\n";
     ed.copied = Some(ed.clip.clone());
-    ed.toasts.add(Tone::Info, format!("Copied {}", count(all.len())));
+    ed.toasts.add(Tone::Info, format!("Copied {}", count(ed.select.len())));
 }
 fn paste(ed: &mut Editor) {
     let (file, after) = ed.docs.target(ed.select.primary());
@@ -214,15 +219,21 @@ fn pieces(text: &str) -> Vec<String> {
     for l in text.lines() {
         // In mehrzeiligen Texten steht nie ein neues Ding
         let quotes = l.matches("\"\"\"").count();
-        if !inside && l.starts_with("[[") {
-            out.push(std::mem::take(&mut head));
-        }
+        // `[[a.b]]` ist eine Liste in dem Ding, das schon begonnen hat
+        let own = l.strip_prefix("[[").is_some_and(|h| !h.split(']').next().unwrap_or(h).contains('.'));
         let lone = !inside && (l.trim().is_empty() || l.starts_with('#'));
+        if !inside && own {
+            out.push(std::mem::take(&mut head));
+        } else if let (false, Some(o)) = (lone, out.last_mut()) {
+            // Der Kommentar stand mitten im Ding
+            o.push_str(&std::mem::take(&mut head));
+        }
         let to = if lone || out.is_empty() { &mut head } else { out.last_mut().unwrap() };
         to.push_str(l);
         to.push('\n');
         inside ^= quotes % 2 == 1;
     }
+    out.last_mut().into_iter().for_each(|o| o.push_str(head.trim_end()));
     out
 }
 fn delete(ed: &mut Editor) {
@@ -281,5 +292,9 @@ mod tests {
         let p = pieces(t);
         assert_eq!(p.len(), 2, "{p:?}");
         assert!(p[0].starts_with("# one\n[[entity]]") && p[1].contains("[[1 2 3"));
+        let t = "[[entity]]\nmodel = \"a\"\n# why\npos = [1, 2, 3]\n[[entity.list]]\nn = 1\n\n# two\n[[entity]]\n";
+        let p = pieces(t);
+        assert_eq!((p.len(), p.concat().as_str()), (2, t));
+        assert!(p[0].contains("# why\npos") && p[1].starts_with("\n# two\n[[entity]]"), "{p:?}");
     }
 }
