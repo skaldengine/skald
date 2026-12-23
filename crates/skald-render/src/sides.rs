@@ -55,15 +55,15 @@ impl Renderer {
         }
         Ok(())
     }
-    /// Die Seite für eine flache oder eine räumliche Szene, samt den Shadern aus dem Ordner des Spiels. Alle auf einmal,
+    /// Die Seite für eine flache oder eine räumliche Szene, samt den Shadern des Spiels aus `dir`. Alle auf einmal,
     /// damit im Spiel nichts stockt
-    pub fn ready_for(&mut self, game: &std::path::Path, own: &[String], flat: bool) -> Result<()> {
+    pub fn ready_for(&mut self, (dir, own): (std::path::PathBuf, Vec<String>), flat: bool) -> Result<()> {
         if !flat {
             return self.ready_3d();
         }
         self.ready_2d()?;
-        self.pipelines.set_own(game.join("shaders"));
-        self.flat.as_mut().map_or(Ok(()), |f| f.paint.effects(&mut self.pipelines, own))
+        self.pipelines.set_own(dir);
+        self.flat.as_mut().map_or(Ok(()), |f| f.paint.effects(&mut self.pipelines, &own))
     }
     /// Gibt es die Schritte für 3D schon?
     pub fn is_3d(&self) -> bool {

@@ -173,7 +173,7 @@ tags = ["crate"]
 sprite = "cave/crate"
 body = { kind = "loose", size = [1, 1], buoyancy = 1.8, shadow = true }
 rows = '''
-10.4  6.5
+12.7  6.5
 14.2  8
 '''
 [[entity]]

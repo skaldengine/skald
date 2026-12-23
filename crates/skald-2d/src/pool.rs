@@ -87,9 +87,9 @@ impl Pool {
         let (i, k) = ((s as usize).min(n - 2), s.fract());
         Some(self.desc.area[3] + self.heights[i] * (1.0 - k) + self.heights[i + 1] * k)
     }
-    /// So tief unter Wasser ist diese Stelle, 0 = nicht
+    /// So tief unter Wasser ist diese Stelle, 0 = nicht. Was auf dem Grund liegt, steckt oft ein Haar tiefer als der Rand
     pub fn depth(&self, p: Vec2) -> f32 {
-        if p.y < self.desc.area[1] {
+        if p.y < self.desc.area[1] - 0.1 {
             return 0.0;
         }
         self.top(p.x).map_or(0.0, |t| (t - p.y).max(0.0))
@@ -137,6 +137,7 @@ mod tests {
         let mut p = Pool::new(&PoolDesc { area: [0.0, 0.0, 10.0, 2.0], ..Default::default() });
         assert_eq!(p.depth(Vec2::new(5.0, 0.5)), 1.5);
         assert_eq!(p.depth(Vec2::new(11.0, 0.5)), 0.0);
+        assert!(p.depth(Vec2::new(5.0, -0.001)) > 2.0 && p.depth(Vec2::new(5.0, -0.5)) == 0.0);
         p.splash(5.0, 1.0, -4.0);
         let mut far = 0.0f32;
         for _ in 0..60 {

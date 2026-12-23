@@ -91,7 +91,7 @@ pub struct Engine {
 impl Engine {
     /// Nur die Seite des Renderers starten, die diese Szene braucht. Die andere folgt, wenn das Spiel zu ihr wechselt
     fn ready(r: &mut Renderer, a: &Assets, scene: &str) -> Result<()> {
-        r.ready_for(&a.game, &a.list("shaders", "slang"), SceneDesc::head(a, scene)?.is_flat())
+        r.ready_for(a.shaders(), SceneDesc::head(a, scene)?.is_flat())
     }
     /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
     pub fn load(

@@ -64,6 +64,11 @@ impl Folder {
             .collect();
         self.unsaved.list(dir, ext, v)
     }
+    /// Eigene Shader des Spiels: ihr Ordner und ihre Namen
+    pub fn shaders(&self) -> (PathBuf, Vec<String>) {
+        let dir = "shaders";
+        (self.game.join(dir), self.list(dir, "slang"))
+    }
     /// Dateien mit dieser Endung in einem Ordner des Spiels und allen darunter, mit ganzem Pfad ab dem Spielordner.
     /// Nach diesem Pfad sortiert, auf jedem System gleich, lose und aus Paketen.
     pub fn below(&self, dir: &str, ext: &str) -> Vec<String> {

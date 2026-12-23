@@ -116,14 +116,8 @@ impl SceneDesc {
             (h.sky, h.weather, h.physics, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
         (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
-        let flat = FlatDesc {
-            layers: h.layer,
-            maps: h.map,
-            joints: h.link,
-            pools: h.pool,
-            airs: h.air,
-            ..Default::default()
-        };
+        let flat =
+            FlatDesc { layers: h.layer, maps: h.map, joints: h.link, pools: h.pool, airs: h.air, ..Default::default() };
         self.flat = FlatDesc::new(h.canvas, flat).with_context(|| format!("error in {}", f.name))?;
         Ok(())
     }
