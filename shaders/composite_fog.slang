@@ -32,12 +32,14 @@ float4 fog_at(Frame* f, float3 p) {
 bool blocked(float3 o, float3 d, float t) { return shadowed(pc.f, o, d, .01, t, 1); }
 
 /// Licht einer Lampe, das eine Zelle in Richtung Kamera streut, noch ohne Schatten
-float3 scattered(Light l, float3 p, float3 d, float2 u, out Ray2Lamp r) {
+/// cell: ihre halbe Größe. Nahe einer Lampe zählt das Mittel über die Zelle, sonst rauscht dort ein heller Fleck
+float3 scattered(Light l, float3 p, float3 d, float cell, float2 u, out Ray2Lamp r) {
     r = to_lamp(l, p, u);
+    r.e *= sq(r.dist) / (sq(r.dist) + sq(cell) / 3);
     return r.e * l.fog * (hg(dot(d, r.dir), .45) + .03);
 }
 /// Licht aller Lampen in einer Zelle. fresh: wie sehr es sich gerade ändert
-float3 lamps_in(Frame* f, float3 p, float3 d, float2 u, inout uint s, out float fresh) {
+float3 lamps_in(Frame* f, float3 p, float3 d, float cell, float2 u, inout uint s, out float fresh) {
     fresh = 0;
     Draw lots = Draw(cell_at(f, p), 16, u.x);
     float3 all = 0, won = 0;
@@ -48,7 +50,7 @@ float3 lamps_in(Frame* f, float3 p, float3 d, float2 u, inout uint s, out float 
     while (lots.next(f->lamps, id, w)) {
         Light l = f->lights[id];
         Ray2Lamp r;
-        float3 c = scattered(l, p, d, float2(rnd(s), rnd(s)), r) * w;
+        float3 c = scattered(l, p, d, cell, float2(rnd(s), rnd(s)), r) * w;
         float g = lum(c);
         if (g <= 0) continue;
         all += c;
@@ -104,7 +106,8 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
     c += f->sun_color * vis * (hg(dot(d, f->sun_dir), .65) * .8 + .02);
     c += f->ambient * .5 / PI + f->sky_horizon * f->sky_intensity * .12;
     float fresh = 0;
-    if (f->lamps->count > 0) c += lamps_in(f, p, d, j, seed, fresh);
+    float cell = max(slice_z(s + .5 / pc.fog_size.z) - dz, dz / pc.fog_size.x);
+    if (f->lamps->count > 0) c += lamps_in(f, p, d, cell, j, seed, fresh);
     // Sand schluckt Blau
     c *= lerp(float3(1), f->air->sand_color, saturate(f->air->sand * 1.5));
     float4 r = float4(c * den.rgb, den.a);
