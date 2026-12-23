@@ -53,6 +53,7 @@ pub const STD: [(&str, &str); 131] = [
     ("skald/menu/base", include_str!("../../lua/menu/base.luau")),
     ("skald/menu/words", include_str!("../../lua/menu/words.luau")),
     ("skald/menu/dialog", include_str!("../../lua/menu/dialog.luau")),
+    ("skald/menu/entry", include_str!("../../lua/menu/entry.luau")),
     ("skald/menu/row", include_str!("../../lua/menu/row.luau")),
     ("skald/menu/detail", include_str!("../../lua/menu/detail.luau")),
     ("skald/menu/page", include_str!("../../lua/menu/page.luau")),
