@@ -12,7 +12,7 @@ from skraw import Part, write
 from terrain import fbm, ss
 
 
-def berge(land, HALF):
+def berge(land, HALF, tiles):
     """Ringe bis 9 km. Die Gipfel stammen aus dem Abtrag des Wetterlabors, weiter und höher gezogen"""
     sys.path.insert(0, os.path.join(HERE, "..", "himmel"))
     import importlib.util
@@ -21,7 +21,8 @@ def berge(land, HALF):
     f = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(f)
     n, m = 420, 1800
-    inner = HALF - 36
+    # Unter die letzten Kacheln der Wiese: Ohne Überlappung sieht man flach darüber hinweg durch eine Fuge
+    inner = tiles - 36
     R = inner * (9000 / inner) ** np.linspace(0, 1, n)
     T = np.linspace(0, 2 * np.pi, m, endpoint=False)
     RR, TT = np.meshgrid(R, T, indexing="ij")
@@ -37,7 +38,7 @@ def berge(land, HALF):
         return rim + (np.maximum(peak, 0) - 0.4 * rim) * ss(HALF, 3000, r)
 
     Y = high(X, Z)
-    Y[np.maximum(np.abs(X), np.abs(Z)) < HALF - 37] -= 0.8
+    Y[np.maximum(np.abs(X), np.abs(Z)) < tiles - 1] -= 0.8
     e = np.maximum(RR * 0.003, 2.0)
     nx, nz = (high(X - e, Z) - high(X + e, Z)) / (2 * e), (high(X, Z - e) - high(X, Z + e)) / (2 * e)
     i = np.arange(n * m).reshape(n, m)

@@ -292,7 +292,7 @@ def netze():
         edge = np.maximum(np.abs(x - SHIFT[0]), np.abs(z - SHIFT[1]))
         return ground(x, z) + (9 - far(x, z)[1]) * ss(HALF - 36, HALF + 700, edge)
 
-    berge(land, HALF)
+    berge(land, HALF, int(HALF / S) * S)
 
 
 if __name__ == "__main__":

@@ -34,8 +34,9 @@ impl Garage {
             let Some(c) = all.first().copied() else { continue };
             let hard = c.impulse / v.make.desc.mass;
             let side = Side::of(rot.inverse() * (c.pos - v.car.s.pos.as_vec3()), v.make.desc.half());
-            let flat = was - c.normal * was.dot(c.normal);
-            // Schleifen an einer Wand sprüht Funken
+            // Schleifen sprüht Funken. Es zählt nur, wie schnell beide aneinander vorbei gleiten
+            let past = was - w.phys.velocity(c.with).map_or(Vec3::ZERO, |v| v.0);
+            let flat = past - c.normal * past.dot(c.normal);
             let rub = flat.length();
             if rub > 6.0 && hard > SOFT * w.dt {
                 sparks(w, c.pos, c.normal, flat, (rub / 30.0).min(1.0));
@@ -62,7 +63,7 @@ impl Garage {
             }
             let name = [c.normal.x, c.normal.y, c.normal.z].map(|x| format!("{x:.3}")).join(" ");
             w.events.push(Event::Note { kind: "crash", who: id, by: c.with, pos: c.pos, name, value: hard });
-            sparks(w, c.pos, c.normal, was * 0.5, (hard / 8.0).min(1.0));
+            sparks(w, c.pos, c.normal, flat * 0.5, (hard / 8.0).min(1.0));
         }
     }
     pub fn repair(&mut self, id: u32, w: &mut World) {
