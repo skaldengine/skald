@@ -24,7 +24,7 @@ impl Phys {
     }
     /// Alle stehenden Stücke, nach Dingen geordnet
     pub(super) fn ruin_rocks(&self) -> impl Iterator<Item = Rock> {
-        let of = |(id, h): (&u32, &RigidBodyHandle)| {
+        let of = move |(id, h): (&u32, &RigidBodyHandle)| {
             let id = *id;
             let own = self.w.bodies.get(*h).map(|b| b.colliders()).unwrap_or_default();
             own.iter().filter_map(move |c| Some(Rock::of(id, self.w.colliders.get(*c)?)))
