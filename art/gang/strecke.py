@@ -7,6 +7,7 @@ import tomllib
 import numpy as np
 from scipy.ndimage import binary_closing, gaussian_filter
 
+import szenen
 from hoehle.ausgabe import M, SPIEL
 from hoehle_dinge.werkstatt import lade
 from hoehle_form import boden
@@ -26,7 +27,7 @@ def hindernisse():
     cache = {}
     E = []
     for name, weg in (("klamm", VERSATZ), ("hoehle", 0 * VERSATZ)):
-        for e in tomllib.load(open(SPIEL + f"scenes/{name}.toml", "rb"))["entity"]:
+        for e in szenen.dinge(SPIEL, name):
             x, _, z = np.add(e.get("pos", [0, 0, 0]), weg)
             vorn = e.get("model", "").startswith("gang_vorn") or z > 110 and lage(x, z)[0] < GETEILT[0]
             if name == "hoehle" or vorn:

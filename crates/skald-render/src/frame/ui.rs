@@ -1,5 +1,8 @@
 //! Anzeigen des Spiels: Schrift, Bilder, Flächen und Ringe über dem fertigen Bild.
-use super::{Ctx, pipes::overlay};
+use super::{
+    Ctx,
+    pipes::{F16, overlay},
+};
 use crate::{Sheet, UiItem};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -19,6 +22,8 @@ struct UiPush {
 
 pub struct Ui {
     pipe: Pipe,
+    /// Dasselbe in ein HDR-Bild
+    wide: Pipe,
     /// Bögen auf der Karte nach ihrer Kennung
     sheets: HashMap<u64, Image>,
     /// Wie lange ein Bogen schon niemand braucht, in Bildern
@@ -26,8 +31,9 @@ pub struct Ui {
 }
 impl Ui {
     pub fn new(pl: &mut Pipelines) -> Self {
-        let pipe = pl.add(overlay("ui", "ui.slang", ["vs", "fs"], vk::Format::R8G8B8A8_UNORM));
-        Self { pipe, sheets: HashMap::new(), idle: HashMap::new() }
+        let mut pipe = |name, format| pl.add(overlay(name, "ui.slang", ["vs", "fs"], format));
+        let (pipe, wide) = (pipe("ui", vk::Format::R8G8B8A8_UNORM), pipe("ui hdr", F16));
+        Self { pipe, wide, sheets: HashMap::new(), idle: HashMap::new() }
     }
     pub fn record(&mut self, cmd: &Cmd, x: &Ctx, font: u32) -> Result<()> {
         for s in &x.v.sheets {
@@ -53,7 +59,7 @@ impl Ui {
             depth: depth.tex,
         };
         cmd.render(&[Attach { img: &x.t.full.ldr, clear: None }], None, |c| {
-            c.bind(x.pl.get(self.pipe), &up);
+            c.bind(x.pl.get(if x.t.full.wide { self.wide } else { self.pipe }), &up);
             c.draw(x.v.ui.len() as u32 * 6, 1);
         });
         Ok(())

@@ -58,7 +58,7 @@ Buttons also have `focus = { fill, line, color, scale }`, `first = true` (chosen
 | `order` | Larger is in front |
 | `back` | Function for "back", `false` = not possible |
 
-`U.draw(tree, { anchor = … })` draws a tree at once, inside `draw()`. `U.scale` enlarges everything. `U.theme.panel` and `U.theme.button` hold the look of all panels and buttons.
+`U.draw(tree, { anchor = … })` draws a tree at once, inside `draw()`. `U.scale` enlarges everything, on top of the player's own `access.text_size`. Layers with `modal = true` can also be used with the mouse. `U.theme.panel` and `U.theme.button` hold the look of all panels and buttons.
 
 `require("skald/motion")`: `spring(key, target, rate)` moves towards a value, `ease(key, secs)` runs from 0 to 1 once.
 
@@ -80,12 +80,12 @@ bold = 0.02          # -0.05 to 0.05, for fonts without a weight
 [icon]
 flame = "M12 2 C15 8 …"     # SVG path in a square of 24 × 24. Or { d = "…", size = 512 }
 [key]
-use = "E"            # what <key:use> shows
+throw = "T"          # what <key:throw> shows if no key is bound to it
 ```
 
 A style only names what differs from `body`. Every game already has `title`, `heading`, `body`, `small`, `caption`, `button`, `speaker`, `subtitle`, `choice` and the words for markup `dim`, `gold`, `red`, `b`, and the icons `quest`, `mark`, `dot`, `circle`, `check`, `cross`, `left`, `right`, `up`, `down`, `arrow`, `star`, `save`, `book`, `skip`, `lock`. An entry with the same name replaces single values.
 
-In a text, `<gold>word</gold>` or `<gold>word</>` changes the style, `<icon:star>` and `<key:use>` insert signs. `<<` is a bracket.
+In a text, `<gold>word</gold>` or `<gold>word</>` changes the style, `<icon:star>` and `<key:use>` insert signs. `<key:use>` shows the key or button the player has for that action on the device in use. `<<` is a bracket.
 
 ## Drawing by hand
 

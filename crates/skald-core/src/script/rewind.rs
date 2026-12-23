@@ -36,20 +36,28 @@ impl Game {
     /// Beginnt beim letzten Szenenwechsel, wenn das Ziel dahinter liegt. `limit`: höchste Rechenzeit.
     pub fn resimulate(&self, a: &Assets, frames: usize, limit: Duration) -> Result<Game> {
         let frames = frames.min(self.replay.frames.len());
-        let (from, scene, store) = if frames >= self.mark.frame {
-            (self.mark.frame, &self.mark.scene, &self.mark.store)
+        let (from, scene, store, settings) = if frames >= self.mark.frame {
+            (self.mark.frame, &self.mark.scene, &self.mark.store, &self.mark.settings)
         } else {
-            (0, &self.replay.scene, &self.replay.store)
+            (0, &self.replay.scene, &self.replay.store, &self.replay.settings)
         };
         let mut g = Self::start(
             a,
-            Replay { seed: self.replay.seed, scene: scene.clone(), store: store.clone(), ..Default::default() },
+            Replay {
+                seed: self.replay.seed,
+                scene: scene.clone(),
+                store: store.clone(),
+                settings: settings.clone(),
+                actions: a.desk.settings.actions.clone(),
+                ..Default::default()
+            },
         )?;
         g.mark.frame = from;
         g.replay = Replay {
             frames: self.replay.frames[..from].to_vec(),
             scene: self.replay.scene.clone(),
             store: self.replay.store.clone(),
+            settings: self.replay.settings.clone(),
             ..g.replay
         };
         // Bots sind Eingaben und stecken schon in der Aufzeichnung, danach spielen sie weiter

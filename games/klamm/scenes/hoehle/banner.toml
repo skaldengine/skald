@@ -1,0 +1,10 @@
+[[place]]
+columns = "model x y z yaw scale"
+tags = ["banner"]
+wind = true
+rows = """
+hoehle_banner0 -8.8 17.5 -33.5 180 1.5
+hoehle_banner0 8.8 17.5 -33.5 180 1.5
+hoehle_banner1 -13.6 17.5 -33 170 1.4
+hoehle_banner1 13.8 17.5 -33 190 1.4
+"""

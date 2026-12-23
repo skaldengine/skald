@@ -2598,6 +2598,7 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-core",
+ "skald-edit",
  "skald-files",
  "skald-gpu",
  "skald-render",
@@ -2629,6 +2630,20 @@ dependencies = [
  "unicode-bidi",
  "unicode-linebreak",
  "unicode-script",
+]
+
+[[package]]
+name = "skald-edit"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "glam 0.30.10",
+ "serde",
+ "serde_json",
+ "skald-core",
+ "skald-render",
+ "toml",
+ "toml_edit",
 ]
 
 [[package]]
@@ -3034,6 +3049,7 @@ dependencies = [
  "indexmap",
  "toml_datetime",
  "toml_parser",
+ "toml_writer",
  "winnow",
 ]
 

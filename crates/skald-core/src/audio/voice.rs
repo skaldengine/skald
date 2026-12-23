@@ -18,7 +18,7 @@ impl Audio {
         let data = files::read(file).map_err(|e| e.to_string());
         let data = data.and_then(|b| StreamingSoundData::from_cursor(Cursor::new(b)).map_err(|e| e.to_string()));
         match data {
-            Ok(d) => self.voice = self.fx.play(d.volume(db(vol)).panning(Panning(pan))).ok(),
+            Ok(d) => self.voice = self.buses.all[3].play(d.volume(db(vol)).panning(Panning(pan))).ok(),
             Err(e) => log::warn!("{}: {e}", file.display()),
         }
     }

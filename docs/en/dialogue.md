@@ -128,19 +128,18 @@ The look of the answers: replace `row(entry, i, pick)` or `box(rows, left)` in `
 `require("skald/subtitles")` shows lines of conversations and cutscenes. Long texts come in several parts, each as long as its share of the text.
 
 ```lua
-subtitles.set({ size = 1.3, background = 0.5 })   -- stays in the save
+subtitles.set({ rows = 3, bottom = 120 })
 subtitles.show({ who = "Ketil", text = "Mind the wall.", secs = 3 })
 ```
 
 | Option | Default | |
 |---|---|---|
-| `on`, `names` | true | |
-| `size` | 1 | |
-| `background` | 0 | Darkness of the box behind it |
 | `width` | 1000 | Of 1080 lines |
 | `rows` | 2 | |
 | `pace` | 15 | Letters per second without a recording |
 | `bottom` | 96 | |
+
+Whether subtitles appear, how large they are, the box behind them and the name of the speaker belong to the player: [`access.subtitles`](settings.md#options-a-game-gets-for-free) and the options after it.
 
 ## Voices
 

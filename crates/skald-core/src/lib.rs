@@ -8,11 +8,13 @@ pub mod phys;
 pub mod save;
 pub mod scene;
 pub mod script;
+pub mod settings;
 pub mod story;
 pub mod text;
 pub mod texts;
 pub mod tick;
 pub mod ui;
+pub mod words;
 pub mod world;
 
 /// Dateien lesen, lose oder aus den Paketen eines fertigen Spiels

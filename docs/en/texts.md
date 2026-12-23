@@ -14,6 +14,8 @@ language:set("de")                          -- applies at once
 language.now, language.all, language.source
 ```
 
+A finished game starts in the language of the player's computer if the game has it. `language:set` and the [settings menu](settings.md) change the same option, `game.language`, and `on("language", function(e) … end)` reports it. Bots, `skald dev` and pictures use the first language until something else is chosen. The menus have their own words, see [`menu.words`](settings.md#skaldmenu).
+
 ## Translating
 
 ```sh

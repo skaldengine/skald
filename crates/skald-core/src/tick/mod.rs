@@ -15,7 +15,7 @@ impl World {
     pub fn begin(&mut self, i: Input) {
         self.last_down = self.input.down;
         self.input = i;
-        self.muted = 0;
+        self.desk.seized = false;
         let real = i.dt.clamp(0.0, 0.05);
         let k = if self.hitstop > 0.0 {
             self.hitstop -= real;
@@ -25,8 +25,9 @@ impl World {
         };
         self.dt = real * self.time_scale * k;
         self.time += self.dt;
-        // Zonen, die mit der Szene kamen, hat das Skript noch nicht gemeldet bekommen
-        self.events.retain(|e| matches!(e, Event::Zone { .. }));
+        // Was zwischen zwei Bildern geschah, hat das Skript noch nicht gemeldet bekommen
+        self.events.retain(|e| matches!(e, Event::Zone { .. } | Event::Setting { .. } | Event::Language { .. }));
+        self.listen();
         self.stamps.clear();
         self.drops.clear();
         self.cut = false;

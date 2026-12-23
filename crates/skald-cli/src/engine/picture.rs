@@ -47,10 +47,12 @@ impl Engine {
             return self.draw_waiting(begin, swap);
         }
         self.visit(eye)?;
+        let q = &self.r.quality;
+        self.game.world.borrow_mut().desk.fewer = [1.0 - q.plants, 1.0 - q.particles];
         let w = self.game.world.borrow();
         let mut cam = w.cam;
         eye.turn(&mut cam);
-        let g = Gaze::new(&cam, self.size[1]);
+        let g = Gaze::new(&cam, self.size[1], self.r.quality.textures);
         if self.gentle {
             self.stock.frame(&mut self.r, &w, &g)?;
         } else {

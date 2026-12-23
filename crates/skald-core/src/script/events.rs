@@ -22,7 +22,8 @@ impl Script {
             d.call::<()>(())?;
         }
         self.paint.call::<()>(())?;
-        Ok(())
+        // Für Bausteine, die sich über die Anzeige des Spiels legen, z. B. Menüs
+        self.dispatch.call("draw")
     }
     /// Name des Ereignisses und seine Tabelle
     fn describe(&self, e: Event) -> R<(&'static str, Table)> {
@@ -48,6 +49,14 @@ impl Script {
                     t.set("on", h(on)?)?;
                 }
                 "step"
+            }
+            Event::Language { now } => {
+                t.set("now", now)?;
+                "language"
+            }
+            Event::Setting { key } => {
+                t.set("key", key)?;
+                "setting"
             }
             Event::Zone { name, here } => {
                 (t.set("name", name)?, t.set("here", here)?);

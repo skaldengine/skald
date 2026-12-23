@@ -1,11 +1,7 @@
 -- Untertitel: Sprecher, höchstens zwei Zeilen auf einmal, Zeit nach Lesegeschwindigkeit oder Sprachaufnahme.
--- Was der Spieler einstellt, steht in S.options und bleibt im Spielstand.
+-- An/aus, Größe, Hintergrund und Namen gehören dem Spieler (settings: access.subtitles …), der Rest dem Spiel.
 local S = {
     options = {
-        on = true,
-        size = 1, -- 0.7 bis 1.6
-        background = 0, -- 0 bis 1
-        names = true,
         width = 1000, -- schmaler liest sich leichter
         pace = 15, -- Zeichen je Sekunde ohne Aufnahme
         rows = 2,
@@ -20,11 +16,8 @@ function S.set(o)
         if S.options[k] == nil then error("subtitles.set: unknown option '" .. k .. "'", 2) end
         S.options[k] = v
     end
-    store._subtitles = S.options
 end
-for k, v in store._subtitles or {} do
-    if S.options[k] ~= nil then S.options[k] = v end
-end
+local function size() return settings:get("access.subtitle_size") / 100 end
 
 -- Lesezeit. Chinesisch, Japanisch und Koreanisch sagen mit einem Zeichen mehr
 function S.time(text, pace)
@@ -38,7 +31,9 @@ end
 
 local function look()
     local s = ui:style("subtitle")
-    return { style = "subtitle", size = s.size * S.options.size, max = S.options.width, even = true, align = 0.5 }
+    -- Große Buchstaben brauchen längere Zeilen, sonst wird aus jedem Satz ein Turm
+    local max = math.min(S.options.width * math.max(1, size() / 1.3), ui.width - 80)
+    return { style = "subtitle", size = s.size * size(), max = max, even = true, align = 0.5 }
 end
 -- Zeile zeigen. l: who (Name), text, secs, color, quiet (Nebenbei Gesagtes, weicht der Hauptzeile)
 function S.show(l)
@@ -64,7 +59,7 @@ local function split(l)
     for _, n in rows do
         all += math.max(n, 1)
     end
-    l.parts, l.lang, l.scale = {}, language.now, S.options.size
+    l.parts, l.lang, l.scale = {}, language.now, size()
     local t = 0
     for i = 1, #rows, max do
         local n = 0
@@ -77,7 +72,7 @@ local function split(l)
     end
 end
 local function draw(l, base)
-    if not l.parts or l.lang ~= language.now or l.scale ~= S.options.size then split(l) end
+    if not l.parts or l.lang ~= language.now or l.scale ~= size() then split(l) end
     local part = l.parts[#l.parts]
     for _, p in l.parts do
         if l.t < p.to then
@@ -88,24 +83,39 @@ local function draw(l, base)
     local a = clamp(math.min((l.t - part.from) / 0.15, (l.secs - l.t) / 0.25), 0, 1)
     if a <= 0 then return end
     local o = look()
+    if l.quiet then a *= 0.8 end
+    S.paint(ui.width / 2, base, l, o, a, part.first, part.count)
+end
+
+-- Eine Zeile malen, die unten bei `base` endet
+function S.paint(x, base, l, o, a, first, count)
     local step = o.size * (ui:style("subtitle").line or 1.65)
-    local high = o.size + (part.count - 1) * step
-    local x, y = ui.width / 2, base - high
+    local high = o.size + (count - 1) * step
+    local y = base - high
     local w = ui:size(l.text, o)
     -- Ein Hauch Dunkel dahinter, damit man es auch vor Schnee und Feuer lesen kann
     local dim, far = { 0, 0, 0, 0.34 * a }, o.size * 3.4
     ui:rect(x - w / 2 - far * 0.5, y - o.size * 1.9, w + far, high + o.size * 2.6, dim, far * 0.5, far)
-    if S.options.background > 0 then
+    local back = settings:get("access.subtitle_background") / 100
+    local named = l.who and l.who ~= "" and settings:get("access.speaker_names")
+    if back > 0 then
         local p = o.size * 0.7
-        ui:rect(x - w / 2 - p * 1.6, y - p, w + p * 3.2, high + p * 2.1, { 0, 0, 0, S.options.background * a }, 4)
+        local top = y - p - (if named then o.size * 1.5 else 0)
+        ui:rect(x - w / 2 - p * 1.6, top, w + p * 3.2, base + p * 1.1 - top, { 0, 0, 0, back * a }, 4)
     end
-    o.alpha, o.first, o.rows = a, part.first, part.count
-    if l.quiet then o.alpha = a * 0.8 end
+    o.alpha, o.first, o.rows = a, first, count
     ui:label(x, y, l.text, o)
-    if S.options.names and l.who and l.who ~= "" then
-        local size = ui:style("speaker").size * S.options.size
+    if named then
+        local size = ui:style("speaker").size * o.size / ui:style("subtitle").size
         ui:label(x, y - size * 2.1, l.who, { style = "speaker", size = size, color = l.color, align = 0.5, alpha = a })
     end
+end
+-- Zur Probe, zum Beispiel im Menü. k: Maßstab
+function S.sample(x, base, who, text, a, max, k)
+    local o = look()
+    o.size *= k
+    o.max = max
+    S.paint(x, base, { who = who, text = text }, o, a, 1, #ui:rows(text, o))
 end
 
 on_tick(function(_, real)
@@ -117,7 +127,7 @@ on_tick(function(_, real)
     end
 end, -80)
 on_draw(function()
-    if not S.options.on then return end
+    if not settings:get("access.subtitles") then return end
     local l = now or faint
     if l then draw(l, 1080 - S.options.bottom - lift) end
 end, 40)

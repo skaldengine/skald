@@ -34,6 +34,7 @@ end)
 | `wait_for(f, max)` | Wait until `f()` is true, at most `max` seconds. Returns the value or nil. |
 | `tween(s, f)` | Call `f(k)` every frame while `k` runs smoothly from 0 to 1 |
 | `tween_real(s, f)` | The same in real time |
+| `freeze(on)` | Hold everything that runs so far, `wait_real` included. For menus. |
 
 `wait` and its relatives only work inside `go` or `start`.
 
@@ -48,6 +49,8 @@ end)
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
+| `setting` | `key` | The player changed an [option](settings.md) |
+| `draw` | | After the game's own `draw()`, for modules that draw on top |
 
 The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest` and `quest_done`.
 
@@ -93,7 +96,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world.scene` | Name of the scene, read only |
 | `world:find(name)` | Entity or nil |
 | `world:all(what)` | List of entities with this tag or this model. Without argument: all of them |
-| `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). |
+| `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). With `prefab = "camp"` it places a [prefab](scene-format.md#prefab-a-group-of-things-as-one) and returns an entity that carries everything fixed in it: move or remove it, and the rest follows. Characters and loose bodies are free. Its keys are `prefab`, `name`, `pos`, `rot`, `scale` and `ground`. |
 | `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
 | `world:water(x, z)` | `{ y, depth, flow }`: water level, depth in metres and current as a vector. nil where there is no water |
 | `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
@@ -213,14 +216,19 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 | `input.x`, `input.y` | Movement, −1…1, forward is `y = 1` |
 | `input.look_x`, `input.look_y` | Camera movement in degrees this frame |
 | `input.pad` | True if a gamepad was used |
+| `input.pointer_x`, `input.pointer_y`, `input.wheel` | Mouse pointer in the units of [`ui`](#ui), `nil` while it is hidden, and wheel steps |
+| `input:cursor(on)` | Show the mouse pointer. The mouse then no longer turns the camera. |
+| `input:value(action)` | 0…1 for an action that is `analog`, otherwise 0 or 1 |
+| `input:rumble(strong, weak, secs)` | Vibration, 0…1 for both motors |
+| `input:seize()` | For menus: nobody else sees input for the rest of this frame |
 | `input:pressed(action)` | Pressed in this frame |
 | `input:down(action)` | Held |
-| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. Without an action all keys and the movement. |
+| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. |
 | `time.now`, `time.dt`, `time.real_dt` | |
 | `time.scale` | Slow motion, 0–4 |
 | `time:hitstop(s)` | Almost stop the world for a moment |
 
-The actions are fixed: `attack, heavy, dodge, jump, lock, use, heal, sprint, pause, skip, block, left, right, up, down, walk`.
+Every game has the actions `attack, heavy, dodge, jump, lock, use, heal, sprint, pause, skip, block, left, right, up, down, walk`, and `menu_up, menu_down, menu_left, menu_right, menu_ok, menu_back, menu_prev, menu_next, menu_reset, menu_more, menu_click` for menus. [`input.toml`](settings.md#keys-inputtoml) changes their keys and adds new actions. Players can change all of them except those for menus.
 
 ## `audio`
 
@@ -247,6 +255,9 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:rect(x, y, w, h, color, radius, soft)` | |
 | `ui:gradient(x, y, w, h, a, b, down)` | Vertical by default |
 | `ui:ring(x, y, radius, thickness, fill, color)` | `fill` 0…1 |
+| `ui:line(x, y, x2, y2, thickness, color)` | With round ends |
+| `ui:frame(x, y, w, h, thickness, color, radius)` | Outline, the thickness grows inwards |
+| `ui:backdrop(k)` | Blur the game behind the interface, 0…1 |
 | `ui:project(pos)` | `x, y, visible` of a point in the world |
 
 `ui:text` uses the font `text` of [`ui.toml`](texts.md#fonts). A game without that file has one font: the built-in one has capitals only, lower-case letters appear as small capitals. Or turn a TTF or OTF file into `font.png` and `font.json` in the game folder: `python scripts/font.py Cinzel.ttf games/mygame --weight 500`.
@@ -385,6 +396,12 @@ function draw() story.draw() end
 | `update(real_dt)`, `draw()` | Call both every frame |
 
 `story.active` is true during a cutscene, and `story.current` is the current task as `{ id, text, t }`. Drawing the task is up to you. For whole quests with steps, journal and markers see [Story](quests.md), for conversations [Dialogue](dialogue.md).
+
+`draw` follows what the player chose for [subtitles](settings.md#options-a-game-gets-for-free). `line_at(x, y, who, text, alpha, max_width, scale)` draws a line in the same way anywhere.
+
+## `skald/menu` and `settings`
+
+Ready-made menus, key symbols and the player's options are described in [Settings, menus and input](settings.md).
 
 ## `skald/crowd`
 

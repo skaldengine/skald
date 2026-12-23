@@ -179,16 +179,23 @@ end
 -- Einen Baum sofort zeichnen, für draw(). o: anchor, margin, x, y, w, layer
 function U.draw(n, o)
     o = o or {}
-    local room = (o.w or ui.width - (o.margin or 0) * 2) / U.scale
+    local K = U.scale * settings:get("access.text_size") / 100
+    local room = (o.w or ui.width - (o.margin or 0) * 2) / K
     L.measure(n, room)
-    local w, h = if type(n.w) == "string" then room else n._w, if n.h == "grow" then 1080 / U.scale else n._h
-    local x, y = L.anchor(o.anchor, w * U.scale, h * U.scale, o.margin)
+    local w, h = if type(n.w) == "string" then room else n._w, if n.h == "grow" then 1080 / K else n._h
+    local x, y = L.anchor(o.anchor, w * K, h * K, o.margin)
     x, y = (o.x or 0) + x, (o.y or 0) + y
     n._layer = o.layer or "draw"
-    if U.scale ~= 1 then ui:push({ x = x, y = y, scale = U.scale }) end
-    paint(n, if U.scale ~= 1 then 0 else x, if U.scale ~= 1 then 0 else y, w, h, n._layer, n.color)
-    if U.scale ~= 1 then ui:pop() end
-    return x, y, w * U.scale, h * U.scale
+    if K == 1 then
+        F.origin(0, 0, 1)
+        paint(n, x, y, w, h, n._layer, n.color)
+    else
+        F.origin(x, y, K)
+        ui:push({ x = x, y = y, scale = K })
+        paint(n, 0, 0, w, h, n._layer, n.color)
+        ui:pop()
+    end
+    return x, y, w * K, h * K
 end
 
 -- Ebenen ---------------------------------------------------------------------

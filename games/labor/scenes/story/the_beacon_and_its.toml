@@ -1,0 +1,22 @@
+# ---------------- The beacon and its answer
+[[entity]]
+name = "beacon"
+model = "story_beacon"
+pos = [-9.0, -0.05, 42.0]
+ground = true
+glow = 0
+snow = 0.6
+collider = { shape = "cylinder", size = [0.45, 0.6], offset = [0, 0.6, 0] }
+fire = { pos = [0, 1.05, 0], scale = 1.5, power = 0 }
+light = { pos = [0, 1.7, 0], color = [1.0, 0.45, 0.14], power = 0, range = 26, flicker = 1 }
+
+[[entity]]
+name = "far_light"
+model = "story_beacon"
+pos = [36, 0, -78]
+scale = 2.2
+ground = true
+glow = 0
+rt = false
+fire = { pos = [0, 1.05, 0], scale = 4.5, power = 0 }
+light = { pos = [0, 2.5, 0], color = [1.0, 0.45, 0.14], power = 0, range = 60, flicker = 1 }

@@ -28,6 +28,14 @@ pub enum Event {
         force: f32,
         on: u32,
     },
+    /// Texte erscheinen jetzt in einer anderen Sprache
+    Language {
+        now: String,
+    },
+    /// Eine Einstellung ist jetzt anders. Abschnitt oder leer: mehrere
+    Setting {
+        key: String,
+    },
     /// Eine Zone ist jetzt da oder geht gerade
     Zone {
         name: String,

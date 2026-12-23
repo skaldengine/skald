@@ -7,7 +7,7 @@ use super::{
     error::{bad, err},
 };
 use crate::{
-    scene::EntityDesc,
+    scene::{EntityDesc, PrefabDesc},
     world::{Goto, Seam},
 };
 use glam::Vec3;
@@ -86,6 +86,10 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
         ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
     m.add_method("spawn", |lua, _, t: Table| {
+        if t.contains_key("prefab")? {
+            let d: PrefabDesc = lua.from_value(Value::Table(t))?;
+            return handle(lua, attempt(lua, |w| w.spawn_prefab(&d).map_err(err))?);
+        }
         let d: EntityDesc = lua.from_value(Value::Table(t))?;
         handle(lua, attempt(lua, |w| w.spawn(&d).map_err(err))?)
     });

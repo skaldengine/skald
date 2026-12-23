@@ -38,14 +38,12 @@ impl ZoneDesc {
 impl SceneDesc {
     /// Gehört diese Szene als Zone zu einer anderen?
     pub fn is_zone(a: &Assets, name: &str) -> bool {
-        let of = |s: &String| {
-            a.toml::<Self>(&format!("scenes/{s}.toml")).is_ok_and(|d| d.zone.iter().any(|z| z.scene == name))
-        };
+        let of = |s: &String| Self::read(a, s).is_ok_and(|d| d.zone.iter().any(|z| z.scene == name));
         a.list("scenes", "toml").iter().any(of)
     }
     /// Passen die Zonen zusammen? Namen müssen in der ganzen Welt eindeutig sein.
     pub(super) fn check_zones(&self, a: &Assets, name: &str) -> Result<()> {
-        let named = |d: &Self| d.entity.iter().map(|e| e.name.clone()).filter(|n| !n.is_empty()).collect::<Vec<_>>();
+        let named = |d: &Self| d.entity.iter().filter(|e| e.has_own_name()).map(|e| e.name.clone()).collect::<Vec<_>>();
         let mut owner: BTreeMap<String, String> = if self.zone.is_empty() {
             Default::default()
         } else {
@@ -58,7 +56,7 @@ impl SceneDesc {
                 "{}: size needs two positive lengths, near must not be negative",
                 here()
             );
-            let d: Self = a.toml(&format!("scenes/{}.toml", z.scene)).with_context(here)?;
+            let d = Self::read(a, &z.scene).with_context(here)?;
             ensure!(d.zone.is_empty(), "{}: a zone cannot contain zones of its own", here());
             for n in named(&d) {
                 if let Some(o) = owner.insert(n.clone(), z.scene.clone()) {

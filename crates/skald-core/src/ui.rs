@@ -137,6 +137,12 @@ impl Ui {
         let i = self.item([x - r, y - r, r * 2.0, r * 2.0], color, 3);
         (i.radius, i.param) = ((r - thick) * k, fill);
     }
+    /// Rahmen, `thick` nach innen
+    pub fn frame(&mut self, rect: [f32; 4], thick: f32, color: [f32; 4], radius: f32) {
+        let k = self.k;
+        let i = self.item(rect, [color[0], color[1], color[2], 0.0], 7);
+        (i.radius, i.edge, i.color2) = (radius * k, thick * k, color);
+    }
     /// `y` ist die Grundlinie. Gibt die Breite zurück.
     pub fn text(&mut self, x: f32, y: f32, t: &str, s: Text) -> f32 {
         if self.kit.has_fonts() { self.kit_text(x, y, t, s) } else { self.old_text(x, y, t, s) }

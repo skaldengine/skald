@@ -11,7 +11,7 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 29] = [
+pub const STD: [(&str, &str); 38] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
@@ -41,6 +41,15 @@ pub const STD: [(&str, &str); 29] = [
     ("skald/ui", include_str!("../../lua/ui.luau")),
     ("skald/ui/layout", include_str!("../../lua/ui/layout.luau")),
     ("skald/ui/focus", include_str!("../../lua/ui/focus.luau")),
+    ("skald/menu", include_str!("../../lua/menu.luau")),
+    ("skald/glyphs", include_str!("../../lua/glyphs.luau")),
+    ("skald/menu/base", include_str!("../../lua/menu/base.luau")),
+    ("skald/menu/words", include_str!("../../lua/menu/words.luau")),
+    ("skald/menu/dialog", include_str!("../../lua/menu/dialog.luau")),
+    ("skald/menu/row", include_str!("../../lua/menu/row.luau")),
+    ("skald/menu/detail", include_str!("../../lua/menu/detail.luau")),
+    ("skald/menu/page", include_str!("../../lua/menu/page.luau")),
+    ("skald/menu/keys", include_str!("../../lua/menu/keys.luau")),
 ];
 
 /// `game` ist der Ordner des Spiels.
@@ -66,7 +75,7 @@ fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<
             return bad(format!(
                 "require(\"{n}\"): {} is missing. Included modules: {}",
                 p.display(),
-                STD.map(|s| s.0).join(", ")
+                STD.map(|s| s.0).iter().filter(|n| !n.contains("menu/")).copied().collect::<Vec<_>>().join(", ")
             ));
         };
         seen.borrow_mut().push(p);

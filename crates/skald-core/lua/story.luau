@@ -69,6 +69,9 @@ function S.update(real)
     end
 end
 
+-- Einen Untertitel zeichnen, so wie der Spieler ihn eingestellt hat. x ist die Mitte, y die unterste Grundlinie
+function S.line_at(x, y, who, text, a, max, k) subtitles.sample(x, y, who, text, a, max, k) end
+
 function S.draw()
     if S.bars > 0.003 then
         local h = 118 * S.bars
