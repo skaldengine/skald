@@ -56,3 +56,21 @@ fn what_hangs_on_a_wall_falls_with_it() {
     let left = y.num("world:find('wall').standing");
     assert!(h < 0.9, "{left} of the wall stands, the lamp is still at {h}");
 }
+#[test]
+fn a_gate_that_swung_open_still_hangs_after_loading() {
+    let gate = "[[entity]]\nname = \"gate\"\npos = [0, 1, 0]\nmass = 20\ncollider = { shape = \"box\", \
+                size = [0.5, 0.5, 0.05] }\n[[joint]]\nname = \"hinge\"\nkind = \"hinge\"\na = \"gate\"\n\
+                at = [-0.5, 0, 0]\naxis = [0, 1, 0]\nfriction = 40\n";
+    let mut y = Yard::new("gate", gate);
+    y.run(0.2);
+    y.eval("world:find('gate').speed = v3(0, 0, 3)");
+    y.run(1.0);
+    let z = y.num("world:find('gate').pos.z");
+    assert!(z.abs() > 0.1, "it does not swing");
+    y.reload();
+    y.run(2.0);
+    // Die Mitte bleibt einen halben Meter von der Angel
+    let (away, h) =
+        (y.num("vector.magnitude(world:find('gate').pos - v3(-0.5, 1, 0))"), y.num("world:find('gate').pos.y"));
+    assert!((away - 0.5).abs() < 0.05 && (h - 1.0).abs() < 0.05, "the gate is {away} m from its hinge at {h}");
+}

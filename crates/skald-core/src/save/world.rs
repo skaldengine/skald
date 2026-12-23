@@ -256,7 +256,7 @@ impl World {
         let Some(e) = self.get_mut(id) else { return Ok(()) };
         let on = e.body.as_ref().is_some_and(|b| b.on);
         let loose = e.body.as_ref().is_some_and(|b| b.mass > 0.0);
-        let moved = ["pos", "rot", "scale"].iter().any(|k| m.contains_key(*k));
+        let resized = m.contains_key("scale");
         put_on(e, m);
         if let Some(h) = m.get("held") {
             e.attach = held(h, |k| ids.get(k).copied());
@@ -267,8 +267,12 @@ impl World {
             return Ok(());
         }
         let want = m.get("solid").and_then(Value::as_bool).unwrap_or(on);
-        if on && (!want || loose && moved) {
+        if on && (!want || loose && resized) {
             self.collider(id, false)?;
+        }
+        // Sonst zieht derselbe Körper um: An ihm hängen Gelenke, Räder und der Rumpf eines Boots
+        if let Some(i) = self.index(id).filter(|_| loose) {
+            self.settle_body(i);
         }
         if want {
             self.collider(id, true)?;
