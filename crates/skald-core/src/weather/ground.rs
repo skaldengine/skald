@@ -51,7 +51,7 @@ impl Weather {
         near(&mut self.lens, drops.min(1.0), dt, [0.7, 0.22]);
         for k in 0..w.entities.len() {
             let e = &w.entities[k];
-            let Some(c) = e.char.as_ref().filter(|_| (self.tick + e.id) % 10 == 0) else { continue };
+            let Some(c) = e.char.as_ref().filter(|_| (self.tick + e.id).is_multiple_of(10)) else { continue };
             let tall = c.desc.height * e.scale.x;
             let deep = (w.surface(e.pos.x, e.pos.z) - e.pos.y) / tall.max(0.1);
             let rain = if free(w, e.pos + Vec3::Y * (tall + 0.15)) { falls * 0.22 + self.now.snow * 0.02 } else { 0.0 };
