@@ -112,7 +112,7 @@ impl World {
         Ok(())
     }
     /// Treffer an einer Stelle: Nur dieses Glied gibt für `secs` Sekunden nach, die Figur bleibt auf den Beinen.
-    pub fn strike(&mut self, id: u32, at: Vec3, impulse: Vec3, secs: f32) -> Result<()> {
+    pub fn knock_limb(&mut self, id: u32, at: Vec3, impulse: Vec3, secs: f32) -> Result<()> {
         let Some((i, plan)) = self.figure(id)? else { return Ok(()) };
         let e = &self.entities[i];
         let (c, scale) = (e.char.as_ref().unwrap(), e.scale.x);
@@ -121,7 +121,7 @@ impl World {
             Some(Fate::Down) => {}
             Some(Fate::Rising) => return Ok(()),
             // Die Hüfte hält alles andere, sie kann nicht für sich nachgeben
-            _ if k == 0 => return self.strike(id, c.anim.global[plan.parts[1].bone].1, impulse * 0.5, secs),
+            _ if k == 0 => return self.knock_limb(id, c.anim.global[plan.parts[1].bone].1, impulse * 0.5, secs),
             state => {
                 let soft = plan.limb(k);
                 if state.is_none() {

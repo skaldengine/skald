@@ -8,10 +8,12 @@ mod entity;
 mod event;
 mod instances;
 mod lights;
+mod mood;
 mod place;
 mod plot;
 mod query;
 mod seam;
+mod sight;
 mod spawn;
 mod speech;
 mod stance;
@@ -25,7 +27,9 @@ pub use doll::{Doll, FallDesc, Fate};
 pub use drape::Cloths;
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event};
+pub use mood::{Moods, merge};
 pub use seam::{Goto, Moved, Seam};
+pub use sight::Sight;
 pub use stance::Stance;
 pub use wreck::{Smash, Wrecks};
 pub use yard::{Blast, Impacts, Stir, Vehicle, Yard, end_in};
@@ -58,6 +62,9 @@ pub struct World {
     pub time: f32,
     pub dt: f32,
     pub cam: Camera,
+    /// Schärfe auf einem Ding, geht vor `cam.focus`
+    pub sight: Option<Sight>,
+    pub moods: Moods,
     pub cut: bool,
     pub shake: f32,
     pub fade: f32,

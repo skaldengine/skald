@@ -97,7 +97,26 @@ at = 14
 name = "vierbeiner_rudel"
 scene = "vierbeiner"
 at = 47
-
+# Picture: exposure, colours, lens
+[[picture]]
+name = "bild_mouth"
+scene = "bild"
+at = 2
+cam = [-1.7, 2.2, 39]
+target = [-1.7, 1.6, 28]
+fov = 60
+[[picture]]
+name = "bild_meadow"
+scene = "bild"
+at = 2
+cam = [-1.9, 2.2, 27]
+target = [0, 1.6, 12]
+fov = 55
+[[picture]]
+name = "bild_night"
+scene = "bild"
+at = 7
+eval = "world:find('hero').pos = v3(-2, world:ground(-2, 24), 24)"
 [[picture]]
 name = "gesichter_portrait"
 scene = "gesichter"

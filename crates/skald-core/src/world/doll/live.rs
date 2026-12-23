@@ -202,6 +202,10 @@ impl World {
             airborne: true,
             second: 0.0,
             on: 0,
+            go: Default::default(),
+            hold: None,
+            afloat: 0.0,
+            narrow: 0.0,
         };
         let h = height.as_deref();
         // Unter dem Umhang zählt die Ebene, auf der sie liegt

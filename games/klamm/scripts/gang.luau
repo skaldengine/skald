@@ -39,6 +39,15 @@ local function luft()
     end
 end
 
+-- Farben und Augen dieses Orts, moods/<name>.toml. Auch über die Naht hinweg weich
+local function stimmung()
+    local draussen = G.szene == "klamm" and G.meter(cam.pos) < T.hell[1]
+    local tempel = G.szene == "hoehle" and G.weg.e.pos.z < T.offen
+    local n = if draussen then "schlucht" elseif tempel then "tempel" else "stollen"
+    if n ~= G.ort then world:mood(n, if world.mood_name == "" then 0 else T.wechsel) end
+    G.ort = n
+end
+
 local function zwischen(p) return G.weg:innen(p, -0.1) end
 
 function G.start(weg, szene)
@@ -64,6 +73,7 @@ function G.update(dt)
     else
         world.env.exposure = mische(G.frei.exposure, T.naht.exposure, G.k)
     end
+    stimmung()
     licht.update(dt)
     klang(dt)
     tropfen(dt)

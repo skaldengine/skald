@@ -58,7 +58,7 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     });
     // Treffer: Nur das Glied an dieser Stelle gibt nach
     m.add_method("strike", |lua, t, (at, j, secs): (V3, V3, Option<f32>)| {
-        attempt(lua, |w| w.strike(t.0, at.0, j.0, secs.unwrap_or(0.35)).map_err(err))
+        attempt(lua, |w| w.knock_limb(t.0, at.0, j.0, secs.unwrap_or(0.35)).map_err(err))
     });
     m.add_method("rise", |lua, t, ()| with(lua, |w| w.get_up(t.0)));
     m.add_method("stand", |lua, t, ()| with(lua, |w| w.stand(t.0)));

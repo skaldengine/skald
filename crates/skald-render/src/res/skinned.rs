@@ -19,6 +19,8 @@ pub struct Skinned {
     pub fresh: bool,
     /// Stoff, der nicht an den Knochen hängt, sondern an gerechneten Punkten
     pub cloth: Option<Drape>,
+    /// Nur bei Netzen mit Formzielen oder wenn das Spiel ein Gesicht vorgibt
+    pub face: Option<Face>,
 }
 /// Stoff einer Figur
 pub struct Drape {
@@ -34,8 +36,6 @@ impl Drape {
     pub fn threads(&self, verts: u32) -> u32 {
         self.weave.threads.partition_point(|t| t.vertex < verts) as u32
     }
-    /// Nur bei Netzen mit Formzielen oder wenn das Spiel ein Gesicht vorgibt
-    pub face: Option<Face>,
 }
 /// Platz für verformte Ecken aller Figuren eines Bildes
 pub const POOL: u64 = 5_000_000;

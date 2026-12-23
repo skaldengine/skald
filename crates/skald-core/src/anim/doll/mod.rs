@@ -9,14 +9,16 @@ pub use plan::{Form, Part, DollPlan, Socket};
 use super::{
     animator::{Animator, Frame, Input},
     clip::{Clip, ClipSet},
+    motion::Libs,
 };
 use glam::{Mat4, Quat, Vec3};
 use std::sync::{Arc, OnceLock};
 
 /// Eingebautes Aufstehen: vom Rücken und vom Bauch
 pub fn get_up(back: bool) -> Arc<Clip> {
+    const FILE: &str = include_str!("getup.toml");
     static SET: OnceLock<ClipSet> = OnceLock::new();
-    let set = SET.get_or_init(|| ClipSet::parse(include_str!("getup.toml"), "getup.toml").expect("getup.toml"));
+    let set = SET.get_or_init(|| ClipSet::parse(FILE, "getup.toml", &Libs::default()).expect("getup.toml"));
     set.0[if back { "back" } else { "front" }].clone()
 }
 

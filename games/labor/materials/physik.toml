@@ -1,6 +1,6 @@
 # Surfaces of the demolition yard (scenes/physik.toml). b = second layer, the model decides where
 [physik_stein]
-a = { set = "ruin", size = 0.9, bump = 1.3, tint = [1.02, 0.95, 0.84] }
+a = { set = "granit", size = 0.8, bump = 1.6, tint = [1.02, 0.95, 0.83], rough = 1.05 }
 b = { set = "moss", size = 0.45, tint = [0.9, 0.95, 0.8] }
 wear = 0.5
 [physik_bruch]
@@ -10,9 +10,9 @@ a = { set = "granit", size = 1.3, bump = 1.1, tint = [1.0, 0.93, 0.82], rough = 
 b = { set = "moss", size = 0.5, tint = [0.8, 0.85, 0.7] }
 [physik_holz]
 grain = true
-a = { set = "wood", size = 0.32, tint = [0.92, 0.80, 0.68] }
+a = { set = "wood", size = 0.32, tint = [0.60, 0.56, 0.52], bump = 1.2 }
 [physik_holz_innen]
-a = { set = "wood", size = 0.22, tint = [1.75, 1.45, 1.05], rough = 1.15, bump = 1.5 }
+a = { set = "wood", size = 0.22, tint = [1.45, 1.28, 1.0], rough = 1.15, bump = 1.5 }
 [physik_schild]
 grain = true
 a = { set = "wood", size = 0.3, tint = [0.55, 0.16, 0.11], rough = 0.9 }

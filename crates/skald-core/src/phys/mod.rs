@@ -7,6 +7,7 @@ mod field;
 mod float;
 mod ground;
 mod hang;
+mod hits;
 mod joint;
 mod layer;
 mod limb;
@@ -20,7 +21,6 @@ mod solid;
 mod tiles;
 mod touch;
 mod wall;
-mod touch;
 
 pub use capsule::Build;
 pub use car::Pedals;
@@ -36,7 +36,6 @@ pub use men::Bump;
 pub use segment::seg_seg;
 pub use shape::Faces;
 pub use solid::Solid;
-pub use touch::Touch;
 pub use touch::{Blob, Touch};
 
 use crate::scene::ColliderDesc;
