@@ -11,7 +11,8 @@ MODELLE = """fern_02_a fern_02_b fern_02_c fern_02_d grass_medium_01_large_b gra
 grass_medium_01_mid_c grass_medium_01_tall_a grass_medium_01_tall_b grass_medium_01_small_a grass_medium_02_a
 grass_medium_02_b grass_medium_02_c grass_medium_02_e weed_plant_02_a weed_plant_02_c shrub_01_a
 rock_moss_set_01_rock01 rock_moss_set_01_rock02 rock_moss_set_01_rock04 rock_moss_set_02_rock07
-rock_moss_set_02_rock10 namaqualand_boulder_02 island_tree_02 tree_stump_01 wiese0 wiese1 wiese2 kraut0 kraut1 hoch0 held sword""".split()
+rock_moss_set_02_rock10 namaqualand_boulder_02 island_tree_02 tree_stump_01 wiese0
+wiese1 wiese2 kraut0 kraut1 hoch0 held sword""".split()
 # Diese Werkstoffe braucht der Parcours selbst
 SAETZE = """mossy_rock rock_pitted_mossy hoehle_rock_2 hoehle_rock_boulder_dry hoehle_marble_cliff_05 forest_leaves_02
 forrest_ground_01 ganges_river_pebbles dead_tree_trunk h_leinen h_eisen""".split()

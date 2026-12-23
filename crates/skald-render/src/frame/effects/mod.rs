@@ -1,12 +1,14 @@
 //! Teilchen auf der Karte: Plätze, Lebenslauf, Ordnen, Licht und Zeichnen. Das Spiel schickt nur, was neu entsteht,
 //! siehe `view/effects.rs`. Lebt keines, kostet das alles nichts.
+mod haze;
 mod sheet;
 
 use super::{Ctx, pipes::veil, water::Water};
-use crate::{EffectBatch, EffectsView};
+use crate::{EffectBatch, EffectKind, EffectsView};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
+use haze::Haze;
 use sheet::Sheet;
 use skald_gpu::{Buffer, Cmd, Gpu, Pipe, Pipelines};
 
@@ -70,6 +72,7 @@ pub struct Effects {
     pipes: Pipes,
     pool: Pool,
     sheet: Sheet,
+    haze: Haze,
     /// Welche Hälfte der Liste gerade gilt
     at: u32,
     /// Welt und Uhr des letzten Bildes, danach lebt keines mehr
@@ -104,7 +107,8 @@ impl Effects {
             events: gpu.gpu_buffer("effect events", EVENTS * 32)?,
         };
         let sheet = Sheet::new(gpu, pl)?;
-        Ok(Self { pipes, pool, sheet, at: 0, world: 0, now: 0.0, until: 0.0, moved: Vec3::ZERO })
+        let haze = Haze::new(pl);
+        Ok(Self { pipes, pool, sheet, haze, at: 0, world: 0, now: 0.0, until: 0.0, moved: Vec3::ZERO })
     }
     pub fn shift(&mut self, by: Vec3) {
         self.moved += by;
@@ -160,7 +164,7 @@ impl Effects {
             parts: p.parts.addr,
             lists: p.lists.addr,
             count: p.count.addr,
-            kinds: if e.kinds.is_empty() { cmd.data(&[0u32; 56]) } else { cmd.data(&e.kinds) },
+            kinds: if e.kinds.is_empty() { cmd.data(&[EffectKind::zeroed()]) } else { cmd.data(&e.kinds) },
             batches: cmd.data(&kept(&batches)),
             models: cmd.data(&kept(&e.models)),
             events: p.events.addr,
@@ -216,23 +220,24 @@ impl Effects {
     }
     /// Läuft mitten im Zeichnen der übrigen Partikel
     pub fn draw(&self, c: &Cmd, x: &Ctx) {
-        if !self.any() {
-            return;
+        if let Some(push) = self.look(c, x) {
+            c.bind(x.pl.get(self.pipes.draw), &push);
+            c.draw_indirect(&self.pool.count, DRAW);
         }
+    }
+    fn look(&self, c: &Cmd, x: &Ctx) -> Option<Push> {
         let (p, e) = (&self.pool, &x.v.effects);
-        let push = Push {
+        (self.any() && !e.kinds.is_empty()).then(|| Push {
             f: x.f,
             parts: p.parts.addr,
             lists: p.lists.addr,
             count: p.count.addr,
-            kinds: if e.kinds.is_empty() { return } else { c.data(&e.kinds) },
+            kinds: c.data(&e.kinds),
             depth: x.t.depth[x.cur].tex,
             sheet_a: self.sheet.a.tex,
             sheet_b: self.sheet.b.tex,
             cap: MOST,
             ..Zeroable::zeroed()
-        };
-        c.bind(x.pl.get(self.pipes.draw), &push);
-        c.draw_indirect(&p.count, DRAW);
+        })
     }
 }

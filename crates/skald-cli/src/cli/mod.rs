@@ -2,7 +2,7 @@
 mod shot;
 pub mod values;
 
-use crate::{boot, client, dev, doctor, film, import, mcp, new, tools, upscale, window};
+use crate::{boot, client, dev, doctor, editor, film, import, mcp, new, tools, upscale, window};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use std::path::Path;
@@ -47,6 +47,8 @@ enum Cmd {
         #[arg(long)]
         headless: bool,
     },
+    /// Open the editor: the game in the middle, panels around it, writes the same text files
+    Edit(editor::Opts),
     /// Render a picture without a window and without a running dev mode
     Shot(shot::Shot),
     /// Render a film without a window: every frame in full quality, evenly spaced in time
@@ -74,6 +76,8 @@ enum Cmd {
     Scene(tools::scene::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
+    /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed
+    Listen(tools::Listen),
     /// Translate the game: export, import and check the texts of all languages
     #[command(subcommand)]
     Text(tools::text::Cmd),
@@ -90,6 +94,14 @@ enum Cmd {
     /// Read the reference. Without a topic: getting-started. 'skald docs topics' lists all,
     /// other words are searched for
     Docs { topic: Vec<String> },
+    /// Running examples of every engine feature with files, keys, picture and cost. Without a name: list them
+    Recipe {
+        /// Name of the example, or a key or function it uses
+        topic: Option<String>,
+        /// Take the pictures and measure the cost on this computer, into cache/recipes/
+        #[arg(long)]
+        measure: bool,
+    },
     /// Tools for agents over the Model Context Protocol
     Mcp,
     #[command(external_subcommand)]
@@ -147,6 +159,7 @@ pub fn run() -> Result<()> {
         Cmd::Dev { win, .. } => {
             dev::headless(&root, game, win.scene.as_deref(), win.size.unwrap_or([1920, 1080]), validate)
         }
+        Cmd::Edit(o) => editor::run(&root, game, validate, o),
         Cmd::Shot(s) => shot::run(&root, game, validate, &s),
         Cmd::Film(s) => film::run(&root, game, validate, &s),
         Cmd::Upscale(o) => upscale::run(&root, game, validate, &o),
@@ -157,6 +170,7 @@ pub fn run() -> Result<()> {
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
             Ok(())
         }
+        Cmd::Listen(o) => tools::listen(&root, game, &o),
         Cmd::Doctor(o) => doctor::run(&root, game, validate, &o),
         Cmd::Scene(o) => {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
@@ -167,6 +181,11 @@ pub fn run() -> Result<()> {
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(&root, game, &o),
         Cmd::Lips { name } => tools::lips(&root, game, &name),
+        Cmd::Recipe { topic, measure: true } => tools::recipe::measure(&root, topic.as_deref()),
+        Cmd::Recipe { topic, .. } => {
+            print!("{}", tools::recipe::recipe(&root, topic.as_deref())?);
+            Ok(())
+        }
         Cmd::Mcp => mcp::serve(&root, game),
         Cmd::Live(w) => client::call(&root, &w),
     }

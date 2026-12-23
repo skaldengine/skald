@@ -54,6 +54,10 @@ end)
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
 | `traverse` | `who, what, value, speed` | A character with [traversal](traversal.md#skaldtraverse) changes its state |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
+| `arrived`, `blocked`, `stuck` | `who, pos` | A character sent with [`e:go_to`](ai.md#walking-ego_to) is there, or cannot get there |
+| `hop` | `who, name, pos, value` | It begins a jump or a ladder on its way. `name` is the kind, `value` the seconds it takes. |
+| `door` | `who, name, pos` | The [door](ai.md#navdoor) `who` begins to open or has closed, `name` is `"open"` or `"closed"` |
+| `suspicious`, `spotted`, `lost`, `calm`, `heard` | `who, by, pos` | [Senses](ai.md#senses) |
 | `setting` | `key` | The player changed an [option](settings.md) |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
 
@@ -127,7 +131,7 @@ local harbour = world:pool("harbour")
 harbour:spring("canal", 9)          -- let 9 m³/s in
 wait_for(function() return world:water(0, -11).y > 2.35 end)
 harbour:spring("canal", 0)
-boat:steer(1, 0.3)                  -- ahead, slightly to starboard
+boat:sail(1, 0.3)                   -- ahead, slightly to starboard
 ```
 
 | Member | Meaning |
@@ -138,7 +142,7 @@ boat:steer(1, 0.3)                  -- ahead, slightly to starboard
 | `pool:tide(y, seconds)` | Raise or lower the level in so many seconds. With `sim` and `edge = "sea"` the tide comes in from outside |
 | `pool:swell(k, seconds)` | Make the swell stronger or calmer: 1 = as in the scene, 0 = flat |
 | `pool:spring(name, rate)` | Open or close a spring or drain, m³/s |
-| `e:steer(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |
+| `e:sail(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |
 | `e:moor(pos, slack)` | Tie a boat to a point with a rope of this slack in metres (0.5). `nil` casts off |
 
 A model that no scene mentions has to be listed under `preload` in `game.toml` before a script can spawn it. If the game loads per scene (`load = "scene"`), list it under `preload` in the scene file, characters and materials too.
@@ -179,6 +183,7 @@ Read and write:
 | `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
 | `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. |
 | `power` | Power of the entity's light |
+| `channels` | [Light channels](lights.md#channels) it listens to, a list of numbers |
 | `wet` | 0 = dry, 1 = soaked. Characters get wet in [rain](weather.md#what-gets-wet-and-white) and up to the waterline in water, and dry again. |
 | `climb` | As in the scene file: true, false or nil |
 | `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
@@ -196,6 +201,7 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, and `smooth_pos`: like `po
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
 | `e:detach()` | |
+| `e:light{ kind, power, … }` | Change some keys of its [lamp](lights.md), or give it one. Returns all keys. `e:light(false)` removes it. |
 
 `where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.
 
@@ -218,8 +224,8 @@ Further fields of entities with a `character`:
 | `root_scale` | Scales the distance clips travel |
 | `clip`, `clip_time` | Current clip and its time, read only |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |
-| `face` | Direction in degrees that the character is turning to. `turn()` sets it. |
-| `state`, `motion` | Current state of its [`moves`](motion.md#moves) and the recording that plays. Read only |
+| `heading` | Direction in degrees that the character is turning to. `turn()` sets it. |
+| `state`, `motion` | Current state of its [`moves`](motion.md#moves) and the recording that plays, nil in a resting state. Read only |
 
 | Method | Effect |
 |---|---|
@@ -242,6 +248,8 @@ Further fields of entities with a `character`:
 | `e:body(points, ups)` | Lay a creature's spine along these points, neck first |
 | `e:mount(animal, seconds)`, `e:dismount(seconds, side)` | [Ride](beasts.md#riding) an animal with a saddle. Fields `mounted`, `seated`, `rider` |
 | `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride` |
+
+`e:go_to`, `e:halt`, `e:senses`, `e:knows` and the rest of what a character does by itself are in [Characters that think](ai.md).
 
 Between two frames the blade is tested as a swept area, so fast swings do not pass through a target.
 
@@ -269,23 +277,25 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 | `input:seize()` | For menus: nobody else sees input for the rest of this frame |
 | `input:pressed(action)` | Pressed in this frame |
 | `input:down(action)` | Held |
-| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. Without an action all keys and the movement. |
+| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. |
 | `time.now`, `time.dt`, `time.real_dt` | |
 | `time.scale` | Slow motion, 0–4 |
 | `time:hitstop(s)` | Almost stop the world for a moment |
 
 Every game has the actions `attack, heavy, dodge, jump, lock, use, heal, sprint, pause, skip, block, left, right, up, down, walk`, and `menu_up, menu_down, menu_left, menu_right, menu_ok, menu_back, menu_prev, menu_next, menu_reset, menu_more, menu_click` for menus. [`input.toml`](settings.md#keys-inputtoml) changes their keys and adds new actions. Players can change all of them except those for menus.
 
-## `audio`
+## `audio` and `music`
 
 | Method | Effect |
 |---|---|
 | `audio:play(name, { pos, vol, pitch, range })` | Play once. Defaults 1, 1 and 30 m. Without `pos` it is not placed in space. |
-| `audio:loop(key, name, vol, fade, { pos, range })` | Start or adjust a loop. `vol = 0` fades it out. Defaults 1 s and 20 m. |
+| `audio:loop(key, name, vol, fade, { pos, range })` | Start or adjust a loop. `vol = 0` fades it out. |
+| `audio:hit(what, on, force, { pos })` | Footstep or blow, sounds by the surface it meets |
 | `audio:stop_all(fade)` | End all loops |
+| `music:play(name)`, `music:intensity(x)` | Music that follows the game |
 | `audio:voice(key, pos, vol)` | Play the [recording](dialogue.md#voices) of a line in the present language. Returns its seconds, nil if there is none. `audio:voice_stop()` ends it. |
 
-Files are `sounds/<name>.wav` or `.ogg` in the game folder or in `cache/art`. A missing sound is a warning, not an error. If there are `name_1`, `name_2` and so on, they alternate. Sounds share a reverb and become muffled in slow motion.
+Files are `sounds/<name>.wav`, `.opus`, `.ogg`, `.flac` or `.mp3`. A missing sound is a warning, not an error. If there are `name_1`, `name_2` and so on, they alternate. [Sound](sound.md#scripts) lists all calls and options.
 
 ## `ui`
 
@@ -295,7 +305,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 
 | Method | |
 |---|---|
-| `ui:text(x, y, text, { size, color, align, spacing, shadow })` | `y` is the baseline, `align` 0, 0.5 or 1. Returns the width. Default size 22. |
+| `ui:text(x, y, text, { size, color, align, spacing, shadow, weight })` | `y` is the baseline, `align` 0, 0.5 or 1. Returns the width. Default size 22. `weight = 0.1` thickens the strokes, which helps text below size 16. |
 | `ui:measure(text, size, spacing)` | Width |
 | `ui:wrap(text, size, max)` | List of lines |
 | `ui:rect(x, y, w, h, color, radius, soft)` | |
@@ -455,7 +465,7 @@ Ready-made menus, key symbols and the player's options are described in [Setting
 
 ## `skald/crowd`
 
-Characters that walk along paths, stop, greet and step out of each other's way.
+Characters that walk along paths, stop, greet and step out of each other's way. For those who find their own way, use [`e:go_to`](ai.md#walking-ego_to).
 
 ```lua
 local crowd = require("skald/crowd")

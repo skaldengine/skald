@@ -1,6 +1,7 @@
 //! Am Seil: klettern, schwingen, an der Wand abseilen, an einem geworfenen Haken davonfliegen. Die Figur ist ein
 //! schweres Gewicht an einem gespannten Seil, der Stick gibt im richtigen Takt Schwung.
 mod grip;
+mod pendulum;
 mod top;
 
 use super::{
@@ -15,10 +16,6 @@ use glam::{Quat, Vec3};
 
 const UP: f32 = 0.85;
 const DOWN: f32 = 1.5;
-/// Schwung aus den Beinen, m/s²
-const PUMP: f32 = 4.4;
-/// Abstand der Hüfte von der Wand beim Abseilen
-const WALL: f32 = 0.60;
 /// Die obere Hand greift so viel höher als die untere
 const APART: f32 = 0.22;
 
@@ -32,8 +29,12 @@ pub struct Swing {
     face: Vec3,
     /// Schwingt oder klettert der Stick?
     swings: bool,
+    /// So lange holt sie schon keinen Schwung mehr
+    lazy: f32,
     /// Wand vor den Füßen
     wall: Option<Vec3>,
+    /// Stehen die Füße an der Wand?
+    treads: bool,
     /// Griffe der Hände, Meter vom Anfang
     at: [f32; 2],
     pub t: f32,
@@ -41,6 +42,8 @@ pub struct Swing {
     throw: Option<(f32, f32)>,
     /// So viel wird noch eingeholt oder nachgelassen
     reel: f32,
+    /// Tempo am Seil hinab
+    pace: f32,
     up: Vec3,
     /// Abstand der Hüfte von der Wand
     gap: f32,
@@ -76,11 +79,14 @@ impl Swing {
             v,
             face,
             swings,
+            lazy: 0.0,
             wall: None,
+            treads: false,
             at,
             t: 0.0,
             throw: None,
             reel: 0.0,
+            pace: 0.0,
             up,
             gap: 9.0,
             front: hand,
@@ -136,7 +142,9 @@ impl Swing {
         if self.throw.is_some() {
             return self.wait(me, limbs, anchor, cx);
         }
-        self.climb(ask, c.len, s, dt);
+        // Hand über Hand: Weiter geht es erst, wenn die obere nachkommt
+        let slow = |up: f32| limbs.brake(2, Vec3::Y * up, me);
+        self.climb(ask, c.len, (s, dt), slow);
         self.feel_wall(me, cx);
         let old = self.hand;
         self.fall(anchor, ask, s, dt);
@@ -164,6 +172,9 @@ impl Swing {
         me.yaw = yaw_of(self.face);
         self.hands(limbs, anchor, self.hand - old, s);
         self.feet(me, limbs, body, self.hand - old, cx);
+        if self.wall.is_some() {
+            limbs.strain(me);
+        }
         (body, self.leave(me, ask, anchor, cx))
     }
     /// Auf den Haken warten: frei fallen oder stehen, der Arm zeigt dorthin
@@ -191,13 +202,10 @@ impl Swing {
         }
         (stand(self.face, Vec3::Y), None)
     }
-    fn climb(&mut self, ask: &Ask, len: f32, s: f32, dt: f32) {
-        let fast = self.v.length() > 1.3 * s;
-        if ask.fast && ask.way().length() > 0.3 {
-            self.swings = true;
-        } else if !fast && ask.way().length() < 0.2 {
-            self.swings = false;
-        }
+    fn climb(&mut self, ask: &Ask, len: f32, (s, dt): (f32, f32), slow: impl Fn(f32) -> f32) {
+        // Schwung holt sie nur mit gedrückter Lauftaste. Der Anlauf trägt sie noch ein Stück
+        self.lazy = if ask.fast { 0.0 } else { self.lazy + dt };
+        self.swings = (ask.fast && ask.way().length() > 0.3) || (self.swings && self.lazy < 0.6);
         let mut v = 0.0;
         if !self.swings {
             v = if ask.y > 0.2 {
@@ -209,65 +217,16 @@ impl Swing {
             };
         }
         v += f32::from(ask.sink) * DOWN - f32::from(ask.rise) * UP;
-        let mut d = v * s * dt;
+        self.pace += (v * slow(-v) - self.pace) * damp(14.0, dt);
+        let mut d = self.pace * s * dt;
         if self.reel != 0.0 {
             let step = self.reel.signum() * self.reel.abs().min(5.5 * s * dt);
             self.reel -= step;
             d += step;
+            // Der Haken holt das Seil ein, die Hände bleiben dabei, wo sie es halten
+            self.at.iter_mut().for_each(|a| *a += step);
         }
         self.s = (self.s + d).clamp(0.55 * s, (len - 0.12).max(0.6 * s));
-    }
-    /// Steht vor den Füßen eine Wand, geht sie an ihr
-    fn feel_wall(&mut self, me: &Me, cx: &Ctx) {
-        let s = cx.s;
-        let hips = me.pos + Vec3::Y * 0.75 * s;
-        let reach = if self.wall.is_some() { 1.35 } else { 0.95 } * s;
-        let dir = self.wall.map_or(self.face, |n| -level(n).normalize_or(-self.face));
-        let hit = cx.feel.ray(hips, dir, reach).filter(|h| h.normal.y.abs() < 0.55);
-        let calm = self.v.length() < if self.wall.is_some() { 6.0 } else { 3.2 } * s;
-        self.gap = hit.as_ref().map_or(9.0, |h| h.dist);
-        self.front = hit.as_ref().map_or(self.front, |h| h.pos);
-        self.wall = hit.filter(|_| calm).map(|h| h.normal);
-    }
-    /// Pendel mit straffem Seil
-    fn fall(&mut self, anchor: Vec3, ask: &Ask, s: f32, dt: f32) {
-        const PARTS: usize = 4;
-        let h = dt / PARTS as f32;
-        let way = ask.way();
-        for _ in 0..PARTS {
-            let mut a = Vec3::NEG_Y * GRAVITY;
-            if let Some(n) = self.wall {
-                // Die Beine drücken sich ab und gehen seitwärts
-                let n = level(n).normalize_or(-self.face);
-                let r = Vec3::Y.cross(n);
-                let gap = self.gap - WALL * s;
-                a += n * (-gap * 60.0 - self.v.dot(n) * 9.0).clamp(-30.0, 60.0 * f32::from(self.gap < 1.2 * s));
-                a += r * (ask.side(r) * 1.6 * s - self.v.dot(r)) * 6.0;
-            } else if self.swings && way.length() > 0.2 {
-                let d = way.normalize();
-                let beat = if self.v.dot(d) > -0.25 * s { 1.0 } else { 0.25 };
-                a += way * PUMP * s * beat;
-            }
-            self.v = (self.v + a * h) * (-if self.swings { 0.10 } else { 1.1 } * h).exp();
-            self.hand += self.v * h;
-            let d = self.hand - anchor;
-            let len = d.length();
-            if len > self.s {
-                let n = d / len;
-                self.hand = anchor + n * self.s;
-                self.v -= n * self.v.dot(n).max(0.0);
-            }
-        }
-    }
-    fn turn(&mut self, ask: &Ask, dt: f32, s: f32) {
-        let fast = level(self.v);
-        let to = match self.wall {
-            Some(n) => -level(n),
-            None if self.swings && fast.length() > 1.6 * s && fast.dot(self.face) > -0.2 * fast.length() => fast,
-            None if ask.way().length() > 0.3 && self.swings => ask.way(),
-            None => self.face,
-        };
-        self.face = self.face.lerp(to.normalize_or(self.face), damp(5.0, dt)).normalize_or(self.face);
     }
     fn leave(&mut self, me: &mut Me, ask: &Ask, anchor: Vec3, cx: &Ctx) -> Option<Go> {
         let s = cx.s;

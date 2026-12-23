@@ -341,6 +341,10 @@
 "ui.resume" = "继续"
 
 #: story/menu
+#= "Settings"
+"ui.settings" = "设置"
+
+#: story/menu
 #= "Back"
 "ui.back" = "返回"
 

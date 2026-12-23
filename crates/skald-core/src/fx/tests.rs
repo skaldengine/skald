@@ -19,6 +19,24 @@ fn a_source_keeps_its_rate() {
     assert_eq!(fx.count(), 0);
 }
 #[test]
+fn a_trail_is_as_dense_at_any_speed() {
+    let l = Library::plain();
+    let run = |speed: f32| {
+        let mut fx = Fx::default();
+        let e = EmitterDesc { per_metre: 5.0, inherit: 0.5, life: [9.0, 9.0], ..Default::default() };
+        fx.sources.push(Source::new(1, Arc::new(EffectDesc { emitter: vec![e], ..Default::default() }), Vec3::ZERO));
+        fx.sources[0].vel = Vec3::X * speed;
+        while fx.sources[0].pos.x < 20.0 {
+            fx.sources[0].pos.x += speed * DT;
+            fx.step(&l, DT);
+        }
+        (fx.count() as i32, fx.view(Vec3::ZERO, 1.0, Vec3::ZERO).batches[0].vel)
+    };
+    let (slow, fast) = (run(2.0), run(60.0));
+    assert!((slow.0 - 100).abs() < 6 && (fast.0 - 100).abs() < 6, "{slow:?} {fast:?}");
+    assert_eq!(fast.1, [30.0, 0.0, 0.0]);
+}
+#[test]
 fn the_card_gets_every_burst_once() {
     let (mut fx, l) = (Fx::default(), Library::plain());
     fx.burst(&l, &FxDesc { count: 12, life: 2.0, ..Default::default() }, 12).unwrap();

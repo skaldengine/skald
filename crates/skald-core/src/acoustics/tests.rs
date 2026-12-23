@@ -1,0 +1,107 @@
+use super::*;
+use crate::{phys::Phys, scene::ColliderDesc};
+use glam::Quat;
+
+fn world(phys: Phys) -> World {
+    let scene = crate::scene::SceneDesc::default();
+    let mut w = World::new(&crate::assets::Assets::bare(), "bare", scene, 1).unwrap();
+    w.phys = phys;
+    w.input.dt = 1.0 / 60.0;
+    w
+}
+fn wall(p: &mut Phys, id: u32, at: Vec3, half: Vec3) {
+    let d = ColliderDesc { shape: "box".into(), size: half.to_array().to_vec(), offset: Vec3::ZERO };
+    p.fixed(id, &d, "", at, Quat::IDENTITY, Vec3::ONE).unwrap();
+}
+/// Raum mit den Kanten `s`, in der Wand bei +x eine Tür von 1 m
+fn room(s: Vec3, door: bool) -> Phys {
+    let mut p = Phys::default();
+    let h = s * 0.5;
+    wall(&mut p, 1, Vec3::new(-h.x - 0.1, 0.0, 0.0), Vec3::new(0.1, h.y, h.z));
+    wall(&mut p, 2, Vec3::new(0.0, -h.y - 0.1, 0.0), Vec3::new(h.x, 0.1, h.z));
+    wall(&mut p, 3, Vec3::new(0.0, h.y + 0.1, 0.0), Vec3::new(h.x, 0.1, h.z));
+    wall(&mut p, 4, Vec3::new(0.0, 0.0, -h.z - 0.1), Vec3::new(h.x, h.y, 0.1));
+    wall(&mut p, 5, Vec3::new(0.0, 0.0, h.z + 0.1), Vec3::new(h.x, h.y, 0.1));
+    let gap = if door { 0.5 } else { 0.0 };
+    let part = (h.z - gap) * 0.5;
+    for (id, side) in [(6, -1.0), (7, 1.0)] {
+        wall(&mut p, id, Vec3::new(h.x + 0.1, 0.0, side * (gap + part)), Vec3::new(0.1, h.y, part));
+    }
+    p.step(0.016, |_, _, _| {});
+    p
+}
+fn acoustics(d: SceneSound) -> Acoustics {
+    Acoustics::new(&d, crate::audio::book::Book::default().surfaces)
+}
+#[test]
+fn a_box_rings_as_long_as_eyring_says() {
+    let s = Vec3::new(8.0, 5.0, 10.0);
+    let mut w = world(room(s, false));
+    w.cam.pos = Vec3::new(0.7, 0.2, -1.0);
+    let mut a = acoustics(SceneSound { walls: "brick".into(), ground: "brick".into(), ..Default::default() });
+    for _ in 0..60 {
+        a.step(&w);
+    }
+    // 0,161 V / (-S ln(1-α) + 4mV)
+    let (v, f) = (s.x * s.y * s.z, 2.0 * (s.x * s.y + s.y * s.z + s.x * s.z));
+    let want = 0.161 * v / (-f * (1.0f32 - 0.05).ln() + AIR[1] * v);
+    println!("{:?}, expected {want} s, path {}", a.room, 4.0 * v / f);
+    assert!((a.room.decay[1] / want - 1.0).abs() < 0.12);
+    assert!((a.room.path / (4.0 * v / f) - 1.0).abs() < 0.12);
+    assert!(a.room.open < 0.01 && a.room.level > 0.3);
+}
+#[test]
+fn open_air_has_no_reverb() {
+    let mut p = Phys::default();
+    wall(&mut p, 1, Vec3::new(0.0, -1.7, 0.0), Vec3::new(300.0, 0.1, 300.0));
+    p.step(0.016, |_, _, _| {});
+    let w = world(p);
+    let mut a = acoustics(SceneSound { walls: "grass".into(), ..Default::default() });
+    a.step(&w);
+    assert!(a.room.open > 0.8 && a.room.level < 0.06, "{:?}", a.room);
+}
+#[test]
+fn sound_comes_through_the_door() {
+    let mut w = world(room(Vec3::new(8.0, 4.0, 8.0), true));
+    // Der Hörer steht draußen neben der Tür, die Quelle drinnen in der Ecke
+    w.cam.pos = Vec3::new(7.0, 0.0, 4.0);
+    let mut a = acoustics(SceneSound::default());
+    let src = Vec3::new(0.0, 0.0, -2.5);
+    let mut r = Route::default();
+    let mut h = Heard::default();
+    for _ in 0..120 {
+        a.step(&w);
+        h = a.hear(&w, src, 0, 0.5, &mut r);
+    }
+    let (g, way, dir) = h.around.expect("no way around the corner");
+    println!("{h:?}");
+    assert!(h.hidden > 0.9 && h.direct[1] < 0.02);
+    let door = (Vec3::new(4.1, 0.0, 0.4) - w.cam.pos).normalize();
+    // Auf zwanzig Grad, der Weg darf auch flach über den Boden führen
+    assert!(dir.dot(door) > 0.94, "comes from {dir}, the door is at {door}");
+    assert!(way > w.cam.pos.distance(src) && way < 11.0);
+    // Hohe Töne biegen schlechter ab
+    assert!(g[0] > g[1] && g[1] > g[2] && g[0] > 0.2);
+    // Von vor der Tür ist die Quelle frei
+    w.cam.pos = Vec3::new(9.0, 0.0, 2.7);
+    let src = Vec3::new(0.0, 0.0, -2.0);
+    let mut r = Route::default();
+    a.step(&w);
+    let h = a.hear(&w, src, 0, 0.5, &mut r);
+    assert!(h.hidden < 0.5 && h.direct[1] > 0.9, "{h:?}");
+}
+#[test]
+fn a_cliff_answers_after_the_right_time() {
+    let mut p = Phys::default();
+    wall(&mut p, 1, Vec3::new(0.0, 0.0, -60.5), Vec3::new(60.0, 40.0, 0.5));
+    p.step(0.016, |_, _, _| {});
+    let w = world(p);
+    let mut a = acoustics(SceneSound::default());
+    (0..40).for_each(|_| a.step(&w));
+    let t = a.echoes(&w, Vec3::new(1.0, 0.0, 0.0), &|d| 1.0 / d.max(1.0));
+    let secs = t[0].delay / skald_sound::RATE as f32;
+    println!("{t:?}");
+    // Hin und zurück 120 m, der direkte Schall braucht 1 m
+    assert!((secs - 119.0 / 343.0).abs() < 0.004, "{secs}");
+    assert!(t[0].dir.dot(Vec3::NEG_Z) > 0.99 && t[0].gain > 0.003);
+}

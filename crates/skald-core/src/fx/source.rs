@@ -21,6 +21,8 @@ pub struct Source {
     pub tint: [f32; 4],
     /// Faktor für alle Raten, 0 = Pause
     pub rate: f32,
+    /// Tempo, das sie ihren Teilchen mitgibt. Wer einem Ding folgt, misst es selbst
+    pub vel: Vec3,
     /// Sein Ding ist unsichtbar
     pub hidden: bool,
     /// Ort im letzten Schritt: Dazwischen verteilen sich die Teilchen, sonst entstünden Klumpen
@@ -43,6 +45,7 @@ impl Source {
             scale: 1.0,
             tint: [1.0; 4],
             rate: 1.0,
+            vel: Vec3::ZERO,
             hidden: false,
             last: Vec3::NAN,
             age: 0.0,
@@ -54,7 +57,8 @@ impl Source {
     /// Kommt da noch etwas?
     fn lasts(&self) -> bool {
         let more = |e: &EmitterDesc| {
-            self.age <= e.delay || e.rate > 0.0 && (e.duration <= 0.0 || self.age < e.delay + e.duration)
+            self.age <= e.delay
+                || (e.rate > 0.0 || e.per_metre > 0.0) && (e.duration <= 0.0 || self.age < e.delay + e.duration)
         };
         let glow = self.effect.light.as_ref().is_some_and(|l| l.life > 0.0 && self.age < l.life);
         // Ein Licht ohne Ende hält eine Quelle nur wach, wenn sie auch Teilchen ausstößt oder keine hat
@@ -111,6 +115,7 @@ impl Fx {
         s.age += dt;
         let step = if s.last.is_finite() { s.pos - s.last } else { Vec3::ZERO };
         s.last = s.pos;
+        let (way, own) = (step.length(), if s.follow.is_some() && dt > 0.0 { step / dt } else { s.vel });
         if !s.on() {
             return;
         }
@@ -119,7 +124,7 @@ impl Fx {
             let runs = s.age > e.delay && (e.duration <= 0.0 || old < e.delay + e.duration);
             let mut n = if first { e.burst } else { 0 };
             if runs {
-                s.acc[k] += e.rate * s.rate * dt;
+                s.acc[k] += (e.rate * dt + e.per_metre * way.min(20.0) / s.scale.max(0.05)) * s.rate;
                 n += s.acc[k] as u32;
                 s.acc[k] = s.acc[k].fract();
             }
@@ -129,10 +134,10 @@ impl Fx {
             let (from, k) = (s.pos + s.rot * e.at * s.scale, s.scale);
             let r = self.release(l, e, effect.range, n, |b| {
                 b.pos = from.into();
-                (b.step, b.span) = if e.rate > 0.0 { (step.into(), dt) } else { ([0.0; 3], 0.0) };
+                (b.step, b.span) = if e.rate > 0.0 || e.per_metre > 0.0 { (step.into(), dt) } else { ([0.0; 3], 0.0) };
                 b.rot = s.rot.into();
                 b.area = b.area.map(|v| v * k);
-                b.vel = b.vel.map(|v| v * k.sqrt());
+                b.vel = (Vec3::from(b.vel) * k.sqrt() + s.rot.inverse() * own * e.inherit).into();
                 b.spread *= k.sqrt();
                 b.outward *= k.sqrt();
                 b.size = b.size.map(|v| v * k);

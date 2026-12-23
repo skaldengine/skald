@@ -1,0 +1,719 @@
+## Translation de -> en. An empty text is not translated yet and appears in 'de'.
+## '#=' is the text it was translated from. If '#>' follows, the text has changed: adjust the translation
+## and delete the '#=' line. Your own notes start with '# '. 'skald text check en' finds mistakes.
+
+## ---- compass ----
+
+#: text
+#= "O"
+"compass.E" = "E"
+
+#: text
+#= "N"
+"compass.N" = "N"
+
+#: text
+#= "S"
+"compass.S" = "S"
+
+#: text
+#= "W"
+"compass.W" = "W"
+
+## ---- ende ----
+
+#: text
+#= "Im nächsten Herbst"
+"ende.brot_oben" = "The next autumn"
+
+#: text
+#= "lag das Brot am Morgen noch da. Halm nahm es wieder mit."
+"ende.brot_unten" = "the bread was still there in the morning. Halm took it home again."
+
+#: text
+#= "Mit Dank"
+"ende.dank_oben" = "With thanks"
+
+#: text
+#= "an alle, die Modelle, Klänge und Schriften frei teilen: siehe lizenzen/"
+"ende.dank_unten" = "to everyone who shares models, sounds and fonts freely: see lizenzen/"
+
+#: text
+#= "Die Klamm"
+"ende.klamm_oben" = "The Gorge"
+
+#: text
+#= "Ende"
+"ende.klamm_unten" = "The end"
+
+#: text
+#= "Skald"
+"ende.skald_oben" = "Skald"
+
+#: text
+#= "Eine Engine ohne Editor"
+"ende.skald_unten" = "An engine without an editor"
+
+## ---- hinweis ----
+
+#: text
+#= "Ausweichen"
+"hinweis.ausweichen" = "Dodge"
+
+#: text
+#= "Gehen"
+"hinweis.gehen" = "Walk"
+
+#: text
+#= "Gespeichert"
+"hinweis.gespeichert" = "Saved"
+
+#: text
+#= "In den goldenen Kreis"
+"hinweis.kreis" = "Into the golden circle"
+
+#: text
+#= "Rennen"
+"hinweis.rennen" = "Run"
+
+#: text
+#= "Trinken heilt"
+"hinweis.trinken" = "Drinking heals"
+
+## ---- meldung ----
+
+#: text
+#= "Gefallen"
+"meldung.gefallen" = "Fallen"
+
+#: text
+#= "Die Quelle atmet"
+"meldung.quelle" = "The spring breathes"
+
+#: text
+#= "Das Rudel weicht"
+"meldung.rudel" = "The pack gives way"
+
+#: text
+#= "Orun ruht"
+"meldung.ruht" = "Orun is at rest"
+
+## ---- menue ----
+
+#: text
+#= "Beginnen"
+"menue.beginnen" = "Begin"
+
+#: text
+#= "Fortsetzen"
+"menue.fortsetzen" = "Continue"
+
+#: text
+#= "Neu beginnen"
+"menue.neu" = "Start over"
+
+#: text
+#= "Kampf neu beginnen"
+"menue.nochmal" = "Restart the fight"
+
+#: text
+#= "Pause"
+"menue.pause" = "Paused"
+
+#: text
+#= "Speichern"
+"menue.speichern" = "Save"
+
+#: text
+#= "Tagebuch"
+"menue.tagebuch" = "Journal"
+
+#: text
+#= "Verlassen"
+"menue.verlassen" = "Quit"
+
+#: text
+#= "Weiter"
+"menue.weiter" = "Resume"
+
+## ---- ort ----
+
+#: text
+#= "Im Berg"
+"ort.hoehle" = "Inside the mountain"
+
+#: text
+#= "Am Fluss"
+"ort.klamm" = "By the river"
+
+## ---- steuerung ----
+
+#: text
+#= "Schlag"
+"steuerung.attack" = "Strike"
+
+#: text
+#= "Blocken, im letzten Moment parieren"
+"steuerung.block" = "Block, at the last moment to parry"
+
+#: text
+#= "Ausweichen, zweimal rollt"
+"steuerung.dodge" = "Dodge, twice to roll"
+
+#: text
+#= "Trinken"
+"steuerung.heal" = "Drink"
+
+#: text
+#= "Schwerer Schlag, halten lädt"
+"steuerung.heavy" = "Heavy strike, hold to charge"
+
+#: text
+#= "Springen"
+"steuerung.jump" = "Jump"
+
+#: text
+#= "Gegner erfassen, sonst Tagebuch"
+"steuerung.lock" = "Lock on, otherwise journal"
+
+#: text
+#= "Rennen"
+"steuerung.sprint" = "Run"
+
+#: text
+#= "Geisterschlag, wenn der Fokus reicht"
+"steuerung.use" = "Spirit strike, with enough focus"
+
+## ---- taste ----
+
+#: text
+#= "Stick links"
+"taste.stick" = "Left stick"
+
+#: text
+#= "W A S D"
+"taste.wasd" = "W A S D"
+
+## ---- titel ----
+
+#: text
+#= "Die Klamm"
+"titel.klamm" = "The Gorge"
+
+#: text
+#= "Stimme des Drachen"
+"titel.stimme" = "Voice of the Dragon"
+
+#: text
+#= "Tempel der Quelle"
+"titel.tempel" = "Temple of the Spring"
+
+#: text
+#= "Tief unter der Klamm"
+"titel.tief" = "Deep beneath the gorge"
+
+#: text
+#= "Ein Weg. Eine Quelle. Ein Wächter."
+"titel.unter" = "One path. One spring. One guardian."
+
+#: text
+#= "Wächter der Quelle"
+"titel.waechter" = "Guardian of the Spring"
+
+#: text
+#= "Der Weg zur Quelle"
+"titel.weg" = "The path to the spring"
+
+## ---- tun ----
+
+#: text
+#= "Ansehen"
+"tun.ansehen" = "Look"
+
+#: text
+#= "Brot hinlegen"
+"tun.hinlegen" = "Lay down the bread"
+
+#: text
+#= "Lesen"
+"tun.lesen" = "Read"
+
+#: text
+#= "Reden"
+"tun.reden" = "Talk"
+
+## ---- ui ----
+
+#: text
+#= "Zurück"
+"ui.back" = "Back"
+
+#: text
+#= "Auswählen"
+"ui.choose" = "Choose"
+
+#: text
+#= "Im Tagebuch"
+"ui.codex_new" = "In the journal"
+
+#: text
+#= "Kosten"
+"ui.cost" = "Cost"
+
+#: text
+#= "Du trägst nichts bei dir"
+"ui.empty_bag" = "You carry nothing"
+
+#: text
+#= "Erhalten"
+"ui.item_new" = "Received"
+
+#: text
+#= "Gemeistert"
+"ui.locked_full" = "Mastered"
+
+#: text
+#= "Braucht erst eine andere Fähigkeit"
+"ui.locked_needs" = "Needs another skill first"
+
+#: text
+#= "Nicht genug Punkte"
+"ui.locked_points" = "Not enough points"
+
+#: text
+#= "Noch nichts entdeckt"
+"ui.no_codex" = "Nothing discovered yet"
+
+#: text
+#= "Noch hat niemand etwas gesagt"
+"ui.no_history" = "Nobody has said anything yet"
+
+#: text
+#= "Von hier gibt es keine Karte"
+"ui.no_map" = "There is no map of this place"
+
+#: text
+#= "Noch kein Auftrag"
+"ui.no_quests" = "No quests yet"
+
+#: text
+#= "wenn du willst"
+"ui.optional" = "optional"
+
+#: text
+#= "Tasche"
+"ui.page_bag" = "Belongings"
+
+#: text
+#= "Funde"
+"ui.page_codex" = "Finds"
+
+#: text
+#= "Gespräche"
+"ui.page_history" = "Conversations"
+
+#: text
+#= "Karte"
+"ui.page_map" = "Map"
+
+#: text
+#= "Aufträge"
+"ui.page_quests" = "Quests"
+
+#: text
+#= "Fähigkeiten"
+"ui.page_skills" = "Skills"
+
+#: text
+#= "Punkte"
+"ui.points" = "Points"
+
+#: text
+#= "Auftrag erfüllt"
+"ui.quest_done" = "Quest complete"
+
+#: text
+#= "Auftrag gescheitert"
+"ui.quest_failed" = "Quest failed"
+
+#: text
+#= "Neuer Auftrag"
+"ui.quest_new" = "New quest"
+
+#: text
+#= "angelegt"
+"ui.worn" = "worn"
+
+## ---- cast ----
+
+#: name
+#= "Halm"
+"cast.Halm" = "Halm"
+
+#: name
+#= "Wanderer"
+"cast.Wanderer" = "Wanderer"
+
+## ---- quest.brot ----
+
+#: quest
+#= "Das zwölfte Brot"
+"quest.brot.title" = "The twelfth loaf"
+
+#: journal
+#= "Halm bringt jeden Herbst einen Laib zum Standbild. Früher kam Orun herunter und nahm ihn aus der Hand. Seit elf Jahren legt Halm ihn auf den Stein und geht."
+"quest.brot.text" = "Every autumn Halm brings a loaf to the statue. Orun used to come down and take it from his hand. For eleven years now Halm has laid it on the stone and left."
+
+#: journal
+#= "Orun hat jedes Brot geholt. Gegessen hat er keines."
+"quest.brot.after" = "Orun fetched every loaf. He ate none of them."
+
+#: objective
+#= "Leg das Brot auf den flachen Stein gegenüber dem Standbild"
+"quest.brot.legen" = "Lay the bread on the flat stone facing the statue"
+
+## ---- quest.brot.legen ----
+
+#: journal
+#= "Der Stein ist an dieser Stelle glatt. Da haben viele Hände etwas hingelegt."
+"quest.brot.legen.note" = "The stone is smooth in this spot. Many hands have laid things here."
+
+## ---- quest.brot ----
+
+#: objective
+#= "Finde heraus, wer das Brot holt"
+"quest.brot.wer" = "Find out who fetches the bread"
+
+## ---- quest.brot.wer ----
+
+#: hint
+#= "Halm meint, es seien die Raben."
+"quest.brot.wer.hint" = "Halm thinks it is the ravens."
+
+## ---- quest.quelle ----
+
+#: quest
+#= "Der Weg zur Quelle"
+"quest.quelle.title" = "The path to the spring"
+
+#: journal
+#= "Seit dem Tauwetter ist keiner zurückgekommen, der zur Quelle wollte. Der Fluss kennt den Weg. Er kommt von dort."
+"quest.quelle.text" = "Since the thaw, nobody who set out for the spring has come back. The river knows the way. It comes from there."
+
+#: journal
+#= "Das Wasser läuft, wie es will. Niemand hält es mehr, und es hält niemanden."
+"quest.quelle.after" = "The water runs as it likes. Nobody holds it any more, and it holds nobody."
+
+#: objective
+#= "Folge dem Fluss bis zum Wasserfall"
+"quest.quelle.fluss" = "Follow the river to the waterfall"
+
+## ---- quest.quelle.fluss ----
+
+#: journal
+#= "Hinter dem Wasser geht der Weg weiter. Jemand hat Stufen in den Fels geschlagen."
+"quest.quelle.fluss.note" = "The path goes on behind the water. Somebody has cut steps into the rock."
+
+## ---- quest.quelle ----
+
+#: objective
+#= "Geh durch den Berg"
+"quest.quelle.berg" = "Go through the mountain"
+
+## ---- quest.quelle.berg ----
+
+#: journal
+#= "Schale um Schale fing Feuer. Er wusste, dass jemand kommt."
+"quest.quelle.berg.note" = "Bowl after bowl caught fire. He knew that someone was coming."
+
+## ---- quest.quelle ----
+
+#: objective
+#= "Tritt vor Orun"
+"quest.quelle.orun" = "Stand before Orun"
+
+## ---- item.brot ----
+
+#: item
+#= "Ein Laib Brot"
+"item.brot.name" = "A loaf of bread"
+
+#: item
+#= "Roggen, in ein Tuch geschlagen. In die Kruste ist eine Welle geritzt, das Zeichen für den, der am Wasser wohnt."
+"item.brot.text" = "Rye, wrapped in a cloth. A wave is cut into the crust, the sign for the one who lives by the water."
+
+## ---- ui ----
+
+#: kind of item
+#= "Mitgenommen"
+"ui.kind_Mitgenommen" = "Taken along"
+
+## ---- codex.halm ----
+
+#: codex
+#= "Halm"
+"codex.halm.title" = "Halm"
+
+#: codex
+#= "Trägt seit einunddreißig Jahren jeden Herbst ein Brot den Fluss hinauf. In diesem Herbst ist er nur bis zum ersten Stein gekommen."
+"codex.halm.text" = "Has carried a loaf up the river every autumn for thirty-one years. This autumn he only got as far as the first stone."
+
+#: codex
+#= "Menschen"
+"codex.halm.group" = "People"
+
+## ---- codex.klinge ----
+
+#: codex
+#= "Das Schwert des Jüngsten"
+"codex.klinge.title" = "The youngest one's sword"
+
+#: codex
+#= "Kaum benutzt. Am Griff hängt ein Beutel,\ndarin sind vier Zaunnägel."
+"codex.klinge.text" = "Hardly used. A pouch hangs from the hilt.\nThere are four fence nails in it."
+
+#: codex
+#= "Funde"
+"codex.klinge.group" = "Finds"
+
+## ---- codex.laibe ----
+
+#: codex
+#= "Elf Laibe"
+"codex.laibe.title" = "Eleven loaves"
+
+#: codex
+#= "Elf Brote, hart wie der Stein, auf dem sie liegen. Eins neben dem anderen.\nIn jede Kruste ist eine Welle geritzt. Keines ist angebissen."
+"codex.laibe.text" = "Eleven loaves, hard as the stone they lie on, one beside the other.\nA wave is cut into every crust. None has been bitten into."
+
+#: codex
+#= "Funde"
+"codex.laibe.group" = "Finds"
+
+## ---- codex.orun ----
+
+#: codex
+#= "Orun"
+"codex.orun.title" = "Orun"
+
+#: codex
+#= "Hält die Quelle, seit Halms Großmutter ein Kind war. Einmal wollte er wissen, wer im Dorf geboren ist und wer gestorben. Dann fragte er nicht mehr."
+"codex.orun.text" = "Has held the spring since Halm's grandmother was a child. He used to want to know who had been born in the village, and who had died. Then he stopped asking."
+
+#: codex
+#= "Menschen"
+"codex.orun.group" = "People"
+
+## ---- codex.standbild ----
+
+#: codex
+#= "Das Standbild"
+"codex.standbild.title" = "The statue"
+
+#: codex
+#= "Der Bildhauer hat ihm offene Hände gegeben.\nDas Schwert kam später dazu, aus anderem Stein."
+"codex.standbild.text" = "The sculptor gave him open hands.\nThe sword was added later, in a different stone."
+
+#: codex
+#= "Funde"
+"codex.standbild.group" = "Finds"
+
+## ---- codex.stein1 ----
+
+#: codex
+#= "Der erste Stein"
+"codex.stein1.title" = "The first stone"
+
+#: codex
+#= "Wer dem Wasser folgt, folgt ihm allein."
+"codex.stein1.text" = "Who follows the water follows it alone."
+
+#: codex
+#= "Steine"
+"codex.stein1.group" = "Stones"
+
+## ---- codex.stein2 ----
+
+#: codex
+#= "Der zweite Stein"
+"codex.stein2.title" = "The second stone"
+
+#: codex
+#= "Orun band den Drachen an die Quelle.\nDie Quelle band Orun."
+"codex.stein2.text" = "Orun bound the dragon to the spring.\nThe spring bound Orun."
+
+#: codex
+#= "Steine"
+"codex.stein2.group" = "Stones"
+
+## ---- codex.stein3 ----
+
+#: codex
+#= "Der dritte Stein"
+"codex.stein3.title" = "The third stone"
+
+#: codex
+#= "Er wacht nicht mehr über uns.\nEr wacht nur noch."
+"codex.stein3.text" = "He no longer watches over us.\nHe only watches."
+
+#: codex
+#= "Steine"
+"codex.stein3.group" = "Stones"
+
+## ---- talk.halm ----
+
+#: Halm
+#= "Du willst da hinauf."
+"talk.halm.halm_adbceb7" = "You mean to go up there."
+
+#: Wanderer
+#= "Sieht man das?"
+"talk.halm.wanderer_2c23b0c" = "Does it show?"
+
+#: Halm
+#= "Man sieht das Schwert. Das hatten die anderen auch."
+"talk.halm.halm_802df78" = "The sword shows. The others had one too."
+
+#: Halm
+#= "Das Wasser wird nicht leiser, wenn man wartet. Ich habe es versucht."
+"talk.halm.halm_447a9bd" = "The water doesn't get any quieter if you wait. I've tried."
+
+#: choice
+#= "Welche anderen?"
+"talk.halm.choice_6d9048b" = "What others?"
+
+#: choice
+#= "Wer ist da oben?"
+"talk.halm.choice_3653ef5" = "Who is up there?"
+
+#: choice
+#= "Und was machst du hier?"
+"talk.halm.choice_4a6d2c7" = "And what are you doing here?"
+
+#: choice
+#= "Gib mir das Brot."
+"talk.halm.choice_7b86006" = "Give me the bread."
+
+#: Wanderer
+#= "Gib mir das Brot. Ich komme am Standbild vorbei."
+"talk.halm.wanderer_2ad4b2b" = "Give me the bread. I'll be passing the statue."
+
+#: choice
+#= "Ich muss weiter."
+"talk.halm.choice_cab5a26" = "I have to go on."
+
+#: Halm
+#= "Drei, seit dem Tauwetter. Der Letzte war noch keine zwanzig. Er hat versprochen, auf dem Rückweg meinen Zaun zu richten."
+"talk.halm.halm_3217d13" = "Three, since the thaw. The last one wasn't twenty yet. He promised to mend my fence on his way back."
+
+#: Halm
+#= "Der Zaun liegt noch."
+"talk.halm.halm_0148408" = "The fence is still down."
+
+#: Halm
+#= "Orun. Er hält die Quelle, seit meine Großmutter ein Kind war. Wahrscheinlich länger."
+"talk.halm.halm_bd137c9" = "Orun. He has held the spring since my grandmother was a child. Longer, probably."
+
+#: Wanderer
+#= "Auf dem Stein steht, die Quelle hält ihn."
+"talk.halm.wanderer_4709765" = "The stone says the spring holds him."
+
+#: Halm
+#= "Du hast angehalten und gelesen. Das machen die mit den Schwertern sonst nicht."
+"talk.halm.halm_67de8d7" = "You stopped and read it. The ones with swords don't usually."
+
+#: Halm
+#= "Lies den zweiten Stein, wenn du vorbeikommst. Mein Großvater hat ihn gesetzt. Er mochte Orun."
+"talk.halm.halm_aa2856a" = "Read the second stone when you pass it. My grandfather set it. He was fond of Orun."
+
+#: Halm
+#= "Ich bringe ihm Brot. Jeden Herbst einen Laib. Früher kam er herunter und nahm ihn mir aus der Hand."
+"talk.halm.halm_40c8ee1" = "I bring him bread. One loaf, every autumn. He used to come down and take it out of my hand."
+
+#: Halm
+#= "Er wollte immer wissen, wer im Dorf geboren ist. Und wer gestorben. Bei den Toten hat er den Kopf gesenkt, bei jedem einzelnen."
+"talk.halm.halm_dfa68ac" = "He always wanted to know who had been born in the village. And who had died. For the dead he bowed his head, for each one of them."
+
+#: Halm
+#= "Dann kam ein Herbst, da hat er nicht mehr gefragt. Seitdem lege ich das Brot vor sein Standbild und gehe. Elf Jahre."
+"talk.halm.halm_fea9900" = "Then came an autumn when he didn't ask. Since then I lay the bread before his statue and go. Eleven years."
+
+#: Wanderer
+#= "Und das Brot?"
+"talk.halm.wanderer_c8f59c7" = "And the bread?"
+
+#: Halm
+#= "Ist jedes Mal weg. Raben, nehme ich an."
+"talk.halm.halm_c147507" = "Gone, every time. Ravens, I suppose."
+
+#: Halm
+#= "Ja. Das müssen sie alle."
+"talk.halm.halm_05bb781" = "Yes. They all do."
+
+#: Halm
+#= "Das hat noch keiner angeboten."
+"talk.halm.halm_2720ef0" = "Nobody has ever offered."
+
+#: Halm
+#= "Auf den flachen Stein bei der Laterne, dem Standbild gegenüber. Nicht auf den Weg, da holen es die Mäuse."
+"talk.halm.halm_ec0dfb9" = "On the flat stone by the lantern, facing the statue. Not on the path, or the mice will have it."
+
+#: choice
+#= "Und wenn ich Orun treffe?"
+"talk.halm.choice_f5dbb0a" = "And if I meet Orun?"
+
+#: choice
+#= "Warum gehst du nicht selbst?"
+"talk.halm.choice_266e64b" = "Why don't you go yourself?"
+
+#: choice
+#= "Ich lege es hin."
+"talk.halm.choice_534fa33" = "I'll put it there."
+
+#: Halm
+#= "Dann sag ihm, die Kleine vom Müller hat eine Tochter."
+"talk.halm.halm_5425ee7" = "Then tell him the miller's little girl has a daughter."
+
+#: Halm
+#= "Und wenn er nicht mehr weiß, wer das ist, dann mach es kurz."
+"talk.halm.halm_e68a628" = "And if he no longer knows who that is, make it quick."
+
+#: Halm
+#= "Letzten Herbst habe ich für das letzte Stück einen halben Tag gebraucht. Dieses Jahr bin ich gestern losgegangen und bis hierher gekommen."
+"talk.halm.halm_cc7c9e8" = "Last autumn the final stretch took me half a day. This year I set out yesterday, and this is as far as I got."
+
+#: Halm
+#= "Danke."
+"talk.halm.halm_466ae87" = "Thank you."
+
+#: Halm
+#= "Geh nur. Ich bleibe noch eine Weile. Die Knie bestimmen das."
+"talk.halm.halm_aa521d5" = "You go on. I'll stay a while. The knees decide that."
+
+#: Halm
+#= "Bei der Laterne. Ich habe sie im Frühjahr angezündet, sie müsste noch brennen."
+"talk.halm.halm_94d82d3" = "By the lantern. I lit it in spring, it should still be burning."
+
+#: Halm
+#= "Liegt es?"
+"talk.halm.halm_130e0cc" = "Is it there?"
+
+#: Wanderer
+#= "Auf dem flachen Stein."
+"talk.halm.wanderer_556bc68" = "On the flat stone."
+
+#: Halm
+#= "Gut. Dann war der Weg diesmal für zwei."
+"talk.halm.halm_bfd9363" = "Good. Then the walk was for two this time."
+
+#: Halm
+#= "He. Du mit dem Schwert."
+"talk.halm.halm_e1647d0" = "Hey. You with the sword."
+
+#: Halm
+#= "Bei der Laterne, hörst du? Nicht auf den Weg."
+"talk.halm.halm_1073faa" = "By the lantern, you hear? Not on the path."
+
+#: Wanderer
+#= "Die Kleine vom Müller hat eine Tochter."
+"talk.halm.wanderer_00842e0" = "The miller's little girl has a daughter."

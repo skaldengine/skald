@@ -1,8 +1,8 @@
 //! Dinge entstehen und vergehen: aus einer Beschreibung in der Szene oder im Skript.
-use super::{Body, Char, Entity, Look, Stance, World, character::Kind};
+use super::{Body, Char, Entity, Look, Stance, World, kind::Kind};
 use crate::{
     anim::Animator,
-    scene::EntityDesc,
+    scene::{EntityDesc, bits, channels},
     traverse::{Cord, RopeDesc},
 };
 use anyhow::{Context, Result, ensure};
@@ -28,6 +28,11 @@ impl World {
         if !d.paint.is_empty() {
             self.check_paint(d)?;
             self.entities[i].paint = Some(Arc::new(d.paint.clone()));
+        }
+        let at = if d.name.is_empty() { &d.model } else { &d.name };
+        channels(&d.channels, at)?;
+        if let Some(l) = &d.light {
+            l.check(&format!("light of '{at}'"), !d.model.is_empty() && d.character.is_none(), &self.pictures)?;
         }
         self.entities[i].describe(d);
         if d.ground {
@@ -86,6 +91,7 @@ impl World {
             far: 0.0,
             tags: vec![],
             light: None,
+            channels: 1,
             fire: None,
             effect: None,
             char: None,
@@ -168,8 +174,9 @@ impl Entity {
         (self.snow, self.glow, self.tint) = (d.snow, d.glow, d.tint);
         (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
         self.tags = d.tags.clone();
-        (self.light, self.fire) = (d.light, d.fire);
+        (self.light, self.fire) = (d.light.clone(), d.fire);
         self.effect = d.effect.as_ref().map(|e| e.at());
+        self.channels = bits(&d.channels);
         self.origin = d.origin.clone();
         (self.climb, self.ladder) = (d.climb, d.ladder.clone());
     }

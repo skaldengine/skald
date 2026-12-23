@@ -28,7 +28,7 @@ gipfel = [[-45, 78, -185, 52, 1], [95, 100, -230, 66, 0], [-10, 150, -350, 105, 
 bei = 30
 was = "hinweis"
 taste = "sprint"
-text = "Rennen"
+text = "hinweis.rennen"
 [[ereignis]]
 bei = 33
 was = "scheuche"
@@ -68,10 +68,10 @@ klang = "drache_knurren"
 
 [[inschrift]]
 ort = [-5.05, 37.07]
-text = ["Wer dem Wasser folgt, folgt ihm allein."]
+eintrag = "stein1"          # Text in codex/
 [[inschrift]]
 ort = [-4.78, 13.4]
-text = ["Orun band den Drachen an die Quelle.", "Die Quelle band Orun."]
+eintrag = "stein2"
 [[inschrift]]
 ort = [-10.49, -19.06]
-text = ["Er wacht nicht mehr über uns.", "Er wacht nur noch."]
+eintrag = "stein3"

@@ -1,6 +1,7 @@
 // Teilchen zeichnen: ein Viereck je Teilchen, von fern nach nah. Was darauf zu sehen ist, steht in effect_look.slang.
 #pragma once
 #include "effect_look.slang"
+#include "effect_look_more.slang"
 #include "effect_types.slang"
 #include "mask.slang"
 
@@ -27,14 +28,15 @@ void leaf_axes(Part p, FxKind* k, out float3 x, out float3 y) {
     y = y * cos(b) - x * sin(b);
     x = t;
 }
-[shader("vertex")]
-Look fx_vs(uint vi: SV_VertexID) {
+/// haze: nur das zeichnen, was das Bild verbiegt, sonst alles andere
+Look put(uint vi, bool haze) {
     Frame* f = pc.f;
     Part p = pc.parts[pc.lists[pc.cap * 3 + vi / 6]];
     FxKind* k = pc.kinds + p.kind;
     float life = p.age / p.life;
     float2 e = Q[vi % 6];
     Look o = {};
+    if ((k->look >= L_HAZE) != haze) return o;
     float3 v = f->cam - p.pos;
     float d = max(length(v), 1e-3);
     v /= d;
@@ -51,7 +53,9 @@ Look fx_vs(uint vi: SV_VertexID) {
     float angle = p.turn + (k->spin != 0 ? p.age * k->spin * (frac(p.turn * 5.3) - .5) * 2 : 0);
     float2 h = e;
     float speed = length(p.vel);
-    if (k->look == L_LEAF) {
+    // Was sich im Flug überschlägt, steht frei im Raum statt zur Kamera
+    bool flat = k->look == L_LEAF || k->look == L_SHARD || k->look == L_PAPER;
+    if (flat) {
         leaf_axes(p, k, rt, up);
         o.key_dir = cross(rt, up);
     } else if (streak && speed > .05) {
@@ -87,8 +91,8 @@ Look fx_vs(uint vi: SV_VertexID) {
         o.lamp = lamp * k->lit;
         o.sky = f->ambient * lerp(.25, 1, seen.y) * k->lit;
         o.back = saturate(dot(-v, l));
-        if (k->look != L_LEAF) o.key_dir = mul(view, l);
-        o.lamp_dir = k->look == L_LEAF ? ld : mul(view, ld);
+        if (!flat) o.key_dir = mul(view, l);
+        o.lamp_dir = flat ? ld : mul(view, ld);
     }
     o.color = c;
     o.k = float4(k->look, frac(p.turn * 1.273), life, k->soft);
@@ -96,9 +100,11 @@ Look fx_vs(uint vi: SV_VertexID) {
     o.lit = k->lit;
     return o;
 }
+[shader("vertex")]
+Look fx_vs(uint vi: SV_VertexID) { return put(vi, false); }
 [shader("fragment")]
 Over fx_fs(Look v) {
-    float4 c = seen_as(v);
+    float4 c = v.k.x > L_MOTE + .5 ? more_of(v) : seen_as(v);
     if (max(c.a, lum(c.rgb)) <= 0) discard;
     c.rgb = c.rgb * v.fog.a + v.fog.rgb * c.a;
     return over(pc.f, c);

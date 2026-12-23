@@ -41,6 +41,7 @@ struct Work {
     float3 emissive;
     float3 geo; // geometrische Normale fürs Licht, bei Haut und Haar anders belegt, siehe face.slang
     float sparkle, sss, special;
+    float snowed; // so viel davon hat schon der Schnee bedeckt
 };
 
 struct GOut {

@@ -1,0 +1,40 @@
+# Rubber smoke where a tyre slides: set `rate` to the slip, 0 to 2. +z is behind the car.
+# Variants by surface: _earth _gravel _grass _snow _water
+range = 220
+[[emitter]]
+name = "smoke"
+color = [0.80, 0.81, 0.83, 0.26]
+size = [0.10, 0.17]
+life = [1.2, 3.2]
+grow = [[0, 0.8], [0.12, 2], [0.4, 4], [1, 8]]
+rate = 30
+per_metre = 2.2
+at = [0, 0.04, 0.05]
+area = [0.10, 0.02, 0.10]
+vel = [0, 0.55, 0.9]
+spread = 0.55
+inherit = 0.22
+fade = [0.05, 0.95]
+drag = 1.5
+gravity = -0.28
+wind = 0.9
+swirl = 0.7
+swirl_size = 1.1
+spin = 45
+hit = "slide"
+soft = 0.35
+[[emitter]]
+name = "low"
+color = [0.86, 0.87, 0.89, 0.34]
+size = [0.06, 0.10]
+life = [0.35, 0.8]
+grow = [[0, 1], [1, 4]]
+rate = 40
+at = [0, 0.03, 0.08]
+area = [0.10, 0.02, 0.10]
+vel = [0, 0.25, 2.2]
+spread = 0.5
+inherit = 0.35
+fade = [0.05, 0.9]
+drag = 3
+spin = 60

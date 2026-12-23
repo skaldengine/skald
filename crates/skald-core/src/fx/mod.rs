@@ -12,6 +12,7 @@ mod trail;
 
 pub use bolt::BoltDesc;
 pub use burst::FxDesc;
+pub use ribbon::beam;
 pub use ring::RingDesc;
 pub use source::Source;
 pub use trail::TrailDesc;

@@ -3,6 +3,8 @@ local P = require("klamm/stand")
 local A = require("anzeige")
 local O, vek = P.O, P.vek
 local auffahrt = require("klamm/auffahrt")
+local geschichte = require("geschichte")
+local save = require("skald/save")
 local M = {}
 
 function M.pausieren(an)
@@ -29,11 +31,15 @@ function M.titelblick()
 end
 
 function M.titel()
-    local weiter = store.klamm and store.klamm.ort == "hoehle"
+    -- Der neueste Spielstand, einmal je Titelbild nachgesehen
+    if M.stand == nil then M.stand = save.latest() or false end
+    local weiter = M.stand
     local w = A.draw_titel(
-        "Die Klamm",
-        "Ein Weg. Eine Quelle. Ein Wächter.",
-        if weiter then { "Fortsetzen", "Neu beginnen", "Verlassen" } else { "Beginnen", "Verlassen" },
+        tr("titel.klamm"),
+        tr("titel.unter"),
+        if weiter
+            then { tr("menue.fortsetzen"), tr("menue.neu"), tr("menue.verlassen") }
+            else { tr("menue.beginnen"), tr("menue.verlassen") },
         clamp((P.t - 0.6) / 1.6, 0, 1)
     )
     if w and not weiter then
@@ -43,11 +49,10 @@ function M.titel()
         P.setze("schluss")
         go(function()
             fade_to(0, 0.8)
-            world:load("hoehle")
+            save.load(weiter.slot)
         end)
     elseif w == 2 then
-        store.klamm = nil
-        store.kampf = nil
+        -- Beim Titel ist store noch leer: hierher führen nur der Start, der Abspann und geschichte.stand.neu
         go(auffahrt)
     elseif w == 3 then
         world:quit()
@@ -55,14 +60,25 @@ function M.titel()
 end
 
 function M.pause()
-    local w = A.draw_pause({ "Weiter", "Neu beginnen", "Verlassen" })
+    local w = A.draw_pause({
+        tr("menue.weiter"),
+        tr("menue.tagebuch"),
+        tr("menue.speichern"),
+        tr("menue.neu"),
+        tr("menue.verlassen"),
+    })
     if w == 1 then
         M.pausieren(false)
     elseif w == 2 then
-        M.pausieren(false)
-        store.klamm = nil
-        world:load("klamm")
+        geschichte.tagebuch()
     elseif w == 3 then
+        M.pausieren(false)
+        save.write("weg")
+        A.hinweis(nil, tr("hinweis.gespeichert"), 2.4)
+    elseif w == 4 then
+        M.pausieren(false)
+        geschichte.stand.neu("klamm")
+    elseif w == 5 then
         world:quit()
     end
 end

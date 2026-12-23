@@ -29,7 +29,7 @@ Models, texture sets, sounds and the height map are looked up in the game folder
 |---|---|
 | `model = "stone"` | `models/stone.skraw` |
 | `set = "rock"` | `textures/rock_base.png` and the other pictures of the set |
-| `name = "wind"` for a sound | `sounds/wind.wav` or `sounds/wind.ogg` |
+| `name = "wind"` for a sound | `sounds/wind.wav`, `.opus`, `.ogg`, `.flac` or `.mp3` |
 | `e:say("intro")` in a script | `speech/intro.wav` or `speech/intro.ogg`, only in the game folder |
 | `height = "terrain.hgt"` | `terrain.hgt` |
 
@@ -81,8 +81,9 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `aurora` | 1.0 | Strength of the northern lights, 0 = none |
 | `fog` | 0.010 | Density |
 | `fog_height` | 5.0 | Height in metres over which fog thins out |
-| `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres. Farther away the fog is calculated without shadows. |
+| `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres. Farther away the fog is calculated without shadows and without lamps. |
 | `snowfall` | 0.5 | Falling snow. Also sets how fast tracks fill up. |
+| `dust` | 0 | Motes in the air that light up where light falls, 1 = many |
 | `wind` | 1.0 | Moves plants, cloth, fog and particles |
 | `exposure` | 1.6 | Brightness of the image |
 | `saturation` | 1.05 | |
@@ -91,6 +92,8 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `vignette` | 0.55 | Darkening towards the corners |
 | `snow_cover` | 0.6 | How much snow lies on things that do not set their own `snow` |
 | `meter`, `regions`, `grade`, `glare` | | Tables for automatic exposure, local exposure, colours and glare, see [Exposure, colour, lens](picture.md) |
+
+`[env.contact]` joins things to the ground they stand on, see [Surfaces with history](materials.md#contact-with-the-ground).
 
 ### `[sky]` and `[weather]`
 
@@ -139,7 +142,8 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms |
 | `boat` | – | Makes the entity a [boat](#boats-and-things-that-float) |
 | `tags` | `[]` | Groups for `world:all(tag)` |
-| `light` | – | A light attached to the entity, `pos` relative to it |
+| `light` | – | A [lamp](lights.md) attached to the entity, `pos` relative to it |
+| `channels` | `[1]` | [Light channels](lights.md#channels) it listens to |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
 | `effect` | – | Particles attached to the entity: `"torch"` or `{ name = "torch", pos = [0, 1.7, 0], scale = 1 }`, see [Effects](effects.md) |
 | `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
@@ -239,16 +243,18 @@ Things in nested prefabs are reached the same way: `set.house.set.oven.glow = 2`
 
 ### `[[light]]`
 
-Point lights with ray-traced shadows.
+A lamp with ray-traced shadows: ball, spot light, projector, glowing surface or rod. [Lights](lights.md) describes all kinds and keys. The most common ones:
 
 | Key | Default | Meaning |
 |---|---|---|
+| `kind` | `"point"` | `"point"`, `"spot"`, `"rect"`, `"disc"` or `"tube"`, on entities also `"mesh"` |
 | `pos` | `[0, 1, 0]` | |
-| `color` | `[1, 0.45, 0.14]` | |
+| `dir` or `target` | down | Where it shines |
+| `color` or `kelvin` | `[1, 0.45, 0.14]` | |
 | `power` | 10 | |
 | `radius` | 0.15 | Size of the light source in metres. Larger gives softer shadows. |
 | `range` | 18 | Beyond this distance the light has no effect |
-| `flicker` | 0 | Unsteadiness, for flames |
+| `curve` | – | `"candle"`, `"torch"`, `"broken"`, `"pulse"`, `"beacon"` or points of your own |
 
 ### `[fire]`
 
@@ -359,7 +365,7 @@ The swell never repeats and moves boats exactly as it looks. Where `sim` covers 
 
 A loose body (`mass`) floats by the shape of its collider: a flat box lies flat, a heavy one lies deeper, and one with more mass than the water it pushes aside sinks. Current and waves take it along.
 
-`boat = { size = [5.2, 1.75, 0.8], mass = 380 }` turns an entity into a boat. It has a hull of its own, keeps water out, carries whoever stands on its `collider`, leaves a wake and is steered with [`e:steer`](scripting.md#water). The bow points to −z like everything else.
+`boat = { size = [5.2, 1.75, 0.8], mass = 380 }` turns an entity into a boat. It has a hull of its own, keeps water out, carries whoever stands on its `collider`, leaves a wake and is steered with [`e:sail`](scripting.md#water). The bow points to −z like everything else.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -375,14 +381,24 @@ The `collider` of a boat is its deck, not its hull: a flat box or a `mesh` where
 
 ### `[[mist]]`: spray and haze
 
-A soft cloud in the shape of an ellipsoid, lit like the fog.
+A body of fog, lit by the sun and every lamp, with shadows. Up to 32 at once.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `pos` | `[0, 0, 0]` | |
+| `shape` | `"ellipsoid"` | `"ellipsoid"`, `"box"`, `"cylinder"` (upright) or `"cone"` (tip at the top) |
+| `pos` | `[0, 0, 0]` | Its centre |
+| `rot` | `[0, 0, 0]` | Yaw, pitch, roll |
 | `size` | `[5, 5, 5]` | Half extents |
-| `density` | 0.15 | In the middle. 0.01 = haze over a river, 0.1 = veil, 0.3 = spray of a waterfall |
+| `density` | 0.15 | In the middle. 0.01 = haze over a river or in a hall, 0.1 = veil, 0.3 = spray of a waterfall |
+| `soft` | 0.35 | Width of the soft edge, 1 = up to the middle. An ellipsoid always fades up to the middle. |
+| `clumps` | 1 | 0 = even, 1 = drifting wisps |
 | `rise` | 0.2 | Speed at which it drifts upwards, in m/s |
+| `color` | `[1, 1, 1]` | |
+| `dust` | 0 | Motes that light up in beams, 1 = many |
+
+### `[sound]`: what is heard
+
+Reverberation from the geometry, sources, ambience and doors: see [Sound](sound.md#sound-in-a-scene).
 
 ### `[[scatter]]`: many copies
 
@@ -431,6 +447,20 @@ align = 0.3
 wind = true
 collide = 0.3
 ```
+
+### `[nav]`: ways for characters
+
+Gives the scene a navigation mesh, so that characters find their way with `e:go_to`. An empty table is enough. Sizes, doors, costs, ladders and places to sit are in [Characters that think](ai.md#nav-in-the-scene-file).
+
+### `[[accept]]`: a finding that is meant to be
+
+[`skald inspect`](seeing.md#skald-inspect) no longer reports what is listed here. The game itself ignores it.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `kind` | required | Kind of finding, for example `floats`. `skald inspect --only list` shows all |
+| `thing` | `""` | Name or model, `*` at the end stands for any rest. Empty: the picture as a whole |
+| `reason` | required | Why it is right |
 
 ### `[[zone]]`: parts of a large world
 
@@ -497,6 +527,9 @@ snow = 0.0
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
 | `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Its texture comes with the engine. Visible up to about 160 m. |
+| `layers` | – | Up to eight further layers with conditions, see [Surfaces with history](materials.md#layers) |
+| `vary` | 0.2 | 0–1: how much things made of this material differ in brightness, above 0.2 also in warmth |
+| `contact` | automatic | 0–1: how much ground, dirt and damp climb up on it with [`[env.contact]`](materials.md#contact-with-the-ground) |
 | `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair` or `teeth` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
@@ -523,6 +556,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `depth` | 0 | Real, visible depth in metres (parallax). Only with `uv = true` and on terrain. Fades out between 5 and 14 m. |
 | `uv` | false | Use the UVs of the mesh |
 | `detail` | 1 | Fine structure close up and large blotches from afar. Only without `uv`. |
+| `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain, otherwise −1 |
 
 Without `uv` a layer is projected from the two axes that face the surface best. Models then need no UVs and show no seams.
 
@@ -600,6 +634,7 @@ Fixed views for `skald compare`. See [Testing](testing.md#comparing-pictures).
 | `at` | 0 | Seconds to simulate first |
 | `eval` | `""` | Luau to run before the picture |
 | `cam`, `target`, `fov` | – | View. Without them the game's own camera is used. |
-| `limit` | 2.0 | Allowed deviation in percent |
+| `limit` | 2.0 | On so many percent of the picture a difference may be visible |
+| `flip` | 0.1 | Largest mean [FLIP](seeing.md#comparing-pictures-as-the-eye-does) value |
 | `max_ms` | 0 | Allowed GPU time, 0 = not checked |
 | `ui` | false | Include the interface |

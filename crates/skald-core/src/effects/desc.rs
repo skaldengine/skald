@@ -32,6 +32,13 @@ pub enum LookName {
     Drop,
     Leaf,
     Mote,
+    Flash,
+    Star,
+    Shard,
+    Paper,
+    Bubble,
+    Haze,
+    Shock,
 }
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq, Default)]
 #[serde(rename_all = "lowercase")]
@@ -77,6 +84,8 @@ pub struct EmitterDesc {
     /// Teilchen je Sekunde und auf einmal beim Beginn
     pub rate: f32,
     pub burst: u32,
+    /// Dazu so viele je Meter, den die Quelle zurücklegt
+    pub per_metre: f32,
     /// Sekunden bis zum Beginn, und wie lange die Quelle läuft, 0 = bis man sie anhält
     pub delay: f32,
     pub duration: f32,
@@ -88,6 +97,8 @@ pub struct EmitterDesc {
     /// Zufälliges Tempo in alle Richtungen, und von der Mitte weg
     pub spread: f32,
     pub outward: f32,
+    /// Anteil des Tempos der Quelle, den sie mitnehmen
+    pub inherit: f32,
     /// Von, bis
     pub life: [f32; 2],
     pub size: [f32; 2],
@@ -96,6 +107,8 @@ pub struct EmitterDesc {
     pub color: [f32; 4],
     /// Verlauf der Farbe, mal `color`: [Anteil des Lebens, r, g, b, a], …
     pub colors: Vec<[f32; 5]>,
+    /// Bis zu sechs Farben, mal `color`: Jedes Teilchen bekommt eine davon
+    pub palette: Vec<[f32; 3]>,
     /// Anteil des Lebens zum Ein- und Ausblenden
     pub fade: [f32; 2],
     pub gravity: f32,
@@ -132,6 +145,7 @@ impl Default for EmitterDesc {
             look: LookName::Smoke,
             rate: 0.0,
             burst: 0,
+            per_metre: 0.0,
             delay: 0.0,
             duration: 0.0,
             at: Vec3::ZERO,
@@ -140,11 +154,13 @@ impl Default for EmitterDesc {
             vel: Vec3::ZERO,
             spread: 0.0,
             outward: 0.0,
+            inherit: 0.0,
             life: [1.0, 2.0],
             size: [0.05, 0.1],
             grow: vec![],
             color: [1.0; 4],
             colors: vec![],
+            palette: vec![],
             fade: [0.1, 0.5],
             gravity: 0.0,
             drag: 1.0,

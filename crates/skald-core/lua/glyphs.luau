@@ -41,7 +41,8 @@ local DARK = { 0.05, 0.055, 0.065 }
 local LIGHT = { 0.92, 0.93, 0.95 }
 
 local function label(x, y, t, size, c, a)
-    ui:text(x, y + size * 0.5, t, { size = size, align = 0.5, color = rgba(c, a), shadow = 0 })
+    local fat = clamp((21 - size) * 0.016, 0, 0.13)
+    ui:text(x, y + size * 0.5, t, { size = size, align = 0.5, color = rgba(c, a), shadow = 0, weight = fat })
 end
 
 -- Pfeilspitze in Richtung dx, dy
@@ -135,7 +136,7 @@ end
 local function cap(name, x, y, h, a)
     local d = ARROW[name]
     local text = settings:key_name(name, "keys")
-    local size = h * (if #text > 2 then 0.34 else 0.44)
+    local size = h * (if #text > 2 then 0.39 else 0.46)
     local w = if d then h else math.max(h, ui:measure(text, size) + h * 0.55)
     local r = h * 0.2
     ui:rect(x, y - h * 0.5 + h * 0.06, w, h, { 0, 0, 0, 0.6 * a }, r)
@@ -177,7 +178,7 @@ function G.width(name, h)
         return math.max(h * 1.35, ui:measure(settings:key_name(name, "pad"), h * 0.36) + h * 0.7)
     end
     local text = settings:key_name(name, "keys")
-    return math.max(h, ui:measure(text, h * (if #text > 2 then 0.34 else 0.44)) + h * 0.55)
+    return math.max(h, ui:measure(text, h * (if #text > 2 then 0.39 else 0.46)) + h * 0.55)
 end
 
 -- Belegung einer Handlung auf dem Gerät, das gerade benutzt wird. nil, wenn sie dort keine Taste hat

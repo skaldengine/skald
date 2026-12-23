@@ -1,5 +1,5 @@
 //! Effekte beginnen, ihren Dingen folgen lassen, anhalten.
-use super::{AudioCmd, World};
+use super::{AudioCmd, Ring, World};
 use crate::{
     fx::{FxDesc, Source},
     scene::EffectAt,
@@ -20,19 +20,39 @@ impl World {
     }
     /// Effekt aus der Bibliothek beginnen. Mit `follow` gilt sein Ort relativ zu diesem Ding
     pub fn play_effect(&mut self, d: &EffectAt, follow: Option<u32>) -> Result<u32> {
-        let effect = self.effects.get(&d.name)?.clone();
+        self.play_on(d, follow, None, Vec3::ZERO)
+    }
+    /// Dasselbe mit Tempo der Quelle und auf einer Oberfläche, die eine eigene Fassung haben kann
+    pub fn play_on(&mut self, d: &EffectAt, follow: Option<u32>, on: Option<&str>, vel: Vec3) -> Result<u32> {
+        let name = on.map_or_else(|| d.name.clone(), |s| self.effects.on(&d.name, s));
+        let effect = self.effects.get(&name)?.clone();
         let id = self.new_id();
         let mut s = Source::new(id, effect, d.pos);
-        (s.name, s.follow) = (d.name.clone(), follow);
+        (s.name, s.follow, s.vel) = (name, follow, vel);
         (s.offset, s.turn, s.rot) = (d.pos, d.quat(), d.quat());
         (s.scale, s.rate, s.tint) = (d.scale, d.rate, d.color);
         self.pursue(&mut s);
         if let Some(n) = s.effect.sound.clone() {
-            let pitch = 0.94 + 0.12 * (id % 7) as f32 / 6.0;
-            self.audio.push(AudioCmd::Play { name: n.name, pos: Some(s.pos), vol: n.vol, pitch, range: n.range });
+            let how = Ring {
+                pos: Some(s.pos),
+                vol: Some(n.vol),
+                pitch: Some(0.94 + 0.12 * (id % 7) as f32 / 6.0),
+                range: Some(n.range),
+                ..Default::default()
+            };
+            self.audio.push(AudioCmd::Play { name: n.name, how });
         }
         self.fx.sources.push(s);
         Ok(id)
+    }
+    /// Name der Oberfläche eines Dings, 0 = Gelände
+    pub fn matter(&self, id: u32) -> String {
+        let s = &self.book.surfaces;
+        match self.get(id).and_then(|e| self.surface_of(s, e)) {
+            Some(i) => s.get(i).name.clone(),
+            None if id == 0 => self.scene.sound.ground.clone(),
+            None => self.scene.sound.walls.clone(),
+        }
     }
     /// Was das Ding aus seiner Beschreibung mitbringt, beginnt jetzt
     pub(super) fn start_effect(&mut self, id: u32) -> Result<()> {

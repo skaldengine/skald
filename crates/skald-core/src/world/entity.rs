@@ -31,6 +31,8 @@ pub struct Entity {
     pub far: f32,
     pub tags: Vec<String>,
     pub light: Option<LightDesc>,
+    /// Lichtkanäle als Bits
+    pub channels: u8,
     pub fire: Option<FireDesc>,
     /// Effekt, mit dem es entstanden ist
     pub effect: Option<EffectAt>,

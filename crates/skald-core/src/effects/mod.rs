@@ -2,6 +2,7 @@
 //! Gleicher Name im Spiel geht vor. Was daraus gerade läuft, steht in `fx/source.rs`.
 mod desc;
 mod kind;
+mod library;
 #[cfg(test)]
 mod tests;
 
@@ -9,54 +10,12 @@ pub use desc::{EffectDesc, EmitterDesc, GlowDesc, Hit, InWater, LookName, NoiseD
 
 use crate::assets::Assets;
 use anyhow::{Context, Result, ensure};
+use library::LIBRARY;
+use skald_render::PALETTE;
 use std::{
     collections::BTreeMap,
     sync::{Arc, OnceLock},
 };
-
-macro_rules! library {
-    ($($n:literal),* $(,)?) => { [$(($n, include_str!(concat!("../../effects/", $n, ".toml")))),*] };
-}
-/// Mitgelieferte Effekte. Die ersten sechs sind die Arten von `fx:burst`
-const LIBRARY: [(&str, &str); 37] = library![
-    "staub",
-    "glut",
-    "brocken",
-    "funke",
-    "flamme",
-    "gischt",
-    "torch",
-    "campfire",
-    "brazier",
-    "forge",
-    "chimney",
-    "candle",
-    "embers",
-    "dust_step",
-    "snow_step",
-    "water_step",
-    "dust_puff",
-    "dust_motes",
-    "stone_hit",
-    "metal_hit",
-    "wood_hit",
-    "blood",
-    "splash",
-    "splash_drop",
-    "waterfall_mist",
-    "ground_mist",
-    "drip",
-    "fireflies",
-    "flies",
-    "pollen",
-    "leaves",
-    "ash",
-    "explosion",
-    "collapse",
-    "magic",
-    "smoke_column",
-    "stone_dust",
-];
 
 #[derive(Clone, Debug, Default)]
 pub struct Library(BTreeMap<String, Arc<EffectDesc>>);
@@ -92,6 +51,18 @@ impl Library {
             format!("There is no effect '{n}'. Write effects/{n}.toml or use one of these: {}", have.join(", "))
         })
     }
+    /// Fassung eines Effekts für eine Oberfläche: `bullet` auf `wood` ist `bullet_wood`, sonst der einer verwandten
+    /// Oberfläche, sonst `bullet` selbst
+    pub fn on(&self, n: &str, surface: &str) -> String {
+        let near = match surface {
+            "brick" | "plaster" => "stone",
+            "gravel" | "grass" => "earth",
+            "leaves" => "grass",
+            _ => surface,
+        };
+        let all = [surface, near].map(|s| format!("{n}_{s}"));
+        all.into_iter().find(|n| self.0.contains_key(n)).unwrap_or_else(|| n.into())
+    }
     /// Im laufenden Spiel ersetzen, für `skald set effect.…`
     pub fn put(&mut self, n: &str, d: EffectDesc) -> Result<()> {
         let mut new = self.clone();
@@ -120,6 +91,8 @@ impl Library {
         for (i, e) in d.emitter.iter().enumerate() {
             let at = if e.name.is_empty() { format!("[[emitter]] no. {}", i + 1) } else { format!("'{}'", e.name) };
             ensure!(e.rate >= 0.0 && e.rate <= 60_000.0, "{at}: rate has to be between 0 and 60000");
+            ensure!((0.0..=1000.0).contains(&e.per_metre), "{at}: per_metre has to be between 0 and 1000");
+            ensure!(e.palette.len() <= PALETTE, "{at}: palette holds {PALETTE} colors at most");
             ensure!(e.life[0] > 0.0 && e.life[1] >= e.life[0], "{at}: life needs two rising numbers above 0");
             ensure!(e.size[0] > 0.0 && e.size[1] >= e.size[0], "{at}: size needs two rising numbers above 0");
             let rise = |v: &[f32]| v.windows(2).all(|w| w[0] <= w[1]);

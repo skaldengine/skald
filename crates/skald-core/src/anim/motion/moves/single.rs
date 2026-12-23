@@ -32,3 +32,14 @@ impl PoseSource for Single {
         Report { take: self.clip.take.name.clone(), t: self.t, ..Default::default() }
     }
 }
+/// Nichts Aufgenommenes: Die Figur steht in ihrer Grundhaltung
+pub struct Rest;
+impl PoseSource for Rest {
+    fn step(&mut self, _: &Drive) -> Spot {
+        Spot::default()
+    }
+    fn pose(&self, _: &mut BonePose) {}
+    fn resting(&self) -> bool {
+        true
+    }
+}

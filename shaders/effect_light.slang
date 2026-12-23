@@ -2,6 +2,7 @@
 #pragma once
 #include "cloud_shade.slang"
 #include "effect_types.slang"
+#include "lights.slang"
 #include "math.slang"
 #include "noise.slang"
 #include "rays.slang"
@@ -9,17 +10,6 @@
 float3 somewhere(inout uint s) {
     float z = rnd(s) * 2 - 1, a = rnd(s) * 6.2832, r = sqrt(max(1 - z * z, 0));
     return float3(r * cos(a), z, r * sin(a));
-}
-/// Licht einer Lampe ohne Schatten. d: Richtung zu ihr
-float3 lamp_at(Light l, float3 p, out float3 d, out float dist) {
-    float3 q = l.pos - p;
-    float d2 = dot(q, q);
-    dist = sqrt(d2);
-    d = q / max(dist, 1e-4);
-    if (d2 > l.range * l.range) return 0;
-    float w = sq(saturate(1 - sq(d2 / (l.range * l.range)))) / (d2 + l.radius * l.radius + .06);
-    if (l.cone > 0) w *= smoothstep(l.cone, lerp(l.cone, 1, .35), dot(-d, l.dir));
-    return l.color * w;
 }
 /// r: Radius des Teilchens. first: noch kein Verlauf, an den es anschließen könnte
 void light_up(inout Part p, float r, bool first, inout uint s) {
@@ -32,22 +22,25 @@ void light_up(inout Part p, float r, bool first, inout uint s) {
     float3 sum = 0, way = 0, top_d = 0;
     float3 top = 0;
     float best = 0, top_t = 0;
-    for (uint i = 0; i < f->light_count; i++) {
-        float3 d;
-        float t;
-        float3 c = lamp_at(f->lights[i], p.pos, d, t);
+    Draw lot = Draw(cell_at(f, p.pos), 8, rnd(s));
+    uint id;
+    float w;
+    while (lot.next(f->lamps, id, w)) {
+        Light l = f->lights[id];
+        Ray2Lamp q = to_lamp(l, p.pos, any_centre(l));
+        float3 c = q.e * w;
         float g = lum(c);
         if (g <= 0) continue;
         sum += c;
-        way += d * g;
+        way += q.dir * g;
         if (g > best) {
             best = g;
             top = c;
-            top_d = d;
-            top_t = t;
+            top_d = q.dir;
+            top_t = (l.flags & LF_BARE) != 0 ? 0 : q.free;
         }
     }
-    if (best > lum(sum) * .25 && top_t > .5 && shadowed(f, o, top_d, .05, top_t - .4, 1)) {
+    if (best > lum(sum) * .25 && top_t > .5 && shadowed(f, o, top_d, .05, top_t - .1, 1)) {
         sum -= top * .92;
         way -= top_d * best * .92;
     }

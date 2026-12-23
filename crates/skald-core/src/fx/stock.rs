@@ -8,12 +8,9 @@ use crate::{
 use anyhow::{Result, ensure};
 use glam::Vec3;
 use skald_render::{EffectBatch, EffectKind, EffectsView};
-use std::{
-    cell::Cell,
-    sync::{
-        Arc,
-        atomic::{AtomicU64, Ordering},
-    },
+use std::sync::{
+    Arc,
+    atomic::{AtomicU64, Ordering},
 };
 
 /// Mehr Arten zugleich wären ein Fehler im Skript, etwa eine zufällige Schwere bei jedem Aufruf
@@ -44,7 +41,7 @@ pub(super) struct Stock {
     due: Vec<Due>,
     nr: u64,
     /// Letzter Stoß, den der Renderer bekommen hat
-    shown: Cell<u64>,
+    shown: AtomicU64,
     /// Zahl der lebenden Teilchen, geschätzt: Ende und Anzahl
     alive: Vec<(f64, u32)>,
 }
@@ -60,7 +57,7 @@ impl Default for Stock {
             broods: vec![],
             due: vec![],
             nr: 0,
-            shown: Cell::new(0),
+            shown: AtomicU64::new(0),
             alive: vec![],
         }
     }
@@ -68,7 +65,7 @@ impl Default for Stock {
 impl Stock {
     pub fn step(&mut self, dt: f32) {
         self.now += dt as f64;
-        let (now, shown) = (self.now, self.shown.get());
+        let (now, shown) = (self.now, self.shown.load(Ordering::Relaxed));
         self.due.retain(|d| d.until > now && d.nr > shown);
         self.alive.retain(|a| a.0 > now);
     }
@@ -126,7 +123,7 @@ impl Stock {
     }
     /// `share`: so viel von dem, was in Massen fliegt
     pub fn view(&self, cam: Vec3, share: f32, wind: Vec3) -> EffectsView {
-        let shown = self.shown.replace(self.nr);
+        let shown = self.shown.swap(self.nr, Ordering::Relaxed);
         let seen = |d: &&Due| d.nr > shown && d.until > self.now;
         let mut batches = vec![];
         for d in self.due.iter().filter(seen) {

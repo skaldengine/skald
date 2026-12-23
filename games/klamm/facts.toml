@@ -1,0 +1,14 @@
+# Was in der Geschichte wahr ist, mit seinem Wert zu Beginn. Gespräche, Aufträge und Tagebuch fragen danach.
+[weg]
+offen = { value = false, note = "Der Weg hat begonnen, die Auffahrt ist vorbei" }
+wasserfall = { value = false, note = "Durch den Vorhang in den Berg gegangen" }
+tempel = { value = false, note = "Der Tempel ist erwacht" }
+ruhe = { value = false, note = "Orun ist gefallen, die Quelle ist frei" }
+[halm]
+brot = { value = false, note = "Halm hat vom Brot erzählt" }
+bote = { value = false, note = "Der Wanderer trägt das Brot hinauf" }
+nachricht = { value = false, note = "Halms Nachricht an Orun: die Tochter der Müllerin" }
+zaun = { value = false, note = "Halm hat vom Jüngsten und seinem Zaun erzählt" }
+[brot]
+gelegt = { value = false, note = "Das Brot liegt vor dem Standbild" }
+reihe = { value = false, note = "Die elf Laibe im Berg gefunden" }

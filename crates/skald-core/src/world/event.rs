@@ -1,6 +1,7 @@
 //! Was die Welt nach außen meldet: Ereignisse für Skripte, Befehle an den Ton.
 use glam::Vec3;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use skald_sound::mixer::Grid;
 
 /// Was in einem Schritt passiert ist. Skripte reagieren darauf.
 #[derive(Clone, Debug)]
@@ -27,6 +28,19 @@ pub enum Event {
         pos: Vec3,
         force: f32,
         on: u32,
+    },
+    /// Wege und Sinne: angekommen, entdeckt, gehört. `kind` ist der Name des Ereignisses im Skript
+    Note {
+        kind: &'static str,
+        who: u32,
+        by: u32,
+        pos: Vec3,
+        name: String,
+        value: f32,
+    },
+    /// Texte erscheinen jetzt in einer anderen Sprache
+    Language {
+        now: String,
     },
     /// Etwas Loses schlägt aufs Wasser, `speed` in m/s
     Splash {
@@ -72,14 +86,37 @@ pub enum Event {
     },
 }
 
+/// Wo und wie ein Klang klingt. Was fehlt, sagt `sound.toml`
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Ring {
+    pub pos: Option<Vec3>,
+    /// Bleibt an diesem Ding, `pos` ist dann der Abstand zu ihm
+    #[serde(skip_deserializing)]
+    pub on: Option<u32>,
+    /// Fluss oder Kante: Der Klang kommt vom ganzen Weg
+    pub path: Vec<Vec3>,
+    pub vol: Option<f32>,
+    pub pitch: Option<f32>,
+    /// Hörweite in Metern
+    pub range: Option<f32>,
+    pub size: Option<f32>,
+    /// Leiser macht die Entfernung ihn nicht: 0.3 für Stimmen, die man verstehen muss
+    pub least: Option<f32>,
+    /// Dauerklang, der draußen überall klingt und drinnen nur aus den Öffnungen kommt
+    pub outside: bool,
+    pub bus: Option<String>,
+    pub priority: Option<f32>,
+    /// Werte eines gerechneten Klangs
+    pub values: Option<[f32; 4]>,
+    /// Erst nach so vielen Sekunden
+    pub delay: f32,
+}
 #[derive(Clone, Debug, Serialize)]
 pub enum AudioCmd {
     Play {
         name: String,
-        pos: Option<Vec3>,
-        vol: f32,
-        pitch: f32,
-        range: f32,
+        how: Ring,
     },
     /// Dauerklang unter einem Schlüssel. `vol` = 0 blendet aus.
     Loop {
@@ -87,9 +124,27 @@ pub enum AudioCmd {
         name: String,
         vol: f32,
         fade: f32,
-        pos: Option<Vec3>,
-        range: f32,
+        how: Ring,
     },
+    /// Etwas trifft auf eine Oberfläche, `force` 0..1
+    Hit {
+        what: String,
+        surface: String,
+        force: f32,
+        how: Ring,
+    },
+    /// Stellung des Mischpults, `weight` 0..1
+    Snapshot {
+        name: String,
+        weight: f32,
+        fade: Option<f32>,
+    },
+    /// Wert des Spiels, dem Klänge folgen
+    Value {
+        name: String,
+        value: f32,
+    },
+    Music(Tune),
     /// Sprachaufnahme, die vorige bricht ab
     Voice {
         file: std::path::PathBuf,
@@ -100,6 +155,25 @@ pub enum AudioCmd {
     /// Nahtlos in der nächsten Szene: Dauerklänge, die sie nicht bald selbst nennt, blenden aus
     Pass,
     StopAll {
+        fade: f32,
+    },
+}
+#[derive(Clone, Debug, Serialize)]
+pub enum Tune {
+    Play {
+        name: String,
+        fade: f32,
+        part: Option<String>,
+    },
+    Part {
+        name: String,
+        at: Grid,
+        fade: f32,
+    },
+    /// Spannung 0..1
+    Level(f32),
+    Sting(String),
+    Stop {
         fade: f32,
     },
 }

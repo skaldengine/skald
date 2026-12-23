@@ -6,7 +6,7 @@ preload = []
 sun_angle = 205
 sun_height = 16
 sun_color = [0.42, 0.58, 1.0]
-sun_strength = 1.6
+sun_strength = 0
 sun_size = 1.5
 sky = 0.05
 clouds = 0.5
@@ -53,32 +53,49 @@ power = 3.6
 radius = 0.12
 range = 6
 
+# ---------------- His cell: rough stone, a lintel, candles far behind
 [[entity]]
 name = "floor"
 model = "slab"
-pos = [0, -0.2, 0]
-scale = [6, 1, 6]
-[[entity]]
-model = "column"
-pos = [-1.55, 0, 2.3]
-[[entity]]
-model = "column"
-pos = [1.5, 0, 2.6]
-rot = [70, 0, 0]
-[[entity]]
-model = "lintel"
-pos = [0, 3.4, 2.4]
-[[entity]]
-model = "rock2"
-pos = [0.4, -0.4, 4.6]
-scale = 2.6
+pos = [0, -0.2, 0.6]
+scale = [4, 1, 4]
 [[entity]]
 model = "rock0"
-pos = [-3.6, -0.5, 4.2]
+pos = [-1.9, 0.9, 3.3]
 rot = [120, 0, 0]
-scale = 3.0
+scale = 2.3
 [[entity]]
 model = "rock1"
-pos = [3.9, -0.4, 4.4]
-rot = [40, 0, 0]
+pos = [1.7, 1.0, 3.6]
+rot = [40, 12, 0]
+scale = 2.6
+[[entity]]
+model = "rock2"
+pos = [0.0, 0.3, 4.4]
+rot = [15, 0, 8]
+scale = 2.9
+[[entity]]
+model = "rock2"
+pos = [0.4, 3.5, 3.9]
+rot = [200, 0, 180]
 scale = 3.0
+[[entity]]
+model = "column"
+pos = [-1.05, -0.2, 2.35]
+[[entity]]
+name = "ledge"
+model = "pedestal"
+pos = [0.75, 0.1, 2.35]
+scale = [0.8, 1.05, 0.5]
+[[entity]]
+name = "candle0"
+pos = [0.52, 1.27, 2.25]
+fire = { scale = 0.055, power = 0.55 }
+[[entity]]
+name = "candle1"
+pos = [0.7, 1.21, 2.4]
+fire = { scale = 0.05, power = 0.45 }
+[[entity]]
+name = "candle2"
+pos = [0.93, 1.24, 2.28]
+fire = { scale = 0.045, power = 0.4 }

@@ -92,7 +92,11 @@ impl World {
             }
             self.zones[k].state = s;
         }
-        self.tend_water(wet, now)
+        self.tend_water(wet, now)?;
+        if now {
+            self.settle_nav();
+        }
+        Ok(())
     }
     fn tend(&mut self, a: &Assets, k: usize, s: State, now: bool, wet: &mut bool) -> Result<State> {
         let z = &self.zones[k];
@@ -162,7 +166,7 @@ impl World {
         }
     }
     /// Alles, was Licht, Wasser und Schwaden hat: die Szene selbst und ihre Zonen
-    pub(super) fn places(&self) -> impl Iterator<Item = &SceneDesc> {
+    pub(crate) fn places(&self) -> impl Iterator<Item = &SceneDesc> {
         std::iter::once(&self.scene).chain(self.zones.iter().map(|z| &z.scene))
     }
     fn tend_water(&mut self, wet: bool, now: bool) -> Result<()> {

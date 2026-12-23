@@ -1,7 +1,10 @@
 //! Quelldateien finden und aufbereiten. Merkt sich über Kennungen, was im Cache noch aktuell ist.
+mod lamp;
 mod mesh;
 mod speech;
 mod texture;
+
+pub use speech::{Take, voice_name};
 
 use crate::files;
 use anyhow::Result;
@@ -82,6 +85,10 @@ impl Cooker {
         let base = self.source(&format!("textures/{name}_base.png"));
         let out = self.target(&base);
         (base.parent().unwrap().into(), [0, 1, 2].map(|i| out.join(format!("{name}.{i}.skt"))))
+    }
+    /// Wo das Netz der Wege einer Szene liegt: beim Entwickeln, im fertigen Spiel
+    pub fn nav_files(&self, scene: &str) -> [PathBuf; 2] {
+        [&self.own, &self.cooked].map(|d| d.join(format!("nav_{scene}.nav")))
     }
     pub fn has_mesh(&self, name: &str) -> bool {
         let (a, b) = self.mesh_files(name);

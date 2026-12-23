@@ -101,7 +101,7 @@ impl Assets {
                 r.skies.insert(s, (id, [t.mean[0], t.mean[1], t.mean[2]]));
             }
         }
-        Ok(())
+        self.upload_lamp_pictures(r)
     }
 
     /// Farbtabellen aus `luts/`. Geänderte und neue kommen auf die Karte, der Rest bleibt
@@ -164,14 +164,14 @@ impl Assets {
     /// Volumen, die ein Effekt des Spiels nennt. Einmal geladen bleiben sie
     fn upload_volumes(&self, r: &mut Renderer) -> Result<()> {
         for n in self.volumes()? {
-            if r.volumes.contains_key(&n) {
+            if r.res.volumes.contains_key(&n) {
                 continue;
             }
             let file = format!("volumes/{n}.vol");
             match files::read(&self.cook.source(&file)) {
                 Ok(b) => {
                     let v = frames(r, &n, &b).with_context(|| file)?;
-                    r.volumes.insert(n, v);
+                    r.res.volumes.insert(n, v);
                 }
                 Err(_) => log::warn!("{file} is missing, the effect that names it stays without its smoke"),
             }

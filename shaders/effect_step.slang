@@ -107,6 +107,7 @@ void born(FxBatch* b, float3 at, float4 rot, uint j, uint seed) {
     p.turn = rnd(s) * 6.2832;
     p.kind = b->kind;
     float4 c = b->tint;
+    if (k->palette_n > 0) c.rgb *= half4_of(k->palette[min(uint(rnd(s) * k->palette_n), 5u)]).rgb;
     if (k->ground > 0) c.rgb *= lerp(float3(1), ground_color(at) * 1.35, k->ground);
     p.tint = to_half4(c);
     // Entstanden, bevor es dieses Bild gab: nachholen

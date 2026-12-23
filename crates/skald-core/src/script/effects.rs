@@ -9,7 +9,7 @@ use crate::{
     fx::{BoltDesc, FxDesc, RingDesc, TrailDesc},
     scene::EffectAt,
 };
-use glam::{Vec2, Vec3};
+use glam::{Quat, Vec2, Vec3};
 use mlua::{FromLua, Lua, LuaSerdeExt, Table, UserData, UserDataMethods, Value};
 use serde::Deserialize;
 use skald_render::Stamp;
@@ -77,20 +77,40 @@ fn particles<M: UserDataMethods<FxU>>(m: &mut M) {
     });
     // Effekt aus effects/ oder aus der Bibliothek
     m.add_method("play", |lua, _, (name, t): (String, Option<Table>)| {
-        let (mut d, mut follow) = (EffectAt::default(), None);
+        let mut d = EffectAt::default();
+        let (mut follow, mut on, mut vel) = (None, None, Vec3::ZERO);
         if let Some(t) = t {
             follow = t.get::<Option<Ent>>("follow")?;
+            on = Some(t.get::<Value>("on")?).filter(|v| !v.is_nil());
+            vel = t.get::<Option<V3>>("vel")?.map_or(vel, |v| v.0);
+            let up = t.get::<Option<V3>>("normal")?;
             let rest = lua.create_table()?;
             for p in t.pairs::<Value, Value>() {
                 let (k, v) = p?;
-                if k.as_string().is_none_or(|k| k.as_bytes() != b"follow".as_slice()) {
+                let own = |k: &[u8]| [&b"follow"[..], b"on", b"vel", b"normal"].contains(&k);
+                if k.as_string().is_none_or(|k| !own(&k.as_bytes())) {
                     rest.set(k, v)?;
                 }
             }
             d = lua.from_value(Value::Table(rest))?;
+            if let Some(n) = up {
+                let q = Quat::from_rotation_arc(Vec3::Y, n.0.normalize_or(Vec3::Y));
+                let (y, x, z) = q.to_euler(glam::EulerRot::YXZ);
+                d.rot = [y, x, z].map(f32::to_degrees);
+            }
         }
         d.name = name;
-        attempt(lua, |w| w.play_effect(&d, follow.map(|f| f.0)).map_err(err))
+        // Ein Ding, der Name einer Oberfläche, oder `true` für das Gelände
+        let (thing, word) = match &on {
+            Some(Value::UserData(_)) => (Some(number(on.as_ref().unwrap(), lua)?), None),
+            Some(Value::Boolean(true)) => (Some(0), None),
+            Some(v) => (None, Some(String::from_lua(v.clone(), lua)?)),
+            None => (None, None),
+        };
+        attempt(lua, |w| {
+            let on = thing.map(|e| w.matter(e)).or(word);
+            w.play_on(&d, follow.map(|f| f.0), on.as_deref(), vel).map_err(err)
+        })
     });
     m.add_method("rate", |lua, _, (id, r): (Value, f32)| {
         let id = number(&id, lua)?;

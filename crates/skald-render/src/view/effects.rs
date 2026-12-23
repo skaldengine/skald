@@ -14,6 +14,16 @@ pub const LOOK_FLAME: u32 = 4;
 pub const LOOK_DROP: u32 = 5;
 pub const LOOK_LEAF: u32 = 6;
 pub const LOOK_MOTE: u32 = 7;
+pub const LOOK_FLASH: u32 = 8;
+pub const LOOK_STAR: u32 = 9;
+pub const LOOK_SHARD: u32 = 10;
+pub const LOOK_PAPER: u32 = 11;
+pub const LOOK_BUBBLE: u32 = 12;
+/// Diese beiden verbiegen nur, was hinter ihnen liegt
+pub const LOOK_HAZE: u32 = 13;
+pub const LOOK_SHOCK: u32 = 14;
+/// So viele Farben kann eine Art zur Auswahl haben
+pub const PALETTE: usize = 6;
 
 /// Trifft auf Festes: gleitet weiter, prallt ab, bleibt liegen, vergeht
 pub const HIT_SLIDE: u32 = 1;
@@ -57,6 +67,10 @@ pub struct EffectKind {
     /// Vorlage in `EffectsView::models`, die beim Aufprall oder am Ende entsteht, und wie viele davon
     pub child: u32,
     pub childs: u32,
+    /// Farben, von denen jedes Teilchen eine bekommt, gepackt wie `color`
+    pub palette: [[u32; 2]; PALETTE],
+    pub palette_n: u32,
+    pub pad: u32,
 }
 
 /// Teilchen, die zugleich entstehen. Als Vorlage für Kinder zählt nur, was nicht den Ort betrifft

@@ -94,7 +94,9 @@ pub struct Animator {
     /// So weit hält der Fels die Füße gerade ab
     pub(super) push: [Vec3; 2],
     pub(super) settle: Settle,
+    /// Mitte der Figur im letzten Bild, um sie dreht sich der Leib, und seine Lage
     pub(super) last_pos: Vec3,
+    last_turn: Quat,
     pub beast: Beast,
     /// Sitzt auf einem Tier
     pub saddle: Option<Ride>,
@@ -168,6 +170,7 @@ impl Animator {
             push: [Vec3::ZERO; 2],
             settle: Settle::default(),
             last_pos: Vec3::ZERO,
+            last_turn: Quat::IDENTITY,
             beast: Beast::default(),
             saddle: None,
             bounce: Bounce::default(),
@@ -207,7 +210,8 @@ impl Animator {
     /// Pose berechnen. `ground(x, z)` liefert Höhe und Normale des Bodens, `probe` auch feste Körper darauf.
     pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
         self.falls.clear();
-        if self.motion.is_some() {
+        // Im Sattel führt das Tier den Leib, nicht die Aufnahme
+        if self.motion.is_some() && self.saddle.is_none() {
             return self.solve_bones(i, dt, ground, probe);
         }
         let rig = self.rig.clone();
@@ -225,8 +229,13 @@ impl Animator {
         if self.fresh {
             self.bent = [None; 4];
         }
-        self.settle.begin(dt, i.pos - self.last_pos, self.fresh);
-        self.last_pos = i.pos;
+        let mid = f.root(Vec3::Y * rig.bind[rig.spine[0]].y * i.scale);
+        if self.settle.begin(dt, mid - self.last_pos, self.fresh) {
+            // Auch die Knie bleiben erst, wohin sie zeigten
+            let back = ry.inverse() * self.last_turn;
+            self.bent.iter_mut().flatten().for_each(|b| *b = back * *b);
+        }
+        (self.last_pos, self.last_turn) = (mid, ry);
         let mut mix = self.blend(dt);
         if let Some(r) = self.saddle {
             self.sit(&f, &r, &mut mix);
@@ -241,7 +250,7 @@ impl Animator {
         for (k, foot) in feet.iter_mut().enumerate() {
             let firm = leib.map_or(0.0, |h| h.foot[k].w);
             (foot.rot, foot.ankle) = self.settle.ease(FOOT + k, (foot.rot, foot.ankle), firm);
-            let rock = leib.and_then(|h| h.rock[k]);
+            let rock = leib.and_then(|h| h.rock[2 + k]);
             let out = rock.map_or(Vec3::ZERO, |r| r.before(foot.ankle, 0.06 * f.u) - foot.ankle);
             self.push[k] = self.push[k].lerp(out, damp(28.0, dt));
             foot.ankle += self.push[k] * (1.0 - firm);

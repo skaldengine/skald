@@ -1,0 +1,52 @@
+# Lab scene "stoffe": surfaces with history. The wall stands there twice, once with every means the engine has for
+# joining things to their surroundings, once as a plain texture. Textures come from the scenes klettern and vierbeiner.
+[stoffe_boden]
+special = "terrain"
+moss = 0.8
+a = { set = "klettern_forest_leaves_02", size = 2.4, depth = 0.05, tint = [0.46, 0.50, 0.44] }
+b = { set = "klettern_forrest_ground_01", size = 2.2, depth = 0.05, tint = [0.62, 0.58, 0.52] }
+c = { set = "klettern_mossy_rock", size = 4.0, bump = 1.3, tint = [0.62, 0.64, 0.58] }
+
+# Limestone, with what a few centuries put on it. Layers lie on top of each other in this order.
+[stoffe_mauer]
+a = { set = "klettern_hoehle_rock_boulder_dry", size = 2.6, bump = 1.2, tint = [0.56, 0.53, 0.47] }
+c = { set = "klettern_rock_pitted_mossy", size = 1.1 }
+wear = 0.7
+moss = 0.35
+vary = 0.7
+# Lime plaster that has fallen off in large pieces
+[[stoffe_mauer.layers]]
+a = { set = "augen_plaster", size = 1.8, tint = [0.74, 0.68, 0.57], bump = 0.8 }
+where = [
+    { by = "noise", from = 0.47, to = 0.53, size = 1.5 },
+    { by = "ground", from = 0.5, to = 1.0 },
+    { by = "slope", from = 0.55, to = 0.3 },
+]
+blend = 7
+# Soot and rain streaks below the crown
+[[stoffe_mauer.layers]]
+a = { set = "klettern_mossy_rock", size = 1.7, tint = [0.20, 0.20, 0.18] }
+where = [
+    { by = "noise", from = 0.44, to = 0.64, size = 0.8 },
+    { by = "ground", from = 1.0, to = 2.4 },
+]
+amount = 0.7
+# Moss from the foot up, where it stays damp
+[[stoffe_mauer.layers]]
+a = { set = "moss", size = 0.7, tint = [0.42, 0.50, 0.26], bump = 1.3 }
+where = [
+    { by = "ground", from = 0.95, to = 0.15 },
+    { by = "noise", from = 0.36, to = 0.58, size = 0.7 },
+    { by = "relief", from = 0.95, to = 0.35 },
+]
+blend = 5
+# Leaves and moss on the ledges
+[[stoffe_mauer.layers]]
+a = { set = "moss", size = 0.6, tint = [0.50, 0.55, 0.24], bump = 1.4 }
+where = [{ by = "slope", from = 0.55, to = 0.85 }, { by = "noise", from = 0.38, to = 0.55, size = 0.9 }]
+blend = 5
+
+[stoffe_mauer_alt]
+a = { set = "klettern_hoehle_rock_boulder_dry", size = 2.6, bump = 1.2, tint = [0.56, 0.53, 0.47] }
+wear = 0
+contact = 0

@@ -93,8 +93,8 @@ struct Box {
 [shader("vertex")]
 Box vol_vs(uint vi: SV_VertexID) {
     // Nur die hinteren Seiten zählen, damit die Kamera auch darin stehen darf
-    static const uint C[36] = { 0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4,
-        1, 5, 7, 1, 7, 3 };
+    static const uint C[36] = { 0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6,
+        4, 1, 5, 7, 1, 7, 3 };
     Vol v = pc.v[vi / 36];
     uint c = C[vi % 36];
     Box o;

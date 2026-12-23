@@ -34,8 +34,13 @@ struct FxKind {
     float bounce, ground, lit, stretch;
     float spin, soft;
     uint child, childs;
+    uint2 palette[6];
+    uint palette_n, pad;
 };
 static const uint L_SMOKE = 0, L_GLOW = 1, L_CHUNK = 2, L_SPARK = 3, L_FLAME = 4, L_DROP = 5, L_LEAF = 6, L_MOTE = 7;
+static const uint L_FLASH = 8, L_STAR = 9, L_SHARD = 10, L_PAPER = 11, L_BUBBLE = 12;
+/// Ab hier zeichnet effect_haze.slang: Es verbiegt nur, was dahinter liegt
+static const uint L_HAZE = 13, L_SHOCK = 14;
 static const uint HIT = 7, HIT_SLIDE = 1, HIT_BOUNCE = 2, HIT_LAND = 3, HIT_DIE = 4;
 static const uint FX_SINKS = 8, FX_FLOATS = 16, FX_CHILD_HIT = 32, FX_CHILD_END = 64, FX_WATER = 128;
 

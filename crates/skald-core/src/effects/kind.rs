@@ -26,7 +26,8 @@ fn two(a: f32, b: f32) -> u32 {
 impl EmitterDesc {
     /// Leuchtet es selbst, oder braucht es Licht?
     pub fn is_lit(&self) -> f32 {
-        let own = matches!(self.look, LookName::Glow | LookName::Spark | LookName::Flame);
+        use LookName::*;
+        let own = matches!(self.look, Glow | Spark | Flame | Flash | Star | Haze | Shock);
         self.lit.unwrap_or(if own { 0.0 } else { 1.0 })
     }
     fn fading(&self, q: f32) -> f32 {
@@ -78,6 +79,13 @@ impl EmitterDesc {
                 LookName::Drop => r::LOOK_DROP,
                 LookName::Leaf => r::LOOK_LEAF,
                 LookName::Mote => r::LOOK_MOTE,
+                LookName::Flash => r::LOOK_FLASH,
+                LookName::Star => r::LOOK_STAR,
+                LookName::Shard => r::LOOK_SHARD,
+                LookName::Paper => r::LOOK_PAPER,
+                LookName::Bubble => r::LOOK_BUBBLE,
+                LookName::Haze => r::LOOK_HAZE,
+                LookName::Shock => r::LOOK_SHOCK,
             },
             flags: hit | water | born,
             gravity: self.gravity,
@@ -94,6 +102,9 @@ impl EmitterDesc {
             soft: self.soft,
             child: child.map_or(0, |c| c.0),
             childs: child.map_or(0, |c| c.1),
+            palette: std::array::from_fn(|i| self.palette.get(i).map_or([0; 2], |c| [two(c[0], c[1]), two(c[2], 1.0)])),
+            palette_n: self.palette.len() as u32,
+            pad: 0,
         }
     }
     /// Stoß am Nullpunkt mit dem, was in der Datei steht. Die Farbe steckt schon in der Art
