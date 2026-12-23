@@ -8,6 +8,7 @@ A game can bring its own shaders. They are small text files in [Slang](https://s
 | [Something you can see through](#shields-ghosts-and-light) | `surface` | `materials.toml`, with `veil` |
 | [Particles](#particles) | `particle` | `effects/*.toml` |
 | [Trails, bolts, rings, tracers](#ribbons) | `ribbon` | `fx:trail{…}` and its siblings |
+| [Something that remembers](#memory): waves, heat, tracks, growth | `cell` | `[[compute]]` of a scene |
 
 One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere.
 
@@ -65,7 +66,7 @@ Write at least one of them. Names and order of the parameters are fixed.
 
 ### Values
 
-Every line of `struct Values` is one value: `float`, `float2`, `float3`, `float4`, `int`, `bool` or `Image`, at most 32, with a default in plain numbers. The comment behind it is shown in the editor. An `Image` is the name of a [texture set](scene-format.md#materials):
+Every line of `struct Values` is one value: `float`, `float2`, `float3`, `float4`, `int`, `bool`, `Image` or [`Grid`](#memory), at most 32, with a default in plain numbers. The comment behind it is shown in the editor. An `Image` is the name of a [texture set](scene-format.md#materials):
 
 ```c
 struct Values {
@@ -236,9 +237,91 @@ It returns the same as `particle`. What `uv` means depends on the ribbon:
 
 `color`, `world`, `distance`, `time`, `room` and `pixel` are as for a particle. The lights that these effects cast stay as they are.
 
+## Memory
+
+All functions so far forget everything after each picture. `cell` does not: it computes a grid of cells from what they were a moment ago. Every other shader of the game can read the result.
+
+`shaders/ripple.slang`:
+
+```c
+struct Values {
+    float3 hit; // x and z in the world, and how hard
+    float calm = .985; // what is left of a wave after each step
+}
+
+// x is the height of the wave, y its height one step before
+float4 cell(Cell c, Values v) {
+    float around = c.near(-1, 0).x + c.near(1, 0).x + c.near(0, -1).x + c.near(0, 1).x;
+    float h = (around * .5 - c.old.y) * v.calm;
+    float2 at = (c.uv.xy - .5) * 10; // the grid covers ten metres
+    h += v.hit.z * smoothstep(.4, 0, length(at - v.hit.xy));
+    return float4(h, c.old.x, 0, 0);
+}
+```
+
+`scenes/pond.toml`:
+
+```toml
+[[compute]]
+name = "ripples"
+shader = "ripple"
+size = [256, 256]
+```
+
+A material reads it with a value of the kind `Grid`. It finds the step by its name, so it is not mentioned in `values`:
+
+```c
+struct Values {
+    Grid ripples;
+}
+
+void surface(inout Surface s, Point p, Values v) {
+    float2 uv = p.world.xz / 10 + .5;
+    float e = 1.0 / 256;
+    float h = v.ripples.at(uv).x;
+    float2 slope = float2(v.ripples.at(uv + float2(e, 0)).x, v.ripples.at(uv + float2(0, e)).x) - h;
+    s.normal = normalize(float3(-slope.x, .04, -slope.y));
+}
+```
+
+```lua
+world:compute("ripples", { hit = v3(boat.pos.x, boat.pos.z, 0.2) })  -- values stay until they are set again
+world:compute("ripples", {})                                         -- back to the scene
+print(world:compute("ripples").hit[3])                                -- what scene and scripts have set
+```
+
+| Key of `[[compute]]` | Default | Meaning |
+|---|---|---|
+| `name` | required | How shaders and scripts call it: letters, digits and `_` |
+| `shader` | required | A shader with `float4 cell(Cell c, Values v)` |
+| `size` | `[256, 256]` | Cells in x, y and z. At most 2 million, and 4 million in all steps of a scene |
+| `rate` | 60 | Steps per second, by the clock of the game. The result does not depend on frames per second. After a long pause at most 8 steps are made up for |
+| `wrap` | false | What leaves on one side comes back on the other. Otherwise the outermost cells repeat |
+| `values` | | For `struct Values` |
+
+| Field of `c` | Meaning |
+|---|---|
+| `id`, `size` | Number of the cell in x, y, z, and of all cells |
+| `uv` | Its middle, 0 to 1 in x, y, z |
+| `old` | What this function returned for it last time |
+| `near(x, y, z)` | The same for the cell that is so many cells away |
+| `back(uv)` | The same anywhere, soft between cells. `c.back(c.uv.xy - wind * c.dt)` carries everything along |
+| `first`, `number` | `true` in the first step, when everything is 0, and how many there were before |
+| `time`, `dt` | Seconds, and the length of a step |
+
+| Call of a `Grid` | |
+|---|---|
+| `at(uv)` | Soft between cells, 0 to 1 across the grid, with two or three numbers |
+| `cell(id)` | One cell |
+| `size` | Number of cells. `size.x == 0`: this scene has no such step, then everything is 0 |
+
+Steps run in the order of the scene, before anything is drawn. A `cell` may read the grids of the steps above its own. All cells of a step are computed at the same time, that is why it sees its own only as they were. They live on the graphics card: scripts cannot read them, a saved game contains the values but not the cells, and a rewound or restarted scene begins with empty ones. To begin anew at any time, give it a value for that: `if (v.clear) return 0;`.
+
+A cell takes 32 bytes, and every step computes all of them: 256 × 256 costs little, a million cells sixty times a second do not. Take a smaller grid or a lower `rate` first.
+
 ## Mistakes
 
-`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. `skald check` compiles all of them and compares every material and every effect with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
+`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. `skald check` compiles all of them and compares every material, every effect and every `[[compute]]` with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
 
 ## How it works, and its limits
 

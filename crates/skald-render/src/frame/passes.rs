@@ -35,6 +35,7 @@ pub struct Passes {
     pub editor: editor::Editor,
     pub snap: snap::Snap,
     pub(super) bend: bend::Bend,
+    pub(super) compute: compute::Compute,
     pub(super) world: world::World,
 }
 impl Passes {
@@ -71,6 +72,7 @@ impl Passes {
             editor: editor::Editor::new(gpu, pl)?,
             snap: Default::default(),
             bend: bend::Bend::new(pl),
+            compute: compute::Compute::new(pl),
             world: world::World::new(gpu)?,
         })
     }

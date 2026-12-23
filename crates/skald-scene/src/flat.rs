@@ -77,6 +77,7 @@ impl SceneDesc {
             ("[[cloth]]", !self.cloth.is_empty()),
             ("[[vehicle]]", !self.vehicle.is_empty()),
             ("[[volume]]", !self.volume.is_empty()),
+            ("[[compute]]", !self.compute.is_empty()),
         ];
         if let Some((key, _)) = only_3d.iter().find(|k| k.1) {
             ensure!(*key != "[[joint]]", "{file}: joints of a 2D scene are written as [[link]]. See: skald docs 2d");

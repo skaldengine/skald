@@ -14,7 +14,7 @@ use skald_2d::{
     AirDesc, CanvasDesc, JointDesc, LayerDesc, PoolDesc,
     tiles::{MapDesc, classes, is_drawn},
 };
-use skald_render::Env;
+use skald_render::{ComputeDesc, Env};
 use skald_ui::Folder;
 use std::collections::BTreeMap;
 use toml::de::DeTable;
@@ -47,10 +47,11 @@ struct Head {
     pool: Vec<PoolDesc>,
     air: Vec<AirDesc>,
     sim: Option<String>,
+    compute: Vec<ComputeDesc>,
 }
-pub const HEAD: [&str; 24] = [
+pub const HEAD: [&str; 25] = [
     "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "land", "preload", "remember",
-    "nav", "sound", "accept", "track", "assist", "canvas", "layer", "map", "link", "pool", "air", "sim",
+    "nav", "sound", "accept", "track", "assist", "canvas", "layer", "map", "link", "pool", "air", "sim", "compute",
 ];
 
 impl SceneDesc {
@@ -126,7 +127,7 @@ impl SceneDesc {
             (h.sky, h.weather, h.physics, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
         self.road = h.track.as_deref().map(model_of).unwrap_or_default();
-        (self.track, self.assist, self.sim) = (h.track, h.assist, h.sim);
+        (self.track, self.assist, self.sim, self.compute) = (h.track, h.assist, h.sim, h.compute);
         (self.remember, self.nav, self.sound, self.land) = (h.remember, h.nav, h.sound, h.land);
         let flat =
             FlatDesc { layers: h.layer, maps: h.map, joints: h.link, pools: h.pool, airs: h.air, ..Default::default() };
@@ -140,6 +141,7 @@ impl SceneDesc {
         }
         self.check_physics().with_context(|| format!("scenes/{name}.toml"))?;
         self.nav.iter().try_for_each(|n| n.check(name))?;
+        ComputeDesc::check_all(&self.compute).with_context(|| format!("scenes/{name}.toml, [[compute]]"))?;
         for (i, w) in self.water.iter().enumerate() {
             if let Some(c) = w.complaint() {
                 bail!("scenes/{name}.toml: [[water]] no. {} {c}", i + 1);

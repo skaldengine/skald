@@ -1,7 +1,7 @@
 //! Shader des Spiels an etwas, das kein Material hat: Teilchen und leuchtende Bänder.
 use super::{
-    Does, Shade, Shelf,
-    parse::{PARTICLE, RIBBON},
+    Does, Grids, Shade, Shelf,
+    parse::{CELL, PARTICLE, RIBBON},
 };
 use crate::res::Resources;
 use anyhow::{Result, ensure};
@@ -17,18 +17,22 @@ pub struct OwnLook {
 pub enum Hook {
     Particle,
     Ribbon,
+    /// Ein Schritt mit eigenem Speicher
+    Cell,
 }
 impl Hook {
     fn wants(self) -> &'static str {
         match self {
             Self::Particle => PARTICLE,
             Self::Ribbon => RIBBON,
+            Self::Cell => CELL,
         }
     }
     fn has(self, d: Does) -> bool {
         match self {
             Self::Particle => d.particle,
             Self::Ribbon => d.ribbon,
+            Self::Cell => d.cell,
         }
     }
 }
@@ -47,12 +51,18 @@ impl Shelf {
 impl Resources {
     /// Zeilen für diese Shader anhängen: erst je einer (Nummer, erste Zeile seiner Werte), dahinter die Werte. Wer
     /// fehlt, hat die Nummer 0, dann gilt das Aussehen der Engine. Rückgabe: die erste Zeile
-    pub(super) fn own_looks(&self, hook: Hook, all: &[OwnLook], out: &mut Vec<[f32; 4]>) -> u32 {
+    pub(super) fn own_looks<'a>(
+        &self,
+        hook: Hook,
+        all: impl ExactSizeIterator<Item = (&'a String, &'a Shade)>,
+        grids: &Grids,
+        out: &mut Vec<[f32; 4]>,
+    ) -> u32 {
         let base = out.len();
         out.resize(base + all.len(), [0.0; 4]);
-        for (k, l) in all.iter().enumerate() {
-            let Some((nr, _)) = self.own.shelf.find(&l.shader).filter(|s| hook.has(s.1.does)) else { continue };
-            let first = self.own_rows(nr, [Some(&l.values), None, None], out) as f32;
+        for (k, (shader, values)) in all.enumerate() {
+            let Some((nr, _)) = self.own.shelf.find(shader).filter(|s| hook.has(s.1.does)) else { continue };
+            let first = self.own_rows(nr, [Some(values), None, None], (grids, 0), out) as f32;
             out[base + k] = [nr as f32, first, first, 0.0];
         }
         base as u32

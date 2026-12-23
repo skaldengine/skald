@@ -19,13 +19,17 @@ pub fn name(ui: &mut Ui, cx: &mut Cx, now: &str, same: bool) -> Option<Change> {
     let names: Vec<&str> = std::iter::once("").chain(all.iter().map(|s| s.as_str())).collect();
     value::choice(ui, &names, now, same)
 }
+/// Der Speicher eines `[[compute]]` findet sich nach seinem Namen, den stellt niemand ein
+fn set(v: &&OwnValue) -> bool {
+    v.kind != OwnKind::Grid
+}
 /// Werte eines Materials
 pub fn of_material(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Option<Change> {
     let name = cx.ed.docs.p.info(items[0].thing).map(|i| i.key.clone()).unwrap_or_default();
     let all = cx.live.as_ref().and_then(|l| {
         let w = l.game.world.borrow();
         let s = w.shader_of(&name)?.0;
-        Some(s.values.iter().map(|v| (v.clone(), v.given())).collect::<Vec<_>>())
+        Some(s.values.iter().filter(set).map(|v| (v.clone(), v.given())).collect::<Vec<_>>())
     });
     match all {
         Some(all) => rows(ui, cx, items, v, &all),
@@ -47,7 +51,7 @@ pub fn of_thing(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, sparks: boo
             _ => w.shaders_of(&e.model, e.paint.as_deref()),
         });
         for (s, given) in own.unwrap_or_default() {
-            for v in &s.values {
+            for v in s.values.iter().filter(set) {
                 if !all.iter().any(|a| a.0.name == v.name) {
                     all.push((v.clone(), given.get(&v.name).cloned().unwrap_or_else(|| v.given())));
                 }

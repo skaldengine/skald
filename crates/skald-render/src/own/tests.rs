@@ -84,3 +84,23 @@ fn a_veil_takes_a_surface_but_no_hole() {
     assert!(s.check(&mat(r#"{"veil": {}, "shader": "net"}"#)).unwrap_err().to_string().contains("s.opacity"));
     assert!(s.check(&mat(r#"{"glass": {}, "shader": "shield"}"#)).unwrap_err().to_string().contains("glass"));
 }
+#[test]
+fn a_step_with_memory_finds_its_grid_by_name() {
+    let s = Shelf::read(vec![
+        file("ripple", "float4 cell(Cell c, Values v) { return c.old; }\n"),
+        file("pond", "struct Values {\n    Grid ripples;\n};\nvoid surface(inout Surface s, Point p, Values v) {}\n"),
+    ]);
+    let s = s.unwrap();
+    let o = s.own().unwrap();
+    assert!(o.made["own_cells.slang"].contains("cell_step(id.x)"));
+    let game = &o.made["own_game.slang"];
+    assert!(game.contains("case 2: return own::s_ripple::cell") && game.contains("v.ripples.data = f->grids"));
+    s.fits(Hook::Cell, "ripple", &Shade::new()).unwrap();
+    let given: Shade = serde_json::from_str(r#"{"ripples": "ripples"}"#).unwrap();
+    assert!(s.shaders[0].check(&given).unwrap_err().to_string().contains("[[compute]]"));
+    assert!(s.shaders[0].every(&Shade::new()).is_empty());
+    let step = |t: &str| ComputeDesc::check_all(&[serde_json::from_str(t).unwrap()]);
+    step(r#"{"name": "a", "shader": "ripple", "size": [64, 64, 16]}"#).unwrap();
+    assert!(step(r#"{"name": "a b", "shader": "ripple"}"#).is_err());
+    assert!(step(r#"{"name": "a", "shader": "ripple", "size": [4096, 4096]}"#).is_err());
+}

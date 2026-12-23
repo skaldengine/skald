@@ -103,6 +103,33 @@ struct Image {
     }
 };
 
+/// Speicher eines `[[compute]]` der Szene. Gibt es ihn dort nicht, ist er überall 0
+struct Grid {
+    float4* data;
+    int3 size;
+    bool wrap;
+
+    float4 cell(int3 c) {
+        if (size.x <= 0) return 0;
+        c = wrap ? (c % size + size) % size : clamp(c, int3(0), size - 1);
+        return data[uint(c.x + size.x * (c.y + size.y * c.z))];
+    }
+    float4 cell(int2 c) { return cell(int3(c, 0)); }
+    float4 sheet(int3 c, float2 t) {
+        float4 a = lerp(cell(c), cell(c + int3(1, 0, 0)), t.x);
+        return lerp(a, lerp(cell(c + int3(0, 1, 0)), cell(c + int3(1, 1, 0)), t.x), t.y);
+    }
+    /// Weich zwischen den Zellen, von 0 bis 1 über den ganzen Speicher
+    float4 at(float3 uv) {
+        if (size.x <= 0) return 0;
+        float3 q = clamp(uv, -1e3, 1e3) * float3(size) - .5, b = floor(q);
+        int3 c = int3(b);
+        float4 r = sheet(c, q.xy - b.xy);
+        return size.z > 1 ? lerp(r, sheet(c + int3(0, 0, 1), q.xy - b.xy), q.z - b.z) : r;
+    }
+    float4 at(float2 uv) { return at(float3(uv, .5)); }
+};
+
 /// Weiches Rauschen von 0 bis 1, eine Welle je Einheit
 float noise(float3 p) { return vnoise(p); }
 /// Mehrere Größen übereinander

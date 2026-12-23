@@ -120,6 +120,10 @@ The view at the start. After that the camera belongs to the script.
 | `focus_on` | `""` | Keep this thing in focus: `"entity"` or `"entity:bone"` |
 | `lens` | | Shape of the blur, see [Exposure, colour, lens](picture.md#cameralens-blur) |
 
+### `[[compute]]`
+
+A shader of the game that computes a grid of cells again and again, for waves, heat, tracks or growth, see [Memory](shaders.md#memory).
+
 ### `[[mood]]`
 
 A box with values of its own for `[env]`, see [Moods](picture.md#moods).

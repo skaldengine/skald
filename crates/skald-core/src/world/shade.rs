@@ -11,7 +11,7 @@ type Paint = BTreeMap<String, String>;
 
 #[derive(Default)]
 pub struct Shades {
-    shelf: Shelf,
+    pub(super) shelf: Shelf,
     /// Material → sein Shader und dessen Werte
     of: BTreeMap<String, (String, Shade)>,
     /// Material → Werte aus Skripten
@@ -58,9 +58,10 @@ impl World {
         self.shades.renew(a, &a.materials()?)?;
         self.check_effects()
     }
-    /// Passen die Effekte des Spiels zu seinen Shadern?
+    /// Passen die Effekte des Spiels und die Schritte dieser Szene zu seinen Shadern?
     pub(super) fn check_effects(&self) -> Result<()> {
-        self.effects.fit(&self.shades.shelf)
+        self.effects.fit(&self.shades.shelf)?;
+        self.steps.fit(&self.shades.shelf).with_context(|| format!("scenes/{}.toml", self.scene_name))
     }
     /// Einen Effekt im laufenden Spiel ersetzen
     pub fn put_effect(&mut self, name: &str, d: EffectDesc) -> Result<()> {

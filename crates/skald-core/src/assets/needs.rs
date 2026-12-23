@@ -81,8 +81,8 @@ impl Assets {
                 .filter(|(s, _)| !self.cook.has_set(s))
                 .map(|(s, m)| format!("texture set '{s}' (material '{m}')")),
         );
-        let more = self.effect_sets()?.into_iter().filter(|s| !self.cook.has_set(s));
-        miss.extend(more.map(|s| format!("texture set '{s}' (a shader in effects/)")));
+        let more = self.shader_sets(None)?.into_iter().filter(|s| !self.cook.has_set(s));
+        miss.extend(more.map(|s| format!("texture set '{s}' (a shader in effects/ or scenes/)")));
         Ok(miss)
     }
     /// Gibt es in diesem Spiel nur 2D-Szenen?
@@ -118,7 +118,7 @@ impl Assets {
         }
         let mut sets = base_sets(mats, self.is_flat_game());
         sets.extend(mats.iter().flat_map(|(_, m)| layers(m)).cloned());
-        sets.extend(self.effect_sets()?);
+        sets.extend(self.shader_sets(None)?);
         let mut models = self.all_models()?;
         for s in self.list("scenes", "toml") {
             if let Some(n) = SceneDesc::head(self, &s)?.land {
@@ -135,7 +135,7 @@ impl Assets {
         let flat = SceneDesc::head(self, scene)?.is_flat();
         let mut sets = base_sets(mats, flat);
         if !flat {
-            sets.extend(self.effect_sets()?);
+            sets.extend(self.shader_sets(Some(scene))?);
         }
         let (models, used) = self.scene_needs(scene, mats)?;
         sets.extend(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| layers(m)).cloned());

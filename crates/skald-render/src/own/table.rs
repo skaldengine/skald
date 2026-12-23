@@ -1,7 +1,7 @@
 //! Die Werte aller eigenen Shader auf der Karte, jedes Bild neu: Es sind wenige, und Skripte ändern sie ständig.
 //! Vorn steht je Material eine Zeile (Shader, erste Zeile seiner Werte jetzt und im letzten Bild, Weite), dahinter die
 //! Werte und für Dinge mit eigenen Werten je Material eine Zeile. Gegenstück: `own_of` in shaders/own_api.slang
-use super::{Given, Hook, Kind, OwnMat, Owned, Shade};
+use super::{Given, Grids, Hook, Kind, OwnLook, OwnMat, Owned, Shade};
 use crate::{
     Instance, View,
     res::Resources,
@@ -27,14 +27,16 @@ pub(crate) struct Table {
 }
 /// Statt welchen Materials welches
 type Paint = Option<Arc<BTreeMap<String, String>>>;
+/// Speicher der Schritte, und ob der jetzige (0) oder der des letzten Bildes gemeint ist
+type When<'a> = (&'a Grids, usize);
 /// Netz, Umfärbung, Werte jetzt und davor
 type Key = (u32, usize, usize, usize);
 /// Die Tabelle eines Bildes
 #[derive(Default)]
 pub(crate) struct Rows {
     pub data: Vec<[f32; 4]>,
-    /// Erste Zeile der Shader an Teilchen und an Bändern, siehe [`Resources::own_looks`]
-    pub looks: [u32; 2],
+    /// Erste Zeile der Shader an Teilchen, an Bändern und in Schritten, siehe [`Resources::own_looks`]
+    pub looks: [u32; 3],
     lists: HashMap<Key, u32>,
     owned: HashMap<(u32, usize), Owned>,
     /// Werte im letzten Bild
@@ -53,6 +55,9 @@ pub(crate) fn painted<'a>(res: &'a Resources, mesh: u32, paint: &'a Paint) -> im
         Some(p) => p.get(n).filter(|n| res.material_ids.contains_key(*n)).unwrap_or(n),
         None => n,
     })
+}
+fn of(l: &OwnLook) -> (&String, &Shade) {
+    (&l.shader, &l.values)
 }
 /// Alles, was [`flags`] setzen kann
 pub(crate) const ALL: u32 = I_OWN | I_MOVED | I_PIERCED;
@@ -81,14 +86,18 @@ impl Resources {
         o
     }
     /// Zeilen eines Materials: Vorgabe, dann `materials.toml`, dann Skripte, das Spätere gilt
-    fn of_mat(&self, m: &OwnMat, more: [Option<&Shade>; 2], out: &mut Vec<[f32; 4]>) -> u32 {
-        self.own_rows(m.nr, [Some(&m.values), more[0], more[1]], out)
+    fn of_mat(&self, m: &OwnMat, more: [Option<&Shade>; 2], g: When, out: &mut Vec<[f32; 4]>) -> u32 {
+        self.own_rows(m.nr, [Some(&m.values), more[0], more[1]], g, out)
     }
     /// Die Werte des Shaders `nr` anhängen, das Spätere gilt. Rückgabe: ihre erste Zeile
-    pub(super) fn own_rows(&self, nr: u32, all: [Option<&Shade>; 3], out: &mut Vec<[f32; 4]>) -> u32 {
+    pub(super) fn own_rows(&self, nr: u32, all: [Option<&Shade>; 3], g: When, out: &mut Vec<[f32; 4]>) -> u32 {
         let first = out.len() as u32;
         let s = &self.own.shelf.shaders[nr as usize - 1];
         for v in &s.values {
+            if v.kind == Kind::Grid {
+                out.push(g.0.get(&v.name).map_or([0.0; 4], |r| r[g.1]));
+                continue;
+            }
             let given = all.into_iter().flatten().rev().filter_map(|s| s.get(&v.name));
             // Was nicht passt, haben Datei und Skript schon gemeldet
             let mut row = None;
@@ -114,9 +123,9 @@ impl Resources {
 
 impl Table {
     /// Zeilen für dieses Bild. Leer, wenn nichts darin einen eigenen Shader hat
-    pub fn build(&mut self, res: &Resources, v: &View, things: &[Instance]) -> Rows {
+    pub fn build(&mut self, res: &Resources, v: &View, things: &[Instance], grids: &Grids) -> Rows {
         let any = res.own.any();
-        if !any && v.effects.looks.is_empty() && v.bands.is_empty() {
+        if !any && v.effects.looks.is_empty() && v.bands.is_empty() && v.compute.is_empty() {
             return Rows::default();
         }
         // Mehrere Ansichten desselben Augenblicks teilen sich dasselbe letzte Bild
@@ -132,8 +141,12 @@ impl Table {
         for (id, name) in res.numbered() {
             let Some(m) = res.own.of(id) else { continue };
             let [now, then] = [&self.now, &self.before].map(|p| p.materials.get(name));
-            let first = res.of_mat(m, [now, None], &mut out.data);
-            let old = if m.reach > 0.0 && now != then { res.of_mat(m, [then, None], &mut out.data) } else { first };
+            let first = res.of_mat(m, [now, None], (grids, 0), &mut out.data);
+            let old = if m.reach > 0.0 && (now != then || !grids.is_empty()) {
+                res.of_mat(m, [then, None], (grids, 1), &mut out.data)
+            } else {
+                first
+            };
             out.data[id as usize] = [m.nr as f32, first as f32, old as f32, m.reach];
         }
         for i in things.iter().filter(|_| any) {
@@ -149,9 +162,9 @@ impl Table {
             let rows: Vec<[f32; 4]> = worn(res, i)
                 .map(|n| {
                     let Some(m) = res.material_ids.get(n).and_then(|id| res.own.of(*id)) else { return [0.0; 4] };
-                    let first = res.of_mat(m, [self.now.materials.get(n), Some(s)], &mut out.data);
+                    let first = res.of_mat(m, [self.now.materials.get(n), Some(s)], (grids, 0), &mut out.data);
                     let old = if m.reach > 0.0 {
-                        res.of_mat(m, [self.before.materials.get(n), Some(past)], &mut out.data)
+                        res.of_mat(m, [self.before.materials.get(n), Some(past)], (grids, 1), &mut out.data)
                     } else {
                         first
                     };
@@ -161,8 +174,12 @@ impl Table {
             out.lists.insert(key, out.data.len() as u32);
             out.data.extend(rows);
         }
-        let looks = [(Hook::Particle, &v.effects.looks), (Hook::Ribbon, &v.bands)];
-        out.looks = looks.map(|(hook, all)| res.own_looks(hook, all, &mut out.data));
+        let rows = &mut out.data;
+        out.looks = [
+            res.own_looks(Hook::Particle, v.effects.looks.iter().map(of), grids, rows),
+            res.own_looks(Hook::Ribbon, v.bands.iter().map(of), grids, rows),
+            res.own_looks(Hook::Cell, v.compute.iter().map(|d| (&d.shader, &d.values)), grids, rows),
+        ];
         out
     }
 }

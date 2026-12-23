@@ -1,6 +1,7 @@
 //! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen. Jeder Schritt hat seine eigene Datei.
 mod bend;
 mod composite;
+mod compute;
 mod contact;
 mod data;
 mod decals;
@@ -89,8 +90,8 @@ pub struct Ctx<'a> {
     crowd: f32,
     /// Bild mit dem Licht in der Haut, siehe `skin.rs`
     skin: u32,
-    /// Erste Zeile der Shader des Spiels an Teilchen und an Bändern, siehe `own/look.rs`
-    looks: [u32; 2],
+    /// Erste Zeile der Shader des Spiels an Teilchen, an Bändern und in Schritten, siehe `own/look.rs`
+    looks: [u32; 3],
 }
 
 impl Renderer {
@@ -119,6 +120,9 @@ impl Renderer {
             self.passes.geometry.want_own(&mut self.pipelines)?;
             self.passes.bend.want(&mut self.pipelines)?;
         }
+        if !v.compute.is_empty() {
+            self.passes.compute.want(&mut self.pipelines)?;
+        }
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
@@ -135,7 +139,8 @@ impl Renderer {
             skins
         };
         let rich = self.res.is_rich(things, v);
-        let own = self.own.build(&self.res, v, things);
+        let grids = self.passes.compute.plan(&self.gpu, v)?;
+        let own = self.own.build(&self.res, v, things, &grids);
         let mut inst = {
             part!("rows");
             let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
@@ -181,6 +186,7 @@ impl Renderer {
         let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT & 31 != 0);
         data.clear_world = self.passes.world.clear();
         data.own = if own.data.is_empty() { 0 } else { cmd.data(&own.data) };
+        data.grids = self.passes.compute.addr();
         data.lifts = (self.tests & T_LIFT == 0 && skins.values().any(|s| s.seen && s.lift > 0.0)) as u32;
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
@@ -194,6 +200,7 @@ impl Renderer {
         p.weather.fine = self.quality.weather;
         p.geometry.rich = rich;
         p.geometry.mine = own.shown() || fields.own;
+        p.compute.record(cmd, &x);
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);

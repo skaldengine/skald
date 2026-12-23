@@ -19,12 +19,23 @@ pub(super) fn thing<M: UserDataMethods<Ent>>(m: &mut M) {
     });
 }
 pub(super) fn world<M: UserDataMethods<WorldU>>(m: &mut M) {
+    compute(m);
     m.add_method("shade", |lua, _, (name, v): (String, Option<Value>)| {
         if let Some(s) = values(lua, "world:shade", v)? {
             attempt(lua, |w| w.shade_material(&name, s).map_err(|e| err(e.context("world:shade"))))?;
         }
         let now = with(lua, |w| w.shades.all.get(&name).cloned())?;
         now.map_or(Ok(Value::Nil), |s| lua.to_value(&s))
+    });
+}
+/// `world:compute("ripples", { at = v3(1, 0, 2) })`: Werte für einen Schritt mit eigenem Speicher
+fn compute<M: UserDataMethods<WorldU>>(m: &mut M) {
+    m.add_method("compute", |lua, _, (name, v): (String, Option<Value>)| {
+        if let Some(s) = values(lua, "world:compute", v)? {
+            attempt(lua, |w| w.set_compute(&name, s).map_err(|e| err(e.context("world:compute"))))?;
+        }
+        let now = attempt(lua, |w| w.compute_values(&name).cloned().map_err(|e| err(e.context("world:compute"))))?;
+        lua.to_value(&now)
     });
 }
 /// `None`: Es war nur eine Frage

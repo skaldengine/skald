@@ -35,6 +35,7 @@ mod slide;
 mod spawn;
 mod speech;
 mod stance;
+mod steps;
 mod things;
 mod tie;
 mod view;
@@ -66,6 +67,7 @@ pub use shade::Shades;
 pub use shoot::{Shot, Struck};
 pub use sight::Sight;
 pub use stance::Stance;
+pub use steps::Steps;
 pub use things::{BOAT, CHAR, CLIMB, HANGS, HELD, LOOSE, NAMED, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
 pub use wreck::{Broken, Lie, Smash, Wreck, Wrecks};
@@ -202,6 +204,7 @@ pub struct World {
     materials: BTreeSet<String>,
     /// Shader des Spiels an Materialien und ihre Werte aus Skripten
     pub shades: Shades,
+    pub steps: Steps,
     /// Die davon, die sich aufkleben lassen
     decal_materials: BTreeSet<String>,
     /// Klares Glas: Man sieht hindurch

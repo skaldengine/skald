@@ -7,6 +7,7 @@
 mod given;
 mod look;
 mod parse;
+mod step;
 mod stock;
 mod table;
 #[cfg(test)]
@@ -17,6 +18,8 @@ pub(crate) use given::names;
 pub use given::{Given, Shade};
 pub use look::{Hook, OwnLook};
 pub use parse::{Does, Kind, OwnValue};
+pub use step::ComputeDesc;
+pub(crate) use step::Grids;
 pub use stock::Stock;
 pub(crate) use stock::{OwnMat, Owned};
 pub(crate) use table::{ALL, Rows, Table, flags, painted};

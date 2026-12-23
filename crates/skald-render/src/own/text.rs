@@ -41,7 +41,12 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
             }
         }
     }
-    own.made.insert(CHECK.into(), check(any(|d| d.particle || d.ribbon)));
+    if any(|d| d.cell) {
+        let step = "[shader(\"compute\")] [numthreads(64, 1, 1)]\nvoid own_cells(uint3 id: SV_DispatchThreadID) { \
+                    cell_step(id.x); }\n";
+        own.made.insert("own_cells.slang".into(), twin("own_cells_step.slang") + step);
+    }
+    own.made.insert(CHECK.into(), check(any(|d| d.particle || d.ribbon), any(|d| d.cell)));
     Ok(())
 }
 /// Alle Schritte, die ein Material brauchen
@@ -72,19 +77,23 @@ fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) 
 }
 
 /// Ruft jeden Shader einmal auf. Mehr braucht es nicht, um seine Fehler zu finden. `seen`: auch die, die nur beim
-/// Zeichnen laufen und nach dem Nachbarn auf dem Bildschirm fragen dürfen
-fn check(seen: bool) -> String {
+/// Zeichnen laufen und nach dem Nachbarn auf dem Bildschirm fragen dürfen. `cell`: Schritte mit eigenem Speicher
+fn check(seen: bool, cell: bool) -> String {
     let drawn = "struct Seen { float4 pos: SV_Position; [[vk::location(0)]] nointerpolation uint2 id: ID; };\n\
                  [shader(\"fragment\")]\nfloat4 own_seen(Seen i): SV_Target {\n    own::Particle p = {};\n    \
                  own::Ribbon r = {};\n    p.uv = r.uv = i.pos.xy;\n    \
                  return own_particle_of(pc.f, i.id.x, i.id.y, p) + own_ribbon_of(pc.f, i.id.x, i.id.y, r);\n}\n";
+    let more = "    own::Cell c;\n    c.id = c.size = c.was.size = int3(id);\n    c.uv = p.world;\n    c.old = 0;\n    \
+                c.first = false;\n    c.number = 0;\n    c.time = c.dt = 0;\n    c.was.data = pc.f->grids;\n    \
+                c.was.wrap = true;\n    m += own_cell_of(pc.f, id.x, id.y, c).rgb;\n";
+    let more = if cell { more } else { "" };
     format!(
         "#define OWN\n#include \"own_api.slang\"\n#include \"{GAME}\"\nstruct Push {{ Frame* f; }};\n\
          [[vk::push_constant]] Push pc;\n[shader(\"compute\")] [numthreads(1, 1, 1)]\n\
          void own_check(uint3 id: SV_DispatchThreadID) {{\n    own::Point p = {{}};\n    p.world = float3(id);\n    \
          own::Surface s = {{}};\n    own_surface_of(pc.f, id.x, id.y, s, p);\n    \
          float3 m = own_move_of(pc.f, id.x, id.y, p) + s.color + s.normal + s.glow;\n    \
-         bool h = own_hole_of(pc.f, id.x, id.y, p);\n    \
+         bool h = own_hole_of(pc.f, id.x, id.y, p);\n{more}    \
          RW[0][id.xy] = float4(m, s.rough + s.metal + s.ao + s.opacity + (h ? 1 : 0));\n}}\n{}",
         if seen { drawn } else { "" }
     )
@@ -155,6 +164,10 @@ fn game(shelf: &Shelf) -> Result<String> {
     if more {
         top.insert("own_more.slang".into());
     }
+    let cell = shelf.shaders.iter().any(|s| s.does.cell);
+    if cell {
+        top.insert("own_cell.slang".into());
+    }
     let mut out: String = top.iter().map(|f| format!("#include \"{f}\"\n")).collect();
     out += &all;
     out += &switch(shelf, "void own_surface_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
@@ -176,6 +189,9 @@ fn game(shelf: &Shelf) -> Result<String> {
     if more {
         out += &drawn(|d| d.particle, "Particle", "particle");
         out += &drawn(|d| d.ribbon, "Ribbon", "ribbon");
+    }
+    if cell {
+        out += &drawn(|d| d.cell, "Cell", "cell");
     }
     Ok(out)
 }
@@ -214,6 +230,10 @@ fn load(s: &OwnShader) -> String {
             Kind::Image => {
                 format!("v.{n}.color_id = int(r.x);\n    v.{n}.normal_id = int(r.y);\n    v.{n}.orm_id = int(r.z);\n")
             }
+            Kind::Grid => format!(
+                "v.{n}.data = f->grids + uint(r.x);\n    v.{n}.size = int3(int(r.y), int(r.z), int(abs(r.w)));\n    \
+                 v.{n}.wrap = r.w < 0;\n"
+            ),
         };
     }
     t + "    return v;\n}\n"

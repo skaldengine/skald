@@ -32,6 +32,7 @@ impl World {
             cut: self.cut,
             fields: self.fields.clone(),
             shades: self.shades.all.clone(),
+            compute: self.steps.compute.clone(),
             crowd: self.sim.as_ref().and_then(|l| l.crowd(self)),
             snow_cover: if self.scene.weather.is_some() { 0.0 } else { self.scene.env.snow_cover },
             snow_least: if self.scene.weather.is_some() { self.weather.cover() } else { 0.0 },
