@@ -17,7 +17,8 @@ impl Renderer {
         self.scene(&mut d, cmd, v);
         sky(&mut d, &v.env, self.skies.get(&v.env.sky_image).copied());
         look(&mut d, v);
-        let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, eye.pos, d.sun_dir.into());
+        let at = [eye.pos, d.sun_dir.into(), self.origin];
+        let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, at);
         d.air = cmd.data(&[air]);
         d.indirect = self.passes.indirect.data(cmd, v, eye.pos, self.n);
         d.contact = self.passes.contact.data(&v.env).map_or(0, |c| cmd.data(&[c]));
