@@ -364,7 +364,7 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 | `fx:bolt{ from, to, color, width, life, jag, light }` | A branching lightning bolt that lights its surroundings, `light = 0` turns that off |
 | `fx:ring{ pos, from, to, width, life, color }` | A shock wave that runs along the ground from radius `from` to `to`. If both are equal it is a warning circle that fills up during `life`. |
 | `fx:decal{ material, pos, dir, spin, size, cell, alpha, tint, glow, life, fade, fade_in, on }` | Lay blood, soot, cracks or runes onto what is there, or with `on` onto a thing or character. Returns a number. See [Decals](transparency.md#decal). |
-| `fx:fade_decal(id, seconds)`, `fx:clear_decals(seconds)` | Let one decal or all from scripts fade |
+| `fx:fade_decal(id, seconds)`, `fx:clear_decals(seconds, on)` | Let one decal or all from scripts fade, with `on` all that stick to this thing |
 | `fx:decal_count()` | How many exist, with those of the scene |
 | `fx:stamp{ pos, dir, len, width, depth, pack }` | Press a mark into the snow |
 

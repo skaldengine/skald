@@ -65,6 +65,14 @@ impl World {
         }
         self.decals.dirty = true;
     }
+    /// Alles, was an diesem Ding klebt, vergeht. Wischer bleiben
+    pub fn wash(&mut self, id: u32, seconds: f32) {
+        let (ends, fade) = (self.clock() + seconds.max(1e-3), seconds.max(1e-3));
+        let Some(e) = self.get_mut(id).filter(|e| e.decals.iter().any(|d| d.wipe.is_none())) else { return };
+        for d in Arc::make_mut(&mut e.decals).iter_mut().filter(|d| d.wipe.is_none()) {
+            (d.ends, d.fade) = (d.ends.min(ends), fade);
+        }
+    }
     /// Einmal je Bild: Vergangenes weglegen, Geändertes weiterreichen
     pub(crate) fn tend_decals(&mut self) {
         self.swing_wipers();
