@@ -239,9 +239,9 @@ impl Effects {
         cmd.barrier();
     }
     /// Läuft mitten im Zeichnen der übrigen Partikel
-    pub fn draw(&self, c: &Cmd, x: &Ctx, [near, side]: [u32; 2]) {
+    pub fn draw(&self, c: &Cmd, x: &Ctx, pane: u32) {
         if let Some(push) = self.look(c, x) {
-            let push = Push { pane: near << 2 | side, ..push };
+            let push = Push { pane, ..push };
             c.bind(x.pl.get(self.pipes.draw), &push);
             c.draw_indirect(&self.pool().count, DRAW);
         }

@@ -590,11 +590,11 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 
 | Key | Default | Meaning |
 |---|---|---|
-| `set` | `"rock"` | Texture set, `textures/<set>_*.png` |
+| `set` | `"rock"` | Texture set, `textures/<set>_*.png`. `""` = no textures: a smooth surface of `tint`, `rough` and `metal` alone, for mirrors, chrome and plain plastic |
 | `size` | 1.0 | Edge length of one tile in metres |
 | `tint` | `[1, 1, 1]` | Multiplies the colour |
 | `rough` | 1 | Multiplies the roughness |
-| `metal` | 1 | Multiplies the metalness |
+| `metal` | 1 | Multiplies the metalness of the texture. Stone, wood and cloth have none, so 1 does not turn them into metal: use a metal texture or `set = ""` |
 | `bump` | 1 | Strength of the normal map |
 | `depth` | 0 | Real, visible depth in metres (parallax). Only with `uv = true` and on terrain. Fades out between 5 and 14 m. |
 | `relief` | 0 | Height in metres by which the surface stands out of the mesh, taken from `<set>_height.png`: real geometry near the camera, with real outlines. At most 0.5. Not for figures, for `cutout` or together with `grain`. Needs smooth normals: at hard edges and texture seams the surface stays where it is. Replaces `depth` where it is visible. |

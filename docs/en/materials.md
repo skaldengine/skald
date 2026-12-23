@@ -127,6 +127,8 @@ car.dirt = math.min(car.dirt + slip * dt * 0.02, 0.8)
 car.dirt_color = v3(0.32, 0.24, 0.15)       -- the ground it drives on
 ```
 
+Glass gets dirty like everything else and lets less light through.
+
 | `dirt` | Looks like |
 |---|---|
 | 0.1 | A veil of dust on top, a grey edge at the bottom |

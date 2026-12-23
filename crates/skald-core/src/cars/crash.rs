@@ -58,6 +58,10 @@ impl Garage {
                     gone.push((p.desc.name.clone(), p.thing));
                 }
             }
+            let holds = v.make.desc.cabin.glass_holds;
+            if holds > 0.0 && hard >= holds && v.cabin.burst(w, id, &v.car, was) {
+                gone.push(("glass".into(), v.cabin.glass));
+            }
             for (name, thing) in gone {
                 w.events.push(Event::Note { kind: "part", who: id, by: thing, pos: c.pos, name, value: hard });
             }
@@ -71,6 +75,7 @@ impl Garage {
         (v.damage, v.scars) = (0.0, Default::default());
         v.car.renew();
         v.parts.iter_mut().for_each(|p| p.mend(w));
+        v.cabin.mend(w);
     }
 }
 pub(super) fn sparks(w: &mut World, at: Vec3, n: Vec3, flow: Vec3, much: f32) {

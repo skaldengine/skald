@@ -134,7 +134,7 @@ impl Renderer {
             part!("copies");
             self.fields.near.refresh(&mut self.res, v, now, !self.live);
         }
-        self.passes.decals.record(cmd, &self.res, &v.decals);
+        self.passes.decals.record(cmd, &self.res, &v.decals)?;
         let (fields, table, rows) = {
             part!("fields");
             let fields = self.fields.list(cmd, &self.res, v);
@@ -222,13 +222,15 @@ impl Renderer {
         p.glass.prepare(cmd, &x, &p.fog);
         fx.record(cmd, &x, &p.water)?;
         p.volumes.record(cmd, &x, &self.res.volumes)?;
-        p.particles.behind(cmd, &x, &p.fog, &p.glass, &*fx);
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog, &p.glass);
+        // Vor dem Glas, was dahinter fliegt und flimmert: Dann liegt es auch im Bild, durch das man sieht
+        p.particles.behind(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
+        p.haze.record(cmd, &x, &*fx, &p.glass, true)?;
         p.glass.record(cmd, &x, &p.fog, p.water.is_wet());
         p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
         p.motes.record(cmd, &x, &p.fog);
-        p.haze.record(cmd, &x, &*fx)?;
+        p.haze.record(cmd, &x, &*fx, &p.glass, false)?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };

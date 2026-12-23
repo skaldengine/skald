@@ -96,7 +96,7 @@ V flakes_vs(uint vi: SV_VertexID) {
 Over fs(V v) {
     Frame* f = pc.f;
     float r = length(v.uv);
-    if (r > 1 || other_side(v.pos.xy, v.w)) discard;
+    if (r > 1 || other_side(pc.pane, v.pos.xy, v.w)) discard;
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
     float sd = z <= 0 ? 1e4 : f->near / z;
     if (sd < v.w) discard;
