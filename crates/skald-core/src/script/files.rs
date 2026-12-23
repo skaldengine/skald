@@ -1,6 +1,5 @@
 //! Dateien für Skripte: `require` für andere Skripte und die mitgelieferten Bausteine, `data` für Tabellen aus TOML.
-use super::{R, error::bad};
-use crate::files;
+use super::{R, code, error::bad};
 use mlua::{Lua, LuaSerdeExt, Table, Value};
 use std::{
     cell::RefCell,
@@ -59,11 +58,11 @@ fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<
         return Ok(have);
     }
     let v: Value = if let Some((_, s)) = STD.iter().find(|(k, _)| *k == n) {
-        let s = fresh(&n, seen).unwrap_or_else(|| s.to_string());
-        lua.load(s).set_name(format!("={n}.luau")).eval()?
+        let own = fresh(&n, seen);
+        code::chunk(lua, &format!("{n}.luau"), own.as_deref().unwrap_or(s)).eval()?
     } else {
-        let p = game.join("scripts").join(format!("{n}.luau"));
-        let Ok(s) = files::read_to_string(&p) else {
+        let p = game.join(code::module(&n));
+        let Ok(s) = code::read(&p) else {
             return bad(format!(
                 "require(\"{n}\"): {} is missing. Included modules: {}",
                 p.display(),
@@ -71,7 +70,7 @@ fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<
             ));
         };
         seen.borrow_mut().push(p);
-        lua.load(s).set_name(format!("=scripts/{n}.luau")).eval()?
+        code::chunk(lua, &code::module(&n), &s).eval()?
     };
     let v = if v.is_nil() { Value::Boolean(true) } else { v };
     loaded.set(n, &v)?;
@@ -87,10 +86,9 @@ fn fresh(n: &str, seen: &Read) -> Option<String> {
 /// Tabellen aus toml-Dateien des Spiels, z. B. Dialoge
 fn data(lua: &Lua, n: &str, game: &Path, seen: &Read) -> R<Value> {
     let p = game.join(format!("{n}.toml"));
-    let Ok(s) = files::read_to_string(&p) else {
+    let Ok(s) = code::read(&p) else {
         return bad(format!("data(\"{n}\"): {} is missing", p.display()));
     };
     seen.borrow_mut().push(p);
-    let t: toml::Table = toml::from_str(&s).map_err(|e| mlua::Error::runtime(format!("{n}.toml: {e}")))?;
-    lua.to_value(&t)
+    lua.to_value(&*code::table(n, &s)?)
 }
