@@ -45,6 +45,8 @@ pub struct Sync {
     /// Änderungen, die auf diese Köpfe warten
     late: Changes,
     hidden: HashSet<ThingId>,
+    /// Etwas steht nur zum Ansehen anders da als eben noch
+    pub posed: bool,
     /// Draußen hat sich etwas geändert, während hier gerade gezogen oder geschrieben wurde
     outside: bool,
     /// Von jemand anderem geändert: so lange leuchtet es noch
@@ -83,7 +85,7 @@ impl Editor {
         }
         self.docs.keep(self.prefs.autosave);
         self.library.pump(Some(live.a));
-        let mut changed = self.hide(live);
+        let mut changed = self.hide(live) | std::mem::take(&mut self.sync.posed);
         if let Some(j) = self.sync.fetch.take_if(|j| j.is_finished()) {
             match j.join().unwrap_or_else(|_| anyhow::bail!("Reading the model crashed")) {
                 Ok(m) => live.a.models.extend(m),
@@ -129,6 +131,11 @@ impl Editor {
                 Ok(b) => live.game.world.borrow_mut().book = Arc::new(b),
                 Err(e) => self.problem = Some(format!("{e:#}")),
             }
+        }
+        if news.files.iter().any(|f| f.starts_with("sprites/"))
+            && let Err(e) = live.game.world.borrow_mut().redraw2(&news.files)
+        {
+            self.problem = Some(format!("{e:#}"));
         }
         if news.files.iter().any(|f| f.starts_with("materials")) {
             self.ask(Ask::Materials);

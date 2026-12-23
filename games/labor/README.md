@@ -13,6 +13,6 @@ Texture sets and sounds that several topics share are computed by `python art/la
 
 Some topics use models and scans that other scripts make. They are kept in a store, `cache/lager`. `python art/labor/lager.py` fills it, `--scans` downloads the free scans from Poly Haven, and `art/labor/lager.toml` says where each file comes from. The scripts of the topics take them from there and give them names of their own. `python art/labor/doppelt.py` finds texture sets that are there twice and points all materials to one of them.
 
-The pictures of the 2D scenes (`flach_…`) come from `python scripts/flat_art/cave.py games/labor`.
+The pictures of the 2D scenes (`flach_…`) come from `python scripts/flat_art/cave.py games/labor`, those of the figure on bones from `python scripts/flat_art/knight.py games/labor`.
 
 The light lab makes its own hall, lamps and projector pictures: run `dinge.py`, `halle.py` and `bilder.py` in `art/labor/licht/`.

@@ -115,7 +115,7 @@ impl World {
         let limit = *d.select_nth_unstable_by(most, f32::total_cmp).1;
         all.retain(|i| far(i) < limit);
     }
-    fn hidden(&self, e: &Entity) -> bool {
+    pub(crate) fn hidden(&self, e: &Entity) -> bool {
         !e.visible
             || e.dissolve >= 1.0
             // Was vor einem Auge ist, sieht nur dieses
