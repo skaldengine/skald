@@ -79,6 +79,7 @@ impl Player {
                 board.send(Msg::Music(mixer::Tune::Go(p, at, fade)));
             }
             Tune::Level(x) => {
+                anyhow::ensure!(x.is_finite(), "music:intensity did not get a number");
                 self.level = x.clamp(0.0, 1.0);
                 board.send(Msg::Music(mixer::Tune::Level(self.level)));
             }

@@ -2,6 +2,7 @@
 use super::{
     Audio,
     item::{Clip, Owner},
+    play::senseless,
 };
 use crate::world::{Ring, World};
 use glam::Vec3;
@@ -25,6 +26,9 @@ impl Audio {
         // Auch aus der Ferne zu verstehen
         let how =
             Ring { pos, vol: Some(vol), range: Some(40.0), least: Some(0.3), priority: Some(100.0), ..Ring::default() };
+        if !how.is_whole() {
+            return self.tell(senseless(&name));
+        }
         let Some(mut i) = self.make(Owner::Voice, &name, &how, w) else { return };
         (i.level, i.goal) = (vol, vol);
         self.items.push(i);

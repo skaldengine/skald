@@ -77,6 +77,25 @@ mod tests {
         assert!(a.items.is_empty());
     }
     #[test]
+    fn values_that_are_no_numbers_do_no_harm() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
+        w.input.dt = 1.0 / 60.0;
+        let mut a = Audio::tape(&[]).unwrap();
+        let hum = |vol, pitch| {
+            let (key, name) = ("hum".into(), "synth:wind".into());
+            AudioCmd::Loop { key, name, vol, fade: 0.1, how: Ring { pitch: Some(pitch), ..Default::default() } }
+        };
+        let bad = f32::NAN;
+        w.audio.push(hum(1.0, 1.0));
+        for c in [hum(bad, 1.0), hum(1.0, bad), AudioCmd::Value { name: "x".into(), value: bad }] {
+            w.audio.push(c);
+            a.update(&mut w);
+            a.record(0.1);
+        }
+        assert_eq!((a.items.len(), a.missing.len()), (1, 2));
+        assert!(a.record(0.2).iter().any(|x| x.abs() > 1e-3));
+    }
+    #[test]
     fn a_file_that_cannot_be_read_takes_no_place() {
         let dir = std::env::temp_dir().join(format!("skald-broken-{}", std::process::id()));
         let sounds = dir.join("sounds");

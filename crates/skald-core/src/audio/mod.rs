@@ -214,7 +214,8 @@ impl Audio {
             AudioCmd::Voice { file, pos, vol } => self.speak(&file, pos, vol, w),
             AudioCmd::VoiceStop => self.stop(&Owner::Voice, voice::CUT),
             AudioCmd::Snapshot { name, weight, fade } => self.blend.want(&self.book, &name, weight, fade),
-            AudioCmd::Value { name, value } => drop(self.values.insert(name, value)),
+            AudioCmd::Value { name, value } if value.is_finite() => drop(self.values.insert(name, value)),
+            AudioCmd::Value { name, .. } => self.tell(format!("audio:set(\"{name}\") did not get a number")),
             AudioCmd::Music(t) => self.music.tell(t, &self.book, &mut self.board, &mut self.lib, self.tape),
             AudioCmd::Pass => {
                 self.items.iter_mut().filter(|i| i.is_keyed()).for_each(|i| i.left = Some(1.0));
