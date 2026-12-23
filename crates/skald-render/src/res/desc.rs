@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct LayerDesc {
-    /// Name des Textursatzes
+    /// Name des Textursatzes. Leer = keiner: eine glatte Fläche, nur aus `tint`, `rough` und `metal`
     pub set: String,
     /// Kantenlänge einer Kachel in Metern
     pub size: f32,
@@ -137,9 +137,15 @@ impl MaterialDesc {
     pub fn bare(&self) -> bool {
         (self.glass.is_some() || self.veil.is_some() || self.painted().is_some()) && self.a == LayerDesc::default()
     }
-    /// Alle Lagen, gleich wo sie stehen. Glattes Glas und glatter Lack haben keine
+    /// Alle Lagen mit Texturen, gleich wo sie stehen. Glattes Glas und glatter Lack haben keine
     pub fn every_layer(&self) -> impl Iterator<Item = &LayerDesc> {
         let a = Some(&self.a).filter(|_| !self.bare());
-        a.into_iter().chain(&self.b).chain(&self.c).chain(self.layers.iter().map(|l| &l.a))
+        let all = a.into_iter().chain(&self.b).chain(&self.c).chain(self.layers.iter().map(|l| &l.a));
+        all.filter(|l| !l.set.is_empty())
+    }
+    /// Will eine Lage ohne Texturen auskommen?
+    pub(super) fn any_smooth(&self) -> bool {
+        let more = self.b.iter().chain(&self.c).chain(self.layers.iter().map(|l| &l.a));
+        std::iter::once(&self.a).chain(more).any(|l| l.set.is_empty())
     }
 }

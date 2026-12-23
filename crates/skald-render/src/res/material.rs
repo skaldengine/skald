@@ -35,6 +35,9 @@ pub(super) const FLESH: u32 = SKIN | TEETH;
 impl Resources {
     /// Materialtabelle aus den Textbeschreibungen bauen.
     pub fn set_materials(&mut self, descs: &[(String, MaterialDesc)]) -> Result<()> {
+        if self.smooth.is_none() && descs.iter().any(|d| d.1.any_smooth()) {
+            self.smooth = Some(self.smooth_set()?);
+        }
         let mut out = vec![];
         let mut ids = HashMap::new();
         for (name, d) in descs {
@@ -135,7 +138,7 @@ impl Resources {
 
     fn layer(&self, name: &str, d: &MaterialDesc, l: &LayerDesc) -> Result<(LayerGpu, TexSet)> {
         // Fehlt ein Satz, gehört er zu einer anderen Szene, oder er ist unterwegs: dann ist er auch nirgends zu sehen
-        let s = match self.sets.get(&l.set) {
+        let s = match self.sets.get(&l.set).or(self.smooth.as_ref().filter(|_| l.set.is_empty())) {
             Some(s) => *s,
             None if self.partial => self.sets.values().next().copied().unwrap_or_default(),
             None => {

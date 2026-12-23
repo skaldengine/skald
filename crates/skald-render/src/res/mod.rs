@@ -43,6 +43,8 @@ pub struct Resources {
     pub meshes: Vec<GpuMesh>,
     pub mesh_ids: HashMap<String, u32>,
     pub sets: HashMap<String, TexSet>,
+    /// Für Lagen ohne Textursatz: weiß, glatt, ganz Metall. Erst da, wenn ein Material ihn braucht
+    smooth: Option<TexSet>,
     pub images: Vec<Image>,
     pub materials: Vec<MaterialGpu>,
     pub material_ids: HashMap<String, u32>,
@@ -83,6 +85,7 @@ impl Resources {
             meshes: vec![],
             mesh_ids: HashMap::new(),
             sets: HashMap::new(),
+            smooth: None,
             images: vec![],
             materials: vec![],
             material_ids: HashMap::new(),
