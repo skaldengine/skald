@@ -66,7 +66,7 @@ impl Caller {
         }
         let ahead = n.wrapping_sub(self.next.unwrap_or(n)) as i16;
         match ahead {
-            LATE..0 => return,
+            LATE..=-1 => return,
             1..=GAP => {
                 if !self.early.iter().any(|e| e.0 == n) {
                     self.early.push((n, b.to_vec()));
