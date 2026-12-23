@@ -33,7 +33,20 @@ Every method knows the same five modes. A mode is a share of the output resoluti
 
 With `auto`, the default, the resolution [follows the frame rate](performance.md#what-the-engine-does-by-itself). With `custom` it is the share in `graphics.resolution`. That works with every method. FSR and Skald's own keep their history when the resolution changes, XeSS and DLSS are started for a range of resolutions.
 
-<!-- NUMBERS -->
+### What to expect
+
+Measured with `skald upscale` at 2560 × 1440 on an Intel Arc A750, against pictures at full resolution averaged from 32 passes. Every scene is in motion:
+
+| | Lab, wires and a turning wheel | Lab, running through grass | Klamm, forest path |
+|---|---|---|---|
+| `skald`, quality | 26.6 dB, 82 % detail | 27.0 dB, 67 % | 27.5 dB, 81 % |
+| `fsr`, quality | 27.2 dB, 91 % | 27.6 dB, 85 % | 26.7 dB, 98 % |
+| `skald`, performance | 25.7 dB, 69 % | 26.0 dB, 57 % | 26.2 dB, 74 % |
+| `fsr`, performance | 26.0 dB, 76 % | 26.3 dB, 71 % | 25.5 dB, 87 % |
+
+FSR shows more detail everywhere. In dense leaves Skald's own is closer to the reference, because FSR makes them more restless. Both lose parts of a wire that is thinner than a pixel.
+
+<!-- TIMES -->
 
 ## Compare for yourself
 
@@ -44,7 +57,7 @@ skald upscale --scene hochrechnen --at 2 --modes quality,performance
 skald --game klamm upscale --bot weg --at 40 --crop 900,400,640,400
 ```
 
-It writes `strip.png`, one row per method and one column per moment, at full size, and one line of JSON per method:
+It starts measuring once the method really works, and ends with an error if the method gives up. It writes `strip.png`, one row per method and one column per moment, at full size, and one line of JSON per method:
 
 | Value | |
 |---|---|
