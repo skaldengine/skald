@@ -9,7 +9,8 @@ const SAME: usize = 2;
 pub struct Excerpt {
     pub about: String,
     name: String,
-    scene: String,
+    /// Datei und was darin besonders ist. Eine lange Szene hat mehrere
+    scenes: Vec<(String, String)>,
     materials: String,
     calls: Vec<String>,
     /// Kommentar am Anfang des Skripts
@@ -21,6 +22,8 @@ impl Excerpt {
         let read = |p: String| std::fs::read_to_string(home.join(&p)).unwrap_or_default();
         let scene = std::fs::read_to_string(home.join(format!("scenes/{name}.toml")))
             .with_context(|| format!("There is no recipe '{name}'"))?;
+        let mut files = vec![(format!("{name}.toml"), scene.clone())];
+        more(&home.join("scenes"), name, &mut files);
         let known = keys(&read(format!("scenes/{base}.toml")));
         let known_mats = keys(&read("materials.toml".into()));
         let script = read(format!("scripts/{name}.luau"));
@@ -29,8 +32,8 @@ impl Excerpt {
         Ok(Self {
             about: header(&scene, '#'),
             name: name.into(),
-            keys: keys(&scene).difference(&known).cloned().collect(),
-            scene: special(&scene, &known, false),
+            keys: files.iter().flat_map(|f| keys(&f.1)).filter(|k| !known.contains(k)).collect(),
+            scenes: files.iter().map(|(n, t)| (n.clone(), special(&short(t), &known, false))).collect(),
             materials: special(&materials, &known_mats, true),
             calls: calls(&script).into_iter().filter(|c| !old.contains(c)).collect(),
             script: header(&script, '-'),
@@ -46,8 +49,8 @@ impl Excerpt {
     pub fn text(&self) -> String {
         let n = &self.name;
         let mut t = format!("# {n}\n{}\n", self.about);
-        if !self.scene.is_empty() {
-            t += &format!("## games/labor/scenes/{n}.toml, what is special in it\n{}\n", self.scene.trim_end());
+        for (file, text) in self.scenes.iter().filter(|s| !s.1.is_empty()) {
+            t += &format!("## games/labor/scenes/{file}, what is special in it\n{}\n", text.trim_end());
         }
         if !self.materials.is_empty() {
             t += &format!("## games/labor/materials/{n}.toml\n{}\n", self.materials.trim_end());
@@ -62,6 +65,45 @@ impl Excerpt {
 fn header(t: &str, mark: char) -> String {
     let lines = t.lines().take_while(|l| l.starts_with(mark)).map(|l| l.trim_start_matches(mark).trim());
     lines.collect::<Vec<_>>().join(" ")
+}
+/// Die weiteren Dateien einer Szene, `scenes/<name>/**/*.toml`
+fn more(scenes: &Path, dir: &str, out: &mut Vec<(String, String)>) {
+    let Ok(list) = std::fs::read_dir(scenes.join(dir)) else { return };
+    let mut names: Vec<String> = list.filter_map(|f| f.ok()?.file_name().into_string().ok()).collect();
+    names.sort();
+    for n in names {
+        let at = format!("{dir}/{n}");
+        if !n.ends_with(".toml") {
+            more(scenes, &at, out);
+        } else if let Ok(t) = std::fs::read_to_string(scenes.join(&at)) {
+            out.push((at, t));
+        }
+    }
+}
+/// Von mehrzeiligen Texten wie `rows` nur den Anfang
+fn short(t: &str) -> String {
+    let (mut out, mut inside) = (String::new(), None);
+    for l in t.lines() {
+        let marks = l.matches("\"\"\"").count();
+        match &mut inside {
+            Some(n) if marks == 0 => {
+                *n += 1;
+                if *n > SAME {
+                    continue;
+                }
+            }
+            Some(n) => {
+                if *n > SAME {
+                    out += &format!("# … {} more rows\n", *n - SAME);
+                }
+                inside = None;
+            }
+            None if marks == 1 => inside = Some(0),
+            None => {}
+        }
+        out += &format!("{l}\n");
+    }
+    out
 }
 /// Abschnitte einer TOML-Datei: Name und Zeilen. Kommentare davor gehören zum nächsten.
 fn blocks(t: &str) -> Vec<(String, Vec<&str>)> {
@@ -113,7 +155,10 @@ fn special(t: &str, known: &BTreeSet<String>, free: bool) -> String {
         out += lines[0];
         out.push('\n');
         // Leerzeilen und Überschriften des nächsten Abschnitts am Ende weglassen
-        let last = body.iter().rposition(|l| key(l).is_some() || l.contains(['{', '}'])).map_or(0, |k| k + 1);
+        let last = body
+            .iter()
+            .rposition(|l| key(l).is_some() || l.contains(['{', '}']) || l.contains("\"\"\""))
+            .map_or(0, |k| k + 1);
         body[..last].iter().for_each(|l| out += &format!("{l}\n"));
     }
     for (name, n) in seen.into_iter().filter(|s| s.1 > SAME) {
@@ -151,6 +196,15 @@ mod tests {
         let s = special(new, &keys(BASE), false);
         assert_eq!(s, "[env]\nhaze = 3\n[[mist]]\nsize = 4\n[[mist]]\nsize = 5\n# … 1 more [mist]\n");
         assert_eq!(header(new, '#'), "Shows mist. Two of them.");
+    }
+    #[test]
+    fn long_rows_are_cut() {
+        let t = "[[place]]\nmodel = \"a\"\nrows = \"\"\"\n1 0 1\n2 0 2\n3 0 3\n\"\"\"\n\n[[place]]\nmodel = \"b\"\n";
+        let s = special(&short(t), &keys(BASE), false);
+        assert!(
+            s.starts_with("[[place]]\nmodel = \"a\"\nrows = \"\"\"\n1 0 1\n2 0 2\n# … 1 more rows\n\"\"\"\n[[place]]"),
+            "{s}"
+        );
     }
     #[test]
     fn calls_are_found() {

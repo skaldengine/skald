@@ -1,116 +1,124 @@
-//! Einen Vorschlag in die Szenendatei schreiben. Alles andere darin bleibt, wie es ist, auch die Kommentare.
+//! Einen Vorschlag in die Dateien der Szene schreiben, mit `skald-edit`: Alles andere darin bleibt, wie es ist.
+use super::super::name::label;
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
+use skald_core::world::{Entity, World};
+use skald_edit::{Item, Project, ThingKind, Value, json};
+use std::path::Path;
 
-fn n(v: f32) -> String {
-    let t = format!("{:.3}", v as f64);
-    let t = t.trim_end_matches('0').trim_end_matches('.');
-    if t == "-0" { "0".into() } else { t.into() }
+/// Auf Millimeter, ganze Zahlen ohne Punkt
+fn n(v: f32) -> Value {
+    let v = (v as f64 * 1000.0).round() / 1000.0;
+    if v.fract() == 0.0 { json!(v as i64) } else { json!(v) }
 }
-pub fn list(v: Vec3) -> String {
-    format!("[{}, {}, {}]", n(v.x), n(v.y), n(v.z))
+pub fn list(v: Vec3) -> Value {
+    json!(v.to_array().map(n))
+}
+/// Höhe über dem Gelände: So bleibt das Ding stehen, wenn sich das Gelände ändert
+fn above(w: &World, p: Vec3) -> Vec3 {
+    p.with_y(p.y - w.ground(p.x, p.z))
+}
+fn open(game: &Path, scene: &str) -> Result<Project> {
+    let mut p = Project::new(game);
+    p.open_scene(scene)?;
+    Ok(p)
+}
+fn save(mut p: Project) -> Result<String> {
+    let s = p.save()?;
+    ensure!(s.blocked.is_empty(), "place: someone else is changing the same lines at the moment, try again");
+    Ok(s.files.join(", "))
 }
 
-/// Neues Ding als Abschnitt einer Szene
+/// Neues Ding einer Szene
 pub struct New<'a> {
     pub name: &'a str,
     pub model: &'a str,
     pub pos: Vec3,
     pub yaw: f32,
     pub scale: Vec3,
-    /// `pos.y` zählt ab dem Gelände
+    /// Steht auf dem Gelände: `pos.y` zählt dann ab dort
     pub ground: bool,
     /// Halbe Kanten und Mitte eines Quaders als Festkörper, bei Größe 1
-    pub solid: Option<(Vec3, Vec3)>,
+    pub solid: (Vec3, Vec3),
 }
-impl New<'_> {
-    pub fn toml(&self) -> String {
-        let mut t = "[[entity]]\n".to_string();
-        if !self.name.is_empty() {
-            t += &format!("name = \"{}\"\n", self.name);
-        }
-        t += &format!("model = \"{}\"\npos = {}\n", self.model, list(self.pos));
-        if self.yaw != 0.0 {
-            t += &format!("rot = [{}, 0, 0]\n", n(self.yaw));
-        }
-        if self.scale != Vec3::ONE {
-            let s = self.scale;
-            t += &if s.x == s.y && s.y == s.z {
-                format!("scale = {}\n", n(s.x))
-            } else {
-                format!("scale = {}\n", list(s))
-            };
-        }
-        if self.ground {
-            t += "ground = true\n";
-        }
-        if let Some((half, mid)) = self.solid {
-            t += &format!("collider = {{ shape = \"box\", size = {}, offset = {} }}\n", list(half), list(mid));
-        }
-        t
-    }
-}
-/// Abschnitt anhängen
-pub fn append(file: &str, block: &str) -> String {
-    format!("{}\n\n{block}", file.trim_end())
-}
-/// Ein benanntes Ding umsetzen: nur `pos` und die erste Zahl von `rot` ändern sich
-pub fn shift(file: &str, name: &str, pos: Vec3, yaw: f32) -> Result<String> {
-    let mut lines: Vec<String> = file.lines().map(String::from).collect();
-    let is = |l: &str, k: &str| l.trim_start().strip_prefix(k).is_some_and(|r| r.trim_start().starts_with('='));
-    let wanted = |l: &str| is(l, "name") && l.split('"').nth(1) == Some(name);
-    let at = lines.iter().position(|l| wanted(l)).with_context(|| {
-        format!("'{name}' is not in the scene file. A script or a zone creates it, so write the position there")
-    })?;
-    let table = |l: &String| l.trim_start().starts_with('[');
-    let from = lines[..at].iter().rposition(table).context("the scene file has no [[entity]] before that name")?;
-    ensure!(lines[from].trim_start().starts_with("[[entity]]"), "'{name}' is not an [[entity]] of the scene file");
-    let to = lines[at..].iter().position(table).map_or(lines.len(), |k| at + k);
-    let find = |lines: &[String], k: &str| (from..to).find(|i| is(&lines[*i], k));
-    let comment = |l: &str| l.split_once('#').map_or(String::new(), |c| format!("  #{}", c.1));
-    // Neigung und Rollen bleiben
-    let rest = find(&lines, "rot").and_then(|i| {
-        let l = lines[i].split('#').next()?;
-        let v: Vec<f32> =
-            l.split_once('[')?.1.split(']').next()?.split(',').filter_map(|v| v.trim().parse().ok()).collect();
-        (v.len() == 3).then(|| (v[1], v[2]))
+/// In die Hauptdatei der Szene. Rückgabe: Datei und neuer Text
+pub fn add(game: &Path, w: &World, new: &New) -> Result<(String, String)> {
+    let mut p = open(game, &w.scene_name)?;
+    let s = new.scale;
+    let pos = if new.ground { above(w, new.pos) } else { new.pos };
+    let v = json!({
+        "name": new.name, "model": new.model, "pos": list(pos), "rot": [n(new.yaw), 0, 0],
+        "scale": if s.x == s.y && s.y == s.z { n(s.x) } else { list(s) }, "ground": new.ground,
+        "collider": {"shape": "box", "size": list(new.solid.0), "offset": list(new.solid.1)},
     });
-    let (pitch, roll) = rest.unwrap_or_default();
-    let new = [("pos", list(pos)), ("rot", list(Vec3::new(yaw, pitch, roll)))];
-    let mut more = vec![];
-    for (k, v) in new {
-        match find(&lines, k) {
-            Some(i) => {
-                ensure!(lines[i].contains(']'), "'{k}' of '{name}' spans several lines, write it in one line first");
-                lines[i] = format!("{k} = {v}{}", comment(&lines[i]));
-            }
-            None => more.push(format!("{k} = {v}")),
-        }
+    let id = p.add(&format!("scenes/{}.toml", w.scene_name), ThingKind::Entity, v, None)?;
+    let text = p.source(id).unwrap_or_default().trim().to_string();
+    Ok((save(p)?, text))
+}
+/// Ein Ding umsetzen, auch eine Zeile eines `[[place]]`. Neigung und Rollen bleiben
+pub fn shift(game: &Path, w: &World, e: &Entity, pos: Vec3, yaw: f32) -> Result<(String, String)> {
+    let who = label(e);
+    let from = e.origin.as_ref();
+    let from = from.with_context(|| format!("'{who}' comes from a script, so write the position there"))?;
+    ensure!(
+        from.within.is_none(),
+        "'{who}' is part of a prefab, moving it would move it in every copy. Move the whole [[prefab]] in {}",
+        from.root()
+    );
+    ensure!(from.kind != ThingKind::Scatter, "'{who}' is scattered by the [[scatter]] in {from}, it has no own place");
+    let mut p = open(game, &w.scene_name)?;
+    let (item, _) = p.hit(e).with_context(|| format!("'{who}' is not in {from} any more, wait for the reload"))?;
+    let pos = if p.value(item, "ground") == Some(json!(true)) { above(w, pos) } else { pos };
+    turn(&mut p, item, pos, yaw)?;
+    let rot = p.value(item, "rot").unwrap_or_default();
+    let line = p.line(item).map_or(String::new(), |l| format!(":{l}"));
+    Ok((save(p)? + &line, format!("pos = {}, rot = {rot}", list(pos))))
+}
+fn turn(p: &mut Project, item: Item, pos: Vec3, yaw: f32) -> Result<()> {
+    let mut rot = p.value(item, "rot").filter(|r| r.as_array().is_some_and(|r| r.len() == 3));
+    let rot = rot.get_or_insert_with(|| json!([0, 0, 0]));
+    rot[0] = n(yaw);
+    let rot = rot.take();
+    p.transact("Place", |p| {
+        p.set(item, "pos", list(pos))?;
+        p.set(item, "rot", rot)
+    })
+}
+
+/// Wo ein Ding im Text steht: `scenes/klamm/rocks.toml:12`, bei Teilen eines Prefabs in dessen Datei
+pub struct Lines(Option<Project>);
+impl Lines {
+    pub fn new(game: &Path, scene: &str) -> Self {
+        Self(open(game, scene).ok())
     }
-    more.into_iter().rev().for_each(|l| lines.insert(at + 1, l));
-    Ok(lines.join("\n") + "\n")
+    pub fn of(&self, e: &Entity) -> Option<String> {
+        let (p, o) = (self.0.as_ref()?, e.origin.as_ref()?);
+        let (whole, part) = p.hit(e)?;
+        Some(format!("{}:{}", o.file, p.line(part.unwrap_or(whole))?))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     const FILE: &str = "[env]\nfog = 1\n\n[[entity]]\nname = \"a\"\nmodel = \"x\"\npos = [1, 2, 3] # here\nrot = [5, 6, 7]\n\n\
-                        [[entity]]\nname = \"b\"\nmodel = \"y\"\n";
+                        [[place]]\nmodel = \"y\"\nrows = \"\"\"\n1 0 1 90\n2 0 2\n\"\"\"\n";
     #[test]
     fn only_the_position_changes() {
-        let t = shift(FILE, "a", Vec3::new(4.0, 0.5, -1.25), 90.0).unwrap();
-        assert!(t.contains("pos = [4, 0.5, -1.25]  # here\nrot = [90, 6, 7]\n"), "{t}");
-        let t = shift(FILE, "b", Vec3::X, 0.0).unwrap();
-        assert!(t.ends_with("name = \"b\"\npos = [1, 0, 0]\nrot = [0, 0, 0]\nmodel = \"y\"\n"), "{t}");
-        assert!(t.starts_with("[env]\nfog = 1\n") && shift(FILE, "c", Vec3::X, 0.0).is_err());
-    }
-    #[test]
-    fn new_things_become_valid_toml() {
-        let half = Some((Vec3::splat(0.5), Vec3::Y * 0.5));
-        let new =
-            New { name: "c", model: "z", pos: Vec3::X, yaw: 30.0, scale: Vec3::splat(2.0), ground: true, solid: half };
-        let t: toml::Table = toml::from_str(&append(FILE, &new.toml())).unwrap();
-        let e = &t["entity"].as_array().unwrap()[2];
-        assert_eq!((e["scale"].as_integer(), e["ground"].as_bool()), (Some(2), Some(true)));
+        let dir = std::env::temp_dir().join(format!("skald-put-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("scenes")).unwrap();
+        std::fs::write(dir.join("scenes/t.toml"), FILE).unwrap();
+        let mut p = open(&dir, "t").unwrap();
+        let a = p.find("t", "a").unwrap();
+        turn(&mut p, a.into(), Vec3::new(4.0, 0.5, -1.25), 90.0).unwrap();
+        let mut from = p.scene("t").into_iter().filter_map(|i| p.origin(i));
+        let o = from.find(|o| o.0.kind == ThingKind::Place).unwrap().0;
+        let row = p.resolve(&o, Some(1)).unwrap();
+        turn(&mut p, row, Vec3::new(5.0, 0.0, 6.0), 45.0).unwrap();
+        save(p).unwrap();
+        let t = std::fs::read_to_string(dir.join("scenes/t.toml")).unwrap();
+        assert!(t.contains("pos = [4, 0.5, -1.25] # here\nrot = [90, 6, 7]\n"), "{t}");
+        assert!(t.contains("\n1 0 1 90\n5 0 6 45\n") && t.starts_with("[env]\nfog = 1\n"), "{t}");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

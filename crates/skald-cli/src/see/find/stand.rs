@@ -1,6 +1,6 @@
 //! Steht alles auf etwas? Findet Schwebendes, Versunkenes und Figuren, deren Füße den Boden nicht berühren.
 use super::{Finding, Ground, p3};
-use crate::see::space::Body;
+use crate::see::{name::named, space::Body};
 use glam::Vec3;
 
 /// So viel Luft zwischen zwei Flächen gilt noch als Berührung, in Metern
@@ -125,11 +125,11 @@ pub fn sunk(g: &Ground) -> Vec<Finding> {
         let deep = |p: Vec3| g.soil(p).is_some_and(|y| p.y < y - 0.01);
         let part = all.iter().filter(|p| deep(p.0)).count() as f32 / all.len().max(1) as f32;
         let up = g.soil(b.lo.midpoint(b.hi))? - b.lo.y;
-        if part >= BURIED && e.name.is_empty() {
+        if part >= BURIED && !named(e) {
             let text = format!("{:.0} % of it is below the terrain", part * 100.0);
             return Some(Finding::new("buried", e, part, BURIED, text).fix(REMOVE.into()));
         }
-        (part > MOST && !e.name.is_empty()).then(|| {
+        (part > MOST && named(e)).then(|| {
             Finding::new("sunk", e, part, MOST, format!("{:.0} % of its surface is below the terrain", part * 100.0))
                 .fix(format!("raise it to pos y = {:.2} or remove it", e.pos.y + up))
         })

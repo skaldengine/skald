@@ -1,12 +1,12 @@
 //! Licht im fertigen Bild: Schwarzes, Ausgebranntes und ein Held, der im Hintergrund verschwindet.
 use super::{Finding, Ground};
-use crate::see::scan::Scan;
+use crate::see::{name::named, scan::Scan};
 use skald_core::world::Entity;
 
 pub fn light(g: &Ground, s: &Scan, hero: Option<&Entity>) -> Vec<Finding> {
     let mut out = whole(s);
     for (id, t) in &s.things {
-        let Some(e) = g.w.get(*id).filter(|e| e.char.is_some() || !e.name.is_empty()) else { continue };
+        let Some(e) = g.w.get(*id).filter(|e| e.char.is_some() || named(e)) else { continue };
         /// Dunkler als das ist eine Figur nur noch ein Loch
         const LEAST: f32 = 4.0;
         if s.share(t.px) > 0.003 && t.light() < LEAST {

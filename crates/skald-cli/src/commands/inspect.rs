@@ -12,6 +12,8 @@ use crate::{
         find::{Finding, Ground, KINDS, accept, cross, feet::Feet, floor, light, noise, plane, reach, sheet, stand},
         find::{surface, void},
         hero::hero,
+        name::named,
+        put::write::Lines,
         scan::Scan,
         space::Space,
         walk::{Walk, Walker},
@@ -20,6 +22,7 @@ use crate::{
 };
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
+use skald_core::world::World;
 use std::{
     collections::{BTreeMap, BTreeSet},
     time::Duration,
@@ -73,8 +76,13 @@ fn inspect(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let total = all.len();
     let mut rows = together(&s.e, all);
     let more = rows.split_off(rows.len().min(a.num("most").unwrap_or(20.0) as usize));
+    let list: Vec<Value> = {
+        let w = s.e.game.world.borrow();
+        let lines = Lines::new(&s.e.a.game, &w.scene_name);
+        rows.iter().map(|(f, n)| row(f, *n, &w, &lines)).collect()
+    };
     let mut out = json!({
-        "findings": rows.iter().map(|(f, n)| row(f, *n)).collect::<Vec<_>>(), "count": total, "accepted": ok.len(),
+        "findings": list, "count": total, "accepted": ok.len(),
         "checked": checked,
     });
     if !more.is_empty() {
@@ -155,7 +163,7 @@ fn together(e: &Engine, all: Vec<Finding>) -> Vec<(Finding, usize)> {
     let mut out: Vec<(Finding, usize)> = vec![];
     let mut at = BTreeMap::new();
     for f in all {
-        let model = w.get(f.thing).filter(|e| e.name.is_empty()).map(|e| e.model.clone());
+        let model = w.get(f.thing).filter(|e| !named(e)).map(|e| e.model.clone());
         let Some(m) = model else {
             out.push((f, 1));
             continue;
@@ -175,8 +183,11 @@ fn together(e: &Engine, all: Vec<Finding>) -> Vec<(Finding, usize)> {
     }
     out
 }
-fn row(f: &Finding, n: usize) -> Value {
+fn row(f: &Finding, n: usize, w: &World, lines: &Lines) -> Value {
     let mut j = f.json();
+    if let Some(at) = w.get(f.thing).and_then(|e| lines.of(e)) {
+        j["file"] = at.into();
+    }
     if n > 1 {
         let what = if f.kind == "buried" { "more things" } else { "more of this model" };
         j["also"] = format!("{} {what}", n - 1).into();

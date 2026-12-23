@@ -56,7 +56,7 @@ skald inspect --seconds 3 --move "0;1"      # walk for three seconds and watch t
 skald inspect --reach chest,exit            # can the hero get there?
 ```
 
-Each finding names the thing, the measured `value`, its `limit`, what it means and how to fix it. The worst kinds come first. The same mistake on several things of one model is one row, with `also` saying how many more there are.
+Each finding names the thing, the measured `value`, its `limit`, what it means and how to fix it, and in `file` the line that places it. The worst kinds come first. The same mistake on several things of one model is one row, with `also` saying how many more there are.
 
 | Kind | Reported when |
 |---|---|
@@ -141,7 +141,7 @@ skald place altar --near "3;0;-5" --far 4         # move an existing entity
 | `--reachable` | This character must be able to walk there |
 | `--near`, `--far` | Centre and radius of the search |
 | `--count` | Number of proposals, default 3 |
-| `--apply N` | Writes proposal N into the scene file. A new thing also gets a box collider in its size. |
+| `--apply N` | Writes proposal N. A new thing goes into `scenes/<name>.toml` with a box collider in its size. An existing one changes where it stands, in any file of the scene, also a row of a `[[place]]` (`rock#412`). Comments stay. |
 
 Proposals stand on real surfaces, not in anything else, and with all corners on the ground. The better ones are more level, have more space, are in view and closer to the centre. `why` says what counted. If nothing fits, the answer says what was in the way most often.
 

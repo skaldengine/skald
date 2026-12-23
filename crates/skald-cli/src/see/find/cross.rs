@@ -3,7 +3,10 @@ use super::{
     Finding, Ground,
     stand::{BURIED, REMOVE},
 };
-use crate::see::{name::label, space::Body};
+use crate::see::{
+    name::{label, named},
+    space::Body,
+};
 use rayon::prelude::*;
 
 /// Dasselbe Modell zweimal an derselben Stelle
@@ -42,11 +45,11 @@ pub fn overlaps(g: &Ground) -> Vec<Finding> {
             .map(|b| (points.iter().filter(|p| b.holds(p.0)).count() as f32 / points.len() as f32, b))
             .max_by(|x, y| x.0.total_cmp(&y.0))?;
         let other = label(g.w.get(b.id)?);
-        if part >= BURIED && e.name.is_empty() {
+        if part >= BURIED && !named(e) {
             let text = format!("{:.0} % of it is inside {other}", part * 100.0);
             return Some(Finding::new("buried", e, part, BURIED, text).fix(REMOVE.into()));
         }
-        (part > MOST && !e.name.is_empty()).then(|| {
+        (part > MOST && named(e)).then(|| {
             Finding::new("overlaps", e, part, MOST, format!("{:.0} % of it is inside {other}", part * 100.0))
                 .fix(format!("move it out of {other}, or remove it"))
         })

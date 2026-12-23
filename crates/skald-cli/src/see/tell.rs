@@ -1,7 +1,7 @@
 //! Den Inhalt eines Bildes in Worte fassen: was zu sehen ist, das Größte zuerst, wo es liegt, wie es beleuchtet ist.
 use super::{
     hidden::hidden,
-    name::label,
+    name::{label, named},
     scan::{Scan, Thing},
     space::Space,
 };
@@ -25,11 +25,7 @@ pub fn visible(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
     let mut rows: Vec<(f32, Value)> = vec![];
     for (id, t) in &s.things {
         let Some(e) = w.get(*id) else { continue };
-        if e.name.is_empty() {
-            groups.entry(&e.model).or_default().push((e, t))
-        } else {
-            rows.push(one(s, space, w, e, t))
-        }
+        if !named(e) { groups.entry(&e.model).or_default().push((e, t)) } else { rows.push(one(s, space, w, e, t)) }
     }
     for (model, g) in groups {
         if let [(e, t)] = g[..] {
@@ -56,11 +52,11 @@ fn one(s: &Scan, space: &Space, w: &World, e: &Entity, t: &Thing) -> (f32, Value
         "id": label(e), "percent": percent(share), "at": t.at(s), "dist": r1(t.near), "sun": lit(t.sun, w),
         "brightness": t.light().round(),
     });
-    if !e.name.is_empty() && !e.model.is_empty() && e.model != e.name {
+    if named(e) && !e.model.is_empty() && e.model != e.name {
         j["model"] = e.model.as_str().into();
     }
     let land = space.body(e.id).is_some_and(|i| space.bodies[i].land());
-    if !land && (e.char.is_some() || !e.name.is_empty()) {
+    if !land && (e.char.is_some() || named(e)) {
         j["contrast"] = s.contrast(e.id).map_or(Value::Null, |c| c.round().into());
     }
     if share > SMALL
@@ -72,7 +68,7 @@ fn one(s: &Scan, space: &Space, w: &World, e: &Entity, t: &Thing) -> (f32, Value
     }
     let weight = if e.char.is_some() {
         8.0
-    } else if e.name.is_empty() {
+    } else if !named(e) {
         1.0
     } else {
         2.0
@@ -141,7 +137,7 @@ fn lit(sun: f32, w: &World) -> Value {
 }
 /// Benanntes, das vor der Kamera liegt und doch nicht zu sehen ist
 pub fn covered(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
-    let wanted = |e: &&Entity| (!e.name.is_empty() || e.char.is_some()) && e.visible && !e.model.is_empty();
+    let wanted = |e: &&Entity| (named(e) || e.char.is_some()) && e.visible && !e.model.is_empty();
     let unseen = |e: &&Entity| s.things.get(&e.id).is_none_or(|t| s.share(t.px) <= SMALL);
     let mut rows: Vec<_> = w
         .entities

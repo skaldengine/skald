@@ -55,32 +55,31 @@ fn place(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let count = a.num("count").unwrap_or(3.0).clamp(1.0, 12.0) as usize;
     let apply = a.num("apply").map(|n| n as usize);
     ensure!(apply.is_none_or(|n| n >= 1), "apply: proposals are counted from 1");
-    let (all, new, shape, scale) = {
+    let (all, own, model, shape, scale) = {
         let w = s.e.game.world.borrow();
-        let own = w.find(what).and_then(|i| w.get(i));
+        let own = w.find(what).and_then(|i| w.get(i)).or_else(|| find(&w, what).filter(|_| what.contains('#')));
         let model = own.map_or(what, |e| e.model.as_str());
         ensure!(own.is_none_or(|e| e.char.is_none()), "place: '{what}' is a character. Set its pos in the scene file");
         ensure!(s.e.a.cook.has_mesh(model), "place: there is neither an entity nor a model called '{what}'");
         let shape = Arc::new(Shape::new(&s.e.a.mesh(model)?));
         let scale = own.map_or(Vec3::splat(a.num("scale").unwrap_or(1.0)), |e| e.scale);
-        let all =
-            search(d, s, &w, a, &eye, (shape.clone(), scale, own.map_or(0, |e| e.id)), count.max(apply.unwrap_or(1)))?;
-        (all, own.is_none().then(|| model.to_string()), shape, scale)
+        let (id, model) = (own.map_or(0, |e| e.id), model.to_string());
+        let all = search(d, s, &w, a, &eye, (shape.clone(), scale, id), count.max(apply.unwrap_or(1)))?;
+        (all, id, model, shape, scale)
     };
     let mut out = json!({"proposals": all.iter().take(count).map(|p| row(s, p, &shape, scale)).collect::<Vec<_>>()});
     if a.yes("picture") {
         let mid = all.first().map_or(Vec3::ZERO, |p| p.pos);
         let space = Space::new(&s.e.a, &s.e.game.world.borrow(), &mut d.shelf, mid, 80.0)?;
-        let pics = photos(s, &space, &eye, what, new.is_some(), scale, &all[..all.len().min(count)])?;
+        let pics = photos(s, &space, &eye, own, &model, scale, &all[..all.len().min(count)])?;
         let p = d.dir.join("place.png");
         Img::sheet(&pics, 3).save(&p)?;
         out["images"] = json!([p]);
     }
     if let Some(k) = apply {
         let p = all.get(k - 1).with_context(|| format!("apply: there are only {} proposals", all.len()))?;
-        let (file, text) = written(s, a, what, new.as_deref(), p, &shape, scale)?;
-        std::fs::write(&file, &text.0).with_context(|| format!("could not write {}", file.display()))?;
-        out["written"] = json!({"proposal": k, "file": file, "toml": text.1, "next": "skald change"});
+        let (file, text) = written(s, a, own, &model, p, (&shape, scale))?;
+        out["written"] = json!({"proposal": k, "file": file, "toml": text, "next": "skald change"});
     }
     Ok(out)
 }
@@ -167,65 +166,41 @@ fn row(s: &Session, p: &Spot, shape: &Shape, scale: Vec3) -> Value {
     json!({"pos": write::list(p.pos), "yaw": p.yaw.round(), "on": on, "size": size, "score": r1(p.score * 10.0) / 10.0,
            "why": p.why.join(", ")})
 }
-/// Höhe über dem Gelände: So bleibt das Ding stehen, wenn sich das Gelände ändert
-fn above(w: &World, p: Vec3) -> Vec3 {
-    p.with_y(p.y - w.ground(p.x, p.z))
-}
-type Written = (std::path::PathBuf, (String, String));
-fn written(
-    s: &Session,
-    a: &Args,
-    what: &str,
-    new: Option<&str>,
-    p: &Spot,
-    shape: &Shape,
-    scale: Vec3,
-) -> Result<Written> {
+/// Rückgabe: Datei und was darin steht
+fn written(s: &Session, a: &Args, own: u32, model: &str, p: &Spot, size: (&Shape, Vec3)) -> Result<(String, String)> {
     let w = s.e.game.world.borrow();
-    let file = s.e.a.game.join(format!("scenes/{}.toml", w.scene_name));
-    let old = std::fs::read_to_string(&file).with_context(|| format!("could not read {}", file.display()))?;
-    let Some(model) = new else {
-        let ground = w.scene.entity.iter().find(|e| e.name == what).is_some_and(|e| e.ground);
-        let pos = if ground { above(&w, p.pos) } else { p.pos };
-        let text = write::shift(&old, what, pos, p.yaw.round())?;
-        return Ok((file, (text, format!("pos = {}, rot = [{}, …]", write::list(pos), p.yaw.round()))));
-    };
+    let game = &s.e.a.game;
+    if let Some(e) = w.get(own) {
+        return write::shift(game, &w, e, p.pos, p.yaw.round());
+    }
+    let (shape, scale) = size;
     let name = a.text("name").unwrap_or("");
     ensure!(name.is_empty() || w.find(name).is_none(), "name: '{name}' is already used in this scene");
+    let solid = ((shape.max - shape.min) * 0.5, shape.max.midpoint(shape.min));
     let ground = p.on == 0 && w.height.is_some();
-    let block = write::New {
-        name,
-        model,
-        pos: if ground { above(&w, p.pos) } else { p.pos },
-        yaw: p.yaw.round(),
-        scale,
-        ground,
-        solid: Some(((shape.max - shape.min) * 0.5, shape.max.midpoint(shape.min))),
-    }
-    .toml();
-    Ok((file, (write::append(&old, &block), block)))
+    write::add(game, &w, &write::New { name, model, pos: p.pos, yaw: p.yaw.round(), scale, ground, solid })
 }
 /// Jeden Vorschlag zeigen: aus der gemerkten Ansicht, sonst aus der Nähe. Danach ist alles wie vorher.
 fn photos(
     s: &mut Session,
     space: &Space,
     eye: &Eye,
-    what: &str,
-    new: bool,
+    own: u32,
+    model: &str,
     scale: Vec3,
     all: &[Spot],
 ) -> Result<Vec<Img>> {
     let evals = s.e.game.replay.evals.clone();
     let start = s.e.game.replay.frames.len();
-    let id = if new {
+    let id = if own == 0 {
         ensure!(
-            s.e.r.res.mesh_ids.contains_key(what),
-            "place: no picture, because this scene does not load the model '{what}' yet. Write it with --apply 1"
+            s.e.r.res.mesh_ids.contains_key(model),
+            "place: no picture, because this scene does not load the model '{model}' yet. Write it with --apply 1"
         );
-        let d = EntityDesc { model: what.into(), ..Default::default() };
+        let d = EntityDesc { model: model.into(), ..Default::default() };
         s.e.game.world.borrow_mut().spawn(&d)?
     } else {
-        s.e.game.world.borrow().find(what).context("the entity is gone")?
+        own
     };
     let mut pics = vec![];
     for (i, p) in all.iter().enumerate() {

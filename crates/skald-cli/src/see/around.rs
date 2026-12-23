@@ -1,6 +1,6 @@
 //! Die Umgebung einer Stelle: Boden, Wege, freie Plätze, was in der Nähe steht, woher Licht kommt.
 use super::{
-    name::label,
+    name::{label, named},
     space::Space,
     tell::r1,
     walk::{Walk, Walker},
@@ -79,7 +79,7 @@ fn near(w: &World, s: &Space, own: u32, at: Vec3, yaw: f32) -> Vec<Value> {
     let rank = |e: &Entity, d: f32| {
         if e.char.is_some() {
             d * 0.3
-        } else if e.name.is_empty() {
+        } else if !named(e) {
             d
         } else {
             d * 0.5
