@@ -17,7 +17,7 @@ pub struct Painted {
     pub nine: Option<[u32; 4]>,
 }
 /// Wohin eine Ebene malt, `None` = nirgends
-fn aims(f: &File) -> Vec<Option<usize>> {
+pub(super) fn aims(f: &File) -> Vec<Option<usize>> {
     // Was über einer Ebene liegt: je Tiefe das Ziel und ob es zu sehen ist
     let mut above: Vec<(usize, bool)> = vec![];
     let one = |l: &super::file::Layer| {
@@ -36,7 +36,13 @@ fn aims(f: &File) -> Vec<Option<usize>> {
     f.layers.iter().map(one).collect()
 }
 /// Das ganze Bild `nr`
-fn frame(f: &File, nr: usize, aims: &[Option<usize>], out: &mut [Option<Paper>; 3], to: [u32; 2]) -> Result<()> {
+pub(super) fn frame(
+    f: &File,
+    nr: usize,
+    aims: &[Option<usize>],
+    out: &mut [Option<Paper>; 3],
+    to: [u32; 2],
+) -> Result<()> {
     let mut all: Vec<&Cel> = f.frames[nr].cels.iter().collect();
     all.sort_by_key(|c| (c.layer as i32 + c.z, c.z));
     for c in all {
@@ -104,7 +110,7 @@ fn mix(old: [u8; 4], new: [u8; 4], fade: f32, blend: u16) -> [u8; 4] {
     }
     out
 }
-fn blank(aims: &[Option<usize>], w: u32, h: u32) -> [Option<Paper>; 3] {
+pub(super) fn blank(aims: &[Option<usize>], w: u32, h: u32) -> [Option<Paper>; 3] {
     // Ohne Normale schaut ein Punkt zum Betrachter
     let plain = [[0; 4], [128, 128, 255, 255], [0; 4]];
     [0, 1, 2].map(|i| (i == 0 || aims.contains(&Some(i))).then(|| Paper::filled(w, h, plain[i])))
@@ -118,6 +124,11 @@ pub fn still(b: &[u8]) -> Option<Result<[Option<Paper>; 3]>> {
         frame(&f, 0, &aims, &mut out, [0, 0])?;
         Ok(out)
     })
+}
+/// Ankerpunkt des ersten Slices, der einen hat
+pub(super) fn pivot(f: &File) -> Option<[f32; 2]> {
+    let (r, p) = f.slices.iter().find_map(|s| Some((s.rect, s.pivot?)))?;
+    Some([(r[0] + p[0]) as f32, (r[1] + p[1]) as f32])
 }
 /// Alle Bilder in einem Bogen. `trim`: leere Ränder zählen nicht mit
 pub fn open(b: &[u8], trim: bool) -> Result<Painted> {
@@ -140,8 +151,6 @@ pub fn open(b: &[u8], trim: bool) -> Result<Painted> {
         let (l, t) = (r[0] + m[0], r[1] + m[1]);
         [l, t, w as i32 - l - m[2], h as i32 - t - m[3]].map(|v| v.max(0) as u32)
     });
-    let foot = f.slices.iter().find_map(|s| Some((s.rect, s.pivot?)));
-    let foot = foot.map(|(r, p)| [(r[0] + p[0]) as f32, (r[1] + p[1]) as f32]);
     let mut cells: Vec<[u32; 4]> = (0..n).map(at).map(|[x, y]| [x, y, w, h]).collect();
     let mut shift = vec![[0.0; 2]; cells.len()];
     if trim && nine.is_none() {
@@ -152,11 +161,11 @@ pub fn open(b: &[u8], trim: bool) -> Result<Painted> {
         }
     }
     let times: Vec<f32> = f.frames.iter().map(|f| f.time).collect();
-    let ase = Ase { cells, shift, size: [w as f32, h as f32], clips: clips(&f.tags, &times) };
-    Ok(Painted { papers, ase, foot, nine })
+    let ase = Ase { cells, shift, size: [w as f32, h as f32], clips: clips(&f.tags, &times), pieces: vec![] };
+    Ok(Painted { papers, ase, foot: pivot(&f), nine })
 }
 /// Der Teil eines Ausschnitts, in dem etwas zu sehen ist oder leuchtet
-fn tight(p: &[Option<Paper>; 3], r: [u32; 4]) -> [u32; 4] {
+pub(super) fn tight(p: &[Option<Paper>; 3], r: [u32; 4]) -> [u32; 4] {
     let some = |x: u32, y: u32| [&p[0], &p[2]].into_iter().flatten().any(|p| p.at(x, y)[3] > 0);
     let (mut a, mut b) = ([u32::MAX; 2], [0; 2]);
     for y in r[1]..r[1] + r[3] {

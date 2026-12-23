@@ -128,8 +128,5 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
 /// `e:play` bei einem Bild. `None`: Das Ding hat keins
 pub(super) fn play(w: &mut World, id: u32, clip: &str, speed: Option<f32>, again: bool) -> Option<R<f32>> {
     let s = w.get_mut(id)?.sprite.as_deref_mut()?;
-    if let Some(v) = speed {
-        s.play.speed = v.max(0.0);
-    }
-    Some(s.go(clip, again).map_err(err))
+    Some(s.go(clip, speed, again).map_err(err))
 }

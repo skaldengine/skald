@@ -4,7 +4,7 @@ use super::{
     access::{V3, attempt, with},
     beast, character,
     error::{bad, err},
-    flat_thing, lamp, mind, physics, traverse,
+    flat_puppet, flat_thing, lamp, mind, physics, traverse,
 };
 use crate::{
     scene::{LightDesc, bits, quat_deg},
@@ -176,6 +176,7 @@ impl UserData for Ent {
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
         super::water::boat(m);
         flat_thing::methods(m);
+        flat_puppet::methods(m);
         character::methods(m);
         physics::methods(m);
         mind::methods(m);

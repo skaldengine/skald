@@ -4,7 +4,7 @@ use super::{
     access::{V3, attempt, table_or, with},
     entity::{Ent, field, handle, info},
     error::{bad, err},
-    face, flat_thing,
+    face, flat_puppet, flat_thing,
 };
 use crate::{
     scene::quat_deg,
@@ -144,6 +144,9 @@ fn animation<M: UserDataMethods<Ent>>(m: &mut M) {
         })
     });
     m.add_method("stop", |lua, t, fade: Option<f32>| {
+        if flat_puppet::drawn(lua, t)? {
+            return flat_puppet::stop(lua, t);
+        }
         edit(lua, t, |c| {
             c.anim.stop(fade.unwrap_or(0.2));
             Ok(())
@@ -200,10 +203,13 @@ fn body<M: UserDataMethods<Ent>>(m: &mut M) {
             Ok(())
         })
     });
-    m.add_method("turn", |lua, t, (n, a, b, r): (String, f32, Option<f32>, Option<f32>)| {
+    m.add_method("turn", |lua, t, (n, a, b, r): (String, Option<f32>, Option<f32>, Option<f32>)| {
+        if flat_puppet::drawn(lua, t)? {
+            return flat_puppet::turn(lua, t, &n, a);
+        }
         edit(lua, t, |c| {
             let Some(k) = c.anim.rig.bone(&n) else { return bad(format!("there is no bone '{n}'")) };
-            c.anim.line.turn.insert(k, quat_deg([a, b.unwrap_or(0.0), r.unwrap_or(0.0)]));
+            c.anim.line.turn.insert(k, quat_deg([a.unwrap_or(0.0), b.unwrap_or(0.0), r.unwrap_or(0.0)]));
             Ok(())
         })
     });
@@ -218,6 +224,9 @@ fn body<M: UserDataMethods<Ent>>(m: &mut M) {
         })
     });
     m.add_method("bone", |lua, t, n: String| {
+        if flat_puppet::drawn(lua, t)? {
+            return flat_puppet::bone(lua, t, &n);
+        }
         attempt(lua, |w| {
             let Some(e) = w.get_mut(t.0) else { return bad("the character no longer exists") };
             match figure(e)?.anim.bone_pos(&n) {

@@ -71,11 +71,14 @@ fn sight(e: &Engine, at: &str) -> Result<Sight> {
     center = x.xform().transform_point3(center);
     radius *= x.scale.max_element();
     if let Some(b) = bone {
-        center =
-            x.char.as_ref().and_then(|c| c.anim.bone_pos(b)).with_context(|| format!("'{name}' has no bone '{b}'"))?;
+        let own = || x.char.as_ref().and_then(|c| c.anim.bone_pos(b));
+        center = match &x.sprite {
+            Some(_) => w.bone2(x.id, b)?.0.extend(x.pos.z),
+            None => own().with_context(|| format!("'{name}' has no bone '{b}'"))?,
+        };
         radius *= 0.22;
     }
-    if let (Some(f), Some(s)) = (&w.flat, &x.sprite) {
+    if let (Some(f), Some(s), None) = (&w.flat, &x.sprite, bone) {
         // In 2D: die Mitte des Bildes statt der eines Modells
         let sheet = &s.drawn.sheet;
         let texels = sheet.texels.unwrap_or(f.desc.canvas.texels);

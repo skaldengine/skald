@@ -20,6 +20,7 @@ mod space;
 mod sprite;
 
 pub mod de;
+pub mod puppet;
 pub mod solid;
 pub mod tiles;
 

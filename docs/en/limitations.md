@@ -39,7 +39,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 ## 2D
 
 - A [2D scene](2d.md) is flat all the way: no models, no characters with bones, no cutscenes with 3D cameras.
-- Pictures are drawn as rectangles. There is no bone animation for 2D figures and no deformable mesh.
+- Pictures are drawn as rectangles. [Figures of parts](2d.md#figures-of-parts-and-bones) turn and stretch each part as a whole, no picture bends. There is no import from Spine or DragonBones. What a script turned, reached for or swapped on such a figure is not in a saved game.
 - Maps of rhombs and hexagons are for games seen from above: with gravity their slanted edges count as boxes.
 - Shadows come from the outlines of bodies and tiles, not from the pictures.
 - The camera does not turn.
