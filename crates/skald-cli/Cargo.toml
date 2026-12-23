@@ -16,6 +16,7 @@ skald-files.workspace = true
 skald-gpu.workspace = true
 skald-asset.workspace = true
 skald-render.workspace = true
+skald-sound.workspace = true
 skald-core.workspace = true
 skald-editor = { workspace = true, optional = true }
 skald-edit = { workspace = true, optional = true }

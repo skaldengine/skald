@@ -12,6 +12,7 @@ mod place;
 mod prefab;
 mod random;
 mod scatter;
+mod sound;
 mod surface;
 mod zone;
 
@@ -26,6 +27,7 @@ pub use place::{COLUMNS, Column, PlaceDesc, Row};
 pub use prefab::PrefabDesc;
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
+pub use sound::{AmbienceDesc, DetailDesc, EmitterDesc, PortalDesc, SceneSound, When};
 pub use surface::Surface;
 pub use zone::ZoneDesc;
 
@@ -54,6 +56,7 @@ pub struct SceneDesc {
     pub mood: Vec<MoodDesc>,
     /// Teile einer großen Welt, die mit der Kamera kommen und gehen
     pub zone: Vec<ZoneDesc>,
+    pub sound: SceneSound,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml

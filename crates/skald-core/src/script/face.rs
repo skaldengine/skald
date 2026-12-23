@@ -8,7 +8,7 @@ use super::{
 use crate::{
     assets::voice_name,
     face::{Face, Talk},
-    world::{AudioCmd, Entity, Event, World},
+    world::{AudioCmd, Entity, Event, Ring, World},
 };
 use glam::Vec3;
 use mlua::{Table, UserDataFields, UserDataMethods};
@@ -109,7 +109,7 @@ fn say(w: &mut World, id: u32, name: String, o: SayOpts) -> R<f32> {
     let lang = w.texts.language();
     let Some(e) = w.get_mut(id) else { return Ok(0.0) };
     let head = e.char.as_ref().and_then(|c| c.anim.bone_pos("head")).unwrap_or(e.pos + Vec3::Y * 1.6);
-    let pitch = o.pitch.unwrap_or(1.0).max(0.05);
+    let (at, pitch) = (e.pos, o.pitch.unwrap_or(1.0).max(0.05));
     let text = o.text.unwrap_or_default();
     let lips = lips.unwrap_or_else(|| lips_of(&text, &lang, voice.as_ref().map(|v| v.1).or(o.time)).into());
     let secs = lips.len() / pitch;
@@ -119,15 +119,20 @@ fn say(w: &mut World, id: u32, name: String, o: SayOpts) -> R<f32> {
     if o.sound == Some(false) {
         return Ok(secs);
     }
-    let vol = o.vol.unwrap_or(1.0);
     match voice {
-        Some((file, _)) => w.audio.push(AudioCmd::Voice { file, pos: Some(head), vol }),
+        Some((file, _)) => w.audio.push(AudioCmd::Voice { file, pos: Some(head), vol: o.vol.unwrap_or(1.0) }),
         None if recorded => w.audio.push(AudioCmd::Play {
             name: name.clone(),
-            pos: Some(head),
-            vol,
-            pitch,
-            range: o.range.unwrap_or(30.0),
+            how: Ring {
+                on: Some(id),
+                // Der Mund, nicht die Füße
+                pos: Some(head - at),
+                vol: o.vol,
+                pitch: Some(pitch),
+                range: Some(o.range.unwrap_or(30.0)),
+                bus: Some("voice".into()),
+                ..Ring::default()
+            },
         }),
         None => {}
     }

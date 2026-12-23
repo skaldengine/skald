@@ -1,7 +1,9 @@
 //! Eine Welt aus ihrer Szene aufbauen: Figuren laden, Boden und Wände anlegen, Dinge hinstellen, Bewuchs verteilen.
 use super::{Body, Moods, World};
 use crate::{
+    acoustics::Acoustics,
     assets::{Assets, Height},
+    audio::book::Book,
     fx::Fx,
     input::Input,
     phys::Phys,
@@ -94,6 +96,7 @@ impl World {
             Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
             None => a.height.clone(),
         };
+        let book = Arc::new(Book::load(a)?);
         let mats = a.materials()?;
         Ok(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
@@ -113,6 +116,9 @@ impl World {
             fx: Fx::default(),
             ui: Ui::new(a.kit.clone()),
             audio: vec![],
+            acoustics: scene.sound.space.then(|| Box::new(Acoustics::new(&scene.sound, book.surfaces.clone()))),
+            book,
+            tape: None,
             stamps: vec![],
             water: Arc::new(WaterSet::new(&scene.water)),
             pools: Default::default(),

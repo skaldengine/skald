@@ -3,11 +3,10 @@
 use super::{Cooker, stamp};
 use crate::files;
 use anyhow::{Context, Result, anyhow, ensure};
-use kira::sound::static_sound::StaticSoundData;
 use skald_asset::speech::{LIPS_VERSION, Lang, Lips, lips};
+use skald_sound::{RATE, Source, clip};
 use std::{
     collections::BTreeMap,
-    io::Cursor,
     path::{Path, PathBuf},
     time::Instant,
 };
@@ -78,15 +77,14 @@ impl Cooker {
         }
         let t = Instant::now();
         let at = || sound.display().to_string();
-        let data =
-            StaticSoundData::from_cursor(Cursor::new(files::read(sound)?)).map_err(|e| anyhow!("{}: {e}", at()))?;
-        let mono: Vec<f32> = data.frames.iter().map(|f| (f.left + f.right) * 0.5).collect();
+        let all = Source::new(files::read(sound)?).and_then(|s| s.samples()).with_context(at)?;
+        let mono: Vec<f32> = all.iter().map(|f| (f[0] + f[1]) * 0.5).collect();
         ensure!(!mono.is_empty(), "{}: the sound is empty", at());
         let text = match &take.line {
             None => script(&sound.with_extension("txt")).with_context(at)?,
             Some(l) => l.clone().map(|(t, l)| (t, Some(l))),
         };
-        let l = lips(&mono, data.sample_rate as f32, text.as_ref().map(|(t, l)| (t.as_str(), *l)));
+        let l = lips(&mono, RATE as f32, text.as_ref().map(|(t, l)| (t.as_str(), *l)));
         std::fs::create_dir_all(out.parent().unwrap())?;
         l.save(&out)?;
         self.done(&out, &key)?;
@@ -102,5 +100,5 @@ impl Cooker {
     }
 }
 fn is_sound(p: &Path) -> bool {
-    p.extension().is_some_and(|x| x == "wav" || x == "ogg")
+    p.extension().is_some_and(|x| clip::KINDS.iter().any(|k| x == *k))
 }

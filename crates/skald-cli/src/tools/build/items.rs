@@ -28,7 +28,7 @@ impl Items {
         i.shaders(root, r)?;
         i.art(a, &need)?;
         i.sources(a)?;
-        i.sounds(a);
+        i.sounds(a)?;
         CharDesc::cook_moves(a)?;
         i.motions(game, a);
         i.fonts(a);
@@ -110,10 +110,14 @@ impl Items {
         }
     }
     /// Klänge aus dem Spiel zuletzt, sie gehen vor
-    fn sounds(&mut self, a: &Assets) {
-        for d in [&a.cook.art, &a.cook.game] {
-            self.all(list(d.join("sounds")), "cache/cooked/sounds");
+    fn sounds(&mut self, a: &Assets) -> Result<()> {
+        for (from, name) in super::sound::cook(a)? {
+            // Dasselbe in einem anderen Format aus dem Spiel ersetzt das aus cache/art
+            let stem = format!("cache/cooked/sounds/{}.", name.rsplit_once('.').map_or(&*name, |n| n.0));
+            self.0.retain(|to, _| !to.starts_with(&stem));
+            self.add(from, format!("cache/cooked/sounds/{name}"));
         }
+        Ok(())
     }
     /// Sprachaufnahmen und ihre Lippen
     fn speech(&mut self, game: &str, a: &Assets) -> Result<()> {

@@ -276,16 +276,18 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 
 Every game has the actions `attack, heavy, dodge, jump, lock, use, heal, sprint, pause, skip, block, left, right, up, down, walk`, and `menu_up, menu_down, menu_left, menu_right, menu_ok, menu_back, menu_prev, menu_next, menu_reset, menu_more, menu_click` for menus. [`input.toml`](settings.md#keys-inputtoml) changes their keys and adds new actions. Players can change all of them except those for menus.
 
-## `audio`
+## `audio` and `music`
 
 | Method | Effect |
 |---|---|
 | `audio:play(name, { pos, vol, pitch, range })` | Play once. Defaults 1, 1 and 30 m. Without `pos` it is not placed in space. |
-| `audio:loop(key, name, vol, fade, { pos, range })` | Start or adjust a loop. `vol = 0` fades it out. Defaults 1 s and 20 m. |
+| `audio:loop(key, name, vol, fade, { pos, range })` | Start or adjust a loop. `vol = 0` fades it out. |
+| `audio:hit(what, on, force, { pos })` | Footstep or blow, sounds by the surface it meets |
 | `audio:stop_all(fade)` | End all loops |
+| `music:play(name)`, `music:intensity(x)` | Music that follows the game |
 | `audio:voice(key, pos, vol)` | Play the [recording](dialogue.md#voices) of a line in the present language. Returns its seconds, nil if there is none. `audio:voice_stop()` ends it. |
 
-Files are `sounds/<name>.wav` or `.ogg` in the game folder or in `cache/art`. A missing sound is a warning, not an error. If there are `name_1`, `name_2` and so on, they alternate. Sounds share a reverb and become muffled in slow motion.
+Files are `sounds/<name>.wav`, `.opus`, `.ogg`, `.flac` or `.mp3`. A missing sound is a warning, not an error. If there are `name_1`, `name_2` and so on, they alternate. [Sound](sound.md#scripts) lists all calls and options.
 
 ## `ui`
 

@@ -120,6 +120,7 @@ impl SceneDesc {
         self.light.iter_mut().for_each(|l| l.pos += by);
         self.fire.iter_mut().for_each(|f| f.pos += by);
         self.mist.iter_mut().for_each(|m| m.pos += by);
+        self.sound.shift(by);
         self.mood.iter_mut().for_each(|m| m.pos += by);
         self.water.iter_mut().for_each(|w| w.shift(by));
     }

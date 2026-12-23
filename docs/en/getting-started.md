@@ -89,7 +89,7 @@ Importing the same file again replaces the model and its textures. [`skald impor
 
 ## Where assets come from
 
-The engine looks for `models/<name>.skraw`, `textures/<set>_*.png`, `sounds/<name>.wav` or `.ogg` and the height map in this order:
+The engine looks for `models/<name>.skraw`, `textures/<set>_*.png`, `sounds/<name>.wav` (or `.opus`, `.ogg`, `.flac`, `.mp3`) and the height map in this order:
 
 1. in the game folder, `games/<name>/`
 2. in `cache/art/`, shared by all games of the project
@@ -206,6 +206,7 @@ games/mygame/
   settings.toml        optional: options of the game, languages, other defaults
   input.toml           optional: own actions and other keys
   pictures.toml        fixed views for image comparison
+  sound.toml, music/*.toml    mixer and rules for sounds, music
   models/, textures/, sounds/, terrain.hgt    the game's own assets
 ```
 

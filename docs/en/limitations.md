@@ -34,7 +34,8 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - No networking.
 - The settings menu speaks English and German. Other languages need [translated words](settings.md#skaldmenu).
 - Camera obstruction tests do not include characters.
-- Sounds must be `wav` or `ogg`.
+- The sound engine knows colliders, not models: what has no collider neither reflects nor muffles. Sound goes round one or two corners, not through a whole maze.
+- 5.1 and 7.1 mix all sounds in the plane of the loudspeakers. Height is only audible with headphones.
 
 ## Tools
 
