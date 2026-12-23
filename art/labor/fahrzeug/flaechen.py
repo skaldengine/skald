@@ -75,7 +75,13 @@ if __name__ == "__main__":
     run = np.where(over, (y + 0 * x + i) % 2 - 1, (x + j) % 2 - 1)
     sx, sy = np.where(over, u * 0.55, run * 0.16), np.where(over, run * 0.16, v * 0.55)
     thread = 0.5 + 0.5 * np.sin(np.where(over, u, v) * 40)
-    save("kohle", 0.55 + 0.35 * over + 0.1 * thread, (sx, sy), one[:1, :1] * 0 + 0.75 + 0.25 * thread, ao=1 - 0.35 * np.maximum(abs(u), abs(v)) ** 2 * 4)
+    save(
+        "kohle",
+        0.55 + 0.35 * over + 0.1 * thread,
+        (sx, sy),
+        one[:1, :1] * 0 + 0.75 + 0.25 * thread,
+        ao=1 - 0.35 * np.maximum(abs(u), abs(v)) ** 2 * 4,
+    )
     g = noise(1024, 64, 2, 4)
     big = noise(1024, 5, 3, 5)
     save("gummi", 0.72 + 0.28 * big + 0.15 * (g - 0.5), slope(g, 2.2), 0.86 + 0.2 * (big - 0.5), height=g)

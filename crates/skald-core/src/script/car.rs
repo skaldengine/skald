@@ -254,10 +254,14 @@ fn wheels(lua: &Lua, t: &CarRef) -> R<Table> {
     let list = lua.create_table()?;
     for (o, s, travel, surface, pos) in all {
         let r = lua.create_table()?;
-        (r.set("load", o.load)?, r.set("slip", o.slip)?, r.set("slide", o.slide)?, r.set("angle", o.angle)?);
-        (r.set("heat", s.heat.core)?, r.set("skin", s.heat.skin)?, r.set("wear", s.heat.wear)?);
-        (r.set("surface", surface)?, r.set("wet", o.wet)?, r.set("touching", o.touching)?);
-        (r.set("travel", travel)?, r.set("spin", s.spin)?, r.set("pos", V3(pos))?, r.set("kick", o.kick)?);
+        let force = [("load", o.load), ("slip", o.slip), ("slide", o.slide), ("angle", o.angle), ("wet", o.wet)];
+        let heat = [("heat", s.heat.core), ("skin", s.heat.skin), ("wear", s.heat.wear)];
+        for (k, v) in force.into_iter().chain(heat).chain([("travel", travel), ("spin", s.spin), ("kick", o.kick)]) {
+            r.set(k, v)?;
+        }
+        r.set("surface", surface)?;
+        r.set("touching", o.touching)?;
+        r.set("pos", V3(pos))?;
         list.push(r)?;
     }
     Ok(list)

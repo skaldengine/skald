@@ -29,7 +29,8 @@ function R.start(o)
     -- Gegner dazu: dieselben Autos reihum, oder die aus `makes`
     local makes = o.makes or { cars[1].car.make }
     for i = 1, o.rivals or 0 do
-        local e = world:spawn({ name = "rival " .. i, car = makes[(i - 1) % #makes + 1], paint = o.paints and o.paints[(i - 1) % #o.paints + 1] })
+        local paint = o.paints and o.paints[(i - 1) % #o.paints + 1]
+        local e = world:spawn({ name = "rival " .. i, car = makes[(i - 1) % #makes + 1], paint = paint })
         table.insert(cars, e)
         table.insert(extra, e)
     end
@@ -40,7 +41,8 @@ function R.start(o)
         table.remove(cars, 1)
         table.insert(cars, own)
     end
-    assert(#cars <= track.slots, "race.start: " .. #cars .. " cars, but the grid of the track has " .. track.slots .. " slots")
+    local slots = track.slots
+    assert(#cars <= slots, "race.start: " .. #cars .. " cars, but the grid of the track has " .. slots .. " slots")
     for i, e in cars do
         local c = e.car
         c:repair()
@@ -48,7 +50,8 @@ function R.start(o)
         c.held = not o.rolling
         if e ~= own or o.watch then
             local better = level + (#cars / 2 - i) * 0.012 + rand(-0.02, 0.02)
-            c.driver = c.driver or { level = clamp(better, 0, 1.1), brave = rand(0.3, 0.8), mistakes = 0.15 * (1.1 - level) + 0.02 }
+            c.driver = c.driver
+                or { level = clamp(better, 0, 1.1), brave = rand(0.3, 0.8), mistakes = 0.15 * (1.1 - level) + 0.02 }
         end
     end
     R.player, R.state = own, "grid"
@@ -106,9 +109,11 @@ function R.order()
         local c, d = e.car, done[e]
         local behind = lead.total - c.total
         out[i] = {
-            car = e, place = i, lap = math.min(c.lap, R.laps), best = c.best, last = c.last, done = d ~= nil, time = d and d.clock,
+            car = e, place = i, lap = math.min(c.lap, R.laps), best = c.best, last = c.last, done = d ~= nil,
+            time = d and d.clock,
             -- Sekunden: so lange braucht er bei seinem Tempo bis dorthin, wo der Erste ist
-            gap = if d and done[list[1]] then d.clock - done[list[1]].clock else behind / math.max(c.speed, 15), behind = behind,
+            gap = if d and done[list[1]] then d.clock - done[list[1]].clock else behind / math.max(c.speed, 15),
+            behind = behind,
         }
     end
     return out

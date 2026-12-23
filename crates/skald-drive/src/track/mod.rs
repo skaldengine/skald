@@ -105,6 +105,23 @@ gap = 6
         }
     }
     #[test]
+    fn the_land_beside_the_road_has_no_steps() {
+        let (r, _) = ring();
+        for k in 0..300 {
+            for side in [-1.0, 1.0] {
+                let s = k as f32 * r.len / 300.0;
+                let (c, mut old) = (r.at(s), None::<f32>);
+                for i in 0..200 {
+                    let q = Vec2::new(c.p.x, c.p.z) + c.right() * side * (c.half + i as f32 * 0.25);
+                    let y = r.carve(q.x, q.y, 0.0);
+                    let step = old.map_or(0.0, |o| (y - o).abs());
+                    assert!(step < 0.4, "{step} m at {s}, {} m beside the road", i as f32 * 0.25 * side);
+                    old = Some(y);
+                }
+            }
+        }
+    }
+    #[test]
     fn wheels_roll_smoothly() {
         // Höhe entlang der Fahrspur bei 80 m/s: zweite Ableitung ohne Sprünge
         let (r, _) = ring();

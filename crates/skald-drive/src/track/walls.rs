@@ -87,7 +87,7 @@ impl Wall {
 /// Querschnitt entlang der Wand ziehen. Punkte: (vor der Wand, Höhe)
 fn pull(p: &mut Piece, w: &Wall, shape: &[(f32, f32)]) {
     let mut run = 0.0;
-    for (k, pair) in w.line.windows(2).enumerate() {
+    for pair in w.line.windows(2) {
         let (a, b) = (pair[0], pair[1]);
         let l = a.0.distance(b.0);
         for s in shape.windows(2) {
@@ -105,7 +105,6 @@ fn pull(p: &mut Piece, w: &Wall, shape: &[(f32, f32)]) {
             let i: [u32; 4] = std::array::from_fn(|k| p.corner(v[k], n, Vec2::new(uv[k].0, uv[k].1), 0.0));
             if turn { p.quad(i[3], i[2], i[1], i[0]) } else { p.quad(i[0], i[1], i[2], i[3]) }
         }
-        let _ = k;
         run += l;
     }
 }
@@ -147,23 +146,12 @@ pub fn mesh(w: &Wall, out: &mut Vec<Piece>) {
             pull(&mut p, w, &shape);
             w.line.iter().step_by(2).for_each(|at| post(&mut p, *at, Vec2::new(0.03, 0.05), h - 0.02, 0.07));
         }
-        WallKind::Concrete => {
-            pull(
-                &mut p,
-                w,
-                &[
-                    (0.12, -0.3),
-                    (0.12, 0.08),
-                    (0.0, 0.3),
-                    (-0.05, h),
-                    (-0.2, h),
-                    (-0.25, 0.3),
-                    (-0.37, 0.08),
-                    (-0.37, -0.3),
-                ],
-            );
+        WallKind::Concrete => concrete(&mut p, w),
+        WallKind::Tyres => {
+            let mut painted = Piece::new("tyres_b");
+            tyres(&mut p, &mut painted, w);
+            merge(painted, out);
         }
-        WallKind::Tyres => tyres(&mut p, w),
         WallKind::Fence => {
             w.line.iter().step_by(2).for_each(|at| post(&mut p, *at, Vec2::new(0.035, 0.035), h, 0.0));
             for k in 0..(h / 0.5) as usize {
@@ -172,28 +160,73 @@ pub fn mesh(w: &Wall, out: &mut Vec<Piece>) {
             }
         }
     }
-    match out.iter_mut().find(|o| o.slot == slot) {
+    merge(p, out);
+}
+fn merge(p: Piece, out: &mut Vec<Piece>) {
+    match out.iter_mut().find(|o| o.slot == p.slot) {
         Some(o) => {
             let base = o.pos.len() as u32;
-            (o.pos.extend(p.pos), o.normal.extend(p.normal), o.uv.extend(p.uv), o.mix.extend(p.mix));
+            o.pos.extend(p.pos);
+            o.normal.extend(p.normal);
+            o.uv.extend(p.uv);
+            o.mix.extend(p.mix);
             o.index.extend(p.index.iter().map(|i| i + base));
         }
         None => out.push(p),
     }
 }
-/// Stapel aus Reifen, dicht an dicht
-fn tyres(p: &mut Piece, w: &Wall) {
+/// Fertigteile von vier Metern mit gebrochenen Kanten und einer Fuge dazwischen; keins steht genau wie das nächste
+fn concrete(p: &mut Piece, w: &Wall) {
+    let h = w.height;
+    let side = [(0.12, -0.3), (0.12, 0.08), (0.0, 0.3), (-0.045, h - 0.03), (-0.07, h)];
+    let mut shape = side.to_vec();
+    shape.extend(side.iter().rev().map(|q| (-0.25 - q.0, q.1)));
+    let last = w.line.len() - 1;
+    for k in 0..last.div_ceil(2) {
+        let part = &w.line[k * 2..=(k * 2 + 2).min(last)];
+        let wild = |n: usize| (((k * 7 + n * 13) * 40503) >> 5) as u8 as f32 / 255.0 - 0.5;
+        let mut line = part.to_vec();
+        let end = line.len() - 1;
+        let to = (line[end].0 - line[0].0).normalize_or(Vec3::Z);
+        line[0].0 += to * 0.012;
+        line[end].0 -= to * 0.012;
+        for (i, q) in line.iter_mut().enumerate() {
+            q.0 += q.1 * (wild(0) + wild(1) * i as f32 * 0.5) * 0.025 + Vec3::Y * wild(2) * 0.02;
+        }
+        let one = Wall { kind: w.kind, height: h, line };
+        pull(p, &one, &shape);
+        for (at, n) in [(one.line[0], -to), (one.line[end], to)] {
+            let mid = p.corner(at.0 - at.1 * 0.125 + Vec3::Y * h * 0.5, n, Vec2::new(0.0, h * 0.5), 0.0);
+            let rim: Vec<u32> = shape
+                .iter()
+                .map(|q| p.corner(at.0 + at.1 * q.0 + Vec3::Y * q.1, n, Vec2::new(q.0, q.1), 0.0))
+                .collect();
+            let flip = at.1.cross(Vec3::Y).dot(n) < 0.0;
+            for e in rim.windows(2) {
+                p.index.extend(if flip { [mid, e[1], e[0]] } else { [mid, e[0], e[1]] });
+            }
+        }
+    }
+}
+/// Stapel aus Reifen, dicht an dicht. Je vier Stapel sind abwechselnd schwarz und gestrichen (`tyres_b`)
+fn tyres(black: &mut Piece, painted: &mut Piece, w: &Wall) {
     const R: f32 = 0.31;
     let mut run = 0.0;
     let mut next = R;
+    let mut count = 0usize;
     for pair in w.line.windows(2) {
         let (a, b) = (pair[0], pair[1]);
         let l = a.0.distance(b.0);
         while next <= run + l {
             let mid = a.0.lerp(b.0, (next - run) / l) - a.1 * R;
+            let p = if (count / 4).is_multiple_of(2) { &mut *black } else { &mut *painted };
             for k in 0..(w.height / 0.21) as usize {
-                ring(p, mid + Vec3::Y * (0.105 + k as f32 * 0.21), R, 0.1);
+                // Von Hand gestapelt
+                let a = (count * 5 + k * 3) as f32 * 2.4;
+                let off = Vec3::new(a.cos(), 0.0, a.sin()) * 0.012;
+                ring(p, mid + off + Vec3::Y * (0.105 + k as f32 * 0.21), R, 0.1);
             }
+            count += 1;
             next += R * 2.02;
         }
         run += l;

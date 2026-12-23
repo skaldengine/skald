@@ -3,6 +3,11 @@
 height = "fahrzeug.hgt"
 track = "fahrzeug_ring"
 assist = "sport"
+preload = [
+    "fahrzeug_number_22", "fahrzeug_number_31", "fahrzeug_number_46", "fahrzeug_number_58", "fahrzeug_number_93",
+    "fahrzeug_paint_red", "fahrzeug_paint_green", "fahrzeug_paint_orange", "fahrzeug_paint_silver", "fahrzeug_paint_black",
+    "fahrzeug_second_black",
+]
 
 [env]
 fog = 0.00012

@@ -249,7 +249,7 @@ impl Car {
         if turning {
             q *= Quat::from_rotation_x(-w.turn);
         }
-        if i % 2 == 0 {
+        if i.is_multiple_of(2) {
             q *= Quat::from_rotation_y(std::f32::consts::PI);
         }
         (at, q)
@@ -257,7 +257,7 @@ impl Car {
     /// Drehung der Radachse gegen das Auto: Lenkung um die geneigte Lenkachse, Sturz
     fn aim(&self, i: usize) -> Quat {
         let (a, w) = (self.desc.axle(i), &self.s.wheels[i]);
-        let side = if i % 2 == 0 { -1.0 } else { 1.0 };
+        let side = if i.is_multiple_of(2) { -1.0 } else { 1.0 };
         // Beim Eintauchen kippt das Rad nach innen
         let lean = (a.camber.to_radians() - a.gain * w.travel / (a.track * 0.5)) * side;
         let king = if i < 2 { self.desc.steering.caster.to_radians() } else { 0.0 };

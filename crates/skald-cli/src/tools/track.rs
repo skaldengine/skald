@@ -1,4 +1,6 @@
 //! `skald track`: eine Rennstrecke als Karte zeigen, auf Fehler prüfen und das Gelände an sie anpassen.
+mod beside;
+
 use super::motions::Canvas;
 use anyhow::Result;
 use glam::Vec3;
@@ -41,12 +43,15 @@ pub enum Cmd {
         #[arg(long, default_value_t = 1.0)]
         step: f32,
     },
+    /// Rows for a [[place]] beside the road: boards, banners, lamps, trees in a line
+    Beside(beside::Args),
 }
 pub fn run(root: &Path, game: &str, c: &Cmd) -> Result<Value> {
     let a = Assets::open(root, game)?;
     match c {
         Cmd::Show { name, car, out } => show(root, &a, name, car, out.as_deref()),
         Cmd::Check { name } => check(&a, name),
+        Cmd::Beside(o) => beside::run(&a, o),
         Cmd::Heights { name, from, to, size, step } => {
             let t = a.track(name)?;
             let old = from.as_deref().map(|f| a.height_map(f)).transpose()?;

@@ -11,11 +11,14 @@ local way, tick = {}, 0
 local function note(e, c)
     local w = way[e] or {}
     way[e] = w
-    table.insert(w, string.format("%.1f: along %.0f across %.1f y %.1f up %.2f %.0f km/h steer %.2f gas %.2f brake %.2f", time.now, c.along or 0, c.across or 0, c.pos.y, c.up.y, c.kmh, c.steer, c.throttle, c.brake))
+    local f = "%.1f: along %.0f across %.1f y %.1f up %.2f %.0f km/h steer %.2f gas %.2f brake %.2f"
+    local along, across = c.along or 0, c.across or 0
+    table.insert(w, string.format(f, time.now, along, across, c.pos.y, c.up.y, c.kmh, c.steer, c.throttle, c.brake))
     if #w > 20 then table.remove(w, 1) end
 end
 on("crash", function(e)
-    if way[e.who] then table.insert(way[e.who], string.format("%.1f: crash with %s, %.1f", time.now, if e.with then e.with.name else "?", e.speed)) end
+    local with = if e.with then e.with.name else "?"
+    if way[e.who] then table.insert(way[e.who], string.format("%.1f: crash with %s, %.1f", time.now, with, e.speed)) end
 end)
 on("lap", function(e)
     if e.lap > 0 then

@@ -1,7 +1,7 @@
 """Räder, Scheiben und Sättel. Achse ist x, außen +x, Mitte des Rades im Ursprung."""
 
 import numpy as np
-from form import A, through
+from spline import A, through
 from koerper import box, join, loft, revolve, rounded, tube, turn
 
 RIM = 0.257  # Halbmesser der Felge an der Schulter, 20 Zoll
@@ -25,9 +25,20 @@ def tyre(r, w):
     dark = []
     for k in range(48):
         for s in (-1, 1):
-            notch = loft([np.c_[np.full(4, 0.0), *(rounded(0.0034, 0.010, 0.001, 0).T)] * [1, 1, 1] + [x * s * h, 0, 0] for x in (0.62, 0.90)])
+            notch = loft(
+                [
+                    np.c_[np.full(4, 0.0), *(rounded(0.0034, 0.010, 0.001, 0).T)] * [1, 1, 1] + [x * s * h, 0, 0]
+                    for x in (0.62, 0.90)
+                ]
+            )
             pos = notch.pos
-            pos[:, 1] = r - 0.0036 * (pos[:, 0] / h) ** 2 - 0.0092 + (pos[:, 1] + 0.0017) * 0 + (pos[:, 2] * 0 + 0.0094) * (pos[:, 1] > 0)
+            pos[:, 1] = (
+                r
+                - 0.0036 * (pos[:, 0] / h) ** 2
+                - 0.0092
+                + (pos[:, 1] + 0.0017) * 0
+                + (pos[:, 2] * 0 + 0.0094) * (pos[:, 1] > 0)
+            )
             pos[:, 2] += (np.abs(pos[:, 0]) / h - 0.76) * 0.05 * s
             dark.append(notch.moved(rot=turn("x", k * 7.5 + (3.75 if s > 0 else 0))))
     # Schrift auf der Flanke: erhabene Balken als Andeutung zweier Schriftzüge
@@ -40,7 +51,9 @@ def tyre(r, w):
             for q in range(rng.integers(2, 4)):
                 bar = box((0.0012, 0.017, 0.0032), 0.0004, 1).moved((h * 0.992, (r + RIM) / 2 + 0.006, 0))
                 text.append(bar.moved(rot=turn("x", a + q * 1.0)))
-            hat = box((0.0012, 0.0032, 0.011), 0.0004, 1).moved((h * 0.992, (r + RIM) / 2 + 0.006 + rng.choice([-0.007, 0.0, 0.007]), 0.004))
+            hat = box((0.0012, 0.0032, 0.011), 0.0004, 1).moved(
+                (h * 0.992, (r + RIM) / 2 + 0.006 + rng.choice([-0.007, 0.0, 0.007]), 0.004)
+            )
             text.append(hat.moved(rot=turn("x", a)))
             a += w0 + 1.6
     return m[0], join(dark), join(text)
@@ -51,9 +64,17 @@ def rim(w, deep):
     h = w / 2 - 0.012
     barrel = [(h, RIM - 0.002), (h + 0.006, RIM + 0.004), (h + 0.007, RIM - 0.006), (h - 0.002, RIM - 0.016)]
     barrel += [(h - 0.030, RIM - 0.024), (h - 0.055, RIM - 0.034), (-h + 0.04, RIM - 0.032), (-h, RIM - 0.012)]
-    barrel += [(-h - 0.006, RIM + 0.004), (-h, RIM + 0.002), (-h + 0.03, RIM - 0.018), (h - 0.05, RIM - 0.020), (h - 0.02, RIM - 0.008)]
+    barrel += [
+        (-h - 0.006, RIM + 0.004),
+        (-h, RIM + 0.002),
+        (-h + 0.03, RIM - 0.018),
+        (h - 0.05, RIM - 0.020),
+        (h - 0.02, RIM - 0.008),
+    ]
     parts = [revolve(barrel, 120, closed=True)]
-    face = through([0.0, 0.06, 0.12, 0.20, RIM - 0.02], [h - deep, h - deep, h - deep * 0.80, h - deep * 0.30, h - 0.010])
+    face = through(
+        [0.0, 0.06, 0.12, 0.20, RIM - 0.02], [h - deep, h - deep, h - deep * 0.80, h - deep * 0.30, h - 0.010]
+    )
     for k in range(10):
         for s in (-1, 1):
             rings = []
@@ -63,17 +84,46 @@ def rim(w, deep):
                 a = s * np.radians(2.0 + 5.2 * t**1.1) * (1.0 if t > 0 else 1.0)
                 wide, thick = 0.0125 - 0.0035 * np.sin(np.pi * t), 0.028 - 0.010 * t
                 x = float(face(q))
-                p = A([(x - thick, -wide * 0.7), (x - 0.006, -wide), (x - 0.0012, -wide * 0.72), (x, -wide * 0.35), (x, wide * 0.35), (x - 0.0012, wide * 0.72), (x - 0.006, wide), (x - thick, wide * 0.7)])
+                p = A(
+                    [
+                        (x - thick, -wide * 0.7),
+                        (x - 0.006, -wide),
+                        (x - 0.0012, -wide * 0.72),
+                        (x, -wide * 0.35),
+                        (x, wide * 0.35),
+                        (x - 0.0012, wide * 0.72),
+                        (x - 0.006, wide),
+                        (x - thick, wide * 0.7),
+                    ]
+                )
                 c, d = np.cos(a), np.sin(a)
                 rings.append(np.c_[p[:, 0], q * c - p[:, 1] * d, q * d + p[:, 1] * c])
             parts.append(loft(rings, 30).moved(rot=turn("x", 36 * k)))
     x = h - deep
-    hub = [(x - 0.10, 0.074), (x - 0.03, 0.074), (x - 0.008, 0.066), (x - 0.003, 0.058), (x - 0.003, 0.036), (x - 0.02, 0.034), (x - 0.02, 0.0)]
+    hub = [
+        (x - 0.10, 0.074),
+        (x - 0.03, 0.074),
+        (x - 0.008, 0.066),
+        (x - 0.003, 0.058),
+        (x - 0.003, 0.036),
+        (x - 0.02, 0.034),
+        (x - 0.02, 0.0),
+    ]
     parts.append(revolve(hub, 60))
     # Zentralverschluss mit sechs Flanken
-    ring = lambda r, x: np.c_[np.full(24, x), r * np.cos(np.linspace(0, 2 * np.pi, 24, False)), r * np.sin(np.linspace(0, 2 * np.pi, 24, False))]
+    ring = lambda r, x: np.c_[
+        np.full(24, x),
+        r * np.cos(np.linspace(0, 2 * np.pi, 24, False)),
+        r * np.sin(np.linspace(0, 2 * np.pi, 24, False)),
+    ]
     wave = 1 + 0.06 * np.sign(np.sin(np.linspace(0, 2 * np.pi, 24, False) * 6 + 0.1))[:, None]
-    nut = [ring(0.034, x - 0.02), ring(0.034, x + 0.004) * [1, 1, 1], ring(0.030, x + 0.010), ring(0.021, x + 0.010), ring(0.019, x - 0.004)]
+    nut = [
+        ring(0.034, x - 0.02),
+        ring(0.034, x + 0.004) * [1, 1, 1],
+        ring(0.030, x + 0.010),
+        ring(0.021, x + 0.010),
+        ring(0.019, x - 0.004),
+    ]
     nut[1][:, 1:] *= wave
     nut[2][:, 1:] *= wave
     return join(parts), loft(nut, 30)
@@ -82,7 +132,14 @@ def rim(w, deep):
 def disc(x):
     """Gelochte Scheibe mit Topf, dreht sich mit dem Rad"""
     r = 0.195
-    ring = [(x + 0.017, 0.118), (x + 0.017, r - 0.002), (x + 0.015, r), (x - 0.015, r), (x - 0.017, r - 0.002), (x - 0.017, 0.118)]
+    ring = [
+        (x + 0.017, 0.118),
+        (x + 0.017, r - 0.002),
+        (x + 0.015, r),
+        (x - 0.015, r),
+        (x - 0.017, r - 0.002),
+        (x - 0.017, 0.118),
+    ]
     pot = [(x + 0.012, 0.128), (x + 0.013, 0.112), (x + 0.028, 0.104), (x + 0.030, 0.0)]
     holes = []
     for k in range(60):
@@ -125,4 +182,13 @@ def wheel(r, w, deep):
     metal, nut = rim(w, deep)
     x = w / 2 - 0.012 - deep - 0.062
     ring, pot, holes = disc(x)
-    return [("tyre", rubber), ("under", notch), ("tyre_text", text), ("rim", metal), ("nut", nut), ("disc", ring), ("trim", pot), ("under", holes)], x
+    return [
+        ("tyre", rubber),
+        ("under", notch),
+        ("tyre_text", text),
+        ("rim", metal),
+        ("nut", nut),
+        ("disc", ring),
+        ("trim", pot),
+        ("under", holes),
+    ], x

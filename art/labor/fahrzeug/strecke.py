@@ -6,12 +6,13 @@
 import os, struct, sys
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import map_coordinates
 from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path[:0] = [HERE, os.path.join(ROOT, "art")]
+from berge import berge
 from skraw import Part, write
 from terrain import fbm, ss
 
@@ -190,6 +191,32 @@ to = 2440
 side = "left"
 gap = 17
 kind = "fence"
+[[patch]]
+from = 2380
+to = 2570
+side = "right"
+gap = 3.4
+width = 11
+surface = "gravel"
+[[wall]]
+from = 2370
+to = 2580
+side = "right"
+gap = 15.5
+kind = "rail"
+[[patch]]
+from = 2700
+to = 2990
+side = "left"
+gap = 3.4
+width = 14
+surface = "gravel"
+[[wall]]
+from = 2690
+to = 2990
+side = "left"
+gap = 18.5
+kind = "tyres"
 """
 
 
@@ -216,10 +243,11 @@ def tile(at, x0, z0, size, step, mat="fahrzeug_wiese"):
     X, Z = np.meshgrid(x0 + a, z0 + a, indexing="ij")
     Y = at(X, Z)
     e = step
-    N = np.stack([(at(X - e, Z) - at(X + e, Z)) / (2 * e), np.ones_like(X), (at(X, Z - e) - at(X, Z + e)) / (2 * e)], -1).reshape(-1, 3)
-    d, _ = far(X + SHIFT[0], Z + SHIFT[1])
-    # Zweite Schicht: getretene Erde nahe der Straße und in Flecken
-    earth = 0.55 * ss(16, 7, d) + 0.6 * ss(0.30, 0.62, fbm(X * 0.02 + 3, Z * 0.02, 5))
+    N = np.stack(
+        [(at(X - e, Z) - at(X + e, Z)) / (2 * e), np.ones_like(X), (at(X, Z - e) - at(X, Z + e)) / (2 * e)], -1
+    ).reshape(-1, 3)
+    # Zweite Schicht: Erde in Flecken
+    earth = 0.6 * ss(0.30, 0.62, fbm(X * 0.02 + 3, Z * 0.02, 5))
     col = np.stack([np.ones_like(X), np.clip(earth, 0, 1), 0 * X, 0 * X], -1).reshape(-1, 4)
     p = np.stack([X, Y, Z], -1).reshape(-1, 3)
     i = np.arange(n * n).reshape(n, n)
@@ -227,13 +255,27 @@ def tile(at, x0, z0, size, step, mat="fahrzeug_wiese"):
     ring = np.concatenate([i[:-1, 0], i[-1, :-1], i[:0:-1, -1], i[0, :0:-1]])
     k = np.arange(len(ring))
     k2, o = (k + 1) % len(ring), n * n
-    t = [q[:, [0, 1, 2]], q[:, [0, 2, 3]], np.stack([ring[k], ring[k2], o + k2], 1), np.stack([ring[k], o + k2, o + k], 1)]
-    return Part(mat, np.vstack([p, p[ring] - [0, 1.0, 0]]), np.vstack([N, N[ring]]), np.concatenate(t), None, np.vstack([col, col[ring]]))
+    t = [
+        q[:, [0, 1, 2]],
+        q[:, [0, 2, 3]],
+        np.stack([ring[k], ring[k2], o + k2], 1),
+        np.stack([ring[k], o + k2, o + k], 1),
+    ]
+    return Part(
+        mat,
+        np.vstack([p, p[ring] - [0, 1.0, 0]]),
+        np.vstack([N, N[ring]]),
+        np.concatenate(t),
+        None,
+        np.vstack([col, col[ring]]),
+    )
 
 
 def netze():
     h, corner, step = load(os.path.join(GAME, "fahrzeug.hgt"))
-    at = lambda x, z: map_coordinates(h, [(np.ravel(x) - corner) / step, (np.ravel(z) - corner) / step], order=1, mode="nearest").reshape(np.shape(x))
+    at = lambda x, z: map_coordinates(
+        h, [(np.ravel(x) - corner) / step, (np.ravel(z) - corner) / step], order=1, mode="nearest"
+    ).reshape(np.shape(x))
     near, wide = [], []
     S = 48.0
     for i in range(int(-HALF / S), int(HALF / S)):
@@ -243,50 +285,14 @@ def netze():
             (near if d < 90 else wide).append(tile(at, x, z, S, 1.5 if d < 62 else 3.0 if d < 150 else 8.0))
     write(os.path.join(GAME, "models", "fahrzeug_wiese.skraw"), near)
     write(os.path.join(GAME, "models", "fahrzeug_hang.skraw"), wide)
-    berge(at)
 
+    def land(x, z):
+        """Dasselbe Hügelland über den Rand der Karte hinaus. Die Höhe der Straße zählt dort immer weniger"""
+        x, z = x + SHIFT[0], z + SHIFT[1]
+        edge = np.maximum(np.abs(x - SHIFT[0]), np.abs(z - SHIFT[1]))
+        return ground(x, z) + (9 - far(x, z)[1]) * ss(HALF - 36, HALF + 700, edge)
 
-def berge(at):
-    """Ringe bis 9 km. Die Gipfel stammen aus dem Abtrag des Wetterlabors, weiter und höher gezogen"""
-    sys.path.insert(0, os.path.join(HERE, "..", "himmel"))
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location("himmel_form", os.path.join(HERE, "..", "himmel", "form.py"))
-    f = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(f)
-    n, m = 420, 1800
-    inner = HALF - 36
-    R = inner * (9000 / inner) ** np.linspace(0, 1, n)
-    T = np.linspace(0, 2 * np.pi, m, endpoint=False)
-    RR, TT = np.meshgrid(R, T, indexing="ij")
-    q = 1 / np.maximum(np.abs(np.cos(TT)), np.abs(np.sin(TT)))
-    RR = RR * (1 + (q - 1) * ss(1900, 880, RR))
-    X, Z = RR * np.cos(TT), RR * np.sin(TT)
-    k = 0.55
-
-    def high(x, z):
-        r = np.hypot(x, z)
-        edge = np.clip(np.maximum(np.abs(x), np.abs(z)), 1, None)
-        c = np.minimum(1, (HALF - 38) / edge)
-        rim = at(x * c, z * c)
-        peak = f.grob(x * k, z * k) * 1.35 + 40 * fbm(x * 0.004, z * 0.004, 5) + 6 * fbm(x * 0.03, z * 0.03, 4)
-        return rim + (np.maximum(peak, 0) - 0.4 * rim) * ss(HALF, 3000, r)
-
-    Y = high(X, Z)
-    Y[np.maximum(np.abs(X), np.abs(Z)) < HALF - 37] -= 0.8
-    e = np.maximum(RR * 0.003, 2.0)
-    nx, nz = (high(X - e, Z) - high(X + e, Z)) / (2 * e), (high(X, Z - e) - high(X, Z + e)) / (2 * e)
-    i = np.arange(n * m).reshape(n, m)
-    a, b, c, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]
-    t = np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)])
-    pos = np.stack([X, Y, Z], -1).reshape(-1, 3)
-    if np.cross(pos[t[0, 1]] - pos[t[0, 0]], pos[t[0, 2]] - pos[t[0, 0]])[1] < 0:
-        t = t[:, ::-1]
-    steep = np.hypot(nx, nz)
-    grass = ss(0.95, 0.5, steep + 0.35 * fbm(X * 0.007, Z * 0.007, 5)) * ss(1000, 520, Y + 140 * fbm(X * 0.0025, Z * 0.0025, 4))
-    ao = np.clip(0.82 + (Y - gaussian_filter(Y, 5, mode="nearest")) / RR * 14, 0.45, 1)
-    col = np.stack([ao, 0 * ao, 0.5 + 0 * ao, grass], -1).reshape(-1, 4)
-    write(os.path.join(GAME, "models", "fahrzeug_berge.skraw"), [Part("fahrzeug_berg", pos, np.stack([nx, 0 * nx + 1, nz], -1).reshape(-1, 3), t, None, col)])
+    berge(land, HALF)
 
 
 if __name__ == "__main__":

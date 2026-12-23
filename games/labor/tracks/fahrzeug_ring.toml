@@ -121,3 +121,29 @@ to = 2440
 side = "left"
 gap = 17
 kind = "fence"
+[[patch]]
+from = 2380
+to = 2570
+side = "right"
+gap = 3.4
+width = 11
+surface = "gravel"
+[[wall]]
+from = 2370
+to = 2580
+side = "right"
+gap = 15.5
+kind = "rail"
+[[patch]]
+from = 2700
+to = 2990
+side = "left"
+gap = 3.4
+width = 14
+surface = "gravel"
+[[wall]]
+from = 2690
+to = 2990
+side = "left"
+gap = 18.5
+kind = "tyres"

@@ -163,7 +163,7 @@ impl CarDesc {
     /// Mitte des Rads im Stand, vom Ursprung aus. 0 vorn links, 1 vorn rechts, 2 hinten links, 3 hinten rechts
     pub fn hub(&self, wheel: usize) -> Vec3 {
         let a = self.axle(wheel);
-        let side = if wheel % 2 == 0 { -0.5 } else { 0.5 };
+        let side = if wheel.is_multiple_of(2) { -0.5 } else { 0.5 };
         let end = if wheel < 2 { -0.5 } else { 0.5 };
         Vec3::new(side * a.track, a.radius, end * self.wheelbase)
     }

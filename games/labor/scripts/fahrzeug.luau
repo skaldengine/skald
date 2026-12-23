@@ -4,11 +4,23 @@ local race = require("skald/race")
 local player = world:find("player")
 local car = player.car
 local PAINTS = {
-    { fahrzeug_paint = "fahrzeug_paint_red" },
-    { fahrzeug_paint = "fahrzeug_paint_green", fahrzeug_caliper = "fahrzeug_lamp_red" },
-    { fahrzeug_paint = "fahrzeug_paint_orange", fahrzeug_second = "fahrzeug_second_black" },
-    { fahrzeug_paint = "fahrzeug_paint_silver", fahrzeug_second = "fahrzeug_second_black" },
-    { fahrzeug_paint = "fahrzeug_paint_black" },
+    { fahrzeug_paint = "fahrzeug_paint_red", fahrzeug_number = "fahrzeug_number_22" },
+    {
+        fahrzeug_paint = "fahrzeug_paint_green",
+        fahrzeug_caliper = "fahrzeug_lamp_red",
+        fahrzeug_number = "fahrzeug_number_31",
+    },
+    {
+        fahrzeug_paint = "fahrzeug_paint_orange",
+        fahrzeug_second = "fahrzeug_second_black",
+        fahrzeug_number = "fahrzeug_number_46",
+    },
+    {
+        fahrzeug_paint = "fahrzeug_paint_silver",
+        fahrzeug_second = "fahrzeug_second_black",
+        fahrzeug_number = "fahrzeug_number_58",
+    },
+    { fahrzeug_paint = "fahrzeug_paint_black", fahrzeug_number = "fahrzeug_number_93" },
 }
 store.lab = { hands = false, passed = 0 }
 
@@ -17,7 +29,9 @@ local function touched()
 end
 
 function begin(o)
-    race.start(table.clone(o or { cars = { player }, rivals = 5, makes = { "kestrel" }, paints = PAINTS, laps = 2, level = 0.85, watch = true, last = false }))
+    local usual = { cars = { player }, rivals = 5, makes = { "kestrel" }, paints = PAINTS, laps = 2, level = 0.85 }
+    usual.watch, usual.last = true, false
+    race.start(table.clone(o or usual))
     drive.cut()
 end
 begin()

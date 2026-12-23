@@ -16,7 +16,10 @@ want = args or ["raeder", "auto"]
 
 
 def write(name, parts):
-    skraw.write(os.path.join(to, f"fahrzeug_{name}.skraw"), [skraw.Part("fahrzeug_" + m, q.pos, q.nrm, q.tri, q.uv) for m, q in parts])
+    skraw.write(
+        os.path.join(to, f"fahrzeug_{name}.skraw"),
+        [skraw.Part("fahrzeug_" + m, q.pos, q.nrm, q.tri, q.uv) for m, q in parts],
+    )
 
 
 if "raeder" in want:
@@ -36,7 +39,11 @@ if "auto" in want:
     for (sheet, m), q in bleche.build().items():
         # Der Bug kann abgehen, die Rückleuchten hellen beim Bremsen auf
         name = "bug" if sheet == "nose" else "rueck" if m == "tail" else "auto"
-        out[name] = [(m, q.both())] + out.get(name, [])
+        whole = q.both()
+        if m == "number":
+            # Auf der anderen Seite liest man in die andere Richtung
+            whole.uv[len(q.uv) :, 0] = 1 - q.uv[:, 0]
+        out[name] = [(m, whole)] + out.get(name, [])
     front = [p for p in out["auto"] if p[0] == "lamp"]
     out["auto"] = [p for p in out["auto"] if p[0] != "lamp"]
     out["licht"] = front

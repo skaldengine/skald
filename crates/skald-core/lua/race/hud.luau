@@ -51,14 +51,17 @@ function H.draw(race, o)
     local c, list = e.car, race.order()
     local place = race.place(e)
     say(64, 128, tostring(place), { size = 96, color = WHITE, weight = 0.08 })
-    say(64 + (ui:size(tostring(place), { font = "race", size = 96 })) + 12, 128, "/ " .. #list, { size = 34, color = DIM })
+    local wide = ui:size(tostring(place), { font = "race", size = 96 })
+    say(64 + wide + 12, 128, "/ " .. #list, { size = 34, color = DIM })
     say(64, 172, string.format("Lap %d / %d", clamp(c.lap, 1, race.laps), race.laps), { size = 26, color = WHITE })
     say(64, 206, H.time(if c.lap > 0 then c.lap_time else 0), { size = 26, color = WHITE })
     say(64, 236, "Best " .. H.time(c.best), { size = 19, color = DIM })
     -- Abstand am letzten Sektor
     if split and split.who == e and split.gap and time.now - split.at < 3 then
         local good = split.gap < 0
-        say(ui.width / 2, 170, string.format("%+.3f", split.gap), { size = 40, align = 0.5, color = if good then GREEN else RED, weight = 0.06 })
+        local tint = if good then GREEN else RED
+        local text = string.format("%+.3f", split.gap)
+        say(ui.width / 2, 170, text, { size = 40, align = 0.5, color = tint, weight = 0.06 })
     end
     if o.list ~= false then
         for i, p in list do
@@ -68,7 +71,11 @@ function H.draw(race, o)
             if own then ui:rect(56, y - 22, 262, 29, { 1, 1, 1, 0.14 }, 5) end
             say(66, y, tostring(i), { size = 19, color = if own then GOLD else DIM })
             say(98, y, (p.car.name:gsub("<", "<<")), { size = 19, color = WHITE })
-            local gap = if i == 1 then "" elseif p.behind > world:track().length then string.format("+%d L", p.behind // world:track().length) else string.format("+%.1f", p.gap)
+            local laps = p.behind // world:track().length
+            local gap = if i == 1
+                then ""
+                elseif laps > 0 then string.format("+%d L", laps)
+                else string.format("+%.1f", p.gap)
             say(308, y, gap, { size = 19, align = 1, color = DIM })
         end
     end
@@ -81,7 +88,8 @@ function H.draw(race, o)
             ui:ring(x, 250, 26, 26, 1, if i <= race.lights then RED else { 0.25, 0.05, 0.04, 0.9 })
         end
     elseif race.state == "racing" and race.clock < 1.2 then
-        say(ui.width / 2, 268, "GO", { size = 84, align = 0.5, color = { 0.45, 1, 0.55, 1 - race.clock / 1.2 }, weight = 0.1 })
+        local tint = { 0.45, 1, 0.55, 1 - race.clock / 1.2 }
+        say(ui.width / 2, 268, "GO", { size = 84, align = 0.5, color = tint, weight = 0.1 })
     end
 end
 return H

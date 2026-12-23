@@ -192,7 +192,7 @@ Compares fixed views with stored pictures. See [Comparing pictures](testing.md#c
 
 ### `skald track`
 
-`skald track show NAME [--car gt] [--out map.png]` lists length, corners and the lap time a car can reach, and draws a map coloured by speed. `skald track check NAME` finds kinks, corners tighter than the road is wide, steep places and ground that looks through. `skald track heights NAME [--from old.hgt] --to new.hgt` writes the height map again with the terrain laid against the road. See [Racing](racing.md).
+`skald track show NAME [--car gt] [--out map.png]` lists length, corners and the lap time a car can reach, and draws a map coloured by speed. `skald track check NAME` finds kinks, corners tighter than the road is wide, steep places and ground that looks through. `skald track heights NAME [--from old.hgt] --to new.hgt` writes the height map again with the terrain laid against the road. `skald track beside NAME --from 300 --to 420 --every 6 --side right --gap 9` answers with `rows` for a [`[[place]]`](scene-format.md#place-many-things-one-line-each) beside the road: boards, banners, lamps. `--face` turns them to the `road`, to the `drivers` or `along`, `--raise` lifts them. See [Racing](racing.md).
 
 ### `skald scene`
 

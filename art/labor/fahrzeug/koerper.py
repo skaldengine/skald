@@ -1,7 +1,8 @@
 """Einfache Körper: Drehteile, gezogene Profile, Rohre, Quader mit runden Kanten."""
 
 import numpy as np
-from form import A, Mesh
+from form import Mesh
+from spline import A
 
 
 def smooth_rows(pts, closed=False, crease=38):
@@ -31,7 +32,6 @@ def smooth_rows(pts, closed=False, crease=38):
 def revolve(profile, n=96, arc=(0, 2 * np.pi), closed=False, uv=1.0):
     """profile: (x, r) von innen nach außen links herum. Achse x"""
     p, m, e = smooth_rows(profile, closed)
-    full = abs(arc[1] - arc[0] - 2 * np.pi) < 1e-6
     t = np.linspace(*arc, n + 1)
     c, s = np.cos(t), np.sin(t)
     k = len(p)
@@ -119,8 +119,12 @@ def box(size, r=0.01, n=3):
     x, y, z = size
     r = min(r, x / 2.01, y / 2.01, z / 2.01)
     t = np.linspace(0, np.pi / 2, n + 1)
-    rows = [(-z / 2 + r - r * np.cos(a), r - r * np.sin(a)) for a in t] + [(z / 2 - r + r * np.sin(a), r - r * np.cos(a)) for a in t]
-    return loft([np.c_[rounded(x - 2 * q, y - 2 * q, max(r - q, 0.0004), n), np.full(4 * (n + 1), at)] for at, q in rows], 50)
+    rows = [(-z / 2 + r - r * np.cos(a), r - r * np.sin(a)) for a in t] + [
+        (z / 2 - r + r * np.sin(a), r - r * np.cos(a)) for a in t
+    ]
+    return loft(
+        [np.c_[rounded(x - 2 * q, y - 2 * q, max(r - q, 0.0004), n), np.full(4 * (n + 1), at)] for at, q in rows], 50
+    )
 
 
 def tube(path, r, n=12, caps=True):
@@ -156,10 +160,20 @@ def bend(pts, n=24):
 def turn(axis, deg):
     a = np.radians(deg)
     c, s = np.cos(a), np.sin(a)
-    return A({"x": [[1, 0, 0], [0, c, -s], [0, s, c]], "y": [[c, 0, s], [0, 1, 0], [-s, 0, c]], "z": [[c, -s, 0], [s, c, 0], [0, 0, 1]]}[axis])
+    return A(
+        {
+            "x": [[1, 0, 0], [0, c, -s], [0, s, c]],
+            "y": [[c, 0, s], [0, 1, 0], [-s, 0, c]],
+            "z": [[c, -s, 0], [s, c, 0], [0, 0, 1]],
+        }[axis]
+    )
 
 
 def join(ms):
     ms = [m for m in ms if len(m.tri)]
     off = np.cumsum([0] + [len(m.pos) for m in ms])
-    return Mesh(*(np.concatenate([getattr(m, k) for m in ms]) for k in ("pos", "nrm")), np.concatenate([m.tri + o for m, o in zip(ms, off)]), np.concatenate([m.uv for m in ms]))
+    return Mesh(
+        *(np.concatenate([getattr(m, k) for m in ms]) for k in ("pos", "nrm")),
+        np.concatenate([m.tri + o for m, o in zip(ms, off)]),
+        np.concatenate([m.uv for m in ms])
+    )

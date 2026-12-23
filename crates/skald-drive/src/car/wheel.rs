@@ -38,7 +38,7 @@ impl Car {
         // Beim Lenken drückt der Nachlauf das innere Vorderrad nach unten und hebt das äußere
         let lift = |i: usize| {
             let turn = &self.desc.steering;
-            let side = if i % 2 == 0 { -1.0 } else { 1.0 };
+            let side = if i.is_multiple_of(2) { -1.0 } else { 1.0 };
             if i < 2 { side * turn.scrub * turn.caster.to_radians().sin() * self.s.steer.sin() } else { 0.0 }
         };
         let (a, x) = (self.desc.axle(i), self.s.wheels[i].travel + lift(i));
@@ -135,7 +135,7 @@ impl Car {
         let (coil, k) = self.coil(i);
         let (damp, c) = self.damper(i, w.rate);
         // Lenker leiten einen Teil von Längs- und Querkraft unmittelbar weiter: Nick- und Wankzentrum
-        let side = if i % 2 == 0 { -1.0 } else { 1.0 };
+        let side = if i.is_multiple_of(2) { -1.0 } else { 1.0 };
         let end = if i < 2 { -1.0 } else { 1.0 };
         let (fx, fy) = (-push.dot(b.z_axis), push.dot(b.x_axis));
         let link = end * fx * a.anti * d.centre / d.wheelbase - side * fy * a.roll_centre * 2.0 / a.track;

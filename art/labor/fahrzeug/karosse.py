@@ -2,7 +2,7 @@
 die Mulde der Tür als Verschiebung. Maße in Metern, Vorderachse bei z = -1.30, Hinterachse bei 1.30."""
 
 import numpy as np
-from form import A, Surface, through
+from spline import A, Surface, through
 
 FRONT, REAR = -1.30, 1.30
 WHEEL = {FRONT: (0.343, 0.376), REAR: (0.361, 0.396)}  # Halbmesser von Rad und Radlauf

@@ -39,8 +39,13 @@ pub(in crate::script) fn track(lua: &Lua) -> R<Option<Table>> {
     })?;
     let Some((name, title, len, closed, sectors, slots, corners)) = all else { return Ok(None) };
     let t = lua.create_table()?;
-    (t.set("title", if title.is_empty() { name.clone() } else { title })?, t.set("name", name)?, t.set("length", len)?);
-    (t.set("closed", closed)?, t.set("sectors", sectors)?, t.set("slots", slots)?, t.set("corners", corners)?);
+    t.set("title", if title.is_empty() { name.clone() } else { title })?;
+    t.set("name", name)?;
+    t.set("length", len)?;
+    t.set("closed", closed)?;
+    t.set("sectors", sectors)?;
+    t.set("slots", slots)?;
+    t.set("corners", corners)?;
     Ok(Some(t))
 }
 /// Stelle auf der Straße: Ort, Blickrichtung in Grad, halbe Breite
@@ -60,15 +65,23 @@ pub(in crate::script) fn describe(kind: &str, t: &Table, by: u32) -> R<()> {
         "crash" => {
             let n: Vec<f32> = name.split(' ').filter_map(|x| x.parse().ok()).collect();
             t.set("normal", V3(if n.len() == 3 { Vec3::new(n[0], n[1], n[2]) } else { Vec3::Y }))?;
-            (t.set("speed", value)?, t.set("with", t.get::<Value>("by")?)?);
+            t.set("speed", value)?;
+            t.set("with", t.get::<Value>("by")?)?;
         }
-        "part" => (t.set("speed", value)?, t.set("thing", t.get::<Value>("by")?)?).0,
+        "part" => {
+            t.set("speed", value)?;
+            t.set("thing", t.get::<Value>("by")?)?;
+        }
         "lap" => {
-            (t.set("time", value)?, t.set("best", name == "best")?, t.set("lap", by)?);
+            t.set("time", value)?;
+            t.set("best", name == "best")?;
+            t.set("lap", by)?;
             t.set("by", Value::Nil)?;
         }
         "sector" => {
-            (t.set("time", value)?, t.set("gap", name.parse::<f32>().ok())?, t.set("sector", by)?);
+            t.set("time", value)?;
+            t.set("gap", name.parse::<f32>().ok())?;
+            t.set("sector", by)?;
             t.set("by", Value::Nil)?;
         }
         _ => {}

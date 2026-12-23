@@ -6,6 +6,7 @@
 #include "contact_types.slang"
 #include "face.slang"
 #include "paint_types.slang"
+#include "rubber_types.slang"
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
@@ -101,9 +102,7 @@ struct Instance {
     float2 wet; // siehe material_wet.slang: ganzer Teil Wasser * 255, Bruchteil Regen; Höhe in der Welt
     Face* face; // Figuren mit Gesicht
     uint channels; // welche Lichtkanäle es beleuchten
-    uint scars; // Schrammen je Seite, siehe material_scars.slang
-    uint dirt; // Dreck: Wurzel der Farbe und wie viel, je 8 Bit, siehe material_dirt.slang
-    uint pad;
+    uint scars, dirt, pad; // Schrammen je Seite, Dreck (Wurzel der Farbe, Menge): material_scars, material_dirt
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
@@ -143,8 +142,7 @@ struct Material {
     uint stack, stack_n; // weitere Lagen: erste Zeile in der Materialtabelle und wie viele
     Paint paint;
 };
-static const uint M_UV_A = 1;
-static const uint M_UV_B = 2;
+static const uint M_UV_A = 1, M_UV_B = 2;
 static const uint M_LAYER_B = 4;
 static const uint M_TWO_SIDED = 8;
 static const uint M_TERRAIN = 16;
@@ -158,7 +156,6 @@ static const uint M_MOUNTAIN = 2048;
 static const uint M_CUT = 4096; // Blatt: Deckkraft statt Höhe im Alphakanal, Licht scheint durch
 static const uint M_EVERGREEN = 8192; // färbt sich im Herbst nicht
 static const uint M_FUR = 1u << 19; // Haare: Emission trägt dann die Richtung der Strähne
-static const uint M_ROAD = 1u << 28; // Reifenspuren mischen die zweite Lage dazu
 static const float LEAF = .45; // Kennung im vierten Materialkanal
 
 /// Feuer als Volumen: Farbe wird mit der Flammenfarbe gemischt, heat = 0 ist aus
@@ -299,8 +296,5 @@ struct Frame {
     uint reference; // 1 = messen: kein Korn, feste Belichtung. 2 = Vergleichsbild ansammeln
     Air* air; // Himmel, Wolken, Wetter
     Contact* contact; // Boden an Dingen, 0 = aus
-    uint rubber; // Reifenspuren der Strecke + 1, 0 = keine, siehe crates/skald-render/src/rubber.rs
-    float rubber_band; // Zeilen je Streifen
-    float rubber_half; // halbe Breite in Metern
-    uint pad_r;
+    Rubber rubber; // Reifenspuren der Strecke
 };

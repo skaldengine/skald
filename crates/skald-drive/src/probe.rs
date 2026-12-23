@@ -50,7 +50,7 @@ pub fn contact(g: &dyn Ground, all: &Surfaces, r: &Rim) -> Option<Contact> {
             let off = r.fwd * (x * r.radius);
             let Some(s) = cast(off) else { continue };
             // Der Kreis des Reifens über dieser Stelle
-            let low = r.radius * (1.0 - x * x as f32).sqrt();
+            let low = r.radius * (1.0 - x * x).sqrt();
             let at = r.hub + off + r.up * (lift - s.dist);
             let depth = low - (s.dist - lift);
             if depth > 0.0 {

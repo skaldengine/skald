@@ -5,7 +5,7 @@
 //! `slide`. Die Verformung des Reifens baut sich erst mit dem Weg auf, deshalb hält er auch im Stand ein Auto am Hang.
 mod heat;
 
-pub use heat::Heat;
+pub use heat::{Heat, Work};
 
 use crate::{desc::TyreDesc, surface::Surface};
 use glam::Vec2;

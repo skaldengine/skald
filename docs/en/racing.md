@@ -48,7 +48,7 @@ kind = "rail"
 | `[[kerb]]` | | `from`, `to`, `side` (`left`, `right`, `both`), `width` (1.0), `height` (0.04), `kind` (`flat`, `ridges`, `sausage`), `step` (1.5 m, length of one colour) |
 | `[[wall]]` | | `from`, `to`, `side`, `gap`, `kind` (`rail`, `concrete`, `tyres`, `fence`), `height` |
 | `[[patch]]` | | `from`, `to`, `side`, `width`, `gap`, `surface`: gravel traps, tarmac run-off |
-| `[materials]` | | Materials for `road`, `line`, `kerb_a`, `kerb_b`, `verge`, `rail`, `concrete`, `tyres`, `fence` and the surface of a `[[patch]]`. Without an entry the material is called `track_road`, `track_line` and so on. The one of the road has `special = "road"` and the rubber of the tyres as its second layer [`b`](materials.md). |
+| `[materials]` | | Materials for `road`, `line`, `kerb_a`, `kerb_b`, `verge`, `rail`, `concrete`, `tyres`, `tyres_b` (every other four stacks), `fence` and the surface of a `[[patch]]`. Without an entry the material is called `track_road`, `track_line` and so on. The one of the road has `special = "road"` and the rubber of the tyres as its second layer [`b`](materials.md). |
 
 Metres run along the middle of the road from the first point. `skald track show ring` draws the map with metres, corners and the speed on it. `skald track check ring` finds kinks, corners tighter than the road is wide, and places where the ground looks through.
 

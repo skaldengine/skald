@@ -10,14 +10,23 @@ pub struct Heat {
     /// 0 neu, 1 am Ende
     pub wear: f32,
 }
+/// Was ein Reifen in einem Schritt mitmacht
+pub struct Work {
+    /// Reibleistung in W
+    pub power: f32,
+    pub speed: f32,
+    pub load: f32,
+    pub wet: f32,
+}
 impl Heat {
     /// Etwas unter der besten Temperatur, wie nach der Einführungsrunde
     pub fn warm(d: &TyreDesc) -> Self {
         let t = d.heat[0] - d.heat[1] * 0.12;
         Self { skin: t, core: t, wear: 0.0 }
     }
-    /// `power`: Reibleistung in W, `size`: Masse des Reifens im Verhältnis zu dem eines Autos
-    pub fn step(&mut self, d: &TyreDesc, power: f32, speed: f32, load: f32, wet: f32, size: f32, dt: f32) {
+    /// `size`: Masse des Reifens im Verhältnis zu dem eines Autos
+    pub fn step(&mut self, d: &TyreDesc, w: Work, size: f32, dt: f32) {
+        let Work { power, speed, load, wet } = w;
         const AIR: f32 = 22.0;
         // Walken wärmt auch ohne Rutschen
         let flex = load * speed * d.roll * 0.5;

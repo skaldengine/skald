@@ -36,4 +36,12 @@ if __name__ == "__main__":
                 im = Image.fromarray(a)
             im.save(to + ".neu", "PNG")
             os.replace(to + ".neu", to)
-            print(name, part, im.size, os.path.getsize(to) >> 10, "KB", "Mittel", np.asarray(im).reshape(-1, len(im.getbands())).mean(0).round(1))
+            print(
+                name,
+                part,
+                im.size,
+                os.path.getsize(to) >> 10,
+                "KB",
+                "Mittel",
+                np.asarray(im).reshape(-1, len(im.getbands())).mean(0).round(1),
+            )

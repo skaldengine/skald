@@ -5,7 +5,8 @@ local BACK = { 0.02, 0.025, 0.03, 0.5 }
 
 -- Text in der Schrift `race` aus ui.toml, ohne sie in der des Spiels. y ist die Grundlinie
 function H.say(x, y, s, o)
-    return (ui:label(x, y - o.size, s, { font = "race", size = o.size, color = o.color, align = o.align, bold = (o.weight or 0) * 0.3 }))
+    local look = { font = "race", size = o.size, color = o.color, align = o.align, bold = (o.weight or 0) * 0.3 }
+    return (ui:label(x, y - o.size, s, look))
 end
 
 local function gear(n)
@@ -33,14 +34,16 @@ function H.draw(car, o)
         local dx, dy = math.cos(a), -math.sin(a)
         ui:line(x + dx * inner, y + dy * inner, x + dx * r, y + dy * r, if on then 4 else 2.5, c)
     end
-    H.say(x, y + 22, string.format("%d", math.abs(car.kmh) + 0.5), { size = 74, align = 0.5, color = WHITE, weight = 0.06 })
+    local kmh = string.format("%d", math.abs(car.kmh) + 0.5)
+    H.say(x, y + 22, kmh, { size = 74, align = 0.5, color = WHITE, weight = 0.06 })
     H.say(x, y + 50, "km/h", { size = 17, align = 0.5, color = DIM })
     local shift = rev > 0.93 and time.now % 0.12 < 0.07
     H.say(x, y - 56, gear(car.gear), { size = 34, align = 0.5, color = if shift then RED else WHITE, weight = 0.08 })
     -- Lampen: ABS und Schlupf
     for i, l in { { "ABS", car.abs_works }, { "TC", car.traction_works } } do
         local k = clamp(l[2] * 3, 0, 1)
-        H.say(x - 34 + (i - 1) * 68, y + 82, l[1], { size = 16, align = 0.5, color = { 1, 0.72, 0.2, 0.18 + 0.82 * k } })
+        local tint = { 1, 0.72, 0.2, 0.18 + 0.82 * k }
+        H.say(x - 34 + (i - 1) * 68, y + 82, l[1], { size = 16, align = 0.5, color = tint })
     end
     -- Vier Reifen: Farbe = Wärme, Rand = rutscht
     local tx, ty = x - 205, y + 8

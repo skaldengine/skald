@@ -115,7 +115,12 @@ impl Road {
         for i in near {
             let s = i as f32 * EACH as f32 * self.step;
             if out.iter().all(|o| self.gap(o.s, s).abs() > 45.0) {
-                out.push(self.drop(q, s));
+                let at = self.drop(q, s);
+                // Außen an einer Kurve sind weitere Stationen nah, ohne dass es dort noch ein Lot gibt
+                let c = self.at(at.s);
+                if out.is_empty() || (q - Vec2::new(c.p.x, c.p.z)).dot(c.t).abs() < 0.3 {
+                    out.push(at);
+                }
             }
             if out.len() == 3 {
                 break;

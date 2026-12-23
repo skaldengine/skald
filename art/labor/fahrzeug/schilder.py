@@ -104,6 +104,19 @@ def one_metal(n):
     return np.zeros((n, n))
 
 
+def numbers(n=512):
+    """Startnummern: runder weißer Grund, die Zahl fast so hoch wie er"""
+    one = np.ones((n, n))
+    for text in ("7", "22", "31", "46", "58", "93"):
+        im = Image.new("RGB", (n, n), WHITE)
+        d = ImageDraw.Draw(im)
+        fit(d, text, (n * 0.06, 0, n * 0.88, n), INK, 0.86 if len(text) == 1 else 0.74)
+        d.ellipse((7, 7, n - 8, n - 8), outline=INK, width=9)
+        a = np.asarray(im).astype(np.float32) / 255
+        save("zahl" + text, a, (0 * one, 0 * one), 0.45 * one, 0 * one)
+
+
 if __name__ == "__main__":
     signs()
+    numbers()
     concrete()

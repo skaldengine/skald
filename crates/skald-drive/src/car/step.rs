@@ -3,6 +3,7 @@ use super::{Air, Car, body::Push, wheel::Roll};
 use crate::{
     G, RATE,
     surface::{Ground, Surfaces},
+    tyre::Work,
 };
 use glam::Vec3;
 
@@ -87,7 +88,8 @@ impl Car {
         let power = (r.f * slide).abs().element_sum();
         let wet = r.touch.map_or(0.0, |c| c.spot.wet);
         let d = &self.tyres[a].desc;
-        self.s.wheels[i].heat.step(d, power, r.flow.x.abs(), r.load, wet, self.fixed.tyre_size[a], h);
+        let work = Work { power, speed: r.flow.x.abs(), load: r.load, wet };
+        self.s.wheels[i].heat.step(d, work, self.fixed.tyre_size[a], h);
         let kick = self.s.wheels[i].rate.abs();
         self.grip[i] = r.most;
         let o = &mut self.out.wheels[i];

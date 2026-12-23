@@ -26,7 +26,7 @@ pub enum Cmd {
 }
 
 fn numbers(a: &Assets, name: &str) -> Result<(Value, measure::Trace)> {
-    let m = Make::read(&a, name)?;
+    let m = Make::read(a, name)?;
     let (sheet, trace) = measure::sheet((*m.desc).clone(), &m.tyres);
     Ok((rounded(serde_json::to_value(sheet)?), trace))
 }
