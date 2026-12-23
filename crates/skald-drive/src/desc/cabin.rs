@@ -17,6 +17,8 @@ pub struct CabinDesc {
     pub glass: String,
     /// Die Scheiben sind aus Glas (`glass = …` im Material): Sie bleiben auch von innen da, mit Tropfen und Wischern
     pub clear: bool,
+    /// Ab diesem Tempo eines Aufpralls zersplittern sie, m/s. 0 = nie
+    pub breaks: f32,
 }
 /// Ein Scheibenwischer auf `cabin.glass`
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
@@ -61,6 +63,8 @@ pub struct LampDesc {
     /// Stärke beider Scheinwerfer zusammen, 1 = 10 Candela. 0 = sie leuchten nur selbst
     pub beam: f32,
     pub beam_at: Vec3,
+    /// Ab diesem Tempo eines Aufpralls vorn oder hinten gehen sie dort aus, m/s. 0 = nie
+    pub breaks: f32,
 }
 impl Default for LampDesc {
     fn default() -> Self {
@@ -72,6 +76,7 @@ impl Default for LampDesc {
             glow: [0.12, 1.0],
             beam: 0.0,
             beam_at,
+            breaks: 0.0,
         }
     }
 }

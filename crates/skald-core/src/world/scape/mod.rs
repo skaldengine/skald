@@ -1,4 +1,5 @@
 //! Eine Landschaft im Spiel: Wasser um die Kamera, Gegenden mit ihrem Wetter, Stämme um die Figuren, was gefällt ist.
+mod fall;
 mod grove;
 pub mod region;
 mod trunks;
@@ -29,6 +30,8 @@ pub struct Scape {
     pub felled: HashSet<u64>,
     /// Feste Stämme um die Figuren
     trunks: BTreeMap<(i32, i32), Cell>,
+    /// Umgeworfene Bäume und wie lange sie schon liegen
+    fallen: Vec<(u32, f32)>,
     next: u32,
     /// In diesen Gegenden ist die Kamera
     inside: HashSet<usize>,
@@ -46,6 +49,7 @@ impl Scape {
             center: None,
             felled: HashSet::new(),
             trunks: BTreeMap::new(),
+            fallen: vec![],
             next: 0,
             inside: HashSet::new(),
             ruler: None,

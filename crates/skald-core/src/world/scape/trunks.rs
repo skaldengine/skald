@@ -48,16 +48,24 @@ impl Cell {
 pub struct Rooted {
     trunks: BTreeMap<(i32, i32), Cell>,
     felled: HashSet<u64>,
+    fallen: Vec<(u32, f32)>,
     next: u32,
     tick: u32,
 }
 impl Scape {
     pub fn keep(&self) -> Rooted {
-        Rooted { trunks: self.trunks.clone(), felled: self.felled.clone(), next: self.next, tick: self.tick }
+        Rooted {
+            trunks: self.trunks.clone(),
+            felled: self.felled.clone(),
+            fallen: self.fallen.clone(),
+            next: self.next,
+            tick: self.tick,
+        }
     }
     pub fn go_back(&mut self, k: &Rooted) {
         let k = k.clone();
-        (self.trunks, self.felled, self.next, self.tick) = (k.trunks, k.felled, k.next, k.tick);
+        (self.trunks, self.felled, self.fallen) = (k.trunks, k.felled, k.fallen);
+        (self.next, self.tick) = (k.next, k.tick);
     }
     /// Pflanze, zu der dieser Körper gehört
     pub fn plant_of(&self, body: u32) -> Option<u64> {
@@ -75,6 +83,7 @@ fn cells(p: Vec2) -> impl Iterator<Item = (i32, i32)> {
 impl World {
     /// Einmal je Bild. `all`: gleich alles hinstellen
     pub(crate) fn tend_trunks(&mut self, all: bool) {
+        self.tend_fallen();
         let Some(mut s) = self.scape.take() else { return };
         if s.country.flora.kinds.iter().any(|k| k.desc.hard()) {
             self.trunks(&mut s, all);

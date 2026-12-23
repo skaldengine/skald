@@ -6,7 +6,7 @@ use crate::{
 };
 use anyhow::Result;
 use glam::{Quat, Vec3};
-use skald_drive::{Car, CarDesc};
+use skald_drive::{Car, CarDesc, desc::Side};
 use skald_scene::cars::Make;
 
 #[derive(Default, Clone, Debug)]
@@ -26,6 +26,14 @@ pub struct Cabin {
     /// Glühfäden sind träge
     warm: f32,
     pub wipers: Wipers,
+    pub broken: Broken,
+}
+/// Was ein Aufprall zerschlagen hat
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Broken {
+    pub glass: bool,
+    pub front: bool,
+    pub rear: bool,
 }
 /// Ein Kegel für beide Scheinwerfer: Aus der Ferne sind es ohnehin nicht zwei
 fn beam(d: &CarDesc, share: f32) -> LightDesc {
@@ -46,6 +54,23 @@ fn beam(d: &CarDesc, share: f32) -> LightDesc {
     }
 }
 impl Cabin {
+    pub fn glass(&self) -> u32 {
+        self.glass
+    }
+    /// Ein Aufprall mit `hard` m/s auf dieser Seite. Zurück kommt, was dabei kaputtging, mit seinem Ding
+    pub(super) fn strike(&mut self, d: &CarDesc, hard: f32, side: Side) -> Vec<(&'static str, u32)> {
+        let over = |limit: f32| limit > 0.0 && hard >= limit;
+        let (was, b) = (self.broken, &mut self.broken);
+        b.glass |= self.glass > 0 && over(d.cabin.breaks);
+        b.front |= self.front > 0 && side == Side::Front && over(d.lamps.breaks);
+        b.rear |= self.brake > 0 && side == Side::Rear && over(d.lamps.breaks);
+        let all = [
+            (b.glass && !was.glass, "windows", self.glass),
+            (b.front && !was.front, "front lamps", self.front),
+            (b.rear && !was.rear, "rear lamps", self.brake),
+        ];
+        all.into_iter().filter(|a| a.0).map(|a| (a.1, a.2)).collect()
+    }
     /// Leuchten und Scheiben: Sie sitzen außen und werden schmutzig
     pub(super) fn outside(&self) -> [u32; 4] {
         [self.brake, self.front, self.reverse, self.glass]
@@ -99,12 +124,15 @@ impl Cabin {
         let [calm, full] = d.lamps.glow;
         let ring = rot * Quat::from_rotation_x(-d.cabin.tilt.to_radians()) * Quat::from_rotation_z(-turn);
         let hidden = self.veil(w, d.cabin.clear);
+        let lights = if self.broken.front { 0.0 } else { self.lights };
+        let [stop, back] = if self.broken.rear { [0.0; 2] } else { [self.warm * full, self.lights * calm] };
+        let whole = seen && !self.broken.glass;
         let all = [
             (self.wheel, d.cabin.at, ring, seen, None),
             (self.driver, Vec3::ZERO, rot, seen && !hidden, None),
-            (self.glass, Vec3::ZERO, rot, seen && (d.cabin.clear || !hidden), None),
-            (self.brake, Vec3::ZERO, rot, seen, Some(self.warm * full + (1.0 - self.warm) * calm * self.lights)),
-            (self.front, Vec3::ZERO, rot, seen, Some(self.lights)),
+            (self.glass, Vec3::ZERO, rot, whole && (d.cabin.clear || !hidden), None),
+            (self.brake, Vec3::ZERO, rot, seen, Some(stop + (1.0 - self.warm) * back)),
+            (self.front, Vec3::ZERO, rot, seen, Some(lights)),
             (self.reverse, Vec3::ZERO, rot, seen, Some(if car.s.gear < 0 { 1.0 } else { 0.0 })),
         ];
         for (thing, at, turn, seen, glow) in all.into_iter().filter(|a| a.0 > 0) {
@@ -115,9 +143,9 @@ impl Cabin {
                 e.prev = e.xform();
             }
             if thing == self.front && d.lamps.beam > 0.0 {
-                e.light = (self.lights > 0.0).then(|| beam(d, self.lights));
+                e.light = (lights > 0.0).then(|| beam(d, lights));
             }
         }
-        self.wipers.show(w, &d.wiper, (pos, rot), seen, jumped);
+        self.wipers.show(w, &d.wiper, (pos, rot), whole, jumped);
     }
 }

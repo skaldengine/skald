@@ -27,11 +27,13 @@ tilt = 24
 driver = "fahrzeug_fahrer"
 glass = "fahrzeug_scheiben"
 clear = true
+breaks = 14
 [lamps]
 brake = "fahrzeug_rueck"
 front = "fahrzeug_licht"
 beam = 1500
 beam_at = [0, 0.52, -2.32]
+breaks = 9
 
 # One arm in the middle, as race cars have it
 [[wiper]]

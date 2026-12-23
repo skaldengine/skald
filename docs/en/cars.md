@@ -120,6 +120,7 @@ Models that belong to the car but are not part of its body. All are optional and
 | `lamps.brake`, `lamps.front`, `lamps.reverse` | Models with an `emissive` material. In the body of the car such a material always glows: instruments. Their [`glow`](scene-format.md#entity-one-thing) follows the pedal, `car.lights` and the reverse gear |
 | `lamps.beam`, `lamps.beam_at` | 0, `[0, 0.65, -2.1]`: power of the light both headlamps throw together, 1 = 10 candela, and where it starts. 1500 is a good low beam |
 | `lamps.glow` | `[0.12, 1.0]`: of the brake lamps with the lights on, and when braking |
+| `cabin.breaks`, `lamps.breaks` | 0 = never. Speed of a crash in m/s that shatters the windows, and from which the lamps at that end stay dark. Reported as `on("part", …)` with the name `windows`, `front lamps` or `rear lamps` |
 
 ### `[[wiper]]`
 
@@ -147,6 +148,8 @@ mass = 6
 ```
 
 Below that speed it hangs askew first. `car:repair()` puts everything back.
+
+What a car hits gives way too. Things in [`breakables.toml`](physics.md#things-that-break) break, and a car that goes through a fence loses only the speed the fence cost and is hurt accordingly. The trunks of a [landscape](land.md#biomes) snap if they are thin: about 20 km/h for 10 cm, 130 km/h for 20 cm, and nothing gets through 30 cm. In `impacts.toml` the body of a car is the material `car`.
 
 ### Tyres
 
