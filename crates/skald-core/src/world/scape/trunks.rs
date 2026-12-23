@@ -1,17 +1,19 @@
-//! Stämme, gegen die man läuft: Körper gibt es nur um Figuren und lose Teile. Alles hängt allein davon ab, wo die
-//! sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
+//! Stämme, gegen die man läuft und fährt: Körper gibt es nur um Figuren, Autos und lose Teile. Alles hängt allein davon
+//! ab, wo die sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
 use super::Scape;
 use crate::{
     scene::ColliderDesc,
     world::{CHAR, LOOSE, World},
 };
-use glam::{IVec2, Quat, Vec2, Vec3Swizzles};
-use std::collections::HashSet;
+use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
+use std::collections::{BTreeMap, HashSet};
 
 /// Kante eines Felds
 const EDGE: f32 = 16.0;
 /// So nah an einem Feld muss etwas sein, damit seine Stämme fest werden
 const NEAR: f32 = 10.0;
+/// So viele Sekunden voraus stehen Stämme für Autos bereit
+const AHEAD: f32 = 0.4;
 /// So viele Felder kommen in einem Bild dazu
 const PORTION: usize = 2;
 /// Nummern der Stämme beginnen hinter denen aller Dinge
@@ -29,7 +31,7 @@ pub(super) fn shape_of(k: &skald_land::desc::PlantDesc, mesh: bool, yaw: f32) ->
     (ColliderDesc { shape: shape.into(), size, material, ..Default::default() }, turn)
 }
 /// Stämme eines Felds: Pflanze und Körper
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Cell {
     list: Vec<(u64, u32)>,
     /// Bild, in dem zuletzt jemand in der Nähe war
@@ -44,7 +46,22 @@ impl Cell {
         Some(self.list.swap_remove(k).1)
     }
 }
+/// Was gerade fest dasteht und was gefällt ist, zum Zurückspulen. Die Körper selbst merkt sich die Physik
+#[derive(Clone)]
+pub struct Rooted {
+    trunks: BTreeMap<(i32, i32), Cell>,
+    felled: HashSet<u64>,
+    next: u32,
+    tick: u32,
+}
 impl Scape {
+    pub fn keep(&self) -> Rooted {
+        Rooted { trunks: self.trunks.clone(), felled: self.felled.clone(), next: self.next, tick: self.tick }
+    }
+    pub fn go_back(&mut self, k: &Rooted) {
+        let k = k.clone();
+        (self.trunks, self.felled, self.next, self.tick) = (k.trunks, k.felled, k.next, k.tick);
+    }
     /// Pflanze, zu der dieser Körper gehört
     pub fn plant_of(&self, body: u32) -> Option<u64> {
         if !is_plant(body) {
@@ -72,8 +89,10 @@ impl World {
         let loose =
             |e: &&crate::world::Entity| e.char.is_some() || e.body.as_ref().is_some_and(|b| b.on && b.mass > 0.0);
         let mut new: Vec<(i32, i32)> = vec![];
-        for e in self.entities.of(CHAR | LOOSE).filter(loose) {
-            for c in cells(e.pos.xz()) {
+        let cars = self.garage.iter().flat_map(|g| g.cars.values());
+        let cars = cars.flat_map(|v| [0.0, AHEAD].map(|t| (v.car.origin() + v.car.s.vel * t).xz()));
+        for p in self.entities.of(CHAR | LOOSE).filter(loose).map(|e| e.pos.xz()).chain(cars) {
+            for c in cells(p) {
                 match s.trunks.get_mut(&c) {
                     Some(t) => t.seen = s.tick,
                     None if !new.contains(&c) => new.push(c),

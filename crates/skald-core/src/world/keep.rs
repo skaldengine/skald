@@ -1,7 +1,7 @@
 //! Den Stand der Welt festhalten und zurückholen: Rechnen alle Mitspieler dasselbe Spiel, muss es ein paar Schritte
 //! zurückkönnen. Teilchen, Klang und Oberfläche gehören nicht dazu, sie ändern nichts am Spiel. Gerechnetes Wasser,
 //! nachgeladene Zonen und das Netz der Wege bleiben, wie sie sind.
-use super::{Entity, Sight, World, Yard, things::touched, wreck::Wreck};
+use super::{Entity, Sight, World, Yard, scape::Rooted, things::touched, wreck::Wreck};
 use crate::{
     ai, cars,
     fx::Source,
@@ -66,6 +66,7 @@ pub struct Kept {
     dents: BTreeMap<u32, Vec<f32>>,
     cloths: BTreeMap<u32, Cloth>,
     garage: Option<cars::Kept>,
+    rooted: Option<Rooted>,
 }
 impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
@@ -117,6 +118,7 @@ impl World {
             dents: self.wrecks.dents.clone(),
             cloths: self.cloths.list.clone(),
             garage: self.garage.as_ref().map(|g| g.keep()),
+            rooted: self.scape.as_ref().map(|s| s.keep()),
         }
     }
     /// Alle Dinge wie damals
@@ -173,6 +175,9 @@ impl World {
         self.cloths.list = k.cloths.clone();
         if let (Some(g), Some(k)) = (&mut self.garage, &k.garage) {
             g.go_back(k, &mut self.audio);
+        }
+        if let (Some(s), Some(k)) = (&mut self.scape, &k.rooted) {
+            s.go_back(k);
         }
         self.events.clear();
         self.births.iter_mut().for_each(Vec::clear);

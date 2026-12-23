@@ -30,7 +30,7 @@ function tick(dt)
 end
 ```
 
-Sound, tyre marks, dust, spray and sparks come with the car, no script is needed for them.
+Sound, tyre marks, dust, spray and sparks come with the car, no script is needed for them. In snow and other soft ground the wheels press ruts next to the camera, and grass bends under a car and in its wind.
 
 For carts, wagons and trolleys that only have to roll there is the simpler [`[[vehicle]]`](physics.md#vehicles).
 
@@ -122,6 +122,19 @@ Models that belong to the car but are not part of its body. All are optional and
 | `lamps.beam`, `lamps.beam_at` | 0, `[0, 0.65, -2.1]`: power of the light both headlamps throw together, 1 = 10 candela, and where it starts. 1500 is a good low beam |
 | `lamps.glow` | `[0.12, 1.0]`: of the brake lamps with the lights on, and when braking |
 
+### `[[wiper]]`
+
+```toml
+[[wiper]]
+model = "kestrel_wiper"     # lies along +x, pivot in its origin, the glass on its −z side
+at = [0, 0.82, -0.87]       # pivot, in the axes of the car
+rot = [180, -63, 0]         # at angle 0
+reach = [0.1, 0.56]         # m from the pivot: this part of the blade touches the glass
+swing = [22, 158]           # degrees: at rest and at the other end
+```
+
+Wipers clear the drops from `cabin.glass`. They start by themselves when it rains, slowly with pauses in a drizzle, without a pause in a downpour. `car.wipers = 0.5` sets them by hand, 0 = off, 1 = fastest, `nil` = by the rain again.
+
 ### `[[part]]`: what can come off
 
 ```toml
@@ -194,7 +207,8 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `dirt` | 0–1, comes from loose ground and wet roads. Can be set, `car.dirt = 0` washes it |
 | `things` | Everything that belongs to it: wheels, calipers, parts, lamps |
 | `lights` | 0–1, headlamps and tail lamps |
-| `inside` | true = the camera sits in the car, so the driver is not drawn. `drive.camera` sets it |
+| `wipers` | 0–1, or nil = as the rain needs it, see [`[[wiper]]`](#wiper) |
+| `inside`, `car:sit(n, on)` | true = the camera sits in the car, so the driver is not drawn. `n` is a picture of a [split screen](racing.md#several-people): the others still see somebody at the wheel. `drive.camera` sets it |
 | `track`, `lap`, … | See [Racing](racing.md) |
 | `car:place(pos, yaw, speed)` | Put it somewhere, standing or rolling |
 | `car:repair()` | New tyres, all parts back |
@@ -210,6 +224,8 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `drive.camera(car, dt)` | Moves the camera. `drive.view` is `chase`, `far`, `bonnet`, `cockpit`, `bumper` or `tv`; the action `camera` changes it. |
 | `drive.rumble(car)` | Motors of the gamepad: engine, kerbs, sliding, crashes. Part of `input`. |
 | `drive.hud(car)` | Speed, gear, revs, tyres, in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
+
+`drive.seat(e, { … })` gives each of several people a device, a camera and a part of the screen of their own, see [Several people](racing.md#several-people).
 
 ## Measuring a car
 

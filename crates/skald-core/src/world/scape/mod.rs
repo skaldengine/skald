@@ -4,7 +4,7 @@ pub mod region;
 mod trunks;
 
 pub(crate) use grove::Grove;
-pub(crate) use trunks::is_plant;
+pub(crate) use trunks::{Rooted, is_plant};
 
 use super::World;
 use crate::{assets::Height, land::Country, scene::SceneDesc};
