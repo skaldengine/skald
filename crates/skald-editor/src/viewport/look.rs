@@ -1,0 +1,169 @@
+//! Zustand des Bildbereichs: Kamera, Werkzeug, was angezeigt wird. Wird je Szene gemerkt.
+use super::{Cam, Proj, Side};
+use crate::{files, theme::icons};
+use egui::Rect;
+use serde::{Deserialize, Serialize};
+use skald_render::Pick;
+use std::{collections::BTreeMap, path::Path};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub enum Tool {
+    #[default]
+    Select,
+    Move,
+    Rotate,
+    Scale,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub enum Space {
+    #[default]
+    World,
+    Local,
+}
+/// Kontrollansichten des Renderers, Nummer wie bei `skald look --debug`
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Shade {
+    pub debug: u32,
+    pub name: &'static str,
+    pub icon: &'static str,
+}
+impl Shade {
+    pub const ALL: &'static [Shade] = &[
+        Shade { debug: 0, name: "Lit", icon: icons::SUN },
+        Shade { debug: 4, name: "Lighting only", icon: icons::LIGHTBULB },
+        Shade { debug: 1, name: "Base colour", icon: icons::PALETTE },
+        Shade { debug: 2, name: "Normals", icon: icons::COMPASS_TOOL },
+        Shade { debug: 3, name: "Roughness, metal, snow", icon: icons::CIRCLE_HALF },
+        Shade { debug: 5, name: "Occlusion", icon: icons::CIRCLES_THREE },
+        Shade { debug: 6, name: "Distance", icon: icons::RULER },
+        Shade { debug: 7, name: "Clusters", icon: icons::POLYGON },
+    ];
+}
+
+#[derive(Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+struct Stored {
+    cams: BTreeMap<String, Cam>,
+    marks: BTreeMap<String, [Option<Cam>; 9]>,
+    show: Show,
+    tool: Tool,
+    space: Space,
+}
+/// Was über dem Bild liegt
+#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Debug)]
+#[serde(default)]
+pub struct Show {
+    pub grid: bool,
+    pub icons: bool,
+    pub outline: bool,
+    pub times: bool,
+}
+impl Default for Show {
+    fn default() -> Self {
+        Self { grid: true, icons: true, outline: true, times: false }
+    }
+}
+
+pub struct Look {
+    pub cam: Cam,
+    /// Ansicht von der Seite statt mit Fluchtpunkt
+    pub side: Option<Side>,
+    pub debug: u32,
+    pub show: Show,
+    pub tool: Tool,
+    pub space: Space,
+    pub marks: [Option<Cam>; 9],
+    /// Rechte Maustaste gedrückt: WASD fliegt
+    pub flying: bool,
+    /// Gerade wird gezogen: Escape bricht das ab und gilt nicht als Befehl
+    pub busy: bool,
+    /// Gewünschte Größe des Spielbildes in Pixeln
+    pub size: [u32; 2],
+    /// Fläche des Bildes im Fenster
+    pub rect: Rect,
+    /// Frage an den Renderer für das nächste Bild
+    pub pick: Option<Pick>,
+    /// Zuletzt aufgezogener Rahmen, die Antwort darauf kommt erst später
+    pub framed: Option<Rect>,
+    pub hint: Option<String>,
+    /// Die Kamera gleitet dorthin
+    pub goal: Option<Cam>,
+    scene: String,
+    all: Stored,
+    saved: Stored,
+}
+impl Default for Look {
+    fn default() -> Self {
+        Self {
+            cam: Default::default(),
+            side: Default::default(),
+            debug: Default::default(),
+            show: Default::default(),
+            tool: Default::default(),
+            space: Default::default(),
+            marks: Default::default(),
+            flying: Default::default(),
+            busy: Default::default(),
+            size: Default::default(),
+            rect: Rect::ZERO,
+            pick: Default::default(),
+            framed: Default::default(),
+            hint: Default::default(),
+            goal: Default::default(),
+            scene: Default::default(),
+            all: Default::default(),
+            saved: Default::default(),
+        }
+    }
+}
+impl Look {
+    pub fn load(dir: &Path) -> Self {
+        let all: Stored = files::read_json(&dir.join("views.json"));
+        Self { show: all.show, tool: all.tool, space: all.space, saved: all.clone(), all, ..Default::default() }
+    }
+    /// Szene gewechselt: ihre letzte Ansicht, sonst die Kamera der Szene
+    pub fn enter(&mut self, scene: &str, start: Cam) {
+        self.keep();
+        self.scene = scene.into();
+        self.cam = self.all.cams.get(scene).copied().unwrap_or(start);
+        self.marks = self.all.marks.get(scene).copied().unwrap_or_default();
+        (self.side, self.goal) = (None, None);
+    }
+    fn keep(&mut self) {
+        if !self.scene.is_empty() {
+            self.all.cams.insert(self.scene.clone(), self.cam);
+            self.all.marks.insert(self.scene.clone(), self.marks);
+        }
+        (self.all.show, self.all.tool, self.all.space) = (self.show, self.tool, self.space);
+    }
+    pub fn store(&mut self, dir: &Path) {
+        self.keep();
+        if self.all != self.saved {
+            if let Err(e) = files::write_json(&dir.join("views.json"), &self.all) {
+                log::warn!("The cameras could not be saved: {e:#}");
+            }
+            self.saved = self.all.clone();
+        }
+    }
+    /// Kamera, mit der gezeichnet wird
+    pub fn view(&self) -> Cam {
+        self.side.map_or(self.cam, |s| s.of(&self.cam))
+    }
+    pub fn framed(&self, p: egui::Pos2) -> bool {
+        self.framed.is_none_or(|r| r.contains(p))
+    }
+    pub fn proj(&self) -> Proj {
+        Proj::new(&self.view(), self.rect)
+    }
+    /// Zeile unten im Fenster
+    pub fn hint(&self) -> String {
+        self.hint.clone().unwrap_or_else(|| {
+            let t = if self.flying {
+                "WASD fly   Q E down, up   Shift faster   Wheel changes the speed"
+            } else {
+                "Right mouse fly   Middle mouse pan   Alt + left mouse orbit   Wheel zoom   F focus"
+            };
+            t.into()
+        })
+    }
+}

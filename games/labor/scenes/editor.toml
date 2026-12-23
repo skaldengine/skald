@@ -1,0 +1,40 @@
+# Lab: a ruined hall to try the editor on. skald --game labor edit --scene editor
+# Light and view are here, the things are in the folder scenes/editor/.
+[env]
+sun_angle = 304
+sun_height = 15
+sun_color = [1.0, 0.64, 0.38]
+sun_strength = 9.0
+sun_size = 1.6
+moon = false
+sky = 0.95
+clouds = 0.5
+aurora = 0.0
+zenith = [0.050, 0.115, 0.300]
+horizon = [0.46, 0.40, 0.44]
+fog = 0.0045
+fog_height = 7
+exposure = 0.95
+contrast = 1.12
+vignette = 0.3
+wind = 0.8
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [5.6, 2.3, 12.6]
+target = [-0.6, 1.5, 0]
+fov = 50
+
+[[entity]]
+name = "terrain"
+model = "terrain"
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [0.4, 0, 9.5]
+ground = true
