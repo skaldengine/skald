@@ -48,6 +48,7 @@ pub fn run() -> Result<()> {
         bench: None,
         hitches: l.hitches,
         bot: None,
+        set: vec![],
     })
 }
 /// Was `skald doctor` für dieses Spiel tut

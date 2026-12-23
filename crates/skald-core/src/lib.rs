@@ -6,6 +6,7 @@ extern crate self as skald_core;
 pub mod anim;
 pub mod assets;
 pub mod audio;
+pub mod basin;
 pub mod face;
 pub mod fx;
 pub mod input;

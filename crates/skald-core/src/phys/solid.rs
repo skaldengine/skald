@@ -1,5 +1,5 @@
 //! Feste Körper von einer Welt in eine andere tragen, ohne ihre Form neu zu rechnen.
-use super::{Phys, group, pose};
+use super::{Phys, pose};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 
@@ -15,10 +15,7 @@ impl Phys {
     }
     pub fn put_solid(&mut self, id: u32, s: Solid, by: Vec3) {
         let at = pose(by, Quat::IDENTITY) * s.at;
-        let c = ColliderBuilder::new(s.shape)
-            .position(at)
-            .user_data(id as u128)
-            .collision_groups(group(Group::GROUP_1, Group::ALL));
+        let c = ColliderBuilder::new(s.shape).position(at).user_data(id as u128).collision_groups(self.fixed_group(id));
         self.fixed.insert(id, self.w.insert_collider(c, None));
         self.touch(id);
     }

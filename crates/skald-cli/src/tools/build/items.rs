@@ -57,8 +57,10 @@ impl Items {
     }
     /// Quelltexte und fertig übersetzte Shader
     fn shaders(&mut self, root: &Path, r: &Renderer) -> Result<()> {
-        self.all(list(root.join("shaders")), "shaders");
-        self.all(r.pipelines.files()?, "cache/shaders");
+        // Der Editor bleibt draußen
+        let own = |v: Vec<PathBuf>| v.into_iter().filter(|p| !editor(p)).collect();
+        self.all(own(list(root.join("shaders"))), "shaders");
+        self.all(own(r.pipelines.files()?), "cache/shaders");
         Ok(())
     }
     /// Aufbereitete Modelle, Himmel und Texturen
@@ -134,6 +136,10 @@ impl Items {
         self.all(all.collect(), "cache/cooked/speech");
         Ok(())
     }
+}
+
+fn editor(p: &Path) -> bool {
+    p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("editor_"))
 }
 
 // Wo Aufbereitetes im fertigen Spiel liegt

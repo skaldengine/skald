@@ -81,17 +81,10 @@ impl Phys {
     }
     /// Ab jetzt merken, wo sich Festes ändert
     pub fn listen(&mut self) {
-        self.touched.get_or_insert_default();
+        self.stirred.get_or_insert_default();
     }
     pub fn take_touched(&mut self) -> Vec<Moving> {
-        self.touched.as_mut().map(std::mem::take).unwrap_or_default()
-    }
-    pub(super) fn touch(&mut self, id: u32) {
-        if self.touched.is_some()
-            && let Some(r) = self.rock(id)
-        {
-            self.touched.as_mut().unwrap().push((id, r.low, r.high));
-        }
+        self.stirred.as_mut().map(std::mem::take).unwrap_or_default()
     }
 }
 

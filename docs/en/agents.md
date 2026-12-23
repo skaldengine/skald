@@ -1,6 +1,6 @@
 # Working with an agent
 
-Skald has no graphical editor. Everything a coding agent needs is in text files and in a program that answers with text and pictures. This page describes the loop: change a file, see what it did, decide.
+Everything a coding agent needs is in text files and in a program that answers with text and pictures. This page describes the loop: change a file, see what it did, decide.
 
 [`AGENTS.md`](../../AGENTS.md) in the repository is the short version for the agent itself.
 

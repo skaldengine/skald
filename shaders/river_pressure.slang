@@ -70,7 +70,7 @@ void project_flow(uint3 id: SV_DispatchThreadID) {
     int2 p = int2(id.xy);
     float4 g = LOADT(pc.a, p), v = LOADT(pc.b, p);
     float q = LOADT(pc.c, p).x;
-    uint aus = uint(pc.pad.x);
+    uint aus = uint(pc.pad);
     if (g.x <= 0) {
         RW[pc.d][p] = float4(0, 0, 0, height_from_edge(p));
         RW[aus][p] = 0;

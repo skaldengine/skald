@@ -1,11 +1,17 @@
 //! Wasser: Beschreibung in der Szene. Lauf der Flüsse, Karte des Wasserstands und Wellen liegen daneben.
 mod course;
 mod level;
+mod live;
+mod sim;
 mod spectrum;
+mod swell;
 
 pub use course::{COLS, Fall};
 pub use level::{DRY, WaterSet};
+pub use live::{Cell, Cells, Hull, Live, Tide};
+pub use sim::{Edge, SimDesc, SpringDesc};
 pub use spectrum::{PATCH, WAVE_N, spectrum};
+pub use swell::{Swell, SwellDesc, TRAINS, Train};
 
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
@@ -32,6 +38,21 @@ pub struct WaterDesc {
     /// Farbe des tiefen Wassers
     pub color: [f32; 3],
     pub foam: f32,
+    /// Regen: 0 = keiner, 1 = Wolkenbruch
+    pub rain: f32,
+    /// Fluss: Kubikmeter je Sekunde, die er an seinem Anfang aus gerechnetem Wasser holt und am Ende hineingießt
+    pub volume: f32,
+    /// See: Stand wird gerechnet
+    pub sim: Option<SimDesc>,
+    /// Lange Wellen
+    pub swell: Option<SwellDesc>,
+    /// Zuläufe und Abflüsse
+    pub springs: Vec<SpringDesc>,
+    /// Punkte auf der Oberfläche von Räumen, die am Anfang anders hoch gefüllt sind als `pos`
+    pub fill: Vec<Vec3>,
+    /// Nur zwischen diesen Höhen liegt dieses Wasser. Für Gewässer übereinander und unter Dächern
+    pub top: Option<f32>,
+    pub bottom: Option<f32>,
 }
 impl Default for WaterDesc {
     fn default() -> Self {
@@ -45,6 +66,14 @@ impl Default for WaterDesc {
             clear: 4.0,
             color: [0.035, 0.12, 0.10],
             foam: 1.0,
+            rain: 0.0,
+            volume: 0.0,
+            sim: None,
+            swell: None,
+            springs: vec![],
+            fill: vec![],
+            top: None,
+            bottom: None,
         }
     }
 }
@@ -64,6 +93,8 @@ pub struct WaterGpu {
     pub murk: f32,
     pub absorb: [f32; 3],
     pub speed: f32,
+    pub rain: f32,
+    pub pad: f32,
 }
 /// Raster des Sees unter der Kamera
 pub const GRID: u32 = 200;
@@ -86,6 +117,8 @@ impl WaterDesc {
             murk: 0.9 / self.clear.max(0.05),
             absorb: [k * 1.0, k * 0.34, k * 0.38],
             speed: self.flow,
+            rain: self.rain,
+            pad: 0.0,
         }
     }
 }

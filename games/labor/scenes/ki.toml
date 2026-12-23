@@ -342,7 +342,7 @@ model = "ki_siegelstein"
 pos = [11, 1.22, -10.5]
 rot = [50, 0, 0]
 glow = 1.4
-light = { pos = [0, 0.1, 0], color = [0.25, 0.85, 1.0], power = 1.6, radius = 0.1, range = 6 }
+light = { pos = [0, 0.1, 0], color = [0.25, 0.85, 1.0], power = 0.35, radius = 0.1, range = 3 }
 [[entity]]
 model = "ki_buendel"
 pos = [-8.2, 0.1, 5.9]

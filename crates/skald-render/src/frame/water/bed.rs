@@ -14,6 +14,7 @@ pub struct Bed {
     pub flow: Image,
     pub falls: Buffer,
     pub falls_n: u32,
+    pub fall_list: Vec<water::Fall>,
     verts: Vec<Buffer>,
 }
 impl Bed {
@@ -50,6 +51,7 @@ impl Bed {
             falls: l.buffer("falls", cast_slice(&falls))?,
             list: l.buffer("waters", cast_slice(&list))?,
             falls_n,
+            fall_list: falls,
             counts,
             verts,
             set: set.clone(),

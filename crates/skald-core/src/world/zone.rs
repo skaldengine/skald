@@ -184,6 +184,7 @@ impl World {
             let f = self.flood.take().unwrap();
             let _ = f.work.join();
             self.water = f.set.get().cloned().unwrap_or_default();
+            self.pools.follow(&self.water);
         }
         Ok(())
     }

@@ -1,10 +1,11 @@
 // Zeitliche Kantenglättung und Hochskalieren: aus kleiner Renderauflösung wird ein scharfes Vollbild.
-#include "common.slang"
+#include "bicubic.slang"
 #include "view.slang"
 
 struct Push {
     Frame* f;
-    uint color, depth, motion, hist, out_;
+    uint color, depth, motion, hist, out_, mask, old_depth, old_lock, lock;
+    uint fresh; // 1 = kein altes Bild, 2 = nur die alte Tiefe fehlt
 };
 [[vk::push_constant]] Push pc;
 
@@ -16,21 +17,35 @@ float3 ycc(float3 c) {
     return float3(dot(c, float3(.25, .5, .25)), dot(c, float3(.5, 0, -.5)), dot(c, float3(-.25, .5, -.25)));
 }
 float3 rgb(float3 c) { return float3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
-/// Catmull-Rom mit fünf Zugriffen: Das alte Bild bleibt beim Verschieben scharf
-float4 bicubic(Texture2D<float4> t, float2 uv, float2 size) {
-    float2 p = uv * size, c = floor(p - .5) + .5, f = p - c;
-    float2 w0 = f * (-.5 + f * (1 - .5 * f));
-    float2 w1 = 1 + f * f * (-2.5 + 1.5 * f);
-    float2 w2 = f * (.5 + f * (2 - 1.5 * f));
-    float2 w3 = f * f * (-.5 + .5 * f);
-    float2 w = w1 + w2;
-    float2 o = w2 / w;
-    float2 a = (c - 1) / size, b = (c + o) / size, d = (c + 2) / size;
-    float4 r = t.SampleLevel(S_LINEAR, float2(b.x, a.y), 0) * w.x * w0.y
-        + t.SampleLevel(S_LINEAR, float2(a.x, b.y), 0) * w0.x * w.y + t.SampleLevel(S_LINEAR, b, 0) * w.x * w.y
-        + t.SampleLevel(S_LINEAR, float2(d.x, b.y), 0) * w3.x * w.y
-        + t.SampleLevel(S_LINEAR, float2(b.x, d.y), 0) * w.x * w3.y;
-    return r / (w.x * w0.y + w0.x * w.y + w.x * w.y + w3.x * w.y + w.x * w3.y);
+/// Lanczos mit zwei Bögen, genähert. r2: Abstand zum Quadrat in Bögen
+float lanczos2(float r2) {
+    r2 = min(r2, 4);
+    float a = .4 * r2 - 1, b = .25 * r2 - 1;
+    return (25. / 16 * a * a - 9. / 16) * b * b;
+}
+/// War hier vorhin etwas Näheres als das, was jetzt da ist? Dann gehört das alte Bild nicht hierher.
+/// Nur wenn alle vier Nachbarn es sagen: Ein Halm, den der Versatz mal trifft und mal nicht, verdeckt nichts.
+bool uncovered(Frame* f, float2 uv, float2 pu, float z) {
+    float4 was = T2[pc.old_depth].GatherRed(S_POINT, pu);
+    float far = min(min(was.x, was.y), min(was.z, was.w));
+    float3 p = z > 0 ? world_of(f, uv + f->jitter * f->res_inv, z) : f->cam + ray_dir(f, uv) * 1e5;
+    float w = mul(f->vp_prev, float4(p, 1)).w;
+    return far > 0 && f->near / far < w * .96 - .08;
+}
+/// Ist der mittlere Punkt ein dünner Grat (Halm, Draht, Funke)? Kein Viertel seiner Nachbarn sieht aus wie er
+bool ridge(float n[9]) {
+    float c = n[4], lo = 1, hi = 0;
+    uint like = 16;
+    for (int i = 0; i < 9; i++) {
+        if (i == 4) continue;
+        float d = max(n[i], c) / max(min(n[i], c), 1e-4);
+        if (d < 1.12) like |= 1u << i;
+        else { lo = min(lo, n[i]); hi = max(hi, n[i]); }
+    }
+    if (c <= hi && c >= lo) return false;
+    const uint quads[4] = {27, 54, 216, 432};
+    for (int i = 0; i < 4; i++) if ((like & quads[i]) == quads[i]) return false;
+    return true;
 }
 
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -39,61 +54,81 @@ void taa(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= f->out_res)) return;
     float2 uv = (float2(id.xy) + .5) / f->out_res;
     float2 sp = uv * f->res;
-    float2 jc = sp - f->jitter * float2(1, 1);
     int2 c = int2(floor(sp + f->jitter));
     // Proben liegen durch den Jitter versetzt, Gewicht nach Abstand zum Zielpixel
     float3 sum = 0, m1 = 0, m2 = 0, lo = 1e9, hi = -1e9;
-    float ws = 0, wn = 0, best = 0, bz = -1;
+    float ws = 0, wn = 0, best = 0, bz = -1, zc = 0, lums[9];
     int2 bp = c;
-    float scale = f->out_res.x / f->res.x;
+    float scale = f->out_res.x / f->res.x, k = min(scale * 1.1, 1.9);
+    float2 mask = 0;
     for (int y = -1; y <= 1; y++)
         for (int x = -1; x <= 1; x++) {
             int2 q = clamp(c + int2(x, y), int2(0), int2(f->res) - 1);
             float3 s = ycc(tm(T2[pc.color].Load(int3(q, 0)).rgb));
             float2 d = (float2(q) + .5 - f->jitter) - sp;
-            float r2 = dot(d, d) * scale * scale;
-            float w = exp(-r2 * .85);
+            float w = lanczos2(dot(d, d) * k * k);
+            if (f->reference == 2) w = all(abs(d) <= .5) ? 1 : 0; // Vergleichsbild: Mittel über den Bildpunkt
             sum += s * w;
             ws += w;
             best = max(best, w);
-            float g = exp(-dot(d, d) * .9);
+            float g = exp(-dot(d, d) * 1.4);
             m1 += s * g;
             m2 += s * s * g;
             wn += g;
             lo = min(lo, s);
             hi = max(hi, s);
+            lums[y * 3 + x + 4] = s.x;
+            mask = max(mask, T2[pc.mask].Load(int3(q, 0)).xy * (all(abs(d) < 1) ? 1 : 0));
             float z = T2[pc.depth].Load(int3(q, 0)).x;
+            if (x == 0 && y == 0) zc = z;
             if (z > bz) {
                 bz = z;
                 bp = q;
             }
         }
-    float3 cur = sum / max(ws, 1e-5);
     m1 /= wn;
     m2 /= wn;
+    // Weit weg von jeder Probe taugt der scharfe Kern nicht
+    float3 cur = ws > .05 ? clamp(sum / ws, lo, hi) : m1;
     float3 sd = sqrt(max(m2 - m1 * m1, 0));
-    float2 mv = T2[pc.motion].Load(int3(bp, 0)).xy;
-    float2 pu = uv + mv;
-    if (bz <= 0) {
-        float4 q = mul(f->vp_prev, float4(ray_dir(f, uv) * 1000 + f->cam, 1));
-        pu = q.xy / q.w * .5 + .5;
+    float2 pu = uv + T2[pc.motion].Load(int3(bp, 0)).xy;
+    bool ok = !(pc.fresh & 1) && all(pu > 0) && all(pu < 1);
+    if (f->reference == 2) {
+        float4 h = ok ? T2[pc.hist].Load(int3(id.xy, 0)) : 0;
+        float n = h.a + ws;
+        float3 r = n > 0 ? itm(rgb(lerp(ycc(tm(h.rgb)), sum / max(ws, 1), ws / n))) : 0;
+        RW[pc.out_][id.xy] = float4(r, n);
+        return;
     }
-    float4 h = 0;
-    bool ok = f->reset != 1 && all(pu > 0) && all(pu < 1);
-    if (ok) h = max(bicubic(T2[pc.hist], pu, f->out_res), 0);
+    if (ok && pc.fresh == 0) ok = !uncovered(f, uv, pu, bz);
+    float4 h = ok ? max(bicubic(T2[pc.hist], pu, f->out_res), 0) : 0;
+    float2 lock = ok ? T2[pc.old_lock].SampleLevel(S_LINEAR, pu, 0).xy : 0;
     float3 hc = ycc(tm(h.rgb));
-    float len = ok ? h.a : 0;
-    float spd = length(mv * f->out_res);
+    float spd = length((pu - uv) * f->out_res);
+    // Dünnes, das nicht jedes Bild trifft, bleibt eine Runde des Versatzes lang stehen. Es zählt erst beim zweiten
+    // Mal. Ändert sich ringsum die Helligkeit, etwa weil ein Schatten kommt, gilt es sofort nicht mehr.
+    float round = .5 / (8 * scale * scale + 2);
+    lock.x = max(lock.x - round, 0) * (1 - mask.x);
+    if (abs(m1.x - lock.y) > .4 * max(m1.x, lock.y)) lock.x = 0;
+    if (best > .45 && ridge(lums)) {
+        lock.y = lock.x > 0 ? lerp(lock.y, m1.x, .2) : m1.x;
+        lock.x = min(lock.x + .5, 1);
+    }
+    float hold = saturate(lock.x * 2 - 1) * saturate(1 - spd / 20);
     // Verlauf auf die Farbnachbarschaft begrenzen (Kegel statt harter Schnitt)
-    float g = lerp(1.65, 1.0, saturate(spd / 12));
+    float g = lerp(1.5, 1.0, saturate(max(spd / 12, mask.x * 2)));
     float3 a = max(m1 - sd * g, lo), b = min(m1 + sd * g, hi);
     float3 cen = (a + b) * .5, ext = (b - a) * .5 + 1e-4;
     float3 v = hc - cen;
     float mx = max(abs(v.x / ext.x), max(abs(v.y / ext.y), abs(v.z / ext.z)));
-    if (mx > 1) hc = cen + v / mx;
-    float n = min(len, lerp(20, 10, saturate(spd / 30)));
+    if (mx > 1) hc = lerp(cen + v / mx, hc, hold);
+    float n = min(h.a, lerp(lerp(24, 10, saturate(spd / 30)), 5, saturate(max(mask.x, mask.y) * 1.5)));
     float al = ok ? saturate(best / (n * .55 + best)) : 1;
-    al = max(al, mx > 1 ? .07 * best : 0);
+    al = max(al, mx > 1 ? .07 * best * (1 - hold) : 0);
+    // Funken und Rauch haben keine Bewegung im Bild: Dort zählt vor allem das neue Bild
+    al = max(al, mask.x * .5);
+    cur = lerp(cur, m1, saturate((al - .4) * 1.6) * saturate(1.2 - best));
     float3 r = itm(rgb(lerp(hc, cur, al)));
     RW[pc.out_][id.xy] = float4(select(isfinite(r), max(r, 0), float3(0)), min(n + best, 40));
+    RW[pc.lock][id.xy] = float4(lock, 0, 0);
 }

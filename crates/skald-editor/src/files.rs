@@ -1,0 +1,58 @@
+//! Eigene Dateien des Editors in cache/editor: erst daneben schreiben, dann umbenennen.
+use anyhow::{Context, Result};
+use serde::{Serialize, de::DeserializeOwned};
+use std::{path::Path, process::Command};
+
+/// Ganz oder gar nicht
+pub fn write(p: &Path, b: &[u8]) -> Result<()> {
+    if let Some(d) = p.parent() {
+        std::fs::create_dir_all(d)?;
+    }
+    let tmp = p.with_extension("tmp");
+    std::fs::write(&tmp, b).with_context(|| format!("{} cannot be written", tmp.display()))?;
+    std::fs::rename(&tmp, p).with_context(|| format!("{} cannot be written", p.display()))
+}
+pub fn write_json(p: &Path, v: &impl Serialize) -> Result<()> {
+    write(p, &serde_json::to_vec_pretty(v)?)
+}
+/// Fehlt die Datei oder passt sie nicht mehr, gilt der Standard
+pub fn read_json<T: DeserializeOwned + Default>(p: &Path) -> T {
+    std::fs::read(p).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+/// `3.4 MB`
+pub fn size_text(b: u64) -> String {
+    match b {
+        0..1024 => format!("{b} bytes"),
+        1024..1_048_576 => format!("{:.0} KB", b as f64 / 1024.0),
+        _ => format!("{:.1} MB", b as f64 / 1_048_576.0),
+    }
+}
+impl crate::Editor {
+    /// Eine Textdatei des Spiels in dem Programm öffnen, das der Benutzer dafür nimmt. `at`: `scenes/a.toml:12`
+    pub fn open_file(&mut self, at: &str) {
+        let (file, line) = match at.rsplit_once(':').filter(|(_, n)| n.parse::<u32>().is_ok()) {
+            Some((f, n)) => (f, n),
+            None => (at, "1"),
+        };
+        let p = self.root.join("games").join(&self.game).join(file);
+        let p = if p.is_file() { p } else { self.root.join(file) };
+        if !p.is_file() {
+            return self.toasts.add(crate::toast::Tone::Bad, format!("{file} does not exist"));
+        }
+        let path = p.to_string_lossy();
+        let mut words =
+            self.prefs.opener.split_whitespace().map(|w| w.replace("{file}", &path).replace("{line}", line));
+        let own = words.next().and_then(|p| start(&p, words.collect()));
+        if own.is_none() {
+            let sys = if cfg!(windows) { "explorer" } else { "xdg-open" };
+            if start(sys, vec![path.to_string()]).is_none() {
+                self.toasts.add(crate::toast::Tone::Bad, format!("No program opens {path}"));
+            }
+        }
+    }
+}
+/// Unter Windows heißen viele Programme in Wahrheit `.cmd`
+fn start(program: &str, args: Vec<String>) -> Option<()> {
+    let names = if cfg!(windows) { vec![format!("{program}.cmd"), program.into()] } else { vec![program.to_string()] };
+    names.iter().find_map(|n| Command::new(n).args(&args).spawn().ok()).map(drop)
+}
