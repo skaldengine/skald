@@ -96,6 +96,7 @@ impl Pipelines {
                         self.gpu.destroy_pipeline(self.raw[i].1);
                     }
                     self.raw[i] = (h, p);
+                    self.gpu.name_pipe(p, self.descs[i].name);
                     names.push(self.descs[i].name);
                 }
                 Err(e) => {

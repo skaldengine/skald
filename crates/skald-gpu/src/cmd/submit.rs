@@ -51,13 +51,15 @@ impl Gpu {
                 );
             }
             let _q = self.queue_lock.lock();
-            self.dev.queue_submit2(
-                self.queue,
-                &[vk::SubmitInfo2::default()
-                    .command_buffer_infos(&ci)
-                    .wait_semaphore_infos(&waits)
-                    .signal_semaphore_infos(&sigs)],
-                vk::Fence::null(),
+            self.told(
+                self.dev.queue_submit2(
+                    self.queue,
+                    &[vk::SubmitInfo2::default()
+                        .command_buffer_infos(&ci)
+                        .wait_semaphore_infos(&waits)
+                        .signal_semaphore_infos(&sigs)],
+                    vk::Fence::null(),
+                ),
             )?;
             self.frame.fetch_add(1, Ordering::Relaxed);
             match present {
@@ -80,10 +82,12 @@ impl Gpu {
     pub fn wait_submitted(&self) -> Result<()> {
         let v = self.submitted.load(Ordering::Relaxed);
         unsafe {
-            Ok(self.dev.wait_semaphores(
-                &vk::SemaphoreWaitInfo::default().semaphores(&[self.timeline]).values(&[v]),
-                u64::MAX,
-            )?)
+            self.told(
+                self.dev.wait_semaphores(
+                    &vk::SemaphoreWaitInfo::default().semaphores(&[self.timeline]).values(&[v]),
+                    u64::MAX,
+                ),
+            )
         }
     }
     pub fn frame_index(&self) -> u64 {

@@ -60,10 +60,10 @@ impl Gpu {
         let mut f = self.frames[idx].lock();
         let t = Instant::now();
         unsafe {
-            self.dev.wait_semaphores(
+            self.told(self.dev.wait_semaphores(
                 &vk::SemaphoreWaitInfo::default().semaphores(&[self.timeline]).values(&[f.value]),
                 u64::MAX,
-            )?;
+            ))?;
             self.waited.store(t.elapsed().as_micros() as u64, Ordering::Relaxed);
             if let Some(t) = f.timings(self) {
                 *self.timings.lock() = t;

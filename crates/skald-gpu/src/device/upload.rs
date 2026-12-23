@@ -72,6 +72,7 @@ impl Gpu {
                 &vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT),
             )?;
             d.cmd_bind_descriptor_sets(c, vk::PipelineBindPoint::COMPUTE, self.layout, 0, &[self.set], &[]);
+            self.step(c, "upload");
             f(d, c);
             let mb = [vk::MemoryBarrier2::default()
                 .src_stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS)
@@ -86,7 +87,7 @@ impl Gpu {
                 let _q = self.queue_lock.lock();
                 d.queue_submit2(self.queue, &[vk::SubmitInfo2::default().command_buffer_infos(&ci)], fence)?;
             }
-            d.wait_for_fences(&[fence], true, u64::MAX)?;
+            self.told(d.wait_for_fences(&[fence], true, u64::MAX))?;
             d.destroy_fence(fence, None);
             d.free_command_buffers(*pool, &[c]);
         }

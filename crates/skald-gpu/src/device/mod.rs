@@ -9,6 +9,7 @@ mod image;
 mod instance;
 mod loader;
 mod memory;
+mod trail;
 mod upload;
 mod usage;
 
@@ -66,6 +67,7 @@ pub struct Gpu {
     pub waited: AtomicU64,
     imm_pool: Mutex<vk::CommandPool>,
     mem_budget: bool,
+    pub(crate) trail: Option<trail::Trail>,
 }
 
 impl Gpu {
@@ -115,11 +117,15 @@ impl Gpu {
             timings: Mutex::new(vec![]),
             waited: AtomicU64::new(0),
             mem_budget: card.mem_budget,
+            trail: None,
             dev,
         };
         for _ in 0..FRAMES {
             let f = FrameData::new(&gpu)?;
             gpu.frames.push(Mutex::new(f));
+        }
+        if validation {
+            gpu.lay_trail()?;
         }
         Ok(Arc::new(gpu))
     }

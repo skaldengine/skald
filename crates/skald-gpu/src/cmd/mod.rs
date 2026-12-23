@@ -44,6 +44,7 @@ impl Cmd {
         let q = self.next_query;
         self.next_query += 2;
         let on = q + 1 < 256;
+        self.gpu.step(self.raw, name);
         unsafe {
             if on {
                 self.gpu.dev.cmd_write_timestamp2(self.raw, vk::PipelineStageFlags2::ALL_COMMANDS, self.queries, q);

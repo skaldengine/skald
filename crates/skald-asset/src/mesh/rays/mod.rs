@@ -37,7 +37,8 @@ fn budget(info: &MeshInfo, leafy: bool) -> usize {
     if leafy {
         return (total / 4).clamp(2_000, 160_000);
     }
-    total.min(if info.radius > 150.0 { 2_500_000 } else { 1_500_000 })
+    // Gelände bekommt mehr: Fein ist immer nur, was gerade nahe ist
+    total.min(if info.radius > 150.0 { 9_000_000 } else { 1_500_000 })
 }
 
 /// Fehler der Stufen, von fein nach grob
