@@ -1,5 +1,6 @@
 //! Ganze Wege im echten Spielablauf: über Mauern, an Kanten, Fels und Leitern, und in jedem Bild nachgemessen.
 mod line;
+mod ride;
 
 use super::probe::{boxes, hilfe};
 use glam::Vec3;
