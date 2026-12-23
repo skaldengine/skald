@@ -1,46 +1,26 @@
-// Karte des Bodens rund um die Kamera: Höhe, Neigung, Mischung der Lagen und wie nah etwas darauf steht.
-// Zwei Karten, nah und fern, liegen wie der Regenschutz (roof.slang) als endlose Kacheln in der Welt.
-// Gegenstück: crates/skald-render/src/frame/contact.rs
+// Feine Schatten dicht an der Fläche: Das Tiefenbild kennt Halme, Riemen und Kanten, die im Raytracing-Netz fehlen.
 #pragma once
 #include "common.slang"
+#include "view.slang"
 
-static const float NO_GROUND = -1e4;
-
-/// Was an einer Stelle der Boden ist
-struct Foot {
-    float y;
-    float near; // 1 = hier steht etwas, 0 = nichts im Umkreis
-    float3 n;
-    float4 color; // Mischung der Lagen, wie die Ecken des Geländes sie tragen
-    uint mat;
-};
-bool contact_covers(Frame* f, float2 xz, float size) {
-    float2 d = abs(xz - f->cam.xz);
-    return max(d.x, d.y) < size * .47;
-}
-/// Nur Höhe und Nähe, für die billige erste Frage. x = NO_GROUND: kein Boden bekannt
-float2 contact_height(Frame* f, float2 xz) {
-    Contact* c = f->contact;
-    bool near = contact_covers(f, xz, c->size.x);
-    if (!near && !contact_covers(f, xz, c->size.y)) return float2(NO_GROUND, 0);
-    return T2[NonUniformResourceIndex(near ? c->height : c->far_height)]
-        .SampleLevel(S_REPEAT, xz / (near ? c->size.x : c->size.y), 0)
-        .xy;
-}
-/// Alles über den Boden an dieser Stelle. Nur dort fragen, wo contact_height etwas fand
-Foot contact_foot(Frame* f, float2 xz, float2 h) {
-    Contact* c = f->contact;
-    bool near = contact_covers(f, xz, c->size.x);
-    float2 u = xz / (near ? c->size.x : c->size.y);
-    uint tilt = near ? c->tilt : c->far_tilt;
-    Foot o;
-    o.y = h.x;
-    o.near = h.y;
-    float2 e = T2[NonUniformResourceIndex(tilt)].SampleLevel(S_REPEAT, u, 0).xy * 2 - 1;
-    o.n = normalize(float3(e.x, sqrt(saturate(1 - dot(e, e))), e.y));
-    o.color = T2[NonUniformResourceIndex(near ? c->color : c->far_color)].SampleLevel(S_REPEAT, u, 0);
-    // Nummern mischen sich nicht: genau eine Zelle lesen
-    float2 id = T2[NonUniformResourceIndex(tilt)].SampleLevel(S_POINT, frac(u), 0).zw * 255 + .5;
-    o.mat = uint(id.x) | uint(id.y) << 8;
-    return o;
+/// Streift der Weg von p in Richtung d kurz etwas Sichtbares? most: nicht weiter als bis dort, j: Zufall
+bool touched(Frame* f, uint depth, float3 p, float3 n, float3 d, float most, float j) {
+    float dist = length(f->cam - p), len = min(.05 + dist * .02, most);
+    if (dist > 60) return false;
+    static const uint STEPS = 6;
+    float3 a = p + n * dist * .0012;
+    float4 q0 = mul(f->vp, float4(a, 1)), q1 = mul(f->vp, float4(a + d * len, 1));
+    if (q1.w < f->near * 2) return false;
+    for (uint k = 0; k < STEPS; k++) {
+        float t = (k + .3 + j * .7) / STEPS;
+        float4 q = lerp(q0, q1, t);
+        float2 uv = q.xy / q.w * .5 + .5;
+        if (any(uv <= 0) || any(uv >= 1)) return false;
+        float z = T2[depth].SampleLevel(S_POINT, uv, 0).x;
+        if (z <= 0) continue;
+        // Davor, aber nicht so weit davor, dass der Weg dahinter vorbeiführen könnte
+        float over = q.w - f->near / z;
+        if (over > dist * .0025 + .002 && over < len * .35 + .01) return true;
+    }
+    return false;
 }

@@ -1,81 +1,75 @@
-//! Ton: einmalige Klänge im Raum, Dauerklänge mit weichen Übergängen, Hall und Dämpfung bei Zeitlupe.
-//! Dateien: `games/<spiel>/sounds/<name>.wav` oder `cache/art/sounds/<name>.wav`.
+//! Ton des Spiels: Aus Aufträgen der Skripte, Quellen der Szene und dem Raum um die Kamera werden Aufträge an den
+//! Mischer (`skald-sound`). Ändert nie etwas an der Welt, das Spiel läuft mit und ohne Ton gleich.
+//! Dateien: `games/<spiel>/sounds/<name>.wav` oder `cache/art/sounds/<name>.wav`, dazu `sound.toml` und `music/`.
+mod bed;
+mod blend;
+mod bodies;
+pub mod book;
 mod bus;
-mod files;
+mod emit;
+mod hear;
+mod item;
+mod music;
+mod play;
+mod rank;
+mod shape;
+mod state;
 mod tape;
 mod voice;
 
 pub use bus::{Bus, devices};
-pub use tape::RATE;
+pub use skald_sound::{RATE, mixer::Speakers};
+pub use tape::Tape;
 
-use crate::world::{AudioCmd, World};
-use anyhow::Result;
-use bus::Buses;
-use glam::Vec3;
-use kira::{
-    AudioManager, Decibels, Panning, Tween,
-    sound::static_sound::{StaticSoundData, StaticSoundHandle},
+use crate::{
+    files,
+    scene::Rng,
+    world::{AudioCmd, World},
 };
-use std::{collections::HashMap, path::PathBuf, time::Duration};
+use anyhow::Result;
+use book::Book;
+use hear::Ear;
+use item::{Item, Owner};
+use skald_sound::{
+    Board, Library, Target,
+    mixer::{Back, Msg, SpaceSet},
+};
+use std::{
+    collections::{BTreeMap, HashMap},
+    path::PathBuf,
+    sync::Arc,
+};
 
-/// Lautstärke, Ort und Reichweite eines Klangs
-struct Source {
-    vol: f32,
-    pos: Option<Vec3>,
-    range: f32,
-}
-struct Looped {
-    h: StaticSoundHandle,
-    src: Source,
-    /// Bis dahin läuft eine Blende, die nicht überschrieben werden darf
-    busy: f32,
-    /// So lange darf er nach einem nahtlosen Szenenwechsel noch weiterlaufen, ohne dass ihn die neue Szene nennt
-    left: Option<f32>,
-    name: String,
-}
-/// Wohin der Ton geht: auf die Lautsprecher oder in den Film
-enum Out {
-    Device(AudioManager),
-    Tape(AudioManager<tape::Tape>),
-}
 pub struct Audio {
-    out: Out,
-    buses: Buses,
-    sounds: HashMap<String, Vec<StaticSoundData>>,
-    loops: HashMap<String, Looped>,
-    voice: Option<voice::Voice>,
-    turn: usize,
+    board: Board,
+    lib: Library,
+    book: Arc<Book>,
+    /// Ohne Lautsprecher: Jeder Klang muss sofort da sein
+    tape: bool,
+    items: Vec<Item>,
+    next: u32,
+    /// Fassungen, die noch nicht dran waren
+    bags: HashMap<String, play::Bag>,
+    /// Wann ein Klang zuletzt begann
+    last: HashMap<String, f32>,
+    clock: f32,
+    rng: Rng,
+    ear: Ear,
+    emit: emit::Field,
+    beds: bed::Beds,
+    bodies: bodies::Bodies,
+    blend: blend::Blend,
+    music: music::Player,
+    values: BTreeMap<String, f32>,
+    scene: String,
     missing: Vec<String>,
-    muffled: bool,
-}
-
-fn db(v: f32) -> Decibels {
-    if v <= 0.0005 { Decibels::SILENCE } else { Decibels(20.0 * v.log10()) }
-}
-fn tween(s: f32) -> Tween {
-    Tween { duration: Duration::from_secs_f32(s.max(0.005)), ..Default::default() }
-}
-/// Wo die Kamera steht und was für sie rechts ist
-struct Ear {
-    pos: Vec3,
-    right: Vec3,
-}
-impl Ear {
-    /// Lautstärke und Seite für eine Quelle im Raum.
-    fn hear(&self, pos: Option<Vec3>, range: f32) -> (f32, f32) {
-        let Some(p) = pos else { return (1.0, 0.0) };
-        let d = p - self.pos;
-        let l = d.length();
-        let k = (1.0 - l / range.max(0.1)).clamp(0.0, 1.0);
-        (k * k / (1.0 + l * 0.06), (d.dot(self.right) / l.max(0.5)).clamp(-1.0, 1.0) * (l / 1.5).min(1.0) * 0.75)
-    }
 }
 
 impl Audio {
     /// `None`, wenn es kein Ausgabegerät gibt. Das Spiel läuft dann stumm.
     /// `device`: Name aus [`devices`]
     pub fn open(dirs: &[PathBuf], device: &str) -> Option<Self> {
-        match Self::new(dirs, device) {
+        match Self::new(dirs, Target::Device(None, bus::plain(device).into())) {
             Ok(a) => Some(a),
             Err(e) => {
                 log::warn!("No sound: {e:#}");
@@ -83,141 +77,174 @@ impl Audio {
             }
         }
     }
-    fn new(dirs: &[PathBuf], device: &str) -> Result<Self> {
-        let mut m = bus::device(device)?;
-        let t = bus::tracks(&mut m)?;
-        Ok(Self::with(Out::Device(m), t, dirs))
-    }
     /// Ohne Lautsprecher, [`Audio::record`] holt den Ton ab
     pub fn tape(dirs: &[PathBuf]) -> Result<Self> {
-        let mut m = tape::manager()?;
-        let t = bus::tracks(&mut m)?;
-        Ok(Self::with(Out::Tape(m), t, dirs))
+        Self::tape_for(dirs, Speakers::Stereo)
     }
-    /// Der Ton der nächsten Sekunden, links und rechts im Wechsel, [`RATE`] Abtastungen je Sekunde.
-    /// Leer, wenn er aus den Lautsprechern kommt.
-    pub fn record(&mut self, secs: f32) -> Vec<f32> {
-        match &mut self.out {
-            Out::Tape(m) => tape::wind(m, (secs * RATE as f32).round() as usize),
-            Out::Device(_) => vec![],
-        }
+    pub fn tape_for(dirs: &[PathBuf], s: Speakers) -> Result<Self> {
+        Self::new(dirs, Target::Tape(s))
     }
-    fn with(out: Out, buses: Buses, dirs: &[PathBuf]) -> Self {
+    fn new(dirs: &[PathBuf], to: Target) -> Result<Self> {
+        let tape = matches!(to, Target::Tape(_));
         let mut a = Self {
-            out,
-            buses,
-            sounds: HashMap::new(),
-            loops: HashMap::new(),
-            voice: None,
-            turn: 0,
+            board: Board::open(to)?,
+            lib: Library::new(|p| files::read(p)),
+            book: Arc::default(),
+            tape,
+            items: vec![],
+            next: 1,
+            bags: HashMap::new(),
+            last: HashMap::new(),
+            clock: 0.0,
+            rng: Rng(0x50_4E_44),
+            ear: Ear::default(),
+            emit: Default::default(),
+            beds: Default::default(),
+            bodies: Default::default(),
+            blend: Default::default(),
+            music: Default::default(),
+            values: BTreeMap::new(),
+            scene: String::new(),
             missing: vec![],
-            muffled: false,
         };
         a.load(dirs);
-        a
+        Ok(a)
     }
-    /// Einmal pro Bild: Befehle der Skripte ausführen und Dauerklänge an die Kamera anpassen.
+    /// Alle Klänge und `sound.toml` (neu) laden. Gibt es einen Namen in mehreren Ordnern, zählt der erste.
+    pub fn load(&mut self, dirs: &[PathBuf]) {
+        let all: Vec<_> = dirs.iter().map(files::list).collect();
+        self.lib.fill(&all);
+        if !self.tape {
+            self.lib.order_all();
+        }
+        self.bags.clear();
+        self.missing.clear();
+        let book = dirs.first().and_then(|d| d.parent()).map_or_else(|| Ok(Book::default()), Book::read);
+        match book {
+            Ok(b) => self.set_book(Arc::new(b)),
+            Err(e) => log::error!("{e:#}"),
+        }
+    }
+    fn set_book(&mut self, b: Arc<Book>) {
+        self.book = b;
+        let m = &self.book.master;
+        self.board.send(Msg::Buses(self.book.desk.buses.clone()));
+        self.board.send(Msg::Master(skald_sound::gain(m.peak), m.loudness));
+        if !self.tape && m.output.is_some() {
+            self.board.set_speakers(m.output);
+        }
+        for i in &mut self.items {
+            i.adopt(&self.book);
+        }
+        self.blend.renew(&self.book);
+        self.music.renew(&self.book, &mut self.board);
+    }
+    pub fn names(&self) -> Vec<String> {
+        self.lib.names().cloned().collect()
+    }
+    /// Der Ton der nächsten Sekunden, die Kanäle im Wechsel, [`RATE`] Abtastungen je Sekunde und Kanal.
+    /// Leer, wenn er aus den Lautsprechern kommt.
+    pub fn record(&mut self, secs: f32) -> Vec<f32> {
+        if self.tape { self.board.record((secs * RATE as f32).round() as usize) } else { vec![] }
+    }
+    /// Ohne Lautsprecher?
+    pub fn is_tape(&self) -> bool {
+        self.tape
+    }
+    pub fn channels(&self) -> usize {
+        self.board.speakers().channels()
+    }
+    /// Einmal pro Bild: Befehle der Skripte ausführen und alles an die Kamera anpassen.
     pub fn update(&mut self, w: &mut World) {
-        let ear = Ear { pos: w.cam.pos, right: (w.cam.target - w.cam.pos).cross(Vec3::Y).normalize_or(Vec3::X) };
+        let dt = w.input.dt.clamp(0.0, 0.25);
+        self.clock += dt;
+        // Nach einer Änderung an `sound.toml` kommt mit der neuen Welt auch das neue Pult
+        if w.book.print != self.book.print {
+            self.set_book(w.book.clone());
+        }
+        self.lib.poll();
+        self.collect();
+        if self.scene != w.scene_name {
+            self.scene.clone_from(&w.scene_name);
+            self.emit.clear();
+            self.beds.clear();
+            self.bodies.clear();
+        }
+        self.ear = self.ear.at(w, dt);
         for c in std::mem::take(&mut w.audio) {
-            match c {
-                AudioCmd::Play { name, pos, vol, pitch, range } => self.play(&name, vol, pitch, ear.hear(pos, range)),
-                AudioCmd::Loop { key, vol, fade, .. } if vol <= 0.0 => self.stop(&key, fade),
-                AudioCmd::Loop { key, name, vol, fade, pos, range } => {
-                    self.keep(key, &name, fade, Source { vol, pos, range }, &ear)
-                }
-                AudioCmd::Voice { file, pos, vol } => {
-                    let (k, pan) = ear.hear(pos, 40.0);
-                    self.speak(&file, vol * k.max(0.3), pan * 0.6);
-                }
-                AudioCmd::VoiceStop => self.hush(),
-                AudioCmd::Pass => self.loops.values_mut().for_each(|l| l.left = Some(1.0)),
-                AudioCmd::StopAll { fade } => self.silence(fade),
-            }
+            self.obey(c, w);
         }
-        self.move_loops(&ear, w.input.dt);
-        self.muffle(w.time_scale < 0.6 && w.time_scale > 0.0);
+        self.measure(w);
+        self.run_emitters(w);
+        self.run_beds(w, dt);
+        self.run_bodies(w, dt);
+        self.move_items(w, dt);
+        self.rank(w);
+        self.run_space(w);
+        self.run_blend(w, dt);
+        self.music.run(&mut self.board, &mut self.lib, self.tape);
     }
-    /// Einmaliger Klang
-    fn play(&mut self, name: &str, vol: f32, pitch: f32, (k, pan): (f32, f32)) {
-        if k * vol < 0.004 {
-            return;
-        }
-        if let Some(s) = self.pick(name) {
-            let bus = Bus::of("", name, false) as usize;
-            let _ = self.buses.all[bus].play(s.volume(db(k * vol)).panning(Panning(pan)).playback_rate(pitch as f64));
-        }
-    }
-    /// Dauerklang beginnen oder ändern, wenn er schon läuft
-    fn keep(&mut self, key: String, name: &str, fade: f32, src: Source, ear: &Ear) {
-        let (k, pan) = ear.hear(src.pos, src.range);
-        if self.loops.get(&key).is_some_and(|l| l.name != name) {
-            // Gleicher Schlüssel, anderer Klang: überblenden
-            self.stop(&key, fade);
-        }
-        if let Some(l) = self.loops.get_mut(&key) {
-            l.left = None;
-            if (l.src.vol - src.vol).abs() > 1e-3 {
-                l.h.set_volume(db(k * src.vol), tween(fade));
-                l.busy = fade;
-            }
-            l.src = src;
-            return;
-        }
-        let Some(s) = self.pick(name) else { return };
-        let s = s.loop_region(0.0..).volume(db(k * src.vol)).panning(Panning(pan)).fade_in_tween(tween(fade));
-        let t = &mut self.buses.all[Bus::of(&key, name, true) as usize];
-        if let Ok(h) = t.play(s) {
-            self.loops.insert(key, Looped { h, src, busy: fade, left: None, name: name.into() });
-        }
-    }
-    fn stop(&mut self, key: &str, fade: f32) {
-        if let Some(mut l) = self.loops.remove(key) {
-            l.h.stop(tween(fade));
-        }
-    }
-    /// Dauerklänge im Raum der Kamera nachführen
-    fn move_loops(&mut self, ear: &Ear, dt: f32) {
-        let over = |l: &mut Looped| {
-            l.left = l.left.map(|t| t - dt);
-            l.left.is_some_and(|t| t <= 0.0)
-        };
-        let gone: Vec<_> = self.loops.iter_mut().filter_map(|(k, l)| over(l).then(|| k.clone())).collect();
-        gone.iter().for_each(|k| self.stop(k, 2.0));
-        for l in self.loops.values_mut() {
-            l.busy -= dt;
-            if l.src.pos.is_some() && l.busy <= 0.0 {
-                let (k, pan) = ear.hear(l.src.pos, l.src.range);
-                l.h.set_volume(db(k * l.src.vol), tween(0.08));
-                l.h.set_panning(Panning(pan), tween(0.08));
+    /// Was der Mischer nicht mehr braucht. Erst hier wird Speicher frei
+    fn collect(&mut self) {
+        while let Some(b) = self.board.back() {
+            match b {
+                Back::Done(v) => self.items.retain(|i| i.looped || i.voice != Some(v.id)),
+                Back::Used(p) => self.music.used(p),
+                _ => {}
             }
         }
     }
-    /// Zeitlupe klingt dumpf
-    fn muffle(&mut self, slow: bool) {
-        if slow != self.muffled {
-            self.muffled = slow;
-            let f = if slow { 700.0 } else { 20000.0 };
-            self.buses.filters.iter_mut().for_each(|h| h.set_cutoff(f, tween(0.15)));
+    fn obey(&mut self, c: AudioCmd, w: &World) {
+        match c {
+            AudioCmd::Play { name, how } => self.play(&name, &how, w),
+            AudioCmd::Hit { what, surface, force, how } => self.hit(&what, &surface, force, &how, w),
+            AudioCmd::Loop { key, vol, fade, .. } if vol <= 0.0 => {
+                self.items.iter_mut().filter(|i| i.is_key(&key) && !i.leaving).for_each(|i| i.leave(fade));
+            }
+            AudioCmd::Loop { key, name, vol, fade, how } if how.outside => {
+                self.surround([false, true].map(|gap| Owner::Air(key.clone(), gap)), &name, vol, fade, &how, w)
+            }
+            AudioCmd::Loop { key, name, vol, fade, how } => self.keep(Owner::Key(key), &name, vol, fade, &how, w),
+            AudioCmd::Voice { file, pos, vol } => self.speak(&file, pos, vol, w),
+            AudioCmd::VoiceStop => self.stop(&Owner::Voice, voice::CUT),
+            AudioCmd::Snapshot { name, weight, fade } => self.blend.want(&self.book, &name, weight, fade),
+            AudioCmd::Value { name, value } => drop(self.values.insert(name, value)),
+            AudioCmd::Music(t) => self.music.tell(t, &self.book, &mut self.board, &mut self.lib, self.tape),
+            AudioCmd::Pass => {
+                self.items.iter_mut().filter(|i| i.is_keyed()).for_each(|i| i.left = Some(1.0));
+            }
+            AudioCmd::StopAll { fade } => self.silence(fade),
         }
     }
-    /// Dauerklänge neu beginnen, die alten gehörten zum vorigen Gerät
-    fn restart_loops(&mut self) {
-        for (key, l) in std::mem::take(&mut self.loops) {
-            let ear = Ear { pos: l.src.pos.unwrap_or_default(), right: Vec3::X };
-            self.keep(key, &l.name, 0.3, l.src, &ear);
+    /// Werte, die die Engine selbst kennt
+    fn measure(&mut self, w: &World) {
+        let deep = w.water.at(self.ear.pos.x, self.ear.pos.z).map_or(0.0, |s| (s.y - self.ear.pos.y).max(0.0));
+        let open = w.acoustics.as_ref().map_or(1.0, |a| a.room.open);
+        for (n, v) in [("wind", w.scene.env.wind), ("open", open), ("depth", deep)] {
+            match self.values.get_mut(n) {
+                Some(x) => *x = v,
+                None => drop(self.values.insert(n.into(), v)),
+            }
         }
     }
+    fn run_space(&mut self, w: &World) {
+        let hall = w.acoustics.as_ref().map_or_else(hear::plain_hall, |a| hear::hall(&a.room, &self.ear));
+        self.board.send(Msg::Space(SpaceSet { hall, cut: w.cut && w.moved.is_none() }));
+    }
+    /// Alles ausblenden, auch die Musik
     pub fn silence(&mut self, fade: f32) {
-        for (_, mut l) in self.loops.drain() {
-            l.h.stop(tween(fade));
-        }
+        self.items.iter_mut().filter(|i| i.looped).for_each(|i| i.leave(fade));
+        self.music.stop(&mut self.board, fade);
+        self.emit.clear();
+        self.beds.clear();
+        self.bodies.clear();
     }
     /// Gesamtlautstärke, z. B. 0 wenn das Fenster im Hintergrund ist.
     pub fn volume(&mut self, v: f32) {
-        match &mut self.out {
-            Out::Device(m) => m.main_track().set_volume(db(v), tween(0.3)),
-            Out::Tape(m) => m.main_track().set_volume(db(v), tween(0.3)),
-        }
+        self.board.send(Msg::Volume(v, 0.3));
+    }
+    /// Ausgabe wählen, `None` = was zum Gerät passt
+    pub fn set_output(&mut self, s: Option<Speakers>) {
+        self.board.set_speakers(s);
     }
 }

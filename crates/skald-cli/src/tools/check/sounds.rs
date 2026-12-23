@@ -1,6 +1,7 @@
 //! Welche Klänge es gibt und ob ein genannter dabei ist.
 use super::Errors;
-use skald_core::{assets::Assets, files};
+use skald_core::{assets::Assets, audio::book::Book, files, scene::SceneDesc};
+use skald_sound::{clip, synth};
 use std::collections::BTreeSet;
 
 pub struct Sounds(BTreeSet<String>);
@@ -10,7 +11,7 @@ impl Sounds {
         let mut all = BTreeSet::new();
         for d in a.sounds() {
             for f in files::list(d) {
-                if !f.extension().is_some_and(|x| x == "wav" || x == "ogg") {
+                if !f.extension().is_some_and(|x| clip::KINDS.iter().any(|k| x == *k)) {
                     continue;
                 }
                 let n = f.file_stem().unwrap_or_default().to_string_lossy().into_owned();
@@ -20,8 +21,37 @@ impl Sounds {
         }
         Self(all)
     }
+    /// Alle Klänge, die `sound.toml`, `music/` und die Szenen nennen
+    pub fn named(&self, a: &Assets, err: &mut Errors) {
+        let book = match Book::load(a) {
+            Ok(b) => b,
+            Err(e) => {
+                err.insert(format!("{e:#}"));
+                return;
+            }
+        };
+        book.named().iter().for_each(|(n, at)| self.check(n, at, err));
+        for s in a.list("scenes", "toml") {
+            let at = format!("scenes/{s}.toml");
+            let Ok(d) = SceneDesc::load(a, &s) else { continue };
+            let own = |n: &str| book.sound.get(n).is_some_and(|r| !r.files.is_empty());
+            d.sound.named().filter(|n| !own(n)).for_each(|n| self.check(n, &at, err));
+            for n in [&d.sound.ground, &d.sound.walls] {
+                if book.surfaces.index(n).is_none() {
+                    err.insert(format!("{at}: there is no surface '{n}'. Available: {}", book.surfaces.names()));
+                }
+            }
+        }
+    }
     /// `at`: wo der Klang genannt wird. Ganz ohne Klänge wird nichts gemeldet.
     pub fn check(&self, n: &str, at: &str, err: &mut Errors) {
+        if let Some(k) = n.strip_prefix(synth::PREFIX) {
+            if !synth::names().any(|n| n == k) {
+                let have: Vec<_> = synth::names().collect();
+                err.insert(format!("{at}: there is no sound '{n}'. After synth: these work: {}", have.join(", ")));
+            }
+            return;
+        }
         if !self.0.is_empty() && !self.0.contains(n) {
             err.insert(format!("{at}: sound '{n}' is neither in sounds/ nor in cache/art/sounds"));
         }

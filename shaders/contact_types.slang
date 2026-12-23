@@ -1,8 +1,8 @@
-// Was die Shader über den Boden unter den Dingen wissen, siehe contact.slang.
+// Was die Shader über den Boden unter den Dingen wissen, siehe contact_map.slang.
 // Gegenstück: crates/skald-render/src/view/contact.rs
 #pragma once
 
-/// Karte des Bodens und wie er sich mit dem mischt, was auf ihm steht, siehe contact.slang
+/// Karte des Bodens und wie er sich mit dem mischt, was auf ihm steht, siehe contact_map.slang
 struct Contact {
     uint height, color, tilt; // nahe Karte: Höhe und Nähe, Mischung der Lagen, Neigung und Material
     uint far_height, far_color, far_tilt;

@@ -4,6 +4,7 @@
 #include "cloud_shade.slang"
 #include "common.slang"
 #include "ground_maps.slang"
+#include "lamp_light.slang"
 #include "math.slang"
 #include "noise.slang"
 #include "rays.slang"
@@ -14,7 +15,11 @@
 
 struct Push {
     Frame* f;
-    uint depth, normal, material, motion, prev_hdr, prev_depth, out_diff, out_spec, out_sun, quality;
+    Reservoir* now;
+    Reservoir* last;
+    uint2* visible; // Liste der gezeichneten Cluster, für die Lichtkanäle
+    uint depth, normal, material, albedo, vis, prev_hdr, prev_depth, out_diff, out_spec, out_sun, quality;
+    uint plain; // 1 = ohne Wiederverwendung, für Vergleichsbilder
 };
 [[vk::push_constant]] Push pc;
 
@@ -63,42 +68,39 @@ float sun_ray(Frame* f, Lit s, uint2 px) {
     // Unter einem berechneten Himmel werfen auch ferne Berge Schatten
     float far = (f->air->on & AIR_SKY) != 0 ? 7000 : 300;
     float3 d = normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k));
-    return shadowed(f, so, d, .0005, far, 1) ? 0 : cloud_shade(f, s.p);
+    if (shadowed(f, so, d, .0005, far, 1)) return 0;
+    if (!is_kind(s.mt.w, K_FUR) && touched(f, pc.depth, s.p, s.ng, d, far, u.x)) return 0;
+    return cloud_shade(f, s.p);
 }
-/// Lagerfeuer, Runen, Funkenschlag
+/// Lagerfeuer, Laternen, Fenster, Funkenschlag
 void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout float3 spec) {
-    Light l;
-    float3 ld, e;
-    float di;
-    float nv = max(dot(s.n, s.v), .02);
-    if (!pick_light(f, s.p, s.n, r, l, ld, di, e, blue2(f, px, 1))) return;
-    float nl = saturate(dot(s.n, ld));
-    if (nl <= 0 || shadowed(f, s.o, ld, .0005, di - max(.03, l.radius * 1.2), 1)) return;
-    diff += e * saturate(dot(s.nd, ld)) / max(nl, .2) / PI;
-    float3 h = normalize(s.v + ld);
-    float aw = saturate(s.a + l.radius / (2.5 * di));
-    // Auf dem nassen Auge zählt die Lampe selbst, nicht nur ihr Schein
-    float keep = is_kind(s.mt.w, K_EYE) ? 1 : sq(s.a / aw);
-    spec += limit(e * d_ggx(saturate(dot(s.n, h)), aw) * v_smith(nv, nl, aw) * keep, f, 60 / max(keep, .02));
+    if (f->lamps->count == 0) return;
+    Sheets q = { pc.depth, pc.normal, pc.material, pc.albedo, pc.vis, pc.visible, pc.now, pc.last, pc.plain != 0 };
+    Surf c = face_of(s.p, s.n, s.v, T2[pc.albedo].Load(int3(px, 0)).rgb, s.mt);
+    c.nd = s.nd;
+    c.channels = channels_at(f, pc.vis, pc.visible, int2(px));
+    lamp_light(f, q, int2(px), c, s.ng, s.o, blue2(f, px, 1), r, diff, spec);
+    spec = limit(spec, f, 60);
 }
-/// Was ein Strahl sieht. Trifft er etwas außerhalb des letzten Bildes, geht es dort auf Wunsch noch einmal weiter
-float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, inout uint r, out float t) {
+/// Was ein Strahl sieht. Trifft er etwas außerhalb des letzten Bildes, geht es dort auf Wunsch noch einmal weiter.
+/// own: Anteil, zu dem Lampen selbst zählen, siehe shade()
+float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, float own, inout uint r, out float t) {
     Hit h = trace(f, o, d, reach, cone);
     t = h.t;
-    float3 c = shade(f, h, d, r);
+    float3 c = shade(f, h, d, r, own);
     if (f->bounces < 2 || !FRESH) return c;
     float3 e = cosine_dir(h.n, float2(rnd(r), rnd(r)));
     Hit g = trace(f, h.pos + h.n * (.004 + h.t * .001), e, reach * .5, .2);
     // An die Stelle des geschätzten Himmelslichts tritt das gefundene
     float3 guess = lerp(f->ambient * .30, f->ambient, h.n.y * .5 + .5) * .6;
-    return max(c + (shade(f, g, e, r) - guess) * lerp(h.albedo, h.albedo * .6, h.metal), 0);
+    return max(c + (shade(f, g, e, r, 0) - guess) * lerp(h.albedo, h.albedo * .6, h.metal), 0);
 }
 /// Indirektes Licht. a: Weg bis zum Treffer
 float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float3 d = cosine_dir(s.nd, u);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
     float t;
-    float3 c = seen(f, s.o, d, reach, .08, r, t);
+    float3 c = seen(f, s.o, d, reach, .08, 0, r, t);
     return float4(limit(c, f, 12), t);
 }
 float3 mirror_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
@@ -108,8 +110,11 @@ float3 mirror_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float3 dt = reflect(-vt, sample_vndf(vt, s.a, u));
     float3 d = normalize(t * dt.x + b * dt.y + s.n * dt.z);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
-    float way;
-    return limit(seen(f, s.o, d, reach, .003 + s.mt.x * .15, r, way), f, 40);
+    float way, own = 1 - smoothstep(.015, .10, s.a);
+    float3 e, c = seen(f, s.o, d, reach, .003 + s.mt.x * .15, own, r, way);
+    Light l;
+    if (f->lamps->shown_n > 0 && lamp_seen(f, s.o, d, way, e, l)) c = e * (1 - gloss_share(l, s.a));
+    return limit(c, f, 40);
 }
 /// Ersatz ohne Strahl: Umgebungslicht, und Himmel als Spiegelbild
 float3 plain_light(Frame* f, float3 n) { return lerp(f->ambient * .30, f->ambient, n.y * .5 + .5); }

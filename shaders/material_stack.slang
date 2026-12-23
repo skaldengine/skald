@@ -1,7 +1,7 @@
 // Weitere Lagen eines Materials, jede dort, wo ihre Bedingungen zutreffen. Eine Schleife für alle Materialien: Beim
 // Ändern wird nichts übersetzt. Gegenstück: crates/skald-render/src/res/stack.rs
 #pragma once
-#include "contact.slang"
+#include "contact_map.slang"
 #include "material_layers.slang"
 
 struct Term {

@@ -28,7 +28,7 @@ impl Items {
         i.shaders(root, r)?;
         i.art(a, &need)?;
         i.sources(a)?;
-        i.sounds(a);
+        i.sounds(a)?;
         CharDesc::cook_moves(a)?;
         i.motions(game, a);
         i.fonts(a);
@@ -70,6 +70,9 @@ impl Items {
         for s in a.skies()? {
             self.add(ck.sky_files(&s).1, sky(&s));
         }
+        for s in a.lamp_pictures() {
+            self.add(ck.lamp_files(&s).1, format!("cache/cooked/{s}.lamp.skt"));
+        }
         for s in &need.sets {
             for (f, to) in ck.set_files(s).1.into_iter().zip(set(s)) {
                 self.add(f, to);
@@ -110,10 +113,14 @@ impl Items {
         }
     }
     /// Klänge aus dem Spiel zuletzt, sie gehen vor
-    fn sounds(&mut self, a: &Assets) {
-        for d in [&a.cook.art, &a.cook.game] {
-            self.all(list(d.join("sounds")), "cache/cooked/sounds");
+    fn sounds(&mut self, a: &Assets) -> Result<()> {
+        for (from, name) in super::sound::cook(a)? {
+            // Dasselbe in einem anderen Format aus dem Spiel ersetzt das aus cache/art
+            let stem = format!("cache/cooked/sounds/{}.", name.rsplit_once('.').map_or(&*name, |n| n.0));
+            self.0.retain(|to, _| !to.starts_with(&stem));
+            self.add(from, format!("cache/cooked/sounds/{name}"));
         }
+        Ok(())
     }
     /// Sprachaufnahmen und ihre Lippen
     fn speech(&mut self, game: &str, a: &Assets) -> Result<()> {
@@ -159,6 +166,7 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
     for c in sets.chunks(4) {
         c.par_iter().try_for_each(|s| a.cook.set(s).map(drop))?;
     }
+    a.lamp_pictures().iter().try_for_each(|s| a.cook.lamp(s).map(drop))?;
     a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))
 }
 /// Texte, die das fertige Spiel braucht, dazu Bilder der Anzeige und Sprachaufnahmen, samt Unterordnern: alles außer

@@ -1,5 +1,5 @@
 // Die Karten des Bodens nachführen: neue Ränder sofort, das Übrige reihum mit einem Strahl von oben.
-#include "contact.slang"
+#include "contact_map.slang"
 #include "math.slang"
 #include "noise.slang"
 

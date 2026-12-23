@@ -29,7 +29,7 @@ Models, texture sets, sounds and the height map are looked up in the game folder
 |---|---|
 | `model = "stone"` | `models/stone.skraw` |
 | `set = "rock"` | `textures/rock_base.png` and the other pictures of the set |
-| `name = "wind"` for a sound | `sounds/wind.wav` or `sounds/wind.ogg` |
+| `name = "wind"` for a sound | `sounds/wind.wav`, `.opus`, `.ogg`, `.flac` or `.mp3` |
 | `e:say("intro")` in a script | `speech/intro.wav` or `speech/intro.ogg`, only in the game folder |
 | `height = "terrain.hgt"` | `terrain.hgt` |
 
@@ -81,8 +81,9 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `aurora` | 1.0 | Strength of the northern lights, 0 = none |
 | `fog` | 0.010 | Density |
 | `fog_height` | 5.0 | Height in metres over which fog thins out |
-| `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres. Farther away the fog is calculated without shadows. |
+| `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres. Farther away the fog is calculated without shadows and without lamps. |
 | `snowfall` | 0.5 | Falling snow. Also sets how fast tracks fill up. |
+| `dust` | 0 | Motes in the air that light up where light falls, 1 = many |
 | `wind` | 1.0 | Moves plants, cloth, fog and particles |
 | `exposure` | 1.6 | Brightness of the image |
 | `saturation` | 1.05 | |
@@ -141,7 +142,8 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms |
 | `boat` | – | Makes the entity a [boat](#boats-and-things-that-float) |
 | `tags` | `[]` | Groups for `world:all(tag)` |
-| `light` | – | A light attached to the entity, `pos` relative to it |
+| `light` | – | A [lamp](lights.md) attached to the entity, `pos` relative to it |
+| `channels` | `[1]` | [Light channels](lights.md#channels) it listens to |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
 | `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
 | `ladder` | – | `{ height, width, step, first }`, see [ladders](traversal.md#ladders) |
@@ -240,16 +242,18 @@ Things in nested prefabs are reached the same way: `set.house.set.oven.glow = 2`
 
 ### `[[light]]`
 
-Point lights with ray-traced shadows.
+A lamp with ray-traced shadows: ball, spot light, projector, glowing surface or rod. [Lights](lights.md) describes all kinds and keys. The most common ones:
 
 | Key | Default | Meaning |
 |---|---|---|
+| `kind` | `"point"` | `"point"`, `"spot"`, `"rect"`, `"disc"` or `"tube"`, on entities also `"mesh"` |
 | `pos` | `[0, 1, 0]` | |
-| `color` | `[1, 0.45, 0.14]` | |
+| `dir` or `target` | down | Where it shines |
+| `color` or `kelvin` | `[1, 0.45, 0.14]` | |
 | `power` | 10 | |
 | `radius` | 0.15 | Size of the light source in metres. Larger gives softer shadows. |
 | `range` | 18 | Beyond this distance the light has no effect |
-| `flicker` | 0 | Unsteadiness, for flames |
+| `curve` | – | `"candle"`, `"torch"`, `"broken"`, `"pulse"`, `"beacon"` or points of your own |
 
 ### `[fire]`
 
@@ -376,14 +380,24 @@ The `collider` of a boat is its deck, not its hull: a flat box or a `mesh` where
 
 ### `[[mist]]`: spray and haze
 
-A soft cloud in the shape of an ellipsoid, lit like the fog.
+A body of fog, lit by the sun and every lamp, with shadows. Up to 32 at once.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `pos` | `[0, 0, 0]` | |
+| `shape` | `"ellipsoid"` | `"ellipsoid"`, `"box"`, `"cylinder"` (upright) or `"cone"` (tip at the top) |
+| `pos` | `[0, 0, 0]` | Its centre |
+| `rot` | `[0, 0, 0]` | Yaw, pitch, roll |
 | `size` | `[5, 5, 5]` | Half extents |
-| `density` | 0.15 | In the middle. 0.01 = haze over a river, 0.1 = veil, 0.3 = spray of a waterfall |
+| `density` | 0.15 | In the middle. 0.01 = haze over a river or in a hall, 0.1 = veil, 0.3 = spray of a waterfall |
+| `soft` | 0.35 | Width of the soft edge, 1 = up to the middle. An ellipsoid always fades up to the middle. |
+| `clumps` | 1 | 0 = even, 1 = drifting wisps |
 | `rise` | 0.2 | Speed at which it drifts upwards, in m/s |
+| `color` | `[1, 1, 1]` | |
+| `dust` | 0 | Motes that light up in beams, 1 = many |
+
+### `[sound]`: what is heard
+
+Reverberation from the geometry, sources, ambience and doors: see [Sound](sound.md#sound-in-a-scene).
 
 ### `[[scatter]]`: many copies
 

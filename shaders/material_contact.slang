@@ -1,7 +1,7 @@
 // Wo ein Ding auf dem Boden steht: Der Boden kriecht an ihm hoch, sein Fuß ist feucht und schmutzig, oben liegt Laub
-// und Staub. Umgekehrt sammelt sich neben ihm, was herumliegt. Karte des Bodens: contact.slang
+// und Staub. Umgekehrt sammelt sich neben ihm, was herumliegt. Karte des Bodens: contact_map.slang
 #pragma once
-#include "contact.slang"
+#include "contact_map.slang"
 #include "material_layers.slang"
 #include "material_weather.slang"
 
@@ -54,7 +54,8 @@ float touch(inout Work w, VOut v, out Foot foot) {
     // Der Boden selbst: auf Schrägen weit hinauf, an steilen Seiten nur als schmaler Saum. Eine flache Oberseite bleibt
     // frei, sonst verschwinden Trittsteine
     float lean = smoothstep(.15, .7, up) * smoothstep(1, .8, up);
-    float creep = c->creep * lerp(.55, 2.4, lean) * lerp(1, .55, smoothstep(.85, .97, up)) * (.15 + 1.7 * big + .45 * (mid - .5)) * amount;
+    float creep = c->creep * lerp(.55, 2.4, lean) * lerp(1, .55, smoothstep(.85, .97, up)) * amount;
+    creep *= .15 + 1.7 * big + .45 * (mid - .5);
     float t = creep <= .001 ? 0 : saturate(1.12 - d / creep);
     // Ganz unten immer, sonst steht das Ding mit einer sauberen Kante da
     t = max(t, smoothstep(.035, 0, d) * .9 * min(c->creep * 20, 1) * amount);

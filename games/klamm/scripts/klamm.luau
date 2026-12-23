@@ -9,7 +9,7 @@ local O, vek = P.O, P.vek
 local klaenge, ereignisse = require("klamm/klang"), require("klamm/ereignisse")
 local inschriften, vorhang = require("klamm/inschriften"), require("klamm/vorhang")
 local fuehren, menue = require("klamm/blick"), require("klamm/menue")
-local gang = require("gang")
+local gang, rudel = require("gang"), require("klamm/rudel")
 local h, s, film
 A.TASTE.gehen = { "W A S D", "Stick links" }
 
@@ -18,6 +18,7 @@ local function anfang()
     s = strecke.neu("werte/weg", h.e, { von = O.von, rand = 0.3 })
     P.h, P.s = h, s
     gang.start(s, "klamm")
+    rudel.start()
     held.WERTE.tempo.laufen = O.tempo -- hier drängt nichts
     flug.wirkung = 1 -- in der Höhle ist sie aus
     K.grenze, K.abstand = 1e6, 4.7
@@ -95,14 +96,15 @@ function tick(dt)
     himmel.tick(dt)
     klaenge()
     W.update(dt)
-    A.update(dt, h, false)
+    A.update(dt, h, rudel.kampf)
     if P.phase == "titel" then
         menue.titelblick()
         return
     end
     h.gesperrt = P.phase ~= "spiel" or inschriften.offen()
-    h:lenken(dt, nil)
+    h:lenken(dt, rudel.ziel())
     kern.update(dt)
+    rudel.tick(dt)
     s:halte()
     vorhang(dt)
     gang.update(dt)
@@ -113,7 +115,7 @@ function tick(dt)
     end
     -- Wer steht, sieht sich nach dem Drachen um
     if not K.gelenkt() then
-        fuehren(r)
+        if rudel.kampf then rudel.blick(r) else fuehren(r) end
         K.folge(h, nil, dt)
         local v = world:water(cam.pos.x, cam.pos.z)
         if v and cam.pos.y < v.y + 0.3 then cam.pos = v3(cam.pos.x, v.y + 0.3, cam.pos.z) end
@@ -131,6 +133,7 @@ function draw()
         return
     end
     A.draw(h, nil, false)
+    rudel.draw()
     A.draw_name()
     inschriften.draw()
     if P.pause then menue.pause() end
