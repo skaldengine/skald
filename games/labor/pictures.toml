@@ -151,3 +151,25 @@ at = 5
 cam = [22, 19.0, 58]
 target = [27, 19.5, 73]
 fov = 52
+[[picture]]
+name = "umlicht house"
+scene = "umlicht"
+at = 5
+eval = "store.door = true"
+cam = [11.6, 2.0, 20.6]
+target = [6.2, 1.3, 22.6]
+fov = 72
+[[picture]]
+name = "umlicht dark"
+scene = "umlicht"
+at = 5
+cam = [11.6, 2.0, 20.6]
+target = [6.2, 1.3, 22.6]
+fov = 72
+[[picture]]
+name = "umlicht cave"
+scene = "umlicht"
+at = 5
+cam = [2.8, 1.9, 52.0]
+target = [-0.6, 1.2, 41.0]
+fov = 62

@@ -115,6 +115,29 @@ def tuer():
     )
 
 
+def fackel():
+    """Stab mit Pechkopf, der Griff liegt am Nullpunkt"""
+    rng = np.random.default_rng(3)
+    stab = [quader([0, 0.16, 0], [0.018, 0.30, 0.018], 0.008, rng, 0.004)]
+    kopf = [quader([0, 0.44 + 0.05 * k, 0], [0.036 - 0.006 * k, 0.035, 0.036 - 0.006 * k], 0.01, rng, 0.006) for k in range(3)]
+    skraw.write(
+        os.path.join(ZIEL, "umlicht_fackel.skraw"),
+        [teil("umlicht_balken", stab, rng), teil("umlicht_eisen", kopf, rng)],
+    )
+
+
+def tuch():
+    """Rotes Tuch an der Wand: Seine Farbe muss auf die Wand daneben fallen, auch wenn niemand hinsieht"""
+    rng = np.random.default_rng(4)
+    skraw.write(
+        os.path.join(ZIEL, "umlicht_tuch.skraw"),
+        [teil("umlicht_rot", [quader([0, 1.35, 0], [0.85, 0.85, 0.012], 0.01, rng, 0.01)], rng),
+         teil("umlicht_balken", [quader([0, 2.22, 0], [0.95, 0.03, 0.03], 0.01, rng, 0.005)], rng)],
+    )
+
+
 if __name__ == "__main__":
     haus()
     tuer()
+    fackel()
+    tuch()
