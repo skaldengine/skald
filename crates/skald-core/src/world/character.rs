@@ -176,6 +176,8 @@ pub struct Char {
     pub hurt: Vec<(usize, usize, f32)>,
     /// Nur solange sie fällt, liegt oder ein Glied nachgibt
     pub doll: Option<Box<super::Doll>>,
+    /// Fehlende Kraft je Teil des Körpers, leer = alle gesund
+    pub slack: Vec<f32>,
     /// Klettern, springen, schwimmen: nur wenn ein Skript es verlangt
     pub travel: Option<Box<Travel>>,
     pub marks: Marks,

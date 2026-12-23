@@ -166,7 +166,13 @@ guard:fall{ limp = 0 }                              -- dead
 guard:strike(hit.pos, hit.dir * 25)                 -- only the part that was hit gives way
 guard:strike(hit.pos, hit.dir * 180)                -- it also costs steps
 guard:rise()                                        -- gets up from any position
+guard:stand(0.4)                                    -- back into the running movement, even in mid-air
+guard:slack("arm_l", 0.95)                    -- a wounded arm hangs while everything else goes on
 ```
+
+`e:stand(seconds)` blends out of any position without a clip for getting up. The momentum stays and the character can be steered at once: somebody who is hurled away catches themselves in the air. On the ground use `e:rise()`, it looks like getting up.
+
+`e:slack(bone, share)` takes this share of the strength from a bone and everything below it, until you give it back with `share = 0`. 0.3 is tired, 0.95 is a lame arm. The limb swings, hits walls and hangs down while the animation goes on. It lasts through falling and getting up. Without a bone it is the whole body except the hips. A character with slack limbs costs as much as a ragdoll and is never simplified in the distance.
 
 A `[ragdoll]` table in `characters/<name>.toml` changes what was measured:
 
@@ -296,7 +302,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `e:force(newtons, at)`, `e:torque(newton_metres)` | Pushes and turns as long as it is called every frame: a rocket, a magnet, a fan |
 | `e:nature{ gravity, drag, spin_drag, lock, center, belt }` | Changes these keys of the collider, what is missing stays: `belt:nature{ belt = v3(0, 0, 1.5) }` |
 | `e:grab(item, { bone, at, force })`, `e:throw(velocity)`, `e.holding` | Carry and throw, without a velocity it is let go. Too heavy a thing slips away (`drop`). |
-| `e:fall{ vel, impulse, at, tone, limp, catch, rise }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand()`, `e.down` | Ragdoll. `stand` is up at once. |
+| `e:fall{ vel, impulse, at, tone, limp, catch, rise }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand(seconds)`, `e:slack(bone, share)`, `e.down` | [Ragdoll](#ragdolls). `stand` without a time is up at once. |
 | `e:loosen(collider, mass)` | A thing in a hand becomes a loose body |
 | `e:smash(at, impulse, radius)` | Hit a breakable thing. Returns how much of the push it used up. |
 | `e:crumble()`, `e:mend()`, `e.broken`, `e.standing` | Break all of it, make it whole, 1 = stands completely |

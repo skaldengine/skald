@@ -87,7 +87,16 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         attempt(lua, |w| w.knock_limb(t.0, at.0, j.0, secs.unwrap_or(0.35)).map_err(err))
     });
     m.add_method("rise", |lua, t, ()| with(lua, |w| w.get_up(t.0)));
-    m.add_method("stand", |lua, t, ()| with(lua, |w| w.stand(t.0)));
+    // Ohne Zeit sofort, sonst in so vielen Sekunden weich in die laufende Bewegung
+    m.add_method("stand", |lua, t, secs: Option<f32>| {
+        with(lua, |w| match secs.filter(|s| *s > 0.0) {
+            Some(s) => w.recover(t.0, s),
+            None => w.stand(t.0),
+        })
+    });
+    m.add_method("slack", |lua, t, (bone, share): (Option<String>, Option<f32>)| {
+        attempt(lua, |w| w.slacken(t.0, bone.as_deref(), share.unwrap_or(1.0)).map_err(err))
+    });
     // Etwas aus der Hand fallen lassen: Es wird ein loser Körper
     m.add_method("loosen", |lua, t, (d, mass): (Table, f32)| {
         let d: ColliderDesc = lua.from_value(Value::Table(d))?;

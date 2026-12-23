@@ -269,6 +269,7 @@ impl Char {
             slip: Vec3::ZERO,
             hurt,
             doll: None,
+            slack: vec![],
             face: face.map(|k| Box::new(crate::face::Face::new(k, |n| rig.bone(n)))),
             desc,
         })

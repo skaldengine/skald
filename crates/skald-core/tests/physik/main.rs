@@ -31,6 +31,41 @@ fn a_man_falls_lies_and_gets_up_again() {
     assert!(y.num("held:bone('head').y") > 1.4);
 }
 #[test]
+fn a_thrown_man_catches_himself_in_the_air() {
+    let mut y = Yard::new("recover", HELD);
+    y.run(0.3);
+    y.eval("held:fall{ vel = v3(0, 6, -3) }");
+    y.run(0.4);
+    let before = y.num("held:bone('hips').y");
+    y.eval("held:stand(0.4)");
+    y.run(1.0 / 60.0);
+    let after = y.num("held:bone('hips').y");
+    assert!((before - after).abs() < 0.15, "the hips jump from {before} to {after}");
+    assert_eq!(y.eval("return held.down"), "false");
+    y.run(2.0);
+    let (head, z) = (y.num("held:bone('head').y"), y.num("held.pos.z"));
+    assert!(head > 1.4 && z < -1.0, "the head is at {head}, he flew to z = {z}");
+}
+#[test]
+fn a_lame_arm_hangs_until_it_is_healed() {
+    let mut y = Yard::new("slack", HELD);
+    y.run(0.3);
+    y.eval("held:slack('arm_l', 0.95)");
+    y.run(1.0);
+    let lame = |y: &Yard| y.g.world.borrow().entities.iter().any(|e| e.char.as_ref().is_some_and(|c| c.doll.is_some()));
+    assert!(lame(&y) && y.num("held:bone('head').y") > 1.4);
+    assert!(y.num("held:bone('hand_l').y - held:bone('arm_l').y") < -0.3, "the arm does not hang");
+    // Ein Sturz ändert daran nichts
+    y.eval("held:fall{}");
+    y.run(1.0);
+    y.eval("held:stand()");
+    y.run(0.5);
+    assert!(lame(&y) && y.eval("return held.down") == "false");
+    y.eval("held:slack(nil, 0)");
+    y.run(1.0);
+    assert!(!lame(&y), "the arm stays lame");
+}
+#[test]
 fn a_hit_on_the_arm_leaves_the_man_standing() {
     let mut y = Yard::new("strike", HELD);
     y.run(0.3);
