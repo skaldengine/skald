@@ -46,7 +46,7 @@ float3 threads(float2 q, uint kind, out float one) {
 float3 yarn(float2 q, uint kind, float size) {
     q /= size;
     // Flor und Filz haben keine Richtung
-    if (kind == 0) return float3(0, 0, (vnoise(float3(q * .8, size * 3.7)) - .5) * 2.6);
+    if (kind == 0) return float3(0, 0, (vnoise(float3(q * .8, size * 3.7)) - .5) * 1.7);
     float2 i = floor(q);
     float a = hash31(float3(i.x, floor(q.y / 6 + hash31(float3(i.x, size, 1)) * 6), size));
     float b = hash31(float3(floor(q.x / 6 + hash31(float3(i.y, size, 2)) * 6), i.y, size + 40));
@@ -54,9 +54,10 @@ float3 yarn(float2 q, uint kind, float size) {
     if (kind == 3) return float3((a - .5) * .5, 0, (a - .5) * .16);
     return float3(a - .5, b - .5, a + b - 1);
 }
-/// Körnung des Gewebes aus jeder Entfernung: Ihre Stränge sind immer gut zwei Bildpunkte breit
+/// Körnung des Gewebes aus jeder Entfernung: Ihre Stränge sind zwei bis vier Bildpunkte breit. Schmalere liefen mit
+/// dem Raster des Bilds zu Wellen zusammen
 float3 grain(float2 q, Fabric c, float foot) {
-    float level = log2(max(foot * 2.2, 1)), l = floor(level), size = exp2(l);
+    float level = log2(max(foot * 3.6, 1)), l = floor(level), size = exp2(l);
     float3 g = lerp(yarn(q, c.weave, size), yarn(q, c.weave, size * 2), level - l);
     float seen = c.weave == 3 ? smoothstep(.008, .002, size * c.thread) : smoothstep(.045, .012, size * c.thread);
     return g * exp2(-.2 * level) * seen * (.35 + .65 * c.soft);
@@ -64,7 +65,7 @@ float3 grain(float2 q, Fabric c, float foot) {
 /// Nah einzelne Fäden, weiter weg ihre Körnung
 void weave(inout Work w, VOut v, Fabric c) {
     float s = w.i->scale, foot = max(length(w.lx), length(w.ly)) * s / c.thread;
-    float near = c.weave == 0 ? 0 : smoothstep(.55, .18, foot);
+    float near = c.weave == 0 ? 0 : smoothstep(.42, .16, foot);
     // Eine Textur zeigt nah selbst, woraus sie ist
     float far = (w.m.flags & M_PLAIN) != 0 ? 1 - near : (1 - near) * smoothstep(.25, .9, foot) * .6;
     // Eine der drei Achsen. Am Übergang würfelt jeder Bildpunkt, das Glätten über die Zeit mischt

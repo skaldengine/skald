@@ -51,8 +51,9 @@ void wear(inout Work w, VOut v) {
     // Kanten nach der Krümmung des Netzes, mit Lücken: Gerieben wird, wo man hinkommt
     float bend = saturate(v.bend / w.i->scale * .016 - .25) * smoothstep(.40, .62, w1 + (w2 - .5) * .6);
     float edge = saturate(max((v.color.b - .66) * 2.6 + (w2 - .5) * .5, bend)) * w.m.wear;
-    float run = smoothstep(.50, .72, fbm3(v.local * float3(7, .55, 7), 3) + (w1 - .5) * .3)
-        * smoothstep(.5, .2, abs(w.n.y)) * w.m.wear;
+    // Wasser läuft nur an Wänden
+    float run = smoothstep(.5, .2, abs(w.n.y)) * w.m.wear;
+    if (run > 0) run *= smoothstep(.50, .72, fbm3(v.local * float3(7, .55, 7), 3) + (w1 - .5) * .3);
     w.s.base *= lerp(float3(1), float3(.42, .37, .32), dirt * .85);
     w.s.base *= lerp(1, .58, run * .8);
     w.s.base = lerp(w.s.base, w.s.base * 1.45 + .012, edge * .7);
