@@ -11,7 +11,7 @@ use crate::{
     },
     view::{I_CLEAR, I_GLASS, I_UNSEEN},
 };
-use glam::Mat4;
+use glam::{Mat4, Vec3};
 use skald_gpu::TlasInstance;
 
 /// So viele Einträge fasst die Raytracing-Welt
@@ -83,7 +83,9 @@ pub fn things(
         if !(casts || flags & I_GLASS != 0 && i.dissolve < 1.0) || out.all.len() >= MAX_RAYS {
             continue;
         }
-        let see = See { flags, rt: i.rt, casts, far: is_far(res, i.mesh, &i.xform, scale, eye) };
+        // Die Ecken einer Figur stehen schon in der Welt, ihre Matrix sagt nicht, wo sie ist
+        let at = i.spot(eye.pos).map_or(i.xform.w_axis.truncate(), |o| o.0);
+        let see = See { flags, rt: i.rt, casts, far: is_far(res, i.mesh, at, scale, eye) };
         if let Some(s) = i.skinned {
             let f = &res.skinned[s as usize];
             let blas = if skins[&s].near { f.near.as_ref() } else { f.far.as_ref() };
@@ -96,7 +98,7 @@ pub fn things(
             // Boden einer Landschaft: ein Netz über den eigenen Ecken, um seinen Fehler abgesenkt wie anderes Gelände
             let mut x = i.xform;
             x.w_axis.y -= m.gpu.rt_error;
-            let far = is_far(res, i.mesh, &x, scale, eye);
+            let far = is_far(res, i.mesh, x.w_axis.truncate(), scale, eye);
             out.all.push(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, 1 | 8 | 32 | 64, b.addr, far));
             continue;
         }
@@ -135,7 +137,8 @@ pub fn copies(res: &mut Resources, eye: &Eye, near: &mut Near, table: &mut Vec<I
                 materials: res.meshes[c.mesh as usize].gpu.materials,
                 ..bytemuck::Zeroable::zeroed()
             });
-            let see = See { flags: c.flags, rt: c.rt, casts: c.rt, far: is_far(res, c.mesh, &c.xform, c.scale, eye) };
+            let far = is_far(res, c.mesh, c.xform.w_axis.truncate(), c.scale, eye);
+            let see = See { flags: c.flags, rt: c.rt, casts: c.rt, far };
             let one = One { mesh: c.mesh, x: c.xform, scale: c.scale, row, see };
             find.parts(res, eye, &one, &mut near.rows, &mut near.rays);
         }
@@ -207,6 +210,6 @@ impl Finder {
         }
     }
 }
-fn is_far(res: &Resources, mesh: u32, x: &Mat4, scale: f32, eye: &Eye) -> bool {
-    x.w_axis.truncate().distance(eye.pos) - res.meshes[mesh as usize].gpu.sphere[3] * scale > EXACT
+fn is_far(res: &Resources, mesh: u32, at: Vec3, scale: f32, eye: &Eye) -> bool {
+    at.distance(eye.pos) - res.meshes[mesh as usize].gpu.sphere[3] * scale > EXACT
 }
