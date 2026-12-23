@@ -80,6 +80,8 @@ function L.crime(by, o)
             local what = o.what or "crime"
             L.want(by, me.o.law, me.team, what)
             emit("ai:crime", { me = me, who = me.e, by = by, what = what, pos = pos })
+            -- Das Spiel darf ihn dafür gleich fortschaffen
+            if not by.alive or not me.e.alive then return end
             for _, m in mind.list do
                 if fit(m) and m.team == me.team and dist(m.e.pos, me.e.pos) < CALL then
                     m.data.news = what
@@ -96,7 +98,8 @@ end
 local last = {}
 local function assault(victim, by)
     local me = mind.of(victim)
-    if not me or not me.o.law or not by or not by.alive or by == victim or by.height <= 0 then return end
+    if not me or not me.o.law or not victim.alive then return end
+    if not by or not by.alive or by == victim or by.height <= 0 then return end
     if by.team == "" or by.team == me.team or nav:foes(me.team, by.team) then return end
     if time.now - (last[by.id] or -9) < 3 then return end
     last[by.id] = time.now

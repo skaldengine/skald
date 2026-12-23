@@ -192,7 +192,9 @@ local function trouble(p)
     end
     if #troubles < 16 then table.insert(troubles, { pos = p, t = time.now }) end
 end
-on("damage", function(ev) trouble(ev.f.e.pos) end)
+on("damage", function(ev)
+    if ev.f.e.alive then trouble(ev.f.e.pos) end
+end)
 on("hurt", function(ev)
     if ev.by and ev.who.alive then trouble(ev.who.pos) end
 end)
