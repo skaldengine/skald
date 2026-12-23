@@ -1,5 +1,5 @@
 //! Schutz vor Regen und Schnee: zwei Karten der höchsten Fläche über jedem Ort, die mit der Kamera wandern.
-use super::super::{Ctx, world::Scene};
+use super::super::{Ctx, instances::Scene};
 use crate::{I_WIND, res::Resources};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};

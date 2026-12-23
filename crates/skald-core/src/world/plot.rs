@@ -7,6 +7,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use glam::Vec3;
+use skald_render::Field;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     sync::{Arc, OnceLock},
@@ -25,6 +26,8 @@ pub(super) struct Plot {
     /// Eigene Höhenkarte, schon am richtigen Ort
     pub height: Option<Height>,
     by: Vec3,
+    /// Schon am richtigen Ort
+    pub fields: Vec<Arc<Field>>,
 }
 /// Eine Zone im Bau
 pub(super) struct Job {
@@ -64,8 +67,9 @@ impl Plot {
         let things = all.map(|e| (w.phys.solid_of(e.id), e)).map(|(s, e)| (e, s)).collect();
         let mut scene = std::mem::take(&mut w.scene);
         scene.moved(z.pos);
+        let fields = w.fields.iter().map(|f| Arc::new(f.moved(z.pos))).collect();
         let meshes = std::mem::take(&mut w.phys.meshes);
-        Ok(Self { things, born, ids: HashMap::new(), meshes, scene, height, by: z.pos })
+        Ok(Self { fields, things, born, ids: HashMap::new(), meshes, scene, height, by: z.pos })
     }
     /// Die nächsten `n` Dinge hinstellen. `true`, wenn alle stehen.
     pub fn settle(&mut self, w: &mut World, n: usize) -> Result<bool> {

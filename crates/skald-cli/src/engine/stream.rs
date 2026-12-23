@@ -99,6 +99,7 @@ impl Engine {
             return Ok(());
         }
         self.waiting = None;
+        self.fresh = true;
         self.stock.calm(self.gentle);
         self.game.world.borrow_mut().cut = true;
         self.r.trail_fresh = true;

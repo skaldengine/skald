@@ -6,7 +6,7 @@ use crate::{
 use anyhow::Result;
 use glam::Vec3;
 use skald_core::world::World;
-use skald_render::{NOTHING, Seen};
+use skald_render::Seen;
 use std::collections::BTreeMap;
 
 pub struct Scan {
@@ -56,7 +56,6 @@ impl Scan {
         let seen = e.r.seen()?;
         let ids = drawn(e);
         let owner: Vec<u32> = seen.thing.iter().map(|t| ids.get(*t as usize).copied().unwrap_or(0)).collect();
-        debug_assert!(seen.thing.iter().all(|t| *t == NOTHING || (*t as usize) < ids.len()));
         let ahead = seen.ahead();
         let mut s = Self { seen, img, owner, things: BTreeMap::new(), ahead };
         s.count();

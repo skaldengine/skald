@@ -61,7 +61,7 @@ fn place(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         let model = own.map_or(what, |e| e.model.as_str());
         ensure!(own.is_none_or(|e| e.char.is_none()), "place: '{what}' is a character. Set its pos in the scene file");
         ensure!(s.e.a.cook.has_mesh(model), "place: there is neither an entity nor a model called '{what}'");
-        let shape = Arc::new(Shape::new(&s.e.a.mesh(model)?));
+        let shape = Arc::new(Shape::new(&s.e.a.mesh(model)?)?);
         let scale = own.map_or(Vec3::splat(a.num("scale").unwrap_or(1.0)), |e| e.scale);
         let (id, model) = (own.map_or(0, |e| e.id), model.to_string());
         let all = search(d, s, &w, a, &eye, (shape.clone(), scale, id), count.max(apply.unwrap_or(1)))?;

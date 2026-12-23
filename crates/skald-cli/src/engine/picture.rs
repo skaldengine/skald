@@ -27,6 +27,7 @@ impl Eye {
     }
 }
 
+/// Für ein weiteres Bild noch einmal ausleihen
 impl Engine {
     /// Zonen dorthin holen, wohin eine freie Ansicht blickt, auch wenn das Spiel gerade woanders spielt.
     fn visit(&mut self, eye: &Eye) -> Result<()> {
@@ -65,6 +66,7 @@ impl Engine {
         let mut cam = w.cam;
         eye.turn(&mut cam);
         let g = Gaze::new(&cam, self.size[1], self.r.quality.textures);
+        self.r.live = self.gentle && !std::mem::take(&mut self.fresh);
         {
             part!("streaming");
             if self.gentle {

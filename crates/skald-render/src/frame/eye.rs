@@ -61,11 +61,6 @@ impl Eye {
         Self { pos: c.pos, view, vp, vp_clean, jitter, frustum, lod_px }
     }
 
-    /// Kugel mindestens teilweise im Bild?
-    pub fn sees(&self, mid: Vec3, r: f32) -> bool {
-        self.frustum.iter().all(|p| Vec3::from_slice(p).dot(mid) + p[3] >= -r)
-    }
-
     pub fn fill(&self, d: &mut FrameGpu, last: &Last) {
         d.vp = self.vp.to_cols_array();
         d.vp_clean = self.vp_clean.to_cols_array();

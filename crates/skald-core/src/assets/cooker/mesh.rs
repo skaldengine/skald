@@ -2,8 +2,7 @@
 use super::{Cooker, shards::whole, stamp};
 use crate::files;
 use anyhow::{Context, Result, ensure};
-use glam::Vec3;
-use skald_asset::{MESH_VERSION, Mesh, MeshInfo, RawMesh, room};
+use skald_asset::{MESH_VERSION, MeshInfo, Model, RawMesh, room};
 use std::{
     path::Path,
     sync::{Mutex, PoisonError},
@@ -36,25 +35,14 @@ fn marked(game: &Path, last: &Mutex<Marked>) -> [Vec<String>; 2] {
 }
 
 impl Cooker {
-    pub fn mesh(&self, name: &str) -> Result<Mesh> {
+    pub fn mesh(&self, name: &str) -> Result<Model> {
         if whole(name).is_some() {
             return self.shard(name);
         }
-        self.load(name, Mesh::load, |m| m)
-    }
-    /// Nur die groben Dreiecke. Der Rest eines Netzes ist zehnmal so groß
-    pub fn faces(&self, name: &str) -> Result<Vec<[Vec3; 3]>> {
-        if whole(name).is_some() {
-            return Ok(self.shard(name)?.coarse());
-        }
-        self.load(name, Mesh::faces, |m| m.coarse())
-    }
-    /// Aus der aufbereiteten Datei lesen. Fehlt sie oder ist sie alt, entsteht sie neu, dann gilt `take`
-    fn load<T>(&self, name: &str, read: fn(&Path) -> Result<T>, take: fn(Mesh) -> T) -> Result<T> {
         let (raw, out) = self.mesh_files(name);
         let Some(st) = stamp(&raw) else {
             ensure!(files::exists(&out), "Model '{name}' does not exist. Expected: {}", raw.display());
-            return read(&out).with_context(|| format!("model '{name}'"));
+            return Model::open(&out).with_context(|| format!("model '{name}'"));
         };
         let mut key = format!("{MESH_VERSION}-{st}");
         let mats = RawMesh::materials(&raw).unwrap_or_default();
@@ -72,7 +60,7 @@ impl Cooker {
             key += &format!("-fur3-{}", fur.join(","));
         }
         if self.fresh(&out, &key) {
-            return read(&out);
+            return Model::open(&out);
         }
         let t = Instant::now();
         std::fs::create_dir_all(out.parent().unwrap())?;
@@ -82,17 +70,17 @@ impl Cooker {
             r.soften(d);
         }
         let m = r.cook(&cut, &fur).with_context(|| format!("model '{name}'"))?;
-        m.save(&out)?;
+        let (tris, clusters) = (m.info.source_tris, m.clusters.len());
+        let m = m.save(&out)?;
         self.done(&out, &key)?;
         log::info!(
-            "Model {name}: {} triangles, {} clusters, ray tracing {} (±{:.1} mm), {:.1} s",
-            m.info.source_tris,
-            m.clusters.len(),
-            m.rt_indices.len() / 3,
+            "Model {name}: {tris} triangles, {clusters} clusters, {} pages, ray tracing {} (±{:.1} mm), {:.1} s",
+            m.pages.len(),
+            m.levels.first().map_or(m.figure.rt_indices.len() / 3, |l| l.tris as usize),
             m.info.rt_error * 1000.0,
             t.elapsed().as_secs_f32()
         );
-        Ok(take(m))
+        Ok(m)
     }
     /// Kopfdaten eines Modells. Liegt es noch nicht aufbereitet vor, wird es das jetzt
     pub fn mesh_info(&self, name: &str) -> Result<MeshInfo> {
@@ -105,6 +93,6 @@ impl Cooker {
                 k.starts_with(&format!("{MESH_VERSION}-{st}")) && k.contains("-cloth") == self.cloth(name).is_some()
             })
         });
-        if old { Ok(self.mesh(name)?.info) } else { Mesh::info(&out).or_else(|_| Ok(self.mesh(name)?.info)) }
+        if old { Ok(self.mesh(name)?.info) } else { Model::info(&out).or_else(|_| Ok(self.mesh(name)?.info)) }
     }
 }

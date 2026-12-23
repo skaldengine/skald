@@ -76,7 +76,8 @@ impl Gpu {
         let t = Instant::now();
         let v = self.frames[(self.frame.load(Ordering::Relaxed) % FRAMES as u64) as usize].lock().value;
         let info = vk::SemaphoreWaitInfo::default();
-        unsafe { self.dev.wait_semaphores(&info.semaphores(&[self.timeline]).values(&[v]), u64::MAX)? };
+        let info = info.semaphores(std::slice::from_ref(&self.timeline));
+        self.told(unsafe { self.dev.wait_semaphores(&info.values(&[v]), u64::MAX) })?;
         Ok((t.elapsed() > SPARE / 8).then(Instant::now))
     }
     /// Wartet auf den ältesten Frame, räumt auf und liest dessen Zeitmessung.
@@ -85,10 +86,10 @@ impl Gpu {
         let mut f = self.frames[idx].lock();
         let t = Instant::now();
         unsafe {
-            self.dev.wait_semaphores(
+            self.told(self.dev.wait_semaphores(
                 &vk::SemaphoreWaitInfo::default().semaphores(&[self.timeline]).values(&[f.value]),
                 u64::MAX,
-            )?;
+            ))?;
             self.waited.store(t.elapsed().as_micros() as u64, Ordering::Relaxed);
             if let Some((t, span)) = f.timings(self) {
                 *self.timings.lock() = t;

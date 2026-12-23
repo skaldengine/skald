@@ -12,6 +12,7 @@ struct Layer {
     float bump;
     float pom;
     float hex; // Muster ohne Wiederholung: -1 aus, 0 nur versetzt, 1 auch gedreht
+    float relief; // so weit steht die Fläche heraus, in Metern
 };
 struct Material {
     Layer a, b;
@@ -32,6 +33,7 @@ struct Material {
     float contact; // wie sehr der Boden an ihm hochkriecht, siehe material_contact.slang
     float vary; // wie verschieden Dinge aus demselben Material aussehen
     uint stack, stack_n; // weitere Lagen: erste Zeile in der Materialtabelle und wie viele
+    float relief; // höchste Stelle aller Lagen
     float pane; // so viel Licht kommt von der anderen Seite durch, siehe pane.slang
     Paint paint;
 };

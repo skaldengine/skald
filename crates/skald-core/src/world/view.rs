@@ -30,6 +30,10 @@ impl World {
                 part!("things");
                 self.instances(mesh, slot)
             },
+            fields: self.fields.clone(),
+            snow_cover: if self.scene.weather.is_some() { 0.0 } else { self.scene.env.snow_cover },
+            snow_least: if self.scene.weather.is_some() { self.weather.cover() } else { 0.0 },
+            fewer: self.desk.fewer[0],
             lights,
             fires,
             particles: {

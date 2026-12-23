@@ -65,7 +65,7 @@ impl Assets {
             (_, Some(m)) => {
                 Arc::new(m.triangles().map(|t| [t.a, t.b, t.c].map(|p| Vec3::new(p.x, p.y, p.z))).collect())
             }
-            _ => Arc::new(self.cook.faces(name)?),
+            _ => Arc::new(self.mesh(name)?.surface()?),
         };
         self.faces.keep(name, key, |k| k.surface = Arc::downgrade(&s));
         Ok(s)

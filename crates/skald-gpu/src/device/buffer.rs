@@ -85,6 +85,10 @@ impl Gpu {
     }
 }
 
+/// Speicherort für Daten, die die CPU laufend schreibt.
+pub fn gpu_location_upload() -> MemoryLocation {
+    MemoryLocation::CpuToGpu
+}
 /// Von beiden Warteschlangen benutzbar, ohne ihn jedes Mal zu übergeben. Bei Buffern kostet das nichts.
 fn shared<'a>(b: vk::BufferCreateInfo<'a>, both: &'a [u32]) -> vk::BufferCreateInfo<'a> {
     if both.len() < 2 { b } else { b.sharing_mode(vk::SharingMode::CONCURRENT).queue_family_indices(both) }

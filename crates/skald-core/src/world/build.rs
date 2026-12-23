@@ -17,7 +17,7 @@ use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
 use rayon::prelude::*;
 use skald_asset::MeshInfo;
-use skald_render::{Camera, MaterialDesc, WaterSet};
+use skald_render::{Camera, Field, Looks, MaterialDesc, Seed, WaterSet};
 use skald_work::part;
 use std::{
     collections::{BTreeSet, HashMap},
@@ -38,7 +38,8 @@ pub(super) fn grounds(a: &Assets, mats: &[(String, MaterialDesc)]) -> HashMap<St
 
 /// Boden für Bewuchs und die Dinge, aus denen er besteht
 pub(super) struct Soil {
-    ids: Vec<u32>,
+    /// Dinge, und Platz eines Feldes mit dem der Kopie darin
+    ids: (Vec<u32>, Vec<(usize, usize)>),
     slope: f32,
     surface: Surface,
 }
@@ -134,6 +135,7 @@ impl World {
         Ok(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
             entities: Default::default(),
+            fields: vec![],
             scene_name: name.into(),
             time: 0.0,
             dt: 1.0 / 60.0,
@@ -228,10 +230,26 @@ impl World {
         }
         let soil = kept.as_ref().filter(|_| !s.on.is_empty()).map(|k| &k.surface);
         let height: Option<Arc<Height>> = self.height.clone();
-        for p in s.place(height.as_deref(), soil) {
-            self.plant(s, &p, body.as_ref())?;
+        let all = s.place(height.as_deref(), soil);
+        // Was nichts aufhält, muss kein Ding sein: Als Feld kostet es das Spiel nichts
+        let Some(body) = body else {
+            self.sow(s, &all);
+            return Ok(());
+        };
+        for p in all {
+            self.plant(s, &p, &body)?;
         }
         Ok(())
+    }
+    fn sow(&mut self, s: &ScatterDesc, all: &[Placed]) {
+        if all.is_empty() {
+            return;
+        }
+        let looks = Looks { models: s.models.clone(), snow: s.snow, far: s.far, wind: s.wind, rt: s.rt };
+        let size = |m: &String| self.models.get(m).map_or(1.0, |i| i.radius + i.center.length());
+        let sizes: Vec<f32> = s.models.iter().map(size).collect();
+        let seeds = all.par_iter().map(|p| Seed::new(p.pos, p.rot, p.scale, p.model, p.variation)).collect();
+        self.fields.push(Arc::new(Field::new(looks, seeds, &sizes)));
     }
     /// Oberfläche der Dinge, auf denen dieser Bewuchs steht
     fn soil(&self, a: &Assets, s: &ScatterDesc, kept: &mut Option<Soil>) -> Result<()> {
@@ -241,17 +259,28 @@ impl World {
                 && s.on.iter().any(|n| *n == e.name || *n == e.model || e.tags.contains(n))
         };
         let things: Vec<_> = self.entities.iter().filter(on).collect();
-        let ids: Vec<u32> = things.iter().map(|e| e.id).collect();
+        // Auch auf Bewuchs, der selbst nur ein Feld ist, kann etwas wachsen
+        let mut grown = vec![];
+        for (f, x) in self.fields.iter().enumerate() {
+            let on = |q: &Seed| s.on.contains(&x.looks.models[q.kind as usize]);
+            grown.extend(x.seeds.iter().enumerate().filter(|(_, q)| on(q)).map(|(k, _)| (f, k)));
+        }
+        let ids = (things.iter().map(|e| e.id).collect::<Vec<_>>(), grown.clone());
         if kept.as_ref().is_some_and(|k| k.slope == s.max_slope && k.ids == ids) {
             return Ok(());
         }
-        let models: BTreeSet<&str> = things.iter().map(|e| e.model.as_str()).collect();
-        let faces: HashMap<&str, _> = models.into_par_iter().map(|m| Ok((m, a.surface(m)?))).collect::<Result<_>>()?;
-        let parts = things.iter().map(|e| (faces[e.model.as_str()].clone(), e.xform())).collect();
+        let grown: Vec<_> = grown.iter().map(|(f, k)| (&self.fields[*f], &self.fields[*f].seeds[*k])).collect();
+        let kind = |f: &'_ Field, q: &Seed| f.looks.models[q.kind as usize].clone();
+        let mut models: BTreeSet<String> = things.iter().map(|e| e.model.clone()).collect();
+        models.extend(grown.iter().map(|(f, q)| kind(f, q)));
+        let load = |m: &String| Ok((m.clone(), a.surface(m)?));
+        let faces: HashMap<String, _> = models.par_iter().map(load).collect::<Result<_>>()?;
+        let mut parts: Vec<_> = things.iter().map(|e| (faces[&e.model].clone(), e.xform())).collect();
+        parts.extend(grown.iter().map(|(f, q)| (faces[&kind(f, q)].clone(), q.xform())));
         *kept = Some(Soil { ids, slope: s.max_slope, surface: Surface::new(parts, s.max_slope) });
         Ok(())
     }
-    fn plant(&mut self, s: &ScatterDesc, p: &Placed, body: Option<&Arc<ColliderDesc>>) -> Result<()> {
+    fn plant(&mut self, s: &ScatterDesc, p: &Placed, d: &Arc<ColliderDesc>) -> Result<()> {
         let id = self.add("", &s.models[p.model]);
         let e = self.entities.last_mut().unwrap();
         (e.pos, e.rot, e.scale) = (p.pos, p.rot, Vec3::splat(p.scale));
@@ -259,13 +288,9 @@ impl World {
         e.far = s.far * (0.4 + 0.6 * p.variation);
         (e.wind, e.variation, e.rt) = (s.wind, p.variation, s.rt);
         e.prev = e.xform();
-        if let Some(d) = body {
-            // Steht senkrecht, auch wenn das Ding geneigt ist
-            e.body =
-                Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale), rode: (e.pos, e.rot) });
-            self.phys.fixed(id, d, "", p.pos, Quat::IDENTITY, Vec3::splat(p.scale))?;
-        }
-        Ok(())
+        // Steht senkrecht, auch wenn das Ding geneigt ist
+        e.body = Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale), rode: (e.pos, e.rot) });
+        self.phys.fixed(id, d, "", p.pos, Quat::IDENTITY, Vec3::splat(p.scale))
     }
 }
 /// Kamera beim Start der Szene

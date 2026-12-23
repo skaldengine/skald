@@ -216,6 +216,25 @@ cam = [0.13, 1.655, -0.46]
 target = [0.01, 1.645, -0.07]
 fov = 20
 
+# A valley with a million scattered copies: far view, ground close by, along the creek
+[[picture]]
+name = "geometrie_tal"
+scene = "geometrie"
+at = 2
+cam = [70, 34, 372]
+target = [30, 2, 240]
+fov = 52
+[[picture]]
+name = "geometrie_boden"
+scene = "geometrie"
+at = 2
+[[picture]]
+name = "geometrie_wald"
+scene = "geometrie"
+at = 2
+cam = [28, 3, 262]
+target = [27, 4, 215]
+fov = 58
 # Surfaces with history
 [[picture]]
 name = "stoffe_wall"

@@ -63,7 +63,7 @@ use crate::{
 };
 use glam::Vec3;
 use kind::Kind;
-use skald_render::{Camera, Stamp, WaterSet};
+use skald_render::{Camera, Field, Stamp, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
     sync::Arc,
@@ -71,6 +71,8 @@ use std::{
 
 pub struct World {
     pub entities: Things,
+    /// Kopien ohne Festkörper aus `[[scatter]]`, auch die der Zonen
+    pub fields: Vec<Arc<Field>>,
     pub scene: SceneDesc,
     pub scene_name: String,
     pub weather: Weather,

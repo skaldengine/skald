@@ -130,6 +130,9 @@ impl Gpu {
     pub(crate) fn open(&self, raw: vk::CommandBuffer, side: bool) -> Result<()> {
         use vk::PipelineBindPoint as P;
         let once = vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
+        if side {
+            self.step_side(raw);
+        }
         let points = [(P::COMPUTE, true), (P::GRAPHICS, !side), (P::RAY_TRACING_KHR, self.rays.is_some())];
         unsafe {
             self.dev.begin_command_buffer(raw, &once)?;

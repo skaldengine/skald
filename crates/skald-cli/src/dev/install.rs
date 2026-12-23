@@ -71,8 +71,8 @@ impl Dev {
                 Cooked::Model(n, r) => {
                     let new = r.and_then(|m| {
                         skinned |= !m.info.bones.is_empty();
-                        s.e.r.res.mesh(&n, &m)?;
-                        s.e.a.models.insert(n, Arc::new(m.info.clone()));
+                        s.e.a.models.insert(n.clone(), Arc::new(m.info.clone()));
+                        s.e.r.res.mesh(&n, *m)?;
                         Ok(())
                     });
                     o.world |= new.is_ok();

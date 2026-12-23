@@ -34,8 +34,10 @@ impl Shelf {
         // Ein neu aufbereitetes Modell hat praktisch immer einen anderen Umkreis oder eine andere Dreieckszahl
         let key = |n: &String| a.models.get(n).map_or(0.0, |m| m.radius + m.source_tris as f32);
         let new: Vec<_> = names.into_iter().filter(|n| self.shapes.get(n).is_none_or(|s| s.0 != key(n))).collect();
-        let made: Vec<_> =
-            new.into_par_iter().map(|n| Ok((key(&n), Arc::new(Shape::new(&a.mesh(&n)?)), n))).collect::<Result<_>>()?;
+        let made: Vec<_> = new
+            .into_par_iter()
+            .map(|n| Ok((key(&n), Arc::new(Shape::new(&a.mesh(&n)?)?), n)))
+            .collect::<Result<_>>()?;
         self.shapes.extend(made.into_iter().map(|(k, s, n)| (n, (k, s))));
         Ok(())
     }

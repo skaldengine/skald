@@ -4,7 +4,7 @@
 use super::Engine;
 use anyhow::Result;
 use skald_gpu::Swapchain;
-use skald_render::{Overlay, View};
+use skald_render::{Overlay, Renderer, View};
 use skald_work::{Clock, Part};
 use std::{
     sync::{Arc, Mutex, atomic::Ordering},
@@ -66,6 +66,29 @@ impl Aside {
 fn before_card(gone: f32, gpu: f32, lead: f32, work: f32) -> f32 {
     2.0 * gpu - gone - lead * 1.1 - work - skald_gpu::SPARE.as_secs_f32() * 1000.0
 }
+/// Zeichnen. Nach einem Schnitt fehlt Geometrie: Einzelbilder fangen noch einmal an, sobald sie da ist
+fn drawn(
+    r: &mut Renderer,
+    v: &mut View,
+    size: [u32; 2],
+    swap: Option<&Swapchain>,
+    mut top: Option<&mut dyn Overlay>,
+) -> Result<bool> {
+    let mut out = r.render_with(v, size, swap, again(&mut top));
+    for _ in 0..4 {
+        if out.is_err() || !v.cut || !r.filled {
+            break;
+        }
+        v.stamps.clear();
+        r.once_more();
+        out = r.render_with(v, size, swap, again(&mut top));
+    }
+    out
+}
+fn again<'a>(top: &'a mut Option<&mut dyn Overlay>) -> Option<&'a mut dyn Overlay> {
+    top.as_mut().map(|t| &mut **t as &mut dyn Overlay)
+}
+
 impl Engine {
     /// Auf das Bild warten, das nebenher entstand
     pub fn collect(&mut self) -> Result<()> {
@@ -95,7 +118,12 @@ impl Engine {
         std::mem::take(&mut self.aside.stale)
     }
     /// Zeichnen, hier oder nebenher
-    pub(super) fn render(&mut self, v: View, swap: Option<&Swapchain>, top: Option<&mut dyn Overlay>) -> Result<bool> {
+    pub(super) fn render(
+        &mut self,
+        mut v: View,
+        swap: Option<&Swapchain>,
+        top: Option<&mut dyn Overlay>,
+    ) -> Result<bool> {
         let (size, since, sent) = (self.size, self.aside.since.take(), self.aside.sent.clone());
         let tell = move || {
             if let (Some(f), Some(t)) = (sent, since) {
@@ -107,7 +135,7 @@ impl Engine {
         let Some(window) = window else {
             self.aside.parts.clear();
             self.aside.spent = [0.0; 3];
-            let r = self.r.render_with(&v, size, swap, top);
+            let r = drawn(&mut self.r, &mut v, size, swap, top);
             spare.give(v.instances);
             tell();
             self.snapped();
@@ -115,10 +143,9 @@ impl Engine {
         };
         self.aside.begun = Some(Instant::now());
         let (out, gpu) = (self.aside.drawn.clone(), self.gpu.clone());
-        let mut v = v;
         self.r.lend(move |r| {
             skald_work::begin_as("picture", Clock::Wall);
-            let result = r.render_with(&v, size, Some(&window), None);
+            let result = drawn(r, &mut v, size, Some(&window), None);
             tell();
             // Auch das Aufräumen gehört hierher
             spare.give(std::mem::take(&mut v.instances));

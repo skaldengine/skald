@@ -74,6 +74,8 @@ pub struct Engine {
     pub applied: Applied,
     /// Im Fenster läuft das Laden nebenher weiter, sonst wartet der Schritt darauf
     pub gentle: bool,
+    /// Die Szene hat gerade begonnen: Das erste Bild wartet auf seine Geometrie
+    fresh: bool,
     /// Spielstand, dessen Bild gerade entsteht
     snapping: Option<String>,
 }
@@ -114,6 +116,7 @@ impl Engine {
             flood: None,
             applied: Applied::default(),
             gentle: false,
+            fresh: false,
             snapping: None,
             moving: Default::default(),
         }

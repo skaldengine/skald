@@ -29,7 +29,7 @@ use crate::{
     world::Impacts,
 };
 use anyhow::{Context, Result, ensure};
-use skald_asset::{Mesh, MeshInfo, Texture};
+use skald_asset::{MeshInfo, Model, Texture};
 use skald_render::MaterialDesc;
 use std::{
     collections::{BTreeMap, HashMap},
@@ -153,7 +153,7 @@ impl Assets {
         Ok(self.list("characters", "toml"))
     }
 
-    pub fn mesh(&self, name: &str) -> Result<Mesh> {
+    pub fn mesh(&self, name: &str) -> Result<Model> {
         self.cook.mesh(name)
     }
     pub fn set(&self, name: &str) -> Result<[Texture; 3]> {

@@ -1,7 +1,8 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
     Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
-    frame::{Inner, Last, Method, Passes, Targets, Want, Wish},
+    fields::Fields,
+    frame::{Counts, Inner, Last, Method, Passes, Targets, Want, Wish},
     res::Resources,
 };
 use anyhow::{Context, Result};
@@ -15,6 +16,7 @@ pub struct Renderer {
     pub pipelines: Pipelines,
     pub res: Resources,
     pub quality: Quality,
+    pub(crate) fields: Fields,
     /// Für Messungen: 1 = ohne Filmkorn und mit fester Belichtung, 2 = zusätzlich ein Vergleichsbild ansammeln
     pub reference: u32,
     /// Geschmack des Spielers
@@ -40,10 +42,15 @@ pub struct Renderer {
     pub(crate) origin: Vec3,
     /// Nummer des Bildes
     pub(crate) n: u64,
-    pub stats_tris: u32,
+    /// Alle Bilder seit dem Start. Zählt nie zurück
+    pub(crate) clock: u64,
+    pub stats: Counts,
+    /// Das Spiel läuft: Fehlende Geometrie kommt ein paar Bilder später. Sonst wartet das nächste Bild auf sie
+    pub live: bool,
+    /// Ohne `live`: Nach dem letzten Bild kam Geometrie dazu, das nächste sieht also anders aus
+    pub filled: bool,
     /// Figur aus `View::probe` und um wie viele Blendenstufen sie heller ist als ihr Hintergrund
     pub contrast: Option<(u32, f32)>,
-    pub stats_clusters: u32,
     /// Was das nächste Bild vergisst, siehe [`Self::record`]
     pub(crate) reset_next: u32,
     /// Geladene Himmelsbilder: Name → Nummer, mittleres Licht
@@ -69,8 +76,9 @@ impl Renderer {
         let upscalers = passes.upscale.list(gpu);
         let r = Self {
             passes,
-            res: Resources::new(gpu),
+            res: Resources::new(gpu)?,
             quality: Default::default(),
+            fields: Fields::default(),
             reference: 0,
             look: Default::default(),
             upscalers,
@@ -86,9 +94,11 @@ impl Renderer {
             last: Last::default(),
             origin: Vec3::ZERO,
             n: 0,
-            stats_tris: 0,
+            clock: 0,
+            stats: Counts::default(),
+            live: false,
+            filled: false,
             contrast: None,
-            stats_clusters: 0,
             reset_next: 1,
             skies: HashMap::new(),
             pictures: HashMap::new(),
@@ -142,6 +152,16 @@ impl Renderer {
             t.draw(&mut cmd, &self.t.as_ref().context("there are no render targets")?.full.ldr)?;
         }
         self.n += 1;
+        self.clock += 1;
+        let stale = self.hand_over(cmd, swap, top.as_deref())?;
+        if !self.live {
+            self.complete()?;
+        }
+        Ok(stale)
+    }
+
+    /// Abschicken und zeigen. Rückgabe: Fenster muss neu angelegt werden.
+    fn hand_over(&mut self, cmd: Cmd, swap: Option<&Swapchain>, top: Option<&dyn Overlay>) -> Result<bool> {
         if std::mem::take(&mut self.passes.upscale.news) {
             self.upscalers = self.passes.upscale.list(&self.gpu);
         }
@@ -153,7 +173,7 @@ impl Renderer {
         let full = &self.t.as_ref().context("there are no render targets")?.full;
         let mid = full.between.as_ref().filter(|_| self.passes.framegen.made).map(|b| &b.mid);
         let mut shots = vec![];
-        let last = top.as_ref().and_then(|t| t.shown()).unwrap_or(&full.ldr);
+        let last = top.and_then(|t| t.shown()).unwrap_or(&full.ldr);
         for img in mid.into_iter().chain([last]) {
             let Some(shot) = s.acquire()? else {
                 // Was schon geholt ist, gibt das neue Fenster zurück
@@ -165,6 +185,14 @@ impl Renderer {
         }
         part!("submit");
         self.gpu.submit(cmd, Some((s, &shots)))
+    }
+
+    /// Alles holen, was das letzte Bild vermisst hat
+    fn complete(&mut self) -> Result<()> {
+        self.gpu.wait_submitted()?;
+        self.res.stream.answers(self.passes.geometry.sieve.answers(self.clock - 1), self.clock);
+        self.filled = self.res.stream_all(self.clock)?;
+        Ok(())
     }
 
     /// Die Welt liegt ab jetzt um `by` verschoben. Alles, was sich der Renderer über Orte gemerkt hat, zieht mit um:
@@ -277,4 +305,10 @@ fn noise(gpu: &Gpu) -> Result<Image> {
     gpu.fill_image(&noise, &cells, &[0])?;
     gpu.fixed_image(&noise, 0);
     Ok(noise)
+}
+
+impl Drop for Renderer {
+    fn drop(&mut self) {
+        self.res.stream.finish();
+    }
 }
