@@ -1,6 +1,6 @@
 //! Ein menschliches Skelett auf die Namen und den Aufbau bringen, die Gang und Posen brauchen.
 use super::{
-    limbs::{crown, slots},
+    limbs::{crown, eyes, slots},
     skeleton::Joint,
     slug,
 };
@@ -43,10 +43,14 @@ pub fn human(joints: &mut Vec<Joint>, own: &BTreeMap<usize, usize>) -> Option<Ve
     let plan = plan(&j, at)?;
     let names = Skeleton::human().names;
     let mut seen: BTreeSet<String> = names.iter().cloned().collect();
+    // So sucht sie das Gesicht
+    let called: Vec<String> = j.iter().map(|b| b.name.clone()).collect();
+    let eyes = eyes(&called).map(|e| e.filter(|i| up(&j, *i).into_iter().any(|u| Some(u) == plan.at[H::HEAD])));
     for (i, b) in j.iter_mut().enumerate() {
         // Übrige Knochen dürfen den festen Namen nicht in die Quere kommen
         b.name = match plan.at.iter().position(|a| *a == Some(i)) {
             Some(k) => names[k].clone(),
+            None if eyes.contains(&Some(i)) => (if eyes[0] == Some(i) { "eye_l" } else { "eye_r" }).into(),
             None => Some(format!("x_{}", slug(&b.name)))
                 .filter(|n| n.len() > 2 && !seen.contains(n))
                 .unwrap_or_else(|| format!("x_bone_{i}")),
@@ -198,6 +202,8 @@ mod tests {
             ("Ankle_R", 0),
             ("髪", 5),
             ("髪", 5),
+            ("J_Adj_L_FaceEye", 5),
+            ("EyeLid_R", 5),
         ];
         let old: Vec<Joint> =
             t.iter().map(|(n, p)| Joint { name: n.to_string(), parent: *p, pos: Vec3::ZERO }).collect();
@@ -205,7 +211,7 @@ mod tests {
         let new = human(&mut j, &BTreeMap::new()).unwrap();
         let name = |i: usize| j[new[i]].name.as_str();
         assert_eq!([1, 2, 3, 6, 7, 8, 15].map(name), ["hips", "spine", "chest", "arm_l", "fore_l", "hand_l", "foot_l"]);
-        assert_eq!(name(9), "x_index_l");
+        assert_eq!([9, 21, 22].map(name), ["x_index_l", "eye_l", "x_eyelid_r"]);
         assert_eq!(j[j[new[15]].parent as usize].name, "shin_l");
         assert!(name(19) != name(20) && j.iter().any(|b| b.name == "clav_r"));
         assert!(j.iter().enumerate().all(|(i, b)| b.parent < i as i32));

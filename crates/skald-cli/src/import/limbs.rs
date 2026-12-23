@@ -105,6 +105,14 @@ pub fn slots(names: &[String]) -> Vec<Option<usize>> {
     };
     parts.iter().map(slot).collect()
 }
+/// Linkes und rechtes Auge, nicht Lid, Braue oder das Ziel des Blicks
+pub fn eyes(names: &[String]) -> [Option<usize>; 2] {
+    let eye = |n: &String, k: usize| {
+        let (side, core) = split(n);
+        side == Some(k) && ["eye", "eyeball"].iter().any(|e| core.ends_with(e))
+    };
+    [0, 1].map(|k| names.iter().position(|n| eye(n, k)))
+}
 /// Rigify nennt auch den Kopf „spine": Fehlt ein Kopf, ist es das oberste Glied von Wirbelsäule und Hals
 pub fn crown(names: &[String], parent: &[i32], slots: &[Option<usize>]) -> Option<usize> {
     let depth = |i: usize| std::iter::successors(Some(i), |i| usize::try_from(parent[*i]).ok()).count();

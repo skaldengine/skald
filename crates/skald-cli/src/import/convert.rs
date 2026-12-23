@@ -6,7 +6,9 @@ use super::{
     part::{Scene, Shape},
     pose::Skins,
     skeleton::{Skeleton, known},
+    swing::{self, Soft},
     textures::Set,
+    vrm,
 };
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Vec3};
@@ -29,6 +31,8 @@ pub struct Import {
     pub scale: f32,
     /// Von der Datei zu Skald
     pub base: Mat4,
+    /// `[spring.…]` für lose Knochen eines Menschen
+    pub springs: String,
     pub notes: BTreeSet<String>,
 }
 
@@ -84,6 +88,12 @@ pub fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<I
     let lift = if rig.human || rig.beast.is_some() { stand(&mut mesh, &mut notes) } else { 0.0 };
     rig.settle(base, lift);
     mesh.bones = rig.bones();
+    let by_bone = |(index, s): (usize, [f32; 2])| {
+        let node = nodes.iter().position(|n| n.index == index)?;
+        Some((*rig.bone.get(&node)?, s))
+    };
+    let soft: Soft = vrm::soft(doc).into_iter().filter_map(by_bone).collect();
+    let springs = if rig.human { swing::text(&mesh.bones, &soft) } else { String::new() };
     let mut i = Import {
         mesh,
         materials: vec![],
@@ -94,6 +104,7 @@ pub fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<I
         plants: false,
         scale: o.scale,
         base,
+        springs,
         notes,
     };
     name_materials(doc, name, &tint, &mut i)?;

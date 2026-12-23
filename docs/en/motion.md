@@ -51,9 +51,9 @@ If there is a walk or a run that repeats, the import also writes [`moves/<librar
 | Rounds to the side or back as well | A blend space with every direction. A missing side is the other one mirrored |
 | Starts, stops and turns as well | Motion matching over all of them |
 | Names with `crouch` or `sneak`; `guard`, `combat`, `rifle` and other weapons | States of their own, if they have a motion for standing: `e:param("crouch", 1)`. If all motions have such a name, it means nothing |
-| Everything else, such as `slash`, `wave` or `death` | Clips in `anims/<library>.toml`, so `e:play("slash")` works. Falling becomes `air` and landing becomes `land`, which [`skald/move`](building-blocks.md) plays by itself |
+| Everything else, such as `slash`, `wave` or `death` | Clips in `anims/<library>.toml`, so `e:play("slash")` works. Falling becomes `air` and landing becomes `land`, which [`skald/move`](building-blocks.md#skaldmove) plays by itself |
 
-The graph is written again with every import into the library, until you delete its first line. Then it is yours. Existing clips and characters are never changed.
+The graph is written again with every import into the library, until you delete its first line. Then it is yours. Existing clips stay as they are, and a character only gets the one line `moves`.
 
 A skeleton that is not human keeps its own bones. Its motions only work for characters whose model has the same bones.
 

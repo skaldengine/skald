@@ -19,6 +19,7 @@ mod single;
 mod skeleton;
 mod split;
 mod store;
+mod swing;
 mod tangents;
 #[cfg(test)]
 mod tests;
