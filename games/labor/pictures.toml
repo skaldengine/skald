@@ -470,3 +470,20 @@ cam = [31.4, 5.9, -24.6]
 target = [27.6, 4.6, -35]
 fov = 56
 limit = 6
+
+# The market with people of every size, and the road with its three lamps and the band of the task
+[[picture]]
+name = "menge_market"
+scene = "menge"
+at = 6
+eval = "markt.still = true"
+limit = 10
+[[picture]]
+name = "erzaehlung_road"
+scene = "erzaehlung"
+at = 2
+eval = "require('skald/story').quest('lamp1', 'Light the lamp at the bend')"
+cam = [-1.6, 1.9, 15.4]
+target = [0.8, 1.4, 0]
+fov = 50
+limit = 6
