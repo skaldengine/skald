@@ -51,6 +51,7 @@ impl Mode {
             Mode::Hang(h) => return Sides(h.side.map(|l| Some(l.rock(9.0))), false),
             Mode::Wall(w) => Some(Rock { p: w.plane.p, n: w.plane.n, top: 1e9, deep: 9.0 }),
             Mode::Rope(r) => r.rock(),
+            Mode::Swim(s) => s.front,
             Mode::Squeeze(q) => q.rock(),
             _ => None,
         };
