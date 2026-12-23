@@ -204,7 +204,7 @@ impl Net {
         self.role = Role::Alone;
         let me = *self.me.get_or_insert(0);
         for k in 0..self.players.len() {
-            if let Some(p) = self.players[k].take_if(|p| k != me && !(p.bot && !led)) {
+            if let Some(p) = self.players[k].take_if(|p| k != me && (led || !p.bot)) {
                 let (why, n) = ("the game was closed".into(), p.serial);
                 self.deeds.push(if led { Deed::Player(k, false, n) } else { Deed::Leave(k, why, n) });
                 self.parted.push((k, p));

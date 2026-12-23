@@ -1,7 +1,7 @@
 //! `net.toml`: was geteilt wird. Hier wird daraus, welche Felder welche Sorte Ding auf der Leitung hat.
 use super::cells::{F, PARTS};
 use crate::{assets::Assets, files, world::Entity};
-use anyhow::{Context, Result, anyhow, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::Deserialize;
 use skald_net::share::{Kind, Plan};
 use std::collections::BTreeMap;
@@ -199,19 +199,17 @@ impl Rules {
         ensure!((0.0..=1000.0).contains(&desc.rewind), "rewind = {}: possible are 0 to 1000 ms", desc.rewind);
         if desc.model == Model::Rollback {
             ensure!(desc.tick >= 20, "tick = {}: model = \"rollback\" needs at least 20", desc.tick);
-            let both = desc.message.iter().find(|m| m.1.from == From::Both);
-            ensure!(
-                both.is_none(),
-                "[message.{}] from = \"both\" does not exist with model = \"rollback\"",
-                both.unwrap().0
-            );
+            if let Some((n, _)) = desc.message.iter().find(|m| m.1.from == From::Both) {
+                bail!("[message.{n}] from = \"both\" does not exist with model = \"rollback\"");
+            }
         }
         let (mut plans, mut sorts) = (vec![], vec![]);
         for (name, d) in &desc.thing {
             let fit = Fit::parse(&d.fit).with_context(|| format!("[thing.{name}]"))?;
             for char in [true, false] {
                 let (p, s) = d.layout(name, fit.clone(), char)?;
-                (plans.push(p), sorts.push(s));
+                plans.push(p);
+                sorts.push(s);
             }
         }
         let mut p = Plan { range: 0.0, ..Plan::new("state") };

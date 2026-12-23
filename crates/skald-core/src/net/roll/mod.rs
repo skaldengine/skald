@@ -146,12 +146,14 @@ impl Net {
     pub(super) fn enter_round(&mut self, w: &mut World) {
         self.scene = w.scene_name.clone();
         self.stage = Stage::new(&self.rules, w, true);
-        (self.deeds.clear(), self.parted.clear());
+        self.deeds.clear();
+        self.parted.clear();
         self.players.iter_mut().for_each(|p| *p = None);
         w.base = None;
         let (seats, window) = (self.players.len(), self.rules.desc.window);
         let Some(r) = self.role.roll() else { return };
-        (r.sums.clear(), r.told.fill(false));
+        r.sums.clear();
+        r.told.fill(false);
         (r.again, r.part) = (0, 0.0);
         let guest = r.coming.take_if(|c| c.scene == self.scene);
         r.here = guest.is_some();

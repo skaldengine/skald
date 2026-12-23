@@ -83,8 +83,13 @@ impl Letter {
             }
             Letter::Round { session, epoch, scene, seed, store, to, data } => {
                 w.put(7, 4);
-                (w.long(*session), w.put(*epoch as u32, 8), w.text(scene), w.long(*seed));
-                (w.text(store), w.put(*to, 32), w.blob(data));
+                w.long(*session);
+                w.put(*epoch as u32, 8);
+                w.text(scene);
+                w.long(*seed);
+                w.text(store);
+                w.put(*to, 32);
+                w.blob(data);
             }
             Letter::Facts { step, all } => {
                 w.put(8, 4);

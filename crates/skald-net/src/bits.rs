@@ -202,7 +202,8 @@ mod tests {
                 let m = w.mark();
                 w.put(d.next() as u32, 1 + d.below(32));
                 w.back(m);
-                (w.small(*v), w.signed(*v as i32));
+                w.small(*v);
+                w.signed(*v as i32);
                 if k % 7 == 0 {
                     w.text("åb");
                 }

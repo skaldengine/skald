@@ -68,9 +68,13 @@ impl Follow {
     /// Alles, was an der Welt hing, gilt nicht mehr
     pub fn fresh(&mut self) {
         self.mirror.reset();
-        (self.mirror.came.clear(), self.mirror.went.clear());
-        (self.waiting.clear(), self.held.clear(), self.kinds.clear());
-        (self.own.reset(), self.clock.reset());
+        self.mirror.came.clear();
+        self.mirror.went.clear();
+        self.waiting.clear();
+        self.held.clear();
+        self.kinds.clear();
+        self.own.reset();
+        self.clock.reset();
         self.pin = None;
     }
 }
@@ -128,7 +132,9 @@ impl Net {
             Letter::Begin { session, epoch, scene } => {
                 if f.here == Some((session, epoch)) {
                     // Nur die Leitung war weg. Der Server schickt alles neu
-                    (f.kinds.clear(), f.mirror.reset(), f.clock.reset());
+                    f.kinds.clear();
+                    f.mirror.reset();
+                    f.clock.reset();
                     f.next = None;
                     self.tell_ready();
                 } else if plain(&scene) {
@@ -189,7 +195,8 @@ impl Net {
                 if now.saturating_sub(f.asked) > SEC / 2 {
                     log::warn!("net: a state from the server cannot be read, asking for all of it again: {e}");
                     f.asked = now;
-                    (f.mirror.reset(), f.clock.reset());
+                    f.mirror.reset();
+                    f.clock.reset();
                     self.tell_ready();
                 }
                 return None;

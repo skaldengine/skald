@@ -176,12 +176,15 @@ impl UserData for NetU {
         m.add_method("ray", |lua, _, (from, dir, max, not): (V3, V3, f32, Option<Ent>)| {
             let Some(h) = with(lua, |w| ray(w, from.0, dir.0, max, not.map(|e| e.0)))? else { return Ok(None) };
             let t = lua.create_table()?;
-            (t.set("pos", V3(h.pos))?, t.set("normal", V3(h.normal))?, t.set("dist", h.dist)?);
+            t.set("pos", V3(h.pos))?;
+            t.set("normal", V3(h.normal))?;
+            t.set("dist", h.dist)?;
             if h.entity != 0 {
                 t.set("entity", handle(lua, h.entity)?)?;
             }
             if let Some(p) = h.part {
-                (t.set("figure", handle(lua, h.entity)?)?, t.set("part", p + 1)?);
+                t.set("figure", handle(lua, h.entity)?)?;
+                t.set("part", p + 1)?;
             }
             Ok(Some(t))
         });

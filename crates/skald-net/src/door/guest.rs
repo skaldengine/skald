@@ -204,7 +204,7 @@ impl Guest {
                 line.send(m, &self.meeting.ask(self.wish.to));
             }
             self.tries += 1;
-            self.next = now + (150 * MS << self.tries.min(3)).min(SEC);
+            self.next = now + ((150 * MS) << self.tries.min(3)).min(SEC);
         }
         if let Some(c) = &mut self.conn {
             c.flush(line, self.wish.to, now);

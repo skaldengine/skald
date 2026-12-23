@@ -7,7 +7,7 @@ use mlua::{
 };
 use std::{
     collections::HashSet,
-    ffi::{c_int, c_void},
+    ffi::c_int,
     hash::{BuildHasherDefault, Hasher},
 };
 
@@ -54,7 +54,7 @@ unsafe fn meet(l: *mut lua_State, seen: &mut Seen, count: &mut c_int) -> bool {
         let kind = ffi::lua_type(l, -1);
         let asleep = kind == ffi::LUA_TTHREAD && ffi::lua_costatus(l, ffi::lua_tothread(l, -1)) == ffi::LUA_COSUS;
         let holds = kind == ffi::LUA_TTABLE || kind == ffi::LUA_TFUNCTION && ffi::lua_iscfunction(l, -1) == 0;
-        if holds && seen.insert(ffi::lua_topointer(l, -1) as *const c_void as usize) {
+        if holds && seen.insert(ffi::lua_topointer(l, -1) as usize) {
             *count += 1;
             ffi::lua_rawseti(l, LIST, *count as _);
         } else {

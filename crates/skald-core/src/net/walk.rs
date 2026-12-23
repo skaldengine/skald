@@ -82,7 +82,7 @@ impl Net {
         if let (Role::Serve(s), true) = (&mut self.role, w.dt > 0.0) {
             for (k, seat) in s.seats.iter_mut().enumerate().filter(|(k, s)| s.met && Some(*k) != self.me) {
                 let before = self.todo.len();
-                while let Some(p) = seat.queue.next() {
+                while let Some(p) = seat.queue.pop() {
                     seat.seen = p.seen;
                     match self.players[k].as_ref().and_then(|p| p.figure) {
                         Some(ent) => self.todo.push_back(Todo::Walk(Job {

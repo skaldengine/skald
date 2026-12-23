@@ -65,7 +65,8 @@ mod tests {
         (0..5000).for_each(|n| _ = w.add(n));
         assert_eq!(w.report(), Some((4999, u32::MAX)));
         let mut w = Window::default();
-        (w.add(5), w.add(3));
+        w.add(5);
+        w.add(3);
         assert!(!w.is_new(5) && !w.is_new(3) && w.is_new(4) && w.is_new(6));
         assert_eq!(w.report(), Some((5, 0b10)));
         w.add(5000);

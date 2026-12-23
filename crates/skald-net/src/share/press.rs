@@ -163,7 +163,7 @@ impl Queue {
         self.idle += dt;
     }
     /// Was jetzt auszuführen ist
-    pub fn next(&mut self) -> Option<Press> {
+    pub fn pop(&mut self) -> Option<Press> {
         let p = *self.list.front()?;
         // Ein Hundertstel Nachsicht für ungleiche Uhren
         if self.bank * 1.01 + 0.002 < p.secs() {

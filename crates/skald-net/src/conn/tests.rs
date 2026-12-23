@@ -153,6 +153,7 @@ fn nonsense_from_a_real_peer_is_harmless() {
         let len = a.noise.write_message_with_additional_data(n, f, &body, r).unwrap();
         b.receive(&out[..3 + len], n * MS);
         b.read(1000);
-        (b.cards.clear(), b.letters.clear());
+        b.cards.clear();
+        b.letters.clear();
     }
 }

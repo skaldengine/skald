@@ -114,9 +114,8 @@ impl Net {
                 }
             }
             if let Some((p, v)) = at.filter(|_| !own && on.is_none()) {
-                if e.char.is_some() {
-                    let yaw = yaw.unwrap_or(e.char.as_ref().map_or(0.0, |c| c.yaw));
-                    let c = e.char.as_mut().unwrap();
+                if let Some(c) = &mut e.char {
+                    let yaw = yaw.unwrap_or(c.yaw);
                     c.slip *= ease;
                     let (seen, guess) = (e.pos + c.slip, span.over > 0.0 && v != Vec3::ZERO);
                     // Es kam anders als vermutet: hingleiten statt springen
@@ -153,8 +152,7 @@ impl Net {
             }
             let Some(ent) = self.stage.nets.get(&net).copied() else { continue };
             let Some(l) = self.stage.live.get_mut(&ent) else { continue };
-            let seat = |v: Value| if let Value::Player(k) = v { (k as usize).checked_sub(1) } else { None };
-            l.owner = seat(f.mirror.value(c, 0));
+            l.owner = if let Value::Player(k) = f.mirror.value(c, 0) { (k as usize).checked_sub(1) } else { None };
             l.figure = f.mirror.value(c, 1) == Value::Bool(true);
             // Die Werte der eigenen Figur kommen mit ihrem Stand
             if f.own.ent == Some(ent) {

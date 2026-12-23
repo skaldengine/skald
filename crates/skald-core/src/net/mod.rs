@@ -183,7 +183,9 @@ impl Net {
         self.arrive();
         let lead = self.leads();
         self.stage = Stage::new(&self.rules, w, lead);
-        (self.todo.clear(), self.deeds.clear(), self.lost.clear());
+        self.todo.clear();
+        self.deeds.clear();
+        self.lost.clear();
         self.players.iter_mut().flatten().for_each(|p| p.figure = None);
         if lead {
             // Wer schon da war, braucht auch hier eine Figur

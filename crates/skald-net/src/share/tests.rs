@@ -140,7 +140,7 @@ fn mirrors_follow_the_shelf_over_a_bad_line() {
         s.shelf.now = step * 2;
         let calm = step > 2900;
         for (id, k) in s.ids.clone() {
-            s.write(id, k, !calm && (k as u32 % 5 == 0 || step / 60 % 3 == k as u32 % 3));
+            s.write(id, k, !calm && ((k as u32).is_multiple_of(5) || step / 60 % 3 == k as u32 % 3));
         }
         if !calm && d.chance(0.05) {
             let k = d.below(s.ids.len() as u32) as usize;
@@ -189,19 +189,19 @@ fn nonsense_does_not_crash_the_mirror() {
     let mut s = Show::new(30);
     s.ids.clone().iter().for_each(|(i, k)| s.write(*i, *k, true));
     let good = View::new(0).pack(&s.shelf, Vec3::ZERO, b"x", 1100).remove(0).1;
-    let mut d = Dice(3);
-    let mut m = Mirror::new(plans(), 60.0);
+    let (mut d, mut m) = (Dice(3), Mirror::new(plans(), 60.0));
     for _ in 0..40_000 {
         let mut p = good.clone();
+        let n = p.len() as u32;
         for _ in 0..1 + d.below(6) {
-            let k = d.below(p.len() as u32) as usize;
-            p[k] = d.next() as u8;
+            p[d.below(n) as usize] = d.next() as u8;
         }
-        p.truncate(d.below(p.len() as u32 + 1) as usize);
+        p.truncate(d.below(n + 1) as usize);
         if m.read(&p).is_err() {
             m.reset();
         }
-        (m.came.clear(), m.went.clear());
+        m.came.clear();
+        m.went.clear();
     }
 }
 /// So viel kostet eine Partie mit 64 Figuren und 3000 Dingen, von denen 200 sich bewegen
@@ -266,7 +266,7 @@ fn presses_arrive_and_time_is_not_a_gift() {
             (0..2).map(|k| Press { n: step * 2 + k + 1, dt: Press::units(1.0 / 60.0), ..Default::default() }).collect(),
         );
         q.earn(1.0 / 60.0);
-        n += std::iter::from_fn(|| q.next()).count();
+        n += std::iter::from_fn(|| q.pop()).count();
     }
     assert!((595..620).contains(&n), "{n}");
     for _ in 0..30_000 {

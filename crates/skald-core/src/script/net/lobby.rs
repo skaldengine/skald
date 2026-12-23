@@ -76,8 +76,12 @@ pub(super) fn games(lua: &Lua, n: &Net) -> R<Table> {
     list.sort_by(|a, b| a.1.ping.unwrap_or(9999.0).total_cmp(&b.1.ping.unwrap_or(9999.0)));
     for (at, g) in list {
         let t = lua.create_table()?;
-        (t.set("name", &g.info.name[..])?, t.set("scene", &g.info.scene[..])?, t.set("ping", g.ping)?);
-        (t.set("players", g.info.players)?, t.set("most", g.info.most)?, t.set("locked", g.info.locked)?);
+        t.set("name", &g.info.name[..])?;
+        t.set("scene", &g.info.scene[..])?;
+        t.set("ping", g.ping)?;
+        t.set("players", g.info.players)?;
+        t.set("most", g.info.most)?;
+        t.set("locked", g.info.locked)?;
         // Mit dem Schlüssel: Wer sich dazwischensetzt, fällt auf
         t.set("address", format!("{at}#{}", spell(&g.info.key)))?;
         t.set("fits", g.info.version == n.version || n.version == 0)?;

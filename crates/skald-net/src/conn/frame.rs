@@ -98,7 +98,7 @@ impl Parts {
     }
     pub fn take(&mut self, id: u16, k: u8, n: u8, b: &[u8]) -> Option<Vec<u8>> {
         let (k, n) = (k as usize, n as usize);
-        if n < 2 || n > PARTS || k >= n || b.len() > EACH {
+        if !(2..=PARTS).contains(&n) || k >= n || b.len() > EACH {
             return None;
         }
         if !self.open.contains_key(&id) {

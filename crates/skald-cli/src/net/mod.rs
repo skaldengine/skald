@@ -57,7 +57,7 @@ pub fn directory(o: &DirectoryOpts) -> Result<()> {
 fn open(root: &Path, game: &str) -> Result<Assets> {
     let mut a = Assets::open(root, game)?;
     ensure!(
-        skald_core::files::exists(&a.game.join("net.toml")),
+        skald_core::files::exists(a.game.join("net.toml")),
         "'{game}' has no net.toml, so there is nothing to play together. See: skald docs networking"
     );
     let m = a.all_models()?;
