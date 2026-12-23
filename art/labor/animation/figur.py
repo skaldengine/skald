@@ -1,6 +1,7 @@
 """Der Held aus Klamm und sein Schwert als eigene Kopie für die Laborszene, mit eigenen Material- und Texturnamen.
 python art/labor/animation/figur.py
-Schreibt games/labor/models/animation_{held,schwert}.skraw, Verweise auf die Texturen und materials/animation_held.toml."""
+Schreibt games/labor/models/animation_{held,schwert}.skraw, Verweise auf die Texturen und
+materials/animation_held.toml."""
 import json, os, struct, tomllib
 
 KLAMM, LABOR = "games/klamm", "games/labor"

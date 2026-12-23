@@ -61,7 +61,7 @@ pub fn wrap_rad(a: f32) -> f32 {
     (a + PI).rem_euclid(TAU) - PI
 }
 fn near(half: f32, dt: f32) -> f32 {
-    1.0 - (-dt * 0.693 / half).exp()
+    1.0 - (-dt * std::f32::consts::LN_2 / half).exp()
 }
 
 impl Motion {

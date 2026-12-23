@@ -153,15 +153,15 @@ impl Animator {
     }
     /// Beine an die Füße anpassen, Knie und Drehung um die Längsachse bleiben, wie die Aufnahme sie hat
     pub(super) fn fit_legs(&mut self, f: &Frame, map: &RigMap, feet: &[Foot; 2]) {
-        for k in 0..2 {
+        for (k, foot) in feet.iter().enumerate() {
             let get = |i: usize| map.bone[i];
             let (Some(a), Some(b), Some(c)) = (get(H::LEG[k]), get(H::SHIN[k]), get(H::FOOT[k])) else { continue };
             let toe = map.bone[H::TOE[k]].map(|t| (t, self.global[c].0.inverse() * self.global[t].0));
             let ahead = self.global[a].0 * Vec3::NEG_Z;
-            bend(&mut self.global, [a, b, c], feet[k].ankle, ahead, 0.985);
-            self.global[c].0 = feet[k].rot;
+            bend(&mut self.global, [a, b, c], foot.ankle, ahead, 0.985);
+            self.global[c].0 = foot.rot;
             if let Some((t, q)) = toe {
-                self.global[t] = (feet[k].rot * q, self.global[c].1 + feet[k].rot * f.off(t, c));
+                self.global[t] = (foot.rot * q, self.global[c].1 + foot.rot * f.off(t, c));
             }
         }
     }

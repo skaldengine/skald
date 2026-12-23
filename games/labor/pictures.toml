@@ -17,3 +17,12 @@ at = 1
 cam = [9.5, 2.4, 26.5]
 target = [12.6, 1.1, 17]
 fov = 52
+[[picture]]
+name = "animation"
+scene = "animation"
+at = 2
+[[picture]]
+name = "animation_run"
+scene = "animation"
+at = 1.6
+eval = "run_to(v3(1, 0, -0.6))"

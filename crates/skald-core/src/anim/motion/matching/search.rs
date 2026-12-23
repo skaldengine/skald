@@ -17,8 +17,8 @@ pub fn bounds(rows: &[Row], n: usize) -> Vec<Bounds> {
         .map(|c| {
             let mut b = Bounds { lo: c[0], hi: c[0] };
             for r in c {
-                for k in 0..WIDTH {
-                    (b.lo[k], b.hi[k]) = (b.lo[k].min(r[k]), b.hi[k].max(r[k]));
+                for (k, r) in r.iter().enumerate() {
+                    (b.lo[k], b.hi[k]) = (b.lo[k].min(*r), b.hi[k].max(*r));
                 }
             }
             b
@@ -62,12 +62,12 @@ pub fn nearest(
             continue;
         }
         let per = LARGE / SMALL;
-        for s in l * per..((l + 1) * per).min(small.len()) {
-            if outside(q, &small[s]) >= best {
+        for (s, b) in small.iter().enumerate().skip(l * per).take(per) {
+            if outside(q, b) >= best {
                 continue;
             }
-            for i in s * SMALL..((s + 1) * SMALL).min(rows.len()) {
-                let d = distance(q, &rows[i]);
+            for (i, r) in rows.iter().enumerate().skip(s * SMALL).take(SMALL) {
+                let d = distance(q, r);
                 if d < best && open(i) {
                     (best, hit) = (d, Some((i, d)));
                 }
