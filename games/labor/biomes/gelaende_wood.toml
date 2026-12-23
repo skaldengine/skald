@@ -110,14 +110,14 @@ models = ["gelaende_grass_a", "gelaende_grass_b", "gelaende_grass_c"]
 per_m2 = 1.5
 ground = ["meadow"]
 scale = [0.75, 1.35]
-detail = 0.5
+detail = 0.65
 far = 75
 
 [[grass]]                      # between the trees and on the rock ledges
 models = ["gelaende_turf"]
-per_m2 = 0.6
+per_m2 = 0.9
 ground = ["wood", "earth", "slab"]
-patches = [5, 0.6]
+patches = [5, 0.75]
 scale = [0.6, 1.3]
-detail = 0.5
+detail = 0.65
 far = 60

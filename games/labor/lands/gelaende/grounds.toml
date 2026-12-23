@@ -4,7 +4,7 @@ material = { set = "himmel_wiese", size = 3, tint = [0.42, 0.62, 0.42] }
 
 [[ground]]
 name = "wood"                  # leaves and needles under the trees
-material = { set = "geometrie_forest_leaves_02", size = 2.5, tint = [0.34, 0.46, 0.62] }
+material = { set = "geometrie_forest_leaves_02", size = 2.5, tint = [0.30, 0.45, 0.70] }
 where = { cover = [0.52, 1], slope = [0, 42], fade = 0.35 }
 
 [[ground]]

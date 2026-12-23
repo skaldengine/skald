@@ -32,6 +32,12 @@ pub fn rim(side: usize, k: usize) -> usize {
         _ => (QUADS - k) * SIDE,
     }
 }
+/// Feld an Kante `side` zwischen ihren Punkten `k` und `k + 1`
+fn along(side: usize, k: usize) -> usize {
+    let last = QUADS - 1;
+    let (x, z) = [(k, 0), (last, k), (last - k, last), (0, last - k)][side];
+    z * QUADS + x
+}
 /// `open`: Felder ohne Boden
 pub fn topology(open: &[u32]) -> Topology {
     let mut t = Topology::default();
@@ -61,12 +67,13 @@ pub fn topology(open: &[u32]) -> Topology {
             t.verts.push(rim(side, k) as u32);
             t.verts.push((SIDE * SIDE + side * SIDE + k) as u32);
         }
-        for k in 0..28u8 {
+        // Wo kein Boden ist, hängt auch kein Saum in die Höhle
+        for k in (0..28u8).filter(|k| open.binary_search(&(along(side, from + *k as usize) as u32)).is_err()) {
             let a = k * 2;
             // Von außen gesehen vorn
             t.tris.extend([[a, a + 2, a + 1], [a + 2, a + 3, a + 1]]);
         }
-        t.clusters.push([v0 as u32, 58, t0 as u32, 56]);
+        t.clusters.push([v0 as u32, 58, t0 as u32, (t.tris.len() - t0) as u32]);
     }
     t
 }
@@ -168,6 +175,7 @@ mod tests {
             }
         }
         assert_eq!(count, QUADS * QUADS * 2 + 448);
-        assert_eq!(topology(&[0, 1, 57]).tris.len(), count - 6);
+        // Drei Felder und ihre drei Stücke Saum
+        assert_eq!(topology(&[0, 1, 57]).tris.len(), count - 12);
     }
 }
