@@ -31,7 +31,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Only the computed water next to the camera gets foam that stays, wet shores and spray, within 48 m.
 - The current of rivers with a `path` is computed for rivers within about 20 m of the view, further away it follows the path.
 - [Clouds](weather.md) can be flown through, but nothing stirs them: a plane leaves no hole and no trail in them. They do not show up in ray traced reflections one by one: mirrors see them as part of the sky.
-- The weather is that of the place where the camera is. The [regions](land.md#regions) of a landscape can each have their own, but from a sunny valley you do not see the rain fall in the next one.
+- There is one weather around the camera. [Regions of a landscape](land.md#regions) can have their own, which begins when the camera enters: standing in the sun you do not see the rain in the next valley. Only the front that passes when the weather changes is seen from afar.
 - Lamps reach about 1 km from the camera. Beyond the distance `env.fog_far` they do not light the fog.
 - [Projector pictures and profiles](lights.md#pictures-and-profiles) are loaded once at the start.
 
@@ -46,7 +46,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Game code
 
-- In a [split screen](building-blocks.md#skaldplayers) the sound of the weather, thunder, the wind and the echo of the room follow the first picture, and there is no frame generation. Every picture costs about what a whole one of its size costs.
+- In a [split screen](building-blocks.md#skaldplayers) the echo of the room, `world.weather`, the wind that moves cloth and the grip of roads follow the first picture, and there is no frame generation. Every picture costs about what a whole one of its size costs.
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
 - On a server, [simulated water](scene-format.md#water-that-rises-and-runs) of a [landscape](land.md) lies only around its own camera, not around players far away from it. With `rollback` the lakes of a landscape are flat for whatever swims in them: no swell and no `sim`.
 - A game with a server computes walking figures and [cars](cars.md) ahead. Climbing, riding, carts, boats and loose bodies answer after one round trip.

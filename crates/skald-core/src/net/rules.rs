@@ -170,6 +170,11 @@ impl Rules {
         if desc.model == Model::Rollback {
             ensure!(desc.voice.is_none(), "[voice] does not exist with model = \"rollback\"");
             ensure!(!desc.hand_over, "hand_over does not exist with model = \"rollback\"");
+            if let Some((n, _)) = desc.thing.iter().find(|t| t.1.sight) {
+                bail!(
+                    "[thing.{n}] sight does not exist with model = \"rollback\": there everybody computes everything"
+                );
+            }
             ensure!(desc.watchers == 0, "watchers do not exist with model = \"rollback\"");
             ensure!(desc.tick >= 20, "tick = {}: model = \"rollback\" needs at least 20", desc.tick);
             if let Some((n, _)) = desc.message.iter().find(|m| m.1.from == From::Both) {

@@ -56,7 +56,8 @@ pub struct Me {
 impl Me {
     pub fn read(e: &Entity) -> Self {
         let c = e.char.as_ref().unwrap();
-        let s = c.anim.rig.unit() * e.scale.x;
+        // Auch wer gerade aus dem Nichts wächst, hat eine Größe: Nach ihr richtet sich jede Schrittweite beim Tasten
+        let s = (c.anim.rig.unit() * e.scale.x).max(0.02);
         Self {
             id: e.id,
             pos: e.pos,

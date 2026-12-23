@@ -69,9 +69,11 @@ function M.named(name)
     return nil
 end
 
--- Steht ein Dach darüber? Gemessen wird beim ersten Mal, Dächer laufen nicht weg
+-- Steht ein Dach darüber? Dächer laufen nicht weg, aber manches kommt erst mit seiner Zone
 function M.roofed(s)
-    if s.roof == nil then s.roof = not nav:sees(s.pos + UP * 1.9, s.pos + UP * 30) end
+    if not s.roof and time.now >= (s.looked or 0) then
+        s.roof, s.looked = not nav:sees(s.pos + UP * 1.9, s.pos + UP * 30), time.now + 30
+    end
     return s.roof
 end
 
@@ -99,14 +101,16 @@ function M.use(me, s, o)
     local k = free(s, me)
     if not k then return false end
     M.leave(me)
-    s.used[k], me.last_spot = me, s
+    s.used[k] = me
     me.claim = { s = s, k = k }
     local pos, yaw = M.seat(s, k)
     if not me:reach(pos, { speed = o.speed or 1.3, yaw = yaw, near = 0.12, hold = true }, 90) then
+        me.last_spot = s
         M.leave(me)
         return false
     end
-    me.at_spot = s
+    -- Wer unterwegs aufgehalten wurde, geht danach weiter dorthin
+    me.at_spot, me.last_spot = s, s
     emit("ai:spot", { me = me, who = me.e, spot = s, on = true })
     for _ = 1, 90 do
         if math.abs(wrap(yaw - me.e.yaw)) < 6 then break end

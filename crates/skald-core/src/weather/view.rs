@@ -14,9 +14,8 @@ impl World {
     /// Stimmung und Luft dieses Bildes
     pub(crate) fn air(&self) -> (Env, AirView) {
         let (mut env, mut a) = (self.env(), AirGpu::default());
-        let (wind, t) = (self.wind(), self.clock());
-        // Ohne Wetter treibt der Nebel gleichmäßig
-        (a.wind, a.drift) = ([wind.x, wind.z], [wind.x * t, wind.z * 0.914 * t]);
+        let wind = self.wind();
+        (a.wind, a.drift) = ([wind.x, wind.z], self.weather.drift.into());
         if let Some(s) = &self.scene.sky {
             self.fill_sky(s, &mut env, &mut a);
         }
@@ -113,5 +112,24 @@ impl Weather {
 /// Laubfärbung nach dem Tag im Jahr, auf der Südhalbkugel ein halbes Jahr versetzt
 fn autumn(s: &SkyDesc) -> f32 {
     let day = if s.latitude < 0.0 { (s.day + 182.0) % 365.0 } else { s.day };
-    if day < 60.0 { 1.0 } else { ((day - 250.0) / 55.0).clamp(0.0, 1.0) }
+    let day = day + s.time / 24.0;
+    // Das alte Laub verschwindet im März nach und nach unter dem neuen, nicht in einer Nacht
+    ((day - 250.0) / 55.0).max((78.0 - day) / 18.0).clamp(0.0, 1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn leaves_change_day_by_day() {
+        for latitude in [47.0, -35.0] {
+            let at = |h: i32| {
+                let (day, time) = ((h / 24 % 365 + 1) as f32, (h % 24) as f32);
+                autumn(&SkyDesc { day, time, latitude, ..SkyDesc::default() })
+            };
+            assert!((0..365 * 24).all(|h| (at(h + 1) - at(h)).abs() < 0.01));
+        }
+        let north = |day: f32| autumn(&SkyDesc { day, time: 0.0, ..SkyDesc::default() });
+        assert_eq!((north(20.0), north(80.0), north(172.0), north(320.0)), (1.0, 0.0, 0.0, 1.0));
+    }
 }

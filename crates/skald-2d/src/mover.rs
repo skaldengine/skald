@@ -53,14 +53,31 @@ impl Mover {
     fn bounds(&self, at: Vec2) -> (Vec2, Vec2) {
         (at - self.half, at + self.half)
     }
-    /// Ein Schritt. `at` ist die Mitte des Kastens, zurück kommt die neue
-    pub fn step(&mut self, all: &Solids, mut at: Vec2, me: u32, dt: f32) -> Vec2 {
-        let by = self.vel * dt;
+    fn around(&self, all: &Solids, at: Vec2, me: u32, by: Vec2) -> Vec<Solid> {
         let reach = self.half + by.abs() + Vec2::splat(self.corner + self.step + 0.6);
         let mut near = all.near(at - reach, at + reach);
         near.retain(|s| s.owner == 0 || s.owner != me);
-        self.crushed = false;
-        at = self.ride(&near, at);
+        near
+    }
+    /// Ein Schritt. `at` ist die Mitte des Kastens, zurück kommt die neue
+    pub fn step(&mut self, all: &Solids, at: Vec2, me: u32, dt: f32) -> Vec2 {
+        let by = self.vel * dt;
+        let near = self.around(all, at, me, by);
+        let at = self.ride(&near, at);
+        self.go(near, at, by)
+    }
+    /// Nur mitfahren und sich schieben lassen, einmal je Bild. Das Gehen dazu ist [`Self::walk`]
+    pub fn carry(&mut self, all: &Solids, at: Vec2, me: u32) -> Vec2 {
+        let near = self.around(all, at, me, Vec2::ZERO);
+        self.ride(&near, at)
+    }
+    /// Nur gehen, so oft in einem Bild, wie Eingaben da sind
+    pub fn walk(&mut self, all: &Solids, at: Vec2, me: u32, dt: f32) -> Vec2 {
+        let by = self.vel * dt;
+        let near = self.around(all, at, me, by);
+        self.go(near, at, by)
+    }
+    fn go(&mut self, mut near: Vec<Solid>, mut at: Vec2, by: Vec2) -> Vec2 {
         if near.iter().any(Solid::is_cell) {
             if self.top_down {
                 return self.glide(&near, at, by);
@@ -75,6 +92,7 @@ impl Mover {
     }
     /// Bewegte Dinge: Wer darauf steht, fährt mit, wer im Weg steht, wird geschoben
     fn ride(&mut self, near: &[Solid], mut at: Vec2) -> Vec2 {
+        self.crushed = false;
         let still: Vec<Solid> = near.iter().filter(|s| s.drift == Vec2::ZERO).copied().collect();
         for s in near.iter().filter(|s| s.drift != Vec2::ZERO) {
             // `s` ist schon dort, wo es in diesem Schritt hinkommt

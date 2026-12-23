@@ -2,6 +2,9 @@
 local points = { 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 }
 
 return function(o)
+    if not o or type(o.rounds) ~= "table" then
+        error("race.cup needs rounds, a list of scenes: race.cup{ rounds = { \"ring\", \"pass\" } }", 3)
+    end
     local name = "cup/" .. (o.name or "cup")
     local c = { rounds = o.rounds, points = o.points or points }
     local function read() return store[name] or { round = 1, table = {} } end

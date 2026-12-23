@@ -34,6 +34,11 @@ fn own(pl: &mut Pipelines) -> Option<Pipe> {
     let file = "own_resolve.slang";
     pl.own().made.contains_key(file).then(|| pl.compute(file, "resolve_own"))
 }
+/// Alles, was keinen Shader des Spiels hat, während ein Aufkleber mit so einem daran klebt
+fn stuck(pl: &mut Pipelines) -> Option<Pipe> {
+    let file = "own_stuck.slang";
+    pl.own().made.contains_key(file).then(|| pl.later(PipeDesc::compute(file, "resolve_stuck")))
+}
 fn land_own(pl: &mut Pipelines) -> Option<Pipe> {
     let file = "own_land.slang";
     pl.own().made.contains_key(file).then(|| pl.later(PipeDesc::compute(file, "resolve_land_own")))
@@ -68,6 +73,10 @@ pub struct Geometry {
     own: Option<Pipe>,
     /// So ein Ding steht in diesem Bild
     pub mine: bool,
+    /// Für Aufkleber mit einem Shader des Spiels, statt `resolve`
+    stuck: Option<Pipe>,
+    /// So ein Aufkleber klebt in diesem Bild
+    pub sticky: bool,
     /// Ein Material hat Lack oder weitere Lagen
     pub rich: bool,
     pyramid: Pyramid,
@@ -113,6 +122,8 @@ impl Geometry {
             rich: false,
             own: own(pl),
             mine: false,
+            stuck: stuck(pl),
+            sticky: false,
             pyramid: Pyramid::new(pl),
             sieve: Sieve::new(gpu)?,
         })
@@ -137,6 +148,14 @@ impl Geometry {
             }
         }
         Ok(())
+    }
+
+    /// Das Spiel hat Aufkleber mit eigenem Shader
+    pub fn want_stuck(&mut self, pl: &mut Pipelines) -> Result<()> {
+        if self.stuck.is_none() {
+            self.stuck = stuck(pl);
+        }
+        pl.wake(self.stuck.into_iter())
     }
 
     /// Liste der Cluster, auf die das Bild der Dreiecke zeigt: Ding und Cluster, dahinter die Teile von Reliefs
@@ -217,12 +236,14 @@ impl Geometry {
         });
         cmd.scope("materials", |cmd| {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
+            let made = |p: &Pipe| pl.get(*p) != vk::Pipeline::null();
             let pipe = if self.rich { self.resolve_rich } else { self.resolve };
+            let pipe = self.stuck.filter(|p| self.sticky && made(p)).unwrap_or(pipe);
             cmd.dispatch_px(pl.get(pipe), &base, t.res[0], t.res[1]);
             if x.v.land.is_some() {
                 let p = if self.soil == 2 { self.land_own } else { self.land.get(self.soil).copied() };
                 // Noch nicht gebaut: dann eben nackt
-                let p = p.filter(|p| pl.get(*p) != vk::Pipeline::null()).unwrap_or(self.land[0]);
+                let p = p.filter(made).unwrap_or(self.land[0]);
                 cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
             }
             if let Some(p) = self.own.filter(|_| self.mine) {

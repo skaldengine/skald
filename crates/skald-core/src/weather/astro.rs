@@ -34,7 +34,9 @@ impl Place {
     fn to(&self, hour: f32, dec: f32) -> Vec3 {
         let ((sl, cl), (sd, cd)) = (self.lat.sin_cos(), dec.sin_cos());
         let (up, north) = (sl * sd + cl * cd * hour.cos(), cl * sd - sl * cd * hour.cos());
-        (self.east * (-cd * hour.sin()) + self.north * north + Vec3::Y * up).normalize()
+        let to = self.east * (-cd * hour.sin()) + self.north * north + Vec3::Y * up;
+        // Im Zenit rundet sich `y` sonst über 1, und von der Höhe bliebe keine Zahl
+        to.normalize().clamp(Vec3::NEG_ONE, Vec3::ONE)
     }
 }
 /// Rektaszension und Deklination eines Orts an der Ekliptik: Länge und Abstand davon
@@ -82,6 +84,16 @@ mod tests {
     fn full_moon_stands_opposite_the_sun() {
         let b = bodies(&sky(0.0, 355.0));
         assert!(b.moon.dot(b.sun) < -0.98 && b.moon.y > 0.7, "{} {}", b.moon, b.sun);
+    }
+    /// In den Tropen steht die Sonne mittags senkrecht: auch dort hat sie eine Höhe
+    #[test]
+    fn the_zenith_has_a_height() {
+        for i in 0..4000 {
+            let k = i as f32 / 4000.0;
+            let s = SkyDesc { latitude: -23.0 + 46.0 * k, ..sky(11.99 + 0.02 * (k * 37.0).fract(), 365.0 * k) };
+            let b = bodies(&s);
+            assert!(b.sun.y.asin().is_finite() && b.moon.y.asin().is_finite(), "{} {}", b.sun, b.moon);
+        }
     }
     #[test]
     fn the_pole_star_stays() {

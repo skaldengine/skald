@@ -560,6 +560,14 @@ name = "flach_knochen"
 scene = "flach_knochen"
 at = 1.5
 [[picture]]
+name = "flach_netz"
+scene = "flach_netz"
+at = 1.5
+[[picture]]
+name = "flach_netz_oben"
+scene = "flach_netz_oben"
+at = 1
+[[picture]]
 name = "fahrzeug_grid"
 scene = "fahrzeug"
 at = 2
@@ -836,6 +844,10 @@ cam = [0.4, 2.3, 26.5]
 target = [0.3, 1.2, 19]
 fov = 55
 eval = "world:screen('ink', 1)"
+[[picture]]
+name = "shader_water"
+scene = "shader_wasser"
+at = 3
 
 # Painted figures in a 3D world
 [[picture]]

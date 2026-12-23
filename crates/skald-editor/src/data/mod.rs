@@ -1,12 +1,15 @@
 //! Alle Textdateien des Spiels, die keine Szenen sind: links die Dateien, in der Mitte ihre Tabellen, rechts Felder.
 //! Was ein Schlüssel bedeutet, kommt aus der Anleitung oder aus dem Kommentar daneben, siehe `words` und `fields`.
+mod canvas;
 mod cells;
 mod edit;
 mod fields;
 mod figure;
 mod kinds;
 mod list;
+mod said;
 mod shelf;
+mod tiles;
 mod words;
 mod world;
 
@@ -88,6 +91,7 @@ pub fn manual(p: &skald_edit::Project, i: &Info) -> Vec<Field> {
     if known { fields::fields(p, i, "") } else { vec![] }
 }
 pub use fields::strip;
+pub use tiles::all as tile_sets;
 
 struct Files;
 impl Panel for Files {
@@ -155,7 +159,7 @@ fn values(ui: &mut Ui, cx: &mut Cx, all: &[Entry], e: &Entry, i: &Info) {
     let r = cx.ed.docs.p.revision();
     let now = (e.id, e.at.clone());
     if cx.ed.data.fields.as_ref().is_none_or(|f| f.entry != now || f.at != r) {
-        let mut said = fields::comments(&cx.ed.docs.p.source(e.id).unwrap_or_default());
+        let mut said = said::comments(&cx.ed.docs.p.source(e.id).unwrap_or_default());
         let said = said.remove(&e.at).unwrap_or_default();
         let all = fields::fields(&cx.ed.docs.p, i, &e.at);
         cx.ed.data.fields = Some(Arc::new(Shown { entry: now, at: r, said, all }));

@@ -20,6 +20,7 @@ Keep `skald dev` running: every file you save appears at once.
 | more laps, more or better rivals | `LAPS`, `RIVALS` and `LEVEL` at the top of `scripts/start.luau` |
 | another course | the `points` in `tracks/loop.toml`, then `skald track check loop` and `skald track show loop` |
 | another car | `preset` in `cars/kart.toml`, and its numbers: `skald docs cars` |
+| a second car and a second track beside these | `skald docs cars`, *Your first car on your own track* |
 | another time of day | `[env]` in `scenes/start.toml` |
 | other keys | `input.toml`. Players change them in the settings too |
 

@@ -13,6 +13,7 @@ use skald_editor::{
     Ask, Editor, Live, Shell,
     egui::{PlatformOutput, RawInput},
     paint::{Canvas, Painter},
+    toast::Tone,
     viewport::Cam,
 };
 use skald_gpu::{Gpu, LOAD, Swapchain};
@@ -110,7 +111,7 @@ impl Desk {
         let (gpu, root, game, scene) = (self.gpu.clone(), self.root.clone(), ed.game.clone(), ed.docs.scene.clone());
         LOAD.begin(0, 1);
         let work = move || {
-            let ahead = Ahead::new(&root, &game, Some(&scene), None)?;
+            let ahead = Ahead::new(&root, &game, Some(&scene), None)?.lenient(true);
             Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX)
         };
         let job = std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(work);
@@ -138,6 +139,12 @@ impl Desk {
             return Ok(());
         };
         self.quit |= self.dev.pump(s)?;
+        // Beim Spielen meldet es play.rs
+        if !self.shell.ed.play.on()
+            && let Some(b) = s.banner.take()
+        {
+            self.shell.ed.toasts.add(Tone::Bad, b);
+        }
         if !self.dev.changed.is_empty() {
             self.changed();
         }
@@ -162,12 +169,14 @@ impl Desk {
             ["scenes", "prefabs", "materials", "cutscenes", "lands", "tracks"].into_iter().any(inside)
                 || p.ends_with("materials.toml")
         };
-        let docs = &self.shell.ed.docs.p;
-        let sprite = |p: &PathBuf| {
+        let (docs, play) = (&self.shell.ed.docs.p, self.shell.ed.play.on());
+        let picture = |p: &PathBuf| {
             let rel = p.strip_prefix(docs.game()).ok().map(|r| r.to_string_lossy().replace('\\', "/"));
-            rel.is_some_and(|r| r.starts_with("sprites/") && docs.root(&r).is_some())
+            rel.is_some_and(|r| {
+                (r.starts_with("sprites/") || !play && r.starts_with("tiles/")) && docs.root(&r).is_some()
+            })
         };
-        if self.dev.still && !files.iter().all(|p| own(p) || sprite(p)) {
+        if self.dev.still && !files.iter().all(|p| own(p) || picture(p)) {
             self.rebuild();
         }
         self.busy = 60;

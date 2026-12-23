@@ -1,9 +1,9 @@
 //! Shader des Spiels an etwas, das kein Material hat: Teilchen und leuchtende Bänder.
 use super::{
     Does, Grids, Shade, Shelf,
-    parse::{CELL, PARTICLE, RIBBON, SCREEN},
+    parse::{CELL, PARTICLE, RIBBON, SCREEN, WATER},
 };
-use crate::res::Resources;
+use crate::{View, res::Resources};
 use anyhow::{Result, ensure};
 
 /// Ein Shader mit Werten, irgendwo im Bild
@@ -21,6 +21,8 @@ pub enum Hook {
     Cell,
     /// Ein Schritt über das ganze Bild
     Screen,
+    /// Ein Gewässer der Szene
+    Water,
 }
 impl Hook {
     fn wants(self) -> &'static str {
@@ -29,6 +31,7 @@ impl Hook {
             Self::Ribbon => RIBBON,
             Self::Cell => CELL,
             Self::Screen => SCREEN,
+            Self::Water => WATER,
         }
     }
     pub fn has(self, d: Does) -> bool {
@@ -37,6 +40,7 @@ impl Hook {
             Self::Ribbon => d.ribbon,
             Self::Cell => d.cell,
             Self::Screen => d.screen,
+            Self::Water => d.water,
         }
     }
 }
@@ -45,6 +49,9 @@ impl Shelf {
     pub fn fits(&self, hook: Hook, shader: &str, values: &Shade) -> Result<()> {
         if shader.is_empty() {
             ensure!(values.is_empty(), "`values` belong to a shader of the game, add `shader = \"name\"`");
+            return Ok(());
+        }
+        if self.is_broken(shader) {
             return Ok(());
         }
         let s = self.get(shader)?.1;
@@ -67,6 +74,22 @@ impl Resources {
         for (k, (shader, values)) in all.enumerate() {
             let Some((nr, _)) = self.own.shelf.find(shader).filter(|s| hook.has(s.1.does)) else { continue };
             let first = self.own_rows(nr, [Some(values), None, None], (grids, 0), out) as f32;
+            out[base + k] = [nr as f32, first, first, 0.0];
+        }
+        base as u32
+    }
+    /// Dasselbe für die Gewässer: Ihre Werte kommen auch aus Skripten. 0: Keins hat einen Shader
+    pub(super) fn own_waters(&self, v: &View, grids: &Grids, out: &mut Vec<[f32; 4]>) -> u32 {
+        let all = &v.water.list;
+        if all.iter().all(|w| w.shader.is_empty()) {
+            return 0;
+        }
+        let base = out.len();
+        out.resize(base + all.len(), [0.0; 4]);
+        for (k, w) in all.iter().enumerate() {
+            let Some((nr, _)) = self.own.shelf.find(&w.shader).filter(|s| Hook::Water.has(s.1.does)) else { continue };
+            let given = [Some(&w.values), v.waters.get(&w.name), None];
+            let first = self.own_rows(nr, given, (grids, 0), out) as f32;
             out[base + k] = [nr as f32, first, first, 0.0];
         }
         base as u32

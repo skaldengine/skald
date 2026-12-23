@@ -41,6 +41,10 @@ All lengths are for a person 1.80 m tall and grow with the character.
 
 While hanging, the stick shimmies along the ledge and around inner and outer corners. Up pulls up if there is room. Jump leaps to the next ledge in the direction of the stick: up, sideways, or behind. Down lets the feet look for a lower ledge.
 
+On the way from one state to the next `e:moving()` returns the name of that movement for a moment: `reach_up`, `climb_up`, `climb_on`, `climb_out`, `rope_on`, `drop_to` or `catch`.
+
+The hold has to stay where it is. If a script removes the ledge or the rock, or sets `climb = false` on it, whoever hangs there falls. `e:teleport`, setting `e.pos` more than a metre away, `e:fall`, `e:sit` and `e:mount` let go as well. `e.frozen = true` keeps a climber in place.
+
 ## Keys
 
 | Action | Default | Meaning |
@@ -86,7 +90,7 @@ While hanging, the stick shimmies along the ledge and around inner and outer cor
 | `fall` | `who, height, speed, damage` | Landed after a fall. Below about 4 m `damage` is 0, from 12 m on it is above 100. |
 | `exhausted` | `who` | Lost its grip |
 | `drowning` | `who, dt` | Every frame without air |
-| `traverse` | `who, what, value, speed` | Every change of state: `what` is the new `e:moving()`, or `jump`, `land` (`value` = height of the fall) and `splash` |
+| `traverse` | `who, what, value, speed` | Every change of state: `what` is the new `e:moving()`, `foot` when it lets go, or `jump`, `land` (`value` = height of the fall) and `splash` |
 
 ```lua
 on("fall", function(ev) hero:damage(ev.damage) end)
@@ -153,7 +157,7 @@ The ladder stands at `pos` and is climbed on its forward side (−z). It needs n
 |---|---|---|
 | `height` | 3 | Metres up to where people get off |
 | `width` | 0.44 | Between the stiles |
-| `step` | 0.3 | From rung to rung |
+| `step` | 0.3 | From rung to rung, at least 0.05 |
 | `first` | 0.3 | Height of the lowest rung |
 | `round` | 0.016 | Radius of a rung, around which single fingers close |
 
@@ -200,13 +204,13 @@ The poses between the holds are ordinary [clips](animation.md) that come with th
 
 | Method | |
 |---|---|
-| `e:traverse(options)` | Switch it on: `climb, auto, swim, grab, jump` as above. `e:traverse(false)` switches it off. |
-| `e:steer{ x, y, view, jump, drop, fast, rise, sink }` | What it wants in this frame. `view` is the direction of the camera. Say it again every frame. |
+| `e:traverse(options)` | Switch it on: `climb, auto, swim, grab, jump` as above. `e:traverse(false)` switches it off. For people only, [animals](beasts.md) have no hands. |
+| `e:steer{ x, y, view, jump, drop, fast, rise, sink }` | What it wants in this frame. `x` and `y` go from −1 to 1, `view` is the direction of the camera. Say it again every frame. |
 | `e:moving()` | State, see the table at the top. `"off"` without traversal |
-| `e:release()` | Let go, whatever it is doing |
+| `e:release()` | Let go, whatever it is doing. The event `traverse` says `foot` |
 | `e:grapple(rope)` | Throw a hook to the start of this rope entity. Returns false if it is too far. |
 | `e:grips()` | Measures the last frame in metres: `deep` = how far a body part (`part`) is inside rock, `slip` = how far a hand or foot slid on its hold, `miss` = how far one is off its hold (`limb` names the worst). For bots. |
-| `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction: `{ pos, normal, depth, room, back, entity }`. `room` is a place to stand on top, nil if there is none. |
+| `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction: `{ pos, normal, depth, room, back, entity }`. `room` is a place to stand on top, nil if there is none. `low`, `high` and `reach` are at most 50 m. It measures with the body of a character that has traversal, so the scene needs one, otherwise the answer is nil. |
 
 ```lua
 -- bots/climb.luau: fails if the hero sinks into the rock

@@ -224,8 +224,9 @@ impl Patch {
             if d >= reach(size) + SLACK || far > 0.0 && d >= far + SLACK {
                 continue;
             }
-            // Pflanzen werden vor ihrer Grenze kleiner, im Bild auch: siehe `look` in shaders/fields.slang
-            let grown = if s.field.is_none() { ((1.0 - d / far) * 7.0).clamp(0.02, 1.0) } else { 1.0 };
+            // Vor seiner Grenze wird alles kleiner, im Bild auch: siehe `look` in shaders/fields.slang
+            let soft = if s.field.is_none() { 7.0 } else { 5.0 };
+            let grown = if far > 0.0 { ((1.0 - d / far) * soft).clamp(0.02, 1.0) } else { 1.0 };
             let girth = far::wider(style.sight, s.seen, d);
             let x = c.xform() * Mat4::from_scale(Vec3::new(girth, 1.0, girth) * grown);
             // Wie `stretch`: der größte Maßstab in einer Richtung

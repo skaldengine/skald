@@ -186,7 +186,7 @@ void look(uint2 id, uint when) {
             // Die übrigen Bäume füllen einen Teil der Lücken
             s.girth *= 1 + .25 * saturate((d / (kind.far * kind.limit) - .4) / .6);
         }
-    } else if (gone > .8 && f->rt == 0) shrink = (1 - gone) * 5;
+    } else if (gone > .8) shrink = (1 - gone) * 5;
     if (f->fewer > 0) {
         // Schwache Karten: Weiter weg schrumpfen erst die einen, dann die anderen
         float luck = float(id.y * 0x9E3779B1 >> 16) / 65536;
@@ -198,6 +198,10 @@ void look(uint2 id, uint when) {
         if (age <= 0) return;
         shrink *= age * age * (3 - 2 * age);
     }
+    // Auch was nur noch ein Punkt ist, ginge sonst auf einmal
+    float points = m->sphere.w * s.scale * pc.f->lod_px / (TINY * d);
+    if (points <= 1) return;
+    shrink *= min((points - 1) * 2, 1);
     // Hülle ohne Drehung: Kugel um den Ursprung, in der die des Netzes liegt
     float4 q = s.rot;
     float3 o = m->sphere.xyz * float3(s.girth, 1, s.girth);
@@ -206,10 +210,7 @@ void look(uint2 id, uint when) {
 #ifdef OWN_ROOM
     r += kind.reach;
 #endif
-    if (when != LATE) {
-        if (!in_frustum(c, r)) return;
-        if (m->sphere.w * s.scale * pc.f->lod_px < TINY * d) return;
-    }
+    if (when != LATE && !in_frustum(c, r)) return;
     bool hidden = when == FIRST ? hid(c + old.pos - s.pos, r) : occluded(c, r, false);
     if (when == FIRST && hidden) {
         uint at = append(Q_LATE_SEEDS, 1, 64);

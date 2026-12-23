@@ -198,6 +198,7 @@ impl Net {
     pub(super) fn let_go(&mut self, w: &mut World) {
         for e in std::mem::take(&mut self.mates.left) {
             w.car_back(e, true);
+            w.lead2(e, true);
         }
     }
 }
