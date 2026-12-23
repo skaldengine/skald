@@ -18,7 +18,7 @@ impl Session {
         if self.overlay > 1 {
             self.show_passes(ui);
         }
-        if self.paused {
+        if self.halts() {
             line(ui, 24.0, 1050.0, "PAUSED", [1.0, 0.8, 0.4, 1.0], 18.0);
         }
         if self.error.is_some() || self.banner.is_some() {

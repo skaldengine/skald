@@ -2,7 +2,7 @@
 -- schlängelt sich.
 -- local w = creature.fly(wesen, { keys = { { 0, v3(…) }, { 4, v3(…) }, … }, wave = 1.6, length = 46 })
 -- keys: { Sekunde, Ort des Kopfes }. Vor dem ersten Schlüssel wird gerade verlängert. w.t ist die Zeit auf der Bahn
--- (frei setzbar).
+-- (frei setzbar), w.s der Weg des Kopfes in Metern: M.at(w, w.s - 60) liegt sechzig Meter hinter ihm.
 local M = { list = {} }
 
 local function curve(keys)
@@ -89,6 +89,7 @@ end
 function M.place(w)
     local i = find(w.T, w.t)
     local head = lerp(w.S[i], w.S[i + 1], clamp((w.t - w.T[i]) / math.max(w.T[i + 1] - w.T[i], 1e-4), 0, 1))
+    w.s = head
     local n = 56
     local step = w.length * 1.12 / n
     local pts, ups = {}, {}

@@ -36,9 +36,10 @@ end
 |---|---|
 | `-- scene:` | Scene to start, default is the game's start scene. Must be in the first eight lines. |
 | `-- time:` | Limit in seconds of game time, default 120 |
+| `-- net: players=4 loss=5 delay=80` | Run the bot once per client, all connected to a server over a simulated line, see [Playing together](networking.md#commands) |
 | `-- sound: true` | Compute the sound too, so that the bot can [measure it](sound.md#tests) |
 | Result | `x`, `y`, `look_x`, `look_y` and every action as `true` |
-| `pass(text)`, `fail(text)` | End the test |
+| `pass(text)`, `fail(text)` | End the test. The first verdict counts: a `pass` after a `fail` in the same frame changes nothing. |
 
 `skald test` runs several bots side by side, as fast as the processor allows and without drawing. `--jobs 2` limits how many: each one holds its scene in memory, 2 to 3 GB for a large one. `skald test <bot>` runs one. A bot also fails if a script reports an error, if the time runs out, or after ten minutes of real time.
 

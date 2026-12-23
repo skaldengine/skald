@@ -10,7 +10,9 @@ impl Weather {
         // Misst die Szene ihren Raum, kommt der Regen drinnen aus den Öffnungen. Sonst klingt er dort nur gedämpft
         let near = if w.acoustics.is_some() { 1.0 } else { 0.35 + 0.65 * self.open };
         let gale = ((self.wind.length() - 1.5) / 14.0).clamp(0.0, 1.0);
-        let (rain, hail) = (self.now.rain.min(1.0), self.now.hail.min(1.0));
+        // Über den Wolken bleibt nur der Wind
+        let below = d.below(w.cam.pos.y);
+        let (rain, hail) = (self.now.rain.min(1.0) * below, self.now.hail.min(1.0) * below);
         // Werte für gerechnete Klänge: Stärke, Klangfarbe, einzelne Tropfen, Boden
         let all = [
             ("weather rain", &d.sounds.rain, rain.sqrt() * near, [rain, 1.0, 1.0 - 0.6 * rain, 0.4]),

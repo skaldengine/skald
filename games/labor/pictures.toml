@@ -317,6 +317,22 @@ cam = [13, 12.5, 26]
 target = [-1.5, 7.5, 3]
 fov = 54
 
+# Networking: two yards, a wall with a gate, a fire on each side
+[[picture]]
+name = "netz_yard"
+scene = "netz"
+at = 6
+cam = [10.5, 11.5, 19]
+target = [0, 1.2, 0.5]
+fov = 52
+[[picture]]
+name = "netz_gate"
+scene = "netz"
+at = 6
+cam = [-8.5, 2.2, 5.5]
+target = [0, 1.6, 0]
+fov = 58
+
 # Sky and weather: fair morning, storm, dusk after rain, snow
 [[picture]]
 name = "himmel_fair"
@@ -353,4 +369,24 @@ eval = "world.sky.speed=0 world.sky.time=11 world.weather:set('snow',0) world.we
 cam = [7, 7.2, 31]
 target = [-4, 7.5, -60]
 fov = 60
+limit = 6
+
+# Through the clouds: above them, inside, sunset. The camera follows the dragon
+[[picture]]
+name = "himmel_above"
+scene = "himmel_flug"
+at = 3
+eval = "store.second=5"
+limit = 6
+[[picture]]
+name = "himmel_inside"
+scene = "himmel_flug"
+at = 3
+eval = "store.second=80"
+limit = 6
+[[picture]]
+name = "himmel_sunset"
+scene = "himmel_flug"
+at = 3
+eval = "world.sky.time=19.3 store.second=105"
 limit = 6
