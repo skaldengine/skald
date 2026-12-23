@@ -12,6 +12,7 @@ mod item;
 mod music;
 mod play;
 mod rank;
+mod ready;
 mod shape;
 mod state;
 mod talk;
@@ -182,6 +183,7 @@ impl Audio {
         self.run_emitters(w);
         self.run_beds(w, dt);
         self.run_bodies(w, dt);
+        self.see_files();
         self.move_items(w, dt);
         self.rank(w);
         self.run_space(w);

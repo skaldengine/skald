@@ -77,6 +77,8 @@ pub(super) struct Item {
     pub rate: f32,
     pub looped: bool,
     pub clock: f32,
+    /// So lange wartet er schon auf seine Datei
+    pub held: f32,
     /// Beginnt erst dann
     pub wait: f32,
     pub length: f32,

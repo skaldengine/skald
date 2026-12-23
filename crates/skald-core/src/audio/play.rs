@@ -3,6 +3,7 @@ use super::{
     Audio, Bus,
     book::SoundRule,
     item::{Clip, Item, Owner, Place},
+    ready,
     shape::Shape,
 };
 use crate::{
@@ -183,6 +184,7 @@ impl Audio {
             rate: 0.0,
             looped: false,
             clock: 0.0,
+            held: 0.0,
             wait: how.delay.max(0.0),
             length: f32::INFINITY,
             leaving: false,
@@ -215,19 +217,21 @@ impl Audio {
         }
         let own = [name.to_string()];
         let files = if r.files.is_empty() { &own[..] } else { &r.files[..] };
-        let count: Vec<usize> = files.iter().map(|f| self.lib.versions(f)).collect();
-        let all: usize = count.iter().sum();
-        if all == 0 {
+        let mut all = vec![];
+        for f in files {
+            all.extend((0..self.lib.versions(f)).map(|k| (f, k)));
+        }
+        let some = !all.is_empty();
+        // Eine kaputte Fassung macht die anderen nicht stumm
+        all.retain(|(f, k)| !self.lib.is_broken(f, *k));
+        if all.is_empty() {
+            if some {
+                self.tell(ready::unreadable(name));
+            }
             return None;
         }
-        let mut k = self.bags.entry(name.into()).or_default().draw(all, &mut self.rng);
-        for (f, n) in files.iter().zip(count) {
-            if k < n {
-                return Some(Clip::File { name: f.clone(), version: k });
-            }
-            k -= n;
-        }
-        None
+        let k = self.bags.entry(name.into()).or_default().draw(all.len(), &mut self.rng);
+        all.get(k).map(|(f, k)| Clip::File { name: f.to_string(), version: *k })
     }
     /// Eine Meldung nur einmal
     pub(super) fn tell(&mut self, m: String) {

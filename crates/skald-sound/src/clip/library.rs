@@ -50,7 +50,7 @@ fn base(stem: &str) -> &str {
 }
 fn load(read: Read, p: &Path) -> Option<Source> {
     let r = read(p)
-        .map_err(|e| e.to_string())
+        .map_err(|e| format!("The sound {} cannot be read: {e}", p.display()))
         .and_then(|b| Source::new(b).map_err(|e| format!("The sound {} cannot be read: {e:#}", p.display())));
     r.inspect_err(|e| log::warn!("{e}")).ok()
 }
@@ -152,6 +152,17 @@ impl Library {
             Slot::Ready(s) => Some(s.clone()),
             _ => None,
         }
+    }
+    /// Kommt diese Fassung nie? Sie ist nicht zu lesen, oder es gibt sie nach dem Neuladen nicht mehr
+    pub fn is_broken(&self, n: &str, k: usize) -> bool {
+        self.file(n, k).is_none_or(|f| matches!(f.slot, Slot::Broken))
+    }
+    /// Dauer in Sekunden, sobald sie geladen ist
+    pub fn secs(&self, n: &str, k: usize) -> Option<f32> {
+        if let Slot::Ready(s) = &self.file(n, k)?.slot { Some(s.secs()) } else { None }
+    }
+    fn file(&self, n: &str, k: usize) -> Option<&File> {
+        self.files.get(*self.names.get(n)?.get(k)?)
     }
     /// Klänge, davon geladen, und ihr Platz im Speicher in Bytes
     pub fn stock(&self) -> (usize, usize, usize) {

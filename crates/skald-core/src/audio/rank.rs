@@ -148,18 +148,21 @@ impl Audio {
             Clip::File { name, version } => {
                 // Noch nicht geladen: im nächsten Bild wieder
                 let Some(s) = self.lib.get(name, *version, self.tape) else {
-                    // Kommt die Datei gleich, fehlt so nicht ihr Anfang
-                    if !i.looped && i.clock < 0.5 {
-                        i.clock = 0.0;
-                    }
-                    return;
+                    return i.hold();
                 };
                 i.length = s.secs();
                 if !i.looped && i.clock > i.length {
                     return;
                 }
                 let from = if i.looped { i.clock % i.length.max(0.01) } else { i.clock };
-                self.board.feed(&s, i.looped, if from < 0.05 { 0.0 } else { from }).ok()
+                match self.board.feed(&s, i.looped, if from < 0.05 { 0.0 } else { from }) {
+                    Ok(f) => Some(f),
+                    Err(e) => {
+                        let m = format!("Sound '{}' cannot be played: {e:#}", i.name);
+                        i.leave(0.0);
+                        return self.tell(m);
+                    }
+                }
             }
         };
         let Some(feed) = feed else {
