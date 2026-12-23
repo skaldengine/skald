@@ -9,6 +9,7 @@ pub mod pack;
 pub mod package;
 pub mod recipe;
 pub mod scene;
+pub mod side_by_side;
 mod speech;
 pub mod test;
 pub mod text;
