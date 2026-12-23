@@ -1,0 +1,9 @@
+# Everybody for themselves, in the whole shed
+like = "depot"
+title = "Depot: alone"
+mode = "deathmatch"
+teams = []
+size = 8
+score = 15
+time = 360
+zone = []

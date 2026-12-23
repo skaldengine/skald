@@ -203,6 +203,7 @@ fn work(dir: &Path, j: Job) -> Option<Answer> {
                 AssetKind::Texture => flat::texture(&e.file),
                 AssetKind::Sky => flat::sky(&e.file),
                 AssetKind::Sound => flat::sound(&e.file),
+                AssetKind::Prefab if let Some(made) = flat::prefab(&e.file) => made,
                 _ => return Some(Answer::Image(e, Ok(None))),
             };
             let r = made.map(Arc::new).map_err(|t| format!("{t:#}"));

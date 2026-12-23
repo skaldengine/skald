@@ -1,5 +1,6 @@
 //! Figuren, die fallen: Beginn, Treffer an einzelnen Gliedern, Ende. Was in jedem Bild geschieht, steht in `live`.
 mod live;
+mod reel;
 mod rise;
 
 use super::{Char, Entity, Event, Stir, World};
@@ -42,6 +43,11 @@ pub struct Doll {
     limp: f32,
     rise: Option<f32>,
     told: bool,
+    /// Fängt sich mit den Händen ab
+    catch: bool,
+    /// Höhe des Bodens unter der Hüfte, und so lange ist sie schon dort unten
+    floor: f32,
+    low: f32,
     /// Rechnet nichts, solange alle Körper schlafen
     asleep: bool,
 }
@@ -59,6 +65,8 @@ pub struct FallDesc {
     pub tone: Option<f32>,
     /// Kraft, die am Ende bleibt
     pub limp: Option<f32>,
+    /// Fängt sich mit den Händen ab. Ohne Angabe: wenn am Ende Kraft bleibt, also nicht im Tod
+    pub catch: Option<bool>,
     /// Steht so viele Sekunden nach dem Liegenbleiben wieder auf
     pub rise: Option<f32>,
 }
@@ -81,11 +89,14 @@ impl World {
         let Self { entities, phys, events, .. } = self;
         let c = entities[i].char.as_mut().unwrap();
         c.attack = None;
+        c.let_go();
         let r = &c.desc.ragdoll;
         let x = c.doll.as_mut().unwrap();
         x.tone = d.tone.unwrap_or(0.55).clamp(0.0, 2.0) * r.power;
         x.limp = d.limp.unwrap_or(r.limp) * r.power;
         x.rise = d.rise.or(r.rise);
+        x.catch = d.catch.unwrap_or(x.limp > 0.0) && x.tone > 0.0;
+        x.low = 0.0;
         (x.still, x.told, x.asleep) = (0.0, false, false);
         if let Some(v) = d.vel {
             // Oben etwas schneller als unten, dann dreht sie sich im Flug
@@ -114,6 +125,9 @@ impl World {
     }
     /// Treffer an einer Stelle: Nur dieses Glied gibt für `secs` Sekunden nach, die Figur bleibt auf den Beinen.
     pub fn knock_limb(&mut self, id: u32, at: Vec3, impulse: Vec3, secs: f32) -> Result<()> {
+        if self.stagger(id, impulse, at) {
+            return Ok(());
+        }
         let Some((i, plan)) = self.figure(id)? else { return Ok(()) };
         let e = &self.entities[i];
         let (c, scale) = (e.char.as_ref().unwrap(), e.scale.x);
@@ -195,6 +209,9 @@ impl World {
             limp: 0.05,
             rise: None,
             told: false,
+            catch: false,
+            floor: e.pos.y,
+            low: 0.0,
             asleep: false,
         }));
     }

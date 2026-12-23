@@ -2,10 +2,11 @@
 use super::Char;
 use crate::{
     phys::BoatDesc,
-    scene::{ColliderDesc, FireDesc, LightDesc, Origin},
+    scene::{ColliderDesc, EffectAt, FireDesc, LightDesc, Origin},
     traverse::{Cord, LadderDesc},
 };
 use glam::{Mat4, Quat, Vec3};
+use skald_render::Decal;
 use std::{collections::BTreeMap, sync::Arc};
 
 #[derive(Clone)]
@@ -30,16 +31,30 @@ pub struct Entity {
     pub visible: bool,
     pub wind: bool,
     pub rt: bool,
+    /// Nur Schatten und Spiegelbild sind zu sehen
+    pub unseen: bool,
+    /// Vor dem Auge statt in der Welt
+    pub held: Option<super::Held>,
     /// Ab hier unsichtbar, 0 = nie
     pub far: f32,
     pub tags: Vec<String>,
     pub light: Option<LightDesc>,
     /// Lichtkanäle als Bits
     pub channels: u8,
+    /// Schrammen und Dreck eines Autos, siehe `cars/scars.rs`
+    pub scars: u32,
     pub fire: Option<FireDesc>,
+    /// Effekt, mit dem es entstanden ist
+    pub effect: Option<EffectAt>,
+    /// Bild in einer 2D-Szene
+    pub sprite: Option<Box<crate::flat::Sprite>>,
+    /// Körper in einer 2D-Szene
+    pub body2: Option<Box<crate::flat::Body2>>,
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
     pub body: Option<Body>,
+    /// Aufkleber, die an ihm haften, Orte im ruhenden Modell
+    pub decals: Arc<Vec<Decal>>,
     /// Darf zerbrechen, wenn sein Modell Bruchstücke hat
     pub breaks: bool,
     pub boat: Option<Arc<BoatDesc>>,
@@ -53,6 +68,8 @@ pub struct Entity {
     pub rope: Option<Box<Cord>>,
     /// Nass aus dem Wasser: 0..1 und bis zu welcher Höhe über den Füßen, Meter
     pub soak: [f32; 2],
+    /// Bauteile aus der Szene, `None` ohne welche
+    pub parts: Option<Arc<serde_json::Map<String, serde_json::Value>>>,
     /// Vom Skript erzeugt und trotzdem im Spielstand: Beschreibung und Anfang
     pub saved: Option<Arc<(crate::scene::EntityDesc, crate::save::Thing)>>,
 }

@@ -1,0 +1,83 @@
+// The woman at the stone circle. Format: skald docs dialogue
+== start
+if wren.thanked: -> after
+if stone.lit: -> lit
+if quest("stone") == "active": -> waiting
+if seen("meet"): -> again
+-> meet
+
+== meet
+Wren: Don't step on the grass inside the stones.
+Hero: Why not?
+Wren (medium): No reason. I've said it for thirty years and nobody ever asked.
+@ look Wren crystal
+Wren (close): It went out at noon. Like a word you had a moment ago.
+-> ask
+
+== again
+Wren: You're still here. Good.
+-> ask
+
+== ask
+* What was it for? | What does it do, your stone?
+    ~ stone.heard = true
+    Wren: It hums. Up there in the fog you see nothing and hear nothing, and then you hear that. #time:3.4
+    Wren (medium): So you walk towards it. That's all. It isn't magic, it's manners.
+    -> ask
+* {stone.heard} Is somebody up there now? #time:3
+    Wren (sad): My brother went for the goats. He said, an hour.
+    Hero (close): When was that?
+    Wren (close): Before noon.
+    ~ wren.name = true
+    ~ wren.trust += 1
+    -> ask
++ I'll look for the splinters.
+    -> promise
++ {not wren.name} It's a stone. Take a lamp.
+    Wren (no): I have a lamp. It lights up my feet.
+    ~ wren.trust -= 1
+    -> end
+
+== promise
+Wren (point): One came down at the gate, I heard it ring. One where the flat stones lie. One in the trees. #look:gate
+if wren.trust > 0:
+    Wren (medium): Hum when you're close. They can't help it, they answer.
+~ begin("stone")
+@ event promised
+-> end
+
+== waiting
+if count("splinter") == 3:
+    Wren: You have them all. I can hear it from here, they're arguing.
+    Wren (medium, point): In the middle. Just hold them up. #look:crystal
+else:
+    sequence:
+        - Wren: The gate, the flat stones, the trees.
+        - Wren: Thirty years, and I never counted how many pieces it has. Three, I think.
+        - Wren (sad): It's getting cold up there.
+-> end
+
+== lit
+if wren.name:
+    Wren (close): Listen.
+    @ wait 1.2
+    Hero: I don't hear anything.
+    Wren (medium): Goats. #time:1.4
+    @ wait 0.6
+    Wren (close, nod): He'll say it was an hour.
+    ~ wren.trust += 1
+else:
+    Wren: There. Now whoever is up there can stop pretending they know the way.
+    * Is somebody up there?
+        Wren (sad): You could have asked that before.
+    * Say nothing | Good night, Wren.
+        Wren (nod): Mind the grass.
+~ wren.thanked = true
+-> end
+
+== after
+random:
+    - Wren: You may step on the grass. Once.
+    - Wren: It's a little sharp now. I like it better that way.
+    - Wren (nod): Go down by the gate. You'll hear it until the river.
+-> end

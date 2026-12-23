@@ -66,7 +66,7 @@ impl Tracks {
             center: self.center.into(),
             shift,
             size: SIZE,
-            heal: v.dt * 0.0006 * v.env.snowfall,
+            heal: v.dt * (0.0006 * v.env.snowfall + v.trail_heal),
         };
         cmd.dispatch_px(x.pl.get(self.pipe), &p, N, N);
     }

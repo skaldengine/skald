@@ -1,9 +1,9 @@
 //! Figuren als Kapsel durch die Welt schieben: an Wänden entlang, unter Decken, von Kanten herunter.
-use super::{Phys, g, layer::*, pose, v};
+use super::{Phys, ask::Ask, g, layer::*, pose, v};
 use glam::{Quat, Vec3};
 use rapier3d::{
     parry::{
-        query::{self, ShapeCastOptions},
+        query::{QueryDispatcher, ShapeCastOptions},
         shape::{Capsule, Shape},
     },
     prelude::*,
@@ -98,7 +98,7 @@ impl Phys {
     /// Körper, die in diesem Bild umgezogen sind, schieben die Figur vor sich her. Gibt den Weg hinaus zurück.
     pub fn shove(&self, b: &Build, feet: Vec3) -> Vec3 {
         let fixed = self.moved.iter().filter(|m| m.id != b.id).filter_map(|m| self.w.colliders.get(m.handle));
-        let f = QueryFilter::only_dynamic().groups(group(FEEL, HEAVY));
+        let f = QueryFilter::only_dynamic().groups(group(FEEL, FIRM));
         let (q, shape) = (self.w.query_pipeline_with_filter(f), b.shape(0.0));
         let loose = q.intersect_shape(b.at(feet), &shape).map(|(_, c)| c);
         self.push_out(b, feet, fixed.chain(loose))
@@ -118,8 +118,8 @@ impl Phys {
             if !c.compute_aabb().intersects(&shape.compute_aabb(&at)) {
                 continue;
             }
-            if let Ok(Some(k)) = query::contact(&at, &shape, c.position(), c.shape(), 0.0) {
-                let n = -g(k.normal1);
+            if let Ok(Some(k)) = Ask.contact(&at.inv_mul(c.position()), &shape, c.shape(), 0.0) {
+                let n = -g(at.rotation * k.normal1);
                 out += Vec3::new(n.x, 0.0, n.z).normalize_or_zero() * (GAP - k.dist);
             }
         }

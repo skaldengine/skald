@@ -1,6 +1,6 @@
 //! Controller: gedrückte Knöpfe, Sticks, Vibration.
 use gilrs::{
-    Axis, Button, EventType, Gilrs,
+    Axis, Button, EventType, GamepadId, Gilrs,
     ff::{BaseEffect, BaseEffectType, Effect, EffectBuilder, Replay, Ticks},
 };
 use glam::Vec2;
@@ -24,6 +24,10 @@ pub struct Pads {
     /// In diesem Bild hat jemand einen Knopf gedrückt
     pub used: bool,
     pub playstation: bool,
+    /// Plätze in der Reihenfolge, in der sich die Controller gemeldet haben
+    seats: [Option<GamepadId>; 4],
+    /// Neue Drücker je Controller
+    fresh: Vec<(GamepadId, String)>,
     /// Laufende Vibrationen und ihr Ende
     running: Vec<(Effect, Instant)>,
 }
@@ -38,6 +42,8 @@ impl Default for Pads {
             seen: vec![],
             used: false,
             playstation: false,
+            seats: [None; 4],
+            fresh: vec![],
             running: vec![],
         }
     }
@@ -50,6 +56,7 @@ impl Pads {
     pub fn poll(&mut self) {
         self.used = false;
         self.taps.clear();
+        self.fresh.clear();
         let Some(g) = &mut self.all else { return };
         while let Some(e) = g.next_event() {
             let EventType::ButtonPressed(b, _) = e.event else { continue };
@@ -60,6 +67,16 @@ impl Pads {
             self.playstation = p.vendor_id() == Some(SONY) || sony;
             if b != Button::Unknown {
                 self.taps.insert(format!("{b:?}"));
+                self.fresh.push((e.id, format!("{b:?}")));
+            }
+        }
+        for (id, _) in g.gamepads() {
+            if self.seats.contains(&Some(id)) {
+                continue;
+            }
+            // Wer wegging, macht seinen Platz frei
+            if let Some(s) = self.seats.iter_mut().find(|s| s.is_none_or(|s| !g.gamepad(s).is_connected())) {
+                *s = Some(id);
             }
         }
         let before = std::mem::take(&mut self.held);
@@ -110,7 +127,9 @@ impl Pads {
     }
     pub fn rumble(&mut self, r: &Rumble, k: f32) {
         let Some(g) = &mut self.all else { return };
-        let ids: Vec<_> = g.gamepads().filter(|(_, p)| p.is_ff_supported()).map(|(id, _)| id).collect();
+        let one = r.pad.map(|k| self.seats[k as usize % 4]);
+        let mine = |id: GamepadId| one.is_none_or(|o| o == Some(id));
+        let ids: Vec<_> = g.gamepads().filter(|(id, p)| mine(*id) && p.is_ff_supported()).map(|(id, _)| id).collect();
         if ids.is_empty() || k * r.strong.max(r.weak) < 0.01 {
             return;
         }
@@ -130,6 +149,45 @@ impl Pads {
         }
         let n = self.running.len().saturating_sub(8);
         self.running.drain(..n);
+    }
+}
+impl Pads {
+    pub fn names(&self) -> [String; 4] {
+        let name = |id| self.all.as_ref().map(|g| g.gamepad(id).name().to_string());
+        self.seats.map(|s| s.and_then(name).unwrap_or_default())
+    }
+    /// Der Controller auf Platz `k`: Knöpfe mit ihrem Wert und beide Sticks. `None`: keiner da
+    pub fn one(&self, k: usize) -> Option<(impl Fn(&str) -> f32 + '_, [Vec2; 2])> {
+        let (id, g) = (self.seats[k]?, self.all.as_ref()?);
+        let p = g.gamepad(id);
+        if !p.is_connected() {
+            return None;
+        }
+        let sticks = SIDES.map(|(_, x, y)| Vec2::new(p.value(x), p.value(y)));
+        let value = move |name: &str| {
+            for (i, side) in ["LeftStick", "RightStick"].iter().enumerate() {
+                if let Some(way) = name.strip_prefix(side) {
+                    let v = sticks[i];
+                    let k = match way {
+                        "Up" => v.y,
+                        "Down" => -v.y,
+                        "Right" => v.x,
+                        _ => -v.x,
+                    };
+                    return (k > TILT) as u32 as f32;
+                }
+            }
+            let Some(b) = BUTTONS.iter().find(|b| format!("{b:?}") == name) else { return 0.0 };
+            let tap = self.fresh.iter().any(|f| f.0 == id && f.1 == name);
+            let on = (p.is_pressed(*b) || tap) as u32 as f32;
+            match b {
+                Button::LeftTrigger2 | Button::RightTrigger2 => {
+                    p.button_data(*b).map_or(on, |d| d.value().max(on * 0.51))
+                }
+                _ => on,
+            }
+        };
+        Some((value, sticks))
     }
 }
 const SIDES: [(&str, Axis, Axis); 2] =

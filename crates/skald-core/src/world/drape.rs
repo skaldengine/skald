@@ -1,4 +1,5 @@
 //! Stoffe in der Welt: aufhängen, an Figuren anziehen, jedes Bild mit Wind, Körpern und Wänden rechnen.
+use super::things::CHAR;
 use super::{Char, Entity, Event, Stir, World};
 use crate::{
     anim::Form,
@@ -185,7 +186,7 @@ impl World {
     }
     /// Figuren, deren Modell Stoff hat, ziehen ihn an
     fn dress(&mut self) {
-        for e in &self.entities {
+        for e in self.entities.of(CHAR) {
             let (Some(c), Some(w)) = (&e.char, self.cloths.kinds.get(&e.model)) else { continue };
             let s = e.scale.x;
             let at = |k: u32| skinned(c, &w.knots[k as usize], s);
@@ -232,7 +233,7 @@ impl World {
     }
     fn bodies_near(&self, lo: Vec3, hi: Vec3) -> Vec<Limb> {
         let mut out = vec![];
-        for e in self.entities.iter().filter(|e| e.visible) {
+        for e in self.entities.of(CHAR).filter(|e| e.visible) {
             let Some(c) = &e.char else { continue };
             let r = c.desc.height * e.scale.x * 1.2;
             let mid = c.anim.global.first().map_or(e.pos, |g| g.1);

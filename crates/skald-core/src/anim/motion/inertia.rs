@@ -38,6 +38,11 @@ pub(super) struct Inertia {
     late: bool,
 }
 impl Inertia {
+    /// Ungefähr so viele Sekunden, bis vom letzten Wechsel nichts mehr zu sehen ist
+    pub fn left(&self) -> f32 {
+        let far = self.rot.iter().map(|o| o.x.length()).fold(self.root.x.length(), f32::max);
+        if self.half > 0.0 && far > 0.02 { self.half * (far / 0.02).log2() } else { 0.0 }
+    }
     /// Haltung vorgeben, von der es weitergeht, etwa nach einem Sturz
     pub fn adopt(&mut self, p: &BonePose) {
         self.last.copy(p);

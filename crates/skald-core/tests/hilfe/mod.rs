@@ -1,4 +1,5 @@
-//! Kleine Spiele aus Textdateien, für die Tests nebenan.
+//! Kleine Spiele aus Textdateien, für die Tests nebenan. Nicht jeder braucht alles davon.
+#![allow(dead_code)]
 use skald_asset::{Bone, MeshInfo};
 use skald_core::{assets::Assets, files::Workspace, input::Input, script::Game};
 use std::{path::PathBuf, sync::Arc};

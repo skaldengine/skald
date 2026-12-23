@@ -1,0 +1,14 @@
+# Drops of water: kind "gischt" of fx:burst
+[[emitter]]
+name = "drops"
+look = "drop"
+burst = 12
+vel = [0, 1.5, 0]
+spread = 0.9
+size = [0.005, 0.014]
+life = [0.4, 0.8]
+fade = [0.05, 0.35]
+gravity = 9
+drag = 0.4
+hit = "die"
+water = "die"

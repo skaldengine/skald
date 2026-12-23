@@ -9,18 +9,26 @@ pub use walk::Led;
 
 use crate::{
     input::Input,
-    world::{Entity, Event, World},
+    world::{CHAR, Entity, Event, World},
 };
 use glam::Vec3;
+use skald_work::part;
 
 impl World {
     /// Anfang eines Bildes: Zeit und Eingabe festlegen.
     pub fn begin(&mut self, i: Input) {
+        // Noch mit dem Blick des letzten Bildes
+        self.entities.begin();
+        self.remember_held();
+        let dt = i.dt;
         self.last_down = self.input.down;
+        if let Some(s) = &self.input.seats {
+            self.seat_last = std::array::from_fn(|k| s[k].down);
+        }
         self.input = i;
         self.desk.seized = false;
         self.muted = 0;
-        let real = i.dt.clamp(0.0, 0.05);
+        let real = dt.clamp(0.0, 0.05);
         let k = if self.hitstop > 0.0 {
             self.hitstop -= real;
             0.04
@@ -34,43 +42,65 @@ impl World {
         self.listen();
         self.stamps.clear();
         self.drops.clear();
-        self.cut = false;
+        self.cut_all(false);
         self.shake = (self.shake - real * 1.9).max(0.0);
         self.moods.step(real);
         self.step_sight(real);
-        for e in &mut self.entities {
-            e.prev = e.xform();
-        }
     }
 
     /// Bewegung, Animation, Physik und Treffer für ein Bild.
     pub fn step(&mut self) {
-        self.weather_step();
-        let wind = self.wind();
-        let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
-        self.walk_ai();
-        self.ride();
-        self.move_chars(&chars, wind);
-        self.ropes(&chars, wind);
-        self.move_bodies();
-        self.follow();
-        self.attacks(&chars);
-        self.drape();
-        self.move_fx(wind);
+        if self.is_flat() {
+            self.named("2D", Self::step_flat);
+            self.named("particles", Self::move_fx);
+            return self.named("replay", Self::turn_reel);
+        }
+        self.tend_regions();
+        let wind = {
+            part!("weather");
+            self.weather_step();
+            self.wind()
+        };
+        let chars: Vec<usize> = self.entities.places(CHAR).collect();
+        self.named("ways", Self::walk_ai);
+        self.named("characters", |w| {
+            w.ride();
+            w.move_chars(&chars, wind);
+            w.ropes(&chars, wind);
+        });
+        self.named("cars", Self::drive_cars);
+        self.named("physics", Self::move_bodies);
+        self.named("cars", Self::driven);
+        self.named("attached", |w| {
+            w.follow();
+            w.hold_up();
+        });
+        self.named("hits", |w| w.attacks(&chars));
+        self.named("cloth", Self::drape);
+        self.named("particles", Self::move_fx);
+        self.named("decals", Self::tend_decals);
         self.sketch();
-        self.sense_ai();
-        self.step_acoustics();
+        self.named("senses", Self::sense_ai);
+        self.named("simulation", Self::step_sim);
+        self.named("acoustics", Self::step_acoustics);
+        self.named("replay", Self::turn_reel);
+    }
+    fn named(&mut self, name: &'static str, f: impl FnOnce(&mut Self)) {
+        part!(name);
+        f(self);
     }
     /// Figuren einer stehenden Welt: Wer neu ist oder versetzt wurde, nimmt seine Haltung ein. Dabei rührt sich niemand
     pub(crate) fn hold_still(&mut self) {
         let stale = |e: &Entity| e.char.as_ref().is_some_and(|c| c.anim.is_fresh() || e.prev != e.xform());
-        if !self.entities.iter().any(stale) {
+        if !self.entities.of(CHAR).any(stale) {
             return;
         }
-        let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
+        let chars: Vec<usize> = self.entities.places(CHAR).collect();
         let was: Vec<_> = chars.iter().map(|i| (self.entities[*i].pos, self.entities[*i].rot)).collect();
-        for e in self.entities.iter_mut().filter(|e| stale(e)) {
-            e.char.iter_mut().for_each(|c| c.anim.reset());
+        for i in &chars {
+            if stale(&self.entities[*i]) {
+                self.entities[*i].char.iter_mut().for_each(|c| c.anim.reset());
+            }
         }
         let (dt, wind) = (std::mem::replace(&mut self.dt, 1.0 / 60.0), self.wind());
         self.move_chars(&chars, wind);
@@ -87,6 +117,7 @@ impl World {
     fn move_bodies(&mut self) {
         self.place_colliders();
         self.tend_water_level();
+        self.tend_trunks(false);
         self.tiles();
         self.push_matter();
         let ents = &mut self.entities;
@@ -101,33 +132,19 @@ impl World {
         self.hear_matter();
     }
     /// Teilchen, dazu Quellen und Klingenspuren, die ihrem Ding folgen
-    fn move_fx(&mut self, wind: Vec3) {
-        for k in 0..self.fx.emitters.len() {
-            if let Some(f) = self.fx.emitters[k].follow
-                && let Some(p) = self.get(f).map(|e| e.pos)
-            {
-                self.fx.emitters[k].desc.pos = p;
-            }
-            if self.fx.emitters[k].desc.rate > 0.0 {
-                self.fx.emitters[k].floor = self.deck(self.fx.emitters[k].desc.pos);
-            }
-        }
+    fn move_fx(&mut self) {
+        self.follow_effects();
         if self.fx.muted {
-            // Diese Funken flogen schon
-            return;
+            return self.step_fx();
         }
         for (id, who) in self.fx.trails() {
             let b = self.blade(who);
             self.fx.sweep(id, b);
         }
-        let (h, water, pools) = (self.height.as_deref(), &self.water, &self.pools);
-        self.fx.step(self.dt, wind, &|x, z| h.map_or(0.0, |h| h.at(x, z)), &|x, z| {
-            // Ohne bewegtes Wasser genügt die Karte
-            if pools.any() {
-                pools.at(water, Vec3::new(x, 0.0, z)).map_or(f32::MIN, |w| w.1.y)
-            } else {
-                water.at(x, z).map_or(f32::MIN, |w| w.y)
-            }
-        });
+        self.step_fx();
+    }
+    /// Was schon leuchtet und was neu entsteht, einen Schritt weiter. Geflogen wird auf der Karte
+    pub(crate) fn step_fx(&mut self) {
+        self.fx.step(&self.effects, self.dt);
     }
 }

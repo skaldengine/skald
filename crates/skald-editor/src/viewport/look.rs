@@ -1,8 +1,9 @@
 //! Zustand des Bildbereichs: Kamera, Werkzeug, was angezeigt wird. Wird je Szene gemerkt.
-use super::{Cam, Proj, Side};
+use super::{Cam, Proj, Side, flat};
 use crate::{files, theme::icons};
 use egui::Rect;
 use serde::{Deserialize, Serialize};
+use skald_core::world::World;
 use skald_render::Pick;
 use std::{collections::BTreeMap, path::Path};
 
@@ -73,6 +74,8 @@ impl Default for Show {
 
 pub struct Look {
     pub cam: Cam,
+    /// Eine 2D-Szene: immer gerade von vorn
+    pub flat: bool,
     /// Ansicht von der Seite statt mit Fluchtpunkt
     pub side: Option<Side>,
     pub debug: u32,
@@ -109,6 +112,7 @@ impl Default for Look {
     fn default() -> Self {
         Self {
             cam: Default::default(),
+            flat: false,
             side: Default::default(),
             debug: Default::default(),
             show: Default::default(),
@@ -141,12 +145,15 @@ impl Look {
         Self { show, tool, space, craft, saved: all.clone(), all, ..Default::default() }
     }
     /// Szene gewechselt: ihre letzte Ansicht, sonst die Kamera der Szene
-    pub fn enter(&mut self, scene: &str, start: Cam) {
+    pub fn enter(&mut self, scene: &str, w: &World) {
+        let c = &w.cam;
+        self.flat = w.is_flat();
+        let start = if self.flat { flat::start(w) } else { Cam::looking(c.pos, c.target, c.fov.max(40.0)) };
         self.keep();
         self.scene = scene.into();
         self.cam = self.all.cams.get(scene).copied().unwrap_or(start);
         self.marks = self.all.marks.get(scene).copied().unwrap_or_default();
-        (self.side, self.goal) = (None, None);
+        (self.side, self.goal) = (self.flat.then_some(Side::Front), None);
     }
     fn keep(&mut self) {
         if !self.scene.is_empty() {
@@ -181,7 +188,9 @@ impl Look {
     /// Zeile unten im Fenster
     pub fn hint(&self) -> String {
         self.hint.clone().unwrap_or_else(|| {
-            let t = if self.flying {
+            let t = if self.flat {
+                "Right or middle mouse pan   Wheel zoom   F focus   W move   E rotate   R scale"
+            } else if self.flying {
                 "WASD fly   Q E down, up   Shift faster   Wheel changes the speed"
             } else {
                 "Right mouse fly   Middle mouse pan   Alt + left mouse orbit   Wheel zoom   F focus"

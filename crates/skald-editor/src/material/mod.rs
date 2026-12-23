@@ -1,5 +1,6 @@
 //! Materialien: Vorschau an der Kugel, Texturen, Glanz und Alter, und was alles daraus gemacht ist.
 //! Alles steht in `materials.toml` und in `materials/*.toml`, das Spiel im Bild zeigt jede Änderung sofort.
+mod clear;
 mod fields;
 mod stack;
 

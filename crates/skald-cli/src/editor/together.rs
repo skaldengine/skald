@@ -14,7 +14,7 @@ use skald_editor::{
 };
 use skald_gpu::Swapchain;
 use skald_render::Overlay;
-use std::{mem::swap, time::Instant};
+use std::{mem::swap, sync::atomic::Ordering, time::Instant};
 
 pub struct Together {
     party: Party,
@@ -116,7 +116,8 @@ impl Together {
         let cpu = t.elapsed().as_secs_f32() * 1000.0;
         let t = Instant::now();
         let stale = s.e.draw_with(swap, &Eye::default(), Some(top))?;
-        s.spent = [cpu, t.elapsed().as_secs_f32() * 1000.0];
+        let waited = s.e.gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
+        s.spent = [cpu, (t.elapsed().as_secs_f32() * 1000.0 - waited).max(0.0), waited];
         self.tell(s, ed);
         ed.play.time = self.party.seconds();
         ed.play.captured &= s.error.is_none();

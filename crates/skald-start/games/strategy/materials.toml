@@ -1,0 +1,59 @@
+# Surfaces. `skald dev` shows every change at once. All keys: skald docs scene-format
+[ground]
+a = { set = "grass", size = 2.2, tint = [1.05, 1.0, 0.72] }
+b = { set = "earth", size = 1.8, tint = [1.15, 1.02, 0.86] }
+[rock]
+a = { set = "rock", size = 2.2, bump = 1.1, tint = [1.05, 0.98, 0.9] }
+b = { set = "moss", size = 0.6 }
+[stone]
+a = { set = "stone", size = 1.2, bump = 1.2 }
+b = { set = "moss", size = 0.5 }
+wear = 0.6
+[steel]
+a = { set = "steel", size = 0.7 }
+[iron]
+a = { set = "steel", size = 0.5, tint = [0.25, 0.26, 0.28], rough = 1.2 }
+[paint]
+a = { set = "paint", size = 0.9, tint = [0.30, 0.62, 1.05] }
+[lit]                                     # emissive, times the `glow` of the entity
+a = { set = "paint", size = 0.8, tint = [0.6, 0.9, 1.2] }
+emissive = [1.2, 4.2, 6.5]
+[crystal]
+a = { set = "stone", size = 0.6, tint = [0.10, 0.35, 0.40], rough = 0.15, bump = 0.2 }
+emissive = [0.12, 1.5, 2.1]
+glow_mask = -1
+sss = 0.6
+[core]
+a = { set = "stone", size = 0.6, tint = [0.40, 0.24, 0.08], rough = 0.15, bump = 0.2 }
+emissive = [2.6, 1.3, 0.3]
+glow_mask = -1
+sss = 0.6
+
+[needles]
+a = { set = "moss", size = 0.6, tint = [0.7, 0.95, 0.7], rough = 0.8 }
+sss = 0.25
+[bark]
+a = { set = "rock", size = 0.8, tint = [0.62, 0.46, 0.34], bump = 1.4 }
+[grass_blade]
+a = { set = "moss", size = 0.5, tint = [1.6, 1.5, 1.1], rough = 0.75 }
+sss = 0.35
+[blossom]
+a = { set = "cloth", size = 0.2, tint = [1.9, 1.1, 1.5] }
+
+[wood]
+grain = true
+a = { set = "wood", size = 0.35, tint = [1.3, 1.2, 1.05] }
+[joint]
+grain = true
+a = { set = "wood", size = 0.25, tint = [0.32, 0.26, 0.22], rough = 0.8 }
+[cloak]
+a = { set = "cloth", size = 0.16, tint = [0.12, 0.38, 0.80] }
+cloth = true
+two_sided = true
+[wood_dark]                               # raiders, see `paint` in scripts/start.luau
+grain = true
+a = { set = "wood", size = 0.35, tint = [0.24, 0.19, 0.18], rough = 0.8 }
+[cloak_dark]
+a = { set = "cloth", size = 0.16, tint = [0.60, 0.05, 0.03] }
+cloth = true
+two_sided = true

@@ -35,6 +35,7 @@ pub struct Hush {
     events: usize,
     stamps: usize,
     drops: usize,
+    sources: usize,
     rumble: usize,
     shake: f32,
     rng: Rng,
@@ -49,6 +50,7 @@ impl Hush {
             events: w.events.len(),
             stamps: w.stamps.len(),
             drops: w.drops.len(),
+            sources: w.fx.sources.len(),
             rumble: w.desk.rumble.len(),
             shake: w.shake,
             rng: Rng(w.rng.0),
@@ -59,6 +61,7 @@ impl Hush {
     pub fn end(self, w: &mut World) {
         self.silence(w);
         w.events.truncate(self.events);
+        w.fx.sources.truncate(self.sources);
         (w.shake, w.rng) = (self.shake, self.rng);
     }
     /// Nur Klang und Spuren vergessen. Das Übrige soll gelten
@@ -127,7 +130,7 @@ impl Net {
         if w.dt <= 0.0 {
             return;
         }
-        let mut input = w.input;
+        let mut input = w.input.clone();
         if w.desk.seized {
             (input.mv, input.look, input.down) = Default::default();
         }
@@ -148,6 +151,10 @@ impl Net {
             Some(ent) => self.todo.push_back(Todo::Walk(Job { player: me, ent, dt: p.secs(), press: p, again: false })),
             None => self.players[me].iter_mut().for_each(|q| q.turn(p)),
         }
+    }
+    /// Läuft gerade eine Wiederholung?
+    pub fn repeats(&self) -> bool {
+        self.hush.is_some()
     }
     /// Der nächste Aufruf. Danach gehört [`Net::moved`] gerufen
     pub fn job(&mut self, w: &mut World) -> Option<Job> {

@@ -1,0 +1,5 @@
+# Fixed views for `skald compare`: it reports a picture that differs from the one stored in pictures/.
+[[picture]]
+name = "cube"
+scene = "start"
+at = 1

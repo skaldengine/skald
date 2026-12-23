@@ -3,13 +3,13 @@ use super::{Cooker, stamp};
 use crate::{anim::Rig, files};
 use anyhow::{Context, Result};
 use glam::Vec3;
-use skald_asset::Mesh;
+use skald_asset::Model;
 use std::{collections::BTreeMap, path::PathBuf};
 
 /// Erhöhen, wenn sich das Messen ändert
 const GIRTH_VERSION: u32 = 1;
 
-fn measure(m: &Mesh) -> BTreeMap<String, f32> {
+fn measure(m: &Model) -> BTreeMap<String, f32> {
     let bones = &m.info.bones;
     let mut at: Vec<Vec3> = vec![];
     for b in bones {
@@ -22,7 +22,7 @@ fn measure(m: &Mesh) -> BTreeMap<String, f32> {
     };
     let axes: Vec<Vec3> = (0..bones.len()).map(axis).collect();
     let mut far: Vec<Vec<f32>> = vec![vec![]; bones.len()];
-    for (v, s) in m.vertices.iter().zip(&m.skin) {
+    for (v, s) in m.figure.vertices.iter().zip(&m.figure.skin) {
         let k = (0..4).max_by_key(|k| s.weights[*k]).unwrap_or(0);
         let b = s.joints[k] as usize;
         if s.weights[k] > 150 && b < bones.len() {

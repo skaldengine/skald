@@ -1,10 +1,10 @@
 //! Ein vollständiger Materialsatz aus einzelnen Bildern: laden, prüfen, zusammenlegen, verkleinern.
 use super::{Format, Plane, Texture, pack};
-use crate::room::room;
+use crate::room::with_room;
 use anyhow::{Result, bail, ensure};
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// So viele Bytes je Bildpunkt braucht das Aufbereiten höchstens: zwei Karten mit ihren Stufen und das Packen
 const NEEDS: u64 = 52;
@@ -24,7 +24,9 @@ pub fn cook_set(dir: &Path, name: &str) -> Result<[Texture; 3]> {
         let s = Plane::size(&f(k))?;
         ensure!(s == size, "{name}: {k} is {}×{}, the colour is {w}×{h}", s[0], s[1]);
     }
-    let _room = room(w as u64 * h as u64 * NEEDS);
+    with_room(w as u64 * h as u64 * NEEDS, || cook(&f))
+}
+fn cook(f: &(impl Fn(&str) -> PathBuf + Sync)) -> Result<[Texture; 3]> {
     // Ausgeschnittenes (Blätter) trägt dort, wo sonst die Höhe steht, seine Deckkraft
     let cut = f("alpha").exists();
     let color = {

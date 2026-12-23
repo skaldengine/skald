@@ -8,7 +8,7 @@ use super::{
     sight::Sight,
     style::Style,
 };
-use crate::engine::idle;
+use crate::{engine::idle, tools::crew::Seat};
 use skald_core::{assets::Assets, input::Replay, script::Game};
 use std::{
     collections::BTreeMap,
@@ -69,17 +69,17 @@ pub struct Run {
 }
 
 /// Wer im Titelbild auf „Beenden“ gerät, fängt mit anderem Zufall noch einmal an: davon lernt niemand etwas
-pub fn run(a: &Assets, plan: &Plan, o: &Order) -> Run {
+pub fn run(a: &Assets, plan: &Plan, o: &Order, seat: &mut Seat) -> Run {
     let mut seed = o.seed;
     loop {
-        let r = attempt(a, plan, &Order { seed, before: o.before.clone(), variant: o.variant.clone(), ..*o });
+        let r = attempt(a, plan, &Order { seed, before: o.before.clone(), variant: o.variant.clone(), ..*o }, seat);
         if r.outcome != Outcome::Quit || r.t > 60.0 || seed >= o.seed + AGAIN * 8 {
             return r;
         }
         seed += AGAIN;
     }
 }
-fn attempt(a: &Assets, plan: &Plan, o: &Order) -> Run {
+fn attempt(a: &Assets, plan: &Plan, o: &Order, seat: &mut Seat) -> Run {
     let begun = Instant::now();
     // Jeder mit eigenen Spielständen, sonst setzt einer das Spiel des anderen fort
     let mut a = a.clone();
@@ -93,6 +93,7 @@ fn attempt(a: &Assets, plan: &Plan, o: &Order) -> Run {
     // Auch ein Absturz ist ein Ergebnis
     let end = catch_unwind(AssertUnwindSafe(|| {
         play(a, plan, o, &mut game, (&mut p, &mut s, &mut watch, &mut cover), &mut |ms, s| {
+            seat.loaded();
             cost.push(ms);
             if ms > slow.2 {
                 slow = (s.scene.clone(), s.t, ms);
@@ -174,7 +175,7 @@ fn play(
         cover.press(input.down, &g.replay.actions);
         g.world.borrow_mut().witness = Some(vec![]);
         let t = Instant::now();
-        g.tick(a, input, [1920, 1080])?;
+        g.tick(a, input.clone(), [1920, 1080])?;
         cost(t.elapsed().as_secs_f32() * 1000.0, s);
         g.world.borrow_mut().audio.clear();
         let w = g.world.borrow();

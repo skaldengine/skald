@@ -1,8 +1,11 @@
 //! Dateien für Skripte: `require` für andere Skripte und die mitgelieferten Bausteine, `data` für Tabellen aus TOML.
 use super::{R, code, error::bad};
+use crate::files;
 use mlua::{Lua, LuaSerdeExt, Table, Value};
+use skald_packages::Packages;
 use std::{
     cell::RefCell,
+    collections::BTreeSet,
     path::{Path, PathBuf},
     rc::Rc,
 };
@@ -11,14 +14,23 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 52] = [
+pub const STD: [(&str, &str); 109] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
     ("skald/camera", include_str!("../../lua/camera.luau")),
     ("skald/traverse", include_str!("../../lua/traverse.luau")),
     ("skald/traverse/spray", include_str!("../../lua/traverse/spray.luau")),
+    ("skald/platformer", include_str!("../../lua/platformer.luau")),
+    ("skald/platformer/leap", include_str!("../../lua/platformer/leap.luau")),
+    ("skald/topdown", include_str!("../../lua/topdown.luau")),
     ("skald/beast", include_str!("../../lua/beast.luau")),
+    ("skald/drive", include_str!("../../lua/drive.luau")),
+    ("skald/drive/camera", include_str!("../../lua/drive/camera.luau")),
+    ("skald/drive/hud", include_str!("../../lua/drive/hud.luau")),
+    ("skald/race", include_str!("../../lua/race.luau")),
+    ("skald/race/ghost", include_str!("../../lua/race/ghost.luau")),
+    ("skald/race/hud", include_str!("../../lua/race/hud.luau")),
     ("skald/pack", include_str!("../../lua/pack.luau")),
     ("skald/story", include_str!("../../lua/story.luau")),
     ("skald/ai", include_str!("../../lua/ai/init.luau")),
@@ -64,38 +76,100 @@ pub const STD: [(&str, &str); 52] = [
     ("skald/ui", include_str!("../../lua/ui.luau")),
     ("skald/ui/layout", include_str!("../../lua/ui/layout.luau")),
     ("skald/ui/focus", include_str!("../../lua/ui/focus.luau")),
+    ("skald/arms", include_str!("../../lua/arms/init.luau")),
+    ("skald/arms/check", include_str!("../../lua/arms/check.luau")),
+    ("skald/arms/desc", include_str!("../../lua/arms/desc.luau")),
+    ("skald/arms/gun", include_str!("../../lua/arms/gun.luau")),
+    ("skald/arms/shell", include_str!("../../lua/arms/shell.luau")),
+    ("skald/arms/blast", include_str!("../../lua/arms/blast.luau")),
+    ("skald/ability", include_str!("../../lua/ability/init.luau")),
+    ("skald/ability/desc", include_str!("../../lua/ability/desc.luau")),
+    ("skald/ability/buffs", include_str!("../../lua/ability/buffs.luau")),
+    ("skald/ability/kinds", include_str!("../../lua/ability/kinds.luau")),
+    ("skald/ability/run", include_str!("../../lua/ability/run.luau")),
+    ("skald/shooter", include_str!("../../lua/shooter/init.luau")),
+    ("skald/shooter/walk", include_str!("../../lua/shooter/walk.luau")),
+    ("skald/shooter/fire", include_str!("../../lua/shooter/fire.luau")),
+    ("skald/shooter/impact", include_str!("../../lua/shooter/impact.luau")),
+    ("skald/shooter/carry", include_str!("../../lua/shooter/carry.luau")),
+    ("skald/shooter/past", include_str!("../../lua/shooter/past.luau")),
+    ("skald/shooter/show", include_str!("../../lua/shooter/show.luau")),
+    ("skald/shooter/far", include_str!("../../lua/shooter/far.luau")),
+    ("skald/shooter/keys", include_str!("../../lua/shooter/keys.luau")),
+    ("skald/match/wire", include_str!("../../lua/match/wire.luau")),
+    ("skald/match/drive", include_str!("../../lua/match/drive.luau")),
+    ("skald/match/server", include_str!("../../lua/match/server.luau")),
+    ("skald/match/client", include_str!("../../lua/match/client.luau")),
+    ("skald/match/online", include_str!("../../lua/match/online.luau")),
+    ("skald/shooter/play", include_str!("../../lua/shooter/play.luau")),
+    ("skald/shooter/hands", include_str!("../../lua/shooter/hands.luau")),
+    ("skald/ai/gunner", include_str!("../../lua/ai/gunner.luau")),
+    ("skald/ai/gunner/aim", include_str!("../../lua/ai/gunner/aim.luau")),
+    ("skald/ai/gunner/legs", include_str!("../../lua/ai/gunner/legs.luau")),
+    ("skald/ai/gunner/wits", include_str!("../../lua/ai/gunner/wits.luau")),
+    ("skald/match", include_str!("../../lua/match/init.luau")),
+    ("skald/match/desc", include_str!("../../lua/match/desc.luau")),
+    ("skald/match/flow", include_str!("../../lua/match/flow.luau")),
+    ("skald/match/modes", include_str!("../../lua/match/modes.luau")),
+    ("skald/match/flag", include_str!("../../lua/match/flag.luau")),
+    ("skald/match/thing", include_str!("../../lua/match/thing.luau")),
+    ("skald/match/bomb", include_str!("../../lua/match/bomb.luau")),
+    ("skald/match/spawns", include_str!("../../lua/match/spawns.luau")),
+    ("skald/match/board", include_str!("../../lua/match/board.luau")),
+    ("skald/match/board/places", include_str!("../../lua/match/board/places.luau")),
+    ("skald/match/board/talk", include_str!("../../lua/match/board/talk.luau")),
+    ("skald/match/news", include_str!("../../lua/match/news.luau")),
+    ("skald/match/replay", include_str!("../../lua/match/replay.luau")),
+    ("skald/match/trials", include_str!("../../lua/match/trials.luau")),
+    ("skald/overview", include_str!("../../lua/overview.luau")),
+    ("skald/builder", include_str!("../../lua/builder.luau")),
+    ("skald/charts", include_str!("../../lua/charts.luau")),
 ];
+
+/// Alle mitgelieferten Bausteine
+pub fn all_std() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
+    STD.iter().chain(super::kit::KIT)
+}
 
 /// Was `require` schon geladen hat
 struct Loaded(Table);
 pub(super) fn loaded(lua: &Lua) -> Option<Table> {
     lua.app_data_ref::<Loaded>().map(|l| l.0.clone())
 }
-/// `game` ist der Ordner des Spiels.
-pub(super) fn register(lua: &Lua, game: &Path, seen: &Read) -> R<()> {
+/// `packs` ist das Spiel mit seinen Paketen.
+pub(super) fn register(lua: &Lua, packs: &Packages, seen: &Read) -> R<()> {
     let (g, loaded) = (lua.globals(), lua.create_table()?);
     lua.set_app_data(Loaded(loaded.clone()));
-    let (dir, read) = (game.to_path_buf(), seen.clone());
+    let (dir, read) = (packs.clone(), seen.clone());
     g.set("require", lua.create_function(move |lua, n: String| require(lua, n, &loaded, &dir, &read))?)?;
-    let (dir, read) = (game.to_path_buf(), seen.clone());
+    let dir = packs.clone();
+    // Namen aller Tabellen eines Ordners, z. B. alle Waffen, auch die aus Paketen
+    let names = move |_: &Lua, n: String| {
+        let all = dir.dirs().chain([dir.game.as_path()]).flat_map(|d| crate::files::list(d.join(&n)));
+        let all = all.filter(|p| p.extension().is_some_and(|x| x == "toml"));
+        let all: BTreeSet<_> = all.filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned())).collect();
+        Ok(Vec::from_iter(all))
+    };
+    g.set("folder", lua.create_function(names)?)?;
+    let (dir, read) = (packs.clone(), seen.clone());
     g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &read))?)
 }
 /// Dateien aus scripts/ und mitgelieferte Bausteine, jede nur einmal
-fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<Value> {
+fn require(lua: &Lua, n: String, loaded: &Table, packs: &Packages, seen: &Read) -> R<Value> {
     let have: Value = loaded.get(n.as_str())?;
     if !have.is_nil() {
         return Ok(have);
     }
-    let v: Value = if let Some((_, s)) = STD.iter().find(|(k, _)| *k == n) {
+    let v: Value = if let Some((_, s)) = all_std().find(|(k, _)| *k == n) {
         let own = fresh(&n, seen);
         code::chunk(lua, &format!("{n}.luau"), own.as_deref().unwrap_or(s)).eval()?
     } else {
-        let p = game.join(code::module(&n));
+        let p = found(packs, &n);
         let Ok(s) = code::read(&p) else {
             return bad(format!(
                 "require(\"{n}\"): {} is missing. Included modules: {}",
                 p.display(),
-                STD.map(|s| s.0).iter().filter(|n| !n.contains("menu/")).copied().collect::<Vec<_>>().join(", ")
+                all_std().map(|s| s.0).filter(|n| n.matches('/').count() == 1).collect::<Vec<_>>().join(", ")
             ));
         };
         seen.borrow_mut().push(p);
@@ -105,16 +179,30 @@ fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<
     loaded.set(n, &v)?;
     Ok(v)
 }
+/// Ein Skript des Spiels, eines Pakets (`lanterns/night`) oder ein Bauteil aus dessen Ordner `parts`
+fn found(packs: &Packages, n: &str) -> PathBuf {
+    let p = packs.path(&code::module(n));
+    if files::exists(&p) {
+        return p;
+    }
+    let part = n.split_once("/parts/").and_then(|(name, part)| {
+        let dir = &packs.list.iter().find(|p| p.info.name == name)?.dir;
+        Some(dir.join(format!("parts/{part}.luau"))).filter(|p| files::exists(p))
+    });
+    part.unwrap_or(p)
+}
 /// Für die Arbeit an den Bausteinen selbst: SKALD_LUA nennt den Ordner, aus dem sie statt aus dem Programm kommen
 fn fresh(n: &str, seen: &Read) -> Option<String> {
-    let p = Path::new(&std::env::var_os("SKALD_LUA")?).join(format!("{}.luau", n.strip_prefix("skald/")?));
+    let (dir, n) = (std::env::var_os("SKALD_LUA")?, n.strip_prefix("skald/")?);
+    let at = |s: String| Path::new(&dir).join(s);
+    let p = Some(at(format!("{n}.luau"))).filter(|p| p.is_file()).unwrap_or_else(|| at(format!("{n}/init.luau")));
     let s = std::fs::read_to_string(&p).ok()?;
     seen.borrow_mut().push(p);
     Some(s)
 }
 /// Tabellen aus toml-Dateien des Spiels, z. B. Dialoge
-fn data(lua: &Lua, n: &str, game: &Path, seen: &Read) -> R<Value> {
-    let p = game.join(format!("{n}.toml"));
+fn data(lua: &Lua, n: &str, packs: &Packages, seen: &Read) -> R<Value> {
+    let p = packs.path(&format!("{n}.toml"));
     let Ok(s) = code::read(&p) else {
         return bad(format!("data(\"{n}\"): {} is missing", p.display()));
     };

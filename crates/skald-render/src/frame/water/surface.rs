@@ -3,6 +3,7 @@ use super::{
     super::{
         Ctx,
         fog::Fog,
+        glass::Glass,
         pipes::{F16, solid},
     },
     WaterPush,
@@ -42,6 +43,7 @@ impl Surface {
         lake: &Lake,
         wt: &[Image; 5],
         fog: &Fog,
+        glass: &Glass,
         moving: Option<&Swash>,
         base: &WaterPush,
     ) {
@@ -62,6 +64,7 @@ impl Surface {
                 }
             },
         );
+        glass.behind(cmd, x, fog, wd);
         cmd.blit(hdr, dry);
         cmd.sampled(&[wd, wf, wn, wu, dry]).storage(&[hdr, &t.motion, &t.mask]);
         cmd.dispatch_px(x.pl.get(self.shade), &base, t.res[0], t.res[1]);

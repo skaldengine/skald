@@ -16,6 +16,9 @@ pub struct Eye {
     pub frustum: [[f32; 4]; 5],
     /// Pixel je Meter in einem Meter Abstand (zwischen Render- und Ausgabeauflösung), geteilt durch den erlaubten Geometriefehler
     pub lod_px: f32,
+    /// Bildgröße und Brennweite in Pixeln
+    pub res: Vec2,
+    pub focal: f32,
 }
 
 /// Der Blick des letzten Bildes
@@ -37,9 +40,7 @@ impl Eye {
         let phases = ((t.out[0] as f32 / rw).powi(2) * 8.0).ceil() as u32;
         let ji = (n as u32 % phases.max(steps)) + 1;
         let jitter = Vec2::new(halton(ji, 2) - 0.5, halton(ji, 3) - 0.5);
-        let up = Mat4::from_axis_angle((c.target - c.pos).normalize_or(Vec3::NEG_Z), c.roll.to_radians())
-            .transform_vector3(Vec3::Y);
-        let view = Mat4::look_at_rh(c.pos, c.target, up);
+        let view = c.view();
         // Seitenverhältnis der Ausgabe: Die Renderauflösung ist gerundet, das Bild darf davon nicht breiter werden
         let aspect = t.out[0] as f32 / t.out[1] as f32;
         let mut proj = Mat4::perspective_infinite_reverse_rh(c.fov.to_radians(), aspect, NEAR);
@@ -56,9 +57,11 @@ impl Eye {
             plane(m.w_axis - m.y_axis),
             plane(m.w_axis - Vec4::W * NEAR),
         ];
+        let half = (c.fov.to_radians() * 0.5).tan();
         // Hochskaliert zeigt das Bild mehr, als die Renderauflösung hergibt: die Mitte zwischen beiden
-        let lod_px = (rh * t.out[1] as f32).sqrt() / (2.0 * (c.fov.to_radians() * 0.5).tan()) / lod.max(0.1);
-        Self { pos: c.pos, view, vp, vp_clean, jitter, frustum, lod_px }
+        let lod_px = (rh * t.out[1] as f32).sqrt() / (2.0 * half) / lod.max(0.1);
+        let focal = rh / (2.0 * half);
+        Self { pos: c.pos, view, vp, vp_clean, jitter, frustum, lod_px, res: Vec2::new(rw, rh), focal }
     }
 
     /// Kugel mindestens teilweise im Bild?

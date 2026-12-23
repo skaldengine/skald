@@ -1,6 +1,6 @@
 //! `[[prefab]]`: ein Stück Welt aus `prefabs/<name>.toml` hinstellen, beliebig oft und mit eigenen Abweichungen.
 use super::{
-    EntityDesc, Lift, Origin, Scale, SceneDesc,
+    EntityDesc, Lift, Origin, PlaceDesc, Scale, SceneDesc,
     file::{Changes, File, things},
     physics::Move,
     quat_deg,
@@ -20,9 +20,9 @@ pub struct PrefabDesc {
     /// Die Dinge darin heißen dann `name/ding`
     #[serde(default)]
     pub name: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "skald_2d::de::point")]
     pub pos: Vec3,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "skald_2d::de::turn")]
     pub rot: [f32; 3],
     #[serde(default = "one")]
     pub scale: f32,
@@ -81,6 +81,31 @@ impl<'a> Prefabs<'a> {
         out.put(&p, &d, Some(&Arc::new(at.clone())));
         Ok(())
     }
+    /// Dasselbe Prefab einmal je Zeile. `rows`: Spalten, Text und seine erste Zeile in der Datei
+    pub fn put_rows(
+        &mut self,
+        d: PrefabDesc,
+        at: Origin,
+        c: Changes,
+        rows: (Option<&str>, &str, u32),
+        out: &mut SceneDesc,
+    ) -> Result<()> {
+        let here = || format!("{at}: prefab '{}'", d.prefab);
+        let p = if c.is_empty() { self.plain(&d.prefab) } else { self.read(&d.prefab, c).map(Arc::new) };
+        let p = p.with_context(here)?;
+        // Ein Prefab aus Bildern steht in der Ebene
+        let sprite = p.entity.iter().chain(p.place.iter().map(|p| &p.base)).find_map(|e| e.sprite.clone());
+        let base = EntityDesc { rot: d.rot, scale: Scale::One(d.scale), sprite, ..Default::default() };
+        let list = PlaceDesc::new(base, rows.0, rows.1, rows.2).with_context(here)?;
+        for (i, r) in list.rows.iter().enumerate() {
+            let s = r.scale;
+            ensure!(s.x > 0.0 && s.x == s.y && s.y == s.z, "{}:{}: a prefab needs one positive scale", at.file, r.line);
+            let name = if d.name.is_empty() { String::new() } else { format!("{}{}", d.name, i + 1) };
+            let one = PrefabDesc { name, pos: r.pos, rot: r.rot, scale: s.x, ..d.clone() };
+            out.put(&p, &one, Some(&Arc::new(Origin { line: r.line, ..at.clone() })));
+        }
+        Ok(())
+    }
 }
 /// Lage eines Prefabs
 struct Spot {
@@ -109,11 +134,17 @@ impl Spot {
     fn size(&self, s: Scale) -> Scale {
         match s {
             Scale::One(s) => Scale::One(s * self.scale),
+            Scale::Flat(s) => Scale::Flat(s.map(|s| s * self.scale)),
             Scale::Each(s) => Scale::Each(s.map(|s| s * self.scale)),
         }
     }
 }
 impl SceneDesc {
+    /// In der Reihenfolge von `Lift::of`
+    fn counts(&self) -> [usize; 7] {
+        let [e, p, l] = [self.entity.len(), self.place.len(), self.light.len()];
+        [e, p, l, self.mist.len(), self.water.len(), self.indoor.len(), self.decal.len()]
+    }
     /// Alles aus `p` verschoben, gedreht und vergrößert anhängen. `by` hat es hingestellt.
     pub fn put(&mut self, p: &SceneDesc, d: &PrefabDesc, by: Option<&Arc<Origin>>) {
         let s = Spot { pos: d.pos, rot: quat_deg(d.rot), deg: d.rot, scale: d.scale };
@@ -122,9 +153,7 @@ impl SceneDesc {
             (Some(o), Some(by)) => Some(Arc::new(o.inside(by))),
             (o, _) => o.clone(),
         };
-        let count =
-            |s: &Self| [s.entity.len(), s.place.len(), s.light.len(), s.mist.len(), s.water.len(), s.indoor.len()];
-        let start = count(self);
+        let start = self.counts();
         for e in &p.entity {
             let (origin, name) = (of(e), full(&e.name));
             self.entity.push(EntityDesc {
@@ -151,6 +180,7 @@ impl SceneDesc {
             ..l.clone()
         }));
         self.mist.extend(p.mist.iter().map(|m| super::MistDesc { pos: s.point(m.pos), size: m.size * s.scale, ..*m }));
+        self.decal.extend(p.decal.iter().map(|d| d.moved(s.point(d.pos), s.rot, s.scale)));
         self.indoor.extend(p.indoor.iter().map(|r| super::IndoorDesc {
             pos: s.point(r.pos),
             size: r.size * s.scale,
@@ -196,7 +226,7 @@ impl SceneDesc {
         }));
         if d.ground {
             // Wer darin schon an seinem eigenen Fleck Boden hängt, wird nicht noch einmal gehoben
-            let count = count(p);
+            let count = p.counts();
             let own = |k: usize, i: usize| p.lift.iter().any(|l| l.of[k].contains(&i));
             let of = |k: usize| (0..count[k]).filter(|i| !own(k, *i)).map(|i| i + start[k]).collect();
             self.lift.push(Lift { at: d.pos.xz(), of: std::array::from_fn(of) });
@@ -207,7 +237,7 @@ impl SceneDesc {
         let mut wet = false;
         for l in std::mem::take(&mut self.lift) {
             let y = ground(l.at.x, l.at.y);
-            let [entity, place, light, mist, water, indoor] = &l.of;
+            let [entity, place, light, mist, water, indoor, decal] = &l.of;
             for i in entity {
                 let e = &mut self.entity[*i];
                 e.pos.y += if e.ground { 0.0 } else { y };
@@ -219,6 +249,7 @@ impl SceneDesc {
             }
             light.iter().for_each(|i| self.light[*i].pos.y += y);
             mist.iter().for_each(|i| self.mist[*i].pos.y += y);
+            decal.iter().for_each(|i| self.decal[*i].pos.y += y);
             indoor.iter().for_each(|i| self.indoor[*i].pos.y += y);
             for i in water {
                 let w = &mut self.water[*i];

@@ -4,9 +4,12 @@
 #include "lamp_types.slang"
 #include "air_types.slang"
 #include "contact_types.slang"
+#include "plan_types.slang"
 #include "face.slang"
+#include "rubber_types.slang"
 #include "indirect_types.slang"
 #include "material_types.slang"
+#include "mesh_types.slang"
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
@@ -32,55 +35,7 @@ float tex_size(uint id) {
 }
 /// Stufe, in der die Textur etwa so viele Punkte breit ist
 float tex_level(uint id, float px) { return max(0, log2(tex_size(id) / px)); }
-
-struct Vertex {
-    float3 pos;
-    uint normal;
-    uint tangent;
-    float2 uv;
-    uint color;
-};
-struct Cluster {
-    float4 sphere;
-    uint cone;
-    uint vert_off;
-    uint tri_off;
-    uint counts;
-    float4 lod_sphere;
-    float4 parent_sphere;
-    float lod_error;
-    float parent_error;
-};
-/// Zusammenfassung von 64 Clustern, damit weit entfernte Objekte fast nichts kosten.
-struct Chunk {
-    float4 sphere;
-    float min_error;
-    float max_parent;
-    uint first;
-    uint count;
-};
-struct SkinnedVertex {
-    float3 pos;
-    uint normal;
-    float3 prev;
-    uint tangent;
-};
-
-struct Mesh {
-    Vertex* verts;
-    Cluster* clusters;
-    uint* cverts;
-    uint* ctris;
-    uint* rt_idx;
-    uint* rt_mat;
-    uint* materials;
-    Chunk* chunks;
-    float4 sphere;
-    uint cluster_count;
-    uint chunk_count;
-    float rt_error;
-    uint pad;
-};
+#include "common_clear.slang"
 
 struct Instance {
     float4 m0, m1, m2; // Objekt → Welt, zeilenweise
@@ -97,19 +52,25 @@ struct Instance {
     float dissolve;
     uint* materials; // eigene Farben statt der Tabelle des Netzes, meist die des Netzes
     float4 origin; // Figuren: Standort und Größe
-    uint rt_first; // erstes Dreieck des benutzten Raytracing-Netzes
+    uint rt_first; // Figuren: erstes Dreieck des benutzten Raytracing-Netzes. Sonst: so weit hinter seiner ersten Zeile
     float lod_error; // Figuren: erlaubter Fehler für alle Cluster gemeinsam, passend zu den verformten Ecken
     float2 wet; // siehe material_wet.slang: ganzer Teil Wasser * 255, Bruchteil Regen; Höhe in der Welt
     Face* face; // Figuren mit Gesicht
+    Decal* decals; // haften daran, Orte im Modell. Anzahl ab Bit 16 von flags
+    uint* rays; // alles andere: Teil des Strahlennetzes, zu dem dieser Eintrag gehört
     uint channels; // welche Lichtkanäle es beleuchten
-    uint dirt; // Dreck: Wurzel der Farbe und wie viel, je 8 Bit, siehe material_dirt.slang
+    uint scars; // Schrammen je Seite: material_scars
+    uint dirt; // Dreck (Wurzel der Farbe, Menge): material_dirt
+    uint pad[3];
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
 static const uint I_WIND = 4;
 static const uint I_CUT = 8; // hat ausgeschnittenes Material
 static const uint I_HOLES = 16; // alles daran kann Löcher bekommen
+static const uint I_LAND = 1u << 24; // Kachel einer Landschaft, siehe land_types.slang
 static const uint I_LAMP = 32; // ist selbst eine Lampe: Sein Leuchten zählt schon als direktes Licht
+static const uint I_UNSEEN = 1u << 25; // nur für Strahlen da
 
 /// Feuer als Volumen: Farbe wird mit der Flammenfarbe gemischt, heat = 0 ist aus
 struct Fire {
@@ -227,9 +188,7 @@ struct Frame {
     Mist* mists;
     uint mists_n;
     float fog_far;
-    uint moss_base;
-    uint moss_norm;
-    uint moss_orm;
+    uint moss_base, moss_norm, moss_orm;
     uint falls_n;
     Fall* falls;
     Tread* treads;
@@ -238,8 +197,9 @@ struct Frame {
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
     uint damp_map; // Nässe, die bewegtes Wasser zurücklässt, siehe water_live.slang
     float4 damp_area; // Ecke x, z, 1/Kante, Nullpunkt der Höhen
+    CLEAR_FRAME // siehe common_clear.slang
     Lamps* lamps; // siehe lamp_types.slang
-    uint2 pad_l;
+    Plan* plan; // Straßen und Farbkarten, 0 = keine, siehe plan_types.slang
     // Was der Spieler sich leistet, siehe crates/skald-render/src/quality
     uint4 rays; // ein Strahl je so viele Punkte für Sonne, Indirektes, Spiegelungen (0 = keiner); Proben je Strahl
     float4 reach; // wie weit Indirektes und Spiegelungen reichen (m), bis zu welcher Rauheit gespiegelt wird
@@ -250,4 +210,6 @@ struct Frame {
     Air* air; // Himmel, Wolken, Wetter
     Indirect* indirect; // Licht aus der Umgebung, siehe ambient.slang
     Contact* contact; // Boden an Dingen, 0 = aus
+    Pages* pages;
+    Rubber rubber; // Reifenspuren der Strecke
 };

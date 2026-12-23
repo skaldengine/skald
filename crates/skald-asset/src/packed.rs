@@ -1,6 +1,5 @@
 //! Gemeinsames Dateiformat von `.skm` und `.skt`: zstd-gepackt, Länge des Kopfs, Kopf als JSON, dann die Daten.
 use anyhow::Result;
-use serde::Serialize;
 use skald_files::Stream;
 use std::{
     fs::File,
@@ -9,7 +8,7 @@ use std::{
 };
 
 /// Erst daneben schreiben, dann umbenennen: So sieht niemand eine halbe Datei.
-pub(crate) fn save(path: &Path, level: i32, head: &impl Serialize, parts: &[&[u8]]) -> Result<()> {
+pub(crate) fn save(path: &Path, level: i32, head: &impl serde::Serialize, parts: &[&[u8]]) -> Result<()> {
     let head = serde_json::to_vec(head)?;
     let tmp = skald_files::beside(path);
     let mut z = zstd::Encoder::new(File::create(&tmp)?, level)?;

@@ -1,0 +1,7 @@
+# prefab = "NAME/post"
+[[entity]]
+name = "lantern"
+model = "NAME_lantern"
+collider = { shape = "cylinder", size = [0.2, 1.8], offset = [0, 1.8, 0] }
+light = { pos = [0, 3.2, 0], color = [1.0, 0.62, 0.30], power = 0, radius = 0.14, range = 14 }
+parts.NAME_glow = {}

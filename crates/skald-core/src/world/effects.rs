@@ -1,0 +1,90 @@
+//! Effekte beginnen, ihren Dingen folgen lassen, anhalten.
+use super::{AudioCmd, Ring, World};
+use crate::{
+    fx::{FxDesc, Source},
+    scene::EffectAt,
+};
+use anyhow::Result;
+use glam::Vec3;
+
+impl World {
+    /// Teilchen ausstoßen, deren Werte der Aufrufer nennt
+    pub fn burst(&mut self, d: &FxDesc, n: u32) -> Result<()> {
+        self.fx.burst(&self.effects, d, n)
+    }
+    /// Dasselbe für die Engine selbst: Ein kaputter Effekt im Spiel hält sie nicht auf
+    pub(crate) fn puff(&mut self, d: &FxDesc, n: u32) {
+        if let Err(e) = self.burst(d, n) {
+            log::warn!("{e:#}");
+        }
+    }
+    /// Effekt aus der Bibliothek beginnen. Mit `follow` gilt sein Ort relativ zu diesem Ding
+    pub fn play_effect(&mut self, d: &EffectAt, follow: Option<u32>) -> Result<u32> {
+        self.play_on(d, follow, None, Vec3::ZERO)
+    }
+    /// Dasselbe mit Tempo der Quelle und auf einer Oberfläche, die eine eigene Fassung haben kann
+    pub fn play_on(&mut self, d: &EffectAt, follow: Option<u32>, on: Option<&str>, vel: Vec3) -> Result<u32> {
+        let name = on.map_or_else(|| d.name.clone(), |s| self.effects.on(&d.name, s));
+        let effect = self.effects.get(&name)?.clone();
+        let id = self.new_id();
+        let mut s = Source::new(id, effect, d.pos);
+        (s.name, s.follow, s.vel) = (name, follow, vel);
+        (s.offset, s.turn, s.rot) = (d.pos, d.quat(), d.quat());
+        (s.scale, s.rate, s.tint) = (d.scale, d.rate, d.color);
+        self.pursue(&mut s);
+        if let Some(n) = s.effect.sound.clone() {
+            let how = Ring {
+                pos: Some(s.pos),
+                vol: Some(n.vol),
+                pitch: Some(0.94 + 0.12 * (id % 7) as f32 / 6.0),
+                range: Some(n.range),
+                ..Default::default()
+            };
+            self.audio.push(AudioCmd::Play { name: n.name, how });
+        }
+        self.fx.sources.push(s);
+        Ok(id)
+    }
+    /// Name der Oberfläche eines Dings, 0 = Gelände
+    pub fn matter(&self, id: u32) -> String {
+        let s = &self.book.surfaces;
+        match self.get(id).and_then(|e| self.surface_of(s, e)) {
+            Some(i) => s.get(i).name.clone(),
+            None if id == 0 => self.scene.sound.ground.clone(),
+            None => self.scene.sound.walls.clone(),
+        }
+    }
+    /// Was das Ding aus seiner Beschreibung mitbringt, beginnt jetzt
+    pub(super) fn start_effect(&mut self, id: u32) -> Result<()> {
+        let Some(d) = self.get(id).and_then(|e| e.effect.clone()) else { return Ok(()) };
+        self.play_effect(&d, Some(id)).map(drop)
+    }
+    /// Quellen ziehen mit ihrem Ding um
+    pub(crate) fn follow_effects(&mut self) {
+        let mut all = std::mem::take(&mut self.fx.sources);
+        all.iter_mut().for_each(|s| self.pursue(s));
+        self.fx.sources = all;
+    }
+    fn pursue(&self, s: &mut Source) {
+        let Some(e) = s.follow.and_then(|f| self.get(f)) else { return };
+        // Quellen aus `fx:emitter` bleiben aufrecht, wie sie es immer taten
+        s.pos = e.pos + e.rot * (s.offset * if s.name.is_empty() { Vec3::ZERO } else { e.scale });
+        if !s.name.is_empty() {
+            s.rot = e.rot * s.turn;
+        }
+        s.hidden = !e.visible;
+    }
+    /// Faktor für die Menge. `id` ist ein Effekt oder ein Ding, dem Effekte folgen
+    pub fn effect_rate(&mut self, id: u32, rate: f32) {
+        let of = |s: &&mut Source| s.id == id || s.follow == Some(id);
+        self.fx.sources.iter_mut().filter(of).for_each(|s| s.rate = rate);
+    }
+    pub fn effect_color(&mut self, id: u32, color: [f32; 4]) {
+        let of = |s: &&mut Source| s.id == id || s.follow == Some(id);
+        self.fx.sources.iter_mut().filter(of).for_each(|s| s.tint = color);
+    }
+    pub fn stop_effect(&mut self, id: u32) {
+        self.fx.stop(id);
+        self.fx.sources.retain(|s| s.follow != Some(id));
+    }
+}

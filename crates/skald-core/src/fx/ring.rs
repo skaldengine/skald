@@ -13,6 +13,7 @@ pub struct RingDesc {
     pub to: f32,
     pub width: f32,
     pub life: f32,
+    #[serde(deserialize_with = "super::hue::rgba")]
     pub color: [f32; 4],
 }
 impl Default for RingDesc {

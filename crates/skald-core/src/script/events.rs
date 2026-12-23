@@ -8,13 +8,14 @@ use super::{
 };
 use crate::world::Event;
 use anyhow::Result;
-use mlua::Table;
+use mlua::{LuaSerdeExt, Table};
 
 impl Script {
     pub fn after(&self, w: &Shared) -> Result<()> {
         self.react(w).map_err(clean)
     }
     fn react(&self, w: &Shared) -> R<()> {
+        let _call = self.watch.call();
         let events = std::mem::take(&mut w.borrow_mut().events);
         if let Some(seen) = &mut w.borrow_mut().witness {
             seen.extend_from_slice(&events);
@@ -62,6 +63,7 @@ impl Script {
                 for (k, id) in [("who", who), ("by", by)].into_iter().filter(|e| e.1 != 0) {
                     t.set(k, h(id)?)?;
                 }
+                super::car::describe(kind, &t, by)?;
                 kind
             }
             Event::Language { now } => {
@@ -73,6 +75,10 @@ impl Script {
                 (t.set("speed", speed)?, t.set("size", size)?);
                 "splash"
             }
+            Event::Tape { name, data } => {
+                (t.set("name", name)?, t.set("data", self.lua.to_value(&data)?)?);
+                "tape"
+            }
             Event::Setting { key } => {
                 t.set("key", key)?;
                 "setting"
@@ -82,6 +88,11 @@ impl Script {
                 (t.set("value", value)?, t.set("speed", speed)?);
                 "traverse"
             }
+            Event::Pair { name, a, b, what } => {
+                (t.set("a", h(a)?)?, t.set("b", h(b)?)?);
+                (t.set("name", name)?, t.set("what", what)?);
+                "pair"
+            }
             Event::Say { entity, sound, text, secs } => {
                 (t.set("who", h(entity)?)?, t.set("sound", sound)?, t.set("text", text)?, t.set("secs", secs)?);
                 "say"
@@ -89,6 +100,15 @@ impl Script {
             Event::Zone { name, here } => {
                 (t.set("name", name)?, t.set("here", here)?);
                 "zone"
+            }
+            Event::Region { name, here } => {
+                (t.set("name", name)?, t.set("here", here)?);
+                "region"
+            }
+            Event::Sim { kind, id, pos, name, count } => {
+                (t.set("kind", kind)?, t.set("id", id as f64)?, t.set("pos", V3(pos))?);
+                (t.set("name", name)?, t.set("count", count)?);
+                "sim"
             }
             Event::Lightning { pos, distance, ground } => {
                 (t.set("pos", V3(pos))?, t.set("distance", distance)?, t.set("ground", ground)?);

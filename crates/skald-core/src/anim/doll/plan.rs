@@ -47,6 +47,8 @@ pub struct DollPlan {
     pub parts: Vec<Part>,
     /// Knochen, in dessen Richtung der Kopf liegt
     pub head: usize,
+    /// Oberarm, Unterarm und Hand, links und rechts, wenn es ein Mensch ist
+    pub arms: Option<[[usize; 3]; 2]>,
     /// Kein Mensch: steht nicht mit den eingebauten Bewegungen auf
     pub free: bool,
 }
@@ -147,7 +149,7 @@ impl Builder<'_> {
         self.parts.iter_mut().for_each(|p| p.trunk = true);
         [hips, belly, chest, head]
     }
-    fn arm(&mut self, k: usize, chest: usize) {
+    fn arm(&mut self, k: usize, chest: usize) -> [usize; 3] {
         let l = self.rig.arm[k].clone();
         let (s, u) = (if k == 0 { -1.0 } else { 1.0 }, self.u);
         let (d0, d1) = (self.off(l.a, l.b), self.off(l.b, l.c));
@@ -163,6 +165,7 @@ impl Builder<'_> {
         let j = self.ball(fore, l.c, Vec3::ZERO, [d1, d1, FWD], [[-14.0, 14.0], [-24.0, 24.0], [-62.0, 62.0]], d1);
         let d2 = d1.normalize() * 0.13 * u;
         self.add(l.c, Some(fore), Form::Capsule { a: d2 * 0.2, b: d2, r: 0.032 * u }, 0.007, 14.0, j);
+        [upper, fore, fore + 1]
     }
     fn leg(&mut self, k: usize, hips: usize) {
         let l = self.rig.leg[k].clone();
@@ -235,18 +238,19 @@ impl DollPlan {
         let mut b = Builder { rig, u: rig.unit(), girth, parts: vec![] };
         let wild = rig.free.as_ref().map(|f| (&f.hair, f.body.first().copied()));
         let wild = wild.or_else(|| rig.beast.as_ref().map(|p| (&p.hair, p.head)));
+        let mut arms = None;
         let head = if let Some((hair, head)) = wild {
             b.tree(&hair.concat());
             head.unwrap_or(0)
         } else {
             let [hips, _, chest, _] = b.trunk();
-            for k in 0..2 {
-                b.arm(k, chest);
+            arms = Some([0, 1].map(|k| {
                 b.leg(k, hips);
-            }
+                b.arm(k, chest)
+            }));
             rig.spine[4]
         };
-        let mut p = Self { parts: b.parts, head, free: rig.free.is_some() };
+        let mut p = Self { parts: b.parts, head, arms, free: rig.free.is_some() };
         p.change(rig, d)?;
         Ok(p)
     }

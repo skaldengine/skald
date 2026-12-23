@@ -165,8 +165,8 @@ impl Watch {
         }
         let to = s.eye - s.chest();
         let blocked = w.phys.ray(s.chest(), to, to.length() - 0.05, None).is_some_and(|h| {
-            // Durch Loses und durch Durchsichtiges sieht man hindurch
-            h.dist < to.length() - 0.05 && w.get(h.entity).is_some_and(|e| e.visible)
+            // Durch Loses und durch Durchsichtiges sieht man hindurch, auch durch Grenzen, die nur Festkörper sind
+            h.dist < to.length() - 0.05 && w.get(h.entity).is_some_and(|e| e.visible && !e.model.is_empty())
         });
         let under = w.height.is_some() && s.eye.y < w.ground(s.eye.x, s.eye.z) - 0.05;
         self.cam = if blocked || under { self.cam + w.dt.max(1.0 / 60.0) } else { 0.0 };

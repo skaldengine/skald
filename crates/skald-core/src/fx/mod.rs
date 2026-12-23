@@ -1,43 +1,72 @@
-//! Funken, Schneestaub, Atem, Splitter, Klingenspuren, Blitze, Ringe. Beschrieben als Tabelle, simuliert auf dem
-//! Prozessor. Jede Art hat ihre Datei, hier laufen sie zusammen.
+//! Effekte, die gerade laufen: Quellen von Teilchen, Klingenspuren, Blitze, Ringe. Jede Art hat ihre Datei, hier
+//! laufen sie zusammen. Wie ein Effekt beschrieben wird, steht in `effects`, geflogen wird auf der Karte.
+mod again;
 mod bolt;
-mod particles;
+mod burst;
+mod hue;
 mod ribbon;
 mod ring;
+mod source;
+mod stock;
+#[cfg(test)]
+mod tests;
+mod tracer;
 mod trail;
 
 pub use bolt::BoltDesc;
-pub use particles::{Emitter, FxDesc, KINDS};
+pub use burst::FxDesc;
 pub use ribbon::beam;
 pub use ring::RingDesc;
+pub use source::Source;
+pub use tracer::TracerDesc;
 pub use trail::TrailDesc;
 
-use crate::scene::Rng;
+use crate::{effects::Library, scene::Rng};
+use again::Again;
 use bolt::Bolt;
 use glam::Vec3;
-use particles::P;
 use ribbon::{Glow, Ribbon};
 use ring::Ring;
-use skald_render::RibbonVert;
+use skald_render::{EffectBatch, EffectKind, EffectsView, RibbonVert};
+use stock::Stock;
+use tracer::Tracer;
 use trail::Trail;
 
 pub struct Fx {
-    p: Vec<P>,
     trails: Vec<Trail>,
     bolts: Vec<Bolt>,
     rings: Vec<Ring>,
-    pub emitters: Vec<Emitter>,
+    tracers: Vec<Tracer>,
+    pub sources: Vec<Source>,
+    stock: Stock,
+    again: Again,
     rng: Rng,
     /// Es geschieht gerade nur noch einmal, was schon zu sehen war
     pub muted: bool,
 }
 impl Default for Fx {
     fn default() -> Self {
-        Self { p: vec![], trails: vec![], bolts: vec![], rings: vec![], emitters: vec![], rng: Rng(99), muted: false }
+        Self {
+            trails: vec![],
+            bolts: vec![],
+            rings: vec![],
+            tracers: vec![],
+            sources: vec![],
+            stock: Stock::default(),
+            again: Again::default(),
+            rng: Rng(99),
+            muted: false,
+        }
     }
 }
 
 impl Fx {
+    /// `flat`: für eine 2D-Szene. Dort fliegen die Teilchen nicht auf der Karte, siehe [`Self::flying`]
+    pub fn new(flat: bool) -> Self {
+        let mut fx = Self::default();
+        fx.stock.stays = flat;
+        fx
+    }
     pub fn trail(&mut self, id: u32, who: u32, d: TrailDesc) {
         if !self.muted {
             self.trails.push(Trail::new(id, who, d));
@@ -49,6 +78,15 @@ impl Fx {
             self.bolts.push(Bolt::new(d, seed));
         }
     }
+    pub fn tracer(&mut self, d: TracerDesc) {
+        if !self.muted {
+            self.tracers.push(Tracer::new(d));
+        }
+    }
+    /// Zufall für Wirkungen, 0 bis 1. Er entscheidet nichts im Spiel
+    pub fn chance(&mut self) -> f32 {
+        self.rng.f()
+    }
     pub fn ring(&mut self, d: RingDesc, floor: Option<Vec3>) {
         if !self.muted {
             self.rings.push(Ring::new(d, floor));
@@ -56,7 +94,7 @@ impl Fx {
     }
     /// Quelle oder Spur beenden. Was schon fliegt, vergeht von selbst.
     pub fn stop(&mut self, id: u32) {
-        self.emitters.retain(|e| e.id != id);
+        self.sources.retain(|e| e.id != id);
         self.trails.iter_mut().filter(|t| t.id == id).for_each(|t| t.on = false);
     }
     /// Laufende Spuren und wem sie folgen
@@ -70,25 +108,49 @@ impl Fx {
         }
     }
 
-    /// Ein Bild weiter. `ground`: Höhe des Bodens, `see`: Höhe des Wasserspiegels
-    pub fn step(&mut self, dt: f32, wind: Vec3, ground: &dyn Fn(f32, f32) -> f32, see: &dyn Fn(f32, f32) -> f32) {
+    /// Ein Bild weiter
+    pub fn step(&mut self, l: &Library, dt: f32) {
+        if self.muted {
+            // Diese Funken flogen schon. Nur die Quellen altern mit und holen nach, was fehlte
+            self.emit(l, dt);
+            return self.again.step(true, self.stock.now, dt);
+        }
         self.trails.retain_mut(|t| t.step(dt));
         self.bolts.retain_mut(|b| b.step(dt));
         self.rings.retain_mut(|r| r.step(dt));
-        self.emit(dt);
-        self.p.retain_mut(|p| p.step(dt, wind, ground, see));
+        self.tracers.retain_mut(|t| t.step(dt));
+        self.stock.step(dt);
+        self.emit(l, dt);
+        self.again.step(false, self.stock.now, dt);
+    }
+    /// Teilchen, die leben. Geschätzt aus dem, was entstand
+    pub fn count(&self) -> usize {
+        self.stock.count()
+    }
+    /// Was die Karte über Teilchen wissen muss. `share`: so viel von dem, was in Massen fliegt
+    pub fn view(&self, cam: Vec3, share: f32, wind: Vec3) -> EffectsView {
+        self.stock.view(cam, share, wind)
+    }
+    /// Alles, was in einer 2D-Szene fliegt: Stoß, Art und Sekunden seit der Entstehung
+    pub fn flying(&self) -> impl Iterator<Item = (&EffectBatch, &EffectKind, f32)> {
+        self.stock.flying()
     }
     /// Was in der alten Szene noch flog, fliegt in der neuen um `by` verschoben weiter.
     pub fn inherit(&mut self, old: &mut Fx, by: Vec3) {
-        self.p.append(&mut old.p);
-        self.p.iter_mut().for_each(|p| p.shift(by));
+        self.stock.inherit(&mut old.stock, by);
     }
-    /// Lichter der Effekte: Ort, Farbe, Stärke, Reichweite
-    pub fn lights(&self) -> Vec<Glow> {
+    /// Schwünge von Klingen, die Teilchen und Pflanzen aufwirbeln: Ort, Reichweite, Tempo
+    pub fn stirs(&self) -> impl Iterator<Item = (Vec3, f32, Vec3)> {
+        self.trails.iter().filter_map(Trail::stir)
+    }
+    /// Lichter der Effekte: Ort, Farbe, Stärke, Reichweite. Dazu, wie sehr sie den Nebel erhellen
+    pub fn lights(&self) -> Vec<(Glow, f32)> {
         let mut v = vec![];
         v.extend(self.bolts.iter().filter_map(Bolt::lights).flatten());
         v.extend(self.rings.iter().filter_map(Ring::light));
         v.extend(self.trails.iter().filter_map(Trail::light));
+        let mut v: Vec<_> = v.into_iter().map(|g| (g, 1.0)).collect();
+        v.extend(self.glows());
         v
     }
     /// Bänder als Dreiecke: Spuren, Blitze, Ringe
@@ -97,6 +159,7 @@ impl Fx {
         self.trails.iter().for_each(|t| t.draw(&mut o));
         self.bolts.iter().for_each(|b| b.draw(&mut o, cam));
         self.rings.iter().for_each(|r| r.draw(&mut o, ground));
+        self.tracers.iter().for_each(|t| t.draw(&mut o.verts, cam));
         o.verts
     }
 }

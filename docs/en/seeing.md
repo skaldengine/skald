@@ -11,6 +11,8 @@ A picture costs an agent about 1500 tokens, and small mistakes in it are easy to
 | Where could this go? | `skald place` |
 | How is this feature used? | `skald recipe` |
 
+In a [2D scene](2d.md#tools) they measure in the plane and look for other mistakes.
+
 Every answer ends with `tokens`, its estimated size. If it names a picture, `picture_tokens` says what looking at it costs. `describe`, `inspect` and `place` only take pictures with `--picture`.
 
 Things without a name are called `model#number`, for example `rock_03#212`. Every command that takes a name understands this form: `skald look --at rock_03#212`. The number is valid until the scene is built again.

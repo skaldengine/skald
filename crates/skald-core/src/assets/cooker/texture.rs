@@ -3,7 +3,7 @@ use super::{Cooker, stamp};
 use crate::files;
 use anyhow::{Result, bail, ensure};
 use rayon::prelude::*;
-use skald_asset::{SKY_VERSION, TEX_VERSION, Texture, cook_set, cook_sky, make};
+use skald_asset::{Format, SKY_VERSION, TEX_VERSION, Texture, cook_set, cook_single, cook_sky, make};
 use std::{path::PathBuf, time::Instant};
 
 impl Cooker {
@@ -25,6 +25,19 @@ impl Cooker {
         }
         std::fs::create_dir_all(out.parent().unwrap())?;
         let t = cook_sky(&raw)?;
+        t.save(&out)?;
+        self.done(&out, &key)?;
+        Ok(t)
+    }
+
+    /// Einzelnes Bild ohne Stufen, das jedes Spiel braucht: blaues Rauschen und Schrift
+    pub fn table(&self, name: &str, f: Format) -> Result<Texture> {
+        let (raw, out) = (self.source(&format!("{name}.png")), self.cooked.join(format!("{name}.skt")));
+        let key = stamp(&raw).map(|s| format!("{TEX_VERSION}-{s}"));
+        let Some(key) = key.filter(|k| !self.fresh(&out, k)) else { return Texture::load(&out) };
+        let mut t = cook_single(&raw, f)?;
+        t.offsets.truncate(1);
+        std::fs::create_dir_all(&self.cooked)?;
         t.save(&out)?;
         self.done(&out, &key)?;
         Ok(t)

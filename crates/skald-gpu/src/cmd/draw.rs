@@ -12,6 +12,7 @@ impl Cmd {
     pub fn render(&self, colors: &[Attach], depth: Option<Attach>, f: impl FnOnce(&Self)) {
         let first = colors.first().or(depth.as_ref()).unwrap().img;
         let (w, h) = (first.w(), first.h());
+        self.gpu.step(self.raw, "draw");
         for c in colors {
             self.using(c.img, Use::Color);
         }
@@ -41,7 +42,7 @@ impl Cmd {
         }
         unsafe {
             let d = &self.gpu.dev;
-            d.cmd_begin_rendering(self.raw, &ri);
+            d.cmd_begin_rendering(self.raw(), &ri);
             d.cmd_set_viewport(
                 self.raw,
                 0,
@@ -55,6 +56,18 @@ impl Cmd {
             f(self);
             d.cmd_end_rendering(self.raw);
         }
+    }
+    /// Ab hier auf ein größeres Bild zeichnen, von dem dieses der Teil ab `at` ist
+    pub fn part_of(&self, at: [u32; 2], whole: [u32; 2]) {
+        let v = vk::Viewport {
+            x: -(at[0] as f32),
+            y: -(at[1] as f32),
+            width: whole[0] as f32,
+            height: whole[1] as f32,
+            min_depth: 0.0,
+            max_depth: 1.0,
+        };
+        unsafe { self.gpu.dev.cmd_set_viewport(self.raw, 0, &[v]) }
     }
     pub fn bind<P: bytemuck::NoUninit>(&self, pipe: vk::Pipeline, p: &P) {
         self.push(p);

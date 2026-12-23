@@ -1,0 +1,10 @@
+# Dust, breath, smoke: kind "staub" of fx:burst
+[[emitter]]
+name = "dust"
+burst = 10
+vel = [0, 1, 0]
+spread = 0.5
+fade = [0.08, 1.0]
+hit = "slide"
+spin = 25
+soft = 0.3

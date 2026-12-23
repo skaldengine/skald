@@ -11,6 +11,8 @@ pub struct RagdollDesc {
     pub limp: f32,
     /// Ab diesem Stoß in m/s fällt sie von selbst um, 0 = nur, wenn ein Skript es sagt
     pub knock: f32,
+    /// So viel eines Treffers schiebt den ganzen Körper, sodass sie Schritte machen muss
+    pub stagger: f32,
     /// So viele Sekunden nach dem Liegenbleiben steht sie von selbst auf, ohne Angabe nie
     pub rise: Option<f32>,
     /// Bewegungen zum Aufstehen aus ihrer Datei in `anims/`, leer = die eingebauten
@@ -41,6 +43,7 @@ impl Default for RagdollDesc {
             power: 1.0,
             limp: 0.05,
             knock: 0.0,
+            stagger: 1.0,
             rise: None,
             rise_back: String::new(),
             rise_front: String::new(),

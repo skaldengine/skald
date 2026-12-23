@@ -1,0 +1,91 @@
+//! Lenkrad, Mensch am Steuer und Leuchten: eigene Dinge, die am Auto hängen.
+use crate::{
+    scene::{Kind, LightDesc},
+    world::World,
+};
+use anyhow::Result;
+use glam::{Quat, Vec3};
+use skald_drive::{Car, CarDesc};
+use skald_scene::cars::Make;
+
+#[derive(Default, Clone, Debug)]
+pub struct Cabin {
+    wheel: u32,
+    driver: u32,
+    glass: u32,
+    brake: u32,
+    front: u32,
+    reverse: u32,
+    /// Die Kamera sitzt im Auto
+    pub inside: bool,
+    /// Licht an, 0 bis 1
+    pub lights: f32,
+    /// Glühfäden sind träge
+    warm: f32,
+}
+/// Ein Kegel für beide Scheinwerfer: Aus der Ferne sind es ohnehin nicht zwei
+fn beam(d: &CarDesc, share: f32) -> LightDesc {
+    LightDesc {
+        kind: Kind::Spot,
+        pos: d.lamps.beam_at,
+        dir: Vec3::new(0.0, -0.05, -1.0),
+        kelvin: 5200.0,
+        color: Some([1.0; 3]),
+        power: Some(d.lamps.beam * share),
+        radius: 0.08,
+        range: 160.0,
+        inner: Some(4.0),
+        outer: 36.0,
+        gap: 0.6,
+        fog: 0.6,
+        ..Default::default()
+    }
+}
+impl Cabin {
+    /// Leuchten und Scheiben: Sie sitzen außen und werden schmutzig
+    pub(super) fn outside(&self) -> [u32; 4] {
+        [self.brake, self.front, self.reverse, self.glass]
+    }
+    pub(super) fn new(d: &CarDesc, mut spawn: impl FnMut(&str) -> Result<u32>) -> Result<Self> {
+        let [wheel, driver, glass, brake, front, reverse] = Make::cabin(d);
+        Ok(Self {
+            wheel: spawn(wheel)?,
+            driver: spawn(driver)?,
+            glass: spawn(glass)?,
+            brake: spawn(brake)?,
+            front: spawn(front)?,
+            reverse: spawn(reverse)?,
+            ..Default::default()
+        })
+    }
+    pub fn things(&self) -> [u32; 6] {
+        [self.wheel, self.driver, self.glass, self.brake, self.front, self.reverse]
+    }
+    pub(super) fn show(&mut self, w: &mut World, d: &CarDesc, car: &Car, seen: bool, jumped: bool) {
+        let (pos, rot) = (car.origin(), car.s.rot);
+        let on = if car.pedals.brake > 0.02 && car.s.gear >= 0 { 1.0 } else { 0.0 };
+        self.warm += (on - self.warm) * 0.45;
+        let turn = car.s.steer / d.steering.lock.to_radians().max(0.01) * d.steering.turns * std::f32::consts::PI;
+        let [calm, full] = d.lamps.glow;
+        let ring = rot * Quat::from_rotation_x(-d.cabin.tilt.to_radians()) * Quat::from_rotation_z(-turn);
+        let all = [
+            (self.wheel, d.cabin.at, ring, seen, None),
+            (self.driver, Vec3::ZERO, rot, seen && !self.inside, None),
+            (self.glass, Vec3::ZERO, rot, seen && !self.inside, None),
+            (self.brake, Vec3::ZERO, rot, seen, Some(self.warm * full + (1.0 - self.warm) * calm * self.lights)),
+            (self.front, Vec3::ZERO, rot, seen, Some(self.lights)),
+            (self.reverse, Vec3::ZERO, rot, seen, Some(if car.s.gear < 0 { 1.0 } else { 0.0 })),
+        ];
+        for (thing, at, turn, seen, glow) in all.into_iter().filter(|a| a.0 > 0) {
+            let Some(e) = w.get_mut(thing) else { continue };
+            (e.pos, e.rot, e.visible) = (pos + rot * at, turn, seen);
+            glow.into_iter().for_each(|g| e.glow = g);
+            if jumped {
+                e.prev = e.xform();
+            }
+            if thing == self.front && d.lamps.beam > 0.0 {
+                e.light = (self.lights > 0.0).then(|| beam(d, self.lights));
+            }
+        }
+    }
+}

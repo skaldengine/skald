@@ -1,0 +1,125 @@
+# Cars: a track in the foothills, one car modelled down to the shut lines, five opponents.
+# Drive: skald --game labor dev --scene fahrzeug. W/S or the triggers, A/D or the stick, Space = handbrake, C = camera
+height = "fahrzeug.hgt"
+track = "fahrzeug_ring"
+assist = "sport"
+preload = [
+    "fahrzeug_number_22", "fahrzeug_number_31", "fahrzeug_number_46", "fahrzeug_number_58", "fahrzeug_number_93",
+    "fahrzeug_paint_red", "fahrzeug_paint_green", "fahrzeug_paint_orange", "fahrzeug_paint_silver", "fahrzeug_paint_black",
+    "fahrzeug_second_black",
+]
+
+[env]
+fog = 0.00012
+fog_height = 40
+fog_far = 130
+exposure = 1.0
+contrast = 1.12
+saturation = 1.06
+vignette = 0.18
+snow_cover = 0
+snowfall = 0
+
+[sky]
+time = 10.2
+day = 200
+latitude = 46
+north = 30
+speed = 0
+altitude = 600
+
+[weather]
+state = "fair"
+wind_angle = 60
+
+[camera]
+pos = [6, 2, -5]
+target = [0, 0.8, 0]
+fov = 45
+
+[[entity]]
+name = "meadow"
+model = "fahrzeug_wiese"
+[[entity]]
+name = "slopes"
+model = "fahrzeug_hang"
+[[entity]]
+name = "mountains"
+model = "fahrzeug_berge2"
+
+[[entity]]
+name = "player"
+car = "kestrel"
+pos = [0, 0, 70]
+ground = true
+
+# Buildings along the straight
+[[entity]]
+name = "gantry"
+model = "fahrzeug_tor"
+pos = [-330, 0.4, 9]
+[[entity]]
+name = "pits"
+model = "fahrzeug_boxen"
+pos = [-359.4, -0.25, 72]
+rot = [-90, 0, 0]
+collider = { shape = "mesh" }
+[[entity]]
+name = "stand"
+model = "fahrzeug_tribuene"
+pos = [-306, 0, 46]
+ground = true
+rot = [90, 0, 0]
+
+# Mown grass up to the road, tall grass behind it
+[[scatter]]
+models = ["fahrzeug_rasen0", "fahrzeug_rasen1", "fahrzeug_rasen2"]
+count = 12500
+seed = 5
+verge = [1.9, 7]
+scale = [0.75, 1.25]
+align = 1
+tilt = 2
+wind = true
+rt = false
+far = 55
+[[scatter]]
+models = ["fahrzeug_wiese_hoch0", "fahrzeug_wiese_hoch1", "fahrzeug_wiese_hoch2"]
+count = 8000
+seed = 6
+road = [0.5, 26]
+scale = [0.7, 1.4]
+clump = 0.35
+wind = true
+rt = false
+far = 80
+avoid = [[-364, 46, 16], [-364, 60, 16], [-364, 74, 16], [-364, 88, 16], [-364, 98, 16], [-300, 30, 12], [-300, 46, 12], [-300, 62, 12]]
+[[scatter]]
+models = ["himmel_kiefer0", "himmel_kiefer1"]
+count = 900
+seed = 21
+road = [22, 170]
+scale = [0.8, 1.6]
+sink = 0.25
+spacing = 7
+clump = 0.5
+align = 0
+tilt = 3
+avoid = [[-364, 52, 34], [-364, 92, 34], [-298, 28, 28], [-298, 64, 28]]
+wind = true
+collide = 0.3
+[[scatter]]
+models = ["himmel_kiefer0", "himmel_kiefer1", "himmel_kiefer1"]
+on = ["mountains"]
+count = 3600
+seed = 11
+center = [0, 0]
+radius = [880, 3200]
+scale = [1.0, 1.9]
+sink = 0.5
+spacing = 9
+max_slope = 50
+height = [-10, 700]
+align = 0
+clump = 0.35
+wind = true

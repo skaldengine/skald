@@ -1,0 +1,85 @@
+//! `skald new`: kleine, sofort spielbare Spiele, eines je Art. Alle Modelle, Oberflächen und Klänge entstehen hier aus
+//! Rechenregeln, danach liegen sie als ganz normale Dateien im Spiel und dürfen ersetzt werden.
+//!
+//! Eine Art ist ein Ordner: `games/<art>/` mit den Texten und einer `kind.toml`, die Modelle und Klänge nennt.
+pub mod art;
+mod kinds;
+pub mod models;
+mod skin;
+pub mod sounds;
+mod terrain;
+pub mod textures;
+
+use anyhow::{Context, Result, ensure};
+pub use kinds::{KINDS, Kind};
+use std::path::Path;
+
+/// Ohne Angabe
+pub const DEFAULT: &str = "thirdperson";
+
+/// Figur und Haltung für ein mitgebrachtes Modell: `characters/…` und `anims/…`
+pub const FIGURE: [&str; 2] = [
+    include_str!("../games/thirdperson/characters/wanderer.toml"),
+    include_str!("../games/thirdperson/anims/wanderer.toml"),
+];
+
+pub fn kind(name: &str) -> Result<&'static Kind> {
+    let all = || KINDS.iter().map(|k| k.name).collect::<Vec<_>>().join(", ");
+    KINDS.iter().find(|k| k.name == name).with_context(|| format!("There is no kind '{name}'. There are: {}", all()))
+}
+/// Legt den Ordner an, den es noch nicht geben darf
+pub fn create(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
+    ensure!(!dir.exists(), "{} already exists, nothing was overwritten", dir.display());
+    let r = fill(dir, name, kind);
+    if r.is_err() {
+        // Halbe Spiele nicht liegen lassen, der Ordner ist von eben
+        std::fs::remove_dir_all(dir).ok();
+    }
+    r
+}
+/// Modelle, Oberflächen, Klänge und Texte schreiben
+pub fn fill(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
+    let mut title = name.replace(['_', '-'], " ");
+    title[..1].make_ascii_uppercase();
+    assets(dir, kind)?;
+    for (f, t) in kind.files {
+        let p = dir.join(f);
+        std::fs::create_dir_all(p.parent().unwrap())?;
+        match std::str::from_utf8(t) {
+            Ok(t) => std::fs::write(p, t.replace("\r\n", "\n").replace("TITLE", &title).replace("NAME", name))?,
+            // Bilder bleiben, wie sie sind
+            Err(_) => std::fs::write(p, t)?,
+        }
+    }
+    Ok(())
+}
+/// Nur was gerechnet wird
+pub fn assets(dir: &Path, kind: &Kind) -> Result<()> {
+    let (a, b) = rayon::join(
+        || textures::write(&dir.join("textures"), &kind.textures),
+        || models::write(&dir.join("models"), &kind.models),
+    );
+    a?;
+    b?;
+    sounds::write(&dir.join("sounds"), &kind.sounds)?;
+    art::write(dir, &kind.art)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Jede Art nennt nur, was es gibt, und nichts doppelt
+    #[test]
+    fn kinds_are_complete() {
+        for k in KINDS.iter() {
+            assert!(k.models.iter().all(|m| models::find(m).is_some()), "{}: models", k.name);
+            assert!(k.textures.iter().all(|m| textures::find(m).is_some()), "{}: textures", k.name);
+            assert!(k.sounds.iter().all(|m| sounds::find(m).is_some()), "{}: sounds", k.name);
+            assert!(k.art.iter().all(|m| art::find(m).is_some()), "{}: art", k.name);
+            assert!(k.files.iter().any(|x| x.0 == "game.toml"), "{}: game.toml is missing", k.name);
+            assert!(k.files.iter().any(|x| x.0.starts_with("bots/")), "{}: no bot", k.name);
+        }
+        assert!(kind(DEFAULT).is_ok() && kind("chess").is_err());
+    }
+}

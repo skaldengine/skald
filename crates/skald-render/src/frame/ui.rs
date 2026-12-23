@@ -3,7 +3,7 @@ use super::{
     Ctx,
     pipes::{F16, overlay},
 };
-use crate::{Sheet, UiItem};
+use crate::{Sheet, UiFrame, UiItem, View};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Attach, Cmd, Image, ImageDesc, Pipe, Pipelines, vk};
@@ -36,12 +36,12 @@ impl Ui {
         Self { pipe, wide, sheets: HashMap::new(), idle: HashMap::new() }
     }
     /// Einmal je Bild vor [`Self::record`]: neue Bögen holen, alte freigeben
-    pub fn renew(&mut self, cmd: &Cmd, x: &Ctx) -> Result<()> {
-        for s in &x.v.sheets {
+    pub fn renew(&mut self, cmd: &Cmd, v: &View) -> Result<()> {
+        for s in &v.sheets {
             self.fetch(cmd, s)?;
         }
-        if self.sheets.len() > x.v.sheets.len() {
-            self.forget(cmd, x);
+        if self.sheets.len() > v.sheets.len() {
+            self.forget(cmd, v);
         }
         Ok(())
     }
@@ -50,22 +50,43 @@ impl Ui {
         if x.v.ui.is_empty() {
             return;
         }
-        let items = self.link(x);
         let depth = &x.t.depth[x.cur];
         if x.v.frames.iter().any(|f| f.hide > 0.0) {
             cmd.sampled(&[depth]);
         }
         let up = UiPush {
-            items: cmd.data(items.as_deref().unwrap_or(&x.v.ui)),
+            items: self.items(cmd, x.v),
             frames: if x.v.frames.is_empty() { 0 } else { cmd.data(&x.v.frames) },
             f: x.f,
-            size: x.t.out.map(|v| v as f32),
+            size: x.v.part.map_or(x.t.out, |p| p.whole).map(|v| v as f32),
             font,
             depth: depth.tex,
         };
         cmd.render(&[Attach { img: on, clear: None }], None, |c| {
             c.bind(x.pl.get(if x.t.full.wide { self.wide } else { self.pipe }), &up);
+            if let Some(p) = x.v.part {
+                c.part_of(p.at, p.whole);
+            }
             c.draw(x.v.ui.len() as u32 * 6, 1);
+        });
+    }
+    /// Dasselbe ohne Welt dahinter, für 2D: Nichts kann eine Anzeige verdecken
+    pub fn over(&self, cmd: &Cmd, pl: &Pipelines, v: &View, font: u32, on: &Image, wide: bool) {
+        if v.ui.is_empty() {
+            return;
+        }
+        let frames: Vec<_> = v.frames.iter().map(|f| UiFrame { hide: 0.0, ..*f }).collect();
+        let up = UiPush {
+            items: self.items(cmd, v),
+            frames: if frames.is_empty() { 0 } else { cmd.data(&frames) },
+            f: 0,
+            size: [on.w() as f32, on.h() as f32],
+            font,
+            depth: 0,
+        };
+        cmd.render(&[Attach { img: on, clear: None }], None, |c| {
+            c.bind(pl.get(if wide { self.wide } else { self.pipe }), &up);
+            c.draw(v.ui.len() as u32 * 6, 1);
         });
     }
     /// Einen Bogen auf die Karte bringen oder nachtragen, was sich an ihm geändert hat
@@ -97,8 +118,8 @@ impl Ui {
         Ok(())
     }
     /// Bögen freigeben, die seit zehn Sekunden niemand zeigt: alte Vorschaubilder, neu geladene Bilder
-    fn forget(&mut self, cmd: &Cmd, x: &Ctx) {
-        let used = |id: &u64| x.v.sheets.iter().any(|s| s.id == *id);
+    fn forget(&mut self, cmd: &Cmd, v: &View) {
+        let used = |id: &u64| v.sheets.iter().any(|s| s.id == *id);
         let ids: Vec<u64> = self.sheets.keys().copied().collect();
         for id in ids {
             let n = self.idle.entry(id).or_default();
@@ -109,12 +130,13 @@ impl Ui {
             }
         }
     }
-    /// Aus der Stelle in `View::sheets` die Nummer des Bildes auf der Karte machen
-    fn link(&self, x: &Ctx) -> Option<Vec<UiItem>> {
-        let ids: Vec<u32> = x.v.sheets.iter().map(|s| self.sheets.get(&s.id).map_or(0, |i| i.tex)).collect();
-        (!ids.is_empty()).then(|| {
-            let put = |i: &UiItem| UiItem { sheet: if i.sheet == 0 { 0 } else { ids[i.sheet as usize - 1] }, ..*i };
-            x.v.ui.iter().map(put).collect()
-        })
+    /// Aus der Stelle in `View::sheets` wird die Nummer des Bildes auf der Karte
+    fn items(&self, cmd: &Cmd, v: &View) -> u64 {
+        let ids: Vec<u32> = v.sheets.iter().map(|s| self.sheets.get(&s.id).map_or(0, |i| i.tex)).collect();
+        if ids.is_empty() {
+            return cmd.data(&v.ui);
+        }
+        let put = |i: &UiItem| UiItem { sheet: if i.sheet == 0 { 0 } else { ids[i.sheet as usize - 1] }, ..*i };
+        cmd.data(&v.ui.iter().map(put).collect::<Vec<_>>())
     }
 }

@@ -13,6 +13,14 @@ use std::{
 };
 
 impl Pipelines {
+    /// Hier liegen die eigenen Shader des Spiels
+    pub fn set_own(&mut self, dir: PathBuf) {
+        self.paths.own = Some(dir);
+    }
+    /// Quelltext eines Shaders
+    pub fn text(&self, file: &str) -> Result<String> {
+        self.paths.text(file)
+    }
     /// Übersetzte Shader zum jetzigen Stand, zum Ausliefern.
     pub fn files(&self) -> Result<Vec<PathBuf>> {
         let mut v = BTreeSet::new();
@@ -24,6 +32,14 @@ impl Pipelines {
     }
 }
 impl ShaderPaths {
+    /// Shader aus dem Ordner des Spiels gehen vor
+    fn find(&self, file: &str) -> PathBuf {
+        let own = self.own.as_ref().map(|d| d.join(file)).filter(|p| skald_files::exists(p));
+        own.unwrap_or_else(|| self.src.join(file))
+    }
+    fn text(&self, file: &str) -> Result<String> {
+        skald_files::read_to_string(self.find(file)).with_context(|| format!("shaders/{file} is missing"))
+    }
     /// Alle Shader übersetzen, ohne Grafikkarte. Rückgabe: wie viele es sind
     pub fn compile_all(&self) -> Result<usize> {
         let all: Vec<PathBuf> =
@@ -44,7 +60,7 @@ impl ShaderPaths {
             if !seen.insert(f.clone()) {
                 continue;
             }
-            let src = skald_files::read_to_string(self.src.join(&f)).context("shader")?;
+            let src = self.text(&f)?;
             src.hash(&mut h);
             for l in src.lines() {
                 if let Some(r) = l.trim().strip_prefix("#include \"") {
@@ -57,7 +73,7 @@ impl ShaderPaths {
 
     /// Ein mitgelieferter Shader, sonst der Ort im Cache
     fn spv(&self, file: &str, entry: &str, hash: u64) -> PathBuf {
-        let name = format!("{}_{entry}_{hash:016x}.spv", file.trim_end_matches(".slang"));
+        let name = format!("{}_{entry}_{hash:016x}.spv", file.trim_end_matches(".slang").replace('/', "_"));
         let ready = self.ready.join(&name);
         if skald_files::exists(&ready) { ready } else { self.spirv.join(name) }
     }
@@ -76,7 +92,7 @@ impl ShaderPaths {
         static NR: AtomicU32 = AtomicU32::new(0);
         let tmp = out.with_extension(format!("{}-{}.tmp", std::process::id(), NR.fetch_add(1, Ordering::Relaxed)));
         let r = Command::new(&self.slangc)
-            .arg(self.src.join(file))
+            .arg(self.find(file))
             .args(["-entry", entry, "-stage", st, "-target", "spirv", "-profile", "spirv_1_6", "-O2"])
             .args(["-matrix-layout-column-major", "-fvk-use-scalar-layout", "-fvk-use-entrypoint-name"])
             .args(["-default-image-format-unknown", "-warnings-disable", "39001,41012,39029,30856,41017"])

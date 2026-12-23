@@ -29,14 +29,16 @@ pub(super) struct Bindless {
     pub set: vk::DescriptorSet,
 }
 impl Bindless {
-    pub fn new(dev: &ash::Device) -> Result<Self> {
+    /// `world`: mit Platz für die Raytracing-Welt
+    pub fn new(dev: &ash::Device, world: bool) -> Result<Self> {
         let all = vk::ShaderStageFlags::ALL;
-        let bindings = [
+        let mut bindings = vec![
             (vk::DescriptorType::SAMPLED_IMAGE, MAX_SAMPLED),
             (vk::DescriptorType::STORAGE_IMAGE, MAX_STORAGE),
             (vk::DescriptorType::SAMPLER, 16),
             (vk::DescriptorType::ACCELERATION_STRUCTURE_KHR, 4),
         ];
+        bindings.truncate(if world { 4 } else { 3 });
         let lb: Vec<_> = bindings
             .iter()
             .enumerate()
@@ -52,7 +54,7 @@ impl Bindless {
             | vk::DescriptorBindingFlags::UPDATE_AFTER_BIND
             | vk::DescriptorBindingFlags::UPDATE_UNUSED_WHILE_PENDING;
         let fl = [uab, uab, vk::DescriptorBindingFlags::PARTIALLY_BOUND, uab];
-        let mut bf = vk::DescriptorSetLayoutBindingFlagsCreateInfo::default().binding_flags(&fl);
+        let mut bf = vk::DescriptorSetLayoutBindingFlagsCreateInfo::default().binding_flags(&fl[..bindings.len()]);
         unsafe {
             let set_layout = dev.create_descriptor_set_layout(
                 &vk::DescriptorSetLayoutCreateInfo::default()
@@ -83,11 +85,12 @@ impl Bindless {
     }
 
     /// Feste Sampler. Reihenfolge muss zu shaders/common.slang passen.
-    pub fn samplers(&self, dev: &ash::Device) -> Result<()> {
+    /// Den kleinsten statt des mittleren Werts gibt es nur mit `minmax`
+    pub fn samplers(&self, dev: &ash::Device, minmax: bool) -> Result<()> {
         let lin = vk::Filter::LINEAR;
         let near = vk::Filter::NEAREST;
         let (rep, clamp) = (vk::SamplerAddressMode::REPEAT, vk::SamplerAddressMode::CLAMP_TO_EDGE);
-        for (i, (f, a, aniso, minmax)) in [
+        for (i, (f, a, aniso, least)) in [
             (lin, rep, 8.0, None),
             (lin, clamp, 0.0, None),
             (near, clamp, 0.0, None),
@@ -98,11 +101,11 @@ impl Bindless {
         .enumerate()
         {
             let mut red = vk::SamplerReductionModeCreateInfo::default()
-                .reduction_mode(minmax.unwrap_or(vk::SamplerReductionMode::WEIGHTED_AVERAGE));
+                .reduction_mode(least.unwrap_or(vk::SamplerReductionMode::WEIGHTED_AVERAGE));
             let mut ci = vk::SamplerCreateInfo::default()
                 .mag_filter(f)
                 .min_filter(f)
-                .mipmap_mode(if f == lin && minmax.is_none() {
+                .mipmap_mode(if f == lin && least.is_none() {
                     vk::SamplerMipmapMode::LINEAR
                 } else {
                     vk::SamplerMipmapMode::NEAREST
@@ -113,7 +116,7 @@ impl Bindless {
                 .anisotropy_enable(aniso > 1.0)
                 .max_anisotropy(aniso)
                 .max_lod(vk::LOD_CLAMP_NONE);
-            if minmax.is_some() {
+            if minmax && least.is_some() {
                 ci = ci.push_next(&mut red);
             }
             unsafe {

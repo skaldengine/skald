@@ -2,18 +2,19 @@
 use super::{
     beast::Beast,
     clip::{Clip, EventDesc},
-    cloth::SheetSim,
+    cloth::{Drape, SheetSim},
+    far::Far,
     hold::Hold,
     layers::Playing,
     legs::Step,
     math::damp,
-    motion::{Go, Motion, Warp},
+    motion::{Aim, Go, Motion, Warp},
     rig::Rig,
     saddle::{Bounce, Ride},
     settle::{FOOT, Settle},
     tread::{Probe, Treads},
 };
-use glam::{Mat4, Quat, Vec3};
+use glam::{Mat4, Quat, Vec2, Vec3};
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Eine Bewegung der Füße, für Schritte, Spuren und Geräusche.
@@ -49,6 +50,8 @@ pub struct Input {
     pub afloat: f32,
     /// Setzt die Füße voreinander statt nebeneinander, 0..1
     pub narrow: f32,
+    /// Wie viel Genauigkeit fern der Kamera wegfallen darf, 0 = keine, bis 1
+    pub coarse: f32,
     /// Niemand sieht hin: ohne Stoff
     pub bare: bool,
 }
@@ -71,7 +74,9 @@ pub struct Animator {
     pub(super) gait: Vec3,
     pub(super) feet: [Step; 2],
     pub(super) treads: Treads,
+    /// Haarketten freier Körper
     pub(super) sheets: Vec<SheetSim>,
+    pub(super) drapes: Vec<Drape>,
     pub(super) look: Vec3,
     /// Vom Gesicht: zusätzliche Haltung des Kopfes und sein Anteil an einem Blick
     pub nod: Quat,
@@ -91,6 +96,10 @@ pub struct Animator {
     pub(super) past: Vec<(Quat, Vec3)>,
     /// Drehung aus dem Weg einer Aufnahme seit dem letzten Abholen, Bogenmaß
     pub turned: f32,
+    pub aim: Option<Aim>,
+    /// Wohin gezielt wird, Grad nach rechts und oben
+    pub(super) aims: Vec2,
+    pub(super) far: Option<Box<Far>>,
     pub warp: Option<Warp>,
     /// Nur für Figuren mit Knochenbewegungen
     pub motion: Option<Box<Motion>>,
@@ -134,10 +143,12 @@ pub(super) struct Frame<'a> {
 }
 impl Frame<'_> {
     /// Von Figurachsen in die Welt
+    #[inline]
     pub fn root(&self, v: Vec3) -> Vec3 {
         self.i.pos + self.ry * v
     }
     /// Knochen `c` in Ruhe, von Knochen `p` aus gesehen
+    #[inline]
     pub fn off(&self, c: usize, p: usize) -> Vec3 {
         (self.rig.bind[c] - self.rig.bind[p]) * self.i.scale
     }
@@ -148,7 +159,8 @@ impl Animator {
         let n = rig.bind.len();
         Self {
             line: Line::default(),
-            sheets: vec![SheetSim::default(); rig.sheets.len()],
+            sheets: vec![],
+            drapes: vec![Drape::default(); rig.sheets.len()],
             rig,
             base,
             old_base: None,
@@ -172,6 +184,9 @@ impl Animator {
             worn: false,
             past: vec![],
             turned: 0.0,
+            aim: None,
+            aims: Vec2::ZERO,
+            far: None,
             warp: None,
             motion: None,
             lands: 0.0,
@@ -276,19 +291,6 @@ impl Animator {
         self.hang_rest(&f);
         if !self.worn {
             self.write_skin(i.scale);
-        }
-    }
-    /// Übrige Knochen hängen an ihren Eltern
-    pub(super) fn hang_rest(&mut self, f: &Frame) {
-        let rig = f.rig;
-        for b in (0..rig.bind.len()).filter(|b| !rig.posed(*b)) {
-            self.global[b] = if rig.parent[b] < 0 {
-                (f.ry, f.i.pos + f.ry * (rig.bind[b] * f.i.scale))
-            } else {
-                let p = rig.parent[b] as usize;
-                let (q, t) = self.global[p];
-                (q, t + q * f.off(b, p))
-            };
         }
     }
 }

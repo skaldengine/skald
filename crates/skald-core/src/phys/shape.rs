@@ -1,9 +1,10 @@
 //! Formen der Festkörper: aus dem Schlüssel `collider` einer Szene oder aus den Dreiecken eines Modells.
-use super::{Phys, V, v};
+use super::{Phys, Stone, V, v};
 use crate::scene::ColliderDesc;
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec3;
 use rapier3d::prelude::*;
+use std::{collections::HashMap, sync::Arc};
 
 pub(super) fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&Faces>) -> Result<Option<ColliderBuilder>> {
     let s = &d.size;
@@ -35,7 +36,7 @@ pub(super) fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&Faces>) -> Re
             let m = mesh.and_then(|m| m.tri.as_ref()).context(
                 "collider shape 'mesh' only works for entities with a model that are listed in the scene file",
             )?;
-            ColliderBuilder::new(SharedShape::new(m.clone().scaled(v(scale))))
+            ColliderBuilder::new(Stone::shape(m, scale))
         }
         "hull" => {
             n(0)?;
@@ -54,9 +55,14 @@ pub(super) fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&Faces>) -> Re
 /// Was ein Modell an Kollisionsflächen hergibt
 #[derive(Clone, Default)]
 pub struct Faces {
-    tri: Option<TriMesh>,
+    pub tri: Option<Arc<TriMesh>>,
     /// Ecken der konvexen Hülle
     hull: Vec<V>,
+}
+impl Faces {
+    pub(super) fn tri(&self) -> Option<&TriMesh> {
+        self.tri.as_deref()
+    }
 }
 
 impl Phys {
@@ -64,10 +70,8 @@ impl Phys {
         self.meshes.get(name).is_some_and(|m| m.tri.is_some())
     }
     pub fn add_mesh(&mut self, name: &str, t: &[[Vec3; 3]]) -> Result<()> {
-        let i = (0..t.len() as u32).map(|k| [3 * k, 3 * k + 1, 3 * k + 2]).collect();
-        let tri = TriMesh::new(t.iter().flatten().map(|p| v(*p)).collect(), i)
-            .map_err(|e| anyhow::anyhow!("model '{name}' cannot be a collider: {e}"))?;
-        self.meshes.entry(name.into()).or_default().tri = Some(tri);
+        let m = solid_mesh(t).with_context(|| format!("model '{name}' cannot be a collider"))?;
+        self.meshes.entry(name.into()).or_default().tri = Some(Arc::new(m));
         Ok(())
     }
     /// Konvexe Hülle eines Modells berechnen, höchstens etwa 60 Ecken
@@ -97,4 +101,18 @@ pub fn hull_of(points: impl Iterator<Item = Vec3>) -> Vec<Vec3> {
         }
     }
     out
+}
+/// Dreiecke mit Suchbaum. Gleiche Ecken liegen nur einmal da
+pub fn solid_mesh(t: &[[Vec3; 3]]) -> Result<TriMesh> {
+    let mut points = Vec::with_capacity(t.len());
+    let mut known = HashMap::with_capacity(t.len());
+    let mut corner = |p: Vec3| {
+        *known.entry(p.to_array().map(f32::to_bits)).or_insert_with(|| {
+            points.push(v(p));
+            points.len() as u32 - 1
+        })
+    };
+    let faces = t.iter().map(|t| t.map(&mut corner)).collect();
+    points.shrink_to_fit();
+    Ok(TriMesh::new(points, faces)?)
 }

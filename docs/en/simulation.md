@@ -1,0 +1,566 @@
+# Simulation
+
+Cities, factories, colonies, armies, ecosystems, epidemics: tens of thousands of things that act on their own. They are not [entities](scripting.md#entities). They are rows in tables, and rules work on whole columns at once, on all cores, with the same result every time.
+
+Two layers, each usable without the other:
+
+| Layer | What it is | For |
+|---|---|---|
+| [Kinds and rules](#kinds) | Your own things with your own fields, rules written as formulas, cells of ground that grow, spread and burn | Ecosystems, armies, swarms, epidemics, anything |
+| [Town](#town) | People with needs, homes, jobs and day plans, buildings that produce, goods, carts, prices, roads, zones | City builders, factories, colonies, trade |
+
+A scene without `sim` has none of this and pays nothing.
+
+```toml
+# scenes/meadow.toml
+sim = "meadow"
+```
+```toml
+# sims/meadow.toml
+[ground]
+area = [-100, -100, 100, 100]
+cell = 2
+
+[layer.grass]
+start = 0.6
+grow = 0.02
+max = 1
+
+[kind.rabbit]
+start = 400
+speed = 3
+fields = { energy = 10 }
+
+[[rule]]
+for = "rabbit"
+set = { energy = "energy + grass * 2 * dt - 0.3 * dt" }
+add = { grass = "-0.2 * dt" }
+go = "slope(grass) + wander() * 0.5"
+
+[[rule]]
+for = "rabbit"
+when = "energy > 20"
+set = { energy = "energy / 2" }
+spawn = { kind = "rabbit", set = { energy = "energy / 2" } }
+
+[[rule]]
+for = "rabbit"
+when = "energy <= 0 or age > 300"
+remove = true
+```
+
+```sh
+skald sim run meadow --days 5        # without graphics: a table of what happened
+skald sim balance meadow --try layer.grass.grow=0.005,0.01,0.02,0.04
+```
+
+A simulation is one file `sims/<name>.toml` and, if it is long, more files in `sims/<name>/`. Every file may contain every table. Unknown keys are errors.
+
+## Time
+
+```toml
+[time]
+tick = 0.25          # seconds between two steps
+day = 1200           # seconds of a day at speed 1
+year = 12            # days of a year
+hour = 6             # the first morning begins at six
+speeds = [1, 3, 10, 30, 100]
+```
+
+The simulation runs in steps of fixed length, whatever the frame rate, and the picture blends between two steps. `sim.speed = 10` does ten times as many steps, never longer ones, so a town that is watched and a town that is fast-forwarded end up the same. At most `most = 64` steps are done per frame. If a speed needs more, the clock is slower than asked for, and `sim.behind` says so.
+
+`every` in a rule, needs and rates are in seconds of game time unless the table says per day.
+
+## Ground
+
+| `[ground]` | Default | |
+|---|---|---|
+| `area` | `[-128, -128, 128, 128]` | `[x, z, x, z]` |
+| `cell` | 4 | Edge of a cell in metres, for layers, ways and building |
+| `slope` | 20 | Steeper ground in degrees cannot be built on |
+| `steep` | 40 | Steeper ground cannot be walked on |
+| `shore` | 0.1 | Ground that lies under water, or less than this above it, cannot be built on |
+
+Terrain and water come from the scene. `skald sim` without a scene that uses the simulation has flat, dry ground.
+
+### `[layer.<name>]`
+
+A number for each cell: grass, moisture, noise, smoke, heat, fire.
+
+| Key | Default | |
+|---|---|---|
+| `start` | 0 | Number or formula. `x`, `z`, `height`, `steepness`, `water` and `noise(x, z, size)` are known. |
+| `max`, `min` | 1, 0 | Limits |
+| `grow` | 0 | Share per second towards `max`, slow at the beginning and at the end (logistic) |
+| `fade` | 0 | Share per second that vanishes |
+| `spread` | 0 | How fast it spreads to neighbours, m² per second |
+| `wind` | 0 | How far the wind carries it, metres per second at wind strength 1 |
+| `every` | 1 | Seconds between two updates |
+| `colors` | | For [overlays](#overlays): two to five colours |
+
+Rules with `for = "cells"` work on the ground itself. Every layer is a variable, `around(fire)` is the mean of the eight neighbours, `highest(fire)` the largest of them.
+
+```toml
+[[rule]]
+for = "cells"
+every = 0.5
+when = "fire == 0 and wood > 0.2 and rand() < highest(fire) * 0.3"
+set = { fire = 1 }
+```
+
+## Kinds
+
+| `[kind.<name>]` | Default | |
+|---|---|---|
+| `start` | 0 | How many exist at the beginning, scattered over the area |
+| `where` | | Formula: only where this is true, `"grass > 0.3"` |
+| `most` | 1000000 | Never more than this |
+| `fields` | | `name = number`, a formula for the first value, or `{ to = "kind" }` for a reference to another thing |
+| `speed` | 0 | Metres per second. 0 = never moves |
+| `turn` | 360 | Degrees per second |
+| `radius` | 0.4 | Room it needs |
+| `apart` | true | Things with `speed` keep their distance |
+| `ground` | true | Stays on ground that can be walked on |
+| `look` | | [What it looks like](#looks) |
+
+A field can also be a choice of words: `state = { choice = ["idle", "flees"] }`. Formulas compare it with `state == flees`, and set it with `state = "flees"`. The first word counts at the beginning.
+
+Every thing also has `x`, `z`, `heading` (degrees) and `age` (seconds, for people years). `age` advances by itself.
+
+### `[[rule]]`
+
+| Key | |
+|---|---|
+| `for` | Kind, `"cells"`, `"people"`, `"buildings"`, `"carts"` |
+| `name` | For messages and `skald sim rules` |
+| `every` | Seconds. Default: every step. The rows take turns, so a slow rule costs little in every step. `dt` is the time since the row's last turn. |
+| `when` | Condition |
+| `claim` | A reference, `"nearest(rabbit, 1.2)"`. Each thing can be claimed once per step. Who does not get it, does not act. |
+| `set` | `{ field = "formula" }`. All formulas see the values from before the rule. |
+| `add` | Adds to the layers in the cell of the thing: `{ grass = "-0.2 * dt" }` |
+| `give` | Adds to fields of the claimed thing, or of `to`: `{ health = -5 }` |
+| `to` | Reference for `give`, if nothing is claimed |
+| `go` | Wanted direction. Length 1 = full speed |
+| `spawn` | `{ kind, count, set, around }` at the same place, or up to `around` metres beside it |
+| `remove` | `true` or `"claimed"` |
+| `event` | Name. The script gets `on("sim", f)` with `name`, `id`, `kind`, `pos`, `count` |
+
+Rules run in the order of the file. What a rule adds, gives, spawns and removes happens after it has seen all rows, in their order.
+
+### Formulas
+
+Numbers, `+ - * / % ^`, `< <= > >= == ~=`, `and`, `or`, `not`, `if a then b else c`, brackets.
+
+| | |
+|---|---|
+| Own fields, layers, `[param]` | By name |
+| `dt`, `time`, `day`, `hour`, `year` | Clock. `time` in seconds |
+| `home.warmth` | Field of the thing a reference leads to, 0 if it is gone |
+| `exists(home)` | |
+| `min max clamp abs sqrt floor ceil sin cos exp log sign mix(a, b, t) step(edge, x) smooth(a, b, x)` | |
+| `rand()`, `rand(a, b)`, `chance(p)` | `chance(0.1 * dt)`: on average once in ten seconds |
+| `near(kind, r)`, `near(kind, r, field)` | How many are within `r` metres. With a field: the sum of that field |
+| `nearest(kind, r)`, `nearest(kind, r, field)` | Reference to the closest, or none. With a field: only those where it is not 0 |
+| `me`, `none` | References to itself and to nobody |
+| `distance(ref)` | Metres |
+| `total(kind)` | How many there are |
+| `at(layer)`, `slope(layer)` | Value here (same as the name), direction in which it rises |
+| `toward(ref)`, `away(ref)`, `wander()`, `ahead()`, `dir(degrees)`, `way(goal)`, `vec(x, z)`, `length(v)` | Directions, for `go`. They can be added and multiplied with numbers. |
+
+`way(goal)` follows a [flow field](#ways-for-masses). A formula with an unknown name, or with a direction where a number belongs, is an error with file, rule and column.
+
+The formulas are translated once and then work on blocks of 256 rows with the vector unit of the processor, on all cores.
+
+### `[param]`
+
+Numbers with a name for formulas. A script changes them with `sim.param.rain = 0.2`, and `skald sim balance` tries values.
+
+### Ways for masses
+
+A flow field holds the direction to one goal for every cell. A thousand or a hundred thousand things follow it for the same price.
+
+```toml
+[goal.water]
+where = "water > 0"       # every cell for which this is true
+every = 60                # look again so often
+
+[goal.camp]
+pos = [40, 0, -12]
+```
+
+`go = "way(water)"`. Scripts send things with [`sim:send`](#scripts). A field over 280 × 280 cells is one search over the whole area; it is made once and again only when the ground, the buildings or `every` ask for it.
+
+## Town
+
+```toml
+[goods.grain]
+price = 2
+[goods.flour]
+price = 5
+[goods.bread]
+price = 9
+
+[recipe.flour]
+from = { grain = 2 }
+makes = { flour = 2 }
+hours = 1                 # for all workers together, at full staff
+
+[building.mill]
+size = [12, 10]           # along the street, away from it
+workers = 3
+recipes = ["flour"]
+store = 60
+cost = { money = 900 }
+upkeep = 12
+looks = ["mill_a"]
+
+[building.house]
+size = [8, 9]
+homes = 7
+looks = ["house_a", "house_b"]
+```
+
+`[goods.<name>]` also takes `spoils` (share per day that rots in the stores) and `color`.
+
+### People
+
+People are the kind `people`: rows with `age` (years), `home`, `job`, `place` (the building they are in or going to), `money`, `mood`, `sick`, one field per need, and fields of your own from `[people] fields`.
+
+| `[people]` | Default | |
+|---|---|---|
+| `start` | 0 | Number at the beginning. They move into free homes and look for work |
+| `walk` | 1.7 | Metres per second at speed 1 |
+| `lives` | 70 | Years, roughly |
+| `births` | 0.12 | Children per adult couple and year if there is room and enough to eat |
+| `arrive`, `leave` | 0.02, 0.02 | Share per day that moves in while homes and work are free, and that leaves when unhappy |
+| `wage` | 12 | Money per working day, changed by supply and demand of labour |
+| `tax` | 0.1 | Share of wages and profits that goes to the town. It pays [public](#buildingname) buildings and `help` |
+| `help` | 0.35 | Share of the wage that people without one get from the town. Above 0 it is never less than the food for a day costs. With less than three days of public wages left, only the food is paid, and only to those who have nothing |
+| `purse` | 60 | Money everybody brings along |
+| `likes` | `[]` | Tags of buildings that attract people in their free time |
+| `fields` | | Like in `[kind]` |
+| `look` | | [What they look like](#looks), or several |
+| `child` | | Looks of people under 14. Default: the adults, smaller |
+
+### `[need.<name>]`
+
+| Key | Default | |
+|---|---|---|
+| `lasts` | 1 | Days until a satisfied need is empty |
+| `goods` | `[]` | Eaten or used at home. Any of them satisfies it, people buy what is cheap |
+| `amount` | 1 | Units per day |
+| `at` | | Tag of buildings where it is satisfied by going there, such as `"tavern"` |
+| `hours` | 1 | Length of the visit |
+| `price` | 0 | What a visit costs |
+| `weight` | 1 | How much it counts for `mood` |
+| `deadly` | 0 | Dies after so many days without, 0 = never |
+| `from`, `until` | 0, 200 | Age that has this need |
+
+### `[plan.<name>]`
+
+The day of a group of people. The first plan whose age fits applies.
+
+| Key | Default | |
+|---|---|---|
+| `age` | `[0, 200]` | |
+| `sleep` | `[22, 6]` | |
+| `work` | | Hours of work. Without it nobody of this plan looks for a job |
+| `at` | | Work is a visit to a building with this tag, such as a school |
+| `share` | 1 | So many of this age live like this. The others take the next plan that fits |
+
+```toml
+[plan.child]
+age = [5, 15]
+work = [8, 13]
+at = "school"
+[plan.adult]
+age = [16, 64]
+sleep = [22, 6]
+work = [7, 17]
+```
+
+People leave early enough to be there in time. Whoever has no plan for an hour satisfies the need that is most urgent, visits a place, or stays at home. People do not look at a clock in every step: each one has a time at which something changes, and costs nothing until then. This is why a large town is cheap.
+
+### `[building.<name>]`
+
+| Key | Default | |
+|---|---|---|
+| `size` | `[8, 8]` | Width along the street, depth, in metres |
+| `homes` | 0 | People who can live here |
+| `workers` | 0 | |
+| `recipes` | `[]` | The most profitable one whose ingredients are there is made |
+| `sells` | `[]` | Goods for people. The building orders them. |
+| `store` | 40 | Units per good |
+| `stores` | `{}` | Another number for single goods, for example `{ cloth = 20 }`. What lies in full stores for weeks gets cheap |
+| `room` | 20 | Visitors at the same time |
+| `tags` | `[]` | For `at`, for rules and for scripts |
+| `open` | `[0, 24]` | |
+| `cost` | `{}` | `money` and goods. Goods are taken from stores in the town. |
+| `upkeep` | 0 | Money per day |
+| `public` | false | The town pays wages and upkeep: schools, watches. With less than three days of such wages left it fills only half of the places, so that `help` can still be paid |
+| `carts` | | Carriers that belong to it. Default: 1 if it has workers or sells goods, otherwise none |
+| `uses`, `gives` | `{}` | [Supply networks](#supply-networks): `{ water = 2 }` |
+| `spreads` | `{}` | Adds to layers around it: `{ smoke = 0.3 }` per second, or `{ noise = [0.5, 40] }` with a radius |
+| `wants` | `{}` | Layers that make living and working here better or worse, `{ smoke = -1, green = 0.5 }` |
+| `burns` | 0 | How easily it catches fire, 0 to 1 |
+| `far` | false | May stand without a street |
+| `on` | | Formula for cells it has to stand on: `"ore > 0.2"` |
+| `looks` | `[]` | Models, chosen at random |
+| `chimneys` | `[]` | `[x, y, z]` in the house, one per look in the same order, or one for all. Smoke rises there while somebody is awake inside or works |
+| `spots` | `[]` | Where people stand while they are here and outside: `[x, z, yaw]`. Without spots nobody is seen. |
+| `lights` | false | Glowing surfaces of the model, its windows, only glow when it is dark and somebody is at home and awake |
+| `yard` | | [Material](materials.md) of the ground around it |
+| `yard_width` | 1.4 | How far that ground reaches beyond the walls, in metres. Wide yards that touch make a square |
+| `fields` | | Like in `[kind]` |
+
+### Goods, prices, carts
+
+Every workshop keeps `cash`, buys what it needs, pays wages and sells what it makes. A price rises while the stores hold less than two days of what is wanted (or less than half of what fits in), falls while they hold more, and is drawn back slowly to the `price` of the good. Workshops that cannot pay let people go, and people change to work that pays better. Money is neither created nor lost, except through [`[trade]`](#trade) and your script. `skald sim run --books` checks that.
+
+If a stock runs low, a building orders from the seller with the lowest price including the way. A cart drives there on the streets, loads, drives back. Carts queue: a street takes only so many, and a jam reaches back into the streets before it.
+
+| `[carts]` | Default | |
+|---|---|---|
+| `holds` | 20 | Units |
+| `speed` | 3 | Metres per second |
+| `length` | 6 | Room on the street |
+| `look` | | |
+
+### Trade
+
+```toml
+[trade]
+at = "gate"               # tag of the buildings through which it runs
+buys = { cloth = 14 }     # the outside pays this
+sells = { salt = 6 }      # and asks this
+most = 200                # units per good and day
+```
+
+### Streets
+
+```toml
+[road.lane]
+width = 5
+speed = 1                 # factor for everybody on it
+lanes = 1                 # carts per direction
+cost = 4                  # money per metre
+look = "cobble"           # material, painted onto the terrain
+```
+
+| Further keys | Default | |
+|---|---|---|
+| `rut` | 0 | Wheel tracks so many metres from the middle |
+| `bridge` | false | May cross water |
+| `deck`, `pier` | | Models of a bridge: a piece along z with its surface at height 0, and a pier below it with its top at 0 |
+| `piece`, `span` | 4, 3 | Length of a piece in metres, pieces from pier to pier |
+
+A street is a smooth curve through its points. Where it touches or crosses another, a crossing is made and both are divided. For every goal, the best way from every crossing is known (a tree of shortest ways), so a trip costs one look at a table per crossing. Busy streets count as longer, and the trees are renewed in turn, so carts spread over the town.
+
+### Supply networks
+
+```toml
+[supply.water]
+along = "road"            # connected through streets. "reach" = through the radius of the source
+reach = 60
+```
+
+Buildings with `gives = { water = 80 }` feed everything they are connected to. If more is used than given, everybody gets a smaller share, and `served` of a building falls below 1: it works more slowly and people like living there less.
+
+### Fire and sickness
+
+```toml
+[fire]
+per_year = 4              # how often one breaks out by itself
+spread = 1                # how easily it jumps to neighbours, the wind counts
+at = "fire"               # tag of buildings whose workers put it out
+
+[sickness.fever]
+per_year = 1              # how often somebody brings it into the town
+catch = 0.06              # chance per hour in one room with a sick person
+days = 5
+deadly = 0.04
+immune = 30               # days
+at = "healer"             # tag of buildings that shorten it
+```
+
+A burning building shows flames, sparks and dark smoke by itself. `sim:ignite(id)` sets one on fire.
+
+### Zones and growth
+
+```toml
+[zone.homes]
+build = ["house", "house_big"]
+color = [0.3, 0.7, 0.3]
+```
+
+Where a zone lies along a street, the town divides it into plots by itself and builds what is needed: homes when people want to come, workshops when goods are short or people without work are many. Buildings that stay empty are given up. The zone `none` clears an area again: `[[start.zone]] kind = "none"` cuts a square out of a larger zone.
+
+### `[[start.…]]`
+
+What stands at the beginning. `skald sim plan` writes these tables from a running town.
+
+```toml
+[[start.road]]
+kind = "lane"
+points = [[-80, 10], [-20, 4], [40, 12]]
+[[start.building]]
+kind = "mill"
+pos = [12, -8]
+yaw = 90                  # exactly here. Without yaw it moves to the edge of the next street and faces it
+[[start.zone]]
+kind = "homes"
+area = [[-80, -40], [80, -40], [80, 60], [-80, 60]]
+[start]
+money = 5000              # of the town
+[start.town]
+fill = 1.0                # build in the zones until all people have a home
+```
+
+## Looks
+
+Everything that acts is drawn as copies of a few models. Walking is baked: a figure and a recording or clip become a handful of still poses, and every person shows the one that fits the distance walked. So a crowd costs as much as a forest. Far away the engine's [levels of detail](architecture.md#clusters-and-levels-of-detail) reduce a person to a few triangles.
+
+```toml
+[look.townsman]
+walk = "sim_man_walk_#"    # models sim_man_walk_0, _1 …, one step cycle
+stride = 1.4               # metres for one cycle
+idle = "sim_man_idle_#"
+idle_time = 3              # seconds for one cycle
+load = "sim_man_carry_#"   # while carrying goods
+tints = [[0.7, 0.3, 0.2], [0.3, 0.4, 0.5]]
+size = [0.92, 1.08]
+far = 400                  # not drawn beyond
+```
+
+`model` is a single still model instead of poses, `height` lifts it above the ground (birds, fish), `turn` rotates it in degrees.
+
+`skald sim bake FIGURE --walk 1.5` writes such models from a [character](scene-format.md#character-files), one step cycle long, and prints the `[look]` for them. `--clip NAME` takes an animation of the figure instead, `--poses 8` their number. A figure made for close views has far more triangles than a crowd needs, so each model gets `--triangles 6000`, or all of them with `0`.
+
+## Scripts
+
+`sim` is nil-safe: in a scene without a simulation `sim.on` is false and calls are errors with an explanation.
+
+| | |
+|---|---|
+| `sim.speed`, `sim.paused` | |
+| `sim.day`, `sim.hour`, `sim.year`, `sim.time`, `sim.steps`, `sim.behind` | Read only |
+| `sim.money` | Of the town. Can be written |
+| `sim.on`, `sim.speeds`, `sim.goods`, `sim.needs`, `sim.buildings`, `sim.roads`, `sim.zones`, `sim.overlay` | What there is |
+| `sim.param.<name>` | |
+| `sim:count(kind, when)`, `sim:sum(kind, formula, when)`, `sim:mean(…)`, `sim:most(…)`, `sim:least(…)` | `sim:mean("people", "mood", "age < 16")` |
+| `sim:ask(text)` | The same as text: `"count(people, food < 0.2)"`, also `sum`, `mean`, `most`, `least`, `share` |
+| `sim:find(kind, when, n)` | At most `n` ids (100) |
+| `sim:get(id, name)`, `sim:set(id, name, value)` | One field, or a table of all if `name` is missing |
+| `sim:column(kind, formula)` | The values of all rows as a [buffer](https://luau.org/library#buffer-library) of `f32`, and their number |
+| `sim:write(kind, field, buffer)` | |
+| `sim:spawn(kind, { pos, … })`, `sim:remove(id)` | |
+| `sim:pos(id)`, `sim:kind(id)`, `sim:name(id)` | |
+| `sim:pick(from, dir)`, `sim:inside(x0, y0, x1, y1, kind)` | Under the mouse, inside a rectangle on the screen |
+| `sim:send(ids, pos)`, `sim:halt(ids)` | Orders for kinds with `speed` |
+| `sim:mark(ids)` | Rings on the ground around them, until the next call |
+| `sim:layer(name, pos)`, `sim:paint(name, pos, radius, value)` | |
+| `sim:price(good)`, `sim:stock(good)` | |
+| `sim:flows()` | What the town took in (positive) and spent (negative) since midnight: `{ { "tax on wages", 412 }, { "help", -95 }, … }` |
+| `sim:shortage(people)` | How many more buildings of each kind would be useful: `{ { name, number }, … }` |
+| `sim:series(name)` | [Time series](#numbers-over-time) as a list |
+| `sim:last(name)` | Its newest number, `nil` during the first hour. Costs nothing, good for every frame |
+| `sim:explain(id)` | Why somebody does what they do, or why a building does not work, as text |
+| `on("sim", f)` | `name` = `born, died, arrived, left, built, fire, saved, burnt, broke, sick, starved` or an event of a rule, and `id`, `kind`, `pos`, `count` |
+
+### Building
+
+| | |
+|---|---|
+| `sim:fits(kind, pos, yaw)` | `{ ok, why, pos, yaw, cost }`. With a street nearby, the place moves to its edge and turns to it |
+| `sim:build(kind, pos, yaw)` | Id, or nil and the reason |
+| `sim:road(kind, points, { try })` | The same for streets. `try = true` only asks |
+| `sim:zone(kind, points)`, `sim:zone(nil, points)` | Mark or clear an area |
+| `sim:demolish(id)`, `sim:demolish_road(pos)` | |
+| `sim:about(kind)` | `cost, homes, workers, size, tags, upkeep, recipes, sells, room` |
+| `sim:nearest_road(pos, r)` | `{ pos, dir, dist }` or nil |
+| `sim:ignite(id)` | Sets a building on fire |
+| `sim:ghost(kind, pos, yaw, ok)`, `sim:ghost()` | A see-through preview, green or red |
+| `sim:draw{ { line = {…}, width, color }, { pos, radius, color } }` | Lines and rings on the ground, until the next call |
+| `sim:undo()`, `sim:redo()` | The last 200 building steps. Money comes back too |
+| `sim:show(overlay)` | See below |
+
+### Camera, tools and charts
+
+Three modules make a playable city builder out of this. The scene `simulation` of the lab game uses all of them.
+
+```lua
+local view, build = require("skald/overview"), require("skald/builder")
+function start() view.start({ pos = v3(0, 0, 0), dist = 180 }) end
+function tick(dt) view.tick(dt) build.tick(dt) end
+function draw()
+    if view.button(20, 1030, 90, 34, "House") then build.use("house") end
+    build.draw() view.draw()
+end
+```
+
+| `skald/overview` | A camera from above |
+|---|---|
+| `start{ pos, dist, yaw, range, area, edge, pitch, select, orders }` | Takes over the camera and shows the pointer. `edge`: pushing at the edge of the screen, in pixels |
+| `tick(dt)`, `draw()`, `stop()` | |
+| `go(pos, dist, yaw, seconds)` | Fly there |
+| `follow = id` | Stay with somebody |
+| `picked`, `pick(ids)` | What is selected, by click or box |
+| `at`, `over`, `clicked` | Ground under the pointer, whether the pointer is over a button, click on the world in this frame |
+| `button(x, y, w, h, text, { on, off, size, icon, tip })` | True when pressed. In `draw()` |
+| `cover(x, y, w, h)` | Clicks here do not reach the world |
+| `keys` | Actions of [`input`](scripting.md#input): `select, order, drag, fast, left, right` |
+
+| `skald/builder` | Building with preview, price and reason |
+|---|---|
+| `use("house")`, `use("road:lane")`, `use("zone:homes")`, `use("zone:none")`, `use("demolish")`, `use(nil)` | Tool in the hand |
+| `undo()`, `redo()`, `say(text)`, `tick(dt)`, `draw()` | |
+| `curve`, `again` | Streets through a middle point; keep the tool after building |
+
+| `skald/charts` | In `draw()` |
+|---|---|
+| `line(x, y, w, h, { "price.bread", … }, { title, days, min, max })` | Names of [series](#numbers-over-time), lists of numbers, or `{ name, values, color }` |
+| `bars(x, y, w, h, { { name, value }, … }, { title, sort, max })` | |
+| `flow(x, y, w, h, sim:flows(), { title })` | Income to the right, spending to the left |
+
+`ui:ray(x, y)` gives the start and direction of the view ray through a point of the screen, for `sim:pick` and `world:ray`.
+
+### Overlays
+
+`sim:show("smoke")` lays the colours of a layer over the ground. `"mood"`, `"traffic"`, `"supply:water"`, `"work"`, `"zones"`, `"value"` colour buildings, streets and areas. `sim:show(nil)` ends it.
+
+## Numbers over time
+
+Every hour the simulation writes down: number of each kind, births, deaths, mood, needs, people without work or home, money, price and stock of every good, what is made and used, traffic. Your own go into the file:
+
+```toml
+[series]
+hungry = "count(people, food < 0.2)"
+smoke = "mean(cells, smoke)"
+```
+
+`sim:series("price.bread")` returns them. Old values are thinned out, so a century needs no more memory than a year.
+
+## Saving
+
+A [save](saving.md) contains the whole simulation. Columns are stored one after the other and compressed: 20,000 people with a town around them take two megabytes and about 16 milliseconds. New fields in a newer version of the game start with their first value, and fields that no longer exist are forgotten.
+
+## Commands
+
+Without a name they take the simulation of the start scene, or the only one. `--set param.rain=0.2` changes a value for the run, `--seed 5` the random numbers, `--years`, `--days` and `--ticks` the length.
+
+| | |
+|---|---|
+| `skald sim run [NAME] --years 10` | Run without graphics and print a table. `--show people,price.*` picks the columns, `--rows 40`, `--csv FILE`, `--json`, `--books` checks money and goods, `--save FILE`, `--plan FILE` writes the town at the end as `[[start.…]]` tables |
+| `skald sim balance [NAME] --try KEY=a,b,c` | Runs every combination on all cores and says for each when the economy tips over and what went first. `--seeds 3`, `--goal "people > 500"`, `--show`, `--json` |
+| `skald sim bench [NAME] --people 100000` | Time per step and system |
+| `skald sim rules [NAME]` | Every rule with what it costs and how many rows it touched |
+| `skald sim ask "mean(people, mood)"` | In the running dev mode. `skald sim ask people "food < 0.2"` lists some |
+| `skald sim why ID` | Why somebody does what they do |
+| `skald sim bake FIGURE` | Turn a character into [still poses](#looks) |
+| `skald sim plan FILE` | Write the streets, buildings and zones of the running town as `[[start.…]]` tables |
+
+Over MCP, `sim` also takes `do = "state"` (time, counts, last numbers) and `do = "speed"`. `simulate` runs `run`, `balance` and `bench`. A file in `sims/` that changes while the dev mode runs starts the simulation again with the new rules.
+
+## Speed
+
+Measured numbers are in [Performance](performance.md#simulation).

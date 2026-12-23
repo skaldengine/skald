@@ -4,7 +4,7 @@ use anyhow::{Context, Result, bail};
 use ash::{ext, khr, vk};
 use std::ffi::{CStr, CString};
 
-/// Ohne diese Erweiterungen läuft Skald nicht.
+/// Ohne diese Erweiterungen gibt es kein 3D, nur Spiele aus 2D-Szenen.
 pub(super) const NEED: [&CStr; 4] = [
     ext::mesh_shader::NAME,
     khr::ray_query::NAME,
@@ -38,42 +38,42 @@ pub(super) struct Card {
     /// Zweite Warteschlange, die nur rechnet
     pub side: Option<SideFamily>,
     pub exts: Vec<CString>,
+    /// Kann sie 3D? Sonst fehlt ihr dafür das hier
+    pub lacks: Vec<String>,
     name: String,
     vram: u64,
     props: vk::PhysicalDeviceProperties,
 }
 impl Card {
-    /// Beste Karte mit allen Pflicht-Erweiterungen wählen.
+    /// Beste Karte wählen: eine, die 3D kann, wenn es sie gibt
     pub fn best(instance: &ash::Instance) -> Result<Self> {
-        let mut best: Option<((bool, u64), Self)> = None;
+        let mut best: Option<((bool, bool, u64), Self)> = None;
         let mut missing = vec![];
         for phys in unsafe { instance.enumerate_physical_devices()? } {
             let props = unsafe { instance.get_physical_device_properties(phys) };
             let have = unsafe { instance.enumerate_device_extension_properties(phys)? };
-            let lacks: Vec<_> =
-                NEED.iter().filter(|n| !have.iter().any(|h| h.extension_name_as_c_str() == Ok(**n))).collect();
             let name = props.device_name_as_c_str()?.to_string_lossy().to_string();
-            if !lacks.is_empty() || props.api_version < vk::API_VERSION_1_3 {
-                missing.push(format!("{name}: lacks {lacks:?}"));
+            if props.api_version < vk::API_VERSION_1_3 {
+                missing.push(format!("{name}: lacks Vulkan 1.3"));
                 continue;
             }
-            // Die Erweiterung zu haben heißt noch nicht, alles daraus zu können
-            let lacks = features::lacks(instance, phys);
+            let lacks = features::lacks(instance, phys, false);
             if !lacks.is_empty() {
                 missing.push(format!("{name}: lacks {lacks:?}"));
                 continue;
             }
+            let lacks = solid(instance, phys, &have);
             let vram = vram(instance, phys);
-            let score = (props.device_type == vk::PhysicalDeviceType::DISCRETE_GPU, vram);
+            let score = (lacks.is_empty(), props.device_type == vk::PhysicalDeviceType::DISCRETE_GPU, vram);
             if best.as_ref().is_none_or(|(s, _)| *s < score) {
                 let exts = have.iter().filter_map(|h| Some(h.extension_name_as_c_str().ok()?.to_owned())).collect();
-                best = Some((score, Self { phys, family: 0, side: None, exts, name, vram, props }));
+                best = Some((score, Self { phys, family: 0, side: None, exts, lacks, name, vram, props }));
             }
         }
         let Some((_, card)) = best else {
             bail!(
-                "No suitable graphics card found. Skald needs Vulkan 1.3 with mesh shaders and ray queries \
-                 (RTX 20, RX 6000, Arc A or newer). {missing:?}"
+                "No suitable graphics card found. 3D games need Vulkan 1.3 with mesh shaders and ray queries \
+                 (RTX 20, RX 6000, Arc A or newer), 2D games Vulkan 1.3 (GTX 900, RX 400 or newer). {missing:?}"
             )
         };
         Ok(Self { family: family(instance, card.phys)?, side: side(instance, card.phys), ..card })
@@ -83,7 +83,10 @@ impl Card {
         let mut asp = vk::PhysicalDeviceAccelerationStructurePropertiesKHR::default();
         let mut drv = vk::PhysicalDeviceDriverProperties::default();
         let mut rp = vk::PhysicalDeviceRayTracingPipelinePropertiesKHR::default();
-        let mut p2 = vk::PhysicalDeviceProperties2::default().push_next(&mut asp).push_next(&mut drv);
+        let mut p2 = vk::PhysicalDeviceProperties2::default().push_next(&mut drv);
+        if self.lacks.is_empty() {
+            p2 = p2.push_next(&mut asp);
+        }
         if self.exts.iter().any(|e| e.as_c_str() == khr::ray_tracing_pipeline::NAME) {
             p2 = p2.push_next(&mut rp);
         }
@@ -93,7 +96,7 @@ impl Card {
             vendor: self.props.vendor_id,
             driver: drv.driver_info_as_c_str()?.to_string_lossy().to_string(),
             vram: self.vram,
-            scratch_align: asp.min_acceleration_structure_scratch_offset_alignment as u64,
+            scratch_align: asp.min_acceleration_structure_scratch_offset_alignment.max(1) as u64,
             timestamp_ns: self.props.limits.timestamp_period as f64,
             ray_handle: [
                 rp.shader_group_handle_size as u64,
@@ -102,6 +105,20 @@ impl Card {
             ],
         })
     }
+}
+
+/// Was dieser Karte für 3D fehlt. Eine Erweiterung zu haben heißt noch nicht, alles daraus zu können
+pub(super) fn solid(
+    instance: &ash::Instance,
+    phys: vk::PhysicalDevice,
+    have: &[vk::ExtensionProperties],
+) -> Vec<String> {
+    let has = |n: &CStr| have.iter().any(|h| h.extension_name_as_c_str() == Ok(n));
+    let lacks: Vec<_> = NEED.iter().filter(|n| !has(n)).map(|n| n.to_string_lossy().to_string()).collect();
+    if !lacks.is_empty() {
+        return lacks;
+    }
+    features::lacks(instance, phys, true).iter().map(|s| s.to_string()).collect()
 }
 
 /// Größter eigener Speicher der Karte in Bytes

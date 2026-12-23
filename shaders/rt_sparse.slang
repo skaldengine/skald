@@ -1,6 +1,9 @@
 // Licht mit weniger oder mehr als einem Strahl je Bildpunkt. In jeder Gruppe von 8 × 8 Punkten bekommen nur manche
 // einen Strahl, jedes Bild andere, die übrigen fragen ihre Nachbarn. Die Arbeit liegt dicht am Anfang der Gruppe:
 // So rechnen auf der Karte keine leeren Bahnen mit.
+#ifndef WITH_CLEAR
+#define NO_CLEAR
+#endif
 #include "rt_parts.slang"
 
 groupshared float4 G_AT[64]; // Normale, Abstand. a < 0: Himmel

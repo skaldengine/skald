@@ -75,6 +75,15 @@ fn sight(e: &Engine, at: &str) -> Result<Sight> {
             x.char.as_ref().and_then(|c| c.anim.bone_pos(b)).with_context(|| format!("'{name}' has no bone '{b}'"))?;
         radius *= 0.22;
     }
+    if let (Some(f), Some(s)) = (&w.flat, &x.sprite) {
+        // In 2D: die Mitte des Bildes statt der eines Modells
+        let sheet = &s.drawn.sheet;
+        let texels = sheet.texels.unwrap_or(f.desc.canvas.texels);
+        let size = s.desc.size.unwrap_or(sheet.size.map(|v| v / texels));
+        let up = Vec3::new(0.5 - sheet.foot[0] / sheet.size[0], sheet.foot[1] / sheet.size[1] - 0.5, 0.0);
+        center = x.pos + up * Vec3::new(size[0], size[1], 0.0) * x.scale;
+        radius = size[0].max(size[1]) * 0.5 * x.scale.max_element();
+    }
     let yaw = x.char.as_ref().map_or_else(|| x.rot.to_euler(glam::EulerRot::YXZ).0.to_degrees(), |c| c.yaw);
     Ok(Sight { center, radius, yaw })
 }
@@ -90,6 +99,11 @@ impl Sight {
             "drei" => (-35.0, 0.22),
             s => (s.parse::<f32>().context("side: expected front, back, left, right, top, drei or degrees")?, 0.15),
         };
+        if e.game.world.borrow().is_flat() {
+            // Nur von vorn, und nie so nah, dass man nichts mehr drumherum sieht
+            let high = (self.radius * 4.0 * dist).max(1.0);
+            return Ok(self.center + Vec3::Z * (high * 0.5 / (fov.to_radians() * 0.5).tan()));
+        }
         let y = (self.yaw + turn).to_radians();
         let dir = Vec3::new(-y.sin(), up, -y.cos()).normalize();
         let mut p = self.center + dir * (self.radius / (fov.to_radians() * 0.5).sin() * dist);

@@ -5,6 +5,9 @@ use glam::Vec3;
 use meshopt::{SimplifyOptions, VertexDataAdapter};
 use rayon::prelude::*;
 
+/// Aus weniger Dreiecken wird nichts Gröberes mehr
+const FEW: usize = 10;
+
 /// Was der Vereinfacher über alle Ecken des Netzes wissen muss
 pub(super) struct Surface<'a> {
     pub verts: &'a [Vertex],
@@ -42,10 +45,12 @@ struct Coarse {
 
 pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, out: &mut Mesh) {
     let mut level = emit(split(idx, s.vd), None, mat, s.vd, out);
-    while level.len() > 1 {
-        let groups = neighbours(&level, s);
+    let figure = !out.skin.is_empty();
+    // Auch der letzte Cluster schrumpft weiter: Von einem Baum am Horizont bleiben ein paar Dreiecke
+    let more = |l: &[Node]| l.len() > 1 || !figure && l.iter().any(|n| n.idx.len() > FEW * 3);
+    while more(&level) {
+        let groups = if level.len() > 1 { neighbours(&level, s) } else { vec![vec![0]] };
         let locks = borders(&level, &groups, s);
-        let figure = !out.skin.is_empty();
         let made: Vec<Option<Coarse>> = groups
             .par_iter()
             .map(|g| coarser(&g.iter().map(|m| &level[*m]).collect::<Vec<_>>(), &locks, s, figure))

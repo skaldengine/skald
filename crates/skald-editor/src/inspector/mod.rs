@@ -113,6 +113,7 @@ fn kind_name(i: &Info) -> &'static str {
             ThingKind::Light => "Light",
             ThingKind::Water => "Water",
             ThingKind::Mist => "Mist",
+            ThingKind::Decal => "Decal",
             ThingKind::Indoor => "Room without light of the sky",
             ThingKind::Joint => "Joint between two things",
             ThingKind::Rope => "Rope or chain",

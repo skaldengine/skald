@@ -1,0 +1,11 @@
+# Demolition: amber attacks in every one of these, so its share is that of the attackers
+scene = "pvp"
+each = "match"
+match = "depot_charge"
+rounds = 32
+level = "normal"
+[rules]
+rounds = 1
+swap = 0
+[wish]
+win = [0.35, 0.65]

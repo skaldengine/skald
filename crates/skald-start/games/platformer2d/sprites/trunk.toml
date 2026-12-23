@@ -1,0 +1,4 @@
+normal = "trunk_n"
+glow = "trunk_g"
+texels = 64
+foot = [128, 544]
