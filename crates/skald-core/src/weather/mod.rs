@@ -136,7 +136,7 @@ impl World {
         w.step_mix(dt);
         w.blow(self, dt);
         w.settle(self, &d, dt);
-        w.shelter(self, dt);
+        w.shelter(self, &d, dt);
         w.thunder(self, &d, dt);
         w.sounds(self, &d);
         self.weather = w;

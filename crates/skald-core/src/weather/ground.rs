@@ -37,7 +37,7 @@ impl Weather {
     }
 
     /// Wer steht unter einem Dach? Reihum ein Strahl gegen den Regen je Figur und einer für die Kamera
-    pub(super) fn shelter(&mut self, w: &mut World, dt: f32) {
+    pub(super) fn shelter(&mut self, w: &mut World, d: &WeatherDesc, dt: f32) {
         let up = -self.rain_dir();
         let free = |w: &World, p: Vec3| w.phys.ray(p, up, REACH, None).is_none();
         if self.tick % 6 == 1 {
@@ -57,7 +57,7 @@ impl Weather {
             let rain = if free(w, e.pos + Vec3::Y * (tall + 0.15)) { falls * 0.22 + self.now.snow * 0.02 } else { 0.0 };
             let dry = if rain == 0.0 { (0.2 + 0.03 * self.wind.length()) / 45.0 } else { 0.0 };
             let e = &mut w.entities[k];
-            e.wet = (e.wet + (rain - dry) * dt * 10.0).clamp(deep.clamp(0.0, 0.9), 1.0);
+            e.wet = (e.wet + (rain - dry) * dt * d.pace * 10.0).clamp(deep.clamp(0.0, 0.9), 1.0);
         }
     }
 }

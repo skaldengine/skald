@@ -20,25 +20,6 @@ a = { set = "needle", size = 0.3, tint = [0.95, 1.12, 0.80] }
 sss = 0.25
 snow = 0.85
 evergreen = true
-[himmel_tree_small_02_branches]
-a = { set = "himmel_tree_small_02_branches", uv = true, metal = 0 }
-wear = 0
-two_sided = true
-[himmel_tree_small_02_trunk]
-a = { set = "himmel_tree_small_02_trunk", uv = true, metal = 0 }
-wear = 0
-two_sided = true
-[himmel_tree_small_02_leaves]
-a = { set = "himmel_tree_small_02_leaves", uv = true, metal = 0, tint = [0.80, 0.95, 0.62] }
-wear = 0
-cutout = true
-sss = 0.6
-[himmel_shrub_04]
-a = { set = "himmel_shrub_04", uv = true, metal = 0 }
-wear = 0
-cutout = true
-sss = 0.6
-
 [himmel_blockholz]
 moss = 0.18
 grain = true
@@ -71,33 +52,3 @@ wear = 0
 [himmel_rock_moss_set_01]
 a = { set = "himmel_rock_moss_set_01", uv = true, metal = 0 }
 wear = 0
-[himmel_grass_medium_01]
-a = { set = "himmel_grass_medium_01", uv = true, metal = 0 }
-wear = 0
-cutout = true
-sss = 0.6
-[himmel_grass_medium_02]
-a = { set = "himmel_grass_medium_02", uv = true, metal = 0 }
-wear = 0
-cutout = true
-sss = 0.6
-[himmel_weed_plant_02]
-a = { set = "himmel_weed_plant_02", uv = true, metal = 0 }
-wear = 0
-cutout = true
-sss = 0.6
-[himmel_celandine_01]
-a = { set = "himmel_celandine_01", uv = true, metal = 0 }
-wear = 0
-cutout = true
-sss = 0.6
-[himmel_dandelion_01]
-a = { set = "himmel_dandelion_01", uv = true, metal = 0 }
-wear = 0
-cutout = true
-sss = 0.6
-[himmel_shrub_sorrel_01]
-a = { set = "himmel_shrub_sorrel_01", uv = true, metal = 0 }
-wear = 0
-cutout = true
-sss = 0.6
