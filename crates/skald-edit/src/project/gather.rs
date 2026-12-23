@@ -57,7 +57,7 @@ fn common(b: &Block) -> Option<Value> {
     let v = b.values().as_object()?;
     let alone =
         b.key != "entity" || ["name", "character"].iter().any(|k| v.contains_key(*k)) || b.to_text().contains('#');
-    if alone || !v.contains_key("pos") {
+    if alone {
         return None;
     }
     Some(v.iter().filter(|(k, _)| !OWN.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect())
