@@ -20,7 +20,7 @@ pub use buffer::{Buffer, gpu_location_readback};
 pub use card::Limits;
 pub use extras::{EXTRAS, Extra, ExtraInfo, Extras, Usual, extra, survey_extras};
 pub use frames::{FRAMES, FrameData};
-pub(crate) use garbage::Garbage;
+pub(crate) use garbage::{Bin, Garbage};
 pub use guest::{Guest, Guests};
 pub use image::{Image, ImageDesc};
 pub use instance::{Messages, has_validation};
@@ -77,7 +77,7 @@ pub struct Gpu {
     pub(crate) submitted: AtomicU64,
     pub(crate) frames: Vec<Mutex<FrameData>>,
     pub(crate) frame: AtomicU64,
-    pub(crate) garbage: Mutex<Vec<Garbage>>,
+    pub(crate) garbage: Bin,
     pub(crate) ring_pos: AtomicU64,
     /// Zeiten des zuletzt fertigen Frames in Millisekunden.
     pub timings: Mutex<Vec<(String, f32)>>,
@@ -151,7 +151,7 @@ impl Gpu {
             submitted: AtomicU64::new(0),
             frames: vec![],
             frame: AtomicU64::new(0),
-            garbage: Mutex::new(vec![]),
+            garbage: Bin::default(),
             ring_pos: AtomicU64::new(0),
             timings: Mutex::new(vec![]),
             span: AtomicU64::new(0),
