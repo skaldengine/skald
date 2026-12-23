@@ -31,6 +31,9 @@ void pixel(uint3 id) {
     uint n = TU[pc.vis].Load(int3(id.xy, 0));
     // Einzeln, nicht als Schleife: Mit laufendem Index in den Push-Konstanten schreibt der Treiber von Intel in
     // fremde Bilder
+#ifdef OWN
+    if (n == 0) return; // den Himmel macht schon resolve
+#endif
     if (n == 0) {
         RW[pc.dst[0]][id.xy] = 0;
         RW[pc.dst[1]][id.xy] = 0;
@@ -49,18 +52,30 @@ void pixel(uint3 id) {
     bool raised = at >= pc.w->max_clusters;
     c.x = thing_of(c);
     Instance* i = f->instances + c.x;
-    if ((i->flags & I_LAND) != 0) return; // macht resolve_land
+#ifdef OWN
+    if ((i->flags & I_OWN) == 0) return;
+#else
+    if ((i->flags & (I_LAND | I_OWN)) != 0) return; // machen resolve_land und resolve_own
+#endif
     Mesh* m = f->meshes + i->mesh;
     Slab sl;
     uint3 k = 0;
     // Eine Schleife statt dreier Aufrufe: Sonst übersetzt der Treiber von Intel eine halbe Minute daran
     Point e[3];
     float3 now[3], old[3];
+#ifdef OWN
+    float3 calm[3]; // ohne Verschiebung
+#endif
     if (raised) {
         Shard p = open_patch(f, pc.w->visible[at]);
         sl = p.s;
         [loop]
-        for (uint n0 = 0; n0 < 3; n0++) e[n0] = patch_corner(p, grid_corner(n - 1 & 127, n0), now[n0], old[n0]);
+        for (uint n0 = 0; n0 < 3; n0++) {
+            e[n0] = patch_corner(p, grid_corner(n - 1 & 127, n0), now[n0], old[n0]);
+#ifdef OWN
+            calm[n0] = now[n0];
+#endif
+        }
     } else {
         sl = slab_drawn(f, m, pc.w->visible[at]);
         k = slab_tri(m, sl, n - 1 & 127);
@@ -68,6 +83,9 @@ void pixel(uint3 id) {
         for (uint n0 = 0; n0 < 3; n0++) {
             e[n0] = drawn_point(m, sl, k[n0]);
             corner(f, i, m, sl, k[n0], e[n0].pos, e[n0].color, now[n0], old[n0]);
+#ifdef OWN
+            calm[n0] = OWN_FLAT;
+#endif
         }
     }
     Point a = e[0], b = e[1], d = e[2];
@@ -141,6 +159,10 @@ void pixel(uint3 id) {
     v.normal = xform_n(i->m0, i->m1, i->m2, nn);
     v.tangent =
         float4(normalize(float3(dot(i->m0.xyz, tg), dot(i->m1.xyz, tg), dot(i->m2.xyz, tg))), hand != 0 ? -1 : 1);
+#ifdef OWN
+    OWN_SLOT = cl.counts >> 16;
+    OWN_BASE = MIX(calm[0], calm[1], calm[2]);
+#endif
     GOut o = shade(v);
     r1 -= r0;
     r2 -= r0;

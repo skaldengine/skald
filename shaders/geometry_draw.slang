@@ -14,6 +14,11 @@ struct Cut {
     [[vk::location(1)]] float2 uv: UV;
     [[vk::location(2)]] float3 world: WORLD;
     [[vk::location(3)]] float3 local: LOCAL;
+#ifdef OWN
+    [[vk::location(4)]] float3 normal: NORMAL;
+    [[vk::location(5)]] float3 rest: REST;
+    [[vk::location(6)]] float4 color: COLOR;
+#endif
 };
 struct Prim {
     uint tri: SV_PrimitiveID;
@@ -77,6 +82,13 @@ void ms_cut(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Cut, 
         verts[t].uv = slab_uv(m, s, t);
         verts[t].world = w;
         verts[t].local = p;
+#ifdef OWN
+        Point q = slab_point(m, s, t);
+        float3 n = i->skinned != nullptr ? unpack_n(i->skinned[figure_vertex(m, s.c, t)].normal) : q.normal;
+        verts[t].normal = xform_n(i->m0, i->m1, i->m2, n);
+        verts[t].rest = q.normal;
+        verts[t].color = unpack_u8(color);
+#endif
     }
     TRIANGLES
 }
@@ -121,6 +133,28 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
         float n = (f->tests & T_LEAVES) != 0 ? .5 : dither(f, v.pos.xy);
         if (a < lerp(.5, lerp(.12, .42, n), fern)) weg = true;
     }
+#ifdef OWN
+    float2 ux = ddx(v.uv), uy = ddy(v.uv);
+    Mine o = own_of(f, i, slab(f, f->meshes + i->mesh, c.y).c.counts >> 16);
+    if (o.nr != 0 && (m->flags & M_PIERCED) != 0) {
+        own::Point p = own_begin(f, i, v.world);
+        p.local = v.local;
+        p.normal = normalize(v.normal);
+        p.rest = normalize(v.rest);
+        p.uv = v.uv;
+        p.color = v.color;
+        // Größer als ein Bildpunkt wird er selbst nach dem Hochskalieren nicht
+        float px = dist / max(f->lod_px, 1);
+        basis(p.normal, p.tangent, p.across);
+        p.dwx = p.tangent * px;
+        p.dwy = p.across * px;
+        p.dlx = mul(transpose(p.turn), p.dwx) / max(p.size, 1e-6);
+        p.dly = mul(transpose(p.turn), p.dwy) / max(p.size, 1e-6);
+        p.dux = ux;
+        p.duy = uy;
+        if (own_hole_of(f, o.nr, o.now, p)) weg = true;
+    }
+#endif
     if (weg) discard;
     return (v.id << 7 | tri) + 1;
 }

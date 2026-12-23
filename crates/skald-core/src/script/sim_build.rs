@@ -110,6 +110,7 @@ fn numbers<M: UserDataMethods<SimU>>(m: &mut M) {
         (t.set("cost", lua.to_value(&d.cost.0)?)?, t.set("homes", d.homes)?, t.set("workers", d.workers)?);
         (t.set("size", size.to_vec())?, t.set("tags", d.tags)?, t.set("upkeep", d.upkeep)?);
         (t.set("recipes", d.recipes)?, t.set("sells", d.sells)?, t.set("room", d.room)?);
+        t.set("keeps", d.keeps)?;
         Ok(t)
     });
 }

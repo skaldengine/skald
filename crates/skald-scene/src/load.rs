@@ -12,7 +12,7 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use skald_2d::{
     AirDesc, CanvasDesc, JointDesc, LayerDesc, PoolDesc,
-    tiles::{MapDesc, Tiled},
+    tiles::{MapDesc, classes, is_drawn},
 };
 use skald_render::Env;
 use skald_ui::Folder;
@@ -104,9 +104,11 @@ impl SceneDesc {
         }
         for m in s.flat.iter().flat_map(|f| &f.maps) {
             let at = || format!("scenes/{name}.toml, [[map]] '{}'", m.name);
-            let mut all: Vec<String> = m.things.values().cloned().collect();
-            if m.file.ends_with(".tmj") {
-                all.extend(Tiled::classes(&skald_files::read(a.game.join(&m.file)).with_context(at)?));
+            let mut all: Vec<String> = m.things.values().filter(|n| !n.is_empty()).cloned().collect();
+            if is_drawn(&m.file) {
+                let read = |n: &str| -> Result<Vec<u8>> { Ok(skald_files::read(a.game.join(n))?) };
+                let own = classes(&m.file, &read).with_context(at)?;
+                all.extend(own.into_iter().filter(|n| !m.things.contains_key(n)));
             }
             all.iter().try_for_each(|n| pre.plain(n).map(drop)).with_context(at)?;
         }

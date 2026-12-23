@@ -3,7 +3,7 @@ use super::{
     Job,
     convert::{Import, convert},
     lamps, motion,
-    store::{bounds, materials},
+    store::bounds,
 };
 use anyhow::Result;
 use glam::Vec3;
@@ -12,14 +12,7 @@ pub fn run(j: &Job) -> Result<()> {
     let name = &j.name;
     let mut i = convert(&j.doc, name, j.o, None)?;
     j.write_sets(&i, |_| false)?;
-    let known = materials(&j.list())?;
-    for (n, _) in i.materials.iter().filter(|m| known.contains_key(&m.0)) {
-        i.notes.insert(format!(
-            "Material '{n}' is already in materials.toml and stays as it is. \
-             Delete its section and import again to get a new one"
-        ));
-    }
-    j.add_materials(&i.materials)?;
+    j.add_materials(&i.materials, &mut i.notes)?;
     println!("  Materials  {}", i.mesh.materials.join(", "));
     let (lo, hi) = bounds(&i.mesh);
     j.save_model(&i.mesh, name)?;

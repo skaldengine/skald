@@ -62,7 +62,7 @@ impl Replay {
     pub fn load(p: &Path, actions: &Arc<Actions>) -> Result<Self> {
         let t = std::fs::read_to_string(p).with_context(|| format!("{} is missing", p.display()))?;
         let mut l = t.lines();
-        let h: Vec<_> = l.next().unwrap_or("").split(' ').collect();
+        let h: Vec<_> = l.next().unwrap_or("").splitn(4, ' ').collect();
         ensure!(h.len() == 4 && h[0] == "skald-replay", "{}: not a recording", p.display());
         let mut r = Self { seed: h[2].parse()?, scene: h[3].into(), actions: actions.clone(), ..Default::default() };
         for (k, l) in l.enumerate().filter(|(_, l)| !l.trim().is_empty()) {

@@ -1,5 +1,5 @@
 //! Überstrahlen und Entwickeln. Danach hat das Bild die Größe des Bildschirms.
-use super::Ctx;
+use super::{Ctx, Set};
 use crate::frame::post::{PostPush, look::LookGpu};
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Image, Pipe, Pipelines};
@@ -86,14 +86,14 @@ impl Finish {
         cmd.dispatch_px(x.pl.get(self.last), &q, t.ldr.w(), t.ldr.h());
     }
     /// Zuletzt, auch über den Anzeigen: was Augen und Bildschirm brauchen
-    pub fn display(&self, cmd: &mut Cmd, x: &Ctx) {
-        let (own, ldr) = (LookGpu::new(x.s.look, 0.0, x.s.hdr), &x.t.ldr);
+    pub fn display(&self, cmd: &mut Cmd, pl: &Pipelines, s: &Set, ldr: &Image) {
+        let own = LookGpu::new(s.look, 0.0, s.hdr);
         if !own.last_step() {
             return;
         }
         let look = cmd.data(&[own]);
         cmd.storage(&[ldr]);
         cmd.barrier();
-        cmd.dispatch_px(x.pl.get(self.display), &PostPush::display(ldr, look), ldr.w(), ldr.h());
+        cmd.dispatch_px(pl.get(self.display), &PostPush::display(ldr, look), ldr.w(), ldr.h());
     }
 }

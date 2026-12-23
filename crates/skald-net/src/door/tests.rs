@@ -1,3 +1,5 @@
+mod moves;
+
 use super::*;
 use crate::{
     conn::{BULK, TALK},
@@ -14,6 +16,7 @@ fn rules(players: usize) -> Rules {
         game: 7,
         version: 3,
         players,
+        watchers: 0..0,
         per_address: 0,
         password: password("elk"),
         tokens: None,
@@ -34,6 +37,9 @@ fn wish(name: &str) -> Wish {
         rate: 1e6,
         grace: 20 * SEC,
         meet: None,
+        watch: false,
+        known: vec![],
+        heir: None,
     }
 }
 struct Stage {
@@ -268,6 +274,7 @@ fn games_can_be_found() {
         locked: true,
         key: [9; 32],
         version: 3,
+        tags: "ctf".into(),
     };
     h.info = Some(i.clone());
     me.send(addr(1), &ask(7, 44));

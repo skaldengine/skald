@@ -4,7 +4,7 @@ use crate::{
     roads::{Leg, Spot},
     table::{HEADING, Table},
 };
-use rayon::prelude::*;
+use skald_work::gather;
 
 pub(crate) fn ahead(yaw: f32) -> Vec2 {
     let (s, c) = yaw.to_radians().sin_cos();
@@ -215,12 +215,11 @@ impl Town {
     /// Alle Karren auf den Straßen: Zeile, Ort, Richtung, Meter
     pub fn wagons(&self, s: &Stage, part: f32) -> Vec<(u32, Vec2, Vec2, f32)> {
         let t = &s.tables[CARTS];
-        let edges = 0..self.traffic.lanes.len() as u32;
-        let mut out: Vec<_> = edges
-            .into_par_iter()
-            .filter(|e| !self.traffic.lanes[*e as usize].is_empty())
-            .flat_map_iter(|e| {
-                let mut v = vec![];
+        // Die meisten Stücke sind leer, die sind schneller aussortiert als verteilt
+        let busy = |e: &u32| !self.traffic.lanes[*e as usize].is_empty();
+        let edges: Vec<u32> = (0..self.traffic.lanes.len() as u32).filter(busy).collect();
+        let mut out: Vec<_> = gather(edges.len(), 32, |some, v| {
+            for e in edges[some].iter().copied() {
                 let desc = self.roads.desc(e / 2);
                 let lanes = desc.lanes.max(1) as f32;
                 let start = |r: usize| {
@@ -238,9 +237,8 @@ impl Town {
                     let (p, d) = self.roads.pose(&l, way, side);
                     v.push((r, p, d, way));
                 });
-                v
-            })
-            .collect();
+            }
+        });
         for r in t.each().filter(|r| t.u(EDGE)[*r] == DIRECT) {
             if let Some(h) = self.house(s, CARTS, r, PLACE) {
                 let (p, d, w) = self.straight(t, r, self.free(t, CARTS, r, part), self.door(s, h));
@@ -254,18 +252,16 @@ impl Town {
         let n = s.tables[PEOPLE].rows();
         let some = turn.map_or(0..n, |k| n * k / TURNS..n * (k + 1) / TURNS);
         let first = some.start;
-        let all: Vec<Option<(Vec2, Vec2)>> = some
-            .into_par_iter()
-            .with_min_len(1024)
-            .map(|r| {
-                let t = &s.tables[PEOPLE];
-                if !t.is_live(r) {
-                    return None;
-                }
-                let here = || self.house(s, PEOPLE, r, PLACE).map(|h| (self.at(s, HOUSES, h), Vec2::Y));
-                self.walker(s, r, 0.0).map(|w| (w.0, w.1)).or_else(here)
-            })
-            .collect();
+        let one = |r: usize| {
+            let t = &s.tables[PEOPLE];
+            if !t.is_live(r) {
+                return None;
+            }
+            let here = || self.house(s, PEOPLE, r, PLACE).map(|h| (self.at(s, HOUSES, h), Vec2::Y));
+            self.walker(s, r, 0.0).map(|w| (w.0, w.1)).or_else(here)
+        };
+        let all: Vec<Option<(Vec2, Vec2)>> =
+            gather(some.len(), 1024, |part, out| out.extend(part.map(|k| one(first + k))));
         let wagons = if turn.is_none_or(|k| k == 0) { self.wagons(s, 0.0) } else { vec![] };
         let mut put = |t: usize, r: usize, p: Vec2, d: Vec2| {
             let t = &mut s.tables[t];

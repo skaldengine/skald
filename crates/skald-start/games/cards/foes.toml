@@ -1,0 +1,34 @@
+# You, and the four who stand in the way, one after the other. A foe does its moves in this order and then begins again,
+# and it always shows the next one. A move has: damage, times, block, power, weak. See cards.toml for what they mean.
+[hero]
+hp = 44
+energy = 3
+draw = 5
+rest = 10                   # health back after every fight
+
+[[foe]]
+name = "Raider"
+character = "brigand"       # characters/brigand.toml
+paint = { wood = "wood_dark", cloak = "cloak_dark" }
+hp = 30
+moves = [{ damage = 6 }, { damage = 9 }, { block = 6, damage = 4 }]
+[[foe]]
+name = "Hedge witch"
+character = "seer"
+paint = { wood = "wood_dark", cloak = "cloak_green" }
+hp = 38
+moves = [{ damage = 4, times = 2 }, { weak = 2, block = 5 }, { damage = 12 }]
+[[foe]]
+name = "Brute"
+character = "brigand"
+paint = { wood = "wood_dark", cloak = "cloak_dark" }
+scale = 1.22
+hp = 58
+moves = [{ block = 8, damage = 5 }, { damage = 14 }, { power = 2 }, { damage = 4, times = 3 }]
+[[foe]]
+name = "The Warden"
+character = "fighter"
+paint = { wood = "wood_dark", cloak = "cloak_gold" }
+scale = 1.12
+hp = 86
+moves = [{ damage = 9 }, { damage = 4, times = 3 }, { block = 12, power = 2 }, { damage = 18 }]

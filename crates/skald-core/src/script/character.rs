@@ -4,7 +4,7 @@ use super::{
     access::{V3, attempt, table_or, with},
     entity::{Ent, field, handle, info},
     error::{bad, err},
-    face, flat,
+    face, flat_puppet, flat_thing,
 };
 use crate::{
     scene::quat_deg,
@@ -58,7 +58,7 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     fn char(e: Option<&Entity>) -> Option<&Char> {
         e.and_then(|e| e.char.as_deref())
     }
-    info(f, "grounded", |e| match e.and_then(flat::mover) {
+    info(f, "grounded", |e| match e.and_then(flat_thing::mover) {
         Some(m) => m.ground,
         None => char(e).is_none_or(|c| c.grounded),
     });
@@ -67,7 +67,7 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     f.add_field_method_get("ground", |lua, t| {
         match with(lua, |w| {
             let e = w.get(t.0);
-            e.and_then(flat::mover).map_or_else(|| char(e).map_or(0, |c| c.stance.on), |m| m.on)
+            e.and_then(flat_thing::mover).map_or_else(|| char(e).map_or(0, |c| c.stance.on), |m| m.on)
         })? {
             0 => Ok(Value::Nil),
             id => handle(lua, id),
@@ -129,7 +129,7 @@ fn animation<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("play", |lua, t, (n, o): (String, Option<Table>)| {
         if with(lua, |w| w.get(t.0).is_some_and(|e| e.sprite.is_some()))? {
             let o: PlayOpts = table_or(lua, o)?;
-            return with(lua, |w| flat::play(w, t.0, &n, o.speed, o.again))?.unwrap_or(Ok(0.0));
+            return with(lua, |w| flat_thing::play(w, t.0, &n, o.speed, o.again))?.unwrap_or(Ok(0.0));
         }
         let c = attempt(lua, |w| w.clip(t.0, &n).map_err(err))?;
         let (o, aim) = super::motion::aim(lua, &c, o)?;
@@ -144,6 +144,9 @@ fn animation<M: UserDataMethods<Ent>>(m: &mut M) {
         })
     });
     m.add_method("stop", |lua, t, fade: Option<f32>| {
+        if flat_puppet::drawn(lua, t)? {
+            return flat_puppet::stop(lua, t);
+        }
         edit(lua, t, |c| {
             c.anim.stop(fade.unwrap_or(0.2));
             Ok(())
@@ -200,10 +203,13 @@ fn body<M: UserDataMethods<Ent>>(m: &mut M) {
             Ok(())
         })
     });
-    m.add_method("turn", |lua, t, (n, a, b, r): (String, f32, Option<f32>, Option<f32>)| {
+    m.add_method("turn", |lua, t, (n, a, b, r): (String, Option<f32>, Option<f32>, Option<f32>)| {
+        if flat_puppet::drawn(lua, t)? {
+            return flat_puppet::turn(lua, t, &n, a);
+        }
         edit(lua, t, |c| {
             let Some(k) = c.anim.rig.bone(&n) else { return bad(format!("there is no bone '{n}'")) };
-            c.anim.line.turn.insert(k, quat_deg([a, b.unwrap_or(0.0), r.unwrap_or(0.0)]));
+            c.anim.line.turn.insert(k, quat_deg([a.unwrap_or(0.0), b.unwrap_or(0.0), r.unwrap_or(0.0)]));
             Ok(())
         })
     });
@@ -218,6 +224,9 @@ fn body<M: UserDataMethods<Ent>>(m: &mut M) {
         })
     });
     m.add_method("bone", |lua, t, n: String| {
+        if flat_puppet::drawn(lua, t)? {
+            return flat_puppet::bone(lua, t, &n);
+        }
         attempt(lua, |w| {
             let Some(e) = w.get_mut(t.0) else { return bad("the character no longer exists") };
             match figure(e)?.anim.bone_pos(&n) {

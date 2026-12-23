@@ -1,5 +1,5 @@
 //! Slang-Shader übersetzen. Das Ergebnis liegt unter dem Fingerabdruck seines Quelltexts im Cache.
-use super::{Pipelines, ShaderPaths};
+use super::{OWN, Pipelines, ShaderPaths};
 use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use rayon::prelude::*;
@@ -13,10 +13,6 @@ use std::{
 };
 
 impl Pipelines {
-    /// Hier liegen die eigenen Shader des Spiels
-    pub fn set_own(&mut self, dir: PathBuf) {
-        self.paths.own = Some(dir);
-    }
     /// Quelltext eines Shaders
     pub fn text(&self, file: &str) -> Result<String> {
         self.paths.text(file)
@@ -24,21 +20,29 @@ impl Pipelines {
     /// Übersetzte Shader zum jetzigen Stand, zum Ausliefern.
     pub fn files(&self) -> Result<Vec<PathBuf>> {
         let mut v = BTreeSet::new();
-        for d in &self.descs {
-            let h = self.paths.source_hash(d.file)?;
-            v.extend(d.entries.iter().map(|(e, _)| self.paths.spv(d.file, e, h)));
+        for d in self.descs.iter().filter(|d| !self.paths.gone(d.file)) {
+            for (e, _) in &d.entries {
+                let file = self.paths.real(d.file, e);
+                v.insert(self.paths.spv(file, e, self.paths.source_hash(file)?));
+            }
         }
         Ok(v.into_iter().collect())
     }
 }
 impl ShaderPaths {
-    /// Shader aus dem Ordner des Spiels gehen vor
+    /// Eine Datei des Spiels heißt `own/…`, siehe `own.rs`
     fn find(&self, file: &str) -> PathBuf {
-        let own = self.own.as_ref().map(|d| d.join(file)).filter(|p| skald_files::exists(p));
-        own.unwrap_or_else(|| self.src.join(file))
+        match file.strip_prefix(OWN) {
+            Some(n) => self.own.files.get(n).cloned().unwrap_or_else(|| self.src.join(n)),
+            None => self.src.join(file),
+        }
     }
-    fn text(&self, file: &str) -> Result<String> {
-        skald_files::read_to_string(self.find(file)).with_context(|| format!("shaders/{file} is missing"))
+    pub(super) fn text(&self, file: &str) -> Result<String> {
+        if let Some(t) = self.own.made.get(file) {
+            return Ok(t.clone());
+        }
+        let name = file.strip_prefix(OWN).unwrap_or(file);
+        skald_files::read_to_string(self.find(file)).with_context(|| format!("shaders/{name} is missing"))
     }
     /// Alle Shader übersetzen, ohne Grafikkarte. Rückgabe: wie viele es sind
     pub fn compile_all(&self) -> Result<usize> {
@@ -64,7 +68,10 @@ impl ShaderPaths {
             src.hash(&mut h);
             for l in src.lines() {
                 if let Some(r) = l.trim().strip_prefix("#include \"") {
-                    stack.push(r.trim_end_matches('"').to_string());
+                    let r = r.trim_end_matches('"');
+                    // Eine Datei des Spiels bindet zuerst andere des Spiels ein, dann die der Engine
+                    let mine = f.starts_with(OWN) && self.own.files.contains_key(r);
+                    stack.push(if mine { format!("{OWN}{r}") } else { r.to_string() });
                 }
             }
         }
@@ -91,8 +98,9 @@ impl ShaderPaths {
         // Zwei Pipelines können denselben Eintrag gleichzeitig übersetzen, jede schreibt in ihre eigene Datei
         static NR: AtomicU32 = AtomicU32::new(0);
         let tmp = out.with_extension(format!("{}-{}.tmp", std::process::id(), NR.fetch_add(1, Ordering::Relaxed)));
+        let made = self.own.made.contains_key(file).then(|| self.unpack()).transpose()?;
         let r = Command::new(&self.slangc)
-            .arg(self.find(file))
+            .arg(made.map_or_else(|| self.find(file), |d| d.join(file)))
             .args(["-entry", entry, "-stage", st, "-target", "spirv", "-profile", "spirv_1_6", "-O2"])
             .args(["-matrix-layout-column-major", "-fvk-use-scalar-layout", "-fvk-use-entrypoint-name"])
             .args(["-default-image-format-unknown", "-warnings-disable", "39001,41012,39029,30856,41017"])
@@ -125,7 +133,7 @@ impl ShaderPaths {
     }
 }
 /// Was in einem Shader mit `[shader("…")]` beginnt: Stufe und Name
-fn entries(src: &str) -> Vec<(vk::ShaderStageFlags, String)> {
+pub(super) fn entries(src: &str) -> Vec<(vk::ShaderStageFlags, String)> {
     let name = |t: &str| {
         // Der Name steht vor der ersten Klammer, die nicht zu einem Attribut gehört
         let mut rest = t;

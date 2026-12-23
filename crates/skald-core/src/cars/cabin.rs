@@ -17,6 +17,8 @@ pub struct Cabin {
     brake: u32,
     front: u32,
     reverse: u32,
+    /// Der Mensch am Steuer fehlt, weil dort jemand anders sitzt oder niemand
+    pub empty: bool,
     /// Welche Kameras im Auto sitzen, je Bild ein Bit
     pub inside: u8,
     /// Was davon den Bildern eines geteilten Bildschirms schon gesagt ist
@@ -149,7 +151,7 @@ impl Cabin {
         let [stop, back] = if self.broken.rear { [0.0; 2] } else { [self.warm * full, self.lights * calm] };
         let all = [
             (self.wheel, d.cabin.at, ring, seen, None),
-            (self.driver, Vec3::ZERO, rot, seen && !hidden, None),
+            (self.driver, Vec3::ZERO, rot, seen && !hidden && !self.empty, None),
             (self.glass, Vec3::ZERO, rot, seen && (d.cabin.clear || !hidden), None),
             (self.brake, Vec3::ZERO, rot, seen, Some(stop + (1.0 - self.warm) * back)),
             (self.front, Vec3::ZERO, rot, seen, Some(lights)),

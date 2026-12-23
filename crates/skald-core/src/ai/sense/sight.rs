@@ -102,7 +102,9 @@ impl Senses {
         if cone <= 0.0 || hide <= 0.0 {
             return;
         }
-        let part = self.parts(w, eye, b.pos, top);
+        // Ein Fahrzeug verdeckt weder dem den Blick, der darin sitzt, noch ihn selbst
+        let inside = [a, b].map(|e| e.char.as_ref().and_then(|c| c.mount).filter(|m| m.chair.is_some()).map(|m| m.on));
+        let part = self.parts(w, eye, b.pos, top, inside);
         if part <= 0.0 {
             return;
         }
@@ -135,12 +137,12 @@ impl Senses {
         t.vel = b.char.as_ref().map_or(Vec3::ZERO, |c| c.vel);
     }
     /// Sichtbarer Anteil des Körpers
-    fn parts(&mut self, w: &World, eye: Vec3, foot: Vec3, top: Vec3) -> f32 {
+    fn parts(&mut self, w: &World, eye: Vec3, foot: Vec3, top: Vec3, inside: [Option<u32>; 2]) -> f32 {
         let mut sum = 0.0;
         for (h, weight) in PARTS {
             let p = foot.lerp(top, h);
             self.rays += 1;
-            if clear(w, eye, p) {
+            if past(w, eye, p, inside) {
                 sum += weight;
             }
         }
@@ -152,10 +154,14 @@ const PANES: usize = 4;
 
 /// Freie Sicht zwischen zwei Orten? Klares Glas stört nicht
 pub fn clear(w: &World, a: Vec3, b: Vec3) -> bool {
+    past(w, a, b, [None; 2])
+}
+/// Dasselbe an den Dingen `open` vorbei
+fn past(w: &World, a: Vec3, b: Vec3, open: [Option<u32>; 2]) -> bool {
     let (d, mut at, mut s) = (b - a, a, Sight::default());
     for _ in 0..=PANES {
         let Some(h) = w.phys.look(at, d, at.distance(b) - 0.05, w.height.as_deref(), &s) else { return true };
-        if !w.is_clear(h.entity) {
+        if !w.is_clear(h.entity) && !open.contains(&Some(h.entity)) {
             return false;
         }
         (at, s.ignore) = (h.pos, h.entity);

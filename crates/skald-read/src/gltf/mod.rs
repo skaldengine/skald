@@ -16,9 +16,11 @@ mod squeeze;
 mod tests;
 use anyhow::{Context, Result, bail, ensure};
 use container::{base64, chunks, unescape};
+use image::RgbaImage;
 pub use lamps::{Lamp, Shape};
 pub use nodes::{Node, place};
 use serde_json::Value;
+use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
 pub struct Doc {
@@ -27,6 +29,10 @@ pub struct Doc {
     dir: PathBuf,
     /// Gewählte Szene, sonst gilt die Startszene
     scene: Option<usize>,
+    /// Bilder, die beim Übersetzen aus einem anderen Format entstanden: `{"made": 0}` in `images`
+    pub(crate) made: Vec<RgbaImage>,
+    /// Was dabei verloren ging, ein Satz je Sache
+    pub notes: BTreeSet<String>,
 }
 
 /// Nötige Erweiterungen, mit denen der Import etwas anfangen kann
@@ -68,7 +74,7 @@ impl Doc {
         let (json, mut bin) = if b.starts_with(b"glTF") { chunks(b)? } else { (b, None) };
         let j: Value = serde_json::from_slice(json).context("neither .glb nor .gltf (the JSON cannot be read)")?;
         ensure!(j["asset"]["version"].as_str().is_some_and(|v| v.starts_with("2.")), "only glTF 2.0 is supported");
-        let mut d = Self { j, buffers: vec![], dir: dir.into(), scene: None };
+        let mut d = Self::new(j, dir);
         let need: Vec<&str> = d
             .list("extensionsRequired")
             .iter()
@@ -98,6 +104,9 @@ impl Doc {
         d.unsqueeze()?;
         d.undraco()?;
         Ok(d)
+    }
+    fn new(j: Value, dir: &Path) -> Self {
+        Self { j, buffers: vec![], dir: dir.into(), scene: None, made: vec![], notes: BTreeSet::new() }
     }
     /// Namen aller Szenen. Namenlose heißen nach ihrer Nummer
     pub fn scenes(&self) -> Vec<String> {
@@ -135,7 +144,7 @@ impl Doc {
         std::fs::read(&p).with_context(|| format!("{} is missing", p.display()))
     }
     /// Bild hinter einer Textur
-    pub fn image(&self, texture: usize) -> Result<image::RgbaImage> {
+    pub fn image(&self, texture: usize) -> Result<RgbaImage> {
         let t = self.at("textures", texture)?;
         // Das gewöhnliche Bild zuerst: Es hat am wenigsten verloren
         let other = |k: &str| index(&t["extensions"][k]["source"]);
@@ -143,6 +152,9 @@ impl Doc {
             .or_else(|| ["EXT_texture_webp", "MSFT_texture_dds", "KHR_texture_basisu"].into_iter().find_map(other))
             .with_context(|| format!("texture {texture} names no picture"))?;
         let x = self.at("images", i)?;
+        if let Some(k) = index(&x["made"]) {
+            return self.made.get(k).cloned().with_context(|| format!("picture {i} has no data"));
+        }
         let b = match x["uri"].as_str() {
             Some(u) => self.uri(u)?,
             None => self.view(index(&x["bufferView"]).with_context(|| format!("image {i} has no data"))?)?.0.to_vec(),

@@ -371,7 +371,7 @@ money = 30000
 [start.town]
 fill = 1.04
 
-# ---------------- Looks: poses written by art/labor/simulation/leute.py
+# ---------------- Looks: poses written by art/labor/simulation/leute.py. paints: the first wears what the model has
 [look.cart]
 walk = "simulation_karren_leer_#"
 load = "simulation_karren_voll_#"
@@ -384,6 +384,14 @@ stride = 1.4
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
+paints = [
+    {},
+    { simulation_stoff_rost = "simulation_stoff_natur", simulation_stoff_grau = "simulation_stoff_braun" },
+    { simulation_stoff_rost = "simulation_stoff_moos", simulation_stoff_grau = "simulation_stoff_braun" },
+    { simulation_stoff_rost = "simulation_stoff_waid", simulation_stoff_grau = "simulation_stoff_grau" },
+    { simulation_stoff_rost = "simulation_stoff_braun", simulation_stoff_grau = "simulation_stoff_dunkel" },
+    { simulation_stoff_rost = "simulation_stoff_krapp", simulation_stoff_grau = "simulation_stoff_grau" },
+]
 [look.mann_b]
 walk = "simulation_mann_b_geht_#"
 idle = "simulation_mann_b_steht_#"
@@ -392,6 +400,14 @@ stride = 1.4
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
+paints = [
+    {},
+    { simulation_stoff_blau = "simulation_stoff_grau", simulation_stoff_braun = "simulation_stoff_dunkel" },
+    { simulation_stoff_blau = "simulation_stoff_gruen", simulation_stoff_braun = "simulation_stoff_braun" },
+    { simulation_stoff_blau = "simulation_stoff_rost", simulation_stoff_braun = "simulation_stoff_dunkel" },
+    { simulation_stoff_blau = "simulation_stoff_natur", simulation_stoff_braun = "simulation_stoff_grau" },
+    { simulation_stoff_blau = "simulation_stoff_waid", simulation_stoff_braun = "simulation_stoff_braun" },
+]
 [look.mann_c]
 walk = "simulation_mann_c_geht_#"
 idle = "simulation_mann_c_steht_#"
@@ -400,6 +416,14 @@ stride = 1.4
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
+paints = [
+    {},
+    { simulation_stoff_gruen = "simulation_stoff_krapp", simulation_stoff_grau = "simulation_stoff_dunkel" },
+    { simulation_stoff_gruen = "simulation_stoff_ocker", simulation_stoff_grau = "simulation_stoff_braun" },
+    { simulation_stoff_gruen = "simulation_stoff_blau", simulation_stoff_grau = "simulation_stoff_grau" },
+    { simulation_stoff_gruen = "simulation_stoff_braun", simulation_stoff_grau = "simulation_stoff_moos" },
+    { simulation_stoff_gruen = "simulation_stoff_dunkel", simulation_stoff_grau = "simulation_stoff_braun" },
+]
 [look.frau_a]
 walk = "simulation_frau_a_geht_#"
 idle = "simulation_frau_a_steht_#"
@@ -408,6 +432,14 @@ stride = 1.4
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
+paints = [
+    {},
+    { simulation_stoff_rot = "simulation_stoff_waid" },
+    { simulation_stoff_rot = "simulation_stoff_moos" },
+    { simulation_stoff_rot = "simulation_stoff_ocker" },
+    { simulation_stoff_rot = "simulation_stoff_krapp" },
+    { simulation_stoff_rot = "simulation_stoff_braun" },
+]
 [look.frau_b]
 walk = "simulation_frau_b_geht_#"
 idle = "simulation_frau_b_steht_#"
@@ -416,6 +448,14 @@ stride = 1.4
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
+paints = [
+    {},
+    { simulation_stoff_blau = "simulation_stoff_gruen" },
+    { simulation_stoff_blau = "simulation_stoff_rost" },
+    { simulation_stoff_blau = "simulation_stoff_natur" },
+    { simulation_stoff_blau = "simulation_stoff_grau" },
+    { simulation_stoff_blau = "simulation_stoff_krapp" },
+]
 [look.frau_c]
 walk = "simulation_frau_c_geht_#"
 idle = "simulation_frau_c_steht_#"
@@ -424,6 +464,14 @@ stride = 1.4
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
+paints = [
+    {},
+    { simulation_stoff_ocker = "simulation_stoff_krapp", simulation_stoff_braun = "simulation_stoff_grau" },
+    { simulation_stoff_ocker = "simulation_stoff_blau", simulation_stoff_braun = "simulation_stoff_natur" },
+    { simulation_stoff_ocker = "simulation_stoff_moos", simulation_stoff_braun = "simulation_stoff_rost" },
+    { simulation_stoff_ocker = "simulation_stoff_grau", simulation_stoff_braun = "simulation_stoff_rot" },
+    { simulation_stoff_ocker = "simulation_stoff_natur", simulation_stoff_braun = "simulation_stoff_waid" },
+]
 [look.kind_a]
 walk = "simulation_kind_a_geht_#"
 idle = "simulation_kind_a_steht_#"
@@ -431,6 +479,12 @@ stride = 1.0
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
+paints = [
+    {},
+    { simulation_stoff_ocker = "simulation_stoff_waid", simulation_stoff_grau = "simulation_stoff_braun" },
+    { simulation_stoff_ocker = "simulation_stoff_rost", simulation_stoff_grau = "simulation_stoff_dunkel" },
+    { simulation_stoff_ocker = "simulation_stoff_natur", simulation_stoff_grau = "simulation_stoff_moos" },
+]
 [look.kind_b]
 walk = "simulation_kind_b_geht_#"
 idle = "simulation_kind_b_steht_#"
@@ -438,3 +492,9 @@ stride = 1.0
 idle_time = 4
 size = [0.94, 1.06]
 far = 340
+paints = [
+    {},
+    { simulation_stoff_gruen = "simulation_stoff_rot", simulation_stoff_braun = "simulation_stoff_grau" },
+    { simulation_stoff_gruen = "simulation_stoff_waid", simulation_stoff_braun = "simulation_stoff_natur" },
+    { simulation_stoff_gruen = "simulation_stoff_ocker", simulation_stoff_braun = "simulation_stoff_moos" },
+]

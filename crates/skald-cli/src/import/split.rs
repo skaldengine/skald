@@ -15,7 +15,7 @@ pub fn run(j: &Job) -> Result<()> {
         let s = center(&mut i.mesh);
         j.write_sets(&i, |s| done.contains(s))?;
         done.extend(i.sets.iter().map(|s| s.name.clone()));
-        j.add_materials(&i.materials)?;
+        j.add_materials(&i.materials, &mut i.notes)?;
         j.save_model(&i.mesh, &own)?;
         println!(
             "  Model      models/{own}.skraw  {} triangles, {:.2} × {:.2} × {:.2} m",

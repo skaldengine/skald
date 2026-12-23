@@ -3,6 +3,7 @@ use super::{decals, figures::Skins};
 use crate::{
     Camera, I_TERRAIN, Instance,
     gpu_types::{InstanceGpu, rows},
+    own::{Rows, flags as own_flags},
     res::{Clear, GpuMesh, Resources},
     view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_UNSEEN},
 };
@@ -20,7 +21,7 @@ pub struct Scene<'a> {
     pub table: &'a [InstanceGpu],
 }
 
-/// `land`: Aussehen der Landschaft auf der Karte, 0 = keine
+/// `land`: Aussehen der Landschaft auf der Karte, 0 = keine. `own`: Werte für Shader des Spiels
 pub fn table(
     cmd: &Cmd,
     res: &Resources,
@@ -28,9 +29,10 @@ pub fn table(
     things: &[Instance],
     skins: &Skins,
     land: u64,
+    own: &Rows,
 ) -> Vec<InstanceGpu> {
     let (meshes, skinned) = (&res.meshes, &res.skinned);
-    let mut paints = Paints { meshes, ids: &res.material_ids, known: HashMap::new() };
+    let mut paints = Paints { meshes, known: HashMap::new() };
     let mut stickers = HashMap::new();
     // Was auf die Karte schreibt, geht den Kernen voraus
     for i in things {
@@ -43,6 +45,7 @@ pub fn table(
     let entry = |i: &Instance| {
         let m = &meshes[i.mesh as usize];
         let skin = i.skinned.map(|s| &skins[&s]);
+        let mine = own.owned(i);
         let (decals, stuck) = i.decals.as_ref().map_or((0, 0), |d| stickers[&(Arc::as_ptr(d) as usize)]);
         InstanceGpu {
             m: rows(&i.xform),
@@ -52,6 +55,7 @@ pub fn table(
             flags: flags(i, m, c)
                 | see(paints.clear(i))
                 | stuck << DECALS_AT
+                | own_flags(mine)
                 | if skin.is_some_and(|s| !s.seen) { I_UNSEEN } else { 0 },
             scale: i.origin.map_or_else(|| stretch(i), |o| o.1),
             snow: i.snow,
@@ -71,7 +75,8 @@ pub fn table(
             rays: 0,
             scars: i.scars,
             lift: skin.map_or(0.0, |s| s.lift),
-            pad: [0; 2],
+            own: own.list(i),
+            reach: mine.reach,
             dirt: dirt(i.dirt),
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };
@@ -120,17 +125,14 @@ fn stretch(i: &Instance) -> f32 {
 /// Umgefärbte Dinge bekommen eine eigene Materialtabelle, gleiche teilen sie sich
 struct Paints<'a> {
     meshes: &'a [GpuMesh],
-    ids: &'a HashMap<String, u32>,
     known: HashMap<(u32, usize), (u64, Clear)>,
 }
 impl Paints<'_> {
     fn add(&mut self, cmd: &Cmd, res: &Resources, i: &Instance) {
         let Some(p) = &i.paint else { return };
-        let ids = self.ids;
         self.known.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
-            let id = |n: &String| ids.get(p.get(n).unwrap_or(n)).or(ids.get(n)).copied().unwrap_or(0);
             let names = &self.meshes[i.mesh as usize].material_names;
-            let table = cmd.data(&names.iter().map(id).collect::<Vec<u32>>());
+            let table = cmd.data(&res.painted(names, p));
             (table, res.clear(names.iter().map(|n| p.get(n).unwrap_or(n))))
         });
     }

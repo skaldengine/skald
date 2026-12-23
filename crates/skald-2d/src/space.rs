@@ -89,14 +89,10 @@ impl Space {
                     let h = (s.max - s.min) * 0.5;
                     ColliderBuilder::cuboid(h.x, h.y).translation(v(s.min + h))
                 }
-                Form::Slope(l, r) => {
-                    let a = s.min;
-                    let p = [a, Vec2::new(s.max.x, a.y), Vec2::new(s.max.x, a.y + r), Vec2::new(a.x, a.y + l)];
-                    match ColliderBuilder::convex_hull(&p.map(v)) {
-                        Some(b) => b,
-                        None => continue,
-                    }
-                }
+                _ => match ColliderBuilder::convex_hull(&s.corners().into_iter().map(v).collect::<Vec<_>>()) {
+                    Some(b) => b,
+                    None => continue,
+                },
             };
             self.ground.push(self.w.insert_collider(shape.friction(0.8), None));
         }
@@ -122,7 +118,9 @@ impl Space {
         let Some(o) = self.all.get_mut(&id) else { return };
         let heavy = self.w.bodies.get(o.body).is_some_and(|b| b.gravity_scale() != d.gravity);
         if heavy && let Some(b) = self.w.bodies.get_mut(o.body) {
-            b.set_gravity_scale(d.gravity, true);
+            b.set_gravity_scale(d.gravity, false);
+            // Stark: Wer schon fast schlief, schliefe sonst gleich wieder ein
+            b.wake_up(true);
         }
         let new = (d.half(scale), d.mid(scale));
         if (o.half, o.mid) == new {

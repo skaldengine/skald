@@ -1,6 +1,7 @@
 //! Die geteilten Dinge einer Welt: welche es sind, wem sie gehören und welche eigenen Werte sie tragen. Gilt mit und
 //! ohne Verbindung, nur schickt ohne eine niemand etwas davon weg.
 mod collect;
+mod heir;
 mod zones;
 
 use super::{Deed, follow::plain, rules::Rules};
@@ -55,6 +56,8 @@ pub struct Stage {
     pub gone: Vec<u32>,
     /// Nummern davor stehen in der Szene, bei allen dieselben
     first: u32,
+    /// Bei einem Mitspieler: zu weit weg und deshalb unsichtbar, und wie es davor war
+    hidden: BTreeMap<u32, bool>,
     /// Sekunden seit dem Beginn dieser Welt
     pub secs: f64,
     /// Zeitpunkt des letzten Stands
@@ -81,6 +84,7 @@ impl Stage {
             known: HashMap::new(),
             gone: vec![],
             first: w.first_free(),
+            hidden: BTreeMap::new(),
             secs: 0.0,
             taken: 0.0,
         };
@@ -88,15 +92,20 @@ impl Stage {
         w.others.everywhere = s.rules.roll();
         w.follow_server(!lead);
         if lead {
-            let names = zones::names(w);
-            // Was erst im Spiel entstand, hat sonst niemand
-            let all = w.entities.iter().filter(|e| e.id < s.first || names.contains_key(&e.id));
-            let fit: Vec<_> = all.filter_map(|e| Some((e.id, s.rules.sort_of(e)?))).collect();
-            for (id, sort) in fit {
-                s.track(w, id, sort, Birth::Scene(names.get(&id).copied().unwrap_or(id)));
-            }
+            s.track_scene(w);
         }
         s
+    }
+    /// Alles aufnehmen, was mit der Szene und ihren Zonen kam und hier noch fehlt
+    fn track_scene(&mut self, w: &World) {
+        let names = zones::names(w);
+        // Was erst im Spiel entstand, hat sonst niemand
+        let all = w.entities.iter().filter(|e| e.id < self.first || names.contains_key(&e.id));
+        let all = all.filter(|e| !self.live.contains_key(&e.id));
+        let fit: Vec<_> = all.filter_map(|e| Some((e.id, self.rules.sort_of(e)?))).collect();
+        for (id, sort) in fit {
+            self.track(w, id, sort, Birth::Scene(names.get(&id).copied().unwrap_or(id)));
+        }
     }
     fn track(&mut self, w: &World, ent: u32, sort: usize, birth: Birth) {
         let Some(net) = self.shelf.add(sort, birth) else { return };
@@ -106,7 +115,11 @@ impl Stage {
         let own = blank(&self.rules.plans[sort].fields[self.rules.sorts[sort].own..], &self.shelf.texts);
         let (rest, guess) = (Rest::default(), false);
         let l = Live { sort, net, own, owner: None, figure: false, birth, leap: 0, last, rest, guess, mass: 0.0 };
-        self.live.insert(ent, l);
+        self.hidden.remove(&ent);
+        // Es kann bis eben anders geheißen haben
+        if let Some(old) = self.live.insert(ent, l) {
+            self.nets.remove(&old.net);
+        }
         self.nets.insert(net, ent);
     }
     pub fn forget(&mut self, ent: u32) -> Option<Live> {

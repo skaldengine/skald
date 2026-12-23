@@ -98,6 +98,42 @@ pub fn ridges(p: Vec2, seed: u32, octaves: u32, sharp: f32, least: f32) -> f32 {
     }
     sum / all.max(1e-6)
 }
+/// Rinnen und Rippen, die einen Hang hinunterlaufen, −1 = Rinne, 1 = Rippe. `g`: Gefälle in Höhe je Einheit von `p`,
+/// `tall`: Wie hoch die gröbste Lage steht. Jede Lage folgt dem Hang samt den Rippen der gröberen, deshalb laufen feine
+/// Rinnen schräg in die großen
+pub fn ribs(p: Vec2, g: Vec2, tall: f32, seed: u32, octaves: u32, least: f32) -> f32 {
+    let (mut q, mut g, mut a, mut sum, mut all, mut size) = (p, g, 1.0, 0.0, 0.0, 1.0);
+    for k in 0..octaves {
+        all += a;
+        let fade = fine(size, least);
+        if fade > 0.0 {
+            let across = g.perp().normalize_or(Vec2::X);
+            let (v, turn) = stripes(q, across, seed.wrapping_add(k * 173));
+            sum += v * a * fade;
+            g += across * (turn * std::f32::consts::TAU / size * tall * 0.5 * a);
+        }
+        (q, a, size) = (q * 2.1 + 11.3, a * 0.5, size / 2.1);
+    }
+    sum / all.max(1e-6)
+}
+/// Streifen quer zu `across`, einer je Einheit, die ihre Richtung ändern dürfen: In jeder Zelle liegt eine eigene Welle,
+/// und wo sie sich überdecken, einigen sie sich auf eine Phase. Dazu, wie steil sie gerade fällt
+fn stripes(p: Vec2, across: Vec2, seed: u32) -> (f32, f32) {
+    let c = p.floor();
+    let (x, y, f) = (c.x as i32, c.y as i32, p - c);
+    let mut wave = Vec2::ZERO;
+    for j in -1..=1 {
+        for i in -1..=1 {
+            let mut h = hash(x.wrapping_add(i), y.wrapping_add(j), seed);
+            let d = f - Vec2::new(i as f32 + next(&mut h), j as f32 + next(&mut h));
+            let w = (1.0 - d.length_squared()).max(0.0);
+            wave += Vec2::from_angle(d.dot(across) * std::f32::consts::TAU) * (w * w);
+        }
+    }
+    // Wo sich die Wellen aufheben, ist der Hang glatt
+    let wave = wave / wave.length().max(0.12);
+    (wave.x, -wave.y)
+}
 /// Lagen, die feiner sind, als das Gitter fassen kann, blenden aus
 fn fine(size: f32, least: f32) -> f32 {
     ((size / least.max(1e-9)) - 1.0).clamp(0.0, 1.0)
@@ -131,6 +167,19 @@ mod tests {
         let at = |k: i32| ridges(Vec2::new(k as f32 * 1e-3, 0.37), 11, 7, 1.0, 0.0);
         let most = (0..40_000).map(|k| (at(k) - at(k + 1)).abs()).fold(0.0, f32::max);
         assert!(most < 0.02, "{most}");
+    }
+    #[test]
+    fn ribs_run_down_the_slope() {
+        // Der Hang fällt nach x: Entlang x ändert sich wenig, quer dazu viel
+        let at = |x: f32, y: f32| ribs(Vec2::new(x, y), Vec2::new(-1.0, 0.0), 0.1, 5, 1, 0.0);
+        let (mut along, mut across) = (0.0, 0.0);
+        for k in 0..4000 {
+            let (x, y) = (k as f32 * 0.137, k as f32 * 0.071);
+            assert!(at(x, y).abs() <= 1.0);
+            along += (at(x + 0.05, y) - at(x, y)).abs();
+            across += (at(x, y + 0.05) - at(x, y)).abs();
+        }
+        assert!(across > along * 1.5, "{across} {along}");
     }
     #[test]
     fn values_fill_their_range() {

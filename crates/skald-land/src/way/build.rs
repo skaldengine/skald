@@ -10,26 +10,29 @@ use glam::{Vec2, Vec3};
 impl Way {
     /// `ground`: Höhe des Bodens, dem sie folgt, wo die Datei nichts anderes sagt
     pub fn new(d: &SplineDesc, ground: impl Fn(f32, f32) -> f32) -> Result<Self> {
-        let knots = d.knots()?;
+        Self::through(d, &d.knots()?, ground)
+    }
+    /// Durch diese Punkte statt durch die der Datei
+    pub(crate) fn through(d: &SplineDesc, knots: &[Knot], ground: impl Fn(f32, f32) -> f32) -> Result<Self> {
         ensure!(!d.closed || knots.len() >= 3, "[[spline]] '{}': a closed line needs three rows or more", d.name);
-        let (line, marks) = smooth(&knots, d.closed);
+        let (line, marks) = smooth(knots, d.closed);
         let lift = |k: &Knot| k.y.is_some();
-        let wide = spread(&marks, &knots, |k| Some(k.width.unwrap_or(d.width())), d.closed, line.len());
+        let wide = spread(&marks, knots, |k| Some(k.width.unwrap_or(d.width())), d.closed, line.len());
         let mut y = if d.kind == SplineKind::Cable {
-            hanging(d, &line, &knots, &marks, &ground)
+            hanging(d, &line, knots, &marks, &ground)
         } else {
             heights(d, &line, &ground)
         };
         if knots.iter().any(lift) {
             // Vorgegebene Höhen ziehen die Linie an sich, dazwischen gleitend
             let off = |k: &Knot, i: usize| k.y.map(|v| v - y[i]);
-            let pull = spread_at(&marks, &knots, off, d.closed, line.len());
+            let pull = spread_at(&marks, knots, off, d.closed, line.len());
             y.iter_mut().zip(pull).for_each(|(y, p)| *y += p);
         }
         y.iter_mut().for_each(|y| *y += d.lift);
         let step = plan_length(&line) / (line.len() - 1) as f32;
         let curve = curves(&line, step, d.closed);
-        let bank = banks(d, &curve, &knots, &marks);
+        let bank = banks(d, &curve, knots, &marks);
         let point = |i: usize| Point {
             pos: Vec3::new(line[i].x, y[i], line[i].y),
             width: wide[i].max(0.0),

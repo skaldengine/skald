@@ -139,6 +139,7 @@ impl UserData for CarRef {
         });
         value(f, "inside", |v| v.cabin.inside & 1 == 1, |v, x| v.cabin.sit(0, x));
         value(f, "wipers", |v| v.cabin.wipers.want, |v, x: Option<f32>| v.cabin.wipers.want = x.map(unit));
+        value(f, "manned", |v| !v.cabin.empty, |v, x: bool| v.cabin.empty = !x);
         value(f, "lights", |v| v.cabin.lights, |v, x| v.cabin.lights = unit(x));
         info(f, "eyes", |v| V3(v.make.desc.eyes()));
         f.add_field_method_get("wheels", wheels::wheels);

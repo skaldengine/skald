@@ -43,7 +43,7 @@ impl Project {
             let v = b.values().clone();
             ensure!(v.get("ground") != Some(&json!(true)), "a prefab with ground = true cannot be unpacked");
             let num = |k: &str, i: usize, or: f64| v.get(k).and_then(|v| v.get(i)?.as_f64()).unwrap_or(or);
-            let deg = [0, 1, 2].map(|i| num("rot", i, 0.0));
+            let deg = v.get("rot").and_then(angles).unwrap_or_default().to_array();
             let pos = DVec3::from_array([0, 1, 2].map(|i| num("pos", i, 0.0)));
             let scale = v.get("scale").and_then(|s| s.as_f64()).unwrap_or(1.0);
             let s = Spot { pos, rot: turn(deg), deg, scale };
@@ -142,7 +142,7 @@ impl Project {
                 continue;
             }
             if ["entity", "place", "prefab"].contains(&k.as_str()) {
-                let r = self.value(i, "rot").as_ref().and_then(vec3).unwrap_or_default().to_array();
+                let r = self.value(i, "rot").as_ref().and_then(angles).unwrap_or_default().to_array();
                 self.set(i, "rot", s.degrees(r))?;
             }
             let size = if ["mist", "water", "indoor"].contains(&k.as_str()) { "size" } else { "scale" };
@@ -163,13 +163,13 @@ impl Project {
         if !on || self.get(id, "center").is_some() {
             self.set(id, "center", s.flat(&c))?;
         }
-        for k in ["along", "path", "paths", "avoid"] {
+        for k in ["along", "areas", "path", "paths", "avoid"] {
             if let Some(v) = self.get(id, k) {
                 self.set(id, k, s.flat(&v))?;
             }
         }
         if s.scale != 1.0 {
-            for k in ["radius", "scale", "path_width"] {
+            for k in ["radius", "scale", "path_width", "row", "margin"] {
                 let v = self.value(id, k).unwrap_or(json!(0));
                 self.set(id, k, times(&v, s.scale))?;
             }
@@ -206,9 +206,14 @@ fn turn(r: [f64; 3]) -> DQuat {
     let [y, x, z] = r.map(f64::to_radians);
     DQuat::from_euler(EulerRot::YXZ, y, x, z)
 }
+/// Ein Ort. In 2D stehen dort nur zwei Zahlen
 fn vec3(v: &Value) -> Option<DVec3> {
     let n = |i: usize| v.get(i)?.as_f64();
-    Some(DVec3::new(n(0)?, n(1)?, n(2)?))
+    Some(DVec3::new(n(0)?, n(1)?, n(2).unwrap_or(0.0)))
+}
+/// Drei Winkel, oder wie in 2D eine Zahl allein: um z
+fn angles(v: &Value) -> Option<DVec3> {
+    v.as_f64().map(|z| DVec3::new(0.0, 0.0, z)).or_else(|| vec3(v))
 }
 fn round(v: f64) -> f64 {
     (v * 1e4).round() / 1e4

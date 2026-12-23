@@ -7,6 +7,7 @@ mod figure;
 mod glb;
 mod materials;
 mod morphs;
+mod other;
 mod scene;
 
 use super::{
@@ -20,7 +21,7 @@ use serde_json::{Value, json};
 use skald_read::gltf::Doc;
 use std::path::Path;
 
-fn opts() -> Opts {
+pub fn opts() -> Opts {
     Opts {
         file: "test.glb".into(),
         name: None,

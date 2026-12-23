@@ -6,7 +6,7 @@ use crate::{
     table::{AGE, HEADING, Table, X, Z},
 };
 use glam::Vec2;
-use rayon::prelude::*;
+use skald_work::{chunks, each_with, gather};
 
 /// Wie sich eine Art bewegt
 #[derive(Clone, Copy, Debug)]
@@ -28,16 +28,21 @@ struct Step {
 /// Ein Schritt für alle. `open`: Tempo je Zelle, siehe [`super::open`]
 pub fn walk(t: &mut Table, m: &Mover, g: &Ground, open: &[f32], s: &Spots, orders: &mut [Option<Order>], dt: f32) {
     let one = |r: usize| step(t, m, g, open, s, orders, dt, r);
-    let all: Vec<Option<Step>> = (0..t.rows()).into_par_iter().with_min_len(512).map(one).collect();
+    let all: Vec<Option<Step>> = gather(t.rows(), 512, |r, out| out.extend(r.map(one)));
     // Die neuen Orte kommen in die Spalten von vorhin, dann sind es die jetzigen: Nichts wird zweimal kopiert
     let mut take = |c: usize| std::mem::take(t.f_vec(c));
     let (was, mut now) = ((take(X), take(Z)), (take(WAS_X), take(WAS_Z)));
     let (mut heading, mut pace) = (take(HEADING), take(PACE));
-    let old = (was.0.par_iter().with_min_len(4096)).zip(&was.1);
-    let to = (now.0.par_iter_mut().zip(&mut now.1)).zip(heading.par_iter_mut().zip(&mut pace));
-    all.par_iter().with_min_len(4096).zip(to.zip(old)).for_each(|(s, (((x, z), (h, p)), old))| match s {
-        Some(s) => (*x, *z, *h, *p) = (s.at.x, s.at.y, s.heading, s.pace),
-        None => (*x, *z) = (*old.0, *old.1),
+    const PART: usize = 4096;
+    let places = now.0.chunks_mut(PART).zip(now.1.chunks_mut(PART));
+    let mut parts: Vec<_> = places.zip(heading.chunks_mut(PART).zip(pace.chunks_mut(PART))).collect();
+    each_with(&mut parts, 1, |k, ((x, z), (h, p))| {
+        for (i, s) in all[k * PART..].iter().take(x.len()).enumerate() {
+            match s {
+                Some(s) => (x[i], z[i], h[i], p[i]) = (s.at.x, s.at.y, s.heading, s.pace),
+                None => (x[i], z[i]) = (was.0[k * PART + i], was.1[k * PART + i]),
+            }
+        }
     });
     for (c, v) in [(X, now.0), (Z, now.1), (WAS_X, was.0), (WAS_Z, was.1), (HEADING, heading), (PACE, pace)] {
         *t.f_vec(c) = v;
@@ -112,5 +117,5 @@ fn step(
 }
 /// Alle werden älter
 pub fn age(t: &mut Table, dt: f32) {
-    t.f_mut(AGE).par_chunks_mut(16384).with_min_len(2).for_each(|v| v.iter_mut().for_each(|a| *a += dt));
+    chunks(t.f_mut(AGE), 16384, 2, |_, v| v.iter_mut().for_each(|a| *a += dt));
 }

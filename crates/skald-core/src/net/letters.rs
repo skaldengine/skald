@@ -1,16 +1,20 @@
 //! Was über den sicheren Strom geht: Szene, Mitspieler, Beschreibungen neuer Dinge und Nachrichten der Skripte.
+mod heir;
+mod hurt;
+
 use super::{
     Player,
     roll::{Fact, read_facts, write_facts},
     rules::Rules,
-    stage::Name,
 };
-use crate::world::Broken;
-use glam::Vec3;
 use skald_net::{
     bits::{Bad, Got, Reader, Writer},
+    secret::Key,
     share::{Kind, Texts, Value},
 };
+
+pub use heir::{Heir, Peer};
+pub use hurt::Hurt;
 
 /// Letztes Byte einer Karte: zwei Bits Art, sechs Bits Szene
 pub const STATE: u8 = 0;
@@ -54,48 +58,18 @@ pub enum Letter {
     Hurt(Hurt),
     /// Gefällte Pflanzen
     Felled(Vec<u64>),
+    /// Vom Gast: Er könnte weitermachen, wenn der Server geht. Sein Schlüssel dafür
+    Able(Key),
+    /// `None`: niemand
+    Heir(Option<Heir>),
+    /// Nur an den Nachfolger: wer dann zu ihm kommt
+    Will(Vec<Peer>),
     /// Nachricht eines Skripts. `at`: Augenblick, den der Absender sah, oder Schritt des Servers
     Say {
         message: usize,
         at: u32,
         args: Vec<Value>,
     },
-}
-/// Etwas ist zerbrochen oder wieder ganz. `late`: schon vor einer Weile
-#[derive(Clone, Debug, PartialEq)]
-pub struct Hurt {
-    pub name: Name,
-    pub how: Broken,
-    /// Ort und Stoß
-    pub hit: Option<(Vec3, Vec3)>,
-    pub late: bool,
-}
-impl Hurt {
-    fn write(&self, w: &mut Writer) {
-        let (net, n) = match self.name {
-            Name::Net(n) => (true, n as u32),
-            Name::Scene(n) => (false, n),
-        };
-        w.bit(net);
-        w.small(n);
-        w.blob(&self.how.torn);
-        w.bit(self.how.fallen);
-        w.bit(self.late);
-        w.bit(self.hit.is_some());
-        let hit = self.hit.iter().flat_map(|h| [h.0, h.1]).flat_map(|v| v.to_array());
-        hit.for_each(|v| w.float(v));
-    }
-    fn read(r: &mut Reader) -> Got<Self> {
-        let (net, n) = (r.bit()?, r.small()?);
-        let name = if net { Name::Net(n as u16) } else { Name::Scene(n) };
-        let how = Broken { torn: r.blob(1 << 14)?, fallen: r.bit()? };
-        let late = r.bit()?;
-        let hit = if r.bit()? { Some((vector(r)?, vector(r)?)) } else { None };
-        Ok(Self { name, how, hit, late })
-    }
-}
-fn vector(r: &mut Reader) -> Got<Vec3> {
-    Ok(Vec3::new(r.float()?, r.float()?, r.float()?))
 }
 pub fn roster(all: &[Option<Player>]) -> Letter {
     let one = |(k, p): (usize, &Option<Player>)| {
@@ -168,6 +142,20 @@ impl Letter {
                 w.small(ids.len() as u32);
                 ids.iter().for_each(|i| w.long(*i));
             }
+            Letter::Able(k) => {
+                w.put(11, 4);
+                w.bytes(k);
+            }
+            Letter::Heir(h) => {
+                w.put(12, 4);
+                w.bit(h.is_some());
+                h.iter().for_each(|h| h.write(&mut w));
+            }
+            Letter::Will(all) => {
+                w.put(13, 4);
+                w.small(all.len() as u32);
+                all.iter().for_each(|p| p.write(&mut w));
+            }
         }
         w.done()
     }
@@ -210,6 +198,12 @@ impl Letter {
                 let n = count(&mut r, 1 << 16)?;
                 Letter::Felled((0..n).map(|_| r.long()).collect::<Got<_>>()?)
             }
+            11 => Letter::Able(heir::key(&mut r)?),
+            12 => Letter::Heir(if r.bit()? { Some(Heir::read(&mut r)?) } else { None }),
+            13 => {
+                let n = count(&mut r, 64)?;
+                Letter::Will((0..n).map(|_| Peer::read(&mut r)).collect::<Got<_>>()?)
+            }
             _ => return Err(Bad("letter")),
         })
     }
@@ -244,50 +238,4 @@ pub fn read_args(r: &mut Reader, kinds: &[Kind]) -> Got<Vec<Value>> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn letters_arrive_and_nonsense_does_not_hurt() {
-        let r = Rules::parse("[message.a]\nargs = [\"text 9\", \"0..9\", \"vector\", \"entity\", \"player\"]").unwrap();
-        let say = |args: Vec<Value>| Letter::Say { message: 0, at: 77, args };
-        let all = [
-            Letter::Begin { session: 5, epoch: 2, scene: "a".into() },
-            Letter::Roster(vec![(3, "Ada".into(), false, true, 80)]),
-            Letter::Kind(3, "{}".into()),
-            Letter::Gone(vec![1, 70_000]),
-            Letter::Ready { epoch: 9 },
-            Letter::Round {
-                session: 1 << 40,
-                epoch: 3,
-                scene: "b".into(),
-                seed: 7,
-                store: "{}".into(),
-                to: 90,
-                data: vec![1, 2, 3],
-            },
-            Letter::Hurt(Hurt {
-                name: Name::Net(7),
-                how: Broken { torn: vec![255, 3], fallen: false },
-                hit: Some((Vec3::X, Vec3::Y)),
-                late: true,
-            }),
-            Letter::Felled(vec![1, u64::MAX]),
-            Letter::Facts { step: 60, all: vec![Fact { ent: 900, what: 3, bits: u32::MAX }] },
-            say(vec![
-                Value::Text("hi".into()),
-                Value::Number(4.0),
-                Value::Vector(Vec3::X),
-                Value::Thing(4),
-                Value::None,
-            ]),
-        ];
-        for l in &all {
-            assert_eq!(Letter::read(&l.write(&r), &r).unwrap(), *l);
-        }
-        let mut d = skald_net::line::Dice(1);
-        for _ in 0..30_000 {
-            let b: Vec<u8> = (0..d.below(40)).map(|_| d.next() as u8).collect();
-            let _ = Letter::read(&b, &r);
-        }
-    }
-}
+mod tests;

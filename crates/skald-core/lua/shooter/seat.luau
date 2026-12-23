@@ -4,6 +4,8 @@
 local arms = require("skald/arms")
 local hands = require("skald/shooter/hands")
 local keys = require("skald/shooter/keys")
+local ride = require("skald/shooter/ride")
+local scope = require("skald/shooter/scope")
 local shooter = require("skald/shooter")
 -- Alle Geräte zusammen und die Kamera des ersten Bilds
 local every, whole = input, cam
@@ -36,7 +38,10 @@ return function()
     local function drag(s)
         local k = if input.pad then settings:get("access.aim_assist") or 0 else 0
         if type(k) ~= "number" or k <= 0 then return 1 end
-        for _, h in world:shoot({ from = s:eye(), dir = s:aim(), range = 60, by = s.e, width = 0.5 }) do
+        local hits = world:shoot({
+            from = s:eye(), dir = s:aim(), range = 60, by = s.e, skip = ride.skip(s), width = 0.5,
+        })
+        for _, h in hits do
             local t = h.zone and shooter.of(h.entity)
             if t and not t:dead() and (t.team == "" or t.team ~= s.team) then return 1 - 0.55 * k / 100 end
         end
@@ -53,22 +58,31 @@ return function()
         P.turned = { dx, dy }
         return if px ~= 0 or py ~= 0 then { -px, -py } else nil
     end
+    -- Abstand, seitlich, hoch. Um ein Fahrzeug braucht es mehr Platz, und es steht selbst nicht im Weg
+    local function room(s)
+        if s.ride then return s.ride.d.view, s.ride.d.view, s.ride.e end
+        return P.far, P.near, nil
+    end
     -- Stelle neben dem Kopf, durch die die Schulterkamera blickt. Wände schieben sie nach innen
     local function beside(s, head, yaw, side)
         local q = smooth(s.arms.aim)
-        local off, right = lerp(P.far[2], P.near[2], q) * side, dir_of(yaw - 90)
+        local far, near, own = room(s)
+        local off, right = lerp(far[2], near[2], q) * side, dir_of(yaw - 90)
         local way = if off < 0 then -1 else 1
-        local wall = world:ray(head, right * way, math.abs(off) + 0.2)
+        local wall = world:ray(head, right * way, math.abs(off) + 0.2, own)
         if wall then off = way * math.max(0, wall.dist - 0.2) end
         return head + right * off
     end
-    local function above(s) return s:eye() + UP * lerp(P.far[3], P.near[3], smooth(s.arms.aim)) end
+    local function above(s)
+        local far, near = room(s)
+        return s:eye() + UP * lerp(far[3], near[3], smooth(s.arms.aim))
+    end
     -- Wohin die Schulterkamera zielt, vom Auge aus gesehen. Hängt nur an Figur, Blick und Schulter, damit ein Server
     -- dasselbe ausrechnet
     function P.through(s, yaw, pitch, side)
         local dir = shooter.ahead(yaw, pitch)
         local from = beside(s, above(s), yaw, side) + dir * 0.2
-        local h = world:shoot({ from = from, dir = dir, range = 150, by = s.e })[1]
+        local h = world:shoot({ from = from, dir = dir, range = 150, by = s.e, skip = ride.skip(s) })[1]
         local d = (if h then h.pos else from + dir * 150) - s:eye()
         if vector.magnitude(d) < 1.2 then return yaw, pitch end
         d = vector.normalize(d)
@@ -93,16 +107,21 @@ return function()
     end
 
     -- Ansichten ----------------------------------------------------------------
+    -- Hände und Waffe vor dem Auge. Wer fährt, hat sie am Lenkrad
+    local function arm(s)
+        if s.hands then
+            s.hands:remove()
+            s.hands = nil
+        end
+        P.drove = ride.drives(s)
+        if s.first and not shooter.quiet and not P.drove then s.hands = hands.new(s) end
+    end
     function P.show(view)
         P.view = view
         local s = me
         s.first = view == "first" and not s:dead()
         P.cloak(s.first)
-        if s.hands then
-            s.hands:remove()
-            s.hands = nil
-        end
-        if s.first and not shooter.quiet then s.hands = hands.new(s) end
+        arm(s)
         P.high = nil
         cam:cut()
     end
@@ -155,7 +174,7 @@ return function()
         local a = s.arms
         local pos = s:eye()
         -- Schritte und Aufkommen heben und senken den Blick ein wenig
-        local pace = if s.e.grounded then s:tempo() else 0
+        local pace = if s.e.grounded and not s.ride then s:tempo() else 0
         moved += pace * dt
         local k = clamp(pace / 5, 0, 1) * lerp(1, 0.25, a.aim)
         P.dipping += (-P.dip * 190 - P.dipping * 19) * dt
@@ -182,10 +201,11 @@ return function()
         head = v3(head.x, P.high, head.z)
         -- Erst zur Seite, dann zurück, jeweils bis zur nächsten Wand
         local from = beside(s, head, yaw, P.shift)
-        local want = lerp(P.far[1], P.near[1], q)
+        local far, near, own = room(s)
+        local want = lerp(far[1], near[1], q)
         local free = want
         for _, o in { v3(), right * 0.18, right * -0.18, UP * 0.15 } do
-            local h = world:ray(from + o, -dir, want + 0.25)
+            local h = world:ray(from + o, -dir, want + 0.25, own)
             if h then free = math.min(free, math.max(h.dist - 0.25, 0.3)) end
         end
         P.dist = math.min(free, damp(P.dist or want, free, 5, dt))
@@ -193,6 +213,11 @@ return function()
         cam.pos, cam.target, cam.roll = pos, pos + dir, damp(cam.roll, 0, 8, dt)
         cam.fov = lens(P.fov * 0.86, lerp(1, P.zoom(s), 0.6))
         cam.focus, cam.see_through = P.dist, 0
+    end
+    local function look(s, dt)
+        if P.view == "first" then first(s, dt) else third(s, dt) end
+        if s.hands then s.hands:update(dt, P.turned or { 0, 0 }) end
+        P.turned = nil
     end
     -- Wer gefallen ist, sieht seine Figur von außen
     local function fallen(s, dt)
@@ -228,9 +253,25 @@ return function()
             end
         end
         if pressed("view") then P.show(if P.view == "first" then "third" else "first") end
-        if P.view == "first" then first(s, dt) else third(s, dt) end
-        if s.hands then s.hands:update(dt, P.turned or { 0, 0 }) end
-        P.turned = nil
+        -- Der Blick dreht sich mit dem Fahrzeug
+        local course = s.ride and s.ride.e.yaw
+        if course and P.course then P.yaw = (P.yaw + clamp(wrap(course - P.course), -20, 20)) % 360 end
+        P.course = course
+        if ride.drives(s) ~= P.drove then arm(s) end
+        -- Von innen sind die Scheiben im Weg
+        local r = if P.view == "first" then s.ride else nil
+        if r ~= P.within or P.pane ~= P.sat then
+            if P.within and P.within.e.alive then P.within.car:sit(P.sat, false) end
+            if r then r.car:sit(P.pane, true) end
+            P.within, P.sat = r, P.pane
+        end
+        if s.ride then P.wait = dt else look(s, dt) end
+    end
+    -- Nach dem Schritt, wenn das Fahrzeug steht, wo das Bild es zeigt
+    function P.late()
+        local s, dt = me, P.wait
+        P.wait = nil
+        if dt and s and s.ride and s.e.alive and not P.held then look(s, dt) end
     end
     on("rise", function(n)
         if n.s == me then P.risen = n.s.s.yaw end
@@ -239,37 +280,10 @@ return function()
         if n.s == me then P.dipping -= clamp((n.secs or 0.3) * 2.2, 0.4, 1.8) end
     end)
     on("hurt", function(n)
-        -- Das Wackeln trifft jedes Bild, also auf einem geteilten Bildschirm nur leicht
-        if n.s == me and n.amount > 0 then
-            whole:shake(clamp(n.amount / 90, 0.08, 0.4) * (if whole.views > 1 then 0.35 else 1))
-        end
+        if n.s == me and n.amount > 0 then whole:view(P.pane):shake(clamp(n.amount / 90, 0.08, 0.4)) end
     end)
 
-    -- Bild durch ein Zielfernrohr, `wide` mal `high` groß
-    function P.draw(wide, high)
-        local s = me
-        if not s or not s.first then return end
-        local w = arms.now(s.arms)
-        if not w or not w.aim.scope or s.arms.aim < 0.85 then return end
-        local k = (s.arms.aim - 0.85) / 0.15
-        wide, high = wide or ui.width, high or 1080
-        local cx, cy = wide / 2, high / 2
-        local r = math.min(cx, cy) * 0.87
-        local black = { 0.004, 0.004, 0.005, k }
-        ui:rect(0, 0, cx - r, high, black)
-        ui:rect(cx + r, 0, cx - r, high, black)
-        ui:rect(cx - r, 0, r * 2, cy - r, black)
-        ui:rect(cx - r, cy + r, r * 2, cy - r, black)
-        -- Dicker Ring deckt die Ecken ab, ein weicher den Rand
-        ui:ring(cx, cy, r + 380, 382, 1, black)
-        ui:ring(cx, cy, r + 2, 16, 1, { 0, 0, 0, 0.55 * k })
-        local ink = { 0.01, 0.01, 0.01, 0.9 * k }
-        ui:line(cx - r, cy, cx - 60, cy, 5, ink)
-        ui:line(cx + 60, cy, cx + r, cy, 5, ink)
-        ui:line(cx, cy + 60, cx, cy + r, 5, ink)
-        ui:line(cx - 60, cy, cx + 60, cy, 1.6, ink)
-        ui:line(cx, cy - 60, cx, cy + 60, 1.6, ink)
-    end
+    function P.draw(wide, high) scope(me, wide, high) end
 
     return P
 end

@@ -69,6 +69,8 @@ pub struct LookDesc {
     pub idle_time: f32,
     pub load: String,
     pub tints: Vec<[f32; 3]>,
+    /// Kleider zum Wechseln: Material des Modells → anderes Material. Jeder trägt eins davon, immer dasselbe
+    pub paints: Vec<BTreeMap<String, String>>,
     pub size: Option<[f32; 2]>,
     /// Weiter weg nicht gezeichnet, 0 = immer
     pub far: f32,

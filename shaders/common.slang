@@ -64,7 +64,8 @@ struct Instance {
     uint scars; // Schrammen je Seite: material_scars
     uint dirt; // Dreck (Wurzel der Farbe, Menge): material_dirt
     float lift; // Figuren: So weit (m) steht ihr Raytracing-Netz höchstens vom gezeichneten ab
-    uint pad[2];
+    uint own; // Werte eigener Shader je Material: Zeile in Frame.own, 0 = die des Materials. Siehe own_api.slang
+    float reach; // so weit verschiebt ein eigener Shader seine Ecken
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
@@ -74,6 +75,8 @@ static const uint I_HOLES = 16; // alles daran kann Löcher bekommen
 static const uint I_LAND = 1u << 24; // Kachel einer Landschaft, siehe land_types.slang
 static const uint I_LAMP = 32; // ist selbst eine Lampe: Sein Leuchten zählt schon als direktes Licht
 static const uint I_UNSEEN = 1u << 25; // nur für Strahlen da
+static const uint I_OWN = 1u << 27; // hat Material mit einem Shader des Spiels, das macht resolve_own
+static const uint I_MOVED = 1u << 28; // der verschiebt Ecken
 
 /// Feuer als Volumen: Farbe wird mit der Flammenfarbe gemischt, heat = 0 ist aus
 struct Fire {
@@ -224,6 +227,7 @@ struct Frame {
     Rubber rubber; // Reifenspuren der Strecke
     uint tests; // zum Messen einzeln abgeschaltet, siehe T_LEAVES
     float lod; // erlaubter Geometriefehler in Bildpunkten, steckt schon in lod_px
+    float4* own; // Werte der Shader des Spiels, siehe own_of() in own_api.slang. 0 = keine
     // Wechsel der Detailstufen, siehe levels.slang
     float3 level_a; // Ort am Anfang des Übergangs
     float level_mix; // so viel davon ist um, 1 = nichts wechselt

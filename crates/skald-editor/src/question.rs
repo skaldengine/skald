@@ -73,7 +73,7 @@ impl Editor {
                     }
                 }),
                 ("Don't save", |cx| {
-                    cx.ed.docs.forget_lost();
+                    cx.ed.docs.forget_unsaved();
                     cx.ed.ask(Ask::Quit);
                 }),
                 ("Cancel", |_| {}),

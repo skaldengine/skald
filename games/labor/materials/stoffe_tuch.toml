@@ -15,7 +15,6 @@ two_sided = true
 [stoffe_strick]                         # threads from the texture, light from here
 a = { set = "stoffe_strick", size = 0.24, detail = 0 }
 fabric = { fuzz = 0.7, soft = 0.8, drape = 0.1 }
-folds = 0.3
 two_sided = true
 [stoffe_wolle_alt]                      # the same red with `cloth` alone, to compare
 a = { set = "stoffe_strick", size = 0.24, detail = 0, tint = [0.29, 0.15, 0.20], bump = 0.2 }

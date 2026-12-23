@@ -74,17 +74,31 @@ impl Shelf {
         } else {
             u16::try_from(self.things.len()).ok().filter(|i| *i < u16::MAX)?
         };
-        let first = (self.now, self.plans[plan].blank());
-        let t =
-            Thing { plan, birth, born: self.now, pos: Vec3::ZERO, who: u64::MAX, owner: None, past: [first].into() };
-        if old {
-            self.things[id as usize] = Some(t)
-        } else {
-            self.things.push(Some(t))
+        if !old {
+            self.things.push(None);
         }
-        let g = &mut self.grids[plan];
-        g.add(id, g.cell(Vec3::ZERO));
+        self.lay(id, plan, birth);
         Some(id)
+    }
+    fn lay(&mut self, id: u16, plan: usize, birth: Birth) {
+        let past = [(self.now, self.plans[plan].blank())].into();
+        let (pos, who, owner) = (Vec3::ZERO, u64::MAX, None);
+        self.things[id as usize] = Some(Thing { plan, birth, born: self.now, pos, who, owner, past });
+        let g = &mut self.grids[plan];
+        g.add(id, g.cell(pos));
+    }
+    /// Für ein leeres Regal: Dinge mit den Nummern, die sie bei einem anderen Server hatten
+    pub fn revive(&mut self, all: impl IntoIterator<Item = (u16, usize, Birth)>) {
+        for (id, plan, birth) in all {
+            if self.things.len() <= id as usize {
+                self.things.resize_with(id as usize + 1, || None);
+            }
+            if self.things[id as usize].is_none() && plan < self.plans.len() {
+                self.lay(id, plan, birth);
+            }
+        }
+        let gaps = self.things.iter().enumerate().filter(|t| t.1.is_none());
+        self.free = gaps.map(|(k, _)| (k as u16, self.now)).collect();
     }
     pub fn remove(&mut self, id: u16) {
         if let Some(t) = self.things.get_mut(id as usize).and_then(Option::take) {

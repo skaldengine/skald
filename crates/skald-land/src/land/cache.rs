@@ -128,6 +128,21 @@ pub(super) fn save(to: &dyn Keep, hash: u64, w: &Whole) {
         to.put(&file(hash), &b);
     }
 }
+/// Die Punkte einer Straße, die sich ihren Weg gesucht hat, siehe `trail.rs`
+pub(super) fn pack_points(runs: &[Vec<Vec2>]) -> Vec<u8> {
+    let mut o = Out(vec![]);
+    o.num(runs.len());
+    for r in runs {
+        let flat: Vec<f32> = r.iter().flat_map(|p| p.to_array()).collect();
+        o.floats(&flat);
+    }
+    o.0
+}
+pub(super) fn points(b: &[u8]) -> Option<Vec<Vec<Vec2>>> {
+    let mut i = In(b);
+    let n = i.num()?;
+    (0..n).map(|_| Some(i.floats()?.chunks_exact(2).map(Vec2::from_slice).collect())).collect()
+}
 pub(super) fn load(from: &dyn Keep, hash: u64) -> Option<Whole> {
     let raw = zstd::stream::decode_all(&from.get(&file(hash))?[..]).ok()?;
     let mut i = In(&raw);

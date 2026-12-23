@@ -18,6 +18,9 @@ pub struct FollowDesc {
     pub lag: [f32; 2],
     /// Senkrecht erst nachziehen, wenn das Ding landet, es sei denn, es verlässt den Bereich doppelt so weit
     pub on_landing: bool,
+    /// Folgt sie mehreren: Meter Rand um sie, und höchstens so viel weiter weg als sonst
+    pub margin: f32,
+    pub farthest: f32,
 }
 impl Default for FollowDesc {
     fn default() -> Self {
@@ -28,6 +31,8 @@ impl Default for FollowDesc {
             ahead: 1.5,
             lag: [0.10, 0.16],
             on_landing: false,
+            margin: 2.0,
+            farthest: 2.0,
         }
     }
 }
@@ -35,6 +40,8 @@ impl FollowDesc {
     pub fn check(&self) -> Result<()> {
         ensure!(self.dead.iter().all(|d| *d >= 0.0), "canvas.follow.dead cannot be negative");
         ensure!(self.lag.iter().all(|d| *d >= 0.0), "canvas.follow.lag cannot be negative");
+        ensure!(self.margin >= 0.0, "canvas.follow.margin cannot be negative");
+        ensure!(self.farthest >= 1.0, "canvas.follow.farthest is at least 1, which keeps the zoom");
         Ok(())
     }
 }
@@ -52,6 +59,11 @@ impl Follow {
     /// Beim nächsten Mal ohne Fahrt dort sein
     pub fn jump(&mut self) {
         self.begun = false;
+    }
+    /// Weiter weg oder wieder heran, bis `want`. Gleich nach einem Schnitt ohne Fahrt
+    pub fn widen(&self, now: f32, want: f32, dt: f32) -> f32 {
+        // Am Ziel rastet es ein, sonst wären die Punkte im Pixelstil nie wieder alle gleich groß
+        if !self.begun || (want - now).abs() < 0.002 { want } else { now + (want - now) * ease(0.25, dt) }
     }
     /// Alles ist um dieses Stück verschoben
     pub fn shift(&mut self, by: Vec2) {
@@ -108,6 +120,19 @@ mod tests {
             at = f.step(&d, at, Vec2::new(3.0, 0.0), Vec2::ZERO, true, 0.016);
         }
         assert!((at.x - 2.0).abs() < 1e-2, "{at}");
+    }
+    #[test]
+    fn moves_back_for_several_and_returns_to_the_exact_zoom() {
+        let d = FollowDesc::default();
+        let mut f = Follow::default();
+        assert_eq!(f.widen(1.0, 1.8, 0.016), 1.8);
+        f.step(&d, Vec2::ZERO, Vec2::ZERO, Vec2::ZERO, true, 0.016);
+        let mut w = f.widen(1.8, 1.0, 0.016);
+        assert!(w > 1.7 && w < 1.8, "{w}");
+        for _ in 0..300 {
+            w = f.widen(w, 1.0, 0.016);
+        }
+        assert_eq!(w, 1.0);
     }
     #[test]
     fn the_picture_stays_inside_the_bounds() {

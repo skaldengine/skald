@@ -158,9 +158,15 @@ impl SimDesc {
             ensure!(r.hours > 0.0, "[recipe.{n}]: hours has to be larger than 0");
         }
         for (n, b) in &self.building {
-            self.goods_exist(b.sells.iter().chain(b.cost.goods()).chain(b.stores.keys()), &format!("[building.{n}]"))?;
+            let goods = b.sells.iter().chain(&b.keeps).chain(b.cost.goods()).chain(b.stores.keys());
+            self.goods_exist(goods, &format!("[building.{n}]"))?;
             if let Some(r) = b.recipes.iter().find(|r| !self.recipe.contains_key(*r)) {
                 bail!("[building.{n}]: there is no [recipe.{r}]");
+            }
+            let own = |g: &String| self.recipe[g].from.keys().chain(self.recipe[g].makes.keys());
+            let used: Vec<&String> = b.recipes.iter().flat_map(own).chain(&b.sells).collect();
+            if let Some(g) = b.keeps.iter().find(|g| used.contains(g)) {
+                bail!("[building.{n}]: it makes, uses or sells '{g}' and has a store for it, take it out of keeps");
             }
             for s in b.uses.keys().chain(b.gives.keys()) {
                 ensure!(self.supply.contains_key(s), "[building.{n}]: there is no [supply.{s}]");
@@ -223,6 +229,10 @@ impl SimDesc {
         v.sort();
         v.dedup();
         v
+    }
+    /// Alle Materialien, die ein Aussehen statt der eigenen tragen kann
+    pub fn paints(&self) -> impl Iterator<Item = &String> {
+        self.look.values().flat_map(|l| &l.paints).flat_map(|p| p.values())
     }
     /// Alle Modelle, die gebraucht werden. `#` steht für die Nummern gebackener Posen
     pub fn models(&self) -> Vec<String> {

@@ -227,6 +227,7 @@ impl World {
             garage: None,
             models,
             decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),
+            shades: super::Shades::load(a, &mats)?,
             clear_materials: mats
                 .iter()
                 .filter(|m| m.1.glass.as_ref().is_some_and(super::shoot::clear))

@@ -1,8 +1,8 @@
 //! Beste Wege: zu jedem Stück Straße ein Baum, der an jeder Kreuzung sagt, wohin es weitergeht. Ein Weg kostet
 //! danach nur noch einen Blick je Kreuzung, für einen Menschen wie für Hunderttausend.
 use super::{Roads, Spot};
-use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
+use skald_work::{each_with, gather};
 use std::{cmp::Reverse, collections::BinaryHeap};
 
 const NONE: u8 = u8::MAX;
@@ -49,7 +49,7 @@ impl Routes {
     fn plant(&mut self, r: &Roads) {
         let k = &self.round;
         let extra = |s: usize| if s < k.turn { &k.now } else { &k.old };
-        self.trees = (0..r.segs.len()).into_par_iter().map(|s| Tree::new(r, extra(s), s)).collect();
+        self.trees = gather(r.segs.len(), 4, |some, out| out.extend(some.map(|s| Tree::new(r, extra(s), s))));
     }
     /// Reihum `n` Bäume auffrischen, damit Staus umfahren werden
     pub fn refresh(&mut self, r: &Roads, n: usize) {
@@ -62,8 +62,8 @@ impl Routes {
         }
         let some = k.turn..(k.turn + n).min(self.trees.len());
         k.turn = some.end;
-        let now = &k.now;
-        self.trees[some.clone()].par_iter_mut().zip(some).for_each(|(t, s)| *t = Tree::new(r, now, s));
+        let (now, first) = (&k.now, some.start);
+        each_with(&mut self.trees[some], 1, |k, t| *t = Tree::new(r, now, first + k));
     }
     /// Nächste Kante von einer Kreuzung zu einem Stück
     #[inline]

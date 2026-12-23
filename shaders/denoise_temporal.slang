@@ -62,7 +62,7 @@ void temporal(uint3 id: SV_DispatchThreadID) {
     float hl = 0;
     float2 hm = 0;
     float ws = 0;
-    float dist = length(p - f->cam), mv = length((pu - uv) * f->res);
+    float dist = length(p - f->cam);
     float3 was = was_at(f, p, pu);
     if (f->reset == 0)
         for (int k = 0; k < 4; k++) {

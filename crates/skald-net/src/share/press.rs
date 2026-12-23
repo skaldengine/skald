@@ -190,6 +190,10 @@ impl Queue {
         self.done = p;
         self.list.pop_front()
     }
+    /// Der Mitspieler zählt von vorn, etwa nach einem Neustart. Wohin er blickte, bleibt
+    pub fn restart(&mut self) {
+        *self = Self { done: Press { n: 0, ..self.done }, idle: self.idle, ..Default::default() };
+    }
     pub fn waiting(&self) -> usize {
         self.list.len()
     }

@@ -1,7 +1,7 @@
 //! Einzelne Werte ändern. Im Text ändert sich nur der Wert selbst.
 use super::{Project, query::kind};
 use crate::{
-    Item, Kind, ThingId, Value, schema,
+    Item, Kind, RowId, ThingId, Value, schema,
     text::{Block, Path},
 };
 use anyhow::{Context, Result, ensure};
@@ -74,6 +74,14 @@ impl Project {
     /// Text eines Dings mitsamt seinen Kommentaren
     pub fn source(&self, id: ThingId) -> Option<String> {
         self.block(id).map(|b| b.to_text())
+    }
+    /// Dasselbe für ein `[[place]]`, aber nur mit diesen Zeilen
+    pub fn source_rows(&self, id: ThingId, rows: &[RowId]) -> Option<String> {
+        let mut b = Block::clone(self.block(id)?);
+        let mut all = b.rows()?.clone();
+        all.edit(|_| None, |l| !rows.contains(&l.id));
+        b.set_rows(all);
+        Some(b.to_text())
     }
     /// Text eines Dings ersetzen, für ein Textfeld im Editor. Er muss genau eine Tabelle desselben Namens enthalten.
     pub fn set_source(&mut self, id: ThingId, text: &str) -> Result<()> {

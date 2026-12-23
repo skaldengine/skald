@@ -114,11 +114,19 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
     if (mt.c.tile > 0 && (mt.flags & M_TERRAIN) != 0)
         h.albedo = lerp(h.albedo, blurred(mt.c, uv),
             smoothstep(.86, .60, h.n.y) * .8);
+#ifdef OWN
+    float3 glow = 0;
+    if ((i->flags & I_OWN) != 0)
+        own_trace(f, i, m, ix, bc, h.pos, d, h.t * cone, h.n, h.albedo, h.rough, h.metal, glow);
+#endif
     h.albedo *= vc.r * lerp(float3(1), i->tint.rgb, i->tint.a);
     if ((mt.flags & (M_NO_SNOW | M_TERRAIN)) == 0)
         h.albedo = lerp(h.albedo, float3(.85, .90, .95), smoothstep(1.02 - i->snow * .85, 1.22 - i->snow * .85, h.n.y));
     h.emissive = mt.emissive * i->glow * (mt.glow_mask < 0 ? sq(vc.b) : 1);
     if ((mt.flags & M_EMBER) != 0) h.emissive += float3(5, .9, .07) * vc.b * i->glow * .5;
+#ifdef OWN
+    h.emissive += glow;
+#endif
     if (CLEAR && (f->decals_n != 0 || (i->flags >> 16 & 31) != 0)) {
         Flat s = { h.albedo, h.emissive, h.rough, h.metal, 0 };
         float3 ln = normalize(a.normal * w.x + b.normal * w.y + c.normal * w.z);

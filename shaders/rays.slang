@@ -2,6 +2,9 @@
 #pragma once
 #include "cluster.slang"
 #include "common.slang"
+#ifdef OWN
+#include "own_rays.slang"
+#endif
 
 /// So weit hebt ein Strahl von der gezeichneten Fläche ab. Je Meter Abstand weicht sie bis zu 1 / lod_px vom Modell ab,
 /// sein Strahlennetz noch einmal ein wenig, siehe allowed() in res/stream/rays.rs. Sonst läge sie im eigenen Schatten
@@ -14,6 +17,9 @@ bool solid_at(Frame* f, uint id, uint prim, float2 bc) {
     uint4 t = ray_tri(i, m, prim);
     Material* mt = f->materials + i->materials[t.w];
     if ((mt->flags & M_GLASS) != 0) return false; // siehe through() in glass_light.slang
+#ifdef OWN
+    if ((mt->flags & M_PIERCED) != 0 && own_open(f, i, m, t, bc)) return false;
+#endif
     if ((mt->flags & M_CUT) == 0) return true;
     float2 uv = ray_uv(i, m, t.x) * (1 - bc.x - bc.y) + ray_uv(i, m, t.y) * bc.x + ray_uv(i, m, t.z) * bc.y;
     let level = tex_level(mt->a.base, 512);

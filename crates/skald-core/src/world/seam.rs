@@ -52,10 +52,12 @@ impl World {
             (c.pos, c.target) = (c.pos + s.shift, c.target + s.shift);
         }
         self.panes.unseen.clear();
+        self.match_eyes();
         (self.shake, self.last_down, self.seat_last) = (old.shake, old.last_down, old.seat_last);
         self.input = std::mem::take(&mut old.input);
         self.lead = old.clock();
         self.moods.inherit(&old.moods);
+        self.shades.all = old.shades.all.clone();
         if self.scene.weather.is_some() && old.scene.weather.is_some() {
             self.weather.take_over(&old.weather, s.shift);
         }
@@ -143,7 +145,7 @@ impl Entity {
         (self.light, self.fire, self.paint) = (a.light.clone(), a.fire, a.paint.clone());
         // Wischer meldet das neue Skript selbst wieder an
         self.decals = Arc::new(a.decals.iter().filter(|d| d.wipe.is_none()).cloned().collect());
-        self.channels = a.channels;
+        (self.channels, self.shade) = (a.channels, a.shade.clone());
     }
     fn place(&mut self, a: &Entity, shift: Vec3) {
         (self.pos, self.rot, self.scale) = (a.pos + shift, a.rot, a.scale);

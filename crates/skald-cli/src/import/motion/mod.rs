@@ -1,4 +1,4 @@
-//! Aufgenommene Bewegungen einlesen (BVH, glTF) und auf das gemeinsame Skelett übertragen: `motions/<name>.skmo`.
+//! Aufgenommene Bewegungen einlesen (BVH, glTF, FBX) und auf das gemeinsame Skelett übertragen: `motions/<name>.skmo`.
 mod bones;
 mod bvh;
 mod creature;
@@ -65,7 +65,7 @@ fn is(p: &Path, end: &str) -> bool {
     p.extension().is_some_and(|e| e.eq_ignore_ascii_case(end))
 }
 fn readable(p: &Path) -> bool {
-    ["bvh", "glb", "gltf", "vrm", "vrma"].iter().any(|e| is(p, e))
+    skald_read::MODELS.iter().chain(&skald_read::MOTIONS).any(|e| is(p, e))
 }
 fn read(p: &Path, clip: Option<&str>) -> Result<Source> {
     let name = || p.display().to_string();
@@ -73,8 +73,8 @@ fn read(p: &Path, clip: Option<&str>) -> Result<Source> {
         let b = std::fs::read(p).with_context(name)?;
         return bvh::parse(&String::from_utf8_lossy(&b)).with_context(name);
     }
-    ensure!(readable(p), "{}: motions come from .bvh, .glb, .gltf or .vrma", p.display());
-    let d = Doc::open(p)?;
+    ensure!(readable(p), "{}: motions come from {}, .bvh or .vrma", p.display(), skald_read::endings());
+    let d = skald_read::open(p)?;
     let all = gltf::names(&d);
     ensure!(!all.is_empty(), "{} contains no animations", p.display());
     let i = match clip {
@@ -85,17 +85,19 @@ fn read(p: &Path, clip: Option<&str>) -> Result<Source> {
 }
 /// Ist die Datei eine Bewegung und kein Modell?
 pub fn is_motion(o: &Opts) -> bool {
-    o.motions || o.file.is_dir() || is(&o.file, "bvh") || is(&o.file, "vrma") || is(&o.file, "toml")
+    o.motions || is(&o.file, "bvh") || is(&o.file, "vrma") || is(&o.file, "toml")
 }
 pub fn run(root: &Workspace, dir: &Path, name: &str, o: &Opts) -> Result<()> {
     if is(&o.file, "toml") {
         return recipe::run(root, dir, &o.file);
     }
-    if o.file.is_dir() {
-        return folder(dir, name, o);
-    }
     let doc = if is(&o.file, "bvh") { None } else { Some(super::open(o)?) };
+    doc.iter().for_each(tell);
     bring(dir, name, o, doc.as_ref())
+}
+/// Fehlende Bilder kümmern hier niemanden, ausgelassene Animationen schon
+pub fn tell(doc: &Doc) {
+    doc.notes.iter().filter(|n| n.starts_with("Animation")).for_each(|n| println!("  Note: {n}"));
 }
 /// Alle Animationen einer Datei in eine Bibliothek. `doc`: die Datei, außer bei BVH
 pub fn bring(dir: &Path, name: &str, o: &Opts, doc: Option<&Doc>) -> Result<()> {
@@ -152,27 +154,6 @@ pub fn bring(dir: &Path, name: &str, o: &Opts, doc: Option<&Doc>) -> Result<()> 
     }
     save(dir, &library, &lib)?;
     graph::write(dir, &library, &lib, &before)
-}
-/// Alle Bewegungen eines Ordners in eine Bibliothek, wie man sie einzeln aus dem Netz lädt
-fn folder(dir: &Path, name: &str, o: &Opts) -> Result<()> {
-    let all = std::fs::read_dir(&o.file).with_context(|| o.file.display().to_string())?;
-    let mut files: Vec<_> = all.filter_map(|f| Some(f.ok()?.path())).filter(|p| p.is_file() && readable(p)).collect();
-    files.sort();
-    ensure!(!files.is_empty(), "{} contains no file with motions", o.file.display());
-    let library = Some(o.library.clone().unwrap_or(name.into()));
-    let mut good = 0;
-    for file in files {
-        println!("{}", file.display());
-        let own = super::slug(&file.file_stem().unwrap_or_default().to_string_lossy());
-        let one = Opts { file, library: library.clone(), ..o.clone() };
-        let doc = if is(&one.file, "bvh") { Ok(None) } else { super::open(&one).map(Some) };
-        match doc.and_then(|d| bring(dir, &own, &one, d.as_ref())) {
-            Ok(()) => good += 1,
-            Err(e) => println!("  Note: left out: {e:#}"),
-        }
-    }
-    ensure!(good > 0, "no motion could be read");
-    Ok(())
 }
 fn report(t: &Take, speed: f32) {
     let w = t.travel(0.0, t.len());

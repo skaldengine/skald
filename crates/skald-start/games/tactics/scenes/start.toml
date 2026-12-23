@@ -1,0 +1,88 @@
+# The place of the battles. The board itself is built from battles.toml by scripts/field.luau.
+# All keys: skald docs scene-format
+[env]
+sun_angle = 140             # compass direction in degrees
+sun_height = 34
+sun_color = [1.0, 0.86, 0.70]
+sun_strength = 7.0
+sun_size = 1.4
+moon = false
+sky = 0.8
+clouds = 0.55
+aurora = 0.0
+zenith = [0.070, 0.150, 0.330]
+horizon = [0.46, 0.50, 0.56]
+fog = 0.012
+fog_height = 8
+dust = 0.3
+exposure = 1.0
+contrast = 1.12
+vignette = 0.3
+wind = 0.6
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [0, 10.6, 8.2]
+target = [0, 0, 0.5]
+fov = 40
+
+[[entity]]
+name = "plain"
+model = "plain"
+pos = [0, -0.16, 0]
+
+# ---------------- Ruins around the clearing
+[[place]]
+model = "column"
+rows = """
+-8.6 -0.2 -4.4
+ 8.8 -0.2 -4.8  60
+ 8.9 -0.2  3.6 200
+"""
+[[place]]
+model = "column_broken"
+rows = """
+-8.9 -0.2  0.6  30
+-8.4 -0.2  4.6 140
+ 9.0 -0.2 -0.6  80
+ 4.4 -0.2 -7.9  10
+-4.8 -0.2 -7.6 100
+"""
+[[entity]]
+model = "lintel"
+pos = [-6.6, 0.02, 6.2]
+rot = [28, 0, 4]
+[[scatter]]
+models = ["tree0", "tree1"]
+count = 90
+seed = 4
+radius = [13, 60]
+scale = [0.8, 1.4]
+sink = 0.1
+align = 0
+tilt = 3
+spacing = 3.0
+clump = 0.6
+wind = true
+[[scatter]]
+models = ["meadow0", "meadow1"]
+count = 700
+seed = 6
+radius = [7.4, 26]
+scale = [0.6, 1.1]
+spacing = 0.7
+clump = 0.5
+sink = 0.16
+wind = true
+rt = false
+[[scatter]]
+models = ["rock0", "rock1"]
+count = 46
+seed = 8
+radius = [7.6, 30]
+scale = [0.25, 0.9]
+sink = 0.3
+tilt = 20
+spacing = 1.4
+clump = 0.5

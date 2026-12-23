@@ -86,6 +86,8 @@ pub struct Quality {
     pub particles: f32,
     /// Anteil der Pflanzen und kleinen Dinge aus `[[scatter]]` ohne festen Körper
     pub plants: f32,
+    /// Ferne Leute und Schwärme rechnet die Karte. Aus: Jeder ist ein Ding für sich, wie in der Nähe
+    pub crowd: bool,
     /// Schärfe der Texturen: 1 = ein Texturpunkt je Bildpunkt
     pub textures: f32,
     /// Höchster Anteil des Grafikspeichers
@@ -119,6 +121,7 @@ impl Default for Quality {
             weather: 1.0,
             particles: 1.0,
             plants: 1.0,
+            crowd: false,
             textures: 1.0,
             memory: 0.84,
             effects: Level::High,

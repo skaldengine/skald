@@ -4,8 +4,14 @@
 
 /// Figuren können sich strecken und drehen: großzügigere Hülle. Halme und Spuren im Schnee bewegen sich ein wenig
 float slack(Instance* i, Mesh* m) {
-    if (i->skinned != nullptr) return m->sphere.w * i->scale * 1.2;
-    return (i->flags & (I_TERRAIN | I_WIND)) != 0 ? .25 : 0;
+#ifdef OWN_ROOM
+    // Ein Shader des Spiels darf Ecken verschieben, siehe own_cull.slang
+    float more = i->reach;
+#else
+    const float more = 0;
+#endif
+    if (i->skinned != nullptr) return m->sphere.w * i->scale * 1.2 + more;
+    return ((i->flags & (I_TERRAIN | I_WIND)) != 0 ? .25 : 0) + more;
 }
 /// Projizierter Fehler in Pixeln, konservativ aus dem nächsten Punkt der Hüllkugel. Eine Gruppe und ihr Ersatz rechnen
 /// mit denselben Zahlen und müssen auf dasselbe Ergebnis kommen, sonst reißt die Fläche auf
