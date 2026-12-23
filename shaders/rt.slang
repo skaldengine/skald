@@ -14,6 +14,7 @@ void lighting(uint3 id: SV_DispatchThreadID) {
         return;
     }
     uint r = seed_of(id.xy, f->number, 0);
+    if (write_flesh(f, s, id.xy, r)) return;
     float sun = sun_ray(f, s, id.xy);
     float3 diff = 0, spec = 0;
     float hd = 0;

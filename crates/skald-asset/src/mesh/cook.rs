@@ -14,6 +14,8 @@ use meshopt::VertexDataAdapter;
 
 /// Eigenschaften je Ecke, die beim Vereinfachen zählen: Normale, zwei Masken, Knochen
 const ATTRS: usize = 7;
+/// Dazu kommen so viele Zahlen, die für die Bewegung durch Formziele stehen
+const MORPHS: usize = 6;
 
 struct Bounds {
     min: Vec3,
@@ -43,11 +45,12 @@ impl RawMesh {
             bail!("the mesh contains no triangles");
         }
         let bounds = Bounds::of(&self.vertices);
-        let (attrs, weight) = (self.attributes(), self.weights());
+        let (attrs, weight) = self.surface();
         let mut out =
             Mesh { vertices: self.vertices.clone(), skin: std::mem::take(&mut self.skin), ..Default::default() };
+        let morph = out.take_morphs(&mut self);
 
-        let loose = self.solids(cut, &attrs, weight, &mut out)?;
+        let loose = self.solids(cut, &attrs, &weight, &mut out)?;
         // Kleine Felsen und Dinge behalten im Strahlennetz ihre Form, sonst liegt der Schatten auf der eigenen
         // Oberfläche
         let floor = if loose.is_empty() { 14_000 } else { 2_000 };
@@ -68,7 +71,8 @@ impl RawMesh {
         prune(&mut out, 1.5e-4);
 
         let total = self.tri_material.iter().filter(|m| !hair.contains(m)).count();
-        let (rt_error, rt_far) = add_ray_meshes(&mut out, bounds.radius, total, floor, &hair);
+        let cards: Vec<bool> = self.materials.iter().map(|m| cut.contains(m)).collect();
+        let (rt_error, rt_far) = add_ray_meshes(&mut out, bounds.radius, total, floor, &hair, &cards);
         let need = if out.skin.is_empty() { vec![] } else { sort_by_need(&mut out, rt_far as usize, !hair.is_empty()) };
         out.info = MeshInfo {
             version: MESH_VERSION,
@@ -82,6 +86,7 @@ impl RawMesh {
             rt_error,
             rt_far,
             need,
+            morph,
             lens: [0; 7],
             cards: out.info.cards,
             ground: false,
@@ -95,7 +100,7 @@ impl RawMesh {
         &self,
         cut: &[String],
         attrs: &[f32],
-        weight: [f32; ATTRS],
+        weight: &[f32],
         out: &mut Mesh,
     ) -> Result<Vec<(Vec<Vec<u32>>, u32)>> {
         let vd = VertexDataAdapter::new(bytemuck::cast_slice(&self.vertices), size_of::<Vertex>(), 0)?;
@@ -116,7 +121,7 @@ impl RawMesh {
             // Eine Normale zählt als Fehler in Metern. An einem Zweig darf sie nicht so viel wiegen wie an einer
             // Felswand. Nur bei Pflanzen: Eiszapfen an einem Dach wären sonst schon auf der Straße davor verschwunden
             let thin = if leafy { (size * 0.1 / 0.35).clamp(0.06, 1.0) } else { 1.0 };
-            let weight: [f32; ATTRS] = std::array::from_fn(|k| if k < 5 { weight[k] * thin } else { weight[k] });
+            let weight: Vec<f32> = weight.iter().enumerate().map(|(k, w)| if k < 5 { w * thin } else { *w }).collect();
             let first = out.clusters.len();
             let surface =
                 Surface { verts: &self.vertices, vd: &vd, attrs, weight: &weight, pos_id: &pos_id, fixed: &fixed };
@@ -157,6 +162,17 @@ impl RawMesh {
             }
         }
         fixed
+    }
+
+    /// Eigenschaften und ihre Gewichte. Formziele kommen nur bei Netzen dazu, die welche haben.
+    fn surface(&self) -> (Vec<f32>, Vec<f32>) {
+        let (attrs, weight) = (self.attributes(), self.weights().to_vec());
+        if self.morphs.targets.is_empty() {
+            return (attrs, weight);
+        }
+        let more = self.morphs.features::<MORPHS>();
+        let all = attrs.chunks_exact(ATTRS).zip(&more).flat_map(|(a, m)| a.iter().chain(m).copied()).collect();
+        (all, [weight, vec![0.5; MORPHS]].concat())
     }
 
     /// Normale, Masken und Knochen beeinflussen den Fehler, damit Kanten und Übergänge erhalten bleiben.

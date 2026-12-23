@@ -1,0 +1,114 @@
+//! Gesicht einer Figur im Skript: `e:express`, `e:face`, `e:shape`, `e:say`, `e:hush`, `e.speaking`.
+use super::{
+    R,
+    access::{attempt, table_or},
+    entity::{Ent, info},
+    error::{bad, err},
+};
+use crate::{
+    face::{Face, Talk},
+    world::{AudioCmd, Entity, Event, World},
+};
+use glam::Vec3;
+use mlua::{Table, UserDataFields, UserDataMethods};
+use serde::Deserialize;
+
+#[derive(Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+struct SayOpts {
+    /// Für Untertitel: kommt im Ereignis `say` an
+    text: Option<String>,
+    vol: Option<f32>,
+    pitch: Option<f32>,
+    range: Option<f32>,
+}
+
+fn face(e: &mut Entity) -> R<&mut Face> {
+    let name = e.name.clone();
+    match e.char.as_mut().map(|c| c.face.as_deref_mut()) {
+        Some(Some(f)) => Ok(f),
+        Some(None) => bad(format!(
+            "'{name}' has no face. Its model needs morph targets, or characters/<name>.toml needs face = \"…\""
+        )),
+        None => bad(format!("'{name}' is not a character")),
+    }
+}
+/// Etwas mit dem Gesicht machen. Gibt es das Ding nicht mehr, passiert nichts.
+fn edit(w: &mut World, id: u32, f: impl FnOnce(&mut Face) -> anyhow::Result<()>) -> R<()> {
+    match w.get_mut(id) {
+        Some(e) => f(face(e)?).map_err(err),
+        None => Ok(()),
+    }
+}
+
+pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
+    info(f, "speaking", |e| {
+        let f = e.and_then(|e| e.char.as_ref()).and_then(|c| c.face.as_ref());
+        f.and_then(|f| f.talk.as_ref()).map(|t| t.name.clone())
+    });
+}
+pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
+    m.add_method("express", |lua, t, (n, strength, fade): (Option<String>, Option<f32>, Option<f32>)| {
+        let fade = fade.unwrap_or(0.4);
+        attempt(lua, |w| {
+            edit(w, t.0, |f| match &n {
+                Some(n) => f.express(n, strength.unwrap_or(1.0), fade),
+                None => {
+                    f.relax(fade);
+                    Ok(())
+                }
+            })
+        })
+    });
+    // Einzelne Formen, FACS-Einheiten und Werte der Haut
+    m.add_method("face", |lua, t, o: Table| {
+        let all = o.pairs::<String, f32>().collect::<R<Vec<_>>>()?;
+        attempt(lua, |w| edit(w, t.0, |f| all.iter().try_for_each(|(n, v)| f.set(n, *v))))
+    });
+    m.add_method("shape", |lua, t, n: String| {
+        attempt(lua, |w| match w.get_mut(t.0) {
+            Some(e) => face(e)?.get(&n).map_err(err),
+            None => Ok(0.0),
+        })
+    });
+    m.add_method("say", |lua, t, (name, o): (String, Option<Table>)| {
+        let o: SayOpts = table_or(lua, o)?;
+        attempt(lua, |w| say(w, t.0, name, o))
+    });
+    m.add_method("hush", |lua, t, ()| {
+        attempt(lua, |w| {
+            edit(w, t.0, |f| {
+                f.talk = None;
+                Ok(())
+            })
+        })
+    });
+}
+/// Klang am Kopf abspielen und die Lippen dazu bewegen. Liefert die Dauer in Sekunden.
+fn say(w: &mut World, id: u32, name: String, o: SayOpts) -> R<f32> {
+    let lips = w.speech.get(&name).cloned();
+    let Some(e) = w.get_mut(id) else { return Ok(0.0) };
+    let head = e.char.as_ref().and_then(|c| c.anim.bone_pos("head")).unwrap_or(e.pos + Vec3::Y * 1.6);
+    let pitch = o.pitch.unwrap_or(1.0);
+    let len = match lips {
+        Some(l) => {
+            let len = l.len() / pitch.max(0.05);
+            face(e)?.talk = Some(Talk::new(&name, l, pitch));
+            len
+        }
+        None => {
+            return bad(format!(
+                "there is no speech '{name}'. Put {name}.wav or {name}.ogg into the folder speech/ of the game"
+            ));
+        }
+    };
+    w.audio.push(AudioCmd::Play {
+        name: name.clone(),
+        pos: Some(head),
+        vol: o.vol.unwrap_or(1.0),
+        pitch,
+        range: o.range.unwrap_or(30.0),
+    });
+    w.events.push(Event::Say { entity: id, sound: name, text: o.text.unwrap_or_default(), secs: len });
+    Ok(len)
+}

@@ -11,6 +11,7 @@ mod entity;
 mod env;
 mod error;
 mod events;
+mod face;
 mod files;
 mod game;
 mod input;

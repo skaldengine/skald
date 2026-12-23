@@ -41,10 +41,10 @@ void composite(uint3 id: SV_DispatchThreadID) {
         t = length(p - f->cam);
         Pixel s = pixel_at(px, p, d);
         float3 e = T2[pc.emissive].Load(int3(px, 0)).rgb;
-        if (abs(s.special - HAIR) < .02)
+        if (is_kind(s.special, K_FUR))
             c = fur(f, s, normalize(e * 2 - 1));
         else
-            c = surface(f, s) + e;
+            c = (s.special > .01 && s.special < .08 ? flesh(f, s, px) : surface(f, s)) + e;
     }
     through_air(f, uv, d, t, c);
     fog_beyond(f, d, f->fog_far, z <= 0 ? 9000 : t, c);

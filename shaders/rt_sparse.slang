@@ -85,6 +85,7 @@ void lighting_sparse(uint3 id: SV_DispatchThreadID, uint3 group: SV_GroupID, uin
         write_light(id.xy, 0, 0, 1);
         return;
     }
+    if (write_flesh(f, s, id.xy, r)) return;
     float3 diff = 0, spec = 0;
     lamp_ray(f, s, id.xy, r, diff, spec);
     float4 sun = G_SUN[k].a > 0 ? G_SUN[k] : borrow(G_SUN, id.xy - base);

@@ -9,6 +9,7 @@ mod beast;
 mod clip;
 mod clip_file;
 mod cloth;
+mod extra;
 mod free;
 mod gait;
 mod hold;

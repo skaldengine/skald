@@ -122,6 +122,7 @@ impl World {
             store: Default::default(),
             store_dirty: false,
             log: vec![],
+            speech: a.speech()?,
             models: grounds(a, &mats),
             materials: mats.into_iter().map(|m| m.0).collect(),
             chars: HashMap::new(),
