@@ -90,7 +90,7 @@ Way way(Frame* f, float3 o, float3 d, float tmax, float px, uint mask) {
         Pane s = pane_at(f, q.CandidateInstanceID(), q.CandidatePrimitiveIndex(), q.CandidateTriangleBarycentrics());
         if ((s.m->flags & M_GLASS) == 0) continue;
         Glass* g = &s.m->glass;
-        float t = q.CandidateTriangleRayT(), nd = dot(s.n, d), c = abs(nd), keep = 1 - s.i->dissolve;
+        float t = q.CandidateTriangleRayT(), nd = dot(s.n, d), c = abs(nd), keep = saturate(1 - abs(s.i->dissolve));
         float4 col = stain(s, px);
         float back = 0;
         if (g->kind == G_SOLID) {
@@ -144,7 +144,7 @@ float3 through(Frame* f, float3 o, float3 d, float tmax) {
         Pane s = pane_at(f, q.CandidateInstanceID(), q.CandidatePrimitiveIndex(), q.CandidateTriangleBarycentrics());
         if ((s.m->flags & M_GLASS) == 0) continue;
         Glass* g = &s.m->glass;
-        float nd = dot(s.n, d), c = max(abs(nd), .05), keep = 1 - s.i->dissolve;
+        float nd = dot(s.n, d), c = max(abs(nd), .05), keep = saturate(1 - abs(s.i->dissolve));
         float4 col = stain(s, 256);
         float3 a = col.rgb;
         if (g->kind == G_SOLID) {
