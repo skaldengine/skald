@@ -192,6 +192,8 @@ Further fields of entities with a `character`:
 | `e:attack_end()` | |
 | `e:turn(bone, yaw, pitch, roll)` | Rotate a bone of a creature |
 | `e:body(points, ups)` | Lay a creature's spine along these points, neck first |
+| `e:mount(animal, seconds)`, `e:dismount(seconds, side)` | [Ride](beasts.md#riding) an animal with a saddle. Fields `mounted`, `seated`, `rider` |
+| `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride` |
 
 Between two frames the blade is tested as a swept area, so fast swings do not pass through a target.
 
@@ -344,6 +346,7 @@ Fields: `hp`, `max_hp`, `shown` (follows `hp` slowly, for health bars), `poise`,
 | `poise` | = damage | Poise it takes. At 0 the target staggers. |
 | `speed`, `fade` | 1, 0.12 | |
 | `radius` | from the weapon | |
+| `bone` | – | This bone hits instead of the weapon: `"jaw"`, `"paw_l"` |
 | `turn` | 0 | Degrees per second towards the target |
 | `stop`, `shake`, `knock` | 0.06, 0.3, 1 | Hit stop, camera shake, strength of the flinch |
 | `swing`, `pitch` | `"hieb"`, 1 | Sound of the swing. Give your game a sound of that name or set another one. |
@@ -436,3 +439,7 @@ function tick(dt) creature.update(dt) end
 | `jaw` | – | Bone that opens and closes |
 
 The returned object has a writable `t`, the time on the path. `creature.at(w, s)` gives the point at path length `s`, `creature.drop(e)` ends the flight.
+
+## `skald/beast`, `skald/pack`
+
+Steering and riding animals, and packs that hunt together. See [Animals](beasts.md#in-scripts).

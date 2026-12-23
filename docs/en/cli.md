@@ -36,7 +36,7 @@ Brings a glTF 2.0 model (`.glb` or `.gltf`) into the game chosen with `--game`.
 
 It writes `models/<name>.skraw`, the texture sets, and sections in `materials.toml`. Existing sections are not changed. To get a fresh one, delete it and import again. A second import replaces the model and the textures.
 
-**Skeletons.** A human skeleton is recognised by its bone names (Mixamo, Unreal, Rigify, Biped, VRM and similar). It is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
+**Skeletons.** A human skeleton is recognised by its bone names (Mixamo, Unreal, Rigify, Biped, VRM and similar). It is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files. Check the printed roles. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
 
 **Vertex colours.** Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each.
 
