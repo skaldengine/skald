@@ -124,7 +124,7 @@ impl World {
             }
         }
         e.who = 0;
-        self.sparks(&mut e);
+        let sparks = self.sparks(&mut e);
         water::paint(&mut e);
         let (main, half) = (e.at[main(p)], e.half);
         e.list.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2)));
@@ -142,6 +142,7 @@ impl World {
             values: e.values,
             pools: vec![],
             airs: vec![],
+            sparks,
             layers: layers(p),
             glims: if c.lit { glims(self, p, main, half) } else { vec![] },
             walls: if c.lit { walls(self, p, main, half) } else { vec![] },

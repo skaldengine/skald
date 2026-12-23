@@ -1,6 +1,6 @@
 //! Was eine 2D-Szene dem Renderer für ein Bild übergibt. Alle Orte zählen in Metern ab der Bildmitte, x nach rechts,
 //! y nach oben: So bleibt es auch weit weg vom Ursprung genau.
-use crate::{Art, PoolView, WindGpu};
+use crate::{Art, PoolView, SparkView, WindGpu};
 use bytemuck::{Pod, Zeroable};
 use std::sync::Arc;
 
@@ -85,6 +85,8 @@ pub enum Brush {
     /// Wasser und Luft, Stellen in [`FlatView::pools`] und [`FlatView::airs`]
     Pool(u32),
     Air(u32),
+    /// Alle Teilchen aus [`FlatView::sparks`]
+    Sparks,
 }
 #[derive(Clone, Copy, Debug)]
 pub struct Run {
@@ -123,6 +125,7 @@ pub struct FlatView {
     pub values: Vec<[f32; 4]>,
     pub pools: Vec<PoolView>,
     pub airs: Vec<WindGpu>,
+    pub sparks: SparkView,
     pub layers: Vec<LayerGpu>,
     pub glims: Vec<GlimGpu>,
     /// Kanten, die Schatten werfen: je zwei Punkte
