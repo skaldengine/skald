@@ -6,12 +6,14 @@ use super::{
     error::{bad, err},
 };
 use crate::{
+    assets::voice_name,
     face::{Face, Talk},
     world::{AudioCmd, Entity, Event, World},
 };
 use glam::Vec3;
 use mlua::{Table, UserDataFields, UserDataMethods};
 use serde::Deserialize;
+use skald_asset::speech::lips_of;
 
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
@@ -21,6 +23,10 @@ struct SayOpts {
     vol: Option<f32>,
     pitch: Option<f32>,
     range: Option<f32>,
+    /// Ohne Aufnahme: so lange steht die Zeile, in Sekunden
+    time: Option<f32>,
+    /// false: nur die Lippen, den Klang spielt schon jemand anders
+    sound: Option<bool>,
 }
 
 fn face(e: &mut Entity) -> R<&mut Face> {
@@ -77,38 +83,50 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     });
     m.add_method("hush", |lua, t, ()| {
         attempt(lua, |w| {
-            edit(w, t.0, |f| {
+            if let Some(f) = w.get_mut(t.0).and_then(|e| e.char.as_mut()).and_then(|c| c.face.as_deref_mut()) {
                 f.talk = None;
-                Ok(())
-            })
+            }
+            Ok(())
         })
     });
 }
-/// Klang am Kopf abspielen und die Lippen dazu bewegen. Liefert die Dauer in Sekunden.
+/// Sprechen: mit einer Aufnahme aus `speech/` oder `voice/`, sonst bewegt der Text allein die Lippen. Wer kein Gesicht
+/// hat, ist nur zu hören. Liefert die Dauer in Sekunden.
 fn say(w: &mut World, id: u32, name: String, o: SayOpts) -> R<f32> {
-    let lips = w.speech.get(&name).cloned();
+    let voice = if w.speech.contains_key(&name) { None } else { w.texts.voice(&name) };
+    let known = voice.as_ref().map_or(Some(name.clone()), |v| voice_name(&v.0));
+    let lips = known.and_then(|n| w.speech.get(&n)).cloned();
+    let recorded = lips.is_some() || voice.is_some();
+    if !recorded && o.text.is_none() {
+        return bad(format!(
+            "there is no speech '{name}'. Put {name}.wav or {name}.ogg into the folder speech/ of the game, or pass a text"
+        ));
+    }
+    let lang = w.texts.language();
     let Some(e) = w.get_mut(id) else { return Ok(0.0) };
     let head = e.char.as_ref().and_then(|c| c.anim.bone_pos("head")).unwrap_or(e.pos + Vec3::Y * 1.6);
-    let pitch = o.pitch.unwrap_or(1.0);
-    let len = match lips {
-        Some(l) => {
-            let len = l.len() / pitch.max(0.05);
-            face(e)?.talk = Some(Talk::new(&name, l, pitch));
-            len
-        }
-        None => {
-            return bad(format!(
-                "there is no speech '{name}'. Put {name}.wav or {name}.ogg into the folder speech/ of the game"
-            ));
-        }
-    };
-    w.audio.push(AudioCmd::Play {
-        name: name.clone(),
-        pos: Some(head),
-        vol: o.vol.unwrap_or(1.0),
-        pitch,
-        range: o.range.unwrap_or(30.0),
-    });
-    w.events.push(Event::Say { entity: id, sound: name, text: o.text.unwrap_or_default(), secs: len });
-    Ok(len)
+    let pitch = o.pitch.unwrap_or(1.0).max(0.05);
+    let text = o.text.unwrap_or_default();
+    let lips = lips.unwrap_or_else(|| lips_of(&text, &lang, voice.as_ref().map(|v| v.1).or(o.time)).into());
+    let secs = lips.len() / pitch;
+    if let Some(f) = e.char.as_mut().and_then(|c| c.face.as_deref_mut()) {
+        f.talk = Some(Talk::new(&name, lips, pitch));
+    }
+    if o.sound == Some(false) {
+        return Ok(secs);
+    }
+    let vol = o.vol.unwrap_or(1.0);
+    match voice {
+        Some((file, _)) => w.audio.push(AudioCmd::Voice { file, pos: Some(head), vol }),
+        None if recorded => w.audio.push(AudioCmd::Play {
+            name: name.clone(),
+            pos: Some(head),
+            vol,
+            pitch,
+            range: o.range.unwrap_or(30.0),
+        }),
+        None => {}
+    }
+    w.events.push(Event::Say { entity: id, sound: name, text, secs });
+    Ok(secs)
 }
