@@ -35,7 +35,7 @@ end
 local function others(g, p)
     local out = {}
     for _, q in g.players do
-        if q ~= p and q.alive and (p.team == "" or q.team == p.team) then table.insert(out, q) end
+        if q ~= p and q.alive and q.e.alive and (p.team == "" or q.team == p.team) then table.insert(out, q) end
     end
     return out
 end
@@ -109,7 +109,7 @@ local function show_film()
         at, toward, zoom = aims.read(d.by, ago)
     end
     for _, p in reel.who do
-        local e, see = eyes(p), if at then d.by.e else nil
+        local e, see = eyes(p), if at and d.by.e.alive then d.by.e else nil
         if e.last ~= see then close_up(p, see) end
     end
     if at then
@@ -144,7 +144,7 @@ local function follow(g, p)
     local e, seat = eyes(p), p.s.seat
     local c, i = seat.cam, seat.input
     local q, all = e.who, others(g, p)
-    if not q or not q.alive then
+    if not q or not q.alive or not q.e.alive then
         q = all[1]
         c:cut()
     end
@@ -189,6 +189,7 @@ end
 
 local function one(g, p)
     local e = eyes(p)
+    if not p.e.alive then return end
     if p.alive then
         if e.busy then
             close_up(p, nil)

@@ -22,7 +22,7 @@ function A.note(players)
     last = k
     local i = k % N + 1
     for _, p in players do
-        if not p.alive or p.unseen == time.now then continue end
+        if not p.alive or not p.e.alive or p.unseen == time.now then continue end
         local r, s = ring(p), p.s
         local w = arms.now(s.arms)
         r.t[i], r.eye[i], r.dir[i] = time.now, s:eye(), s:aim()

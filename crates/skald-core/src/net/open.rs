@@ -143,12 +143,7 @@ impl Net {
                 self.me = door.sit_at(me, &n, false).then_some(me);
                 self.players[me].iter_mut().for_each(|p| p.name = n.clone());
             }
-            None => {
-                // Hier spielt niemand
-                let old = self.me.take().unwrap_or(0);
-                self.parted.extend(self.players[old].take().map(|p| (old, p)));
-                self.deeds.retain(|d| !matches!(d, Deed::Join(k) if *k == old));
-            }
+            None => self.vacate(),
         }
         // Wer vom Skript gelenkt wird, behält seinen Platz, wenn es ihn noch gibt
         for (k, p) in self.players.iter_mut().enumerate() {

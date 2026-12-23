@@ -217,7 +217,7 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | Event | Where | |
 |---|---|---|
 | `join` `(p)` | decides | A player is ready and wants a figure. After a change of the scene it comes again for everybody, as soon as the new scene stands for them |
-| `leave` `(p, why)` | decides | Gone for good. After a lost line this comes when `grace` is over. The figure goes too, unless this function sets `p.figure = nil` |
+| `leave` `(p, why)` | decides | Gone for good. After a lost line this comes when `grace` is over. The figure goes too, unless this function sets `p.figure = nil`. It also comes for the player at the screen when a running game becomes a server on which nobody plays |
 | `watch` `(p)`, `unwatch` `(p, why)` | decides | The same for somebody who only watches |
 | `lost` `(p)`, `back` `(p)` | decides | The line broke, and the player returned. The figure stays |
 | `player` `(p, here)` | everywhere | The list of players changed |

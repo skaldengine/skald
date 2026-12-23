@@ -40,8 +40,8 @@ return function(B)
             elseif ev.s == p.s and ev.by then
                 -- Wer verborgen ist, steht hier irgendwo. Die Richtung des Treffers verrät er trotzdem
                 local q = ev.by.p
-                local gone = q and q.unseen and time.now - q.unseen < 0.1 and ev.dir
-                local pos = if gone then p.e.pos - ev.dir * 20 else ev.by.e.pos
+                local gone = q and q.unseen and time.now - q.unseen < 0.1
+                local pos = if gone or not ev.by.e.alive then p.e.pos - (ev.dir or UP) * 20 else ev.by.e.pos
                 table.insert(m.from, { t = time.now, pos = pos, k = clamp(ev.amount / 25, 0.45, 1) })
             end
         end

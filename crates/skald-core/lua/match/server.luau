@@ -8,7 +8,7 @@ local wire = require("skald/match/wire")
 local veil = require("skald/match/veil")
 local S = {}
 local game, opts
-local told, since, queue = {}, 0, {}
+local told, sent, since, queue = {}, {}, 0, {}
 
 local function active() return game ~= nil and net.server end
 local function owner(p) return p and p.net or nil end
@@ -42,12 +42,7 @@ end
 local function enter(p)
     if p.figure then return end
     -- Wer ihm Platz macht, ist schon weg, gemeldet wird es erst danach
-    for _, q in table.clone(game.players) do
-        if not q.e.alive then
-            told[q.key] = nil
-            game:leave(q)
-        end
-    end
+    game:prune()
     local mine = p == net.me
     local o = {
         key = `p{p.id}`, name = p.name, player = mine, bot = p.bot, level = opts.level, seed = p.id,
@@ -77,6 +72,10 @@ local function people(dt)
     wait -= dt
     if wait > 0 then return end
     wait = 0.25
+    -- Hat das Spiel jemandem die Figur genommen, kommt er mit einer neuen wieder
+    for _, p in net.players do
+        if not p.figure and (p.bot or p.here) and not of(p) then enter(p) end
+    end
     if opts.bots == false then return end
     local teams = #game.cfg.teams
     local over, short = nil, #game.players < game.cfg.size * math.max(teams, 1)
@@ -93,7 +92,7 @@ local function people(dt)
     end
 end
 function S.start(g, o)
-    game, opts, told, since, queue, wait = g, o, {}, 9, {}, 0
+    game, opts, told, sent, since, queue, wait = g, o, {}, {}, 9, {}, 0
     veil.start(g)
     for _, p in net.players do
         enter(p)
@@ -104,10 +103,11 @@ net.on("join", function(p)
 end)
 net.on("leave", function(p)
     local q = active() and of(p)
-    if q then
-        told[q.key], drive.views[p.id] = nil, nil
-        game:leave(q)
-    end
+    if q then game:leave(q) end
+    drive.views[p.id] = nil
+end)
+on("match:leave", function(ev)
+    if active() then told[ev.p.key], sent[ev.p.key] = nil, nil end
 end)
 
 -- Was jeder sieht ----------------------------------------------------------
@@ -151,7 +151,6 @@ local function stand(team)
     end
     return s
 end
-local sent = {}
 local function state(now)
     local text = {}
     for _, q in game.players do

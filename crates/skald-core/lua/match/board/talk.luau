@@ -67,7 +67,8 @@ return function(B, tools)
             local mine = f.p == p or f.from == p
             plate(x, y, w, 30, with(if mine then { 0.25, 0.05, 0.03, 0.82 } else { 0.02, 0.025, 0.03, 0.72 }, a), 3)
             if f.by then text(x + 12, y + 7, f.by, 17, with(f.by_color, a)) end
-            text(x + w1 + 24, y + 7, f.what, 17, with(if f.head then { 1, 0.86, 0.45, 1 } else L.ink, a * (if f.head then 1 else 0.8)))
+            local what = if f.head then { 1, 0.86, 0.45, 1 } else with(L.ink, 0.8)
+            text(x + w1 + 24, y + 7, f.what, 17, with(what, a))
             text(x + w1 + w2 + 36, y + 7, f.who, 17, with(f.color, a))
             y += 35
         end

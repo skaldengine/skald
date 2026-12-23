@@ -124,6 +124,19 @@ impl Net {
             all.for_each(|e| w.remove(e));
         }
     }
+    /// Hier spielt niemand mehr mit, dieses Spiel ist nur noch Server
+    pub(super) fn vacate(&mut self) {
+        let old = self.me.take().unwrap_or(0);
+        let comes = |d: &Deed| matches!(d, Deed::Join(k) if *k == old);
+        if let Some(p) = self.players[old].take() {
+            // Kennt ihn das Skript schon, etwa aus `net.players`, muss es auch erfahren, dass er geht
+            if p.figure.is_some() || !self.deeds.iter().any(comes) {
+                self.deeds.push(Deed::Leave(old, "nobody plays here".into(), p.serial));
+            }
+            self.parted.push((old, p));
+        }
+        self.deeds.retain(|d| !comes(d));
+    }
     /// Einen Mitspieler, den das Skript lenkt, auf den nächsten freien Platz setzen
     pub fn add_bot(&mut self, name: &str) -> Option<usize> {
         // Von hinten, Menschen kommen von vorn
