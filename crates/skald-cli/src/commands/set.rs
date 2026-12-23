@@ -45,8 +45,7 @@ fn env(s: &mut Session, key: &str, path: &[&str], new: Option<Value>) -> Result<
     let mut j = serde_json::to_value(&s.e.game.world.borrow().scene.env)?;
     let old = dig(&mut j, path, None, key)?;
     if let Some(v) = new {
-        let inner = path[1..].iter().rev().fold(lua(&v, false), |v, k| format!("{{ {k} = {v} }}"));
-        s.e.game.eval(&format!("world.env.{} = {inner}", path[0]))?;
+        s.e.game.eval(&format!("world:env_pin(\"{}\", {})", path.join("."), lua(&v, false)))?;
     }
     Ok(old)
 }

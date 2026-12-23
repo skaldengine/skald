@@ -85,7 +85,7 @@ ground = true
 [fire]
 pos = [5.6, 2.98, 52.6]
 scale = 0.8
-power = 11
+power = 6
 [[entity]]
 name = "crystal"
 model = "crystal"

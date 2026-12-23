@@ -9,7 +9,7 @@ clouds = 0.25
 zenith = [0.010, 0.018, 0.046]
 horizon = [0.030, 0.046, 0.085]
 fog = 0.007
-exposure = 1.5
+exposure = 2.0
 contrast = 1.06
 vignette = 0.42
 [meter]

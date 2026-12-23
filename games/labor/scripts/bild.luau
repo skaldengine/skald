@@ -4,16 +4,19 @@ local story = require("skald/story")
 
 local hero, bote = world:find("hero"), world:find("bote")
 
--- Small lights far behind the figures: at night they turn into discs of light
+-- Small lights far behind both figures: at night they turn into discs of light
+local LAMPS = {
+    { -6.8, 13.5, 1.6 }, { -5.0, 7.0, 1.2 }, { -3.7, 10.4, 2.1 }, { -2.1, 3.6, 1.5 }, { -0.9, 8.2, 1.1 }, { 0.8, 2.0, 2.0 },
+    { 2.6, 6.4, 1.4 }, { 4.8, 9.6, 1.9 }, { -9.5, 8.6, 1.3 }, { -8.2, 1.5, 1.8 }, { -5.6, 30.2, 1.3 }, { -4.2, 31.6, 2.2 },
+    { 0.6, 31.4, 1.7 }, { 2.2, 29.8, 1.2 }, { 4.6, 31.0, 2.0 },
+}
 local lamps = {}
 local function lanterns()
-    for i = 0, 15 do
-        local a, r = i * 2.4, 9 + (i * 5.3) % 14
-        local x, z = -1 + math.sin(a) * r, 14 + math.cos(a) * r
+    for i, l in LAMPS do
         local cold = i % 4 == 0
-        lamps[i + 1] = world:spawn{
+        lamps[i] = world:spawn{
             model = if cold then "bild_lampe_kalt" else "bild_lampe",
-            pos = v3(x, world:ground(x, z) + 1.0 + (i % 4) * 0.45, z),
+            pos = v3(l[1], world:ground(l[1], l[2]) + l[3], l[2]),
             glow = 0,
             light = {
                 color = if cold then { 0.35, 0.8, 1.0 } else { 1.0, 0.5, 0.18 },
@@ -29,6 +32,7 @@ local lit = 0
 local function glimmer(dt)
     lit = damp(lit, if world.mood_name == "bild_nacht" then 1 else 0, 6, dt)
     for i, l in lamps do
+        l.visible = lit > 0.01
         l.glow = lit * (1 + 0.12 * math.sin(time.now * (5 + i % 5) + i * 2))
         l.power = 2.2 * l.glow
     end
@@ -46,7 +50,7 @@ local function talk()
     store.talk = 1
     go(function()
         hero.frozen, hero.vel = true, v3()
-        hero.pos = v3(-1.9, 0, 23.0)
+        hero.pos = v3(-1.9, world:ground(-1.9, 23), 23)
         hero.yaw = yaw_to(hero.pos, bote.pos)
         bote.yaw = yaw_to(bote.pos, hero.pos)
         hero:look(bote)

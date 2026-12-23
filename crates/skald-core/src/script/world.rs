@@ -59,6 +59,11 @@ impl UserData for WorldU {
             attempt(lua, |w| w.set_mood(n.as_deref().unwrap_or(""), secs.unwrap_or(0.0)).map_err(err))
         });
         m.add_method("env_here", |lua, _, k: String| super::env::here(lua, &k));
+        // Für `skald set`: gilt auch dort, wo eine Stimmung denselben Wert nennt
+        m.add_method("env_pin", |lua, _, (path, v): (String, Value)| {
+            let v = lua.from_value(v)?;
+            attempt(lua, |w| w.pin_env(&path, v).map_err(err))
+        });
         m.add_method("prepare", |lua, _, s: String| with(lua, |w| w.prepare = Some(s)));
         m.add_method("load", |lua, _, (scene, o): (String, Option<Table>)| {
             let seam = o.map(|t| lua.from_value::<LoadOpts>(Value::Table(t))).transpose()?;

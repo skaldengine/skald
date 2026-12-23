@@ -84,7 +84,10 @@ def gang(g):
     block = 1 - np.abs(noise(q, (0.9, 1.5, 0.9), 3, seed=3)) * 2
     fein = noise(q, 3.1, 4, 0.55, seed=4)
     weg = 0.62 * grob + 0.24 * block + 0.16 * (st(0.0, 0.55, kante) - 0.6) + 0.085 * fein
-    q = q + n * weg[:, None] * (1 + 1.6 * vorn.ravel()[:, None])
+    q = q + n * weg[:, None] * (1 + 0.5 * vorn.ravel()[:, None])
+    # Draußen große Vorsprünge statt gleichmäßiger Wellen
+    v = st(0.12, 0.5, vorn.ravel())[:, None]
+    q = q + n * v * (2.6 * noise(q, 0.11, 3, seed=11) + 1.1 * noise(q, (0.3, 0.12, 0.3), 2, seed=12))[:, None]
     # Der Weg bleibt frei: keine Nase ragt in den Raum, in dem jemand geht
     mm = m.reshape(-1, 3)
     unten = g(q[:, 0], q[:, 2])

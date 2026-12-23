@@ -2,9 +2,10 @@
 use super::World;
 use crate::assets::Assets;
 use anyhow::{Context, Result, ensure};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use skald_render::Env;
 use std::{
+    borrow::Cow,
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
 };
@@ -15,6 +16,8 @@ pub struct Moods {
     files: Arc<BTreeMap<String, Value>>,
     luts: Arc<BTreeSet<String>>,
     layers: Vec<Layer>,
+    /// Von Hand gesetzte Werte, die keine Stimmung überdeckt: Pfad wie `grade.tint` und was vorher dort stand
+    pins: BTreeMap<String, Value>,
 }
 #[derive(Clone)]
 struct Layer {
@@ -37,7 +40,20 @@ impl Moods {
             lut(&luts, &e).context(file)?;
             files.insert(n, v);
         }
-        Ok(Self { files: Arc::new(files), luts: Arc::new(luts), layers: vec![] })
+        Ok(Self { files: Arc::new(files), luts: Arc::new(luts), ..Self::default() })
+    }
+    /// Eine Stimmung ohne das, was von Hand gesetzt ist
+    fn unpinned<'a>(&self, m: &'a Value) -> Cow<'a, Value> {
+        let mut m = Cow::Borrowed(m);
+        for p in self.pins.keys() {
+            let (at, last) = p.rsplit_once('.').unwrap_or(("", p));
+            let mut table = Some(m.to_mut());
+            for k in at.split('.').filter(|k| !k.is_empty()) {
+                table = table.and_then(|t| t.get_mut(k));
+            }
+            table.and_then(Value::as_object_mut).map(|t| t.remove(last));
+        }
+        m
     }
     pub fn check(&self, name: &str) -> Result<()> {
         ensure!(
@@ -93,6 +109,21 @@ impl World {
         self.moods.go(name, secs);
         Ok(())
     }
+    /// Einen Wert der Szene setzen und festhalten, auch gegen Stimmungen. Der alte Wert löst ihn wieder
+    pub fn pin_env(&mut self, path: &str, v: Value) -> Result<()> {
+        let all = serde_json::to_value(&self.scene.env)?;
+        let now =
+            path.split('.').try_fold(&all, |j, k| j.get(k)).with_context(|| format!("env.{path} does not exist"))?;
+        let first = self.moods.pins.get(path).unwrap_or(now).clone();
+        let (key, rest) = path.split_once('.').unwrap_or((path, ""));
+        let inner = rest.rsplit('.').filter(|k| !k.is_empty()).fold(v.clone(), |v, k| json!({ k: v }));
+        self.set_env(key, inner)?;
+        self.moods.pins.remove(path);
+        if !same(&first, &v) {
+            self.moods.pins.insert(path.into(), first);
+        }
+        Ok(())
+    }
     pub fn mood(&self) -> &str {
         self.moods.now()
     }
@@ -111,6 +142,7 @@ impl World {
             let mut next = None;
             for (n, k) in &on {
                 let Some(m) = self.moods.files.get(*n) else { continue };
+                let m = &self.moods.unpinned(m);
                 tables(&j, m, *k, &mut next);
                 blend(&mut j, m, *k);
             }
@@ -139,6 +171,12 @@ fn tables(now: &Value, m: &Value, k: f32, next: &mut Option<(String, f32)>) {
     {
         // `blend` wechselt den Namen bei der Hälfte, danach zählt der Weg von der anderen Seite
         *next = Some(if k < 0.5 { (b, k) } else { (a, 1.0 - k) });
+    }
+}
+fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Array(a), Value::Array(b)) => a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same(a, b)),
+        _ => a == b || a.as_f64().zip(b.as_f64()).is_some_and(|(a, b)| (a - b).abs() <= 1e-6 * a.abs().max(1.0)),
     }
 }
 /// Nur Genanntes ändern, auch in Tabellen in Tabellen
@@ -201,6 +239,14 @@ mod tests {
         assert_eq!((&e["fog"], &e["moon"], &e["grade"]["tint"]), (&json!(0.25), &json!(false), &json!(1.0)));
         let first = e["grade"]["curve"][0][1].as_f64().unwrap();
         assert!((first - 0.125).abs() < 1e-3, "{first}");
+    }
+    #[test]
+    fn a_value_set_by_hand_stays_above_the_mood() {
+        let mut m = Moods::default();
+        m.pins.insert("grade.tint".into(), json!(0.0));
+        let left = m.unpinned(&json!({"fog": 1.0, "grade": {"tint": 1.0, "vibrance": 0.5}})).into_owned();
+        assert_eq!(left, json!({"fog": 1.0, "grade": {"vibrance": 0.5}}));
+        assert!(same(&json!(6500), &json!(6500.0)) && !same(&json!([1, 2]), &json!([1, 3])));
     }
     #[test]
     fn layers_cover_and_leave() {

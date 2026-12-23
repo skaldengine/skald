@@ -48,13 +48,13 @@ const fn knob(key: &'static str, log: bool, probe: f32, range: [f32; 2], hold: f
 }
 const KNOBS: [Knob; 9] = [
     knob("env.exposure", true, 0.35, [0.05, 30.0], 0.02),
-    knob("env.contrast", false, 0.12, [0.7, 1.6], 6.0),
-    knob("env.saturation", false, 0.15, [0.0, 1.8], 1.0),
-    knob("env.grade.temperature", true, 0.15, [2500.0, 15000.0], 0.6),
-    knob("env.grade.tint", false, 0.2, [-1.0, 1.0], 0.6),
-    knob("env.grade.shadows.stops", false, 0.4, [-2.5, 2.5], 0.6),
-    knob("env.grade.highlights.stops", false, 0.4, [-2.5, 2.5], 0.6),
-    knob("env.vignette", false, 0.2, [0.0, 1.0], 6.0),
+    knob("env.contrast", false, 0.12, [0.85, 1.4], 25.0),
+    knob("env.saturation", false, 0.15, [0.3, 1.4], 6.0),
+    knob("env.grade.temperature", true, 0.15, [3500.0, 11000.0], 2.0),
+    knob("env.grade.tint", false, 0.2, [-0.4, 0.4], 5.0),
+    knob("env.grade.shadows.stops", false, 0.4, [-1.5, 1.5], 1.5),
+    knob("env.grade.highlights.stops", false, 0.4, [-1.5, 1.5], 1.5),
+    knob("env.vignette", false, 0.2, [0.0, 0.6], 25.0),
     knob("env.fog", true, 0.6, [0.0001, 0.2], 0.4),
 ];
 impl Knob {
@@ -83,8 +83,18 @@ fn run(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     for k in &knobs {
         old.push(set(d, s, k.key, None)?.as_f64().unwrap_or(0.0) as f32);
     }
+    // Angefangen wird mit dem, was dort zu sehen ist, auch wenn es eine Stimmung verlangt
+    let here = {
+        let mut w = s.e.game.world.borrow_mut();
+        let old = std::mem::replace(&mut w.seen_from, eye.pos);
+        let e = serde_json::to_value(w.env());
+        w.seen_from = old;
+        e?
+    };
+    let value = |k: &str| k.split('.').skip(1).try_fold(&here, |j, k| j.get(k)).and_then(Value::as_f64);
+    let start: Vec<f32> = knobs.iter().map(|k| value(k.key).unwrap_or(0.0) as f32).collect();
     let rounds = a.num("rounds").unwrap_or(3.0).clamp(1.0, 8.0) as u32;
-    let found = search(d, s, &eye, &knobs, &goal, &old, rounds);
+    let found = search(d, s, &eye, &knobs, &goal, &start, rounds);
     let keep = a.yes("keep") && found.is_ok();
     let last = if let (true, Ok(f)) = (keep, &found) { f.1.at.clone() } else { old.clone() };
     put(d, s, &knobs, &last)?;
@@ -92,7 +102,7 @@ fn run(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let (first, best) = found?;
     let p = a.out(&d.dir, "match.png");
     Img::sheet(&[fitted(&goal_img, &first.img), first.img.half(2), best.img.half(2)], 3).save(&p)?;
-    let changed = knobs.iter().zip(&old).zip(&best.at).filter(|((_, a), b)| (*a - *b).abs() > 0.004 * a.abs() + 1e-5);
+    let changed = knobs.iter().zip(&start).zip(&best.at).filter(|((_, a), b)| (*a - *b).abs() > 0.004 * a.abs() + 1e-5);
     let values: Vec<_> = changed.map(|((k, a), b)| json!({"key": k.key, "old": neat(*a), "new": neat(*b)})).collect();
     Ok(json!({
         "images": [p], "values": values, "toml": toml(&knobs, &best.at),
