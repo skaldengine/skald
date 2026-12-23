@@ -14,6 +14,7 @@ What the engine adds to a recording:
 ```sh
 skald import run.bvh --loop --credit "me, CC0"
 skald import pack.glb --motions --library pack
+skald import downloads/ --library hero          # a folder: every file in it
 skald motions pack/* -o cache/pack.png
 ```
 
@@ -24,13 +25,35 @@ This writes `motions/<library>.skmo`, a packed file with any number of motions. 
 | `--motions` | off | Only the animations of a glTF file, not its model. Without it a figure brings both. Always on for `.bvh`. |
 | `--library NAME` | file name | Library to add to. A motion with the same name is replaced. |
 | `--range A,B` | everything | Only this part, in seconds |
-| `--loop` | off | Look for a part that repeats, and close the seam |
+| `--loop` | off | Look for a part that repeats, and close the seam. Not needed for a motion that is one round from its first to its last frame |
 | `--bones FILE` | – | TOML file that assigns bones when the names are not recognised, for example `hips = "MyPelvis"` |
 | `--credit TEXT` | – | Origin and licence. Stays in the file. |
 
 Bones are recognised by name: Mixamo, Unreal mannequin, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, VRM (also its animations), CMU, Rokoko, Xsens and similar. Capitals, prefixes, `.` and `_` do not matter. The size of the source does not matter either: centimetres, inches and actors of any height are brought to the same leg length.
 
 The importer needs one moment in which the source stands upright, to learn how its bones are turned. It takes the resting pose of the file, the first frame, or the most upright frame, in this order, and says which. If arms or feet come out twisted, name a better moment with `ref` in a recipe.
+
+Three things are seen in the motion itself, so that animations made for games work without a recipe:
+
+- **Walking on the spot.** If the hips stay where they are while the standing foot slides back, the figure is given the way that its feet ask for.
+- **Rounds.** If the last frame is like the first and the figure is walking, or the name says `idle`, `stand`, `breath` or `wait`, the motion becomes a loop. If it goes almost straight ahead, to the side or diagonally, it then goes exactly there.
+- **Forward.** If the body looks roughly along +z of the file and does not turn, +z is forward, even if the hips are twisted, as they are when a figure steps sideways.
+
+The list that the import prints shows the result: length, `loop`, speed and turn. If one of them is wrong, use a [recipe](#recipes).
+
+### What it sets up
+
+If there is a walk or a run that repeats, the import also writes [`moves/<library>.toml`](moves.md), a graph that uses these motions for standing, walking and running. A `characters/<library>.toml` without `moves` gets it switched on. How a motion is used is decided by its way and its name:
+
+| Motions | Become |
+|---|---|
+| Standing, and rounds only ahead | Motion matching, and a state for standing |
+| Rounds to the side or back as well | A blend space with every direction. A missing side is the other one mirrored |
+| Starts, stops and turns as well | Motion matching over all of them |
+| Names with `crouch` or `sneak`; `guard`, `combat`, `rifle` and other weapons | States of their own, if they have a motion for standing: `e:param("crouch", 1)`. If all motions have such a name, it means nothing |
+| Everything else, such as `slash`, `wave` or `death` | Clips in `anims/<library>.toml`, so `e:play("slash")` works. Falling becomes `air` and landing becomes `land`, which [`skald/move`](building-blocks.md) plays by itself |
+
+The graph is written again with every import into the library, until you delete its first line. Then it is yours. Existing clips and characters are never changed.
 
 A skeleton that is not human keeps its own bones. Its motions only work for characters whose model has the same bones.
 
@@ -82,7 +105,7 @@ skald import hero.toml
 | `rate` | 30 | Frames per second in the file |
 | `error` | 0.5 | Largest error from packing in millimetres, measured at the fingertips and toes |
 
-`shared = true` at the top writes to `cache/art/motions`, for all games of a [workspace](cli.md#which-game).
+`moves = true` at the top also writes the [graph](#what-it-sets-up). `shared = true` writes to `cache/art/motions`, for all games of a [workspace](cli.md#which-game).
 
 ### Looking at motions
 

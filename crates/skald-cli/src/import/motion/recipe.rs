@@ -24,6 +24,9 @@ struct Recipe {
     /// Für alle Spiele: nach `cache/art/motions` statt in den Ordner des Spiels
     #[serde(default)]
     shared: bool,
+    /// Auch `moves/<name>.toml` schreiben, wie beim Einlesen ohne Rezept
+    #[serde(default)]
+    moves: bool,
     source: BTreeMap<String, SourceDesc>,
     #[serde(default)]
     take: Vec<TakeDesc>,
@@ -82,5 +85,9 @@ pub fn run(root: &Workspace, dir: &Path, file: &Path) -> Result<()> {
         super::report(&t, v);
         lib.add(t);
     }
-    super::save(&if r.shared { root.join("cache/art") } else { dir.to_path_buf() }, &r.library, &lib)
+    super::save(&if r.shared { root.join("cache/art") } else { dir.to_path_buf() }, &r.library, &lib)?;
+    if r.moves {
+        super::graph::write(dir, &r.library, &lib, &lib.takes.keys().cloned().collect())?;
+    }
+    Ok(())
 }

@@ -32,9 +32,10 @@ use skald_core::files::Workspace;
 use skald_read::gltf::Doc;
 use std::{collections::BTreeMap, path::PathBuf};
 
-#[derive(clap::Args)]
+#[derive(clap::Args, Clone)]
 pub struct Opts {
-    /// File: .glb, .gltf or .vrm, a motion as .bvh or .vrma, or a recipe for motions as .toml
+    /// File: .glb, .gltf or .vrm, a motion as .bvh or .vrma, a recipe for motions as .toml, or a
+    /// folder with motions
     file: PathBuf,
     /// Name in the game, default is the file name
     #[arg(long)]

@@ -24,6 +24,8 @@ fn joints(d: &Doc) -> Vec<usize> {
 pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Result<()> {
     let used = joints(d);
     ensure!(!used.is_empty(), "the file has no skeleton");
+    let file = dir.join("motions").join(format!("{library}.skmo"));
+    let old = if file.exists() { Some(Library::load(&file)?) } else { None };
     let mut lib: Option<Library> = None;
     for (i, name) in names::titles(&gltf::names(d), name).into_iter().enumerate() {
         let s = match gltf::read(d, i) {
@@ -37,6 +39,10 @@ pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Resu
         let raw = RawTake { name, source: credit.into(), ..take(&s, &used, &skel) };
         let t = Take::pack(&raw, &skel, 0.0005)?;
         super::report(&t, 0.0);
+        if lib.is_none() {
+            // Liegen Bewegungen desselben Skeletts da, kommen die neuen dazu
+            lib = old.clone().filter(|l| l.skeleton.names == skel.names);
+        }
         lib.get_or_insert_with(|| Library::new(skel)).add(t);
     }
     super::save(dir, library, &lib.context("no motion could be read")?)
