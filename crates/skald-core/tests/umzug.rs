@@ -44,7 +44,9 @@ fn build(a: &Assets, scene: &str) -> Vec<String> {
         best = best.min(t.elapsed().as_secs_f32() * 1e3);
     }
     let s = SceneDesc::load(a, scene).unwrap();
-    let mut rest = vec![format!("{:?} {:?} {:?} {:?}", s.env, s.camera, s.water, s.zone.len())];
+    let mut rest = vec![format!("{:?} {:?} {:?}", s.env, s.camera, s.zone.len())];
+    // Gewässer überlappen sich hier nirgends, dann ist auch ihre Reihenfolge gleich
+    rest.extend(s.water.iter().map(|w| format!("{w:?}")));
     rest.extend(s.light.iter().map(|l| format!("{l:?}")).chain(s.mist.iter().map(|m| format!("{m:?}"))));
     let t = Instant::now();
     let w = World::new(a, scene, s, 7).unwrap();
