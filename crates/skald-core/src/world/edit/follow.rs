@@ -105,7 +105,7 @@ impl World {
             self.tend_zones(a, true)?;
         }
         self.follow_canvas(&mut f.flat);
-        let mut bad = None;
+        let mut bad = self.check_waters().err();
         let stuck = hash(&self.scene.decal);
         if stuck != f.decal {
             // Passt einer nicht, bleiben alle, wie sie waren, und die Meldung bleibt stehen, bis er passt

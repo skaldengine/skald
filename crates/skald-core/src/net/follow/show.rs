@@ -42,6 +42,10 @@ impl Net {
             let Some(span) = c.at(f.shown, FINE) else { continue };
             let s = Seen { mirror: &f.mirror, copy: c, span: &span, parts: &sort.parts };
             let own = mine.contains(&ent);
+            let veiled = !own && c.veiled(&f.mirror.plans[c.plan], &span);
+            if self.stage.veil(w, ent, veiled) {
+                continue;
+            }
             let nets = |n: u16| self.stage.nets.get(&n).copied();
             // Was hängt, hängt
             let on = s.thing(F::On).flatten().and_then(nets);

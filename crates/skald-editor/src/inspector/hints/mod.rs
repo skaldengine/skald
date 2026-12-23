@@ -190,6 +190,8 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("water", "clear", "Water", Log(0.0, 40.0, " m")),
     ("water", "foam", "Water", Range(0.0, 3.0, "")),
     ("water", "rain", "Water", Range(0.0, 1.0, "")),
+    ("water", "shader", "Water", Shader),
+    ("water", "values", "Water", Values),
     ("water", "top", "Water", Step(0.01, " m")),
     ("water", "bottom", "Water", Step(0.01, " m")),
     ("water", "volume", "Water", Range(0.0, 50.0, " m³/s")),

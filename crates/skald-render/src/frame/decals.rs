@@ -118,6 +118,6 @@ fn gpu(res: &Resources, d: &Decal) -> Option<DecalGpu> {
         fade_in: d.fade_in.max(1e-3),
         fade: d.fade.max(1e-3),
         seed: d.seed,
-        pad: 0,
+        own: res.own_decal(material),
     })
 }

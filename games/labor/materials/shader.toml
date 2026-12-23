@@ -19,3 +19,6 @@ a = { tint = [0.55, 0.85, 1.0] }
 veil = { opacity = 0.55, rim = 0.4, soft = 0.03 }
 emissive = [0.15, 0.5, 0.9]
 shader = "grow"
+[shader_rune]                              # a decal: the shader draws what is stuck to the ground
+decal = { angle = 60 }
+shader = "rune"

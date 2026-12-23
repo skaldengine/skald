@@ -131,6 +131,9 @@ Small shaders that games often need. `skald recipe` lists them, `skald recipe ho
 | `hologram` | Rising lines, a bright rim, flicker | A material with `veil` |
 | `shield` | Invisible until it is hit, then a wave | A material with `veil` |
 | `portal` | A whirl in a glowing ring | A material with `veil` |
+| `rune` | A circle of light that draws itself onto the ground | A material with `decal` |
+| `lava` | A drifting crust with glowing cracks | `[[water]]` |
+| `toon_water` | Flat colours, a white line at the shore | `[[water]]` |
 
 ```sh
 skald recipe hologram --save
@@ -161,6 +164,8 @@ They are yours then: change them as you like.
 | Differs per thing | Object position | Per Instance Random | `INSTANCE_ID` | `p.seed`, 0 to 1 |
 | The whole picture | Full Screen Pass | Post Process Material | `screen_texture` | [`[[screen]]`](shaders.md#the-whole-picture) |
 | Memory | Custom Render Texture, compute shader | Render target | Compute shader | [`[[compute]]`](shaders.md#memory) |
+| Decal | Decal shader graph | Deferred Decal material | `Decal`, without a shader | [`void decal(…)`](shaders.md#decals) |
+| Water | Water Surface, or a graph of your own | Single Layer Water | A material on a plane | [`void water(…)`](shaders.md#water) on top of the water of the engine |
 | Particles | Shader Graph in VFX Graph | Material in Niagara | Material of the particles | [`float4 particle(…)`](shaders.md#particles) |
 
 What is different from what you are used to:
@@ -207,7 +212,7 @@ And when there is no message, but the picture is wrong:
 
 ## Where to go from here
 
-- [Shaders of your own](shaders.md): everything a shader gets and gives, for materials, veils, landscapes, particles, ribbons and the whole picture
+- [Shaders of your own](shaders.md): everything a shader gets and gives, for materials, veils, decals, landscapes, particles, ribbons and the whole picture
 - `skald recipe shader`: one scene with every kind of shader in it
 - [Materials](materials.md): much is there without a shader, such as layers, wear, wetness, moss, snow and paint
 - [Effects](effects.md): fire, smoke, sparks and trails that are ready to use

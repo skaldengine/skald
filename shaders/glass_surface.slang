@@ -79,7 +79,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
     s.uv = a.uv;
     s.g = a.m->glass;
     s.mat = i->materials[ix.w];
-    s.keep = 1 - i->dissolve;
+    s.keep = saturate(1 - abs(i->dissolve)); // unter null: gleichmäßig durchscheinend, wie in fs_cut
     s.seed = i->variation;
     float3 w = float3(1 - h.bc.x - h.bc.y, h.bc), e1 = a.e1, e2 = a.e2;
     if (i->skinned != nullptr) {

@@ -8,7 +8,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use skald_asset::{Format, volume};
-use skald_render::{Renderer, Shelf, VolumeTex};
+use skald_render::{OwnKind, Renderer, Shelf, VolumeTex};
 use std::{borrow::Cow, collections::BTreeSet};
 
 /// Kopf einer Datei, als JSON
@@ -107,8 +107,13 @@ impl Assets {
             return Ok(out);
         }
         let all = scene.map_or_else(|| self.list("scenes", "toml"), |s| vec![s.to_string()]);
+        let wet = shelf.shaders.iter().any(|s| s.does.water && s.values.iter().any(|v| v.kind == OwnKind::Image));
         for s in all {
-            let d = SceneDesc::head(self, &s)?;
+            // Gewässer stehen auch in anderen Dateien der Szene
+            let d = if wet { self.scene(&s)? } else { SceneDesc::head(self, &s)? };
+            let land = d.land.as_ref().filter(|_| wet).map(|n| self.land(n)).transpose()?;
+            let waters = d.water.iter().chain(land.iter().flat_map(|l| l.waters.every()));
+            out.extend(waters.filter_map(|w| Some(shelf.find(&w.shader)?.1.sets(&w.values))).flatten().cloned());
             let steps = d.compute.iter().map(|c| (&c.shader, &c.values));
             let steps = steps.chain(d.screen.iter().map(|c| (&c.shader, &c.values)));
             out.extend(steps.filter_map(|(s, v)| Some(shelf.find(s)?.1.sets(v))).flatten().cloned());
