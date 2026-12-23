@@ -374,3 +374,23 @@ cam = [7, 7.2, 31]
 target = [-4, 7.5, -60]
 fov = 60
 limit = 6
+
+# Through the clouds: above them, inside, sunset. The camera follows the dragon
+[[picture]]
+name = "himmel_above"
+scene = "himmel_flug"
+at = 3
+eval = "store.second=5"
+limit = 6
+[[picture]]
+name = "himmel_inside"
+scene = "himmel_flug"
+at = 3
+eval = "store.second=80"
+limit = 6
+[[picture]]
+name = "himmel_sunset"
+scene = "himmel_flug"
+at = 3
+eval = "world.sky.time=19.3 store.second=105"
+limit = 6
