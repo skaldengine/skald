@@ -64,7 +64,8 @@ impl Senses {
         let n = teams.len();
         let foes: Vec<bool> = (0..n * n).map(|k| self.foes(&teams[k / n], &teams[k % n])).collect();
         for (id, side) in seers.into_iter().zip(sides) {
-            let Some(a) = w.get(id) else { continue };
+            // Ein Ding ohne Körper hört nur
+            let Some(a) = w.get(id).filter(|e| e.char.is_some()) else { continue };
             let foe = |m: &Mark| m.id != id && foes[side * n + m.team];
             // Erst einmal sieht er keinen mehr
             for ((_, of), t) in self.tracks.range_mut((id, 0)..=(id, u32::MAX)) {
