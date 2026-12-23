@@ -20,6 +20,8 @@ pub enum Tool {
     Brush,
     /// Einfache Körper aufziehen
     Block,
+    /// Höhe, Boden und Bewuchs einer Landschaft malen
+    Land,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum Space {
@@ -140,7 +142,8 @@ impl Look {
     pub fn load(dir: &Path) -> Self {
         let all: Stored = files::read_json(&dir.join("views.json"));
         // Man kommt zum Auswählen zurück, nicht mit dem Pinsel in der Hand
-        let tool = if matches!(all.tool, Tool::Measure | Tool::Brush | Tool::Block) { Tool::Select } else { all.tool };
+        let stays = matches!(all.tool, Tool::Select | Tool::Move | Tool::Rotate | Tool::Scale);
+        let tool = if stays { all.tool } else { Tool::Select };
         let (show, space, craft) = (all.show, all.space, all.craft.clone());
         Self { show, tool, space, craft, saved: all.clone(), all, ..Default::default() }
     }

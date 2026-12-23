@@ -1,5 +1,5 @@
 //! Einstellungen des Werkzeugs, links über dem Bild.
-use super::{blocks, brush, forms};
+use super::{blocks, brush, forms, land};
 use crate::{
     asset::{Asset, AssetKind},
     editor::Cx,
@@ -15,6 +15,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     let f: fn(&mut Ui, &mut Cx) = match cx.ed.look.tool {
         Tool::Brush => brush_ui,
         Tool::Block => block_ui,
+        Tool::Land => |ui, cx| {
+            title(ui, icons::MOUNTAINS, "Landscape");
+            land::options(ui, cx);
+        },
         _ => return,
     };
     let at = Rect::from_min_size(r.min + vec2(8.0, 46.0), vec2(WIDTH, (r.height() - 60.0).max(60.0)));

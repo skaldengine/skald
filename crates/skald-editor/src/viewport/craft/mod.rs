@@ -1,7 +1,9 @@
-//! Werkzeuge, die etwas Neues machen: messen, mit dem Pinsel verteilen, Körper für einen ersten Aufbau ziehen.
+//! Werkzeuge, die etwas Neues machen: messen, mit dem Pinsel verteilen, Körper für einen ersten Aufbau ziehen, das Land
+//! formen.
 pub mod blocks;
 pub mod brush;
 pub mod forms;
+pub mod land;
 mod measure;
 mod near;
 mod options;
@@ -21,12 +23,14 @@ use std::collections::HashSet;
 pub struct Set {
     pub brush: brush::Set,
     pub block: blocks::Set,
+    pub land: land::Set,
 }
 #[derive(Default)]
 pub struct Craft {
     measure: measure::Measure,
     brush: brush::Brush,
     block: blocks::Draft,
+    land: land::Sculpt,
 }
 /// Was die Maus gerade tut
 pub struct Mouse {
@@ -64,7 +68,10 @@ impl Craft {
         if t != Tool::Block {
             self.block = Default::default();
         }
-        if !matches!(t, Tool::Measure | Tool::Brush | Tool::Block) {
+        if t != Tool::Land {
+            self.land.end();
+        }
+        if !matches!(t, Tool::Measure | Tool::Brush | Tool::Block | Tool::Land) {
             return false;
         }
         cx.ed.select.hover = None;
@@ -73,6 +80,7 @@ impl Craft {
         let busy = match t {
             Tool::Measure => self.measure.ui(ui, &g, cx, p, &m),
             Tool::Brush => self.brush.ui(ui, &g, cx, p, &m),
+            Tool::Land => self.land.ui(ui, &g, cx, p, &m),
             _ => self.block.ui(ui, &g, cx, p, &m),
         };
         cx.ed.look.busy = busy;

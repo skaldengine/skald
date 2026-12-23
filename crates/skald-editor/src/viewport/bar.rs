@@ -57,6 +57,9 @@ fn tools(ui: &mut Ui, cx: &mut Cx) {
     button(ui, cx, "tool.scale", t == Tool::Scale, icons::RESIZE);
     button(ui, cx, "tool.brush", t == Tool::Brush, icons::PAINT_BRUSH_BROAD);
     button(ui, cx, "tool.block", t == Tool::Block, icons::WALL);
+    if cx.ed.docs.beside("land").is_some() {
+        button(ui, cx, "tool.land", t == Tool::Land, icons::MOUNTAINS);
+    }
     button(ui, cx, "tool.measure", t == Tool::Measure, icons::RULER);
     let local = cx.ed.look.space == Space::Local;
     button(ui, cx, "tool.space", false, if local { icons::CUBE } else { icons::GLOBE });
