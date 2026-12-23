@@ -1,7 +1,8 @@
 //! Eine Welt einem geänderten Text nachführen: Nur was anders ist, entsteht neu. Alles andere bleibt stehen.
 use super::{
     super::{Body, World, build::grounds},
-    plan::{Own, Was, pair},
+    extra::Extra,
+    plan::{Own, Was, hash, pair},
 };
 use crate::weather::Weather;
 use crate::{
@@ -11,11 +12,7 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::Vec3;
 use skald_render::WaterSet;
-use std::{
-    fmt::{Debug, Write},
-    hash::{DefaultHasher, Hash, Hasher},
-    sync::Arc,
-};
+use std::sync::Arc;
 
 /// Welche Dinge der Welt aus welcher Beschreibung entstanden sind
 #[derive(Default)]
@@ -29,6 +26,7 @@ pub struct Follow {
     zone: u64,
     pub(super) weather: u64,
     yard: super::yard::Yarn,
+    extra: Extra,
 }
 impl Follow {
     /// Einer frisch gebauten Welt ansehen, was woraus entstand
@@ -52,7 +50,8 @@ impl Follow {
         let scatter = grown.map(|(s, (a, b, _))| Own { key: hash(s), ids: (*a..*b).collect() }).collect();
         let fields = w.scene.scatter.iter().zip(&w.grown).filter_map(|(s, g)| Some((hash(s), g.2?))).collect();
         let [water, zone, weather] = [hash(&w.scene.water), hash(&w.scene.zone), hash(&w.scene.weather)];
-        Self { entity, place, scatter, fields, water, zone, weather, yard: super::yard::Yarn::adopt(w) }
+        let (yard, extra) = (super::yard::Yarn::adopt(w), Extra::adopt(w));
+        Self { entity, place, scatter, fields, water, zone, weather, yard, extra }
     }
 }
 /// Was zu tun war
@@ -95,6 +94,7 @@ impl World {
         self.follow_places(&mut f.place, &s.place, &mut done, &mut bad);
         done.made += self.follow_yard(&mut f.yard, &s, &mut bad);
         self.scene = s;
+        self.follow_extra(&mut f.extra, &mut bad);
         let moved = done.made + done.gone + done.kept > 0;
         self.follow_scatter(a, f, moved, &mut done, &mut bad);
         if let Err(e) = self.set_the_mood(a) {
@@ -106,6 +106,7 @@ impl World {
     pub fn know_models(&mut self, a: &Assets) -> Result<()> {
         let mats = a.materials()?;
         self.models = grounds(a, &mats);
+        self.decal_materials = mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect();
         self.materials = mats.into_iter().map(|m| m.0).collect();
         Ok(())
     }
@@ -285,16 +286,4 @@ fn bare(d: &EntityDesc) -> EntityDesc {
 }
 fn body(desc: Arc<crate::scene::ColliderDesc>, mass: f32) -> Body {
     Body { desc, mass, on: false, at: Default::default(), rode: Default::default() }
-}
-fn hash(v: &impl Debug) -> u64 {
-    struct Sink(DefaultHasher);
-    impl Write for Sink {
-        fn write_str(&mut self, s: &str) -> std::fmt::Result {
-            s.hash(&mut self.0);
-            Ok(())
-        }
-    }
-    let mut h = Sink(DefaultHasher::new());
-    let _ = write!(h, "{v:?}");
-    h.0.finish()
 }

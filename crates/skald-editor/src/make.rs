@@ -54,6 +54,9 @@ pub const ACTIONS: &[Action] = &[
     new("make.scatter", "Scatter the chosen models around", "Create", icons::TREE, |cx| {
         run(cx, "Scatter models", scatter)
     }),
+    new("make.decal", "Decal on the surface ahead", "Create", icons::STICKER, |cx| {
+        run(cx, "Create a decal", |cx| viewport::stick::before(cx, None))
+    }),
     new("make.joint", "Joint between the chosen things", PHYSICS, icons::LINK, |cx| run(cx, "Create a joint", joint)),
     new("make.rope", "Rope, between two chosen things or free", PHYSICS, icons::LINE_SEGMENTS, |cx| {
         run(cx, "Create a rope", rope)

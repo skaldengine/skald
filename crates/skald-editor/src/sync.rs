@@ -205,5 +205,6 @@ impl Editor {
     }
 }
 fn models(s: &SceneDesc) -> BTreeSet<String> {
-    s.models().cloned().chain(s.entity.iter().flat_map(|e| e.paint.values().cloned())).collect()
+    let mats = s.entity.iter().flat_map(|e| e.paint.values()).chain(s.decal.iter().map(|d| &d.material));
+    s.models().chain(mats).cloned().collect()
 }

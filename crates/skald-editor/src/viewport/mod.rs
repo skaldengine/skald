@@ -13,6 +13,7 @@ mod look;
 pub mod proj;
 mod shapes;
 mod signs;
+pub mod stick;
 mod surface;
 mod timeline;
 pub mod tools;

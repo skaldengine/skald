@@ -34,6 +34,10 @@ impl World {
         );
         Ok(())
     }
+    /// Materialien, die sich aufkleben lassen
+    pub fn decal_materials(&self) -> impl Iterator<Item = &String> {
+        self.decal_materials.iter()
+    }
     /// Aufkleber werfen. Mit `on` haftet er an diesem Ding und wandert mit ihm
     pub fn decal(&mut self, d: &DecalDesc, on: Option<u32>) -> Result<u32> {
         self.check_decal(d)?;
@@ -76,7 +80,13 @@ impl World {
         let all = &mut self.decals;
         let n = all.thrown.len();
         all.thrown.retain(|(_, d)| !gone(d));
-        if all.dirty || n != all.thrown.len() {
+        all.dirty |= n != all.thrown.len();
+        self.hand_on_decals();
+    }
+    /// Geändertes an den Renderer geben, ohne dass Zeit vergeht
+    pub(super) fn hand_on_decals(&mut self) {
+        let all = &mut self.decals;
+        if all.dirty {
             all.all = Arc::new(all.fixed.iter().chain(all.thrown.iter().map(|t| &t.1)).cloned().collect());
             all.dirty = false;
         }

@@ -93,6 +93,7 @@ fn look(p: &Project, i: Item, k: Kind, key: &str) -> Option<(&'static str, Color
     Some(match k {
         Kind::Thing(ThingKind::Light) => (icons::LIGHTBULB, glow("color")),
         Kind::Thing(ThingKind::Mist) => (icons::CLOUD_FOG, Color32::from_rgb(170, 196, 222)),
+        Kind::Thing(ThingKind::Decal) => (icons::STICKER, Color32::from_rgb(225, 160, 200)),
         Kind::Thing(ThingKind::Indoor) => (icons::HOUSE, Color32::from_rgb(205, 190, 160)),
         Kind::Thing(ThingKind::Volume) => (icons::WIND, Color32::from_rgb(150, 215, 225)),
         Kind::Thing(ThingKind::Joint) => (icons::LINK, Color32::from_rgb(215, 190, 130)),

@@ -108,7 +108,17 @@ pub fn of(w: &World, p: &Project, i: Item) -> Vec<Dot> {
                 }
             }
         }
-        Kind::Thing(ThingKind::Light) => put("target".into(), "Points at".into(), world, get("target"), false, false),
+        Kind::Thing(ThingKind::Light) if get("target").is_some() => {
+            put("target".into(), "Points at".into(), world, get("target"), false, false)
+        }
+        Kind::Thing(ThingKind::Light | ThingKind::Decal)
+            if info.key == "decal" || shines_one_way(&word("kind")) && !w.is_flat() =>
+        {
+            // Der Punkt sitzt an der Spitze der Richtung, gemessen ab dem Ding
+            let from = p.value(i, "pos").as_ref().and_then(pose::vec3).map(Affine3A::from_translation);
+            let name = if info.key == "decal" { "Thrown towards" } else { "Shines towards" };
+            put("dir".into(), name.into(), from, p.value(i, "dir").as_ref().and_then(pose::vec3), false, false);
+        }
         Kind::Table if info.key == "camera" => {
             put("pos".into(), "Camera".into(), world, get("pos"), false, false);
             put("target".into(), "Looks at".into(), world, get("target"), false, false);
@@ -117,6 +127,11 @@ pub fn of(w: &World, p: &Project, i: Item) -> Vec<Dot> {
     }
     out.truncate(MOST);
     out
+}
+
+/// Lampen, die nicht in alle Richtungen leuchten
+fn shines_one_way(kind: &str) -> bool {
+    matches!(kind, "spot" | "rect" | "disc" | "tube")
 }
 
 /// Ein Punkt, an dem gerade gezogen wird

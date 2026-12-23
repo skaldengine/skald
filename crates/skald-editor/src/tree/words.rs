@@ -34,6 +34,7 @@ fn more(i: &Info, v: Option<&Value>, title: &str) -> String {
         ThingKind::Scatter => number(v, "count").map(|n| format!("{n} copies")),
         ThingKind::Light => power("power"),
         ThingKind::Zone => text(v, "scene"),
+        ThingKind::Decal => text(v, "material"),
         _ => made.or_else(|| power("light.power")).or_else(|| power("fire.power")),
     };
     // Ohne eigenen Namen sagt der Ort, welches gemeint ist

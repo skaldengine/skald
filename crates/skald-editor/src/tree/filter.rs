@@ -17,6 +17,7 @@ pub const KINDS: &[(&str, &str)] = &[
     ("scatter", "Scatter"),
     ("water", "Water"),
     ("mist", "Mist"),
+    ("decal", "Decals"),
     ("zone", "Zones"),
     ("indoor", "Rooms"),
     ("joint", "Joints"),
