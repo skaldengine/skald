@@ -402,7 +402,7 @@ far = 90
 | `inside` | false | Also lies on the floor of caves |
 | `sink`, `align`, `tilt` | 0, 0.2, 4 | As in [`[[scatter]]`](scene-format.md#scatter-many-copies) |
 | `collide` | 0 | Radius of its trunk at scale 1 |
-| `crown` | from `spacing` | Radius of its crown at scale 1. Crowns do not reach into roads, and only a little into paths, fences and walls. Nothing grows through a house or another large thing of the scene that has a `collider` |
+| `crown` | from `spacing` and `collide` | Radius of its crown at scale 1. Crowns do not reach into roads, and only a little into paths, fences and walls. Nothing grows through a house or another large thing of the scene or of a zone that has a `collider` |
 | `mesh` | false | Collides with its triangles, for rocks |
 | `wind`, `rt` | true | |
 | `far` | 200 | Not drawn beyond |

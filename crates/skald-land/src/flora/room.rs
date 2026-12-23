@@ -12,13 +12,22 @@ use glam::Vec2;
 const PATH: f32 = 0.6;
 
 impl PlantDesc {
+    fn middling(&self) -> f32 {
+        ((self.scale[0] + self.scale[1]) * 0.5).max(0.05)
+    }
+    /// So viel Abstand hält sie zu den Straßen und Häusern einer Stadt
+    pub fn berth(&self) -> f32 {
+        self.crown() * self.middling()
+    }
     /// So weit reicht ihre Krone bei Größe 1. Ohne Angabe verrät es ihr Abstand zu ihresgleichen
     pub fn crown(&self) -> f32 {
         let guess = || {
             if self.mesh && self.collide > 0.0 {
                 return self.collide;
             }
-            self.spacing * 0.3 / ((self.scale[0] + self.scale[1]) * 0.5).max(0.05)
+            // Seltenes steht weit auseinander und ist deshalb nicht breiter: Dann verrät es der Stamm
+            let most = if self.collide > 0.0 { self.collide * 14.0 } else { 2.0 };
+            (self.spacing * 0.3 / self.middling()).min(most)
         };
         self.crown.unwrap_or_else(guess).max(self.collide)
     }

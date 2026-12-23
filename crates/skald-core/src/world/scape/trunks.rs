@@ -158,7 +158,7 @@ impl World {
         let mut cell = Cell { list: vec![], seen: s.tick };
         for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, &gone) {
             let k = &country.flora.kinds[p.kind as usize].desc;
-            if !self.may_grow(p.pos.xz(), k.spacing * 0.25) {
+            if !self.may_grow(p.pos.xz(), k.berth()) {
                 continue;
             }
             let model = &k.models[p.model as usize];

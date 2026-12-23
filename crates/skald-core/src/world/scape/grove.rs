@@ -51,7 +51,7 @@ impl Grove {
         let mut out = vec![];
         for p in c.flora.some(&c.land, lo - REACH, hi + REACH, &hard, &self.gone) {
             let k = &c.flora.kinds[p.kind as usize].desc;
-            if self.plan.as_ref().is_some_and(|t| !t.free(p.pos.xz(), k.spacing * 0.25)) {
+            if self.plan.as_ref().is_some_and(|t| !t.free(p.pos.xz(), k.berth())) {
                 continue;
             }
             let mesh = self.molds.get(&k.models[p.model as usize]).filter(|_| k.mesh);
