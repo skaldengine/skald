@@ -17,7 +17,8 @@ The camera measures the picture and sets a factor on top of `env.exposure`, like
 | Key | Default | Meaning |
 |---|---|---|
 | `strength` | 0.55 | 0 = fixed exposure, 1 = every view becomes equally bright |
-| `min`, `max` | 0.72, 1.62 | Limits of the factor. A cave next to a sunny field needs more room, for example 0.6 to 3. |
+| `min`, `max` | 0.72, 1.62 | Limits of the factor |
+| `indoor` | 8 | Upper limit while the camera stands inside, that is in an [`[[indoor]]`](scene-format.md#indoor-houses-and-caves) box or with `env.indoor`. A room by day gets a small part of the light outside, and the eye gets used to it. 0 = the same as `max` |
 | `to_light` | 3.2 | How fast it follows into the light, per second |
 | `to_dark` | 1.3 | How fast it follows into the dark. Eyes take longer for this. |
 | `skip` | `[0.05, 0.03]` | Darkest and brightest share of the picture that does not count |

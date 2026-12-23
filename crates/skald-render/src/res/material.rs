@@ -117,6 +117,7 @@ impl Resources {
             vary: if lack.is_some() { 0.0 } else { d.vary.clamp(0.0, 1.0) },
             stack: 0,
             stack_n: 0,
+            pane: d.pane.clamp(0.0, 1.0),
             paint: lack.map_or(Ok(PaintGpu::zeroed()), |p| paint::row(name, &p))?,
         })
     }
@@ -176,7 +177,7 @@ fn no_layer() -> (LayerGpu, TexSet) {
     (a, TexSet { mean: [1.0; 3], mean_rough: 0.3, ..Default::default() })
 }
 
-/// Schalter für den Shader. Gegenstück: shaders/common.slang
+/// Schalter für den Shader. Gegenstück: shaders/material_types.slang
 fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
     ensure!(
         d.paint.is_none() || ["", "paint"].contains(&d.special.as_str()),
@@ -238,7 +239,7 @@ fn contact(d: &MaterialDesc) -> f32 {
 
 fn wear(d: &MaterialDesc) -> f32 {
     if d.special.is_empty() && d.paint.is_none() && !d.cloth && !d.cutout && !d.fur {
-        d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 { 0.6 } else { 0.0 })
+        d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 && d.pane == 0.0 { 0.6 } else { 0.0 })
     } else {
         0.0
     }

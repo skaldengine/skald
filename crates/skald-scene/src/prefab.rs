@@ -121,7 +121,9 @@ impl SceneDesc {
             (Some(o), Some(by)) => Some(Arc::new(o.inside(by))),
             (o, _) => o.clone(),
         };
-        let start = [self.entity.len(), self.place.len(), self.light.len(), self.mist.len(), self.water.len()];
+        let count =
+            |s: &Self| [s.entity.len(), s.place.len(), s.light.len(), s.mist.len(), s.water.len(), s.indoor.len()];
+        let start = count(self);
         for e in &p.entity {
             let (origin, name) = (of(e), full(&e.name));
             self.entity.push(EntityDesc {
@@ -148,6 +150,12 @@ impl SceneDesc {
             ..l.clone()
         }));
         self.mist.extend(p.mist.iter().map(|m| super::MistDesc { pos: s.point(m.pos), size: m.size * s.scale, ..*m }));
+        self.indoor.extend(p.indoor.iter().map(|r| super::IndoorDesc {
+            pos: s.point(r.pos),
+            size: r.size * s.scale,
+            turn: r.turn + d.rot[0],
+            ..*r
+        }));
         for w in &p.water {
             let mut w = w.clone();
             w.name = full(&w.name);
@@ -185,7 +193,7 @@ impl SceneDesc {
         }));
         if d.ground {
             // Wer darin schon an seinem eigenen Fleck Boden hängt, wird nicht noch einmal gehoben
-            let count = [p.entity.len(), p.place.len(), p.light.len(), p.mist.len(), p.water.len()];
+            let count = count(p);
             let own = |k: usize, i: usize| p.lift.iter().any(|l| l.of[k].contains(&i));
             let of = |k: usize| (0..count[k]).filter(|i| !own(k, *i)).map(|i| i + start[k]).collect();
             self.lift.push(Lift { at: d.pos.xz(), of: std::array::from_fn(of) });
@@ -196,7 +204,7 @@ impl SceneDesc {
         let mut wet = false;
         for l in std::mem::take(&mut self.lift) {
             let y = ground(l.at.x, l.at.y);
-            let [entity, place, light, mist, water] = &l.of;
+            let [entity, place, light, mist, water, indoor] = &l.of;
             for i in entity {
                 let e = &mut self.entity[*i];
                 e.pos.y += if e.ground { 0.0 } else { y };
@@ -208,6 +216,7 @@ impl SceneDesc {
             }
             light.iter().for_each(|i| self.light[*i].pos.y += y);
             mist.iter().for_each(|i| self.mist[*i].pos.y += y);
+            indoor.iter().for_each(|i| self.indoor[*i].pos.y += y);
             for i in water {
                 let w = &mut self.water[*i];
                 w.pos.y += y;
