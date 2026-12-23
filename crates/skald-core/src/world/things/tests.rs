@@ -73,6 +73,34 @@ fn kinds_follow_every_change() {
     assert_eq!(w.find("n33"), Some(w.entities[31].id));
 }
 #[test]
+fn a_word_finds_the_same_things_once_it_is_asked_for_often() {
+    let mut w = world(80);
+    for i in (0..80).step_by(7) {
+        w.entities[i].tags = vec!["lamp".into(), format!("t{i}")];
+    }
+    let check = |w: &World| {
+        for t in ["lamp", "t14", "n13", "none", ""] {
+            let on = |e: &&Entity| e.name == t || e.model == t || e.tags.iter().any(|x| x == t);
+            let slow: Vec<u32> = w.entities.iter().filter(on).map(|e| e.id).collect();
+            assert_eq!(w.near(Vec3::ZERO, 1.0, Some(t)), slow, "{t}");
+        }
+    };
+    check(&w);
+    (0..99).for_each(|_| w.entities.asked());
+    check(&w);
+    (0..2).for_each(|_| w.entities.begin());
+    assert!(w.entities.called("none").count() < 10, "most things do not have to be looked at");
+    w.entities[8].tags.push("lamp".into());
+    w.entities[14].tags.clear();
+    check(&w);
+    (0..2).for_each(|_| w.entities.begin());
+    check(&w);
+    w.entities.retain(|e| e.id % 5 != 1);
+    w.entities.remove(3);
+    w.add("n13", "");
+    check(&w);
+}
+#[test]
 fn numbers_lead_to_places() {
     let mut w = world(60);
     let first = w.entities[0].id;
