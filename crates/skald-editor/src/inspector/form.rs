@@ -225,6 +225,9 @@ fn change(ctx: &Context, ed: &mut Editor, items: &[Item], f: &Field, c: Change) 
 }
 /// Eine Kugel hat eine Zahl als Größe, ein Kasten drei: Eine neue Form behält, was davon passt
 fn refit(p: &mut Project, i: ThingId, path: &str) -> Result<()> {
+    if path == "kind" {
+        return crate::data::strip(p, i);
+    }
     let Some(at) = path.strip_suffix("shape") else { return Ok(()) };
     let n = match p.get(i, path).as_ref().and_then(Value::as_str) {
         Some("box") => 3,

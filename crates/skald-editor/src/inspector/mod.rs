@@ -23,7 +23,8 @@ use crate::{
     theme::{self, icons, widgets},
 };
 use egui::{Label, RichText, ScrollArea, Sense, Ui};
-use skald_edit::{Info, Item, Kind, ThingKind};
+use skald_edit::{Info, Item, Kind, ThingId, ThingKind};
+use std::sync::Arc;
 
 pub const PANEL: PanelInfo = PanelInfo {
     id: "inspector",
@@ -37,6 +38,21 @@ pub const PANEL: PanelInfo = PanelInfo {
 #[derive(Default)]
 struct Inspector {
     filter: String,
+    /// Felder aus der Anleitung, neu nach jeder Änderung
+    manual: Option<(ThingId, u64, Arc<Vec<schema::Field>>)>,
+}
+impl Inspector {
+    fn manual(&mut self, cx: &Cx, info: &Info) -> Arc<Vec<schema::Field>> {
+        let r = cx.ed.docs.p.revision();
+        match &self.manual {
+            Some(m) if (m.0, m.1) == (info.id, r) => m.2.clone(),
+            _ => {
+                let all = Arc::new(crate::data::manual(&cx.ed.docs.p, info));
+                self.manual = Some((info.id, r, all.clone()));
+                all
+            }
+        }
+    }
 }
 impl Panel for Inspector {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
@@ -53,8 +69,10 @@ impl Panel for Inspector {
             );
             return;
         };
-        // Nur was dieselbe Art hat wie das zuletzt gewählte, lässt sich gemeinsam ändern
-        let alike = |i: &Item| cx.ed.docs.p.info(i.thing).is_some_and(|x| (x.kind, &x.key) == (info.kind, &info.key));
+        // Nur was dieselbe Art hat wie das zuletzt gewählte, lässt sich gemeinsam ändern. Auch Szene und Landschaft haben Tabellen gleichen Namens
+        let dir = |i: &Info| i.file.split('/').next().map(String::from);
+        let same = |x: Info| (x.kind, &x.key, dir(&x)) == (info.kind, &info.key, dir(&info));
+        let alike = |i: &Item| cx.ed.docs.p.info(i.thing).is_some_and(same);
         let group: Vec<Item> = items.iter().copied().filter(alike).collect();
         head(ui, cx, last, &info, group.len(), items.len());
         ui.add_space(4.0);
@@ -66,18 +84,26 @@ impl Panel for Inspector {
                 return;
             }
             let fields = schema::fields(info.kind, &info.key);
-            if fields.is_empty() {
-                source(ui, cx, last);
-            } else {
-                form::show(ui, cx, &group, fields, &self.filter);
+            if !fields.is_empty() {
+                return form::show(ui, cx, &group, fields, &self.filter);
             }
+            let all = self.manual(cx, &info);
+            if !all.is_empty() {
+                form::show(ui, cx, &group, &all, &self.filter);
+                ui.add_space(6.0);
+                if !widgets::section(ui, "As text", icons::CODE, false, |_| {}) {
+                    return;
+                }
+            }
+            source(ui, cx, last);
         });
     }
 }
 fn head(ui: &mut Ui, cx: &mut Cx, i: Item, info: &Info, alike: usize, all: usize) {
     let kind = kind_name(info);
     ui.horizontal(|ui| {
-        ui.label(theme::icon(icons::of_kind(&info.key)).size(20.0).color(theme::ACCENT));
+        let icon = crate::beside::look(info, cx.ed.docs.p.values(info.id)).map_or(icons::of_kind(&info.key), |l| l.1);
+        ui.label(theme::icon(icon).size(20.0).color(theme::ACCENT));
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let name = if alike > 1 { format!("{alike} of {kind}") } else { cx.ed.docs.name(i) };
@@ -97,8 +123,34 @@ fn head(ui: &mut Ui, cx: &mut Cx, i: Item, info: &Info, alike: usize, all: usize
 }
 fn kind_name(i: &Info) -> &'static str {
     match i.kind {
+        Kind::Root if i.file.starts_with("lands/") => "Land",
+        Kind::Root if i.file.starts_with("tracks/") => "Track",
         Kind::Root => "Scene settings",
+        Kind::Table if i.file.starts_with("lands/") => match i.key.as_str() {
+            "layer" => "Layer of the land",
+            "spline" => "Line through the land",
+            "volume" => "Cave or rock",
+            "ground" => "What the ground is made of",
+            "biome" => "What grows there",
+            "region" => "Region",
+            _ => "Table",
+        },
+        Kind::Table if i.file.starts_with("tracks/") => match i.key.as_str() {
+            "grid" => "Starting grid",
+            "lines" => "Lines on the road",
+            "kerb" => "Kerb",
+            "wall" => "Barrier",
+            "patch" => "Run-off beside the road",
+            "materials" => "Materials of the track",
+            _ => "Table",
+        },
         Kind::Table => match i.key.as_str() {
+            "canvas" => "Picture of a 2D scene",
+            "layer" => "Layer of a 2D scene",
+            "map" => "Tiles",
+            "pool" => "Water seen from the side",
+            "air" => "Fog, rain or leaves",
+            "link" => "Joint between two bodies",
             "env" => "Light, weather and look",
             "camera" => "Camera at the start",
             "fire" => "The fire of the scene",

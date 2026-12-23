@@ -9,6 +9,8 @@ pub struct Docs {
     pub p: Project,
     pub scene: String,
     list: (u64, Arc<Vec<Info>>),
+    /// Geöffnete Landschaft und Strecke, siehe [`crate::beside`]
+    pub(crate) near: [String; 2],
     /// Sicherung des Ungespeicherten
     side: PathBuf,
     kept: (u64, Instant),
@@ -29,6 +31,7 @@ impl Docs {
             p: Project::new(root.game(game)),
             scene: String::new(),
             list: (u64::MAX, Default::default()),
+            near: Default::default(),
             side: root.join("cache/editor").join(game).join("unsaved.json"),
             kept: (0, Instant::now()),
             map: WorldMap::default(),
@@ -44,12 +47,15 @@ impl Docs {
         self.list.0 = u64::MAX;
         Ok(())
     }
-    /// Alle Dinge der Szene, einmal je Änderung gelesen
+    /// Alle Dinge der Szene und die Tabellen ihrer Landschaft und Strecke, einmal je Änderung gelesen
     pub fn list(&mut self) -> Arc<Vec<Info>> {
         let r = self.p.revision();
         if self.list.0 != r {
+            self.open_beside();
             let files = self.p.scene_files(&self.scene);
-            self.list = (r, Arc::new(files.iter().flat_map(|f| self.p.list(f)).collect()));
+            let mut all: Vec<Info> = files.iter().flat_map(|f| self.p.list(f)).collect();
+            all.extend(self.list_beside());
+            self.list = (r, Arc::new(all));
         }
         self.list.1.clone()
     }

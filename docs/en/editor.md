@@ -75,13 +75,17 @@ The outline orders by group, by file or by kind. Things without a name show what
 | Type | To see |
 |---|---|
 | `lamp` | everything with this word in name, model, tag or group |
-| `kind:light` | one kind: `model`, `character`, `light`, `fire`, `wall` (only a collider), `place`, `prefab`, `scatter`, `water`, `mist`, `zone`, `decal`, `volume`, `indoor`, `joint`, `rope`, `cloth`, `vehicle`. Two of them mean either |
+| `kind:light` | one kind: `model`, `character`, `light`, `fire`, `wall` (only a collider), `place`, `prefab`, `scatter`, `water`, `mist`, `zone`, `decal`, `volume`, `indoor`, `joint`, `rope`, `cloth`, `vehicle`, `land`, `track`, `layer`, `spline`, `region`, `map`. Two of them mean either |
 | `tag:rock`, `model:fir`, `group:hall`, `file:north`, `name:gate` | what it belongs to |
 | `has:sway`, `has:light.shadow` | things that have this key in their file |
 | `is:selected`, `is:hidden`, `is:locked`, `is:agent` | state in the editor. `agent` was changed from outside a moment ago |
 | `-tag:rock` | everything else |
 
 A click on a folder selects everything in it, also what the search found.
+
+## Landscapes and tracks
+
+A scene with a [`land`](land.md) or a [`track`](racing.md) brings their files along. The outline shows them in the folders *Land* and *Track*: layers, lines, caves, grounds, growth and regions, kerbs, barriers and run-offs. Select one to change it in the inspector. A layer shows only the keys its kind knows, and another kind drops those it does not know. *Where* adds the conditions under which something counts. Undo, saving and changes from outside work as for the scene itself.
 
 ## Cutscenes
 
@@ -318,7 +322,7 @@ You never have to move a change into the picture yourself. The editor compares t
 
 ### Another kind of file
 
-The panel *Files* needs no code for a new folder of a game. For good names and defaults add an entry to `KINDS` in `crates/skald-editor/src/data/kinds.rs`: the folder, a title, an icon, and for each table of the file the table of the manual that explains it, for example `part("[bus.*]", "sound#bus.<name>")`. `data/words.rs` explains how tables of the manual are found.
+The panel *Files* needs no code for a new folder of a game. For good names and defaults add an entry to `KINDS` in `crates/skald-editor/src/data/kinds.rs`: the folder, a title, an icon, and for each table of the file the table of the manual that explains it, for example `part("[bus.*]", "sound#bus.<name>")`. `data/words.rs` explains how tables of the manual are found. A table with the header `kind`, Makes, *Its keys* gives every kind keys of its own, as for the [layers of a land](land.md#layers).
 
 ### Building blocks
 
