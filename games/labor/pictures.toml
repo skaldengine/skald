@@ -556,6 +556,10 @@ cam = [28, 6.4, 11.25]
 target = [28, 6.4, 0]
 fov = 53
 [[picture]]
+name = "flach_knochen"
+scene = "flach_knochen"
+at = 1.5
+[[picture]]
 name = "fahrzeug_grid"
 scene = "fahrzeug"
 at = 2
