@@ -213,9 +213,16 @@ Chains of bones called `cape_<column>_<row>`, `skirt_…` (closed around the bod
 
 ```toml
 [cloth.cape]
-weight = 0.6
+weight = 0.8
 stiff = 0.2
+[cloth.skirt]      # scales on leather
+weight = 3
+stiff = 0.6
+air = 0.4
+room = 0.5
 ```
+
+When a raised knee throws a skirt up to the hip, lower `room`: weight and stiffness change little about it.
 
 | Key | Default | |
 |---|---|---|

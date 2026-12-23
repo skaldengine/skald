@@ -15,8 +15,13 @@ model = "animation_schwert"
 offset = [0.10, 0.0, 0.0]
 blade = [0.05, 0.98, 0.14]
 
+# Heavy wool
 [cloth.cape]
-weight = 0.6
-[cloth.skirt]
-weight = 0.7
+weight = 0.8
 stiff = 0.2
+# Scales on leather: heavy, stiff, hardly any wind. room keeps the knee from throwing it up to the hip
+[cloth.skirt]
+weight = 3
+stiff = 0.6
+air = 0.4
+room = 0.5
