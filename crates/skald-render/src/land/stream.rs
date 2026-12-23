@@ -20,15 +20,21 @@ use skald_land::{
     tile::{Key, Known, Tree},
 };
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::Arc,
     time::{Duration, Instant},
 };
 
-/// So viele Bilder bleibt eine Kachel, die niemand zeichnet
-const KEEP: u64 = 240;
+/// So viele Bilder bleibt eine Kachel, die niemand zeichnet: das zweite, sobald mehr als [`MOST`] auf der Karte liegen
+const KEEP: [u64; 2] = [240, 8];
+/// Kacheln für die erste Kamera und für jede weitere
+const MOST: [usize; 2] = [1536, 512];
+/// So viele gehen höchstens auf einmal, damit auch das kein Bild aufhält
+const LEAVE: [usize; 2] = [64, 256];
 /// So viele Bilder nach dem letzten Blick darauf darf wieder gesucht werden, was fehlt
 const LOOK: u64 = 4;
+/// Kürzer ist kein Bild: Das Spiel steht
+const STILL: f32 = 2e-4;
 
 struct Tile {
     mesh: u32,
@@ -50,6 +56,10 @@ pub struct LandStream {
     /// Je Kamera
     sights: Vec<Sight>,
     want: Vec<Key>,
+    /// Wo die Kameras gleich sind
+    soon: Vec<Vec3>,
+    /// Wann das letzte Bild war: Steht das Spiel, wächst trotzdem fertig, was noch wächst
+    last: Instant,
     n: u64,
 }
 impl LandStream {
@@ -77,6 +87,8 @@ impl LandStream {
             known: Known::new(),
             sights: vec![],
             want: vec![],
+            soon: vec![],
+            last: Instant::now(),
             n: 0,
         })
     }
@@ -115,18 +127,24 @@ impl LandStream {
     pub fn frame(&mut self, res: &mut Resources, views: &mut [View], s: &Shown) -> Result<()> {
         self.n += 1;
         self.slots.tidy(self.n);
-        // Danach kommt und geht keine Kachel mehr, bis alle Kameras ihre Liste haben
-        while let Some(d) = self.hands.take(Duration::ZERO) {
+        // Danach kommt und geht keine Kachel mehr, bis alle Kameras ihre Liste haben. Ein Bündel je Bild genügt
+        if let Some(d) = self.hands.take(Duration::ZERO) {
             self.put(res, d?);
         }
+        let real = std::mem::replace(&mut self.last, Instant::now()).elapsed().as_secs_f32().min(0.1);
+        let dt = views.iter().map(|v| v.dt).fold(0.0, f32::max);
+        let dt = if dt > STILL { dt } else { real };
         let eyes: Vec<Vec3> = views.iter().map(|v| v.cam.pos).collect();
         self.select(&eyes);
+        for (s, v) in self.sights.iter_mut().zip(&*views) {
+            s.ahead.step(v.cam.pos, dt, v.cut);
+        }
         if self.n.is_multiple_of(LOOK) {
-            self.hands.wish(&self.want);
+            self.expect();
         }
         if let Some(p) = &mut self.plants {
             // Alle Kameras sehen dieselbe Stadt
-            p.begin(&eyes, s, res, views.first().and_then(|v| v.plan.as_ref()));
+            p.begin((&eyes[..], &self.soon[..]), dt, s, res, views.first().and_then(|v| v.plan.as_ref()));
         }
         for (k, v) in views.iter_mut().enumerate() {
             let sight = &mut self.sights[k];
@@ -134,7 +152,7 @@ impl LandStream {
             for p in &sight.draw {
                 let Some(t) = self.have.get_mut(&p.key) else { continue };
                 t.seen = self.n;
-                let young = sight.ages.young(p.key, (!v.cut).then_some(v.dt));
+                let young = sight.ages.young(p.key, (!v.cut).then_some(dt));
                 let lo = p.key.lo(self.tree.cell);
                 let mut i = Instance::new(t.mesh, Mat4::from_translation(Vec3::new(lo.x, 0.0, lo.y)));
                 i.flags = I_TERRAIN | I_LAND;
@@ -142,7 +160,7 @@ impl LandStream {
                 v.instances.push(i);
             }
             self.rocks.show(v.cam.pos, &mut v.instances);
-            v.growth = self.plants.as_ref().map(|p| p.show(k, s));
+            v.growth = self.plants.as_ref().map(|p| p.show(k, s, v));
             v.land = Some(self.look.clone());
         }
         if self.n.is_multiple_of(16) {
@@ -157,6 +175,22 @@ impl LandStream {
         }
         wishes(&self.sights, &mut self.want);
     }
+    /// Bestellen, was fehlt, und danach, was gleich fehlen wird
+    fn expect(&mut self) {
+        self.soon.clear();
+        self.soon.extend(self.sights.iter().filter_map(|s| s.ahead.point()));
+        if self.soon.is_empty() {
+            return self.hands.wish(&self.want);
+        }
+        let mut all = self.want.clone();
+        let mut known: HashSet<Key> = all.iter().copied().collect();
+        let mut there = Sight::default();
+        for p in &self.soon {
+            there.select(&self.tree, *p, &self.known);
+            all.extend(there.want.iter().filter(|k| known.insert(**k)));
+        }
+        self.hands.wish(&all);
+    }
     fn put(&mut self, res: &mut Resources, all: Vec<Done>) {
         for d in all {
             let mesh = res.put_bare(d.mesh);
@@ -170,9 +204,12 @@ impl LandStream {
     }
     fn tidy(&mut self, res: &mut Resources, eyes: &[Vec3]) {
         let (n, tree) = (self.n, &self.tree);
-        let near = |k: &Key, t: &Tile| eyes.iter().any(|e| tree.keep(*k, *e, t.y));
-        let old = |k: &Key, t: &Tile| t.seen + KEEP < n && !near(k, t);
-        let gone: Vec<Key> = self.have.iter().filter(|(k, t)| old(k, t)).map(|(k, _)| *k).collect();
+        let near = |k: &Key, t: &Tile| eyes.iter().chain(&self.soon).any(|e| tree.keep(*k, *e, t.y));
+        let full = self.have.len() > MOST[0] + MOST[1] * eyes.len().saturating_sub(1);
+        let keep = KEEP[full as usize];
+        let old = |k: &Key, t: &Tile| t.seen + keep < n && !near(k, t);
+        let gone: Vec<Key> =
+            self.have.iter().filter(|(k, t)| old(k, t)).map(|(k, _)| *k).take(LEAVE[full as usize]).collect();
         for k in gone {
             // Fehlt eines von vier Geschwistern, wird keines mehr gezeichnet: das ist hier schon seit Langem so
             let t = self.have.remove(&k).unwrap();

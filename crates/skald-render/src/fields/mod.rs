@@ -1,6 +1,7 @@
 //! Felder: Millionen unbewegter Kopien weniger Netze, etwa Gras, Steine und Wälder. Sie liegen dicht gepackt auf der
 //! Karte, und nur sie sieht nach, welche im Bild sind. Der CPU sind sie bis auf die nahen egal.
 mod crowd;
+mod far;
 mod meadow;
 mod near;
 mod patch;
@@ -9,7 +10,8 @@ mod shelf;
 mod store;
 
 pub use crowd::{Crowd, Dress, Gait, MOST_WALKERS, Walker};
-pub(crate) use meadow::{Bed, Soil, uneven};
+pub(crate) use far::uneven;
+pub(crate) use meadow::{Bed, Soil};
 pub use meadow::{Growth, Sort};
 pub use near::Near;
 pub(crate) use store::FieldSet;

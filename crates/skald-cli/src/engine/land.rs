@@ -85,8 +85,7 @@ impl Ground {
         }
         self.fresh = false;
         let none = HashSet::new();
-        let snow = w.scene.env.snow_cover.max(if w.scene.weather.is_some() { w.weather.cover() } else { 0.0 });
-        let shown = LandShown { snow, amount: r.quality.plants, cut: w.scape.as_ref().map_or(&none, |s| &*s.felled) };
+        let shown = LandShown { amount: r.quality.plants, cut: w.scape.as_ref().map_or(&none, |s| &*s.felled) };
         self.stream.frame(&mut r.res, views, &shown)?;
         views.iter_mut().for_each(|v| v.trail_heal += self.country.heal(v.cam.target));
         Ok(())

@@ -7,12 +7,12 @@ fn seeds(n: usize) -> Vec<Seed> {
 fn places_are_used_again() {
     let mut s = Soil::default();
     s.resize([Some(1.0)].into_iter());
-    s.put(1, seeds(130), true);
-    s.put(2, seeds(10), false);
+    s.put(1, seeds(130), true, false);
+    s.put(2, seeds(10), false, false);
     assert_eq!((s.top, s.count()), (4, 140));
     s.take(1);
     assert_eq!(s.open.values().filter(|o| o.is_none()).count(), 3);
-    s.put(3, seeds(100), true);
+    s.put(3, seeds(100), true, false);
     assert_eq!((s.top, s.free.len()), (4, 1));
     assert_eq!(s.open.values().filter(|o| o.is_some()).count(), 3);
 }
@@ -20,7 +20,7 @@ fn places_are_used_again() {
 fn a_felled_tree_leaves_and_comes_back() {
     let mut s = Soil::default();
     s.resize([None].into_iter());
-    s.put(1, seeds(100), true);
+    s.put(1, seeds(100), true, false);
     s.open.clear();
     let old = s.beds[&1].version;
     s.weed(1, |s| s.pos[0] != 70.0);
@@ -33,7 +33,7 @@ fn a_felled_tree_leaves_and_comes_back() {
 fn a_house_hides_only_what_is_under_it() {
     let mut s = Soil::default();
     s.resize([None].into_iter());
-    s.put(1, seeds(200), true);
+    s.put(1, seeds(200), true, false);
     s.open.clear();
     let beside = |s: &Seed| !(70.0..80.0).contains(&s.pos[0]);
     s.weed(1, beside);
@@ -53,9 +53,25 @@ fn a_block_knows_how_far_it_is_seen() {
     let s = Soil::new(&[sort(60.0, true), sort(300.0, false), sort(90.0, false)]);
     assert_eq!(s.far(&[one(0), one(0)]), -60.0);
     assert_eq!(s.far(&[one(2), one(1), one(2)]), 300.0);
-    let all = |d| wider(2000.0, 0.5, d);
-    assert_eq!([all(300.0), all(700.0), all(1000.0), all(5000.0)], [1.0, 1.125, 1.25, 1.25]);
-    assert_eq!(wider(300.0, 1.0, 300.0), 1.0, "low plants keep their width");
     // Woher das kommt, weiß niemand: dann gilt keine Grenze
     assert!(Soil::default().far(&[one(1)]) > 1e9);
+}
+#[test]
+fn a_late_piece_grows_before_rays_see_it() {
+    let mut s = Soil::default();
+    s.resize([Some(1.0)].into_iter());
+    s.put(1, seeds(10), true, false);
+    let old = s.age();
+    s.put(2, seeds(10), true, true);
+    assert!(s.beds[&1].ripe && !s.beds[&2].ripe && s.age() == old);
+    s.grow(0.3);
+    assert!(!s.beds[&2].ripe);
+    s.grow(0.4);
+    assert!(s.beds[&2].ripe && s.age() > old && s.young.is_empty());
+    // Was ging, bevor es gewachsen war, hält niemanden auf
+    s.put(3, seeds(10), true, true);
+    s.take(3);
+    s.put(4, seeds(10), true, true);
+    s.grow(1.0);
+    assert!(s.beds[&4].ripe && s.blocks() == 3);
 }
