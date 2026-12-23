@@ -35,7 +35,7 @@ impl super::Motion {
     pub(super) fn measure(&mut self, global: &[(Quat, Vec3)], planted: bool, dt: f32) {
         self.slide = 0.0;
         for k in 0..2 {
-            let toe = self.map.bone[H::TOE[k]].filter(|_| planted && self.plants[k].held);
+            let toe = self.map.bone[H::TOE[k]].filter(|_| planted && self.plants[k].rests());
             let now = toe.map(|b| global[b].1);
             if let (Some(a), Some(b)) = (std::mem::replace(&mut self.stood[k], now), now)
                 && dt > 1e-5
@@ -56,6 +56,10 @@ impl Plant {
     /// Ort, an dem der Ballen festgehalten wird
     pub fn standing(&self) -> Option<Vec3> {
         self.held.then_some(self.lock)
+    }
+    /// Steht und ist nicht gerade in einem Ausgleichsschritt in der Luft
+    fn rests(&self) -> bool {
+        self.held && !(self.step > 0.0 && self.off.x.with_y(0.0).length() > 0.02 * self.step)
     }
     /// Wo er gerade steht, für Bewegungen, die ihre Füße selbst setzen
     pub fn ground(&self) -> Vec3 {
