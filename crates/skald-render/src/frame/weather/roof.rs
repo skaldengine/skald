@@ -1,5 +1,6 @@
 //! Schutz vor Regen und Schnee: zwei Karten der höchsten Fläche über jedem Ort, die mit der Kamera wandern.
-use super::super::Ctx;
+use super::super::{Ctx, world::Scene};
+use crate::{I_WIND, res::Resources};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use glam::{Vec2, Vec3};
@@ -8,6 +9,8 @@ use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 /// Kante der nahen und der fernen Karte in Metern und in Zellen
 pub const SIZE: [f32; 2] = [64.0, 512.0];
 const CELLS: [u32; 2] = [512, 256];
+/// So viele bewegte Dinge nimmt die nahe Karte in jedem Bild genau mit
+const MOVING: usize = 12;
 
 pub struct Roof {
     pipe: Pipe,
@@ -25,6 +28,8 @@ struct Push {
     all: u32,
     old: [f32; 2],
     now: [f32; 2],
+    corner: [i32; 2],
+    part: [u32; 2],
 }
 impl Roof {
     pub fn new(pl: &mut Pipelines) -> Self {
@@ -41,7 +46,7 @@ impl Roof {
     pub fn shift(&mut self, _by: Vec2) {
         self.at = None;
     }
-    pub fn record(&mut self, cmd: &Cmd, x: &Ctx) {
+    pub fn record(&mut self, cmd: &Cmd, x: &Ctx, res: &Resources, s: &Scene) {
         let Some(img) = &self.img else { return };
         let dir = Vec3::from(x.v.air.gpu.rain_dir);
         let cam = x.v.cam.pos;
@@ -59,10 +64,44 @@ impl Roof {
                 all: old.is_none() as u32,
                 old: from.into(),
                 now: now.into(),
+                corner: [0; 2],
+                part: [0; 2],
             };
             cmd.dispatch_px(x.pl.get(self.pipe), &q, CELLS[k], CELLS[k]);
+            // Ein fahrendes Dach nimmt seinen Schutz mit, und dahinter regnet es sofort wieder
+            for (corner, part) in moving(res, s, now, dir).filter(|_| k == 0 && old.is_some()).take(MOVING) {
+                cmd.dispatch_px(x.pl.get(self.pipe), &Push { corner, part, ..q }, part[0], part[1]);
+            }
             cmd.sampled(&[i]);
         }
         self.at = Some((now, dir));
     }
+}
+/// Ausschnitte der nahen Karte unter allem, was sich seit dem letzten Bild bewegt hat: erste Zelle und Größe
+fn moving<'a>(
+    res: &'a Resources,
+    s: &'a Scene,
+    mid: Vec2,
+    rain: Vec3,
+) -> impl Iterator<Item = ([i32; 2], [u32; 2])> + 'a {
+    let (slope, cell) = (Vec2::new(rain.x, rain.z) / rain.y, SIZE[0] / CELLS[0] as f32);
+    s.things.iter().enumerate().filter(|(_, i)| i.xform != i.prev).filter_map(move |(k, i)| {
+        if i.skinned.is_some() || !i.rt || i.flags & I_WIND != 0 {
+            return None;
+        }
+        let ball = res.meshes[i.mesh as usize].gpu.sphere;
+        let r = ball[3] * s.table[k].scale;
+        let on = |m: glam::Mat4| {
+            let p = m.transform_point3(Vec3::new(ball[0], ball[1], ball[2]));
+            Vec2::new(p.x, p.z) - slope * p.y
+        };
+        let (a, b) = (on(i.xform), on(i.prev));
+        let wide = r * (1.0 + slope.length_squared()).sqrt() + 0.3;
+        // Kleinkram hält keinen Regen ab, und Riesen wären zu teuer
+        if !(0.4..9.0).contains(&r) || a.distance(b) > 8.0 || (a - mid).abs().max_element() > SIZE[0] * 0.5 {
+            return None;
+        }
+        let (lo, hi) = (((a.min(b) - wide) / cell).floor(), ((a.max(b) + wide) / cell).ceil());
+        Some((lo.as_ivec2().into(), (hi - lo).as_uvec2().min(glam::UVec2::splat(CELLS[0])).into()))
+    })
 }
