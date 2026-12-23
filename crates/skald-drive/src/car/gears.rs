@@ -95,14 +95,17 @@ impl Car {
         let real = turn * g.ratio(gear);
         // Wenig Gas: früh schalten. Beim Bremsen niedrig bleiben, für den Weg aus der Kurve
         let push = p.throttle.max(p.brake * 0.9);
-        self.s.push = push.max(self.s.push - h * 0.25);
+        // Ohne Gas bleibt er wach: Vor der Kurve wird nicht hochgeschaltet, sondern Gang für Gang herunter
+        let foot = p.throttle > 0.05;
+        self.s.push = push.max(self.s.push - h * if foot { 0.25 } else { 0.05 });
         let push = self.s.push;
         let idle = self.desc.engine.idle * RPM;
         let up = (idle * 2.1)
             .max(self.fixed.up[k].min(self.desc.engine.limit * RPM) * (0.42 + 0.58 * smooth(0.1, 0.85, push)));
         let up = if k + 1 == g.gears.len() { f32::MAX } else { up };
         let spun = self.s.cut && self.s.since > 0.6 && real > up * 0.55;
-        if self.s.since > 0.25 && p.brake < 0.1 && (self.s.engine >= up && real >= up * 0.9 || spun) {
+        let foot = foot || self.s.engine >= self.fixed.up[k];
+        if self.s.since > 0.25 && foot && p.brake < 0.1 && (self.s.engine >= up && real >= up * 0.9 || spun) {
             return self.shift_to_gear(gear + 1);
         }
         if gear > 1 && self.s.since > 0.16 {

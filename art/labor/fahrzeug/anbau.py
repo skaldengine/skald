@@ -54,9 +54,10 @@ def on(region, x, share, by):
 
 
 def headlamp():
-    """Gehäuse unter dem Glas, drei Linsen und ein Leuchtband am unteren Rand"""
+    """Gehäuse unter dem Glas, drei Linsen und ein Leuchtband am unteren Rand. Was leuchtet, liegt auf dem Glas,
+    solange es dunkel und undurchsichtig ist"""
     tray, _ = shaft(bleche.lamp, 0.075)
-    lenses, rings = [], []
+    lenses, rings, spots = [], [], []
     for x, share, r in ((0.655, 0.58, 0.026), (0.715, 0.60, 0.027), (0.770, 0.62, 0.025)):
         at, aim = on(bleche.lamp, x, share, 0.044), turn("y", -12) @ turn("y", 90)
         ring = revolve(
@@ -65,8 +66,10 @@ def headlamp():
         ball = revolve([(0.010 * np.cos(t), r * np.sin(t)) for t in np.linspace(np.pi / 2, 0, 9)], 40)
         rings.append(ring.moved(at, aim))
         lenses.append(ball.moved(at, aim))
-    line = bend([on(bleche.lamp, x, 0.14, 0.015) for x in (0.615, 0.66, 0.71, 0.76, 0.80)], 8)
-    return tray, join(rings), join(lenses), tube(line, 0.0045, 10)
+        front = [on(bleche.lamp, x + d, share, -0.0015) for d in (-0.012, 0.0, 0.012)]
+        spots.append(tube(bend(front, 6), 0.011, 12))
+    line = bend([on(bleche.lamp, x, 0.14, -0.001) for x in (0.615, 0.66, 0.71, 0.76, 0.80)], 8)
+    return tray, join(rings), join(lenses), tube(line, 0.0045, 10) + join(spots)
 
 
 def mirror():

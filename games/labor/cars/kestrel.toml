@@ -30,7 +30,7 @@ glass = "fahrzeug_scheiben"
 brake = "fahrzeug_rueck"
 front = "fahrzeug_licht"
 beam = 1500
-beam_at = [0, 0.62, -1.95]
+beam_at = [0, 0.52, -2.32]
 
 [[part]]
 name = "nose"
