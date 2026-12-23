@@ -5,7 +5,7 @@ mod trial;
 pub mod values;
 mod win;
 
-use crate::{boot, client, doctor, editor, import, net, new, place, tools};
+use crate::{boot, calm, client, doctor, editor, film, import, net, new, place, tools, upscale};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use skald_core::files::Workspace;

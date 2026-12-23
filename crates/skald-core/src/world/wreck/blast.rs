@@ -1,5 +1,5 @@
 //! Auf einmal zerstört: durch eine Druckwelle, oder weil ein Skript etwas zerfallen lässt.
-use super::{NONE, crack::Tear, fibre, grip};
+use super::{NONE, crack::Tear, fibre, gape::wider, grip};
 use crate::world::{Blast, World};
 use glam::Vec3;
 use skald_asset::shatter::Bond;
@@ -38,16 +38,20 @@ impl World {
                 continue;
             }
             let w = self.wrecks.list.get_mut(&id).unwrap();
-            let mut tears = vec![];
+            let (mut tears, mut wide) = (vec![], false);
             for mut x in std::mem::take(&mut w.bonds) {
                 let (p, area) = (w.bond_at(&x), w.area(x.of));
+                let was = x.hurt;
                 x.hurt += over(p, &shards.bonds[x.of as usize]);
+                wide |= wider(was, x.hurt);
                 if x.hurt >= 1.0 { tears.push(Tear { at: p, area }) } else { w.bonds.push(x) }
             }
             if !tears.is_empty() {
                 self.part(id);
                 self.others.broke(id, Some((b.pos, Vec3::ZERO)));
                 self.tell_break(id, &tears);
+            } else if wide {
+                self.others.cracked(id);
             }
         }
     }

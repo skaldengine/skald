@@ -1,0 +1,62 @@
+//! Was der Server von einem Bruch erzählt, sieht beim Gast genauso aus.
+use super::hilfe::Yard;
+use skald_core::world::Broken;
+
+const WALL: &str = "[[entity]]\nname = \"wall\"\nmodel = \"wall\"\n\
+                    collider = { shape = \"box\", size = [2, 1, 0.15], offset = [0, 1, 0] }\n";
+
+fn wall(y: &Yard) -> u32 {
+    y.g.world.borrow().entities.iter().find(|e| e.name == "wall").unwrap().id
+}
+fn state(y: &Yard) -> Broken {
+    y.g.world.borrow().broken(wall(y)).unwrap()
+}
+fn hear(y: &Yard, how: &Broken, late: bool) {
+    let id = wall(y);
+    y.g.world.borrow_mut().break_like(id, how, None, late);
+}
+#[test]
+fn a_guest_sees_the_same_cracks_and_the_same_mending() {
+    let (mut host, mut guest) = (Yard::new("host_crack", WALL), Yard::new("guest_crack", WALL));
+    host.run(0.1);
+    guest.run(0.1);
+    // Immer etwas fester, bis der erste Riss aufgeht
+    host.eval(
+        "go(function() for k = 1, 60 do world:find('wall'):smash(v3(0, 1, 0.15), v3(0, 0, -4 * k), 0.3)\n\
+         wait(0.02)\nif log.crack > 0 then return end end end)",
+    );
+    host.run(2.2);
+    let how = state(&host);
+    assert!(how.torn.is_empty() && !how.open.is_empty(), "{how:?}");
+    hear(&guest, &how, false);
+    assert_eq!(state(&guest), how);
+    guest.run(0.1);
+    assert_eq!(guest.num("log.crack"), 1.0);
+    assert_eq!(guest.eval("return world:find('wall').broken"), "false");
+    host.eval("world:find('wall'):mend()");
+    hear(&guest, &state(&host), false);
+    assert!(state(&guest).is_whole());
+}
+#[test]
+fn a_guest_sees_the_same_hole_and_what_lost_its_footing() {
+    let (mut host, mut guest) = (Yard::new("host_hole", WALL), Yard::new("guest_hole", WALL));
+    host.run(0.1);
+    guest.run(0.1);
+    host.eval("world:find('wall'):smash(v3(0, 1, 0.15), v3(0, 0, -900), 0.35)");
+    host.run(0.5);
+    let how = state(&host);
+    assert!(how.torn.iter().any(|b| *b > 0) && !how.fallen, "{how:?}");
+    hear(&guest, &how, true);
+    assert_eq!(state(&guest), how);
+    // Geflickt und an anderer Stelle neu zerbrochen, bevor der Gast davon hörte
+    host.eval("world:find('wall'):mend() world:find('wall'):smash(v3(1.2, 1.4, 0.15), v3(0, 0, -900), 0.35)");
+    let mut how = state(&host);
+    hear(&guest, &how, false);
+    assert_eq!(state(&guest), how);
+    // Unter keinem Stück ist mehr Boden
+    how.bare = (0..500).collect();
+    hear(&guest, &how, false);
+    assert!(state(&guest).fallen);
+    guest.run(0.1);
+    assert_eq!(guest.num("world:find('wall').standing"), 0.0);
+}

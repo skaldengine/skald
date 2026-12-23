@@ -17,12 +17,26 @@ Surf land_flat(Layer l, Work w, float3 p, float tile) {
     s.height = lerp(s.height, .5, smoothstep(.93, .74, w.n.y));
     return s;
 }
+/// Von oben, an steilen Stellen zusätzlich von der Seite: Eine Böschung zöge sonst alles zu Streifen
+Surf land_side(Layer l, Work w, float3 p, bool sides) {
+    float k = sides ? 1 : smoothstep(.9, .78, w.n.y);
+    Surf s = {};
+    if (k < 1) s = land_flat(l, w, p, l.tile);
+    if (k > 0) {
+        Surf t = biplanar(l, p, w.n, w.wx, w.wy, P_FREE);
+        if (k < 1)
+            s = mix_surf(s, t, k);
+        else
+            s = t;
+    }
+    return s;
+}
 /// Ein Boden. In der Ferne dieselbe Textur viel größer, sonst sieht man ihre Kacheln als Raster
 Surf land_layer(Layer l, Work w, float3 p, bool sides) {
     float far = smoothstep(45, 130, w.dist * l.tile * 2);
     Surf s = {};
     if (far < .99) {
-        s = sides ? biplanar(l, p, w.n, w.wx, w.wy, P_FREE) : land_flat(l, w, p, l.tile);
+        s = land_side(l, w, p, sides);
         // Körner und Risse, wo man davorsteht
         if (w.dist < 24) detail(s, l, p + 5, w.n, w.wx, w.wy, w.dist + 6, sides ? 1 : .5);
     }
@@ -30,7 +44,7 @@ Surf land_layer(Layer l, Work w, float3 p, bool sides) {
         Layer q = l;
         q.tile *= .17;
         q.pom = 0;
-        Surf t = sides ? biplanar(q, p, w.n, w.wx, w.wy, P_FREE) : land_flat(q, w, p, q.tile);
+        Surf t = land_side(q, w, p, sides);
         if (far < .99)
             s = mix_surf(s, t, far);
         else

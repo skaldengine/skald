@@ -1,6 +1,12 @@
 //! Last: Was noch steht, trägt sein Gewicht über die verbliebenen Bindungen zum Boden. Wird eine davon überlastet,
 //! gibt sie nach einer Weile nach. So stürzt ein Bogen ein, dem ein Stein fehlt.
-use super::{Chip, Wreck, crack::Tear, fibre, gape::OPEN, grip};
+use super::{
+    Chip, Wreck,
+    crack::Tear,
+    fibre,
+    gape::{OPEN, wider},
+    grip,
+};
 use crate::world::World;
 use glam::Vec3;
 
@@ -98,10 +104,11 @@ impl World {
             if w.busy > 142 || over.is_empty() {
                 continue;
             }
-            let (mut torn, mut open) = (vec![], vec![]);
+            let (mut torn, mut open, mut wide) = (vec![], vec![], false);
             for (i, x) in over {
                 let was = w.bonds[i].hurt;
                 w.bonds[i].hurt += (x - 0.9).min(3.0) * self.dt * 3.5;
+                wide |= wider(was, w.bonds[i].hurt);
                 if w.bonds[i].hurt >= 1.0 {
                     torn.push(i);
                 } else if was <= OPEN && w.bonds[i].hurt > OPEN {
@@ -124,7 +131,12 @@ impl World {
                 self.part(id);
                 self.others.broke(id, None);
                 self.tell_break(id, &tears);
-            } else if creaks {
+                continue;
+            }
+            if wide {
+                self.others.cracked(id);
+            }
+            if creaks {
                 self.tell_crack(id, &open);
             }
         }
