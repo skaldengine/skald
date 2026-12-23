@@ -111,7 +111,7 @@ function M.civilian(e, o)
     local plan = o.plan or { { 0, "talk" } }
     local list = { parts.routine(plan), parts.flee({ safe = o.safe, shy = o.shy, speed = o.speed, call = o.call }) }
     if o.social and o.social > 0 then table.insert(list, parts.chat({ chance = o.social })) end
-    if o.shelter then table.insert(list, parts.take_shelter({ shelter = o.shelter })) end
+    if (o.shelter or "") ~= "" then table.insert(list, parts.take_shelter({ shelter = o.shelter })) end
     if o.wary and o.wary > 0 then table.insert(list, parts.keep_away({ far = o.wary })) end
     local me = frame.base(e, o, "civilian", MILD, list)
     -- Nicht alle gehen zur selben Minute los, aber jeder jeden Tag zu seiner
