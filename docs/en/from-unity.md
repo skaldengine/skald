@@ -46,6 +46,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Lightmaps, probes, HDRP volumes | Nothing to set up: all light is traced. The look is [`[env]`](scene-format.md#env-light-weather-look) and [moods](picture.md#moods) |
 | LOD Group, occlusion culling | Nothing to set up |
 | Terrain | A model and a height map |
+| Sprites, Tilemap, Rigidbody2D, 2D lights | A scene with a [`[canvas]`](2d.md): sprites, `[[map]]`, `body`, `light`. One [from nothing](2d.md#your-first-2d-game) in twenty minutes |
 | uGUI, UI Toolkit | [`skald/ui`](ui.md) in scripts, [`skald/board`](building-blocks.md#skaldboard) for finished displays |
 | `PlayerPrefs` | `store` within a run, [`skald/save`](saving.md) for saved games |
 | ScriptableObject | A TOML file and `data(…)` |
@@ -106,7 +107,6 @@ Metres and seconds as in Unity. y is up. **Forward is −z**, not +z, and the sy
 Know this before you begin:
 
 - **Platforms.** Windows, on a graphics card with ray tracing and mesh shaders. No consoles, no phones, no web, no Mac. Linux compiles but is untested. VR does not exist. If your game has to run on weak computers, stay with Unity.
-- **2D.** No sprites, no tile maps, no 2D physics. A game seen from the side is made of 3D things.
 - **Shader graphs.** A material can have a [shader of its own](shaders.md) for its surface, for moving points and for holes, but it is written as text.
 - **The Asset Store.** Models and sounds come from anywhere glTF, FBX and WAV come from. An FBX file from a Unity project can be imported as it is, `.mat` and `.prefab` files cannot. A level exported as FBX or glTF arrives [as a scene](importing.md#a-whole-scene) with `--scene`. Ready-made game systems you write, or let write.
 - **`.blend` and PSD.** Export a `.glb` and save a PNG. [What the import reads](importing.md#what-it-can-read).
