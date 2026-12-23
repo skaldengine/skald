@@ -76,15 +76,17 @@ impl Renderer {
         }
         let mut f = Flat::new(&self.gpu, pl)?;
         pl.refresh()?;
-        f.paint.effects(pl, &own)?;
+        f.paint.effects(pl)?;
         self.flat = Some(Box::new(f));
         Ok(())
     }
     /// Alles für 2D-Szenen bereit machen
     pub fn ready_2d(&mut self) -> Result<()> {
         if self.flat.is_none() {
-            let f = Flat::new(&self.gpu, &mut self.pipelines)?;
+            let mut f = Flat::new(&self.gpu, &mut self.pipelines)?;
             self.pipelines.refresh()?;
+            // Hat das Spiel mit einer 3D-Szene begonnen, kennt diese Seite seine Shader noch nicht
+            f.paint.effects(&mut self.pipelines)?;
             self.flat = Some(Box::new(f));
         }
         Ok(())
@@ -119,7 +121,7 @@ impl Renderer {
             return self.ready_3d();
         }
         self.ready_2d()?;
-        self.flat.as_mut().map_or(Ok(()), |f| f.paint.effects(&mut self.pipelines, &own))
+        self.flat.as_mut().map_or(Ok(()), |f| f.paint.effects(&mut self.pipelines))
     }
     /// Gibt es die Schritte für 3D schon?
     pub fn is_3d(&self) -> bool {
