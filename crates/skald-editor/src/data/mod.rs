@@ -6,7 +6,7 @@ mod fields;
 mod kinds;
 mod list;
 mod shelf;
-mod words;
+pub(crate) mod words;
 mod world;
 
 use crate::{

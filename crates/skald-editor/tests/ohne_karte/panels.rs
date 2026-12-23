@@ -46,6 +46,27 @@ fn a_new_material_opens_at_once() {
     assert!(h.shell.ed.docs.p.table("materials.toml", "old_copper").is_some());
 }
 #[test]
+fn an_effect_is_made_and_one_of_the_engine_taken_over() {
+    let mut h = Hand::new();
+    h.shell.ed.run("effect.new");
+    h.frames(4);
+    h.write("Old Smoke");
+    h.key("Enter");
+    h.frames(6);
+    assert_eq!(h.shell.ed.effects.name, "old_smoke");
+    let list = h.shell.ed.docs.p.list("effects/old_smoke.toml");
+    assert!(list.iter().any(|i| i.key == "emitter" && i.name == "smoke"));
+    assert!(h.shell.ed.effects.held() && h.sees("Kind of particle"));
+    h.picture("effekt");
+    h.shell.ed.open_effect("torch");
+    h.frames(6);
+    assert!(!h.shell.ed.effects.held() && h.sees("embers"));
+    h.click("Change it for this game");
+    h.frames(4);
+    assert!(h.shell.ed.effects.held());
+    assert_eq!(h.shell.ed.docs.p.list("effects/torch.toml").iter().filter(|i| i.key == "emitter").count(), 2);
+}
+#[test]
 fn the_profiler_shows_the_slow_frame() {
     let mut h = Hand::new();
     h.shell.ed.show.push("profile".into());

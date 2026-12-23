@@ -48,7 +48,7 @@ The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, ro
 
 Ropes, cloth, wheels and volumes follow every change while you edit. During play, wind and other volumes and the values of vehicles can be changed too, the rest counts from the next start.
 
-Drag a model, prefab or character from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
+Drag a model, prefab, character or effect from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
 
 Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`), a motion (`.bvh`, `.vrma`) or a whole folder from the file manager into the window, or choose it with *File, Import models …* (Ctrl+Shift+I). There you can also give the options of [`skald import`](cli.md#skald-import-file), such as `--scale 0.01`. The model appears in the library, what was taken and what not stands in the console. Import a changed file again in the same way: your own changes to its materials [stay](importing.md#importing-again).
 
@@ -142,6 +142,16 @@ The panel *Material* shows one [material](scene-format.md#materials) on a sphere
 Base layer, second layer and fine structure are closed groups. The plus next to a missing one adds it. Below them, *Layers on top* holds up to eight [further layers](materials.md#layers), the topmost first. Each has a texture and up to four conditions: `Height above the ground 0.9 m → 0.1 m` puts moss on the foot of a wall. The arrows change their order.
 
 The line under the preview says how many things of the scene use the material and selects them. *Create → New material* and the copy button make a new one.
+
+## Effects
+
+The panel *Effects* shows one [effect](effects.md) while it runs. Choose it above, or right click it in the library or in a field and take *Change it*. Under the preview are pause, start again, slow motion, and a button that sets it off in the scene where the camera looks. What ends on its own starts again after a moment. The mouse turns the picture, the wheel moves closer.
+
+Below are the parts of the effect: sources of particles, smoke computed in advance, shock wave, light, sound. A click shows the fields of a part, the eye leaves only this one in the preview. *Add* begins with smoke, dust, embers, sparks, flames, drops, leaves and more that look right at once. Size and colour over the life are curves and gradients to drag.
+
+An effect of the engine can be looked at, *Change it for this game* writes it to `effects/` of the game, where it takes the place of the original. Things of the scene that have the effect show every change at once, so do their copies.
+
+Drag an effect from the library into the picture to place it, with Shift it points away from the surface. Effects run in the picture while you edit. *Moving wind, water and effects* in the menu of the eye stops them. A new file in `volumes/` is read when the game is opened again.
 
 ## Animation
 

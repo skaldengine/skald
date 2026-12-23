@@ -13,6 +13,7 @@ mod dice;
 pub mod docs;
 pub mod editor;
 mod edits;
+pub mod effects;
 pub mod environment;
 pub mod files;
 pub mod fuzzy;

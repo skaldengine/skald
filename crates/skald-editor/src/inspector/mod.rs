@@ -1,4 +1,5 @@
 //! Eigenschaften der Auswahl. Die Felder kommen aus den Typen der Engine, neue Schlüssel erscheinen von selbst.
+mod colors;
 mod curve;
 mod fits;
 pub mod form;

@@ -56,7 +56,7 @@ pub const ACTIONS: &[Action] = &[
         .gap(),
     view("view.icons", "Icons of lights, sounds and zones", "Alt+I", |cx| cx.ed.look.show.icons ^= true)
         .toggle(|cx| cx.ed.look.show.icons),
-    view("view.realtime", "Move wind and water while editing", "", |cx| cx.ed.prefs.realtime ^= true)
+    view("view.realtime", "Move wind, water and effects while editing", "", |cx| cx.ed.prefs.realtime ^= true)
         .toggle(|cx| cx.ed.prefs.realtime),
     keep("view.keep1", "Remember camera 1", "Ctrl+1", |cx| mark(cx, 0)),
     keep("view.keep2", "Remember camera 2", "Ctrl+2", |cx| mark(cx, 1)),

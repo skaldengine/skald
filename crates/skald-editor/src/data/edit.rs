@@ -260,6 +260,7 @@ pub fn elsewhere(cx: &mut Cx, own: &str, file: &str, e: &Entry) {
     match own {
         "sequence" => ed.open_cut(file),
         "material" => ed.open_material(&e.title),
+        "effects" => ed.open_effect(file.trim_start_matches("effects/").trim_end_matches(".toml")),
         _ if ed.open_story(file) || ed.open_moves(file) || ed.open_clips(file) => {}
         _ => ed.show.push(own.into()),
     }

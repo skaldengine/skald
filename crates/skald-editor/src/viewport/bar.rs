@@ -130,6 +130,6 @@ fn show(ui: &mut Ui, cx: &mut Cx) {
         ui.checkbox(&mut s.icons, "Icons of lights, sounds and zones");
         ui.checkbox(&mut s.outline, "Outline of the selection");
         ui.checkbox(&mut s.times, "Times of the graphics card");
-        ui.checkbox(&mut cx.ed.prefs.realtime, "Moving wind and water");
+        ui.checkbox(&mut cx.ed.prefs.realtime, "Moving wind, water and effects");
     });
 }

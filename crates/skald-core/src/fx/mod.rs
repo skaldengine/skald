@@ -135,6 +135,10 @@ impl Fx {
         self.emit(l, dt);
         self.again.step(false, self.stock.now, dt);
     }
+    /// Läuft etwas, oder fliegt noch, was früher entstand? Klingen, Blitze und Ringe zählen nicht
+    pub fn busy(&self) -> bool {
+        !self.sources.is_empty() || !self.pieces.is_empty() || self.stock.busy()
+    }
     /// Teilchen, die leben. Geschätzt aus dem, was entstand
     pub fn count(&self) -> usize {
         self.stock.count()

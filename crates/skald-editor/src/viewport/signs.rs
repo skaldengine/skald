@@ -123,6 +123,7 @@ fn look(p: &Project, i: Item, k: Kind, key: &str) -> Option<(&'static str, Color
                 _ if has("model") || has("character") || has("sprite") => return None,
                 _ if has("fire") => (icons::FIRE, Color32::from_rgb(255, 160, 90)),
                 _ if has("light") => (icons::LIGHTBULB, glow("light.color")),
+                _ if has("effect") => (icons::SPARKLE, Color32::from_rgb(240, 205, 130)),
                 _ => (icons::CUBE_TRANSPARENT, Color32::from_rgb(150, 170, 200)),
             }
         }

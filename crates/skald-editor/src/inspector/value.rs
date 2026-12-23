@@ -1,6 +1,6 @@
 //! Das Eingabefeld für einen Wert, passend zu seiner Art. Haben mehrere Dinge verschiedene Werte, steht dort ein Strich.
 use super::{
-    curve,
+    colors, curve,
     form::Change,
     hints::Hint,
     pick, points, ramp,
@@ -30,6 +30,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
     match (hint, kind) {
         (Hint::Color, Value::Array(_)) => color(ui, first, same, false),
         (Hint::Tint, Value::Array(_)) => color(ui, first, same, true),
+        (Hint::Bright, Value::Array(_)) => colors::bright(ui, first, same),
+        (Hint::Colors, _) => colors::many(ui, first, same),
         (Hint::Asset(k), _) => {
             pick::one(ui, cx, k, first.as_str().unwrap_or_default(), same).map(|n| Change::All(json!(n)))
         }
@@ -138,8 +140,9 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
             let same = vals.iter().all(|v| get(v, i) as f32 == one as f32);
             let mut x = one;
             let r = egui::Rect::from_min_size(row.min + vec2((w + 3.0) * c as f32, 0.0), vec2(w, theme::ROW));
-            let d = DragValue::new(&mut x).speed(step).suffix(unit).max_decimals(3);
-            let d = d.custom_formatter(|v, _| trim((v * 1e3).round() / 1e3));
+            let d = DragValue::new(&mut x).speed(step).suffix(unit).max_decimals(4);
+            let fine = if step < 0.002 { 1e4 } else { 1e3 };
+            let d = d.custom_formatter(move |v, _| trim((v * fine).round() / fine));
             let resp = ui.put(r.shrink2(vec2(0.0, 1.0)), mixed(d, same));
             if (2..=3).contains(&k) && h != Hint::Auto {
                 let c = if k == 3 { theme::AXES[i] } else { theme::AXES[i * 2] };

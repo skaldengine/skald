@@ -115,6 +115,7 @@ pub struct Editor {
     /// Offene Textdatei im Bereich „Files“
     pub data: crate::data::Data,
     pub material: crate::material::Open,
+    pub effects: crate::effects::Open,
     pub clips: crate::clips::Clips,
     pub bots: crate::bots::Bots,
     pub sound: crate::sound::Sound,
@@ -164,6 +165,7 @@ impl Editor {
             story: Default::default(),
             data: Default::default(),
             material: Default::default(),
+            effects: Default::default(),
             clips: Default::default(),
             bots: Default::default(),
             sound: Default::default(),

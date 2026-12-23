@@ -47,7 +47,7 @@ impl Drop {
             }
             return true;
         }
-        if !matches!(asset.kind, AssetKind::Model | AssetKind::Prefab | AssetKind::Character) {
+        if !asset.kind.stands() {
             if done {
                 cx.ed.toasts.add(Tone::Info, format!("{} cannot stand in the scene by themselves", asset.kind.title()));
             }
@@ -91,12 +91,13 @@ impl Drop {
         let mut w = l.game.world.borrow_mut();
         // Teile eines Prefabs wandern gemeinsam
         let base = if own.is_empty() { Vec3::ZERO } else { old };
+        let turns = matches!(a.kind, AssetKind::Model | AssetKind::Effect);
         for id in own {
             if let Some(e) = w.get_mut(id) {
                 e.pos += self.at - base;
-                if mods.shift && a.kind == AssetKind::Model {
+                if mods.shift && turns {
                     e.rot = Quat::from_rotation_arc(Vec3::Y, self.up);
-                } else if a.kind == AssetKind::Model {
+                } else if turns {
                     (e.rot, self.up) = (Quat::IDENTITY, Vec3::Y);
                 }
             }
@@ -108,7 +109,7 @@ impl Drop {
         let p = &mut cx.ed.docs.p;
         let mut set = || -> Result<()> {
             p.set(id, "pos", crate::pose::round(self.at, 1000.0))?;
-            if a.kind == AssetKind::Model && self.up.y < 0.9999 {
+            if matches!(a.kind, AssetKind::Model | AssetKind::Effect) && self.up.y < 0.9999 {
                 p.set(id, "rot", crate::pose::round(crate::pose::degrees(turn, Vec3::ZERO), 100.0))?;
             }
             Ok(())
@@ -170,10 +171,12 @@ fn create(cx: &mut Cx, a: &Asset) -> Result<ThingId> {
     let (kind, key) = match a.kind {
         AssetKind::Prefab => (ThingKind::Prefab, "prefab"),
         AssetKind::Character => (ThingKind::Entity, "character"),
+        AssetKind::Effect => (ThingKind::Entity, "effect"),
         _ => (ThingKind::Entity, "model"),
     };
     let mut v = json!({"pos": [0, 0, 0]});
-    v[key] = a.name.as_str().into();
+    // Als Tabelle, damit seine Felder gleich im Inspektor stehen
+    v[key] = if a.kind == AssetKind::Effect { json!({ "name": a.name }) } else { a.name.as_str().into() };
     if a.kind == AssetKind::Character {
         v["name"] = docs.p.free_name(&file, &a.name).into();
     }

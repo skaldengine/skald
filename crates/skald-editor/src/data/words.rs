@@ -28,6 +28,7 @@ const PAGES: &[(&str, &str)] = &[
     ("ui", include_str!("../../../../docs/en/ui.md")),
     ("land", include_str!("../../../../docs/en/land.md")),
     ("racing", include_str!("../../../../docs/en/racing.md")),
+    ("effects", include_str!("../../../../docs/en/effects.md")),
     ("2d", include_str!("../../../../docs/en/2d.md")),
 ];
 
