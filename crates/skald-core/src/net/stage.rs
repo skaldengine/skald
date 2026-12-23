@@ -39,8 +39,13 @@ pub struct Live {
     pub veiled: bool,
     /// Im letzten Bild stand es dort, wo es vermutlich ist, weil der nächste Stand auf sich warten ließ
     pub guess: bool,
-    /// Was es wog, bevor es hier nur noch folgte
+    pub heft: Heft,
+}
+/// Was ein Ding beim Mitspieler wog, und ob es fallen konnte, bevor es hier nur noch folgte
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Heft {
     pub mass: f32,
+    pub falls: f32,
 }
 #[derive(Clone)]
 pub struct Stage {
@@ -60,6 +65,8 @@ pub struct Stage {
     first: u32,
     /// Bei einem Mitspieler: zu weit weg und deshalb unsichtbar, und wie es davor war
     hidden: BTreeMap<u32, bool>,
+    /// Dasselbe für das, was sie wogen. Sie stehen hier still, bis sie wiederkommen oder niemand mehr entscheidet
+    pub far: BTreeMap<u32, Heft>,
     /// Sekunden seit dem Beginn dieser Welt
     pub secs: f64,
     /// Zeitpunkt des letzten Stands
@@ -87,6 +94,7 @@ impl Stage {
             gone: vec![],
             first: w.first_free(),
             hidden: BTreeMap::new(),
+            far: BTreeMap::new(),
             secs: 0.0,
             taken: 0.0,
         };
@@ -117,7 +125,8 @@ impl Stage {
         let own = blank(&self.rules.plans[sort].fields[self.rules.sorts[sort].own..], &self.shelf.texts);
         let (rest, guess) = (Rest::default(), false);
         let (owner, figure, veiled) = (None, false, false);
-        let l = Live { sort, net, own, owner, figure, birth, leap: 0, last, rest, veiled, guess, mass: 0.0 };
+        let l =
+            Live { sort, net, own, owner, figure, birth, leap: 0, last, rest, veiled, guess, heft: Heft::default() };
         self.hidden.remove(&ent);
         // Es kann bis eben anders geheißen haben
         if let Some(old) = self.live.insert(ent, l) {
