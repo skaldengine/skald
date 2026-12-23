@@ -10,7 +10,7 @@ preload = [
 sun_angle = 171             # low winter sun through the windows on the right of the hall
 sun_height = 37
 sun_color = [1.0, 0.86, 0.66]
-sun_strength = 5.5
+sun_strength = 4.6
 sun_size = 0.7
 moon = false
 sky = 1.0
@@ -21,8 +21,8 @@ horizon = [0.62, 0.68, 0.72]
 fog = 0.002
 fog_height = 30
 fog_far = 60
-dust = 0.03
-exposure = 2.2
+dust = 0
+exposure = 2.6
 contrast = 1.10
 saturation = 1.0
 vignette = 0.30
@@ -56,9 +56,9 @@ pos = [0, 5.5, -2]
 size = [21.5, 6, 11]
 soft = 0.05
 clumps = 0.35
-density = 0.006
+density = 0.004
 rise = 0.02
-dust = 0.3
+dust = 0
 
 # ---------------- The hall. What feet and shots meet stands beside it, invisible
 [[entity]]

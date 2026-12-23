@@ -39,7 +39,7 @@ def gruen(b):
 FLAECHEN = dict(
     concrete_floor_damaged_01=("boden", 2048), brick_wall_10=("ziegel", 2048), plastered_wall_04=("putz", 1024),
     corrugated_iron_02=("wellblech", 1024), rusty_metal_04=("rost", 1024), metal_plate_02=("platte", 1024),
-    rusty_metal_grid=("gitter", 1024), green_metal_rust=("lack", 1024), blue_metal_plate=("lack2", 1024),
+    green_metal_rust=("lack", 1024), blue_metal_plate=("lack2", 1024),
     concrete_wall_008=("beton", 1024),
 )  # fmt: skip
 

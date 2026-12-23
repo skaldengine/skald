@@ -13,7 +13,7 @@ a = { set = "pvp_beton", size = 2.4, bump = 1.2, tint = [0.60, 0.57, 0.52] }
 wear = 0.8
 [pvp_ziegel]                # b: plaster that still hangs on the bricks
 grain = true
-a = { set = "pvp_ziegel", size = 2.2, bump = 1.4, tint = [0.60, 0.46, 0.40] }
+a = { set = "pvp_ziegel", size = 2.2, detail = 0, bump = 1.4, tint = [0.60, 0.46, 0.40] }
 b = { set = "pvp_putz", size = 2.6, bump = 1.0, tint = [0.62, 0.61, 0.53] }
 blend = 7
 wear = 0.8
@@ -89,7 +89,7 @@ c = { set = "animation_leinen", size = 0.12 }
 [pvp_stiefel]
 a = { set = "pvp_stiefel", size = 1, uv = true, tint = [0.42, 0.37, 0.32], rough = 1.7 }
 [pvp_jacke]
-a = { set = "animation_leinen", size = 0.30, tint = [0.36, 0.36, 0.29], bump = 1.1 }
+a = { set = "animation_leinen", size = 0.30, tint = [0.50, 0.50, 0.41], bump = 1.1 }
 folds = 0.8
 wear = 0.7
 [pvp_handschuh]
@@ -143,11 +143,11 @@ wear = 0.9
 
 # ---------------- Things from Poly Haven (CC0)
 [pvp_barrel]
-a = { set = "pvp_barrel", uv = true, tint = [0.62, 0.66, 0.66] }
+a = { set = "pvp_barrel", uv = true, tint = [0.46, 0.50, 0.50] }
 wear = 0
 two_sided = true
 [pvp_barrel_03]
-a = { set = "pvp_barrel_03", uv = true }
+a = { set = "pvp_barrel_03", uv = true, tint = [0.66, 0.68, 0.66] }
 wear = 0
 two_sided = true
 [pvp_ammo_box]
@@ -159,7 +159,7 @@ a = { set = "pvp_cardboard_box", uv = true, metal = 0 }
 wear = 0
 two_sided = true
 [pvp_cement_bag]
-a = { set = "pvp_cement_bag", uv = true, tint = [0.78, 0.82, 0.84], metal = 0 }
+a = { set = "pvp_cement_bag", uv = true, tint = [0.55, 0.64, 0.66], metal = 0 }
 wear = 0
 two_sided = true
 [pvp_barrier]
@@ -182,17 +182,6 @@ two_sided = true
 a = { set = "pvp_drill_press", uv = true }
 wear = 0
 two_sided = true
-[pvp_flood_lights_flood_lights]
-a = { set = "pvp_flood_lights_flood_lights", uv = true }
-wear = 0
-two_sided = true
-emissive = [5.8437, 5.5991, 4.9838]
-glow_mask = 1
-[pvp_flood_lights_flood_lights_glass]
-a = { set = "pvp_putz", size = 0.5, tint = [0.30, 0.32, 0.30], rough = 0.35, bump = 0.2 }
-wear = 0
-two_sided = true
-emissive = [1.0, 0.82, 0.55]
 [pvp_hand_truck]
 a = { set = "pvp_hand_truck", uv = true }
 wear = 0
@@ -254,15 +243,6 @@ two_sided = true
 a = { set = "pvp_trash_can_metal_trash_can_rust_2", uv = true }
 wear = 0
 two_sided = true
-[pvp_fluorescent_lights_mounted_fluorescent_lights]
-a = { set = "pvp_fluorescent_lights_mounted_fluorescent_lights", uv = true }
-wear = 0
-two_sided = true
-[pvp_fluorescent_lights_mounted_fluorescent_lights_glass]
-a = { set = "pvp_putz", size = 0.5, tint = [0.30, 0.32, 0.30], rough = 0.35, bump = 0.2 }
-wear = 0
-two_sided = true
-emissive = [1.0, 0.82, 0.55]
 [pvp_compressor_old_military_compressor]
 a = { set = "pvp_compressor_old_military_compressor", uv = true }
 wear = 0
@@ -361,7 +341,7 @@ a = { set = "pvp_blank", size = 0.3, tint = [0.02, 0.03, 0.05], rough = 0.15, me
 wear = 0
 contact = 0
 [pvp_gewehr]
-a = { set = "pvp_gewehr", uv = true }
+a = { set = "pvp_gewehr", uv = true, tint = [0.62, 0.70, 0.74] }
 wear = 0
 two_sided = true
 [pvp_gewehr_accesories]
