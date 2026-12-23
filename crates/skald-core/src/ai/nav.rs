@@ -169,7 +169,7 @@ impl Nav {
         };
         let b = skald_nav::write_tiles(self.keys.iter().filter_map(tile));
         std::fs::create_dir_all(f.parent().context("no folder")?)?;
-        let tmp = f.with_extension("nav.tmp");
+        let tmp = crate::files::beside(f);
         std::fs::write(&tmp, zstd::encode_all(&b[..], 3)?)?;
         Ok(std::fs::rename(tmp, f)?)
     }

@@ -258,6 +258,13 @@ scene = "wasser"
 at = 2
 cam = [6, -1.1, 8]
 target = [0, -0.9, -5]
+[[picture]]
+name = "spieltest_bridge"
+scene = "spieltest"
+at = 2
+cam = [13, 12.5, 26]
+target = [-1.5, 7.5, 3]
+fov = 54
 
 # Sky and weather: fair morning, storm, dusk after rain, snow
 [[picture]]
