@@ -28,7 +28,10 @@ void folds(inout Work w, VOut v) {
         g = w.t * dot(g, rt) + w.b * v.tangent.w * dot(g, rb);
     } else
         g = float3(dot(w.i->m0.xyz, g), dot(w.i->m1.xyz, g), dot(w.i->m2.xyz, g));
-    w.s.n = normalize(w.s.n - g * str);
+    // Knittern neigt Stoff höchstens um gut 30 Grad. Steiler stünden die Grate quer zum Blick, und ihr Rand leuchtete
+    // wie nasses Plastik
+    g *= str;
+    w.s.n = normalize(w.s.n - g / sqrt(1 + dot(g, g) * 2.6));
     w.s.ao *= lerp(1, saturate(.45 + k0 * 1.5), str);
     w.s.base *= lerp(1, .62 + k0 * .95, str * dye);
     // Verblichen, geflickt, unten nass und schmutzig
