@@ -207,6 +207,29 @@ fn swell_is_everywhere_from_the_first_moment() {
     assert!(high - low > 0.3 && high - low < 2.5, "{low} {high}");
 }
 #[test]
+fn the_water_of_a_land_moves_along_with_its_level_and_ends_at_its_shore() {
+    // Im Westen des Rechtecks See, im Osten eine Senke, die trocken bleibt
+    let v = (0..21 * 21).map(|k| (k % 21) as f32 * 5.0 - 50.0).collect();
+    let shore = Some(Arc::new(skald_render::Shore { lo: Vec2::splat(-50.0), step: 5.0, cols: 21, v }));
+    let lake = |x: f32| WaterDesc {
+        name: "tarn".into(),
+        pos: Vec3::new(x, 4.0, 0.0),
+        size: [80.0, 80.0],
+        shore: shore.clone(),
+        land: true,
+        ..Default::default()
+    };
+    let mut phys = Phys::default();
+    let (mut p, set) = pools(lake(0.0), &mut phys);
+    assert!(p.at(&set, Vec3::new(-20.0, 0.0, 0.0)).is_some() && p.at(&set, Vec3::new(30.0, 0.0, 0.0)).is_none());
+    assert!(p.among(&set, Vec3::new(-20.0, 0.0, 0.0), |d| !d.land).is_none());
+    p.find("tarn").unwrap().tide(5.0, 0.0);
+    let set = Arc::new(WaterSet::new(&[lake(-5.0)]));
+    p.follow(&set);
+    assert_eq!(p.at(&set, Vec3::new(-20.0, 0.0, 0.0)).unwrap().1.y, 5.0);
+    assert_eq!((p.lift("tarn"), p.lift("pond")), (1.0, 0.0));
+}
+#[test]
 fn calm_water_shows_the_same_cells_again() {
     let mut phys = Phys::default();
     let mut d = desc([10.0, 10.0], 0.25);

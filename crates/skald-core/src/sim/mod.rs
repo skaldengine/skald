@@ -21,6 +21,7 @@ pub use sight::{Sight, Sights};
 
 use crate::{
     assets::{Assets, Height},
+    land::Country,
     scene::SceneDesc,
     world::World,
 };
@@ -80,13 +81,22 @@ pub fn decode(v: u64) -> (usize, Id) {
 struct Soil {
     height: Option<Arc<Height>>,
     water: Arc<WaterSet>,
+    /// Das Wasser einer Landschaft liegt nur um die Kamera, eine Stadt braucht es überall
+    country: Option<Arc<Country>>,
+}
+impl Soil {
+    fn new(height: Option<Arc<Height>>, water: Arc<WaterSet>) -> Self {
+        let country = height.as_ref().and_then(|h| h.soil());
+        Self { height, water, country }
+    }
 }
 impl Land for Soil {
     fn height(&self, x: f32, z: f32) -> f32 {
         self.height.as_ref().map_or(0.0, |h| h.at(x, z))
     }
     fn water(&self, x: f32, z: f32) -> Option<f32> {
-        self.water.at(x, z).map(|w| w.y)
+        let land = self.country.as_ref().and_then(|c| c.land.water(Vec2::new(x, z)));
+        land.or_else(|| self.water.at(x, z).map(|w| w.y))
     }
 }
 /// Dateien einer Simulation, wie `skald_sim::SimDesc::read` sie haben will
@@ -126,7 +136,7 @@ pub fn land(a: &Assets, name: &str) -> Result<Box<dyn Land>> {
             Some(n) => Some(a.height_map(n)?),
             None => a.height.clone(),
         };
-        return Ok(Box::new(Soil { height, water: Arc::new(WaterSet::new(&d.water)) }));
+        return Ok(Box::new(Soil::new(height, Arc::new(WaterSet::new(&d.water)))));
     }
     Ok(Box::new(Flat))
 }
@@ -180,7 +190,7 @@ impl Living {
     }
 }
 fn soil(w: &World) -> Soil {
-    Soil { height: w.height.clone(), water: w.water.clone() }
+    Soil::new(w.height.clone(), w.water.clone())
 }
 impl World {
     /// Die Simulation der Szene aufbauen

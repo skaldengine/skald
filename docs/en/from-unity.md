@@ -45,7 +45,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Full Screen Pass, custom post-processing | [`[[screen]]`](shaders.md#the-whole-picture) |
 | Lightmaps, probes, HDRP volumes | Nothing to set up: all light is traced. The look is [`[env]`](scene-format.md#env-light-weather-look) and [moods](picture.md#moods) |
 | LOD Group, occlusion culling | Nothing to set up |
-| Terrain | A model and a height map |
+| Terrain, Terrain Layers, trees and detail | A [landscape](land.md) from a text file, a sentence or the brush of the [editor](editor.md), or a model with a height map |
 | uGUI, UI Toolkit | [`skald/ui`](ui.md) in scripts, [`skald/board`](building-blocks.md#skaldboard) for finished displays |
 | `PlayerPrefs` | `store` within a run, [`skald/save`](saving.md) for saved games |
 | ScriptableObject | A TOML file and `data(…)` |
