@@ -38,7 +38,8 @@ void lighting(uint3 id: SV_DispatchThreadID) {
     float a = max(mt.x * mt.x, .002);
     uint s = seed_of(id.xy, f->number, 0);
     // Startpunkt anheben: das Raytracing-Netz ist gröber als das gezeichnete, und Spuren im Schnee kennt es nicht
-    float3 o = p + ng * (.0025 + dist * .0012);
+    // Unter Fell sieht man die Haut nicht, dort darf der Abstand größer sein
+    float3 o = p + ng * ((abs(mt.w - HAIR) < .02 ? .009 : .0025) + dist * .0012);
     if (ng.y > .3) o.y += trail(f, p.xz).x * 1.05;
 
     // Sonne oder Mond

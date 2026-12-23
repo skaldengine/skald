@@ -75,7 +75,7 @@ impl World {
                 i.lod_bias = 0.45; // Laub verzeiht grobe Stufen, und es ist überall
             }
         }
-        if model.is_some_and(|m| m.materials.first().is_some_and(|m| m == "terrain")) {
+        if model.is_some_and(|m| m.ground || m.materials.first().is_some_and(|m| m == "terrain")) {
             i.flags |= I_TERRAIN;
             i.lod_bias = 2.0;
         }

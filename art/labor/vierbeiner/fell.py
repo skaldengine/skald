@@ -25,9 +25,23 @@ def streuen(teil, dichte, zahl, rng):
     return t, np.stack([1 - u - v, u, v], 1)
 
 
-def haare(teil, strich, laenge, dichte, zahl, art, stoff, dicke=0.0011, hebung=0.42, straehne=0.018, seed=1,
-          schwung=0.25, buendel=0.55, wind=1.0):
-    """`strich`, `laenge`, `dichte`, `art` (v der Farbtafel) gelten je Ecke von `teil`. `hebung`: 0 liegt an, 1 steht ab"""
+def haare(
+    teil,
+    strich,
+    laenge,
+    dichte,
+    zahl,
+    art,
+    stoff,
+    dicke=0.0011,
+    hebung=0.42,
+    straehne=0.018,
+    seed=1,
+    schwung=0.25,
+    buendel=0.55,
+    wind=1.0,
+):
+    """`strich`, `laenge`, `dichte`, `art` (v der Farbtafel) gelten je Ecke von `teil`. `hebung`: 0 liegt an, 1 steht"""
     rng = np.random.default_rng(seed)
     t, w = streuen(teil, dichte, zahl, rng)
     e = teil.tris[t]
@@ -94,5 +108,13 @@ def haare(teil, strich, laenge, dichte, zahl, art, stoff, dicke=0.0011, hebung=0
     i = np.arange(zahl)[:, None, None] * 5
     tris = (np.array([[0, 1, 2], [2, 1, 3], [2, 3, 4]])[None] + i).reshape(-1, 3)
     f5 = lambda x: np.repeat(x[nah], 5, 0)
-    return Part(stoff, pos.reshape(-1, 3), nrm.reshape(-1, 3), tris, uv.reshape(-1, 2), col.reshape(-1, 4),
-                f5(teil.joints), f5(teil.weights))
+    return Part(
+        stoff,
+        pos.reshape(-1, 3),
+        nrm.reshape(-1, 3),
+        tris,
+        uv.reshape(-1, 2),
+        col.reshape(-1, 4),
+        f5(teil.joints),
+        f5(teil.weights),
+    )
