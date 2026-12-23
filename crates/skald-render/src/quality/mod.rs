@@ -6,6 +6,7 @@ mod upscaler;
 
 pub use look::{Hdr, Look, Vision};
 pub use preset::PRESETS;
+pub(crate) use upscaler::MODES;
 pub use upscaler::{Upscaler, Upscaling};
 
 use serde::{Deserialize, Serialize};

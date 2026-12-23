@@ -84,7 +84,7 @@ They are loaded at the start of the game. Restart the dev mode after you add or 
 
 ## Channels
 
-Numbers from 1 to 8 decide which lamp lights which thing. An entity listens to `channels = [1]` unless it says otherwise, and a lamp without `channels` lights everything. So a rim light for the hero alone has `channels = [2]`, and the hero `channels = [1, 2]`. Lamps with channels still appear in fog. Switch that off with `fog = 0`.
+Numbers from 1 to 8 decide which lamp lights which thing. An entity listens to `channels = [1]` unless it says otherwise, and a lamp without `channels` lights everything. So a rim light for the hero alone has `channels = [2]`, and the hero `channels = [1, 2]`. Lamps with channels still appear in fog. Switch that off with `fog = 0`. Skin and hair always listen to channel 1 only.
 
 ## Change over time
 

@@ -1,6 +1,7 @@
 // Gischt zeichnen: Tropfen als Striche in Flugrichtung, Schwaden als weiche, drehende Flecken.
 #pragma once
 #include "ambient.slang"
+#include "mask.slang"
 #include "noise.slang"
 #include "river_types.slang"
 
@@ -65,7 +66,7 @@ V spray_vs(uint vi: SV_VertexID) {
 
 /// a: Tiefe des Bildes
 [shader("fragment")]
-float4 spray_fs(V v): SV_Target {
+Over spray_fs(V v) {
     Frame* f = pc.f;
     float r = length(v.uv);
     if (r > 1) discard;
@@ -81,5 +82,5 @@ float4 spray_fs(V v): SV_Target {
         if (sd < v.w) discard;
     }
     a = saturate(a * v.color.a);
-    return float4(v.color.rgb * a, a);
+    return over(f, float4(v.color.rgb * a, a));
 }

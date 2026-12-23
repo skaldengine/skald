@@ -9,7 +9,7 @@ mod snapshot;
 mod view;
 mod water;
 
-pub use frame::{RoomGpu, SNAP};
+pub use frame::{Libraries, Method, RoomGpu, SNAP};
 pub use gpu_types::{MistGpu, Particle, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
 pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling, Vision};

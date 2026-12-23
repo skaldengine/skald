@@ -42,6 +42,17 @@ impl Cmd {
     pub fn fill(&self, b: &Buffer, offset: u64, size: u64, v: u32) {
         unsafe { self.gpu.dev.cmd_fill_buffer(self.raw, b.raw, offset, size, v) }
     }
+    /// Alles auf null, in allen Stufen
+    pub fn clear(&self, img: &Image) {
+        self.discard(img);
+        self.using(img, Use::CopyDst);
+        let all = vk::ImageSubresourceRange::default()
+            .aspect_mask(img.aspect)
+            .level_count(vk::REMAINING_MIP_LEVELS)
+            .layer_count(vk::REMAINING_ARRAY_LAYERS);
+        let (to, zero) = (vk::ImageLayout::TRANSFER_DST_OPTIMAL, vk::ClearColorValue::default());
+        unsafe { self.gpu.dev.cmd_clear_color_image(self.raw, img.raw, to, &zero, &[all]) }
+    }
     pub fn blit(&self, src: &Image, dst: &Image) {
         self.using(src, Use::CopySrc);
         self.using(dst, Use::CopyDst);

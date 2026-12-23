@@ -4,13 +4,13 @@
 #include "composite_types.slang"
 #include "math.slang"
 
-/// Der Lichtspeicher an einer Stelle. 9: Zellen mit ihrem Licht, rot = fehlt. 10: Zahl der Messungen, blau = jung
+/// Der Lichtspeicher an einer Stelle. 11: Zellen mit ihrem Licht, rot = fehlt. 12: Zahl der Messungen, blau = jung
 float3 inspect_cache(Frame* f, float3 p, float3 n) {
     CacheKey k = cache_key(f, p, n, cache_level(f, p, 0), indoor_at(f, p) > .5 ? 1 : 0);
     uint s = f->indirect->on != 0 ? cache_find(f->indirect, k) : CACHE_NONE;
     if (s == CACHE_NONE) return float3(.2, 0, 0);
     float4 c = cache_light(f->indirect, s);
-    if (f->debug == 10) return lerp(float3(.02, .05, .8), float3(.9, .7, .1), saturate(c.a / 64));
+    if (f->debug == 12) return lerp(float3(.02, .05, .8), float3(.9, .7, .1), saturate(c.a / 64));
     return c.rgb * f->exposure * lerp(.22, .38, float(pcg(k.key) & 255) / 255);
 }
 /// z: Tiefenwert, d: Blickrichtung, t: Entfernung
@@ -34,10 +34,10 @@ float3 inspect(Frame* f, int2 px, float z, float3 d, float t) {
         return al.aaa * al.a;
     case 7: // Eckenfarben auf der Form
         return al.rgb * al.rgb * (.25 + .75 * saturate(dot(oct_dec(nn.zw), -d)));
-    case 9:
-    case 10:
+    case 11:
+    case 12:
         return inspect_cache(f, f->cam + d * t, oct_dec(nn.zw));
-    case 11: // Was das Lichtfeld ohne einen Strahl weiß
+    case 13: // Was das Lichtfeld ohne einen Strahl weiß
         return ambient_at(f, f->cam + d * t, oct_dec(nn.xy)) * f->exposure * .3;
     default: // Entfernung
         c = exp(-t / 40);

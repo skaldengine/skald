@@ -277,7 +277,7 @@ struct Frame {
     uint treads_n;
     float squeeze; // Stauchung der Linse, 1 = keine
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
-    uint pad_o;
+    uint reference; // 1 = messen: kein Korn, feste Belichtung. 2 = Vergleichsbild ansammeln
     Lamps* lamps; // siehe lamp_types.slang
     uint2 pad_l;
     // Was der Spieler sich leistet, siehe crates/skald-render/src/quality

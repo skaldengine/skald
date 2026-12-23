@@ -9,6 +9,7 @@ mod events;
 mod loading;
 mod pace;
 mod screen;
+mod watch;
 
 use crate::{boot, crash};
 use anyhow::Result;
@@ -36,6 +37,8 @@ pub struct Opts {
     pub hitches: bool,
     /// Testspieler, der statt der Tastatur spielt
     pub bot: Option<String>,
+    /// Gewünschte Qualität, je `schlüssel=wert`
+    pub set: Vec<String>,
 }
 
 pub fn run(o: Opts) -> Result<()> {

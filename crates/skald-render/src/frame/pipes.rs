@@ -3,6 +3,8 @@ use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Blend, Kind, PipeDesc, vk};
 
 pub const F16: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
+/// Wo das Hochskalieren dem alten Bild wenig glauben soll
+pub const MASK: vk::Format = vk::Format::R8G8_UNORM;
 pub const D32: vk::Format = vk::Format::D32_SFLOAT;
 /// Einstiegspunkte mit ihrer Stufe
 type Entries = Vec<(&'static str, vk::ShaderStageFlags)>;
@@ -17,6 +19,15 @@ pub fn overlay(name: &'static str, file: &'static str, entries: [&'static str; 2
     use vk::ShaderStageFlags as S;
     let entries = vec![(entries[0], S::VERTEX), (entries[1], S::FRAGMENT)];
     graphics(name, file, entries, vec![color], Blend::Premul, None)
+}
+
+/// Durchscheinendes über dem Bild in Renderauflösung. Schreibt auch die Maske, siehe shaders/mask.slang
+pub fn veil(name: &'static str, file: &'static str, entries: [&'static str; 2]) -> PipeDesc {
+    let mut d = overlay(name, file, entries, F16);
+    if let Kind::Graphics { colors, .. } = &mut d.kind {
+        colors.push(MASK);
+    }
+    d
 }
 
 fn graphics(
