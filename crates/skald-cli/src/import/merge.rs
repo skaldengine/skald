@@ -56,7 +56,7 @@ impl Job<'_> {
             let old = if list.exists() { std::fs::read_to_string(&list)? } else { String::new() };
             let file = self.o.file.file_name().unwrap_or_default().to_string_lossy().replace(char::is_control, " ");
             let gap = if old.is_empty() || old.ends_with('\n') { "" } else { "\n" };
-            std::fs::write(list, format!("{old}{gap}\n# From {file}\n{text}"))?;
+            skald_edit::write(&list, &format!("{old}{gap}\n# From {file}\n{text}"))?;
         }
         record::save(&self.dir, &all)
     }
