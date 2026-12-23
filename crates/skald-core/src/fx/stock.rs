@@ -152,13 +152,13 @@ impl Stock {
 }
 
 impl Fx {
-    /// `n` Teilchen einer Quelle entstehen jetzt. `set` trägt Ort, Drehung und Farbe ein
+    /// `n` Teilchen einer Quelle entstehen jetzt oder entstanden vor `late` Sekunden. `set` trägt Ort, Drehung und Farbe ein
     pub(super) fn release(
         &mut self,
         l: &Library,
         e: &EmitterDesc,
         range: f32,
-        n: u32,
+        (n, late): (u32, f64),
         set: impl FnOnce(&mut EffectBatch),
     ) -> Result<()> {
         let s = &mut self.stock;
@@ -170,7 +170,7 @@ impl Fx {
         set(&mut batch);
         s.nr += 1;
         s.alive.push((s.now + (e.life[0] + e.life[1]) as f64 * 0.5, n));
-        s.due.push(Due { nr: s.nr, born: s.now, until, range, always: e.always, batch });
+        s.due.push(Due { nr: s.nr, born: s.now - late, until, range, always: e.always, batch });
         Ok(())
     }
 }

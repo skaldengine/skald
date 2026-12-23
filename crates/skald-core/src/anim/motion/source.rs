@@ -56,10 +56,25 @@ pub struct Report {
     pub have: Vec<Spot>,
 }
 
+/// Abschrift einer Quelle, um später hierher zurückzukehren
+pub trait Twin {
+    fn twin(&self) -> Box<dyn PoseSource>;
+}
+impl<T: PoseSource + Clone + 'static> Twin for T {
+    fn twin(&self) -> Box<dyn PoseSource> {
+        Box::new(self.clone())
+    }
+}
+impl Clone for Box<dyn PoseSource> {
+    fn clone(&self) -> Self {
+        (**self).twin()
+    }
+}
+
 /// Liefert die Grundbewegung einer Figur. Darüber liegen Aktionen, Ebenen, Blick und Treffer.
 ///
 /// Reihenfolge je Bild: `step`, dann `pose` und der Rest. Zeit und Zufall kommen nur aus `Drive`.
-pub trait PoseSource: Send + Sync {
+pub trait PoseSource: Send + Sync + Twin {
     /// Ein Bild weiter. Rückgabe: der Weg, den die Bewegung dabei selbst zurücklegt.
     fn step(&mut self, d: &Drive) -> Spot;
     /// Haltung für das menschliche Skelett (`Skeleton::human`) oder das der Figur, wenn sie kein Mensch ist

@@ -1,5 +1,6 @@
 //! Effekte, die gerade laufen: Quellen von Teilchen, Klingenspuren, Blitze, Ringe. Jede Art hat ihre Datei, hier
 //! laufen sie zusammen. Wie ein Effekt beschrieben wird, steht in `effects`, geflogen wird auf der Karte.
+mod again;
 mod bolt;
 mod burst;
 mod ribbon;
@@ -18,6 +19,7 @@ pub use source::Source;
 pub use trail::TrailDesc;
 
 use crate::{effects::Library, scene::Rng};
+use again::Again;
 use bolt::Bolt;
 use glam::Vec3;
 use ribbon::{Glow, Ribbon};
@@ -32,24 +34,42 @@ pub struct Fx {
     rings: Vec<Ring>,
     pub sources: Vec<Source>,
     stock: Stock,
+    again: Again,
     rng: Rng,
+    /// Es geschieht gerade nur noch einmal, was schon zu sehen war
+    pub muted: bool,
 }
 impl Default for Fx {
     fn default() -> Self {
-        Self { trails: vec![], bolts: vec![], rings: vec![], sources: vec![], stock: Stock::default(), rng: Rng(99) }
+        Self {
+            trails: vec![],
+            bolts: vec![],
+            rings: vec![],
+            sources: vec![],
+            stock: Stock::default(),
+            again: Again::default(),
+            rng: Rng(99),
+            muted: false,
+        }
     }
 }
 
 impl Fx {
     pub fn trail(&mut self, id: u32, who: u32, d: TrailDesc) {
-        self.trails.push(Trail::new(id, who, d));
+        if !self.muted {
+            self.trails.push(Trail::new(id, who, d));
+        }
     }
     pub fn bolt(&mut self, d: BoltDesc) {
         let seed = (self.rng.range(0.0, 1.0) * 1e9) as u64;
-        self.bolts.push(Bolt::new(d, seed));
+        if !self.muted {
+            self.bolts.push(Bolt::new(d, seed));
+        }
     }
     pub fn ring(&mut self, d: RingDesc, floor: Option<Vec3>) {
-        self.rings.push(Ring::new(d, floor));
+        if !self.muted {
+            self.rings.push(Ring::new(d, floor));
+        }
     }
     /// Quelle oder Spur beenden. Was schon fliegt, vergeht von selbst.
     pub fn stop(&mut self, id: u32) {
@@ -69,11 +89,17 @@ impl Fx {
 
     /// Ein Bild weiter
     pub fn step(&mut self, l: &Library, dt: f32) {
+        if self.muted {
+            // Diese Funken flogen schon. Nur die Quellen altern mit und holen nach, was fehlte
+            self.emit(l, dt);
+            return self.again.step(true, self.stock.now, dt);
+        }
         self.trails.retain_mut(|t| t.step(dt));
         self.bolts.retain_mut(|b| b.step(dt));
         self.rings.retain_mut(|r| r.step(dt));
         self.stock.step(dt);
         self.emit(l, dt);
+        self.again.step(false, self.stock.now, dt);
     }
     /// Teilchen, die leben. Geschätzt aus dem, was entstand
     pub fn count(&self) -> usize {

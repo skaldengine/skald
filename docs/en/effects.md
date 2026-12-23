@@ -58,6 +58,8 @@ local hit = world:ray(from, dir, 200)
 if hit then fx:play("bullet", { pos = hit.pos, normal = hit.normal, on = hit.entity or true }) end
 ```
 
+In a game over the network with `model = "rollback"`, moments that are computed again do not show their effects twice. An effect that turns out to be missing, such as the shot of a player whose button arrived late, is added and starts at the age it should have by now.
+
 ## The library
 
 | | |

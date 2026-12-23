@@ -330,6 +330,22 @@ cam = [13, 12.5, 26]
 target = [-1.5, 7.5, 3]
 fov = 54
 
+# Networking: two yards, a wall with a gate, a fire on each side
+[[picture]]
+name = "netz_yard"
+scene = "netz"
+at = 6
+cam = [10.5, 11.5, 19]
+target = [0, 1.2, 0.5]
+fov = 52
+[[picture]]
+name = "netz_gate"
+scene = "netz"
+at = 6
+cam = [-8.5, 2.2, 5.5]
+target = [0, 1.6, 0]
+fov = 58
+
 # Sky and weather: fair morning, storm, dusk after rain, snow
 [[picture]]
 name = "himmel_fair"

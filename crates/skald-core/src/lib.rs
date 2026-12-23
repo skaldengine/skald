@@ -11,6 +11,7 @@ pub mod basin;
 pub mod effects;
 pub mod face;
 pub mod fx;
+pub mod net;
 pub mod phys;
 pub mod save;
 pub mod script;

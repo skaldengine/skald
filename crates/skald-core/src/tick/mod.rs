@@ -4,6 +4,8 @@ mod attack;
 mod traces;
 mod walk;
 
+pub use walk::Led;
+
 use crate::{
     input::Input,
     world::{Entity, Event, World},
@@ -93,6 +95,9 @@ impl World {
     /// Teilchen, dazu Quellen und Klingenspuren, die ihrem Ding folgen
     fn move_fx(&mut self) {
         self.follow_effects();
+        if self.fx.muted {
+            return self.fx.step(&self.effects, self.dt);
+        }
         for (id, who) in self.fx.trails() {
             let b = self.blade(who);
             self.fx.sweep(id, b);

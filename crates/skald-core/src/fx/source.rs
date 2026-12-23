@@ -128,11 +128,14 @@ impl Fx {
                 n += s.acc[k] as u32;
                 s.acc[k] = s.acc[k].fract();
             }
-            if n == 0 {
+            let burst = first && e.burst > 0;
+            if n == 0 || self.muted && !burst {
                 continue;
             }
+            let late = if burst { self.begin(&s.name, k, s.pos) } else { Some(0.0) };
+            let Some(late) = late else { continue };
             let (from, k) = (s.pos + s.rot * e.at * s.scale, s.scale);
-            let r = self.release(l, e, effect.range, n, |b| {
+            let r = self.release(l, e, effect.range, (n, late), |b| {
                 b.pos = from.into();
                 (b.step, b.span) = if e.rate > 0.0 || e.per_metre > 0.0 { (step.into(), dt) } else { ([0.0; 3], 0.0) };
                 b.rot = s.rot.into();
