@@ -37,6 +37,8 @@ pub struct Fx {
     pub sources: Vec<Source>,
     stock: Stock,
     rng: Rng,
+    /// Es geschieht gerade nur noch einmal, was schon zu sehen war
+    pub muted: bool,
 }
 impl Default for Fx {
     fn default() -> Self {
@@ -48,23 +50,32 @@ impl Default for Fx {
             sources: vec![],
             stock: Stock::default(),
             rng: Rng(99),
+            muted: false,
         }
     }
 }
 
 impl Fx {
     pub fn trail(&mut self, id: u32, who: u32, d: TrailDesc) {
-        self.trails.push(Trail::new(id, who, d));
+        if !self.muted {
+            self.trails.push(Trail::new(id, who, d));
+        }
     }
     pub fn bolt(&mut self, d: BoltDesc) {
         let seed = (self.rng.range(0.0, 1.0) * 1e9) as u64;
-        self.bolts.push(Bolt::new(d, seed));
+        if !self.muted {
+            self.bolts.push(Bolt::new(d, seed));
+        }
     }
     pub fn tracer(&mut self, d: TracerDesc) {
-        self.tracers.push(Tracer::new(d));
+        if !self.muted {
+            self.tracers.push(Tracer::new(d));
+        }
     }
     pub fn ring(&mut self, d: RingDesc, floor: Option<Vec3>) {
-        self.rings.push(Ring::new(d, floor));
+        if !self.muted {
+            self.rings.push(Ring::new(d, floor));
+        }
     }
     /// Quelle oder Spur beenden. Was schon fliegt, vergeht von selbst.
     pub fn stop(&mut self, id: u32) {
@@ -84,6 +95,10 @@ impl Fx {
 
     /// Ein Bild weiter
     pub fn step(&mut self, l: &Library, dt: f32) {
+        if self.muted {
+            // Alles flog schon. Nur die Quellen altern
+            return self.emit(l, dt);
+        }
         self.trails.retain_mut(|t| t.step(dt));
         self.bolts.retain_mut(|b| b.step(dt));
         self.rings.retain_mut(|r| r.step(dt));

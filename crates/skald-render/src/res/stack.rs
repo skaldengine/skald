@@ -37,7 +37,7 @@ pub struct TermDesc {
     pub by: By,
     pub from: f32,
     pub to: f32,
-    /// Nur `noise`: Größe der Flecken in Metern
+    /// `noise`: Größe der Flecken in Metern. `edge`: wie rund eine Kante sein darf, 1 = 2 cm
     #[serde(default = "one")]
     pub size: f32,
 }
@@ -54,7 +54,7 @@ pub enum By {
     Slope,
     /// Winkel und Fugen: 1 = tief drin
     Cavity,
-    /// Zufallswert der Ecken, bei erzeugten Modellen die Kanten
+    /// Kanten nach der Krümmung des Netzes
     Edge,
     Noise,
     Red,

@@ -1,15 +1,16 @@
 # Testing
 
-Four commands answer four questions.
+Five commands answer five questions.
 
 | Command | Question | Needs a GPU |
 |---|---|---|
 | `skald check` | Is every file valid, and does every scene start? | No |
 | `skald test` | Can the game be played through? | No |
+| [`skald playtest`](playtest.md) | What goes wrong when people play it? | Only for pictures |
 | `skald compare` | Do fixed views still look the same? | Yes |
 | `skald rewind`, `skald replay` | What exactly happened there? | Yes, dev mode |
 
-`check`, `test` and `compare` exit with code 1 if something is wrong.
+`check`, `test`, `playtest` and `compare` exit with code 1 if something is wrong.
 
 ## `skald check`
 
@@ -35,6 +36,7 @@ end
 |---|---|
 | `-- scene:` | Scene to start, default is the game's start scene. Must be in the first eight lines. |
 | `-- time:` | Limit in seconds of game time, default 120 |
+| `-- net: players=4 loss=5 delay=80` | Run the bot once per client, all connected to a server over a simulated line, see [Playing together](networking.md#commands) |
 | `-- sound: true` | Compute the sound too, so that the bot can [measure it](sound.md#tests) |
 | Result | `x`, `y`, `look_x`, `look_y` and every action as `true` |
 | `pass(text)`, `fail(text)` | End the test |

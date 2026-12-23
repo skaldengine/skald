@@ -38,21 +38,26 @@ void hex_cells(float2 uv, float turn, out Hex a, out Hex b) {
     // Die schwächste fällt weg. Damit das niemand sieht, wird ihr Gewicht vorher von den anderen abgezogen
     bool x = w.x <= w.y && w.x <= w.z, y = !x && w.y <= w.z;
     w -= min(w.x, min(w.y, w.z));
-    if (x) {
-        a = hex_cell(i1, w.y, turn);
-        b = hex_cell(i2, w.z, turn);
-    } else if (y) {
-        a = hex_cell(i0, w.x, turn);
-        b = hex_cell(i2, w.z, turn);
-    } else {
-        a = hex_cell(i0, w.x, turn);
-        b = hex_cell(i1, w.y, turn);
-    }
+    // Erst wählen, dann rechnen: So steht die Zelle nur zweimal im Shader
+    a = hex_cell(x ? i1 : i0, x ? w.y : w.x, turn);
+    b = hex_cell(x || y ? i2 : i1, x || y ? w.z : w.y, turn);
 }
 Surf hex_fetch(Layer l, Hex h, float2 uv, float2 dx, float2 dy) {
     Surf s = fetch(l, mul(h.r, uv) + h.at, mul(h.r, dx), mul(h.r, dy));
     s.n.xy = mul(transpose(h.r), s.n.xy);
     return s;
+}
+/// Blaues Rauschen des Bildpunkts, setzt shade()
+static float DITHER = .5;
+/// Ohne Wiederholung und trotzdem nur eine Probe: Am Rand der Zellen würfelt jeder Bildpunkt, zu welcher er gehört. Das
+/// Glätten über die Zeit macht daraus einen weichen Übergang
+Surf hex_one(Layer l, float2 uv, float2 dx, float2 dy) {
+    Hex a, b;
+    hex_cells(uv, l.hex, a, b);
+    float t = smoothstep(.30, .70, b.w / max(a.w + b.w, 1e-5));
+    Hex h = a;
+    if (DITHER < t) h = b;
+    return hex_fetch(l, h, uv, dx, dy);
 }
 /// Wie fetch(), nur ohne Wiederholung. Am Rand greifen die Zellen über die Höhe ineinander. `v`: Blick in der Ebene der
 /// Textur, für die Tiefe darin

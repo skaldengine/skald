@@ -128,9 +128,9 @@ fn play(a: &Assets, p: &Plan, c: Option<&Change>, seed: u64) -> Result<Report> {
     let shares: Vec<_> = (0..worlds).map(|k| (k, p.rounds / worlds + usize::from(k < p.rounds % worlds))).collect();
     let parts: Vec<_> =
         side_by_side::each(&shares, jobs, |(k, n)| world(a, &p.scene, p.task(*n, c), seed * 1000 + *k as u64))
-        .into_iter()
-        .collect::<Result<_>>()
-        .with_context(|| format!("balance/{}.toml", p.name))?;
+            .into_iter()
+            .collect::<Result<_>>()
+            .with_context(|| format!("balance/{}.toml", p.name))?;
     let mut sum = Sum::default();
     let mut played = 0.0;
     for (r, s) in parts {

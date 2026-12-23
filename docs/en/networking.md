@@ -1,0 +1,284 @@
+# Playing together
+
+A game becomes a multiplayer game with one file, `net.toml`, and a few lines of Luau. The file says what is shared. The engine sends it, hides the delay, checks what clients ask for and lets people join late, drop out and come back.
+
+A game without `net.toml` has no networking: nothing is loaded, no port is opened, and no frame does any work for it.
+
+There are two models. Scripts look the same in both.
+
+| Model | Who computes | For |
+|---|---|---|
+| `server` | One program decides, the others send their input. Your own figure answers at once and is corrected if the server disagrees, everything else is shown a moment late but smooth. | Up to 64 players, large worlds, competitive games |
+| `rollback` | Everyone computes everything. Missing input is guessed, and if a guess was wrong the last moments are computed again. | 2 to 8 players: fighting, racing, co-op |
+
+## Quick start
+
+```toml
+# games/mygame/net.toml
+players = 8
+
+[thing.hero]
+match = "tag:player"          # every entity with this tag
+fields = { health = "0..100", team = "red|blue" }
+
+[state]
+red = "0..99"
+blue = "0..99"
+
+[message.throw]
+from = "client"
+args = ["direction"]
+rate = 4                      # per second and player, more is ignored
+```
+
+```lua
+-- scripts/arena.luau: the same script runs on the server and on every client
+local net = require("skald/net")
+
+function start()
+    net.state.red, net.state.blue = 0, 0
+end
+
+-- A player is here. Only the program that decides hears this
+net.on("join", function(p)
+    p.figure = world:spawn({ character = "fighter", pos = v3(p.id * 2, 0, 0), tags = { "player" } })
+    p.figure.net.health = 100
+end)
+
+-- How input moves a figure. Runs on the server for everybody and on each client for its own figure,
+-- there again and again if something has to be corrected. Only change the figure in here.
+net.move(function(e, input, dt)
+    e.vel = v3(input.x, 0, -input.y) * 5
+    if input:pressed("jump") and e.grounded then e.jump = 7 end
+end)
+
+function tick(dt)
+    if net.me and net.me.figure then follow_with_camera(net.me.figure) end
+    if input:pressed("attack") then net.send("throw", cam.dir) end
+end
+
+net.on("throw", function(p, dir)
+    if not p.figure then return end
+    world:spawn({ model = "ball", pos = p.figure.pos + UP, tags = { "ball" } }):push(dir * 14)
+end)
+```
+
+```sh
+skald net sim --players 4 --loss 5 --delay 80     # four clients and a server in one process, no graphics
+skald host --scene arena                          # a server without graphics
+skald play --scene arena --join 127.0.0.1         # a player
+skald play --scene arena --host                   # a player who is also the server
+```
+
+Without a connection the same script runs as if you were alone on your own server: `net.server` is true, `net.me` is player 1. There is no second version of the game for one player.
+
+## `net.toml`
+
+| Key | Default | |
+|---|---|---|
+| `model` | `"server"` | `"server"` or `"rollback"` |
+| `players` | 8 | Most players at once. Up to 64, with `rollback` up to 8 |
+| `tick` | 60 | Steps per second of the server, and of everybody with `rollback` |
+| `send` | 30 | Snapshots per second to each client |
+| `budget` | 64 | Most kB per second to each client. The engine sends less if the line is worse |
+| `buffer` | 0 | Shown delay of other figures in ms. 0: as little as the line allows |
+| `rewind` | 250 | How far `net.rewind` looks back at most, ms. A player sees others by their ping plus the shown delay (about 0.1 s) in the past, so 250 is fair up to a ping of 150 |
+| `delay` | 1 | `rollback`: steps between a press and its effect. More means fewer corrections |
+| `window` | 10 | `rollback`: steps that are guessed at most before the game waits |
+| `grace` | 60 | Seconds in which somebody who was cut off finds their place again |
+| `version` | `""` | Your own version. The engine also compares the text files of the game |
+| `port` | 7461 | UDP |
+
+### `[thing.<name>]`: shared entities
+
+| Key | Default | |
+|---|---|---|
+| `match` | required | `"tag:x"`, `"name:x"`, `"model:x"` or `"character:x"` |
+| `fields` | none | Own values, read and written as `e.net.<name>`. Types below |
+| `send` | everything it has | What of the engine's own state is shared: any of `"pos"`, `"turn"`, `"scale"`, `"clip"`, `"look"`, `"visible"`, `"glow"`, `"tint"`, `"light"`, `"solid"` |
+| `priority` | 1 | Who goes first when the budget is short. Near and fast things go first anyway |
+| `range` | 150 | Metres. Further away a client does not know the entity. 0: always |
+| `for` | `"all"` | `"all"`, `"owner"` or `"team"` (entities whose field `team` equals that of the player's figure) |
+| `step` | 0.004 | Precision of positions in metres |
+
+An entity that is in the scene file exists on both sides, and only what changes is sent. An entity that the server creates with `world:spawn` appears on every client in range, and disappears when the server removes it. Entities that match nothing are local: use them for effects.
+
+Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client.
+
+### `[state]`: shared values
+
+Names and types of `net.state`. Only the program that decides may write them, on a client a write does nothing. Everybody can read them, and `net.on("state", f)` tells about changes. What arrives is the latest value: if a value changes and changes back within a few hundredths of a second, some clients see neither. Send a message for something that has to be noticed.
+
+### Types
+
+| Type | Bits | |
+|---|---|---|
+| `"yes/no"` | 1 | `true` or `false` |
+| `"0..100"` | 7 | Whole number in this range |
+| `"-90..90 step 0.5"` | 9 | Number in steps |
+| `"red\|blue\|none"` | 2 | One of these words, the first is the default |
+| `"number"` | 32 | Any number |
+| `"direction"` | 24 | Vector of length 1 |
+| `"position"` | about 60 | Place in the world, in steps of 4 mm |
+| `"vector"` | 96 | Any vector |
+| `"entity"` | about 12 | A shared entity, or `nil` |
+| `"player"` | 7 | A player, or `nil` |
+| `"text 40"` | per letter | Text of at most 40 bytes, without a number 64 |
+
+A value outside its range is clamped, a value of a wrong type is an error that names the field.
+
+### `[message.<name>]`: remote calls
+
+| Key | Default | |
+|---|---|---|
+| `from` | `"server"` | Who may send it: `"server"`, `"client"` or `"both"` |
+| `args` | none | List of types. Anything else is refused before a script sees it |
+| `rate` | 10 | Per second and client. What goes beyond is ignored and counted |
+| `reliable` | true | `false`: sent once, may get lost, never waits. For effects |
+
+## `skald/net`
+
+| | |
+|---|---|
+| `net.server` | This program decides: the server, a player who hosts, or a game without a connection. With `rollback` true everywhere |
+| `net.online` | Connected or hosting |
+| `net.me` | The player at this screen, `nil` on a server without graphics |
+| `net.players` | List of all players, sorted by number |
+| `net.player(e)` | Whose figure is this? |
+| `net.state` | Shared values from `[state]` |
+| `net.move(f)` | `f(figure, input, dt, player)` moves a player's figure, see below |
+| `net.send(name, …)` | A client sends to the server, the server to everybody |
+| `net.send_to(p, name, …)` | Server: only to this player |
+| `net.send_near(pos, metres, name, …)` | Server: to players whose figure is near |
+| `net.on(name, f)` | Messages: `f(player, …)`, where `player` is `nil` if it came from the server. And the events below |
+| `net.rewind(p, f)` | Server: call `f` with all shared figures standing where player `p` saw them. Elsewhere it just calls `f` |
+| `net.after(seconds, f)` | Call `f` later, in game time. Returns a function that cancels it. Also works with `rollback` |
+| `net.add_bot(name)` | Server: a player without a person, moved by your script. Returns the player, or `nil` if the game is full. Their `bot` is true, and `join` comes as for everybody. Bots take the last places, people the first |
+| `net.kick(p, text)` | Server: remove a player, also a bot |
+| `net.stats()` | Ping, loss, kB per second, corrections, delay |
+
+| Event | Where | |
+|---|---|---|
+| `join` `(p)` | decides | A player is ready and wants a figure. After a change of the scene it comes again for everybody, as soon as the new scene stands for them |
+| `leave` `(p, why)` | decides | Gone for good. After a lost line this comes when `grace` is over. The figure goes too, unless this function sets `p.figure = nil` |
+| `lost` `(p)`, `back` `(p)` | decides | The line broke, and the player returned. The figure stays |
+| `player` `(p, here)` | everywhere | The list of players changed |
+| `state` `(name, new, old)` | everywhere | A shared value changed |
+| `field` `(e, name, new, old)` | everywhere | A field of an entity changed. On a client also when an entity appears whose fields are not at their first value |
+| `closed` `(why)` | client | The connection ended: `"host left"`, `"kicked: …"`, `"timeout"`, … The game goes on alone |
+
+A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
+
+`p.input` has `x`, `y`, `look_x`, `look_y`, `wheel`, `pad`, `pressed(name)`, `down(name)`, `value(name)` and `consume(name)` like the global `input`, and `yaw` (degrees) and `dir`, where the camera of that player looks. The server has it for everybody, a client only for itself.
+
+### Moving the own figure
+
+`net.move` is the one function that has to work without knowing everything. It gets the figure, the input of its player and the time, and it may read and change the figure: `vel`, `yaw`, `jump`, `play`, `root_scale`, `pos` and `e.net.<field>`. The client calls it at once, so the figure answers without delay. The server calls it with the same input and the same `dt` when it arrives and is always right. If the results differ, the client takes the state of the server, calls the function again for all input that is still on the way, and lets the picture glide over the difference.
+
+- Keep what the function needs to remember in `e.net` fields, for example `cooldown = "0..3 step 0.01"`. A local variable is not corrected.
+- Sounds, particles and shaking in it are only carried out the first time.
+- `input` is the same as the [global one](scripting.md#cam-input-time), but belongs to that player.
+- Climbing, riding, vehicles and loose bodies are not computed ahead. The client shows them as the server sends them.
+- A client that claims more time than has passed is held back by the server.
+
+### Hits
+
+Others are seen a little in the past. When a player shoots, the server has to look at the world as it was on that player's screen:
+
+```lua
+net.on("shoot", function(p, from, dir)
+    net.rewind(p, function()
+        local hit = net.ray(from, dir, 80, p.figure)
+        if hit and hit.figure then hurt(hit.figure, hit.part) end
+    end)
+end)
+```
+
+`net.ray(from, dir, metres, without)` returns the nearest of a solid thing or a hurt zone of a character: `{ pos, normal, dist, entity, figure, part }`. `part` is the number of the zone in the character file. Inside `net.rewind` the positions of all shared entities and `e:bone` are those of that moment. It looks back as far as the player's ping and shown delay, at most `rewind`.
+
+### Rollback
+
+With `model = "rollback"` all programs start from the same state and exchange only input. What the game remembers is saved every few steps and restored when a guess was wrong: entities, characters with their animation, loose bodies, random numbers, time, weather, `net.state`, `store`, and the variables and tables of your scripts. As long as nothing is guessed, nothing is saved. The rules:
+
+- Use `p.input` of the players, not the global `input`, for everything that changes the game. The camera and menus use the global one.
+- `wait()` cannot be rewound. Use `net.after(seconds, f)`, which can. A script that waits inside the game gets an error that says so.
+- Every program is the server: `net.server` is true everywhere and `join` comes everywhere. `net.me` and `net.online` differ, so use them only for the camera, the display and sounds.
+- Make figures in `join`, not in `start()`. Even a player who is alone joins with the first step.
+- `net.send` with `from = "client"` reaches everybody in the same step, with at most 240 bytes. `from = "server"` is not sent at all, every program calls its own function. `lost` and `back` do not come: whoever is cut off stands still.
+- The order of `pairs` over a table with names as keys can differ between computers. Go through lists when the order matters.
+- Water that is computed (`sim` in `[[water]]`), zones that are loading and the mesh of paths are not taken back.
+- Put what has to be equal on all computers into `net.state` or on entities. Every second all programs compare a checksum of it. If they differ, the log names the first value that does, on which step, and what each side had. The one that differs computes the round again, and after the third time it is disconnected.
+
+A picture and a step are not the same thing here. Steps come at the fixed rate `tick`, and pictures between two steps are blended.
+
+Somebody who joins late gets the input of the whole round and computes it. How long that takes depends on the game: a minute of play at 1 ms per step takes 4 seconds. A new scene begins a new round.
+
+Rollback needs the same program on all sides. Processors differ in how they round some functions, the engine switches Windows to the common way. Windows and Linux together are not promised to stay equal.
+
+## Hosting and finding games
+
+```lua
+net.host({ name = "Friday", password = "elk", public = true })   -- the running game becomes a server
+net.join("192.168.1.20")                                          -- address, address:port or an invitation
+net.leave()
+net.find(function(games) … end)    -- called whenever the list changes: { name, players, most, scene, ping, address, locked, fits }
+net.invite()                       -- text to send to a friend: address and key of this game
+```
+
+`net.find` looks in the local network. `players` counts people, not bots, because bots make room for them. `fits` is false if that game has other files than yours. With `directory = "example.org"` in `net.toml` it also asks that server, and `public = true` lists the game there. The directory is a small program that you run yourself:
+
+```sh
+skald directory --port 7460
+```
+
+It knows the open games and nothing about people. What it says is not encrypted, but it answers only senders that have proved their address. It also introduces both sides to each other, so that a player behind an ordinary home router can host without setting up anything. Routers that give every connection a new port are an exception. There the host has to forward the port.
+
+Nobody needs an account. To decide yourself who may join, start the server with `--tokens key.txt` and hand out tokens from your own login: `skald net token --keys key.txt --name Ada --minutes 5`. A token is valid once.
+
+If the program of the host ends, the game ends for the others with the event `closed`.
+
+## Commands
+
+| | |
+|---|---|
+| `skald host` | Server without graphics: no pictures, no sound, no cloth, and `draw` is not called. `--scene`, `--port`, `--players`, `--name`, `--password`, `--tokens`, `--directory`, `--local` (only this computer) |
+| `skald play --join <address>`, `--host` | Also with `skald dev`. `--name` sets the name of the player |
+| `skald directory` | The list of open games |
+| `skald net sim` | Server and clients in one process over a simulated line, faster than real time: `--players`, `--loss` (%), `--delay` (ms there and back), `--jitter` (ms), `--reorder` (%), `--duplicate` (%), `--limit` (kB/s), `--bot`, `--seconds`, `--scene` |
+| `skald net stats` | The connections of the running dev mode |
+| `skald net find` | Games in the local network and in the directory |
+| `skald net token` | A key for `skald host --tokens`, and tokens for players |
+
+`skald host` prints one line of JSON per event and reads commands from its input: `stats`, `quit`, and anything else is run as Luau, for example `net.kick(net.players[2])`.
+
+A finished game from `skald build` knows `--join <address>`, `--host`, `--server` (no window), `--scene`, `--name`, `--password`, `--port` and `--local`.
+
+In the dev mode a changed file starts the scene again for everybody, the connections stay. Changes in `net.toml` only count after `net.leave()` and `skald restart`. `skald rewind` works only without a connection.
+
+A connected game does not stand still: `skald pause` and an unfocused window only take the input away, `skald dev --headless` runs on in real time, and `skald press` and `skald step` take as long as the time they cover. `skald rewind` needs a game that is not connected.
+
+With `SKALD_NET=local` in the environment every program speaks only with this computer. Use it for tests.
+
+`skald net sim` prints how far clients were from the truth, how often and how far figures were corrected, bytes per second and kind, and the slowest step. It fails if a script fails, a client is thrown out or, with `rollback`, the states differ. The simulation is computed from a seed, so the same command gives the same result.
+
+Bots play together over a simulated line in `skald test`:
+
+```lua
+-- scene: arena
+-- net: players=4 loss=5 delay=80 jitter=20
+local net = require("skald/net")
+return function(dt)          -- runs in every client, net.me says in which
+    if net.state.red + net.state.blue >= 10 then pass("ten points") end
+    return { y = 1, attack = math.floor(time.now * 3) % 2 == 0 }
+end
+```
+
+The test ends with the first `fail`, or when all clients have passed.
+
+## Safety
+
+Every connection is encrypted (Noise `NXpsk2` with X25519, ChaCha20-Poly1305 and BLAKE2s). An invitation, the local network and the directory carry the key of the server, so nobody in between can pretend to be it. With an address alone the connection is encrypted, but the client has to trust whoever answers. A password is part of the encryption and is never sent.
+
+A server answers a stranger with less than it received and remembers nothing until the sender has proved its address. Each address and the server as a whole have limits for new connections and packets. A client can only send input and the messages that `net.toml` allows, in the types and as often as it says. Whatever a client sends that does not fit is dropped and counted, and somebody who keeps doing it is thrown out.
+
+Treat values in messages as wishes: check in the script whether the player may do that now. The engine knows the types, not the rules of your game.

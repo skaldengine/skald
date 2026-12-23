@@ -1,0 +1,26 @@
+# What is shared when the lab is played together. Only scenes whose scripts require "skald/net" take part.
+players = 8
+
+# ---------------- Scene netz: two teams throw kegs into each other's fire
+[thing.netz_player]
+match = "tag:netz_player"
+fields = { team = "blue|green", health = "0..100", cooldown = "0..2 step 0.01", down = "yes/no", kegs = "0..99" }
+[thing.netz_keg]
+match = "tag:netz_keg"
+fields = { team = "blue|green" }
+priority = 2
+[thing.netz_wing]
+match = "tag:netz_wing"
+range = 0
+
+[state]
+netz_blue = "0..9"
+netz_green = "0..9"
+netz_open = "yes/no"
+netz_won = "none|blue|green"
+
+[message.netz_door]
+from = "client"
+rate = 2
+[message.netz_point]
+args = ["player", "blue|green", "position"]

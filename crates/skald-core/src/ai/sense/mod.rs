@@ -91,7 +91,7 @@ pub struct Heard {
     pub loud: f32,
     pub time: f32,
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Senses {
     pub list: BTreeMap<u32, SenseDesc>,
     pub profiles: BTreeMap<u32, Profile>,

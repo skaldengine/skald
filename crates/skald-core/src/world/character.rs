@@ -123,6 +123,7 @@ pub struct Attack {
     pub last: Option<(Vec3, Vec3)>,
     pub done: Vec<u32>,
 }
+#[derive(Clone)]
 pub struct Char {
     /// Name der Datei in `characters/`
     pub name: String,
@@ -153,6 +154,10 @@ pub struct Char {
     /// Sitzt auf einem Tier
     pub mount: Option<Mount>,
     pub face: Option<Box<Face>>,
+    /// Weg dieses Bildes, wenn ihn das Netz bestimmt
+    pub led: Option<crate::tick::Led>,
+    /// So weit neben `pos` ist der Körper zu sehen, solange eine Berichtigung des Servers ausklingt
+    pub slip: Vec3,
 }
 /// Aufsteigen, reiten, absteigen
 #[derive(Clone, Copy, Debug)]
