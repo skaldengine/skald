@@ -3,7 +3,6 @@
 use super::{Living, look::Look};
 use crate::world::World;
 use glam::{EulerRot, Mat4, Quat, Vec2, Vec3};
-use rayon::prelude::*;
 use skald_render::Instance;
 use skald_sim::{
     Table,
@@ -11,6 +10,7 @@ use skald_sim::{
     table::{AGE, HEADING, X, Z},
     town::{Town, col::*},
 };
+use skald_work::gather;
 use std::collections::HashMap;
 
 type Mesh<'a> = &'a HashMap<String, u32>;
@@ -50,6 +50,8 @@ struct Stand {
     near: bool,
 }
 /// So weit werfen kleine Dinge Schatten
+/// So viele Zeilen sieht ein Kern am Stück durch
+const GRAIN: usize = 512;
 const SHADE: f32 = 110.0;
 impl Living {
     pub(crate) fn instances(&self, w: &World, mesh: Mesh, out: &mut Vec<Instance>) {
@@ -113,7 +115,7 @@ impl Living {
             let near = now.0.distance_squared(eye) < SHADE * SHADE;
             Some(self.put(p.look, Stand { mesh, id, now, was, size, luck, near }))
         };
-        out.par_extend((0..t.rows()).into_par_iter().with_min_len(512).filter_map(one));
+        out.append(&mut gather(t.rows(), GRAIN, |r, out| out.extend(r.filter_map(one))));
     }
     fn houses(&self, w: &World, t: &Town, mesh: Mesh, out: &mut Vec<Instance>) {
         let h = &self.sim.stage.tables[HOUSES];
@@ -137,7 +139,7 @@ impl Living {
             }
             Some(i)
         };
-        out.par_extend((0..h.rows()).into_par_iter().with_min_len(256).filter(|r| h.is_live(*r)).filter_map(one));
+        out.append(&mut gather(h.rows(), GRAIN, |r, out| out.extend(r.filter(|r| h.is_live(*r)).filter_map(one))));
     }
     /// Licht in den Fenstern: wenn es dunkel ist und jemand wach. Nicht alle machen es zugleich an
     fn lit(&self, t: &Town, house: usize) -> f32 {
@@ -206,7 +208,7 @@ impl Living {
             let (id, near) = (super::code(PEOPLE, p.id(r)), now.0.distance_squared(w.cam.pos) < SHADE * SHADE);
             Some(self.put(pose.look, Stand { mesh: m, id, now, was, size, luck, near }))
         };
-        out.par_extend((0..p.rows()).into_par_iter().with_min_len(512).filter_map(walks));
+        out.append(&mut gather(p.rows(), GRAIN, |r, out| out.extend(r.filter_map(walks))));
         // Wer irgendwo ist und draußen steht
         let h = &stage.tables[HOUSES];
         let outside = |k: usize| -> Vec<Instance> {
@@ -230,7 +232,8 @@ impl Living {
             }
             v
         };
-        out.par_extend((0..h.rows()).into_par_iter().filter(|k| h.is_live(*k)).flat_map_iter(outside));
+        let live = |k: &usize| h.is_live(*k);
+        out.append(&mut gather(h.rows(), GRAIN / 8, |r, out| out.extend(r.filter(live).flat_map(outside))));
     }
     fn wagons(&self, w: &World, t: &Town, mesh: Mesh, part: f32, out: &mut Vec<Instance>) {
         let Some(l) = &self.looks.cart else { return };
@@ -255,7 +258,8 @@ impl Living {
             i.prev = tilt(w, i.prev, q, e);
             Some(i)
         };
-        out.par_extend(now.into_par_iter().zip(was).with_min_len(256).filter_map(one));
+        let len = now.len().min(was.len());
+        out.append(&mut gather(len, GRAIN / 2, |r, out| out.extend(r.filter_map(|k| one((now[k], was[k]))))));
     }
 }
 fn ids(v: &[String], mesh: Mesh) -> Vec<u32> {

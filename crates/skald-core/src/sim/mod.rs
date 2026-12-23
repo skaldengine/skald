@@ -20,7 +20,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use glam::{Vec2, Vec3};
 use look::Looks;
-use skald_render::{Colors, MaterialDesc, PlanLine, WaterSet};
+use skald_render::{Colors, FIELD_BLOCK as BLOCK, MaterialDesc, PlanLine, WaterSet};
 use skald_sim::{Flat, Id, Land, Sim, SimDesc, town::col::HOUSES};
 use std::sync::Arc;
 
@@ -203,13 +203,33 @@ impl World {
 impl World {
     /// Bewuchs weicht Straßen und Häusern und kommt wieder, wenn sie verschwinden
     fn clear_plants(&mut self, p: &paint::Paint, areas: &[(Vec2, Vec2)]) {
+        let inside = |at: Vec2| areas.iter().any(|r| at.cmpge(r.0).all() && at.cmple(r.1).all());
+        for f in &mut self.fields {
+            let mut new = vec![];
+            for (k, b) in f.blocks.iter().enumerate() {
+                let (c, r) = (Vec2::new(b[0], b[2]), Vec2::splat(b[3]));
+                if !areas.iter().any(|a| (c + r).cmpge(a.0).all() && (c - r).cmple(a.1).all()) {
+                    continue;
+                }
+                for (i, s) in f.seeds.iter().enumerate().skip(k * BLOCK).take(BLOCK) {
+                    let at = Vec2::new(s.pos[0], s.pos[2]);
+                    if inside(at) && (p.at(at) > 0.4) != (s.scale > 0.0) {
+                        new.push((i as u32, s.scale <= 0.0));
+                    }
+                }
+            }
+            if !new.is_empty() {
+                Arc::make_mut(f).show(&new);
+            }
+        }
         for (a, b) in self.grown.clone() {
             let from = self.entities.partition_point(|e| e.id < a);
             let to = self.entities.partition_point(|e| e.id < b);
-            for e in &mut self.entities[from..to] {
-                let at = Vec2::new(e.pos.x, e.pos.z);
-                if areas.iter().any(|r| at.cmpge(r.0).all() && at.cmple(r.1).all()) {
-                    e.visible = p.at(at) > 0.4;
+            for i in from..to {
+                let e = &self.entities[i];
+                let (at, was) = (Vec2::new(e.pos.x, e.pos.z), e.visible);
+                if inside(at) && (p.at(at) > 0.4) != was {
+                    self.entities[i].visible = !was;
                 }
             }
         }

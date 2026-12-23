@@ -17,8 +17,7 @@ pub struct Vertex {
     pub color: [u8; 4],
 }
 
-#[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable, Default, Debug)]
+#[derive(Clone, Copy, Default, Debug)]
 pub struct Cluster {
     pub sphere: [f32; 4],
     /// Kegel zum Aussortieren abgewandter Cluster (Achse, Grenzwert).
@@ -73,11 +72,9 @@ pub struct MeshInfo {
     /// Formziele, z. B. für ein Gesicht
     #[serde(default)]
     pub morph: Option<MorphInfo>,
-    /// Bytes je Datenfeld in der Datei
-    pub(super) lens: [usize; 7],
 }
 
-/// Fertig verarbeitetes Netz, bereit für die GPU.
+/// Fertig verarbeitetes Netz, noch am Stück. [`Mesh::save`] teilt es für die Karte auf.
 #[derive(Default, Clone)]
 pub struct Mesh {
     pub info: MeshInfo,
@@ -86,10 +83,18 @@ pub struct Mesh {
     pub clusters: Vec<Cluster>,
     pub cluster_verts: Vec<u32>,
     pub cluster_tris: Vec<u32>,
-    /// Vereinfachtes Netz für Raytracing.
+    /// Nur Figuren: vereinfachtes Netz für Raytracing. Unbewegtes bekommt beim Schreiben Stufen, siehe `rays`
     pub rt_indices: Vec<u32>,
     /// Material je Raytracing-Dreieck.
     pub rt_materials: Vec<u32>,
+    /// Je Material: Seine Textur schneidet Löcher
+    pub cut: Vec<bool>,
+    /// Je Material: loses Haar, durch das Strahlen hindurchgehen
+    pub airy: Vec<bool>,
+    /// Pflanze mit ausgeschnittenen Blättern
+    pub leafy: bool,
+    /// Weitere Blöcke für die Datei, siehe [`super::Model::extra`]
+    pub extra: std::collections::BTreeMap<String, Vec<u8>>,
     /// Formziele: Platz je Ecke, dann alle Ziele hintereinander
     pub morph_of: Vec<u32>,
     pub morphs: Vec<MorphEntry>,

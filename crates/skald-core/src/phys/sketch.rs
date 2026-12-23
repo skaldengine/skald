@@ -1,5 +1,5 @@
 //! Körper und Gelenke als Linien, zum Suchen von Fehlern: `world.show_physics = true`.
-use super::{Phys, g};
+use super::{Phys, Stone, g};
 use glam::Vec3;
 use rapier3d::pipeline::{
     DebugRenderBackend, DebugRenderMode, DebugRenderObject, DebugRenderPipeline, DebugRenderStyle,
@@ -25,8 +25,8 @@ impl<F: FnMut(Vec3, Vec3, [f32; 4])> DebugRenderBackend for Pen<'_, F> {
             DebugRenderObject::Collider(_, c) => {
                 let b = c.compute_aabb();
                 let near = self.eye.clamp(g(b.mins), g(b.maxs)).distance(self.eye) < self.far;
-                near && c.shape().as_trimesh().is_none_or(|t| t.indices().len() < FINE)
-                    && c.shape().as_heightfield().is_none()
+                let mesh = c.shape().as_trimesh().or_else(|| Stone::of(c.shape()).map(Stone::mesh));
+                near && mesh.is_none_or(|t| t.indices().len() < FINE) && c.shape().as_heightfield().is_none()
             }
             _ => true,
         }

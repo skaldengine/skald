@@ -1,5 +1,6 @@
 //! Alle Lichter eines Bildes: Feuer mit ihrem Flackern, Lampen der Szene, der Dinge und der Effekte.
 use super::World;
+use super::things::SHINES;
 use crate::scene::{FireDesc, Kind, LightDesc};
 use glam::{Mat4, Quat, Vec3};
 use skald_render::Lamp;
@@ -31,7 +32,7 @@ impl World {
             let (id, color) = (EFFECT | i as u64, Vec3::from(c) * power);
             lights.push(Lamp { id, pos, color, range, ..Default::default() });
         }
-        for e in self.entities.iter().filter(|e| e.visible) {
+        for e in self.entities.of(SHINES).filter(|e| e.visible) {
             let Some(l) = e.light.as_ref().filter(|l| l.strength() > 0.0) else { continue };
             let mut a = lamp(l, e.pos + e.rot * l.pos, e.rot, t, e.id as f32, THING | e.id as u64);
             if l.kind == Kind::Mesh {
@@ -47,7 +48,7 @@ impl World {
     }
     /// Brennende Feuer in der Welt, jedes mit einer Zahl, damit nicht alle im Takt flackern
     fn fires(&self) -> impl Iterator<Item = (FireDesc, f32, u64)> {
-        let carried = self.entities.iter().filter(|e| e.visible).filter_map(|e| {
+        let carried = self.entities.of(SHINES).filter(|e| e.visible).filter_map(|e| {
             let f = e.fire?;
             Some((FireDesc { pos: e.pos + e.rot * f.pos, ..f }, e.id as f32, THING | 1 << 40 | e.id as u64))
         });

@@ -33,8 +33,7 @@ pub struct Shown {
 }
 impl World {
     pub fn moment(&self) -> Moment {
-        let moves = |e: &&Entity| self.base.as_ref().is_none_or(|b| b.moves(e));
-        Moment { all: self.entities.iter().filter(moves).map(Pose::of).collect(), cam: self.cam }
+        Moment { all: self.moving().map(Pose::of).collect(), cam: self.cam }
     }
     /// `k`: 0 = wie bei `from`, 1 = wie jetzt. `last`: das Bild davor
     pub fn glide(&mut self, from: &Moment, k: f32, last: Option<&Shown>) -> Shown {

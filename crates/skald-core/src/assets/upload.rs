@@ -2,11 +2,13 @@
 use super::{Assets, Load, Needs};
 use crate::{files, scene::SceneDesc};
 use anyhow::{Context, Result};
-use rayon::prelude::*;
 use serde::Deserialize;
-use skald_asset::{Format, Texture, cook_single, volume};
+use skald_asset::{Format, Texture, apart, volume};
 use skald_render::{LOAD, Renderer};
 use std::{collections::BTreeSet, sync::Arc};
+
+/// Ausgepackte Himmel mit ihren Namen
+pub type Skies = Vec<(String, Texture)>;
 
 /// Kopf von `fire.vol`
 #[derive(Deserialize)]
@@ -26,10 +28,11 @@ impl Assets {
 
     /// Was vor allem anderen da sein muss: Tabellen, Himmel, Materialien und die Maße aller Modelle. Netze und Texturen
     /// kommen danach, vom Hintergrund aus.
-    pub fn upload_basics(&mut self, r: &mut Renderer, models: &BTreeSet<String>) -> Result<()> {
+    /// `skies` hat [`Self::read_skies`] schon gelesen.
+    pub fn upload_basics(&mut self, r: &mut Renderer, models: &BTreeSet<String>, skies: Skies) -> Result<()> {
         self.load_infos(models)?;
         self.upload_tables(r)?;
-        self.upload_skies(r)?;
+        self.put_skies(r, skies)?;
         self.upload_luts(r)?;
         r.res.partial = true;
         r.res.set_materials(&self.materials()?)
@@ -56,7 +59,7 @@ impl Assets {
         LOAD.begin(2, todo.len());
         // Texturen sind groß: vier gleichzeitig reichen, um alle Kerne auszulasten
         for c in todo.chunks(4) {
-            let t: Vec<_> = c.par_iter().map(|n| self.set(n).inspect(|_| LOAD.step())).collect::<Result<_>>()?;
+            let t: Vec<_> = apart(c, |n| self.set(n).inspect(|_| LOAD.step()))?;
             for (n, t) in c.iter().zip(&t) {
                 r.res.set(n, t)?;
             }
@@ -67,10 +70,10 @@ impl Assets {
         let new: Vec<_> = models.iter().filter(|m| !r.res.mesh_ids.contains_key(*m)).collect();
         LOAD.begin(3, new.len());
         for c in new.chunks(6) {
-            let t: Vec<_> = c.par_iter().map(|n| self.mesh(n).inspect(|_| LOAD.step())).collect::<Result<_>>()?;
-            for (n, m) in c.iter().zip(&t) {
-                r.res.mesh(n, m)?;
+            let t: Vec<_> = apart(c, |n| self.mesh(n).inspect(|_| LOAD.step()))?;
+            for (n, m) in c.iter().zip(t) {
                 self.models.insert((*n).clone(), Arc::new(m.info.clone()));
+                r.res.mesh(n, m)?;
             }
         }
         Ok(())
@@ -88,12 +91,18 @@ impl Assets {
             .collect())
     }
     pub fn upload_skies(&self, r: &mut Renderer) -> Result<()> {
-        for s in self.skies()? {
-            if !r.skies.contains_key(&s) {
-                let t = self.cook.sky(&s)?;
-                let id = r.res.texture(&format!("sky {s}"), &t)?;
-                r.skies.insert(s, (id, [t.mean[0], t.mean[1], t.mean[2]]));
-            }
+        let new = self.read_skies(|s| !r.skies.contains_key(s))?;
+        self.put_skies(r, new)
+    }
+    /// Himmel auspacken, das geht nebeneinander und ohne Karte
+    pub fn read_skies(&self, want: impl Fn(&str) -> bool) -> Result<Skies> {
+        let new: Vec<_> = self.skies()?.into_iter().filter(|s| want(s)).collect();
+        apart(&new, |s| Ok((s.clone(), self.cook.sky(s)?)))
+    }
+    fn put_skies(&self, r: &mut Renderer, skies: Skies) -> Result<()> {
+        for (s, t) in skies {
+            let id = r.res.texture(&format!("sky {s}"), &t)?;
+            r.skies.insert(s, (id, [t.mean[0], t.mean[1], t.mean[2]]));
         }
         self.upload_lamp_pictures(r)
     }
@@ -119,7 +128,7 @@ impl Assets {
     /// Nur die Kopfdaten laden, für Läufe ohne Grafikkarte.
     pub fn load_infos(&mut self, models: &BTreeSet<String>) -> Result<()> {
         let new: Vec<_> = models.iter().filter(|m| !self.models.contains_key(*m)).cloned().collect();
-        let t: Vec<_> = new.par_iter().map(|n| self.cook.mesh_info(n)).collect::<Result<_>>()?;
+        let t: Vec<_> = apart(&new, |n| self.cook.mesh_info(n))?;
         for (n, i) in new.into_iter().zip(t) {
             self.models.insert(n, Arc::new(i));
         }
@@ -136,18 +145,7 @@ impl Assets {
         self.upload_fire(r)
     }
     fn upload_table(&self, r: &mut Renderer, n: &str, f: Format) -> Result<u32> {
-        let out = self.cook.cooked.join(format!("{n}.skt"));
-        let src = self.cook.source(&format!("{n}.png"));
-        let t = if files::exists(&src) {
-            let mut t = cook_single(&src, f)?;
-            t.offsets.truncate(1);
-            std::fs::create_dir_all(&self.cook.cooked)?;
-            t.save(&out)?;
-            t
-        } else {
-            Texture::load(&out)?
-        };
-        r.res.texture(n, &t)
+        r.res.texture(n, &self.cook.table(n, f)?)
     }
     fn upload_fire(&self, r: &mut Renderer) -> Result<()> {
         let p = [self.cook.source("fire.vol"), self.cook.cooked.join("fire.vol")];

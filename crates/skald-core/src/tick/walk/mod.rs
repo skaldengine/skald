@@ -14,6 +14,7 @@ use crate::{
 };
 pub use drive::Led;
 use glam::{Quat, Vec3};
+use skald_work::part;
 use step::Mover;
 
 /// Was eine Figur über die anderen wissen muss
@@ -71,6 +72,7 @@ impl World {
                 continue;
             }
             if c.anim.rig.free.is_some() {
+                part!("long bodies");
                 glide(e, self.dt, wind);
             } else {
                 self.move_char(i, &others, look, wind);
@@ -112,7 +114,10 @@ impl World {
         }
         // Eingefrorene Figuren brauchen trotzdem eine erste Haltung
         let adt = if c.frozen && !c.anim.is_fresh() { 0.0 } else { dt };
-        let root = self.clip_time(i, adt);
+        let root = {
+            part!("clips");
+            self.clip_time(i, adt)
+        };
         if adt > 0.0 && self.traverse(i, look, wind) {
             self.wade(i, self.entities[i].char.as_ref().unwrap().vel);
             return;
@@ -122,9 +127,16 @@ impl World {
         let d = c.want - c.vel;
         c.vel += d.clamp_length_max(c.desc.accel * dt);
         let mv = way(e, others, root, dt);
-        let (near, real) = self.walk(i, mv);
+        let (near, real) = {
+            part!("walking");
+            self.walk(i, mv)
+        };
         if adt > 0.0 {
-            self.pose(i, near, real, look, wind);
+            {
+                part!("poses");
+                self.pose(i, near, real, look, wind);
+            }
+            part!("faces");
             self.animate_face(i, look);
         }
         self.wade(i, real);

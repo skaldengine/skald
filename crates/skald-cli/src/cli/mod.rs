@@ -63,9 +63,9 @@ enum Cmd {
     Test {
         /// Only this bot
         bot: Option<String>,
-        /// How many bots play at the same time. A large scene needs 2 to 3 GB for each
-        #[arg(long, default_value_t = tools::side_by_side::usual())]
-        jobs: usize,
+        /// At most this many at the same time. Without it as many as there are cores and free memory for
+        #[arg(long)]
+        jobs: Option<usize>,
     },
     /// Let players of different styles wander through the game and report what goes wrong, with recordings and maps
     Playtest(tools::playtest::Opts),
@@ -179,7 +179,7 @@ pub fn run() -> Result<()> {
     let root = here.root.clone();
     // Der laufende Dev-Modus weiß selbst, welches Spiel er zeigt
     if let Cmd::Live(w) = &c.cmd {
-        return client::call(&root, w);
+        return client::call(&root, here.game().ok(), w);
     }
     let (game, validate) = (here.game()?, c.validate);
     match c.cmd {
@@ -205,7 +205,7 @@ pub fn run() -> Result<()> {
             upscale::run(&root, game, validate, &o)
         }
         Cmd::Check => check(&root, game),
-        Cmd::Test { bot, jobs } => test(&root, game, bot.as_deref(), jobs),
+        Cmd::Test { bot, jobs } => test(&root, game, tools::TestOpts { bot: bot.as_deref(), jobs }),
         Cmd::Playtest(o) => {
             let r = tools::playtest::playtest(&root, game, &o)?;
             println!("{}", client::pretty(&r));
@@ -252,9 +252,8 @@ fn check(root: &Workspace, game: &str) -> Result<()> {
     println!("Everything is fine");
     Ok(())
 }
-fn test(root: &Workspace, game: &str, bot: Option<&str>, jobs: usize) -> Result<()> {
-    let r = tools::test(root, game, bot, jobs)?;
-    r.iter().for_each(|r| println!("{}", r.line()));
+fn test(root: &Workspace, game: &str, o: tools::TestOpts) -> Result<()> {
+    let r = tools::test(root, game, o, |r| println!("{}", r.line()))?;
     let bad = r.iter().filter(|r| !r.ok).count();
     ensure!(bad == 0, "{bad} of {} bots failed", r.len());
     Ok(())

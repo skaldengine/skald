@@ -3,11 +3,11 @@ use super::{
     Knot, Thread,
     knots::{Grid, bary, place},
 };
-use crate::Mesh;
+use crate::Figure;
 use glam::Vec3;
 use rayon::prelude::*;
 
-pub(super) fn threads(m: &Mesh, of: impl Fn(u32) -> bool, knots: &[Knot], tris: &[[u32; 3]]) -> Vec<Thread> {
+pub(super) fn threads(m: &Figure, of: impl Fn(u32) -> bool, knots: &[Knot], tris: &[[u32; 3]]) -> Vec<Thread> {
     let mut own = vec![false; m.vertices.len()];
     for c in m.clusters.iter().filter(|c| of(c.counts >> 16)) {
         let v = c.vert_off as usize;

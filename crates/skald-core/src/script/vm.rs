@@ -6,23 +6,19 @@ use super::{
     error::{clean, err},
     files::{self, Read},
     net::SharedNet,
+    watch::Watch,
 };
 use crate::{assets::Assets, scene::SceneDesc};
 use anyhow::Result;
-use mlua::{Function, Lua, LuaSerdeExt, MultiValue, VmState};
-use std::{
-    cell::Cell,
-    path::Path,
-    rc::Rc,
-    time::{Duration, Instant},
-};
+use mlua::{Function, Lua, LuaSerdeExt, MultiValue};
+use std::path::Path;
 
 const PRELUDE: &str = include_str!("../../lua/prelude.luau");
 
 pub struct Script {
     pub lua: Lua,
-    /// Beginn des laufenden Aufrufs
-    pub(super) clock: Rc<Cell<Instant>>,
+    /// Bricht Endlosschleifen ab und weiß, wo die Zeit bleibt
+    pub watch: Watch,
     tick: Option<Function>,
     pub(super) draw: Option<Function>,
     pub(super) dispatch: Function,
@@ -58,10 +54,16 @@ impl Script {
         TOPICS.iter().try_for_each(|register| register(&lua))?;
         let files = Read::default();
         files::register(&lua, &a.game, &files)?;
-        let clock = watch(&lua);
+        // Rechnet mit den Funktionen von `math` und `vector` ohne Umweg, siehe `code`. SKALD_JIT=0 zum Vergleichen
+        lua.globals().set_safeenv(true);
+        lua.set_compiler(code::plain());
+        lua.enable_jit(std::env::var_os("SKALD_JIT").is_none_or(|v| v != "0"));
+        let watch = Watch::new(&lua);
+        let call = watch.call();
         code::chunk(&lua, "skald/prelude.luau", PRELUDE).exec()?;
         files.borrow_mut().push(a.game.join(file));
         code::chunk(&lua, file, &src).exec()?;
+        drop(call);
         let g = lua.globals();
         let f = |n: &str| g.get::<Option<Function>>(n);
         let s = Self {
@@ -71,19 +73,19 @@ impl Script {
             advance: g.get("_advance")?,
             paint: g.get("_paint")?,
             bot: None,
-            clock,
+            watch,
             files,
             lua: lua.clone(),
         };
         if let Some(st) = f("start")? {
-            s.clock.set(Instant::now());
+            let _call = s.watch.call();
             // start() darf wait() benutzen
             g.get::<Function>("go")?.call::<()>(st)?;
         }
         Ok(s)
     }
     pub fn tick(&self, w: &Shared) -> Result<()> {
-        self.clock.set(Instant::now());
+        let _call = self.watch.call();
         let (dt, real) = {
             let w = w.borrow();
             (w.dt, w.input.dt.min(0.05))
@@ -100,37 +102,17 @@ impl Script {
     }
     /// Luau ausführen, das eine Tabelle aus einfachen Werten liefert
     pub fn json(&self, code: &str) -> Result<serde_json::Value> {
-        self.clock.set(Instant::now());
+        let _call = self.watch.call();
         let v = self.lua.load(code).set_name("=eval").eval::<mlua::Value>();
         v.and_then(|v| self.lua.from_value(v)).map_err(clean)
     }
     fn run(&self, code: &str) -> R<String> {
-        self.clock.set(Instant::now());
+        let _call = self.watch.call();
         let v: MultiValue = self.lua.load(code).set_name("=eval").eval()?;
         let show: Function = self.lua.globals().get("_show")?;
         Ok(v.into_iter().map(|v| show.call::<String>(v)).collect::<R<Vec<_>>>()?.join(" "))
     }
 }
-/// Endlosschleifen abbrechen. Die Uhr wird vor jedem Aufruf neu gestellt. Es zählt nur Zeit im Skript selbst: Lädt es
-/// etwas oder kommt der Prozess auf einem vollen PC nicht dran, rückt die Uhr mit vor.
-fn watch(lua: &Lua) -> Rc<Cell<Instant>> {
-    let clock = Rc::new(Cell::new(Instant::now()));
-    let c = clock.clone();
-    let last = Cell::new(Instant::now());
-    lua.set_interrupt(move |_| {
-        let idle = last.replace(Instant::now()).elapsed().saturating_sub(Duration::from_millis(20));
-        // Vor dem Aufruf vergangene Zeit steckt schon nicht in der Uhr
-        c.set((c.get() + idle).min(Instant::now()));
-        if c.get().elapsed() > Duration::from_secs(3) {
-            return Err(mlua::Error::runtime(
-                "the script runs for more than 3 s: probably an endless loop without wait()",
-            ));
-        }
-        Ok(VmState::Continue)
-    });
-    clock
-}
-
 /// Nur übersetzen, nicht ausführen: findet Schreibfehler.
 pub fn compile(p: &Path) -> Result<()> {
     let n = p.file_name().unwrap_or_default().to_string_lossy();

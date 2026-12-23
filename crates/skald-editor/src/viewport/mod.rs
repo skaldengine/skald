@@ -157,6 +157,6 @@ pub fn below(cx: &Cx, p: glam::Vec3, own: &std::collections::HashSet<u32>) -> Op
 fn progress() -> String {
     const STAGES: [&str; 5] =
         ["Graphics card", "Preparing shaders", "Loading models", "Loading textures", "Building the world"];
-    let (s, done, all) = skald_render::LOAD.get();
-    format!("{}  {} of {}", STAGES[(s as usize).min(4)], done, all.max(1))
+    let (s, share) = skald_render::LOAD.get();
+    format!("{}  {:.0} %", STAGES[(s as usize).min(4)], share * 100.0)
 }

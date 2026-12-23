@@ -11,6 +11,7 @@ mod keys;
 mod link;
 mod logger;
 mod net;
+mod perf;
 mod session;
 mod views;
 mod window;
@@ -56,7 +57,12 @@ use cli::run;
 #[cfg(not(feature = "dev"))]
 use packaged::run;
 
+/// Zählt, was jedes Bild an Speicher anfordert: `skald perf cpu`
+#[global_allocator]
+static MEMORY: skald_work::Counting = skald_work::Counting(std::alloc::System);
+
 fn main() {
+    perf::born();
     logger::start();
     if let Err(e) = run() {
         eprintln!("Error: {e:#}");

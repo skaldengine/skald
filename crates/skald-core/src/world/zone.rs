@@ -34,6 +34,8 @@ pub struct Zone {
     /// Lichter, Wasser und Schwaden, solange sie da ist
     pub(super) scene: SceneDesc,
     need: Arc<OnceLock<Needs>>,
+    /// Ihre Felder in `World::fields`
+    fields: Vec<u64>,
 }
 #[derive(Default)]
 enum State {
@@ -79,7 +81,7 @@ impl World {
                 id
             });
             let (scene, need) = Default::default();
-            self.zones.push(Zone { desc, state: State::Away, stand_in, height: None, scene, need });
+            self.zones.push(Zone { desc, state: State::Away, stand_in, height: None, scene, need, fields: vec![] });
         }
     }
     /// Einmal je Bild. `now`: Die Kamera ist gesprungen, was dort steht, muss sofort da sein.
@@ -152,6 +154,8 @@ impl World {
         let z = &mut self.zones[k];
         (z.scene, z.height) = (std::mem::take(&mut p.scene), p.height.take());
         *wet |= !z.scene.water.is_empty();
+        z.fields = p.fields.iter().map(|f| f.key).collect();
+        self.fields.append(&mut p.fields);
         if let Some(h) = &z.height {
             self.height = Some(Arc::new(self.height.as_ref().map_or_else(|| h.clone(), |old| old.with(h))));
             self.phys.renew_soil();
@@ -161,6 +165,8 @@ impl World {
         self.announce(k, false);
         let z = &mut self.zones[k];
         *wet |= !std::mem::take(&mut z.scene).water.is_empty();
+        let gone = std::mem::take(&mut z.fields);
+        self.fields.retain(|f| !gone.contains(&f.key));
         z.need = Default::default();
         if let (Some(h), Some(all)) = (z.height.take(), &self.height) {
             self.height = Some(Arc::new(all.without(&h)));

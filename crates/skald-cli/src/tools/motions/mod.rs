@@ -1,5 +1,5 @@
 //! `skald motions`: Bibliotheken aufgenommener Bewegungen auflisten und als Bogen ansehen, ohne Grafikkarte.
-mod canvas;
+pub mod canvas;
 mod sheet;
 
 use anyhow::{Result, ensure};

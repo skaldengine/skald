@@ -80,6 +80,12 @@ GOut shade(VOut v) {
     w.n = normalize(v.normal);
     w.view = f->cam - v.world;
     w.dist = length(w.view);
+    if (w.m.relief > 0) {
+        // Wo das Relief echt ist, braucht es keine Täuschung
+        float k = 1 - relief_fade(f, w.m.relief, w.dist);
+        w.m.a.pom *= w.m.a.relief > 0 ? k : 1;
+        w.m.b.pom *= w.m.b.relief > 0 ? k : 1;
+    }
     w.view /= w.dist;
     if (dot(ng, w.view) < 0) ng = -ng;
     // Blattkarten haben gemittelte Normalen, die nicht zur Drehrichtung passen müssen

@@ -2,7 +2,6 @@
 //! automatische Bild-Übergänge, Shader-Hot-Reload und GPU-Zeitmessung.
 mod cmd;
 mod device;
-mod laps;
 mod load;
 mod marks;
 mod pipeline;
@@ -12,7 +11,6 @@ mod swapchain;
 pub use ash::vk;
 pub use cmd::*;
 pub use device::*;
-pub use laps::{lap, laps, start_laps};
 pub use load::{LOAD, Load};
 pub use marks::{Mark, mark, marks_since};
 pub use pipeline::*;

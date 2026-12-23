@@ -11,6 +11,7 @@ use super::{
     jump::GRAVITY,
     limb::Limbs,
 };
+use crate::world::CLIMB;
 use crate::{anim::Rock, phys::Blob};
 use glam::{Quat, Vec3};
 
@@ -60,7 +61,7 @@ impl Swing {
     pub fn near(me: &Me, reach: f32, cx: &Ctx) -> Option<Self> {
         let s = cx.s;
         let hand = me.pos + Vec3::Y * 1.55 * s + dir_of(me.yaw) * 0.25 * s;
-        let all = cx.w.entities.iter().filter_map(|e| Some((e.id, e.rope.as_deref()?)));
+        let all = cx.w.entities.of(CLIMB).filter_map(|e| Some((e.id, e.rope.as_deref()?)));
         let (id, c, at) = all.filter(|(_, c)| c.desc.climb && c.desc.end.is_none()).find_map(|(id, c)| {
             let (far, at) = c.nearest(hand);
             (far < reach * s && at > 0.5 * s).then_some((id, c, at))

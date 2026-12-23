@@ -10,6 +10,8 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 ## What the engine does by itself
 
 - **Detail.** Models are split into clusters with several levels of detail. The graphics card picks the level for each cluster so that the error stays below about 1.6 pixels. No hand-made LODs.
+- **Pages.** Fine detail is loaded in small pages when it can be seen. The size of the source model costs disk space, not graphics memory.
+- **Copies.** `[[scatter]]` without `collide` never touches the CPU. Hundreds of thousands of plants are fine.
 - **Hiding.** Clusters outside the view or behind something else are not drawn.
 - **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames, see [Upscaling](upscaling.md).
 - **Light.** Rays are traced at the internal resolution and denoised. Instances that would be smaller than about three pixels are left out of ray tracing.
@@ -49,6 +51,7 @@ skald perf --at gate --memory
   "clusters": 43587,
   "triangles": 1803454,
   "vram_mb": [5677, 7007],
+  "geometry": { "pages": [2210, 3584, 8192], "missing": 0, "coarser": 1.0, "ray_parts": 412, "ray_mb": 310, "lists_full": 0.21 },
   "lights": { "on": 28, "visible": 3 },
   "warnings": []
 }
@@ -56,12 +59,14 @@ skald perf --at gate --memory
 
 This example shows the format and is shortened. It is not a benchmark.
 
+`geometry` shows the state of streaming: pages in use, pages there is memory for now, and at most; `missing` pages on their way; `coarser` above 1 means that memory is short and detail was reduced; `lists_full` above 1 means that something is missing in the picture.
+
 Look at `budget_ms` first, then at the pass at the top of the list. `fps_possible` counts GPU time only. `world (rt)` and `fog` run [beside the geometry](graphics-cards.md#work-beside-drawing) on most cards. The passes then add up to more than `gpu_ms`, and geometry gets a little slower while the frame gets faster.
 
 | Pass | Work | Usual cause | What helps |
 |---|---|---|---|
 | `select` | Choosing clusters | Very many instances or clusters | Fewer, larger models. Lower `count` in `[[scatter]]`. |
-| `geometry` | Drawing geometry | Leaves, needles or grass close to the camera, many layers behind each other | Coarser model, fewer thin parts |
+| `geometry` | Drawing geometry | Leaves, needles or grass close to the camera, many layers behind each other, `relief` that fills the screen | Coarser model, fewer thin parts, `relief` only where it can be seen from the side |
 | `materials` | Evaluating materials, once per pixel | Depends mostly on resolution | Fewer layers per material |
 | `recheck` | Second visibility pass | Fast camera, many things becoming visible | |
 | `lamps` | Choosing a lamp for every pixel | Many lamps that reach the same place | Smaller `range` |
@@ -78,11 +83,115 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 
 ## Processor
 
-`state` shows `cpu_ms`, the time for scripts, physics and animation. Above 8 ms the dev mode warns. The usual reason is a script that searches all entities every frame for every entity. Keep references instead of calling `world:find` in inner loops, and make decisions that do not need every frame in a loop with `wait(0.2)` inside `go`.
+```sh
+skald perf cpu                 # 240 frames, every part of a frame
+skald perf scripts             # the lines of your scripts that cost most
+```
+
+`skald perf cpu` lets the game run and measures the processor time of each part:
+
+```json
+{
+  "cpu_ms": 3.1, "worst_1_percent_ms": 4.4, "longest_ms": 5.2,
+  "step_ms": 1.9, "draw_ms": 1.2, "waiting_ms": 9.8,
+  "columns": ["part", "ms", "longest_ms", "calls", "allocations", "other_cores_ms"],
+  "parts": [
+    ["step", 1.9, 3.6, 1, 210, 0.8],
+    ["step/characters", 0.9, 1.4, 1, 60, 0.8],
+    ["step/script", 0.5, 1.9, 1, 90, 0]
+  ],
+  "scripts": [["scripts/klamm.luau:212", "watch", 0.21]]
+}
+```
+
+This example shows the format. It is not a benchmark.
+
+A path like `step/characters` means that the part belongs to `step`, so do not add the two. `allocations` counts how often memory was requested per frame. `other_cores_ms` is what helpers computed at the same time. `waiting_ms` is not work: the processor was waiting for the graphics card.
+
+| Part | Work | What helps |
+|---|---|---|
+| `script`, `events and draw()` | Your scripts | See below |
+| `characters` | `clips`, `walking`, `poses`, `faces` | Fewer characters at once |
+| `physics` | Moving bodies and characters against the world | Simple `collider` shapes instead of `mesh` for things that move |
+| `particles`, `senses`, `acoustics`, `weather`, `ways` | What their names say | |
+| `view` | Which things the card gets to see | Fewer entities. `far` on small things |
+| `record` | Commands for the graphics card | Depends on the settings, not on the scene |
+
+`skald perf scripts` plays 900 steps without drawing and looks a thousand times per second which line is running. The time includes what the line calls in the engine. The usual finding is a script that searches all entities every frame for every entity. Keep references instead of calling `world:find` in inner loops, and make decisions that do not need every frame in a loop with `wait(0.2)` inside `go`. The dev mode warns above 3 ms and names the lines.
+
+### Drawing beside the game
+
+Usually a frame is computed first and drawn afterwards, on one core. When the processor needs clearly longer than the graphics card, a window changes over by itself: while the next step of the game is computed, another core prepares the picture of the last one. The time per frame is then that of the longer of the two instead of their sum. With `display.low_latency` on, the next step begins as late as possible, and buttons and mouse are read at that moment. If the processor is the slower part, that is so early that the step is finished together with the picture before it. If the graphics card is, the picture is sent off 1.5 ms before the card is done with the one before it, so none stands in line and grows old. In Weltenflug with 34 characters at 1080p that gave 71 frames per second and 32 ms from input to picture, against 60 and 30 ms with one after the other (three runs each, taking turns, other programs running). When the graphics card is the slower part, nothing is gained, so the engine goes back to one after the other. `apart` in the result of `--bench` says for which share of the frames that was the case, and `input_to_picture_ms` what it did to the delay. A game in which every millisecond counts, against other people or in a car, can turn it off in its [`settings.toml`](settings.md) with `"display.beside" = false` under `[defaults]`, and players can change it in the menu. The dev mode always computes one after the other. To compare, `SKALD_APART=1` in the environment turns it on for good and `SKALD_APART=0` off.
+
+Scripts are compiled to machine code when they are loaded. The environment variable `SKALD_JIT=0` turns that off, to compare. A script that does not come back within three seconds is stopped with an error that names its line.
 
 ## Memory
 
-`skald perf --memory` lists the largest allocations. A texture set at 4096 × 4096 takes about 64 MB, at 2048 × 2048 about 16 MB. Only the part that can be seen is loaded: a set that appears no closer than 20 m away takes a few MB. The engine uses at most 84 percent of the memory and releases what no scene needs from 60 percent on. Repeated models cost memory only once.
+```sh
+skald perf memory              # main and graphics memory by kind
+skald perf --memory            # GPU time, and the largest allocations of graphics memory
+```
+
+`ram_mb.private` is what belongs only to this program. Windows counts graphics memory in it as well, so subtract `vram_mb` to see what the game itself holds. When all programs together have used up what the computer has, some of them crash, so this is the number to watch. The shape of a model that others collide with (`collider` with `mesh`) and that plants grow on is held once, however often the model stands in the scene and in whatever size.
+
+A texture set at 4096 × 4096 takes about 64 MB of graphics memory, at 2048 × 2048 about 16 MB. Only the part that can be seen is loaded: a set that appears no closer than 20 m away takes a few MB. The engine uses at most 84 percent of the memory and releases what no scene needs from 60 percent on. Repeated models cost memory only once.
+
+## Start
+
+Shaders, the files of the game, the world of the first scene, models and textures load at the same time on several cores. Textures come coarse first, and before the first picture those that are seen from close up get finer for at most 0.8 s. The rest sharpens while the game runs. The log of `skald play` says where the time went (the numbers here only show the format):
+
+```
+Loaded after 2.4 s (files 0.2, shaders 0.3, basics 0.4, models 0.7, world 0.1, textures 0.6), …
+```
+
+`shaders` is long only the first time after an update of the driver or the engine. A long `world` usually means `[[scatter]]` on models with many triangles or a missing file of [ways](ai.md). Models, textures and sounds that `skald build` has packed need no conversion.
+
+## Limits for a scene
+
+`budget.toml` in the folder of the game says what a scene may cost:
+
+```toml
+[all]                    # every scene
+allocs = 2000
+
+[scene.klamm]
+step_ms = 4.0            # one step without drawing, on average
+draw_ms = 3.0
+gpu_ms = 15.0
+ram_mb = 2500
+parts = { physics = 1.0, script = 1.5 }
+```
+
+| Limit | |
+|---|---|
+| `step_ms`, `step_worst_ms` | Scripts, physics, characters. On average, and in the slowest 1 % of the steps |
+| `draw_ms`, `gpu_ms` | Preparing the picture, time of the graphics card |
+| `frame_ms`, `frame_worst_ms`, `fps`, `stutters` | Only in `--bench`. `fps` is a lower limit |
+| `allocs`, `alloc_kb` | Requests for memory per frame |
+| `ram_mb`, `vram_mb` | Main memory of this program, graphics memory |
+| `load_s` | Only in `--bench`: from the start of the program until the first picture of the game |
+| `parts` | ms per part, with the names from `skald perf cpu` |
+
+Limits of a scene go before those in `[all]`. A limit that a tool cannot measure is ignored there: `skald test` has no graphics card and knows nothing of `gpu_ms`.
+
+```sh
+skald perf budget              # measure the running scene and compare
+skald perf budget --write 1    # write limits for it: half more than measured now
+skald test                     # fails if a step costs more than allowed
+```
+
+`skald test` measures the time the processor really spent on each step, not the time that passed, so other programs disturb it little. A bot over a limit plays once more alone before it fails, and the message names the most expensive parts. Scenes in which a bot spent fewer than 120 steps are not judged. The numbers depend on the computer: leave some room, and write limits on the slowest one that has to pass.
+
+## History
+
+`skald test`, `skald perf budget` and `--bench` add what they measured to `cache/perf/<game>.jsonl`, together with the time, the commit, the computer and the picture size.
+
+```sh
+skald perf history             # what changed, and a chart in cache/perf/
+skald perf history --scene klamm
+```
+
+Only measurements under the same circumstances are compared: same scene, same bot or picture size, same computer. `changed` lists what is clearly above or below the usual value of the last measurements.
 
 The first start prepares textures and models for the graphics card, which needs far more memory than playing: about 900 MB for one set at 4096 × 4096. Only as many are prepared at once as fit into 2.5 GB, the others wait. Later starts read the prepared files from `cache/cooked`.
 
@@ -99,7 +208,7 @@ skald perf hitches 3     # one of them with every frame and everything that ran 
 
 ```json
 {"nr": 3, "scene": "klamm", "time": 41.3, "ms": 48.2, "usual_ms": 16.7,
- "causes": ["Script, physics and animation: 33.1 ms instead of 2.4 ms", "At the same time, loading: fern, oak_bark (9.8 ms)"],
+ "causes": ["Script, physics and animation: 33.1 ms instead of 2.4 ms (script +30.2 ms)", "At the same time, loading: fern, oak_bark (9.8 ms)"],
  "folder": "cache/hitches/0003-klamm"}
 ```
 
@@ -109,14 +218,16 @@ Commands, saved files, loading screens and resizing the window do not count. A f
 
 All pipelines are built before the first frame, with a progress bar, and the driver's result is stored on disk. So none can cause a hitch later, except in dev mode when a shader file changes.
 
-`skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, its driver and the screen, `slower_passes` what took longer there than usual. `draw_parts_ms` splits an ordinary `draw_ms`: `things` are the entities, `simulation` what a [simulation](simulation.md) shows, `table` and `sorting` the lists for the graphics card, `rays` the figures and the world for ray tracing, `passes` the commands, `waiting` is not work. A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
+`skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, its driver and the screen, `slower_passes` what took longer there than usual, `longest_parts` what the processor did in that frame. `parts` lists the average of all frames, `start_s` is the time from starting the program to the first picture of the game, `over_budget` what broke a [limit](#limits-for-a-scene). A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
 
 ## Fixed limits
 
 | | |
 |---|---|
-| Instances | 32,768, the nearest ones |
-| Clusters drawn per pass | 524,288 |
+| Entities with a model | 32,768, the nearest ones |
+| Copies from `[[scatter]]` without `collide` | No limit in the scene, about 1 million visible at once |
+| Clusters drawn | 1,048,576 |
+| Pages of all loaded models together | 262,144, that is 32 GB |
 | Vertices of all visible animated characters together | 5 million |
 | Characters with their full mesh in ray tracing | 6, within 11 m. The others use a simplified one. |
 | Particles from scripts | 6,000 |

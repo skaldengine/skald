@@ -4,25 +4,36 @@ use crate::{
     Camera, I_TERRAIN, Instance,
     gpu_types::{InstanceGpu, rows},
     res::{GpuMesh, Resources},
-    view::{I_CUT, I_HOLES},
+    view::{I_CUT, I_HOLES, I_UNSEEN},
 };
 use glam::Vec3;
-use rayon::prelude::*;
 use skald_gpu::Cmd;
+use skald_work::gather;
 use std::{collections::HashMap, sync::Arc};
 
+/// So viele Einträge schreibt ein Kern am Stück
+const GRAIN: usize = 256;
+
+/// Die Dinge eines Bildes mit ihren Zeilen in der Tabelle
+pub struct Scene<'a> {
+    pub things: &'a [Instance],
+    pub table: &'a [InstanceGpu],
+}
+
 pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins: &Skins) -> Vec<InstanceGpu> {
-    let paints = paints(cmd, res, things);
+    let (meshes, skinned) = (&res.meshes, &res.skinned);
+    let mut paints = Paints { meshes, ids: &res.material_ids, known: HashMap::new() };
+    things.iter().for_each(|i| paints.add(cmd, i));
     let pool = res.pool.as_ref().map_or(0, |b| b.addr);
     let entry = |i: &Instance| {
-        let m = &res.meshes[i.mesh as usize];
+        let m = &meshes[i.mesh as usize];
         let skin = i.skinned.map(|s| &skins[&s]);
         InstanceGpu {
             m: rows(&i.xform),
             p: rows(&i.prev),
             skinned: skin.map_or(0, |s| pool + s.at),
             mesh: i.mesh,
-            flags: flags(i, m, c),
+            flags: flags(i, m, c) | if skin.is_some_and(|s| !s.seen) { I_UNSEEN } else { 0 },
             scale: i.origin.map_or_else(|| stretch(i), |o| o.1),
             snow: i.snow,
             glow: i.glow,
@@ -30,12 +41,13 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             tint: i.tint,
             lod_bias: i.lod_bias,
             dissolve: i.dissolve,
-            materials: i.paint.as_ref().map_or(m.gpu.materials, |p| paints[&(i.mesh, Arc::as_ptr(p) as usize)]),
+            materials: paints.table(i),
             rt_first: skin.map_or(0, |s| if s.near { 0 } else { m.info.rt_far }),
             lod_error: skin.map_or(0.0, |s| s.error),
             channels: i.channels as u32,
             wet: i.wet,
-            face: i.skinned.and_then(|s| res.skinned[s as usize].face.as_ref()).map_or(0, |f| f.at),
+            face: i.skinned.and_then(|s| skinned[s as usize].face.as_ref()).map_or(0, |f| f.at),
+            rays: 0,
             dirt: dirt(i.dirt),
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };
@@ -43,7 +55,7 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             }),
         }
     };
-    things.par_iter().with_min_len(1024).map(entry).collect()
+    gather(things.len(), GRAIN, |r, out| out.extend(things[r].iter().map(entry)))
 }
 
 fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
@@ -77,13 +89,24 @@ fn stretch(i: &Instance) -> f32 {
 }
 
 /// Umgefärbte Dinge bekommen eine eigene Materialtabelle, gleiche teilen sie sich
-fn paints(cmd: &Cmd, res: &Resources, things: &[Instance]) -> HashMap<(u32, usize), u64> {
-    let (mut known, ids) = (HashMap::new(), &res.material_ids);
-    for (i, p) in things.iter().filter_map(|i| Some((i, i.paint.as_ref()?))) {
-        known.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
+struct Paints<'a> {
+    meshes: &'a [GpuMesh],
+    ids: &'a HashMap<String, u32>,
+    known: HashMap<(u32, usize), u64>,
+}
+impl Paints<'_> {
+    fn add(&mut self, cmd: &Cmd, i: &Instance) {
+        let Some(p) = &i.paint else { return };
+        let ids = self.ids;
+        self.known.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
             let id = |n: &String| ids.get(p.get(n).unwrap_or(n)).or(ids.get(n)).copied().unwrap_or(0);
-            cmd.data(&res.meshes[i.mesh as usize].material_names.iter().map(id).collect::<Vec<u32>>())
+            cmd.data(&self.meshes[i.mesh as usize].material_names.iter().map(id).collect::<Vec<u32>>())
         });
     }
-    known
+    fn table(&self, i: &Instance) -> u64 {
+        match &i.paint {
+            Some(p) => self.known[&(i.mesh, Arc::as_ptr(p) as usize)],
+            None => self.meshes[i.mesh as usize].gpu.materials,
+        }
+    }
 }

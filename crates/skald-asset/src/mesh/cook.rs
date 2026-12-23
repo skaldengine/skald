@@ -53,11 +53,12 @@ impl RawMesh {
         let morph = out.take_morphs(&mut self);
 
         let loose = self.solids(cut, &attrs, &weight, &mut out)?;
-        // Kleine Felsen und Dinge behalten im Strahlennetz ihre Form, sonst liegt der Schatten auf der eigenen
-        // Oberfläche
         let floor = if loose.is_empty() { 14_000 } else { 2_000 };
         // Glattes Haarkleid auf geschlossener Haut bleibt für Strahlen sichtbar, nur einzelne Haare nicht
         let hair: Vec<u32> = loose.iter().map(|l| l.1).filter(|m| fur.contains(&self.materials[*m as usize])).collect();
+        out.cut = self.materials.iter().map(|m| cut.contains(m)).collect();
+        out.airy = (0..self.materials.len() as u32).map(|m| hair.contains(&m)).collect();
+        out.leafy = !loose.is_empty() || out.cut.contains(&true);
         for (parts, m) in loose {
             let cards = cut.contains(&self.materials[m as usize]);
             out.info.cards |= cards;
@@ -72,10 +73,13 @@ impl RawMesh {
         }
         prune(&mut out, 1.5e-4);
 
-        let total = self.tri_material.iter().filter(|m| !hair.contains(m)).count();
-        let cards: Vec<bool> = self.materials.iter().map(|m| cut.contains(m)).collect();
-        let (rt_error, rt_far) = add_ray_meshes(&mut out, bounds.radius, total, floor, &hair, &cards);
-        let need = if out.skin.is_empty() { vec![] } else { sort_by_need(&mut out, rt_far as usize, !hair.is_empty()) };
+        let (mut rt_error, mut rt_far, mut need) = (0.0, 0, vec![]);
+        if !out.skin.is_empty() {
+            let total = self.tri_material.iter().filter(|m| !hair.contains(m)).count();
+            let cards = out.cut.clone();
+            (rt_error, rt_far) = add_ray_meshes(&mut out, bounds.radius, total, floor, &hair, &cards);
+            need = sort_by_need(&mut out, rt_far as usize, !hair.is_empty());
+        }
         out.info = MeshInfo {
             version: MESH_VERSION,
             materials: self.materials,
@@ -89,7 +93,6 @@ impl RawMesh {
             rt_far,
             need,
             morph,
-            lens: [0; 7],
             cards: out.info.cards,
             ground: false,
         };

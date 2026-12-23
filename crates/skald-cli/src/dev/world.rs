@@ -17,7 +17,8 @@ impl Dev {
             return Ok(());
         }
         let models = s.e.a.all_models()?;
-        s.e.a.upload_basics(&mut s.e.r, &models)?;
+        let skies = s.e.a.read_skies(|n| !s.e.r.skies.contains_key(n))?;
+        s.e.a.upload_basics(&mut s.e.r, &models, skies)?;
         s.e.use_materials(&self.mats)?;
         if s.e.game.is_online() {
             let store = s.e.game.world.borrow().store.clone();
@@ -50,7 +51,7 @@ impl Dev {
             return self.world(s);
         }
         let models = s.e.a.all_models()?;
-        s.e.a.upload_basics(&mut s.e.r, &models)?;
+        s.e.a.upload_basics(&mut s.e.r, &models, vec![])?;
         s.e.use_materials(&self.mats)?;
         let scene = s.e.game.world.borrow().scene_name.clone();
         let g = fresh(s, &scene)?;

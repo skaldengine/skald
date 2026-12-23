@@ -1,0 +1,163 @@
+//! Felder auf der Karte und was die Shader über sie wissen müssen.
+use super::{BLOCK, Field};
+use crate::{I_WIND, View, gpu_types::InstanceGpu, res::Resources};
+use anyhow::Result;
+use bytemuck::{Pod, Zeroable};
+use skald_gpu::{Buffer, Cmd, Gpu};
+use std::collections::HashMap;
+
+/// Gegenstück: `Kind` in shaders/fields.slang
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+pub struct KindGpu {
+    mesh: u32,
+    flags: u32,
+    lod_bias: f32,
+    pad: u32,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+pub struct FieldGpu {
+    seeds: u64,
+    blocks: u64,
+    kinds: u64,
+    count: u32,
+    block_count: u32,
+    snow: f32,
+    far: f32,
+    rt: u32,
+    /// Echter Schnee liegt mindestens so hoch
+    least: f32,
+    /// Dieser Anteil fehlt auf schwachen Karten, nah bleibt alles stehen
+    fewer: f32,
+    pad: u32,
+}
+/// Platz für sichtbare Kopien: am Anfang und höchstens
+const ROWS: u32 = 1 << 16;
+const MOST_ROWS: u32 = 1 << 20;
+
+struct Bed {
+    buf: Buffer,
+    /// Beginn der Blöcke
+    blocks: u64,
+    used: u64,
+    /// Fassung des Felds, die auf der Karte liegt
+    version: u64,
+}
+#[derive(Default)]
+pub struct Fields {
+    beds: HashMap<u64, Bed>,
+    /// Bestellte Felder mit der Fassung, die unterwegs ist
+    sown: HashMap<u64, u64>,
+    /// Zeilen der Instanztabelle, wenn es Felder gibt: vorn die Dinge, dahinter schreibt die Karte
+    table: Option<Buffer>,
+    rows: u32,
+    pub near: super::near::Near,
+}
+/// Die Felder eines Bildes
+pub struct FieldSet {
+    pub at: u64,
+    /// Blöcke jedes Felds
+    pub blocks: Vec<u32>,
+}
+
+impl Fields {
+    /// Fehlende anlegen. `wait`: jetzt gleich, sonst eins je Bild
+    pub fn prepare(&mut self, res: &mut Resources, v: &View, n: u64, wait: bool) -> Result<()> {
+        for f in &v.fields {
+            if let Some(b) = self.beds.get_mut(&f.key) {
+                b.used = n;
+            } else if wait || !res.stream.sowing() {
+                res.sow(f, !wait)?;
+                self.sown.entry(f.key).or_insert(f.version);
+            }
+        }
+        for (key, buf) in res.grown(n, wait)? {
+            let version = self.sown.remove(&key).unwrap_or(0);
+            if let Some(f) = v.fields.iter().find(|f| f.key == key) {
+                self.beds.insert(key, Bed { buf, blocks: size_of_val(&f.seeds[..]) as u64, used: n, version });
+            } else {
+                res.gpu.destroy_buffer(buf);
+            }
+        }
+        let old: Vec<u64> = self.beds.iter().filter(|b| b.1.used + 120 < n).map(|b| *b.0).collect();
+        for k in old {
+            res.gpu.destroy_buffer(self.beds.remove(&k).unwrap().buf);
+        }
+        Ok(())
+    }
+    /// Tabelle, in die Dinge und Kopien gemeinsam passen
+    /// `used`: so viele Kopien waren zuletzt im Bild
+    pub fn table(&mut self, gpu: &Gpu, things: usize, used: u32) -> Result<(&Buffer, u32)> {
+        self.rows = self.rows.max(ROWS);
+        while used > self.rows / 4 * 3 && self.rows < MOST_ROWS {
+            self.rows *= 2;
+        }
+        let need = ((things as u64).next_multiple_of(4096) + self.rows as u64) * size_of::<InstanceGpu>() as u64;
+        if self.table.as_ref().is_none_or(|b| b.size < need) {
+            let new = gpu.gpu_buffer("instances", need)?;
+            self.table.replace(new).into_iter().for_each(|b| gpu.destroy_buffer(b));
+        }
+        Ok((self.table.as_ref().unwrap(), self.rows))
+    }
+    /// Verborgene und wiedergekehrte Kopien nachtragen, blockweise
+    fn update(&mut self, cmd: &Cmd, v: &View) {
+        let old: Vec<_> =
+            v.fields.iter().filter(|f| self.beds.get(&f.key).is_some_and(|b| b.version != f.version)).collect();
+        if old.is_empty() {
+            return;
+        }
+        cmd.barrier();
+        for f in old {
+            let Some(b) = self.beds.get_mut(&f.key) else { continue };
+            for k in f.since(b.version).unwrap_or_else(|| (0..f.blocks.len() as u32).collect()) {
+                let from = k as usize * BLOCK;
+                let some = &f.seeds[from..f.seeds.len().min(from + BLOCK)];
+                cmd.upload(&b.buf, (from * size_of::<super::Seed>()) as u64, some);
+            }
+            b.version = f.version;
+        }
+        cmd.barrier();
+    }
+    pub fn list(&mut self, cmd: &Cmd, res: &Resources, v: &View) -> FieldSet {
+        self.update(cmd, v);
+        let (mut all, mut blocks) = (vec![], vec![]);
+        for f in &v.fields {
+            let Some(b) = self.beds.get(&f.key) else { continue };
+            let kinds: Vec<KindGpu> = f.looks.models.iter().map(|m| kind(res, m, f)).collect();
+            all.push(FieldGpu {
+                seeds: b.buf.addr,
+                blocks: b.buf.addr + b.blocks,
+                kinds: cmd.data(&kinds),
+                count: f.seeds.len() as u32,
+                block_count: f.blocks.len() as u32,
+                snow: snow(f, v),
+                far: f.looks.far,
+                rt: f.looks.rt as u32,
+                least: v.snow_least,
+                fewer: if f.looks.rt || f.looks.far <= 0.0 { 0.0 } else { v.fewer },
+                pad: 0,
+            });
+            blocks.push(f.blocks.len() as u32);
+        }
+        FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks }
+    }
+}
+/// Fehlt das Netz noch, bleibt die Kopie unsichtbar
+fn kind(res: &Resources, model: &str, f: &Field) -> KindGpu {
+    let id = res.mesh_ids.get(model).copied();
+    let cut = id.is_some_and(|i| res.meshes[i as usize].cut);
+    KindGpu {
+        mesh: id.unwrap_or(u32::MAX),
+        flags: if f.looks.wind { I_WIND } else { 0 } | if cut { crate::view::I_CUT } else { 0 },
+        lod_bias: lod_bias(res, id, f),
+        pad: 0,
+    }
+}
+/// Laub verzeiht grobe Stufen, und es ist überall
+pub(super) fn lod_bias(res: &Resources, id: Option<u32>, f: &Field) -> f32 {
+    if f.looks.wind && id.is_some_and(|i| res.meshes[i as usize].info.cards) { 0.45 } else { 1.0 }
+}
+pub(super) fn snow(f: &Field, v: &View) -> f32 {
+    if f.looks.snow < 0.0 { v.snow_cover } else { f.looks.snow }
+}

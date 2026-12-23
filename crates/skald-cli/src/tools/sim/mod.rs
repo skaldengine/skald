@@ -106,7 +106,7 @@ impl Time {
 pub fn run(root: &Workspace, game: &str, c: Cmd) -> Result<()> {
     let live = |w: &[&str]| {
         let w: Vec<String> = std::iter::once("sim").chain(w.iter().copied()).map(String::from).collect();
-        client::call(root, &w)
+        client::call(root, Some(game), &w)
     };
     match c {
         Cmd::Run(o) => run::run(root, game, &o).map(|t| print!("{t}")),
