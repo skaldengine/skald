@@ -80,7 +80,8 @@ local function run()
         local plain = fall(c[1], LEVEL, c[2], { catch = false })
         local caught, hand = fall(c[1], LEVEL, c[2])
         local quick = get_up(c[1])
-        table.insert(said, `{c[1]}: head stops {tenth(plain)} -> {tenth(caught)} m/s, hand down at {cm(hand)} cm, up {tenth(quick)}`)
+        local head = `head stops {tenth(plain)} -> {tenth(caught)} m/s`
+        table.insert(said, `{c[1]}: {head}, hand down at {cm(hand)} cm, up {tenth(quick)}`)
         expect(caught < plain * 1.1, `{c[1]}: catching makes it worse, {plain} -> {caught} m/s`)
     end
     for _, c in {

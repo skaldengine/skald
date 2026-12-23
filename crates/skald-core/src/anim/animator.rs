@@ -293,17 +293,4 @@ impl Animator {
             self.write_skin(i.scale);
         }
     }
-    /// Übrige Knochen hängen an ihren Eltern
-    pub(super) fn hang_rest(&mut self, f: &Frame) {
-        let rig = f.rig;
-        for &b in &rig.loose {
-            self.global[b] = if rig.parent[b] < 0 {
-                (f.ry, f.i.pos + f.ry * (rig.bind[b] * f.i.scale))
-            } else {
-                let p = rig.parent[b] as usize;
-                let (q, t) = self.global[p];
-                (q, t + q * f.off(b, p))
-            };
-        }
-    }
 }
