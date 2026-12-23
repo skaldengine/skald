@@ -48,7 +48,7 @@ impl Net {
             vec![]
         } else {
             let mut all: Vec<Letter> =
-                w.wrecks.list.keys().filter_map(|id| hurt(*id, None, true).inspect(|l| note(*id, l))).collect();
+                w.wrecks.marked().filter_map(|id| hurt(id, None, true).inspect(|l| note(id, l))).collect();
             all.extend(w.scape.iter().flat_map(|s| trees(&s.felled.iter().copied().collect::<Vec<_>>())));
             all.iter().map(|l| l.write(&self.rules)).collect()
         };
