@@ -11,7 +11,7 @@ const NEAR: f32 = 40.0;
 
 impl World {
     pub(super) fn animate_face(&mut self, i: usize, look: Option<Vec3>) {
-        let (dt, eye) = (self.dt, self.cam.pos);
+        let (dt, eye) = (self.dt, self.eye(self.entities[i].pos));
         let e = &mut self.entities[i];
         let (pos, scale) = (e.pos, e.scale.x);
         let Char { face, anim, yaw, .. } = &mut **e.char.as_mut().unwrap();

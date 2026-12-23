@@ -6,7 +6,10 @@ mod world;
 
 pub use world::TlasInstance;
 
-use crate::{Buffer, Gpu, device::Garbage};
+use crate::{
+    Buffer, Gpu,
+    device::{Bin, Garbage},
+};
 use anyhow::Result;
 use ash::vk;
 
@@ -15,6 +18,15 @@ pub struct Accel {
     pub addr: u64,
     pub buf: Buffer,
     pub scratch: u64,
+    pub(crate) bin: Bin,
+}
+/// Erst die Struktur, danach fällt der Buffer, in dem sie liegt
+impl Drop for Accel {
+    fn drop(&mut self) {
+        if self.raw != vk::AccelerationStructureKHR::null() {
+            self.bin.lock().push(Garbage::Accel(self.raw));
+        }
+    }
 }
 
 /// Dreiecksnetz für Raytracing. Positionen als f32x3, Indizes als u32.
@@ -90,18 +102,20 @@ impl Gpu {
                 addr,
                 buf,
                 scratch: s.build_scratch_size.max(s.update_scratch_size) + self.limits.scratch_align,
+                bin: self.garbage.clone(),
             })
         }
     }
     /// Sofort freigeben: nur für Netze, die kein Bild mehr benutzt
     fn free_accels(&self, all: Vec<Accel>) {
-        for a in all {
-            self.collect(vec![Garbage::Accel(a.raw)]);
-            self.free_buffer(a.buf);
+        for mut a in all {
+            self.collect(vec![Garbage::Accel(std::mem::take(&mut a.raw))]);
+            if let Some(m) = a.buf.alloc.take() {
+                self.collect(vec![Garbage::Buffer(a.buf.raw, m)]);
+            }
         }
     }
     pub fn destroy_accel(&self, a: Accel) {
-        self.garbage.lock().push(Garbage::Accel(a.raw));
-        self.destroy_buffer(a.buf);
+        drop(a);
     }
 }

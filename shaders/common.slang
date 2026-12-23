@@ -5,6 +5,7 @@
 #include "air_types.slang"
 #include "contact_types.slang"
 #include "face.slang"
+#include "paint_types.slang"
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
@@ -101,7 +102,7 @@ struct Instance {
     Face* face; // Figuren mit Gesicht
     Decal* decals; // haften daran, Orte im Modell. Anzahl ab Bit 16 von flags
     uint channels; // welche Lichtkanäle es beleuchten
-    uint pad;
+    uint dirt; // Dreck: Wurzel der Farbe und wie viel, je 8 Bit, siehe material_dirt.slang
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
@@ -140,6 +141,7 @@ struct Material {
     float vary; // wie verschieden Dinge aus demselben Material aussehen
     uint stack, stack_n; // weitere Lagen: erste Zeile in der Materialtabelle und wie viele
     Glass glass;
+    Paint paint;
 };
 static const uint M_UV_A = 1;
 static const uint M_UV_B = 2;
@@ -274,9 +276,7 @@ struct Frame {
     Mist* mists;
     uint mists_n;
     float fog_far;
-    uint moss_base;
-    uint moss_norm;
-    uint moss_orm;
+    uint moss_base, moss_norm, moss_orm;
     uint falls_n;
     Fall* falls;
     Tread* treads;

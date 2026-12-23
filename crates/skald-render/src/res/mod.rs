@@ -1,4 +1,5 @@
 //! Alles, was auf der Grafikkarte liegt: Netze, Texturen, Materialien.
+mod clear;
 mod commit;
 mod decal;
 mod desc;
@@ -7,6 +8,7 @@ mod glass;
 mod material;
 mod mesh;
 mod pack;
+mod paint;
 mod reach;
 mod sheet;
 mod skinned;
@@ -19,6 +21,7 @@ pub use face::{Face, FaceLook};
 pub(crate) use glass::SOLID;
 pub use glass::{GlassDesc, VeilDesc};
 pub use mesh::{GpuMesh, Names};
+pub use paint::PaintDesc;
 pub use reach::{Reach, Spot};
 pub use sheet::Sheet;
 pub use skinned::{POOL, Skinned};

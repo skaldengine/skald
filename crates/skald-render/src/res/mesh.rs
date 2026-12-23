@@ -1,7 +1,8 @@
 //! Netze: ein Buffer je Netz mit Ecken, Clustern, Raytracing-Daten und Materialtabelle.
 use super::{
     Reach, Resources,
-    material::{CUTOUT, Clear, FLESH, blows},
+    clear::Clear,
+    material::{CUTOUT, FLESH, blows},
     pack::Packed,
 };
 use crate::{Glow, gpu_types::MeshGpu};

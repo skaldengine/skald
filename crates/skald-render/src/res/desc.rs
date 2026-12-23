@@ -1,5 +1,5 @@
 //! Materialien, wie sie in `materials.toml` stehen.
-use super::{DecalDesc, GlassDesc, StackDesc, VeilDesc};
+use super::{DecalDesc, GlassDesc, PaintDesc, StackDesc, VeilDesc};
 use serde::{Deserialize, Serialize};
 
 /// Eine Materiallage, z. B. „gold“ aus `assets/materials.toml`.
@@ -78,7 +78,8 @@ pub struct MaterialDesc {
     pub contact: Option<f32>,
     /// Knitterfalten, ohne Angabe 1 auf Stoff
     pub folds: Option<f32>,
-    /// Sonderform: "terrain", "runes", "gem", "ember", "mountain", "skin", "teeth", "eye", "hair" oder leer
+    /// Sonderform: "terrain", "runes", "gem", "ember", "mountain", "skin", "teeth", "eye", "hair", "paint" oder
+    /// leer
     pub special: String,
     /// Durchsichtig mit Brechung. Ohne eigene Lage `a` ist die Oberfläche glatt
     pub glass: Option<GlassDesc>,
@@ -86,12 +87,8 @@ pub struct MaterialDesc {
     pub veil: Option<VeilDesc>,
     /// Aufkleber: die Lage `a` liegt auf dem, was unter ihr ist
     pub decal: Option<DecalDesc>,
-}
-impl MaterialDesc {
-    /// Lässt Licht durch und braucht keine Texturen
-    pub fn bare(&self) -> bool {
-        (self.glass.is_some() || self.veil.is_some()) && self.a == LayerDesc::default()
-    }
+    /// Autolack. `special = "paint"` ist dasselbe mit den Vorgaben
+    pub paint: Option<PaintDesc>,
 }
 impl Default for MaterialDesc {
     fn default() -> Self {
@@ -121,11 +118,20 @@ impl Default for MaterialDesc {
             glass: None,
             veil: None,
             decal: None,
+            paint: None,
         }
     }
 }
 impl MaterialDesc {
-    /// Alle Lagen, gleich wo sie stehen. Glattes Glas hat keine
+    /// Der Lack, gleich wie er bestellt ist
+    pub fn painted(&self) -> Option<PaintDesc> {
+        self.paint.clone().or_else(|| (self.special == "paint").then(Default::default))
+    }
+    /// Braucht keine Texturen, weil keine genannt sind
+    pub fn bare(&self) -> bool {
+        (self.glass.is_some() || self.veil.is_some() || self.painted().is_some()) && self.a == LayerDesc::default()
+    }
+    /// Alle Lagen, gleich wo sie stehen. Glattes Glas und glatter Lack haben keine
     pub fn every_layer(&self) -> impl Iterator<Item = &LayerDesc> {
         let a = Some(&self.a).filter(|_| !self.bare());
         a.into_iter().chain(&self.b).chain(&self.c).chain(self.layers.iter().map(|l| &l.a))

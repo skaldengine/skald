@@ -1,6 +1,6 @@
 //! Die Materialtabelle der Karte, gebaut aus den Beschreibungen in `materials.toml`.
-use super::{DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet, glass, stack};
-use crate::gpu_types::{GlassGpu, LayerGpu, MaterialGpu};
+use super::{DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet, clear::clear, paint, stack};
+use crate::gpu_types::{LayerGpu, MaterialGpu, PaintGpu};
 use anyhow::{Result, bail, ensure};
 use bytemuck::Zeroable;
 use std::collections::HashMap;
@@ -24,6 +24,9 @@ const TEETH: u32 = 1 << 21;
 const EYE: u32 = 1 << 22;
 const HAIR: u32 = 1 << 23;
 const FOLD_MAPS: u32 = 1 << 24;
+/// Autolack, und Materialien, deren Lage `a` nur eine Farbe ist
+const PAINT: u32 = 1 << 25;
+const PLAIN: u32 = 1 << 26;
 /// Darin wandert Licht
 pub(super) const FLESH: u32 = SKIN | TEETH;
 
@@ -82,8 +85,13 @@ impl Resources {
     }
 
     fn material(&self, name: &str, d: &MaterialDesc) -> Result<MaterialGpu> {
-        // Glattes Glas nennt keinen Textursatz, irgendeiner steht dann ungelesen in der Tabelle
-        let (a, s) = if d.bare() { self.no_layer() } else { self.layer(name, d, &d.a)? };
+        let (mut a, s) = if d.bare() { no_layer() } else { self.layer(name, d, &d.a)? };
+        let lack = d.painted();
+        if let Some(p) = &lack {
+            for (t, c) in a.tint.iter_mut().zip(p.color) {
+                *t *= c;
+            }
+        }
         let b = match &d.b {
             Some(b) => self.layer(name, d, b)?.0,
             None => a,
@@ -98,9 +106,9 @@ impl Resources {
             c,
             emissive: d.emissive,
             flags: flags(name, d)?,
-            mean: [0, 1, 2].map(|i| s.mean[i] * d.a.tint[i]),
+            mean: [0, 1, 2].map(|i| s.mean[i] * a.tint[i]),
             mean_rough: s.mean_rough * d.a.rough,
-            mean_metal: s.mean_metal * d.a.metal,
+            mean_metal: lack.as_ref().map_or(s.mean_metal * d.a.metal, |p| p.metal),
             sss: d.sss,
             folds: d.folds.unwrap_or(d.cloth as u8 as f32),
             sparkle: d.sparkle,
@@ -110,32 +118,15 @@ impl Resources {
             wear: wear(d),
             moss: d.moss,
             contact: contact(d),
-            vary: d.vary.clamp(0.0, 1.0),
+            // Teile eines Autos kommen aus einem Topf
+            vary: if lack.is_some() { 0.0 } else { d.vary.clamp(0.0, 1.0) },
             stack: 0,
             stack_n: 0,
             glass: clear(name, d)?,
+            paint: lack.map_or(Ok(PaintGpu::zeroed()), |p| paint::row(name, &p))?,
         })
     }
 
-    fn no_layer(&self) -> (LayerGpu, TexSet) {
-        let s = TexSet { mean: [1.0; 3], ..self.sets.values().next().copied().unwrap_or_default() };
-        let [base, norm, orm] = s.ids;
-        (
-            LayerGpu {
-                base,
-                norm,
-                orm,
-                tile: 1.0,
-                tint: [1.0; 4],
-                rough: 1.0,
-                metal: 0.0,
-                bump: 0.0,
-                pom: 0.0,
-                hex: -1.0,
-            },
-            s,
-        )
-    }
     fn layer(&self, name: &str, d: &MaterialDesc, l: &LayerDesc) -> Result<(LayerGpu, TexSet)> {
         // Fehlt ein Satz, gehört er zu einer anderen Szene, oder er ist unterwegs: dann ist er auch nirgends zu sehen
         let s = match self.sets.get(&l.set) {
@@ -192,56 +183,21 @@ impl Resources {
     pub(super) fn cut(&self, names: &[String]) -> bool {
         names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & CUTOUT != 0))
     }
-    /// Lässt etwas an diesem Ding Licht durch?
-    pub(crate) fn is_clear(&self, i: &crate::Instance) -> bool {
-        let m = &self.meshes[i.mesh as usize];
-        i.paint
-            .as_ref()
-            .map_or(m.clear.kinds, |p| self.clear(m.material_names.iter().map(|n| p.get(n).unwrap_or(n))).kinds)
-            != 0
-    }
-    /// Was an diesen Materialien Licht durchlässt
-    pub(crate) fn clear<'a>(&self, names: impl Iterator<Item = &'a String>) -> Clear {
-        let kind = |n| self.material_ids.get(n).map_or(0, |i| self.materials[*i as usize].glass.kind);
-        Clear::of(names.map(kind))
-    }
 }
 
-/// Was an einem Netz Licht durchlässt
-#[derive(Clone, Copy, Default, PartialEq, Debug)]
-pub struct Clear {
-    /// Arten, siehe `glass.rs`. 0 = alles undurchsichtig
-    pub kinds: u32,
-    /// Hat auch Undurchsichtiges, etwa eine Flasche mit Korken
-    pub mixed: bool,
-}
-impl Clear {
-    pub(super) fn of(kinds: impl Iterator<Item = u32>) -> Self {
-        let (mut all, mut mixed) = (0, false);
-        for k in kinds {
-            all |= k;
-            mixed |= k == 0;
-        }
-        Self { kinds: all, mixed: mixed && all != 0 }
-    }
-    /// Alles daran lässt Licht durch
-    pub fn pure(self) -> bool {
-        self.kinds != 0 && !self.mixed
-    }
-}
-fn clear(name: &str, d: &MaterialDesc) -> Result<GlassGpu> {
-    ensure!(
-        d.glass.is_none() || d.veil.is_none(),
-        "Material '{name}': it has both glass and veil, only one of them is possible"
-    );
-    if let Some(g) = &d.glass {
-        return glass::glass(name, g, !d.bare());
-    }
-    d.veil.as_ref().map_or(Ok(GlassGpu::zeroed()), |v| glass::veil(name, v, !d.bare()))
+/// Statt einer Lage aus Texturen: glatt und weiß
+fn no_layer() -> (LayerGpu, TexSet) {
+    let a = LayerGpu { tile: 1.0, tint: [1.0; 4], rough: 1.0, hex: -1.0, ..LayerGpu::zeroed() };
+    (a, TexSet { mean: [1.0; 3], mean_rough: 0.3, ..Default::default() })
 }
 
 /// Schalter für den Shader. Gegenstück: shaders/common.slang
 fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
+    ensure!(
+        d.paint.is_none() || ["", "paint"].contains(&d.special.as_str()),
+        "Material '{name}': paint does not go together with special = \"{}\"",
+        d.special
+    );
     let mut flags = 0;
     for (on, f) in [
         (d.a.uv, 1),
@@ -253,13 +209,15 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         (d.cloth, 256),
         (d.glass.is_some() || d.veil.is_some(), GLASS),
         (d.fur, FUR),
+        (d.painted().is_some(), PAINT),
+        (d.bare(), PLAIN),
         (d.grain, 1024),
         (d.evergreen, 8192),
     ] {
         flags |= if on { f } else { 0 };
     }
     flags |= match d.special.as_str() {
-        "" => 0,
+        "" | "paint" => 0,
         "terrain" => 16,
         "runes" => 32,
         "gem" => 64,
@@ -272,7 +230,7 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         "hair" => HAIR,
         x => bail!(
             "Material '{name}': unknown special '{x}'. Allowed: terrain, runes, gem, ember, mountain, skin, teeth, \
-             eye, hair"
+             eye, hair, paint"
         ),
     };
     Ok(flags)
@@ -286,13 +244,16 @@ fn hex(d: &MaterialDesc, l: &LayerDesc) -> f32 {
 /// Stoff, Blätter, Leuchtendes und Sonderformen bleiben sauber, wenn niemand es anders will
 fn contact(d: &MaterialDesc) -> f32 {
     // Woran nie Schnee liegen soll, das trägt jemand am Leib
-    let plain =
-        ["", "mountain"].contains(&d.special.as_str()) && d.emissive == [0.0; 3] && d.sss == 0.0 && d.snow > 0.0;
+    let plain = ["", "mountain"].contains(&d.special.as_str())
+        && d.paint.is_none()
+        && d.emissive == [0.0; 3]
+        && d.sss == 0.0
+        && d.snow > 0.0;
     d.contact.unwrap_or((plain && !d.cloth && !d.cutout && !d.fur) as u8 as f32).clamp(0.0, 1.0)
 }
 
 fn wear(d: &MaterialDesc) -> f32 {
-    if d.special.is_empty() && !d.cloth && !d.cutout && !d.fur {
+    if d.special.is_empty() && d.paint.is_none() && !d.cloth && !d.cutout && !d.fur {
         d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 { 0.6 } else { 0.0 })
     } else {
         0.0

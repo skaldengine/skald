@@ -8,6 +8,7 @@ use glam::{Quat, Vec2, Vec3};
 use skald_nav::{DOOR, Mark};
 use std::sync::Arc;
 
+#[derive(Clone)]
 pub struct Door {
     pub desc: DoorDesc,
     /// Ding in der Welt, 0 = noch nicht da

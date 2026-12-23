@@ -1,6 +1,8 @@
 # Skald
 
-Skald is a game engine for story-driven action games in which everything, from the scene to the camera work to the test run, is a text file and a command.
+Skald is an all-in-one 3D game engine. It started with story-driven action games and is growing into racing, PvP and simulations. Everything, from the scene to the camera work to the test run, is a text file and a command.
+
+> This repository holds version 0.0.1, made for story games. The editor, weather, water and more are finished and come with the next version. Racing, networking, PvP and simulation are being built. [What works today](https://vibec-studios.github.io/skald/#t-state)
 
 [![Winter landscape from the demo game Weltenflug, rendered by Skald](docs/media/hero.jpg)](https://vibec-studios.github.io/skald/#trailer)
 
@@ -120,6 +122,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 | [Animation](docs/en/animation.md), [Recorded motion](docs/en/motion.md), [Cutscenes](docs/en/cutscenes.md) | Movement and camera work |
 | [Settings, menus and input](docs/en/settings.md) | Quality levels, ready-made menus, keys, accessibility |
 | [Testing](docs/en/testing.md) | Bots, replays, picture comparison |
+| [Playtest](docs/en/playtest.md) | Made-up players who find what goes wrong |
 | [Command line](docs/en/cli.md) | Every command |
 | [Shipping a game](docs/en/shipping.md) | Finished games, pack files, updates |
 | [Performance](docs/en/performance.md) | What the engine regulates and what you decide |
@@ -141,10 +144,12 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 
 Version 0.0.1 is the first public version. It has been tested on one computer, with an Intel Arc A750 under Windows 11. NVIDIA and AMD cards may work, because the engine uses no vendor-specific extensions, but nobody has tried. On Linux Skald builds and passes its automatic tests, but nobody has run it there with a graphics card. There is no fallback for cards without mesh shaders or ray tracing.
 
-Source comments and a few names in the file formats are German. File formats and script functions can change in any version. There is no streaming while a scene runs, no networking and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
+Source comments and a few names in the file formats are German. File formats and script functions can change in any version. There is no streaming while a scene runs and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
 
 ## License
 
 <!-- LICENSE -->
-Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com), the sculptures in its temple from 3D scans of the [Smithsonian](https://www.si.edu/openaccess). Both are in the public domain (CC0). Some sounds and pieces of music in Klamm are under CC BY, among them music by Kevin MacLeod, and its titles use the font Cinzel under the SIL Open Font License. Authors and links are listed in [`games/klamm/lizenzen`](games/klamm/lizenzen). The shaders of FSR 3.1 are a port of AMD's FidelityFX SDK under the [MIT licence](docs/licences/fidelityfx.txt). None of these files except the font and the shaders are part of the repository. The filters for headphones in `crates/skald-sound/data` are computed from the [SADIE II database](https://www.york.ac.uk/sadie-project/database.html) of the University of York (Apache License 2.0). The website uses the fonts Grenze and Source Sans 3 under the SIL Open Font License.
+Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com), the sculptures in its temple from 3D scans of the [Smithsonian](https://www.si.edu/openaccess). Both are in the public domain (CC0). Some sounds and pieces of music in Klamm are under CC BY, among them music by Kevin MacLeod, and its titles use the font Cinzel under the SIL Open Font License. Authors and links are listed in [`games/klamm/lizenzen`](games/klamm/lizenzen). The shaders of FSR 3.1 are a port of AMD's FidelityFX SDK under the [MIT licence](docs/licences/fidelityfx.txt). None of these files except the font and the shaders are part of the repository. The filters for headphones in `crates/skald-sound/data` are computed from the [SADIE II database](https://www.york.ac.uk/sadie-project/database.html) of the University of York (Apache License 2.0). The website uses the font Archivo under the SIL Open Font License.
+
+If you make a game with Skald, we would be glad to find “Made with Skald” in its credits. This is a request, not a condition.
 <!-- /LICENSE -->

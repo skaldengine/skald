@@ -77,6 +77,7 @@ pub(super) struct P {
 /// So weit um den Ursprung gilt `P::floor`, Meter
 const DECK: f32 = 1.5;
 
+#[derive(Clone)]
 pub struct Emitter {
     pub id: u32,
     pub desc: FxDesc,
@@ -142,7 +143,7 @@ impl Fx {
     pub fn burst(&mut self, d: &FxDesc, n: u32, floor: Option<Vec3>) {
         let kind = KINDS.iter().position(|k| *k == d.kind).unwrap_or(0) as u8;
         for _ in 0..n {
-            if self.p.len() >= MAX {
+            if self.p.len() >= MAX || self.muted {
                 return;
             }
             let r = &mut self.rng;
