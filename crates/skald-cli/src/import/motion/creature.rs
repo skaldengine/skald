@@ -4,7 +4,10 @@ use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
 use skald_asset::motion::{BonePose, RawTake, Skeleton, Spot};
 use skald_read::gltf::Doc;
-use std::{collections::BTreeMap, path::Path};
+use std::{
+    collections::{BTreeMap, HashSet},
+    path::Path,
+};
 
 /// Hat die Aufnahme ein menschliches Skelett?
 pub fn human(s: &Source) -> bool {
@@ -12,7 +15,7 @@ pub fn human(s: &Source) -> bool {
 }
 /// Knoten, die in einer Haut Gelenke sind, mit Eltern vor Kindern
 fn joints(d: &Doc) -> Vec<usize> {
-    let used: Vec<usize> = d
+    let used: HashSet<usize> = d
         .list("skins")
         .iter()
         .flat_map(|s| s["joints"].as_array().map_or(vec![], |a| a.iter().filter_map(skald_read::gltf::index).collect()))
@@ -24,6 +27,7 @@ fn joints(d: &Doc) -> Vec<usize> {
 pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Result<()> {
     let used = joints(d);
     ensure!(!used.is_empty(), "the file has no skeleton");
+    ensure!(used.len() <= 256, "{} bones are too many, the limit is 256", used.len());
     let file = dir.join("motions").join(format!("{library}.skmo"));
     let old = if file.exists() { Some(Library::load(&file)?) } else { None };
     let mut lib: Option<Library> = None;

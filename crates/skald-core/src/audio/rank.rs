@@ -144,6 +144,7 @@ impl Audio {
         let i = &mut self.items[k];
         let feed = match &i.clip {
             Clip::Synth { kind, seed } => synth::make(kind, *seed, i.values).map(Feed::Synth),
+            Clip::Live(seat) => self.talk.line(*seat).map(Feed::Live),
             Clip::File { name, version } => {
                 // Noch nicht geladen: im nächsten Bild wieder
                 let Some(s) = self.lib.get(name, *version, self.tape) else {

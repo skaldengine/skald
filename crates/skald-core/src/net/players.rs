@@ -33,6 +33,8 @@ pub struct Player {
     pub fresh: Bits,
     /// Ohne Figur sieht er, was dieses Ding sieht, und erfährt, was dessen Besitzer erfährt
     pub watching: Option<u32>,
+    /// Seine Stimme ist hier nicht zu hören, und vom Server aus nirgends
+    pub muted: bool,
 }
 impl Player {
     pub fn new(name: &str) -> Self {

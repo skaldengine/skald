@@ -9,7 +9,7 @@ use egui::{Color32, Mesh, Painter, Pos2, Shape, Stroke, epaint::PathShape};
 pub fn all(g: &Painter, p: &Proj, f: &Frame, over: Option<Handle>, held: Option<Handle>) {
     let Some(mid) = p.at(f.at) else { return };
     match f.tool {
-        Tool::Select | Tool::Measure | Tool::Brush | Tool::Block => {}
+        Tool::Select | Tool::Measure | Tool::Brush | Tool::Block | Tool::Land | Tool::Tiles => {}
         Tool::Move => moving(g, p, f, mid, over, held),
         Tool::Rotate => turning(g, p, f, mid, over),
         Tool::Scale => scaling(g, p, f, mid, over),

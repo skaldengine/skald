@@ -30,7 +30,7 @@ end
 
 function begin(o)
     local usual = { cars = { player }, rivals = 5, makes = { "kestrel" }, paints = PAINTS, laps = 2, level = 0.85 }
-    usual.watch, usual.last = true, false
+    usual.watch, usual.last, usual.replay = true, false, true
     race.start(table.clone(o or usual))
     drive.cut()
 end
@@ -54,6 +54,11 @@ end
 begin()
 race.ghost.save("fahrzeug", player)
 drive.view = "chase"
+
+-- What happened so far once more: `skald eval "replay()"`, with { moments = true } only crashes and overtaking
+function replay(o)
+    race.replay.play(o)
+end
 
 local shown = 0
 function tick(dt)

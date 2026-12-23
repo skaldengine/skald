@@ -149,13 +149,14 @@ impl Desk {
         }
         Ok(())
     }
-    /// Dateien sind anders. Szenen, Prefabs und Materialien führt der Editor selbst nach
+    /// Dateien sind anders. Szenen, Prefabs, Materialien, Länder und Strecken führt der Editor selbst nach
     fn changed(&mut self) {
         let files = std::mem::take(&mut self.dev.changed);
         self.shell.ed.disk_changed();
         let own = |p: &PathBuf| {
             let inside = |d: &str| p.components().any(|c| c.as_os_str() == d);
-            ["scenes", "prefabs", "materials", "cutscenes"].into_iter().any(inside) || p.ends_with("materials.toml")
+            ["scenes", "prefabs", "materials", "cutscenes", "lands", "tracks"].into_iter().any(inside)
+                || p.ends_with("materials.toml")
         };
         if self.dev.still && !files.iter().all(own) {
             self.rebuild();
@@ -225,6 +226,12 @@ impl Desk {
                 });
                 // Der Dev-Modus setzt seinen Stand ein, wenn eine Textur neu ist: Es muss derselbe sein
                 self.dev.mats = now.unwrap_or(std::mem::take(&mut self.dev.mats));
+            }
+            Ask::Cook(m) => {
+                let s = self.game.as_ref();
+                if s.is_some_and(|s| !self.dev.cook(s, &m)) {
+                    self.shell.ed.ask(Ask::Cook(m));
+                }
             }
             Ask::Play(s) => self.play(s),
             Ask::Pause(p) => self.pause(p),

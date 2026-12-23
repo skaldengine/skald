@@ -25,6 +25,10 @@ impl Garage {
             if all.is_empty() && dv.length_squared() < 1e-6 {
                 continue;
             }
+            // Ein dünner Baum bricht und nimmt nur so viel Schwung mit, wie sein Stamm hielt
+            let push = dv.length() * v.make.desc.mass;
+            let held = all.iter().find_map(|c| w.break_plant(c.with, was, push)).unwrap_or(1.0);
+            let (dv, dw) = (dv * held, dw * held);
             // Mit Hilfen kippt ein Stoß den Wagen weniger: Rennen enden selten auf dem Dach
             let up = v.car.s.rot * Vec3::Y;
             let yaw = up * dw.dot(up);
@@ -35,7 +39,8 @@ impl Garage {
             let (pos, rot) = (e.pos, e.rot);
             v.car.shift_to(pos, rot);
             let Some(c) = all.first().copied() else { continue };
-            let hard = c.impulse / v.make.desc.mass;
+            // Was nachgab, etwa ein Zaun, tut weniger weh als eine Mauer: Es zählt, was das Auto an Tempo verlor
+            let hard = (c.impulse / v.make.desc.mass).min(dv.length() * 1.5 + 0.05);
             let side = Side::of(rot.inverse() * (c.pos - v.car.s.pos.as_vec3()), v.make.desc.half());
             // Schleifen sprüht Funken. Es zählt nur, wie schnell beide aneinander vorbei gleiten
             let past = was - w.phys.velocity(c.with).map_or(Vec3::ZERO, |v| v.0);
@@ -55,7 +60,11 @@ impl Garage {
             v.damage = (v.damage + ((hard - 1.5).max(0.0) / 22.0).powf(1.3)).min(1.0);
             v.scars.hit(side, ((hard - 0.4) * 0.09).clamp(0.02, 0.8));
             let out = -(c.normal - Vec3::Y * c.normal.y).normalize_or(Vec3::X);
-            let mut gone = vec![];
+            let mut gone: Vec<(String, u32)> = vec![];
+            if let Some((name, thing)) = v.cabin.strike(&v.make.desc, hard, side) {
+                splinters(w, c.pos, was);
+                gone.push((name.into(), thing));
+            }
             for (k, p) in v.parts.iter_mut().enumerate() {
                 if p.desc.side == side
                     && p.strike(w, hard, -out, v.car.s.vel, v.car.s.spin, (dice + k as f32 * 0.37).fract())
@@ -84,6 +93,23 @@ impl Garage {
         v.parts.iter_mut().for_each(|p| p.mend(w));
         v.cabin.mend(w);
     }
+}
+/// Splitter der Lampen, die mit dem Auto weiterfliegen
+fn splinters(w: &mut World, at: Vec3, flow: Vec3) {
+    let d = FxDesc {
+        kind: "brocken".into(),
+        pos: at,
+        area: Vec3::new(0.3, 0.15, 0.3),
+        vel: flow * 0.8 + Vec3::Y * 1.5,
+        spread: 2.2,
+        size: 0.008,
+        life: 1.4,
+        gravity: 9.8,
+        drag: 0.3,
+        color: [0.75, 0.86, 0.84, 1.0],
+        ..Default::default()
+    };
+    w.puff(&d, 40);
 }
 pub(super) fn sparks(w: &mut World, at: Vec3, n: Vec3, flow: Vec3, much: f32) {
     let d = FxDesc {

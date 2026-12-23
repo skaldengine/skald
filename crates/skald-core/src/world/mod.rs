@@ -1,6 +1,7 @@
 //! Die Welt: alle Dinge, die gerade existieren, und alles, was zwischen zwei Bildern bestehen bleibt.
 mod body;
 mod build;
+mod calls;
 mod character;
 mod cost;
 mod decals;
@@ -46,8 +47,10 @@ mod wreck;
 mod yard;
 mod zone;
 
+pub use calls::{Call, Calls};
 pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
 pub use cost::FigureCost;
+pub use decals::Thrown;
 pub use doll::{Doll, FallDesc, Fate};
 pub use drape::Cloths;
 pub use edit::{Follow, Followed};
@@ -85,8 +88,7 @@ use crate::{
     fx::Fx,
     input::{Bits, Input},
     phys::{Ground, Phys},
-    scene::Rng,
-    scene::SceneDesc,
+    scene::{Rng, SceneDesc},
     settings::Desk,
     ui::Ui,
     weather::Weather,

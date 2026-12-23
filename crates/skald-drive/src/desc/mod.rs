@@ -3,6 +3,7 @@ mod axle;
 mod cabin;
 mod drive;
 mod engine;
+mod lean;
 mod preset;
 mod tyre;
 
@@ -10,6 +11,7 @@ pub use axle::{AxleDesc, SteerDesc};
 pub use cabin::{CabinDesc, LampDesc, WiperDesc};
 pub use drive::{AeroDesc, BrakeDesc, DriveDesc, Layout, LockDesc};
 pub use engine::{EngineDesc, GearDesc, SOUNDS, Shift, TurboDesc};
+pub use lean::LeanDesc;
 pub use preset::{PRESETS, merge, table};
 pub use tyre::{TYRES, TyreDesc};
 
@@ -87,6 +89,9 @@ pub struct CarDesc {
     pub size: [f32; 3],
     pub clearance: f32,
     pub wheelbase: f32,
+    /// Liter Benzin, 0 = geht nie aus
+    #[serde(default)]
+    pub tank: f32,
     #[serde(default)]
     pub inertia: Option<Vec3>,
     #[serde(default)]
@@ -95,6 +100,9 @@ pub struct CarDesc {
     pub paint: BTreeMap<String, String>,
     #[serde(default)]
     pub eyes: Option<Vec3>,
+    /// Nur für Motorräder und Roller
+    #[serde(default)]
+    pub lean: Option<LeanDesc>,
     pub front: AxleDesc,
     pub rear: AxleDesc,
     pub steering: SteerDesc,
@@ -142,9 +150,11 @@ impl CarDesc {
     fn check(&self) -> Result<()> {
         ensure!(self.mass > 20.0, "mass is in kg and has to be above 20");
         ensure!((0.1..=0.9).contains(&self.balance), "balance is the share of the front axle, 0.1 to 0.9");
+        ensure!((0.0..=1000.0).contains(&self.tank), "tank is in litres, 0 = never empty");
         ensure!(self.wheelbase > 0.4, "wheelbase is in metres and has to be above 0.4");
         ensure!(self.size.iter().all(|s| *s > 0.2), "size has to be length, width and height in metres");
         ensure!(self.centre > 0.0 && self.centre < self.size[2], "centre has to be between the ground and the roof");
+        self.lean.map_or(Ok(()), |l| l.check())?;
         self.front.check("front")?;
         self.rear.check("rear")?;
         self.engine.check()?;

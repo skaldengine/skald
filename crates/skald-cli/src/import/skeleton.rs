@@ -39,6 +39,8 @@ impl Skeleton {
         if used.is_empty() {
             return Ok(s);
         }
+        // Vor dem Benennen und Ordnen, das mit jedem Gelenk länger dauert
+        few(used.len())?;
         for n in used {
             let parent = above(nodes, used, *n).map_or(-1, |p| s.bone[&p] as i32);
             s.bone.insert(*n, s.joints.len());
@@ -77,11 +79,7 @@ impl Skeleton {
                     .into(),
             });
         }
-        ensure!(
-            s.joints.len() <= 256,
-            "{} bones are too many, the limit is 256. --static imports the model without its skeleton",
-            s.joints.len()
-        );
+        few(s.joints.len())?;
         Ok(s)
     }
     /// Zwei Knochen für etwas, das keine hat und sich trotzdem verformt. Alles hängt starr am ersten
@@ -112,6 +110,13 @@ impl Skeleton {
             })
             .collect()
     }
+}
+fn few(bones: usize) -> Result<()> {
+    ensure!(
+        bones <= 256,
+        "{bones} bones are too many, the limit is 256. --static imports the model without its skeleton"
+    );
+    Ok(())
 }
 /// Knochen, deren Rolle in der Datei steht (VRM) oder von Hand zugeordnet ist (`--bones`). Die Hand geht vor
 pub fn known(

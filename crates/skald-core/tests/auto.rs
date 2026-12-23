@@ -1,0 +1,115 @@
+//! Rennen ohne Bild: Boxenstopp und Wiederholung.
+mod hilfe;
+
+use hilfe::{game, run};
+use skald_core::script::Game;
+
+const RING: &str = r#"
+width = 12
+points = """
+0 0
+0 -150
+60 -220
+160 -220
+220 -150
+220 0
+160 70
+60 70
+"""
+[grid]
+slots = 6
+[[patch]]
+from = 5
+to = 158
+side = "left"
+width = 13
+surface = "concrete"
+[pit]
+from = 45
+to = 120
+side = "left"
+blend = 35
+stands = 4
+speed = 14
+"#;
+const SCENE: &str = "track = \"ring\"\npreload = [\"gt\"]\n[[entity]]\npos = [0, -0.5, 0]\n\
+                 collider = { shape = \"box\", size = [400, 0.5, 400] }";
+
+/// Ein Fahrer mit einem Platten holt sich an der Box einen neuen Reifen und fährt weiter
+#[test]
+fn a_puncture_ends_at_the_pit() {
+    let script = r#"
+        race = require("skald/race")
+        local cars, hit = {}, false
+        stops = {}
+        for i = 1, 3 do cars[i] = world:spawn({ name = "c" .. i, car = "gt" }) end
+        race.start({ cars = cars, watch = true, laps = 9, level = 0.7, pits = true, grid = 0.2, countdown = 0.3 })
+        on("pit_stop", function(e) stops[e.who.name] = (stops[e.who.name] or 0) + 1 end)
+        function tick()
+            if hit or race.state ~= "racing" or race.clock < 4 then return end
+            hit = true
+            cars[2].car:puncture(1, 1)
+        end
+        function flat() return cars[2].car.wheels[1].flat end
+        function way() return cars[2].car.total end
+    "#;
+    let a = game("box", &[("scenes/s.toml", SCENE), ("scripts/s.luau", script), ("tracks/ring.toml", RING)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 60 * 8);
+    let flat: f32 = g.eval("return flat()").unwrap().parse().unwrap();
+    assert!(flat > 0.9, "{flat}");
+    for _ in 0..120 {
+        run(&mut g, &a, 60);
+        if g.eval("return stops.c2 or 0").unwrap() == "1" {
+            break;
+        }
+    }
+    assert_eq!(g.eval("return stops.c2 or 0, stops.c1 or 0, flat()").unwrap(), "1 0 0");
+    let before: f32 = g.eval("return way()").unwrap().parse().unwrap();
+    run(&mut g, &a, 60 * 15);
+    let after: f32 = g.eval("return way()").unwrap().parse().unwrap();
+    assert!(after > before + 150.0, "{before} {after}");
+}
+
+/// Das Band zeigt die Autos dort, wo sie waren, und danach stehen sie wieder, wo das Rennen aufgehört hat
+#[test]
+fn a_replay_shows_what_was_and_puts_everything_back() {
+    let script = r#"
+        race = require("skald/race")
+        local cars = {}
+        for i = 1, 3 do cars[i] = world:spawn({ name = "c" .. i, car = "gt" }) end
+        race.start({ cars = cars, watch = true, laps = 9, replay = true, grid = 0.2, countdown = 0.3 })
+        function note() seen = { t = time.now, pos = cars[2].pos, kmh = cars[2].car.kmh } end
+        function show()
+            here = cars[2].pos
+            race.replay.play({ from = seen.t, who = "c2" })
+            race.replay.paused = true
+        end
+        function away() return vector.magnitude(cars[2].pos - seen.pos) end
+        function faster() return math.abs(cars[2].car.kmh - seen.kmh) end
+        function back() return vector.magnitude(cars[2].pos - here) end
+        function total() return cars[2].car.total end
+    "#;
+    let a = game("band", &[("scenes/s.toml", SCENE), ("scripts/s.luau", script), ("tracks/ring.toml", RING)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let get = |g: &mut Game, s: &str| -> f32 { g.eval(s).unwrap().parse().unwrap() };
+    run(&mut g, &a, 60 * 8);
+    g.eval("note()").unwrap();
+    run(&mut g, &a, 60 * 5);
+    assert!(get(&mut g, "return away()") > 40.0);
+    let total = get(&mut g, "return total()");
+    g.eval("show()").unwrap();
+    run(&mut g, &a, 3);
+    // Ein Bild Unterschied darf sein: Das Skript sieht, was der Schritt davor hinterließ
+    let speed = get(&mut g, "return seen.kmh") / 3.6;
+    assert!(get(&mut g, "return away()") < 0.1 + speed / 30.0);
+    assert!(get(&mut g, "return faster()") < 3.0);
+    g.eval("race.replay.paused = false").unwrap();
+    run(&mut g, &a, 60);
+    assert!(get(&mut g, "return away()") > 5.0, "it moves");
+    assert_eq!(get(&mut g, "return total()"), total, "a replay counts no metres");
+    g.eval("race.replay.stop()").unwrap();
+    assert!(get(&mut g, "return back()") < 0.01);
+    run(&mut g, &a, 60);
+    assert!(get(&mut g, "return total()") > total + 5.0, "the race goes on");
+}

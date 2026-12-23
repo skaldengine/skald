@@ -86,7 +86,7 @@ impl DerefMut for Assets {
 impl Assets {
     pub fn open(root: &Workspace, game: &str) -> Result<Self> {
         let folder = Folder::open(root, game)?;
-        let cook = Cooker::new(root, game, &folder.game, folder.packs.clone());
+        let cook = Cooker::new(root, game, &folder);
         // Im fertigen Spiel gibt es keine Rohdateien, dort liegt alles aufbereitet
         let h = cook.raw_or_cooked(&folder.info.height);
         let height = if folder.info.height == "none" {
@@ -143,7 +143,7 @@ impl Assets {
         std::fs::create_dir_all(&game).unwrap();
         std::fs::write(game.join("materials.toml"), "").unwrap();
         let folder = Folder::with(&root, &game, toml::from_str("title = 'bare'\nstart = 'bare'").unwrap());
-        let cook = Cooker::new(&root, "bare", &game, folder.packs.clone());
+        let cook = Cooker::new(&root, "bare", &folder);
         let font = Font::parse(r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#).unwrap();
         Self {
             libs: Libs::new(&cook, &game),

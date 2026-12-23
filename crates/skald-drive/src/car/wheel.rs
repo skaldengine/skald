@@ -77,13 +77,17 @@ impl Car {
         let hub = self.s.pos.as_vec3() + arm;
         let turned = glam::Quat::from_mat3(b) * self.aim(i);
         let (axis, fwd, up) = (turned * Vec3::X, turned * Vec3::NEG_Z, b.y_axis);
-        let width = self.desc.axle(i).width;
-        let mut r = Roll { hub, axis, fwd, side: axis, radius: self.fixed.free[a], ..Default::default() };
-        let rim = Rim { hub, up, fwd, axis, radius: self.fixed.free[a], width };
-        let Some(c) = contact(g, all, &rim) else {
+        let (width, free) = (self.desc.axle(i).width, self.free(i));
+        let mut r = Roll { hub, axis, fwd, side: axis, radius: free, ..Default::default() };
+        let rim = Rim { hub, up, fwd, axis, radius: free, width };
+        let Some(mut c) = contact(g, all, &rim) else {
             self.s.wheels[i].bend *= (-h * 30.0f32).exp();
             return r;
         };
+        // Geradeaus rollt das Hinterrad durch die Spur, die das Vorderrad schon vom Wasser befreit hat
+        if i >= 2 && c.spot.wet > 1.0 && self.out.wheels[i - 2].touching && self.s.steer.abs() < 0.12 {
+            c.spot.wet = 1.0 + (c.spot.wet - 1.0) * 0.55;
+        }
         let n = c.normal;
         r.fwd = n.cross(axis).normalize_or(fwd);
         r.side = r.fwd.cross(n);
@@ -92,8 +96,8 @@ impl Car {
         let k = tyre.desc.spring * 1000.0;
         // Gummi dämpft wenig
         let damp = 0.10 * (k * self.desc.axle(i).wheel_mass).sqrt();
-        r.load = (k * c.depth - damp * vel.dot(n)).clamp(0.0, k * self.fixed.free[a] * 0.5);
-        r.radius = (self.fixed.free[a] - c.depth.min(self.fixed.free[a] * 0.4) * 0.45).max(0.02);
+        r.load = (k * c.depth - damp * vel.dot(n)).clamp(0.0, k * free * 0.5);
+        r.radius = (free - c.depth.min(free * 0.4) * 0.45).max(0.02);
         r.flow = Vec2::new(vel.dot(r.fwd), vel.dot(r.side));
         let roll = w.spin * r.radius;
         let slide = Vec2::new(roll - r.flow.x, -r.flow.y);
@@ -106,7 +110,7 @@ impl Car {
             *u = (*u * keep + s * h * (1.0 - keep) / e).clamp(-l, l);
         }
         let surface = all.get(c.spot.surface);
-        let heat = w.heat.grip(&tyre.desc) * (1.0 + 0.08 * self.help.stability) * c.spot.grip;
+        let heat = w.heat.grip(&tyre.desc) * self.pressed(i) * (1.0 + 0.08 * self.help.stability) * c.spot.grip;
         let camber = -(axis.dot(n)).clamp(-1.0, 1.0).asin();
         let patch = Patch { load: r.load, surface, wet: c.spot.wet, camber, speed: v, extra: heat };
         r.slip = bend / tyre.relax;
@@ -123,7 +127,7 @@ impl Car {
         r.grab = f.stiff / tyre.relax.x * r.store + soft * r.radius;
         (r.most, r.rho, r.align, r.touch) = (f.most, f.rho, f.align, Some(c));
         let deep = (c.spot.wet - 1.0).clamp(0.0, 3.0) * 0.0009 * v;
-        r.drag = tyre.desc.roll * (1.0 + (v / 70.0).powi(2)) + surface.drag + deep;
+        r.drag = tyre.desc.roll * (1.0 + (v / 70.0).powi(2)) + surface.drag + deep + 0.045 * w.flat;
         self.s.wheels[i].bend = bend;
         r
     }

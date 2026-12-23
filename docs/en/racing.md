@@ -33,7 +33,9 @@ kind = "rail"
 
 | Key | Default | |
 |---|---|---|
+| `title` | the name of the file | What players read |
 | `closed` | true | A lap, or a stage from A to B |
+| `land`, `spline` | – | Follow a road of a landscape instead of laying one, [see below](#on-the-road-of-a-landscape). Then `width`, `points`, `[[kerb]]`, `[[wall]]` and `[[patch]]` are left out |
 | `width` | 10 | |
 | `points`, `columns` | required | As in [`[[place]]`](scene-format.md#place-many-things-one-line-each): one point per line. `y` = height, `~` = as high as the terrain. |
 | `surface` | `"asphalt"` | [Surface](#surfaces) of the road |
@@ -43,11 +45,12 @@ kind = "rail"
 | `start` | 0 | Start and finish |
 | `reverse` | false | Drive it the other way round |
 | `sectors` | 3 | Number, or a list of metres |
-| `[grid]` | | `slots` (12), `gap` (8 m between rows), `lanes` (2) |
-| `[lines]` | | `edge` (width of the white line, 0.12), `middle` (`none`, `dashed`, `solid`), `rubber` (0.7, dark line of tyres) |
-| `[[kerb]]` | | `from`, `to`, `side` (`left`, `right`, `both`), `width` (1.0), `height` (0.04), `kind` (`flat`, `ridges`, `sausage`), `step` (1.5 m, length of one colour) |
-| `[[wall]]` | | `from`, `to`, `side`, `gap`, `kind` (`rail`, `concrete`, `tyres`, `fence`), `height` |
-| `[[patch]]` | | `from`, `to`, `side`, `width`, `gap`, `surface`: gravel traps, tarmac run-off |
+| `[grid]` | | `slots` 12, `gap` 8 (m between two rows), `lanes` 2 |
+| `[lines]` | | `edge` 0.12 (width of the white line), `middle` `"none"` (`none`, `dashed`, `solid`), `rubber` 0.7 (dark line of tyres, 0 to 1) |
+| `[[kerb]]` | | `from` 0 (metres along the line, or `"auto"` for all corners), `to` 0, `side` `"both"` (`left`, `right`, `both`), `width` 1.0, `height` 0.04, `kind` `"ridges"` (`flat`, `ridges`, `sausage`), `step` 1.5 (length of one colour in metres) |
+| `[[wall]]` | | `from` 0, `to` 0, `side` `"both"` (`left`, `right`, `both`), `gap` 4.0 (metres from the edge of the road), `kind` `"rail"` (`rail`, `concrete`, `tyres`, `fence`), `height` (otherwise by its kind) |
+| `[[patch]]` | | `from` 0, `to` 0, `side` `"both"` (`left`, `right`, `both`), `width` 8.0, `gap` 0.0 (metres from the edge of the road), `surface` `"gravel"` (gravel traps, tarmac run-off) |
+| `[pit]` | | A [pit lane](#pit-stops) beside the road |
 | `[materials]` | | Materials for `road`, `line`, `kerb_a`, `kerb_b`, `verge`, `rail`, `concrete`, `tyres`, `tyres_b` (every other four stacks), `fence` and the surface of a `[[patch]]`. Without an entry the material is called `track_road`, `track_line` and so on. The one of the road has `special = "road"` and the rubber of the tyres as its second layer [`b`](materials.md). |
 
 Metres run along the middle of the road from the first point. `skald track show ring` draws the map with metres, corners and the speed on it. `skald track check ring` finds kinks, corners tighter than the road is wide, and places where the ground looks through.
@@ -110,6 +113,9 @@ Keys of `race.start`:
 | `laps`, `grid`, `countdown` | 3, 1.5, 3 | Laps, seconds before the lights, seconds of the lights |
 | `rolling` | false | The cars are free from the beginning |
 | `watch` | false | The player's car drives itself too |
+| `wear` | 1 | Tyres and fuel go this many times as fast, so that a short race has [stops](#pit-stops) too |
+| `pits` | false | true or a table: stops at the [pit lane](#pit-stops) |
+| `replay` | false | true or a number of seconds: record for a [replay](#replays) |
 | `on_start`, `on_finish` | | Functions. `on_finish(results)` |
 
 A driver whose car lies on its roof or cannot get free is put back on the road. For the player that is `car:reset()`, on the action `reset` in `drive.input`.
@@ -121,6 +127,73 @@ Fields of a car on a track: `along` (m from the start), `across` (m from the mid
 `on("race_finish", …)`: `e.who`, `e.place`, `e.time`, for everybody who crosses the line at the end, people and drivers.
 
 Ghosts: `race.ghost.save("ring")` keeps the best lap, `race.ghost.show("ring")` lets it drive along.
+
+## Pit stops
+
+The lane is a strip beside the road. The track needs ground there: a `[[patch]]` of asphalt or concrete, and no wall in between.
+
+```toml
+# tracks/ring.toml
+[pit]
+from = 40            # metres along the road between which the speed limit holds
+to = 220
+side = "right"
+speed = 22           # m/s
+```
+
+| Key | Default | |
+|---|---|---|
+| `from`, `to`, `side` | required, required, `"right"` | `to` lies behind `from`, also on a track that starts elsewhere |
+| `lane`, `stand` | 5, 9 | Metres from the edge of the road to the middle of the lane and of the stands |
+| `stands` | 12 | Spread evenly between `from` and `to` |
+| `speed` | 22 | m/s |
+| `blend` | 70 | Metres before and after it on which drivers change over |
+
+```lua
+race.start{ laps = 8, rivals = 7, wear = 12, pits = { must = 1 } }
+on("pit_stop", function(e) print(e.who.name, e.time, e.tyres, e.stops) end)
+```
+
+| Key of `pits` | Default | |
+|---|---|---|
+| `must` | 0 | Drivers come in at least this often. What happens to somebody who does not is up to the game |
+| `rain` | `"rain"` | Tyres for a wet road, a [tyre](cars.md#tyres) of the game or a preset |
+| `worn` | 0.7 | `wear` of a tyre at which drivers come in |
+| `change`, `flow`, `mend` | 2.6, 12, 9 | Seconds for four tyres, litres per second, seconds for a wreck |
+
+Drivers come in with a flat or worn tyre, with fuel for less than the next lap and a bit, with the wrong tyres for the weather, or badly damaged. A person drives into the lane, where the limiter holds the speed, and stops anywhere in it: the car stands until the work is done. They get the tyres for the weather and fuel to the end. `race.pit.order(player)` is a table in which a menu changes that before the stop: `tyres` (a name, or false to keep them), `fuel` (litres) and `mend` (true or false). `race.pit.see(player)` tells `why` it is time for one, `inside`, the seconds `left` and the `stops` so far; `race.hud` shows it.
+
+Without `race`: `car.in_pit`, `car:pit(stand)` sends a driver in, `car.stopping` is `"in"`, `"there"` or `"out"`, and `car:leave_pit()` lets it go. `world:track().pit` has `from`, `length`, `speed` and `stands`.
+
+## Replays
+
+```lua
+race.start{ laps = 3, rivals = 5, replay = true, on_finish = function()
+    race.replay.play{ on_end = show_results }
+end }
+```
+
+With `replay = true` the last ten minutes are recorded, 30 times a second and for all cars: place, steering, suspension, wheels, pedals, engine. That is about 60 bytes per car and picture, or 9 MB for eight cars and ten minutes. In a replay nobody drives. Smoke, dust, brake lights and engines come back from the tape, and a cubic curve between the pictures keeps slow motion smooth.
+
+| | |
+|---|---|
+| `race.replay.play{ … }` | Shows it. The race stands still, and the camera and the displays of the game step back |
+| `race.replay.stop()` | Puts every car back where it was |
+| `race.replay.next()`, `skip(seconds)` | Next shot; forward or back |
+| `race.replay.input(input)` | In `tick`: left and right wind the tape, `use` pauses, `camera` changes the shot |
+| `on`, `t`, `speed`, `paused` | Is it running, where, how fast. The last two can be set |
+| `moments` | `{ t, kind, who, with }`: every `"crash"` above 8 m/s, `"overtake"` and the `"finish"` |
+
+| Key of `play` | Default | |
+|---|---|---|
+| `who` | | A car, or its name. Without it, the car with the closest pursuer, chosen anew for every shot |
+| `from`, `to` | all | Seconds of `time.now` during the race |
+| `speed` | 1 | 0.5 = slow motion |
+| `moments` | false | Only the `moments`, crashes slowed down |
+| `views` | a mix | Shots in turn: those of [`drive.view`](cars.md#skalddrive) |
+| `loop`, `hud`, `on_end` | false, true | Again from the start; name and time bar; a function for the end |
+
+What broke stays broken: the tape knows where cars were, not the damage to them or to a fence. It does not run while others play along over the network. `world:record_cars(seconds)`, `world:replay_cars(t)` (nil = end) and `world:recorded_cars()` (from, to) do the same without `race`, for instance for a game with its own cameras.
 
 ## Several people
 
@@ -191,7 +264,7 @@ That is the whole game: whoever connects gets a car on the grid, the race starts
 | `cars` | 8 | So many cars race, people and drivers. The [grid](#tracksnametoml) needs as many slots |
 | `least`, `wait`, `again` | 1, 20, 12 | People needed, seconds before the first race and between two |
 | `ready` | `"use"` | Action with which somebody says that they are ready |
-| `laps`, `level`, `makes`, `paints` | 3, 0.8 | As in `race.start` |
+| `laps`, `level`, `makes`, `paints`, `wear`, `pits` | 3, 0.8 | As in `race.start` |
 | `view`, `hud` | `"chase"`, true | Camera at the beginning. `hud = false`: draw your own |
 | `on_finish` | | `function(results)` |
 
@@ -205,13 +278,15 @@ With `model = "server"` cars drive on the server, and the pedals of your own car
 rival.car.driver = { level = 0.8, brave = 0.6, mistakes = 0.2 }
 ```
 
-A driver steers a real car with the same physics as the player. It follows the fastest line, brakes where the speed for the corner demands it, looks for a gap to overtake, defends, and leaves room.
+A driver steers a real car with the same physics as the player. It follows the fastest line, brakes where the speed for the corner demands it, looks for a gap to overtake, and leaves room for whoever is beside it.
+
+On a long straight it stays in the slipstream until it has to pull out. If somebody catches up before a corner it closes the inside, once, unless it is timid (`brave` below 0.35). Cars that lap it get the road on the next straight. Every driver has small habits of its own on the line and in the pace, the same in every lap, and more of them the lower the `level`. All of that comes from what a person on the track could see too, and from the seed of the game, so recordings and networks stay the same.
 
 | Key | Default | |
 |---|---|---|
 | `level` | 0.8 | 1 = uses all the grip there is |
 | `brave` | 0.5 | How close it goes and how late it brakes to overtake |
-| `mistakes` | 0.1 | Brakes too late, misses the line, more often under pressure |
+| `mistakes` | 0.1 | Brakes too late or stamps on the pedal, misses the line, lifts, takes too much throttle in a corner; more often with somebody behind |
 | `pace` | – | m/s at most, for a formation lap or traffic |
 | `line` | 0 | m beside the fastest line |
 
