@@ -26,8 +26,6 @@ pub(crate) struct Table {
     now: Past,
     before: Past,
 }
-/// Statt welchen Materials welches
-type Paint = Option<Arc<BTreeMap<String, String>>>;
 /// Speicher der Schritte, und ob der jetzige (0) oder der des letzten Bildes gemeint ist
 type When<'a> = (&'a Grids, usize);
 /// Netz, Umfärbung, Werte jetzt und davor
