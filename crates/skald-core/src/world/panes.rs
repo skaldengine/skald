@@ -43,6 +43,8 @@ pub struct Panes {
     pub unseen: Vec<(u32, u8)>,
     /// Durch welche gerade gesehen wird
     pub now: usize,
+    /// Wackeln einzelner Bilder, zusätzlich zu dem, das alle trifft
+    pub shake: [f32; MOST],
 }
 impl Panes {
     pub fn count(&self) -> usize {
@@ -72,6 +74,28 @@ impl World {
     /// Kamera eines Bildes, ab 0
     pub fn cam_of(&mut self, k: usize) -> Option<&mut Camera> {
         if k == 0 { Some(&mut self.cam) } else { self.panes.more.get_mut(k - 1).map(|m| &mut m.0) }
+    }
+    /// Dasselbe zum Lesen, auch während durch eine andere gesehen wird. Ein Bild, das es nicht gibt, ist das erste
+    pub(crate) fn eye_of(&self, k: usize) -> &Camera {
+        let first = || self.panes.now.checked_sub(1).map_or(&self.cam, |n| &self.panes.more[n].0);
+        if k == self.panes.now {
+            return &self.cam;
+        }
+        k.checked_sub(1).and_then(|k| self.panes.more.get(k)).map_or_else(first, |m| &m.0)
+    }
+    /// Nur eines der Bilder wackeln lassen
+    pub fn shake_view(&mut self, k: usize, a: f32) {
+        if self.panes.more.is_empty() {
+            return self.shake(a);
+        }
+        if let Some(s) = self.panes.shake.get_mut(k) {
+            *s = (*s + a).min(1.4);
+        }
+    }
+    pub(crate) fn calm(&mut self, secs: f32) {
+        for s in self.panes.shake.iter_mut().chain([&mut self.shake]) {
+            *s = (*s - secs * 1.9).max(0.0);
+        }
     }
     pub fn cut_view(&mut self, k: usize) {
         match k {
