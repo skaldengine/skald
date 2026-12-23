@@ -1,7 +1,7 @@
 //! Körper in 2D: Läufer, Festes, Loses und Auslöser. Erst zieht um, was fest ist, dann gehen die Läufer, dann fällt
 //! das Lose, zuletzt melden die Auslöser, wer hineinging. Wer sich überdeckt, findet `meet.rs`.
 use super::{Plane, ahead::Ahead};
-use crate::world::{Entity, Event, World};
+use crate::world::{Entity, Event, FLAT, World};
 use anyhow::{Context, Result};
 use glam::{Quat, Vec2};
 use skald_scene::flat2d::{
@@ -184,7 +184,7 @@ impl World {
     /// Feste Dinge und lose Körper dort, wo sie jetzt sind
     fn lay_live(&self, p: &mut Plane, dt: f32) {
         let mut live: Vec<Solid> = vec![];
-        for e in &self.entities {
+        for e in self.entities.of(FLAT) {
             let Some(b) = e.body2.as_ref().filter(|b| b.on) else { continue };
             // Loses, das der Server führt, ist für den eigenen Läufer eine Wand wie jede andere
             let (a, c) = match b.desc.kind {
@@ -202,7 +202,14 @@ impl World {
     }
     fn walk2(&mut self, p: &mut Plane, dt: f32) {
         let g = p.desc.canvas.gravity;
-        for e in &mut self.entities {
+        let mut k = 0;
+        while let Some(i) = self.entities.next(k, FLAT) {
+            k = i + 1;
+            // Wer angefasst wird, gilt als bewegt: also nur, wer geht
+            if self.entities[i].body2.as_ref().is_none_or(|b| b.mover.is_none() || b.led || !b.on) {
+                continue;
+            }
+            let e = &mut self.entities[i];
             let Some(b) = e.body2.as_deref_mut() else { continue };
             let part = if b.steps_ahead(dt) { Part::Carry } else { Part::All };
             stride(e, &p.stage.solids, g, dt, part, &mut self.events);
@@ -212,24 +219,33 @@ impl World {
     fn fall2(&mut self, p: &mut Plane, dt: f32) {
         p.space.set_gravity(p.desc.canvas.gravity);
         let loose = p.space.any_loose();
-        for e in &mut self.entities {
-            let (at, a, scale) = (e.pos.truncate(), angle(e.rot), e.scale.truncate());
-            let Some(b) = e.body2.as_mut().filter(|b| b.on && b.desc.kind != BodyKind::Trigger) else { continue };
+        let mut k = 0;
+        while let Some(i) = self.entities.next(k, FLAT) {
+            k = i + 1;
+            let e = &self.entities[i];
+            let Some(b) = e.body2.as_ref().filter(|b| b.on && b.desc.kind != BodyKind::Trigger) else { continue };
+            let now = (e.pos.truncate(), angle(e.rot));
             if loose {
-                p.space.refit(e.id, &b.desc, scale);
+                p.space.refit(e.id, &b.desc, e.scale.truncate());
             }
-            if b.last != (at, a) {
-                p.space.place(e.id, at, a);
-                b.last = (at, a);
+            if b.last != now {
+                p.space.place(e.id, now.0, now.1);
+                self.entities[i].body2.iter_mut().for_each(|b| b.last = now);
             }
         }
         let all = &mut self.entities;
         p.space.step(dt, |id, at, a| {
             let Some(i) = all.at(id) else { return };
+            let rot = Quat::from_rotation_z(a);
+            let now = (at, angle(rot));
+            // Was liegt und schläft, fasst niemand an
+            if all[i].body2.as_ref().is_some_and(|b| b.last == now) {
+                return;
+            }
             let e = &mut all[i];
-            (e.pos, e.rot) = (at.extend(e.pos.z), Quat::from_rotation_z(a));
+            (e.pos, e.rot) = (at.extend(e.pos.z), rot);
             if let Some(b) = &mut e.body2 {
-                b.last = (at, angle(e.rot));
+                b.last = now;
             }
         });
     }

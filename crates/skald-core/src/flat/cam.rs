@@ -42,7 +42,14 @@ impl World {
     /// Was zu sehen ist und wie groß die Punkte sind. `detail`: Renderauflösung im glatten Stil, `out`: Größe des
     /// Bildes, auf einem geteilten Bildschirm die des Teils
     pub fn fit(&self, zoom: f32, detail: f32, out: [u32; 2]) -> Fit {
-        let c = self.flat.as_ref().map(|p| p.desc.canvas.clone()).unwrap_or_default();
+        let none;
+        let c = match &self.flat {
+            Some(p) => &p.desc.canvas,
+            None => {
+                none = CanvasDesc::default();
+                &none
+            }
+        };
         Fit::new(c.style == Style::Pixel, c.height * self.taller(out), c.texels, zoom, detail, out)
     }
     /// Hohe schmale Teile des Bildschirms zeigen mehr nach oben und unten, flache breite weniger, wie `pane_fov`
