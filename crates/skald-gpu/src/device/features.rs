@@ -154,7 +154,7 @@ fn open(
     let family =
         |f, n: u32| vk::DeviceQueueCreateInfo::default().queue_family_index(f).queue_priorities(&prio[..n as usize]);
     let mut queues = vec![family(card.family, 1)];
-    queues.extend(card.side.filter(|_| extras.has(Extra::AsyncCompute)).map(|s| family(s.family, s.queues)));
+    queues.extend(card.side.filter(|_| extras.side()).map(|s| family(s.family, s.queues)));
     let mut chain = vk::PhysicalDeviceFeatures2::default()
         .features(core)
         .push_next(&mut v11)

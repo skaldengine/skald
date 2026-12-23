@@ -17,7 +17,8 @@ Vulkan 1.3 with mesh shaders and ray queries is required. Everything in this tab
 | Name | Needs | Used for | Otherwise |
 |---|---|---|---|
 | `memory_budget` | `VK_EXT_memory_budget` | Knowing how much graphics memory is left | Own bookkeeping |
-| `async_compute` | A second queue family that can compute | [Compute passes and loading beside drawing](#work-beside-drawing) | Everything on one queue, one after the other |
+| `async_loading` | A second queue family that can compute | Copying models and textures to the card [beside drawing](#work-beside-drawing) | Copying between the frames, on the same queue |
+| `async_compute` | A second queue family that can compute | Ray tracing structures and fog [beside drawing](#work-beside-drawing) | One pass after the other. This is the default, see below |
 | `ray_pipeline` | `VK_KHR_ray_tracing_pipeline` | Light with one shader per hit | Ray queries in a compute shader. This is the default, see below |
 | `reorder` | `VK_EXT_ray_tracing_invocation_reorder` or the NV version | Not used yet. Would sort rays by what they hit | |
 | `opacity_micromap` | `VK_EXT_opacity_micromap` | Not used yet. Would trace leaves without looking into their texture | |
@@ -26,13 +27,13 @@ Vulkan 1.3 with mesh shaders and ray queries is required. Everything in this tab
 Every path can be switched for a test:
 
 ```sh
-SKALD_WITHOUT=async_compute,memory_budget skald play     # as if the card did not have it
+SKALD_WITHOUT=async_loading,memory_budget skald play     # as if the card did not have it
 SKALD_WITH=ray_pipeline skald perf                       # turn on what is off by default
-skald set feature.async_compute false                    # in the running dev mode
+skald set feature.async_compute true                     # in the running dev mode
 skald variants feature.async_compute true,false          # both side by side
 ```
 
-In PowerShell: `$env:SKALD_WITHOUT = "async_compute"`. What was not set up at the start cannot be switched on later.
+In PowerShell: `$env:SKALD_WITHOUT = "async_loading"`. What was not set up at the start cannot be switched on later.
 
 `ray_pipeline` is finished but off, because it is slower on the only card it could be measured on: on an Arc A750, the pass `light (rt)` takes 34 to 86 % longer with it in all pictures of the gorge and the cave. The shading code is the same for both. On other cards it may be faster, which a [report](#a-report-from-somebody-elses-computer) measures.
 

@@ -104,7 +104,7 @@ impl Gpu {
         let dev = features::device(&instance, &card, &extras, display.is_some(), guests)?;
         let hooked = guest::hooked(&instance, guests.iter().find_map(|g| g.hook()));
         let queue = unsafe { dev.get_device_queue(card.family, 0) };
-        let side = match card.side.filter(|_| extras.has(Extra::AsyncCompute)) {
+        let side = match card.side.filter(|_| extras.side()) {
             Some(s) => Some(Side::new(&dev, s.family, s.queues)?),
             None => None,
         };
