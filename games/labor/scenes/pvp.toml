@@ -3,7 +3,8 @@
 height = ""
 preload = [
     "weapons/*", "abilities/*", "matches/*", "pvp_loch_stein", "pvp_loch_metall", "pvp_loch_holz",
-    "pvp_team_amber", "pvp_team_teal", "pvp_farbe_amber", "pvp_farbe_teal",
+    "pvp_team_amber", "pvp_team_teal", "pvp_farbe_amber", "pvp_farbe_teal", "pvp_tuch_amber",
+    "pvp_tuch_teal",
 ]
 
 [env]

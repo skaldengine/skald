@@ -93,6 +93,14 @@ local function hide(b)
     return spots[1] and spots[1].score > 0.5 and spots[1].pos or nil
 end
 
+-- Auf den Weg zum Ziel, falsch wenn er schon da ist
+local function to_goal(b)
+    local r, d = b.goal.radius or 1.2, dist(b.goal.pos, b.e.pos)
+    if d <= r and not (b.goal.exact and d > 0.6) then return false end
+    legs.go(b, b.goal.pos, { near = math.min(r * 0.7, 1.2) })
+    return true
+end
+
 function W.think(b, M)
     local s, a, l = b.s, b.s.arms, b.l
     local foe, k = enemy(b)
@@ -132,7 +140,7 @@ function W.think(b, M)
             return
         end
         -- Ein dringendes Ziel geht vor: Er schießt im Laufen
-        if b.goal and b.goal.urgent and not legs.there(b) then
+        if b.goal and b.goal.urgent and to_goal(b) then
             b.mode, b.why = "goal", b.goal.why
             return
         end
@@ -156,8 +164,8 @@ function W.think(b, M)
     if b.goal then
         b.mode, b.why = "goal", b.goal.why or "objective"
         local r = b.goal.radius or 1.2
-        if dist(b.goal.pos, b.e.pos) > r or (b.goal.exact and dist(b.goal.pos, b.e.pos) > 0.6) then
-            legs.go(b, b.goal.pos, { near = math.min(r * 0.7, 1.2) })
+        if to_goal(b) then
+            return
         elseif b.goal.use then
             legs.halt(b)
         elseif legs.there(b) and nav.ready and rand() < 0.12 then

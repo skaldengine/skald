@@ -41,7 +41,8 @@ HAENDE = {
             unten=(-0.42, 0.62, -0.66), oben=(0.10, -0.30, -0.95),
             fest={2: (10, 26, 18)},
         ),
-        dict(LINKS, punkt=(0.000, -0.0005, -0.402)),
+        # Fast gestreckt: die Schulter bleibt neben dem Auge, sonst sieht man beim Zielen in den Ärmel
+        dict(LINKS, punkt=(0.000, -0.0005, -0.402), unten=(0.34, 0.30, -0.89), oben=(0.22, -0.12, -0.96), lang=2.8),
     ),
     "gewehr": (
         dict(
@@ -159,6 +160,8 @@ class Bild:
             if stoff == "pvp_handschuh":
                 p = p + nn * (0.0020 + 0.013 * np.clip((0.555 - l) / 0.04, 0, 1))[:, None]
             else:
+                # lang: Oberarm gestreckt, damit der offene Ärmel hinter dem Auge endet
+                p = p - ein(h["oben"]) * (np.clip(0.25 - l, 0, 1) * h.get("lang", 0))[:, None]
                 p = netz.glaetten(p, q, 5, 0.6)
                 p = p + nn * (0.014 - 0.006 * np.clip((l - 0.40) / 0.1, 0, 1))[:, None]
             for _ in range(2):

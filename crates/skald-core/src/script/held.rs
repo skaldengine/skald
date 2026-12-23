@@ -40,9 +40,9 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
                 return bad("e:view: characters cannot be held in front of the eye, only things with a model");
             }
             let new = e.held.is_none();
-            let was = e.held.get_or_insert(Held { pos: pos, rot: glam::Quat::IDENTITY, scale: e.scale, fov: 50.0, on });
+            let was = e.held.get_or_insert(Held { pos, rot: glam::Quat::IDENTITY, scale: e.scale, fov: 50.0, on });
             let fov = fov.unwrap_or(was.fov);
-            *was = Held { pos: pos, rot: quat_deg([rot.y, rot.x, rot.z]), scale: was.scale, fov, on };
+            *was = Held { pos, rot: quat_deg([rot.y, rot.x, rot.z]), scale: was.scale, fov, on };
             (e.attach, e.rt) = (None, false);
             if new {
                 w.fresh_held(id);

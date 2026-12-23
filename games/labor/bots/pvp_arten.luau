@@ -51,8 +51,15 @@ return function(dt)
                 fail(`300 seconds without a captured flag, taken {seen["flag taken"] or 0} times`)
             end
         elseif name == "depot_charge" then
-            swapped = swapped or g.s.swapped
+            -- Late rounds: the player gets the charge and stays alive with it, so that planting by key is tried too
+            local m, me = g.s.mode, g.me
             local ended = seen["charge defused"] or seen["charge exploded"]
+            if since > 90 and not ended and me.team == match.modes.bomb.attackers(g) then
+                if g.phase == "freeze" then m.by = me.key end
+                if m.by == me.key then me.s.s.shield = 1 end
+                if m.state == "planted" then m.fuse = math.min(m.fuse, 4) end
+            end
+            swapped = swapped or g.s.swapped
             if seen["charge planted"] and ended and swapped then
                 if not flags then fail("the flags were never played") end
                 local all = {}

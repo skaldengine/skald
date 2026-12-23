@@ -8,7 +8,7 @@ setmetatable(T, {
         g.things = g.things or {}
         local t = g.things[i]
         if not t or not t.e.alive then
-            t = { e = world:spawn({ model = model, pos = pos or v3(), paint = hold.paint }) }
+            t = { e = world:spawn({ model = model, pos = pos or v3(), paint = hold.paint, glow = 1 }) }
             g.things[i] = t
         end
         if who and who.e.alive then

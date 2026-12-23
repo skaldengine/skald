@@ -44,6 +44,15 @@ return function(G, M)
             new_round(self)
         end
     end
+    -- Der wievielte seiner Seite, ab 1. So teilen sich Testspieler Aufgaben, auf beiden Seiten gleich
+    function G:rank(p)
+        local n = 1
+        for _, q in self.players do
+            if q == p then return n end
+            if q.team == p.team then n += 1 end
+        end
+        return n
+    end
     -- Eine Seite gewinnt die Runde, nil = unentschieden
     function G:win(side, why)
         local s, c = self.s, self.cfg

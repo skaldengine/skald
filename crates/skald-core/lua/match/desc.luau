@@ -15,7 +15,7 @@ local TEAM = { name = "", title = "", color = { 1, 1, 1 }, character = "", paint
 local PLACE = {
     spawn = { team = "", pos = { 0, 0, 0 }, yaw = 0, radius = 0 },
     zone = { name = "A", pos = { 0, 0, 0 }, size = { 6, 3, 6 } },
-    flag = { team = "", pos = { 0, 0, 0 }, model = "" },
+    flag = { team = "", pos = { 0, 0, 0 }, model = "", paint = {} },
     site = { name = "A", pos = { 0, 0, 0 }, size = { 5, 3, 5 } },
 }
 -- Ohne Angabe: so viele Punkte gewinnen

@@ -121,11 +121,12 @@ end
 -- Zu zweit in die Zone, die anderen davor. Wem sie nicht gehört, der geht ganz hinein
 function modes.zone.goal(g, p)
     local best, score
+    local rank = g:rank(p)
     for i, x in g.cfg.zone do
         if not modes.zone.active(g, i) then continue end
         local z = g.s.mode.zones[i]
         local mine = z.owner == g:side(p) and z.by ~= modes.other(g, g:side(p))
-        local n = dist(x.pos, p.e.pos) + (if mine then 18 else 0) + ((p.n * 7 + i * 13) % 5)
+        local n = dist(x.pos, p.e.pos) + (if mine then 18 else 0) + ((rank * 7 + i * 13) % 5)
         if not score or n < score then
             best, score = i, n
         end
@@ -134,7 +135,7 @@ function modes.zone.goal(g, p)
     local x, z = g.cfg.zone[best], g.s.mode.zones[best]
     local r = math.min(x.size.x, x.size.z) / 2
     if z.owner == g:side(p) and not z.busy then
-        return { pos = x.pos, radius = if p.n % 3 == 0 then r else r + 5, why = `guards {x.name}`, hold = true }
+        return { pos = x.pos, radius = if rank % 3 == 0 then r else r + 5, why = `guards {x.name}`, hold = true }
     end
     local late = z.k > 0 and z.by ~= g:side(p)
     return { pos = x.pos, radius = r * 0.7, why = `takes {x.name}`, urgent = late, hold = true }

@@ -1,5 +1,5 @@
--- Hands of a person for the bots of scene pvp: keys and mouse for one step. Goes where its team is needed, aims, shoots, reloads,
--- throws, changes weapon, view and equipment.
+-- Hands of a person for the bots of scene pvp: keys and mouse for one step. Goes where its team is needed,
+-- aims, shoots, reloads, throws, changes weapon, view and equipment.
 local play = require("skald/shooter/play")
 -- Nearest enemy the player could hit from where the eye is
 local function target(g, s)
@@ -23,7 +23,8 @@ return function(g, beat, dt)
     local c = { x = 0, y = 0 }
     local foe, d = target(g, s)
     local want, up = s.s.yaw, 0
-    if foe then
+    -- With the charge or a flag there is no time for a fight
+    if foe and not s.carries then
         want = yaw_to(s:eye(), foe)
         up = math.deg(math.asin(clamp((foe.y - s:eye().y) / d, -1, 1)))
         c.fire = math.abs(turn(play.yaw, want)) < 3 and beat % 14 < 9

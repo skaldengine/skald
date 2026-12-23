@@ -99,7 +99,9 @@ function L.step(b, c, dt)
         if n > 1 then dir = dir / n end
         c.y, c.x = vector.dot(dir, dir_of(c.yaw)), vector.dot(dir, dir_of(c.yaw - 90))
     end
-    c.run = b.run and b.mode ~= "fight" and not b.sees
+    -- Wer etwas trägt, rennt damit auch unter Feuer, solange ihm keiner im Weg steht
+    local loose = b.s.carries ~= nil and b.foe and dist(b.foe.e.pos, e.pos) > 9
+    c.run = b.run and b.mode ~= "fight" and (loose or not b.sees)
     b.jump = math.max(0, b.jump - dt)
     c.jump = b.jump > 0
 end

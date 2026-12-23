@@ -258,6 +258,11 @@ def rest():
     schreiben("ui_pvp_verloren", x * (1 - np.exp(-t / 0.012)) * np.clip((1.2 - t) / 0.3, 0, 1), spitze=-14)
     t = zeit(0.08)
     schreiben("ui_pvp_treffer", (np.sin(T * 2350 * t) + 0.5 * np.sin(T * 3520 * t)) * np.exp(-t / 0.011), spitze=-15)
+    # Die Ladung zählt: ein billiger Summer in einem Blechkasten
+    t = zeit(0.16)
+    x = np.sign(np.sin(T * 1980 * t)) * 0.4 + np.sin(T * 1980 * t) + 0.35 * np.sin(T * 5950 * t)
+    x = band(x * np.clip(t / 0.002, 0, 1) * np.clip((0.085 - t) / 0.02, 0, 1), 700, 9000)
+    schreiben("pvp_piep", x, spitze=-9)
     t = zeit(0.3)
     x = np.sin(T * 1560 * t) * np.exp(-t / 0.05) + 0.6 * np.sin(T * 2340 * t) * np.exp(-t / 0.035)
     schreiben("ui_pvp_toter", x, spitze=-12)

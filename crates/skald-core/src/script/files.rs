@@ -125,7 +125,7 @@ pub(super) fn register(lua: &Lua, game: &Path, seen: &Read) -> R<()> {
     let dir = game.to_path_buf();
     // Namen aller Tabellen eines Ordners, z. B. alle Waffen
     let names = move |_: &Lua, n: String| {
-        let all = crate::files::list(&dir.join(n)).into_iter().filter(|p| p.extension().is_some_and(|x| x == "toml"));
+        let all = crate::files::list(dir.join(n)).into_iter().filter(|p| p.extension().is_some_and(|x| x == "toml"));
         let mut all: Vec<_> = all.filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned())).collect();
         all.sort();
         Ok(all)

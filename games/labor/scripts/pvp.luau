@@ -3,6 +3,7 @@
 -- Rules in matches/depot*.toml, one after another; N goes on to the next one, alone or as the host. Without teams:
 -- `store.matches = { "depot_solo" }`. V = first or third person, B = other equipment, Tab = table, G and F = abilities
 local online = require("skald/match/online")
+local charge = require("pvp/charge")
 
 -- What is left of a bullet in a wall. Any other surface takes `any`
 local holes = require("skald/shooter/impact").holes
@@ -49,6 +50,7 @@ function tick(dt)
     if me and me.alive and input:pressed("ping") then game:point(me) end
     if input:pressed("match") then online.next() end
     online.update(dt)
+    charge.tick(game, dt)
     chooser = math.max(0, chooser - time.real_dt)
 end
 

@@ -57,7 +57,7 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
     let (mut wrong, mut all) = (vec![], vec![]);
     for n in names {
         let p = Plan::read(&a, &n, o)?;
-        let changes = o.weapon.as_deref().map_or(Ok(vec![None]), |w| Change::parse(w).map(|c| wrap(c)))?;
+        let changes = o.weapon.as_deref().map_or(Ok(vec![None]), |w| Change::parse(w).map(wrap))?;
         for c in changes {
             let r = play(&a, &p, c.as_ref(), o.seed)?;
             if o.json {

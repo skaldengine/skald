@@ -34,7 +34,7 @@ pub fn arms(a: &Assets, sounds: &Sounds, err: &mut Errors) -> Result<()> {
     }
     let book = Book::load(a)?;
     for (s, at) in f.sounds {
-        if !book.sound.get(&s).is_some_and(|r| !r.files.is_empty()) {
+        if book.sound.get(&s).is_none_or(|r| r.files.is_empty()) {
             sounds.check(&s, &at, err);
         }
     }

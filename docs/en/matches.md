@@ -71,10 +71,10 @@ function draw() game:draw() end
 | `deathmatch` | Most kills | |
 | `elimination` | The team that is left | `respawn = -1`, set by itself |
 | `zone` | Points for every second a zone is held by one team alone | `[[zone]]`. `zone_mode = "all"` counts every zone, `"turn"` moves on after `turn = 60` seconds. Several people take a zone faster, and nobody takes it while both teams stand in it. |
-| `flag` | Carries the flag of the others home | `[[flag]]` with `team`, `pos`, `model` |
+| `flag` | Carries the flag of the others home | `[[flag]]` with `team`, `pos`, `model`, `paint` |
 | `bomb` | Attackers plant and guard it, defenders prevent or defuse it | `[[site]]`, `attack = "amber"`, `[bomb]` with `plant = 3`, `defuse = 5`, `fuse = 40` |
 
-The `model` of a flag or of the charge stands or lies where it is, and hangs on the back of whoever carries it. A flag takes the `paint` of its team. `preload = ["matches/*"]` in the scene loads all of them.
+The `model` of a flag or of the charge stands or lies where it is, and hangs on the back of whoever carries it. `paint` of a flag swaps its materials like that of a team. `preload = ["matches/*"]` in the scene loads all of them.
 
 A mode is a table of functions, all of them optional. Yours can stand in a script: `match.modes.race = { … }`.
 
@@ -102,6 +102,7 @@ A mode is a table of functions, all of them optional. Yours can stand in a scrip
 | `game.phase` | `"warmup"`, `"freeze"`, `"live"`, `"after"`, `"over"` |
 | `game.round`, `game.clock`, `game.score[team]`, `game.wins[team]` | |
 | `game.players` | `{ name, team, kills, deaths, assists, damage, points, alive, s }` |
+| `game:rank(p)` | Number of the player within its side, from 1. For `goal`, so that both sides share out the work alike |
 | `game:award(p, points, why)`, `game:win(team, why)` | |
 | `game:ping(p, pos, kind)` | A mark for the team: `"go"`, `"danger"`, `"enemy"`, `"item"` |
 

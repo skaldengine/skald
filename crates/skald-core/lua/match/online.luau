@@ -11,7 +11,8 @@ local KNOWN = {
     make = true,
 }
 
--- what: eine Partie oder mehrere, die sich abwechseln. o: { team, loadout, name, level, view, fov, bots, replay, make }, alles freiwillig
+-- what: eine Partie oder mehrere, die sich abwechseln
+-- o: { team, loadout, name, level, view, fov, bots, replay, make }, alles freiwillig
 function O.new(what, o)
     o = table.clone(o or {})
     for k in o do

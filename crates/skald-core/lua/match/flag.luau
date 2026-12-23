@@ -12,11 +12,9 @@ return function(modes)
             p.s.carries = nil
         end
     end
-    -- In den Farben ihrer Mannschaft
     local function show(g, i, f, who)
-        local t = g:team(f.team)
-        local hold = { at = v3(0, -0.45, 0.2), rot = v3(0, 0, 12), paint = t and t.paint }
-        thing(g, i, g.cfg.flag[i].model, f.pos, who, hold)
+        local x = g.cfg.flag[i]
+        thing(g, i, x.model, f.pos, who, { at = v3(0, -0.2, 0.2), rot = v3(0, 0, 12), paint = x.paint })
     end
     local function carrier(g, f)
         for _, p in g.players do
@@ -56,7 +54,8 @@ return function(modes)
                 end
             else
                 for _, p in g.players do
-                    if not p.alive or dist(p.e.pos, f.pos) > 1.3 or math.abs(p.e.pos.y - f.pos.y) > 1.6 then continue end
+                    local far = dist(p.e.pos, f.pos) > 1.3 or math.abs(p.e.pos.y - f.pos.y) > 1.6
+                    if far or not p.alive then continue end
                     if p.team ~= f.team and not p.s.carries then
                         f.state, f.by, p.s.carries = "carried", p.key, f.team
                         emit("match:flag", { team = f.team, p = p, what = "taken" })
@@ -84,6 +83,7 @@ return function(modes)
     end
     function F.goal(g, p)
         local own, theirs, base
+        local rank = g:rank(p)
         for i, f in g.s.mode.flags do
             if f.team == p.team then
                 own, base = f, g.cfg.flag[i].pos
@@ -97,10 +97,10 @@ return function(modes)
         if own and own.state == "lost" then
             return { pos = own.pos, radius = 0.6, why = "returns the flag", urgent = true }
         end
-        if own and own.state == "carried" and p.n % 2 == 0 then
+        if own and own.state == "carried" and rank % 2 == 0 then
             return { pos = own.pos, radius = 2, why = "hunts the carrier", urgent = true }
         end
-        if p.n % 4 == 3 and own then return { pos = base, radius = 6, why = "guards the flag", hold = true } end
+        if rank % 4 == 3 and own then return { pos = base, radius = 6, why = "guards the flag", hold = true } end
         if not theirs then return nil end
         if theirs.state == "carried" then return { pos = theirs.pos, radius = 4, why = "escorts the carrier" } end
         local close = dist(theirs.pos, p.e.pos) < 8

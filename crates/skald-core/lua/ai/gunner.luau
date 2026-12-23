@@ -95,6 +95,8 @@ function M.command(b, dt)
         wake(b)
     end
     local c = { x = 0, y = 0, yaw = b.yaw, pitch = b.pitch }
+    -- Sein Gegner hat das Spiel verlassen
+    if b.foe and not b.foe.e.alive then b.foe, b.sees, b.think = nil, false, 0 end
     if M.frozen or s.held then return c end
     b.think -= dt
     if b.think <= 0 then

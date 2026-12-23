@@ -18,9 +18,9 @@ radius = 15
 
 [[site]]
 name = "A"
-pos = [9, 0, -9.5]
+pos = [4.5, 0, -10]
 size = [6, 3, 5]
 [[site]]
 name = "B"
-pos = [9, 0, 10.5]
+pos = [4.5, 0, 10.6]
 size = [6, 3, 4]

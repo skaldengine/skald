@@ -8,10 +8,17 @@ warmup = 8
 freeze = 3
 respawn = 4.5
 shield = 2
-teams = [
-  { name = "amber", title = "Amber", color = [1.0, 0.52, 0.10], paint = { pvp_team = "pvp_team_amber", pvp_farbe = "pvp_farbe_amber" } },
-  { name = "teal", title = "Teal", color = [0.08, 0.72, 0.78], paint = { pvp_team = "pvp_team_teal", pvp_farbe = "pvp_farbe_teal" } },
-]
+
+[[teams]]
+name = "amber"
+title = "Amber"
+color = [1.0, 0.52, 0.10]
+paint = { pvp_team = "pvp_team_amber", pvp_farbe = "pvp_farbe_amber" }
+[[teams]]
+name = "teal"
+title = "Teal"
+color = [0.08, 0.72, 0.78]
+paint = { pvp_team = "pvp_team_teal", pvp_farbe = "pvp_farbe_teal" }
 
 [player]
 character = "pvp_soldat"

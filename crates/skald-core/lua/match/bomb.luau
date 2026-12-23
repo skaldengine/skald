@@ -142,7 +142,7 @@ return function(modes)
             end
             return { pos = plan.pos, radius = 6, why = `clears {plan.name}` }
         end
-        local x = g.cfg.site[p.n % #g.cfg.site + 1]
+        local x = g.cfg.site[g:rank(p) % #g.cfg.site + 1]
         return { pos = x.pos, radius = 7, why = `guards {x.name}`, hold = true }
     end
     function B.marks(g)
