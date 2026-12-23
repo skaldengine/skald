@@ -114,7 +114,7 @@ return function(B, tools)
         end
         if s.overtime and s.phase == "live" then B.line(cx, 90, "Overtime. The next point wins", 20, L.bad) end
         local n = B.mind(p).note
-        if n and time.now - n.t < 2.6 and s.phase == "live" then
+        if n and time.now - n.t < 2.6 and (s.phase == "live" or s.phase == "freeze") then
             local a = clamp(2.6 - (time.now - n.t), 0, 1) * clamp((time.now - n.t) / 0.15, 0, 1)
             B.line(cx, 150, n.text, 28, n.color, a)
         end
@@ -171,6 +171,11 @@ return function(B, tools)
                 if q == p then ui:box(x + 6, y, w - 12, row - 3, { fill = { 1, 1, 1, 0.09 }, radius = 2 }) end
                 local c = if q.alive then L.ink else with(L.ink, 0.45)
                 text(x + 18, y + 7, q.name, 18, c)
+                -- Seine Leitung ist weg, sein Platz wartet eine Weile auf ihn
+                if q.net and not (q.bot or q.machine) and not q.net.here then
+                    local w0 = ui:size(q.name, { style = style(L.style), size = 18 })
+                    text(x + 26 + w0, y + 11, "cut off", 13, L.bad)
+                end
                 for k, v in { q.kills, q.deaths, q.assists, math.floor(q.damage), q.points } do
                     text(x + cols[k][2], y + 7, `{v}`, 18, c, 1, { number = true })
                 end

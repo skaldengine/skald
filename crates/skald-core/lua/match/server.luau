@@ -6,6 +6,7 @@ local match = require("skald/match")
 local drive = require("skald/match/drive")
 local wire = require("skald/match/wire")
 local veil = require("skald/match/veil")
+local crew = require("skald/match/crew")
 local S = {}
 local game, opts
 local told, sent, since, queue = {}, {}, 0, {}
@@ -23,22 +24,6 @@ local function tell(not_him, e, name, ...)
 end
 
 -- Leute --------------------------------------------------------------------
-local function side_for()
-    local best, people, all
-    for _, t in game.cfg.teams do
-        local h, n = 0, 0
-        for _, q in game.players do
-            if q.team == t.name then
-                n += 1
-                if not q.bot then h += 1 end
-            end
-        end
-        if not best or h < people or h == people and n < all then
-            best, people, all = t.name, h, n
-        end
-    end
-    return best
-end
 local function enter(p)
     if p.figure then return end
     -- Wer ihm Platz macht, ist schon weg, gemeldet wird es erst danach
@@ -51,10 +36,16 @@ local function enter(p)
         o.team, o.loadout = opts.team, opts.loadout
         if not net.online and opts.name then o.name = opts.name end
     end
-    if not p.bot and not o.team then o.team = side_for() end
+    -- Wer eben noch dabei war, spielt weiter, wo er war
+    local was = if p.bot then nil else crew.known(p.name)
+    if was then o.loadout = was.loadout end
+    if not p.bot and not o.team then o.team = crew.side(game, was and was.team) end
     local q = game:join(o)
-    q.net = p
-    if not p.bot then q.s.led = true end
+    q.net, q.login = p, p.name
+    if not p.bot then
+        q.s.led = true
+        crew.back(game, q)
+    end
     p.figure = q.e
     S.fields(q)
     if mine then opts.mine(q) end
@@ -94,6 +85,7 @@ end
 function S.start(g, o)
     game, opts, told, sent, since, queue, wait = g, o, {}, {}, 9, {}, 0
     veil.start(g)
+    crew.start()
     for _, p in net.players do
         enter(p)
     end
@@ -103,7 +95,10 @@ net.on("join", function(p)
 end)
 net.on("leave", function(p)
     local q = active() and of(p)
-    if q then game:leave(q) end
+    if q then
+        crew.keep(game, q)
+        game:leave(q)
+    end
     drive.views[p.id] = nil
 end)
 on("match:leave", function(ev)
@@ -175,6 +170,7 @@ end
 -- Nach jedem Schritt: Felder immer, der Stand fünfmal je Sekunde, Ereignisse nach dem Stand
 function S.flush(dt)
     people(dt)
+    crew.step(game, dt)
     for _, q in game.players do
         S.fields(q)
     end

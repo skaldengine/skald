@@ -104,6 +104,8 @@ return function(G, M)
             end
         end
     end
+    -- Jemand spielt ab jetzt für die andere Mannschaft. Falsch, wenn das gerade nicht geht
+    function G:switch(p, team) return require("skald/match/crew").switch(self, p, team) end
     -- Wessen Figur verschwunden ist, der spielt nicht mehr mit. Erst danach darf jemand fragen, wo er steht
     function G:prune()
         for i = #self.players, 1, -1 do

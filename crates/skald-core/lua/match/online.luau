@@ -8,13 +8,13 @@ local client = require("skald/match/client")
 local O = {}
 local KNOWN = {
     team = true, loadout = true, name = true, level = true, view = true, fov = true, bots = true, replay = true,
-    make = true, device = true, ranks = true,
+    make = true, device = true, ranks = true, balance = true,
 }
 -- Wer vor diesem Bildschirm sitzt, solange es mehrere sind: { p, input }
 local seats = {}
 
 -- what: eine Partie oder mehrere, die sich abwechseln
--- o: { team, loadout, name, level, view, fov, bots, replay, make, device, ranks }, alles freiwillig
+-- o: { team, loadout, name, level, view, fov, bots, replay, make, device, ranks, balance }, alles freiwillig
 function O.new(what, o)
     o = table.clone(o or {})
     for k in o do
@@ -24,6 +24,7 @@ function O.new(what, o)
     O.list, O.at = list, 1
     local g = match.new(list[1], { make = o.make })
     O.game, O.opts, seats = g, o, {}
+    require("skald/match/crew").balance(o.balance)
     g.turns = list
     shooter.decides = net.server
     -- Sobald es die eigene Figur gibt

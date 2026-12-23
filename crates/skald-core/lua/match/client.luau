@@ -7,6 +7,7 @@ local far = require("skald/shooter/far")
 local ride = require("skald/shooter/ride")
 local wire = require("skald/match/wire")
 local bounds = require("skald/match/bounds")
+local crew = require("skald/match/crew")
 local C = {}
 local game, opts
 local who = {}
@@ -45,6 +46,7 @@ local function enter(p, e)
     q.s.led = if mine then true else "far"
     q.s.s.yaw = f.yaw
     q.alive = not f.down
+    crew.paint(game, q)
     if f.down then
         far.fall(q.s, UP, {})
         q.back = 600
@@ -106,6 +108,8 @@ function C.after(dt)
         if not q.alive and q.back < 599 then q.back = math.max(0, q.back - dt) end
         if table_in <= 0 then
             local f = q.e.net
+            -- Der Server hat ihn in die andere Mannschaft gesetzt
+            if f.team and f.team ~= q.team then crew.switch(game, q, f.team) end
             q.kills, q.deaths, q.assists, q.points, q.damage = f.kills, f.deaths, f.assists, f.points, f.damage
             q.rating, q.gain = if f.rating > 0 then f.rating else nil, f.gain
         end
