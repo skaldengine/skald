@@ -106,8 +106,11 @@ impl World {
             })?
             .clone();
         let desc = kind.desc.clone();
-        let char = Char::new(n, kind, d.rot[0])?;
+        let mut char = Char::new(n, kind, d.rot[0])?;
         let e = &mut self.entities[i];
+        if let Some(f) = &mut char.face {
+            f.seed(e.id as u64);
+        }
         if e.model.is_empty() {
             e.model = desc.model.clone();
         }
@@ -137,7 +140,7 @@ impl Entity {
 }
 impl Char {
     /// Figur in Grundhaltung. `n` ist der Name ihrer Datei.
-    fn new(n: &str, Kind { desc, clips, rig }: Kind, yaw: f32) -> Result<Self> {
+    fn new(n: &str, Kind { desc, clips, rig, face }: Kind, yaw: f32) -> Result<Self> {
         let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
         let hurt = desc.hurt.iter().map(|(a, b, r)| Ok((bone(a)?, bone(b)?, *r))).collect::<Result<_>>()?;
         let anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
@@ -158,6 +161,7 @@ impl Char {
             stance: Stance::default(),
             frozen: false,
             hurt,
+            face: face.map(|k| Box::new(crate::face::Face::new(k, |n| rig.bone(n)))),
             desc,
         })
     }

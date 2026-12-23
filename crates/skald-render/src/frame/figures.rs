@@ -32,19 +32,33 @@ struct SkinPush {
     bones: u64,
     prev: u64,
     dst: u64,
-    off: u64,
+    face: u64,
     count: u32,
     first: u32,
 }
 
 pub struct Figures {
     pipe: Pipe,
+    morph: Pipe,
+}
+
+/// Ein Formziel, siehe shaders/morph.slang
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct MorphPush {
+    data: u64,
+    sum: u64,
+    reach: f32,
+    weight: f32,
+    count: u32,
+    pad: u32,
 }
 impl Figures {
     pub fn new(pl: &mut Pipelines) -> Self {
-        Self { pipe: pl.compute("skin.slang", "skin") }
+        Self { pipe: pl.compute("skin.slang", "skin"), morph: pl.compute("morph.slang", "morph") }
     }
     pub fn record(&self, cmd: &Cmd, x: &Ctx, res: &Resources, skins: &Skins) {
+        self.faces(cmd, x, res, skins);
         let pool = res.pool.as_ref().map_or(0, |b| b.addr);
         for (&s, p) in skins {
             let k = &res.skinned[s as usize];
@@ -55,13 +69,47 @@ impl Figures {
                 bones: cmd.data(&k.bones),
                 prev: cmd.data(&k.prev),
                 dst: pool + p.at,
-                off: 0,
+                face: k.face.as_ref().map_or(0, |f| f.at),
                 count: p.count,
                 first: k.fresh as u32,
             };
             cmd.dispatch(x.pl.get(self.pipe), &push, [p.count.div_ceil(64), 1, 1]);
         }
         cmd.barrier();
+    }
+    /// Formziele aller nahen Gesichter summieren. Nur was sich bewegt, kostet etwas.
+    fn faces(&self, cmd: &Cmd, x: &Ctx, res: &Resources, skins: &Skins) {
+        let all = || {
+            skins.keys().filter_map(|s| {
+                let k = &res.skinned[*s as usize];
+                let m = &res.meshes[k.mesh as usize];
+                Some((k.face.as_ref().filter(|f| f.sum != 0)?, m, m.info.morph.as_ref()?))
+            })
+        };
+        if all().next().is_none() {
+            return;
+        }
+        all().for_each(|(f, _, info)| f.clear(cmd, info.slots));
+        cmd.barrier();
+        for (f, m, info) in all() {
+            for (i, weight) in f.active(info) {
+                let t = &info.targets[i];
+                let data = m.morphs + t.first as u64 * 12;
+                let push = MorphPush { data, sum: f.sum, reach: t.reach, weight, count: t.count, pad: 0 };
+                cmd.dispatch(x.pl.get(self.morph), &push, [t.count.div_ceil(64), 1, 1]);
+            }
+        }
+        cmd.barrier();
+    }
+}
+
+/// Vor der Instanztabelle: jedem Gesicht seine Daten für dieses Bild geben. Auf große Entfernung ruht die Mimik.
+pub fn faces(cmd: &Cmd, res: &mut Resources, skins: &Skins, n: u64) {
+    for (s, p) in skins {
+        let k = &mut res.skinned[*s as usize];
+        if let Some(f) = &mut k.face {
+            f.prepare(cmd, &res.meshes[k.mesh as usize], n, k.fresh, p.near || p.seen && p.error < 0.004);
+        }
     }
 }
 

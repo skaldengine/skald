@@ -89,6 +89,9 @@ impl Renderer {
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, &v.water)?;
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
+        if let Some(t) = &self.t {
+            self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), swap.is_some())?;
+        }
         let mut cmd = self.gpu.begin()?;
         let image = match swap {
             Some(s) => match s.acquire(&cmd)? {

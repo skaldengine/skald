@@ -4,6 +4,7 @@ mod directions;
 mod figure;
 mod glb;
 mod materials;
+mod morphs;
 
 use super::{
     Opts,

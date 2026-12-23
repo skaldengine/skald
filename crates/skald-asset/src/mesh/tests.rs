@@ -133,6 +133,34 @@ fn roundtrip() {
     let _ = std::fs::remove_file(p);
 }
 
+/// Formziele folgen ihren Ecken durch alle Schritte und überstehen das Speichern
+#[test]
+fn morph_targets_follow_their_vertices() {
+    let mut m = bumpy(40);
+    m.skin = vec![Skin { joints: [0; 4], weights: [255, 0, 0, 0] }; m.vertices.len()];
+    m.bones = vec![Bone { name: "a".into(), parent: -1, pos: Vec3::ZERO, rot: glam::Quat::IDENTITY }];
+    let slots: Vec<u32> = (0..m.vertices.len() as u32).collect();
+    // Jede Ecke mit x > 5 hebt sich um x cm, daran ist sie später wiederzuerkennen
+    let pos: Vec<[f32; 3]> =
+        m.vertices.iter().map(|v| [0.0, (v.pos[0] > 5.0) as u32 as f32 * v.pos[0] * 0.01, 0.0]).collect();
+    let up = RawMorph { name: "up".into(), slots: slots.clone(), normal: vec![[0.0; 3]; pos.len()], pos };
+    m.morphs = RawMorphs { of: slots, targets: vec![up] };
+    let m = m.cook(&[]).unwrap();
+    let p = std::env::temp_dir().join(format!("skald_morph_{}.skm", std::process::id()));
+    m.save(&p).unwrap();
+    let k = Mesh::load(&p).unwrap();
+    let _ = std::fs::remove_file(p);
+    let info = k.info.morph.as_ref().unwrap();
+    assert_eq!((info.targets[0].name.as_str(), k.morph_of.len()), ("up", k.vertices.len()));
+    let mut lift = vec![0.0; info.slots as usize];
+    k.morphs.iter().for_each(|e| lift[e.slot() as usize] = e.pos(info.targets[0].reach)[1]);
+    for (v, s) in k.vertices.iter().zip(&k.morph_of) {
+        let got = if *s == STILL { 0.0 } else { lift[*s as usize] };
+        let want = if v.pos[0] > 5.0 { v.pos[0] * 0.01 } else { 0.0 };
+        assert!((got - want).abs() < 1e-4, "{got} instead of {want}");
+    }
+}
+
 /// Kein Test, sondern eine Tabelle zum Ansehen: Dreiecke und Cluster je Material und Fehler bei Pflanzen und Wänden.
 /// `cargo test --release -p skald-asset stufen -- --ignored --nocapture`
 #[test]

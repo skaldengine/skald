@@ -10,7 +10,7 @@ mod surface;
 mod zone;
 
 pub use camera::CamDesc;
-pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc};
+pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
 pub use light::{FireDesc, LightDesc, MistDesc};
 pub use random::Rng;

@@ -13,6 +13,7 @@ mod particles;
 mod pipes;
 mod post;
 mod pyramid;
+mod skin;
 mod sky;
 mod targets;
 mod tracks;
@@ -38,6 +39,7 @@ pub struct Passes {
     figures: figures::Figures,
     lighting: lighting::Lighting,
     denoise: denoise::Denoise,
+    pub skin: skin::Skin,
     sky: sky::Sky,
     fog: fog::Fog,
     composite: composite::Composite,
@@ -57,6 +59,7 @@ impl Passes {
             figures: figures::Figures::new(pl),
             lighting: lighting::Lighting::new(pl),
             denoise: denoise::Denoise::new(pl),
+            skin: skin::Skin::new(pl),
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
@@ -86,6 +89,8 @@ pub struct Ctx<'a> {
     /// Welche Hälfte der Bilderpaare zu diesem und welche zum letzten Bild gehört
     cur: usize,
     old: usize,
+    /// Bild mit dem Licht in der Haut, siehe `skin.rs`
+    skin: u32,
 }
 
 impl Renderer {
@@ -103,11 +108,14 @@ impl Renderer {
         }
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
+        figures::faces(cmd, &mut self.res, &skins, self.n);
         let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let data = self.data(cmd, v, &eye, &inst, reset);
 
-        let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old };
+        let t = self.t.as_ref().unwrap();
+        let skin = self.passes.skin.tex(t, things.iter().any(|i| self.res.has_skin(i.mesh)));
+        let x = Ctx { v, t, pl: &self.pipelines, f: cmd.data(&[data]), cur, old, skin };
         let p = &mut self.passes;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
@@ -126,6 +134,7 @@ impl Renderer {
         p.geometry.record(cmd, &x, &work, self.n);
         p.lighting.record(cmd, &x, self.quality.gi);
         p.denoise.record(cmd, &x);
+        p.skin.record(cmd, &x);
         p.fog.record(cmd, &x, &p.sky);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.water.record(cmd, &x, &p.fog);

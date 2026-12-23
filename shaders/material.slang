@@ -1,6 +1,7 @@
 // Aussehen eines Bildpunkts: Boden, ferne Pflanzen oder Gegenstand, dann Nässe. Ergebnis sind die Bilder für das Licht.
 #pragma once
 #include "geometry_lists.slang"
+#include "material_face.slang"
 #include "material_foliage.slang"
 #include "material_glow.slang"
 #include "material_ground.slang"
@@ -60,10 +61,13 @@ GOut shade(VOut v) {
     w.sparkle = 0;
     w.sss = w.m.sss;
     w.special = 0;
+    w.geo = ng;
     if ((w.m.flags & M_TERRAIN) != 0)
         ground(w, v);
     else if ((w.i->flags & I_WIND) != 0 && w.dist > 22 && (w.m.flags & (M_UV_A | M_LAYER_B)) == 0)
         foliage_far(w, v);
+    else if ((w.m.flags & M_BODY) != 0)
+        body(w, v);
     else
         object(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
@@ -75,7 +79,7 @@ GOut shade(VOut v) {
 
     GOut o;
     o.albedo = float4(f->debug == 7 ? v.color.rgb : saturate(w.s.base), saturate(w.s.ao));
-    o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(ng) * .5 + .5);
+    o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(w.geo) * .5 + .5);
     // Sonderform: 0 normal, .25 Stoff, .5–1 Glitzern
     o.material = float4(clamp(w.s.rough, .035, 1), saturate(w.s.metal), saturate(w.sss),
         w.sparkle > 0 ? .5 + .5 * saturate(w.sparkle) : w.special * .25);

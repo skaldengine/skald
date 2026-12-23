@@ -6,6 +6,7 @@
 #include "math.slang"
 #include "noise.slang"
 #include "rays.slang"
+#include "rt_face.slang"
 #include "sky.slang"
 #include "trace.slang"
 #include "view.slang"
@@ -37,6 +38,19 @@ void lighting(uint3 id: SV_DispatchThreadID) {
     float4 mt = T2[pc.material].Load(int3(id.xy, 0));
     float a = max(mt.x * mt.x, .002);
     uint s = seed_of(id.xy, f->number, 0);
+    if (is_kind(mt.w, K_SKIN) || is_kind(mt.w, K_HAIR)) {
+        bool hair = is_kind(mt.w, K_HAIR);
+        FaceRays q = face_rays(f, id.xy, p, hair ? n : ng, mt, hair, pc.quality > 0, s);
+        RW[pc.out_diff][id.xy] = float4(select(isfinite(q.diff), q.diff, float3(0)), q.hit);
+        RW[pc.out_spec][id.xy] = float4(select(isfinite(q.lit), q.lit, float3(0)), 0);
+        RW[pc.out_sun][id.xy] = q.sun;
+        return;
+    }
+    float3 nd = n;
+    if (is_kind(mt.w, K_EYE)) {
+        nd = ng;
+        ng = n;
+    }
     // Startpunkt anheben: das Raytracing-Netz ist gröber als das gezeichnete, und Spuren im Schnee kennt es nicht
     float3 o = p + ng * (.0025 + dist * .0012);
     if (ng.y > .3) o.y += trail(f, p.xz).x * 1.05;
@@ -63,10 +77,12 @@ void lighting(uint3 id: SV_DispatchThreadID) {
     if (pick_light(f, p, n, s, l, ld, di, e, blue2(f, id.xy, 1))) {
         float nl = saturate(dot(n, ld));
         if (nl > 0 && !shadowed(f, o, ld, .0005, di - max(.03, l.radius * 1.2), 1)) {
-            diff += e / PI;
+            diff += e * saturate(dot(nd, ld)) / max(nl, .2) / PI;
             float3 h = normalize(v + ld);
             float aw = saturate(a + l.radius / (2.5 * di));
-            spec += limit(e * d_ggx(saturate(dot(n, h)), aw) * v_smith(nv, nl, aw) * sq(a / aw), f, 60);
+            // Auf dem nassen Auge zählt die Lampe selbst, nicht nur ihr Schein
+            float keep = is_kind(mt.w, K_EYE) ? 1 : sq(a / aw);
+            spec += limit(e * d_ggx(saturate(dot(n, h)), aw) * v_smith(nv, nl, aw) * keep, f, 60 / max(keep, .02));
         }
     }
     // Indirektes Licht

@@ -1,5 +1,9 @@
 //! Netze: ein Buffer je Netz mit Ecken, Clustern, Raytracing-Daten und Materialtabelle.
-use super::{Reach, Resources, material::CUTOUT, pack::Packed};
+use super::{
+    Reach, Resources,
+    material::{CUTOUT, FLESH},
+    pack::Packed,
+};
 use crate::gpu_types::MeshGpu;
 use anyhow::{Context, Result};
 use bytemuck::Zeroable;
@@ -14,6 +18,9 @@ pub struct GpuMesh {
     /// Fehlt, solange das Netz entladen ist
     pub buf: Option<Buffer>,
     pub skin: u64,
+    /// Formziele: Platz je Ecke und alle Einträge
+    pub morph_of: u64,
+    pub morphs: u64,
     pub vertex_count: u32,
     pub rt_tris: u32,
     pub rt_all: u32,
@@ -27,6 +34,8 @@ pub struct GpuMesh {
     pub tris: usize,
     /// Hat ausgeschnittene Blätter
     pub cut: bool,
+    /// Hat Haut, in der Licht wandert
+    pub flesh: bool,
     /// Materialtabelle steht im Buffer. Sonst schreibt sie [`Resources::commit`]
     pub linked: bool,
     /// Stand der Materialnummern darin
@@ -41,6 +50,7 @@ pub struct Names {
     ids: HashMap<String, u32>,
     edition: u32,
     cut: Vec<bool>,
+    flesh: Vec<bool>,
 }
 impl Names {
     fn id(&self, mesh: &str, n: &String) -> Result<u32> {
@@ -59,6 +69,7 @@ impl GpuMesh {
         let buf = l.buffer(name, &p.data)?;
         let mut g = p.mesh(name, m, buf);
         g.cut = ids.iter().any(|i| names.cut[*i as usize]);
+        g.flesh = ids.iter().any(|i| names.flesh[*i as usize]);
         if g.rt_tris > 0 && g.skin == 0 {
             g.blas = Some(l.blas(&g.geo(!g.cut))?);
         }
@@ -92,6 +103,7 @@ impl Resources {
             ids: self.material_ids.clone(),
             edition: self.edition,
             cut: self.materials.iter().map(|m| m.flags & CUTOUT != 0).collect(),
+            flesh: self.materials.iter().map(|m| m.flags & FLESH != 0).collect(),
         }
     }
     /// Netz einsetzen, ein altes gleichen Namens geht. Rückgabe: seine Nummer

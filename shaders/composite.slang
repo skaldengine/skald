@@ -36,7 +36,9 @@ void composite(uint3 id: SV_DispatchThreadID) {
     } else {
         float3 p = world_of(f, uv, z);
         t = length(p - f->cam);
-        c = surface(f, pixel_at(px, p, d)) + T2[pc.emissive].Load(int3(px, 0)).rgb;
+        Pixel s = pixel_at(px, p, d);
+        bool alive = s.special > .01 && s.special < .08;
+        c = (alive ? flesh(f, s, px) : surface(f, s)) + T2[pc.emissive].Load(int3(px, 0)).rgb;
     }
     float2 j = blue2(f, id.xy, 6);
     if (f->fire_count > 0)

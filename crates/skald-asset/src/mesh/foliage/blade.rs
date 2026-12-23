@@ -95,6 +95,9 @@ impl Blade {
                 let s = out.skin[self.ends[e] as usize];
                 out.skin.push(s);
             }
+            if !out.morph_of.is_empty() {
+                out.morph_of.push(out.morph_of[self.ends[e] as usize]);
+            }
         }
         idx.extend([n, n + 1, n + 2]);
         if self.card.is_some() {

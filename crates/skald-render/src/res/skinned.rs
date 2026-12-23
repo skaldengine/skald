@@ -1,5 +1,5 @@
 //! Verformbare Figuren: Knochen und Raytracing-Netze jeder einzelnen.
-use super::Resources;
+use super::{Resources, face::Face};
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
 use skald_gpu::{Accel, BlasGeo};
@@ -15,6 +15,8 @@ pub struct Skinned {
     pub bones: Vec<[[f32; 4]; 3]>,
     pub prev: Vec<[[f32; 4]; 3]>,
     pub fresh: bool,
+    /// Nur bei Netzen mit Formzielen oder wenn das Spiel ein Gesicht vorgibt
+    pub face: Option<Face>,
 }
 /// Platz für verformte Ecken aller Figuren eines Bildes
 pub const POOL: u64 = 5_000_000;
@@ -27,6 +29,8 @@ impl Resources {
             self.pool = Some(self.gpu.gpu_buffer("characters", POOL * 32)?);
         }
         let far = self.gpu.dynamic_blas(&self.skin_geo(mesh, true, 0))?;
+        let m = &self.meshes[mesh as usize];
+        let face = m.info.morph.as_ref().map(|_| Face::new(&self.gpu, m)).transpose()?;
         let id = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]];
         let new = Skinned {
             mesh,
@@ -36,6 +40,7 @@ impl Resources {
             bones: vec![id; bones],
             prev: vec![id; bones],
             fresh: true,
+            face,
         };
         // Plätze weggeworfener Figuren wieder benutzen
         let i = self.skinned.iter().position(|s| s.far.is_none()).unwrap_or(self.skinned.len());
@@ -61,6 +66,7 @@ impl Resources {
     pub(super) fn drop_skinned_of(&mut self, mesh: u32) {
         for s in self.skinned.iter_mut().filter(|s| s.mesh == mesh) {
             s.mesh = u32::MAX;
+            s.face.take().into_iter().for_each(|mut f| f.free(&self.gpu));
             s.far.take().into_iter().chain(s.near.take()).for_each(|b| self.gpu.destroy_accel(b));
         }
     }
@@ -75,13 +81,14 @@ impl Resources {
             vertex_count: m.vertex_count,
             indices: m.gpu.rt_idx + skip as u64 * 12,
             tris,
-            opaque: true,
+            opaque: !m.cut,
         }
     }
 
     /// Alle verformbaren Instanzen wegwerfen, z. B. weil ihr Netz ausgetauscht wurde.
     pub fn drop_skinned(&mut self) {
-        for s in self.skinned.drain(..) {
+        for mut s in self.skinned.drain(..) {
+            s.face.take().into_iter().for_each(|mut f| f.free(&self.gpu));
             s.far.into_iter().chain(s.near).for_each(|b| self.gpu.destroy_accel(b));
         }
     }

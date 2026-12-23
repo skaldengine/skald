@@ -6,6 +6,7 @@ mod cooker;
 mod game_info;
 mod height;
 mod needs;
+mod speech;
 mod upload;
 
 pub use build_info::{BuildInfo, MaxSize, Split};
@@ -13,6 +14,7 @@ pub use cooker::Cooker;
 pub use game_info::{GameInfo, Load};
 pub use height::Height;
 pub use needs::Needs;
+pub use speech::Speech;
 
 use crate::{files, ui::Font};
 use anyhow::{Context, Result, anyhow, ensure};
@@ -41,6 +43,7 @@ pub struct Assets {
     pub font: Font,
     /// Grobe Dreiecke von Modellen, auf denen etwas wächst
     surfaces: Arc<Mutex<HashMap<String, (String, Surface)>>>,
+    speech: speech::Cache,
 }
 
 /// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
@@ -78,6 +81,7 @@ impl Assets {
             height,
             font,
             surfaces: Default::default(),
+            speech: Default::default(),
         })
     }
 
@@ -132,8 +136,9 @@ impl Assets {
         self.cook.set(name)
     }
     /// Klänge: roh oder aus dem fertigen Spiel
-    pub fn sounds(&self) -> [PathBuf; 3] {
-        [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"))
+    pub fn sounds(&self) -> [PathBuf; 5] {
+        let [game, art, cooked] = [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"));
+        [game, art, cooked, self.game.join("speech"), self.cook.cooked.join("speech")]
     }
 
     /// Aus `materials.toml` und allen Dateien in `materials/`

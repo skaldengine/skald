@@ -86,6 +86,7 @@ impl World {
             store: Default::default(),
             store_dirty: false,
             log: vec![],
+            speech: a.speech()?,
             models: a.models.clone(),
             materials: a.materials()?.into_iter().map(|m| m.0).collect(),
             chars: HashMap::new(),

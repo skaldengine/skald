@@ -1,6 +1,7 @@
 // Was alle Shader teilen: Bindungen und Speicherlayouts.
 // Der Aufbau muss zu crates/skald-render/src/gpu_types.rs passen.
 #pragma once
+#include "face.slang"
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
@@ -93,7 +94,7 @@ struct Instance {
     float4 origin; // Figuren: Standort und Größe
     uint rt_first; // erstes Dreieck des benutzten Raytracing-Netzes
     float lod_error; // Figuren: erlaubter Fehler für alle Cluster gemeinsam, passend zu den verformten Ecken
-    uint2 pad;
+    Face* face; // Figuren mit Gesicht
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;

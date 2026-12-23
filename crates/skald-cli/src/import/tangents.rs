@@ -3,7 +3,7 @@ use glam::{Vec2, Vec3};
 use skald_asset::{Skin, Vertex, pack_tangent, unpack_normal};
 
 /// Tangenten aus den UV. Gespiegelte Hälften bekommen eigene Ecken, sonst heben sie sich an der Naht auf.
-pub fn tangents(v: &mut Vec<Vertex>, skin: &mut Vec<Skin>, idx: &mut [u32]) {
+pub fn tangents(v: &mut Vec<Vertex>, skin: &mut Vec<Skin>, source: &mut Vec<u32>, idx: &mut [u32]) {
     let n = v.len();
     let mut twin = vec![[u32::MAX; 2]; n];
     let mut sum: Vec<[Vec3; 2]> = vec![[Vec3::ZERO; 2]; n];
@@ -27,6 +27,7 @@ pub fn tangents(v: &mut Vec<Vertex>, skin: &mut Vec<Skin>, idx: &mut [u32]) {
                 } else {
                     k[side] = v.len() as u32;
                     v.push(v[*i as usize]);
+                    source.push(source[*i as usize]);
                     sum.push([Vec3::ZERO; 2]);
                     if !skin.is_empty() {
                         skin.push(skin[*i as usize]);

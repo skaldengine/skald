@@ -101,7 +101,8 @@ impl Files {
             let top = r.components().next()?.as_os_str().to_str()?;
             return match (top, ext) {
                 ("materials.toml", _) | ("materials", "toml") => Some(Kind::Materials),
-                ("anims", "toml") => Some(Kind::Anims),
+                ("anims" | "faces", "toml") => Some(Kind::Anims),
+                ("speech", "wav" | "ogg" | "txt") => Some(Kind::Sound),
                 ("pictures", _) => None,
                 (_, "toml" | "luau") => Some(Kind::World),
                 _ => self.raw(p, ext, stem),

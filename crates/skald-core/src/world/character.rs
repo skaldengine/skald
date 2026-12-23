@@ -3,10 +3,12 @@ use super::{Stance, World};
 use crate::{
     anim::{Animator, Clip, ClipSet, Rig},
     assets::Assets,
+    face::{Controls, Face, FaceDesc, FaceKind},
 };
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::Deserialize;
+use skald_asset::MeshInfo;
 use std::sync::Arc;
 
 /// Figur aus `characters/<name>.toml`
@@ -20,6 +22,8 @@ pub struct CharDesc {
     /// Grundhaltung
     #[serde(default)]
     pub idle: String,
+    /// Datei in `faces/`. Ohne Angabe bekommt ein Modell mit Formzielen das eingebaute Gesicht
+    pub face: Option<String>,
     /// Kein Mensch: Name der Knochenkette vom Hals zum Schwanz. Der Körper folgt dann der Linie aus `e:body(punkte)`
     pub body: Option<String>,
     /// Ketten, die von selbst nachwehen, z. B. ["whisker_l", "mane"]
@@ -133,6 +137,7 @@ pub struct Char {
     pub hurtable: bool,
     pub frozen: bool,
     pub hurt: Vec<(usize, usize, f32)>,
+    pub face: Option<Box<Face>>,
 }
 
 impl Char {
@@ -155,8 +160,21 @@ pub(super) struct Kind {
     pub desc: Arc<CharDesc>,
     pub clips: Arc<ClipSet>,
     pub rig: Arc<Rig>,
+    pub face: Option<Arc<FaceKind>>,
 }
 impl CharDesc {
+    /// Gesicht dieser Figur, falls ihr Modell oder ihre Datei eines verlangt
+    fn face(&self, a: &Assets, m: &MeshInfo) -> Result<Option<Arc<FaceKind>>> {
+        if self.face.is_none() && m.morph.is_none() {
+            return Ok(None);
+        }
+        let file = self.face.as_ref().map(|n| format!("faces/{n}.toml"));
+        let own = file.as_ref().map(|f| a.text(f)).transpose()?.unwrap_or_default();
+        let names = m.morph.iter().flat_map(|m| &m.targets).map(|t| t.name.as_str());
+        let kind = FaceDesc::parse(&own).and_then(|d| FaceKind::new(d, Controls::new(names)));
+        let at = || file.unwrap_or_else(|| "the built-in face".into());
+        Ok(Some(Arc::new(kind.with_context(at)?)))
+    }
     /// Animationen dieser Figur. `f` ist ihre Datei, für Meldungen.
     fn clips(&self, a: &Assets, f: &str) -> Result<ClipSet> {
         if self.body.is_some() {
@@ -186,7 +204,8 @@ impl World {
             None => Rig::new(&m.bones),
         }
         .with_context(|| format!("{f}: model '{}'", d.model))?;
-        self.chars.insert(n.into(), Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig) });
+        let face = d.face(a, m)?;
+        self.chars.insert(n.into(), Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig), face });
         Ok(())
     }
     /// Anderes Netz für ein Ding, etwa die zweite Gestalt eines Gegners. Eine Figur behält Haltung und Bewegung.
@@ -222,6 +241,7 @@ impl World {
                 c.clips = k.clips.clone();
                 c.anim.base = k.clips.0[&k.desc.idle].clone();
                 c.desc = k.desc.clone();
+                c.face.iter_mut().zip(&k.face).for_each(|(f, k)| f.renew(k.clone()));
             }
         }
         Ok(())

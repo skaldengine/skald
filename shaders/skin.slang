@@ -12,7 +12,7 @@ struct SkinPush {
     float4* bones;
     float4* prev;
     SkinnedVertex* dst;
-    float3* offsets;
+    Face* face;
     uint count;
     uint first;
 };
@@ -58,13 +58,20 @@ void skin(uint3 id: SV_DispatchThreadID) {
     float4 w = unpack_u8(s.weights);
     w /= max(dot(w, float4(1)), 1e-4);
     Dq a = mix_bones(sk.bones, s.joints, w);
+    float3 n = unpack_n(v.normal), then = v.pos;
+    if (sk.face != nullptr) {
+        float2x3 m = face_move(sk.face->slot, sk.face->now, id.x);
+        then += face_move(sk.face->slot, sk.face->prev, id.x)[0];
+        v.pos += m[0];
+        n = normalize(n + m[1]);
+    }
     SkinnedVertex o;
     o.pos = move(a, v.pos);
     if (sk.first != 0)
         o.prev = o.pos;
     else
-        o.prev = move(mix_bones(sk.prev, s.joints, w), v.pos);
-    o.normal = pack_n(turn(a.r, unpack_n(v.normal)));
+        o.prev = move(mix_bones(sk.prev, s.joints, w), then);
+    o.normal = pack_n(turn(a.r, n));
     o.tangent = (pack_n(turn(a.r, unpack_n(v.tangent & ~1u))) & ~1u) | (v.tangent & 1);
     sk.dst[id.x] = o;
 }

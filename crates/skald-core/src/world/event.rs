@@ -28,6 +28,13 @@ pub enum Event {
         force: f32,
         on: u32,
     },
+    /// Eine Figur beginnt zu sprechen. `text` für Untertitel, leer = keiner
+    Say {
+        entity: u32,
+        sound: String,
+        text: String,
+        secs: f32,
+    },
     /// Eine Zone ist jetzt da oder geht gerade
     Zone {
         name: String,

@@ -69,6 +69,20 @@ function S.play(name)
                 if not camera.skip then audio:play(e.name, { vol = e.vol, pitch = e.pitch }) end
             end)
         end
+        for _, f in s.face or {} do
+            local e = world:find(f.who)
+            go(function()
+                wait_real(f.t or 0)
+                if camera.skip then return end
+                if f.express == "" then
+                    e:express(nil, f.fade)
+                elseif f.express then
+                    e:express(f.express, f.strength, f.fade)
+                end
+                if f.set then e:face(f.set) end
+                if f.say then e:say(f.say, { text = f.text }) end
+            end)
+        end
         for _, l in s.line or {} do
             go(function()
                 wait_real(l.t or 0)

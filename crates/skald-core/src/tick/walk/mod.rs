@@ -1,4 +1,5 @@
 //! Figuren bewegen: Animation weiterdrehen, laufen, ausweichen, fallen, danach die Haltung berechnen.
+mod face;
 mod pose;
 mod ride;
 mod step;
@@ -89,6 +90,7 @@ impl World {
         let (near, real) = self.walk(i, mv);
         if adt > 0.0 {
             self.pose(i, near, real, look, wind);
+            self.animate_face(i, look);
         }
         self.wade(i, real);
         self.footfalls(i, real);

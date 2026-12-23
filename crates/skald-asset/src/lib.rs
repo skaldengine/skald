@@ -4,6 +4,7 @@ pub mod gltf;
 pub mod make;
 pub mod mesh;
 mod packed;
+pub mod speech;
 pub mod texture;
 pub use mesh::*;
 pub use texture::*;
