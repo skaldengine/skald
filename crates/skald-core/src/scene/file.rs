@@ -119,7 +119,7 @@ pub(super) fn things<'t>(
             i.text(GROUP)?;
             i.name = i.table.get("name").and_then(|n| n.get_ref().as_str()).unwrap_or_default().into();
             if !i.name.is_empty() {
-                if change.without.iter().any(|n| *n == i.name) {
+                if change.without.contains(&i.name) {
                     names.push(i.name);
                     continue;
                 }
