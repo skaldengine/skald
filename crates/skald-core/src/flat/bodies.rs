@@ -180,8 +180,10 @@ impl World {
     /// Strahl durch Karten und Körper: Ort, Richtung der Fläche, Entfernung, Ding
     pub fn ray2(&self, from: Vec2, dir: Vec2, max: f32, but: u32) -> Option<(Vec2, Vec2, f32, u32)> {
         let p = self.flat.as_ref()?;
+        // `math.huge` ist erlaubt, aber mit unendlich lässt sich nicht rechnen
+        let max = max.min(1e5);
         let by = dir.normalize_or_zero() * max;
-        let a = p.stage.solids.ray(from, by, true).filter(|h| h.2 == 0 || h.2 != but);
+        let a = p.stage.solids.ray(from, by, true, but);
         let b = p.space.ray(from, by, but);
         let (t, n, id) = [a, b].into_iter().flatten().min_by(|a, b| a.0.total_cmp(&b.0))?;
         Some((from + by * t, n, t * max, id))
