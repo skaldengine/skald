@@ -12,21 +12,43 @@ pub struct Plane {
     pub px: Vec<[f32; 4]>,
 }
 
+fn open(path: &Path) -> Result<image::ImageReader<std::io::BufReader<std::fs::File>>> {
+    let mut r = image::ImageReader::open(path).with_context(|| format!("{} is missing", path.display()))?;
+    r.no_limits();
+    Ok(r)
+}
+fn decode(path: &Path) -> Result<image::DynamicImage> {
+    open(path)?.decode().with_context(|| format!("{} cannot be read", path.display()))
+}
+
 impl Plane {
+    /// Breite und Höhe, ohne das Bild zu lesen
+    pub(super) fn size(path: &Path) -> Result<[usize; 2]> {
+        let (w, h) = open(path)?.into_dimensions().with_context(|| format!("{} cannot be read", path.display()))?;
+        Ok([w as usize, h as usize])
+    }
     pub fn load(path: &Path, srgb: bool) -> Result<Self> {
-        let mut r = image::ImageReader::open(path).with_context(|| format!("{} is missing", path.display()))?;
-        r.no_limits();
-        let img = r.decode()?.into_rgba32f();
+        // 16 Bit fassen auch jedes Bild mit 8 Bit genau und brauchen nur halb so viel Platz wie Gleitkomma
+        let img = decode(path)?.into_rgba16();
         let (w, h) = (img.width() as usize, img.height() as usize);
         let px = img
             .into_raw()
             .par_chunks_exact(4)
-            .map(|p| if srgb { [linear(p[0]), linear(p[1]), linear(p[2]), p[3]] } else { [p[0], p[1], p[2], p[3]] })
+            .map(|p| {
+                let [r, g, b, a] = [p[0], p[1], p[2], p[3]].map(|v| v as f32 / 65535.0);
+                if srgb { [linear(r), linear(g), linear(b), a] } else { [r, g, b, a] }
+            })
             .collect();
         Ok(Self { w, h, px })
     }
-    pub(super) fn map(&self, f: impl Fn(&[f32; 4]) -> [f32; 4] + Sync + Send) -> Self {
-        Self { w: self.w, h: self.h, px: self.px.par_iter().map(f).collect() }
+    /// Den ersten Kanal eines anderen, gleich großen Bildes in den vierten legen
+    pub(super) fn fill_alpha(&mut self, path: &Path) -> Result<()> {
+        let img = decode(path)?.into_rgba16().into_raw();
+        self.px.par_iter_mut().zip(img.par_chunks_exact(4)).for_each(|(p, v)| p[3] = v[0] as f32 / 65535.0);
+        Ok(())
+    }
+    pub(super) fn each(&mut self, f: impl Fn(&mut [f32; 4]) + Sync + Send) {
+        self.px.par_iter_mut().for_each(f);
     }
     /// Halb so groß, je vier Bildpunkte gemittelt
     fn half(&self) -> Self {

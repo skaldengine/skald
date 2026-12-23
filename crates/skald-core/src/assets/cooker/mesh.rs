@@ -2,7 +2,7 @@
 use super::{Cooker, stamp};
 use crate::files;
 use anyhow::{Context, Result, ensure};
-use skald_asset::{MESH_VERSION, Mesh, MeshInfo, RawMesh};
+use skald_asset::{MESH_VERSION, Mesh, MeshInfo, RawMesh, room};
 use std::{path::Path, time::Instant};
 
 /// Welche Materialien des Spiels setzen diesen Schalter? `cutout`: die Textur schneidet sie aus, `fur`: Haare
@@ -42,6 +42,7 @@ impl Cooker {
         }
         let t = Instant::now();
         std::fs::create_dir_all(out.parent().unwrap())?;
+        let _room = room(std::fs::metadata(&raw).map_or(0, |d| d.len() * 8));
         let made = track.map_or_else(|| RawMesh::load(&raw), |f| self.raw_track(&f))?;
         let m = made.cook(&cut, &fur).with_context(|| format!("model '{name}'"))?;
         m.save(&out)?;

@@ -340,3 +340,24 @@ cam = [7, 7.2, 31]
 target = [-4, 7.5, -60]
 fov = 60
 limit = 6
+[[picture]]
+name = "fahrzeug_grid"
+scene = "fahrzeug"
+at = 2
+eval = "store.lab.still = true"
+cam = [-335.6, 1.3, 12.6]
+target = [-332.2, 0.75, 16]
+fov = 50
+[[picture]]
+name = "fahrzeug_race"
+scene = "fahrzeug"
+at = 14
+ui = true
+limit = 6
+[[picture]]
+name = "fahrzeug_cockpit"
+scene = "fahrzeug"
+at = 9
+eval = "require('skald/drive').view = 'cockpit'"
+ui = true
+limit = 6
