@@ -108,9 +108,10 @@ impl Scene<'_> {
         let m = &res.meshes[i.mesh as usize];
         let blas = self.blas(res, i)?;
         let clear = self.table[k].flags & (I_GLASS | I_CLEAR);
-        // 128: nur für Strahlen durch Glas
+        // 128: nur für Strahlen durch Glas. Das hält auch Regen ab, ein Schleier nicht
         if clear & I_CLEAR != 0 || clear != 0 && !(i.rt && i.dissolve < 0.5) {
-            return Some(TlasInstance::new(bytemuck::cast(rows(&i.xform)), k as u32, 128, blas, false));
+            let mask = if i.rt && self.table[k].flags >> 8 & 3 != 0 { 128 | 32 } else { 128 };
+            return Some(TlasInstance::new(bytemuck::cast(rows(&i.xform)), k as u32, mask, blas, false));
         }
         // Das Strahlennetz des Geländes ist gröber als das sichtbare. Um den größten Fehler abgesenkt, ragt es
         // nirgends heraus und wirft keine falschen Schattenflecken in Mulden.

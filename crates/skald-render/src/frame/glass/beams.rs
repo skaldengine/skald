@@ -50,7 +50,7 @@ impl Beams {
     pub fn new(pl: &mut Pipelines) -> Self {
         Self {
             trace: pl.compute("glass.slang", "trace_beams"),
-            draw: pl.add(overlay("beams", "glass.slang", ["beams_vs", "beams_fs"], F16)),
+            draw: pl.add(overlay("beams", "glass_net.slang", ["beams_vs", "beams_fs"], F16)),
             buf: None,
             slots: [None; SLOTS],
             n: 0,

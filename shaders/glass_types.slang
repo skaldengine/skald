@@ -7,6 +7,7 @@ struct Tiles {
     uint args[4];
     uint list[1];
 };
+static const uint BEAM = 97; // Strahlen je Kante eines Lichtbündels
 /// Ecke eines Lichtbündels: wo es auftrifft und wie viel Licht es trägt
 struct Beam {
     float3 pos;

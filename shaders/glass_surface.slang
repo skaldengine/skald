@@ -2,6 +2,7 @@
 #pragma once
 #include "decals.slang"
 #include "glass_light.slang"
+#include "glass_rain.slang"
 #include "glass_types.slang"
 
 /// Was der Blickstrahl als Nächstes trifft, durchsichtig oder nicht
@@ -118,6 +119,12 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
             }
             n += normalize(t) * r.x + normalize(b) * r.y;
         }
+    }
+    if (s.g.kind != G_VEIL && (f->air->wet > .004 || i->wet.x > 0)) {
+        float4 r = rain_on(f, i, s.p, a.n, s.prev, s.g.kind == G_SOLID, px);
+        n = lerp(n, a.n, r.w * .7) + r.xyz;
+        s.dirt *= 1 - r.w;
+        s.rough = lerp(s.rough, saturate(s.g.rough * .7), r.w);
     }
     n = normalize(n);
     s.n = s.front ? n : -n;
