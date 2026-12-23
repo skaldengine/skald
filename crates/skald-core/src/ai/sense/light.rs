@@ -2,13 +2,13 @@
 use super::sight::clear;
 use crate::world::World;
 use glam::Vec3;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 /// Alles Licht der Szene, höchstens zehnmal in der Sekunde gesammelt
 #[derive(Default)]
 pub(super) struct Lamps {
     time: f32,
-    /// Ort, Stärke, Reichweite, Richtung, Kegel
+    /// Ort, Stärke, Reichweite, Richtung, Kosinus am Rand des Kegels
     list: Vec<(Vec3, f32, f32, Vec3, f32)>,
     /// Zuletzt gemessen: Zeit, Ort, Helligkeit
     known: BTreeMap<u32, (f32, Vec3, f32)>,
@@ -27,8 +27,9 @@ impl Lamps {
         }
         if w.time - self.time > 0.1 || w.time < self.time || self.list.is_empty() {
             self.time = w.time;
-            self.list =
-                w.lights().0.iter().map(|l| (l.pos.into(), lum(l.color), l.range, l.dir.into(), l.cone)).collect();
+            let edge = |c: Option<[f32; 2]>| c.map_or(-1.0, |c| c[1].to_radians().cos());
+            let lamps = w.lights(&HashMap::new()).0.into_iter();
+            self.list = lamps.map(|l| (l.pos, lum(l.color.into()), l.range, l.dir, edge(l.cone))).collect();
         }
         let l = self.measure(w, p);
         if let Some(id) = id {
@@ -56,7 +57,7 @@ impl Lamps {
             }
             let edge = (1.0 - (d / range).powi(4)).max(0.0).powi(2);
             let mut e = power * edge / (d * d).max(0.25);
-            if *cone > 0.0 && (p - *at).normalize_or_zero().dot(*dir) < *cone {
+            if *cone > -1.0 && (p - *at).normalize_or_zero().dot(*dir) < *cone {
                 e *= 0.05;
             }
             // Nur was zählt, ist einen Strahl wert. Er endet kurz vor der Lampe, sie steckt oft in ihrem Gehäuse.

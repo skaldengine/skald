@@ -1,11 +1,14 @@
 //! Szenen als Text. Alles, was in der Welt steht, lässt sich in einer `.toml` lesen und ändern.
 //! Jede Datei hier beschreibt die Schlüssel eines Themas, `[env]` und `[[water]]` stehen in `skald-render`.
 mod camera;
+mod curve;
 mod cutscene;
 mod entity;
 mod file;
+mod lamp;
 mod light;
 mod load;
+mod mist;
 mod mood;
 mod nav;
 mod origin;
@@ -13,14 +16,18 @@ mod place;
 mod prefab;
 mod random;
 mod scatter;
+mod sound;
 mod surface;
 mod zone;
 
 pub use camera::CamDesc;
+pub use curve::{Curve, Named};
 pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
-pub use light::{FireDesc, LightDesc, MistDesc};
+pub use lamp::{Kind, LightDesc, Unit, bits, channels};
+pub use light::FireDesc;
 pub use load::HEAD;
+pub use mist::{MistDesc, MistShape};
 pub use mood::MoodDesc;
 pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc, SpotDesc};
 pub use origin::{Origin, ThingKind};
@@ -28,6 +35,7 @@ pub use place::{COLUMNS, Column, PlaceDesc, Row};
 pub use prefab::PrefabDesc;
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
+pub use sound::{AmbienceDesc, DetailDesc, EmitterDesc, PortalDesc, SceneSound, When};
 pub use surface::Surface;
 pub use zone::ZoneDesc;
 
@@ -58,6 +66,7 @@ pub struct SceneDesc {
     pub zone: Vec<ZoneDesc>,
     /// Netz für Wege von Figuren
     pub nav: Option<NavDesc>,
+    pub sound: SceneSound,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml

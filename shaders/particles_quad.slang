@@ -1,5 +1,6 @@
 // Teilchen als Vierecke zur Kamera: Schneeflocken entstehen allein aus der Zeit, alle anderen kommen vom Programm.
 #pragma once
+#include "lights.slang"
 #include "mask.slang"
 #include "math.slang"
 #include "noise.slang"
@@ -16,10 +17,14 @@ static const float2 Q[6] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2
 
 float3 light_at(Frame* f, float3 p) {
     float3 c = f->ambient * .9 + f->sun_color * .10;
-    for (uint k = 0; k < min(f->light_count, 6u); k++) {
-        Light l = f->lights[k];
-        float d2 = dot(l.pos - p, l.pos - p);
-        c += l.color * sq(saturate(1 - sq(d2 / (l.range * l.range)))) / (d2 + l.radius * l.radius + .2) * .22;
+    Cell cell = cell_at(f, p);
+    for (uint k = 0; k < min(cell.n, 10u); k++) {
+        Entry e = f->lamps->entries[cell.at + k];
+        Light l = f->lights[e.light & 0xffff];
+        float3 q = p - l.pos;
+        float d2 = dot(q, q);
+        c += l.color * beam(l, q / sqrt(max(d2, 1e-6)), .2) * fade_out(d2, l.range) * e.weight
+            / (d2 + l.radius * l.radius + .2) * .22;
     }
     return c;
 }

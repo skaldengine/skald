@@ -76,6 +76,8 @@ enum Cmd {
     Scene(tools::scene::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
+    /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed
+    Listen(tools::Listen),
     /// Translate the game: export, import and check the texts of all languages
     #[command(subcommand)]
     Text(tools::text::Cmd),
@@ -160,6 +162,7 @@ pub fn run() -> Result<()> {
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
             Ok(())
         }
+        Cmd::Listen(o) => tools::listen(&root, game, &o),
         Cmd::Doctor(o) => doctor::run(&root, game, validate, &o),
         Cmd::Scene(o) => {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));

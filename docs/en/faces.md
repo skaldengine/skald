@@ -96,11 +96,14 @@ Put a recording into `speech/<name>.wav` or `.ogg`, and what is said into `speec
 
 | | |
 |---|---|
-| `e:say(name, { text, vol, pitch, range })` | Speak. Returns the duration in seconds. Defaults 1, 1 and 30 m. |
-| `e:say(name, { sound = false, time })` | Only the lips, because the recording already plays elsewhere, as in [conversations](dialogue.md). Without a recording in `speech/` nothing happens, and it returns `time`. |
+| `e:say(name, { text, vol, pitch, range, time, sound })` | Speak. Returns the duration in seconds. Defaults of `vol`, `pitch` and `range`: 1, 1 and 30 m. |
 | `e:hush()` | Stop moving the lips |
 | `e.speaking` | Name of the running recording, or nil |
 | `on("say", function(e) … end)` | Someone begins: `e.who`, `e.sound`, `e.text`, `e.secs`. For subtitles. |
+
+`name` is a recording from `speech/`, or the key of a line, `camp/ketil_1a2b3c4`, for a [recording of a conversation](dialogue.md#voices). If there is no recording but a `text`, the lips move to the text alone, so a conversation looks right before anybody has been in the studio. `time` says how many seconds the line stands; the lips fit into it. `sound = false` moves only the lips. A character without a face is only heard.
+
+[Conversations](dialogue.md) and the lines of [cutscenes](cutscenes.md) do all this by themselves.
 
 `skald lips NAME` prints what was recognised. If words come too early or too late, compare the text file with what is really said.
 

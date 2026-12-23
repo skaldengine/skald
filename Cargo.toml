@@ -16,6 +16,7 @@ skald-render = { path = "crates/skald-render" }
 skald-core = { path = "crates/skald-core" }
 skald-nav = { path = "crates/skald-nav" }
 skald-editor = { path = "crates/skald-editor" }
+skald-sound = { path = "crates/skald-sound" }
 skald-edit = { path = "crates/skald-edit" }
 anyhow = "1"
 ash = "0.38"
@@ -49,7 +50,11 @@ unicode-linebreak = "0.1"
 unicode-script = "0.5"
 mlua = { version = "0.12", features = ["luau", "vendored", "serde"] }
 rapier3d = "0.36"
-kira = "0.12"
+cpal = "0.18"
+symphonia = { version = "0.6", default-features = false, features = ["ogg", "vorbis", "flac", "mp3"] }
+unsafe-libopus = "0.2"
+ogg = "0.9"
+rtrb = "0.4"
 gilrs = "0.11"
 log = { version = "0.4", features = ["std"] }
 

@@ -1,5 +1,6 @@
 //! Sprache dieser Welt: Texte und Schriften umstellen.
 use super::World;
+use crate::assets::Speech;
 use anyhow::Result;
 
 impl World {
@@ -12,15 +13,23 @@ impl World {
             None => saved.filter(known).unwrap_or_else(|| self.texts.source.clone()),
         };
         if self.texts.language() != code {
-            let mut voiced: Vec<_> = self.story.talks.keys().cloned().collect();
-            voiced.push("cutscene".into());
-            self.texts.select(&code, &voiced)?;
+            self.select(&code)?;
         }
         if self.ui.kit.language() != code {
             self.ui.kit.set_language(&code);
             self.warm();
         }
         Ok(())
+    }
+    fn select(&self, code: &str) -> Result<()> {
+        let mut voiced: Vec<_> = self.story.talks.keys().cloned().collect();
+        voiced.push("cutscene".into());
+        self.texts.select(code, &voiced)
+    }
+    /// Aufnahmen kamen dazu oder klingen jetzt anders
+    pub fn revoice(&mut self, speech: Speech) -> Result<()> {
+        self.speech = speech;
+        self.select(&self.texts.language())
     }
     /// Buchstaben dieser Sprache nebenher zeichnen, damit später keiner beim ersten Auftritt bremst
     fn warm(&self) {

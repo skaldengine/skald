@@ -4,10 +4,10 @@ use super::{
     access::{V3, attempt, with},
     beast, character,
     error::{bad, err},
-    mind, traverse,
+    lamp, mind, traverse,
 };
 use crate::{
-    scene::{LightDesc, quat_deg},
+    scene::{LightDesc, bits, quat_deg},
     world::{Attach, AttachTo, Entity, Stance, World},
 };
 use glam::{EulerRot, Mat4, Quat, Vec3};
@@ -112,7 +112,8 @@ impl UserData for Ent {
         );
         value(f, "climb", |e| e.climb, |e, v| e.climb = v);
         value(f, "yaw", yaw, set_yaw);
-        value(f, "power", power, |e, v| e.light.get_or_insert_with(LightDesc::default).power = v);
+        value(f, "power", power, |e, v| e.light.get_or_insert_with(LightDesc::default).power = Some(v));
+        value(f, "channels", channels, |e, v| e.channels = bits(&v));
         value(f, "fire", fire, |e, v| e.fire.get_or_insert_with(Default::default).power = v);
         value(f, "fire_tint", tint, |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
         character::fields(f);
@@ -145,6 +146,7 @@ impl UserData for Ent {
             let (off, rot) = (off.map_or(Vec3::ZERO, |o| o.0), rot.map_or(Vec3::ZERO, |r| r.0));
             attempt(lua, |w| attach(w, t.0, p.0, bone.as_deref(), off, rot))
         });
+        lamp::methods(m);
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
         super::water::boat(m);
         character::methods(m);
@@ -163,7 +165,10 @@ fn smooth_pos(e: &Entity) -> Vec3 {
     e.pos + Vec3::Y * e.char.as_ref().map_or(0.0, |c| c.stance.ease)
 }
 fn power(e: &Entity) -> f32 {
-    e.light.map_or(0.0, |l| l.power)
+    e.light.as_ref().map_or(0.0, |l| l.strength())
+}
+fn channels(e: &Entity) -> Vec<u8> {
+    (1..=8).filter(|k| e.channels >> (k - 1) & 1 == 1).collect()
 }
 fn fire(e: &Entity) -> f32 {
     e.fire.map_or(0.0, |f| f.power)

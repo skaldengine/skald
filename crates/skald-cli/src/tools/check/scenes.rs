@@ -50,6 +50,10 @@ pub fn scenes(a: &Assets, sounds: &Sounds, err: &mut Errors) {
         played.iter().for_each(|n| sounds.check(n, "Script", err));
     }
 }
+/// Hat der Name in `sound.toml` eigene Dateien? Die prüft `Sounds::book`
+fn is_defined(g: &Game, name: &str) -> bool {
+    g.world.borrow().book.sound.get(name).is_some_and(|r| !r.files.is_empty())
+}
 /// `played` sammelt die Namen der Klänge, auch wenn die Szene mit einem Fehler endet
 fn play(a: &Assets, scene: &str, played: &mut Vec<String>) -> Result<()> {
     let mut g = Game::new(a, scene, Default::default())?;
@@ -58,7 +62,7 @@ fn play(a: &Assets, scene: &str, played: &mut Vec<String>) -> Result<()> {
     for _ in 0..180 {
         g.tick(a, idle(), [1920, 1080])?;
         played.extend(g.world.borrow_mut().audio.drain(..).filter_map(|c| match c {
-            AudioCmd::Play { name, .. } | AudioCmd::Loop { name, .. } => Some(name),
+            AudioCmd::Play { name, .. } | AudioCmd::Loop { name, .. } if !is_defined(&g, &name) => Some(name),
             _ => None,
         }));
     }

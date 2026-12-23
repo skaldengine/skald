@@ -40,6 +40,15 @@ function M.steer(s, to, speed, o, dt)
             s.dodge = if free(e, ahead + 40, reach) >= free(e, ahead - 40, reach) then 62 else -62
         end
     end
+    -- Der Strahl geht über niedrige Steine hinweg: Kommt es nicht vom Fleck, geht es seitlich herum
+    local gone = if s.was then vector.magnitude(flat(e.pos - s.was)) else 1
+    s.was = e.pos
+    s.stuck = if s.speed > 0.6 and gone < s.speed * dt * 0.25 then (s.stuck or 0) + dt else 0
+    if s.stuck > 0.35 then
+        s.stuck, s.around, s.side = 0, 0.9, -(s.side or -1)
+    end
+    s.around = math.max(0, (s.around or 0) - dt)
+    if s.around > 0 then s.dodge = s.side * 105 end
     local yaw = yaw_to(v3(), way) + (s.dodge or 0)
     local off = math.abs(wrap(yaw - e.yaw))
     local want = speed * (s.pace or 1)
