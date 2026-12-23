@@ -46,7 +46,7 @@ struct Air {
     float bow; // Regenbogen
     float rain, snow, hail, sand;
     float wet, pool, snow_depth, snow_line;
-    float autumn, drip, sway, melt;
+    float autumn, drip, key_y, melt; // key_y: Sinus der wahren Höhe des Schlüssellichts, f->sun_dir sinkt nie so tief
     float2 wind; // m/s
     float2 drift; // Weg des Windes seit Beginn
     float3 rain_dir;
@@ -60,4 +60,6 @@ struct Air {
     float pad1;
     float3 snow_path; // dasselbe für Flocken
     float pad2;
+    float2 cloud_lean; // so weit eilen die Spitzen der Wolken ihrem Fuß voraus (m)
+    float2 pad3;
 };

@@ -139,6 +139,8 @@ pub struct EffectsView {
     pub now: f64,
     /// Danach lebt sicher keines mehr
     pub until: f64,
+    /// Nummer des letzten Stoßes. Sie steigt mit jedem
+    pub nr: u64,
     pub wind: Vec3,
     pub kinds: Vec<EffectKind>,
     pub models: Vec<EffectBatch>,

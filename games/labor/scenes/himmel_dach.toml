@@ -1,0 +1,44 @@
+# A roof that never stands still: a slab of stone travels over a yard in heavy rain, the camera goes along under it.
+# It rains beyond the edge, no streaks and no splashes below, wherever the roof is. scripts/himmel_dach.luau moves it
+[env]
+fog = 0.0004
+fog_height = 20
+fog_far = 80
+exposure = 1.1
+contrast = 1.12
+vignette = 0.25
+
+[sky]
+time = 20.6
+day = 190
+latitude = 47
+adapt = 0.4
+
+[weather]
+state = "rain"
+wet = 1.0
+puddles = 0.3
+pace = 1
+lens = 0.0
+[weather.states.rain]
+base = "rain"
+rain = 1.0
+wind = 1.0
+
+[camera]
+pos = [-5, 1.7, 1.8]
+target = [-5, 0.4, -2.6]
+fov = 66
+
+[[entity]]
+name = "yard"
+model = "animation_platz"
+[[entity]]
+name = "roof"
+model = "slab"
+pos = [-5, 3.1, 0]
+scale = 2.1
+[[entity]]
+name = "lamp"
+pos = [-5, 1.95, -0.6]
+light = { color = [1.0, 0.72, 0.42], power = 14, radius = 0.12, range = 16, fog = 0 }
