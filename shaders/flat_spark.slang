@@ -173,8 +173,9 @@ V vs(uint vi: SV_VertexID) {
     float4 c = lerp(half4_of(k->color[i]), half4_of(k->color[i + 1]), x - i) * b->tint;
     if (k->palette_n > 0) c.rgb *= half4_of(k->palette[min(uint(pick * k->palette_n), k->palette_n - 1)]).rgb;
     float grow = lerp(size_at(k, i), size_at(k, i + 1), x - i);
-    // Kleiner als ein Punkt wird es nicht
-    float r = max(lerp(b->size.x, b->size.y, big * big) * grow, .5 / pc.f->texels);
+    // Kleiner als ein Punkt wird es nicht. Im Pixelstil fiele es sonst zwischen die Mitten der Punkte: Gezeichnet sind
+    // dort drei Viertel des Radius
+    float r = max(lerp(b->size.x, b->size.y, big * big) * grow, (pc.f->pixel ? .95 : .5) / pc.f->texels);
     float2 ax = float2(r, 0);
     float speed = length(v.xy), tall = r;
     if (k->stretch > 0 && speed > 1e-3) {

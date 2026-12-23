@@ -3,7 +3,7 @@
 use crate::{
     Overlay, Part, Renderer, View,
     frame::{
-        Passes,
+        Effects, Passes,
         flat::{Flat, Set},
     },
     show,
@@ -48,6 +48,7 @@ impl Renderer {
     pub fn ready_3d(&mut self) -> Result<()> {
         if self.passes.0.is_none() {
             let p = solid(&self.gpu, &mut self.pipelines)?;
+            self.effects = Some(Effects::new(&self.gpu, &mut self.pipelines)?);
             self.pipelines.refresh()?;
             self.set_3d(p);
         }
@@ -68,6 +69,7 @@ impl Renderer {
     pub fn begin(&mut self, pl: &mut Pipelines, (dir, own): (PathBuf, Vec<String>), flat: bool) -> Result<()> {
         if !flat {
             let p = solid(&self.gpu, pl)?;
+            self.effects = Some(Effects::new(&self.gpu, pl)?);
             self.set_3d(p);
             return Ok(());
         }

@@ -13,6 +13,7 @@ B.look = {
     round = 5,
     spacing = 1,
     sounds = {}, -- move, ok, back, change
+    version = false, -- Fassung des Spiels unten in den Einstellungen
 }
 -- Eigene Sprachen: menu.words.fr = { settings = "…", … }
 B.words = {}
@@ -78,6 +79,29 @@ function B.number(v, step, unit)
     return s .. (if unit == "°" then "" else " ") .. unit
 end
 
+-- Wer steuert ------------------------------------------------------------------
+-- `by` ist ein Eintrag aus skald/players: Dann hört das Menü nur auf dessen Gerät, sonst auf alle
+local from = nil
+local pads = nil
+local function owner() return if from and from.connected then from else nil end
+local function asks(how, k)
+    local i = owner()
+    if not i then return input[how](input, k) end
+    if i.pad then return i[how](i, k) end
+    -- An der Tastatur sitzen beide Hälften vor denselben Menütasten. Nur die Controller der anderen zählen nicht
+    if not input[how](input, k) then return false end
+    pads = pads or { input:device("pad1"), input:device("pad2"), input:device("pad3"), input:device("pad4") }
+    for _, p in pads do
+        if p[how](p, k) then return false end
+    end
+    return true
+end
+-- Für die Zeichen der Tasten, siehe glyphs.of
+function B.device()
+    local i = owner()
+    return if not i then nil elseif i.pad then "pad" else "keys"
+end
+
 -- Maus -------------------------------------------------------------------------
 -- Eine Fläche melden, während gezeichnet wird. f: { over, click, drag }, sie bekommen x und y des Zeigers
 local spots, grip = {}, nil
@@ -88,6 +112,7 @@ end
 
 local function mouse(n)
     local x, y = input.pointer_x, input.pointer_y
+    if B.device() == "pad" then x = nil end
     n.mouse = x ~= nil
     if not x then
         grip = nil
@@ -96,7 +121,7 @@ local function mouse(n)
     n.moved = math.abs(x - (B.px or x)) + math.abs(y - (B.py or y)) > 0.5
     B.px, B.py = x, y
     if grip then
-        if input:down("menu_click") then
+        if asks("down", "menu_click") then
             grip.drag(x, y)
             return
         end
@@ -126,11 +151,11 @@ end
 local held = {}
 local function again(name, dt)
     local k = "menu_" .. name
-    if input:pressed(k) then
+    if asks("pressed", k) then
         held[name] = 0
         return 1
     end
-    if not input:down(k) or not held[name] then
+    if not asks("down", k) or not held[name] then
         held[name] = nil
         return 0
     end
@@ -146,11 +171,11 @@ local function read(dt)
     local n = { y = again("down", dt) - again("up", dt), x = again("right", dt) - again("left", dt) }
     n.fast = (held.left or held.right or 0) > 1.4
     for _, k in { "ok", "back", "prev", "next", "reset", "more", "click" } do
-        n[k] = input:pressed("menu_" .. k)
+        n[k] = asks("pressed", "menu_" .. k)
     end
     -- Die Pausentaste schließt auch, liegt aber meist auf derselben Taste wie „zurück“
-    n.pause = input:pressed("pause")
-    n.wheel = input.wheel
+    n.pause = asks("pressed", "pause")
+    n.wheel = if B.device() == "pad" then 0 else input.wheel
     return n
 end
 
@@ -204,6 +229,7 @@ function B.push(page)
     table.insert(B.stack, page)
     if #B.stack == 1 then
         B.a, held, spots = 0, {}, {}
+        from = page.by and page.by.input
         begin(page.live)
         input:seize()
         go(loop)

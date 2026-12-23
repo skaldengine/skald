@@ -1,6 +1,7 @@
 // Zusammenführen: Licht × Material, Himmel, Feuer, Nebel. Himmelskarte und Volumennebel sind eigene Teile.
 #include "air_compose.slang"
 #include "composite_debug.slang"
+#include "composite_fabric.slang"
 #include "composite_fire.slang"
 #include "composite_fog.slang"
 #include "composite_paint.slang"
@@ -54,6 +55,8 @@ void composite(uint3 id: SV_DispatchThreadID) {
             c = fur(f, s, normalize(e * 2 - 1));
         else if (is_kind(s.special, K_PAINT))
             c = paint(f, s, e);
+        else if (is_fabric(s.special))
+            c = fabric(f, s, e);
         else
             c = (s.special > .01 && s.special < .08 ? flesh(f, s, px) : surface(f, s)) + e;
     }

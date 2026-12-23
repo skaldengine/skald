@@ -1,4 +1,4 @@
-# Erzeugt von art/labor/ki/posen.py. Achsen: x = rechts, y = oben, z = hinten
+# The people of the scene ki. Axes: x = right, y = up, z = back
 [stand]
 key = [{ t = 0, hips = [0, -0.022, 0], hips_rot = [-6, 0, 0], spine = [3, -2, 0], chest = [3, -1, 0], hand_l = [-0.27, -0.50, -0.06], hand_r = [0.27, -0.50, -0.05], blade = [0.1, -0.5, -0.8], blade_l = [-0.1, -0.5, -0.8], elbow_l = 10, elbow_r = 10, foot_l = [-0.12, 0, -0.05, 12], foot_r = [0.12, 0, 0.06, -16], knees = [5, 7], grip = [0.35, 0.35] }]
 [frieren]

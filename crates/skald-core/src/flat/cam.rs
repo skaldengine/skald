@@ -109,13 +109,14 @@ impl World {
             p.others.resize(count, new);
         }
     }
-    /// Weltpunkt auf den Bildschirm, in den Einheiten der Oberfläche, und ob er im Bild `k` liegt. Nur in 2D
-    pub fn project2(&self, k: usize, at: Vec3) -> Option<(f32, f32, bool)> {
+    /// Weltpunkt auf den Bildschirm, in den Einheiten der Oberfläche, und ob er im Bild `k` liegt. Nur in 2D, dort liegt
+    /// alles vor der Kamera
+    pub fn project2(&self, k: usize, at: Vec3) -> Option<(f32, f32, bool, bool)> {
         let eye = self.flat.as_ref()?.eye_of(k)?;
         let [x, y, wide, high] = self.pane(k);
         let size = self.fit(eye.near(), 1.0, self.pane_size(k, self.ui.size())).size;
         let q = (at.truncate() - eye.at) / Vec2::from(size);
         let seen = self.panes.more.is_empty() || q.abs().max_element() < 0.5;
-        Some((x + wide * (0.5 + q.x), y + high * (0.5 - q.y), seen))
+        Some((x + wide * (0.5 + q.x), y + high * (0.5 - q.y), seen, true))
     }
 }

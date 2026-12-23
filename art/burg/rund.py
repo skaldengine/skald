@@ -1,10 +1,9 @@
 """Runde Mauern mit Fugen und das Spitzdach darauf"""
 
 import numpy as np
-
-from arena import quader
 from dorf import ab
 from sdf import st
+from werkstoff import quader
 
 
 def rundturm(p, c, R, y0, y1, s, cu=0.62, cy=0.40):

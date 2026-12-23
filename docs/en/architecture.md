@@ -171,7 +171,7 @@ There are no shadow maps and no reflection probes. The only screen-space effect 
 - one ray in a random direction, up to 60 m, for indirect light
 - one ray for reflections, up to 80 m, on surfaces with a roughness below 0.62
 
-Where a ray hits something that was visible in the last frame, that frame's finished colour is reused. Light bounces further with every frame at the cost of a single ray. Other hit points read the [remembered light](#remembered-light), except in sharp mirrors, where they are lit on the spot by the sun and one lamp, so that shadows keep their edges.
+Where a ray hits something that was visible in the last frame, that frame's finished colour is reused, without looking up the mesh or the material. Light bounces further with every frame at the cost of a single ray. Other hit points read the [remembered light](#remembered-light), except in sharp mirrors, where they are lit on the spot by the sun and one lamp, so that shadows keep their edges.
 
 Which lamp gets the ray decides how noisy the picture is. Two steps find it:
 
@@ -180,7 +180,7 @@ Which lamp gets the ray decides how noisy the picture is. Two steps find it:
 
 Glowing surfaces work the same way, with a random point on the surface. Smooth materials take their highlight from the reflection ray instead, which sees the surface with its picture. A few steps through the depth picture add shadows of details that the ray tracing mesh does not have.
 
-The result is noisy. The denoiser keeps diffuse, specular and sun light apart, reuses up to 40 earlier frames for each pixel and then smooths four times with growing distance, respecting depth and normals.
+The result is noisy. The denoiser keeps diffuse, specular and sun light apart, reuses up to 40 earlier frames for each pixel and then smooths four times with growing distance, respecting depth and normals. Whether two neighbours stand in the same light is judged by a short running mean of their surroundings and by how much the rays scatter there, not by a single ray. Otherwise the many rays that miss a small window would outvote the few that hit it, and the room would turn out too dark.
 
 Fog is traced as well: every cell of the fog volume casts one shadow ray towards the sun and one towards a lamp from the light grid, which gives visible shafts behind trees and walls and in front of every window. The cells keep about 16 frames of history, less where a lamp moves or flickers. Fire is a looped volume that is marched in the composite pass and emits a real light.
 
@@ -192,14 +192,16 @@ Depth of field gathers in half resolution, separately for what lies in front of 
 
 ### Remembered light
 
-This part is new and off until it has been measured: `skald set quality.cache true` turns it on.
+This part is new and off by default: `skald set quality.cache true` turns it on. Without it the light of the open sky falls on water, spray and fog as if nothing stood in its way, except in a box of `[[indoor]]`. A waterfall in a deep gorge is therefore darker with it, like the rocks beside it.
+
+It follows a torch that is lit or put out to 95 percent within 0.2 seconds. After a door closes the last daylight takes about a second to fade from the walls. When the sun or the sky jumps, for example because a script turns the clock, everything remembered counts less for about half a second.
 
 What the camera does not see has light too, and it must not change when the camera turns away and back. Two stores hold it, both fixed to the world and not to the picture:
 
-1. **Light cache.** A hash table with room for half a million pieces of surface. The key is the place, the side the surface faces and whether it lies [indoors](scene-format.md#indoor-houses-and-caves), so a wall does not take light from its other side. A cell is 25 cm wide near the camera and doubles with distance. A ray of the picture that asks for a cell creates it and keeps it alive. Up to 16384 cells per frame get new light: one ray to the sun, one to a lamp from the light grid, one into the surroundings, which reads the cache or the field at its end. Light therefore travels one bounce further with every frame. A cell averages about 30 measurements, but only a few when its lamp flickers or moves. Cells nobody asked for within 600 frames make room.
-2. **Light field.** Five nested boxes of 24 × 16 × 24 probes around the camera with a spacing of 1 to 16 m. Each probe stores the mean light and its main direction. One box is renewed per frame with four rays per probe. Everything that floats asks here: fog, rain, spray, particles, foam, water. Probes inside rock do not count, and inside a box of `[[indoor]]` only probes within the same box do, so thin walls keep the daylight out.
+1. **Light cache.** A hash table with room for half a million pieces of surface. The key is the place, the side the surface faces and whether it lies [indoors](scene-format.md#indoor-houses-and-caves), so a wall does not take light from its other side. A cell is 25 cm wide near the camera and doubles with distance. A ray of the picture that asks for a cell creates it and keeps it alive. Up to 16384 cells per frame get new light: one ray to the sun, one to a lamp from the light grid, one into the surroundings, which reads the cache or the field at its end. Light therefore travels one bounce further with every frame. A cell averages about 30 measurements, but only a few when its lamp flickers or moves. Cells nobody asked for within 600 frames make room, and before that their old light counts less the longer nobody asked, so a fire that went out behind the camera is dark soon after it turns back.
+2. **Light field.** Five nested boxes of 24 × 16 × 24 probes around the camera with a spacing of 1 to 16 m. Each probe stores the mean light and its main direction. One box is renewed per frame with four rays per probe. After a cut every box that lies somewhere else now is measured at once, with three times the rays. Everything that floats asks here: fog, rain, spray, particles, foam, water. Probes inside rock do not count, and inside a box of `[[indoor]]` only probes within the same box do, so thin walls keep the daylight out.
 
-Shaders do not read either directly. They call `ambient_at`, `ambient_mean` or `ambient_fog` in `shaders/ambient.slang`, which also work when both are off. Both together take 18 MB. The debug views 11 to 13 of [`skald look`](cli.md#views) show them.
+Shaders do not read either directly. They call `ambient_at`, `ambient_mean` or `ambient_fog` in `shaders/ambient.slang`, which also work when both are off. Both together take 18 MB for each camera of a split screen, freed when the camera is no longer drawn. The debug views 11 to 13 of [`skald look`](cli.md#views) show them.
 
 ## Sky and weather
 

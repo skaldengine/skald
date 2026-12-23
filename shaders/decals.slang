@@ -86,7 +86,8 @@ void stick(inout Work w, VOut v, Decal d, bool local) {
     w.s.n = normalize(lerp(w.s.n, w.n, o.a * d.normal * .5) + r * o.a * d.normal);
     w.s.base = lerp(w.s.base, o.s.base, o.a * d.color);
     w.s.rough = lerp(w.s.rough, o.s.rough, o.a * d.rough);
-    w.s.metal = lerp(w.s.metal, o.s.metal, o.a * d.metal);
+    // Bei Haut, Haar und Augen heißt dieser Kanal etwas anderes, siehe face.slang
+    if ((w.m.flags & M_BODY) == 0) w.s.metal = lerp(w.s.metal, o.s.metal, o.a * d.metal);
     w.s.ao *= lerp(1, o.s.ao, o.a * d.normal);
     w.sss *= 1 - o.a * d.color;
     w.sparkle *= 1 - o.a;

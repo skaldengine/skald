@@ -12,7 +12,7 @@
 #include "lights.slang"
 #include "math.slang"
 #include "noise.slang"
-#include "pane.slang"
+#include "pane_kind.slang"
 #include "rays.slang"
 #include "sky.slang"
 
@@ -42,7 +42,13 @@ float3 blurred(Layer l, float2 uv) {
     let level = tex_level(l.base, 16);
     return T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, uv * l.tile, level).rgb * l.tint.rgb;
 }
-Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
+/// Was ein Strahl als Erstes trifft, noch ohne Netz und Material
+struct Struck {
+    uint thing, prim;
+    float2 bc;
+    float t; // < 0: nichts
+};
+Struck first_hit(Frame* f, float3 o, float3 d, float tmax) {
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc r;
     r.Origin = o;
@@ -51,9 +57,18 @@ Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
     r.TMax = tmax;
     q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 0x3, r);
     WALK(q, f)
-    if (q.CommittedStatus() == COMMITTED_NOTHING) return nothing(tmax);
-    return hit_at(f, q.CommittedInstanceID(), q.CommittedPrimitiveIndex(), q.CommittedTriangleBarycentrics(), o, d,
-        q.CommittedRayT(), cone);
+    Struck k = { 0, 0, float2(0), -1 };
+    if (q.CommittedStatus() == COMMITTED_NOTHING) return k;
+    k.thing = q.CommittedInstanceID();
+    k.prim = q.CommittedPrimitiveIndex();
+    k.bc = q.CommittedTriangleBarycentrics();
+    k.t = q.CommittedRayT();
+    return k;
+}
+Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
+    Struck k = first_hit(f, o, d, tmax);
+    if (k.t < 0) return nothing(tmax);
+    return hit_at(f, k.thing, k.prim, k.bc, o, d, k.t, cone);
 }
 /// Was an einem getroffenen Dreieck ist
 Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float t, float cone) {
@@ -129,32 +144,62 @@ float3 lamp_at(Frame* f, float3 p, float3 n, float3 o, uint channels, uint shade
     return shade != 0 && shadowed(f, o, ld, .0005, free_way(l, di), 1) ? float3(0) : e / PI;
 }
 
-/// Farbe eines getroffenen Punkts. Nutzt wenn möglich das letzte Bild, das enthält bereits alle weiteren Abpraller.
+/// Trübe Scheibe: ausgelost von der anderen Seite ansehen. Liefert, wie viel das Licht dort zählt
+float pane_side(inout Hit h, inout uint s) {
+    if (h.pane <= 0) return 1;
+    if (rnd(s) < .5) return 2;
+    h.pos -= h.n * PANE;
+    h.n = -h.n;
+    return 2 * h.pane;
+}
+/// Stand dieser Ort schon im letzten Bild? Dann ist c seine Farbe, mit allen weiteren Abprallern
+bool last_seen(Frame* f, float3 p, out float3 c) {
+    c = 0;
+    if (f->reset != 0) return false;
+    float4 q = mul(f->vp_prev, float4(p, 1));
+    if (q.w <= f->near) return false;
+    float2 uv = q.xy / q.w * .5 + .5;
+    if (any(uv <= .01) || any(uv >= .99)) return false;
+    float z = T2[PREV_DEPTH].SampleLevel(S_POINT, uv, 0).x;
+    if (abs(f->near / max(z, 1e-7) - q.w) >= q.w * .015 + .01) return false;
+    // Deckkraft 0: Davor leuchtet eine Lampe, die nicht im Tiefenbild steht
+    float4 last = T2[PREV_HDR].SampleLevel(S_LINEAR, uv, 0);
+    c = last.rgb;
+    return last.a > .9;
+}
+/// Wie trace() und shade() hintereinander. Was im letzten Bild steht, kostet hier weder Netz noch Material: Dann hat h
+/// nur Ort und Abstand, und FRESH ist false. Trifft der Strahl nichts, ist die Farbe 0
+float3 trace_lit(Frame* f, float3 o, float3 d, float tmax, float cone, float own, bool sharp, inout uint s,
+    out Hit h) {
+    FRESH = false;
+    h = nothing(tmax);
+    Struck k = first_hit(f, o, d, tmax);
+    if (k.t < 0) return 0;
+    float3 c;
+    bool lamp = own < 1 && (f->instances[k.thing].flags & I_LAMP) != 0;
+    if (!lamp && last_seen(f, o + d * k.t, c)) {
+        h.sky = false;
+        h.t = k.t;
+        h.pos = o + d * k.t;
+        return c;
+    }
+    h = hit_at(f, k.thing, k.prim, k.bc, o, d, k.t, cone);
+    return shade(f, h, d, s, own, sharp, true);
+}
+/// Farbe eines getroffenen Punkts. Nutzt wenn möglich das letzte Bild. asked: Dort steht er nicht, das ist geprüft.
 /// own: Anteil, zu dem das Leuchten von Lampen zählt. 0, wenn ihr Licht schon direkt gerechnet ist
 /// sharp: Spiegelbild, dort zählt jede Schattenkante. Alles andere fragt den Lichtspeicher
-float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp = false) {
+float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp = false, bool asked = false) {
     FRESH = false;
     if (h.sky) return sky_map(f, d, 1);
-    float3 o = h.pos + h.n * (.004 + h.t * .001);
-    if (f->reset == 0 && !(h.lamp && own < 1)) {
-        float4 q = mul(f->vp_prev, float4(h.pos, 1));
-        if (q.w > f->near) {
-            float2 uv = q.xy / q.w * .5 + .5;
-            if (all(uv > .01) && all(uv < .99)) {
-                float z = T2[PREV_DEPTH].SampleLevel(S_POINT, uv, 0).x;
-                if (abs(f->near / max(z, 1e-7) - q.w) < q.w * .015 + .01) {
-                    // Deckkraft 0: Davor leuchtet eine Lampe, die nicht im Tiefenbild steht
-                    float4 last = T2[PREV_HDR].SampleLevel(S_LINEAR, uv, 0);
-                    if (last.a > .9) return last.rgb;
-                }
-            }
-        }
-    }
-    float3 body = lerp(h.albedo, h.albedo * .6, h.metal), glow = h.emissive * (h.lamp ? own : 1), c = 0;
-    if (h.pane > 0) glow += body * h.pane * pane_light(f, h.pos, h.n);
-    if (!sharp && h.t > .25 && cache_read(f, h.pos, h.n, s, c)) return c * body + glow;
-    FRESH = true;
+    float3 c;
+    if (!asked && !(h.lamp && own < 1) && last_seen(f, h.pos, c)) return c;
+    float3 body = lerp(h.albedo, h.albedo * .6, h.metal), glow = h.emissive * (h.lamp ? own : 1);
+    body *= pane_side(h, s);
+    if (!sharp && h.t > .25 && h.pane <= 0 && cache_read(f, h.pos, h.n, s, c)) return c * body + glow;
+    FRESH = h.pane <= 0;
     c = 0;
+    float3 o = h.pos + h.n * (.004 + h.t * .001);
     float nl = dot(h.n, f->sun_dir);
 #ifdef ONE_LIGHT
     // Sonne oder Lampe, nach Stärke gewürfelt: ein Schattenstrahl statt zweier

@@ -36,6 +36,9 @@ struct Push {
     depth: u32,
     cells_out: u32,
     cells: u32,
+    /// Siehe `Glass::side`
+    pane: u32,
+    pad: u32,
 }
 pub struct Volumes {
     light: Pipe,
@@ -93,12 +96,15 @@ impl Volumes {
         let c = self.cells.as_ref().unwrap();
         let (cells_out, cells) = (c.rw[0], c.tex);
         let n = self.now.len() as u32;
-        Push { f: x.f, v: cmd.data(&self.now), n, depth: x.t.depth[x.cur].tex, cells_out, cells }
+        Push { f: x.f, v: cmd.data(&self.now), n, depth: x.t.depth[x.cur].tex, cells_out, cells, pane: 0, pad: 0 }
+    }
+    pub fn any(&self) -> bool {
+        !self.now.is_empty()
     }
     /// Läuft mitten im Zeichnen der Partikel
-    pub fn draw(&self, c: &Cmd, x: &Ctx) {
+    pub fn draw(&self, c: &Cmd, x: &Ctx, pane: u32) {
         if !self.now.is_empty() {
-            c.bind(x.pl.get(self.draw), &self.push(c, x));
+            c.bind(x.pl.get(self.draw), &Push { pane, ..self.push(c, x) });
             c.draw(self.now.len() as u32 * 36, 1);
         }
     }

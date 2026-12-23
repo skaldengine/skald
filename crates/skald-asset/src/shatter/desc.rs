@@ -14,6 +14,18 @@ pub enum Stuff {
     Metal,
 }
 
+/// Wie sich die Stücke einer Scheibe verteilen
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Pattern {
+    /// Große und kleine Stücke durcheinander
+    Cells,
+    /// Splitter um eine Mitte: Fensterglas
+    Star,
+    /// Gleich große Krümel: gehärtetes Glas
+    Crumbs,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BreakDesc {
@@ -48,6 +60,18 @@ pub struct BreakDesc {
     /// Steht von selbst: Stücke, die bis auf diese Höhe in m herabreichen, halten im Boden. −1 = ist lose
     #[serde(default = "ground")]
     pub anchor: f32,
+    // Was fehlt, steht auch nicht im Schlüssel der fertigen Stücke: So bleiben alte gültig
+    /// Das Modell ist eine Haut ohne Rückseite, etwa eine Scheibe: So dick werden seine Stücke, in m
+    #[serde(default, skip_serializing_if = "zero")]
+    pub sheet: f32,
+    /// Stücke am Rand der Scheibe halten dort fest, wie im Rahmen
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub framed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pattern: Option<Pattern>,
+}
+fn zero(x: &f32) -> bool {
+    *x == 0.0
 }
 fn pieces() -> usize {
     24
@@ -92,10 +116,20 @@ impl Stuff {
 }
 
 impl BreakDesc {
+    pub(super) fn pattern(&self) -> Pattern {
+        let glass = self.sheet > 0.0 && self.kind == Stuff::Glass;
+        self.pattern.unwrap_or(if glass { Pattern::Star } else { Pattern::Cells })
+    }
     pub fn check(&self, name: &str) -> Result<()> {
         ensure!((2..=600).contains(&self.pieces), "{name}: pieces must be between 2 and 600");
         ensure!(self.rough >= 0.0 && self.gap >= 0.0, "{name}: rough and gap must not be negative");
         ensure!(self.strength > 0.0 && self.density >= 0.0, "{name}: strength must be above 0, density not below");
+        let thin = self.sheet == 0.0 || (0.002..=0.2).contains(&self.sheet);
+        ensure!(thin, "{name}: sheet is a thickness in metres, 0.002 to 0.2, or 0 for a closed model");
+        ensure!(
+            self.sheet > 0.0 || !self.framed && self.pattern.is_none(),
+            "{name}: framed and pattern are for panes, give the thickness of the pane with sheet = 0.005"
+        );
         Ok(())
     }
 }

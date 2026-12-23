@@ -2,6 +2,7 @@
 //! `[sky]` die berechnete Atmosphäre ein und mit `[weather]` Wolken und Wetter. Ohne beides passiert hier nichts.
 mod astro;
 mod cloud;
+mod dawn;
 mod ground;
 mod light;
 mod soil;
@@ -15,7 +16,7 @@ pub use skald_scene::weather::{Lage, OwnDesc, PRESETS, SkyDesc, SoundsDesc, Weat
 use crate::{
     assets::Height,
     scene::{Rng, SceneDesc},
-    world::World,
+    world::{MOST, World},
 };
 use anyhow::{Context, Result};
 use glam::{Vec2, Vec3};
@@ -52,8 +53,10 @@ pub struct Weather {
     melt: f32,
     /// Regen, der eben noch in der Luft hing, für den Regenbogen
     veil: f32,
-    lens: f32,
-    /// 1 = über der Kamera ist freier Himmel
+    /// Tropfen auf der Linse und freier Himmel darüber, je Kamera eines geteilten Bildschirms
+    lens: [f32; MOST],
+    above: [f32; MOST],
+    /// 1 = über der ersten Kamera ist freier Himmel
     pub open: f32,
     storm: Storm,
     rng: Rng,
@@ -80,6 +83,7 @@ impl Weather {
             wet: d.wet.max(if first.rain > 0.1 { 1.0 } else { 0.0 }),
             puddles: d.puddles,
             snow_depth: d.snow_depth,
+            above: [1.0; MOST],
             open: 1.0,
             rng: Rng(seed ^ 0x57ea_7e12),
             soil: h.map(|h| Arc::new(soil::soil(h))),

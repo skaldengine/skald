@@ -122,6 +122,8 @@ impl Renderer {
                 new.free(&self.gpu);
             }
             p.t.take().into_iter().for_each(|t| t.free(&self.gpu));
+            // Bis sie wieder gebraucht wird, brennen andere Feuer
+            p.passes.indirect.rest(&self.gpu);
             (p.reset_next, p.trail_fresh) = (1, true);
         }
     }

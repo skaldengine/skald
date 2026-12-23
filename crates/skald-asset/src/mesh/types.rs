@@ -30,6 +30,8 @@ pub struct Cluster {
     pub parent_sphere: [f32; 4],
     pub lod_error: f32,
     pub parent_error: f32,
+    /// Halme und Blätter: wie sie auf die gröbere Stufe zuwachsen, siehe [`super::PageCluster::grow`]
+    pub grow: u32,
 }
 
 #[repr(C)]

@@ -72,9 +72,11 @@ impl See<'_> {
     }
 }
 impl Acoustics {
-    /// `own`: Ding, von dem der Klang kommt (0 = keins). `size`: seine Größe
-    pub fn hear(&self, w: &World, src: Vec3, own: u32, size: f32, r: &mut Route) -> Heard {
-        let (ear, h) = (self.ear, soil(w, self.ear));
+    /// `ear`: das Ohr eines anderen Spielers an diesem Bildschirm. `own`: Ding, von dem der Klang kommt (0 = keins),
+    /// `size`: seine Größe
+    pub fn hear(&self, w: &World, ear: Option<Vec3>, src: Vec3, own: u32, size: f32, r: &mut Route) -> Heard {
+        let ear = ear.unwrap_or(self.ear);
+        let h = soil(w, ear);
         let see = See { w, h, src, own, near: size.clamp(0.35, 3.0) };
         r.turn = r.turn.wrapping_add(1);
         let mut rng = Rng(r.turn as u64);

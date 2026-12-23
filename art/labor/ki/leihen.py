@@ -1,4 +1,5 @@
-"""Modelle aus cache/art ohne Schnee und mit eigenen Materialnamen, damit sie im Labor niemandem in die Quere kommen.
+"""Modelle aus dem Lager ohne Schnee und mit eigenen Materialnamen, damit sie im Labor niemandem in die Quere kommen.
+python art/labor/ki/leihen.py [Name …]      vorher: python art/labor/lager.py
 -> games/labor/models/ki_<name>.skraw"""
 
 import json
@@ -20,7 +21,7 @@ NAMEN = (NAMEN + " kiefer0 kiefer1 kiefer2 kiefer3 truemmer0 truemmer1 truemmer2
 
 
 def leihe(name):
-    m = lies(f"{ROOT}/cache/art/models/{name}.skraw")
+    m = lies(f"{ROOT}/cache/lager/models/{name}.skraw")
     h = m["h"]
     weg = [i for i, k in enumerate(h["materials"]) if k in SCHNEE]
     t = m["T"][~np.isin(m["M"], weg)]
@@ -44,7 +45,7 @@ def leihe(name):
     b = json.dumps(h).encode()
     b += b" " * (-len(b) % 4)
     ziel = f"{SPIEL}ki_{name}.skraw"
-    with open(f"{ROOT}/cache/art/models/{name}.skraw", "rb") as f:
+    with open(f"{ROOT}/cache/lager/models/{name}.skraw", "rb") as f:
         marke = f.read(4)
     with open(ziel + ".tmp", "wb") as f:
         f.write(marke + struct.pack("<I", len(b)) + b)

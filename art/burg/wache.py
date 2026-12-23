@@ -1,10 +1,10 @@
 """Wachturm auf dem Hügel"""
 
 import numpy as np
-
-from arena import hsh, rau, schnee
 from dorf import X, fuge, maser, tl, varia
 from sdf import box, noise, rot, smax, st
+from werkstoff import hsh, rau, schnee
+
 from .rund import rundturm
 
 

@@ -65,11 +65,13 @@ struct Noise {
     size: [u32; 3],
 }
 
-/// Mitte der Schattenkarte: wo der Blick entlang des Lichts die Ebene y = 0 trifft, auf ganze Zellen gerundet
-pub fn shade_center(cam: Vec3, sun: Vec3) -> Vec2 {
+/// Mitte der Schattenkarte: wo der Blick entlang des Lichts die Ebene y = 0 trifft, auf ganze Zellen gerundet.
+/// `origin`: der Punkt, an dem die Zellen und die Wolken hängen
+pub fn shade_center(cam: Vec3, sun: Vec3, origin: Vec3) -> Vec2 {
     let cell = SHADE_SIZE / SHADE as f32;
+    let from = Vec2::new(origin.x, origin.z);
     let p = Vec2::new(cam.x, cam.z) - Vec2::new(sun.x, sun.z) / sun.y.max(0.06) * cam.y;
-    (p / cell).round() * cell
+    ((p - from) / cell).round() * cell + from
 }
 
 impl Clouds {
