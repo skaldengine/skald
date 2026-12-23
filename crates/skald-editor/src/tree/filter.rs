@@ -18,6 +18,12 @@ pub const KINDS: &[(&str, &str)] = &[
     ("water", "Water"),
     ("mist", "Mist"),
     ("zone", "Zones"),
+    ("indoor", "Rooms"),
+    ("joint", "Joints"),
+    ("rope", "Ropes"),
+    ("cloth", "Cloths"),
+    ("volume", "Volumes"),
+    ("vehicle", "Vehicles"),
 ];
 /// Zustände: Wort, Anzeige
 const STATES: &[(&str, &str)] = &[

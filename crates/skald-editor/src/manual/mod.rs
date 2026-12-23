@@ -8,7 +8,7 @@ use crate::{
     panel::{Home, Panel, PanelInfo},
     theme::{self, icons, widgets},
 };
-use egui::{Align2, FontId, RichText, ScrollArea, Sense, Ui, vec2};
+use egui::{RichText, ScrollArea, Sense, Ui, vec2};
 use page::Page;
 use parse::{Part, anchor, parse};
 use serde_json::{Value, json};
@@ -212,15 +212,6 @@ impl crate::Editor {
     pub fn explain(&mut self, at: &str) {
         self.manual = Some(at.into());
         self.show.push("manual".into());
-    }
-}
-/// Zeichen neben einer Überschrift, das zur Erklärung führt
-pub fn hint(ui: &mut Ui, cx: &mut Cx, at: &str) {
-    let (r, resp) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
-    let ink = if resp.hovered() { theme::ACCENT } else { theme::FAINT };
-    ui.painter().text(r.center(), Align2::CENTER_CENTER, icons::QUESTION, FontId::proportional(14.0), ink);
-    if resp.on_hover_text("Open the manual here").clicked() {
-        cx.ed.explain(at);
     }
 }
 /// Alle Überschriften für die Suche: Seite, ihr Titel, Überschrift

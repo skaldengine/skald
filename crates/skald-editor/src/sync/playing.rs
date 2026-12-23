@@ -46,6 +46,7 @@ impl Editor {
         for t in &c.added {
             add(&mut w, m, *t, &parts(p, &s, *t))?;
         }
+        w.retune_yard(&s);
         (w.scene.env, w.scene.light, w.scene.mist, w.scene.fire) = (s.env, s.light, s.mist, s.fire);
         Ok(true)
     }

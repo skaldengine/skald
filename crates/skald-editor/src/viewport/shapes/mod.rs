@@ -1,4 +1,6 @@
 //! Umrisse dessen, was Zahlen im Text bedeuten: Reichweite eines Lichts, Kasten einer Wand, Rand einer Zone.
+mod yard;
+
 use super::Proj;
 use crate::{
     editor::Cx,
@@ -88,8 +90,13 @@ pub fn draw(g: &Painter, cx: &Cx, p: &Proj) {
 }
 fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
     let (docs, live) = (&cx.ed.docs, cx.live.as_ref());
-    let (Some(info), Some(pose), Some(l)) = (docs.p.info(i.thing), super::gizmo::world(cx, i), live) else { return };
+    let (Some(info), Some(l)) = (docs.p.info(i.thing), live) else { return };
     let w = l.game.world.borrow();
+    if let Kind::Thing(k) = info.kind {
+        let at = pose::get(&docs.p, i);
+        yard::draw(&Wire { g, p, stroke: Stroke::NONE }, &w, &docs.p, i, k, at);
+    }
+    let Some(pose) = super::gizmo::world(cx, i) else { return };
     let num = |k: &str| docs.p.value(i, k).and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
     let vec = |k: &str| docs.p.value(i, k).as_ref().and_then(pose::vec3).unwrap_or_default();
     let line = |c: Color32| Wire { g, p, stroke: Stroke::new(1.3, c) };

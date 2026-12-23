@@ -161,9 +161,6 @@ impl Fx {
         (n, late): (u32, f64),
         set: impl FnOnce(&mut EffectBatch),
     ) -> Result<()> {
-        if self.muted {
-            return Ok(());
-        }
         let s = &mut self.stock;
         let until = s.now + e.life[1] as f64 + 0.1;
         s.until = s.until.max(until);

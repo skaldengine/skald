@@ -50,6 +50,8 @@ friction = 4
 
 | Key | Default | |
 |---|---|---|
+| `a`, `b` | – | What moves, and what it hangs from. Empty `b` = the world |
+| `at`, `axis` | `[0, 0, 0]`, `[0, 1, 0]` | Pivot and axis in the axes of `a` |
 | `kind` | `"ball"` | `hinge`, `slider`, `ball`, `fixed`, `spring`, `rope` |
 | `to` | – | Spring and rope: the other end, in the axes of `b` or in the world |
 | `limit` | – | Degrees for hinges, metres for sliders, twist for balls |
@@ -97,7 +99,20 @@ wheel = [
 ]
 ```
 
-The axle of a wheel model lies along x. More keys: `brake` (6000 N), `angle` (32°, how far the front wheels turn), `travel` (0.15 m of springing), `stiffness` (40), `damping` (0.4), `grip` (1.4), `roll` (0.03, rolling resistance as a share of the weight), and `drive = false` for a wheel that only rolls.
+The axle of a wheel model lies along x. `drive = false` is a wheel that only rolls.
+
+`[[vehicle]]` has these keys:
+
+| Key | Default | |
+|---|---|---|
+| `body` | – | The entity that drives, with a collider and a mass |
+| `power`, `brake` | 3000, 6000 | N, all wheels together |
+| `angle` | 32 | How far the steering wheels turn, degrees |
+| `travel` | 0.15 | How far a wheel moves on its spring, m |
+| `stiffness` | 40 | Of the springs, 40 = cart, 100 = racing car |
+| `damping` | 0.4 | 0 = bounces for long, 1 = not at all |
+| `grip` | 1.4 | Of the tyres |
+| `roll` | 0.03 | Rolling resistance as a share of the weight, 0 rolls forever |
 
 ## Volumes
 
@@ -186,6 +201,8 @@ model = "banner"
 pos = [0, 4, 0]
 pin = [{ edge = "top", to = "pole" }]
 ```
+
+`[[cloth]]` has these keys:
 
 | Key | Default | |
 |---|---|---|

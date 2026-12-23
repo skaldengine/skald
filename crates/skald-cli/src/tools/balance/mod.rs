@@ -10,8 +10,8 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 use count::Sum;
 use plan::{Change, Plan};
 use serde_json::{Map, Value, json};
-use skald_core::{assets::Assets, script::Game};
-use std::{path::Path, time::Instant};
+use skald_core::{assets::Assets, files::Workspace, script::Game};
+use std::time::Instant;
 
 #[derive(clap::Args)]
 pub struct Opts {
@@ -46,7 +46,7 @@ pub struct Report {
     pub secs: f32,
 }
 
-pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let a = open(root, game)?;
     if o.table {
         let t = table(&a, o)?;
@@ -78,12 +78,12 @@ fn wrap(c: Vec<Change>) -> Vec<Option<Change>> {
     c.into_iter().map(Some).collect()
 }
 /// Für `skald test`: alle Pläne, jeder ein Ergebnis
-pub fn all(root: &Path, game: &str) -> Result<Vec<Report>> {
+pub fn all(root: &Workspace, game: &str) -> Result<Vec<Report>> {
     let a = open(root, game)?;
     let o = Opts { plan: None, rounds: None, only: vec![], weapon: None, table: false, seed: 1, json: false };
     a.list("balance", "toml").iter().map(|n| play(&a, &Plan::read(&a, n, &o)?, None, 1)).collect()
 }
-fn open(root: &Path, game: &str) -> Result<Assets> {
+fn open(root: &Workspace, game: &str) -> Result<Assets> {
     let mut a = Assets::open(root, game)?;
     let m = a.all_models()?;
     a.ready(&m)?;
