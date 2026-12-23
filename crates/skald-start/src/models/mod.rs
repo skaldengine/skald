@@ -4,6 +4,7 @@ mod bridge;
 mod crystal;
 mod ground;
 mod hall;
+mod kart;
 mod meadow;
 mod mesh;
 mod parts;
@@ -67,6 +68,9 @@ const ALL: &[(&str, Make)] = &[
     // Rätsel
     ("tile", board::tile), ("bollard", board::bollard), ("stone", board::stone), ("socket", board::socket),
     ("mirror", board::mirror), ("source", board::source), ("altar", board::altar), ("beam", board::beam),
+    // Strecke
+    ("kart", kart::kart), ("kart_front", kart::kart_front), ("kart_rear", kart::kart_rear), ("gantry", kart::gantry),
+    ("cone", kart::cone),
 ];
 
 pub fn find(name: &str) -> Option<Make> {
