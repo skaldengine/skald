@@ -16,7 +16,12 @@ local function point(p, off)
         local e = world:find(name)
         if not e then error("cutscene: the scene has no entity '" .. name .. "'", 0) end
         local o = if off then v3(off[1], off[2], off[3]) else v3()
-        return function() return (if bone ~= "" then e:bone(bone) else e.pos) + o end, e
+        -- Wer mitten in der Szene verschwindet, bleibt für die Kamera dort, wo er war
+        local last = e.pos + o
+        return function()
+            if e.alive then last = (if bone ~= "" then e:bone(bone) else e.pos) + o end
+            return last
+        end, e
     end
     return v3(p[1], p[2], p[3])
 end
@@ -122,7 +127,7 @@ local function accompany(name, i, s, story)
         local e = world:find(f.who)
         go(function()
             wait_real(f.t or 0)
-            if camera.skip then return end
+            if camera.skip or not e.alive then return end
             if f.express == "" then
                 e:express(nil, f.fade)
             elseif f.express then

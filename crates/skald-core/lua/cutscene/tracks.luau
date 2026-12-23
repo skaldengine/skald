@@ -68,7 +68,7 @@ function kinds.actor(tr, name)
     end
     return {
         step = function(t)
-            if not path then return end
+            if not path or not e.alive then return end
             local first, last = moves[1], moves[#moves]
             if t < first.t or t > last.t + 0.05 then return end
             local k = clamp((t - first.t) / (last.t - first.t), 0, 1)
@@ -85,6 +85,7 @@ function kinds.actor(tr, name)
             end
         end,
         hit = function(k, skipped)
+            if not e.alive then return end
             if k.clip then e:play(k.clip, { fade = k.fade or 0.3, hold = k.hold, speed = k.speed }) end
             if k.base then e:base(k.base) end
             if k.look then e:look(if k.look == "" then nil else thing(k.look)) end
@@ -105,6 +106,7 @@ function kinds.light(tr)
     end
     return {
         step = function(t)
+            if not e.alive then return end
             for n in names do
                 local v = value(tr, n, t, before[n])
                 if v ~= nil then e[n] = v end
