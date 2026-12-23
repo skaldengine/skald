@@ -30,6 +30,7 @@ pub struct Flow {
 }
 impl Flow {
     /// Richtung an dieser Stelle, 0 am Ziel und wo kein Weg hinführt
+    #[inline]
     pub fn at(&self, p: Vec2) -> Vec2 {
         self.field.dir(p)
     }

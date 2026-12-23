@@ -32,6 +32,7 @@ impl Clock {
     pub fn hour_at(&self, tick: u32) -> f32 {
         (self.total(tick) % self.per_day() as u64) as f32 / self.per_hour()
     }
+    #[inline]
     pub fn hour(&self) -> f32 {
         self.hour_at(self.tick)
     }
@@ -39,6 +40,7 @@ impl Clock {
     pub fn day(&self) -> f32 {
         (self.total(self.tick) as f64 / self.per_day() as f64) as f32
     }
+    #[inline]
     pub fn now(&self) -> Now {
         let day = self.day();
         Now {
@@ -62,6 +64,7 @@ impl Clock {
         (n as u32).min(self.desc.most)
     }
     /// Anteil am nächsten Schritt, 0 bis 1: So weit ist das Bild zwischen zwei Schritten
+    #[inline]
     pub fn part(&self) -> f32 {
         (self.left / self.desc.tick).clamp(0.0, 1.0)
     }

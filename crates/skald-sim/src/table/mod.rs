@@ -68,12 +68,14 @@ impl Column {
         }
     }
     /// Als Zahl, wie Formeln sie sehen
+    #[inline]
     pub fn get(&self, row: usize) -> f32 {
         match &self.data {
             Data::F(v) => v[row],
             Data::U(v) => v[row] as f32,
         }
     }
+    #[inline]
     pub fn set(&mut self, row: usize, x: f32) {
         match &mut self.data {
             Data::F(v) => v[row] = x,
@@ -137,9 +139,11 @@ impl Table {
         self.cols.iter().position(|c| c.name == name)
     }
     /// Zeilen samt den leeren
+    #[inline]
     pub fn rows(&self) -> usize {
         self.turn.len()
     }
+    #[inline]
     pub fn count(&self) -> usize {
         self.count
     }
@@ -186,6 +190,7 @@ impl Table {
         self.free.push(row as u32);
         self.count -= 1;
     }
+    #[inline]
     pub fn id(&self, row: usize) -> Id {
         Id::new(row, self.turn[row])
     }

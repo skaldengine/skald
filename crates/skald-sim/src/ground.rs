@@ -55,9 +55,11 @@ impl Ground {
         let j = (((z - self.from.y) / self.cell) as i32).clamp(0, self.h as i32 - 1);
         j as usize * self.w + i as usize
     }
+    #[inline]
     pub fn inside(&self, p: Vec2) -> bool {
         p.cmpge(self.from).all() && p.cmplt(self.to()).all()
     }
+    #[inline]
     pub fn mid(&self, i: usize) -> Vec2 {
         self.from + (Vec2::new((i % self.w) as f32, (i / self.w) as f32) + 0.5) * self.cell
     }

@@ -13,6 +13,7 @@ pub fn mix(mut x: u64) -> u64 {
 #[derive(Clone, Copy, Debug)]
 pub struct Dice(u32);
 impl Dice {
+    #[inline]
     pub fn new(seed: u64, tick: u32, salt: u32) -> Self {
         Self((mix(seed ^ mix((tick as u64) << 32 | salt as u64)) >> 32) as u32)
     }
@@ -39,6 +40,7 @@ impl Dice {
         ((self.bits(row) as u64 * n as u64) >> 32) as usize
     }
     /// Ein anderer Würfel, der von diesem abhängt
+    #[inline]
     pub fn then(self, salt: u32) -> Self {
         Self(self.bits(salt ^ 0x5bd1_e995))
     }

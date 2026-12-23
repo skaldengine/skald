@@ -12,6 +12,7 @@ pub struct Id(pub u32);
 impl Id {
     pub const NONE: Self = Self(0);
     /// `turn` ist nie 0, darum ist es auch die Kennung nie
+    #[inline]
     pub fn new(row: usize, turn: u16) -> Self {
         Self((turn as u32) << ROW | row as u32)
     }

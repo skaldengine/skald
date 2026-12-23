@@ -61,6 +61,7 @@ impl Rows<'_> {
 #[derive(Default)]
 pub struct Regs(Vec<Lane>);
 impl Regs {
+    #[inline]
     pub fn get(&self, r: Reg) -> &Lane {
         &self.0[r as usize]
     }

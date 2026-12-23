@@ -9,9 +9,11 @@ pub const N: usize = 256;
 #[derive(Clone, Copy, Zeroable, Pod)]
 pub struct Lane(pub [f32; N]);
 impl Lane {
+    #[inline]
     pub fn bits(&self) -> &[u32; N] {
         bytemuck::cast_ref(&self.0)
     }
+    #[inline]
     pub fn bits_mut(&mut self) -> &mut [u32; N] {
         bytemuck::cast_mut(&mut self.0)
     }
