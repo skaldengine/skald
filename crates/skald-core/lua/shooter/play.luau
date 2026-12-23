@@ -5,7 +5,7 @@ local keys = require("skald/shooter/keys")
 local P = {
     view = "first", yaw = 0, pitch = 0, fov = 64, held = false, side = 1,
     -- Verfolgeransicht: Abstand, seitlich, hoch. Und dasselbe beim Zielen
-    far = { 2.7, 0.46, 0.16 }, near = { 1.35, 0.42, 0.06 },
+    far = { 2.7, 0.46, 0.16 }, near = { 1.6, 0.55, 0.12 },
     keys = keys.names,
 }
 local shooter, me
@@ -224,8 +224,8 @@ function P.draw()
     ui:rect(0, 0, cx - r, 1080, black)
     ui:rect(cx + r, 0, cx - r, 1080, black)
     -- Dicker Ring deckt die Ecken ab, ein weicher den Rand
-    ui:ring(cx, 540, r + 190, 380, 1, black)
-    ui:ring(cx, 540, r - 6, 26, 1, { 0, 0, 0, 0.55 * k })
+    ui:ring(cx, 540, r + 380, 382, 1, black)
+    ui:ring(cx, 540, r + 2, 16, 1, { 0, 0, 0, 0.55 * k })
     local ink = { 0.01, 0.01, 0.01, 0.9 * k }
     ui:line(cx - r, 540, cx - 60, 540, 5, ink)
     ui:line(cx + 60, 540, cx + r, 540, 5, ink)

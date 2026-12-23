@@ -10,7 +10,10 @@ local hands = require("pvp/hands")
 local seen, beat, wrong, off = {}, 0, 0, 0
 local function count(k) seen[k] = (seen[k] or 0) + 1 end
 
-on("fire", function(ev) count(if match.now and match.now.me and ev.s == match.now.me.s then "my shots" else "shots") end)
+on("fire", function(ev)
+    local me = match.now and match.now.me
+    count(if me and ev.s == me.s then "my shots" else "shots")
+end)
 on("hurt", function(ev)
     local me = match.now.me
     count(if me and ev.by == me.s then "my hits" else "hits")
