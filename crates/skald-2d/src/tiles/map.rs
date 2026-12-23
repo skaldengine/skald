@@ -56,8 +56,8 @@ pub struct TileMap {
     /// Kantenlänge einer Kachel in Metern
     pub tile: f32,
     pub pos: Vec2,
-    /// Unterste Reihe zuerst
-    cells: Vec<Cell>,
+    /// Unterste Reihe zuerst. Wer die Karte kopiert, teilt sie sich, bis einer etwas ändert
+    cells: Arc<Vec<Cell>>,
     /// Zählt Änderungen
     pub version: u32,
 }
@@ -66,7 +66,8 @@ pub type Spot = (char, Vec2);
 
 impl TileMap {
     pub fn empty(name: &str, set: Arc<TileSet>, w: u32, h: u32, pos: Vec2, tile: f32) -> Self {
-        Self { name: name.into(), set, w, h, tile, pos, cells: vec![Cell::default(); (w * h) as usize], version: 0 }
+        let cells = Arc::new(vec![Cell::default(); (w * h) as usize]);
+        Self { name: name.into(), set, w, h, tile, pos, cells, version: 0 }
     }
     /// Aus Zeilen. `texels`: Punkte je Meter der Szene
     pub fn parse(d: &MapDesc, set: Arc<TileSet>, texels: f32) -> Result<(Self, Vec<Spot>)> {
@@ -95,7 +96,7 @@ impl TileMap {
                     let have: String = m.set.tiles.iter().filter_map(|t| t.key).collect();
                     bail!("row {}: '{c}' is neither a tile of '{}' ({have}) nor listed in things", i + 1, m.set.name)
                 };
-                m.cells[y * w + x] = Cell { tile: t + 1, turn: 0 };
+                Arc::make_mut(&mut m.cells)[y * w + x] = Cell { tile: t + 1, turn: 0 };
             }
         }
         Ok((m, spots))
@@ -111,7 +112,7 @@ impl TileMap {
         if let Some(i) = self.slot(x, y)
             && self.cells[i] != c
         {
-            self.cells[i] = c;
+            Arc::make_mut(&mut self.cells)[i] = c;
             self.version += 1;
         }
     }
@@ -183,9 +184,9 @@ impl TileMap {
             if slope || self.shade(a, b) == Shape::None { Cell::default() } else { self.at(a, b) }
         };
         let rows = (-more..h + more).flat_map(|y| (-more..w + more).map(move |x| (x, y)));
-        let cells = rows.map(|(x, y)| at(x, y)).collect();
+        let cells: Vec<Cell> = rows.map(|(x, y)| at(x, y)).collect();
         let pos = self.pos - Vec2::splat(more as f32 * self.tile);
-        Self { cells, w: (w + more * 2) as u32, h: (h + more * 2) as u32, pos, ..self.clone() }
+        Self { cells: Arc::new(cells), w: (w + more * 2) as u32, h: (h + more * 2) as u32, pos, ..self.clone() }
     }
     /// Kacheln in diesem Ausschnitt: von, bis, ohne das Ende
     pub fn range(&self, min: Vec2, max: Vec2) -> [i32; 4] {

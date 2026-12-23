@@ -3,6 +3,7 @@
 mod bodies;
 mod cam;
 mod chain;
+mod keep;
 mod light;
 mod paint;
 mod shelf;
@@ -15,6 +16,7 @@ mod water;
 
 pub use bodies::{Body2, angle};
 pub use cam::Eye2;
+pub use keep::Kept;
 pub use shelf::{Drawn, Laid, Shelf};
 pub use sprite::Sprite;
 pub use stage::{Placed, Stage};

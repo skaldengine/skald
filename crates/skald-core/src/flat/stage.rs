@@ -22,13 +22,13 @@ pub struct Placed {
     pub order: f32,
     pub tint: [f32; 3],
 }
-/// Alles Feste aus den Karten
-#[derive(Default)]
+/// Alles Feste aus den Karten. Kopien teilen sich, was groß ist
+#[derive(Clone, Default)]
 pub struct Stage {
     pub maps: Vec<Placed>,
     pub solids: Solids,
-    pub edges: Vec<Edge>,
-    pub mass: Vec<Vec2>,
+    pub edges: Arc<Vec<Edge>>,
+    pub mass: Arc<Vec<Vec2>>,
     /// Summe der Stände aller Karten, für die das hier gilt
     built: Option<u32>,
 }
@@ -72,7 +72,7 @@ impl Plane {
         }
         self.stage.built = Some(now);
         self.stage.solids.clear();
-        (self.stage.edges, self.stage.mass) = Default::default();
+        let (mut lines, mut mass) = (vec![], vec![]);
         for i in 0..self.stage.maps.len() {
             if !self.is_ground(self.stage.maps[i].layer) {
                 continue;
@@ -80,9 +80,10 @@ impl Plane {
             let m = &self.stage.maps[i].map;
             let all = solids(m);
             let dark = m.shades(24);
-            (self.stage.edges.extend(edges(&dark)), self.stage.mass.extend(triangles(&dark)));
+            (lines.extend(edges(&dark)), mass.extend(triangles(&dark)));
             all.into_iter().for_each(|s| self.stage.solids.add(s));
         }
+        (self.stage.edges, self.stage.mass) = (Arc::new(lines), Arc::new(mass));
         self.space.set_ground(self.stage.solids.still());
     }
     /// Karten auf der Spielebene, die oberste zuerst

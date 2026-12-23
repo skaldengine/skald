@@ -1,7 +1,7 @@
 //! Bilder zwischen zwei Schritten: Rechnet das Spiel in festen Schritten, zeigt der Bildschirm etwas dazwischen. Vor dem
 //! nächsten Schritt steht alles wieder dort, wo es wirklich ist.
 use super::{Entity, World};
-use glam::{Mat4, Quat, Vec3};
+use glam::{Mat4, Quat, Vec2, Vec3};
 use skald_render::Camera;
 
 /// Weiter bewegt sich in einem Schritt niemand, er ist gesprungen. Meter
@@ -23,6 +23,8 @@ impl Pose {
 pub struct Moment {
     all: Vec<Pose>,
     cam: Camera,
+    /// In 2D: Mitte und Zoom
+    eye: Option<(Vec2, f32)>,
 }
 /// Was gerade zu sehen ist, und wie es wirklich ist
 pub struct Shown {
@@ -30,10 +32,14 @@ pub struct Shown {
     /// Gezeigte Lagen, um zu merken, ob seitdem jemand anders etwas bewegt hat
     seen: Vec<(u32, (Vec3, Quat, Vec3), Mat4)>,
     cam: (Vec3, Vec3),
+    eye: Option<(Vec2, f32)>,
 }
 impl World {
     pub fn moment(&self) -> Moment {
-        Moment { all: self.moving().map(Pose::of).collect(), cam: self.cam }
+        Moment { all: self.moving().map(Pose::of).collect(), cam: self.cam, eye: self.eye2() }
+    }
+    fn eye2(&self) -> Option<(Vec2, f32)> {
+        self.flat.as_ref().map(|p| (p.eye.at, p.eye.zoom))
     }
     /// `k`: 0 = wie bei `from`, 1 = wie jetzt. `last`: das Bild davor
     pub fn glide(&mut self, from: &Moment, k: f32, last: Option<&Shown>) -> Shown {
@@ -65,8 +71,11 @@ impl World {
             let (a, b) = (&from.cam, &mut self.cam);
             (b.pos, b.target) = (a.pos.lerp(b.pos, k), a.target.lerp(b.target, k));
             (b.fov, b.roll) = (a.fov + (b.fov - a.fov) * k, a.roll + (b.roll - a.roll) * k);
+            if let (Some((at, zoom)), Some(p)) = (from.eye, &mut self.flat) {
+                (p.eye.at, p.eye.zoom) = (at.lerp(p.eye.at, k), zoom + (p.eye.zoom - zoom) * k);
+            }
         }
-        Shown { truth, seen, cam: (self.cam.pos, self.cam.target) }
+        Shown { truth, seen, cam: (self.cam.pos, self.cam.target), eye: self.eye2() }
     }
     /// Alles dorthin, wo es wirklich ist
     pub fn settle_glide(&mut self, s: &Shown) {
@@ -83,6 +92,11 @@ impl World {
         }
         if (self.cam.pos, self.cam.target) == s.cam {
             self.cam = s.truth.cam;
+        }
+        if self.eye2() == s.eye
+            && let (Some(p), Some(eye)) = (&mut self.flat, s.truth.eye)
+        {
+            (p.eye.at, p.eye.zoom) = eye;
         }
     }
 }
