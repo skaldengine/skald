@@ -124,13 +124,13 @@ open = 0
 [[sound.portal]]
 name = "window_south"
 pos = [8.5, 1.4, 5.32]
-size = [1.1, 1.1]
+size = [1.6, 1.3]
 open = 0
 loss = [-24, -30, -36]
 [[sound.portal]]
 name = "window_north"
 pos = [8.5, 1.4, 10.68]
-size = [1.1, 1.1]
+size = [1.6, 1.3]
 open = 0
 loss = [-24, -30, -36]
 

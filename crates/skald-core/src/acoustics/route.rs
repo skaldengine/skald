@@ -38,6 +38,7 @@ impl Default for Heard {
         Self { direct: [1.0; 3], around: None, hidden: 0.0 }
     }
 }
+#[derive(Clone, Copy)]
 struct See<'a> {
     w: &'a World,
     h: Option<&'a Height>,
@@ -78,9 +79,11 @@ impl Acoustics {
         r.turn = r.turn.wrapping_add(1);
         let mut rng = Rng(r.turn as u64);
         let mut some = || (rng.f() - 0.5) * size.clamp(0.4, 4.0);
-        let clear = see.free(ear, src) as u8 as f32;
+        // Wer verdeckt war, wird durch eine Ritze nicht plötzlich hell
+        let open = |s: See, to: Vec3| s.free(ear, to) && (r.seen > 0.99 || s.roomy(ear, to));
+        let clear = open(see, src) as u8 as f32;
         let beside = src + Vec3::new(some(), some() * 0.6, some());
-        let edge = See { src: beside, ..see }.free(ear, beside) as u8 as f32;
+        let edge = open(See { src: beside, ..see }, beside) as u8 as f32;
         let now = clear * 0.7 + edge * 0.3;
         // An der Kante wird es nach und nach dumpf, nicht mit einem Schlag
         r.seen = if r.begun { r.seen + (now - r.seen) * 0.22 } else { clear };
