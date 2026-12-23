@@ -1,5 +1,9 @@
 //! Die Tabelle aller Dinge im Bild, wie die Shader sie lesen.
-use super::{decals, figures::Skins};
+use super::{
+    decals,
+    figures::Skins,
+    rays::{Found, Rays},
+};
 use crate::{
     Camera, I_TERRAIN, Instance,
     gpu_types::{InstanceGpu, rows},
@@ -7,9 +11,10 @@ use crate::{
     res::{Clear, GpuMesh, Resources},
     view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_UNSEEN},
 };
+use bytemuck::Zeroable;
 use glam::Vec3;
 use skald_gpu::Cmd;
-use skald_work::gather;
+use skald_work::each_with;
 use std::{collections::HashMap, sync::Arc};
 
 /// So viele Einträge schreibt ein Kern am Stück
@@ -21,16 +26,28 @@ pub struct Scene<'a> {
     pub table: &'a [InstanceGpu],
 }
 
-/// `land`: Aussehen der Landschaft auf der Karte, 0 = keine. `own`: Werte für Shader des Spiels
+/// Was ein Bild dem nächsten an Speicher überlässt. Der Inhalt gilt nur in dem Bild, das ihn schrieb: Ein paar MB jedes
+/// Mal neu anzufordern, kostet mehr Seitenfehler, als das Füllen dauert
+#[derive(Default)]
+pub(crate) struct Lists {
+    /// Erst eine Zeile je Ding, dahinter weitere für die Strahlen
+    pub table: Vec<InstanceGpu>,
+    pub rays: Rays,
+    /// Je Stück der Tabelle, was ein Kern darin für die Strahlen fand
+    pub found: Vec<Found>,
+}
+
+/// Die Zeilen aller Dinge nach `into`. `land`: Aussehen der Landschaft auf der Karte, 0 = keine. `own`: Werte für Shader
+/// des Spiels
 pub fn table(
+    into: &mut Vec<InstanceGpu>,
     cmd: &Cmd,
     res: &Resources,
     c: &Camera,
     things: &[Instance],
     skins: &Skins,
-    land: u64,
-    own: &Rows,
-) -> Vec<InstanceGpu> {
+    (land, own): (u64, &Rows),
+) {
     let (meshes, skinned) = (&res.meshes, &res.skinned);
     let mut paints = Paints { meshes, known: HashMap::new() };
     let mut stickers = HashMap::new();
@@ -85,7 +102,9 @@ pub fn table(
             }),
         }
     };
-    gather(things.len(), GRAIN, |r, out| out.extend(things[r].iter().map(entry)))
+    // Was noch darin steht, wird gleich überschrieben
+    into.resize(things.len(), InstanceGpu::zeroed());
+    each_with(into, GRAIN, |k, row| *row = entry(&things[k]));
 }
 
 fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {

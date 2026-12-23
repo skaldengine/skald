@@ -55,7 +55,7 @@ pub(crate) use effects::Effects;
 pub use eye::Last;
 pub use fit::Wish;
 pub use indirect::RoomGpu;
-pub(crate) use instances::see;
+pub(crate) use instances::{Lists, see};
 pub(crate) use levels::{Levels, Turn};
 pub use passes::Passes;
 pub(crate) use rays::{Found, Look, One, Rays, See, mark};
@@ -140,16 +140,18 @@ impl Renderer {
         let rich = self.res.is_rich(things, v);
         let grids = self.passes.compute.plan(&self.gpu, v)?;
         let own = self.own.build(&self.res, v, things, &grids, self.n);
-        let mut inst = {
+        let mut lists = std::mem::take(&mut self.lists);
+        {
             part!("rows");
             let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
-            instances::table(cmd, &self.res, &v.cam, things, &skins, land, &own)
-        };
-        let mut rays = {
+            instances::table(&mut lists.table, cmd, &self.res, &v.cam, things, &skins, (land, &own));
+        }
+        {
             part!("rays");
-            rays::things(&mut self.res, &eye, things, &skins, &mut inst, now)
-        };
-        self.passes.bend.choose(&self.gpu, &self.res, &eye, &mut rays, now)?;
+            rays::things(&mut self.res, &eye, things, &skins, &mut lists, now);
+        }
+        let (inst, rays) = (&lists.table, &mut lists.rays);
+        self.passes.bend.choose(&self.gpu, &self.res, &eye, rays, now)?;
         {
             part!("copies");
             self.fields.near.refresh(&mut self.res, v, now, !self.live);
@@ -159,10 +161,10 @@ impl Renderer {
             part!("fields");
             let fields = self.fields.list(cmd, &self.res, v)?;
             if fields.at == 0 {
-                (fields, cmd.data(&inst), [inst.len() as u32, 0])
+                (fields, cmd.data(inst), [inst.len() as u32, 0])
             } else {
                 self.passes.geometry.sieve.allow_fields(&self.gpu)?;
-                let (table, rows) = self.fields.lay(&self.gpu, cmd, &inst, &mut rays, self.stats.copies, now)?;
+                let (table, rows) = self.fields.lay(&self.gpu, cmd, inst, rays, self.stats.copies, now)?;
                 (fields, table, rows)
             }
         };
@@ -180,7 +182,7 @@ impl Renderer {
         let mut data = self.data(cmd, v, &eye, table, reset);
         let seen = match rays.clear.is_empty() {
             true => Default::default(),
-            false => glass::scan(&self.res, things, &inst, &skins, &eye, &self.fields.near.balls),
+            false => glass::scan(&self.res, things, inst, &skins, &eye, &self.fields.near.balls),
         };
         let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT & 31 != 0);
         let sticky = stuck && self.res.own.stickers() && self.res.sticky(v, things);
@@ -216,14 +218,14 @@ impl Renderer {
         let mut world = |cmd: &mut Cmd| {
             cmd.scope("world (rt)", |cmd| {
                 p.bend.record(cmd, &x, now);
-                p.world.record(cmd, &self.res, &skins, &rays, self.n);
+                p.world.record(cmd, &self.res, &skins, rays, self.n);
             });
         };
         // Was über und unter den Dingen liegt, messen Strahlen: Will der Boden das wissen, kommt die Welt zuerst
         let roofs = p.weather.needs_roof(v, things);
         let first = roofs || v.env.contact.is_some();
         if first {
-            let scene = Scene { things, table: &inst };
+            let scene = Scene { things, table: inst };
             world(cmd);
             if roofs {
                 p.weather.shelter(cmd, &x, &self.res, &scene);
@@ -288,6 +290,7 @@ impl Renderer {
         })?;
         #[cfg(feature = "editor")]
         p.editor.record(cmd, &x, things, p.geometry.visible(), eye.vp_clean, self.n);
+        self.lists = lists;
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
         Ok(())
     }
