@@ -20,13 +20,14 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 
 The player chooses a [quality](settings.md#quality), and the first start chooses it for them. Build and measure at `high`, which is what the dev mode shows, then look at `low` once: `skald settings graphics.preset low`.
 
-Seven more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
+Eight more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
 
 | Key | Default | |
 |---|---|---|
 | `quality.scale` | 0.67 | Internal resolution, 0.33 to 1. Setting it turns the automatic resolution off. |
 | `quality.gi` | true | Indirect light |
 | `quality.cache` | false | Indirect light is remembered in the world, see [Architecture](architecture.md#remembered-light). Off: every ray estimates it. New and not yet measured, therefore off |
+| `quality.crowd` | false | People and swarms of a [simulation](simulation.md#looks) beyond about 116 m become one field: the processor touches them once per step of the simulation, the card moves them in between. New and not yet measured, therefore off |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.sharpen` | 0.55 | |
 | `quality.reference` | false | Average the light of all frames since the camera stopped instead of denoising it, see [Lights](lights.md#cost) |

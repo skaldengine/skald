@@ -17,7 +17,7 @@ mod view;
 mod water;
 mod wide;
 
-pub use fields::{BLOCK as FIELD_BLOCK, Field, Looks, Seed};
+pub use fields::{BLOCK as FIELD_BLOCK, Crowd, Field, Gait, Looks, MOST_WALKERS, Seed, Walker};
 pub use frame::{Counts, Libraries, Method, RoomGpu, SNAP};
 pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};

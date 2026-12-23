@@ -2,6 +2,7 @@
 //! `skald-sim`, das von Bildern und Skripten nichts weiß.
 mod bridge;
 mod colors;
+mod crowd;
 mod draw;
 mod find;
 mod keep;
@@ -44,6 +45,8 @@ pub struct Living {
     /// Haus, das man gerade setzen will: Art, Ort, Drehung, passt es?
     pub ghost: Option<Ghost>,
     turn: smoke::Turn,
+    /// Wer als Menge gezeichnet wird
+    far: crowd::Far,
     /// Zeit, die das letzte Bild brauchte, in Schritten der Simulation
     pub moved: f32,
 }
@@ -144,6 +147,7 @@ impl Living {
             marked: vec![],
             ghost: None,
             turn: Default::default(),
+            far: Default::default(),
             moved: 0.0,
         };
         l.bridges.fit(&l.sim, w);
@@ -188,6 +192,7 @@ impl World {
         }
         l.recolor(self.time);
         l.smoke(self);
+        l.part_crowd(self);
         for e in l.sim.events.drain(..).collect::<Vec<_>>() {
             self.events.push(Event::Sim {
                 kind: l.sim.stage.tables[e.table].name.clone(),
