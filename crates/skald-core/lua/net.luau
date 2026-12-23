@@ -45,7 +45,10 @@ function net.on(name, f)
     end
 end
 
-function net.move(f) walk = f end
+function net.move(f)
+    walk = f
+    raw:moves(f ~= nil)
+end
 function net.send(name, ...) raw:send(name, ...) end
 function net.send_to(p, name, ...) raw:send_to(p, name, ...) end
 function net.send_near(pos, metres, name, ...) raw:send_near(pos, metres, name, ...) end

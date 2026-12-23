@@ -1,6 +1,10 @@
 //! Was ein Mitspieler vom Regal weiß und was er als Nächstes bekommt. Knapp ist der Platz im Paket, deshalb sammelt
 //! jedes Ding, das etwas Neues hat, Dringlichkeit, bis es an der Reihe ist.
-use super::{Birth, Shelf, Thing};
+mod look;
+
+pub use look::Eye;
+
+use super::{Birth, Shelf};
 use crate::{bits::Writer, conn::ROOM};
 use glam::Vec3;
 use std::collections::HashMap;
@@ -40,8 +44,15 @@ pub struct View {
     /// Er erfährt auch, was weit weg ist: Er soll das Spiel weiterführen können
     pub whole: bool,
     seen: Vec<Seen>,
-    /// Alle, von denen der andere etwas hat oder bekommen soll
+    /// Woran noch etwas fehlt oder wovon nicht sicher ist, ob es ankam
     active: Vec<u16>,
+    /// Alles andere, was er hat. Das meiste in einer Welt steht still und wird nur ab und zu angesehen
+    calm: Vec<u16>,
+    /// Bis hierher sind die Neuigkeiten des Regals gelesen
+    read: u64,
+    /// So oft noch genügen die Neuigkeiten, und wo er beim letzten ganzen Durchgang stand
+    rest: u32,
+    from: Vec3,
     round: u32,
     parcels: HashMap<u32, Parcel>,
     next: u32,
@@ -67,6 +78,10 @@ impl View {
             whole: false,
             seen: vec![],
             active: vec![],
+            calm: vec![],
+            read: 0,
+            rest: 0,
+            from: Vec3::ZERO,
             round: 0,
             parcels: HashMap::new(),
             next: 0,
@@ -80,6 +95,8 @@ impl View {
     pub fn reset(&mut self) {
         self.seen.clear();
         self.active.clear();
+        self.calm.clear();
+        self.rest = 0;
         self.parcels.clear();
     }
     /// Ein Paket kam an oder ging verloren
@@ -96,10 +113,10 @@ impl View {
         }
     }
     /// Pakete für diesen Augenblick, zusammen höchstens `budget` Bytes. `mine` steht im ersten.
-    /// `eye`: Von hier aus zählt die Entfernung
-    pub fn pack(&mut self, shelf: &Shelf, eye: Vec3, mine: &[u8], budget: usize) -> Vec<(u32, Vec<u8>)> {
+    /// `eye`: Von hier aus zählt die Entfernung, und was vor ihm liegt, kommt öfter
+    pub fn pack(&mut self, shelf: &Shelf, eye: impl Into<Eye>, mine: &[u8], budget: usize) -> Vec<(u32, Vec<u8>)> {
         self.tally.resize(shelf.plans.len() + 1, Tally::default());
-        self.choose(shelf, eye);
+        self.choose(shelf, &eye.into());
         self.want.sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         let (mut out, mut used, mut k) = (vec![], 0, 0);
         // Das Dringendste geht immer hinaus, notfalls in Teilen. Sonst hielte es für immer alles andere auf
@@ -160,65 +177,6 @@ impl View {
         }
         out
     }
-    /// Alles, was etwas Neues hat. Angesehen wird nur, was der andere kennt oder was in seiner Nähe ist
-    fn choose(&mut self, shelf: &Shelf, eye: Vec3) {
-        self.want.clear();
-        self.seen.resize(shelf.things.len().max(self.seen.len()), Seen::default());
-        self.round = self.round.wrapping_add(1).max(1);
-        for id in std::mem::take(&mut self.active) {
-            self.look(shelf, eye, id);
-        }
-        if self.whole {
-            (0..shelf.things.len()).for_each(|id| self.look(shelf, eye, id as u16));
-        } else {
-            shelf.near(eye, &mut |id| self.look(shelf, eye, id));
-        }
-    }
-    fn look(&mut self, shelf: &Shelf, eye: Vec3, id: u16) {
-        let Some(s) = self.seen.get_mut(id as usize).filter(|s| s.round != self.round) else { return };
-        s.round = self.round;
-        let t = shelf.things.get(id as usize).and_then(Option::as_ref);
-        // Dieselbe Nummer, aber ein anderes Ding: Das alte muss erst weg
-        let same = t.filter(|t| s.born == 0 || s.born == t.born);
-        let away = same.map_or(f32::MAX, |t| t.pos.distance(eye));
-        let here = same.is_some_and(|t| {
-            let range = shelf.plans[t.plan].range * if s.known { 1.15 } else { 1.0 };
-            t.who >> self.seat & 1 == 1 && (self.whole || range <= 0.0 || away < range || t.owner == Some(self.seat))
-        });
-        let (op, weight) = match same.filter(|_| here) {
-            None if !s.known => {
-                *s = Seen { round: s.round, ..Default::default() };
-                return;
-            }
-            None if s.leaving && !s.lost => {
-                self.active.push(id);
-                return;
-            }
-            None => (Op::Gone, 2.0),
-            Some(t) => {
-                if s.leaving {
-                    // Kommt zurück, bevor sein Gehen bestätigt ist: ganz neu
-                    (s.base, s.sent, s.leaving) = (0, 0, false);
-                }
-                s.born = t.born;
-                if s.sent == 0 {
-                    s.since = shelf.now;
-                }
-                let news = t.changed() > s.sent || s.lost || s.sent == 0;
-                if !news || (s.base > 0 && t.changed() <= s.base) {
-                    self.active.push(id);
-                    return;
-                }
-                (
-                    if s.base > 0 && t.at(s.base).is_some() { Op::Update } else { Op::Full },
-                    weight(shelf, t, away, self.seat),
-                )
-            }
-        };
-        s.urge += weight;
-        self.active.push(id);
-        self.want.push((s.urge, id, op));
-    }
     fn write(&self, w: &mut Writer, shelf: &Shelf, id: u16, op: Op) {
         w.put(id as u32, 16);
         w.put(op as u32, 2);
@@ -259,12 +217,6 @@ impl View {
             f.kind.write(w, &old[f.span()], &new[f.span()], &shelf.texts);
         }
     }
-}
-/// Nahes und Eigenes zuerst
-fn weight(shelf: &Shelf, t: &Thing, away: f32, seat: usize) -> f32 {
-    let near = if t.birth == Birth::State { 8.0 } else { (60.0 / (away + 4.0)).clamp(0.2, 8.0) };
-    let own = if t.owner == Some(seat) { 10.0 } else { 1.0 };
-    shelf.plans[t.plan].priority * near * own
 }
 #[cfg(test)]
 mod tests {

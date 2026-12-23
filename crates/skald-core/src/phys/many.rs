@@ -29,6 +29,10 @@ fn pools() -> &'static [Pool; 2] {
     })
 }
 
+/// Für eine Welt mit einem einzigen Körper
+pub(super) fn alone() -> Pool {
+    pools()[0].clone()
+}
 /// Merkt, wenn sich die Kerne gegenseitig aufhalten, weil der Rechner anderes zu tun hat: Dann ist einer allein bis zu
 /// hundertmal schneller. Das hängt von der Uhr ab, das Ergebnis der Rechnung aber nicht von der Zahl der Kerne
 #[derive(Default)]

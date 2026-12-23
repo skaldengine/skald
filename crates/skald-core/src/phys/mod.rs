@@ -46,7 +46,7 @@ mod wing;
 
 pub use bundle::Beam;
 pub use capsule::Build;
-pub use car::{Crash, spin_between};
+pub use car::{Crash, Trip, spin_between};
 pub use cart::Pedals;
 pub use cast::Hit;
 pub use chips::{Clump, NewClump, RUB, Shells};
