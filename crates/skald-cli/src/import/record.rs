@@ -89,6 +89,7 @@ impl Opts {
             ("up", self.up.clone()),
             ("turn", self.turn.map(|t| t.to_string())),
             ("scene", self.scene.clone()),
+            ("file-scene", self.file_scene.clone()),
             ("library", self.library.clone()),
             ("bones", self.bones.as_ref().map(|b| way(dir, b))),
             ("range", self.range.map(|[a, b]| format!("{a},{b}"))),
@@ -125,6 +126,7 @@ mod tests {
         let o = Opts {
             scale: Some(0.01),
             up: Some("z".into()),
+            file_scene: Some("roof".into()),
             turn: Some(-90.0),
             calm: true,
             credit: Some("me, CC0".into()),
@@ -136,7 +138,7 @@ mod tests {
         let back = of("chair").unwrap().unwrap();
         assert_eq!((back.scale, back.turn, back.calm, back.split), (Some(0.01), Some(-90.0), true, false));
         assert_eq!((back.name.as_deref(), back.credit.as_deref()), (Some("chair"), Some("me, CC0")));
-        assert_eq!(back.up.as_deref(), Some("z"));
+        assert_eq!((back.up.as_deref(), back.file_scene.as_deref()), (Some("z"), Some("roof")));
         assert!(back.file.ends_with("a.fbx") && of("chair.glb").unwrap().is_none());
         assert!(of("table").map(|_| ()).unwrap_err().to_string().contains("Known: chair"));
         std::fs::remove_dir_all(at).unwrap();

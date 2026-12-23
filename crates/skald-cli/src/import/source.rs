@@ -41,7 +41,8 @@ impl<'a> Source<'a> {
             size::upright(&mut nodes, 1.0);
         }
         let skins = Skins::read(doc, &nodes)?;
-        let rig = if o.rigid {
+        // In einer Szene steht alles still, auch eine Figur
+        let rig = if o.rigid || o.scene.is_some() {
             Skeleton::default()
         } else {
             let own = known(doc, &nodes, &skins.used, &o.own_bones()?)?;
@@ -87,6 +88,6 @@ fn note_scenes(doc: &Doc, notes: &mut BTreeSet<String>) {
     if all.len() > 1 {
         let rest: Vec<&str> = all.iter().enumerate().filter(|s| s.0 != own).map(|s| s.1.as_str()).collect();
         let own = all.get(own).map_or("none", String::as_str);
-        notes.insert(format!("Scene '{own}' was taken. Choose another one with --scene: {}", rest.join(", ")));
+        notes.insert(format!("Scene '{own}' was taken. Choose another one with --file-scene: {}", rest.join(", ")));
     }
 }

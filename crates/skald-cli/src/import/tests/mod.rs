@@ -11,6 +11,7 @@ mod morphs;
 mod other;
 mod ready;
 mod scene;
+mod whole;
 
 use super::{
     Opts,
@@ -32,6 +33,7 @@ pub fn opts() -> Opts {
         up: None,
         turn: None,
         scene: None,
+        file_scene: None,
         rigid: false,
         masks: false,
         split: false,

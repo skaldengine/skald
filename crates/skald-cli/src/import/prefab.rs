@@ -21,8 +21,11 @@ fn cut(text: &str) -> bool {
 }
 /// Ein Ding und der Körper dazu
 pub fn text(name: &str, i: &Import, body: &Solid) -> String {
-    let glow = if i.glows { "glow = 1\n" } else { "" };
-    format!("[[entity]]\nname = \"{name}\"\nmodel = \"{name}\"\n{glow}{}", body.line())
+    format!("[[entity]]\nname = \"{name}\"\nmodel = \"{name}\"\n{}{}", keys(i), body.line())
+}
+/// Was das Ding braucht, damit sein Modell aussieht wie gedacht
+pub fn keys(i: &Import) -> String {
+    [("glow = 1\n", i.glows), ("wind = true\n", i.sways)].into_iter().filter(|k| k.1).map(|k| k.0).collect()
 }
 /// Für das ganze Modell. Rückgabe: so hoch muss es stehen, damit es den Boden berührt
 pub fn write(j: &Job, file: &mut Source, i: &mut Import) -> Result<f32> {
@@ -44,7 +47,11 @@ pub fn write(j: &Job, file: &mut Source, i: &mut Import) -> Result<f32> {
         all += &text(name, i, &b);
         file.done.push(format!("has {}", b.says()));
     }
-    all += &lamps::text(file, i)?;
+    if lamps::sun(file).is_some() {
+        i.notes
+            .insert("The sun of the file is left out. The scene has its own: sun_angle and sun_height in [env]".into());
+    }
+    all += &lamps::text(file, &mut i.notes)?;
     let head = format!("# {name}, ready to be placed. Yours to change: an import does not touch it again\n");
     j.keep("Prefab    ", "prefabs", name, &(head + &all))?;
     Ok(if lo.y < -0.02 { -lo.y } else { 0.0 })

@@ -5,7 +5,7 @@
 ```sh
 skald import chair.glb
 skald import hero.fbx --name knight
-skald import village.glb --scene winter
+skald import village.glb --scene winter     # all of it as a scene
 skald import downloads/furniture
 skald import chair
 ```
@@ -44,7 +44,7 @@ pos = [2, 0, 1]
 | Collider | Skald looks at the model from six sides. If it is close to a box, a sphere or an upright cylinder, it gets that. Everything else collides with its own triangles, and so does every house, which has to stay hollow. Of a tree only the trunk is hard, grass and bushes are not. For something that is thrown around, change `shape` to `"hull"` and add `mass`, see [colliders](scene-format.md#entity-a-thing) |
 | Bodies in the file | Objects named `UCX_…`, `UBX_…`, `USP_…`, `UCP_…`, `…_collision`, `…_collider` or `…-colonly` are not drawn. They become `models/<name>_solid.skraw`, and the prefab collides with that. `…-col` is drawn and collides |
 | Levels of detail | Skald makes them itself for every model. Objects named `…_LOD1` and further are left out if the file has a finer one, so are those of `MSFT_lod` |
-| Emission | The prefab has `glow = 1` |
+| Emission, leaves | The prefab has `glow = 1` and `wind = true` |
 | Lamps | They stand in the prefab, each as a `[[light]]` |
 | Size | A human who would be 180 m tall was made in centimetres, one of 70 m in inches, and is scaled. An OBJ file knows no unit: what would be larger than 50 m counts as centimetres. `--scale 1` keeps the size of the file |
 | Orientation | A human who lies along z is stood up. For other things say `--up z` if they arrive on their side |
@@ -52,22 +52,48 @@ pos = [2, 0, 1]
 
 The line *Prepared* says what was done. The prefab is yours: another import does not touch it, so delete it if you want a new one.
 
+## A whole scene
+
+A level built in Blender, Maya or 3ds Max arrives as it stands there:
+
+```sh
+skald import village.glb --scene winter
+skald play --scene winter
+```
+
+| In the file | In the game |
+|---|---|
+| Things | A model for each different one, placed where it stands. What is there more than once shares one model and stands in the rows of a [`[[place]]`](scene-format.md#place-many-things-one-line-each), whether the program wrote copies, instances or the same mesh several times. Single things are an `[[entity]]` with the name of the file in front: `village_well` |
+| Size and orientation | A model has the size of the first thing that uses it and stands upright, even if its mesh lies on its side in the file |
+| Mirrored and sheared things | Models of their own, because a scene can turn and stretch things but not mirror them |
+| Colliders | As for [single models](#ready-to-be-placed). A thing with a body in the file, `UCX_Well_01` for `Well`, collides with that one |
+| Lamps | `[[light]]`, each at its place |
+| Sun | `sun_angle`, `sun_height` and `sun_color` in `[env]`. Its strength is that of a clear day, since programs disagree about the unit |
+| Cameras | The first is the `[camera]` of the scene. Each of them also marks a place, an entity with the tag `camera` and its field of view in a comment, for [cutscenes](cutscenes.md) and scripts. Cameras without perspective are left out |
+| Figures with a skeleton | Stand still in their pose. Import the file once more without `--scene` for one that moves |
+| Animations | Left out |
+
+Two files come out of it. `scenes/winter.toml` has the light and the view and is yours from the start. If the scene exists already, it stays as it is, so several files can be brought into one scene. `scenes/winter/village.toml` has the things. Every import writes it again, until you or the editor change something in it. From then on it is left alone, and only the models follow the file. To build on it without losing that, put your own things into another file of the [same folder](scene-format.md#a-scene-in-several-files).
+
+The ground is one of the things (`height = "none"`), and only what has a collider carries. At most 200 000 things and 5000 different models fit into one import.
+
 ## What becomes of it
 
 | In the file | In the game |
 |---|---|
 | Meshes | One model, `models/<name>.skraw`, or one per object with `--split` |
-| Copies of an object (`EXT_mesh_gpu_instancing`) | Part of the model. With `--split` the object comes once, place it with [`[[place]]`](scene-format.md#place-many-things-one-line-each) |
-| Several scenes | One of them: the one the file opens with, or `--scene NAME`. The others are listed |
+| Copies of an object (`EXT_mesh_gpu_instancing`) | Part of the model. With `--split` the object comes once, place it with [`[[place]]`](scene-format.md#place-many-things-one-line-each). With `--scene` that is done already |
+| Several scenes | One of them: the one the file opens with, or `--file-scene NAME`. The others are listed |
 | Human skeleton | A [character](own-characters.md) that walks at once. Bones for hair, ribbons and pouches [swing](own-characters.md#hair-pouches-and-tails) |
 | Four or more feet, or two and a tail | An [animal](beasts.md) |
 | Any other skeleton | A [bone chain](scene-format.md#free-body-creatures) |
 | Morph targets | Shapes of a [face](faces.md#the-model), with their names. A thing without a skeleton gets a character file too, and `e:face{ name = 0.5 }` moves its shapes |
 | Animations of a figure | One motion each in [`motions/<name>.skmo`](motion.md), and with a walk or a run [a graph](motion.md#what-it-sets-up) that uses them. Names such as `mixamo.com` or `Take 001` say nothing, the file name takes their place |
 | Animations of objects without a skeleton | Left out. A script moves things |
-| Lamps | [Lamps](lights.md) in `prefabs/<name>.toml`, next to the model. A sun is left out, the scene has its own |
+| Lamps | [Lamps](lights.md) in `prefabs/<name>.toml`, next to the model. A sun is left out, the scene has its own, unless you import the [whole scene](#a-whole-scene) |
 | Vertex colours | Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each. With `--masks` they count as [Skald masks](architecture.md#skraw-source-mesh) |
-| Cameras, points and lines | Left out |
+| Cameras | Left out, except with [`--scene`](#a-whole-scene) |
+| Points and lines | Left out |
 
 The import names everything it leaves out.
 
@@ -134,7 +160,7 @@ A file from the internet cannot be trusted, so every length, number and referenc
 | A file, or all data of a model unpacked | 4 GB |
 | Objects in a file, below each other | 200 000, 1000 |
 | Triangles of one model | 20 million |
-| Objects with `--split` | 5000 |
+| Objects with `--split`, different ones with `--scene` | 5000 |
 | Bones, shapes of a mesh | 256, 1024 |
 | Edge of a picture | 16384 pixels, stored with 4096 |
 | Distance from the origin | 1000 km. Beyond it the unit is wrong, use `--scale` |
@@ -165,6 +191,6 @@ The names are those of glTF. Values from FBX and OBJ files take the same way.
 | Any other picture on other UVs than the colour | Left out |
 | Iridescence, anisotropy and other extensions | Ignored |
 
-Cut-out parts that are not metal count as leaves: light shines through them, and a model without a skeleton sways in the wind. For a paper sign or a lace curtain turn that off with `--calm`.
+Cut-out parts that are not metal count as leaves: light shines through them, and a model without a skeleton sways in the wind if its entity has `wind = true`, as the prefab has. For a paper sign or a lace curtain turn that off with `--calm`.
 
 A `glass` body needs a closed mesh. If a bottle looks wrong, see [Which kind for what](transparency.md#which-kind-for-what).

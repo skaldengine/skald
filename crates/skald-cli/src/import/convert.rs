@@ -11,7 +11,7 @@ use super::{
 use anyhow::{Context, Result, bail, ensure};
 use glam::{Mat4, Vec3};
 use skald_asset::RawMesh;
-use skald_read::gltf::{Doc, Node};
+use skald_read::gltf::{Doc, Node, index};
 use std::collections::BTreeSet;
 
 pub struct Import {
@@ -25,6 +25,8 @@ pub struct Import {
     pub puppet: bool,
     /// Hat ausgeschnittene Blätter
     pub plants: bool,
+    /// Seine Blätter wiegen sich, wenn sein Ding `wind = true` hat
+    pub sways: bool,
     /// Leuchtet, wenn sein Ding `glow = 1` hat
     pub glows: bool,
     /// Von den Längen der Datei zu Metern
@@ -45,6 +47,8 @@ pub enum Cut {
     Solid,
     /// Dieser Knoten, an seinem Platz
     One(usize),
+    /// Das Netz dieses Knotens, hierhin statt an seinen Platz
+    At(usize, Mat4),
 }
 
 impl Source<'_> {
@@ -74,6 +78,7 @@ impl Source<'_> {
             beast: rig.beast,
             puppet,
             plants: false,
+            sways: false,
             glows: false,
             scale: self.scale,
             base: self.base,
@@ -83,6 +88,7 @@ impl Source<'_> {
         self.looks.apply(doc, &tint, &mut i)?;
         if i.mesh.bones.is_empty() && i.plants && !o.calm && !o.masks {
             sway(&mut i.mesh);
+            i.sways = true;
             i.notes.insert("The leaves sway in the wind. If these are none, import again with --calm".into());
         }
         Ok(i)
@@ -92,10 +98,14 @@ impl Source<'_> {
         if !self.nodes.iter().zip(&self.roles).any(|(n, r)| n.mesh.is_some() && r.solid()) {
             return Ok(None);
         }
-        let mut m = self.gather(Cut::Solid, &Skeleton::default())?.mesh;
+        self.bare(Cut::Solid, look).map(Some)
+    }
+    /// Nur die Form, mit einem einzigen Material
+    pub fn bare(&mut self, cut: Cut, look: &str) -> Result<RawMesh> {
+        let mut m = self.gather(cut, &Skeleton::default())?.mesh;
         m.materials = vec![look.into()];
         m.tri_material = vec![0; m.indices.len() / 3];
-        Ok(Some(m))
+        Ok(m)
     }
     /// Alle Netzteile, die dazugehören, in Skald-Lage
     fn gather(&mut self, cut: Cut, rig: &Skeleton) -> Result<Shape> {
@@ -106,13 +116,14 @@ impl Source<'_> {
             bone: &rig.bone,
             rigged: !rig.joints.is_empty(),
             base: self.base,
+            fixed: if let Cut::At(_, m) = cut { Some(m) } else { None },
             masks: self.o.masks,
         };
         let mesh = RawMesh { tangents: true, ..Default::default() };
         let mut shape = Shape { mesh, tint: vec![], notes: BTreeSet::new() };
         let (range, alone) = match cut {
             Cut::All | Cut::Solid => (0..self.nodes.len(), false),
-            Cut::One(k) => (k..k + 1, true),
+            Cut::One(k) | Cut::At(k, _) => (k..k + 1, true),
         };
         for at in range {
             let role = self.roles[at];
@@ -122,7 +133,11 @@ impl Source<'_> {
             let n = &self.nodes[at];
             let Some(mesh) = n.mesh else { continue };
             let mesh = self.doc.list("meshes").get(mesh).context("a mesh is missing in the file")?;
-            for by in copies(self.doc, n, alone, &mut shape.notes)? {
+            let all = match scene.fixed {
+                Some(_) => vec![Mat4::IDENTITY],
+                None => copies(self.doc, n, alone, &mut shape.notes)?,
+            };
+            for by in all {
                 for p in mesh["primitives"].as_array().map_or(&[][..], |a| a) {
                     scene.add((at, &by), mesh, p, &mut self.looks.shade, &mut shape)?;
                     ensure!(
@@ -157,6 +172,12 @@ fn copies(doc: &Doc, n: &Node, alone: bool, notes: &mut BTreeSet<String>) -> Res
     }
     notes.insert(format!("{} copies of '{}' became part of the model", all.len(), n.name));
     Ok(all)
+}
+/// Hat ein Knoten Dreiecke? Punkte und Linien kommen nicht mit
+pub fn has_faces(doc: &Doc, n: &Node) -> bool {
+    let mesh = n.mesh.and_then(|m| doc.list("meshes").get(m));
+    let parts = mesh.and_then(|m| m["primitives"].as_array());
+    parts.is_some_and(|p| p.iter().any(|p| index(&p["mode"]).is_none_or(|m| m > 3)))
 }
 fn has_morphs(doc: &Doc, nodes: &[Node]) -> bool {
     let parts = nodes.iter().filter_map(|n| doc.list("meshes").get(n.mesh?)).filter_map(|m| m["primitives"].as_array());

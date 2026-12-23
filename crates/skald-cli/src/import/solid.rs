@@ -19,7 +19,7 @@ pub struct Solid {
 impl Solid {
     pub const NONE: Self = Self::plain("none");
     pub const MESH: Self = Self::plain("mesh");
-    const fn plain(shape: &'static str) -> Self {
+    pub const fn plain(shape: &'static str) -> Self {
         Self { shape, size: vec![], offset: Vec3::ZERO }
     }
     /// Zeile für ein Ding. Leer, wenn man hindurchgeht

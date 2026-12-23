@@ -27,6 +27,8 @@ pub struct Scene<'a> {
     pub rigged: bool,
     /// Von der Datei zu Skald: Größe und Drehung
     pub base: Mat4,
+    /// Lage aller Netze, statt der ihrer Knoten
+    pub fixed: Option<Mat4>,
     /// Eckenfarben sind schon Skald-Masken
     pub masks: bool,
 }

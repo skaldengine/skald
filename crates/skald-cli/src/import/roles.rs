@@ -25,7 +25,7 @@ impl Role {
 
 /// Eine Rolle je Knoten. Kinder grober und unsichtbarer Knoten sind es auch
 pub fn roles(doc: &Doc, nodes: &[Node]) -> Vec<Role> {
-    let names: Vec<String> = nodes.iter().map(|n| plain(&own_name(doc, n))).collect();
+    let names: Vec<String> = nodes.iter().map(|n| label(doc, n)).collect();
     let steps: Vec<Option<(Family, u32)>> = names.iter().zip(nodes).map(|(s, n)| step(s, n.parent)).collect();
     let mut finest: HashMap<&Family, u32> = HashMap::new();
     for (f, k) in steps.iter().flatten() {
@@ -49,9 +49,24 @@ pub fn roles(doc: &Doc, nodes: &[Node]) -> Vec<Role> {
     }
     out
 }
-fn own_name(doc: &Doc, n: &Node) -> String {
+/// Gegenstände, für die die Datei einen eigenen Körper hat: `UCX_Rock_01` gehört zu `Rock`, sonst zum Elternknoten
+pub fn covered(doc: &Doc, nodes: &[Node], roles: &[Role]) -> HashSet<usize> {
+    let (mut names, mut above) = (HashSet::new(), HashSet::new());
+    for (n, _) in nodes.iter().zip(roles).filter(|(n, r)| n.mesh.is_some() && **r == Role::Solid) {
+        let name = label(doc, n);
+        let stem = BEGINS.iter().find_map(|s| name.strip_prefix(s)).unwrap_or(&name);
+        let stem = ENDS.iter().find_map(|s| stem.strip_suffix(s)).unwrap_or(stem);
+        let short = stem.rsplit_once('_').filter(|(_, k)| k.chars().all(|c| c.is_ascii_digit())).map(|s| s.0);
+        names.extend([Some(stem), short].into_iter().flatten().map(String::from));
+        above.extend(n.parent);
+    }
+    let own = |k: &usize| above.contains(k) || names.contains(label(doc, &nodes[*k]).trim_end_matches("_lod0"));
+    (0..nodes.len()).filter(own).collect()
+}
+/// Wie ein Knoten heißt, ohne angehängte Nummer. Namenlose heißen wie ihr Netz
+pub fn label(doc: &Doc, n: &Node) -> String {
     let mesh = || n.mesh.and_then(|m| doc.list("meshes").get(m)).unwrap_or(&Value::Null)["name"].as_str();
-    if n.name.is_empty() { mesh().unwrap_or_default().into() } else { n.name.clone() }
+    plain(if n.name.is_empty() { mesh().unwrap_or_default() } else { &n.name })
 }
 /// Kleingeschrieben und ohne die Nummer, die Blender anhängt: `Tree_LOD1.002`
 fn plain(name: &str) -> String {
@@ -73,10 +88,13 @@ fn step(name: &str, parent: Option<usize>) -> Option<(Family, u32)> {
         _ => None,
     }
 }
+const BEGINS: [&str; 4] = ["ucx_", "ubx_", "usp_", "ucp_"];
+const ENDS: [&str; 6] = ["-colonly", "-convcolonly", "_collision", "-collision", "_collider", "-collider"];
 fn body(name: &str) -> Role {
-    let begins = ["ucx_", "ubx_", "usp_", "ucp_"].iter().any(|s| name.starts_with(s));
-    let ends = ["-colonly", "-convcolonly", "_collision", "-collision", "_collider", "-collider"];
-    if begins || ends.iter().any(|s| name.ends_with(s)) || ["collision", "collider"].contains(&name) {
+    if BEGINS.iter().any(|s| name.starts_with(s))
+        || ENDS.iter().any(|s| name.ends_with(s))
+        || ["collision", "collider"].contains(&name)
+    {
         Role::Solid
     } else if name.ends_with("-col") || name.ends_with("-convcol") {
         Role::Both
@@ -116,5 +134,17 @@ mod tests {
         ]));
         assert_eq!(r, [Shown, Coarse, Coarse, Solid, Both, Shown, Shown, Shown, Shown, Coarse, Coarse]);
         assert_eq!(of(json!([thing("UCX_Rock")])), [Shown], "nothing would be left");
+    }
+    #[test]
+    fn a_body_belongs_to_a_thing() {
+        let j = json!({"asset": {"version": "2.0"}, "meshes": [{"primitives": []}], "nodes": [
+            {"name": "Rock.003", "mesh": 0}, {"name": "UCX_Rock_01", "mesh": 0}, {"name": "Tree", "mesh": 0},
+            {"name": "Wall", "mesh": 0, "children": [4]}, {"name": "Shape-colonly", "mesh": 0}]});
+        let d = Doc::parse(j.to_string().as_bytes(), std::path::Path::new(".")).unwrap();
+        let nodes = d.nodes();
+        let r = roles(&d, &nodes);
+        let mut own = Vec::from_iter(covered(&d, &nodes, &r));
+        own.sort();
+        assert_eq!(own, [0, 3]);
     }
 }

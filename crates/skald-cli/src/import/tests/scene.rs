@@ -13,7 +13,9 @@ fn copies_become_part_of_the_model() {
     let i = load(&b, &opts()).unwrap();
     assert_eq!(i.mesh.tri_material.len(), 6);
     assert!(i.mesh.vertices.iter().any(|v| near(v.pos.into(), Vec3::new(-5.0, 0.0, 0.0))));
-    assert!(i.notes.iter().any(|n| n.contains("3 copies of 'Post'")) && i.notes.iter().any(|n| n.contains("--scene")));
+    assert!(
+        i.notes.iter().any(|n| n.contains("3 copies of 'Post'")) && i.notes.iter().any(|n| n.contains("--file-scene"))
+    );
     let doc = Doc::parse(&b, Path::new(".")).unwrap();
     let one = convert(&doc, &opts(), Cut::One(0)).unwrap();
     assert_eq!(one.mesh.tri_material.len(), 2, "--split brings the thing itself");
