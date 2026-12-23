@@ -172,18 +172,25 @@ impl Score {
         let _ = back.push(Back::Used(part));
     }
     fn play(&mut self, a: usize, b: usize, out: &mut [[f32; BLOCK]], back: &mut Producer<Back>, missed: &mut u32) {
-        let k = 1.0 - (-((b - a) as f32) / (RATE as f32 * 0.5)).exp();
+        let toward = |secs: f32| 1.0 - (-((b - a) as f32) / (RATE as f32 * secs)).exp();
+        let (k, quick) = (toward(0.5), toward(0.1));
         let last = self.run.len().wrapping_sub(1);
         let mut i = 0;
         for (nr, r) in self.run.iter_mut().enumerate() {
             let mut any = false;
-            let layers = self.d.as_ref().filter(|_| self.leads && nr == last).map(|d| &d.parts[r.part].layers);
+            let leads = self.leads && nr == last;
+            let layers = self.d.as_ref().filter(|_| leads).map(|d| &d.parts[r.part].layers);
             for (j, f) in r.feeds.iter_mut().enumerate() {
                 let mut x = [[0.0; 2]; BLOCK];
-                any |= f.pull(&mut x[..b - a], missed);
+                let go = f.pull(&mut x[..b - a], missed);
                 let from = r.level[j];
+                // Eine Datei klingt nach ihrem Teil aus. Gerechnetes hört nie auf und sammelte sich an
+                let endless = !leads && r.fade == 0.0 && matches!(f, Feed::Synth(_));
+                any |= go && !(endless && from < 1e-3);
                 if let Some(l) = layers.and_then(|l| l.get(j)) {
                     r.level[j] += (weight(l.fade, self.level) * l.gain - from) * k;
+                } else if endless {
+                    r.level[j] -= from * quick;
                 }
                 let step = (r.level[j] - from) / (b - a) as f32;
                 for (i, x) in x[..b - a].iter().enumerate() {
@@ -194,7 +201,7 @@ impl Score {
             }
             r.env = (r.env + r.fade * (b - a) as f32).max(0.0);
             r.pos += b - a;
-            if !any && !(self.leads && nr == last) {
+            if !any && !leads {
                 r.env = 0.0;
             }
         }

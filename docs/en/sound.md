@@ -311,7 +311,7 @@ at = "beat"
 | `bpm`, `beats` | required, 4 | Tempo and beats per bar |
 | `volume` | 0 | |
 | `start` | required | First part |
-| `part.<name>.bars` | required | Length. The files should be exactly as long, a longer one is cut. |
+| `part.<name>.bars` | required | Length. The files should be exactly as long, a longer one rings out over the next part. A computed track fades out. |
 | `part.<name>.next` | itself | What follows |
 | `track` | | `sound`, `volume`, `rise`, `fall` |
 | `sting.<name>` | | `sound`, `volume`, `at` |

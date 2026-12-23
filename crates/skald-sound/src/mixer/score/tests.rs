@@ -40,6 +40,13 @@ fn the_music_goes_on_until_the_wanted_part_is_loaded() {
     assert!(s.place().is_some_and(|p| p.0 == 1));
 }
 #[test]
+fn computed_tracks_do_not_pile_up() {
+    // Ein Takt ist eine Sekunde
+    let mut s = piece(60.0, 1);
+    go(&mut s, 1500, || Feed::Synth(crate::synth::make("wind", 1, crate::synth::START).unwrap()));
+    assert!(s.place().is_some() && s.run.len() <= 2, "{}", s.run.len());
+}
+#[test]
 fn a_track_added_while_the_music_plays_stays_silent() {
     let layers = vec![LayerDesc { gain: 1.0, fade: [0.0, 0.0, 2.0, 2.0] }];
     let d = ScoreDesc { bpm: 120.0, beats: 4, gain: 1.0, parts: vec![PartDesc { bars: 1, next: 0, layers }] };
