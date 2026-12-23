@@ -66,6 +66,9 @@ enum Cmd {
     },
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
+    /// Translate the game: export, import and check the texts of all languages
+    #[command(subcommand)]
+    Text(tools::text::Cmd),
     /// Look into the pack files (.skp) of a finished game
     #[command(subcommand)]
     Pack(tools::pack::Cmd),
@@ -131,6 +134,7 @@ pub fn run() -> Result<()> {
             Ok(())
         }
         Cmd::Build(o) => tools::build(&root, game, o),
+        Cmd::Text(t) => tools::text::run(&root, game, &t),
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
         Cmd::Mcp => mcp::serve(&root, game),
         Cmd::Live(w) => client::call(&root, &w),

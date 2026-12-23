@@ -83,7 +83,36 @@ function tween_real(s, f)
     end
 end
 
+-- In jedem Bild ------------------------------------------------------------
+-- on_tick(f) läuft vor tick() des Skripts und bekommt (dt, echte Zeit), on_draw(f) nach draw(). Kleines `order` zuerst
+local ticks, draws = {}, {}
+
+local function add(list, f, order)
+    local e = { f = f, order = order or 0 }
+    local i = #list + 1
+    while i > 1 and list[i - 1].order > e.order do
+        i -= 1
+    end
+    table.insert(list, i, e)
+    return function()
+        local k = table.find(list, e)
+        if k then table.remove(list, k) end
+    end
+end
+
+function on_tick(f, order) return add(ticks, f, order) end
+function on_draw(f, order) return add(draws, f, order) end
+
+function _paint()
+    for _, e in table.clone(draws) do
+        e.f()
+    end
+end
+
 function _advance(dt, real)
+    for _, e in table.clone(ticks) do
+        e.f(dt, real)
+    end
     local list = running
     running = {}
     for _, t in list do

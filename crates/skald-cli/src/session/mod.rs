@@ -160,6 +160,9 @@ impl Session {
     }
     /// Spielstand auf die Platte schreiben, höchstens einmal pro Sekunde.
     pub fn store(&mut self, now: bool) {
+        if now {
+            self.e.a.saves.finish();
+        }
         let Some(p) = &self.save else { return };
         let mut w = self.e.game.world.borrow_mut();
         if !w.store_dirty || (!now && self.saved.elapsed() < Duration::from_secs(1)) {

@@ -15,6 +15,7 @@ impl World {
         let id = self.add(&d.name, &d.model);
         // Nichts Halbes stehen lassen
         self.furnish(id, d).inspect_err(|_| self.remove(id))?;
+        self.remember_spawned(id, d);
         Ok(id)
     }
     /// Dem neuen, letzten Ding alles geben, was die Beschreibung verlangt
@@ -77,6 +78,7 @@ impl World {
             char: None,
             attach: None,
             body: None,
+            saved: None,
         });
         id
     }

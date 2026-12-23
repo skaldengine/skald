@@ -10,7 +10,7 @@ mod surface;
 mod zone;
 
 pub use camera::CamDesc;
-pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc};
+pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
 pub use light::{FireDesc, LightDesc, MistDesc};
 pub use random::Rng;
@@ -43,6 +43,8 @@ pub struct SceneDesc {
     pub height: Option<String>,
     /// Modelle, Figuren und Materialien, die nur das Skript dieser Szene benutzt. Zählt bei `load = "scene"`
     pub preload: Vec<String>,
+    /// Beim Verlassen behalten, was hier geschah. Vorgabe aus `[save]` in game.toml
+    pub remember: Option<bool>,
 }
 
 impl SceneDesc {

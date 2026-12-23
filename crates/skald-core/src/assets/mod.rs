@@ -14,7 +14,7 @@ pub use game_info::{GameInfo, Load};
 pub use height::Height;
 pub use needs::Needs;
 
-use crate::{files, ui::Font};
+use crate::{files, save::Saves, text::Kit, texts::Texts, ui::Font};
 use anyhow::{Context, Result, anyhow, ensure};
 use cooker::stamp;
 use glam::Vec3;
@@ -39,6 +39,12 @@ pub struct Assets {
     pub models: HashMap<String, Arc<MeshInfo>>,
     pub height: Option<Arc<Height>>,
     pub font: Font,
+    /// Schriften, Stile und Bilder der Oberfläche
+    pub kit: Arc<Kit>,
+    /// Texte in der gewählten Sprache
+    pub texts: Arc<Texts>,
+    /// Spielstände, ohne Ordner nur im Speicher
+    pub saves: Arc<Saves>,
     /// Grobe Dreiecke von Modellen, auf denen etwas wächst
     surfaces: Arc<Mutex<HashMap<String, (String, Surface)>>>,
 }
@@ -69,16 +75,32 @@ impl Assets {
         let height = if files::exists(&h) { Some(Arc::new(Height::load(&h)?)) } else { None };
         let f = cook.raw_or_cooked("font.json");
         let font = Font::parse(&files::read_to_string(&f)?)?;
-        Ok(Self {
+        let mut a = Self {
             root: root.into(),
             game: dir,
             cook,
             info,
             models: HashMap::new(),
             height,
-            font,
+            font: font.clone(),
+            kit: Arc::new(Kit::bare(font)),
+            texts: Default::default(),
+            saves: Default::default(),
             surfaces: Default::default(),
-        })
+        };
+        a.refresh_words()?;
+        Ok(a)
+    }
+    /// Texte neu lesen, Schriften und Bilder der Oberfläche nur, wenn sich daran etwas geändert hat
+    pub fn refresh_words(&mut self) -> Result<()> {
+        self.texts = Arc::new(Texts::load(self)?);
+        let stamp = Kit::stamp(self);
+        if self.kit.stamp != stamp {
+            let mut kit = Kit::load(self)?;
+            kit.stamp = stamp;
+            self.kit = Arc::new(kit);
+        }
+        Ok(())
     }
 
     /// Eigene Höhenkarte einer Szene

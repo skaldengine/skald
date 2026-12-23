@@ -22,12 +22,19 @@ impl UserData for InputU {
         });
         m.add_method("down", |lua, _, n: String| {
             let b = bit(&n)?;
-            with(lua, |w| w.input.down & b != 0)
+            with(lua, |w| w.input.down & !w.muted & b != 0)
         });
         // Taste verbrauchen: danach meldet pressed() in diesem Bild nichts mehr
-        m.add_method("consume", |lua, _, n: String| {
-            let b = bit(&n)?;
-            with(lua, |w| w.last_down |= b)
+        // Ohne Namen alles, auch Bewegung und Blick: für Menüs, die über dem Spiel liegen
+        m.add_method("consume", |lua, _, n: Option<String>| {
+            let b = n.map(|n| bit(&n)).transpose()?;
+            with(lua, |w| match b {
+                Some(b) => w.last_down |= b,
+                None => {
+                    (w.last_down, w.muted) = (u16::MAX, u16::MAX);
+                    (w.input.mv, w.input.look) = Default::default();
+                }
+            })
         });
     }
 }

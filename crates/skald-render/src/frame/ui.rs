@@ -1,33 +1,110 @@
-//! Anzeigen des Spiels: Schrift, Flächen und Ringe über dem fertigen Bild.
+//! Anzeigen des Spiels: Schrift, Bilder, Flächen und Ringe über dem fertigen Bild.
 use super::{Ctx, pipes::overlay};
+use crate::{Sheet, UiItem};
+use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Attach, Cmd, Pipe, Pipelines, vk};
+use skald_gpu::{Attach, Cmd, Image, ImageDesc, Pipe, Pipelines, vk};
+use std::collections::HashMap;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct UiPush {
     items: u64,
+    frames: u64,
+    f: u64,
     size: [f32; 2],
     font: u32,
-    pad: u32,
+    depth: u32,
 }
 
 pub struct Ui {
     pipe: Pipe,
+    /// Bögen auf der Karte nach ihrer Kennung
+    sheets: HashMap<u64, Image>,
+    /// Wie lange ein Bogen schon niemand braucht, in Bildern
+    idle: HashMap<u64, u32>,
 }
 impl Ui {
     pub fn new(pl: &mut Pipelines) -> Self {
-        Self { pipe: pl.add(overlay("ui", "ui.slang", ["vs", "fs"], vk::Format::R8G8B8A8_UNORM)) }
+        let pipe = pl.add(overlay("ui", "ui.slang", ["vs", "fs"], vk::Format::R8G8B8A8_UNORM));
+        Self { pipe, sheets: HashMap::new(), idle: HashMap::new() }
     }
-    pub fn record(&self, cmd: &Cmd, x: &Ctx, font: u32) {
-        let items = &x.v.ui;
-        if items.is_empty() {
-            return;
+    pub fn record(&mut self, cmd: &Cmd, x: &Ctx, font: u32) -> Result<()> {
+        for s in &x.v.sheets {
+            self.renew(cmd, s)?;
         }
-        let up = UiPush { items: cmd.data(items), size: x.t.out.map(|v| v as f32), font, pad: 0 };
+        if self.sheets.len() > x.v.sheets.len() {
+            self.forget(cmd, x);
+        }
+        if x.v.ui.is_empty() {
+            return Ok(());
+        }
+        let items = self.link(x);
+        let depth = &x.t.depth[x.cur];
+        if x.v.frames.iter().any(|f| f.hide > 0.0) {
+            cmd.sampled(&[depth]);
+        }
+        let up = UiPush {
+            items: cmd.data(items.as_deref().unwrap_or(&x.v.ui)),
+            frames: if x.v.frames.is_empty() { 0 } else { cmd.data(&x.v.frames) },
+            f: x.f,
+            size: x.t.out.map(|v| v as f32),
+            font,
+            depth: depth.tex,
+        };
         cmd.render(&[Attach { img: &x.t.full.ldr, clear: None }], None, |c| {
             c.bind(x.pl.get(self.pipe), &up);
-            c.draw(items.len() as u32 * 6, 1);
+            c.draw(x.v.ui.len() as u32 * 6, 1);
         });
+        Ok(())
+    }
+    /// Einen Bogen auf die Karte bringen oder nachtragen, was sich an ihm geändert hat
+    fn renew(&mut self, cmd: &Cmd, s: &Sheet) -> Result<()> {
+        let mut i = s.lock();
+        let Some(img) = self.sheets.get(&s.id) else {
+            let format = if s.bytes == 1 { vk::Format::R8_UNORM } else { vk::Format::R8G8B8A8_UNORM };
+            let d = ImageDesc::d2("sheet", format, s.size[0], s.size[1]).mips(i.offsets.len() as u32);
+            let img = cmd.gpu.image(&d)?;
+            cmd.gpu.fill_image(&img, &i.px, &i.offsets)?;
+            i.changes();
+            cmd.sampled(&[&img]);
+            self.sheets.insert(s.id, img);
+            return Ok(());
+        };
+        let todo = i.changes();
+        let (w, b) = (s.size[0] as usize, s.bytes as usize);
+        for at in &todo {
+            let row = |y: u32| {
+                let o = ((at[1] + y) as usize * w + at[0] as usize) * b;
+                &i.px[o..o + at[2] as usize * b]
+            };
+            let part: Vec<u8> = (0..at[3]).flat_map(|y| row(y).iter().copied()).collect();
+            cmd.patch_image(img, *at, &part);
+        }
+        if !todo.is_empty() {
+            cmd.sampled(&[img]);
+        }
+        Ok(())
+    }
+    /// Bögen freigeben, die seit zehn Sekunden niemand zeigt: alte Vorschaubilder, neu geladene Bilder
+    fn forget(&mut self, cmd: &Cmd, x: &Ctx) {
+        let used = |id: &u64| x.v.sheets.iter().any(|s| s.id == *id);
+        let ids: Vec<u64> = self.sheets.keys().copied().collect();
+        for id in ids {
+            let n = self.idle.entry(id).or_default();
+            *n = if used(&id) { 0 } else { *n + 1 };
+            if *n > 600 {
+                self.idle.remove(&id);
+                self.sheets.remove(&id).into_iter().for_each(|i| cmd.gpu.destroy_image(i));
+            }
+        }
+    }
+    /// Aus der Stelle in `View::sheets` die Nummer des Bildes auf der Karte machen
+    fn link(&self, x: &Ctx) -> Option<Vec<UiItem>> {
+        let ids: Vec<u32> = x.v.sheets.iter().map(|s| self.sheets.get(&s.id).map_or(0, |i| i.tex)).collect();
+        (!ids.is_empty()).then(|| {
+            let put = |i: &UiItem| UiItem { sheet: if i.sheet == 0 { 0 } else { ids[i.sheet as usize - 1] }, ..*i };
+            x.v.ui.iter().map(put).collect()
+        })
     }
 }

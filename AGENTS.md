@@ -32,6 +32,8 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | go back | `skald rewind 3`, `skald restart` |
 | let time pass | `skald step --seconds 2` |
 | read state | `skald state`, `skald query boss`, `skald eval "return store"` |
+| see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
+| translate | `skald text export`, `skald text check` |
 | find what costs time | `skald perf` |
 | bring in a model | `skald --game mygame import chair.glb` |
 | build the finished game | `skald build`, then `skald pack check dist/<title>` |
@@ -58,7 +60,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 
 | Path | |
 |---|---|
-| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml` |
+| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `pictures.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
 | `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature` |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |

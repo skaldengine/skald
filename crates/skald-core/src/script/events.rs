@@ -21,6 +21,7 @@ impl Script {
         if let Some(d) = &self.draw {
             d.call::<()>(())?;
         }
+        self.paint.call::<()>(())?;
         Ok(())
     }
     /// Name des Ereignisses und seine Tabelle

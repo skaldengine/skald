@@ -68,6 +68,9 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `rand(a, b)` | Random number, default 0…1 |
 | `print(…)` | Shows up in `skald state` and in the log |
 | `require(name)` | `scripts/<name>.luau` or a `skald/…` module |
+| `tr(key, values, text)` | Text in the present language, see [Texts](texts.md) |
+| `facts.name` | What is [true in the story](quests.md#facts) |
+| `on_tick(f, order)`, `on_draw(f, order)` | For modules: run `f` before the `tick` or with the `draw` of the scene script. Smaller `order` comes first. |
 | `data(path)` | Read `<path>.toml` from the game folder as a table |
 
 `rand`, `math.random` and `os.clock` use the world's own generator and clock, so recordings stay valid. `math.randomseed` does nothing.
@@ -203,6 +206,7 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 |---|---|
 | `cam.pos`, `cam.target`, `cam.fov`, `cam.roll` | |
 | `cam.focus`, `cam.aperture` | Distance in focus, depth of field |
+| `cam.sway`, `cam.squeeze` | Shake of a camera on the shoulder (0 to 1), anamorphic lens (1 = off, 1.6 = oval blur and streaks) |
 | `cam.see_through` | Fixed things closer than this distance dissolve in the middle of the image. 0 = off. |
 | `cam:cut()` | A hard cut. Clears the image history. Call it after every jump. |
 | `cam:shake(strength)` | |
@@ -211,7 +215,7 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 | `input.pad` | True if a gamepad was used |
 | `input:pressed(action)` | Pressed in this frame |
 | `input:down(action)` | Held |
-| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame |
+| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. Without an action all keys and the movement. |
 | `time.now`, `time.dt`, `time.real_dt` | |
 | `time.scale` | Slow motion, 0–4 |
 | `time:hitstop(s)` | Almost stop the world for a moment |
@@ -225,10 +229,13 @@ The actions are fixed: `attack, heavy, dodge, jump, lock, use, heal, sprint, pau
 | `audio:play(name, { pos, vol, pitch, range })` | Play once. Defaults 1, 1 and 30 m. Without `pos` it is not placed in space. |
 | `audio:loop(key, name, vol, fade, { pos, range })` | Start or adjust a loop. `vol = 0` fades it out. Defaults 1 s and 20 m. |
 | `audio:stop_all(fade)` | End all loops |
+| `audio:voice(key, pos, vol)` | Play the [recording](dialogue.md#voices) of a line in the present language. Returns its seconds, nil if there is none. `audio:voice_stop()` ends it. |
 
 Files are `sounds/<name>.wav` or `.ogg` in the game folder or in `cache/art`. A missing sound is a warning, not an error. If there are `name_1`, `name_2` and so on, they alternate. Sounds share a reverb and become muffled in slow motion.
 
 ## `ui`
+
+Panels, buttons, images, icons and styled text in every script are on the page [Interface](ui.md). The methods here are the plain ones.
 
 The screen is always 1080 units high and `ui.width` wide, whatever the resolution. Colours are `{ r, g, b, a }`. The list is emptied at the start of every frame.
 
@@ -242,7 +249,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:ring(x, y, radius, thickness, fill, color)` | `fill` 0…1 |
 | `ui:project(pos)` | `x, y, visible` of a point in the world |
 
-There is one font per game. The built-in one has capitals only, lower-case letters appear as small capitals. To use your own, turn a TTF or OTF file into `font.png` and `font.json` in the game folder: `python scripts/font.py Cinzel.ttf games/mygame --weight 500`.
+`ui:text` uses the font `text` of [`ui.toml`](texts.md#fonts). A game without that file has one font: the built-in one has capitals only, lower-case letters appear as small capitals. Or turn a TTF or OTF file into `font.png` and `font.json` in the game folder: `python scripts/font.py Cinzel.ttf games/mygame --weight 500`.
 
 ## `fx`
 
@@ -370,14 +377,14 @@ function draw() story.draw() end
 | Function | |
 |---|---|
 | `say(who, text, secs, voice)` | Show a subtitle and wait. The duration depends on the length of the text if `secs` is missing. |
-| `play(name)` | Play `cutscenes/<name>.toml` and wait |
+| `play(name, { background })` | Play [`cutscenes/<name>.toml`](cutscenes.md) and wait |
 | `hook(name, f)` | Function for `event = "name"` in a shot |
 | `letterbox(on)` | Black bars |
 | `quest(id, text)` | Set the current task, also stored in `store.quest` |
 | `finish(id)` | |
 | `update(real_dt)`, `draw()` | Call both every frame |
 
-`story.active` is true during a cutscene, and `story.current` is the current task as `{ id, text, t }`. Drawing the task is up to you.
+`story.active` is true during a cutscene, and `story.current` is the current task as `{ id, text, t }`. Drawing the task is up to you. For whole quests with steps, journal and markers see [Story](quests.md), for conversations [Dialogue](dialogue.md).
 
 ## `skald/crowd`
 

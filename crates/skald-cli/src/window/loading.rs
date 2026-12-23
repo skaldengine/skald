@@ -91,6 +91,10 @@ fn start(gpu: &Arc<Gpu>, o: &Opts) -> JoinHandle<Result<Loaded>> {
 /// Aus dem Geladenen wird das laufende Spiel mit Spielstand und Ton.
 pub fn begin(gpu: &Arc<Gpu>, l: Loaded, o: &Opts, size: [u32; 2]) -> Result<Session> {
     let store = o.save.as_deref().map(Session::load_store).unwrap_or_default();
+    // Testspieler und Messläufe speichern nur im Speicher
+    if o.save.is_some() && o.bot.is_none() {
+        l.open_saves(&super::saves_dir(&o.root, &o.game, o.dev));
+    }
     let mut e = Engine::new(gpu.clone(), l, size, store)?;
     e.gently();
     if !o.mute {

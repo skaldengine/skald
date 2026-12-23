@@ -17,6 +17,8 @@ Animation clips and cutscenes have their own pages: [Animation](animation.md), [
 | `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. |
 | `load` | string | `"all"` | `"all"` keeps the models and textures of every scene in graphics memory, scene changes are immediate. `"scene"` keeps only what the current scene needs, for games whose scenes do not fit together. A scene change then loads what is missing while the picture is black, usually one or two seconds, or without any break if the script [prepared it](scripting.md#scene-changes). |
 | `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means none: flat ground at height 0. |
+| `languages` | list of strings | `["en"]` | Languages of the game, the one it is written in first. See [Texts](texts.md). |
+| `[save]` | table | | `version`, `slots`, `autos` and `remember`, see [Saving](saving.md#slots) |
 | `[build]` | table | | `split` and `max_size`: how `skald build` spreads the finished game over files, see [Shipping a game](shipping.md#ways-to-split) |
 
 ## Where files are found
@@ -109,6 +111,7 @@ An entity needs at least one of `model`, `character`, `collider`, `light` or `fi
 | `tags` | `[]` | Groups for `world:all(tag)` |
 | `light` | – | A light attached to the entity, `pos` relative to it |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
+| `save` | false | For `world:spawn` in scripts: the thing belongs to a [saved game](saving.md). What stands in a scene file is remembered anyway. |
 
 `collider = { shape = "box", size = [0.5, 0.4, 0.5], offset = [0, 0.4, 0] }`
 

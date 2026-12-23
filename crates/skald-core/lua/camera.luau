@@ -4,7 +4,7 @@ C.pos, C.target = cam.pos, cam.target
 local from = nil
 
 -- Nahtlos aus einer anderen Szene gekommen: genau dort weitermachen, wo die Kamera gerade steht
-if world.arrival then
+if world.arrival or world.restored then
     local back = cam.pos - cam.target
     local far = vector.magnitude(back)
     if far > 0.01 then
@@ -22,6 +22,8 @@ end
 
 -- e: Figur, lock: anvisiertes Ding oder nil
 function C.follow(e, lock, dt)
+    -- Ein Gespräch oder eine Zwischenszene hat die Kamera
+    if C.held then return end
     C.yaw = C.yaw - input.look_x
     C.pitch = clamp(C.pitch + input.look_y, -25, 62)
     -- `smooth_pos` federt Treppenstufen ab
@@ -101,7 +103,7 @@ end
 -- Kamerafahrt: shot{ from=, to=, look=, look_to=, fov=, fov_to=, time=, cut=true, clear=true }. In go() benutzen.
 -- clear dreht die Fahrt um das Blickziel, falls dort etwas im Weg steht: für Szenen, deren Ort der Spieler bestimmt.
 function C.shot(s)
-    if s.cut ~= false then cam:cut() end
+    if s.cut ~= false and not s.blend then cam:cut() end
     cam.see_through = 0
     local p0, p1 = s.from or cam.pos, s.to or s.from or cam.pos
     local l0 = s.look
@@ -114,15 +116,25 @@ function C.shot(s)
         p0, p1 = open_view(p0, p1, at(l0))
     end
     local t = 0
+    local start = { pos = cam.pos, target = cam.target, fov = cam.fov }
     repeat
         local k = if s.linear then t / s.time else smooth(t / s.time)
         cam.pos = p0 + (p1 - p0) * k
         local a, b = at(l0), at(l1)
         cam.target = a + (b - a) * k
         cam.fov = lerp(f0, f1, k)
+        -- Weich aus dem Spiel heraus
+        if s.blend and t < s.blend then
+            local q = smooth(t / s.blend)
+            cam.pos = start.pos + (cam.pos - start.pos) * q
+            cam.target = start.target + (cam.target - start.target) * q
+            cam.fov = lerp(start.fov, cam.fov, q)
+        end
         cam.roll = s.roll or 0
         cam.aperture = s.aperture or 0
-        cam.focus = if s.focus then vector.magnitude(at(s.focus) - cam.pos) else vector.magnitude(cam.target - cam.pos)
+        cam.focus = if s.pull
+            then s.pull(t)
+            else vector.magnitude((if s.focus then at(s.focus) else cam.target) - cam.pos)
         t += wait_real(0)
     until t >= s.time or C.skip
     cam.aperture = 0

@@ -3,6 +3,7 @@ mod cutscenes;
 mod hooks;
 mod scenes;
 mod sounds;
+mod story;
 
 use anyhow::Result;
 use skald_core::{assets::Assets, files, script::compile};
@@ -29,6 +30,9 @@ pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
     // Ohne vollständige Modelle lässt sich keine Szene starten
     if scenes::models(&mut a, &mut err) {
         scenes::scenes(&a, &sounds, &mut err);
+        if let Err(e) = story::story(&a, &lua, &sounds, &mut err) {
+            err.insert(format!("{e:#}"));
+        }
     }
     Ok(err.into_iter().collect())
 }

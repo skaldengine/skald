@@ -41,6 +41,13 @@ pub fn run(o: Opts) -> Result<()> {
     app.result
 }
 
+/// Ordner für Spielstände, neben der Datei aus [`save_path`]. Eine Datei je Platz, das vertragen auch Cloud-Ordner
+pub fn saves_dir(root: &Path, game: &str, dev: bool) -> PathBuf {
+    match boot::user_dir(game).filter(|_| !dev) {
+        Some(d) => d.join("saves"),
+        None => root.join("cache/saves").join(game),
+    }
+}
 /// Spielstand-Datei: im Dev-Modus im Projekt, sonst im Benutzerordner.
 pub fn save_path(root: &Path, game: &str, dev: bool) -> PathBuf {
     match boot::user_dir(game).filter(|_| !dev) {

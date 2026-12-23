@@ -5,7 +5,9 @@ use crate::{
     fx::Fx,
     input::Input,
     phys::Phys,
+    save::{Memory, key},
     scene::{CamDesc, ColliderDesc, Placed, Rng, ScatterDesc, SceneDesc, Surface},
+    story::Story,
     ui::Ui,
 };
 use anyhow::{Context, Result};
@@ -20,28 +22,32 @@ use std::{
 impl World {
     pub fn new(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
         let mut w = Self::empty(a, name, scene, seed)?;
+        w.story = Arc::new(Story::load(a)?);
         for n in a.characters()? {
             w.load_char(a, &n)?;
         }
-        w.furnish_scene(a)?;
+        let born = w.furnish_scene(a)?;
+        w.watch(name, born);
         w.plan_zones();
         w.tend_zones(a, true)?;
         w.tiles();
         w.phys.step(1.0 / 60.0, |_, _, _| {});
         Ok(w)
     }
-    /// Alles aufstellen, was in der Szene steht
-    pub(super) fn furnish_scene(&mut self, a: &Assets) -> Result<()> {
+    /// Alles aufstellen, was in der Szene steht. Nummern und Schlüssel der einzelnen Dinge, ohne den Bewuchs
+    pub(super) fn furnish_scene(&mut self, a: &Assets) -> Result<Vec<(u32, String)>> {
+        let mut born = vec![];
         let name = self.scene_name.clone();
         let w = self;
         w.load_walls(a)?;
         for d in w.scene.entity.clone() {
-            w.spawn(&d).with_context(|| format!("scenes/{name}.toml, entity '{}'", d.name))?;
+            let id = w.spawn(&d).with_context(|| format!("scenes/{name}.toml, entity '{}'", d.name))?;
+            born.push((id, key(&d)));
         }
         for s in w.scene.scatter.clone() {
             w.scatter(a, &s)?;
         }
-        Ok(())
+        Ok(born)
     }
     /// Die Welt vor dem ersten Ding
     pub(super) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
@@ -63,7 +69,7 @@ impl World {
             height,
             phys: Phys::default(),
             fx: Fx::default(),
-            ui: Ui::new(a.font.clone()),
+            ui: Ui::new(a.kit.clone()),
             audio: vec![],
             stamps: vec![],
             water: Arc::new(WaterSet::new(&scene.water)),
@@ -75,6 +81,13 @@ impl World {
             events: vec![],
             input: Input::default(),
             last_down: 0,
+            story: Default::default(),
+            texts: a.texts.clone(),
+            muted: 0,
+            memory: Memory::new(a.info.save.remember),
+            saves: a.saves.clone(),
+            save_info: a.info.save.clone(),
+            snap: None,
             time_scale: 1.0,
             hitstop: 0.0,
             goto: None,
@@ -159,5 +172,7 @@ fn camera(c: &CamDesc) -> Camera {
         focus: if c.focus > 0.0 { c.focus } else { c.pos.distance(c.target) },
         aperture: c.aperture,
         see_through: 0.0,
+        sway: 0.0,
+        squeeze: 1.0,
     }
 }

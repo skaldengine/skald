@@ -6,7 +6,8 @@ mod res;
 mod view;
 mod water;
 
-pub use gpu_types::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiItem, rows};
+pub use frame::SNAP;
+pub use gpu_types::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use renderer::{Quality, Renderer};
 pub use res::*;
 pub use skald_gpu::LOAD;

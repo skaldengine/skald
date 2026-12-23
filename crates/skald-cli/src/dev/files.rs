@@ -86,7 +86,7 @@ impl Files {
         self.collect();
         // Programme schreiben Dateien oft in mehreren Schritten: kurz warten, bis Ruhe ist
         let wait = |p: &Path| {
-            let text = p.extension().is_some_and(|e| ["toml", "luau", "slang"].iter().any(|x| e == *x));
+            let text = p.extension().is_some_and(|e| ["toml", "luau", "talk", "slang"].iter().any(|x| e == *x));
             Duration::from_millis(if text { 120 } else { 500 })
         };
         if self.open.iter().any(|(p, t)| t.elapsed() < wait(p)) {
@@ -103,7 +103,7 @@ impl Files {
                 ("materials.toml", _) | ("materials", "toml") => Some(Kind::Materials),
                 ("anims", "toml") => Some(Kind::Anims),
                 ("pictures", _) => None,
-                (_, "toml" | "luau") => Some(Kind::World),
+                (_, "toml" | "luau" | "talk") | ("ui" | "fonts", _) => Some(Kind::World),
                 _ => self.raw(p, ext, stem),
             };
         }

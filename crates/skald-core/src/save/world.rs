@@ -1,0 +1,224 @@
+//! Was in der Welt anders ist als am Anfang: aufschreiben und nach dem Laden wiederherstellen.
+//! Im Spielstand steht es unter `_world.<szene oder zone>`, je Ding ein Eintrag mit den geänderten Werten.
+use super::{
+    Remember,
+    thing::{Thing, held, hold, put_on},
+};
+use crate::{scene::EntityDesc, world::World};
+use anyhow::Result;
+use serde_json::{Map, Value, json};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
+
+/// Wie die Dinge einer Szene oder Zone am Anfang waren
+#[derive(Default)]
+pub struct Memory {
+    /// Szene oder Zone → Dinge mit Nummer, Schlüssel und Anfang
+    base: BTreeMap<String, Vec<(u32, String, Thing)>>,
+    /// Geladener Spielstand: die Kamera und was sonst nur für diesen Augenblick galt
+    pub restored: Option<Value>,
+    pub remember: Remember,
+    /// Stimmung, wie die Szenendatei sie nennt
+    env: Option<Value>,
+}
+impl Memory {
+    pub fn new(remember: Remember) -> Self {
+        Self { remember, ..Default::default() }
+    }
+}
+/// Name, sonst Modell und Ort: bleibt gleich, wenn in der Szene etwas dazukommt
+pub fn key(d: &EntityDesc) -> String {
+    if !d.name.is_empty() {
+        return d.name.clone();
+    }
+    let what = d.character.as_ref().unwrap_or(&d.model);
+    format!("{what}@{:.2},{:.2},{:.2}", d.pos.x, d.pos.y, d.pos.z)
+}
+impl World {
+    /// Nach dem Aufbau: Dinge, die in einer Szenendatei stehen, von jetzt an im Auge behalten
+    pub(crate) fn watch(&mut self, place: &str, born: Vec<(u32, String)>) {
+        let of = |(id, key): (u32, String)| self.get(id).map(|e| (id, key, Thing::of(e)));
+        let list: Vec<_> = born.into_iter().filter_map(of).collect();
+        self.memory.base.insert(place.into(), list);
+        if place == self.scene_name {
+            self.memory.env = serde_json::to_value(&self.scene.env).ok();
+        }
+    }
+    /// Unterschiede einer Szene oder Zone aufschreiben
+    fn note(&self, place: &str) -> Map<String, Value> {
+        let Some(base) = self.memory.base.get(place) else { return Map::new() };
+        let keys: HashMap<u32, &str> = base.iter().map(|(id, k, _)| (*id, &k[..])).collect();
+        let mut out = Map::new();
+        for (id, k, was) in base {
+            let Some(e) = self.get(*id) else {
+                out.insert(k.clone(), json!({"gone": true}));
+                continue;
+            };
+            let mut m = Thing::of(e).since(was);
+            if let Some(a) = &e.attach
+                && let Some(by) = keys.get(&a.parent)
+            {
+                // Am Träger zählt nur die Lage zu ihm
+                m.retain(|k, _| k != "pos" && k != "rot");
+                m.insert("held".into(), hold(a, by));
+            }
+            if !m.is_empty() {
+                out.insert(k.clone(), Value::Object(m));
+            }
+        }
+        if place == self.scene_name {
+            let mut n = 0;
+            for e in self.entities.iter() {
+                let Some(s) = &e.saved else { continue };
+                let mut m = Thing::of(e).since(&s.1);
+                m.insert("new".into(), serde_json::to_value(&s.0).unwrap_or_default());
+                n += 1;
+                out.insert(format!("+{n}"), Value::Object(m));
+            }
+        }
+        out
+    }
+    fn write_down(&mut self, place: &str) {
+        let m = self.note(place);
+        let all = self.store.entry("_world").or_insert_with(|| json!({}));
+        if let Some(all) = all.as_object_mut() {
+            if m.is_empty() {
+                all.remove(place)
+            } else {
+                all.insert(place.into(), Value::Object(m))
+            };
+        }
+        self.store_dirty = true;
+    }
+    fn forget(&mut self, place: &str) {
+        if let Some(all) = self.store.get_mut("_world").and_then(Value::as_object_mut) {
+            all.remove(place);
+        }
+    }
+    /// Alles aufschreiben, um genau hier weiterzuspielen
+    pub fn capture(&mut self) {
+        let places: Vec<String> = self.memory.base.keys().cloned().collect();
+        places.iter().for_each(|p| self.write_down(p));
+        let env = serde_json::to_value(&self.scene.env).unwrap_or_default();
+        let mut changed = Map::new();
+        if let (Some(now), Some(Value::Object(was))) = (env.as_object(), &self.memory.env) {
+            changed.extend(now.iter().filter(|(k, v)| was.get(*k) != Some(v)).map(|(k, v)| (k.clone(), v.clone())));
+        }
+        let c = &self.cam;
+        let here = json!({
+            "scene": self.scene_name,
+            "cam": {"pos": c.pos.to_array(), "target": c.target.to_array(), "fov": c.fov},
+            "env": changed,
+        });
+        self.store.insert("_here".into(), here);
+        self.store_dirty = true;
+    }
+    /// Die Szene wird verlassen: behalten oder vergessen, was in ihr geschah
+    pub(crate) fn leave(&mut self) {
+        self.store.remove("_here");
+        let here = self.scene_name.clone();
+        if self.scene.remember.unwrap_or(self.memory.remember == Remember::All) {
+            self.write_down(&here);
+        } else {
+            self.forget(&here);
+        }
+        let zones: Vec<String> = self.memory.base.keys().filter(|p| **p != here).cloned().collect();
+        zones.iter().for_each(|z| self.leave_zone(z));
+    }
+    pub(crate) fn leave_zone(&mut self, zone: &str) {
+        if self.memory.remember == Remember::None {
+            self.forget(zone);
+        } else {
+            self.write_down(zone);
+        }
+        self.memory.base.remove(zone);
+    }
+    /// Vor dem Skript: Welt so herrichten, wie der Spielstand sie beschreibt
+    pub(crate) fn restore(&mut self) -> Result<()> {
+        let places: Vec<String> = self.memory.base.keys().cloned().collect();
+        for p in &places {
+            self.restore_place(p)?;
+        }
+        let Some(h) = self.store.remove("_here") else { return Ok(()) };
+        if h.get("scene").and_then(Value::as_str) != Some(&self.scene_name) {
+            return Ok(());
+        }
+        let vec = |k: &str| h.get("cam").and_then(|c| serde_json::from_value::<[f32; 3]>(c.get(k)?.clone()).ok());
+        if let (Some(p), Some(t)) = (vec("pos"), vec("target")) {
+            (self.cam.pos, self.cam.target) = (p.into(), t.into());
+        }
+        if let (Some(Value::Object(new)), Ok(mut env)) = (h.get("env"), serde_json::to_value(&self.scene.env)) {
+            if let Some(all) = env.as_object_mut() {
+                all.extend(new.iter().map(|(k, v)| (k.clone(), v.clone())));
+            }
+            match serde_json::from_value(env) {
+                Ok(e) => self.scene.env = e,
+                Err(e) => log::warn!("the saved environment does not fit this version of the game: {e}"),
+            }
+        }
+        self.memory.restored = Some(h);
+        Ok(())
+    }
+    pub(crate) fn restore_place(&mut self, place: &str) -> Result<()> {
+        let saved = self.store.get("_world").and_then(|w| w.get(place)).and_then(Value::as_object).cloned();
+        let Some(saved) = saved else { return Ok(()) };
+        let ids: HashMap<String, u32> =
+            self.memory.base.get(place).into_iter().flatten().map(|(id, k, _)| (k.clone(), *id)).collect();
+        for (k, v) in &saved {
+            let Some(m) = v.as_object() else { continue };
+            let id = match (ids.get(k), m.get("new")) {
+                (Some(id), _) => *id,
+                (None, Some(d)) => match self.revive(d) {
+                    Some(id) => id,
+                    None => continue,
+                },
+                // Steht nicht mehr in der Szene, das Spiel ist neuer als der Spielstand
+                (None, None) => continue,
+            };
+            if m.contains_key("gone") {
+                self.remove(id);
+            } else {
+                self.put_back(id, m, &ids)?;
+            }
+        }
+        Ok(())
+    }
+    fn revive(&mut self, d: &Value) -> Option<u32> {
+        let d: EntityDesc = serde_json::from_value(d.clone()).ok()?;
+        self.spawn(&d).inspect_err(|e| log::warn!("a saved entity cannot be placed: {e:#}")).ok()
+    }
+    fn put_back(&mut self, id: u32, m: &Map<String, Value>, ids: &HashMap<String, u32>) -> Result<()> {
+        if let Some(n) = m.get("model").and_then(Value::as_str)
+            && let Err(e) = self.set_model(id, n)
+        {
+            log::warn!("save: {e:#}");
+        }
+        let Some(e) = self.get_mut(id) else { return Ok(()) };
+        let on = e.body.as_ref().is_some_and(|b| b.on);
+        let loose = e.body.as_ref().is_some_and(|b| b.mass > 0.0);
+        let moved = ["pos", "rot", "scale"].iter().any(|k| m.contains_key(*k));
+        put_on(e, m);
+        if let Some(h) = m.get("held") {
+            e.attach = held(h, |k| ids.get(k).copied());
+        }
+        let want = m.get("solid").and_then(Value::as_bool).unwrap_or(on);
+        if on && (!want || loose && moved) {
+            self.collider(id, false)?;
+        }
+        if want {
+            self.collider(id, true)?;
+        }
+        Ok(())
+    }
+    /// Vom Skript erzeugt mit `save = true`: kommt mit der Beschreibung in den Spielstand
+    pub(crate) fn remember_spawned(&mut self, id: u32, d: &EntityDesc) {
+        if d.save
+            && let Some(e) = self.get_mut(id)
+        {
+            let d = EntityDesc { ground: false, pos: e.pos, ..d.clone() };
+            e.saved = Some(Arc::new((d, Thing::of(e))));
+        }
+    }
+}

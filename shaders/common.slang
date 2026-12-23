@@ -266,7 +266,7 @@ struct Frame {
     Fall* falls;
     Tread* treads;
     uint treads_n;
-    uint pad_t;
+    float squeeze; // Stauchung der Linse, 1 = keine
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
     uint pad_o;
 };

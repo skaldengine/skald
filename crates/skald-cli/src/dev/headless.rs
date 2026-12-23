@@ -4,6 +4,7 @@ use crate::{
     boot,
     engine::{Engine, Eye, idle},
     session::Session,
+    window,
 };
 use anyhow::{Error, Result};
 use serde_json::json;
@@ -15,6 +16,7 @@ pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], va
     log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
     let mut s = loop {
         let r = Engine::load(&gpu, root, game, scene, size)
+            .inspect(|l| l.open_saves(&window::saves_dir(root, game, true)))
             .and_then(|l| Engine::new(gpu.clone(), l, size, Default::default()));
         match r {
             Ok(e) => break Session::new(e),
@@ -32,6 +34,7 @@ pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], va
     while !d.pump(&mut s)? {
         std::thread::sleep(Duration::from_millis(8));
     }
+    s.e.a.saves.finish();
     Ok(())
 }
 

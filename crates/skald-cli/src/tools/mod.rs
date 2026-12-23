@@ -5,6 +5,7 @@ mod compare;
 mod docs;
 pub mod pack;
 pub mod test;
+pub mod text;
 
 pub use build::{Opts as BuildOpts, build};
 pub use check::check;

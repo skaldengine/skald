@@ -39,10 +39,20 @@ gpu! {
 pub struct RibbonVert { pos: [f32; 3], kind: f32, color: [f32; 4], uv: [f32; 2], seed: f32, pad: f32 } }
 gpu! { pub struct Stamp { pos: [f32; 2], dir: [f32; 2], len: f32, width: f32, depth: f32, pack: f32 } }
 gpu! {
-/// `kind`: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring
+/// `kind`: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring, 4 Buchstabe vom Bogen, 5 Bild, 6 Strich, 7 Kasten mit
+/// Rand. `sheet`: Bogen aus `View::sheets`, `frame`: Rahmen aus `View::frames`, beides ab 1, 0 = keiner
 pub struct UiItem {
     rect: [f32; 4], uv: [f32; 4], color: [f32; 4], color2: [f32; 4],
     radius: f32, soft: f32, kind: u32, param: f32,
+    sheet: u32, frame: u32, edge: f32, pad: f32,
+} }
+
+gpu! {
+/// Rahmen für mehrere Zeichen der Oberfläche. `m`: Zeilen der Abbildung (x, y, 1) auf den Schirm, mit einer Tiefe in der
+/// dritten Zeile steht er im Raum. `hide`: weicher Rand in Metern, an dem die Welt ihn verdeckt, 0 = immer vorn.
+/// `clip`: sichtbar ist nur x0, y0 bis x1, y1, gemessen vor der Abbildung
+pub struct UiFrame {
+    m: [[f32; 3]; 3], alpha: f32, hide: f32, pad: f32, clip: [f32; 4],
 } }
 
 gpu! { pub struct FrameGpu {
@@ -74,7 +84,7 @@ gpu! { pub struct FrameGpu {
     mists: u64, mists_n: u32, fog_far: f32,
     moss_base: u32, moss_norm: u32, moss_orm: u32, falls_n: u32,
     falls: u64,
-    treads: u64, treads_n: u32, pad_t: u32,
+    treads: u64, treads_n: u32, squeeze: f32,
     origin: [f32; 3], pad_o: u32,
 } }
 gpu! {

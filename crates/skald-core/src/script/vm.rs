@@ -25,6 +25,8 @@ pub struct Script {
     pub(super) draw: Option<Function>,
     pub(super) dispatch: Function,
     advance: Function,
+    /// Zeichnet, was mitgelieferte Bausteine mit `on_draw` angemeldet haben
+    pub(super) paint: Function,
     pub(super) bot: Option<Function>,
     pub files: Read,
 }
@@ -55,6 +57,7 @@ impl Script {
             draw: f("draw")?,
             dispatch: g.get("_dispatch")?,
             advance: g.get("_advance")?,
+            paint: g.get("_paint")?,
             bot: None,
             clock,
             files,

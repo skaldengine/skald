@@ -7,7 +7,7 @@ pub use camera::Camera;
 pub use env::Env;
 pub use instance::*;
 
-use crate::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiItem, WaterSet};
+use crate::{LightGpu, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tread, UiFrame, UiItem, WaterSet};
 use std::sync::Arc;
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
@@ -23,6 +23,8 @@ pub struct View {
     pub ribbons: Vec<RibbonVert>,
     pub stamps: Vec<Stamp>,
     pub ui: Vec<UiItem>,
+    pub frames: Vec<UiFrame>,
+    pub sheets: Vec<Arc<Sheet>>,
     /// Ort und Größe, dann Farbe und Hitze
     pub fires: Vec<[f32; 8]>,
     pub mists: Vec<MistGpu>,

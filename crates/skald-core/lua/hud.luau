@@ -1,0 +1,188 @@
+-- Anzeigen im Spiel: verfolgte Aufgabe, Meldungen, Kompass und Zeiger auf Ziele. H.show = { … } schaltet einzeln ab.
+local U = require("skald/ui")
+local M = require("skald/motion")
+local Q = require("skald/quests")
+local H = { show = { objective = true, toasts = true, compass = true, markers = true, hint = true }, alpha = 1 }
+local marks = {}
+local GOLD = { 0.95, 0.78, 0.46, 1 }
+local hint = nil
+
+-- Eigener Zeiger: H.mark("camp", { pos = v3(…) oder Ding, icon = "star", color = …, name = "Lager" }), nil entfernt ihn
+function H.mark(name, m) marks[name] = m end
+-- Kurzer Hinweis unten: H.hint("use", "Talk to Mara"). Gilt nur, solange er in jedem Bild gerufen wird
+function H.hint(action, text) hint = { action = action, text = text, at = M.now } end
+
+local function faded(c, a) return { c[1], c[2], c[3], (c[4] or 1) * a } end
+local function targets()
+    local out = {}
+    for _, t in Q.targets() do
+        local color = if t.optional then { 0.75, 0.78, 0.8, 1 } else GOLD
+        table.insert(out, { pos = t.pos, icon = "mark", color = color, quest = true })
+    end
+    for _, m in marks do
+        local pos = if type(m.pos) == "userdata" then m.pos.pos else m.pos
+        local color = m.color or { 0.9, 0.9, 0.9, 1 }
+        table.insert(out, { pos = pos, icon = m.icon or "dot", color = color, name = m.name, far = m.far })
+    end
+    return out
+end
+
+-- Kompass: Himmelsrichtungen und Ziele auf einem Streifen, zum Rand hin blasser
+local DIRS = { { 0, "N" }, { 90, "E" }, { 180, "S" }, { -90, "W" } }
+local function compass(list, a)
+    local wide, span, y = 520, 150, 46
+    local x = ui.width / 2
+    local yaw = -yaw_to(cam.pos, cam.target)
+    ui:gradient(x - wide / 2, y + 17, wide / 2, 1, { 1, 1, 1, 0 }, { 1, 1, 1, 0.35 * a }, false)
+    ui:gradient(x, y + 17, wide / 2, 1, { 1, 1, 1, 0.35 * a }, { 1, 1, 1, 0 }, false)
+    local at = function(deg)
+        local d = wrap(deg - yaw)
+        return x + d / span * wide, clamp((span / 2 - math.abs(d)) / 22, 0, 1), d
+    end
+    for i = 0, 23 do
+        local px, k = at(i * 15)
+        if k > 0 and i % 6 ~= 0 then
+            local h = if i % 3 == 0 then 7 else 4
+            ui:rect(px - 0.6, y + 17 - h, 1.2, h, { 1, 1, 1, 0.4 * k * a })
+        end
+    end
+    for _, d in DIRS do
+        local px, k = at(d[1])
+        if k > 0 then
+            local o = { style = "caption", size = 13, align = 0.5, spacing = 0, alpha = k * a }
+            ui:label(px, y - 4, tr("compass." .. d[2], nil, d[2]), o)
+        end
+    end
+    for _, t in list do
+        local deg = -yaw_to(cam.pos, t.pos)
+        local px, k, d = at(deg)
+        if k <= 0 then px, k = x + (if d < 0 then -1 else 1) * wide / 2, 0.6 end
+        ui:icon(t.icon, px - 9, y + 20, 18, faded(t.color, k * a), 0.6)
+    end
+end
+-- Zeiger im Bild. Was hinter der Kamera oder außerhalb liegt, klebt am Rand
+local function markers(list, a)
+    for i, t in list do
+        local far = vector.magnitude(t.pos - cam.pos)
+        if far < 3.2 or t.far and far > t.far then continue end
+        local up = t.pos + UP * 2.15
+        local x, y, seen = ui:project(up)
+        local cx, cy = ui.width / 2, 540
+        if not seen then
+            x, y = cx - (x - cx) * 50, 1080
+        end
+        local rx, ry = ui.width / 2 - 90, 400
+        local k = math.max(math.abs(x - cx) / rx, math.abs(y - cy) / ry)
+        local edge = k > 1
+        if edge then
+            x, y = cx + (x - cx) / k, cy + (y - cy) / k
+        end
+        local s = 20 + M.spring("marker" .. i, if edge then 6 else 0, 10)
+        local near = clamp((far - 3.2) / 2, 0, 1)
+        -- Mitten im Bild stört ein Zeiger, dort wird er blasser
+        local mid = clamp(vector.magnitude(v3(x - cx, y - cy, 0)) / 170, 0.35, 1)
+        local c = faded(t.color, a * near * mid)
+        ui:icon(t.icon, x - s / 2, y - s / 2, s, c, 0.7)
+        ui:label(x, y + s / 2 + 7, `{math.floor(far + 0.5)} m`, { style = "small", size = 12, align = 0.5, color = c })
+        if t.name then ui:label(x, y - s / 2 - 22, t.name, { style = "small", size = 13, align = 0.5, color = c }) end
+    end
+end
+local function objective(a)
+    local id = Q.followed
+    if not id or Q.state(id) ~= "active" then return end
+    local rows = {
+        w = 420,
+        gap = 7,
+        align = "start",
+        U.row({
+            gap = 10,
+            align = "center",
+            U.icon({ icon = "quest", size = 17, color = GOLD }),
+            U.text(Q.title(id), "speaker", { wrap = false }),
+        }),
+    }
+    for _, s in Q.steps(id) do
+        local text = s.text
+        if s.of then text ..= `  <gold>{s.count} / {s.of}</>` end
+        if s.optional then text ..= "  <dim>" .. tr("ui.optional", nil, "optional") .. "</>" end
+        table.insert(rows, U.row({
+            id = s.id,
+            gap = 10,
+            pad = { 0, 0, 0, 3 },
+            enter = { x = -18, time = 0.45 },
+            U.icon({ icon = "dot", size = 11, color = { 1, 1, 1, 0.5 } }),
+            U.text(text, "small", { w = 380 }),
+        }))
+        if s.hint and H.show.hint then
+            local o = { w = 380, size = 14, enter = { time = 0.8 } }
+            table.insert(rows, U.text("<dim>" .. s.hint .. "</>", "small", o))
+        end
+    end
+    local n = U.column(rows)
+    n.alpha = a
+    U.draw(n, { anchor = "top left", margin = 56, layer = "objective" })
+end
+-- Meldungen, eine nach der anderen
+local HEAD = {
+    new = { "ui.quest_new", "New quest" },
+    done = { "ui.quest_done", "Quest complete" },
+    failed = { "ui.quest_failed", "Quest failed" },
+    item = { "ui.item_new", "Received" },
+    codex = { "ui.codex_new", "Codex" },
+}
+function H.toast(kind, text) table.insert(Q.toasts, { kind = kind, text = text, t = 0 }) end
+local function toasts(a)
+    while Q.toasts[1] and Q.toasts[1].kind == "step" do
+        table.remove(Q.toasts, 1)
+    end
+    local t = Q.toasts[1]
+    if not t or a < 0.5 then return end
+    t.t += M.dt
+    local long = if t.kind == "item" or t.kind == "codex" then 2.6 else 4.2
+    if t.t > long then
+        table.remove(Q.toasts, 1)
+        return
+    end
+    local k = smooth(math.min(t.t / 0.5, (long - t.t) / 0.6))
+    local head = HEAD[t.kind]
+    local small = long < 3
+    local y = if small then 200 else 214
+    local color = if t.kind == "failed" then { 0.93, 0.45, 0.35, 1 } else GOLD
+    local o = { style = "caption", align = 0.5, alpha = k, color = color }
+    ui:label(ui.width / 2, y, tr(head[1], nil, head[2]), o)
+    local size = if small then 22 else 34
+    local big = { style = "heading", size = size, align = 0.5, alpha = k, shadow = 0.9 }
+    local w = ui:label(ui.width / 2, y + 34, t.text, big)
+    local r = (w / 2 + 60) * k
+    local line = y + 34 + size + 20
+    ui:gradient(ui.width / 2 - r, line, r, 1.5, faded(GOLD, 0), faded(GOLD, 0.8 * k), false)
+    ui:gradient(ui.width / 2, line, r, 1.5, faded(GOLD, 0.8 * k), faded(GOLD, 0), false)
+end
+on("item", function(e)
+    if e.change > 0 then
+        local B = require("skald/bag")
+        H.toast("item", B.name(e.id) .. (if e.change > 1 then ` ×{e.change}` else ""))
+    end
+end)
+on("codex", function(e) H.toast("codex", e.title) end)
+
+on_draw(function()
+    local story = require("skald/story")
+    local D = require("skald/dialogue")
+    local busy = D.active or story.active or story.bars > 0.05 or U.busy() or H.hidden
+    local a = M.spring("hud", if busy then 0 else 1, 9, 0) * H.alpha * world.fade
+    toasts(if story.active or U.busy() then 0 else 1)
+    if a > 0.01 then
+        local list = if H.show.compass or H.show.markers then targets() else {}
+        if H.show.markers then markers(list, a) end
+        if H.show.compass then compass(list, a) end
+        if H.show.objective then objective(a) end
+    end
+    local h = M.spring("hud.hint", if hint and M.now - hint.at < 0.1 and not busy then 1 else 0, 16, 0)
+    if hint and h > 0.01 then
+        local text = "<key:" .. hint.action .. ">  " .. hint.text
+        ui:label(ui.width / 2, 880 + (1 - h) * 10, text, { style = "button", align = 0.5, alpha = h, shadow = 1 })
+    end
+end, 20)
+
+return H

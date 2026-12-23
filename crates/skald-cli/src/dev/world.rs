@@ -9,6 +9,7 @@ impl Dev {
     /// Szene, Figuren und Skripte neu aufbauen und dieselben Eingaben bis zum selben Moment nachspielen.
     pub(super) fn world(&mut self, s: &mut Session) -> Result<()> {
         s.e.a.info = s.e.a.toml("game.toml")?;
+        s.e.a.refresh_words()?;
         let scene = s.e.game.world.borrow().scene_name.clone();
         let models = s.e.a.all_models()?;
         s.e.a.upload_basics(&mut s.e.r, &models)?;

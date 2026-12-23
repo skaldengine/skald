@@ -29,6 +29,8 @@ pub struct Entity {
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
     pub body: Option<Body>,
+    /// Vom Skript erzeugt und trotzdem im Spielstand: Beschreibung und Anfang
+    pub saved: Option<Arc<(crate::scene::EntityDesc, crate::save::Thing)>>,
 }
 /// Festkörper eines Dings: zieht mit ihm um und lässt sich aus- und wieder einschalten
 pub struct Body {
