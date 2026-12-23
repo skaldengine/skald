@@ -119,9 +119,12 @@ impl Host {
     }
     /// Was geschah, erfahren alle, die schon dabei sind
     pub fn note(&mut self, all: &[Happening]) {
+        // Was keine Zahl ist, stünde als null im Paket, und das könnte drüben niemand lesen
+        let real = |v: f32| if v.is_finite() { v } else { 0.0 };
+        let sound = |h: &Happening| Happening { x: real(h.x), z: real(h.z), count: real(h.count), ..h.clone() };
         for v in self.views.values_mut() {
             let room = EVENTS.saturating_sub(v.events.len());
-            v.events.extend(all.iter().take(room).cloned());
+            v.events.extend(all.iter().take(room).map(sound));
         }
     }
     /// Eine Bitte dieses Gastes ging nicht

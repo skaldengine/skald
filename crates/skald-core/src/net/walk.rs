@@ -164,7 +164,7 @@ impl Net {
             w.car_ahead(j.ent, false);
         }
         // Lose Teile stehen beim Gast fest, beim Server weichen sie aus
-        let loose = |id: u32| self.stage.live.get(&id).is_some_and(|l| l.mass > 0.0);
+        let loose = |id: u32| self.stage.live.get(&id).is_some_and(|l| l.heft.mass > 0.0);
         w.drive_car(j.ent, j.dt, j.again, &loose);
     }
     /// Ein Läufer in 2D geht je Eingabe wie ein Auto
