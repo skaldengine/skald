@@ -53,7 +53,7 @@ void pixel(uint3 id) {
     c.x = thing_of(c);
     Instance* i = f->instances + c.x;
 #ifdef OWN
-    if ((i->flags & I_OWN) == 0) return;
+    if ((i->flags & (I_LAND | I_OWN)) != I_OWN) return; // eine Landschaft macht own_land
 #else
     if ((i->flags & (I_LAND | I_OWN)) != 0) return; // machen resolve_land und resolve_own
 #endif

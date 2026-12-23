@@ -1,7 +1,7 @@
 //! Die zwei Seiten des Renderers: die Schritte für 3D und die für 2D. Jede entsteht erst, wenn eine Szene sie braucht.
 //! Ein reines 2D-Spiel übersetzt so keinen einzigen Shader für 3D und braucht auch keine Karte, die ihn ausführen kann.
 use crate::{
-    Overlay, Part, Renderer, View,
+    MaterialDesc, Overlay, Part, Renderer, View,
     frame::{
         Effects, Passes,
         flat::{Flat, Set},
@@ -53,6 +53,13 @@ impl Renderer {
             self.set_3d(p);
         }
         Ok(())
+    }
+    /// Die Schritte für den Boden einer Landschaft, mit dem, was diese Materialien dort brauchen könnten. Im Spiel kommen
+    /// sie mit dem ersten Bild, `skald build` muss sie vorher einpacken
+    pub fn ready_land(&mut self, m: &[(String, MaterialDesc)]) -> Result<()> {
+        let (stuck, own) =
+            (m.iter().any(|m| m.1.decal.is_some()), m.iter().any(|m| m.1.ground && m.1.shader.is_some()));
+        self.passes.geometry.want_land(&mut self.pipelines, stuck, own)
     }
     /// Noch einmal alle Schritte für 3D, für eine weitere Kamera. Ihre Shader sind schon übersetzt
     pub(crate) fn one_more(&mut self) -> Result<Solid> {

@@ -65,6 +65,9 @@ fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) 
     let resolve = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_own(uint3 id: SV_DispatchThreadID) {\n    \
                    RICH = true;\n    pixel(id);\n}\n";
     own.made.insert("own_resolve.slang".into(), twin("geometry.slang") + resolve);
+    let land = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_land_own(uint3 id: SV_DispatchThreadID) \
+                {\n    STUCK = true;\n    land_pixel(id);\n}\n";
+    own.made.insert("own_land.slang".into(), twin("land.slang") + land);
     if cut {
         own.made.insert("own_draw.slang".into(), twin("geometry.slang"));
         for e in DRAW {

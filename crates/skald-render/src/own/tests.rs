@@ -85,6 +85,25 @@ fn a_veil_takes_a_surface_but_no_hole() {
     assert!(s.check(&mat(r#"{"glass": {}, "shader": "shield"}"#)).unwrap_err().to_string().contains("glass"));
 }
 #[test]
+fn the_ground_takes_a_surface_and_says_why_nothing_else() {
+    let s = Shelf::read(vec![
+        file("moss", "void surface(inout Surface s, Point p, Values v) { s.color.g = 1; }\n"),
+        file("wave", "float3 move(Point p, Values v) { return 0; }\n"),
+    ]);
+    let s = s.unwrap();
+    let mat = |t: &str, ground: bool| {
+        let d = serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap();
+        vec![("m".to_string(), crate::res::MaterialDesc { ground, ..d })]
+    };
+    s.check(&mat(r#"{"shader": "moss"}"#, true)).unwrap();
+    s.check(&mat(r#"{"special": "terrain", "shader": "moss"}"#, false)).unwrap();
+    let why = |t: &str, ground: bool| s.check(&mat(t, ground)).unwrap_err().to_string();
+    assert!(why(r#"{"shader": "wave", "reach": 0.1}"#, true).contains("feet and wheels"));
+    assert!(why(r#"{"special": "skin", "shader": "moss"}"#, false).contains("skin"));
+    assert!(why(r#"{"special": "paint", "shader": "moss"}"#, false).contains("clear coat"));
+    assert!(s.own().unwrap().made["own_land.slang"].contains("resolve_land_own"));
+}
+#[test]
 fn a_step_with_memory_finds_its_grid_by_name() {
     let s = Shelf::read(vec![
         file("ripple", "float4 cell(Cell c, Values v) { return c.old; }\n"),

@@ -127,6 +127,19 @@ Values may change in every frame, that compiles nothing. Those of a thing go bef
 
 On the command line: `skald set material.ice.values.melt 0.5`, `skald set block.shade.melt 0.5`.
 
+### On the ground
+
+A mesh with `special = "terrain"` takes a shader like any other material, and so does a ground of a [landscape](land.md#ground). There it stands in the `material` of the ground, and the engine blends it into the grounds beside it:
+
+```toml
+# lands/alps.toml
+[[ground]]
+name = "meadow"
+material = { set = "grass", size = 2.2, shader = "clover", values = { amount = 0.4 } }
+```
+
+`p.uv` and `p.local` are metres across the world there, and `p.normal` is the slope. Tracks, wetness and snow come on top. The ground takes only `surface`: feet, wheels and plants stand on its shape. From a script its material is called `land_<land>_<ground>`: `world:shade("land_alps_meadow", { amount = 1 })`.
+
 ## Shields, ghosts and light
 
 A material with [`veil`](transparency.md#veil) is seen through and glows: a shield, a chain of light, ice that grows. `surface` draws it as well, and `s.opacity` says how much of it is there.
@@ -405,4 +418,4 @@ What follows from it:
 - **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
 - **Veils**: mirrors and bounced light see what your shader draws. Shadows take the `opacity` from `materials.toml`, and beams in fog do not see it.
 - **`screen`** and **`cell`** are computed without neighbours on the screen: `ddx`, `fwidth` and the like do not exist there. Use `p.texel` and `c.size`.
-- Not together with `glass`, `decal`, `fur` or a `special` for ground, skin, eyes, teeth, hair, roads and paint, and not for the [ground of a landscape](land.md#ground). Its plants and models take one. Not `relief` together with `move` or `hole`.
+- Not together with `glass`, `decal`, `fur` or a `special` for skin, eyes, teeth, hair, roads and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.

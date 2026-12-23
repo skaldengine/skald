@@ -3,6 +3,9 @@
 #pragma once
 #include "land_types.slang"
 #include "material_hex.slang"
+#ifdef OWN
+#include "own_material.slang"
+#endif
 
 /// Von oben gesehen, Normale danach in der Welt
 Surf land_flat(Layer l, Work w, float3 p, float tile) {
@@ -84,6 +87,9 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
         float4 g = l->ground[k[i]];
         Surf s = land_layer(m->a, w, p, g.z > 0);
         if (g.z > 0) land_rock(s, p, w.n, w.dist);
+#ifdef OWN
+        float3 glow = own_ground(w, v.world, l->ids[k[i]], s);
+#endif
         sum += x;
         // In der Mitte des Übergangs am stärksten, an seinen Enden gar nicht
         float q = x / sum;
@@ -95,6 +101,9 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
             w.s = mix_surf(w.s, s, t);
         w.sparkle = lerp(w.sparkle, m->sparkle * s.mask, t);
         w.sss = lerp(w.sss, m->sss, t);
+#ifdef OWN
+        w.emissive = lerp(w.emissive, glow, t);
+#endif
         wet = lerp(wet, g.y, t);
     }
     // Große Flecken: nichts ist über hundert Meter gleich. Feuchtes ist dunkler und satter

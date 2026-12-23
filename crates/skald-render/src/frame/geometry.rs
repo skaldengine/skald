@@ -51,8 +51,11 @@ pub struct Geometry {
     dice: Pipe,
     geo_patch: Pipe,
     resolve: Pipe,
-    /// Boden einer Landschaft. Entsteht erst mit der ersten
-    land: Option<Pipe>,
+    /// Boden einer Landschaft: nackt, mit Aufklebern, mit Shadern des Spiels. Jeder entsteht erst, wenn ihn ein Bild
+    /// braucht oder brauchen könnte
+    land: [Option<Pipe>; 3],
+    /// Welcher davon in diesem Bild dran ist
+    pub soil: usize,
     resolve_rich: Pipe,
     /// Dinge mit einem Shader des Spiels. Gibt es nur, wenn es einen mitbringt
     own: Option<Pipe>,
@@ -94,7 +97,8 @@ impl Geometry {
                 vis,
             )),
             resolve: pl.compute(file, "resolve"),
-            land: None,
+            land: [None; 3],
+            soil: 0,
             resolve_rich: pl.compute(file, "resolve_rich"),
             rich: false,
             own: own(pl),
@@ -104,13 +108,23 @@ impl Geometry {
         })
     }
 
-    /// Gleich kommt eine Landschaft ins Bild
-    pub fn want_land(&mut self, pl: &mut Pipelines) -> Result<()> {
-        if self.land.is_none() {
-            self.land = Some(pl.compute("land.slang", "resolve_land"));
-            pl.refresh()?;
+    /// Gleich kommt eine Landschaft ins Bild. `stuck`: Dieses Spiel hat Aufkleber, `own`: ein Boden hat einen eigenen
+    /// Shader. Alles auf einmal, damit der erste Blutfleck nicht stockt
+    pub fn want_land(&mut self, pl: &mut Pipelines, stuck: bool, own: bool) -> Result<()> {
+        let mine = "own_land.slang";
+        let all = [
+            (true, "land.slang", "resolve_land"),
+            (stuck, "land.slang", "resolve_land_stuck"),
+            (own && pl.own().made.contains_key(mine), mine, "resolve_land_own"),
+        ];
+        let mut new = false;
+        for (have, (want, file, entry)) in self.land.iter_mut().zip(all) {
+            if want && have.is_none() {
+                *have = Some(pl.compute(file, entry));
+                new = true;
+            }
         }
-        Ok(())
+        if new { pl.refresh().map(drop) } else { Ok(()) }
     }
 
     /// Das Spiel hat inzwischen eigene Shader bekommen
@@ -201,7 +215,7 @@ impl Geometry {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
             let pipe = if self.rich { self.resolve_rich } else { self.resolve };
             cmd.dispatch_px(pl.get(pipe), &base, t.res[0], t.res[1]);
-            if let (Some(p), Some(_)) = (self.land, &x.v.land) {
+            if let (Some(p), Some(_)) = (self.land[self.soil].or(self.land[0]), &x.v.land) {
                 cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
             }
             if let Some(p) = self.own.filter(|_| self.mine) {
