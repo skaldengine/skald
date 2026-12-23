@@ -238,7 +238,8 @@ impl TrackDesc {
         let knots = d.knots()?;
         let n = knots.len();
         d.check_points(&knots)?;
-        ensure!(n >= if d.closed { 3 } else { 2 }, "points: a track needs at least three points, this one has {n}");
+        let least = if d.closed { 3 } else { 2 };
+        ensure!(n >= least, "points: a lap needs at least 3 points and a stage 2, this one has {n}");
         Ok(d)
     }
     /// Folgt sie einer Straße, die ein Land gebaut hat?

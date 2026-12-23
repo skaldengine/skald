@@ -26,6 +26,10 @@ pub fn walls(r: &Road, ground: &dyn Fn(f32, f32) -> f32) -> Vec<Wall> {
     for w in &r.desc.wall {
         let (from, to, side) =
             if r.desc.reverse { (r.len - w.to, r.len - w.from, w.side.swap()) } else { (w.from, w.to, w.side) };
+        // Rückwärts wäre es ein Balken quer durch die Mitte
+        if to <= from {
+            continue;
+        }
         // Einmal herum ist genug
         let to = to.min(from + r.len);
         let height = w.height.unwrap_or(match w.kind {
