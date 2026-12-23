@@ -38,6 +38,8 @@ pub struct Sync {
     /// Änderungen, die auf diese Köpfe warten
     late: Changes,
     hidden: HashSet<ThingId>,
+    /// Draußen hat sich etwas geändert, während hier gerade gezogen oder geschrieben wurde
+    outside: bool,
     /// Von jemand anderem geändert: so lange leuchtet es noch
     pub foreign: HashMap<ThingId, Instant>,
 }
@@ -69,6 +71,9 @@ impl Editor {
     /// Einmal je Bild. Rückgabe: Das Bild muss neu gezeichnet werden
     pub fn sync(&mut self, live: &mut Live) -> bool {
         self.sync.foreign.retain(|_, t| t.elapsed() < GLOW);
+        if self.sync.outside && !self.docs.p.is_open() {
+            self.disk_changed();
+        }
         self.docs.keep(self.prefs.autosave);
         self.library.pump(Some(live.a));
         let mut changed = self.hide(live);
@@ -179,7 +184,12 @@ impl Editor {
     /// Der Dateiwächter hat etwas gemeldet: Fremdes übernehmen, markieren und davon erzählen
     pub fn disk_changed(&mut self) {
         self.library.again();
-        self.docs.p.take_changes();
+        self.sync.outside = self.docs.p.is_open();
+        if self.sync.outside {
+            return;
+        }
+        // Was hier noch nicht im Bild ist, bleibt vorgemerkt
+        self.sync.late = std::mem::take(&mut self.sync.late).then(self.docs.p.take_changes());
         let r = match self.docs.p.refresh() {
             Ok(r) => r,
             Err(e) => return log::error!("{e:#}"),
