@@ -28,6 +28,7 @@ Models, texture sets, sounds and the height map are looked up in the game folder
 | `model = "stone"` | `models/stone.skraw` |
 | `set = "rock"` | `textures/rock_base.png` and the other pictures of the set |
 | `name = "wind"` for a sound | `sounds/wind.wav` or `sounds/wind.ogg` |
+| `e:say("intro")` in a script | `speech/intro.wav` or `speech/intro.ogg`, only in the game folder |
 | `height = "terrain.hgt"` | `terrain.hgt` |
 
 Files that are missing in both places are named by `skald check`.
@@ -313,7 +314,7 @@ snow = 0.0
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
 | `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Its texture comes with the engine. Visible up to about 160 m. |
-| `special` | `""` | `terrain`, `mountain`, `runes`, `gem` or `ember` |
+| `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair` or `teeth` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
 
@@ -324,6 +325,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `runes` | Engraved blade. Layer `b` holds the engraving mask, `glow` lets light run along it. |
 | `gem` | Refracting stone with inner light |
 | `ember` | Glowing cracks that move slowly |
+| `skin`, `eye`, `hair`, `teeth` | See [Faces](faces.md#materials) |
 
 ### Layers
 
@@ -354,6 +356,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `model` | required | |
 | `anims` | `""` | `anims/<name>.toml` |
 | `idle` | `""` | Clip for the resting pose |
+| `face` | – | `faces/<name>.toml`, see [Faces](faces.md#a-face-of-its-own). A model with morph targets has a face without it. |
 | `scale` | 1 | |
 | `radius` | required | Radius of the collision capsule |
 | `height` | required | Height of the collision capsule |

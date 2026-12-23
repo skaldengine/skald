@@ -38,6 +38,8 @@ It writes `models/<name>.skraw`, the texture sets, and sections in `materials.to
 
 **Skeletons.** A human skeleton is recognised by its bone names (Mixamo, Unreal, Rigify, Biped, VRM and similar). It is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
 
+**Morph targets** become the shapes of a [face](faces.md#the-model). Their names are kept.
+
 **Vertex colours.** Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each.
 
 **Glow.** A material that emits light needs `glow = 1` on the entity.
@@ -45,7 +47,6 @@ It writes `models/<name>.skraw`, the texture sets, and sections in `materials.to
 | Not supported | What happens |
 |---|---|
 | Animation clips | Not converted. Write [clips](animation.md) as poses. |
-| Morph targets | The base shape is used |
 | Transparency: `BLEND` and `MASK` | Drawn opaque |
 | Draco, meshopt and other required extensions | Error |
 | WebP and KTX2 textures | Error |
@@ -161,6 +162,24 @@ The finished executable starts in full screen. It knows only these arguments and
 ### `skald pack`
 
 `skald pack list FILE` shows what a pack file holds. `skald pack check DIR` reads a finished game completely and reports everything damaged or missing. See [Pack files](shipping.md#pack-files).
+
+### `skald voice TEXT`
+
+Speaks a text with a synthetic voice and writes `speech/<name>.wav` and `.txt` into the game: a placeholder until there is a recording. See [Speech](faces.md#speech).
+
+| Option | Default | |
+|---|---|---|
+| `--name` | `placeholder` | Name of the recording |
+| `--lang de` or `en` | recognised | |
+| `--pitch HZ` | 105 | 90 is a deep voice, 200 a high one |
+| `--speed`, `--tune` | 1 | Pace, liveliness of the melody |
+| `--size` | 1 | Below 1 a large person, above 1 a small one |
+| `--breath`, `--rough` | 0.25, 0.2 | 0 to 1 |
+| `-o`, `--out` | – | Write to this file instead |
+
+### `skald lips NAME`
+
+Shows which sounds were recognised in `speech/<name>`, and when.
 
 ### `skald docs [topic or words]`
 

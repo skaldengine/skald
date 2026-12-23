@@ -117,6 +117,7 @@ creature.fly(dragon, { keys = keys })
 |---|---|
 | `line` | `text`; `who`, `t` (start, 0), `secs` (depends on the length of the text, at least 2.2), `voice` (sound) |
 | `sound` | `name`; `t`, `vol`, `pitch` |
+| `face` | `who`; `t`, `express` (`""` = none), `strength` (1), `fade` (0.4), `set` (shapes and skin values), `say` (recording from `speech/`), `text`. See [Faces](faces.md) |
 | `anim` | `who`; `clip`, `look` (entity), `fade` (0.3), `hold`, `speed` |
 
 ```toml

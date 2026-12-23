@@ -153,7 +153,7 @@ A simple format for generators. `art/skraw.py` writes it from numpy arrays, `ska
 |---|---|
 | Magic | `SKRW` |
 | Header length | `u32` |
-| Header | JSON: `verts`, `tris`, `materials`, `bones`, `skinned`, and optionally `tangents` |
+| Header | JSON: `verts`, `tris`, `materials`, `bones`, `skinned`, and optionally `tangents` and `morphs` |
 | Positions, normals | `f32 × 3` per vertex each |
 | UV | `f32 × 2` per vertex |
 | Colour | `u8 × 4` per vertex |
@@ -161,8 +161,12 @@ A simple format for generators. `art/skraw.py` writes it from numpy arrays, `ska
 | Indices | `u32 × 3` per triangle |
 | Material index | `u32` per triangle |
 | Tangents | `f32 × 4` per vertex, only if `tangents` is true: direction, and ±1 for the handedness |
+| Points of the morph targets | `u32` per vertex, only with `morphs`: which point it belongs to, 0xffffffff = never moves. Vertices that differ only in UV or normal share one. |
+| For each morph target | `u32` per entry: the point. Then `f32 × 3` per entry: shift. Then `f32 × 3` per entry: change of the normal |
 
 `tangents` is false if it is missing. The cooker then computes tangents from the UVs. The import stores them, so that normal maps from other tools look as intended.
+
+`morphs` is a list of `{ name, count }`, `count` being the number of entries.
 
 A bone is `{ name, parent, pos, rot }` relative to its parent, `rot` being a quaternion in x, y, z, w order. Parents come before their children. Coordinates are metres, right-handed, y up; characters face −z.
 
