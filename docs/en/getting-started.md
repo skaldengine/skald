@@ -2,7 +2,7 @@
 
 Skald is a game engine for 3D and 2D games of every kind. A game is a folder of text files, written by hand, by a coding agent or in the [editor](editor.md), and one program, `skald`, runs it, checks it, photographs it and packages it.
 
-This page takes you from nothing to a changed game of your own. You need none of the [demo games](demos.md) for it.
+This page takes you from nothing to a changed game of your own. You need neither Rust nor one of the [demo games](demos.md) for it.
 
 ## Requirements
 
@@ -18,7 +18,11 @@ Some names in the file formats and the scripting API are German. This documentat
 
 ## Get Skald
 
-There is no finished download of the engine yet: the [release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1) holds demo games. [Build Skald from its sources](#build-from-source), once, with four commands. Then add `target/release` to your `PATH`, or call the program there with its full path.
+The engine is one folder. Unpack [skald-0.2.0-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/v0.2.0/skald-0.2.0-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games. Add the folder to your `PATH`, or call `skald.exe` with its full path. A double-click on `skald.exe` opens the [editor](editor.md), where **New project** does what the commands on this page do.
+
+The program is not signed. Windows may therefore warn at the first start: choose "More info", then "Run anyway".
+
+On Linux, and for work on the engine itself, [build Skald from its sources](#build-from-source).
 
 `skald doctor` says whether your computer can do what the engine needs.
 
@@ -169,7 +173,7 @@ The finished game is a program with a few large files next to it. [Shipping a ga
 
 ## Build from source
 
-Skald is written in Rust. You need this once to get the program, and again only when you change the engine itself.
+Skald is written in Rust. You need this only to change the engine itself, or to run it on Linux.
 
 | | |
 |---|---|
