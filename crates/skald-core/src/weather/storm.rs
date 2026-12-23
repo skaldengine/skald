@@ -6,7 +6,7 @@ use crate::{
     world::{AudioCmd, Event, Ring, World},
 };
 use glam::Vec3;
-use skald_render::Lamp;
+use skald_render::{Camera, Lamp};
 
 /// Schallgeschwindigkeit in m/s
 const SOUND: f32 = 343.0;
@@ -62,9 +62,10 @@ fn roll(ear: Vec3, t: &Thunder, vol: f32) -> Ring {
 impl Weather {
     pub(super) fn thunder(&mut self, w: &mut World, d: &WeatherDesc, dt: f32) {
         self.storm.age += dt;
-        self.storm.wait -= dt * self.now.lightning;
-        if self.now.lightning > 0.0 && self.storm.wait <= 0.0 {
-            let (at, ground) = (self.aim(w), self.rng.f() < 0.6);
+        let (k, often) = self.wildest();
+        self.storm.wait -= dt * often;
+        if often > 0.0 && self.storm.wait <= 0.0 {
+            let (at, ground) = (self.aim(w, w.eye_of(k)), self.rng.f() < 0.6);
             self.strike(w, d, at, ground);
             self.storm.plan(&mut self.rng);
         }
@@ -78,13 +79,13 @@ impl Weather {
             w.events.push(Event::Thunder { pos: t.pos, distance: t.dist, volume: vol });
         }
     }
-    /// Meist vor der Kamera, selten nah
-    fn aim(&mut self, w: &World) -> Vec3 {
+    /// Meist vor dieser Kamera, selten nah
+    fn aim(&mut self, w: &World, cam: &Camera) -> Vec3 {
         let r = &mut self.rng;
-        let look = w.cam.target - w.cam.pos;
+        let look = cam.target - cam.pos;
         let wide = if r.f() < 0.65 { 0.6 } else { std::f32::consts::PI };
         let a = look.z.atan2(look.x) + r.range(-wide, wide);
-        let p = w.cam.pos + Vec3::new(a.cos(), 0.0, a.sin()) * (700.0 + 5200.0 * r.f().powf(1.4));
+        let p = cam.pos + Vec3::new(a.cos(), 0.0, a.sin()) * (700.0 + 5200.0 * r.f().powf(1.4));
         Vec3::new(p.x, w.ground(p.x, p.z), p.z)
     }
     /// Blitz über `at`. `ground`: schlägt dort ein, sonst leuchtet nur die Wolke
@@ -104,7 +105,10 @@ impl Weather {
                 s
             })
             .collect();
-        let far = at.distance(w.cam.pos);
+        let near = |p: Vec3| (0..w.panes.count()).map(|k| p.distance(w.eye_of(k).pos)).fold(f32::MAX, f32::min);
+        let far = near(at);
+        let cloud = Vec3::new(from.x, d.cloud_base + high * 0.3, from.z);
+        let dist = far.min(near(cloud));
         if ground && from.y - at.y > 5.0 {
             w.fx.bolt(BoltDesc {
                 from,
@@ -117,8 +121,6 @@ impl Weather {
                 light: 0.0,
             });
         }
-        let cloud = Vec3::new(from.x, d.cloud_base + high * 0.3, from.z);
-        let dist = far.min(cloud.distance(w.cam.pos));
         let pitch = (1.12 - dist / 12_000.0).clamp(0.7, 1.12) * r.range(0.93, 1.07);
         self.storm.thunder.push(Thunder { after: dist / SOUND, pos: at, dist, pitch });
         (self.storm.at, self.storm.age, self.storm.strokes) = (cloud, 0.0, strokes);

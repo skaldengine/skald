@@ -54,7 +54,7 @@ end)
 | `lightning` | `pos, distance, ground` | [Lightning](weather.md#in-scripts) flashes, `ground` = it struck the ground |
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
 | `traverse` | `who, what, value, speed` | A character with [traversal](traversal.md#skaldtraverse) changes its state |
-| `region` | `name, here` | The camera entered a [region](land.md#regions) of the landscape (`here` = true) or left it |
+| `region` | `name, here, view` | A camera entered a [region](land.md#regions) of the landscape (`here` = true) or left it, `view` = which one of a split screen, from 1 |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
 | `arrived`, `blocked`, `stuck` | `who, pos` | A character sent with [`e:go_to`](ai.md#walking-ego_to) is there, or cannot get there |
 | `hop` | `who, name, pos, value` | It begins a jump or a ladder on its way. `name` is the kind, `value` the seconds it takes. |

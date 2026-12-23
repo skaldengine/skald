@@ -84,10 +84,11 @@ pub enum Event {
         name: String,
         here: bool,
     },
-    /// Die Kamera ist jetzt in dieser Gegend des Landes oder hat sie verlassen
+    /// Eine Kamera ist jetzt in dieser Gegend des Landes oder hat sie verlassen. `view`: welche, ab 0
     Region {
         name: String,
         here: bool,
+        view: usize,
     },
     /// Eine Simulation meldet etwas: `kind` ist die Tabelle, `count` wie viele es auf einmal waren
     Sim {

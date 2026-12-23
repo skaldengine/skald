@@ -78,10 +78,11 @@ impl World {
             log::warn!("the saved weather does not fit this version of the game: {e:#}");
         }
         let num = |k: &str| w.get(k).and_then(Value::as_f64).map(|v| v as f32);
-        let g = &mut self.weather;
-        g.wet = num("wet").unwrap_or(g.wet).clamp(0.0, 1.0);
-        g.puddles = num("puddles").unwrap_or(g.puddles).clamp(0.0, 1.0);
-        g.snow_depth = num("snow_depth").unwrap_or(g.snow_depth).clamp(0.0, 0.6);
+        self.weather.ground_all(|g| {
+            g.wet = num("wet").unwrap_or(g.wet).clamp(0.0, 1.0);
+            g.puddles = num("puddles").unwrap_or(g.puddles).clamp(0.0, 1.0);
+            g.snow_depth = num("snow_depth").unwrap_or(g.snow_depth).clamp(0.0, 0.6);
+        });
     }
     /// Geänderte Kacheln aller Karten: Spalte, Reihe und Name, ohne Namen leer
     pub(super) fn note_maps(&self) -> Option<Value> {

@@ -34,7 +34,7 @@ impl World {
             shades: self.shades.all.clone(),
             crowd: self.sim.as_ref().and_then(|l| l.crowd(self)),
             snow_cover: if self.scene.weather.is_some() { 0.0 } else { self.scene.env.snow_cover },
-            snow_least: if self.scene.weather.is_some() { self.weather.cover() } else { 0.0 },
+            snow_least: if self.scene.weather.is_some() { self.weather_here().cover() } else { 0.0 },
             fewer: self.desk.fewer[0],
             lights,
             fires,

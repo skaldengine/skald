@@ -445,7 +445,9 @@ sound = "moor_wind"
 | `sound` | `""` | Heard everywhere in it |
 | `volume` | 1.0 | Of that sound |
 
-`weather` takes the keys of a [weather state](weather.md), and `base = "rain"` starts from one that exists. A region blends in with the camera, as [moods](picture.md#moods) do. Entering and leaving is the event `region` with `name` and `here`.
+`weather` takes the keys of a [weather state](weather.md), and `base = "rain"` starts from one that exists. A region blends in with the camera, as [moods](picture.md#moods) do. Entering and leaving is the event `region` with `name`, `here` and `view`.
+
+On a [split screen](building-blocks.md#skaldplayers) every picture has the weather, the wet ground and the mood of the region its own camera is in, and `view` says which one entered. `world.weather`, the wind that moves cloth and the grip of roads follow the first camera, `world.weather:set` changes all of them.
 
 ## In scripts
 
