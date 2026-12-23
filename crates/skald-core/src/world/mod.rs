@@ -277,23 +277,6 @@ impl World {
     pub fn find(&self, name: &str) -> Option<u32> {
         self.entities.of(NAMED).find(|e| e.name == name).map(|e| e.id)
     }
-    /// Nummern der Dinge in dieser Entfernung, das nächste zuerst. Ohne `what` Figuren und lose Körper
-    pub fn near(&self, p: Vec3, far: f32, what: Option<&str>) -> Vec<u32> {
-        let mut all: Vec<(f32, u32)> = vec![];
-        let mut add = |e: &Entity| {
-            let d = e.pos.distance_squared(p);
-            let meant = || what.is_none_or(|t| e.name == t || e.model == t || e.tags.iter().any(|x| x == t));
-            if d <= far * far && meant() {
-                all.push((d, e.id));
-            }
-        };
-        match what {
-            None => self.entities.of(CHAR | LOOSE).for_each(&mut add),
-            Some(_) => self.entities.iter().for_each(&mut add),
-        }
-        all.sort_by(|a, b| a.0.total_cmp(&b.0));
-        all.into_iter().map(|d| d.1).collect()
-    }
     pub fn shake(&mut self, a: f32) {
         self.shake = (self.shake + a).min(1.4);
     }

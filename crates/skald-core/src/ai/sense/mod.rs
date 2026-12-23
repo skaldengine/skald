@@ -113,7 +113,9 @@ impl Senses {
         own.or_else(|| self.list.get(&id).map(|s| &s.team[..])).unwrap_or("")
     }
     pub fn hostile(&self, a: u32, b: u32) -> bool {
-        let (x, y) = (self.team(a), self.team(b));
+        self.foes(self.team(a), self.team(b))
+    }
+    fn foes(&self, x: &str, y: &str) -> bool {
         let friends = |f: &(String, String)| (f.0 == x && f.1 == y) || (f.0 == y && f.1 == x);
         x != y && !x.is_empty() && !y.is_empty() && !self.friends.iter().any(friends)
     }

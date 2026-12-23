@@ -14,6 +14,17 @@ pub(super) fn head(e: &Entity) -> Vec3 {
     let bone = c.and_then(|c| c.anim.bone_pos("head")).filter(|p| p.distance(e.pos) < 4.0 * e.scale.y);
     bone.unwrap_or(e.pos + Vec3::Y * c.map_or(0.5, |c| c.desc.height * e.scale.y * 0.92))
 }
+/// Höchstens so weit ist sein Kopf von seinen Füßen weg, ohne nachzusehen
+pub(super) fn tall(e: &Entity) -> f32 {
+    e.char.as_ref().map_or(0.5, |c| (c.desc.height * 0.92).max(4.0) * e.scale.y.abs())
+}
+/// Jemand, den andere sehen könnten
+struct Mark {
+    id: u32,
+    pos: Vec3,
+    tall: f32,
+    team: usize,
+}
 /// Wohin jemand schaut. Der Kopf dreht sich höchstens 70 Grad aus der Laufrichtung.
 fn gaze(w: &World, e: &Entity, c: &Char) -> Vec3 {
     let ahead = e.rot * Vec3::NEG_Z;
@@ -32,29 +43,46 @@ impl Senses {
     pub(super) fn watch(&mut self, w: &World, frame: u32) {
         let dt = w.dt * TURNS as f32;
         let seers: Vec<u32> = self.list.keys().copied().filter(|id| (frame + id).is_multiple_of(TURNS)).collect();
-        let marks: Vec<u32> = w.entities.of(CHAR).filter(|e| e.visible).map(|e| e.id).collect();
-        for id in seers {
-            let d = self.list[&id].clone();
-            for of in marks.iter().filter(|m| **m != id) {
-                if self.hostile(id, *of) {
-                    self.see(w, &d, id, *of, dt);
+        if seers.is_empty() {
+            return;
+        }
+        // Mannschaften als Nummern: In einer Schlacht fragt jeder nach jedem
+        let mut teams: Vec<String> = vec![];
+        let mut number = |t: &str| {
+            teams.iter().position(|x| x == t).unwrap_or_else(|| {
+                teams.push(t.into());
+                teams.len() - 1
+            })
+        };
+        let mark = |e: &Entity| Mark { id: e.id, pos: e.pos, tall: tall(e), team: number(self.team(e.id)) };
+        let marks: Vec<Mark> = w.entities.of(CHAR).filter(|e| e.visible).map(mark).collect();
+        let sides: Vec<usize> = seers.iter().map(|id| number(self.team(*id))).collect();
+        let n = teams.len();
+        let foes: Vec<bool> = (0..n * n).map(|k| self.foes(&teams[k / n], &teams[k % n])).collect();
+        for (id, side) in seers.into_iter().zip(sides) {
+            let Some(a) = w.get(id) else { continue };
+            let foe = |m: &Mark| m.id != id && foes[side * n + m.team];
+            // Erst einmal sieht er keinen mehr
+            for ((_, of), t) in self.tracks.range_mut((id, 0)..=(id, u32::MAX)) {
+                if marks.binary_search_by_key(of, |m| m.id).is_ok_and(|k| foe(&marks[k])) {
+                    (t.seen, t.part) = (false, 0.0);
                 }
+            }
+            let (d, eye) = (self.list[&id].clone(), head(a));
+            for m in marks.iter().filter(|m| m.pos.distance(eye) - m.tall <= d.range * 1.4 && foe(m)) {
+                self.see(w, &d, (a, eye), m.id, dt);
             }
         }
     }
-    fn see(&mut self, w: &World, d: &SenseDesc, id: u32, of: u32, dt: f32) {
-        let (Some(a), Some(b)) = (w.get(id), w.get(of)) else { return };
+    /// `a`: wer schaut und wo seine Augen sind
+    fn see(&mut self, w: &World, d: &SenseDesc, (a, eye): (&Entity, Vec3), of: u32, dt: f32) {
+        let (id, Some(b)) = (a.id, w.get(of)) else { return };
         let known = self.tracks.get(&(id, of)).map_or(0, |t| t.level) == 2;
-        let (eye, top) = (head(a), head(b));
+        let top = head(b);
         let (to, far) = (top - eye, top.distance(eye));
         let reach = if known { d.range * 1.4 } else { d.range };
-        let blind = |s: &mut Self| {
-            if let Some(t) = s.tracks.get_mut(&(id, of)) {
-                (t.seen, t.part) = (false, 0.0);
-            }
-        };
         if far > reach {
-            return blind(self);
+            return;
         }
         let look = gaze(w, a, a.char.as_ref().unwrap());
         let off = look.angle_between(to.with_y(0.0).normalize_or(look)).to_degrees();
@@ -68,11 +96,11 @@ impl Senses {
         }
         let hide = self.profile(of).visible;
         if cone <= 0.0 || hide <= 0.0 {
-            return blind(self);
+            return;
         }
         let part = self.parts(w, eye, b.pos, top);
         if part <= 0.0 {
-            return blind(self);
+            return;
         }
         let chest = b.pos.lerp(top, 0.75);
         let light = self.lamps.at(w, chest, Some(of));
@@ -92,7 +120,7 @@ impl Senses {
             level: 0,
         };
         if near <= 0.0 && far > d.close {
-            return blind(self);
+            return;
         }
         let motion = 0.65 + (speed / 4.0).min(0.9);
         let rate = 3.2 * near.max(0.25).powf(1.3) * cone * part.sqrt() * motion * hide * d.quick;

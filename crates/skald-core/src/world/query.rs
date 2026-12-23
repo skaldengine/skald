@@ -1,11 +1,28 @@
-//! Zustand als JSON, für `skald query` und Tests.
-use super::{Entity, World, lights::aim};
+//! Was in der Nähe ist, und der Zustand als JSON für `skald query` und Tests.
+use super::{CHAR, Entity, LOOSE, World, lights::aim};
 use crate::scene::LightDesc;
 use glam::{Mat4, Vec3};
 use serde_json::{Value, json};
 use skald_render::Shape;
 
 impl World {
+    /// Nummern der Dinge in dieser Entfernung, das nächste zuerst. Ohne `what` Figuren und lose Körper
+    pub fn near(&self, p: Vec3, far: f32, what: Option<&str>) -> Vec<u32> {
+        let mut all: Vec<(f32, u32)> = vec![];
+        let mut add = |e: &Entity| {
+            let d = e.pos.distance_squared(p);
+            let meant = || what.is_none_or(|t| e.name == t || e.model == t || e.tags.iter().any(|x| x == t));
+            if d <= far * far && meant() {
+                all.push((d, e.id));
+            }
+        };
+        match what {
+            None => self.entities.of(CHAR | LOOSE).for_each(&mut add),
+            Some(_) => self.entities.iter().for_each(&mut add),
+        }
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        all.into_iter().map(|d| d.1).collect()
+    }
     /// Zustand als JSON. `filter`: Teil des Namens oder Modells, oder ein Tag.
     pub fn query(&self, filter: &str) -> Value {
         let wanted = |e: &&Entity| {
