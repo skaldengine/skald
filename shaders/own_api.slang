@@ -39,6 +39,7 @@ struct Surface {
     float metal;
     float3 glow; // leuchtet selbst, in der Helligkeit von `emissive`
     float ao; // 0 bis 1, wie viel Licht aus der Umgebung ankommt
+    float opacity; // nur bei einem Schleier: wie viel er verdeckt und leuchtet
 };
 
 /// Anteile der drei Seiten, von denen aus ein Bild ohne uv aufgelegt wird

@@ -78,12 +78,20 @@ struct Walk {
     }
     /// Durch einen Schleier geht es geradeaus
     [mutating]
-    void veiled(Side a) {
+    void veiled(Side a, Next h) {
         Veil v = veil(f, a.g, a.lp, a.uv, a.flat, abs(dot(a.flat, d)), a.seed);
+        float3 glow = a.emissive * v.y;
+#ifdef OWN
+        if ((f->materials[a.mat].flags & M_OWN) != 0) {
+            Instance* i = f->instances + h.id;
+            uint4 t = ray_tri(i, f->meshes + i->mesh, h.prim);
+            own_veil(f, i, t, h.bc, a.p, d, gone * px, false, a.col, glow, v.a);
+        }
+#endif
         // Weich, wo Festes durch den Schleier ragt
         float room = r.bent ? 1 : saturate((tmax - gone) / a.g.soft);
         float w = v.a * smoothstep(0, 1, room) * a.keep, line = sq(1 - room) * a.g.edge * a.keep;
-        r.c += thr * a.emissive * (w * v.y + line);
+        r.c += thr * (glow * w + a.emissive * line);
         if (a.g.add == 0) {
             r.ask.add(f, thr * w * a.col, a.p, 0, s);
             thr *= 1 - w;
@@ -222,7 +230,7 @@ struct Walk {
             left = a.g.bounces;
         }
         if (a.g.kind == G_VEIL) {
-            veiled(a);
+            veiled(a, h);
             o = past;
             return;
         }

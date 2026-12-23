@@ -85,7 +85,7 @@ fn check(seen: bool) -> String {
          own::Surface s = {{}};\n    own_surface_of(pc.f, id.x, id.y, s, p);\n    \
          float3 m = own_move_of(pc.f, id.x, id.y, p) + s.color + s.normal + s.glow;\n    \
          bool h = own_hole_of(pc.f, id.x, id.y, p);\n    \
-         RW[0][id.xy] = float4(m, s.rough + s.metal + s.ao + (h ? 1 : 0));\n}}\n{}",
+         RW[0][id.xy] = float4(m, s.rough + s.metal + s.ao + s.opacity + (h ? 1 : 0));\n}}\n{}",
         if seen { drawn } else { "" }
     )
 }

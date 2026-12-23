@@ -14,12 +14,16 @@ pub(crate) struct OwnMat {
     pub nr: u32,
     pub reach: f32,
     pub holes: bool,
+    /// Ein Schleier: Ihn zeichnet glass.slang, nicht der Schritt für Materialien
+    pub veil: bool,
     pub values: Shade,
 }
 /// Was an den Materialien eines Dings eigen ist
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Owned {
     pub any: bool,
+    /// Auch ein Schleier
+    pub veil: bool,
     pub reach: f32,
     pub holes: bool,
 }
@@ -56,7 +60,7 @@ impl Stock {
                 let (nr, s) = self.shelf.find(d.shader.as_deref()?).filter(|s| s.1.does.things())?;
                 let values = d.values.iter().filter(|(k, g)| s.value(k).and_then(|v| g.numbers(v.1)).is_ok());
                 let values = values.map(|(k, g)| (k.clone(), g.clone())).collect();
-                Some(OwnMat { nr, reach: reach(s, d), holes: s.does.holes, values })
+                Some(OwnMat { nr, reach: reach(s, d), holes: s.does.holes, veil: d.veil.is_some(), values })
             })
         });
         let mats = mats.collect();
@@ -95,7 +99,6 @@ impl Shelf {
         let not = [
             (!["", "runes", "gem", "ember", "mountain"].contains(&d.special.as_str()), "this `special`"),
             (d.glass.is_some(), "glass"),
-            (d.veil.is_some(), "veil"),
             (d.decal.is_some(), "decal"),
             (d.fur, "fur"),
         ];
@@ -111,12 +114,23 @@ impl Shelf {
         );
         ensure!(s.does.moves || d.reach == 0.0, "Material '{name}': `reach` needs a function `move` in {}", s.label);
         ensure!(d.reach <= FAR, "Material '{name}': `reach` can be at most {FAR} metres");
+        ensure!(
+            d.veil.is_none() || s.does.surface && !s.does.moves && !s.does.holes,
+            "Material '{name}': on a veil a shader can only have `surface`, use s.opacity instead of `hole` in {}",
+            s.label
+        );
         let relief = d.every_layer().any(|l| l.relief > 0.0);
         ensure!(
             !(relief && (s.does.moves || s.does.holes)),
             "Material '{name}': relief does not go together with `move` or `hole` in {}. Remove relief",
             s.label
         );
-        Ok(Some(OwnMat { nr, reach: reach(s, d), holes: s.does.holes, values: d.values.clone() }))
+        Ok(Some(OwnMat {
+            nr,
+            reach: reach(s, d),
+            holes: s.does.holes,
+            veil: d.veil.is_some(),
+            values: d.values.clone(),
+        }))
     }
 }

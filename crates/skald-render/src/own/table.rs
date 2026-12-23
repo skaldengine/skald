@@ -63,7 +63,12 @@ impl Resources {
         let mut o = Owned::default();
         if self.own.any() {
             for m in names.filter_map(|n| self.own.of(*self.material_ids.get(n)?)) {
-                o = Owned { any: true, reach: o.reach.max(m.reach), holes: o.holes | m.holes };
+                o = Owned {
+                    any: o.any | !m.veil,
+                    veil: o.veil | m.veil,
+                    reach: o.reach.max(m.reach),
+                    holes: o.holes | m.holes,
+                };
             }
         }
         o
@@ -126,7 +131,7 @@ impl Table {
         }
         for i in things.iter().filter(|_| any) {
             let owned = *out.owned.entry((i.mesh, at(&i.paint))).or_insert_with(|| res.owned(worn(res, i)));
-            let Some(s) = i.shade.as_ref().filter(|_| owned.any) else { continue };
+            let Some(s) = i.shade.as_ref().filter(|_| owned.any || owned.veil) else { continue };
             self.now.things.insert(i.id, s.clone());
             let past = self.before.things.get(&i.id).unwrap_or(s);
             out.past.insert(i.id, past.clone());

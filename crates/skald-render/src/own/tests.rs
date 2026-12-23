@@ -72,3 +72,15 @@ fn particles_and_ribbons_need_no_step_for_materials() {
     assert!(s.fits(Hook::Ribbon, "ember", &Shade::new()).unwrap_err().to_string().contains("float4 ribbon"));
     assert!(s.fits(Hook::Ribbon, "", &Shade::new()).is_ok());
 }
+#[test]
+fn a_veil_takes_a_surface_but_no_hole() {
+    let s = Shelf::read(vec![
+        file("shield", "void surface(inout Surface s, Point p, Values v) { s.opacity = 1; }\n"),
+        file("net", "bool hole(Point p, Values v) { return true; }\n"),
+    ]);
+    let s = s.unwrap();
+    let mat = |t: &str| vec![("m".to_string(), serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap())];
+    s.check(&mat(r#"{"veil": {}, "shader": "shield"}"#)).unwrap();
+    assert!(s.check(&mat(r#"{"veil": {}, "shader": "net"}"#)).unwrap_err().to_string().contains("s.opacity"));
+    assert!(s.check(&mat(r#"{"glass": {}, "shader": "shield"}"#)).unwrap_err().to_string().contains("glass"));
+}

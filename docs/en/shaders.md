@@ -5,6 +5,7 @@ A game can bring its own shaders. They are small text files in [Slang](https://s
 | To draw | Write | Named in |
 |---|---|---|
 | [A surface](#a-material), moved points, holes | `surface`, `move`, `hole` | `materials.toml` |
+| [Something you can see through](#shields-ghosts-and-light) | `surface` | `materials.toml`, with `veil` |
 | [Particles](#particles) | `particle` | `effects/*.toml` |
 | [Trails, bolts, rings, tracers](#ribbons) | `ribbon` | `fx:trail{…}` and its siblings |
 
@@ -103,6 +104,7 @@ All but the first parameter can be left out. An image that is not set is white a
 | `normal` | In the world, it need not be normalised |
 | `rough`, `metal`, `ao` | 0 to 1 |
 | `glow` | Light it gives off, like `emissive` of a material |
+| `opacity` | Only with [`veil`](#shields-ghosts-and-light): 0 is not there, 1 hides what is behind |
 
 Helpers: `noise(p)` and `fbm(p, octaves)` 0 to 1, `random(p)` fixed for a place, `cells(p)` distances to the nearest and second nearest core, `edge(p, power)` 1 at the rim and 0 in the middle, `rotate(p, degrees)` for `float2`, and everything Slang brings, `lerp`, `smoothstep`, `saturate`, `sin` and so on. Shared functions go into a file without any of the functions above, and are used with `#include "tools.slang"`.
 
@@ -122,6 +124,34 @@ In a scene, `shade = { melt = 0.5 }` in an `[[entity]]` or `[[place]]` does the 
 Values may change in every frame, that compiles nothing. Those of a thing go before those of a material, those before `materials.toml`. Both are part of a saved game. An `Image` can be exchanged as well, but the texture set has to be used by some material of the scene, otherwise it is not loaded and shows white.
 
 On the command line: `skald set material.ice.values.melt 0.5`, `skald set block.shade.melt 0.5`.
+
+## Shields, ghosts and light
+
+A material with [`veil`](transparency.md#veil) is seen through and glows: a shield, a chain of light, ice that grows. `surface` draws it as well, and `s.opacity` says how much of it is there.
+
+```c
+struct Values {
+    float grown = 1; // 0 is nothing, 1 is all of it
+    float3 light = float3(1, 3, 6); // colour of the front
+}
+
+void surface(inout Surface s, Point p, Values v) {
+    float2 c = cells(p.local * 4);
+    float there = v.grown * 1.2 - p.uv.y - c.x * .2;
+    s.opacity *= smoothstep(0, .05, there);
+    s.glow += v.light * smoothstep(.15, 0, abs(there));
+}
+```
+
+```toml
+[ice_wall]
+a = { tint = [0.7, 0.85, 0.95] }
+veil = { opacity = 0.6, rim = 0.4 }
+emissive = [0.1, 0.3, 0.5]
+shader = "grow"
+```
+
+`s` arrives with what `veil` gives: its pattern in `opacity`, the colour of the layer and `emissive`. Colour and glow count as much as `opacity` says, so where it is 0 there is nothing. `add`, `soft`, `edge` and `distort` keep working. `normal`, `rough`, `metal` and `ao` have no effect. `move` and `hole` are not possible here: put `move` into the mesh or the animation, and set `opacity` to 0 for a hole. The shadow of a veil is as dense as its `veil.opacity`, whatever the shader draws.
 
 ## Particles
 
@@ -191,7 +221,7 @@ float4 ribbon(Ribbon r, Values v) {
 ```
 
 ```lua
-local id = fx:trail{ who = hero, color = v4(2, 4, 9, 1), life = 0.4, shader = "wave" }
+local id = fx:trail{ who = hero, color = { 2, 4, 9, 1 }, life = 0.4, shader = "wave" }
 ```
 
 It returns the same as `particle`. What `uv` means depends on the ribbon:
@@ -226,4 +256,5 @@ What follows from it:
 - **`move`**: shadows and reflections follow for the 48 nearest parts of things within 40 m, up to 200,000 triangles. Beyond that, and for copies from [`[[scatter]]`](scene-format.md) without `collide`, they show the shape at rest. Physics does not know about it either. Triangles stay whole: a coarse mesh moves coarsely, and at hard edges, where a corner has two normals, moving along the normal opens a gap. Move along `p.world - p.at` or a fixed direction there.
 - **`hole`**: seen by the picture, the sun, lamps, reflections and bounced light. Rain, contact with the ground and particles that hit something take the surface as closed.
 - **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
-- Not together with `glass`, `veil`, `decal`, `fur` or a `special` for ground, skin, eyes, teeth, hair, roads and paint. Not `relief` together with `move` or `hole`.
+- **Veils**: mirrors and bounced light see what your shader draws. Shadows take the `opacity` from `materials.toml`, and beams in fog do not see it.
+- Not together with `glass`, `decal`, `fur` or a `special` for ground, skin, eyes, teeth, hair, roads and paint. Not `relief` together with `move` or `hole`.
