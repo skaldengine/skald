@@ -13,6 +13,7 @@ use anyhow::{Context, Result, ensure};
 use dist::{clear, report};
 use items::Items;
 use patch::Old;
+use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, MaxSize, Split},
     files::{Item, Manifest, Writer, seal},
@@ -41,13 +42,13 @@ pub struct Opts {
     patch: Option<PathBuf>,
 }
 
-pub fn build(root: &Path, game: &str, o: Opts) -> Result<()> {
+pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     let t = Instant::now();
     let old = o.patch.as_deref().map(Old::open).transpose()?;
     let err = check(root, game)?;
     ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
-    println!("Checked ({:.0} s). Building the program …", t.elapsed().as_secs_f32());
-    let exe = program::program(root)?;
+    println!("Checked ({:.0} s).", t.elapsed().as_secs_f32());
+    let exe = program::program(&root.home)?;
     let a = Assets::open(root, game)?;
     let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
     let items = Items::collect(root, game, &a, &mut r)?;

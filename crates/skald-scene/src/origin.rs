@@ -48,7 +48,7 @@ impl ThingKind {
 /// Woher ein Ding kommt
 #[derive(Clone, PartialEq, Debug)]
 pub struct Origin {
-    /// Datei im Ordner des Spiels, mit `/`: `scenes/klamm/rocks.toml`
+    /// Datei im Ordner des Spiels, mit `/`: `scenes/valley/rocks.toml`
     pub file: Arc<str>,
     pub kind: ThingKind,
     /// Das wievielte seiner Art in dieser Datei, ab 0
