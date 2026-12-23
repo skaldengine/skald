@@ -159,7 +159,15 @@ function M.parts.take_shelter(o)
         run = function(me)
             local s = find(me)
             local kind = me.plan and spots.now(me.plan, me.late)
-            local function keep() return M.wet > 0 and (not me.plan or spots.now(me.plan, me.late) == kind) end
+            -- Wird etwas anderes dran, geht er nur hinaus, wenn auch dafür irgendwo ein Dach ist
+            local function keep()
+                if M.wet == 0 or not me.plan then return M.wet > 0 end
+                local now, own = spots.now(me.plan, me.late)
+                if now == kind then return true end
+                kind = now
+                local new = own and spots.find(me, own, 500, spots.roofed) or spots.find(me, now, 120, spots.roofed)
+                return not new or new == s
+            end
             if not s or not spots.use(me, s, { speed = o.speed or 2.8, keep = keep }) then
                 me.roofless = time.now + rand(15, 30)
             end
