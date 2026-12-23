@@ -59,10 +59,17 @@ function draw() game:draw() end
 | `take`, `zone_mode`, `turn` | 2.5, `"all"`, 60 | Mode `zone`: seconds one alone needs to take a zone, which zones count, seconds until the next one with `"turn"` |
 | `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
 | `attack` | first team | Mode `bomb`: who plants |
+| `ground` | false | true: heights of `pos` in this file count from the ground of the [landscape](land.md) |
 
 `[player]`: `character` is the figure of everybody, `stats` what every [shooter](weapons.md) starts with, for example `{ hp = 100, armour = 25 }`. A team can have its own `character`, and `paint`: other materials for the same figure, `paint = { jacket = "jacket_teal" }`. `[bomb]`: `plant`, `defuse`, `fuse` in seconds, `radius`, `damage`, `model`.
 
-`[[spawn]]`: `team` (empty = everybody), `pos`, `yaw`, `radius`. Nobody arrives where an enemy looks: each place is rated by the distance to enemies, whether they see it, where somebody has just died, and how far the own team is away. `match.explain()` shows the last ratings.
+`[[spawn]]`: `team` (empty = everybody), `pos`, `yaw`, `radius`, `zone`. A place with the name of a zone belongs to whoever holds that zone, as long as nobody contests it: on a large map people return near the front instead of walking all the way again. Each team needs places without `zone` too. Nobody arrives where an enemy looks: each place is rated by the distance to enemies, whether they see it, where somebody has just died, and how far the own team is away. `match.explain()` shows the last ratings.
+
+### Large maps
+
+A match on a [landscape](land.md) is a match file with `ground = true` and a scene with `land` and [`[nav]`](ai.md#nav-in-the-scene-file). Give `area` there: bots stay inside it, and only this part gets a mesh. `cell = 0.2` is enough outdoors. On slopes a zone needs height, 6 m instead of 3; its floor is the ground in its middle.
+
+Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots go on foot. `games/labor/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
 
 ## Modes
 
@@ -70,7 +77,7 @@ function draw() game:draw() end
 |---|---|---|
 | `deathmatch` | Most kills | |
 | `elimination` | The team that is left | `respawn = -1`, set by itself |
-| `zone` | Points for every second a zone is held by one team alone | `[[zone]]`. `zone_mode = "all"` counts every zone, `"turn"` moves on after `turn = 60` seconds. Several people take a zone faster, and nobody takes it while both teams stand in it. |
+| `zone` | Points for every second a zone is held by one team alone | `[[zone]]`. `zone_mode = "all"` counts every zone, `"turn"` moves on after `turn = 60` seconds. Several people take a zone faster, and nobody takes it while both teams stand in it. With several zones some bots stay and guard, the others move on. |
 | `flag` | Carries the flag of the others home | `[[flag]]` with `team`, `pos`, `model`, `paint` |
 | `bomb` | Attackers plant and guard it, defenders prevent or defuse it | `[[site]]`, `attack = "amber"`, `[bomb]` with `plant = 3`, `defuse = 5`, `fuse = 40` |
 

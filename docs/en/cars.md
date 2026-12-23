@@ -114,7 +114,7 @@ Models that belong to the car but are not part of its body. All are optional and
 | Key | Meaning |
 |---|---|
 | `cabin.wheel`, `cabin.at`, `cabin.tilt` | Steering wheel, which turns: its middle is the origin of the model and the side towards the driver faces +z. Place in the car and degrees it leans forward |
-| `cabin.driver` | Who sits in it. Not drawn from the cockpit camera |
+| `cabin.driver` | Who sits in it. Not drawn from the cockpit camera, nor with `car.manned = false` |
 | `cabin.glass` | The windows. Not drawn from the cockpit camera, so that it looks out and light falls in |
 | `lamps.brake`, `lamps.front`, `lamps.reverse` | Models with an `emissive` material. In the body of the car such a material always glows: instruments. Their [`glow`](scene-format.md#entity-a-thing) follows the pedal, `car.lights` and the reverse gear |
 | `lamps.beam`, `lamps.beam_at` | 0, `[0, 0.65, -2.1]`: power of the light both headlamps throw together, 1 = 10 candela, and where it starts. 1500 is a good low beam |
@@ -193,6 +193,7 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `things` | Everything that belongs to it: wheels, calipers, parts, lamps |
 | `lights` | 0–1, headlamps and tail lamps |
 | `inside` | true = the camera sits in the car, so the driver is not drawn. `drive.camera` sets it |
+| `manned` | false = the model `cabin.driver` is not drawn, because somebody else sits there or nobody |
 | `track`, `lap`, … | See [Racing](racing.md) |
 | `car:place(pos, yaw, speed)` | Put it somewhere, standing or rolling |
 | `car:repair()` | New tyres, all parts back |

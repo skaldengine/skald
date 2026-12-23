@@ -18,6 +18,8 @@ pub struct Cabin {
     reverse: u32,
     /// Die Kamera sitzt im Auto
     pub inside: bool,
+    /// Der Mensch am Steuer fehlt, weil dort jemand anders sitzt oder niemand
+    pub empty: bool,
     /// Licht an, 0 bis 1
     pub lights: f32,
     /// Glühfäden sind träge
@@ -70,7 +72,7 @@ impl Cabin {
         let ring = rot * Quat::from_rotation_x(-d.cabin.tilt.to_radians()) * Quat::from_rotation_z(-turn);
         let all = [
             (self.wheel, d.cabin.at, ring, seen, None),
-            (self.driver, Vec3::ZERO, rot, seen && !self.inside, None),
+            (self.driver, Vec3::ZERO, rot, seen && !self.inside && !self.empty, None),
             (self.glass, Vec3::ZERO, rot, seen && !self.inside, None),
             (self.brake, Vec3::ZERO, rot, seen, Some(self.warm * full + (1.0 - self.warm) * calm * self.lights)),
             (self.front, Vec3::ZERO, rot, seen, Some(self.lights)),

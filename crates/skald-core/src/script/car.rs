@@ -132,6 +132,7 @@ impl UserData for CarRef {
             V3(Vec3::new(w, h, l))
         });
         value(f, "inside", |v| v.cabin.inside, |v, x| v.cabin.inside = x);
+        value(f, "manned", |v| !v.cabin.empty, |v, x: bool| v.cabin.empty = !x);
         value(f, "lights", |v| v.cabin.lights, |v, x| v.cabin.lights = unit(x));
         info(f, "eyes", |v| V3(v.make.desc.eyes()));
         f.add_field_method_get("wheels", wheels);

@@ -24,7 +24,8 @@ function R.new(e, what)
         -- Steht es in net.toml, erfahren alle, wie es ihm geht
         shared = (pcall(function() return e.net.hp end)),
     }
-    r.car.held = true
+    -- Am Steuer sitzt, wer einsteigt, und nicht das Modell eines Fahrers
+    r.car.held, r.car.manned = true, false
     by_id[e.id] = r
     table.insert(R.list, r)
     return r

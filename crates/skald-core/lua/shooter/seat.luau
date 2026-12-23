@@ -258,6 +258,13 @@ return function()
         if course and P.course then P.yaw = (P.yaw + clamp(wrap(course - P.course), -20, 20)) % 360 end
         P.course = course
         if ride.drives(s) ~= P.drove then arm(s) end
+        -- Von innen sind die Scheiben im Weg
+        local r = if P.view == "first" then s.ride else nil
+        if r ~= P.within then
+            if P.within and P.within.e.alive then P.within.car.inside = false end
+            if r then r.car.inside = true end
+            P.within = r
+        end
         if s.ride then P.wait = dt else look(s, dt) end
     end
     -- Nach dem Schritt, wenn das Fahrzeug steht, wo das Bild es zeigt
