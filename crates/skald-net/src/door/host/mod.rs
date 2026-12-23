@@ -1,10 +1,10 @@
 //! Der Server: lässt herein, hält Plätze frei, verteilt die Post.
 mod knock;
+mod seats;
 
 use super::{
     greet::{ASK, Info, KNOCK, read_ask, tell},
     seat::{Bans, Gate, Seat},
-    tidy,
 };
 use crate::{
     conn::{CONTROL, Conn, DATA, SILENCE},
@@ -12,7 +12,7 @@ use crate::{
     line::{Line, SEC, Time},
     secret::{Key, Pair, random},
 };
-use std::{collections::HashMap, net::SocketAddr};
+use std::{collections::HashMap, net::SocketAddr, ops::Range};
 
 /// Wer hereindarf
 pub struct Rules {
@@ -21,6 +21,8 @@ pub struct Rules {
     /// Fassung seiner Dateien, 0 = egal
     pub version: u64,
     pub players: usize,
+    /// Plätze zum Zusehen, hinter denen der Mitspieler
+    pub watchers: Range<usize>,
     /// Plätze für eine Adresse, 0 = beliebig viele. Der eigene Rechner zählt nicht
     pub per_address: usize,
     /// Aus [`super::password`]
@@ -84,6 +86,9 @@ pub struct Host {
     pub news: Vec<News>,
     /// Eintrag im Verzeichnis
     pub listing: Option<Listing>,
+    /// Leute, die gleich hierher umziehen: Ihnen wird gewinkt, damit der eigene Router ihre Pakete durchlässt
+    pub expected: Vec<SocketAddr>,
+    waved: Time,
 }
 /// Nachrichten eines Mitspielers sind kurz
 const LETTER: usize = 16 << 10;
@@ -91,7 +96,7 @@ const PENDING: usize = 48;
 
 impl Host {
     pub fn new(rules: Rules) -> Self {
-        let seats = (0..rules.players).map(|_| None).collect();
+        let seats = (0..rules.players.max(rules.watchers.end)).map(|_| None).collect();
         Self {
             rules,
             info: None,
@@ -107,29 +112,9 @@ impl Host {
             used: HashMap::new(),
             news: vec![],
             listing: None,
+            expected: vec![],
+            waved: 0,
         }
-    }
-    /// Platz für jemanden an diesem Rechner
-    pub fn sit(&mut self, name: &str) -> Option<usize> {
-        let k = self.seats.iter().position(Option::is_none)?;
-        self.seats[k] = Some(seat(tidy(name), String::new(), None, true));
-        Some(k)
-    }
-    /// Genau diesen Platz belegen
-    pub fn sit_at(&mut self, k: usize, name: &str, bot: bool) -> bool {
-        let Some(s) = self.seats.get_mut(k).filter(|s| s.is_none()) else { return false };
-        *s = Some(Seat { bot, ..seat(tidy(name), String::new(), None, true) });
-        true
-    }
-    /// Ein freier Platz für einen Menschen, notfalls der letzte eines Testspielers
-    fn room(&mut self) -> Option<usize> {
-        if let Some(k) = self.seats.iter().position(Option::is_none) {
-            return Some(k);
-        }
-        let k = self.seats.iter().rposition(|s| s.as_ref().is_some_and(|s| s.bot))?;
-        self.seats[k] = None;
-        self.news.push(News::Left { seat: k, why: "made room".into() });
-        Some(k)
     }
     /// Alles lesen, was da ist
     pub fn pump(&mut self, line: &mut dyn Line, now: Time) {
@@ -224,6 +209,11 @@ impl Host {
             p.conn.flush(line, p.from, now);
         }
         self.pending.retain(|p| p.since != 0);
+        if !self.expected.is_empty() && now.saturating_sub(self.waved) > SEC / 2 {
+            self.waved = now;
+            self.expected.retain(|a| !self.at.contains_key(a));
+            self.expected.iter().for_each(|a| line.send(*a, &super::wave()));
+        }
         if let (Some(l), Some(i)) = (&mut self.listing, &self.info) {
             l.flush(self.rules.game, i, line, now);
         }
@@ -259,21 +249,4 @@ impl Host {
             l.close(line);
         }
     }
-    pub fn conn(&mut self, k: usize) -> Option<&mut Conn> {
-        self.seats.get_mut(k)?.as_mut()?.line.as_mut().map(|l| &mut l.1)
-    }
-    pub fn name(&self, k: usize) -> Option<&str> {
-        self.seats.get(k)?.as_ref().map(|s| &s.name[..])
-    }
-    pub fn note(&self, k: usize) -> Option<&str> {
-        self.seats.get(k)?.as_ref().map(|s| &s.note[..])
-    }
-    /// Belegte Plätze
-    pub fn taken(&self) -> impl Iterator<Item = usize> + '_ {
-        self.seats.iter().enumerate().filter(|s| s.1.is_some()).map(|s| s.0)
-    }
-}
-fn seat(name: String, note: String, line: Option<(SocketAddr, Conn)>, local: bool) -> Seat {
-    let secret = random();
-    Seat { name, note, secret, line, local, home: None, bot: false, gone: 0, strikes: 0.0, flood: (0, 0) }
 }

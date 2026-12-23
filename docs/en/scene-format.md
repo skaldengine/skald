@@ -586,7 +586,7 @@ snow = 0.0
 | `paint` | – | Values of [car paint](materials.md#car-paint), switches it on |
 | `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 
-If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or `fabric` or have a `special`. If `folds` is not set, it is 1 for cloth and `fabric` and 0 otherwise.
+If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or `fabric` or have a `special`. If `folds` is not set, it is 1 for `cloth = true` without `fabric` and 0 otherwise.
 
 | `special` | Effect |
 |---|---|

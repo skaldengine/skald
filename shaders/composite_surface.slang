@@ -122,11 +122,13 @@ float3 surface(Frame* f, Pixel s) {
     bool stoff = s.special > .1 && s.special < .3;
     if (stoff) c += (di + sun * saturate(nl + .3) / PI) * lerp(s.albedo, float3(1), .25) * pow(1 - nv, 3.5) * .55;
     float so = saturate(pow(nv + s.ao, exp2(-16 * s.rough - 1)) - 1 + s.ao);
-    c += s.spec * env_brdf(f0, s.rough, nv) * so;
+    // Rauer Stoff glänzt nicht, sonst sieht er aus wie Wachs
+    float gloss = stoff ? lerp(1, .2, smoothstep(.55, .90, s.rough)) : 1;
+    c += s.spec * env_brdf(f0, s.rough, nv) * so * gloss;
     if (nl > 0) {
         float3 h = normalize(s.v + f->sun_dir);
         float as = max(a, .012);
-        c += sun * (blatt ? .3 : 1) * nl * d_ggx(saturate(dot(s.n, h)), as) * v_smith(nv, nl, as)
+        c += sun * (blatt ? .3 : gloss) * nl * d_ggx(saturate(dot(s.n, h)), as) * v_smith(nv, nl, as)
             * f_schlick(f0, dot(s.v, h));
     }
     if (s.special > .5) c += crystals(f, s, di, sun);

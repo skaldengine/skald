@@ -4,7 +4,7 @@ mod file;
 mod paint;
 
 pub use export::parse;
-pub use paint::{Painted, open, still};
+pub use paint::{open, still};
 
 use crate::Clip;
 
