@@ -2,6 +2,7 @@
 //! `skald material new wall --like brick` schreibt eine davon als gewöhnlichen Textursatz ins Spiel. Jede Regel steht in
 //! einer Datei nach Themen und nimmt nur ein [`Look`]: gleicher Wunsch, gleiches Bild, auf jedem Rechner.
 mod cloth;
+mod field;
 mod floor;
 mod grid;
 mod ground;
@@ -45,16 +46,32 @@ impl Look {
 pub struct Preset {
     pub name: &'static str,
     pub about: &'static str,
+    /// Weitere Schlüssel für die Lage `a`, jeder mit einem Komma davor
+    pub layer: &'static str,
     /// Weitere Zeilen für die Tabelle in materials.toml
     pub extra: &'static str,
     pub make: fn(&Look) -> Surface,
 }
 const fn p(name: &'static str, about: &'static str, make: fn(&Look) -> Surface) -> Preset {
-    Preset { name, about, extra: "", make }
+    Preset { name, about, layer: "", extra: "", make }
 }
 const fn with(p: Preset, extra: &'static str) -> Preset {
     Preset { extra, ..p }
 }
+
+/// Stoff: Die Textur bringt ihre Fäden mit, noch feinere darüber sähen nach Rauschen aus
+const fn woven(name: &'static str, about: &'static str, make: fn(&Look) -> Surface, extra: &'static str) -> Preset {
+    Preset { name, about, layer: ", detail = 0", extra, make }
+}
+/// Boden mit Tiefe: `depth` gilt auf Gelände, `relief` auf allem anderen
+const fn deep(name: &'static str, about: &'static str, make: fn(&Look) -> Surface, layer: &'static str) -> Preset {
+    Preset { name, about, layer, extra: "wear = 0", make }
+}
+
+const VELVET: &str = "fabric = { fuzz = 1, soft = 0.9, drape = 0.6, sheen = [0.55, 0.16, 0.18] }\nfolds = 0.4";
+/// Reihen dürfen sich nicht drehen, wenn sich das Muster nicht wiederholen soll
+const ROWS: &str = ", hex = 0, depth = 0.14, relief = 0.14";
+const ROWS_LOW: &str = ", hex = 0, depth = 0.08, relief = 0.08";
 
 /// Alles auf Lager, nach Themen
 pub const ALL: &[Preset] = &[
@@ -91,15 +108,28 @@ pub const ALL: &[Preset] = &[
     p("copper", "Copper that turns green", metal::copper),
     p("gold_hammered", "Gold with the marks of the hammer", metal::hammered),
     p("cast_iron", "Dark cast iron, sandy", metal::cast_iron),
-    with(p("linen", "Coarse linen", cloth::linen), "cloth = true"),
-    with(p("denim", "Blue twill", cloth::denim), "cloth = true"),
-    with(p("knit", "Knitted wool", cloth::knit), "cloth = true"),
-    with(p("carpet", "Short tufts", cloth::carpet), "cloth = true"),
+    woven("linen", "Coarse linen", cloth::linen, "fabric = { fuzz = 0.3, soft = 0.5, drape = 0.5 }"),
+    woven("denim", "Blue twill", cloth::denim, "fabric = { fuzz = 0.25, soft = 0.5, drape = 0.2 }"),
+    woven("knit", "Knitted wool", cloth::knit, "fabric = { fuzz = 0.7, soft = 0.8, drape = 0.4 }\nfolds = 0.4"),
+    woven("wool", "Fulled wool of coats, the weave shows through", cloth::wool, "fabric = { fuzz = 0.6, soft = 0.8 }"),
+    woven("tweed", "Herringbone of light and dark yarn", cloth::tweed, "fabric = { fuzz = 0.5, soft = 0.7 }"),
+    woven("burlap", "Sacking, thick uneven threads", cloth::burlap, "fabric = { fuzz = 0.3, soft = 0.6, drape = 0.2 }"),
+    woven("felt", "Pressed felt of hats", cloth::felt, "fabric = { fuzz = 0.7, soft = 1, drape = 0 }\nfolds = 0.3"),
+    woven("velvet", "Velvet, brushed this way and that", cloth::velvet, VELVET),
+    woven("silk", "Silk with long smooth threads", cloth::silk, "fabric = { fuzz = 0.15, soft = 0.1, drape = 0.7 }"),
+    woven("carpet", "Short tufts", cloth::carpet, "fabric = { fuzz = 0.5, soft = 0.9, drape = 0 }\nfolds = 0"),
     p("leather", "Grained leather", cloth::leather),
     p("sand", "Fine sand with small ripples", ground::sand),
     p("gravel", "Loose gravel", ground::gravel),
     p("mud", "Wet mud with puddles", ground::mud),
     p("mud_cracked", "Dry mud, torn into plates", ground::mud_cracked),
+    deep("earth", "Crumbly soil with small stones", field::earth, ", depth = 0.05, relief = 0.05"),
+    deep("furrows", "Ploughed field, furrows 37 cm apart", field::furrows, ROWS),
+    deep("grain", "Ripe grain from above, ears in rows", field::grain, ", hex = 0, depth = 0.16, relief = 0.16"),
+    deep("sprouts", "Young green crop in rows on soil", field::sprouts, ", hex = 0, depth = 0.09, relief = 0.09"),
+    deep("stubble", "Cut stalks and loose straw after the harvest", field::stubble, ROWS_LOW),
+    deep("straw", "Loose straw", field::straw, ", depth = 0.05, relief = 0.05"),
+    deep("leaves", "Fallen leaves on the ground of a wood", field::leaves, ", depth = 0.04, relief = 0.04"),
     p("ice", "Clear ice with cracks and bubbles", ground::ice),
     with(p("lava", "Black crust with glowing cracks", ground::lava), "emissive = [14, 3.2, 0.35]\nglow_mask = 1"),
     p("carbon", "Carbon fibre weave", tech::carbon),
