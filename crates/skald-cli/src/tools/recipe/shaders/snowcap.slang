@@ -17,7 +17,8 @@ struct Values {
 void surface(inout Surface s, Point p, Values v) {
     if (v.amount <= 0) return;
     float up = (p.normal.y + s.normal.y) * .5;
-    float torn = (fbm(p.world * v.patches, 4) - .45) * .5;
+    // Patches finer than a pixel would only flicker, so they fade
+    float torn = (fbm(p.world * v.patches, 4) - .45) * .5 * saturate(1.5 - p.pixel() * v.patches * 4);
     float there = smoothstep(0, .12, up + torn - lerp(1.25, -.1, v.amount));
     s.color = lerp(s.color, v.color * v.cover.wrap(p, 1.5).rgb, there);
     s.normal = normalize(lerp(s.normal, v.cover.wrap_normal(p, 1.5), there * .8));
