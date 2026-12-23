@@ -1,6 +1,7 @@
 //! `skald build`: fertiges Spiel zusammenstellen, Programm ohne Dev-Teile, dazu nur benutzte Dateien,
 //! verpackt in eine oder mehrere Paketdateien.
 mod dist;
+mod icon;
 mod items;
 mod patch;
 mod program;
@@ -47,8 +48,10 @@ pub fn build(root: &Path, game: &str, o: Opts) -> Result<()> {
     let err = check(root, game)?;
     ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
     println!("Checked ({:.0} s). Building the program …", t.elapsed().as_secs_f32());
-    let exe = program::program(root)?;
     let a = Assets::open(root, game)?;
+    let own = &a.info.build.icon;
+    let icon = if own.is_empty() { None } else { Some(icon::make(root, &a.game, own)?) };
+    let exe = program::program(root, icon)?;
     let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
     let items = Items::collect(root, game, &a, &mut r)?;
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());

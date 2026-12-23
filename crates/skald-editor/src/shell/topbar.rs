@@ -13,7 +13,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     Panel::top("top").exact_size(38.0).show_separator_line(false).frame(f).show(ui, |ui| {
         let all = ui.max_rect();
         ui.horizontal_centered(|ui| {
-            ui.label(theme::solid(icons::SCROLL).size(18.0).color(theme::ACCENT));
+            if theme::logo::show(ui, 24.0).on_hover_text("Start page").clicked() {
+                cx.ed.show.push("start".into());
+            }
             ui.add_space(4.0);
             ui.scope(|ui| {
                 let w = &mut ui.visuals_mut().widgets;
@@ -41,7 +43,7 @@ fn search(ui: &mut Ui, cx: &mut Cx) {
     let keys = action::find("palette").map(|a| cx.ed.keys.text(a)).unwrap_or_default();
     p.text(r.right_center() - vec2(9.0, 0.0), Align2::RIGHT_CENTER, keys, font, theme::FAINT);
     if resp.clicked() {
-        cx.ed.palette = Some(String::new());
+        cx.ed.palette = Some(Default::default());
     }
 }
 /// Spielen, Anhalten, Weiter, Zurück in einem Feld

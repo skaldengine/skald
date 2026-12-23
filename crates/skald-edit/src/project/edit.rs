@@ -30,6 +30,10 @@ impl Project {
             p.change(i.thing, |b| b.set(&known, if inherited && whole { None } else { Some(&v) }))
         })
     }
+    /// Einen Eintrag in eine Liste einfügen: `insert_item(shot, "key", 2, …)`. Ihre Form im Text bleibt
+    pub fn insert_item(&mut self, i: ThingId, path: &str, nr: usize, v: Value) -> Result<()> {
+        self.edit(&format!("Insert into {path}"), |p| p.change(i, |b| b.insert(&Path::parse(path)?, nr, &v)))
+    }
     /// Schlüssel aus dem Text nehmen, es gilt wieder die Vorgabe
     pub fn unset(&mut self, i: impl Into<Item>, path: &str) -> Result<()> {
         let i = i.into();

@@ -90,6 +90,11 @@ pub fn empty(ui: &mut Ui, i: &str, title: &str, more: &str) {
     p.galley(r.center() + vec2(-job.size().x / 2.0, 22.0), job, FAINT);
     ui.allocate_rect(r, Sense::hover());
 }
+/// Einen Abschnitt auf- oder zuklappen
+pub fn open_section(ui: &mut Ui, title: &str, open: bool) {
+    let id = ui.make_persistent_id(("section", title));
+    ui.data_mut(|d| d.insert_persisted(id, open));
+}
 /// Kopf eines Abschnitts, der sich zuklappen lässt. Rückgabe: offen
 pub fn section(ui: &mut Ui, title: &str, i: &str, open: bool, right: impl FnOnce(&mut Ui)) -> bool {
     let id = ui.make_persistent_id(("section", title));

@@ -105,6 +105,15 @@ pub const EDIT: &[Action] = &[
         t.into_iter().for_each(|t| flip(&mut cx.ed.select.hidden, t, !all));
     })
     .when(some),
+    edit("edit.isolate", "Show only the selection", "Shift+H", icons::EYEGLASSES, |cx| {
+        let keep = cx.ed.select.things();
+        let all = cx.ed.docs.list();
+        let rest = all.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !keep.contains(&i.id)).map(|i| i.id);
+        // Noch einmal gedrückt: alles wieder da
+        let rest: std::collections::HashSet<ThingId> = rest.collect();
+        cx.ed.select.hidden = if cx.ed.select.hidden == rest { Default::default() } else { rest };
+    })
+    .when(some),
     edit("edit.show", "Show everything again", "Ctrl+H", icons::EYE, |cx| cx.ed.select.hidden.clear()),
     edit("edit.lock", "Lock against clicks", "Ctrl+L", icons::LOCK_SIMPLE, |cx| {
         let t = cx.ed.select.things();

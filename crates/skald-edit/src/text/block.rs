@@ -1,5 +1,5 @@
 //! Ein Stück einer Datei: der Text eines Dings mit seinen Kommentaren. Gelesen wird er nur, wenn jemand Werte will.
-use super::{Path, Rows, format, scan::value_end};
+use super::{Path, Rows, format, list, scan::value_end};
 use crate::{ThingId, schema};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde_json::Value;
@@ -107,6 +107,24 @@ impl Block {
         self.renew(&doc.to_string());
         Ok(())
     }
+    /// Einen Eintrag in eine Liste einfügen, `nr` ist danach seine Nummer. Fehlt die Liste, entsteht sie
+    pub fn insert(&mut self, path: &Path, nr: usize, v: &Value) -> Result<()> {
+        let mut doc: DocumentMut = self.text.parse().map_err(|e| anyhow!("{e}"))?;
+        let mut at = self.table(&mut doc)?;
+        let (way, last) = path.split();
+        for p in way {
+            at = step(at, p)?;
+        }
+        let t = at.as_table_like_mut().context("not a table")?;
+        if t.get(last).is_none() {
+            t.insert(last, toml_edit::value(toml_edit::Array::new()));
+        }
+        let a = t.get_mut(last).and_then(|n| n.as_array_mut()).context("written as [[tables]], edit it as text")?;
+        ensure!(nr <= a.len(), "the list has {} items", a.len());
+        list::insert(a, nr, parsed(v)?);
+        self.renew(&doc.to_string());
+        Ok(())
+    }
     /// Ganzen Text ersetzen. Die Zeilen behalten ihre Nummern.
     pub fn renew(&mut self, text: &str) {
         let old = self.rows.take();
@@ -163,7 +181,7 @@ fn put(at: &mut Node, last: &str, v: Option<&Value>) -> Result<()> {
         ensure!(i < a.len() || (i == a.len() && v.is_some()), "the list has {} items", a.len());
         match v {
             None => drop(a.remove(i)),
-            Some(v) if i == a.len() => a.push(parsed(v)?),
+            Some(v) if i == a.len() => list::insert(a, i, parsed(v)?),
             Some(v) => drop(a.replace(i, parsed(v)?)),
         }
         return Ok(());

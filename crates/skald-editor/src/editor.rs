@@ -52,6 +52,8 @@ pub enum Ask {
     /// So viele Bilder weiter, während angehalten ist
     Step(u32),
     Stop,
+    /// Luau im laufenden Spiel ausführen
+    Code(String),
     /// Klang abspielen
     Listen(String),
     /// Bereich in ein eigenes Fenster
@@ -65,6 +67,12 @@ pub struct Editor {
     pub docs: Docs,
     pub select: Selection,
     pub sync: Sync,
+    /// Offene Szenen
+    pub tabs: crate::tabs::Tabs,
+    /// Bilder zu den Schritten im Verlauf
+    pub album: crate::history::Album,
+    /// Fremde Änderungen, die noch niemand durchgesehen hat
+    pub review: crate::review::Pending,
     pub library: Library,
     pub preview: Preview,
     /// Warum die Szene gerade nicht zu dem passt, was im Text steht
@@ -85,9 +93,16 @@ pub struct Editor {
     pub play: crate::play::Play,
     pub stats: Stats,
     /// Befehlssuche offen
-    pub palette: Option<String>,
+    pub palette: Option<crate::shell::Palette>,
+    /// Danach soll dieser Bereich suchen, siehe [`Self::find_in`]
+    pub seek: Option<(&'static str, String)>,
     /// Bereich öffnen oder nach vorn holen
     pub show: Vec<String>,
+    pub pictures: crate::pictures::Pictures,
+    pub sequence: crate::sequence::Sequence,
+    /// Seite der Anleitung, die sich öffnen soll, siehe [`Self::explain`]
+    pub manual: Option<String>,
+    pub tour: Option<crate::tour::Tour>,
     asks: Vec<Ask>,
     /// Befehle, die nach der Oberfläche laufen, siehe [`Self::run`]
     queue: Vec<&'static action::Action>,
@@ -117,13 +132,21 @@ impl Editor {
             play: Default::default(),
             stats: Stats::default(),
             palette: None,
+            seek: None,
             show: vec![],
+            pictures: Default::default(),
+            sequence: Default::default(),
+            manual: None,
+            tour: None,
             asks: vec![],
             queue: vec![],
             game: game.into(),
             docs: Docs::new(&root, game),
             select: Selection::default(),
             sync: Sync::default(),
+            tabs: Default::default(),
+            album: Default::default(),
+            review: Default::default(),
             preview: Preview::default(),
             library: Library::new(dir.join(game).join("thumbs")),
             problem: None,
@@ -143,6 +166,15 @@ impl Editor {
         if !self.asks.contains(&a) {
             self.asks.push(a);
         }
+    }
+    /// Bereich öffnen und sein Suchfeld füllen
+    pub fn find_in(&mut self, panel: &'static str, text: &str) {
+        self.seek = Some((panel, text.into()));
+        self.show.push(panel.into());
+    }
+    /// Für den Bereich selbst: Soll er nach etwas suchen?
+    pub fn sought(&mut self, panel: &str) -> Option<String> {
+        self.seek.take_if(|s| s.0 == panel).map(|s| s.1)
     }
     pub fn asked(&mut self) -> Vec<Ask> {
         std::mem::take(&mut self.asks)

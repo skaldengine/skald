@@ -179,6 +179,10 @@ impl Editor {
         for t in c.added.iter().chain(&c.changed) {
             self.sync.foreign.insert(*t, Instant::now());
         }
+        if !c.is_empty() {
+            let new = self.docs.p.last_foreign();
+            self.review.add(new);
+        }
         for (f, e) in &r.errors {
             log::error!("{f}: {e}");
             self.problem = Some(e.clone());

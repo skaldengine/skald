@@ -3,7 +3,9 @@ use crate::{Kind, ThingKind};
 use serde::Serialize;
 use serde_json::{Value, json};
 use skald_core::{
+    phys::BoatDesc,
     scene::{COLUMNS, CamDesc, EntityDesc, FireDesc, LightDesc, MistDesc, ScatterDesc},
+    traverse::{LadderDesc, RopeDesc},
     weather::{SkyDesc, WeatherDesc},
 };
 use std::sync::OnceLock;
@@ -102,6 +104,12 @@ pub fn default(kind: Kind, key: &str, path: &str) -> Option<Value> {
             (Some(Value::Null), "light", _) => plain(&LightDesc::default()),
             (Some(Value::Null), "fire", _) => plain(&FireDesc::default()),
             (Some(Value::Null), "collider", _) => json!({"shape": null, "size": [], "offset": [0.0, 0.0, 0.0]}),
+            (Some(Value::Null), "boat", _) => plain(&BoatDesc::default()),
+            (Some(Value::Null), "ladder", _) => plain(&LadderDesc::default()),
+            (Some(Value::Null), "rope", _) => plain(&RopeDesc::default()),
+            (Some(Value::Null), "contact", _) => plain(&skald_render::ContactDesc::default()),
+            (Some(Value::Null), "sim", _) => plain(&skald_render::SimDesc::default()),
+            (Some(Value::Null), "swell", _) => plain(&skald_render::SwellDesc::default()),
             (Some(v), _, _) => v.clone(),
             (None, _, false) => at.get(p.parse::<usize>().ok()?)?.clone(),
             _ => return None,
@@ -131,6 +139,9 @@ mod tests {
         is("light.dir", json!([0, -1, 0]));
         is("light.dir.1", json!(-1));
         is("scale", json!(1));
+        is("boat.bow", json!(2.2));
+        is("ladder.height", json!(3));
+        assert!(equal(&default(Kind::Table, "env", "contact.dirt").unwrap(), &json!(0.6)));
         is("group", json!(""));
         assert!(default(e, "entity", "nosuch").is_none());
         assert_eq!(default(Kind::Table, "gold", "blend"), None);

@@ -51,6 +51,9 @@ impl Panel for Shelf {
         self.size = v["size"].as_f64().map_or(self.size, |s| s.clamp(64.0, 180.0) as f32);
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
+        if let Some(t) = cx.ed.sought("library") {
+            (self.search, self.kind) = (t, None);
+        }
         let mut area = ui.available_rect_before_wrap();
         self.preview(ui, cx, &mut area);
         let side = area.with_max_x(area.left() + 146.0);

@@ -11,6 +11,7 @@ mod merge;
 mod prefab;
 mod query;
 mod recover;
+mod review;
 mod rows;
 mod structure;
 
@@ -18,6 +19,7 @@ pub use disk::{Conflict, Refresh, Saved};
 pub use divide::{LONG, Split};
 pub use history::Changes;
 pub use query::Info;
+pub use review::{Foreign, KeyChange};
 
 use crate::{ThingId, text::Block};
 use anyhow::{Context, Result, ensure};

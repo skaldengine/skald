@@ -1,6 +1,7 @@
 //! Der Text einer Datei als Folge von Stücken. Was niemand anfasst, bleibt Zeichen für Zeichen stehen.
 mod block;
 mod format;
+mod list;
 mod path;
 mod rows;
 mod scan;

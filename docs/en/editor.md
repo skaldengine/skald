@@ -9,7 +9,15 @@ skald --game mygame edit --scene harbour
 
 It reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
+The panel *Review* lists every thing others touched, key by key with the old and the new value. A click shows it in the picture, the check mark keeps it, the arrow takes it back, even if you have worked on since then: your own changes to the same thing stay. The status bar says how many are waiting, the outline shows them in violet.
+
 All live commands work against a running editor, too (`skald look`, `change`, `scene set`, `eval`, …), see [agents](agents.md).
+
+## First steps
+
+The start page (click the raven at the top left) shows the scenes of the game with a picture and the keys of the first hour. *First steps* starts a tour of a few minutes: fly, select, move, change a value, undo, play. It waits until you have done each step. *Skip* goes on without it, *End* closes the tour.
+
+F1 explains whatever is selected, in the manual inside the editor. The question mark next to a field opens the paragraph about that field.
 
 ## Working in the picture
 
@@ -27,11 +35,58 @@ All live commands work against a running editor, too (`skald look`, `change`, `s
 | copy | hold Alt when you grab a handle |
 | set down on the ground | End |
 | hide, lock, group | H, Ctrl+L, Ctrl+G |
-| find any command | Ctrl+P |
+| show only the selection, show everything again | Shift+H, Ctrl+H |
+| find anything | Ctrl+P |
+
+Ctrl+P searches commands, things of the scene, models, materials, sounds, settings, files and the manual at once. Tab stays with one of these. Escape closes it, as it closes every menu.
 
 The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
 
 Drag a model, prefab or character from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
+
+## Several scenes
+
+The tabs above the picture are the open scenes. The plus opens another one, Ctrl+Tab switches, Ctrl+W or the middle mouse button closes. Every scene keeps its camera, its selection and what is not saved yet. An orange dot marks unsaved ones, Ctrl+S saves them all. Undo is one history for all of them, because scenes share prefabs and materials.
+
+## Building by hand
+
+**Arrange** (menu *Edit → Arrange*) lines several things up, gives them equal gaps, stacks them or turns each of them at random. It works with the real outline of the models, and the thing selected last stays where it is.
+
+**Brush** (B) spreads models over whatever lies below it, terrain or things. Drag models into its box from the library, or press B with something selected. Shift erases, Ctrl + wheel changes the radius. A stroke is one step for undo. It writes rows into a `[[place]]` in the group `Painted`, with the columns `model x y z yaw pitch roll scale variation`. The eraser takes only the models of the brush, or everything painted if the brush is empty.
+
+**Blocks** (N) are for the first rough version of a place: drag the floor plan, let go, move for the height, click. A line becomes a wall. Box, ramp, stairs, cylinder, cone, walls with a door or a window, arch. Ramps and stairs rise the way you drag. They are ordinary models, one metre large and sized with `scale`, with a grid of one metre as material `block`. The editor writes a form to `models/block_….skraw` when you first use it.
+
+**Measure** (M): click points to see lengths, height differences and angles. Corners attract the mouse, Ctrl switches that off. With Shift the last line is also split into floor and height.
+
+## Finding things in a long scene
+
+The outline orders by group, by file or by kind. Things without a name show what tells them apart: power and colour of a light, the place, the number of rows. The search takes words and keys, all have to fit. The funnel next to it writes the same words for you.
+
+| Type | To see |
+|---|---|
+| `lamp` | everything with this word in name, model, tag or group |
+| `kind:light` | one kind: `model`, `character`, `light`, `fire`, `wall` (only a collider), `place`, `prefab`, `scatter`, `water`, `mist`, `zone`. Two of them mean either |
+| `tag:rock`, `model:fir`, `group:hall`, `file:north`, `name:gate` | what it belongs to |
+| `has:sway`, `has:light.shadow` | things that have this key in their file |
+| `is:selected`, `is:hidden`, `is:locked`, `is:agent` | state in the editor. `agent` was changed from outside a moment ago |
+| `-tag:rock` | everything else |
+
+A click on a folder selects everything in it, also what the search found.
+
+## Cutscenes
+
+The panel *Sequence* shows a file of `cutscenes/` as a timeline: the camera with its shots and keys above, tracks for fades, lens and environment below. See [cutscenes](cutscenes.md) for what a file can contain. The panel edits the same keys, comments stay.
+
+| Do | With |
+|---|---|
+| preview | Space. Click or drag in the ruler to go to a time |
+| look through its camera, or fly freely beside it | the camera button. Its path is drawn in the picture |
+| set a key from the view you have now | K. Fly somewhere, set the time, press K |
+| move keys and shots, change their length | drag them, or the right edge of a shot. They snap to seconds, other keys and the cursor |
+| delete what is chosen | Backspace |
+| add a shot, a flight, a dolly, orbit, crane, … | the plus, or the right mouse button in the row |
+
+The preview shows the camera, fades, lens and environment. Actors, moods, spoken lines and the shaking of a hand-held camera belong to the running game: the button with the game controller plays the cutscene there.
 
 ## Play
 
@@ -157,7 +212,7 @@ You never have to move a change into the picture yourself. The editor compares t
 
 ### Building blocks
 
-* `inspector::form::show(ui, cx, &items, fields, filter)` shows fields for any things, with reset, editing of several at once and undo. `inspector::schema::fields(kind, key)` derives them from the Rust types of the scene. How a key looks (range, unit, colour, choice) is one line in `inspector/hints.rs`, its explanation comes from [scene format](scene-format.md).
+* `inspector::form::show(ui, cx, &items, fields, filter)` shows fields for any things, with reset, editing of several at once and undo. Lists, tables in tables, names of other things and points have widgets of their own, nothing is shown as raw text. `inspector::schema::fields(kind, key)` derives them from the Rust types of the scene. How a key looks (range, unit, colour, choice) is one line in `inspector/hints.rs`, its title in `inspector/names.rs`, its explanation comes from [scene format](scene-format.md).
 * `preview::ui(ui, cx, &asset, rect)` shows a model, material, prefab or character in full graphics, the mouse turns it. It follows unsaved changes.
 * `Asset` is what hangs at the mouse while dragging from the library: `resp.dnd_set_drag_payload(asset)`, `DragAndDrop::payload::<Asset>(ctx)`.
 * `theme` has all colours, `theme::icons` all symbols, `theme::widgets` search fields, sections, tool buttons and the look of an empty panel. Panels do not invent colours of their own.

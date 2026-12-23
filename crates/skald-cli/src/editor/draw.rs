@@ -12,7 +12,8 @@ impl Desk {
     /// Muss das Spiel in diesem Bild neu gezeichnet werden?
     fn moves(&mut self) -> bool {
         let l = &self.shell.ed.look;
-        let now = Some((l.view(), l.size, l.debug));
+        let film = l.film.as_ref().map_or(0, |_| self.shell.ed.sequence.time.to_bits());
+        let now = Some((l.view(), l.size, l.debug, film));
         if self.seen != now || l.pick.is_some() {
             self.busy = self.busy.max(40);
             self.seen = now;
@@ -38,9 +39,10 @@ impl Desk {
         s.e.size = ed.look.size;
         let playing = ed.play.on();
         let edit = if playing { None } else { Some(ed.edit_view()) };
-        let clear_air = ed.look.side.is_some() && !playing;
+        let film = ed.look.film.clone().filter(|_| !playing);
+        let clear_air = ed.look.side.is_some() && film.is_none() && !playing;
         let preview = self.studio.picture();
-        let mut top = Top { painter: &self.painter, canvas, drawing: d, preview, edit, clear_air };
+        let mut top = Top { painter: &self.painter, canvas, drawing: d, preview, edit, film, clear_air };
         let t = Instant::now();
         let stale = if playing {
             super::play::frame(s, ed, keys, &mut self.steps, swap, &mut top)?
@@ -62,6 +64,8 @@ impl Desk {
         if let Some(p) = s.e.r.picked() {
             ed.picked(p, &s.e.game.world.borrow());
         }
+        // Verlauf und Startseite bekommen ihr Bild, sobald Licht und Kanten ruhig sind
+        self.snap.step(ed, s.e.r.picture(), self.busy == 0 && !playing)?;
         ed.stats.cpu_ms = t.elapsed().as_secs_f32() * 1000.0;
         self.measure();
         Ok(stale)

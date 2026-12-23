@@ -1,9 +1,13 @@
 //! Eigenschaften der Auswahl. Die Felder kommen aus den Typen der Engine, neue Schlüssel erscheinen von selbst.
 pub mod form;
+mod help;
 pub mod hints;
+mod names;
 mod pick;
+mod points;
 pub mod schema;
 pub mod slide;
+mod thing;
 mod value;
 
 use crate::{
@@ -30,6 +34,9 @@ struct Inspector {
 }
 impl Panel for Inspector {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
+        if let Some(t) = cx.ed.sought("inspector") {
+            self.filter = t;
+        }
         let items = cx.ed.select.items().to_vec();
         let Some((last, info)) = items.last().and_then(|i| Some((*i, cx.ed.docs.p.info(i.thing)?))) else {
             widgets::empty(

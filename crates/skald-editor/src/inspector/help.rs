@@ -1,0 +1,103 @@
+//! Bedeutung der Schlüssel, wie sie in der Anleitung steht: Tabellen `| Key | Default | Meaning |` unter Überschriften
+//! wie `### [[entity]]: a thing` oder ``| Key of `sim` |``.
+use std::{collections::HashMap, sync::OnceLock};
+
+type Words = HashMap<(String, String), String>;
+/// Seite und die Tabelle, zu der ihre Zeilen gehören, wenn keine Überschrift sie nennt
+const PAGES: &[(&str, &str)] = &[
+    (include_str!("../../../../docs/en/scene-format.md"), ""),
+    (include_str!("../../../../docs/en/picture.md"), ""),
+    (include_str!("../../../../docs/en/lights.md"), "light"),
+    (include_str!("../../../../docs/en/materials.md"), ""),
+    (include_str!("../../../../docs/en/weather.md"), ""),
+];
+/// Überschriften ohne Schlüssel darin
+const NAMED: &[(&str, &str)] =
+    &[("contact with the ground", "env.contact"), ("boats and things that float", "entity.boat")];
+
+/// `kind`: `env`, `path`: `grade.shadows.color`. Steht nur die Tabelle in der Anleitung, gilt deren Erklärung
+pub fn help(kind: &str, path: &str) -> Option<&'static str> {
+    static ALL: OnceLock<Words> = OnceLock::new();
+    let all = ALL.get_or_init(|| {
+        let mut m = Words::new();
+        PAGES.iter().for_each(|p| read(p.0, p.1, &mut m));
+        m
+    });
+    let get = |t: &str, k: &str| all.get(&(t.to_string(), k.to_string())).map(|s| s.as_str()).filter(|s| !s.is_empty());
+    let Some((table, last)) = path.rsplit_once('.') else {
+        return get(kind, path).or_else(|| get("entity", path).filter(|_| ["place", "scatter"].contains(&kind)));
+    };
+    let tail = table.rsplit('.').next().unwrap_or(table);
+    get(&format!("{kind}.{table}"), last)
+        .or_else(|| get(tail, last))
+        .or_else(|| table.rsplit_once('.').and_then(|(t, k)| get(&format!("{kind}.{t}"), k)))
+}
+fn read(text: &str, table: &str, m: &mut Words) {
+    let mut at = table.to_string();
+    for l in text.lines() {
+        if l.starts_with('#') {
+            let name = l.trim_matches(['#', ' ']).to_lowercase();
+            at = match NAMED.iter().find(|n| n.0 == name) {
+                Some(n) => n.1.into(),
+                None => l.split('`').nth(1).unwrap_or(if table.is_empty() { &name } else { table }).into(),
+            };
+            at = at.trim_matches(['[', ']']).to_lowercase();
+        }
+        if let Some((_, k)) = l.split_once("| Key of `") {
+            at = k.split('`').next().unwrap_or_default().into();
+        }
+        let cells: Vec<&str> = l.trim().trim_matches('|').split(" | ").map(str::trim).collect();
+        if !l.starts_with("| `") || cells.len() < 3 {
+            continue;
+        }
+        let text = plain(cells[cells.len() - 1]);
+        // "`dir` or `target`", "`min`, `max`": Jeder ungerade Teil zwischen den Strichen ist ein Schlüssel
+        for k in cells[0].split('`').skip(1).step_by(2) {
+            m.entry((at.clone(), k.into())).or_insert_with(|| text.clone());
+        }
+    }
+}
+/// Ohne Auszeichnung: `code`, [Text](Verweis)
+fn plain(t: &str) -> String {
+    let mut out = String::new();
+    let mut rest = t.trim_matches(['|', ' ']);
+    while let Some(i) = rest.find(['`', '[']) {
+        out.push_str(&rest[..i]);
+        let r = &rest[i..];
+        if r.starts_with('[')
+            && let Some((name, more)) = r[1..].split_once("](")
+            && !name.contains(']')
+        {
+            out.push_str(name);
+            rest = more.split_once(')').map_or("", |x| x.1);
+        } else {
+            out.push_str(if r.starts_with('[') { "[" } else { "" });
+            rest = &r[1..];
+        }
+    }
+    out + rest
+}
+
+#[cfg(test)]
+mod tests {
+    use super::help;
+    #[test]
+    fn the_manual_explains_nested_keys() {
+        let has = |k: &str, p: &str, t: &str| {
+            let h = help(k, p).unwrap_or_default();
+            assert!(h.contains(t), "{k}.{p}: {h}");
+        };
+        has("env", "fog", "Density");
+        has("entity", "ground", "Count pos.y");
+        has("entity", "tags", "world:all(tag)");
+        has("env", "contact.creep", "steep sides");
+        has("env", "meter.max", "Limits of the factor");
+        has("env", "grade.shadows.stops", "One table each");
+        has("camera", "lens.fstop", "full-frame");
+        has("light", "target", "Instead of dir");
+        has("entity", "light.kelvin", "candle");
+        has("entity", "boat.bow", "barge");
+        has("water", "sim.rough", "Friction");
+        has("water", "swell.spread", "criss-cross");
+    }
+}

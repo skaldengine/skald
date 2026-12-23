@@ -1,10 +1,6 @@
 //! Felder für mehrere Dinge zugleich. Jeder Zug an einem Regler ist ein Schritt für Rückgängig.
 //! Auch andere Bereiche dürfen das benutzen, z. B. die Umgebung.
-use super::{
-    hints::{Hint, PARTS},
-    schema::Field,
-    value,
-};
+use super::{hints::Hint, names::PARTS, schema::Field, value};
 use crate::{
     editor::{Cx, Editor},
     theme::{self, ROW, icons, widgets},
@@ -19,6 +15,8 @@ const LEFT: f32 = 0.38;
 /// Alle Abschnitte dieser Felder
 pub fn show(ui: &mut Ui, cx: &mut Cx, items: &[Item], fields: &[Field], filter: &str) {
     let mut done: Vec<&str> = vec![];
+    // Eine Tabelle, die fehlt, bekommt nur eine Überschrift mit einem Plus
+    let mut parts: Vec<&str> = vec![];
     let hit = |f: &Field| {
         filter.is_empty() || format!("{} {}", f.title, f.path).to_lowercase().contains(&filter.to_lowercase())
     };
@@ -29,22 +27,29 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, items: &[Item], fields: &[Field], filter: 
         done.push(f.section);
         let rare = |f: &&Field| f.hint != Hint::Rare || cx.ed.docs.p.get(items[0], &f.path).is_some();
         let own: Vec<&Field> = fields.iter().filter(|x| x.section == f.section && hit(x)).filter(rare).collect();
-        if !own.is_empty() {
-            section(ui, cx, items, f, &own, !filter.is_empty());
+        if own.is_empty() {
+            continue;
         }
+        let lead = f.part.as_deref().is_none_or(|p| !parts.contains(&p));
+        parts.extend(f.part.as_deref());
+        section(ui, cx, items, &own, lead, !filter.is_empty());
     }
 }
-fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], first: &Field, own: &[&Field], force: bool) {
+fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], own: &[&Field], lead: bool, force: bool) {
     // `light.power`: Den ganzen Abschnitt gibt es nur, wenn `light` dasteht
-    let table = first.path.split_once('.').map(|p| p.0);
+    let first = own[0];
+    let table = first.part.as_deref();
     let have = table.is_none_or(|t| items.iter().any(|i| cx.ed.docs.p.get(i.thing, t).is_some()));
+    if !have && !lead {
+        return;
+    }
     let icon = icon(first.section);
     let mut act = 0;
     let open = widgets::section(ui, first.section, icon, have, |ui| {
         if let (Some(t), false) = (table, have) {
-            let tip = PARTS.iter().find(|p| p.0 == t).map_or("Something others bump into", |p| p.2);
+            let tip = PARTS.iter().find(|p| p.0 == t).map_or("Add this part", |p| p.1);
             act = widgets::mini(ui, icons::PLUS, tip).clicked() as u8;
-        } else if table.is_some() {
+        } else if table.is_some() && lead {
             act = widgets::mini(ui, icons::TRASH, "Remove this part").clicked() as u8 * 2;
         }
     });
@@ -58,6 +63,7 @@ fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], first: &Field, own: &[&Fiel
         cx.ed.edit(&label, |p| {
             each(p, items, |p, i| if act == 1 { p.set(i.thing, t, new.clone()) } else { p.unset(i.thing, t) })
         });
+        widgets::open_section(ui, first.section, act == 1);
     }
     if (open || force) && have {
         ui.spacing_mut().item_spacing.y = 1.0;
@@ -81,13 +87,27 @@ fn icon(section: &str) -> &'static str {
         "What" => icons::PLANT,
         "Pattern" => icons::DOTS_NINE,
         "Rows" => icons::STACK,
+        "Contact with the ground" => icons::PLANT,
+        "Automatic exposure" | "Bright and dark areas" => icons::SUN,
+        "Colour grading" => icons::PALETTE,
+        "Glow and lens flares" => icons::SPARKLE,
+        "Lens" => icons::APERTURE,
+        "Boat" => icons::BOAT,
+        "Ladder" => icons::LADDER,
+        "Rope" => icons::LINE_SEGMENTS,
+        "Water that rises and runs" => icons::DROP,
+        "Long waves" => icons::WAVES,
         "Prefab" => icons::PACKAGE,
         _ => icons::SLIDERS_HORIZONTAL,
     }
 }
 /// Eine Zeile: Name, Wert, zurück zur Vorgabe
 pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
-    let vals: Vec<Value> = items.iter().map(|i| cx.ed.docs.p.value(*i, &f.path).unwrap_or(f.default.clone())).collect();
+    let value = |i: &Item| {
+        let v = cx.ed.docs.p.value(*i, &f.path).unwrap_or(f.default.clone());
+        if v.is_null() { f.shown.clone() } else { v }
+    };
+    let vals: Vec<Value> = items.iter().map(value).collect();
     let own = items.iter().any(|i| cx.ed.docs.p.get(*i, &f.path).is_some());
     let all = ui.available_width();
     let left = (all * LEFT).clamp(76.0, 190.0);
@@ -137,7 +157,8 @@ fn tip(ui: &mut Ui, f: &Field) {
     if !f.help.is_empty() {
         ui.label(f.help);
     }
-    ui.label(RichText::new(format!("{} = {}", f.path, short(&f.default))).monospace().size(11.0).color(theme::FAINT));
+    let default = if f.default.is_null() { "not set".into() } else { short(&f.default) };
+    ui.label(RichText::new(format!("{} = {default}", f.path)).monospace().size(11.0).color(theme::FAINT));
 }
 pub fn short(v: &Value) -> String {
     let n = |v: &Value| v.as_f64().map_or_else(|| v.to_string(), |x| format!("{}", x as f32));
@@ -165,6 +186,9 @@ fn change(ctx: &Context, ed: &mut Editor, items: &[Item], f: &Field, c: Change) 
                 Change::All(v) => v,
                 Change::Each(v) => &v[k],
             };
+            // Eine ganze Zahl bleibt beim Ziehen ganz
+            let whole = v.as_f64().filter(|_| f.default.is_i64() || f.default.is_u64()).map(|x| x.round() as i64);
+            let v = &whole.map_or(v.clone(), Value::from);
             if !p.get(*i, &f.path).is_some_and(|o| equal(&o, v)) {
                 // Zeilen kennen nur ihre Spalten, alles andere gilt für das ganze [[place]]
                 let to = if i.row.is_some() && p.set(*i, &f.path, v.clone()).is_ok() { continue } else { i.thing };

@@ -81,6 +81,13 @@ impl Desk {
         let p = &mut self.shell.ed.play;
         (p.mode, p.start, p.captured, p.error) = (Mode::Running, from, true, None);
     }
+    /// Nur im laufenden Spiel, nie in der stillen Szene
+    pub(super) fn code(&mut self, code: &str) {
+        if let Some(s) = self.game.as_mut().filter(|_| self.shell.ed.play.on()) {
+            let r = s.e.game.eval(code).map(drop);
+            self.tell(r);
+        }
+    }
     pub(super) fn pause(&mut self, on: bool) {
         let p = &mut self.shell.ed.play;
         if p.on() {

@@ -88,8 +88,9 @@ impl Keys {
             log::warn!("The shortcuts could not be saved: {e:#}");
         }
     }
-    /// Welche Befehle gerade gedrückt wurden. `typing`: Jemand schreibt, einzelne Buchstaben gehören ihm
-    pub fn pressed(&mut self, ctx: &Context, typing: bool) -> Vec<&'static Action> {
+    /// Welche Befehle gerade gedrückt wurden. `typing`: Jemand schreibt, einzelne Buchstaben gehören ihm.
+    /// `inside`: Etwas liegt darüber und will Escape selbst
+    pub fn pressed(&mut self, ctx: &Context, typing: bool, inside: bool) -> Vec<&'static Action> {
         if let Some(id) = self.waiting {
             if let Some(c) = caught(ctx) {
                 self.waiting = None;
@@ -99,7 +100,8 @@ impl Keys {
             }
             return vec![];
         }
-        let hit = |a: &&'static Action| self.of(a).is_some_and(|c| !(typing && c.plain()) && c.hit(ctx));
+        let free = |c: &Chord| !(typing && c.plain() || inside && c.key == Key::Escape);
+        let hit = |a: &&'static Action| self.of(a).is_some_and(|c| free(&c) && c.hit(ctx));
         action::all().iter().copied().filter(hit).collect()
     }
 }

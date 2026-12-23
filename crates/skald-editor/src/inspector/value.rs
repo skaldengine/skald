@@ -2,9 +2,10 @@
 use super::{
     form::Change,
     hints::Hint,
-    pick,
+    pick, points,
     schema::Field,
     slide::{Slide, trim},
+    thing,
 };
 use crate::{
     editor::Cx,
@@ -26,9 +27,17 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
             pick::one(ui, cx, k, first.as_str().unwrap_or_default(), same).map(|n| Change::All(json!(n)))
         }
         (Hint::Assets(k), _) => pick::many(ui, cx, k, first).map(Change::All),
-        (Hint::Choice(c), _) => choice(ui, c, first.as_str().unwrap_or("none"), same),
+        (Hint::Choice(c), _) => {
+            let now = first.as_str().unwrap_or(if first.is_array() { "own points" } else { "none" });
+            choice(ui, c, now, same)
+        }
         _ if f.path == "paint" => pick::paint(ui, cx, items, first).map(Change::All),
-        _ if f.path == "tags" || f.path == "on" => words(ui, first, same),
+        (Hint::Words, _) => words(ui, first, same),
+        (Hint::Points(names), _) => points::ui(ui, first, names, same),
+        (Hint::Thing, _) => thing::name(ui, cx, first.as_str().unwrap_or_default(), same),
+        (Hint::Point, _) => thing::point(ui, cx, f, vals, same),
+        (Hint::Channels, _) => channels(ui, first, same),
+        (Hint::Grid(k), Value::Array(a)) if a.len() % k == 0 => grid(ui, vals, k),
         (_, Value::Bool(b)) => toggle(ui, *b, same),
         (_, Value::Number(_)) if f.path == "scale" => scale(ui, f, vals),
         (h, Value::Number(_)) => number(ui, h, vals),
@@ -59,7 +68,7 @@ fn n(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.0)
 }
 /// Vier Stellen hinter dem Komma sind genug, mehr macht den Text nur unleserlich
-fn tidy(v: f64) -> Value {
+pub fn tidy(v: f64) -> Value {
     let v = (v * 1e4).round() / 1e4;
     if v == v.trunc() && v.abs() < 1e9 { json!(v as i64) } else { json!(v) }
 }
@@ -77,12 +86,22 @@ fn number(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
 fn mixed(d: DragValue, same: bool) -> DragValue {
     if same { d } else { d.custom_formatter(|_, _| "—".into()) }
 }
-fn vector(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
+pub fn vector(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
     let k = vals.iter().map(|v| v.as_array().map_or(0, |a| a.len())).min().unwrap_or(0);
     parts(ui, h, vals, k.max(1))
 }
 /// Zahlen nebeneinander. Gezogen wird bei verschiedenen Werten für alle um dasselbe
 fn parts(ui: &mut Ui, h: Hint, vals: &[Value], k: usize) -> Option<Change> {
+    some(ui, h, vals, 0..k)
+}
+/// Neun Felder des Bildes und Ähnliches
+fn grid(ui: &mut Ui, vals: &[Value], k: usize) -> Option<Change> {
+    let n = vals[0].as_array().map_or(0, |a| a.len());
+    ui.vertical(|ui| (0..n / k).filter_map(|i| some(ui, Hint::Auto, vals, i * k..(i + 1) * k)).last()).inner
+}
+/// Nur die Zahlen aus `which`
+fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> Option<Change> {
+    let (first, k) = (which.start, which.len());
     let (step, unit) = match h {
         Hint::Step(s, u) => (s as f64, u),
         Hint::Range(a, b, u) | Hint::Log(a, b, u) => ((b - a) as f64 * 0.002, u),
@@ -93,15 +112,16 @@ fn parts(ui: &mut Ui, h: Hint, vals: &[Value], k: usize) -> Option<Change> {
     let row = ui.allocate_space(vec2(ui.available_width(), theme::ROW)).1;
     let w = (row.width() - 3.0 * (k - 1) as f32) / k as f32;
     ui.scope(|ui| {
-        for i in 0..k {
+        for c in 0..k {
+            let i = first + c;
             let one = get(&vals[0], i);
             let same = vals.iter().all(|v| get(v, i) as f32 == one as f32);
             let mut x = one;
-            let r = egui::Rect::from_min_size(row.min + vec2((w + 3.0) * i as f32, 0.0), vec2(w, theme::ROW));
+            let r = egui::Rect::from_min_size(row.min + vec2((w + 3.0) * c as f32, 0.0), vec2(w, theme::ROW));
             let d = DragValue::new(&mut x).speed(step).suffix(unit).max_decimals(3);
             let d = d.custom_formatter(|v, _| trim((v * 1e3).round() / 1e3));
             let resp = ui.put(r.shrink2(vec2(0.0, 1.0)), mixed(d, same));
-            if (2..=3).contains(&k) {
+            if (2..=3).contains(&k) && h != Hint::Auto {
                 let c = if k == 3 { theme::AXES[i] } else { theme::AXES[i * 2] };
                 let bar = egui::Rect::from_min_size(r.min + vec2(1.0, 4.0), vec2(2.0, r.height() - 8.0));
                 ui.painter().rect_filled(bar, 1.0, c.gamma_multiply(0.85));
@@ -219,6 +239,30 @@ fn words(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
     let now: Vec<&str> = v.as_array().into_iter().flatten().filter_map(|t| t.as_str()).collect();
     let t = text(ui, &now.join(" "), same)?;
     Some(Change::All(t.split([' ', ',']).filter(|w| !w.is_empty()).collect::<Vec<_>>().into()))
+}
+/// Acht Knöpfe mit den Nummern 1 bis 8. Keiner gedrückt: alle
+fn channels(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
+    let mut on: Vec<u64> = v.as_array().into_iter().flatten().filter_map(|n| n.as_u64()).collect();
+    let mut out = None;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        let w = (ui.available_width() / 8.0 - 2.0).max(12.0);
+        for n in 1..=8 {
+            let is = on.contains(&n) && same;
+            let t = RichText::new(n.to_string()).size(11.0).color(if is { theme::BRIGHT } else { theme::WEAK });
+            let b = Button::new(t).fill(if is { theme::ACCENT_DIM } else { theme::WELL }).min_size(vec2(w, 18.0));
+            if ui.add(b).clicked() {
+                if is {
+                    on.retain(|k| *k != n)
+                } else {
+                    on.push(n)
+                }
+                on.sort();
+                out = Some(Change::All(json!(on)));
+            }
+        }
+    });
+    out
 }
 /// Alles andere so, wie es im Text steht
 fn raw(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {

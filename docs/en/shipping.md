@@ -33,7 +33,14 @@ split = "scenes"
 max_size = "1900MB"
 ```
 
-or for a single build: `skald build --split scenes --max-size 1900MB`. Arguments win over the file.
+The icon of the program is Skald's, unless the game names a square picture of its own folder, at least 256×256 pixels:
+
+```toml
+[build]
+icon = "icon.png"
+```
+
+The way to split can also be chosen for a single build: `skald build --split scenes --max-size 1900MB`. Arguments win over the file.
 
 | `split` | Files |
 |---|---|

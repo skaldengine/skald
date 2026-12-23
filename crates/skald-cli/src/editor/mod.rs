@@ -6,6 +6,7 @@ mod headless;
 mod input;
 mod play;
 mod script;
+mod snap;
 mod sound;
 mod studio;
 mod windows;

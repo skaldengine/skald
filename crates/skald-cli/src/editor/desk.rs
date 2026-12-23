@@ -1,5 +1,5 @@
 //! Das Herz von `skald edit`: Oberfläche, Spiel und Dev-Modus in einem Bild. Weiß nichts von Fenstern.
-use super::{Opts, sound::Sound, studio::Studio};
+use super::{Opts, snap::Snap, sound::Sound, studio::Studio};
 use crate::{
     boot,
     dev::Dev,
@@ -36,6 +36,7 @@ pub struct Desk {
     pub(super) parked: Option<Game>,
     pub(super) steps: u32,
     pub(super) studio: Studio,
+    pub(super) snap: Snap,
     pub(super) sound: Sound,
     root: PathBuf,
     pub(super) mute: bool,
@@ -43,7 +44,7 @@ pub struct Desk {
     pub drawing: bool,
     /// Bilder, die noch gezeichnet werden, bis Licht und Kanten ruhig sind
     pub busy: u32,
-    pub(super) seen: Option<(Cam, [u32; 2], u32)>,
+    pub(super) seen: Option<(Cam, [u32; 2], u32, u32)>,
     pub quit: bool,
     pub(super) frames: (u32, Instant),
 }
@@ -64,6 +65,7 @@ impl Desk {
         let scene = o.scene.clone().map_or_else(|| last_scene(&ed, root, game), Ok)?;
         if fixed {
             ed.docs.apart();
+            ed.tabs.apart = true;
         }
         ed.docs.open(&scene)?;
         if !fixed {
@@ -80,6 +82,7 @@ impl Desk {
             parked: None,
             steps: 0,
             studio: Studio::default(),
+            snap: Snap::new(&gpu, !fixed),
             sound: Sound::default(),
             root: root.into(),
             mute: o.mute || fixed,
@@ -143,7 +146,7 @@ impl Desk {
         self.shell.ed.disk_changed();
         let own = |p: &PathBuf| {
             let inside = |d: &str| p.components().any(|c| c.as_os_str() == d);
-            ["scenes", "prefabs", "materials"].into_iter().any(inside) || p.ends_with("materials.toml")
+            ["scenes", "prefabs", "materials", "cutscenes"].into_iter().any(inside) || p.ends_with("materials.toml")
         };
         if self.dev.still && !files.iter().all(own) {
             self.rebuild();
@@ -211,6 +214,7 @@ impl Desk {
             Ask::Pause(p) => self.pause(p),
             Ask::Step(n) => self.steps += n,
             Ask::Stop => self.stop(),
+            Ask::Code(c) => self.code(&c),
             Ask::Listen(n) => {
                 if let Some(s) = &mut self.game {
                     self.sound.play(s, &n, self.mute, &mut self.shell.ed);

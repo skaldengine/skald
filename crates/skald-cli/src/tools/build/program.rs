@@ -6,7 +6,8 @@ use std::{
 };
 
 /// Rückgabe: fertige Programmdatei
-pub fn program(root: &Path) -> Result<PathBuf> {
+/// `icon`: eigenes Symbol als .ico-Datei
+pub fn program(root: &Path, icon: Option<PathBuf>) -> Result<PathBuf> {
     let target = root.join("target/spiel");
     // Meldungen im Programm nennen Quelldateien. Der Name des Benutzers und seine Ordner gehen Spieler nichts an.
     // Bei mehreren Treffern gilt der letzte
@@ -16,7 +17,11 @@ pub fn program(root: &Path) -> Result<PathBuf> {
         .filter(|(p, _)| p.components().count() > 1)
         .map(|(p, n)| format!("--remap-path-prefix={}={n}", p.display()))
         .collect();
-    let ok = Command::new("cargo")
+    let mut c = Command::new("cargo");
+    if let Some(i) = icon {
+        c.env("SKALD_ICON", i);
+    }
+    let ok = c
         .args(["build", "--profile", "dist", "-p", "skald-cli", "--no-default-features", "--target-dir"])
         .arg(&target)
         .env("CARGO_ENCODED_RUSTFLAGS", remap.join("\x1f"))
