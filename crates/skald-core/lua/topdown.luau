@@ -21,6 +21,8 @@ topdown.clips = { idle = { "idle" }, run = { "run", "walk", "idle" }, roll = { "
 
 local Hero = {}
 Hero.__index = Hero
+-- Was zwischen zwei Schritten zählt, für net.keep
+Hero.kept = { "state", "dir", "way", "t", "safe" }
 
 function topdown.new(who, set)
     local all = table.clone(topdown.defaults)

@@ -64,8 +64,9 @@ impl Net {
         let ease = (-10.0 * w.dt).exp();
         let settled = if self.leads() { None } else { self.settle(w, k) };
         let Some(figure) = self.players[k].as_ref().map(|p| p.figure) else { return };
-        if let Some(c) = figure.and_then(|e| w.get_mut(e)).and_then(|e| e.char.as_mut()) {
-            c.slip *= ease;
+        if let Some(e) = figure.and_then(|e| w.get_mut(e)) {
+            e.char.iter_mut().for_each(|c| c.slip *= ease);
+            e.body2.iter_mut().for_each(|b| b.ease(ease));
         }
         if let Some(v) = figure.and_then(|e| w.car_mut(e)) {
             v.ease(ease);
@@ -118,7 +119,7 @@ impl Net {
         let ent = figure?;
         let pin = Pin::read(&mut r, &self.stage, ent).ok()?;
         // Ohne `net.move` weiß hier niemand, wohin es lenkt: Dann zeigt es, was der Server sagt
-        if pin.is_car() && !self.moves {
+        if pin.needs_script() && !self.moves {
             return None;
         }
         own.settle(w, &mut self.stage, ent, n, &pin)
