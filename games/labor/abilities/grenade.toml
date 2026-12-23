@@ -1,0 +1,21 @@
+# Stick grenade: bounces, goes off after three seconds
+title = "Grenade"
+text = "Throw it round the corner. It goes off after 2.6 seconds."
+icon = "grenade"
+cooldown = 22
+cast = 0.35
+move = 0.8
+target = "ahead"
+clip = "throw"
+[[effect]]
+kind = "shot"
+speed = 17
+gravity = 11
+radius = 0.06
+fuse = 2.6
+bounce = 0.38
+spin = 420
+effect = [
+  { kind = "damage", amount = 95, area = { radius = 5.0, who = "all", edge = 0.15 } },
+  { kind = "push", speed = 6, up = 0.4, area = { radius = 5.0, who = "all", edge = 0.2 } },
+]

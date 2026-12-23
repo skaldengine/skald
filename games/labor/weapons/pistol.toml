@@ -1,0 +1,37 @@
+# Sidearm: precise, quick to draw, and good enough to finish somebody
+title = "Warden"
+note = "Pistol"
+slot = 2
+mode = "single"
+rate = 330
+damage = 27
+range = 70
+falloff = [[14, 1.0], [32, 0.6]]
+zones = { head = 1.9, arm = 0.85, leg = 0.8 }
+pierce = 0.06
+magazine = 9
+reserve = 45
+equip = 0.28
+[spread]
+hip = 1.5
+aim = 0.25
+move = 0.9
+shot = 0.7
+most = 3
+settle = 6
+[recoil]
+pattern = [[0.05, 1.1], [-0.08, 1.2], [0.1, 1.2]]
+random = 0.2
+back = 11
+[reload]
+secs = 1.45
+empty = 1.8
+[aim]
+secs = 0.13
+zoom = 1.15
+speed = 0.85
+[hold]
+pose = "pistol"
+[flash]
+size = 0.8
+light = 0.8

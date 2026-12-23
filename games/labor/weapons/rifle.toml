@@ -1,0 +1,39 @@
+# Old bolt-action rifle with a scope: one shot, then two seconds in which anything can happen
+title = "Longwake"
+note = "Bolt-action rifle"
+slot = 1
+mode = "single"
+rate = 46
+damage = 78
+range = 200
+zones = { head = 2.0, arm = 0.8, leg = 0.7 }
+pierce = 0.35
+bodies = 2
+armour = 0.8
+magazine = 5
+reserve = 25
+push = 1.0
+equip = 0.75
+speed = 0.94
+[spread]
+hip = 4.5
+aim = 0.02
+move = 3
+crouch = 0.6
+shot = 0
+[recoil]
+pattern = [[0.15, 2.6]]
+random = 0.3
+back = 6
+[reload]
+secs = 2.6
+empty = 3.1
+[aim]
+secs = 0.28
+zoom = 3.6
+speed = 0.42
+scope = true
+[flash]
+size = 1.5
+light = 1.5
+smoke = 1.6

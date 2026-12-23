@@ -1,0 +1,20 @@
+# Two cuts, one stab in the back
+title = "Machete"
+note = "Blade"
+slot = 3
+kind = "blade"
+mode = "single"
+rate = 105
+damage = 48
+armour = 0.6
+range = 2
+equip = 0.3
+speed = 1.08
+zones = { head = 1.2, arm = 1, leg = 1 }
+[blade]
+reach = 2.0
+arc = 80
+at = 0.16
+back = 2.2
+[hold]
+pose = "blade"

@@ -1,0 +1,79 @@
+# The old engine shed: hold the middle
+title = "Depot"
+mode = "zone"
+size = 4
+score = 100
+time = 420
+warmup = 8
+freeze = 3
+respawn = 4.5
+shield = 2
+teams = [
+  { name = "amber", title = "Amber", color = [1.0, 0.52, 0.10], paint = { pvp_team = "pvp_team_amber", pvp_farbe = "pvp_farbe_amber" } },
+  { name = "teal", title = "Teal", color = [0.08, 0.72, 0.78], paint = { pvp_team = "pvp_team_teal", pvp_farbe = "pvp_farbe_teal" } },
+]
+
+[player]
+character = "pvp_soldat"
+stats = { hp = 100, armour = 0 }
+
+[loadouts]
+assault = { title = "Assault", weapons = ["smg", "pistol", "machete"], abilities = ["grenade", "dash"] }
+breacher = { title = "Breacher", weapons = ["shotgun", "pistol", "machete"], abilities = ["dash", "patch"], armour = 35 }
+marksman = { title = "Marksman", weapons = ["rifle", "pistol", "machete"], abilities = ["grenade", "beacon"] }
+
+[[zone]]
+name = "A"
+pos = [0, 0, 0]
+size = [9, 3, 9]
+
+[[spawn]]
+team = "amber"
+pos = [-20, 0, -11]
+yaw = -90
+radius = 1.2
+[[spawn]]
+team = "amber"
+pos = [-20, 0, -6]
+yaw = -90
+radius = 1.2
+[[spawn]]
+team = "amber"
+pos = [-20, 0, 0]
+yaw = -90
+radius = 1.2
+[[spawn]]
+team = "amber"
+pos = [-20, 0, 6]
+yaw = -90
+radius = 1.2
+[[spawn]]
+team = "amber"
+pos = [-20, 0, 11]
+yaw = -90
+radius = 1.2
+[[spawn]]
+team = "teal"
+pos = [20, 0, -11]
+yaw = 90
+radius = 1.2
+[[spawn]]
+team = "teal"
+pos = [20, 0, -6]
+yaw = 90
+radius = 1.2
+[[spawn]]
+team = "teal"
+pos = [20, 0, 0]
+yaw = 90
+radius = 1.2
+[[spawn]]
+team = "teal"
+pos = [20, 0, 6]
+yaw = 90
+radius = 1.2
+[[spawn]]
+team = "teal"
+pos = [20, 0, 11]
+yaw = 90
+radius = 1.2

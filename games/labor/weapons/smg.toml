@@ -1,0 +1,30 @@
+# Machine pistol: fast and forgiving up close, hard to hold on target far away
+title = "Hornet"
+note = "Machine pistol"
+slot = 1
+rate = 780
+damage = 19
+range = 90
+falloff = [[12, 1.0], [32, 0.55]]
+zones = { head = 1.6, arm = 0.9, leg = 0.85 }
+pierce = 0.10
+magazine = 32
+reserve = 128
+equip = 0.45
+[spread]
+hip = 2.3
+aim = 0.35
+move = 1.1
+shot = 0.22
+most = 2.6
+[recoil]
+# Up at first, then a slow swing to the left and back
+pattern = [[0.02, 0.40], [0.05, 0.46], [0.08, 0.44], [-0.04, 0.40], [-0.14, 0.36], [-0.22, 0.30], [-0.24, 0.26], [-0.14, 0.24], [0.02, 0.22], [0.16, 0.22], [0.22, 0.20], [0.12, 0.20]]
+random = 0.12
+[reload]
+secs = 1.95
+empty = 2.45
+[aim]
+secs = 0.17
+zoom = 1.25
+speed = 0.72
