@@ -132,6 +132,11 @@ impl UserData for NetU {
             let all: Vec<_> = net(lua, |n| Ok(n.seats().map(|(k, p)| (k, p.serial)).collect()))?;
             all.into_iter().map(|(k, s)| who(lua, k, s)).collect::<R<Vec<_>>>()
         });
+        f.add_field_method_get("watchers", |lua, _| {
+            let watch = |n: &Net| n.crowd().filter(|p| n.is_watcher(p.0)).map(|(k, p)| (k, p.serial)).collect();
+            let all: Vec<_> = net(lua, |n| Ok(watch(n)))?;
+            all.into_iter().map(|(k, s)| who(lua, k, s)).collect::<R<Vec<_>>>()
+        });
         f.add_field_method_get("state", |_, _| Ok(StateU));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
@@ -152,7 +157,10 @@ impl UserData for NetU {
             let near = net(lua, |n| {
                 with(lua, |w| {
                     let pos = |p: &Player| p.figure.and_then(|f| w.get(f)).map(|e| e.pos);
-                    let near = n.seats().filter(|(_, p)| pos(p).is_some_and(|p| p.distance(at.0) <= r));
+                    // Wer zusieht, ist dort, wohin er blickt
+                    let eye = |k: usize| n.eye_of(w, k).filter(|_| n.is_watcher(k)).map(|e| e.0);
+                    let near =
+                        n.crowd().filter(|(k, p)| pos(p).or_else(|| eye(*k)).is_some_and(|p| p.distance(at.0) <= r));
                     near.map(|p| p.0).collect::<Vec<_>>()
                 })
             })?;

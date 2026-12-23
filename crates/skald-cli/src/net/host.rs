@@ -31,6 +31,9 @@ pub struct Opts {
     /// Name in the lists of open games
     #[arg(long, default_value = "")]
     name: String,
+    /// Text about the game for those who look for one, up to 128 bytes
+    #[arg(long, value_name = "TEXT", default_value = "")]
+    tags: String,
     #[arg(long, default_value = "")]
     password: String,
     /// File with a key: only players with a ticket from 'skald net token' may join
@@ -58,6 +61,7 @@ impl Opts {
             port: l.port,
             players: None,
             name: l.name,
+            tags: String::new(),
             password: l.password,
             tokens: None,
             directory: None,
@@ -95,6 +99,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
         let base = HostOpts::default();
         n.host(HostOpts {
             name: o.name.clone(),
+            tags: o.tags.clone(),
             password: o.password.clone(),
             port: o.port,
             players: o.players,
@@ -195,12 +200,12 @@ fn stats(all: &[(&str, f64)]) -> Value {
 }
 /// Wer kam, wer ging
 fn people(n: &Net, there: &mut BTreeMap<u32, (usize, String)>) {
-    let now: BTreeMap<_, _> = n.seats().map(|(k, p)| (p.serial, (k + 1, p.name.clone()))).collect();
+    let now: BTreeMap<_, _> = n.crowd().map(|(k, p)| (p.serial, (k + 1, p.name.clone()))).collect();
     for (_, (k, name)) in now.iter().filter(|p| !there.contains_key(p.0)) {
-        say(json!({ "event": "join", "player": k, "name": name }));
+        say(json!({ "event": if n.is_watcher(k - 1) { "watch" } else { "join" }, "player": k, "name": name }));
     }
     for (_, (k, name)) in there.iter().filter(|p| !now.contains_key(p.0)) {
-        say(json!({ "event": "leave", "player": k, "name": name }));
+        say(json!({ "event": if n.is_watcher(k - 1) { "unwatch" } else { "leave" }, "player": k, "name": name }));
     }
     *there = now;
 }

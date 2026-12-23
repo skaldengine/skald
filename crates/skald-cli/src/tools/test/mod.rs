@@ -165,7 +165,8 @@ fn together(
     seat: &mut Seat,
 ) -> Result<(bool, String, f32)> {
     let w = Weather::parse(net)?;
-    let o = PartyOpts { scene, players: w.players, quality: w.quality(), seed: w.seed, bot: Some(bot.into()) };
+    let (players, bot) = (w.players, Some(bot.into()));
+    let o = PartyOpts { scene, players, watchers: 0, quality: w.quality(), seed: w.seed, bot };
     let mut p = Party::new(a, &o)?;
     seat.loaded();
     let word = |m: &Member| {

@@ -33,7 +33,14 @@ impl Together {
         let w = Weather::parse(&wish.line)?;
         let players = if wish.players == 0 { w.players } else { wish.players };
         let bot = Some(wish.others.clone()).filter(|b| b != STILL && b != SAME);
-        let o = PartyOpts { scene: ed.docs.scene.clone(), players: 1, quality: w.quality(), seed: w.seed, bot };
+        let o = PartyOpts {
+            scene: ed.docs.scene.clone(),
+            players: 1,
+            watchers: 0,
+            quality: w.quality(),
+            seed: w.seed,
+            bot,
+        };
         let mut party = Party::new(&s.e.a, &o)?;
         party.even();
         let line = wish.line.clone();

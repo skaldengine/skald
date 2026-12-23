@@ -25,6 +25,8 @@ use std::{
 pub struct PartyOpts {
     pub scene: String,
     pub players: usize,
+    /// Dazu so viele, die nur zusehen
+    pub watchers: usize,
     pub quality: Quality,
     pub seed: u64,
     /// Testspieler, der bei jedem Mitspieler die Eingaben macht
@@ -73,9 +75,9 @@ impl Party {
             n.set_time(SEC);
             n.host(HostOpts { player: None, line: Some(Box::new(air.wire(at))), ..Default::default() })?;
         }
-        let most = net(&host)?.borrow().rules.desc.players;
-        if o.players > most {
-            bail!("{} players: net.toml allows {most}", o.players);
+        let (most, seats) = net(&host).map(|n| (n.borrow().rules.desc.players, n.borrow().rules.desc.watchers))?;
+        if o.players > most || o.watchers > seats {
+            bail!("{} players and {} watchers: net.toml allows {most} and {seats}", o.players, o.watchers);
         }
         let member =
             |game, at, rate: u64| Member { game, at, frame: SEC / rate, next: SEC, off: (0.0, 0, 0.0), word: None };
@@ -87,7 +89,7 @@ impl Party {
             trace: VecDeque::new(),
             work: (0.0, 0.0, 0),
         };
-        for k in 0..o.players {
+        for k in 0..o.players + o.watchers {
             p.enter(a, o, k)?;
         }
         Ok(p)
@@ -100,7 +102,8 @@ impl Party {
             let mut n = net(&game)?.borrow_mut();
             n.set_time(self.now);
             let line = Some(Box::new(self.air.wire(at)) as _);
-            n.join(SERVER, JoinOpts { name: format!("Player {}", k + 1), line, ..Default::default() })?;
+            let (name, watch) = (format!("Player {}", k + 1), k >= o.players);
+            n.join(SERVER, JoinOpts { name, line, watch, ..Default::default() })?;
         }
         game.set_bot(a, o.bot.as_deref())?;
         let (frame, next) = (SEC / RATES[k % RATES.len()], self.now + k as Time * 3000);
@@ -157,6 +160,11 @@ impl Party {
     }
     fn remember(&mut self) -> Result<()> {
         let n = net(&self.host.game)?.borrow();
+        if !n.online() {
+            // Er ging, und was jetzt gilt, weiß ein anderer
+            self.trace.clear();
+            return Ok(());
+        }
         let w = self.host.game.world.borrow();
         let all = n.stage.live.iter().filter_map(|(id, l)| Some((l.net, w.get(*id)?.pos))).collect();
         self.trace.push_back((n.stage.secs, all));
@@ -185,7 +193,9 @@ impl Party {
                 Some(_) => None,
                 None => Some(format!("player {} is no longer connected", k + 1)),
             },
-            _ => Some(format!("player {} is no longer connected", k + 1)),
+            // Er macht für den Server weiter
+            Role::Serve(_) => None,
+            Role::Alone => Some(format!("player {} is no longer connected", k + 1)),
         })
     }
 }

@@ -109,6 +109,7 @@ impl Net {
             && let Phase::Over(why) = d.phase.clone()
         {
             r.close("", now);
+            self.memory.hold(None);
             self.deeds.push(Deed::Closed(why));
         }
     }
@@ -174,7 +175,10 @@ impl Net {
         let seats = self.players.len();
         let Some(r) = self.role.roll() else { return };
         match n {
-            News::Joined { seat, .. } => r.seat = seat.min(seats - 1),
+            News::Joined { seat, .. } => {
+                r.seat = seat.min(seats - 1);
+                self.memory.hold(r.guest().and_then(Guest::memory));
+            }
             News::Letter { stream: TALK, data, .. } => match Letter::read(&data, &self.rules) {
                 Ok(Letter::Round { session, epoch, scene, seed, store, to, data }) if plain(&scene) => {
                     if r.here && (r.session, r.epoch) == (session, epoch) {
@@ -250,7 +254,12 @@ impl Net {
                     }
                 }
                 let n = self.players.iter().flatten().filter(|p| !p.bot).count();
-                d.info.iter_mut().for_each(|i| i.players = n as u8);
+                if let Some(i) = &mut d.info {
+                    i.players = n as u8;
+                    if i.scene != self.scene {
+                        i.scene.clone_from(&self.scene);
+                    }
+                }
                 d.flush(&mut **line, now);
             }
             Way::Guest(d) => {
