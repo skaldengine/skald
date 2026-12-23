@@ -60,6 +60,14 @@ function M.find(me, kind, far)
     return best
 end
 
+-- Der Ort mit diesem Namen
+function M.named(name)
+    for _, s in load() do
+        if s.name == name then return s end
+    end
+    return nil
+end
+
 function M.leave(me)
     for _, s in load() do
         for k, u in s.used do
@@ -68,14 +76,14 @@ function M.leave(me)
     end
     if me.at_spot then
         me.at_spot = nil
-        if me.e.alive then
+        if me.e.alive and not me.gone then
             me.e:stop(0.4)
             me.e:look(nil)
         end
     end
 end
 
--- Hingehen, hinsetzen, bleiben. Läuft in einem Ablauf. true, wenn alles klappte
+-- Hingehen, hinsetzen, bleiben. Läuft in einem Ablauf. true, wenn alles klappte. o.use: was er dort tut
 function M.use(me, s, o)
     o = o or {}
     local k = free(s, me)
@@ -93,8 +101,9 @@ function M.use(me, s, o)
         wait(0)
     end
     if s.clip and s.clip ~= "" then me.e:play(s.clip, { fade = 0.5, hold = true }) end
-    if s.use then
-        s.use(me, s)
+    local use = o.use or s.use
+    if use then
+        use(me, s)
     else
         local stay = rand(o.stay and o.stay[1] or s.stay[1], o.stay and o.stay[2] or s.stay[2])
         local t = 0

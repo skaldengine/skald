@@ -112,6 +112,9 @@ impl Senses {
         let own = self.profiles.get(&id).map(|p| &p.team[..]).filter(|t| !t.is_empty());
         own.or_else(|| self.list.get(&id).map(|s| &s.team[..])).unwrap_or("")
     }
+    pub fn set_team(&mut self, id: u32, team: String) {
+        self.profiles.entry(id).or_default().team = team;
+    }
     pub fn hostile(&self, a: u32, b: u32) -> bool {
         self.at_odds(self.team(a), self.team(b))
     }

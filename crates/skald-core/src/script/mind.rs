@@ -109,6 +109,9 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     f.add_field_method_get("watched", |lua, t| {
         with(lua, |w| w.get(t.0).map_or(f32::INFINITY, |e| w.onlooker(e.pos).distance(e.pos)))
     });
+    // Zu wem sie in den Augen der anderen gehört, "" = niemand achtet auf sie
+    f.add_field_method_get("team", |lua, t| with(lua, |w| w.ai.senses.team(t.0).to_string()));
+    f.add_field_method_set("team", |lua, t, team: String| with(lua, |w| w.ai.senses.set_team(t.0, team)));
     f.add_field_method_get("lit", |lua, t| {
         with(lua, |w| {
             let Some(p) = w.get(t.0).map(|e| e.pos + Vec3::Y * 1.2) else { return 0.0 };
