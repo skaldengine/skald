@@ -1,6 +1,6 @@
 # Surfaces with history
 
-A stone that was put on the ground looks like a stone that was put on the ground. A stone that has been lying there for a hundred years has earth and leaves against its foot, a damp edge, moss on the side the sun does not reach, and dust or needles on top. This page describes the three means Skald has for that. The keys of a plain material are in the [scene format](scene-format.md#materials).
+A stone that was put on the ground looks like a stone that was put on the ground. A stone that has been lying there for a hundred years has earth and leaves against its foot, a damp edge, moss on the side the sun does not reach, and dust or needles on top. This page describes the means Skald has for that, and at the end the [paint of cars](#car-paint), which wants the opposite. The keys of a plain material are in the [scene format](scene-format.md#materials).
 
 ## Contact with the ground
 
@@ -96,3 +96,42 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 | `seed` | Random number of the entity, 0–1: `from = 0.6, to = 0.7` gives the layer to every third thing |
 
 All materials run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. Reflections and bounced light see `a` and `b` only.
+
+## Car paint
+
+Paint is two surfaces on top of each other: a base coat with colour and metal flakes that shines softly, and above it a clear coat that mirrors sharply. An ordinary material has one roughness and cannot do both.
+
+```toml
+[car_red]
+paint = { color = [0.42, 0.012, 0.016] }
+
+[car_white]
+paint = { color = [0.80, 0.80, 0.78], metal = 0, flakes = 0 }
+
+[car_beetle]                        # green, violet at the edges
+paint = { color = [0.02, 0.22, 0.10], flip = [0.16, 0.03, 0.30], flakes = 0.8 }
+
+[car_wrap]                          # matte film
+paint = { color = [0.05, 0.05, 0.055], metal = 0.3, coat_rough = 0.38 }
+
+[race_car]                          # the livery is a picture on the UVs
+a = { set = "livery_07", uv = true }
+paint = { color = [1, 1, 1], metal = 0.2 }
+```
+
+| Key of `paint` | Default | Meaning |
+|---|---|---|
+| `color` | `[0.5, 0.5, 0.5]` | Colour of the base coat, linear. Multiplies the colour of `a`, if the material has one |
+| `metal` | 0.75 | Share of the base coat that shines like metal: 0 = solid colour, 1 = only metal |
+| `rough` | 0.42 | Roughness of the base coat, how wide its soft shine spreads |
+| `flakes` | 0.5 | 0–1: how clearly single flakes stand out. They glitter in the sun and brighten one by one in the shade |
+| `flake_size` | 0.0012 | Metres. Real flakes are smaller than a pixel, farther away they are gathered into larger ones |
+| `flip` | darker | Colour at grazing angles. Without it metallic paint gets darker there and solid paint stays the same |
+| `coat_rough` | 0.03 | Roughness of the clear coat: 0.03 = polished, 0.1 = tired, 0.4 = matte film |
+| `peel` | 0.3 | 0–1: orange peel, the fine waves of sprayed paint. Visible in the reflection of straight edges |
+
+`special = "paint"` is short for `paint = {}`. Without a layer `a` no texture is needed. With one, its colour multiplies `color` and its relief (`bump`) bends both coats; its roughness and metal are ignored.
+
+One material serves for cars of every colour: `tint = [r, g, b, 1]` of the [entity](scene-format.md#entity-one-thing) multiplies `color` and `flip`. `vary`, `wear` and the contact with the ground are off for paint, unless the material names `contact`. Snow settles on it and rain makes it wet like everything else.
+
+The clear coat takes the reflection ray every pixel has anyway, the base coat takes the one for bounced light. Paint therefore costs no additional rays. Other materials pay nothing.

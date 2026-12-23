@@ -529,7 +529,8 @@ snow = 0.0
 | `layers` | – | Up to eight further layers with conditions, see [Surfaces with history](materials.md#layers) |
 | `vary` | 0.2 | 0–1: how much things made of this material differ in brightness, above 0.2 also in warmth |
 | `contact` | automatic | 0–1: how much ground, dirt and damp climb up on it with [`[env.contact]`](materials.md#contact-with-the-ground) |
-| `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair` or `teeth` |
+| `paint` | – | Values of [car paint](materials.md#car-paint), switches it on |
+| `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
 
@@ -541,6 +542,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `gem` | Refracting stone with inner light |
 | `ember` | Glowing cracks that move slowly |
 | `skin`, `eye`, `hair`, `teeth` | See [Faces](faces.md#materials) |
+| `paint` | Lacquered metal: soft base coat with flakes below a mirroring clear coat, see [Car paint](materials.md#car-paint) |
 
 ### Layers
 
