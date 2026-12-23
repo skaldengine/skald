@@ -15,14 +15,14 @@ struct Sheets {
 };
 
 /// Zwei Nachbarn fragen. Jedes Los zählt so viel, wie es bei beiden zusammen wahrscheinlich war
-void ask_neighbours(Frame* f, Sheets q, int2 px, Surf s, float3 ng, inout Reservoir r, inout uint seed) {
+void ask_neighbours(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, inout Reservoir r, inout uint seed) {
     static const uint N = 2;
     float mc = float(r.light >> 16), pc_c = worth(f, s, r.light & 0xffff, r.u);
     float dist = length(f->cam - s.p), mis = 0, sum = 0, won = 0;
     uint total = r.light >> 16, asked = 0;
     Reservoir best = r;
     Reservoir other[2];
-    Surf there[2];
+    LampSurf there[2];
     for (uint k = 0; k < N; k++) {
         float a = (rnd(seed) + k) * PI, l = sqrt(rnd(seed)) * 22 + 2;
         int2 o = px + int2(round(float2(cos(a), sin(a)) * l));
@@ -31,7 +31,7 @@ void ask_neighbours(Frame* f, Sheets q, int2 px, Surf s, float3 ng, inout Reserv
         if (z <= 0) continue;
         float3 p = world_of(f, (float2(o) + .5) * f->res_inv, z), n;
         if (abs(dot(ng, p - s.p)) > dist * .01 + .01) continue;
-        Surf g = read_face(f, o, p, q.normal, q.material, q.albedo, n);
+        LampSurf g = read_face(f, o, p, q.normal, q.material, q.albedo, n);
         if (dot(g.n, s.n) < .8) continue;
         g.channels = channels_at(f, q.vis, q.visible, o);
         there[asked] = g;
@@ -71,8 +71,8 @@ void ask_neighbours(Frame* f, Sheets q, int2 px, Surf s, float3 ng, inout Reserv
 }
 
 /// bl: blaues Rauschen für die Stelle auf der Lampe. o: angehobener Startpunkt
-void lamp_light(Frame* f, Sheets q, int2 px, Surf s, float3 ng, float3 o, float2 bl, inout uint seed, inout float3 diff,
-    inout float3 spec) {
+void lamp_light(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, float3 o, float2 bl, inout uint seed,
+    inout float3 diff, inout float3 spec) {
     uint at = px.y * uint(f->res.x) + px.x;
     Reservoir r = q.now[at];
     if (!q.plain && r.light >> 16 > 1) ask_neighbours(f, q, px, s, ng, r, seed);

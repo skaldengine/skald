@@ -76,7 +76,7 @@ float sun_ray(Frame* f, Lit s, uint2 px) {
 void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout float3 spec) {
     if (f->lamps->count == 0) return;
     Sheets q = { pc.depth, pc.normal, pc.material, pc.albedo, pc.vis, pc.visible, pc.now, pc.last, pc.plain != 0 };
-    Surf c = face_of(s.p, s.n, s.v, T2[pc.albedo].Load(int3(px, 0)).rgb, s.mt);
+    LampSurf c = face_of(s.p, s.n, s.v, T2[pc.albedo].Load(int3(px, 0)).rgb, s.mt);
     c.nd = s.nd;
     c.channels = channels_at(f, pc.vis, pc.visible, int2(px));
     lamp_light(f, q, int2(px), c, s.ng, s.o, blue2(f, px, 1), r, diff, spec);

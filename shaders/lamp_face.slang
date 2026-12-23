@@ -8,10 +8,10 @@ static const uint LAMPS_DRAWN = 8; // sonst so viele Lose je Punkt
 static const uint LAMPS_MEMORY = 20; // so viele Bilder zählt die Wahl von früher höchstens
 
 /// ng: Normale der Form ohne Relief
-Surf read_face(Frame* f, int2 px, float3 p, uint normal, uint material, uint albedo, out float3 ng) {
+LampSurf read_face(Frame* f, int2 px, float3 p, uint normal, uint material, uint albedo, out float3 ng) {
     float4 nn = T2[normal].Load(int3(px, 0)) * 2 - 1;
     ng = oct_dec(nn.zw);
-    Surf s = face_of(p, oct_dec(nn.xy), normalize(f->cam - p), T2[albedo].Load(int3(px, 0)).rgb,
+    LampSurf s = face_of(p, oct_dec(nn.xy), normalize(f->cam - p), T2[albedo].Load(int3(px, 0)).rgb,
         T2[material].Load(int3(px, 0)));
     if (s.eye) {
         s.nd = ng;
