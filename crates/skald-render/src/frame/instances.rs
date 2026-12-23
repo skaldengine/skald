@@ -15,7 +15,13 @@ use bytemuck::Zeroable;
 use glam::Vec3;
 use skald_gpu::Cmd;
 use skald_work::each_with;
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::HashMap,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering::Relaxed},
+    },
+};
 
 /// So viele Einträge schreibt ein Kern am Stück
 const GRAIN: usize = 256;
@@ -37,6 +43,14 @@ pub(crate) struct Lists {
     pub found: Vec<Found>,
 }
 
+/// Was an irgendeinem Ding im Bild vorkommt
+pub struct About {
+    /// Aufkleber, die mit ihm wandern
+    pub stuck: bool,
+    /// Haut, durch die Licht dringt
+    pub flesh: bool,
+}
+
 /// Die Zeilen aller Dinge nach `into`. `land`: Aussehen der Landschaft auf der Karte, 0 = keine. `own`: Werte für Shader
 /// des Spiels
 pub fn table(
@@ -47,7 +61,7 @@ pub fn table(
     things: &[Instance],
     skins: &Skins,
     (land, own): (u64, &Rows),
-) {
+) -> About {
     let (meshes, skinned) = (&res.meshes, &res.skinned);
     let mut paints = Paints { meshes, asked: Once::default(), known: HashMap::new() };
     let mut stickers = HashMap::new();
@@ -104,7 +118,20 @@ pub fn table(
     };
     // Was noch darin steht, wird gleich überschrieben
     into.resize(things.len(), InstanceGpu::zeroed());
-    each_with(into, GRAIN, |k, row| *row = entry(&things[k]));
+    let (stuck, flesh) = (AtomicBool::new(false), AtomicBool::new(false));
+    each_with(into, GRAIN, |k, row| {
+        *row = entry(&things[k]);
+        note(&stuck, row.flags >> DECALS_AT & 31 != 0);
+        note(&flesh, meshes[row.mesh as usize].flesh);
+    });
+    About { stuck: stuck.into_inner(), flesh: flesh.into_inner() }
+}
+
+/// Geschrieben wird nur einmal: Jedes Mal nähme es den anderen Kernen ihre Kopie davon weg
+fn note(to: &AtomicBool, on: bool) {
+    if on && !to.load(Relaxed) {
+        to.store(true, Relaxed);
+    }
 }
 
 fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {

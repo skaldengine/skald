@@ -65,7 +65,7 @@ pub use targets::{Inner, Targets, Want};
 pub use trial::*;
 pub use upscale::{Libraries, Method};
 
-use crate::{MAX_INST, Renderer, View, land::LandGpu, view::DECALS_AT};
+use crate::{MAX_INST, Renderer, View, land::LandGpu};
 use anyhow::{Context, Result};
 use eye::Eye;
 use geometry::Task;
@@ -141,11 +141,11 @@ impl Renderer {
         let grids = self.passes.compute.plan(&self.gpu, v)?;
         let own = self.own.build(&self.res, v, things, &grids, self.n);
         let mut lists = std::mem::take(&mut self.lists);
-        {
+        let has = {
             part!("rows");
             let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
-            instances::table(&mut lists.table, cmd, &self.res, &v.cam, things, &skins, (land, &own));
-        }
+            instances::table(&mut lists.table, cmd, &self.res, &v.cam, things, &skins, (land, &own))
+        };
         {
             part!("rays");
             rays::things(&mut self.res, &eye, things, &skins, &mut lists, now);
@@ -184,7 +184,7 @@ impl Renderer {
             true => Default::default(),
             false => glass::scan(&self.res, things, inst, &skins, &eye, &self.fields.near.balls),
         };
-        let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT & 31 != 0);
+        let stuck = !v.decals.is_empty() || has.stuck;
         let sticky = stuck && self.res.own.stickers() && self.res.sticky(v, things);
         data.clear_world = self.passes.world.clear();
         data.own = if own.data.is_empty() { 0 } else { cmd.data(&own.data) };
@@ -193,7 +193,7 @@ impl Renderer {
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
-        let skin = self.passes.skin.tex(t, things.iter().any(|i| self.res.has_skin(i.mesh)));
+        let skin = self.passes.skin.tex(t, has.flesh);
         let (f, expo) = (cmd.data(&[data]), self.passes.post.develop.expo.addr);
         let (pl, last) = (&self.pipelines, &self.last);
         let x = Ctx { v, t, pl, f, cur, old, eye: &eye, last, reset, expo, crowd, skin, looks: own.looks };

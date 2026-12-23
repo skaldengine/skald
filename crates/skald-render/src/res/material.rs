@@ -178,9 +178,6 @@ impl Resources {
     }
 
     /// Gehört Haut zu diesem Netz?
-    pub fn has_skin(&self, mesh: u32) -> bool {
-        self.meshes.get(mesh as usize).is_some_and(|m| m.flesh)
-    }
     pub fn any_skin(&self) -> bool {
         self.meshes.iter().any(|m| m.flesh && m.buf.is_some())
     }
