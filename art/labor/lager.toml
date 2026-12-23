@@ -1,0 +1,80 @@
+# What the laboratory borrows, and who makes it. art/labor/lager.py puts these files into cache/lager, and only from
+# there the scripts of the topics take them. A texture set comes along with the model that uses it.
+
+[scans]            # Poly Haven, CC0: python art/labor/lager.py --scans downloads what is missing
+sky = "4k"
+textures = "4k"
+[scans.models]
+boulder_01 = "4k"
+celandine_01 = "1k"
+coastal_cliff_02 = "4k"
+dandelion_01 = "1k"
+dead_tree_trunk = "2k"
+dead_tree_trunk_02 = "2k"
+fern_02 = "2k"
+grass_medium_01 = "1k"
+grass_medium_02 = "1k"
+island_tree_02 = "2k"
+namaqualand_boulder_02 = "4k"
+rock_moss_set_01 = "4k"
+rock_moss_set_02 = "4k"
+shrub_01 = "2k"
+shrub_04 = "2k"
+shrub_sorrel_01 = "2k"
+tree_stump_01 = "2k"
+weed_plant_02 = "2k"
+
+[[made]]
+by = "scans"
+textures = [
+  "brown_mud_leaves_01", "forest_leaves_02", "forrest_ground_01", "ganges_river_pebbles", "monastery_stone_floor",
+  "mossy_rock", "rock_pitted_mossy",
+]
+skies = ["sunflowers"]
+[[made]]
+by = "python art/klamm.py"
+models = ["hoch0", "kraut0", "kraut1", "wiese0", "wiese1", "wiese2"]
+[[made]]
+by = "python art/hoehle_texturen.py"
+textures = ["hoehle_rock_2", "hoehle_rock_boulder_dry", "hoehle_marble_cliff_05"]
+[[made]]
+by = "python art/dorf.py"
+models = [
+  "brunnen", "buendel", "fass", "handlaterne", "haus0", "haus1", "karren", "kiste", "laterne", "sitzstamm", "zaun0",
+  "zaun1",
+]
+[[made]]
+by = "python art/deko.py"
+models = ["boot", "muehle"]
+[[made]]
+by = "python art/arena.py"
+models = ["banner0", "schale", "schild0"]
+[[made]]
+by = "python art/ruine.py"
+models = ["mauer1", "mauer2", "pfeiler1", "truemmer0", "truemmer1", "truemmer2"]
+[[made]]
+by = "python art/pflanzen.py"
+models = ["birke0", "birke1", "birke2"]
+[[made]]
+by = "python art/wanderer.py"
+models = ["wanderer"]
+[[made]]
+by = "python art/held.py"
+models = ["held"]
+textures = [
+  "h_borte", "h_brokat", "h_bronze", "h_eisen", "h_haar", "h_lamelle", "h_leder", "h_leinen", "h_patina", "h_schlamm",
+  "h_schnur", "h_steppe", "h_wolle",
+]
+[[made]]
+by = "python art/terrain.py"
+models = ["mountains", "terrain"]
+files = ["terrain.hgt"]
+[[made]]
+by = "blender -b --python art/export.py -- logs|plants|rocks|sword"
+models = [
+  "campfire", "fallen_log", "grass0", "kiefer0", "kiefer1", "kiefer2", "kiefer3", "rock0", "rock1", "rock2", "sword",
+  "woodpile",
+]
+[[made]]
+by = "recordings, sources in art/labor/klang/LICENCES.md"
+sounds = ["schritt_stein", "schritt_kies", "schritt_moos", "schritt_wasser"]

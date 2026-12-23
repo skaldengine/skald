@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import leise  # noqa: E402, F401  zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+from lager import saetze_im_labor  # noqa: E402
 from orte import ROOT  # noqa: E402
 
 LABOR, FERTIG = Path(ROOT, "games", "labor"), Path(ROOT, "cache", "art")
@@ -23,9 +24,7 @@ KLANG += ["treffer_held", "wind"]
 
 def saetze():
     """Textursätze, die in den Materialien stehen und nicht im Ordner des Labors liegen"""
-    texte = [LABOR / "materials.toml", *(LABOR / "materials").glob("*.toml")]
-    namen = {n for p in texte for n in re.findall(r'\bset = "([^"]+)"', p.read_text(encoding="utf8"))}
-    return sorted(n for n in namen if not (LABOR / "textures" / f"{n}_base.png").exists())
+    return sorted(n for n in saetze_im_labor() if not (LABOR / "textures" / f"{n}_base.png").exists())
 
 
 def klaenge():

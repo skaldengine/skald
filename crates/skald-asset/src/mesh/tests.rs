@@ -188,18 +188,17 @@ fn morph_targets_follow_their_vertices() {
 #[ignore]
 fn stufen() {
     for n in [
-        "wand0",
-        "wand7",
-        "wand9",
-        "jacaranda_tree",
-        "island_tree_01",
+        "wand00",
+        "wand01",
+        "fels05",
         "island_tree_02",
-        "tree_small_02",
-        "shrub_01",
-        "shrub_04",
+        "tree_stump_01",
+        "shrub_01_a",
+        "fern_02_a",
+        "wiese0",
         "hoch0",
     ] {
-        let Ok(m) = Mesh::load(std::path::Path::new(&format!("../../cache/cooked/klamm/{n}.skm"))) else {
+        let Ok(m) = Mesh::load(std::path::Path::new(&format!("../../cache/cooked/labor/klettern_{n}.skm"))) else {
             println!("{n} is missing");
             continue;
         };

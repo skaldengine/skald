@@ -1,7 +1,6 @@
 # Sources of the weather lab
 
-Nothing was downloaded for this topic. The scans had already been loaded for the game `klamm`, `dinge.py` copies them
-under their own names.
+The scans are in the store, see `art/labor/lager.py`. `dinge.py` gives them names of this topic.
 
 | In `games/labor` | Source | Licence |
 |---|---|---|

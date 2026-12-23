@@ -62,8 +62,9 @@ def texts(root, game, plan):
         for f in tracked(root, src):
             take(f, dst + f[len(src) :])
             if f.endswith(".py"):
-                add, more = closure(root, [i for i in imports(out[dst]) if (root / f"art/{i}.py").is_file()])
-                tools += more
+                start = [i for i in imports(out[dst]) if (root / f"art/{i}.py").is_file()]
+                add, more = closure(root, start)
+                tools += start + more
                 for g in add:
                     take(g, g)
     for f, t in out.items():
