@@ -1,0 +1,12 @@
+# A figure with a sword. The engine works out walking from the velocity, no animation is needed for that.
+model = "wanderer"
+anims = "duel"              # anims/duel.toml
+idle = "guard"
+radius = 0.30
+height = 1.8
+weight = 80
+print = [0, 0, 0]           # no footprints
+[weapon]
+model = "sword"
+offset = [0.02, 0.0, 0.0]
+blade = [0.12, 1.0, 0.03]

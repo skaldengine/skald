@@ -20,6 +20,7 @@ skald play
 | `racing` | Karts on a small course, three laps against four drivers, best times | [cars](cars.md), [racing](racing.md) |
 | `strategy` | Units to select and send, a base to build and to defend | `skald/view` over, `skald/pointer` |
 | `tactics` | Three figures against many on squares, turn by turn, without luck: ways, reach, sight, healing, a step back | `skald/grid`, `skald/phase`, `skald/pointer` |
+| `cards` | A deck of cards against four foes, one after the other: energy, guard, poison, a new card after every fight | `skald/deck`, `skald/hand`, `skald/phase` |
 | `puzzle` | Stones, plates and beams of light on squares, with undo and several levels | `skald/grid` |
 | `empty` | Ground, sky, one cube | |
 

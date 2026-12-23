@@ -457,6 +457,67 @@ hero.pos = g:pos(3, 2)
 | `g:sees(from, to, shut)` | Nothing in the way of a straight look from one cell to the other? `shut(x, z, what)` says what is, without it every cell that is not empty. Corners do not block, and it is always the same in both directions |
 | `g:mark(more)`, `g:undo()` | Remember the cells, and get them back. `undo` returns `true, more` or false |
 
+## skald/deck
+
+Piles of cards: draw, play, put aside. When the pile is empty, the dropped cards are shuffled into a new one.
+
+```lua
+local deck = require("skald/deck")
+local d = deck.new({ "strike", "strike", "guard" })     -- shuffled
+d:draw(5)
+d:drop(d.hand[1])
+```
+
+The piles are lists: `d.pile`, `d.hand`, `d.dropped`, `d.out`. A card is `{ what, n }`, where `what` is yours, a name or a table, and `n` its number in this deck.
+
+| | |
+|---|---|
+| `d:draw(n, most)` | Draws `n` cards, but never holds more than `most`. Returns the cards, and true if it had to shuffle |
+| `d:drop(card)`, `d:drop_all()` | From wherever it is to `dropped`, or the whole hand |
+| `d:away(card)` | To `out`: it does not come back |
+| `d:take(card)` | Off every pile while it does its work, so that it cannot be drawn by its own effect. Then `drop` or `away` |
+| `d:add(what, where)` | A new card on top of `"pile"` or of another one |
+| `d:gather()` | All of them back on one shuffled pile |
+| `deck.pick(list, n)`, `deck.shuffle(list)` | So many different ones out of any list, for example as a reward. `shuffle` changes the list |
+
+## skald/hand
+
+Cards on the screen, as a fan or side by side. It arranges them, lifts the one that is pointed at, and moves each from the pile and to where it goes when it is played. What a card looks like is up to you.
+
+```lua
+local hand = require("skald/hand")
+local mine = hand.new({ face = function(card, w, h, k)
+    ui:box(0, 0, w, h, { fill = { 0.1, 0.1, 0.12, 1 }, radius = 10 })
+    ui:label(w / 2, 20, card.what, { align = 0.5 })
+end })
+function tick(dt)
+    local card = mine:tick(d.hand, dt)
+    if card then play(card) end
+end
+function draw() mine:draw(d.hand) end
+```
+
+`face` draws into a box from 0, 0 to `w`, `h`, however the card is turned at the moment. `k` goes from 0 to 1 while it is lifted. A card can be anything that is a table, the same one stays the same card.
+
+| | |
+|---|---|
+| `mine:tick(list, dt)` | Returns the card that was chosen, otherwise nil: with the mouse and [`pointer.key`](#skaldpointer), or left, right and the action `use` |
+| `mine:draw(list)` | What has left the list since the last frame flies away |
+| `mine.aim` | The lifted card or nil |
+| `mine:where(list, card)` | Point on the screen where the mouse has to be for it. For bots |
+
+| Key of `hand.new` | Default | Meaning |
+|---|---|---|
+| `face` | required | `function(card, w, h, k)` |
+| `x`, `y` | middle, 1130 | Middle of the hand and lower edge of the cards |
+| `w`, `h` | 196, 272 | Size of a card |
+| `room` | 1180 | Widest the hand may be. Beyond that the cards move together |
+| `gap` | -16 | Between two cards, negative: they overlap |
+| `turn` | 3.2 | Degrees from card to card, 0 = side by side |
+| `big` | 1.3 | Size of the lifted card |
+| `use` | `"use"` | Action that chooses besides the mouse |
+| `from`, `to` | lower corners | `{ x, y }` where cards come from and go to |
+
 ## skald/board
 
 Displays that fit any game. Call them in `draw()`.

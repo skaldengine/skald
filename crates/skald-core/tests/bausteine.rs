@@ -40,6 +40,62 @@ fn grid_finds_ways_and_undoes() {
 }
 
 #[test]
+fn a_deck_loses_no_card() {
+    let s = r#"
+        local d = require("skald/deck").new({ "a", "a", "b", "c", "c" })
+        local got, mixed = d:draw(3)
+        assert(#got == 3 and #d.hand == 3 and #d.pile == 2 and not mixed)
+        local first = got[1]
+        d:away(first)
+        d:drop_all()
+        assert(#d.hand == 0 and #d.dropped == 2 and #d.out == 1)
+        got, mixed = d:draw(9)
+        assert(#got == 4 and mixed and #d.dropped == 0 and not table.find(got, first))
+        assert(#d:draw(1) == 0)
+        d:drop(d:take(d.hand[1]))
+        assert(#d:draw(5, 3) == 0 and #d:draw(5, 4) == 1)
+        d:add("new", "hand")
+        d:gather()
+        local seen = {}
+        for _, c in d.pile do
+            assert(not seen[c.n])
+            seen[c.n] = true
+        end
+        assert(#d.pile == 6 and #d.hand == 0 and not pcall(d.add, d, "x", "sleeve"))
+    "#;
+    play("deck", "", s, 1);
+}
+
+/// Auf jede Karte kann man zeigen, auch wenn viele übereinander liegen oder eine schon herausgehoben ist
+#[test]
+fn every_card_of_a_hand_can_be_pointed_at() {
+    let s = r#"
+        local pointer = require("skald/pointer")
+        local h = require("skald/hand").new({ x = 960, face = function() end })
+        done = 0
+        function tick(dt)
+            for _, n in { 1, 5, 10 } do
+                local list = {}
+                for i = 1, n do
+                    list[i] = { n = i }
+                end
+                for i, c in list do
+                    pointer.x, pointer.y = h:where(list, c)
+                    h:tick(list, dt)
+                    assert(h.aim == c, `{i} of {n}`)
+                end
+            end
+            pointer.y = 200
+            h:tick({ { n = 1 } }, dt)
+            assert(h.aim == nil)
+            done += 1
+        end
+    "#;
+    let mut g = play("hand", "", s, 3);
+    assert_ne!(g.eval("return done").unwrap(), "0");
+}
+
+#[test]
 fn score_counts_and_remembers() {
     let s = r#"
         local score = require("skald/score")
