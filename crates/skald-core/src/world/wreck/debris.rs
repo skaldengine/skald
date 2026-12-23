@@ -9,7 +9,7 @@ use crate::{
 use glam::Vec3;
 
 /// So lange dauert das Verschwinden
-const FADE: f32 = 1.6;
+pub(super) const FADE: f32 = 1.6;
 /// Größere Klumpen bleiben liegen, kg
 const KEEP: f32 = 160.0;
 

@@ -86,6 +86,7 @@ pub struct Kept {
     cloths: BTreeMap<u32, Cloth>,
     garage: Option<cars::Kept>,
     scape: Option<scape::Kept>,
+    reel: Option<crate::reel::Mark>,
 }
 impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
@@ -133,6 +134,7 @@ impl World {
             cloths: self.cloths.list.clone(),
             garage: self.garage.as_ref().map(|g| g.keep()),
             scape: self.scape.as_ref().map(|s| s.keep()),
+            reel: self.reel.as_ref().and_then(|r| r.mark()),
         }
     }
     pub fn go_back(&mut self, k: &Kept) {
@@ -174,6 +176,9 @@ impl World {
         }
         if let (Some(s), Some(k)) = (&mut self.scape, &k.scape) {
             s.go_back(k);
+        }
+        if let Some(r) = &mut self.reel {
+            r.go_back(k.plain.time, k.reel.as_ref());
         }
         self.events.clear();
         self.births.iter_mut().for_each(Vec::clear);

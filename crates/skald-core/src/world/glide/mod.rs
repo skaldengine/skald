@@ -1,8 +1,11 @@
 //! Bilder zwischen zwei Schritten: Rechnet das Spiel in festen Schritten, zeigt der Bildschirm etwas dazwischen. Vor dem
 //! nächsten Schritt steht alles wieder dort, wo es wirklich ist.
+mod soft;
+
 use super::{Entity, World};
 use glam::{Mat4, Quat, Vec3};
 use skald_render::Camera;
+use soft::{Folds, Loose, folds};
 
 /// Weiter bewegt sich in einem Schritt niemand, er ist gesprungen. Meter
 const JUMP: f32 = 1.5;
@@ -22,24 +25,30 @@ impl Pose {
 /// Lage aller bewegten Dinge an einem Schritt
 pub struct Moment {
     all: Vec<Pose>,
+    folds: Folds,
     cam: Camera,
 }
 /// Was gerade zu sehen ist, und wie es wirklich ist
 pub struct Shown {
-    truth: Moment,
+    truth: Vec<Pose>,
+    home: Camera,
+    loose: Loose,
     /// Gezeigte Lagen, um zu merken, ob seitdem jemand anders etwas bewegt hat
     seen: Vec<(u32, (Vec3, Quat, Vec3), Mat4)>,
     cam: (Vec3, Vec3),
 }
 impl World {
     pub fn moment(&self) -> Moment {
-        Moment { all: self.moving().map(Pose::of).collect(), cam: self.cam }
+        Moment { all: self.poses(), folds: folds(&self.cloths.list), cam: self.cam }
+    }
+    fn poses(&self) -> Vec<Pose> {
+        self.moving().map(Pose::of).collect()
     }
     /// `k`: 0 = wie bei `from`, 1 = wie jetzt. `last`: das Bild davor
     pub fn glide(&mut self, from: &Moment, k: f32, last: Option<&Shown>) -> Shown {
-        let truth = self.moment();
-        let mut seen = Vec::with_capacity(truth.all.len());
-        for now in &truth.all {
+        let (truth, home) = (self.poses(), self.cam);
+        let mut seen = Vec::with_capacity(truth.len());
+        for now in &truth {
             let Some(i) = self.index(now.id) else { continue };
             let e = &mut self.entities[i];
             let old = from.all.binary_search_by_key(&now.id, |p| p.id).ok().map(|k| &from.all[k]);
@@ -66,11 +75,13 @@ impl World {
             (b.pos, b.target) = (a.pos.lerp(b.pos, k), a.target.lerp(b.target, k));
             (b.fov, b.roll) = (a.fov + (b.fov - a.fov) * k, a.roll + (b.roll - a.roll) * k);
         }
-        Shown { truth, seen, cam: (self.cam.pos, self.cam.target) }
+        let loose = self.glide_loose(&from.folds, k, last.map(|l| &l.loose));
+        Shown { truth, home, loose, seen, cam: (self.cam.pos, self.cam.target) }
     }
     /// Alles dorthin, wo es wirklich ist
-    pub fn settle_glide(&mut self, s: &Shown) {
-        for (now, seen) in s.truth.all.iter().zip(&s.seen).filter(|(a, b)| a.id == b.0) {
+    pub fn settle_glide(&mut self, s: &mut Shown) {
+        self.settle_loose(&mut s.loose);
+        for (now, seen) in s.truth.iter().zip(&s.seen).filter(|(a, b)| a.id == b.0) {
             let Some(i) = self.index(now.id) else { continue };
             let e = &mut self.entities[i];
             if (e.pos, e.rot, e.scale) == seen.1 {
@@ -82,7 +93,7 @@ impl World {
             }
         }
         if (self.cam.pos, self.cam.target) == s.cam {
-            self.cam = s.truth.cam;
+            self.cam = s.home;
         }
     }
 }

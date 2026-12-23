@@ -1,7 +1,11 @@
 //! Die Vorführung: wo sie gerade ist, und der Tausch mit der Welt für ein Bild.
-use crate::{fx::Fx, world::World};
+use super::{keys::Track, sheet::Hung};
+use crate::{
+    fx::Fx,
+    world::{World, Wreck},
+};
 use glam::{Mat4, Quat, Vec3};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 /// `[[Sekunde der Vorführung, Tempo], …]`
 pub type Speed = Vec<[f32; 2]>;
@@ -9,12 +13,14 @@ pub type Speed = Vec<[f32; 2]>;
 pub struct Play {
     /// Gezeigte Zeit der Welt und wo sie endet
     pub at: f32,
-    end: f32,
-    run: f32,
-    speed: Speed,
+    pub(super) end: f32,
+    pub(super) run: f32,
+    pub(super) speed: Speed,
     pub(super) fx: Fx,
     /// Lagen im letzten gezeigten Bild, für die Bewegungsunschärfe
     was: HashMap<u32, Mat4>,
+    /// Trümmer im letzten gezeigten Bild
+    ruins: BTreeMap<u32, Wreck>,
     /// Was während des Tauschs aus der Welt genommen ist
     out: Option<Out>,
 }
@@ -24,12 +30,15 @@ struct Out {
     figs: Vec<(usize, Vec<[[f32; 4]; 3]>)>,
     lay: Vec<(usize, Vec3, Quat, Vec3, Mat4)>,
     look: Vec<(bool, bool)>,
+    wrecks: BTreeMap<u32, Wreck>,
+    cloths: Hung,
     count: usize,
     next: u32,
 }
 impl Play {
     pub(super) fn new(at: f32, secs: f32, speed: Speed) -> Self {
-        Self { at, end: at + secs, run: 0.0, speed, fx: Fx::default(), was: HashMap::new(), out: None }
+        let (fx, was, ruins) = (Fx::default(), HashMap::new(), BTreeMap::new());
+        Self { at, end: at + secs, run: 0.0, speed, fx, was, ruins, out: None }
     }
     /// Weiter. `false`: zu Ende
     pub(super) fn turn(&mut self, now: f32, dt: f32) -> bool {
@@ -79,6 +88,9 @@ impl World {
                     p.was.insert(e.id, e.xform());
                 }
             }
+            let ruins = r.ruins.at(p.at, &p.ruins);
+            o.wrecks = std::mem::replace(&mut self.wrecks.list, ruins);
+            o.cloths = r.sheets.hang(p.at, &mut self.cloths.list);
             self.ghosts(&r, &mut p);
             std::mem::swap(&mut self.fx, &mut p.fx);
             p.out = Some(o);
@@ -88,9 +100,14 @@ impl World {
     }
     /// Was inzwischen fort ist, etwa eine Granate, für dieses Bild noch einmal hinstellen
     fn ghosts(&mut self, r: &super::Reel, p: &mut Play) {
-        for (id, t) in r.things.iter().filter(|(_, t)| t.gone.is_some() && t.there(p.at)) {
+        let now = p.at;
+        let seen = |(id, t): &(&u32, &Track)| t.gone.is_some() && t.there(now) && !r.sheets.knows(**id);
+        for (id, t) in r.things.iter().filter(seen) {
             let Some(l) = t.keys.at(p.at).filter(|l| l.visible) else { continue };
             let new = self.add("", &t.model);
+            if let Some(w) = self.wrecks.list.remove(id) {
+                self.wrecks.list.insert(new, w);
+            }
             let e = self.get_mut(new).unwrap();
             (e.pos, e.rot, e.scale, e.glow, e.tint, e.rt) = (l.pos, l.rot, l.scale, t.glow, t.tint, false);
             e.prev = p.was.get(id).copied().unwrap_or_else(|| e.xform());
@@ -115,6 +132,12 @@ impl World {
             }
             for (e, l) in all.iter_mut().zip(o.look) {
                 (e.visible, e.unseen) = l;
+            }
+            p.ruins = std::mem::replace(&mut self.wrecks.list, o.wrecks);
+            for (id, at, bones, torn) in o.cloths {
+                if let Some(c) = self.cloths.list.get_mut(&id) {
+                    (c.p, c.bones, c.torn) = (at, bones, torn);
+                }
             }
             std::mem::swap(&mut self.fx, &mut p.fx);
         }

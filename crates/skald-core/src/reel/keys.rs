@@ -23,7 +23,7 @@ pub(super) struct Track {
 }
 impl Track {
     pub fn bytes(&self) -> usize {
-        size_of::<Self>() + self.keys.0.len() * size_of::<(f32, Lay)>()
+        size_of::<Self>() + self.keys.bytes()
     }
     /// War es da?
     pub fn there(&self, t: f32) -> bool {
@@ -41,6 +41,18 @@ impl Keys {
         while self.0.get(1).is_some_and(|k| k.0 < old) {
             self.0.pop_front();
         }
+    }
+    /// Was nach `t` kam, war falsch
+    pub fn undo(&mut self, t: f32) {
+        while self.0.back().is_some_and(|k| k.0 > t) {
+            self.0.pop_back();
+        }
+    }
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+    pub fn bytes(&self) -> usize {
+        self.0.len() * size_of::<(f32, Lay)>()
     }
     pub fn at(&self, t: f32) -> Option<Lay> {
         let k = self.0.partition_point(|f| f.0 <= t);

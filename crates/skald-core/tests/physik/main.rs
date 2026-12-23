@@ -1,4 +1,5 @@
 //! Physik im fertigen Spiel: fallen, brechen, ziehen, zerreißen. Ohne Grafikkarte.
+mod band;
 mod gelenke;
 mod hilfe;
 mod menge;
