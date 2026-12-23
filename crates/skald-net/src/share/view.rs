@@ -99,7 +99,8 @@ impl View {
         self.choose(shelf, eye);
         self.want.sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         let (mut out, mut used, mut k) = (vec![], 0, 0);
-        while out.is_empty() || (k < self.want.len() && used + 40 < budget) {
+        // Das Dringendste geht immer hinaus, notfalls in Teilen. Sonst hielte es für immer alles andere auf
+        while out.is_empty() || (k < self.want.len() && (k == 0 || used + 40 < budget)) {
             // Ein Byte bleibt für den, der das Paket verschickt
             let room = (ROOM - 1).min(budget.saturating_sub(used).max(mine.len() + 64));
             let mut w = Writer::new();
@@ -116,7 +117,7 @@ impl View {
                 w.bit(true);
                 self.write(&mut w, shelf, id, op);
                 // Ein Bit für das Ende
-                if w.count() + 1 > room * 8 {
+                if w.count() + 1 > room * 8 && (k > 0 || out.is_empty()) {
                     w.back(m);
                     break;
                 }
@@ -144,7 +145,7 @@ impl View {
             self.next = self.next.wrapping_add(1);
             self.parcels.insert(self.next, Parcel { tick: shelf.now, list });
             out.push((self.next, done));
-            if k == first {
+            if k == first && k > 0 {
                 break;
             }
         }
@@ -257,4 +258,35 @@ fn weight(shelf: &Shelf, t: &Thing, away: f32, seat: usize) -> f32 {
     let near = if t.birth == Birth::State { 8.0 } else { (60.0 / (away + 4.0)).clamp(0.2, 8.0) };
     let own = if t.owner == Some(seat) { 10.0 } else { 1.0 };
     shelf.plans[t.plan].priority * near * own
+}
+#[cfg(test)]
+mod tests {
+    use super::super::{Birth, Kind, Mirror, Plan, Shelf, Value, View};
+    use glam::Vec3;
+    /// Ein Ding, das in kein Paket passt, und ein großer eigener Stand halten den Rest nicht auf
+    #[test]
+    fn what_no_packet_can_hold_blocks_nothing() {
+        let mut p = Plan::new("sign");
+        p.add("text", Kind::Text(4000));
+        let f = p.fields[1].clone();
+        let mut s = Shelf::new(vec![p], 60.0);
+        let text = |k: u32| "x".repeat(if k == 2 { 3000 } else { 5 });
+        let ids: Vec<u16> = (0..4).map(|k| s.add(0, Birth::Scene(k)).unwrap()).collect();
+        for (k, id) in ids.iter().enumerate() {
+            let mut c = s.plans[0].blank();
+            f.kind.pack(&Value::Text(text(k as u32)), &mut s.texts, &mut c[f.span()]).unwrap();
+            s.put(*id, &c);
+        }
+        let (mut v, mut m) = (View::new(0), Mirror::new(s.plans.clone(), 60.0));
+        for step in 1..20 {
+            s.now = step * 2;
+            for (tag, data) in v.pack(&s, Vec3::ZERO, &[7; 2500], 300) {
+                m.read(&data).unwrap();
+                v.fate(tag, true);
+            }
+        }
+        for (k, id) in ids.iter().enumerate() {
+            assert_eq!(m.value(m.get(*id).unwrap(), 1), Value::Text(text(k as u32)));
+        }
+    }
 }
