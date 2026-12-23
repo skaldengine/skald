@@ -39,7 +39,9 @@ impl Dev {
             }
             o.check(r);
         }
-        if kinds.contains(&Kind::Shader) || kinds.contains(&Kind::Materials) {
+        // Ein Shader, der seit dem Start kaputt ist, bleibt gemeldet, was immer sich sonst ändert
+        let broken = s.e.r.res.own.shelf.sound().is_err();
+        if broken || kinds.contains(&Kind::Shader) || kinds.contains(&Kind::Materials) {
             // Erst jetzt: Oft ändern sich beide zusammen
             o.check(s.e.r.res.misfit());
         }
@@ -49,7 +51,8 @@ impl Dev {
         match k {
             Kind::Shader => {
                 let flat = s.e.game.world.borrow().is_flat();
-                let new = s.e.r.ready_for(s.e.a.shaders(), flat).and_then(|_| s.e.r.pipelines.refresh().map(drop));
+                let new =
+                    s.e.r.ready_for(s.e.a.shaders(), flat, false).and_then(|_| s.e.r.pipelines.refresh().map(drop));
                 o.check(new.and_then(|_| s.e.game.world.borrow_mut().know_shaders(&s.e.a)));
             }
             Kind::Materials => {

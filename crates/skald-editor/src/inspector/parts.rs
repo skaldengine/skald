@@ -55,7 +55,14 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, of: ThingId, filter: &str) -> bool {
     if chain.is_empty() {
         let n = p.parts(of).len();
         let title = format!("Parts ({n})");
-        if widgets::section_as(ui, "parts", &title, icons::PACKAGE, true, |_| {}) {
+        let inside = |ui: &mut Ui| {
+            if widgets::mini(ui, icons::SIGN_IN, "Open the prefab in place, to add, move and delete its parts")
+                .clicked()
+            {
+                cx.ed.run("prefab.open");
+            }
+        };
+        if widgets::section_as(ui, "parts", &title, icons::PACKAGE, true, inside) {
             list(ui, cx, of, &chain);
             ui.add_space(5.0);
         }

@@ -74,6 +74,9 @@ fn lean(mean: &mut f32, now: f32) {
 impl Session {
     pub fn new(e: Engine) -> Self {
         let kept = e.a.desk.settings.saved.clone();
+        // Beim Entwickeln beginnt das Spiel auch ohne einen kaputten Shader
+        let banner = e.r.res.misfit().err().map(|e| format!("{e:#}"));
+        banner.iter().for_each(|b| log::error!("{b}"));
         Self {
             e,
             meter: Meter::default(),
@@ -86,7 +89,7 @@ impl Session {
             paused: false,
             overlay: 0,
             error: None,
-            banner: None,
+            banner,
             save: None,
             prefs: None,
             kept,

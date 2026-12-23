@@ -70,7 +70,8 @@ impl Ctx<'_> {
         let (mut out, mut last): (Vec<Lip>, Option<f32>) = (vec![], None);
         // Nicht durch eine Decke hindurch
         let roof = self.feel.ray(base + Vec3::Y * lo, Vec3::Y, hi - lo).map_or(hi, |h| lo + h.dist - 0.05);
-        let step = SCAN * self.s;
+        // Höchstens zweihundert Strahlen, wie hoch auch gesucht wird
+        let step = (SCAN * self.s).max((hi - lo) / 200.0);
         let mut y = lo;
         while y < roof + step {
             let at = y.min(roof);

@@ -47,7 +47,7 @@ impl Engine {
             part!("renderer");
             let (mut r, mut pipes) = Renderer::bare(gpu, boot::shaders(root))?;
             match ahead.side() {
-                Some((own, flat)) => r.begin(&mut pipes, own, flat)?,
+                Some((own, flat)) => r.begin(&mut pipes, own, flat, ahead.lenient)?,
                 None => return ahead.found().and_then(|_| bail!("the first scene could not be read")),
             }
             (r, pipes)
@@ -122,7 +122,7 @@ impl Engine {
     #[cfg(feature = "dev")]
     pub fn studio(gpu: &Arc<Gpu>, root: &Workspace, mut a: Assets, scene: &str) -> Result<Loaded> {
         let mut r = boot::renderer(gpu, root)?;
-        r.ready_for(a.shaders(), SceneDesc::head(&a, scene)?.is_flat())?;
+        r.ready_for(a.shaders(), SceneDesc::head(&a, scene)?.is_flat(), true)?;
         let models = a.needs(Some(scene))?.models;
         a.load_infos(&models)?;
         a.upload_tables(&mut r)?;

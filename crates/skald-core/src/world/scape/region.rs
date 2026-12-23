@@ -99,8 +99,10 @@ impl World {
             let (key, how) = (format!("region {i}"), Ring { outside: true, ..Ring::default() });
             self.audio.push(AudioCmd::Loop { key, name: r.sound.clone(), vol, fade: 0.8, how });
         }
-        let Some(d) = self.scene.weather.as_ref().filter(|_| !turns.is_empty()) else { return };
-        let plain = d.state.clone();
+        if turns.is_empty() {
+            return;
+        }
+        let Some(plain) = self.plain_weather() else { return };
         for (view, ruler, slow) in turns {
             // Ab jetzt unterscheiden sie sich: Jede behält das Wetter, das sie eben noch sah. Wer neu ist, beginnt mit dem
             // neuen der ersten

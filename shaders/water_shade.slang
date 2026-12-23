@@ -77,26 +77,27 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     if (falls > rain && s.dist < 60) rain = max(rain, falls * open_sky(f, s.p));
     Relief re = relief_at(s, w->waves, rain);
     float3 n = normalize(s.n + float3(-re.slope.x, 0, -re.slope.y) * (1 - s.steep * .7));
-    float amount = w->foam;
-    float2 wash;
-    if (s.live)
-        wash = s.wash + float2(re.crest * .9 + saturate(re.ring * 1.2 - .3), re.crest);
-    else
-        wash = foam_amount(s, re, amount, f->time);
     Dress look = dress_of(w);
 #ifdef OWN_WATER
-    if (s.live) wash = saturate(wash * amount);
-    amount = 1;
-    own_water(f, s, w, fall, n, wash, look);
+    float2 wash = own_water(f, s, w, re, fall, n, look);
 #endif
     bool back = dot(s.n, v) < 0 && s.steep < .5; // Blick von unten gegen die Oberfläche
     if (back) n = -n;
     if (dot(n, v) < .03) n = normalize(n + v * (.03 - dot(n, v)));
     Foam foam;
+#ifdef OWN_WATER
     if (s.live)
-        foam = lace_foam(s, n, wash, amount, f->time);
+        foam = lace_foam(s, n, wash, 1, f->time);
     else
         foam = foam_at(s, n, wash.x, f->time);
+#else
+    if (s.live) {
+        float2 kamm = float2(re.crest * .9 + saturate(re.ring * 1.2 - .3), re.crest);
+        foam = lace_foam(s, n, s.wash + kamm, w->foam, f->time);
+    } else {
+        foam = foam_at(s, n, foam_amount(s, re, w->foam, f->time), f->time);
+    }
+#endif
     if ((f->tests & T_FOAM) != 0) foam = foam_at(s, n, 0, f->time);
 
     float3 o = s.p + n * (.01 + s.dist * .001);
@@ -107,7 +108,7 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     Below under = refraction(f, s, n, w->waves);
     float3 c = body(f, s, look, under, foam, sun);
     float nv = saturate(dot(n, v));
-    float F = (.02 + .98 * pow(1 - nv, 5)) * look.mirror;
+    float F = shiny(look, .02 + .98 * pow(1 - nv, 5));
     if (back) {
         F = inside(nv);
         c = F < 1 ? through(f, s.p, s.d, n, .01, r) : float3(0);
@@ -118,13 +119,13 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
         c = lerp(c, ambient_mean(f, s.p), F);
     if (fall < 1 && !back) {
         float glanz = ggx_sun(n, v, f->sun_dir, .045 + .10 * smoothstep(5, 120, s.dist));
-        c += (1 - fall) * limit(sun * glanz, f, 45) * (1 - foam.cover) * look.mirror;
+        c += shiny(look, (1 - fall) * limit(sun * glanz, f, 45) * (1 - foam.cover));
     }
-    c += look.glow;
+    c = aglow(look, c, 1);
     if (foam.cover > .003)
-        c = lerp(c, light_on_foam(f, s, foam, n, sun, r, bl) * look.froth, saturate(foam.cover) * .88);
+        c = lerp(c, dyed(look, light_on_foam(f, s, foam, n, sun, r, bl)), saturate(foam.cover) * .88);
     if (s.steep < .4 && !back) c = lerp(under.c, c, smoothstep(0, .035, s.thick)); // Rand läuft weich aus
-    if (fall > 0) c = falling_water(f, s, w, c, under.c, sun, look.froth, fall, r, bl) + look.glow * fall;
+    if (fall > 0) c = aglow(look, falling_water(f, s, w, c, under.c, sun, look, fall, r, bl), fall);
 
     float h = pc.s->under > 0 ? dip(f, d) : -1;
     if (h > 0)

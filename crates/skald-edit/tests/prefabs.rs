@@ -137,6 +137,54 @@ fn prefabs_hold_prefabs() {
     assert_eq!((s.entity.len(), s.entity[0].glow), (1, 4.0));
 }
 #[test]
+fn everything_in_a_prefab_moves_like_in_the_engine() {
+    let t = "[[entity]]
+name = \"tor\"
+model = \"tor\"
+pos = [2, 0, 1]
+
+[[light]]
+kind = \"spot\"
+pos = [2, 3, 1]
+dir = [1, -1, 0]
+
+[[decal]]
+material = \"moos\"
+pos = [2, 0, 3]
+spin = 20
+
+[[rope]]
+model = \"glied\"
+from = [0, 3, 0]
+b = \"tor\"
+to = [0, 2, 0]
+
+[[volume]]
+pos = [1, 1, 1]
+size = [2, 1, 2]
+";
+    let g = Place::new("prefab_alles", &[("scenes/s.toml", t)]);
+    let mut p = Project::new(g.game());
+    p.open_scene("s").unwrap();
+    let ids: Vec<_> = p.things("scenes/s.toml").into_iter().skip(1).collect();
+    let i = p.make_prefab(&ids, "tor", None).unwrap();
+    p.set(i, "rot", json!([90, 0, 0])).unwrap();
+    p.set(i, "scale", json!(2)).unwrap();
+    let a = g.assets();
+    let look = |p: &mut Project| {
+        p.publish(&a);
+        let s = skald_core::scene::SceneDesc::load(&a, "s").unwrap();
+        let (l, d, r, v) = (&s.light[0], &s.decal[0], &s.rope[0], &s.volume[0]);
+        let mut all = vec![s.entity[0].pos, l.pos, l.dir, d.pos, d.dir, d.size, r.from, r.to, v.pos];
+        all.push(glam::Vec3::new(d.spin, r.scale, v.size[0]));
+        all
+    };
+    let whole = look(&mut p);
+    p.unpack(i).unwrap();
+    let apart = look(&mut p);
+    assert!(whole.iter().zip(&apart).all(|(a, b)| a.distance(*b) < 0.01), "{whole:?}\n{apart:?}");
+}
+#[test]
 fn a_prefab_of_pictures_keeps_places_and_angles() {
     let t = "[[entity]]\nsprite = \"a\"\npos = [4, 2]\n\n[[entity]]\nsprite = \"b\"\npos = [6, 3]\nrot = 30\n";
     let g = Place::new("prefab_flach", &[("scenes/s.toml", t)]);

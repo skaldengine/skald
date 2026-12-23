@@ -10,7 +10,7 @@ mod list;
 mod said;
 mod shelf;
 mod tiles;
-mod words;
+pub(crate) mod words;
 mod world;
 
 use crate::{

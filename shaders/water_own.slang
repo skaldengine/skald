@@ -2,13 +2,20 @@
 #pragma once
 #include "own_pool.slang"
 #include "water_dress.slang"
+#include "water_foam.slang"
+#include "water_relief.slang"
 #include "water_spot.slang"
 
-/// wash: frischer und alter Schaum, bei stillem Wasser nur der erste. fall: wie sehr es hier stürzt
-void own_water(Frame* f, Spot s, Water* w, float fall, inout float3 n, inout float2 wash, inout Dress o) {
-    if (pc.s->own == 0) return;
+/// fall: wie sehr es hier stürzt. Rückgabe: frischer und alter Schaum, bei stillem Wasser zählt nur der erste
+float2 own_water(Frame* f, Spot s, Water* w, Relief re, float fall, inout float3 n, inout Dress o) {
+    float2 wash;
+    if (s.live)
+        wash = saturate((s.wash + float2(re.crest * .9 + saturate(re.ring * 1.2 - .3), re.crest)) * w->foam);
+    else
+        wash = foam_amount(s, re, w->foam, f->time);
+    if (pc.s->own == 0) return wash;
     float4 h = f->own[pc.s->own + uint(s.id + .5) - 1];
-    if (h.x == 0) return;
+    if (h.x == 0) return wash;
     own::Point p = {};
     p.world = s.p;
     p.normal = s.n;
@@ -44,4 +51,5 @@ void own_water(Frame* f, Spot s, Water* w, float fall, inout float3 n, inout flo
     o.mirror = saturate(q.mirror);
     o.froth = clamp(q.foam_color, 0, 10);
     o.glow = clamp(q.glow, 0, 6e4);
+    return wash;
 }

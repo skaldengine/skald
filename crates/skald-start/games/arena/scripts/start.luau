@@ -13,7 +13,15 @@ local MATCHES = { "clash", "hold" } -- one after the other, with the same people
 local LEVEL = "normal" -- of the bots: easy, normal or hard
 local PADS = { "pad1", "pad2", "pad3", "pad4" }
 
+-- What the keys do, shown to everybody for the first seconds.
+local KEYS = {
+    { "move", "Walk" }, { "fire", "Shoot" }, { "aim", "Aim" }, { "reload", "Reload" }, { "sprint", "Run" },
+    { "leap", "Jump" }, { "weapon_next", "Next gun" }, { "scores", "Table" },
+}
+local SECS = 14
+
 local game -- the match, nil while the title is shown
+local since = {} -- when each person at this screen came in
 
 local function begin()
     menu.close()
@@ -46,6 +54,13 @@ function start()
     store.trouble = nil
 end
 
+-- The same match from the beginning
+local function again()
+    for _, p in game.players do
+        p.s.held = false
+    end
+    game:begin()
+end
 local function leave()
     net.leave()
     world:load(world.scene)
@@ -58,6 +73,7 @@ local function pause()
         { "Quit", "quit" },
     }
     if net.server then table.insert(items, 2, { "Next match", online.next }) end
+    if not net.online then table.insert(items, 2, { "Start again", again }) end
     local at = title.address()
     local note = if at then `Others join at {at}    {CREDIT}` else CREDIT
     -- With other people in it the match does not wait for the menu
@@ -82,8 +98,27 @@ function tick(dt)
     online.update(dt)
 end
 
+-- Below the crosshair, in the picture of each person and for the device in their hands
+local function keys()
+    local several = #game.locals > 1
+    for _, me in game.locals do
+        local seat = me.s.seat
+        if not seat then continue end
+        since[me] = since[me] or time.now
+        local a = clamp((since[me] + SECS - time.now) / 0.8, 0, 1)
+        local view = if several then seat.pane else 1
+        local _, y, _, h = ui:view(view)
+        board.keys(KEYS, {
+            a = a, at = "bottom", y = y + h * 0.64, size = if several then 20 else 26, device = seat.input,
+            view = if several then view else nil,
+        })
+    end
+end
+
 function draw()
-    if game then game:draw() end
+    if not game then return end
+    game:draw()
+    if not menu.is_open() then keys() end
 end
 
 -- The connection has ended, or there never was one. A match that ran begins the scene again, see skald/match/online

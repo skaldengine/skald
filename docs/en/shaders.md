@@ -504,7 +504,7 @@ In the [editor](editor.md), **Create** › **Shaders of the game** adds either o
 
 ## Mistakes
 
-`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. What the messages mean and what to do about them is in [What went wrong?](first-shader.md#what-went-wrong). `skald check` compiles all of them and compares every material, every effect, `[[water]]`, `[[compute]]` and `[[screen]]` with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
+`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. If it is already broken when `skald dev` or the editor starts, the game starts anyway: the material, the particles or the water look as they would without a shader, the message names file and line, and the shader appears as soon as you save the repaired file. `skald state` shows the message under `file_error`. What the messages mean and what to do about them is in [What went wrong?](first-shader.md#what-went-wrong). `skald check` compiles all of them and compares every material, every effect, `[[water]]`, `[[compute]]` and `[[screen]]` with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
 
 ## How it works, and its limits
 

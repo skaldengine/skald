@@ -24,7 +24,9 @@ impl Net {
         }
         let far = self.crowd().filter(|(k, p)| Some(*k) != self.me && !p.bot);
         let seer = |(seat, p): (usize, &Player)| {
-            let cam = s.seats.get(seat).filter(|s| s.ready)?.eye;
+            // Wer neben jemandem sitzt, zählt auch, solange seine Szene lädt oder seine Leitung weg ist: Von wem hier
+            // nichts steht, vor dem ist nichts verborgen, und dann sähe der Erste durch ihn alles
+            let cam = s.seats.get(seat).filter(|s| s.ready || s.with.is_some())?.eye;
             // Wer nur zusieht und bei niemandem, hat eine freie Kamera. Wer den Server erben kann, muss alles wissen
             let heir = s.heir.is_some_and(|h| h.seat == seat);
             let all = p.sees_all || heir || (self.is_watcher(seat) && p.watching.is_none());

@@ -1,16 +1,13 @@
 //! Prefabs: aus einer Auswahl machen, einzelne Exemplare abändern, wieder auflösen.
-use super::{Project, query::text};
+use super::{
+    Project,
+    carry::{Spot, short, vec3},
+    query::text,
+};
 use crate::{Item, ThingId, ThingKind, Value, json, text::key};
 use anyhow::{Context, Result, ensure};
-use glam::{DQuat, DVec3, EulerRot};
+use glam::DVec3;
 
-/// Lage eines Exemplars
-struct Spot {
-    pos: DVec3,
-    rot: DQuat,
-    deg: [f64; 3],
-    scale: f64,
-}
 impl Project {
     /// Aus Dingen einer Szene das Prefab `name` machen (`prefabs/<name>.toml`) und an ihre Stelle ein `[[prefab]]` setzen.
     /// `pivot` ist sein Nullpunkt in der Welt, ohne Angabe die Mitte der Dinge auf Höhe des untersten.
@@ -28,8 +25,8 @@ impl Project {
             let (scene, at) = p.need(first)?;
             let before = p.files[&scene].blocks[..at].iter().rev().find(|b| b.is_thing() && !ids.contains(&b.id));
             let before = before.map(|b| b.id).or_else(|| p.root(&scene));
-            let to = Spot { pos: -mid, rot: DQuat::IDENTITY, deg: [0.0; 3], scale: 1.0 };
-            ids.iter().try_for_each(|id| p.transform(*id, &to))?;
+            let to = Spot::new(-mid, [0.0; 3], 1.0);
+            ids.iter().try_for_each(|id| p.carry(*id, &to))?;
             p.move_to(ids, &file, None)?;
             p.add(&scene, ThingKind::Prefab, json!({"prefab": name, "pos": short(mid)}), before)
         })
@@ -42,11 +39,7 @@ impl Project {
             let (file, own) = (format!("prefabs/{}.toml", text(b, "prefab")), text(b, "name").to_string());
             let v = b.values().clone();
             ensure!(v.get("ground") != Some(&json!(true)), "a prefab with ground = true cannot be unpacked");
-            let num = |k: &str, i: usize, or: f64| v.get(k).and_then(|v| v.get(i)?.as_f64()).unwrap_or(or);
-            let deg = v.get("rot").and_then(angles).unwrap_or_default().to_array();
-            let pos = DVec3::from_array([0, 1, 2].map(|i| num("pos", i, 0.0)));
-            let scale = v.get("scale").and_then(|s| s.as_f64()).unwrap_or(1.0);
-            let s = Spot { pos, rot: turn(deg), deg, scale };
+            let s = Spot::of(|k| v.get(k).cloned());
             p.open(&file)?;
             let gone: Vec<&str> = v["without"].as_array().into_iter().flatten().filter_map(|n| n.as_str()).collect();
             let (scene, _) = p.need(instance)?;
@@ -62,7 +55,7 @@ impl Project {
                 for (k, w) in v["set"].get(&name).and_then(|s| s.as_object()).into_iter().flatten() {
                     p.lay(after, &key(k), w)?;
                 }
-                p.transform(after, &s)?;
+                p.carry(after, &s)?;
                 if !own.is_empty() && !name.is_empty() {
                     p.set(after, "name", json!(format!("{own}/{name}")))?;
                 }
@@ -125,105 +118,5 @@ impl Project {
         }
         let (a, b) = all.iter().fold((all[0], all[0]), |(a, b), p| (a.min(*p), b.max(*p)));
         DVec3::new((a.x + b.x) / 2.0, a.y, (a.z + b.z) / 2.0)
-    }
-    /// Lage eines Dings in ein anderes Koordinatensystem bringen
-    fn transform(&mut self, id: ThingId, s: &Spot) -> Result<()> {
-        let k = self.block(id).map(|b| b.key.clone()).unwrap_or_default();
-        let still = s.rot == DQuat::IDENTITY && s.scale == 1.0;
-        let items: Vec<Item> = match k.as_str() {
-            "place" => self.rows(id).into_iter().map(|r| Item::row(id, r)).collect(),
-            _ => vec![id.into()],
-        };
-        let river = self.get(id, "path").is_some() && k == "water";
-        for i in items.into_iter().filter(|_| k != "scatter" && !river) {
-            let p = self.value(i, "pos").as_ref().and_then(vec3).unwrap_or_default();
-            self.set(i, "pos", short(s.pos + s.rot * (p * s.scale)))?;
-            if still {
-                continue;
-            }
-            if ["entity", "place", "prefab"].contains(&k.as_str()) {
-                let r = self.value(i, "rot").as_ref().and_then(angles).unwrap_or_default().to_array();
-                self.set(i, "rot", s.degrees(r))?;
-            }
-            let size = if ["mist", "water", "indoor"].contains(&k.as_str()) { "size" } else { "scale" };
-            if s.scale != 1.0 && k != "light" {
-                let v = self.value(i, size).unwrap_or(json!(1));
-                self.set(i, size, times(&v, s.scale))?;
-            }
-        }
-        if river {
-            let v = self.get(id, "path").unwrap();
-            self.set(id, "path", v.as_array().into_iter().flatten().filter_map(|q| s.river(q)).collect())?;
-        }
-        if k == "scatter" { self.transform_scatter(id, s) } else { Ok(()) }
-    }
-    fn transform_scatter(&mut self, id: ThingId, s: &Spot) -> Result<()> {
-        let on = self.get(id, "on").is_some_and(|v| v.as_array().is_some_and(|a| !a.is_empty()));
-        let c = self.value(id, "center").unwrap_or_default();
-        if !on || self.get(id, "center").is_some() {
-            self.set(id, "center", s.flat(&c))?;
-        }
-        for k in ["along", "areas", "path", "paths", "avoid"] {
-            if let Some(v) = self.get(id, k) {
-                self.set(id, k, s.flat(&v))?;
-            }
-        }
-        if s.scale != 1.0 {
-            for k in ["radius", "scale", "path_width", "row", "margin"] {
-                let v = self.value(id, k).unwrap_or(json!(0));
-                self.set(id, k, times(&v, s.scale))?;
-            }
-        }
-        Ok(())
-    }
-}
-impl Spot {
-    fn degrees(&self, r: [f64; 3]) -> Value {
-        if self.deg[1] == 0.0 && self.deg[2] == 0.0 {
-            return json!([round(r[0] + self.deg[0]), r[1], r[2]]);
-        }
-        let (y, x, z) = (self.rot * turn(r)).to_euler(EulerRot::YXZ);
-        json!([y, x, z].map(|a| round(a.to_degrees())))
-    }
-    /// `[x, z]` oder `[x, z, radius]`, auch in Listen
-    fn flat(&self, v: &Value) -> Value {
-        let Some(a) = v.as_array() else { return v.clone() };
-        if a.iter().any(|x| x.is_array()) || a.len() < 2 {
-            return a.iter().map(|x| self.flat(x)).collect();
-        }
-        let n = |i: usize| a.get(i).and_then(|x| x.as_f64()).unwrap_or(0.0);
-        let q = self.pos + DQuat::from_rotation_y(self.deg[0].to_radians()) * DVec3::new(n(0), 0.0, n(1)) * self.scale;
-        let mut out = vec![json!(round(q.x)), json!(round(q.z))];
-        out.extend(a.get(2).map(|_| json!(round(n(2) * self.scale))));
-        out.into()
-    }
-    fn river(&self, q: &Value) -> Option<Value> {
-        let p = self.pos + self.rot * (vec3(q)? * self.scale);
-        Some(json!([round(p.x), round(p.y), round(p.z), round(q.get(3)?.as_f64()? * self.scale)]))
-    }
-}
-fn turn(r: [f64; 3]) -> DQuat {
-    let [y, x, z] = r.map(f64::to_radians);
-    DQuat::from_euler(EulerRot::YXZ, y, x, z)
-}
-/// Ein Ort. In 2D stehen dort nur zwei Zahlen
-fn vec3(v: &Value) -> Option<DVec3> {
-    let n = |i: usize| v.get(i)?.as_f64();
-    Some(DVec3::new(n(0)?, n(1)?, n(2).unwrap_or(0.0)))
-}
-/// Drei Winkel, oder wie in 2D eine Zahl allein: um z
-fn angles(v: &Value) -> Option<DVec3> {
-    v.as_f64().map(|z| DVec3::new(0.0, 0.0, z)).or_else(|| vec3(v))
-}
-fn round(v: f64) -> f64 {
-    (v * 1e4).round() / 1e4
-}
-fn short(v: DVec3) -> Value {
-    json!(v.to_array().map(round))
-}
-fn times(v: &Value, s: f64) -> Value {
-    match v {
-        Value::Array(a) => a.iter().map(|x| times(x, s)).collect(),
-        v => json!(round(v.as_f64().unwrap_or(1.0) * s)),
     }
 }
