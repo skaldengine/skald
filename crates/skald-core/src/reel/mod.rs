@@ -156,7 +156,8 @@ impl World {
     /// So viele Sekunden behalten, 0 gibt alles wieder frei
     pub fn keep_tape(&mut self, secs: f32) {
         match &mut self.reel {
-            _ if secs <= 0.0 => self.reel = None,
+            // Auch was keine Zahl ist: Damit würde nie etwas vergessen
+            _ if secs.is_nan() || secs <= 0.0 => self.reel = None,
             Some(r) => r.secs = secs,
             None => self.reel = Some(Box::new(Reel::new(secs, self.edge()))),
         }
