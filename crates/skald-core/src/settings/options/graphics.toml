@@ -94,6 +94,15 @@ default = "high"
 gpu = 2
 
 [[option]]
+key = "graphics.weather"
+label = { en = "Weather", de = "Wetter" }
+help = { en = "Steps through clouds, and how many drops and flakes fall.", de = "Schritte durch Wolken und wie viele Tropfen und Flocken fallen." }
+values = ["low", "medium", "high", "ultra", "cinematic"]
+presets = ["low", "medium", "high", "ultra", "cinematic"]
+default = "high"
+gpu = 1
+
+[[option]]
 key = "graphics.geometry"
 label = { en = "Geometry detail", de = "Feinheit der Modelle" }
 help = { en = "How many pixels a shape may be off. Models lose triangles with distance.", de = "Um wie viele Bildpunkte eine Form abweichen darf. Modelle verlieren mit der Entfernung Dreiecke." }

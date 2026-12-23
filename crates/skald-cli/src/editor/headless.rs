@@ -93,7 +93,11 @@ impl Stage {
     pub fn settle(&mut self, most: f32) -> Result<()> {
         let end = Instant::now() + Duration::from_secs_f32(most);
         self.frames(10)?;
-        while self.desk.drawing || self.desk.busy > 1 || self.desk.shell.ed.library.thumbs.missing() {
+        let open = |d: &Desk| {
+            let l = &d.shell.ed.library;
+            d.drawing || d.busy > 1 || l.round == 0 || l.busy() || l.thumbs.missing()
+        };
+        while open(&self.desk) {
             ensure!(Instant::now() < end, "after {most} seconds the editor still has something to load");
             self.frames(1)?;
         }
