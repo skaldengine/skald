@@ -36,7 +36,8 @@ def stufe(x, a, b):
 def schreibe(name, farbe, deckt, rauh, metall, h, stark):
     ziel = os.path.join(ROOT, "games", "labor", "textures", name)
     s = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
-    s(np.concatenate([farbe, deckt[..., None]], -1)).save(ziel + "_base.png")
+    s(farbe).save(ziel + "_base.png")
+    s(deckt).save(ziel + "_alpha.png")
     dx, dy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * stark, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * stark
     n = np.stack([-dx, dy, np.ones_like(h)], -1)
     s(n / np.linalg.norm(n, axis=-1, keepdims=True) * 0.5 + 0.5).save(ziel + "_norm.png")
@@ -63,7 +64,7 @@ def stein():
     loch = 0.17 + welle(r, 9, 0.03)
     tiefe = np.where(RAD < loch, -1.0, -0.62 * (1 - stufe(RAD, loch, rand)) + g * 0.05)
     staub = 1 - stufe(RAD, 0.25, 0.75)
-    c = np.array([0.62, 0.59, 0.54]) * (0.86 + 0.10 * g[..., None] + 0.12 * staub[..., None])
+    c = np.array([0.47, 0.45, 0.42]) * (0.86 + 0.10 * g[..., None] + 0.12 * staub[..., None])
     c = c * (0.10 + 0.90 * stufe(RAD, loch * 0.8, loch * 1.5))[..., None]
     schreibe("pvp_loch_stein", c, (RAD < rand).astype(float), 0.92, 0.0, tiefe, 5.0)
 
@@ -104,6 +105,6 @@ def holz():
 
 
 if __name__ == "__main__":
-    for f, n, g in ((stein, "stein", 0.085), (metall, "metall", 0.034), (holz, "holz", 0.055)):
+    for f, n, g in ((stein, "stein", 0.070), (metall, "metall", 0.034), (holz, "holz", 0.055)):
         f()
         scheibe("pvp_loch_" + n, g)

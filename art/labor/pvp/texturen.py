@@ -102,6 +102,14 @@ MODELLE = dict(
 )  # fmt: skip
 
 
+def leder(b):
+    """Das blaue Band am Griff wird braunes Leder"""
+    a = np.asarray(b).astype(float)
+    hell = a @ [0.3, 0.45, 0.25]
+    blau = np.clip((a[..., 2] - a[..., :2].max(-1) - 14) / 40, 0, 1)[..., None]
+    return Image.fromarray((a * (1 - blau) + (hell[..., None] * 1.3 + 10) * [0.95, 0.68, 0.48] * blau).astype(np.uint8))
+
+
 def modelle():
     for n, (z, k) in MODELLE.items():
         d = os.path.join(Q, n, "textures")
@@ -111,6 +119,8 @@ def modelle():
                 if w in f:
                     satz.setdefault(f.split(w)[0], {})[art] = lies(os.path.join(d, f))
         for s, x in satz.items():
+            if z == "pistole":
+                x["base"] = leder(x["base"])
             zusatz = "" if s == n or len(satz) == 1 else "_" + s.replace(n, "").strip("_")
             schreibe(z + zusatz, x["base"], gruen(x["norm"]), x["orm"], kante=k)
 

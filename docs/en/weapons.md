@@ -250,7 +250,7 @@ aim = [0, -0.062, -0.24]
 fov = 50
 ```
 
-The weapon has a field of view of its own, does not reach into walls, and is lit like everything else. The engine part of it works for anything that belongs to the eye, a lantern or a map:
+The weapon has a field of view of its own, does not reach into walls, and is lit like everything else. A weak lamp above the left shoulder that lights only hands and weapon keeps dark steel readable. It fades where it is dark: `require("skald/shooter/hands").fill = 1`, 0 switches it off. The engine part of it works for anything that belongs to the eye, a lantern or a map:
 
 ```lua
 lamp:view{ pos = v3(0.2, -0.2, -0.5), rot = v3(10, 0, 0), fov = 50 }

@@ -1,5 +1,7 @@
 -- Was man von einem Schuss sieht und hört: Mündungsfeuer, Leuchtspur, Einschläge, Löcher, Hülsen, Explosionen.
-local I = { most = 90 }
+-- `own`: Größe des eigenen Mündungsfeuers in der Ich-Ansicht, sonst verdeckt es das Ziel
+-- `blood`: Faktor auf die Farbe des Bluts
+local I = { most = 90, own = 0.55, blood = { 0.5, 0.45, 0.45, 1 } }
 
 -- Modelle der Löcher je Oberfläche: `impact.holes.metal = "hole_metal"`. `any` gilt für alle übrigen
 I.holes = {}
@@ -30,7 +32,7 @@ end
 function I.hit(h, dir, power)
     local k = math.sqrt(clamp(power or 1, 0.3, 4))
     if h.zone or h.surface == "flesh" then
-        fx:play("blood", { pos = h.pos, normal = -dir + UP * 0.3, scale = 0.55 * k })
+        fx:play("blood", { pos = h.pos, normal = -dir + UP * 0.3, scale = 0.55 * k, color = I.blood })
         return
     end
     -- Was wegfliegt, geht zwischen der Fläche und dem Weg zurück
@@ -55,14 +57,32 @@ end
 
 function I.flash(at, dir, f, own)
     if f.size > 0 then
-        fx:play(if f.size > 1.3 then "muzzle_heavy" else "muzzle_flash", { pos = at, normal = dir, scale = f.size })
+        fx:play(if f.size > 1.3 then "muzzle_heavy" else "muzzle_flash", {
+            pos = at,
+            normal = dir,
+            scale = f.size * (if own then I.own else 1),
+        })
     end
-    if f.smoke > 0 and not own then fx:play("muzzle_smoke", { pos = at, normal = dir, scale = f.smoke * 0.7 }) end
+end
+-- Was nach dem letzten Schuss aus dem Lauf kringelt. Der Effekt läuft, bis er angehalten wird. `l` merkt ihn sich
+function I.smoke(l, size)
+    if l.curl and l.curl.id then fx:stop(l.curl.id) end
+    l.curl = if size > 0 then { wait = 0.12, left = 0.9, size = size * 0.7 } else nil
+end
+function I.curl(l, dt, at, dir)
+    local c = l.curl
+    c.wait -= dt
+    if c.wait > 0 then return end
+    if c.id then fx:move(c.id, at) else c.id = fx:play("muzzle_smoke", { pos = at, normal = dir, scale = c.size }) end
+    c.left -= dt
+    fx:rate(c.id, clamp(c.left / 0.6, 0, 1))
+    if c.left <= 0 then I.smoke(l, 0) end
 end
 function I.shell(at, right, f, vel)
     if f.shells <= 0 then return end
     -- Die Hülse verlässt die Waffe entlang x
-    fx:play("casing", { pos = at, rot = v3(math.deg(math.atan2(-right.z, right.x)), 0, 0), vel = vel, scale = f.shells })
+    local yaw = math.deg(math.atan2(-right.z, right.x))
+    fx:play("casing", { pos = at, rot = v3(yaw, 0, 0), vel = vel, scale = f.shells })
 end
 
 function I.blast(pos, b)

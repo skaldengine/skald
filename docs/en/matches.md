@@ -112,7 +112,7 @@ Everything about the state of a match is plain values in `game.s`, for the netwo
 
 ## On the screen
 
-`game:draw()` draws what a player needs: crosshair, health, magazine, abilities, score and clock, objectives with their distance, kills, pings, where damage came from, and the table of players while `scores` is held. Every part is a function in `skald/match/board` that can be replaced: `board.kills = function(game) … end`. Colours and sizes are in `board.look`.
+`game:draw()` draws what a player needs: crosshair, health, magazine, abilities, score and clock, objectives with their distance, kills, pings, where damage came from, and the table of players while `scores` is held or `board.open` is true. Every part is a function in `skald/match/board` that can be replaced: `board.kills = function(game) … end`. Colours and sizes are in `board.look`.
 
 ## Spectators
 

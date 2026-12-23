@@ -118,7 +118,7 @@ return function(B, tools)
     -- Tafel aller Spieler, solange `scores` gehalten wird und nach dem Ende
     function B.table(g, p)
         local ok, held = pcall(input.down, input, "scores")
-        if not (ok and held) and g.s.phase ~= "over" then return end
+        if not (B.open or ok and held) and g.s.phase ~= "over" then return end
         local sides = if #g.cfg.teams > 0 then g:sides() else { "" }
         local w, row = 620, 34
         local x0 = ui.width / 2 - (w * #sides + 24 * (#sides - 1)) / 2

@@ -35,6 +35,7 @@ function V.new(s)
     carry.take(s)
 end
 function V.remove(s)
+    if s.look then impact.smoke(s.look, 0) end
     if s.look and s.look.gun then s.look.gun:remove() end
     s.look = nil
 end
@@ -104,8 +105,8 @@ local function pose(s, dt)
     elseif l.loads then
         l.loads = false
         s.e:overlay("act", nil, { fade = 0.15 })
-        carry.left(s, w)
     end
+    if not l.loads then carry.hold(s, w, l.up) end
     lay(s, "gun", if l.up > 0.5 then `{p}_aim` else `{p}_hold`, 1)
     local tilt = s.s.pitch / 60
     local k = clamp(math.abs(tilt), 0, 1) * l.up
@@ -117,8 +118,12 @@ function V.tick(s, dt)
     if not l then return end
     local w = arms.now(s.arms)
     if (w and w.name) ~= l.name then carry.take(s) end
-    if s:dead() then return end
+    if s:dead() then
+        if l.curl then impact.smoke(l, 0) end
+        return
+    end
     pose(s, dt)
+    if l.curl then impact.curl(l, dt, V.muzzle(s), s:aim()) end
     if l.w then cues(s, l.w, l) end
     carry.kick(s, dt)
 end
@@ -156,6 +161,7 @@ function V.fire(s, ev)
     local at = V.muzzle(s)
     local dir = ev.dirs[1]
     impact.flash(at, dir, w.flash, mine)
+    if s.look then impact.smoke(s.look, w.flash.smoke * (if mine then 0.5 else 1)) end
     local right = vector.normalize(vector.cross(dir, UP))
     local h = w.hold.eject
     if h and s.look and s.look.gun and not mine then
@@ -221,7 +227,7 @@ function V.fallen(s, dir, o)
     if not l then return end
     for _, slot in { "gun", "tilt", "act" } do
         e:overlay(slot, nil, { fade = 0.1 })
-        l[slot] = nil
+        l.lay[slot] = nil
     end
     l.loads = false
     e:grip(nil)

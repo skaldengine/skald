@@ -207,6 +207,11 @@ function S:step(c, dt)
         -- Vor der Runde: umsehen ja, sonst nichts
         c = { x = 0, y = 0, yaw = c.yaw, pitch = c.pitch, slot = c.slot, aim = false }
     end
+    -- Ein leerer Befehl heißt: stehen und weiter dorthin schauen
+    if not (c.x and c.y and c.yaw and c.pitch) then
+        c = table.clone(c)
+        c.x, c.y, c.yaw, c.pitch = c.x or 0, c.y or 0, c.yaw or s.yaw, c.pitch or s.pitch
+    end
     s.yaw, s.pitch = c.yaw % 360, clamp(c.pitch, -85, 85)
     self.using = c.use or false
     ability.step(self.u, dt)

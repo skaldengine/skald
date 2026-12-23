@@ -3,7 +3,9 @@
 local arms = require("skald/arms")
 local H = {}
 H.__index = H
-local M = { sway = 1 }
+-- `fill`: Aufhellung über der linken Schulter, die nur Arme und Waffe trifft. Wo es dunkel ist, wird sie schwächer
+local M = { sway = 1, fill = 1, tone = { 1.0, 0.96, 0.90 } }
+local OWN = 8 -- Lichtkanal
 
 local function vec(t) return if t then v3(table.unpack(t)) else v3() end
 
@@ -18,9 +20,12 @@ function H:remove()
         if e.alive then e:remove() end
     end
     self.all, self.gun, self.left, self.right, self.parts = {}, nil, nil, nil, {}
+    if self.lamp then self.lamp:remove() end
+    self.lamp = nil
 end
 local function piece(h, model, on)
     local e = world:spawn({ model = model, pos = h.s:eye(), rt = false })
+    e.channels = { 1, OWN }
     e:view({ on = on, fov = h.v.fov })
     table.insert(h.all, e)
     return e
@@ -40,6 +45,22 @@ function H:draw()
         self.parts[name] = { e = piece(self, p.model, self.gun), p = p }
     end
     self:place(v3(0, -0.4, 0), v3())
+    if M.fill <= 0 then return end
+    self.lamp = world:spawn({ pos = self.s:eye(), light = {
+        power = 0.001, radius = 0.12, range = 2, color = M.tone, channels = { OWN }, shadow = false, fog = 0,
+    } })
+    self.asked = 0
+end
+function H:shine(dt)
+    if not self.lamp then return end
+    self.asked -= dt
+    if self.asked <= 0 then
+        self.asked, self.lit = 0.3, clamp(self.s.e.lit, 0, 1)
+    end
+    self.bright = damp(self.bright or self.lit, self.lit, 4, dt)
+    local dir = vector.normalize(cam.target - cam.pos)
+    self.lamp.pos = cam.pos + vector.cross(dir, UP) * -0.35 + UP * 0.40 - dir * 0.05
+    self.lamp.power = M.fill * (0.12 + 0.88 * self.bright)
 end
 -- Mündung und Auswurf dort, wo man sie sieht
 function H:muzzle() return self.gun:spot(vec(self.v.muzzle or self.w.hold.muzzle)) end
@@ -106,6 +127,7 @@ function H:update(dt, turned)
     local s, w = self.s, arms.now(self.s.arms)
     if (w and w.name) ~= self.name then self:draw() end
     if not self.gun or not self.gun.alive then return end
+    self:shine(dt)
     local a, v, k = s.arms, self.v, self.v.weight * M.sway
     local q = smooth(a.aim)
     local free = lerp(1, 0.14, q)

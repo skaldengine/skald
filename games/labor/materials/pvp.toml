@@ -309,7 +309,7 @@ two_sided = true
 
 # ---------------- Weapons. Steel, brass and walnut come from art/labor/pvp/stahl.py
 [pvp_waffe_stahl]
-a = { set = "pvp_brueniert", size = 0.22, bump = 0.8, detail = 0 }
+a = { set = "pvp_brueniert", size = 0.22, tint = [2.4, 2.45, 2.55], metal = 0.45, bump = 0.8, detail = 0 }
 wear = 0.35
 contact = 0
 [pvp_waffe_blank]
@@ -321,7 +321,7 @@ a = { set = "pvp_blank", size = 0.09, tint = [1.12, 0.80, 0.36], bump = 0.5, det
 wear = 0.3
 contact = 0
 [pvp_waffe_schwarz]
-a = { set = "animation_leder", size = 0.10, tint = [0.16, 0.16, 0.17], rough = 0.95, metal = 0, detail = 0 }
+a = { set = "animation_leder", size = 0.10, tint = [0.24, 0.24, 0.25], rough = 0.95, metal = 0, detail = 0 }
 wear = 0.2
 contact = 0
 [pvp_waffe_holz]
