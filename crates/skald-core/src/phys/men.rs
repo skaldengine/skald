@@ -22,6 +22,9 @@ impl Phys {
     }
     /// Leib einer Figur nachführen, damit lose Teile an ihm abprallen. `fresh`: ohne Schwung dorthin
     pub fn body_of(&mut self, b: &Build, feet: Vec3, fresh: bool) {
+        if !feet.is_finite() {
+            return;
+        }
         let at = pose(feet + Vec3::Y * b.height * 0.5, Quat::IDENTITY);
         if let Some(r) = self.men.get(&b.id).and_then(|h| self.w.bodies.get_mut(*h)) {
             if fresh {

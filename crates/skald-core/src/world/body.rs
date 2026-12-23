@@ -119,6 +119,16 @@ impl World {
         }
         let e = &mut self.entities[i];
         if let Some(b) = &mut e.body {
+            // Ein Skript hat durch 0 geteilt: Das Ding bleibt, wo es zuletzt war
+            if !(at.0.is_finite() && at.1.is_finite() && at.2.is_finite()) {
+                (e.pos, e.rot, e.scale) = b.at;
+                let who = if e.name.is_empty() { &e.model } else { &e.name };
+                log::warn!(
+                    "'{who}' stays where it was, a script gave it a place, turn or size that is not a number: look for \
+                     a division by zero"
+                );
+                return;
+            }
             b.at = at;
             match b.mass > 0.0 {
                 // Nur ein Skript bewegt lose Körper von außen

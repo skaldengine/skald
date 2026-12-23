@@ -32,6 +32,7 @@ mod nature;
 mod pierce;
 mod rock;
 mod ruin;
+mod sane;
 mod segment;
 mod shape;
 mod sketch;
@@ -209,12 +210,16 @@ impl Phys {
     }
     /// Festen Körper an die neue Lage und Größe seines Dings setzen.
     pub fn place(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) {
+        if !sane::sound("a new place or size of", id, &[p, scale]) || !sane::sound_turn(q) {
+            return;
+        }
         self.touch(id);
-        if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h))
-            && let Ok(Some(b)) = shape::builder(d, scale, self.meshes.get(model))
-        {
+        if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h)) {
             c.set_position(pose(p + q * (d.offset * scale), q));
-            c.set_shape(b.shape);
+            // Zu klein für eine Hülle: Die alte Form zieht mit um
+            if let Ok(Some(b)) = shape::builder(d, scale, self.meshes.get(model)) {
+                c.set_shape(b.shape);
+            }
             // Figuren tasten noch in diesem Bild danach
             let bounds = c.compute_aabb();
             self.w.broad_phase.set_aabb(&self.w.integration_parameters, self.fixed[&id], bounds);
