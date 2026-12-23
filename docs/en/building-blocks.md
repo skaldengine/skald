@@ -315,6 +315,8 @@ function tick(dt) m:go(way, dt, { jump = input:pressed("jump"), crouch = input:d
 | `m.state` | `"ground"`, `"air"`, `"crouch"`, `"slide"`, `"wall"`, `"dash"` |
 | `m.side` | At a wall: −1 = left, 1 = right |
 
+Clips of the figure named `jump`, `dash`, `land` are played once, `air`, `crouch`, `slide`, `wall` as long as it is in that state. All are optional. For jumps and landings without a clip the engine finds the pose itself.
+
 Event `moved`: `who, what, speed`, with `what` one of `jump`, `land`, `slide`, `wall`, `dash`, `crouch`, `stand`.
 
 For climbing, ropes and swimming put [`skald/traverse`](traversal.md) in its place.

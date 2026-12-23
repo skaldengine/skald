@@ -89,7 +89,10 @@ function Move:go(way, dt, c)
     e.gravity, e.low, e.heading, e.yaw = s.g, s.low, s.yaw, s.yaw
     self.state, self.side = s.name, if s.name == "wall" then s.side else 0
     for _, what in list do
-        if self.clips[what] and table.find(ONCE, what) then e:play(what, { fade = 0.08 }) end
+        if self.clips[what] and table.find(ONCE, what) then
+            e:play(what, { fade = 0.08 })
+            self.once, self.posed = what, nil
+        end
         emit("moved", { who = e, what = what, speed = fast })
     end
     self:pose()
@@ -99,6 +102,9 @@ function Move:pose()
     local n = self.state
     if not self.clips[n] or not table.find(LONG, n) or n == "air" and self.s.air < 0.25 then n = nil end
     if n == self.posed then return end
+    -- Der Absprung spielt zu Ende, sonst wäre er nie zu sehen
+    if n == "air" and self.once and self.e.clip == self.once then return end
+    self.once = nil
     if n then self.e:play(n, { fade = 0.14, hold = true }) else self.e:stop(0.18) end
     self.posed = n
 end
