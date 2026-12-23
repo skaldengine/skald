@@ -46,7 +46,14 @@ Measured with `skald upscale` at 2560 × 1440 on an Intel Arc A750, against pict
 
 FSR shows more detail everywhere. In dense leaves Skald's own is closer to the reference, because FSR makes them more restless. Both lose parts of a wire that is thinner than a pixel.
 
-<!-- TIMES -->
+What they cost at the same size. Other programs used the card at the same time, so read these as about right, not exact:
+
+| | Time | Extra memory |
+|---|---|---|
+| `skald` | 1.2 to 1.3 ms | none |
+| `fsr`, quality | 1.5 to 1.6 ms | 76 MB |
+| `fsr`, performance | 1.5 ms | 45 MB |
+| [Frame generation](#frame-generation) | 0.55 ms | 61 MB |
 
 ## Compare for yourself
 
@@ -108,6 +115,8 @@ To check it, `skald upscale --between` draws every step for real, then draws onl
 Waiting happens before the input is read, not after it: the engine first waits for the graphics card and the screen, then reads buttons and mouse, calculates the step and draws. With `display.low_latency` (on by default) it also begins each frame as late as possible, so that no finished frame stands in line in front of the graphics card. That is what NVIDIA calls Reflex and AMD calls Anti-Lag, done by the engine itself, without anything from the driver and on every card. NVIDIA's and AMD's own versions are not connected.
 
 `skald play --bench 20 --no-vsync` reports `input_to_picture_ms`: the time from reading the input until the graphics card has finished the picture, and with frame generation until it is shown. What the screen and the mouse add cannot be measured by a program.
+
+How much `display.low_latency` gains has not been measured reliably. In a light scene at 720p it was 7.9 instead of 8.3 ms, which is within the noise. It should matter most where the graphics card is the bottleneck.
 
 ## XeSS and DLSS
 
