@@ -207,7 +207,7 @@ impl World {
         if let Some(who) = &e.char {
             let w = c.weave.clone();
             let far = c.pins.first().map(|p| skinned(who, &w.knots[p.knot as usize], s).distance(c.p[p.knot as usize]));
-            if far.is_some_and(|f| f > 2.5) {
+            if far.is_some_and(|f| f > 2.5 || f.is_nan()) {
                 // Versetzt worden: ohne Schwung neu ansetzen
                 let all: Vec<Vec3> = w.knots.iter().map(|k| skinned(who, k, s)).collect();
                 c.put(&all);

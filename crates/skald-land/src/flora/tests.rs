@@ -97,3 +97,37 @@ fn grass_grows_where_it_may() {
         assert!(l.water(p.pos.xz()).is_none_or(|w| w < p.pos.y + 0.1));
     }
 }
+#[test]
+fn crowns_stay_out_of_the_road() {
+    let mut l = valley();
+    l.desc.biome.push(toml::from_str("file = \"wood\"").unwrap());
+    let wide = WOOD.replacen("collide = 0.3", "collide = 0.3\ncrown = 5", 1);
+    let f = Flora::new(&l, |_| Ok(wide.clone())).unwrap();
+    let road = l.line("road").unwrap();
+    let mut seen = 0;
+    for s in road.way.points().step_by(60) {
+        for p in f.plants(&l, s.pos.xz() - 20.0, s.pos.xz() + 20.0, 1000.0, &HashSet::new()) {
+            let n = road.way.nearest(p.pos.xz());
+            assert!(n.away - road.way.at(n.s).width * 0.5 >= 5.0 * p.scale - 0.01, "{p:?}");
+            seen += 1;
+        }
+    }
+    assert!(seen > 20, "{seen}");
+}
+#[test]
+fn groups_leave_clearings() {
+    let count = |clump: &str| {
+        let mut l = valley();
+        l.desc.biome.push(toml::from_str("file = \"wood\"").unwrap());
+        let text = WOOD.replacen("share = 0.8", &format!("share = 0.8\nclump = {clump}\nyoung = 0.8"), 1);
+        let f = Flora::new(&l, |_| Ok(text.clone())).unwrap();
+        let all = f.plants(&l, Vec2::splat(-120.0), Vec2::splat(120.0), 1000.0, &HashSet::new());
+        let young = all.iter().filter(|p| p.scale < 0.95).count() as f32 / all.len() as f32;
+        assert!(young > 0.6, "{young}");
+        // Felder von 20 m, auf denen gar keine steht
+        let full: HashSet<_> = all.iter().map(|p| (p.pos.xz() / 20.0).floor().as_ivec2()).collect();
+        (all.len(), 144 - full.len())
+    };
+    let (even, groups) = (count("0"), count("1"));
+    assert!(groups.0 > 40 && groups.1 > even.1 + 20, "{even:?} {groups:?}");
+}

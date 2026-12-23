@@ -1,11 +1,13 @@
 //! Den Stand aller Körper festhalten und zurückholen, damit ein Spiel ein paar Schritte zurückspulen kann.
 use super::{Contact, Moved, Phys, cart::Cart, flesh::Flesh, hull::Hull, joint};
 use crate::apace::{CROWD, Later, both};
+use glam::Vec3;
 use rapier3d::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
 /// Stand in einem Augenblick. Rechnet man von hier aus weiter, kommt immer dasselbe heraus. Nicht dabei sind die Formen
-/// der Modelle, die sich nie ändern, und was Wasser und Wege noch neu abtasten müssen: Beide spulen nicht mit zurück.
+/// der Modelle, die sich nie ändern, und was Wasser und Wege noch neu abtasten müssen: Beide spulen nicht mit zurück,
+/// erfahren aber, wo sie noch einmal nachsehen müssen.
 #[derive(Clone)]
 pub struct Kept {
     heavy: Later<Heavy>,
@@ -25,13 +27,16 @@ pub struct Kept {
     carts: Vec<Cart>,
     ruins: BTreeMap<u32, RigidBodyHandle>,
     flesh: BTreeMap<u32, Flesh>,
-    shaken: Vec<(glam::Vec3, glam::Vec3)>,
+    shaken: Vec<(Vec3, Vec3)>,
     heard: Vec<Contact>,
     moved: Vec<Moved>,
     rolled: Vec<Moved>,
     span: f32,
-    gravity: glam::Vec3,
+    gravity: Vec3,
+    told: u64,
 }
+/// So viele Änderungen an Festem bleiben gemerkt, weit mehr als in ein paar Schritten geschehen
+const PAST: usize = 4096;
 /// Was mit der Zahl der Körper wächst: etwa 4 kB je Körper
 struct Heavy {
     islands: IslandManager,
@@ -72,6 +77,34 @@ impl Phys {
             let _ = self.w.impulse_joints.get_unknown_gen_mut(u32::MAX);
         }
     }
+    /// Etwas Festes kam, ging oder zog um: Wasser, Wege und was darauf steht, sehen dort nach
+    pub(super) fn mark(&mut self, id: u32, low: Vec3, high: Vec3) {
+        self.touched.push((low, high));
+        self.shaken.push((low, high));
+        if let Some(s) = &mut self.stirred {
+            s.push((id, low, high));
+        }
+        if self.again {
+            if self.past.len() == PAST {
+                self.past.pop_front();
+            }
+            self.past.push_back((id, low, high));
+            self.told += 1;
+        }
+    }
+    /// Was sich seit `told` änderte, ist nun doch nicht geschehen: Wer nicht mit zurückspult, sieht noch einmal nach
+    fn untell(&mut self, told: u64) {
+        let new = (self.told.saturating_sub(told) as usize).min(self.past.len());
+        let mut all: BTreeMap<u32, (Vec3, Vec3)> = BTreeMap::new();
+        for (id, low, high) in self.past.range(self.past.len() - new..) {
+            let b = all.entry(*id).or_insert((*low, *high));
+            *b = (b.0.min(*low), b.1.max(*high));
+        }
+        self.touched.extend(all.values());
+        if let Some(s) = &mut self.stirred {
+            s.extend(all.iter().map(|(id, b)| (*id, b.0, b.1)));
+        }
+    }
     pub fn keep(&self) -> Kept {
         let w = &self.w;
         Kept {
@@ -101,6 +134,7 @@ impl Phys {
             rolled: self.rolled.clone(),
             span: self.span,
             gravity: self.rules.gravity,
+            told: self.told,
         }
     }
     /// Zurück zu einem gemerkten Stand. Er bleibt erhalten und lässt sich mehrmals holen
@@ -126,6 +160,7 @@ impl Phys {
         w.physics_pipeline = PhysicsPipeline::new();
         w.set_thread_pool(pool);
         w.ccd_solver = CCDSolver::new();
+        self.untell(k.told);
     }
 }
 
@@ -136,7 +171,7 @@ mod tests {
         phys::{joint::End, tests::boxed},
         scene::{ColliderDesc, JointDesc},
     };
-    use glam::{Quat, Vec3};
+    use glam::Quat;
     fn places(p: &Phys) -> Vec<[u32; 13]> {
         let all = p.bodies.values().map(|h| {
             let b = &p.w.bodies[*h];
@@ -167,6 +202,28 @@ mod tests {
             run(&mut p, 90);
             assert!(places(&p) == first, "going back changes what happens next");
         }
+    }
+    #[test]
+    fn water_and_paths_look_again_where_something_solid_came_back() {
+        let mut p = Phys::default();
+        boxed(&mut p, 1, Vec3::ZERO, Vec3::ONE);
+        boxed(&mut p, 2, Vec3::X * 9.0, Vec3::ONE);
+        p.begin_round();
+        p.listen();
+        let kept = p.keep();
+        p.remove(1);
+        boxed(&mut p, 3, Vec3::X * 20.0, Vec3::ONE);
+        assert_eq!(p.take_touched().len(), 2);
+        p.touched.clear();
+        p.go_back(&kept);
+        let told: Vec<u32> = p.take_touched().iter().map(|t| t.0).collect();
+        assert_eq!((told, p.touched.len()), (vec![1, 3], 2));
+        // Beim nächsten Mal ist seitdem nichts geschehen
+        let kept = p.keep();
+        p.touched.clear();
+        p.go_back(&kept);
+        assert!(p.touched.is_empty() && p.take_touched().is_empty());
+        assert!(p.rock(1).is_some() && p.rock(3).is_none());
     }
     /// Ketten, die in einen Haufen fallen. Was nach dem Festhalten geschah, darf keine Spur hinterlassen: Dort reißt ein
     /// Gelenk, ein Körper verschwindet und einer kommt dazu

@@ -2,6 +2,7 @@
 mod around;
 mod out;
 mod post;
+mod sim;
 mod tales;
 
 use super::{
@@ -73,6 +74,7 @@ pub struct Serve {
     pub refused: u32,
     /// Die Liste der Mitspieler ist neu. Kommen viele zugleich, geht sie trotzdem nur einmal hinaus
     changed: bool,
+    sim: sim::Asked,
 }
 impl Serve {
     pub fn new(door: Door, line: Box<dyn Line>) -> Self {
@@ -92,6 +94,7 @@ impl Serve {
             will: None,
             refused: 0,
             changed: false,
+            sim: sim::Asked::default(),
         }
     }
     /// Andere Szene: Alle müssen sie erst laden
@@ -100,6 +103,7 @@ impl Serve {
         (self.due, self.pinged) = (0.0, 0.0);
         self.past.clear();
         self.wounds.clear();
+        self.sim = sim::Asked::default();
         for s in &mut self.seats {
             // Auch das Skript der neuen Szene hat noch niemanden begrüßt
             (s.ready, s.met) = (false, false);

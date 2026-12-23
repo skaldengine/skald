@@ -1,6 +1,6 @@
 //! Spielstände: vorn, was es gibt, dahinter die Spalten. Ein neueres Spiel darf andere Felder und Häuser haben:
 //! Zugeordnet wird nach Namen.
-mod pack;
+pub(crate) mod pack;
 
 use crate::{
     Land, Sim, SimDesc,

@@ -19,7 +19,7 @@ impl Phys {
     pub fn looks(&self, all: &[Beam], radius: f32, h: Option<&Height>, s: &Sight) -> Vec<Option<Hit>> {
         let ball = ColliderDesc { shape: "sphere".into(), size: vec![radius], ..Default::default() };
         let one = |b: &Beam| {
-            if radius <= 0.0 {
+            if radius <= 0.0 || b.dir == Vec3::ZERO || !b.from.is_finite() {
                 return self.look(b.from, b.dir, b.max, h, s);
             }
             // Eine Kugel hat immer eine Form, das geht nie schief

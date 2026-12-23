@@ -7,7 +7,7 @@ use rapier3d::prelude::*;
 use std::{collections::HashMap, sync::Arc};
 
 pub(super) fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&Faces>) -> Result<Option<ColliderBuilder>> {
-    let s = &d.size;
+    let (s, scale) = (&d.size, super::sane::grown(scale));
     let n = |k: usize| -> Result<()> {
         ensure!(s.len() == k, "collider '{}' needs {k} values in size, it has {}", d.shape, s.len());
         Ok(())

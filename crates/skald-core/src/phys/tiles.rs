@@ -1,5 +1,5 @@
 //! Das Gelände als Kollisionsfläche für lose Teile: Kacheln, die unter ihnen entstehen, egal wie groß die Welt ist.
-use super::{Phys, Tag, V, g, layer::*};
+use super::{Phys, Tag, V, g, layer::*, sane};
 use crate::assets::Height;
 use glam::Vec3;
 use rapier3d::{
@@ -16,6 +16,8 @@ const SIZE: f32 = 30.0;
 const CELLS: usize = 32;
 /// Mehr Kacheln bleiben nicht liegen, wenn niemand sie braucht
 const KEEP: usize = 64;
+/// Weiter voraus liegt kein Boden bereit, auch nicht unter einem Geschoss
+const FAST: f32 = 90.0;
 
 fn tile(x: f32) -> i32 {
     (x / SIZE).floor() as i32
@@ -38,8 +40,8 @@ impl Phys {
         let car = |c: &ColliderHandle| self.w.colliders[*c].collision_groups().memberships.contains(CAR);
         let rolls = |b: &RigidBody| b.colliders().first().is_some_and(car);
         for (_, b) in self.w.bodies.iter().filter(|b| b.1.is_dynamic() && (all || !b.1.is_sleeping()) && !rolls(b.1)) {
-            let (p, v) = (g(b.translation()), g(b.linvel()) * dt * 4.0);
-            let r = 3.0 + v.length();
+            let p = g(b.translation());
+            let r = 3.0 + sane::near(b.linvel() * dt * 4.0, FAST);
             let area = [tile(p.x - r), tile(p.x + r), tile(p.z - r), tile(p.z + r)];
             // Tausend Kisten eines Haufens brauchen dieselben Kacheln
             if last.replace(area) != Some(area) {

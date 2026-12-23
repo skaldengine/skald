@@ -95,10 +95,14 @@ pub struct Body {
 }
 impl Body {
     pub fn unpack(b: &[u8]) -> Result<Self> {
+        Self::open(b, 1 << 31)
+    }
+    /// Höchstens `most` Bytes: Was über eine Leitung kam, darf nicht den Speicher füllen
+    pub fn open(b: &[u8], most: usize) -> Result<Self> {
         ensure!(b.len() > 16 && (b.starts_with(OLD) || b.starts_with(NEW)), "this is not a saved simulation");
         if b.starts_with(OLD) {
             let size = u64::from_le_bytes(b[8..16].try_into()?) as usize;
-            let all = zstd::bulk::decompress(&b[16..], size.min(1 << 31)).context(DAMAGED)?;
+            let all = zstd::bulk::decompress(&b[16..], size.min(most)).context(DAMAGED)?;
             return Ok(Self { all, at: 0, rows: usize::MAX });
         }
         let number = |b: &[u8]| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize;
@@ -110,7 +114,7 @@ impl Body {
             at += size;
         }
         let size = loads.iter().map(|l| l.1).sum::<usize>();
-        ensure!(size <= 1 << 31, DAMAGED);
+        ensure!(size <= most, DAMAGED);
         let parts: Vec<Option<Vec<u8>>> = gather(loads.len(), 1, |some, out| {
             let one = |(z, raw): &(&[u8], usize)| zstd::bulk::decompress(z, *raw).ok().filter(|v| v.len() == *raw);
             out.extend(loads[some].iter().map(one));
@@ -159,6 +163,7 @@ mod tests {
         assert_eq!((r.column(0).unwrap(), r.column(2).unwrap()), (vec![], vec![7, 65_535]));
         assert!(r.column(reals.len()).unwrap().iter().zip(&reals).all(|(a, b)| *a == b.to_bits()));
         assert!(r.column(1).is_err() && Body::unpack(&b[..b.len() - 1]).is_err());
+        assert!(Body::open(&b, 1000).is_err());
     }
     #[test]
     fn the_first_format_still_opens() {

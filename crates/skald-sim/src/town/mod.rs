@@ -12,6 +12,7 @@ mod home;
 mod jobs;
 mod life;
 mod market;
+mod mirror;
 mod place;
 mod plan;
 mod sick;
