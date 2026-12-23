@@ -46,7 +46,7 @@ The price: a small function is not inlined into another module on its own. Write
 
 There is exactly one descriptor set, holding up to 16,384 sampled images, 4,096 storage images, the samplers and the acceleration structures. Shaders index into it. Buffers are not bound at all, they are passed as 64-bit addresses. All pipelines share one layout with 128 bytes of push constants.
 
-Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers.
+Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers. It collects them until the next dispatch, draw or copy and then records one command for all. Whoever records commands of their own takes the command buffer from `cmd.raw()`, which writes the waiting barriers first.
 
 Shaders are written in Slang and compiled to SPIR-V by `slangc`. Every pipeline is built before the first frame, so nothing compiles during play. In dev mode a changed shader is recompiled together with everything that includes it, and if it does not compile, the previous version stays active.
 
@@ -179,6 +179,8 @@ Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn w
 
 ## Streaming
 
+At the start everything that can go side by side does: files, skies and the world are read and built while the window and the graphics card are still opening, shaders while models and textures arrive. Textures come at 512 × 512 first and become finer as long as something else is not ready. The log says how long each part was waited for (`Loaded after …`) and when the game begins.
+
 While the game runs, one thread fetches models and textures, one at a time and in pieces of at most 8 MB per frame. The game only hooks in what is complete. Texture files store each mip separately, so a coarse version costs only its own bytes. Every twelve frames the engine has looked at all things once and knows for each texture set how many texels can be seen. Sets that are too coarse are fetched again, the worst first, sets that have been finer than necessary for six seconds are replaced by smaller ones.
 
 [Zones](scene-format.md#zone-parts-of-a-large-world) and prepared scenes are built on threads of their own. A zone enters the world a fixed number of frames after it was called, 200 things per frame, so that a recording plays the same way every time.
@@ -197,6 +199,19 @@ The navigation mesh is built from the same colliders and height maps, in tiles o
 
 Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains, or on the triangles of the model if it is listed in `fabrics.toml`. When a character falls, a body per limb takes over, and motors in the joints pull towards the animation. See [Physics](physics.md) and [Animation](animation.md).
 
+Most of the tens of thousands of entities of a scene are plants and stones that never change. So `world.entities` keeps two bytes beside each of them: what it is (a character, attached, a loose body, a light, named, something to climb), and whether it was touched in this frame or the last. A loop asks for what it needs and only visits that, everything else costs a glance at two bytes:
+
+```rust
+for e in w.entities.of(CHAR) { … }                 // or LOOSE | HANGS, several at once
+let mut k = 0;
+while let Some(i) = w.entities.next(k, CHAR) {     // when the loop changes the world meanwhile
+    k = i + 1;
+    w.entities[i].pos.y += 1.0;                    // changing one marks it
+}
+```
+
+`entities[i]` for writing and `iter_mut()` set the mark, so `iter_mut()` over all makes everything count as moved: it belongs into rare events, not into a frame. Previous positions for motion blur, ground effects and the snapshots of [rollback](#playing-together) all read these marks.
+
 ## Playing together
 
 [Networking](networking.md) sits around the simulation, in `skald-core/src/net/`, and does nothing until a script asks for `skald/net`. There are two models.
@@ -209,7 +224,7 @@ Below both, `skald-net` turns messages into packets. It has no threads and no cl
 
 ## Work on the processor
 
-Two things in `skald-work` are meant for every part of the engine.
+Three things in `skald-work` are meant for every part of the engine.
 
 **Measuring.** `part!("physics")` measures the rest of the block it stands in. Parts nest, the same name twice in one parent adds up, and `skald perf cpu`, `skald test`, `--bench` and the search for hitches all read them. On a thread that nobody watches it is one comparison.
 
@@ -226,9 +241,10 @@ let _other = skald_work::enter("faces");   // the same with a value, ends with d
 skald_work::each(len, grain, |k| …);                   // f(k) for all k, `grain` at a time
 skald_work::each_with(&mut characters, 1, |k, c| …);   // each gets its own thing, mutably
 let (a, b) = skald_work::join(|| …, || …);             // both at the same time
+let list = skald_work::gather(len, grain, |range, out| …); // each piece appends to its own list, joined in order
 ```
 
-All three return when everything is done, may borrow from the caller, and compute on the calling thread too. Rules that keep the same recording giving the same result: what happens to one thing depends only on that thing and on what nobody changes meanwhile. No random numbers, no sums over all in the order of arrival. Collect results by number and add them up afterwards. Never hold a lock while calling one of them. `skald test` plays each bot on one core, there they run one after the other: a bot and a window must agree anyway.
+All of them return when everything is done, may borrow from the caller, and compute on the calling thread too. Rules that keep the same recording giving the same result: what happens to one thing depends only on that thing and on what nobody changes meanwhile. No random numbers, no sums over all in the order of arrival. Collect results by number and add them up afterwards. Never hold a lock while calling one of them. `skald test` plays each bot on one core, there they run one after the other: a bot and a window must agree anyway.
 
 **Lending.** `Lent<T>` holds something that another thread may work with for a while. The renderer sits in one: `lend(f)` starts `f` with it on a thread of its own, and whoever touches it before `f` is done waits, without any further code. So every command and every change to the renderer stays correct, and only the usual path, where nobody needs it during the step, gains time. That is how [drawing beside the game](performance.md#drawing-beside-the-game) works: the view of the world is collected first, it owns everything it shows, then the game goes on.
 
