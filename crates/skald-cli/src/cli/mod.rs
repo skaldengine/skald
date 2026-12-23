@@ -184,7 +184,7 @@ pub fn run() -> Result<()> {
     }
     let (home, at) = (boot::home()?, std::env::current_dir()?);
     if let Cmd::New { name, kind } = &c.cmd {
-        return new::create(&at, name, kind);
+        return new::create(&home, &at, name, kind);
     }
     let named = c.game.as_deref();
     match &c.cmd {

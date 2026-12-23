@@ -1,6 +1,6 @@
 //! Wohin ein neues Spiel kommt, und was jedes unabhängig von seiner Art mitbekommt.
-use crate::{Kind, names::name_ok};
-use anyhow::{Result, ensure};
+use crate::{Kind, free, names::check};
+use anyhow::Result;
 use skald_files::{Workspace, is_game};
 use std::path::{Path, PathBuf};
 
@@ -16,14 +16,14 @@ pub struct NewGame {
 impl NewGame {
     /// `at`: Ordner, in dem der Befehl steht. Das Spiel kommt direkt hinein, in einem Arbeitsordner nach `games/`.
     pub fn at(at: &Path, name: &str) -> Result<Self> {
-        ensure!(name_ok(name), "'{name}' cannot be used as a name. Allowed: letters a–z, digits, _ and -");
+        check(name)?;
         let shared = Workspace::above(at);
         let inside = at.ancestors().find(|d| shared.is_none() && is_game(d));
         if let Some(g) = inside {
             anyhow::bail!("{} is a game already. Go to another folder and create the new one there.", g.display());
         }
         let dir = shared.map_or(at.join(name), |d| d.join("games").join(name));
-        ensure!(!dir.exists(), "{} already exists, nothing was overwritten", dir.display());
+        free(&dir)?;
         Ok(Self { dir, name: name.into(), shared: shared.is_some() })
     }
     /// Alles anlegen. Geht etwas schief, bleibt kein halbes Spiel liegen
@@ -41,20 +41,20 @@ impl NewGame {
         std::fs::write(self.dir.join("AGENTS.md"), AGENTS.replace("\r\n", "\n"))?;
         Ok(())
     }
-    /// `scene`: Startszene, mit der man am besten anfängt
-    pub fn next_steps(&self, scene: &str) -> String {
+    /// `scene`: Startszene, mit der man am besten anfängt. `skald`: so ruft man das Programm von dort aus auf
+    pub fn next_steps(&self, scene: &str, skald: &str) -> String {
         let n = &self.name;
         let (go, game) =
             if self.shared { (String::new(), format!(" --game {n}")) } else { (format!("  cd {n}\n"), String::new()) };
         format!(
             "Next steps:\n{go}\
-             \x20 skald{game} play     play it\n\
-             \x20 skald{game} dev      open it, every saved file appears at once\n\
-             \x20 skald{game} edit     open it in the editor\n\
-             \x20 skald{game} check    check everything without a graphics card\n\
-             \x20 skald{game} build    make a finished game of it that runs without Skald\n\
+             \x20 {skald}{game} play     play it\n\
+             \x20 {skald}{game} dev      open it, every saved file appears at once\n\
+             \x20 {skald}{game} edit     open it in the editor\n\
+             \x20 {skald}{game} check    check everything without a graphics card\n\
+             \x20 {skald}{game} build    make a finished game of it that runs without Skald\n\
              The best places to start are scenes/{scene}.toml and scripts/{scene}.luau. \
-             AGENTS.md has the most important things for a coding agent."
+             README.md lists the keys, AGENTS.md has the most important things for a coding agent."
         )
     }
 }
