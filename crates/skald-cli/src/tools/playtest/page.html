@@ -124,8 +124,8 @@ const table = (head, rows, left) => {
   return put(el("div", null, "scroll"), t);
 };
 put(m, el("h2", "How they fared"),
-  table(["Variant", "Style", "Runs", "Finished", "Deaths", "Damage", "Healed", "Time"],
-    R.balance.map(b => [b.variant || "as it is", b.style, b.runs, b.finished + " %", b.deaths, b.damage, b.healed, time(b.seconds)]), 2));
+  table(["Variant", "Style", "Runs", "Finished", "Foe left at best", "Deaths", "Damage", "Healed", "Time"],
+    R.balance.map(b => [b.variant || "as it is", b.style, b.runs, b.finished + " %", b.foe_left == null ? "–" : b.foe_left + " %", b.deaths, b.damage, b.healed, time(b.seconds)]), 2));
 put(m, el("h2", "Not used yet"));
 const list = (t, l) => put(m, el("p", t + ": " + (l.length ? l.join(", ") : "nothing missing")));
 list("Actions", R.coverage.missing.actions);

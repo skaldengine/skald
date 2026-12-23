@@ -53,6 +53,7 @@ pub struct Stat {
     pub deaths: usize,
     pub hurt: f32,
     pub healed: f32,
+    pub foe: Option<f32>,
 }
 impl All {
     /// Einen Lauf dazunehmen. Schreibt Aufzeichnungen sofort, damit sie nicht im Speicher liegen
@@ -99,11 +100,12 @@ impl All {
             deaths: r.deaths.len(),
             hurt: r.hurt,
             healed: r.healed,
+            foe: r.foe,
         });
         self.runs.push(json!({
             "run": r.number, "seed": r.seed, "style": r.style, "device": r.device, "variant": r.variant,
             "outcome": r.outcome, "seconds": round(r.t), "deaths": r.deaths.len(), "damage": round(r.hurt),
-            "healed": round(r.healed), "goals": r.goals, "findings": r.found.len(),
+            "healed": round(r.healed), "foe_left": r.foe.map(|f| round(f * 100.0)), "goals": r.goals, "findings": r.found.len(),
             "measured": { "frame_ms": r.cost, "slowest_at": { "scene": r.slow.0, "second": round(r.slow.1) },
                           "seconds": round(r.secs) },
         }));
@@ -132,9 +134,11 @@ impl All {
         let row = |((v, st), l): (&(&str, &str), &Vec<&Stat>)| {
             let n = l.len() as f32;
             let mean = |f: &dyn Fn(&Stat) -> f32| round(l.iter().map(|s| f(s)).sum::<f32>() / n);
+            let foe: Vec<f32> = l.iter().filter_map(|s| s.foe).collect();
+            let foe = (!foe.is_empty()).then(|| round(foe.iter().sum::<f32>() / foe.len() as f32 * 100.0));
             json!({ "variant": v, "style": st, "runs": l.len(), "finished": mean(&|s| s.won as u8 as f32 * 100.0),
                     "deaths": mean(&|s| s.deaths as f32), "damage": mean(&|s| s.hurt), "healed": mean(&|s| s.healed),
-                    "seconds": mean(&|s| s.t) })
+                    "foe_left": foe, "seconds": mean(&|s| s.t) })
         };
         by.iter().map(row).collect()
     }

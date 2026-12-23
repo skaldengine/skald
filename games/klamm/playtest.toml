@@ -7,7 +7,17 @@ won = "local P = hoehle and hoehle(); return P and require('ablauf').phase == 'f
 [probe]
 hp = "local a = hoehle and require('ablauf'); return a and a.h and a.h.f.leben"
 max = "local a = hoehle and require('ablauf'); return a and a.h and a.h.f.max"
-foe = "local a = hoehle and require('ablauf'); return a and a.b and a.b.f.leben"
+# Both lives of Orun together
+foe = "local a = hoehle and require('ablauf'); local b = a and a.b; return b and b.f.leben + (if b.stufe <= 2 then require('orun').WERTE.leben2 else 0)"
+stamina = "local a = hoehle and require('ablauf'); return a and a.h and a.h.ausdauer / 100"
+# Fire and lightning on the ground exist only in kern.gefahren
+danger = """
+local a = hoehle and require('ablauf')
+if not (a and a.h) then return end
+local p = a.h.e.pos
+for _, k in require('kern').gefahren do
+    if k.trifft(p, if k.weg then 0 else 0.12) then return if k.weg then flat(k.weg(p)) else true end
+end"""
 fight = "return hoehle ~= nil and require('ablauf').phase == 'kampf'"
 
 [limits]

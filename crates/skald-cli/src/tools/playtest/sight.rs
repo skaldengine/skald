@@ -17,6 +17,9 @@ pub struct Sight {
     /// Wohin das Skript die Figur laufen lassen will
     pub want: Vec3,
     pub grounded: bool,
+    /// Die Zeit des Spiels steht: Pause, Tagebuch, Menü. Die Figur sieht dann noch aus, als liefe sie
+    pub halted: bool,
+    clock: f32,
     /// Hängt, klettert, schwimmt, reitet
     pub held: bool,
     pub clip: String,
@@ -28,7 +31,12 @@ pub struct Sight {
     pub hp: Option<f32>,
     pub max: f32,
     pub foe: Option<f32>,
+    /// Am meisten und am wenigsten, was der Gegner je hatte
+    pub worn: Option<[f32; 2]>,
     pub fight: Option<bool>,
+    pub stamina: Option<f32>,
+    /// Hier trifft ihn gleich etwas: die Richtung hinaus, null heißt ausweichen, egal wohin
+    pub danger: Option<Vec3>,
     pub won: bool,
     /// Uhr des Laufs, über Szenen hinweg
     pub t: f32,
@@ -42,6 +50,8 @@ impl Sight {
     pub fn look(&mut self, w: &World, plan: &Plan, dt: f32) {
         self.t += dt;
         self.frame += 1;
+        self.halted = w.time == self.clock;
+        self.clock = w.time;
         if self.scene != w.scene_name {
             (self.scene, self.hero) = (w.scene_name.clone(), None);
         }
@@ -65,7 +75,16 @@ impl Sight {
         self.hp = num(&plan.probe.hp);
         self.max = num(&plan.probe.max).unwrap_or(self.max.max(self.hp.unwrap_or(0.0)));
         self.foe = num(&plan.probe.foe);
+        if let Some(f) = self.foe {
+            let [most, least] = self.worn.unwrap_or([f, f]);
+            self.worn = Some([most.max(f), least.min(f)]);
+        }
         self.fight = ask(&plan.probe.fight).and_then(|v| v.as_bool());
+        self.stamina = num(&plan.probe.stamina);
+        self.danger = ask(&plan.probe.danger).and_then(|v| match v {
+            serde_json::Value::Bool(b) => b.then_some(Vec3::ZERO),
+            v => serde_json::from_value::<[f32; 3]>(v).ok().map(Vec3::from),
+        });
         self.won |= ask(&plan.won).is_some_and(|v| v != serde_json::Value::Null && v != false);
     }
     /// Ist diese Stelle im Bild und nichts davor? `wide`: Seitenverhältnis des Bilds

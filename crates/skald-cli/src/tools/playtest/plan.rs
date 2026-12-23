@@ -35,6 +35,10 @@ pub struct Probe {
     pub foe: Option<String>,
     /// Wird gerade gekämpft? Ohne Angabe: sobald ein Gegner nah ist
     pub fight: Option<String>,
+    /// Ausdauer, 0 bis 1. Wer sie sieht, hebt sich etwas zum Ausweichen auf
+    pub stamina: Option<String>,
+    /// Steht der Held in etwas, das nur das Skript kennt? Die Richtung hinaus, `true` zum Ausweichen oder nil
+    pub danger: Option<String>,
 }
 /// Ab wann etwas ein Befund ist
 #[derive(Deserialize, Clone, Copy, Debug)]

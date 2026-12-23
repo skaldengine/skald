@@ -118,7 +118,7 @@ impl Player {
     }
     /// Merkt, ob die Figur auf ihn hört und ob sie vorankommt
     fn feel(&mut self, s: &Sight, dt: f32) {
-        let moves = s.want.length() > 0.1 || s.vel.length() > 0.3 || s.held;
+        let moves = !s.halted && (s.want.length() > 0.1 || s.vel.length() > 0.3 || s.held);
         self.numb = if moves && s.hero.is_some() { 0.0 } else { self.numb + dt };
         if s.pos.distance(self.since.1) > 0.35 || s.want.length() < 0.5 {
             self.since = (s.t, s.pos);

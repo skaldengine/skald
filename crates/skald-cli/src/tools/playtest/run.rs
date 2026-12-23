@@ -58,6 +58,8 @@ pub struct Run {
     pub deaths: Vec<(String, glam::Vec3, f32)>,
     pub hurt: f32,
     pub healed: f32,
+    /// So viel Leben hatte der Gegner im besten Versuch noch, 0 bis 1
+    pub foe: Option<f32>,
     /// Ziel → Sekunde, in der es erreicht war
     pub goals: BTreeMap<String, f32>,
     /// Rechenzeit je Bild ohne Zeichnen, Millisekunden: Mitte, 99 %, längstes und wo das war
@@ -129,6 +131,7 @@ fn attempt(a: &Assets, plan: &Plan, o: &Order) -> Run {
         deaths: watch.deaths,
         hurt: watch.hurt,
         healed: watch.healed,
+        foe: s.worn.map(|w| (w[1] / w[0].max(1e-3)).clamp(0.0, 1.0)),
         goals,
         cost: [at(0.5), at(0.99), slow.2],
         slow: (slow.0, slow.1),

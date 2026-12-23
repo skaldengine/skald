@@ -7,8 +7,11 @@ use skald_core::{
 };
 use std::collections::BTreeSet;
 
-/// Marke in den Animationen: ab hier tut es weh
+/// Marken in den Animationen: zwischen ihnen tut es weh
 const STRIKE: &str = "an";
+const OVER: &str = "aus";
+/// Bei diesem Teil der Spanne ist die Klinge meist da. Wer schon auf den Anfang antwortet, weicht zu früh aus
+const TOUCH: f32 = 0.4;
 /// Weiter weg ist es noch kein Kampf
 const NEAR: f32 = 16.0;
 
@@ -28,6 +31,8 @@ struct Blow {
     lead: f32,
     /// Wie viele Treffer dieses Angriffs er schon beantwortet hat
     done: usize,
+    /// Schlägt trotzdem zu, statt die Lücke danach abzuwarten
+    greedy: bool,
 }
 #[derive(Default)]
 pub struct Fight {
@@ -39,6 +44,8 @@ pub struct Fight {
     side: f32,
     turn: f32,
     drink: f32,
+    /// Gefahr am Boden: zuletzt gesehen, und ob er sie bemerkt hat
+    ground: (f32, bool),
 }
 /// Was er jetzt tun will: Richtung in der Welt und Handlungen
 #[derive(Default)]
@@ -70,6 +77,18 @@ impl Fight {
         }
         let side = Vec3::new(-to.z, 0.0, to.x) * self.side;
         let reach = plan.reach.unwrap_or(2.4);
+        let breath = s.stamina.unwrap_or(1.0);
+        if let Some(out) = s.danger {
+            if s.t - self.ground.0 > 0.6 {
+                self.ground.1 = r.f() < 0.5 + 0.5 * st.skill;
+            }
+            self.ground.0 = s.t;
+            if self.ground.1 {
+                let way = if out == Vec3::ZERO { side } else { (out.normalize_or(side) + side * 0.3).normalize() };
+                let press = Some("dodge").filter(|_| out == Vec3::ZERO);
+                return Act { way, sprint: true, press, ..Default::default() };
+            }
+        }
         // Der Angriff, der als Nächstes trifft, auch wenn ihn ein anderer führt
         let mut busy = false;
         let foes: Vec<&Entity> =
@@ -93,19 +112,22 @@ impl Fight {
                 self.drink = s.t + r.range(2.0, 5.0);
                 return Act { way: -to, press: Some("heal"), ..Default::default() };
             }
-            return Act { way: -to, sprint: true, ..Default::default() };
+            return Act { way: -to, sprint: breath > 0.3, ..Default::default() };
         }
         if d > reach {
-            return Act { way: to, sprint: d > reach * 2.5, ..Default::default() };
+            return Act { way: to, sprint: d > reach * 2.5 && breath > 0.4, ..Default::default() };
         }
         if s.t < self.next {
             let way = if busy { side * 0.6 - to * 0.3 } else { side * 0.2 };
             return Act { way, ..Default::default() };
         }
-        // Wer es kann, schlägt nur in die Lücken
-        if busy && r.f() < st.skill {
-            self.next = s.t + 0.1;
+        // Wer es kann, schlägt nur in die Lücken und behält genug Luft zum Ausweichen
+        let greedy = self.blow.as_ref().is_some_and(|b| b.who == foe.id && b.greedy);
+        if busy && !greedy {
             return Act { way: side * 0.5, ..Default::default() };
+        }
+        if breath < 0.3 * st.skill {
+            return Act { way: side * 0.5 - to * 0.5, ..Default::default() };
         }
         self.combo += 1;
         let rest = self.combo.is_multiple_of(2 + (st.skill * 3.0) as u32);
@@ -134,7 +156,8 @@ impl Fight {
                 _ => Answer::Dodge,
             };
             let lead = 0.17 + r.range(-1.0, 1.0) * (1.0 - st.skill) * 0.2;
-            self.blow = Some(Blow { who: e.id, clip: clip.into(), since: s.t, answer, lead, done: 0 });
+            let greedy = r.f() > st.skill;
+            self.blow = Some(Blow { who: e.id, clip: clip.into(), since: s.t, answer, lead, done: 0, greedy });
         }
         let b = self.blow.as_mut()?;
         // Erst nach seiner Reaktionszeit weiß er überhaupt davon
@@ -154,7 +177,11 @@ impl Fight {
 fn windup(c: &Char) -> Option<(&str, Vec<f32>)> {
     let (n, t, _) = c.anim.current()?;
     let speed = c.anim.speed().max(0.05);
-    let hits = c.clips.0.get(n)?.events.iter().filter(|e| e.name == STRIKE);
-    let left: Vec<f32> = hits.map(|e| (e.t - t) / speed).collect();
+    let all = &c.clips.0.get(n)?.events;
+    let touch = |from: f32| {
+        let end = all.iter().filter(|e| e.name == OVER && e.t > from).map(|e| e.t).min_by(f32::total_cmp);
+        from + end.map_or(0.0, |e| (e - from) * TOUCH)
+    };
+    let left: Vec<f32> = all.iter().filter(|e| e.name == STRIKE).map(|e| (touch(e.t) - t) / speed).collect();
     left.iter().any(|x| *x > -0.05).then_some((n, left))
 }

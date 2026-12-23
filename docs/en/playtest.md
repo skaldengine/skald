@@ -78,6 +78,9 @@ hp = "store.hp"
 max = "100"
 foe = "store.boss_hp"
 fight = "store.fight"              # default: an enemy within 16 m
+stamina = "store.breath / 100"     # 0 to 1. Without it they never save any for dodging
+danger = "danger_at(hero.pos)"     # fire and the like that only your script knows: the way out as a vector,
+                                   # true to dodge, nil when it is safe
 
 [[goal]]                           # in this order, each scene has its own
 name = "gate"
@@ -131,7 +134,7 @@ With `must = true` the playtest fails when the finding is *not* there. The lab g
 
 ## Balance
 
-The page lists for every style how many runs finished, deaths, damage taken, healing and time. To see what a value does, give it a name in `[vary]` and try several:
+The page lists for every style how many runs finished, how much life the foe had left in the best attempt (needs `foe` under `[probe]`), deaths, damage taken, healing and time. To see what a value does, give it a name in `[vary]` and try several:
 
 ```toml
 [vary]
