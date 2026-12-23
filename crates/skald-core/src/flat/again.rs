@@ -1,7 +1,7 @@
 //! Für den Editor: Bilder nach einer Änderung an ihrer Beschreibung sofort neu zeigen, und eine Bewegung an einer
 //! Stelle anhalten, um sie anzusehen.
 use super::{Drawn, Sprite};
-use crate::world::{Entity, World};
+use crate::world::{DRAWN, Entity, World};
 use anyhow::{Error, Result};
 use std::{collections::BTreeSet, sync::Arc};
 
@@ -34,15 +34,14 @@ impl Sprite {
 impl World {
     /// Diese Dateien haben einen neuen Text. Was sich nicht lesen lässt, bleibt im Bild, wie es war
     pub fn redraw2(&mut self, files: &BTreeSet<String>) -> Result<()> {
-        let Some(p) = &self.flat else { return Ok(()) };
-        p.shelf.forget(files);
+        self.shelf.forget(files);
         let mut bad: Option<Error> = None;
         for s in self.entities.iter_mut().filter_map(|e| e.sprite.as_deref_mut()) {
             if !files.iter().any(|f| s.is_from(f)) {
                 continue;
             }
             let (clip, at) = (s.clip().to_string(), s.play.time(&s.drawn.sheet.clips));
-            if let Err(e) = p.shelf.get(&s.desc.image).and_then(|d| s.renew(d, &clip, at)) {
+            if let Err(e) = self.shelf.get(&s.desc.image).and_then(|d| s.renew(d, &clip, at)) {
                 bad.get_or_insert(e);
             }
         }
@@ -50,7 +49,7 @@ impl World {
     }
     /// Steht etwas in der Szene, dessen Bild aus dieser Datei kommt?
     pub fn wears2(&self, file: &str) -> bool {
-        self.flat.is_some() && self.entities.iter().any(|e: &Entity| e.sprite.as_ref().is_some_and(|s| s.is_from(file)))
+        self.entities.of(DRAWN).any(|e: &Entity| e.sprite.as_ref().is_some_and(|s| s.is_from(file)))
     }
     /// Alles mit einem Bild aus dieser Datei bei dieser Sekunde der Bewegung zeigen, leer: wie am Anfang
     pub fn pose2(&mut self, file: &str, clip: &str, at: f32) {

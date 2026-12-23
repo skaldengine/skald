@@ -27,6 +27,8 @@ pub const HELD: What = 64;
 pub const STUCK: What = 128;
 /// Boot
 pub const BOAT: What = 256;
+/// Hat ein Bild aus `sprites/`
+pub const DRAWN: What = 1024;
 /// Angefasst seit Beginn dieses Bildes
 const NOW: What = 1 << 13;
 /// Angefasst im Bild davor
@@ -51,6 +53,7 @@ fn what(e: &Entity) -> What {
         | bit(e.held.is_some(), HELD)
         | bit(!e.decals.is_empty(), STUCK)
         | bit(e.boat.is_some(), BOAT)
+        | bit(e.sprite.is_some(), DRAWN)
 }
 
 /// Lesen geht wie bei einer Liste. Wer eines ändern will, nimmt `things[i]` oder `iter_mut`: Beides setzt die Marke.

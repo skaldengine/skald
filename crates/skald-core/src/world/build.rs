@@ -200,6 +200,7 @@ impl World {
             last_down: 0,
             seat_last: [0; crate::input::SEATS.len()],
             desk: a.desk.clone(),
+            shelf: a.shelf.clone(),
             heard: None,
             story: Default::default(),
             texts: a.texts.clone(),

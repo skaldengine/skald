@@ -1,5 +1,6 @@
 //! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen. Jeder Schritt hat seine eigene Datei.
 mod bend;
+mod cards;
 mod composite;
 mod contact;
 mod data;
@@ -239,6 +240,8 @@ impl Renderer {
         p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
+        // Vor Glas, Wasser und Teilchen: Sie alle fragen die Tiefe, was vor ihnen steht
+        p.cards.record(cmd, &x, &p.fog, now)?;
         p.glass.prepare(cmd, &x, &p.fog);
         fx.record(cmd, &x, &p.water, &self.res.meshes)?;
         p.volumes.record(cmd, &x, &self.res.volumes)?;

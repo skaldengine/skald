@@ -1,6 +1,7 @@
 //! Was das Spiel dem Renderer für ein Bild übergibt.
 mod air;
 mod camera;
+mod cards;
 mod contact;
 mod curve;
 mod decal;
@@ -19,6 +20,7 @@ mod volumes;
 
 pub use air::*;
 pub use camera::Camera;
+pub use cards::*;
 pub use contact::{ContactDesc, ContactGpu};
 pub use curve::{CURVE, curve};
 pub use decal::{Decal, FOREVER, MAX_DECALS, MAX_ON_THING, Wipe};
@@ -106,6 +108,8 @@ pub struct View {
     pub land: Option<Arc<crate::LandLook>>,
     /// So schnell füllen sich Spuren im Boden wieder, in Metern je Sekunde
     pub trail_heal: f32,
+    /// Bilder in einer 3D-Szene
+    pub cards: Option<Box<Cards>>,
     /// Eine 2D-Szene: Dann zählt nur das hier, dazu Zeit, Oberfläche und Blende. Von den Schritten für 3D läuft keiner
     pub flat: Option<Box<FlatView>>,
     /// Dieses Bild ist ein Teil des Bildschirms

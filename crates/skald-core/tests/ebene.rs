@@ -164,3 +164,28 @@ fn a_figure_shows_the_text_of_the_editor_where_it_is() {
     w.pose2(FILE, "", 0.0);
     assert_eq!(turned(&w), [0.0, 25.0]);
 }
+#[test]
+fn a_figure_stands_in_a_scene_of_three_dimensions() {
+    let scene = "[[entity]]\nname = \"doll\"\npos = [2, 1, 5]\nrot = [90, 0, 0]
+        sprite = { image = \"doll\", facing = \"fixed\" }\n";
+    let a = game("ebene_tief", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);
+    puppe::doll(&a);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let leg = |g: &Game| {
+        let w = g.world.borrow();
+        w.bone2(w.find("doll").unwrap(), "leg").unwrap()
+    };
+    let (at, angle) = leg(&g);
+    assert!(at.x == 2.0 && at.y > 1.0 && angle.abs() < 0.1, "{at} {angle}");
+    // Das Bild steht quer, sein Rechts ist -z. Wie weit etwas davor liegt, zählt nicht
+    g.eval(&format!("world:find('doll'):reach('aim', v3(7, {}, {}))", at.y, at.z - 3.0)).unwrap();
+    run(&mut g, &a, 2);
+    let (there, angle) = leg(&g);
+    assert!(there.distance(at) < 1e-3 && (angle - 90.0).abs() < 1.0, "{there} {angle}");
+    // Rumpf, Arm und Bein, der Handschuh ist versteckt
+    let mut w = g.world.borrow_mut();
+    assert_eq!(w.cards(&w.cam).map(|c| c.list.len()), Some(3));
+    let id = w.find("doll").unwrap();
+    w.get_mut(id).unwrap().visible = false;
+    assert!(w.cards(&w.cam).is_none());
+}

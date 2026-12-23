@@ -38,4 +38,4 @@ pub use pool::{Pool, PoolDesc};
 pub use relief::Relief;
 pub use sheet::{ENDINGS, Sheet, SheetDesc};
 pub use space::{KeptSpace, Space};
-pub use sprite::{Blend, SpriteDesc, named};
+pub use sprite::{Blend, Facing, SpriteDesc, named};

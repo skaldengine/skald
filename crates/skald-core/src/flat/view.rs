@@ -213,7 +213,7 @@ fn look(l: &LookDesc) -> FlatLook {
 
 impl World {
     /// Zeigt das Bild, um das es gerade geht, dieses Ding nicht? Siehe `cam:hide`
-    fn hidden_here(&self, e: &Entity) -> bool {
+    pub(super) fn hidden_here(&self, e: &Entity) -> bool {
         self.panes.hides(e.id) || e.attach.as_ref().is_some_and(|a| self.panes.hides(a.parent))
     }
 }
