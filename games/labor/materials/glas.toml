@@ -67,9 +67,9 @@ emissive = [0.35, 1.5, 3.2]
 veil = { opacity = 0.10, rim = 0.85, rim_power = 2.0, ragged = 0.35, scale = 0.22, flow = [0.0, 0.18, 0.0], distort = 0.05 }
 emissive = [0.10, 0.42, 0.62]
 [glas_rauch]
-veil = { opacity = 0.75, ragged = 0.85, scale = 0.38, flow = [0.02, 0.16, 0.0], soft = 0.35 }
+veil = { opacity = 0.75, ragged = 0.85, scale = 0.38, flow = [0.02, 0.16, 0.0], soft = 0.35, fade = 0.9 }
 [glas_hitze]                              # only bends what is behind it
-veil = { opacity = 0.9, add = true, ragged = 0.3, scale = 0.07, flow = [0.0, 0.35, 0.0], distort = 0.035 }
+veil = { opacity = 0.9, add = true, ragged = 0.3, scale = 0.07, flow = [0.0, 0.35, 0.0], distort = 0.035, fade = 0.9 }
 
 # ---------------- Around it
 [glas_mauer]
@@ -79,10 +79,10 @@ wear = 0.7
 a = { set = "wasser_platten", size = 2.4, bump = 0.9, tint = [1.15, 1.12, 1.10] }
 wear = 0.4
 [glas_fels]
-a = { set = "klettern_hoehle_marble_cliff_05", size = 3.2, bump = 1.2, tint = [0.62, 0.62, 0.70] }
+a = { set = "klettern_hoehle_rock_boulder_dry", size = 2.8, bump = 1.3, tint = [0.52, 0.53, 0.60] }
 wear = 0.5
 [glas_holz]
-a = { set = "story_wood", size = 0.7, tint = [0.80, 0.66, 0.54], bump = 1.2 }
+a = { set = "story_wood", size = 0.6, uv = true, tint = [0.72, 0.62, 0.54], bump = 1.0 }
 wear = 0.5
 [glas_kork]
 a = { set = "wood", size = 0.05, tint = [1.1, 0.82, 0.55], rough = 1.1 }
@@ -92,11 +92,11 @@ wear = 0.4
 [glas_eisen]
 a = { set = "augen_stone", size = 0.2, tint = [0.9, 0.86, 0.86], rough = 0.6, metal = 0.8, bump = 0.6 }
 [glas_papier]
-a = { set = "cloth", size = 0.05, tint = [1.5, 1.32, 1.0], rough = 1.0, bump = 0.4 }
+a = { set = "augen_stone", size = 0.3, tint = [3.4, 3.0, 2.3], rough = 1.0, bump = 0.2 }
 [glas_leder]
-a = { set = "cloth", size = 0.09, tint = [0.34, 0.13, 0.07], rough = 0.62, bump = 0.5 }
+a = { set = "animation_leder", size = 0.25, tint = [1.5, 0.95, 0.8], rough = 0.75, bump = 0.8 }
 [glas_wachs]
-a = { set = "cloth", size = 1.0, tint = [1.6, 1.4, 1.05], rough = 0.42, bump = 0.05 }
+a = { set = "augen_stone", size = 0.6, tint = [4.4, 3.9, 2.9], rough = 0.42, bump = 0.1 }
 sss = 0.5
 [glas_docht]
 a = { set = "cloth", size = 0.05, tint = [0.05, 0.04, 0.03] }

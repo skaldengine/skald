@@ -32,13 +32,6 @@ float tex_size(uint id) {
 float tex_level(uint id, float px) { return max(0, log2(tex_size(id) / px)); }
 
 #include "common_clear.slang"
-/// Ob dieser Shader Glas und Aufkleber kennt. Das Licht gibt es in zwei Fassungen, siehe rt_clear.slang
-#ifdef NO_CLEAR
-static const bool CLEAR = false;
-#else
-static const bool CLEAR = true;
-#endif
-
 struct Vertex {
     float3 pos;
     uint normal;
@@ -117,8 +110,6 @@ static const uint I_WIND = 4;
 static const uint I_CUT = 8; // hat ausgeschnittenes Material
 static const uint I_HOLES = 16; // alles daran kann Löcher bekommen
 static const uint I_LAMP = 32; // ist selbst eine Lampe: Sein Leuchten zählt schon als direktes Licht
-static const uint I_GLASS = 128; // etwas daran lässt Licht durch, die Arten stehen ab Bit 8
-static const uint I_CLEAR = 64; // alles daran
 
 struct Layer {
     uint base, norm, orm;
@@ -164,7 +155,6 @@ static const uint M_EMBER = 512;
 static const uint M_GRAIN = 1024;
 static const uint M_MOUNTAIN = 2048;
 static const uint M_CUT = 4096; // Blatt: Deckkraft statt Höhe im Alphakanal, Licht scheint durch
-static const uint M_GLASS = 1u << 14; // lässt Licht durch, siehe Glass
 static const uint M_EVERGREEN = 8192; // färbt sich im Herbst nicht
 static const uint M_FUR = 1u << 19; // Haare: Emission trägt dann die Richtung der Strähne
 static const float LEAF = .45; // Kennung im vierten Materialkanal

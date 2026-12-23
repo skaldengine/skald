@@ -76,6 +76,8 @@ pub struct VeilDesc {
     pub distort: f32,
     /// Fransen: 0 = gleichmäßig, 1 = zerrissen
     pub ragged: f32,
+    /// Läuft zum Rand der Textur hin aus: Anteil des Halbmessers, 0 = bis zum Rand voll
+    pub fade: f32,
     /// Größe des Musters in Metern und wie schnell es wandert, m/s
     pub scale: f32,
     pub flow: [f32; 3],
@@ -93,6 +95,7 @@ impl Default for VeilDesc {
             edge: 0.0,
             distort: 0.0,
             ragged: 0.0,
+            fade: 0.0,
             scale: 0.5,
             flow: [0.0, 0.2, 0.0],
             pattern: "smoke".into(),
@@ -148,6 +151,7 @@ pub(super) fn veil(name: &str, v: &VeilDesc, textured: bool) -> Result<GlassGpu>
         edge: v.edge,
         distort: v.distort,
         ragged: v.ragged,
+        thick: v.fade.clamp(0.0, 1.0),
         scale: v.scale.max(1e-3),
         flow: v.flow,
         pattern: pattern as u32,

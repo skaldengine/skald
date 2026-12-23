@@ -148,9 +148,7 @@ impl UserData for Ent {
             attempt(lua, |w| attach(w, t.0, p.0, bone.as_deref(), off, rot))
         });
         // Materialien tauschen, eine leere Tabelle gibt die alten zurück
-        m.add_method("paint", |lua, t, p: BTreeMap<String, String>| {
-            attempt(lua, |w| w.repaint(t.0, p).map_err(err))
-        });
+        m.add_method("paint", |lua, t, p: BTreeMap<String, String>| attempt(lua, |w| w.repaint(t.0, p).map_err(err)));
         lamp::methods(m);
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
         super::water::boat(m);

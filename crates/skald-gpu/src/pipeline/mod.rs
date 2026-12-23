@@ -92,14 +92,7 @@ impl Pipelines {
         let done: Vec<_> = todo
             .par_iter()
             .map(|&(i, h)| {
-                let loud = std::env::var_os("SKALD_PIPES").is_some();
-                if loud {
-                    eprintln!("> {}", this.descs[i].name);
-                }
                 let p = this.build(&this.descs[i], h);
-                if loud {
-                    eprintln!("< {}", this.descs[i].name);
-                }
                 crate::LOAD.step();
                 (i, h, p)
             })

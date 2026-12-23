@@ -57,6 +57,7 @@ struct Side {
     float rough;
     float3 emissive;
     float keep; // 1 = ganz da, 0 = aufgelöst
+    float2 uv;
     float3 lp, prev; // Ort im Modell und im letzten Bild
     float seed;
 };
@@ -70,6 +71,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
     uint3 ix = uint3(m->rt_idx[pr * 3], m->rt_idx[pr * 3 + 1], m->rt_idx[pr * 3 + 2]);
     s.p = o + d * h.t;
     s.lp = a.lp;
+    s.uv = a.uv;
     s.g = a.m->glass;
     s.mat = i->materials[m->rt_mat[pr]];
     s.keep = 1 - i->dissolve;
@@ -97,7 +99,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
         b += .45 * (float3(vnoise(q * 2.7 + 9), vnoise(q * 2.7 + 41), vnoise(q * 2.7 + 73)) - .5);
         n += b * s.g.wavy;
     }
-    s.dirt = px < .02 ? grime(s.g, a.lp, a.n) : float2(s.g.dirt * .25);
+    s.dirt = px < .02 ? grime(s.g, a.lp, a.n, px) : float2(s.g.dirt * .25);
     if (px < .0015) n += scratch(s.g, a.lp) * smoothstep(.0015, .0003, px);
     Layer l = a.m->a;
     float4 c = stain(a, clamp(1 / max(px * l.tile, 1e-5), 8, 4096));

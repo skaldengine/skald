@@ -43,6 +43,7 @@ struct Later {
 };
 struct Sight {
     float3 c; // Farbe
+    float3 glow, share; // Licht in Trübem und auf Staub, verrauscht, und wie viel davon ankommt
     float3 keep; // was vom geraden Blick dahinter bleibt
     bool bent; // der Blick wurde gebrochen
     Later mirror[2];
@@ -78,7 +79,7 @@ struct Walk {
     /// Durch einen Schleier geht es geradeaus
     [mutating]
     void veiled(Side a) {
-        Veil v = veil(f, a.g, a.lp, a.flat, abs(dot(a.flat, d)), a.seed);
+        Veil v = veil(f, a.g, a.lp, a.uv, a.flat, abs(dot(a.flat, d)), a.seed);
         // Weich, wo Festes durch den Schleier ragt
         float room = r.bent ? 1 : saturate((tmax - gone) / a.g.soft);
         float w = v.a * smoothstep(0, 1, room) * a.keep, line = sq(1 - room) * a.g.edge * a.keep;
@@ -184,7 +185,7 @@ struct Walk {
         uint m = in_.top(f);
         if (m != 0) {
             uint2 e = in_.e[m - 1];
-            body(f, f->materials[e.x - 1].glass, e.y, o, d, h.any ? h.t : 4, thr, ask, s);
+            r.c += body(f, e.x - 1, e.y, o, d, h.any ? h.t : 4, thr, ask, s);
         }
         if (!h.any || !h.clear) {
             end(h);
@@ -215,7 +216,7 @@ struct Walk {
             ask.add(f, thr * cover * alb, on, a.n, s);
             thr *= 1 - cover;
         }
-        r.c += thr * a.emissive * a.keep;
+        if (a.g.kind == G_PANE) r.c += thr * a.emissive * a.keep;
         cone += sq(a.rough) * .9;
         float F = a.g.kind == G_PANE ? pane(a, on, past, c, head) : solid(a, on, past, c, head, h.id, m);
         mirror(a, on, din, F, head);
@@ -240,7 +241,8 @@ Sight sight(Frame* f, float2 uv, float3 d, float tmin, float tmax, uint band, fl
         float3 from = w.d;
         w.ask = {};
         w.step(k == 0 ? tmin : 0);
-        w.r.c += w.ask.answer(f, from, w.s);
+        w.r.glow += answer(f, w.ask, from, w.s);
+        w.r.share += w.ask.all;
         if (max(w.thr.r, max(w.thr.g, w.thr.b)) < .008) w.done = true;
     }
     s = w.s;

@@ -31,8 +31,6 @@ bool pick_lamp(Frame* f, float3 p, inout uint s, out float3 dir, out float dist,
     e *= sum / best;
     return true;
 }
-/// Umgebungslicht in der Schwebe (n = 0) oder auf einer matten Fläche
-float3 dim(Frame* f, float3 n) { return f->ambient * (dot(n, n) > .5 ? lerp(.35, 1, n.y * .5 + .5) : .75); }
 /// Sonne und eine Lampe, die an einem Punkt in der Schwebe ankommen und zum Auge gestreut werden. n = 0: nach allen
 /// Seiten, sonst eine matte Fläche. Eine Schleife statt zweier Abschnitte: Jede Strahlenfrage steht so nur einmal da
 float3 light_in(Frame* f, float3 p, float3 d, float3 n, inout uint s) {
@@ -53,23 +51,21 @@ float3 light_in(Frame* f, float3 p, float3 d, float3 n, inout uint s) {
     }
     return c / PI;
 }
-/// Alles, was ein Schritt des Wegs beleuchtet haben will. Umgebungslicht bekommt jedes, Strahlen nur eines, nach Stärke
+/// Alles, was ein Schritt des Wegs beleuchtet haben will. Licht bekommt nur eines davon, nach Stärke
 struct Ask {
-    float3 c, p, n, w;
+    float3 p, n, w;
+    float3 all; // Anteile zusammen: So viel vom Licht kommt an
     float sum;
     [mutating]
     void add(Frame* f, float3 share, float3 at, float3 normal, inout uint s) {
-        c += share * dim(f, normal);
         float g = lum(share);
+        all += share;
         sum += g;
         if (g > 0 && rnd(s) * sum <= g) {
             p = at;
             n = normal;
             w = share / g;
         }
-    }
-    float3 answer(Frame* f, float3 d, inout uint s) {
-        return sum > 1e-4 ? c + w * sum * light_in(f, p, d, n, s) : c;
     }
 };
 
@@ -92,17 +88,19 @@ float3 flaws(Glass g, float3 lp, float3 ld, float t, float j) {
             float patch = smoothstep(.62 - .28 * g.flaws, .86 - .2 * g.flaws, vnoise(c * 1.3 + 40));
             float fein = .35 + .65 * smoothstep(.35, .75, vnoise(c * 9));
             float o = patch * fein * .8 * saturate(g.flaws * 1.4);
-            glint += (1 - a) * o * smoothstep(.72, .9, vnoise(c * 21 + 3));
+            float2 z = float2(c.x * .8 - c.z * .6, c.x * .6 + c.z * .8);
+            float fleck = vnoise(c * 21 + 3) * .5 + vnoise(float3(z.x, c.y * .9 + z.y * .4, z.y) * 34) * .5;
+            glint += (1 - a) * o * smoothstep(.66, .8, fleck);
             at += (1 - a) * o * (k + w) * dt;
             a += (1 - a) * o;
         }
         // Blasen: eine Kugel je Zelle, nur ihr Rand ist zu sehen
         float3 m = q + s * j, z = floor(m * 3);
         float h = hash31(z + 7);
-        if (h < g.flaws * .22) {
+        if (h < g.flaws * .13) {
             float3 mid = z + .3 + .4 * float3(hash31(z + 1), hash31(z + 2), hash31(z + 3));
             float3 r = mid - m * 3, dir = normalize(ld);
-            float x = length(r - dir * dot(r, dir)) / (.03 + .13 * h / max(g.flaws * .22, .01));
+            float x = length(r - dir * dot(r, dir)) / (.02 + .11 * sq(h / max(g.flaws * .13, .01)));
             float o = smoothstep(.55, .92, x) * smoothstep(1.0, .95, x) * .7;
             at += (1 - a) * o * (k + .5) * dt;
             a += (1 - a) * o;
@@ -113,8 +111,14 @@ float3 flaws(Glass g, float3 lp, float3 ld, float t, float j) {
     return float3(a, glint, a > 0 ? at / a : t);
 }
 
-/// Ein Stück Weg durch einen Körper: schwächt thr, meldet an, was Licht braucht
-void body(Frame* f, Glass g, uint inst, float3 o, float3 d, float t, inout float3 thr, inout Ask ask, inout uint s) {
+/// Ein Stück Weg durch einen Körper: schwächt thr, meldet an, was Licht braucht. Gibt zurück, was er selbst leuchtet
+float3 body(Frame* f, uint mat, uint inst, float3 o, float3 d, float t, inout float3 thr, inout Ask ask, inout uint s) {
+    Glass g = f->materials[mat].glass;
+    float3 own = f->materials[mat].emissive * f->instances[inst].glow;
+    if (max(own.r, max(own.g, own.b)) > 0) {
+        float3 k = max(g.absorb + g.haze, 8);
+        own *= thr * (1 - exp(-k * t));
+    }
     if (g.flaws > 0) {
         Instance* i = f->instances + inst;
         // Ort und Richtung im Modell, damit die Risse mitwandern
@@ -136,4 +140,5 @@ void body(Frame* f, Glass g, uint inst, float3 o, float3 d, float t, inout float
         thr *= 1 - w;
     }
     thr *= exp(-g.absorb * t);
+    return own;
 }

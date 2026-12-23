@@ -1,6 +1,16 @@
 // Speicherlayouts für Durchsichtiges und Aufkleber. Gegenstück: GlassGpu und DecalGpu in gpu_types.rs
 #pragma once
 
+/// Ob dieser Shader Glas und Aufkleber kennt. Das Licht gibt es in zwei Fassungen, siehe rt_clear.slang
+#ifdef NO_CLEAR
+static const bool CLEAR = false;
+#else
+static const bool CLEAR = true;
+#endif
+static const uint I_GLASS = 128; // Instance.flags: Etwas daran lässt Licht durch, die Arten stehen ab Bit 8
+static const uint I_CLEAR = 64; // alles daran
+static const uint M_GLASS = 1u << 14; // Material.flags: lässt Licht durch, siehe Glass
+
 /// Durchsichtiges. kind: 0 nichts davon, 1 Körper, 2 Scheibe, 4 Schleier. Bedeutung der Werte: res/glass.rs
 struct Glass {
     float3 absorb;

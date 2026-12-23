@@ -28,11 +28,39 @@ float3 end_at(Frame* f, Next h, float3 o, float3 d, float cone, inout uint s) {
         float2 uv = q.xy / q.w * .5 + .5;
         if (all(uv > 0) && all(uv < 1)) {
             float z = T2[pc.s->depth].SampleLevel(S_POINT, uv, 0).x;
-            if (abs(f->near / max(z, 1e-7) - q.w) < q.w * .012 + .008)
+            float near = abs(f->near / max(z, 1e-7) - q.w) - q.w * .012;
+            // Unscharf darf nur werden, was ringsum gleich weit weg ist: Sonst franst die Figur im Eis aus
+            float b = cone * h.t * f->res.y * .8 / q.w;
+            if (b > 1.5) {
+                float4 e = float4(f->res_inv * b, 0, 0), y;
+                y.x = T2[pc.s->depth].SampleLevel(S_POINT, uv + e.xz, 0).x;
+                y.y = T2[pc.s->depth].SampleLevel(S_POINT, uv - e.xz, 0).x;
+                y.z = T2[pc.s->depth].SampleLevel(S_POINT, uv + e.zy, 0).x;
+                y.w = T2[pc.s->depth].SampleLevel(S_POINT, uv - e.zy, 0).x;
+                y = abs(f->near / max(y, 1e-7) - q.w);
+                near = max(near, max(max(y.x, y.y), max(y.z, y.w)) - q.w * .08);
+            }
+            if (near < .008)
                 return behind(f, uv, cone * h.t * f->res.y * .8 / q.w);
         }
     }
     return shade(f, hit_at(f, h.id, h.prim, h.bc, o, d, h.t, .003 + cone), d, s);
+}
+/// Licht ringsum an einem Punkt in der Schwebe (n = 0) oder auf einer matten Fläche: ein Strahl in eine zufällige
+/// Richtung. Der Himmel allein ließe Trübes im Dunkel einer Kapelle leuchten
+float3 around(Frame* f, float3 p, float3 n, inout uint s) {
+    float2 u = float2(rnd(s), rnd(s));
+    float3 d;
+    if (dot(n, n) > .5) d = cosine_dir(n, u);
+    else {
+        float z = u.x * 2 - 1, r = sqrt(1 - z * z);
+        d = float3(r * cos(6.2832 * u.y), z, r * sin(6.2832 * u.y));
+    }
+    Next h = next(f, p, d, .002, 60, 1);
+    return h.any ? limit(end_at(f, h, p, d, .3, s), f, 12) : sky_map(f, d, 4);
+}
+float3 answer(Frame* f, Ask a, float3 d, inout uint s) {
+    return a.sum > 1e-4 ? a.w * a.sum * (light_in(f, a.p, d, a.n, s) + around(f, a.p, a.n, s)) : 0;
 }
 /// Himmel am Ende des Wegs, mit der Sonne darin: Sie macht Kristalle funkeln
 float3 sky_end(Frame* f, float3 d, float cone) {

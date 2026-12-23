@@ -42,8 +42,8 @@ end
 function tick(dt)
     gem.yaw = time.now * 18
     shield.glow = damp(shield.glow, 0.6, 3, dt)
+    if vector.magnitude(flat(WAY[goal] - ghost.pos)) < 0.25 then goal = goal % #WAY + 1 end
     local to = WAY[goal] - ghost.pos
-    if vector.magnitude(flat(to)) < 0.25 then goal = goal % #WAY + 1 end
     ghost.vel = vector.normalize(flat(to)) * 0.7
     turn(ghost, yaw_to(ghost.pos, WAY[goal]), 120, dt)
     -- It fades where the light of the windows falls on it

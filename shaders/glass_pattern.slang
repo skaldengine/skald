@@ -17,7 +17,7 @@ float hexagons(float2 p) {
 struct Veil {
     float a, x, y;
 };
-Veil veil(Frame* f, Glass g, float3 lp, float3 n, float c, float seed) {
+Veil veil(Frame* f, Glass g, float3 lp, float2 uv, float3 n, float c, float seed) {
     Veil v;
     float3 p = (lp - g.flow * f->time) / g.scale + seed * 17;
     float w = vnoise(p * 1.7) - .5;
@@ -37,19 +37,25 @@ Veil veil(Frame* f, Glass g, float3 lp, float3 n, float c, float seed) {
         body *= .35 + .65 * k;
     }
     v.a = saturate(body * lerp(1, smoothstep(g.ragged * .62, g.ragged * .62 + .30, v.x) * 1.15, saturate(g.ragged)));
+    // Zum Rand der Textur hin auslaufen, sonst sieht man das Blatt, auf dem der Rauch liegt
+    if (g.thick > 0) v.a *= smoothstep(0, g.thick, 1 - length(uv * 2 - 1) + (v.x - .47) * min(g.thick, .5));
     return v;
 }
 
-/// Schmutz auf Glas: x Staub, der Licht streut, y Schlieren und Fingerabdrücke, die es trüben
-float2 grime(Glass g, float3 lp, float3 n) {
+/// Schmutz auf Glas: x Staub, der Licht streut, y Schlieren und Fingerabdrücke, die es trüben.
+/// Was feiner ist als ein Bildpunkt (px in Metern), wird sein Mittel
+float2 grime(Glass g, float3 lp, float3 n, float px) {
     if (g.dirt <= 0) return 0;
-    float big = fbm3(lp * 5.3 + 3.7, 3) / .88, fine = vnoise(lp * 190) * .5 + vnoise(lp * 83) * .5;
+    float big = fbm3(lp * 5.3 + 3.7, 3) / .88, fine = .5;
+    if (px < .005)
+        fine = lerp(.5, vnoise(lp * 190), smoothstep(.0024, .001, px)) * .5
+            + lerp(.5, vnoise(lp * 83), smoothstep(.005, .0022, px)) * .5;
     float dust = smoothstep(.95 - g.dirt * .75, 1.15 - g.dirt * .35, big * .62 + fine * .42 + saturate(n.y) * .30);
     // Abdruck: Oval mit Rillen, je Feld von 6 cm höchstens einer
     float3 q = lp / .06, c = floor(q);
     float r = hash31(c + 5.3);
     float mark = 0;
-    if (r < g.dirt * .55) {
+    if (r < g.dirt * .55 && px < .004) {
         float3 m = float3(hash31(c + 1.1), hash31(c + 2.2), hash31(c + 3.3)) * .5 + .25, e = (q - c - m) * .06;
         float l = length(e * float3(1, .75, 1));
         float ridge = .55 + .45 * sin(length(e + float3(.002, .003, 0)) * 7400 + vnoise(lp * 260) * 5);

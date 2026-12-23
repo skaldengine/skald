@@ -2,8 +2,8 @@
 mod commit;
 mod decal;
 mod desc;
-mod glass;
 mod face;
+mod glass;
 mod material;
 mod mesh;
 mod pack;
@@ -15,9 +15,9 @@ mod texture;
 
 pub use decal::DecalDesc;
 pub use desc::{LayerDesc, MaterialDesc};
-pub use glass::{GlassDesc, VeilDesc};
-pub(crate) use glass::SOLID;
 pub use face::{Face, FaceLook};
+pub(crate) use glass::SOLID;
+pub use glass::{GlassDesc, VeilDesc};
 pub use mesh::{GpuMesh, Names};
 pub use reach::{Reach, Spot};
 pub use sheet::Sheet;

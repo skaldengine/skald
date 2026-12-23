@@ -56,9 +56,27 @@ A mesh may mix both: a bottle with a cork uses `glass` for one material and an o
 | `wave_size` | 0.3 | Size of the waves in metres |
 | `bounces` | 8 | How many surfaces a look follows at most, 1 to 16. Cut stones need 10 to 12 |
 
-Without a layer `a` the surface is smooth and needs no texture. With one, its colour multiplies the colour of the light, its normal map bends it, and where it is metal the glass is closed. That is how the lead of a church window works. `emissive` makes the glass glow.
+Without a layer `a` the surface is smooth and needs no texture. With one, its colour multiplies the colour of the light, its normal map bends it, and where it is metal the glass is closed. That is how the lead of a church window works. `emissive` makes the glass glow: panes and veils on their surface, bodies from inside, more where they are thick.
 
 **Bodies** need closed meshes with outward normals. **Liquids** are bodies of their own, slightly larger than the hollow they fill, so that they reach into the wall of the vessel: where two bodies overlap, the one with the higher `ior` counts.
+
+### Rain on glass
+
+Where rain reaches a pane or a bottle, drops hang on it, grow, run down in jerks and leave a trail of beads. That needs no key: it follows [`[weather]`](weather.md#weather) and `ent.wet`, and what lies under a roof stays dry. A pane keeps rain off what is below it, a veil does not. On something that moves faster than about 4 m/s the airstream drives the drops backwards, so a windscreen looks right at every speed. Seen from far away the drops only blur the glass.
+
+### Which kind for what
+
+| Thing | Mesh | Keys |
+|---|---|---|
+| Window, greenhouse, shop front | One sheet per pane, normals outwards. Tilt each by a fraction of a degree, then every pane reflects something of its own | `thin = 0.004, dirt = 0.3, wavy = 0.03` |
+| Windscreen, side window | One curved sheet | `color = [0.80, 0.90, 0.84], thin = 0.005, dirt = 0.12` |
+| Tinted rear window | The same sheet | `color = [0.15, 0.17, 0.16], thin = 0.005` |
+| Lamp glass | Closed body with the ribs in the mesh, reflector and bulb are ordinary materials behind it, the light stands in front of the glass or shines through it | `depth = 0.02, ior = 1.5` |
+| Tail light | The same with colour | `color = [0.75, 0.02, 0.02], depth = 0.008` |
+| Bottle, tumbler | Closed body with an inner and an outer wall | `color`, `depth` about twice the wall |
+| Ice, crystal, cut stone | Closed body | `flaws`, `haze`, for stones `dispersion` and `bounces = 12` |
+
+`scenes/glas.toml` and `scenes/glas_regen.toml` of the game `labor` show all of these.
 
 ## `veil`
 
@@ -71,6 +89,7 @@ Without a layer `a` the surface is smooth and needs no texture. With one, its co
 | `edge` | 0 | Glows along that line |
 | `distort` | 0 | Bends the picture behind it: 0.03 for heat haze |
 | `ragged` | 0 | 0 = even, 1 = torn |
+| `fade` | 0 | Fades out towards a circle in the UV square of the mesh, as a share of its radius. For smoke on a flat sheet |
 | `scale` | 0.5 | Size of the pattern in metres |
 | `flow` | `[0, 0.2, 0]` | How fast the pattern drifts, in m/s |
 | `pattern` | `"smoke"` | `smoke`, `cells` (honeycomb), `bands` |

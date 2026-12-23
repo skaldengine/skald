@@ -35,6 +35,10 @@ name = "chapel"
 model = "glas_kapelle"
 collider = { shape = "mesh" }
 [[entity]]
+name = "floor"
+model = "glas_kapellenboden"
+collider = { shape = "mesh" }
+[[entity]]
 name = "grotto"
 model = "glas_grotte"
 collider = { shape = "mesh" }
@@ -131,7 +135,7 @@ rot = [20, 0, 0]
 name = "candle"
 model = "glas_kerze"
 pos = [-0.13, 0.876, -0.30]
-fire = { pos = [0, 0.112, 0], scale = 0.055, power = 0.5 }
+fire = { pos = [0, 0.112, 0], scale = 0.085, power = 0.8 }
 [[entity]]
 name = "amber"
 model = "glas_bernstein"

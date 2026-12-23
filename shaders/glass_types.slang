@@ -23,6 +23,7 @@ struct Set {
     uint mask_out; // wie wenig dem alten Bild zu trauen ist
     uint tint_out, tint_old, motion, sun;
     uint react_out; // dasselbe für das Hochskalieren, siehe mask.slang
+    uint glow_out, glow_old; // Licht im Trüben, über Bilder gemittelt, und wie viele es schon sind
     Tiles* tiles;
 };
 struct Push {

@@ -142,10 +142,16 @@ def quader(mat, mitte, halb, fase=0.0):
     """Quader, mit `fase` abgeschrägten Kanten"""
     h, e = np.asarray(halb, float), fase
     s = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
-    if e <= 0:
-        return huelle(mat, s * h + mitte)
-    p = np.concatenate([s * (h - e * (np.arange(3) != k)) for k in range(3)])
-    return huelle(mat, p + mitte)
+    p = s * h if e <= 0 else np.concatenate([s * (h - e * (np.arange(3) != k)) for k in range(3)])
+    t = huelle(mat, p + mitte)
+    if mat == "glas_holz":
+        # Die Maserung läuft längs, jedes Brett hat seine eigene
+        l = int(h.argmax())
+        q = [k for k in range(3) if k != l]
+        u = np.where(np.abs(t.nrm[:, q[0]]) > np.abs(t.nrm[:, q[1]]), t.pos[:, q[1]], t.pos[:, q[0]])
+        weg = np.sin(np.arange(1, 3) * (h @ [127.1, 311.7, 74.7] + np.sum(mitte) * 91.3)) * 43.7
+        t.uv = np.stack([u, t.pos[:, l]], 1).astype(np.float32) + weg.astype(np.float32)
+    return t
 
 
 def bewegt(teil, verschub=(0, 0, 0), dreh=None, mass=1.0):

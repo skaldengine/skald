@@ -141,6 +141,8 @@ def moebel():
             )
     t.append(quader("glas_holz", (0, 0.23, 0), (0.92, 0.032, 0.045), 0.006))
     schreiben("tisch", t)
+    # Boden der Kapelle, deckt die Naht zwischen Wand und Boden
+    schreiben("kapellenboden", [quader("glas_boden", (0, -0.086, 0), (5.5, 0.10, 9.72))])
     # Sockel aus Stein für Kugel und Schmuck
     p = [
         (0, 0),

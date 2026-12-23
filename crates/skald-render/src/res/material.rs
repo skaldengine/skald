@@ -120,7 +120,21 @@ impl Resources {
     fn no_layer(&self) -> (LayerGpu, TexSet) {
         let s = TexSet { mean: [1.0; 3], ..self.sets.values().next().copied().unwrap_or_default() };
         let [base, norm, orm] = s.ids;
-        (LayerGpu { base, norm, orm, tile: 1.0, tint: [1.0; 4], rough: 1.0, metal: 0.0, bump: 0.0, pom: 0.0, hex: -1.0 }, s)
+        (
+            LayerGpu {
+                base,
+                norm,
+                orm,
+                tile: 1.0,
+                tint: [1.0; 4],
+                rough: 1.0,
+                metal: 0.0,
+                bump: 0.0,
+                pom: 0.0,
+                hex: -1.0,
+            },
+            s,
+        )
     }
     fn layer(&self, name: &str, d: &MaterialDesc, l: &LayerDesc) -> Result<(LayerGpu, TexSet)> {
         // Fehlt ein Satz, gehört er zu einer anderen Szene, oder er ist unterwegs: dann ist er auch nirgends zu sehen
@@ -181,7 +195,9 @@ impl Resources {
     /// Lässt etwas an diesem Ding Licht durch?
     pub(crate) fn is_clear(&self, i: &crate::Instance) -> bool {
         let m = &self.meshes[i.mesh as usize];
-        i.paint.as_ref().map_or(m.clear.kinds, |p| self.clear(m.material_names.iter().map(|n| p.get(n).unwrap_or(n))).kinds)
+        i.paint
+            .as_ref()
+            .map_or(m.clear.kinds, |p| self.clear(m.material_names.iter().map(|n| p.get(n).unwrap_or(n))).kinds)
             != 0
     }
     /// Was an diesen Materialien Licht durchlässt

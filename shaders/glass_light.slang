@@ -95,7 +95,7 @@ Way way(Frame* f, float3 o, float3 d, float tmax, float px, uint mask) {
             float3 a = exp(-g->absorb * g->thick / max(sqrt(1 - (1 - c * c) / sq(g->ior)), .2));
             r.t *= lerp(float3(1), a * col.rgb * (1 - back) * (1 - col.w) * (1 - g->dirt * .35), keep);
         } else {
-            float a = saturate(veil(f, *g, s.lp, s.n, c, s.i->variation).a) * keep;
+            float a = saturate(veil(f, *g, s.lp, s.uv, s.n, c, s.i->variation).a) * keep;
             if (g->add == 0) r.t *= lerp(float3(1), 1 - a, .85);
             r.add += s.m->emissive * s.i->glow * col.rgb * a;
         }

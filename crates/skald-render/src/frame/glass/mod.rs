@@ -22,6 +22,8 @@ pub struct Images {
     mask: Image,
     /// Farbe des Sonnenlichts, dieses und letztes Bild
     tint: [Image; 2],
+    /// Licht in Trübem und auf Staub, über die Zeit gemittelt
+    glow: [Image; 2],
 }
 impl Images {
     pub fn new(g: &Gpu, w: u32, h: u32) -> Result<Self> {
@@ -31,10 +33,11 @@ impl Images {
             near: sto("glass depth", vk::Format::R32_SFLOAT)?,
             mask: sto("glass mask", vk::Format::R8_UNORM)?,
             tint: [sto("glass tint", vk::Format::R8G8B8A8_UNORM)?, sto("glass tint", vk::Format::R8G8B8A8_UNORM)?],
+            glow: [sto("glass glow", F16)?, sto("glass glow", F16)?],
         })
     }
     pub fn all(self) -> impl Iterator<Item = Image> {
-        [self.back, self.near, self.mask].into_iter().chain(self.tint)
+        [self.back, self.near, self.mask].into_iter().chain(self.tint).chain(self.glow)
     }
 }
 
@@ -61,6 +64,8 @@ struct Set {
     motion: u32,
     sun: u32,
     react_out: u32,
+    glow_out: u32,
+    glow_old: u32,
     tiles: u64,
 }
 #[repr(C)]
@@ -175,11 +180,14 @@ impl Glass {
     }
     /// Alles vor dem Wasser und allem anderen
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog, wet: bool) {
-        self.lasting = false;
+        let fresh = !std::mem::take(&mut self.lasting);
         if self.seen(x).is_none() {
             return;
         }
         let water = x.t.water.as_ref().filter(|_| wet).map(|w| &w[0]);
+        if let Some(im) = x.t.glass.as_ref().filter(|_| fresh) {
+            im.glow.iter().for_each(|i| cmd.clear(i));
+        }
         cmd.scope("glass", |cmd| self.draw(cmd, x, fog, water, 0));
         // Partikel, Hochskalieren und Tiefenschärfe lesen beides
         cmd.sampled(&x.t.glass.iter().flat_map(|i| [&i.near, &i.mask]).collect::<Vec<_>>());
@@ -194,7 +202,8 @@ impl Glass {
         self.find(cmd, x, im, p);
         cmd.blit(hdr, &im.back);
         mips(cmd, &im.back);
-        cmd.sampled(&[&im.back, &im.near, &t.depth[x.cur]]).storage(&[hdr, &t.motion, &im.mask, &t.mask]);
+        cmd.sampled(&[&im.back, &im.near, &t.depth[x.cur], &im.glow[x.old]]);
+        cmd.storage(&[hdr, &t.motion, &im.mask, &t.mask, &im.glow[x.cur]]);
         cmd.dispatch_indirect(x.pl.get(self.shade), &p, &self.tiles, 0);
     }
     fn find(&self, cmd: &Cmd, x: &Ctx, im: &Images, p: Push) {
@@ -230,6 +239,8 @@ impl Glass {
             motion: t.motion.tex,
             sun: t.work[1][2].tex,
             react_out: t.mask.rw[0],
+            glow_out: im.glow[cur].rw[0],
+            glow_old: im.glow[old].tex,
             tiles: self.tiles.addr,
         }
     }

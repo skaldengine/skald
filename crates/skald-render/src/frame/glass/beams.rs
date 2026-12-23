@@ -83,7 +83,8 @@ impl Beams {
                 ..*base
             };
             // Neues zuerst, dann was sich am weitesten bewegt hat, dann das Älteste
-            let age = |s: &Self, w: &Want| s.slots[w.slot].unwrap().at.map_or(f32::MAX, |a| w.moved * 1e4 + (s.n - a) as f32);
+            let age =
+                |s: &Self, w: &Want| s.slots[w.slot].unwrap().at.map_or(f32::MAX, |a| w.moved * 1e4 + (s.n - a) as f32);
             all.sort_by(|a, b| age(self, b).total_cmp(&age(self, a)));
             for w in all.iter().take(TURNS) {
                 let s = self.slots[w.slot].as_mut().unwrap();
@@ -115,7 +116,8 @@ impl Beams {
         for c in casters {
             let lit = lamp(&v.lights, c.mid).map(|k| &v.lights[k]).filter(|l| l.pos.distance(c.mid) > c.r * 1.1);
             let lamp = lit.map(|l| (true, l.pos, l.color / l.pos.distance_squared(c.mid)));
-            for (lamp, from, light) in lamp.into_iter().chain((glow.element_sum() > 0.0).then_some((false, sun, glow))) {
+            for (lamp, from, light) in lamp.into_iter().chain((glow.element_sum() > 0.0).then_some((false, sun, glow)))
+            {
                 let new = Slot { mesh: c.mesh, lamp, mid: c.mid, from, size: c.r, at: None, used: true };
                 let Some((slot, moved)) = self.place(new) else { return out };
                 out.push(Want { slot, id: c.id, light, moved });
@@ -127,7 +129,8 @@ impl Beams {
     fn place(&mut self, new: Slot) -> Option<(usize, f32)> {
         let same = |s: &Slot| !s.used && s.mesh == new.mesh && s.lamp == new.lamp && s.mid.distance(new.mid) < 0.6;
         let far = |k: &usize| self.slots[*k].map_or(f32::MAX, |s| s.mid.distance(new.mid));
-        let old = (0..SLOTS).filter(|k| self.slots[*k].is_some_and(|s| same(&s))).min_by(|a, b| far(a).total_cmp(&far(b)));
+        let old =
+            (0..SLOTS).filter(|k| self.slots[*k].is_some_and(|s| same(&s))).min_by(|a, b| far(a).total_cmp(&far(b)));
         if let Some(k) = old {
             let s = self.slots[k].as_mut().unwrap();
             let moved = s.mid.distance(new.mid) + s.from.distance(new.from);
