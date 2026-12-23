@@ -2,9 +2,9 @@
 //! Kopfzeilen im Skript: `-- scene: name`, `-- time: Sekunden`, auch `szene` und `zeit`. Mit `-- sound: true` wird der
 //! Ton mitgerechnet, und der Testspieler kann ihn ausmessen (`audio:measure`). Mit `-- net: players=4 loss=5` spielt er
 //! bei jedem von mehreren Mitspielern an einer gerechneten schlechten Leitung.
+use super::side_by_side::each;
 use crate::{engine::idle, net::Weather};
 use anyhow::Result;
-use rayon::prelude::*;
 use serde_json::json;
 use skald_core::{
     assets::Assets,
@@ -37,7 +37,7 @@ impl TestResult {
         )
     }
 }
-pub fn test(root: &Path, game: &str, only: Option<&str>) -> Result<Vec<TestResult>> {
+pub fn test(root: &Path, game: &str, only: Option<&str>, jobs: usize) -> Result<Vec<TestResult>> {
     let mut a = Assets::open(root, game)?;
     let m = a.all_models()?;
     a.ready(&m)?;
@@ -50,7 +50,7 @@ pub fn test(root: &Path, game: &str, only: Option<&str>) -> Result<Vec<TestResul
         only.map_or(String::new(), |o| format!(" with the name '{o}'"))
     );
     let a = &a;
-    bots.par_iter().map(|b| play(root, a, b)).collect()
+    each(&bots, jobs, |b| play(root, a, b)).into_iter().collect()
 }
 /// Ein Testspieler bis zu seinem Urteil. Wer scheitert, hinterlässt eine Aufzeichnung.
 fn play(root: &Path, a: &Assets, bot: &str) -> Result<TestResult> {

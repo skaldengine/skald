@@ -185,7 +185,7 @@ Computes the sound of a scene without loudspeakers and without a graphics card, 
 
 Checks all files and starts every scene. No graphics card needed. Gives a hint about scene files that have grown too long. See [Testing](testing.md#skald-check).
 
-### `skald test [bot]`
+### `skald test [bot] [--jobs 4]`
 
 Runs the bots in `bots/`. No graphics card needed. See [Bots](testing.md#bots).
 
