@@ -43,7 +43,7 @@ pub fn ray(cx: &Cx, o: Vec3, d: Vec3, skip: &HashSet<u32>) -> Option<Hit> {
     }
     let f = &cx.ed.look.frame;
     let h = cast_world(cx, f.out(o), f.dir_out(d), skip)?;
-    Some(Hit { pos: f.into(h.pos), normal: f.dir_into(h.normal), dist: h.dist / f.scale })
+    Some(Hit { pos: f.into_axes(h.pos), normal: f.dir_into(h.normal), dist: h.dist / f.scale })
 }
 fn cast_world(cx: &Cx, o: Vec3, d: Vec3, skip: &HashSet<u32>) -> Option<Hit> {
     let mut best: Option<Hit> = None;
@@ -77,7 +77,7 @@ fn cast_world(cx: &Cx, o: Vec3, d: Vec3, skip: &HashSet<u32>) -> Option<Hit> {
 pub fn soil(cx: &Cx, o: Vec3, d: Vec3) -> Option<Vec3> {
     let f = &cx.ed.look.frame;
     let w = cx.live.as_ref()?.game.world.borrow();
-    Some(f.into(fall(&w, f.out(o), f.dir_out(d))?))
+    Some(f.into_axes(fall(&w, f.out(o), f.dir_out(d))?))
 }
 fn fall(w: &World, o: Vec3, d: Vec3) -> Option<Vec3> {
     let over = |t: f32| {
@@ -139,7 +139,7 @@ pub fn vertex(cx: &Cx, p: &Proj, m: Pos2, want: impl Fn(u32) -> bool, reach: f32
         let mid = |t: &[Vec3; 3]| [(t[0] + t[1]) * 0.5, (t[1] + t[2]) * 0.5, (t[2] + t[0]) * 0.5];
         let ends = tris.iter().flatten().map(|v| (*v, 0.0));
         for (v, less) in ends.chain(tris.iter().flat_map(|t| mid(t).map(|v| (v, 5.0)))) {
-            let w = f.into(x.transform_point3(v));
+            let w = f.into_axes(x.transform_point3(v));
             let Some(at) = p.at(w) else { continue };
             // Von zwei Ecken hintereinander die vordere
             let far = at.distance(m);
