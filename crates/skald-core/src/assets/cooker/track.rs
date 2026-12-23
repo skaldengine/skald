@@ -11,7 +11,7 @@ use skald_scene::cars::TRACK as PREFIX;
 use std::path::PathBuf;
 
 /// Erhöhen, wenn dasselbe `.toml` ein anderes Netz ergibt
-const MAKER: u32 = 4;
+const MAKER: u32 = 5;
 
 impl Cooker {
     /// Datei der Strecke, wenn `model` das Modell einer ist und sie lose vorliegt

@@ -2,7 +2,7 @@
 use super::{Garage, Vehicle};
 use crate::world::{AudioCmd, Ring, World};
 use glam::Vec3;
-use skald_drive::{car::RPM, smooth};
+use skald_drive::smooth;
 
 /// Weiter weg ist ein Auto nicht zu hören
 const FAR: f32 = 420.0;
@@ -62,9 +62,10 @@ fn sing(id: u32, v: &mut Vehicle, loose: f32, wet: f32, w: &mut World) {
     let out = &mut w.audio;
     let load = if car.out.cut { 0.0 } else { car.out.load.max(0.0) };
     v.noise.load += (load - v.noise.load) * ease;
-    let values = [v.noise.load, car.s.engine * RPM / 1000.0, e.rough, e.loud];
+    let rpm = car.rpm();
+    let values = [v.noise.load, rpm / 1000.0, e.rough, e.loud];
     let how = Ring { on: Some(id), pos: at(back), values: Some(values), range: Some(FAR), priority, ..Ring::default() };
-    let loud = vol * (0.45 + 0.4 * v.noise.load + 0.15 * (car.s.engine * RPM / e.limit).min(1.0));
+    let loud = vol * (0.45 + 0.4 * v.noise.load + 0.15 * (rpm / e.limit).min(1.0));
     v.noise.hold(id, 0, format!("synth:engine_{}", e.sound), loud, how, out);
 
     // Reifen: rollen, dann singen, dann kreischen

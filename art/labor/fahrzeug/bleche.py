@@ -170,7 +170,7 @@ def build():
     # Hinter den Fugen ist es dunkel, nicht hell
     solid = but(where(lambda x, y, z: x * 0 - 1), either(arches, cabin, mouth, gill, scoop, lamp, vent, skirt))
     out["liner", "under"] = unfold(cut(body.inner(0.013), solid, 0.02, edge=False))
-    frame = both(above, but(where(lambda x, y, z: x * 0 - 1), lambda p, n: glass(p + n * 0.022, n) - 0.012))
+    frame = both(above, but(where(lambda x, y, z: x * 0 - 1), lambda p, n: glass(p + n * 0.022, n) + 0.004))
     out["pillars", "trim"] = flip(cut(roof.inner(0.022), frame, 0.02, edge=False))
     out["floor", "under"] = cut(body, both(floor, but(where(lambda x, y, z: x * 0 - 1), arches)), 0.03, edge=False)
     out["lamp", "clear"] = cut(body.inner(0.001), lamp, 0.010, gap=GAP, wrap=0.001, depth=0.006)

@@ -173,7 +173,7 @@ impl Maker<'_> {
                 row[0].y -= 0.004;
                 // Schürze: verschwindet im Gelände
                 let out = c.right() * sign;
-                row.push(row[PARTS - 1] + Vec3::new(out.x * 0.5, -0.45, out.y * 0.5));
+                row.push(row[PARTS - 1] + Vec3::new(out.x * 0.7, -0.6, out.y * 0.7));
                 if let Some((before, from)) = last.take() {
                     self.strip(&before, &row, side, from, *s, t);
                 }
@@ -184,6 +184,7 @@ impl Maker<'_> {
     fn strip(&mut self, a: &[Vec3], b: &[Vec3], side: usize, from: f32, to: f32, t: f32) {
         let r = self.r;
         let half = r.at(t).half;
+        let mut up = Vec3::Y;
         for k in 0..a.len() - 1 {
             let mid = (b[k] + b[k + 1]) * 0.5;
             let c = r.at(t);
@@ -194,6 +195,9 @@ impl Maker<'_> {
             let slot = r.patches.iter().find(on).map_or("verge".into(), |p| format!("surface:{}", p.surface));
             let n = (b[k] - a[k]).cross(a[k + 1] - a[k]).normalize_or(Vec3::Y);
             let n = if n.y < 0.0 { -n } else { n };
+            // Wo die Schürze aus dem Gelände schaut, soll sie nicht als dunkler Spalt auffallen
+            let n = if k + 2 == a.len() { up } else { n };
+            up = n;
             let p = self.piece(&slot);
             let q = |p: Vec3| Vec2::new(p.x, p.z);
             let v = [a[k], a[k + 1], b[k + 1], b[k]].map(|x| p.corner(x, n, q(x), 0.0));
