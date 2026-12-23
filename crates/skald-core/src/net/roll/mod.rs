@@ -195,7 +195,9 @@ impl Net {
     }
     /// Zufall, mit dem die nächste Szene entsteht
     pub fn set_seed(&mut self, seed: u64) {
-        self.role.roll().map_or((), |r| r.seed = seed);
+        if let Some(r) = self.role.roll() {
+            r.seed = seed;
+        }
     }
     /// Eigene Eingabe für den nächsten Schritt
     pub fn press_step(&mut self, input: &Input, w: &World) {
@@ -268,7 +270,7 @@ impl Net {
         }
     }
     /// Nachricht dieses Spielers. Sie gilt bei allen im selben Schritt
-    pub(super) fn say_all(&mut self, message: usize, args: Vec<Shared>) -> bool {
+    pub fn say_all(&mut self, message: usize, args: Vec<Shared>) -> bool {
         let b = Letter::Say { message, at: 0, args }.write(&self.rules);
         self.replaying || self.role.roll().is_none_or(|r| r.roll.say(b))
     }

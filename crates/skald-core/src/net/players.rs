@@ -1,5 +1,9 @@
 //! Mitspieler und ihre Eingaben: aus Tastatur und Kamera ein gerundeter Knopfdruck, der auf jeder Seite dasselbe heißt.
-use crate::input::{Bits, Input};
+use super::{Deed, Net, Role};
+use crate::{
+    input::{Bits, Input},
+    world::World,
+};
 use glam::{Quat, Vec3};
 use skald_net::share::Press;
 use skald_render::Camera;

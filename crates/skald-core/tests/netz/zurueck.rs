@@ -50,7 +50,7 @@ net.move(function(e, input, dt, p)
             local i = table.find(balls, b)
             table.remove(balls, i)
             b:remove()
-            e.net.hits += 1
+            if e.alive then e.net.hits += 1 end
         end)
     end
 end)
@@ -102,7 +102,8 @@ fn everybody_computes_the_same_game() {
     p.guests.iter_mut().for_each(|g| g.game.set_bot(&a, None).unwrap());
     run(&mut p, &a, 3.0);
     let host = say(&mut p.host, STATE);
-    assert!(host.ends_with(" 0 4 4") && !host.starts_with("0 "), "{host}");
+    // Der eine Ball ist die Kiste der Szene
+    assert!(host.ends_with(" 1 4 4") && !host.starts_with("0 "), "{host}");
     for g in &mut p.guests {
         assert_eq!(say(g, STATE), host);
     }

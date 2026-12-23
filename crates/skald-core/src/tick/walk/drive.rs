@@ -52,8 +52,9 @@ impl World {
             c.led = Some(Led { real: c.vel, clips: false, near: true });
         }
     }
-    /// Eine fremde Figur hinstellen. `vel`: wie schnell sie sich beim Server bewegt
-    pub(crate) fn lead(&mut self, id: u32, to: Vec3, yaw: f32, air: bool, vel: Vec3) {
+    /// Eine fremde Figur hinstellen. `vel`: wie schnell sie sich beim Server bewegt, `over`: für so viele Sekunden ist
+    /// ihr Weg nur vermutet
+    pub(crate) fn lead(&mut self, id: u32, mut to: Vec3, yaw: f32, air: bool, vel: Vec3, over: f32) {
         let Some(i) = self.index(id) else { return };
         let Self { entities, phys, height, dt, .. } = self;
         let e = &mut entities[i];
@@ -61,8 +62,13 @@ impl World {
         let Some(c) = &mut e.char else { return };
         let mut foot = phys.footing(height.as_deref(), id);
         let r = Vec3::splat(c.desc.radius * s + 0.6 * s);
-        foot = foot.within(to - r.with_y(c.step(s) * 2.0), to + r.with_y(c.desc.height * s));
-        let ground = foot.top(to.x, to.z, to.y + c.step(s), c.step(s) * 2.0);
+        // Wer fällt, landet spätestens auf dem Boden
+        let fall = (-vel.y * over).max(0.0);
+        foot = foot.within(to - r.with_y(c.step(s) * 2.0), to + r.with_y(c.desc.height * s + fall));
+        let ground = foot.top(to.x, to.z, to.y + c.step(s) + fall, c.step(s) * 2.0 + fall);
+        if fall > 0.0 {
+            to.y = to.y.max(ground.y);
+        }
         let stands = !air && (ground.y - to.y).abs() < c.step(s) + 0.1;
         (c.stance.on, c.stance.normal) = if stands { (ground.entity, ground.normal) } else { (0, Vec3::Y) };
         (c.stance.last, c.stance.rope, c.stance.stood) = (to, to, !air);

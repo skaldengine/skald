@@ -45,6 +45,7 @@ pub const SILENCE: Time = 10 * SEC;
 struct Sent {
     n: u64,
     at: Time,
+    size: usize,
     parts: Vec<(usize, u64, usize)>,
     tag: Option<u32>,
 }

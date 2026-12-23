@@ -83,7 +83,7 @@ impl Party {
         }
         Ok(p)
     }
-    /// Ein Mitspieler mehr, auch mitten im Spiel
+    /// Ein Mitspieler mehr, auch mitten im Spiel. Einer nach dem anderen, damit jeder den Platz `k` bekommt
     pub fn enter(&mut self, a: &Assets, o: &PartyOpts, k: usize) -> Result<()> {
         let mut game = Game::new(a, &o.scene, Default::default())?;
         let at = SocketAddr::from(([10, 0, 1, k as u8 + 1], 5000));
@@ -96,7 +96,24 @@ impl Party {
         game.set_bot(a, o.bot.as_deref())?;
         let (frame, next) = (SEC / RATES[k % RATES.len()], self.now + k as Time * 3000);
         self.guests.push(Member { game, at, frame, next, off: (0.0, 0, 0.0) });
+        while !self.sits(k)? {
+            self.step(a)?;
+        }
         Ok(())
+    }
+    /// Hat er einen Platz? Ein Fehler sagt, warum er keinen bekommt
+    fn sits(&self, k: usize) -> Result<bool> {
+        let n = net(&self.guests[k].game)?.borrow();
+        let phase = match &n.role {
+            Role::Follow(f) => Some(&f.door.phase),
+            Role::Roll(r) => r.guest().map(|g| &g.phase),
+            _ => None,
+        };
+        match phase {
+            Some(Phase::Over(why)) => bail!("player {}: {why}", k + 1),
+            None => bail!("player {} was not let in", k + 1),
+            Some(p) => Ok(matches!(p, Phase::In(_))),
+        }
     }
     /// Sechzigstel Sekunde weiter. Ein Fehler nennt, bei wem er auftrat
     pub fn step(&mut self, a: &Assets) -> Result<()> {

@@ -258,3 +258,19 @@ scene = "wasser"
 at = 2
 cam = [6, -1.1, 8]
 target = [0, -0.9, -5]
+
+# Networking: two yards, a wall with a gate, a fire on each side
+[[picture]]
+name = "netz_yard"
+scene = "netz"
+at = 6
+cam = [10.5, 11.5, 19]
+target = [0, 1.2, 0.5]
+fov = 52
+[[picture]]
+name = "netz_gate"
+scene = "netz"
+at = 6
+cam = [-8.5, 2.2, 5.5]
+target = [0, 1.6, 0]
+fov = 58

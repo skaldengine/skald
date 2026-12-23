@@ -158,8 +158,9 @@ impl Net {
         let (step, theirs) = (b.get(32).ok()?, b.long().ok()?);
         r.roll.read_guest(k, &mut b).ok()?;
         let sure = r.roll.sure();
-        let mine = r.sums.get(&step).filter(|_| step <= sure && step > 0 && !r.told[k])?;
-        if sum(mine) != theirs {
+        if let Some(mine) = r.sums.get(&step).filter(|_| step <= sure && step > 0 && !r.told[k])
+            && sum(mine) != theirs
+        {
             r.told[k] = true;
             let b = Letter::Facts { step, all: mine.clone() }.write(&self.rules);
             r.host().and_then(|d| d.conn(k)).map(|c| c.write(TALK, &b));
@@ -243,7 +244,9 @@ impl Net {
                         }
                         let mut b = b.done();
                         b.push(kind);
-                        d.conn(k).map_or((), |c| c.card(None, b));
+                        if let Some(c) = d.conn(k) {
+                            c.card(None, b);
+                        }
                     }
                 }
                 let n = self.players.iter().flatten().filter(|p| !p.bot).count();

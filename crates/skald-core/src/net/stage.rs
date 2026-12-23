@@ -32,6 +32,8 @@ pub struct Live {
     /// Zählt Sprünge an einen anderen Ort, damit niemand dazwischen etwas gleiten sieht
     leap: u8,
     last: Vec3,
+    /// Im letzten Bild stand es dort, wo es vermutlich ist, weil der nächste Stand auf sich warten ließ
+    pub guess: bool,
 }
 #[derive(Clone)]
 pub struct Stage {
@@ -90,7 +92,7 @@ impl Stage {
     }
     pub fn enter(&mut self, ent: u32, net: u16, sort: usize, birth: Birth, last: Vec3) {
         let own = blank(&self.rules.plans[sort].fields[self.rules.sorts[sort].own..], &self.shelf.texts);
-        self.live.insert(ent, Live { sort, net, own, owner: None, figure: false, birth, leap: 0, last });
+        self.live.insert(ent, Live { sort, net, own, owner: None, figure: false, birth, leap: 0, last, guess: false });
         self.nets.insert(net, ent);
     }
     pub fn forget(&mut self, ent: u32) -> Option<Live> {

@@ -193,11 +193,15 @@ impl Net {
         match &mut self.role {
             Role::Serve(s) => {
                 s.fresh();
+                // Bis ihre Szene steht, sind Gäste nicht da
+                let me = self.me;
+                let guests = self.players.iter_mut().enumerate().filter(|(k, _)| Some(*k) != me);
+                guests.filter_map(|p| p.1.as_mut()).filter(|p| !p.bot).for_each(|p| p.here = false);
                 self.begin_all();
             }
             Role::Follow(f) if f.here.is_some() => {
                 f.fresh();
-                self.ready();
+                self.tell_ready();
                 let here = self.players.iter().enumerate().filter(|p| p.1.is_some());
                 self.deeds.extend(here.map(|(k, p)| Deed::Player(k, true, p.as_ref().map_or(0, |p| p.serial))));
             }

@@ -1,6 +1,6 @@
 //! Ein Spiel öffnen, einem beitreten, Spiele in der Nähe finden.
 use super::{
-    Deed, Follow, Net, Player, Role, Rules, Serve, Watch,
+    Deed, Follow, Net, Player, Role, Serve, Watch,
     address::{address, version},
     roll::Way,
     serve::grace,
@@ -253,7 +253,9 @@ impl Net {
             Role::Roll(r) => r.host(),
             _ => None,
         };
-        door.map_or((), |d| d.listing = Some(Listing::new(at)));
+        if let Some(d) = door {
+            d.listing = Some(Listing::new(at));
+        }
     }
     /// Adresse des Verzeichnisses aus `net.toml`
     fn directory(&self) -> Option<SocketAddr> {

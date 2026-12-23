@@ -13,7 +13,7 @@ struct Seen {
     base: u32,
     /// Zuletzt gesendeter Stand
     sent: u32,
-    /// Erste Sendung, seit der andere es (wieder) hat. Quittungen von davor gelten einem früheren Leben
+    /// Erste Sendung, seit es (wieder) kommt oder geht. Quittungen von davor gelten einem früheren Leben
     since: u32,
     lost: bool,
     /// Der andere hat es vielleicht
@@ -58,7 +58,8 @@ impl View {
         let want = vec![];
         Self { seat, seen: vec![], parcels: HashMap::new(), next: 0, want, tally: vec![], starved: 0 }
     }
-    /// Von vorn: Der andere hat nichts mehr
+    /// Von vorn: Der andere hat nichts mehr. Die Nummern der Pakete gehen weiter, sonst gälte eine alte Quittung einem
+    /// neuen Paket
     pub fn reset(&mut self) {
         self.seen.clear();
         self.parcels.clear();
@@ -69,7 +70,7 @@ impl View {
         for (id, born, gone) in p.list {
             let Some(s) = self.seen.get_mut(id as usize).filter(|s| s.born == born) else { continue };
             match (arrived, gone) {
-                (true, true) if s.leaving => *s = Seen::default(),
+                (true, true) if s.leaving && p.tick >= s.since => *s = Seen::default(),
                 (true, false) if !s.leaving && p.tick >= s.since => s.base = s.base.max(p.tick),
                 (false, _) if s.sent == p.tick => s.lost = true,
                 _ => {}
@@ -105,7 +106,7 @@ impl View {
                     break;
                 }
                 let s = &mut self.seen[id as usize];
-                if s.sent == 0 {
+                if op == Op::Gone && !s.leaving {
                     s.since = shelf.now;
                 }
                 (s.sent, s.lost, s.urge) = (shelf.now, false, 0.0);
@@ -166,6 +167,9 @@ impl View {
                         (s.base, s.sent, s.leaving) = (0, 0, false);
                     }
                     s.born = t.born;
+                    if s.sent == 0 {
+                        s.since = shelf.now;
+                    }
                     let news = t.changed() > s.sent || s.lost || s.sent == 0;
                     if !news || (s.base > 0 && t.changed() <= s.base) {
                         continue;

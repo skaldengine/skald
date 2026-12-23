@@ -15,10 +15,13 @@ impl Net {
         match &mut self.role {
             Role::Alone => {}
             Role::Serve(s) => {
-                let n = s.seats.len();
-                let sum = (0..n).filter_map(|k| s.door.conn(k)).fold([0.0; 3], |a, c| {
-                    [a[0] + c.tally.sent_bytes as f64, a[1] + c.tally.got_bytes as f64, a[2] + c.pace.loss]
-                });
+                let mut sum = [0.0; 3];
+                for k in 0..s.seats.len() {
+                    let Some(c) = s.door.conn(k) else { continue };
+                    sum[0] += c.tally.sent_bytes as f64;
+                    sum[1] += c.tally.got_bytes as f64;
+                    sum[2] += c.pace.loss;
+                }
                 let on = s.seats.iter().filter(|s| s.ready).count();
                 all.extend([("clients", on as f64), ("sent_kb", sum[0] / 1e3), ("got_kb", sum[1] / 1e3)]);
                 all.extend([("loss", sum[2] / on.max(1) as f64), ("things", self.stage.live.len() as f64)]);
@@ -26,7 +29,9 @@ impl Net {
             }
             Role::Follow(f) => {
                 let (fixes, off, delay) = (f.own.fixes, f.own.off, f.clock.delay);
-                f.door.conn().map_or((), |c| sums(&mut all, c));
+                if let Some(c) = f.door.conn() {
+                    sums(&mut all, c);
+                }
                 all.extend([("corrections", fixes as f64), ("corrected_m", off as f64), ("delay", delay / 1e3)]);
                 all.push(("things", self.stage.live.len() as f64));
             }
@@ -34,7 +39,7 @@ impl Net {
                 match &mut r.way {
                     Way::Alone => {}
                     Way::Host(d) => {
-                        let on: Vec<_> = (0..most).filter_map(|k| d.conn(k)).map(|c| c.tally.clone()).collect();
+                        let on: Vec<_> = (0..most).filter_map(|k| d.conn(k).map(|c| c.tally)).collect();
                         let sum = |f: fn(&Tally) -> u64| on.iter().map(f).sum::<u64>() as f64 / 1e3;
                         all.extend([("clients", on.len() as f64), ("sent_kb", sum(|t| t.sent_bytes))]);
                         all.push(("got_kb", sum(|t| t.got_bytes)));

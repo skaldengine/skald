@@ -213,7 +213,9 @@ impl Net {
         }
         if j.again {
             // Der Weg der Wiederholung ist nicht der Weg dieses Bildes
-            w.get_mut(j.ent).and_then(|e| e.char.as_mut()).map_or((), |c| c.led = None);
+            if let Some(c) = w.get_mut(j.ent).and_then(|e| e.char.as_mut()) {
+                c.led = None;
+            }
         }
     }
 }

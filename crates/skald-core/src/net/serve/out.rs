@@ -23,11 +23,10 @@ impl Net {
                 if !s.seats[k].ready {
                     continue;
                 }
-                let kinds: Vec<Vec<u8>> = self.stage.kinds[s.seats[k].kinds..]
-                    .iter()
-                    .map(|t| Letter::Kind(t.clone()).write(&self.rules))
-                    .collect();
-                kinds.iter().for_each(|b| s.write(k, b));
+                for (n, t) in self.stage.kinds.iter().enumerate().skip(s.seats[k].kinds) {
+                    let b = Letter::Kind(n as u32, t.clone()).write(&self.rules);
+                    s.write(k, &b);
+                }
                 s.seats[k].kinds = self.stage.kinds.len();
                 let gone = &self.stage.gone[s.seats[k].gone..];
                 if !gone.is_empty() {

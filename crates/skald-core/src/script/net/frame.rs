@@ -53,9 +53,10 @@ impl Script {
         let dt = w.borrow().dt;
         let all = if dt > 0.0 { n.borrow().walkers(&w.borrow()) } else { vec![] };
         let f = self.lua.app_data_ref::<Hooks>().map(|h| h.walk.clone());
-        for (k, ent) in f.iter().flat_map(|_| all) {
+        for (k, ent) in all {
+            let Some(f) = &f else { break };
             let p = seat(&n.borrow(), k);
-            let call = || f.as_ref().map_or(Ok(()), |f| f.call((handle(&self.lua, ent)?, someone(&self.lua, p)?, dt)));
+            let call = || f.call::<()>((handle(&self.lua, ent)?, someone(&self.lua, p)?, dt));
             call().map_err(clean)?;
         }
         self.deliver(n).map_err(clean)

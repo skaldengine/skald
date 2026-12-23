@@ -151,7 +151,7 @@ fn mirrors_follow_the_shelf_over_a_bad_line() {
             s.write(id, x, true);
         }
         if !calm {
-            eye.x += (d.unit() * 6.0 - 3.0) as f32;
+            eye.x = 30.0 + 60.0 * (step as f32 / 97.0).sin();
         }
         for (tag, data) in view.pack(&s.shelf, eye, b"me", 1500) {
             let late = d.below(8);

@@ -20,6 +20,9 @@ impl Mirror {
             self.newest = tick;
             // Grabsteine und Vergangenheit, die niemand mehr braucht
             self.things.retain(|_, c| c.gone.is_none_or(|g| g + 600 > tick));
+            while self.before.front().is_some_and(|b| b.0 + 600 < tick) || self.before.len() > 4096 {
+                self.before.pop_front();
+            }
         }
         Ok((tick, mine))
     }
@@ -42,6 +45,9 @@ impl Mirror {
     }
     fn update(&mut self, r: &mut Reader, tick: u32, id: u16) -> Got<()> {
         let c = self.things.get_mut(&id).ok_or(Bad("an unknown entity"))?;
+        // Ein verspätetes Paket meint vielleicht das vorige Leben dieser Nummer. Zu lesen ist es trotzdem
+        let old = self.before.iter_mut().rev().find(|b| b.1 == id && b.2.born <= tick).filter(|_| tick < c.born);
+        let c = old.map_or(c, |b| &mut b.2);
         let plan = &self.plans[c.plan];
         let ago = r.small()?;
         let base = tick.checked_sub(ago).filter(|b| *b < tick).ok_or(Bad("time"))?;
@@ -83,6 +89,8 @@ impl Mirror {
                 return Ok(());
             }
             if c.gone.is_none() && c.birth == birth {
+                // Ein Verschwinden von davor kommt vielleicht noch, es gilt nicht mehr
+                c.born = c.born.max(tick);
                 c.keep(tick, new);
                 return Ok(());
             }
@@ -91,7 +99,8 @@ impl Mirror {
             }
         }
         let past = VecDeque::from([(tick, new)]);
-        self.things.insert(id, Copy { plan: p, birth, born: tick, past, gone: None });
+        let old = self.things.insert(id, Copy { plan: p, birth, born: tick, past, gone: None });
+        self.before.extend(old.map(|c| (tick, id, c)));
         self.came.push(id);
         Ok(())
     }

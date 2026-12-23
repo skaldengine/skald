@@ -82,7 +82,7 @@ Without a connection the same script runs as if you were alone on your own serve
 | `send` | 30 | Snapshots per second to each client |
 | `budget` | 64 | Most kB per second to each client. The engine sends less if the line is worse |
 | `buffer` | 0 | Shown delay of other figures in ms. 0: as little as the line allows |
-| `rewind` | 200 | How far `net.rewind` looks back at most, ms |
+| `rewind` | 250 | How far `net.rewind` looks back at most, ms. A player sees others by their ping plus the shown delay (about 0.1 s) in the past, so 250 is fair up to a ping of 150 |
 | `delay` | 1 | `rollback`: steps between a press and its effect. More means fewer corrections |
 | `window` | 10 | `rollback`: steps that are guessed at most before the game waits |
 | `grace` | 60 | Seconds in which somebody who was cut off finds their place again |
@@ -159,15 +159,15 @@ A value outside its range is clamped, a value of a wrong type is an error that n
 
 | Event | Where | |
 |---|---|---|
-| `join` `(p)` | decides | A player is ready and wants a figure |
+| `join` `(p)` | decides | A player is ready and wants a figure. After a change of the scene it comes again for everybody, as soon as the new scene stands for them |
 | `leave` `(p, why)` | decides | Gone for good. After a lost line this comes when `grace` is over. The figure goes too, unless this function sets `p.figure = nil` |
 | `lost` `(p)`, `back` `(p)` | decides | The line broke, and the player returned. The figure stays |
 | `player` `(p, here)` | everywhere | The list of players changed |
 | `state` `(name, new, old)` | everywhere | A shared value changed |
-| `field` `(e, name, new, old)` | everywhere | A field of an entity changed |
+| `field` `(e, name, new, old)` | everywhere | A field of an entity changed. On a client also when an entity appears whose fields are not at their first value |
 | `closed` `(why)` | client | The connection ended: `"host left"`, `"kicked: …"`, `"timeout"`, … The game goes on alone |
 
-A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `here` (false while the line is lost), `bot`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
+A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
 
 `p.input` has `x`, `y`, `look_x`, `look_y`, `wheel`, `pad`, `pressed(name)`, `down(name)`, `value(name)` and `consume(name)` like the global `input`, and `yaw` (degrees) and `dir`, where the camera of that player looks. The server has it for everybody, a client only for itself.
 

@@ -58,7 +58,8 @@ impl Serve {
         (self.due, self.pinged) = (0.0, 0.0);
         self.past.clear();
         for s in &mut self.seats {
-            (s.ready, s.kinds, s.gone, s.view) = (false, 0, 0, None);
+            // Auch das Skript der neuen Szene hat noch niemanden begrüßt
+            (s.ready, s.met) = (false, false);
         }
     }
     pub fn write(&mut self, k: usize, b: &[u8]) {
@@ -79,7 +80,8 @@ impl Net {
     }
     pub(super) fn begin_all(&mut self) {
         let taken: Vec<usize> = self.role.serve().map(|s| s.door.taken().collect()).unwrap_or_default();
-        taken.into_iter().filter(|k| Some(*k) != self.me).for_each(|k| self.begin(k));
+        let me = self.me;
+        taken.into_iter().filter(|k| Some(*k) != me).for_each(|k| self.begin(k));
     }
     pub(super) fn tell_roster(&mut self) {
         let b = roster(&self.players).write(&self.rules);
@@ -119,7 +121,7 @@ impl Net {
                     *seat = Seat::default();
                     self.players[k] = Some(Player { here: false, ..Player::new(&name) });
                 }
-                (seat.ready, seat.kinds, seat.gone, seat.view) = (false, 0, 0, None);
+                seat.ready = false;
                 self.begin(k);
             }
             News::Lost { seat: k } => {
@@ -170,7 +172,8 @@ impl Net {
         let Some(s) = self.role.serve() else { return };
         let seat = &mut s.seats[k];
         let again = std::mem::replace(&mut seat.ready, true);
-        (seat.kinds, seat.gone, seat.view) = (0, 0, Some(View::new(k)));
+        (seat.kinds, seat.gone) = (0, 0);
+        seat.view.get_or_insert_with(|| View::new(k)).reset();
         let first = !std::mem::replace(&mut seat.met, true);
         if let Some(p) = &mut self.players[k] {
             p.here = true;

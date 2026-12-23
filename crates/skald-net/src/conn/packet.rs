@@ -90,7 +90,7 @@ impl Conn {
         self.tally.sent += 1;
         self.tally.sent_bytes += (size + HEAD) as u64;
         if body.len() > bare {
-            self.sent.push_back(Sent { n, at: now, parts, tag });
+            self.sent.push_back(Sent { n, at: now, size: size + HEAD, parts, tag });
         }
         body.len() > bare && self.farewell.is_none()
     }
@@ -181,7 +181,7 @@ impl Conn {
             if s.n == top {
                 self.clock.measure(now.saturating_sub(s.at).saturating_sub(delay), now);
             }
-            self.pace.count(false);
+            self.pace.count(s.size, false);
             s.parts.iter().for_each(|(i, at, n)| self.outs[*i].arrived(*at, *n));
             self.fate.extend(s.tag.map(|t| (t, true)));
         }
@@ -197,7 +197,7 @@ impl Conn {
                 continue;
             }
             let Some(s) = self.sent.remove(k) else { break };
-            self.pace.count(true);
+            self.pace.count(s.size, true);
             self.tally.lost += 1;
             s.parts.iter().for_each(|(i, at, n)| self.outs[*i].lost(*at, *n));
             self.fate.extend(s.tag.map(|t| (t, false)));

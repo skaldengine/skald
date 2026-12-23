@@ -21,8 +21,8 @@ pub enum Letter {
     Begin { session: u64, epoch: u8, scene: String },
     /// Liste der Mitspieler: Platz, Name, Bot, da, Ping
     Roster(Vec<(usize, String, bool, bool, u16)>),
-    /// Die nächste Beschreibung
-    Kind(String),
+    /// Beschreibung mit dieser Nummer
+    Kind(u32, String),
     /// Diese Dinge der Szene gibt es nicht mehr
     Gone(Vec<u32>),
     /// Vom Gast: Die Szene steht
@@ -61,8 +61,9 @@ impl Letter {
                     w.small(*ping as u32);
                 }
             }
-            Letter::Kind(t) => {
+            Letter::Kind(n, t) => {
                 w.put(3, 4);
+                w.small(*n);
                 w.text(t);
             }
             Letter::Gone(ids) => {
@@ -105,7 +106,7 @@ impl Letter {
                 let n = count(&mut r, 64)?;
                 Letter::Roster((0..n).map(|_| one(&mut r)).collect::<Got<_>>()?)
             }
-            3 => Letter::Kind(r.text(1 << 20)?),
+            3 => Letter::Kind(r.small()?, r.text(1 << 20)?),
             4 => {
                 let n = count(&mut r, 1 << 20)?;
                 Letter::Gone((0..n).map(|_| r.small()).collect::<Got<_>>()?)
@@ -171,7 +172,7 @@ mod tests {
         let all = [
             Letter::Begin { session: 5, epoch: 2, scene: "a".into() },
             Letter::Roster(vec![(3, "Ada".into(), false, true, 80)]),
-            Letter::Kind("{}".into()),
+            Letter::Kind(3, "{}".into()),
             Letter::Gone(vec![1, 70_000]),
             Letter::Ready { epoch: 9 },
             Letter::Round {

@@ -55,21 +55,41 @@ pub struct Pace {
     round: Time,
     sent: f64,
     lost: f64,
+    /// Bytes, die in dieser Zeit ankamen
+    came: f64,
+    /// Kleinster Verlust im jetzigen und im vorigen Abschnitt von fünf Sekunden: So viel verliert die Leitung immer
+    usual: [f64; 2],
+    since: Time,
+    /// Was zuletzt anstand
+    waited: Time,
     /// Verlust zuletzt, 0 bis 1
     pub loss: f64,
 }
 impl Pace {
     pub fn new(most: f64, now: Time) -> Self {
         let rate = (most * 0.5).max(FLOOR);
-        Self { rate, most: most.max(FLOOR), tokens: 6000.0, last: now, round: now, sent: 0.0, lost: 0.0, loss: 0.0 }
+        Self {
+            rate,
+            most: most.max(FLOOR),
+            tokens: 6000.0,
+            last: now,
+            round: now,
+            sent: 0.0,
+            lost: 0.0,
+            came: 0.0,
+            usual: [1.0; 2],
+            since: now,
+            waited: 0,
+            loss: 0.0,
+        }
     }
     pub fn set_most(&mut self, most: f64) {
         self.most = most.max(FLOOR);
         self.rate = self.rate.min(self.most);
     }
-    pub(super) fn count(&mut self, lost: bool) {
+    pub(super) fn count(&mut self, bytes: usize, lost: bool) {
         self.sent += 1.0;
-        self.lost += lost as u32 as f64;
+        if lost { self.lost += 1.0 } else { self.came += bytes as f64 }
     }
     /// Ansparen, höchstens ein Zwanzigstel einer Sekunde
     pub(super) fn refill(&mut self, now: Time) {
@@ -90,12 +110,21 @@ impl Pace {
         }
         let loss = self.lost / self.sent;
         self.loss += (loss - self.loss) * 0.3;
-        (self.sent, self.lost, self.round) = (0.0, 0.0, now);
+        if now.saturating_sub(self.since) > 5 * SEC {
+            (self.since, self.usual) = (now, [1.0, self.usual[0]]);
+        }
+        self.usual[0] = self.usual[0].min(self.loss);
+        // Was die Leitung auch bei wenig Verkehr verliert, wird durch Bremsen nicht besser
+        let more = self.loss - self.usual[0].min(self.usual[1]);
+        let through = self.came * SEC as f64 / (now - self.round) as f64;
+        let falls = waiting + 10 * MS < self.waited;
+        (self.sent, self.lost, self.came, self.round, self.waited) = (0.0, 0.0, 0.0, now, waiting);
         self.rate = if waiting > QUEUE {
-            self.rate * 0.8
-        } else if self.loss > 0.1 {
+            // Etwas unter das, was durchkam. Leert sich der Stau schon, reicht das
+            if falls { self.rate } else { (through * 0.85).clamp(self.rate * 0.5, self.rate) }
+        } else if more > 0.1 {
             self.rate * (1.0 - 0.5 * self.loss)
-        } else if self.loss < 0.06 {
+        } else if more < 0.06 {
             self.rate * 1.06 + 500.0
         } else {
             self.rate

@@ -74,6 +74,13 @@ impl UserData for PlayerU {
         f.add_field_method_get("here", |lua, p| {
             net(lua, |n| Ok(p.stays(n) && n.players[p.seat].as_ref().is_some_and(|q| q.here)))
         });
+        // Wer nicht über eine Leitung zusieht, sieht die Gegenwart
+        f.add_field_method_get("ago", |lua, p| {
+            net(lua, |n| {
+                let now = n.stage.secs;
+                Ok(if p.stays(n) { n.sees(p.seat).map_or(0.0, |t| now - t) } else { 0.0 })
+            })
+        });
         f.add_field_method_get("bot", |lua, p| p.read(lua, |p| p.bot));
         f.add_field_method_get("input", |_, p| Ok(InputOf(*p)));
         f.add_field_method_get("figure", |lua, p| {

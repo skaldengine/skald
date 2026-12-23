@@ -14,7 +14,7 @@ use skald_net::{
     bits::{Reader, Writer},
     conn::TALK,
     door::{Guest as Door, News, Phase},
-    line::{Line, MS, Time},
+    line::{Line, MS, SEC, Time},
     share::{Clock, Mirror, Press, Value, write_presses},
 };
 use std::collections::{BTreeSet, VecDeque};
@@ -40,7 +40,8 @@ pub struct Follow {
     /// Gezeigter Augenblick in Schritten des Regals
     pub shown: f64,
     sent: Time,
-    pub asked: bool,
+    /// Wann er zuletzt um alles von vorn bat
+    asked: Time,
 }
 impl Follow {
     pub fn new(door: Door, line: Box<dyn Line>, net: &super::rules::Rules) -> Self {
@@ -61,7 +62,7 @@ impl Follow {
             pin: None,
             shown: 0.0,
             sent: 0,
-            asked: false,
+            asked: 0,
         }
     }
     /// Alles, was an der Welt hing, gilt nicht mehr
@@ -129,7 +130,7 @@ impl Net {
                     // Nur die Leitung war weg. Der Server schickt alles neu
                     (f.kinds.clear(), f.mirror.reset(), f.clock.reset());
                     f.next = None;
-                    self.ready();
+                    self.tell_ready();
                 } else if plain(&scene) {
                     f.next = Some((session, epoch, scene));
                 }
@@ -153,14 +154,15 @@ impl Net {
                     }
                 }
             }
-            Letter::Kind(t) => f.kinds.push(led(&t)),
+            // Wer neu anfing, bekommt manche noch einmal
+            Letter::Kind(n, t) if n as usize == f.kinds.len() => f.kinds.push(led(&t)),
             Letter::Gone(ids) => self.lost.extend(ids),
             Letter::Say { message, at, args } => f.held.push_back((at, now, message, args)),
-            Letter::Ready { .. } => {}
+            Letter::Kind(..) | Letter::Ready { .. } | Letter::Round { .. } | Letter::Facts { .. } => {}
         }
     }
     /// Die Welt steht, ab jetzt will er Stände
-    pub(super) fn ready(&mut self) {
+    pub(super) fn tell_ready(&mut self) {
         if let Some(f) = self.role.follow()
             && let (Some((_, epoch)), Some(c)) = (f.here, f.door.conn())
         {
@@ -180,7 +182,19 @@ impl Net {
             }
             return Some(());
         }
-        let (tick, mine) = f.mirror.read(data).ok()?;
+        let (tick, mine) = match f.mirror.read(data) {
+            Ok(all) => all,
+            Err(e) => {
+                // Quittiert ist das Paket trotzdem. Was jetzt fehlt, käme nie mehr, also alles noch einmal
+                if now.saturating_sub(f.asked) > SEC / 2 {
+                    log::warn!("net: a state from the server cannot be read, asking for all of it again: {e}");
+                    f.asked = now;
+                    (f.mirror.reset(), f.clock.reset());
+                    self.tell_ready();
+                }
+                return None;
+            }
+        };
         f.clock.hear(tick, now);
         if let Some(m) = mine
             && f.pin.as_ref().is_none_or(|p| p.0 < tick)

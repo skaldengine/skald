@@ -132,7 +132,7 @@ impl Heap {
                     if matches!(item, Item::Fixed) {
                         continue;
                     }
-                    ffi::lua_rawgeti(l, LIST, k as _ + 1);
+                    ffi::lua_rawgeti(l, LIST, (k + 1) as _);
                     let at = NONE + 1;
                     match *item {
                         Item::Function { start, count } => {
@@ -146,7 +146,7 @@ impl Heap {
                             }
                         }
                         _ => {
-                            ffi::lua_rawgeti(l, COPIES, k as _ + 1);
+                            ffi::lua_rawgeti(l, COPIES, (k + 1) as _);
                             restore(l, at, at + 1);
                         }
                     }

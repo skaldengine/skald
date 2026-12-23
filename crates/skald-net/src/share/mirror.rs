@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, VecDeque};
 pub struct Copy {
     pub plan: usize,
     pub birth: Birth,
+    /// Zuletzt ganz geschickt
     pub(super) born: u32,
     pub(super) past: VecDeque<(u32, Box<[i32]>)>,
     pub(super) gone: Option<u32>,
@@ -20,6 +21,8 @@ pub struct Span<'a> {
 pub struct Mirror {
     pub plans: Vec<Plan>,
     pub things: BTreeMap<u16, Copy>,
+    /// Frühere Leben derselben Nummern: Verspätete Pakete sprechen noch von ihnen. Dazu, wann sie endeten
+    pub(super) before: VecDeque<(u32, u16, Copy)>,
     pub texts: Texts,
     pub rate: f64,
     /// Neuester Schritt, von dem etwas ankam
@@ -31,13 +34,14 @@ pub struct Mirror {
 impl Mirror {
     pub fn new(plans: Vec<Plan>, rate: f64) -> Self {
         let (things, texts) = (BTreeMap::new(), Texts::default());
-        Self { plans, things, texts, rate, newest: 0, came: vec![], went: vec![] }
+        Self { plans, things, before: VecDeque::new(), texts, rate, newest: 0, came: vec![], went: vec![] }
     }
     /// Alles vergessen, etwa nach einer Unterbrechung. Was es gab, gilt als verschwunden
     pub fn reset(&mut self) {
         let gone = std::mem::take(&mut self.things).into_iter().filter(|(_, c)| c.gone.is_none());
         self.went.extend(gone.map(|(i, c)| (i, c.birth)));
         self.came.clear();
+        self.before.clear();
         self.newest = 0;
     }
     pub fn get(&self, id: u16) -> Option<&Copy> {

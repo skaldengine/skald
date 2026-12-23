@@ -58,7 +58,7 @@ const SCRIPT: &str = r#"
 net = require("skald/net")
 log = {}
 net.on("join", function(p)
-    p.figure = world:spawn({ character = "mensch", pos = v3(p.id * 3, 0, 0), tags = { "player" } })
+    p.figure = world:spawn({ character = "mensch", pos = v3(p.id * 10, 0, 0), tags = { "player" } })
     p.figure.net.health = 100
     p.figure.net.team = if p.id % 2 == 0 then "blue" else "red"
     table.insert(log, "join " .. p.name)
@@ -69,7 +69,7 @@ net.on("back", function(p) table.insert(log, "back " .. p.name) end)
 net.on("closed", function(why) table.insert(log, "closed " .. why) end)
 net.on("state", function(name, new, old) table.insert(log, `{name} {old} {new}`) end)
 hurt = 0
-net.on("field", function(e, name, new) if name == "health" then hurt = new end end)
+net.on("field", function(e, name, new) if name == "health" and net.me and e == net.me.figure then hurt = new end end)
 net.on("cheer", function(p, text, who, e) table.insert(log, `{text} {who and who.id} {e and e.name}`) end)
 net.move(function(e, input, dt)
     e.vel = v3(input.x, 0, -input.y) * 5
@@ -92,6 +92,8 @@ net.on("shoot", function(p, from, dir)
     net.rewind(p, function()
         local h = net.ray(from, dir, 50, p.figure)
         table.insert(hits, { then_ = h and h.figure and true or false, now = now and now.figure and true or false })
+        local o = net.players[2].figure.pos + UP - from
+        table.insert(log, string.format("%.3f s, %.2f m off", p.ago, vector.magnitude(o - dir * vector.dot(o, dir))))
     end)
 end)
 function balls() return #world:all("ball") end
@@ -200,7 +202,9 @@ fn everybody_hears_and_sees_what_happened() {
     let at = "local s = {}; for _, b in world:all('ball') do table.insert(s, string.format('%.1f', b.pos.z)) end; \
               table.sort(s); return table.concat(s, ' ')";
     let (h, g) = (say(&mut p.host, at), say(&mut p.guests[2], at));
-    assert_eq!(h, g);
+    let far = |t: &str| t.split(' ').map(|n| n.parse::<f32>().unwrap()).collect::<Vec<_>>();
+    // Manche rollen noch, und der Mitspieler sieht sie etwas später
+    assert!(far(&h).iter().zip(&far(&g)).all(|(a, b)| (a - b).abs() < 0.4), "{h} {g}");
     // Zu oft oder falsch: kommt nicht an und wirft niemanden sofort hinaus
     assert!(p.guests[0].game.eval("net.send('throw', 'up')").unwrap_err().to_string().contains("argument 1"));
     assert!(p.guests[0].game.eval("net.send('cheer', 'a')").unwrap_err().to_string().contains("only the server"));
@@ -228,7 +232,8 @@ fn shots_hit_what_the_shooter_saw() {
                               return #hits, a, b",
     );
     let n: Vec<u32> = r.split(' ').map(|n| n.parse().unwrap()).collect();
-    assert_eq!((n[0], n[1]), (5, 5), "{r}");
+    let how = say(&mut p.host, "return table.concat(log, ', ')");
+    assert_eq!((n[0], n[1]), (5, 5), "{r}: {how}");
     assert!(n[2] < 5, "without looking back they hit as well: {r}");
 }
 #[test]

@@ -41,7 +41,7 @@ impl Window {
     /// Neueste Nummer und je ein Bit für die 32 davor
     pub fn report(&self) -> Option<(u16, u32)> {
         let last = self.top.checked_sub(1)?;
-        let bits = (0..32).filter(|k| last > *k && last - k <= WIDTH && self.has(last - 1 - k));
+        let bits = (0..32).filter(|k| last > *k && self.has(last - 1 - k));
         Some((last as u16, bits.fold(0, |b, k| b | 1 << k)))
     }
 }
@@ -61,6 +61,9 @@ mod tests {
     }
     #[test]
     fn nothing_counts_twice() {
+        let mut w = Window::default();
+        (0..5000).for_each(|n| _ = w.add(n));
+        assert_eq!(w.report(), Some((4999, u32::MAX)));
         let mut w = Window::default();
         (w.add(5), w.add(3));
         assert!(!w.is_new(5) && !w.is_new(3) && w.is_new(4) && w.is_new(6));

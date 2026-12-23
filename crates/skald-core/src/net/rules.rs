@@ -46,7 +46,7 @@ impl Default for NetDesc {
             send: 30,
             budget: 64.0,
             buffer: 0.0,
-            rewind: 200.0,
+            rewind: 250.0,
             delay: 1,
             window: 10,
             grace: 60.0,

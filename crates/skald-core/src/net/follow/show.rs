@@ -70,6 +70,7 @@ impl Net {
     }
     /// Gemischten Stand auf alle Dinge außer der eigenen Figur legen
     fn show(&mut self, w: &mut World) {
+        let (dt, ease) = (w.dt, (-10.0 * w.dt).exp());
         let Some(f) = self.role.follow() else { return };
         for (net, c) in f.mirror.alive() {
             let (Some(ent), Some(sort)) = (self.stage.nets.get(&net).copied(), self.rules.sorts.get(c.plan)) else {
@@ -115,7 +116,16 @@ impl Net {
             if let Some((p, v)) = at.filter(|_| !own && on.is_none()) {
                 if e.char.is_some() {
                     let yaw = yaw.unwrap_or(e.char.as_ref().map_or(0.0, |c| c.yaw));
-                    w.lead(ent, p, yaw, air, v);
+                    let c = e.char.as_mut().unwrap();
+                    c.slip *= ease;
+                    let (seen, guess) = (e.pos + c.slip, span.over > 0.0 && v != Vec3::ZERO);
+                    // Es kam anders als vermutet: hingleiten statt springen
+                    let was = self.stage.live.get_mut(&ent).is_some_and(|l| std::mem::replace(&mut l.guess, guess));
+                    let off = seen + v * dt - p;
+                    if was && !guess && off.length() < 2.0 {
+                        c.slip = off;
+                    }
+                    w.lead(ent, p, yaw, air, v, span.over.min(0.12));
                 } else {
                     e.pos = p;
                 }

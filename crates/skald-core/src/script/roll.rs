@@ -34,7 +34,8 @@ pub(super) struct Rolled {
     open: Input,
     /// Klänge, die schon zu hören waren
     heard: VecDeque<(u32, String)>,
-    goto: Option<(u32, Goto)>,
+    /// Gewünschter Szenenwechsel und sein Schritt. `true`: Er kam von außen, beim Nachrechnen wünscht ihn niemand mehr
+    goto: Option<(u32, Goto, bool)>,
     before: Option<Moment>,
     shown: Option<Shown>,
 }
@@ -81,10 +82,12 @@ impl Game {
             return self.enter(a, g);
         }
         // Auch ein Szenenwechsel, den jemand zwischen zwei Bildern wollte, gehört zum nächsten Schritt
-        let wish = self.world.borrow_mut().goto.take();
+        if let Some(g) = self.world.borrow_mut().goto.take() {
+            let t = n.borrow_mut().round().map_or(0, |r| r.roll.tick);
+            self.rolled.goto.get_or_insert((t, g, true));
+        }
         self.correct(a, &n, out)?;
         n.borrow_mut().deeds = told;
-        self.world.borrow_mut().goto = wish;
         self.script.net_end(&n)?;
         let (count, hurry) = {
             let mut n = n.borrow_mut();
@@ -113,7 +116,9 @@ impl Game {
             marks.1.append(&mut w.drops);
             marks.2 |= w.cut;
             w.tend_zones(a, false)?;
-            n.borrow_mut().round().map_or((), |r| r.roll.decide());
+            if let Some(r) = n.borrow_mut().round() {
+                r.roll.decide();
+            }
         }
         {
             let mut w = self.world.borrow_mut();
@@ -146,7 +151,7 @@ impl Game {
         let mut w = self.world.borrow_mut();
         n.borrow_mut().stage.adopt(&mut w);
         if let Some(g) = w.goto.take() {
-            self.rolled.goto.get_or_insert((t, g));
+            self.rolled.goto.get_or_insert((t, g, false));
         }
         if let Some(scene) = w.prepare.take() {
             drop(w);
@@ -199,11 +204,13 @@ impl Game {
             test.map(|t| w.store.insert("_test".into(), t));
             n.go_back(&s.seats);
             n.replaying = true;
-            n.round().map_or((), |r| r.again += tick - from);
+            if let Some(r) = n.round() {
+                r.again += tick - from;
+            }
             Hush::begin(&mut w)
         };
         self.script.net_go_back(&s.heap)?;
-        self.rolled.goto.take_if(|g| g.0 >= from);
+        self.rolled.goto.take_if(|g| g.0 >= from && !g.2);
         let old: Vec<String> = {
             let k = self.rolled.heard.partition_point(|h| h.0 < from);
             self.rolled.heard.drain(k..).map(|h| h.1).collect()
