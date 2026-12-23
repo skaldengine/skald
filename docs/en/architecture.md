@@ -99,6 +99,21 @@ Fog is traced as well: every cell of the fog volume casts a shadow ray towards t
 
 The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting. Bloom, automatic exposure and an AgX tone curve follow.
 
+## Sky and weather
+
+Only in scenes with [`[sky]` or `[weather]`](weather.md). The other scenes run the same shaders with these parts switched off.
+
+| Pass | What happens |
+|---|---|
+| `air` | Three small tables after Hillaire (2020): how much light the air lets through, light scattered many times, and the sky as seen from the camera. The sky map for reflections and ambient light is painted from them. |
+| `cloud maps` | Shadow of the clouds on the land, 256² over 16 km, and the clouds all around for reflections and ambient light. The noise cubes are calculated once. |
+| `shelter` | Two maps of what lies above every spot, traced along the falling rain against everything but characters: 64 m finely around the camera, 512 m coarsely. A part of them is renewed in each frame. |
+| `clouds` | Rays through the cloud layer in a quarter of the output size, each with another offset, collected over time into half of the output. Depth goes along, so mountains stand in clouds and the camera can fly through. |
+| `far air` | The air between camera and surface |
+| `stars` | 120 real bright stars at their places, 9,000 invented fainter ones |
+
+Rain, hail, snow and sand exist only in the shader that draws them: the place of a drop is a function of its number, the wind and the time. Nothing is stored or simulated, and the sheltering map ends its path at the roof. Splashes, rings in puddles and drips from edges use the same map.
+
 ## Snow
 
 Snow is part of every material rather than a texture. A shader decides per pixel how much lies there from four things: the direction of the surface, noise, how sheltered the spot is, and the snow amounts of the scene, the entity and the material. Vertex colours can force snow or keep a spot free, for example under a roof.
@@ -134,6 +149,8 @@ Options are data. `crates/skald-core/src/settings/options/*.toml` describes ever
 `skald-core` stores values and knows nothing about what they do. Once per frame the engine compares a counter, and only if something changed it translates the values: `skald-render/src/quality` turns them into one `Quality` structure with ray patterns, volume sizes and factors, the sound layer into bus volumes, the window into its mode and size. The shaders for sparse ray patterns are compiled while loading like all others, everything else is a number in the frame's constants. Large images that change their size are created on another thread, and the old ones are destroyed as soon as the card no longer uses them.
 
 Input goes through named actions. Keys and buttons press actions, recordings contain only the actions, so a replay does not depend on how the player arranged the keys. The settings that change the course of a game are stored in the recording as well, and a change during the game is an event in it.
+
+[Recorded motion](motion.md) runs next to it on one common human skeleton of 23 bones. A character that uses it has a base (`PoseSource` in `anim/motion/source.rs`: motion matching, a blend space, one recording, or something written in Rust), on top of it the clip that a script plays, then overlays for parts of the body. Clips of poses are solved as always and read back as bones, so both can lie above or below each other. A change is a cut, and the difference fades out in a critically damped curve. Then feet are locked to the ground and hands to their targets. The result only depends on the inputs and the step, so recordings stay valid. A character without recorded motion takes the old path and pays nothing.
 
 ## Hot reload
 

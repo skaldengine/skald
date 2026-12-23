@@ -64,7 +64,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 |---|---|
 | `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `pictures.toml`, optional `settings.toml`, `input.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
-| `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `menu`, `glyphs` |
+| `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse` |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |
 | `crates/skald-core/src/settings/` | Options of the player (`options/*.toml`), key bindings, `settings.toml`. What a quality means is in `skald-render/src/quality/` |
 | `crates/skald-core/src/scene/` | All scene keys and their defaults, one file per topic. `[env]` and `[[water]]` are in `skald-render` |

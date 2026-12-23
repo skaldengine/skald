@@ -1,0 +1,78 @@
+# Clips of a beast are differences from what gait and ground already do: skald docs beasts
+[rest]
+loop = true
+key = [
+  { t = 0.0, neck = [0, -3, 0], ears = 0.4 },
+  { t = 2.6, neck = [5, 1, 0], head = [6, 0, 2], ears = 0.9, tail = [10, 2] },
+  { t = 3.2, tail = [-14, 4] },
+  { t = 3.8, tail = [8, 2] },
+  { t = 5.2, neck = [-4, -7, 0], head = [-5, 2, -2], ears = 0.0, tail = [0, 0] },
+  { t = 6.0, neck = [-3, -5, 0], head = [-3, -5, 0] },
+  { t = 7.6, neck = [0, -3, 0], head = [0, 0, 0], ears = 0.4 },
+]
+[graze]
+loop = true
+key = [
+  { t = 0.0, neck = [4, -72, 0], head = [0, 24, 0], jaw = 0, ears = 0.1, foot_fl = [0, 0, -0.14] },
+  { t = 0.45, jaw = 6, neck = [2, -74, 0] },
+  { t = 0.9, jaw = 0, head = [6, 20, 0] },
+  { t = 1.35, jaw = 7, neck = [-2, -72, 0], head = [0, 26, 0] },
+  { t = 1.8, jaw = 0, neck = [-5, -74, 0] },
+  { t = 2.3, jaw = 6, head = [-5, 21, 0] },
+  { t = 2.8, jaw = 0, neck = [4, -72, 0], head = [0, 24, 0] },
+]
+[neigh]
+upper = true
+key = [
+  { t = 0.0 },
+  { t = 0.35, neck = [0, 16, 0], head = [0, 16, 0], jaw = 8, ears = 0.8 },
+  { t = 0.60, head = [3, 20, 4], jaw = 12 },
+  { t = 0.80, head = [-3, 17, -4], jaw = 9 },
+  { t = 1.00, head = [3, 20, 3], jaw = 12 },
+  { t = 1.25, head = [-2, 15, -2], jaw = 7 },
+  { t = 1.70, neck = [0, 0, 0], head = [0, 0, 0], jaw = 0, ears = 0.3 },
+]
+# Rears up and strikes with both forefeet
+[rear]
+key = [
+  { t = 0.0 },
+  { t = 0.22, chest = [0, -0.10, 0.04], hips = [0, -0.10, -0.02], neck = [0, -12, 0], head = [0, -10, 0], ears = -0.8 },
+  { t = 0.60, chest = [0, 0.55, 0.12], hips = [0, -0.17, -0.10], neck = [0, 4, 0], head = [0, -20, 0], jaw = 8, loose = 0, foot_fl = [0, 0.92, 0.06], foot_fr = [0, 0.80, 0.10], tail = [0, 16] },
+  { t = 0.95, chest = [0, 0.74, 0.20], hips = [0, -0.16, -0.12], head = [0, -26, 0], foot_fl = [0, 1.18, -0.38], foot_fr = [0, 1.42, -0.02], jaw = 12 },
+  { t = 1.15, foot_fl = [0, 1.42, -0.02], foot_fr = [0, 1.12, -0.42] },
+  { t = 1.35, chest = [0, 0.66, 0.14], foot_fl = [0, 0.98, -0.36], foot_fr = [0, 1.22, 0.02] },
+  { t = 1.72, chest = [0, 0.02, 0], hips = [0, -0.04, 0], neck = [0, -8, 0], head = [0, 4, 0], foot_fl = [0, 0.02, -0.04], foot_fr = [0, 0.02, 0.02], ease = "rein" },
+  { t = 1.86, chest = [0, -0.10, 0], foot_fl = [0, 0, 0], foot_fr = [0, 0, 0], jaw = 0 },
+  { t = 2.25, chest = [0, 0, 0], hips = [0, 0, 0], neck = [0, 0, 0], head = [0, 0, 0], ears = 0, tail = [0, 0] },
+]
+event = [{ t = 0.85, name = "an" }, { t = 1.75, name = "aus" }, { t = 2.05, name = "frei" }]
+# Kicks out backwards with both hind legs
+[kick]
+key = [
+  { t = 0.0 },
+  { t = 0.18, hips = [0, -0.12, -0.06], chest = [0, -0.06, 0], neck = [0, -20, 0], ears = -1.0 },
+  { t = 0.36, hips = [0, 0.18, -0.04], chest = [0, -0.12, 0.02], neck = [0, -30, 0], head = [0, 8, 0], foot_hl = [0, 0.50, 0.04], foot_hr = [0, 0.46, 0.08], tail = [0, 30], loose = 0 },
+  { t = 0.48, hips = [0, 0.24, 0.02], foot_hl = [0, 0.80, 0.98], foot_hr = [0, 0.70, 1.02], ease = "raus" },
+  { t = 0.62, foot_hl = [0, 0.46, 0.20], foot_hr = [0, 0.40, 0.22] },
+  { t = 0.85, hips = [0, -0.08, 0], foot_hl = [0, 0, 0], foot_hr = [0, 0, 0], neck = [0, -10, 0], tail = [0, 8] },
+  { t = 1.15, hips = [0, 0, 0], chest = [0, 0, 0], neck = [0, 0, 0], head = [0, 0, 0], tail = [0, 0], ears = 0 },
+]
+event = [{ t = 0.38, name = "an" }, { t = 0.60, name = "aus" }, { t = 0.95, name = "frei" }]
+[hurt]
+upper = true
+key = [
+  { t = 0.0 },
+  { t = 0.12, neck = [16, 18, 0], head = [10, 18, 12], jaw = 10, ears = -1.0, chest = [0, 0.03, 0.05] },
+  { t = 0.35, neck = [-8, 6, 0], head = [-6, 4, -8], jaw = 4, chest = [0, 0, 0] },
+  { t = 0.75, neck = [0, 0, 0], head = [0, 0, 0], jaw = 0, ears = 0 },
+]
+[die]
+key = [
+  { t = 0.0 },
+  { t = 0.30, chest = [0, -0.16, 0], neck = [8, 14, 0], head = [6, 14, 6], jaw = 10, ears = -1.0 },
+  { t = 0.80, shift = [0.06, -0.26, 0], turn = [0, -6, 18], chest = [0, -0.16, 0], loose = 0.6, neck = [0, -14, 0] },
+  { t = 1.25, shift = [0.18, -0.62, 0], turn = [3, 0, 66], chest = [0, 0, 0], loose = 1, foot_fl = [0, 0.26, -0.20], foot_fr = [0, 0.18, -0.10], foot_hl = [0, 0.16, 0.10], foot_hr = [0, 0.10, 0.18], ease = "rein" },
+  { t = 1.45, shift = [0.20, -0.74, 0], turn = [4, 0, 88], neck = [-6, -10, 0], head = [0, 0, 0], jaw = 4, ease = "rein" },
+  { t = 1.62, shift = [0.20, -0.72, 0], turn = [4, 0, 86], neck = [0, -10, 0] },
+  { t = 1.85, shift = [0.20, -0.74, 0], turn = [4, 0, 88], neck = [-7, -14, 0] },
+]

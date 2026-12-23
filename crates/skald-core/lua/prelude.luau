@@ -35,7 +35,10 @@ function dir_of(yaw)
     return v3(-math.sin(r), 0, -math.cos(r))
 end
 
-function turn(e, yaw, rate, dt) e.yaw = e.yaw + clamp(wrap(yaw - e.yaw), -rate * dt, rate * dt) end
+function turn(e, yaw, rate, dt)
+    e.face = yaw
+    e.yaw = e.yaw + clamp(wrap(yaw - e.yaw), -rate * dt, rate * dt)
+end
 
 -- Abläufe -----------------------------------------------------------------
 -- go(f) startet f nebenher. Darin: wait(sekunden), wait_real(sekunden), wait_for(bedingung, höchstens)

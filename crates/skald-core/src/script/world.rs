@@ -5,6 +5,8 @@ use super::{
     entity::handle,
     env::EnvU,
     error::{bad, err},
+    traverse,
+    weather::{SkyU, WeatherU},
 };
 use crate::{
     scene::{EntityDesc, PrefabDesc},
@@ -34,6 +36,8 @@ fn nothing() -> serde_json::Value {
 impl UserData for WorldU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("env", |lua, _| lua.create_userdata(EnvU));
+        f.add_field_method_get("weather", |lua, _| lua.create_userdata(WeatherU));
+        f.add_field_method_get("sky", |lua, _| lua.create_userdata(SkyU));
         f.add_field_method_get("arrival", |lua, _| {
             with(lua, |w| w.arrival.as_ref().map_or(Ok(Value::Nil), |v| lua.to_value(v)))?
         });
@@ -110,6 +114,7 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
         t.set("flow", V3(Vec3::new(p.x, 0.0, p.z)))?;
         Ok(Some(t))
     });
+    m.add_method("ledge", |lua, _, a: (V3, V3, Option<Table>)| traverse::ledge(lua, a));
     m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
         with(lua, |w| w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]))
     });

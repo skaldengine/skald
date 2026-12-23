@@ -36,7 +36,7 @@ Brings a glTF 2.0 model (`.glb` or `.gltf`) into the game chosen with `--game`.
 
 It writes `models/<name>.skraw`, the texture sets, and sections in `materials.toml`. Existing sections are not changed. To get a fresh one, delete it and import again. A second import replaces the model and the textures.
 
-**Skeletons.** A human skeleton is recognised by its bone names (Mixamo, Unreal, Rigify, Biped, VRM and similar). It is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
+**Skeletons.** A human skeleton is recognised by its bone names (Mixamo, Unreal, Rigify, Biped, VRM and similar). It is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files. Check the printed roles. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
 
 **Vertex colours.** Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each.
 
@@ -44,7 +44,7 @@ It writes `models/<name>.skraw`, the texture sets, and sections in `materials.to
 
 | Not supported | What happens |
 |---|---|
-| Animation clips | Not converted. Write [clips](animation.md) as poses. |
+| Animation clips | Left out. Import them with `--motions` or write [clips](animation.md) as poses. |
 | Morph targets | The base shape is used |
 | Transparency: `BLEND` and `MASK` | Drawn opaque |
 | Draco, meshopt and other required extensions | Error |
@@ -55,6 +55,12 @@ It writes `models/<name>.skraw`, the texture sets, and sections in `materials.to
 | Clearcoat, sheen, transmission and similar material extensions | Ignored |
 
 The import names what it left out.
+
+**Motions.** `--motions`, a `.bvh` file or a `.toml` recipe brings in recorded animation instead of a model. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
+
+### `skald motions [NAME…]`
+
+Lists the recorded motions that the game can use, with length, speed, foot contacts, size and origin. `run*` takes all that begin like this. `-o sheet.png` draws them as a sheet without a graphics card, `--range A,B` only a part. See [Recorded motion](motion.md#looking-at-motions).
 
 ### `skald play`
 
@@ -235,7 +241,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
 | `--fov` | Field of view, 32 with `--at` |
-| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters |
+| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](motion.md#moves), the wanted path (yellow) and the path of the recording (magenta) |
 
 ### Seeing
 
@@ -264,9 +270,10 @@ Keys for `set` and `variants`:
 | Key | |
 |---|---|
 | `env.<value>` | [Environment](scene-format.md#env-light-weather-look) |
+| `sky.<key>`, `weather.state` | [Time of day and weather](weather.md), also `weather.wet`, `weather.puddles`, `weather.snow_depth` |
 | `material.<name>.<path>` | For example `material.gold.a.rough` |
 | `<entity>.<value>` | `pos`, `yaw`, `scale`, `tint`, `glow`, `snow`, `visible`, `dissolve` |
-| `quality.<value>` | `scale`, `gi`, `lod`, `sharpen`, only for trying out. The player's [quality](settings.md#quality) is `skald settings graphics.preset low`. |
+| `quality.<value>` | `scale`, `gi`, `lod`, `sharpen`, `weather`, only for trying out. The player's [quality](settings.md#quality) is `skald settings graphics.preset low`. |
 | `time.scale` | |
 
 Vectors and colours use semicolons: `1;0.8;0.5`. The fourth value of an entity's `tint` is its strength, which is 0 unless the scene sets it. With three values it stays as it is. In `variants`, commas separate the values: `1;0.8;0.5,1;1;1`. A value set this way lasts until the file it came from loads again. Write it into the file to keep it.

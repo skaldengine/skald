@@ -1,7 +1,9 @@
 //! Skelette: welche Knochen Wirbelsäule, Arme, Beine und Stoffbahnen sind und wie sie in Ruhe liegen.
+use super::beast::{BeastDesc, Plan, Tree};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use skald_asset::Bone;
+use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub(super) struct Limb {
@@ -36,6 +38,8 @@ pub struct Rig {
     pub ankle: f32,
     /// Kein Mensch: Knochenketten statt Arme und Beine, der Körper folgt einer Linie (`e:body`)
     pub free: Option<Free>,
+    /// Tier mit Beinen (`[beast]`)
+    pub beast: Option<Arc<Plan>>,
 }
 /// Schlangen, Drachen, Fische: `body` ist die Wirbelsäule vom Hals zum Schwanz, `hair` weht von selbst mit.
 #[derive(Clone, Debug, Default)]
@@ -106,8 +110,19 @@ impl Rig {
     pub fn creature(bones: &[Bone], body: &str, hair: &[String]) -> Result<Self> {
         let b = Bones::new(bones)?;
         let free = Free { body: b.chain(body)?, hair: hair.iter().map(|h| b.chain(h)).collect::<Result<_>>()? };
+        Ok(Self { free: Some(free), ..Self::plain(b) })
+    }
+    /// Skelett eines Tiers. Was Beine, Hals und Schwanz sind, findet der Plan selbst heraus.
+    pub fn beast(bones: &[Bone], desc: &BeastDesc, hair: &[String]) -> Result<Self> {
+        let b = Bones::new(bones)?;
+        let hair = hair.iter().map(|h| b.chain(h)).collect::<Result<_>>()?;
+        let plan = Plan::new(desc, &Tree { names: &b.names, parent: &b.parent, bind: &b.bind }, hair)?;
+        Ok(Self { beast: Some(Arc::new(plan)), ..Self::plain(b) })
+    }
+    /// Knochen ohne Rollen
+    fn plain(b: Bones) -> Self {
         let limb = Limb { a: 0, b: 0, c: 0, end: None, la: 0.0, lb: 0.0 };
-        Ok(Self {
+        Self {
             names: b.names,
             parent: b.parent,
             bind: b.bind,
@@ -118,8 +133,9 @@ impl Rig {
             toe: [None; 2],
             sheets: vec![],
             ankle: 0.0,
-            free: Some(free),
-        })
+            free: None,
+            beast: None,
+        }
     }
     /// Menschliches Skelett
     pub fn new(bones: &[Bone]) -> Result<Self> {
@@ -137,6 +153,7 @@ impl Rig {
             parent: b.parent,
             bind: b.bind,
             free: None,
+            beast: None,
         })
     }
     pub fn bone(&self, n: &str) -> Option<usize> {
@@ -147,10 +164,16 @@ impl Rig {
         if self.free.is_some() {
             return 1.0;
         }
+        if let Some(b) = &self.beast {
+            return b.h;
+        }
         self.bind[self.spine[0]].y / 0.96
     }
     /// Bestimmen Pose, Schritt oder Stoff diesen Knochen? Alle anderen hängen starr an ihren Eltern.
     pub(super) fn posed(&self, b: usize) -> bool {
+        if let Some(p) = &self.beast {
+            return p.poses(b);
+        }
         let of = |l: &Limb| [Some(l.a), Some(l.b), Some(l.c), l.end].contains(&Some(b));
         self.spine.contains(&b)
             || self.clav.contains(&b)

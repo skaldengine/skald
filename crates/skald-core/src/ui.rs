@@ -137,6 +137,10 @@ impl Ui {
         let i = self.item([x - r, y - r, r * 2.0, r * 2.0], color, 3);
         (i.radius, i.param) = ((r - thick) * k, fill);
     }
+    /// Strich mit runden Enden
+    pub fn line(&mut self, a: [f32; 2], b: [f32; 2], thick: f32, color: [f32; 4]) {
+        self.stroke(a, b, thick, color, color, 0.0);
+    }
     /// Rahmen, `thick` nach innen
     pub fn frame(&mut self, rect: [f32; 4], thick: f32, color: [f32; 4], radius: f32) {
         let k = self.k;

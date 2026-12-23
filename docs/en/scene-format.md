@@ -4,7 +4,7 @@ Everything in a game folder is TOML, except scripts. Every key has a default, so
 
 Units are metres, seconds and degrees. y points up, forward is −z, right is +x. Colours are linear RGB and may exceed 1.
 
-Animation clips and cutscenes have their own pages: [Animation](animation.md), [Cutscenes](cutscenes.md).
+Animation clips, recorded motion and cutscenes have their own pages: [Animation](animation.md), [Recorded motion](motion.md), [Cutscenes](cutscenes.md).
 
 ## `game.toml`
 
@@ -90,6 +90,10 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `vignette` | 0.55 | Darkening towards the corners |
 | `snow_cover` | 0.6 | How much snow lies on things that do not set their own `snow` |
 
+### `[sky]` and `[weather]`
+
+A sky calculated from the time of day, clouds, rain, snow, storms: see [Sky and weather](weather.md).
+
 ### `[camera]`
 
 The view at the start. After that the camera belongs to the script.
@@ -104,7 +108,7 @@ The view at the start. After that the camera belongs to the script.
 
 ### `[[entity]]`: a thing
 
-An entity needs at least one of `model`, `character`, `collider`, `light` or `fire`.
+An entity needs at least one of `model`, `character`, `collider`, `light`, `fire` or `ladder`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -128,6 +132,9 @@ An entity needs at least one of `model`, `character`, `collider`, `light` or `fi
 | `tags` | `[]` | Groups for `world:all(tag)` |
 | `light` | – | A light attached to the entity, `pos` relative to it |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
+| `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
+| `ladder` | – | `{ height, width, step, first }`, see [ladders](traversal.md#ladders) |
+| `rope` | – | `{ length, end, climb, radius }`, needs a `character` with `body`, see [ropes](traversal.md#ropes) |
 | `save` | false | For `world:spawn` in scripts: the thing belongs to a [saved game](saving.md). What stands in a scene file is remembered anyway. |
 
 `collider = { shape = "box", size = [0.5, 0.4, 0.5], offset = [0, 0.4, 0] }`
@@ -391,9 +398,11 @@ snow = 0.0
 | `sss` | 0 | How far light enters the surface: snow, ice, skin, wax |
 | `sparkle` | 0 | Ice crystals that flash from single angles |
 | `snow` | 1 | How readily snow stays, 0 or less = never |
+| `evergreen` | false | Leaves that keep their colour in [autumn](weather.md#weather) |
 | `two_sided` | false | For thin sheets such as leaves and flags |
 | `cutout` | false | The alpha of the colour texture cuts out the shape, and light shines through: leaves, grass, ferns. `skald import` sets it. |
 | `cloth` | false | Soft sheen at grazing angles |
+| `fur` | false | Hair: highlights along the strands, light from behind, wind. See [Fur](beasts.md#fur). |
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
@@ -439,6 +448,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `model` | required | |
 | `anims` | `""` | `anims/<name>.toml` |
 | `idle` | `""` | Clip for the resting pose |
+| `moves` | – | `moves/<name>.toml`: walk and run with [recorded motion](motion.md#moves) instead of the built-in gait |
 | `scale` | 1 | |
 | `radius` | required | Radius of the collision capsule |
 | `height` | required | Height of the collision capsule |
@@ -450,7 +460,9 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `print` | `[0.15, 0.062, 0.05]` | Footprint in snow: length, width, depth. `[0, 0, 0]` means no footprints, for firm ground. |
 | `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius |
 | `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |
-| `hair` | `[]` | Bone chains that trail behind a creature by themselves |
+| `hair` | `[]` | Bone chains that trail behind a creature or an animal by themselves |
+
+`[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 
 `[weapon]`
 
@@ -465,7 +477,7 @@ The weapon becomes its own entity called `<entity name>_waffe`.
 
 ### Humanoid skeleton
 
-Without `body` the engine expects a human skeleton with these bone names:
+Without `body` and `[beast]` the engine expects a human skeleton with these bone names:
 
 `hips`, `spine`, `chest`, `neck`, `head`, and on both sides (`_l`, `_r`) `clav`, `arm`, `fore`, `hand`, `leg`, `shin`, `foot`. Optional are `fingers_l/r` and `toe_l/r`.
 

@@ -27,6 +27,7 @@ pub use scatter::{Placed, ScatterDesc};
 pub use surface::Surface;
 pub use zone::ZoneDesc;
 
+use crate::weather::{SkyDesc, WeatherDesc};
 use glam::Vec2;
 use skald_render::{Env, WaterDesc};
 use std::{collections::BTreeMap, sync::Arc};
@@ -36,6 +37,9 @@ use std::{collections::BTreeMap, sync::Arc};
 #[derive(Clone, Debug, Default)]
 pub struct SceneDesc {
     pub env: Env,
+    /// Berechneter Himmel mit Tageszeit, siehe `weather/desc.rs`
+    pub sky: Option<SkyDesc>,
+    pub weather: Option<WeatherDesc>,
     pub camera: CamDesc,
     pub entity: Vec<EntityDesc>,
     pub place: Vec<PlaceDesc>,

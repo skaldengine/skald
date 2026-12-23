@@ -1,5 +1,7 @@
 // Aussehen des Wassers: setzt Relief, Schaum, Licht, Fall und Dunst für jeden Bildpunkt zusammen.
 #pragma once
+#include "air_compose.slang"
+#include "fog_beyond.slang"
 #include "water_fall.slang"
 #include "water_foam.slang"
 #include "water_light.slang"
@@ -13,11 +15,14 @@ float3 sink(Frame* f, Water* w, float3 c, float way) {
 
 /// Nebel zwischen Kamera und Oberfläche, in der Ferne die Farbe des Himmels
 float3 haze(Frame* f, Spot s, float3 c) {
+    through_air(f, s.uv, s.d, s.dist, c);
+    fog_beyond(f, s.d, f->fog_far, s.dist, c);
     float2 j = blue2(f, uint2(s.px), 6) - .5;
     float vz = f->near / s.z;
     float4 fg = T3[pc.s->fog].SampleLevel(
         S_LINEAR, float3(s.uv + j / float2(160, 90) * .8, pow(saturate(vz / f->fog_far), 1 / 2.2) - .5 / 72), 0);
     c = c * fg.a + fg.rgb;
+    if ((f->air->on & AIR_SKY) != 0) return c;
     float fern = max(min(s.dist, 900) - f->fog_far, 0);
     float3 himmel = sky_base(f, normalize(float3(s.d.x, max(s.d.y, .02), s.d.z))) * .8;
     return lerp(c, himmel, 1 - exp(-fern * f->fog_density * .30));

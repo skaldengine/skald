@@ -5,6 +5,7 @@ use skald_core::{
     assets::{Assets, Needs},
     files::{Item, list, walk},
     scene::SceneDesc,
+    world::CharDesc,
 };
 use skald_render::Renderer;
 use std::{
@@ -29,6 +30,8 @@ impl Items {
         i.sources(a)?;
         i.sounds(a);
         i.fonts(a);
+        CharDesc::cook_moves(a)?;
+        i.motions(game, a);
         Ok(i.0.into_iter().map(|(path, from)| Item { path, from }).collect())
     }
     fn add(&mut self, from: PathBuf, to: String) {
@@ -93,6 +96,15 @@ impl Items {
                 self.add(p, source(&format!("fonts/{f}")));
             }
         }
+    }
+    /// Bibliotheken aufgenommener Bewegungen und fertige Suchtabellen
+    fn motions(&mut self, game: &str, a: &Assets) {
+        for n in a.libs.names() {
+            if let Some(f) = a.libs.file(&n) {
+                self.add(f, format!("games/{game}/motions/{n}.skmo"));
+            }
+        }
+        self.all(list(&a.libs.cooked), &format!("cache/cooked/{game}/moves"));
     }
     /// Klänge aus dem Spiel zuletzt, sie gehen vor
     fn sounds(&mut self, a: &Assets) {

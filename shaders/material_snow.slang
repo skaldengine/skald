@@ -1,6 +1,7 @@
 // Schnee, der sich von selbst auf alles legt, was nach oben zeigt.
 #pragma once
 #include "material_layers.slang"
+#include "roof.slang"
 
 /// Eine der mitgelieferten Schneetexturen als Lage
 Layer snow_layer(uint base, uint norm, uint orm, float tile) {
@@ -19,6 +20,13 @@ Layer snow_layer(uint base, uint norm, uint orm, float tile) {
 /// `schroff`: Felsrippen, an denen nichts liegen bleibt
 void snow_cover(inout Work w, VOut v, float schroff) {
     float cover = w.i->snow * w.m.snow_scale;
+    Air* a = w.f->air;
+    if ((a->on & AIR_WEATHER) != 0) {
+        // Unter Dächern bleibt es frei, oberhalb der Schneegrenze liegt immer etwas, im Wind stärker verweht
+        float grenze = v.place.y + (fbm3(v.place * .006, 4) - .5) * 260 - a->snow_line;
+        if (cover > 0) cover *= open_sky(w.f, v.world + w.n * .1);
+        cover = max(cover, smoothstep(0, 140, grenze) * min(w.m.snow_scale, 1));
+    }
     if (cover > 0 && (w.m.flags & M_NO_SNOW) == 0) {
         float3 sp = w.i->skinned != nullptr ? v.local : v.place;
         float2 p = sp.xz;

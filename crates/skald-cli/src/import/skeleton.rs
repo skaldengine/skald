@@ -1,5 +1,9 @@
 //! Gelenke der Datei einsammeln und zu Knochen in Skald-Lage machen.
-use super::{human::human, slug};
+use super::{
+    beast::{Beast, beast},
+    human::human,
+    slug,
+};
 use anyhow::{Result, ensure};
 use glam::{Mat4, Quat, Vec3};
 use skald_asset::{
@@ -9,6 +13,7 @@ use skald_asset::{
 use std::collections::{BTreeSet, HashMap};
 
 /// Gelenk der Datei, erst in deren Lage, nach `Skeleton::settle` in Skald-Lage
+#[derive(Clone)]
 pub struct Joint {
     pub name: String,
     pub parent: i32,
@@ -20,10 +25,16 @@ pub struct Skeleton {
     /// Knoten → Knochen
     pub bone: HashMap<usize, usize>,
     pub human: bool,
+    pub beast: Option<Beast>,
 }
 impl Skeleton {
-    /// `used`: Knoten, die in einer Haut als Gelenk vorkommen
-    pub fn collect(nodes: &[Node], used: &BTreeSet<usize>, notes: &mut BTreeSet<String>) -> Result<Self> {
+    /// `used`: Knoten, die in einer Haut als Gelenk vorkommen. `turn`: gewünschte Drehung
+    pub fn collect(
+        nodes: &[Node],
+        used: &BTreeSet<usize>,
+        turn: Option<f32>,
+        notes: &mut BTreeSet<String>,
+    ) -> Result<Self> {
         let mut s = Self::default();
         if used.is_empty() {
             return Ok(s);
@@ -33,16 +44,21 @@ impl Skeleton {
             s.bone.insert(*n, s.joints.len());
             s.joints.push(Joint { name: nodes[*n].name.clone(), parent, pos: place(&nodes[*n].global) });
         }
-        if let Some(new) = human(&mut s.joints) {
+        // Wer vier Füße am Boden hat, ist kein Mensch, auch wenn seine Knochen so heißen
+        let animal = beast(&s.joints, turn);
+        let four = animal.as_ref().is_some_and(|b| b.legs() >= 4);
+        if let Some(new) = if four { None } else { human(&mut s.joints) } {
             s.human = true;
             s.bone.values_mut().for_each(|b| *b = new[*b]);
         } else {
             unique(&mut s.joints);
-            notes.insert(
-                "The skeleton is not human: it only moves as a bone chain (`body` in characters/*.toml). \
-                 For an object that does not move, use --static"
+            s.beast = animal;
+            notes.insert(match &s.beast {
+                Some(b) => format!("The skeleton is an animal: {}. Change that in [beast] if it is wrong", b.roles()),
+                None => "The skeleton is neither human nor an animal with legs: it only moves as a bone chain \
+                         (`body` in characters/*.toml). For an object that does not move, use --static"
                     .into(),
-            );
+            });
         }
         ensure!(
             s.joints.len() <= 256,
@@ -86,7 +102,7 @@ fn above(nodes: &[Node], used: &BTreeSet<usize>, mut n: usize) -> Option<usize> 
     None
 }
 /// Jedes Gelenk bekommt einen eigenen, brauchbaren Namen
-fn unique(joints: &mut [Joint]) {
+pub(super) fn unique(joints: &mut [Joint]) {
     let mut seen = BTreeSet::new();
     for (i, j) in joints.iter_mut().enumerate() {
         j.name = Some(slug(&j.name)).filter(|n| !n.is_empty() && !seen.contains(n)).unwrap_or(format!("bone_{i}"));

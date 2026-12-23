@@ -32,9 +32,19 @@ struct SkinPush {
     bones: u64,
     prev: u64,
     dst: u64,
-    off: u64,
+    fur: u64,
     count: u32,
     first: u32,
+}
+
+/// Gegenstück zu `Fur` in skin.slang
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct Fur {
+    wind: [f32; 3],
+    now: f32,
+    before: f32,
+    dt: f32,
 }
 
 pub struct Figures {
@@ -46,16 +56,23 @@ impl Figures {
     }
     pub fn record(&self, cmd: &Cmd, x: &Ctx, res: &Resources, skins: &Skins) {
         let pool = res.pool.as_ref().map_or(0, |b| b.addr);
+        let (dt, wind) = (x.v.dt.max(1e-4), x.v.env.wind);
+        // Dieselbe Richtung wie bei Pflanzen und Schnee
+        let fur = Fur { wind: [0.9 * wind, 0.0, 0.4 * wind], now: x.v.time, before: x.v.time - dt, dt };
+        let mut blows = 0;
         for (&s, p) in skins {
             let k = &res.skinned[s as usize];
             let m = &res.meshes[k.mesh as usize];
+            if m.blows && blows == 0 {
+                blows = cmd.data(&[fur]);
+            }
             let push = SkinPush {
                 src: m.gpu.verts,
                 skin: m.skin,
                 bones: cmd.data(&k.bones),
                 prev: cmd.data(&k.prev),
                 dst: pool + p.at,
-                off: 0,
+                fur: if m.blows { blows } else { 0 },
                 count: p.count,
                 first: k.fresh as u32,
             };
@@ -138,7 +155,7 @@ fn share(res: &Resources, all: &[Want]) -> Skins {
     let limit = POOL * 32;
     let verts = |w: &Want, more: f32| {
         let m = &res.meshes[res.skinned[w.s as usize].mesh as usize];
-        let rt = Mesh::need(&m.info, if w.near { m.info.rt_error } else { f32::MAX });
+        let rt = m.rt_need[!w.near as usize];
         (if w.seen { Mesh::need(&m.info, w.error * more).max(rt) } else { rt }).min(m.vertex_count)
     };
     // Stehen zu viele Figuren direkt vor der Kamera, werden alle gemeinsam etwas gröber

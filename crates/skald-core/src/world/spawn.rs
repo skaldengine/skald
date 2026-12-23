@@ -1,6 +1,10 @@
 //! Dinge entstehen und vergehen: aus einer Beschreibung in der Szene oder im Skript.
 use super::{Body, Char, Entity, Look, Stance, World, character::Kind};
-use crate::{anim::Animator, scene::EntityDesc};
+use crate::{
+    anim::Animator,
+    scene::EntityDesc,
+    traverse::{Cord, RopeDesc},
+};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Quat, Vec3};
 use std::sync::Arc;
@@ -31,6 +35,9 @@ impl World {
         }
         if let Some(n) = &d.character {
             self.embody(i, n, d)?;
+        }
+        if let Some(r) = &d.rope {
+            self.entities[i].hang_rope(r)?;
         }
         let e = &mut self.entities[i];
         e.prev = e.xform();
@@ -63,6 +70,7 @@ impl World {
             scale: Vec3::ONE,
             prev: Mat4::IDENTITY,
             snow: -1.0,
+            wet: 0.0,
             glow: 0.0,
             tint: [1.0, 1.0, 1.0, 0.0],
             paint: None,
@@ -81,6 +89,10 @@ impl World {
             saved: None,
             origin: None,
             row: None,
+            climb: None,
+            ladder: None,
+            rope: None,
+            soak: [0.0; 2],
         });
         id
     }
@@ -130,6 +142,17 @@ impl World {
     }
 }
 impl Entity {
+    /// Ein Seil: seine Figur ist ein freier Körper, der an der Kette liegt
+    fn hang_rope(&mut self, r: &RopeDesc) -> Result<()> {
+        let (at, scale) = (self.pos, self.scale.x);
+        let long = self
+            .char
+            .as_ref()
+            .and_then(|c| c.anim.rig.long())
+            .context("rope: the entity needs a character with `body`, a chain of bones that the rope can move")?;
+        self.rope = Some(Box::new(Cord::new(r.clone(), at, long * scale)));
+        Ok(())
+    }
     /// Einfache Werte aus der Beschreibung übernehmen
     pub(super) fn describe(&mut self, d: &EntityDesc) {
         (self.pos, self.rot, self.scale) = (d.pos, d.quat(), d.scale.vec());
@@ -138,14 +161,22 @@ impl Entity {
         self.tags = d.tags.clone();
         (self.light, self.fire) = (d.light, d.fire);
         self.origin = d.origin.clone();
+        (self.climb, self.ladder) = (d.climb, d.ladder.clone());
     }
 }
 impl Char {
     /// Figur in Grundhaltung. `n` ist der Name ihrer Datei.
-    fn new(n: &str, Kind { desc, clips, rig }: Kind, yaw: f32) -> Result<Self> {
+    fn new(n: &str, Kind { desc, clips, rig, moves }: Kind, yaw: f32) -> Result<Self> {
         let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
         let hurt = desc.hurt.iter().map(|(a, b, r)| Ok((bone(a)?, bone(b)?, *r))).collect::<Result<_>>()?;
-        let anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
+        let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
+        if let Some(m) = &moves {
+            anim.set_source(Some(m.start()), 0.0);
+        } else if clips.has_bones() {
+            anim.motion();
+            let idle = anim.base.clone();
+            anim.rest_on(&idle, 0.0);
+        }
         Ok(Self {
             name: n.into(),
             clips,
@@ -154,14 +185,19 @@ impl Char {
             vel: Vec3::ZERO,
             vy: 0.0,
             yaw,
+            face: None,
             grounded: true,
             look: Look::None,
             root_scale: 1.0,
+            mount: None,
             attack: None,
             solid: true,
             hurtable: true,
             stance: Stance::default(),
             frozen: false,
+            travel: None,
+            marks: Default::default(),
+            stow: 0.0,
             hurt,
             desc,
         })

@@ -4,8 +4,11 @@ use super::{
     file::{Changes, File, things},
     prefab::Prefabs,
 };
-use crate::assets::Assets;
-use anyhow::{Result, bail, ensure};
+use crate::{
+    assets::Assets,
+    weather::{SkyDesc, WeatherDesc},
+};
+use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use skald_render::Env;
 use std::collections::BTreeMap;
@@ -16,13 +19,15 @@ use toml::de::DeTable;
 #[serde(default)]
 struct Head {
     env: Env,
+    sky: Option<SkyDesc>,
+    weather: Option<WeatherDesc>,
     camera: CamDesc,
     fire: Option<FireDesc>,
     script: Option<String>,
     height: Option<String>,
     preload: Vec<String>,
 }
-pub const HEAD: [&str; 6] = ["env", "camera", "fire", "script", "height", "preload"];
+pub const HEAD: [&str; 8] = ["env", "sky", "weather", "camera", "fire", "script", "height", "preload"];
 
 impl SceneDesc {
     /// Die Dateien einer Szene in der Reihenfolge, in der sie gelesen werden, Pfade im Ordner des Spiels
@@ -80,10 +85,14 @@ impl SceneDesc {
         }
         let h: Head = f.rest(t)?;
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
+        (self.sky, self.weather) = (h.sky, h.weather);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
         Ok(())
     }
     fn verify(&self, name: &str) -> Result<()> {
+        if let Some(w) = &self.weather {
+            w.check().with_context(|| format!("scenes/{name}.toml"))?;
+        }
         for (i, w) in self.water.iter().enumerate() {
             ensure!(
                 w.path.len() >= 2 || (w.path.is_empty() && w.size[0] > 0.0 && w.size[1] > 0.0),
@@ -100,8 +109,9 @@ impl SceneDesc {
                     || e.character.is_some()
                     || e.collider.is_some()
                     || e.light.is_some()
-                    || e.fire.is_some(),
-                "{at}: [[entity]] '{}' needs model, character, light, fire or collider",
+                    || e.fire.is_some()
+                    || e.ladder.is_some(),
+                "{at}: [[entity]] '{}' needs model, character, light, fire, collider or ladder",
                 e.name
             );
             if !e.has_own_name() {

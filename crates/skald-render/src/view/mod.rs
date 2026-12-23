@@ -1,8 +1,10 @@
 //! Was das Spiel dem Renderer für ein Bild übergibt.
+mod air;
 mod camera;
 mod env;
 mod instance;
 
+pub use air::*;
 pub use camera::Camera;
 pub use env::Env;
 pub use instance::*;
@@ -15,6 +17,7 @@ use std::sync::Arc;
 pub struct View {
     pub cam: Camera,
     pub env: Env,
+    pub air: AirView,
     pub time: f32,
     pub dt: f32,
     pub instances: Vec<Instance>,

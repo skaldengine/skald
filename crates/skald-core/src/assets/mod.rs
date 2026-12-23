@@ -17,6 +17,7 @@ pub use needs::Needs;
 pub use unsaved::Unsaved;
 
 use crate::{
+    anim::motion::Libs,
     files,
     save::Saves,
     settings::{Desk, Settings},
@@ -60,6 +61,8 @@ pub struct Assets {
     pub desk: Desk,
     /// Grobe Dreiecke von Modellen, auf denen etwas wächst
     surfaces: Arc<Mutex<HashMap<String, (String, Surface)>>>,
+    /// Bibliotheken aufgenommener Bewegungen
+    pub libs: Libs,
 }
 
 /// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
@@ -88,6 +91,7 @@ impl Assets {
         let height = if files::exists(&h) { Some(Arc::new(Height::load(&h)?)) } else { None };
         let f = cook.raw_or_cooked("font.json");
         let font = Font::parse(&files::read_to_string(&f)?)?;
+        let libs = Libs::new(&cook, &dir);
         let mut a = Self {
             root: root.into(),
             game: dir,
@@ -102,6 +106,7 @@ impl Assets {
             unsaved: Default::default(),
             desk: Desk::default(),
             surfaces: Default::default(),
+            libs,
         };
         a.desk.settings = Settings::new(&a)?;
         a.refresh_words()?;

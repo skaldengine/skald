@@ -16,7 +16,7 @@ mod stance;
 mod view;
 mod zone;
 
-pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
+pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event};
 pub use seam::{Goto, Moved, Seam};
@@ -32,6 +32,7 @@ use crate::{
     scene::SceneDesc,
     settings::Desk,
     ui::Ui,
+    weather::Weather,
 };
 use character::Kind;
 use glam::Vec3;
@@ -45,6 +46,7 @@ pub struct World {
     pub entities: Vec<Entity>,
     pub scene: SceneDesc,
     pub scene_name: String,
+    pub weather: Weather,
     pub time: f32,
     pub dt: f32,
     pub cam: Camera,

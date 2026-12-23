@@ -1,5 +1,5 @@
 //! Den jetzigen Moment zeichnen und aufnehmen, auf Wunsch mit einer anderen Kamera.
-use super::{Engine, Img, detail::Gaze};
+use super::{Engine, Img, detail::Gaze, marks};
 use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
@@ -71,6 +71,10 @@ impl Engine {
             w.ui.hand_over(&mut v);
         }
         v.debug = eye.debug;
+        if eye.debug == marks::VIEW {
+            v.debug = 0;
+            marks::draw(&w, &mut v, self.size);
+        }
         drop(w);
         let n = self.backlog.len().min(64);
         v.stamps.extend(self.backlog.drain(..n));
