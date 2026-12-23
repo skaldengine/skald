@@ -1,5 +1,7 @@
 //! Figuren bewegen: Animation weiterdrehen, laufen, ausweichen, fallen, danach die Haltung berechnen.
+mod crowd;
 mod face;
+mod far;
 mod long;
 mod pose;
 mod ride;
@@ -10,47 +12,17 @@ use crate::{
     anim::Input as AnimInput,
     world::{Char, Entity, Event, Look, World},
 };
+use crowd::Others;
 use glam::{Quat, Vec3};
+use pose::Job;
 use step::Mover;
-
-/// Was eine Figur über die anderen wissen muss
-struct Other {
-    id: u32,
-    pos: Vec3,
-    radius: f32,
-    height: f32,
-    weight: f32,
-    solid: bool,
-    /// Halber Leib, siehe [`long`]
-    half: Option<Vec3>,
-}
-impl Other {
-    /// Kann diese Figur `e` im Weg stehen? Nicht, wenn eine über den Kopf der anderen geht, etwa auf einer Brücke.
-    fn blocks(&self, e: &Entity, c: &Char) -> bool {
-        let up = self.pos.y - e.pos.y;
-        let room = if up > 0.0 { c.desc.height * e.scale.y } else { self.height };
-        self.id != e.id && self.solid && c.solid && up.abs() <= room.min(3.0)
-    }
-}
 
 impl World {
     pub(super) fn move_chars(&mut self, chars: &[usize], wind: Vec3) {
-        let others: Vec<Other> = chars
-            .iter()
-            .map(|i| {
-                let e = &self.entities[*i];
-                let c = e.char.as_ref().unwrap();
-                Other {
-                    id: e.id,
-                    pos: e.pos,
-                    radius: c.desc.radius * e.scale.x,
-                    height: c.desc.height * e.scale.y,
-                    weight: c.desc.weight,
-                    solid: c.solid && e.visible && c.mount.is_none(),
-                    half: long::reach(e, c),
-                }
-            })
-            .collect();
+        let others = Others::new(&self.entities, chars);
+        let start = std::time::Instant::now();
+        self.lead_pairs();
+        let mut jobs = vec![];
         for &i in chars {
             let look = self.look_at(i);
             let e = &mut self.entities[i];
@@ -67,8 +39,20 @@ impl World {
             if c.anim.rig.free.is_some() {
                 glide(e, self.dt, wind);
             } else {
-                self.move_char(i, &others, look, wind);
+                jobs.extend(self.move_char(i, &others, look, wind));
             }
+        }
+        self.keep_pairs();
+        self.follow_ties(jobs.iter().map(|j| j.i));
+        let walked = start.elapsed();
+        let posed = self.pose_all(&jobs, wind);
+        let f = &mut self.figures;
+        (f.frames, f.posed, f.all) = (f.frames + 1, f.posed + posed, f.all + jobs.len() as u32);
+        (f.walk, f.pose) = (f.walk + walked.as_secs_f64(), f.pose + (start.elapsed() - walked).as_secs_f64());
+        for j in jobs {
+            self.animate_face(j.i, j.look);
+            self.footfalls(j.i, j.real);
+            self.told(j.i);
         }
         self.seat_riders(chars, wind);
     }
@@ -97,7 +81,8 @@ impl World {
             }
         }
     }
-    fn move_char(&mut self, i: usize, others: &[Other], look: Option<Vec3>, wind: Vec3) {
+    /// Einen Schritt gehen. Zurück kommt, was die Haltung danach wissen muss
+    fn move_char(&mut self, i: usize, others: &Others, look: Option<Vec3>, wind: Vec3) -> Option<Job> {
         let dt = self.dt;
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
@@ -106,34 +91,37 @@ impl World {
         let root = self.clip_time(i, adt);
         if adt > 0.0 && self.traverse(i, look, wind) {
             self.wade(i, self.entities[i].char.as_ref().unwrap().vel);
-            return;
+            return None;
         }
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
         let d = c.want - c.vel;
         c.vel += d.clamp_length_max(c.desc.accel * dt);
-        let mv = way(e, others, root, dt);
+        let mv = others.way(e, root, dt);
         let (near, real) = self.walk(i, mv);
-        if adt > 0.0 {
-            self.pose(i, near, real, look, wind);
-            self.animate_face(i, look);
-        }
         self.wade(i, real);
-        self.footfalls(i, real);
+        (adt > 0.0).then_some(Job { i, near, real, look })
     }
     /// Animationen weiterdrehen und ihre Ereignisse melden. Gibt ihren Weg zurück, Meter in Figurachsen
     fn clip_time(&mut self, i: usize, dt: f32) -> Vec3 {
         let e = &mut self.entities[i];
-        let (id, s, c) = (e.id, e.scale.x, e.char.as_mut().unwrap());
+        let (s, c) = (e.scale.x, e.char.as_mut().unwrap());
         let root = c.anim.advance(dt) * c.anim.rig.unit() * s * c.root_scale;
         let root = c.anim.guide(root, e.pos, &mut c.yaw, c.anim.rig.unit() * s * c.root_scale, dt);
+        self.told(i);
+        let e = &mut self.entities[i];
+        if let Some(clip) = e.char.as_mut().and_then(|c| c.anim.finished.take()) {
+            self.events.push(Event::Done { entity: e.id, clip });
+        }
+        root
+    }
+    /// Marken der Animationen melden
+    fn told(&mut self, i: usize) {
+        let e = &mut self.entities[i];
+        let (id, Some(c)) = (e.id, &mut e.char) else { return };
         for ev in c.anim.fired.drain(..) {
             self.events.push(Event::Anim { entity: id, name: ev.name, value: ev.value });
         }
-        if let Some(clip) = c.anim.finished.take() {
-            self.events.push(Event::Done { entity: id, clip });
-        }
-        root
     }
     /// Um `mv` bewegen, an Wänden entlang und auf dem Boden. Gibt zurück, ob feste Körper in der Nähe sind, und die
     /// wirkliche Geschwindigkeit.
@@ -197,34 +185,6 @@ impl World {
         (e.pos, e.rot) = (p, Quat::from_rotation_y(c.yaw.to_radians()));
         (foot.near, if dt > 1e-5 { (p - old) / dt } else { Vec3::ZERO })
     }
-}
-/// Weg in diesem Bild: Geschwindigkeit, Ausfallschritt der Animation (`root`) und Abstand zu den anderen
-fn way(e: &Entity, others: &[Other], root: Vec3, dt: f32) -> Vec3 {
-    let (s, c) = (e.scale.x, e.char.as_ref().unwrap());
-    let (radius, half) = (c.desc.radius * s, long::reach(e, c));
-    let mut lunge = Quat::from_rotation_y(c.yaw.to_radians()) * root;
-    // Ausfallschritte enden vor dem Gegner, sonst landet die Klinge hinter ihm
-    for o in others.iter().filter(|o| o.blocks(e, c)) {
-        let to = long::between(e.pos, half, o.pos, o.half);
-        let (d, room) = (to.length(), to.length() - radius - o.radius - c.desc.gap * s);
-        if d < 1e-3 {
-            continue;
-        }
-        let into = lunge.dot(to / d);
-        if into > 0.6 * lunge.length() && into > room {
-            lunge -= to / d * (into - room.max(0.0));
-        }
-    }
-    let mut mv = c.vel * dt + lunge;
-    for o in others.iter().filter(|o| o.blocks(e, c)) {
-        let d = -long::between(e.pos, half, o.pos, o.half);
-        let gap = radius + o.radius - d.length();
-        if gap > 0.0 {
-            mv += d.normalize_or(Vec3::X) * gap * (o.weight / (o.weight + c.desc.weight)) * 0.6;
-        }
-    }
-    mv.y = 0.0;
-    mv
 }
 /// Freier Körper: folgt seiner Linie, statt zu laufen
 fn glide(e: &mut Entity, dt: f32, wind: Vec3) {

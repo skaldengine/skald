@@ -83,6 +83,17 @@ fn play(root: &Path, a: &Assets, bot: &str) -> Result<TestResult> {
         g.replay.save(&p)?;
         text += &format!("\n        Recording: skald replay load {}", p.display());
     }
+    let f = g.world.borrow().figures;
+    let per = |s: f64| s * 1000.0 / f64::from(f.frames.max(1));
+    if per(f.pose) > 0.2 {
+        text += &format!(
+            "\n        Characters per frame: {:.2} ms walking, {:.2} ms posing, {:.0} of {:.0} new poses",
+            per(f.walk),
+            per(f.pose),
+            per(f64::from(f.posed)) / 1000.0,
+            per(f64::from(f.all)) / 1000.0
+        );
+    }
     Ok(TestResult { bot: bot.into(), ok, text, game_secs: secs, secs: t.elapsed().as_secs_f32() })
 }
 /// Szene, in der ein Testspieler anfangen will

@@ -14,6 +14,7 @@ mod events;
 mod face;
 mod files;
 mod game;
+mod guide;
 mod input;
 mod lamp;
 mod mind;

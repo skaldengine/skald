@@ -1,6 +1,6 @@
 //! Die Schnittstelle für alles, was eine Figur bewegt: Bewegungssuche, Mischräume, Klettern, Schwimmen, Reiten.
-use super::{Reach, moves::Facts};
-use glam::Vec3;
+use super::{BoneClip, Reach, moves::Facts};
+use glam::{Vec2, Vec3};
 use skald_asset::motion::{BonePose, Spot};
 
 /// Was ein Skript von der Figur will, in der Welt
@@ -12,6 +12,8 @@ pub struct Go {
     pub accel: f32,
     /// Blickrichtung, zu der sie sich gerade dreht, in Grad
     pub face: Option<f32>,
+    /// Fallen und steigen, m/s
+    pub up: f32,
 }
 /// Dasselbe, wie es eine Quelle braucht: aus Sicht der Figur (vorne −z), Längen bezogen auf 1,80 m, Winkel im Bogenmaß
 #[derive(Clone, Copy, Debug, Default)]
@@ -25,6 +27,11 @@ pub struct Drive {
     pub face: f32,
     pub turn: f32,
     pub grounded: bool,
+    /// Fallen und steigen, und wie steil es in ihrer Richtung hinaufgeht, Grad
+    pub up: f32,
+    pub slope: f32,
+    /// Wohin gezielt wird, Grad nach rechts und oben
+    pub aim: Vec2,
     /// So weit ist die gezeigte Figur gerade von ihrem Platz entfernt
     pub drift: Spot,
 }
@@ -43,6 +50,12 @@ pub struct SoleState {
 pub enum Limb {
     Hand(usize),
     Foot(usize),
+}
+/// Welches Stück welcher Aufnahme in diesem Bild lief, Sekunden ab ihrem Anfang. Über das Ende einer Runde: `from > to`
+pub struct Playing<'a> {
+    pub clip: &'a BoneClip,
+    pub from: f32,
+    pub to: f32,
 }
 /// Zum Ansehen: was gerade läuft und wohin die Quelle will
 #[derive(Clone, Debug, Default)]
@@ -102,7 +115,30 @@ pub trait PoseSource: Send + Sync {
     fn set(&mut self, _name: &str, _v: f32) -> bool {
         false
     }
+    /// Was über der Haltung liegt, auch über der Grundhaltung. `spare`: Platz zum Rechnen
+    fn over(&self, _out: &mut BonePose, _spare: &mut BonePose) {}
+    /// Stelle im Schritt: 0 = links setzt auf, ½ = rechts
+    fn phase(&self) -> Option<f32> {
+        None
+    }
+    fn set_phase(&mut self, _p: f32) {}
+    /// Neu begonnen: Bis eben lief `a`, dann `b`, dazwischen lag der Weg `way`
+    fn pick_up(&mut self, _a: &BonePose, _b: &BonePose, _way: Spot, _dt: f32) {}
+    fn playing(&self) -> Option<Playing<'_>> {
+        None
+    }
+    /// Marken, die in diesem Bild vorbeikamen
+    fn fired(&mut self, _out: &mut Vec<String>) {}
     fn report(&self) -> Report {
         Report::default()
+    }
+    /// Alle Zustände und Wege mit den Zahlen von jetzt
+    fn graph(&self) -> Option<serde_json::Value> {
+        None
+    }
+    /// Warum diese Haltung
+    fn explain(&self) -> serde_json::Value {
+        let r = self.report();
+        serde_json::json!({ "motion": r.take, "at": (f64::from(r.t) * 100.0).round() / 100.0 })
     }
 }

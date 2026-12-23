@@ -30,6 +30,21 @@ pub(super) struct Plant {
     step: f32,
     pub yaw: f32,
 }
+impl super::Motion {
+    /// Nachmessen, wie weit stehende Füße rutschen, an den fertigen Knochen
+    pub(super) fn measure(&mut self, global: &[(Quat, Vec3)], planted: bool, dt: f32) {
+        self.slide = 0.0;
+        for k in 0..2 {
+            let toe = self.map.bone[H::TOE[k]].filter(|_| planted && self.plants[k].held);
+            let now = toe.map(|b| global[b].1);
+            if let (Some(a), Some(b)) = (std::mem::replace(&mut self.stood[k], now), now)
+                && dt > 1e-5
+            {
+                self.slide = self.slide.max((b - a).with_y(0.0).length() / dt);
+            }
+        }
+    }
+}
 impl Plant {
     pub fn shift(&mut self, by: Vec3) {
         self.lock += by;
@@ -119,12 +134,16 @@ impl Animator {
         plants: &mut [Plant; 2],
         soles: &[SoleState; 2],
         cut: Option<f32>,
+        stride: f32,
     ) -> [Foot; 2] {
+        // Längere Schritte: Füße in Laufrichtung weiter vom Körper weg, stehend wie schwingend
+        let along = f.i.vel.with_y(0.0).normalize_or_zero();
+        let wide = |p: Vec3| p + along * (p - f.i.pos).dot(along) * (stride - 1.0);
         [0, 1].map(|k| {
             let (r, ankle) = self.global[map.bone[H::FOOT[k]].unwrap_or(0)];
             let to_ball = ball_of(f, map, k);
             let rest = (f.rig.ankle * f.i.scale + to_ball.y).max(0.0);
-            let ball = ankle + r * to_ball;
+            let ball = wide(ankle + r * to_ball);
             let s = &soles[k];
             let high = (ball.y - f.i.pos.y - rest).max(0.0);
             // Ein stehender Fuß liegt auf. Steht er nur auf der Ferse, rollt er noch ab
@@ -143,7 +162,7 @@ impl Animator {
                 let force = 0.55 + 0.1 * (f.i.vel.length() / f.u).min(7.0);
                 self.falls.push(Footfall { pos: at, yaw, right: k == 1, force, on: 0 });
             }
-            let land = f.root(s.land * f.u);
+            let land = wide(f.root(s.land * f.u));
             let move_ = (!s.down).then_some(s.air.clamp(0.0, 1.0));
             let g = self.tread(f, k, &Sole { at, yaw, move_, to: if s.down { at } else { land } });
             for s in self.falls.iter_mut().filter(|s| s.right == (k == 1)) {

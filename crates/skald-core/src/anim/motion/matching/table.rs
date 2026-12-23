@@ -6,12 +6,12 @@ use super::{
     search::{self, Bounds},
 };
 use crate::{
-    anim::motion::{BoneClip, Libs},
+    anim::motion::{BoneClip, Facts, Libs, moves::When},
     files,
 };
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
-use std::{io::Read, sync::Arc};
+use std::{collections::BTreeMap, io::Read, sync::Arc};
 
 /// `[match.<name>]` in `moves/`
 #[derive(Clone, Deserialize, Debug)]
@@ -35,6 +35,16 @@ pub struct MatchDesc {
     /// So weit darf das Tempo der Aufnahme an das der Figur angepasst werden
     #[serde(default = "rate")]
     pub rate: [f32; 2],
+    /// Aufnahmen für besondere Augenblicke
+    #[serde(default)]
+    pub only: Vec<OnlyDesc>,
+}
+/// Solange `when` gilt, wird nur unter diesen gesucht, sonst nie
+#[derive(Clone, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct OnlyDesc {
+    pub motions: Vec<String>,
+    pub when: String,
 }
 fn one() -> f32 {
     1.0
@@ -57,6 +67,9 @@ pub struct Moment {
 pub struct Table {
     pub desc: MatchDesc,
     pub clips: Vec<BoneClip>,
+    /// Zu welchem `only` jede gehört, von 1 an, 0 = zu keinem
+    pub group: Vec<u8>,
+    pub only: Vec<When>,
     /// Erste Zeile jeder Aufnahme
     pub first: Vec<usize>,
     pub at: Vec<Moment>,
@@ -75,10 +88,11 @@ const WEIGHT: [(usize, usize, f32); 7] =
 const TAIL: f32 = 0.45;
 
 impl Table {
-    pub fn load(libs: &Libs, file: &str, name: &str, desc: &MatchDesc) -> Result<Self> {
+    pub fn load(libs: &Libs, file: &str, name: &str, desc: &MatchDesc, own: &BTreeMap<String, f32>) -> Result<Self> {
         let what = || format!("moves/{file}.toml, match '{name}'");
-        let clips = Self::clips(libs, desc).with_context(what)?;
-        let mut t = Self::empty(clips, desc.clone());
+        let (clips, group) = Self::clips(libs, desc).with_context(what)?;
+        let mut t = Self { group, ..Self::empty(clips, desc.clone()) };
+        t.only = desc.only.iter().map(|o| When::parse(&o.when, own)).collect::<Result<_>>().with_context(what)?;
         let mut key = format!("{VERSION}-{:?}-{:?}-{}", desc.body.to_bits(), desc.path.to_bits(), t.at.len());
         for c in &t.clips {
             key += &format!("-{}:{:x}:{}", c.take.name, c.take.stamp(), c.mirror.is_some());
@@ -100,10 +114,14 @@ impl Table {
         t.large = search::bounds(&t.rows, search::LARGE);
         t
     }
-    fn clips(libs: &Libs, d: &MatchDesc) -> Result<Vec<BoneClip>> {
-        let mut clips = vec![];
-        for m in &d.motions {
-            for c in libs.all(m)? {
+    fn clips(libs: &Libs, d: &MatchDesc) -> Result<(Vec<BoneClip>, Vec<u8>)> {
+        let (mut clips, mut group) = (vec![], vec![]);
+        ensure!(d.only.len() < 31, "at most 30 entries in only");
+        // Was in `only` steht, gehört dorthin, auch wenn ein Muster in `motions` es mit einschließt
+        let special = d.only.iter().map(|o| names(libs, &o.motions)).collect::<Result<Vec<_>>>()?.concat();
+        let lists = std::iter::once(&d.motions).chain(d.only.iter().map(|o| &o.motions));
+        for (g, m) in lists.enumerate().flat_map(|(g, l)| l.iter().map(move |m| (g, m))) {
+            for c in libs.all(m)?.into_iter().filter(|c| g > 0 || !special.contains(&c.take.name)) {
                 ensure!(c.skel.len() == skald_asset::motion::Human::COUNT, "'{m}' is not a human motion");
                 if d.mirror {
                     let mut b = c.clone();
@@ -111,11 +129,12 @@ impl Table {
                     clips.push(b);
                 }
                 clips.push(c);
+                group.resize(clips.len(), g as u8);
             }
         }
         ensure!(!clips.is_empty(), "motions is empty");
         ensure!(d.rate[0] > 0.0 && d.rate[0] <= 1.0 && d.rate[1] >= 1.0, "rate needs [at most 1, at least 1]");
-        Ok(clips)
+        Ok((clips, group))
     }
     fn empty(clips: Vec<BoneClip>, desc: MatchDesc) -> Self {
         let (mut first, mut at) = (vec![], vec![]);
@@ -124,7 +143,20 @@ impl Table {
             at.extend((0..c.take.frames as u32).map(|frame| Moment { clip: i as u32, frame }));
         }
         let zero = [0.0; WIDTH];
-        Self { desc, clips, first, at, rows: vec![], small: vec![], large: vec![], mean: zero, scale: zero }
+        let group = vec![0; clips.len()];
+        Self {
+            desc,
+            group,
+            only: vec![],
+            clips,
+            first,
+            at,
+            rows: vec![],
+            small: vec![],
+            large: vec![],
+            mean: zero,
+            scale: zero,
+        }
     }
     fn build(&mut self) {
         use rayon::prelude::*;
@@ -148,15 +180,43 @@ impl Table {
         normal(r, &self.mean, &self.scale)
     }
     /// Darf man an diese Stelle springen?
-    fn open(&self, i: usize) -> bool {
+    fn open(&self, i: usize, groups: u32) -> bool {
         let (m, c) = (self.at[i], &self.clips[self.at[i].clip as usize].take);
+        if groups >> self.group[m.clip as usize] & 1 == 0 {
+            return false;
+        }
         let last = c.frames - 1;
         if c.looped { (m.frame as usize) < last } else { (m.frame as f32) < last as f32 - TAIL * c.rate }
     }
     /// Bester Augenblick für `q`, der besser ist als `best`. Nicht aus der Nähe von `not`, dort ist man schon
-    pub fn search(&self, q: &Row, best: f32, not: Option<usize>) -> Option<(usize, f32)> {
+    /// `groups`: erlaubte Gruppen, je ein Bit
+    pub fn search(&self, q: &Row, best: f32, not: Option<usize>, groups: u32) -> Option<(usize, f32)> {
         let near = |i: usize| not.is_some_and(|n| self.at[n].clip == self.at[i].clip && n.abs_diff(i) < 10);
-        search::nearest(&self.rows, &self.small, &self.large, q, best, |i| self.open(i) && !near(i))
+        search::nearest(&self.rows, &self.small, &self.large, q, best, |i| self.open(i, groups) && !near(i))
+    }
+    /// Welche Gruppen gelten gerade?
+    pub fn groups(&self, f: &Facts) -> u32 {
+        let on = self.only.iter().enumerate().filter(|(_, w)| w.holds(f)).fold(0, |m, (k, _)| m | 2 << k);
+        if on == 0 { 1 } else { on }
+    }
+    /// Name einer Aufnahme, auch ob sie gespiegelt ist
+    pub fn title(&self, clip: usize) -> String {
+        let c = &self.clips[clip];
+        format!("{}{}", c.take.name, if c.mirror.is_some() { " (mirrored)" } else { "" })
+    }
+    pub fn names(&self) -> Vec<&str> {
+        self.clips.iter().filter(|c| c.mirror.is_none()).map(|c| c.take.name.as_str()).collect()
+    }
+    /// Die beste Stelle jeder Aufnahme, die besten zuerst. Zum Erklären, langsam
+    pub fn ranking(&self, q: &Row, groups: u32) -> Vec<(usize, f32)> {
+        let best = |c: usize| {
+            let rows = self.first[c]..self.first.get(c + 1).copied().unwrap_or(self.rows.len());
+            let all = rows.filter(|i| self.open(*i, groups)).map(|i| (i, search::distance(q, &self.rows[i])));
+            all.min_by(|a, b| a.1.total_cmp(&b.1))
+        };
+        let mut all: Vec<_> = (0..self.clips.len()).filter_map(best).collect();
+        all.sort_by(|a, b| a.1.total_cmp(&b.1));
+        all
     }
     /// Zeile zur Zeit `t` einer Aufnahme
     pub fn row(&self, clip: usize, t: f32) -> usize {
@@ -191,6 +251,11 @@ impl Table {
         self.rows = rows;
         Ok(())
     }
+}
+/// Namen aller Aufnahmen zu diesen Mustern
+fn names(libs: &Libs, m: &[String]) -> Result<Vec<String>> {
+    let all = m.iter().map(|m| libs.all(m)).collect::<Result<Vec<_>>>()?;
+    Ok(all.into_iter().flatten().map(|c| c.take.name.clone()).collect())
 }
 fn normal(r: &Row, mean: &Row, scale: &Row) -> Row {
     std::array::from_fn(|k| (r[k] - mean[k]) * scale[k])

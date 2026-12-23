@@ -15,6 +15,7 @@ skald-asset = { path = "crates/skald-asset" }
 skald-render = { path = "crates/skald-render" }
 skald-core = { path = "crates/skald-core" }
 skald-nav = { path = "crates/skald-nav" }
+skald-body = { path = "crates/skald-body" }
 skald-editor = { path = "crates/skald-editor" }
 skald-sound = { path = "crates/skald-sound" }
 skald-edit = { path = "crates/skald-edit" }

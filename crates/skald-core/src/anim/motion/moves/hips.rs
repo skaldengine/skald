@@ -1,7 +1,7 @@
 //! Hüfte und Beine in Laufrichtung drehen, während der Oberkörper nach vorn schaut. So läuft eine Figur schnell um einen
 //! Gegner herum, auch wenn nur Laufen geradeaus aufgenommen ist.
 use super::when::Facts;
-use crate::anim::motion::{Drive, Limb, PoseSource, Reach, Report, SoleState};
+use crate::anim::motion::{Drive, Limb, Playing, PoseSource, Reach, Report, SoleState};
 use glam::{Quat, Vec3};
 use skald_asset::motion::{BonePose, Human as H, Spot};
 
@@ -79,6 +79,23 @@ impl PoseSource for Hips {
     }
     fn report(&self) -> Report {
         self.inner.report()
+    }
+    fn phase(&self) -> Option<f32> {
+        self.inner.phase()
+    }
+    fn set_phase(&mut self, p: f32) {
+        self.inner.set_phase(p);
+    }
+    fn pick_up(&mut self, a: &BonePose, b: &BonePose, way: Spot, dt: f32) {
+        self.inner.pick_up(a, b, way, dt);
+    }
+    fn playing(&self) -> Option<Playing<'_>> {
+        self.inner.playing()
+    }
+    fn explain(&self) -> serde_json::Value {
+        let mut j = self.inner.explain();
+        j["hips"] = serde_json::json!(self.yaw.to_degrees().round());
+        j
     }
 }
 

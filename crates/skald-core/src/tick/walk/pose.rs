@@ -1,27 +1,75 @@
-//! Haltung nach dem Weg: Der Körper federt Stufen ab, die Füße ertasten, worauf sie stehen.
+//! Haltung nach dem Weg: Der Körper federt Stufen ab, die Füße ertasten, worauf sie stehen. Keine Figur braucht dafür
+//! die Haltung einer anderen, deshalb rechnen alle gleichzeitig.
+use super::far::Sight;
 use crate::{
-    anim::{Input, Probe, motion::Go},
-    phys::Ground,
-    world::World,
+    anim::{Input, Probe, Stand, motion::Go},
+    assets::Height,
+    phys::{Ground, Phys},
+    world::{Entity, World},
 };
 use glam::{Quat, Vec3};
+use rayon::prelude::*;
 
 /// Weiter weg von der Kamera genügt den Füßen die Ebene, auf der die Figur steht. Meter bei Größe 1
 pub(super) const FINE: f32 = 45.0;
 
+/// Eine Figur, die gegangen ist und jetzt ihre Haltung braucht
+pub(super) struct Job {
+    /// Stelle in `World::entities`
+    pub i: usize,
+    /// Es liegen feste Körper in Reichweite
+    pub near: bool,
+    /// Wirkliche Geschwindigkeit
+    pub real: Vec3,
+    pub look: Option<Vec3>,
+}
+/// Was alle gemeinsam ansehen
+struct Around<'a> {
+    dt: f32,
+    wind: Vec3,
+    sight: Sight,
+    phys: &'a Phys,
+    height: Option<&'a Height>,
+}
+
 impl World {
-    /// `near`: es liegen feste Körper in Reichweite. `real`: wirkliche Geschwindigkeit
+    /// Alle Haltungen. `jobs` aufsteigend nach ihrer Stelle. Gibt zurück, wie viele neu gerechnet wurden
+    pub(super) fn pose_all(&mut self, jobs: &[Job], wind: Vec3) -> u32 {
+        let sight = Sight::new(&self.cam);
+        let a = Around { dt: self.dt, wind, sight, phys: &self.phys, height: self.height.as_deref() };
+        let (mut rest, mut from) = (&mut self.entities[..], 0);
+        let mut all = Vec::with_capacity(jobs.len());
+        for j in jobs {
+            let (e, after) = std::mem::take(&mut rest)[j.i - from..].split_first_mut().unwrap();
+            (rest, from) = (after, j.i + 1);
+            all.push((e, j));
+        }
+        // Wenige sind schneller fertig, als die anderen Kerne aufwachen
+        if all.len() < 4 {
+            all.into_iter().map(|(e, j)| a.pose(e, j) as u32).sum()
+        } else {
+            all.into_par_iter().with_min_len(2).map(|(e, j)| a.pose(e, j) as u32).sum()
+        }
+    }
+    /// Nur diese eine, sofort
     pub(crate) fn pose(&mut self, i: usize, near: bool, real: Vec3, look: Option<Vec3>, wind: Vec3) {
-        let (dt, eye) = (self.dt, self.cam.pos);
-        let Self { entities, phys, height, .. } = self;
-        let e = &mut entities[i];
+        self.pose_all(&[Job { i, near, real, look }], wind);
+    }
+}
+impl Around<'_> {
+    fn pose(&self, e: &mut Entity, j: &Job) -> bool {
+        let Self { wind, phys, height, .. } = *self;
+        let Job { near, real, look, .. } = *j;
         let (pos, s) = (e.pos, e.scale.x);
+        let (far, id, visible) = (self.sight.of(e), e.id, e.visible);
         let c = e.char.as_mut().unwrap();
+        let place = Stand { pos, yaw: c.yaw, scale: s };
+        let Some(dt) = c.anim.due(far.every, id, self.dt, place) else { return false };
         // Füße sinken fast so tief ein, wie ihr Abdruck ist
         let sink = c.desc.print[2] * 0.8 * s;
         let st = c.stance.clone();
         let step = c.step(s);
-        let mut foot = phys.footing(height.as_deref(), e.id);
+        let mut foot = phys.footing(height, id);
         foot.near = near;
         let soil = |x: f32, z: f32| {
             let g = foot.terrain(x, z);
@@ -65,7 +113,7 @@ impl World {
                 _ => g,
             }
         };
-        let fine = near && e.visible && c.solid && eye.distance(pos) < FINE * s;
+        let fine = near && visible && c.solid && far.away < FINE;
         let input = Input {
             pos: pos + Vec3::Y * st.ease,
             yaw: c.yaw,
@@ -76,12 +124,19 @@ impl World {
             airborne: !c.grounded && !st.sliding,
             second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second),
             on: st.on,
-            go: Go { want: c.want, accel: c.desc.accel, face: c.heading.take() },
+            go: Go { want: c.want, accel: c.desc.accel, face: c.heading.take(), up: real.y },
             narrow: c.travel.as_ref().map_or(0.0, |t| t.narrow),
             hold: c.marks.hands,
+            coarse: far.coarse,
             ..Default::default()
         };
         let probe: Option<Probe> = if fine { Some(&probe) } else { None };
-        if st.on != 0 { c.anim.solve(&input, dt, &plane, probe) } else { c.anim.solve(&input, dt, &soil, probe) }
+        if st.on != 0 {
+            c.anim.solve(&input, dt, &plane, probe)
+        } else {
+            c.anim.solve(&input, dt, &soil, probe)
+        }
+        c.anim.rested(far.every, place);
+        true
     }
 }

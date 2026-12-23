@@ -1,10 +1,11 @@
 //! Reiten: Becken und Füße gehören dem Sattel, Oberkörper und Arme machen weiter, was die Animation will. Der Reiter
 //! federt den Tritt des Tiers ab, trabt leicht und beugt sich im Galopp vor. Auf- und Absteigen ist derselbe Weg.
 use super::{
-    animator::{Animator, Frame, skin_bone},
+    animator::{Animator, Frame},
     layers::Blend,
     math::{damp, mix, smooth, spring},
     pose::Pose,
+    shift::skin_bone,
 };
 use crate::scene::quat_deg;
 use glam::{Quat, Vec3};

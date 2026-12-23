@@ -6,8 +6,9 @@ use super::{
     pose::BeastPose,
 };
 use crate::anim::{
-    animator::{Animator, Frame, skin_bone},
+    animator::{Animator, Frame},
     math::{damp, smooth},
+    shift::skin_bone,
 };
 use glam::{Mat4, Quat, Vec3};
 use std::f32::consts::TAU;

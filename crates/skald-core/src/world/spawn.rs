@@ -185,8 +185,10 @@ impl Char {
         let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
         let hurt = desc.hurt.iter().map(|(a, b, r)| Ok((bone(a)?, bone(b)?, *r))).collect::<Result<_>>()?;
         let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
+        anim.dress(&desc.cloth);
         if let Some(m) = &moves {
             anim.set_source(Some(m.start()), 0.0);
+            anim.motion().shape(m.body);
         } else if clips.has_bones() {
             anim.motion();
             let idle = anim.base.clone();
@@ -212,6 +214,8 @@ impl Char {
             frozen: false,
             travel: None,
             marks: Default::default(),
+            ties: vec![],
+            pair: 0,
             stow: 0.0,
             hurt,
             face: face.map(|k| Box::new(crate::face::Face::new(k, |n| rig.bone(n)))),

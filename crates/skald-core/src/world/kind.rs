@@ -5,7 +5,7 @@ use crate::{
     assets::Assets,
     face::{Controls, FaceDesc, FaceKind},
 };
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use skald_asset::MeshInfo;
 use std::sync::Arc;
 
@@ -78,6 +78,10 @@ impl World {
             _ => Rig::new(&m.bones),
         }
         .with_context(|| format!("{f}: model '{}'", d.model))?;
+        let sheets = rig.cloths();
+        if let Some(n) = d.cloth.keys().find(|n| !sheets.contains(n)) {
+            bail!("{f}: there are no bones {n}_0_0, {n}_0_1 … for [cloth.{n}]. Available: {sheets:?}");
+        }
         let moves = d.moves.as_ref().map(|m| Moves::load(a, m, &clips).with_context(|| f.clone())).transpose()?;
         ensure!(moves.is_none() || rig.free.is_none(), "{f}: moves needs a human skeleton");
         let (face, moves) = (d.face(a, m)?, moves.map(Arc::new));
@@ -88,6 +92,7 @@ impl World {
     /// Animationen und Figuren aus den Dateien neu lesen, ohne das Spiel anzuhalten.
     pub fn reload_anims(&mut self, a: &Assets) -> Result<()> {
         a.libs.forget();
+        self.pairs.renew(super::Pairs::load(a)?);
         let old = std::mem::take(&mut self.chars);
         for n in old.keys() {
             if let Err(e) = self.load_char(a, n) {
@@ -102,8 +107,10 @@ impl World {
                 c.clips = k.clips.clone();
                 c.anim.base = k.clips.0[&k.desc.idle].clone();
                 c.desc = k.desc.clone();
+                c.anim.dress(&c.desc.cloth);
                 if let Some(m) = &k.moves {
                     c.anim.set_source(Some(m.start()), 0.2);
+                    c.anim.motion().shape(m.body);
                 }
                 c.face.iter_mut().zip(&k.face).for_each(|(f, k)| f.renew(k.clone()));
             }

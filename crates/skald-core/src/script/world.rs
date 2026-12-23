@@ -59,6 +59,7 @@ impl UserData for WorldU {
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         things(m);
+        super::guide::pairs(m);
         places(m);
         // Stimmung aus moods/, überblenden in Sekunden. Ohne Namen zurück zu der der Szene
         m.add_method("mood", |lua, _, (n, secs): (Option<String>, Option<f32>)| {

@@ -9,9 +9,8 @@ use super::{
 use crate::{
     anim::{
         Clip,
-        motion::{PoseSource, Reach, Report, Warp},
+        motion::{PoseSource, Report, Warp},
     },
-    scene::quat_deg,
     world::{Char, Entity},
 };
 use glam::Vec3;
@@ -108,6 +107,8 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     );
     // Zustand aus moves/ und die Aufnahme, die gerade läuft
     info(f, "state", |e| report(e).map(|r| r.state));
+    // Wie schnell stehende Füße gerade rutschen, m/s
+    info(f, "slide", |e| e.and_then(|e| e.char.as_ref()?.anim.motion.as_ref()).map_or(0.0, |m| m.slide));
     info(f, "motion", |e| report(e).map(|r| r.take).filter(|t| !t.is_empty()));
 }
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
@@ -131,26 +132,5 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             Ok(())
         })
     });
-    m.add_method("reach", |lua, t, (hand, to, o): (String, Option<V3>, Option<Table>)| {
-        let k = match hand.as_str() {
-            "hand_l" => 0,
-            "hand_r" => 1,
-            _ => return bad("e:reach needs \"hand_l\" or \"hand_r\""),
-        };
-        let o: ReachOpts = table_or(lua, o)?;
-        let rot = o.rot.map(quat_deg);
-        let to = to.map(|p| Reach { pos: p.0, rot, w: o.weight.unwrap_or(1.0).clamp(0.0, 1.0) });
-        edit(lua, t, |c| {
-            c.anim.motion().reach(k, to, o.fade.unwrap_or(0.2));
-            Ok(())
-        })
-    });
-}
-#[derive(Deserialize, Default)]
-#[serde(default, deny_unknown_fields)]
-struct ReachOpts {
-    fade: Option<f32>,
-    weight: Option<f32>,
-    /// Drehung der Hand in der Welt, Grad
-    rot: Option<[f32; 3]>,
+    super::guide::methods(m);
 }

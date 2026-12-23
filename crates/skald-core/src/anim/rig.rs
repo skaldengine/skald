@@ -1,8 +1,9 @@
 //! Skelette: welche Knochen Wirbelsäule, Arme, Beine und Stoffbahnen sind und wie sie in Ruhe liegen.
 use super::beast::{BeastDesc, Plan, Tree};
 use anyhow::{Context, Result, ensure};
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use skald_asset::Bone;
+use skald_body::cloth::Net;
 use std::sync::Arc;
 
 #[derive(Clone, Debug)]
@@ -17,11 +18,16 @@ pub(super) struct Limb {
 /// Stoffbahnen: Spalten × Reihen von Knochen, z. B. `cape_0_0` … `cape_4_5`.
 #[derive(Clone, Debug)]
 pub(super) struct Sheet {
+    /// `cape`, `skirt` …
+    pub name: String,
     pub parent: usize,
     pub cols: usize,
     pub rows: usize,
     pub bones: Vec<usize>,
     pub closed: bool,
+    pub net: Arc<Net>,
+    /// Anteil der Dicke jedes Körperteils, der unter diesem Stoff Platz hat
+    pub slim: [f32; 10],
 }
 #[derive(Clone, Debug)]
 pub struct Rig {
@@ -35,6 +41,8 @@ pub struct Rig {
     pub(super) leg: [Limb; 2],
     pub(super) toe: [Option<usize>; 2],
     pub(super) sheets: Vec<Sheet>,
+    /// Knochen, die starr an ihren Eltern hängen: Weder Pose noch Schritt noch Stoff bestimmen sie
+    pub(super) loose: Vec<usize>,
     pub ankle: f32,
     /// Kein Mensch: Knochenketten statt Arme und Beine, der Körper folgt einer Linie (`e:body`)
     pub free: Option<Free>,
@@ -99,7 +107,9 @@ impl Bones {
                 }
             }
             let parent = self.parent[i].max(0) as usize;
-            sheets.push(Sheet { parent, cols, rows, bones, closed: base.starts_with("skirt") });
+            let net = Arc::new(Net::new(vec![Vec3::ZERO; 2], 1, 2, false));
+            let (name, closed) = (base.to_string(), base.starts_with("skirt"));
+            sheets.push(Sheet { name, parent, cols, rows, bones, closed, net, slim: [1.0; 10] });
         }
         Ok(sheets)
     }
@@ -110,14 +120,14 @@ impl Rig {
     pub fn creature(bones: &[Bone], body: &str, hair: &[String]) -> Result<Self> {
         let b = Bones::new(bones)?;
         let free = Free { body: b.chain(body)?, hair: hair.iter().map(|h| b.chain(h)).collect::<Result<_>>()? };
-        Ok(Self { free: Some(free), ..Self::plain(b) })
+        Ok(Self { free: Some(free), ..Self::plain(b) }.done())
     }
     /// Skelett eines Tiers. Was Beine, Hals und Schwanz sind, findet der Plan selbst heraus.
     pub fn beast(bones: &[Bone], desc: &BeastDesc, hair: &[String]) -> Result<Self> {
         let b = Bones::new(bones)?;
         let hair = hair.iter().map(|h| b.chain(h)).collect::<Result<_>>()?;
         let plan = Plan::new(desc, &Tree { names: &b.names, parent: &b.parent, bind: &b.bind }, hair)?;
-        Ok(Self { beast: Some(Arc::new(plan)), ..Self::plain(b) })
+        Ok(Self { beast: Some(Arc::new(plan)), ..Self::plain(b) }.done())
     }
     /// Knochen ohne Rollen
     fn plain(b: Bones) -> Self {
@@ -132,6 +142,7 @@ impl Rig {
             leg: [limb.clone(), limb],
             toe: [None; 2],
             sheets: vec![],
+            loose: vec![],
             ankle: 0.0,
             free: None,
             beast: None,
@@ -149,12 +160,28 @@ impl Rig {
             toe: [b.find("toe_l"), b.find("toe_r")],
             ankle: b.bind[b.need("foot_l")?].y,
             sheets,
+            loose: vec![],
             names: b.names,
             parent: b.parent,
             bind: b.bind,
             free: None,
             beast: None,
-        })
+        }
+        .done())
+    }
+    /// Was sich ein für alle Mal ausrechnen lässt
+    fn done(mut self) -> Self {
+        self.loose = (0..self.bind.len()).filter(|b| !self.posed(*b)).collect();
+        if !self.sheets.is_empty() {
+            let u = self.bind[self.spine[0]].y / 0.96;
+            let body = super::cloth::body(&self, |b| (Quat::IDENTITY, self.bind[b]), u);
+            self.sheets.iter_mut().for_each(|s| s.cut(&self.bind, &body));
+        }
+        self
+    }
+    /// Namen der Stoffbahnen
+    pub fn cloths(&self) -> Vec<&String> {
+        self.sheets.iter().map(|s| &s.name).collect()
     }
     pub fn bone(&self, n: &str) -> Option<usize> {
         self.names.iter().position(|x| x == n)
@@ -170,7 +197,7 @@ impl Rig {
         self.bind[self.spine[0]].y / 0.96
     }
     /// Bestimmen Pose, Schritt oder Stoff diesen Knochen? Alle anderen hängen starr an ihren Eltern.
-    pub(super) fn posed(&self, b: usize) -> bool {
+    fn posed(&self, b: usize) -> bool {
         if let Some(p) = &self.beast {
             return p.poses(b);
         }
