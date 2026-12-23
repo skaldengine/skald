@@ -147,3 +147,33 @@ fn time_of_a_busy_machine() {
         });
     }
 }
+/// Mauern stehen in Reihen, dann geht zwischen ihnen etwas hoch
+#[test]
+#[ignore]
+fn time_of_a_collapse() {
+    for n in [1, 4, 12, 30] {
+        let wall = |k: usize| {
+            format!(
+                "[[entity]]\nname = \"w{k}\"\nmodel = \"wall\"\npos = [{}, 0, {}]\n\
+                 collider = {{ shape = \"box\", size = [2, 1, 0.15], offset = [0, 1, 0] }}\n",
+                (k % 5) as f32 * 4.6 - 9.2,
+                (k / 5) as f32 * 2.0 - 5.0
+            )
+        };
+        let scene: String = (0..n).map(wall).collect();
+        let (mut low, mut felt) = (vec![f32::MAX; 240], vec![]);
+        let mut said = String::new();
+        for round in 0..3 {
+            let mut y = Yard::new(&format!("collapse{n}_{round}"), &scene);
+            y.run(0.2);
+            y.eval("for k = 0, 40 do local w = world:find('w' .. k); if w then w:crumble() end end");
+            let all = frames(&mut y, 240);
+            low.iter_mut().zip(&all).for_each(|(a, b)| *a = a.min(*b));
+            felt.extend(all);
+            let chips: usize = y.g.world.borrow().wrecks.list.values().map(|w| w.places().len()).sum();
+            said = format!("{n} walls, {chips} stones, {} awake at the end", awake(&y));
+        }
+        let first = low[0];
+        eprintln!("{said}: first frame {first:.2} ms, best of three {}, as felt {}", told(low), told(felt));
+    }
+}
