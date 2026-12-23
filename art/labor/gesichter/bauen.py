@@ -3,7 +3,6 @@ Vorher: ict.py, form.py, haut.py, kutte.py. python platz.py cpu -- python art/la
 
 import json, os, struct, sys
 import numpy as np
-from scipy.interpolate import CubicSpline
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HIER, os.path.join(HIER, "..", "..")]
@@ -138,22 +137,9 @@ def haar(e, mat):
     return Part(mat, aus_kopf(p), dreh(e["n"]), e["t"], e["uv"], e["col"], j, w)
 
 
-def feiner(p, u, n, reihen):
-    """Auf das Doppelte verfeinern, weich durch die gerechneten Orte, und Knitter dazu, für die das Netz zu grob war"""
-    g = np.concatenate([p, u], 1).reshape(reihen, n, 5)
-    g[..., 3] = np.arange(n) / n
-    rund = np.concatenate([g[:, -3:], g, g[:, :4]], 1)
-    rund[:, :3, 3] -= 1
-    rund[:, -4:, 3] += 1
-    a, b = np.arange(-3, n + 4), np.arange(reihen)
-    fa, fb = np.arange(2 * n) / 2, np.arange(2 * reihen - 1) / 2
-    g = CubicSpline(b, CubicSpline(a, rund, axis=1)(fa), axis=0)(fb)
-    return g[..., :3].reshape(-1, 3), g[..., 3:].reshape(-1, 2), 2 * n, 2 * reihen - 1
-
-
 def stoff(d, name, mat, dick=0.0035, **kw):
     """Stoffbahn mit Dicke: außen, innen und der Saum dazwischen"""
-    p, uv, n, r = feiner(d[name + "_p"], d[name + "_uv"], *d[name + "_n"])
+    p, uv, (n, r) = d[name + "_p"], d[name + "_uv"], d[name + "_n"]
     i = np.arange(n * (r - 1)).reshape(r - 1, n)
     q = np.stack([i, np.roll(i, -1, 1), np.roll(i, -1, 1) + n, i + n], -1).reshape(-1, 4)
     t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
@@ -171,7 +157,7 @@ def stoff(d, name, mat, dick=0.0035, **kw):
     col = np.tile([1.0, 0, 0.5, 0], (2 * N, 1))
     # Tiefe Falten sind dunkler: wie weit liegt die Stelle unter dem Mittel der Nachbarn
     g = p.reshape(r, n, 3)
-    glatt = sum(np.roll(g, k, 1) for k in range(-9, 10)) / 19
+    glatt = sum(np.roll(g, k, 1) for k in range(-7, 8)) / 15
     tief = ((g - glatt) * m.reshape(r, n, 3)).sum(2).ravel()
     col[:, 0] = np.tile(np.clip(1 + tief / 0.02, 0.45, 1), 2) * np.r_[np.ones(N), np.full(N, 0.6)]
     col[:, 2] = np.tile(np.random.default_rng(1).random(1), 2 * N)
