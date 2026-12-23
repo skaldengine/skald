@@ -183,7 +183,9 @@ impl Conn {
             }
             self.pace.count(s.size, false);
             s.parts.iter().for_each(|(i, at, n)| self.outs[*i].arrived(*at, *n));
-            self.fate.extend(s.tag.map(|t| (t, true)));
+            if let Some(t) = s.tag {
+                self.fated(t, true);
+            }
         }
         self.best = self.best.max(top);
     }
@@ -200,7 +202,9 @@ impl Conn {
             self.pace.count(s.size, true);
             self.tally.lost += 1;
             s.parts.iter().for_each(|(i, at, n)| self.outs[*i].lost(*at, *n));
-            self.fate.extend(s.tag.map(|t| (t, false)));
+            if let Some(t) = s.tag {
+                self.fated(t, false);
+            }
         }
     }
 }

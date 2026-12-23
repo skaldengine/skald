@@ -17,7 +17,7 @@ use crate::{
 };
 use pace::Clock;
 use snow::StatelessTransportState;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use stream::{Inlet, Outlet};
 use window::Window;
 
@@ -70,6 +70,8 @@ pub struct Conn {
     ins: [Inlet; STREAMS],
     queue: VecDeque<Card>,
     parts: frame::Parts,
+    /// Zerlegte Sendungen mit Kennzeichen: wie viele Teile noch unterwegs sind, und ob schon einer verloren ging
+    split: HashMap<u32, (usize, bool)>,
     clock: Clock,
     pub pace: Pace,
     heard: Time,
@@ -110,6 +112,7 @@ impl Conn {
             ins: Default::default(),
             queue: VecDeque::new(),
             parts: Default::default(),
+            split: HashMap::new(),
             clock: Clock::default(),
             pace: Pace::new(most, now),
             heard: now,
@@ -131,13 +134,37 @@ impl Conn {
         if self.queue.len() >= QUEUE
             && let Some(Card { tag: Some(t), .. }) = self.queue.pop_front()
         {
-            self.fate.push((t, false));
+            self.fated(t, false);
         }
         if data.len() <= ROOM {
             self.queue.push_back(Card { tag, framed: false, data });
-        } else {
-            let split = self.parts.split(&data);
-            self.queue.extend(split.into_iter().map(|data| Card { tag: None, framed: true, data }));
+            return;
+        }
+        let split = self.parts.split(&data);
+        match tag {
+            Some(t) if split.is_empty() => self.fate.push((t, false)),
+            Some(t) => {
+                self.split.insert(t, (split.len(), false));
+            }
+            None => {}
+        }
+        self.queue.extend(split.into_iter().map(|data| Card { tag, framed: true, data }));
+    }
+    /// Eine zerlegte Sendung kam erst an, wenn jeder Teil da ist, und ist mit dem ersten verloren, der fehlt
+    fn fated(&mut self, tag: u32, arrived: bool) {
+        let Some((left, lost)) = self.split.get_mut(&tag) else {
+            self.fate.push((tag, arrived));
+            return;
+        };
+        *left -= 1;
+        let (last, first) = (*left == 0, !arrived && !*lost);
+        *lost |= !arrived;
+        let whole = last && !*lost;
+        if last {
+            self.split.remove(&tag);
+        }
+        if first || whole {
+            self.fate.push((tag, whole));
         }
     }
     /// Auflegen. Der Grund geht noch ein paar Mal hinaus
