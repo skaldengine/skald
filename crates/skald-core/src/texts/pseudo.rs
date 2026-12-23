@@ -14,6 +14,7 @@ fn write(parts: &[Part], right: bool, deep: u32) -> String {
     let mut out = String::new();
     for p in parts {
         match p {
+            Part::Text(t) if deep == 0 => out += &dress(t, right).replace('{', "{{").replace('}', "}}"),
             Part::Text(t) => out += &dress(t, right),
             Part::Arg(n) => out += &format!("{{{n}}}"),
             Part::Number(n) => out += &format!("{{{n}, number}}"),

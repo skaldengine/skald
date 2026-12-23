@@ -107,13 +107,14 @@ impl Texts {
         *self.now.write().unwrap() = Now { code: code.into(), table, voices };
         Ok(())
     }
-    /// Text in der jetzigen Sprache, noch mit Platzhaltern. `source`: Ausgangstext, wenn er nicht in `texts/` steht
+    /// Text in der jetzigen Sprache, noch mit Platzhaltern. `source`: Ausgangstext, wenn er nicht in `texts/` steht.
+    /// So kann ein Spiel, das nicht englisch geschrieben ist, die Wörter der Bausteine ersetzen.
     pub fn raw(&self, key: &str, source: Option<&str>) -> Option<String> {
         let now = self.now.read().unwrap();
         if let Some(t) = now.table.get(key) {
             return Some(t.clone());
         }
-        let t = source.or_else(|| self.base.get(key).map(String::as_str))?;
+        let t = self.base.get(key).map(String::as_str).or(source)?;
         Some(if pseudo::is(&now.code) { pseudo::make(&now.code, t) } else { t.into() })
     }
     /// Fertiger Text. Ein Schlüssel ohne Text kommt selbst zurück, damit er auffällt

@@ -38,6 +38,8 @@ local function compass(list, a)
     local wide, span, y = 520, 150, 46
     local x = ui.width / 2
     local yaw = -yaw_to(cam.pos, cam.target)
+    -- Oben etwas dunkler, sonst verschwindet der Streifen vor Schnee und hellem Himmel
+    ui:gradient(0, 0, ui.width, 150, { 0, 0, 0, 0.42 * a }, { 0, 0, 0, 0 })
     ui:gradient(x - wide / 2, y + 17, wide / 2, 1, { 1, 1, 1, 0 }, { 1, 1, 1, 0.35 * a }, false)
     ui:gradient(x, y + 17, wide / 2, 1, { 1, 1, 1, 0.35 * a }, { 1, 1, 1, 0 }, false)
     local at = function(deg)
@@ -54,7 +56,8 @@ local function compass(list, a)
     for _, d in DIRS do
         local px, k = at(d[1])
         if k > 0 then
-            local o = { style = "caption", size = 13, align = 0.5, spacing = 0, alpha = k * a }
+            local o = { style = "caption", size = 14, align = 0.5, spacing = 0, alpha = k * a }
+            o.color = { 1, 0.97, 0.9, 1 }
             ui:label(px, y - 4, d[2](), o)
         end
     end
@@ -96,7 +99,7 @@ local function objective(a)
     local id = Q.followed
     if not id or Q.state(id) ~= "active" then return end
     local rows = {
-        w = 420,
+        w = 560,
         gap = 7,
         align = "start",
         U.row({
@@ -116,10 +119,10 @@ local function objective(a)
             pad = { 0, 0, 0, 3 },
             enter = { x = -18, time = 0.45 },
             U.icon({ icon = "dot", size = 11, color = { 1, 1, 1, 0.5 } }),
-            U.text(text, "small", { w = 380 }),
+            U.text(text, "small", { w = 520 }),
         }))
         if s.hint and H.show.hint then
-            local o = { w = 380, size = 14, enter = { time = 0.8 } }
+            local o = { w = 460, size = 14, enter = { time = 0.8 } }
             table.insert(rows, U.text("<dim>" .. s.hint .. "</>", "small", o))
         end
     end

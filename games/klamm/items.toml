@@ -1,0 +1,6 @@
+[brot]
+name = "Ein Laib Brot"
+text = "Roggen, in ein Tuch geschlagen. In die Kruste ist eine Welle geritzt, das Zeichen für den, der am Wasser wohnt."
+icon = "brot"
+kind = "Mitgenommen"
+key = true

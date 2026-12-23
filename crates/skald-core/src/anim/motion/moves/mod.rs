@@ -1,6 +1,7 @@
 //! `moves/<name>.toml`: wie sich eine Figur mit aufgenommenen Bewegungen fortbewegt. Zustände, jeder mit einer
 //! Bewegungssuche, einem Mischraum oder einer einzelnen Aufnahme, und Bedingungen für den Wechsel.
 mod blend;
+mod hips;
 mod machine;
 mod single;
 mod when;
@@ -12,8 +13,10 @@ use super::{
 use crate::{anim::ClipSet, assets::Assets};
 use anyhow::{Context, Result, ensure};
 use blend::{Blend, BlendDesc, Space};
+use hips::Hips;
 use machine::Machine;
 use serde::Deserialize;
+use single::Rest;
 pub use single::Single;
 use std::{collections::BTreeMap, sync::Arc};
 pub use when::Facts;
@@ -38,10 +41,16 @@ struct StateDesc {
     r#match: Option<String>,
     blend: Option<BlendDesc>,
     motion: Option<String>,
+    /// Die Grundhaltung der Figur, wie ohne Aufnahmen
+    #[serde(default)]
+    rest: bool,
     /// Animation über dem Oberkörper, während die Beine diesem Zustand folgen
     upper: Option<String>,
     #[serde(default = "full")]
     upper_weight: f32,
+    /// So weit drehen sich Hüfte und Beine höchstens in Laufrichtung, Grad
+    #[serde(default)]
+    hips: f32,
     #[serde(default)]
     to: Vec<EdgeDesc>,
 }
@@ -64,20 +73,24 @@ enum Body {
     Match(Arc<Table>),
     Blend(Arc<Space>),
     Single(BoneClip),
+    Rest,
 }
 struct State {
     name: String,
     body: Body,
     upper: Option<(BoneClip, f32)>,
+    hips: f32,
     to: Vec<(usize, When, f32)>,
 }
 impl State {
     fn enter(&self) -> Box<dyn PoseSource> {
-        match &self.body {
+        let s: Box<dyn PoseSource> = match &self.body {
             Body::Match(t) => Box::new(Follow::new(t.clone())),
             Body::Blend(s) => Box::new(Blend::new(s.clone())),
             Body::Single(c) => Box::new(Single::new(c.clone(), c.take.looped)),
-        }
+            Body::Rest => Box::new(Rest),
+        };
+        if self.hips > 0.0 { Box::new(Hips::new(s, self.hips)) } else { s }
     }
 }
 /// Fertig geladen, von allen Figuren dieser Art gemeinsam benutzt
@@ -102,14 +115,17 @@ impl Moves {
         let start = index(&d.start).with_context(|| file.clone())?;
         let load = |n: &String, s: StateDesc| -> Result<State> {
             ensure!(
-                s.r#match.is_some() as u8 + s.blend.is_some() as u8 + s.motion.is_some() as u8 == 1,
-                "needs exactly one of match, blend, motion"
+                s.r#match.is_some() as u8 + s.blend.is_some() as u8 + s.motion.is_some() as u8 + s.rest as u8 == 1,
+                "needs exactly one of match, blend, motion, rest"
             );
+            ensure!((0.0..=120.0).contains(&s.hips), "hips has to be between 0 and 120");
             let body = if let Some(m) = &s.r#match {
                 let t = tables.get(m);
                 Body::Match(t.with_context(|| format!("there is no [match.{m}] in this file"))?.clone())
             } else if let Some(b) = &s.blend {
                 Body::Blend(Arc::new(Space::load(&a.libs, b, &d.param)?))
+            } else if s.rest {
+                Body::Rest
             } else {
                 Body::Single(a.libs.clip(s.motion.as_deref().unwrap_or(""))?)
             };
@@ -121,7 +137,7 @@ impl Moves {
                 Ok::<_, anyhow::Error>((BoneClip { mask, ..b }, s.upper_weight))
             });
             let to = s.to.iter().map(|e| Ok((index(&e.state)?, When::parse(&e.when, &d.param)?, e.fade)));
-            Ok(State { name: n.clone(), body, upper: upper.transpose()?, to: to.collect::<Result<_>>()? })
+            Ok(State { name: n.clone(), body, upper: upper.transpose()?, hips: s.hips, to: to.collect::<Result<_>>()? })
         };
         let states = d.state.into_iter().map(|(n, s)| load(&n, s).with_context(|| format!("{file}, state '{n}'")));
         Ok(Self { start, states: states.collect::<Result<_>>()?, params: d.param })

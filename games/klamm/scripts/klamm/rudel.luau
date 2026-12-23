@@ -105,7 +105,7 @@ local function tod()
     rudel:sing()
     W.zeitlupe(0.35, 0.5, 0.6)
     wait_real(1.2)
-    A.meldung("Gefallen", nil, 3.4, { 0.66, 0.16, 0.12 })
+    A.meldung(tr("meldung.gefallen"), nil, 3.4, { 0.66, 0.16, 0.12 })
     wait_real(3)
     fade_to(0, 0.5)
     local h, s = P.h, P.s
@@ -122,7 +122,7 @@ local function sieg()
     M.gewonnen, M.z = true, "aus"
     aufhoeren()
     W.klang("sieg", nil, { vol = 0.6 })
-    A.meldung("Das Rudel weicht", nil, 3.6)
+    A.meldung(tr("meldung.rudel"), nil, 3.6)
 end
 
 local function kaempfen(dt, d)

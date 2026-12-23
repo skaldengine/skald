@@ -64,6 +64,12 @@ impl PoseSource for Machine {
     fn may_drift(&self) -> bool {
         self.source.may_drift()
     }
+    fn grip(&self) -> f32 {
+        self.moves.states[self.now].upper.as_ref().map_or(0.0, |(c, w)| c.two * w)
+    }
+    fn resting(&self) -> bool {
+        self.source.resting()
+    }
     fn done(&self) -> bool {
         self.source.done()
     }

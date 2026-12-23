@@ -81,9 +81,6 @@ fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
             with(lua, |w| w.ui.gradient(x, y, wide, high, a, b, down.unwrap_or(true)))
         },
     );
-    m.add_method("line", |lua, _, (x, y, x2, y2, th, c): (f32, f32, f32, f32, f32, Color)| {
-        with(lua, |w| w.ui.line([x, y], [x2, y2], th, c))
-    });
     m.add_method("frame", |lua, _, (x, y, wide, high, th, c, r): (f32, f32, f32, f32, f32, Color, Option<f32>)| {
         with(lua, |w| w.ui.frame([x, y, wide, high], th, c, r.unwrap_or(0.0)))
     });

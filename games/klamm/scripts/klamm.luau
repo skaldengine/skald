@@ -7,11 +7,10 @@ local strecke, himmel, flug, wanderung =
     require("strecke"), require("himmel"), require("drachenflug"), require("wanderung")
 local O, vek = P.O, P.vek
 local klaenge, ereignisse = require("klamm/klang"), require("klamm/ereignisse")
-local inschriften, vorhang = require("klamm/inschriften"), require("klamm/vorhang")
+local vorhang, geschichte = require("klamm/vorhang"), require("geschichte")
 local fuehren, menue = require("klamm/blick"), require("klamm/menue")
-local gang, rudel = require("gang"), require("klamm/rudel")
+local gang, rudel, dialogue = require("gang"), require("klamm/rudel"), require("skald/dialogue")
 local h, s, film
-A.TASTE.gehen = { "W A S D", "Stick links" }
 
 local function anfang()
     h = held.neu(world:find("held"))
@@ -28,6 +27,11 @@ local function anfang()
         himmel.fern { vek(g), g[4], art = g.art or (if g[5] == 1 then "lindwurm" else "drache") }
     end
     h.e:teleport(s:ort(O.anfang), yaw_to(s:ort(O.anfang), s:ort(O.anfang + 4)))
+    geschichte.start("klamm", h)
+    -- Ein Spielstand merkt sich, wie weit er gekommen ist
+    on("saving", function()
+        if P.phase == "spiel" then store.klamm = { ort = "strecke", s = s.s } end
+    end)
 end
 
 -- Gleich an eine Stelle, zum Prüfen: hin(60) stellt den Helden 60 m hinter den Anfang
@@ -72,6 +76,9 @@ function start()
     if film then return end
     if store.klamm and store.klamm.ort == "strecke" then
         hin(store.klamm.s)
+        facts.weg.offen = true
+        go(function() fade_to(1, 1.2) end)
+        world.fade = 0
         return
     end
     P.setze("titel")
@@ -90,6 +97,7 @@ function tick(dt)
     if input:pressed("pause") and P.phase == "spiel" then menue.pausieren(not P.pause) end
     if P.pause then
         time.scale = 0
+        geschichte.still()
         return
     end
     himmel.laub = 1 - P.innen
@@ -101,7 +109,7 @@ function tick(dt)
         menue.titelblick()
         return
     end
-    h.gesperrt = P.phase ~= "spiel" or inschriften.offen()
+    h.gesperrt = P.phase ~= "spiel" or geschichte.ruht()
     h:lenken(dt, rudel.ziel())
     kern.update(dt)
     rudel.tick(dt)
@@ -111,10 +119,10 @@ function tick(dt)
     if P.phase == "spiel" then
         if gang.hinueber(h) then P.setze("schluss") end
         ereignisse.tick()
-        inschriften.tick()
+        geschichte.tick(r)
     end
     -- Wer steht, sieht sich nach dem Drachen um
-    if not K.gelenkt() then
+    if not K.gelenkt() and not dialogue.active then
         if rudel.kampf then rudel.blick(r) else fuehren(r) end
         K.folge(h, nil, dt)
         local v = world:water(cam.pos.x, cam.pos.z)
@@ -135,6 +143,6 @@ function draw()
     A.draw(h, nil, false)
     rudel.draw()
     A.draw_name()
-    inschriften.draw()
-    if P.pause then menue.pause() end
+    geschichte.draw()
+    if P.pause and not geschichte.blaettert() then menue.pause() end
 end

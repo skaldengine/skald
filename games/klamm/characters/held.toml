@@ -2,6 +2,7 @@
 model = "held"
 anims = "held"
 idle = "stand"
+moves = "held"
 radius = 0.32
 height = 1.8
 weight = 85
