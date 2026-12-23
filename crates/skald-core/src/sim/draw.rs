@@ -98,6 +98,7 @@ impl Living {
         if let Some(t) = look.tint(s.luck) {
             i.tint = [t[0], t[1], t[2], 1.0];
         }
+        i.paint = look.dress(s.luck).map(|k| look.paints[k].clone());
         if self.marked.contains(&s.id) {
             i.glow = 2.0;
         }

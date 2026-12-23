@@ -62,7 +62,7 @@ impl Town {
                 0.0
             })
         };
-        l.works.iter().map(missing).collect()
+        l.works.iter().map(|w| missing(w)).collect()
     }
     /// Häuser, die man besucht: Wirtshaus, Schule, Heiler, Wache
     fn service(&self, w: &Works, count: &[f32], people: f32) -> f32 {
@@ -221,7 +221,7 @@ impl Town {
                 let (beds, all) = (self.list.works[k].desc.homes as f32, self.list.works.clone());
                 miss[k] -= 1.0;
                 if beds > 0.0 {
-                    let homes = |w: &(usize, &Works)| w.0 != k && w.1.desc.homes > 0 && w.1.desc.workers == 0;
+                    let homes = |w: &(usize, &Arc<Works>)| w.0 != k && w.1.desc.homes > 0 && w.1.desc.workers == 0;
                     all.iter().enumerate().filter(homes).for_each(|(o, w)| {
                         miss[o] -= beds / w.desc.homes as f32;
                     });

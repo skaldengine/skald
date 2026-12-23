@@ -125,7 +125,8 @@ impl LandStream {
             self.hands.wish(&self.want);
         }
         if let Some(p) = &mut self.plants {
-            p.begin(&eyes, s, res);
+            // Alle Kameras sehen dieselbe Stadt
+            p.begin(&eyes, s, res, views.first().and_then(|v| v.plan.as_ref()));
         }
         for (k, v) in views.iter_mut().enumerate() {
             let sight = &mut self.sights[k];

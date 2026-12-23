@@ -3723,6 +3723,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "skald-work",
  "toml",
  "zstd",
 ]

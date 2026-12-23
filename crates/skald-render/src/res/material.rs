@@ -10,7 +10,7 @@ use super::{
 use crate::gpu_types::{LayerGpu, MaterialGpu, PaintGpu};
 use anyhow::{Result, bail};
 use bytemuck::Zeroable;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 impl Resources {
     /// Materialtabelle aus den Textbeschreibungen bauen.
@@ -162,6 +162,11 @@ impl Resources {
     pub(crate) fn decal(&self, name: &str) -> Option<(u32, DecalDesc)> {
         let id = *self.material_ids.get(name)?;
         Some((id, self.descs[id as usize].1.decal.clone()?))
+    }
+    /// Nummern der Materialien eines Netzes, wenn `paint` manche tauscht
+    pub(crate) fn painted(&self, names: &[String], paint: &BTreeMap<String, String>) -> Vec<u32> {
+        let id = |n: &String| self.material_ids.get(n);
+        names.iter().map(|n| paint.get(n).and_then(id).or_else(|| id(n)).copied().unwrap_or(0)).collect()
     }
     /// Schalter dieser Materialien
     pub(super) fn flags(&self, names: &[String]) -> Vec<u32> {

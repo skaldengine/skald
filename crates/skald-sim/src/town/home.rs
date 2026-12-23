@@ -1,7 +1,7 @@
 //! Haushalt: Bedürfnisse werden leer, zu Hause wird gegessen, was da ist, und eingekauft, was fehlt. Lohn gibt es
 //! nach der Arbeit.
 use super::*;
-use rayon::prelude::*;
+use skald_work::chunks;
 
 /// Alle so viele Schritte werden Bedürfnisse leerer
 const PAUSE: u32 = 16;
@@ -18,7 +18,7 @@ impl Town {
         let per = PAUSE as f32 / self.now.per_day as f32;
         for (k, n) in self.list.needs.iter().enumerate() {
             let less = per / n.desc.lasts.max(0.01);
-            s.tables[PEOPLE].f_mut(NEEDS + k).par_chunks_mut(8192).with_min_len(4).for_each(|v| {
+            chunks(s.tables[PEOPLE].f_mut(NEEDS + k), 8192, 4, |_, v| {
                 v.iter_mut().for_each(|x| *x = (*x - less).max(0.0));
             });
         }
@@ -93,12 +93,12 @@ impl Town {
         let Some(home) = self.house(s, PEOPLE, r, HOME) else { return };
         s.tables[HOUSES].u_mut(SHOPPER)[home] = self.now.tick;
         let heads = s.tables[HOUSES].u(RESIDENTS)[home].max(1) as f32;
-        let sells = self.works(s, shop).sells.clone();
+        let w = self.works_of(s, shop);
         for k in 0..self.list.needs.len() {
             let n = &self.list.needs[k];
             let have: f32 = n.goods.iter().map(|g| s.tables[HOUSES].f(self.list.stock(*g))[home]).sum();
             let mut want = (n.desc.amount * heads * STOCKED - have).max(0.0);
-            let mut goods: Vec<usize> = n.goods.iter().copied().filter(|g| sells.contains(g)).collect();
+            let mut goods: Vec<usize> = n.goods.iter().copied().filter(|g| w.sells.contains(g)).collect();
             goods.sort_by(|a, b| self.books.prices[*a].total_cmp(&self.books.prices[*b]));
             for g in goods {
                 let t = &s.tables[HOUSES];

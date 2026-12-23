@@ -5,6 +5,7 @@ use crate::{
     rule::{Ask, CELLS, Stage},
 };
 use anyhow::{Context, Result};
+use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub struct Recipe {
@@ -22,6 +23,8 @@ pub struct Works {
     /// Zutaten und Waren, die es bestellt
     pub buys: Vec<usize>,
     pub makes: Vec<usize>,
+    /// Was es nur für andere bereithält
+    pub keeps: Vec<usize>,
     pub cost: Vec<(usize, f32)>,
     pub uses: Vec<(usize, f32)>,
     pub gives: Vec<(usize, f32)>,
@@ -40,9 +43,9 @@ impl Works {
     pub fn is_a(&self, tag: &str) -> bool {
         !tag.is_empty() && (self.name == tag || self.desc.tags.iter().any(|t| t == tag))
     }
-    /// Ein Betrieb oder Laden, kein reines Wohnhaus
+    /// Ein Betrieb, Laden oder Speicher, kein reines Wohnhaus
     pub fn trades(&self) -> bool {
-        self.desc.workers > 0 || !self.sells.is_empty()
+        self.desc.workers > 0 || !self.sells.is_empty() || !self.keeps.is_empty()
     }
     pub fn size(&self) -> glam::Vec2 {
         self.desc.size.into()
@@ -62,8 +65,9 @@ pub struct Lists {
     pub goods: Vec<String>,
     pub base: Vec<f32>,
     pub spoils: Vec<f32>,
-    pub recipes: Vec<Recipe>,
-    pub works: Vec<Works>,
+    /// Geteilt, denn jedes Haus nimmt sie jede Stunde in die Hand
+    pub recipes: Vec<Arc<Recipe>>,
+    pub works: Vec<Arc<Works>>,
     pub needs: Vec<Need>,
     pub plans: Vec<(PlanDesc, Option<usize>)>,
     pub sick: Vec<(String, SicknessDesc, Option<usize>)>,
@@ -88,11 +92,9 @@ impl Lists {
         l.recipes = d
             .recipe
             .iter()
-            .map(|(n, r): (&String, &RecipeDesc)| Recipe {
-                name: n.clone(),
-                from: pairs(&l, &r.from),
-                makes: pairs(&l, &r.makes),
-                hours: r.hours,
+            .map(|(n, r): (&String, &RecipeDesc)| {
+                let (from, makes) = (pairs(&l, &r.from), pairs(&l, &r.makes));
+                Arc::new(Recipe { name: n.clone(), from, makes, hours: r.hours })
             })
             .collect();
         for (n, z) in &d.zone {
@@ -142,6 +144,7 @@ impl Lists {
         for (n, b) in &d.building {
             let recipes: Vec<usize> = b.recipes.iter().filter_map(|r| d.recipe.keys().position(|k| k == r)).collect();
             let sells: Vec<usize> = b.sells.iter().filter_map(|g| self.good(g)).collect();
+            let keeps: Vec<usize> = b.keeps.iter().filter_map(|g| self.good(g)).collect();
             let of = |f: fn(&Recipe) -> &Vec<(usize, f32)>| {
                 let mut v: Vec<usize> = recipes.iter().flat_map(|r| f(&self.recipes[*r])).map(|g| g.0).collect();
                 v.sort();
@@ -160,7 +163,7 @@ impl Lists {
             let on = b.on.as_ref().map(|f| Ask::new(s, "sum", "cells", Some(&f.0), None));
             let works = Works {
                 name: n.clone(),
-                carts: b.carts.unwrap_or((b.workers > 0 || !sells.is_empty()) as u32),
+                carts: b.carts.unwrap_or((b.workers > 0 || !sells.is_empty() || !keeps.is_empty()) as u32),
                 cost: b.cost.goods().filter_map(|g| Some((self.good(g)?, b.cost.0[g]))).collect(),
                 uses: supply(&b.uses),
                 gives: supply(&b.gives),
@@ -174,9 +177,10 @@ impl Lists {
                 sells,
                 buys,
                 makes,
+                keeps,
             };
             let gate = works.is_a(trade);
-            self.works.push(Works { gate, ..works });
+            self.works.push(Arc::new(Works { gate, ..works }));
         }
         Ok(())
     }

@@ -97,6 +97,7 @@ void grow(uint row, Field* f, Copy s, Copy old, Kind kind, float shrink, float4 
     i.lod_bias = kind.lod_bias;
     i.dissolve = 0;
     i.materials = m->materials;
+    if (kind.paint > 0) i.materials = f->paints + (kind.paint - 1);
     i.origin = 0;
     i.rt_first = 0;
     i.lod_error = 0;

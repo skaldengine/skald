@@ -4,10 +4,11 @@ mod crowd;
 mod meadow;
 mod near;
 mod patch;
+mod run;
 mod shelf;
 mod store;
 
-pub use crowd::{Crowd, Gait, MOST_WALKERS, Walker};
+pub use crowd::{Crowd, Dress, Gait, MOST_WALKERS, Walker};
 pub(crate) use meadow::{Bed, Soil};
 pub use meadow::{Growth, Sort};
 pub use near::Near;

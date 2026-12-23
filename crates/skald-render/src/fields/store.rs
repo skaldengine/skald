@@ -20,7 +20,8 @@ pub struct KindGpu {
     pub amount: f32,
     /// So weit verschiebt ein Shader des Spiels die Ecken
     pub reach: f32,
-    pub pad: u32,
+    /// Eigene Materialien: Stelle in `FieldGpu::paints`, um 1 höher. 0 = die des Netzes
+    pub paint: u32,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -45,6 +46,8 @@ pub struct FieldGpu {
     pub was: f32,
     pub time: f32,
     pub pad_w: u32,
+    /// Nummern von Materialien, siehe `KindGpu::paint`
+    pub paints: u64,
 }
 /// Platz für sichtbare Kopien: am Anfang und höchstens
 const ROWS: u32 = 1 << 16;
@@ -227,7 +230,7 @@ pub(super) fn bare(res: &Resources, model: &str) -> KindGpu {
         limit: 1.0,
         amount: -1.0,
         reach: own.reach,
-        pad: 0,
+        paint: 0,
     }
 }
 /// Laub verzeiht grobe Stufen, und es ist überall

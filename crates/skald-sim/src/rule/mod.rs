@@ -23,7 +23,7 @@ pub use run::{Env, Now, Regs, Rows, slope};
 
 use crate::{flow::Flow, ground::Ground, spots::Spots, table::Table};
 use program::{Reg, Val};
-use rayon::prelude::*;
+use skald_work::{chunks, gather};
 
 /// So viele Zeilen rechnet ein Kern am Stück
 pub const CHUNK: usize = 4096;
@@ -133,12 +133,10 @@ impl Rule {
         s.look_around(&self.head);
         s.look_around(&self.body);
         let env = s.env(self.table, self.dt);
-        let chunks = rows.div_ceil(CHUNK);
-        let mut parts: Vec<Part> = (0..chunks)
-            .into_par_iter()
-            .with_min_len(2)
-            .map_init(Regs::default, |g, c| self.find(&env, c, rows, g))
-            .collect();
+        let mut parts: Vec<Part> = gather(rows.div_ceil(CHUNK), 2, |some, out| {
+            let mut g = Regs::default();
+            out.extend(some.map(|c| self.find(&env, c, rows, &mut g)));
+        });
         if let Some((_, t)) = self.claim {
             // Wer zuerst kommt: die kleinere Zeile
             let mut taken = vec![false; s.tables[t].rows()];
@@ -152,7 +150,10 @@ impl Rule {
             }
         }
         let env = s.env(self.table, self.dt);
-        parts.par_iter_mut().with_min_len(2).for_each_init(Regs::default, |g, p| self.work(&env, p, g));
+        chunks(&mut parts, 2, 1, |_, some| {
+            let mut g = Regs::default();
+            some.iter_mut().for_each(|p| self.work(&env, p, &mut g));
+        });
         self.touched = parts.iter().map(|p| p.rows.len() as u64).sum();
         self.act(s, parts, out);
         self.spent = start.elapsed().as_nanos() as u64;

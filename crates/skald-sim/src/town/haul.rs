@@ -1,5 +1,5 @@
 //! Karren: holen, was bestellt ist, und bringen, wohin es soll. Bezahlt wird beim Laden.
-use super::{home::MARGIN, *};
+use super::*;
 
 /// Schritte zum Auf- und Abladen: ein Zwanzigstel einer Stunde
 fn loading(n: &Now) -> u32 {
@@ -12,7 +12,7 @@ impl Town {
     /// `n` Einheiten einer Ware zu diesem Haus holen lassen. `false` = niemand hat sie oder kein Karren ist frei
     pub(crate) fn send_for(&mut self, s: &mut Stage, h: usize, g: usize, n: f32) -> bool {
         let t = &s.tables[HOUSES];
-        let gate = self.works(s, h).gate;
+        let (gate, store) = (self.works(s, h).gate, self.keeps(s, h, g));
         let left = |o: usize| t.f(self.list.stock(g))[o] - t.f(self.list.held(g))[o];
         let has = |o: usize| {
             if o == h {
@@ -25,12 +25,17 @@ impl Town {
                     && self.books.brought[g] + n <= most
                     && self.books.prices[g] >= self.list.sells_out[g] * 0.95;
             }
-            // Nach draußen geht nur, was hier übrig ist
-            left(o) > if gate { self.works(s, o).store[g] * 0.35 } else { (n * 0.3).max(0.5) }
+            // Von Speicher zu Speicher führe es nur im Kreis
+            if store && self.keeps(s, o, g) {
+                return false;
+            }
+            // Nach draußen und in Speicher geht nur, was hier übrig ist
+            left(o) > if gate || store { self.works(s, o).store[g] * super::depot::SPARE } else { (n * 0.3).max(0.5) }
         };
         let Some(from) = self.closest(s, h, &self.makers[g], has) else { return false };
         let free = |o: usize| self.carts[o].iter().copied().find(|c| s.tables[CARTS].u(TASK)[*c as usize] == IDLE);
-        let Some(cart) = free(h).or_else(|| free(from)) else { return false };
+        // Für einen Speicher fährt kein fremder Karren, die haben Dringenderes zu tun
+        let Some(cart) = free(h).or_else(|| if store { None } else { free(from) }) else { return false };
         let n = if self.works(s, from).gate { n } else { n.min(left(from)) };
         let owner = self.house(s, CARTS, cart as usize, OWNER).unwrap_or(h);
         let (a, b) = (s.tables[HOUSES].id(from).0, s.tables[HOUSES].id(h).0);
@@ -90,7 +95,7 @@ impl Town {
         } else if buys {
             self.list.buys_out[g]
         } else {
-            self.books.prices[g] * (1.0 - MARGIN)
+            self.asks(s, from, g)
         };
         let t = &mut s.tables[HOUSES];
         // Bezahlen lässt sich nur, was in der Kasse ist
