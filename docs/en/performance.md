@@ -16,7 +16,7 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 - **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing.
 - **Assets.** Meshes, textures and shaders are converted once and stored in `cache/`. Only what changed is converted again.
 
-There are no quality levels, and a game cannot set one. The four values under `quality` exist for measuring and only through `skald set`:
+There are no quality levels, and a game cannot set one. The five values under `quality` exist for measuring and only through `skald set`:
 
 | Key | Default | |
 |---|---|---|
@@ -24,6 +24,7 @@ There are no quality levels, and a game cannot set one. The four values under `q
 | `quality.gi` | true | Indirect light |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.sharpen` | 0.55 | |
+| `quality.weather` | 1 | Steps through [clouds](weather.md) and number of drops and flakes, 0.4 to 2 |
 
 ## Reading `skald perf`
 

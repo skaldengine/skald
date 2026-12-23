@@ -47,6 +47,8 @@ end)
 | `done` | `who, clip` | A clip has ended |
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
+| `lightning` | `pos, distance, ground` | [Lightning](weather.md#in-scripts) flashes, `ground` = it struck the ground |
+| `thunder` | `pos, distance, volume` | Its thunder arrives |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
 
 The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest` and `quest_done`.
@@ -85,6 +87,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | Member | Meaning |
 |---|---|
 | `world.env.<key>` | Read and write [environment values](scene-format.md#env-light-weather-look) |
+| `world.weather`, `world.sky` | [Weather and time of day](weather.md#in-scripts), in scenes that have them |
 | `world.fade` | Brightness of the image, 0 = black |
 | `world.fire_power` | Power of the scene's `[fire]` |
 | `world.scene` | Name of the scene, read only |
@@ -140,6 +143,7 @@ Read and write:
 | `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
 | `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. |
 | `power` | Power of the entity's light |
+| `wet` | How wet it is, 0 to 1. Changes by itself in [weather](weather.md#what-gets-wet-and-white). |
 | `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
 
 `model` can be changed to another loaded model: `boss.model = "boss_angry"`. A character keeps its pose and movement, so both models need the same bones. List the second model under `preload`.
