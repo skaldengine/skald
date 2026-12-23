@@ -197,7 +197,7 @@ impl World {
         self.recall_plants();
         let places: Vec<String> = self.memory.base.keys().cloned().collect();
         for p in &places {
-            self.restore_place(p)?;
+            self.restore_place(p);
         }
         self.restore_sim()?;
         self.recall_doors();
@@ -211,9 +211,9 @@ impl World {
         self.memory.restored = Some(h);
         Ok(())
     }
-    pub(crate) fn restore_place(&mut self, place: &str) -> Result<()> {
+    pub(crate) fn restore_place(&mut self, place: &str) {
         let saved = self.store.get("_world").and_then(|w| w.get(place)).and_then(Value::as_object).cloned();
-        let Some(saved) = saved else { return Ok(()) };
+        let Some(saved) = saved else { return };
         let ids: HashMap<String, u32> =
             self.memory.base.get(place).into_iter().flatten().map(|(id, k, _)| (k.clone(), *id)).collect();
         if let Some(m) = saved.get(MAPS) {
@@ -233,17 +233,16 @@ impl World {
             if m.contains_key("gone") {
                 self.remove(id);
             } else {
-                self.put_back(id, m, &ids)?;
+                self.put_back(id, m, &ids);
             }
         }
         self.move_pegs();
-        Ok(())
     }
     fn revive(&mut self, d: &Value) -> Option<u32> {
         let d: EntityDesc = serde_json::from_value(d.clone()).ok()?;
         self.spawn(&d).inspect_err(|e| log::warn!("a saved entity cannot be placed: {e:#}")).ok()
     }
-    fn put_back(&mut self, id: u32, m: &Map<String, Value>, ids: &HashMap<String, u32>) -> Result<()> {
+    fn put_back(&mut self, id: u32, m: &Map<String, Value>, ids: &HashMap<String, u32>) {
         if let Some(n) = m.get("model").and_then(Value::as_str)
             && let Err(e) = self.set_model(id, n)
         {
@@ -254,8 +253,11 @@ impl World {
         {
             log::warn!("save: {e:#}");
         }
-        let Some(e) = self.get_mut(id) else { return Ok(()) };
-        let on = e.body.as_ref().is_some_and(|b| b.on);
+        let on = self.get(id).and_then(|e| e.body.as_ref()).is_some_and(|b| b.on);
+        if let Some(b) = m.get("body") {
+            self.embody(id, b);
+        }
+        let Some(e) = self.get_mut(id) else { return };
         let (loose, boat) = (e.body.as_ref().is_some_and(|b| b.mass > 0.0), e.boat.is_some());
         let resized = m.contains_key("scale");
         put_on(e, m);
@@ -265,21 +267,25 @@ impl World {
         if e.body2.is_some() {
             let on = m.get("solid").and_then(Value::as_bool).unwrap_or(true);
             self.body_on(id, on);
-            return Ok(());
+            return;
         }
         let want = m.get("solid").and_then(Value::as_bool).unwrap_or(on);
+        let mut fit = Ok(());
         if on && (!want || loose && resized) {
-            self.collider(id, false)?;
+            fit = self.collider(id, false);
         }
         // Sonst zieht derselbe Körper um: An ihm hängen Gelenke, Räder und der Rumpf eines Boots
         if let Some(i) = self.index(id).filter(|_| loose || boat) {
             self.settle_body(i);
         }
         if want {
-            self.collider(id, true)?;
+            fit = fit.and_then(|()| self.collider(id, true));
+        }
+        // Ein Ding ohne Körper ist besser als ein Spielstand, der sich nicht laden lässt
+        if let Err(e) = fit {
+            log::warn!("save: {e:#}");
         }
         self.break_again(id, m);
-        Ok(())
     }
     /// Vom Skript erzeugt mit `save = true`: kommt mit der Beschreibung in den Spielstand
     pub(crate) fn remember_spawned(&mut self, id: u32, d: &EntityDesc) {

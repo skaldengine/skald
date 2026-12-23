@@ -119,3 +119,17 @@ fn a_lamp_on_a_moved_beam_keeps_its_rope_after_loading() {
     let away = y.num("vector.magnitude(world:find('lamp').pos - world:find('beam').pos)");
     assert!(away < 2.1, "the lamp is {away} m from the beam, its rope tore");
 }
+#[test]
+fn a_sword_that_was_dropped_lies_there_after_loading() {
+    let mut y = Yard::new("sword", "[[entity]]\nname = \"sword\"\npos = [0, 1.5, 0]\n");
+    y.eval("world:find('sword'):loosen({ shape = 'box', size = { 0.05, 0.05, 0.5 } }, 2)");
+    y.run(1.5);
+    y.eval("world:find('sword'):nature{ drag = 0.3 }");
+    y.reload();
+    y.run(0.5);
+    let (h, kg) = (y.num("world:find('sword').pos.y"), y.num("world:find('sword').mass"));
+    assert!(h.abs() < 0.2 && (kg - 2.0).abs() < 0.01, "the sword is at {h} and weighs {kg} kg");
+    y.eval("world:find('sword'):kick(v3(0, 8, 0))");
+    y.run(0.2);
+    assert!(y.num("world:find('sword').pos.y") > h + 0.1, "it is no longer loose");
+}

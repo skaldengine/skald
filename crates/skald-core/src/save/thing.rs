@@ -1,6 +1,10 @@
 //! Zustand eines Dings, soweit er in den Spielstand gehört. Gespeichert wird nur der Unterschied zum Anfang.
+use super::body::Made;
 use crate::{
-    scene::flat2d::{SpriteDesc, puppet::Marks},
+    scene::{
+        ColliderDesc,
+        flat2d::{SpriteDesc, puppet::Marks},
+    },
     world::{Attach, AttachTo, Entity, World},
 };
 use anyhow::Result;
@@ -47,6 +51,9 @@ impl World {
         Ok(())
     }
 }
+/// Form eines Festkörpers und seine Masse in kg
+type Solid = (Arc<ColliderDesc>, f32);
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Thing {
     pos: Vec3,
@@ -65,6 +72,7 @@ pub struct Thing {
     fire: Option<f32>,
     /// Festkörper an
     solid: Option<bool>,
+    body: Option<Solid>,
     sprite: Option<Paint>,
 }
 /// Kleinere Verschiebungen sind nur das Zittern der Physik
@@ -100,6 +108,7 @@ impl Thing {
             light: e.light.as_ref().map(|l| l.strength()),
             fire: e.fire.map(|f| f.power),
             solid: e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on)),
+            body: e.body.as_ref().map(|b| (b.desc.clone(), b.mass)),
             sprite: e.sprite.as_ref().map(|s| Paint {
                 image: s.desc.image.clone(),
                 clip: s.clip().into(),
@@ -140,6 +149,11 @@ impl Thing {
         put("light", apart_some(self.light, base.light), round(self.light.unwrap_or(0.0)));
         put("fire", apart_some(self.fire, base.fire), round(self.fire.unwrap_or(0.0)));
         put("solid", self.solid != base.solid, json!(self.solid));
+        // Ein Gast macht lose Dinge fest, das ist keine Änderung am Ding
+        let other = |new: &Solid, old: &Solid| new.0 != old.0 || new.1 > 0.0 && apart(new.1, old.1);
+        let made = self.body.as_ref().filter(|b| base.body.as_ref().is_none_or(|o| other(b, o)));
+        let made = made.map(|(d, mass)| Made { desc: (**d).clone(), mass: *mass });
+        put("body", made.is_some(), json!(made));
         put("sprite", self.sprite != base.sprite, json!(self.sprite));
         m
     }
