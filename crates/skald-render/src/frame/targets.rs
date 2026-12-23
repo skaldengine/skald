@@ -5,7 +5,7 @@ use super::{
     upscale::{FsrSet, Method},
 };
 use anyhow::Result;
-use skald_gpu::{Gpu, Image, ImageDesc, vk};
+use skald_gpu::{Buffer, Gpu, Image, ImageDesc, vk};
 
 /// Farbe, Normale, Material, Bewegung, Leuchten
 const GFMT: [vk::Format; 5] = [
@@ -39,6 +39,8 @@ pub struct Inner {
     pub hist: [[Image; 3]; 2],
     pub len: [Image; 2],
     pub hdr: [Image; 2],
+    /// Vorrat an Lampen je Pixel: erste Wahl, endgültige Wahl für das nächste Bild
+    pub pool: [Buffer; 2],
     /// Wo dem alten Bild wenig zu glauben ist, siehe shaders/mask.slang
     pub mask: Image,
     pub fsr: Option<FsrSet>,
@@ -119,6 +121,7 @@ impl Inner {
         let sto = |n: &str, f| g.image(&ImageDesc::d2(n, f, w, h).storage());
         let trio =
             |n: &str| -> Result<[Image; 3]> { Ok([sto(n, F16)?, sto(n, F16)?, sto(n, vk::Format::R16G16_SFLOAT)?]) };
+        let pool = || g.gpu_buffer("lamp pool", w as u64 * h as u64 * 16);
         let pw = |v: u32| if v.is_power_of_two() { v } else { v.next_power_of_two() / 2 };
         let (hw, hh) = (pw(w), pw(h));
         let mips = hw.max(hh).ilog2() + 1;
@@ -143,6 +146,7 @@ impl Inner {
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
             ],
+            pool: [pool()?, pool()?],
             mask: g.image(&ImageDesc::d2("mask", MASK, w, h).storage().color())?,
             fsr: if want.fsr { Some(FsrSet::new(g, res, want.out)?) } else { None },
             water: if want.wet { Some(water(g, w, h)?) } else { None },
@@ -155,6 +159,7 @@ impl Inner {
     }
 
     pub fn free(self, g: &Gpu) {
+        self.pool.into_iter().for_each(|b| g.destroy_buffer(b));
         self.fsr.into_iter().for_each(|f| f.free(g));
         let [d0, d1] = self.depth;
         let [n0, n1] = self.normal;

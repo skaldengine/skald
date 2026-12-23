@@ -1,0 +1,116 @@
+//! Verlauf: alle Schritte, hin und zurück mit einem Klick, dazu Konflikte mit anderen, die dieselbe Datei ändern.
+use crate::{
+    editor::Cx,
+    panel::{Home, Panel, PanelInfo},
+    theme::{self, icons, widgets},
+    toast::Tone,
+};
+use egui::{Align2, Color32, FontId, Frame, Margin, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
+
+pub const PANEL: PanelInfo = PanelInfo {
+    id: "history",
+    title: "History",
+    icon: icons::CLOCK_COUNTER_CLOCKWISE,
+    help: "Every step so far, and what others changed at the same time",
+    home: Home::Left,
+    actions: &[],
+    make: || Box::new(History),
+};
+const HIGH: f32 = 24.0;
+
+struct History;
+impl Panel for History {
+    fn margin(&self) -> i8 {
+        0
+    }
+    fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
+        conflicts(ui, cx);
+        let (list, at) = cx.ed.docs.p.steps();
+        if list.is_empty() {
+            let more = "Everything you change appears here. A click goes back to that moment";
+            return widgets::empty(ui, icons::CLOCK_COUNTER_CLOCKWISE, "No steps yet", more);
+        }
+        let mut go = None;
+        ui.spacing_mut().item_spacing.y = 0.0;
+        let n = list.len() + 1;
+        let area = ScrollArea::vertical().auto_shrink(false).stick_to_bottom(true);
+        area.show_rows(ui, HIGH, n, |ui, range| {
+            for i in range {
+                let (text, foreign) = if i == 0 { ("Opened", false) } else { list[i - 1] };
+                if row(ui, text, foreign, i, at, n) {
+                    go = Some(i);
+                }
+            }
+        });
+        if let Some(to) = go {
+            (to..at).for_each(|_| drop(cx.ed.docs.p.undo()));
+            (at..to).for_each(|_| drop(cx.ed.docs.p.redo()));
+        }
+    }
+}
+fn row(ui: &mut Ui, text: &str, foreign: bool, i: usize, at: usize, n: usize) -> bool {
+    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
+    let g = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
+    let fill = match (i == at, resp.hovered()) {
+        (true, _) => theme::SELECT,
+        (_, true) => theme::HOVER,
+        _ => Color32::TRANSPARENT,
+    };
+    g.rect_filled(r, 0.0, fill);
+    // Schiene mit einem Punkt je Schritt
+    let mid = r.left_center() + vec2(17.0, 0.0);
+    let done = i <= at;
+    let rail = |on: bool| Stroke::new(1.5, if on { theme::ACCENT_DIM } else { theme::LINE });
+    if i > 0 {
+        g.vline(mid.x, r.top()..=mid.y, rail(done));
+    }
+    if i + 1 < n {
+        g.vline(mid.x, mid.y..=r.bottom(), rail(i < at));
+    }
+    let dot = match (foreign, done) {
+        (true, _) => theme::AGENT,
+        (_, true) => theme::ACCENT,
+        _ => theme::EDGE,
+    };
+    g.circle(mid, if i == at { 5.0 } else { 3.5 }, dot, Stroke::new(1.5, theme::PANEL));
+    let ink = match (i == at, done) {
+        (true, _) => theme::BRIGHT,
+        (_, true) => theme::TEXT,
+        _ => theme::FAINT,
+    };
+    g.text(mid + vec2(15.0, 0.0), Align2::LEFT_CENTER, text, FontId::proportional(12.5), ink);
+    if foreign {
+        let at = r.right_center() - vec2(12.0, 0.0);
+        g.text(at, Align2::CENTER_CENTER, icons::ROBOT, FontId::proportional(13.0), theme::AGENT);
+    }
+    let tip = if foreign { "Changed from outside, e.g. by an agent. Undo works on it, too" } else { text };
+    resp.on_hover_text(tip).clicked()
+}
+/// Beide haben dasselbe geändert: Der Benutzer entscheidet
+fn conflicts(ui: &mut Ui, cx: &mut Cx) {
+    let all = cx.ed.docs.p.conflicts().to_vec();
+    let mut settle = None;
+    for c in all {
+        let f = Frame::new().fill(theme::BAD.gamma_multiply(0.10)).inner_margin(Margin::same(9)).corner_radius(6);
+        f.outer_margin(Margin::same(6)).stroke(Stroke::new(1.0, theme::BAD.gamma_multiply(0.5))).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            let name = cx.ed.docs.name(c.thing.into());
+            ui.label(theme::strong(format!("{}  {name} was changed on both sides", icons::WARNING)));
+            let what = if c.theirs.is_none() { "deleted there, changed here".into() } else { c.keys.join(", ") };
+            ui.label(RichText::new(format!("{}: {what}", c.file)).size(11.5).color(theme::WEAK));
+            ui.horizontal(|ui| {
+                if ui.button("Keep mine").clicked() {
+                    settle = Some((c.thing, false));
+                }
+                if ui.button("Take theirs").clicked() {
+                    settle = Some((c.thing, true));
+                }
+            });
+        });
+    }
+    if let Some((t, theirs)) = settle
+        && let Err(e) = cx.ed.docs.p.settle(t, theirs)
+    {
+        cx.ed.toasts.add(Tone::Bad, format!("{e:#}"));
+    }
+}

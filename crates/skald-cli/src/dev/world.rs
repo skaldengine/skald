@@ -12,6 +12,10 @@ impl Dev {
         let same_actions = options(s)?;
         s.e.a.refresh_words()?;
         let scene = s.e.game.world.borrow().scene_name.clone();
+        if self.still {
+            // Der Editor führt seine Welt selbst nach
+            return Ok(());
+        }
         let models = s.e.a.all_models()?;
         s.e.a.upload_basics(&mut s.e.r, &models)?;
         s.e.use_materials(&self.mats)?;

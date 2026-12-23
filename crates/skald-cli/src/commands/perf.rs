@@ -40,10 +40,12 @@ fn perf(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     t.sort_by(|a, b| b.1.total_cmp(&a.1));
     let passes: Vec<Value> = t.iter().map(|x| json!([x.0, r2(x.1)])).collect();
     let (used, vram) = s.e.gpu.memory();
+    let [on, visible] = s.e.r.lamp_counts();
     let mut j = json!({
         "gpu_ms": r2(sum), "budget_ms": r2(s.budget()), "fps_possible": (1000.0 / sum.max(0.1)).round(),
         "passes": passes, "render": s.e.r.render_size(), "output": s.e.size, "scale": s.e.r.quality.scale,
         "clusters": s.e.r.stats_clusters, "triangles": s.e.r.stats_tris, "vram_mb": [used >> 20, vram >> 20],
+        "lights": { "on": on, "visible": visible },
         "warnings": warnings(s, sum),
     });
     if a.yes("memory") {

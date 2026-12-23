@@ -21,10 +21,11 @@ struct Track {
     file: BufWriter<File>,
     raw: PathBuf,
     silent: PathBuf,
+    channels: usize,
 }
 impl Video {
     pub fn start(s: &Film) -> Result<Self> {
-        let sound = if s.mute { None } else { Some(Track::create(&s.out)?) };
+        let sound = if s.mute { None } else { Some(Track::create(&s.out, s.output.channels())?) };
         let mut c = Command::new("ffmpeg");
         c.args(QUIET).args(["-f", "rawvideo", "-pix_fmt", "rgba"]);
         c.args(["-s", &format!("{}x{}", s.size[0], s.size[1]), "-r", &s.fps.to_string(), "-i", "-"]);
@@ -58,11 +59,11 @@ impl Video {
     }
 }
 impl Track {
-    fn create(out: &Path) -> Result<Self> {
+    fn create(out: &Path, channels: usize) -> Result<Self> {
         let raw = out.with_extension("sound");
         let ext = out.extension().unwrap_or_default().to_string_lossy();
         let silent = out.with_extension(format!("silent.{ext}"));
-        Ok(Self { file: BufWriter::new(File::create(&raw)?), raw, silent })
+        Ok(Self { file: BufWriter::new(File::create(&raw)?), raw, silent, channels })
     }
     /// Tonspur zum fertigen Bild, das Bild wird dabei nicht noch einmal komprimiert
     fn join(mut self, out: &Path) -> Result<()> {
@@ -70,10 +71,10 @@ impl Track {
         drop(self.file);
         let mut c = Command::new("ffmpeg");
         c.args(QUIET).arg("-i").arg(&self.silent);
-        c.args(["-f", "f32le", "-ar", &RATE.to_string(), "-ac", "2", "-i"]).arg(&self.raw);
+        c.args(["-f", "f32le", "-ar", &RATE.to_string(), "-ac", &self.channels.to_string(), "-i"]).arg(&self.raw);
         c.args(["-map", "0:v", "-map", "1:a", "-c:v", "copy"]);
-        // Der Begrenzer fängt Spitzen ab, wenn viele Klänge zusammenfallen
-        c.args(["-af", "alimiter=limit=0.95:level=false", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"]);
+        let bits = format!("{}k", 96 * self.channels);
+        c.args(["-c:a", "aac", "-b:a", &bits, "-movflags", "+faststart"]);
         ensure!(
             c.arg(out).status().context("could not start ffmpeg")?.success(),
             "ffmpeg could not add the sound to {}",

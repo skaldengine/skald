@@ -2,7 +2,7 @@
 mod shot;
 pub mod values;
 
-use crate::{boot, client, dev, doctor, film, import, mcp, new, tools, upscale, window};
+use crate::{boot, client, dev, doctor, editor, film, import, mcp, new, tools, upscale, window};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use std::path::Path;
@@ -47,6 +47,8 @@ enum Cmd {
         #[arg(long)]
         headless: bool,
     },
+    /// Open the editor: the game in the middle, panels around it, writes the same text files
+    Edit(editor::Opts),
     /// Render a picture without a window and without a running dev mode
     Shot(shot::Shot),
     /// Render a film without a window: every frame in full quality, evenly spaced in time
@@ -74,6 +76,8 @@ enum Cmd {
     Scene(tools::scene::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
+    /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed
+    Listen(tools::Listen),
     /// Translate the game: export, import and check the texts of all languages
     #[command(subcommand)]
     Text(tools::text::Cmd),
@@ -147,6 +151,7 @@ pub fn run() -> Result<()> {
         Cmd::Dev { win, .. } => {
             dev::headless(&root, game, win.scene.as_deref(), win.size.unwrap_or([1920, 1080]), validate)
         }
+        Cmd::Edit(o) => editor::run(&root, game, validate, o),
         Cmd::Shot(s) => shot::run(&root, game, validate, &s),
         Cmd::Film(s) => film::run(&root, game, validate, &s),
         Cmd::Upscale(o) => upscale::run(&root, game, validate, &o),
@@ -157,6 +162,7 @@ pub fn run() -> Result<()> {
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
             Ok(())
         }
+        Cmd::Listen(o) => tools::listen(&root, game, &o),
         Cmd::Doctor(o) => doctor::run(&root, game, validate, &o),
         Cmd::Scene(o) => {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));

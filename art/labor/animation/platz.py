@@ -157,7 +157,7 @@ def rand(s):
             if seite % 2:
                 lo, hi = (lo[2], lo[1], lo[0]), (hi[2], hi[1], hi[0])
             if seite > 1:
-                lo, hi = tuple(-v if k != 1 else v for k, v in enumerate(hi)), tuple(-v if k != 1 else v for k, v in enumerate(lo))
+                lo, hi = (-hi[0], hi[1], -hi[2]), (-lo[0], lo[1], -lo[2])
                 lo, hi = (lo[0], hi[1], lo[2]), (hi[0], lo[1], hi[2])
                 lo, hi = (lo[0], min(lo[1], hi[1]), lo[2]), (hi[0], max(lo[1], hi[1]), hi[2])
             out.append((lo, hi))

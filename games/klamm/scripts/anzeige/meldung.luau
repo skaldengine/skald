@@ -37,7 +37,7 @@ local function tipp(q)
     local wt = ui:measure(q.s, 22, 0.6)
     local x = ui.width / 2 - (wt + 60) / 2
     ui:rect(x - 60, 818, wt + 220, 52, { 0, 0, 0, 0.42 * a }, 26, 30)
-    local wk = A.taste(x, 850, q.k, a)
+    local wk = if q.k then A.taste(x, 850, q.k, a) else 0
     text(x + wk + 14, 850, q.s, 22, HELL, a, { a = 0, s = 0.6 })
 end
 

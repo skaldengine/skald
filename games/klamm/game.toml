@@ -3,6 +3,12 @@ start = "klamm"
 height = "klamm.hgt"
 # Klamm und Tempel liegen nie gleichzeitig auf der Grafikkarte
 load = "scene"
+language = "de"
+languages = ["de", "en"]
+
+[save]
+version = 1
+autos = 2
 
 [build]
 split = "scenes"

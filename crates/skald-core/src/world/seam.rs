@@ -111,7 +111,8 @@ impl Entity {
         self.wet = a.wet;
         (self.snow, self.glow, self.tint, self.variation) = (a.snow, a.glow, a.tint, a.variation);
         (self.dissolve, self.visible, self.wind, self.rt, self.far) = (a.dissolve, a.visible, a.wind, a.rt, a.far);
-        (self.light, self.fire, self.paint) = (a.light, a.fire, a.paint.clone());
+        (self.light, self.fire, self.paint) = (a.light.clone(), a.fire, a.paint.clone());
+        self.channels = a.channels;
     }
     fn place(&mut self, a: &Entity, shift: Vec3) {
         (self.pos, self.rot, self.scale) = (a.pos + shift, a.rot, a.scale);

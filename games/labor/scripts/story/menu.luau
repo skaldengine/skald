@@ -1,6 +1,7 @@
 -- The pause menu of the lab: go on, save, load, language. Everything in it is plain skald/ui.
 local U = require("skald/ui")
 local save = require("skald/save")
+local settings_menu = require("skald/menu")
 local Menu = { page = "main" }
 local NAMES = { en = "English", de = "Deutsch", ar = "العربية", zh = "中文", xx = "Ẋẋ", xr = "xr" }
 local TITLES = {
@@ -47,6 +48,10 @@ function pages.main()
         U.button(tr("ui.resume", nil, "Resume"), Menu.close, { id = "resume", first = true, w = "grow" }),
         U.button(tr("ui.save", nil, "Save"), go_to("save"), { id = "save", w = "grow" }),
         U.button(tr("ui.load", nil, "Load"), go_to("load"), { id = "load", w = "grow" }),
+        U.button(tr("ui.settings", nil, "Settings"), function()
+            Menu.close()
+            settings_menu.settings({ closed = Menu.open })
+        end, { id = "settings", w = "grow" }),
     }
     local names = { gap = 12, w = "grow" }
     for _, l in language.all do

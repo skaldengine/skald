@@ -2,6 +2,8 @@
 local camera = require("skald/camera")
 local subtitles = require("skald/subtitles")
 local cutscene = require("skald/cutscene")
+local voice = require("skald/voice")
+local D = require("skald/dialogue/core")
 local S = { bars = 0, line = nil, active = false, quests = {}, done = {}, skip_hold = 0 }
 local want_bars = 0
 
@@ -26,8 +28,9 @@ function S.speak(name, l)
     local key = l.id or _line_key(l.who or "", l.text)
     local text = tr("cutscene." .. name .. "." .. key, nil, l.text)
     local who = if l.who and l.who ~= "" then tr("cutscene.who." .. _line_key("", l.who), nil, l.who) else l.who
-    local secs = audio:voice("cutscene/" .. key)
-    S.say(who, text, secs or l.secs, l.voice)
+    local stands = l.secs or math.max(2.2, #text * 0.062)
+    local e = if l.who and l.who ~= "" then D.thing(l.who) else nil
+    S.say(who, text, voice.say(e, "cutscene/" .. key, text, stands, true) or stands, l.voice)
 end
 
 function S.letterbox(on) want_bars = if on then 1 else 0 end
@@ -69,34 +72,8 @@ function S.update(real)
     end
 end
 
--- Einen Untertitel zeichnen, so wie der Spieler ihn eingestellt hat. x ist die Mitte, y die oberste Grundlinie
-function S.line_at(x, y, who, text, a, max, k)
-    local size = 25 * k * settings:get("access.subtitle_size") / 100
-    local gap = size * 1.6
-    max = math.min(max * math.max(1, settings:get("access.subtitle_size") / 130), ui.width - 60)
-    local rows = ui:wrap(text, size * 1.02, max)
-    -- Lange oder große Texte wachsen nach oben
-    y -= math.max(0, #rows - 2) * gap
-    local named = who and who ~= "" and settings:get("access.speaker_names")
-    local back = settings:get("access.subtitle_background") / 100
-    if back > 0 then
-        local wide = if named then ui:measure(who, size * 0.68, 4 * k) else 0
-        for _, r in rows do
-            wide = math.max(wide, ui:measure(r, size, 0.6 * k))
-        end
-        local top = y - size * (if named then 2.9 else 1.7)
-        local low = y + (#rows - 1) * gap + size * 0.75
-        ui:rect(x - wide / 2 - size, top, wide + size * 2, low - top, { 0, 0, 0, back * a }, size * 0.3)
-    end
-    if named then
-        local o = { size = size * 0.68, align = 0.5, spacing = 4 * k, color = { 0.93, 0.76, 0.46, a }, shadow = 0.9 }
-        ui:text(x, y - size * 1.52, who, o)
-    end
-    for i, r in rows do
-        local o = { size = size, align = 0.5, spacing = 0.6 * k, color = { 0.95, 0.96, 0.98, a }, shadow = 1 }
-        ui:text(x, y + (i - 1) * gap, r, o)
-    end
-end
+-- Einen Untertitel zeichnen, so wie der Spieler ihn eingestellt hat. x ist die Mitte, y die unterste Grundlinie
+function S.line_at(x, y, who, text, a, max, k) subtitles.sample(x, y, who, text, a, max, k) end
 
 function S.draw()
     if S.bars > 0.003 then

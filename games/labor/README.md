@@ -8,3 +8,5 @@ skald --game labor test <topic>
 ```
 
 The basic models and textures are not in the repository. `skald new` generates the same ones: create a throwaway game and copy its `models/`, `textures/` and `terrain.hgt` here.
+
+The light lab makes its own hall, lamps and projector pictures: run `dinge.py`, `halle.py` and `bilder.py` in `art/labor/licht/`.

@@ -64,6 +64,7 @@ pub fn bake(c: &Arc<Clip>) -> Result<BoneClip> {
         ..Default::default()
     };
     let mut b = BoneClip::new(Arc::new(Take::pack(&raw, &s, 0.0005)?), Arc::new(s));
+    b.two = c.keys.first().map_or(0.0, |k| k.pose.two);
     if c.upper {
         b.mask = Mask::upper();
     }

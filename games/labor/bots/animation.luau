@@ -46,7 +46,7 @@ end
 
 local function run()
     during(1, {})
-    expect(hero.state == "free", `state {hero.state} instead of free`)
+    expect(hero.state == "idle", `state {hero.state} instead of idle`)
     -- Walk to and fro
     for _, way in { v3(0, 0, -1), v3(-1, 0, 0), v3(0, 0, 1) } do
         last = nil

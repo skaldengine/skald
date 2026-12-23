@@ -67,7 +67,7 @@ Distant things fade into the colour of the air in front of them. That needs no k
 | `lens` | 0.6 | Drops on the lens when the camera stands in the rain, 0 = none |
 | `rainbow` | 1 | Strength of the rainbow. It appears by itself when a low sun shines while rain is still falling opposite. |
 
-`[weather.sounds]` names loops for `rain`, `hail`, `wind` and a single sound for `thunder`. Their volume follows the weather and drops under a roof, thunder comes late by its distance. Without an entry they are silent.
+`[weather.sounds]` names loops for `rain`, `hail`, `wind` and a single sound for `thunder`. Their volume follows the weather and drops under a roof, thunder comes late by its distance. In a scene with [`[sound] space`](sound.md#sound-in-a-scene), rain, hail and wind reach a room only through its openings, and rocks and walls throw the thunder back. `synth:rain` and `synth:wind` need no file and follow the strength of the weather. Without an entry they are silent.
 
 ### States
 

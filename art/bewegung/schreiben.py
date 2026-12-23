@@ -45,6 +45,8 @@ def text(name, c, t, A):
     for k in ("loop", "upper"):
         if c.get(k):
             s.append(f"{k} = true")
+    if c.get("mask"):
+        s.append(f'mask = "{c["mask"]}"')
 
     def um(P):
         return tuple(

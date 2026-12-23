@@ -63,7 +63,7 @@ local function walk(dt)
 end
 
 local function sail(dt)
-    boat:steer(input.y, input.x)
+    boat:drive(input.y, input.x)
     hero.vel = v3()
     turn(hero, boat.yaw, 200, dt)
 end
@@ -81,7 +81,7 @@ function tick(dt)
         camera.dist = damp(camera.dist, 8, 1.5, dt)
         camera.follow(hero, nil, dt)
     else
-        boat:steer(0, 0)
+        boat:drive(0, 0)
         if not body:control(dt) then walk(dt) end
         camera.dist = damp(camera.dist, 4.6, 1.5, dt)
         body:camera(nil, dt)

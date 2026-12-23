@@ -6,7 +6,7 @@ mod walk;
 
 use crate::{
     input::Input,
-    world::{Event, World},
+    world::{Entity, Event, World},
 };
 use glam::Vec3;
 
@@ -26,8 +26,9 @@ impl World {
         };
         self.dt = real * self.time_scale * k;
         self.time += self.dt;
-        // Zonen, die mit der Szene kamen, hat das Skript noch nicht gemeldet bekommen
-        self.events.retain(|e| matches!(e, Event::Zone { .. }));
+        // Was zwischen zwei Bildern geschah, hat das Skript noch nicht gemeldet bekommen
+        self.events.retain(|e| matches!(e, Event::Zone { .. } | Event::Setting { .. } | Event::Language { .. }));
+        self.listen();
         self.stamps.clear();
         self.drops.clear();
         self.cut = false;
@@ -51,6 +52,29 @@ impl World {
         self.follow();
         self.attacks(&chars);
         self.move_fx(wind);
+        self.step_acoustics();
+    }
+    /// Figuren einer stehenden Welt: Wer neu ist oder versetzt wurde, nimmt seine Haltung ein. Dabei rührt sich niemand
+    pub(crate) fn hold_still(&mut self) {
+        let stale = |e: &Entity| e.char.as_ref().is_some_and(|c| c.anim.is_fresh() || e.prev != e.xform());
+        if !self.entities.iter().any(stale) {
+            return;
+        }
+        let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
+        let was: Vec<_> = chars.iter().map(|i| (self.entities[*i].pos, self.entities[*i].rot)).collect();
+        for e in self.entities.iter_mut().filter(|e| stale(e)) {
+            e.char.iter_mut().for_each(|c| c.anim.reset());
+        }
+        let (dt, wind) = (std::mem::replace(&mut self.dt, 1.0 / 60.0), self.wind());
+        self.move_chars(&chars, wind);
+        self.ropes(&chars, wind);
+        self.follow();
+        self.dt = dt;
+        for (i, (pos, rot)) in chars.into_iter().zip(was) {
+            let e = &mut self.entities[i];
+            (e.pos, e.rot) = (pos, rot);
+            e.char.iter_mut().for_each(|c| c.vel = Vec3::ZERO);
+        }
     }
     /// Feste Körper ziehen mit ihrem Ding um, lose Teile bewegen sich.
     fn move_bodies(&mut self) {

@@ -98,3 +98,11 @@ eval = "licht('entzuenden', 0.05); licht('jade', 1); abschnitt(4)"
 ui = true
 limit = 2.5
 max_ms = 22
+
+[[picture]]
+name = "rudel"
+scene = "klamm"
+at = 4
+eval = "hin(62); require('kamera').yaw += 28"
+limit = 6
+max_ms = 24

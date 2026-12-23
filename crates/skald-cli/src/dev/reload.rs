@@ -33,6 +33,9 @@ impl Dev {
         if kinds.is_empty() && cooked.is_empty() {
             return Ok(());
         }
+        if self.light {
+            self.changed.extend(files.iter().filter(|p| self.files.kind(p).is_some()).cloned());
+        }
         let names = self.names(&files, &kinds, &cooked);
         self.apply(s, kinds, cooked, names)
     }
