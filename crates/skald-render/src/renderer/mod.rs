@@ -246,8 +246,12 @@ impl Renderer {
     /// Neue Szene mit einem Schnitt
     pub fn restart(&mut self) {
         self.origin = Vec3::ZERO;
+        self.each_pane(|r| r.trail_fresh = true);
+        self.forget_light();
+    }
+    /// Gemerktes Licht der Welt verwerfen, für jede Kamera
+    pub(crate) fn forget_light(&mut self) {
         self.each_pane(|r| {
-            r.trail_fresh = true;
             if r.is_3d() {
                 r.passes.indirect.forget();
             }

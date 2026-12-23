@@ -17,6 +17,8 @@ pub struct Volume {
     old: [IVec3; LEVELS],
     /// Welche Würfel in diesem Bild dran sind
     turn: Vec<usize>,
+    /// Davon die, in denen nichts mehr gilt: Die Kamera ist aus ihnen hinausgesprungen
+    empty: Vec<usize>,
     fresh: bool,
 }
 fn edge(k: usize) -> f32 {
@@ -34,6 +36,7 @@ impl Volume {
             mid: Default::default(),
             old: Default::default(),
             turn: vec![],
+            empty: vec![],
             fresh: true,
         })
     }
@@ -42,10 +45,15 @@ impl Volume {
         self.fresh = fresh;
         // Der feinste jedes zweite Bild, die anderen teilen sich den Rest
         let k = if n & 1 == 0 { 0 } else { 1 + (n / 2) as usize % (LEVELS - 1) };
-        self.turn = if fresh { (0..LEVELS).collect() } else { vec![k] };
+        let mid = |k: usize| (at / edge(k)).round().as_ivec3();
+        // Nach einem Schnitt liegt mancher Würfel ganz woanders. Er kommt sofort dran, sonst fehlte sein Licht, bis er
+        // an der Reihe ist: bis zu acht Bilder
+        let gone = |k: usize| fresh || (mid(k) - self.mid[k]).abs().cmpge(SIZE.map(|v| v as i32).into()).any();
+        self.empty = (0..LEVELS).filter(|k| gone(*k)).collect();
+        self.turn = (0..LEVELS).filter(|i| *i == k || self.empty.contains(i)).collect();
         for &k in &self.turn {
             self.old[k] = self.mid[k];
-            self.mid[k] = (at / edge(k)).round().as_ivec3();
+            self.mid[k] = mid(k);
         }
     }
     pub fn fill(&self, g: &mut IndirectGpu) {
@@ -56,19 +64,17 @@ impl Volume {
     }
     /// `ask`: Strahlen schicken, `show`: das Gemessene in die Bilder schreiben, aus denen alle lesen
     pub fn record(&self, cmd: &Cmd, x: &Ctx, [ask, show]: [Pipe; 2]) {
-        // Beim Messen fragen die Strahlen auch das Lichtfeld selbst. Ganz am Anfang steht dort noch nichts
-        if self.fresh {
-            self.run(cmd, x, show, true, 2);
-        }
+        // Beim Messen fragen die Strahlen auch das Lichtfeld selbst. Wo noch nichts gilt, soll dort nichts stehen
+        self.run(cmd, x, show, &self.empty, true, 2);
         let all: Vec<&Image> = self.img.iter().flatten().collect();
         cmd.sampled(&all);
-        self.run(cmd, x, ask, false, self.fresh as u32);
+        self.run(cmd, x, ask, &self.turn, false, self.fresh as u32);
         cmd.barrier();
-        self.run(cmd, x, show, true, 0);
+        self.run(cmd, x, show, &self.turn, true, 0);
         cmd.sampled(&all);
     }
-    fn run(&self, cmd: &Cmd, x: &Ctx, pipe: Pipe, writes: bool, mode: u32) {
-        for &k in &self.turn {
+    fn run(&self, cmd: &Cmd, x: &Ctx, pipe: Pipe, which: &[usize], writes: bool, mode: u32) {
+        for &k in which {
             let [a, b] = &self.img[k];
             if writes {
                 cmd.storage(&[a, b]);

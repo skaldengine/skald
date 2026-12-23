@@ -34,6 +34,8 @@ impl Renderer {
     /// Ab jetzt fallen die Zufallszahlen wie bei jeder anderen Aufnahme. Danach gehört ein Schnitt.
     pub fn steady(&mut self) {
         self.n = START;
+        // Sonst hinge das Bild davon ab, was vorher zu sehen war
+        self.forget_light();
     }
     /// Das nächste Bild ersetzt das letzte: gleiche Nummer, gleiche Zufallszahlen
     pub fn once_more(&mut self) {
