@@ -18,7 +18,7 @@ mod tests;
 mod way;
 
 use super::{Opts, curve};
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 pub use names::titles;
 use recipe::SourceDesc;
 use skald_asset::motion::{Library, Skeleton, Take};
@@ -100,17 +100,37 @@ pub fn run(root: &Workspace, dir: &Path, name: &str, o: &Opts) -> Result<()> {
 pub fn tell(doc: &Doc) {
     doc.notes.iter().filter(|n| n.starts_with("Animation")).for_each(|n| println!("  Note: {n}"));
 }
+/// Bibliothek, in die Bewegungen von `skel` kommen, mit ihrem Namen. Jede gilt für ein Skelett: Gehört die gewünschte
+/// einem anderen, bleibt sie, und es gibt eine zweite. `name`: Name dieses Imports
+fn shelf(dir: &Path, library: &str, name: &str, skel: &Skeleton) -> Result<(String, Library)> {
+    let open = |n: &str| -> Result<Option<Library>> {
+        let file = dir.join("motions").join(format!("{n}.skmo"));
+        if file.exists() { Library::load(&file).map(Some) } else { Ok(None) }
+    };
+    let new = || Library::new(skel.clone());
+    let fits = |l: &Library| l.skeleton.names == skel.names;
+    let own = match open(library)? {
+        None => return Ok((library.into(), new())),
+        Some(l) if fits(&l) => return Ok((library.into(), l)),
+        // So heißt nur, was aus derselben Datei kam, und deren Skelett ist jetzt ein anderes
+        Some(_) if library == name => library.to_string(),
+        Some(_) => format!("{library}_{name}"),
+    };
+    if own == library {
+        println!("  Note: motions/{own}.skmo was for another skeleton and starts anew");
+    } else {
+        println!("  Note: motions/{library}.skmo is for another skeleton, these motions go to motions/{own}.skmo");
+    }
+    let old = open(&own)?.filter(fits);
+    Ok((own, old.unwrap_or_else(new)))
+}
 /// Alle Animationen einer Datei in eine Bibliothek. `doc`: die Datei, außer bei BVH
 pub fn bring(dir: &Path, name: &str, o: &Opts, doc: Option<&Doc>) -> Result<()> {
     let bones = o.own_bones()?;
     let library = o.library.clone().unwrap_or(name.into());
     ensure!(crate::names::name_ok(&library), "'{library}' cannot be used as a name for a library");
-    let file = dir.join("motions").join(format!("{library}.skmo"));
-    let human = Skeleton::human();
-    let old = if file.exists() { Some(Library::load(&file)?) } else { None };
-    // Eine Bibliothek gilt für ein Skelett. Die eines Tiers geht mit Menschen nicht weiter
-    let mut lib = old.filter(|l| l.skeleton.names == human.names).unwrap_or_else(|| Library::new(human));
-    let before: BTreeSet<String> = lib.takes.keys().cloned().collect();
+    let mut to: Option<(String, Library)> = None;
+    let mut before = BTreeSet::new();
     let own = doc.map_or(vec![name.to_string()], |d| names::titles(&curve::names(d), name));
     ensure!(!own.is_empty(), "{} contains no animations", o.file.display());
     let credit = o.credit.clone().unwrap_or_default();
@@ -148,11 +168,16 @@ pub fn bring(dir: &Path, name: &str, o: &Opts, doc: Option<&Doc>) -> Result<()> 
         let v = speed(&raw);
         let t = Take::pack(&raw, &l.fit.skel, 0.0005)?;
         report(&t, v);
-        lib.add(t);
+        if to.is_none() {
+            let found = shelf(dir, &library, name, &Skeleton::human())?;
+            before = found.1.takes.keys().cloned().collect();
+            to = Some(found);
+        }
+        if let Some((_, lib)) = &mut to {
+            lib.add(t);
+        }
     }
-    if lib.takes.is_empty() {
-        bail!("no motion could be read");
-    }
+    let (library, lib) = to.context("no motion could be read")?;
     save(dir, &library, &lib)?;
     graph::write(dir, &library, &lib, &before)
 }

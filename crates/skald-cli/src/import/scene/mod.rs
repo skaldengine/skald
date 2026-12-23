@@ -11,6 +11,7 @@ mod text;
 use super::{
     Job, lamps,
     looks::free,
+    merge::foreign,
     source::{Source, sentence},
     split::own_name,
 };
@@ -28,6 +29,7 @@ const SEEN: usize = 32_768;
 
 pub fn run(j: &Job, scene: &str) -> Result<()> {
     let mut file = Source::new(&j.doc, &j.name, j.o)?;
+    file.looks.avoid(foreign(&j.dir, &j.name)?, &mut file.notes);
     let mut notes = BTreeSet::new();
     let moves = if j.o.no_motions { Moves::default() } else { Moves::read(&file, &j.name, &mut notes) };
     let mut made = Made::new();
@@ -167,7 +169,7 @@ fn save(dir: &Path, own: &str, what: &str, text: &str, notes: &mut BTreeSet<Stri
     }
     let mut t = String::new();
     writeln!(t, "{HEAD}{}. The next import replaces it, unless you change anything here", sum(text))?;
-    std::fs::write(p, t + text)?;
+    skald_edit::write(&p, &(t + text))?;
     println!("  {what} {own}");
     Ok(())
 }

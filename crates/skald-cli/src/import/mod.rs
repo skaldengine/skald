@@ -136,6 +136,11 @@ struct Job<'a> {
     /// Der Auftrag, zu dem dieser gehört, etwa die Szene einer Figur. Unter dessen Namen steht er in `imports.toml`
     of: Option<&'a Job<'a>>,
 }
+impl Job<'_> {
+    fn whole(&self) -> &Job<'_> {
+        self.of.unwrap_or(self)
+    }
+}
 
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let dir = root.game(game);

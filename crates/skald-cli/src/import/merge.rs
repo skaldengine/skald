@@ -3,7 +3,7 @@
 use super::{Job, record};
 use anyhow::{Context, Result};
 use skald_edit::{Project, ThingId, Value, schema::equal};
-use std::{collections::BTreeSet, fmt::Write};
+use std::{collections::BTreeSet, fmt::Write, path::Path};
 
 const LIST: &str = "materials.toml";
 
@@ -17,16 +17,43 @@ fn open(p: &mut Project) -> Result<Vec<String>> {
     Ok(files)
 }
 /// Lassen sich die Materialien des Spiels überhaupt lesen?
-pub fn check(dir: &std::path::Path) -> Result<()> {
+pub fn check(dir: &Path) -> Result<()> {
     open(&mut Project::new(dir)).map(drop).context("The materials of the game have an error, fix that first")
+}
+/// Steht ein Name im Spiel schon für ein anderes Material oder andere Bilder? `name`: Name dieses Imports
+pub fn foreign(dir: &Path, name: &str) -> Result<impl Fn(&str) -> bool + use<>> {
+    let all = record::load(dir)?;
+    let mut p = Project::new(dir);
+    let files = open(&mut p)?;
+    // Ein Modell ohne Eintrag kam, bevor es die Liste gab. Seine Materialien heißen weiter wie damals
+    let early = !all.contains_key(name) && dir.join("models").join(format!("{name}.skraw")).exists();
+    let (name, sets) = (name.to_string(), dir.join("textures"));
+    Ok(move |n: &str| {
+        if early || all.get(&name).is_some_and(|r| r.materials.contains_key(n)) {
+            return false;
+        }
+        if all.values().any(|r| r.materials.contains_key(n)) {
+            return true;
+        }
+        match files.iter().find_map(|f| p.table(f, n)) {
+            // Der Import legt seine Bilder immer auf die UVs des Modells
+            Some(id) => p.get(id, "a").is_some() && p.get(id, "a.uv") != Some(Value::Bool(true)),
+            None => sets.join(format!("{n}_base.png")).exists(),
+        }
+    })
 }
 impl Job<'_> {
     /// `new`: Name und TOML-Zeilen
     pub fn add_materials(&self, new: &[(String, String)], notes: &mut BTreeSet<String>) -> Result<()> {
         let mut all = record::load(&self.dir)?;
-        let whole = self.of.unwrap_or(self);
+        let whole = self.whole();
         let own = all.entry(whole.name.clone()).or_default();
-        (own.file, own.args) = (record::way(&self.dir, &whole.o.file), whole.o.args(&self.dir));
+        let from = record::way(&self.dir, &whole.o.file);
+        if !own.file.is_empty() && own.file != from && self.dir.join(&own.file).exists() {
+            let (name, was) = (&whole.name, &own.file);
+            notes.insert(format!("'{name}' came from {was} until now and is replaced. A --name of its own keeps both"));
+        }
+        (own.file, own.args) = (from, whole.o.args(&self.dir));
         let mut p = Project::new(&self.dir);
         let files = open(&mut p)?;
         let mut text = String::new();
@@ -57,7 +84,7 @@ impl Job<'_> {
             let old = if list.exists() { std::fs::read_to_string(&list)? } else { String::new() };
             let file = self.o.file.file_name().unwrap_or_default().to_string_lossy().replace(char::is_control, " ");
             let gap = if old.is_empty() || old.ends_with('\n') { "" } else { "\n" };
-            std::fs::write(list, format!("{old}{gap}\n# From {file}\n{text}"))?;
+            skald_edit::write(&list, &format!("{old}{gap}\n# From {file}\n{text}"))?;
         }
         record::save(&self.dir, &all)
     }
