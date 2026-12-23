@@ -21,6 +21,8 @@ pub(crate) struct Share {
     wait: f32,
     /// Vor Kurzem verlangt, von jeder Sorte das Letzte
     hushed: Vec<(Wish, f32)>,
+    /// Beim Gast: was er hier selbst gespielt hat, wie es im Spielstand stand. Die Stadt des Servers ersetzt es nicht
+    pub(super) own: Option<String>,
 }
 impl Share {
     /// Ein Bild weiter: selbst gerechnet, oder dem Server nach
@@ -29,6 +31,8 @@ impl Share {
             if let Some(g) = self.guest.take() {
                 g.take_over(s);
             }
+            // Ab jetzt ist es seine
+            self.own = None;
             s.advance(dt);
             return;
         }
