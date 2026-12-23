@@ -123,16 +123,23 @@ def scans(liste):
     modelle = [m for m in liste["scans"]["models"] if not any(t.startswith(m) for t in teile)]
     eigen = next(q for q in liste["made"] if q["by"] == "scans")
     saetze = [t for t in eigen["textures"] if not HOLEN["textures"](t)]
+    anders = {t: q for t, q in liste["scans"]["renamed"].items() if not HOLEN["textures"](t)}
     himmel = [s for s in eigen["skies"] if not HOLEN["skies"](s)]
     S.laden(
         [("modelle", m, liste["scans"]["models"][m]) for m in modelle]
         + [("texturen", t, liste["scans"]["textures"]) for t in saetze]
+        + [("texturen", q["from"], q["size"]) for q in anders.values()]
         + [("himmel", s + "_puresky", liste["scans"]["sky"]) for s in himmel]
     )
     for m in modelle:
         S.modell(m, LAGER)
     for t in saetze:
         S.textur(t, LAGER / "textures")
+    for t, q in anders.items():
+        S.textur(q["from"], LAGER / "textures")
+        for p in (LAGER / "textures").glob(f"{q['from']}_*.png"):
+            if m := re.fullmatch(rf"{q['from']}_({TEILE})\.png", p.name):
+                os.replace(p, p.with_name(f"{t}_{m[1]}.png"))
     for s in himmel:
         verknuepfen(S.SCANS / "himmel" / f"{s}_puresky.hdr", LAGER / "skies" / f"{s}.hdr")
 
@@ -146,6 +153,7 @@ def main():
     for m in liste["scans"]["models"]:
         offen += [] if aufnehmen("models", rf"{m}(_[a-z]+\d*|_\d)*\.skraw") else [f"{m}: --scans"]
         aufnehmen("textures", rf"{m}(_[a-z]+)?_({TEILE})\.png")
+    offen += [f"{t}: --scans" for t in liste["scans"]["renamed"] if not HOLEN["textures"](t)]
     for q in liste["made"]:
         for ordner, holen in HOLEN.items():
             offen += [f"{n}: {q['by']}" for n in q.get(ordner, []) if not holen(n)]

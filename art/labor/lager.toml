@@ -29,6 +29,10 @@ shrub_sorrel_01 = "2k"
 tree_small_02 = "2k"
 tree_stump_01 = "2k"
 weed_plant_02 = "2k"
+[scans.renamed]    # texture sets with a name of their own
+hoehle_marble_cliff_05 = { from = "marble_cliff_05", size = "4k" }
+hoehle_rock_2 = { from = "rock_2", size = "2k" }
+hoehle_rock_boulder_dry = { from = "rock_boulder_dry", size = "2k" }
 
 [[made]]
 by = "scans"
@@ -38,11 +42,8 @@ textures = [
 ]
 skies = ["sunflowers"]
 [[made]]
-by = "python art/klamm.py"
+by = "python art/labor/flecken.py"
 models = ["hoch0", "kraut0", "kraut1", "wiese0", "wiese1", "wiese2"]
-[[made]]
-by = "python art/hoehle_texturen.py"
-textures = ["hoehle_rock_2", "hoehle_rock_boulder_dry", "hoehle_marble_cliff_05"]
 [[made]]
 by = "python art/dorf.py"
 models = [
