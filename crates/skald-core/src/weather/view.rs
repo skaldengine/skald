@@ -25,23 +25,25 @@ impl World {
 
     fn fill_sky(&self, s: &SkyDesc, env: &mut Env, a: &mut AirGpu) {
         a.on |= AIR_SKY;
+        // `env.sky` über 1 hellt nur die Schatten auf, darunter geht auch die Sonne mit
+        let open = env.sky.clamp(0.0, 1.0);
         a.haze = s.haze * if self.scene.weather.is_some() { self.weather.now.haze } else { 1.0 };
         let b = astro::bodies(s);
         let k = light::key(s, &b, a.haze, self.cam.pos.y);
         (a.sun_dir, a.moon_dir, a.moon_age) = (b.sun.into(), b.moon.into(), b.age);
-        (a.sun_light, a.moon_light, a.key_light) = (k.sun_light.into(), k.moon_light.into(), (k.outside * env.sky).into());
+        (a.sun_light, a.moon_light, a.key_light) = (k.sun_light.into(), k.moon_light.into(), (k.outside * open).into());
         [a.star_x, a.star_y, a.star_z] = b.stars.map(Into::into);
         (a.ozone, a.altitude, a.night) = (s.ozone, s.altitude, k.night);
         // Sterne erscheinen, sobald der Himmel dunkel genug ist. Vollmond überstrahlt die schwachen
         a.stars = s.stars * k.night.powi(2) * (1.0 - 0.45 * k.ground.length().min(1.0));
-        a.glow = 0.011 * k.night;
+        a.glow = 0.03 * k.night;
         a.moon_size = (s.moon_size * 0.5).to_radians();
         env.sun_angle = k.dir.z.atan2(k.dir.x).to_degrees();
         env.sun_height = k.dir.y.asin().to_degrees();
-        (env.sun_color, env.sun_strength) = ((k.ground * env.sky).into(), 1.0);
+        (env.sun_color, env.sun_strength) = ((k.ground * open).into(), 1.0);
         (env.moon, env.sun_size, env.aurora, env.clouds) = (k.moon, s.sun_size, 0.0, 0.0);
         env.sky_image.clear();
-        env.exposure *= 1.0 + (k.eye - 1.0) * env.sky.clamp(0.0, 1.0);
+        env.exposure *= 1.0 + (k.eye - 1.0) * open;
     }
 }
 

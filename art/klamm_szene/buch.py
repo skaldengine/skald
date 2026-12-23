@@ -21,11 +21,11 @@ preload = ["leute", "drache", "lindwurm", "handlaterne", "rabe", "vogel0", "voge
 "vogel2", "vogel3", "segler0", "segler1", "segler2", "reiher", "reiher_l", \
 "reiher_r", "m_rot", "k_dunkel", "s_ocker"]
 [env]
-sky = 1.0
+sky = 2.7
 fog = 0.0012
 fog_height = 16
 fog_far = 120
-exposure = 1.15
+exposure = 1.2
 contrast = 1.28
 vignette = 0.2
 snow_cover = 0
@@ -42,11 +42,13 @@ litter = 0.45
 
 [sky]                       # Nachmittag im Juni, die Sonne steht wie auf dem alten Himmelsbild
 time = 15.12
+speed = 0.06                # wer lange bleibt, sieht den Abend kommen
 day = 172
 latitude = 47
 north = 0.7
 altitude = 700
 sun_size = 1.0
+haze = 2.5
 
 [weather]                   # ein Schauer zieht durch: werte/klamm.toml, [[ereignis]] wetter
 state = "heiter"
@@ -54,14 +56,16 @@ cloud_base = 420
 cloud_top = 1900
 wind_angle = 70
 pace = 3
+lens = 0.35
 [weather.states.heiter]
 base = "fair"
-clouds = 0.52
+clouds = 0.6
 wind = 2.6
 [weather.states.schauer]
 base = "rain"
 rain = 0.85
-clouds = 0.84
+clouds = 0.86
+density = 1.9
 wind = 6.5
 fog = 0.0016
 
