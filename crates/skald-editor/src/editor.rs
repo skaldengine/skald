@@ -48,6 +48,8 @@ pub enum Ask {
     Stock,
     /// Geänderte Materialien benutzen
     Materials,
+    /// Dieses Modell aus seinem geänderten Text nebenher neu aufbereiten
+    Cook(String),
     Play(crate::play::Start),
     Pause(bool),
     /// So viele Bilder weiter, während angehalten ist

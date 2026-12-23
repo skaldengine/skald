@@ -31,7 +31,7 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 | select | click, Ctrl + click adds, drag a frame for several |
 | select, move, rotate, scale | Q, W, E, R. X changes between world and local axes |
 | snap | G, or hold Ctrl for the opposite. Hold V while moving to snap corner to corner |
-| drag one point | things made of points show them as small squares: the ends of a rope, the pivot of a joint, wheels, fastenings of a cloth, the course of a river, the edges of a scatter, the target of a lamp or camera, the direction of a lamp or a [decal](transparency.md#decal). Shift moves up and down, V jumps to a corner. On a course, Alt + drag adds a point and a double click removes one |
+| drag one point | things made of points show them as small squares: the ends of a rope, the pivot of a joint, wheels, fastenings of a cloth, the course of a river, the edges of a scatter, the target of a lamp or camera, the direction of a lamp or a [decal](transparency.md#decal), the points of a road, a river or a [race track](#landscapes-and-tracks). Shift moves up and down, V jumps to a corner. On a course, Alt + drag adds a point and a double click removes one |
 | slide along surfaces | drag the dot in the middle of the arrows. With Shift, the thing leans with the slope. Decals always lie flat on the surface, with Shift they keep their direction. Snapping stays on the surface, on walls too |
 | stick on blood, moss, cracks, signs | drag a material with `decal` from the library onto any surface, or **Create** › **Decal on the surface ahead**. The box shows what receives it, the arrow where it is thrown, the green line where the top of the picture is |
 | copy | hold Alt when you grab a handle |
@@ -86,6 +86,21 @@ A click on a folder selects everything in it, also what the search found.
 ## Landscapes and tracks
 
 A scene with a [`land`](land.md) or a [`track`](racing.md) brings their files along. The outline shows them in the folders *Land* and *Track*: layers, lines, caves, grounds, growth and regions, kerbs, barriers and run-offs. Select one to change it in the inspector. A layer shows only the keys its kind knows, and another kind drops those it does not know. *Where* adds the conditions under which something counts. Undo, saving and changes from outside work as for the scene itself.
+
+What is selected shows its outline and its points in the picture. Signs mark roads, rivers, lakes, caves and regions, a click on the asphalt of a race track selects the track.
+
+| Do | With |
+|---|---|
+| bend a road, path, valley, cliff or race track | drag its points. They stay on the ground until you lift one with Shift, then it has a height of its own. Only the numbers of that point change in the text |
+| make it longer | Alt + drag a point: a new one with the same width follows it. A double click removes one |
+| lead a river | drag its spring, its mouth and the places it passes (`via`). The blue line is the course it has found |
+| size a mountain, plateau, lake or region | drag *Radius*, or the corners of an `area` |
+| move start and finish | select the track, drag *Start line*. The boxes are the places of the `[grid]` |
+| lay a kerb, a wall or a run-off along a stretch | drag *Begins* and *Ends* along the road |
+| add a road, path, river, lake, mountain, valley, cliff, cave, region | **Create** › **Landscape**. It appears across the view, a road looks like the last one of its kind |
+| add a kerb, a wall, gravel | **Create** › **Race track**, while you look at the road |
+
+A landscape is computed as a whole. If that takes longer than a moment, the picture waits until you let go, and the outline shows until then what it will become. The asphalt of a track is laid anew a few seconds after a change, the cars drive on the new line at once.
 
 ## Cutscenes
 

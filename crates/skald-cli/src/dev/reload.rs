@@ -57,6 +57,14 @@ impl Dev {
             }
         }
     }
+    /// Ein Modell aus dem Text neu aufbereiten, den der Editor zeigt. `false`: Es ist noch anderes in Arbeit
+    pub fn cook(&mut self, s: &Session, model: &str) -> bool {
+        if !self.kitchen.is_idle() {
+            return false;
+        }
+        self.kitchen.start(Art::Model(model.into()), s.e.a.cook.clone());
+        true
+    }
     /// Namen für den Bericht: höchstens fünf, danach nur noch die Anzahl
     fn names(&self, files: &[PathBuf], kinds: &BTreeSet<Kind>, cooked: &[Cooked]) -> Vec<String> {
         let mut names: Vec<String> = files

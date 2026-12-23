@@ -31,7 +31,8 @@ pub struct Follow {
 impl Follow {
     /// Einer frisch gebauten Welt ansehen, was woraus entstand
     pub fn adopt(w: &World) -> Self {
-        let mut all = w.entities.iter().peekable();
+        let street = w.of_garage();
+        let mut all = w.entities.iter().filter(|e| !street.contains(&e.id)).peekable();
         let mut entity = vec![];
         for d in &w.scene.entity {
             let mut ids: Vec<u32> = all.next().map(|e| e.id).into_iter().collect();
@@ -70,6 +71,7 @@ impl World {
         self.know_models(a)?;
         self.scene = s;
         self.follow_land(a, f)?;
+        self.follow_track(a, f)?;
         let sky = hash(&self.scene.weather);
         if sky != f.weather {
             self.weather = Weather::new(&self.scene, self.height.as_deref(), 0)?;

@@ -3,6 +3,7 @@ mod extra;
 mod follow;
 mod plan;
 mod soil;
+mod street;
 mod yard;
 
 pub use follow::{Follow, Followed};

@@ -74,6 +74,9 @@ impl Docs {
         if let Some(i) = self.map.item.get(&id) {
             return Some(*i);
         }
+        if w.garage.as_ref().is_some_and(|g| g.road == id) {
+            return self.p.root(&self.beside("track")?).map(Item::from);
+        }
         let nr = w.grown.iter().position(|(a, b, _)| (*a..*b).contains(&id))?;
         let files = self.p.scene_files(&self.scene);
         let all = files.iter().flat_map(|f| self.p.list(f)).filter(|i| i.kind == Kind::Thing(ThingKind::Scatter));

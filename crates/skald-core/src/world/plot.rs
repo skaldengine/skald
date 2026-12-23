@@ -143,6 +143,7 @@ impl World {
     pub(super) fn remove_all(&mut self, ids: &[u32]) {
         let gone: HashSet<u32> = ids.iter().copied().collect();
         for id in ids {
+            self.scrap(*id);
             self.clear_wreck(*id);
             self.phys.remove(*id);
         }
