@@ -46,6 +46,8 @@ pub struct Sync {
     late: Changes,
     /// Sätze Kacheln, deren neuen Text die Karten noch nicht zeigen
     tiles: BTreeSet<String>,
+    /// Bilder in 2D, die sich beim Spielen geändert haben: Die bearbeitete Welt zeigt sie noch wie vorher
+    drawn: BTreeSet<String>,
     hidden: HashSet<ThingId>,
     /// Etwas steht nur zum Ansehen anders da als eben noch
     pub posed: bool,
@@ -67,6 +69,14 @@ impl Editor {
         self.docs.p.take_changes();
         self.select.tidy(&self.docs.p);
     }
+    /// Diese Welt entstand aus den Dateien auf der Platte. Was davon hier schon anders ist, holt [`Self::sync`] nach
+    pub fn catch_up(&mut self) {
+        let files: BTreeSet<String> = self.docs.p.unsaved().into_keys().collect();
+        if !files.is_empty() {
+            self.sync.late.files.extend(files);
+            (self.sync.seen, self.sync.last) = (u64::MAX, None);
+        }
+    }
     /// Beim Spielen zeigen dieselben Nummern auf andere Dinge
     pub fn enter_play(&mut self, w: &World) {
         self.docs.map = WorldMap::build(&self.docs.p, w);
@@ -77,6 +87,7 @@ impl Editor {
     pub fn back_to_edit(&mut self, w: &World) {
         self.docs.map = WorldMap::build(&self.docs.p, w);
         (self.sync.seen, self.sync.last) = (u64::MAX, None);
+        self.sync.late.files.append(&mut self.sync.drawn);
         self.sync.hidden.clear();
     }
     /// Einmal je Bild. Rückgabe: Das Bild muss neu gezeichnet werden
@@ -135,10 +146,13 @@ impl Editor {
                 Err(e) => self.problem = Some(format!("{e:#}")),
             }
         }
-        if news.files.iter().any(|f| f.starts_with("sprites/"))
-            && let Err(e) = live.game.world.borrow_mut().redraw2(&news.files)
-        {
-            self.problem = Some(format!("{e:#}"));
+        if news.files.iter().any(|f| f.starts_with("sprites/")) {
+            if let Err(e) = live.game.world.borrow_mut().redraw2(&news.files) {
+                self.problem = Some(format!("{e:#}"));
+            }
+            if self.play.on() {
+                self.sync.drawn.extend(news.files.iter().filter(|f| f.starts_with("sprites/")).cloned());
+            }
         }
         if news.files.iter().any(|f| f.starts_with("materials")) {
             self.ask(Ask::Materials);
