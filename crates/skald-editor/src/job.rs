@@ -11,8 +11,10 @@ use std::{
 
 pub struct Job {
     pub since: Instant,
+    /// Was am Ende auf der Fehlerausgabe stand
+    pub err: String,
     child: Child,
-    out: Option<JoinHandle<String>>,
+    out: Option<JoinHandle<(String, String)>>,
     line: Arc<Mutex<String>>,
 }
 impl Job {
@@ -42,17 +44,19 @@ impl Job {
             }
             let e = err.join().unwrap_or_default();
             ctx.request_repaint();
-            if all.trim().is_empty() { e } else { all }
+            (all, e)
         });
-        Ok(Self { since: Instant::now(), child, out: Some(out), line })
+        Ok(Self { since: Instant::now(), err: String::new(), child, out: Some(out), line })
     }
     /// Letzte Zeile der Ausgabe
     pub fn line(&self) -> String {
         self.line.lock().unwrap().clone()
     }
-    /// Einmal am Ende: ob es gut ging, und die ganze Ausgabe
+    /// Einmal am Ende: ob es gut ging, und die ganze Ausgabe. Gab es keine, dann die Fehler
     pub fn done(&mut self) -> Option<(bool, String)> {
-        let out = self.out.take_if(|o| o.is_finished())?.join().unwrap_or_default();
+        let (out, err) = self.out.take_if(|o| o.is_finished())?.join().unwrap_or_default();
+        self.err = err;
+        let out = if out.trim().is_empty() { self.err.clone() } else { out };
         Some((self.child.wait().is_ok_and(|s| s.success()), out))
     }
 }

@@ -220,6 +220,7 @@ function M.parts.keep_away(o)
         end,
         run = function(me)
             local e = me.e
+            e:halt()
             while true do
                 local t = nearest(e.pos, far)
                 if not t then return end
