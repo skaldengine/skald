@@ -116,10 +116,9 @@ impl Paint {
             c.each(*area, |_, v| *v = Plan::point(99.0, 0));
             for (r, y) in yards.iter().filter(|y| meets(y.1.1, *area)) {
                 let (k, wide) = yard(*r as usize);
-                if k > 0 {
-                    let p = t.plan_of(&s.stage, *r as usize);
-                    c.stamp(cut(y.1, *area), k, |q| p.edge(q) - wide);
-                }
+                // Ohne Hof bleibt der Boden, wie er ist, aber wachsen darf dort nichts
+                let (p, wide) = (t.plan_of(&s.stage, *r as usize), if k > 0 { wide } else { 0.0 });
+                c.stamp(cut(y.1, *area), k, |q| p.edge(q) - wide);
             }
             for (k, _) in roads.iter().filter(|r| meets(r.1.1, *area)) {
                 let g = &t.roads.segs[*k as usize];
@@ -138,6 +137,7 @@ impl Paint {
         }
         if lo <= hi {
             self.plan.changed(lo, hi);
+            self.plan.open(&open);
         }
         self.plan.strips.truncate(self.first as usize);
         let none = Strip { look: None, half_width: 0.0, rut: 0.0, color: 0 };
@@ -156,6 +156,7 @@ impl Paint {
         self.plan.strips.get_mut((self.first + seg) as usize)
     }
     /// Abstand zum nächsten Rand, wie ihn der Shader sieht
+    #[cfg(test)]
     pub fn at(&self, p: Vec2) -> f32 {
         let q = ((p - self.plan.from) * self.plan.per_m).round();
         if q.x < 0.0 || q.y < 0.0 || q.x >= self.plan.w as f32 || q.y >= self.plan.h as f32 {
@@ -224,6 +225,8 @@ mod tests {
             [building.hut]
             homes = 1
             yard = "soil"
+            [building.shed]
+            homes = 1
             [road.lane]
             width = 6
             look = "gravel"
@@ -256,5 +259,12 @@ mod tests {
         t.demolish(stage, id).unwrap();
         p.fit(&s);
         assert!(*before == *p.plan.grid, "gone without a trace");
+        // Ein Haus ohne Hof: kein anderer Boden, aber auch kein Busch
+        let (t, stage) = (s.town.as_mut().unwrap(), &mut s.stage);
+        t.fresh(stage);
+        let id = t.build(stage, 1, Vec2::new(0.0, 9.0), 0.0).unwrap();
+        p.fit(&s);
+        let at = s.town.as_ref().unwrap().plan_of(&s.stage, id.row()).at;
+        assert!(!p.plan.free(at, 0.1) && p.plan.free(at + Vec2::Y * 20.0, 0.1));
     }
 }

@@ -64,6 +64,23 @@ impl World {
         }
         self.scape = Some(s);
     }
+    /// Hier wurde gebaut oder abgerissen: Die Stämme entstehen neu, wo noch welche stehen dürfen
+    pub(crate) fn clear_trunks(&mut self, areas: &[(Vec2, Vec2)], paths: bool) {
+        let Some(s) = self.scape.as_mut().filter(|s| s.country.flora.kinds.iter().any(|k| k.desc.hard())) else {
+            return;
+        };
+        for (lo, hi) in areas {
+            let (a, b) = ((*lo / EDGE).floor().as_ivec2(), (*hi / EDGE).floor().as_ivec2());
+            let near: Vec<_> =
+                s.trunks.keys().copied().filter(|c| c.0 >= a.x && c.0 <= b.x && c.1 >= a.y && c.1 <= b.y).collect();
+            for t in near.iter().filter_map(|c| s.trunks.remove(c)).flat_map(|c| c.list) {
+                self.phys.remove(t.1);
+            }
+            if let Some(n) = self.ai.nav.as_mut().filter(|_| paths) {
+                n.stain(Vec3::new(lo.x, 0.0, lo.y), Vec3::new(hi.x, 0.0, hi.y));
+            }
+        }
+    }
     fn trunks(&mut self, s: &mut Scape, all: bool) {
         s.tick += 1;
         let loose =
@@ -99,6 +116,9 @@ impl World {
         let mut cell = Cell { list: vec![], seen: s.tick };
         for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, felled) {
             let k = &country.flora.kinds[p.kind as usize].desc;
+            if !self.may_grow(p.pos.xz(), k.spacing * 0.25) {
+                continue;
+            }
             let model = &k.models[p.model as usize];
             let mesh = k.mesh && self.phys.has_mesh(model);
             let (d, turn) = shape_of(k, mesh, p.yaw);

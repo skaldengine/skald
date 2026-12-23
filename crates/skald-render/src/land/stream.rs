@@ -151,7 +151,7 @@ impl LandStream {
         }
         self.rocks.show(eye, out);
         if let Some(p) = &mut self.plants {
-            p.frame(&v.cam, s, &res.mesh_ids, &mut v.instances);
+            p.frame((&v.cam, v.plan.as_ref()), s, &res.mesh_ids, &mut v.instances);
         }
         v.land = Some(self.look.clone());
         if self.n.is_multiple_of(16) {

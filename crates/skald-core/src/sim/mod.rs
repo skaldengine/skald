@@ -1,6 +1,7 @@
 //! Eine Simulation in der Welt: laden, mit der Spielzeit laufen lassen, zeichnen, anklicken. Gerechnet wird in
 //! `skald-sim`, das von Bildern und Skripten nichts weiß.
 mod bridge;
+mod clear;
 mod colors;
 mod crowd;
 mod draw;
@@ -21,7 +22,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use glam::{Vec2, Vec3};
 use look::Looks;
-use skald_render::{Colors, FIELD_BLOCK as BLOCK, MaterialDesc, PlanLine, WaterSet};
+use skald_render::{Colors, MaterialDesc, PlanLine, WaterSet};
 use skald_sim::{Flat, Id, Land, Sim, SimDesc, town::col::HOUSES};
 use std::sync::Arc;
 
@@ -33,6 +34,8 @@ pub struct Living {
     bridges: bridge::Bridges,
     /// Straßen und Höfe auf dem Boden
     paint: Option<paint::Paint>,
+    /// Schon einmal freigeräumt? Und welcher Bewuchs dabei da war
+    cleared: (bool, Vec<u64>),
     colors: Option<Colors>,
     /// Wofür die Farbkarte gilt und seit wann
     colored: (String, f32),
@@ -140,6 +143,7 @@ impl Living {
             sim,
             looks,
             bridges: Default::default(),
+            cleared: Default::default(),
             colors: None,
             colored: Default::default(),
             lines: vec![],
@@ -151,6 +155,9 @@ impl Living {
             moved: 0.0,
         };
         l.bridges.fit(&l.sim, w);
+        if let Some(p) = &mut l.paint {
+            p.fit(&l.sim);
+        }
         Ok(l)
     }
 }
@@ -187,9 +194,7 @@ impl World {
         l.moved = (l.sim.clock.tick as f32 + l.sim.clock.part() - before).max(0.0);
         l.bridges.fit(&l.sim, self);
         let new = l.paint.as_mut().map_or(vec![], |p| p.fit(&l.sim));
-        if let Some(p) = l.paint.as_ref().filter(|_| !new.is_empty()) {
-            self.clear_plants(p, &new);
-        }
+        self.clear_plants(&mut l, &new);
         l.recolor(self.time);
         l.smoke(self);
         l.part_crowd(self);
@@ -203,41 +208,6 @@ impl World {
             });
         }
         self.sim = Some(l);
-    }
-}
-impl World {
-    /// Bewuchs weicht Straßen und Häusern und kommt wieder, wenn sie verschwinden
-    fn clear_plants(&mut self, p: &paint::Paint, areas: &[(Vec2, Vec2)]) {
-        let inside = |at: Vec2| areas.iter().any(|r| at.cmpge(r.0).all() && at.cmple(r.1).all());
-        for f in &mut self.fields {
-            let mut new = vec![];
-            for (k, b) in f.blocks.iter().enumerate() {
-                let (c, r) = (Vec2::new(b[0], b[2]), Vec2::splat(b[3]));
-                if !areas.iter().any(|a| (c + r).cmpge(a.0).all() && (c - r).cmple(a.1).all()) {
-                    continue;
-                }
-                for (i, s) in f.seeds.iter().enumerate().skip(k * BLOCK).take(BLOCK) {
-                    let at = Vec2::new(s.pos[0], s.pos[2]);
-                    if inside(at) && (p.at(at) > 0.4) != (s.scale > 0.0) {
-                        new.push((i as u32, s.scale <= 0.0));
-                    }
-                }
-            }
-            if !new.is_empty() {
-                Arc::make_mut(f).show(&new);
-            }
-        }
-        for (a, b, _) in self.grown.clone() {
-            let from = self.entities.partition_point(|e| e.id < a);
-            let to = self.entities.partition_point(|e| e.id < b);
-            for i in from..to {
-                let e = &self.entities[i];
-                let (at, was) = (Vec2::new(e.pos.x, e.pos.z), e.visible);
-                if inside(at) && (p.at(at) > 0.4) != was {
-                    self.entities[i].visible = !was;
-                }
-            }
-        }
     }
 }
 impl Living {

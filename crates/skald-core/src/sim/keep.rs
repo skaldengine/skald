@@ -67,6 +67,7 @@ impl World {
         l.bridges = Default::default();
         l.far = Default::default();
         l.paint = super::paint::Paint::new(&l.sim);
+        l.cleared = Default::default();
         l.bridges.fit(&l.sim, self);
         self.sim = Some(l);
         Ok(())

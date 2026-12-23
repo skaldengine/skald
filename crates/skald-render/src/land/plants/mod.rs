@@ -1,8 +1,9 @@
 //! Bewuchs eines Landes im Bild: Stücke kommen neben dem Spiel, kleine Pflanzen nur nahe der Kamera, große weit weg.
 mod cell;
+mod way;
 
 use super::crew::Crew;
-use crate::view::{Camera, I_WIND, Instance};
+use crate::view::{Camera, I_WIND, Instance, Plan};
 use anyhow::Result;
 use cell::{Cell, Sown, limit};
 use glam::{EulerRot, Mat4, Quat, Vec2, Vec3, Vec3Swizzles};
@@ -60,6 +61,8 @@ pub struct Plants {
     /// Zählt, was alle Stücke zugleich ändert
     mark: u64,
     want: Vec<Key>,
+    /// Kennung und Fassung des Plans einer Stadt, der schon berücksichtigt ist
+    open: (u64, u64),
     n: u64,
 }
 fn ring(far: f32) -> usize {
@@ -92,6 +95,7 @@ impl Plants {
             was: (0.0, 0.0, 0),
             mark: 0,
             want: vec![],
+            open: (0, 0),
             n: 0,
         }))
     }
@@ -141,7 +145,13 @@ impl Plants {
         self.want.clear();
         true
     }
-    pub fn frame(&mut self, c: &Camera, s: &Shown, mesh: &HashMap<String, u32>, out: &mut Vec<Instance>) {
+    pub fn frame(
+        &mut self,
+        (c, plan): (&Camera, Option<&Plan>),
+        s: &Shown,
+        mesh: &HashMap<String, u32>,
+        out: &mut Vec<Instance>,
+    ) {
         self.n += 1;
         let (n, eye) = (self.n, c.pos);
         while let Some((k, v)) = self.crew.take(Duration::ZERO) {
@@ -154,6 +164,7 @@ impl Plants {
             self.have.values_mut().for_each(|c| c.rest(n));
         }
         self.look(eye, s, mesh);
+        self.give_way(plan);
         let Self { have, flora, models, limit, reach, mark, .. } = self;
         for (k, cell) in have {
             let part = (k.ring > 0) as usize;
@@ -161,7 +172,7 @@ impl Plants {
             if !cell.visible(c, k.ring, far) {
                 continue;
             }
-            let stand = Stand { flora, models: &models[part], grass: part == 0, limit: limit[part], eye, s };
+            let stand = Stand { flora, models: &models[part], grass: part == 0, limit: limit[part], eye, s, plan };
             let list = cell.show(eye, (*mark, limit[part]), far * 0.012, n, |all, out| stand.put(all, out));
             out.extend_from_slice(list);
         }
@@ -206,6 +217,8 @@ struct Stand<'a> {
     limit: f32,
     eye: Vec3,
     s: &'a Shown<'a>,
+    /// Straßen und Häuser, auf denen nichts wächst
+    plan: Option<&'a Plan>,
 }
 impl Stand<'_> {
     fn put(&self, all: &[Sown], out: &mut Vec<Instance>) {
@@ -214,6 +227,11 @@ impl Stand<'_> {
             // 1 = an der Grenze, ab der sie verschwindet
             let d = p.xform.w_axis.truncate().distance(self.eye) / p.far;
             if d >= self.limit || self.grass && p.variation >= thin(d) * s.amount || s.cut.contains(&p.id) {
+                continue;
+            }
+            // Wie breit etwas wird, verrät sein Abstand zu seinesgleichen
+            let reach = if self.grass { 0.3 } else { self.flora.kinds[p.kind as usize].desc.spacing * 0.25 };
+            if self.plan.is_some_and(|t| !t.free(p.xform.w_axis.truncate().xz(), reach)) {
                 continue;
             }
             let Some((mesh, cards)) = self.models[p.kind as usize][p.model as usize] else { continue };

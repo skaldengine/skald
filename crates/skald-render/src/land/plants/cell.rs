@@ -3,7 +3,7 @@
 //! Prozessor mehr als alles andere im Spiel.
 use super::{Key, RINGS};
 use crate::view::{Camera, Instance};
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Vec2, Vec3, Vec3Swizzles};
 
 /// Eine Pflanze, fertig zum Hinstellen
 pub(super) struct Sown {
@@ -25,6 +25,7 @@ pub(super) struct Cell {
     pub seen: u64,
     mid: Vec3,
     radius: f32,
+    edge: f32,
     /// Art → mittlere Sichtweite, Zahl
     kinds: Vec<(f32, f32)>,
     made: Vec<Instance>,
@@ -57,6 +58,7 @@ impl Cell {
             seen,
             mid: Vec3::new(at.x, lo, at.y) + half,
             radius: half.length(),
+            edge,
             kinds,
             made: vec![],
             of: (Vec3::ZERO, u64::MAX, 1.0),
@@ -92,6 +94,15 @@ impl Cell {
         }
         self.shown = n;
         &self.made
+    }
+    /// Liegt etwas davon in diesem Rechteck?
+    pub fn meets(&self, lo: Vec2, hi: Vec2) -> bool {
+        let (mid, half) = (self.mid.xz(), self.edge * 0.5 + 2.0);
+        (mid + half).cmpge(lo).all() && (mid - half).cmple(hi).all()
+    }
+    /// Beim nächsten Mal neu hinstellen
+    pub fn renew(&mut self) {
+        self.of.1 = u64::MAX;
     }
     /// Lange nicht im Bild: Der Platz wird frei
     pub fn rest(&mut self, n: u64) {
@@ -144,7 +155,7 @@ mod tests {
     use super::*;
     fn cell(x: i32, z: i32, count: usize) -> Cell {
         let k = Key { ring: 2, x, z };
-        let at = |i: usize| k.lo() + glam::Vec2::new((i * 37 % 64) as f32, (i * 11 % 64) as f32);
+        let at = |i: usize| k.lo() + Vec2::new((i * 37 % 64) as f32, (i * 11 % 64) as f32);
         let one = |i: usize| Sown {
             id: i as u64,
             xform: Mat4::from_translation(Vec3::new(at(i).x, 0.0, at(i).y)),

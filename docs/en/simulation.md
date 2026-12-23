@@ -309,7 +309,7 @@ People leave early enough to be there in time. Whoever has no plan for an hour s
 | `chimneys` | `[]` | `[x, y, z]` in the house, one per look in the same order, or one for all. Smoke rises there while somebody is awake inside or works |
 | `spots` | `[]` | Where people stand while they are here and outside: `[x, z, yaw]`. Without spots nobody is seen. |
 | `lights` | false | Glowing surfaces of the model, its windows, only glow when it is dark and somebody is at home and awake |
-| `yard` | | [Material](materials.md) of the ground around it |
+| `yard` | | [Material](materials.md) of the ground around it. Without one the ground stays as it is |
 | `yard_width` | 1.4 | How far that ground reaches beyond the walls, in metres. Wide yards that touch make a square |
 | `fields` | | Like in `[kind]` |
 
@@ -415,6 +415,10 @@ money = 5000              # of the town
 [start.town]
 fill = 1.0                # build in the zones until all people have a home
 ```
+
+### Plants make room
+
+Nothing grows on streets, yards and houses: `[[scatter]]`, and grass, bushes, trees and rocks of a [landscape](land.md), disappear where something is built and come back when it is torn down, with their colliders. At a wall without a `yard`, wide plants keep up to 2 m away. Beside a street and a yard everything may stand 0.4 m from the edge, so an avenue is possible.
 
 ## Looks
 
