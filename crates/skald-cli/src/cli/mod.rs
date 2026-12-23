@@ -61,6 +61,9 @@ enum Cmd {
     Test {
         /// Only this bot
         bot: Option<String>,
+        /// How many bots play at the same time. A large scene needs 2 to 3 GB for each
+        #[arg(long, default_value_t = tools::side_by_side::usual())]
+        jobs: usize,
     },
     /// Let players of different styles wander through the game and report what goes wrong, with recordings and maps
     Playtest(tools::playtest::Opts),
@@ -166,7 +169,7 @@ pub fn run() -> Result<()> {
         Cmd::Film(s) => film::run(&root, game, validate, &s),
         Cmd::Upscale(o) => upscale::run(&root, game, validate, &o),
         Cmd::Check => check(&root, game),
-        Cmd::Test { bot } => test(&root, game, bot.as_deref()),
+        Cmd::Test { bot, jobs } => test(&root, game, bot.as_deref(), jobs),
         Cmd::Playtest(o) => {
             let r = tools::playtest::playtest(&root, game, &o)?;
             println!("{}", client::pretty(&r));
@@ -228,8 +231,8 @@ fn check(root: &Path, game: &str) -> Result<()> {
     println!("Everything is fine");
     Ok(())
 }
-fn test(root: &Path, game: &str, bot: Option<&str>) -> Result<()> {
-    let r = tools::test(root, game, bot)?;
+fn test(root: &Path, game: &str, bot: Option<&str>, jobs: usize) -> Result<()> {
+    let r = tools::test(root, game, bot, jobs)?;
     r.iter().for_each(|r| println!("{}", r.line()));
     let bad = r.iter().filter(|r| !r.ok).count();
     ensure!(bad == 0, "{bad} of {} bots failed", r.len());
