@@ -81,7 +81,7 @@ V flakes_vs(uint vi: SV_VertexID) {
     p = f->cam + (frac((p - f->cam) / box) - .5) * box;
     float d = length(p - f->cam);
     float size = lerp(.0022, .0062, sz * sz);
-    float px = size * f->lod_px / d * 2;
+    float px = size / (pixel_size(f) * d);
     float fade = saturate(px / 1.1);
     size *= max(1, 1.1 / max(px, .01));
     V o = quad(f, p, float3(f->wind * .9, -.8, f->wind * .4), size, Q[vi % 6], .006);

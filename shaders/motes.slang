@@ -46,7 +46,7 @@ V motes_vs(uint vi: SV_VertexID) {
     float2 uv = q.xy / q.w * .5 + .5;
     if (any(uv < 0) || any(uv > 1)) return o;
     float4 light = T3[pc.fog].SampleLevel(S_LINEAR, float3(uv, pow(saturate(q.w / f->fog_far), 1 / 2.2)), 0);
-    float size = lerp(.0006, .0022, grain * grain), px = size * f->lod_px / q.w * 2;
+    float size = lerp(.0006, .0022, grain * grain), px = size / (pixel_size(f) * q.w);
     float seen = saturate(px / 1.2);
     size *= max(1, 1.2 / max(px, .01));
     // Körner drehen sich: Mal blitzt eine Fläche, mal nur die Kante

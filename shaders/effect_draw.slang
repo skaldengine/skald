@@ -45,7 +45,7 @@ Look put(uint vi, bool haze) {
     float size = p.size * size_over(k, life);
     float4 c = half4_of(p.tint) * color_over(k, life);
     // Kleiner als ein Bildpunkt: nicht kleiner zeichnen, sondern durchsichtiger
-    float px = size * f->lod_px / d * 2;
+    float px = size / (pixel_size(f) * d);
     bool streak = k->stretch > 0;
     if (k->look != L_SMOKE && px < 1.15) {
         size *= 1.15 / max(px, .01);
