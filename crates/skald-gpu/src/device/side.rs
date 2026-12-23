@@ -1,5 +1,6 @@
 //! Die zweite Warteschlange: Sie rechnet neben dem Zeichnen und lädt, ohne dass ein Bild darauf wartet.
-use super::timeline;
+use super::{Extra, timeline};
+use crate::Gpu;
 use anyhow::Result;
 use ash::vk;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
@@ -48,5 +49,11 @@ impl Side {
     /// das Geladene auch für die andere Warteschlange sichtbar.
     pub fn here(&self) -> u64 {
         self.here.load(Relaxed)
+    }
+}
+impl Gpu {
+    /// Darüber kommt der Nachschub, wenn er neben dem Zeichnen laufen darf
+    pub(crate) fn load_side(&self) -> Option<&Side> {
+        self.side.as_ref().filter(|_| self.extras.has(Extra::AsyncLoading))
     }
 }
