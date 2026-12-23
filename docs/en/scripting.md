@@ -46,6 +46,7 @@ end)
 |---|---|---|
 | `anim` | `who, name, value` | A marker in an animation clip is reached |
 | `done` | `who, clip` | A clip has ended |
+| `pair` | `name, a, b, what` | [Two characters](moves.md#two-characters) met (`meet`), are through (`done`) or were interrupted (`apart`) |
 | `say` | `who, sound, text, secs` | A character begins to speak, see [Faces](faces.md#speech) |
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |

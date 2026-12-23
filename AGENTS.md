@@ -39,6 +39,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | change what the player can set | `skald settings graphics.preset low`, `skald settings picture` |
 | read state | `skald state`, `skald query boss`, `skald eval "return store"` |
 | ask a character why | `skald ai who guard`, `skald ai show paths,senses` |
+| ask why it moves like that | `skald anim explain hero`, `skald anim slide hero` |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
 | translate | `skald text export`, `skald text check` |
 | find what costs time | `skald perf` |

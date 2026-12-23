@@ -103,7 +103,7 @@ While feet stand, the figure can be up to 25 cm away from the place where the ga
 
 ## Layers
 
-A `[layer.<name>]` lies on top of every state, in the order of the file. It belongs to the character and costs nothing while its weight is 0.
+A `[layer.<name>]` lies on top of every state, in the order of their names. It belongs to the character and costs nothing while its weight is 0.
 
 | Key | Default | |
 |---|---|---|
@@ -156,21 +156,23 @@ slope = 1
 ### Aiming
 
 ```lua
-hero:aim(boss.head)                         -- turns chest, shoulders and arms so that the weapon points there
-hero:aim(boss.head, { with = "hand_r", weight = 1, fade = 0.15 })
+hero:aim(boss)                              -- turns back, shoulder and arm so that the weapon points at the head
+hero:aim(v3(3, 1, -8), { with = "hand_r", weight = 1, fade = 0.15 })
 hero:aim(nil)
 ```
 
-The engine turns the back bone by bone, at most 70° to the side and 50° up or down. A layer with `blend = { axes = ["aim_side", "aim_up"], … }` uses recorded aiming poses instead.
+The target is a place or an entity, which is then followed. `at` moves the point, in the axes of the entity. The engine turns the back bone by bone, at most 70° to the side and 50° up or down. A layer with `blend = { axes = ["aim_side", "aim_up"], … }` uses recorded aiming poses instead.
 
 ### Hands on things
 
 `e:reach` also takes an entity. The hand then follows it, wherever it goes:
 
 ```lua
-hero:reach("hand_l", crate, { at = v3(-0.4, 0, 0), rot = 90 })
-hero:reach("hand_r", crate, { at = v3(0.4, 0, 0), rot = -90 })
+hero:reach("hand_l", crate, { at = v3(-0.4, 0, 0), rot = { 90, 0, 0 } })
+hero:reach("hand_r", crate, { at = v3(0.4, 0, 0), rot = { -90, 0, 0 } })
 ```
+
+`bone = "hand_r"` holds on to a bone of another character, `at` and `rot` then count from there.
 
 If a hand cannot get there, the back bends and turns towards it before the arm is stretched.
 
@@ -195,14 +197,15 @@ world:pair("finish", hero, boss)
 | Key | Default | |
 |---|---|---|
 | `a`, `b` | required | Clips. `b` may be missing if the second only has to be in the right place. |
-| `at`, `yaw` | `[0, 0, -1]`, 180 | Place of b in the axes of a, for characters 1.80 m tall |
+| `at`, `yaw` | `[0, 0, -1]`, 180 | Place of b in the axes of a at the moment of `meet`, in metres if a is 1.80 m tall |
 | `meet` | 0.25 | Second or event of a at which the places are exact |
+| `after` | 0 | Second or event of a at which b begins. Until then b goes on standing. |
 | `lead` | `"b"` | Who stays where it is: `a`, `b`, or `both` for half the way each |
 | `stay` | true | Until the end, the other follows the one who leads, on slopes and moving ground as well |
 | `most` | 1.5 | How many metres may be bridged. If more is missing, `world:pair` returns `nil` and nothing happens. |
-| `hold` | `[]` | A hand of `who` stays on a bone (`on`) of the other, `from` and `to` as in `meet`, `at` in the axes of this bone |
+| `hold` | `[]` | A hand of `who` stays on a bone (`on`) of the other, `from` (default: `meet`) and `to` (default: the end) as in `meet`, `at` in the axes of this bone |
 
-`world:pair(name, a, b, { speed, fade })` returns the seconds it takes. The event `pair` has `name`, `a`, `b` and `what`: `meet`, `done`, or `apart` when one of the two was interrupted.
+`world:pair(name, a, b, { speed, fade, hold })` returns the seconds it takes. With `hold = true` both keep their last pose at the end, with `"a"` or `"b"` only this one. The event `pair` has `name`, `a`, `b` and `what`: `meet`, `done`, or `apart` when one of the two was interrupted.
 
 ## Capes, coats and hair
 
@@ -236,11 +239,11 @@ The engine spends time where it is seen. Close to the camera every character is 
 ## Why does it do that?
 
 ```sh
-skald anim                          # every character: state, recording, time, cost
+skald anim                          # every character: state, recording, clip, and the time all of them take
 skald anim explain hero             # why the pose is as it is
 skald anim graph hero               # states, ways out and layers, with the current values
 skald anim slide hero --seconds 5   # how far standing feet slide
-skald look --at hero --debug 8
+skald look --at hero --debug 8      # skeleton, feet and paths as a picture
 ```
 
 `explain` answers in the order in which the pose came about:
@@ -268,6 +271,7 @@ In the running game, [debug view 8](motion.md#looking-at-motions) draws the skel
 | `e:enter(state)` | Change the state now |
 | `e:param(name, value)` | Set a number from `[param]` |
 | `e.state`, `e.motion` | Current state, and recording that plays. Read only. |
-| `e:aim(pos, { with, weight, fade })` | See [Aiming](#aiming) |
-| `e:reach(hand, target, { at, rot, fade, weight })` | See [Hands on things](#hands-on-things) |
-| `world:pair(name, a, b, { speed, fade })` | See [Two characters](#two-characters) |
+| `e.slide` | How fast the standing feet slide right now, m/s. Read only, for bots |
+| `e:aim(target, { with, at, weight, fade })` | See [Aiming](#aiming) |
+| `e:reach(hand, target, { at, rot, bone, fade, weight })` | See [Hands on things](#hands-on-things) |
+| `world:pair(name, a, b, { speed, fade, hold })` | See [Two characters](#two-characters) |
