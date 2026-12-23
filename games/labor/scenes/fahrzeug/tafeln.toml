@@ -7,20 +7,20 @@ fahrzeug_tafel150 -340.50 1.12 -195.85 179.4
 fahrzeug_tafel100 -339.56 1.58 -246.05 178.3
 fahrzeug_tafel50 -337.16 2.27 -296.56 175.3
 fahrzeug_tafel100 -184.00 7.42 -371.80 26.2
-fahrzeug_tafel50 -171.91 8.85 -326.91 7.7
+fahrzeug_tafel50 -171.91 8.89 -326.91 7.7
 fahrzeug_tafel150 -1.43 18.83 -267.59 143.4
 fahrzeug_tafel100 29.68 21.04 -307.55 139.7
 fahrzeug_tafel50 64.48 22.98 -344.81 134.0
-fahrzeug_tafel150 277.70 21.27 -199.89 0.9
-fahrzeug_tafel100 277.23 18.87 -150.35 -1.6
-fahrzeug_tafel50 275.70 13.53 -100.36 -1.5
+fahrzeug_tafel150 277.70 21.00 -199.89 0.9
+fahrzeug_tafel100 277.23 18.34 -150.35 -1.6
+fahrzeug_tafel50 275.70 15.69 -100.36 -1.5
 fahrzeug_tafel100 316.85 10.66 -2.17 33.3
 fahrzeug_tafel50 346.34 9.09 37.36 37.0
 fahrzeug_tafel150 243.64 1.92 247.12 -101.7
-fahrzeug_tafel100 200.85 2.87 229.94 -121.3
-fahrzeug_tafel50 162.37 5.33 201.03 -131.2
-fahrzeug_tafel100 -41.91 6.85 249.99 -18.7
-fahrzeug_tafel50 -56.16 5.22 297.71 -17.6
+fahrzeug_tafel100 200.85 2.82 229.94 -121.3
+fahrzeug_tafel50 162.37 4.30 201.03 -131.2
+fahrzeug_tafel100 -41.91 7.11 249.99 -18.7
+fahrzeug_tafel50 -56.16 6.34 297.71 -17.6
 """
 # Banners behind the rails
 [[place]]
@@ -114,19 +114,19 @@ fahrzeug_bande0 -149.40 11.64 -233.52 -54.7
 fahrzeug_bande0 -145.69 11.81 -228.60 -51.2
 fahrzeug_bande0 -141.69 11.97 -223.92 -47.7
 fahrzeug_bande1 -137.38 12.15 -219.45 -44.3
-fahrzeug_bande0 -94.89 14.79 -195.07 -14.1
-fahrzeug_bande0 -88.90 13.98 -193.80 -9.7
-fahrzeug_bande0 -82.78 14.21 -193.01 -5.0
-fahrzeug_bande1 -76.62 14.38 -192.72 -0.4
-fahrzeug_bande1 -70.59 15.64 -192.91 3.9
-fahrzeug_bande1 -64.53 14.73 -193.55 8.1
-fahrzeug_bande2 -58.42 14.89 -194.64 12.1
-fahrzeug_bande2 -52.41 15.06 -196.14 15.9
-fahrzeug_bande2 -46.67 16.52 -197.96 19.4
-fahrzeug_bande3 -40.99 15.45 -200.15 22.8
-fahrzeug_bande3 -35.53 17.06 -202.63 26.0
-fahrzeug_bande3 -30.19 15.74 -205.41 29.1
-fahrzeug_bande4 -24.88 15.95 -208.56 32.2
+fahrzeug_bande0 -94.89 13.78 -195.07 -14.1
+fahrzeug_bande0 -88.84 13.98 -193.79 -9.7
+fahrzeug_bande0 -82.71 14.19 -193.00 -5.0
+fahrzeug_bande1 -76.56 14.38 -192.72 -0.3
+fahrzeug_bande1 -70.40 14.56 -192.92 4.1
+fahrzeug_bande1 -64.29 14.73 -193.58 8.2
+fahrzeug_bande2 -58.19 14.90 -194.69 12.2
+fahrzeug_bande2 -52.18 15.06 -196.20 16.0
+fahrzeug_bande2 -46.29 15.23 -198.10 19.6
+fahrzeug_bande3 -40.51 15.40 -200.36 23.1
+fahrzeug_bande3 -34.91 15.58 -202.93 26.3
+fahrzeug_bande3 -29.44 15.76 -205.83 29.5
+fahrzeug_bande4 -24.15 15.97 -209.02 32.6
 fahrzeug_bande2 86.78 24.81 -370.17 -142.7
 fahrzeug_bande2 91.75 25.07 -373.84 -144.3
 fahrzeug_bande2 96.81 25.32 -377.36 -146.1
@@ -247,12 +247,12 @@ fahrzeug_bande2 -295.89 3.29 414.12 -30.4
 columns = "model x y z yaw"
 collider = { shape = "mesh" }
 rows = """
-fahrzeug_posten -234.53 7.42 -448.61 180.0
+fahrzeug_posten -234.53 7.16 -448.61 180.0
 fahrzeug_posten -23.93 15.91 -204.44 31.5
 fahrzeug_posten 214.41 28.01 -401.97 160.2
-fahrzeug_posten 367.88 4.43 228.48 51.2
-fahrzeug_posten 23.07 7.14 135.44 -165.2
-fahrzeug_posten -321.33 0.75 398.39 -45.4
+fahrzeug_posten 367.88 5.77 228.48 51.2
+fahrzeug_posten 23.07 8.44 135.44 -165.2
+fahrzeug_posten -321.33 2.09 398.39 -45.4
 """
 # Cones mark the inside of the corners and fly when they are hit
 [[place]]
