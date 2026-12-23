@@ -3,6 +3,7 @@
 mod air;
 mod body;
 mod net;
+mod quad;
 mod sim;
 #[cfg(test)]
 mod tests;

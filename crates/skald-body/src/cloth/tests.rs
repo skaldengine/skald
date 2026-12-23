@@ -54,6 +54,7 @@ fn hangs_still() {
 fn a_sprint_and_a_stop_neither_tear_nor_pierce() {
     let (n, mut c) = (cape(), Cloth::default());
     let (mut z, mut v, mut high) = (0.0, 0.0f32, 0.0f32);
+    let (mut long, mut deep_most) = (0.0f32, 0.0f32);
     for k in 0..300 {
         let want = if (30..180).contains(&k) { -7.0 } else { 0.0 };
         v += (want - v).clamp(-26.0 * DT, 26.0 * DT);
@@ -62,15 +63,17 @@ fn a_sprint_and_a_stop_neither_tear_nor_pierce() {
         let b = body(at);
         c.step(&n, &ClothDesc::default(), &env(at, &b));
         assert!(stretch(&n, &c) < 0.05, "{k}: stretched by {}", stretch(&n, &c));
+        long = long.max(stretch(&n, &c));
         for (i, p) in c.p.iter().enumerate().filter(|(i, _)| i % 7 > 0) {
             let deep = b.iter().map(|b| b.gap((*p).into())).fold(f32::MAX, f32::min);
+            deep_most = deep_most.min(deep);
             assert!(deep > -0.012 && p.y > -0.01, "{k}: point {i} at {p} is {deep} inside");
         }
         if (100..180).contains(&k) {
             high = high.max(c.p[6].y);
         }
     }
-    println!("sprint: hem up to {high:.2} m");
+    println!("sprint: hem up to {high:.2} m, stretched {long:.3}, {deep_most:.3} inside");
     // Im Sprint weht er deutlich, danach hängt er wieder
     assert!(high > 0.45, "{high}");
     assert!(c.p[6].y < 0.36, "{}", c.p[6].y);
@@ -127,16 +130,21 @@ fn a_leg_moves_the_cloth_between_its_points() {
 }
 #[test]
 fn same_input_same_bits_and_cheap() {
-    let run = || {
+    // Das schnellste von vielen Stücken zählt: Auf einem vollen Rechner sind die anderen unterbrochen worden
+    let mut best = f64::MAX;
+    let mut run = |detail: f32| {
         let (n, mut c) = (cape(), Cloth::default());
-        for k in 0..6000 {
-            let at = Vec3::new((k as f32 * 0.05).sin(), 1.5, 0.0);
-            c.step(&n, &ClothDesc::default(), &env(at, &body(at)));
+        for part in 0..60 {
+            let t = std::time::Instant::now();
+            for k in 0..100 {
+                let at = Vec3::new(((part * 100 + k) as f32 * 0.05).sin(), 1.5, 0.0);
+                c.step(&n, &ClothDesc::default(), &Env { detail, ..env(at, &body(at)) });
+            }
+            best = best.min(t.elapsed().as_secs_f64() * 1e4);
         }
+        println!("detail {detail}: {best:.1} µs per frame, 49 points");
         c.p
     };
-    let t = std::time::Instant::now();
-    let a = run();
-    println!("{:.1} µs per frame, 49 points", t.elapsed().as_secs_f64() * 1e6 / 6000.0);
-    assert_eq!(a, run());
+    assert_eq!(run(1.0), run(1.0));
+    run(0.05);
 }

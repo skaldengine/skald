@@ -2,19 +2,20 @@
 use super::{
     ClothDesc, Cone, Net, air,
     body::Part,
-    net::{Feel, Thread, Tie},
+    net::{Feel, Tie},
+    quad::pull,
 };
 use glam::{Quat, Vec3, Vec3A};
 
 /// Länge eines Teilschritts, Sekunden
-const STEP: f32 = 1.0 / 360.0;
-/// Seitlich darf Stoff auf diesen Anteil zusammenrücken
-const FOLD: f32 = 0.5;
+const STEP: f32 = 1.0 / 240.0;
 /// Weiter als so kommt ein Körperteil in einem Bild nicht heran, Meter bei 1,80 m
 const NEAR: f32 = 0.22;
 /// So viel Luft bleibt dabei auch, wenn sich nichts bewegt
 const SPARE: f32 = 0.04;
 
+/// Nur was tiefer hängt als so weit über dem Boden unter dem Knochen, kann ihn berühren. Meter bei 1,80 m
+const LOW: f32 = 0.6;
 /// Windschatten: So viel der Luft hinter und neben einem Körper läuft mit ihm mit
 const WAKE: f32 = 0.32;
 /// Bis zu dieser Genauigkeit spüren nur die Punkte selbst den Körper, nicht auch die Fäden und Flächen dazwischen
@@ -51,6 +52,8 @@ pub struct Cloth {
     air: Vec3A,
     /// Wie weit die Wirbel an ihm hinabgelaufen sind
     flap: f32,
+    /// Ihr Druck auf jede Fläche in diesem Bild
+    wave: Vec<f32>,
     was: Vec<Vec3A>,
     at: (Quat, Vec3),
     /// Körper im letzten Bild
@@ -94,7 +97,8 @@ impl Cloth {
             self.air = (e.wind + own.clamp_length_max(20.0) * WAKE).into();
             let flow = (Vec3::from(self.air) - own).length().min(15.0);
             self.flap = (self.flap + e.dt * (1.5 + 1.6 * flow)) % std::f32::consts::TAU;
-            let want = (e.dt / STEP * e.detail.clamp(0.04, 1.0)).ceil().clamp(1.0, 16.0) as u32;
+            air::waves(self.flap, net.patches.len(), &mut self.wave);
+            let want = (e.dt / STEP * e.detail.clamp(0.08, 1.0)).ceil().clamp(1.0, 16.0) as u32;
             let h = e.dt / want as f32;
             for k in 0..want {
                 self.small_step(net, d, e, h, k as f32 / want as f32, (k + 1) as f32 / want as f32);
@@ -135,7 +139,7 @@ impl Cloth {
     }
     /// `from`, `to`: Anteil des Bildes am Anfang und Ende dieses Schritts
     fn small_step(&mut self, net: &Net, d: &ClothDesc, e: &Env, h: f32, from: f32, to: f32) {
-        air::blow(net, &self.p, &mut self.v, (self.air, self.flap), (d.weight, d.air), h);
+        air::blow(net, &self.p, &mut self.v, (self.air, &self.wave), (d.weight, d.air), h);
         let slow = (-(0.25 + e.drag) * h).exp();
         let bone = (self.at.0.slerp(e.at.0, to), self.at.1.lerp(e.at.1, to));
         let fall = Vec3A::from(e.gravity) * h;
@@ -151,8 +155,8 @@ impl Cloth {
         let long = (net.drop.last().copied().unwrap_or(1.0) * e.scale).max(0.05);
         let soft = d.stretch / long / 9.81 / (h * h);
         let bend = 1.0 / (8.0 * 600f32.powf(d.stiff.clamp(0.0, 1.0))) / (h * h);
-        for t in &net.threads {
-            pull(&mut self.p, t, e.scale, if t.tie == Tie::Bend { bend } else { soft * t.len * e.scale });
+        for q in &net.quads {
+            pull(&mut self.p, q, e.scale, if q.tie == Tie::Bend { bend } else { soft });
         }
         self.hold_back(net, d, e, bone);
         self.touch(net, d, e, (from, to));
@@ -196,7 +200,8 @@ impl Cloth {
         if to < 1.0 {
             return;
         }
-        for (i, p) in self.p.iter_mut().enumerate() {
+        let low = (e.ground)(e.at.1.x, e.at.1.z).0 + LOW * e.unit;
+        for (i, p) in self.p.iter_mut().enumerate().filter(|(_, p)| p.y < low) {
             let (y, n) = (e.ground)(p.x, p.z);
             let deep = (y + thick - p.y) * n.y;
             if deep > 0.0 && !i.is_multiple_of(net.rows) {
@@ -230,22 +235,4 @@ fn middle(p: &[Vec3A], f: &Feel) -> Vec3A {
 fn push(p: &mut [Vec3A], f: &Feel, by: Vec3A) {
     let by = by * f.share;
     (0..f.n).filter(|k| f.free >> k & 1 == 1).for_each(|k| p[f.at[k as usize] as usize] += by);
-}
-/// Einen Faden auf seine Länge bringen. `soft`: Nachgiebigkeit durch das Quadrat der Schrittlänge
-fn pull(p: &mut [Vec3A], t: &Thread, scale: f32, soft: f32) {
-    let (a, b) = (t.a as usize, t.b as usize);
-    let d = p[b] - p[a];
-    let (l, len) = (d.length(), t.len * scale);
-    let want = match t.tie {
-        Tie::Warp => len,
-        Tie::Weft => l.clamp(len * FOLD, len),
-        // Knicken heißt, dass zwei Punkte über den mittleren hinweg näher rücken
-        Tie::Bend => l.max(len),
-    };
-    if l == want || l < 1e-6 {
-        return;
-    }
-    let s = d * ((l - want) / (l * (t.free[0] + t.free[1] + soft)));
-    p[a] += s * t.free[0];
-    p[b] -= s * t.free[1];
 }

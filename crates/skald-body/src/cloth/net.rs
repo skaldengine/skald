@@ -1,4 +1,5 @@
 //! Der Zuschnitt: Punkte in Spalten, Fäden dazwischen. Einmal je Modell gerechnet, von allen Figuren geteilt.
+use super::quad::{Quad, bundle};
 use glam::Vec3;
 
 /// Was ein Faden tut
@@ -44,6 +45,7 @@ pub struct Net {
     /// Ruhelage in den Achsen des Knochens, an dem der Stoff hängt. Spaltenweise von oben nach unten
     pub rest: Vec<Vec3>,
     pub(super) threads: Vec<Thread>,
+    pub(super) quads: Vec<Quad>,
     pub(super) patches: Vec<Patch>,
     pub(super) feels: Vec<Feel>,
     /// Stofflänge von der Naht bis zu jedem Punkt
@@ -63,6 +65,7 @@ impl Net {
             closed,
             rest,
             threads: vec![],
+            quads: vec![],
             patches: vec![],
             feels: vec![],
             drop: vec![],
@@ -117,6 +120,7 @@ impl Net {
         }
         let quads: Vec<_> = n.patches.iter().map(|p| p.at).collect();
         quads.into_iter().for_each(|at| n.feel(at, 4));
+        n.quads = bundle(&n.threads);
         n
     }
     fn gap(&self, a: u16, b: u16) -> f32 {
