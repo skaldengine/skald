@@ -97,10 +97,10 @@ Know this before you begin:
 - **Networking at the size of Unreal.** [Playing together](networking.md) is built for up to 64 players and has only been tried on one computer. There is no replication graph, and no server that has proved itself with real players.
 - **Material and particle graphs.** Artists who live in the Material Editor or in Niagara will miss them. Materials are keys in TOML or [shaders](shaders.md) written as text, particles are files and calls in a script.
 - **Fab, Megascans, MetaHuman.** Assets come as glTF, FBX, PNG and WAV from wherever you may take them. `.uasset` files cannot be read, export them from Unreal first.
-- **Landscape tools.** Terrain comes as model and height map from elsewhere.
-- **Gameplay Ability System, Mass, Geometry Script, PCG graphs.** No counterpart of that size. Rows of a [`[[place]]`](scene-format.md) scatter things.
+- **Sculpting.** [Landscapes](land.md) are made from a text file with erosion, rivers and plants. There are fewer brushes and layers than in Landscape Mode.
+- **Gameplay Ability System, Geometry Script, PCG graphs.** No counterpart of that size. Rows of a [`[[place]]`](scene-format.md) scatter things. For crowds and herds there are [simulations](simulation.md).
 - **Blueprints.** People who do not write text at all have the editor for scenes, but not for rules.
 - **C++ speed for rules.** Luau is quick for a script, but thousands of thinking units per frame belong into Rust.
-- **Proof.** Nobody has shipped a big game with it. Version 0.0: names still change.
+- **Proof.** Nobody has shipped a big game with it. Before version 1.0 names still change.
 
 What you get for it: a start in seconds instead of minutes, no shader compilation while playing, games that can be played again exactly from a recording, a test player for every level, and a project that a coding agent can read, change and check from end to end.

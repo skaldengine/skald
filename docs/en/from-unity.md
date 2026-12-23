@@ -106,12 +106,12 @@ Metres and seconds as in Unity. y is up. **Forward is −z**, not +z, and the sy
 Know this before you begin:
 
 - **Platforms.** Windows, on a graphics card with ray tracing and mesh shaders. No consoles, no phones, no web, no Mac. Linux compiles but is untested. VR does not exist. If your game has to run on weak computers, stay with Unity.
-- **2D.** No sprites, no tile maps, no 2D physics. A game seen from the side is made of 3D things.
+- **Parts of 2D.** Sprites, tile maps, bodies and lights are there, see [2D games](2d.md). Figures that bend a picture over bones and an import from Spine are not.
 - **Shader graphs.** A material can have a [shader of its own](shaders.md) for its surface, for moving points and for holes, but it is written as text.
 - **The Asset Store.** Models and sounds come from anywhere glTF, FBX and WAV come from. An FBX file from a Unity project can be imported as it is, `.mat` and `.prefab` files cannot. A level exported as FBX or glTF arrives [as a scene](importing.md#a-whole-scene) with `--scene`. Ready-made game systems you write, or let write.
 - **`.blend` and PSD.** Export a `.glb` and save a PNG. [What the import reads](importing.md#what-it-can-read).
 - **Physics.** Fixed colliders, loose bodies and water that carries them. Joints, ragdolls and vehicles are not on the level of PhysX.
 - **Years of answers in forums.** `skald docs <words>` searches this handbook, and there is not much more.
-- **Stability.** Version 0.0: names still change between versions.
+- **Stability.** Before version 1.0 names still change between versions.
 
 What you get for it: pictures with traced light without baking, games that can be played again exactly from a recording, a test player for every level, and a project that a coding agent can read, change and check from end to end.
