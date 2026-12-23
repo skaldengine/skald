@@ -1,8 +1,20 @@
 //! Zustand eines Dings, soweit er in den Spielstand gehört. Gespeichert wird nur der Unterschied zum Anfang.
 use crate::world::{Attach, AttachTo, Entity};
 use glam::{Mat4, Quat, Vec3};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
+/// Das Bild eines Dings in 2D
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Paint {
+    pub image: String,
+    pub clip: String,
+    /// Die Bewegung ist zu Ende und bleibt so stehen
+    pub done: bool,
+    pub flip: bool,
+    pub flop: bool,
+    pub alpha: f32,
+}
 #[derive(Clone, Debug, PartialEq)]
 pub struct Thing {
     pos: Vec3,
@@ -20,6 +32,7 @@ pub struct Thing {
     fire: Option<f32>,
     /// Festkörper an
     solid: Option<bool>,
+    sprite: Option<Paint>,
 }
 /// Kleinere Verschiebungen sind nur das Zittern der Physik
 const NEAR: f32 = 0.02;
@@ -49,7 +62,15 @@ impl Thing {
             dirt: e.dirt,
             light: e.light.as_ref().map(|l| l.strength()),
             fire: e.fire.map(|f| f.power),
-            solid: e.body.as_ref().map(|b| b.on),
+            solid: e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on)),
+            sprite: e.sprite.as_ref().map(|s| Paint {
+                image: s.desc.image.clone(),
+                clip: s.clip().into(),
+                done: s.play.done,
+                flip: s.desc.flip,
+                flop: s.desc.flop,
+                alpha: s.alpha,
+            }),
         }
     }
     /// Was seit `base` anders ist
@@ -80,6 +101,7 @@ impl Thing {
         put("light", apart_some(self.light, base.light), round(self.light.unwrap_or(0.0)));
         put("fire", apart_some(self.fire, base.fire), round(self.fire.unwrap_or(0.0)));
         put("solid", self.solid != base.solid, json!(self.solid));
+        put("sprite", self.sprite != base.sprite, json!(self.sprite));
         m
     }
 }

@@ -127,6 +127,15 @@ impl TileMap {
         self.put(x, y, Cell { tile, turn: 0 });
         Ok(())
     }
+    /// Was seit `first` anders ist: Spalte, Reihe und Name der Kachel, die jetzt dort liegt
+    pub fn since(&self, first: &Self) -> Vec<(i32, i32, Option<&str>)> {
+        if Arc::ptr_eq(&self.cells, &first.cells) || (self.w, self.h) != (first.w, first.h) {
+            return vec![];
+        }
+        let new = self.cells.iter().zip(first.cells.iter()).enumerate().filter(|(_, (a, b))| a != b);
+        let at = |i: usize| (i as i32 % self.w as i32, i as i32 / self.w as i32);
+        new.map(|(i, _)| (at(i).0, at(i).1, self.name_at(at(i).0, at(i).1))).collect()
+    }
     pub fn name_at(&self, x: i32, y: i32) -> Option<&str> {
         let t = self.at(x, y).tile;
         (t > 0).then(|| self.set.tiles[t as usize - 1].name.as_str())
@@ -230,6 +239,17 @@ mod tests {
         assert_eq!((m.w, m.h), (3, 2));
         assert_eq!([m.name_at(0, 1), m.name_at(1, 1), m.name_at(2, 0)], [Some("rock"), None, Some("rock")]);
         assert_eq!(m.find(Vec2::new(0.5, 1.5)), (0, 1));
+    }
+    #[test]
+    fn only_what_was_changed_differs() {
+        let first = map("#..\n###");
+        let mut m = first.clone();
+        assert!(m.since(&first).is_empty());
+        m.set(1, 1, Some("thin")).unwrap();
+        m.set(2, 0, None).unwrap();
+        m.set(0, 0, Some("rock")).unwrap();
+        assert_eq!(m.since(&first), [(2, 0, None), (1, 1, Some("thin"))]);
+        assert_eq!(first.name_at(2, 0), Some("rock"), "the copy changed with it");
     }
     #[test]
     fn neighbours_merge_into_large_boxes() {

@@ -2,13 +2,17 @@
 //! Im Spielstand steht es unter `_world.<szene oder zone>`, je Ding ein Eintrag mit den geänderten Werten.
 use super::{
     Remember,
-    thing::{Thing, held, hold, put_on},
+    here::MAPS,
+    thing::{Paint, Thing, held, hold, put_on},
 };
-use crate::{scene::EntityDesc, world::World};
+use crate::{
+    scene::{EntityDesc, flat2d::SpriteDesc},
+    world::{Entity, World},
+};
 use anyhow::Result;
 use serde_json::{Map, Value, json};
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     sync::Arc,
 };
 
@@ -20,8 +24,8 @@ pub struct Memory {
     /// Geladener Spielstand: die Kamera und was sonst nur für diesen Augenblick galt
     pub restored: Option<Value>,
     pub remember: Remember,
-    /// Stimmung, wie die Szenendatei sie nennt
-    env: Option<Value>,
+    /// Stimmung, Himmel, Feuer und Wetter, wie die Szenendatei sie nennt
+    scene: Value,
 }
 impl Memory {
     pub fn new(remember: Remember) -> Self {
@@ -39,6 +43,25 @@ pub fn key(d: &EntityDesc) -> String {
 pub fn key_at(what: &str, p: glam::Vec3) -> String {
     format!("{what}@{:.2},{:.2},{:.2}", p.x, p.y, p.z)
 }
+/// Dinge aus Prefabs ohne eigenen Namen heißen alle gleich. Dann gehört ihr Ort zum Schlüssel, und stehen sie auch noch
+/// an derselben Stelle, eine Zahl
+pub fn tell_apart(born: &mut [(u32, String)], at: impl Fn(u32) -> glam::Vec3) {
+    let twice: Vec<bool> = {
+        let mut n: HashMap<&str, u32> = HashMap::new();
+        born.iter().for_each(|b| *n.entry(&b.1).or_default() += 1);
+        born.iter().map(|b| n[&b.1[..]] > 1).collect()
+    };
+    let mut seen = BTreeSet::new();
+    for ((id, key), _) in born.iter_mut().zip(twice).filter(|b| b.1) {
+        let plain = key_at(key, at(*id));
+        let mut n = 1;
+        *key = plain.clone();
+        while !seen.insert(key.clone()) {
+            n += 1;
+            *key = format!("{plain} {n}");
+        }
+    }
+}
 impl World {
     /// Nach dem Aufbau: Dinge, die in einer Szenendatei stehen, von jetzt an im Auge behalten
     pub(crate) fn watch(&mut self, place: &str, born: Vec<(u32, String)>) {
@@ -46,13 +69,22 @@ impl World {
         let list: Vec<_> = born.into_iter().filter_map(of).collect();
         self.memory.base.insert(place.into(), list);
         if place == self.scene_name {
-            self.memory.env = serde_json::to_value(&self.scene.env).ok();
+            self.memory.scene = self.setting();
         }
     }
     /// Unterschiede einer Szene oder Zone aufschreiben
     fn note(&self, place: &str) -> Map<String, Value> {
         let Some(base) = self.memory.base.get(place) else { return Map::new() };
         let keys: HashMap<u32, &str> = base.iter().map(|(id, k, _)| (*id, &k[..])).collect();
+        // Am Träger zählt nur die Lage zu ihm
+        let on = |e: &Entity, m: &mut Map<String, Value>| {
+            if let Some(a) = &e.attach
+                && let Some(by) = keys.get(&a.parent)
+            {
+                m.retain(|k, _| k != "pos" && k != "rot");
+                m.insert("held".into(), hold(a, by));
+            }
+        };
         let mut out = Map::new();
         for (id, k, was) in base {
             let Some(e) = self.get(*id) else {
@@ -60,13 +92,7 @@ impl World {
                 continue;
             };
             let mut m = Thing::of(e).since(was);
-            if let Some(a) = &e.attach
-                && let Some(by) = keys.get(&a.parent)
-            {
-                // Am Träger zählt nur die Lage zu ihm
-                m.retain(|k, _| k != "pos" && k != "rot");
-                m.insert("held".into(), hold(a, by));
-            }
+            on(e, &mut m);
             if !m.is_empty() {
                 out.insert(k.clone(), Value::Object(m));
             }
@@ -76,10 +102,12 @@ impl World {
             for e in self.entities.iter() {
                 let Some(s) = &e.saved else { continue };
                 let mut m = Thing::of(e).since(&s.1);
+                on(e, &mut m);
                 m.insert("new".into(), serde_json::to_value(&s.0).unwrap_or_default());
                 n += 1;
                 out.insert(format!("+{n}"), Value::Object(m));
             }
+            out.extend(self.note_maps().map(|m| (MAPS.into(), m)));
         }
         out
     }
@@ -104,17 +132,7 @@ impl World {
     pub fn capture(&mut self) {
         let places: Vec<String> = self.memory.base.keys().cloned().collect();
         places.iter().for_each(|p| self.write_down(p));
-        let env = serde_json::to_value(&self.scene.env).unwrap_or_default();
-        let mut changed = Map::new();
-        if let (Some(now), Some(Value::Object(was))) = (env.as_object(), &self.memory.env) {
-            changed.extend(now.iter().filter(|(k, v)| was.get(*k) != Some(v)).map(|(k, v)| (k.clone(), v.clone())));
-        }
-        let c = &self.cam;
-        let here = json!({
-            "scene": self.scene_name,
-            "cam": {"pos": c.pos.to_array(), "target": c.target.to_array(), "fov": c.fov},
-            "env": changed,
-        });
+        let here = self.here(&self.memory.scene);
         self.store.insert("_here".into(), here);
         self.keep_sim();
         self.store_dirty = true;
@@ -165,19 +183,7 @@ impl World {
         if h.get("scene").and_then(Value::as_str) != Some(&self.scene_name) {
             return Ok(());
         }
-        let vec = |k: &str| h.get("cam").and_then(|c| serde_json::from_value::<[f32; 3]>(c.get(k)?.clone()).ok());
-        if let (Some(p), Some(t)) = (vec("pos"), vec("target")) {
-            (self.cam.pos, self.cam.target) = (p.into(), t.into());
-        }
-        if let (Some(Value::Object(new)), Ok(mut env)) = (h.get("env"), serde_json::to_value(&self.scene.env)) {
-            if let Some(all) = env.as_object_mut() {
-                all.extend(new.iter().map(|(k, v)| (k.clone(), v.clone())));
-            }
-            match serde_json::from_value(env) {
-                Ok(e) => self.scene.env = e,
-                Err(e) => log::warn!("the saved environment does not fit this version of the game: {e}"),
-            }
-        }
+        self.put_here(&h);
         self.memory.restored = Some(h);
         Ok(())
     }
@@ -186,7 +192,10 @@ impl World {
         let Some(saved) = saved else { return Ok(()) };
         let ids: HashMap<String, u32> =
             self.memory.base.get(place).into_iter().flatten().map(|(id, k, _)| (k.clone(), *id)).collect();
-        for (k, v) in &saved {
+        if let Some(m) = saved.get(MAPS) {
+            self.put_maps(m);
+        }
+        for (k, v) in saved.iter().filter(|s| s.0 != MAPS) {
             let Some(m) = v.as_object() else { continue };
             let id = match (ids.get(k), m.get("new")) {
                 (Some(id), _) => *id,
@@ -215,6 +224,11 @@ impl World {
         {
             log::warn!("save: {e:#}");
         }
+        if let Some(s) = m.get("sprite").and_then(|s| serde_json::from_value(s.clone()).ok())
+            && let Err(e) = self.repaint(id, s)
+        {
+            log::warn!("save: {e:#}");
+        }
         let Some(e) = self.get_mut(id) else { return Ok(()) };
         let on = e.body.as_ref().is_some_and(|b| b.on);
         let loose = e.body.as_ref().is_some_and(|b| b.mass > 0.0);
@@ -223,12 +237,34 @@ impl World {
         if let Some(h) = m.get("held") {
             e.attach = held(h, |k| ids.get(k).copied());
         }
+        if e.body2.is_some() {
+            let on = m.get("solid").and_then(Value::as_bool).unwrap_or(true);
+            self.body_on(id, on);
+            return Ok(());
+        }
         let want = m.get("solid").and_then(Value::as_bool).unwrap_or(on);
         if on && (!want || loose && moved) {
             self.collider(id, false)?;
         }
         if want {
             self.collider(id, true)?;
+        }
+        Ok(())
+    }
+    /// Bild und Bewegung wie im Spielstand. Was zu Ende war, bleibt zu Ende
+    fn repaint(&mut self, id: u32, p: Paint) -> Result<()> {
+        let old = self.get(id).and_then(|e| e.sprite.as_ref()).map(|s| s.desc.clone());
+        let Some(old) = old else { return Ok(()) };
+        if old.image != p.image {
+            self.set_sprite(id, &SpriteDesc { image: p.image, clip: String::new(), ..old })?;
+        }
+        let Some(s) = self.get_mut(id).and_then(|e| e.sprite.as_mut()) else { return Ok(()) };
+        (s.desc.flip, s.desc.flop, s.alpha) = (p.flip, p.flop, p.alpha.clamp(0.0, 1.0));
+        if !p.clip.is_empty() {
+            s.go(&p.clip, false)?;
+        }
+        if p.done {
+            s.play.finish(&s.drawn.sheet.clips);
         }
         Ok(())
     }

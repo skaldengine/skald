@@ -17,6 +17,8 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub struct Placed {
     pub map: TileMap,
+    /// Wie sie in der Datei steht, für den Spielstand. Kostet nichts, bis ein Skript eine Kachel ändert
+    pub first: TileMap,
     pub laid: Arc<Laid>,
     pub layer: usize,
     pub order: f32,
@@ -46,7 +48,7 @@ impl Plane {
                 let name = if d.layer.is_empty() { &l.layer } else { &d.layer };
                 let layer = self.desc.layer(name)?;
                 let laid = self.shelf.wrap(l.map.set.clone());
-                self.stage.maps.push(Placed { map: l.map, laid, layer, order: d.order, tint });
+                self.stage.maps.push(Placed { first: l.map.clone(), map: l.map, laid, layer, order: d.order, tint });
             }
             return Ok(t.things.into_iter().map(|t| (t.class, t.pos, t.name)).collect());
         }
@@ -57,7 +59,7 @@ impl Plane {
             d.rows = String::from_utf8(self.shelf.read(&d.file)?).with_context(|| format!("{} is not text", d.file))?;
         }
         let (map, spots) = TileMap::parse(&d, laid.set.clone(), texels)?;
-        self.stage.maps.push(Placed { map, laid, layer, order: d.order, tint });
+        self.stage.maps.push(Placed { first: map.clone(), map, laid, layer, order: d.order, tint });
         Ok(spots.into_iter().map(|(c, p)| (d.things[&c.to_string()].clone(), p, String::new())).collect())
     }
     /// Zieht diese Ebene mit der Kamera mit? Nur dort ist etwas fest
