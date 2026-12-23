@@ -61,6 +61,7 @@ function S.best(team, o)
         if team and team ~= "" and p.o.team ~= "" and p.o.team ~= team then continue end
         local near = 1000
         for _, e in away do
+            if not e.alive then continue end
             near = math.min(near, dist(e.pos, p.e.pos))
         end
         near += rand() * 2 -- unter gleich guten wechselt es
