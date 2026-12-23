@@ -67,7 +67,7 @@ fn main() {
     if let Err(e) = run() {
         eprintln!("Error: {e:#}");
         crash::failed(&e);
-        #[cfg(all(not(feature = "dev"), windows))]
+        #[cfg(not(feature = "dev"))]
         packaged::show(&format!("{e:#}"));
         std::process::exit(1);
     }

@@ -25,6 +25,21 @@ A game that people [play together](networking.md) can be its own server: `"My Ga
 
 If a pack file is missing, damaged or comes from another build, the game says so and names the file.
 
+## Linux
+
+`skald build` makes the game for the system it runs on. For a Linux version, run `skald build` on Linux with the same game. Nobody has done that with a graphics card yet, tell us how it went.
+
+| | |
+|---|---|
+| Start | The program is called like the game, without an ending: `"./My Game"`. It has to stay executable: `tar` and `zip` on Linux keep that, a zip file packed on Windows does not. Then `chmod +x "My Game"` helps. |
+| Needs | `libvulkan.so.1` and a Vulkan driver, `libasound.so.2`, `libudev.so.1`, on X11 also `libxkbcommon-x11.so.0`. Every usual desktop has them. A computer without a desktop that runs only `--server` needs `libasound2` and `libudev1` as well. |
+| Age of the system | The program runs on systems whose glibc is as new as that of the computer that built the engine, or newer. For players with older systems, pack the engine on an old one, such as Ubuntu 22.04. |
+| Icon | A program for Linux contains none. Launchers take it from a `.desktop` file that you put beside it or that the store writes. |
+| Messages | If the game cannot start and there is no terminal, it shows the reason with `zenity`, `kdialog` or `xmessage`, whichever is there. |
+| Names | Linux tells `Chair.glb` from `chair.glb`, Windows does not. `skald check` on Linux finds names that are written differently. |
+
+There is no version for [macOS](limitations.md#hardware).
+
 ## Licence and credits
 
 Skald is under the [Apache License 2.0](../../LICENSE). Your game belongs to you: you can sell it and keep its source closed. The finished game contains a part of the engine, and with it work of others, such as the shaders of FSR 3.1 by AMD (MIT). Their licences ask that their text comes along: copy `LICENSE` and the folder `licences/` of the engine into the folder of the finished game. If you have built Skald from its sources, `python scripts/pack_engine.py` makes both.

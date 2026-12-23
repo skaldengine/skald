@@ -29,10 +29,8 @@ fn used(own: &str) -> BTreeMap<&'static str, &'static str> {
     let names = |t: &str, m: &str| t.contains(&format!("\"{m}\"")) || t.contains(&format!("'{m}'"));
     let mut all: BTreeMap<_, _> = all_std().filter(|(m, _)| names(own, m)).copied().collect();
     loop {
-        let more: Vec<_> = all_std()
-            .filter(|(m, _)| !all.contains_key(m) && all.values().any(|t| names(t, m)))
-            .copied()
-            .collect();
+        let more: Vec<_> =
+            all_std().filter(|(m, _)| !all.contains_key(m) && all.values().any(|t| names(t, m))).copied().collect();
         if more.is_empty() {
             return all;
         }

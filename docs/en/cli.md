@@ -438,5 +438,5 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/recipes/` | Pictures and cost of the examples |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
-| `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `~/.local/share/<game>/`. |
+| `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `$XDG_DATA_HOME/<game>/`, usually `~/.local/share/<game>/`. |
 | `%APPDATA%/<game>/pipelines.bin` | The driver's compiled pipelines in finished games |

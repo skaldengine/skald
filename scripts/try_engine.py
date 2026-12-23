@@ -81,7 +81,11 @@ def main():
             shutil.copytree(SOURCE, base / "engine")
         else:
             with zipfile.ZipFile(SOURCE) as z:
-                z.extractall(base / "engine")
+                for i in z.infolist():
+                    # Python does not set by itself what may be run
+                    p = Path(z.extract(i, base / "engine"))
+                    if mode := i.external_attr >> 16 & 0o777:
+                        p.chmod(mode)
         (home,) = [p.parent for p in base.glob("engine/**/shaders/common.slang")]
         skald, env, work = home.parent / f"skald{EXE}", clean(), base / "my games"
         work.mkdir()
