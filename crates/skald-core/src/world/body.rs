@@ -129,10 +129,12 @@ impl World {
                 tell(&format!("'{who}' stays where it was, its new place, turn or size is not a number"));
                 return;
             }
+            let same = b.at.2 == at.2;
             b.at = at;
             match b.mass > 0.0 {
                 // Nur ein Skript bewegt lose Körper von außen
                 true => self.phys.put(e.id, at.0, at.1, false),
+                false if same => self.phys.shift(e.id, &b.desc, at.0, at.1, at.2),
                 false => self.phys.place(e.id, &b.desc, &e.model, at.0, at.1, at.2),
             }
         }
