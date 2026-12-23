@@ -1,7 +1,7 @@
 //! Bilder eines Materials in Skalds Aufteilung schreiben: Farbe, Normale, Rauheit, Höhe, Ausschnitt, Leuchten.
-use super::refs::Pick;
+use super::refs::{Pick, twist};
 use anyhow::Result;
-use glam::{Affine2, Vec2, Vec3};
+use glam::{Affine2, Mat2, Vec2, Vec3};
 use image::{RgbaImage, imageops};
 use skald_asset::make::{linear, save_png};
 use skald_read::gltf::Doc;
@@ -104,6 +104,17 @@ fn lay(img: &RgbaImage, by: Affine2, (w, h): (u32, u32)) -> RgbaImage {
         }))
     })
 }
+/// Die Richtungen einer Normalmap gelten in der Lage ihres Bilds. Liegt es im Material gedreht, drehen sie sich zurück
+fn turn(mut img: RgbaImage, by: Option<Mat2>) -> RgbaImage {
+    let Some(back) = by.map(|m| m.transpose()) else { return img };
+    for p in img.pixels_mut() {
+        // Grün zählt nach oben, das Bild nach unten
+        let v = back * Vec2::new(p[0] as f32 - 128.0, 128.0 - p[1] as f32);
+        let of = |x: f32| (128.0 + x).round().clamp(0.0, 255.0) as u8;
+        (p[0], p[1]) = (of(v.x), of(-v.y));
+    }
+    img
+}
 /// Mehr als 4096 legt kein Satz ab. Fünf Bilder in voller Größe belegten sonst mehrere Gigabyte zugleich
 fn small(i: RgbaImage) -> RgbaImage {
     let (w, h) = i.dimensions();
@@ -127,8 +138,9 @@ fn images(doc: &Doc, s: &Set) -> Result<(u32, u32, [Option<RgbaImage>; 5])> {
         (if up - x > x - up / 2 { up / 2 } else { up }).clamp(16, 4096)
     };
     let (w, h) = (near(size.x.min(4096.0) as u32), near(size.y.min(4096.0) as u32));
-    for (o, t) in img.iter_mut().zip(s.tex) {
+    for (k, (o, t)) in img.iter_mut().zip(s.tex).enumerate() {
         *o = o.take().map(|i: RgbaImage| match t.and_then(|t| t.by) {
+            Some(by) if k == 1 => turn(lay(&i, by, (w, h)), twist(&by)),
             Some(by) => lay(&i, by, (w, h)),
             None if i.dimensions() == (w, h) => i,
             None => imageops::resize(&i, w, h, imageops::FilterType::Triangle),
@@ -152,6 +164,17 @@ mod tests {
         let mut base: Vec<[u8; 3]> = img.pixels().map(|p| [p[0], p[1], p[2]]).collect();
         fill(&mut base, &img);
         assert_eq!(base, [[40, 200, 60]; 4]);
+    }
+    #[test]
+    fn a_turned_normal_map_still_points_the_same_way() {
+        // Nach rechts im Bild ist im Material nach unten
+        let by = Affine2::from_mat2(Mat2::from_cols(Vec2::new(0.0, -2.0), Vec2::new(2.0, 0.0)));
+        let img = |r, g| RgbaImage::from_pixel(1, 1, image::Rgba([r, g, 128, 255]));
+        assert_eq!(turn(img(255, 128), twist(&by)), img(128, 1));
+        assert_eq!(turn(img(128, 255), twist(&by)), img(255, 128));
+        let mirror = Affine2::from_scale(Vec2::new(-1.0, 1.0));
+        assert_eq!(turn(img(228, 100), twist(&mirror)), img(28, 100));
+        assert!(twist(&Affine2::from_scale(Vec2::new(3.0, 2.0))).is_none());
     }
     #[test]
     fn a_finer_picture_repeats_in_a_coarse_one() {

@@ -1,9 +1,13 @@
 -- Zuschauen: Wer gefallen ist, sieht aus der Aufzeichnung noch einmal, wie es kam, danach den anderen zu. Am Ende einer
 -- Partie sehen alle den letzten Treffer. Die Aufzeichnung zeigt die ganze Welt von damals, auf einem geteilten
 -- Bildschirm also in jedem Bild: Dort gibt es nur den letzten Treffer, nicht den eigenen Tod.
+-- Beim eigenen Tod fehlen alle, von denen er sonst nichts wüsste: Zu sehen sind nur der Schütze und die eigenen Leute.
 -- `p.eyes` ist der Stand jedes Spielers hier: { busy, film, label, sub, who, close, last, death }
 local shooter = require("skald/shooter")
-local R = { keep = 10, secs = 4.2, wait = 1.3, on = true, final = true }
+local past = require("skald/shooter/past")
+local aims = require("skald/match/aims")
+-- `view`: "eyes", "shoulder" oder "off" für alle, sonst entscheidet jeder in den Einstellungen
+local R = { keep = 10, secs = 4.2, wait = 1.3, on = true, final = true, view = nil }
 local g_now
 -- Was gerade läuft { d, who }, der letzte Treffer der Partie, und ob er noch gezeigt wird { t, phase, shown }
 local reel, last, ending
@@ -36,16 +40,33 @@ local function others(g, p)
     return out
 end
 
--- Ein Treffer noch einmal, über die Schulter dessen, der geschossen hat. Am Ende langsamer
--- `secs` davon: Der Treffer kommt nach ungefähr dieser Zeit, zwei Sekunden später ist es vorbei
-local function film(d, who, secs, label, sub)
+local function view() return R.view or settings:get("display.death_cam") or "eyes" end
+-- Wen das Opfer in seiner Wiederholung nicht sehen darf: Gegner, die anderswo waren. Sonst wüsste nachher seine ganze
+-- Mannschaft, wo sie stehen
+local function secret(g, d)
+    local out, ids = {}, {}
+    for _, q in g.players do
+        if q == d.p or q == d.by or d.p.team ~= "" and q.team == d.p.team or not q.e.alive then continue end
+        table.insert(out, q.e)
+        ids[q.e.id] = true
+    end
+    return out, ids
+end
+-- Ein Treffer noch einmal, mit den Augen dessen, der geschossen hat, oder über seine Schulter. Am Ende langsamer
+-- `secs` davon, der Treffer kommt 0,6 Sekunden vor dem Schluss. `o`: { eyes, hide, ids, slow }
+local function film(d, who, secs, label, sub, o)
     local ago = time.now - d.t + secs - 0.6
     if ago > R.keep then return false end
+    local slow = o.slow or 0.35
     local ok = pcall(function()
-        tape:play({ ago = ago, secs = secs, speed = { { 0, 1 }, { secs - 1.3, 1 }, { secs - 0.8, 0.35 } } })
+        tape:play({
+            ago = ago, secs = secs, hide = o.hide,
+            speed = { { 0, 1 }, { secs - 1.3, 1 }, { secs - 0.8, slow } },
+        })
     end)
     if not ok then return false end
-    reel = { d = d, who = who }
+    past.hide = o.ids or {}
+    reel = { d = d, who = who, eyes = o.eyes and not d.ride }
     for _, p in who do
         local e = eyes(p)
         close_up(p, nil)
@@ -57,8 +78,10 @@ local function film(d, who, secs, label, sub)
 end
 local function stop()
     if tape.time then tape:stop() end
+    past.hide = {}
     for _, p in reel.who do
         local e = eyes(p)
+        close_up(p, nil)
         e.film, e.label, e.sub = false, nil, nil
     end
     reel = nil
@@ -69,8 +92,30 @@ local function show_film()
     for _, p in reel.who do
         local i = p.s.seat and p.s.seat.input
         over = over or not i or i:pressed("skip") or i:pressed("jump")
+        if i and i:pressed("use") and not d.ride then
+            reel.eyes, reel.eye, reel.look = not reel.eyes, nil, nil
+            for _, q in reel.who do
+                q.s.seat.cam:cut()
+            end
+        end
     end
     if over then return stop() end
+    -- Mit seinen Augen, solange bekannt ist, wohin er schaute
+    local at, toward, zoom
+    if reel.eyes then
+        at, toward, zoom = aims.read(d.by, ago)
+    end
+    for _, p in reel.who do
+        local e, see = eyes(p), if at then d.by.e else nil
+        if e.last ~= see then close_up(p, see) end
+    end
+    if at then
+        for _, p in reel.who do
+            local c = p.s.seat.cam
+            c.pos, c.target, c.roll, c.fov = at, at + toward * 5, 0, 52 / zoom
+        end
+        return
+    end
     local a, b = tape:pose(d.by.e, ago), tape:pose(d.p.e, ago)
     if not a or not b then return end
     local from, to = a.pos + v3(0, 1.62, 0), b.pos + v3(0, 1.15, 0)
@@ -147,13 +192,22 @@ local function one(g, p)
         return
     end
     local d = e.death
-    if d and not d.shown and R.on and tape.on and d.by and time.now - d.t > R.wait then
+    -- Wer gleich zurückkommt, sieht es früher, kürzer und weniger verlangsamt, damit der Treffer noch drankommt
+    local quick = p.back < 5
+    if d and not d.shown and R.on and tape.on and d.by and time.now - d.t > (if quick then 0.8 else R.wait) then
         d.shown = true
-        if #g.locals == 1 and p.back > 1 and film(d, { p }, R.secs, d.by.name, d.what) then return end
+        local how, secs = view(), math.min(R.secs, p.back - (if quick then 0.7 else 1.8))
+        if #g.locals == 1 and how ~= "off" and g.cfg.death_cam and secs > 1.4 then
+            local hide, ids = secret(g, d)
+            local o = { eyes = how == "eyes", hide = hide, ids = ids, slow = if quick then 0.6 else nil }
+            local keys = `{ui:key("use")} view   {ui:key("jump")} skip`
+            if film(d, { p }, secs, d.by.name, if d.what == "" then keys else `{d.what}   {keys}`, o) then return end
+        end
     end
     if (not d or d.shown or not R.on) and p.back > 30 then follow(g, p) end
 end
 function R.update(g, dt)
+    if tape.on then aims.note(g.players) end
     -- Das Ende einer Partie unterbricht den eigenen Tod, der Anfang der nächsten den letzten Treffer
     if ending and g.s.phase ~= ending.phase then
         if reel and reel.d == last then stop() end
@@ -169,7 +223,7 @@ function R.update(g, dt)
         local secs = math.min(R.secs, g.s.clock - 2)
         if last and tape.on and #who > 0 and secs > 1.8 then
             if reel then stop() end
-            film(last, who, secs, `Final kill: {last.by.name}`, last.what)
+            film(last, who, secs, `Final kill: {last.by.name}`, last.what, {})
         end
     end
     if reel then return show_film() end

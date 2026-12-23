@@ -17,7 +17,7 @@ fn own(all: Vec<(ShaderFile, String)>) -> Own {
 fn values_and_functions_are_found() {
     let s = Shelf::read(vec![file("frost", FROST)]).unwrap();
     let (nr, f) = s.get("frost").unwrap();
-    assert_eq!((nr, f.surface, f.moves, f.holes), (1, true, true, false));
+    assert_eq!((nr, f.does.surface, f.does.moves, f.does.holes), (1, true, true, false));
     let names: Vec<_> = f.values.iter().map(|v| (v.name.as_str(), v.kind, v.default[0])).collect();
     let want = [("rim", Kind::Float(3), 0.3), ("melt", Kind::Float(1), 0.0), ("wet", Kind::Bool, 1.0)];
     assert_eq!(names[..3], want);
@@ -59,4 +59,59 @@ fn values_from_a_file_have_to_fit() {
     assert!(f.check(&shade(r#"{"rim": [1, 0]}"#)).unwrap_err().to_string().contains("3 numbers"));
     assert!(f.check(&shade(r#"{"rime": 1}"#)).unwrap_err().to_string().contains("rim, melt"));
     assert_eq!(f.sets(&shade(r#"{"cracks": "ice"}"#)).count(), 1);
+}
+#[test]
+fn particles_and_ribbons_need_no_step_for_materials() {
+    let user = "float4 particle(Particle p, Values v) { return p.color; }\nfloat4 ribbon(int a) { return a; }\n";
+    let s = Shelf::read(vec![file("ember", user)]).unwrap();
+    let o = s.own().unwrap();
+    assert_eq!(o.twins.keys().collect::<Vec<_>>(), ["effects.slang:fx_fs", "effects.slang:fx_vs"]);
+    assert!(o.made["own_game.slang"].contains("case 1: return own::s_ember::particle"));
+    assert!(o.made["own_check.slang"].contains("own_seen"));
+    s.fits(Hook::Particle, "ember", &Shade::new()).unwrap();
+    assert!(s.fits(Hook::Ribbon, "ember", &Shade::new()).unwrap_err().to_string().contains("float4 ribbon"));
+    assert!(s.fits(Hook::Ribbon, "", &Shade::new()).is_ok());
+}
+#[test]
+fn a_veil_takes_a_surface_but_no_hole() {
+    let s = Shelf::read(vec![
+        file("shield", "void surface(inout Surface s, Point p, Values v) { s.opacity = 1; }\n"),
+        file("net", "bool hole(Point p, Values v) { return true; }\n"),
+    ]);
+    let s = s.unwrap();
+    let mat = |t: &str| vec![("m".to_string(), serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap())];
+    s.check(&mat(r#"{"veil": {}, "shader": "shield"}"#)).unwrap();
+    assert!(s.check(&mat(r#"{"veil": {}, "shader": "net"}"#)).unwrap_err().to_string().contains("s.opacity"));
+    assert!(s.check(&mat(r#"{"glass": {}, "shader": "shield"}"#)).unwrap_err().to_string().contains("glass"));
+}
+#[test]
+fn a_step_with_memory_finds_its_grid_by_name() {
+    let s = Shelf::read(vec![
+        file("ripple", "float4 cell(Cell c, Values v) { return c.old; }\n"),
+        file("pond", "struct Values {\n    Grid ripples;\n};\nvoid surface(inout Surface s, Point p, Values v) {}\n"),
+    ]);
+    let s = s.unwrap();
+    let o = s.own().unwrap();
+    assert!(o.made["own_cells.slang"].contains("cell_step(id.x)"));
+    let game = &o.made["own_game.slang"];
+    assert!(game.contains("case 2: return own::s_ripple::cell") && game.contains("v.ripples.data = f->grids"));
+    s.fits(Hook::Cell, "ripple", &Shade::new()).unwrap();
+    let given: Shade = serde_json::from_str(r#"{"ripples": "ripples"}"#).unwrap();
+    assert!(s.shaders[0].check(&given).unwrap_err().to_string().contains("[[compute]]"));
+    assert!(s.shaders[0].every(&Shade::new()).is_empty());
+    let step = |t: &str| ComputeDesc::check_all(&[serde_json::from_str(t).unwrap()]);
+    step(r#"{"name": "a", "shader": "ripple", "size": [64, 64, 16]}"#).unwrap();
+    assert!(step(r#"{"name": "a b", "shader": "ripple"}"#).is_err());
+    assert!(step(r#"{"name": "a", "shader": "ripple", "size": [4096, 4096]}"#).is_err());
+}
+#[test]
+fn a_shader_over_the_picture_is_compiled_on_its_own() {
+    let s = Shelf::read(vec![file("ink", "float3 screen(Pixel p, Values v) { return p.at(p.uv); }\n")]).unwrap();
+    let o = s.own().unwrap();
+    assert!(o.twins.is_empty() && o.made.contains_key("own_screens.slang"));
+    assert!(o.made["own_check.slang"].contains("own_screen_of") && !o.made["own_check.slang"].contains("own_cell_of"));
+    s.fits(Hook::Screen, "ink", &Shade::new()).unwrap();
+    let all = |t: &str| ScreenDesc::check_all(&serde_json::from_str::<Vec<ScreenDesc>>(t).unwrap());
+    all(r#"[{"shader": "ink"}, {"shader": "ink", "name": "wound", "at": "before"}]"#).unwrap();
+    assert!(all(r#"[{"shader": "ink"}, {"shader": "ink"}]"#).is_err());
 }

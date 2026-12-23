@@ -1,7 +1,9 @@
 //! Die 2D-Seite der Welt: Leinwand, Ebenen, Bilder und Kamera. Dinge sind dieselben wie in 3D, nur mit einem Bild statt
 //! eines Modells: Skripte, Ereignisse, Spielstände, Bots und Oberfläche wissen nichts davon.
+mod again;
 mod bodies;
 mod cam;
+mod card;
 mod chain;
 mod keep;
 mod light;
@@ -28,7 +30,7 @@ use crate::{assets::Assets, scene::EntityDesc, world::World};
 use anyhow::{Context, Result, ensure};
 use skald_scene::{
     FlatDesc,
-    flat2d::{Pool, Space, SpriteDesc},
+    flat2d::{Blend, Pool, Space, SpriteDesc},
 };
 use std::sync::Arc;
 
@@ -68,6 +70,10 @@ impl World {
     pub fn is_flat(&self) -> bool {
         self.flat.is_some()
     }
+    /// Punkte je Meter für Bilder, die selbst nichts dazu sagen
+    pub fn texels2(&self) -> f32 {
+        self.flat.as_ref().map_or(16.0, |p| p.desc.canvas.texels)
+    }
     /// Einem neuen oder geänderten Ding geben, was seine Beschreibung für 2D verlangt
     pub(crate) fn dress2(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
         let sprite = match &d.sprite {
@@ -102,8 +108,21 @@ impl World {
         Ok(())
     }
     fn picture(&self, s: &SpriteDesc) -> Result<Box<Sprite>> {
-        let p = self.flat.as_ref().context("sprite only works in a 2D scene, one with a [canvas]")?;
         s.check()?;
+        let Some(p) = &self.flat else {
+            // In 3D eine Tafel, siehe `card.rs`
+            let only_2d = [
+                (!s.effect.is_empty(), "effect"),
+                (!s.layer.is_empty(), "layer"),
+                (s.outline.is_some(), "outline"),
+                (s.order != 0.0, "order"),
+            ];
+            for (is, key) in only_2d {
+                ensure!(!is, "sprite.{key} only works in a 2D scene, one with a [canvas]");
+            }
+            ensure!(s.blend != Blend::Multiply, "sprite.blend = \"multiply\" only works in a 2D scene");
+            return Ok(Box::new(Sprite::new(s, self.shelf.get(&s.image)?, 0)?));
+        };
         p.shelf.check_effect(&s.effect)?;
         Ok(Box::new(Sprite::new(s, p.shelf.get(&s.image)?, p.desc.layer(&s.layer)?)?))
     }
@@ -133,14 +152,13 @@ impl World {
     }
     /// Alle Bilder, die diese Szene nennt, jetzt lesen: Beim ersten Auftritt ruckelt sonst das Spiel
     pub(crate) fn fetch_sprites(&self) -> Result<()> {
-        let Some(p) = &self.flat else { return Ok(()) };
         let all = self.scene.descs().filter_map(|e| Some((e.sprite.as_ref()?, e.origin.as_ref())));
         for (s, o) in all {
-            p.shelf.get(&s.image).with_context(|| o.map(|o| o.to_string()).unwrap_or_default())?;
+            self.shelf.get(&s.image).with_context(|| o.map(|o| o.to_string()).unwrap_or_default())?;
         }
         for n in &self.scene.preload {
-            if p.shelf.has(n) {
-                p.shelf.get(n)?;
+            if self.shelf.has(n) {
+                self.shelf.get(n)?;
             }
         }
         Ok(())

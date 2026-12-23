@@ -6,13 +6,37 @@ return function(B)
     local function game()
         return require("skald/match").now
     end
+    -- Ein Zeichen am Fadenkreuz und sein Klang. Das neue löst das alte ab, nur ein letzter Treffer bleibt stehen
+    local HIGH = { hit = 1, head = 1.3, armour = 0.85, broke = 0.7, down = 0.6 }
+    local function mark(m, h)
+        for i = #m.hits, 1, -1 do
+            if not m.hits[i].down then table.remove(m.hits, i) end
+        end
+        table.insert(m.hits, h)
+        local kind = if h.down
+            then "down"
+            elseif h.broke then "broke"
+            elseif h.head then "head"
+            elseif h.plate then "armour"
+            else "hit"
+        local own = B.look.sounds[kind]
+        if own ~= "" then
+            audio:play(own)
+        elseif B.look.sounds.hit ~= "" then
+            audio:play(B.look.sounds.hit, { pitch = HIGH[kind] })
+        end
+    end
     on("hurt", function(ev)
         local g = game()
         if not g or not ev.s or ev.by == ev.s then return end
         for _, p in g.locals do
             local m = B.mind(p)
-            if ev.by == p.s and ev.amount + (ev.armour or 0) > 0 then
-                table.insert(m.hits, { t = time.now, head = ev.zone == "head", down = ev.s:dead() })
+            local plate = ev.armour or 0
+            if ev.by == p.s and ev.amount + plate > 0 then
+                mark(m, {
+                    t = time.now, head = ev.zone == "head", down = ev.s:dead(), plate = plate > ev.amount,
+                    broke = plate > 0 and ev.s.s.armour < 0.5, k = clamp((ev.amount + plate) / 40, 0.6, 1.6),
+                })
             elseif ev.s == p.s and ev.by and ev.by.e.alive then
                 table.insert(m.from, { t = time.now, pos = ev.by.e.pos, k = clamp(ev.amount / 25, 0.45, 1) })
             end
@@ -22,7 +46,7 @@ return function(B)
     on("ride_hurt", function(ev)
         local g = game()
         for _, p in if g and ev.by then g.locals else {} do
-            if ev.by == p.s then table.insert(B.mind(p).hits, { t = time.now, down = ev.ride.hp <= 0 }) end
+            if ev.by == p.s then mark(B.mind(p), { t = time.now, down = ev.ride.hp <= 0 }) end
         end
     end)
     on("match:kill", function(ev)

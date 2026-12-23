@@ -115,6 +115,7 @@ impl Weather {
                 life: t + 0.16,
                 jag: (from.y - at.y) * 0.11,
                 light: 0.0,
+                ..Default::default()
             });
         }
         let cloud = Vec3::new(from.x, d.cloud_base + high * 0.3, from.z);

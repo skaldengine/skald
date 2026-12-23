@@ -235,7 +235,7 @@ function S:step(c, dt)
         c.slot, self.take_slot = self.take_slot, nil
     end
     local body = {
-        speed = self:tempo(), grounded = self.e.grounded, crouch = s.duck > 0.5,
+        speed = self:tempo(), grounded = self.e.grounded, crouch = s.duck > 0.5, runs = s.runs,
         busy = self.busy or self.u:has("stun") or self.u:has("disarm") or not ride.armed(self),
     }
     if (c.fire or c.aim) and s.shield > 0 and c.fire then s.shield = 0 end

@@ -120,8 +120,18 @@ impl Road {
             if desc.closed {
                 // Die erste Station bleibt die erste
                 list.rotate_right(1);
+                start = len - start;
             }
-            start = len - start;
+        }
+        if desc.closed {
+            ensure!(desc.finish == 0.0, "finish is for a stage with two ends. A lap ends where it starts");
+        } else {
+            let left = len - start - desc.finish;
+            ensure!(
+                start >= 0.0 && desc.finish >= 0.0 && left > 2.0,
+                "start = {start} and finish = {} leave {left:.0} m of a road of {len:.0} m to race on",
+                desc.finish
+            );
         }
         let m = list.len();
         for i in 0..m {

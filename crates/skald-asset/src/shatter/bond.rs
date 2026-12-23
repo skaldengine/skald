@@ -35,8 +35,9 @@ pub(super) fn bonds(all: &[Piece], gap: f64) -> Vec<Bond> {
                 if there.len() == 1 { std::cmp::Ordering::Equal } else { far(**a).total_cmp(&far(**b)) }
             });
             let j = *near.unwrap();
-            // Jede Fläche kommt von beiden Seiten vor
-            sum.entry((i.min(j), i.max(j))).or_default().add(t.area() * 0.5, m, (all[j].mid - all[i].mid) * side(i, j));
+            // Jede Fläche kommt von beiden Seiten vor und schaut von ihrem Stück weg
+            let n = (t.v[1].o - t.v[0].o).cross(t.v[2].o - t.v[0].o).normalize_or_zero();
+            sum.entry((i.min(j), i.max(j))).or_default().add(t.area() * 0.5, m, n * side(i, j));
         }
     }
     touching(all, gap, &mut sum);
@@ -46,6 +47,8 @@ pub(super) fn bonds(all: &[Piece], gap: f64) -> Vec<Bond> {
         area: s.area as f32,
         at: (s.at / s.area.max(1e-12)).as_vec3(),
         dir: s.dir.as_vec3().normalize_or((all[b].mid - all[a].mid).as_vec3().normalize_or(glam::Vec3::Y)),
+        // Zwei Bretter sind verleimt oder genagelt, dort läuft keine Faser durch
+        grain: if all[a].from.0 == all[b].from.0 { all[a].grain } else { glam::Vec3::ZERO },
     };
     sum.into_iter().filter(|(_, s)| s.area > 1e-7).map(bond).collect()
 }

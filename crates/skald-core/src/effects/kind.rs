@@ -1,6 +1,6 @@
 //! Aus der Beschreibung einer Quelle wird, was die Karte liest: Verläufe an festen Stellen, Kräfte, ein Muster-Stoß.
 use super::desc::{EmitterDesc, Hit, InWater, LookName, When};
-use skald_render::{self as r, EffectBatch, EffectKind, STEPS};
+use skald_render::{self as r, EffectBatch, EffectKind, STEPS, Shade};
 
 /// Zwischen den Stützstellen einer Kurve, davor und dahinter gilt die nächste
 fn along<const N: usize>(keys: &[[f32; N]], q: f32) -> [f32; N] {
@@ -29,6 +29,12 @@ impl EmitterDesc {
         use LookName::*;
         let own = matches!(self.look, Glow | Spark | Flame | Flash | Star | Haze | Shock);
         self.lit.unwrap_or(if own { 0.0 } else { 1.0 })
+    }
+    /// Mit anderen Werten für seinen Shader
+    pub fn shaded(&self, more: &Shade) -> Self {
+        let mut e = self.clone();
+        e.values.extend(more.clone());
+        e
     }
     /// Richten sich seine Teilchen nach ihrer Quelle, solange sie leben?
     pub fn is_tied(&self) -> bool {
@@ -115,7 +121,9 @@ impl EmitterDesc {
             pull_range: self.pull_range,
             trail: self.trail,
             trail_width: self.trail_width,
-            pad: [0; 2],
+            // Trägt `fx/looks.rs` ein
+            own: 0,
+            pad: 0,
         }
     }
     /// Stoß am Nullpunkt mit dem, was in der Datei steht. Die Farbe steckt schon in der Art

@@ -8,7 +8,7 @@ mod texture;
 mod track;
 mod weave;
 
-pub use shards::shard_name;
+pub use shards::{ShardNames, shard_name};
 pub(super) use weave::fabrics;
 
 pub use speech::{Take, voice_name};

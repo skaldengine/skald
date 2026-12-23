@@ -6,6 +6,9 @@
 #include "glass_pattern.slang"
 #include "math.slang"
 #include "sky.slang"
+#ifdef OWN
+#include "own_veil.slang"
+#endif
 
 /// Ein Treffer auf Durchsichtigem, so knapp wie für Schatten nötig
 struct Pane {
@@ -103,9 +106,17 @@ Way way(Frame* f, float3 o, float3 d, float tmax, float px, uint mask) {
             float3 a = exp(-g->absorb * g->thick / max(sqrt(1 - (1 - c * c) / sq(g->ior)), .2));
             r.t *= lerp(float3(1), a * col.rgb * (1 - back) * (1 - col.w) * (1 - g->dirt * .35), keep);
         } else {
-            float a = saturate(veil(f, *g, s.lp, s.uv, s.n, c, s.i->variation).a) * keep;
+            float a = saturate(veil(f, *g, s.lp, s.uv, s.n, c, s.i->variation).a);
+            float3 glow = s.m->emissive * s.i->glow * col.rgb;
+#ifdef OWN
+            if ((s.m->flags & M_OWN) != 0) {
+                float2 bc = q.CandidateTriangleBarycentrics();
+                own_veil(f, s.i, s.ix, bc, o + d * t, d, t * .01, true, col.rgb, glow, a);
+            }
+#endif
+            a *= keep;
             if (g->add == 0) r.t *= lerp(float3(1), 1 - a, .85);
-            r.add += s.m->emissive * s.i->glow * col.rgb * a;
+            r.add += glow * a;
         }
         if (t < r.first) {
             r.first = t;

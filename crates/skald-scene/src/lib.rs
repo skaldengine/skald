@@ -24,6 +24,7 @@ mod nav;
 mod origin;
 mod physics;
 mod place;
+mod plane;
 mod prefab;
 mod random;
 mod scatter;
@@ -53,6 +54,7 @@ pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc, SpotDe
 pub use origin::{Origin, ThingKind};
 pub use physics::{ChainDesc, ClothDesc, JointDesc, PhysicsDesc, PinDesc, VehicleDesc, VolumeDesc};
 pub use place::{COLUMNS, Column, FLAT as FLAT_COLUMNS, PlaceDesc, Row};
+pub use plane::PlaneDesc;
 pub use prefab::PrefabDesc;
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
@@ -65,7 +67,7 @@ pub use zone::ZoneDesc;
 use crate::cars::{Assist, Make};
 use crate::weather::{SkyDesc, WeatherDesc};
 use glam::Vec2;
-use skald_render::{Env, WaterDesc};
+use skald_render::{ComputeDesc, Env, ScreenDesc, WaterDesc};
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Eine ganze Szene, aus allen ihren Dateien und mit aufgelösten Prefabs. Die Dinge entstehen in dieser Reihenfolge:
@@ -83,6 +85,9 @@ pub struct SceneDesc {
     pub light: Vec<LightDesc>,
     pub fire: Option<FireDesc>,
     pub water: Vec<WaterDesc>,
+    /// Schritte für Shader des Spiels, siehe docs/en/shaders.md
+    pub compute: Vec<ComputeDesc>,
+    pub screen: Vec<ScreenDesc>,
     pub mist: Vec<MistDesc>,
     /// Blut, Moos, Risse, Runen: aufgeklebt auf das, was da ist
     pub decal: Vec<DecalDesc>,

@@ -20,6 +20,10 @@ struct Look {
     [[vk::location(10)]] nointerpolation float size: SIZE;
     [[vk::location(11)]] nointerpolation float back: BACK; // Blick gegen die Sonne
     [[vk::location(12)]] nointerpolation float lit: LIT;
+#ifdef OWN
+    [[vk::location(13)]] float3 at: PLACE; // in der Welt
+    [[vk::location(14)]] nointerpolation uint own: MINE;
+#endif
 };
 
 /// Weg von hier bis zur Fläche dahinter, in Metern

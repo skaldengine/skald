@@ -1,7 +1,8 @@
 //! Auf einmal zerstört: durch eine Druckwelle, oder weil ein Skript etwas zerfallen lässt.
-use super::{NONE, crack::Tear, grip};
+use super::{NONE, crack::Tear, fibre, grip};
 use crate::world::{Blast, World};
 use glam::Vec3;
+use skald_asset::shatter::Bond;
 
 /// So lange gleiten Stücke, die auf einmal zerfallen
 const SLICK: f32 = 1.4;
@@ -29,8 +30,8 @@ impl World {
             let (g, e) = (grip(&shards), self.get(id).unwrap());
             let at = e.xform();
             let whole = !self.wrecks.list.contains_key(&id);
-            let over = |p: Vec3| b.at(p).0 / g.tough;
-            if whole && !shards.bonds.iter().any(|x| over(at.transform_point3(x.at)) >= 1.0) {
+            let over = |p: Vec3, x: &Bond| b.at(p).0 / (g.tough * fibre(x));
+            if whole && !shards.bonds.iter().any(|x| over(at.transform_point3(x.at), x) >= 1.0) {
                 continue;
             }
             if !self.take_apart(id) {
@@ -40,7 +41,7 @@ impl World {
             let mut tears = vec![];
             for mut x in std::mem::take(&mut w.bonds) {
                 let (p, area) = (w.bond_at(&x), w.area(x.of));
-                x.hurt += over(p);
+                x.hurt += over(p, &shards.bonds[x.of as usize]);
                 if x.hurt >= 1.0 { tears.push(Tear { at: p, area }) } else { w.bonds.push(x) }
             }
             if !tears.is_empty() {

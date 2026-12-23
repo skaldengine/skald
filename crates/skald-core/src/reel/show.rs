@@ -2,10 +2,10 @@
 use super::{keys::Track, sheet::Hung};
 use crate::{
     fx::Fx,
-    world::{World, Wreck},
+    world::{Entity, World, Wreck},
 };
 use glam::{Mat4, Quat, Vec3};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// `[[Sekunde der Vorführung, Tempo], …]`
 pub type Speed = Vec<[f32; 2]>;
@@ -17,6 +17,8 @@ pub struct Play {
     pub(super) run: f32,
     pub(super) speed: Speed,
     pub(super) fx: Fx,
+    /// Figuren, die nicht zu sehen sind, samt allem, was sie tragen
+    hide: Vec<u32>,
     /// Lagen im letzten gezeigten Bild, für die Bewegungsunschärfe
     was: HashMap<u32, Mat4>,
     /// Trümmer im letzten gezeigten Bild
@@ -36,9 +38,9 @@ struct Out {
     next: u32,
 }
 impl Play {
-    pub(super) fn new(at: f32, secs: f32, speed: Speed) -> Self {
+    pub(super) fn new(at: f32, secs: f32, speed: Speed, hide: Vec<u32>) -> Self {
         let (fx, was, ruins) = (Fx::default(), HashMap::new(), BTreeMap::new());
-        Self { at, end: at + secs, run: 0.0, speed, fx, was, ruins, out: None }
+        Self { at, end: at + secs, run: 0.0, speed, fx, hide, was, ruins, out: None }
     }
     /// Weiter. `false`: zu Ende
     pub(super) fn turn(&mut self, now: f32, dt: f32) -> bool {
@@ -64,6 +66,7 @@ impl World {
         let Some(mut r) = self.reel.take() else { return };
         if let Some(mut p) = r.show.take() {
             let mut o = Out { count: self.entities.len(), next: self.edge(), ..Default::default() };
+            let veil = self.veil(&p.hide);
             for (i, e) in self.entities.lent().iter_mut().enumerate() {
                 o.look.push((e.visible, e.unseen));
                 e.unseen = false;
@@ -87,6 +90,7 @@ impl World {
                     e.prev = p.was.get(&e.id).copied().unwrap_or_else(|| e.xform());
                     p.was.insert(e.id, e.xform());
                 }
+                e.visible &= !veil.contains(&e.id);
             }
             let ruins = r.ruins.at(p.at, &p.ruins);
             o.wrecks = std::mem::replace(&mut self.wrecks.list, ruins);
@@ -98,12 +102,24 @@ impl World {
         }
         self.reel = Some(r);
     }
+    /// Diese Figuren und was an ihnen hängt, auch über mehrere Ecken
+    fn veil(&self, hide: &[u32]) -> BTreeSet<u32> {
+        let mut all: BTreeSet<u32> = hide.iter().copied().collect();
+        let mut had = 0;
+        while had < all.len() {
+            had = all.len();
+            let on = |e: &&Entity| e.attach.as_ref().is_some_and(|a| all.contains(&a.parent));
+            let more: Vec<u32> = self.entities.iter().filter(on).map(|e| e.id).collect();
+            all.extend(more);
+        }
+        all
+    }
     /// Was inzwischen fort ist, etwa eine Granate, für dieses Bild noch einmal hinstellen
     fn ghosts(&mut self, r: &super::Reel, p: &mut Play) {
         let now = p.at;
         let seen = |(id, t): &(&u32, &Track)| t.gone.is_some() && t.there(now) && !r.sheets.knows(**id);
         for (id, t) in r.things.iter().filter(seen) {
-            let Some(l) = t.keys.at(p.at).filter(|l| l.visible) else { continue };
+            let Some(l) = t.keys.at(p.at).filter(|l| l.visible && !p.hide.contains(&t.on)) else { continue };
             let new = self.add("", &t.model);
             if let Some(w) = self.wrecks.list.remove(id) {
                 self.wrecks.list.insert(new, w);

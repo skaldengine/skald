@@ -2,6 +2,17 @@
 
 A game can bring its own shaders. They are small text files in [Slang](https://shader-slang.org), a language close to HLSL, in `shaders/` of the game or of one of its [packages](packages.md). A file only holds the functions you need. There is nothing to include, no vertex layout and no pipeline to describe: the engine calls the functions wherever the surface shows up.
 
+| To draw | Write | Named in |
+|---|---|---|
+| [A surface](#a-material), moved points, holes | `surface`, `move`, `hole` | `materials.toml` |
+| [Something you can see through](#shields-ghosts-and-light) | `surface` | `materials.toml`, with `veil` |
+| [Particles](#particles) | `particle` | `effects/*.toml` |
+| [Trails, bolts, rings, tracers](#ribbons) | `ribbon` | `fx:trail{…}` and its siblings |
+| [Something that remembers](#memory): waves, heat, tracks, growth | `cell` | `[[compute]]` of a scene |
+| [The whole picture](#the-whole-picture): ink lines, night vision, a wound | `screen` | `[[screen]]` of a scene |
+
+One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere. `skald recipe shader` prints a scene with all of them: ice that melts, a rock that breathes, a pool with waves, a column of light, a stone that burns away, and the picture as ink.
+
 This page is about 3D. For sprites see [2D effects](2d.md#effects).
 
 ## A material
@@ -56,7 +67,7 @@ Write at least one of them. Names and order of the parameters are fixed.
 
 ### Values
 
-Every line of `struct Values` is one value: `float`, `float2`, `float3`, `float4`, `int`, `bool` or `Image`, at most 32, with a default in plain numbers. The comment behind it is shown in the editor. An `Image` is the name of a [texture set](scene-format.md#materials):
+Every line of `struct Values` is one value: `float`, `float2`, `float3`, `float4`, `int`, `bool`, `Image` or [`Grid`](#memory), at most 32, with a default in plain numbers. The comment behind it is shown in the editor. An `Image` is the name of a [texture set](scene-format.md#materials):
 
 ```c
 struct Values {
@@ -95,6 +106,7 @@ All but the first parameter can be left out. An image that is not set is white a
 | `normal` | In the world, it need not be normalised |
 | `rough`, `metal`, `ao` | 0 to 1 |
 | `glow` | Light it gives off, like `emissive` of a material |
+| `opacity` | Only with [`veil`](#shields-ghosts-and-light): 0 is not there, 1 hides what is behind |
 
 Helpers: `noise(p)` and `fbm(p, octaves)` 0 to 1, `random(p)` fixed for a place, `cells(p)` distances to the nearest and second nearest core, `edge(p, power)` 1 at the rim and 0 in the middle, `rotate(p, degrees)` for `float2`, and everything Slang brings, `lerp`, `smoothstep`, `saturate`, `sin` and so on. Shared functions go into a file without any of the functions above, and are used with `#include "tools.slang"`.
 
@@ -115,9 +127,265 @@ Values may change in every frame, that compiles nothing. Those of a thing go bef
 
 On the command line: `skald set material.ice.values.melt 0.5`, `skald set block.shade.melt 0.5`.
 
+## Shields, ghosts and light
+
+A material with [`veil`](transparency.md#veil) is seen through and glows: a shield, a chain of light, ice that grows. `surface` draws it as well, and `s.opacity` says how much of it is there.
+
+```c
+struct Values {
+    float grown = 1; // 0 is nothing, 1 is all of it
+    float3 light = float3(1, 3, 6); // colour of the front
+}
+
+void surface(inout Surface s, Point p, Values v) {
+    float2 c = cells(p.local * 4);
+    float there = v.grown * 1.2 - p.uv.y - c.x * .2;
+    s.opacity *= smoothstep(0, .05, there);
+    s.glow += v.light * smoothstep(.15, 0, abs(there));
+}
+```
+
+```toml
+[ice_wall]
+a = { tint = [0.7, 0.85, 0.95] }
+veil = { opacity = 0.6, rim = 0.4 }
+emissive = [0.1, 0.3, 0.5]
+shader = "grow"
+```
+
+`s` arrives with what `veil` gives: its pattern in `opacity`, the colour of the layer and `emissive`. Colour and glow count as much as `opacity` says, so where it is 0 there is nothing. `add`, `soft`, `edge` and `distort` keep working. `normal`, `rough`, `metal` and `ao` have no effect. `move` and `hole` are not possible here: put `move` into the mesh or the animation, and set `opacity` to 0 for a hole. The shadow of a veil is as dense as its `veil.opacity`, whatever the shader draws.
+
+## Particles
+
+`shaders/ember.slang`:
+
+```c
+struct Values {
+    float3 hot = float3(9, 4, 1); // colour in the middle
+    float heat = 1; // 0 is cold ash
+}
+
+float4 particle(Particle p, Values v) {
+    float r = length(p.uv);
+    float body = smoothstep(1, 0, r + noise(float3(p.uv * 3, p.random * 50 + p.age * 2)) * .6);
+    float3 ash = p.color.rgb * p.light;
+    float glow = v.heat * (1 - p.age);
+    return float4((ash + v.hot * glow) * body, body * (1 - glow)) * p.color.a * p.soft;
+}
+```
+
+`effects/forge_ember.toml`:
+
+```toml
+[[emitter]]
+name = "ember"
+shader = "ember"
+values = { heat = 1.5 }
+rate = 20
+life = [0.8, 2]
+size = [0.02, 0.05]
+```
+
+`particle` is called for every pixel on the square of a particle. It returns the light that is added in `rgb`, and in `a` how much of the picture behind it is hidden. So a colour has to be multiplied with its opacity, and `a = 0` only glows. Fog, glass and the order from far to near are added by the engine, and what is behind something solid is not drawn.
+
+`look` of the [emitter](effects.md#write-one) still decides how the square stands: `leaf`, `shard` and `paper` turn over in space, `flame` stands upright, and with `stretch` it lies along the way it flies. All others face the camera. It does not go together with `haze`, `shock` and `model`. The trail behind a particle keeps the look of the engine.
+
+| Field of `p` | Meaning |
+|---|---|
+| `uv` | −1 to 1, y is up, or forward with `stretch` |
+| `age`, `random` | 0 to 1 over its life, and a number from 0 to 1 that differs from particle to particle |
+| `color` | From the effect, with its course, `palette` and fading. Multiply with `color.a` to keep the fading |
+| `light` | What shines on it. 1 with `lit = 0`, which is the default of looks that glow |
+| `size` | Half its width in metres |
+| `world`, `view`, `distance`, `time` | As for a surface |
+| `room`, `soft` | Metres to what is behind it, and the same as 0 right in front of it to 1 at the distance `soft` of the emitter |
+| `pixel` | Width of a pixel in `uv` |
+
+Other values while it runs: `effect = { name = "forge_ember", values = { heat = 2 } }` at an entity, `fx:play("forge_ember", { values = { heat = 2 } })`, or
+
+```lua
+fx:shade(id, { heat = 0.2 })   -- an effect, everything on an entity, or a trail
+fx:shade(id, {})               -- back to the file
+```
+
+An effect that got values this way keeps its own set, so its particles change even while they fly. Those that started before the first call keep what they had.
+
+## Ribbons
+
+`fx:trail`, `fx:bolt`, `fx:ring` and `fx:tracer` take `shader` and `values` as well:
+
+```c
+float4 ribbon(Ribbon r, Values v) {
+    float along = r.way * 4 - r.time * 6;
+    float wave = smoothstep(.3, 0, abs(r.uv.y - .5 - sin(along) * .3));
+    return float4(r.color.rgb * wave, 0) * (1 - r.uv.x) * r.color.a;
+}
+```
+
+```lua
+local id = fx:trail{ who = hero, color = { 2, 4, 9, 1 }, life = 0.4, shader = "wave" }
+```
+
+It returns the same as `particle`. What `uv` means depends on the ribbon:
+
+| `part` | From | `uv.x` | `uv.y` | `way` |
+|---|---|---|---|---|
+| 0 | `fx:trail` | Age, 0 to 1 | Along the blade, 1 at the tip | Metres it has moved |
+| 1 | `fx:bolt`, `fx:tracer` | Along it, 0 to 1 | Across, −1 to 1, 0 in the middle | A bolt: as `uv.x` |
+| 2 | `fx:ring` | Its life, 0 to 1 | 0 inside, 1 outside | Metres around |
+| 3 | `fx:ring` with `from == to` | Its life, 0 to 1 | 0 in the middle, 1 at the rim | Angle in radians |
+| 4 | The upright edge of `fx:ring` | Its life, 0 to 1 | 0 at the ground, 1 at the top | Metres around |
+
+`color`, `world`, `distance`, `time`, `room` and `pixel` are as for a particle. The lights that these effects cast stay as they are.
+
+## Memory
+
+All functions so far forget everything after each picture. `cell` does not: it computes a grid of cells from what they were a moment ago. Every other shader of the game can read the result.
+
+`shaders/ripple.slang`:
+
+```c
+struct Values {
+    float3 hit; // x and z in the world, and how hard
+    float calm = .985; // what is left of a wave after each step
+}
+
+// x is the height of the wave, y its height one step before
+float4 cell(Cell c, Values v) {
+    float around = c.near(-1, 0).x + c.near(1, 0).x + c.near(0, -1).x + c.near(0, 1).x;
+    float h = (around * .5 - c.old.y) * v.calm;
+    float2 at = (c.uv.xy - .5) * 10; // the grid covers ten metres
+    h += v.hit.z * smoothstep(.4, 0, length(at - v.hit.xy));
+    return float4(h, c.old.x, 0, 0);
+}
+```
+
+`scenes/pond.toml`:
+
+```toml
+[[compute]]
+name = "ripples"
+shader = "ripple"
+size = [256, 256]
+```
+
+A material reads it with a value of the kind `Grid`. It finds the step by its name, so it is not mentioned in `values`:
+
+```c
+struct Values {
+    Grid ripples;
+}
+
+void surface(inout Surface s, Point p, Values v) {
+    float2 uv = p.world.xz / 10 + .5;
+    float e = 1.0 / 256;
+    float h = v.ripples.at(uv).x;
+    float2 slope = float2(v.ripples.at(uv + float2(e, 0)).x, v.ripples.at(uv + float2(0, e)).x) - h;
+    s.normal = normalize(float3(-slope.x, .04, -slope.y));
+}
+```
+
+```lua
+world:compute("ripples", { hit = v3(boat.pos.x, boat.pos.z, 0.2) })  -- values stay until they are set again
+world:compute("ripples", {})                                         -- back to the scene
+print(world:compute("ripples").hit[3])                                -- what scene and scripts have set
+```
+
+| Key of `[[compute]]` | Default | Meaning |
+|---|---|---|
+| `name` | required | How shaders and scripts call it: letters, digits and `_` |
+| `shader` | required | A shader with `float4 cell(Cell c, Values v)` |
+| `size` | `[256, 256]` | Cells in x, y and z. At most 2 million, and 4 million in all steps of a scene |
+| `rate` | 60 | Steps per second, by the clock of the game. The result does not depend on frames per second. After a long pause at most 8 steps are made up for |
+| `wrap` | false | What leaves on one side comes back on the other. Otherwise the outermost cells repeat |
+| `values` | | For `struct Values` |
+
+| Field of `c` | Meaning |
+|---|---|
+| `id`, `size` | Number of the cell in x, y, z, and of all cells |
+| `uv` | Its middle, 0 to 1 in x, y, z |
+| `old` | What this function returned for it last time |
+| `near(x, y, z)` | The same for the cell that is so many cells away |
+| `back(uv)` | The same anywhere, soft between cells. `c.back(c.uv.xy - wind * c.dt)` carries everything along |
+| `first`, `number` | `true` in the first step, when everything is 0, and how many there were before |
+| `time`, `dt` | Seconds, and the length of a step |
+
+| Call of a `Grid` | |
+|---|---|
+| `at(uv)` | Soft between cells, 0 to 1 across the grid, with two or three numbers |
+| `cell(id)` | One cell |
+| `size` | Number of cells. `size.x == 0`: this scene has no such step, then everything is 0 |
+
+Steps run in the order of the scene, before anything is drawn. A `cell` may read the grids of the steps above its own. All cells of a step are computed at the same time, that is why it sees its own only as they were. They live on the graphics card: scripts cannot read them, a saved game contains the values but not the cells, and a rewound or restarted scene begins with empty ones. To begin anew at any time, give it a value for that: `if (v.clear) return 0;`.
+
+A cell takes 32 bytes, and every step computes all of them: 256 × 256 costs little, a million cells sixty times a second do not. Take a smaller grid or a lower `rate` first.
+
+## The whole picture
+
+`shaders/ink.slang`:
+
+```c
+struct Values {
+    float3 ink = float3(.05, .04, .06); // colour of the lines
+    float width = 1.5; // in pixels
+    float wash = .4; // how much colour is lost
+}
+
+float3 screen(Pixel p, Values v) {
+    float2 e = p.texel * v.width;
+    float3 n = p.normal_at(p.uv);
+    float turn = 0, jump = 0;
+    for (int k = 0; k < 4; k++) {
+        float2 at = p.uv + e * float2(k == 0 ? 1 : k == 1 ? -1 : 0, k == 2 ? 1 : k == 3 ? -1 : 0);
+        turn = max(turn, 1 - dot(n, p.normal_at(at)));
+        jump = max(jump, p.distance_at(at) / p.distance - 1);
+    }
+    float drawn = p.sky ? 0 : max(smoothstep(.2, .6, turn), smoothstep(.02, .06, jump));
+    float grey = dot(p.color, float3(.3, .6, .1));
+    return lerp(lerp(p.color, float3(grey), v.wash), v.ink * p.white, drawn);
+}
+```
+
+`scenes/yard.toml`:
+
+```toml
+[[screen]]
+shader = "ink"
+strength = 0
+```
+
+```lua
+world:screen("ink", 1, 2)                        -- there after two seconds
+world:screen("ink", { ink = v3(0.3, 0, 0) })     -- other values
+if world:screen("ink") > 0 then … end            -- how strong it is right now
+```
+
+| Key of `[[screen]]` | Default | Meaning |
+|---|---|---|
+| `shader` | required | A shader with `float3 screen(Pixel p, Values v)` |
+| `name` | that of the shader | How scripts call it |
+| `at` | `"after"` | `"after"`: last, in full size and in the colours of the screen, 0 to 1. `"before"`: before upscaling, in the light of the scene. What is bright there glows and blinds afterwards |
+| `strength` | 1 | How much of the picture it replaces. At 0 it does not run and costs nothing |
+| `values` | | For `struct Values` |
+
+| Field of `p` | Meaning |
+|---|---|
+| `uv`, `id` | Place in the picture, 0 to 1 from the upper left, and as the number of the pixel |
+| `color` | What is there so far. Several steps follow each other in the order of the scene |
+| `size`, `texel` | Of the picture in pixels, and of a pixel in `uv` |
+| `distance`, `world`, `view` | To what is seen there, in metres, its place in the world, and the direction from the eye |
+| `sky` | Nothing solid is there. Then `distance` is very large |
+| `white` | How bright white is. 1 with `"after"`, with `"before"` it follows the exposure |
+| `at(uv)` | The picture somewhere else, as it was before this step |
+| `distance_at(uv)`, `world_at(uv)`, `normal_at(uv)` | The same for what is seen there |
+
+Glass, water and particles are in the picture, but not in `distance`, `world` and `normal_at`: these belong to what is solid behind them. Menus and texts are drawn later. `world.fade` was applied before. With `"before"` the picture is smaller and moves by parts of a pixel from frame to frame, upscaling smooths that: patterns finer than a pixel do not belong there. `[[screen]]` and `[[compute]]` are for 3D scenes.
+
+In the [editor](editor.md), **Create** › **Shaders of the game** adds either of them to the scene. The inspector shows the shaders that fit and a field for each value, there as well as for materials.
+
 ## Mistakes
 
-`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. `skald check` compiles all of them and compares every material with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
+`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. `skald check` compiles all of them and compares every material, every effect, `[[compute]]` and `[[screen]]` with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
 
 ## How it works, and its limits
 
@@ -134,4 +402,7 @@ What follows from it:
 - **A changed shader** takes some seconds, a changed value none.
 - **`move`**: shadows and reflections follow for the 48 nearest parts of things within 40 m, up to 200,000 triangles. Beyond that, and for copies from [`[[scatter]]`](scene-format.md) without `collide`, they show the shape at rest. Physics does not know about it either. Triangles stay whole: a coarse mesh moves coarsely, and at hard edges, where a corner has two normals, moving along the normal opens a gap. Move along `p.world - p.at` or a fixed direction there.
 - **`hole`**: seen by the picture, the sun, lamps, reflections and bounced light. Rain, contact with the ground and particles that hit something take the surface as closed.
-- Not together with `glass`, `veil`, `decal`, `fur` or a `special` for ground, skin, eyes, teeth, hair, roads and paint, and not for the [ground of a landscape](land.md#ground). Its plants and models take one. Not `relief` together with `move` or `hole`.
+- **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
+- **Veils**: mirrors and bounced light see what your shader draws. Shadows take the `opacity` from `materials.toml`, and beams in fog do not see it.
+- **`screen`** and **`cell`** are computed without neighbours on the screen: `ddx`, `fwidth` and the like do not exist there. Use `p.texel` and `c.size`.
+- Not together with `glass`, `decal`, `fur` or a `special` for ground, skin, eyes, teeth, hair, roads and paint, and not for the [ground of a landscape](land.md#ground). Its plants and models take one. Not `relief` together with `move` or `hole`.

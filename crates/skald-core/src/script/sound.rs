@@ -8,6 +8,7 @@ use crate::{
     acoustics::Route,
     world::{AudioCmd, Ring, Tune, World},
 };
+use glam::Vec3;
 use mlua::{Either, FromLua, Lua, LuaSerdeExt, Table, UserData, UserDataMethods, Value};
 use serde::Deserialize;
 use skald_sound::mixer::Grid;
@@ -38,17 +39,17 @@ fn tell(lua: &Lua, c: AudioCmd) -> R<()> {
 /// Oberfläche unter einem Punkt oder von einem Ding
 fn surface(w: &World, at: Either<Ent, V3>) -> String {
     let s = &w.book.surfaces;
-    let id = match at {
-        Either::Left(e) => e.0,
+    let (id, spot) = match at {
+        Either::Left(e) => (e.0, w.get(e.0).map_or(Vec3::ZERO, |e| e.pos)),
         Either::Right(p) => {
             if w.depth(p.0.x, p.0.z) > 0.02 && w.surface(p.0.x, p.0.z) > p.0.y - 0.02 {
                 return "water".into();
             }
-            w.below(p.0.x, p.0.z, p.0.y + 0.4).entity
+            (w.below(p.0.x, p.0.z, p.0.y + 0.4).entity, p.0)
         }
     };
     match w.get(id).filter(|_| id != 0) {
-        None => w.scene.sound.ground.clone(),
+        None => w.soil_at(spot),
         Some(e) => w.surface_of(s, e).map_or_else(|| w.scene.sound.walls.clone(), |i| s.get(i).name.clone()),
     }
 }

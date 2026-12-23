@@ -51,6 +51,15 @@ help = { en = "Higher frame rate when the processor is the slower part: pictures
 default = true
 
 [[option]]
+key = "display.death_cam"
+asked = true
+label = { en = "After your death", de = "Nach deinem Tod" }
+help = { en = "Shows how it happened, through the eyes of whoever hit you or over their shoulder.", de = "Zeigt, wie es dazu kam: durch die Augen dessen, der dich getroffen hat, oder über seine Schulter." }
+values = ["eyes", "shoulder", "off"]
+names = { eyes = { en = "Through their eyes", de = "Durch seine Augen" }, shoulder = { en = "Over their shoulder", de = "Über seine Schulter" }, off = { en = "Nothing", de = "Nichts" } }
+default = "eyes"
+
+[[option]]
 key = "display.fps_limit"
 label = { en = "Frame rate limit", de = "Bildrate begrenzen" }
 help = { en = "Keeps the computer cool and quiet. 0 = no limit.", de = "Hält den Rechner kühl und leise. 0 = keine Grenze." }

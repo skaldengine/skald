@@ -120,6 +120,14 @@ The view at the start. After that the camera belongs to the script.
 | `focus_on` | `""` | Keep this thing in focus: `"entity"` or `"entity:bone"` |
 | `lens` | | Shape of the blur, see [Exposure, colour, lens](picture.md#cameralens-blur) |
 
+### `[[compute]]`
+
+A shader of the game that computes a grid of cells again and again, for waves, heat, tracks or growth, see [Memory](shaders.md#memory).
+
+### `[[screen]]`
+
+A shader of the game over the whole picture, see [The whole picture](shaders.md#the-whole-picture).
+
 ### `[[mood]]`
 
 A box with values of its own for `[env]`, see [Moods](picture.md#moods).
@@ -151,8 +159,10 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. With `rt = false` it shrinks before it disappears. |
 | `collider` | – | See below |
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms, see [Physics](physics.md) |
+| `falls` | 0 | Above 0 the entity stands fixed until [nothing carries it any more](physics.md#what-loses-its-support), then it falls as a body of that many kilograms |
 | `breaks` | true | May break if its model is listed in [`breakables.toml`](physics.md#things-that-break) |
 | `boat` | – | Makes the entity a [boat](#boats-and-things-that-float) |
+| `plane` | – | Gives a loose entity or a boat wings and an engine, see [Planes](planes.md) |
 | `tags` | `[]` | Groups for `world:all(tag)` |
 | `light` | – | A [lamp](lights.md) attached to the entity, `pos` relative to it |
 | `channels` | `[1]` | [Light channels](lights.md#channels) it listens to |
@@ -389,6 +399,7 @@ A loose body (`mass`) floats by the shape of its collider: a flat box lies flat,
 | `bow` | 2.2 | Shape of the ends: 1 = diamond, 2 = rowing boat, 6 = barge |
 | `speed`, `accel` | 3.5, 1.2 | Top speed in m/s and acceleration in m/s² |
 | `turn` | 40 | Degrees per second at full speed |
+| `skim` | 0 | 0 = pushes through the water, 1 = a speedboat: with speed it lifts itself out, meets less drag and leans into bends. Without it a fast boat never gets near its `speed` |
 
 The `collider` of a boat is its deck, not its hull: a flat box or a `mesh` where people stand.
 

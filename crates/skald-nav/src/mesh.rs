@@ -251,6 +251,14 @@ impl Mesh {
             }
         }
     }
+    /// Kanten einer Kachel, hinter denen es nicht weitergeht, dazu die Mitte ihres Vielecks
+    pub fn shut(&self, slot: usize) -> Vec<(Vec3, Vec3, Vec3)> {
+        let Some(t) = self.tile(slot) else { return vec![] };
+        let all = t.edges().filter(|e| e.2 == SHUT);
+        all.map(|(p, k, _)| (t.edge(&t.polys[p as usize], k), t.polys[p as usize].mid))
+            .map(|((a, b), m)| (a, b, m))
+            .collect()
+    }
     pub fn bytes(&self) -> usize {
         self.slots.iter().filter_map(|s| s.tile.as_ref()).map(|t| t.bytes()).sum()
     }

@@ -11,6 +11,7 @@ struct Push {
     float3 anchor;
     uint row; // Ding in der Tabelle
     uint tris;
+    uint pad;
 };
 [[vk::push_constant]] Push pc;
 

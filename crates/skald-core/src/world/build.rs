@@ -53,6 +53,7 @@ impl World {
             part!("files");
             let mut w = Self::empty(a, name, scene, seed)?;
             w.story = Arc::new(Story::load(a)?);
+            w.check_effects()?;
             w
         };
         {
@@ -185,8 +186,11 @@ impl World {
             tape: None,
             reel: None,
             stamps: vec![],
+            mire: Default::default(),
             decals: Default::default(),
             water: Arc::new(WaterSet::new(&scene.water)),
+            steps: super::Steps::new(&scene),
+            screens: super::Screens::new(&scene),
             pools: Default::default(),
             zones: vec![],
             scape,
@@ -200,6 +204,7 @@ impl World {
             last_down: 0,
             seat_last: [0; crate::input::SEATS.len()],
             desk: a.desk.clone(),
+            shelf: a.shelf.clone(),
             heard: None,
             story: Default::default(),
             texts: a.texts.clone(),

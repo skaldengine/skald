@@ -78,7 +78,8 @@ impl World {
         };
         let model = self.entities[i].model.clone();
         let lift = vec![0.0; chips.len()];
-        let w = Wreck { shards, model, scale, chips, bonds, clumps: vec![lump], kind, busy: 0, slick: 0.0, lift };
+        let (clumps, creaked) = (vec![lump], f32::MIN);
+        let w = Wreck { shards, model, scale, chips, bonds, clumps, kind, busy: 0, slick: 0.0, lift, creaked };
         self.wrecks.list.insert(id, w);
         true
     }

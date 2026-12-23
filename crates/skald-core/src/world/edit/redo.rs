@@ -1,5 +1,5 @@
 //! Ein einzelnes Ding nach geänderter Beschreibung, ohne dass es neu entsteht: Wer es kennt, kennt es weiter.
-use super::super::{Body, World};
+use super::super::{Body, World, spawn::check_plane};
 use crate::scene::{ColliderDesc, EntityDesc};
 use anyhow::{Context, Result};
 use std::sync::Arc;
@@ -18,6 +18,7 @@ impl World {
     /// Ein Ding an Ort und Stelle nach neuer Beschreibung
     pub fn redo(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
         self.check_paint(d)?;
+        check_plane(d)?;
         self.phys.remove(id);
         let y = if d.ground { self.ground(d.pos.x, d.pos.z) } else { 0.0 };
         let e = self.get_mut(id).context("the thing is gone")?;

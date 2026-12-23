@@ -91,9 +91,11 @@ impl Opts {
     /// Angaben, die nicht der Vorgabe entsprechen, ohne Datei und Namen
     pub fn args(&self, dir: &Path) -> Vec<String> {
         let values = [
-            ("scale", (self.scale != 1.0).then(|| self.scale.to_string())),
+            ("scale", self.scale.map(|s| s.to_string())),
+            ("up", self.up.clone()),
             ("turn", self.turn.map(|t| t.to_string())),
             ("scene", self.scene.clone()),
+            ("file-scene", self.file_scene.clone()),
             ("library", self.library.clone()),
             ("bones", self.bones.as_ref().map(|b| way(dir, b))),
             ("range", self.range.map(|[a, b]| format!("{a},{b}"))),
@@ -127,13 +129,22 @@ mod tests {
         let at = std::env::temp_dir().join(format!("skald_again_{}", std::process::id()));
         std::fs::create_dir_all(&at).unwrap();
         std::fs::write(at.join("a.fbx"), "").unwrap();
-        let o = Opts { scale: 0.01, turn: Some(-90.0), calm: true, credit: Some("me, CC0".into()), ..opts() };
+        let o = Opts {
+            scale: Some(0.01),
+            up: Some("z".into()),
+            file_scene: Some("roof".into()),
+            turn: Some(-90.0),
+            calm: true,
+            credit: Some("me, CC0".into()),
+            ..opts()
+        };
         let r = Record { file: "a.fbx".into(), args: o.args(&at), materials: BTreeMap::new() };
         save(&at, &All::from([("chair".to_string(), r)])).unwrap();
         let of = |n: &str| again(&at, &Opts { file: n.into(), ..opts() });
         let back = of("chair").unwrap().unwrap();
-        assert_eq!((back.scale, back.turn, back.calm, back.split), (0.01, Some(-90.0), true, false));
+        assert_eq!((back.scale, back.turn, back.calm, back.split), (Some(0.01), Some(-90.0), true, false));
         assert_eq!((back.name.as_deref(), back.credit.as_deref()), (Some("chair"), Some("me, CC0")));
+        assert_eq!((back.up.as_deref(), back.file_scene.as_deref()), (Some("z"), Some("roof")));
         assert!(back.file.ends_with("a.fbx") && of("chair.glb").unwrap().is_none());
         // Neue Angaben kommen dazu oder ersetzen die alten
         let more = Opts { file: "chair".into(), scale: 2.0, split: true, ..opts() };

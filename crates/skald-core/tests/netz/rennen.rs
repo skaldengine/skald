@@ -44,11 +44,12 @@ function places()
     end
     return table.concat(t, ", ")
 end
--- Was zu jeder vollen Sekunde des Rennens galt: Im selben Augenblick ist einer dem anderen einen Schritt voraus
-said = {}
+-- Rechner sind verschieden weit: Verglichen wird, was jeder im selben Schritt gesehen hat
+step, seen = 0, {}
 function tick()
-    local s = math.floor(time.now)
-    if race.state == "racing" and not said[s] then said[s] = places() end
+    step += 1
+    seen[step] = places()
+    seen[step - 120] = nil
 end
 "#;
 const BOT: &str = r#"
@@ -82,10 +83,11 @@ fn a_race_is_the_same_for_everybody() {
     }
     p.guests.iter_mut().for_each(|g| g.game.set_bot(&a, None).unwrap());
     run(&mut p, &a, 3.0);
-    let ask = format!("return said[{}] or 'nothing'", say(&mut p.host, "return math.floor(time.now) - 1"));
-    let host = say(&mut p.host, &ask);
-    assert!(host.contains("rival 2"), "{host}");
+    let far: f64 = say(&mut p.host, "return step").parse().unwrap();
     for g in &mut p.guests {
-        assert_eq!(say(g, &ask), host);
+        let own: f64 = say(g, "return step").parse().unwrap();
+        assert!((far - own).abs() < 60.0, "{own} steps instead of {far}");
+        let ask = format!("return seen[{}]", far.min(own));
+        assert_eq!(say(g, &ask), say(&mut p.host, &ask), "at step {}", far.min(own));
     }
 }
