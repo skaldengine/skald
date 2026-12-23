@@ -10,7 +10,8 @@ local home = crystal.pos
 -- How the figure moves and what the camera does: skald docs skald/move, skald docs skald/view
 player.new(hero, {
     kind = "third",
-    move = { speed = 1.9, sprint = 2.75, jump = 5.4 },
+    -- A walk, and a run with the sprint key. Low values of accel and stop show the weight of the body
+    move = { speed = 1.9, sprint = 2.75, jump = 5.4, accel = 16, stop = 20 },
     view = { dist = 3.6, pitch = 10 },
 })
 
