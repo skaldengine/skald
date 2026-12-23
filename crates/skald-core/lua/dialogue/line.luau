@@ -74,7 +74,7 @@ return function(t, line)
     if e and not table.find(t.cast, e) then table.insert(t.cast, e) end
     -- Angesprochen ist, wer zuletzt etwas gesagt hat, sonst der Spieler
     local other = if e and t.last and t.last ~= e and t.last.alive then t.last else t.with
-    if other == e then
+    if other == e or other and not other.alive then
         other = nil
         for _, o in t.cast do
             if o ~= e and o.alive then other = o end
