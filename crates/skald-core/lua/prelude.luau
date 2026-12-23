@@ -102,6 +102,7 @@ function wait_for(f, max) return coroutine.yield("cond", f, max) end
 
 -- Wert über Zeit ändern: tween(0.5, function(k) world.fade = k end)
 function tween(s, f)
+    if s <= 0 then f(1) end
     local t = 0
     while t < s do
         t = math.min(t + coroutine.yield("time", 0), s)
@@ -110,6 +111,7 @@ function tween(s, f)
 end
 
 function tween_real(s, f)
+    if s <= 0 then f(1) end
     local t = 0
     while t < s do
         t = math.min(t + coroutine.yield("real", 0), s)
