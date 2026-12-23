@@ -79,7 +79,7 @@ impl Ground {
             let deep = land.water(p.x, p.y).map_or(0.0, |w| (w - mid).max(0.0));
             [mid, slope, deep, (slope <= steep && deep < 0.6) as u32 as f32]
         };
-        let all: Vec<[f32; 4]> = (0..self.cells()).into_par_iter().map(one).collect();
+        let all: Vec<[f32; 4]> = (0..self.cells()).into_par_iter().with_min_len(256).map(one).collect();
         for c in 0..4 {
             t.f_mut(c).iter_mut().zip(&all).for_each(|(v, a)| *v = a[c]);
         }

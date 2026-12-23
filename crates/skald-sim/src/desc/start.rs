@@ -24,8 +24,8 @@ pub struct StartRoad {
 pub struct StartBuilding {
     pub kind: String,
     pub pos: [f32; 2],
-    #[serde(default)]
-    pub yaw: f32,
+    /// Fehlt sie, rückt das Haus an die nächste Straße. Sonst steht es genau hier
+    pub yaw: Option<f32>,
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

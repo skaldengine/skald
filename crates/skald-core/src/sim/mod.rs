@@ -8,6 +8,7 @@ mod keep;
 mod look;
 mod paint;
 mod report;
+mod smoke;
 
 pub use report::person;
 
@@ -42,6 +43,7 @@ pub struct Living {
     pub marked: Vec<u64>,
     /// Haus, das man gerade setzen will: Art, Ort, Drehung, passt es?
     pub ghost: Option<Ghost>,
+    turn: smoke::Turn,
     /// Zeit, die das letzte Bild brauchte, in Schritten der Simulation
     pub moved: f32,
 }
@@ -147,6 +149,7 @@ impl Living {
             show: None,
             marked: vec![],
             ghost: None,
+            turn: Default::default(),
             moved: 0.0,
         };
         l.bridges.fit(&l.sim, w);
@@ -190,6 +193,7 @@ impl World {
             self.clear_plants(p, &new);
         }
         l.recolor(self.time);
+        l.smoke(self);
         for e in l.sim.events.drain(..).collect::<Vec<_>>() {
             self.events.push(Event::Sim {
                 kind: l.sim.stage.tables[e.table].name.clone(),

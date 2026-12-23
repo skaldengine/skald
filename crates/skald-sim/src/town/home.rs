@@ -18,7 +18,7 @@ impl Town {
         let per = PAUSE as f32 / self.now.per_day as f32;
         for (k, n) in self.list.needs.iter().enumerate() {
             let less = per / n.desc.lasts.max(0.01);
-            s.tables[PEOPLE].f_mut(NEEDS + k).par_chunks_mut(8192).for_each(|v| {
+            s.tables[PEOPLE].f_mut(NEEDS + k).par_chunks_mut(8192).with_min_len(4).for_each(|v| {
                 v.iter_mut().for_each(|x| *x = (*x - less).max(0.0));
             });
         }

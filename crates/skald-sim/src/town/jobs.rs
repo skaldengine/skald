@@ -45,6 +45,13 @@ impl Town {
             self.hire(s, r, h);
         }
     }
+    pub(crate) fn vacant(&self) -> &[u32] {
+        &self.vacant
+    }
+    pub(crate) fn set_vacant(&mut self, s: &Stage, v: Vec<u32>) {
+        self.vacant = v;
+        self.vacant.retain(|h| (*h as usize) < s.tables[HOUSES].rows());
+    }
     pub(crate) fn count_vacant(&mut self, s: &Stage) {
         let t = &s.tables[HOUSES];
         self.vacant = t.each().filter(|h| t.u(STAFF)[*h] < t.u(WANTS)[*h]).map(|h| h as u32).collect();

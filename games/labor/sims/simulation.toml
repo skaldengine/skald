@@ -73,6 +73,10 @@ looks = [
     "simulation_haus_0", "simulation_haus_1", "simulation_haus_2", "simulation_haus_3",
     "simulation_haus_4", "simulation_haus_5", "simulation_haus_6", "simulation_haus_7",
 ]
+chimneys = [
+    [-1.84, 11.47, 1.2], [-2.06, 9.49, 0.8], [2.18, 9.19, 0.8], [1.8, 11.14, 1.2],
+    [2.17, 9.5, 0.8], [2.01, 11.82, 1.2], [1.29, 11.47, 1.2], [-1.39, 10.53, 0.8],
+]
 wants = { smoke = -0.5, noise = -0.3 }
 [building.workshop]
 size = [10, 11]
@@ -84,6 +88,7 @@ store = 60
 burns = 0.4
 lights = true
 looks = ["simulation_gross_0", "simulation_gross_1", "simulation_gross_2", "simulation_gross_3"]
+chimneys = [[2.61, 12.76, 1], [-1.9, 15.31, 1.5], [-2.13, 13.18, 1], [-2.7, 15.75, 1.5]]
 spreads = { noise = [0.02, 25] }
 
 # ---------------- Trades in the town
@@ -98,6 +103,7 @@ open = [6, 19]
 burns = 0.5
 lights = true
 looks = ["simulation_baecker_0", "simulation_baecker_1"]
+chimneys = [[3.4, 6.25, 4.9], [3.4, 6.25, 4.9]]
 spreads = { smoke = [0.03, 25] }
 spots = [[1.4, -5.6, 180], [2.4, -5.7, 170], [0.2, -5.8, 200]]
 [building.brewery]
@@ -109,6 +115,7 @@ store = 400
 burns = 0.3
 lights = true
 looks = ["simulation_brauer"]
+chimneys = [[2.53, 12.03, 1.44]]
 spreads = { smoke = [0.04, 30] }
 [building.weaver]
 size = [9.4, 11.4]
@@ -120,6 +127,7 @@ store = 60
 burns = 0.4
 lights = true
 looks = ["simulation_weber_0", "simulation_weber_1"]
+chimneys = [[1.71, 10.87, 0.84], [2.1, 10.37, 0.84]]
 [building.market]
 size = [20, 16]
 workers = 14
@@ -146,6 +154,7 @@ burns = 0.4
 lights = true
 tags = ["tavern"]
 looks = ["simulation_wirt_0", "simulation_wirt_1"]
+chimneys = [[-2.51, 14.47, 1.29], [3.51, 13.27, 0.86]]
 spreads = { noise = [0.08, 35] }
 spots = [
     [-4.6, -5.7, 180], [-3.8, -4.1, 0], [-0.5, -5.7, 180], [0.4, -4.1, 0], [3.8, -5.7, 180], [4.6, -4.1, 0],
@@ -158,6 +167,7 @@ room = 160
 public = true
 upkeep = 10
 looks = ["simulation_schule"]
+chimneys = [[-4.12, 11.36, 1.35]]
 tags = ["school"]
 [building.healer]
 size = [10, 11.6]
@@ -168,6 +178,7 @@ upkeep = 10
 tags = ["healer"]
 lights = true
 looks = ["simulation_heiler"]
+chimneys = [[2.27, 9.41, 0.74]]
 [building.watch]
 size = [8, 8]
 workers = 10
@@ -198,6 +209,7 @@ far = true
 tags = ["gate"]
 lights = true
 looks = ["simulation_gross_3"]
+chimneys = [[-2.7, 15.75, 1.5]]
 
 # ---------------- Outside the wall
 [building.farm]
@@ -210,6 +222,7 @@ burns = 0.3
 lights = true
 yard = "simulation_acker"
 looks = ["simulation_hof_0", "simulation_hof_1", "simulation_hof_2", "simulation_hof_3"]
+chimneys = [[1.73, 8.82, 1.2], [-2.02, 8.82, 1.2], [-1.74, 8.82, 1.2], [1.69, 8.82, 1.2]]
 [building.sheepfold]
 size = [16, 26]
 workers = 3
@@ -327,6 +340,11 @@ cost = 3
 width = 5.6
 look = "simulation_pflaster"
 cost = 6
+[road.alley]
+width = 3.6
+speed = 0.7
+look = "simulation_pflaster"
+cost = 3
 [road.track]
 width = 4
 speed = 0.9

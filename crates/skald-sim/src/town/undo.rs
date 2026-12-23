@@ -110,7 +110,7 @@ impl Town {
             Step::House { kind, at, yaw, id, built } => {
                 let id = if built != back {
                     self.fresh(s);
-                    let f = self.fits(s, kind, at, yaw);
+                    let f = self.placed(s, kind, at, yaw);
                     ensure!(f.ok(), "{}", f.why);
                     if built {
                         self.bill(s, kind, 1.0);

@@ -88,6 +88,18 @@ impl Town {
         f.why = self.blocked(s, kind, &f).or_else(|| self.too_dear(s, w, f.money)).unwrap_or_default();
         f
     }
+    /// Genau hier, ohne zu rücken: für Pläne. Die Straße, zu der man hinausgeht, darf weiter weg sein
+    pub fn placed(&self, s: &Stage, kind: usize, at: Vec2, yaw: f32) -> Fit {
+        let w = &self.list.works[kind];
+        let spot = self.roads.nearest(at, w.size().y * 0.5 + 40.0).map(|h| h.spot);
+        let mut f = Fit { kind, at, yaw, money: w.desc.cost.money(), spot, ..Fit::default() };
+        f.why = if spot.is_none() && !w.desc.far {
+            format!("a {} needs a street", w.name)
+        } else {
+            self.blocked(s, kind, &f).or_else(|| self.too_dear(s, w, f.money)).unwrap_or_default()
+        };
+        f
+    }
     fn blocked(&self, s: &Stage, kind: usize, f: &Fit) -> Option<String> {
         let (w, g, c) = (&self.list.works[kind], &s.ground, &s.tables[CELLS]);
         let p = Plan::new(f.at, w.size(), f.yaw);

@@ -305,6 +305,7 @@ People leave early enough to be there in time. Whoever has no plan for an hour s
 | `far` | false | May stand without a street |
 | `on` | | Formula for cells it has to stand on: `"ore > 0.2"` |
 | `looks` | `[]` | Models, chosen at random |
+| `chimneys` | `[]` | `[x, y, z]` in the house, one per look in the same order, or one for all. Smoke rises there while somebody is awake inside or works |
 | `spots` | `[]` | Where people stand while they are here and outside: `[x, z, yaw]`. Without spots nobody is seen. |
 | `lights` | false | Glowing surfaces of the model, its windows, only glow when it is dark and somebody is at home and awake |
 | `yard` | | [Material](materials.md) of the ground around it |
@@ -380,6 +381,8 @@ immune = 30               # days
 at = "healer"             # tag of buildings that shorten it
 ```
 
+A burning building shows flames, sparks and dark smoke by itself. `sim:ignite(id)` sets one on fire.
+
 ### Zones and growth
 
 ```toml
@@ -401,7 +404,7 @@ points = [[-80, 10], [-20, 4], [40, 12]]
 [[start.building]]
 kind = "mill"
 pos = [12, -8]
-yaw = 90
+yaw = 90                  # exactly here. Without yaw it moves to the edge of the next street and faces it
 [[start.zone]]
 kind = "homes"
 area = [[-80, -40], [80, -40], [80, 60], [-80, 60]]

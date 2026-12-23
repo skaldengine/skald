@@ -63,10 +63,32 @@ def lichte(p, alle=22):
 
 
 strassen, zonen, haeuser, mauer = [], [], [], []
+belegt = []  # Punkte aller Straßen, dicht
 
 
 def strasse(art, p, alle=22):
-    strassen.append((art, lichte(p, alle)))
+    """Aufnehmen, was nicht schon auf einer früheren Straße liegt"""
+    p = lichte(p, 3)
+    dicht = np.concatenate(belegt) if belegt else []
+    nah = np.array([len(dicht) > 0 and np.abs(dicht - (q[0] + 1j * q[1])).min() < 7 for q in p])
+    grenze = np.flatnonzero(np.diff(np.concatenate([[False], nah, [False]]).astype(int)))
+    doppelt = np.zeros(len(p), bool)
+    for a, b in zip(grenze[::2], grenze[1::2]):
+        # Eine Kreuzung ist kurz, erst was länger nebeneinander läuft, fällt weg. Die Enden bleiben als Anschluss
+        if b - a > 6:
+            doppelt[a + 1 : b - 1] = True
+    grenze = np.flatnonzero(np.diff(np.concatenate([[True], doppelt, [True]]).astype(int)))
+    for a, b in zip(grenze[::2], grenze[1::2]):
+        if laenge(p[a:b]) > 20:
+            strassen.append((art, lichte(p[a:b], alle)))
+            belegt.append(p[a:b, 0] + 1j * p[a:b, 1])
+
+
+def neu(pfad, zeilen):
+    """Erst daneben schreiben, dann tauschen: Die alte Datei kann noch woanders hängen"""
+    with open(pfad + ".neu", "w", encoding="utf8", newline="\n") as f:
+        f.write("\n".join(zeilen) + "\n")
+    os.replace(pfad + ".neu", pfad)
 
 
 def speiche(w, von, bis, bruecke=False):
@@ -82,6 +104,8 @@ def plan():
     for w in haupt:
         for i, t in enumerate(speiche(w, RINGE[0], WEIT if w != 90 else 640, w == 90)):
             strasse("street", t)
+    # Über den Platz, zwischen Kirche und Markt hindurch
+    strassen.append(("alley", np.array([ort(RINGE[0], 90), MITTE + [-1.8, 14], MITTE + [-1.8, -20], ort(RINGE[0], 270)])))
     # Kai auf beiden Seiten, so weit die Mauer reicht
     for s in (-1, 1):
         x = np.arange(-352, 353, 4.0)
@@ -113,14 +137,14 @@ def plan():
     zonen.append(("none", kreis(RINGE[0] - 4, 24)))
     haeuser.extend(
         [
-            ("church", MITTE + [-14, 2], 8),
+            ("church", MITTE + [-18, 2], 4),
             ("market", MITTE + [17, -13], 2),
             ("market", MITTE + [17, 12], 184),
-            ("well", MITTE + [3.5, 0], 0),
+            ("well", MITTE + [4.2, 0], 0),
         ]
     )
     for w in (181, 2, 270):
-        haeuser.append(("toll", ort(MAUER + 24, w + 5), 0))
+        haeuser.append(("toll", ort(MAUER + 24, w + 2), None))
 
 
 def stelle_mauer():
@@ -165,10 +189,11 @@ def schreibe():
     for art, p in zonen:
         z += ["[[start.zone]]", f'kind = "{art}"', f"area = {r(p)}"]
     for art, p, yaw in haeuser:
-        z += ["[[start.building]]", f'kind = "{art}"', f"pos = [{p[0]:.1f}, {p[1]:.1f}]", f"yaw = {yaw}"]
+        z += ["[[start.building]]", f'kind = "{art}"', f"pos = [{p[0]:.1f}, {p[1]:.1f}]"]
+        z += [f"yaw = {yaw}"] if yaw is not None else []
     o = os.path.join(ZIEL, "sims", "simulation")
     os.makedirs(o, exist_ok=True)
-    open(os.path.join(o, "plan.toml"), "w", encoding="utf8", newline="\n").write("\n".join(z) + "\n")
+    neu(os.path.join(o, "plan.toml"), z)
     z = ["# The town wall. Written by art/labor/simulation/stadt.py"]
     for art in ("mauer", "turm", "tor"):
         z += ["[[place]]", f'model = "{P}stadt{art}"' if art != "tor" else f'model = "{P}tor"', 'rows = """']
@@ -176,7 +201,7 @@ def schreibe():
         z += ['"""']
     o = os.path.join(ZIEL, "scenes", "simulation")
     os.makedirs(o, exist_ok=True)
-    open(os.path.join(o, "mauer.toml"), "w", encoding="utf8", newline="\n").write("\n".join(z) + "\n")
+    neu(os.path.join(o, "mauer.toml"), z)
     km = sum(laenge(p) for a, p in strassen if a != "track") / 1000
     print(len(strassen), "Straßen", round(km, 1), "km in der Stadt,", len(mauer), "Teile der Mauer")
 
@@ -192,7 +217,7 @@ def bild(f):
     for art, p in strassen:
         d.line(
             [q(a) for a in p],
-            fill=dict(street=(230, 220, 190), lane=(200, 185, 160), quay=(210, 210, 210), track=(170, 140, 90))[art],
+            fill=dict(street=(230, 220, 190), lane=(200, 185, 160), quay=(210, 210, 210), alley=(210, 210, 210), track=(170, 140, 90))[art],
             width=5 if art == "street" else 3,
         )
     for a, p, _ in mauer:

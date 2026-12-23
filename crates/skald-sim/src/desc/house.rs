@@ -27,6 +27,8 @@ pub struct BuildingDesc {
     pub far: bool,
     pub on: Option<Formula>,
     pub looks: Vec<String>,
+    /// Woraus es raucht: eine Stelle je Aussehen oder eine für alle
+    pub chimneys: Vec<[f32; 3]>,
     pub spots: Vec<[f32; 3]>,
     /// Leuchtende Flächen leuchten nur, wenn es dunkel und jemand wach ist
     pub lights: bool,
@@ -59,6 +61,7 @@ impl Default for BuildingDesc {
             far: false,
             on: None,
             looks: vec![],
+            chimneys: vec![],
             spots: vec![],
             lights: false,
             yard: String::new(),

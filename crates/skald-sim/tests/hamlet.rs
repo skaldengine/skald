@@ -90,10 +90,14 @@ fn building_and_taking_back() {
     let market = t.list.works.iter().position(|w| w.name == "market").unwrap();
     let f = t.fits(stage, market, Vec2::new(-290.0, -290.0), 0.0);
     assert!(f.why.contains("street"), "{}", f.why);
-    t.road(stage, 0, &[Vec2::new(-240.0, 0.0), Vec2::new(-240.0, -150.0), Vec2::new(-200.0, -200.0)]).unwrap();
-    let id = t.build(stage, market, Vec2::new(-252.0, -110.0), 0.0).unwrap();
+    // Wo gerade niemand wohnt: neben den Höfen
+    let lane = |x: f32| [Vec2::new(x, 0.0), Vec2::new(x, -150.0), Vec2::new(x + 40.0, -200.0)];
+    let x = (0..30).map(|k| -280.0 + k as f32 * 4.0).find(|x| t.road(stage, 0, &lane(*x)).is_ok()).expect("no lane");
+    let near = (0..40).flat_map(|k| [-12.0, 12.0].map(|d| Vec2::new(x + d, -10.0 - k as f32 * 3.0)));
+    let spot = near.into_iter().find(|p| t.fits(stage, market, *p, 0.0).why.is_empty()).expect("no free place");
+    let id = t.build(stage, market, spot, 0.0).unwrap();
     assert!(money - t.books.money > 300.0 && stage.tables[HOUSES].count() == houses + 1);
-    let again = t.build(stage, market, Vec2::new(-252.0, -110.0), 0.0).unwrap_err();
+    let again = t.build(stage, market, spot, 0.0).unwrap_err();
     assert!(again.to_string().contains("in the way"), "{again}");
     (0..2).for_each(|_| assert!(t.undo(stage).unwrap()));
     assert!((money - t.books.money).abs() < 0.01, "{money} {}", t.books.money);

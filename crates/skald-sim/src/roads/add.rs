@@ -19,6 +19,7 @@ impl Roads {
         let mut splits = vec![];
         let line = self.snapped(line);
         ensure!(line.len() > 2.0, "too short for a street");
+        let before = self.clone();
         let mut cuts: Vec<(f32, Vec2)> = vec![(0.0, line.at(0.0)), (line.len(), line.at(line.len()))];
         for (_, s) in self.live() {
             cuts.extend(s.curve.crossings(&line).into_iter().map(|c| (c.1, line.at(c.1))));
@@ -32,7 +33,9 @@ impl Roads {
         }
         cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
         cuts.dedup_by(|b, a| b.0 - a.0 < SNAP * 0.6);
-        let nodes: Vec<u32> = cuts.iter().map(|c| self.node(c.1, &mut splits)).collect();
+        // Neue Kreuzungen haben noch keine Straße und sehen darum aus wie freie Plätze
+        let mut mine = vec![];
+        let nodes: Vec<u32> = cuts.iter().map(|c| self.node(c.1, &mut mine, &mut splits)).collect();
         let mut new = vec![];
         for k in 1..cuts.len() {
             let (a, b) = (nodes[k - 1], nodes[k]);
@@ -46,10 +49,11 @@ impl Roads {
                 new.push(self.join(kind, a, b, part));
             }
         }
-        self.version += 1;
         if new.is_empty() {
+            *self = before;
             bail!("there is a street already");
         }
+        self.version += 1;
         Ok((new, splits))
     }
     /// Enden auf vorhandene Straßen gezogen
@@ -76,16 +80,18 @@ impl Roads {
         })
     }
     /// Kreuzung an dieser Stelle: vorhandene, ein geteiltes Stück oder eine neue
-    fn node(&mut self, p: Vec2, splits: &mut Vec<Split>) -> u32 {
+    fn node(&mut self, p: Vec2, mine: &mut Vec<usize>, splits: &mut Vec<Split>) -> u32 {
         let near = |n: &Node| !n.out.is_empty() && p.distance(n.at.into()) < SNAP * 0.6;
         if let Some(i) = self.nodes.iter().position(near) {
             return i as u32;
         }
         let h = self.nearest(p, 0.5);
-        let n = self.nodes.iter().position(|n| n.out.is_empty()).unwrap_or_else(|| {
+        let free = self.nodes.iter().enumerate().position(|(i, n)| n.out.is_empty() && !mine.contains(&i));
+        let n = free.unwrap_or_else(|| {
             self.nodes.push(Node::default());
             self.nodes.len() - 1
         });
+        mine.push(n);
         self.nodes[n] = Node { at: p.into(), out: vec![] };
         if let Some(h) = h {
             self.split(h.spot.seg, h.spot.s, n as u32, splits);

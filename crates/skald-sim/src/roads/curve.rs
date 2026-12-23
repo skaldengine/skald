@@ -127,7 +127,8 @@ impl Curve {
             for (j, w) in o.pts.windows(2).enumerate() {
                 let (c, q) = (Vec2::from(w[0]), Vec2::from(w[1]) - Vec2::from(w[0]));
                 let d = r.perp_dot(q);
-                if d.abs() < 1e-6 {
+                // Fast gleich gerichtet: Sie liegen aufeinander und schneiden sich nicht
+                if d.abs() < 0.03 * r.length() * q.length() + 1e-6 {
                     continue;
                 }
                 let (t, u) = ((c - a).perp_dot(q) / d, (c - a).perp_dot(r) / d);

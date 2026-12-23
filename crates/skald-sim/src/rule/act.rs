@@ -66,7 +66,9 @@ impl Rule {
                 let Some(id) = t.spawn() else { return };
                 let (d, r) = (dice.then(i + 1), id.row());
                 let wide = |k: u32| d.then(k).range(row, -b.around, b.around);
-                let at = Vec2::from(at) + Vec2::new(wide(1), wide(2));
+                // Niemand kommt außerhalb des Bodens zur Welt
+                let (g, edge) = (s.ground, Vec2::splat(s.ground.cell * 0.01));
+                let at = (Vec2::from(at) + Vec2::new(wide(1), wide(2))).clamp(g.from + edge, g.to() - edge);
                 t.put(r, at, d.then(3).range(row, -180.0, 180.0));
                 for ((c, _), v) in b.set.iter().zip(&p.born) {
                     match &mut t.cols[*c].data {
@@ -107,7 +109,7 @@ impl Rule {
 }
 /// Die Zeilen eines Stücks liegen alle in demselben Abschnitt der Spalte: Alle Abschnitte zugleich
 fn write<T: Copy + Send>(col: &mut [T], parts: &[Part], k: usize, f: impl Fn(u32) -> T + Sync) {
-    col.par_chunks_mut(CHUNK).zip(parts).enumerate().for_each(|(c, (v, p))| {
+    col.par_chunks_mut(CHUNK).with_min_len(4).zip(parts).enumerate().for_each(|(c, (v, p))| {
         p.rows.iter().zip(&p.set[k]).for_each(|(r, b)| v[*r as usize - c * CHUNK] = f(*b));
     });
 }

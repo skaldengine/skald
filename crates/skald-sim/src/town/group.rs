@@ -44,7 +44,6 @@ impl Town {
         }
         self.find_fires(s);
         self.fresh(s);
-        self.count_vacant(s);
     }
     /// Nach Änderungen: Wege, Gruppen, Leitungen
     pub fn fresh(&mut self, s: &mut Stage) {

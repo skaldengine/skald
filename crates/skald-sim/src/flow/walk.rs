@@ -105,5 +105,5 @@ fn step(
 }
 /// Alle werden älter
 pub fn age(t: &mut Table, dt: f32) {
-    t.f_mut(AGE).par_chunks_mut(16384).for_each(|v| v.iter_mut().for_each(|a| *a += dt));
+    t.f_mut(AGE).par_chunks_mut(16384).with_min_len(2).for_each(|v| v.iter_mut().for_each(|a| *a += dt));
 }

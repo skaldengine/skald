@@ -168,6 +168,12 @@ impl SimDesc {
             for l in b.spreads.keys().chain(b.wants.keys()) {
                 ensure!(self.layer.contains_key(l), "[building.{n}]: there is no [layer.{l}]");
             }
+            ensure!(
+                b.chimneys.len() < 2 || b.chimneys.len() == b.looks.len(),
+                "[building.{n}]: chimneys needs one place for all looks or one for each, {} looks and {} chimneys",
+                b.looks.len(),
+                b.chimneys.len()
+            );
         }
         for (n, d) in &self.need {
             self.goods_exist(d.goods.iter(), &format!("[need.{n}]"))?;

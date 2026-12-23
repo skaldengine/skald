@@ -18,7 +18,9 @@ pub const SINCE: usize = OWN + 5;
 pub const PREV: usize = OWN + 6;
 pub const NEXT: usize = OWN + 7;
 pub const DIRECT: u32 = u32::MAX;
-const TRAVEL: usize = OWN + 8;
+/// Das Haus, aus dem dieser Weg kam
+pub const OUT: usize = OWN + 8;
+const TRAVEL: usize = OWN + 9;
 
 /// Menschen
 pub const HOME: usize = TRAVEL;
@@ -110,6 +112,7 @@ fn travel(t: &mut Table) {
     add(t, "from", Type::Number);
     add(t, "to", Type::Number);
     ["since", "prev", "next"].iter().for_each(|n| add(t, n, Type::Whole));
+    add(t, "out", Type::Ref(HOUSES));
 }
 pub fn people(sick: &[String], needs: &[String]) -> Table {
     let mut t = Table::new("people");
@@ -164,9 +167,15 @@ mod tests {
     #[test]
     fn names_stand_where_the_numbers_say() {
         let p = people(&["fever".into()], &["food".into()]);
-        for (c, n) in
-            [(PLACE, "place"), (NEXT, "next"), (HOME, "home"), (MONEY, "money"), (LUCK, "luck"), (NEEDS, "food")]
-        {
+        for (c, n) in [
+            (PLACE, "place"),
+            (NEXT, "next"),
+            (OUT, "out"),
+            (HOME, "home"),
+            (MONEY, "money"),
+            (LUCK, "luck"),
+            (NEEDS, "food"),
+        ] {
             assert_eq!(p.col(n), Some(c));
         }
         let h = houses(&["mill".into()], &["grain".into(), "flour".into()]);

@@ -43,6 +43,10 @@ impl Fx {
         let seed = (self.rng.range(0.0, 1.0) * 1e9) as u64;
         self.bolts.push(Bolt::new(d, seed));
     }
+    /// Zufall für Wirkungen, 0 bis 1. Er entscheidet nichts im Spiel
+    pub fn chance(&mut self) -> f32 {
+        self.rng.f()
+    }
     pub fn ring(&mut self, d: RingDesc, floor: Option<Vec3>) {
         self.rings.push(Ring::new(d, floor));
     }

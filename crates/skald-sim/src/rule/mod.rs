@@ -134,8 +134,11 @@ impl Rule {
         s.look_around(&self.body);
         let env = s.env(self.table, self.dt);
         let chunks = rows.div_ceil(CHUNK);
-        let mut parts: Vec<Part> =
-            (0..chunks).into_par_iter().map_init(Regs::default, |g, c| self.find(&env, c, rows, g)).collect();
+        let mut parts: Vec<Part> = (0..chunks)
+            .into_par_iter()
+            .with_min_len(2)
+            .map_init(Regs::default, |g, c| self.find(&env, c, rows, g))
+            .collect();
         if let Some((_, t)) = self.claim {
             // Wer zuerst kommt: die kleinere Zeile
             let mut taken = vec![false; s.tables[t].rows()];
@@ -149,7 +152,7 @@ impl Rule {
             }
         }
         let env = s.env(self.table, self.dt);
-        parts.par_iter_mut().for_each_init(Regs::default, |g, p| self.work(&env, p, g));
+        parts.par_iter_mut().with_min_len(2).for_each_init(Regs::default, |g, p| self.work(&env, p, g));
         self.touched = parts.iter().map(|p| p.rows.len() as u64).sum();
         self.act(s, parts, out);
         self.spent = start.elapsed().as_nanos() as u64;

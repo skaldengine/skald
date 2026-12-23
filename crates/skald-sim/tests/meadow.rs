@@ -20,7 +20,7 @@ fields = { energy = "rand(4, 12)", hunter = { to = "fox" }, state = { choice = [
 [kind.fox]
 start = 20
 speed = 5
-fields = { energy = 60 }
+fields = { energy = "rand(30, 70)" }
 [[rule]]
 for = "rabbit"
 set = { energy = "energy + grass * bite * 5 * dt - 0.35 * dt", hunter = "nearest(fox, 14)" }
@@ -49,15 +49,15 @@ go = "toward(nearest(rabbit, 30)) + wander() * 0.3"
 [[rule]]
 name = "hunt"
 for = "fox"
-when = "energy < 90"
+when = "energy < 50"
 claim = "nearest(rabbit, 1.2)"
-set = { energy = "energy + 25" }
+set = { energy = "energy + 30" }
 remove = "claimed"
 event = "eaten"
 [[rule]]
 for = "fox"
-every = 2
-when = "energy > 80"
+every = 10
+when = "energy > 60 and near(fox, 25) < 2"
 set = { energy = "energy * 0.5" }
 spawn = { kind = "fox", set = { energy = "energy * 0.5" } }
 [[rule]]
@@ -177,7 +177,7 @@ fn mistakes_are_explained() {
         ("energy > 16", "enrgy > 16", &["'young'", "enrgy", "energy"][..]),
         ("nearest(fox, 14)", "nearest(wolf, 14)", &["wolf", "fox"]),
         ("nearest(fox, 14)", "nearest(rabbit, 14)", &["hunter", "fox"]),
-        ("energy < 90", "nearest(rabbit, 2)", &["exists"]),
+        ("energy < 50", "nearest(rabbit, 2)", &["exists"]),
         ("count = 1", "count = \"wander()\"", &["direction"]),
         ("add = { grass", "add = { gras", &["gras"]),
         ("start = 20", "strat = 20", &["strat"]),

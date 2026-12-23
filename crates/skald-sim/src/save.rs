@@ -3,7 +3,7 @@
 use crate::{
     Land, Sim, SimDesc,
     flow::Order,
-    roads::{Roads, Traffic},
+    roads::{Roads, Round, Traffic},
     series::Series,
     table::{Data, Id, Table, Type},
     town::{Books, col},
@@ -39,6 +39,11 @@ struct TownHead {
     roads: Roads,
     traffic: Traffic,
     books: Books,
+    /// Wo die Wege Staus schon kennen, und die offenen Stellen der letzten Zählung
+    #[serde(default)]
+    round: Round,
+    #[serde(default)]
+    vacant: Vec<u32>,
     zones: Vec<(u8, u32)>,
     zone_names: Vec<String>,
 }
@@ -79,6 +84,8 @@ impl Sim {
             roads: t.roads.clone(),
             traffic: t.traffic.clone(),
             books: t.books.clone(),
+            round: t.routes.round.clone(),
+            vacant: t.vacant().to_vec(),
             zones: runs(&t.zones),
             zone_names: t.list.zones.iter().map(|z| z.0.clone()).collect(),
         });
@@ -129,6 +136,7 @@ impl Sim {
         s.aim_all();
         if let (Some(t), Some(h)) = (&mut s.town, head.town) {
             let clock = s.clock.clone();
+            let served = s.stage.tables[col::HOUSES].f(col::SERVED).to_vec();
             t.books = h.books.sorted(&h.goods, &t.list);
             (t.traffic, t.zones) = (h.traffic, unruns(&h.zones, s.stage.ground.cells()));
             let zone = |n: &String| t.list.zones.iter().position(|z| z.0 == *n).map_or(0, |z| z as u8 + 1);
@@ -140,6 +148,7 @@ impl Sim {
             (t.roads.kinds, t.roads.names) = (kinds, names);
             t.roads.sort_in(&s.stage.ground);
             t.wake_up(&mut s.stage, &clock, &h.goods);
+            t.go_on_as_before(&mut s.stage, h.round, h.vacant, served);
         }
         Ok(s)
     }
@@ -188,6 +197,12 @@ impl Sim {
     }
 }
 impl crate::town::Town {
+    /// Was nur jede Stunde gezählt wird, gilt weiter bis zur nächsten vollen: Sonst ginge es anders aus als ohne Laden
+    fn go_on_as_before(&mut self, s: &mut crate::rule::Stage, round: Round, vacant: Vec<u32>, served: Vec<f32>) {
+        self.routes.resume(&self.roads, round);
+        self.set_vacant(s, vacant);
+        s.tables[col::HOUSES].f_mut(col::SERVED).copy_from_slice(&served);
+    }
     /// Nach dem Laden: Listen, Wecker und Wege aus den Spalten
     fn wake_up(&mut self, s: &mut crate::rule::Stage, clock: &crate::Clock, goods: &[String]) {
         self.reset(s, clock);

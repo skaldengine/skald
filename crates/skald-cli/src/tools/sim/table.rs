@@ -54,7 +54,7 @@ pub fn grid(lines: &[Vec<String>]) -> String {
     let mut out = String::new();
     for l in lines {
         let mut row = String::new();
-        l.iter().zip(&wide).for_each(|(t, w)| drop(write!(row, "{t:>w$}  ")));
+        l.iter().zip(&wide).for_each(|(t, w)| _ = write!(row, "{t:>w$}  "));
         out += row.trim_end();
         out.push('\n');
     }
@@ -64,7 +64,7 @@ pub fn csv(s: &Sim, cols: &[String]) -> String {
     let mut t = format!("day,{}\n", cols.join(","));
     for i in 0..s.series.len {
         let _ = write!(t, "{}", i as f32 * s.series.hours() as f32 / 24.0);
-        cols.iter().for_each(|c| drop(write!(t, ",{}", s.series.get(c).map_or(f32::NAN, |v| v[i]))));
+        cols.iter().for_each(|c| _ = write!(t, ",{}", s.series.get(c).map_or(f32::NAN, |v| v[i])));
         t.push('\n');
     }
     t

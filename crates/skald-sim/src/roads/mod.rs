@@ -9,7 +9,7 @@ mod traffic;
 pub use add::Split;
 pub use curve::Curve;
 pub use pose::Leg;
-pub use routes::Routes;
+pub use routes::{Round, Routes};
 pub use traffic::Traffic;
 
 use crate::{desc::RoadDesc, ground::Ground};

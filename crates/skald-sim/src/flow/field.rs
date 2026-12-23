@@ -19,13 +19,13 @@ pub struct Field {
 /// Tempo je Zelle: 0 = versperrt, sonst 0,1 bis 1
 pub fn open(steep: &[f32], walk: &[f32]) -> Vec<f32> {
     let one = |(s, w): (&f32, &f32)| if *w == 0.0 { 0.0 } else { (1.0 - s / 90.0).max(0.1) };
-    steep.par_iter().zip(walk).map(one).collect()
+    steep.par_iter().with_min_len(16_384).zip(walk).map(one).collect()
 }
 impl Field {
     /// `goals`: Zellen, zu denen es hingeht
     pub fn new(g: &Ground, open: &[f32], goals: &[u32]) -> Self {
         let far = spread(g, open, goals);
-        let dirs: Vec<u8> = (0..g.cells()).into_par_iter().map(|c| dir_of(g, &far, c)).collect();
+        let dirs: Vec<u8> = (0..g.cells()).into_par_iter().with_min_len(4096).map(|c| dir_of(g, &far, c)).collect();
         let far =
             far.iter().map(|d| if *d >= FAR { u16::MAX } else { (d * g.cell * 2.0).min(65000.0) as u16 }).collect();
         Self { ground: Some(*g), dirs, far }

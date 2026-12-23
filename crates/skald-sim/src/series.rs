@@ -36,6 +36,8 @@ impl Series {
                 l.retain(|_| (k += 1, k % 2 == 1).1);
             }
             self.len = self.len.div_ceil(2);
+            // Der letzte fiel weg, seit dem davor ist schon ein Abstand vergangen
+            self.since = self.every;
             self.every *= 2;
         }
     }

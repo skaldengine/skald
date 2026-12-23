@@ -2,6 +2,7 @@
 //! danach nur noch einen Blick je Kreuzung, für einen Menschen wie für Hunderttausend.
 use super::{Roads, Spot};
 use rayon::prelude::*;
+use serde::{Deserialize, Serialize};
 use std::{cmp::Reverse, collections::BinaryHeap};
 
 const NONE: u8 = u8::MAX;
@@ -14,30 +15,55 @@ struct Tree {
     /// Meter bis zur Mitte des Ziels
     dist: Vec<u16>,
 }
+/// Wo das Auffrischen steht. Die Bäume vor `turn` kennen die Staus von `now`, die übrigen die der Runde davor. So
+/// lassen sich nach dem Laden dieselben Bäume bauen
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Round {
+    turn: usize,
+    now: Vec<f32>,
+    old: Vec<f32>,
+}
 #[derive(Clone, Debug, Default)]
 pub struct Routes {
     trees: Vec<Tree>,
     /// Zusätzliche Meter je Kante, weil dort Stau ist
     pub extra: Vec<f32>,
     pub version: u32,
-    turn: usize,
+    pub round: Round,
 }
 impl Routes {
     /// Alles neu, nach einer Änderung der Straßen
     pub fn rebuild(&mut self, r: &Roads) {
         self.version = r.version;
         self.extra.resize(r.segs.len() * 2, 0.0);
-        let extra = &self.extra;
-        self.trees = (0..r.segs.len()).into_par_iter().map(|s| Tree::new(r, extra, s)).collect();
+        self.round = Round { turn: 0, now: self.extra.clone(), old: self.extra.clone() };
+        self.plant(r);
+    }
+    /// Aus einem Spielstand
+    pub fn resume(&mut self, r: &Roads, round: Round) {
+        if round.now.len() == r.segs.len() * 2 && round.old.len() == round.now.len() {
+            (self.version, self.round) = (r.version, round);
+            self.plant(r);
+        }
+    }
+    fn plant(&mut self, r: &Roads) {
+        let k = &self.round;
+        let extra = |s: usize| if s < k.turn { &k.now } else { &k.old };
+        self.trees = (0..r.segs.len()).into_par_iter().map(|s| Tree::new(r, extra(s), s)).collect();
     }
     /// Reihum `n` Bäume auffrischen, damit Staus umfahren werden
     pub fn refresh(&mut self, r: &Roads, n: usize) {
-        let all = self.trees.len();
-        let some: Vec<usize> = (0..n.min(all)).map(|k| (self.turn + k) % all).collect();
-        self.turn = (self.turn + n) % all.max(1);
-        let extra = &self.extra;
-        let new: Vec<Tree> = some.par_iter().map(|s| Tree::new(r, extra, *s)).collect();
-        some.into_iter().zip(new).for_each(|(s, t)| self.trees[s] = t);
+        let k = &mut self.round;
+        if k.turn >= self.trees.len() {
+            k.turn = 0;
+        }
+        if k.turn == 0 {
+            k.old = std::mem::replace(&mut k.now, self.extra.clone());
+        }
+        let some = k.turn..(k.turn + n).min(self.trees.len());
+        k.turn = some.end;
+        let now = &k.now;
+        self.trees[some.clone()].par_iter_mut().zip(some).for_each(|(t, s)| *t = Tree::new(r, now, s));
     }
     /// Nächste Kante von einer Kreuzung zu einem Stück
     #[inline]

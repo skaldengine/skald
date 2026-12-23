@@ -41,7 +41,10 @@ impl Town {
     pub(crate) fn set_out(&mut self, s: &mut Stage, table: usize, row: usize, from: usize, to: usize) {
         s.tables[table].u_mut(PLACE)[row] = s.tables[HOUSES].id(to).0;
         match self.spot(s, from) {
-            Some(a) => self.take_road(s, table, row, a, to),
+            Some(a) => {
+                self.take_road(s, table, row, a, to);
+                s.tables[table].u_mut(OUT)[row] = s.tables[HOUSES].id(from).0;
+            }
             None => {
                 let door = self.door(s, from);
                 self.cross(s, table, row, door, to);
@@ -50,6 +53,8 @@ impl Town {
     }
     /// Von einer Stelle der Straße zum Haus `to`
     pub(crate) fn take_road(&mut self, s: &mut Stage, table: usize, row: usize, a: Spot, to: usize) {
+        // Wer unterwegs umkehrt, kommt aus keinem Haus
+        s.tables[table].u_mut(OUT)[row] = 0;
         let b = self.spot(s, to);
         let edge = b.and_then(|b| self.routes.first(&self.roads, a, b));
         let Some((edge, b)) = edge.zip(b) else {
@@ -185,9 +190,16 @@ impl Town {
         let (mut p, mut d) = self.roads.pose(&l, way, side);
         // Das erste und letzte Stück führt von der Tür an den Rand und zurück
         let left = (l.len() - way).max(0.0);
-        let near = |p: Vec2, h: usize, k: f32| p.lerp(self.door(s, h), (1.0 - k / 3.0).clamp(0.0, 1.0));
+        // Steht das Haus weiter weg, etwa auf einem Platz, geht es schräg hinüber
+        let near = |p: Vec2, h: usize, k: f32, back: f32| {
+            let door = self.door(s, h);
+            let q = p.lerp(door, (1.0 - k / door.distance(p).max(3.0)).clamp(0.0, 1.0));
+            (q, (d + (q - p) * 0.4 * back).normalize_or(d))
+        };
         if let (0, Some(h)) = (l.next, to) {
-            (p, d) = lean(p, near(p, h, left), d, 1.0);
+            (p, d) = near(p, h, left, 1.0);
+        } else if let (0, Some(h)) = (l.prev, self.house(s, PEOPLE, row, OUT)) {
+            (p, d) = near(p, h, way, -1.0);
         }
         Some((p, d, way))
     }
@@ -258,9 +270,4 @@ impl Town {
 }
 fn leg_of(t: &Table, row: usize) -> Leg {
     Leg { edge: t.u(EDGE)[row] - 1, from: t.f(FROM)[row], to: t.f(TO)[row], prev: t.u(PREV)[row], next: t.u(NEXT)[row] }
-}
-/// Zur Tür hin ausweichen und dabei dorthin schauen
-fn lean(p: Vec2, q: Vec2, d: Vec2, k: f32) -> (Vec2, Vec2) {
-    let off = q - p;
-    (p + off * k, (d + off * 0.4).normalize_or(d))
 }
