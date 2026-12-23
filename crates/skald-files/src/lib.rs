@@ -26,19 +26,25 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         OnceLock,
-        atomic::{AtomicU32, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
     },
 };
 
 static PACKS: OnceLock<Packs> = OnceLock::new();
+static FINISHED: AtomicBool = AtomicBool::new(false);
 
 /// Pakete eines fertigen Spiels einhängen. Ab jetzt kommt alles unter ihrem Ordner nur noch aus ihnen.
 pub fn mount(p: Packs) -> anyhow::Result<()> {
     PACKS.set(p).map_err(|_| anyhow::anyhow!("The game's pack files are already open"))
 }
-/// Läuft ein fertiges Spiel aus seinen Paketen?
-pub fn packed() -> bool {
-    PACKS.get().is_some()
+/// Ab jetzt läuft ein fertiges Spiel aus `skald build`, mit Paketen oder mit losen Dateien: Alles ist aufbereitet und
+/// geprüft, Werkzeuge dafür gibt es hier nicht
+pub fn finish() {
+    FINISHED.store(true, Ordering::Relaxed);
+}
+/// Läuft ein fertiges Spiel?
+pub fn finished() -> bool {
+    FINISHED.load(Ordering::Relaxed)
 }
 /// Zuständige Pakete und der Name darin, `None` für lose Dateien
 fn inside(p: &Path) -> Option<(&'static Packs, String)> {

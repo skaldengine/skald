@@ -1,5 +1,6 @@
 //! Was eine Kamera vom Land sieht. Auf der Karte liegt jede Kachel nur einmal, welche davon sie braucht und wie weit
 //! deren Übergang ist, weiß jede Kamera für sich.
+use super::ahead::Ahead;
 use glam::Vec3;
 use skald_land::tile::{Key, Known, Pick, Tree};
 use std::collections::{HashMap, HashSet};
@@ -12,6 +13,7 @@ pub struct Sight {
     pub draw: Vec<Pick>,
     pub want: Vec<Key>,
     pub ages: Ages,
+    pub ahead: Ahead,
 }
 impl Sight {
     pub fn select(&mut self, tree: &Tree, eye: Vec3, known: &Known) {

@@ -9,6 +9,7 @@ use super::{
     hold::Hold,
     layers::Playing,
     legs::Step,
+    life::Life,
     math::damp,
     motion::{Aim, Go, Motion, Warp},
     rig::Rig,
@@ -117,6 +118,8 @@ pub struct Animator {
     /// Finger, Haare und was sonst an der Haltung hängt
     pub side: Side,
     pub breath: Breath,
+    /// Gewicht, Blick voraus, Müdigkeit, Wunden, Zucken
+    pub life: Life,
     /// Mitte der Figur im letzten Bild, um sie dreht sich der Leib, und seine Lage
     pub(super) last_pos: Vec3,
     last_turn: Quat,
@@ -175,6 +178,7 @@ impl Animator {
             settle: Settle::default(),
             side: Side::default(),
             breath: Breath::default(),
+            life: Life::default(),
             last_pos: Vec3::ZERO,
             last_turn: Quat::IDENTITY,
             beast: Beast::default(),
@@ -254,11 +258,14 @@ impl Animator {
         }
         let gait = self.step_gait(&f, mix.full);
         gait.sway(&mut mix.pose, mix.act);
+        self.leap(&f, &gait, &mut mix);
         self.spring(&f, &mut mix.pose);
         if let Some(h) = self.breathe(&f) {
             let p = &mut mix.pose;
             (p.spine, p.chest, p.head) = (h.spine * p.spine, h.chest * p.chest, h.head * p.head);
         }
+        let stands = [0, 1].map(|k| gait.w < 0.5 || gait.swing(k).way().is_none());
+        self.live_keys(&f, &mut mix.pose, stands);
         let mut feet = match &leib {
             Some(h) => self.hold_feet(&f, &mix.pose, h),
             None => self.plan_feet(&f, &mix.pose, &gait),
@@ -272,6 +279,7 @@ impl Animator {
             *push = push.lerp(out, damp(28.0, dt));
             foot.ankle += *push * (1.0 - firm);
         }
+        self.feel_ground(&f, &feet, stands);
         self.solve_torso(&f, &mix.pose, &feet);
         self.solve_arms(&f, &mix.pose);
         self.solve_legs(&f, &mix.pose, &feet);

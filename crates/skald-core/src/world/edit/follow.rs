@@ -88,6 +88,7 @@ impl World {
         if sky != f.weather {
             self.weather = Weather::new(&self.scene, self.height.as_deref(), 0)?;
             f.weather = sky;
+            self.renew_regions();
         }
         self.load_walls(a)?;
         self.settle_scene();
@@ -130,6 +131,9 @@ impl World {
         self.follow_maps(&mut f.flat, &mut bad);
         let moved = done.made + done.gone + done.kept > 0;
         self.follow_scatter(a, f, moved, &mut done, &mut bad);
+        if moved {
+            self.make_room(true);
+        }
         if let Err(e) = self.set_the_mood(a) {
             bad.get_or_insert(e);
         }

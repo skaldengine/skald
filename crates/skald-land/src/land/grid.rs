@@ -21,6 +21,8 @@ pub(super) struct Whole {
     pub far: Option<Field>,
     pub lakes: Vec<Lake>,
     pub rivers: Vec<Line>,
+    /// Zu jeder Schicht, die an jeder Stelle für sich gilt, siehe [`Form::level`]
+    pub levels: Vec<f32>,
     pub notes: Vec<String>,
     /// Sekunden je Schicht
     pub took: Vec<(String, f32)>,
@@ -143,7 +145,8 @@ pub(super) fn grid(
     let far = beyond(d, on, early, &set);
     took.push(("horizon".into(), began.elapsed().as_secs_f32()));
     let rivers = lines.split_off(flat.len());
-    Ok(Whole { field: f, shore: m.shore, far, lakes: m.lakes, rivers, notes, took })
+    let levels = early.iter().map(Form::level).collect();
+    Ok(Whole { field: f, shore: m.shore, far, lakes: m.lakes, rivers, levels, notes, took })
 }
 /// Schichten, die das ganze Raster auf einmal ändern
 fn rain(f: &mut Field, l: &LayerDesc, d: &LandDesc, seed: u32, mask: Option<&Field>) {

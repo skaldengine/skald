@@ -253,6 +253,9 @@ impl Phys {
             self.recount();
         }
         gone.into_iter().for_each(|r| self.part_rope(r));
+        if self.joints.pegs.is_empty() {
+            return;
+        }
         let used: std::collections::BTreeSet<End> = self.joints.list.values().flat_map(|l| [l.a, l.b]).collect();
         for e in self.joints.pegs.keys().filter(|e| !used.contains(e)).copied().collect::<Vec<_>>() {
             self.w.remove_body(self.joints.pegs.remove(&e).unwrap());

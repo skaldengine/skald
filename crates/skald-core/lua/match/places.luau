@@ -3,6 +3,10 @@
 local P = {}
 local SIZE = { zone = { 6, 3, 6 }, site = { 5, 3, 5 } }
 
+local LISTS = { "spawn", "zone", "flag", "site" }
+-- Eigene Plätze: Dann gehört die Partie auf eine andere Karte, auch wenn sie sonst auf einer von hier beruht
+local function elsewhere(raw) return raw.spawn ~= nil or raw.ground ~= nil end
+
 -- Die Partien dieser Szene: die laufende, die danach folgen, und was auf einer davon beruht
 local function here()
     local g = require("skald/match").now
@@ -19,7 +23,8 @@ local function here()
         add(n)
     end
     for _, n in folder("matches") do
-        if known[data(`matches/{n}`).like] then add(n) end
+        local raw = data(`matches/{n}`)
+        if known[raw.like] and not elsewhere(raw) then add(n) end
     end
     return all
 end
@@ -29,7 +34,7 @@ function P.all()
     for _, n in here() do
         local raw = data(`matches/{n}`)
         local base = if raw.like then data(`matches/{raw.like}`) else {}
-        for _, list in { "spawn", "zone", "flag", "site" } do
+        for _, list in LISTS do
             -- Was hier fehlt, steht in der Partie, auf der sie beruht
             local from, name = raw, n
             if raw[list] == nil then

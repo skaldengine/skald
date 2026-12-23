@@ -3,6 +3,9 @@
 #pragma once
 #include "land_types.slang"
 #include "material_hex.slang"
+#ifdef OWN
+#include "own_material.slang"
+#endif
 
 /// Von oben gesehen, Normale danach in der Welt
 Surf land_flat(Layer l, Work w, float3 p, float tile) {
@@ -14,12 +17,26 @@ Surf land_flat(Layer l, Work w, float3 p, float tile) {
     s.height = lerp(s.height, .5, smoothstep(.93, .74, w.n.y));
     return s;
 }
+/// Von oben, an steilen Stellen zusätzlich von der Seite: Eine Böschung zöge sonst alles zu Streifen
+Surf land_side(Layer l, Work w, float3 p, bool sides) {
+    float k = sides ? 1 : smoothstep(.9, .78, w.n.y);
+    Surf s = {};
+    if (k < 1) s = land_flat(l, w, p, l.tile);
+    if (k > 0) {
+        Surf t = biplanar(l, p, w.n, w.wx, w.wy, P_FREE);
+        if (k < 1)
+            s = mix_surf(s, t, k);
+        else
+            s = t;
+    }
+    return s;
+}
 /// Ein Boden. In der Ferne dieselbe Textur viel größer, sonst sieht man ihre Kacheln als Raster
 Surf land_layer(Layer l, Work w, float3 p, bool sides) {
     float far = smoothstep(45, 130, w.dist * l.tile * 2);
     Surf s = {};
     if (far < .99) {
-        s = sides ? biplanar(l, p, w.n, w.wx, w.wy, P_FREE) : land_flat(l, w, p, l.tile);
+        s = land_side(l, w, p, sides);
         // Körner und Risse, wo man davorsteht
         if (w.dist < 24) detail(s, l, p + 5, w.n, w.wx, w.wy, w.dist + 6, sides ? 1 : .5);
     }
@@ -27,7 +44,7 @@ Surf land_layer(Layer l, Work w, float3 p, bool sides) {
         Layer q = l;
         q.tile *= .17;
         q.pom = 0;
-        Surf t = sides ? biplanar(q, p, w.n, w.wx, w.wy, P_FREE) : land_flat(q, w, p, q.tile);
+        Surf t = land_side(q, w, p, sides);
         if (far < .99)
             s = mix_surf(s, t, far);
         else
@@ -84,6 +101,9 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
         float4 g = l->ground[k[i]];
         Surf s = land_layer(m->a, w, p, g.z > 0);
         if (g.z > 0) land_rock(s, p, w.n, w.dist);
+#ifdef OWN
+        float3 glow = own_ground(w, v.world, l->ids[k[i]], s);
+#endif
         sum += x;
         // In der Mitte des Übergangs am stärksten, an seinen Enden gar nicht
         float q = x / sum;
@@ -95,6 +115,9 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
             w.s = mix_surf(w.s, s, t);
         w.sparkle = lerp(w.sparkle, m->sparkle * s.mask, t);
         w.sss = lerp(w.sss, m->sss, t);
+#ifdef OWN
+        w.emissive = lerp(w.emissive, glow, t);
+#endif
         wet = lerp(wet, g.y, t);
     }
     // Große Flecken: nichts ist über hundert Meter gleich. Feuchtes ist dunkler und satter

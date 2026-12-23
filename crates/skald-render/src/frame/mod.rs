@@ -21,6 +21,7 @@ mod geometry;
 mod glass;
 mod indirect;
 mod instances;
+mod kept;
 mod later;
 mod levels;
 mod lighting;
@@ -116,7 +117,8 @@ impl Renderer {
         self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
         if v.land.is_some() {
-            self.passes.geometry.want_land(&mut self.pipelines)?;
+            let (stuck, own) = (self.res.has_decals(), self.res.own.grounds());
+            self.passes.geometry.want_land(&mut self.pipelines, stuck, own)?;
         }
         self.passes.want_own(&mut self.pipelines, v, self.res.own.any())?;
         let t = self.t.as_ref().context("there are no render targets")?;
@@ -159,7 +161,7 @@ impl Renderer {
                 (fields, cmd.data(&inst), [inst.len() as u32, 0])
             } else {
                 self.passes.geometry.sieve.allow_fields(&self.gpu)?;
-                let (table, rows) = self.fields.lay(&self.gpu, cmd, &inst, &mut rays, self.stats.copies)?;
+                let (table, rows) = self.fields.lay(&self.gpu, cmd, &inst, &mut rays, self.stats.copies, now)?;
                 (fields, table, rows)
             }
         };
@@ -167,7 +169,7 @@ impl Renderer {
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let cached = self.quality.gi && self.quality.cache;
         self.passes.indirect.prepare(&self.gpu, cached, (v, eye.pos - self.origin), self.n)?;
-        self.passes.water.follow(cmd, v, cur);
+        self.passes.water.follow(cmd, v, cur)?;
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
         let still = reset == 0 && eye.vp_clean == self.last.vp;
         self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
@@ -196,6 +198,7 @@ impl Renderer {
         p.weather.fine = self.quality.weather;
         p.geometry.rich = rich;
         p.geometry.mine = own.shown() || fields.own;
+        p.geometry.soil = if own.land { 2 } else { !v.decals.is_empty() as usize };
         p.compute.record(cmd, &x);
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);

@@ -100,7 +100,7 @@ Without a connection the same script runs as if you were alone on your own serve
 | `match` | required | `"tag:x"`, `"name:x"`, `"model:x"` or `"character:x"` |
 | `fields` | none | Own values, read and written as `e.net.<name>`. Types below |
 | `send` | everything it has | What of the engine's own state is shared: any of `"pos"`, `"turn"`, `"scale"`, `"clip"`, `"look"`, `"visible"`, `"glow"`, `"tint"`, `"light"`, `"solid"`, `"bones"` |
-| `priority` | 1 | Who goes first when the budget is short. Near and fast things go first anyway |
+| `priority` | 1 | Who goes first when the budget is short. Near things and those in front of the player go first anyway |
 | `range` | 150 | Metres. Further away a client does not know the entity. 0: always |
 | `for` | `"all"` | `"all"`, `"owner"` or `"team"` (entities whose field `team` equals that of the player's figure) |
 | `step` | 0.004 | Precision of positions in metres |
@@ -109,9 +109,9 @@ An entity that is in the scene file exists on both sides, and only what changes 
 
 [Zones](scene-format.md#zone-parts-of-a-large-world) come and go on the server around the figure of every player, on a client around its own camera. An entity from the file of a zone can be shared like one from the scene. With `rollback` all zones are there from the start, because everybody has to compute the same.
 
-What [breaks](physics.md#things-that-break) and which plants of a [landscape](land.md) are felled is decided by the server, for everything that every program has: the scene, its zones and shared entities. A client that calls `smash`, `crumble` or `mend` only pushes pieces that already lie loose. Who joins later sees the same holes and gaps. How single pieces fly is computed on each client, so loose debris lies a little differently everywhere: do not let a game depend on it. Things that a script spawned and that are not shared break on each client by themselves. Marks on walls (decals), particles and sounds are local: a script that makes them for everybody sends a message.
+What [breaks](physics.md#things-that-break) and which plants of a [landscape](land.md) are felled is decided by the server, for everything that every program has: the scene, its zones and shared entities. A client that calls `smash`, `crumble` or `mend` only pushes pieces that already lie loose. Cracks open for everybody and close when something is mended. Who joins later sees the same holes, cracks and gaps. How single pieces fly is computed on each client, so loose debris lies a little differently everywhere: do not let a game depend on it. Things that a script spawned and that are not shared break on each client by themselves. Marks on walls (decals), particles and sounds are local: a script that makes them for everybody sends a message.
 
-Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client. Somebody who swims or climbs is in the right place, but the lean of the body is not sent.
+Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client. So is the lean of a body that swims, dives or climbs. Where exactly its hands hold on is not sent, they follow the animation.
 
 Everything else a script changes on an entity stays on the program that did it: `e:paint`, `e:shade`, another `e.model`, faces and speech, wet or dirty skin, effects. Share the reason as a field and let every program draw the consequence. `field` also comes for entities that appear later, so somebody who joins late sees the same:
 
@@ -126,7 +126,7 @@ net.on("field", function(e, name, new)
 end)
 ```
 
-A [simulation](simulation.md) is not shared: with `sim` in the scene every program runs its own, and they drift apart. Leave decisions to the one of the server and share their results as entities or `[state]`.
+A [simulation](simulation.md) is computed by the server. Everybody else sees the same town or herd, a third of a second later, and what they build or order is a request to the server. Nothing has to be written for it, and `[share]` in the file of the simulation says how much may be sent and what they may ask for: [Several players](simulation.md#several-players). With `model = "rollback"` every program runs its own.
 
 In a [2D scene](2d.md) a sprite brings along its picture, the clip and its time, where it faces and how opaque it is, and a [figure of parts](2d.md#figures-of-parts-and-bones) also the motion on top and what a script did with `e:turn`, `e:reach` and `e:part`: up to six turned bones, four goals and any number of parts. `order`, `outline`, `values`, `flash` and `squash` are local. Bodies stand where the server has them. The own figure of a player in 2D is not ahead of the server, it answers after one ping: only characters are computed in advance. For a fast 2D game use `model = "rollback"`.
 
@@ -180,13 +180,17 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `net.server` | This program decides: the server, a player who hosts, or a game without a connection. With `rollback` true everywhere |
 | `net.online` | Connected or hosting |
 | `net.me` | The player at this screen, `nil` on a server without graphics |
+| `net.persons` | The players at this computer, `net.me` first, see [Two people at one computer](#two-people-at-one-computer) |
+| `net.person(n, o)` | The `n`th person at this computer, 1 to 4. With `o` they sit down |
 | `net.players` | List of all players, sorted by number |
 | `net.watchers` | List of all who only watch |
 | `net.player(e)` | Whose figure is this? |
 | `net.state` | Shared values from `[state]` |
 | `net.move(f)` | `f(figure, input, dt, player)` moves a player's figure, see below |
 | `net.send(name, …)` | A client sends to the server, the server to everybody |
+| `net.send_as(p, name, …)` | The same from another player at this computer. Inside `net.move` a message always comes from the player whose figure moves |
 | `net.send_to(p, name, …)` | Server: only to this player |
+| `net.hearer` | While a message is handled: which player at this computer it was for. For messages to several it is the first |
 | `net.send_near(pos, metres, name, …)` | Server: to players whose figure is near, and to watchers who look at something near |
 | `net.on(name, f)` | Messages: `f(player, …)`, where `player` is `nil` if it came from the server. And the events below |
 | `net.rewind(p, f)` | Server: call `f` with all shared figures standing where player `p` saw them. Elsewhere it just calls `f` |
@@ -196,6 +200,7 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `net.pardon()` | Server: let everybody in again who was banned |
 | `net.talk(on)` | While on, the others hear this player, see [Talking](#talking) |
 | `net.can_talk` | This player has allowed a microphone |
+| `net.recording` | The microphone of this player records right now |
 | `net.voice_to(who)` | Server: changes `to` of `[voice]`, for example everybody in the lobby and only the team in the match |
 | `net.stats()` | Ping, loss, kB per second, corrections, delay |
 
@@ -209,11 +214,39 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `state` `(name, new, old)` | everywhere | A shared value changed |
 | `field` `(e, name, new, old)` | everywhere | A field of an entity changed. On a client also when an entity appears whose fields are not at their first value |
 | `takeover` `()` | client | The host left and this program decides from now on, see [When the host leaves](#when-the-host-leaves) |
+| `denied` `(n, why)` | client | The `n`th person at this computer got no place in the game or lost it. The others play on |
 | `closed` `(why)` | client | The connection ended: `"host left"`, `"kicked: …"`, `"timeout"`, … The game goes on alone |
 
 A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, `voice` (how loud this player talks right now, 0 to 1), `muted`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
 
 `p.input` has `x`, `y`, `look_x`, `look_y`, `wheel`, `pad`, `pressed(name)`, `down(name)`, `value(name)` and `consume(name)` like the global `input`, and `yaw` (degrees) and `dir`, where the camera of that player looks. The server has it for everybody, a client only for itself.
+
+### Two people at one computer
+
+Up to four people in front of one screen can play in the same game over the network, on a server of somebody else as well as on their own.
+
+```lua
+net.person(1, { device = "keys" })                          -- who is there already, now with the keyboard alone
+net.person(2, { device = "pad1", view = 2, name = "Anna" }) -- one more
+cam:split(2)
+function tick()
+    for n, p in net.persons do
+        if p.figure then look_after(cam:view(n), p.figure) end
+    end
+end
+```
+
+| `net.person(n, o)` | |
+|---|---|
+| `device` | A name from [`input:device`](building-blocks.md#skaldplayers). Without it all devices count together |
+| `view` | The picture this person looks at, `n` if left out. `p.input.yaw` and `p.input.dir` come from its camera |
+| `name`, `token` | For the list of players, and for servers that want a token. The password is that of the first |
+
+Everybody is a player of their own for the server: `join` comes for each, each gets a figure, `net.move` moves each at once, and nobody else sees a difference. The answer is the player, or `nil` as long as the server has not given them a place. Called again it only changes device and picture. `net.person_leaves(n)` ends it for that person. The first one leaves with `net.leave()`, and then the game goes on here with all of them.
+
+People can sit down before or after `net.join` and keep their places when the scene changes. The world comes over the line once, however many look at it, so a second person costs a few hundred bytes per second and what is near them. A message to several players arrives once per computer. There is one microphone, and its voice is that of the first player.
+
+[`skald/players`](building-blocks.md#skaldplayers) does all this with `net = true`: whoever presses a button gets a place, a part of the screen and a camera. It is not possible with `rollback`, where every program is one player. Each person counts for `per_address`.
 
 ### Watching
 
@@ -239,8 +272,10 @@ on_tick(function()
 end)
 ```
 
-- The microphone is off until the player chooses one in the settings (`sound.microphone`). The option appears by itself when the game has a `[voice]`. The device is opened when the player talks for the first time and closed 20 seconds after the last word. While `net.talk` is off, everything from it is thrown away and nothing leaves the computer.
-- For an open microphone call `net.talk(true)` once. Silence is not sent.
+- The microphone records only while all of this is true: the game has a `[voice]`, the player has chosen a microphone in the settings (`sound.microphone`, off at first), the game is connected and running, and `net.talk` is on. As soon as one of them ends, for example when the key is let go, the game pauses or another scene begins, the engine stops the device. Without `[voice]` the option is not even shown and no microphone is ever opened.
+- 20 seconds after the last word the engine lets go of the device altogether. Until then it is stopped, not recording, so that the first word of the next sentence is not lost.
+- `net.recording` tells whether it records. Show it: people want to know.
+- For an open microphone call `net.talk(true)` once per scene, and only for a player who asked for it. Silence is not sent.
 - With `"near"` a voice comes from the figure and passes through walls and rooms like every other sound. Otherwise it sounds the same everywhere, like a radio. Somebody without a figure and without `watching` is neither heard nor hears anything with `"near"`.
 - `p.muted = true` silences a player on this computer. On the server nobody hears them any more.
 - `[sound.players]` in `sound.toml` sets how all of them sound: `volume`, `bus`, `space`. Without it they are on the bus `voice`, so the volume for voices belongs to them.
@@ -255,7 +290,8 @@ end)
 - Sounds, particles and shaking in it are only carried out the first time.
 - `net.again` is true while old input is walked again, and `input.n` is the number of an input, the same both times. With them a script can note what it worked out the first time and take that instead of computing it again.
 - `input` is the same as the [global one](scripting.md#cam-input-time), but belongs to that player.
-- Climbing, riding, vehicles and loose bodies are not computed ahead. The client shows them as the server sends them. For races take `rollback` and [`skald/race/online`](racing.md#over-the-network). [`skald/traverse`](traversal.md#several-players) takes the input of a player.
+- The figure may be a [car](cars.md): set `throttle`, `brake`, `steer` and `handbrake` of `e.car`, or let [`drive.pedals`](racing.md#with-a-server) do it. Both sides then drive it once for every input, along walls and barriers too. A contact with another car, a loose thing or a tree is decided by the server, and the picture glides over the difference. For races wheel to wheel take `rollback` and [`skald/race/online`](racing.md#over-the-network).
+- Climbing, riding and loose bodies are not computed ahead. The client shows them as the server sends them. [`skald/traverse`](traversal.md#several-players) takes the input of a player.
 - A client that claims more time than has passed is held back by the server.
 
 ### Hits
@@ -283,7 +319,8 @@ With `model = "rollback"` all programs start from the same state and exchange on
 - Make figures in `join`, not in `start()`. Even a player who is alone joins with the first step.
 - `net.send` with `from = "client"` reaches everybody in the same step, with at most 240 bytes. `from = "server"` is not sent at all, every program calls its own function. `lost` and `back` do not come: whoever is cut off stands still.
 - The order of `pairs` over a table with names as keys can differ between computers. Go through lists when the order matters.
-- Water that is computed (`sim` in `[[water]]`), the mesh of paths and a [simulation](simulation.md) are not taken back. Nothing that has to be equal may depend on them.
+- Water that is computed (`sim` in `[[water]]`), the mesh of paths and a [simulation](simulation.md) are not taken back. Nothing that has to be equal may depend on them. Water and paths look again where a wall, a rock or a tree came back.
+- The camera is somewhere else on every computer. The weather of a [region](land.md#regions), the event `region` and lightning therefore follow the oldest character of the scene. The sound of a region follows the camera of each player.
 - Put what has to be equal on all computers into `net.state` or on entities. Every second all programs compare a checksum of it. If they differ, the log names the first value that does, on which step, and what each side had. The one that differs computes the round again, and after the third time it is disconnected.
 
 A picture and a step are not the same thing here. Steps come at the fixed rate `tick`, and pictures between two steps are blended.
@@ -349,6 +386,15 @@ end)
 
 `skald net sim --players 4 --host-leaves 10` shows whether your game survives it.
 
+## Many players
+
+A server sends each player only what changed, and at most `budget` kB per second. If that is not enough for everything, nobody waits for ever: what is close, in front of the player or belongs to the player comes with every state, a figure 50 m behind the player's back less often. The others see it move just as smoothly, only a little later corrected.
+
+- The upload of the server is `players` × `budget`: 64 players with 64 kB/s need up to 4 MB per second, that is 33 Mbit/s. A home connection rarely has that. `budget = 32` and `send = 20` halve it and are enough for most games.
+- Give things a `range`. What is out of range costs neither bytes nor time.
+- Things that stand still cost almost nothing, however many there are. A door that changes twice a minute may be shared without a second thought, a leaf that moves with every step should not be.
+- `skald net sim --players 64 --seconds 20` prints bytes per second and kind and the slowest step of the server.
+
 ## Commands
 
 | | |
@@ -393,6 +439,12 @@ The test ends with the first `fail`, or when all clients have passed.
 
 Every connection is encrypted (Noise `NXpsk2` with X25519, ChaCha20-Poly1305 and BLAKE2s). An invitation, the local network and the directory carry the key of the server, so nobody in between can pretend to be it. With an address alone the connection is encrypted, but the client has to trust whoever answers. A password is part of the encryption and is never sent.
 
-A server answers a stranger with less than it received and remembers nothing until the sender has proved its address. Each address and the server as a whole have limits for new connections and packets. A client can only send input and the messages that `net.toml` allows, in the types and as often as it says. Whatever a client sends that does not fit is dropped and counted, and somebody who keeps doing it is thrown out. If a message names an entity its sender may not see, the script gets `nil` in its place. Names of players and games arrive without control characters and without characters that nobody can see.
+A server answers a stranger with less than it received and remembers nothing until the sender has proved its address. Each address and the server as a whole have limits for new connections and packets. A client can only send input and the messages that `net.toml` allows, in the types and as often as it says. Whatever a client sends that does not fit is dropped and counted, and somebody who keeps doing it is thrown out. If a message names an entity its sender may not see, the script gets `nil` in its place. Asking for the whole world again and again also ends with being thrown out.
+
+Speech has the same kind of limit: 60 pieces per second and player, of at most 400 bytes, and nobody hears more than eight people at once. The microphone records only if the game has `[voice]` and the player has switched it on or holds the key.
+
+Names of players and games arrive without control characters, without characters that nobody can see and with `‹` in place of `<`, so nobody can use a name to draw icons or colours in your user interface. Texts in messages lose control characters and marks that turn the direction of writing, line breaks stay. They can contain [markup](ui.md): show what a player wrote with `ui:plain(text)`. The same goes for the `tags` of a game found with `net.find`.
+
+A client does not trust the server blindly either: it takes at most 65,536 descriptions of new things, and paths in them may not lead out of the folder of the game.
 
 Treat values in messages as wishes: check in the script whether the player may do that now. The engine knows the types, not the rules of your game.

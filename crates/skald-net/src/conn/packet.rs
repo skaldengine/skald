@@ -4,6 +4,7 @@ use super::{
     frame::{Frame, PIECE, get, put},
 };
 use crate::{
+    door::bare,
     line::{HEAD, Line, MS, MTU, Time},
     secret::TAG,
 };
@@ -153,7 +154,7 @@ impl Conn {
                 Frame::Stream(s, at, d) => self.ins[s].take(at, d)?,
                 Frame::Card(d) if self.cards.len() < 1024 => self.cards.push(d.to_vec()),
                 Frame::Part(id, k, n, d) => self.cards.extend(self.parts.take(id, k, n, d)),
-                Frame::Bye(d) => self.closed = Some(String::from_utf8_lossy(d).chars().take(200).collect()),
+                Frame::Bye(d) => self.closed = Some(bare(&String::from_utf8_lossy(d)).chars().take(200).collect()),
                 Frame::Card(_) | Frame::Ping => {}
             }
         }

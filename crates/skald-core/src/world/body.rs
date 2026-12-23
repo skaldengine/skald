@@ -1,6 +1,6 @@
 //! Festkörper der Dinge: ein- und ausschalten, mit ihrem Ding umziehen.
 use super::{Body, World};
-use crate::{assets::Height, scene::ColliderDesc};
+use crate::{assets::Height, phys::tell, scene::ColliderDesc};
 use anyhow::{Result, bail, ensure};
 use glam::Vec3;
 use std::sync::Arc;
@@ -30,7 +30,7 @@ impl World {
             if e.name.is_empty() { &e.model } else { &e.name }
         );
         match on {
-            false => self.phys.remove(id),
+            false => self.phys.clear(id),
             true if b.mass > 0.0 => self.phys.dynamic(id, &b.desc, &e.model, e.pos, e.rot, e.scale, b.mass)?,
             true => self.phys.fixed(id, &b.desc, &e.model, e.pos, e.rot, e.scale)?,
         }
@@ -119,6 +119,13 @@ impl World {
         }
         let e = &mut self.entities[i];
         if let Some(b) = &mut e.body {
+            // Ein Skript hat durch 0 geteilt: Das Ding bleibt, wo es zuletzt war
+            if !(at.0.is_finite() && at.1.is_finite() && at.2.is_finite()) {
+                (e.pos, e.rot, e.scale) = b.at;
+                let who = if e.name.is_empty() { &e.model } else { &e.name };
+                tell(&format!("'{who}' stays where it was, its new place, turn or size is not a number"));
+                return;
+            }
             b.at = at;
             match b.mass > 0.0 {
                 // Nur ein Skript bewegt lose Körper von außen

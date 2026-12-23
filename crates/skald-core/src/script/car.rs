@@ -95,11 +95,11 @@ impl UserData for CarRef {
         info(f, "speed", |v| v.car.speed());
         info(f, "kmh", |v| v.car.speed() * 3.6);
         f.add_field_method_get("entity", |lua, t| handle(lua, t.0));
-        info(f, "pos", |v| V3(v.car.origin()));
-        info(f, "turn", |v| v.car.s.rot.to_array());
-        info(f, "forward", |v| V3(v.car.s.rot * Vec3::NEG_Z));
-        info(f, "right", |v| V3(v.car.s.rot * Vec3::X));
-        info(f, "up", |v| V3(v.car.s.rot * Vec3::Y));
+        info(f, "pos", |v| V3(v.pose().0));
+        info(f, "turn", |v| v.pose().1.to_array());
+        info(f, "forward", |v| V3(v.pose().1 * Vec3::NEG_Z));
+        info(f, "right", |v| V3(v.pose().1 * Vec3::X));
+        info(f, "up", |v| V3(v.pose().1 * Vec3::Y));
         info(f, "vel", |v| V3(v.car.s.vel));
         info(f, "spin", |v| V3(v.car.s.spin));
         info(f, "rpm", |v| v.car.rpm());
@@ -154,8 +154,14 @@ impl UserData for CarRef {
             let m = see(lua, t, |v| v.driver.as_ref().map(|d| d.pilot.mood.clone()))?;
             m.map(|m| lua.to_value(&m)).transpose()
         });
+        // So schnell will der Fahrer hier sein
+        info(f, "wanted", |v| v.driver.as_ref().map(|d| d.pilot.want));
         f.add_field_method_set("driver", |lua, t, o: Option<Table>| {
             let mood = o.map(|o| lua.from_value::<Mood>(Value::Table(o))).transpose()?;
+            let all = mood.as_ref().map(|m| [m.level, m.brave, m.mistakes, m.line, m.pace.unwrap_or(0.0)]);
+            if all.is_some_and(|a| a.iter().any(|v| !v.is_finite())) {
+                return bad("car.driver: every value has to be a number");
+            }
             attempt(lua, |w| {
                 let Some(g) = &mut w.garage else { return bad("there are no cars in this scene") };
                 if mood.is_some() && g.track.is_none() {
@@ -177,7 +183,7 @@ impl UserData for CarRef {
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         // Stelle am Auto in der Welt
-        m.add_method("point", |lua, t, p: V3| see(lua, t, |v| V3(v.car.origin() + v.car.s.rot * p.0)));
+        m.add_method("point", |lua, t, p: V3| see(lua, t, |v| V3(v.pose().0 + v.pose().1 * p.0)));
         // Die Kamera des Bildes `n` sitzt im Auto
         m.add_method("sit", |lua, t, (n, on): (usize, bool)| change(lua, t, |v| v.cabin.sit(n.max(1) - 1, on)));
         m.add_method("shift", |lua, t, by: i32| {
@@ -189,6 +195,9 @@ impl UserData for CarRef {
         m.add_method("place", |lua, t, (p, yaw, speed): (V3, Option<f32>, Option<f32>)| {
             let set = attempt(lua, |w| {
                 let Some(v) = w.car_mut(t.0) else { return bad("the car no longer exists") };
+                if !p.0.is_finite() || ![yaw, speed].into_iter().flatten().all(f32::is_finite) {
+                    return bad("car:place wants a position, an angle and a speed that are numbers");
+                }
                 let yaw = yaw.unwrap_or_else(|| v.car.s.rot.to_euler(EulerRot::YXZ).0.to_degrees());
                 v.car.place(p.0, quat_deg([yaw, 0.0, 0.0]), speed.unwrap_or(0.0));
                 v.lap.moved();
@@ -236,7 +245,12 @@ impl UserData for CarRef {
         });
         m.add_method("restore", |lua, t, s: Table| {
             let s: Moving = lua.from_value(Value::Table(s))?;
-            change(lua, t, |v| (v.car.s, v.lap, v.damage, v.scars) = (s.car, s.lap, s.damage, s.scars))?;
+            change(lua, t, |v| {
+                let top = v.make.desc.gearbox.gears.len() as i32;
+                (v.car.s, v.lap, v.damage, v.scars) = (s.car, s.lap, s.damage, s.scars);
+                (v.car.s.gear, v.car.s.next) = (v.car.s.gear.clamp(-1, top), v.car.s.next.clamp(-1, top));
+                v.car.mend();
+            })?;
             with(lua, |w| settle(w, t.0))
         });
         course::methods(m);

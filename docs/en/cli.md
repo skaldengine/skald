@@ -312,7 +312,7 @@ Prints this documentation, which is part of the program. `skald docs topics` lis
 
 ### `skald recipe [name]`
 
-Examples of the engine's features: what is special in their files, and where the whole files are. Without a name it lists them. This works everywhere, no game is needed. In the repository of Skald the examples also run, and `--measure` takes their pictures and times on this computer. See [`skald recipe`](seeing.md#skald-recipe).
+Examples of the engine's features: what is special in their files, and where the whole files are. Without a name it lists them. This works everywhere, no game is needed. In the repository of Skald the examples also run, and `--measure` takes their pictures and times on this computer. The list ends with [shaders to take along](first-shader.md#ready-to-take-along): `skald recipe hologram --save` writes one into the game. See [`skald recipe`](seeing.md#skald-recipe).
 
 ### `skald example`
 

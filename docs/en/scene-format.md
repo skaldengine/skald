@@ -675,6 +675,17 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `thick` | 0.015 | Distance to the body in metres |
 | `limit` | 70 | No bone bends further than this many degrees out of its shape |
 
+`[life]` is what no recording knows about, for people with and without [`moves`](moves.md#weight-gaze-and-wounds). 1 is like a human being, 0 switches it off:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `weight` | 1 | Starting, braking and turning go into the knees and swing out in the trunk. Without `moves` also the legs and arms of a jump or a fall, and the landing |
+| `lead` | 1 | Head and chest turn before the legs do |
+| `worn` | 1 | How much of [`e:strain`](scripting.md#characters) and of being out of breath one sees |
+| `uneven` | 1 | On rough ground: feet higher, eyes down, arms out, shorter steps |
+
+`[hit]` says how a person reacts to [`e:hit`](physics.md#hits).
+
 `[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 
 `[weapon]`

@@ -149,6 +149,8 @@ impl Compute {
     /// Kommt vor allem, was Shader des Spiels ruft. Ein Schritt liest nur Fertiges von denen, die vor ihm stehen
     pub fn record(&self, cmd: &Cmd, x: &Ctx) {
         let (Some(p), Some(pool)) = (self.pipe, &self.pool) else { return };
+        // Die Hälfte, in die es gleich schreibt, liest das vorige Bild vielleicht noch
+        cmd.barrier();
         for (k, g) in self.all.iter().enumerate() {
             let at = |half: u64| pool.addr + (g.first + half * g.count()) * CELL;
             for s in 0..g.steps {

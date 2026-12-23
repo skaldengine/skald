@@ -1,7 +1,9 @@
 //! Einen Sturz abfangen: Die Hände gehen zum Boden, dorthin, wo der Körper aufschlagen wird, der Kopf vom Boden weg.
 //! Hoch in der Luft rudern die Arme. Fällt sie zur Seite, stützt der untere Arm, der obere greift vor die Brust, und Rumpf
-//! und Kopf neigen sich zur anderen Seite. Unten legt sie erst den Rumpf und dann den Kopf ab, solange die Muskeln noch
-//! halten: Sonst fiele der Kopf aus der Höhe, in der sie ihn gehalten haben, wenn ihre Kraft nachlässt.
+//! und Kopf neigen sich zur anderen Seite. Fällt sie nach hinten, rundet sich der Rücken, und die fast gestreckten Arme
+//! gehen zur Seite: Ein Ellenbogen unter der Schulter wäre eine Säule, auf die sie prallt. Unten legt sie erst den Rumpf
+//! und dann den Kopf ab, solange die Muskeln noch halten: Sonst fiele der Kopf aus der Höhe, in der sie ihn gehalten
+//! haben, wenn ihre Kraft nachlässt.
 use super::{
     super::math::{FWD, mix, smooth, turn_to},
     plan::{DollPlan, Part},
@@ -12,8 +14,12 @@ use glam::{Quat, Vec3};
 const EARLY: f32 = 0.5;
 /// So gestreckt kommen sie an. Ganz gerade Arme federn nicht
 const REACH: f32 = 0.88;
+/// Nach hinten schon: Dort liegen sie schräg, und die Schulter gibt nach
+const SPREAD: f32 = 0.97;
+/// So viel runder werden Bauch und Brust im Sturz nach hinten, Grad
+const CURL: f32 = 5.0;
 /// So weit neigen sich Bauch, Brust und Kopf im Sturz zur Seite vom Boden weg, Grad
-const ASIDE: [f32; 3] = [6.0, 6.0, 26.0];
+const ASIDE: [f32; 3] = [3.0, 3.0, 26.0];
 /// So weit senkt sich der Kopf dann zum Boden, wenn sie auf der Seite liegt, Grad
 const LAID: f32 = 20.0;
 
@@ -82,6 +88,8 @@ impl DollPlan {
         // Wo der Boden von der Brust aus ist, bald und jetzt: x zur Seite, -z nach vorne, höchstens 1
         let down = cq.inverse() * (way * lean - Vec3::Y);
         let (side_on, ahead) = (down.x.clamp(-1.0, 1.0), -down.z.clamp(-1.0, 1.0));
+        // So sehr fällt sie auf den Rücken
+        let back = smooth((-ahead).max(0.0));
         let front = cq * FWD;
         let front = Vec3::new(front.x, 0.0, front.z);
         let mut out = vec![];
@@ -104,6 +112,11 @@ impl DollPlan {
                 + flat * (0.22 * full * (1.0 - far))
                 + front * (full * (0.2 * near + 0.5 * far))
                 + t.vel * Vec3::new(0.12, 0.0, 0.12);
+            // Auf den Rücken: neben ihr und eher zur Hüfte hin, weiter nach hinten reicht keine Schulter. Je tiefer sie
+            // kommt, desto weiter zur Seite, sodass der Arm lang bleibt
+            let tall = from.y - (t.ground)(from.x, from.z);
+            let wide = ((SPREAD * full).powi(2) - tall * tall).max(0.0).sqrt().max(0.6 * full);
+            let spot = spot.lerp(from - way * (0.2 * full * lean) + flat.normalize_or(out_side) * wide, back);
             let goal = Vec3::new(spot.x, (t.ground)(spot.x, spot.z) + 0.03 * t.scale, spot.z);
             // Wann die Schulter so tief ist, dass die Hand aufkommt
             let high = from.y - goal.y - 0.75 * full;
@@ -120,11 +133,12 @@ impl DollPlan {
             let (mid, limit) = (cq * upper.socket.parent * Vec3::X, &upper.socket.limit);
             let most = (limit[1][1].min(limit[2][1]) - 0.08).max(0.2);
             let dir = within(dir, mid, most);
-            let len = (goal - from).length().clamp(full * 0.45, full * REACH);
+            let len = (goal - from).length().clamp(full * 0.45, full * mix(REACH, SPREAD, back));
             let len = full * 0.85 + (len - full * 0.85) * share;
             let to = from + dir * len;
-            // Der Ellbogen weicht nach außen und hinten aus
-            let pole = (out_side * 0.8 - cq * FWD * 0.6 + up * 0.1).reject_from_normalized(dir).normalize_or(up);
+            // Der Ellbogen weicht nach außen und hinten aus. Wo außen oder hinten der Boden ist, nicht dorthin
+            let pole = (out_side * (0.8 * (1.0 - near)) - cq * FWD * 0.6 + up * 0.1).lerp(-(cq * FWD), back);
+            let pole = pole.reject_from_normalized(dir).normalize_or(up);
             let x = ((l0 * l0 - l1 * l1 + len * len) / (2.0 * len)).clamp(-l0, l0);
             let a = dir * x + pole * (l0 * l0 - x * x).max(0.0).sqrt();
             let a = within(a.normalize_or(dir), mid, most);
@@ -138,8 +152,9 @@ impl DollPlan {
             let palm = Quat::from_rotation_arc((q1 * d1).normalize(), (way + b * 0.5).normalize_or(b));
             let palm = Quat::IDENTITY.slerp(palm, share * 0.8);
             let turns = [cq.inverse() * q0, q0.inverse() * q1, q1.inverse() * palm * q1];
-            // Die Arme fangen das Gewicht und spannen sich mehr an als alles andere
-            let hold = |(part, to)| Brace { part, to, share: calm, firm: calm, effort: 1.0 + 0.7 * calm };
+            // Die Arme fangen das Gewicht und spannen sich mehr an als alles andere. Nach hinten geben sie eher nach
+            let effort = 1.0 + (0.7 - 0.3 * back) * calm;
+            let hold = |(part, to)| Brace { part, to, share: calm, firm: calm, effort };
             out.extend(arm.iter().copied().zip(turns).map(hold));
         }
         // Kopf vom Boden weg: nach vorne in den Nacken, nach hinten auf die Brust, zur Seite auf die andere Schulter.
@@ -148,8 +163,10 @@ impl DollPlan {
         let flat = 1.0 - ramp(t.low, 0.2, 0.5);
         for (k, i) in [self.parts[chest].parent, Some(chest)].into_iter().enumerate() {
             let Some(i) = i.filter(|i| self.parts[*i].parent.is_some()) else { continue };
-            let to = tilt(ASIDE[k] * flat) * self.parts[i].socket.brace;
-            out.push(Brace { part: i, to, share: 1.0, firm: calm, effort: 1.0 });
+            let round = Quat::from_rotation_x(-(CURL * back * flat).to_radians());
+            let to = tilt(ASIDE[k] * flat) * round * self.parts[i].socket.brace;
+            // Auf den Rücken rollt sie nur mit festem Rumpf ab. Ein lockerer knickt ein, und der Kopf fällt allein
+            out.push(Brace { part: i, to, share: 1.0, firm: calm, effort: 1.0 + 0.7 * back * calm });
         }
         if let Some(head) = self.parts.iter().position(|p| p.bone == self.head) {
             let laid = ramp(t.low, 0.45, 0.75);
@@ -170,8 +187,9 @@ mod tests {
     use skald_asset::{Bone, motion::Skeleton};
     use std::collections::BTreeMap;
 
-    /// Hände und Brust in der Welt, wenn alle Gelenke der Haltung folgen, und wohin der Scheitel in der Brust zeigt
-    fn fall(tilt: Quat, vel: Vec3, height: f32, low: f32) -> (Vec<Vec3>, Vec3, Vec3) {
+    /// Schulter, Ellenbogen und Hand je Arm und die Brust in der Welt, wenn alle Gelenke der Haltung folgen, und wohin
+    /// der Scheitel in der Brust zeigt
+    fn joints(tilt: Quat, vel: Vec3, height: f32, low: f32) -> ([[Vec3; 3]; 2], Vec3, Vec3) {
         let s = Skeleton::human();
         let bone =
             |i: usize| Bone { name: s.names[i].clone(), parent: s.parent[i], pos: s.offset[i], rot: Quat::IDENTITY };
@@ -184,16 +202,33 @@ mod tests {
         let c = plan.catch(&t);
         let arms = plan.arms.unwrap();
         let chest = plan.parts[arms[0][0]].parent.unwrap();
-        let hands = arms.iter().map(|arm| {
+        let all = arms.map(|arm| {
             let (mut q, mut p) = at[chest];
-            for i in arm {
-                p += q * plan.parts[*i].socket.on;
-                q *= c.iter().find(|c| c.part == *i).unwrap().to;
-            }
-            p
+            arm.map(|i| {
+                p += q * plan.parts[i].socket.on;
+                q *= c.iter().find(|c| c.part == i).unwrap().to;
+                p
+            })
         });
         let head = plan.parts.iter().position(|p| p.bone == plan.head).unwrap();
-        (hands.collect(), at[chest].1, c.iter().find(|c| c.part == head).unwrap().to * Vec3::Y)
+        (all, at[chest].1, c.iter().find(|c| c.part == head).unwrap().to * Vec3::Y)
+    }
+    fn fall(tilt: Quat, vel: Vec3, height: f32, low: f32) -> ([Vec3; 2], Vec3, Vec3) {
+        let (all, chest, head) = joints(tilt, vel, height, low);
+        (all.map(|a| a[2]), chest, head)
+    }
+    #[test]
+    fn on_the_back_the_hands_land_beside_it_and_no_elbow_before_them() {
+        for (lean, height) in [(0.8, -0.5), (1.1, -0.25), (1.35, -0.06), (1.5, 0.06)] {
+            let tilt = Quat::from_rotation_x(lean);
+            for (k, [shoulder, elbow, hand]) in
+                joints(tilt, Vec3::new(0.0, -1.5, 1.5), height, 0.0).0.iter().enumerate()
+            {
+                let aside = (hand.x - shoulder.x) * if k == 0 { -1.0 } else { 1.0 };
+                assert!(hand.y.abs() < 0.12 && aside > 0.25, "{lean}: the hand is at {hand}");
+                assert!(elbow.y > hand.y - 0.03, "{lean}: the elbow at {elbow} hits before the hand at {hand}");
+            }
+        }
     }
     #[test]
     fn hands_go_where_the_body_will_land() {

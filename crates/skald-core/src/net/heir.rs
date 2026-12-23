@@ -86,9 +86,10 @@ impl Net {
         // Zu finden ist es erst wieder, wenn das Skript es will
         self.lobby.shut = Some(self.about(self.game.clone(), locked, key));
         let mut stay = vec![];
+        let here = self.locals();
         for k in 0..self.players.len() {
             let Some(p) = &mut self.players[k] else { continue };
-            if k == me || p.bot {
+            if k == me || p.bot || here.iter().any(|l| l.0 == k) {
                 door.sit_at(k, &p.name, p.bot);
             } else if let Some(q) = peers.iter().find(|q| q.seat == k) {
                 door.reserve(k, &p.name, q.secret, self.now);
@@ -105,6 +106,8 @@ impl Net {
         (s.session, s.epoch) = (session, epoch);
         stay.into_iter().for_each(|k| s.seats[k].met = true);
         self.role = Role::Serve(Box::new(s));
+        // Wer neben ihm sitzt, braucht keine Leitung mehr
+        self.settle_mates();
         // Später als alles, was der alte Server noch verschickt hat
         self.stage.secs = mirror.newest as f64 / FINE + 1.0;
         self.orphan = Some(Orphan { kinds, heir: true });

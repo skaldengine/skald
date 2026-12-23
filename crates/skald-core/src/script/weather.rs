@@ -78,9 +78,9 @@ impl World {
         self.weather_desc()?;
         let w = &mut self.weather;
         match k {
-            "wet" => w.wet = v.clamp(0.0, 1.0),
-            "puddles" => w.puddles = v.clamp(0.0, 1.0),
-            "snow_depth" => w.snow_depth = v.clamp(0.0, 0.6),
+            "wet" => w.ground_all(|w| w.wet = v.clamp(0.0, 1.0)),
+            "puddles" => w.ground_all(|w| w.puddles = v.clamp(0.0, 1.0)),
+            "snow_depth" => w.ground_all(|w| w.snow_depth = v.clamp(0.0, 0.6)),
             _ => anyhow::bail!(
                 "world.weather.{k} cannot be set. Allowed: wet, puddles, snow_depth. Everything else comes from \
                  the state, change it with world.weather:set(name, seconds)"

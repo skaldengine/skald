@@ -101,6 +101,9 @@ pub struct MaterialDesc {
     pub values: Shade,
     /// So weit darf er Ecken höchstens verschieben, in Metern
     pub reach: f32,
+    /// Boden einer Landschaft, trägt die Engine ein: Ihn zeichnet ein eigener Schritt
+    #[serde(skip)]
+    pub ground: bool,
     /// Woraus Stoff besteht, schließt `cloth` ein
     pub fabric: Option<FabricDesc>,
 }
@@ -137,6 +140,7 @@ impl Default for MaterialDesc {
             shader: None,
             values: Default::default(),
             reach: 0.0,
+            ground: false,
             fabric: None,
         }
     }

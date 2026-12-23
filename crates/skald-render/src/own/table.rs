@@ -37,6 +37,8 @@ pub(crate) struct Rows {
     /// Erste Zeile der Shader an Teilchen, an Bändern, in Rechenschritten und über dem Bild, siehe
     /// [`Resources::own_looks`]
     pub looks: [u32; 4],
+    /// Die Landschaft im Bild hat einen Boden mit eigenem Shader
+    pub land: bool,
     lists: HashMap<Key, u32>,
     owned: HashMap<(u32, usize), Owned>,
     /// Werte im letzten Bild
@@ -143,6 +145,8 @@ impl Table {
             self.before = Past { materials: v.shades.clone(), things: HashMap::new() };
         }
         let mut out = Rows { data: vec![[0.0; 4]; res.own.mats().len().max(1)], ..Default::default() };
+        let own = |g: &crate::GroundLook| res.material_ids.get(&g.material).is_some_and(|i| res.own.of(*i).is_some());
+        out.land = v.land.as_ref().is_some_and(|l| l.grounds.iter().any(own));
         for (id, name) in res.numbered() {
             let Some(m) = res.own.of(id) else { continue };
             let [now, then] = [&self.now, &self.before].map(|p| p.materials.get(name));

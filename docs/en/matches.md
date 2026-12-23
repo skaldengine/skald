@@ -68,7 +68,7 @@ function draw() game:draw() end
 
 ### Places check themselves
 
-In a scene with [`[nav]`](ai.md#nav-in-the-scene-file) `skald check` tries every `[[spawn]]`, `[[zone]]`, `[[flag]]` and `[[site]]` of the matches its script plays, the ones that follow each other, those with `like` on one of them, and the `[[nav.spot]]` of the scene:
+In a scene with [`[nav]`](ai.md#nav-in-the-scene-file) `skald check` tries every `[[spawn]]`, `[[zone]]`, `[[flag]]` and `[[site]]` of the matches its script plays, the ones that follow each other, those with `like` on one of them that bring no `[[spawn]]` of their own (they belong to another map), and the `[[nav.spot]]` of the scene:
 
 ```
 matches/depot.toml:41: [[spawn]] 3: nobody can stand there: it lies in something solid, under the ground or where there is no ground. The nearest free place is pos = [6.35, 0, -2.1]
@@ -273,7 +273,7 @@ Who leaves during a match has lost it. The list lives in `store.ranks` of whoeve
 
 ## `tape`
 
-The last seconds of everything that moves, kept as poses: figures, things, cars, the pieces of what broke, cloths and soft bodies. A wall that is rubble by now stands again until the moment it broke. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
+The last seconds of everything that moves, kept as poses: figures, things, cars, the pieces of what broke, cloths and soft bodies. A wall that is rubble by now stands again until the moment it broke, its cracks open when they opened, and what was taken away since then is back in its place. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
 
 ```lua
 tape:keep(12)                               -- seconds, from now on

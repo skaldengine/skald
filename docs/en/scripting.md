@@ -54,13 +54,14 @@ end)
 | `lightning` | `pos, distance, ground` | [Lightning](weather.md#in-scripts) flashes, `ground` = it struck the ground |
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
 | `traverse` | `who, what, value, speed` | A character with [traversal](traversal.md#skaldtraverse) changes its state |
-| `region` | `name, here` | The camera entered a [region](land.md#regions) of the landscape (`here` = true) or left it |
+| `region` | `name, here, view` | A camera entered a [region](land.md#regions) of the landscape (`here` = true) or left it, `view` = which one of a split screen, from 1 |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
 | `arrived`, `blocked`, `stuck` | `who, pos` | A character sent with [`e:go_to`](ai.md#walking-ego_to) is there, or cannot get there |
 | `hop` | `who, name, pos, value` | It begins a jump or a ladder on its way. `name` is the kind, `value` the seconds it takes. |
 | `door` | `who, name, pos` | The [door](ai.md#navdoor) `who` begins to open or has closed, `name` is `"open"` or `"closed"` |
 | `suspicious`, `spotted`, `lost`, `calm`, `heard` | `who, by, pos` | [Senses](ai.md#senses) |
 | `sim` | `name, id, kind, pos, count` | Something happened in the [simulation](simulation.md#scripts) |
+| `refused` | `what, why` | With [several players](simulation.md#several-players): the server did not do what this one wanted to change in the simulation |
 | `setting` | `key` | The player changed an [option](settings.md) |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
 
@@ -267,7 +268,9 @@ Further fields of entities with a `character`:
 | `e:events(clip)` | Markers of a clip as `{ { t, name, value }, … }` |
 | `e:look(target)` | Head and eyes follow an entity or a point. nil ends it. |
 | `e:express(…)`, `e:say(…)`, `e:face{…}`, `e:shape(name)`, `e:hush()`, `e.speaking` | Expressions and speech, see [Faces](faces.md) |
-| `e:flinch(v)` | Send a jolt through the body, on top of any clip |
+| `e:hit(pos, impulse)` | Something strikes the character there with so many Ns. It flinches, staggers, goes down on a knee or falls, whatever [fits](physics.md#hits), and the answer says which: `"none"`, `"flinch"`, `"stagger"`, `"knee"`, `"fall"` |
+| `e:flinch(v, pos)` | Send a jolt through the body, on top of any clip. `v` is direction and strength, 2 = a shove, 8 = a heavy blow. With `pos` the part of the body that is there gives way in its own manner |
+| `e:strain{ tired, load, side, leg_l, … }` | How tired, laden and injured a person is, [visible](moves.md#weight-gaze-and-wounds) in bearing and gait. Only the values named change, `e:strain(false)` clears all. Returns all of them. |
 | `e:bone(name)` | Position of a bone |
 | `e:blade()` | Start and tip of the blade |
 | `e:attack{ radius, bone }` | From now on the blade hits, or a bone if given. Returns a number that comes back as `key` in the `hit` event. Each target is hit once. |
