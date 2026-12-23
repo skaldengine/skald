@@ -139,6 +139,14 @@ impl Default for WeatherDesc {
     }
 }
 impl WeatherDesc {
+    /// Obergrenze der Wolken, nie unter ihrer Untergrenze
+    pub fn top(&self) -> f32 {
+        self.cloud_top.max(self.cloud_base + 100.0)
+    }
+    /// Wie viel vom Wetter unter den Wolken in der Höhe y noch gilt: ab der Mitte der Schicht nichts mehr
+    pub fn below(&self, y: f32) -> f32 {
+        1.0 - ((y - self.cloud_base) / (self.top() - self.cloud_base) * 2.0).clamp(0.0, 1.0)
+    }
     /// Lage mit diesem Namen, eigene zuerst
     pub fn find(&self, name: &str) -> Result<Lage> {
         let own = self.states.get(name);
