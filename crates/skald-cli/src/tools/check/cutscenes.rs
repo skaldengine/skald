@@ -2,9 +2,10 @@
 use super::{Errors, sounds::Sounds};
 use skald_core::{
     assets::Assets,
-    scene::{CutDesc, ShotDesc, TrackDesc},
+    scene::{CutDesc, CutFace, ShotDesc, TrackDesc},
     world::Moods,
 };
+use std::collections::BTreeMap;
 
 /// `hooks`: angemeldete Ereignisse, `None`, wenn ein Skript Namen erst zur Laufzeit bildet
 pub fn cutscenes(a: &Assets, sounds: &Sounds, hooks: Option<&[String]>, err: &mut Errors) {
@@ -12,6 +13,7 @@ pub fn cutscenes(a: &Assets, sounds: &Sounds, hooks: Option<&[String]>, err: &mu
         err.insert(format!("{e:#}"));
         Moods::default()
     });
+    let speech = a.cook.speeches();
     for c in a.list("cutscenes", "toml") {
         let file = format!("cutscenes/{c}.toml");
         match a.toml::<CutDesc>(&file) {
@@ -31,9 +33,16 @@ pub fn cutscenes(a: &Assets, sounds: &Sounds, hooks: Option<&[String]>, err: &mu
                     }
                 }
                 d.shot.iter().flat_map(|s| &s.sound).for_each(|s| sounds.check(&s.name, &file, err));
+                d.shot.iter().flat_map(|s| &s.face).for_each(|f| face(f, &speech, &file, err));
             }
             Err(e) => drop(err.insert(format!("{e:#}"))),
         }
+    }
+}
+/// Aufnahmen müssen da sein. Ausdrücke kennt erst das Gesicht der Figur, ein falscher Name fällt beim Abspielen auf.
+fn face<T>(f: &CutFace, speech: &BTreeMap<String, T>, file: &str, err: &mut Errors) {
+    if let Some(n) = f.say.as_ref().filter(|n| !speech.contains_key(*n)) {
+        err.insert(format!("{file}: there is no speech '{n}'. Put {n}.wav into the folder speech/ of the game"));
     }
 }
 fn track(t: &TrackDesc, file: &str, sounds: &Sounds, err: &mut Errors) {

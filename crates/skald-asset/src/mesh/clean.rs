@@ -1,9 +1,10 @@
 //! Rohnetze säubern: doppelte Ecken verschmelzen, kaputte Dreiecke entfernen, Tangenten berechnen.
-use super::{RawMesh, Skin, Vertex, pack_tangent, unpack_normal};
+use super::{RawMesh, STILL, Skin, Vertex, pack_tangent, unpack_normal};
 use glam::{Vec2, Vec3};
 
 impl RawMesh {
     pub(super) fn clean(&mut self) {
+        self.morphs.tidy();
         self.weld();
         self.drop_flat();
         if !self.tangents {
@@ -20,27 +21,32 @@ impl RawMesh {
         };
         let mut nv = vec![Vertex::default(); count];
         let mut ns = vec![Skin::default(); if self.skin.is_empty() { 0 } else { count }];
+        let mut nm = vec![STILL; if self.morphs.of.is_empty() { 0 } else { count }];
         for (i, r) in remap.iter().enumerate().filter(|(_, r)| **r != u32::MAX) {
             nv[*r as usize] = self.vertices[i];
             if !ns.is_empty() {
                 ns[*r as usize] = self.skin[i];
             }
+            if !nm.is_empty() {
+                nm[*r as usize] = self.morphs.of[i];
+            }
         }
         for i in &mut self.indices {
             *i = remap[*i as usize];
         }
-        (self.vertices, self.skin) = (nv, ns);
+        (self.vertices, self.skin, self.morphs.of) = (nv, ns, nm);
     }
 
-    /// Ecke und Knochengewichte als ein Block, damit beide beim Vergleich zählen
-    fn with_skin(&self) -> Vec<[u32; 10]> {
+    /// Ecke, Knochengewichte und Platz der Formziele als ein Block, damit alle beim Vergleich zählen
+    fn with_skin(&self) -> Vec<[u32; 11]> {
         self.vertices
             .iter()
             .zip(&self.skin)
-            .map(|(v, s)| {
-                let mut o = [0u32; 10];
+            .enumerate()
+            .map(|(i, (v, s))| {
+                let mut o = [self.morphs.of.get(i).copied().unwrap_or(STILL); 11];
                 o[..8].copy_from_slice(bytemuck::cast_slice(std::slice::from_ref(v)));
-                o[8..].copy_from_slice(&[u32::from_ne_bytes(s.joints), u32::from_ne_bytes(s.weights)]);
+                o[8..10].copy_from_slice(&[u32::from_ne_bytes(s.joints), u32::from_ne_bytes(s.weights)]);
                 o
             })
             .collect()

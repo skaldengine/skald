@@ -7,6 +7,7 @@
 #include "math.slang"
 #include "noise.slang"
 #include "rays.slang"
+#include "rt_face.slang"
 #include "sky.slang"
 #include "trace.slang"
 #include "view.slang"
@@ -20,6 +21,7 @@ struct Push {
 /// Eine Stelle der Oberfläche
 struct Lit {
     float3 p, v, n, ng;
+    float3 nd; // Normale für gestreutes Licht: beim Auge die der Iris
     float3 o; // Startpunkt der Strahlen
     float dist;
     float4 mt; // Rauheit, Metall, Streuung, Sonderform
@@ -38,9 +40,14 @@ bool lit_at(Frame* f, uint2 px, out Lit s) {
     s.n = oct_dec(nn.xy * 2 - 1);
     s.ng = oct_dec(nn.zw * 2 - 1);
     s.mt = T2[pc.material].Load(int3(px, 0));
+    s.nd = s.n;
+    if (is_kind(s.mt.w, K_EYE)) {
+        s.nd = s.ng;
+        s.ng = s.n;
+    }
     s.a = max(s.mt.x * s.mt.x, .002);
     // Startpunkt anheben: das Raytracing-Netz ist gröber als das gezeichnete, und Spuren im Schnee kennt es nicht
-    s.o = s.p + s.ng * (.0025 + s.dist * .0012);
+    s.o = s.p + s.ng * ((is_kind(s.mt.w, K_FUR) ? .009 : .0025) + s.dist * .0012);
     if (s.ng.y > .3) s.o.y += trail(f, s.p.xz).x * 1.05;
     return true;
 }
@@ -67,10 +74,12 @@ void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout 
     if (!pick_light(f, s.p, s.n, r, l, ld, di, e, blue2(f, px, 1))) return;
     float nl = saturate(dot(s.n, ld));
     if (nl <= 0 || shadowed(f, s.o, ld, .0005, di - max(.03, l.radius * 1.2), 1)) return;
-    diff += e / PI;
+    diff += e * saturate(dot(s.nd, ld)) / max(nl, .2) / PI;
     float3 h = normalize(s.v + ld);
     float aw = saturate(s.a + l.radius / (2.5 * di));
-    spec += limit(e * d_ggx(saturate(dot(s.n, h)), aw) * v_smith(nv, nl, aw) * sq(s.a / aw), f, 60);
+    // Auf dem nassen Auge zählt die Lampe selbst, nicht nur ihr Schein
+    float keep = is_kind(s.mt.w, K_EYE) ? 1 : sq(s.a / aw);
+    spec += limit(e * d_ggx(saturate(dot(s.n, h)), aw) * v_smith(nv, nl, aw) * keep, f, 60 / max(keep, .02));
 }
 /// Was ein Strahl sieht. Trifft er etwas außerhalb des letzten Bildes, geht es dort auf Wunsch noch einmal weiter
 float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, inout uint r, out float t) {
@@ -112,4 +121,12 @@ void write_light(uint2 px, float4 diff, float3 spec, float sun) {
     RW[pc.out_diff][px] = float4(select(isfinite(diff.rgb), diff.rgb, float3(0)), diff.a);
     RW[pc.out_spec][px] = float4(select(isfinite(spec), spec, float3(0)), 0);
     RW[pc.out_sun][px] = sun;
+}
+/// Haut und Haar haben eigene Strahlen. false: nichts davon
+bool write_flesh(Frame* f, Lit s, uint2 px, inout uint r) {
+    bool hair = is_kind(s.mt.w, K_HAIR);
+    if (!hair && !is_kind(s.mt.w, K_SKIN)) return false;
+    FaceRays q = face_rays(f, px, s.p, hair ? s.n : s.ng, s.mt, hair, pc.quality > 0, r);
+    write_light(px, float4(q.diff, q.hit), q.lit, q.sun);
+    return true;
 }

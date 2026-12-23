@@ -7,6 +7,7 @@ mod fields;
 mod human;
 mod limbs;
 mod material;
+mod morphs;
 mod motion;
 mod naming;
 mod part;

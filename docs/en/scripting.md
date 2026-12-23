@@ -46,6 +46,7 @@ end)
 |---|---|---|
 | `anim` | `who, name, value` | A marker in an animation clip is reached |
 | `done` | `who, clip` | A clip has ended |
+| `say` | `who, sound, text, secs` | A character begins to speak, see [Faces](faces.md#speech) |
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
 | `lightning` | `pos, distance, ground` | [Lightning](weather.md#in-scripts) flashes, `ground` = it struck the ground |
@@ -207,6 +208,7 @@ Further fields of entities with a `character`:
 | `e:reach("hand_r", pos, { fade, weight, rot })` | Bring a hand to a place in the world and keep it there. nil lets go. |
 | `e:events(clip)` | Markers of a clip as `{ { t, name, value }, … }` |
 | `e:look(target)` | Head and eyes follow an entity or a point. nil ends it. |
+| `e:express(…)`, `e:say(…)`, `e:face{…}`, `e:shape(name)`, `e:hush()`, `e.speaking` | Expressions and speech, see [Faces](faces.md) |
 | `e:flinch(v)` | Send a jolt through the body, on top of any clip |
 | `e:bone(name)` | Position of a bone |
 | `e:blade()` | Start and tip of the blade |

@@ -3,7 +3,7 @@
 import numpy as np
 import sdf as S
 from fell import einheit
-from grund import F, Part, V
+from grund import F, Part
 
 STUFEN = np.array([0.0, 0.14, 0.32, 0.52, 0.76, 1.0], F)
 
@@ -33,12 +33,20 @@ def baender(weg, normale, gewicht, breite, art, stoff, rng, wind=0.4):
     col[..., 2] = (0.5 + 0.22 * eigen[:, :1, 2]).clip(0, 1)
     col[..., 3] = u**1.5 * wind
     j, w = gewicht
-    return Part(stoff, pos.reshape(-1, 3), zwei(nrm).reshape(-1, 3), tris, np.stack([u, v], -1).reshape(-1, 2),
-                col.reshape(-1, 4), zwei(j).reshape(-1, 4), zwei(w).reshape(-1, 4))
+    return Part(
+        stoff,
+        pos.reshape(-1, 3),
+        zwei(nrm).reshape(-1, 3),
+        tris,
+        np.stack([u, v], -1).reshape(-1, 2),
+        col.reshape(-1, 4),
+        zwei(j).reshape(-1, 4),
+        zwei(w).reshape(-1, 4),
+    )
 
 
 def an_ketten(SK, lage, ketten, hals):
-    """Gewichte: `lage` 0 … Zahl der Ketten − 1 quer über die Ketten, längs nach STUFEN. `hals`: Knochen der Wurzel je Kette"""
+    """Gewichte: `lage` 0 … Zahl der Ketten − 1 quer, längs nach STUFEN. `hals`: Knochen der Wurzel je Kette"""
     n, m = len(lage), len(ketten)
     a = np.clip(np.floor(lage).astype(int), 0, m - 1)
     b = np.minimum(a + 1, m - 1)

@@ -57,6 +57,10 @@ impl Script {
                 (t.set("value", value)?, t.set("speed", speed)?);
                 "traverse"
             }
+            Event::Say { entity, sound, text, secs } => {
+                (t.set("who", h(entity)?)?, t.set("sound", sound)?, t.set("text", text)?, t.set("secs", secs)?);
+                "say"
+            }
             Event::Zone { name, here } => {
                 (t.set("name", name)?, t.set("here", here)?);
                 "zone"

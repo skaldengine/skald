@@ -16,6 +16,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "animation",
     "motion",
     "beasts",
+    "faces",
     "cutscenes",
     "settings",
     "dialogue",

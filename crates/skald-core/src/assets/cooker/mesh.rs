@@ -31,7 +31,7 @@ impl Cooker {
             key += &format!("-{}", cut.join(","));
         }
         if !fur.is_empty() {
-            key += &format!("-fur2-{}", fur.join(","));
+            key += &format!("-fur3-{}", fur.join(","));
         }
         if self.fresh(&out, &key) {
             return Mesh::load(&out);

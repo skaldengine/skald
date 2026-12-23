@@ -14,11 +14,24 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
 use rayon::prelude::*;
-use skald_render::{Camera, WaterSet};
+use skald_asset::MeshInfo;
+use skald_render::{Camera, MaterialDesc, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
     sync::Arc,
 };
+
+/// Alle Modelle. Wer nur aus einem Material mit special = "terrain" besteht, ist Gelände
+fn grounds(a: &Assets, mats: &[(String, MaterialDesc)]) -> HashMap<String, Arc<MeshInfo>> {
+    let mut all = a.models.clone();
+    for m in all.values_mut() {
+        let [only] = &m.materials[..] else { continue };
+        if mats.iter().any(|(n, d)| n == only && d.special == "terrain") {
+            Arc::make_mut(m).ground = true;
+        }
+    }
+    all
+}
 
 impl World {
     pub fn new(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
@@ -78,6 +91,7 @@ impl World {
             Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
             None => a.height.clone(),
         };
+        let mats = a.materials()?;
         Ok(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
             entities: vec![],
@@ -125,8 +139,9 @@ impl World {
             store: Default::default(),
             store_dirty: false,
             log: vec![],
-            models: a.models.clone(),
-            materials: a.materials()?.into_iter().map(|m| m.0).collect(),
+            speech: a.speech()?,
+            models: grounds(a, &mats),
+            materials: mats.into_iter().map(|m| m.0).collect(),
             chars: HashMap::new(),
             next: 1,
             scene,

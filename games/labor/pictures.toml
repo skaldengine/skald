@@ -102,3 +102,14 @@ name = "bild_night"
 scene = "bild"
 at = 7
 eval = "world:find('hero').pos = v3(-2, world:ground(-2, 24), 24)"
+[[picture]]
+name = "gesichter_portrait"
+scene = "gesichter"
+at = 1.1
+[[picture]]
+name = "gesichter_eyes"
+scene = "gesichter"
+at = 1.1
+cam = [0.13, 1.655, -0.46]
+target = [0.01, 1.645, -0.07]
+fov = 20

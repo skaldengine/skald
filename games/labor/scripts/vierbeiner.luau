@@ -17,7 +17,8 @@ for i = 1, #WEG do
         local t = k / 8
         local f = function(j)
             return b[j]
-                + 0.5 * t * (c[j] - a[j] + t * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j] + t * (3 * (b[j] - c[j]) + d[j] - a[j])))
+                + 0.5 * t * (c[j] - a[j] + t * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]
+                    + t * (3 * (b[j] - c[j]) + d[j] - a[j])))
         end
         table.insert(ROUTE, v3(f(1), 0, f(2)))
     end
@@ -58,7 +59,8 @@ end
 
 local function cry(name, e, vol, o)
     o = o or {}
-    audio:play("vierbeiner_" .. name, { pos = e:bone("head"), vol = vol, pitch = (o.pitch or 1) * rand(0.94, 1.06), range = o.range })
+    local pitch = (o.pitch or 1) * rand(0.94, 1.06)
+    audio:play("vierbeiner_" .. name, { pos = e:bone("head"), vol = vol, pitch = pitch, range = o.range })
 end
 on("pack_howl", function(ev)
     vier.howls += 1
