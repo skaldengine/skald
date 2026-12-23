@@ -58,3 +58,92 @@ rows = """
 -362 236
 -405 246
 """
+
+[[spline]]                     # a dry stone wall between the road and the gardens
+name = "garden wall"
+kind = "wall"
+width = 0.5
+material = "gelaende_wall"
+tile = 1.5
+profile = [[-0.3, -0.7], [-0.24, 0.85], [-0.12, 1.0], [0.12, 1.02], [0.24, 0.86], [0.3, -0.7]]
+clear = 0.4
+rows = """
+-277 176
+-283 205
+-289 232
+-292 240
+-301 243
+"""
+
+[[spline]]
+name = "field wall"
+kind = "wall"
+width = 0.5
+material = "gelaende_wall"
+tile = 1.5
+profile = [[-0.3, -0.7], [-0.24, 0.85], [-0.12, 1.0], [0.12, 1.02], [0.24, 0.86], [0.3, -0.7]]
+clear = 0.4
+rows = """
+-294 276
+-297 292
+-292 322
+-272 352
+-250 380
+"""
+
+[[spline]]
+name = "paddock"
+kind = "fence"
+clear = 0.3
+rows = """
+-334 268
+-338 290
+-352 306
+-378 308
+-396 294
+-398 268
+"""
+[[spline.place]]
+model = "hochrechnen_fence"
+every = 3
+turn = 90
+jitter = 0.02
+collider = "box"
+far = 260
+
+[[spline]]
+name = "pasture"
+kind = "fence"
+clear = 0.3
+rows = """
+-336 222
+-342 196
+-332 168
+-300 152
+-279 158
+"""
+[[spline.place]]
+model = "hochrechnen_fence"
+every = 3
+turn = 90
+jitter = 0.02
+collider = "box"
+far = 260
+
+[[spline]]                     # the poles stand every 42 m, the wires hang between them
+name = "poles"
+kind = "line"
+clear = 1.2
+rows = """
+-556 -640
+-411 -254
+-256  -30
+-273  133
+"""
+[[spline.place]]
+model = "gelaende_mast"
+every = 42
+pitch = false
+wires = { at = [[-0.8, 7.22, -0.13], [0.8, 7.22, -0.13]], sag = 1.1, width = 0.022, material = "gelaende_iron" }
+collider = "box"
+far = 900

@@ -7,3 +7,14 @@ wear = 0
 a = { set = "geometrie_rock_pitted_mossy", size = 2.4, bump = 1.2 }
 b = { set = "geometrie_mossy_rock", size = 1.7 }
 moss = 0.4
+[gelaende_wall]
+a = { set = "geometrie_mossy_rock", size = 1.5, bump = 1.3 }
+moss = 0.35
+[gelaende_wood]
+grain = true
+a = { set = "wood", size = 0.5, tint = [0.58, 0.53, 0.48], rough = 1.15 }
+moss = 0.08
+[gelaende_iron]
+a = { set = "rost", size = 0.3, tint = [0.6, 0.56, 0.54] }
+[gelaende_glaze]
+a = { set = "granit", size = 0.6, tint = [0.9, 0.92, 0.9], rough = 0.3, bump = 0.2 }

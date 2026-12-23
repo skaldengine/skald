@@ -27,7 +27,7 @@ local function check_plants()
         if away < 3 then fail(`a {p.name} stands on the road at {p.pos}`) end
         local ground = world:ground(p.pos.x, p.pos.z)
         if math.abs(p.pos.y - ground) > 1.5 then fail(`a {p.name} stands {p.pos.y - ground} m above the ground`) end
-        if p.name == "tree" then tree = tree or p end
+        if p.name == "pine" then tree = tree or p end
     end
     return tree
 end

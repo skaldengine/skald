@@ -113,6 +113,9 @@ pub struct LayerDesc {
     pub level: Option<f32>,
     /// Schlüssel für das `[[water]]`, das entsteht. Diese Kiste kennt sie nicht
     pub water: Option<toml::Table>,
+    /// Wie ein Fluss klingt
+    #[serde(default)]
+    pub sound: String,
     /// Pinsel
     #[serde(default)]
     pub mode: StrokeMode,
@@ -171,6 +174,7 @@ impl LayerDesc {
             wind: None,
             level: None,
             water: None,
+            sound: String::new(),
             mode: StrokeMode::Raise,
             ground: String::new(),
             kinds: vec![],

@@ -175,7 +175,8 @@ fn names(l: &Land, out: &mut RgbImage, d: &MapDesc, put: &dyn Fn(Vec2) -> Vec2) 
         }
     }
     all.extend(l.lakes.iter().map(|l| ((l.lo + l.hi) * 0.5, l.name.as_str(), [170, 220, 250])));
-    for r in &l.desc.region {
+    // Gegenden, die nur Höhe oder Steigung nennen, liegen überall und haben keine Mitte
+    for r in l.desc.region.iter().filter(|r| r.place.at.is_some() || !r.place.area.is_empty()) {
         let w = &r.place;
         let mid = w.at.map(Vec2::from).unwrap_or_else(|| {
             w.area.iter().map(|p| Vec2::from(*p)).sum::<Vec2>() / w.area.len().max(1) as f32

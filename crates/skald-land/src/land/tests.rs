@@ -123,12 +123,12 @@ fn a_stored_land_is_the_same() {
 #[test]
 fn a_brook_ends_in_the_river_it_meets() {
     // Quer über den Bach hinweg, falls ihn niemand aufhält
-    let brook = valley().line("brook").unwrap().way.clone();
-    let s = brook.at(brook.length().min(400.0) * 0.5);
-    let (a, b) = (s.pos.xz() + s.right.xz() * 150.0, s.pos.xz() - s.right.xz() * 100.0);
-    let more = format!("[[layer]]\nkind = \"river\"\nname = \"rill\"\nfrom = {:?}\nto = {:?}\nwidth = [2, 3]\n",
-        a.to_array(), b.to_array());
-    let land = make(&VALLEY.replacen("[[layer]]\nkind = \"rough\"", &format!("{more}[[layer]]\nkind = \"rough\""), 1), None);
+    let river = |name: &str, from: &str, to: &str, width: &str| {
+        format!("[[layer]]\nkind = \"river\"\nname = \"{name}\"\nfrom = {from}\nto = {to}\nwidth = {width}\n")
+    };
+    let brook = river("brook", "[-400, 0]", "[400, 20]", "[8, 12]");
+    let rill = river("rill", "[0, -300]", "[10, 300]", "[2, 3]");
+    let land = make(&format!("size = 1024\nbase = 40\n{brook}{rill}"), None);
     let (brook, rill) = (land.line("brook").unwrap(), land.line("rill").unwrap());
     let end = rill.way.points().last().unwrap().pos;
     let n = brook.way.nearest(end.xz());

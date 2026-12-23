@@ -38,7 +38,8 @@ Surf land_layer(Layer l, Work w, float3 p, bool sides) {
 /// Fels: Schichten, dunkle Wasserbahnen
 void land_rock(inout Surf s, float3 p, float3 n, float dist) {
     float bend = fbm3(p * .011, 3) * 9;
-    float band = vnoise(float3(p.xz * .02, p.y * .31 + bend)) * .6 + vnoise(float3(p.xz * .05, p.y * 1.3 + bend * 3)) * .4;
+    float band = vnoise(float3(p.xz * .02, p.y * .31 + bend)) * .6
+        + vnoise(float3(p.xz * .05, p.y * 1.3 + bend * 3)) * .4;
     s.base *= lerp(.74, 1.24, band);
     float run = smoothstep(.52, .70, fbm3(p * float3(.32, .03, .32), 3)) * smoothstep(.75, .5, n.y);
     s.base *= lerp(1, .58, run * .75);

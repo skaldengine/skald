@@ -161,14 +161,20 @@ impl Mask {
         if k > 0.0 && let Some([size, share]) = w.noise {
             k *= patch(p, size, share, self.seed);
         }
+        // Nah heißt: an irgendeinem davon. Fern heißt: von allen
+        let mut close: Option<f32> = None;
         for r in &self.rules {
             if k <= 0.0 {
                 return 0.0;
             }
             let c = r.close(p, f.height, s);
-            k *= if r.away { 1.0 - c } else { c };
+            if r.away {
+                k *= 1.0 - c;
+            } else {
+                close = Some(close.unwrap_or(0.0).max(c));
+            }
         }
-        k
+        k * close.unwrap_or(1.0)
     }
 }
 /// Flecken dieser Größe, die diesen Anteil der Fläche bedecken

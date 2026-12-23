@@ -53,6 +53,12 @@ pub struct PlantDesc {
     #[serde(default = "white")]
     pub tint: [f32; 3],
 }
+impl PlantDesc {
+    /// Stößt man dagegen?
+    pub fn hard(&self) -> bool {
+        self.mesh || self.collide > 0.0
+    }
+}
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct GrassDesc {

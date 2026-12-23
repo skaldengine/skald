@@ -75,5 +75,6 @@ function draw()
     if k > 0 then
         ui:text(960, 200, place, { size = 44, align = "center", color = { 1, 1, 1, 0.9 * k }, shadow = 0.8 })
     end
-    ui:text(28, 1032, if flight then "E  Walk" else "E  Fly along the road", { size = 17, color = { 1, 1, 1, 0.5 }, shadow = 0.8 })
+    local hint = if flight then "E  Walk" else "E  Fly along the road"
+    ui:text(28, 1032, hint, { size = 17, color = { 1, 1, 1, 0.5 }, shadow = 0.8 })
 end

@@ -122,7 +122,7 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `moist` | `[from, to]`, 0 = dry ridge, 1 = wet hollow, next to water 1 |
 | `light` | `[from, to]`, 0 = in the shade of the mountains all day, 1 = open sky |
 | `curve` | `[from, to]`, −1 = hollow, 1 = edge or ridge |
-| `near`, `away` | `{ river = 12, road = 4 }`: closer to, or further away than this many metres from a [spline](#splines), a river, a lake (all of a kind, or one by name) or `"water"` |
+| `near`, `away` | `{ river = 12, road = 4 }`: closer to, or further away than this many metres from a [spline](#splines), a river, a lake (all of a kind, or one by name) or `"water"`. With several, `near` wants one of them close, `away` all of them far |
 | `noise` | `[size, share]`: patches of this size, covering this share of the area |
 | `fade` | How soft `height`, `slope` and the others are, as a share of their range, 0.15 |
 
@@ -141,7 +141,7 @@ valley = 40                    # width of the flat ground beside it
 wind = 0.6                     # 0 = straight, 1 = many bends
 ```
 
-A river finds its way by itself: downhill where it can, and where a ridge is in its way it cuts through at the cheapest place. Its bed never climbs. A [`[[water]]`](scene-format.md#water-rivers-lakes-waterfalls) of the same name is put into it, steps in the bed become rapids and waterfalls. It ends in the first river it meets, so list the main river first and its tributaries after it. Water keys go into the table `water = { clear = 3, waves = 0.5 }`.
+A river finds its way by itself: downhill where it can, and where a ridge is in its way it cuts through at the cheapest place. Its bed never climbs. A [`[[water]]`](scene-format.md#water-rivers-lakes-waterfalls) of the same name is put into it, steps in the bed become rapids and waterfalls. It ends in the first river it meets, so list the main river first and its tributaries after it. `sound = "synth:brook"` lets all of it be heard. Water keys go into the table `water = { clear = 3, waves = 0.5 }`.
 
 `kind = "lake"` with `at = [x, z]` fills the hollow at this place up to its lowest edge. `level` sets the height of the surface, or `depth` digs one where there is none, with `radius`. Rivers end in lakes and leave them again.
 
@@ -219,7 +219,16 @@ side = 4.2                     # to the right of the middle, negative = left
 | `profile` | – | Cross section pulled along the line: `[[x, y], …]` with `material`. Walls, rails, ditches, ropes. Walls and cables have one of their own if nothing is given. |
 | `sag` | 0 | A cable hangs through between two points, in metres |
 | `clear` | 1 | Plants keep this distance from its edge. A `line` with no surface, paint, shape, profile or things along it is only a guide for layers and rules: nothing keeps away from it |
-| `place` | – | Things along it: `model`, `every`, `side`, `turn`, `pitch` (follow the slope, true), `from`, `to`, `scale`, `collider`, `jitter` |
+| `place` | – | Things along it: `model`, `every`, `side`, `turn`, `pitch` (follow the slope, true), `from`, `to`, `scale`, `sink`, `collider`, `jitter`, `far`, `wires` |
+
+Poles carry their wires themselves. `at` says where on the model they hang, one entry of x, y, z per wire:
+
+```toml
+[[spline.place]]
+model = "pole"
+every = 42
+wires = { at = [[-0.8, 7.2, 0], [0.8, 7.2, 0]], sag = 1.1, width = 0.02, material = "steel" }
+```
 
 ### Splines in scripts
 
@@ -276,7 +285,7 @@ ground = "rock"
 | `overhang` | A ledge that sticks out of a slope |
 | `rock` | A lump around each point |
 
-Volumes melt into the ground and into each other over `soft` metres. Their surface uses the same ground at the same place, so there is no seam. Characters walk in and on them.
+With `above = true` the `y` of a row counts from the ground at that place instead of from zero. Volumes melt into the ground and into each other over `soft` metres. Their surface uses the same ground at the same place, so there is no seam. Characters walk in and on them.
 
 ## Biomes
 

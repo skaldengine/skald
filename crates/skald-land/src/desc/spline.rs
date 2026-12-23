@@ -141,6 +141,23 @@ pub struct AlongDesc {
     /// "", "mesh" oder "box"
     pub collider: String,
     pub far: f32,
+    pub wires: Option<WireDesc>,
+}
+/// Leitungen vom einen zum nächsten
+#[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct WireDesc {
+    /// Wo sie am Modell hängen, x y z
+    pub at: Vec<[f32; 3]>,
+    pub material: String,
+    pub sag: f32,
+    /// Dicke
+    pub width: f32,
+}
+impl Default for WireDesc {
+    fn default() -> Self {
+        Self { at: vec![], material: String::new(), sag: 1.0, width: 0.02 }
+    }
 }
 impl Default for AlongDesc {
     fn default() -> Self {
@@ -157,6 +174,7 @@ impl Default for AlongDesc {
             jitter: 0.0,
             collider: String::new(),
             far: 0.0,
+            wires: None,
         }
     }
 }

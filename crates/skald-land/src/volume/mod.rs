@@ -26,8 +26,11 @@ pub struct Volume {
 const RIM: f32 = 1.6;
 
 impl Volume {
-    pub fn new(d: &VolumeDesc, seed: u32) -> Result<Self> {
-        let points = d.points()?;
+    pub fn new(d: &VolumeDesc, seed: u32, ground: impl Fn(Vec2) -> f32) -> Result<Self> {
+        let mut points = d.points()?;
+        if d.above {
+            points.iter_mut().for_each(|p| p[1] += ground(Vec2::new(p[0], p[2])));
+        }
         let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
         for p in &points {
             let r = p[3] * (1.0 + d.rough * 0.5) + d.soft + RIM;

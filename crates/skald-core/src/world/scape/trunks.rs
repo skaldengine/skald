@@ -58,7 +58,7 @@ impl World {
     /// Einmal je Bild. `all`: gleich alles hinstellen
     pub(crate) fn tend_trunks(&mut self, all: bool) {
         let Some(mut s) = self.scape.take() else { return };
-        if s.country.flora.kinds.iter().any(|k| k.desc.collide > 0.0) {
+        if s.country.flora.kinds.iter().any(|k| k.desc.hard()) {
             self.trunks(&mut s, all);
         }
         self.scape = Some(s);
@@ -93,7 +93,7 @@ impl World {
     fn sprout(&mut self, s: &mut Scape, c: (i32, i32)) -> Cell {
         let lo = Vec2::new(c.0 as f32, c.1 as f32) * EDGE;
         let country = s.country.clone();
-        let hard = |k: &skald_land::flora::Kind| k.desc.collide > 0.0;
+        let hard = |k: &skald_land::flora::Kind| k.desc.hard();
         let none = HashSet::new();
         let felled = if s.felled.is_empty() { &none } else { &s.felled };
         let mut cell = Cell { list: vec![], seen: s.tick };

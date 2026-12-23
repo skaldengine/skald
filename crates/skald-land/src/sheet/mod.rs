@@ -3,6 +3,7 @@
 mod along;
 mod parts;
 mod sweep;
+mod wires;
 #[cfg(test)]
 mod tests;
 
@@ -46,6 +47,7 @@ impl Land {
         parts::surface(l, &mut out);
         parts::kerbs(l, &mut out);
         parts::profile(l, &mut out);
+        wires::wires(self, l, &mut out);
         for (k, b) in l.bridges.iter().enumerate() {
             out.push(self.bridge(l, k, *b));
         }

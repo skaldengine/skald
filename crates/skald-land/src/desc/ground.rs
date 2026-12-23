@@ -54,6 +54,9 @@ pub struct VolumeDesc {
     pub off: bool,
     /// x y z Radius
     pub rows: String,
+    /// y zählt vom Boden an dieser Stelle
+    #[serde(default)]
+    pub above: bool,
     #[serde(default = "rough")]
     pub rough: f32,
     /// So weich geht es in den Boden über, in Metern

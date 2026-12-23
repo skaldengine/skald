@@ -41,3 +41,23 @@ character = "gelaende_hero"
 pos = [-352, 0, 280]
 rot = [-50, 0, 0]
 ground = true
+
+[sound]
+[[sound.ambience]]
+outside = true
+[[sound.ambience.detail]]
+sound = "klang_bird_1"
+every = [5, 13]
+distance = [14, 40]
+height = [4, 12]
+pitch = [0.94, 1.06]
+[[sound.ambience.detail]]
+sound = "klang_bird_3"
+every = [8, 20]
+distance = [12, 38]
+height = [3, 9]
+[[sound.ambience.detail]]
+sound = "klang_bird_4"
+every = [11, 30]
+distance = [20, 50]
+height = [4, 15]

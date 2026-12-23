@@ -94,7 +94,8 @@ impl Land {
             land.regions.push(m);
         }
         for (i, v) in land.desc.volume.iter().enumerate().filter(|v| !v.1.off) {
-            land.volumes.push(Volume::new(v, land.desc.seed.wrapping_add(900 + i as u32))?);
+            let one = Volume::new(v, land.desc.seed.wrapping_add(900 + i as u32), |p| land.height(p, 1.0, Use::Walk))?;
+            land.volumes.push(one);
         }
         Ok(land)
     }

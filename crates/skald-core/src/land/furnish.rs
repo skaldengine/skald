@@ -3,7 +3,7 @@
 use super::{Country, material};
 use crate::{
     assets::Assets,
-    scene::{ColliderDesc, EntityDesc, PlaceDesc, Row, SceneDesc},
+    scene::{ColliderDesc, EmitterDesc, EntityDesc, PlaceDesc, Row, SceneDesc},
     weather::OwnDesc,
     world::region,
 };
@@ -39,6 +39,21 @@ impl Country {
             w.find(&name).with_context(at)?;
         }
         Ok(())
+    }
+    /// Flüsse klingen an ihrem ganzen Lauf, in Stücken, damit die Quelle fein genug ist
+    fn murmur(&self, s: &mut SceneDesc) {
+        for l in &self.land.lines {
+            let Some(r) = &l.river else { continue };
+            let sound = &self.land.desc.layer[r.layer].sound;
+            if sound.is_empty() {
+                continue;
+            }
+            let run: Vec<Vec3> = l.way.points().step_by(8).map(|p| p.pos).collect();
+            for (k, path) in run.chunks(48).enumerate().filter(|c| c.1.len() > 1) {
+                let name = format!("{} {k}", l.name);
+                s.sound.emitter.push(EmitterDesc { name, sound: sound.clone(), path: path.into(), ..Default::default() });
+            }
+        }
     }
     /// Dinge mit dem Tag "land" ans Ende der Szene hängen
     pub(crate) fn furnish(&self, a: &Assets, s: &mut SceneDesc) -> Result<()> {
@@ -81,9 +96,10 @@ impl Country {
         }
         let grown = self.flora.kinds.iter().flat_map(|k| &k.desc.models);
         s.grown = grown.chain(self.flora.grasses.iter().flat_map(|g| &g.desc.models)).cloned().collect();
-        let firm = self.flora.kinds.iter().filter(|k| k.desc.mesh && k.desc.collide > 0.0);
+        let firm = self.flora.kinds.iter().filter(|k| k.desc.mesh);
         s.firm = firm.flat_map(|k| &k.desc.models).cloned().collect();
         self.climate(s)?;
+        self.murmur(s);
         s.preload.extend(self.land.desc.ground.iter().map(|g| material(&self.name, &g.name)));
         Ok(())
     }

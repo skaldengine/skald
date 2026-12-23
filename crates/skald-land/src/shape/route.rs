@@ -65,12 +65,12 @@ pub(crate) fn route(f: &Field, d: &LayerDesc, e: &Ends, seed: u32) -> Result<Way
     }
     Ok(level(f, &plan, [w0, w1], e, mouth.map(|m| m.1)))
 }
-/// Wasserhöhe des Flusses, in dessen innerer Hälfte die Stelle liegt
+/// Wasserhöhe des Flusses, in dem die Stelle liegt
 fn joins(rivers: &[Line], p: Vec2) -> Option<f32> {
     rivers.iter().find_map(|l| {
-        let n = l.way.within(p, l.widest * 0.3)?;
+        let n = l.way.within(p, l.widest * 0.5)?;
         let s = l.way.at(n.s);
-        (n.away < s.width * 0.3).then_some(s.pos.y)
+        (n.away < s.width * 0.42).then_some(s.pos.y)
     })
 }
 /// Dijkstra: Bergauf ist teuer, denn dort muss er sich eingraben

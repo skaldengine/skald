@@ -36,7 +36,7 @@ impl Grove {
     /// Alles Feste, das in dieses Rechteck reicht
     pub fn rocks(&self, lo: Vec2, hi: Vec2) -> Vec<Rock> {
         let c = &self.country;
-        let hard = |k: &skald_land::flora::Kind| k.desc.collide > 0.0;
+        let hard = |k: &skald_land::flora::Kind| k.desc.hard();
         let mut out = vec![];
         for p in c.flora.some(&c.land, lo - REACH, hi + REACH, &hard, &self.felled) {
             let k = &c.flora.kinds[p.kind as usize].desc;

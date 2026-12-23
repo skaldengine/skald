@@ -1,0 +1,74 @@
+# The village on the shoulder, on both sides of the lane from lands/gelaende/ways.toml
+[[place]]
+model = "ki_haus0"
+ground = true
+collider = { shape = "mesh" }
+tags = ["house"]
+rows = """
+-293.1 0.1 248.9 -10
+-332.6 0.1 257.9 155
+-370.7 0.1 227.8 17
+-393.9 0.1 254.7 -176
+"""
+[[place]]
+model = "ki_haus1"
+ground = true
+collider = { shape = "mesh" }
+tags = ["house"]
+rows = """
+-313.9 0.1 265.1 169
+-347.8 0.1 230.1 -27
+-374.9 0.1 250.8 -159
+-404.9 0.1 235.2 16
+"""
+[[place]]
+model = "himmel_haus"
+ground = true
+collider = { shape = "mesh" }
+tags = ["house"]
+rows = """
+-323.5 0.05 219.4 -8
+-309.5 0.05 284.0 150
+"""
+[[entity]]
+name = "well"
+model = "ki_brunnen"
+pos = [-328.5, 0, 241.5]
+ground = true
+collider = { shape = "cylinder", size = [1.0, 0.45], offset = [0, 0.45, 0] }
+[[place]]
+model = "ki_karren"
+ground = true
+collider = { shape = "box", size = [1, 0.62, 0.7], offset = [0, 0.62, 0] }
+rows = """
+-302.5 0 250.2 35
+-359.5 0 226.4 110
+"""
+[[place]]
+model = "ki_fass"
+ground = true
+collider = { offset = [0, 0.46, 0], shape = "cylinder", size = [0.34, 0.46] }
+rows = """
+-297.6 0 251.6
+-298.3 0 251.0 40
+-337.0 0 254.6 80
+-366.0 0 229.9 10
+-352.0 0 232.6 70
+"""
+[[place]]
+model = "ki_kiste"
+ground = true
+collider = { offset = [0, 0.31, 0], shape = "box", size = [0.42, 0.31, 0.3] }
+rows = """
+-289.0 0 251.5 -8
+-289.2 0.62 251.4 14
+-328.1 0 255.2 60
+-398.6 0 251.6 25
+"""
+[[place]]
+model = "gelaende_signpost"
+ground = true
+rows = """
+-281.2 0 258.6 24
+"""
+

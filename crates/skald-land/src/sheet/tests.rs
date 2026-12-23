@@ -77,6 +77,20 @@ fn cables_hang_and_posts_stand() {
     assert!((all[1].yaw + 90.0).abs() < 0.5, "{:?}", all[1]);
 }
 #[test]
+fn wires_hang_from_pole_to_pole() {
+    let l = land(
+        "[[spline]]\nname = \"p\"\nrows = \"0 0\\n80 0\"\n[[spline.place]]\nmodel = \"mast\"\nevery = 40\n\
+         wires = { at = [[-1, 7, 0], [1, 7, 0]], sag = 1.5, material = \"steel\" }",
+    );
+    let all: Vec<_> = l.sheets().into_iter().filter(|s| s.name.starts_with("p_wire")).collect();
+    assert_eq!(all.len(), 2);
+    let pos: Vec<_> = all[0].points.iter().map(|p| p.pos + all[0].origin).collect();
+    let (lo, hi) = pos.iter().fold((f32::MAX, f32::MIN), |m, p| (m.0.min(p.y), m.1.max(p.y)));
+    assert!((lo - 15.5).abs() < 0.05 && (hi - 17.0).abs() < 0.05, "{lo} {hi}");
+    // Quer zur Linie, die nach Osten läuft
+    assert!(pos.iter().all(|p| (p.z.abs() - 1.0).abs() < 0.03));
+}
+#[test]
 fn corners_become_edges() {
     let s = strokes(&[[-1.0, 0.0], [-1.0, 2.0], [1.0, 2.0], [1.0, 0.0]], 1.0);
     assert_eq!(s.len(), 3);
