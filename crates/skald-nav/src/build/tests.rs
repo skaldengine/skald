@@ -133,6 +133,30 @@ fn wild_costs_end_the_search() {
         assert!(!m.path(&mut Scratch::default(), a, b, &f).unwrap().whole, "ground that costs {cost}");
     }
 }
+/// Nach einem Umbau tragen Vielecke andere Nummern. Reste der Suche davor dürfen nicht in das Feld geraten, sonst führen
+/// seine Schritte im Kreis und ein Weg hört nie auf
+#[test]
+fn a_field_forgets_the_search_before() {
+    let yard = |many: i32| -> Vec<Shape> {
+        (0..many)
+            .map(|k| (-28.0 + (k % 5) as f32 * 5.0, -28.0 + (k / 5) as f32 * 5.0))
+            .map(|(x, z)| cube([x, 0.0, z], [x + 1.0, 3.0, z + 1.0]))
+            .collect()
+    };
+    let (b, f, mut s) = (Body::default(), Filter::default(), Scratch::default());
+    for (many, x, z) in [(0, -30.0, -30.0), (25, 30.0, 30.0), (3, -30.0, 30.0), (25, -30.0, -30.0), (0, 30.0, -30.0)] {
+        let mut all = yard(many);
+        all.push(cube([4.0, 0.0, 4.0], [20.0, 3.0, 5.0]));
+        let m = world(&all, &b);
+        let from = spot(&m, x, 0.0, z);
+        let field = m.field(&mut s, from, &f, 1000.0);
+        let count = field.polys().count();
+        for poly in field.polys() {
+            let p = field.path(Spot { poly, at: from.at });
+            assert!(p.whole && p.legs.len() <= count, "{} legs, {count} polygons", p.legs.len());
+        }
+    }
+}
 #[test]
 fn stored_tiles_come_back() {
     let m = world(&[cube([-3.0, 0.0, -3.0], [2.0, 1.0, 2.0])], &Body { drop: 3.0, ..Body::default() });

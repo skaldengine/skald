@@ -10,7 +10,7 @@ pub fn write(p: &Path, b: &[u8]) -> Result<()> {
     }
     let tmp = p.with_extension("tmp");
     std::fs::write(&tmp, b).with_context(|| format!("{} cannot be written", tmp.display()))?;
-    std::fs::rename(&tmp, p).with_context(|| format!("{} cannot be written", p.display()))
+    skald_files::replace(&tmp, p).with_context(|| format!("{} cannot be written", p.display()))
 }
 pub fn write_json(p: &Path, v: &impl Serialize) -> Result<()> {
     write(p, &serde_json::to_vec_pretty(v)?)

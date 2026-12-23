@@ -190,7 +190,7 @@ fn keep(g: &Game, p: Option<&Path>) -> Result<()> {
     let tmp = p.with_extension("tmp");
     let all = serde_json::to_vec_pretty(&w.store)?;
     std::fs::write(&tmp, all)
-        .and_then(|_| std::fs::rename(&tmp, p))
+        .and_then(|_| skald_files::replace(&tmp, p))
         .with_context(|| format!("{} cannot be written", p.display()))?;
     w.store_dirty = false;
     Ok(())
