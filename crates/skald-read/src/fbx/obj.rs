@@ -1,9 +1,9 @@
 //! OBJ mit seinen Materialien (MTL). Auch das liest `ufbx`, nur die Materialdateien sucht dieser Teil selbst, damit
 //! ein Pfad aus der Datei nicht irgendwohin zeigen kann.
 use super::{build, options};
-use crate::gltf::Doc;
+use crate::{gltf::Doc, project::inside};
 use anyhow::{Context, Result};
-use std::path::{Component, Path};
+use std::path::Path;
 use ufbx::{BlobOpt, FileFormat, LoadOpts};
 
 pub fn open(path: &Path) -> Result<Doc> {
@@ -51,13 +51,10 @@ fn libraries(b: &[u8]) -> Vec<String> {
     }
     out
 }
-/// Erst wie genannt, dann nur unter dem Namen neben dem Modell
+/// Erst wie genannt, dann nur unter dem Namen neben dem Modell. Nie außerhalb seines Ordners
 fn find(dir: &Path, name: &str) -> Option<Vec<u8>> {
-    let whole = |c: Component| matches!(c, Component::Prefix(_) | Component::RootDir);
-    let near = !Path::new(name).components().any(whole);
     let short = name.rsplit('/').next().unwrap_or(name);
-    let read = |n: &str| crate::load(&dir.join(n)).ok();
-    near.then(|| read(name)).flatten().or_else(|| read(short))
+    [name, short].into_iter().filter_map(|n| inside(dir, n)).find_map(|p| crate::load(&p).ok())
 }
 
 #[cfg(test)]
@@ -100,6 +97,9 @@ mod tests {
         assert!(d.notes.iter().any(|n| n.contains("my house.mtl is missing")), "{:?}", d.notes);
         std::fs::write(dir.join("my house.mtl"), LOOKS).unwrap();
         assert!(open(&dir.join("house.obj")).unwrap().notes.is_empty());
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        assert!(find(&dir.join("sub"), "../my house.mtl").is_none(), "nothing outside the folder is read");
+        assert!(find(&dir, "C:/work/my house.mtl").is_some() && find(&dir, "../sub/my house.mtl").is_some());
         std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]

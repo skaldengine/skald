@@ -1,10 +1,10 @@
 //! Bilder eines Materials: eingebettet, neben der Datei oder in einem der üblichen Ordner. Fehlt eines, geht der
 //! Import ohne es weiter und sagt, welches.
 use super::Build;
-use crate::picture;
+use crate::{picture, project::inside};
 use image::RgbaImage;
 use serde_json::{Value, json};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use ufbx::{MaterialMap, Texture};
 
 /// Endungen, unter denen dasselbe Bild auch liegen darf
@@ -83,13 +83,12 @@ pub fn link(texture: usize, t: &Texture, uvs: &[String]) -> Value {
     }
     j
 }
-/// Wo das Bild liegt: am genannten Ort, sonst unter seinem Namen in den üblichen Ordnern, sonst mit anderer Endung
+/// Wo das Bild liegt: am genannten Ort unter dem Modell, sonst unter seinem Namen in den üblichen Ordnern, sonst mit
+/// anderer Endung
 fn find(dir: &Path, stem: &str, named: &str, short: &str) -> Option<PathBuf> {
-    // Ganze Pfade zeigen auf einen anderen Rechner oder ins Netz
-    let near =
-        |p: &Path| p.components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir | Component::ParentDir));
-    if near(Path::new(named)) && !named.contains(':') && dir.join(named).is_file() {
-        return Some(dir.join(named));
+    // Ganze Pfade zeigen auf einen anderen Rechner oder ins Netz, und mit `..` käme die Datei überallhin
+    if let Some(p) = inside(dir, named).filter(|p| p.is_file()) {
+        return Some(p);
     }
     let own = [
         String::new(),
