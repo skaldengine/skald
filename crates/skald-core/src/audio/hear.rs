@@ -75,6 +75,31 @@ pub(super) struct Spot {
     pub dist: f32,
     pub spread: f32,
     pub loud: f32,
+    /// Wo der Klang wirklich ist. `near` und `dir` gelten vom ersten Spieler aus
+    pub src: Vec3,
+    /// Das Ohr eines anderen Spielers und die Drehung in die Sicht des ersten
+    pub other: Option<(Vec3, Mat3)>,
+}
+/// Alle hören dieselben Lautsprecher. Ein Klang kommt deshalb so an, wie ihn der nächste Spieler hört: Er rückt neben
+/// den ersten. `None`, wenn das der erste selbst ist
+fn nearer(ear: &Ear, w: &World, far: impl Fn(Vec3) -> f32) -> Option<(Vec3, Mat3)> {
+    if w.panes.more.is_empty() {
+        return None;
+    }
+    let (mut best, mut who) = (far(ear.pos), None);
+    for o in w.other_ears() {
+        let d = far(o.0);
+        if d < best {
+            (best, who) = (d, Some(o));
+        }
+    }
+    who
+}
+impl super::Audio {
+    /// Ort des Ohrs, das dieser Stelle am nächsten ist
+    pub(super) fn ear_by(&self, p: Vec3, w: &World) -> Vec3 {
+        nearer(&self.ear, w, |at| at.distance_squared(p)).map_or(self.ear.pos, |o| o.0)
+    }
 }
 impl Item {
     pub fn spot(&self, ear: &Ear, w: &World) -> Option<Spot> {
@@ -84,12 +109,16 @@ impl Item {
             Place::On(id, off) => w.get(*id).map(|e| e.pos + *off).or(self.at)?,
             Place::Along(s, half) => {
                 let size = self.size.unwrap_or(2.0);
-                let v = s.view(ear.pos, size, *half);
+                let other = nearer(ear, w, |at| s.view(at, size, *half).dist);
+                let v = s.view(other.map_or(ear.pos, |o| o.0), size, *half);
                 let edge = ((1.0 - v.dist / self.range) * 5.0).clamp(0.0, 1.0);
-                return Some(Spot { dir: v.dir, near: v.near, dist: v.dist, spread: v.spread, loud: v.loud * edge });
+                let (src, dir) = (v.near, other.map_or(v.dir, |o| o.1 * v.dir));
+                let near = other.map_or(src, |o| ear.pos + o.1 * (src - o.0));
+                return Some(Spot { dir, near, dist: v.dist, spread: v.spread, loud: v.loud * edge, src, other });
             }
         };
-        let p = w.heard_at(p);
+        let (src, other) = (p, nearer(ear, w, |at| p.distance_squared(at)));
+        let p = other.map_or(p, |o| ear.pos + o.1 * (p - o.0));
         let (d, l) = (p - ear.pos, p.distance(ear.pos));
         // Wer in der Quelle steht, hört sie von überall
         let size = self.size.unwrap_or(0.4);
@@ -100,6 +129,8 @@ impl Item {
             dist: l,
             spread,
             loud: fall(l, self.size, self.range).max(self.least),
+            src,
+            other,
         })
     }
     /// Tempo auf den Hörer zu verschiebt die Tonhöhe

@@ -160,22 +160,14 @@ impl World {
         let more = self.panes.more.iter().map(|m| m.0.pos);
         more.fold(self.cam.pos, |a, b| if b.distance_squared(p) < a.distance_squared(p) { b } else { a })
     }
-    /// Alle hören dieselben Lautsprecher. Ein Klang kommt deshalb so an, wie ihn der nächste Spieler hört: Er rückt
-    /// neben den ersten.
-    pub(crate) fn heard_at(&self, p: Vec3) -> Vec3 {
-        let near = |c: &Camera| c.pos.distance_squared(p);
-        let Some(o) = self.panes.more.iter().map(|m| &m.0).min_by(|a, b| near(a).total_cmp(&near(b))) else {
-            return p;
-        };
-        if near(o) >= near(&self.cam) {
-            return p;
-        }
+    /// Die Ohren der anderen Spieler: Ort und Drehung aus ihrer Sicht in die des ersten
+    pub(crate) fn other_ears(&self) -> impl Iterator<Item = (Vec3, Mat3)> + '_ {
         let head = |c: &Camera| {
             let back = (c.pos - c.target).normalize_or(Vec3::Z);
             let right = Vec3::Y.cross(back).normalize_or(Vec3::X);
             Mat3::from_cols(right, back.cross(right), back)
         };
-        self.cam.pos + head(&self.cam) * (head(o).transpose() * (p - o.pos))
+        self.panes.more.iter().map(move |m| (m.0.pos, head(&self.cam) * head(&m.0).transpose()))
     }
 }
 

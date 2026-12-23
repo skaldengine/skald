@@ -387,6 +387,8 @@ The engine underneath:
 | `ui:panel(pos, { view = n })` | A panel in the world for one player. Without `view` all see it, and it turns to each of them |
 | `require("skald/panes").each(f)` | Calls `f{ n, cam, x, y, w, h }` for every picture, and what it draws stays inside. Without a split there is one, so a display written this way works in both cases |
 
+All hear the same speakers. A sound arrives the way the player closest to it hears it, through walls and around corners. The echo of the room is that of the first player.
+
 Events `joined`, `gone`: the entry of the list. A bot plays several people with `return { x = 1, pad2 = { y = 1, jump = true } }`.
 
 ## skald/phase
