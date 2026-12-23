@@ -13,7 +13,9 @@ store.klamm = nil
 local function m() return e:moving() end
 local function steht() return (m() == "foot" or m() == "off") and e.grounded end
 local function stock(weg, dazu)
-    local d, f = vector.normalize(flat(weg)), vector.normalize(flat(cam.target - cam.pos))
+    local d = flat(weg)
+    if vector.magnitude(d) > 1 then d = vector.normalize(d) end
+    local f = vector.normalize(flat(cam.target - cam.pos))
     local a = { x = vector.dot(d, vector.cross(f, UP)), y = vector.dot(d, f) }
     for k, v in dazu or {} do
         a[k] = v
@@ -37,7 +39,7 @@ end
 local function gehe(x, z, nah)
     local ziel = v3(x, 0, z)
     bis(function() return dist(e.pos, ziel) < (nah or 0.3) and steht() end, function()
-        return stock(ziel - e.pos)
+        return stock((ziel - e.pos) * 9)
     end, `Punkt {x} {z}`, 9)
 end
 local function hoch(y, spiel)
@@ -63,19 +65,21 @@ local lauf = coroutine.create(function()
     stelle = "Leiter"
     gehe(-6.6, 9.4)
     gehe(-8.1, 9.0)
-    bis(ist("ladder"), function() return stock(v3(-1, 0, (8.7 - e.pos.z) * 2)) end, "die Leiter", 6)
+    bis(ist("ladder"), function() return stock(v3(-1, 0, (8.7 - e.pos.z)) * 9) end, "die Leiter", 6)
     bis(steht, { y = 1 }, "die Hochfläche", 25)
     hoch(6.45, 0.25)
 
     stelle = "Seil"
     gehe(-10.6, 6.5)
-    gehe(-9.7, 2.6, 0.2)
-    bis(ist("rappel", "rope"), tippe(OST, "use"), "das Seil", 6)
+    gehe(-9.6, 2.6, 0.2)
+    warte(0.3)
+    -- Langsam zur Kante, wie jemand, der hinabsehen will
+    bis(ist("rappel", "rope", "rope_on"), tippe(OST * 0.3, "use"), "das Seil", 6)
     bis(steht, { y = -1 }, "der Boden", 14)
     hoch(0.85, 0.35)
 
     stelle = "Wand"
-    gehe(-7.6, 3.4)
+    gehe(-7.9, 3.3)
     gehe(-7.6, 4.6)
     bis(ist("climb", "hang"), tippe(WEST, "jump"), "die Wand", 6)
     bis(steht, { y = 1 }, "die Hochfläche", 30)
@@ -93,7 +97,9 @@ local lauf = coroutine.create(function()
     warte(0.5)
     bis(ist("swim"), { jump = true }, "die Luft", 8)
     stelle = "Ufer"
-    bis(steht, function() return stock(v3(-13, 0, -39) - e.pos) end, "das Ufer", 16)
+    bis(function() return steht() and e.pos.y > 0 end, function()
+        return stock((v3(-13, 0, -39) - e.pos) * 3)
+    end, "das Ufer", 16)
     hoch(0.3, 0.25)
     if e.wet < 0.5 then fail("Er ist nicht nass") end
     -- Und weiter wie jeder andere: der Streifen hält ihn wieder

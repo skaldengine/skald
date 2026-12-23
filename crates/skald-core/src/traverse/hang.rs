@@ -15,7 +15,7 @@ const PACE: f32 = 1.05;
 const HANDS: f32 = 0.22;
 
 /// Wo der Körper unter einer Kante hängt. `braced`: die Füße stehen an der Wand
-pub fn hang_spot(l: &Lip, s: f32, braced: bool) -> Vec3 {
+fn hang_spot(l: &Lip, s: f32, braced: bool) -> Vec3 {
     let (out, down) = if braced { (0.35, 1.84) } else { (0.17, 2.00) };
     l.p + (l.n * out - Vec3::Y * down) * s
 }
@@ -37,6 +37,19 @@ impl Ctx<'_> {
     /// Gibt es unter der Kante eine Wand für die Füße?
     pub fn braced(&self, l: &Lip) -> bool {
         [1.0, 1.45].iter().all(|d| self.wall_foot(l.p - Vec3::Y * d * self.s, l.n, 0.3).is_some())
+    }
+    /// Dasselbe an echtem Fels: wölbt er sich unter der Kante vor, bleibt der Bauch davor
+    pub fn hang_at(&self, l: &Lip, braced: bool) -> Vec3 {
+        let (s, r) = (self.s, l.right());
+        let (hips, slack) = if braced { (0.88, 0.20) } else { (1.04, 0.03) };
+        let mut bulge = 0.0_f32;
+        for (x, y) in [(0.0, -0.28), (-0.12, -0.10), (0.12, -0.10), (-0.12, 0.10), (0.12, 0.10)] {
+            let from = l.p + (l.n * 0.8 + r * x - Vec3::Y * (hips + y)) * s;
+            if let Some(h) = self.feel.ray(from, -l.n, 0.8 * s) {
+                bulge = bulge.max(0.8 - h.dist / s);
+            }
+        }
+        hang_spot(l, s, braced) + l.n * (bulge - slack).clamp(0.0, 0.22) * s
     }
     /// Haben Bauch und Beine unter der Kante Platz, oder steht dort ein Absatz vor?
     pub fn dangles(&self, l: &Lip) -> bool {
@@ -61,7 +74,7 @@ impl Hang {
         let x = ask.side(self.lip.right());
         self.shift(x, me, limbs, cx);
         // Der Körper folgt den Händen wie an einer Feder und pendelt dabei
-        let goal = hang_spot(&self.lip, s, self.braced) + self.lip.right() * limbs_lag(limbs, &self.lip) * 0.35;
+        let goal = cx.hang_at(&self.lip, self.braced) + self.lip.right() * limbs_lag(limbs, &self.lip) * 0.35;
         let k = if self.braced { 15.0 } else { 9.0 };
         let v = me.vel + ((goal - me.pos) * k * k - me.vel * k * if self.braced { 1.9 } else { 1.5 }) * dt;
         me.vel = v.clamp_length_max(4.5 * s);

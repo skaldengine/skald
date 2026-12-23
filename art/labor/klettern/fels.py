@@ -101,7 +101,8 @@ def szene(a, b):
     t = open(p, encoding="utf8").read().split(marke)[0].rstrip() + "\n\n" + marke
     for name, n, mehr in (("fels", a, ""), ("wand", b, "climb = true\n")):
         for k in range(n):
-            t += f'[[entity]]\nmodel = "klettern_{name}{k:02d}"\ntags = ["fels"]\ncollider = {{ shape = "mesh" }}\n{mehr}'
+            t += f'[[entity]]\nmodel = "klettern_{name}{k:02d}"\n'
+            t += f'tags = ["fels"]\ncollider = {{ shape = "mesh" }}\n{mehr}'
     open(p, "w", encoding="utf8", newline="\n").write(t)
 
 

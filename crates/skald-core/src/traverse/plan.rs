@@ -1,7 +1,6 @@
 //! Aus einer ertasteten Kante einen Weg machen: überspringen, hinaufziehen, hinaufspringen, sich hinablassen.
 use super::{
     ctx::{Ctx, Me, level, yaw_of},
-    hang::hang_spot,
     ledge::{Lip, Shelf},
     limb::{FOOT, LEFT, RIGHT},
     way::{Then, Way, edge_grip, flat_grip, sole_grip},
@@ -119,7 +118,7 @@ impl Ctx<'_> {
     pub fn leap(&self, me: &Me, l: &Lip, name: &'static str) -> Way {
         let s = self.s;
         let braced = self.braced(l);
-        let to = hang_spot(l, s, braced);
+        let to = self.hang_at(l, braced);
         let d = to - me.pos;
         let mut w = Way::new(name, "tr_leap", me, yaw_of(-l.n), Then::Hang(*l));
         (w.on, w.rock) = (l.id, Some(l.rock(9.0)));
@@ -143,7 +142,7 @@ impl Ctx<'_> {
     /// Im Flug eine Kante fassen: kurz, der Schwung geht in das Pendeln über
     pub fn catch(&self, me: &Me, l: &Lip) -> Way {
         let s = self.s;
-        let to = hang_spot(l, s, self.braced(l));
+        let to = self.hang_at(l, self.braced(l));
         let mut w = Way::new("catch", "tr_leap", me, yaw_of(-l.n), Then::Hang(*l));
         (w.on, w.rock) = (l.id, Some(l.rock(9.0)));
         let time = (to.distance(me.pos) / me.vel.length().max(3.0 * s) * 1.3).clamp(0.10, 0.34);
@@ -157,7 +156,7 @@ impl Ctx<'_> {
     /// Von oben an die Kante: umdrehen, hinknien, hinablassen
     pub fn let_down(&self, me: &Me, l: &Lip) -> Way {
         let (s, up, r) = (self.s, Vec3::Y, l.right());
-        let to = hang_spot(l, s, self.braced(l));
+        let to = self.hang_at(l, self.braced(l));
         let mut w = Way::new("let_down", "tr_mantle", me, yaw_of(-l.n), Then::Hang(*l));
         w.floor = f32::MIN;
         (w.on, w.rock) = (l.id, Some(l.rock(9.0)));
@@ -179,9 +178,15 @@ impl Ctx<'_> {
             if self.floor(q, 1.6 * s).is_some() {
                 continue;
             }
-            let out = me.pos + d * (0.1 * k as f32 + 0.2) * s - Vec3::Y * 0.08 * s;
-            let h = self.feel.ray(out, -d, 0.5 * s)?;
-            return self.crown(h.pos, level(h.normal).normalize_or(d), 0.25 * s, 0.12 * s);
+            // Gewachsener Fels ist am Rand rund: tiefer tasten und weiter innen auflegen, bis es passt
+            let out = me.pos + d * (0.1 * k as f32 + 0.2) * s;
+            return [(0.08, 0.0), (0.08, 0.10), (0.20, 0.0), (0.20, 0.12), (0.35, 0.10)].into_iter().find_map(
+                |(low, deep)| {
+                    let h = self.feel.ray(out - Vec3::Y * low * s, -d, 0.6 * s)?;
+                    let n = level(h.normal).normalize_or(d);
+                    self.crown(h.pos - n * deep * s, n, (low + 0.17) * s, 0.12 * s)
+                },
+            );
         }
         None
     }

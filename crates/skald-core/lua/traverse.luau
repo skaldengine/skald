@@ -6,6 +6,7 @@
 --       body:camera(nil, dt)
 --   end
 local camera = require("skald/camera")
+local spray = require("skald/traverse/spray")
 local T = {}
 
 -- Ausdauer je Sekunde in jedem Zustand, solange sich etwas bewegt, und was ein Sprung daraus kostet
@@ -67,36 +68,6 @@ function T.fall_damage(speed)
     return clamp((speed - 12.5) / 9, 0, 1.2) ^ 1.4 * 100
 end
 
-local function drops(p, n, up, wide, size)
-    fx:burst({
-        kind = "gischt",
-        pos = p,
-        count = n,
-        vel = UP * up,
-        spread = wide,
-        size = size,
-        grow = 0.7,
-        life = 0.7,
-        gravity = 9,
-        area = { 0.25, 0.02, 0.25 },
-        color = { 0.85, 0.93, 1, 0.8 },
-    })
-end
-local function dust(p, n)
-    fx:burst({
-        kind = "staub",
-        pos = p,
-        count = n,
-        vel = v3(0, 0.15, 0),
-        spread = 0.35,
-        size = 0.05,
-        grow = 2.4,
-        life = 0.8,
-        gravity = 0.4,
-        color = { 0.62, 0.58, 0.52, 0.22 },
-    })
-end
-
 on("traverse", function(ev)
     local b = all[ev.who.id]
     if not b then return end
@@ -105,16 +76,16 @@ on("traverse", function(ev)
         local hurt = T.fall_damage(ev.speed)
         emit("fall", { who = ev.who, height = ev.value, speed = ev.speed, damage = hurt })
         if ev.speed > 7 then cam:shake(clamp((ev.speed - 6) * 0.05, 0, 0.7)) end
-        if b.effects and ev.speed > 6 then dust(ev.who.pos, 8) end
+        if b.effects and ev.speed > 6 then spray.dust(ev.who.pos, 8) end
     elseif ev.what == "splash" and b.effects then
         local w = world:water(ev.who.pos.x, ev.who.pos.z)
         if w then
             local p, k = v3(ev.who.pos.x, w.y, ev.who.pos.z), clamp(ev.speed / 9, 0.1, 1.4)
-            drops(p, math.floor(16 + 130 * k), 1 + 4 * k, 0.8 + 2 * k, 0.018)
+            spray.drops(p, math.floor(16 + 130 * k), 1 + 4 * k, 0.8 + 2 * k, 0.018)
             world:ripple(p, 0.3 + 0.4 * k, 1 + 3 * k)
         end
     elseif (ev.what == "hang" or ev.what == "climb") and b.effects then
-        dust(ev.who:bone("hand_r"), 3)
+        spray.dust(ev.who:bone("hand_r"), 3)
     elseif ev.what == "leap" or ev.what == "jump" then
         b:pay(T.leap)
     end
@@ -204,7 +175,7 @@ function Body:control(dt, held)
     if m == "foot" and input:pressed(rope) and not self.aim then o.drop = true end
     self:tire(dt, m, vector.magnitude(v3(o.x, o.y)) > 0.2, o)
     e:steer(o)
-    if self.effects then self:spray(dt, m) end
+    if self.effects then spray.tick(self, dt, m) end
     self.free = m == "foot"
     return not self.free
 end
@@ -230,51 +201,6 @@ function Body:tire(dt, m, busy, o)
         self.breath = clamp(self.breath + dt * 0.5, 0, 1)
     end
 end
-function Body:spray(dt, m)
-    self.cast -= dt
-    if self.cast > 0 then return end
-    local e = self.e
-    if m == "dive" then
-        self.cast = rand(0.25, 0.7)
-        fx:burst({
-            kind = "gischt",
-            pos = e:bone("head") + e.forward * 0.12,
-            count = 5,
-            vel = UP * 0.7,
-            spread = 0.18,
-            size = 0.012,
-            grow = 1.6,
-            life = 1.6,
-            gravity = -0.6,
-            color = { 0.8, 0.95, 1, 0.5 },
-        })
-    elseif m == "swim" and vector.magnitude(flat(e.vel)) > 0.8 then
-        self.cast = 0.16
-        local w = world:water(e.pos.x, e.pos.z)
-        for _, n in { "hand_l", "hand_r" } do
-            local p = e:bone(n)
-            if w and math.abs(p.y - w.y) < 0.09 then
-                drops(v3(p.x, w.y, p.z), 9, 1.1, 0.5, 0.012)
-                world:ripple(p, 0.12, 0.7)
-            end
-        end
-    elseif e.wet > 0.35 and m ~= "swim" then
-        self.cast = 0.10 + (1 - e.wet) * 0.6
-        local names = { "hand_l", "hand_r", "hips", "fore_l", "shin_r", "head" }
-        fx:burst({
-            kind = "gischt",
-            pos = e:bone(names[1 + math.floor(rand(0, #names - 0.001))]),
-            count = 1,
-            vel = v3(),
-            spread = 0.12,
-            size = 0.007,
-            life = 0.7,
-            gravity = 9,
-            color = { 0.8, 0.9, 1, 0.7 },
-        })
-    end
-end
-
 -- Verfolgerkamera, die sich dem anpasst, was der Körper gerade tut
 function Body:camera(lock, dt)
     local m = self.mode
@@ -299,7 +225,8 @@ end
 
 -- Kleine Anzeige neben der Figur: Ausdauer und Luft, sichtbar nur, wenn etwas fehlt
 function Body:draw()
-    local x, y, seen = ui:project(self.e:bone("chest") + vector.normalize(vector.cross(cam.target - cam.pos, UP)) * 0.55)
+    local right = vector.normalize(vector.cross(cam.target - cam.pos, UP))
+    local x, y, seen = ui:project(self.e:bone("chest") + right * 0.55)
     if not seen then return end
     if self.stamina < 0.995 then
         local low = self.stamina < 0.25
