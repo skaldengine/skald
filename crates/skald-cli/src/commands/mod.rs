@@ -14,10 +14,12 @@ mod quit;
 mod replay;
 mod restart;
 mod rewind;
+mod save;
 mod set;
 mod settings;
 mod state;
 mod step;
+mod story;
 mod strip;
 mod variants;
 mod view;
@@ -41,6 +43,8 @@ pub const COMMANDS: &[Command] = &[
     query::QUERY,
     eval::EVAL,
     state::STATE,
+    story::STORY,
+    save::SAVE,
     perf::PERF,
     press::PRESS,
     step::STEP,

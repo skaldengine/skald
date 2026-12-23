@@ -27,7 +27,7 @@ float sun_on_water(Frame* f, Spot s, float3 o, float fall, float2 bl) {
         float3 versatz = (quer * bs.x * 1.3 + float3(0, bs.y * 2.2, 0)) * fall;
         sun += shadowed(f, o + versatz, sd, .01, 300, 1) ? 0 : 1. / sn;
     }
-    return sun;
+    return sun * cloud_shade(f, s.p);
 }
 
 /// Was unter der Oberfläche zu sehen ist

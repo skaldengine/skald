@@ -33,8 +33,10 @@ enum Cmd {
         /// Name of the new game and its folder: a–z, digits, _ and -
         name: String,
     },
-    /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game
+    /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game, or motions (.bvh, .glb)
     Import(import::Opts),
+    /// List recorded motions, or draw them as a sheet
+    Motions(tools::motions::Opts),
     /// Play the game as players see it
     Play(Win),
     /// Develop: every saved file appears in the running game at once
@@ -68,9 +70,19 @@ enum Cmd {
     Scene(tools::scene::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
+    /// Translate the game: export, import and check the texts of all languages
+    #[command(subcommand)]
+    Text(tools::text::Cmd),
     /// Look into the pack files (.skp) of a finished game
     #[command(subcommand)]
     Pack(tools::pack::Cmd),
+    /// Speak a text with a simple synthetic voice, as a placeholder for a recording
+    Voice(tools::VoiceOpts),
+    /// Show which sounds were recognised in a recording from speech/, and when
+    Lips {
+        /// Name of the recording without its ending
+        name: String,
+    },
     /// Read the reference. Without a topic: getting-started. 'skald docs topics' lists all,
     /// other words are searched for
     Docs { topic: Vec<String> },
@@ -121,6 +133,7 @@ pub fn run() -> Result<()> {
     match c.cmd {
         Cmd::New { name } => new::create(&root, &name),
         Cmd::Import(o) => import::run(&root, game, &o),
+        Cmd::Motions(o) => tools::motions::run(&root, game, &o),
         Cmd::Play(w) => open(&root, game, validate, w, false),
         Cmd::Dev { win, headless: false } => open(&root, game, validate, win, true),
         Cmd::Dev { win, .. } => {
@@ -140,7 +153,10 @@ pub fn run() -> Result<()> {
             Ok(())
         }
         Cmd::Build(o) => tools::build(&root, game, o),
+        Cmd::Text(t) => tools::text::run(&root, game, &t),
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
+        Cmd::Voice(o) => tools::voice(&root, game, &o),
+        Cmd::Lips { name } => tools::lips(&root, game, &name),
         Cmd::Mcp => mcp::serve(&root, game),
         Cmd::Live(w) => client::call(&root, &w),
     }

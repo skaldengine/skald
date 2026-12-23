@@ -14,16 +14,20 @@ mod particles;
 mod pipes;
 mod post;
 mod pyramid;
+mod skin;
 mod sky;
+mod snap;
 mod targets;
 mod tracks;
 mod ui;
 mod upscale;
 mod water;
+mod weather;
 mod work;
 mod world;
 
 pub use eye::Last;
+pub use snap::SNAP;
 pub use targets::{Inner, Targets, inner};
 
 use crate::{Look, MAX_INST, Quality, Renderer, View};
@@ -40,6 +44,7 @@ pub struct Passes {
     figures: figures::Figures,
     lighting: lighting::Lighting,
     denoise: denoise::Denoise,
+    pub skin: skin::Skin,
     sky: sky::Sky,
     fog: fog::Fog,
     composite: composite::Composite,
@@ -48,7 +53,9 @@ pub struct Passes {
     upscale: upscale::Upscale,
     post: post::Post,
     pub water: water::Water,
+    pub weather: weather::Weather,
     ui: ui::Ui,
+    pub snap: snap::Snap,
     world: world::World,
 }
 impl Passes {
@@ -64,6 +71,7 @@ impl Passes {
             figures: figures::Figures::new(pl),
             lighting: lighting::Lighting::new(pl),
             denoise: denoise::Denoise::new(pl),
+            skin: skin::Skin::new(pl),
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
@@ -72,7 +80,9 @@ impl Passes {
             upscale: upscale::Upscale::new(pl),
             post: post::Post::new(gpu, pl)?,
             water: water::Water::new(pl),
+            weather: weather::Weather::new(pl),
             ui: ui::Ui::new(pl),
+            snap: Default::default(),
             world: world::World::new(gpu)?,
         })
     }
@@ -80,6 +90,7 @@ impl Passes {
     pub fn shift(&mut self, by: Vec3) {
         self.tracks.center += Vec2::new(by.x, by.z);
         self.water.shift(Vec2::new(by.x, by.z));
+        self.weather.shift(Vec2::new(by.x, by.z));
     }
 }
 
@@ -102,6 +113,8 @@ pub struct Ctx<'a> {
     old: usize,
     /// Anteil von allem, was in Massen fliegt
     crowd: f32,
+    /// Bild mit dem Licht in der Haut, siehe `skin.rs`
+    skin: u32,
 }
 
 impl Renderer {
@@ -119,17 +132,22 @@ impl Renderer {
         }
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
+        figures::faces(cmd, &mut self.res, &skins, self.n);
         let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let data = self.data(cmd, v, &eye, &inst, reset);
 
-        let crowd = self.quality.particles;
-        let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old, crowd };
+        let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
+        let skin = self.passes.skin.tex(t, things.iter().any(|i| self.res.has_skin(i.mesh)));
+        let x = Ctx { v, t, pl: &self.pipelines, f: cmd.data(&[data]), cur, old, crowd, skin };
         let p = &mut self.passes;
+        p.weather.fine = self.quality.weather;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
+            p.weather.before(cmd, &x);
             p.sky.record(cmd, &x);
             cmd.sampled(&[&p.sky.img, p.tracks.now(cur)]);
+            p.weather.ambient(cmd, &x);
         });
         self.trail_fresh = false;
         let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
@@ -138,21 +156,27 @@ impl Renderer {
             p.world.record(cmd, &self.res, &scene, self.n);
         });
         figures::settle(&mut self.res, &skins);
+        p.weather.shelter(cmd, &x);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
         p.lighting.record(cmd, &x, self.quality.gi, self.quality.sparse());
         p.denoise.record(cmd, &x, self.quality.denoise);
+        p.skin.record(cmd, &x);
         p.fog.record(cmd, &x, &p.sky);
+        p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
+        p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog);
-        p.particles.record(cmd, &x, &p.water);
+        p.particles.record(cmd, &x, &p.water, &p.weather);
         p.upscale.record(cmd, &x);
         cmd.scope("post", |cmd| {
             let rest = p.post.record(cmd, &x, &self.quality, &self.look, self.hdr);
-            p.ui.record(cmd, &x, self.font);
+            p.snap.record(cmd, &x.t.full.ldr, self.n)?;
+            p.ui.record(cmd, &x, self.font)?;
             rest.into_iter().for_each(|look| p.post.display(cmd, &x, look));
-        });
+            anyhow::Ok(())
+        })?;
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
         Ok(())
     }

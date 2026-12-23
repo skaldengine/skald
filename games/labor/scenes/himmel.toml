@@ -1,0 +1,155 @@
+# Sky and weather: a mountain valley through one day in sixty seconds. The view goes east, up the valley.
+# scripts/himmel.luau lets a storm rise at noon and the sun return in the evening. Keys: skald docs weather
+height = "himmel_tal.hgt"
+
+[env]
+fog = 0.0006
+fog_height = 30
+fog_far = 90
+exposure = 1.0
+contrast = 1.14
+saturation = 1.08
+vignette = 0.25
+snow_cover = 0
+snowfall = 0
+
+[sky]
+time = 7.0
+day = 190
+latitude = 47
+north = 180                 # −x, so that −z is east: the sun rises at the end of the valley
+speed = 24                  # game hours per minute
+moon_phase = 0.44
+altitude = 900
+
+[weather]
+state = "mist"
+cloud_base = 620
+cloud_top = 2500
+wind_angle = 112            # out of the east, down the valley
+bank_level = 2
+bank_height = 34
+pace = 5                    # a day in a minute: everything gets wet and dries faster
+snow_line = 1180
+[weather.states.mist]
+base = "mist"
+bank = 0.030
+[weather.states.storm]
+base = "storm"
+lightning = 26
+
+[camera]
+pos = [7, 7.2, 31]
+target = [-4, 7.5, -60]
+fov = 60
+
+[[entity]]
+name = "meadow"
+model = "himmel_wiese"
+[[entity]]
+name = "terrain"
+model = "himmel_tal"
+[[entity]]
+name = "mountains"
+model = "himmel_berge"
+[[entity]]
+name = "far"
+model = "himmel_ferne"
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [5.2, 0, 17]
+ground = true
+
+[[entity]]
+name = "hut"
+model = "himmel_haus"
+pos = [17.5, 0, 13.5]
+rot = [-64, 0, 0]
+ground = true
+collider = { shape = "mesh" }
+light = { pos = [0, 1.6, 4], power = 3.0, range = 9, color = [1, 0.47, 0.16], radius = 0.35, flicker = 0.12 }
+[[entity]]
+name = "boat"
+model = "himmel_boot"
+pos = [-5.6, 0, -42.5]
+rot = [38, 6, 10]
+ground = true
+
+[[water]]
+size = [140, 110]
+pos = [-14, -1.35, -92]
+color = [0.014, 0.040, 0.046]
+clear = 2.2
+waves = 0.35
+
+[[scatter]]
+models = ["himmel_kiefer0", "himmel_kiefer1", "himmel_kiefer1"]
+on = ["mountains"]
+count = 9000
+seed = 11
+center = [0, 0]
+radius = [262, 2300]
+scale = [0.9, 1.9]
+sink = 0.5
+spacing = 9
+max_slope = 56
+height = [-10, 760]
+align = 0
+tilt = 3
+clump = 0.35
+wind = true
+[[scatter]]
+models = ["himmel_kiefer0", "himmel_kiefer1"]
+count = 230
+seed = 12
+center = [0, -20]
+radius = [84, 250]
+scale = [0.8, 1.6]
+sink = 0.25
+spacing = 7
+height = [-0.3, 60]
+align = 0
+tilt = 3
+clump = 0.45
+wind = true
+[[scatter]]
+models = ["himmel_findling"]
+count = 26
+seed = 7
+center = [0, -10]
+radius = [15, 120]
+scale = [0.5, 1.9]
+sink = 0.3
+tilt = 20
+spacing = 7
+avoid = [[17, 14, 9]]
+[[scatter]]
+models = ["himmel_stein0", "himmel_stein1", "himmel_stein2", "himmel_stein3", "himmel_stein4", "himmel_stein5"]
+count = 420
+seed = 8
+center = [0, -20]
+radius = [3, 90]
+scale = [0.25, 0.75]
+sink = 0.12
+tilt = 18
+spacing = 0.8
+clump = 0.5
+avoid = [[17, 14, 7]]
+[[scatter]]
+models = ["meadow0", "meadow1"]
+count = 15000
+seed = 9
+center = [2, 0]
+radius = [0, 78]
+scale = [0.8, 1.7]
+sink = 0.02
+spacing = 0.5
+height = [-1.0, 30]
+clump = 0.12
+wind = true
+rt = false
+far = 110
+path = [[31, 60], [22, 44], [12, 32], [7.5, 20], [6, 8], [3, -6], [-2, -22], [-6, -38], [-9, -50]]
+path_width = 1.7
+avoid = [[17, 14, 6.5]]

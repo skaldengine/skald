@@ -1,0 +1,255 @@
+# Wolves and a horse: gaits, feet on rough ground, fur, a pack that hunts together, riding.
+# Shows itself until somebody touches the controls: skald --game labor dev --scene vierbeiner
+height = "vierbeiner.hgt"
+[env]
+sun_angle = 128
+sun_height = 15
+sun_color = [1.0, 0.74, 0.48]
+sun_strength = 9.5
+sun_size = 1.2
+moon = false
+sky = 1.15
+clouds = 0.45
+aurora = 0.0
+zenith = [0.10, 0.19, 0.38]
+horizon = [0.56, 0.47, 0.42]
+fog = 0.0042
+fog_height = 13
+exposure = 1.05
+contrast = 1.14
+vignette = 0.28
+wind = 0.7
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [4.0, 2.0, 38.0]
+target = [0, 1.4, 30]
+fov = 46
+
+[[entity]]
+name = "tal"
+model = "vierbeiner_tal"
+
+[[entity]]
+name = "pferd"
+character = "vierbeiner_pferd"
+pos = [0, 0, 30]
+rot = [-97, 0, 0]
+ground = true
+[[entity]]
+name = "reiter"
+character = "wanderer"
+pos = [-1.2, 0, 30]
+rot = [-97, 0, 0]
+ground = true
+[[entity]]
+name = "wildpferd"
+character = "vierbeiner_wildpferd"
+pos = [9, 0, 41]
+rot = [120, 0, 0]
+ground = true
+[[entity]]
+name = "wolf1"
+character = "vierbeiner_wolf"
+pos = [26, 0, 9]
+rot = [120, 0, 0]
+scale = 1.06
+ground = true
+tags = ["wolf"]
+[[entity]]
+name = "wolf2"
+character = "vierbeiner_wolf"
+pos = [29, 0, 7]
+rot = [155, 0, 0]
+scale = 0.97
+ground = true
+tags = ["wolf"]
+[[entity]]
+name = "wolf3"
+character = "vierbeiner_wolf"
+pos = [24.5, 0, 5.5]
+rot = [52, 0, 0]
+scale = 1.0
+ground = true
+tags = ["wolf"]
+[[entity]]
+name = "wolf4"
+character = "vierbeiner_wolf"
+pos = [30, 0, 11]
+rot = [202, 0, 0]
+scale = 0.94
+ground = true
+tags = ["wolf"]
+[[entity]]
+name = "wolf5"
+character = "vierbeiner_wolf"
+pos = [22, 0, 10]
+rot = [245, 0, 0]
+scale = 1.02
+ground = true
+tags = ["wolf"]
+
+# ---------------- Rocks that everybody walks on or around
+[[entity]]
+model = "vierbeiner_fels"
+pos = [7, -0.35, 21.5]
+rot = [40, 0, 0]
+scale = 1.5
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "vierbeiner_fels"
+pos = [34.6, -0.5, 21.6]
+rot = [150, 0, 0]
+scale = 1.9
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "vierbeiner_fels"
+pos = [40, -0.4, 3]
+rot = [250, 0, 0]
+scale = 1.7
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "vierbeiner_fels"
+pos = [-29, -0.55, -13]
+rot = [80, 0, 0]
+scale = 2.1
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "vierbeiner_fels"
+pos = [-4, -0.4, -27]
+rot = [300, 0, 0]
+scale = 1.6
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "vierbeiner_fels"
+pos = [-28, -0.4, 34]
+rot = [10, 0, 0]
+scale = 1.8
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "vierbeiner_stein0"
+pos = [3.6, -0.12, 26.8]
+rot = [20, 0, 0]
+scale = 1.6
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "vierbeiner_stein2"
+pos = [11, -0.12, 27.0]
+rot = [95, 0, 0]
+scale = 1.8
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "vierbeiner_stein3"
+pos = [-7.5, -0.1, 33.2]
+rot = [200, 0, 0]
+scale = 1.7
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "vierbeiner_stein1"
+pos = [21, -0.15, 13.5]
+rot = [30, 0, 0]
+scale = 2.2
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "vierbeiner_stein4"
+pos = [28, -0.12, 13.6]
+rot = [130, 0, 0]
+scale = 2.2
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "vierbeiner_stamm"
+pos = [19.5, -0.05, 20.5]
+rot = [64, 0, 0]
+scale = 1.0
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "vierbeiner_stamm"
+pos = [-21.5, -0.05, -26.6]
+rot = [170, 0, 0]
+scale = 1.1
+ground = true
+collider = { shape = "mesh" }
+
+# ---------------- Heath: thick along the route, thinner further away
+[[scatter]]
+models = ["vierbeiner_wiese0", "vierbeiner_wiese1", "vierbeiner_wiese2", "vierbeiner_wiese3"]
+count = 13000
+seed = 3
+along = [[0, 30], [22, 33], [43, 20], [50, -4], [38, -28], [12, -38], [-14, -34], [-38, -24], [-47, 2], [-36, 24], [-18, 27], [0, 30]]
+radius = [1.1, 11]
+scale = [0.8, 1.45]
+clump = 0.35
+align = 0.7
+max_slope = 42
+sink = 0.02
+wind = true
+rt = false
+far = 52
+[[scatter]]
+models = ["vierbeiner_wiese0", "vierbeiner_wiese1", "vierbeiner_wiese3"]
+count = 9000
+seed = 4
+radius = [0, 60]
+scale = [0.9, 1.7]
+clump = 0.5
+align = 0.7
+path = [[0, 30], [22, 33], [43, 20], [50, -4], [38, -28], [12, -38], [-14, -34], [-38, -24], [-47, 2], [-36, 24], [-18, 27], [0, 30]]
+path_width = 9
+max_slope = 42
+sink = 0.02
+wind = true
+rt = false
+far = 80
+[[scatter]]
+models = ["vierbeiner_farn", "vierbeiner_kraut"]
+count = 2200
+seed = 8
+radius = [0, 64]
+scale = [0.7, 1.7]
+clump = 0.75
+align = 0.4
+path = [[0, 30], [22, 33], [43, 20], [50, -4], [38, -28], [12, -38], [-14, -34], [-38, -24], [-47, 2], [-36, 24], [-18, 27], [0, 30]]
+path_width = 2.0
+max_slope = 40
+wind = true
+rt = false
+far = 90
+[[scatter]]
+models = ["vierbeiner_busch"]
+count = 170
+seed = 12
+radius = [8, 95]
+scale = [0.6, 1.5]
+spacing = 1.2
+clump = 0.7
+align = 0.1
+path = [[0, 30], [22, 33], [43, 20], [50, -4], [38, -28], [12, -38], [-14, -34], [-38, -24], [-47, 2], [-36, 24], [-18, 27], [0, 30]]
+path_width = 3.4
+avoid = [[26, 8, 6]]
+wind = true
+[[scatter]]
+models = ["vierbeiner_stein0", "vierbeiner_stein1", "vierbeiner_stein2", "vierbeiner_stein3", "vierbeiner_stein4"]
+count = 260
+seed = 5
+radius = [0, 100]
+scale = [0.35, 1.7]
+sink = 0.10
+align = 0.7
+tilt = 12
+path = [[0, 30], [22, 33], [43, 20], [50, -4], [38, -28], [12, -38], [-14, -34], [-38, -24], [-47, 2], [-36, 24], [-18, 27], [0, 30]]
+path_width = 2.6
+clump = 0.5
+avoid = [[26, 8, 3]]

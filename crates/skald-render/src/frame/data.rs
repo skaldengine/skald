@@ -19,6 +19,8 @@ impl Renderer {
         self.scene(&mut d);
         sky(&mut d, &v.env, self.skies.get(&v.env.sky_image).copied());
         look(&mut d, v);
+        let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, eye.pos, d.sun_dir.into());
+        d.air = cmd.data(&[air]);
         d.time = v.time;
         d.dt = v.dt.max(1e-4);
         d.debug = v.debug;
@@ -132,6 +134,7 @@ fn look(d: &mut FrameGpu, v: &View) {
     d.see_through = c.see_through;
     d.focus = c.focus;
     d.aperture = c.aperture;
+    d.squeeze = c.squeeze.max(1.0);
     d.exposure = e.exposure;
     d.grade_lift = e.lift;
     d.saturation = e.saturation;
