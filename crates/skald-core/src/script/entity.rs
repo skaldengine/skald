@@ -145,6 +145,7 @@ impl UserData for Ent {
             attempt(lua, |w| attach(w, t.0, p.0, bone.as_deref(), off, rot))
         });
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
+        super::water::boat(m);
         character::methods(m);
         super::motion::methods(m);
         traverse::methods(m);
