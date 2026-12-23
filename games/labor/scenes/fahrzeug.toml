@@ -1,0 +1,102 @@
+# Cars: a track in the foothills, one car modelled down to the shut lines, five opponents.
+# Drive: skald --game labor dev --scene fahrzeug. W/S or the triggers, A/D or the stick, Space = handbrake, C = camera
+height = "fahrzeug.hgt"
+track = "fahrzeug_ring"
+assist = "sport"
+
+[env]
+fog = 0.00035
+fog_height = 40
+fog_far = 130
+exposure = 1.0
+contrast = 1.12
+saturation = 1.06
+vignette = 0.18
+snow_cover = 0
+snowfall = 0
+
+[sky]
+time = 16.6
+day = 200
+latitude = 46
+north = 30
+speed = 0
+altitude = 600
+
+[weather]
+state = "fair"
+wind_angle = 60
+
+[camera]
+pos = [6, 2, -5]
+target = [0, 0.8, 0]
+fov = 45
+
+[[entity]]
+name = "meadow"
+model = "fahrzeug_wiese"
+[[entity]]
+name = "slopes"
+model = "fahrzeug_hang"
+[[entity]]
+name = "mountains"
+model = "fahrzeug_berge"
+
+[[entity]]
+name = "player"
+car = "kestrel"
+pos = [0, 0, 70]
+ground = true
+
+[[scatter]]
+models = ["meadow0", "meadow1"]
+count = 16000
+seed = 5
+road = [0.3, 9]
+scale = [0.6, 1.3]
+sink = 0.03
+spacing = 0.3
+clump = 0.15
+wind = true
+rt = false
+far = 90
+[[scatter]]
+models = ["szenen_birke0", "szenen_birke1", "szenen_birke2"]
+count = 260
+seed = 12
+road = [14, 46]
+scale = [0.8, 1.25]
+sink = 0.1
+spacing = 5
+clump = 0.45
+align = 0
+wind = true
+collide = 0.16
+[[scatter]]
+models = ["himmel_kiefer0", "himmel_kiefer1"]
+count = 900
+seed = 21
+road = [22, 170]
+scale = [0.8, 1.6]
+sink = 0.25
+spacing = 7
+clump = 0.5
+align = 0
+tilt = 3
+wind = true
+collide = 0.3
+[[scatter]]
+models = ["himmel_kiefer0", "himmel_kiefer1", "himmel_kiefer1"]
+on = ["mountains"]
+count = 6000
+seed = 11
+center = [0, 0]
+radius = [880, 3200]
+scale = [1.0, 1.9]
+sink = 0.5
+spacing = 9
+max_slope = 50
+height = [-10, 700]
+align = 0
+clump = 0.35
+wind = true

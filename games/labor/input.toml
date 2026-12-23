@@ -1,0 +1,48 @@
+# Actions of the car lab. Every other lab uses the built-in ones
+[[group]]
+name = "driving"
+label = { en = "Driving", de = "Fahren" }
+[[action]]
+name = "throttle"
+label = { en = "Throttle", de = "Gas" }
+group = "driving"
+keys = ["KeyW", "ArrowUp"]
+pad = ["RightTrigger2"]
+analog = true
+[[action]]
+name = "brake"
+label = { en = "Brake, reverse", de = "Bremse, rückwärts" }
+group = "driving"
+keys = ["KeyS", "ArrowDown"]
+pad = ["LeftTrigger2"]
+analog = true
+[[action]]
+name = "handbrake"
+label = { en = "Handbrake", de = "Handbremse" }
+group = "driving"
+keys = ["Space"]
+pad = ["South"]
+[[action]]
+name = "shift_up"
+label = { en = "Gear up", de = "Hochschalten" }
+group = "driving"
+keys = ["KeyE"]
+pad = ["East"]
+[[action]]
+name = "shift_down"
+label = { en = "Gear down", de = "Herunterschalten" }
+group = "driving"
+keys = ["KeyQ"]
+pad = ["West"]
+[[action]]
+name = "camera"
+label = { en = "Camera", de = "Kamera" }
+group = "driving"
+keys = ["KeyC"]
+pad = ["North"]
+[[action]]
+name = "reset"
+label = { en = "Back to the road", de = "Zurück auf die Straße" }
+group = "driving"
+keys = ["Backspace"]
+pad = ["DPadUp"]

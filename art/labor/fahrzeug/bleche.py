@@ -1,6 +1,7 @@
 """Bleche und Scheiben: teilt Rumpf und Dach an echten Fugen auf. Jede Region ist eine Funktion, innen negativ."""
 
 import numpy as np
+from scipy.spatial import cKDTree
 from form import Mesh, cut, disc, polygon, split
 from karosse import FRONT, REAR, WHEEL, body, body_top, roof, roof_top
 
@@ -126,7 +127,7 @@ def build():
         out[name, "seal"] = cut(roof.inner(0.0028), both(above, but(r, inside)), 0.007, wrap=0.001, depth=0.012)
     # Hinter den Fugen ist es dunkel, nicht hell
     solid = but(where(lambda x, y, z: x * 0 - 1), either(arches, cabin, mouth, gill, scoop, lamp, vent, skirt))
-    out["liner", "under"] = cut(body.inner(0.013), solid, 0.03, edge=False)
+    out["liner", "under"] = unfold(cut(body.inner(0.013), solid, 0.02, edge=False))
     frame = both(above, but(where(lambda x, y, z: x * 0 - 1), lambda p, n: glass(p, n) - 0.012))
     out["pillars", "trim"] = flip(cut(roof.inner(0.022), frame, 0.02, edge=False))
     out["floor", "under"] = cut(body, both(floor, but(where(lambda x, y, z: x * 0 - 1), arches)), 0.03, edge=False)
@@ -136,6 +137,16 @@ def build():
         a, b = split(out[name, "paint"], roundel if name == "door" else stripe)
         out[name, "second"], out[name, "paint"] = a, b
     return out
+
+
+def unfold(m):
+    """In engen Kehlen stülpt sich die Innenfläche um und steht aus dem Blech heraus: diese Dreiecke weg"""
+    _, p, n = body.grid(((0, 1), (0, 1)), (900, 560))
+    p, n = p.reshape(-1, 3), n.reshape(-1, 3)
+    mid = m.pos[m.tri].mean(1)
+    _, i = cKDTree(p).query(mid)
+    m.tri = m.tri[((mid - p[i]) * n[i]).sum(1) < -0.007]
+    return m
 
 
 def flip(m):
