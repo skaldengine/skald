@@ -84,7 +84,12 @@ void resolve(uint3 id: SV_DispatchThreadID) {
         h ^= h >> 13;
         v.color = float4(unpack_u8(h).rgb, 0);
     }
-    v.rest = MIX(unpack_n(a->normal), unpack_n(b->normal), unpack_n(d->normal));
+    float3 na = unpack_n(a->normal), nb = unpack_n(b->normal), nd3 = unpack_n(d->normal);
+    v.rest = MIX(na, nb, nd3);
+    // Wie schnell sich die Normale dreht: An einer Kante schnell, auf der Fläche gar nicht
+    float3 l3 = l2 - l1;
+    v.bend = max(dot(nb - na, l1) / max(dot(l1, l1), 1e-12),
+        max(dot(nd3 - na, l2) / max(dot(l2, l2), 1e-12), dot(nd3 - nb, l3) / max(dot(l3, l3), 1e-12)));
     v.rest_t = MIX(unpack_n(a->tangent & ~1u), unpack_n(b->tangent & ~1u), unpack_n(d->tangent & ~1u));
     float3 nn = v.rest, tg = v.rest_t;
     uint hand = a->tangent & 1;
