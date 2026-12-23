@@ -24,7 +24,7 @@ Seven more values exist only for trying things out, through `skald set`. They la
 |---|---|---|
 | `quality.scale` | 0.67 | Internal resolution, 0.33 to 1. Setting it turns the automatic resolution off. |
 | `quality.gi` | true | Indirect light |
-| `quality.cache` | true | Indirect light is remembered in the world, see [Architecture](architecture.md#remembered-light). Off: every ray estimates it |
+| `quality.cache` | false | Indirect light is remembered in the world, see [Architecture](architecture.md#remembered-light). Off: every ray estimates it. New and not yet measured, therefore off |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.sharpen` | 0.55 | |
 | `quality.reference` | false | Average the light of all frames since the camera stopped instead of denoising it, see [Lights](lights.md#cost) |

@@ -107,7 +107,7 @@ impl Default for Quality {
             reflection_rough: 0.62,
             samples: 1,
             bounces: 1,
-            cache: true,
+            cache: false,
             hit_shadows: true,
             denoise: 4,
             fog: Level::High,

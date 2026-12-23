@@ -121,6 +121,8 @@ Depth of field gathers in half resolution, separately for what lies in front of 
 
 ### Remembered light
 
+This part is new and off until it has been measured: `skald set quality.cache true` turns it on.
+
 What the camera does not see has light too, and it must not change when the camera turns away and back. Two stores hold it, both fixed to the world and not to the picture:
 
 1. **Light cache.** A hash table with room for half a million pieces of surface. The key is the place, the side the surface faces and whether it lies [indoors](scene-format.md#indoor-houses-and-caves), so a wall does not take light from its other side. A cell is 25 cm wide near the camera and doubles with distance. A ray of the picture that asks for a cell creates it and keeps it alive. Up to 16384 cells per frame get new light: one ray to the sun, one to a lamp from the light grid, one into the surroundings, which reads the cache or the field at its end. Light therefore travels one bounce further with every frame. A cell averages about 30 measurements, but only a few when its lamp flickers or moves. Cells nobody asked for within 600 frames make room.
