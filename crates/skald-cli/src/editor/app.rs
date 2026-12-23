@@ -4,7 +4,7 @@ use super::{
     desk::Desk,
     front::{Front, nowhere},
     input::Pad,
-    windows::Pane,
+    windows::{Pane, screen},
 };
 use crate::boot;
 use anyhow::Result;
@@ -59,7 +59,11 @@ impl App {
     fn begin(&mut self, el: &ActiveEventLoop) -> Result<()> {
         let Some(f) = &mut self.front else { return Ok(()) };
         if self.panes.is_empty() {
-            self.panes.push(Pane::open(el, &f.gpu, &f.page.ctx, &f.page.place, "Skald")?);
+            // Mit 150 % Skalierung braucht dieselbe Seite mehr Bildpunkte
+            let k = screen(el, None).map_or(1.0, |m| m.scale_factor());
+            let mut place = f.page.place.clone();
+            place.size = place.size.map(|s| (s as f64 * k) as u32);
+            self.panes.push(Pane::open(el, &f.gpu, &f.page.ctx, &place, "Skald")?);
         }
         let (p, now) = (&mut self.panes[0], Instant::now());
         if p.due <= now {

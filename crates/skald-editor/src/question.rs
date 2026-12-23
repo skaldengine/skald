@@ -64,6 +64,14 @@ fn go(cx: &mut Cx) {
     cx.ed.ask(then);
 }
 impl Editor {
+    /// Was noch nicht gespeichert ist, so kurz, dass die Knöpfe darunter immer zu sehen sind
+    pub fn unsaved_text(&self) -> String {
+        const SHOWN: usize = 6;
+        let all = self.docs.p.unsaved_files();
+        let more = all.len().saturating_sub(SHOWN);
+        let list = all.iter().take(SHOWN).map(String::as_str).collect::<Vec<_>>().join(", ");
+        format!("Not saved yet: {list}{}", if more > 0 { format!(" and {more} more") } else { String::new() })
+    }
     /// Dieses Projekt verlassen, danach kommt `then`. Ungespeichertes geht nur auf ausdrücklichen Wunsch verloren
     pub fn leave_for(&mut self, then: Ask) {
         if !self.docs.p.is_dirty() {
@@ -73,7 +81,7 @@ impl Editor {
         self.projects.going = Some(then);
         self.question = Some(Question {
             title: title.into(),
-            text: format!("Not saved yet: {}", self.docs.p.unsaved_files().join(", ")),
+            text: self.unsaved_text(),
             answers: vec![
                 ("Save", |cx| {
                     cx.ed.save();

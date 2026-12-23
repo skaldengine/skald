@@ -108,7 +108,9 @@ impl Pick {
             hit = self.typed();
         }
         ui.add_space(4.0);
-        ScrollArea::vertical().max_height(340.0).min_scrolled_height(340.0).auto_shrink(false).show(ui, |ui| {
+        // Die Knöpfe darunter müssen auch in einem niedrigen Fenster zu sehen sein
+        let high = (ui.ctx().content_rect().height() - 220.0).clamp(120.0, 340.0);
+        ScrollArea::vertical().max_height(high).min_scrolled_height(high).auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
             let up = self.dir.parent().map(Path::to_path_buf);
             if let Some(up) = up.filter(|_| row(ui, icons::ARROW_UP, "..", theme::WEAK)) {
