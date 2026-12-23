@@ -64,6 +64,8 @@ end)
 
 -- For pictures and films: go in this direction without a key
 function run_to(way, speed) S.auto, S.speed = way, speed end
+-- Camera at this distance from the hero, nil = the usual one
+function look_from(offset) S.eye = offset end
 
 local function wish()
     if S.auto then return vector.normalize(S.auto), 1 end
@@ -99,5 +101,9 @@ function tick(dt)
         crate.pos = vector.lerp(crate.pos, goal, 1 - math.exp(-12 * dt))
         crate:rotate(hero.yaw + 180, 0, 0)
     end
-    camera.follow(hero, nil, dt)
+    if S.eye then
+        cam.pos, cam.target = hero.pos + S.eye, hero.pos + UP * 0.8
+    else
+        camera.follow(hero, nil, dt)
+    end
 end

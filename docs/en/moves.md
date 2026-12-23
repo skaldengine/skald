@@ -232,7 +232,7 @@ Cloth made of triangles instead of bones, which tears and hangs on walls, is des
 
 ## Many characters
 
-The engine spends time where it is seen. Close to the camera every character is worked out in every frame. Further away, hands, cloth and feet become simpler and the pose is worked out less often and filled in between. Characters that are out of view keep moving through the world, but have no pose. An attack, a pair, or `e:reach` always gets the full pose, so that hits do not depend on the camera.
+The engine spends time where it is seen. Close to the camera every character is worked out in every frame. Further away, hands, cloth and feet become simpler and the pose is worked out less often and filled in between. Characters out of view and more than 8 m away get a new pose in every fourth frame, for their shadows. An attack, a pair, climbing, `e:aim` or `e:reach` always gets the full pose, so that hits do not depend on the camera.
 
 `detail = 2` in `characters/<name>.toml` keeps the full pose twice as far away.
 

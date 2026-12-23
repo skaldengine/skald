@@ -6,7 +6,7 @@ local t, k = 0, 1
 local WAY = { v3(0, 0, -3), v3(0, 0, -11), v3(0, 0, -3), v3(10, 0, -6), v3(10, 0, -16), v3(10, 0, -7) }
 return function(dt)
     t += dt
-    cam.pos = hero.pos + v3(3.4, 1.3, 0.6)
+    if t < 0.1 then look_from(v3(-3.2, 1.2, 0.4)) end
     if k > #WAY then
         pass(string.format("%.2f", t))
         return { x = 0, y = 0 }

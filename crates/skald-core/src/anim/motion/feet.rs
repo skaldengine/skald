@@ -57,9 +57,9 @@ impl Plant {
     pub fn standing(&self) -> Option<Vec3> {
         self.held.then_some(self.lock)
     }
-    /// Steht und ist nicht gerade in einem Ausgleichsschritt in der Luft
+    /// Liegt auf: rollt nicht gerade über die Zehen ab und ist nicht in einem Ausgleichsschritt in der Luft
     fn rests(&self) -> bool {
-        self.held && !(self.step > 0.0 && self.off.x.with_y(0.0).length() > 0.02 * self.step)
+        self.held && self.ball.y < 0.015 && !(self.step > 0.0 && self.off.x.with_y(0.0).length() > 0.02 * self.step)
     }
     /// Wo er gerade steht, für Bewegungen, die ihre Füße selbst setzen
     pub fn ground(&self) -> Vec3 {
