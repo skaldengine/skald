@@ -21,7 +21,7 @@ impl World {
             self.fill_sky(s, &mut env, &mut a);
         }
         let Some(d) = &self.scene.weather else { return (env, AirView { gpu: a, ..Default::default() }) };
-        self.weather.fill(d, self, &mut env, &mut a);
+        self.weather_here().fill(d, self, &mut env, &mut a);
         let soil = self.weather.soil.clone().filter(|_| a.pool > 0.0);
         (env, AirView { gpu: a, shelter: true, soil })
     }
@@ -30,7 +30,7 @@ impl World {
         a.on |= AIR_SKY;
         // `env.sky` über 1 hellt nur die Schatten auf, darunter geht auch die Sonne mit
         let open = env.sky.clamp(0.0, 1.0);
-        a.haze = s.haze * if self.scene.weather.is_some() { self.weather.now.haze } else { 1.0 };
+        a.haze = s.haze * if self.scene.weather.is_some() { self.weather_here().now.haze } else { 1.0 };
         let b = astro::bodies(s);
         let k = light::key(s, &b, a.haze, self.cam.pos.y);
         (a.sun_dir, a.moon_dir, a.moon_age) = (b.sun.into(), b.moon.into(), b.age);
@@ -67,9 +67,10 @@ impl Weather {
         if let Some(s) = w.scene.sky.as_ref().filter(|_| d.morning_mist > 0.0) {
             a.bank = a.bank.max(d.morning_mist * dawn::mist(s, n.wind, n.clouds));
         }
-        a.lens = self.lens[w.panes.now.min(MOST - 1)] * d.lens;
+        // Dach über der Linse und Blitze kennt nur das Wetter der Welt
+        a.lens = w.weather.lens[w.panes.now.min(MOST - 1)] * d.lens;
         a.gust = (self.wind.length() / 9.0).min(1.6) * n.gust;
-        (a.flash_pos, a.flash, a.flash_color) = self.flash();
+        (a.flash_pos, a.flash, a.flash_color) = w.weather.flash();
         let below = d.below(w.cam.pos.y);
         a.lens *= below;
         [a.rain, a.snow, a.hail, a.sand] = [n.rain, n.snow, n.hail, n.sand].map(|v| v * below);

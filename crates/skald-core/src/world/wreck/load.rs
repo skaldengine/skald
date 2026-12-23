@@ -1,6 +1,6 @@
 //! Last: Was noch steht, trägt sein Gewicht über die verbliebenen Bindungen zum Boden. Wird eine davon überlastet,
 //! gibt sie nach einer Weile nach. So stürzt ein Bogen ein, dem ein Stein fehlt.
-use super::{Wreck, grip};
+use super::{Chip, Wreck, crack::Tear, fibre, gape::OPEN, grip};
 use crate::world::World;
 use glam::Vec3;
 
@@ -8,6 +8,8 @@ use glam::Vec3;
 const PRESS: f32 = 12.0;
 /// Durchläufe je Bild. Der letzte Stand ist der Anfang des nächsten
 const ROUNDS: usize = 14;
+/// So viele Sekunden liegen mindestens zwischen zwei Knacken eines Dings unter Last
+const CREAK: f32 = 0.18;
 
 impl Wreck {
     /// Ein Schritt der Rechnung. Gibt überlastete Bindungen zurück, mit dem Vielfachen ihrer Festigkeit.
@@ -56,6 +58,7 @@ impl Wreck {
             let area = self.area(self.bonds[i].of);
             // Fließt die Last nach unten, drückt sie auf die Bindung, sonst zieht oder schert sie
             let press = (flow * steep / flow.abs().max(1e-6)).max(0.0);
+            let limit = limit * fibre(&self.shards.bonds[self.bonds[i].of as usize]);
             let hold = limit * (1.0 + (PRESS - 1.0) * press) * area * (1.0 - 0.6 * self.bonds[i].hurt);
             let over = flow.abs() / hold.max(1e-3);
             if over > 1.0 {
@@ -67,6 +70,17 @@ impl Wreck {
 }
 
 impl World {
+    /// Stücke am Fuß eines Dings mit `falls`, unter denen nichts mehr ist, tragen auch nichts mehr
+    pub(in crate::world) fn lose_footing(&mut self, id: u32) {
+        let Some(w) = self.wrecks.list.get(&id) else { return };
+        let foot = |c: &Chip| c.anchor && w.lump(c).is_some_and(|l| l.fixed && !l.dead);
+        let bare = |k: usize| !self.phys.stands_on(id, Some(k as u32 + 1), |x, z| self.ground(x, z));
+        let lost: Vec<usize> = (0..w.chips.len()).filter(|k| foot(&w.chips[*k]) && bare(*k)).collect();
+        let Some(w) = self.wrecks.list.get_mut(&id).filter(|_| !lost.is_empty()) else { return };
+        lost.into_iter().for_each(|k| w.chips[k].anchor = false);
+        self.part(id);
+        self.others.broke(id, None);
+    }
     /// Einmal je Bild: beschädigte Bauten tragen, nachgeben, einstürzen
     pub(crate) fn bear_wrecks(&mut self) {
         let gravity = self.phys.rules.gravity;
@@ -84,18 +98,25 @@ impl World {
             if w.busy > 142 || over.is_empty() {
                 continue;
             }
-            let mut torn = vec![];
+            let (mut torn, mut open) = (vec![], vec![]);
             for (i, x) in over {
+                let was = w.bonds[i].hurt;
                 w.bonds[i].hurt += (x - 0.9).min(3.0) * self.dt * 3.5;
                 if w.bonds[i].hurt >= 1.0 {
                     torn.push(i);
+                } else if was <= OPEN && w.bonds[i].hurt > OPEN {
+                    open.push(i);
                 }
                 w.busy = w.busy.max(30);
             }
-            let tears: Vec<_> = torn
-                .iter()
-                .map(|i| super::crack::Tear { at: w.bond_at(&w.bonds[*i]), area: w.area(w.bonds[*i].of) })
-                .collect();
+            let tear = |i: &usize| Tear { at: w.bond_at(&w.bonds[*i]), area: w.area(w.bonds[*i].of) };
+            let tears: Vec<Tear> = torn.iter().map(tear).collect();
+            let open: Vec<Tear> = open.iter().map(tear).collect();
+            // Es knackt, bevor es fällt
+            let creaks = tears.is_empty() && !open.is_empty() && self.time >= w.creaked + CREAK;
+            if creaks {
+                w.creaked = self.time;
+            }
             for i in torn.into_iter().rev() {
                 w.bonds.swap_remove(i);
             }
@@ -103,6 +124,8 @@ impl World {
                 self.part(id);
                 self.others.broke(id, None);
                 self.tell_break(id, &tears);
+            } else if creaks {
+                self.tell_crack(id, &open);
             }
         }
     }

@@ -159,6 +159,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. With `rt = false` it shrinks before it disappears. |
 | `collider` | – | See below |
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms, see [Physics](physics.md) |
+| `falls` | 0 | Above 0 the entity stands fixed until [nothing carries it any more](physics.md#what-loses-its-support), then it falls as a body of that many kilograms |
 | `breaks` | true | May break if its model is listed in [`breakables.toml`](physics.md#things-that-break) |
 | `boat` | – | Makes the entity a [boat](#boats-and-things-that-float) |
 | `plane` | – | Gives a loose entity or a boat wings and an engine, see [Planes](planes.md) |
@@ -673,6 +674,17 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `follow` | 0.3 | Share of the movement of the body that takes it along at once. 1 = swings only when the body turns |
 | `thick` | 0.015 | Distance to the body in metres |
 | `limit` | 70 | No bone bends further than this many degrees out of its shape |
+
+`[life]` is what no recording knows about, for people with and without [`moves`](moves.md#weight-gaze-and-wounds). 1 is like a human being, 0 switches it off:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `weight` | 1 | Starting, braking and turning go into the knees and swing out in the trunk |
+| `lead` | 1 | Head and chest turn before the legs do |
+| `worn` | 1 | How much of [`e:strain`](scripting.md#characters) and of being out of breath one sees |
+| `uneven` | 1 | On rough ground: feet higher, eyes down, arms out, shorter steps |
+
+`[hit]` says how a person reacts to [`e:hit`](physics.md#hits).
 
 `[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 

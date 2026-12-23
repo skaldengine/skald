@@ -15,7 +15,7 @@ fn main() {
     let (d, t) = CarDesc::preset(&a[1]).unwrap();
     let mood = Mood { level: a.get(2).map_or(1.0, |l| l.parse().unwrap()), mistakes: 0.0, ..Default::default() };
     println!("side {:.3} g", Skill::of(&d, &t, 0.0).side);
-    let l = line::best(&r, d.size[1] * 0.5 + 0.35);
+    let l = line::best(&r, d.lane() * 0.5 + 0.35);
     let pace = pace(&l, &Skill::of(&d, &t, 0.0), mood.use_of_grip(), &|_| 1.0);
     let part = |i: usize, or: f32| a.get(i).map_or(or, |v| v.parse().unwrap());
     let (from, to) = (part(3, 0.0), part(4, 1e9));

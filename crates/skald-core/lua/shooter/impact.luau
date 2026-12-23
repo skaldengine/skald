@@ -78,19 +78,21 @@ function I.hit(h, dir, power)
         fx:play("bullet", { pos = h.out, normal = dir, on = h.surface, scale = k * 0.7 })
     end
 end
--- Klang eines Einschlags in der Nähe und das Zischen daran vorbei
-function I.sound(h, dir, w)
+-- Klang eines Einschlags in der Nähe
+function I.sound(h, w)
     if dist(cam.pos, h.pos) < 40 then
         audio:hit(w.sound.impact, if h.zone then "flesh" else h.surface, 0.6, { pos = h.pos })
     end
 end
 
+-- Das Licht hängt nicht daran, wie groß man das eigene Feuer sieht: Den Raum erhellt es so wie jedes andere
 function I.flash(at, dir, f, own)
     if f.size > 0 then
         fx:play(if f.size > 1.3 then "muzzle_heavy" else "muzzle_flash", {
             pos = at,
             normal = dir,
             scale = f.size * (if own then I.own else 1),
+            light = (f.light or 1) / (if own then I.own else 1),
         })
     end
 end
@@ -112,7 +114,7 @@ function I.shell(at, right, f, vel)
     if f.shells <= 0 then return end
     -- Die Hülse verlässt die Waffe entlang x
     local yaw = math.deg(math.atan2(-right.z, right.x))
-    fx:play("casing", { pos = at, rot = v3(yaw, 0, 0), vel = vel, scale = f.shells })
+    fx:play(f.shell or "casing", { pos = at, rot = v3(yaw, 0, 0), vel = vel, scale = f.shells })
 end
 
 function I.blast(pos, b)

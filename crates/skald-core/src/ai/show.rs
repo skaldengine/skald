@@ -10,6 +10,7 @@ pub struct Show {
     pub paths: bool,
     pub senses: bool,
     pub places: bool,
+    pub cover: bool,
     /// Letzte Suche nach Plätzen und wann
     found: Vec<(f32, Vec<Found>)>,
 }
@@ -25,7 +26,7 @@ fn tone(area: u8) -> [f32; 3] {
 }
 impl Show {
     pub fn any(&self) -> bool {
-        self.mesh || self.paths || self.senses || self.places
+        self.mesh || self.paths || self.senses || self.places || self.cover
     }
     pub(super) fn seeks(&mut self, f: &[Found], now: f32) {
         if self.places {
@@ -53,6 +54,17 @@ impl World {
         }
         if self.ai.show.senses {
             self.sense_lines(&mut line);
+        }
+        for c in self.ai.nav.iter().filter(|_| self.ai.show.cover).flat_map(|n| n.shields(self.cam.target, 40.0)) {
+            // Grün: man schaut darüber, gelb: daran vorbei, blau: gar nicht
+            let tone = match (c.low, c.lean) {
+                (true, _) => [0.2, 1.0, 0.3],
+                (_, [false, false]) => [0.2, 0.4, 1.0],
+                _ => [1.0, 0.8, 0.1],
+            };
+            let foot = c.at + Vec3::Y * 0.1;
+            line(foot, foot + c.dir * 0.4, tone, 0.04);
+            line(foot, foot + Vec3::Y * if c.low { 0.9 } else { 1.7 }, tone, 0.03);
         }
         for f in self.ai.show.found.iter().filter(|_| self.ai.show.places).flat_map(|f| &f.1) {
             let c = [1.0 - f.score, f.score, 0.1];

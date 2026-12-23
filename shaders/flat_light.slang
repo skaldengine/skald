@@ -13,6 +13,8 @@ struct Push {
 };
 [[vk::push_constant]] Push pc;
 
+/// Richtung als Winkel. Genau auf der Lampe gibt es keine, dort dürfte atan2 alles liefern, auch NaN
+float turn_of(float2 v) { return any(v != 0) ? atan2(v.y, v.x) : 0; }
 /// Schnitt des Strahls aus dem Ursprung mit einer Kante, 1e9 ohne
 float meet(float2 dir, float2 a, float2 b) {
     float2 e = b - a;
@@ -56,7 +58,7 @@ void cast(uint3 id: SV_DispatchThreadID) {
     float2 e = b - a;
     float near = length(a + e * saturate(-dot(a, e) / max(dot(e, e), 1e-9)));
     if (near > g.range) return;
-    float a0 = atan2(a.y, a.x), a1 = atan2(b.y, b.x), da = a1 - a0;
+    float a0 = turn_of(a), a1 = turn_of(b), da = a1 - a0;
     if (da > PI) da -= 2 * PI;
     if (da < -PI) da += 2 * PI;
     if (da < 0) { a0 += da; da = -da; }
@@ -150,12 +152,12 @@ L lamp_fs(V v) {
         if (x >= 1) discard;
         float z = g.pos.z, q = 1 - x * x;
         power = q * q / (1 + d * d / max(z * z, .01));
-        dir = normalize(float3(to, z));
+        dir = normalize(float3(to, z + 1e-5));
         if (g.cone.y > -1.5) {
             float c = dot(-to / d, g.dir);
             power *= smoothstep(g.cone.y, g.cone.x, c);
         }
-        u = atan2(-to.y, -to.x) / (2 * PI);
+        u = turn_of(-to) / (2 * PI);
     }
     float open = 1;
     if (g.flags & G_SHADOW) {

@@ -1,6 +1,6 @@
 //! Was man mit Dateien und Tabellen tut: anlegen, umbenennen, verdoppeln, verschieben, löschen.
 use super::{
-    fields, kinds,
+    fields, figure, kinds,
     list::{self, Entry, full, quoted},
     words,
 };
@@ -77,7 +77,8 @@ fn add_named(cx: &mut Cx, name: &str) {
     let (key, name) = (cx.ed.data.asked, name.trim());
     let part = kinds::of(&cx.ed.data.file).parts.iter().find(|p| p.shape.trim_matches(['[', ']']) == key);
     if !name.is_empty() {
-        let v = first(part.map_or("", |p| p.at), name);
+        let own = figure::begin(&cx.ed.docs.p, &cx.ed.data.file, key);
+        let v = own.unwrap_or_else(|| first(part.map_or("", |p| p.at), name));
         insert(cx, &full(key.trim_end_matches(['*', '.']), &quoted(name)), false, v);
     }
 }

@@ -187,9 +187,41 @@ A `[ragdoll]` table in `characters/<name>.toml` changes what was measured:
 | `material` | `"flesh"` | For sounds |
 | `part.<bone>` | measured | `radius`, `mass` (share), `power` (Nm at 80 kg), `twist`, `side`, `bend` (degrees, `[from, to]`) |
 
+### Hits
+
+`e:hit(pos, impulse)` is one call for everything between a pebble and a hammer. The impulse in Ns, divided by the weight of the character, is the speed the whole body would get; where it strikes and how fast that is decide what happens.
+
+```lua
+on("hit", function(ev)
+    local what = ev.target:hit(ev.pos, ev.dir * 60)      -- a sword: about 60 Ns
+    if what == "knee" or what == "fall" then ev.target:attack_end() end
+end)
+```
+
+| Reaction | |
+|---|---|
+| `flinch` | On top of any movement. A blow to the head throws the head back, one to the shoulder turns the trunk, one to the belly folds it, an arm is knocked aside, a leg gives way |
+| `stagger` | Costs steps: the body is pushed and the feet have to catch up |
+| `knee` | A hard blow to a leg: down on that knee, and up again after 1.7 s. It does not walk meanwhile. Clips called `knee_l` and `knee_r` in the character's file replace the built-in ones |
+| `fall` | Becomes a [ragdoll](#ragdolls). Somebody on one knee falls when they would otherwise stagger |
+
+`[hit]` in `characters/<name>.toml` sets the limits, in m/s. 0 means never:
+
+| Key | Default | |
+|---|---|---|
+| `flinch` | 1 | Strength of the flinching, also of `e:flinch` |
+| `stagger` | 0.5 | |
+| `knee` | 1.1 | Legs only |
+| `fall` | 2.6 | Whoever falls gets up by themselves only with `rise` in `[ragdoll]` |
+| `head`, `arms`, `legs` | 1.5, 0.6, 1.2 | How much more or less a hit counts there |
+
+Riders, drivers and climbers only flinch, and so do animals unless it makes them stagger or fall. `e:strike` remains the call for a limb that should hang loose for a moment.
+
 ## Things that break
 
 `breakables.toml` and all files in `breakables/` list models that can break. The engine cuts them into fragments while cooking: real pieces with inner faces, held together by bonds. A hit tears the bonds around it. What loses its hold falls, and what has to carry too much gives way after a moment.
+
+A blow that is too weak leaves damage behind, and the next one needs less. From about a third of what a bond can take, the crack is visible: the pieces move a few millimetres apart exactly where they will break later, a little dust trickles, and scripts hear `crack`. A wall that carries too much creaks and opens the same way before it comes down. `e:mend()` closes the cracks. The sound and dust are those of `[[break]]` in [`impacts.toml`](#sounds-and-dust), only fainter.
 
 ```toml
 [wall]
@@ -212,7 +244,36 @@ inside = "rubble"       # material of the broken faces
 | `framed` | false | Only with `sheet`: pieces at the border of the pane stay in the frame |
 | `pattern` | by kind | Only with `sheet`: `star` (long splinters around a point, window glass), `crumbs` (equal small pieces, toughened glass) or `cells` (large and small mixed) |
 
+Every kind breaks in its own way:
+
+| `kind` | |
+|---|---|
+| `stone` | Rough lumps, large beside small. Small ones that hit something fast burst into grit |
+| `wood` | Long splinters. It splits easily between the fibres and hardly across them, and a crack runs far along the grain |
+| `clay` | Curved shards, small ones break again on the ground |
+| `glass` | Flat shards that fall to crumbs when they hit the ground. A crack is only a hairline |
+| `metal` | Bends off in few pieces and takes a lot |
+
+A shard only turns to crumbs if `[[break]]` in [`impacts.toml`](#sounds-and-dust) has particles for its kind, otherwise it would vanish in plain sight. Rubble stays for `debris_time` seconds of the scene, then it sinks in and dissolves. Pieces of more than 160 kg stay.
+
 Without `sheet` the mesh should be closed. Texture coordinates of inner faces are in metres. `breaks = false` on an entity protects it.
+
+### What loses its support
+
+A beam lies on two walls, a roof on its posts. `falls` says what happens when they are gone:
+
+```toml
+[[entity]]
+name = "beam"
+model = "beam"
+pos = [0, 3, 0]
+collider = { shape = "box", size = [2.2, 0.12, 0.12] }
+falls = 180             # stands fixed, and falls as 180 kg when nothing carries it
+```
+
+It stands as long as the ground or something fixed touches its underside on more than one side of its middle, so a beam with one post left tips over. What only touches it from the side or from above does not hold it, and neither does anything loose. If it falls, whatever stood on it falls next. A thing that can break and is already damaged loses only the part that has nothing below it.
+
+The engine looks again only where something fixed came, went, moved or broke, and once at the start: what hangs in the air then falls at once. `shape = "mesh"` cannot fall, use `hull` or a simple shape. In a network game every program works it out for itself from what broke; an entity that is [shared](networking.md#thingname-shared-entities) follows the server.
 
 ### Panes
 
@@ -288,6 +349,10 @@ Scripts change it while the game runs: `sack:soft{ firm = 4 }` lets it slump, `t
 
 Things of the scene, fragments and falling characters press into it. Characters that walk do not: put a thin collider where they shall stand on it.
 
+## Mud and snow
+
+On a [ground of a landscape](land.md#ground) with `soft`, loose things sink in: as deep as `soft` says at 400 kg per m², a light crate less, a block of stone up to 1.4 times as much, thin things never more than a quarter of their thickness. Snow lies on top of that and carries nothing, but it holds things up as well. Whatever slides or rolls there slows down, the more the deeper it lies, and crates, barrels, rubble and people who fell press tracks within 24 m of a camera, at most 12 new ones per frame. On firm ground all of this costs nothing.
+
 ## Sounds and dust
 
 `impacts.toml` says what is heard and seen. `[[impact]]` is for two materials that meet, `[[break]]` for something that breaks. `earth` is the terrain, and `flesh` is a character unless its `[ragdoll]` says otherwise.
@@ -328,7 +393,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `e:force(newtons, at)`, `e:torque(newton_metres)` | Pushes and turns as long as it is called every frame: a rocket, a magnet, a fan |
 | `e:nature{ gravity, drag, spin_drag, lock, center, belt }` | Changes these keys of the collider, what is missing stays: `belt:nature{ belt = v3(0, 0, 1.5) }` |
 | `e:grab(item, { bone, at, force })`, `e:throw(velocity)`, `e.holding` | Carry and throw, without a velocity it is let go. Too heavy a thing slips away (`drop`). |
-| `e:fall{ vel, impulse, at, tone, limp, catch, rise }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand(seconds)`, `e:slack(bone, share)`, `e.down` | [Ragdoll](#ragdolls). `stand` without a time is up at once. |
+| `e:fall{ vel, impulse, at, tone, limp, catch, rise }`, `e:strike(at, impulse, s)`, [`e:hit(at, impulse)`](#hits), `e:rise()`, `e:stand(seconds)`, `e:slack(bone, share)`, `e.down` | [Ragdoll](#ragdolls). `stand` without a time is up at once. |
 | `e:loosen(collider, mass)` | A thing in a hand becomes a loose body |
 | `e:smash(at, impulse, radius, speed)` | Hit a breakable thing. Returns which share of the push it used up. `radius = nil` follows from the material and the push. With `speed` in m/s a fast hit punches through and a slow one only pushes. |
 | `e:crumble()`, `e:mend()`, `e.broken`, `e.standing` | Break all of it, make it whole and take out dents, 1 = stands completely |
@@ -340,6 +405,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `touch` | `a, b, a_material, b_material, pos, normal, speed, impulse` |
 | `enter`, `leave` | `name, who` |
 | `break` | `who, pos, area, left` |
+| `crack` | `who, pos, area`: it is damaged and still holds |
 | `rip` | `who, pos` |
 | `snap` | `name, id, pos`: a joint has torn |
 | `bump` | `who, by, pos, dir, speed, impulse`: something heavy hit a character |

@@ -83,18 +83,23 @@ secs = 2.1
 |---|---|---|
 | `hip`, `aim` | 2, 0.2 | Standing, and aiming |
 | `move` | 1.5 | Added at full speed |
+| `run` | 0 | Added after running and gone soon: who has just sprinted does not hit at once |
 | `air` | 5 | Added in the air |
+| `land` | 0 | Added after a landing, whole from 0.6 s in the air on, nothing below 0.25 s |
 | `crouch` | 0.7 | Factor while crouching |
-| `shot`, `most`, `settle` | 0.3, 4, 8 | Added by each shot, at most this much, shrinks by so many degrees per second |
+| `shot`, `most`, `settle` | 0.3, 4, 8 | Added by each shot, at most this much, shrinks by so many degrees per second. `run` and `land` shrink as fast. |
 | `pattern` | – | Fixed places of the pellets as `[[x, y], …]` between −1 and 1, instead of chance |
 
 | `[recoil]` | Default | In degrees |
 |---|---|---|
-| `pattern` | `[[0, 0.5]]` | Kick of each shot of a series, `[right, up]`. The last one repeats. Learnable, because it is the same every time. |
+| `pattern` | `[[0, 0.5]]` | Kick of each shot of a series, `[right, up]`. Learnable, because it is the same every time. |
+| `again` | 1 | So many of the last kicks repeat when the pattern is over. 1 = only the last one. If their sideways parts add up to 0, a long burst swings around one line instead of leaving the picture. |
 | `random` | 0.1 | Share of chance in it |
 | `aim`, `crouch` | 0.8, 0.85 | Factors |
+| `rise` | 0.03 | Seconds the view takes to climb, 0 = in one picture. Shots hit the same places with any value. |
 | `back` | 9 | How fast the view returns after the last shot, per second. The part the player has pulled down already stays. |
 | `rest` | 0.25 | Seconds without a shot after which the pattern starts again |
+| `shake` | 0 | Shakes the picture of the one who shoots, half as much while aiming. 0.01 for a machine pistol, 0.15 for a shotgun. The player can turn it down with the camera shake. |
 
 | `[reload]` | Default | |
 |---|---|---|
@@ -138,14 +143,38 @@ secs = 2.1
 | `[hold]` `rot` | – | For unusual shapes instead of `tilt`: `[yaw, pitch, roll]` in the fist, whose stick runs along x with the knuckles towards z |
 | `[hold]` `muzzle`, `eject` | `[0, 0, -0.5]`, – | Muzzle, and where empty cases leave, in the axes of the model |
 | `[hold]` `pose` | `"rifle"` | Names of the clips, see [clips](#clips-of-a-shooter) |
-| `[sound]` `fire`, `empty`, `reload`, `equip`, `hit` | | Sounds. `far` replaces `fire` beyond 45 m, `hit` is a blade that hits somebody. |
+| `[sound]` `fire`, `empty`, `reload`, `equip`, `hit` | | Sounds. `hit` is a blade that hits somebody. More about them [below](#sound-of-a-shot). |
+| `[sound]` `far`, `blend` | –, `[35, 60]` | The shot from far away, and the metres between which `fire` turns into it |
+| `[sound]` `tail`, `room` | – | What follows the shot under the open sky, and under a roof |
+| `[sound]` `pass` | – | A shot that passes less than 2.6 m from the ear |
+| `[sound]` `glance` | – | A shot that glances off. The flatter it arrives and the harder the surface, the more often. |
+| `[sound]` `shell` | – | The empty case on the floor |
 | `[sound]` `cues` | `[]` | Sounds on the way through a reload: `[[0.24, "clip_out"], [0.58, "clip_in"]]`, 0 = beginning, 1 = end. They fit however long it takes. |
 | `[sound]` `after` | `[]` | Sounds so many seconds after a shot: `[[0.32, "pump"]]` |
 | `[sound]` `impact` | `"bullet"` | First half of the [pair](sound.md#pairwhatsurface-footsteps-and-hits) that sounds where a shot arrives: `bullet/metal`, `bullet/flesh` |
-| `[flash]` `size`, `smoke`, `shells` | 1, 1, 1 | Factors, 0 = none. The pictures are the [effects](effects.md) `muzzle_flash`, from 1.3 on `muzzle_heavy`, then `muzzle_smoke` and `casing`. |
+| `[flash]` `size`, `smoke`, `shells` | 1, 1, 1 | Factors, 0 = none. The pictures are the [effects](effects.md) `muzzle_flash`, from 1.3 on `muzzle_heavy`, then `muzzle_smoke`. |
+| `[flash]` `light` | 1 | How much the muzzle flash lights up its surroundings. In first person the flash is drawn smaller so that it does not cover the target, its light is as strong as for everybody else. |
+| `[flash]` `shell`, `shell_at` | `"casing"`, 0 | [Effect](effects.md) of the empty case, for example `"hull"`, and seconds after the shot at which it leaves: when the hand opens the pump or the bolt |
 | `[flash]` `tracer` | 1 | 1 = every shot leaves a visible line, 3 = every third, 0 = none |
 
-`skald check` reads all weapon files, names unknown keys, and models, sounds and clips that are missing.
+`skald check` reads all weapon files, names unknown keys, and models, sounds, effects and clips that are missing.
+
+### Sound of a shot
+
+Rooms, walls in between and distance come from the [sound engine](sound.md), as soon as a sound has a `size` and the scene `space = true`: a shot in a hall echoes there, one behind a house is dull, and one from 200 m away is heard more than half a second after its flash. So `room` and `tail` are for scenes without `space`, or for a tail that was recorded. A roof is whatever is above the shooter within 14 m.
+
+```toml
+# sound.toml
+[sound.smg]
+size = 3.2          # equally loud up to here, then 6 dB less with every doubling
+vary = 0.8
+[sound.smg_tail]
+size = 5
+every = 0.12        # a burst has one tail, not twenty
+max = 4
+```
+
+`pass`, `glance` and `shell` cost nothing if they are missing. The case is heard when it arrives on the floor, and hardly at all on grass or cloth, up to 14 m away.
 
 ## `skald/arms`
 
@@ -156,7 +185,7 @@ Knows weapons, not characters. The state of a weapon in somebody's hand is one f
 | `arms.load(name)` | The file with all defaults filled in, checked |
 | `arms.all()` | Names of all weapons |
 | `arms.hold(names, seed)` | A set of weapons in a hand: the state |
-| `arms.step(state, command, dt, body)` | One step. Returns a list of what happened: `{ kind = "fire", dirs = {…} }`, `"empty"`, `"reload"`, `"loaded"`, `"equip"`. `body` is `{ speed, grounded, crouch }` |
+| `arms.step(state, command, dt, body)` | One step. Returns a list of what happened: `{ kind = "fire", dirs = {…} }`, `"empty"`, `"reload"`, `"loaded"`, `"equip"`. `body` is `{ speed, grounded, crouch, runs }` |
 | `arms.spread(state)` | Current spread in degrees, for the crosshair |
 | `arms.damage(weapon, dist, zone, armour)` | Damage of one hit, and how much of it the armour takes |
 | `arms.kill_time(weapon, dist, { hp, armour, zone, share })` | Seconds from the first to the last necessary shot if `share` of them hit |
@@ -381,7 +410,7 @@ step = 0.25
 slope = 24
 ```
 
-Who has more than 45 m to go and a vehicle of nobody or of the own team within 25 m takes the wheel, if the vehicle faces the way and fits through. Others with the same goal get in too, shoot from their seats and get out where the driver stops. With a person at the wheel they ride along until their goal is near. Whoever is in the way of the own team makes a bot slow down.
+Who has more than 45 m to go and a vehicle of nobody or of the own team within 25 m takes the wheel, if the vehicle fits through. It leaves the wheel to a person of its team who is on the way there. It turns the vehicle first if it faces the wrong way. Others with the same goal get in too, shoot from their seats and get out where the driver stops. With a person at the wheel they ride along until their goal is near. It drives round people of its own team and round other vehicles, or waits until they are gone; enemies have to look out for themselves. If it gets stuck, it looks for another way once, and the second time it gets out and walks.
 
 ## Bots
 
@@ -399,6 +428,9 @@ A bot sees with [senses](ai.md#senses), moves on the [navigation mesh](ai.md) an
 | Masters recoil | 20 % | 50 % | 80 % | 95 % |
 | Aims at the head | never | seldom | often | mostly |
 | Uses cover, changes place, throws | seldom | sometimes | yes | yes |
+| Fights from cover | 10 % | 35 % | 60 % | 75 % |
+
+Hurt or with an empty magazine a bot hides behind whatever stands around, see [Cover](ai.md#cover). With a gun that suits the distance it also fights from there: it crouches behind a crate or stands beside a door frame, comes out for a second or two, and goes back in when it is hit or has to reload. It gives the place up when the enemy comes round or after about 9 s. `cover` in the level says how often it does that, 0 is never.
 
 A level can be a table instead: `{ react = 0.3, error = 2, … }`. All values are in `gunner.levels`. `gunner.goal = function(bot) … end` tells bots where to go. Matches do that for their objectives. It returns `{ pos, radius, why }` and, if wanted: `hold` (stays there), `use` (holds the key there), `urgent` (goes on when it sees somebody and shoots on the way), `run` (runs with its back to those who follow and fights only who stands in the way).
 

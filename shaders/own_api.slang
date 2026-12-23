@@ -13,6 +13,7 @@ struct Point {
     float3 local; // Ort im Modell, in Ruhe
     float3 normal; // Normale des Netzes in der Welt
     float3 view; // Richtung zum Auge, oder dorthin, woher ein Strahl kam
+    float3 eye; // Ort der Kamera, auch wenn ein Strahl hierher sieht
     float2 uv;
     float4 color; // Farbe der Ecken
     float distance; // zur Kamera, in Metern
@@ -186,6 +187,7 @@ own::Point own_begin(Frame* f, Instance* i, float3 world) {
     p.world = world;
     p.view = normalize(f->cam - world);
     p.distance = length(f->cam - world);
+    p.eye = f->cam;
     p.time = f->time;
     p.seed = i->variation;
     p.size = i->scale;
@@ -193,6 +195,24 @@ own::Point own_begin(Frame* f, Instance* i, float3 world) {
     float k = 1 / max(i->scale, 1e-6);
     p.turn = float3x3(i->m0.xyz * k, i->m1.xyz * k, i->m2.xyz * k);
     return p;
+}
+/// Boden: Seine Ecken haben kein uv, bei einer Landschaft auch keine Farbe. Dort zählen Meter in der Welt, und nichts
+/// darf sich von Kachel zu Kachel unterscheiden
+void own_soil(inout own::Point p, Frame* f, float3 dwx, float3 dwy) {
+    p.at = f->origin;
+    p.local = p.world - f->origin;
+    p.rest = p.normal;
+    p.uv = p.local.xz;
+    p.seed = 0;
+    p.size = 1;
+    p.turn = float3x3(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    float3 x = float3(1, 0, 0) - p.normal * p.normal.x;
+    p.tangent = dot(x, x) > 1e-6 ? normalize(x) : float3(0, 0, 1);
+    p.across = cross(p.tangent, p.normal);
+    p.dwx = p.dlx = dwx;
+    p.dwy = p.dly = dwy;
+    p.dux = dwx.xz;
+    p.duy = dwy.xz;
 }
 /// Verschiebung einer Stelle, auf die Weite begrenzt, mit der die Auswahl rechnet
 float3 own_push(Frame* f, uint nr, uint at, float reach, own::Point p) {

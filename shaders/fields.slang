@@ -11,6 +11,13 @@ static const float TALL = 1000;
 /// Im letzten Bild verdeckt, dort, wo es damals stand?
 bool hid(float3 c, float r) { return pc.f->reset == 0 && occluded(c, r, true); }
 
+/// Halbmesser eines Blocks mit allem, was darin schwankt oder ein Shader des Spiels hinausschiebt.
+/// Ferne Kronen sind breiter, siehe `look`
+float room(Field* f, uint k) {
+    float r = f->blocks[k].w;
+    return (f->reaches != nullptr && f->reaches[k] >= TALL ? r * 1.25 : r) + .25 + f->reach;
+}
+
 /// Blöcke des Felds pc.level
 [shader("compute")] [numthreads(64, 1, 1)]
 void cull_blocks(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
@@ -18,16 +25,36 @@ void cull_blocks(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = (g.y * WIDE + g.x) * 64 + t;
     if (k >= f->block_count) return;
     float4 b = f->blocks[k];
-    if (!in_frustum(b.xyz, b.w + .25 + f->reach)) return;
-    float d = length(b.xyz - pc.f->cam) - b.w;
+    float d = length(b.xyz - pc.f->cam) - b.w, r = room(f, k);
+    if (!in_frustum(b.xyz, r)) return;
     if (f->far > 0 && d > f->far) return;
     if (f->reaches != nullptr) {
         // Pflanzen: Jeder Block weiß, wie weit man etwas daraus sieht
         float far = f->reaches[k];
         if (d > (far < 0 ? -far * f->limit.x : far * f->limit.y)) return;
     }
+#ifndef OWN_ROOM
+    // Ganz verdeckt: Darüber entscheidet erst die neue Tiefe. Wie weit ein Shader des Spiels Ecken hinausschiebt, weiß
+    // ein Block nicht
+    if (hid(b.xyz, r)) {
+        uint at = append(Q_LATE_BLOCKS, 1, 64);
+        if (at < pc.w->max_nodes) pc.w->blocks[pc.w->max_nodes - 1 - at] = uint2(pc.level, k);
+        return;
+    }
+#endif
     uint at = append(Q_BLOCKS, 1, 1);
     if (at < pc.w->max_nodes) pc.w->blocks[at] = uint2(pc.level, k);
+}
+/// Was die neue Tiefe doch zeigt, kommt hinter die anderen Blöcke. Die verdeckten stehen am Ende derselben Liste
+[shader("compute")] [numthreads(64, 1, 1)]
+void cull_blocks_late(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
+    uint k = (g.y * WIDE + g.x) * 64 + t, most = pc.w->max_nodes, late = min(pc.w->l->q[Q_LATE_BLOCKS].n, most);
+    if (k >= late) return;
+    uint2 id = pc.w->blocks[most - 1 - k];
+    Field* f = pc.w->fields + id.x;
+    if (occluded(f->blocks[id.y].xyz, room(f, id.y), false)) return;
+    uint at = pc.w->l->q[Q_BLOCKS].n + append(Q_BLOCKS_AGAIN, 1, 1);
+    if (at + late < most) pc.w->blocks[at] = id;
 }
 
 /// Eine Kopie, wie sie in diesem Bild steht
@@ -121,8 +148,9 @@ void grow(uint row, Field* f, Copy s, Copy old, Kind kind, float shrink, float4 
     pc.f->instances[row] = i;
 }
 
-/// `late`: Im ersten Durchgang war sie verdeckt, nur das ist noch offen
-void look(uint2 id, bool late) {
+/// Zum ersten Mal, oder im ersten Durchgang war sie verdeckt und nur das ist noch offen, oder es war ihr ganzer Block
+static const uint FIRST = 0, LATE = 1, AGAIN = 2;
+void look(uint2 id, uint when) {
     Field* f = pc.w->fields + id.x;
     Copy s, old;
     float4 tint = float4(1, 1, 1, 0);
@@ -174,12 +202,12 @@ void look(uint2 id, bool late) {
 #ifdef OWN_ROOM
     r += kind.reach;
 #endif
-    if (!late) {
+    if (when != LATE) {
         if (!in_frustum(c, r)) return;
         if (m->sphere.w * s.scale * pc.f->lod_px < TINY * d) return;
     }
-    bool hidden = late ? occluded(c, r, false) : hid(c + old.pos - s.pos, r);
-    if (!late && hidden) {
+    bool hidden = when == FIRST ? hid(c + old.pos - s.pos, r) : occluded(c, r, false);
+    if (when == FIRST && hidden) {
         uint at = append(Q_LATE_SEEDS, 1, 64);
         if (at < pc.w->max_late) pc.w->late_seeds[at] = id;
     }
@@ -188,7 +216,7 @@ void look(uint2 id, bool late) {
         if (at < pc.w->max_rows) {
             uint row = pc.w->first_row + at;
             grow(row, f, s, old, kind, shrink, tint);
-            uint level = late ? 8 : 0, n = append(Q_NODES + level, 1, 1);
+            uint level = when == FIRST ? 0 : 8, n = append(Q_NODES + level, 1, 1);
             if (n < pc.w->max_nodes) pc.w->nodes[0][n] = uint2(row, 0);
         }
     }
@@ -200,10 +228,19 @@ void cull_seeds(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     if (k >= min(pc.w->l->q[Q_BLOCKS].n, pc.w->max_nodes)) return;
     uint2 b = pc.w->blocks[k];
     uint s = b.y * 64 + t;
-    if (s < (pc.w->fields + b.x)->count) look(uint2(b.x, s), false);
+    if (s < (pc.w->fields + b.x)->count) look(uint2(b.x, s), FIRST);
+}
+[shader("compute")] [numthreads(64, 1, 1)]
+void cull_seeds_again(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
+    uint k = g.y * WIDE + g.x, most = pc.w->max_nodes;
+    uint at = pc.w->l->q[Q_BLOCKS].n + k;
+    if (k >= pc.w->l->q[Q_BLOCKS_AGAIN].n || at + min(pc.w->l->q[Q_LATE_BLOCKS].n, most) >= most) return;
+    uint2 b = pc.w->blocks[at];
+    uint s = b.y * 64 + t;
+    if (s < (pc.w->fields + b.x)->count) look(uint2(b.x, s), AGAIN);
 }
 [shader("compute")] [numthreads(64, 1, 1)]
 void cull_seeds_late(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = (g.y * WIDE + g.x) * 64 + t;
-    if (k < min(pc.w->l->q[Q_LATE_SEEDS].n, pc.w->max_late)) look(pc.w->late_seeds[k], true);
+    if (k < min(pc.w->l->q[Q_LATE_SEEDS].n, pc.w->max_late)) look(pc.w->late_seeds[k], LATE);
 }

@@ -16,6 +16,8 @@ pub(crate) struct OwnMat {
     pub holes: bool,
     /// Ein Schleier: Ihn zeichnet glass.slang, nicht der Schritt für Materialien
     pub veil: bool,
+    /// Ein Boden einer Landschaft: Ihn zeichnet land.slang
+    pub ground: bool,
     pub values: Shade,
 }
 /// Was an den Materialien eines Dings eigen ist
@@ -46,6 +48,10 @@ impl Stock {
         self.wrong.clear();
         self.mats = if mats.iter().any(Option::is_some) { mats } else { vec![] };
     }
+    /// Hat der Boden einer Landschaft einen eigenen Shader?
+    pub(crate) fn grounds(&self) -> bool {
+        self.mats.iter().flatten().any(|m| m.ground)
+    }
     /// Benutzt ein Material einen eigenen Shader?
     pub(crate) fn any(&self) -> bool {
         !self.mats.is_empty()
@@ -58,9 +64,12 @@ impl Stock {
             self.shelf.fit(n, d).unwrap_or_else(|e| {
                 wrong.push(format!("{e:#}"));
                 let (nr, s) = self.shelf.find(d.shader.as_deref()?).filter(|s| s.1.does.things())?;
+                if apart(s, d).is_some() {
+                    return None;
+                }
                 let values = d.values.iter().filter(|(k, g)| s.value(k).and_then(|v| g.numbers(v.1)).is_ok());
                 let values = values.map(|(k, g)| (k.clone(), g.clone())).collect();
-                Some(OwnMat { nr, reach: reach(s, d), holes: s.does.holes, veil: d.veil.is_some(), values })
+                Some(OwnMat::new(nr, s, d, values))
             })
         });
         let mats = mats.collect();
@@ -68,8 +77,49 @@ impl Stock {
         self.wrong = wrong;
     }
 }
-fn reach(s: &OwnShader, d: &MaterialDesc) -> f32 {
-    if s.does.moves { d.reach.clamp(0.0, FAR) } else { 0.0 }
+impl OwnMat {
+    fn new(nr: u32, s: &OwnShader, d: &MaterialDesc, values: Shade) -> Self {
+        let reach = if s.does.moves { d.reach.clamp(0.0, FAR) } else { 0.0 };
+        Self { nr, reach, holes: s.does.holes, veil: d.veil.is_some(), ground: d.ground, values }
+    }
+}
+/// Was an diesem Material keinen Shader des Spiels verträgt, und was stattdessen geht. Diese Flächen rechnet die Engine
+/// in einem anderen Schritt, oder ihre Kanäle bedeuten dort etwas anderes
+fn apart(s: &OwnShader, d: &MaterialDesc) -> Option<String> {
+    let flat = s.does.surface && !s.does.moves && !s.does.holes;
+    let soil = d.ground || d.special == "terrain";
+    let shape = s.does.moves || s.does.holes;
+    Some(match d.special.as_str() {
+        "skin" | "teeth" | "eye" | "hair" => format!(
+            "special = \"{}\" has light of its own that a shader of the game cannot change. Remove `special`, then the \
+             shader gets a plain surface",
+            d.special
+        ),
+        "road" => {
+            "a road mixes in the tracks of its cars after its layers. Remove `special`, or remove `shader`".into()
+        }
+        _ if d.painted().is_some() => {
+            "paint has a clear coat that a shader of the game does not know. Remove `paint`, or remove `shader`".into()
+        }
+        _ if d.fur => {
+            "fur keeps the direction of its hairs where a shader glows. Remove `fur`, or remove `shader`".into()
+        }
+        _ if d.glass.is_some() => {
+            "glass bends the light in another step. Write `veil = {}` instead of `glass`, a veil takes a shader".into()
+        }
+        _ if d.veil.is_some() && !flat => {
+            format!("on a veil a shader can only have `surface`, use s.opacity instead of `hole` in {}", s.label)
+        }
+        _ if soil && !flat => format!(
+            "on the ground a shader can only have `surface`, because feet and wheels stand on its shape. Remove `move` \
+             and `hole` from {}",
+            s.label
+        ),
+        _ if shape && d.every_layer().any(|l| l.relief > 0.0) => {
+            format!("relief does not go together with `move` or `hole` in {}. Remove relief", s.label)
+        }
+        _ => return None,
+    })
 }
 
 impl Shelf {
@@ -96,16 +146,12 @@ impl Shelf {
             s.label
         );
         s.check(&d.values).with_context(|| format!("Material '{name}', values"))?;
-        let not = [
-            (!["", "runes", "gem", "ember", "mountain"].contains(&d.special.as_str()), "this `special`"),
-            (d.glass.is_some(), "glass"),
-            (d.decal.is_some(), "decal"),
-            (d.fur, "fur"),
-        ];
-        if let Some((_, what)) = not.iter().find(|n| n.0) {
-            anyhow::bail!(
-                "Material '{name}': a shader of the game does not go together with {what}. Remove one of them"
-            );
+        ensure!(
+            d.decal.is_none(),
+            "Material '{name}': a shader of the game does not go together with decal. Remove one of them"
+        );
+        if let Some(why) = apart(s, d) {
+            anyhow::bail!("Material '{name}': {why}");
         }
         ensure!(
             !s.does.moves || d.reach > 0.0,
@@ -114,23 +160,6 @@ impl Shelf {
         );
         ensure!(s.does.moves || d.reach == 0.0, "Material '{name}': `reach` needs a function `move` in {}", s.label);
         ensure!(d.reach <= FAR, "Material '{name}': `reach` can be at most {FAR} metres");
-        ensure!(
-            d.veil.is_none() || s.does.surface && !s.does.moves && !s.does.holes,
-            "Material '{name}': on a veil a shader can only have `surface`, use s.opacity instead of `hole` in {}",
-            s.label
-        );
-        let relief = d.every_layer().any(|l| l.relief > 0.0);
-        ensure!(
-            !(relief && (s.does.moves || s.does.holes)),
-            "Material '{name}': relief does not go together with `move` or `hole` in {}. Remove relief",
-            s.label
-        );
-        Ok(Some(OwnMat {
-            nr,
-            reach: reach(s, d),
-            holes: s.does.holes,
-            veil: d.veil.is_some(),
-            values: d.values.clone(),
-        }))
+        Ok(Some(OwnMat::new(nr, s, d, d.values.clone())))
     }
 }

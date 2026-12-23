@@ -109,7 +109,9 @@ fn particles<M: UserDataMethods<FxU>>(m: &mut M) {
             None => (None, None),
         };
         attempt(lua, |w| {
-            let on = thing.map(|e| w.matter(e)).or(word);
+            // Mit `follow` zählt `pos` von dem Ding aus
+            let at = follow.and_then(|f| w.get(f.0)).map_or(Vec3::ZERO, |e| e.pos) + d.pos;
+            let on = thing.map(|e| w.matter(e, at)).or(word);
             w.play_on(&d, follow.map(|f| f.0), on.as_deref(), vel).map_err(err)
         })
     });

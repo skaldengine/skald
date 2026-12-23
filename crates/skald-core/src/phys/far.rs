@@ -33,11 +33,12 @@ impl Phys {
         // Wagen fahren weiter, sie haben ein Ziel
         let loose = bodies.values().copied().filter(|h| !carts.iter().any(|c| c.ctl.chassis == *h));
         for h in loose.chain(more) {
-            let Some(b) = w.bodies.get_mut(h) else { continue };
+            let Some(b) = w.bodies.get(h) else { continue };
             let key = h.into_raw_parts();
             if b.is_sleeping() || !b.is_dynamic() || off(g(b.translation())) <= far || still.contains_key(&key) {
                 continue;
             }
+            let Some(b) = w.bodies.get_mut(h) else { continue };
             still.insert(key, Still { vel: b.linvel(), spin: b.angvel(), axes: b.locked_axes() });
             b.set_locked_axes(LockedAxes::all(), false);
             b.set_linvel(V::ZERO, false);

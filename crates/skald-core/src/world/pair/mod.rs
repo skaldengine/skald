@@ -17,7 +17,7 @@ use std::{collections::BTreeMap, sync::Arc};
 #[derive(Default)]
 pub struct Pairs {
     all: BTreeMap<String, Arc<PairDesc>>,
-    now: Vec<Pair>,
+    pub(super) now: Vec<Pair>,
 }
 /// Wie ein Paar läuft
 #[derive(Clone, Copy, Debug)]
@@ -27,6 +27,7 @@ pub struct PairHow {
     /// Am Ende bleibt die letzte Haltung von a, von b
     pub hold: [bool; 2],
 }
+#[derive(Clone)]
 struct Side {
     id: u32,
     clip: Option<Arc<Clip>>,
@@ -38,7 +39,8 @@ struct Side {
     /// Hier in ihrer eigenen Animation stehen beide richtig
     meet: f32,
 }
-struct Pair {
+#[derive(Clone)]
+pub(super) struct Pair {
     name: String,
     desc: Arc<PairDesc>,
     /// a und b

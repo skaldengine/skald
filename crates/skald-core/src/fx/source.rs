@@ -21,6 +21,8 @@ pub struct Source {
     pub tint: [f32; 4],
     /// Faktor für alle Raten, 0 = Pause
     pub rate: f32,
+    /// Faktor für das Licht
+    pub light: f32,
     /// Tempo, das sie ihren Teilchen mitgibt. Wer einem Ding folgt, misst es selbst
     pub vel: Vec3,
     /// Sein Ding ist unsichtbar
@@ -47,6 +49,7 @@ impl Source {
             scale: 1.0,
             tint: [1.0; 4],
             rate: 1.0,
+            light: 1.0,
             vel: Vec3::ZERO,
             hidden: false,
             values: Shade::new(),
@@ -115,7 +118,7 @@ impl Source {
         let (t, k) = (self.age, self.id as f32 * 1.7);
         let wave = (t * 11.0 + k).sin() * 0.6 + (t * 23.0 + k * 2.0).sin() * 0.4;
         let left = if l.life > 0.0 { (1.0 - t / l.life).max(0.0).powi(2) } else { 1.0 };
-        let power = l.power * (1.0 + l.flicker * wave).max(0.0) * left * self.rate.min(1.5);
+        let power = l.power * (1.0 + l.flicker * wave).max(0.0) * left * self.rate.min(1.5) * self.light;
         let color = std::array::from_fn(|i| l.color[i] * self.tint[i]);
         let pos = self.pos + self.rot * l.at * self.scale;
         (power > 0.0).then_some(((pos, color, power * self.scale, l.range), l.fog, self.id))

@@ -90,7 +90,7 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             match &mut c.travel {
                 Some(t) if off => {
                     t.release();
-                    (c.travel, c.stow) = (None, 0.0);
+                    (c.travel, c.stow, c.marks.lean) = (None, 0.0, None);
                 }
                 Some(t) => t.opts = opts,
                 None if off => {}

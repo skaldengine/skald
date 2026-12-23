@@ -24,6 +24,11 @@ impl World {
         if b.on == on {
             return Ok(());
         }
+        ensure!(
+            !on || e.falls <= 0.0 || b.desc.shape != "mesh",
+            "'{}' has falls, but a mesh cannot fall: give its collider the shape hull, box, sphere, capsule or cylinder",
+            if e.name.is_empty() { &e.model } else { &e.name }
+        );
         match on {
             false => self.phys.remove(id),
             true if b.mass > 0.0 => self.phys.dynamic(id, &b.desc, &e.model, e.pos, e.rot, e.scale, b.mass)?,
@@ -94,6 +99,8 @@ impl World {
     /// In einer Welt, die bearbeitet wird: Körper stehen, wo ihr Ding steht, und niemand fährt auf ihnen mit
     pub(super) fn rest_colliders(&mut self) {
         self.place_colliders();
+        // Auch was seinen Halt verliert, bleibt hier, wo es hingestellt wurde
+        self.phys.shaken.clear();
         let mut from = 0;
         while let Some(i) = self.entities.next_touched(from) {
             from = i + 1;

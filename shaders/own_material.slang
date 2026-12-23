@@ -25,6 +25,7 @@ own::Point own_point(Work w, VOut v) {
     p.dly = w.ly;
     p.dux = w.ux;
     p.duy = w.uy;
+    if ((w.m.flags & M_TERRAIN) != 0) own_soil(p, w.f, w.wx, w.wy);
     if (w.i->skinned != nullptr) {
         // Aus dem Ruhezustand in die Haltung, wie in `project`
         float3 rt = normalize(v.rest_t - p.rest * dot(p.rest, v.rest_t)), rb = cross(p.rest, rt) * v.tangent.w;
@@ -32,6 +33,24 @@ own::Point own_point(Work w, VOut v) {
         p.turn = mul(transpose(now), rest);
     }
     return p;
+}
+/// Den Shader des Spiels eine Fläche ändern lassen. n: ihre Normale ohne Textur. Rückgabe: was sie leuchtet
+float3 own_change(Frame* f, uint nr, uint at, own::Point p, float3 n, inout Surf a) {
+    own::Surface s;
+    s.color = a.base;
+    s.normal = a.n;
+    s.rough = a.rough;
+    s.metal = a.metal;
+    s.glow = 0;
+    s.ao = a.ao;
+    s.opacity = 1;
+    own_surface_of(f, nr, at, s, p);
+    a.base = max(s.color, 0);
+    a.n = own_safe(s.normal, n);
+    a.rough = saturate(s.rough);
+    a.metal = saturate(s.metal);
+    a.ao = saturate(s.ao);
+    return max(s.glow, 0);
 }
 void own_shade(inout Work w, VOut v) {
     Mine o = own_of(w.f, w.i, OWN_SLOT);
@@ -49,21 +68,19 @@ void own_shade(inout Work w, VOut v) {
         w.t = p.tangent = normalize(w.t - bent * dot(bent, w.t));
         w.b = p.across = cross(bent, w.t) * v.tangent.w;
     }
-    own::Surface s;
-    s.color = w.s.base;
-    s.normal = w.s.n;
-    s.rough = w.s.rough;
-    s.metal = w.s.metal;
-    s.glow = 0;
-    s.ao = w.s.ao;
-    s.opacity = 1;
-    own_surface_of(w.f, o.nr, o.now, s, p);
-    w.s.base = max(s.color, 0);
-    w.s.n = own_safe(s.normal, w.n);
-    w.s.rough = saturate(s.rough);
-    w.s.metal = saturate(s.metal);
-    w.s.ao = saturate(s.ao);
-    w.emissive += max(s.glow, 0) * w.i->glow;
+    w.emissive += own_change(w.f, o.nr, o.now, p, w.n, w.s) * w.i->glow;
+}
+/// Einer der Böden einer Landschaft, bevor sie sich mischen. id: Nummer seines Materials. Rückgabe: sein Leuchten
+float3 own_ground(Work w, float3 world, uint id, inout Surf s) {
+    float4 h = w.f->own[id];
+    if (h.x == 0) return 0;
+    own::Point p = own_begin(w.f, w.i, world);
+    p.view = w.view;
+    p.distance = w.dist;
+    p.normal = w.n;
+    p.color = 1;
+    own_soil(p, w.f, w.wx, w.wy);
+    return own_change(w.f, uint(h.x), uint(h.y), p, w.n, s);
 }
 /// Eine Normale aus einem Spiel kann null oder keine Zahl sein
 float3 own_safe(float3 n, float3 other) {
