@@ -59,7 +59,7 @@ function do_op.stage(t, op)
         if t.camera and a then view.show(op.args[1], a, b or a, nil, 5) end
         return
     end
-    stage.run(op, t.talk)
+    stage.run(op, t.talk, t)
 end
 function do_op.choose(t, op)
     local list = {}
