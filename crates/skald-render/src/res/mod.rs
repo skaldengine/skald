@@ -4,12 +4,15 @@ mod clear;
 mod commit;
 mod decal;
 mod desc;
+mod fabric;
 mod face;
+mod flags;
 mod glass;
 mod material;
 mod mesh;
 mod pack;
 mod paint;
+mod rich;
 mod sheet;
 mod skinned;
 mod stack;
@@ -20,6 +23,7 @@ pub use art::{Art, Levels};
 pub(crate) use clear::Clear;
 pub use decal::DecalDesc;
 pub use desc::{LayerDesc, MaterialDesc};
+pub use fabric::{FabricDesc, Weave};
 pub use face::{Face, FaceLook};
 pub(crate) use glass::SOLID;
 pub use glass::{GlassDesc, VeilDesc};
@@ -46,8 +50,9 @@ pub struct Resources {
     pub images: Vec<Image>,
     pub materials: Vec<MaterialGpu>,
     pub material_ids: HashMap<String, u32>,
-    /// Ein Material hat Lack oder weitere Lagen: Dann läuft der größere Durchgang, siehe geometry_resolve.slang
-    pub rich: bool,
+    /// Ein Material des Spiels braucht den größeren Durchgang. Ob es zu sehen ist, sagt [`Self::is_rich`]
+    rich: bool,
+    wearers: rich::Rich,
     pub skinned: Vec<Skinned>,
     pub pool: Option<Buffer>,
     pub mesh_buf: Option<Buffer>,
@@ -87,6 +92,7 @@ impl Resources {
             materials: vec![],
             material_ids: HashMap::new(),
             rich: false,
+            wearers: Default::default(),
             skinned: vec![],
             pool: None,
             mesh_buf: None,

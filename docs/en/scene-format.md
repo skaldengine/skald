@@ -561,6 +561,7 @@ snow = 0.0
 | `two_sided` | false | For thin sheets such as leaves and flags |
 | `cutout` | false | The alpha of the colour texture cuts out the shape, and light shines through: leaves, grass, ferns. `skald import` sets it. |
 | `cloth` | false | Soft sheen at grazing angles |
+| `fabric` | – | Values of [fabric](materials.md#fabric): threads, fuzz, hanging folds. Includes `cloth`, needs no textures |
 | `fur` | false | Hair: highlights along the strands, light from behind, wind. See [Fur](beasts.md#fur). |
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
@@ -573,7 +574,7 @@ snow = 0.0
 | `paint` | – | Values of [car paint](materials.md#car-paint), switches it on |
 | `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 
-If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
+If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or `fabric` or have a `special`. If `folds` is not set, it is 1 for cloth and `fabric` and 0 otherwise.
 
 | `special` | Effect |
 |---|---|

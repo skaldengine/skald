@@ -10,7 +10,7 @@ void resolve(uint3 id: SV_DispatchThreadID) {
     RICH = false;
     pixel(id);
 }
-/// Dasselbe für Spiele, in denen ein Material Lack oder weitere Lagen hat
+/// Dasselbe für Szenen, in denen ein Material Lack, `fabric` oder weitere Lagen hat
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve_rich(uint3 id: SV_DispatchThreadID) {
     RICH = true;

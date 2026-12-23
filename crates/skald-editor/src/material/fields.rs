@@ -8,7 +8,7 @@ use crate::{
     },
 };
 use skald_edit::Value;
-use skald_render::{LayerDesc, MaterialDesc, PaintDesc, StackDesc};
+use skald_render::{FabricDesc, LayerDesc, MaterialDesc, PaintDesc, StackDesc};
 use std::sync::OnceLock;
 
 type Line = (&'static str, &'static str, &'static str, Hint);
@@ -44,6 +44,15 @@ const PAINT: &[(&str, &str, Hint)] = &[
     ("flake_size", "Size of a flake", Log(0.0001, 0.02, " m")),
     ("coat_rough", "Roughness of the clear coat", Range(0.0, 0.6, "")),
     ("peel", "Waves in the clear coat", Range(0.0, 1.0, "")),
+];
+const FABRIC: &[(&str, &str, Hint)] = &[
+    ("color", "Colour", Color),
+    ("fuzz", "Fuzz that catches light at the edge", Range(0.0, 1.0, "")),
+    ("sheen", "Colour of the fuzz", Color),
+    ("soft", "Matt, like felt", Range(0.0, 1.0, "")),
+    ("drape", "Long folds that hang down", Range(0.0, 1.0, "")),
+    ("weave", "Threads", Choice(&["none", "plain", "twill", "satin", "knit"])),
+    ("thread", "Thickness of a thread", Log(0.0002, 0.05, " m")),
 ];
 const LAYER: &[(&str, &str, Hint)] = &[
     ("set", "Texture", Asset(AssetKind::Texture)),
@@ -90,6 +99,8 @@ fn automatic(key: &str) -> Value {
         "contact" => 1.into(),
         "flip" => serde_json::json!([0.2, 0.2, 0.2]),
         "hex" => (-1).into(),
+        "sheen" => serde_json::json!([0.6, 0.6, 0.6]),
+        "weave" => "none".into(),
         _ => 0.into(),
     }
 }
@@ -107,12 +118,11 @@ pub fn own() -> &'static [Field] {
             }
         }
         v.extend(OWN.iter().map(|l| field("materials", "", *l, &all)));
-        let paint = plain(PaintDesc::default());
-        v.extend(PAINT.iter().map(|(key, title, hint)| {
-            let f = field("paint", "paint.", (key, title, "Car paint", *hint), &paint);
-            Field { part: Some("paint".into()), ..f }
-        }));
-        for (table, section, rows, all) in super::clear::tables() {
+        let more = [
+            ("paint", "Car paint", PAINT, plain(PaintDesc::default())),
+            ("fabric", "Fabric", FABRIC, plain(FabricDesc::default())),
+        ];
+        for (table, section, rows, all) in more.into_iter().chain(super::clear::tables()) {
             v.extend(rows.iter().map(|(key, title, hint)| {
                 let f = field(table, &format!("{table}."), (key, title, section, *hint), &all);
                 Field { part: Some(table.into()), ..f }
@@ -137,7 +147,7 @@ mod tests {
     fn every_key_of_the_engine_has_a_field() {
         let keys = |v: Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
         let have = |p: String| own().iter().any(|f| f.path == p);
-        let elsewhere = ["a", "b", "c", "layers", "paint", "glass", "veil", "decal"];
+        let elsewhere = ["a", "b", "c", "layers", "paint", "fabric", "glass", "veil", "decal"];
         for (table, _, _, all) in super::super::clear::tables() {
             for k in keys(all) {
                 assert!(have(format!("{table}.{k}")), "{table}.{k} needs a line in material/clear.rs");
@@ -145,6 +155,9 @@ mod tests {
         }
         for k in keys(plain(PaintDesc::default())) {
             assert!(have(format!("paint.{k}")), "{k} needs a line in PAINT");
+        }
+        for k in keys(plain(FabricDesc::default())) {
+            assert!(have(format!("fabric.{k}")), "{k} needs a line in FABRIC");
         }
         for k in keys(plain(MaterialDesc::default())) {
             assert!(have(k.clone()) || elsewhere.contains(&k.as_str()), "{k} needs a line in OWN");

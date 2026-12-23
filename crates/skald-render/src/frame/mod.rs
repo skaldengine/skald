@@ -114,6 +114,7 @@ impl Renderer {
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
         figures::faces(cmd, &mut self.res, &skins, self.n);
         let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
+        let rich = self.res.is_rich(things, &v.fields);
         let mut inst = instances::table(cmd, &self.res, &v.cam, things, &skins, land);
         let mut rays = rays::things(&mut self.res, &eye, things, &skins, &mut inst, now);
         self.fields.near.refresh(&self.res, v);
@@ -158,7 +159,7 @@ impl Renderer {
         let x = Ctx { v, t, pl: &self.pipelines, f, cur, old, eye: &eye, last: &self.last, reset, expo, crowd, skin };
         let p = &mut *self.passes;
         p.weather.fine = self.quality.weather;
-        p.geometry.rich = self.res.rich;
+        p.geometry.rich = rich;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);
