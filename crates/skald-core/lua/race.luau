@@ -141,6 +141,7 @@ end
 on("lap", function(e)
     -- Auch wer nach dem letzten Menschen ankommt, bekommt noch seine Zeit
     if R.state ~= "racing" and R.state ~= "finished" or not table.find(cars, e.who) or done[e.who] then return end
+    if not e.who.alive then return end
     local c = e.who.car
     -- Wer nach dem Sieger ins Ziel kommt, ist fertig, egal in welcher Runde
     local first = next(done) ~= nil
@@ -166,6 +167,13 @@ on_tick(function(dt)
     if R.state == "racing" or R.state == "finished" then
         R.clock += dt
         R.pit.step(dt, R.laps, R.state == "racing")
+        -- Das Auto des Letzten, auf den alle warten, kann verschwunden sein
+        for _, e in if R.state == "racing" then R.players else {} do
+            if done[e] then
+                finish()
+                break
+            end
+        end
     elseif R.state ~= "none" then
         count(dt)
     end
