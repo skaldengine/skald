@@ -4,3 +4,4 @@
 #include "effect_shade.slang"
 #include "effect_show.slang"
 #include "effect_step.slang"
+#include "effect_trail.slang"
