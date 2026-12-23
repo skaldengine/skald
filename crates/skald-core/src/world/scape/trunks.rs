@@ -91,6 +91,7 @@ impl World {
     /// Einmal je Bild. `all`: gleich alles hinstellen
     pub(crate) fn tend_trunks(&mut self, all: bool) {
         self.tend_fallen();
+        self.tend_room(all);
         let Some(mut s) = self.scape.take() else { return };
         if s.country.flora.kinds.iter().any(|k| k.desc.hard()) {
             self.trunks(&mut s, all);

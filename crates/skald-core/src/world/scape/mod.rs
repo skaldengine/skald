@@ -12,7 +12,7 @@ use super::World;
 use crate::{assets::Height, land::Country, scene::SceneDesc};
 use glam::{Vec2, Vec3Swizzles};
 use region::Place;
-use room::House;
+use room::{House, Lot};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, HashSet},
@@ -31,9 +31,11 @@ pub struct Scape {
     centers: Vec<Vec2>,
     /// Gefällte und gepflückte Pflanzen
     pub felled: Arc<HashSet<u64>>,
-    /// Pflanzen, an deren Stelle etwas aus der Szene steht, und was das ist
+    /// Pflanzen, an deren Stelle etwas aus der Szene steht, und je Haus dieselben
     built: Arc<HashSet<u64>>,
-    houses: Vec<House>,
+    lots: Vec<Lot>,
+    /// Diese haben noch keinen Platz
+    wait: Vec<House>,
     /// Beide zusammen: Diese gibt es hier nicht
     pub gone: Arc<HashSet<u64>>,
     /// Feste Stämme um die Figuren
@@ -59,7 +61,8 @@ impl Scape {
             centers: vec![],
             felled: Arc::default(),
             built: Arc::default(),
-            houses: vec![],
+            lots: vec![],
+            wait: vec![],
             gone: Arc::default(),
             trunks: BTreeMap::new(),
             fallen: vec![],

@@ -15,6 +15,7 @@ use anyhow::Result;
 use cell::Cell;
 use glam::{Vec2, Vec3, Vec3Swizzles};
 use skald_land::{Flora, Land};
+use skald_work::gather;
 use sow::{Sower, Sown};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -61,7 +62,7 @@ pub struct Shown<'a> {
     /// Anteil der kleinen Pflanzen, 0 bis 1
     pub amount: f32,
     /// Gefällte und gepflückte
-    pub cut: &'a HashSet<u64>,
+    pub cut: &'a Arc<HashSet<u64>>,
 }
 pub struct Plants {
     land: Arc<Land>,
@@ -80,7 +81,7 @@ pub struct Plants {
     /// Anteil des Grases beim letzten Bild
     amount: f32,
     /// Gefällte, und in welchem Stück sie wo standen
-    cut: HashSet<u64>,
+    cut: Arc<HashSet<u64>>,
     gaps: HashMap<Key, Vec<Vec3>>,
     /// Straßen und Häuser, auf denen nichts wächst
     plan: Option<Plan>,
@@ -121,7 +122,7 @@ impl Plants {
             limit: vec![],
             goal: vec![],
             amount: 1.0,
-            cut: HashSet::new(),
+            cut: Arc::default(),
             gaps: HashMap::new(),
             plan: None,
             want: vec![],
@@ -238,7 +239,7 @@ impl Plants {
             });
         }
         self.give_way(plan);
-        if *s.cut != self.cut {
+        if !Arc::ptr_eq(s.cut, &self.cut) {
             self.fell(s.cut);
         }
         if turn || self.limit.len() != eyes.len() || (self.amount - s.amount).abs() > 0.001 {
@@ -259,20 +260,25 @@ impl Plants {
         }
     }
     /// Seit dem letzten Bild gefällt oder nachgewachsen
-    fn fell(&mut self, cut: &HashSet<u64>) {
+    fn fell(&mut self, cut: &Arc<HashSet<u64>>) {
+        let ids: Vec<u64> = cut.symmetric_difference(&self.cut).copied().collect();
+        let (land, flora) = (&*self.land, &*self.flora);
+        // Wo ein Haus hinkommt, sind es viele auf einmal
+        let all: Vec<(u64, Key, Vec3)> = gather(ids.len(), 8, |part, out| {
+            for p in ids[part].iter().filter_map(|id| flora.plant(land, *id)) {
+                out.push((p.id, Key::at(ring(flora.kinds[p.kind as usize].desc.far), p.pos.xz()), p.pos));
+            }
+        });
         let mut near = HashSet::new();
-        for id in cut.symmetric_difference(&self.cut) {
-            let Some(p) = self.flora.plant(&self.land, *id) else { continue };
-            let k = Key::at(ring(self.flora.kinds[p.kind as usize].desc.far), p.pos.xz());
-            let gone = cut.contains(id);
+        for (id, k, pos) in all {
             near.insert(k);
             let gaps = self.gaps.entry(k).or_default();
-            gaps.retain(|g| *g != p.pos);
-            if gone {
-                gaps.push(p.pos);
+            gaps.retain(|g| *g != pos);
+            if cut.contains(&id) {
+                gaps.push(pos);
             }
         }
-        self.cut.clone_from(cut);
+        self.cut = cut.clone();
         let mut soil = self.soil.lock().unwrap();
         near.into_iter().for_each(|k| self.weed(&mut soil, k));
     }

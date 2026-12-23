@@ -3,7 +3,7 @@ use anyhow::Result;
 use skald_core::{land::Country, world::World};
 use skald_gpu::Gpu;
 use skald_render::{GroundLook, LandLook, LandShown, LandStream, Renderer, View};
-use std::{collections::HashSet, sync::Arc, time::Duration};
+use std::{sync::Arc, time::Duration};
 
 /// So lange wartet das erste Bild einer Landschaft im Fenster auf seine Kacheln
 const FIRST: Duration = Duration::from_secs(8);
@@ -85,8 +85,8 @@ impl Ground {
             self.stream.calm(gentle);
         }
         self.fresh = false;
-        let none = HashSet::new();
-        let shown = LandShown { amount: r.quality.plants, cut: w.scape.as_ref().map_or(&none, |s| &*s.gone) };
+        let none = Arc::default();
+        let shown = LandShown { amount: r.quality.plants, cut: w.scape.as_ref().map_or(&none, |s| &s.gone) };
         self.stream.frame(&mut r.res, views, &shown)?;
         views.iter_mut().for_each(|v| v.trail_heal += self.country.heal(v.cam.target));
         Ok(())
