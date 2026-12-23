@@ -1,5 +1,5 @@
 //! Dinge entstehen und vergehen: aus einer Beschreibung in der Szene oder im Skript.
-use super::{Body, Char, Entity, Look, Stance, World, character::Kind};
+use super::{Body, Char, Entity, Look, Stance, World, kind::Kind};
 use crate::{
     anim::Animator,
     scene::{EntityDesc, bits, channels},

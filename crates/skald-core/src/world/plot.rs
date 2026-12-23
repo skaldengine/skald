@@ -1,5 +1,5 @@
 //! Eine Zone, wie sie neben dem Spiel entsteht, und wie sie Stück für Stück in die Welt kommt.
-use super::{Entity, World, character::Kind};
+use super::{Entity, World, kind::Kind};
 use crate::{
     assets::{Assets, Height, Needs},
     phys::Solid,

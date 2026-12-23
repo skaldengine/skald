@@ -8,6 +8,7 @@ mod edit;
 mod entity;
 mod event;
 mod instances;
+mod kind;
 mod lights;
 mod mood;
 mod place;
@@ -52,8 +53,8 @@ use crate::{
     ui::Ui,
     weather::Weather,
 };
-use character::Kind;
 use glam::Vec3;
+use kind::Kind;
 use skald_render::{Camera, Stamp, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
