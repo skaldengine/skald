@@ -12,25 +12,25 @@ skald play
 |---|---|---|
 | `story` | A valley, somebody who asks for help, a conversation with choices, a quest, a cutscene, saving | [dialogue](dialogue.md), [quests](quests.md), [cutscenes](cutscenes.md), [saving](saving.md) |
 | `thirdperson` | A meadow between mountains, a figure seen from behind, stairs, a bridge, a floating stone | `skald/player` third, parts |
-| `firstperson` | Halls with switches, doors, walls to run along, a clock | `skald/player` first, parts |
+| `firstperson` | Halls with switches, doors, beams, walls to run along, a clock | `skald/player` first, parts |
 | `platformer` | Islands in the air, coins, springs, moving platforms, checkpoints | `skald/player` side, parts |
 | `platformer2d` | A glowing forest in painted flat pictures: run, jump, swim, dash, collect lights | [`canvas`](2d.md), `skald/platformer` |
-| `topdown` | A night with one lamp, enemies in waves, a gun | `skald/player` top, `skald/health`, `spawn.wave` |
+| `topdown` | A yard at night, enemies in five waves, a gun, barrels that explode | `skald/player` top, `skald/health`, `spawn.wave` |
 | `topdown2d` | A meadow at dusk in pixels, seen from above: slimes to fight, crystals to bring home | [`canvas`](2d.md), `skald/topdown` |
 | `racing` | Karts on a small course, three laps against four drivers, best times | [cars](cars.md), [racing](racing.md) |
-| `strategy` | Units to select and send, a base to build and to defend | `skald/view` over, `skald/pointer` |
+| `strategy` | Workers to select and send, ore to gather, towers to build, a core to defend against raids | `skald/view` over, `skald/pointer` |
 | `town` | A hamlet of forty people who live by themselves: build homes, farms, mills, bakeries and streets until it is a town | [simulation](simulation.md), `skald/overview`, `skald/builder`, `skald/charts` |
 | `wildlife` | A meadow where hundreds of hares and their foxes live by themselves, and grass, hares and foxes rise and fall in waves: let it rain, bring in animals, keep both kinds alive | [simulation](simulation.md) with rules only, `skald/overview`, `skald/charts` |
 | `survival` | A fire in the woods: fell trees, break rocks, pick mushrooms, build palisades, gates and stakes on squares, and hold out for three nights | `skald/player` top, `skald/grid`, `spawn.wave`, [`[sky]`](weather.md), [`[nav]`](ai.md) |
 | `tactics` | Three figures against many on squares, turn by turn, without luck: ways, reach, sight, healing, a step back | `skald/grid`, `skald/phase`, `skald/pointer` |
 | `cards` | A deck of cards against four foes, one after the other: energy, guard, poison, a new card after every fight | `skald/deck`, `skald/hand`, `skald/phase` |
 | `rhythm` | Four keys, four lanes, two songs written in a text file: every key hit in time is a note of the melody | `skald/beat`, `skald/phase` |
-| `puzzle` | Stones, plates and beams of light on squares, with undo and several levels | `skald/grid` |
+| `puzzle` | Stones, mirrors and beams of light on squares, with undo and six levels | `skald/grid` |
 | `empty` | Ground, sky, one cube | |
 
 Without `--kind` it is `thirdperson`. For rounds between teams over a network start with `firstperson` and [`skald/match`](matches.md).
 
-All of them run at once, without downloads: models, textures and sounds are generated into the game folder as ordinary files. All of them pass `skald check`, and a bot plays each of them to its end in `skald test`.
+All of them run at once, without downloads: models, textures and sounds are generated into the game folder as ordinary files. All of them can be played with the keyboard and with a gamepad, show their keys on the screen for the first seconds, and have a pause menu with a new start and the settings. `README.md` in the new game lists the keys and says what to change first. All of them pass `skald check`, and a bot plays each of them to its end in `skald test`.
 
 ## None of them fits
 
@@ -59,7 +59,7 @@ sounds = ["coin"]                    # generators in src/sounds.rs
 art = ["meadow"]                     # anything else that is computed: src/art/<name>.rs writes files into the game
 ```
 
-`cargo test -p skald-start` finds names that do not exist. A kind needs a bot in `bots/`, a row in the table above, and has to pass `skald check` and `skald test`.
+`cargo test -p skald-start` finds names that do not exist. A kind needs a bot in `bots/`, a `README.md` with its keys and what to change first, a row in the table above, and has to pass `skald check` and `skald test`.
 
 ## Coming from another engine
 

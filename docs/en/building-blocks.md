@@ -589,8 +589,17 @@ end
 | `board.list(rows, { title, w })` | Rows `{ name, value, mark =, color = }` |
 | `board.banner(text, secs, { small, color, view })` | Large, for 2 seconds. Call it once, not in `draw` |
 | `board.pop(pos, text, { color, size, secs })` | A number or word that rises from a place in the world: damage, points, what somebody gets. Call it once |
+| `board.keys(rows, { secs, size, a })` | What the keys do: rows `{ action, text }`, drawn as the keys or buttons of the device in use. Gone after `secs` seconds of the scene |
+| `board.press(action, text, { size, a })` | One key and what it does now, at the bottom: "E Play again" |
 | `board.note(text, secs, view)` | Short message at the bottom, also once. On a split screen in every picture, or only in `view` |
 
-All in `draw()` take `at`: `"top left"`, `"top"`, `"top right"`, `"center"`, `"bottom left"`, `"bottom"`, `"bottom right"`. Several in one corner stand below each other. `x`, `y` say the place exactly, `view = 2` puts it into the second picture of a split screen (without `view` it belongs to the whole screen), and `key` keeps two of the same kind apart. The font follows [`ui.toml`](texts.md#fonts), colours are in `board.style`: `color, dim, accent, bad, back`.
+All in `draw()` take `at`: `"top left"`, `"top"`, `"top right"`, `"center"`, `"bottom left"`, `"bottom"`, `"bottom right"`. Several in one corner stand below each other. `x`, `y` say the place exactly, one of them alone moves it only in that direction, `view = 2` puts it into the second picture of a split screen (without `view` it belongs to the whole screen), and `key` keeps two of the same kind apart. The font follows [`ui.toml`](texts.md#fonts), colours are in `board.style`: `color, dim, accent, bad, back`.
+
+```lua
+board.keys({ { "move", "Walk" }, { "look", "Look around" }, { "attack", "Strike" } }, { secs = 14 })
+if over then board.press("use", "Play again") end
+```
+
+Besides actions, a row knows `move` (the walking keys or the left stick), `sides` (only left and right), `look` (the mouse or the right stick) and `wheel`. A list such as `{ { "turn_left", "turn_right" }, "Turn" }` shows several keys. What has no key on the device in use is left out, and `device = p.input` asks for one player.
 
 A story has its own display with quests and compass, [`skald/hud`](ui.md).

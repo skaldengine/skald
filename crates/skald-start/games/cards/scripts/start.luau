@@ -43,7 +43,7 @@ local function run(f, follows)
     end)
 end
 local function again()
-    store.run = nil
+    store.run = fresh()
     world:load("start")
 end
 local function no() audio:play("click", { vol = 0.4, pitch = 0.6 }) end

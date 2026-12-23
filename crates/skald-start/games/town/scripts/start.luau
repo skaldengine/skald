@@ -16,10 +16,7 @@ view.keys = {
 }
 build.keys = { turn = "turn", stop = "stop" }
 
-local function again()
-    store.most = nil
-    world:load("start")
-end
+local function again() world:load("start") end
 
 local sails, look_again, hour = {}, 0, 7
 local houses -- how many there were at the last look
@@ -108,7 +105,8 @@ on("sim", function(e)
 end)
 
 function start()
-    store.most = store.most or sim:count("people")
+    -- A town from a saved game knows it already
+    if not (world.restored and store.most) then store.most = sim:count("people") end
     view.start({
         pos = v3(0, 0, 2), dist = 92, yaw = 16, range = { 16, 220 }, pitch = { 24, 56 },
         area = { -112, -112, 112, 112 },
