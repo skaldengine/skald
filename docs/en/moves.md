@@ -86,7 +86,7 @@ While feet stand, the figure can be up to 25 cm away from the place where the ga
 
 ## Conditions
 
-`when` compares numbers, joined with `and` and `or`: `speed > 0.3 and grounded`, `not armed`, `done or want > 1`. `and` binds more tightly.
+`when` compares numbers, joined with `and` and `or`: `speed > 0.3 and grounded`, `not armed`, `done or want > 1`. `and` binds more tightly. There are `>`, `<` and `=`, each with a number on its right, and no brackets. A name alone holds from 0.5 upwards, `not` goes only with a name alone.
 
 | | |
 |---|---|
@@ -305,7 +305,7 @@ skald look --at hero --debug 8      # skeleton, feet and paths as a picture
   "from": { "match": "free", "motion": "hero/run_stop_2", "at": 0.63, "rate": 1.04,
     "cost": { "total": 3.1, "feet": 0.8, "speed": 0.4, "path": 1.9 },
     "instead": [{ "motion": "hero/run", "at": 0.2, "total": 5.7 }] },
-  "layers": [{ "name": "wounded", "weight": 0.4, "because": "pain = 0.4" }],
+  "layers": [{ "name": "wounded", "weight": 0.4, "because": { "pain": 0.4 } }],
   "body": { "drift_cm": 6.2, "lean": 3.5, "fade_left": 0.12, "feet": ["stands", "swings"] },
   "waiting": [{ "state": "guard", "when": "armed", "now": { "armed": 0 } }]
 }
