@@ -100,7 +100,15 @@ impl Squeeze {
             let along = Vec3::Y.cross(self.n);
             self.dir = if along.dot(self.dir) < 0.0 { -along } else { along };
             self.front = Some(g.mid - self.n * g.width * 0.5);
-            side = (g.mid - me.pos) * damp(9.0, dt);
+            // Beim Hineindrehen kommt noch ein Knie nach vorn, dafür lehnt sie sich kurz an die Wand im Rücken
+            let back = 0.05 * s * (1.4 - self.t).clamp(0.0, 1.0);
+            side = (g.mid + self.n * back - me.pos) * damp(9.0, dt);
+        }
+        // Noch vor dem Eingang: die Knie weichen schon der Wand aus, die gleich kommt
+        if gap.is_none()
+            && let Some(g) = cx.gap(me.pos + self.dir * 0.4 * s, self.dir).filter(|g| g.width < 1.2 * s)
+        {
+            self.front = Some(g.mid - self.n * g.width * 0.5);
         }
         let old = me.pos;
         let (to, _) = cx.feel.drift(&slim, me.pos + up, self.dir * self.v * dt + side);

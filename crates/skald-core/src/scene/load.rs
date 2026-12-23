@@ -31,9 +31,8 @@ struct Head {
     sound: SceneSound,
     accept: Vec<AcceptDesc>,
 }
-pub const HEAD: [&str; 12] = [
-    "env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember", "sound", "accept",
-];
+pub const HEAD: [&str; 12] =
+    ["env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember", "sound", "accept"];
 
 impl SceneDesc {
     /// Die Dateien einer Szene in der Reihenfolge, in der sie gelesen werden, Pfade im Ordner des Spiels

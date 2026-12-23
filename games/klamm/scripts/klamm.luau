@@ -9,7 +9,6 @@ local O, vek = P.O, P.vek
 local klaenge, ereignisse = require("klamm/klang"), require("klamm/ereignisse")
 local vorhang, geschichte = require("klamm/vorhang"), require("geschichte")
 local fuehren, menue = require("klamm/blick"), require("klamm/menue")
-local klettern = require("klamm/klettern")
 local gang, rudel, dialogue = require("gang"), require("klamm/rudel"), require("skald/dialogue")
 local h, s, film
 
@@ -18,7 +17,6 @@ local function anfang()
     s = strecke.neu("werte/weg", h.e, { von = O.von, rand = 0.3 })
     P.h, P.s = h, s
     gang.start(s, "klamm")
-    klettern.start()
     rudel.start()
     held.WERTE.tempo.laufen = O.tempo -- hier drängt nichts
     flug.wirkung = 1 -- in der Höhle ist sie aus
@@ -43,7 +41,6 @@ function hin(m, still)
         P.getan[i] = e.bei <= m
     end
     A.sperre = nil
-    klettern.weg()
     if not still then h:neu(s:ort(m), 0) end
     h.e:teleport(s:ort(m), yaw_to(s:ort(m), s:ort(m + 2)))
     s:suche(true)
@@ -113,24 +110,23 @@ function tick(dt)
         return
     end
     h.gesperrt = P.phase ~= "spiel" or geschichte.ruht()
-    if not klettern.lenken(dt) then h:lenken(dt, rudel.ziel()) end
+    h:lenken(dt, rudel.ziel())
     kern.update(dt)
     rudel.tick(dt)
-    if not klettern.halte() then s:halte() end
+    s:halte()
     vorhang(dt)
     gang.update(dt)
     if P.phase == "spiel" then
         if gang.hinueber(h) then P.setze("schluss") end
         ereignisse.tick()
         geschichte.tick(r)
-        klettern.hinweise()
     end
     -- Wer steht, sieht sich nach dem Drachen um
     if not K.gelenkt() and not dialogue.active then
         if rudel.kampf then rudel.blick(r) else fuehren(r) end
-        klettern.kamera(dt)
         K.folge(h, nil, dt)
-        klettern.ueber_wasser()
+        local v = world:water(cam.pos.x, cam.pos.z)
+        if v and cam.pos.y < v.y + 0.3 then cam.pos = v3(cam.pos.x, v.y + 0.3, cam.pos.z) end
     end
 end
 
@@ -148,6 +144,5 @@ function draw()
     rudel.draw()
     A.draw_name()
     geschichte.draw()
-    klettern.draw()
     if P.pause and not geschichte.blaettert() then menue.pause() end
 end

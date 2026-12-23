@@ -47,13 +47,13 @@ impl Mode {
         let one = match self {
             Mode::Way(w) => w.rock,
             // An einer Ecke hat jede Hand ihre eigene Wand
-            Mode::Hang(h) => return Sides(h.side.map(|l| Some(l.rock(9.0)))),
+            Mode::Hang(h) => return Sides(h.side.map(|l| Some(l.rock(9.0))), false),
             Mode::Wall(w) => Some(Rock { p: w.plane.p, n: w.plane.n, top: 1e9, deep: 9.0 }),
             Mode::Rope(r) => r.rock(),
             Mode::Squeeze(q) => q.rock(),
             _ => None,
         };
-        Sides([one; 2])
+        Sides([one; 2], matches!(self, Mode::Squeeze(_)))
     }
     pub fn name(&self) -> &'static str {
         match self {
@@ -70,8 +70,8 @@ impl Mode {
         }
     }
 }
-/// Fels links und rechts
-pub struct Sides([Option<Rock>; 2]);
+/// Fels links und rechts, und ob es eine enge Spalte ist
+pub struct Sides([Option<Rock>; 2], bool);
 impl Sides {
     /// Für jeden Ellenbogen und jedes Knie: Wo der Fels vor ihm wirklich ist, mit allen Buckeln
     pub fn near(self, me: &Me, cx: &Ctx) -> [Option<Rock>; 4] {
@@ -81,8 +81,17 @@ impl Sides {
             if r.deep < 2.0 || at.y > r.top {
                 return Some(r);
             }
-            let h = cx.feel.ray(at + r.n * 0.32 * me.s, -r.n, 0.6 * me.s);
-            let more = h.map_or(0.0, |h| (h.pos - r.p).dot(r.n)).clamp(-0.04 * me.s, 0.26 * me.s);
+            // In einer Spalte beginnt der Strahl in der Mitte des Leibs, sonst im Fels gegenüber
+            let out = if self.1 { (me.pos - at).dot(r.n).max(0.0) } else { 0.32 * me.s };
+            let feel = |at: Vec3| {
+                let h = cx.feel.ray(at + r.n * out, -r.n, 0.6 * me.s);
+                h.map_or(0.0, |h| (h.pos - r.p).dot(r.n)).clamp(-0.04 * me.s, 0.26 * me.s)
+            };
+            let mut more = feel(at);
+            if self.1 {
+                // Am Eingang kommt die Wand erst noch: ein Stück voraus fühlen
+                more = more.max(feel(at + me.vel * 0.12)).max(feel(at + me.vel * 0.25));
+            }
             Some(Rock { p: r.p + r.n * more, ..r })
         })
     }

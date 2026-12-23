@@ -107,6 +107,14 @@ impl Travel {
                 return Some(go);
             }
         }
+        // Bis zur Brust im Wasser: das Ufer ist hoch, aber das Wasser trägt mit
+        if (ask.jump || auto)
+            && let Some(w) = cx.w.wet(me.pos + Vec3::Y * 0.5 * s)
+            && w.y - me.pos.y > 0.7 * s
+            && let Some(w) = cx.ashore(me, w.y, dir)
+        {
+            return Some(Go::Way(Box::new(w)));
+        }
         // Gegen eine Wand drücken, an der man klettern kann
         if ask.jump || auto {
             let wall = if self.opts.free == Free::None { None } else { Wall::find(me, dir, self.soil(), cx) };

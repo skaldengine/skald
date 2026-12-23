@@ -3,6 +3,7 @@
 use super::{
     Ask, Go,
     ctx::{Ctx, Me, damp, dir_of, level, stand, wrap, yaw_of},
+    way::Way,
 };
 use crate::phys::Blob;
 use glam::{Quat, Vec3};
@@ -155,12 +156,18 @@ impl Swim {
         // Ein Ufer oder ein Steg in Reichweite: hinausziehen
         let push = way.length() > 0.5 && self.v.dot(dir) < 0.6 * s;
         if ask.jump || push {
-            let from = me.pos.with_y(y - 1.44 * s);
-            let l = cx.lips(from - dir * 0.1 * s, dir, 1.3 * s, 2.5 * s, 1.05 * s).into_iter().next()?;
-            let room = cx.shelf(me, &l).room?;
-            let w = cx.mantle(me, &l, room, "climb_out");
-            return w.clear(cx, 0.35).then(|| Go::Way(Box::new(w)));
+            return cx.ashore(me, y, dir).map(|w| Go::Way(Box::new(w)));
         }
         None
+    }
+}
+impl Ctx<'_> {
+    /// Aus dem Wasser (Spiegel bei `y`) auf ein Ufer oder einen Steg in Richtung `dir`
+    pub fn ashore(&self, me: &Me, y: f32, dir: Vec3) -> Option<Way> {
+        let s = self.s;
+        let from = me.pos.with_y(y - 1.44 * s) - dir * 0.1 * s;
+        let l = self.lips(from, dir, 1.3 * s, 2.5 * s, 1.05 * s).into_iter().next()?;
+        let w = self.mantle(me, &l, self.shelf(me, &l).room?, "climb_out");
+        w.clear(self, 0.35).then_some(w)
     }
 }
