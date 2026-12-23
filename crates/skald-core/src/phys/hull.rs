@@ -4,64 +4,24 @@ use super::{Phys, V, g, group, pose, v};
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
-use serde::{Deserialize, Serialize};
+pub use skald_scene::BoatDesc;
 
 /// Ungefähr so viele Zellen hat ein Teil
 const CELLS: f32 = 40.0;
 
-/// `boat` eines Dings: ein Rumpf, der schwimmt und fährt. Vorn ist −z. Das Deck, auf dem Figuren stehen, ist der
-/// `collider` des Dings und bewegt sich mit.
-#[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
-#[serde(default, deny_unknown_fields)]
-pub struct BoatDesc {
-    /// Länge, Breite und Höhe des Rumpfs in Metern
-    pub size: [f32; 3],
-    /// Mitte des Rumpfs vom Ursprung des Modells aus
-    pub offset: Vec3,
-    pub mass: f32,
-    /// Schwerpunkt unter der Mitte des Rumpfs, in Metern. Je tiefer, desto ruhiger liegt es
-    pub ballast: f32,
-    /// Form der Spitzen: 1 = Raute, 2 = Ruderboot, 6 = Kahn
-    pub bow: f32,
-    /// Schnellste Fahrt in m/s und Beschleunigung in m/s²
-    pub speed: f32,
-    pub accel: f32,
-    /// Drehung bei voller Fahrt in Grad je Sekunde
-    pub turn: f32,
-}
-impl Default for BoatDesc {
-    fn default() -> Self {
-        Self {
-            size: [4.0, 1.4, 0.7],
-            offset: Vec3::ZERO,
-            mass: 250.0,
-            ballast: 0.25,
-            bow: 2.2,
-            speed: 3.5,
-            accel: 1.2,
-            turn: 40.0,
+fn corners(d: &BoatDesc) -> Vec<V> {
+    let [l, _, h] = d.size;
+    let mut p = vec![];
+    for k in 0..=8 {
+        let t = k as f32 / 4.0 - 1.0;
+        let (x, z, lift) = (d.half(t), t * l * 0.5, h * 0.35 * t.abs().powi(4));
+        for (s, w, y) in
+            [(1.0, 1.0, h * 0.5), (-1.0, 1.0, h * 0.5), (1.0, 0.6, lift - h * 0.5), (-1.0, 0.6, lift - h * 0.5)]
+        {
+            p.push(v(d.offset + Vec3::new(x * s * w, y, z)));
         }
     }
-}
-impl BoatDesc {
-    /// Halbe Breite des Rumpfs, `t`: −1 am Bug, 1 am Heck
-    fn half(&self, t: f32) -> f32 {
-        self.size[1] * 0.5 * (1.0 - t.abs().powf(self.bow)).max(0.0)
-    }
-    fn corners(&self) -> Vec<V> {
-        let [l, _, h] = self.size;
-        let mut p = vec![];
-        for k in 0..=8 {
-            let t = k as f32 / 4.0 - 1.0;
-            let (x, z, lift) = (self.half(t), t * l * 0.5, h * 0.35 * t.abs().powi(4));
-            for (s, w, y) in
-                [(1.0, 1.0, h * 0.5), (-1.0, 1.0, h * 0.5), (1.0, 0.6, lift - h * 0.5), (-1.0, 0.6, lift - h * 0.5)]
-            {
-                p.push(v(self.offset + Vec3::new(x * s * w, y, z)));
-            }
-        }
-        p
-    }
+    p
 }
 /// Ruder und Riemen, −1 bis 1. Rechts ist positiv
 #[derive(Clone, Copy, Debug, Default)]
@@ -132,7 +92,7 @@ impl Hull {
 impl Phys {
     /// Boot zu Wasser lassen. Sein Deck kommt danach mit `fixed` dazu.
     pub fn launch(&mut self, id: u32, d: &BoatDesc, p: Vec3, q: Quat, scale: f32) -> Result<()> {
-        let pts: Vec<V> = d.corners().into_iter().map(|c| c * scale).collect();
+        let pts: Vec<V> = corners(d).into_iter().map(|c| c * scale).collect();
         let shape = ColliderBuilder::convex_hull(&pts).context("boat: size must be larger than 0")?;
         let [l, b, h] = d.size.map(|v| v * scale);
         let m = d.mass / 12.0;

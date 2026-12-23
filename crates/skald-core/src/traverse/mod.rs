@@ -30,11 +30,11 @@ mod way;
 pub use apply::Marks;
 pub use ask::{Ask, Free, Opts};
 pub use check::Report;
-pub use cord::{Cord, RopeDesc};
+pub use cord::Cord;
 pub use ctx::{Ctx, Me};
 pub use ledge::Lip;
 pub use mode::{Go, Mode};
-pub use rungs::LadderDesc;
+pub use skald_scene::{LadderDesc, RopeDesc};
 
 use crate::anim::{ClipSet, Hold};
 use glam::{Quat, Vec3};

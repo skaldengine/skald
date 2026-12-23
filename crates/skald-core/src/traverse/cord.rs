@@ -2,25 +2,8 @@
 //! Seil darüber gespannt, darunter baumelt der Rest.
 use crate::phys::Touch;
 use glam::{Quat, Vec3};
-use serde::{Deserialize, Serialize};
+use skald_scene::RopeDesc;
 
-/// `rope = { … }` an einem Ding mit einer Seilfigur. Es hängt an `pos`.
-#[derive(Clone, Deserialize, Serialize, Debug)]
-#[serde(default, deny_unknown_fields)]
-pub struct RopeDesc {
-    /// Meter, 0 = so lang wie das Modell
-    pub length: f32,
-    /// Das andere Ende ist hier fest, sonst hängt es frei
-    pub end: Option<Vec3>,
-    /// Figuren können daran klettern
-    pub climb: bool,
-    pub radius: f32,
-}
-impl Default for RopeDesc {
-    fn default() -> Self {
-        Self { length: 0.0, end: None, climb: true, radius: 0.018 }
-    }
-}
 /// Wer daran hängt: Hände bei `s` Metern vom Anfang, Füße etwas tiefer
 #[derive(Clone, Copy, Debug)]
 pub struct Load {
