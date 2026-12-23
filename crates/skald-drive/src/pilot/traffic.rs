@@ -149,18 +149,17 @@ mod tests {
         track::{Skill, TrackDesc, line, pace},
     };
     use glam::Vec2;
-    /// Wunsch quer zur Straße 90 m vor einer Kurve, deren Seite, und das höchste Tempo
+    /// Wunsch quer zur Straße auf der Geraden vor einer Kurve, deren Seite, und das höchste Tempo
     fn asked(back: f32, v: f32, lead: f32) -> (f32, f32, f32, f32) {
         let text = include_str!("../../tests/ring.toml");
         let r = Road::new(&TrackDesc::parse(text).unwrap(), &Surfaces::default(), &|_, _| 0.0).unwrap();
         let l = line::best(&r, 1.25);
         let (d, t) = CarDesc::preset("gt").unwrap();
         let p = pace(&l, &Skill::of(&d, &t, 0.0), 0.9, &|_| 1.0);
-        let s = (0..r.len as usize)
-            .map(|s| s as f32)
-            .find(|s| straight(&l, &r, *s, 60.0, 0.002) && l.read(&l.k, r.wrap(*s + 90.0)).abs() > 0.009)
-            .unwrap();
-        let side = l.read(&l.k, r.wrap(s + 90.0)).signum();
+        // Die nächste Kurve, wie er sie bei 40 m/s sucht
+        let next = |s: f32| (2..16).map(|i| l.read(&l.k, r.wrap(s + 10.0 * i as f32))).find(|k| k.abs() > 0.008);
+        let mut start = (0..r.len as usize).map(|s| s as f32).filter(|s| straight(&l, &r, *s, 40.0, 0.003));
+        let (s, side) = start.find_map(|s| Some((s, next(s)?.signum()))).unwrap();
         let mut who = Pilot::new(Mood { brave: 0.8, ..Default::default() }, 3);
         who.guard.1 = 9.0;
         let line = l.read(&l.t, s);

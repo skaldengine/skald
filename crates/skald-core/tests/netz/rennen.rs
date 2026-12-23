@@ -44,6 +44,12 @@ function places()
     end
     return table.concat(t, ", ")
 end
+-- Was zu jeder vollen Sekunde des Rennens galt: Im selben Augenblick ist einer dem anderen einen Schritt voraus
+said = {}
+function tick()
+    local s = math.floor(time.now)
+    if race.state == "racing" and not said[s] then said[s] = places() end
+end
 "#;
 const BOT: &str = r#"
 return function()
@@ -76,8 +82,10 @@ fn a_race_is_the_same_for_everybody() {
     }
     p.guests.iter_mut().for_each(|g| g.game.set_bot(&a, None).unwrap());
     run(&mut p, &a, 3.0);
-    let host = say(&mut p.host, "return places()");
+    let ask = format!("return said[{}] or 'nothing'", say(&mut p.host, "return math.floor(time.now) - 1"));
+    let host = say(&mut p.host, &ask);
+    assert!(host.contains("rival 2"), "{host}");
     for g in &mut p.guests {
-        assert_eq!(say(g, "return places()"), host);
+        assert_eq!(say(g, &ask), host);
     }
 }
