@@ -269,6 +269,10 @@ Shows which sounds were recognised in `speech/<name>`, and when.
 
 Prints this documentation, which is part of the program. `skald docs topics` lists the topics: the pages by name, such as `scene-format`, and `commands` for all live commands. Anything else is a search: `skald docs fog density` shows the lines that contain both words. Without a topic it prints [Getting started](getting-started.md).
 
+### `skald recipe [name]`
+
+Running examples of the engine's features from the game `labor`: what is special in their files, picture and cost. Without a name it lists them. `--measure` takes the pictures and times on this computer. See [`skald recipe`](seeing.md#skald-recipe).
+
 ### `skald mcp`
 
 Offers all commands to an agent over the Model Context Protocol. See [MCP server](agents.md#mcp-server).
@@ -287,11 +291,11 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 
 ### Views
 
-`look`, `variants`, `perf` and `strip` accept the same view options:
+`look`, `describe`, `inspect`, `place`, `variants`, `perf` and `strip` accept the same view options:
 
 | Option | Meaning |
 |---|---|
-| `--at NAME` | Frame this entity. `NAME:bone` frames the area around a bone, such as `held:head`. |
+| `--at NAME` | Frame this entity: a name, a model, or `model#number` as `describe` and `inspect` print it. `NAME:bone` frames the area around a bone, such as `held:head`. |
 | `--side` | `drei` (oblique, default), `front`, `back`, `left`, `right`, `top` or an angle in degrees |
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
@@ -303,10 +307,12 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | Command | Options | |
 |---|---|---|
 | `look` | view, `--out`, `--ui`, `--reset`, `--frames` (32) | Picture of this moment, in `cache/dev/look.png`. The view stays active for `change`. `--reset` returns to the game camera. |
-| `change` | | Waits until saved files have loaded and reports the last change: before and after side by side, changed area in percent, errors with line numbers, GPU time and memory before and after |
+| `change` | | Waits until saved files have loaded and reports the last change: before, after and a map of the visible difference, its strength, places and probable cause, errors with line numbers, GPU time and memory before and after |
+| `describe` | view, `--budget` (500), `--around`, `--only`, `--full`, `--picture`, `--frames` (12) | The picture in words: what is visible, how large, where, how bright and what hides it. Then the surroundings. See [Seeing](seeing.md#skald-describe). |
+| `inspect` | view, `--only`, `--radius` (60), `--hero`, `--reach`, `--seconds`, `--move`, `--picture`, `--accepted`, `--most` (20) | Finds mistakes, each with a number, its limit and a fix. See [Seeing](seeing.md#skald-inspect). |
 | `variants KEY VALUES` | view, `--cols`, `--out` | Tries several values for one key and shows them on one labelled sheet, then restores the old value |
 | `match PICTURE` | view, `--rounds` (3), `--fog` (true), `--keep`, `--out` | Proposes `[env]` values that give this view the mood of a reference picture, see [Exposure, colour, lens](picture.md#skald-match-like-this-picture) |
-| `strip TIMES` | view, `--code`, `--cols` (4), `--keep`, `--out` | Photographs the next moments, such as `0.1,0.2,0.3`, on one sheet, then rewinds. `--code` runs first. `--keep` does not rewind. |
+| `strip [TIMES]` | view, `--auto`, `--seconds` (1.5), `--count` (8), `--code`, `--versus`, `--move`, `--who`, `--cols` (4), `--keep`, `--out` | Photographs the next moments, such as `0.1,0.2,0.3`, on one sheet, then rewinds. `--code` runs first. `--keep` does not rewind. `--auto` or no times: picks the moments itself and adds a time line. See [Judging a movement](seeing.md#judging-a-movement). |
 
 ### Reading and changing
 
@@ -316,6 +322,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `query [FILTER]` | Named entities with place, animation and speed, plus camera, counts and store. Filters by name, model or tag. |
 | `eval CODE` | Runs Luau in the game and returns the result |
 | `set KEY [VALUE]` | Changes a value. Without a value, shows it. |
+| `place WHAT` | Finds places for a model or an entity from relations: `--on`, `--against`, `--beside`, `--facing`, `--reachable`, `--near`. `--apply 1` writes the first into the scene file. See [Seeing](seeing.md#skald-place). |
 | `settings [KEY] [VALUE]` | The [options of the player](settings.md): all, one page (`graphics`) or one (`graphics.water high`). `keys.dodge KeyC,Space` changes keys, `--reset` brings back defaults. |
 | `story [FILTER]` | Facts, quests, bag, skills, codex, the running conversation and its answers. `--changed`: only facts that differ from their first value. See [Story](quests.md). |
 | `save list`, `save show SLOT` | [Saved games](saving.md#commands), also `write`, `load`, `delete` |
@@ -371,6 +378,7 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/hitches/`, `cache/crash/` | Frames that took [too long](performance.md#stutters), and [crashes](graphics-cards.md#after-a-crash) |
 | `cache/saves/<game>/` | Saved games of the dev mode |
 | `cache/texts/` | Tables from `skald text export --csv` |
+| `cache/recipes/` | Pictures and cost of the examples |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
 | `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `~/.local/share/<game>/`. |
