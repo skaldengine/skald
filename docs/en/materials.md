@@ -9,8 +9,8 @@ A new game rarely has the textures it needs. `skald material` makes them from ru
 ```sh
 skald material sheet                                  # all of them side by side: cache/materials.png
 skald material list metal                             # names and what they are
-skald --game mygame material new shed_wall --like corrugated --wear 0.7
-skald --game mygame material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
+skald material new shed_wall --like corrugated --wear 0.7
+skald material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
 ```
 
 `new` writes `textures/shed_wall_*.png` and, the first time, the table `[shed_wall]` in `materials/shed_wall.toml`. Repeated, it only changes the pictures, and a running dev mode shows them at once.

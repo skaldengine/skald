@@ -147,7 +147,7 @@ for k in range(9):
         extra='tags = ["bannEis"]\n',
     )
 arena = "\n".join(out)
-p = os.path.join(os.path.dirname(__file__), "..", "games", "winterwacht", "scenes", "winterwacht", "arena.toml")
+p = os.path.join(os.path.dirname(__file__), "..", "..", "games", "winterwacht", "scenes", "winterwacht", "arena.toml")
 kopf = """# ---------------- Arena
 [[entity]]
 name = "platz"

@@ -7,7 +7,7 @@ use crate::{
 };
 use anyhow::Result;
 use egui::{Context, Id, Rect, RichText, Sense, Ui, UiBuilder, vec2};
-use skald_edit::{Item, Project, Value, schema::equal};
+use skald_edit::{Item, Project, ThingId, Value, schema::equal};
 
 /// Breite der Namen links
 const LEFT: f32 = 0.38;
@@ -74,7 +74,12 @@ fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], own: &[&Field], lead: bool,
     }
     if (open || force) && have {
         ui.spacing_mut().item_spacing.y = 1.0;
-        own.iter().for_each(|f| row(ui, cx, items, f));
+        for f in own {
+            match f.hint {
+                Hint::Tables(kind) => super::list::ui(ui, cx, items[0], f, kind),
+                _ => row(ui, cx, items, f),
+            }
+        }
         ui.add_space(5.0);
     }
 }
@@ -107,6 +112,12 @@ fn icon(section: &str) -> &'static str {
         "Water that rises and runs" => icons::DROP,
         "Long waves" => icons::WAVES,
         "Prefab" => icons::PACKAGE,
+        "Joint" | "Fastened at" => icons::LINK,
+        "Links" | "Ends" => icons::LINE_SEGMENTS,
+        "Cloth" => icons::FLAG_BANNER,
+        "Forces inside" => icons::WIND,
+        "Vehicle" => icons::CAR,
+        "Wheels" => icons::CIRCLE,
         _ => icons::SLIDERS_HORIZONTAL,
     }
 }
@@ -206,10 +217,29 @@ fn change(ctx: &Context, ed: &mut Editor, items: &[Item], f: &Field, c: Change) 
                 // Zeilen kennen nur ihre Spalten, alles andere gilt für das ganze [[place]]
                 let to = if i.row.is_some() && p.set(*i, &f.path, v.clone()).is_ok() { continue } else { i.thing };
                 p.set(to, &f.path, v.clone())?;
+                refit(p, to, &f.path)?;
             }
         }
         Ok(())
     });
+}
+/// Eine Kugel hat eine Zahl als Größe, ein Kasten drei: Eine neue Form behält, was davon passt
+fn refit(p: &mut Project, i: ThingId, path: &str) -> Result<()> {
+    let Some(at) = path.strip_suffix("shape") else { return Ok(()) };
+    let n = match p.get(i, path).as_ref().and_then(Value::as_str) {
+        Some("box") => 3,
+        Some("sphere") => 1,
+        Some("capsule" | "cylinder") => 2,
+        _ => return Ok(()),
+    };
+    let size = format!("{at}size");
+    let Some(Value::Array(mut old)) = p.get(i, &size) else { return Ok(()) };
+    if old.is_empty() || old.len() == n {
+        return Ok(());
+    }
+    let last = old[old.len() - 1].clone();
+    old.resize(n, last);
+    p.set(i, &size, Value::Array(old))
 }
 fn each(p: &mut Project, items: &[Item], f: impl Fn(&mut Project, Item) -> Result<()>) -> Result<()> {
     items.iter().try_for_each(|i| f(p, *i))

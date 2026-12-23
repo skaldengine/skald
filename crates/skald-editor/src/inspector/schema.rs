@@ -81,7 +81,7 @@ fn field(kind: &str, path: &str, d: &Value, part: Option<&str>) -> Field {
     let list = |k: &str| d.as_array().is_some_and(|a| a.len() == 3) && path.ends_with(k);
     Field {
         path: path.into(),
-        title: names::title(path),
+        title: names::of(kind, path),
         section,
         part: part.map(String::from),
         default: d.clone(),
@@ -119,7 +119,7 @@ mod tests {
     /// Kein Feld darf sein Aussehen erst als Text in Klammern finden
     #[test]
     fn nothing_is_left_as_raw_text() {
-        let mut bad = vec![];
+        let (mut bad, mut bare) = (vec![], vec![]);
         let all = ThingKind::ALL.iter().map(|k| (Kind::Thing(*k), k.key()));
         for (kind, key) in all.chain([(Kind::Table, "env"), (Kind::Table, "camera"), (Kind::Table, "fire")]) {
             for f in fields(kind, key).iter().filter(|f| f.hint == Hint::Auto && f.path != "paint") {
@@ -133,8 +133,9 @@ mod tests {
                 }
             }
             let more: Vec<_> = fields(kind, key).iter().filter(|f| f.section == "More").map(|f| &f.path).collect();
-            assert!(more.is_empty(), "{key}: {more:?} needs a line in hints.rs");
+            bare.extend(more.iter().map(|p| format!("{key}.{p}")));
         }
+        assert!(bare.is_empty(), "{bare:?} need a line in inspector/hints");
         assert!(bad.is_empty(), "{bad:?} would show JSON");
     }
     #[test]

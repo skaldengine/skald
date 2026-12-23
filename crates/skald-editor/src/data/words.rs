@@ -94,8 +94,8 @@ fn read(page: &str, text: &str, m: &mut BTreeMap<String, Vec<Word>>) {
             continue;
         }
         let keys: Vec<&str> = cells[0].split('`').skip(1).step_by(2).collect();
-        let good = |k: &&str| k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-        if cells.len() < 2 || !keys.iter().all(|k| good(&k)) {
+        let good = |k: &str| k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        if cells.len() < 2 || !keys.iter().all(|k| good(k)) {
             continue;
         }
         let of = m.entry(format!("{page}#{at}")).or_default();
@@ -131,7 +131,7 @@ fn choice(said: &str, default: &Value) -> &'static [&'static str] {
     for t in said.split('`').skip(1).step_by(2) {
         if let Some(w) = t.strip_prefix('"').and_then(|t| t.strip_suffix('"')).filter(|w| !w.contains('"'))
             && !w.is_empty()
-            && !all.iter().any(|x| *x == w)
+            && !all.contains(&w)
         {
             all.push(keep(w));
         }

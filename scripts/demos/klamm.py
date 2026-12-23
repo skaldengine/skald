@@ -1,5 +1,5 @@
 """Bereitet das Spiel `klamm` vor: Scans aus cache/scans werden Modelle, Texturen und Himmel in games/klamm.
-Aufruf: python scripts/fetch_scans.py && python scripts/klamm.py [modelle|texturen|himmel] [Name ...]"""
+Aufruf: python scripts/demos/fetch_scans.py && python scripts/demos/klamm.py [modelle|texturen|himmel] [Name ...]"""
 
 import json, subprocess, sys
 from pathlib import Path
@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
-WURZEL = Path(__file__).resolve().parent.parent
+WURZEL = Path(__file__).resolve().parents[2]
 SCANS, SPIEL = WURZEL / "cache" / "scans", WURZEL / "games" / "klamm"
 SKALD = WURZEL / "target" / "release" / "skald"
 MENGEN = {

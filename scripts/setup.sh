@@ -49,6 +49,8 @@ cat <<'T'
 
 Next steps:
   cargo build --release
-  target/release/skald new mygame
-  target/release/skald --game mygame play
+Then, in the folder where your games are to be, with target/release/skald:
+  skald new mygame
+  cd mygame
+  skald play
 T

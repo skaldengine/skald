@@ -1,6 +1,7 @@
 //! Gelenke, Seile, Stoffe und Räume mit einem Teil der Welt an ihren Platz bringen: große Welten und Prefabs.
-use crate::SceneDesc;
+use crate::{Origin, SceneDesc};
 use glam::Vec3;
+use std::sync::Arc;
 
 /// Wohin ein Prefab seine Dinge stellt
 pub(crate) struct Move<'a> {
@@ -8,6 +9,8 @@ pub(crate) struct Move<'a> {
     pub turn: &'a dyn Fn([f32; 3]) -> [f32; 3],
     /// Name eines Dings darin, wie er in der Welt heißt
     pub name: &'a dyn Fn(&str) -> String,
+    /// Wer den Prefab hingestellt hat
+    pub by: Option<&'a Arc<Origin>>,
     pub scale: f32,
 }
 
@@ -32,6 +35,10 @@ impl SceneDesc {
         let known = |n: &str| p.entity.iter().any(|e| !e.name.is_empty() && e.name == n);
         let inner = |n: &str| known(n) || n.rsplit_once('/').is_some_and(|(n, _)| known(n));
         let name = |n: &str| if inner(n) { (m.name)(n) } else { n.to_string() };
+        let from = |o: &Option<Arc<Origin>>| match (o, m.by) {
+            (Some(o), Some(by)) => Some(Arc::new(o.inside(by))),
+            _ => o.clone(),
+        };
         for j in &p.joint {
             let mut j = j.clone();
             j.to = j.to.map(|t| end(&j.b, t));
@@ -42,6 +49,7 @@ impl SceneDesc {
         }
         for r in &p.rope {
             let mut r = r.clone();
+            r.origin = from(&r.origin);
             (r.from, r.to) = (end(&r.a, r.from), end(&r.b, r.to));
             (r.name, r.a, r.b) = ((m.name)(&r.name), name(&r.a), name(&r.b));
             [&mut r.link, &mut r.radius, &mut r.pair, &mut r.scale].into_iter().for_each(|x| *x *= m.scale);
@@ -50,6 +58,7 @@ impl SceneDesc {
         }
         for c in &p.cloth {
             let mut c = c.clone();
+            c.origin = from(&c.origin);
             (c.name, c.pos, c.rot) = ((m.name)(&c.name), (m.point)(c.pos), (m.turn)(c.rot));
             c.scale *= m.scale;
             c.pin.iter_mut().for_each(|p| {
@@ -66,6 +75,7 @@ impl SceneDesc {
         }
         for v in &p.vehicle {
             let mut v = v.clone();
+            v.origin = from(&v.origin);
             (v.name, v.body) = ((m.name)(&v.name), name(&v.body));
             for w in &mut v.wheel {
                 w.at *= m.scale;

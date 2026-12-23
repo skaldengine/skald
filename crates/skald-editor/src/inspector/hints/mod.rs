@@ -1,5 +1,10 @@
 //! Wie ein Schlüssel im Inspektor aussieht: Bereich, Einheit, Farbe, Auswahl. Was hier fehlt, richtet sich nach der Vorgabe.
+mod effect;
+mod physics;
+
 use crate::asset::AssetKind;
+use effect::EFFECT;
+use physics::PHYSICS;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Hint {
@@ -19,6 +24,10 @@ pub enum Hint {
     Choice(&'static [&'static str]),
     /// Punkte, jeder mit diesen Zahlen
     Points(&'static [&'static str]),
+    /// Kurve durch Punkte: was die beiden Zahlen heißen, und womit eine leere anfängt
+    Curve(&'static [&'static str], &'static [[f32; 2]]),
+    /// Farbverlauf
+    Ramp,
     /// Name eines Dings der Szene
     Thing,
     /// Stelle oder Name eines Dings
@@ -33,10 +42,17 @@ pub enum Hint {
     Text,
     /// Nur zeigen, wenn es im Text steht
     Rare,
+    /// Darf fehlen: das Aussehen, und womit es anfängt, wenn man es haben will
+    Maybe(&'static Hint, &'static str),
+    /// Liste von Tabellen dieser Art, siehe `list`
+    Tables(&'static str),
     /// Niemand weiß, was hineingehört: Zahl, `true`, Liste, sonst ist es ein Text
     Free,
 }
 use Hint::*;
+
+const SAME: &[[f32; 2]] = &[[0.0, 0.0], [1.0, 1.0]];
+const IN_OUT: Hint = Curve(&["in", "out"], SAME);
 
 /// Art, Weg, Abschnitt, Aussehen. Die Reihenfolge ist die im Inspektor. Ohne Abschnitt: der ihrer Tabelle aus `names`
 pub const HINTS: &[(&str, &str, &str, Hint)] = &[
@@ -63,13 +79,6 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "mass", "Collider", Step(0.5, " kg")),
     ("entity", "climb", "Collider", Auto),
     ("entity", "breaks", "Collider", Auto),
-    ("entity", "effect", "Effect", Auto),
-    ("entity", "effect.name", "Effect", Auto),
-    ("entity", "effect.pos", "Effect", Step(0.01, " m")),
-    ("entity", "effect.rot", "Effect", Step(0.5, "°")),
-    ("entity", "effect.scale", "Effect", Log(0.05, 20.0, "×")),
-    ("entity", "effect.rate", "Effect", Range(0.0, 4.0, "×")),
-    ("entity", "effect.color", "Effect", Tint),
     ("entity", "name", "Script", Auto),
     ("entity", "group", "Script", Auto),
     ("entity", "tags", "Script", Words),
@@ -216,6 +225,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("env", "sky_image", "Sky", Asset(AssetKind::Sky)),
     ("env", "sky_turn", "Sky", Range(0.0, 360.0, "°")),
     ("env", "sky", "Sky", Log(0.0, 10.0, "×")),
+    ("env", "indoor", "Sky", Range(0.0, 1.0, "")),
     ("env", "zenith", "Sky", Color),
     ("env", "horizon", "Sky", Color),
     ("env", "clouds", "Sky", Range(0.0, 1.0, "")),
@@ -242,6 +252,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("env", "meter.strength", "", Range(0.0, 1.0, "")),
     ("env", "meter.min", "", Log(0.05, 1.0, "×")),
     ("env", "meter.max", "", Log(1.0, 16.0, "×")),
+    ("env", "meter.indoor", "", Log(1.0, 64.0, "×")),
     ("env", "meter.to_light", "", Range(0.0, 10.0, " /s")),
     ("env", "meter.to_dark", "", Range(0.0, 10.0, " /s")),
     ("env", "meter.skip", "", Step(0.002, "")),
@@ -262,10 +273,10 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("env", "grade.highlights.stops", "", Range(-2.0, 2.0, " stops")),
     ("env", "grade.highlights.saturation", "", Range(0.0, 2.0, "×")),
     ("env", "grade.split", "", Step(0.02, " stops")),
-    ("env", "grade.curve", "", Points(&["in", "out"])),
-    ("env", "grade.red", "", Points(&["in", "out"])),
-    ("env", "grade.green", "", Points(&["in", "out"])),
-    ("env", "grade.blue", "", Points(&["in", "out"])),
+    ("env", "grade.curve", "", IN_OUT),
+    ("env", "grade.red", "", IN_OUT),
+    ("env", "grade.green", "", IN_OUT),
+    ("env", "grade.blue", "", IN_OUT),
     ("env", "grade.lut", "", Auto),
     ("env", "grade.lut_strength", "", Range(0.0, 1.0, "")),
     ("env", "glare.bloom", "", Log(0.0, 1.0, "")),
@@ -278,8 +289,11 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
 
 pub fn find(kind: &str, path: &str) -> Option<(usize, &'static str, Hint)> {
     // Ein `[[place]]` hat dieselben Schlüssel wie ein Ding, eine Lampe an einem Ding dieselben wie `[[light]]`
-    let own = |k: &str, p: &str| HINTS.iter().position(|h| h.0 == k && h.1 == p).map(|i| (i, HINTS[i].2, HINTS[i].3));
-    let part = path.split_once('.').filter(|(t, _)| ["light", "fire"].contains(t));
+    let own = |k: &str, p: &str| {
+        let mut all = HINTS.iter().chain(PHYSICS).chain(EFFECT).enumerate();
+        all.find(|(_, h)| h.0 == k && h.1 == p).map(|(i, h)| (i, h.2, h.3))
+    };
+    let part = path.split_once('.').filter(|(t, _)| ["light", "fire", "effect"].contains(t));
     own(kind, path)
         .or_else(|| part.and_then(|(t, k)| own(t, k)))
         .or_else(|| own("entity", path).filter(|_| kind != "env" && kind != "camera"))
