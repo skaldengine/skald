@@ -22,6 +22,8 @@ const CHILDREN: u64 = 32;
 const DRAW: u64 = 48;
 const SHOW: u64 = 64;
 const COUNTS: u64 = 80;
+/// Gitter für die Schatten im Rauch, siehe shaders/effect_shade.slang
+const SHADE: u64 = 3 * 64 * 64 * 64 * 4;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -65,6 +67,7 @@ struct Pipes {
     count: Pipe,
     sum: Pipe,
     place: Pipe,
+    cast: Pipe,
     light: Pipe,
     draw: Pipe,
 }
@@ -96,13 +99,14 @@ impl Effects {
             count: pl.compute(f, "fx_count"),
             sum: pl.compute(f, "fx_sum"),
             place: pl.compute(f, "fx_place"),
+            cast: pl.compute(f, "fx_cast"),
             light: pl.compute(f, "fx_light"),
             draw: pl.add(veil("effects", f, ["fx_vs", "fx_fs"])),
         };
         let n = MOST as u64;
         let pool = Pool {
             parts: gpu.gpu_buffer("effects", n * 80)?,
-            lists: gpu.gpu_buffer("effect lists", n * 4 * 4)?,
+            lists: gpu.gpu_buffer("effect lists", n * 4 * 4 + SHADE)?,
             count: gpu.gpu_buffer("effect counts", COUNTS + BINS * 4)?,
             events: gpu.gpu_buffer("effect events", EVENTS * 32)?,
         };
@@ -207,6 +211,7 @@ impl Effects {
         let (p, args) = (&self.pipes, &self.pool.count);
         cmd.barrier();
         cmd.fill(args, COUNTS, BINS * 4, 0);
+        cmd.fill(&self.pool.lists, MOST as u64 * 16, SHADE, 0);
         cmd.dispatch(x.pl.get(p.sort), base, [1, 1, 1]);
         cmd.barrier();
         cmd.dispatch_indirect(x.pl.get(p.count), base, args, SHOW);
@@ -214,6 +219,7 @@ impl Effects {
         cmd.dispatch(x.pl.get(p.sum), base, [1, 1, 1]);
         cmd.barrier();
         cmd.dispatch_indirect(x.pl.get(p.place), base, args, SHOW);
+        cmd.dispatch_indirect(x.pl.get(p.cast), base, args, SHOW);
         cmd.barrier();
         cmd.dispatch_indirect(x.pl.get(p.light), base, args, CHILDREN);
         cmd.barrier();

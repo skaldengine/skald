@@ -26,3 +26,10 @@ fn unknown_keys_and_children_are_errors() {
     assert!(l.get("x").is_err(), "a broken effect must not replace anything");
     l.put("x", d("[[emitter]]\nrate = 1\nchild = 'splash_drop'")).unwrap();
 }
+#[test]
+fn a_volume_plays_once_or_goes_round() {
+    let once = VolumeDesc { seconds: 2.0, delay: 1.0, ..Default::default() };
+    assert_eq!([0.5, 1.0, 2.0, 3.5].map(|t| once.part(t)), [None, Some(0.0), Some(0.5), None]);
+    let round = VolumeDesc { loops: true, ..once };
+    assert_eq!([0.5, 2.0, 4.0].map(|t| round.part(t)), [None, Some(0.5), Some(0.5)]);
+}

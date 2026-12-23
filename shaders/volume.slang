@@ -3,6 +3,7 @@
 // viel ihn das Feuer von innen beleuchtet. Gegenstück: crates/skald-render/src/frame/volumes.rs
 #include "cloud_shade.slang"
 #include "composite_fire.slang"
+#include "lights.slang"
 #include "mask.slang"
 #include "math.slang"
 #include "noise.slang"
@@ -85,6 +86,21 @@ float3 cell(uint k, float3 q) {
     return T3[pc.cells].SampleLevel(S_LINEAR, float3(q.xy, z / (CELLS.z * SLOTS)), 0).xyz;
 }
 
+/// Lampen ringsum, an einer Stelle für den ganzen Bildpunkt. In der Nähe des Kastens trifft jede nur einen Teil
+float3 lamps_at(Vol v, float3 p, inout uint s) {
+    Draw lot = Draw(cell_at(pc.f, p), 3, rnd(s));
+    float3 sum = 0;
+    uint id;
+    float w;
+    while (lot.next(pc.f->lamps, id, w)) {
+        Light l = pc.f->lights[id];
+        Ray2Lamp r = to_lamp(l, p, any_centre(l));
+        float d2 = sq(r.dist);
+        sum += r.e * w * d2 / (d2 + sq(v.half.x) * .5);
+    }
+    return sum;
+}
+
 struct Box {
     float4 pos: SV_Position;
     nointerpolation uint k: TEXCOORD0;
@@ -134,7 +150,8 @@ Over vol_fs(Box b) {
         // Feine Fransen, die das grobe Volumen nicht auflöst. Sie steigen mit
         float3 g = p / size * 5.5 - float3(0, v.frame * .10, 0);
         float nz = vnoise(g) * .6 + vnoise(g * 2.3 + 7) * .4;
-        float soot = saturate(m.y * 1.25 - (1 - m.y) * nz * .42), hot = saturate(m.x * (.55 + 1.0 * nz) * v.heat);
+        float soot = saturate(m.y * 1.25 - min((1 - m.y) * .42, m.y * .95) * nz);
+        float hot = saturate(m.x * (.55 + 1.0 * nz) * v.heat);
         float3 l = cell(b.k, q);
         float part = 1 - exp(-soot * thick(v) * st);
         float3 in_light = f->sun_color * l.x * phase * .24 + f->ambient * l.y * .9 + warm * l.z * l.z;
@@ -145,6 +162,8 @@ Over vol_fs(Box b) {
     }
     if (tr > .998) discard;
     float at = seen > 0 ? dist / seen : t0;
+    uint seed = pcg(uint(b.pos.x) + pcg(uint(b.pos.y) + pcg(f->number)));
+    if (seen > .02) c += v.color * lamps_at(v, f->cam + d * at, seed) * seen * .2;
     float4 clip = mul(f->vp, float4(f->cam + d * at, 1));
     float4 air = T3[f->fog_tex].SampleLevel(S_LINEAR,
         float3(clip.xy / clip.w * .5 + .5, pow(saturate(clip.w / f->fog_far), 1 / 2.2)), 0);

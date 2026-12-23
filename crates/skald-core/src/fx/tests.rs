@@ -23,7 +23,7 @@ fn a_trail_is_as_dense_at_any_speed() {
     let l = Library::plain();
     let run = |speed: f32| {
         let mut fx = Fx::default();
-        let e = EmitterDesc { per_metre: 5.0, inherit: 0.5, life: [9.0, 9.0], ..Default::default() };
+        let e = EmitterDesc { per_metre: 5.0, inherit: 0.5, life: [20.0, 20.0], ..Default::default() };
         fx.sources.push(Source::new(1, Arc::new(EffectDesc { emitter: vec![e], ..Default::default() }), Vec3::ZERO));
         fx.sources[0].vel = Vec3::X * speed;
         while fx.sources[0].pos.x < 20.0 {

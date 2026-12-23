@@ -3,11 +3,11 @@
 range = 120
 [[emitter]]
 name = "dust"
-color = [0.45, 0.42, 0.38, 0.30]
-size = [0.02, 0.045]
+color = [0.45, 0.42, 0.38, 0.72]
+size = [0.057, 0.128]
 life = [0.3, 0.9]
 grow = [[0, 1], [0.2, 2.4], [1, 5]]
-burst = 6
+burst = 9
 vel = [0, 2.2, 0]
 spread = 0.5
 fade = [0.02, 1]
@@ -18,11 +18,11 @@ spin = 60
 [[emitter]]
 name = "chips"
 look = "chunk"
-burst = 7
+burst = 10
 vel = [0, 2.6, 0]
 spread = 1.4
 life = [0.6, 1.6]
-size = [0.002, 0.007]
+size = [0.0036, 0.0126]
 color = [0.4, 0.37, 0.33, 1]
 fade = [0, 0.2]
 gravity = 9.8

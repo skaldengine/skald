@@ -31,15 +31,15 @@ void puff_shape(uint3 id: SV_DispatchThreadID) {
     float d = 0;
     for (uint k = 0; k < 6; k++) {
         uint s = pcg(pc.kind * 97 + k * 13 + 5);
-        float3 c = (float3(rnd(s), rnd(s), rnd(s)) - .5) * .95;
-        float r = lerp(.30, .52, rnd(s)) * (1 + t * .25);
+        float3 c = (float3(rnd(s), rnd(s), rnd(s)) - .5) * .80;
+        float r = lerp(.28, .50, rnd(s)) * (1 + t * .15);
         d += sq(saturate(1 - dot(q - c, q - c) / (r * r)));
     }
-    d = 1 - exp(-d * 2.2);
+    // Zum Rand hin dünner: Was dort steht, zerfressen die Fransen, eine Kugel ist nie zu sehen
+    d = (1 - exp(-d * 2.2)) * smoothstep(1, .30, length(p));
     float b = billow(p * (2.3 - t * .5) + seed * 1.7, 5), n = fbm3(p * 4.5 + seed, 4);
-    float v = d * 1.25 - b * lerp(.75, 1.35, t) - (n - .5) * lerp(.3, .8, t) - t * .12;
-    v = saturate(v * lerp(2.6, 1.7, t));
-    v *= smoothstep(.98, .70, length(p));
+    float v = d * 1.45 - b * lerp(.75, 1.35, t) - (n - .5) * lerp(.3, .8, t) - t * .12;
+    v = saturate(v * lerp(1.9, 1.1, t));
     RW3[pc.vol_out][id] = float4(v, 0, 0, 0);
 }
 float thick(float3 p) { return T3[pc.vol].SampleLevel(S_LINEAR, p * .5 + .5, 0).x; }
@@ -64,7 +64,7 @@ void puff_light(uint3 id: SV_DispatchThreadID) {
         float3 p = float3(uv, 1 - (i + .5) * st);
         float v = thick(p);
         if (v < .003) continue;
-        float cut = exp(-v * st * 7.5), w = tr * (1 - cut);
+        float cut = exp(-v * st * 4.2), w = tr * (1 - cut);
         a += w * float3(through(p, float3(1, 0, 0)), through(p, float3(-1, 0, 0)), through(p, float3(0, 1, 0)));
         b += w * float3(through(p, float3(0, -1, 0)), through(p, float3(0, 0, 1)), through(p, float3(0, 0, -1)));
         tr *= cut;

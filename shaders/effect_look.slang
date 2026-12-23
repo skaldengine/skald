@@ -1,5 +1,6 @@
 // Aussehen der Teilchen: Rauch vom Bogen, Funken, Brocken, Blätter, Tropfen, Flammen.
 #pragma once
+#include "composite_fire.slang"
 #include "effect_types.slang"
 #include "math.slang"
 #include "noise.slang"
@@ -32,27 +33,44 @@ float six(float3 a, float3 b, float3 d) {
     return (d.x > 0 ? a.x : a.y) * w.x + (d.y > 0 ? a.z : b.x) * w.y + (d.z > 0 ? b.y : b.z) * w.z;
 }
 float4 smoke(Look v) {
-    float gap = room(v);
+    // Der Ballen ist eine Kugel: Vor einer Fläche verschwindet er nach und nach, nicht an einer Kante
+    float front = v.size * .7 * sqrt(saturate(1 - dot(v.uv, v.uv))), gap = room(v) + front;
     if (gap <= 0) discard;
     // Acht Ballen, jeder in acht Stufen der Auflösung
     float row = floor(v.k.y * 8), ph = min(v.k.z * 7.0, 6.999), fr = frac(ph);
     float2 u = clamp(v.uv * .5 + .5, .01, .99);
-    float2 at = (u + float2(floor(ph), row)) / 8, to = at + float2(1.0 / 8, 0);
     float2 dx = ddx(v.uv) / 16, dy = ddy(v.uv) / 16;
     Texture2D<float4> ta = T2[pc.sheet_a], tb = T2[pc.sheet_b];
+    // Verzerrt, damit keiner dem anderen gleicht und er im Alter wallt
+    float3 g = float3(v.uv * 1.5, v.k.y * 91 + v.k.z * 1.8);
+    float2 warp = float2(vnoise(g), vnoise(g + 31)) - .5;
+    float fine = vnoise(float3(v.uv * 4.3 + warp * 2, g.z * 1.7)) * .65;
+    fine += vnoise(float3(v.uv * 9.1 - warp * 3, g.z * 2.3)) * .35;
+    u = clamp(u + warp * lerp(.12, .26, v.k.z), .01, .99);
+    float2 at = (u + float2(floor(ph), row)) / 8, to = at + float2(1.0 / 8, 0);
     float4 a = lerp(ta.SampleGrad(S_LINEAR, at, dx, dy), ta.SampleGrad(S_LINEAR, to, dx, dy), fr);
     float4 b = lerp(tb.SampleGrad(S_LINEAR, at, dx, dy), tb.SampleGrad(S_LINEAR, to, dx, dy), fr);
-    float o = a.a * saturate(v.color.a);
+    // Die Deckkraft folgt der Dicke: Dünner Rauch läuft weich aus, nur dichter hat einen Umriss
+    float deep = -log(1 - min(a.a, .985));
+    deep = max(deep - fine * lerp(.35, .9, v.k.z), 0) * lerp(.75, 1.35, fine);
+    float o = 1 - exp(deep * log(1 - min(saturate(v.color.a), .985)) * .55);
     if (o < .002) discard;
     a.rgb /= max(a.a, .004);
     b.rgb /= max(a.a, .004);
-    o *= smoothstep(0, max(v.k.w, .01), gap);
+    o *= smoothstep(0, max(max(v.k.w, .01), front * 1.6), gap);
     // Dünner Rauch vor der Sonne leuchtet auf
     float shine = 1 + 3.2 * pow(v.back, 7) * (1 - o);
     float3 c = v.sun * six(a.rgb, b.rgb, v.key_dir) * .24 * shine;
     c += v.lamp * (six(a.rgb, b.rgb, v.lamp_dir) * .20 + .05);
     c += v.sky * (a.z * .42 + (a.x + a.y + b.y) * .14 + b.x * .10 + .08);
-    c = v.color.rgb * lerp(float3(1), c, saturate(v.lit));
+    // Was selbst glüht, ist in den Falten heiß und zum Rand hin dunkler und satter
+    float most = max(v.color.r, max(v.color.g, v.color.b));
+    float3 own = v.color.rgb;
+    if (most > 1 && v.lit < .5) {
+        float hot = saturate(a.a * (.15 + fine * 1.4));
+        own = most * pow(own / most, lerp(1.7, .8, hot)) * lerp(.10, 1.25, hot * hot);
+    }
+    c = own * lerp(float3(1), c, saturate(v.lit));
     return float4(c * o, o);
 }
 /// Kleines festes Stück mit Kanten
@@ -84,8 +102,38 @@ float4 leaf(Look v) {
     a *= saturate(v.color.a);
     return float4(k * c * a, a);
 }
+/// Flamme aus der aufgezeichneten Strömung, die auch das `fire` der Dinge zeichnet. Jede ist anders gedreht und
+/// an einer anderen Stelle der Aufnahme
+float4 recorded(Look v) {
+    Frame* f = pc.f;
+    float s = v.k.y * 61, y = ((v.uv.y * .5 + .5) - .2) / .8, x = v.uv.x * .66;
+    if (y <= 0) discard;
+    float gap = saturate(room(v) / max(v.size * .3, .02) + .6);
+    float2 r = float2(cos(s), sin(s));
+    float fr = frac(f->time * 24 / f->fire_count + v.k.y * 7.3) * f->fire_count, em = 0, soot = 0, st = 1.0 / 12;
+    float thin = lerp(.25, 1.15, saturate(v.color.a)), top = 0;
+    for (float z = -.5 + blue2(f, uint2(v.pos.xy), f->number & 7).x * st; z < .5; z += st) {
+        float2 g = float2(x * r.x - z * r.y, x * r.y + z * r.x);
+        float2 m = flame(f, float3(g.x + .5, y, g.y + .5), floor(fr));
+        if (m.x + m.y < .004) continue;
+        float nz = vnoise(float3(g.x, y * 2 - f->time * 1.7, g.y) * 9 + s);
+        float hot = saturate(m.x * (1.2 * nz + .5) * thin - .03);
+        em += hot * hot * st;
+        top = max(top, hot);
+        soot += m.y * st;
+    }
+    float3 c = v.color.rgb;
+    float most = max(c.r, max(c.g, c.b));
+    // Was nicht wie Feuer gefärbt ist, brennt in seiner Farbe
+    c /= max(most, 1e-3);
+    float3 tint = c.r > .99 && c.b < .35 ? float3(1) : c;
+    c = fire_color(top, tint) * saturate(em * 5 / max(top * top, .01)) * most / 9;
+    float k = gap * smoothstep(.3, 1.2, v.w);
+    return float4(c * .62 / max(f->exposure, .01) * k, saturate(em * 1.6 + soot * .6) * k * .6);
+}
 /// Flamme: Zungen, die nach oben schmaler werden und von oben her aufreißen
 float4 flame(Look v) {
+    if (pc.f->fire_count > 0) return recorded(v);
     float t = pc.f->time, h = v.uv.y * .5 + .5, s0 = v.k.y * 40;
     float2 u = v.uv;
     u.x += (vnoise(float3(s0, h * 1.8 - t * 2.6, 3)) - .5) * .9 * h;
