@@ -110,7 +110,9 @@ impl Aims {
                 continue;
             }
             let k = self.known.entry(g.name.clone()).or_default();
-            if k.done.is_none() && g.done.as_ref().is_some_and(|c| sc.ask(c).is_ok_and(|v| v != json!(null) && v != false)) {
+            if k.done.is_none()
+                && g.done.as_ref().is_some_and(|c| sc.ask(c).is_ok_and(|v| v != json!(null) && v != false))
+            {
                 k.done = Some(s.t);
             }
             if k.done.is_some() || k.given_up {
@@ -145,7 +147,10 @@ impl Aims {
                     if best.as_ref().is_none_or(|b| far < b.0) {
                         let act = Some("use".into());
                         let (kind, name) = (Kind::Quest, name.clone());
-                        best = Some((far, Aim { kind, name, at: p, radius: 1.5, act, stop: true, feet: true, since: s.t }));
+                        best = Some((
+                            far,
+                            Aim { kind, name, at: p, radius: 1.5, act, stop: true, feet: true, since: s.t },
+                        ));
                     }
                 }
             }

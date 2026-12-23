@@ -67,9 +67,8 @@ impl Opts {
             #[command(flatten)]
             opts: Opts,
         }
-        let one = |(k, v): (&String, &Value)| {
-            [format!("--{k}"), v.as_str().map_or_else(|| v.to_string(), String::from)]
-        };
+        let one =
+            |(k, v): (&String, &Value)| [format!("--{k}"), v.as_str().map_or_else(|| v.to_string(), String::from)];
         let line = std::iter::once("playtest".to_string()).chain(v.iter().flat_map(one));
         Ok(<Line as clap::Parser>::try_parse_from(line)?.opts)
     }
@@ -79,13 +78,19 @@ fn variants(o: &Opts, plan: &Plan) -> Result<Vec<(String, Option<String>)>> {
     let Some(v) = &o.vary else { return Ok(vec![(String::new(), None)]) };
     let (name, values) = v.split_once('=').context("--vary: expected NAME=VALUES, for example boss.hp=0.8,1,1.2")?;
     let code = plan.vary.get(name).with_context(|| {
-        format!("--vary: '{name}' is not in [vary] of playtest.toml. Available: {:?}", plan.vary.keys().collect::<Vec<_>>())
+        format!(
+            "--vary: '{name}' is not in [vary] of playtest.toml. Available: {:?}",
+            plan.vary.keys().collect::<Vec<_>>()
+        )
     })?;
     let one = |x: &str| {
         let x: f32 = x.trim().parse().with_context(|| format!("--vary: '{x}' is not a number"))?;
-        Ok((format!("{name}={x}"), Some(format!(
-            "if __varied == nil and (function()\nlocal x = {x}\n{code}\nend)() then __varied = true return true end"
-        ))))
+        Ok((
+            format!("{name}={x}"),
+            Some(format!(
+                "if __varied == nil and (function()\nlocal x = {x}\n{code}\nend)() then __varied = true return true end"
+            )),
+        ))
     };
     values.split(',').map(one).collect()
 }
@@ -126,7 +131,15 @@ pub fn playtest(root: &Path, game: &str, o: &Opts) -> Result<Value> {
         for r in done {
             eprintln!(
                 "{:>3}  {:<10} {:<5} {:?} after {:.0} s, {} deaths, {} findings, {:.0} s to compute  {}",
-                r.number, r.style, r.device, r.outcome, r.t, r.deaths.len(), r.found.len(), r.secs, r.variant
+                r.number,
+                r.style,
+                r.device,
+                r.outcome,
+                r.t,
+                r.deaths.len(),
+                r.found.len(),
+                r.secs,
+                r.variant
             );
             reached.extend(r.goals.keys().cloned());
             all.add(r, &dir)?;

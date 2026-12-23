@@ -71,12 +71,14 @@ pub fn run(a: &Assets, plan: &Plan, o: &Order) -> Run {
     let mut slow = (String::new(), 0.0, 0.0f32);
     let mut game = None;
     // Auch ein Absturz ist ein Ergebnis
-    let end = catch_unwind(AssertUnwindSafe(|| play(a, plan, o, &mut game, (&mut p, &mut s, &mut watch, &mut cover), &mut |ms, s| {
-        cost.push(ms);
-        if ms > slow.2 {
-            slow = (s.scene.clone(), s.t, ms);
-        }
-    })));
+    let end = catch_unwind(AssertUnwindSafe(|| {
+        play(a, plan, o, &mut game, (&mut p, &mut s, &mut watch, &mut cover), &mut |ms, s| {
+            cost.push(ms);
+            if ms > slow.2 {
+                slow = (s.scene.clone(), s.t, ms);
+            }
+        })
+    }));
     let mut fail = |kind, text: String| {
         // Die erste Zeile sagt, was los ist, und macht zwei gleiche Fehler vergleichbar
         let about = text.lines().next().unwrap_or("").to_string();
@@ -178,7 +180,11 @@ fn play(
         if s.won {
             return Ok(Outcome::Won);
         }
-        let left = plan.goal.iter().filter(|g| !g.optional).any(|g| p.aims.known.get(&g.name).is_none_or(|k| k.done.is_none()));
+        let left = plan
+            .goal
+            .iter()
+            .filter(|g| !g.optional)
+            .any(|g| p.aims.known.get(&g.name).is_none_or(|k| k.done.is_none()));
         if !plan.goal.is_empty() && plan.won.is_none() && !left && p.style.curious < 0.5 {
             return Ok(Outcome::Goals);
         }

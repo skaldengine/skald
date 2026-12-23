@@ -1,9 +1,9 @@
 //! `playtest.toml` im Spielordner: was der Testspieler wissen darf und wohin er soll. Alles darin ist freiwillig.
 use super::finding::{Finding, Kind};
 use anyhow::{Context, Result, ensure};
+use glam::Vec3;
 use serde::Deserialize;
 use skald_core::{assets::Assets, script::Script};
-use glam::Vec3;
 use std::collections::BTreeMap;
 
 #[derive(Deserialize, Clone, Debug, Default)]

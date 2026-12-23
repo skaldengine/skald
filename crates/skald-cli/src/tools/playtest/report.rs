@@ -121,7 +121,9 @@ impl All {
         for i in &mut self.items {
             i.known = known.iter().find(|k| k.is(&i.finding)).map(|k| k.why.clone());
         }
-        self.items.sort_by_key(|i| (i.known.is_some(), std::cmp::Reverse(i.weight), i.finding.kind, std::cmp::Reverse(i.runs), i.id));
+        self.items.sort_by_key(|i| {
+            (i.known.is_some(), std::cmp::Reverse(i.weight), i.finding.kind, std::cmp::Reverse(i.runs), i.id)
+        });
     }
     /// Gewinnquote, Schaden und Heilung je Art und Variante
     pub fn balance(&self) -> Vec<Value> {
@@ -149,7 +151,8 @@ pub fn compare(items: &mut [Item], old: Option<Value>) -> Option<Vec<Item>> {
 /// Was es im Spiel gibt, damit man sieht, was noch keiner benutzt hat
 fn missing(a: &Assets, s: &Sum) -> Value {
     let acts = &a.desk.settings.actions.list;
-    let acts: Vec<_> = acts.iter().filter(|x| x.group != "menu" && !s.actions.contains(&x.name)).map(|x| &x.name).collect();
+    let acts: Vec<_> =
+        acts.iter().filter(|x| x.group != "menu" && !s.actions.contains(&x.name)).map(|x| &x.name).collect();
     let story = skald_core::story::Story::load(a).unwrap_or_default();
     let nodes = story.talks.iter().flat_map(|(n, t)| t.nodes.keys().map(move |k| format!("talk {n}/{k}")));
     let steps = story.quests.iter().flat_map(|(n, q)| q.step.iter().map(move |s| format!("quest {n}.{}=done", s.id)));

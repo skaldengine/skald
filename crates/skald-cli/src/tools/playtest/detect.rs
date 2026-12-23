@@ -183,7 +183,8 @@ impl Watch {
             let unseen = s.t - self.saw.get(entity).copied().unwrap_or(self.entered);
             let Some(e) = w.get(*entity).filter(|_| unseen > l.unseen) else { continue };
             let (name, d) = (e.name.clone(), e.pos.distance(s.pos));
-            let text = format!("Hit by '{name}' from {d:.1} m away, which had not been in the picture for {unseen:.1} s.");
+            let text =
+                format!("Hit by '{name}' from {d:.1} m away, which had not been in the picture for {unseen:.1} s.");
             self.tell(s, Kind::UnfairHit, &name, text);
         }
     }
@@ -218,10 +219,15 @@ impl Watch {
                 }
             } else if k.given_up && k.open.is_none() {
                 let at = k.at;
-                told.push((Kind::Unreachable, at, n.clone(), format!(
-                    "No way on foot leads to '{n}' at {:.1}, {:.1}, {:.1}. Everything reachable was searched.",
-                    at.x, at.y, at.z
-                )));
+                told.push((
+                    Kind::Unreachable,
+                    at,
+                    n.clone(),
+                    format!(
+                        "No way on foot leads to '{n}' at {:.1}, {:.1}, {:.1}. Everything reachable was searched.",
+                        at.x, at.y, at.z
+                    ),
+                ));
             } else if k.given_up {
                 let text = format!("Stood at '{n}' for {:.0} s, it never counted.", k.there);
                 told.push((Kind::NoAnswer, k.at, n.clone(), text));

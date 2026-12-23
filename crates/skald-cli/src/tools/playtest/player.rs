@@ -179,7 +179,9 @@ impl Player {
         }
         let Some(a) = self.aims.now.clone() else { return (Vec3::ZERO, None) };
         if a.near(s.pos) && a.stop {
-            if s.t > self.tap && let Some(act) = &a.act {
+            if s.t > self.tap
+                && let Some(act) = &a.act
+            {
                 self.tap = s.t + self.rng.range(0.45, 1.0);
                 self.hands.tap(act, s.t, &mut self.rng);
             }

@@ -78,7 +78,12 @@ impl Fight {
             busy |= e.id == foe.id;
             if let Some(a) = self.answer(s, e, clip, &left, st, r) {
                 let way = if a == "block" { Vec3::ZERO } else { (side + to * 0.2).normalize() };
-                return Act { way, press: Some(a).filter(|a| *a != "block"), hold: Some(a).filter(|a| *a == "block"), ..Default::default() };
+                return Act {
+                    way,
+                    press: Some(a).filter(|a| *a != "block"),
+                    hold: Some(a).filter(|a| *a == "block"),
+                    ..Default::default()
+                };
             }
         }
         if s.hp.is_some_and(|h| h < s.max * st.heal) && s.t > self.drink {
@@ -106,7 +111,15 @@ impl Fight {
         Act { way: to * 0.3, press: Some(if r.f() < 0.15 { "heavy" } else { "attack" }), ..Default::default() }
     }
     /// Antwort auf einen Angriff, sobald ihr Moment gekommen ist. `left`: Sekunden bis zu jedem seiner Treffer
-    fn answer(&mut self, s: &Sight, e: &Entity, clip: &str, left: &[f32], st: &Style, r: &mut Rng) -> Option<&'static str> {
+    fn answer(
+        &mut self,
+        s: &Sight,
+        e: &Entity,
+        clip: &str,
+        left: &[f32],
+        st: &Style,
+        r: &mut Rng,
+    ) -> Option<&'static str> {
         let same = self.blow.as_ref().is_some_and(|b| b.who == e.id && b.clip == clip && s.t - b.since < 4.0);
         if !same {
             if self.blow.as_ref().is_some_and(|b| b.who != e.id && s.t - b.since < 0.8) {
