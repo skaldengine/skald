@@ -104,7 +104,7 @@ local function vacate(s)
     if not r then return end
     if r.seats[s.place] == s then r.seats[s.place] = nil end
     s.ride, s.place, s.leaving, s.course = nil, nil, nil, nil
-    if s.look and s.look.gun then s.look.gun.visible = true end
+    if s.look and s.look.gun and s.look.gun.alive then s.look.gun.visible = true end
     if s.hop then s.s.push = flat(s.hop) * 0.5 end
     s.hop = nil
 end
@@ -138,6 +138,12 @@ end
 function R.leave(s, secs)
     local r, q = s.ride, R.seat(s)
     if not r or s.leaving and secs ~= 0 then return end
+    -- Das Fahrzeug ist fort: Es bleibt nur, aufzustehen
+    if not r.e.alive then
+        if s.e.alive then s.e:dismount(0) end
+        emit("ride", { s = s, ride = r, seat = s.place, on = false })
+        return vacate(s)
+    end
     local side, to = way(r, q)
     s.stood, s.hop, s.leaving = to + UP * s.eye_height, r.car.vel, true
     if s.e.alive then s.e:dismount(secs or 0.7, side) end
@@ -196,12 +202,16 @@ function R.step(s, c, dt)
     if s.course then s.course:drive(dt) else pedals(s.ride, c, dt) end
 end
 -- Nach allen Schützen
-function R.update(dt)
+-- Fahrzeuge, die jemand entfernt hat. Vor allen Schützen, denn wer sitzt, sieht vom Sitz aus
+function R.sweep()
     for _, r in table.clone(R.list) do
-        if not r.e.alive then
-            R.remove(r)
-            continue
-        end
+        if not r.e.alive then R.remove(r) end
+    end
+end
+function R.update(dt)
+    R.sweep()
+    for _, r in table.clone(R.list) do
+        if not r.e.alive then continue end
         for _, s in table.clone(r.seats) do
             if s.leaving then
                 if not s.e.mounted then vacate(s) end

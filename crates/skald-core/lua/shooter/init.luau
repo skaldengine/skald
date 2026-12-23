@@ -241,6 +241,7 @@ function S:step(c, dt)
 end
 -- Alle: der Spieler, Testspieler und wer sonst einen Befehl hat
 function M.update(dt)
+    if #ride.list > 0 then ride.sweep() end
     for _, s in table.clone(M.list) do
         -- Seine Figur hat jemand entfernt
         if not s.e.alive then
