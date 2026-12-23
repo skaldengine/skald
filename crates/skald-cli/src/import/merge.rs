@@ -24,8 +24,9 @@ impl Job<'_> {
     /// `new`: Name und TOML-Zeilen
     pub fn add_materials(&self, new: &[(String, String)], notes: &mut BTreeSet<String>) -> Result<()> {
         let mut all = record::load(&self.dir)?;
-        let own = all.entry(self.name.clone()).or_default();
-        (own.file, own.args) = (record::way(&self.dir, &self.o.file), self.o.args(&self.dir));
+        let whole = self.of.unwrap_or(self);
+        let own = all.entry(whole.name.clone()).or_default();
+        (own.file, own.args) = (record::way(&self.dir, &whole.o.file), whole.o.args(&self.dir));
         let mut p = Project::new(&self.dir);
         let files = open(&mut p)?;
         let mut text = String::new();

@@ -141,7 +141,7 @@ fn figure(
         let own = free(own_name(&j.name, title, made.taken.len()), &mut made.taken);
         let animal = src.rig.beast.is_some();
         let o = Opts { no_motions: o.no_motions || animal, ..o.clone() };
-        let one = Job { dir: j.dir.clone(), name: own.clone(), doc: part(top), o: &o };
+        let one = Job { dir: j.dir.clone(), name: own.clone(), doc: part(top), o: &o, of: Some(j) };
         let turn = about(&Source::new(&one.doc, &own, &o)?.base);
         let mut b = single::bring(&one)?;
         if animal && !j.o.no_motions && !one.doc.list("animations").is_empty() {

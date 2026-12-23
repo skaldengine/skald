@@ -24,13 +24,13 @@ impl Doc {
             }
         }
         for (i, s) in j["skins"].as_array_mut().into_iter().flatten().enumerate() {
-            if !skins.contains(&i) {
-                s["joints"] = json!([]);
+            if let Some(s) = s.as_object_mut().filter(|_| !skins.contains(&i)) {
+                s.insert("joints".into(), json!([]));
             }
         }
         if let Some(all) = j["animations"].as_array_mut() {
             for a in all.iter_mut() {
-                if let Some(c) = a["channels"].as_array_mut() {
+                if let Some(c) = a.get_mut("channels").and_then(Value::as_array_mut) {
                     c.retain(|c| index(&c["target"]["node"]).is_some_and(|n| moving.contains(&n)));
                 }
             }
@@ -61,7 +61,7 @@ mod tests {
             "meshes": [{"primitives": []}], "scenes": [{"nodes": [0]}, {"nodes": [1]}], "scene": 1, "nodes": [
                 {"mesh": 0}, {"translation": [3, 0, 0], "children": [2, 3]}, {"name": "Hips"},
                 {"mesh": 0, "skin": 0}],
-            "animations": [{"channels": [to(0)]}, {"name": "walk", "channels": [to(0), to(2)]}]});
+            "animations": [7, {"channels": [to(0)]}, {"name": "walk", "channels": [to(0), to(2)]}]});
         let d = Doc::parse(j.to_string().as_bytes(), std::path::Path::new(".")).unwrap();
         let p = d.only(&[3].into(), &[1, 2].into(), Mat4::from_translation(Vec3::X * -3.0));
         let n = p.nodes();

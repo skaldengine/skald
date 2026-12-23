@@ -133,6 +133,8 @@ struct Job<'a> {
     name: String,
     doc: Doc,
     o: &'a Opts,
+    /// Der Auftrag, zu dem dieser gehört, etwa die Szene einer Figur. Unter dessen Namen steht er in `imports.toml`
+    of: Option<&'a Job<'a>>,
 }
 
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
@@ -164,7 +166,7 @@ fn one(root: &Workspace, dir: &Path, name: &str, o: &Opts, pack: Option<&str>) -
         return motion::bring(dir, name, &into(), Some(&doc));
     }
     merge::check(dir)?;
-    let j = Job { dir: dir.into(), name: name.into(), doc, o };
+    let j = Job { dir: dir.into(), name: name.into(), doc, o, of: None };
     match &o.scene {
         Some(scene) => scene::run(&j, scene),
         None if o.split => split::run(&j),
