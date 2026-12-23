@@ -119,10 +119,11 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
     a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))
 }
 /// Texte, die das fertige Spiel braucht, samt Unterordnern: alles außer Testspielern und Vergleichsbildern.
+/// `pictures.toml` geht mit, daraus macht `--report` seine Bilder.
 fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
     v.retain(|p| p.extension().is_some_and(|x| x == "toml" || x == "luau"));
-    v.retain(|p| !["bots", "pictures", "pictures.toml"].iter().any(|n| p.starts_with(game.join(n))));
+    v.retain(|p| !["bots", "pictures"].iter().any(|n| p.starts_with(game.join(n))));
     v
 }
 
@@ -151,7 +152,9 @@ mod tests {
             shipped(&g).iter().map(|p| p.strip_prefix(&g).unwrap().to_string_lossy().replace('\\', "/")).collect();
         assert_eq!(
             have,
-            ["game.toml", "scripts/a.luau", "scripts/ui/hud.luau", "dialoge/dorf/x.toml"].map(String::from).into()
+            ["game.toml", "pictures.toml", "scripts/a.luau", "scripts/ui/hud.luau", "dialoge/dorf/x.toml"]
+                .map(String::from)
+                .into()
         );
     }
 }

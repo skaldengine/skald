@@ -1,12 +1,19 @@
 //! Womit ein ausgeliefertes Spiel gestartet werden darf: seine wenigen Angaben und ihre Hilfe.
 
-const ARGS: [(&str, &str); 3] =
-    [("--window", "Play in a window instead of full screen"), ("--mute", "No sound"), ("--help", "Show this list")];
+const ARGS: [(&str, &str); 5] = [
+    ("--window", "Play in a window instead of full screen"),
+    ("--mute", "No sound"),
+    ("--hitches", "Record frames that take too long, for the developer"),
+    ("--report", "Test this computer and write skald-report.html, nothing is sent"),
+    ("--help", "Show this list"),
+];
 
 #[derive(Default, Debug, PartialEq)]
 pub struct Launch {
     pub window: bool,
     pub mute: bool,
+    pub hitches: bool,
+    pub report: bool,
 }
 /// `None`: nur die Hilfe zeigen. Der Fehler ist ein fertiger Satz.
 pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, String> {
@@ -15,6 +22,8 @@ pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, Stri
         match w.as_str() {
             "--window" => l.window = true,
             "--mute" => l.mute = true,
+            "--hitches" => l.hitches = true,
+            "--report" => l.report = true,
             "--help" | "-h" => return Ok(None),
             _ => return Err(format!("Unknown argument '{w}', only {} are allowed.", ARGS.map(|a| a.0).join(", "))),
         }
@@ -23,7 +32,7 @@ pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, Stri
 }
 /// `name`: Programmdatei, so wie man sie aufruft
 pub fn help(name: &str) -> String {
-    let list: String = ARGS.iter().map(|(a, t)| format!("  {a:<10}{t}\n")).collect();
+    let list: String = ARGS.iter().map(|(a, t)| format!("  {a:<11}{t}\n")).collect();
     format!("Usage: {name} [options]\n\n{list}")
 }
 
@@ -36,7 +45,7 @@ mod tests {
     #[test]
     fn known_arguments() {
         assert_eq!(start(""), Ok(Some(Launch::default())));
-        assert_eq!(start("--mute --window"), Ok(Some(Launch { window: true, mute: true })));
+        assert_eq!(start("--mute --window"), Ok(Some(Launch { window: true, mute: true, ..Default::default() })));
         assert_eq!((start("--help"), start("--mute -h")), (Ok(None), Ok(None)));
     }
     #[test]

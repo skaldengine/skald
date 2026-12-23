@@ -2,7 +2,7 @@
 mod shot;
 pub mod values;
 
-use crate::{boot, client, dev, film, import, mcp, new, tools, window};
+use crate::{boot, client, dev, doctor, film, import, mcp, new, tools, window};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use std::path::Path;
@@ -64,6 +64,8 @@ enum Cmd {
         #[arg(long)]
         accept: bool,
     },
+    /// Say what this computer can do, and write a report for somebody who looks for a mistake on it
+    Doctor(doctor::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
     /// Look into the pack files (.skp) of a finished game
@@ -130,6 +132,7 @@ pub fn run() -> Result<()> {
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
             Ok(())
         }
+        Cmd::Doctor(o) => doctor::run(&root, game, validate, &o),
         Cmd::Build(o) => tools::build(&root, game, o),
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
         Cmd::Mcp => mcp::serve(&root, game),
@@ -151,6 +154,7 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
         dev,
         mute: w.mute,
         bench: w.bench,
+        hitches: true,
         bot: w.bot,
     })
 }

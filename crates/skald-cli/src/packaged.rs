@@ -1,10 +1,17 @@
 //! Start eines ausgelieferten Spiels: `skald.pack` nennt das Spiel, die Kommandozeile kennt nur `launch.rs`.
-use crate::{boot, launch, window};
+use crate::{boot, doctor, launch, window};
 use anyhow::Result;
 
 pub fn run() -> Result<()> {
     let mut words = std::env::args_os().map(|a| a.to_string_lossy().into_owned());
     let program = words.next().unwrap_or_default();
+    let mut words = words.peekable();
+    // So ruft sich `--report` für jeden Durchlauf selbst auf
+    if words.next_if(|w| w == "--shoot").is_some() {
+        let dir = words.next().unwrap_or_default();
+        let pictures = words.nth(1).and_then(|n| n.parse().ok()).unwrap_or(10);
+        return report(doctor::Opts { shoot: Some(dir.into()), pictures, ..Default::default() });
+    }
     let l = match launch::parse(words) {
         Ok(Some(l)) => l,
         Ok(None) => {
@@ -20,6 +27,10 @@ pub fn run() -> Result<()> {
             std::process::exit(1);
         }
     };
+    if l.report {
+        console();
+        return report(doctor::Opts { report: true, pictures: 10, ..Default::default() });
+    }
     let root = boot::root()?;
     let game = boot::finished().map(|m| m.game.clone()).unwrap_or_default();
     window::run(window::Opts {
@@ -34,8 +45,15 @@ pub fn run() -> Result<()> {
         dev: false,
         mute: l.mute,
         bench: None,
+        hitches: l.hitches,
         bot: None,
     })
+}
+/// Was `skald doctor` für dieses Spiel tut
+fn report(o: doctor::Opts) -> Result<()> {
+    let root = boot::root()?;
+    let game = boot::finished().map(|m| m.game.clone()).unwrap_or_default();
+    doctor::run(&root, &game, false, &o)
 }
 /// Unter Windows gehört das Spiel zu keiner Konsole. Für Hilfe und Fehler leiht es sich die des Aufrufers.
 fn console() {
