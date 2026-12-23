@@ -40,7 +40,9 @@ void folds(inout Work w, VOut v) {
 void wear(inout Work w, VOut v) {
     float w1 = fbm3(v.local * 1.9 + 11, 4), w2 = fbm3(v.local * 8.5 + 3, 3);
     float dirt = saturate((1 - v.color.r) * 1.7 + (w1 - .54) * 1.7) * w.m.wear;
-    float edge = saturate((v.color.b - .66) * 2.6 + (w2 - .5) * .5) * w.m.wear;
+    // Kanten nach der Krümmung des Netzes, mit Lücken: Gerieben wird, wo man hinkommt
+    float bend = saturate(v.bend / w.i->scale * .016 - .25) * smoothstep(.40, .62, w1 + (w2 - .5) * .6);
+    float edge = saturate(max((v.color.b - .66) * 2.6 + (w2 - .5) * .5, bend)) * w.m.wear;
     float run = smoothstep(.50, .72, fbm3(v.local * float3(7, .55, 7), 3) + (w1 - .5) * .3)
         * smoothstep(.5, .2, abs(w.n.y)) * w.m.wear;
     w.s.base *= lerp(float3(1), float3(.42, .37, .32), dirt * .85);

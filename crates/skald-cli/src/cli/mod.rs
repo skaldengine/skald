@@ -65,6 +65,8 @@ enum Cmd {
         #[arg(long, default_value_t = tools::side_by_side::usual())]
         jobs: usize,
     },
+    /// Let players of different styles wander through the game and report what goes wrong, with recordings and maps
+    Playtest(tools::playtest::Opts),
     /// Compare the fixed views in pictures.toml with the stored pictures
     Compare {
         /// Only this picture
@@ -105,6 +107,9 @@ enum Cmd {
         #[arg(long)]
         measure: bool,
     },
+    /// Surfaces in stock, made from rules: brick, asphalt, rust, leather, … Write one into the game as a material
+    #[command(subcommand)]
+    Material(tools::material::Cmd),
     /// Tools for agents over the Model Context Protocol
     Mcp,
     #[command(external_subcommand)]
@@ -168,6 +173,13 @@ pub fn run() -> Result<()> {
         Cmd::Upscale(o) => upscale::run(&root, game, validate, &o),
         Cmd::Check => check(&root, game),
         Cmd::Test { bot, jobs } => test(&root, game, bot.as_deref(), jobs),
+        Cmd::Playtest(o) => {
+            let r = tools::playtest::playtest(&root, game, &o)?;
+            println!("{}", client::pretty(&r));
+            let n = tools::playtest::bad(&r);
+            ensure!(n == 0, "{n} finding{} must be fixed", if n == 1 { "" } else { "s" });
+            Ok(())
+        }
         Cmd::Compare { name, accept } => {
             let good = tools::compare(&root, game, accept, name.as_deref(), validate)?;
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
@@ -177,6 +189,10 @@ pub fn run() -> Result<()> {
         Cmd::Doctor(o) => doctor::run(&root, game, validate, &o),
         Cmd::Scene(o) => {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
+            Ok(())
+        }
+        Cmd::Material(o) => {
+            println!("{}", client::pretty(&tools::material::run(&root, game, &o)?));
             Ok(())
         }
         Cmd::Build(o) => tools::build(&root, game, o),

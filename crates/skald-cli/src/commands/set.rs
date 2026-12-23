@@ -151,9 +151,10 @@ fn entity(s: &mut Session, key: &str, name: &str, field: &str, new: Option<Value
             "tint" => json!(e.tint),
             "glow" => json!(e.glow),
             "snow" => json!(e.snow),
+            "dirt" => json!(e.dirt),
             "visible" => json!(e.visible),
             "dissolve" => json!(e.dissolve),
-            x => bail!("'{x}' cannot be set. Allowed: pos, yaw, scale, tint, glow, snow, visible, dissolve"),
+            x => bail!("'{x}' cannot be set. Allowed: pos, yaw, scale, tint, glow, snow, dirt, visible, dissolve"),
         }
     };
     if let Some(mut v) = new {

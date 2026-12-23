@@ -52,6 +52,12 @@ impl<'a> Mover<'a> {
             size: s,
         }
     }
+    /// Ohne die Hilfe, mit der eine Figur gerade aus einem Loch klettert
+    pub fn walk_only(&mut self, c: &Char, s: f32) {
+        self.step = c.step(s);
+        self.build = Build { foot: self.step + 0.02, ..self.full };
+        self.flat = if c.solid { c.desc.slope.to_radians().cos() } else { -2.0 };
+    }
     /// Boden unter `at`, ab der höchsten Stufe über den Füßen
     fn below(&self, at: Vec3, drop: f32) -> Ground {
         self.foot.top(at.x, at.z, at.y + self.step + 0.02, self.step + drop + 0.1)

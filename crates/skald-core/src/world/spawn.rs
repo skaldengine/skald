@@ -82,6 +82,8 @@ impl World {
             wet: 0.0,
             glow: 0.0,
             tint: [1.0, 1.0, 1.0, 0.0],
+            dirt: 0.0,
+            dirt_color: crate::scene::MUD,
             paint: None,
             variation: 0.5,
             dissolve: 0.0,
@@ -172,6 +174,7 @@ impl Entity {
     pub(super) fn describe(&mut self, d: &EntityDesc) {
         (self.pos, self.rot, self.scale) = (d.pos, d.quat(), d.scale.vec());
         (self.snow, self.glow, self.tint) = (d.snow, d.glow, d.tint);
+        (self.dirt, self.dirt_color) = (d.dirt, d.dirt_color);
         (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
         self.tags = d.tags.clone();
         (self.light, self.fire) = (d.light.clone(), d.fire);

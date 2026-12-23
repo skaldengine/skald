@@ -1,5 +1,5 @@
 //! Materialien, wie sie in `materials.toml` stehen.
-use super::StackDesc;
+use super::{PaintDesc, StackDesc};
 use serde::{Deserialize, Serialize};
 
 /// Eine Materiallage, z. B. „gold“ aus `assets/materials.toml`.
@@ -78,8 +78,11 @@ pub struct MaterialDesc {
     pub contact: Option<f32>,
     /// Knitterfalten, ohne Angabe 1 auf Stoff
     pub folds: Option<f32>,
-    /// Sonderform: "terrain", "runes", "gem", "ember", "mountain", "skin", "teeth", "eye", "hair" oder leer
+    /// Sonderform: "terrain", "runes", "gem", "ember", "mountain", "skin", "teeth", "eye", "hair", "paint" oder
+    /// leer
     pub special: String,
+    /// Autolack. `special = "paint"` ist dasselbe mit den Vorgaben
+    pub paint: Option<PaintDesc>,
 }
 impl Default for MaterialDesc {
     fn default() -> Self {
@@ -106,12 +109,22 @@ impl Default for MaterialDesc {
             contact: None,
             folds: None,
             special: String::new(),
+            paint: None,
         }
     }
 }
 impl MaterialDesc {
-    /// Alle Lagen, gleich wo sie stehen
+    /// Der Lack, gleich wie er bestellt ist
+    pub fn painted(&self) -> Option<PaintDesc> {
+        self.paint.clone().or_else(|| (self.special == "paint").then(Default::default))
+    }
+    /// Braucht keine Texturen, weil keine genannt sind
+    pub fn bare(&self) -> bool {
+        self.painted().is_some() && self.a == LayerDesc::default()
+    }
+    /// Alle Lagen, gleich wo sie stehen. Glatter Lack hat keine
     pub fn every_layer(&self) -> impl Iterator<Item = &LayerDesc> {
-        std::iter::once(&self.a).chain(&self.b).chain(&self.c).chain(self.layers.iter().map(|l| &l.a))
+        let a = Some(&self.a).filter(|_| !self.bare());
+        a.into_iter().chain(&self.b).chain(&self.c).chain(self.layers.iter().map(|l| &l.a))
     }
 }
