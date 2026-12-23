@@ -21,7 +21,8 @@ struct Past {
 /// Merkt sich das letzte Bild: Was sich verschiebt, hinterlässt sonst falsche Bewegung
 #[derive(Default)]
 pub(crate) struct Table {
-    time: f32,
+    /// Nummer und Zeit des Bildes, zu dem `now` gehört
+    at: (u64, f32),
     now: Past,
     before: Past,
 }
@@ -97,14 +98,15 @@ impl Resources {
 
 impl Table {
     /// Zeilen für dieses Bild. Leer, wenn kein Material einen eigenen Shader hat
-    pub fn build(&mut self, res: &Resources, v: &View, things: &[Instance]) -> Rows {
+    pub fn build(&mut self, res: &Resources, v: &View, things: &[Instance], n: u64) -> Rows {
         if !res.own.any() {
             return Rows::default();
         }
-        // Mehrere Ansichten desselben Augenblicks teilen sich dasselbe letzte Bild
-        if v.time != self.time {
+        // Mehrere Ansichten desselben Augenblicks teilen sich dasselbe letzte Bild. Steht nur die Zeit still, geht es
+        // trotzdem weiter: Sonst bewegte sich in einer Pause für immer, was sich zuletzt bewegt hat
+        if self.at != (n, v.time) {
             self.before = std::mem::take(&mut self.now);
-            self.time = v.time;
+            self.at = (n, v.time);
         }
         self.now.materials = v.shades.clone();
         if v.cut {

@@ -133,7 +133,7 @@ impl Renderer {
             skins
         };
         let rich = self.res.is_rich(things, v);
-        let own = self.own.build(&self.res, v, things);
+        let own = self.own.build(&self.res, v, things, self.n);
         let mut inst = {
             part!("rows");
             let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
