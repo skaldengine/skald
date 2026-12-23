@@ -111,7 +111,7 @@ Way way(Frame* f, float3 o, float3 d, float tmax, float px, uint mask) {
 /// Welche Farbe Licht von o bis tmax behält. Undurchsichtiges prüft shadowed(). Knapper als way(), denn jeder
 /// Schattenstrahl kommt hier vorbei: Schleier zählen ohne ihr Muster
 float3 through(Frame* f, float3 o, float3 d, float tmax) {
-    if (f->glass_n == 0) return 1;
+    if (!CLEAR || f->glass_n == 0) return 1;
     float3 r = 1, deep = 0, open = 0;
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES | RAY_FLAG_FORCE_NON_OPAQUE> q;
     RayDesc y;
@@ -144,7 +144,7 @@ float3 through(Frame* f, float3 o, float3 d, float tmax) {
 }
 /// Ein Bild, das ein Strahl sieht, mit allem Durchsichtigen davor. blur: Unschärfe des Himmels, den es spiegelt
 float3 behind_glass(Frame* f, float3 o, float3 d, float tmax, float blur, float3 c) {
-    if (f->glass_n == 0) return c;
+    if (!CLEAR || f->glass_n == 0) return c;
     Way w = way(f, o, d, tmax, 256, 0xff);
     if (w.first >= tmax) return c;
     return c * w.t + w.add + w.mirror * sky_map(f, reflect(d, w.n), max(blur, 1));

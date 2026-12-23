@@ -162,6 +162,7 @@ fn text<M: UserDataMethods<UiU>>(m: &mut M) {
         })
     });
     m.add_method("plain", |_, _, t: String| Ok(without_markup(&t)));
+    m.add_method("key", |lua, _, n: String| attempt(lua, |w| Ok(w.ui.kit.key_label(&n))));
     m.add_method("style", |lua, _, n: String| {
         let s = attempt(lua, |w| w.ui.kit.style(&n).map_err(|e| mlua::Error::runtime(e.to_string())))?;
         let t = lua.create_table()?;

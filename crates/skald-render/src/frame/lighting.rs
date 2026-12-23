@@ -1,16 +1,34 @@
-//! Licht mit Strahlen: Sonne, Lampen, Umgebung und Spiegelungen, noch verrauscht.
-use super::{Ctx, glass::Glass, pipes::ids};
-use skald_gpu::{Cmd, Extra, Kind, Pipe, PipeDesc, Pipelines, vk};
+//! Licht mit Strahlen: Lichtgitter, erste Wahl der Lampen, dann Sonne, Lampen, Umgebung und Spiegelungen, noch
+//! verrauscht.
+use super::{Ctx, glass::Glass};
+use crate::{Quality, lamps::Store};
+use anyhow::Result;
+use bytemuck::{Pod, Zeroable};
+use skald_gpu::{Cmd, Extra, Gpu, Kind, Pipe, PipeDesc, Pipelines, vk};
 
 pub struct Lighting {
+    first: Pipe,
     pipe: Pipe,
+    /// `pipe` und `sparse` mit allem, was Glas und Aufkleber an Strahlen ändern. Ohne sie zahlt niemand dafür
+    clear: [Pipe; 2],
+    pub(crate) lamps: Store,
     /// Weniger oder mehr als ein Strahl je Punkt
     sparse: Pipe,
     /// Dasselbe Licht wie `pipe` mit einer Strahlen-Pipeline, wo sie eingeschaltet ist
     rays: Pipe,
 }
+/// Adressen und Nummern, wie `Push` in lamp_first.slang und rt.slang sie erwartet
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct Push {
+    f: u64,
+    pools: [u64; 2],
+    visible: u64,
+    v: [u32; 12],
+}
+
 impl Lighting {
-    pub fn new(pl: &mut Pipelines) -> Self {
+    pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
         use vk::ShaderStageFlags as S;
         let entries = vec![
             ("lighting_rays", S::RAYGEN_KHR),
@@ -19,15 +37,22 @@ impl Lighting {
             ("leaf", S::ANY_HIT_KHR),
         ];
         let file = "rt_rays.slang";
-        let rays = pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } });
-        let sparse = pl.compute("rt_sparse.slang", "lighting_sparse");
-        Self { pipe: pl.compute("rt.slang", "lighting"), sparse, rays }
+        Ok(Self {
+            first: pl.compute("lamp_first.slang", "lamp_first"),
+            pipe: pl.compute("rt.slang", "lighting"),
+            clear: [
+                pl.compute("rt_clear.slang", "lighting_clear"),
+                pl.compute("rt_sparse_clear.slang", "lighting_sparse_clear"),
+            ],
+            lamps: Store::new(gpu, pl)?,
+            sparse: pl.compute("rt_sparse.slang", "lighting_sparse"),
+            rays: pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } }),
+        })
     }
-    /// `gi`: Indirektes und Spiegelungen mit Strahlen statt vorberechnetem Umgebungslicht
-    /// `sparse`: Nicht jeder Punkt bekommt eigene Strahlen, siehe [`crate::Quality`]
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, gi: bool, glass: &Glass, sparse: bool) {
+    /// `visible`: Liste der gezeichneten Cluster, `n`: Nummer des Bildes. `glass`: ob es Glas oder Aufkleber gibt
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, q: &Quality, visible: u64, n: u64, glass: &Glass) {
         let (t, cur, old) = (x.t, x.cur, x.old);
-        let last = glass.clean(x).unwrap_or(&t.hdr[old]);
+        let last_hdr = glass.clean(x).unwrap_or(&t.hdr[old]);
         let g = [
             &t.depth[cur],
             &t.albedo,
@@ -35,29 +60,62 @@ impl Lighting {
             &t.material,
             &t.motion,
             &t.emissive,
+            &t.vis,
             &t.depth[old],
             &t.normal[old],
-            last,
+            last_hdr,
         ];
+        // `now` lebt nur in diesem Bild, `last` trägt die Wahl ins nächste
+        let [now, last] = [t.pool[0].addr, t.pool[1].addr];
+        let plain = q.reference as u32;
+        cmd.sampled(&g).storage(&t.noisy.each_ref());
+        if self.lamps.now.count > 0 {
+            cmd.scope("lamps", |cmd| {
+                self.lamps.record(cmd, x.pl, n);
+                let mut v = [0; 12];
+                v[..9].copy_from_slice(&[
+                    t.depth[cur].tex,
+                    t.normal[cur].tex,
+                    t.material.tex,
+                    t.albedo.tex,
+                    t.motion.tex,
+                    t.vis.tex,
+                    t.depth[old].tex,
+                    t.normal[old].tex,
+                    plain,
+                ]);
+                let p = Push { f: x.f, pools: [last, now], visible, v };
+                cmd.dispatch_px(x.pl.get(self.first), &p, t.res[0], t.res[1]);
+                cmd.barrier();
+            });
+        }
         cmd.scope("light (rt)", |cmd| {
-            cmd.sampled(&g).storage(&t.noisy.each_ref());
-            let q = [
+            let v = [
                 t.depth[cur].tex,
                 t.normal[cur].tex,
                 t.material.tex,
-                t.motion.tex,
-                last.tex,
+                t.albedo.tex,
+                t.vis.tex,
+                last_hdr.tex,
                 t.depth[old].tex,
                 t.noisy[0].rw[0],
                 t.noisy[1].rw[0],
                 t.noisy[2].rw[0],
-                gi as u32,
+                q.gi as u32,
+                plain,
             ];
-            let pipe = if sparse { self.sparse } else { self.pipe };
-            match x.pl.rays(self.rays).filter(|_| !sparse && cmd.gpu.extras.on(Extra::RayPipeline)) {
-                Some(r) => cmd.trace(r, &ids(x.f, &q), t.res[0], t.res[1]),
-                None => cmd.dispatch_px(x.pl.get(pipe), &ids(x.f, &q), t.res[0], t.res[1]),
+            let p = Push { f: x.f, pools: [now, last], visible, v };
+            let pipe = match glass.marks() {
+                true => self.clear[q.sparse() as usize],
+                false if q.sparse() => self.sparse,
+                false => self.pipe,
+            };
+            let whole = pipe == self.pipe;
+            match x.pl.rays(self.rays).filter(|_| whole && cmd.gpu.extras.on(Extra::RayPipeline)) {
+                Some(r) => cmd.trace(r, &p, t.res[0], t.res[1]),
+                None => cmd.dispatch_px(x.pl.get(pipe), &p, t.res[0], t.res[1]),
             }
+            cmd.barrier();
         });
     }
 }

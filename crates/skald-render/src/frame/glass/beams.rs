@@ -113,8 +113,8 @@ impl Beams {
         self.slots.iter_mut().flatten().for_each(|s| s.used = false);
         let mut out = vec![];
         for c in casters {
-            let lit = lamp(&v.lights, c.mid).map(|k| &v.lights[k]).filter(|l| Vec3::from(l.pos).distance(c.mid) > c.r * 1.1);
-            let lamp = lit.map(|l| (true, Vec3::from(l.pos), Vec3::from(l.color) / Vec3::from(l.pos).distance_squared(c.mid)));
+            let lit = lamp(&v.lights, c.mid).map(|k| &v.lights[k]).filter(|l| l.pos.distance(c.mid) > c.r * 1.1);
+            let lamp = lit.map(|l| (true, l.pos, l.color / l.pos.distance_squared(c.mid)));
             for (lamp, from, light) in lamp.into_iter().chain((glow.element_sum() > 0.0).then_some((false, sun, glow))) {
                 let new = Slot { mesh: c.mesh, lamp, mid: c.mid, from, size: c.r, at: None, used: true };
                 let Some((slot, moved)) = self.place(new) else { return out };

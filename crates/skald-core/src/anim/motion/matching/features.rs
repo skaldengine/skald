@@ -34,8 +34,9 @@ pub fn rows(c: &BoneClip) -> Vec<Row> {
             let speed = |k: usize| (way.pos + way.turn() * y[k] - x[k]) / dt;
             let mut r = [0.0; WIDTH];
             let mut put = |k: usize, v: Vec3| r[k..k + 3].copy_from_slice(&v.to_array());
-            (put(0, now[0]), put(3, now[1]));
-            (put(6, speed(0)), put(9, speed(1)), put(12, speed(2)));
+            for (k, v) in [now[0], now[1], speed(0), speed(1), speed(2)].into_iter().enumerate() {
+                put(k * 3, v);
+            }
             write_path(&mut r, AHEAD.map(|h| ahead(c, t, h, last)));
             r
         })

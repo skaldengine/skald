@@ -42,7 +42,7 @@ impl SceneDesc {
     }
     pub fn load(a: &Assets, name: &str) -> Result<Self> {
         let s = Self::read(a, name)?;
-        s.verify(name)?;
+        s.verify(a, name)?;
         s.check_zones(a, name)?;
         Ok(s)
     }
@@ -94,7 +94,7 @@ impl SceneDesc {
         (self.remember, self.sound) = (h.remember, h.sound);
         Ok(())
     }
-    fn verify(&self, name: &str) -> Result<()> {
+    fn verify(&self, a: &Assets, name: &str) -> Result<()> {
         self.sound.check(&format!("scenes/{name}.toml"))?;
         if let Some(w) = &self.weather {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;
@@ -103,6 +103,10 @@ impl SceneDesc {
             if let Some(c) = w.complaint() {
                 bail!("scenes/{name}.toml: [[water]] no. {} {c}", i + 1);
             }
+        }
+        let pics = if self.light.is_empty() { Default::default() } else { a.lamp_pictures() };
+        for (i, l) in self.light.iter().enumerate() {
+            l.check(&format!("scenes/{name}.toml: [[light]] no. {}", i + 1), false, &pics)?;
         }
         let mut seen: BTreeMap<&str, String> = BTreeMap::new();
         for e in &self.entity {

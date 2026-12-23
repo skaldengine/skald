@@ -91,6 +91,7 @@ impl App {
         if let Some(p) = &self.o.prefs {
             s.read(p).iter().for_each(|m| log::warn!("Settings: {m}"));
         }
+        a.desk.player = crate::boot::finished().is_some();
         // Beim Entwickeln ein Fenster, es sei denn, jemand hat etwas anderes gewählt
         let quiet = crate::boot::finished().is_none() && !s.chosen("display.mode");
         self.o.mode = self.o.mode.or(quiet.then_some("window"));

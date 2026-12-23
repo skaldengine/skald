@@ -1,7 +1,7 @@
 //! Was Durchsichtiges in der Szene steht, wo es im Bild liegt und was davon Licht bündelt.
 use super::super::{eye::Eye, figures::Skins};
 use crate::{
-    Instance, LightGpu,
+    Instance, Lamp,
     gpu_types::InstanceGpu,
     res::{Resources, SOLID},
     view::I_GLASS,
@@ -68,12 +68,13 @@ pub fn scan(res: &Resources, things: &[Instance], table: &[InstanceGpu], skins: 
 }
 
 /// Die hellste Lampe an einem Ort: ihre Nummer
-pub fn lamp(lights: &[LightGpu], at: Vec3) -> Option<usize> {
-    let power = |l: &LightGpu| {
-        let d2 = Vec3::from(l.pos).distance_squared(at);
-        let on = if d2 < l.range * l.range { 1.0 } else { 0.0 };
-        let turn = if l.cone > 0.0 && (at - Vec3::from(l.pos)).normalize_or_zero().dot(l.dir.into()) < l.cone { 0.0 } else { 1.0 };
-        on * turn * Vec3::from(l.color).element_sum() / (d2 + l.radius * l.radius).max(1e-4)
+pub fn lamp(lights: &[Lamp], at: Vec3) -> Option<usize> {
+    let power = |l: &Lamp| {
+        let (way, open) = (at - l.pos, l.cone.map_or(-2.0, |c| c[1].to_radians().cos()));
+        if way.length() > l.range || way.normalize_or_zero().dot(l.dir) < open {
+            return 0.0;
+        }
+        l.color.element_sum() / (way.length_squared() + l.radius * l.radius).max(1e-4)
     };
     let best = (0..lights.len()).max_by(|a, b| power(&lights[*a]).total_cmp(&power(&lights[*b])))?;
     (power(&lights[best]) > 0.05).then_some(best)

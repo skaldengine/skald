@@ -18,7 +18,7 @@ Vulkan 1.3 with mesh shaders and ray queries is required. Everything in this tab
 |---|---|---|---|
 | `memory_budget` | `VK_EXT_memory_budget` | Knowing how much graphics memory is left | Own bookkeeping |
 | `async_loading` | A second queue family that can compute | Copying models and textures to the card [beside drawing](#work-beside-drawing) | Copying between the frames, on the same queue |
-| `async_compute` | A second queue family that can compute | Ray tracing structures and fog [beside drawing](#work-beside-drawing) | One pass after the other. This is the default, see below |
+| `async_compute` | A second queue family that can compute | Ray tracing structures [beside drawing](#work-beside-drawing) | One pass after the other. This is the default, see below |
 | `ray_pipeline` | `VK_KHR_ray_tracing_pipeline` | Light with one shader per hit | Ray queries in a compute shader. This is the default, see below |
 | `reorder` | `VK_EXT_ray_tracing_invocation_reorder` or the NV version | Not used yet. Would sort rays by what they hit | |
 | `opacity_micromap` | `VK_EXT_opacity_micromap` | Not used yet. Would trace leaves without looking into their texture | |
@@ -39,7 +39,7 @@ In PowerShell: `$env:SKALD_WITHOUT = "async_loading"`. What was not set up at th
 
 ## Work beside drawing
 
-While the card draws the geometry, a second queue builds the ray tracing structures and the fog, and it uploads models and textures. In your own render pass, wrap what may run there in `Cmd::aside`, and call `Cmd::join` before anything reads the result:
+While the card draws the geometry, a second queue builds the ray tracing structures, and it uploads models and textures. In your own render pass, wrap what may run there in `Cmd::aside`, and call `Cmd::join` before anything reads the result:
 
 ```rust
 cmd.aside(|cmd| my_pass.record(cmd, &x))?;

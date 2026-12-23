@@ -88,6 +88,42 @@ fn format_is_done_after_once() {
     p.format("scenes/s.toml").unwrap();
     assert_eq!(p.text("scenes/s.toml").unwrap(), once);
 }
+/// `remember`, `[sky]`, `[weather]` mit eigenen Lagen und das Gesicht einer Figur
+#[test]
+fn head_tables_keep_their_meaning() {
+    let t = "remember = false\nheight = \"\"\n\n[sky]\nlatitude = 47   # wie hier\n\n\
+             # Lagen\n[weather]\nstate = \"storm\"\npace = 1\n[weather.states.storm]\nbase = \"storm\"\nwind = 9\n\n";
+    let man = "model = \"mann\"\nface = \"alt\"   # aus faces/\n";
+    let scene = t.to_string() + long().trim_start_matches("height = \"\"\n");
+    let g = Place::new("kopf", &[("scenes/s.toml", &scene), ("characters/m.toml", man)]);
+    let load = || skald_core::scene::SceneDesc::load(&g.assets(), "s").unwrap();
+    let head = || format!("{:?} {:?} {:?} {:?}", load().sky, load().weather, load().remember, load().env);
+    let before = head();
+    let mut p = Project::new(g.game());
+    p.open_scene("s").unwrap();
+    p.split("s", 70).unwrap();
+    // Alle Werte von [sky] sind Vorgaben, die leere Tabelle muss trotzdem bleiben
+    p.format("scenes/s.toml").unwrap();
+    p.save().unwrap();
+    assert_eq!(head(), before);
+    let text = g.read("scenes/s.toml");
+    assert!(text.contains("[sky]\n") && text.contains("# Lagen\n[weather]") && !text.contains("pace"), "{text}");
+    let table = |p: &Project, w: &str| p.address("s", w).unwrap()[0];
+    let (top, sky, weather) = (table(&p, "top"), table(&p, "sky"), table(&p, "weather"));
+    p.set(top, "remember", json!(true)).unwrap();
+    p.set(sky, "time", json!(6.5)).unwrap();
+    p.set(weather, "states.storm.wind", json!(12)).unwrap();
+    p.set(weather, "sounds.rain", json!("regen")).unwrap();
+    p.open("characters/m.toml").unwrap();
+    let m = p.root("characters/m.toml").unwrap();
+    p.set(m, "face", json!("jung")).unwrap();
+    p.save().unwrap();
+    let s = load();
+    let w = s.weather.unwrap();
+    assert_eq!((s.remember, s.sky.unwrap().time, w.states["storm"].change["wind"]), (Some(true), 6.5, 12.0));
+    assert_eq!(w.sounds.rain, "regen");
+    assert_eq!(g.read("characters/m.toml"), man.replace("alt", "jung"));
+}
 #[test]
 fn things_are_found_by_words() {
     let g = Place::new("worte", &[("scenes/s.toml", &long()), ("scenes/s/r.toml", ROWS)]);

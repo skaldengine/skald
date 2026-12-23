@@ -6,29 +6,25 @@
 /// Wie viel eine Sonne oder Lampe in Richtung c nach vorn streut, im Mittel 1
 float lobe(float c) { return .7 + 1.1 * pow(saturate(c), 3) + .2 * sq(c); }
 
-/// Eine Lampe nach Stärke am Ort auswählen, ohne Rücksicht auf eine Fläche
-bool pick_lamp(Frame* f, float3 p, inout uint s, out float3 dir, out float dist, out float3 e, out float r) {
-    float sum = 0, best = 0;
+/// Eine Lampe nach Stärke am Ort auswählen, ohne Rücksicht auf eine Fläche. dist: so weit muss der Weg frei sein
+bool pick_lamp(Frame* f, float3 p, inout uint s, out float3 dir, out float dist, out float3 e) {
+    float sum = 0, best = 0, w;
     dir = 0;
     dist = 0;
     e = 0;
-    r = 0;
-    for (uint k = 0; k < f->light_count; k++) {
-        Light l = f->lights[k];
-        float3 q = l.pos - p;
-        float d2 = dot(q, q);
-        if (d2 > l.range * l.range) continue;
-        float di = sqrt(d2), w = sq(saturate(1 - sq(d2 / (l.range * l.range)))) / (d2 + l.radius * l.radius);
-        if (l.cone > 0) w *= smoothstep(l.cone, lerp(l.cone, 1, .35), dot(-q / di, l.dir));
-        float g = lum(l.color) * w;
+    Draw lots = Draw(cell_at(f, p), 6, rnd(s));
+    uint id;
+    while (lots.next(f->lamps, id, w)) {
+        Light l = f->lights[id];
+        Ray2Lamp r = to_lamp(l, p, float2(rnd(s), rnd(s)));
+        float g = lum(r.e) * w;
         if (g <= 0) continue;
         sum += g;
         if (rnd(s) * sum < g) {
-            best = g;
-            e = l.color * w;
-            dir = q / di;
-            dist = di;
-            r = l.radius;
+            best = lum(r.e);
+            e = r.e;
+            dir = r.dir;
+            dist = free_way(l, r.dist);
         }
     }
     if (sum <= 0) return false;
@@ -44,16 +40,15 @@ float3 light_in(Frame* f, float3 p, float3 d, float3 n, inout uint s) {
     float3 c = 0;
     [loop] for (uint k = 0; k < 2; k++) {
         float3 l = f->sun_dir, e = f->sun_color;
-        float di = 300, r = 0;
+        float far = 300;
         if (k == 0) {
             float3 t, b;
             basis(l, t, b);
             float w = sqrt(rnd(s)) * f->sun_radius, a = 6.2832 * rnd(s);
             l = normalize(l + (t * cos(a) + b * sin(a)) * w);
-        } else if (!pick_lamp(f, p, s, l, di, e, r))
+        } else if (!pick_lamp(f, p, s, l, far, e))
             break;
         e *= flat ? saturate(dot(n, l)) : .5 * lobe(dot(d, l));
-        float far = di - (k == 0 ? 0 : max(.03, r * 1.2));
         if (lum(e) > 0 && !shadowed(f, p, l, .001, far, 1)) c += e * through(f, p, l, far);
     }
     return c / PI;

@@ -75,7 +75,14 @@ local function backdrop(n, x, y, w, h, k)
     if n.back then
         ui:image(n.back, x, y, w, h, { slice = n.slice, color = n.tint, radius = n.radius })
     end
-    if fill and fill[4] > 0.001 or line and (n.edge or 0) > 0 then
+    if n.fade then
+        -- Läuft zum Ende hin aus, wie ein Lesezeichen
+        local a, b = fill or { 0, 0, 0, 0 }, faded(fill or { 0, 0, 0, 0 }, 0)
+        if ui.rtl then
+            a, b = b, a
+        end
+        ui:gradient(x, y, w, h, a, b, false)
+    elseif fill and fill[4] > 0.001 or line and (n.edge or 0) > 0 then
         ui:box(x, y, w, h, {
             fill = fill or { 0, 0, 0, 0 },
             radius = n.radius or 0,
@@ -119,7 +126,7 @@ function paint(n, x, y, w, h, key, color)
     if n.on or n.focusable then
         F.add(key, n, x, y, w, h)
         k = M.spring(key .. "#focus", if F.is(key) then 1 else 0, 18, 0)
-        if n.focus and n.focus.color then color = M.mix(n.color or color, n.focus.color, k) end
+        if n.focus and n.focus.color then color = M.mix(n.color or color or { 1, 1, 1, 1 }, n.focus.color, k) end
     elseif n.color and n.kind ~= "bar" and n.kind ~= "rule" then
         color = n.color
     end
@@ -172,16 +179,23 @@ end
 -- Einen Baum sofort zeichnen, für draw(). o: anchor, margin, x, y, w, layer
 function U.draw(n, o)
     o = o or {}
-    local room = (o.w or ui.width - (o.margin or 0) * 2) / U.scale
+    local K = U.scale * settings:get("access.text_size") / 100
+    local room = (o.w or ui.width - (o.margin or 0) * 2) / K
     L.measure(n, room)
-    local w, h = if type(n.w) == "string" then room else n._w, if n.h == "grow" then 1080 / U.scale else n._h
-    local x, y = L.anchor(o.anchor, w * U.scale, h * U.scale, o.margin)
+    local w, h = if type(n.w) == "string" then room else n._w, if n.h == "grow" then 1080 / K else n._h
+    local x, y = L.anchor(o.anchor, w * K, h * K, o.margin)
     x, y = (o.x or 0) + x, (o.y or 0) + y
     n._layer = o.layer or "draw"
-    if U.scale ~= 1 then ui:push({ x = x, y = y, scale = U.scale }) end
-    paint(n, if U.scale ~= 1 then 0 else x, if U.scale ~= 1 then 0 else y, w, h, n._layer, n.color)
-    if U.scale ~= 1 then ui:pop() end
-    return x, y, w * U.scale, h * U.scale
+    if K == 1 then
+        F.origin(0, 0, 1)
+        paint(n, x, y, w, h, n._layer, n.color)
+    else
+        F.origin(x, y, K)
+        ui:push({ x = x, y = y, scale = K })
+        paint(n, 0, 0, w, h, n._layer, n.color)
+        ui:pop()
+    end
+    return x, y, w * K, h * K
 end
 
 -- Ebenen ---------------------------------------------------------------------

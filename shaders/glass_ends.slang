@@ -43,13 +43,14 @@ float3 sky_end(Frame* f, float3 d, float cone) {
 /// Lampen, an denen der Blick nach der Brechung vorbeizieht
 float3 lamps(Frame* f, float3 o, float3 d, float tmax, float cone) {
     float3 c = 0;
-    for (uint k = 0; k < min(f->light_count, 12u); k++) {
-        Light l = f->lights[k];
+    Cell cell = cell_at(f, o);
+    for (uint k = 0; k < min(cell.n, 12u); k++) {
+        Light l = f->lights[f->lamps->entries[cell.at + k].light & 0xffff];
         float3 q = l.pos - o;
         float t = dot(q, d);
-        if (t < .05 || t > tmax + l.radius) continue;
+        if (l.kind > L_SPOT || t < .05 || t > tmax + l.radius) continue;
         float w = max(l.radius * 1.3, .02) + cone * t, x = dot(q, q) - t * t;
-        if (x < w * w) c += l.color * sq(1 - x / (w * w)) / (PI * sq(w) + .02) * .35;
+        if (x < w * w) c += l.color * beam(l, -d, .1) * sq(1 - x / (w * w)) / (PI * sq(w) + .02) * .35;
     }
     return c;
 }
@@ -61,43 +62,42 @@ struct Shine {
 /// Glanz von Sonne und Lampen darauf
 float3 glints(Frame* f, Shine y, inout uint s) {
     float a = clamp(sq(y.rough), .0035, .5) + f->sun_radius * .3, nv = max(dot(y.n, y.v), .03);
-    // 0: Sonne, 1: eine der Lampen, nach Stärke
+    // 0: Sonne, dann eine der Lampen, nach Stärke
     float3 e[2] = { float3(0), float3(0) }, dir[2] = { f->sun_dir, float3(0, 1, 0) };
-    float far[2] = { 300, 0 }, sum = 0;
-    for (uint k = 0; k <= f->light_count; k++) {
-        float3 q = f->sun_dir, col = f->sun_color;
-        float t = 300, al = a, fall = 1;
-        if (k > 0) {
-            Light l = f->lights[k - 1];
-            q = l.pos - y.p;
-            float d2 = dot(q, q);
-            if (d2 > l.range * l.range) continue;
-            t = sqrt(d2);
-            q /= t;
-            al = saturate(a + l.radius / (2.5 * t));
-            fall = sq(a / al) * sq(saturate(1 - sq(d2 / (l.range * l.range)))) / (d2 + sq(l.radius));
-            if (l.cone > 0) fall *= smoothstep(l.cone, lerp(l.cone, 1, .35), dot(-q, l.dir));
-            t -= max(.03, l.radius * 1.2);
-            col = l.color;
+    float far[2] = { 300, 0 }, sum = 0, w = 1;
+    Draw lots = Draw(cell_at(f, y.p), 8, rnd(s));
+    uint id = 0;
+    bool sun = true;
+    do {
+        Light l = f->lights[id];
+        float3 q = f->sun_dir, col = f->sun_color * w;
+        float t = 300, al = a;
+        if (!sun) {
+            Ray2Lamp r = to_lamp(l, y.p, any_centre(l));
+            float size = l.kind <= L_SPOT ? l.radius : l.size.x;
+            q = r.dir;
+            al = saturate(a + size / (2.5 * r.dist));
+            col = r.e * w * sq(a / al);
+            t = free_way(l, r.dist);
         }
         float nl = dot(y.n, q);
-        if (nl <= 0) continue;
-        float3 h = normalize(y.v + q);
-        float w = nl * d_ggx(saturate(dot(y.n, h)), al) * v_smith(nv, nl, al) * fall
-            * (y.f0 + (1 - y.f0) * pow(1 - saturate(dot(y.v, h)), 5));
-        float g = lum(col) * w;
-        if (g <= 1e-5) continue;
-        if (k == 0) {
-            e[0] = col * w;
-            continue;
+        if (nl > 0) {
+            float3 h = normalize(y.v + q);
+            col *= nl * d_ggx(saturate(dot(y.n, h)), al) * v_smith(nv, nl, al)
+                * (y.f0 + (1 - y.f0) * pow(1 - saturate(dot(y.v, h)), 5));
+            float g = lum(col);
+            if (sun) e[0] = col;
+            else if (g > 1e-5) {
+                sum += g;
+                if (rnd(s) * sum < g) {
+                    e[1] = col / g;
+                    dir[1] = q;
+                    far[1] = t;
+                }
+            }
         }
-        sum += g;
-        if (rnd(s) * sum < g) {
-            e[1] = col * w / g;
-            dir[1] = q;
-            far[1] = t;
-        }
-    }
+        sun = false;
+    } while (lots.next(f->lamps, id, w));
     e[1] *= sum;
     float3 c = 0;
     [loop] for (uint i = 0; i < 2; i++)

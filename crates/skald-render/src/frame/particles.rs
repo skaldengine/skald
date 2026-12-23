@@ -59,9 +59,9 @@ impl Particles {
             let bands: Vec<RibbonVert> =
                 if v.ribbons.is_empty() { vec![Zeroable::zeroed()] } else { v.ribbons.clone() };
             let depth = x.t.depth[x.cur].tex;
-            let bp = PartPush { f: x.f, p: cmd.data(&bands), depth, near, side, fog: fog.light(x).tex };
+            let bp = PartPush { f: x.f, p: cmd.data(&bands), depth, near, side, fog: fog.light(x.cur).tex };
             let pp = PartPush { p: cmd.data(&parts), ..bp };
-            cmd.sampled(&[fog.light(x)]);
+            cmd.sampled(&[fog.light(x.cur)]);
             let onto = [&x.t.hdr[x.cur], &x.t.mask].map(|img| Attach { img, clear: None });
             cmd.render(&onto, None, |c| {
                 if v.env.snowfall > 0.0 && v.air.gpu.on & AIR_WEATHER == 0 {

@@ -95,6 +95,7 @@ fn kind_name(i: &Info) -> &'static str {
             ThingKind::Light => "Light",
             ThingKind::Water => "Water",
             ThingKind::Mist => "Mist",
+            ThingKind::Decal => "Decal",
             ThingKind::Zone => "Zone",
         },
     }

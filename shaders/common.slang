@@ -1,6 +1,7 @@
 // Was alle Shader teilen: Bindungen und Speicherlayouts.
 // Der Aufbau muss zu crates/skald-render/src/gpu_types.rs passen.
 #pragma once
+#include "lamp_types.slang"
 #include "air_types.slang"
 #include "face.slang"
 
@@ -30,6 +31,12 @@ float tex_size(uint id) {
 float tex_level(uint id, float px) { return max(0, log2(tex_size(id) / px)); }
 
 #include "common_clear.slang"
+/// Ob dieser Shader Glas und Aufkleber kennt. Das Licht gibt es in zwei Fassungen, siehe rt_clear.slang
+#ifdef NO_CLEAR
+static const bool CLEAR = false;
+#else
+static const bool CLEAR = true;
+#endif
 
 struct Vertex {
     float3 pos;
@@ -100,14 +107,16 @@ struct Instance {
     float2 wet; // siehe material_wet.slang: ganzer Teil Wasser * 255, Bruchteil Regen; Höhe in der Welt
     Face* face; // Figuren mit Gesicht
     Decal* decals; // haften daran, Orte im Modell. Anzahl ab Bit 16 von flags
-    uint2 pad;
+    uint channels; // welche Lichtkanäle es beleuchten
+    uint pad;
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
 static const uint I_WIND = 4;
 static const uint I_CUT = 8; // hat ausgeschnittenes Material
 static const uint I_HOLES = 16; // alles daran kann Löcher bekommen
-static const uint I_GLASS = 32; // etwas daran lässt Licht durch, die Arten stehen ab Bit 8
+static const uint I_LAMP = 32; // ist selbst eine Lampe: Sein Leuchten zählt schon als direktes Licht
+static const uint I_GLASS = 128; // etwas daran lässt Licht durch, die Arten stehen ab Bit 8
 static const uint I_CLEAR = 64; // alles daran
 
 struct Layer {
@@ -155,15 +164,6 @@ static const uint M_EVERGREEN = 8192; // färbt sich im Herbst nicht
 static const uint M_FUR = 1u << 19; // Haare: Emission trägt dann die Richtung der Strähne
 static const float LEAF = .45; // Kennung im vierten Materialkanal
 
-struct Light {
-    float3 pos;
-    float radius;
-    float3 color;
-    float range;
-    float3 dir;
-    float cone;
-};
-
 /// Feuer als Volumen: Farbe wird mit der Flammenfarbe gemischt, heat = 0 ist aus
 struct Fire {
     float3 pos;
@@ -182,8 +182,16 @@ struct Tread {
 struct Mist {
     float3 pos;
     float density;
-    float3 size;
+    float3 x; // Achsen, durch die halbe Ausdehnung geteilt
     float rise;
+    float3 y;
+    uint kind;
+    float3 z;
+    float soft;
+    float3 color;
+    float clumps; // 0 = gleichmäßig, 1 = Schwaden
+    float dust;
+    uint3 pad;
 };
 
 /// Wasserfall: Mitte der Kante, Mitte des Aufschlags, Fallrichtung in der Ebene
@@ -290,6 +298,8 @@ struct Frame {
     Decal* decals;
     uint glass_mask; // wie viel ein Bildpunkt vom Glas statt vom Dahinter zeigt, gilt mit glass_depth
     uint pad_g;
+    Lamps* lamps; // siehe lamp_types.slang
+    uint2 pad_l;
     // Was der Spieler sich leistet, siehe crates/skald-render/src/quality
     uint4 rays; // ein Strahl je so viele Punkte für Sonne, Indirektes, Spiegelungen (0 = keiner); Proben je Strahl
     float4 reach; // wie weit Indirektes und Spiegelungen reichen (m), bis zu welcher Rauheit gespiegelt wird

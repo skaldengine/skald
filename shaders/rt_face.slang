@@ -6,6 +6,7 @@
 
 /// Ist der Weg versperrt? Durch Haare kommt ein Teil des Lichts
 bool blocked(Frame* f, float3 o, float3 d, float tmax, inout uint s) {
+    if (tmax <= .0005) return false;
     RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc r;
     r.Origin = o;
@@ -47,16 +48,17 @@ bool choose(Frame* f, float3 p, float3 n, float wrap, float2 u, inout uint s, ou
     e = 0;
     dir = 0;
     tmax = 0;
-    for (uint k = 0; k < f->light_count; k++) {
+    Cell near = cell_at(f, p);
+    for (uint k = 0; k < near.n; k++) {
         float3 d;
         float di;
-        float3 c = lamp(f->lights[k], p, d, di);
+        float3 c = lamp(f, near.at + k, p, d, di);
         c *= share(n, d, wrap);
         float g = lum(c);
         if (g <= 0) continue;
         sum += g;
         if (rnd(s) * sum < g) {
-            id = k;
+            id = f->lamps->entries[near.at + k].light & 0xffff;
             best = g;
             e = c;
         }
@@ -64,11 +66,9 @@ bool choose(Frame* f, float3 p, float3 n, float wrap, float2 u, inout uint s, ou
     if (sum <= 0) return false;
     e *= sum / best;
     Light l = f->lights[id];
-    float z = 1 - 2 * u.x, r = sqrt(max(0, 1 - z * z));
-    dir = l.pos + l.radius * float3(r * cos(2 * PI * u.y), z, r * sin(2 * PI * u.y)) - p;
-    tmax = length(dir);
-    dir /= tmax;
-    tmax -= max(.03, l.radius * 1.2);
+    Ray2Lamp r = to_lamp(l, p, u);
+    dir = r.dir;
+    tmax = (l.flags & LF_BARE) != 0 ? 0 : r.free;
     return true;
 }
 
@@ -102,7 +102,7 @@ FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair,
     if (gi) {
         float3 d = cosine_dir(n, blue2(f, px, 2));
         Hit h = trace(f, hair ? p + d * lift : at, d, 60, .08);
-        o.diff += limit(shade(f, h, d, s), f, 12);
+        o.diff += limit(shade(f, h, d, s, 0), f, 12);
         o.hit = h.t;
     } else
         o.diff += lerp(f->ambient * .30, f->ambient, n.y * .5 + .5);

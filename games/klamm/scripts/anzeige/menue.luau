@@ -4,17 +4,8 @@ local S = require("anzeige/stil")
 local HELL, GOLD, MATT = S.HELL, S.GOLD, S.MATT
 local f, text = S.farbe, S.text
 
-local STEUERUNG = {
-    { "attack", "Schlag" },
-    { "heavy", "Schwerer Schlag, halten lädt" },
-    { "dodge", "Ausweichen, zweimal rollt" },
-    { "block", "Blocken, im letzten Moment parieren" },
-    { "jump", "Springen" },
-    { "heal", "Trinken" },
-    { "use", "Geisterschlag, wenn der Fokus reicht" },
-    { "lock", "Gegner erfassen" },
-    { "sprint", "Rennen" },
-}
+-- Was die Tasten tun, Wörter unter steuerung.<name> in texts/
+local STEUERUNG = { "attack", "heavy", "dodge", "block", "jump", "heal", "use", "lock", "sprint" }
 
 local function wahl(liste, x, y, a, al)
     if input:pressed("down") then
@@ -60,13 +51,13 @@ end
 
 function A.draw_pause(liste)
     ui:rect(0, 0, ui.width, 1080, { 0.005, 0.01, 0.01, 0.80 })
-    text(ui.width * 0.27, 300, "Pause", 66, HELL, 1, { a = 0.5, s = 8 })
+    text(ui.width * 0.27, 300, tr("menue.pause"), 66, HELL, 1, { a = 0.5, s = 8 })
     ui:rect(ui.width * 0.27 - 120, 330, 240, 2, f(GOLD, 0.7))
     for i, s in STEUERUNG do
         local y = 318 + (i - 1) * 56
         local x = ui.width * 0.52
-        A.taste(x, y, s[1], 0.95)
-        text(x + 150, y, s[2], 21, MATT, 1, { a = 0, s = 0.6 })
+        A.taste(x, y, s, 0.95)
+        text(x + 190, y, tr("steuerung." .. s), 21, MATT, 1, { a = 0, s = 0.6 })
     end
     return wahl(liste, ui.width * 0.27, 470, 1, 0.5)
 end

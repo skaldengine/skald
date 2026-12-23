@@ -16,10 +16,12 @@ mod instances;
 mod later;
 mod lighting;
 mod mips;
+mod motes;
 mod particles;
 mod pipes;
 mod post;
 mod pyramid;
+mod reference;
 mod skin;
 mod sky;
 mod snap;
@@ -37,7 +39,7 @@ pub use snap::SNAP;
 pub use targets::{Inner, Targets, Want};
 pub use upscale::{Libraries, Method};
 
-use crate::{Look, MAX_INST, Quality, Renderer, View};
+use crate::{Look, MAX_INST, Quality, Renderer, View, view::DECALS_AT};
 use anyhow::{Context, Result};
 use eye::Eye;
 use glam::{Vec2, Vec3};
@@ -49,13 +51,15 @@ use world::Scene;
 pub struct Passes {
     geometry: geometry::Geometry,
     figures: figures::Figures,
-    lighting: lighting::Lighting,
+    pub(crate) lighting: lighting::Lighting,
     denoise: denoise::Denoise,
+    reference: reference::Reference,
     pub skin: skin::Skin,
     sky: sky::Sky,
     fog: fog::Fog,
     composite: composite::Composite,
     particles: particles::Particles,
+    motes: motes::Motes,
     tracks: tracks::Tracks,
     pub upscale: upscale::Upscale,
     post: post::Post,
@@ -81,13 +85,15 @@ impl Passes {
         Ok(Self {
             geometry: geometry::Geometry::new(gpu, pl)?,
             figures: figures::Figures::new(pl),
-            lighting: lighting::Lighting::new(pl),
+            lighting: lighting::Lighting::new(gpu, pl)?,
             denoise: denoise::Denoise::new(pl),
+            reference: reference::Reference::new(pl),
             skin: skin::Skin::new(pl),
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
             particles: particles::Particles::new(pl),
+            motes: motes::Motes::new(pl),
             tracks: tracks::Tracks::new(gpu, pl)?,
             upscale: upscale::Upscale::new(pl, gpu),
             post: post::Post::new(gpu, pl)?,
@@ -162,9 +168,14 @@ impl Renderer {
         self.passes.decals.record(cmd, &self.res, &v.decals);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         self.passes.water.follow(cmd, v, cur);
+        let still = reset == 0 && eye.vp_clean == self.last.vp;
+        self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
+        let lamps = &mut self.passes.lighting.lamps;
+        lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         let mut data = self.data(cmd, v, &eye, &inst, reset);
         let seen = glass::scan(&self.res, things, &inst, &skins, &eye);
-        self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur);
+        let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT != 0);
+        self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
         let skin = self.passes.skin.tex(t, things.iter().any(|i| self.res.has_skin(i.mesh)));
@@ -191,23 +202,24 @@ impl Renderer {
             world(cmd);
             p.weather.shelter(cmd, &x);
         }
-        // Neben der Geometrie: Sie braucht sonst weder die Welt für die Strahlen noch den Nebel
-        cmd.aside(|cmd| {
-            if !first {
-                world(cmd);
-            }
-            p.fog.record(cmd, &x, &p.sky);
-        })?;
+        // Neben der Geometrie: Sie braucht sonst die Welt für die Strahlen nicht
+        if !first {
+            cmd.aside(world)?;
+        }
         figures::settle(&mut self.res, &skins);
         p.water.tend(cmd, &x);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
         cmd.join()?;
-        p.lighting.record(cmd, &x, self.quality.gi, &p.glass, self.quality.sparse());
-        p.denoise.record(cmd, &x, self.quality.denoise);
+        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), self.n, &p.glass);
+        if !p.reference.record(cmd, &x) {
+            p.denoise.record(cmd, &x, self.quality.denoise);
+        }
         p.skin.record(cmd, &x);
         p.glass.tint(cmd, &x);
+        // Braucht das Lichtgitter und die Tiefe dieses Bildes
+        p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.glass.prepare(cmd, &x, &p.fog);
@@ -216,6 +228,7 @@ impl Renderer {
         p.water.record(cmd, &x, &p.fog, &p.glass);
         p.glass.record(cmd, &x, &p.fog, p.water.is_wet());
         p.particles.record(cmd, &x, &p.water, &p.fog, &p.glass, &p.weather);
+        p.motes.record(cmd, &x, &p.fog);
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };

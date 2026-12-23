@@ -179,6 +179,7 @@ Read and write:
 | `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
 | `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. |
 | `power` | Power of the entity's light |
+| `channels` | [Light channels](lights.md#channels) it listens to, a list of numbers |
 | `wet` | 0 = dry, 1 = soaked. Characters get wet in [rain](weather.md#what-gets-wet-and-white) and up to the waterline in water, and dry again. |
 | `climb` | As in the scene file: true, false or nil |
 | `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
@@ -197,6 +198,7 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, and `smooth_pos`: like `po
 | `e:paint{ material = "other", … }` | Exchange materials of this one entity, `e:paint{}` gives the old ones back |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
 | `e:detach()` | |
+| `e:light{ kind, power, … }` | Change some keys of its [lamp](lights.md), or give it one. Returns all keys. `e:light(false)` removes it. |
 
 `where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.
 
@@ -219,7 +221,7 @@ Further fields of entities with a `character`:
 | `root_scale` | Scales the distance clips travel |
 | `clip`, `clip_time` | Current clip and its time, read only |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |
-| `face` | Direction in degrees that the character is turning to. `turn()` sets it. |
+| `heading` | Direction in degrees that the character is turning to. `turn()` sets it. |
 | `state`, `motion` | Current state of its [`moves`](motion.md#moves) and the recording that plays. Read only |
 
 | Method | Effect |
@@ -270,7 +272,7 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 | `input:seize()` | For menus: nobody else sees input for the rest of this frame |
 | `input:pressed(action)` | Pressed in this frame |
 | `input:down(action)` | Held |
-| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. Without an action all keys and the movement. |
+| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. |
 | `time.now`, `time.dt`, `time.real_dt` | |
 | `time.scale` | Slow motion, 0–4 |
 | `time:hitstop(s)` | Almost stop the world for a moment |

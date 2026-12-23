@@ -8,8 +8,10 @@ pub const I_WIND: u32 = 4;
 /// Hat Material, das der Fragment-Shader ausschneidet / alles daran kann Löcher bekommen. Setzt der Renderer selbst
 pub(crate) const I_CUT: u32 = 8;
 pub(crate) const I_HOLES: u32 = 16;
+/// Leuchtet als Lampe, siehe `Shape::Mesh`: Sein Licht kommt nicht noch einmal über Abpraller
+pub const I_LAMP: u32 = 32;
 /// Etwas daran / alles daran lässt Licht durch. Darüber stehen ab Bit 8 die Arten, siehe `res/glass.rs`
-pub(crate) const I_GLASS: u32 = 32;
+pub(crate) const I_GLASS: u32 = 128;
 pub(crate) const I_CLEAR: u32 = 64;
 /// Ab diesem Bit: wie viele Aufkleber daran haften
 pub(crate) const DECALS_AT: u32 = 16;
@@ -40,6 +42,8 @@ pub struct Instance {
     /// Lange Körper ohne feste Haltung (Drachen, Schlangen): Punkte darauf. Der nächste zur Kamera bestimmt den
     /// Detailgrad
     pub body: Vec<Vec3>,
+    /// Lichtkanäle, ein Bit je Kanal: Nur Lampen mit einem gemeinsamen Kanal beleuchten es
+    pub channels: u8,
     /// Andere Materialien für dieses eine Ding: Name im Netz → Name in materials.toml
     pub paint: Option<Arc<BTreeMap<String, String>>>,
     /// Aufkleber, die mit dem Ding wandern
@@ -64,6 +68,7 @@ impl Instance {
             rt: true,
             origin: None,
             body: vec![],
+            channels: 1,
             paint: None,
             decals: None,
         }

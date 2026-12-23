@@ -1,0 +1,24 @@
+# Das Wolfsrudel vor den Steinen am Hang, links des Wegs bei Meter 71. Wer auf dem Weg bleibt, den lassen sie ziehen.
+lager = [-8.3, 6.3]
+namen = ["wolf1", "wolf2", "wolf3"]
+ruhe = ["sit", "lie", "lie"]  # So lagern sie, der erste wacht
+heulen = 46.0           # ab diesem Meter des Wegs ruft der erste einmal
+wach = 10.5             # m zum Lager: sie stehen auf und knurren
+schlaf = 17.0           # ab hier legen sie sich wieder hin
+angriff = 3.3           # m zum Lager: sie greifen an. Der Weg führt 4,6 m daran vorbei
+lassen = 17.0           # so weit vom Lager geben sie die Jagd auf
+zurueck = 58.0          # Meter des Wegs, an dem ein Gefallener wieder aufsteht
+rand = 0.2              # so weit neben dem begehbaren Streifen dürfen sie laufen
+leben = [130, 95, 95]
+haltung = [22, 14, 14]    # so viel stecken sie weg, bevor sie taumeln
+
+[rudel]                 # alles andere ist die Vorgabe von skald/pack
+ring = 4.2
+attackers = 2
+pause = [0.5, 1.4]
+leap = 3.0
+brave = 0
+moral = 0.6
+roam = 1.2
+bite = { clip = "bite", damage = 9, poise = 14, bone = "jaw", radius = 0.22, turn = 240, art = "leicht" }
+lunge = { clip = "lunge", damage = 15, poise = 26, bone = "jaw", radius = 0.26, turn = 150, art = "schwer" }

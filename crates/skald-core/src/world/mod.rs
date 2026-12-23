@@ -98,6 +98,7 @@ pub struct World {
     pub last_down: Bits,
     /// Einstellungen des Spielers und was Skripte vom Fenster wollen
     pub desk: Desk,
+    heard: Option<speech::Heard>,
     pub story: Arc<crate::story::Story>,
     pub texts: Arc<crate::texts::Texts>,
     /// Anfang der Dinge, um Änderungen in den Spielstand zu schreiben
@@ -130,6 +131,8 @@ pub struct World {
     materials: BTreeSet<String>,
     /// Die davon, die sich aufkleben lassen
     decal_materials: BTreeSet<String>,
+    /// Bilder für Lampen, die es gibt
+    pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
     next: u32,
 }

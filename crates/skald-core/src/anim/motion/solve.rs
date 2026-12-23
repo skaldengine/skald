@@ -86,13 +86,14 @@ impl Animator {
     fn compose(&mut self, f: &Frame, m: &mut Motion, dt: f32) -> Legs {
         let mut legs = Legs::Free;
         let mut now = std::mem::take(&mut m.now);
-        if let Some(b) = &m.base {
+        let led = m.led();
+        if let Some(b) = m.base.as_ref().filter(|_| led) {
             b.pose(&mut now);
             m.map.fit(&mut now);
             legs = b.feet().map_or(Legs::Free, Legs::Soles);
         }
-        let keys = m.base.is_none() || self.layers.iter().any(|l| l.clip.bones.is_none());
-        let lead = m.base.is_none() || self.layers.iter().any(|l| l.clip.bones.is_none() && !l.clip.upper);
+        let keys = !led || self.layers.iter().any(|l| l.clip.bones.is_none());
+        let lead = !led || self.layers.iter().any(|l| l.clip.bones.is_none() && !l.clip.upper);
         if keys {
             let kept = (!lead).then(|| (self.treads.clone(), self.feet, self.falls.len()));
             let feet = self.solve_keys(f, m);
@@ -100,7 +101,7 @@ impl Animator {
                 (self.treads, self.feet) = (t, s);
                 self.falls.truncate(n);
             }
-            if m.base.is_none() {
+            if !led {
                 now.copy(&m.key);
             }
             if lead {
@@ -108,10 +109,11 @@ impl Animator {
             }
         }
         let parent = m.map.skel.parent.clone();
-        let (mut two, upper) = (0.0f32, super::Mask::upper());
+        let mut two = m.base.as_ref().filter(|_| led).map_or(0.0, |b| b.grip());
+        let upper = super::Mask::upper();
         for l in &self.layers {
             let Some(b) = &l.clip.bones else {
-                if m.base.is_some() {
+                if led {
                     if l.clip.upper { upper.lay(&mut now, &m.key, 1.0, &parent) } else { now.copy(&m.key) }
                 }
                 continue;

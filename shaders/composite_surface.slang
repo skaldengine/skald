@@ -60,7 +60,7 @@ float3 crystals(Frame* f, Pixel s, float3 di, float3 sun) {
     float3 q = floor(s.p * 520);
     float r1 = hash31(q), r2 = hash31(q + 7.7);
     float3 cn = normalize(s.n + (float3(r1, hash31(q + 3.1), r2) - .5) * 1.5);
-    float3 ls = f->light_count > 0 ? normalize(f->lights[0].pos - s.p) : f->sun_dir;
+    float3 ls = f->lamps->count > 0 ? normalize(f->lights[f->lamps->first].pos - s.p) : f->sun_dir;
     float g = pow(saturate(dot(cn, normalize(s.v + f->sun_dir))), 420);
     float gl = pow(saturate(dot(cn, normalize(s.v + ls))), 420);
     return (s.special - .5) * 2 * (sun * g * 9 + di * gl * 60);

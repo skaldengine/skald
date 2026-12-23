@@ -146,7 +146,12 @@ impl SceneDesc {
             }
             self.place.push(q);
         }
-        self.light.extend(p.light.iter().map(|l| super::LightDesc { pos: s.point(l.pos), ..*l }));
+        self.light.extend(p.light.iter().map(|l| super::LightDesc {
+            pos: s.point(l.pos),
+            dir: s.rot * l.dir,
+            target: l.target.map(|t| s.point(t)),
+            ..l.clone()
+        }));
         self.mist.extend(p.mist.iter().map(|m| super::MistDesc { pos: s.point(m.pos), size: m.size * s.scale, ..*m }));
         self.decal.extend(p.decal.iter().map(|d| d.moved(s.point(d.pos), s.rot, s.scale)));
         for w in &p.water {

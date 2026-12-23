@@ -84,6 +84,7 @@ impl Packed {
             tris: m.info.source_tris,
             cut: false,
             clear: Default::default(),
+            glow: None,
             blows: false,
             flesh: false,
             linked: false,

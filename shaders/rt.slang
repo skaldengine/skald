@@ -1,9 +1,14 @@
 // Licht per Raytracing: weiche Schatten, indirektes Licht und Spiegelungen. Ein Strahl pro Pixel und Art,
 // den Rest erledigt das Entrauschen.
+#ifndef WITH_CLEAR
+#define NO_CLEAR
+#endif
 #include "rt_parts.slang"
 
+#ifndef WITH_CLEAR
 [shader("compute")] [numthreads(8, 8, 1)]
 void lighting(uint3 id: SV_DispatchThreadID) { light_at(id); }
+#endif
 /// Ein Bildpunkt. Mit eigener Strahlen-Pipeline ruft ihn rt_rays.slang
 void light_at(uint3 id) {
     Frame* f = pc.f;

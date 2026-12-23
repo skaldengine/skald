@@ -90,6 +90,8 @@ pub struct Glass {
     seen: Seen,
     /// `back` und `tint` stammen aus dem letzten Bild
     lasting: bool,
+    /// Irgendwo kleben Aufkleber
+    stuck: bool,
 }
 impl Glass {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
@@ -103,6 +105,7 @@ impl Glass {
             tiles: gpu.gpu_buffer("glass tiles", 16 + 4 * 480 * 270)?,
             seen: Seen::default(),
             lasting: false,
+            stuck: false,
         })
     }
     pub fn shift(&mut self) {
@@ -110,7 +113,8 @@ impl Glass {
     }
 
     /// Vor allem anderen: Was steht wo?
-    pub fn begin(&mut self, d: &mut FrameGpu, im: Option<&Images>, seen: Seen, cur: usize) {
+    pub fn begin(&mut self, d: &mut FrameGpu, im: Option<&Images>, seen: Seen, cur: usize, stuck: bool) {
+        self.stuck = stuck;
         self.lasting &= d.reset != 1;
         self.seen = seen;
         (d.glass_tint, d.glass_depth, d.glass_mask) = (u32::MAX, u32::MAX, u32::MAX);
@@ -125,6 +129,10 @@ impl Glass {
         if self.seen.lo.is_some() {
             (d.glass_depth, d.glass_mask) = (im.near.tex, im.mask.tex);
         }
+    }
+    /// Gibt es Glas oder Aufkleber, die das Licht ändern?
+    pub fn marks(&self) -> bool {
+        self.stuck || self.seen.n > 0
     }
     /// Das letzte Bild ohne Glas davor, für indirektes Licht
     pub fn clean<'a>(&self, x: &Ctx<'a>) -> Option<&'a Image> {

@@ -81,7 +81,9 @@ impl World {
         for p in w.scene.place.clone() {
             let first = w.entities.len();
             w.place(&p).with_context(|| format!("{}, [[place]]", p.origin().map_or("".into(), |o| o.to_string())))?;
-            born.extend(w.entities[first..].iter().map(|e| (e.id, key_at(&e.model, e.pos))));
+            // Der Ort aus der Datei, wie bei `[[entity]]`: Ein Spielstand passt auch noch, wenn der Boden sich hebt
+            let rows = w.entities[first..].iter().zip(&p.rows);
+            born.extend(rows.map(|(e, r)| (e.id, key_at(&e.model, r.pos))));
         }
         for (i, d) in w.scene.decal.iter().enumerate() {
             w.check_decal(d).with_context(|| format!("scene {}, [[decal]] no. {}", w.scene_name, i + 1))?;
@@ -114,6 +116,7 @@ impl World {
             moods: Moods::default(),
             cut: true,
             shake: 0.0,
+            muted: 0,
             fade: 1.0,
             rng: Rng(seed),
             height,
@@ -138,9 +141,9 @@ impl World {
             input: Input::default(),
             last_down: 0,
             desk: a.desk.clone(),
+            heard: None,
             story: Default::default(),
             texts: a.texts.clone(),
-            muted: 0,
             memory: Memory::new(a.info.save.remember),
             saves: a.saves.clone(),
             save_info: a.info.save.clone(),
@@ -160,6 +163,7 @@ impl World {
             models: grounds(a, &mats),
             decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),
             materials: mats.into_iter().map(|m| m.0).collect(),
+            pictures: a.lamp_pictures(),
             chars: HashMap::new(),
             next: 1,
             scene,

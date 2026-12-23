@@ -1,7 +1,9 @@
 //! Zustand als JSON, für `skald query` und Tests.
-use super::{Entity, World};
-use glam::Vec3;
+use super::{Entity, World, lights::aim};
+use crate::scene::LightDesc;
+use glam::{Mat4, Vec3};
 use serde_json::{Value, json};
+use skald_render::Shape;
 
 impl World {
     /// Zustand als JSON. `filter`: Teil des Namens oder Modells, oder ein Tag.
@@ -15,15 +17,23 @@ impl World {
         };
         let e: Vec<_> = self.entities.iter().filter(wanted).map(|e| self.describe(e)).collect();
         let (b, c) = self.phys.count();
-        json!({
+        let lamps: Vec<_> = self.places().flat_map(|s| &s.light).collect();
+        let mut j = json!({
             "scene": self.scene_name,
             "time": self.time,
             "camera": { "pos": round(self.cam.pos), "target": round(self.cam.target), "fov": self.cam.fov },
             "fade": self.fade,
             "entities": e,
-            "counts": { "entities": self.entities.len(), "particles": self.fx.count(), "decals": self.decal_count(), "bodies": b, "colliders": c },
+            "counts": {
+                "entities": self.entities.len(), "particles": self.fx.count(), "decals": self.decal_count(),
+                "bodies": b, "colliders": c, "lights": lamps.len(),
+            },
             "store": self.store,
-        })
+        });
+        if filter == "lights" {
+            j["lights"] = lamps.iter().map(|l| shape(l, &Mat4::IDENTITY)).collect();
+        }
+        j
     }
     /// Ein Ding mit allem, was man beim Prüfen wissen will
     fn describe(&self, e: &Entity) -> Value {
@@ -50,11 +60,31 @@ impl World {
             }
             j["attacking"] = c.attack.is_some().into();
         }
+        if let Some(l) = &e.light {
+            j["light"] = shape(l, &e.xform());
+        }
         if e.dissolve > 0.0 {
             j["dissolve"] = e.dissolve.into();
         }
         j
     }
+}
+/// Umriss einer Lampe: Kegel, Fläche oder Kugel, mit Reichweite
+fn shape(l: &LightDesc, x: &Mat4) -> Value {
+    let (pos, dir) = aim(l, x);
+    let mut j = json!({ "kind": l.kind, "pos": round(pos), "range": l.range, "power": l.strength(), "unit": l.unit });
+    if l.shape() != Shape::Point && l.shape() != Shape::Mesh || l.cone().is_some() {
+        j["dir"] = json!(round(dir));
+    }
+    if let Some([inner, outer]) = l.cone() {
+        (j["inner"], j["outer"]) = (inner.into(), outer.into());
+    }
+    match l.shape() {
+        Shape::Rect => j["size"] = json!(l.size),
+        Shape::Disc | Shape::Tube => j["size"] = l.size[0].into(),
+        _ => j["radius"] = l.radius.into(),
+    }
+    j
 }
 fn round(v: Vec3) -> [f64; 3] {
     [v.x, v.y, v.z].map(|x| (x as f64 * 1000.0).round() / 1000.0)
