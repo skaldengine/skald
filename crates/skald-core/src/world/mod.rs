@@ -126,6 +126,8 @@ pub struct World {
     pub log: Vec<String>,
     /// Wege, Sinne und Pläne der Figuren
     pub ai: crate::ai::Ai,
+    /// Städte, Herden, Fabriken: siehe `sim/mod.rs`
+    pub sim: Option<Box<crate::sim::Living>>,
     /// Lippenbewegungen der Sprachaufnahmen
     pub speech: Speech,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,

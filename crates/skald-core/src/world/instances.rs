@@ -31,6 +31,9 @@ impl World {
             self.tune(e, &mut i);
             out.push(i);
         }
+        if let Some(l) = &self.sim {
+            l.instances(self, mesh, &mut out);
+        }
         self.nearest(&mut out);
         out
     }

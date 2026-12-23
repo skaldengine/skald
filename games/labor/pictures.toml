@@ -258,3 +258,20 @@ scene = "wasser"
 at = 2
 cam = [6, -1.1, 8]
 target = [0, -0.9, -5]
+
+# Simulation: the town from above, a street at noon, the same from the hill in the evening
+[[picture]]
+name = "simulation_town"
+scene = "simulation"
+at = 4
+eval = "pose({ pos = v3(20, 0, 30), dist = 260, yaw = 15, hour = 10 })"
+[[picture]]
+name = "simulation_plaza"
+scene = "simulation"
+at = 4
+eval = "pose({ pos = v3(0, 0, -50), dist = 46, yaw = 30, hour = 10 })"
+[[picture]]
+name = "simulation_evening"
+scene = "simulation"
+at = 4
+eval = "pose({ pos = v3(-20, 0, 60), dist = 150, yaw = -35, hour = 20.6 })"

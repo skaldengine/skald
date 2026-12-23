@@ -81,6 +81,11 @@ impl Script {
                 (t.set("name", name)?, t.set("here", here)?);
                 "zone"
             }
+            Event::Sim { kind, id, pos, name, count } => {
+                (t.set("kind", kind)?, t.set("id", id as f64)?, t.set("pos", V3(pos))?);
+                (t.set("name", name)?, t.set("count", count)?);
+                "sim"
+            }
             Event::Lightning { pos, distance, ground } => {
                 (t.set("pos", V3(pos))?, t.set("distance", distance)?, t.set("ground", ground)?);
                 "lightning"

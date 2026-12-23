@@ -186,6 +186,10 @@ Says what this computer can do and what it lacks. With `--report` it renders the
 
 Compares fixed views with stored pictures. See [Comparing pictures](testing.md#comparing-pictures).
 
+### `skald sim`
+
+Runs the [simulation](simulation.md#commands) of a game without graphics: `run` prints numbers over time, `balance` tries values and says when an economy tips over, `bench` and `rules` measure. `ask`, `why` and `plan` ask the running dev mode, `bake` turns a character into still poses for crowds.
+
 ### `skald scene`
 
 Edits the text files of a scene thing by thing. Comments, order and formatting stay as they are: changing a position changes one line. A running dev mode reloads the result. Works without a graphics card and answers with JSON.
@@ -327,6 +331,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `settings [KEY] [VALUE]` | The [options of the player](settings.md): all, one page (`graphics`) or one (`graphics.water high`). `keys.dodge KeyC,Space` changes keys, `--reset` brings back defaults. |
 | `story [FILTER]` | Facts, quests, bag, skills, codex, the running conversation and its answers. `--changed`: only facts that differ from their first value. See [Story](quests.md). |
 | `save list`, `save show SLOT` | [Saved games](saving.md#commands), also `write`, `load`, `delete` |
+| `sim WHAT [OF]` | The [simulation](simulation.md#commands): `state`, `ask "mean(people, mood)"`, `ask people "food < 0.2"`, `why ID`, `plan FILE`, `speed 10` |
 | `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). `perf hitches [NR]` lists [frames that took too long](performance.md#stutters) and works without dev mode. |
 
 Keys for `set` and `variants`:

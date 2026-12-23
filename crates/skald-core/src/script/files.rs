@@ -11,7 +11,7 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 51] = [
+pub const STD: [(&str, &str); 54] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
@@ -63,6 +63,9 @@ pub const STD: [(&str, &str); 51] = [
     ("skald/ui", include_str!("../../lua/ui.luau")),
     ("skald/ui/layout", include_str!("../../lua/ui/layout.luau")),
     ("skald/ui/focus", include_str!("../../lua/ui/focus.luau")),
+    ("skald/overview", include_str!("../../lua/overview.luau")),
+    ("skald/builder", include_str!("../../lua/builder.luau")),
+    ("skald/charts", include_str!("../../lua/charts.luau")),
 ];
 
 /// `game` ist der Ordner des Spiels.

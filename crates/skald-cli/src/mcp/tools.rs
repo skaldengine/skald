@@ -21,6 +21,7 @@ pub fn list() -> Vec<Value> {
         json!({"bot": {"type": "string", "description": "Only this bot"}}),
     ));
     v.push(scene());
+    v.push(simulate());
     let pages = tools::DOCS.iter().map(|d| d.0).collect::<Vec<_>>().join(", ");
     let topic = format!("{pages}, commands. Any other text is searched for");
     v.push(tool(
@@ -68,6 +69,32 @@ fn scene() -> Value {
     t["inputSchema"]["required"] = json!(["do"]);
     t
 }
+/// `skald sim run`, `balance` und `bench`, ohne laufendes Spiel
+fn simulate() -> Value {
+    let text = |t: &str| json!({"type": "string", "description": t});
+    let texts = |t: &str| json!({"type": "array", "items": {"type": "string"}, "description": t});
+    let number = |t: &str| json!({"type": "number", "description": t});
+    tool(
+        "simulate",
+        "Let a simulation from sims/ run without graphics. run: its numbers over time. balance: every combination of \
+         values, when each tips over and what went first. bench: time per step.",
+        json!({
+            "do": {"type": "string", "enum": ["run", "balance", "bench"]},
+            "name": text("File in sims/. Default: the one of the start scene"),
+            "years": number("How long"),
+            "days": number("How long"),
+            "set": texts("Values for this run: param.rain=0.2"),
+            "seed": {"type": "integer"},
+            "show": texts("Numbers to print: people, price.*"),
+            "rows": {"type": "integer", "description": "For run: rows of the table"},
+            "books": {"type": "boolean", "description": "For run: check that money and goods balance"},
+            "try": texts("For balance: param.rain=0.1,0.2,0.4"),
+            "seeds": {"type": "integer", "description": "For balance: runs per combination"},
+            "goal": text("For balance: people > 500"),
+            "people": {"type": "integer", "description": "For bench: people at the start"},
+        }),
+    )
+}
 /// Ein Live-Befehl. Anders als bei den übrigen Werkzeugen stehen Pflichtangaben und das Verbot unbekannter dabei.
 fn live(c: &Command) -> Value {
     let args: Map<String, Value> = c.args().map(|a| (a.name.to_string(), schema(a))).collect();
@@ -104,6 +131,7 @@ pub fn call(root: &Path, game: &str, name: &str, args: Map<String, Value>) -> Va
         "test" => tools::test(root, game, text("bot"))
             .map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
         "scene" => tools::scene::call(root, game, args),
+        "simulate" => tools::sim::call(root, game, args),
         _ => dev::ensure(root, game).and_then(|_| dev::ask(root, name, args)),
     };
     match r {

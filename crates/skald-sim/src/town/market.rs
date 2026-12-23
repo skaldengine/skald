@@ -1,0 +1,191 @@
+//! Preise, Löhne und Bücher. Geld und Waren entstehen und verschwinden nur dort, wo es hier aufgeschrieben wird.
+use super::*;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+/// Vorrat in Tagen, bei dem ein Preis stehen bleibt
+const COVER: f32 = 2.0;
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Books {
+    /// Der Stadt
+    pub money: f64,
+    pub prices: Vec<f32>,
+    pub wage: f32,
+    /// Verbrauch je Tag, gleitend
+    pub daily: Vec<f32>,
+    /// Lager aller Betriebe und Läden
+    pub stock: Vec<f32>,
+    /// Seit der letzten Stunde gebraucht oder vermisst
+    pub wished: Vec<f32>,
+    pub made: Vec<f64>,
+    pub used: Vec<f64>,
+    pub eaten: Vec<f64>,
+    pub lost: Vec<f64>,
+    pub built: Vec<f64>,
+    pub to_out: Vec<f64>,
+    pub from_out: Vec<f64>,
+    /// Handel dieses Tages
+    pub traded: Vec<f32>,
+    pub brought: Vec<f32>,
+    /// Geld von und nach draußen
+    pub flows: BTreeMap<String, f64>,
+    pub open: u32,
+    pub beds: u32,
+    pub idle: u32,
+    pub mood: f32,
+    pub born: u32,
+    pub died: u32,
+    pub starved: u32,
+    pub came: u32,
+    pub left: u32,
+}
+/// Was am Geld und an den Waren nicht aufgeht
+#[derive(Clone, Debug, Default)]
+pub struct Flow {
+    pub name: String,
+    pub have: f64,
+    pub should: f64,
+}
+impl Books {
+    pub fn new(l: &Lists, money: f32) -> Self {
+        let n = l.goods.len();
+        let mut b = Self { money: money as f64, prices: l.base.clone(), mood: 0.7, ..Self::default() };
+        for v in [&mut b.daily, &mut b.stock, &mut b.wished, &mut b.traded, &mut b.brought] {
+            *v = vec![0.0; n];
+        }
+        for v in [&mut b.made, &mut b.used, &mut b.eaten, &mut b.lost, &mut b.built, &mut b.to_out, &mut b.from_out] {
+            *v = vec![0.0; n];
+        }
+        b.flow("start", money);
+        b
+    }
+    /// Zahlen je Ware in der Reihenfolge, die jetzt gilt. Neue Waren haben ihren üblichen Preis
+    pub(crate) fn sorted(mut self, old: &[String], l: &Lists) -> Self {
+        let from: Vec<Option<usize>> = l.goods.iter().map(|g| old.iter().position(|o| o == g)).collect();
+        let first = self.prices.clone();
+        for v in
+            [&mut self.prices, &mut self.daily, &mut self.stock, &mut self.wished, &mut self.traded, &mut self.brought]
+        {
+            *v = from.iter().map(|k| k.and_then(|k| v.get(k).copied()).unwrap_or(0.0)).collect();
+        }
+        for (g, k) in from.iter().enumerate().filter(|k| k.1.is_none_or(|k| k >= first.len())) {
+            let _ = k;
+            self.prices[g] = l.base[g];
+        }
+        for v in [
+            &mut self.made,
+            &mut self.used,
+            &mut self.eaten,
+            &mut self.lost,
+            &mut self.built,
+            &mut self.to_out,
+            &mut self.from_out,
+        ] {
+            *v = from.iter().map(|k| k.and_then(|k| v.get(k).copied()).unwrap_or(0.0)).collect();
+        }
+        self
+    }
+    pub fn flow(&mut self, what: &str, sum: f32) {
+        match self.flows.get_mut(what) {
+            Some(v) => *v += sum as f64,
+            None => drop(self.flows.insert(what.into(), sum as f64)),
+        }
+    }
+}
+impl Town {
+    /// Jede Stunde: Preise folgen Vorrat und Verbrauch, Löhne den offenen Stellen
+    pub(super) fn prices(&mut self, s: &Stage) {
+        let t = &s.tables[HOUSES];
+        let shop: Vec<usize> = t.each().filter(|h| self.works(s, *h).desc.homes == 0).collect();
+        let b = &mut self.books;
+        for g in 0..self.list.goods.len() {
+            let col = t.f(self.list.stock(g));
+            b.stock[g] = shop.iter().map(|h| col[*h]).sum();
+            let per_day = std::mem::take(&mut b.wished[g]) * 24.0;
+            b.daily[g] += (per_day - b.daily[g]) * 0.04;
+            let days = b.stock[g] / b.daily[g].max(0.01);
+            // Knapp: bis zu einem Drittel am Tag teurer. Der übliche Preis zieht ein wenig zurück
+            let short = ((COVER - days) / COVER).clamp(-1.0, 1.0);
+            let base = self.list.base[g];
+            let back = (base / b.prices[g]).ln() * 0.004;
+            b.prices[g] = (b.prices[g] * (short * 0.012 + back).exp()).clamp(base * 0.2, base * 5.0);
+        }
+        let t = &s.tables[PEOPLE];
+        let (mut idle, mut all, mut mood) = (0, 0, 0.0f64);
+        for r in t.each() {
+            mood += t.f(MOOD)[r] as f64;
+            if self.can_work(s, r) {
+                all += 1;
+                idle += (t.u(JOB)[r] == 0) as u32;
+            }
+        }
+        let b = &mut self.books;
+        b.idle = idle;
+        b.mood = if t.count() > 0 { (mood / t.count() as f64) as f32 } else { 0.7 };
+        let short = ((b.open as f32 - idle as f32) / (all as f32 * 0.05).max(3.0)).clamp(-1.0, 1.0);
+        let base = self.people.wage;
+        let back = (base / b.wage.max(0.01)).ln() * 0.002;
+        b.wage =
+            if b.wage == 0.0 { base } else { (b.wage * (short * 0.003 + back).exp()).clamp(base * 0.4, base * 2.5) };
+        if self.now.tick / self.now.per_hour % 24 == 0 {
+            b.traded.iter_mut().for_each(|v| *v = 0.0);
+            b.brought.iter_mut().for_each(|v| *v = 0.0);
+        }
+    }
+    /// Stimmen Geld und Waren mit dem überein, was aufgeschrieben ist?
+    pub fn balance(&self, s: &Stage) -> Vec<Flow> {
+        let (p, h, c) = (&s.tables[PEOPLE], &s.tables[HOUSES], &s.tables[CARTS]);
+        let sum = |t: &crate::Table, c: usize| t.each().map(|r| t.f(c)[r] as f64).sum::<f64>();
+        let b = &self.books;
+        let mut out = vec![Flow {
+            name: "money".into(),
+            have: b.money + sum(p, MONEY) + sum(h, CASH),
+            should: b.flows.values().sum(),
+        }];
+        for (g, n) in self.list.goods.iter().enumerate() {
+            let loaded = |r: &usize| c.u(GOOD)[*r] == g as u32 + 1 && [BRING, UNLOAD].contains(&c.u(TASK)[*r]);
+            let on_carts: f64 = c.each().filter(loaded).map(|r| c.f(AMOUNT)[r] as f64).sum();
+            out.push(Flow {
+                name: n.clone(),
+                have: sum(h, self.list.stock(g)) + on_carts,
+                should: b.made[g] + b.from_out[g] - b.used[g] - b.eaten[g] - b.lost[g] - b.built[g] - b.to_out[g],
+            });
+        }
+        out
+    }
+    /// Zahlen dieser Stunde für die Zeitreihen
+    pub fn numbers(&self, s: &Stage) -> Vec<(String, f32)> {
+        let b = &self.books;
+        let n = s.tables[PEOPLE].count().max(1) as f32;
+        let mut v: Vec<(String, f32)> = [
+            ("money", b.money as f32),
+            ("mood", b.mood),
+            ("idle", b.idle as f32),
+            ("open", b.open as f32),
+            ("beds", b.beds as f32),
+            ("wage", b.wage),
+            ("born", b.born as f32),
+            ("died", b.died as f32),
+            ("starved", b.starved as f32),
+            ("arrived", b.came as f32),
+            ("left", b.left as f32),
+            ("sick", s.tables[PEOPLE].each().filter(|r| s.tables[PEOPLE].u(SICK)[*r] > 0).count() as f32),
+            ("purse", s.tables[PEOPLE].each().map(|r| s.tables[PEOPLE].f(MONEY)[r]).sum::<f32>() / n),
+            ("jam", self.traffic.jam.iter().copied().fold(0.0, f32::max)),
+        ]
+        .map(|(n, v)| (n.to_string(), v))
+        .into();
+        for (k, need) in self.list.needs.iter().enumerate() {
+            let t = &s.tables[PEOPLE];
+            v.push((format!("need.{}", need.name), t.each().map(|r| t.f(NEEDS + k)[r]).sum::<f32>() / n));
+        }
+        for (g, name) in self.list.goods.iter().enumerate() {
+            v.push((format!("price.{name}"), b.prices[g]));
+            v.push((format!("stock.{name}"), b.stock[g]));
+            v.push((format!("made.{name}"), b.made[g] as f32));
+            v.push((format!("used.{name}"), (b.used[g] + b.eaten[g]) as f32));
+        }
+        v
+    }
+}

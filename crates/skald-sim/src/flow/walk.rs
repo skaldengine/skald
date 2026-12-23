@@ -1,0 +1,109 @@
+//! Gehen in Massen: wohin die Regel oder der Befehl will, Abstand zu den anderen, nie durch Wände.
+use super::{GO_X, GO_Z, ORDER, Order, PACE, WAS_X, WAS_Z};
+use crate::{
+    ground::Ground,
+    spots::Spots,
+    table::{AGE, HEADING, Table, X, Z},
+};
+use glam::Vec2;
+use rayon::prelude::*;
+
+/// Wie sich eine Art bewegt
+#[derive(Clone, Copy, Debug)]
+pub struct Mover {
+    pub speed: f32,
+    /// Grad je Sekunde
+    pub turn: f32,
+    pub radius: f32,
+    pub apart: bool,
+    /// Bleibt auf begehbarem Boden
+    pub ground: bool,
+}
+struct Step {
+    at: Vec2,
+    heading: f32,
+    pace: f32,
+    there: bool,
+}
+/// Ein Schritt für alle. `open`: Tempo je Zelle, siehe [`super::open`]
+pub fn walk(t: &mut Table, m: &Mover, g: &Ground, open: &[f32], s: &Spots, orders: &mut [Option<Order>], dt: f32) {
+    let one = |r: usize| step(t, m, g, open, s, orders, dt, r);
+    let all: Vec<Option<Step>> = (0..t.rows()).into_par_iter().with_min_len(512).map(one).collect();
+    let (x, z) = (t.f(X).to_vec(), t.f(Z).to_vec());
+    t.f_mut(WAS_X).copy_from_slice(&x);
+    t.f_mut(WAS_Z).copy_from_slice(&z);
+    for (r, s) in all.iter().enumerate().filter_map(|(r, s)| Some((r, s.as_ref()?))) {
+        t.f_mut(X)[r] = s.at.x;
+        t.f_mut(Z)[r] = s.at.y;
+        t.f_mut(HEADING)[r] = s.heading;
+        t.f_mut(PACE)[r] = s.pace;
+        if s.there {
+            let k = std::mem::take(&mut t.u_mut(ORDER)[r]) as usize;
+            if let Some(Some(o)) = orders.get_mut(k.wrapping_sub(1)) {
+                o.many = o.many.saturating_sub(1);
+            }
+        }
+    }
+}
+#[allow(clippy::too_many_arguments)]
+fn step(
+    t: &Table,
+    m: &Mover,
+    g: &Ground,
+    open: &[f32],
+    s: &Spots,
+    orders: &[Option<Order>],
+    dt: f32,
+    r: usize,
+) -> Option<Step> {
+    if !t.is_live(r) {
+        return None;
+    }
+    let p = Vec2::new(t.f(X)[r], t.f(Z)[r]);
+    let mut want = Vec2::new(t.f(GO_X)[r], t.f(GO_Z)[r]).clamp_length_max(1.0);
+    let order = (t.u(ORDER)[r] as usize).checked_sub(1).and_then(|k| orders.get(k)?.as_ref());
+    let mut there = false;
+    if let Some(o) = order {
+        let d = p.distance(o.to);
+        // Einer steht am Punkt, tausend stehen als Kreis darum
+        there = d < (m.radius * 1.2).max((o.many as f32).sqrt() * m.radius * 1.15);
+        want = if d < g.cell * 1.5 { (o.to - p).normalize_or_zero() } else { o.field.dir(p) };
+    }
+    let mut push = Vec2::ZERO;
+    if m.apart {
+        let reach = m.radius * 2.6;
+        s.each(p, reach, |k, q, d2| {
+            if k as usize == r {
+                return;
+            }
+            let d = d2.sqrt();
+            // Genau aufeinander: jeder in seine Richtung
+            let away = if d > 1e-3 { (p - q) / d } else { Vec2::from_angle(r as f32 * 2.4) };
+            push += away * (1.0 - d / reach) * if d < m.radius * 2.0 { 2.2 } else { 0.7 };
+        });
+        push = push.clamp_length_max(1.5);
+    }
+    let v = (want + push).clamp_length_max(1.0);
+    let mut heading = t.f(HEADING)[r];
+    let mut speed = v.length();
+    if speed > 0.05 {
+        let to = (-v.x).atan2(-v.y).to_degrees();
+        let off = (to - heading + 180.0).rem_euclid(360.0) - 180.0;
+        heading += off.clamp(-m.turn * dt, m.turn * dt);
+        heading = (heading + 180.0).rem_euclid(360.0) - 180.0;
+        // Wer sich erst umdrehen muss, läuft noch nicht
+        speed *= (1.0 - (off.abs() - m.turn * dt).max(0.0) / 120.0).clamp(0.1, 1.0);
+    } else {
+        speed = 0.0;
+    }
+    let here = g.at(p.x, p.y);
+    let k = if m.ground { open[here].max(0.3) } else { 1.0 };
+    let go = v.normalize_or_zero() * speed * m.speed * k * dt;
+    let free = |q: Vec2| g.inside(q) && (!m.ground || open[g.at(q.x, q.y)] > 0.0 || open[here] == 0.0);
+    let q = [p + go, p + Vec2::new(go.x, 0.0), p + Vec2::new(0.0, go.y)].into_iter().find(|q| free(*q)).unwrap_or(p);
+    Some(Step { at: q, heading, pace: t.f(PACE)[r] + p.distance(q), there })
+}
+/// Alle werden älter
+pub fn age(t: &mut Table, dt: f32) {
+    t.f_mut(AGE).par_chunks_mut(16384).for_each(|v| v.iter_mut().for_each(|a| *a += dt));
+}

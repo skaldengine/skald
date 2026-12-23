@@ -74,6 +74,9 @@ enum Cmd {
     Doctor(doctor::Opts),
     /// Edit the text of a scene thing by thing: list, get, set, add, move, delete, split, … Answers with JSON
     Scene(tools::scene::Opts),
+    /// Simulations without graphics: run years, try values, measure. Also asks the running dev mode
+    #[command(subcommand)]
+    Sim(tools::sim::Cmd),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
     /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed
@@ -176,6 +179,7 @@ pub fn run() -> Result<()> {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
             Ok(())
         }
+        Cmd::Sim(c) => tools::sim::run(&root, game, c),
         Cmd::Build(o) => tools::build(&root, game, o),
         Cmd::Text(t) => tools::text::run(&root, game, &t),
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),

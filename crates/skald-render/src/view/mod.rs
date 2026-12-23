@@ -8,6 +8,7 @@ mod develop;
 mod edit;
 mod env;
 mod instance;
+mod plan;
 
 pub use air::*;
 pub use camera::Camera;
@@ -18,6 +19,7 @@ pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
 pub use edit::*;
 pub use env::Env;
 pub use instance::*;
+pub use plan::*;
 
 use crate::{Lamp, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
 use std::sync::Arc;
@@ -48,6 +50,8 @@ pub struct View {
     pub tide: Option<Tide>,
     /// Störungen der Wasseroberfläche in diesem Bild: x, z, Radius, Stärke
     pub drops: Vec<[f32; 4]>,
+    /// Straßen und Farbkarten auf dem Boden
+    pub plan: Option<Plan>,
     /// 0 = schwarz, 1 = normal
     pub fade: f32,
     /// Harter Schnitt: Zeitverlauf verwerfen

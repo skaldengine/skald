@@ -16,6 +16,7 @@ pub mod save;
 pub mod scene;
 pub mod script;
 pub mod settings;
+pub mod sim;
 pub mod story;
 pub mod text;
 pub mod texts;

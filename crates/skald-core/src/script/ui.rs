@@ -58,6 +58,16 @@ impl UserData for UiU {
                 (w.ui.width * 0.5 + q.x * k, 540.0 - q.y * k, q.z < -0.1)
             })
         });
+        // Umgekehrt: der Strahl, der durch diese Stelle des Bildes geht
+        m.add_method("ray", |lua, _, (x, y): (f32, f32)| {
+            with(lua, |w| {
+                let c = w.cam;
+                let k = 540.0 / (w.desk.fov(c.fov).to_radians() * 0.5).tan();
+                let q = Vec3::new((x - w.ui.width * 0.5) / k, (540.0 - y) / k, -1.0);
+                let dir = Mat4::look_at_rh(c.pos, c.target, Vec3::Y).inverse().transform_vector3(q);
+                (V3(c.pos), V3(dir.normalize_or(-Vec3::Y)))
+            })
+        });
     }
 }
 fn texts<M: UserDataMethods<UiU>>(m: &mut M) {

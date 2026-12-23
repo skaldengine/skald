@@ -18,6 +18,7 @@ mod mips;
 mod motes;
 mod particles;
 mod pipes;
+mod plan;
 mod post;
 mod pyramid;
 mod reference;
@@ -61,6 +62,7 @@ pub struct Passes {
     particles: particles::Particles,
     motes: motes::Motes,
     tracks: tracks::Tracks,
+    plan: plan::Plans,
     pub upscale: upscale::Upscale,
     post: post::Post,
     pub water: water::Water,
@@ -94,6 +96,7 @@ impl Passes {
             particles: particles::Particles::new(pl),
             motes: motes::Motes::new(pl),
             tracks: tracks::Tracks::new(gpu, pl)?,
+            plan: Default::default(),
             upscale: upscale::Upscale::new(pl, gpu),
             post: post::Post::new(gpu, pl)?,
             water: water::Water::new(pl),
@@ -168,6 +171,7 @@ impl Renderer {
         let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         self.passes.water.follow(cmd, v, cur);
+        self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
         let still = reset == 0 && eye.vp_clean == self.last.vp;
         self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
         let lamps = &mut self.passes.lighting.lamps;

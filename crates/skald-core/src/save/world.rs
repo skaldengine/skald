@@ -116,7 +116,19 @@ impl World {
             "env": changed,
         });
         self.store.insert("_here".into(), here);
+        self.keep_sim();
         self.store_dirty = true;
+    }
+    /// Spielstand dieses Augenblicks, wie ihn eine Datei hätte. `all`: auch, was in der Szene geschah
+    pub fn kept(&mut self, all: bool) -> Map<String, Value> {
+        if !all {
+            return self.store.clone();
+        }
+        self.capture();
+        let s = self.store.clone();
+        self.store.remove("_here");
+        self.forget_sim();
+        s
     }
     /// Die Szene wird verlassen: behalten oder vergessen, was in ihr geschah
     pub(crate) fn leave(&mut self) {
@@ -124,8 +136,10 @@ impl World {
         let here = self.scene_name.clone();
         if self.scene.remember.unwrap_or(self.memory.remember == Remember::All) {
             self.write_down(&here);
+            self.keep_sim();
         } else {
             self.forget(&here);
+            self.forget_sim();
         }
         let zones: Vec<String> = self.memory.base.keys().filter(|p| **p != here).cloned().collect();
         zones.iter().for_each(|z| self.leave_zone(z));
@@ -144,6 +158,7 @@ impl World {
         for p in &places {
             self.restore_place(p)?;
         }
+        self.restore_sim()?;
         let Some(h) = self.store.remove("_here") else { return Ok(()) };
         if h.get("scene").and_then(Value::as_str) != Some(&self.scene_name) {
             return Ok(());

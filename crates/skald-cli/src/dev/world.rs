@@ -39,6 +39,18 @@ impl Dev {
         };
         s.e.replace(g)
     }
+    /// Eine Datei aus `sims/` ist anders: weiter wie nach einem geladenen Spielstand, mit den neuen Werten
+    pub(super) fn sim(&mut self, s: &mut Session) -> Result<()> {
+        if self.still || s.e.game.world.borrow().sim.is_none() {
+            return self.world(s);
+        }
+        let models = s.e.a.all_models()?;
+        s.e.a.upload_basics(&mut s.e.r, &models)?;
+        s.e.use_materials(&self.mats)?;
+        let scene = s.e.game.world.borrow().scene_name.clone();
+        let g = fresh(s, &scene)?;
+        s.e.replace(g)
+    }
 }
 /// `settings.toml` und `input.toml` des Spiels neu lesen. Rückgabe: es sind noch dieselben Handlungen
 fn options(s: &mut Session) -> Result<bool> {
@@ -51,7 +63,12 @@ fn options(s: &mut Session) -> Result<bool> {
 }
 /// Neues Spiel mit demselben Spielstand, eine halbe Sekunde weit gerechnet
 fn fresh(s: &Session, scene: &str) -> Result<Game> {
-    let store = s.e.game.world.borrow().store.clone();
+    let store = {
+        let mut w = s.e.game.world.borrow_mut();
+        // Eine Stadt, die Stunden gewachsen ist, fängt nicht von vorn an
+        let keep = w.sim.is_some();
+        w.kept(keep)
+    };
     let mut g = Game::new(&s.e.a, scene, store)?;
     for _ in 0..30 {
         g.tick(&s.e.a, idle(), s.e.size)?;

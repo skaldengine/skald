@@ -31,10 +31,11 @@ struct Head {
     nav: Option<NavDesc>,
     sound: SceneSound,
     accept: Vec<AcceptDesc>,
+    sim: Option<String>,
 }
-pub const HEAD: [&str; 13] = [
+pub const HEAD: [&str; 14] = [
     "env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember", "nav", "sound",
-    "accept",
+    "accept", "sim",
 ];
 
 impl SceneDesc {
@@ -96,7 +97,7 @@ impl SceneDesc {
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
         (self.sky, self.weather, self.mood, self.accept) = (h.sky, h.weather, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
-        (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
+        (self.remember, self.nav, self.sound, self.sim) = (h.remember, h.nav, h.sound, h.sim);
         Ok(())
     }
     fn verify(&self, a: &Assets, name: &str) -> Result<()> {
@@ -105,6 +106,9 @@ impl SceneDesc {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
         self.nav.iter().try_for_each(|n| n.check(name))?;
+        if let Some(n) = &self.sim {
+            crate::sim::check(a, n).with_context(|| format!("scenes/{name}.toml, sim"))?;
+        }
         for (i, w) in self.water.iter().enumerate() {
             if let Some(c) = w.complaint() {
                 bail!("scenes/{name}.toml: [[water]] no. {} {c}", i + 1);

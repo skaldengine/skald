@@ -34,6 +34,7 @@ impl World {
             mists: self.mists(),
             treads: self.treads(),
             backdrop: self.desk.backdrop,
+            plan: self.sim.as_ref().and_then(|l| l.ground_plan()),
             ..Default::default()
         };
         self.ui.hand_over(&mut v);

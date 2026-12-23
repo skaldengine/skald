@@ -2903,6 +2903,7 @@ dependencies = [
  "skald-files",
  "skald-gpu",
  "skald-render",
+ "skald-sim",
  "skald-sound",
  "toml",
  "winit",
@@ -2927,6 +2928,7 @@ dependencies = [
  "skald-files",
  "skald-nav",
  "skald-render",
+ "skald-sim",
  "skald-sound",
  "skrifa 0.50.0",
  "toml",
@@ -3030,6 +3032,20 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-gpu",
+]
+
+[[package]]
+name = "skald-sim"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam 0.30.10",
+ "rayon",
+ "serde",
+ "serde_json",
+ "toml",
+ "zstd",
 ]
 
 [[package]]

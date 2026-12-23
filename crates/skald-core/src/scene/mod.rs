@@ -69,6 +69,8 @@ pub struct SceneDesc {
     /// Netz für Wege von Figuren
     pub nav: Option<NavDesc>,
     pub sound: SceneSound,
+    /// Simulation aus `sims/`, die in dieser Szene läuft
+    pub sim: Option<String>,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml
