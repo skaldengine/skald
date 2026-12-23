@@ -177,7 +177,13 @@ function H:gehen(dt, l)
     if self.atemlos and not input:down("sprint") or self.ausdauer > 30 then self.atemlos = false end
     e.vel = if self.wohin then self.wohin * v else v3()
     self.tempo_jetzt = mag(flat(e.vel))
-    if ziel and not self.rennt then
+    -- Rückwärts rennt niemand: Wer im Laufen vom Gegner weg will, dreht ihm den Rücken zu
+    local weg = 0
+    if ziel and v > T.gehen * 1.3 and z == "frei" then
+        weg = -vector.dot(self.wohin, vector.normalize(flat(ziel.e.pos - e.pos) + v3(0, 0, 1e-4)))
+    end
+    self.flieht = weg > (if self.flieht then 0.25 else 0.5)
+    if ziel and not self.rennt and not self.flieht then
         turn(e, yaw_to(e.pos, ziel.e.pos), T.wenden, dt)
     elseif self.wohin then
         turn(e, yaw_to(v3(), self.wohin), T.wenden, dt)

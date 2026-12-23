@@ -83,6 +83,15 @@ cam = [-0.2, 1.8, -31]
 target = [-3.4, 2.6, -50]
 fov = 62
 [[picture]]
+name = "animation"
+scene = "animation"
+at = 2
+[[picture]]
+name = "animation_run"
+scene = "animation"
+at = 1.6
+eval = "run_to(v3(1, 0, -0.6))"
+[[picture]]
 name = "szenen_village"
 scene = "szenen"
 at = 3

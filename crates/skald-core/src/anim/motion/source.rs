@@ -80,6 +80,14 @@ pub trait PoseSource: Send + Sync {
     fn may_drift(&self) -> bool {
         false
     }
+    /// Wie fest die linke Hand mit an der Waffe ist, 0..1
+    fn grip(&self) -> f32 {
+        0.0
+    }
+    /// Überlässt die Figur ihrer Grundhaltung und dem errechneten Gang, als gäbe es diese Quelle nicht
+    fn resting(&self) -> bool {
+        false
+    }
     /// Ist eine einmalige Bewegung zu Ende?
     fn done(&self) -> bool {
         false
