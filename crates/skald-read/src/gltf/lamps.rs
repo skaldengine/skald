@@ -44,7 +44,7 @@ impl Doc {
                 dir: n.global.transform_vector3(Vec3::NEG_Z).normalize_or(Vec3::NEG_Y),
                 color: floats::<3>(&l["color"], [1.0; 3]).into(),
                 power: float(&l["intensity"], 1.0).max(0.0),
-                range: l["range"].as_f64().map(|r| r as f32).filter(|r| *r > 0.0),
+                range: Some(float(&l["range"], 0.0)).filter(|r| *r > 0.0),
             })
         };
         nodes.iter().filter_map(lamp).filter(|l| l.pos.is_finite() && l.power.is_finite()).collect()

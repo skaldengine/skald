@@ -102,6 +102,21 @@ To forget your changes to a material, delete its section and import again. Secti
 
 Where everything came from is written in `imports.toml` in the folder of the game. Keep it in your version control, it is not part of the finished game. Do not edit pictures in `textures/` that come from a model. Give your own version another name and put that into the material.
 
+## Damaged and very large files
+
+A file from the internet cannot be trusted, so every length, number and reference in it is checked before it is used. A damaged file ends with one sentence that says what is wrong. The limits are far above what a game needs:
+
+| | At most |
+|---|---|
+| A file, or all data of a model unpacked | 4 GB |
+| Objects in a file, below each other | 200 000, 1000 |
+| Triangles of one model | 20 million |
+| Objects with `--split` | 5000 |
+| Bones, shapes of a mesh | 256, 1024 |
+| Edge of a picture | 16384 pixels, stored with 4096 |
+| Distance from the origin | 1000 km. Beyond it the unit is wrong, use `--scale` |
+| Length of a motion | One hour |
+
 ## Materials
 
 Each material becomes a section in `materials.toml` and, if it has pictures, a set in `textures/`.

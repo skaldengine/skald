@@ -5,8 +5,13 @@ use glam::Vec3;
 use skald_asset::RawMesh;
 use std::collections::BTreeSet;
 
+/// So viele Modelle aus einer Datei will niemand mehr einzeln haben
+const MOST: usize = 5000;
+
 pub fn run(j: &Job) -> Result<()> {
     let nodes = j.doc.nodes();
+    let count = nodes.iter().filter(|n| n.mesh.is_some()).count();
+    ensure!(count <= MOST, "{count} objects are too many for --split, the limit is {MOST}");
     let mut done = BTreeSet::new();
     let (mut names, mut notes) = (vec![], BTreeSet::new());
     for (k, n) in nodes.iter().enumerate().filter(|n| n.1.mesh.is_some()) {
