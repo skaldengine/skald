@@ -1,6 +1,7 @@
 //! Gelenke, Seile, Räume, Stoffe, Druckwellen und Fragen an die Physik: `world:joint{…}`, `world:overlap{…}`.
 mod body;
 mod cloth;
+mod rays;
 mod slide;
 mod things;
 
@@ -180,6 +181,7 @@ pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
         ids.dedup();
         ids.into_iter().filter(|i| *i != 0 && !is_plant(*i)).map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
+    m.add_method("rays", |lua, _, a: (Value, Vec<V3>, Option<f32>, Option<Table>)| rays::rays(lua, a));
     m.add_method("sweep", |lua, _, t: Table| {
         let t = ends(lua, &t, &[])?;
         let ignore = ignored(&t)?;

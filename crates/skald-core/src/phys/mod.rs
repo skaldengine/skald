@@ -2,6 +2,7 @@
 #[cfg(test)]
 mod afloat;
 mod ask;
+mod bundle;
 mod capsule;
 mod car;
 mod cart;
@@ -39,6 +40,7 @@ mod tiles;
 mod touch;
 mod wall;
 
+pub use bundle::Beam;
 pub use capsule::Build;
 pub use car::{Crash, spin_between};
 pub use cart::Pedals;
