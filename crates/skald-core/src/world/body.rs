@@ -30,6 +30,7 @@ impl World {
             if e.name.is_empty() { &e.model } else { &e.name }
         );
         match on {
+            false if e.boat.is_some() => self.phys.strip_deck(id),
             false => self.phys.clear(id),
             true if b.mass > 0.0 => self.phys.dynamic(id, &b.desc, &e.model, e.pos, e.rot, e.scale, b.mass)?,
             true => self.phys.fixed(id, &b.desc, &e.model, e.pos, e.rot, e.scale)?,
