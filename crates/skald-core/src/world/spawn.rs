@@ -20,6 +20,9 @@ impl World {
         // Nichts Halbes stehen lassen
         self.furnish(id, d).inspect_err(|_| self.remove(id))?;
         self.remember_spawned(id, d);
+        if let Some(b) = &mut self.births {
+            b.push((id, Box::new(d.clone())));
+        }
         Ok(id)
     }
     /// Dem neuen, letzten Ding alles geben, was die Beschreibung verlangt
@@ -221,6 +224,8 @@ impl Char {
             travel: None,
             marks: Default::default(),
             stow: 0.0,
+            led: None,
+            slip: Vec3::ZERO,
             hurt,
             face: face.map(|k| Box::new(crate::face::Face::new(k, |n| rig.bone(n)))),
             desc,

@@ -120,7 +120,7 @@ All materials run through the same shader. Changing, adding or removing a layer 
 
 ## Dirt
 
-Everything that moves collects dirt while the game runs, or none, if the game says so. `dirt` of an [entity](scene-format.md#entity-one-thing) says how much: a car after a rally stage, a wanderer up to the knees in mud, a horse.
+Everything that moves collects dirt while the game runs, or none, if the game says so. `dirt` of an [entity](scene-format.md#entity-a-thing) says how much: a car after a rally stage, a wanderer up to the knees in mud, a horse.
 
 ```lua
 car.dirt = math.min(car.dirt + slip * dt * 0.02, 0.8)
@@ -171,6 +171,6 @@ paint = { color = [1, 1, 1], metal = 0.2 }
 
 `special = "paint"` is short for `paint = {}`. Without a layer `a` no texture is needed. With one, its colour multiplies `color` and its relief (`bump`) bends both coats; its roughness and metal are ignored.
 
-One material serves for cars of every colour: `tint = [r, g, b, 1]` of the [entity](scene-format.md#entity-one-thing) multiplies `color` and `flip`. `vary`, `wear` and the contact with the ground are off for paint, unless the material names `contact`. Snow settles on it and rain makes it wet like everything else.
+One material serves for cars of every colour: `tint = [r, g, b, 1]` of the [entity](scene-format.md#entity-a-thing) multiplies `color` and `flip`. `vary`, `wear` and the contact with the ground are off for paint, unless the material names `contact`. Snow settles on it and rain makes it wet like everything else.
 
 The clear coat takes the reflection ray every pixel has anyway, the base coat takes the one for bounced light. Paint therefore costs no additional rays. Other materials pay nothing.

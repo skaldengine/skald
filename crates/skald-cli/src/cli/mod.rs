@@ -2,7 +2,7 @@
 mod shot;
 pub mod values;
 
-use crate::{boot, client, dev, doctor, editor, film, import, mcp, new, tools, upscale, window};
+use crate::{boot, client, dev, doctor, editor, film, import, link::Link, mcp, net, new, tools, upscale, window};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use std::path::Path;
@@ -116,6 +116,13 @@ enum Cmd {
     /// Surfaces in stock, made from rules: brick, asphalt, rust, leather, … Write one into the game as a material
     #[command(subcommand)]
     Material(tools::material::Cmd),
+    /// Run a server without graphics and sound. Others join with 'skald play --join ADDRESS'
+    Host(net::HostOpts),
+    /// Playing together: try a bad line, look for games, make tickets
+    #[command(subcommand)]
+    Net(net::Cmd),
+    /// Keep a list of open games, for games whose net.toml names this computer as its directory
+    Directory(net::DirectoryOpts),
     /// Tools for agents over the Model Context Protocol
     Mcp,
     #[command(external_subcommand)]
@@ -150,6 +157,8 @@ struct Win {
     /// neither read nor written
     #[arg(long, value_name = "KEY=VALUE")]
     set: Vec<String>,
+    #[command(flatten)]
+    link: Link,
 }
 
 pub fn run() -> Result<()> {
@@ -161,6 +170,9 @@ pub fn run() -> Result<()> {
     }
     if let Cmd::Pack(p) = &c.cmd {
         return tools::pack::run(p);
+    }
+    if let Cmd::Directory(o) = &c.cmd {
+        return net::directory(o);
     }
     let root = boot::root()?;
     let (game, validate) = (c.game.as_str(), c.validate);
@@ -179,7 +191,8 @@ pub fn run() -> Result<()> {
         Cmd::Play(w) => open(&root, game, validate, w, false),
         Cmd::Dev { win, headless: false } => open(&root, game, validate, win, true),
         Cmd::Dev { win, .. } => {
-            dev::headless(&root, game, win.scene.as_deref(), win.size.unwrap_or([1920, 1080]), validate)
+            let size = win.size.unwrap_or([1920, 1080]);
+            dev::headless(&root, game, win.scene.as_deref(), size, validate, &win.link)
         }
         Cmd::Edit(o) => editor::run(&root, game, validate, o),
         Cmd::Shot(s) => shot::run(&root, game, validate, &s),
@@ -211,7 +224,9 @@ pub fn run() -> Result<()> {
         }
         Cmd::Build(o) => tools::build(&root, game, o),
         Cmd::Text(t) => tools::text::run(&root, game, &t),
-        Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
+        Cmd::Host(o) => net::host(&root, game, &o),
+        Cmd::Net(c) => net::run(&root, game, c),
+        Cmd::Docs { .. } | Cmd::Pack(_) | Cmd::Directory(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(&root, game, &o),
         Cmd::Lips { name } => tools::lips(&root, game, &name),
         Cmd::Recipe { topic, measure: true } => tools::recipe::measure(&root, topic.as_deref()),
@@ -242,6 +257,7 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
         hitches: true,
         bot: w.bot,
         set: w.set,
+        link: w.link,
     })
 }
 fn check(root: &Path, game: &str) -> Result<()> {

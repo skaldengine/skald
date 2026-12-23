@@ -49,6 +49,7 @@ pub struct Told {
     pub speed: f32,
 }
 /// Zustand der Fortbewegung einer Figur
+#[derive(Clone)]
 pub struct Travel {
     pub opts: Opts,
     pub ask: Ask,

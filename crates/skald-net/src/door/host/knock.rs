@@ -1,0 +1,126 @@
+//! Fremde vor der Tür: erst der Keks, dann der Handschlag, dann ein Platz.
+use super::{
+    super::{
+        Pass,
+        greet::{ACCEPT, COOKIE, Knock, No, REFUSE, VERSION, head, read_knock},
+        tidy,
+    },
+    Host, News, PENDING, Pending, seat,
+};
+use crate::{
+    bits::{Reader, Writer},
+    conn::{CONTROL, Conn},
+    line::{Line, SEC, Time},
+    secret::{begin, same, seal},
+};
+use std::net::SocketAddr;
+
+impl Host {
+    pub(super) fn knock(&mut self, data: &[u8], from: SocketAddr, line: &mut dyn Line, now: Time) -> Option<()> {
+        if !self.knocks.pass(from, now, 20, 2000) {
+            return None;
+        }
+        let k = read_knock(data).ok()?;
+        let no = |line: &mut dyn Line, n: No| {
+            let mut w = head(REFUSE, k.nonce);
+            w.put(n as u32, 8);
+            line.send(from, &w.done());
+        };
+        if k.version != VERSION {
+            no(line, No::Version);
+            return None;
+        }
+        if k.game != self.rules.game {
+            no(line, No::Game);
+            return None;
+        }
+        let turn = now / (20 * SEC);
+        if ![turn, turn.saturating_sub(1)].iter().any(|t| same(&k.cookie, &self.cookie(from, k.nonce, *t))) {
+            let mut w = head(COOKIE, k.nonce);
+            w.bytes(&self.cookie(from, k.nonce, turn));
+            line.send(from, &w.done());
+            return None;
+        }
+        // Ab hier stimmt die Adresse
+        if let Some(p) = self.pending.iter().find(|p| p.from == from && p.nonce == k.nonce) {
+            line.send(from, &p.reply);
+            return None;
+        }
+        if self.pending.len() >= PENDING || self.pending.iter().filter(|p| p.from.ip() == from.ip()).count() >= 16 {
+            return None;
+        }
+        self.accept(&k, from, line, now)
+    }
+    fn cookie(&self, from: SocketAddr, nonce: u64, turn: u64) -> [u8; 16] {
+        seal(&self.cookies, b"cookie", &[from.to_string().as_bytes(), &nonce.to_le_bytes(), &turn.to_le_bytes()])
+    }
+    fn accept(&mut self, k: &Knock, from: SocketAddr, line: &mut dyn Line, now: Time) -> Option<()> {
+        let mut n = begin(&k.game.to_le_bytes(), &self.rules.password, Some(&self.rules.pair)).ok()?;
+        let mut b = [0; 512];
+        n.read_message(&k.noise, &mut b).ok()?;
+        let len = n.write_message(&[], &mut b).ok()?;
+        let mut w = head(ACCEPT, k.nonce);
+        w.blob(&b[..len]);
+        let reply = w.done();
+        line.send(from, &reply);
+        let conn = Conn::new(n.into_stateless_transport_mode().ok()?, now, self.rules.rate);
+        self.pending.push(Pending { from, nonce: k.nonce, reply, conn, since: now });
+        Some(())
+    }
+    /// Der Erste Satz: wer er ist und was er weiß
+    pub(super) fn enter(&mut self, mut p: Pending, m: &[u8], now: Time) {
+        let answer = (|| -> Result<(usize, bool), String> {
+            let odd = |_| "the greeting is damaged".to_string();
+            let mut r = Reader::new(m);
+            let version = r.long().map_err(odd)?;
+            let name = tidy(&r.text(super::super::NAME).map_err(odd)?);
+            let token = r.text(600).map_err(odd)?;
+            let back: Vec<u8> = r.blob(16).map_err(odd)?;
+            if version != self.rules.version && self.rules.version != 0 {
+                return Err("the files of the game differ: both sides need the same version".into());
+            }
+            if let Ok(b) = <[u8; 16]>::try_from(back)
+                && let Some(k) = self.seats.iter().position(|s| s.as_ref().is_some_and(|s| same(&s.secret, &b)))
+            {
+                return Ok((k, true));
+            }
+            let pass = self.check_pass(&token)?;
+            let k = self.seats.iter().position(Option::is_none).ok_or(No::text(No::Full as u32))?;
+            let (name, note) = pass.map_or((name, String::new()), |p| (tidy(&p.name), p.note));
+            self.seats[k] = Some(seat(name, note, None, false));
+            Ok((k, false))
+        })();
+        let (k, again) = match answer {
+            Ok(a) => a,
+            Err(why) => {
+                p.conn.close(&why);
+                // Bleibt nur, bis der Abschied draußen ist
+                self.pending.push(Pending { since: 0, ..p });
+                return;
+            }
+        };
+        let Some(s) = &mut self.seats[k] else { return };
+        if let Some((old, _)) = s.line.take() {
+            self.at.remove(&old);
+        }
+        let mut w = Writer::new();
+        w.put(k as u32, 8);
+        w.bytes(&s.secret);
+        w.bit(again);
+        p.conn.write(CONTROL, &w.done());
+        s.line = Some((p.from, p.conn));
+        self.at.insert(p.from, k);
+        (s.gone, s.strikes) = (now, 0.0);
+        self.news.push(News::Joined { seat: k, again });
+    }
+    fn check_pass(&mut self, token: &str) -> Result<Option<Pass>, String> {
+        let Some(key) = &self.rules.tokens else { return Ok(None) };
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        self.used.retain(|_, until| *until > now);
+        let p = Pass::read(token, key, now).ok_or("this server needs a valid token")?;
+        if self.used.insert(p.once, p.until).is_some() {
+            return Err("this token was already used".into());
+        }
+        Ok(Some(p))
+    }
+}

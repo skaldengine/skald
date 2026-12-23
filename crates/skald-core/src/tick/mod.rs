@@ -4,6 +4,8 @@ mod attack;
 mod traces;
 mod walk;
 
+pub use walk::Led;
+
 use crate::{
     input::Input,
     world::{Entity, Event, World},
@@ -103,6 +105,10 @@ impl World {
             if self.fx.emitters[k].desc.rate > 0.0 {
                 self.fx.emitters[k].floor = self.deck(self.fx.emitters[k].desc.pos);
             }
+        }
+        if self.fx.muted {
+            // Diese Funken flogen schon
+            return;
         }
         for (id, who) in self.fx.trails() {
             let b = self.blade(who);

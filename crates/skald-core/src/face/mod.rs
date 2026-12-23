@@ -60,6 +60,7 @@ pub struct See {
     pub target: Option<Vec3>,
 }
 
+#[derive(Clone)]
 pub struct Face {
     pub kind: Arc<FaceKind>,
     /// Knochen der Augen

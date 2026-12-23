@@ -1,0 +1,216 @@
+//! `require("skald/net")`: zusammen spielen. Hier steht, was der Baustein `net.luau` von der Engine braucht, und wann
+//! in einem Bild seine Funktionen an der Reihe sind.
+mod frame;
+mod heap;
+mod lobby;
+mod player;
+mod value;
+
+pub use heap::Heap;
+pub(super) use value::EntNet;
+
+use super::{
+    R,
+    access::{V3, with},
+    entity::{Ent, handle},
+    error::{bad, clean},
+};
+use crate::net::{Deed, From, Message, Net, Past, Player, ray, round};
+use mlua::{Function, Lua, MultiValue, UserData, UserDataFields, UserDataMethods, Value};
+use player::{PlayerU, who};
+use skald_net::share::{Kind, Value as V};
+use std::{cell::RefCell, rc::Rc};
+use value::{StateU, take};
+
+pub type SharedNet = Rc<RefCell<Net>>;
+
+/// Funktionen des Bausteins: etwas melden, eine Figur bewegen
+struct Hooks {
+    hear: Function,
+    walk: Function,
+}
+
+pub(super) fn register(lua: &Lua) -> R<()> {
+    let open = |lua: &Lua, ()| match lua.app_data_ref::<SharedNet>() {
+        Some(_) => Ok(NetU),
+        None => bad("this game has no net.toml. Write one, an empty one is enough, to use skald/net"),
+    };
+    lua.globals().set("_net", lua.create_function(open)?)
+}
+fn net<T>(lua: &Lua, f: impl FnOnce(&mut Net) -> R<T>) -> R<T> {
+    let n = lua.app_data_ref::<SharedNet>().map(|n| n.clone());
+    match n {
+        Some(n) => f(&mut n.borrow_mut()),
+        None => bad("this game has no net.toml"),
+    }
+}
+/// Platz und Nummer eines Mitspielers, für `who`
+fn seat(n: &Net, k: usize) -> Option<(usize, u32)> {
+    Some((k, n.players.get(k)?.as_ref()?.serial))
+}
+fn someone(lua: &Lua, p: Option<(usize, u32)>) -> R<Value> {
+    p.map_or(Ok(Value::Nil), |(k, s)| who(lua, k, s))
+}
+/// Nummer einer Nachricht
+fn message(n: &Net, name: &str) -> R<usize> {
+    let all = &n.rules.messages;
+    match all.iter().position(|m| m.name == name) {
+        Some(k) => Ok(k),
+        None => {
+            let all: Vec<_> = all.iter().map(|m| &m.name[..]).collect();
+            bad(format!("there is no [message.{name}] in net.toml. Known: {}", all.join(", ")))
+        }
+    }
+}
+/// Werte aus dem Skript, so gerundet, wie sie überall ankommen
+fn pack(lua: &Lua, n: &mut Net, m: &Message, args: MultiValue) -> R<Vec<V>> {
+    if args.len() > m.args.len() {
+        return bad(format!("message '{}' has {} args in net.toml, not {}", m.name, m.args.len(), args.len()));
+    }
+    let mut all = args.into_iter();
+    let one = |(k, kind): (usize, &Kind)| {
+        let v = take(lua, n, &all.next().unwrap_or(Value::Nil)).and_then(|v| match v {
+            V::None => Ok(v),
+            v => round(kind, &v, &mut n.stage.shelf.texts).or_else(bad),
+        });
+        v.or_else(|e| bad(format!("message '{}', argument {}: {}", m.name, k + 1, clean(e))))
+    };
+    m.args.iter().enumerate().map(one).collect()
+}
+/// Schicken, und zwar auch an sich selbst, wenn beide Seiten hier sind. `to`: Plätze, ohne sie alle
+fn send(lua: &Lua, name: &str, to: Option<Vec<usize>>, args: MultiValue) -> R<()> {
+    net(lua, |n| {
+        let k = message(n, name)?;
+        let m = n.rules.messages[k].clone();
+        if n.leads() && args.iter().any(Value::is_userdata) {
+            // Etwas, das eben erst entstand, braucht noch seine Nummer
+            with(lua, |w| n.stage.adopt(w))?;
+        }
+        let args = pack(lua, n, &m, args)?;
+        if n.rules.roll() && m.from == From::Client {
+            if to.is_some() || n.me.is_none() {
+                return bad(format!("message '{name}' has from = \"client\" in net.toml, the server cannot send it"));
+            }
+            return match n.say_all(k, args) {
+                true => Ok(()),
+                false => bad(format!("message '{name}' is too long or too many wait: 240 bytes and 64 are possible")),
+            };
+        }
+        if !n.leads() {
+            if to.is_some() || m.from == From::Server {
+                return bad(format!("message '{name}': only the server may send this"));
+            }
+            n.ask(k, args);
+            return Ok(());
+        }
+        if m.from == From::Client {
+            if to.is_some() || n.me.is_none() {
+                return bad(format!("message '{name}' has from = \"client\" in net.toml, the server cannot send it"));
+            }
+            n.deeds.push(Deed::Say { message: k, from: n.me, args });
+            return Ok(());
+        }
+        if n.me.is_some_and(|me| to.as_ref().is_none_or(|t| t.contains(&me))) {
+            n.deeds.push(Deed::Say { message: k, from: None, args: args.clone() });
+        }
+        n.tell(to.as_deref(), k, args);
+        Ok(())
+    })
+}
+struct NetU;
+impl UserData for NetU {
+    fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
+        f.add_field_method_get("server", |lua, _| net(lua, |n| Ok(n.leads())));
+        f.add_field_method_get("online", |lua, _| net(lua, |n| Ok(n.online())));
+        f.add_field_method_get("me", |lua, _| {
+            let me = net(lua, |n| Ok(n.me.and_then(|k| seat(n, k))))?;
+            someone(lua, me)
+        });
+        f.add_field_method_get("players", |lua, _| {
+            let all: Vec<_> = net(lua, |n| Ok(n.seats().map(|(k, p)| (k, p.serial)).collect()))?;
+            all.into_iter().map(|(k, s)| who(lua, k, s)).collect::<R<Vec<_>>>()
+        });
+        f.add_field_method_get("state", |_, _| Ok(StateU));
+    }
+    fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
+        m.add_method("hook", |lua, _, (hear, walk): (Function, Function)| {
+            lua.set_app_data(Hooks { hear, walk });
+            net(lua, |n| {
+                n.awake = true;
+                Ok(())
+            })
+        });
+        // Fehler, wenn es diese Nachricht nicht gibt
+        m.add_method("knows", |lua, _, n: String| net(lua, |net| message(net, &n).map(drop)));
+        m.add_method("send", |lua, _, (n, args): (String, MultiValue)| send(lua, &n, None, args));
+        m.add_method("send_to", |lua, _, (p, n, args): (PlayerU, String, MultiValue)| {
+            send(lua, &n, Some(vec![p.seat]), args)
+        });
+        m.add_method("send_near", |lua, _, (at, r, n, args): (V3, f32, String, MultiValue)| {
+            let near = net(lua, |n| {
+                with(lua, |w| {
+                    let pos = |p: &Player| p.figure.and_then(|f| w.get(f)).map(|e| e.pos);
+                    let near = n.seats().filter(|(_, p)| pos(p).is_some_and(|p| p.distance(at.0) <= r));
+                    near.map(|p| p.0).collect::<Vec<_>>()
+                })
+            })?;
+            send(lua, &n, Some(near), args)
+        });
+        m.add_method("player", |lua, _, e: Ent| {
+            let p = net(lua, |n| Ok(n.player_of(e.0).and_then(|k| seat(n, k))))?;
+            someone(lua, p)
+        });
+        m.add_method("rewind", |lua, _, (p, f): (PlayerU, Function)| {
+            let then = net(lua, |n| {
+                let own = n.players.get(p.seat).and_then(|p| p.as_ref()?.figure);
+                let Some(t) = n.sees(p.seat) else { return Ok(None) };
+                let Some(s) = n.role.serve() else { return Ok(None) };
+                with(lua, |w| Some(s.past.go(w, t, own)))
+            })?;
+            let r = f.call::<MultiValue>(());
+            if let Some(now) = then {
+                with(lua, |w| Past::back(w, now))?;
+            }
+            r
+        });
+        m.add_method("ray", |lua, _, (from, dir, max, not): (V3, V3, f32, Option<Ent>)| {
+            let Some(h) = with(lua, |w| ray(w, from.0, dir.0, max, not.map(|e| e.0)))? else { return Ok(None) };
+            let t = lua.create_table()?;
+            t.set("pos", V3(h.pos))?;
+            t.set("normal", V3(h.normal))?;
+            t.set("dist", h.dist)?;
+            if h.entity != 0 {
+                t.set("entity", handle(lua, h.entity)?)?;
+            }
+            if let Some(p) = h.part {
+                t.set("figure", handle(lua, h.entity)?)?;
+                t.set("part", p + 1)?;
+            }
+            Ok(Some(t))
+        });
+        m.add_method("stats", |lua, _, ()| {
+            let t = lua.create_table()?;
+            for (k, v) in net(lua, |n| Ok(n.stats()))? {
+                t.set(k, v)?;
+            }
+            Ok(t)
+        });
+        m.add_method("bot", |lua, _, name: Option<String>| {
+            let p = net(lua, |n| match n.leads() {
+                true => Ok(n.add_bot(name.as_deref().unwrap_or("Bot")).and_then(|k| seat(n, k))),
+                false => bad("net.add_bot: only the server can add a player"),
+            })?;
+            someone(lua, p)
+        });
+        m.add_method("kick", |lua, _, (p, why): (PlayerU, Option<String>)| {
+            net(lua, |n| match n.leads() {
+                true => {
+                    n.kick(p.seat, why.as_deref().unwrap_or("by the host"));
+                    Ok(())
+                }
+                false => bad("net.kick: only the server can remove a player"),
+            })
+        });
+        lobby::methods(m);
+    }
+}
