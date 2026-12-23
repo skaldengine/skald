@@ -10,6 +10,7 @@ use skald_render::Stamp;
 impl World {
     /// Waten: Wellenringe, solange der Körper den Spiegel durchstößt. `real`: wirkliche Geschwindigkeit
     pub(super) fn wade(&mut self, i: usize, real: Vec3) {
+        self.soak(i);
         let e = &self.entities[i];
         let (c, p, s) = (e.char.as_ref().unwrap(), e.pos, e.scale.x);
         let deep = self.water.at(p.x, p.z).map_or(0.0, |w| w.y - p.y);
@@ -18,6 +19,24 @@ impl World {
             let r = c.desc.radius * s * 0.8;
             let bob = 0.0015 * (self.time * 3.0 + e.id as f32).sin();
             self.drops.push([p.x + v.x * 0.05, p.z + v.z * 0.05, r, bob + 0.010 * v.length().min(3.0)]);
+        }
+    }
+    /// Im Wasser wird nass, was darin ist, und trocknet danach in anderthalb Minuten
+    fn soak(&mut self, i: usize) {
+        let e = &self.entities[i];
+        let (p, s) = (e.pos, e.scale.x);
+        let swims = e.char.as_ref().is_some_and(|c| c.travel.as_ref().is_some_and(|t| t.afloat()));
+        let deep = self.water.at(p.x, p.z).map_or(0.0, |w| w.y - p.y + 0.06 * s);
+        let e = &mut self.entities[i];
+        let high = if swims { 9.0 * s } else { deep };
+        if high > 0.08 * s && high >= e.soak[1] - 0.02 {
+            e.soak = [(e.soak[0] + self.dt * 5.0).min(1.0), high];
+        } else if e.soak[0] > 0.0 {
+            // Der Saum sinkt langsam, weil das Wasser abläuft
+            e.soak[0] = (e.soak[0] - self.dt / 90.0).max(0.0);
+            if e.soak[0] == 0.0 {
+                e.soak[1] = 0.0;
+            }
         }
     }
     pub(super) fn footfalls(&mut self, i: usize, real: Vec3) {

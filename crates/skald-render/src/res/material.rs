@@ -6,6 +6,15 @@ use std::collections::HashMap;
 
 /// Schalter im Material: Blätter, deren Form die Textur ausschneidet
 pub(super) const CUTOUT: u32 = 4096;
+/// Haare und kurzes Fell
+const FUR: u32 = 1 << 19;
+const SECOND: u32 = 4;
+
+/// Wehen Haare mit diesen Materialien im Wind? Der Alphawert der Ecken sagt, wie weit. Trägt er schon die Maske einer
+/// zweiten Lage, geht das nicht
+pub(super) fn blows(flags: &[u32]) -> bool {
+    flags.iter().any(|f| f & FUR != 0) && flags.iter().all(|f| f & SECOND == 0)
+}
 /// Haut, Zähne, Augen und Haare, siehe shaders/face.slang
 const SKIN: u32 = 1 << 20;
 const TEETH: u32 = 1 << 21;
@@ -25,7 +34,7 @@ impl Resources {
             out.push(self.material(name, d)?);
         }
         // Andere Nummern oder Schalter: Netze müssen sie neu lernen
-        let cut = |m: &[MaterialGpu]| m.iter().map(|m| m.flags & (CUTOUT | FLESH)).collect::<Vec<_>>();
+        let cut = |m: &[MaterialGpu]| m.iter().map(|m| m.flags & (CUTOUT | FUR | SECOND | FLESH)).collect::<Vec<_>>();
         if self.material_ids != ids || cut(&self.materials) != cut(&out) {
             self.meshes.iter_mut().for_each(|m| m.linked = false);
             self.dirty = true;
@@ -106,6 +115,11 @@ impl Resources {
         ))
     }
 
+    /// Schalter dieser Materialien
+    pub(super) fn flags(&self, names: &[String]) -> Vec<u32> {
+        names.iter().map(|n| self.material_ids.get(n).map_or(0, |i| self.materials[*i as usize].flags)).collect()
+    }
+
     /// Gehört Haut zu diesem Netz?
     pub fn has_skin(&self, mesh: u32) -> bool {
         self.meshes.get(mesh as usize).is_some_and(|m| m.flesh)
@@ -128,12 +142,14 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
     for (on, f) in [
         (d.a.uv, 1),
         (d.b.as_ref().is_some_and(|b| b.uv), 2),
-        (d.b.is_some() && !["runes", "skin"].contains(&d.special.as_str()), 4),
-        (d.two_sided || d.cutout, 8),
+        (d.b.is_some() && !["runes", "skin"].contains(&d.special.as_str()), SECOND),
+        (d.two_sided || d.cutout || d.fur, 8),
         (d.cutout, CUTOUT),
         (d.snow <= 0.0, 128),
         (d.cloth, 256),
+        (d.fur, FUR),
         (d.grain, 1024),
+        (d.evergreen, 8192),
     ] {
         flags |= if on { f } else { 0 };
     }
@@ -158,7 +174,7 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
 }
 
 fn wear(d: &MaterialDesc) -> f32 {
-    if d.special.is_empty() && !d.cloth && !d.cutout {
+    if d.special.is_empty() && !d.cloth && !d.cutout && !d.fur {
         d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 { 0.6 } else { 0.0 })
     } else {
         0.0

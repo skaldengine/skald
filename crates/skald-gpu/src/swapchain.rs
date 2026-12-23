@@ -10,6 +10,39 @@ use std::{
     time::Instant,
 };
 
+/// Wie Bilder auf den Bildschirm warten
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Sync {
+    /// Jedes Bild wartet auf den Bildschirm
+    #[default]
+    On,
+    /// Wie `On`, aber ein verspätetes Bild erscheint sofort
+    Adaptive,
+    /// Ungebremst rechnen, zeigen, was zuletzt fertig wurde
+    Fast,
+    /// Sofort zeigen, auch mitten im Bildaufbau
+    Off,
+}
+impl Sync {
+    fn modes(self) -> &'static [vk::PresentModeKHR] {
+        use vk::PresentModeKHR as M;
+        match self {
+            Self::On => &[],
+            Self::Adaptive => &[M::FIFO_RELAXED],
+            Self::Fast => &[M::MAILBOX, M::IMMEDIATE],
+            Self::Off => &[M::IMMEDIATE, M::MAILBOX],
+        }
+    }
+}
+/// Farbraum eines Bildschirms mit hohem Kontrast
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HdrSpace {
+    /// Linear, 1.0 = 80 cd/m²
+    Linear = 1,
+    /// Rec. 2020 mit der Kurve PQ
+    Pq = 2,
+}
+
 pub struct Swapchain {
     gpu: Arc<Gpu>,
     pub surface: vk::SurfaceKHR,
@@ -18,7 +51,12 @@ pub struct Swapchain {
     pub(crate) raw: vk::SwapchainKHR,
     pub images: Vec<Image>,
     pub(crate) done: Vec<vk::Semaphore>,
-    pub vsync: bool,
+    pub sync: Sync,
+    /// HDR, falls der Bildschirm es gerade kann. Gilt ab dem nächsten [`Self::resize`]
+    pub want_hdr: bool,
+    pub hdr: Option<HdrSpace>,
+    /// Kann der Bildschirm gerade HDR?
+    pub can_hdr: bool,
 }
 
 impl Swapchain {
@@ -27,7 +65,8 @@ impl Swapchain {
         display: raw_window_handle::RawDisplayHandle,
         window: raw_window_handle::RawWindowHandle,
         size: (u32, u32),
-        vsync: bool,
+        sync: Sync,
+        want_hdr: bool,
     ) -> Result<Self> {
         let surface = unsafe { ash_window::create_surface(&gpu.entry, &gpu.instance, display, window, None)? };
         let mut s = Self {
@@ -38,7 +77,10 @@ impl Swapchain {
             raw: vk::SwapchainKHR::null(),
             images: vec![],
             done: vec![],
-            vsync,
+            sync,
+            want_hdr,
+            hdr: None,
+            can_hdr: false,
         };
         s.resize(size)?;
         Ok(s)
@@ -50,12 +92,16 @@ impl Swapchain {
             let caps = self.sl.get_physical_device_surface_capabilities(self.gpu.phys, self.surface)?;
             let modes = self.sl.get_physical_device_surface_present_modes(self.gpu.phys, self.surface)?;
             let formats = self.sl.get_physical_device_surface_formats(self.gpu.phys, self.surface)?;
+            let wide = hdr_format(&formats);
+            self.can_hdr = wide.is_some();
+            let wide = wide.filter(|_| self.want_hdr);
+            self.hdr = wide.map(|w| w.1);
             // UNORM: die Tonkurve schreibt bereits sRGB-kodiert.
-            let fmt = formats
-                .iter()
-                .find(|f| matches!(f.format, vk::Format::B8G8R8A8_UNORM | vk::Format::R8G8B8A8_UNORM))
-                .copied()
-                .unwrap_or(formats[0]);
+            let plain = |f: &&vk::SurfaceFormatKHR| {
+                matches!(f.format, vk::Format::B8G8R8A8_UNORM | vk::Format::R8G8B8A8_UNORM)
+                    && f.color_space == vk::ColorSpaceKHR::SRGB_NONLINEAR
+            };
+            let fmt = wide.map_or_else(|| formats.iter().find(plain).copied().unwrap_or(formats[0]), |w| w.0);
             let extent = if caps.current_extent.width != u32::MAX {
                 caps.current_extent
             } else {
@@ -64,12 +110,7 @@ impl Swapchain {
             if extent.width == 0 || extent.height == 0 {
                 return Ok(());
             }
-            let want: &[_] = if self.vsync {
-                &[vk::PresentModeKHR::FIFO]
-            } else {
-                &[vk::PresentModeKHR::MAILBOX, vk::PresentModeKHR::IMMEDIATE, vk::PresentModeKHR::FIFO]
-            };
-            let mode = *want.iter().find(|m| modes.contains(m)).unwrap_or(&vk::PresentModeKHR::FIFO);
+            let mode = *self.sync.modes().iter().find(|m| modes.contains(m)).unwrap_or(&vk::PresentModeKHR::FIFO);
             let max = if caps.max_image_count == 0 { 8 } else { caps.max_image_count };
             let old = self.raw;
             self.raw = self.loader.create_swapchain(
@@ -143,6 +184,17 @@ impl Swapchain {
             Err(e) => Err(e.into()),
         }
     }
+}
+
+/// Bestes Format für HDR, das der Bildschirm in diesem Moment anbietet
+fn hdr_format(all: &[vk::SurfaceFormatKHR]) -> Option<(vk::SurfaceFormatKHR, HdrSpace)> {
+    use vk::{ColorSpaceKHR as C, Format as F};
+    let find = |f: F, c: C| all.iter().find(|x| x.format == f && x.color_space == c).copied();
+    let pq = [F::A2B10G10R10_UNORM_PACK32, F::A2R10G10B10_UNORM_PACK32]
+        .into_iter()
+        .find_map(|f| find(f, C::HDR10_ST2084_EXT))
+        .map(|f| (f, HdrSpace::Pq));
+    pq.or_else(|| Some((find(F::R16G16B16A16_SFLOAT, C::EXTENDED_SRGB_LINEAR_EXT)?, HdrSpace::Linear)))
 }
 
 impl Drop for Swapchain {

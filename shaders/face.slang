@@ -38,6 +38,7 @@ static const uint M_BODY = M_SKIN | M_TEETH | M_EYE | M_HAIR;
 static const float K_SKIN = 5 / 255.;
 static const float K_HAIR = 10 / 255.;
 static const float K_EYE = 15 / 255.;
+static const float K_FUR = 22 / 255.;
 bool is_kind(float w, float k) { return abs(w - k) < .008; }
 
 /// Wie viel Licht durch `mm` Millimeter Haut dringt: Rot kommt am weitesten

@@ -63,6 +63,9 @@ pub struct MeshInfo {
     /// Hat ausgeschnittene Blätter
     #[serde(default)]
     pub cards: bool,
+    /// Gelände: besteht nur aus einem Material mit special = "terrain". Trägt das Spiel beim Laden ein
+    #[serde(skip)]
+    pub ground: bool,
     /// Ab diesem Dreieck beginnt das grobe Raytracing-Netz für ferne Figuren, 0 = keins
     pub rt_far: u32,
     /// Figuren: (Fehler, Eckenzahl). Wer höchstens so genau gezeichnet wird, braucht nur die ersten Ecken.

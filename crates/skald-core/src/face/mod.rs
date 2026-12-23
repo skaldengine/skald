@@ -18,8 +18,8 @@ use anyhow::{Context, Result, ensure};
 use gaze::Gaze;
 use glam::{Quat, Vec3};
 use life::Life;
-use sum::Sum;
 use std::sync::Arc;
+use sum::Sum;
 
 /// Werte der Haut neben den Formen
 #[derive(Clone, Copy, Debug, PartialEq)]

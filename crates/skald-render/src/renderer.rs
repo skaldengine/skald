@@ -1,37 +1,28 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
-    View, WaterSet,
-    frame::{Inner, Last, Passes, Targets, inner},
+    Look, Quality, Upscaler, Upscaling, View, WaterSet,
+    frame::{Inner, Last, Passes, Targets, Wish, inner},
     res::Resources,
 };
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec3};
-use serde::{Deserialize, Serialize};
-use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, gpu_location_readback, vk};
+use skald_gpu::{
+    Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, gpu_location_readback, vk,
+};
 use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct Quality {
-    /// Renderauflösung im Verhältnis zur Ausgabe
-    pub scale: f32,
-    /// false: vorberechnetes Umgebungslicht statt Raytracing für Indirektes und Spiegelungen
-    pub gi: bool,
-    /// Erlaubter Geometriefehler in Pixeln
-    pub lod: f32,
-    pub sharpen: f32,
-}
-impl Default for Quality {
-    fn default() -> Self {
-        Self { scale: 0.67, gi: true, lod: 2.2, sharpen: 0.55 }
-    }
-}
 
 pub struct Renderer {
     pub gpu: Arc<Gpu>,
     pub pipelines: Pipelines,
     pub res: Resources,
     pub quality: Quality,
+    /// Geschmack des Spielers
+    pub look: Look,
+    /// Verfügbare Hochskalierer und der gewählte
+    pub upscalers: Vec<Upscaler>,
+    pub upscaling: Upscaling,
+    /// Farbraum des Bildschirms, `None` = gewöhnlich
+    pub(crate) hdr: Option<HdrSpace>,
     pub(crate) passes: Passes,
     pub(crate) t: Option<Targets>,
     /// Bilder für eine andere Renderauflösung, die gerade entstehen
@@ -65,6 +56,10 @@ impl Renderer {
             passes,
             res: Resources::new(gpu),
             quality: Default::default(),
+            look: Default::default(),
+            upscalers: vec![Upscaler::own()],
+            upscaling: Default::default(),
+            hdr: None,
             t: None,
             coming: None,
             trail_fresh: true,
@@ -88,7 +83,11 @@ impl Renderer {
     pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, &v.water)?;
+        self.hdr = swap.and_then(|s| s.hdr);
+        self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
+        let wish = Wish { quality: self.quality, look: self.look, out };
+        self.passes.fit(&self.gpu, &wish, self.n, swap.is_some())?;
         if let Some(t) = &self.t {
             self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), swap.is_some())?;
         }
@@ -144,11 +143,11 @@ impl Renderer {
     /// `live`: Das Spiel läuft, eine neue Renderauflösung darf ein paar Bilder später kommen, statt dieses aufzuhalten.
     fn resize(&mut self, out: [u32; 2], wet: bool, live: bool) -> Result<()> {
         let res = inner(out, self.quality.scale);
-        let Some(t) = self.t.as_mut().filter(|t| t.out == out) else {
+        let Some(t) = self.t.as_mut().filter(|t| t.out == out && t.full.wide == self.hdr.is_some()) else {
             self.gpu.wait_idle();
             self.t.take().into_iter().for_each(|t| t.free(&self.gpu));
             self.reset_next = 1;
-            self.t = Some(Targets::new(&self.gpu, res, out, wet)?);
+            self.t = Some(Targets::new(&self.gpu, res, out, wet, self.hdr.is_some())?);
             return Ok(());
         };
         if let Some(job) = self.coming.take_if(|j| !live || j.is_finished()) {
@@ -175,9 +174,20 @@ impl Renderer {
         Ok(())
     }
 
+    /// Das nächste Bild klein und ohne Anzeigen aufheben, [`Self::snapped`] gibt es ein paar Bilder später heraus
+    pub fn snap(&mut self) {
+        self.passes.snap.ask();
+    }
+    /// RGBA in der Größe [`crate::SNAP`]
+    pub fn snapped(&mut self) -> Option<Vec<u8>> {
+        self.passes.snap.take(self.n)
+    }
     /// Letztes Bild als RGBA8 lesen.
     pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
         let t = self.t.as_ref().context("no frame has been rendered yet")?;
+        if t.full.wide {
+            return self.capture_wide(t);
+        }
         let size = t.out[0] as u64 * t.out[1] as u64 * 4;
         let b = self.gpu.buffer("capture", size, gpu_location_readback())?;
         let cmd = self.gpu.begin()?;
@@ -189,9 +199,33 @@ impl Renderer {
         self.gpu.destroy_buffer(b);
         Ok((t.out[0], t.out[1], d))
     }
+    /// Ein HDR-Bild steht in anderer Kurve da. Die Aufnahme zeigt nur ungefähr, was zu sehen war
+    fn capture_wide(&self, t: &Targets) -> Result<(u32, u32, Vec<u8>)> {
+        let size = t.out[0] as u64 * t.out[1] as u64 * 8;
+        let b = self.gpu.buffer("capture", size, gpu_location_readback())?;
+        let cmd = self.gpu.begin()?;
+        cmd.copy_to_buffer(&t.full.ldr, &b);
+        self.gpu.submit(cmd, None)?;
+        self.gpu.wait_submitted()?;
+        let half: Vec<half::f16> = bytemuck::pod_collect_to_vec(&b.read()[..size as usize]);
+        self.gpu.destroy_buffer(b);
+        let (pq, paper) = (self.hdr == Some(HdrSpace::Pq), self.look.hdr.paper);
+        let one = |(i, v): (usize, &half::f16)| match i % 4 {
+            3 => 255,
+            _ if pq => (from_pq(v.to_f32()) / paper).powf(1.0 / 2.2).mul_add(255.0, 0.5) as u8,
+            _ => (v.to_f32().max(0.0) * 80.0 / paper).powf(1.0 / 2.2).mul_add(255.0, 0.5) as u8,
+        };
+        Ok((t.out[0], t.out[1], half.iter().enumerate().map(one).collect()))
+    }
     pub fn render_size(&self) -> [u32; 2] {
         self.t.as_ref().map_or([0; 2], |t| t.res)
     }
+}
+
+/// Candela je Quadratmeter zu einem Wert der Kurve PQ
+fn from_pq(v: f32) -> f32 {
+    let p = v.clamp(0.0, 1.0).powf(1.0 / 78.84375);
+    10000.0 * ((p - 0.835_937_5).max(0.0) / (18.851_563 - 18.6875 * p)).powf(1.0 / 0.159_301_76)
 }
 
 /// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet

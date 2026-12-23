@@ -6,6 +6,7 @@ mod material;
 mod mesh;
 mod pack;
 mod reach;
+mod sheet;
 mod skinned;
 mod texture;
 
@@ -13,6 +14,7 @@ pub use desc::{LayerDesc, MaterialDesc};
 pub use face::{Face, FaceLook};
 pub use mesh::{GpuMesh, Names};
 pub use reach::{Reach, Spot};
+pub use sheet::Sheet;
 pub use skinned::{POOL, Skinned};
 pub use texture::{SetImages, TexSet};
 

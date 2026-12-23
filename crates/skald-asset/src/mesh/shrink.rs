@@ -35,13 +35,16 @@ pub(super) fn prune(out: &mut Mesh, eps: f32) {
 }
 
 /// Ecken so ordnen, dass jede gröbere Stufe mit einem kürzeren Anfang auskommt. Ganz vorne steht das grobe
-/// Raytracing-Netz. Eine ferne Figur verformt dadurch ein paar tausend Ecken statt aller.
-pub(super) fn sort_by_need(out: &mut Mesh, far: usize) -> Vec<(f32, u32)> {
+/// Raytracing-Netz, bei Fell (`fur`) gleich danach das nahe, denn dazwischen lägen sonst alle Haare. Eine ferne Figur verformt dadurch ein paar tausend Ecken statt aller.
+pub(super) fn sort_by_need(out: &mut Mesh, far: usize, fur: bool) -> Vec<(f32, u32)> {
     let mut need = vec![0f32; out.vertices.len()];
     for c in &out.clusters {
         for v in &out.cluster_verts[c.vert_off as usize..c.vert_off as usize + c.verts()] {
             need[*v as usize] = need[*v as usize].max(c.parent_error);
         }
+    }
+    if fur {
+        out.rt_indices.iter().for_each(|v| need[*v as usize] = f32::MAX);
     }
     for v in &out.rt_indices[far * 3..] {
         need[*v as usize] = f32::INFINITY;

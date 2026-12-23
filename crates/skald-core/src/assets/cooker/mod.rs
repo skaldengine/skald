@@ -46,7 +46,7 @@ impl Cooker {
         }
     }
     /// Eine Datei, die im fertigen Spiel nur noch bei den aufbereiteten liegt.
-    pub(super) fn raw_or_cooked(&self, n: &str) -> PathBuf {
+    pub(crate) fn raw_or_cooked(&self, n: &str) -> PathBuf {
         Some(self.source(n)).filter(|p| files::exists(p)).unwrap_or_else(|| self.cooked.join(n))
     }
     fn fresh(&self, out: &Path, key: &str) -> bool {

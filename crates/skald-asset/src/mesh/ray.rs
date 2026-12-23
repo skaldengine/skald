@@ -3,33 +3,35 @@ use super::{Cluster, Mesh};
 
 /// Hängt das nahe und bei Figuren auch das ferne Raytracing-Netz an. `floor`: Dreiecke, die kleine Dinge behalten.
 /// `cards`: ist dieses Material ausgeschnitten? Liefert den Fehler des nahen Netzes und ab welchem Dreieck das ferne
-/// beginnt (0 = keins).
+/// beginnt (0 = keins). `fur`: Materialien, die Strahlen durchlassen
 pub(super) fn add_ray_meshes(
     out: &mut Mesh,
     radius: f32,
     total: usize,
     floor: usize,
+    fur: &[u32],
     cards: &[bool],
 ) -> (f32, u32) {
     let figure = !out.skin.is_empty();
     let mut errs: Vec<f32> = out.clusters.iter().map(|c| c.lod_error).collect();
     errs.sort_by(f32::total_cmp);
     errs.dedup();
+    let real = |m: u32| !fur.contains(&m);
     let is_card = |m: u32| cards[m as usize];
     let error = if !out.morph_of.is_empty() && radius < 9.0 {
         // Ein Gesicht braucht sein Relief auch für Schatten. Haare bekommen ein eigenes Kontingent, sonst nähmen sie
         // alles
         if cards.contains(&true) {
-            cut(out, &errs, 36_000, is_card);
+            cut(out, &errs, 36_000, |m| is_card(m) && real(m));
         }
-        cut(out, &errs, 110_000, |m| !is_card(m))
+        cut(out, &errs, 110_000, |m| !is_card(m) && real(m))
     } else {
-        cut(out, &errs, budget(radius, total, floor, figure), |_| true)
+        cut(out, &errs, budget(radius, total, floor, figure), real)
     };
     // Figuren in der Ferne: eigenes grobes Netz, das sich fast umsonst mitbewegen lässt
     let far = if figure { out.rt_materials.len() as u32 } else { 0 };
     if far > 0 {
-        cut(out, &errs, if radius > 9.0 { 24_000 } else { 3_500 }, |_| true);
+        cut(out, &errs, if radius > 9.0 { 24_000 } else { 3_500 }, real);
     }
     (error, far)
 }

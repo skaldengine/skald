@@ -3,4 +3,6 @@
 /skies/
 /sounds/
 /*.hgt
+/motions/
+/fonts/
 /speech/*.wav

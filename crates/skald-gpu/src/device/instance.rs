@@ -44,6 +44,12 @@ pub(super) fn open(
             Some(d) => ash_window::enumerate_required_extensions(d)?.to_vec(),
             None => vec![],
         };
+        // Farbräume für HDR, falls der Treiber sie kennt
+        let space = ext::swapchain_colorspace::NAME;
+        let known = entry.enumerate_instance_extension_properties(None)?;
+        if display.is_some() && known.iter().any(|e| e.extension_name_as_c_str() == Ok(space)) {
+            exts.push(space.as_ptr());
+        }
         let layer = c"VK_LAYER_KHRONOS_validation";
         let have_layer = validation
             && entry.enumerate_instance_layer_properties()?.iter().any(|l| l.layer_name_as_c_str() == Ok(layer));
