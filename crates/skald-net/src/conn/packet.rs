@@ -13,6 +13,10 @@ use std::net::SocketAddr;
 const LATER: Time = 20 * MS;
 /// Pakete je Aufruf
 const BURST: usize = 48;
+/// Nachrichten je Strom und Aufruf. Eine leere kostet nur vier Bytes
+const LETTERS: usize = 256;
+/// So viel mehr als eine ganze Nachricht darf ungelesen liegen bleiben
+const BEHIND: usize = 256 << 10;
 /// Vor dem Klartext: Art und Nummer
 const FRONT: usize = 3;
 
@@ -28,6 +32,7 @@ impl Conn {
             }
         }
         if self.farewell.is_some() {
+            self.byes += 1;
             for _ in 0..3 {
                 self.packet(line, to, now);
             }
@@ -154,15 +159,19 @@ impl Conn {
         }
         Some(())
     }
-    /// Vollständige Nachrichten herausholen, höchstens `most` Bytes lang. `false`: zu lang
+    /// Vollständige Nachrichten herausholen, höchstens `most` Bytes lang und nicht beliebig viele auf einmal: Der Rest
+    /// kommt beim nächsten Mal. `false`: zu lang, oder es stauen sich zu viele
     pub fn read(&mut self, most: usize) -> bool {
         for (s, i) in self.ins.iter_mut().enumerate() {
-            loop {
+            for _ in 0..LETTERS {
                 match i.message(most) {
                     Ok(Some(m)) => self.letters.push((s, m)),
                     Ok(None) => break,
                     Err(()) => return false,
                 }
+            }
+            if i.waiting() > most + BEHIND {
+                return false;
             }
         }
         true

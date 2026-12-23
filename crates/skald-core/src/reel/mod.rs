@@ -165,7 +165,7 @@ impl World {
         match &mut self.reel {
             _ if secs <= 0.0 => self.reel = None,
             Some(r) => r.secs = secs,
-            None => self.reel = Some(Box::new(Reel::new(secs, self.next_id()))),
+            None => self.reel = Some(Box::new(Reel::new(secs, self.edge()))),
         }
     }
     /// Am Ende eines Schritts: aufnehmen und die Vorführung weiterdrehen

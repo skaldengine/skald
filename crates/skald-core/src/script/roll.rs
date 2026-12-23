@@ -72,6 +72,8 @@ impl Game {
             self.world.borrow_mut().settle_glide(s);
         }
         if self.world.borrow().base.is_none() {
+            // Auch was mit den Zonen kam, gehört zum Anfang der Runde
+            n.borrow_mut().stage.adopt(&mut self.world.borrow_mut());
             self.world.borrow_mut().begin_round();
         }
         let dt = input.dt.clamp(0.0, 0.25);

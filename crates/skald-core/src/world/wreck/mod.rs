@@ -1,12 +1,15 @@
 //! Zerbrechliches: Ein Ding, dessen Modell in `breakables.toml` steht, zerfällt an seinen Bindungen, wo es getroffen
 //! wird. Was den Halt verliert, fällt; was zu viel tragen muss, bricht nach.
+mod blast;
 mod crack;
 mod debris;
 mod load;
+mod share;
 mod start;
 mod tape;
 
 pub use crack::Smash;
+pub use share::Broken;
 pub use tape::{Block, Lie};
 
 use crate::phys::Shells;

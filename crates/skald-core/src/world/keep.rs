@@ -225,7 +225,7 @@ impl World {
             r.go_back(k.plain.time, k.reel.as_ref());
         }
         self.events.clear();
-        self.births.iter_mut().for_each(Vec::clear);
+        self.others.births.iter_mut().for_each(Vec::clear);
         (self.goto, self.prepare) = (None, None);
     }
 }

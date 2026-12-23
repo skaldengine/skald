@@ -12,7 +12,7 @@ use rapier3d::prelude::RigidBodyHandle;
 /// So lange dauert das Verschwinden
 pub(super) const FADE: f32 = 1.6;
 /// Größere Klumpen bleiben liegen, kg
-const KEEP: f32 = 160.0;
+pub(super) const KEEP: f32 = 160.0;
 
 impl Wrecks {
     /// Jedem neuen losen Klumpen sagen, wie lange er liegen bleibt

@@ -78,6 +78,7 @@ Without a connection the same script runs as if you were alone on your own serve
 |---|---|---|
 | `model` | `"server"` | `"server"` or `"rollback"` |
 | `players` | 8 | Most players at once. Up to 64, with `rollback` up to 8 |
+| `per_address` | 8 | Most players from one internet address, so that one person cannot take all places. This computer does not count. 0: no limit, for example for a school behind one line |
 | `tick` | 60 | Steps per second of the server, and of everybody with `rollback` |
 | `send` | 30 | Snapshots per second to each client |
 | `budget` | 64 | Most kB per second to each client. The engine sends less if the line is worse |
@@ -103,6 +104,10 @@ Without a connection the same script runs as if you were alone on your own serve
 | `step` | 0.004 | Precision of positions in metres |
 
 An entity that is in the scene file exists on both sides, and only what changes is sent. An entity that the server creates with `world:spawn` appears on every client in range, and disappears when the server removes it. Entities that match nothing are local: use them for effects.
+
+[Zones](scene-format.md#zone-parts-of-a-large-world) come and go on the server around the figure of every player, on a client around its own camera. An entity from the file of a zone can be shared like one from the scene. With `rollback` all zones are there from the start, because everybody has to compute the same.
+
+What [breaks](physics.md#things-that-break) and which plants of a [landscape](land.md) are felled is decided by the server, for everything that every program has: the scene, its zones and shared entities. A client that calls `smash`, `crumble` or `mend` only pushes pieces that already lie loose. Who joins later sees the same holes and gaps. How single pieces fly is computed on each client, so loose debris lies a little differently everywhere: do not let a game depend on it. Things that a script spawned and that are not shared break on each client by themselves. Marks on walls (decals), particles and sounds are local: a script that makes them for everybody sends a message.
 
 Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client.
 
@@ -155,7 +160,8 @@ A value outside its range is clamped, a value of a wrong type is an error that n
 | `net.rewind(p, f)` | Server: call `f` with all shared figures standing where player `p` saw them. Elsewhere it just calls `f` |
 | `net.after(seconds, f)` | Call `f` later, in game time. Returns a function that cancels it. Also works with `rollback` |
 | `net.add_bot(name)` | Server: a player without a person, moved by your script. Returns the player, or `nil` if the game is full. Their `bot` is true, and `join` comes as for everybody. Bots take the last places, people the first. If the game is full, the last bot leaves for a person |
-| `net.kick(p, text)` | Server: remove a player, also a bot |
+| `net.kick(p, text, { ban = 600 })` | Server: remove a player, also a bot. With `ban` nobody comes in from the address of this player for so many seconds. The server forgets it when it ends |
+| `net.pardon()` | Server: let everybody in again who was banned |
 | `net.stats()` | Ping, loss, kB per second, corrections, delay |
 
 | Event | Where | |
@@ -208,7 +214,7 @@ With `model = "rollback"` all programs start from the same state and exchange on
 - Make figures in `join`, not in `start()`. Even a player who is alone joins with the first step.
 - `net.send` with `from = "client"` reaches everybody in the same step, with at most 240 bytes. `from = "server"` is not sent at all, every program calls its own function. `lost` and `back` do not come: whoever is cut off stands still.
 - The order of `pairs` over a table with names as keys can differ between computers. Go through lists when the order matters.
-- Water that is computed (`sim` in `[[water]]`), zones that are loading, the mesh of paths and a [simulation](simulation.md) are not taken back. Nothing that has to be equal may depend on them.
+- Water that is computed (`sim` in `[[water]]`), the mesh of paths and a [simulation](simulation.md) are not taken back. Nothing that has to be equal may depend on them.
 - Put what has to be equal on all computers into `net.state` or on entities. Every second all programs compare a checksum of it. If they differ, the log names the first value that does, on which step, and what each side had. The one that differs computes the round again, and after the third time it is disconnected.
 
 A picture and a step are not the same thing here. Steps come at the fixed rate `tick`, and pictures between two steps are blended.
@@ -283,6 +289,6 @@ The test ends with the first `fail`, or when all clients have passed.
 
 Every connection is encrypted (Noise `NXpsk2` with X25519, ChaCha20-Poly1305 and BLAKE2s). An invitation, the local network and the directory carry the key of the server, so nobody in between can pretend to be it. With an address alone the connection is encrypted, but the client has to trust whoever answers. A password is part of the encryption and is never sent.
 
-A server answers a stranger with less than it received and remembers nothing until the sender has proved its address. Each address and the server as a whole have limits for new connections and packets. A client can only send input and the messages that `net.toml` allows, in the types and as often as it says. Whatever a client sends that does not fit is dropped and counted, and somebody who keeps doing it is thrown out.
+A server answers a stranger with less than it received and remembers nothing until the sender has proved its address. Each address and the server as a whole have limits for new connections and packets. A client can only send input and the messages that `net.toml` allows, in the types and as often as it says. Whatever a client sends that does not fit is dropped and counted, and somebody who keeps doing it is thrown out. If a message names an entity its sender may not see, the script gets `nil` in its place. Names of players and games arrive without control characters and without characters that nobody can see.
 
 Treat values in messages as wishes: check in the script whether the player may do that now. The engine knows the types, not the rules of your game.

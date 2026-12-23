@@ -84,6 +84,20 @@ impl World {
     }
     /// Eine Pflanze fällen oder pflücken. `false`: Dort steht keine mit dieser Nummer
     pub fn cut_plant(&mut self, id: u64) -> bool {
+        if self.others.follows() {
+            // Das entscheidet der Server. Hier steht sie noch, bis er es sagt
+            let s = self.scape.as_ref().filter(|s| !s.felled.contains(&id));
+            return s.is_some_and(|s| s.country.flora.plant(&s.country.land, id).is_some());
+        }
+        let cut = self.fell(id);
+        if cut {
+            self.others.felled(id);
+            self.note_plants();
+        }
+        cut
+    }
+    /// Sie ist fort. `false`: Dort steht keine
+    pub(crate) fn fell(&mut self, id: u64) -> bool {
         let Some(s) = &mut self.scape else { return false };
         let Some(p) = s.country.flora.plant(&s.country.land, id).filter(|_| !s.felled.contains(&id)) else {
             return false;
@@ -97,7 +111,6 @@ impl World {
         if let Some(n) = &mut self.ai.nav {
             n.stain(p.pos - 2.0, p.pos + 2.0);
         }
-        self.note_plants();
         true
     }
     /// Gefälltes gehört in den Spielstand
