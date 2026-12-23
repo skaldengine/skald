@@ -49,10 +49,13 @@ fn base(stem: &str) -> &str {
     }
 }
 fn load(read: Read, p: &Path) -> Option<Source> {
-    let r = read(p)
-        .map_err(|e| format!("The sound {} cannot be read: {e}", p.display()))
-        .and_then(|b| Source::new(b).map_err(|e| format!("The sound {} cannot be read: {e:#}", p.display())));
-    r.inspect_err(|e| log::warn!("{e}")).ok()
+    // Stürzt ein Entpacker ab, darf er den Thread nicht mitnehmen: Alle späteren Klänge kämen nie
+    let unpack = |b: Vec<u8>| {
+        let r = std::panic::catch_unwind(move || Source::new(b));
+        r.unwrap_or_else(|_| Err(anyhow::anyhow!("its content is damaged")))
+    };
+    let r = read(p).map_err(anyhow::Error::from).and_then(unpack);
+    r.inspect_err(|e| log::warn!("The sound {} cannot be read: {e:#}", p.display())).ok()
 }
 impl Library {
     pub fn new(read: Read) -> Self {
