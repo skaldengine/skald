@@ -148,6 +148,27 @@ fn parts_change_with_the_motion_and_by_hand() {
     assert_eq!(see(&r, &now, shin), Some(shin));
 }
 #[test]
+fn what_a_script_changed_has_names() {
+    let s = sheet(TEXT).unwrap();
+    let p = s.puppet.as_ref().unwrap();
+    let mut r = Rig::new(p);
+    assert!(r.marks(p, &s.clips).is_empty());
+    r.add[p.bone("shin").unwrap()] = 0.5;
+    r.targets[0] = Some(Vec2::new(1.0, 2.0));
+    r.worn[p.part("shin").unwrap()] = Some(None);
+    r.play_over(s.clip("wave"), false);
+    let m = r.marks(p, &s.clips);
+    assert!(m.over.is_empty(), "a motion that ends by itself is not worth keeping");
+    let text = serde_json::to_string(&m).unwrap();
+    let mut new = Rig::new(p);
+    new.worn[0] = Some(None);
+    new.set_marks(p, &s.clips, &serde_json::from_str(&text).unwrap());
+    assert_eq!(new.marks(p, &s.clips), m, "{text}");
+    // Was es nicht mehr gibt, fällt weg
+    new.set_marks(p, &s.clips, &serde_json::from_str(r#"{"turn":{"tail":3},"part":{"shin":"hoof"}}"#).unwrap());
+    assert!(new.marks(p, &s.clips).is_empty());
+}
+#[test]
 fn mistakes_are_named() {
     let bad = |from: &str, to: &str| format!("{:#}", sheet(&TEXT.replace(from, to)).unwrap_err());
     assert!(bad("on = \"thigh\"", "on = \"knee\"").contains("no bone 'knee'"));

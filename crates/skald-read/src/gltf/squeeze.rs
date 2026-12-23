@@ -5,8 +5,9 @@ use anyhow::{Context, Result, bail, ensure};
 use serde_json::Value;
 
 const NAMES: [&str; 2] = ["EXT_meshopt_compression", "KHR_meshopt_compression"];
-/// So viele Bytes darf ein Abschnitt ausgepackt haben
+/// So viele Bytes darf ein Abschnitt ausgepackt haben, und alle zusammen
 const MOST: usize = 1 << 31;
+const ALL: usize = 1 << 32;
 
 fn squeezed(v: &Value) -> Option<&Value> {
     NAMES.iter().map(|n| &v["extensions"][*n]).find(|x| x.is_object())
@@ -18,9 +19,12 @@ pub(super) fn hollow(buffer: &Value) -> bool {
 
 impl Doc {
     pub(super) fn unsqueeze(&mut self) -> Result<()> {
+        let mut all = 0;
         for i in 0..self.list("bufferViews").len() {
             let Some(x) = squeezed(&self.j["bufferViews"][i]) else { continue };
             let (data, stride) = self.loosen(x).with_context(|| format!("bufferView {i}"))?;
+            all += data.len();
+            ensure!(all <= ALL, "its compressed data has more than 4 GB when unpacked. Split the file");
             let v = &mut self.j["bufferViews"][i];
             v["buffer"] = self.buffers.len().into();
             v["byteOffset"] = 0.into();

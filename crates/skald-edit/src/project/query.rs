@@ -128,8 +128,11 @@ impl Project {
     /// Der Wert, der gilt: aus dem Text oder die Vorgabe. Zeilen erben, was sie nicht nennen, von ihrer Tabelle.
     pub fn value(&self, i: impl Into<Item>, path: &str) -> Option<Value> {
         let i = i.into();
-        let of = |b: &Block| schema::default(kind(b), &b.key, path);
-        self.get(i, path).or_else(|| self.get(i.thing, path)).or_else(|| of(self.block(i.thing)?))
+        let of = |(file, n): (&str, usize)| {
+            let b = self.files[file].blocks.get(n).filter(|_| !beside(file))?;
+            schema::default(kind(b), &b.key, path)
+        };
+        self.get(i, path).or_else(|| self.get(i.thing, path)).or_else(|| of(self.at(i.thing)?))
     }
     /// Alles, was im Text steht, als eine Tabelle. Ohne die Zeilen eines `[[place]]`
     pub fn values(&self, id: ThingId) -> Option<&Value> {
@@ -166,16 +169,28 @@ pub(super) fn kind(b: &Block) -> Kind {
         _ => Kind::Table,
     }
 }
+/// Landschaften und Strecken haben eigene Tabellen: `[[volume]]` ist dort eine Höhle, kein Ding der Szene
+fn beside(file: &str) -> bool {
+    file.starts_with("lands/") || file.starts_with("tracks/")
+}
+fn kind_in(file: &str, b: &Block) -> Kind {
+    match kind(b) {
+        Kind::Thing(_) if beside(file) => Kind::Table,
+        k => k,
+    }
+}
 fn info(file: &str, b: &Block, first: usize) -> Info {
     let v = b.values();
     let one = v.get("models").and_then(|m| m.get(0)).and_then(|m| m.as_str());
     let kinds = ["name", "model", "character", "prefab", "scene"].iter().map(|k| text(b, k)).find(|t| !t.is_empty());
-    let kind = kind(b);
+    let kind = kind_in(file, b);
     let label = match (kind, kinds.or(one)) {
         (Kind::Thing(_), Some(t)) => t.into(),
         (Kind::Root, _) => file.rsplit('/').next().unwrap_or(file).into(),
         // Jede Zeile mit eigenem Modell: Das erste steht für alle
         (Kind::Thing(_), None) => first_model(b).map_or_else(|| b.key.clone(), |m| format!("{m} …")),
+        // `[[layer]]` mit Namen
+        (Kind::Table, Some(t)) if b.list => t.into(),
         _ => b.key.clone(),
     };
     Info {

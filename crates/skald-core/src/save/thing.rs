@@ -1,6 +1,6 @@
 //! Zustand eines Dings, soweit er in den Spielstand gehört. Gespeichert wird nur der Unterschied zum Anfang.
 use crate::{
-    scene::flat2d::SpriteDesc,
+    scene::flat2d::{SpriteDesc, puppet::Marks},
     world::{Attach, AttachTo, Entity, World},
 };
 use anyhow::Result;
@@ -20,6 +20,9 @@ pub struct Paint {
     pub flip: bool,
     pub flop: bool,
     pub alpha: f32,
+    /// Was ein Skript an den Knochen einer Figur geändert hat
+    #[serde(default, skip_serializing_if = "Marks::is_empty")]
+    pub bones: Marks,
 }
 impl World {
     /// Bild und Bewegung wie im Spielstand. Was zu Ende war, bleibt zu Ende
@@ -36,6 +39,10 @@ impl World {
         }
         if p.done {
             s.play.finish(&s.drawn.sheet.clips);
+        }
+        let sheet = &s.drawn.sheet;
+        if let (Some(rig), Some(q)) = (&mut s.rig, &sheet.puppet) {
+            rig.set_marks(q, &sheet.clips, &p.bones);
         }
         Ok(())
     }
@@ -100,6 +107,7 @@ impl Thing {
                 flip: s.desc.flip,
                 flop: s.desc.flop,
                 alpha: s.alpha,
+                bones: s.bones(),
             }),
         }
     }

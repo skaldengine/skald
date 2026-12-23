@@ -147,7 +147,11 @@ fn circle(
         let bend = 2.0 * (way.x * there.z - way.z * there.x) / there.length_squared();
         let real = -f.car.s.spin.y / speed.max(1.0);
         sum = (sum + (bend - real) * DT * 1.6).clamp(-1.5 / radius, 2.5 / radius);
-        let want = (d.wheelbase * (bend + sum)).atan() / d.steering.lock.to_radians();
+        let want = if d.lean.is_some() {
+            f.car.ask(bend + sum)
+        } else {
+            (d.wheelbase * (bend + sum)).atan() / d.steering.lock.to_radians()
+        };
         steer += (want - steer) * 0.35;
         let gas = ((v - speed) * 0.6 + 0.12).clamp(0.0, 1.0);
         f.go(Pedals { steer: steer.clamp(-1.0, 1.0), throttle: gas, ..Default::default() });

@@ -19,6 +19,8 @@ pub(super) struct Track {
     pub tint: [f32; 4],
     pub born: Option<f32>,
     pub gone: Option<f32>,
+    /// Wann die Spur begann. Ihr erster Eintrag ist älter: die Lage davor
+    pub since: f32,
     pub keys: Keys,
 }
 impl Track {

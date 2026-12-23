@@ -69,6 +69,8 @@ function H.draw(car, o, wide, high)
         ui:rect(px, py, 20, 40, BACK, 5)
         local full = 36 * (1 - clamp(w.wear, 0, 1))
         ui:rect(px + 2, py + 38 - full, 16, full, heat(w.heat), 4)
+        if w.flat > 0.3 then ui:rect(px + 2, py + 2, 16, 36, RED, 4) end
+        if w.float > 0.25 then ui:frame(px - 2, py - 2, 24, 44, 2, { 0.35, 0.7, 1, 1 }, 6) end
         if w.slip > 1.05 and w.touching then ui:frame(px - 2, py - 2, 24, 44, 2, RED, 6) end
     end
     -- Gas und Bremse
@@ -76,6 +78,12 @@ function H.draw(car, o, wide, high)
     for i, p in { { car.brake, { 1, 0.3, 0.22, 0.95 } }, { car.throttle, { 0.45, 0.95, 0.5, 0.95 } } } do
         ui:rect(bx + (i - 1) * 14, ty, 8, 92, BACK, 3)
         ui:rect(bx + (i - 1) * 14, ty + 92 * (1 - p[1]), 8, 92 * p[1], p[2], 3)
+    end
+    -- Tank, wenn das Auto einen hat: waagrecht unter Reifen und Pedalen
+    if car.tank > 0 then
+        local full = clamp(car.fuel / car.tank, 0, 1)
+        ui:rect(tx, ty + 104, 106, 7, BACK, 3)
+        ui:rect(tx, ty + 104, 106 * full, 7, if full < 0.12 then RED else WHITE, 3)
     end
 end
 return H

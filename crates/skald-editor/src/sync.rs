@@ -2,6 +2,7 @@
 mod playing;
 
 use crate::{
+    beside,
     docs::WorldMap,
     editor::{Ask, Editor, Live},
     toast::Tone,
@@ -25,6 +26,8 @@ type Infos = HashMap<String, Arc<skald_asset::MeshInfo>>;
 
 /// Länger wartet keine Änderung auf ihr Bild, auch nicht nach einem teuren Laden
 const LONGEST: Duration = Duration::from_secs(1);
+/// Kostet Land oder Strecke mehr, wartet die Welt beim Ziehen, bis losgelassen wird. Der Umriss zeigt so lange, was wird
+const HEAVY: Duration = Duration::from_millis(50);
 
 #[derive(Default)]
 pub struct Sync {
@@ -33,6 +36,10 @@ pub struct Sync {
     seen: u64,
     last: Option<Instant>,
     cost: Duration,
+    /// So lange brauchten Land oder Strecke beim letzten Mal
+    heavy: Duration,
+    /// Der Text der Strecke ist neuer als ihr Modell
+    road: bool,
     /// Köpfe neuer Modelle, die gerade geladen werden
     fetch: Option<JoinHandle<Result<Infos>>>,
     /// Änderungen, die auf diese Köpfe warten
@@ -84,8 +91,19 @@ impl Editor {
             }
         }
         let r = self.docs.p.revision();
+        if self.sync.road && !self.docs.p.is_open() && !self.play.on() {
+            self.sync.road = false;
+            // Leer: Es gibt keine, oder sie liegt auf der Straße eines Landes und hat kein eigenes Modell
+            let road = live.game.world.borrow().scene.road.clone();
+            if !road.is_empty() {
+                self.ask(Ask::Cook(road));
+            }
+        }
         if r == self.sync.seen || self.sync.fetch.is_some() {
             return changed;
+        }
+        if self.docs.p.is_open() && self.sync.heavy > HEAVY && self.holds_beside() {
+            return true;
         }
         // Eine große Szene braucht länger: Beim Ziehen an einem Regler nicht jedes Bild
         if self.sync.last.is_some_and(|t| t.elapsed() < (self.sync.cost * 2).min(LONGEST)) {
@@ -123,6 +141,11 @@ impl Editor {
         }
         self.select.tidy(&self.docs.p);
         (self.sync.last, self.sync.cost) = (Some(Instant::now()), t.elapsed());
+        let in_dir = |d: &str| news.files.iter().any(|f| f.starts_with(d));
+        self.sync.road |= in_dir("tracks/");
+        if in_dir("tracks/") || in_dir("lands/") {
+            self.sync.heavy = self.sync.cost;
+        }
         changed = true;
         changed
     }
@@ -137,6 +160,7 @@ impl Editor {
         let Some(f) = &mut self.sync.follow else { return Ok(true) };
         if f.outgrown(&s) {
             self.ask(Ask::Rebuild);
+            self.ask(Ask::Stock);
             return Ok(true);
         }
         let mut w = live.game.world.borrow_mut();
@@ -150,6 +174,11 @@ impl Editor {
         drop(w);
         self.hide(live);
         r.map(|_| true)
+    }
+    /// Wird gerade an einer Tabelle des Landes oder der Strecke gezogen?
+    fn holds_beside(&self) -> bool {
+        let i = self.select.primary().and_then(|i| self.docs.p.info(i.thing));
+        i.is_some_and(|i| beside::is(&i))
     }
     pub(crate) fn fetch(&mut self, a: &Assets, new: BTreeSet<String>) {
         if self.sync.fetch.is_some() {
@@ -219,5 +248,6 @@ impl Editor {
     }
 }
 fn models(s: &SceneDesc) -> BTreeSet<String> {
-    s.models().cloned().chain(s.entity.iter().flat_map(|e| e.paint.values().cloned())).collect()
+    let mats = s.entity.iter().flat_map(|e| e.paint.values()).chain(s.decal.iter().map(|d| &d.material));
+    s.models().chain(mats).cloned().collect()
 }

@@ -49,6 +49,28 @@ impl Car {
         let roof = [-w * 0.72, w * 0.72];
         let (front, rear) = (z - l * 0.95, z + l * 0.95);
         let v = Vec3::new;
+        if let Some(lean) = &d.lean {
+            // Rasten, Lenker, Heck und Kopf. Die Rasten kommen erst nach der größten Schräglage auf
+            let peg = w * 0.6;
+            let foot = peg * (lean.most + 5.0).to_radians().tan() - d.centre;
+            let (bar, seat) = (high * 0.45, low + (high - low) * 0.4);
+            return [
+                v(-peg, foot, z),
+                v(peg, foot, z),
+                v(-peg, foot, z + l * 0.15),
+                v(peg, foot, z + l * 0.15),
+                v(-w, bar, z - l * 0.2),
+                v(w, bar, z - l * 0.2),
+                v(-w * 0.4, seat, rear),
+                v(w * 0.4, seat, rear),
+                v(-w * 0.3, seat, front),
+                v(w * 0.3, seat, front),
+                v(0.0, low, z),
+                v(-w * 0.35, high, z),
+                v(w * 0.35, high, z),
+                v(0.0, high, z + l * 0.1),
+            ];
+        }
         [
             v(-w * 0.8, low + 0.06, front),
             v(w * 0.8, low + 0.06, front),
