@@ -141,7 +141,8 @@ impl Tiled {
                             let (x, y) = (px + k as i32 % pw - f.from[0], h - 1 - (py + k as i32 / pw - f.from[1]));
                             // Oben in der Nummer: gespiegelt, gestürzt, an der Diagonale, um 120 Grad gedreht
                             let turn = (0..4u32).map(|b| (g >> (31 - b) & 1) << b).sum::<u32>() as u8;
-                            m.put(x, y, Cell { tile: (id - s.first + 1) as u16, turn });
+                            let tile = s.set.number(id - s.first).with_context(|| format!("layer '{name}'"))?;
+                            m.put(x, y, Cell { tile, turn });
                         }
                     }
                 }

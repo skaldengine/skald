@@ -161,7 +161,8 @@ impl Look {
         self.scene = scene.into();
         self.cam = self.all.cams.get(scene).copied().unwrap_or(start);
         self.marks = self.all.marks.get(scene).copied().unwrap_or_default();
-        (self.side, self.goal) = (self.flat.then_some(Side::Front), None);
+        self.goal = None;
+        self.own_view();
     }
     fn keep(&mut self) {
         if !self.scene.is_empty() {
@@ -186,6 +187,10 @@ impl Look {
             Some(f) => f.cam,
             None => self.side.map_or(self.cam, |s| s.of(&self.cam)),
         }
+    }
+    /// Zurück zur eigenen Kamera. Eine 2D-Szene sieht man auch dann gerade von vorn
+    pub fn own_view(&mut self) {
+        self.side = self.flat.then_some(Side::Front);
     }
     pub fn framed(&self, p: egui::Pos2) -> bool {
         self.framed.is_none_or(|r| r.contains(p))

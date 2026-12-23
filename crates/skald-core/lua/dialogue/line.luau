@@ -96,7 +96,7 @@ return function(t, line)
     local cut = line.tags.cut
     local stop_at = if cut then secs - (tonumber(cut) or 0.35) else secs
     local wait_key = line.tags.hold or not (D.options.auto or t.quiet)
-    if wait_key then shown.secs = math.huge end
+    shown.hold = wait_key
     local at, looked = 0, false
     while at < stop_at or wait_key do
         at += wait_real(0)
@@ -117,6 +117,7 @@ return function(t, line)
         end
     end
     t.back, t.next = nil, false
-    if not t.quiet or not D.active then voice.stop() end
+    -- Nach einem Abbruch spricht vielleicht schon das nächste Gespräch
+    if not t.stopped and (not t.quiet or not D.active) then voice.stop() end
     subtitles.clear(shown)
 end

@@ -145,7 +145,7 @@ impl Brush {
         };
         if let Some(live) = &cx.live {
             for e in live.game.world.borrow().entities.iter().filter(|e| set.models.contains(&e.model)) {
-                l.near.add(cx.ed.look.frame.into(e.pos));
+                l.near.add(cx.ed.look.frame.into_axes(e.pos));
                 l.skip.insert(e.id);
             }
         }
@@ -225,6 +225,8 @@ fn home(cx: &mut Cx, set: &Set) -> Result<ThingId> {
         p.info(*t).is_some_and(|i| i.key == "place" && i.group == GROUP)
             && p.get(*t, "columns").is_some_and(|c| c == COLUMNS)
             && p.get(*t, "collider").is_some() == set.solid
+            // Dort zählte die Höhe vom Boden, gemalt wird mit der in der Welt
+            && p.get(*t, "ground").is_none_or(|g| g != true)
     };
     if let Some(t) = p.things(&file).into_iter().find(fits) {
         return Ok(t);

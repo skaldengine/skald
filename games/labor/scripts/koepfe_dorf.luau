@@ -63,8 +63,9 @@ function start()
         ai.pardon(hero)
         wait(1)
         hero:go_to(v3(9.5, 0, 6), { speed = 1.6 })
-        ai.spots.hour = 21.8
-        wait(50)
+        -- Um diese Zeit gilt für jeden schon die Nacht. Wer noch redet oder arbeitet, hört erst damit auf
+        ai.spots.hour = 22.9
+        wait(55)
         note("sleep", count(at("sleep")))
         note("done", true)
     end)

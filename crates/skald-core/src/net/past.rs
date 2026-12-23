@@ -95,6 +95,10 @@ pub struct Shot {
 /// Das Nächste auf dem Strahl: Festes oder die treffbare Stelle einer Figur
 pub fn ray(w: &World, from: Vec3, dir: Vec3, max: f32, without: Option<u32>) -> Option<Shot> {
     let d = dir.try_normalize()?;
+    // `max` kommt aus dem Skript: ohne Länge trifft er nichts
+    if max.is_nan() || max < 0.0 {
+        return None;
+    }
     let solid = w.phys.ray(from, d, max, w.height.as_deref());
     let mut best = solid.map(|h| Shot { pos: h.pos, normal: h.normal, dist: h.dist, entity: h.entity, part: None });
     let figures = w.entities.of(CHAR).filter(|e| Some(e.id) != without && e.visible);

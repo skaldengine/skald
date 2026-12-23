@@ -35,6 +35,19 @@ fn acoustics(d: SceneSound) -> Acoustics {
     Acoustics::new(&d, crate::audio::book::Book::default().surfaces)
 }
 #[test]
+fn a_camera_without_a_place_leaves_the_room_as_it_is() {
+    let mut w = world(room(Vec3::new(8.0, 5.0, 10.0), false));
+    let mut a = acoustics(SceneSound::default());
+    a.step(&w);
+    let (at, old) = (w.cam.pos, a.room);
+    w.cam.pos = Vec3::NAN;
+    a.step(&w);
+    assert_eq!(a.room.path, old.path);
+    w.cam.pos = at;
+    a.step(&w);
+    assert!(a.room.path.is_finite() && a.room.sides.iter().all(|s| s.is_finite()));
+}
+#[test]
 fn a_box_rings_as_long_as_eyring_says() {
     let s = Vec3::new(8.0, 5.0, 10.0);
     let mut w = world(room(s, false));

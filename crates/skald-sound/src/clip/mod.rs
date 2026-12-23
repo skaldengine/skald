@@ -91,7 +91,7 @@ impl Source {
             1 => x.iter().map(|x| q(x[0])).collect(),
             _ => x.iter().flat_map(|x| x.map(q)).collect(),
         };
-        Self::Pcm(Arc::new(Pcm { channels: channels.min(2), data }))
+        Self::Pcm(Arc::new(Pcm { channels: if channels == 1 { 1 } else { 2 }, data }))
     }
     pub fn channels(&self) -> usize {
         match self {

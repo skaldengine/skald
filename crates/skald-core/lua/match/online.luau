@@ -5,16 +5,19 @@ local shooter = require("skald/shooter")
 local match = require("skald/match")
 local server = require("skald/match/server")
 local client = require("skald/match/client")
+local lobby = require("skald/match/lobby")
+local watch = require("skald/match/watch")
+require("skald/match/honours")
 local O = {}
 local KNOWN = {
     team = true, loadout = true, name = true, level = true, view = true, fov = true, bots = true, replay = true,
-    make = true, device = true, ranks = true,
+    make = true, device = true, ranks = true, balance = true, lobby = true, watch = true,
 }
 -- Wer vor diesem Bildschirm sitzt, solange es mehrere sind: { p, input }
 local seats = {}
 
 -- what: eine Partie oder mehrere, die sich abwechseln
--- o: { team, loadout, name, level, view, fov, bots, replay, make, device, ranks }, alles freiwillig
+-- o: { team, loadout, name, level, view, fov, bots, replay, make, device, ranks, balance, lobby, watch }, alles
 function O.new(what, o)
     o = table.clone(o or {})
     for k in o do
@@ -22,8 +25,14 @@ function O.new(what, o)
     end
     local list = if type(what) == "table" and #what > 0 then what else { what }
     O.list, O.at = list, 1
-    local g = match.new(list[1], { make = o.make })
+    -- Im Vorraum einer anderen Szene gewählt: Hier geht es gleich los
+    local go = store.match_next
+    store.match_next = nil
+    local chosen = go ~= nil and go.scene == world.scene
+    if chosen and go.match then O.at = table.find(list, go.match) or 1 end
+    local g = match.new(list[O.at], { make = o.make })
     O.game, O.opts, seats = g, o, {}
+    require("skald/match/crew").balance(o.balance)
     g.turns = list
     shooter.decides = net.server
     -- Sobald es die eigene Figur gibt
@@ -34,7 +43,8 @@ function O.new(what, o)
     end
     if net.server then
         if o.ranks then require("skald/match/ranks").start(g, if type(o.ranks) == "table" then o.ranks else nil) end
-        g:begin()
+        if o.lobby then lobby.setup(g, o.lobby, list, O.play) end
+        if o.lobby and not chosen then lobby.open(O.at) else g:begin() end
         server.start(g, o)
     else
         client.start(g, o)
@@ -90,15 +100,26 @@ function O.leave(device)
     end
     return false
 end
--- Die nächste Partie der Reihe, mit denselben Leuten. Nur wo entschieden wird
-function O.next()
+-- Wer hier sitzt, sieht nur noch zu, mit false spielt er wieder mit. Nur wo entschieden wird und nicht auf einem
+-- geteilten Bildschirm. Gibt zurück, ob es ging
+function O.watch(on)
+    local g = O.game
+    if not g or not net.server or #seats > 0 then return false end
+    O.opts.watch = on ~= false
+    if O.opts.watch and g.me then g:leave(g.me) end
+    return true
+end
+-- Die Partie mit dieser Nummer aus der Reihe, mit denselben Leuten. Nur wo entschieden wird
+function O.play(i)
     if not O.game or not net.server then return end
-    if #O.list > 1 then
-        O.at = O.at % #O.list + 1
-        O.game:change(O.list[O.at])
+    if i ~= O.at then
+        O.at = i
+        O.game:change(O.list[i])
     end
     O.game:begin()
 end
+-- Die nächste der Reihe, gleich
+function O.next() O.play(O.at % #O.list + 1) end
 -- Einmal je Bild statt `shooter.update` und `game:update`
 function O.update(dt)
     local g = O.game
@@ -107,13 +128,20 @@ function O.update(dt)
         g:prune()
         shooter.update(dt)
         g:update(dt)
-        if g.s.phase == "over" and g.s.clock <= 0 then O.next() end
+        if g.s.phase == "over" and g.s.clock <= 0 then
+            if O.opts.lobby then lobby.open(O.at % #O.list + 1) else O.next() end
+        end
+        lobby.step()
         if dt > 0 then server.flush(dt) end
     else
         client.before(dt)
         shooter.update(dt)
         client.after(dt)
     end
+    lobby.hands(g)
+    -- Ohne eigene Figur: Er hat es so gewollt, oder er kam nur zum Zusehen
+    local only = if net.server then O.opts.watch else net.me ~= nil and net.me.watcher
+    if only and #g.locals == 0 then watch.update(g, dt) else watch.stop(g) end
 end
 -- Reißt die Verbindung ab, fängt die Szene allein von vorn an
 net.on("closed", function(why)

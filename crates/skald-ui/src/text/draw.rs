@@ -15,7 +15,7 @@ const SOFT: f32 = 5.0;
 
 impl Layout {
     /// Welche Buchstaben der Text vom Bogen braucht
-    pub fn letters(&self) -> impl Iterator<Item = (u16, u32)> {
+    pub fn letters(&self) -> impl Iterator<Item = (u16, u32)> + Clone {
         self.glyphs.iter().filter(|g| g.face < BUILT_IN).map(|g| (g.face, g.id))
     }
 }

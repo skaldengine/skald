@@ -2,8 +2,8 @@
 use super::*;
 use glam::Mat4;
 
-#[test]
-fn humans_get_a_working_rig() {
+/// `stand`: Lage der ganzen Figur, ein Knoten über ihrem Skelett
+fn human(stand: Option<Value>) -> Vec<u8> {
     // T-Haltung ohne Hals und Schlüsselbeine, Figur schaut nach +z, links ist +x
     let j: [(&str, i32, [f32; 3]); 16] = [
         ("Hips", -1, [0.0, 1.0, 0.0]),
@@ -48,12 +48,18 @@ fn humans_get_a_working_rig() {
     });
     let inv: Vec<f32> = at.iter().flat_map(|p| Mat4::from_translation(-*p).to_cols_array()).collect();
     let inv = g.floats("MAT4", 16, &inv);
-    let b = g.build(json!({
-        "scenes": [{"nodes": [0, 16]}],
+    let top = if stand.is_some() { 17 } else { 0 };
+    nodes.extend(stand);
+    g.build(json!({
+        "scenes": [{"nodes": [top, 16]}],
         "nodes": nodes,
         "meshes": [{"primitives": [{"attributes": a}]}],
         "skins": [{"joints": (0..16).collect::<Vec<_>>(), "inverseBindMatrices": inv}],
-    }));
+    }))
+}
+#[test]
+fn humans_get_a_working_rig() {
+    let b = human(None);
     let i = load(&b, &opts()).unwrap();
     assert!(i.human);
     let rig = skald_core::anim::Rig::new(&i.mesh.bones).unwrap();
@@ -75,4 +81,26 @@ fn humans_get_a_working_rig() {
     }
     let s = load(&b, &Opts { rigid: true, ..opts() }).unwrap().mesh;
     assert!(s.bones.is_empty() && s.skin.is_empty() && s.vertices.len() == 48);
+}
+#[test]
+fn a_figure_stands_in_the_scene_where_it_was() {
+    let half = 15f32.to_radians();
+    let stand = json!({"name": "Anna", "children": [0], "translation": [5, 0.5, 3],
+        "rotation": [0, half.sin(), 0, half.cos()]});
+    let root = std::env::temp_dir().join(format!("skald-import-figure-{}", std::process::id()));
+    let root = skald_core::files::Workspace::flat(root);
+    let game = root.game("probe");
+    std::fs::create_dir_all(&game).unwrap();
+    std::fs::write(game.join("game.toml"), "title = \"Probe\"\nstart = \"hall\"\n").unwrap();
+    std::fs::write(root.join("house.glb"), human(Some(stand))).unwrap();
+    let o = Opts { file: root.join("house.glb"), scene: Some("hall".into()), ..opts() };
+    crate::import::run(&root, "probe", &o).unwrap();
+    let folder = skald_core::assets::Folder::open(&root, "probe").unwrap();
+    let s = skald_core::scene::SceneDesc::load(&folder, "hall").unwrap();
+    let e = &s.entity[0];
+    assert_eq!((s.entity.len(), e.name.as_str(), e.character.as_deref()), (1, "house_anna", Some("house_anna")));
+    // glTF schaut nach +z, Skald nach −z: Der Ort dreht sich um, der Blick zur Seite bleibt
+    assert!(near(e.pos, Vec3::new(-5.0, 0.5, -3.0)) && (e.rot[0] - 30.0).abs() < 0.05, "{} {:?}", e.pos, e.rot);
+    assert!(game.join("characters/house_anna.toml").exists() && game.join("models/house_anna.skraw").exists());
+    std::fs::remove_dir_all(&*root).ok();
 }

@@ -89,7 +89,8 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
                     match v.as_array() {
                         Some(a) => {
                             let mut a = a.clone();
-                            a[i] = to;
+                            // Manches hat weniger Zahlen als das erste
+                            a.get_mut(i).into_iter().for_each(|x| *x = to.clone());
                             Value::Array(a.iter().map(|v| tidy(n(v))).collect())
                         }
                         None => to,
@@ -112,7 +113,7 @@ fn reckon(ui: &Ui, r: &Response, t: &str, unit: &str, now: &[f64]) -> Option<Vec
     ui.data_mut(|d| d.insert_temp(id, nr));
     Some(new)
 }
-/// Eine Größe für alles oder drei, das Schloss schaltet um
+/// Eine Größe für alles oder drei, in 2D zwei. Das Schloss schaltet um
 pub(super) fn scale(ui: &mut Ui, f: &Field, vals: &[Value]) -> Option<Change> {
     let three = vals[0].is_array();
     let mut out = None;
@@ -134,7 +135,7 @@ pub(super) fn scale(ui: &mut Ui, f: &Field, vals: &[Value]) -> Option<Change> {
             out = Some(Change::Each(vals.iter().map(each).collect()));
         }
         let own: Vec<Value> = vals.iter().filter(|v| v.is_array() == three).cloned().collect();
-        let c = if own.len() == vals.len() { parts(ui, f.hint, vals, if three { 3 } else { 1 }) } else { None };
+        let c = if own.len() == vals.len() { vector(ui, f.hint, vals) } else { None };
         out = out.take().or(c);
         if own.len() != vals.len() {
             ui.weak("different kinds of scale");

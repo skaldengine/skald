@@ -73,6 +73,9 @@ impl Mesh {
         let (x, z) = (t.0 - self.corner.0, t.1 - self.corner.1);
         (x >= 0 && z >= 0 && x < self.size.0 && z < self.size.1).then(|| (z * self.size.0 + x) as usize)
     }
+    fn at(&self, p: Vec3) -> (i32, i32) {
+        (self.raster.tile(p.x), self.raster.tile(p.z))
+    }
     pub fn tile_of(&self, slot: usize) -> (i32, i32) {
         let s = slot as i32;
         (self.corner.0 + s % self.size.0, self.corner.1 + s / self.size.0)
@@ -95,6 +98,13 @@ impl Mesh {
             let at = t.at;
             near.extend((-1..=1).flat_map(|x| (-1..=1).map(move |z| (at.0 + x, at.1 + z))));
             self.slots[s].tile = Some(t);
+        }
+        // Ein Sprung der Szene kommt vielleicht von weit her: Sein Ziel hat jetzt andere Nummern
+        for j in &self.given {
+            if near.contains(&self.at(j.to)) {
+                let at = self.at(j.from);
+                near.extend((-1..=1).flat_map(|x| (-1..=1).map(move |z| (at.0 + x, at.1 + z))));
+            }
         }
         let mut list: Vec<usize> = near.into_iter().filter_map(|t| self.slot(t)).collect();
         list.sort_unstable();

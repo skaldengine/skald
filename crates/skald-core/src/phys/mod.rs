@@ -46,7 +46,7 @@ mod wall;
 mod wing;
 
 pub use bundle::Beam;
-pub use capsule::Build;
+pub use capsule::{Build, Pusher};
 pub use car::{Crash, Trip, spin_between};
 pub use cart::Pedals;
 pub use cast::Hit;
@@ -214,18 +214,28 @@ impl Phys {
     fn is_deck(&self, id: u32) -> bool {
         self.hulls.get(&id).is_some_and(|h| h.boat.is_some())
     }
-    /// Festen Körper an die neue Lage und Größe seines Dings setzen.
+    /// Festen Körper an die neue Lage und Größe seines Dings setzen. Rechnet seine Form neu, bei einer Hülle dauert das
     pub fn place(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) {
         if !sane::sound("a new place or size of", id, &[p, scale]) || !sane::sound_turn(q) {
             return;
         }
         self.touch(id);
+        // Zu klein für eine Hülle: Die alte Form zieht mit um
+        if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h))
+            && let Ok(Some(b)) = shape::builder(d, scale, self.meshes.get(model))
+        {
+            c.set_shape(b.shape);
+        }
+        self.shift(id, d, p, q, scale);
+    }
+    /// Dasselbe für ein Ding, das seine Größe behält
+    pub fn shift(&mut self, id: u32, d: &ColliderDesc, p: Vec3, q: Quat, scale: Vec3) {
+        if !sane::sound("a new place of", id, &[p]) || !sane::sound_turn(q) {
+            return;
+        }
+        self.touch(id);
         if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h)) {
             c.set_position(pose(p + q * (d.offset * scale), q));
-            // Zu klein für eine Hülle: Die alte Form zieht mit um
-            if let Ok(Some(b)) = shape::builder(d, scale, self.meshes.get(model)) {
-                c.set_shape(b.shape);
-            }
             // Figuren tasten noch in diesem Bild danach
             let bounds = c.compute_aabb();
             self.w.broad_phase.set_aabb(&self.w.integration_parameters, self.fixed[&id], bounds);

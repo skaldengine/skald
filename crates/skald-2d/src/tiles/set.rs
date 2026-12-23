@@ -184,6 +184,17 @@ impl TileSet {
     pub fn find(&self, name: &str) -> Option<u16> {
         self.tiles.iter().position(|t| t.name == name).map(|i| i as u16)
     }
+    /// Nummer in einer Karte für das Bild an dieser Stelle des Satzes. Karten aus anderen Programmen nennen auch
+    /// Bilder, die es nicht mehr gibt, wenn der Bogen kleiner geworden ist
+    pub fn number(&self, i: u32) -> Result<u16> {
+        let (n, have) = (u16::try_from(i as u64 + 1).unwrap_or(0), self.tiles.len());
+        ensure!(
+            n > 0 && n as usize <= have,
+            "the map uses picture {i} of the tile set '{}', which has only {have}. Did its picture get smaller?",
+            self.name
+        );
+        Ok(n)
+    }
     pub fn by_key(&self, key: char) -> Option<u16> {
         self.tiles.iter().position(|t| t.key == Some(key)).map(|i| i as u16)
     }
@@ -212,5 +223,15 @@ mod tests {
         let d: SetDesc = toml::from_str("size = 8\n[tile.a]\nat = [9, 0]").unwrap();
         let e = TileSet::build("a", &d, [Some(Paper::new(8, 8)), None, None]).unwrap_err();
         assert!(format!("{e:#}").contains("[tile.a]: column 9 row 0 lies outside"), "{e:#}");
+        let d: SetDesc = toml::from_str("size = 8\n[tile.a]\nfill = { at = [0, 0], size = [0, 1] }").unwrap();
+        let e = TileSet::build("a", &d, [Some(Paper::new(8, 8)), None, None]).unwrap_err();
+        assert!(format!("{e:#}").contains("fill: size is at least"), "{e:#}");
+    }
+    #[test]
+    fn a_map_cannot_name_a_picture_that_is_gone() {
+        let d: SetDesc = toml::from_str("size = 8\n[tile.a]\n[tile.b]\nat = [1, 0]").unwrap();
+        let s = TileSet::build("a", &d, [Some(Paper::new(16, 8)), None, None]).unwrap();
+        assert_eq!((s.number(0).unwrap(), s.number(1).unwrap()), (1, 2));
+        assert!(s.number(2).is_err() && s.number(65536).is_err() && s.number(u32::MAX).is_err());
     }
 }

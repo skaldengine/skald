@@ -37,7 +37,7 @@ pub struct Import {
 /// Kann `skald import` damit etwas anfangen? Ordner gehen immer
 pub fn known(p: &Path) -> bool {
     let end = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    skald_read::MODELS.iter().chain(&skald_read::MOTIONS).any(|e| *e == end)
+    skald_read::MODELS.iter().chain(&skald_read::SCENES).chain(&skald_read::MOTIONS).any(|e| *e == end)
 }
 fn short(p: &str) -> String {
     Path::new(p).file_name().map_or(p.into(), |n| n.to_string_lossy().into_owned())

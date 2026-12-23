@@ -55,11 +55,20 @@ struct Flat {
     float bounce;
     uint steps, around, count;
     float4 back[4];
-    /// Unterste und oberste Zeile von `back` im Bild, 0 bis 1
-    float2 span;
+    /// Punkt des Rasters der Welt, auf dem die linke obere Ecke des Bildes liegt
+    float2 origin;
     /// Größe des Bildes, in dem Leuchtendes gesammelt wird
     float2 halo;
+    /// Nur beim Sammeln von Leuchtendem: So weit rückt dafür alles, damit sein Raster in der Welt liegt, in Metern und
+    /// als Anteil des Bildes
+    float2 nudge, slide;
 };
+/// Gerader oder ungerader Punkt der Welt, für Streumuster aus zwei Werten. Nach dem Bildschirm gezählt, wechselten sie
+/// mit jedem Punkt, um den die Kamera weiterrückt. at: Punkt des Bildes
+bool odd_at(Flat* f, float2 at) {
+    int2 p = int2(floor(at + f->origin));
+    return (p.x + p.y & 1) != 0;
+}
 /// Von der Mitte aus in Metern nach Bildkoordinaten von 0 bis 1
 float2 flat_uv(Flat* f, float2 p) { return p / f->half_size * float2(.5, -.5) + .5; }
 float2 flat_pos(Flat* f, float2 uv) { return (uv - .5) * float2(2, -2) * f->half_size; }

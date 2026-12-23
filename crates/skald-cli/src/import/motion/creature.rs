@@ -1,5 +1,5 @@
 //! Animationen von Wesen, die keine Menschen sind: Ihr eigenes Skelett bleibt, nur die Bindung wird zur Ruhelage.
-use super::{Library, Take, gltf, names, shelf, source::Source};
+use super::{Library, Take, curve, gltf, names, shelf, source::Source};
 use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
 use skald_asset::motion::{BonePose, RawTake, Skeleton, Spot};
@@ -29,7 +29,7 @@ pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Resu
     ensure!(!used.is_empty(), "the file has no skeleton");
     ensure!(used.len() <= 256, "{} bones are too many, the limit is 256", used.len());
     let mut to: Option<(String, Library)> = None;
-    for (i, own) in names::titles(&gltf::names(d), name).into_iter().enumerate() {
+    for (i, own) in names::titles(&curve::names(d), name).into_iter().enumerate() {
         let s = match gltf::read(d, i) {
             Ok(s) => s,
             Err(e) => {

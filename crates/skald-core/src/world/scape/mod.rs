@@ -9,7 +9,11 @@ pub(crate) use grove::Grove;
 pub(crate) use trunks::{Rooted, is_plant};
 
 use super::World;
-use crate::{assets::Height, land::Country, scene::SceneDesc};
+use crate::{
+    assets::Height,
+    land::{Country, REACH},
+    scene::SceneDesc,
+};
 use glam::{Vec2, Vec3Swizzles};
 use region::Place;
 use room::{House, Lot};
@@ -52,6 +56,10 @@ impl Scape {
     /// Gewässer des Landes, die gerade um die Kamera liegen
     pub(crate) fn waters(&self) -> &[skald_render::WaterDesc] {
         &self.scene.water
+    }
+    /// So weit weg von jeder Kamera, dass dort kein Wasser in der Welt steht
+    pub(super) fn is_far(&self, p: Vec2) -> bool {
+        self.centers.iter().all(|c| (p - *c).abs().max_element() > REACH)
     }
     pub fn new(h: Option<&Arc<Height>>) -> Option<Box<Self>> {
         let country = h?.soil::<Country>()?;
