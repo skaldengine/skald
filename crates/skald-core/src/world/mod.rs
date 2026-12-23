@@ -76,7 +76,7 @@ pub use shoot::{Shot, Struck};
 pub use sight::Sight;
 pub use stance::Stance;
 pub use steps::Steps;
-pub use things::{BOAT, CHAR, CLIMB, DRAWN, HANGS, HELD, LOOSE, NAMED, PLANE, SHINES, STUCK, Things};
+pub use things::{BOAT, CHAR, CLIMB, DRAWN, FLAT, HANGS, HELD, LOOSE, NAMED, PLANE, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
 pub use wreck::{Broken, Lie, Smash, Wreck, Wrecks};
 pub(crate) use wreck::{hurt_of, levels};

@@ -4,6 +4,7 @@
 #include "noise.slang"
 #include "rays.slang"
 #include "trace.slang"
+#include "water_dress.slang"
 #include "water_spot.slang"
 
 /// Dichte. q: quer in Metern, Laufzeit, Tiefe hinter der Hülle in Metern; e: 1 = Rand; h: gefallene Meter; lauf: wie
@@ -115,8 +116,8 @@ float3 march_fall(Frame* f, Spot s, Curtain c, float2 stones, float3 sun, float3
     return ls;
 }
 
-/// c: Farbe der Oberfläche, under: was dahinter liegt, froth: Farbe des Schaums, k: wie sehr es ein Fall ist
-float3 falling_water(Frame* f, Spot s, Water* w, float3 c, float3 under, float3 sun, float3 froth, float k,
+/// c: Farbe der Oberfläche, under: was dahinter liegt, look: Farbe des Schaums, k: wie sehr es ein Fall ist
+float3 falling_water(Frame* f, Spot s, Water* w, float3 c, float3 under, float3 sun, Dress look, float k,
     inout uint r, float2 bl) {
     Curtain v = curtain_at(s, w->speed, f->time);
     float2 stones = stones_in_fall(f, s, v);
@@ -128,7 +129,7 @@ float3 falling_water(Frame* f, Spot s, Water* w, float3 c, float3 under, float3 
     float di;
     if (pick_light(f, s.p, -s.d, r, l, ld, di, e, bl)) lamps = min(e / PI * .38, 3);
     float tr;
-    float3 weiss = march_fall(f, s, v, stones, sun, lamps, tr) * float3(.88, .92, .94) * froth;
+    float3 weiss = dyed(look, march_fall(f, s, v, stones, sun, lamps, tr) * float3(.88, .92, .94));
     // An der Kante ist das Wasser noch glatt und durchsichtig, erst im Fall wird es weiß
     float unruhe = (vnoise(float3(s.place.x * 2.2, s.place.y * .6 - v.shift, 8)) - .5) * 1.6;
     float glas = smoothstep(1.3, .05, v.h + unruhe) * smoothstep(1.02, .90, abs(s.edge));

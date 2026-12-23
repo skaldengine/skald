@@ -1,11 +1,14 @@
 //! Eigenschaften der Auswahl. Die Felder kommen aus den Typen der Engine, neue Schlüssel erscheinen von selbst.
+mod colors;
 mod curve;
 mod fits;
 pub mod form;
 pub mod help;
 pub mod hints;
+mod kinds;
 mod list;
 pub mod names;
+mod numbers;
 pub mod parts;
 pub mod pick;
 mod points;
@@ -13,9 +16,13 @@ pub mod ramp;
 pub mod schema;
 mod shade;
 pub mod slide;
+mod solid;
+mod strict;
+mod sum;
 pub mod text;
 mod thing;
 pub mod value;
+mod values;
 
 use crate::{
     docs::Docs,
@@ -41,6 +48,7 @@ struct Inspector {
     filter: String,
     /// Felder aus der Anleitung, neu nach jeder Änderung
     manual: Option<(ThingId, u64, Arc<Vec<schema::Field>>)>,
+    kinds: kinds::Kinds,
 }
 impl Inspector {
     fn manual(&mut self, cx: &Cx, info: &Info) -> Arc<Vec<schema::Field>> {
@@ -55,13 +63,28 @@ impl Inspector {
         }
     }
 }
+impl Inspector {
+    /// Was Dinge verschiedener Art gemeinsam haben
+    fn shared(&mut self, ui: &mut Ui, cx: &mut Cx, all: &[kinds::Group]) {
+        let items: Vec<Item> = all.iter().flat_map(|g| g.items.iter().copied()).collect();
+        let fields = kinds::common(all);
+        if fields.is_empty() {
+            let more = "These kinds have no field in common. Choose one of them above";
+            return widgets::empty(ui, icons::SLIDERS_HORIZONTAL, "Nothing in common", more);
+        }
+        ui.add_space(4.0);
+        widgets::search(ui, &mut self.filter, "Filter the fields");
+        ui.add_space(4.0);
+        ScrollArea::vertical().auto_shrink(false).show(ui, |ui| form::show(ui, cx, &items, &fields, &self.filter));
+    }
+}
 impl Panel for Inspector {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         if let Some(t) = cx.ed.sought("inspector") {
             self.filter = t;
         }
-        let items = cx.ed.select.items().to_vec();
-        let Some((last, info)) = items.last().and_then(|i| Some((*i, cx.ed.docs.p.info(i.thing)?))) else {
+        let groups = kinds::groups(&cx.ed.docs.p, cx.ed.select.items());
+        if groups.is_empty() {
             widgets::empty(
                 ui,
                 icons::CURSOR_CLICK,
@@ -69,13 +92,13 @@ impl Panel for Inspector {
                 "Click something in the picture or in the outline",
             );
             return;
+        }
+        let Some(kinds::Group { info, items: group }) = self.kinds.ui(ui, &groups).map(|k| &groups[k]) else {
+            return self.shared(ui, cx, &groups);
         };
-        // Nur was dieselbe Art hat wie das zuletzt gewählte, lässt sich gemeinsam ändern. Auch Szene und Landschaft haben Tabellen gleichen Namens
-        let dir = |i: &Info| i.file.split('/').next().map(String::from);
-        let same = |x: Info| (x.kind, &x.key, dir(&x)) == (info.kind, &info.key, dir(&info));
-        let alike = |i: &Item| cx.ed.docs.p.info(i.thing).is_some_and(same);
-        let group: Vec<Item> = items.iter().copied().filter(alike).collect();
-        head(ui, cx, last, &info, group.len(), items.len());
+        let last = group[group.len() - 1];
+        let all = groups.iter().map(|g| g.items.len()).sum();
+        head(ui, cx, last, info, group.len(), all);
         ui.add_space(4.0);
         widgets::search(ui, &mut self.filter, "Filter the fields");
         ui.add_space(4.0);
@@ -86,11 +109,11 @@ impl Panel for Inspector {
             }
             let fields = schema::fields(info.kind, &info.key);
             if !fields.is_empty() {
-                return form::show(ui, cx, &group, fields, &self.filter);
+                return form::show(ui, cx, group, fields, &self.filter);
             }
-            let all = self.manual(cx, &info);
+            let all = self.manual(cx, info);
             if !all.is_empty() {
-                form::show(ui, cx, &group, &all, &self.filter);
+                form::show(ui, cx, group, &all, &self.filter);
                 ui.add_space(6.0);
                 if !widgets::section(ui, "As text", icons::CODE, false, |_| {}) {
                     return;

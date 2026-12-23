@@ -76,7 +76,7 @@ impl Model {
         } else {
             0
         };
-        let key = (cx.ed.docs.p.revision(), self.search.clone(), self.sort, self.touched, scene, state);
+        let key = (cx.ed.docs.stamp(), self.search.clone(), self.sort, self.touched, scene, state);
         if self.key.as_ref() == Some(&key) {
             return;
         }

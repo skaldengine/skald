@@ -1,7 +1,7 @@
 //! Wer in 2D wen überdeckt: Läufer weichen einander aus, Auslöser merken, wer in ihnen steht. Beides fragt nicht jeden
 //! gegen jeden, denn ein Schwarm hat schnell tausend Läufer.
 use super::Plane;
-use crate::world::{Entity, Event, World};
+use crate::world::{Entity, Event, FLAT, World};
 use glam::Vec2;
 use skald_scene::flat2d::{BodyKind, BodyShape};
 use std::collections::BTreeSet;
@@ -37,11 +37,12 @@ impl World {
     pub(super) fn apart(&mut self, p: &Plane) {
         let of =
             |e: &Entity| Some(e.body2.as_ref().filter(|b| b.on && b.mover.is_some())?.desc.apart).filter(|a| *a > 0.0);
-        let boxed = |(i, e): (usize, &Entity)| {
+        let boxed = |i: usize| {
+            let e = &self.entities[i];
             of(e)?;
             e.box2().map(|(lo, hi)| (lo, hi, i))
         };
-        let row = Row::new(self.entities.iter().enumerate().filter_map(boxed));
+        let row = Row::new(self.entities.places(FLAT).filter_map(boxed));
         let mut pairs: Vec<(usize, usize)> = vec![];
         for (lo, hi, i) in &row.list {
             pairs.extend(row.over(*lo - PUSH, *hi + PUSH).filter(|j| j > i).map(|j| (*i, j)));
@@ -71,13 +72,11 @@ impl World {
     }
     /// Wer steht jetzt in einem Auslöser? Beim Hineingehen `touch`, beim Hinausgehen `leave`
     pub(super) fn triggers(&mut self) {
-        let all: Vec<(Vec2, Vec2, usize)> = self
-            .entities
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.body2.as_ref().is_some_and(|b| b.on))
-            .filter_map(|(i, e)| e.box2().map(|(lo, hi)| (lo, hi, i)))
-            .collect();
+        let boxed = |i: usize| {
+            let e = &self.entities[i];
+            e.box2().filter(|_| e.body2.as_ref().is_some_and(|b| b.on)).map(|(lo, hi)| (lo, hi, i))
+        };
+        let all: Vec<(Vec2, Vec2, usize)> = self.entities.places(FLAT).filter_map(boxed).collect();
         let body = |i: usize| self.entities[i].body2.as_ref().unwrap();
         let mut calm: Vec<(Vec2, Vec2, usize)> = all.clone();
         calm.retain(|b| body(b.2).desc.kind == BodyKind::Trigger);

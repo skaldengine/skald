@@ -21,6 +21,8 @@ pub struct Prefs {
     pub snap_turn: f32,
     pub snap_scale: f32,
     pub snap: bool,
+    /// An den Seiten und Mitten der Nachbarn einrasten
+    pub snap_sides: bool,
     /// Zusammen spielen: wie viele, an welcher Leitung, und was die anderen tun, siehe [`crate::together`]
     pub players: usize,
     pub line: String,
@@ -47,6 +49,7 @@ impl Default for Prefs {
             snap_turn: 15.0,
             snap_scale: 0.1,
             snap: true,
+            snap_sides: false,
             players: 1,
             line: crate::together::LINES[1].1.into(),
             others: crate::together::STILL.into(),

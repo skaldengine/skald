@@ -8,7 +8,7 @@ mod roof;
 mod stars;
 
 use super::{Ctx, instances::Scene};
-use crate::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirView, Soil, res::Resources};
+use crate::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirView, Instance, Soil, View, res::Resources};
 use anyhow::Result;
 use glam::Vec2;
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipelines, vk};
@@ -78,11 +78,21 @@ impl Weather {
             self.luts.ambient(cmd, x);
         }
     }
+    /// Zählt in diesem Bild, was unter einem Dach liegt? Nur, wenn etwas fällt, nass ist oder Schnee trägt
+    pub fn needs_roof(&mut self, v: &View, things: &[Instance]) -> bool {
+        let a = &v.air.gpu;
+        let weather =
+            a.rain.max(a.snow).max(a.hail) > 0.0 || a.wet.max(a.pool).max(a.snow_depth) > 0.0 || a.drip > 0.01;
+        let snowy = || things.iter().any(|i| i.snow > 0.0) || v.fields.iter().any(|f| f.looks.snow > 0.0);
+        let on = v.air.shelter && (!self.roof.filled || weather || snowy());
+        if !on {
+            self.roof.rest();
+        }
+        on
+    }
     /// Sobald die Strahlenwelt steht: was über jedem Ort liegt
     pub fn shelter(&mut self, cmd: &mut Cmd, x: &Ctx, res: &Resources, s: &Scene) {
-        if x.v.air.shelter {
-            cmd.scope("shelter", |cmd| self.roof.record(cmd, x, res, s));
-        }
+        cmd.scope("shelter", |cmd| self.roof.record(cmd, x, res, s));
     }
     /// Sobald die Tiefe steht: Wolken und Luft im Bild
     pub fn view(&mut self, cmd: &mut Cmd, x: &Ctx) {

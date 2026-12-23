@@ -45,7 +45,7 @@ pub fn ui(ui: &Ui, cx: &mut Cx, r: &Response) {
         zoom(l, (motion.x + motion.y) * 0.006, None);
     }
     if r.contains_pointer() && wheel != 0.0 {
-        let at = ctx.pointer_hover_pos().map(|p| l.proj().ray(p).1);
+        let at = ctx.pointer_hover_pos().map(|p| l.world().ray(p).1);
         zoom(l, wheel * 0.0035, at);
     }
 }
@@ -114,14 +114,19 @@ pub fn focus(cx: &mut Cx) {
     drop(w);
     if lo.x > hi.x {
         for p in cx.ed.select.items().iter().filter_map(|i| super::gizmo::world(cx, *i)) {
-            (lo, hi) = (lo.min(p.pos - 1.0), hi.max(p.pos + 1.0));
+            let at = cx.ed.look.frame.out(p.pos);
+            (lo, hi) = (lo.min(at - 1.0), hi.max(at + 1.0));
         }
     }
     if lo.x > hi.x {
         // Tabellen eines Landes sind kein Ding, haben aber Punkte
-        let w = l.game.world.borrow();
+        let world = l.game.world.borrow();
+        let w = crate::inside::View::new(&world, cx.ed);
         let dots = cx.ed.select.items().iter().flat_map(|i| super::dots::of(&w, &cx.ed.docs.p, *i, None));
-        (lo, hi) = dots.fold((lo, hi), |(lo, hi), d| (lo.min(d.at - 2.0), hi.max(d.at + 2.0)));
+        (lo, hi) = dots.fold((lo, hi), |(lo, hi), d| {
+            let at = cx.ed.look.frame.out(d.at);
+            (lo.min(at - 2.0), hi.max(at + 2.0))
+        });
     }
     if lo.x <= hi.x {
         let mid = (lo + hi) * 0.5;

@@ -32,6 +32,8 @@ pub struct Hang {
     pub t: f32,
     /// So lange zeigt der Stick schon nach oben
     up: f32,
+    /// So lange ist unter ihren Händen schon keine Kante mehr
+    lost: f32,
 }
 impl Ctx<'_> {
     /// Gibt es unter der Kante eine Wand für die Füße?
@@ -59,7 +61,7 @@ impl Ctx<'_> {
 }
 impl Hang {
     pub fn new(lip: Lip) -> Self {
-        Self { lip, braced: true, v: 0.0, face: -lip.n, side: [lip; 2], t: 0.0, up: 0.0 }
+        Self { lip, braced: true, v: 0.0, face: -lip.n, side: [lip; 2], t: 0.0, up: 0.0, lost: 0.0 }
     }
     /// `steer`: x nach rechts entlang der Wand, y nach oben
     pub fn run(&mut self, me: &mut Me, limbs: &mut Limbs, ask: &Ask, cx: &Ctx) -> (Quat, Option<Go>) {
@@ -81,14 +83,23 @@ impl Hang {
         me.pos += me.vel * dt;
         self.face = self.face.lerp(-self.lip.n, damp(9.0, dt)).normalize_or(-self.lip.n);
         me.yaw = super::ctx::yaw_of(self.face);
-        self.hands(me, limbs, cx, x);
+        let holds = self.hands(me, limbs, cx, x) || self.edge(cx);
+        self.lost = if holds { 0.0 } else { self.lost + dt };
         self.feet(me, limbs, cx);
         limbs.strain(me);
         // Freies Hängen: die Beine schwingen gegen die Bewegung
         let tilt = if self.braced { 0.05 } else { 0.11 };
         let lag = (me.vel / s).clamp_length_max(2.0) * tilt;
         let body = stand(self.face, Vec3::Y + lag);
+        if self.lost > 0.15 {
+            return (body, Some(Go::Fall(Vec3::ZERO)));
+        }
         (body, self.leave(me, ask, cx))
+    }
+    /// Gibt es ihre Kante noch? Sie kann zerbrechen, wegklappen oder verschwinden
+    fn edge(&self, cx: &Ctx) -> bool {
+        let s = cx.s;
+        cx.crown(self.lip.p - Vec3::Y * 0.05 * s, self.lip.n, 0.2 * s, 0.2 * s).is_some()
     }
     /// Die Mitte an der Kante entlangschieben
     fn shift(&mut self, x: f32, me: &Me, limbs: &Limbs, cx: &Ctx) {
@@ -108,15 +119,16 @@ impl Hang {
             None => self.v = 0.0,
         }
     }
-    fn hands(&mut self, me: &Me, limbs: &mut Limbs, cx: &Ctx, x: f32) {
-        let s = cx.s;
+    /// `false`: Keine der beiden Hände findet eine Stelle
+    fn hands(&mut self, me: &Me, limbs: &mut Limbs, cx: &Ctx, x: f32) -> bool {
+        let (s, mut some) = (cx.s, false);
         // Die Hand, die weiter weg ist, kommt zuerst dran
         let far = |k: usize| (limbs.0[k].goal().at - self.side[k].p).length_squared();
         let order = if far(0) > far(1) { [0, 1] } else { [1, 0] };
         for k in order {
             let side = if k == 0 { -HANDS } else { HANDS };
             let Some(want) = cx.grope(&self.lip, side * s) else { continue };
-            self.side[k] = want;
+            (self.side[k], some) = (want, true);
             let l = &limbs.0[k];
             if l.goal().w < 0.5 {
                 limbs.0[k].reach(edge_grip(&want), want.id, 0.10, 0.0);
@@ -141,6 +153,7 @@ impl Hang {
                 limbs.0[k].reach(edge_grip(&to), to.id, 0.17, 0.045 * s);
             }
         }
+        some
     }
     fn feet(&mut self, me: &Me, limbs: &mut Limbs, cx: &Ctx) {
         let (s, r) = (cx.s, self.lip.right());

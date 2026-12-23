@@ -45,6 +45,8 @@ pub struct Key {
     /// Vor der Luft und am Boden
     pub outside: Vec3,
     pub ground: Vec3,
+    /// Was der Himmel dazu gibt, als Beleuchtung
+    pub sky: f32,
     pub sun_light: Vec3,
     pub moon_light: Vec3,
     pub moon: bool,
@@ -79,6 +81,7 @@ pub fn key(s: &SkyDesc, b: &Bodies, haze: f32, y: f32) -> Key {
         y: dir.y,
         outside,
         ground,
+        sky: sky + 0.05,
         sun_light,
         moon_light: moon_light * 0.9,
         moon,

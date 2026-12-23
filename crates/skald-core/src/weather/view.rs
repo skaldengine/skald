@@ -1,12 +1,10 @@
 //! Was der Renderer von Himmel und Wetter erfährt, und wie sich `[env]` dadurch ändert.
-use super::{SkyDesc, Weather, WeatherDesc, astro, dawn, light, wind};
+use super::{SkyDesc, Weather, WeatherDesc, astro, dawn, front, light, wind};
 use crate::world::{MOST, World};
 use glam::Vec2;
 use skald_render::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirGpu, AirView, Env};
 use skald_scene::weather::smooth;
 
-/// Halbe Breite der Front in Metern
-const FRONT: f32 = 2600.0;
 /// So viele Meter eilt die Spitze einer Wolke je m/s Wind voraus
 const LEAN: f32 = 45.0;
 
@@ -54,18 +52,15 @@ impl Weather {
     fn fill(&self, d: &WeatherDesc, w: &World, env: &mut Env, a: &mut AirGpu) {
         let n = &self.now;
         a.on |= AIR_WEATHER | AIR_CLOUDS;
-        (a.cloud_a, a.cloud_b) = (self.from.clouds_gpu(), self.to.clouds_gpu());
+        let (before, behind, way) = self.clouds.at(&self.to, self.mix);
+        (a.cloud_a, a.cloud_b) = (before.into(), behind.into());
         // Die Front zieht mit dem Wind über die Kamera, zur Halbzeit steht sie genau hier
         let cam = Vec2::new(w.cam.pos.x, w.cam.pos.z) - self.origin;
-        let way = (self.mix * 2.0 - 1.0) * if self.mix < 0.5 { 15_000.0 } else { 26_000.0 };
-        (a.front, a.front_width) = ([self.dir.x, self.dir.y, cam.dot(self.dir) + way], FRONT);
+        (a.front, a.front_width) = ([self.dir.x, self.dir.y, cam.dot(self.dir) + way], front::WIDTH);
         (a.cloud_low, a.cloud_high) = (d.cloud_base, d.top());
         (a.cloud_drift, a.cloud_move) = (self.cloud_drift.into(), self.cloud_move.into());
         a.cloud_lean = (self.dir * n.wind * LEAN).into();
-        (a.bank_y, a.bank_h, a.bank) = (d.bank_level, d.bank_height.max(1.0), n.bank);
-        if let Some(s) = w.scene.sky.as_ref().filter(|_| d.morning_mist > 0.0) {
-            a.bank = a.bank.max(d.morning_mist * dawn::mist(s, n.wind, n.clouds));
-        }
+        (a.bank_y, a.bank_h, a.bank) = (d.bank_level, d.bank_height.max(1.0), self.bank(d, w.scene.sky.as_ref()));
         // Dach über der Linse und Blitze kennt nur das Wetter der Welt
         a.lens = w.weather.lens[w.panes.now.min(MOST - 1)] * d.lens;
         a.gust = (self.wind.length() / 9.0).min(1.6) * n.gust;
@@ -95,6 +90,11 @@ impl Weather {
         let low = smooth(-3.0, 3.0, sun) * smooth(38.0, 14.0, sun);
         env.exposure *= if env.moon { 1.0 } else { 1.0 - 0.45 * milk * low * open };
         a.bow = d.rainbow * self.bow(env);
+    }
+    /// Dichte der Nebelbank samt dem, was sich morgens von selbst sammelt
+    pub(super) fn bank(&self, d: &WeatherDesc, sky: Option<&SkyDesc>) -> f32 {
+        let own = sky.filter(|_| d.morning_mist > 0.0).map(|s| dawn::mist(s, self.now.wind, self.now.clouds));
+        self.now.bank.max(d.morning_mist * own.unwrap_or(0.0))
     }
     /// Regenbogen: gegenüber hängt noch Regen, während die tiefe Sonne schon wieder durchkommt
     fn bow(&self, env: &Env) -> f32 {

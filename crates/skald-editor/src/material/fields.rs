@@ -37,7 +37,8 @@ const OWN: &[Line] = &[
     ("values", "Its values", "Own shader", Values),
     ("reach", "Moves points this far at most", "Own shader", Log(0.0, 20.0, " m")),
 ];
-const SPECIAL: &[&str] = &["", "terrain", "mountain", "runes", "gem", "ember", "skin", "eye", "hair", "teeth", "paint"];
+const SPECIAL: &[&str] =
+    &["", "terrain", "mountain", "road", "runes", "gem", "ember", "skin", "eye", "hair", "teeth", "paint"];
 const PAINT: &[(&str, &str, Hint)] = &[
     ("color", "Colour", Color),
     ("flip", "Colour at the edge of a curve", Color),

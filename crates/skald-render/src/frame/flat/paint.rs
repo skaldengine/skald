@@ -81,9 +81,14 @@ impl Paint {
     pub fn effects(&mut self, pl: &mut Pipelines) -> Result<()> {
         let mut new = false;
         let names: Vec<String> = pl.own().files.keys().filter_map(|f| Some(f.strip_suffix(".slang")?.into())).collect();
-        for n in names.into_iter().filter(|n| !self.own.contains_key(n)).collect::<Vec<_>>() {
+        for n in names {
             let file = Shelf::file(&n);
             let text = pl.text(&file)?;
+            if let Some(o) = self.own.get_mut(&n) {
+                // Beim Schreiben am Shader kann das dazukommen
+                o.1 = text.contains("behind(");
+                continue;
+            }
             if !is_effect(&text) {
                 // Gehört zu einem anderen, der ihn einbindet
                 continue;

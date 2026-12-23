@@ -32,13 +32,13 @@ cd mygame
 skald play
 ```
 
-`skald new` creates the folder `mygame`. [Which kind of game](kinds-of-games.md) shows the kinds to choose from: `--kind platformer`, `firstperson`, `topdown`, `strategy`, `puzzle`, `story` and others. Without `--kind` it is `thirdperson`: a meadow between mountains with trees, a gate and a stone circle, a character that walks and runs, a crystal that reacts when touched, and a place to climb: stairs, a bridge, rocks and a slab that floats up and down. The models, textures and the height map are generated into the folder as ordinary files, about 30 MB. Replace them one by one. The name may contain the letters a–z, digits, `_` and `-`. An existing folder is never overwritten.
+`skald new` creates the folder `mygame`. [Which kind of game](kinds-of-games.md) shows the kinds to choose from: `--kind platformer`, `firstperson`, `topdown`, `strategy`, `puzzle`, `story` and others. Without `--kind` it is `thirdperson`: a meadow between mountains with trees, a gate and a stone circle, a character that walks, runs and jumps, a crystal that reacts when touched, and a place to climb: stairs, a bridge, rocks and a slab that floats up and down. The models, textures and the height map are generated into the folder as ordinary files, about 30 MB. Replace them one by one. The name may contain the letters a–z, digits, `_` and `-`. An existing folder is never overwritten.
 
 Every command works on the game you are in. From outside, name its folder: `skald --game path/to/mygame play`. [Which game](cli.md#which-game) explains this, and how several games share a folder.
 
-The same works without a command line: a double click on `skald.exe`, or `skald edit` outside of a game, opens the [window with your projects](editor.md#projects). *New project* there creates the same games.
+The same works without a command line: a double click on `skald.exe`, or `skald edit` outside of a game, opens the [window with your projects](editor.md#projects). *New project* there creates the same games. [Your first game, step by step](editor.md#your-first-game-step-by-step) goes on from there to a finished game.
 
-The new game passes `skald check` and `skald test`. Good places to start are `scenes/start.toml` (what stands where, light, weather) and `scripts/start.luau` (what happens). `AGENTS.md` tells a coding agent how to work on it.
+The new game passes `skald check` and `skald test`. `README.md` in the new folder lists the keys and says what to change first. Good places to start are `scenes/start.toml` (what stands where, light, weather) and `scripts/start.luau` (what happens). `AGENTS.md` tells a coding agent how to work on it.
 
 The first start cooks every asset the game uses. The result is kept in `cache/`, so later starts only load. `cache/` can be deleted at any time and does not belong into version control. The `.gitignore` of the new game leaves it out.
 
@@ -115,6 +115,8 @@ A game folder with its own files is complete. If something is missing, `skald ch
 
 ```
 mygame/
+  README.md            the keys, and what to change first
+  AGENTS.md            the same for a coding agent
   game.toml            title, start scene, frame rate target
   materials.toml       surfaces
   scenes/*.toml        what stands where, light, weather, camera
@@ -132,7 +134,7 @@ mygame/
   cache/, dist/        made by Skald: prepared assets, pictures, the finished game
 ```
 
-`skald new` creates all of this. By hand, the smallest game is a folder with a `game.toml`, one scene and its script:
+`skald new` creates what the kind of game needs of this. By hand, the smallest game is a folder with a `game.toml`, one scene and its script:
 
 ```toml
 # mygame/game.toml

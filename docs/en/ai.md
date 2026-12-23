@@ -260,7 +260,7 @@ hero:profile({ team = "thief", noise = 0.3, visible = 0.6 })
 | `quick` | 1 | How fast it understands what it sees |
 | `memory` | 14 | Seconds until it begins to forget |
 
-Seeing takes time: a value from 0 to 1 grows with distance, angle, light, movement and with how much of the body is visible. Rays go to head, chest and legs, so a low wall hides who crouches. They pass up to four panes of [clear glass](transparency.md#glass) if the pane is a thing of its own with no other material: `rough` below 0.25 and `haze` below 0.4. From 0.35 on somebody is `"suspicious"`, at 1 `"spotted"`. Light is measured where the body is, from the lamps, fires, sun or moon of the scene, and lamps behind a wall do not count.
+Seeing takes time: a value from 0 to 1 grows with distance, angle, light, movement and with how much of the body is visible. Rays go to head, chest and legs, so a low wall hides who crouches. They pass up to four panes of [clear glass](transparency.md#glass) if the pane is a thing of its own with no other material: `rough` below 0.25 and `haze` below 0.4. From 0.35 on somebody is `"suspicious"`, at 1 `"spotted"`. Light is measured where the body is, from the lamps, fires, sun or moon of the scene, and lamps behind a wall do not count. With [`[sky]`](weather.md#sky) that is the light of the hour, a closed cover of clouds takes the sun away, and the fog of the [weather](weather.md#states) shortens the view like that of `[env]`.
 
 Steps and hits make noise by themselves: sneaking 2 m, walking 5 m, running 15 m, times `noise`. Sound goes through doorways and around corners, and somebody who hears it turns to the opening it came through. Hearing alone makes suspicious, never `"spotted"`.
 

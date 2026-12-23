@@ -1,4 +1,5 @@
 //! Die Bühne des Studios als Szene: Boden, Licht, Kamera und das eine Ding, um das es geht.
+use super::air::THING;
 use anyhow::Result;
 use glam::Vec3;
 use skald_asset::{RawMesh, Vertex, pack_normal};
@@ -58,12 +59,15 @@ pub const FOV: f32 = 28.0;
 const GREY: &str = "a = { set = \"snow_packed\", size = 1.0, tint = [0.4, 0.4, 0.4] }\nsnow = 0\nwear = 0\n";
 
 /// Texte der Bühne, sie liegen nur im Speicher
-pub fn texts(w: &Want, s: &Size) -> BTreeMap<String, Arc<str>> {
+/// `thing`: Ein Effekt bekommt eine Kugel, von deren Oberfläche er kommt
+pub fn texts(w: &Want, s: &Size, thing: bool) -> BTreeMap<String, Arc<str>> {
     let name = serde_json::Value::from(w.asset.name.as_str());
+    let ball = if thing { format!("model = \"{BALL}\"\nscale = {THING}\n") } else { String::new() };
     let thing = match w.asset.kind {
         AssetKind::Material => format!("[[entity]]\nmodel = \"{BALL}\"\npaint = {{ {BALL} = {name} }}\n"),
         AssetKind::Prefab => format!("[[prefab]]\nprefab = {name}\n"),
         AssetKind::Character => format!("[[entity]]\nname = \"it\"\ncharacter = {name}\n"),
+        AssetKind::Effect => format!("[[entity]]\nname = \"it\"\neffect = {name}\n{ball}"),
         _ => format!("[[entity]]\nmodel = {name}\n"),
     };
     let (m, r) = (s.mid, s.r);
@@ -204,10 +208,11 @@ mod tests {
     }
     #[test]
     fn odd_names_are_quoted() {
-        for kind in [AssetKind::Model, AssetKind::Material, AssetKind::Prefab, AssetKind::Character] {
+        for kind in [AssetKind::Model, AssetKind::Material, AssetKind::Prefab, AssetKind::Character, AssetKind::Effect]
+        {
             let asset = Asset { kind, name: "a\"b".into() };
-            let w = Want { asset, pose: None, yaw: 0.0, pitch: 0.0, zoom: 1.0, size: 128 };
-            let t = texts(&w, &Size::default());
+            let w = Want { asset, pose: None, run: Default::default(), yaw: 0.0, pitch: 0.0, zoom: 1.0, size: 128 };
+            let t = texts(&w, &Size::default(), true);
             let s = &t[&format!("scenes/{SCENE}.toml")];
             assert!(toml::from_str::<toml::Table>(s).unwrap().contains_key("entity"), "{s}");
         }

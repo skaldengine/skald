@@ -25,7 +25,7 @@ From outside, `--game` takes the path: `skald --game path/to/mygame check`. If t
 
 ### `skald new NAME`
 
-Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `platformer`, `platformer2d`, `topdown`, `topdown2d`, `racing`, `strategy`, `town`, `wildlife`, `survival`, `tactics`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `arena`, `platformer`, `platformer2d`, `topdown`, `topdown2d`, `racing`, `strategy`, `town`, `wildlife`, `survival`, `tactics`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. At the end it prints the next commands, with the full path of the program if its folder is not on your `PATH`. `README.md` in the new game lists the keys, `AGENTS.md` has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ### `skald import FILE`
 
@@ -72,6 +72,7 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--join ADDRESS` | | Join the game of somebody else: an address, `address:port` or an invitation. See [Playing together](networking.md) |
 | `--host` | off | Let others join this game. `--port` chooses the UDP port, `--local` lets in only programs on this computer |
 | `--name TEXT`, `--password TEXT` | | Name of the player, password of the game to join or to host |
+| `--watch`, `--token TEXT`, `--no-take-over` | | With `--join`: only watch, a ticket from `skald net token`, and do not become the server when the [host leaves](networking.md#when-the-host-leaves) |
 | `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % and 0.1 % low, processor time per part, memory, time until the first picture, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
 
 ### `skald dev`
@@ -98,7 +99,6 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--size` | `1920x1080` | |
 | `--at SECS` | 0 | Run the game this long before the picture |
 | `--frames N` | 48 | Frames for light and anti-aliasing to settle |
-| `--bot NAME` | – | This bot from `bots/` plays while the film is rendered |
 | `--eval LUAU` | – | Run code before the first frame. May be repeated. |
 | `--strip 0.1,0.2,0.3` | – | Several moments on one sheet |
 | `--cols`, `--shrink` | 4, 2 | Columns and reduction factor of the sheet |
@@ -166,6 +166,10 @@ Renders a film without a window. The engine calculates every step of 1/60 s from
 skald film --from 10 --to 20 -o cache/flight.mp4
 ```
 
+### `skald material list|new|sheet`
+
+Surfaces made from rules: brick, asphalt, rust, leather and more. `skald material new wall --like brick` writes textures and a material into the game, `list` names what there is, `sheet` draws them side by side. See [Surfaces in stock](materials.md#surfaces-in-stock).
+
 ### `skald listen [file]`
 
 Computes the sound of a scene without loudspeakers and without a graphics card, or looks at one sound file. Writes a WAV file, a picture of its waves and frequencies, and prints [numbers](sound.md#hearing-by-looking). The same input always gives the same samples.
@@ -186,6 +190,10 @@ Checks all files and starts every scene. No graphics card needed. Gives hints ab
 ### `skald test [bot] [--jobs N]`
 
 Runs the bots in `bots/`, `--jobs` limits how many at the same time. Compares what a step costs with [`budget.toml`](performance.md#limits-for-a-scene). No graphics card needed. See [Bots](testing.md#bots).
+
+### `skald balance [plan]`
+
+Bots fight each other with the weapons of the game and count who wins with what. The plans are in `balance/`. `--weapon smg.damage=19,20,21` tries values without touching a file, `--table` only calculates from the files. No graphics card needed. See [Balance](matches.md#balance).
 
 ### `skald playtest [--runs N]`
 
@@ -268,12 +276,17 @@ Runs `check`, builds the engine without its dev tools and puts the finished game
 | `--max-size SIZE` | `[build]` in `game.toml`, else `none` | No pack file gets larger, for example `1900MB` |
 | `--patch DIR` | – | Write only what changed since the finished game in this folder, see [Updates](shipping.md#updates) |
 
-The finished executable starts in full screen. It knows only these arguments and refuses all others with a message and exit code 1:
+The finished executable starts in full screen, or as the player has set it. It knows only these arguments and refuses all others with a message and exit code 1:
 
 | Argument | |
 |---|---|
 | `--window` | Play in a window instead of full screen |
 | `--mute` | No sound |
+| `--hitches` | Record frames that take [too long](performance.md#stutters) |
+| `--report` | Test this computer and write `skald-report.html`, see [Graphics cards and reports](graphics-cards.md) |
+| `--join ADDRESS`, `--host` | [Play together](networking.md) |
+| `--server`, `--scene NAME`, `--keep FILE` | Only a server, without a picture: its scene, and the file for what it remembers |
+| `--name TEXT`, `--password TEXT`, `--port NUMBER`, `--local` | For `--join`, `--host` and `--server` |
 | `--help` | Show this list |
 
 ### `skald pack`
@@ -363,6 +376,9 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 
 | Command | |
 |---|---|
+| `anim [WHAT] [NAME]` | How characters move and [why](moves.md#why-does-it-do-that): `list`, `explain NAME`, `graph NAME`, `slide NAME --seconds 3` |
+| `net` | The [connection](networking.md#commands) of the running game: players, ping, loss, bytes, corrections |
+| `sound` | What can be [heard](sound.md#hearing-by-looking): buses, loudness, voices, space, music. `--seconds 4` runs on and records a WAV file with a picture (without a window), `--output`, `--voices` (12), `--reset`, `--out` |
 | `state` | Scene, time, pause, errors, frame rate, warnings, last `print` output |
 | `query [FILTER]` | Named entities with place, animation and speed, plus camera, counts and store. Filters by name, model or tag. |
 | `eval CODE` | Runs Luau in the game and returns the result |
@@ -381,6 +397,7 @@ Keys for `set` and `variants`:
 |---|---|
 | `env.<value>` | [Environment](scene-format.md#env-light-weather-look), also deeper: `env.grade.temperature` |
 | `sky.<key>`, `weather.state` | [Time of day and weather](weather.md), also `weather.wet`, `weather.puddles`, `weather.snow_depth` |
+| `effect.<name>.<key>`, `effect.<name>.<emitter>.<key>` | [Effects](effects.md): `effect.torch.embers.rate`, `effect.torch.light.power` |
 | `material.<name>.<path>` | For example `material.gold.a.rough`, with a [shader of the game](shaders.md) also `material.ice.values.melt` |
 | `<entity>.shade.<value>` | The same for one thing: `block.shade.melt` |
 | `canvas.<key>`, `layer.<name>.<key>` | In [2D scenes](2d.md#canvas): `canvas.look.bloom`, `canvas.ambient`, `layer.far.haze` |
@@ -395,7 +412,7 @@ Vectors and colours use semicolons: `1;0.8;0.5`. The fourth value of an entity's
 
 | Command | |
 |---|---|
-| `press [KEYS]` | Holds actions and runs the game on. `--move x;y` (forward is `0;1`), `--turn x;y` in degrees per frame, `--frames` (6), `--after` frames without input (0) |
+| `press [KEYS]` | Holds actions and runs the game on. `--move x;y` (forward is `0;1`), `--turn x;y` in degrees per frame, `--pointer x;y` and `--wheel` for menus, `--frames` (6), `--after` frames without input (0) |
 | `step` | Pauses and runs `--frames` (1) or `--seconds` further |
 | `rewind [SECONDS]` | Back in time, 3 seconds by default |
 | `restart [SCENE]` | Starts the scene again with an empty store. `--keep` keeps it. |
@@ -427,9 +444,11 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/playtest/<game>/` | Report, recordings and pictures of the last `skald playtest` |
 | `cache/hitches/`, `cache/crash/` | Frames that took [too long](performance.md#stutters), and [crashes](graphics-cards.md#after-a-crash) |
 | `cache/saves/<game>/` | Saved games of the dev mode |
+| `cache/calm/`, `cache/upscale/`, `cache/land/` | Pictures of `skald calm`, `skald upscale` and `skald land` |
 | `cache/texts/` | Tables from `skald text export --csv` |
 | `cache/recipes/` | Pictures and cost of the examples |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
 | `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `$XDG_DATA_HOME/<game>/`, usually `~/.local/share/<game>/`. |
+| `cache/settings-<game>.toml` | [Settings of the player](settings.md#where-the-players-settings-are) in dev mode. In `play` and in finished games they are in `%APPDATA%/<game>/settings.toml` |
 | `%APPDATA%/<game>/pipelines.bin` | The driver's compiled pipelines in finished games |

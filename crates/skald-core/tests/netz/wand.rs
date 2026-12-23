@@ -90,3 +90,18 @@ fn whoever_steps_out_is_there_and_goes_again() {
     run(&mut p, &a, 0.5);
     assert_eq!(say(&mut p.guests[0], "return what(2)"), "false blue 70 true 8");
 }
+/// Vor einem Bildschirm sieht jeder, was einer von ihnen sieht, und nur so lange, wie der da ist
+#[test]
+fn two_at_one_computer_share_what_they_see() {
+    let a = world("netz_wand_paar");
+    let mut p = Party::new(&a, &opts(3, 0.0, 40, false)).unwrap();
+    run(&mut p, &a, 2.5);
+    assert!(say(&mut p.guests[0], "return what(2)").starts_with("true"));
+    say(&mut p.guests[0], "net.person(1, { device = 'keys' }); net.person(2, { device = 'pad1', view = 2 })");
+    run(&mut p, &a, 3.0);
+    assert_eq!(say(&mut p.guests[0], "return what(2)"), "false blue 70 true 8");
+    assert_eq!(say(&mut p.host, "return known(2)"), "2 3 4");
+    say(&mut p.guests[0], "net.person_leaves(2)");
+    run(&mut p, &a, 2.5);
+    assert!(say(&mut p.guests[0], "return what(2)").starts_with("true"));
+}

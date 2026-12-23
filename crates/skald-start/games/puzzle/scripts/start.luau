@@ -2,7 +2,6 @@
 -- The rules live on a grid (skald/grid), the things in the picture only follow it.
 local grid = require("skald/grid")
 local board = require("skald/board")
-local glyphs = require("skald/glyphs")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 
@@ -138,8 +137,9 @@ local function build(n)
     hero:teleport(g:pos(at.x, at.z), 180)
     store.level = n
     judge()
-    board.banner(level.name, 2, { small = `Level {n} of {#LEVELS}` })
+    board.banner(level.name, if level.hint then 4 else 2, { small = level.hint or `Level {n} of {#LEVELS}` })
 end
+local function again() build(store.level) end
 
 -- Moving ----------------------------------------------------------------------
 local function try(dx, dz)
@@ -203,7 +203,7 @@ function start()
     audio:loop("wind", "wind", 0.2, 2)
 end
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
     if walk then step(dt) end
     local push = walk ~= nil and walk.stone ~= nil
     hero:overlay("arms", if push then "push" else nil, { fade = 0.12 })
@@ -212,7 +212,7 @@ function tick(dt)
         hero.vel = v3()
         if won > 2.2 then build(store.level % #LEVELS + 1) end
     elseif not walk then
-        if input:pressed("undo") then undo() elseif input:pressed("again") then build(store.level) else control() end
+        if input:pressed("undo") then undo() elseif input:pressed("again") then again() else control() end
     end
     -- Everything glows as it should
     for _, s in sockets do
@@ -233,10 +233,7 @@ function tick(dt)
     end
 end
 function draw()
-    board.count(level.name, { at = "top left", key = "name", size = 28 })
+    board.count(`{store.level}  {level.name}`, { at = "top left", key = "name", size = 28 })
     board.count(moves, { at = "top right", text = "steps", key = "moves" })
-    local x = 46
-    for _, h in { { "undo", "Undo" }, { "again", "Start again" } } do
-        x += glyphs.hint(h[1], h[2], x, 1020, 32, 0.8) + 30
-    end
+    board.keys({ { "move", "Walk, push" }, { "undo", "Undo" }, { "again", "Start again" } }, { a = 0.85 })
 end

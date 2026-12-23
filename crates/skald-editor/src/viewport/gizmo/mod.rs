@@ -3,6 +3,7 @@ mod drag;
 mod draw;
 mod hit;
 mod settle;
+mod sides;
 mod snap;
 
 pub use drag::Drag;
@@ -71,13 +72,13 @@ impl Frame {
     }
 }
 
-/// Lage eines Dings in der Welt: auf dem Boden, wenn es ab dort zählt
+/// Lage eines Dings: auf dem Boden, wenn es ab dort zählt. In einem offenen Prefab in dessen Achsen
 pub fn world(cx: &Cx, i: Item) -> Option<Pose> {
     let mut p = pose::get(&cx.ed.docs.p, i)?;
     if p.ground
         && let Some(l) = &cx.live
     {
-        p.pos.y += l.game.world.borrow().ground(p.pos.x, p.pos.z);
+        p.pos.y += cx.ed.look.frame.rise(&l.game.world.borrow(), p.pos.x, p.pos.z);
         p.ground = false;
     }
     Some(p)

@@ -33,8 +33,7 @@ impl Swing {
             (d < 0.95 * s && cx.floor(past, 1.8 * s).is_none()).then_some(Lip { p: edge, n: out, id: 0 })
         })?;
         // Hände knapp unter der Kante, die Füße stehen darunter an der Wand
-        // Kein `clamp`: Für kleine Figuren reicht auch ein Seil, das kürzer ist als beide Grenzen zusammen
-        let at = (c.p[0].y - l.p.y + 0.12 * s).min(c.len - 0.3).max(0.5 * s);
+        let at = (c.p[0].y - l.p.y + 0.12 * s).clamp(0.5 * s, (c.len - 0.3).max(0.5 * s));
         let hand = c.at(at);
         let mut end = Self::new(id, at, hand, me, false);
         end.face = -l.n;

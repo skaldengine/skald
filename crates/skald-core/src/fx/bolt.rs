@@ -53,7 +53,8 @@ struct Branch {
     bright: f32,
 }
 impl Bolt {
-    pub fn new(d: BoltDesc, seed: u64) -> Self {
+    pub fn new(mut d: BoltDesc, seed: u64) -> Self {
+        d.life = d.life.max(1e-3);
         Self { d, t: 0.0, seed }
     }
     pub fn step(&mut self, dt: f32) -> bool {

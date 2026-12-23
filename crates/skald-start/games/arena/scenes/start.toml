@@ -1,0 +1,39 @@
+# A walled yard for two teams. Walls and floor stand in scenes/start/walls.toml, the rest in things.toml beside it.
+# Nobody stands here at first: scripts/start.luau brings the players. All keys: skald docs scene-format
+preload = [                 # what only a script asks for: guns, figures, and the colours of the teams
+    "weapons/*", "matches/*", "cloak_red", "cloak_blue", "wood_red", "wood_blue",
+]
+
+[env]
+sun_angle = 222             # compass direction in degrees
+sun_height = 38
+sun_color = [1.0, 0.84, 0.64]
+sun_strength = 8.0          # with `sky` it decides how dark the shade is
+sun_size = 0.8
+moon = false
+sky = 1.15
+clouds = 0.35
+aurora = 0.0
+zenith = [0.10, 0.22, 0.46]
+horizon = [0.52, 0.58, 0.64]
+fog = 0.004
+fog_height = 20
+fog_far = 80
+dust = 0.4
+exposure = 1.0
+contrast = 1.05
+vignette = 0.3
+wind = 0.3
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]                    # behind the title, scripts/title.luau moves it
+pos = [-9.5, 3.3, 5.8]
+target = [2, 1.4, -1]
+fov = 66
+
+[nav]                       # ways for the bots: skald docs ai
+area = [-16, -12, 16, 12]
+
+[sound]
+space = true                # shots echo from the walls

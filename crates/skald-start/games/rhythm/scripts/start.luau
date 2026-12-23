@@ -13,6 +13,8 @@ local GRADES = { { 0.95, "S" }, { 0.85, "A" }, { 0.70, "B" }, { 0, "C" } }
 local game
 store.song = store.song or 1
 
+local function again() game:go("ready") end
+
 local function grade()
     for _, g in GRADES do
         if play.share() >= g[1] then return g[2] end
@@ -69,13 +71,13 @@ function start()
                     { "Missed", c[4] },
                     { "Longest row", play.best_row },
                 }, { title = BOOK.song[store.song].name, w = 480 })
-                board.note(if g.done then "Press use for the next song" else "Press use to try again", 0.3)
+                board.press("use", if g.done then "Next song" else "Try again")
             end,
         },
     }, "ready")
 end
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
     play.tick(dt, game.name == "play")
 end
 function draw()
@@ -84,6 +86,10 @@ function draw()
         local x, y = ui:project(play.place(lane, 0.8))
         local w = glyphs.width(`lane{lane}`, 40)
         glyphs.action(`lane{lane}`, x - w / 2, y, 40, if game.name == "over" then 0.3 else 0.9)
+    end
+    -- One line says it all, until the first notes have come
+    if game.name ~= "over" and time.now < 9 then
+        board.press({ "lane1", "lane2", "lane3", "lane4" }, "Press when the note crosses the line")
     end
     if game.name ~= "play" then return end
     board.bar(play.spirit, { at = "top left", text = BOOK.song[store.song].name, low = 0.25 })

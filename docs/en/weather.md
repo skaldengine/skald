@@ -35,7 +35,7 @@ The game `labor` shows everything in one scene, a day in a minute: `skald --game
 | `latitude` | 47 | Degrees north, negative in the south |
 | `north` | 270 | Where north is, measured like `sun_angle`: 270 is −z, forward |
 | `speed` | 0 | Game hours per minute, 0 = time stands still |
-| `moon_phase` | from `day` | 0 new moon, 0.25 first quarter, 0.5 full moon |
+| `moon_phase` | from `day` | 0 new moon, 0.25 first quarter, 0.5 full moon. By itself there are twelve moons a year, the first new moon on day 6. |
 | `haze` | 1 | Dust and moisture in the air: whiter horizon, redder sunsets |
 | `ozone` | 1 | Makes the twilight blue |
 | `stars` | 1 | Brightness of stars and Milky Way |
@@ -184,7 +184,7 @@ Measured on an Intel Arc A750 in the game `klamm` with an output of 2560×1440, 
 |---|---|
 | Atmosphere: sky map, air in front of distant things | 0.4 |
 | Clouds, their maps and their shadows | 0.35 to 0.55 |
-| Map of what lies under a roof | 0.1 |
+| Map of what lies under a roof, only while something falls, is wet or carries snow | 0.1 |
 | Laying air and clouds over the picture | 0.15 |
 | Falling rain and splashes | 0.05 |
 | Everything together, against the same scene with a photographed sky | about 1 in the sun, 0.9 to 1.5 in the rain |
