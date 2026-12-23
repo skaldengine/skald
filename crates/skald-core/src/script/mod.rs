@@ -20,10 +20,13 @@ mod lamp;
 mod mind;
 mod motion;
 mod nav;
+mod net;
+mod next;
 mod parts;
 mod print;
 mod probe;
 mod rewind;
+mod roll;
 mod save;
 mod seek;
 mod settings;
@@ -43,6 +46,7 @@ pub use access::V3;
 pub use entity::Ent;
 pub use files::all_std;
 pub use game::Game;
+pub use net::SharedNet;
 pub use vm::{Script, compile};
 pub use weather::readings;
 
@@ -51,7 +55,7 @@ use mlua::Lua;
 type R<T> = mlua::Result<T>;
 
 /// Was ein Skript an Namen vorfindet. `require` und `data` kommen mit dem Spielordner aus `files` dazu.
-const TOPICS: [fn(&Lua) -> R<()>; 14] = [
+const TOPICS: [fn(&Lua) -> R<()>; 15] = [
     entity::register,
     world::register,
     camera::register,
@@ -66,4 +70,5 @@ const TOPICS: [fn(&Lua) -> R<()>; 14] = [
     save::register,
     print::register,
     nav::register,
+    net::register,
 ];

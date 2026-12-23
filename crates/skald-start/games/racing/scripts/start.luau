@@ -5,6 +5,7 @@ local race = require("skald/race")
 local board = require("skald/board")
 local score = require("skald/score")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
+local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 
 local LAPS, RIVALS, LEVEL = 3, 4, 0.72 -- level: 1 uses all the grip there is
 local COLORS = { "paint_blue", "paint_yellow", "paint_green", "paint_violet" }
@@ -37,7 +38,7 @@ function start()
 end
 
 function tick(dt)
-    if input:pressed("pause") then menu.pause() end
+    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
     if over then
         since += dt
         -- The kart rolls on by itself while the results are shown

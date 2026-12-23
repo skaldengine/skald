@@ -13,7 +13,7 @@ use crate::{
 use glam::{Quat, Vec3};
 
 /// Was eine Figur von ihrer Fortbewegung behält, auch zwischen zwei Bildern
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Marks {
     last: [Option<Vec3>; 4],
     pub report: Report,
@@ -147,7 +147,7 @@ impl World {
             let Some(mut c) = self.entities[k].rope.take() else { continue };
             let e = &self.entities[k];
             let (at, id) = (e.pos, e.id);
-            if !std::mem::take(&mut c.fresh) && at.distance(self.eye_near(at)) < 80.0 {
+            if !std::mem::take(&mut c.fresh) && at.distance(self.eye(at)) < 80.0 {
                 let feel = Touch { phys: &self.phys, height: self.height.as_deref(), own: id };
                 c.step(at, None, wind, self.dt, &feel);
             }

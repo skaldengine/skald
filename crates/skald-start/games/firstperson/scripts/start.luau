@@ -8,6 +8,7 @@ local board = require("skald/board")
 local parts = require("skald/parts")
 local phase = require("skald/phase")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
+local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 
 local hero, goal = world:find("hero"), world:find("goal")
 local clock = score.clock("run")
@@ -86,7 +87,7 @@ local HINTS = {
 function start() audio:loop("hum", "hum", 0.35, 2) end
 
 function tick(dt)
-    if input:pressed("pause") then menu.pause() end
+    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
     for i, h in HINTS do
         if not hint[i] and hero.pos.z < h.z then
             hint[i] = true

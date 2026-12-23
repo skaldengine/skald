@@ -1,0 +1,77 @@
+//! `--host` und `--join`: das Spiel im Fenster gleich mit anderen verbinden.
+use anyhow::{Context, Result};
+use skald_core::{
+    net::{HostOpts, JoinOpts, Net},
+    script::Game,
+};
+use skald_net::directory;
+use std::net::{SocketAddr, ToSocketAddrs};
+
+#[derive(clap::Args, Clone, Debug, Default, PartialEq)]
+pub struct Link {
+    /// Join a game: address, address:port or an invitation
+    #[arg(long, value_name = "ADDRESS", conflicts_with = "host")]
+    pub join: Option<String>,
+    /// Others can join this game
+    #[arg(long)]
+    pub host: bool,
+    /// Name of the player
+    #[arg(long, value_name = "NAME", default_value = "")]
+    pub name: String,
+    /// Password of the game to join or to host
+    #[arg(long, value_name = "TEXT", default_value = "")]
+    pub password: String,
+    /// Ticket from 'skald net token'
+    #[arg(long, value_name = "TEXT", default_value = "")]
+    pub token: String,
+    /// UDP port for --host, default is the one in net.toml
+    #[arg(long)]
+    pub port: Option<u16>,
+    /// Speak only with programs on this computer
+    #[arg(long)]
+    pub local: bool,
+}
+impl Link {
+    /// Gleich nach dem Laden, vor dem ersten Bild
+    pub fn apply(&self, g: &Game) -> Result<()> {
+        if self.join.is_none() && !self.host {
+            return Ok(());
+        }
+        let n = g.net.as_ref().context("--host and --join need a net.toml in the game: skald docs networking")?;
+        let mut n = n.borrow_mut();
+        if let Some(to) = &self.join {
+            let o = JoinOpts {
+                name: self.name.clone(),
+                password: self.password.clone(),
+                token: self.token.clone(),
+                line: None,
+            };
+            n.join(to, o)?;
+            log::info!("Joining {to} …");
+            return Ok(());
+        }
+        let base = HostOpts::default();
+        n.host(HostOpts {
+            password: self.password.clone(),
+            port: self.port,
+            local: self.local || base.local,
+            player: Some(self.name.clone()),
+            ..base
+        })?;
+        log::info!("Open for others. Invitation: {}", invitation(&mut n, self.local));
+        Ok(())
+    }
+}
+/// Text zum Verschicken
+pub fn invitation(n: &mut Net, local: bool) -> String {
+    let t = n.invite().unwrap_or_default();
+    match t.split_once(':') {
+        Some((_, rest)) if local => format!("127.0.0.1:{rest}"),
+        _ => t,
+    }
+}
+/// Adresse eines Verzeichnisses
+pub fn place(d: &str) -> Option<SocketAddr> {
+    let full = if d.contains(':') { d.to_string() } else { format!("{d}:{}", directory::PORT) };
+    full.to_socket_addrs().ok()?.find(SocketAddr::is_ipv4)
+}

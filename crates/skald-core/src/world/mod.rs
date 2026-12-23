@@ -5,7 +5,9 @@ mod character;
 mod edit;
 mod entity;
 mod event;
+mod glide;
 mod instances;
+mod keep;
 mod kind;
 mod lights;
 mod mood;
@@ -26,6 +28,8 @@ pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
 pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
+pub use glide::{Moment, Shown};
+pub use keep::{Base, Kept};
 pub use mood::{Moods, merge};
 pub use panes::{Layout, MOST, Panes};
 pub use seam::{Goto, Moved, Seam};
@@ -144,6 +148,12 @@ pub struct World {
     next: u32,
     /// Dinge mit Bauteilen, von denen das Skript noch nichts weiß
     pub unwired: Vec<u32>,
+    /// Was seit dem letzten Abholen entstand. Nur, wenn das Netz es wissen will
+    pub births: Option<Vec<(u32, Box<crate::scene::EntityDesc>)>>,
+    /// Nur in einer Runde, die zurückspulen kann: womit sie begann
+    pub base: Option<Box<Base>>,
+    /// Ein Server ohne Bild: Niemand sieht hier hin, alles genügt grob
+    pub blind: bool,
 }
 
 impl World {
@@ -171,6 +181,10 @@ impl World {
     pub fn materials_of(&self, model: &str) -> &[String] {
         self.models.get(model).map_or(&[], |m| &m.materials)
     }
+    /// Die nächste Nummer. Alle kleineren gehören der Szene, solange noch kein Skript lief
+    pub fn edge(&self) -> u32 {
+        self.next
+    }
     pub fn new_id(&mut self) -> u32 {
         self.next += 1;
         self.next - 1
@@ -185,6 +199,7 @@ impl World {
     }
     #[inline]
     pub fn get_mut(&mut self, id: u32) -> Option<&mut Entity> {
+        self.base.iter_mut().for_each(|b| b.touch(id));
         self.index(id).map(|i| &mut self.entities[i])
     }
     pub fn find(&self, name: &str) -> Option<u32> {

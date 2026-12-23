@@ -8,6 +8,7 @@ local board = require("skald/board")
 local parts = require("skald/parts")
 local phase = require("skald/phase")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
+local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 
 local B = data("balance")
 local hero = world:find("hero")
@@ -227,7 +228,7 @@ function start()
     audio:loop("wind", "wind", 0.3, 2)
 end
 function tick(dt)
-    if input:pressed("pause") then menu.pause() end
+    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
     -- In the order of the world, a table of entities has none: only so a recording plays the same again
     for _, e in world:all("enemy") do
         if enemies[e] then hunt(e, enemies[e], dt) end

@@ -4,6 +4,7 @@ local grid = require("skald/grid")
 local board = require("skald/board")
 local glyphs = require("skald/glyphs")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
+local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 
 local LEVELS = data("levels").level
 local SIZE = 1.2 -- metres per square
@@ -202,7 +203,7 @@ function start()
     audio:loop("wind", "wind", 0.2, 2)
 end
 function tick(dt)
-    if input:pressed("pause") then menu.pause() end
+    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
     if walk then step(dt) end
     local push = walk ~= nil and walk.stone ~= nil
     hero:overlay("arms", if push then "push" else nil, { fade = 0.12 })

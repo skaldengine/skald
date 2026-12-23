@@ -87,17 +87,18 @@ impl Session {
         // Der echte Abstand, `input.dt` ist geglättet und begrenzt
         let real = (t - self.last).as_secs_f32().min(1.0) * 1000.0;
         self.last = t;
-        if !self.paused && self.error.is_none() {
-            self.step(input);
+        let halts = self.halts();
+        if !halts && self.error.is_none() {
+            self.step(if self.paused { Input { dt: input.dt, ..Default::default() } } else { input });
         }
         let cpu = t.elapsed().as_secs_f32() * 1000.0;
-        if !self.paused && self.error.is_none() {
+        if !halts && self.error.is_none() {
             self.ui_len = self.e.game.world.borrow().ui.items.len();
         } else {
             // Ohne Schritt bliebe die alte Anzeige liegen und würde immer dicker
             self.e.game.world.borrow_mut().ui.items.truncate(self.ui_len);
         }
-        if self.paused || self.overlay > 0 || self.error.is_some() || self.banner.is_some() || self.note.is_some() {
+        if halts || self.overlay > 0 || self.error.is_some() || self.banner.is_some() || self.note.is_some() {
             self.draw_overlay();
         }
         let t = Instant::now();
@@ -116,6 +117,19 @@ impl Session {
         self.keep_prefs(false);
         Ok(stale)
     }
+    /// Steht das Spiel? Mit anderen verbunden läuft es immer weiter, sonst flöge man bei ihnen hinaus
+    pub fn halts(&self) -> bool {
+        self.paused && !self.e.game.is_online()
+    }
+    /// Ohne Fenster und mit anderen verbunden: so viele Schritte, wie Zeit verging
+    pub fn live(&mut self) {
+        let dt = self.last.elapsed().as_secs_f32();
+        if dt >= 1.0 / 60.0 && self.error.is_none() && self.e.game.is_online() {
+            self.last = Instant::now();
+            self.step(Input { dt: dt.min(0.05), ..Default::default() });
+            self.e.backlog.append(&mut self.e.game.world.borrow_mut().stamps);
+        }
+    }
     /// Nur rechnen. Skriptfehler halten das Spiel an, statt es zu beenden.
     pub fn step(&mut self, input: Input) {
         if let Err(e) = self.e.tick(input) {
@@ -126,7 +140,13 @@ impl Session {
     }
     /// Viele Schritte auf einmal rechnen. Nur die letzten 30 werden gezeichnet, damit Verlauf und Spuren stimmen.
     pub fn advance(&mut self, i: Input, frames: u32, eye: &Eye) -> Result<()> {
+        let (begin, live) = (Instant::now(), self.e.game.is_online());
         for k in 0..frames {
+            if live {
+                // Der Server lässt niemanden schneller laufen als die Uhr
+                std::thread::sleep(Duration::from_secs_f32(i.dt * k as f32).saturating_sub(begin.elapsed()));
+                self.last = Instant::now();
+            }
             self.step(i.clone());
             if let Some(e) = &self.error {
                 anyhow::bail!("{e}");

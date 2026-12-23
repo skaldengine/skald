@@ -9,6 +9,7 @@ local parts = require("skald/parts")
 local bag = require("skald/bag")
 local save = require("skald/save")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
+local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 require("skald/hud") -- quest, messages and compass
 
 local hero, wren, crystal = world:find("hero"), world:find("wren"), world:find("crystal")
@@ -70,7 +71,7 @@ local function pause()
     if latest then table.insert(items, { "Load the last save", function() save.load(latest.slot) end }) end
     table.insert(items, { "Settings", "settings" })
     table.insert(items, { "Quit", "quit" })
-    menu.pause({ items = items })
+    menu.pause({ items = items, note = CREDIT })
 end
 
 local k = if facts.stone.lit then 1 else 0

@@ -24,6 +24,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | CharacterMovementComponent | [`skald/move`](building-blocks.md#skaldmove) |
 | Spring arm, camera component, camera manager | [`skald/view`](building-blocks.md#skaldview) |
 | Local Multiplayer, split screen | [`skald/players`](building-blocks.md#skaldplayers) |
+| Replication, RPC, `Has Authority` | [`net.toml`](networking.md), `net.send`, `net.on` |
 | Enhanced Input | [`input.toml`](settings.md#keys-inputtoml) |
 | PlayerStart | [`parts.spawn`](building-blocks.md#checkpoint-and-spawn) |
 | Event Dispatcher, interfaces | `on(name, f)`, `emit(name, data)` |
@@ -91,7 +92,7 @@ end)
 Know this before you begin:
 
 - **Platforms.** Windows, on a graphics card with ray tracing and mesh shaders. No consoles, no phones, no Mac, no VR. Linux compiles but is untested. There are no scalability levels down to old cards.
-- **Networking at the size of Unreal.** No replication graph and no dedicated server that has proved itself with players.
+- **Networking at the size of Unreal.** [Playing together](networking.md) is built for up to 64 players and has only been tried on one computer. There is no replication graph, and no server that has proved itself with real players.
 - **Material and particle graphs.** Artists who live in the Material Editor or in Niagara will miss them. Materials are keys in TOML, particles are calls in a script.
 - **Fab, Megascans, MetaHuman.** Assets come as glTF, PNG and WAV from wherever you may take them.
 - **Landscape tools.** Terrain comes as model and height map from elsewhere.

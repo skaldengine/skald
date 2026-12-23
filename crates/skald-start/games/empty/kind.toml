@@ -1,0 +1,4 @@
+# What `skald new --kind empty` makes besides the files in this folder. It is not copied into the game.
+about = "ground, sky, one cube"
+models = ["plain", "cube"]
+textures = ["concrete", "paint", "steel"]

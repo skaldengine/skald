@@ -29,23 +29,31 @@ pub struct Fx {
     rings: Vec<Ring>,
     pub emitters: Vec<Emitter>,
     rng: Rng,
+    /// Es geschieht gerade nur noch einmal, was schon zu sehen war
+    pub muted: bool,
 }
 impl Default for Fx {
     fn default() -> Self {
-        Self { p: vec![], trails: vec![], bolts: vec![], rings: vec![], emitters: vec![], rng: Rng(99) }
+        Self { p: vec![], trails: vec![], bolts: vec![], rings: vec![], emitters: vec![], rng: Rng(99), muted: false }
     }
 }
 
 impl Fx {
     pub fn trail(&mut self, id: u32, who: u32, d: TrailDesc) {
-        self.trails.push(Trail::new(id, who, d));
+        if !self.muted {
+            self.trails.push(Trail::new(id, who, d));
+        }
     }
     pub fn bolt(&mut self, d: BoltDesc) {
         let seed = (self.rng.range(0.0, 1.0) * 1e9) as u64;
-        self.bolts.push(Bolt::new(d, seed));
+        if !self.muted {
+            self.bolts.push(Bolt::new(d, seed));
+        }
     }
     pub fn ring(&mut self, d: RingDesc, floor: Option<Vec3>) {
-        self.rings.push(Ring::new(d, floor));
+        if !self.muted {
+            self.rings.push(Ring::new(d, floor));
+        }
     }
     /// Quelle oder Spur beenden. Was schon fliegt, vergeht von selbst.
     pub fn stop(&mut self, id: u32) {

@@ -28,6 +28,28 @@ Kinds are starting points, not modes. The engine does not know which one you too
 
 Begin with the kind whose camera and control fit, and take blocks from the others.
 
+Several people at one screen are [`skald/players`](building-blocks.md#skaldplayers), several computers are [`net.toml`](networking.md).
+
+## Is it any good?
+
+A bot proves that one way through the game works. [`skald playtest`](playtest.md) sends made-up players who do what people do, and reports holes, dead ends and places where nothing happens. They steer a figure on foot, so they learn little about a game with a pointer like `strategy`.
+
+## Adding a kind to Skald
+
+A kind is a folder in `crates/skald-start/games/`. Every folder there with a `kind.toml` is found when the program is built, there is no list to extend. The other files are copied into the new game, with `TITLE` and `NAME` replaced by its name. They have to be text.
+
+```toml
+# crates/skald-start/games/mykind/kind.toml
+about = "one sentence for skald new"
+scene = "start"                      # first scene, this is the default
+models = ["plain", "crystal"]        # generators in src/models
+textures = ["grass", "steel"]        # generators in src/textures
+sounds = ["coin"]                    # generators in src/sounds.rs
+art = ["meadow"]                     # anything else that is computed: src/art/<name>.rs writes files into the game
+```
+
+`cargo test -p skald-start` finds names that do not exist. A kind needs a bot in `bots/`, a row in the table above, and has to pass `skald check` and `skald test`.
+
 ## Coming from another engine
 
 [Coming from Unity](from-unity.md) and [Coming from Unreal](from-unreal.md) say what is called what, and what is missing.

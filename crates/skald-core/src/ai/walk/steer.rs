@@ -27,7 +27,7 @@ impl Walk {
         if m.hop.is_some() {
             return self.fly(m, id, nav, w);
         }
-        let far = w.eye_near(p).distance(p) > FAR;
+        let far = w.eye(p).distance(p) > FAR;
         if c.frozen || dt <= 0.0 || (far && !(frame + id).is_multiple_of(3)) {
             return;
         }

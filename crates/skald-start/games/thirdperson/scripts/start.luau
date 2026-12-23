@@ -3,6 +3,7 @@
 local player = require("skald/player")
 local parts = require("skald/parts")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
+local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 
 local hero, crystal = world:find("hero"), world:find("crystal")
 local home = crystal.pos
@@ -42,7 +43,7 @@ parts.add(crystal, "use", {
 })
 
 function tick(dt)
-    if input:pressed("pause") then menu.pause() end
+    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
     -- The crystal floats and gets brighter when someone comes near
     local near = smooth((7 - dist(hero.pos, home)) / 5)
     crystal.pos = home + UP * 0.07 * math.sin(time.now * 1.4)

@@ -1,0 +1,98 @@
+//! Figuren, deren Weg das Netz bestimmt: die eigene, die für jede Eingabe einzeln ein Stück geht, und fremde, die dorthin
+//! gestellt werden, wo sie beim Server waren. Beide nehmen danach im gewöhnlichen Schritt nur noch ihre Haltung ein.
+use super::{Other, way};
+use crate::world::World;
+use glam::{Quat, Vec3};
+
+/// Weg, den das Netz in diesem Bild schon festgelegt hat
+#[derive(Clone, Copy, Debug)]
+pub struct Led {
+    /// Wirkliche Geschwindigkeit
+    pub real: Vec3,
+    /// Animationen laufen hier noch weiter
+    pub clips: bool,
+    /// Feste Körper in der Nähe
+    pub near: bool,
+}
+
+impl World {
+    /// Eine Figur um `dt` weitergehen lassen, ohne Haltung. `false`: Das geht gerade nicht, etwa beim Klettern
+    pub(crate) fn drive(&mut self, id: u32, dt: f32) -> bool {
+        let Some(i) = self.index(id) else { return false };
+        let e = &self.entities[i];
+        let Some(c) = &e.char else { return false };
+        if c.travel.is_some() || c.mount.is_some() || e.rope.is_some() || c.anim.rig.free.is_some() {
+            return false;
+        }
+        let (from, frozen) = (e.pos, c.frozen);
+        let others: Vec<Other> = self
+            .entities
+            .iter()
+            .filter(|o| o.char.is_some() && o.pos.distance_squared(from) < 144.0)
+            .map(|e| Other::of(e, e.char.as_ref().unwrap()))
+            .collect();
+        let was = std::mem::replace(&mut self.dt, dt);
+        let root = self.clip_time(i, if frozen { 0.0 } else { dt });
+        let e = &mut self.entities[i];
+        let c = e.char.as_mut().unwrap();
+        c.vel = if frozen { Vec3::ZERO } else { c.vel + (c.want - c.vel).clamp_length_max(c.desc.accel * dt) };
+        let mv = way(e, &others, root, dt);
+        let (near, _) = self.walk(i, mv);
+        self.dt = was;
+        let e = &mut self.entities[i];
+        let c = e.char.as_mut().unwrap();
+        // Mehrere Eingaben in einem Bild: zusammen ein Weg
+        let old = c.led.map_or(Vec3::ZERO, |l| l.real * was);
+        c.led = Some(Led { real: (old + e.pos - from) / was.max(1e-4), clips: false, near });
+        true
+    }
+    /// In diesem Bild keinen Schritt gehen: Die nächste Eingabe ihres Spielers ist noch unterwegs
+    pub(crate) fn hold(&mut self, id: u32) {
+        if let Some(c) = self.get_mut(id).and_then(|e| e.char.as_mut()) {
+            c.led = Some(Led { real: c.vel, clips: false, near: true });
+        }
+    }
+    /// Eine fremde Figur hinstellen. `vel`: wie schnell sie sich beim Server bewegt, `over`: für so viele Sekunden ist
+    /// ihr Weg nur vermutet
+    pub(crate) fn lead(&mut self, id: u32, mut to: Vec3, yaw: f32, air: bool, vel: Vec3, over: f32) {
+        let Some(i) = self.index(id) else { return };
+        let Self { entities, phys, height, dt, .. } = self;
+        let e = &mut entities[i];
+        let (s, from) = (e.scale.x, e.pos);
+        let Some(c) = &mut e.char else { return };
+        let mut foot = phys.footing(height.as_deref(), id);
+        let r = Vec3::splat(c.desc.radius * s + 0.6 * s);
+        // Wer fällt, landet spätestens auf dem Boden
+        let fall = (-vel.y * over).max(0.0);
+        foot = foot.within(to - r.with_y(c.step(s) * 2.0), to + r.with_y(c.desc.height * s + fall));
+        let ground = foot.top(to.x, to.z, to.y + c.step(s) + fall, c.step(s) * 2.0 + fall);
+        if fall > 0.0 {
+            to.y = to.y.max(ground.y);
+        }
+        let stands = !air && (ground.y - to.y).abs() < c.step(s) + 0.1;
+        (c.stance.on, c.stance.normal) = if stands { (ground.entity, ground.normal) } else { (0, Vec3::Y) };
+        (c.stance.last, c.stance.rope, c.stance.stood) = (to, to, !air);
+        (c.grounded, c.vy, c.yaw) = (!air, vel.y, yaw);
+        (c.vel, c.want) = (vel.with_y(0.0), vel.with_y(0.0));
+        let real = (to - from) / dt.max(1e-4);
+        // Nach einem Sprung an einen anderen Ort rennt niemand
+        let real = if real.length() > 40.0 { vel } else { real };
+        c.led = Some(Led { real, clips: true, near: foot.near });
+        (e.pos, e.rot) = (to, Quat::from_rotation_y(yaw.to_radians()));
+    }
+    /// Der Rest des Schritts für eine geführte Figur
+    pub(super) fn follow_lead(&mut self, i: usize, l: Led, look: Option<Vec3>, wind: Vec3) {
+        let dt = self.dt;
+        if l.clips {
+            let e = &self.entities[i];
+            let (pos, yaw) = (e.pos, e.char.as_ref().unwrap().yaw);
+            self.clip_time(i, dt);
+            let e = &mut self.entities[i];
+            (e.pos, e.char.as_mut().unwrap().yaw) = (pos, yaw);
+        }
+        self.pose(i, l.near, l.real, look, wind);
+        self.animate_face(i, look);
+        self.wade(i, l.real);
+        self.footfalls(i, l.real);
+    }
+}

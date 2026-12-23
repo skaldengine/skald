@@ -41,7 +41,7 @@ mod tests {
         std::fs::create_dir_all(root.join("assets")).unwrap();
         let font = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/font.json");
         std::fs::copy(font, root.join("assets/font.json")).unwrap();
-        for k in KINDS {
+        for k in KINDS.iter() {
             create(&root, k.name, k.name).unwrap();
             Assets::open(&root, k.name).unwrap_or_else(|e| panic!("{}: {e:#}", k.name));
             let puppet = root.join("games").join(k.name).join("models/wanderer.skraw");

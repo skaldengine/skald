@@ -1,256 +1,45 @@
-//! Die Arten von Spielen: welche Texte sie haben und was für sie gerechnet wird. Was hier fehlt, meldet der Test in
-//! `lib.rs`.
+//! Die Arten von Spielen. Jede ist ein Ordner in `games/`: seine Dateien sind die Texte des neuen Spiels, seine
+//! `kind.toml` sagt, was dazu gerechnet wird. `build.rs` sammelt die Ordner ein, eine Liste gibt es nicht.
+use serde::Deserialize;
+use std::sync::LazyLock;
 
 /// Eine Art von Spiel
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Kind {
+    /// So heißt der Ordner
+    #[serde(skip)]
     pub name: &'static str,
     /// Ein Satz für die Hilfe
-    pub about: &'static str,
+    pub about: String,
     /// Erste Szene
-    pub scene: &'static str,
+    #[serde(default = "start")]
+    pub scene: String,
+    #[serde(skip)]
     pub files: &'static [(&'static str, &'static str)],
-    pub models: &'static [&'static str],
-    pub textures: &'static [&'static str],
-    pub sounds: &'static [&'static str],
-    /// Höhenkarte: "" keine, "meadow" die Wiese zwischen Bergen
-    pub height: &'static str,
+    #[serde(default)]
+    pub models: Vec<String>,
+    #[serde(default)]
+    pub textures: Vec<String>,
+    #[serde(default)]
+    pub sounds: Vec<String>,
+    /// Alles andere, was gerechnet wird: Dateien aus `src/art/`
+    #[serde(default)]
+    pub art: Vec<String>,
 }
-/// Dateien aus `games/<art>/`
-macro_rules! files {
-    ($kind:literal: $($f:literal),+ $(,)?) => {
-        &[$(($f, include_str!(concat!("../games/", $kind, "/", $f)))),+]
-    };
+fn start() -> String {
+    "start".into()
 }
 
-pub const KINDS: &[Kind] = &[
-    Kind {
-        name: "story",
-        about: "somebody to talk to, choices, a quest, a cutscene, saving",
-        scene: "start",
-        files: files!("story":
-            "game.toml", "input.toml", "facts.toml", "items.toml", "materials.toml", "pictures.toml",
-            "scenes/start.toml", "scripts/start.luau", "dialogue/wren.talk", "dialogue/cast.toml",
-            "quests/stone.toml", "cutscenes/kindle.toml", "characters/wanderer.toml", "characters/wren.toml",
-            "anims/wanderer.toml", "bots/story.luau",
-        ),
-        models: &[
-            "terrain",
-            "mountains",
-            "rock0",
-            "rock1",
-            "rock2",
-            "menhir0",
-            "menhir1",
-            "menhir2",
-            "column",
-            "column_broken",
-            "lintel",
-            "pedestal",
-            "slab",
-            "crystal",
-            "meadow0",
-            "meadow1",
-            "tree0",
-            "tree1",
-            "wanderer",
-        ],
-        textures: &["grass", "earth", "rock", "stone", "moss", "wood", "cloth"],
-        sounds: &["wind", "coin", "win"],
-        height: "meadow",
-    },
-    Kind {
-        name: "thirdperson",
-        about: "a figure seen from behind, a meadow between mountains, things to climb",
-        scene: "start",
-        files: files!("thirdperson":
-            "game.toml", "input.toml", "materials.toml", "pictures.toml", "scenes/start.toml", "scripts/start.luau",
-            "characters/wanderer.toml", "anims/wanderer.toml", "bots/walk.luau", "bots/climb.luau",
-        ),
-        models: &[
-            "terrain",
-            "mountains",
-            "rock0",
-            "rock1",
-            "rock2",
-            "menhir0",
-            "menhir1",
-            "menhir2",
-            "column",
-            "column_broken",
-            "lintel",
-            "pedestal",
-            "stairs",
-            "bridge",
-            "slab",
-            "crystal",
-            "meadow0",
-            "meadow1",
-            "tree0",
-            "tree1",
-            "wanderer",
-        ],
-        textures: &["grass", "earth", "rock", "stone", "moss", "wood", "cloth"],
-        sounds: &[],
-        height: "meadow",
-    },
-    Kind {
-        name: "firstperson",
-        about: "through your own eyes: switches, doors, sliding, running along walls, against the clock",
-        scene: "start",
-        files: files!("firstperson":
-            "game.toml", "input.toml", "materials.toml", "pictures.toml", "scenes/start.toml",
-            "scenes/start/walls.toml", "scenes/start/things.toml", "scripts/start.luau", "characters/wanderer.toml",
-            "anims/wanderer.toml", "bots/run.luau",
-        ),
-        models: &[
-            "floor",
-            "wall",
-            "gate",
-            "door",
-            "pillar",
-            "strip",
-            "grate",
-            "rail",
-            "runwall",
-            "crate",
-            "button",
-            "knob",
-            "plate",
-            "plate_rim",
-            "lift",
-            "girder",
-            "pipes",
-            "goal",
-            "beacon",
-            "ray",
-            "crystal",
-            "wanderer",
-        ],
-        textures: &["concrete", "steel", "paint", "stone", "wood", "cloth"],
-        sounds: &["click", "door", "point", "coin", "hurt", "lose", "win", "jump", "land", "slide", "hum"],
-        height: "",
-    },
-    Kind {
-        name: "platformer",
-        about: "run and jump from the side: coins, springs, spikes, moving stones, checkpoints",
-        scene: "start",
-        files: files!("platformer":
-            "game.toml", "input.toml", "materials.toml", "pictures.toml", "scenes/start.toml",
-            "scenes/start/islands.toml", "scenes/start/things.toml", "scripts/start.luau",
-            "characters/wanderer.toml", "anims/wanderer.toml", "bots/play.luau",
-        ),
-        models: &[
-            "island_s",
-            "island_m",
-            "island_l",
-            "mushroom",
-            "flag",
-            "coin",
-            "burr",
-            "spikes",
-            "spike_base",
-            "slab",
-            "rock0",
-            "meadow0",
-            "meadow1",
-            "tree0",
-            "tree1",
-            "wanderer",
-        ],
-        textures: &["grass", "earth", "rock", "stone", "moss", "wood", "cloth", "steel", "paint", "metal"],
-        sounds: &["coin", "spring", "jump", "land", "hurt", "lose", "win", "point", "wind"],
-        height: "",
-    },
-    Kind {
-        name: "topdown",
-        about: "a yard at night seen from above, a gun, barrels, enemies in waves",
-        scene: "start",
-        files: files!("topdown":
-            "game.toml", "input.toml", "balance.toml", "materials.toml", "pictures.toml", "scenes/start.toml",
-            "scripts/start.luau", "characters/hunter.toml", "characters/hunted.toml", "anims/wanderer.toml",
-            "bots/hold.luau",
-        ),
-        models: &[
-            "plain", "parapet", "post", "lantern", "barrel", "crate", "gun", "crystal", "tree0", "tree1", "wanderer",
-        ],
-        textures: &["cobble", "earth", "stone", "moss", "steel", "wood", "paint", "rock", "cloth"],
-        sounds: &["shot", "hit", "hurt", "boom", "win", "lose", "coin", "wind"],
-        height: "",
-    },
-    Kind {
-        name: "strategy",
-        about: "choose workers and send them, gather ore, build towers, hold a core against raids",
-        scene: "start",
-        files: files!("strategy":
-            "game.toml", "input.toml", "balance.toml", "materials.toml", "pictures.toml", "scenes/start.toml",
-            "scripts/start.luau", "scripts/towers.luau", "scripts/workers.luau", "characters/worker.toml",
-            "anims/wanderer.toml", "bots/command.luau",
-        ),
-        models: &[
-            "clearing",
-            "pedestal",
-            "crystal",
-            "turret",
-            "turret_head",
-            "mark",
-            "rock0",
-            "rock1",
-            "rock2",
-            "tree0",
-            "tree1",
-            "meadow0",
-            "meadow1",
-            "wanderer",
-        ],
-        textures: &["grass", "earth", "rock", "stone", "moss", "steel", "paint", "wood", "cloth"],
-        sounds: &["click", "build", "shot", "hit", "boom", "win", "lose", "wind"],
-        height: "",
-    },
-    Kind {
-        name: "puzzle",
-        about: "stones, mirrors and light on squares, levels as text, undo",
-        scene: "start",
-        files: files!("puzzle":
-            "game.toml", "input.toml", "levels.toml", "materials.toml", "pictures.toml", "scenes/start.toml",
-            "scripts/start.luau", "characters/wanderer.toml", "anims/wanderer.toml", "bots/solve.luau",
-        ),
-        models: &[
-            "plain",
-            "tile",
-            "bollard",
-            "stone",
-            "socket",
-            "mirror",
-            "source",
-            "altar",
-            "beam",
-            "crystal",
-            "column",
-            "column_broken",
-            "lintel",
-            "tree0",
-            "tree1",
-            "meadow0",
-            "meadow1",
-            "rock0",
-            "rock1",
-            "wanderer",
-        ],
-        textures: &["earth", "moss", "stone", "metal", "paint", "rock", "cloth", "wood"],
-        sounds: &["slide", "click", "point", "win", "wind"],
-        height: "",
-    },
-    Kind {
-        name: "empty",
-        about: "ground, sky, one cube",
-        scene: "start",
-        files: files!("empty":
-            "game.toml", "materials.toml", "pictures.toml", "scenes/start.toml", "scripts/start.luau",
-            "bots/look.luau",
-        ),
-        models: &["plain", "cube"],
-        textures: &["concrete", "paint", "steel"],
-        sounds: &[],
-        height: "",
-    },
-];
+type Text = &'static str;
+/// Name, `kind.toml`, Dateien
+const FOLDERS: &[(Text, Text, &[(Text, Text)])] = include!(concat!(env!("OUT_DIR"), "/kinds.rs"));
+
+/// Nach Namen geordnet. Dass sich jede lesen lässt, prüft der Test in `lib.rs`
+pub static KINDS: LazyLock<Vec<Kind>> = LazyLock::new(|| {
+    let read = |(name, about, files): &(Text, Text, &'static [(Text, Text)])| {
+        let k: Kind = toml::from_str(about).unwrap_or_else(|e| panic!("games/{name}/kind.toml: {e}"));
+        Kind { name, files, ..k }
+    };
+    FOLDERS.iter().map(read).collect()
+});

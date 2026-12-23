@@ -7,6 +7,7 @@ local score = require("skald/score")
 local board = require("skald/board")
 local phase = require("skald/phase")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
+local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 
 local hero = world:find("hero")
 local all = #world:all("coin")
@@ -88,7 +89,7 @@ end)
 function start() audio:loop("wind", "wind", 0.25, 2) end
 
 function tick(dt)
-    if input:pressed("pause") then menu.pause() end
+    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
     -- Burrs roll as far as they travel
     for _, b in world:all("burr") do
         b:rotate(0, 0, -math.deg((b.pos.x) / 0.42))

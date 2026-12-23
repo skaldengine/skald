@@ -29,6 +29,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | `Physics.Raycast` | `world:ray(from, dir, max)` |
 | `OnTriggerEnter` | [`parts.trigger`](building-blocks.md#trigger), events `entered` and `left` |
 | CharacterController | [`skald/move`](building-blocks.md#skaldmove) |
+| Netcode for GameObjects, Mirror, Photon | [`net.toml`](networking.md) and `net.on`, `net.send` |
 | Rigidbody | `mass = 12` at an [entity](scene-format.md#entity-a-thing) |
 | Cinemachine | [`skald/view`](building-blocks.md#skaldview), [cutscenes](cutscenes.md) for shots |
 | Timeline | [`cutscenes/<name>.toml`](cutscenes.md) |

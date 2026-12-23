@@ -13,7 +13,7 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 51] = [
+pub const STD: [(&str, &str); 52] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
@@ -62,6 +62,7 @@ pub const STD: [(&str, &str); 51] = [
     ("skald/cutscene/tracks", include_str!("../../lua/cutscene/tracks.luau")),
     ("skald/cutscene/rigs", include_str!("../../lua/cutscene/rigs.luau")),
     ("skald/motion", include_str!("../../lua/motion.luau")),
+    ("skald/net", include_str!("../../lua/net.luau")),
     ("skald/ui", include_str!("../../lua/ui.luau")),
     ("skald/ui/layout", include_str!("../../lua/ui/layout.luau")),
     ("skald/ui/focus", include_str!("../../lua/ui/focus.luau")),
@@ -72,9 +73,15 @@ pub fn all_std() -> impl Iterator<Item = &'static (&'static str, &'static str)> 
     STD.iter().chain(super::kit::KIT)
 }
 
+/// Was `require` schon geladen hat
+struct Loaded(Table);
+pub(super) fn loaded(lua: &Lua) -> Option<Table> {
+    lua.app_data_ref::<Loaded>().map(|l| l.0.clone())
+}
 /// `packs` ist das Spiel mit seinen Paketen.
 pub(super) fn register(lua: &Lua, packs: &Packages, seen: &Read) -> R<()> {
     let (g, loaded) = (lua.globals(), lua.create_table()?);
+    lua.set_app_data(Loaded(loaded.clone()));
     let (dir, read) = (packs.clone(), seen.clone());
     g.set("require", lua.create_function(move |lua, n: String| require(lua, n, &loaded, &dir, &read))?)?;
     let (dir, read) = (packs.clone(), seen.clone());

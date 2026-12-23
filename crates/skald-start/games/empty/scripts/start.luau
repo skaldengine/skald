@@ -2,12 +2,13 @@
 -- Where to go from here: skald docs kinds-of-games, skald docs building-blocks, skald docs scripting
 local view = require("skald/view")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
+local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 
 local cube = world:find("cube")
 -- Mouse or right stick turn the view, the wheel brings it closer
 local eye = view.new("orbit", cube, { dist = 4.6, pitch = 12, idle = 4 })
 
 function tick(dt)
-    if input:pressed("pause") then menu.pause() end
+    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
     eye:tick(dt, input)
 end

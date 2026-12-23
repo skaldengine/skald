@@ -165,6 +165,9 @@ impl World {
             chars: HashMap::new(),
             next: 1,
             unwired: vec![],
+            births: None,
+            base: None,
+            blind: false,
             scene,
         })
     }

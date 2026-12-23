@@ -1,7 +1,8 @@
 //! `skald new`: kleine, sofort spielbare Spiele, eines je Art. Alle Modelle, Oberflächen und Klänge entstehen hier aus
 //! Rechenregeln, danach liegen sie als ganz normale Dateien im Spiel und dürfen ersetzt werden.
 //!
-//! Die Texte eines Spiels stehen in `games/<art>/`, was es an Modellen und Klängen braucht, in `src/kinds.rs`.
+//! Eine Art ist ein Ordner: `games/<art>/` mit den Texten und einer `kind.toml`, die Modelle und Klänge nennt.
+pub mod art;
 mod kinds;
 pub mod models;
 mod skin;
@@ -9,9 +10,8 @@ pub mod sounds;
 mod terrain;
 pub mod textures;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 pub use kinds::{KINDS, Kind};
-use skald_asset::make::save_height;
 use std::path::Path;
 
 /// Ohne Angabe
@@ -52,17 +52,13 @@ pub fn fill(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
 /// Nur was gerechnet wird
 pub fn assets(dir: &Path, kind: &Kind) -> Result<()> {
     let (a, b) = rayon::join(
-        || textures::write(&dir.join("textures"), kind.textures),
-        || models::write(&dir.join("models"), kind.models),
+        || textures::write(&dir.join("textures"), &kind.textures),
+        || models::write(&dir.join("models"), &kind.models),
     );
     a?;
     b?;
-    sounds::write(&dir.join("sounds"), kind.sounds)?;
-    match kind.height {
-        "" => Ok(()),
-        "meadow" => save_height(&dir.join("terrain.hgt"), 481, -120.0, 0.5, terrain::height),
-        h => bail!("no height map called '{h}'"),
-    }
+    sounds::write(&dir.join("sounds"), &kind.sounds)?;
+    art::write(dir, &kind.art)
 }
 
 #[cfg(test)]
@@ -72,13 +68,12 @@ mod tests {
     /// Jede Art nennt nur, was es gibt, und nichts doppelt
     #[test]
     fn kinds_are_complete() {
-        for k in KINDS {
+        for k in KINDS.iter() {
             assert!(k.models.iter().all(|m| models::find(m).is_some()), "{}: models", k.name);
             assert!(k.textures.iter().all(|m| textures::find(m).is_some()), "{}: textures", k.name);
             assert!(k.sounds.iter().all(|m| sounds::find(m).is_some()), "{}: sounds", k.name);
-            for f in ["game.toml", "materials.toml"] {
-                assert!(k.files.iter().any(|x| x.0 == f), "{}: {f} is missing", k.name);
-            }
+            assert!(k.art.iter().all(|m| art::find(m).is_some()), "{}: art", k.name);
+            assert!(k.files.iter().any(|x| x.0 == "game.toml"), "{}: game.toml is missing", k.name);
             assert!(k.files.iter().any(|x| x.0.starts_with("bots/")), "{}: no bot", k.name);
         }
         assert!(kind(DEFAULT).is_ok() && kind("chess").is_err());

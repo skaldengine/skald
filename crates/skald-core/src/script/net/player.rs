@@ -1,0 +1,162 @@
+//! Ein Mitspieler im Skript: Name, Figur, Eingabe und eine Tabelle für alles Eigene.
+use super::{
+    super::{
+        R,
+        access::{V3, with},
+        entity::{Ent, handle},
+        error::bad,
+    },
+    net,
+};
+use crate::{input::Bits, net::Player};
+use mlua::{FromLua, Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
+
+#[derive(Clone, Copy)]
+pub(super) struct PlayerU {
+    pub seat: usize,
+    pub serial: u32,
+}
+impl FromLua for PlayerU {
+    fn from_lua(v: Value, _: &Lua) -> R<Self> {
+        match &v {
+            Value::UserData(u) if u.is::<PlayerU>() => Ok(*u.borrow::<PlayerU>()?),
+            v => bad(format!("expected a player, got {}", v.type_name())),
+        }
+    }
+}
+/// Derselbe Mitspieler ist in Luau immer derselbe Wert. Dazu seine Tabelle `data`
+#[derive(Clone)]
+struct Known {
+    people: Table,
+    data: Table,
+}
+fn known(lua: &Lua) -> R<Known> {
+    if let Some(k) = lua.app_data_ref::<Known>() {
+        return Ok(k.clone());
+    }
+    let k = Known { people: lua.create_table()?, data: lua.create_table()? };
+    lua.set_app_data(k.clone());
+    Ok(k)
+}
+pub(super) fn who(lua: &Lua, seat: usize, serial: u32) -> R<Value> {
+    let t = known(lua)?.people;
+    let v: Value = t.raw_get(serial)?;
+    if !v.is_nil() {
+        return Ok(v);
+    }
+    let u = lua.create_userdata(PlayerU { seat, serial })?;
+    t.raw_set(serial, &u)?;
+    Ok(Value::UserData(u))
+}
+/// Was Skripte sich zu Mitspielern merken
+pub(super) fn data(lua: &Lua) -> R<Table> {
+    known(lua).map(|k| k.data)
+}
+/// Er kommt nicht wieder
+pub(super) fn forget(lua: &Lua, serial: u32) -> R<()> {
+    let k = known(lua)?;
+    k.people.raw_set(serial, Value::Nil)?;
+    k.data.raw_set(serial, Value::Nil)
+}
+impl PlayerU {
+    fn read<T: Default>(&self, lua: &Lua, f: impl FnOnce(&Player) -> T) -> R<T> {
+        net(lua, |n| Ok(n.known(self.seat, self.serial).map(f).unwrap_or_default()))
+    }
+    fn stays(&self, n: &crate::net::Net) -> bool {
+        n.players[self.seat].as_ref().is_some_and(|q| q.serial == self.serial)
+    }
+}
+impl UserData for PlayerU {
+    fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
+        f.add_field_method_get("id", |_, p| Ok(p.seat + 1));
+        f.add_field_method_get("name", |lua, p| p.read(lua, |p| p.name.clone()));
+        f.add_field_method_get("ping", |lua, p| p.read(lua, |p| p.ping));
+        f.add_field_method_get("here", |lua, p| {
+            net(lua, |n| Ok(p.stays(n) && n.players[p.seat].as_ref().is_some_and(|q| q.here)))
+        });
+        // Wer nicht über eine Leitung zusieht, sieht die Gegenwart
+        f.add_field_method_get("ago", |lua, p| {
+            net(lua, |n| {
+                let now = n.stage.secs;
+                Ok(if p.stays(n) { n.sees(p.seat).map_or(0.0, |t| now - t) } else { 0.0 })
+            })
+        });
+        f.add_field_method_get("bot", |lua, p| p.read(lua, |p| p.bot));
+        f.add_field_method_get("input", |_, p| Ok(InputOf(*p)));
+        f.add_field_method_get("figure", |lua, p| {
+            let Some(e) = p.read(lua, |p| p.figure)? else { return Ok(Value::Nil) };
+            if with(lua, |w| w.get(e).is_some())? { handle(lua, e) } else { Ok(Value::Nil) }
+        });
+        f.add_field_method_set("figure", |lua, p, e: Option<Ent>| {
+            let e = e.map(|e| e.0);
+            net(lua, |n| {
+                if p.stays(n) {
+                    return with(lua, |w| n.embody(w, p.seat, e))?.or_else(|e| bad(format!("p.figure: {e}")));
+                }
+                // Er geht gerade: Seine Figur bleibt hier, wenn das Skript sie ihm abnimmt
+                n.parted.iter_mut().filter(|q| q.1.serial == p.serial).for_each(|q| q.1.figure = e);
+                Ok(())
+            })
+        });
+        f.add_field_method_get("data", |lua, p| {
+            let t = known(lua)?.data;
+            if let Some(d) = t.raw_get::<Option<Table>>(p.serial)? {
+                return Ok(d);
+            }
+            let d = lua.create_table()?;
+            t.raw_set(p.serial, &d)?;
+            Ok(d)
+        });
+    }
+    fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
+        m.add_meta_method("__tostring", |lua, p, ()| {
+            let name = p.read(lua, |q| q.name.clone())?;
+            Ok(format!("player {} ({name})", p.seat + 1))
+        });
+    }
+}
+/// `p.input`: wie `input`, aber von diesem Spieler
+struct InputOf(PlayerU);
+impl InputOf {
+    fn bit(lua: &Lua, n: &str) -> R<Bits> {
+        with(lua, |w| w.desk.settings.actions.bit(n))?.or_else(|e| bad(e.to_string()))
+    }
+}
+impl UserData for InputOf {
+    fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
+        f.add_field_method_get("x", |lua, i| i.0.read(lua, |p| p.mv()[0]));
+        f.add_field_method_get("y", |lua, i| i.0.read(lua, |p| p.mv()[1]));
+        f.add_field_method_get("look_x", |lua, i| i.0.read(lua, |p| p.look()[0]));
+        f.add_field_method_get("look_y", |lua, i| i.0.read(lua, |p| p.look()[1]));
+        f.add_field_method_get("yaw", |lua, i| i.0.read(lua, Player::yaw));
+        f.add_field_method_get("dir", |lua, i| i.0.read(lua, Player::dir).map(V3));
+        f.add_field_method_get("wheel", |lua, i| i.0.read(lua, |p| p.now.wheel as f32 / 8.0));
+        f.add_field_method_get("pad", |lua, i| i.0.read(lua, |p| p.now.pad));
+    }
+    fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
+        m.add_method("pressed", |lua, i, n: String| {
+            let b = Self::bit(lua, &n)?;
+            let moving = net(lua, |n| Ok(n.moving.is_some()))?;
+            i.0.read(lua, |p| p.pressed(b, moving))
+        });
+        m.add_method("down", |lua, i, n: String| {
+            let b = Self::bit(lua, &n)?;
+            i.0.read(lua, |p| p.now.down & !p.used & b != 0)
+        });
+        m.add_method("value", |lua, i, n: String| {
+            let b = Self::bit(lua, &n)?;
+            let k = with(lua, |w| w.desk.settings.actions.pull(&n))?;
+            i.0.read(lua, |p| match k {
+                Some(k) => p.now.pull[k] as f32 / 255.0,
+                None => (p.now.down & b != 0) as u32 as f32,
+            })
+        });
+        m.add_method("consume", |lua, i, n: String| {
+            let b = Self::bit(lua, &n)?;
+            net(lua, |n| {
+                n.players[i.0.seat].iter_mut().for_each(|p| p.consume(b));
+                Ok(())
+            })
+        });
+    }
+}

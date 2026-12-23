@@ -12,6 +12,7 @@ local phase = require("skald/phase")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
 local towers = require("towers") -- scripts/towers.luau
 local crew = require("workers") -- scripts/workers.luau
+local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 
 local B = data("balance")
 local core = world:find("core")
@@ -233,7 +234,7 @@ function start()
     board.banner("TITLE", 2.6, { small = "Gather ore, build towers, keep the core alive" })
 end
 function tick(dt)
-    if input:pressed("pause") then menu.pause() end
+    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
     eye:tick(dt, input)
     if game.name ~= "over" then command() else towers.show(nil) end
     crew.tick(dt)

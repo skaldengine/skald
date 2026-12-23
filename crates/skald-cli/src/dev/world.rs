@@ -19,6 +19,11 @@ impl Dev {
         let models = s.e.a.all_models()?;
         s.e.a.upload_basics(&mut s.e.r, &models)?;
         s.e.use_materials(&self.mats)?;
+        if s.e.game.is_online() {
+            let store = s.e.game.world.borrow().store.clone();
+            let g = s.e.game.again(&s.e.a, &scene, store)?;
+            return s.e.replace(g);
+        }
         if !same_actions {
             // Die aufgezeichneten Tasten hießen anders
             let g = fresh(s, &scene)?;

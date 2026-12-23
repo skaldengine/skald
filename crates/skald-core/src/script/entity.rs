@@ -98,6 +98,7 @@ impl UserData for Ent {
         });
         info(f, "forward", |e| V3(e.map_or(Vec3::NEG_Z, |e| e.rot * Vec3::NEG_Z)));
         info(f, "right", |e| V3(e.map_or(Vec3::X, |e| e.rot * Vec3::X)));
+        f.add_field_method_get("net", |_, t| Ok(super::net::EntNet(t.0)));
         value(f, "name", |e| e.name.clone(), |e, v| e.name = v);
         value(f, "pos", |e| V3(e.pos), |e, v| e.pos = v.0);
         // Ort ohne die Rucke von Stufen, für Kameras
@@ -168,7 +169,7 @@ fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Entity)) -> R<()> {
 }
 
 fn smooth_pos(e: &Entity) -> Vec3 {
-    e.pos + Vec3::Y * e.char.as_ref().map_or(0.0, |c| c.stance.ease)
+    e.pos + e.char.as_ref().map_or(Vec3::ZERO, |c| c.slip + Vec3::Y * c.stance.ease)
 }
 fn power(e: &Entity) -> f32 {
     e.light.as_ref().map_or(0.0, |l| l.strength())

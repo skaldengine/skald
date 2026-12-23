@@ -76,8 +76,8 @@ const ALL: &[(&str, Make)] = &[
 pub fn find(name: &str) -> Option<Make> {
     ALL.iter().find(|a| a.0 == name).map(|a| a.1)
 }
-pub fn write(dir: &Path, names: &[&str]) -> Result<()> {
-    names.par_iter().try_for_each(|n| {
+pub fn write(dir: &Path, names: &[impl AsRef<str> + Sync]) -> Result<()> {
+    names.par_iter().map(AsRef::as_ref).try_for_each(|n| {
         find(n).with_context(|| format!("there is no model '{n}'"))?().save(&dir.join(format!("{n}.skraw")))
     })
 }
