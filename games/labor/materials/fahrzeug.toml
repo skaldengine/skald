@@ -87,7 +87,7 @@ a = { set = "fahrzeug_stoff", size = 0.09, tint = [0.030, 0.030, 0.032], metal =
 wear = 0
 [fahrzeug_screen]
 a = { set = "fahrzeug_glatt", size = 0.2, tint = [0.01, 0.01, 0.01], rough = 0.1, metal = 0 }
-emissive = [0.10, 0.35, 0.55]
+emissive = [1.6, 2.6, 3.0]
 wear = 0
 [fahrzeug_cage]
 a = { set = "fahrzeug_glatt", size = 0.2, tint = [0.30, 0.31, 0.32], rough = 0.32, metal = 0 }

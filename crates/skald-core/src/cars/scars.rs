@@ -41,7 +41,7 @@ impl Vehicle {
     pub(super) fn show_scars(&self, w: &mut World, body: u32) {
         let bits = self.scars.bits();
         let round = self.wheels.iter().chain(&self.calipers).map(|t| (*t, 0));
-        let rest = self.parts.iter().map(|p| p.thing).chain(self.cabin.lamps()).map(|t| (t, bits));
+        let rest = self.parts.iter().map(|p| p.thing).chain(self.cabin.outside()).map(|t| (t, bits));
         for (thing, bits) in rest.chain(round).chain([(body, bits)]).filter(|t| t.0 > 0) {
             if let Some(e) = w.get_mut(thing) {
                 (e.scars, e.dirt) = (bits, self.scars.dirt);

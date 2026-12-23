@@ -3,6 +3,7 @@
 import numpy as np
 from form import Mesh
 from spline import A
+from anzeigen import gauges, lines
 from fahrer import SEAT, person
 from koerper import bend, box, join, loft, revolve, rounded, tube, turn
 
@@ -69,7 +70,7 @@ def dash():
         top.append(np.c_[np.full(len(p), x), p])
     pad = loft(top, 40)
     screen = box((0.235, 0.105, 0.012), 0.008).moved((-0.37, 0.762, -0.548), turn("x", -12))
-    glow = box((0.215, 0.088, 0.002), 0.001, 1).moved((-0.37, 0.763, -0.5405), turn("x", -12))
+    glow = gauges().moved((-0.37, 0.763, -0.5405), turn("x", -12))
     console = loft(
         rows(
             [
@@ -82,7 +83,7 @@ def dash():
         40,
     )
     middle = box((0.20, 0.13, 0.010), 0.008).moved((0, 0.655, -0.505), turn("x", -25))
-    middle_glow = box((0.185, 0.112, 0.002), 0.001, 1).moved((0, 0.6568, -0.4995), turn("x", -25))
+    middle_glow = lines().moved((0, 0.6568, -0.4995), turn("x", -25))
     knobs = [
         revolve([(0.0, 0.013), (0.016, 0.0125), (0.018, 0.010), (0.018, 0.0)], 20).moved(
             (x, 0.500 + 0.0, -0.385), turn("z", 90)

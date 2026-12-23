@@ -68,6 +68,10 @@ impl World {
         if e.model.is_empty() {
             e.model = make.desc.model.clone();
         }
+        // Leuchtendes am Auto selbst sind Anzeigen, die immer an sind
+        if e.glow == 0.0 {
+            e.glow = 1.0;
+        }
         let mut paint = make.desc.paint.clone();
         paint.extend(d.paint.clone());
         if !paint.is_empty() {

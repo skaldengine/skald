@@ -12,6 +12,8 @@ pub struct CabinDesc {
     pub tilt: f32,
     /// Modell des Menschen, in den Achsen des Autos. Die Kamera im Wagen sieht ihn nicht
     pub driver: String,
+    /// Modell der Scheiben, in den Achsen des Autos. Die Kamera im Wagen sieht sie nicht
+    pub glass: String,
 }
 
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]

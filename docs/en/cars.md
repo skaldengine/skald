@@ -113,7 +113,8 @@ Models that belong to the car but are not part of its body. All are optional and
 |---|---|
 | `cabin.wheel`, `cabin.at`, `cabin.tilt` | Steering wheel, which turns: its middle is the origin of the model and the side towards the driver faces +z. Place in the car and degrees it leans forward |
 | `cabin.driver` | Who sits in it. Not drawn from the cockpit camera |
-| `lamps.brake`, `lamps.front`, `lamps.reverse` | Models with an `emissive` material. Their [`glow`](scene-format.md#entity-one-thing) follows the pedal, `car.lights` and the reverse gear |
+| `cabin.glass` | The windows. Not drawn from the cockpit camera, so that it looks out and light falls in |
+| `lamps.brake`, `lamps.front`, `lamps.reverse` | Models with an `emissive` material. In the body of the car such a material always glows: instruments. Their [`glow`](scene-format.md#entity-one-thing) follows the pedal, `car.lights` and the reverse gear |
 | `lamps.beam`, `lamps.beam_at` | 0, `[0, 0.65, -2.1]`: power of the light both headlamps throw together, 1 = 10 candela, and where it starts. 1500 is a good low beam |
 | `lamps.glow` | `[0.12, 1.0]`: of the brake lamps with the lights on, and when braking |
 

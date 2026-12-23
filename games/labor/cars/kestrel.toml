@@ -25,6 +25,7 @@ wheel = "fahrzeug_lenkrad"
 at = [-0.37, 0.715, -0.335]
 tilt = 24
 driver = "fahrzeug_fahrer"
+glass = "fahrzeug_scheiben"
 [lamps]
 brake = "fahrzeug_rueck"
 front = "fahrzeug_licht"

@@ -12,6 +12,7 @@ use skald_scene::cars::Make;
 pub struct Cabin {
     wheel: u32,
     driver: u32,
+    glass: u32,
     brake: u32,
     front: u32,
     reverse: u32,
@@ -41,23 +42,24 @@ fn beam(d: &CarDesc, share: f32) -> LightDesc {
     }
 }
 impl Cabin {
-    /// Leuchten: Sie sitzen außen und werden schmutzig
-    pub(super) fn lamps(&self) -> [u32; 3] {
-        [self.brake, self.front, self.reverse]
+    /// Leuchten und Scheiben: Sie sitzen außen und werden schmutzig
+    pub(super) fn outside(&self) -> [u32; 4] {
+        [self.brake, self.front, self.reverse, self.glass]
     }
     pub(super) fn new(d: &CarDesc, mut spawn: impl FnMut(&str) -> Result<u32>) -> Result<Self> {
-        let [wheel, driver, brake, front, reverse] = Make::cabin(d);
+        let [wheel, driver, glass, brake, front, reverse] = Make::cabin(d);
         Ok(Self {
             wheel: spawn(wheel)?,
             driver: spawn(driver)?,
+            glass: spawn(glass)?,
             brake: spawn(brake)?,
             front: spawn(front)?,
             reverse: spawn(reverse)?,
             ..Default::default()
         })
     }
-    pub fn things(&self) -> [u32; 5] {
-        [self.wheel, self.driver, self.brake, self.front, self.reverse]
+    pub fn things(&self) -> [u32; 6] {
+        [self.wheel, self.driver, self.glass, self.brake, self.front, self.reverse]
     }
     pub(super) fn show(&mut self, w: &mut World, d: &CarDesc, car: &Car, seen: bool, jumped: bool) {
         let (pos, rot) = (car.origin(), car.s.rot);
@@ -69,6 +71,7 @@ impl Cabin {
         let all = [
             (self.wheel, d.cabin.at, ring, seen, None),
             (self.driver, Vec3::ZERO, rot, seen && !self.inside, None),
+            (self.glass, Vec3::ZERO, rot, seen && !self.inside, None),
             (self.brake, Vec3::ZERO, rot, seen, Some(self.warm * full + (1.0 - self.warm) * calm * self.lights)),
             (self.front, Vec3::ZERO, rot, seen, Some(self.lights)),
             (self.reverse, Vec3::ZERO, rot, seen, Some(if car.s.gear < 0 { 1.0 } else { 0.0 })),

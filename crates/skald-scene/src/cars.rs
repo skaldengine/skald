@@ -37,9 +37,9 @@ impl Make {
     pub fn exists(a: &Folder, name: &str) -> bool {
         PRESETS.iter().any(|p| p.0 == name) || a.has(&format!("cars/{name}.toml"))
     }
-    /// Lenkrad, Mensch am Steuer, Bremslicht, Scheinwerfer, Rückfahrlicht
-    pub fn cabin(d: &CarDesc) -> [&String; 5] {
-        [&d.cabin.wheel, &d.cabin.driver, &d.lamps.brake, &d.lamps.front, &d.lamps.reverse]
+    /// Lenkrad, Mensch am Steuer, Scheiben, Bremslicht, Scheinwerfer, Rückfahrlicht
+    pub fn cabin(d: &CarDesc) -> [&String; 6] {
+        [&d.cabin.wheel, &d.cabin.driver, &d.cabin.glass, &d.lamps.brake, &d.lamps.front, &d.lamps.reverse]
     }
     pub fn models(&self) -> impl Iterator<Item = &String> {
         let d = &self.desc;

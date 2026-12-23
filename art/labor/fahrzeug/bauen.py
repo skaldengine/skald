@@ -37,8 +37,8 @@ if "auto" in want:
     for name, parts in innen.build().items():
         out[name] = out.get(name, []) + parts
     for (sheet, m), q in bleche.build().items():
-        # Der Bug kann abgehen, die Rückleuchten hellen beim Bremsen auf
-        name = "bug" if sheet == "nose" else "rueck" if m == "tail" else "auto"
+        # Der Bug kann abgehen, die Rückleuchten hellen beim Bremsen auf, von innen sieht man keine Scheiben
+        name = "bug" if sheet == "nose" else {"tail": "rueck", "glass": "scheiben"}.get(m, "auto")
         whole = q.both()
         if m == "number":
             # Auf der anderen Seite liest man in die andere Richtung
