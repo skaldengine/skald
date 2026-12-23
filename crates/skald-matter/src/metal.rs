@@ -67,7 +67,7 @@ pub fn painted(l: &Look) -> Surface {
         let bare = blend(steel, rusted, st(cut + 0.05, cut + 0.18, k));
         let gone = st(cut, cut + 0.012, k);
         let primer = st(cut - 0.035, cut - 0.028, k);
-        let peel = 0.010 * t.billow(p, [160; 2], 2, 0.5, 4);
+        let peel = 0.005 * t.billow(p, [210; 2], 2, 0.5, 4);
         // Rostfahnen laufen von den Löchern herab
         let run = st(cut - 0.32, cut, t.fbm(q, [16, 2], 5, 0.6, 5)) * l.wear;
         let c = tone * (0.95 + 0.14 * t.fbm(p, [4; 2], 5, 0.6, 6));

@@ -118,6 +118,41 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 
 All materials run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. As soon as one material of the game has paint or layers, a larger version of the shader runs, which took 0.2 ms longer in Klamm (1920×1080, Arc A750). Games without them keep the smaller one. Reflections and bounced light see `a` and `b` only.
 
+### Worn paint
+
+Everything in this example comes out of [stock](#surfaces-in-stock), and nobody paints a mask:
+
+```sh
+skald --game mygame material new paint --like metal_painted --wear 0 --color 0.5,0.5,0.5
+skald --game mygame material new rust --like steel_rusty --wear 0.9
+skald --game mygame material new steel --like steel_brushed
+```
+
+```toml
+[crate]
+a = { set = "paint", size = 1.5, tint = [1.15, 0.62, 0.07] }
+
+[[crate.layers]]                    # rust along the edges, a little wider than the steel
+a = { set = "rust", size = 0.9 }
+where = [{ by = "edge", from = 0.05, to = 0.9 }, { by = "noise", from = 0.34, to = 0.66, size = 0.13 }]
+blend = 6
+
+[[crate.layers]]                    # edges rubbed down to the bare steel
+a = { set = "steel", size = 0.5 }
+where = [{ by = "edge", from = 0.2, to = 1.0 }, { by = "noise", from = 0.42, to = 0.72, size = 0.09 }]
+blend = 6
+
+[[crate.layers]]                    # rust in the corners where water stays
+a = { set = "rust", size = 1.1 }
+where = [{ by = "cavity", from = 0.25, to = 0.75 }, { by = "noise", from = 0.42, to = 0.58, size = 0.35 }]
+```
+
+- `edge` reaches exactly as far as the rounding of the model. Edges with a radius of 1 to 2 cm wear best, a sharp edge without a bevel stays painted.
+- Wide ramps of `noise` give ragged chips, because the relief of both layers then decides. Narrow ramps give clean, straight ones.
+- `cavity` reads the red vertex colour, which is the occlusion of the model, and the occlusion in the textures.
+
+The whole scene: `skald recipe stoffe_abrieb`.
+
 ## Dirt
 
 Everything that moves collects dirt while the game runs, or none, if the game says so. `dirt` of an [entity](scene-format.md#entity-a-thing) says how much: a car after a rally stage, a wanderer up to the knees in mud, a horse.

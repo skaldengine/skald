@@ -1,7 +1,7 @@
 # Lab scene "stoffe_abrieb": paint worn off at the edges. Every picture comes from `skald material`, the commands stand in
 # art/labor/stoffe/abrieb.py. Keys: skald docs layers
 [stoffe_blech]
-a = { set = "stoffe_anstrich", size = 1.5, tint = [1.15, 0.62, 0.07], rough = 0.62 }
+a = { set = "stoffe_anstrich", size = 1.5, tint = [1.15, 0.62, 0.07], rough = 0.62, bump = 0.4 }
 wear = 0.35
 [[stoffe_blech.layers]]                 # primer and rust, a little wider than the bare steel
 a = { set = "stoffe_rost", size = 0.9, tint = [0.75, 0.62, 0.55] }
@@ -20,7 +20,7 @@ a = { set = "himmel_kies", size = 0.8, tint = [0.30, 0.24, 0.18] }
 where = [{ by = "ground", from = 0.32, to = 0.04 }, { by = "noise", from = 0.36, to = 0.60, size = 0.3 }]
 amount = 0.85
 [stoffe_blech_blau]
-a = { set = "stoffe_anstrich", size = 1.5, tint = [0.10, 0.26, 0.52], rough = 0.62 }
+a = { set = "stoffe_anstrich", size = 1.5, tint = [0.10, 0.26, 0.52], rough = 0.62, bump = 0.4 }
 wear = 0.35
 [[stoffe_blech_blau.layers]]                 # primer and rust, a little wider than the bare steel
 a = { set = "stoffe_rost", size = 0.9, tint = [0.75, 0.62, 0.55] }
@@ -39,7 +39,7 @@ a = { set = "himmel_kies", size = 0.8, tint = [0.30, 0.24, 0.18] }
 where = [{ by = "ground", from = 0.32, to = 0.04 }, { by = "noise", from = 0.36, to = 0.60, size = 0.3 }]
 amount = 0.85
 [stoffe_blech_rot]
-a = { set = "stoffe_anstrich", size = 1.5, tint = [0.80, 0.11, 0.07], rough = 0.62 }
+a = { set = "stoffe_anstrich", size = 1.5, tint = [0.80, 0.11, 0.07], rough = 0.62, bump = 0.4 }
 wear = 0.35
 [[stoffe_blech_rot.layers]]                 # primer and rust, a little wider than the bare steel
 a = { set = "stoffe_rost", size = 0.9, tint = [0.75, 0.62, 0.55] }
