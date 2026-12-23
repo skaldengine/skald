@@ -16,6 +16,8 @@ use skald_net::secret::spell;
 #[serde(default, deny_unknown_fields)]
 struct Hosting {
     name: String,
+    /// Freier Text für alle, die suchen
+    tags: String,
     password: String,
     port: Option<u16>,
     players: Option<usize>,
@@ -26,18 +28,29 @@ struct Hosting {
     /// Name des Spielers hier
     player: String,
 }
+/// Was sich daran im Spiel noch ändern lässt
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct Described {
+    name: Option<String>,
+    tags: Option<String>,
+    hidden: Option<bool>,
+}
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Joining {
     password: String,
     token: String,
     player: String,
+    /// Nur zusehen
+    watch: bool,
 }
 pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
     m.add_method("host", |lua, _, t: Option<Table>| {
         let h: Hosting = table_or(lua, t)?;
         let o = HostOpts {
             name: h.name,
+            tags: h.tags,
             password: h.password,
             port: h.port,
             players: h.players,
@@ -50,8 +63,12 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
     });
     m.add_method("join", |lua, _, (to, t): (String, Option<Table>)| {
         let j: Joining = table_or(lua, t)?;
-        let o = JoinOpts { name: j.player, password: j.password, token: j.token, line: None };
+        let o = JoinOpts { name: j.player, password: j.password, token: j.token, watch: j.watch, line: None };
         net(lua, |n| if n.replaying { Ok(()) } else { n.join(&to, o).map_err(err) })
+    });
+    m.add_method("describe", |lua, _, t: Option<Table>| {
+        let d: Described = table_or(lua, t)?;
+        net(lua, |n| n.describe(d.name, d.tags, d.hidden.map(|h| !h)).map_err(err))
     });
     m.add_method("leave", |lua, _, ()| {
         net(lua, |n| {
@@ -78,6 +95,7 @@ pub(super) fn games(lua: &Lua, n: &Net) -> R<Table> {
         let t = lua.create_table()?;
         t.set("name", &g.info.name[..])?;
         t.set("scene", &g.info.scene[..])?;
+        t.set("tags", &g.info.tags[..])?;
         t.set("ping", g.ping)?;
         t.set("players", g.info.players)?;
         t.set("most", g.info.most)?;

@@ -57,7 +57,7 @@ pub struct Serve {
 }
 impl Serve {
     pub fn new(door: Door, line: Box<dyn Line>) -> Self {
-        let seats = (0..door.rules.players).map(|_| Seat::default()).collect();
+        let seats = (0..door.size()).map(|_| Seat::default()).collect();
         let session = u64::from_le_bytes(skald_net::secret::random());
         Self {
             door,
@@ -142,6 +142,8 @@ impl Net {
                     *seat = Seat::default();
                     self.players[k] = Some(Player { here: false, ..Player::new(&name) });
                 }
+                // Hat er sein Programm neu gestartet, zählt er seine Eingaben wieder von vorn
+                seat.queue = Queue::default();
                 seat.ready = false;
                 self.begin(k);
             }
@@ -212,8 +214,8 @@ impl Net {
         if m.from == From::Server {
             return self.strike(k, 20.0);
         }
-        if !seat.met {
-            // Noch aus der vorigen Szene. Hier kennt ihn niemand
+        if !seat.met || (k >= self.rules.desc.players && !m.watchers) {
+            // Noch aus der vorigen Szene, hier kennt ihn niemand. Oder er soll nur zusehen
             return;
         }
         if seat.purse[message] < 1.0 {
@@ -261,13 +263,6 @@ impl Net {
         let at = meant(s.seats.get(k)?.seen, secs * super::FINE)? / super::FINE;
         // Älter als erlaubt gilt nicht, und niemand sieht die Zukunft
         (Some(k) != self.me).then_some(at.clamp(secs - most, secs))
-    }
-    /// Alle verabschieden und allein weiterspielen
-    pub(super) fn dismiss(&mut self, why: &str) {
-        let now = self.now;
-        if let Some(s) = self.role.serve() {
-            s.door.close(why, &mut *s.line, now);
-        }
     }
 }
 /// Geduld, bis ein Platz verfällt

@@ -134,7 +134,8 @@ impl Net {
                 News::Card { data, .. } => drop(self.state_card(&data)),
                 News::Joined { seat, .. } => {
                     if let Some(f) = self.role.follow() {
-                        f.seat = seat.min(self.rules.desc.players - 1);
+                        f.seat = seat.min(self.rules.seats() - 1);
+                        self.memory.hold(f.door.memory());
                     }
                 }
                 _ => {}
@@ -142,6 +143,7 @@ impl Net {
         }
         let Some(f) = self.role.follow() else { return };
         if let Phase::Over(why) = f.door.phase.clone() {
+            self.memory.hold(None);
             self.deeds.push(Deed::Closed(why));
             self.alone();
         }
@@ -164,7 +166,7 @@ impl Net {
             }
             Letter::Roster(all) => {
                 let old = std::mem::take(&mut self.players);
-                self.players = (0..self.rules.desc.players).map(|_| None).collect();
+                self.players = (0..self.rules.seats()).map(|_| None).collect();
                 for (k, name, bot, here, ping) in all {
                     let Some(place) = self.players.get_mut(k) else { continue };
                     let was = old.get(k).cloned().flatten().unwrap_or_else(|| Player::new(""));
@@ -187,6 +189,7 @@ impl Net {
             Letter::Hurt(h) => f.hurts.push(h),
             Letter::Felled(ids) => f.felled.extend(ids),
             Letter::Say { message, at, args } => f.held.push_back((at, now, message, args)),
+            Letter::Able(_) | Letter::Heir(_) | Letter::Will(_) => {}
             Letter::Kind(..) | Letter::Ready { .. } | Letter::Round { .. } | Letter::Facts { .. } => {}
         }
     }
@@ -276,6 +279,9 @@ impl Net {
     /// Nachricht an den Server
     pub fn ask(&mut self, message: usize, args: Vec<Value>) {
         let m = &self.rules.messages[message];
+        if !m.watchers && self.me.is_some_and(|k| self.is_watcher(k)) {
+            return;
+        }
         let Some(f) = self.role.follow() else { return };
         let at = moment(f.shown);
         let mut b = Letter::Say { message, at, args }.write(&self.rules);

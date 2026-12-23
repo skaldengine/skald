@@ -10,6 +10,8 @@ local found = nil
 local own = {
     join = true,
     leave = true,
+    watch = true,
+    unwatch = true,
     lost = true,
     back = true,
     player = true,
@@ -56,6 +58,7 @@ function net.kick(p, why, o) raw:kick(p, why, o and o.ban) end
 function net.pardon() raw:pardon() end
 function net.add_bot(name) return raw:bot(name) end
 function net.host(o) raw:host(o) end
+function net.describe(o) raw:describe(o) end
 function net.join(address, o) raw:join(address, o) end
 function net.leave() raw:leave() end
 function net.invite() return raw:invite() end

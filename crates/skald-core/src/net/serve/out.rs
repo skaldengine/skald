@@ -12,7 +12,7 @@ impl Net {
     pub(in crate::net) fn serve(&mut self, w: &World) {
         let (now, secs, send) = (self.now, self.stage.secs, 1.0 / self.rules.desc.send as f64);
         let figures: Vec<(usize, u32)> =
-            self.players.iter().enumerate().filter_map(|(k, p)| Some((k, p.as_ref()?.figure?))).collect();
+            self.crowd().filter_map(|(k, p)| Some((k, p.figure.or(p.watching)?))).collect();
         let eyes: Vec<_> = (0..self.players.len()).map(|k| self.eye_of(w, k).unwrap_or_default().0).collect();
         let Some(s) = self.role.serve() else { return };
         s.past.keep(w, &self.stage, self.rules.desc.rewind);
@@ -71,7 +71,9 @@ impl Net {
             }
             if let Some(i) = &mut s.door.info {
                 // Wer sucht, will wissen, wie viele Menschen da sind: Testspieler machen Platz
-                i.players = self.players.iter().flatten().filter(|p| !p.bot).count() as u8;
+                let players = self.players.iter().take(self.rules.desc.players).flatten();
+                i.players = players.filter(|p| !p.bot).count() as u8;
+                i.scene.clone_from(&self.scene);
             }
         }
         s.door.flush(&mut *s.line, now);

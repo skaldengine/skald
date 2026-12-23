@@ -3,9 +3,11 @@
 //! Ein Bild: Post lesen und Figuren bewegen (`before`), dann das Skript und der Schritt der Welt wie immer, danach der
 //! Stand für alle (`after`). Skripte ruft `script/net.rs` auf, hier entsteht nur die Liste, was zu melden ist.
 mod address;
+mod alone;
 mod cells;
 mod follow;
 mod letters;
+mod memory;
 mod moment;
 mod open;
 mod own;
@@ -31,6 +33,7 @@ pub use walk::{Hush, Job};
 
 use crate::{scene::EntityDesc, world::World};
 use follow::Follow;
+use memory::Memory;
 use serve::Serve;
 use skald_net::{line::Time, share::Value};
 use std::{
@@ -120,6 +123,8 @@ pub struct Net {
     /// Läuft gerade `net.move` für diese Figur?
     pub moving: Option<u32>,
     pub lobby: Lobby,
+    /// Plätze, die nach einem Absturz noch auf dieses Programm warten
+    memory: Memory,
     /// Das Skript will zusammen spielen, oder es gibt eine Verbindung. Sonst geschieht hier in keinem Bild etwas
     pub awake: bool,
     /// Ein Schritt, den es schon gab, wird noch einmal gerechnet
@@ -130,7 +135,7 @@ impl Net {
     pub fn new(rules: Arc<Rules>, dir: &Path, w: &mut World) -> Self {
         let mut n = Self {
             stage: Stage::new(&rules, w, true),
-            players: (0..rules.desc.players).map(|_| None).collect(),
+            players: (0..rules.seats()).map(|_| None).collect(),
             parted: vec![],
             game: dir.file_name().unwrap_or_default().to_string_lossy().into_owned(),
             dir: dir.into(),
@@ -148,6 +153,7 @@ impl Net {
             orphan: None,
             moving: None,
             lobby: Lobby::default(),
+            memory: Memory::new(w.saves.clone()),
             awake: false,
             replaying: false,
             rules,
@@ -190,7 +196,7 @@ impl Net {
         self.deeds.clear();
         self.lost.clear();
         self.dead.clear();
-        self.players.iter_mut().flatten().for_each(|p| p.figure = None);
+        self.players.iter_mut().flatten().for_each(|p| (p.figure, p.watching) = (None, None));
         if lead {
             // Wer schon da war, braucht auch hier eine Figur
             let here = self.seats().filter(|(k, p)| Some(*k) == self.me || p.bot).map(|p| Deed::Join(p.0));

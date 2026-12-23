@@ -21,6 +21,8 @@ pub enum Model {
 pub struct NetDesc {
     pub model: Model,
     pub players: usize,
+    /// Plätze zum Zusehen, dazu
+    pub watchers: usize,
     /// Plätze für eine Adresse, 0 = beliebig viele
     pub per_address: usize,
     /// Schritte je Sekunde
@@ -50,6 +52,7 @@ impl Default for NetDesc {
         Self {
             model: Model::Server,
             players: 8,
+            watchers: 0,
             per_address: 8,
             tick: 60,
             send: 30,
@@ -87,10 +90,12 @@ struct MessageDesc {
     args: Vec<String>,
     rate: f32,
     reliable: bool,
+    /// Auch von denen, die nur zusehen
+    watchers: bool,
 }
 impl Default for MessageDesc {
     fn default() -> Self {
-        Self { from: From::Server, args: vec![], rate: 10.0, reliable: true }
+        Self { from: From::Server, args: vec![], rate: 10.0, reliable: true, watchers: false }
     }
 }
 #[derive(Clone, Debug)]
@@ -100,6 +105,7 @@ pub struct Message {
     pub args: Vec<Kind>,
     pub rate: f32,
     pub reliable: bool,
+    pub watchers: bool,
 }
 pub struct Rules {
     pub desc: NetDesc,
@@ -141,6 +147,8 @@ impl Rules {
         }
         let most = if desc.model == Model::Rollback { 8 } else { 64 };
         ensure!((1..=most).contains(&desc.players), "players = {}: possible are 1 to {most}", desc.players);
+        let seats = desc.players.saturating_add(desc.watchers);
+        ensure!(seats <= 64, "players and watchers = {seats}: possible are 64 together");
         ensure!((10..=240).contains(&desc.tick), "tick = {}: possible are 10 to 240", desc.tick);
         ensure!((5..=120).contains(&desc.send), "send = {}: possible are 5 to 120", desc.send);
         ensure!(desc.budget >= 4.0, "budget = {}: at least 4 kB per second are needed", desc.budget);
@@ -149,6 +157,7 @@ impl Rules {
         ensure!(desc.thing.len() <= 100, "more than 100 [thing.…] entries");
         ensure!((0.0..=1000.0).contains(&desc.rewind), "rewind = {}: possible are 0 to 1000 ms", desc.rewind);
         if desc.model == Model::Rollback {
+            ensure!(desc.watchers == 0, "watchers do not exist with model = \"rollback\"");
             ensure!(desc.tick >= 20, "tick = {}: model = \"rollback\" needs at least 20", desc.tick);
             if let Some((n, _)) = desc.message.iter().find(|m| m.1.from == From::Both) {
                 bail!("[message.{n}] from = \"both\" does not exist with model = \"rollback\"");
@@ -172,11 +181,13 @@ impl Rules {
             let at = format!("[message.{name}] args");
             let args = m.args.iter().map(|t| kind(t, &at)).collect::<Result<_>>()?;
             ensure!(m.rate > 0.0, "[message.{name}] rate = {}: has to be more than 0", m.rate);
-            Ok(Message { name: name.clone(), from: m.from, args, rate: m.rate, reliable: m.reliable })
+            let (from, rate, reliable, watchers) = (m.from, m.rate, m.reliable, m.watchers);
+            Ok(Message { name: name.clone(), from, args, rate, reliable, watchers })
         };
         let messages: Vec<_> = desc.message.iter().map(message).collect::<Result<_>>()?;
         ensure!(messages.len() < 1 << 10, "more than 1023 [message.…] entries");
-        const TAKEN: [&str; 9] = ["join", "leave", "lost", "back", "player", "state", "field", "closed", "games"];
+        const TAKEN: [&str; 11] =
+            ["join", "leave", "watch", "unwatch", "lost", "back", "player", "state", "field", "closed", "games"];
         if let Some(m) = messages.iter().find(|m| TAKEN.contains(&&m.name[..])) {
             anyhow::bail!("[message.{}]: '{0}' is already an event of the engine, choose another name", m.name);
         }
@@ -189,6 +200,10 @@ impl Rules {
     /// Die erste Regel, die passt
     pub fn sort_of(&self, e: &Entity) -> Option<usize> {
         self.sorts.iter().position(|s| s.is(e))
+    }
+    /// Plätze für Mitspieler und dahinter für alle, die nur zusehen
+    pub fn seats(&self) -> usize {
+        self.desc.players + self.desc.watchers
     }
     pub fn roll(&self) -> bool {
         self.desc.model == Model::Rollback

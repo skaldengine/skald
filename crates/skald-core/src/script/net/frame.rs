@@ -106,12 +106,15 @@ impl Script {
             let p = seat(&n.borrow(), k);
             someone(lua, p)
         };
+        let watches = |k: usize| n.borrow().is_watcher(k);
         match d {
-            Deed::Join(k) => f.call(("join", sit(k)?)),
+            // Wer zusieht, will keine Figur und fehlt niemandem
+            Deed::Join(k) => f.call((if watches(k) { "watch" } else { "join" }, sit(k)?)),
+            Deed::Lost(k) | Deed::Back(k) | Deed::Player(k, ..) if watches(k) => Ok(()),
             Deed::Lost(k) => f.call(("lost", sit(k)?)),
             Deed::Back(k) => f.call(("back", sit(k)?)),
             Deed::Leave(k, why, serial) => {
-                f.call::<()>(("leave", who(lua, k, serial)?, why))?;
+                f.call::<()>((if watches(k) { "unwatch" } else { "leave" }, who(lua, k, serial)?, why))?;
                 forget(lua, serial)
             }
             Deed::Player(k, here, serial) => f.call(("player", who(lua, k, serial)?, here)),
