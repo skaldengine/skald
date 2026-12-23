@@ -1,7 +1,7 @@
 //! Autos und Straße hinstellen.
 use super::{Garage, Vehicle, cabin::Cabin, model_of, noise::Noise, parts::Part};
 use crate::{assets::Assets, scene::EntityDesc, world::World};
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
 use skald_drive::{
     Car,
@@ -29,9 +29,19 @@ impl World {
             help: self.scene.assist.unwrap_or_default().help(),
             marks: Default::default(),
             known: Default::default(),
+            beds: Default::default(),
             seed: self.rng.0,
         };
-        if let Some(t) = track {
+        // Eine Straße des Landes steht schon da
+        if let Some(d) = track.as_ref().map(|t| &t.road.desc).filter(|d| d.on_land()) {
+            let here = self.scene.land.as_deref();
+            ensure!(
+                here == Some(d.land.as_str()),
+                "the track follows a road in the land '{}', but the scene says land = {here:?}",
+                d.land
+            );
+        }
+        if let Some(t) = track.filter(|t| !t.road.desc.on_land()) {
             let model = model_of(&t.name);
             let id = self.add("track", &model);
             g.road = id;
@@ -119,19 +129,22 @@ impl World {
             damage: 0.0,
             scars: Default::default(),
             held: false,
+            led: false,
             draft: 0.0,
             ghost: 0.0,
             sent: (pos, rot, Vec3::ZERO, Vec3::ZERO),
             since_crash: 1.0,
             bang: 0.0,
             noise: Noise::default(),
-            turf: Default::default(),
+            ruts: [glam::Vec2::NAN; 4],
         };
         g.cars.insert(id, v);
         // Räder stehen vom ersten Bild an richtig
         if let Some(mut g) = self.garage.take() {
             g.show(self);
+            let fitted = g.cars.get(&id).map_or(Ok(()), |v| v.cabin.fit(self, &v.make.desc, &v.car));
             self.garage = Some(g);
+            fitted.with_context(|| format!("cars/{name}.toml, [[wiper]]"))?;
         }
         for t in self.car(id).map_or_else(Vec::new, |v| v.things().collect()) {
             self.get_mut(t).into_iter().for_each(|e| e.prev = e.xform());

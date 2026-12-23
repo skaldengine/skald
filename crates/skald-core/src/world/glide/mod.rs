@@ -3,7 +3,7 @@
 mod soft;
 
 use super::{Entity, World};
-use glam::{Mat4, Quat, Vec3};
+use glam::{Mat4, Quat, Vec2, Vec3};
 use skald_render::Camera;
 use soft::{Folds, Loose, folds};
 
@@ -27,26 +27,33 @@ pub struct Moment {
     all: Vec<Pose>,
     folds: Folds,
     cam: Camera,
+    /// In 2D: Mitte und Zoom
+    eye: Option<(Vec2, f32)>,
 }
 /// Was gerade zu sehen ist, und wie es wirklich ist
 pub struct Shown {
     truth: Vec<Pose>,
     home: Camera,
+    middle: Option<(Vec2, f32)>,
     loose: Loose,
     /// Gezeigte Lagen, um zu merken, ob seitdem jemand anders etwas bewegt hat
     seen: Vec<(u32, (Vec3, Quat, Vec3), Mat4)>,
     cam: (Vec3, Vec3),
+    eye: Option<(Vec2, f32)>,
 }
 impl World {
     pub fn moment(&self) -> Moment {
-        Moment { all: self.poses(), folds: folds(&self.cloths.list), cam: self.cam }
+        Moment { all: self.poses(), folds: folds(&self.cloths.list), cam: self.cam, eye: self.eye2() }
     }
     fn poses(&self) -> Vec<Pose> {
         self.moving().map(Pose::of).collect()
     }
+    fn eye2(&self) -> Option<(Vec2, f32)> {
+        self.flat.as_ref().map(|p| (p.eye.at, p.eye.zoom))
+    }
     /// `k`: 0 = wie bei `from`, 1 = wie jetzt. `last`: das Bild davor
     pub fn glide(&mut self, from: &Moment, k: f32, last: Option<&Shown>) -> Shown {
-        let (truth, home) = (self.poses(), self.cam);
+        let (truth, home, middle) = (self.poses(), self.cam, self.eye2());
         let mut seen = Vec::with_capacity(truth.len());
         for now in &truth {
             let Some(i) = self.index(now.id) else { continue };
@@ -74,9 +81,12 @@ impl World {
             let (a, b) = (&from.cam, &mut self.cam);
             (b.pos, b.target) = (a.pos.lerp(b.pos, k), a.target.lerp(b.target, k));
             (b.fov, b.roll) = (a.fov + (b.fov - a.fov) * k, a.roll + (b.roll - a.roll) * k);
+            if let (Some((at, zoom)), Some(p)) = (from.eye, &mut self.flat) {
+                (p.eye.at, p.eye.zoom) = (at.lerp(p.eye.at, k), zoom + (p.eye.zoom - zoom) * k);
+            }
         }
         let loose = self.glide_loose(&from.folds, k, last.map(|l| &l.loose));
-        Shown { truth, home, loose, seen, cam: (self.cam.pos, self.cam.target) }
+        Shown { truth, home, middle, loose, seen, cam: (self.cam.pos, self.cam.target), eye: self.eye2() }
     }
     /// Alles dorthin, wo es wirklich ist
     pub fn settle_glide(&mut self, s: &mut Shown) {
@@ -94,6 +104,11 @@ impl World {
         }
         if (self.cam.pos, self.cam.target) == s.cam {
             self.cam = s.home;
+        }
+        if self.eye2() == s.eye
+            && let (Some(p), Some(eye)) = (&mut self.flat, s.middle)
+        {
+            (p.eye.at, p.eye.zoom) = eye;
         }
     }
 }

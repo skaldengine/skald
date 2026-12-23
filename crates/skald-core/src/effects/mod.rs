@@ -1,12 +1,14 @@
 //! Effekte als Text: `effects/<name>.toml` im Spiel, dazu die Bibliothek der Engine in `crates/skald-core/effects`.
 //! Gleicher Name im Spiel geht vor. Was daraus gerade läuft, steht in `fx/source.rs`.
+mod around;
 mod desc;
 mod kind;
 mod library;
 #[cfg(test)]
 mod tests;
 
-pub use desc::{EffectDesc, EmitterDesc, GlowDesc, Hit, InWater, LookName, NoiseDesc, Shape, VolumeDesc, When};
+pub use around::{GlowDesc, LampsDesc, NoiseDesc, PushDesc, VolumeDesc};
+pub use desc::{EffectDesc, EmitterDesc, Hit, InWater, LookName, Shape, When};
 
 use crate::assets::Assets;
 use anyhow::{Context, Result, ensure};
@@ -78,8 +80,11 @@ impl Library {
         Ok(())
     }
     fn check_one(&self, d: &EffectDesc) -> Result<()> {
-        let some = !d.emitter.is_empty() || !d.volume.is_empty() || d.light.is_some();
-        ensure!(some, "an effect needs at least one [[emitter]], a [[volume]] or a [light]");
+        let some = !d.emitter.is_empty() || !d.volume.is_empty() || d.light.is_some() || d.push.is_some();
+        ensure!(some, "an effect needs at least one [[emitter]], a [[volume]], a [push] or a [light]");
+        if let Some(p) = &d.push {
+            ensure!(p.radius > 0.0 && p.life > 0.0, "[push]: radius and life have to be above 0");
+        }
         for v in &d.volume {
             ensure!(!v.file.is_empty(), "a [[volume]] needs file, the name of a file in volumes/ without .vol");
             ensure!(
@@ -95,6 +100,13 @@ impl Library {
             ensure!(e.palette.len() <= PALETTE, "{at}: palette holds {PALETTE} colors at most");
             ensure!(e.life[0] > 0.0 && e.life[1] >= e.life[0], "{at}: life needs two rising numbers above 0");
             ensure!(e.size[0] > 0.0 && e.size[1] >= e.size[0], "{at}: size needs two rising numbers above 0");
+            ensure!((0.0..=1.0).contains(&e.follow), "{at}: follow is a part of the movement, from 0 to 1");
+            ensure!((0.0..=5.0).contains(&e.trail), "{at}: trail has to be between 0 and 5 seconds");
+            ensure!(e.pull_range >= 0.0, "{at}: pull_range must not be negative, 0 = everywhere");
+            ensure!(!e.sink || e.pull != 0.0, "{at}: sink needs a pull, or nothing arrives at the centre");
+            ensure!(e.model.is_empty() || e.child.is_empty(), "{at}: a particle with a model cannot have a child");
+            let few = e.light.as_ref().is_none_or(|l| (1..=16).contains(&l.count) && l.range > 0.0);
+            ensure!(few, "{at}: light needs a count from 1 to 16 and a range above 0");
             let rise = |v: &[f32]| v.windows(2).all(|w| w[0] <= w[1]);
             let (g, c): (Vec<f32>, Vec<f32>) =
                 (e.grow.iter().map(|k| k[0]).collect(), e.colors.iter().map(|k| k[0]).collect());

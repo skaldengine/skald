@@ -2,7 +2,7 @@
 use super::source::{Place, Source};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Quat, Vec3, Vec4};
-use skald_asset::gltf::{Doc, Node, floats, index};
+use skald_read::gltf::{Doc, Node, floats, index};
 use std::collections::HashMap;
 
 struct Curve {
@@ -45,6 +45,9 @@ impl Curve {
         p.lerp(q, u)
     }
 }
+/// Längste Aufnahme in Sekunden
+const LONGEST: f32 = 3600.0;
+
 /// Namen aller Animationen. Ohne Namen heißen sie nach ihrer Nummer
 pub fn names(d: &Doc) -> Vec<String> {
     let name = |(i, a): (usize, &serde_json::Value)| a["name"].as_str().map_or(format!("motion_{i}"), str::to_string);
@@ -67,10 +70,13 @@ pub fn read(d: &Doc, clip: usize) -> Result<Source> {
     }
     ensure!(!curves.is_empty(), "the animation moves no bones");
     let nodes = d.nodes();
+    ensure!(curves.iter().all(|c| c.times.is_sorted()), "the times of a curve run backwards");
     let first = curves.iter().map(|c| c.times[0]).fold(f32::MAX, f32::min);
     let last = curves.iter().map(|c| *c.times.last().unwrap()).fold(0.0, f32::max);
     let rate = 60.0;
+    ensure!(last - first < LONGEST, "it lasts {:.0} s, more than {LONGEST} s are not possible", last - first);
     let n = ((last - first) * rate).round() as usize + 1;
+    ensure!(n * nodes.len() < 1 << 26, "it moves too many objects for its length");
     let mut by: HashMap<usize, Vec<&Curve>> = HashMap::new();
     curves.iter().for_each(|c| by.entry(c.node).or_default().push(c));
     let mut s = Source {
@@ -93,7 +99,7 @@ fn bind(d: &Doc, nodes: &[Node]) -> Result<Vec<Place>> {
     let mut out: Vec<Place> = nodes.iter().map(|n| part(&n.global)).collect();
     let at: HashMap<usize, usize> = nodes.iter().enumerate().map(|(i, n)| (n.index, i)).collect();
     for (n, s) in nodes.iter().filter_map(|n| n.skin.map(|s| (n, s))) {
-        let skin = &d.list("skins")[s];
+        let skin = d.list("skins").get(s).context("the skin is missing in the file")?;
         let Some(m) = index(&skin["inverseBindMatrices"]) else { continue };
         for (j, m) in skin["joints"].as_array().map_or(&[][..], |a| a).iter().zip(d.vecs::<16>(m)?) {
             if let Some(i) = index(j).and_then(|j| at.get(&j)) {

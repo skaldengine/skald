@@ -2,7 +2,7 @@
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde_json::Value;
-use skald_asset::gltf::{Doc, index};
+use skald_read::gltf::{Doc, index};
 use std::collections::BTreeSet;
 
 /// Werte aller Ecken hintereinander, `width` je Ecke

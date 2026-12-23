@@ -4,7 +4,7 @@ pub mod region;
 mod trunks;
 
 pub(crate) use grove::Grove;
-pub(crate) use trunks::is_plant;
+pub(crate) use trunks::{Rooted, is_plant};
 
 use super::World;
 use crate::{assets::Height, land::Country, scene::SceneDesc};
@@ -37,22 +37,7 @@ pub struct Scape {
     tick: u32,
     region_tick: u32,
 }
-/// Was ein Spiel, das zurückspringt, von einer Landschaft festhält. Die Körper der Stämme hält die Physik
-#[derive(Clone)]
-pub struct Kept {
-    felled: Arc<HashSet<u64>>,
-    trunks: BTreeMap<(i32, i32), Cell>,
-    next: u32,
-    tick: u32,
-}
 impl Scape {
-    pub fn keep(&self) -> Kept {
-        Kept { felled: self.felled.clone(), trunks: self.trunks.clone(), next: self.next, tick: self.tick }
-    }
-    pub fn go_back(&mut self, k: &Kept) {
-        let k = k.clone();
-        (self.felled, self.trunks, self.next, self.tick) = (k.felled, k.trunks, k.next, k.tick);
-    }
     pub fn new(h: Option<&Arc<Height>>) -> Option<Box<Self>> {
         let country = h?.soil::<Country>()?;
         Some(Box::new(Self {

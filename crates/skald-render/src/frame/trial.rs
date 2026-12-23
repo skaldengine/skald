@@ -11,3 +11,7 @@ pub const T_FOAM: u32 = 4;
 pub const T_SPREAD: u32 = 8;
 /// Blätter und Halme wachsen nicht zwischen zwei Stufen, sie verdoppeln sich auf einmal
 pub const T_JUMP: u32 = 16;
+/// Strahlen von fernen Figuren beginnen dicht an ihrer Fläche. Das weiß nur die CPU
+pub const T_LIFT: u32 = 32;
+/// Glanz ohne Rücksicht darauf, wie gekrümmt die Fläche im Bildpunkt ist
+pub const T_SHINE: u32 = 64;

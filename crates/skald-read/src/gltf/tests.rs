@@ -15,7 +15,7 @@ pub fn glb(j: Value, bin: &[u8]) -> Vec<u8> {
     }
     b
 }
-fn doc(j: Value, bin: &[u8]) -> Result<Doc> {
+pub fn doc(j: Value, bin: &[u8]) -> Result<Doc> {
     Doc::parse(&glb(j, bin), Path::new("."))
 }
 
@@ -67,9 +67,10 @@ fn broken_files_report_errors() {
     for n in 0..ok.len() {
         assert!(Doc::parse(&ok[..n], Path::new(".")).is_err(), "{n} bytes");
     }
-    let e = doc(json!({"asset": {"version": "2.0"}, "extensionsRequired": ["KHR_draco_mesh_compression"]}), &[])
-        .err()
-        .unwrap();
-    assert!(e.to_string().contains("KHR_draco"));
+    let e =
+        doc(json!({"asset": {"version": "2.0"}, "extensionsRequired": ["MSFT_packing_nowhere"]}), &[]).err().unwrap();
+    assert!(e.to_string().contains("MSFT_packing"));
     assert!(doc(json!({"asset": {"version": "1.0"}}), &[]).is_err());
+    let far = json!({"asset": {"version": "2.0"}, "buffers": [{"uri": "//server/share/a.bin", "byteLength": 1}]});
+    assert!(doc(far, &[]).err().unwrap().to_string().contains("full path"));
 }

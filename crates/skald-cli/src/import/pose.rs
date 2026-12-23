@@ -3,10 +3,8 @@ use super::{fields::Fields, part::Scene};
 use crate::skin::weights;
 use anyhow::{Context, Result, ensure};
 use glam::Mat4;
-use skald_asset::{
-    Skin,
-    gltf::{Doc, Node, index},
-};
+use skald_asset::Skin;
+use skald_read::gltf::{Doc, Node, index};
 use std::collections::{BTreeSet, HashMap};
 
 /// Gelenke einer Haut als Knoten der Szene, dazu ihre inversen Grundhaltungen
@@ -48,13 +46,13 @@ pub struct Pose {
     pub skin: Vec<Skin>,
 }
 impl Scene<'_> {
-    /// Lage jeder Ecke: vom Knoten `at` oder aus den Gelenken in ihrer Haltung
-    pub fn pose(&self, at: usize, f: &Fields) -> Result<Pose> {
+    /// Lage jeder Ecke: vom Knoten `at` und dem Abzug `by` oder aus den Gelenken in ihrer Haltung
+    pub fn pose(&self, at: usize, by: &Mat4, f: &Fields) -> Result<Pose> {
         let node = &self.nodes[at];
         let rest = Skin { joints: [self.holder(at), 0, 0, 0], weights: [255, 0, 0, 0] };
         let mut p = Pose {
-            place: vec![self.base * node.global; f.n],
-            skin: vec![rest; if self.bone.is_empty() { 0 } else { f.n }],
+            place: vec![self.base * node.global * *by; f.n],
+            skin: vec![rest; if self.rigged { f.n } else { 0 }],
         };
         let Some((ids, inv)) = node.skin.and_then(|s| self.skins.all.get(&s)) else { return Ok(p) };
         let mats: Vec<Mat4> = ids.iter().zip(inv).map(|(j, i)| self.base * self.nodes[*j].global * *i).collect();

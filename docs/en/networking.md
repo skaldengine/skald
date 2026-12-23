@@ -180,7 +180,7 @@ A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ag
 - Sounds, particles and shaking in it are only carried out the first time.
 - `net.again` is true while old input is walked again, and `input.n` is the number of an input, the same both times. With them a script can note what it worked out the first time and take that instead of computing it again.
 - `input` is the same as the [global one](scripting.md#cam-input-time), but belongs to that player.
-- Climbing, riding, vehicles and loose bodies are not computed ahead. The client shows them as the server sends them. [`skald/traverse`](traversal.md#several-players) takes the input of a player.
+- Climbing, riding, vehicles and loose bodies are not computed ahead. The client shows them as the server sends them. For races take `rollback` and [`skald/race/online`](racing.md#over-the-network). [`skald/traverse`](traversal.md#several-players) takes the input of a player.
 - A client that claims more time than has passed is held back by the server.
 
 ### Hits
@@ -200,7 +200,7 @@ end)
 
 ### Rollback
 
-With `model = "rollback"` all programs start from the same state and exchange only input. What the game remembers is saved every few steps and restored when a guess was wrong: entities, characters with their animation, loose bodies, debris, joints, cloth and soft bodies, random numbers, time, weather, `net.state`, `store`, and the variables and tables of your scripts. As long as nothing is guessed, nothing is saved. The rules:
+With `model = "rollback"` all programs start from the same state and exchange only input. What the game remembers is saved every few steps and restored when a guess was wrong: entities, characters with their animation, loose bodies, debris, joints, cloth and soft bodies, random numbers, time, gravity, `env`, the sky and the weather, in a 2D scene also its maps, camera and water, `net.state`, `store`, and the variables and tables of your scripts. As long as nothing is guessed, nothing is saved. The rules:
 
 - Use `p.input` of the players, not the global `input`, for everything that changes the game. The camera and menus use the global one.
 - `wait()` cannot be rewound. Use `net.after(seconds, f)`, which can. A script that waits inside the game gets an error that says so.
@@ -208,7 +208,7 @@ With `model = "rollback"` all programs start from the same state and exchange on
 - Make figures in `join`, not in `start()`. Even a player who is alone joins with the first step.
 - `net.send` with `from = "client"` reaches everybody in the same step, with at most 240 bytes. `from = "server"` is not sent at all, every program calls its own function. `lost` and `back` do not come: whoever is cut off stands still.
 - The order of `pairs` over a table with names as keys can differ between computers. Go through lists when the order matters.
-- Water that is computed (`sim` in `[[water]]`), zones that are loading and the mesh of paths are not taken back.
+- Water that is computed (`sim` in `[[water]]`), zones that are loading, the mesh of paths and a [simulation](simulation.md) are not taken back. Nothing that has to be equal may depend on them.
 - Put what has to be equal on all computers into `net.state` or on entities. Every second all programs compare a checksum of it. If they differ, the log names the first value that does, on which step, and what each side had. The one that differs computes the round again, and after the third time it is disconnected.
 
 A picture and a step are not the same thing here. Steps come at the fixed rate `tick`, and pictures between two steps are blended.
@@ -243,7 +243,7 @@ If the program of the host ends, the game ends for the others with the event `cl
 
 | | |
 |---|---|
-| `skald host` | Server without graphics: no pictures, no sound, no cloth, and `draw` is not called. `--scene`, `--port`, `--players`, `--name`, `--password`, `--tokens`, `--directory`, `--local` (only this computer) |
+| `skald host` | Server without graphics: no pictures, no sound, no cloth, and `draw` is not called. `--scene`, `--port`, `--players`, `--name`, `--password`, `--tokens`, `--directory`, `--keep`, `--local` (only this computer) |
 | `skald play --join <address>`, `--host` | Also with `skald dev`. `--name` sets the name of the player |
 | `skald directory` | The list of open games |
 | `skald net sim` | Server and clients in one process over a simulated line, faster than real time: `--players`, `--loss` (%), `--delay` (ms there and back), `--jitter` (ms), `--reorder` (%), `--duplicate` (%), `--limit` (kB/s), `--bot`, `--seconds`, `--scene` |
@@ -253,7 +253,9 @@ If the program of the host ends, the game ends for the others with the event `cl
 
 `skald host` prints one line of JSON per event and reads commands from its input: `stats`, `quit`, and anything else is run as Luau, for example `net.kick(net.players[2])`.
 
-A finished game from `skald build` knows `--join <address>`, `--host`, `--server` (no window), `--scene`, `--name`, `--password`, `--port` and `--local`.
+A server forgets its [`store`](scripting.md#store) when it ends. With `--keep standings.json` it reads it from this file at the start and writes it there within a second of every change. Give every server a file of its own.
+
+A finished game from `skald build` knows `--join <address>`, `--host`, `--server` (no window), `--scene`, `--name`, `--password`, `--port`, `--keep` and `--local`.
 
 In the dev mode a changed file starts the scene again for everybody, the connections stay. Changes in `net.toml` only count after `net.leave()` and `skald restart`. `skald rewind` works only without a connection.
 

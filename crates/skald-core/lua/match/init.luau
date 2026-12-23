@@ -46,7 +46,7 @@ end
 function M.new(what, o)
     o = o or {}
     local cfg = read(what)
-    local g = setmetatable({ cfg = cfg, players = {}, o = o, deaths = {}, rated = {} }, G)
+    local g = setmetatable({ cfg = cfg, players = {}, locals = {}, o = o, deaths = {}, rated = {} }, G)
     g.mode = modes[cfg.mode]
     g.s = {
         phase = "wait", round = 0, clock = 0, score = {}, wins = {}, mode = {}, pings = {}, swapped = false,
@@ -176,14 +176,14 @@ function G:join(o)
         p.alive, p.back, p.s.f.hp, p.e.visible, p.e.solid = false, math.huge, 0, false, false
     end
     if o.e then
-        if p.player then self.me = p end
+        self:sits(p)
     elseif not p.player and o.bot ~= false then
         local gunner = require("skald/ai/gunner")
         gunner.goal = M.goal
         p.bot = gunner.new(p.s, { level = o.level, role = o.role })
     else
         require("skald/ai/gunner").notice(p.s)
-        if p.player then self.me = p end
+        self:sits(p)
     end
     emit("match:join", { p = p })
     return p
@@ -198,7 +198,9 @@ function G:leave(p)
     if #self.cfg.teams == 0 then
         self.s.score[p.key], self.s.wins[p.key] = nil, nil
     end
-    if self.me == p then self.me = nil end
+    i = table.find(self.locals, p)
+    if i then table.remove(self.locals, i) end
+    self.me = self.locals[1]
     if shooter.decides and p.e.alive then p.e:remove() end
     emit("match:leave", { p = p })
 end

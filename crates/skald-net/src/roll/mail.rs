@@ -91,7 +91,8 @@ impl Roll {
     /// Gast: Post vom Gastgeber
     pub fn read_host(&mut self, r: &mut Reader, now: Time, rtt: Time, rate: f64) -> Got<()> {
         let tick = r.get(32)?;
-        let margin = r.signed()?;
+        // Weiter weg zählt es nicht, und mit jeder Zahl lässt sich dann rechnen
+        let margin = r.signed()?.clamp(-600, 600);
         let low = r.get(32)?;
         for k in 0..self.tracks.len() {
             let from = low.checked_add(r.small()?).ok_or(Bad("input"))?;

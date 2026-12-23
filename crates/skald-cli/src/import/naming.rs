@@ -8,7 +8,7 @@ use super::{
 use anyhow::Result;
 use glam::Vec3;
 use serde_json::Value;
-use skald_asset::gltf::Doc;
+use skald_read::gltf::Doc;
 use std::collections::{BTreeSet, HashMap};
 
 /// Farbtöne je Material zusammenfassen. `tint`: je Dreieck Material der Datei und Farbton.

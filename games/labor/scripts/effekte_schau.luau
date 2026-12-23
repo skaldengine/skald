@@ -1,5 +1,6 @@
--- Belongs to scenes/effekte_schau.toml. Three parts, one after the other or the one in `store.want`:
--- "guns" five weapons fire at five materials, "blasts" grenades and company, "tyre" a car on tar and on dry ground
+-- Belongs to scenes/effekte_schau.toml. Four parts, one after the other or the one in `store.want`:
+-- "guns" five weapons fire at five materials, "blasts" grenades and company, "tyre" a car on tar and on dry ground,
+-- "forces" what pulls, circles, leaves a trail or comes off the surface of a figure
 local camera = require("skald/camera")
 local hero, car = world:find("hero"), world:find("car")
 local targets = world:all("target")
@@ -78,7 +79,26 @@ local function tyre()
     pass(12, "earth", 1)
 end
 
-local PARTS = { { "guns", guns }, { "blasts", blasts }, { "tyre", tyre } }
+--- Everything that lives on forces, on surfaces and on the wind
+local function forces()
+    local steel = world:find("steel")
+    local charge = fx:play("charge", { pos = v3(-1.5, 1.2, 1) })
+    local whirl = fx:play("whirl", { pos = v3(2, 0, 0) })
+    local fire = fx:play("burning", { follow = hero })
+    wait(3)
+    fx:stop(charge)
+    fx:move(whirl, v3(4, 0, 2))
+    fx:play("dissolve", { follow = steel })
+    wait(2)
+    -- Its shock wave tears the dust devil apart
+    fx:play("grenade", { pos = v3(1, 0, 3) })
+    fx:play("crumble", { follow = world:find("sacks") })
+    wait(2.5)
+    fx:stop(whirl)
+    fx:stop(fire)
+end
+
+local PARTS = { { "guns", guns }, { "blasts", blasts }, { "tyre", tyre }, { "forces", forces } }
 function start()
     camera.yaw, camera.pitch, camera.dist = 0, 6, 4
     world.fade = 1

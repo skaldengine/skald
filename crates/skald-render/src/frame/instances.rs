@@ -58,18 +58,20 @@ pub fn table(
             glow: i.glow,
             variation: i.variation,
             tint: i.tint,
-            lod_bias: i.lod_bias,
+            // Figuren haben hier den Fehler am Ende des Übergangs, siehe shaders/levels.slang
+            lod_bias: skin.map_or(i.lod_bias, |s| s.error[1]),
             dissolve: i.dissolve,
             materials: if i.flags & I_LAND != 0 { land } else { paints.table(i) },
             rt_first: skin.map_or(0, |s| if s.near { 0 } else { m.info.rt_far }),
-            lod_error: skin.map_or(0.0, |s| s.error),
+            lod_error: skin.map_or(0.0, |s| s.error[0]),
             decals,
             channels: i.channels as u32,
             wet: i.wet,
             face: i.skinned.and_then(|s| skinned[s as usize].face.as_ref()).map_or(0, |f| f.at),
             rays: 0,
             scars: i.scars,
-            pad: [0; 3],
+            lift: skin.map_or(0.0, |s| s.lift),
+            pad: [0; 2],
             dirt: dirt(i.dirt),
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };

@@ -2,6 +2,7 @@
 use super::{Doc, floats, index};
 use glam::{Mat4, Quat, Vec3};
 use serde_json::Value;
+use std::collections::HashSet;
 
 /// Knoten der Szene, Eltern stehen vor Kindern
 pub struct Node {
@@ -40,9 +41,9 @@ impl Doc {
     /// Wurzeln der Startszene. Ohne Szene alle Knoten, die niemandes Kind sind.
     fn roots(&self) -> Vec<usize> {
         let all = self.list("nodes");
-        let scene = &self.j["scenes"][index(&self.j["scene"]).unwrap_or(0)];
+        let scene = &self.j["scenes"][self.scene()];
         if scene.is_null() {
-            let c: Vec<usize> = all.iter().flat_map(|n| list(&n["children"])).collect();
+            let c: HashSet<usize> = all.iter().flat_map(|n| list(&n["children"])).collect();
             (0..all.len()).filter(|i| !c.contains(i)).collect()
         } else {
             list(&scene["nodes"])
@@ -51,7 +52,7 @@ impl Doc {
     /// Alle Knoten der Szene mit ihrer Lage in der Welt
     pub fn nodes(&self) -> Vec<Node> {
         let all = self.list("nodes");
-        let mut seen = vec![false; all.len()];
+        let (mut seen, mut hidden) = (vec![false; all.len()], vec![false; all.len()]);
         let mut todo: Vec<(usize, Option<usize>)> = self.roots().iter().rev().map(|r| (*r, None)).collect();
         let mut out: Vec<Node> = vec![];
         while let Some((i, parent)) = todo.pop() {
@@ -60,6 +61,8 @@ impl Doc {
                 continue;
             }
             seen[i] = true;
+            let dark = all[i]["extensions"]["KHR_node_visibility"]["visible"].as_bool() == Some(false);
+            hidden[i] = dark || parent.is_some_and(|p| hidden[out[p].index]);
             let n = &all[i];
             let global = parent.map_or(Mat4::IDENTITY, |p: usize| out[p].global) * local(n);
             todo.extend(list(&n["children"]).iter().rev().map(|c| (*c, Some(out.len()))));
@@ -68,7 +71,7 @@ impl Doc {
                 name: n["name"].as_str().unwrap_or("").into(),
                 parent,
                 global,
-                mesh: index(&n["mesh"]),
+                mesh: index(&n["mesh"]).filter(|_| !hidden[i]),
                 skin: index(&n["skin"]),
             });
         }

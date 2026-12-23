@@ -148,7 +148,11 @@ impl Resources {
         let mut parts = 0;
         for m in &mut self.meshes {
             for (k, r) in m.rays.iter_mut().enumerate() {
-                parts += r.ray.is_some() as usize;
+                // Von großen Netzen ist immer nur wenig da
+                if r.ray.is_none() {
+                    continue;
+                }
+                parts += 1;
                 if r.used + keep < n
                     && !m.fixed.contains(&(k as u32))
                     && let Some(r) = r.ray.take()

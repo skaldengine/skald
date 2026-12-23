@@ -755,3 +755,23 @@ cam = [18.07, 4.17, 10.33]
 target = [18.02, 3.17, 15.7]
 fov = 68
 limit = 6
+[[picture]]
+name = "fahrzeug_pass"
+scene = "fahrzeug_pass"
+at = 26
+ui = true
+limit = 6
+[[picture]]
+name = "fahrzeug_rain"
+scene = "fahrzeug"
+at = 9
+eval = "world.weather:set('rain', 0); world.weather.wet = 1; require('skald/drive').view = 'cockpit'"
+ui = true
+limit = 6
+[[picture]]
+name = "fahrzeug_split"
+scene = "fahrzeug"
+at = 14
+eval = "share(2)"
+ui = true
+limit = 6

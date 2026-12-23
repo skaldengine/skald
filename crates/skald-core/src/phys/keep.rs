@@ -29,6 +29,7 @@ pub struct Kept {
     moved: Vec<Moved>,
     rolled: Vec<Moved>,
     span: f32,
+    gravity: glam::Vec3,
 }
 /// Was mit der Zahl der Körper wächst: etwa 4 kB je Körper
 struct Heavy {
@@ -86,6 +87,7 @@ impl Phys {
             moved: self.moved.clone(),
             rolled: self.rolled.clone(),
             span: self.span,
+            gravity: self.rules.gravity,
         }
     }
     /// Zurück zu einem gemerkten Stand. Er bleibt erhalten und lässt sich mehrmals holen
@@ -104,6 +106,7 @@ impl Phys {
         (self.men, self.limbs, self.others) = (k.men, k.limbs, k.others);
         (self.ruins, self.flesh, self.heard) = (k.ruins, k.flesh, k.heard);
         (self.moved, self.rolled, self.span) = (k.moved, k.rolled, k.span);
+        self.rules.gravity = k.gravity;
     }
 }
 

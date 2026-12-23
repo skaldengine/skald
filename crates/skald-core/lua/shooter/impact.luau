@@ -1,16 +1,42 @@
 -- Was man von einem Schuss sieht und hört: Mündungsfeuer, Leuchtspur, Einschläge, Löcher, Hülsen, Explosionen.
 -- `own`: Größe des eigenen Mündungsfeuers in der Ich-Ansicht, sonst verdeckt es das Ziel
 -- `blood`: Faktor auf die Farbe des Bluts
-local I = { most = 90, own = 0.55, blood = { 0.5, 0.45, 0.45, 1 } }
+local I = { most = 90, own = 0.55, blood = { 0.5, 0.45, 0.45, 1 }, stay = 240 }
 
--- Modelle der Löcher je Oberfläche: `impact.holes.metal = "hole_metal"`. `any` gilt für alle übrigen
+-- Löcher je Oberfläche, `any` gilt für alle übrigen: `impact.holes.metal = { decal = "hole_metal", size = 0.04 }` ist
+-- ein Aufkleber mit diesem Werkstoff, ein Name allein ein flaches Modell. Dazu `cells`, `depth`, `life`
 I.holes = {}
+-- Blut an dem, den es trifft, und an der Wand hinter ihm. Dieselben Angaben, ohne sie bleibt nichts zurück
+I.wound, I.splash = nil, nil
 local ring, nextone = {}, 1
+local stuck, nextmark = {}, 1
+
+-- Aufkleber werfen. Was sich bewegt, nimmt ihn mit
+local function stick(m, h, dir, size)
+    local k, e = (m.size or 0.07) * size * rand(0.8, 1.25), h.entity
+    local on = if h.zone or e and e.alive and e.mass > 0 then e else nil
+    local id = fx:decal({
+        material = m.decal, pos = h.pos, dir = dir, spin = rand(0, 360), size = v3(k, k, m.depth or 0.06), on = on,
+        cell = math.floor(rand(0, 1000)) % (m.cells or 1), life = m.life or (if h.zone then 12 else 0), fade = 3,
+    })
+    if on then return end
+    -- Der älteste geht
+    if stuck[nextmark] then fx:fade_decal(stuck[nextmark], 2) end
+    stuck[nextmark] = id
+    nextmark = nextmark % I.stay + 1
+end
 
 -- Loch als flaches Ding auf der Fläche. Das älteste zieht um
 local function hole(h, size)
     local model = I.holes[h.surface] or I.holes.any
-    if not model or h.old or h.zone or (h.entity and h.entity.grounded == false) then return end
+    if not model or h.old or h.zone then return end
+    if type(model) == "table" then
+        -- Was zerbrochen ist, liegt gleich woanders
+        local e = h.entity
+        if not e or e.alive and not e.broken then stick(model, h, -h.normal, size) end
+        return
+    end
+    if h.entity and h.entity.grounded == false then return end
     local e = ring[nextone]
     if not e or not e.alive or e.model ~= model then
         if e and e.alive then e:remove() end
@@ -33,6 +59,10 @@ function I.hit(h, dir, power)
     local k = math.sqrt(clamp(power or 1, 0.3, 4))
     if h.zone or h.surface == "flesh" then
         fx:play("blood", { pos = h.pos, normal = -dir + UP * 0.3, scale = 0.55 * k, color = I.blood })
+        if h.old then return end
+        if I.wound and h.zone and h.entity and h.entity.alive then stick(I.wound, h, dir, k) end
+        local wall = I.splash and world:ray(h.pos + dir * 0.25, dir + UP * rand(-0.3, 0.1), 2.4)
+        if wall then stick(I.splash, wall, dir, k) end
         return
     end
     -- Was wegfliegt, geht zwischen der Fläche und dem Weg zurück
@@ -44,7 +74,7 @@ function I.hit(h, dir, power)
     end
     hole(h, 1)
     if h.out and (h.depth or 0) < 0.6 then
-        hole({ pos = h.out, normal = -h.normal, surface = h.surface, old = h.old }, 1.35)
+        hole({ pos = h.out, normal = -h.normal, surface = h.surface, old = h.old, entity = h.entity }, 1.35)
         fx:play("bullet", { pos = h.out, normal = dir, on = h.surface, scale = k * 0.7 })
     end
 end
@@ -88,7 +118,11 @@ end
 function I.blast(pos, b)
     local r = b.radius
     fx:play(b.effect or (if r < 8 then "grenade" else "explosion"), { pos = pos, scale = r / 5 })
-    cam:shake(clamp(0.9 * (1 - dist(cam.pos, pos) / (r * 6)), 0, 0.9))
+    -- Jedes Bild eines geteilten Bildschirms wackelt so, wie nah es daran ist
+    for n = 1, cam.views do
+        local c = cam:view(n)
+        c:shake(clamp(0.9 * (1 - dist(c.pos, pos) / (r * 6)), 0, 0.9))
+    end
     if b.sound ~= "" then audio:play(b.sound or "blast", { pos = pos, vol = 1 }) end
 end
 function I.clear()
@@ -96,6 +130,10 @@ function I.clear()
         if e.alive then e:remove() end
     end
     ring, nextone = {}, 1
+    for _, id in stuck do
+        fx:fade_decal(id, 0.1)
+    end
+    stuck, nextmark = {}, 1
 end
 
 return I

@@ -22,7 +22,7 @@ impl FlatDesc {
             let lists = [
                 ("layer", all.layers.is_empty()),
                 ("map", all.maps.is_empty()),
-                ("joint", all.joints.is_empty()),
+                ("link", all.joints.is_empty()),
                 ("pool", all.pools.is_empty()),
                 ("air", all.airs.is_empty()),
             ];

@@ -156,3 +156,52 @@ fn the_yard_follows() {
     w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
     assert_eq!(ids(&w), before);
 }
+/// Eine geänderte Zone steht danach einmal da, und ihr Wasser bleibt, wenn sich das der Szene ändert
+#[test]
+fn zones_follow() {
+    let yard = "[[entity]]\nname = \"well\"\ncollider = { shape = \"box\", size = [1, 1, 1] }\n\
+                [[water]]\npos = [0, 1, 0]\nsize = [4, 4]\n";
+    let zone = "[[zone]]\nscene = \"hof\"\npos = [0, 0, 0]\nsize = [20, 20]\nnear = 60\n";
+    let a = game("folgen_zonen", &[("scenes/s.toml", zone), ("scenes/hof.toml", yard), ("scripts/s.luau", "")]);
+    let mut w = Game::world(&a, "s").unwrap();
+    let mut f = Follow::adopt(&w);
+    let texts = [
+        zone.replace("pos = [0, 0, 0]", "pos = [5, 0, 0]"),
+        format!("{zone}[[water]]\npos = [9, 2, 0]\nsize = [2, 2]\n"),
+        String::new(),
+        zone.into(),
+    ];
+    for t in &texts {
+        publish(&a, t);
+        w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
+        let new = Game::world(&a, "s").unwrap();
+        assert_eq!(seen(&w), seen(&new), "after\n{t}");
+        let wet = |w: &World| (w.zones.len(), w.water.list.len());
+        assert_eq!(wet(&w), wet(&new), "after\n{t}");
+    }
+}
+/// Ein Auto entsteht mit seinen Rädern neu, und das Ding nach ihm bleibt dasselbe
+#[test]
+fn cars_follow() {
+    let scene = "[[entity]]\nname = \"one\"\ncar = \"own\"\n\
+                 [[entity]]\nname = \"post\"\nmodel = \"wurm\"\npos = [6, 0, 0]\n";
+    let car = "preset = \"gt\"\n[front]\nwheel = \"wurm\"\n[rear]\nwheel = \"wurm\"\n";
+    let a = game("folgen_autos", &[("scenes/s.toml", scene), ("cars/own.toml", car), ("scripts/s.luau", "")]);
+    let mut w = Game::world(&a, "s").unwrap();
+    let mut f = Follow::adopt(&w);
+    let texts = [
+        scene.replace("pos = [6, 0, 0]", "pos = [7, 0, 0]"),
+        scene.replace("name = \"one\"\n", "name = \"one\"\npos = [3, 0, 0]\n"),
+        scene.split("[[entity]]\nname = \"post\"").next().unwrap().into(),
+        scene.into(),
+    ];
+    let post = w.find("post");
+    for (i, t) in texts.iter().enumerate() {
+        publish(&a, t);
+        w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
+        assert_eq!(seen(&w), seen(&Game::world(&a, "s").unwrap()), "after\n{t}");
+        let one = w.find("one").and_then(|id| w.car(id)).expect("the car is gone");
+        assert_eq!(one.things().count(), 4);
+        assert!(i > 1 || w.find("post") == post);
+    }
+}

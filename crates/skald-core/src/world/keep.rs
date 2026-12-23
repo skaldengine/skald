@@ -2,25 +2,26 @@
 //! zurückkönnen. Teilchen, Klang und Oberfläche gehören nicht dazu, sie ändern nichts am Spiel. Gerechnetes Wasser,
 //! nachgeladene Zonen und das Netz der Wege bleiben, wie sie sind.
 use super::{
-    Entity, Sight, World, Yard, scape,
+    Entity, Sight, World, Yard,
+    scape::Rooted,
     things::{Things, touched},
     wreck::Wreck,
 };
 use crate::{
     ai,
     apace::{CROWD, Later, both},
-    cars,
+    cars, flat,
     fx::Source,
     input::{Bits, Input},
     phys,
-    scene::Rng,
+    scene::{FireDesc, Rng, weather::SkyDesc},
     soft::Cloth,
     weather::Weather,
     world::Moods,
 };
 use rayon::prelude::*;
 use serde_json::{Map, Value};
-use skald_render::Camera;
+use skald_render::{Camera, Env};
 use std::collections::BTreeMap;
 
 /// Womit die Runde begann. Was seitdem niemand anfasste, steht noch genauso da und wird nicht jedes Mal kopiert
@@ -100,8 +101,11 @@ pub struct Kept {
     dents: BTreeMap<u32, Vec<f32>>,
     cloths: BTreeMap<u32, Cloth>,
     garage: Option<cars::Kept>,
-    scape: Option<scape::Kept>,
     reel: Option<crate::reel::Mark>,
+    rooted: Option<Rooted>,
+    /// Was Skripte und die Uhr an der Szene ändern
+    scene: (Env, Option<SkyDesc>, Option<FireDesc>),
+    flat: Option<flat::Kept>,
 }
 impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
@@ -141,8 +145,10 @@ impl World {
             dents: self.wrecks.dents.clone(),
             cloths: self.cloths.list.clone(),
             garage: self.garage.as_ref().map(|g| g.keep()),
-            scape: self.scape.as_ref().map(|s| s.keep()),
             reel: self.reel.as_ref().and_then(|r| r.mark()),
+            rooted: self.scape.as_ref().map(|s| s.keep()),
+            scene: (self.scene.env.clone(), self.scene.sky.clone(), self.scene.fire),
+            flat: self.flat.as_ref().map(|p| p.keep()),
         }
     }
     /// Alle Dinge wie damals. `things` sind Abbilder derer, die sich bewegten
@@ -208,8 +214,12 @@ impl World {
         if let (Some(g), Some(k)) = (&mut self.garage, &k.garage) {
             g.go_back(k, &mut self.audio);
         }
-        if let (Some(s), Some(k)) = (&mut self.scape, &k.scape) {
+        if let (Some(s), Some(k)) = (&mut self.scape, &k.rooted) {
             s.go_back(k);
+        }
+        (self.scene.env, self.scene.sky, self.scene.fire) = k.scene.clone();
+        if let (Some(p), Some(k)) = (&mut self.flat, &k.flat) {
+            p.go_back(k);
         }
         if let Some(r) = &mut self.reel {
             r.go_back(k.plain.time, k.reel.as_ref());
