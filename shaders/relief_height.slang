@@ -14,7 +14,7 @@ float layer_height(Layer l, float2 uv, float foot, uint how = 0) {
     float level = log2(max(foot * l.tile * tex_size(l.base) * DICE_PX * .3, 1));
     if ((how & P_FREE) == 0 || l.hex < 0)
         return T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, uv, level).a;
-    // Wie hex_surf. Ein Würfel je Bildpunkt wie in hex_one hieße hier Zacken, deshalb mischen auch Gegenstände
+    // Wie hex_surf. Ein Würfel je Bildpunkt wie in hex_pick hieße hier Zacken, deshalb mischen auch Gegenstände
     Hex a, b;
     hex_cells(uv, l.hex, a, b);
     float wa = a.w * a.w, wb = b.w * b.w, t = smoothstep(.02, .98, wb / max(wa + wb, 1e-5));
