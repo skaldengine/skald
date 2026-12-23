@@ -1,0 +1,81 @@
+# A meadow in the woods. The animals on it are the simulation sims/wildlife.toml, this file only holds what is around
+# them. All keys: skald docs scene-format
+sim = "wildlife"
+
+[env]
+fog = 0.0016
+fog_height = 30
+fog_far = 120
+exposure = 1.0
+contrast = 1.12
+saturation = 1.06
+vignette = 0.22
+wind = 0.9
+snowfall = 0.0
+snow_cover = 0.0
+
+[sky]
+time = 17.2
+day = 150
+latitude = 48
+haze = 0.9
+moon_phase = 0.4
+altitude = 300
+[weather]
+state = "fair"
+cloud_base = 1000
+cloud_top = 2300
+
+[camera]
+pos = [0, 40, 50]
+target = [0, 0, 0]
+fov = 42
+
+[[entity]]
+name = "plain"
+model = "plain"
+
+# ---------------- Woods around, a few trees and stones on the meadow. Nobody bumps into them
+[[scatter]]
+models = ["tree0", "tree1", "tree0"]
+count = 900
+seed = 5
+radius = [100, 164]
+scale = [0.8, 1.5]
+sink = 0.1
+align = 0
+tilt = 3
+spacing = 3.6
+clump = 0.6
+wind = true
+[[scatter]]
+models = ["tree1", "tree0"]
+count = 24
+seed = 8
+radius = [18, 96]
+scale = [0.7, 1.2]
+sink = 0.1
+align = 0
+tilt = 3
+spacing = 6
+clump = 0.8
+wind = true
+[[scatter]]
+models = ["rock0", "rock1"]
+count = 40
+seed = 12
+radius = [8, 98]
+scale = [0.3, 0.9]
+sink = 0.15
+spacing = 4
+clump = 0.6
+[[scatter]]
+models = ["meadow0", "meadow1"]
+count = 3600
+seed = 3
+radius = [2, 104]
+scale = [0.6, 1.2]
+spacing = 1.2
+clump = 0.6
+wind = true
+rt = false

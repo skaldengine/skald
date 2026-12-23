@@ -1,12 +1,19 @@
 //! `where` ausgerechnet: wie sehr etwas an einer Stelle gilt, 0 bis 1.
+mod near;
+#[cfg(test)]
+mod tests;
+
 use crate::{
     desc::Where,
     field::Field,
     line::Line,
     noise::{fbm, smooth},
+    volume::Volume,
 };
-use anyhow::{Result, bail};
+use anyhow::Result;
 use glam::Vec2;
+use near::Rule;
+use std::sync::OnceLock;
 
 /// Was man über eine Stelle weiß
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -31,6 +38,15 @@ pub struct Maps {
     pub cover: Field,
     /// Wald außerhalb des Landes, grob
     pub beyond: Option<Field>,
+    /// Wie weit es bis zur nächsten Felswand ist, an deren Fuß man steht. Leer, bis jemand danach fragt
+    pub foot: OnceLock<Field>,
+}
+/// Was es im Land gibt, wenn eine Bedingung entsteht
+pub struct Known<'a> {
+    pub lines: &'a [Line],
+    pub lakes: &'a [String],
+    /// Name jeder Höhle, bei anderen Körpern leer. `None`: So weit ist das Land noch nicht
+    pub volumes: Option<&'a [String]>,
 }
 /// Alles, worauf sich eine Bedingung beziehen kann, so weit es schon da ist
 #[derive(Clone, Copy)]
@@ -43,7 +59,10 @@ pub struct Setting<'a> {
     /// Was außerhalb davon gilt
     pub far: Option<&'a Field>,
     pub maps: Option<&'a Maps>,
+    pub volumes: &'a [Volume],
 }
+/// So weit reicht die Feuchte aus einer Höhle
+const DAMP: f32 = 9.0;
 impl Maps {
     /// Wie dicht hohe Pflanzen stehen
     pub fn wood(&self, p: Vec2) -> f32 {
@@ -84,41 +103,14 @@ impl Setting<'_> {
                 f.curve *= 1.0 - k;
             }
         }
+        // Vor einer Höhle tropft es, und kühle Luft zieht heraus
+        for v in self.volumes.iter().filter(|v| v.hollow()) {
+            f.moist = f.moist.max(0.8 * (1.0 - smooth(1.5, DAMP, v.away(p))));
+        }
         f
     }
 }
 
-#[derive(Clone, Debug)]
-struct Rule {
-    lines: Vec<usize>,
-    lakes: bool,
-    sea: bool,
-    far: f32,
-    away: bool,
-}
-impl Rule {
-    /// 1 = nah, 0 = fern
-    fn close(&self, p: Vec2, height: f32, s: &Setting) -> f32 {
-        let (a, b) = (self.far * 0.75, self.far * 1.25 + 0.01);
-        let mut d = b;
-        for i in &self.lines {
-            let l = &s.lines[*i];
-            if let Some(n) = l.way.within(p, d + l.widest * 0.5) {
-                d = d.min((n.away - l.way.at(n.s).width * 0.5).max(0.0));
-            }
-        }
-        if self.lakes {
-            d = s.lakes.map_or(d, |f| d.min(f.linear(p)));
-        }
-        if self.sea
-            && let Some(sea) = s.sea
-        {
-            // Wie weit das Meer ist, sagt die Höhe darüber gut genug
-            d = d.min((height - sea).max(0.0) * 6.0);
-        }
-        1.0 - smooth(a, b, d)
-    }
-}
 #[derive(Clone, Debug)]
 pub struct Mask {
     w: Where,
@@ -135,34 +127,9 @@ fn span(r: Option<[f32; 2]>, x: f32, fade: f32, least: f32, most: f32) -> f32 {
     up * down
 }
 impl Mask {
-    pub fn new(w: &Where, lines: &[Line], lakes: &[String], seed: u32) -> Result<Self> {
-        let mut rules = vec![];
-        for (away, map) in [(false, &w.near), (true, &w.away)] {
-            for (name, far) in map {
-                let mut r = Rule { lines: vec![], lakes: false, sea: false, far: far.max(0.0), away };
-                r.lines = (0..lines.len()).filter(|i| lines[*i].is(name)).collect();
-                match name.as_str() {
-                    "water" => {
-                        r.lines = (0..lines.len()).filter(|i| lines[*i].is("river")).collect();
-                        (r.lakes, r.sea) = (true, true);
-                    }
-                    "lake" => r.lakes = true,
-                    "sea" => r.sea = true,
-                    "river" | "road" | "path" | "fence" | "wall" | "cable" | "line" => {}
-                    _ if lakes.contains(name) => r.lakes = true,
-                    _ if r.lines.is_empty() => {
-                        let all: Vec<&str> = lines.iter().map(|l| l.name.as_str()).collect();
-                        bail!(
-                            "near/away: '{name}' is no spline or river. Kinds: road, path, river, lake, sea, water, fence, \
-                             wall, cable, line. Names: {}",
-                            all.join(", ")
-                        );
-                    }
-                    _ => {}
-                }
-                rules.push(r);
-            }
-        }
+    pub fn new(w: &Where, k: &Known, seed: u32) -> Result<Self> {
+        let all = w.near.iter().map(|n| (n, false)).chain(w.away.iter().map(|n| (n, true)));
+        let rules = all.map(|((name, far), away)| Rule::new(name, *far, away, k)).collect::<Result<Vec<_>>>()?;
         Ok(Self { w: w.clone(), rules, seed, all: w.everywhere() })
     }
     pub fn everywhere(&self) -> bool {
@@ -181,7 +148,30 @@ impl Mask {
         }
         k
     }
+    /// Mit weichem Rand, für Formen und Gegenden
     pub fn weight(&self, p: Vec2, f: &Facts, s: &Setting) -> f32 {
+        self.measure(p, f, s, &mut || 0.0)
+    }
+    /// Mit ausgefranstem Rand, für Böden und Pflanzen: Statt überall gleich zu mischen, greifen beide Seiten in Zungen
+    /// und Inseln ineinander. Im Mittel bleibt der Anteil derselbe. `least`: Abstand der Punkte, Feineres bleibt weg
+    pub fn broken(&self, p: Vec2, f: &Facts, s: &Setting, least: f32) -> f32 {
+        let much = self.w.ragged.clamp(0.0, 1.0) * (1.0 - smooth(TUFT * 0.3, TUFT, least));
+        if self.all || much <= 0.0 {
+            return self.weight(p, f, s);
+        }
+        let mut known = None;
+        let mut noise = || *known.get_or_insert_with(|| fbm(p / TUFT, self.seed ^ 0x3C91, 4, 0.62, least / TUFT));
+        let k = self.measure(p, f, s, &mut || (noise() * 2.2).clamp(-1.0, 1.0) * much);
+        if k <= 0.0 || k >= 1.0 {
+            return k;
+        }
+        let u = even(noise());
+        // Ganz am Anfang und ganz am Ende der Spanne steht nichts Einzelnes mehr
+        let torn = smooth(u - 0.14, u + 0.14, k) * smooth(0.0, 0.12, k);
+        let torn = 1.0 - (1.0 - torn) * smooth(0.0, 0.12, 1.0 - k);
+        k + (torn - k) * much
+    }
+    fn measure(&self, p: Vec2, f: &Facts, s: &Setting, fray: &mut dyn FnMut() -> f32) -> f32 {
         if self.all {
             return 1.0;
         }
@@ -213,7 +203,7 @@ impl Mask {
             if k <= 0.0 {
                 return 0.0;
             }
-            let c = r.close(p, f.height, s);
+            let c = r.close(p, f.height, s, fray);
             if r.away {
                 k *= 1.0 - c;
             } else {
@@ -223,11 +213,16 @@ impl Mask {
         k * close.unwrap_or(1.0)
     }
 }
+/// So groß sind die Zungen, mit denen Böden ineinandergreifen, die größten in Metern
+const TUFT: f32 = 7.0;
+/// Rauschen ist fast normalverteilt mit dieser Breite: hier gleichmäßig zwischen 0 und 1
+fn even(v: f32) -> f32 {
+    1.0 / (1.0 + (-v / 0.27 * 1.702).exp())
+}
 /// Flecken dieser Größe, die diesen Anteil der Fläche bedecken
 pub fn patch(p: Vec2, size: f32, share: f32, seed: u32) -> f32 {
     let v = fbm(p / size.max(0.1), seed ^ 0x51AB, 3, 0.5, 0.0);
-    // Das Rauschen ist fast normalverteilt mit dieser Breite: hier gleichmäßig zwischen 0 und 1
-    let u = 1.0 / (1.0 + (-v / 0.27 * 1.702).exp());
+    let u = even(v);
     smooth(1.0 - share - 0.06, 1.0 - share + 0.06, u)
 }
 /// Abstand zum Rand eines Vielecks, innen positiv
@@ -244,42 +239,4 @@ pub fn inside(area: &[[f32; 2]], p: Vec2) -> f32 {
         a = b;
     }
     if odd { d.sqrt() } else { -d.sqrt() }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    const NONE: Setting = Setting { lines: &[], lakes: None, sea: None, field: None, far: None, maps: None };
-    fn mask(t: &str) -> Mask {
-        Mask::new(&toml::from_str(t).unwrap(), &[], &[], 5).unwrap()
-    }
-    #[test]
-    fn patches_cover_their_share() {
-        for share in [0.15, 0.5, 0.8] {
-            let n = 200;
-            let sum: f32 =
-                (0..n * n).map(|k| patch(Vec2::new((k % n) as f32, (k / n) as f32) * 7.0, 30.0, share, 3)).sum();
-            assert!((sum / (n * n) as f32 - share).abs() < 0.06, "{share} {}", sum / (n * n) as f32);
-        }
-    }
-    #[test]
-    fn conditions_multiply_and_keep_natural_limits() {
-        let m = mask("slope = [30, 90]\nmoist = [0.2, 1]");
-        let f = |slope, moist| Facts { slope, moist, ..Default::default() };
-        assert_eq!(m.weight(Vec2::ZERO, &f(60.0, 1.0), &NONE), 1.0);
-        assert_eq!(m.weight(Vec2::ZERO, &f(10.0, 1.0), &NONE), 0.0);
-        assert!((m.weight(Vec2::ZERO, &f(30.0, 1.0), &NONE) - 0.5).abs() < 1e-3);
-        let m = mask("faces = [180, 90]");
-        let south = Facts { slope: 20.0, down: Vec2::Y, ..Default::default() };
-        assert_eq!(m.weight(Vec2::ZERO, &south, &NONE), 1.0);
-        assert_eq!(m.weight(Vec2::ZERO, &Facts { down: Vec2::X, ..south }, &NONE), 0.0);
-    }
-    #[test]
-    fn polygons_and_circles() {
-        let m = mask("area = [[0, 0], [100, 0], [100, 100], [0, 100]]\nsoft = 10");
-        let at = |x, y| m.weight(Vec2::new(x, y), &Facts::default(), &NONE);
-        assert_eq!((at(50.0, 50.0), at(-20.0, 50.0)), (1.0, 0.0));
-        assert!((at(0.0, 50.0) - 0.5).abs() < 1e-3);
-        assert!(Mask::new(&toml::from_str("near = { nothing = 3 }").unwrap(), &[], &[], 1).is_err());
-    }
 }

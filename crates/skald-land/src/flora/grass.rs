@@ -46,11 +46,11 @@ impl Flora {
                 let p = place(q);
                 let f = own.facts_on(p, l.y[q], l.slope(p));
                 let steep = 1.0 - smooth(g.desc.slope - 4.0, g.desc.slope + 4.0, f.slope);
-                let area = area.share.min(1.0) * g.area.weight(p, &f, &own);
+                let area = area.share.min(1.0) * g.area.broken(p, &f, &own, STEP);
                 if steep * area <= 0.0 {
                     return 0.0;
                 }
-                let w = land.paint(p, &f, 0.5);
+                let w = land.paint(p, &f, STEP);
                 (0..w.len()).filter(|i| g.grounds >> i & 1 != 0).map(|i| w[i]).sum::<f32>() * steep * area
             })
             .collect();

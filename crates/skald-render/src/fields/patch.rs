@@ -107,7 +107,7 @@ impl<'a> Sort<'a> {
             Some(Field { looks: l, .. }) => Style { far: l.far, uneven: 0.6, wind: l.wind, rt: l.rt },
             None => {
                 let s = &self.sorts[kind as usize];
-                Style { far: s.far * self.limit, uneven: 0.3, wind: s.wind, rt: s.rt }
+                Style { far: s.far * self.limit, uneven: meadow::uneven(s.far), wind: s.wind, rt: s.rt }
             }
         }
     }

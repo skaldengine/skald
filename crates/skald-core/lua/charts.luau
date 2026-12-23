@@ -69,14 +69,15 @@ local function frame(x, y, w, h, o)
     return x + 16, y + top, w - 32, h - top - 14
 end
 -- Reihen: Namen aus der Simulation, Listen von Zahlen, oder { name =, values =, color =, hours = }
-local function row(r, i)
+-- `most`: mehr der letzten Werte zeigt niemand
+local function row(r, i, most)
     local out = if type(r) == "table" and r.values then table.clone(r) else { values = r }
     if type(out.values) == "string" then
         out.name = out.name or out.values
-        out.values, out.hours = sim:series(out.values)
+        out.values, out.hours, out.skip = sim:series(out.values, most)
     end
     out.color = out.color or C.colors[(i - 1) % #C.colors + 1]
-    out.hours = out.hours or 1
+    out.hours, out.skip = out.hours or 1, out.skip or 0
     return out
 end
 -- { title, days = nur die letzten so vielen Tage, min, max, from = Skala beginnt bei, plain }
@@ -85,7 +86,7 @@ function C.line(x, y, w, h, list, o)
     x, y, w, h = frame(x, y, w, h, o)
     local rows, lo, hi = {}, o.min or math.huge, o.max or -math.huge
     for i, r in list do
-        local s = row(r, i)
+        local s = row(r, i, if o.days then math.ceil(o.days * 24) + 1 else nil)
         local n = #s.values
         s.first = if o.days then math.max(n - math.floor(o.days * 24 / s.hours), 1) else 1
         for k = s.first, n do
@@ -133,7 +134,7 @@ function C.line(x, y, w, h, list, o)
             ax, ay = bx, by
             if k == n then break end
             -- Immer dieselben Stellen, sonst zittert die Linie, wenn vorn eine wegfällt. Die letzte gehört dazu
-            k = math.min((k // hop + 1) * hop, n)
+            k = math.min(((k + s.skip) // hop + 1) * hop - s.skip, n)
         end
         local size = ui:measure(s.text, 15, 0)
         if names and px + 18 + size <= x + w + 8 then

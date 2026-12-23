@@ -44,6 +44,11 @@ pub struct PlantDesc {
     pub collide: f32,
     #[serde(default)]
     pub mesh: bool,
+    /// So tief darf sie im Wasser stehen
+    pub wade: Option<f32>,
+    /// Liegt auch auf dem Boden von Höhlen
+    #[serde(default)]
+    pub inside: bool,
     #[serde(default = "yes")]
     pub wind: bool,
     #[serde(default = "yes")]

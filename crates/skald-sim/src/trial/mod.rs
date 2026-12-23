@@ -1,6 +1,8 @@
 //! Ohne Bild laufen lassen und Werte ausprobieren: Wo kippt es, und was ging zuerst schief?
+mod stuck;
 mod tip;
 
+pub use stuck::stuck;
 pub use tip::{Tip, tip};
 
 use crate::{Ask, Land, Sim, SimDesc};

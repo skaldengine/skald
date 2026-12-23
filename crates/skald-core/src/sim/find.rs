@@ -34,11 +34,11 @@ impl Living {
         }
         out
     }
-    /// Das Vorderste auf diesem Strahl
-    pub fn pick(&self, w: &World, from: Vec3, dir: Vec3) -> Option<u64> {
+    /// Das Vorderste auf diesem Strahl. `only`: nur aus dieser Tabelle
+    pub fn pick(&self, w: &World, from: Vec3, dir: Vec3, only: Option<usize>) -> Option<u64> {
         let dir = dir.normalize_or(-Vec3::Y);
         let mut best: Option<(f32, u64)> = None;
-        for (id, p, h) in self.seen(w, None) {
+        for (id, p, h) in self.seen(w, only) {
             // Aufrechte Kapsel, von weitem etwas größer, damit man sie trifft
             let mid = p + Vec3::Y * h * 0.5;
             let along = (mid - from).dot(dir);
@@ -50,7 +50,7 @@ impl Living {
         if let Some(b) = best {
             return Some(b.1);
         }
-        let t = self.sim.town.as_ref()?;
+        let t = self.sim.town.as_ref().filter(|_| only.is_none_or(|o| o == HOUSES))?;
         let h = &self.sim.stage.tables[HOUSES];
         for r in h.each() {
             let size = t.works(&self.sim.stage, r).size();
