@@ -20,9 +20,11 @@ impl Resources {
         // Felder merken sich Schalter ihrer Netze
         self.moves += 1;
     }
-    /// Was an den Materialien seit den letzten Shadern nicht mehr stimmt
+    /// Was an den Shadern des Spiels kaputt ist und an den Materialien seitdem nicht mehr stimmt
     pub fn misfit(&self) -> Result<()> {
-        ensure!(self.own.wrong.is_empty(), "{}", self.own.wrong.join("\n"));
+        let broken = self.own.shelf.sound().err().map(|e| e.to_string());
+        let all: Vec<_> = broken.into_iter().chain(self.own.wrong.iter().cloned()).collect();
+        ensure!(all.is_empty(), "{}", all.join("\n"));
         Ok(())
     }
     /// Alle Werte, die der Shader dieses Materials hat, auch die nicht genannten

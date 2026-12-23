@@ -178,7 +178,7 @@ What is different from what you are used to:
 
 ## What went wrong?
 
-A mistake never stops the game: the last working shader keeps running until the file is right. Dev mode shows the message, and so do `skald change` and `skald check`.
+A mistake never stops the game: the last working shader keeps running until the file is right. If there is none yet, because the file was already broken at the start, the material shows its plain surface until you save the repaired file. Dev mode shows the message, and so do `skald change` and `skald check`.
 
 | Message | What to do |
 |---|---|
