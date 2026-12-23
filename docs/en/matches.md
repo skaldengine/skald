@@ -1,0 +1,214 @@
+# Matches
+
+Teams, rounds, objectives, score, spectators and the camera that shows who got you: `skald/match`. It works with [`skald/shooter`](weapons.md) and just as well with sword fighters of [`skald/combat`](scripting.md#skaldcombat-fighting).
+
+```toml
+# matches/depot.toml
+mode = "zone"
+teams = [{ name = "amber", title = "Amber", color = [1.0, 0.55, 0.12] },
+         { name = "teal", title = "Teal", color = [0.10, 0.75, 0.80] }]
+size = 4
+score = 100
+time = 300
+
+[[spawn]]
+team = "amber"
+pos = [-18, 0, 4]
+yaw = -90
+
+[[zone]]
+name = "A"
+pos = [0, 0, 0]
+size = [7, 3, 7]
+```
+
+```lua
+local match = require("skald/match")
+local game
+
+function start()
+    game = match.new("depot", { make = function(who) return my_fighter(who) end })
+    game:join({ name = "You", player = true })
+    game:fill({ level = "normal" })        -- the rest are bots
+    game:begin()
+end
+function tick(dt)
+    game:update(dt)
+    shooter.update(dt)
+end
+function draw() game:draw() end
+```
+
+## A match file
+
+| Key | Default | Meaning |
+|---|---|---|
+| `like` | | Name of another match: everything not written here comes from there, `like = "depot"` |
+| `mode` | `"deathmatch"` | See [modes](#modes) |
+| `teams` | two | Without teams (`teams = []`) everybody fights for themselves |
+| `size` | 4 | Players per team |
+| `score` | by mode | Whoever has this many points wins the round |
+| `time` | 300 | Seconds of a round. 0 = no limit |
+| `rounds` | 1 | Rounds won that win the match |
+| `swap` | 0 | The teams change sides after so many rounds |
+| `warmup`, `freeze`, `pause` | 10, 3, 6 | Seconds before the match, before each round (nobody can move), after each round |
+| `respawn` | 4 | Seconds until a fallen one is back, −1 = not in this round |
+| `shield` | 2 | Seconds nobody can hurt someone who has just come |
+| `loadouts` | `{}` | Sets to choose from: `loadouts.scout = { weapons = ["smg", "knife"], abilities = ["dash"] }` |
+| `overtime` | true | A tie goes on until somebody is ahead |
+| `take`, `zone_mode`, `turn` | 2.5, `"all"`, 60 | Mode `zone`: seconds one alone needs to take a zone, which zones count, seconds until the next one with `"turn"` |
+| `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
+| `attack` | first team | Mode `bomb`: who plants |
+
+`[player]`: `character` is the figure of everybody, `stats` what every [shooter](weapons.md) starts with, for example `{ hp = 100, armour = 25 }`. A team can have its own `character`, and `paint`: other materials for the same figure, `paint = { jacket = "jacket_teal" }`. `[bomb]`: `plant`, `defuse`, `fuse` in seconds, `radius`, `damage`, `model`.
+
+`[[spawn]]`: `team` (empty = everybody), `pos`, `yaw`, `radius`. Nobody arrives where an enemy looks: each place is rated by the distance to enemies, whether they see it, where somebody has just died, and how far the own team is away. `match.explain()` shows the last ratings.
+
+## Modes
+
+| `mode` | Who wins | Needs |
+|---|---|---|
+| `deathmatch` | Most kills | |
+| `elimination` | The team that is left | `respawn = -1`, set by itself |
+| `zone` | Points for every second a zone is held by one team alone | `[[zone]]`. `zone_mode = "all"` counts every zone, `"turn"` moves on after `turn = 60` seconds. Several people take a zone faster, and nobody takes it while both teams stand in it. |
+| `flag` | Carries the flag of the others home | `[[flag]]` with `team`, `pos`, `model`, `paint` |
+| `bomb` | Attackers plant and guard it, defenders prevent or defuse it | `[[site]]`, `attack = "amber"`, `[bomb]` with `plant = 3`, `defuse = 5`, `fuse = 40` |
+
+The `model` of a flag or of the charge stands or lies where it is, and hangs on the back of whoever carries it. `paint` of a flag swaps its materials like that of a team. `preload = ["matches/*"]` in the scene loads all of them.
+
+A mode is a table of functions, all of them optional. Yours can stand in a script: `match.modes.race = { … }`.
+
+| Function | When | |
+|---|---|---|
+| `setup(game)`, `begin(game)` | once, before every round | Keep what belongs to the round in `game.s.mode` |
+| `tick(game, dt)` | every step of a round | |
+| `kill(game, p, by)`, `drop(game, p)` | somebody falls, the second one while nothing counts, as before the match | |
+| `time(game)` | time is up | The side that wins, nil for a tie, `false` if the round goes on |
+| `goal(game, p)` | a bot asks where to go | `{ pos, radius, why, urgent, hold, use }` or nil |
+| `show(game)` | every step where `tick` does not run: before the round, and for those who join online | What can be seen: models, `p.s.carries` |
+| `marks(game)` | every picture | Signs in the world: `{ { pos, text, side, k, busy }, … }` |
+
+`title` and `hint` are shown before the match, `once = true` means that nobody comes back within a round, `needs = "zone"` names the list the match file must have.
+
+## The match in scripts
+
+| Member | |
+|---|---|
+| `match.new(name or table, { make })` | `make(player)` returns the shooter or fighter of a new player. By default it takes `[player] character` of the file |
+| `game:join{ name, team, player, loadout }` | Returns a player. Without `team` the smaller one |
+| `game:fill{ level }`, `game:leave(p)`, `game:equip(p, loadout)` | Bots for the free places. Another set counts from the next life on, or at once while nothing counts yet. |
+| `game:change(name or table)` | Another match with the same people, from the next `begin()` on. It needs the same teams |
+| `game:begin()`, `game:update(dt)` | Start, and one step per frame. `begin` after the end (`phase` is `"over"`, `clock` 0) starts over with the same people. |
+| `game.phase` | `"warmup"`, `"freeze"`, `"live"`, `"after"`, `"over"` |
+| `game.round`, `game.clock`, `game.score[team]`, `game.wins[team]` | |
+| `game.players` | `{ name, team, kills, deaths, assists, damage, points, alive, s }` |
+| `game:rank(p)` | Number of the player within its side, from 1. For `goal`, so that both sides share out the work alike |
+| `game:award(p, points, why)`, `game:win(team, why)` | |
+| `game:ping(p, pos, kind)` | A mark for the team: `"go"`, `"danger"`, `"enemy"`, `"item"` |
+
+Everything about the state of a match is plain values in `game.s`, for the network and for saving.
+
+| Event | Fields |
+|---|---|
+| `match:phase` | `phase, was, round` |
+| `match:kill` | `p, by, assists, weapon, zone, dist` |
+| `match:score` | `team, p, points, why` |
+| `match:win` | `team, why, over` |
+| `match:ping` | `p, pos, kind` |
+
+## Online
+
+`skald/match/online` runs the same match alone, as the host, on a server and as somebody who joins. A script needs one line in `net.toml` and no second version:
+
+```toml
+# net.toml
+players = 8
+with = ["match"]
+```
+
+```lua
+local online = require("skald/match/online")
+local game
+function start() game = online.new("depot", { level = "normal", view = "first" }) end
+function tick(dt) online.update(dt) end       -- instead of shooter.update and game:update
+function draw() game:draw() end
+```
+
+| `online.new(match, …)` | |
+|---|---|
+| `team`, `loadout`, `name` | Of the player at this screen when they play alone or host. Others come to the team with the fewest people |
+| `level` | Of the bots that fill the teams. `bots = false`: none. A person who joins takes the place of a bot |
+| `view`, `fov`, `replay` | As in `shooter.play`. `replay = false` keeps no recording |
+| `make` | As in `match.new`. The figure needs the tag `match_player` |
+
+`online.new({ "depot", "depot_flag" })` plays several matches in turn, with the same people. `online.next()` goes on at once, alone and on the server. Whoever joins plays what the server plays, whatever their own script says; the match file has to be in their game too.
+
+`game.me` is `nil` until the own figure exists, then `match:me` `{ p }` comes. Events like `match:kill`, `match:zone`, `hurt`, `fire` come on every machine, so sounds and signs work without a change. `game:ping`, `game:point` and `game:equip` ask the server. A script that gives points or damage of its own does so only where `net.server` is true.
+
+What happens where:
+
+- The server computes every weapon itself, from the input of each player and in the same steps. No machine can claim a hit, more ammunition or a faster shot.
+- The own figure, its weapon and its abilities answer at once. Walking is corrected if the server disagrees, and the magazine is brought in line.
+- A shot counts against what the shooter saw. The server puts the others back to where they stood on that screen, up to `rewind` ms.
+- Damage, deaths, points and zones come from the server. A hit mark appears after one trip there and back, blood and holes at once.
+- States that others put on you (`stun`, `root`, …) come from the server. Your own hold immediately.
+
+Pings are sent only to the own team. Everybody knows where everybody stands, also behind walls, so a changed program can show it.
+
+Try it without other people: `skald net sim --players 4 --loss 5 --delay 80 --scene arena`, or in a [bot](testing.md) with `-- net: players=4 loss=5 delay=80`.
+
+## On the screen
+
+`game:draw()` draws what a player needs: crosshair, health, magazine, abilities, score and clock, objectives with their distance, kills, pings, where damage came from, and the table of players while `scores` is held or `board.open` is true. Every part is a function in `skald/match/board` that can be replaced: `board.kills = function(game) … end`. Colours and sizes are in `board.look`.
+
+## Spectators
+
+```lua
+require("skald/match/replay").start(game)
+```
+
+Who has fallen sees how it happened once more from the other side, over the shoulder of whoever shot, slower at the end. `skip` or `jump` leaves it. If there is no way back into the round, the view then goes to the others: `attack` next, `heavy` previous, `use` changes between their eyes and behind them. `game:watch(p)` does the same from a script. `start(game, { film = false })` leaves out the replay.
+
+## `tape`
+
+The last seconds of everything that moves, kept as poses. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
+
+```lua
+tape:keep(12)                               -- seconds, from now on
+tape:play({ ago = 4, secs = 3.4, speed = 0.5 })
+```
+
+| | |
+|---|---|
+| `tape:keep(secs)` | 0 stops it and frees the memory. `tape.on` tells whether it runs, `tape.bytes` how much it holds |
+| `tape:play({ ago, secs, speed })` | Shows it, the script moves the camera. `speed` can be a list `{ { second, speed }, … }` |
+| `tape:stop()` | Back to the present |
+| `tape.time` | How many seconds ago the picture is, nil in the present |
+| `tape:pose(e, ago)` | `{ pos, yaw }` of a figure or thing at that time, nil if it was not there |
+| `tape:note(name, data)` | Remembers something that is not a pose, a shot for example. When the tape comes past it, the event `tape` with `name` and `data` arrives |
+| `tape:into(function)` | Particles and tracers made inside belong to the old scene, not to the present |
+
+## Balance
+
+```sh
+skald balance duel                 # plays balance/duel.toml
+skald balance duel --rounds 400 --weapon smg.damage=19,20,21
+skald balance --table              # from the files alone, in an instant
+```
+
+```toml
+# balance/duel.toml
+scene = "pvp"
+character = "soldier"              # figure of the two who fight
+rounds = 100                       # per pair and distance
+level = "hard"                     # how good the bots are, see skald docs weapons
+distance = [6, 18, 35]
+weapons = ["smg", "rifle"]         # without it: all
+[wish]
+win = [0.30, 0.70]
+kill_time = [0.3, 1.6]
+```
+
+`each = "match"` plays whole matches of the file `match = "depot"` instead and tells which side of the map wins more often. `[rules]` changes keys of that file for the test, `score = 40` for example. `stats` changes what the fighters start with, `limit = 20` ends a duel after so many seconds.
+
+The command plays the rounds on all cores and without a picture and prints for each weapon: share of rounds won with its uncertainty, time to kill, hits, distance of kills. `--only smg,rifle` leaves out the others, `--json` gives the same as data. If a value lies outside of `[wish]` for certain and not only by chance, the command names it and exits with 1. The same `--seed` always gives the same result. `skald test` plays all plans in `balance/` too, after the bots.

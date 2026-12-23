@@ -12,7 +12,7 @@ Prints as JSON what this computer can do: every card with driver, memory, queues
 
 ## Optional features
 
-Vulkan 1.3 with mesh shaders and ray queries is required. Everything in this table is a bonus. Skald uses it where the card has it, and does without where it does not.
+3D games need Vulkan 1.3 with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. [2D games](2d.md) need Vulkan 1.3 only, which drivers offer from GTX 900 and RX 400 on. Everything in this table is a bonus. Skald uses it where the card has it, and does without where it does not.
 
 | Name | Needs | Used for | Otherwise |
 |---|---|---|---|
@@ -20,6 +20,7 @@ Vulkan 1.3 with mesh shaders and ray queries is required. Everything in this tab
 | `async_loading` | A second queue family that can compute | Copying models and textures to the card [beside drawing](#work-beside-drawing) | Copying between the frames, on the same queue |
 | `async_compute` | A second queue family that can compute | Ray tracing structures [beside drawing](#work-beside-drawing) | One pass after the other. This is the default, see below |
 | `ray_pipeline` | `VK_KHR_ray_tracing_pipeline` | Light with one shader per hit | Ray queries in a compute shader. This is the default, see below |
+| `world` | `VK_EXT_mesh_shader`, `VK_KHR_ray_query`, `VK_KHR_acceleration_structure` | Every 3D scene | Only 2D scenes run. A 3D scene ends with a message that says so |
 | `reorder` | `VK_EXT_ray_tracing_invocation_reorder` or the NV version | Not used yet. Would sort rays by what they hit | |
 | `opacity_micromap` | `VK_EXT_opacity_micromap` | Not used yet. Would trace leaves without looking into their texture | |
 | `position_fetch` | `VK_KHR_ray_tracing_position_fetch` | Not used yet. Would read the corners of a hit triangle without the vertex buffer | |
@@ -32,6 +33,8 @@ SKALD_WITH=ray_pipeline skald perf                       # turn on what is off b
 skald set feature.async_compute true                     # in the running dev mode
 skald variants feature.async_compute true,false          # both side by side
 ```
+
+`SKALD_WITHOUT=world skald --game my2dgame play` tries whether a 2D game runs on an older card.
 
 In PowerShell: `$env:SKALD_WITHOUT = "async_loading"`. What was not set up at the start cannot be switched on later.
 

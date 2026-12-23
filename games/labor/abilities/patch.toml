@@ -1,0 +1,14 @@
+# Bandage: slow, and one hit interrupts it
+title = "Bandage"
+text = "Heals 60 over six seconds. Being hit stops it."
+icon = "patch"
+cooldown = 25
+cast = 0.9
+move = 0.55
+breaks = ["hurt"]
+[[effect]]
+kind = "buff"
+buff = "patched"
+[[effect]]
+kind = "sound"
+sound = "pvp_cloth"

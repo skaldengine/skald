@@ -122,6 +122,8 @@ impl UserData for NetU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("server", |lua, _| net(lua, |n| Ok(n.leads())));
         f.add_field_method_get("online", |lua, _| net(lua, |n| Ok(n.online())));
+        // Wird in `net.move` gerade etwas wiederholt?
+        f.add_field_method_get("again", |lua, _| net(lua, |n| Ok(n.repeats())));
         f.add_field_method_get("me", |lua, _| {
             let me = net(lua, |n| Ok(n.me.and_then(|k| seat(n, k))))?;
             someone(lua, me)

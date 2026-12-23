@@ -7,10 +7,12 @@ mod fight;
 mod finding;
 mod ground;
 mod hands;
+mod leap;
 mod page;
 mod picture;
 mod plan;
 mod player;
+mod pointer;
 mod report;
 mod run;
 mod sight;
@@ -19,7 +21,7 @@ mod style;
 mod tests;
 mod way;
 
-use super::side_by_side::each;
+use super::crew::{self, Seat};
 use anyhow::{Context, Result, ensure};
 use plan::Plan;
 use report::All;
@@ -112,7 +114,7 @@ pub fn playtest(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     let (mut all, mut reached) = (All::default(), BTreeSet::new());
     let numbers: Vec<usize> = (0..o.runs).collect();
     for wave in numbers.chunks(WAVE) {
-        let one = |k: &usize| {
+        let one = |k: &usize, seat: &mut Seat| {
             // Jede Variante bekommt dieselben Spieler mit demselben Zufall
             let (var, who) = (k % vars.len(), k / vars.len());
             let order = Order {
@@ -125,9 +127,9 @@ pub fn playtest(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
                 variant: vars[var].0.clone(),
                 past: &all.cover,
             };
-            run::run(&a, &plan, &order)
+            run::run(&a, &plan, &order, seat)
         };
-        let done: Vec<Run> = each(wave, o.threads, one);
+        let done: Vec<Run> = crew::all(wave, o.threads, one);
         for r in done {
             eprintln!(
                 "{:>3}  {:<10} {:<5} {:?} after {:.0} s, {} deaths, {} findings, {:.0} s to compute  {}",

@@ -68,7 +68,7 @@ impl Phys {
     }
     /// Der heftigste Stoß eines schweren losen Teils gegen eine Figur, die sich mit `vel` bewegt
     pub fn bump(&self, b: &Build, feet: Vec3, vel: Vec3, weight: f32) -> Option<Bump> {
-        let f = QueryFilter::only_dynamic().groups(group(FEEL, HEAVY));
+        let f = QueryFilter::only_dynamic().groups(group(FEEL, FIRM));
         let q = self.w.query_pipeline_with_filter(f);
         let mid = feet + Vec3::Y * b.height * 0.5;
         let shape = Capsule::new_y((b.height * 0.5 - b.radius).max(0.02), b.radius + 0.06);

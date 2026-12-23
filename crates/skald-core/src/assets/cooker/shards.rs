@@ -4,7 +4,7 @@ use super::{Cooker, stamp};
 use crate::files;
 use anyhow::{Context, Result};
 use skald_asset::{
-    MESH_VERSION, Mesh, MeshInfo, RawMesh,
+    MESH_VERSION, MeshInfo, Model, RawMesh,
     shatter::{BreakDesc, SHATTER_VERSION, Shards},
 };
 use std::{path::PathBuf, time::Instant};
@@ -53,11 +53,11 @@ impl Cooker {
         );
         Ok(info)
     }
-    pub(super) fn shard(&self, name: &str) -> Result<Mesh> {
-        Mesh::load(&self.mesh_files(name).1).with_context(|| format!("piece '{name}'"))
+    pub(super) fn shard(&self, name: &str) -> Result<Model> {
+        Model::open(&self.mesh_files(name).1).with_context(|| format!("piece '{name}'"))
     }
     pub(super) fn shard_info(&self, name: &str) -> Result<MeshInfo> {
-        Mesh::info(&self.mesh_files(name).1).with_context(|| format!("piece '{name}'"))
+        Model::info(&self.mesh_files(name).1).with_context(|| format!("piece '{name}'"))
     }
     /// Was neben einem aufbereiteten Modell liegt und mit ins fertige Spiel muss
     pub fn beside_mesh(&self, name: &str) -> Vec<(PathBuf, String)> {

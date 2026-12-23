@@ -216,6 +216,52 @@ cam = [0.13, 1.655, -0.46]
 target = [0.01, 1.645, -0.07]
 fov = 20
 
+# A valley with a million scattered copies: far view, ground close by, along the creek
+[[picture]]
+name = "geometrie_tal"
+scene = "geometrie"
+at = 2
+cam = [70, 34, 372]
+target = [30, 2, 240]
+fov = 52
+[[picture]]
+name = "geometrie_boden"
+scene = "geometrie"
+at = 2
+[[picture]]
+name = "geometrie_wald"
+scene = "geometrie"
+at = 2
+cam = [28, 3, 262]
+target = [27, 4, 215]
+fov = 58
+# Particles
+[[picture]]
+name = "effekte_mill"
+scene = "effekte"
+at = 6
+[[picture]]
+name = "effekte_blast"
+scene = "effekte"
+at = 13.6
+cam = [6.4, 2.3, 12.6]
+target = [2.2, 1.6, 6.5]
+fov = 50
+
+[[picture]]
+name = "effekte_guns"
+scene = "effekte_schau"
+at = 2.0
+eval = "store.want = 'guns'"
+[[picture]]
+name = "effekte_tyre"
+scene = "effekte_schau"
+at = 6.1
+eval = "store.want = 'tyre'"
+cam = [4, 1.5, 6.5]
+target = [-6, 0.8, 11]
+fov = 55
+
 # Surfaces with history
 [[picture]]
 name = "stoffe_wall"
@@ -339,6 +385,35 @@ scene = "wasser"
 at = 2
 cam = [6, -1.1, 8]
 target = [0, -0.9, -5]
+# Movement on uneven ground
+[[picture]]
+name = "bewegung_treppe"
+scene = "bewegung"
+at = 3.0
+eval = "world:find('hero'):teleport(v3(0, 0.14, -2.6), 0); run_to(v3(0, 0, -1), 1.7)"
+cam = [3.6, 2.6, -5.5]
+target = [0, 1.7, -8]
+fov = 46
+[[picture]]
+name = "bewegung_kiste"
+scene = "bewegung"
+at = 2.5
+eval = "world:find('hero'):teleport(v3(-3.2, 0.14, 3.2), 20); lift(true)"
+cam = [-5.6, 1.7, 4.6]
+target = [-3.3, 0.95, 2.8]
+fov = 40
+
+[[picture]]
+name = "modi_insel"
+scene = "modi"
+at = 2
+[[picture]]
+name = "modi_geteilt"
+scene = "modi"
+at = 1
+eval = """modi.players.join("keys")
+modi.players.join("pad1")"""
+ui = true
 [[picture]]
 name = "spieltest_bridge"
 scene = "spieltest"
@@ -400,6 +475,118 @@ cam = [7, 7.2, 31]
 target = [-4, 7.5, -60]
 fov = 60
 limit = 6
+[[picture]]
+name = "flach_pixel"
+scene = "flach_pixel"
+at = 1
+[[picture]]
+name = "flach_wasser"
+scene = "flach_wasser"
+at = 4
+[[picture]]
+name = "flach_lava"
+scene = "flach_wasser"
+at = 4
+cam = [28, 6.4, 11.25]
+target = [28, 6.4, 0]
+fov = 53
+[[picture]]
+name = "fahrzeug_grid"
+scene = "fahrzeug"
+at = 2
+eval = "store.lab.still = true"
+cam = [-335.6, 1.3, 12.6]
+target = [-332.2, 0.75, 16]
+fov = 50
+[[picture]]
+name = "fahrzeug_race"
+scene = "fahrzeug"
+at = 14
+ui = true
+limit = 6
+[[picture]]
+name = "fahrzeug_cockpit"
+scene = "fahrzeug"
+at = 9
+eval = "require('skald/drive').view = 'cockpit'"
+ui = true
+limit = 6
+[[picture]]
+name = "glas_tisch"
+scene = "glas"
+at = 2
+cam = [-0.15, 1.2, 0.95]
+target = [-0.12, 0.9, 0.15]
+fov = 34
+[[picture]]
+name = "glas_eis"
+scene = "glas"
+at = 2
+cam = [-0.6, 1.6, -13.6]
+target = [-3, 1.5, -16.4]
+fov = 55
+[[picture]]
+name = "glas_haus"
+scene = "glas_regen"
+at = 3
+[[picture]]
+name = "glas_fahrt"
+scene = "glas_fahrt"
+at = 6
+
+# Landscape: the village under the cliffs, the river in the valley, the whole valley from above
+[[picture]]
+name = "gelaende_village"
+scene = "gelaende"
+at = 3
+eval = "store.quiet=true world.sky.speed=0"
+cam = [-283, 39.9, 262]
+target = [-330, 41, 250]
+fov = 55
+limit = 6
+[[picture]]
+name = "gelaende_river"
+scene = "gelaende"
+at = 3
+eval = "store.quiet=true world.sky.speed=0"
+cam = [55, 2, 95]
+target = [120, -3, 210]
+fov = 55
+limit = 6
+[[picture]]
+name = "gelaende_valley"
+scene = "gelaende"
+at = 3
+eval = "store.quiet=true world.sky.speed=0"
+cam = [-420, 190, 420]
+target = [0, 0, -100]
+fov = 55
+limit = 6
+
+# Simulation: the town from above, a street at noon, the same from the hill in the evening
+[[picture]]
+name = "simulation_town"
+scene = "simulation"
+at = 8
+eval = "pose({ pos = v3(20, 0, 30), dist = 230, yaw = 15, pitch = 34, hour = 10 })"
+[[picture]]
+name = "simulation_plaza"
+scene = "simulation"
+at = 8
+eval = "pose({ pos = v3(0, 0, -50), dist = 46, yaw = 30, pitch = 20, hour = 10 })"
+[[picture]]
+name = "simulation_evening"
+scene = "simulation"
+at = 18
+eval = "pose({ pos = v3(-20, 0, 60), dist = 150, yaw = -35, pitch = 30, hour = 20.3 })"
+# Processor: the clock of stones
+[[picture]]
+name = "takt"
+scene = "takt"
+at = 7.3
+cam = [-13.5, 8.2, 15.5]
+target = [0, 0.6, 0]
+fov = 48
 
 # Through the clouds: above them, inside, sunset. The camera follows the dragon
 [[picture]]

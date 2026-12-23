@@ -9,6 +9,8 @@ pub struct Rumble {
     pub strong: f32,
     pub weak: f32,
     pub secs: f32,
+    /// Nur dieser Controller, ab 0. `None`: alle
+    pub pad: Option<u8>,
 }
 /// Messwerte für die Anzeige im Menü. Kein Teil des Spiels: beim Nachspielen sind sie andere
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -34,6 +36,10 @@ pub struct Desk {
     pub seized: bool,
     /// Unschärfe hinter Menüs, 0 bis 1
     pub backdrop: f32,
+    /// Eingaben auch je Gerät liefern
+    pub apart: bool,
+    /// Namen der Controller, soweit das Fenster sie kennt
+    pub pads: [String; 4],
     pub rumble: Vec<Rumble>,
     /// Auf die nächste Taste dieses Geräts warten, statt sie auszuwerten
     pub listen: Option<Device>,
@@ -48,7 +54,7 @@ impl Desk {
     pub fn carry(&mut self, old: &Desk) {
         (self.settings, self.machine) = (old.settings.clone(), old.machine.clone());
         (self.stats, self.detect, self.fewer) = (old.stats, old.detect, old.fewer);
-        self.player = old.player;
+        (self.player, self.apart, self.pads) = (old.player, old.apart, old.pads.clone());
     }
     /// Öffnungswinkel samt Wunsch des Spielers. Teleaufnahmen bleiben, wie sie gedacht sind
     pub fn fov(&self, fov: f32) -> f32 {

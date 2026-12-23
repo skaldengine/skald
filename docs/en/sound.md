@@ -35,6 +35,8 @@ The name `synth:<kind>` plays a sound that is computed instead of recorded. It n
 | `roll` | Speed | Unevenness | Hardness |
 | `armour` | Movement | Number of parts | Weight |
 | `wood`, `stone`, `metal`, `glass` | Force of the blow | How long it rings | Hardness |
+| `engine_<kind>` | Load | Roughness | Open exhaust. `tone` is the speed in thousand revolutions per minute. Kinds are those of [`engine.sound`](cars.md#engine) |
+| `tyre` | Sliding | Loose ground: 0 = asphalt, 1 = gravel | Wet ground. `tone` is the speed, 1 = 100 km/h |
 | `clap` | – | – | A short full bang to measure rooms with |
 
 ## `[sound]` in a scene
@@ -193,7 +195,7 @@ bus = { effects = { volume = -10, cutoff = 600 }, music = { cutoff = 900 } }
 
 ### Surfaces
 
-A surface says how much sound it swallows, what gets through it and what it sounds like when hit. Built in are `stone`, `brick`, `plaster`, `wood`, `metal`, `glass`, `grass`, `earth`, `gravel`, `snow`, `water`, `cloth` and `leaves`. The engine finds them by the names of materials: `wood_dark` is wood. Name your own:
+A surface says how much sound it swallows, what gets through it and what it sounds like when hit. Built in are `stone`, `brick`, `plaster`, `wood`, `metal`, `glass`, `grass`, `earth`, `gravel`, `snow`, `water`, `cloth`, `leaves` and `flesh`. The engine finds them by the names of materials: `wood_dark` is wood. Name your own:
 
 ```toml
 [surface.stone]
@@ -206,7 +208,7 @@ density = 90
 
 | Key | Meaning |
 |---|---|
-| `names` | Materials, models or tags. `*` at the start or end stands for anything. |
+| `names` | Materials, models or tags. `*` at the start or end stands for anything. Several files may add names to the same surface. |
 | `absorb` | Share it swallows in low, middle and high frequencies, 0–1 |
 | `density` | kg/m³. Heavy things let less through. |
 | `strike` | `wood`, `stone`, `metal` or `glass`: what a hit sounds like without a recording |

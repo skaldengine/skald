@@ -1,6 +1,6 @@
 //! Was der Testspieler in einem Bild wahrnimmt: seine Figur, seine Anzeige, die Kamera, die Gegner.
 use super::plan::Plan;
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use skald_core::{
     script::Script,
     world::{Entity, World},
@@ -14,6 +14,8 @@ pub struct Sight {
     pub hero: Option<u32>,
     pub pos: Vec3,
     pub vel: Vec3,
+    /// Senkrechte Geschwindigkeit
+    pub rise: f32,
     /// Wohin das Skript die Figur laufen lassen will
     pub want: Vec3,
     pub grounded: bool,
@@ -61,6 +63,7 @@ impl Sight {
         }
         let Some((e, c)) = self.hero.and_then(|h| w.get(h)).and_then(|e| Some((e, e.char.as_ref()?))) else { return };
         (self.pos, self.vel, self.want, self.grounded) = (e.pos, c.vel, c.want, c.grounded);
+        self.rise = c.vy;
         self.held = c.travel.as_ref().is_some_and(|t| t.attached()) || c.mount.is_some();
         self.clip = c.anim.current().map(|c| c.0.to_string()).unwrap_or_default();
         (self.radius, self.height) = (c.desc.radius * e.scale.x, c.desc.height * e.scale.y);
@@ -98,6 +101,14 @@ impl Sight {
         }
         let d = to.length();
         w.phys.ray(self.eye, to, d, w.height.as_deref()).is_none_or(|h| h.dist > d - 0.6)
+    }
+    /// Diese Stelle auf dem Bild, bei 1920 × 1080
+    pub fn on_screen(&self, p: Vec3) -> Option<Vec2> {
+        let right = self.view.cross(Vec3::Y).normalize_or(Vec3::X);
+        let (to, up) = (p - self.eye, right.cross(self.view));
+        let k = 540.0 / (self.fov.to_radians() * 0.5).tan() / to.dot(self.view).max(0.05);
+        let at = Vec2::new(960.0 + to.dot(right) * k, 540.0 - to.dot(up) * k);
+        (to.dot(self.view) > 0.05).then(|| at.clamp(Vec2::ZERO, Vec2::new(1919.0, 1079.0)))
     }
     pub fn chest(&self) -> Vec3 {
         self.pos + Vec3::Y * self.height * 0.7

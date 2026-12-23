@@ -3,7 +3,7 @@ use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, toge
 use crate::{
     boot,
     dev::Dev,
-    engine::{Engine, Loaded},
+    engine::{Ahead, Engine, Loaded},
     session::Session,
 };
 use anyhow::Result;
@@ -106,7 +106,10 @@ impl Desk {
         let ed = &self.shell.ed;
         let (gpu, root, game, scene) = (self.gpu.clone(), self.root.clone(), ed.game.clone(), ed.docs.scene.clone());
         LOAD.begin(0, 1);
-        let work = move || Engine::load(&gpu, &root, &game, Some(&scene), SIZE, None);
+        let work = move || {
+            let ahead = Ahead::new(&root, &game, Some(&scene), None)?;
+            Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX)
+        };
         let job = std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(work);
         self.job = Some(job.expect("Thread"));
     }
@@ -161,11 +164,10 @@ impl Desk {
     }
     fn begin(&mut self, mut e: Engine) {
         e.gently();
-        let c = e.game.world.borrow().cam;
         let ed = &mut self.shell.ed;
         ed.docs.p.publish(&e.a);
         ed.enter_world(&e.game.world.borrow());
-        ed.look.enter(&ed.docs.scene, Cam::looking(c.pos, c.target, c.fov.max(40.0)));
+        ed.look.enter(&ed.docs.scene, &e.game.world.borrow());
         let mut s = Session::new(e);
         (s.auto_scale, s.paused) = (false, true);
         s.e.r.quality.scale = 0.75;

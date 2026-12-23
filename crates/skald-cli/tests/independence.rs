@@ -45,8 +45,9 @@ fn no_demo_is_named_in_the_engine() {
         for (i, l) in code(&t) {
             let demo = DEMOS.iter().find(|d| has(l, d)).map(|d| format!("names the demo '{d}'"));
             let path = PATHS.iter().find(|p| !maker && l.contains(*p)).map(|p| format!("builds a path itself: {p}"));
-            // Im fertigen Spiel ist die Ordnung fest
-            let path = path.filter(|_| !at.contains("tools/build/") && !at.ends_with("upscale/dll.rs"));
+            // Im fertigen Spiel ist die Ordnung fest, und die Vorlagen liegen in ihrer eigenen Kiste
+            let own = ["tools/build/", "crates/skald-start/", "upscale/dll.rs"].iter().any(|o| at.contains(o));
+            let path = path.filter(|_| !own);
             bad.extend(demo.or(path).map(|w| format!("{at}:{}: {w}", i + 1)));
         }
     }

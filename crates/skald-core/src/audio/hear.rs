@@ -89,6 +89,7 @@ impl Item {
                 return Some(Spot { dir: v.dir, near: v.near, dist: v.dist, spread: v.spread, loud: v.loud * edge });
             }
         };
+        let p = w.heard_at(p);
         let (d, l) = (p - ear.pos, p.distance(ear.pos));
         // Wer in der Quelle steht, hört sie von überall
         let size = self.size.unwrap_or(0.4);

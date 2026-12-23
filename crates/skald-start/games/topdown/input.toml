@@ -1,0 +1,18 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+# Built-in actions this game has. Those below, walking, pause and the menus come in addition
+only = ["walk"]
+[[action]]
+name = "attack"
+label = { en = "Shoot", de = "Schießen" }
+keys = ["MouseLeft"]
+pad = ["RightTrigger2"]
+hold = true
+[[action]]
+name = "dodge"
+label = { en = "Dash", de = "Ausweichen" }
+keys = ["Space"]
+pad = ["East", "LeftTrigger2"]
+[[action]]
+name = "use"
+keys = ["KeyE", "Enter"]
+pad = ["South"]

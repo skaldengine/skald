@@ -96,7 +96,7 @@ throw = "T"          # what <key:throw> shows if no key is bound to it
 | `upper` | false | Everything in capitals |
 | `bold` | 0 | −0.05 to 0.05, for fonts without a weight |
 
-A style only names what differs from `body`. Every game already has `title`, `heading`, `body`, `small`, `caption`, `button`, `speaker`, `subtitle`, `choice` and the words for markup `dim`, `gold`, `red`, `b`, and the icons `quest`, `mark`, `dot`, `circle`, `check`, `cross`, `left`, `right`, `up`, `down`, `arrow`, `star`, `save`, `book`, `skip`, `lock`. An entry with the same name replaces single values.
+A style only names what differs from `body`. Every game already has `title`, `heading`, `body`, `small`, `caption`, `button`, `speaker`, `subtitle`, `choice` and the words for markup `dim`, `gold`, `red`, `b`, and the icons `quest`, `mark`, `dot`, `circle`, `check`, `cross`, `left`, `right`, `up`, `down`, `arrow`, `star`, `save`, `book`, `skip`, `lock`, `flag`, `bomb`. An entry with the same name replaces single values.
 
 In a text, `<gold>word</gold>` or `<gold>word</>` changes the style, `<icon:star>` and `<key:use>` insert signs. `<key:use>` shows the key or button the player has for that action on the device in use. `<<` is a bracket.
 
@@ -115,6 +115,7 @@ In a text, `<gold>word</gold>` or `<gold>word</>` changes the style, `<icon:star
 | `ui:plain(text)` | The text without markup |
 | `ui:box(x, y, w, h, o)` | `fill`, `radius`, `edge`, `line`, `soft` |
 | `ui:line(x, y, x2, y2, thick, color, color2, soft)` | |
+| `ui:lines(points, thick, color, o)` | Many lines in one call, for maps, dials and curves: a list of `v3(x, y, 0)` measured once. `x`, `y`, `scale` place it, `closed`, `pairs = true` (every two points are a line of their own), `first` and `last` (only these lines), `soft`. A map of 200 lines drawn one by one costs far more than the drawing itself |
 | `ui:gradient(x, y, w, h, a, b, down)` | |
 | `ui:push({ x, y, scale, turn, pivot, alpha })`, `ui:clip(x, y, w, h)`, `ui:pop()` | Applies to everything in between |
 | `ui:panel(pos, o)` … `ui:pop()` | A panel in the world with its middle at `pos`: `size` (metres for 100 points), `yaw`, `pitch`, `fixed = true` (same size at every distance), `hide` (how visible it is behind things, 0.15). Without `yaw` it faces the camera |

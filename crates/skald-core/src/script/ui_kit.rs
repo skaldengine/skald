@@ -231,7 +231,7 @@ fn frames<M: UserDataMethods<UiU>>(m: &mut M) {
     m.add_method("panel", |lua, _, (at, o): (V3, Option<Table>)| {
         let o: Board = table_or(lua, o)?;
         with(lua, |w| {
-            let p = board(w.cam.pos, w.cam.target, w.cam.fov, at.0, &o);
+            let p = board(w.cam.pos, w.cam.target, w.pane_fov(0, w.cam.fov), at.0, &o);
             w.ui.panel(p);
         })
     });

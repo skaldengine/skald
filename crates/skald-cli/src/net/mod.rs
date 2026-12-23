@@ -41,7 +41,7 @@ pub enum Cmd {
 pub fn run(root: &Workspace, game: &str, c: Cmd) -> Result<()> {
     match c {
         Cmd::Sim(o) => sim::run(root, game, &o),
-        Cmd::Stats => crate::client::call(root, &["net".into()]),
+        Cmd::Stats => crate::client::call(root, Some(game), &["net".into()]),
         Cmd::Find { seconds } => find::find(root, game, seconds),
         Cmd::Token(o) => token::run(&o),
     }

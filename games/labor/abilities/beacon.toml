@@ -1,0 +1,17 @@
+# A healing lamp for the team
+title = "Lamp"
+text = "Everybody near it recovers."
+icon = "lamp"
+cooldown = 35
+cast = 0.5
+sound = "pvp_leder"
+target = "point"
+range = 6
+[[effect]]
+kind = "zone"
+radius = 3.2
+secs = 9
+every = 0.5
+height = 2.2
+effect = [{ kind = "heal", amount = 5, area = { radius = 3.2, who = "friend" } }]
+light = { pos = [0, 0.5, 0], color = [0.35, 1.0, 0.55], power = 5, range = 7 }

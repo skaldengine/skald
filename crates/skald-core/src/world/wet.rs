@@ -1,4 +1,5 @@
 //! Wasser in der Welt: Wie hoch steht es hier, was schwimmt darin, was richtet das Schwimmende an?
+use super::things::CHAR;
 use super::{Event, World};
 use crate::{
     basin::{Push, Surface},
@@ -73,7 +74,7 @@ impl World {
         for (entity, pos, speed, size) in out.splashes {
             self.events.push(Event::Splash { entity, pos, speed, size });
             self.drops.push([pos.x, pos.z, (size * 1.2).clamp(0.1, 2.5), -0.02 * speed.min(8.0)]);
-            self.burst(&spout(pos, speed, size), (40.0 * speed * size).min(260.0) as u32);
+            self.puff(&spout(pos, speed, size), (40.0 * speed * size).min(260.0) as u32);
         }
     }
     /// Bewegtes Wasser für das Bild, von `eye` aus gesehen
@@ -92,7 +93,7 @@ impl World {
     }
     /// Wer auf einem Boot steht, drückt es dort ein
     fn weigh_down(&mut self) {
-        for e in &self.entities {
+        for e in self.entities.of(CHAR) {
             if let Some(c) = e.char.as_ref().filter(|c| c.grounded && c.stance.on != 0)
                 && self.phys.helm(c.stance.on).is_some()
             {

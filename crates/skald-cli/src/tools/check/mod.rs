@@ -1,8 +1,11 @@
 //! `skald check`: alles prüfen, was ohne Grafikkarte geht.
+mod arms;
 mod cutscenes;
 mod hooks;
+mod lands;
 mod length;
 mod scenes;
+mod sims;
 mod sounds;
 mod story;
 
@@ -27,14 +30,31 @@ pub fn check(root: &Workspace, game: &str) -> Result<Vec<String>> {
             err.insert(format!("{e:#}"));
         }
     }
+    if let Err(e) = crate::perf::limits(&a) {
+        err.insert(format!("{e:#}"));
+    }
+    // Pakete: ihre Skripte, und was zwei von ihnen zugleich mitbringen
+    err.extend(a.packs.clashes());
+    for f in a.packs.dirs().filter(|d| !d.starts_with(&a.game)).flat_map(files::walk) {
+        if f.extension().is_some_and(|x| x == "luau")
+            && let Err(e) = compile(&f)
+        {
+            err.insert(format!("{e:#}"));
+        }
+    }
     let hooks: Option<Vec<Vec<String>>> =
         lua.iter().map(|f| hooks::hooks(&files::read_to_string(f).unwrap_or_default())).collect();
     let sounds = Sounds::find(&a);
     sounds.named(&a, &mut err);
     cutscenes::cutscenes(&a, &sounds, hooks.map(|h| h.concat()).as_deref(), &mut err);
+    lands::lands(&a, &mut err);
+    sims::sims(&a, &mut err);
     // Ohne vollständige Modelle lässt sich keine Szene starten
     if scenes::models(&mut a, &mut err) {
         scenes::scenes(&a, &sounds, &mut err);
+        if let Err(e) = arms::arms(&a, &sounds, &mut err) {
+            err.insert(format!("{e:#}"));
+        }
         if let Err(e) = story::story(&a, &lua, &sounds, &mut err) {
             err.insert(format!("{e:#}"));
         }

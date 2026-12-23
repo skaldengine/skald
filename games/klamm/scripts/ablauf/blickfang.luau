@@ -4,13 +4,14 @@ local K, A = require("kamera"), require("anzeige")
 
 local function blickfang()
     local h, b = M.h, M.b
-    on("vollstreckung", function()
+    on("vollstreckung", function(ev)
         go(function()
             A.sperre = true
             local e = h.e
             local s = if rand() < 0.5 then 1 else -1
-            local r = dir_of(e.yaw)
-            local q = dir_of(e.yaw + 90) * s
+            -- Dorthin, wo er beim Stich steht
+            local yaw = ev.ziel.e.yaw + 180
+            local r, q = dir_of(yaw), dir_of(yaw + 90) * s
             K.moment(3.05, function(t)
                 -- Tief neben dem Helden, dreht sich mit dem Stich herum und fällt beim Herausreißen zurück
                 local k = smooth(t / 1.5)

@@ -1,0 +1,114 @@
+# A river town of 20,000 people who live by themselves: they get up, work, shop, meet, fall ill, have children. The town
+# is the simulation sims/simulation.toml, this file only holds the valley around it. Docs: skald docs simulation
+height = "simulation_land.hgt"
+sim = "simulation"
+preload = ["simulation_fluegel"]
+
+[env]
+fog = 0.00035
+fog_height = 60
+fog_far = 60
+exposure = 1.0
+contrast = 1.12
+saturation = 1.0
+vignette = 0.22
+snow_cover = 0
+snowfall = 0
+wind = 0.8
+
+[sky]
+time = 9.0
+day = 172
+latitude = 48
+north = 270
+haze = 0.9
+moon_phase = 0.4
+altitude = 400
+
+[weather]
+state = "fair"
+cloud_base = 900
+cloud_top = 2400
+wind_angle = 20
+
+[camera]
+pos = [60, 90, 190]
+target = [0, 4, 0]
+fov = 42
+
+[[entity]]
+name = "land"
+model = "simulation_land"
+[[entity]]
+name = "far"
+model = "simulation_ferne"
+rt = false
+
+[[water]]
+name = "river"
+path = [
+    [-900, 0, 246.7, 58], [-850, 0, 230.8, 58], [-800, 0, 212.2, 58], [-750, 0, 194.0, 58], [-700, 0, 179.4, 58],
+    [-650, 0, 170.0, 58], [-600, 0, 166.3, 58], [-550, 0, 167.1, 58], [-500, 0, 170.1, 58], [-450, 0, 173.0, 58],
+    [-400, 0, 174.1, 58], [-350, 0, 172.9, 58], [-300, 0, 170.5, 58], [-250, 0, 168.7, 58], [-200, 0, 170.0, 58],
+    [-150, 0, 176.3, 58], [-100, 0, 188.0, 58], [-50, 0, 204.4, 58], [0, 0, 222.9, 58], [50, 0, 240.5, 58],
+    [100, 0, 253.9, 58], [150, 0, 261.0, 58], [200, 0, 261.0, 58], [250, 0, 255.0, 58], [300, 0, 245.1, 58],
+    [350, 0, 234.2, 58], [400, 0, 224.8, 58], [450, 0, 218.2, 58], [500, 0, 214.5, 58], [550, 0, 212.3, 58],
+    [600, 0, 209.6, 58], [650, 0, 204.3, 58], [700, 0, 195.3, 58], [750, 0, 182.9, 58], [800, 0, 168.9, 58],
+    [850, 0, 156.0, 58], [900, 0, 147.2, 58],
+]
+bottom = -4
+waves = 0.12
+clear = 2.2
+color = [0.035, 0.085, 0.070]
+flow = 0.7
+
+# ---------------- Lime trees around the square
+[[place]]
+ground = true
+wind = true
+columns = "model x y z yaw scale"
+rows = """
+simulation_linde_0 36.7 0 -47.2 0 0.72
+simulation_linde_1 30.1 0 -31.5 77 0.77
+simulation_linde_0 18.3 0 -20.7 154 0.82
+simulation_linde_1 -17.6 0 -21.9 231 0.87
+simulation_linde_0 -29.3 0 -30.4 308 0.72
+simulation_linde_1 -37.2 0 -43.6 25 0.77
+simulation_linde_0 -36.7 0 -62.8 102 0.82
+simulation_linde_1 -31.3 0 -76.9 179 0.87
+simulation_linde_0 -19.5 0 -88.7 256 0.72
+simulation_linde_1 18.8 0 -87.5 333 0.77
+simulation_linde_0 30.1 0 -78.5 50 0.82
+simulation_linde_1 37.6 0 -65.1 127 0.87
+"""
+
+# ---------------- Trees: they make room where the town builds and come back when it leaves
+[[scatter]]              # gardens behind the houses
+models = ["simulation_obst_0", "simulation_obst_1", "simulation_linde_1", "simulation_busch"]
+count = 5200
+seed = 3
+center = [0, -55]
+radius = [44, 385]
+spacing = 3.2
+height = [1.6, 90]
+wind = true
+far = 900
+[[scatter]]              # poplars along the river
+models = ["simulation_pappel", "simulation_pappel", "simulation_busch", "simulation_linde_1"]
+count = 420
+seed = 5
+along = [[-880, 185], [-640, 163], [-420, 165], [420, 250], [640, 205], [880, 205]]
+radius = [30, 62]
+spacing = 5
+clump = 0.35
+height = [1.2, 9]
+wind = true
+[[scatter]]              # woods on the hills
+models = ["simulation_linde_0", "simulation_linde_1", "simulation_linde_0", "simulation_pappel"]
+count = 5200
+seed = 6
+center = [0, 0]
+radius = [700, 1240]
+spacing = 6
+height = [14, 400]
+wind = true

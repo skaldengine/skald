@@ -80,7 +80,10 @@ impl Touch<'_> {
         None
     }
     fn ground(&self, p: Vec3) -> f32 {
-        self.height.map_or(0.0, |h| h.at(p.x, p.z))
+        self.height.map_or(0.0, |h| {
+            let y = h.at(p.x, p.z);
+            if p.y < y && h.gap(p) { f32::MIN } else { y }
+        })
     }
     fn slope(&self, p: Vec3) -> Vec3 {
         self.height.map_or(Vec3::Y, |h| h.normal(p.x, p.z))

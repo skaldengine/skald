@@ -157,7 +157,7 @@ fn replay(
     e.replace(g)?;
     e.r.restart();
     for (k, i) in tape.frames[from..].iter().enumerate() {
-        e.tick(*i)?;
+        e.tick(i.clone())?;
         e.game.world.borrow_mut().cut |= k == 0;
         f(e, k as isize - LEAD as isize)?;
     }

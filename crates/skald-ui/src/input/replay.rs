@@ -41,10 +41,10 @@ impl Replay {
         while i < to {
             self.evals.iter().filter(|e| e.0 == i).for_each(|e| s += &format!("eval {}\n", json(&e.1)));
             // Gleiche Bilder bis zum nächsten eval in einer Zeile
-            let f = self.frames[i];
+            let f = &self.frames[i];
             let end = self.evals.iter().map(|e| e.0).filter(|k| *k > i).min().unwrap_or(usize::MAX).min(to);
-            let n = self.frames[i..end].iter().take_while(|g| **g == f).count();
-            s += &format!("{n} {}\n", line::write(&f, &self.actions));
+            let n = self.frames[i..end].iter().take_while(|g| *g == f).count();
+            s += &format!("{n} {}\n", line::write(f, &self.actions));
             i += n;
         }
         s
@@ -95,7 +95,8 @@ mod tests {
         let mut a = Input { dt: 0.016666668, mv: Vec2::new(0.3, -1.0), ..Default::default() };
         a.set("dodge");
         let actions = Arc::new(Actions::builtin());
-        let b = Input { at: Some(Vec2::new(3.5, 900.0)), wheel: -1.0, down: actions.bit("menu_ok").unwrap(), ..a };
+        let b =
+            Input { at: Some(Vec2::new(3.5, 900.0)), wheel: -1.0, down: actions.bit("menu_ok").unwrap(), ..a.clone() };
         let c = Input { pull: [0.0, 0.25, 0.0, 0.0], dt: 0.1, pad: true, ..Default::default() };
         let evals =
             vec![(0, "a = 1".into()), (1, "b = \"zwei\"\nc = 3".into()), (1, "d = 4".into()), (3, "e = 5".into())];
@@ -103,7 +104,7 @@ mod tests {
             seed: 9,
             scene: "x".into(),
             evals,
-            frames: vec![a, a, b, c],
+            frames: vec![a.clone(), a, b, c],
             actions: actions.clone(),
             ..Default::default()
         };

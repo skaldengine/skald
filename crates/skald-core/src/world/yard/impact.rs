@@ -1,10 +1,11 @@
 //! `impacts.toml`: welcher Klang und welcher Staub zu welchen zwei Stoffen gehört.
 use crate::{
-    fx::{FxDesc, KINDS},
+    effects::Library,
+    fx::FxDesc,
     phys::Contact,
     world::{AudioCmd, Ring, World},
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 
 /// So viele Aufpralle klingen höchstens in einem Bild
@@ -80,7 +81,8 @@ impl Default for Impact {
     }
 }
 impl Impacts {
-    pub fn check(&self) -> Result<()> {
+    /// `effects`: Jede Art von Teilchen ist ein Effekt daraus
+    pub fn check(&self, effects: &Library) -> Result<()> {
         for i in &self.impact {
             ensure!(!i.a.is_empty(), "every [[impact]] needs 'a', the material of one side");
             ensure!(i.full > i.min, "'{}': full must be faster than min", i.a);
@@ -88,8 +90,7 @@ impl Impacts {
         ensure!(self.breaks.iter().all(|b| !b.kind.is_empty()), "every [[break]] needs 'kind'");
         let all = self.impact.iter().map(|i| (&i.a, &i.fx)).chain(self.breaks.iter().map(|b| (&b.kind, &b.fx)));
         for (n, f) in all.flat_map(|(n, fx)| fx.iter().map(move |f| (n, f))) {
-            let known = KINDS.contains(&&f.kind[..]);
-            ensure!(known, "'{n}': unknown fx kind '{}'. Allowed: {}", f.kind, KINDS.join(", "));
+            effects.get(&f.kind).with_context(|| format!("'{n}': fx"))?;
         }
         Ok(())
     }
@@ -143,7 +144,7 @@ impl World {
                 for f in &r.fx {
                     let n = (f.count as f32 * s * share.clamp(0.1, 1.5)).round() as u32;
                     if n > 0 {
-                        self.burst(&FxDesc { pos: t.pos + f.pos, ..f.clone() }, n);
+                        self.puff(&FxDesc { pos: t.pos + f.pos, ..f.clone() }, n);
                     }
                 }
             }

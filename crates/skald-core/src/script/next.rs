@@ -35,7 +35,7 @@ impl Next {
             let _ = told.need.set(a.needs(Some(&s))?);
             let w = build(&a, &s, seed)?;
             let _ = told.water.set(w.water.clone());
-            code::warm(&a.game);
+            code::warm(&a.packs);
             Ok(w)
         };
         Ok(Self { scene, ahead, job: job.spawn(work)? })

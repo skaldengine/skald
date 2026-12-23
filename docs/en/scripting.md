@@ -46,6 +46,7 @@ end)
 |---|---|---|
 | `anim` | `who, name, value` | A marker in an animation clip is reached |
 | `done` | `who, clip` | A clip has ended |
+| `pair` | `name, a, b, what` | [Two characters](moves.md#two-characters) met (`meet`), are through (`done`) or were interrupted (`apart`) |
 | `say` | `who, sound, text, secs` | A character begins to speak, see [Faces](faces.md#speech) |
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
@@ -53,11 +54,13 @@ end)
 | `lightning` | `pos, distance, ground` | [Lightning](weather.md#in-scripts) flashes, `ground` = it struck the ground |
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
 | `traverse` | `who, what, value, speed` | A character with [traversal](traversal.md#skaldtraverse) changes its state |
+| `region` | `name, here` | The camera entered a [region](land.md#regions) of the landscape (`here` = true) or left it |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
 | `arrived`, `blocked`, `stuck` | `who, pos` | A character sent with [`e:go_to`](ai.md#walking-ego_to) is there, or cannot get there |
 | `hop` | `who, name, pos, value` | It begins a jump or a ladder on its way. `name` is the kind, `value` the seconds it takes. |
 | `door` | `who, name, pos` | The [door](ai.md#navdoor) `who` begins to open or has closed, `name` is `"open"` or `"closed"` |
 | `suspicious`, `spotted`, `lost`, `calm`, `heard` | `who, by, pos` | [Senses](ai.md#senses) |
+| `sim` | `name, id, kind, pos, count` | Something happened in the [simulation](simulation.md#scripts) |
 | `setting` | `key` | The player changed an [option](settings.md) |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
 
@@ -85,6 +88,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `tr(key, values, text)` | Text in the present language, see [Texts](texts.md) |
 | `facts.name` | What is [true in the story](quests.md#facts) |
 | `on_tick(f, order)`, `on_draw(f, order)` | For modules: run `f` before the `tick` or with the `draw` of the scene script. Smaller `order` comes first. |
+| `folder(name)` | Names of all TOML files in a folder of the game, sorted: `folder("weapons")` |
 | `data(path)` | Read `<path>.toml` from the game folder as a table |
 
 `rand`, `math.random` and `os.clock` use the world's own generator and clock, so recordings stay valid. `math.randomseed` does nothing.
@@ -112,16 +116,20 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world.scene` | Name of the scene, read only |
 | `world:find(name)` | Entity or nil |
 | `world:all(what)` | List of entities with this tag or this model. Without argument: all of them |
+| `world:copies(model, pos, radius)` | How many scattered copies of a model there are, optionally only around a place. Counts `[[scatter]]` without `collide`, whose copies are not entities |
 | `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). With `prefab = "camp"` it places a [prefab](scene-format.md#prefab-a-group-of-things-as-one) and returns an entity that carries everything fixed in it: move or remove it, and the rest follows. Characters and loose bodies are free. Its keys are `prefab`, `name`, `pos`, `rot`, `scale` and `ground`. |
 | `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
+| `world:spline(name)`, `world:ground_kind(x, z)`, `world:region(pos)`, `world:plants(pos, radius)`, `world:cut_plant(id)` | Roads, ground and plants of a [landscape](land.md#in-scripts) |
 | `world:water(x, z, y)` | `{ y, depth, flow, normal, name }`: water level, depth in metres, current as a vector, direction of the surface and name of the water. With `y` the water that counts at that height, if several lie above each other. nil where there is no water |
 | `world:pool(name)` | A `[[water]]` of the scene, see [Water](#water) |
 | `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction, see [traversal](traversal.md#without-the-module) |
 | `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
-| `world:ray(from, dir, max)` | First hit as `{ pos, normal, dist, entity }` or nil. `entity` is nil for terrain. Characters are not hit. |
+| `world:ray(from, dir, max, options)` | First hit as `{ pos, normal, dist, entity, plant }` or nil. `entity` is nil for terrain. `plant` is the id of a tree or rock of a [landscape](land.md#biomes). Characters are not hit. `options` is a table: `ignore = e` lets the ray through a thing, for example the one it starts in, `soil = false` leaves out the terrain, `loose = false` what lies around loose, `fixed = false` what stands fast, and `limbs = true` counts ragdolls and debris. |
 | `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
 | `world:prepare(scene)` | Build a scene in the background and fetch its models and textures |
 | `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |
+| `world:track()` | The [race track](racing.md) of the scene or nil: `{ name, title, length, closed, sectors, slots, corners }` |
+| `world:track_at(s, across)` | A place on it, `s` metres from the start and `across` metres from the middle (right is positive): `pos, yaw, half`, where `half` is half the width of the road there |
 | `world:zone(name)` | Is this [zone](scene-format.md#zone-parts-of-a-large-world) complete? |
 | `world:quit()` | End the game |
 | `world:random(a, b)` | Same as `rand` |
@@ -184,7 +192,7 @@ Read and write:
 | `scale` | One number |
 | `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
 | `dirt`, `dirt_color` | How [dirty](materials.md#dirt) it is, 0–1, and with what. Belongs to the saved game. |
-| `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. |
+| `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. Below 0 it is evenly see-through instead, -0.6 = 60 %, for ghosts. |
 | `power` | Power of the entity's light |
 | `channels` | [Light channels](lights.md#channels) it listens to, a list of numbers |
 | `wet` | 0 = dry, 1 = soaked. Characters get wet in [rain](weather.md#what-gets-wet-and-white) and up to the waterline in water, and dry again. |
@@ -204,8 +212,12 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, and `smooth_pos`: li
 | `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle |
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. |
+| `e:paint{ material = "other", … }` | Exchange materials of this one entity, `e:paint{}` gives the old ones back |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
+| `e:attach_like(body, like, own)` | Hang it on `body` the way `like` hangs on `own`: for a copy of something made of parts, such as a ghost car |
+| `e:turn_to(x, y, z, w)` | Turn it, as a quaternion |
 | `e:detach()` | |
+| `e:wiper(pane, { reach = {0.1, 0.56}, swing = {0, 105} })` | This entity wipes the [rain](transparency.md#rain-on-glass) off a pane from now on, `e:wiper()` ends it |
 | `e:light{ kind, power, … }` | Change some keys of its [lamp](lights.md), or give it one. Returns all keys. `e:light(false)` removes it. |
 
 `where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.
@@ -230,16 +242,20 @@ Further fields of entities with a `character`:
 | `clip`, `clip_time` | Current clip and its time, read only |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |
 | `heading` | Direction in degrees that the character is turning to. `turn()` sets it. |
-| `state`, `motion` | Current state of its [`moves`](motion.md#moves) and the recording that plays, nil in a resting state. Read only |
+| `state`, `motion` | Current state of its [`moves`](moves.md) and the recording that plays, nil in a resting state. Read only |
 
 | Method | Effect |
 |---|---|
 | `e:play(clip, { fade, speed, start, hold })` | Play a clip, returns its duration. Defaults 0.14, 1, 0, false. `hold` keeps the last pose. `to`, `yaw`, `from`, `until`, `most` and `within` make it [arrive exactly](motion.md#arriving-exactly) somewhere. |
 | `e:stop(fade)` | Back to the resting pose, default 0.2 s |
 | `e:base(clip)` | Change the resting pose |
-| `e:enter(state)`, `e:param(name, value)` | Control the [`moves`](motion.md#moves) of a character with recorded motion |
+| `e:enter(state)`, `e:param(name, value)` | Control the [`moves`](moves.md) of a character with recorded motion |
 | `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top of everything else, one per slot. nil takes it away. |
 | `e:reach("hand_r", pos, { fade, weight, rot })` | Bring a hand to a place in the world and keep it there. nil lets go. |
+| `e:grip(point, { aim, line, up })` | The left hand takes hold of the thing in the right one. `point` is measured in the right fist: x along its stick, z towards the knuckles, y to the right. Far from the fist the hand carries from below, close to it it wraps around. nil lets go. `aim` turns the right hand until what it holds points along this direction of the world. `line` and `up` say which way that thing points and where its top is, in the same axes, normally `v3(0, 0, 1)` and `v3(1, 0, 0)`. Call it again when the direction changes. [`skald/shooter`](weapons.md) does this for guns. |
+| `e:view{ pos, rot, fov, on }` | Hold a thing with a model in front of the eye, with its own field of view, for hands and weapons in first person. `rot` is `v3(pitch, yaw, roll)`. `on` is another thing in front of the eye that it sticks to. It has to be named in every call. `e:view()` ends it. |
+| `e.unseen` | Only shadow and reflection are left, for the own body in first person |
+| `e:spot(point)` | Where a point of the model is in the world, also when it is held in front of the eye |
 | `e:events(clip)` | Markers of a clip as `{ { t, name, value }, … }` |
 | `e:look(target)` | Head and eyes follow an entity or a point. nil ends it. |
 | `e:express(…)`, `e:say(…)`, `e:face{…}`, `e:shape(name)`, `e:hush()`, `e.speaking` | Expressions and speech, see [Faces](faces.md) |
@@ -259,6 +275,10 @@ Further fields of entities with a `character`:
 Between two frames the blade is tested as a swept area, so fast swings do not pass through a target.
 
 `e:body` needs a character with [`body`](scene-format.md#free-body-creatures) in its file.
+
+## `canvas`
+
+Exists in every script, does something in [2D scenes](2d.md): the view, layers, tiles, rays, water and ways over the tiles.
 
 ## `cam`, `input`, `time`
 
@@ -320,6 +340,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:frame(x, y, w, h, thickness, color, radius)` | Outline, the thickness grows inwards |
 | `ui:backdrop(k)` | Blur the game behind the interface, 0…1 |
 | `ui:project(pos)` | `x, y, visible` of a point in the world |
+| `ui:ray(x, y)` | The way back: start and direction of the view ray through a point of the screen, for `world:ray` |
 
 `ui:text` uses the font `text` of [`ui.toml`](texts.md#fonts). A game without that file has one font: the built-in one has capitals only, lower-case letters appear as small capitals. Or turn a TTF or OTF file into `font.png` and `font.json` in the game folder, with Python in the folder of the engine: `python scripts/font.py Cinzel.ttf path/to/mygame --weight 500`.
 
@@ -328,22 +349,28 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 ```lua
 fx:burst{ kind = "funke", pos = p, count = 40, vel = UP * 3, spread = 4, size = 0.01, life = 0.6, gravity = 9 }
 local id = fx:emitter({ kind = "glut", rate = 20 }, torch)
+fx:play("stone_hit", { pos = p })
 fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 ```
 
 | Method | Effect |
 |---|---|
+| `fx:play(name, opts)` | Start an effect from `effects/` or from the library: [Effects](effects.md) |
 | `fx:burst(desc)` | `count` particles at once |
 | `fx:emitter(desc, follow)` | A lasting source with `rate` particles per second, returns an id |
-| `fx:rate(id, n)`, `fx:stop(id)` | |
+| `fx:rate(id, n)`, `fx:color(id, c)`, `fx:move(id, pos)`, `fx:stop(id)`, `fx:count()` | See [Effects](effects.md) |
+| `fx:tracer{ from, to }` | A shot that is seen as a streak on its way. `speed`, `width`, `color` and `len` (metres) can be set. |
 | `fx:trail{ who, color, life, from }` | A glowing trail behind the weapon of `who` until `fx:stop(id)`. `life` is how long it lingers, `from` how much of the blade near the hand stays dark, 0 to 1. |
 | `fx:bolt{ from, to, color, width, life, jag, light }` | A branching lightning bolt that lights its surroundings, `light = 0` turns that off |
 | `fx:ring{ pos, from, to, width, life, color }` | A shock wave that runs along the ground from radius `from` to `to`. If both are equal it is a warning circle that fills up during `life`. |
+| `fx:decal{ material, pos, dir, spin, size, cell, alpha, tint, glow, life, fade, fade_in, on }` | Lay blood, soot, cracks or runes onto what is there, or with `on` onto a thing or character. Returns a number. See [Decals](transparency.md#decal). |
+| `fx:fade_decal(id, seconds)`, `fx:clear_decals(seconds)` | Let one decal or all from scripts fade |
+| `fx:decal_count()` | How many exist, with those of the scene |
 | `fx:stamp{ pos, dir, len, width, depth, pack }` | Press a mark into the snow |
 
 | Particle key | Default | |
 |---|---|---|
-| `kind` | `"staub"` | `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` tongues of fire, `gischt` spray |
+| `kind` | `"staub"` | `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` tongues of fire, `gischt` spray, or the name of any effect with one emitter |
 | `pos` | 0 | |
 | `count` | 10 | For `burst` |
 | `rate` | 0 | Per second, for `emitter` |
@@ -353,9 +380,9 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 | `size`, `grow` | 0.05, 1 | Size, and its factor at the end |
 | `life` | 1 | |
 | `gravity`, `drag`, `wind` | 0, 1, 0 | |
-| `color` | white | |
+| `color` | white | `{r, g, b, a}`. Without `a` it is opaque |
 
-At most 6,000 script particles exist at once.
+For anything that lasts, collides or has a course of colors write an [effect](effects.md) instead.
 
 ## `store`
 
@@ -493,6 +520,10 @@ function tick(dt) crowd.update(dt) end
 | `ende` | – | Called at the end of an open path |
 
 `crowd.drop(e)` ends the walk. `crowd.linse` (2.6) is the distance in metres that walkers keep from the camera, 0 turns it off.
+
+## `sim`, `skald/overview`, `skald/builder`, `skald/charts`
+
+Tens of thousands of things that act on their own, a camera from above, building and diagrams: see [Simulation](simulation.md#scripts).
 
 ## `skald/creature`
 

@@ -1,0 +1,185 @@
+//! `sprites/<name>.toml`: ein Bogen mit Bildern, ihre Bewegungen, Normalen und Leuchtendes. Ohne diese Datei gilt das
+//! Bild `sprites/<name>.png` als ein einziges, stehendes Bild.
+use crate::{Atlas, Clip, ClipDesc, Paper, Relief, aseprite};
+use anyhow::{Context, Result, ensure};
+use serde::Deserialize;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Deserialize, Debug, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct SheetDesc {
+    /// PNG neben dieser Datei, ohne Endung. Ohne Angabe heißt es wie sie
+    pub image: String,
+    pub normal: String,
+    pub glow: String,
+    /// Normalen aus dem Bild selbst rechnen, wenn es keine gemalten gibt
+    pub relief: Option<Relief>,
+    /// Größe eines Bildes im Bogen in Punkten, ohne Angabe das ganze
+    pub cell: Option<[u32; 2]>,
+    /// Der Punkt im Bild, der am Ort des Dings steht, von oben links gezählt. Ohne Angabe unten in der Mitte
+    pub foot: Option<[f32; 2]>,
+    /// Punkte je Meter, wenn dieses Bild gröber oder feiner gemalt ist als die Szene
+    pub texels: Option<f32>,
+    /// Ränder, die beim Vergrößern bleiben, wie sie sind: links, oben, rechts, unten
+    pub nine: Option<[u32; 4]>,
+    /// JSON aus Aseprite: Bilder und Bewegungen kommen von dort
+    pub aseprite: String,
+    /// Bewegung am Anfang. Ohne Angabe `idle`, sonst die erste
+    pub start: String,
+    pub clip: BTreeMap<String, ClipDesc>,
+}
+
+/// Fertig zum Zeichnen
+#[derive(Clone, Debug, Default)]
+pub struct Sheet {
+    pub name: String,
+    pub atlas: Atlas,
+    /// Verschiebung je Zelle in Punkten: Aseprite schneidet leere Ränder ab
+    pub shift: Vec<[f32; 2]>,
+    pub clips: Vec<Clip>,
+    pub start: usize,
+    /// Größe eines ganzen Bildes und der Punkt, an dem es steht
+    pub size: [f32; 2],
+    pub foot: [f32; 2],
+    pub texels: Option<f32>,
+    pub nine: Option<[u32; 4]>,
+    /// Alle gelesenen Dateien
+    pub files: Vec<String>,
+}
+/// Rand um jedes Bild in Punkten. Er trägt Umrisse und die weichen Stufen beim Verkleinern
+const PAD: u32 = 4;
+
+impl Sheet {
+    /// `read` liefert eine Datei aus dem Ordner des Spiels
+    pub fn load(name: &str, has: impl Fn(&str) -> bool, read: impl Fn(&str) -> Result<Vec<u8>>) -> Result<Self> {
+        let file = format!("sprites/{name}.toml");
+        let dir = name.rsplit_once('/').map_or("sprites".to_string(), |(d, _)| format!("sprites/{d}"));
+        let mut files = vec![];
+        let d = if has(&file) {
+            let t = String::from_utf8(read(&file)?).with_context(|| file.clone())?;
+            files.push(file.clone());
+            toml::from_str::<SheetDesc>(&t).with_context(|| format!("error in {file}"))?
+        } else {
+            let png = format!("sprites/{name}.png");
+            ensure!(has(&png), "there is neither {file} nor {png}");
+            SheetDesc::default()
+        };
+        let own = name.rsplit('/').next().unwrap_or(name).to_string();
+        let mut paper = |n: &str| -> Result<Option<Paper>> {
+            if n.is_empty() {
+                return Ok(None);
+            }
+            let f = format!("{dir}/{n}.png");
+            let p = read(&f).and_then(|b| Paper::read(&b)).with_context(|| format!("{file}: {f}"))?;
+            files.push(f);
+            Ok(Some(p))
+        };
+        let color = paper(if d.image.is_empty() { &own } else { &d.image })?;
+        let (normal, glow) = (paper(&d.normal)?, paper(&d.glow)?);
+        let ase = if d.aseprite.is_empty() {
+            None
+        } else {
+            let f = format!("{dir}/{}", d.aseprite);
+            let a = read(&f).and_then(|b| aseprite::parse(&b)).with_context(|| format!("{file}: {f}"))?;
+            files.push(f);
+            Some(a)
+        };
+        let mut s = Self::build(name, &d, [color, normal, glow], ase).with_context(|| file)?;
+        s.files = files;
+        Ok(s)
+    }
+    /// Aus schon gelesenen Bildern: Farbe, Normalen, Leuchten
+    pub fn build(name: &str, d: &SheetDesc, mut p: [Option<Paper>; 3], ase: Option<aseprite::Ase>) -> Result<Self> {
+        let color = p[0].as_ref().context("the picture is missing")?;
+        for (o, what) in p[1..].iter().zip(["normal", "glow"]) {
+            if let Some(o) = o {
+                ensure!(
+                    (o.w, o.h) == (color.w, color.h),
+                    "{what} is {} × {} points, the picture {} × {}. They have to be the same size",
+                    o.w,
+                    o.h,
+                    color.w,
+                    color.h
+                );
+            }
+        }
+        let (cells, shift, size, mut clips, columns) = match ase {
+            Some(a) => {
+                let fits = |c: &[u32; 4]| c[0] + c[2] <= color.w && c[1] + c[3] <= color.h;
+                ensure!(a.cells.iter().all(fits), "the JSON of Aseprite belongs to a larger picture");
+                (a.cells, a.shift, a.size, a.clips, 1)
+            }
+            None => {
+                let [w, h] = d.cell.unwrap_or([color.w, color.h]);
+                ensure!(w > 0 && h > 0 && w <= color.w && h <= color.h, "cell is larger than the picture");
+                let (nx, ny) = (color.w / w, color.h / h);
+                let cells = (0..nx * ny).map(|i| [i % nx * w, i / nx * h, w, h]).collect::<Vec<_>>();
+                let n = cells.len();
+                (cells, vec![[0.0; 2]; n], [w as f32, h as f32], vec![], nx)
+            }
+        };
+        for (n, c) in &d.clip {
+            clips.retain(|o: &Clip| o.name != *n);
+            clips.push(Clip::new(n, c, columns, cells.len() as u32)?);
+        }
+        if clips.is_empty() {
+            let one = ClipDesc::default();
+            clips.push(Clip::new("still", &one, columns, cells.len() as u32)?);
+        }
+        for c in &clips {
+            if let Some(n) = &c.next {
+                ensure!(clips.iter().any(|o| o.name == *n), "[clip.{}] next: there is no clip '{n}'", c.name);
+            }
+        }
+        let names = || clips.iter().map(|c| c.name.as_str()).collect::<Vec<_>>().join(", ");
+        let start = match d.start.as_str() {
+            "" => clips.iter().position(|c| c.name == "idle").unwrap_or(0),
+            n => {
+                clips.iter().position(|c| c.name == n).with_context(|| format!("start: no clip '{n}': {}", names()))?
+            }
+        };
+        if let Some(n) = d.nine {
+            ensure!((n[0] + n[2]) as f32 <= size[0] && (n[1] + n[3]) as f32 <= size[1], "nine leaves no middle");
+        }
+        if p[1].is_none()
+            && let Some(r) = &d.relief
+        {
+            p[1] = Some(r.normal(p[0].as_ref().unwrap(), &cells));
+        }
+        // Wiederholte Bilder und solche mit festen Rändern grenzen an sich selbst
+        let atlas = Atlas::pack([&p[0], &p[1], &p[2]], &cells, PAD, d.nine.is_some());
+        Ok(Self {
+            name: name.into(),
+            atlas,
+            shift,
+            clips,
+            start,
+            size,
+            foot: d.foot.unwrap_or([size[0] * 0.5, size[1]]),
+            texels: d.texels,
+            nine: d.nine,
+            files: vec![],
+        })
+    }
+    pub fn clip(&self, name: &str) -> Option<usize> {
+        self.clips.iter().position(|c| c.name == name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_sheet_with_clips() {
+        let d: SheetDesc = toml::from_str("cell = [8, 8]\n[clip.run]\nframes = '0-1'\nrow = 1").unwrap();
+        let s = Sheet::build("a", &d, [Some(Paper::new(16, 16)), None, None], None).unwrap();
+        assert_eq!((s.atlas.cells.len(), s.clips[0].frames[0].0, s.foot), (4, 2, [4.0, 8.0]));
+        let bad = Sheet::build("a", &d, [Some(Paper::new(16, 16)), Some(Paper::new(8, 8)), None], None);
+        assert!(format!("{:#}", bad.unwrap_err()).contains("same size"));
+    }
+    #[test]
+    fn a_plain_picture_needs_no_text() {
+        let s = Sheet::build("a", &Default::default(), [Some(Paper::new(5, 3)), None, None], None).unwrap();
+        assert_eq!((s.clips[0].name.as_str(), s.size), ("still", [5.0, 3.0]));
+    }
+}

@@ -1,0 +1,8 @@
+# Movements are poses with a time. Axes: x right, y up, forward is negative z. More: skald docs animation
+[stand]
+loop = true
+key = [
+  { t = 0.0, hips = [0, -0.02, 0], hips_rot = [-4, 0, 0], spine = [2, -1, 0], chest = [2, 0, 0], hand_l = [-0.27, -0.50, -0.08], hand_r = [0.27, -0.50, -0.06], elbow_l = 12, elbow_r = 12, foot_l = [-0.12, 0, -0.05, 12], foot_r = [0.12, 0, 0.06, -16], knees = [5, 7], grip = [0.3, 0.3] },
+  { t = 2.0, hips = [0, -0.03, 0], chest = [3, 1, 0] },
+  { t = 4.0, hips = [0, -0.02, 0], chest = [2, 0, 0] },
+]

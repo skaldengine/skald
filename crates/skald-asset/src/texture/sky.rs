@@ -1,6 +1,6 @@
 //! Himmel aus HDR-Rundumbildern.
 use super::{Format, Plane, Texture, pack};
-use crate::room::room;
+use crate::room::with_room;
 use anyhow::{Context, Result, ensure};
 use rayon::prelude::*;
 use std::path::Path;
@@ -9,7 +9,9 @@ use std::path::Path;
 /// `mean` ist das mittlere Licht der oberen Hälfte.
 pub fn cook_sky(path: &Path) -> Result<Texture> {
     let [w, h] = Plane::size(path)?;
-    let _room = room(w as u64 * h as u64 * 40);
+    with_room(w as u64 * h as u64 * 40, || cook(path))
+}
+fn cook(path: &Path) -> Result<Texture> {
     let mut r = image::ImageReader::open(path).with_context(|| format!("{} is missing", path.display()))?;
     r.no_limits();
     let img = r.decode().with_context(|| format!("{} cannot be read", path.display()))?.into_rgb32f();

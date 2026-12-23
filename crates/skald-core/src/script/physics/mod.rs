@@ -15,7 +15,7 @@ use super::{
 use crate::{
     phys::{Hit, Sight},
     scene::{ChainDesc, ColliderDesc, JointDesc, VehicleDesc, VolumeDesc, quat_deg},
-    world::Blast,
+    world::{Blast, is_plant},
 };
 use glam::Vec3;
 use mlua::{Lua, LuaSerdeExt, Table, UserDataMethods, Value};
@@ -84,7 +84,10 @@ fn ignored(t: &Table) -> R<u32> {
 pub(super) fn hit_table(lua: &Lua, h: Hit) -> R<Table> {
     let t = lua.create_table()?;
     (t.set("pos", V3(h.pos))?, t.set("normal", V3(h.normal))?, t.set("dist", h.dist)?);
-    if h.entity != 0 {
+    // Ein Stamm im Land ist kein Ding, aber eine Pflanze
+    if let Some(p) = with(lua, |w| w.scape.as_ref().and_then(|s| s.plant_of(h.entity)))? {
+        t.set("plant", p.to_string())?;
+    } else if h.entity != 0 {
         t.set("entity", handle(lua, h.entity)?)?;
     }
     Ok(t)
@@ -143,7 +146,7 @@ pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
         let id = match t {
             Value::String(n) => {
                 let n = n.to_string_lossy();
-                with(lua, |w| w.yard.vehicles.iter().find(|v| v.desc.name == n || v.desc.body == n).map(|v| v.id))?
+                with(lua, |w| w.yard.carts.iter().find(|v| v.desc.name == n || v.desc.body == n).map(|v| v.id))?
             }
             Value::Table(t) => {
                 let d: VehicleDesc = lua.from_value(Value::Table(ends(lua, &t, &["body"])?))?;
@@ -175,7 +178,7 @@ pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
             .map(|t| t.id)
             .collect();
         ids.dedup();
-        ids.into_iter().filter(|i| *i != 0).map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
+        ids.into_iter().filter(|i| *i != 0 && !is_plant(*i)).map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
     m.add_method("sweep", |lua, _, t: Table| {
         let t = ends(lua, &t, &[])?;

@@ -30,7 +30,7 @@ hulls = ["crate"]       # models a script creates with shape = "hull"
 layers = { ghost = ["fixed", "soil"] }   # own layers and what they collide with
 ```
 
-A layer may list `fixed`, `soil`, `loose`, `limbs`, `debris`, `characters` and other layers of the scene.
+A layer may list `fixed`, `soil`, `loose` (cars too), `limbs`, `debris`, `characters` and other layers of the scene.
 
 ## Joints
 
@@ -84,6 +84,17 @@ When the thing that holds a joint breaks, the joint stays on the fragment it was
 
 ## Vehicles
 
+There are two kinds of things on wheels:
+
+| | `[[vehicle]]`, this section | `car = "…"`, see [Cars](cars.md) |
+|---|---|---|
+| Take it for | things that roll along: a cart, a mine wagon, a trolley, something towed or pushed | things that are driven for their own sake: races, chases, a car or truck the player steers |
+| What it is | any loose entity with collider and mass, four rays under it | a data sheet: engine, gearbox, tyres, brakes, wings, damage, sound, tyre marks, driver |
+| Cost of one | one ray per wheel and step | about 0.25 ms per frame |
+| Breaks | into pieces like any other body | loses parts, gets scratches |
+
+Rule of thumb: if somebody sits at a steering wheel, take a car. If it only has to roll, take a vehicle. Both can stand in one scene and bump into each other.
+
 `[[vehicle]]` puts a loose entity on sprung wheels. Every wheel is a ray with a spring and tyre friction. If the body breaks, the wheels roll away.
 
 ```toml
@@ -135,10 +146,15 @@ The axle of a wheel model lies along x. `drive = false` is a wheel that only rol
 
 Every character can fall. The engine measures the limbs from the skin and builds bodies and joints from the skeleton, for humans, four-legged animals and chains of bones. Muscles keep pulling towards the animation, so nobody collapses like a sack.
 
+People catch themselves: while they fall, both hands go to the place on the ground where the body is about to land, the elbows give way on impact, and the head stays off the ground. High in the air the arms row. The dead (`limp = 0`) do not, `catch` decides otherwise.
+
+A hard blow with `e:strike`, or the edge of a `world:blast`, also pushes the whole body: 180 Ns against a man of 85 kg are 2 m/s. For a moment the feet have little grip, so the movement graph picks steps that catch up with the body. From `knock` on it is a fall.
+
 ```lua
 guard:fall{ vel = v3(0, 3, -6) }                    -- thrown
 guard:fall{ limp = 0 }                              -- dead
 guard:strike(hit.pos, hit.dir * 25)                 -- only the part that was hit gives way
+guard:strike(hit.pos, hit.dir * 180)                -- it also costs steps
 guard:rise()                                        -- gets up from any position
 ```
 
@@ -149,6 +165,7 @@ A `[ragdoll]` table in `characters/<name>.toml` changes what was measured:
 | `power` | 1 | Strength of the muscles |
 | `limp` | 0.05 | How much of it is left on the ground |
 | `knock` | 0 | Falls by itself when something pushes it by this many m/s, 0 = only when a script says so |
+| `stagger` | 1 | Share of a blow that pushes the whole body, 0 = only the limb gives way |
 | `rise` | – | Gets up this many seconds after coming to rest |
 | `rise_back`, `rise_front` | built in | Clips for getting up |
 | `material` | `"flesh"` | For sounds |
@@ -246,7 +263,7 @@ heavy_sound = "splinter"
 heavy = 0.2             # from this many m² of broken surface on
 ```
 
-`[[impact]]` also has `heavy_sound`, `heavy` (Ns), `min` and `full` (m/s for silence and full volume), `every` (seconds between two sounds of this rule). Both have `vol`, `pitch = [low, high]` and `range`.
+`[[impact]]` also has `heavy_sound`, `heavy` (Ns), `min` and `full` (m/s for silence and full volume), `every` (seconds between two sounds of this rule). Both have `vol`, `pitch = [low, high]` and `range`. `kind` in `fx` is any effect from [the library](effects.md), the other keys are those of `fx:burst`.
 
 ## In scripts
 
@@ -266,7 +283,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `e:slide(way, { … })` | Moves a thing that has a collider but no mass and no skeleton as far as nothing is in the way. See [Moving things by hand](#moving-things-by-hand). |
 | `e:kick(impulse, at)` | Push in Ns |
 | `e:grab(item, { bone, at, force })`, `e:throw(velocity)`, `e.holding` | Carry and throw, without a velocity it is let go. Too heavy a thing slips away (`drop`). |
-| `e:fall{ vel, impulse, at, tone, limp, rise }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand()`, `e.down` | Ragdoll. `stand` is up at once. |
+| `e:fall{ vel, impulse, at, tone, limp, catch, rise }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand()`, `e.down` | Ragdoll. `stand` is up at once. |
 | `e:loosen(collider, mass)` | A thing in a hand becomes a loose body |
 | `e:smash(at, impulse, radius)` | Hit a breakable thing. Returns how much of the push it used up. |
 | `e:crumble()`, `e:mend()`, `e.broken`, `e.standing` | Break all of it, make it whole, 1 = stands completely |

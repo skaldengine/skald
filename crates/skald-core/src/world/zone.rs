@@ -34,6 +34,8 @@ pub struct Zone {
     /// Lichter, Wasser und Schwaden, solange sie da ist
     pub(super) scene: SceneDesc,
     need: Arc<OnceLock<Needs>>,
+    /// Ihre Felder in `World::fields`
+    fields: Vec<u64>,
 }
 #[derive(Default)]
 enum State {
@@ -79,7 +81,7 @@ impl World {
                 id
             });
             let (scene, need) = Default::default();
-            self.zones.push(Zone { desc, state: State::Away, stand_in, height: None, scene, need });
+            self.zones.push(Zone { desc, state: State::Away, stand_in, height: None, scene, need, fields: vec![] });
         }
     }
     /// Einmal je Bild. `now`: Die Kamera ist gesprungen, was dort steht, muss sofort da sein.
@@ -99,7 +101,8 @@ impl World {
             }
             self.zones[k].state = s;
         }
-        self.tend_water(wet, now)?;
+        let (more, first) = self.tend_scape();
+        self.tend_water(wet || more, now || first)?;
         if now {
             self.settle_nav();
         }
@@ -107,7 +110,8 @@ impl World {
     }
     fn tend(&mut self, a: &Assets, k: usize, s: State, now: bool, wet: &mut bool) -> Result<State> {
         let z = &self.zones[k];
-        let d = z.desc.distance(self.eye);
+        let more = self.panes.more.iter().map(|m| z.desc.distance(m.0.pos));
+        let d = more.fold(z.desc.distance(self.eye), f32::min);
         let part = if now { usize::MAX } else { PORTION };
         Ok(match s {
             State::Away if d <= z.desc.near => {
@@ -152,19 +156,31 @@ impl World {
         let z = &mut self.zones[k];
         (z.scene, z.height) = (std::mem::take(&mut p.scene), p.height.take());
         *wet |= !z.scene.water.is_empty();
+        let stuck = !z.scene.decal.is_empty();
+        z.fields = p.fields.iter().map(|f| f.key).collect();
+        self.fields.append(&mut p.fields);
         if let Some(h) = &z.height {
             self.height = Some(Arc::new(self.height.as_ref().map_or_else(|| h.clone(), |old| old.with(h))));
             self.phys.renew_soil();
+        }
+        if stuck {
+            self.collect_decals();
         }
     }
     fn depart(&mut self, k: usize, wet: &mut bool) {
         self.announce(k, false);
         let z = &mut self.zones[k];
-        *wet |= !std::mem::take(&mut z.scene).water.is_empty();
+        let old = std::mem::take(&mut z.scene);
+        *wet |= !old.water.is_empty();
+        let gone = std::mem::take(&mut z.fields);
+        self.fields.retain(|f| !gone.contains(&f.key));
         z.need = Default::default();
         if let (Some(h), Some(all)) = (z.height.take(), &self.height) {
             self.height = Some(Arc::new(all.without(&h)));
             self.phys.renew_soil();
+        }
+        if !old.decal.is_empty() {
+            self.collect_decals();
         }
     }
     fn announce(&mut self, k: usize, here: bool) {
@@ -176,7 +192,9 @@ impl World {
     }
     /// Alles, was Licht, Wasser und Schwaden hat: die Szene selbst und ihre Zonen
     pub(crate) fn places(&self) -> impl Iterator<Item = &SceneDesc> {
-        std::iter::once(&self.scene).chain(self.zones.iter().map(|z| &z.scene))
+        std::iter::once(&self.scene)
+            .chain(self.zones.iter().map(|z| &z.scene))
+            .chain(self.scape.iter().map(|s| &s.scene))
     }
     fn tend_water(&mut self, wet: bool, now: bool) -> Result<()> {
         if wet {

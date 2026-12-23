@@ -37,7 +37,7 @@ impl Fog {
     pub fn level(&self, hzb: &Image) -> f32 {
         (hzb.w() / self.size[0]).max(1).ilog2() as f32 + 1.0
     }
-    /// Licht je Zelle in diesem Bild
+    /// Licht je Zelle in diesem Bild, mal der Dichte
     pub fn light(&self, cur: usize) -> &Image {
         &self.img[cur]
     }

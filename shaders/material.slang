@@ -1,5 +1,6 @@
 // Aussehen eines Bildpunkts: Boden, ferne Pflanzen oder Gegenstand, dann Nässe. Ergebnis sind die Bilder für das Licht.
 #pragma once
+#include "decals.slang"
 #include "geometry_lists.slang"
 #include "material_contact.slang"
 #include "material_dirt.slang"
@@ -10,6 +11,8 @@
 #include "material_moss.slang"
 #include "material_object.slang"
 #include "material_paint.slang"
+#include "material_road.slang"
+#include "material_scars.slang"
 #include "material_snow.slang"
 #include "material_stack.slang"
 #include "material_wear.slang"
@@ -31,10 +34,12 @@ void object(inout Work w, VOut v) {
     if (RICH && (w.m.flags & M_PAINT) != 0) paint(w, v);
     float schroff = 0;
     if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) schroff = mountain(w, v);
+    if ((w.m.flags & M_ROAD) != 0) road(w, v);
     if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
     if (RICH && w.m.stack_n > 0) stack(w, v);
     if (w.m.folds > 0 && w.dist < 26) folds(w, v);
     if (w.m.wear > 0) wear(w, v);
+    if (w.i->scars != 0) scars(w, v);
     if (w.m.moss > 0 && w.dist < 160)
         grow(w.f, w.s, v.place, w.n, w.wx, w.wy, v.color.r, w.m.moss, w.dist, w.i->snow > .05 ? .75 : .12);
     w.s.ao *= v.color.r;
@@ -80,6 +85,12 @@ GOut shade(VOut v) {
     w.n = normalize(v.normal);
     w.view = f->cam - v.world;
     w.dist = length(w.view);
+    if (w.m.relief > 0) {
+        // Wo das Relief echt ist, braucht es keine Täuschung
+        float k = 1 - relief_fade(f, w.m.relief, w.dist);
+        w.m.a.pom *= w.m.a.relief > 0 ? k : 1;
+        w.m.b.pom *= w.m.b.relief > 0 ? k : 1;
+    }
     w.view /= w.dist;
     if (dot(ng, w.view) < 0) ng = -ng;
     // Blattkarten haben gemittelte Normalen, die nicht zur Drehrichtung passen müssen
@@ -113,6 +124,7 @@ GOut shade(VOut v) {
         object(w, v);
     if (w.i->dirt != 0) dirty(w, v);
     stand(w, v, soil);
+    if (f->decals_n != 0 || (w.i->flags >> 16 & 31) != 0) decals(w, v);
     if (w.i->wet.x >= 1) wet_body(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);

@@ -1,0 +1,75 @@
+# Sportwagen für die Rennstrecke mit Heckmotor und Straßenzulassung, Klasse 911 GT3
+preset = "gt"
+title = "GT"
+mass = 1510
+balance = 0.40
+centre = 0.455
+size = [4.57, 1.88, 1.27]
+clearance = 0.10
+wheelbase = 2.457
+eyes = [-0.37, 1.02, 0.12]
+[front]
+track = 1.60
+radius = 0.343
+width = 0.255
+wheel_mass = 36
+tyre = "semi"
+spring = 72
+damping = [0.38, 0.68]
+bar = 52
+travel = [0.05, 0.06]
+camber = -2.0
+toe = 0.04
+gain = 0.6
+roll_centre = 0.05
+anti = 0.2
+[rear]
+track = 1.56
+radius = 0.361
+width = 0.315
+wheel_mass = 42
+tyre = "semi"
+spring = 108
+damping = [0.38, 0.68]
+bar = 26
+travel = [0.055, 0.06]
+camber = -1.8
+toe = 0.15
+gain = 0.7
+roll_centre = 0.09
+anti = 0.4
+[steering]
+lock = 34
+ackermann = 0.6
+caster = 8
+turns = 2.0
+[engine]
+torque = [[1000, 250], [2000, 320], [3000, 385], [4200, 420], [5000, 440], [6100, 470], [7500, 455], [8400, 426], [9000, 385]]
+idle = 900
+limit = 9000
+inertia = 0.11
+drag = 80
+sound = "f6"
+loud = 0.85
+rough = 0.45
+[gearbox]
+gears = [3.75, 2.38, 1.72, 1.34, 1.11, 0.96, 0.84]
+final = 4.19
+reverse = 3.4
+shift = 0.05
+kind = "dual"
+efficiency = 0.93
+[drive]
+layout = "rear"
+split = 0.0
+rear = { power = 0.45, coast = 0.35, preload = 90 }
+[brakes]
+torque = 11000
+balance = 0.60
+hand = 3200
+abs = true
+[aero]
+drag = 0.74
+front = 0.42
+rear = 1.05
+draft = 0.65

@@ -82,25 +82,27 @@ float3 pane_ray(Frame* f, Lit s) {
 void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout float3 spec) {
     if (f->lamps->count == 0) return;
     Sheets q = { pc.depth, pc.normal, pc.material, pc.albedo, pc.vis, pc.visible, pc.now, pc.last, pc.plain != 0 };
-    Surf c = face_of(s.p, s.n, s.v, T2[pc.albedo].Load(int3(px, 0)).rgb, s.mt);
+    LampSurf c = face_of(s.p, s.n, s.v, T2[pc.albedo].Load(int3(px, 0)).rgb, s.mt);
     c.nd = s.nd;
     c.channels = channels_at(f, pc.vis, pc.visible, int2(px));
     lamp_light(f, q, int2(px), c, s.ng, s.o, blue2(f, px, 1), r, diff, spec);
     spec = limit(spec, f, 60);
 }
 /// Was ein Strahl sieht. Trifft er etwas außerhalb des letzten Bildes, geht es dort auf Wunsch noch einmal weiter.
-/// own, sharp: siehe shade()
+/// own, sharp: siehe shade(). Durchsichtiges davor zählt mit, siehe glass_light.slang
 float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, float own, inout uint r, out float t,
     bool sharp = false) {
     // Drinnen heißt „nichts getroffen“ nicht Himmel: Dort sucht der Strahl weiter
     Hit h = trace(f, o, d, max(reach, indoor_at(f, o) * 300), cone);
     t = h.t;
     float3 c = shade(f, h, d, r, own, sharp);
-    if (f->bounces < 2 || !FRESH) return c;
-    float3 e = cosine_dir(h.n, float2(rnd(r), rnd(r)));
-    Hit g = trace(f, h.pos + h.n * (.004 + h.t * .001), e, reach * .5, .2);
-    // An die Stelle des geschätzten Himmelslichts tritt das gefundene
-    return max(c + (shade(f, g, e, r, 0) - guess(f, h)) * lerp(h.albedo, h.albedo * .6, h.metal), 0);
+    if (f->bounces >= 2 && FRESH) {
+        float3 e = cosine_dir(h.n, float2(rnd(r), rnd(r)));
+        Hit g = trace(f, h.pos + h.n * (.004 + h.t * .001), e, reach * .5, .2);
+        // An die Stelle des geschätzten Himmelslichts tritt das gefundene
+        c = max(c + (shade(f, g, e, r, 0) - guess(f, h)) * lerp(h.albedo, h.albedo * .6, h.metal), 0);
+    }
+    return behind_glass(f, o, d, t, clamp((cone - .003) * 33, 1, 5), c);
 }
 /// Richtung, in die eine Fläche mit Rauheit² a spiegelt
 float3 glossy_dir(Lit s, float a, float2 u) {

@@ -1,6 +1,6 @@
 //! Boden und Dinge: nass werden und trocknen, Pfützen, Schnee, Schutz unter Dächern.
 use super::{Weather, WeatherDesc, astro};
-use crate::world::World;
+use crate::world::{CHAR, World};
 use glam::Vec3;
 
 /// So weit nach oben sucht der Schutz
@@ -49,7 +49,9 @@ impl Weather {
         let into = (w.cam.target - w.cam.pos).normalize_or_zero().dot(up) * 0.5 + 0.55;
         let drops = (falls * into.clamp(0.15, 1.0) + self.now.snow * 0.12) * self.open;
         near(&mut self.lens, drops.min(1.0), dt, [0.7, 0.22]);
-        for k in 0..w.entities.len() {
+        let mut from = 0;
+        while let Some(k) = w.entities.next(from, CHAR) {
+            from = k + 1;
             let e = &w.entities[k];
             let Some(c) = e.char.as_ref().filter(|_| (self.tick + e.id).is_multiple_of(10)) else { continue };
             let tall = c.desc.height * e.scale.x;

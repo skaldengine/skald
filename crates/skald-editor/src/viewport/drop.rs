@@ -70,7 +70,11 @@ impl Drop {
         (self.at, self.up) = (h.pos, h.normal);
         if cx.ed.prefs.snap != mods.command {
             let s = cx.ed.prefs.snap_move;
-            (self.at.x, self.at.z) = (step(self.at.x, s), step(self.at.z, s));
+            self.at.x = step(self.at.x, s);
+            match cx.ed.look.flat {
+                true => self.at.y = step(self.at.y, s),
+                false => self.at.z = step(self.at.z, s),
+            }
         }
         let Some(l) = &cx.live else { return };
         let mut w = l.game.world.borrow_mut();

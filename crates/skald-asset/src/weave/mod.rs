@@ -6,7 +6,7 @@ mod knots;
 mod tests;
 
 use crate::{
-    Mesh, RawMesh,
+    Model, RawMesh,
     packed::{open, save},
 };
 use anyhow::{Result, ensure};
@@ -126,7 +126,7 @@ struct Head {
 
 impl Weave {
     /// `raw` gibt das Netz zum Rechnen, `m` die Ecken, die gezeichnet werden
-    pub fn new(raw: &RawMesh, m: &Mesh, d: &FabricDesc) -> Result<Self> {
+    pub fn new(raw: &RawMesh, m: &Model, d: &FabricDesc) -> Result<Self> {
         for n in &d.materials {
             ensure!(raw.materials.contains(n), "there is no material '{n}'. Available: {:?}", raw.materials);
         }
@@ -134,7 +134,7 @@ impl Weave {
         let (knots, tris) = knots::knots(raw, |k| of(&raw.materials, k), d.spacing);
         ensure!(tris.len() > 1, "the cloth is smaller than its spacing of {} m", d.spacing);
         ensure!(knots.len() < 12_000, "the cloth would have {} points, raise 'spacing'", knots.len());
-        let threads = bind::threads(m, |k| of(&m.info.materials, k), &knots, &tris);
+        let threads = bind::threads(&m.figure, |k| of(&m.info.materials, k), &knots, &tris);
         Ok(Self { desc: d.clone(), knots, tris, threads })
     }
     pub fn save(&self, path: &Path) -> Result<()> {

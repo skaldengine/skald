@@ -1,5 +1,6 @@
 // Oberfläche des Wassers zeichnen: Ort, Strömung und Normale je Bildpunkt. Das Aussehen folgt in water_shade.
 #pragma once
+#include "ground_maps.slang"
 #include "math.slang"
 #include "water_types.slang"
 #include "water_waves.slang"
@@ -70,6 +71,9 @@ struct FOut {
 [shader("fragment")]
 FOut water_fs(WOut v) {
     if (T2[pc.s->depth].Load(int3(v.pos.xy, 0)).x > v.pos.z) discard;
+    // Das Rechteck eines Sees in einer Landschaft reicht über sein Ufer hinaus
+    Water* w = pc.w + pc.id;
+    if (w->bound > 0 && water_at(pc.f, v.world.xz) < w->pos.y - .5) discard;
     FOut o;
     o.flow = v.flow;
     o.n = float4(oct_enc(normalize(v.n)), v.half, pc.id + 1);

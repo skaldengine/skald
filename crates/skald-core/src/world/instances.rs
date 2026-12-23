@@ -1,15 +1,62 @@
 //! Welche Netze ein Bild zeigt: Sichtbarkeit, Entfernung, Material und Detailgrad je Ding.
-use super::{Entity, World};
+use super::{Entity, World, lens::Gaze};
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
-use skald_render::{I_LAMP, I_TERRAIN, I_WIND, Instance, MAX_INST};
+use skald_asset::MeshInfo;
+use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, MAX_INST};
+use skald_work::{each_with, gather, part};
 use std::collections::HashMap;
+
+/// So viele Dinge sieht ein Kern am Stück durch
+const CHUNK: usize = 1024;
+
+/// Ein Ding, das im Bild vorkommt
+struct Shown<'a> {
+    e: &'a Entity,
+    mesh: u32,
+    skinned: Option<u32>,
+    size: f32,
+    model: Option<&'a MeshInfo>,
+}
 
 impl World {
     pub(super) fn instances(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> Vec<Instance> {
-        let mut out = vec![];
-        for e in &self.entities {
-            let Some(&m) = mesh.get(&e.model) else { continue };
+        let all: &[Entity] = &self.entities;
+        let shown = gather(all.len(), CHUNK, |r, out| self.shown(&all[r], mesh, slot, out));
+        // Zerbrochenes zeigt statt seines Netzes viele Stücke
+        let (broken, shown): (Vec<_>, Vec<_>) = shown.into_iter().partition(|s: &Shown| self.wrecks.of(s.e).is_some());
+        // Die Liste von vorhin: Ihr Speicher ist schon da
+        let gaze = self.any_held().then(|| self.gaze());
+        let mut out = self.spare.take();
+        out.resize_with(shown.len(), || Instance::new(0, Mat4::IDENTITY));
+        each_with(&mut out, CHUNK / 4, |k, i| *i = self.placed(&shown[k], gaze.as_ref()));
+        for s in &broken {
+            if let Some(w) = self.wrecks.of(s.e) {
+                w.show(mesh, &self.placed(s, gaze.as_ref()), &mut out);
+            }
+        }
+        if let Some(l) = &self.sim {
+            part!("simulation");
+            l.instances(self, mesh, &mut out);
+        }
+        self.nearest(&mut out);
+        out
+    }
+    fn shown<'a>(
+        &'a self,
+        all: &'a [Entity],
+        mesh: &HashMap<String, u32>,
+        slot: &HashMap<u32, u32>,
+        out: &mut Vec<Shown<'a>>,
+    ) {
+        // Gleiche Modelle stehen meist hintereinander, das spart das Nachschlagen
+        let (mut name, mut known) = ("", None);
+        for e in all {
+            if e.model != name {
+                name = &e.model;
+                known = mesh.get(name).map(|m| (*m, self.models.get(name).map(|m| &**m)));
+            }
+            let Some((m, model)) = known else { continue };
             let thin = self.thinned(e);
             // 1 = an der Grenze, ab der das Ding verschwindet
             let gone = if e.far > 0.0 { e.pos.distance(self.cam.pos) / (e.far * thin.1) } else { 0.0 };
@@ -20,22 +67,22 @@ impl World {
             if e.char.is_some() && skinned.is_none() {
                 continue;
             }
-            let mut i = self.instance(e, m, skinned);
-            if gone > 0.8 && !e.rt {
-                // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild
-                i.xform *= Mat4::from_scale(Vec3::splat((1.0 - gone) * 5.0));
-            }
-            if thin.0 < 1.0 {
-                i.xform *= Mat4::from_scale(Vec3::splat(thin.0));
-            }
-            self.tune(e, &mut i);
-            match self.wrecks.of(e) {
-                Some(w) => w.show(mesh, &i, &mut out),
-                None => out.push(i),
-            }
+            // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild
+            let size = if gone > 0.8 && !e.rt { (1.0 - gone) * 5.0 } else { 1.0 };
+            out.push(Shown { e, mesh: m, skinned, size: size * thin.0, model });
         }
-        self.nearest(&mut out);
-        out
+    }
+    fn placed(&self, s: &Shown, gaze: Option<&Gaze>) -> Instance {
+        let mut i = self.instance(s.e, s.mesh, s.skinned);
+        if s.size != 1.0 {
+            i.xform *= Mat4::from_scale(Vec3::splat(s.size));
+        }
+        if let (Some(h), Some(g)) = (&s.e.held, gaze) {
+            (i.xform, i.rt) = (self.drawn(h, g), false);
+            i.flags |= I_HELD;
+        }
+        tune(s, &mut i);
+        i
     }
     /// Weniger Bewuchs für schwache Karten: Größe und Reichweite, je 0 bis 1. In der Nähe bleibt alles stehen, weiter
     /// weg schrumpfen erst die einen, dann die anderen
@@ -66,6 +113,8 @@ impl World {
     fn hidden(&self, e: &Entity) -> bool {
         !e.visible
             || e.dissolve >= 1.0
+            // Was vor dem Auge ist, gehört auf einem geteilten Bildschirm der ersten Kamera
+            || e.held.as_ref().is_some_and(|h| self.panes.now != 0 || self.veiled(h))
             || e.attach.as_ref().is_some_and(|a| self.get(a.parent).is_none_or(|p| !p.visible))
     }
     fn instance(&self, e: &Entity, mesh: u32, skinned: Option<u32>) -> Instance {
@@ -78,10 +127,16 @@ impl World {
         }
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.id = e.id;
+        if e.unseen {
+            i.flags |= I_UNSEEN;
+        }
         i.skinned = skinned;
-        i.channels = e.channels;
+        (i.channels, i.scars) = (e.channels, e.scars);
         if e.light.as_ref().is_some_and(|l| l.kind == Kind::Mesh && l.strength() > 0.0) {
             i.flags |= I_LAMP;
+        }
+        if self.panes.hides(e.id) || e.attach.as_ref().is_some_and(|a| self.panes.hides(a.parent)) {
+            i.flags |= I_UNSEEN;
         }
         let who = e.attach.as_ref().and_then(|a| self.get(a.parent)).unwrap_or(e);
         i.wet = [(who.soak[0] * 255.0).floor() + who.wet.min(0.999), who.pos.y + who.soak[1]];
@@ -89,6 +144,7 @@ impl World {
         let d = if e.dirt > 0.0 { e } else { who };
         i.dirt = [d.dirt_color[0], d.dirt_color[1], d.dirt_color[2], d.dirt];
         i.paint = e.paint.clone();
+        i.decals = (!e.decals.is_empty()).then(|| e.decals.clone());
         if skinned.is_none() {
             i.prev = e.prev;
         } else {
@@ -108,22 +164,21 @@ impl World {
             (lo + hi) * 0.5 - model()
         })
     }
-    /// Sonderfälle: lange Leiber, Laub, Gelände
-    fn tune(&self, e: &Entity, i: &mut Instance) {
-        if let Some(c) = e.char.as_ref().filter(|c| c.anim.rig.free.is_some()) {
-            i.body = c.anim.global.iter().map(|g| g.1).collect();
-            i.lod_bias = 1.6;
+}
+/// Sonderfälle: lange Leiber, Laub, Gelände
+fn tune(s: &Shown, i: &mut Instance) {
+    if let Some(c) = s.e.char.as_ref().filter(|c| c.anim.rig.free.is_some()) {
+        i.body = c.anim.global.iter().map(|g| g.1).collect();
+        i.lod_bias = 1.6;
+    }
+    if s.e.wind {
+        i.flags |= I_WIND;
+        if s.model.is_some_and(|m| m.cards) {
+            i.lod_bias = 0.45; // Laub verzeiht grobe Stufen, und es ist überall
         }
-        let model = self.models.get(&e.model);
-        if e.wind {
-            i.flags |= I_WIND;
-            if model.is_some_and(|m| m.cards) {
-                i.lod_bias = 0.45; // Laub verzeiht grobe Stufen, und es ist überall
-            }
-        }
-        if model.is_some_and(|m| m.ground || m.materials.first().is_some_and(|m| m == "terrain")) {
-            i.flags |= I_TERRAIN;
-            i.lod_bias = 2.0;
-        }
+    }
+    if s.model.is_some_and(|m| m.ground || m.materials.first().is_some_and(|m| m == "terrain")) {
+        i.flags |= I_TERRAIN;
+        i.lod_bias = 2.0;
     }
 }

@@ -4,12 +4,12 @@ use crate::{
     assets::Assets,
     input::{Input, Replay},
     net::{Net, Rules},
-    scene::SceneDesc,
     settings::Saved,
     world::{Goto, World},
 };
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
+use skald_work::part;
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 /// Zufall eines neuen Spiels
@@ -47,14 +47,23 @@ impl Game {
         build(a, scene, SEED)
     }
     /// Mit einer Welt aus [`Self::world`] beginnen
-    pub fn with(a: &Assets, mut w: World, store: Map<String, Value>) -> Result<Self> {
+    pub fn with(a: &Assets, w: World, store: Map<String, Value>) -> Result<Self> {
+        Self::begin(a, w, store, SEED)
+    }
+    fn begin(a: &Assets, mut w: World, store: Map<String, Value>, seed: u64) -> Result<Self> {
         let scene = w.scene_name.clone();
         w.store = store.clone();
         let (world, script, net) = run(a, w, None)?;
-        let replay = Replay { scene: scene.clone(), store: store.clone(), ..fresh(a) };
+        let replay = Replay { seed, scene: scene.clone(), store: store.clone(), ..fresh(a) };
         let mark = Mark { frame: 0, scene, store, settings: replay.settings.clone() };
-        net.iter().for_each(|n| n.borrow_mut().set_seed(SEED));
+        net.iter().for_each(|n| n.borrow_mut().set_seed(seed));
         Ok(Self { world, script, mark, replay, bot: None, next: None, net, rolled: Default::default() })
+    }
+    /// Eine Szene mit einem mitgelieferten Baustein statt ihres Skripts und eigenem Zufall, für `skald balance`
+    pub fn drill(a: &Assets, scene: &str, module: &str, store: Map<String, Value>, seed: u64) -> Result<Self> {
+        let mut w = build(a, scene, seed)?;
+        w.scene.script = Some(module.into());
+        Self::begin(a, w, store, seed)
     }
     /// Eine Welt aus [`Self::world`] ohne ihr Skript: Es geschieht nichts von selbst. Für den Editor
     pub fn still(a: &Assets, w: World) -> Result<Self> {
@@ -102,28 +111,40 @@ impl Game {
     /// Ein Bild weiter. `out` ist die Bildgröße für die Oberfläche.
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
         let input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
-        self.replay.frames.push(input);
+        self.replay.frames.push(input.clone());
         if self.net.as_ref().is_some_and(|n| n.borrow().awake && n.borrow().rules.roll()) {
             return self.roll(a, input, out);
         }
         {
+            part!("begin");
             let mut w = self.world.borrow_mut();
             w.begin(input);
             w.ui.begin(out);
+            w.pane_lines();
         }
         let net = self.net.clone().filter(|n| self.awake(n));
-        if let Some(n) = &net {
-            self.script.net_begin(n, &self.world)?;
-        }
-        self.script.tick(&self.world)?;
-        if let Some(n) = &net {
-            self.script.net_end(n)?;
+        {
+            part!("script");
+            if let Some(n) = &net {
+                self.script.net_begin(n, &self.world)?;
+            }
+            self.script.tick(&self.world)?;
+            if let Some(n) = &net {
+                self.script.net_end(n)?;
+            }
         }
         self.world.borrow_mut().step();
-        let jump = self.world.borrow().cut;
-        self.world.borrow_mut().tend_zones(a, jump)?;
-        self.script.after(&self.world)?;
+        {
+            part!("zones");
+            let jump = self.world.borrow().cut;
+            self.world.borrow_mut().tend_zones(a, jump)?;
+        }
+        {
+            part!("events and draw()");
+            self.script.after(&self.world)?;
+        }
         if let Some(n) = &net {
+            part!("network");
             n.borrow_mut().after(&mut self.world.borrow_mut());
             if let Some(g) = self.follow(a)? {
                 return self.enter(a, g);
@@ -215,7 +236,7 @@ fn load(a: &Assets, r: &Replay) -> Result<Running> {
     run(a, w, None)
 }
 pub(super) fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
-    World::new(a, scene, SceneDesc::load(a, scene)?, seed)
+    World::new(a, scene, a.scene(scene)?, seed)
 }
 type Running = (Shared, Script, Option<SharedNet>);
 /// Das Skript der Szene beginnen. `net`: Verbindung aus der vorigen Szene

@@ -6,8 +6,8 @@ use super::{
 };
 use crate::files;
 use anyhow::{Context, Result, ensure};
-use rayon::prelude::*;
 use skald_asset::{
+    apart,
     shatter::{BreakDesc, Shards},
     weave::Weave,
 };
@@ -38,7 +38,7 @@ impl Assets {
         let count = |(n, d): &(&String, &BreakDesc)| -> Result<(String, usize)> {
             Ok((n.to_string(), self.cook.shards(n, d)?.pieces.len()))
         };
-        for (n, count) in here.par_iter().map(count).collect::<Result<Vec<_>>>()? {
+        for (n, count) in apart(&here, count)? {
             models.extend((0..count).map(|k| shard_name(&n, k)));
         }
         Ok(())

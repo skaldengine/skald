@@ -49,6 +49,11 @@ pub enum Event {
         speed: f32,
         size: f32,
     },
+    /// Die Vorführung ist bei einer Bemerkung angekommen, "end" = vorbei
+    Tape {
+        name: String,
+        data: serde_json::Value,
+    },
     /// Eine Einstellung ist jetzt anders. Abschnitt oder leer: mehrere
     Setting {
         key: String,
@@ -59,6 +64,13 @@ pub enum Event {
         what: &'static str,
         value: f32,
         speed: f32,
+    },
+    /// Zwei Figuren tun etwas zusammen: getroffen, fertig oder auseinander
+    Pair {
+        name: String,
+        a: u32,
+        b: u32,
+        what: &'static str,
     },
     /// Eine Figur beginnt zu sprechen. `text` für Untertitel, leer = keiner
     Say {
@@ -71,6 +83,19 @@ pub enum Event {
     Zone {
         name: String,
         here: bool,
+    },
+    /// Die Kamera ist jetzt in dieser Gegend des Landes oder hat sie verlassen
+    Region {
+        name: String,
+        here: bool,
+    },
+    /// Eine Simulation meldet etwas: `kind` ist die Tabelle, `count` wie viele es auf einmal waren
+    Sim {
+        kind: String,
+        id: u64,
+        pos: Vec3,
+        name: String,
+        count: u32,
     },
     /// Etwas aus der Physik
     Stir(super::Stir),

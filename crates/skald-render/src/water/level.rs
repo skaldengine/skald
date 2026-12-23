@@ -107,7 +107,10 @@ impl Map {
     fn lake(&mut self, w: &WaterDesc) {
         let (c, s) = lake(w);
         self.put(c, s + 3.0, |p| {
-            let d = ((p - c).abs() - s).max_element().max(0.0);
+            let mut d = ((p - c).abs() - s).max_element().max(0.0);
+            if let Some(shore) = &w.shore {
+                d = d.max(shore.at(p) * 3.0 / shore.margin());
+            }
             (d < 3.0).then_some((d, Vec3::new(0.0, w.pos.y, 0.0)))
         });
     }

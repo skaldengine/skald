@@ -41,7 +41,7 @@ impl Party {
         self.air.advance(end);
         for k in last {
             let m = self.member(k).unwrap();
-            m.tick(a, end, t.keys, t.out, k == t.who).with_context(|| match k {
+            m.tick(a, end, t.keys.clone(), t.out, k == t.who).with_context(|| match k {
                 0 => "server".into(),
                 k => format!("player {k}"),
             })?;

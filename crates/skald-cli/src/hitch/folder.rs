@@ -46,7 +46,7 @@ impl Job {
         let at = self.from + self.replay.frames.len();
         let to = self.until.min(all.len()).min(at + PIECE);
         // Zurückgespult: Was fehlt, gibt es nicht mehr
-        self.replay.frames.extend(all.get(at..to).unwrap_or_default());
+        self.replay.frames.extend(all.get(at..to).unwrap_or_default().iter().cloned());
         let done = at + PIECE >= self.until || to <= at;
         if let Some(shot) = self.shot.take_if(|x| x.is_ready(&s.e.gpu)) {
             let (w, h, px) = shot.develop(&s.e.gpu);

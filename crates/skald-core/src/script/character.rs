@@ -4,7 +4,7 @@ use super::{
     access::{V3, attempt, table_or, with},
     entity::{Ent, field, handle, info},
     error::{bad, err},
-    face,
+    face, flat,
 };
 use crate::{
     scene::quat_deg,
@@ -21,6 +21,8 @@ struct PlayOpts {
     start: f32,
     /// Am Ende stehen bleiben
     hold: bool,
+    /// Nur Bilder in 2D: von vorn, auch wenn sie schon läuft
+    again: bool,
 }
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
@@ -56,18 +58,59 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     fn char(e: Option<&Entity>) -> Option<&Char> {
         e.and_then(|e| e.char.as_deref())
     }
-    info(f, "grounded", |e| char(e).is_none_or(|c| c.grounded));
+    info(f, "grounded", |e| match e.and_then(flat::mover) {
+        Some(m) => m.ground,
+        None => char(e).is_none_or(|c| c.grounded),
+    });
     info(f, "sliding", |e| char(e).is_some_and(|c| c.stance.sliding));
     // Ding, auf dem sie steht, nil = Gelände oder Luft
-    f.add_field_method_get("ground", |lua, t| match with(lua, |w| char(w.get(t.0)).map_or(0, |c| c.stance.on))? {
-        0 => Ok(Value::Nil),
-        id => handle(lua, id),
+    f.add_field_method_get("ground", |lua, t| {
+        match with(lua, |w| {
+            let e = w.get(t.0);
+            e.and_then(flat::mover).map_or_else(|| char(e).map_or(0, |c| c.stance.on), |m| m.on)
+        })? {
+            0 => Ok(Value::Nil),
+            id => handle(lua, id),
+        }
     });
     // Aktuelle Animation: Name, Zeit
-    info(f, "clip", |e| char(e).and_then(|c| c.anim.current()).map(|x| x.0.to_string()));
-    info(f, "clip_time", |e| char(e).and_then(|c| c.anim.current()).map_or(0.0, |x| x.1));
-    value(f, "vel", |c| V3(c.vel), |c, v| c.want = v.0);
+    info(f, "clip", |e| match e.and_then(|e| e.sprite.as_ref()) {
+        Some(s) => Some(s.clip().to_string()),
+        None => char(e).and_then(|c| c.anim.current()).map(|x| x.0.to_string()),
+    });
+    info(f, "clip_time", |e| match e.and_then(|e| e.sprite.as_ref()) {
+        Some(s) => s.play.time(&s.drawn.sheet.clips),
+        None => char(e).and_then(|c| c.anim.current()).map_or(0.0, |x| x.1),
+    });
+    // In 2D die Geschwindigkeit des Körpers
+    f.add_field_method_get("vel", |lua, t| {
+        attempt(lua, |w| match (w.vel2(t.0), w.get_mut(t.0)) {
+            (Some(v), _) => Ok(V3(v.extend(0.0))),
+            (_, Some(e)) => figure(e).map(|c| V3(c.vel)),
+            _ => bad("'vel' cannot be read: the entity no longer exists"),
+        })
+    });
+    f.add_field_method_set("vel", |lua, t, v: V3| {
+        attempt(lua, |w| match (w.vel2(t.0), w.get_mut(t.0)) {
+            (Some(_), _) => Ok(w.set_vel2(t.0, v.0.truncate())),
+            (_, Some(e)) => figure(e).map(|c| c.want = v.0),
+            _ => bad("'vel' cannot be set: the entity no longer exists"),
+        })
+    });
     value(f, "jump", |c| c.vy, |c, v| (c.vy, c.grounded) = (v, false));
+    // Gilt für Figuren und für Körper in 2D
+    fn weight(e: &mut Entity) -> R<&mut f32> {
+        match e.body2 {
+            Some(_) => Ok(&mut e.body2.as_mut().unwrap().desc.gravity),
+            None => figure(e).map(|c| &mut c.gravity),
+        }
+    }
+    field(f, "gravity", |e| weight(e).map(|g| *g), |e, v: f32| weight(e).map(|g| *g = v));
+    value(f, "accel", |c| c.accel, |c, v| c.accel = v.max(0.0));
+    // Umriss beim Ducken: Anteil der Höhe
+    value(f, "low", |c| c.low, |c, v| c.low = v.clamp(0.2, 1.0));
+    info(f, "height", |e| char(e).map_or(0.0, |c| c.desc.height * e.map_or(1.0, |e| e.scale.y)));
+    info(f, "radius", |e| char(e).map_or(0.0, |c| c.desc.radius * e.map_or(1.0, |e| e.scale.x)));
     value(f, "solid", |c| c.solid, |c, v| c.solid = v);
     value(f, "hurtable", |c| c.hurtable, |c, v| c.hurtable = v);
     value(f, "frozen", |c| c.frozen, |c, v| c.frozen = v);
@@ -84,6 +127,10 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
 
 fn animation<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("play", |lua, t, (n, o): (String, Option<Table>)| {
+        if with(lua, |w| w.get(t.0).is_some_and(|e| e.sprite.is_some()))? {
+            let o: PlayOpts = table_or(lua, o)?;
+            return with(lua, |w| flat::play(w, t.0, &n, o.speed, o.again))?.unwrap_or(Ok(0.0));
+        }
         let c = attempt(lua, |w| w.clip(t.0, &n).map_err(err))?;
         let (o, aim) = super::motion::aim(lua, &c, o)?;
         let o: PlayOpts = table_or(lua, o)?;
@@ -158,6 +205,16 @@ fn body<M: UserDataMethods<Ent>>(m: &mut M) {
             let Some(k) = c.anim.rig.bone(&n) else { return bad(format!("there is no bone '{n}'")) };
             c.anim.line.turn.insert(k, quat_deg([a, b.unwrap_or(0.0), r.unwrap_or(0.0)]));
             Ok(())
+        })
+    });
+    // Passt sie mit dieser Höhe (Anteil) dorthin, wo sie steht?
+    m.add_method("fits", |lua, t, (low, at): (Option<f32>, Option<V3>)| {
+        attempt(lua, |w| {
+            let Some(e) = w.get(t.0) else { return Ok(false) };
+            let Some(c) = &e.char else { return bad(format!("'{}' is not a character", e.name)) };
+            let mut b = c.build(t.0, e.scale.x);
+            b.height = c.desc.height * e.scale.x * low.unwrap_or(1.0);
+            Ok(w.phys.fits(&b, at.map_or(e.pos, |p| p.0)))
         })
     });
     m.add_method("bone", |lua, t, n: String| {

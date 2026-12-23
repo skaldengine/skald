@@ -1,0 +1,8 @@
+# The player character. One sees it in mirrors and as a shadow, the view is through its eyes.
+model = "wanderer"
+anims = "wanderer"          # anims/wanderer.toml
+idle = "stand"
+radius = 0.30
+height = 1.8
+weight = 80
+print = [0, 0, 0]           # no footprints

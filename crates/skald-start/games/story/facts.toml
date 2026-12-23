@@ -1,0 +1,8 @@
+# What is true in the story. Everything a condition may ask is declared here with its first value: skald docs quests
+[stone]
+heard = { value = false, note = "The hero knows what the stone was for" }
+lit = { value = false, note = "It shines again" }
+[wren]
+trust = { value = 0, min = -2, max = 2, note = "Below 0 she keeps things to herself" }
+name = { value = false, note = "She has said whose name she calls" }
+thanked = { value = false, note = "The last talk is over" }

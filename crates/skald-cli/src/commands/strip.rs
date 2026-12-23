@@ -116,7 +116,7 @@ fn watch(s: &mut Session, p: &Plan, code: Option<&str>, frames: usize) -> Result
     let mut t = Track::default();
     begin(s, code)?;
     for _ in 0..frames {
-        s.e.tick(p.input)?;
+        s.e.tick(p.input.clone())?;
         let w = s.e.game.world.borrow();
         match p.who.and_then(|id| w.get(id)) {
             Some(e) => t.note(&w, e),
@@ -139,7 +139,7 @@ fn shoot(s: &mut Session, p: &Plan, code: Option<&str>, moments: &[Moment], row:
     let e = p.eye.unwrap_or_default();
     begin(s, code)?;
     for (n, m) in moments.iter().enumerate() {
-        s.advance(p.input, m.frame.saturating_sub(now), &e)?;
+        s.advance(p.input.clone(), m.frame.saturating_sub(now), &e)?;
         now = now.max(m.frame);
         let t = m.frame as f32 / 60.0;
         let name = if row > 0 { "B " } else { "" };

@@ -23,20 +23,30 @@ impl Phys {
         h.and_then(|h| hit_ground(from, d, limit, h)).or(solid)
     }
 }
+/// Weiter weg genügt ein Land auf einen Meter genau
+const FAR: f32 = 24.0;
+
 /// Boden: in Schritten entlanggehen, dann verfeinern
 fn hit_ground(from: Vec3, d: Vec3, limit: f32, h: &Height) -> Option<Hit> {
     let below = |t: f32| {
         let p = from + d * t;
-        p.y < h.at(p.x, p.z)
+        // Aus der Ferne genügt es grob. Unter dem Boden kann noch eine Höhle sein
+        let y = if t > FAR { h.wide(p.x, p.z) } else { h.at(p.x, p.z) };
+        (p.y < y && !h.gap(p), p.y - y)
     };
+    // Über einem Land geht es in Schritten nach dem Abstand zum Boden, sonst dauert ein Blick zum Horizont zu lange
+    let leap = if h.is_land() { 0.35 } else { 0.0 };
+    let mut over = 0.0;
     let (mut a, mut t) = (0.0, 0.0f32);
     while t < limit {
-        t = (t + 0.1 + (from + d * t).distance(from) * 0.02).min(limit);
-        if below(t) {
+        t = (t + (0.1 + (from + d * t).distance(from) * 0.02).max(over * leap)).min(limit);
+        let (hit, gap) = below(t);
+        over = gap;
+        if hit {
             let mut b = t;
             for _ in 0..12 {
                 let m = (a + b) * 0.5;
-                if below(m) { b = m } else { a = m }
+                if below(m).0 { b = m } else { a = m }
             }
             let p = from + d * a;
             return Some(Hit { entity: 0, pos: p, normal: h.normal(p.x, p.z), dist: a });

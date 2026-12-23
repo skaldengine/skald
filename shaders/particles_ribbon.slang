@@ -36,6 +36,7 @@ B ribbons_vs(uint vi: SV_VertexID) {
 [shader("fragment")]
 Over ribbons_fs(B v) {
     Frame* f = pc.f;
+    if (other_side(v.pos.xy, v.w)) discard;
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
     float sd = z <= 0 ? 1e4 : f->near / z, a = 0, x = v.uv.x, y = v.uv.y, t = f->time;
     float3 c = v.color.rgb;

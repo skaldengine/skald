@@ -105,7 +105,7 @@ impl World {
         for (at, a) in tears.iter().step_by(step) {
             for f in &b.fx {
                 let n = (f.count as f32 * (a / b.heavy.max(1e-3) * 14.0).clamp(0.12, 1.0)).ceil() as u32;
-                self.burst(&FxDesc { pos: *at + f.pos, ..f.clone() }, n);
+                self.puff(&FxDesc { pos: *at + f.pos, ..f.clone() }, n);
             }
         }
     }

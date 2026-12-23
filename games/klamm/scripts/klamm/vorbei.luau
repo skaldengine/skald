@@ -22,33 +22,7 @@ local BAHN = {
 local function luftzug(h)
     for _ = 1, 26 do
         local p = h.e.pos + v3(rand(-7, 9), rand(0.2, 5), rand(-4, 10))
-        fx:burst {
-            kind = "brocken",
-            pos = p,
-            count = 5,
-            area = v3(3, 1.5, 3),
-            vel = v3(0, 0.6, -13),
-            spread = 3.5,
-            size = rand(0.012, 0.03),
-            life = 2.2,
-            gravity = 1.4,
-            drag = 0.9,
-            wind = 1,
-            color = { 0.20, 0.17, 0.05, 1 },
-        }
-        fx:burst {
-            kind = "staub",
-            pos = p,
-            count = 1,
-            area = v3(4, 1, 4),
-            vel = v3(0, 0.4, -9),
-            spread = 2,
-            size = 0.5,
-            grow = 4,
-            life = 1.6,
-            drag = 1.2,
-            color = { 0.6, 0.6, 0.55, 0.05 },
-        }
+        fx:play("leaf_gust", { pos = p, vel = v3(0, 0.6, -13) })
         wait(0.045)
     end
 end

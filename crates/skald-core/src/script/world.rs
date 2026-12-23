@@ -5,12 +5,13 @@ use super::{
     entity::handle,
     env::EnvU,
     error::{bad, err},
-    physics, traverse,
+    parts, physics, traverse,
     weather::{SkyU, WeatherU},
 };
 use crate::{
+    assets::Height,
     scene::{EntityDesc, PrefabDesc},
-    world::{Goto, Seam},
+    world::{Goto, Seam, World},
 };
 use glam::Vec3;
 use mlua::{Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
@@ -61,6 +62,7 @@ impl UserData for WorldU {
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         things(m);
+        super::guide::pairs(m);
         places(m);
         physics::world(m);
         // Stimmung aus moods/, überblenden in Sekunden. Ohne Namen zurück zu der der Szene
@@ -103,13 +105,28 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
         })?;
         ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
+    // Streugut ohne Kollision ist kein Ding, zählen lässt es sich trotzdem
+    m.add_method("copies", |lua, _, (model, at, radius): (Option<String>, Option<V3>, Option<f32>)| {
+        with(lua, |w| w.copies(model.as_deref(), at.map(|v| v.0), radius.unwrap_or(f32::MAX)))
+    });
+    // Alles in der Nähe, das Nächste zuerst: mit diesem Tag, Modell oder Namen, ohne Angabe was sich bewegen kann
+    m.add_method("near", |lua, _, (at, far, what): (V3, f32, Option<String>)| {
+        let ids = with(lua, |w| w.near(at.0, far, what.as_deref()))?;
+        ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
+    });
     m.add_method("spawn", |lua, _, t: Table| {
         if t.contains_key("prefab")? {
             let d: PrefabDesc = lua.from_value(Value::Table(t))?;
-            return handle(lua, attempt(lua, |w| w.spawn_prefab(&d).map_err(err))?);
+            let id = attempt(lua, |w| w.spawn_prefab(&d).map_err(err))?;
+            parts::wire(lua, None)?;
+            return handle(lua, id);
         }
-        let d: EntityDesc = lua.from_value(Value::Table(t))?;
-        handle(lua, attempt(lua, |w| w.spawn(&d).map_err(err))?)
+        let (t, own) = parts::split(lua, t)?;
+        let mut d: EntityDesc = lua.from_value(Value::Table(t))?;
+        d.parts = parts::plain(lua, own.as_ref())?;
+        let id = attempt(lua, |w| w.spawn(&d).map_err(err))?;
+        parts::wire(lua, own.map(|p| (id, p)))?;
+        handle(lua, id)
     });
 }
 /// Boden, Wasser, Sehstrahlen
@@ -119,13 +136,32 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
         with(lua, |w| y.map_or_else(|| w.ground(x, z), |y| w.below(x, z, y).y))
     });
     super::water::places(m);
+    super::shoot::methods(m);
+    m.add_method("track", |lua, _, ()| super::car::track(lua));
+    m.add_method("track_at", |lua, _, (s, t): (f32, Option<f32>)| super::car::track_at(lua, s, t.unwrap_or(0.0)));
+    super::land::places(m);
     m.add_method("ledge", |lua, _, a: (V3, V3, Option<Table>)| traverse::ledge(lua, a));
     m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
         with(lua, |w| w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]))
     });
-    m.add_method("ray", |lua, _, (from, dir, max, o): (V3, V3, f32, Option<Table>)| {
-        let (sight, soil) = physics::sight(o)?;
-        let h = with(lua, |w| w.phys.look(from.0, dir.0, max, w.height.as_deref().filter(|_| soil), &sight))?;
+    m.add_method("ray", |lua, _, (from, dir, max, o): (V3, V3, f32, Option<Value>)| {
+        let table = match o {
+            // Kurz für { ignore = ding }
+            Some(Value::UserData(u)) => Some(lua.create_table_from([("ignore", u)])?),
+            Some(Value::Table(t)) => Some(t),
+            None | Some(Value::Nil) => None,
+            _ => return bad("world:ray: the fourth value is an entity to ignore or a table of options"),
+        };
+        let (sight, soil) = physics::sight(table)?;
+        if with(lua, |w| w.is_flat())? {
+            return super::flat_map::ray(lua, from, dir, max, sight.ignore);
+        }
+        let cast = |w: &mut World| {
+            // Ohne Höhenkarte ist der Boden eben
+            let ground = w.height.as_deref().unwrap_or(Height::flat());
+            w.phys.look(from.0, dir.0, max, Some(ground).filter(|_| soil), &sight)
+        };
+        let h = with(lua, cast)?;
         h.map(|h| physics::hit_table(lua, h)).transpose()
     });
 }
