@@ -1,6 +1,6 @@
 //! Last: Was noch steht, trägt sein Gewicht über die verbliebenen Bindungen zum Boden. Wird eine davon überlastet,
 //! gibt sie nach einer Weile nach. So stürzt ein Bogen ein, dem ein Stein fehlt.
-use super::{Wreck, crack::Tear, gape::OPEN, grip};
+use super::{Wreck, crack::Tear, fibre, gape::OPEN, grip};
 use crate::world::World;
 use glam::Vec3;
 
@@ -58,6 +58,7 @@ impl Wreck {
             let area = self.area(self.bonds[i].of);
             // Fließt die Last nach unten, drückt sie auf die Bindung, sonst zieht oder schert sie
             let press = (flow * steep / flow.abs().max(1e-6)).max(0.0);
+            let limit = limit * fibre(&self.shards.bonds[self.bonds[i].of as usize]);
             let hold = limit * (1.0 + (PRESS - 1.0) * press) * area * (1.0 - 0.6 * self.bonds[i].hurt);
             let over = flow.abs() / hold.max(1e-3);
             if over > 1.0 {

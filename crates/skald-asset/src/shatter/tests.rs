@@ -94,6 +94,17 @@ fn loose_parts_stay_whole_and_hold_on_to_each_other() {
     assert!(beside.iter().all(|a| (a - 0.06).abs() < 0.02), "{beside:?}");
 }
 #[test]
+fn wood_knows_its_grain_and_mostly_splits_along_it() {
+    let mut m = stone();
+    block(Vec3::new(-1.0, 0.0, -0.1), Vec3::new(1.0, 0.1, 0.1), &mut m);
+    let of = |kind: &str| m.shatter(&desc(&format!(r#"{{"kind":"{kind}","pieces":24}}"#))).unwrap().1;
+    assert!(of("stone").bonds.iter().all(|b| b.grain == Vec3::ZERO));
+    let s = of("wood");
+    assert!(s.bonds.iter().all(|b| b.grain.x.abs() > 0.95), "the grain runs along the plank");
+    let (cut, all) = s.bonds.iter().fold((0.0, 0.0), |(c, a), b| (c + b.area * b.dir.dot(b.grain).abs(), a + b.area));
+    assert!(cut / all < 0.6, "{} of the fibres are cut", cut / all);
+}
+#[test]
 fn a_pane_breaks_into_single_sheets() {
     let mut m = RawMesh { materials: vec!["pane".into()], ..Default::default() };
     for (x, y) in [(-0.5, 0.0), (0.5, 0.0), (0.5, 1.0), (-0.5, 1.0)] {

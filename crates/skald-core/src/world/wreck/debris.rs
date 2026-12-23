@@ -1,18 +1,29 @@
 //! Trümmer nach dem Bruch: Lage ablesen, liegen lassen, aufräumen. Dazu Klang und Staub.
-use super::{NONE, Wrecks, crack::Tear, stuff_name};
+use super::{Lump, NONE, Wrecks, crack::Tear, stuff_name};
 use crate::{
     fx::FxDesc,
-    phys::RUB,
+    phys::{Contact, RUB},
     scene::{PhysicsDesc, Rng},
     world::{AudioCmd, Event, Ring, Stir, World},
 };
 use glam::Vec3;
 use rapier3d::prelude::RigidBodyHandle;
+use skald_asset::shatter::Stuff;
 
+/// Ab diesem Tempo zerspringt eine einzelne Scherbe beim Aufschlag noch einmal, m/s, und nur, wenn sie leichter ist, kg
+fn crisp(k: Stuff) -> (f32, f32) {
+    match k {
+        Stuff::Glass => (3.5, 30.0),
+        Stuff::Clay => (6.0, 5.0),
+        // Kleine Steine zerstieben, große bröckeln nur
+        Stuff::Stone => (7.5, 1.5),
+        Stuff::Wood | Stuff::Metal => (f32::MAX, 0.0),
+    }
+}
 /// So leise ist ein Riss gegen einen Bruch
 const FAINT: f32 = 0.35;
 /// So lange dauert das Verschwinden
-pub(super) const FADE: f32 = 1.6;
+pub(super) const FADE: f32 = 2.4;
 /// Größere Klumpen bleiben liegen, kg
 pub(super) const KEEP: f32 = 160.0;
 
@@ -55,6 +66,31 @@ impl World {
         };
         let (pos, area) = self.sound_break(stuff_name(kind), &own, tears, FAINT);
         self.events.push(Event::Stir(Stir::Crack { who: id, pos, area }));
+    }
+    /// Eine lose Scherbe schlägt auf und zerfällt zu Krümeln, statt liegen zu bleiben. `true`: Es gibt sie nicht mehr
+    pub(super) fn grind(&mut self, t: &Contact) -> bool {
+        let Self { wrecks, phys, yard, .. } = self;
+        let (Some(w), Some(k)) = (wrecks.list.get_mut(&t.a.id), (t.a.part as usize).checked_sub(1)) else {
+            return false;
+        };
+        let (fast, heavy) = crisp(w.shards.kind);
+        // Manche halten mehr aus als andere
+        if t.speed < fast * (0.7 + 0.8 * (k as f32 * 0.618).fract()) {
+            return false;
+        }
+        let Some(c) = w.chips.get_mut(k).filter(|c| c.mass < heavy) else { return false };
+        let one = |l: &&mut Lump| !l.fixed && !l.dead && l.fade == 0.0 && l.count == 1;
+        let Some(l) = w.clumps.get_mut(c.lump as usize).filter(one) else { return false };
+        let (kind, own) = (stuff_name(w.shards.kind), phys.rules.kind_name(w.kind).to_string());
+        // Ohne Krümel verschwände sie einfach vor aller Augen
+        if !yard.impacts.breaks.iter().any(|b| (b.kind == own || b.kind == kind) && !b.fx.is_empty()) {
+            return false;
+        }
+        (l.dead, c.lump) = (true, NONE);
+        phys.drop_clump(l.body);
+        let area = (w.shards.pieces[k].volume * w.scale.x * w.scale.y * w.scale.z).powf(2.0 / 3.0);
+        self.sound_break(kind, &own, &[Tear { at: t.pos, area }], 0.6);
+        true
     }
     /// Nach dem Rechenschritt: neue Lagen, Ruhe, Verschwinden
     pub(crate) fn read_wrecks(&mut self) {

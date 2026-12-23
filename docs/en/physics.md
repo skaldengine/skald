@@ -214,6 +214,18 @@ inside = "rubble"       # material of the broken faces
 | `framed` | false | Only with `sheet`: pieces at the border of the pane stay in the frame |
 | `pattern` | by kind | Only with `sheet`: `star` (long splinters around a point, window glass), `crumbs` (equal small pieces, toughened glass) or `cells` (large and small mixed) |
 
+Every kind breaks in its own way:
+
+| `kind` | |
+|---|---|
+| `stone` | Rough lumps, large beside small. Small ones that hit something fast burst into grit |
+| `wood` | Long splinters. It splits easily between the fibres and hardly across them, and a crack runs far along the grain |
+| `clay` | Curved shards, small ones break again on the ground |
+| `glass` | Flat shards that fall to crumbs when they hit the ground. A crack is only a hairline |
+| `metal` | Bends off in few pieces and takes a lot |
+
+A shard only turns to crumbs if `[[break]]` in [`impacts.toml`](#sounds-and-dust) has particles for its kind, otherwise it would vanish in plain sight. Rubble stays for `debris_time` seconds of the scene, then it sinks in and dissolves. Pieces of more than 160 kg stay.
+
 Without `sheet` the mesh should be closed. Texture coordinates of inner faces are in metres. `breaks = false` on an entity protects it.
 
 ### Panes
