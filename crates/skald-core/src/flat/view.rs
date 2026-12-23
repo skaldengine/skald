@@ -36,7 +36,7 @@ impl Easel<'_> {
     /// Bild an seiner Stelle. `order` zählt in der Ebene, `y` der Fußpunkt in der Welt
     pub fn put(&mut self, layer: usize, order: f32, y: f32, brush: Brush, mut s: SpriteGpu) {
         s.layer = layer as u32;
-        let reach = Vec2::from(s.ax).abs() + Vec2::from(s.ay).abs() + 0.5;
+        let reach = Vec2::from(s.ax).abs() + Vec2::from(s.ay).abs() + 0.5 + s.sway.abs();
         let off = Vec2::from(s.pos).abs() - self.half - reach;
         if off.x > 0.0 || off.y > 0.0 {
             return;
@@ -148,6 +148,7 @@ impl World {
             walls: if c.lit { walls(self, p, main, half) } else { vec![] },
             solid: if c.lit { mass(p, main, half) } else { vec![] },
             fit,
+            at: main.into(),
             rest: rest.into(),
             back: c.back.four(),
             ambient: c.ambient,

@@ -43,6 +43,7 @@ pub struct Instance {
     pub variation: f32,
     pub tint: [f32; 4],
     pub lod_bias: f32,
+    /// 0 bis 1: in Flecken aufgelöst. Unter null: gleichmäßig durchscheinend, der Schatten mit
     pub dissolve: f32,
     /// Nässe einer Figur: ganzer Teil aus dem Wasser * 255, Bruchteil vom Regen; dazu die Höhe des Wassersaums
     pub wet: [f32; 2],

@@ -674,7 +674,7 @@ idle_time = 3              # seconds for one cycle
 load = "sim_man_carry_#"   # while carrying goods
 tints = [[0.7, 0.3, 0.2], [0.3, 0.4, 0.5]]
 size = [0.92, 1.08]
-far = 400                  # not drawn beyond
+far = 400                  # not drawn beyond, smaller just before
 paints = [                 # clothes: swaps materials of the model, everybody wears one of these and keeps it
     { wool_red = "wool_blue", linen = "linen_grey" },
     { wool_red = "wool_green" },
