@@ -1,6 +1,6 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
-    Look, Quality, Upscaler, Upscaling, View, WaterSet,
+    Look, Quality, Upscaler, Upscaling, View, VolumeTex, WaterSet,
     frame::{Inner, Last, Method, Passes, Targets, Want, Wish},
     res::Resources,
 };
