@@ -10,6 +10,7 @@ mod res;
 mod snapshot;
 mod view;
 mod water;
+mod wide;
 
 pub use frame::{Libraries, Method, RoomGpu, SNAP};
 pub use gpu_types::{MistGpu, Particle, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};

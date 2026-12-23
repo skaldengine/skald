@@ -114,7 +114,10 @@ impl Plot {
         self.ids.into_values().collect()
     }
 }
-impl SceneDesc {
+trait Move {
+    fn moved(&mut self, by: Vec3);
+}
+impl Move for SceneDesc {
     /// Lichter, Wasser und Schwaden an einen anderen Ort
     fn moved(&mut self, by: Vec3) {
         for l in &mut self.light {

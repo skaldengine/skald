@@ -61,7 +61,7 @@ pub fn key(s: &SkyDesc, b: &Bodies, haze: f32, y: f32) -> Key {
     let ground = outside * through(s, haze, h, dir.y);
     let sky = if deep > 0.0 { 0.35 + 1.9 * (deep / 90.0).sqrt() } else { 0.35 * 10f32.powf(deep / 4.5) };
     let all = ground.dot(Vec3::new(0.21, 0.72, 0.07)) * dir.y.max(0.0).powf(0.35) + sky + 0.05;
-    let eye = (7.0 / all).powf(0.42).clamp(1.0, 3.4);
+    let eye = (7.0 / all).powf(0.42).clamp(1.0, 4.6);
     // Unter dem Horizont kommt kein Licht mehr, aber die Richtung bleibt brauchbar
     let down = dir.y < 0.01;
     Key {
