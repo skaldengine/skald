@@ -10,7 +10,7 @@
 /// Kamera unter Wasser: alles versinkt in der Farbe des Wassers
 float3 sink(Frame* f, Water* w, float3 c, float way) {
     float3 tr = exp(-w->absorb * way);
-    return c * tr + w->color * (f->ambient + f->sun_color * .15) * (1 - exp(-w->murk * way));
+    return c * tr + w->color * (ambient_mean(f, f->cam) + f->sun_color * .15) * (1 - exp(-w->murk * way));
 }
 
 /// Nebel zwischen Kamera und Oberfläche, in der Ferne die Farbe des Himmels
@@ -79,7 +79,7 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     if (foam.cover < .92 && F > .015)
         c = lerp(c, mirror(f, s, o, n, w->waves, back, r, bl), F);
     else
-        c = lerp(c, f->ambient, F);
+        c = lerp(c, ambient_mean(f, s.p), F);
     if (fall < 1) {
         float glanz = ggx_sun(n, v, f->sun_dir, .045 + .10 * smoothstep(5, 120, s.dist));
         c += (1 - fall) * limit(sun * glanz, f, 45) * (1 - foam.cover);

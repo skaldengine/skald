@@ -1,5 +1,6 @@
 // Gischt zeichnen: Tropfen als Striche in Flugrichtung, Schwaden als weiche, drehende Flecken.
 #pragma once
+#include "ambient.slang"
 #include "noise.slang"
 #include "river_types.slang"
 
@@ -36,7 +37,7 @@ V spray_vs(uint vi: SV_VertexID) {
         float2 c = float2(cos(w), sin(w));
         q = float2(q.x * c.x - q.y * c.y, q.x * c.y + q.y * c.x);
         a = .055 * smoothstep(0, .25, s.age) * smoothstep(0, .9, s.life) / (1 + s.age * .7) * smoothstep(.4, 2, d);
-        o.color.rgb = f->ambient * .95 + f->sun_color * s.sun * (.10 + .30 * ph);
+        o.color.rgb = ambient_mean(f, s.pos) * .95 + f->sun_color * s.sun * (.10 + .30 * ph);
     } else {
         // Kleiner als ein Bildpunkt: nicht kleiner zeichnen, sondern durchsichtiger
         float px = size * f->lod_px / d * 2;
@@ -52,7 +53,7 @@ V spray_vs(uint vi: SV_VertexID) {
             rt = normalize(sd);
             up = dir * (1 + l * .006 / size);
         }
-        o.color.rgb = f->ambient * 1.1 + f->sun_color * s.sun * (.14 + .30 * ph);
+        o.color.rgb = ambient_mean(f, s.pos) * 1.1 + f->sun_color * s.sun * (.14 + .30 * ph);
     }
     o.pos = mul(f->vp, float4(s.pos + (rt * q.x + up * q.y) * size, 1));
     o.uv = Q[vi % 6];

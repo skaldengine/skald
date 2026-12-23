@@ -3,6 +3,7 @@
 #pragma once
 #include "air_types.slang"
 #include "face.slang"
+#include "indirect_types.slang"
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
@@ -283,4 +284,5 @@ struct Frame {
     uint water; // 1 niedrig … 4 sehr hoch
     uint pad_q;
     Air* air; // Himmel, Wolken, Wetter
+    Indirect* indirect; // Licht aus der Umgebung, siehe ambient.slang
 };

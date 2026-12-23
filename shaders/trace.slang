@@ -1,6 +1,7 @@
 // Strahlen verfolgen und Treffer beleuchten. Genutzt von rt.slang (Licht) und water_light.slang (Spiegelbild im
 // Wasser).
 #pragma once
+#include "ambient.slang"
 #include "cloud_shade.slang"
 #include "common.slang"
 #include "lights.slang"
@@ -107,7 +108,7 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
         && (f->hit_shadows == 0 || !shadowed(f, o, ld, .0005, di - max(.03, l.radius * 1.2), 1)))
         c += e / PI;
     // Rest: Himmelslicht von oben, etwas vom Schnee zurückgeworfen
-    c += lerp(f->ambient * .30, f->ambient, h.n.y * .5 + .5) * .6;
+    c += ambient_at(f, h.pos, h.n) * .6;
     return c * lerp(h.albedo, h.albedo * .6, h.metal) + h.emissive;
 }
 

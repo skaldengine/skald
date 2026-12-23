@@ -1,5 +1,5 @@
 //! Die Rahmendaten: alles, was die Shader über dieses Bild wissen. Gegenstück: `Frame` in shaders/common.slang
-use super::{eye::Eye, tracks};
+use super::{eye::Eye, indirect, tracks};
 use crate::{
     Env, LightGpu, MistGpu, Quality, Renderer, Tread, View,
     gpu_types::{FrameGpu, InstanceGpu},
@@ -21,6 +21,7 @@ impl Renderer {
         look(&mut d, v);
         let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, eye.pos, d.sun_dir.into());
         d.air = cmd.data(&[air]);
+        d.indirect = indirect::data(cmd, v, eye.pos);
         d.time = v.time;
         d.dt = v.dt.max(1e-4);
         d.debug = v.debug;

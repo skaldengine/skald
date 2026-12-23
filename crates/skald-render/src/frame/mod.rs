@@ -6,6 +6,7 @@ mod eye;
 mod figures;
 mod fog;
 mod geometry;
+mod indirect;
 mod instances;
 mod later;
 mod lighting;
@@ -27,6 +28,7 @@ mod work;
 mod world;
 
 pub use eye::Last;
+pub use indirect::RoomGpu;
 pub use snap::SNAP;
 pub use targets::{Inner, Targets, inner};
 

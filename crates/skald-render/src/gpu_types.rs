@@ -90,7 +90,7 @@ gpu! { pub struct FrameGpu {
     rays: [u32; 4],
     reach: [f32; 4],
     hit_shadows: u32, bounces: u32, water: u32, pad_q: u32,
-    air: u64,
+    air: u64, indirect: u64,
 } }
 gpu! {
 /// Drückt Pflanzen beiseite oder zaust sie, `vel` in m/s

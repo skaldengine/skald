@@ -54,7 +54,7 @@ scenes/gorge/camp/tents.toml   things
 ```
 
 - The main file comes first, then the folder in the order of the paths. A file in a folder is part of the scene, it needs no entry anywhere.
-- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[water]]`, `[[mist]]`, `[[zone]]`. Everything else belongs into the main file.
+- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[water]]`, `[[mist]]`, `[[indoor]]`, `[[zone]]`. Everything else belongs into the main file.
 - Names are unique in the whole scene. An error names the file and the line.
 - [`skald scene split`](cli.md#skald-scene) divides a long file for you. `skald check` gives a hint above 500 lines. The rows of a `[[place]]` do not count.
 
@@ -77,6 +77,7 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `sky` | 1.0 | Brightness of the sky and its light |
 | `sky_image` | `""` | Photographed sky, `skies/<name>.hdr` (equirectangular Radiance HDR). It replaces the calculated sky and also supplies the ambient light. The sun still comes from `sun_angle` and `sun_height`, so turn the picture until its sun stands there. |
 | `sky_turn` | 0 | Turns the sky picture around the vertical axis, in degrees |
+| `indoor` | 0 | 1 = the whole scene lies inside: light of the sky arrives only where a ray really finds the sky. Without it caves and rooms look milky. In a zone it applies to the area of the zone. For a house or a cave in an open scene use [`[[indoor]]`](#indoor-houses-and-caves). |
 | `clouds` | 0.45 | Cloud cover |
 | `aurora` | 1.0 | Strength of the northern lights, 0 = none |
 | `fog` | 0.010 | Density |
@@ -295,6 +296,25 @@ A soft cloud in the shape of an ellipsoid, lit like the fog.
 | `density` | 0.15 | In the middle. 0.01 = haze over a river, 0.1 = veil, 0.3 = spray of a waterfall |
 | `rise` | 0.2 | Speed at which it drifts upwards, in m/s |
 
+### `[[indoor]]`: houses and caves
+
+A box the light of the sky does not enter by itself. Inside it only counts what rays find through doors, windows and holes, for surfaces, fog, water and particles. Put one around every house you can enter and around every cave, so that its walls lie inside the box.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `pos` | `[0, 0, 0]` | Centre |
+| `size` | `[10, 10, 10]` | Full edge lengths |
+| `turn` | 0 | Turned around the vertical axis, in degrees |
+| `amount` | 1 | 0 = as if outdoors |
+| `fade` | 0.2 | The box begins softly over this many metres, measured inwards. Several metres suit the mouth of a cave. |
+
+```toml
+[[indoor]]                  # a tunnel that starts behind a waterfall
+pos = [-18, 4, -80]
+size = [50, 24, 62]
+fade = 4
+```
+
 ### `[[scatter]]`: many copies
 
 Places models at random on the terrain or on other things. The same seed always gives the same result.
@@ -366,7 +386,7 @@ stand_in = "village_far"        # coarse model for the distance
 | `near` | 150 | The zone comes when the camera is closer to its edge than this, in metres. It goes at 1.2 times the distance plus 20 m. |
 | `stand_in` | `""` | A model that stands at `pos` while the zone is away, without shadow. Include it in the rough shape of the ground. |
 
-A zone brings its entities, scatter, lights, fire, water, mist and height map. Its `env`, `camera` and `script` count only when it is started as a scene of its own, for example with `skald dev --headless --scene village` while you build it. It does not need a script. A zone without `height` stands on the ground of the main scene. Where height maps overlap, the one of the later zone counts. Names have to be unique in the whole world, and a zone cannot contain zones.
+A zone brings its entities, scatter, lights, fire, water, mist and height map. Of its `env` only `indoor` applies. The rest of it, `camera` and `script` count only when it is started as a scene of its own, for example with `skald dev --headless --scene village` while you build it. It does not need a script. A zone without `height` stands on the ground of the main scene. Where height maps overlap, the one of the later zone counts. Names have to be unique in the whole world, and a zone cannot contain zones.
 
 A zone always comes back as its file describes it. What the player changed there belongs in [`store`](scripting.md#store): react to the event [`zone`](scripting.md#events) and put it in order.
 

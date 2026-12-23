@@ -1,5 +1,6 @@
 // Volumennebel: Dichte und Licht je Zelle vor der Kamera, dann aufsummiert bis zu jeder Tiefe.
 #pragma once
+#include "ambient.slang"
 #include "brdf.slang"
 #include "cloud_density.slang"
 #include "cloud_shade.slang"
@@ -47,7 +48,7 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
     float vis = blocked(p, f->sun_dir, (f->air->on & AIR_SKY) != 0 ? 4000 : 120) ? 0 : 1;
     if (vis > 0) vis = cloud_shade(f, p);
     c += f->sun_color * vis * (hg(dot(d, f->sun_dir), .65) * .8 + .02);
-    c += f->ambient * .5 / PI + f->sky_horizon * f->sky_intensity * .12;
+    c += ambient_fog(f, p);
     for (uint k = 0; k < f->light_count; k++) {
         Light l = f->lights[k];
         float3 q = l.pos - p;

@@ -1,5 +1,6 @@
 // Licht an der Oberfläche: Sonne, Brechung mit Lichtnetz am Grund, Spiegelung, Licht auf dem Schaum.
 #pragma once
+#include "ambient.slang"
 #include "brdf.slang"
 #include "noise.slang"
 #include "sky.slang"
@@ -72,11 +73,12 @@ float3 body(Frame* f, Spot s, Water* w, Below b, Foam m, float3 sun) {
     float lang = b.way + b.deep * .7;
     float3 tr = exp(-w->absorb * lang), sc = 1 - exp(-w->murk * lang);
     float ph = .6 + 1.6 * pow(saturate(dot(s.d, f->sun_dir)), 4);
-    float3 innen = w->color * (sun * .30 * ph + f->ambient) * (float3(.4) + .6 * tr);
+    float3 innen = w->color * (sun * .30 * ph + ambient_mean(f, s.p)) * (float3(.4) + .6 * tr);
     float3 c = b.c * tr * (1 - sc) + innen * sc;
     // Luftblasen unter der Oberfläche: Wildwasser ist milchig hell
     if (m.amount > .02 && s.steep < .6) {
-        float3 milch = (w->color * 1.1 + float3(.115, .158, .148)) * (sun * saturate(f->sun_dir.y) / PI + f->ambient);
+        float3 milch = (w->color * 1.1 + float3(.115, .158, .148))
+            * (sun * saturate(f->sun_dir.y) / PI + ambient_mean(f, s.p));
         c = lerp(c, milch, smoothstep(0, 1, m.cloud) * smoothstep(.02, .25, m.amount) * .55 * (1 - exp(-s.thick * 5)));
     }
     return c;
@@ -100,8 +102,8 @@ float3 mirror(Frame* f, Spot s, float3 o, float3 n, float waves, bool back, inou
 /// Schaum und Gischt streuen Licht nach allen Seiten
 float3 light_on_foam(Frame* f, Spot s, Foam m, float3 n, float3 sun, inout uint r, float2 bl) {
     float wr = saturate(dot(m.n, f->sun_dir) * .70 + .30);
-    float3 licht =
-        sun * (wr + .55 * pow(saturate(dot(s.d, f->sun_dir)), 3)) / PI + f->ambient * lerp(.45, 1, m.n.y * .5 + .5);
+    float3 licht = sun * (wr + .55 * pow(saturate(dot(s.d, f->sun_dir)), 3)) / PI
+        + ambient_mean(f, s.p) * lerp(.45, 1, m.n.y * .5 + .5);
     licht *= m.grain;
     Light l;
     float3 ld, e;

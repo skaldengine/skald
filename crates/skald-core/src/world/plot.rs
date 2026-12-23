@@ -117,6 +117,7 @@ impl SceneDesc {
         self.light.iter_mut().for_each(|l| l.pos += by);
         self.fire.iter_mut().for_each(|f| f.pos += by);
         self.mist.iter_mut().for_each(|m| m.pos += by);
+        self.indoor.iter_mut().for_each(|r| r.pos += by);
         for w in &mut self.water {
             w.pos += by;
             w.path.iter_mut().for_each(|p| (p[0], p[1], p[2]) = (p[0] + by.x, p[1] + by.y, p[2] + by.z));

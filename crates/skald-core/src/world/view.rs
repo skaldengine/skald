@@ -1,7 +1,7 @@
 //! Das Bild beschreiben: Kamera mit Wackeln, Dunst, Luftzug. Lichter und Netze kommen aus `lights` und `instances`.
 use super::{Char, Entity, World};
 use glam::Vec3;
-use skald_render::{Camera, MistGpu, Tread, View};
+use skald_render::{Camera, MistGpu, Room, Tread, View};
 use std::collections::HashMap;
 
 impl World {
@@ -28,6 +28,7 @@ impl World {
             water: self.water.clone(),
             drops: self.drops.clone(),
             mists: self.mists(),
+            rooms: self.rooms(),
             treads: self.treads(),
             backdrop: self.desk.backdrop,
             ..Default::default()
@@ -70,6 +71,12 @@ impl World {
                 rise: m.rise,
             })
             .collect()
+    }
+    /// Innenräume der Szene und ihrer Zonen. `env.indoor` einer Zone gilt in ihrer ganzen Fläche
+    fn rooms(&self) -> Vec<Room> {
+        let own = self.places().flat_map(|s| &s.indoor).map(|r| r.room());
+        let whole = self.zones.iter().filter_map(|z| z.indoor());
+        own.chain(whole).collect()
     }
     /// Füße und Flügel, denen Pflanzen nachgeben
     fn treads(&self) -> Vec<Tread> {

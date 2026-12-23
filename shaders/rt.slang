@@ -24,7 +24,7 @@ void lighting(uint3 id: SV_DispatchThreadID) {
         diff += c.rgb;
         hd = c.a;
     } else
-        diff += plain_light(f, s.n);
+        diff += ambient_at(f, s.p, s.n);
     // Spiegelungen: nur wo man sie sieht
     if (pc.quality > 0 && s.mt.x < f->reach.z)
         spec += mirror_ray(f, s, blue2(f, id.xy, 3), f->reach.y, r);

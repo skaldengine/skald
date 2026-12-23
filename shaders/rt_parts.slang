@@ -1,5 +1,6 @@
 // Die Teile des Lichts an einem Bildpunkt: Sonne, eine Lampe, Indirektes, Spiegelung. Je ein Strahl.
 #pragma once
+#include "ambient.slang"
 #include "brdf.slang"
 #include "cloud_shade.slang"
 #include "common.slang"
@@ -83,14 +84,15 @@ void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout 
 }
 /// Was ein Strahl sieht. Trifft er etwas außerhalb des letzten Bildes, geht es dort auf Wunsch noch einmal weiter
 float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, inout uint r, out float t) {
-    Hit h = trace(f, o, d, reach, cone);
+    // Drinnen heißt „nichts getroffen“ nicht Himmel: Dort sucht der Strahl weiter
+    Hit h = trace(f, o, d, max(reach, indoor_at(f, o) * 300), cone);
     t = h.t;
     float3 c = shade(f, h, d, r);
     if (f->bounces < 2 || !FRESH) return c;
     float3 e = cosine_dir(h.n, float2(rnd(r), rnd(r)));
     Hit g = trace(f, h.pos + h.n * (.004 + h.t * .001), e, reach * .5, .2);
     // An die Stelle des geschätzten Himmelslichts tritt das gefundene
-    float3 guess = lerp(f->ambient * .30, f->ambient, h.n.y * .5 + .5) * .6;
+    float3 guess = ambient_at(f, h.pos, h.n) * .6;
     return max(c + (shade(f, g, e, r) - guess) * lerp(h.albedo, h.albedo * .6, h.metal), 0);
 }
 /// Indirektes Licht. a: Weg bis zum Treffer
@@ -111,11 +113,10 @@ float3 mirror_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float way;
     return limit(seen(f, s.o, d, reach, .003 + s.mt.x * .15, r, way), f, 40);
 }
-/// Ersatz ohne Strahl: Umgebungslicht, und Himmel als Spiegelbild
-float3 plain_light(Frame* f, float3 n) { return lerp(f->ambient * .30, f->ambient, n.y * .5 + .5); }
+/// Ersatz ohne Strahl: Himmel als Spiegelbild
 float3 plain_mirror(Frame* f, Lit s, float3 diff) {
     float3 q = reflect(-s.v, s.n);
-    return lerp(sky_map(f, q, 5) * smoothstep(-.4, .5, q.y), diff, .55);
+    return lerp(sky_map(f, q, 5) * smoothstep(-.4, .5, q.y) * (1 - indoor_at(f, s.p)), diff, .55);
 }
 void write_light(uint2 px, float4 diff, float3 spec, float sun) {
     RW[pc.out_diff][px] = float4(select(isfinite(diff.rgb), diff.rgb, float3(0)), diff.a);

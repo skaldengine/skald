@@ -7,7 +7,7 @@ mod res;
 mod view;
 mod water;
 
-pub use frame::SNAP;
+pub use frame::{RoomGpu, SNAP};
 pub use gpu_types::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling, Vision};
 pub use renderer::Renderer;

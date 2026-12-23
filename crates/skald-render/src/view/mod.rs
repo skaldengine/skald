@@ -3,11 +3,13 @@ mod air;
 mod camera;
 mod env;
 mod instance;
+mod room;
 
 pub use air::*;
 pub use camera::Camera;
 pub use env::Env;
 pub use instance::*;
+pub use room::Room;
 
 use crate::{LightGpu, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tread, UiFrame, UiItem, WaterSet};
 use std::sync::Arc;
@@ -31,6 +33,8 @@ pub struct View {
     /// Ort und Größe, dann Farbe und Hitze
     pub fires: Vec<[f32; 8]>,
     pub mists: Vec<MistGpu>,
+    /// Innenräume, siehe [`Room`]
+    pub rooms: Vec<Room>,
     /// Füße und Flügel, denen Pflanzen nachgeben. Die acht nächsten zählen
     pub treads: Vec<Tread>,
     pub water: Arc<WaterSet>,

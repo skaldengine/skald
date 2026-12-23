@@ -2,7 +2,7 @@
 use crate::{Kind, ThingKind};
 use serde::Serialize;
 use serde_json::{Value, json};
-use skald_core::scene::{COLUMNS, CamDesc, EntityDesc, FireDesc, LightDesc, MistDesc, ScatterDesc};
+use skald_core::scene::{COLUMNS, CamDesc, EntityDesc, FireDesc, IndoorDesc, LightDesc, MistDesc, ScatterDesc};
 use std::sync::OnceLock;
 
 /// Reihenfolge, in der ein neues Ding seine Schlüssel bekommt. Was fehlt, kommt danach.
@@ -79,6 +79,7 @@ fn thing(k: ThingKind) -> Value {
         ThingKind::Light => plain(&LightDesc::default()),
         ThingKind::Water => plain(&skald_render::WaterDesc::default()),
         ThingKind::Mist => plain(&MistDesc::default()),
+        ThingKind::Indoor => plain(&IndoorDesc::default()),
         ThingKind::Zone => json!({
             "scene": "", "pos": [0.0, 0.0, 0.0], "size": null, "near": 150.0, "stand_in": "",
         }),
