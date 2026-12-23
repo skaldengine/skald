@@ -82,7 +82,7 @@ The ground is one of the things (`height = "none"`), and only what has a collide
 
 What an animation of the file moves without a skeleton moves in the game too: wheels, lifts, doors with their handles, lamps on a chain. Every such thing is an `[[entity]]` of its own with the part [`clip`](building-blocks.md#clip). How it moves is in `clips/<name>.toml`.
 
-- An animation that ends as it began runs round and round.
+- An animation that ends as it began runs round and round, also if only its last picture is missing.
 - One that ends somewhere else runs once, as soon as the scene begins.
 - If the thing or the animation is called `door`, `gate`, `open`, `lid` or the like, it waits, and the player opens and closes it (`use = "Open"`). What hangs on it goes along. Change that in the scene: `near = 2.5` opens by itself, `needs = ["lever"]` with a switch.
 - If several animations move the same thing, the first that runs round plays. The others are there for a script: `parts.of(e, "clip"):play("name")`.
@@ -159,6 +159,7 @@ Changed the model? Import it again, with the same command or just by its name: `
 | Models, motions, pictures in `textures/` | Replaced by what the file has now |
 | Materials | Only what changed in the file changes in `materials.toml`. A value you have set yourself stays, together with your comments and the keys you added. The import names what it kept |
 | `characters/`, `anims/`, `prefabs/` | Stay as they are. Delete a file to get a new one |
+| With `--scene`: the things in `scenes/<scene>/`, `clips/`, `cutscenes/` | Written again as long as nobody has changed them. The light in `scenes/<scene>.toml` and the script stay |
 
 To forget your changes to a material, delete its section and import again. Sections the import did not write stay untouched, so do materials from games made before Skald remembered its imports.
 
