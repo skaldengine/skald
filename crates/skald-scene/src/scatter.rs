@@ -1,6 +1,6 @@
 //! `[[scatter]]`: viele Kopien zufällig, aber immer gleich verteilen, auf dem Boden, an Strecken oder auf Dingen.
 use super::{Rng, Surface, random::noise};
-use crate::assets::Height;
+use crate::Height;
 use glam::{EulerRot, Quat, Vec2, Vec3, Vec3Swizzles};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, f32::consts::TAU};

@@ -18,7 +18,7 @@ pub use frame::{Frames, Panel};
 pub use layout::{Flow, Layout};
 pub use markup::plain as without_markup;
 
-use crate::{assets::Assets, files, ui::Font};
+use crate::{Folder, files, ui::Font};
 use anyhow::{Context, Result, ensure};
 use atlas::Atlas;
 use face::{Slot, Slots};
@@ -70,9 +70,9 @@ impl Kit {
             texts: Default::default(),
         }
     }
-    pub fn load(a: &Assets) -> Result<Self> {
+    pub fn load(a: &Folder, old: Font) -> Result<Self> {
         let desc: KitDesc = if files::exists(a.game.join("ui.toml")) { a.toml("ui.toml")? } else { Default::default() };
-        let mut k = Self { desc: desc.on_standard(), ..Self::bare(a.font.clone()) };
+        let mut k = Self { desc: desc.on_standard(), ..Self::bare(old) };
         k.load_fonts(a)?;
         for (n, i) in &k.desc.icon {
             let (d, size) = i.path();
@@ -87,16 +87,16 @@ impl Kit {
         Ok(k)
     }
     /// Ändert sich, sobald `ui.toml`, eine Schrift oder ein Bild anders ist
-    pub fn stamp(a: &Assets) -> String {
+    pub fn stamp(a: &Folder) -> String {
         let mut all = vec![a.game.join("ui.toml")];
-        all.extend([a.game.join("fonts"), a.game.join("ui"), a.cook.art.join("fonts")].iter().flat_map(files::list));
+        all.extend([a.game.join("fonts"), a.game.join("ui"), a.art.join("fonts")].iter().flat_map(files::list));
         let of = |p: &std::path::PathBuf| {
             let m = std::fs::metadata(p).ok()?;
             Some(format!("{}:{}:{:?}", p.display(), m.len(), m.modified().ok()?))
         };
         all.iter().map(|p| of(p).unwrap_or_default()).collect::<Vec<_>>().join("|")
     }
-    fn load_fonts(&mut self, a: &Assets) -> Result<()> {
+    fn load_fonts(&mut self, a: &Folder) -> Result<()> {
         let mut all = Slots::default();
         for (name, d) in &self.desc.font {
             let mut f = Family { faces: all.add(a, d, &d.files, None)?, ..Default::default() };

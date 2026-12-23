@@ -1,6 +1,6 @@
 //! Was sich einstellen lässt: die Listen in `options/`, dazu `settings.toml` im Spielordner mit eigenen Optionen.
 use super::{Pick, Val};
-use crate::{assets::Assets, files, input::Actions, words::Words};
+use crate::{Folder, files, input::Actions, words::Words};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -167,7 +167,7 @@ impl Catalog {
         c.hidden = c.list.iter().filter(|o| o.asked).map(|o| o.key.clone()).collect();
         c
     }
-    pub fn of(a: &Assets) -> Result<Self> {
+    pub fn of(a: &Folder) -> Result<Self> {
         let mut c = Self::builtin();
         if !a.info.languages.is_empty() {
             c.languages = a.info.languages.clone();

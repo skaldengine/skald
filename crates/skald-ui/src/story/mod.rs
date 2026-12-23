@@ -9,7 +9,7 @@ pub use desc::{CastDesc, CodexDesc, ItemDesc, QuestDesc, SkillDesc, Spot, StepDe
 pub use facts::{Fact, Facts, near};
 pub use talk::Talk;
 
-use crate::assets::Assets;
+use crate::Folder;
 use anyhow::{Context, Result, ensure};
 use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
@@ -24,14 +24,14 @@ pub struct Story {
     pub codex: BTreeMap<String, CodexDesc>,
     pub skills: BTreeMap<String, SkillDesc>,
 }
-fn one<T: DeserializeOwned + Default>(a: &Assets, file: &str) -> Result<T> {
+fn one<T: DeserializeOwned + Default>(a: &Folder, file: &str) -> Result<T> {
     if crate::files::exists(a.game.join(file)) { a.toml(file) } else { Ok(T::default()) }
 }
-fn folder<T: DeserializeOwned>(a: &Assets, dir: &str) -> Result<BTreeMap<String, T>> {
+fn folder<T: DeserializeOwned>(a: &Folder, dir: &str) -> Result<BTreeMap<String, T>> {
     a.list(dir, "toml").into_iter().map(|n| Ok((n.clone(), a.toml(&format!("{dir}/{n}.toml"))?))).collect()
 }
 impl Story {
-    pub fn load(a: &Assets) -> Result<Self> {
+    pub fn load(a: &Folder) -> Result<Self> {
         let mut s = Self {
             cast: one(a, "dialogue/cast.toml")?,
             facts: Facts::new(one(a, "facts.toml")?).context("facts.toml")?,

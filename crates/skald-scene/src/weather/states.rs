@@ -81,7 +81,7 @@ pub const PRESETS: [(&str, Lage); 13] = [
     ("windy", Lage { clouds: 0.4, cirrus: 0.6, wind: 9.0, gust: 0.8, ..CLEAR }),
 ];
 
-pub(super) fn smooth(a: f32, b: f32, x: f32) -> f32 {
+pub fn smooth(a: f32, b: f32, x: f32) -> f32 {
     let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
@@ -109,7 +109,7 @@ impl Lage {
             lightning: at(self.lightning, b.lightning, smooth(0.35, 0.8, t)),
         }
     }
-    pub(super) fn clouds_gpu(&self) -> [f32; 4] {
+    pub fn clouds_gpu(&self) -> [f32; 4] {
         [self.clouds.clamp(0.0, 1.0), self.kind.clamp(0.0, 1.0), self.density, self.cirrus]
     }
 }

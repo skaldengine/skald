@@ -1,8 +1,8 @@
 //! Höhenkarte des Geländes: laden und an jeder Stelle Höhe und Neigung abfragen. Mehrere Karten liegen als Kacheln
 //! nebeneinander, siehe `[[zone]]`.
-use crate::files;
 use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
+use skald_files as files;
 use std::{path::Path, sync::Arc};
 
 /// Boden für Physik und Platzierung. Wo sich Kacheln überdecken, gilt die spätere.
@@ -24,7 +24,7 @@ impl Height {
     pub fn new(n: usize, min: f32, step: f32, y: Vec<f32>) -> Self {
         Self { tiles: vec![Arc::new(Tile { n, x: min, z: min, step, lift: 0.0, y: Arc::new(y) })] }
     }
-    pub(super) fn load(p: &Path) -> Result<Self> {
+    pub fn load(p: &Path) -> Result<Self> {
         let b = files::read(p)?;
         let f = |i: usize| f32::from_le_bytes(b[i..i + 4].try_into().unwrap());
         ensure!(b.len() > 16 && &b[..4] == b"SKHF", "{}: not a height map", p.display());

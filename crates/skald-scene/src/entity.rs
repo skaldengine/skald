@@ -1,7 +1,6 @@
 //! `[[entity]]`: ein Ding in der Szene, seine Größe und sein Festkörper.
 use super::{FireDesc, LightDesc, Origin};
-use crate::phys::BoatDesc;
-use crate::traverse::{LadderDesc, RopeDesc};
+use crate::{BoatDesc, LadderDesc, RopeDesc};
 use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};

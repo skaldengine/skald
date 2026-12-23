@@ -4,13 +4,11 @@ use super::{
     file::{Changes, File, things},
     prefab::Prefabs,
 };
-use crate::{
-    assets::Assets,
-    weather::{SkyDesc, WeatherDesc},
-};
+use crate::weather::{SkyDesc, WeatherDesc};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use skald_render::Env;
+use skald_ui::Folder;
 use std::collections::BTreeMap;
 use toml::de::DeTable;
 
@@ -39,12 +37,12 @@ pub const HEAD: [&str; 13] = [
 
 impl SceneDesc {
     /// Die Dateien einer Szene in der Reihenfolge, in der sie gelesen werden, Pfade im Ordner des Spiels
-    pub fn files(a: &Assets, name: &str) -> Vec<String> {
+    pub fn files(a: &Folder, name: &str) -> Vec<String> {
         let mut v = vec![format!("scenes/{name}.toml")];
         v.extend(a.below(&format!("scenes/{name}"), "toml"));
         v
     }
-    pub fn load(a: &Assets, name: &str) -> Result<Self> {
+    pub fn load(a: &Folder, name: &str) -> Result<Self> {
         let s = Self::read(a, name)?;
         s.verify(a, name)?;
         s.check_accept(name)?;
@@ -52,7 +50,7 @@ impl SceneDesc {
         Ok(s)
     }
     /// Nur die Hauptdatei ohne ihre Dinge: Licht, Kamera, Boden
-    pub fn head(a: &Assets, name: &str) -> Result<Self> {
+    pub fn head(a: &Folder, name: &str) -> Result<Self> {
         let file = format!("scenes/{name}.toml");
         let text = a.text(&file)?;
         let f = File::new(&file, &text);
@@ -63,7 +61,7 @@ impl SceneDesc {
         Ok(s)
     }
     /// Ohne zu prüfen, ob alles zusammenpasst
-    pub(super) fn read(a: &Assets, name: &str) -> Result<Self> {
+    pub(super) fn read(a: &Folder, name: &str) -> Result<Self> {
         let (mut s, mut pre) = (Self::default(), Prefabs::new(a));
         for (i, file) in Self::files(a, name).iter().enumerate() {
             let text = a.text(file)?;
@@ -99,7 +97,7 @@ impl SceneDesc {
         (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
         Ok(())
     }
-    fn verify(&self, a: &Assets, name: &str) -> Result<()> {
+    fn verify(&self, a: &Folder, name: &str) -> Result<()> {
         self.sound.check(&format!("scenes/{name}.toml"))?;
         if let Some(w) = &self.weather {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;

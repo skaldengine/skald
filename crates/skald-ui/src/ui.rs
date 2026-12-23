@@ -90,7 +90,7 @@ pub struct Ui {
     pub items: Vec<UiItem>,
     /// Breite bei 1080 Zeilen
     pub width: f32,
-    pub(crate) k: f32,
+    pub k: f32,
     /// Schriften, Stile und Bilder des Spiels
     pub kit: Arc<Kit>,
     pub(crate) sheets: Vec<Arc<Sheet>>,

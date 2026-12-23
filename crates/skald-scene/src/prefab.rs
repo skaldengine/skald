@@ -4,10 +4,10 @@ use super::{
     file::{Changes, File, things},
     quat_deg,
 };
-use crate::assets::Assets;
 use anyhow::{Context, Result, ensure};
 use glam::{EulerRot, Quat, Vec2, Vec3, Vec3Swizzles};
 use serde::Deserialize;
+use skald_ui::Folder;
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Ein hingestelltes Prefab, ohne `set` und `without`
@@ -35,14 +35,14 @@ fn one() -> f32 {
 
 /// Gelesene Prefabs einer Szene
 pub(super) struct Prefabs<'a> {
-    a: &'a Assets,
+    a: &'a Folder,
     /// Unveränderte, jedes nur einmal gelesen
     pub done: BTreeMap<String, Arc<SceneDesc>>,
     /// Was gerade gelesen wird, damit sich keins selbst enthält
     open: Vec<String>,
 }
 impl<'a> Prefabs<'a> {
-    pub fn new(a: &'a Assets) -> Self {
+    pub fn new(a: &'a Folder) -> Self {
         Self { a, done: BTreeMap::new(), open: vec![] }
     }
     /// Ein Prefab in seinen eigenen Koordinaten
@@ -114,7 +114,7 @@ impl Spot {
 }
 impl SceneDesc {
     /// Alles aus `p` verschoben, gedreht und vergrößert anhängen. `by` hat es hingestellt.
-    pub(crate) fn put(&mut self, p: &SceneDesc, d: &PrefabDesc, by: Option<&Arc<Origin>>) {
+    pub fn put(&mut self, p: &SceneDesc, d: &PrefabDesc, by: Option<&Arc<Origin>>) {
         let s = Spot { pos: d.pos, rot: quat_deg(d.rot), deg: d.rot, scale: d.scale };
         let full = |n: &str| if d.name.is_empty() || n.is_empty() { n.into() } else { format!("{}/{n}", d.name) };
         let of = |e: &EntityDesc| match (&e.origin, by) {
@@ -192,7 +192,7 @@ impl SceneDesc {
         }
     }
     /// Was auf dem Boden steht, auf ihn heben. Einmal, bevor die Dinge entstehen. `true`: auch Wasser wurde bewegt.
-    pub(crate) fn settle(&mut self, ground: impl Fn(f32, f32) -> f32) -> bool {
+    pub fn settle(&mut self, ground: impl Fn(f32, f32) -> f32) -> bool {
         let mut wet = false;
         for l in std::mem::take(&mut self.lift) {
             let y = ground(l.at.x, l.at.y);
