@@ -119,7 +119,7 @@ A box with values of its own for `[env]`, see [Moods](picture.md#moods).
 
 ### `[[entity]]`: a thing
 
-An entity needs at least one of `model`, `character`, `collider`, `light`, `fire` or `ladder`.
+An entity needs at least one of `model`, `character`, `collider`, `light`, `fire`, `effect` or `ladder`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -145,6 +145,7 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `light` | – | A [lamp](lights.md) attached to the entity, `pos` relative to it |
 | `channels` | `[1]` | [Light channels](lights.md#channels) it listens to |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
+| `effect` | – | Particles attached to the entity: `"torch"` or `{ name = "torch", pos = [0, 1.7, 0], scale = 1 }`, see [Effects](effects.md) |
 | `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
 | `ladder` | – | `{ height, width, step, first }`, see [ladders](traversal.md#ladders) |
 | `rope` | – | `{ length, end, climb, radius }`, needs a `character` with `body`, see [ropes](traversal.md#ropes) |

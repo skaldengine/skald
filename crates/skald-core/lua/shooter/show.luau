@@ -113,11 +113,6 @@ local function pose(s, dt)
 end
 
 function V.tick(s, dt)
-    impact.last = impact.last or -1
-    if impact.last ~= time.now then
-        impact.last = time.now
-        impact.step(dt)
-    end
     local l = s.look
     if not l then return end
     local w = arms.now(s.arms)
@@ -164,9 +159,9 @@ function V.fire(s, ev)
     local right = vector.normalize(vector.cross(dir, UP))
     local h = w.hold.eject
     if h and s.look and s.look.gun and not mine then
-        impact.shell(s.look.gun:spot(v3(table.unpack(h))), right, w.flash)
+        impact.shell(s.look.gun:spot(v3(table.unpack(h))), right, w.flash, s.e.vel)
     elseif mine and s.hands then
-        impact.shell(s.hands:port(), right, w.flash)
+        impact.shell(s.hands:port(), right, w.flash, s.e.vel)
     end
     tracers(s, w, ev, at)
     local far = dist(cam.pos, ev.from)

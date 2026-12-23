@@ -33,7 +33,6 @@ zoom = 1.15
 speed = 0.75
 [flash]
 size = 1.7
-light = 1.6
 smoke = 2
 tracer = 0
 [hold]

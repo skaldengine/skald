@@ -31,7 +31,7 @@ local PARTS = {
     sound = {
         fire = "", far = "", empty = "", reload = "", equip = "", hit = "", impact = "bullet", cues = {}, after = {},
     },
-    flash = { size = 1, light = 1, smoke = 1, shells = 1, tracer = 1, model = "" },
+    flash = { size = 1, smoke = 1, shells = 1, tracer = 1, model = "" },
 }
 local BLAST = { radius = 4, damage = 90, edge = 0.2, push = 6, own = 0.5 }
 local CHOICE = {

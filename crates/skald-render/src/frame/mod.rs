@@ -6,6 +6,7 @@ mod denoise;
 mod develop;
 #[cfg(feature = "editor")]
 mod editor;
+mod effects;
 mod eye;
 mod figures;
 mod fog;
@@ -28,6 +29,7 @@ mod targets;
 mod tracks;
 mod ui;
 mod upscale;
+mod volumes;
 mod water;
 mod weather;
 mod work;
@@ -57,6 +59,8 @@ pub struct Passes {
     sky: sky::Sky,
     fog: fog::Fog,
     composite: composite::Composite,
+    pub effects: effects::Effects,
+    volumes: volumes::Volumes,
     pub contact: contact::Contact,
     particles: particles::Particles,
     motes: motes::Motes,
@@ -90,6 +94,8 @@ impl Passes {
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
+            effects: effects::Effects::new(gpu, pl)?,
+            volumes: volumes::Volumes::new(pl),
             contact: contact::Contact::new(pl),
             particles: particles::Particles::new(pl),
             motes: motes::Motes::new(pl),
@@ -115,6 +121,7 @@ impl Passes {
         self.tracks.center += Vec2::new(by.x, by.z);
         self.water.shift(Vec2::new(by.x, by.z));
         self.weather.shift(Vec2::new(by.x, by.z));
+        self.effects.shift(by);
         self.contact.shift();
     }
 }
@@ -221,8 +228,11 @@ impl Renderer {
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog);
-        p.particles.record(cmd, &x, &p.water, &p.weather);
+        p.effects.record(cmd, &x, &p.water);
+        p.volumes.record(cmd, &x, &self.res.volumes)?;
+        p.particles.record(cmd, &x, &p.water, &p.weather, (&p.volumes, &p.effects));
         p.motes.record(cmd, &x, &p.fog);
+        p.effects.haze(cmd, &x)?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };

@@ -64,6 +64,7 @@ impl World {
     fn splash(&mut self, at: Vec3, force: f32, s: f32, real: Vec3) {
         self.drops.push([at.x, at.z, 0.10 * s, -0.05 * force]);
         let drop = FxDesc {
+            kind: "gischt".into(),
             pos: at,
             vel: Vec3::new(real.x * 0.35, 1.5, real.z * 0.35),
             spread: 0.9 * s,
@@ -75,7 +76,7 @@ impl World {
             color: [1.0, 1.0, 1.0, 0.55],
             ..Default::default()
         };
-        self.burst(&drop, (22.0 * force * s) as u32);
+        self.puff(&drop, (22.0 * force * s) as u32);
     }
     /// Abdruck und Staub. `print = [0, 0, 0]` heißt fester Boden, dann kommt niemand hierher.
     fn imprint(&mut self, f: &Footfall, print: [f32; 3], s: f32, real: Vec3) {
@@ -100,6 +101,6 @@ impl World {
             wind: 0.3,
             ..Default::default()
         };
-        self.burst(&puff, (3.0 * f.force * s) as u32);
+        self.puff(&puff, (3.0 * f.force * s) as u32);
     }
 }

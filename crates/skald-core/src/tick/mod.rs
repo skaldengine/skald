@@ -52,10 +52,10 @@ impl World {
         self.follow();
         self.hold_up();
         self.attacks(&chars);
-        self.move_fx(wind);
+        self.move_fx();
         self.sense_ai();
         self.step_acoustics();
-        self.turn_reel(wind);
+        self.turn_reel();
     }
     /// Figuren einer stehenden Welt: Wer neu ist oder versetzt wurde, nimmt seine Haltung ein. Dabei rührt sich niemand
     pub(crate) fn hold_still(&mut self) {
@@ -92,33 +92,16 @@ impl World {
         });
     }
     /// Teilchen, dazu Quellen und Klingenspuren, die ihrem Ding folgen
-    fn move_fx(&mut self, wind: Vec3) {
-        for k in 0..self.fx.emitters.len() {
-            if let Some(f) = self.fx.emitters[k].follow
-                && let Some(p) = self.get(f).map(|e| e.pos)
-            {
-                self.fx.emitters[k].desc.pos = p;
-            }
-            if self.fx.emitters[k].desc.rate > 0.0 {
-                self.fx.emitters[k].floor = self.deck(self.fx.emitters[k].desc.pos);
-            }
-        }
+    fn move_fx(&mut self) {
+        self.follow_effects();
         for (id, who) in self.fx.trails() {
             let b = self.blade(who);
             self.fx.sweep(id, b);
         }
-        self.step_fx(wind);
+        self.step_fx();
     }
-    /// Was schon fliegt und leuchtet, einen Schritt weiter
-    pub(crate) fn step_fx(&mut self, wind: Vec3) {
-        let (h, water, pools) = (self.height.as_deref(), &self.water, &self.pools);
-        self.fx.step(self.dt, wind, &|x, z| h.map_or(0.0, |h| h.at(x, z)), &|x, z| {
-            // Ohne bewegtes Wasser genügt die Karte
-            if pools.any() {
-                pools.at(water, Vec3::new(x, 0.0, z)).map_or(f32::MIN, |w| w.1.y)
-            } else {
-                water.at(x, z).map_or(f32::MIN, |w| w.y)
-            }
-        });
+    /// Was schon leuchtet und was neu entsteht, einen Schritt weiter. Geflogen wird auf der Karte
+    pub(crate) fn step_fx(&mut self) {
+        self.fx.step(&self.effects, self.dt);
     }
 }

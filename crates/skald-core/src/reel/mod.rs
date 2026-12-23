@@ -145,7 +145,7 @@ impl World {
         }
     }
     /// Am Ende eines Schritts: aufnehmen und die Vorführung weiterdrehen
-    pub(crate) fn turn_reel(&mut self, wind: Vec3) {
+    pub(crate) fn turn_reel(&mut self) {
         let Some(mut r) = self.reel.take() else { return };
         if self.time - r.last >= 1.0 / RATE - 1e-4 {
             r.record(self.time, &self.entities);
@@ -157,7 +157,7 @@ impl World {
                 self.events.push(crate::world::Event::Tape { name: n.name.clone(), data: n.data.clone() });
             }
             std::mem::swap(&mut self.fx, &mut p.fx);
-            self.step_fx(wind);
+            self.step_fx();
             std::mem::swap(&mut self.fx, &mut p.fx);
             if on {
                 r.show = Some(p);

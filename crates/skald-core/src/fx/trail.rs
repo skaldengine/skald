@@ -46,6 +46,13 @@ impl Trail {
             None => self.on = false,
         }
     }
+    /// Luft, die die Klinge vor sich herschiebt: Ort, Reichweite, Tempo
+    pub fn stir(&self) -> Option<(Vec3, f32, Vec3)> {
+        let [.., a, b] = &self.at[..] else { return None };
+        let way = b.hilt.lerp(b.tip, 0.6) - a.hilt.lerp(a.tip, 0.6);
+        self.on
+            .then(|| (b.hilt.lerp(b.tip, 0.6), b.hilt.distance(b.tip) * 0.6, way.normalize_or_zero() * b.speed * 0.6))
+    }
     /// Altern lassen. `false`, wenn nichts mehr zu sehen ist
     pub fn step(&mut self, dt: f32) -> bool {
         if let [.., a, b] = &mut self.at[..]

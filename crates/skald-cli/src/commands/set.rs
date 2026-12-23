@@ -10,7 +10,7 @@ use skald_gpu::{EXTRAS, extra};
 
 pub const SET: Command = Command::new(
     "set",
-    "Change a value in the running game without a file. Without value: show it. Keys: env.*, sky.*, \
+    "Change a value in the running game without a file. Without value: show it. Keys: env.*, sky.*, effect.<name>.*, effect.<name>.<emitter>.*, \
      weather.state/wet/puddles/snow_depth, quality.*, feature.<name> (see skald doctor), material.<name>.*, \
      <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, time.scale",
     &[must("key", Text, "Key"), may("value", Text, "New value: 0.5, true, 1;0.8;0.5")],
@@ -38,10 +38,11 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
         "quality" if p.len() == 2 => quality(s, key, p[1], new),
         "feature" if p.len() == 2 => feature(s, p[1], new),
         "material" if p.len() >= 3 => material(d, s, key, p[1], &p[2..], new),
+        "effect" if p.len() >= 3 => effect(s, key, p[1], &p[2..], new),
         "time" if key == "time.scale" => time_scale(s, new),
         name if p.len() == 2 => entity(s, key, name, p[1], new),
         _ => bail!(
-            "'{key}': expected env.<value>, sky.<value>, weather.<value>, quality.<value>, material.<name>.<value>, <entity>.<value> or time.scale"
+            "'{key}': expected env.<value>, sky.<value>, weather.<value>, quality.<value>, material.<name>.<value>, effect.<name>.<emitter>.<value>, <entity>.<value> or time.scale"
         ),
     }
 }
@@ -109,6 +110,22 @@ fn material(d: &mut Dev, s: &mut Session, key: &str, name: &str, path: &[&str], 
         m.1 = serde_json::from_value(j).with_context(|| key.to_string())?;
         s.e.use_materials(&mats)?;
         d.mats = mats;
+    }
+    Ok(old)
+}
+/// `effect.torch.embers.rate`: Die Quelle wird mit ihrem Namen genannt, `effect.torch.light.power` geht auch
+fn effect(s: &mut Session, key: &str, name: &str, path: &[&str], new: Option<Value>) -> Result<Value> {
+    let mut w = s.e.game.world.borrow_mut();
+    let mut j = serde_json::to_value(&**w.effects.get(name)?)?;
+    let set = new.is_some();
+    let names: Vec<String> =
+        j["emitter"].as_array().into_iter().flatten().filter_map(|e| e["name"].as_str().map(String::from)).collect();
+    let old = match names.iter().position(|n| n == path[0]) {
+        Some(i) => dig(&mut j["emitter"][i], &path[1..], new, key)?,
+        None => dig(&mut j, path, new, key).with_context(|| format!("the emitters are {}", names.join(", ")))?,
+    };
+    if set {
+        w.effects.put(name, serde_json::from_value(j).with_context(|| key.to_string())?)?;
     }
     Ok(old)
 }

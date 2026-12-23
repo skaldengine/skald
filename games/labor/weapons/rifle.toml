@@ -35,7 +35,6 @@ speed = 0.42
 scope = true
 [flash]
 size = 1.5
-light = 1.5
 smoke = 1.6
 [hold]
 model = "pvp_gewehr"

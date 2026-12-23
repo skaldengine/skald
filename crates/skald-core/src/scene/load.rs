@@ -126,8 +126,9 @@ impl SceneDesc {
                     || e.collider.is_some()
                     || e.light.is_some()
                     || e.fire.is_some()
+                    || e.effect.is_some()
                     || e.ladder.is_some(),
-                "{at}: [[entity]] '{}' needs model, character, light, fire, collider or ladder",
+                "{at}: [[entity]] '{}' needs model, character, light, fire, effect, collider or ladder",
                 e.name
             );
             if !e.has_own_name() {
@@ -142,8 +143,8 @@ impl SceneDesc {
             let some = p.models.iter().any(|m| !m.is_empty()) || b.collider.is_some() || b.light.is_some();
             let at = p.origin().map(|o| o.to_string()).unwrap_or_default();
             ensure!(
-                some || b.fire.is_some() || p.rows.is_empty(),
-                "{at}: [[place]] needs model, light, fire or collider"
+                some || b.fire.is_some() || b.effect.is_some() || p.rows.is_empty(),
+                "{at}: [[place]] needs model, light, fire, effect or collider"
             );
         }
         Ok(())

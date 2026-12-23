@@ -1,0 +1,63 @@
+# Rifle or pistol: one flash, a tongue of gas, a breath of smoke. y points along the barrel
+range = 200
+[[emitter]]
+name = "flash"
+look = "flash"
+burst = 1
+at = [0, 0.06, 0]
+life = [0.035, 0.05]
+size = [0.11, 0.17]
+color = [26, 15, 6, 1]
+fade = [0, 0.7]
+stretch = 0
+always = true
+[[emitter]]
+name = "tongue"
+look = "flash"
+burst = 3
+at = [0, 0.05, 0]
+vel = [0, 5, 0]
+spread = 0.6
+life = [0.03, 0.05]
+size = [0.03, 0.055]
+color = [24, 12, 4, 1]
+fade = [0, 0.8]
+stretch = 0.02
+always = true
+[[emitter]]
+name = "sparks"
+look = "spark"
+burst = 5
+vel = [0, 11, 0]
+spread = 2.4
+life = [0.05, 0.16]
+size = [0.001, 0.0022]
+color = [16, 8, 2.6, 1]
+colors = [[0, 1.4, 1.6, 2, 1], [0.35, 1, 0.8, 0.65, 1], [1, 0.4, 0.15, 0.1, 1]]
+fade = [0, 0.4]
+gravity = 9.8
+drag = 0.8
+hit = "none"
+[[emitter]]
+name = "smoke"
+color = [0.55, 0.54, 0.52, 0.10]
+size = [0.02, 0.04]
+life = [0.35, 0.9]
+grow = [[0, 1], [0.2, 2.4], [1, 5]]
+burst = 4
+vel = [0, 2.6, 0]
+spread = 0.3
+fade = [0.02, 1]
+drag = 5
+wind = 0.7
+gravity = -0.3
+spin = 60
+swirl = 0.25
+swirl_size = 0.3
+[light]
+at = [0, 0.1, 0]
+color = [1, 0.66, 0.32]
+power = 26
+range = 9
+flicker = 0
+life = 0.06

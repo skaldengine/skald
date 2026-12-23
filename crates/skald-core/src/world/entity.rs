@@ -2,7 +2,7 @@
 use super::Char;
 use crate::{
     phys::BoatDesc,
-    scene::{ColliderDesc, FireDesc, LightDesc, Origin},
+    scene::{ColliderDesc, EffectAt, FireDesc, LightDesc, Origin},
     traverse::{Cord, LadderDesc},
 };
 use glam::{Mat4, Quat, Vec3};
@@ -38,6 +38,8 @@ pub struct Entity {
     /// Lichtkanäle als Bits
     pub channels: u8,
     pub fire: Option<FireDesc>,
+    /// Effekt, mit dem es entstanden ist
+    pub effect: Option<EffectAt>,
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
     pub body: Option<Body>,

@@ -1,5 +1,5 @@
 //! `[[entity]]`: ein Ding in der Szene, seine Größe und sein Festkörper.
-use super::{FireDesc, LightDesc, Origin};
+use super::{EffectRef, FireDesc, LightDesc, Origin};
 use crate::phys::BoatDesc;
 use crate::traverse::{LadderDesc, RopeDesc};
 use glam::{EulerRot, Quat, Vec3};
@@ -70,6 +70,8 @@ pub struct EntityDesc {
     pub channels: Vec<u8>,
     /// Feuer, das am Ding hängt, pos relativ zu ihm
     pub fire: Option<FireDesc>,
+    /// Effekt aus `effects/`, der am Ding hängt
+    pub effect: Option<EffectRef>,
     /// Zeile im Text, `None` für Dinge aus Skripten
     #[serde(skip)]
     pub origin: Option<Arc<Origin>>,
@@ -105,6 +107,7 @@ impl Default for EntityDesc {
             light: None,
             channels: vec![1],
             fire: None,
+            effect: None,
             origin: None,
             climb: None,
             ladder: None,

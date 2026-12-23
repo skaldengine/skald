@@ -27,7 +27,7 @@ local function shot(d)
         local dir = vector.normalize(way)
         fx:tracer({ from = at, to = to })
         if p[4] ~= "" then impact.hit({ pos = to, normal = -dir, surface = p[4], old = true }, dir, 1) end
-        if i == 1 then impact.flash(at, dir, { size = d.size, smoke = 1, light = 0 }) end
+        if i == 1 then impact.flash(at, dir, { size = d.size, smoke = 1 }) end
     end
 end
 on("tape", function(n)

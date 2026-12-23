@@ -32,7 +32,6 @@ zoom = 1.15
 speed = 0.85
 [flash]
 size = 0.8
-light = 0.8
 [hold]
 model = "pvp_pistole"
 grip = [0, -0.006, 0.02]

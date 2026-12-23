@@ -113,6 +113,6 @@ All pipelines are built before the first frame, with a progress bar, and the dri
 | Clusters drawn per pass | 524,288 |
 | Vertices of all visible animated characters together | 5 million |
 | Characters with their full mesh in ray tracing | 6, within 11 m. The others use a simplified one. |
-| Particles from scripts | 6,000 |
+| Particles | 262,144 |
 
 What exceeds a limit is not drawn.

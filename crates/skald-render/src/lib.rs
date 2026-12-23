@@ -12,7 +12,7 @@ mod view;
 mod water;
 
 pub use frame::{Libraries, Method, SNAP};
-pub use gpu_types::{MistGpu, Particle, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
+pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
 pub use overlay::Overlay;
 pub use probe::{NOTHING, Seen};

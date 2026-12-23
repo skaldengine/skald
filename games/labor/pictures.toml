@@ -201,6 +201,33 @@ cam = [0.13, 1.655, -0.46]
 target = [0.01, 1.645, -0.07]
 fov = 20
 
+# Particles
+[[picture]]
+name = "effekte_mill"
+scene = "effekte"
+at = 6
+[[picture]]
+name = "effekte_blast"
+scene = "effekte"
+at = 13.6
+cam = [6.4, 2.3, 12.6]
+target = [2.2, 1.6, 6.5]
+fov = 50
+
+[[picture]]
+name = "effekte_guns"
+scene = "effekte_schau"
+at = 2.0
+eval = "store.want = 'guns'"
+[[picture]]
+name = "effekte_tyre"
+scene = "effekte_schau"
+at = 6.1
+eval = "store.want = 'tyre'"
+cam = [4, 1.5, 6.5]
+target = [-6, 0.8, 11]
+fov = 55
+
 # Surfaces with history
 [[picture]]
 name = "stoffe_wall"
