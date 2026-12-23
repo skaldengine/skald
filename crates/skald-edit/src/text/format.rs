@@ -17,7 +17,16 @@ fn text(t: &str) -> String {
     if long {
         return format!("\"\"\"\n{t}\"\"\"");
     }
+    if let Some(t) = plain(t) {
+        return t;
+    }
     toml_edit::Value::from(t).to_string()
+}
+/// Mehrere Zeilen, in denen ein `\` nur ein Zeichen ist, wie in einer Karte aus Kacheln
+pub fn plain(t: &str) -> Option<String> {
+    let odd = |c: char| c.is_control() && c != '\n' && c != '\t';
+    let fits = t.contains('\n') && !t.contains("'''") && !t.ends_with('\'') && !t.contains(odd);
+    fits.then(|| format!("'''\n{t}'''"))
 }
 /// Wert in einer Zeile. `null` gibt es in TOML nicht, es fällt weg.
 pub fn write_value(v: &Value) -> String {
@@ -46,6 +55,12 @@ pub fn write_value(v: &Value) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn maps_stay_readable() {
+        assert_eq!(write_value(&json!("a\\\n##\n")), "'''\na\\\n##\n'''");
+        assert_eq!(write_value(&json!("a\n")), "\"\"\"\na\n\"\"\"");
+        assert!(plain("it'''s\n").is_none() && plain("one line").is_none());
+    }
     #[test]
     fn values_look_handwritten() {
         let v = json!({"pos": [0.1f32, 2.0, -3], "a b": "x\"y", "on": true, "big": 1e-7});

@@ -1,5 +1,5 @@
 //! Einstellungen des Werkzeugs, links über dem Bild.
-use super::{blocks, brush, forms, land};
+use super::{blocks, brush, forms, land, tiles};
 use crate::{
     asset::{Asset, AssetKind},
     editor::Cx,
@@ -18,6 +18,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
         Tool::Land => |ui, cx| {
             title(ui, icons::MOUNTAINS, "Landscape");
             land::options(ui, cx);
+        },
+        Tool::Tiles => |ui, cx| {
+            title(ui, icons::GRID_FOUR, "Tiles");
+            tiles::options(ui, cx);
         },
         _ => return,
     };

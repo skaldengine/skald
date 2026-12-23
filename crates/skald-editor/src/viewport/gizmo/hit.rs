@@ -13,7 +13,7 @@ pub fn find(p: &Proj, f: &Frame, m: Pos2) -> Option<Handle> {
         return None;
     }
     match f.tool {
-        Tool::Select | Tool::Measure | Tool::Brush | Tool::Block | Tool::Land => None,
+        Tool::Select | Tool::Measure | Tool::Brush | Tool::Block | Tool::Land | Tool::Tiles => None,
         Tool::Move => moving(p, f, m, mid),
         Tool::Rotate => turning(p, f, m, mid),
         Tool::Scale => scaling(p, f, m, mid),

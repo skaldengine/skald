@@ -147,6 +147,9 @@ impl World {
             self.clear_wreck(*id);
             self.phys.remove(*id);
         }
+        if let Some(p) = &mut self.flat {
+            ids.iter().for_each(|id| p.space.remove(*id));
+        }
         self.yard.volumes.retain(|v| !gone.contains(&v.id));
         self.fx.sources.retain(|e| e.follow.is_none_or(|f| !gone.contains(&f)) && !gone.contains(&e.id));
         self.entities.retain(|e| !gone.contains(&e.id) && e.attach.as_ref().is_none_or(|a| !gone.contains(&a.parent)));

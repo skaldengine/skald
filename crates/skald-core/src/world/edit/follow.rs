@@ -1,7 +1,8 @@
 //! Eine Welt einem geänderten Text nachführen: Nur was anders ist, entsteht neu. Alles andere bleibt stehen.
 use super::{
-    super::{Body, World, build::grounds},
+    super::{World, build::grounds},
     extra::Extra,
+    flat::Flat,
     plan::{Own, Was, hash, pair},
 };
 use crate::weather::Weather;
@@ -9,7 +10,7 @@ use crate::{
     assets::Assets,
     scene::{EntityDesc, PlaceDesc, Row, ScatterDesc, SceneDesc, quat_deg},
 };
-use anyhow::{Context, Result};
+use anyhow::Result;
 use glam::Vec3;
 use skald_render::WaterSet;
 use std::sync::Arc;
@@ -27,6 +28,7 @@ pub struct Follow {
     pub(super) weather: u64,
     yard: super::yard::Yarn,
     extra: Extra,
+    flat: Flat,
 }
 impl Follow {
     /// Einer frisch gebauten Welt ansehen, was woraus entstand
@@ -46,13 +48,15 @@ impl Follow {
             key: hash(&bare(&p.base)),
             ids: all.by_ref().take(p.rows.len()).map(|e| e.id).collect(),
         };
-        let place = w.scene.place.iter().map(rows).collect();
+        let place: Vec<Own> = w.scene.place.iter().map(rows).collect();
         let grown = w.scene.scatter.iter().zip(&w.grown);
-        let scatter = grown.map(|(s, (a, b, _))| Own { key: hash(s), ids: (*a..*b).collect() }).collect();
+        let scatter: Vec<Own> = grown.map(|(s, (a, b, _))| Own { key: hash(s), ids: (*a..*b).collect() }).collect();
         let fields = w.scene.scatter.iter().zip(&w.grown).filter_map(|(s, g)| Some((hash(s), g.2?))).collect();
         let [water, zone, weather] = [hash(&w.scene.water), hash(&w.scene.zone), hash(&w.scene.weather)];
         let (yard, extra) = (super::yard::Yarn::adopt(w), Extra::adopt(w));
-        Self { entity, place, scatter, fields, water, zone, weather, yard, extra }
+        let own = entity.iter().chain(&place).chain(&scatter).flat_map(|o| o.ids.iter().copied()).collect();
+        let flat = Flat::adopt(w, &own);
+        Self { entity, place, scatter, fields, water, zone, weather, yard, extra, flat }
     }
 }
 /// Was zu tun war
@@ -90,6 +94,7 @@ impl World {
             self.plan_zones();
             self.tend_zones(a, true)?;
         }
+        self.follow_canvas(&mut f.flat);
         let mut bad = None;
         let s = std::mem::take(&mut self.scene);
         self.follow_entities(&mut f.entity, &s.entity, &mut done, &mut bad);
@@ -97,6 +102,7 @@ impl World {
         done.made += self.follow_yard(&mut f.yard, &s, &mut bad);
         self.scene = s;
         self.follow_extra(&mut f.extra, &mut bad);
+        self.follow_maps(&mut f.flat, &mut bad);
         let moved = done.made + done.gone + done.kept > 0;
         self.follow_scatter(a, f, moved, &mut done, &mut bad);
         if let Err(e) = self.set_the_mood(a) {
@@ -153,26 +159,6 @@ impl World {
             old.push(Own { key: if ids.is_empty() { 0 } else { keys[i] }, ids });
         }
         self.remove_all(&plan.gone());
-    }
-    /// Lässt sich dieses Ding ändern, ohne neu zu entstehen?
-    fn fits(&self, o: &Own, d: &EntityDesc) -> bool {
-        let one = if let [id] = o.ids[..] { self.get(id) } else { None };
-        one.is_some_and(|e| {
-            e.char.is_none() && d.character.is_none() && e.rope.is_none() && d.rope.is_none() && e.model == d.model
-        })
-    }
-    /// Ein Ding an Ort und Stelle nach neuer Beschreibung
-    pub fn redo(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
-        self.check_paint(d)?;
-        self.phys.remove(id);
-        let y = if d.ground { self.ground(d.pos.x, d.pos.z) } else { 0.0 };
-        let e = self.get_mut(id).context("the thing is gone")?;
-        e.describe(d);
-        e.pos.y += y;
-        e.name.clone_from(&d.name);
-        e.paint = (!d.paint.is_empty()).then(|| Arc::new(d.paint.clone()));
-        e.body = d.collider.as_ref().map(|c| body(Arc::new(c.clone()), d.mass));
-        if e.body.is_some() { self.collider(id, true) } else { Ok(()) }
     }
     fn follow_places(
         &mut self,
@@ -285,7 +271,4 @@ impl World {
 }
 fn bare(d: &EntityDesc) -> EntityDesc {
     EntityDesc { origin: None, ..d.clone() }
-}
-fn body(desc: Arc<crate::scene::ColliderDesc>, mass: f32) -> Body {
-    Body { desc, mass, on: false, at: Default::default(), rode: Default::default() }
 }

@@ -17,6 +17,7 @@ pub use bodies::{Body2, angle};
 pub use cam::Eye2;
 pub use shelf::{Drawn, Laid, Shelf};
 pub use sprite::Sprite;
+pub(crate) use stage::Guest;
 pub use stage::{Placed, Stage};
 
 use crate::{assets::Assets, scene::EntityDesc, world::World};
@@ -68,6 +69,15 @@ impl World {
         );
         self.hang2(id, sprite);
         d.body.as_ref().map_or(Ok(()), |b| self.embody2(id, b))
+    }
+    /// Vor einer neuen Beschreibung: Körper weg. Das Bild bleibt, damit seine Bewegung weiterläuft
+    pub(crate) fn undress2(&mut self, id: u32) {
+        if let Some(p) = &mut self.flat {
+            p.space.remove(id);
+        }
+        if let Some(e) = self.get_mut(id) {
+            e.body2 = None;
+        }
     }
     /// Anderes Bild an einem Ding, das es schon gibt
     pub fn set_sprite(&mut self, id: u32, d: &SpriteDesc) -> Result<()> {

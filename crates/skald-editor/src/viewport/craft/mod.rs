@@ -1,5 +1,5 @@
 //! Werkzeuge, die etwas Neues machen: messen, mit dem Pinsel verteilen, Körper für einen ersten Aufbau ziehen, das Land
-//! formen.
+//! formen, Kacheln malen.
 pub mod blocks;
 pub mod brush;
 pub mod forms;
@@ -7,6 +7,7 @@ pub mod land;
 mod measure;
 mod near;
 mod options;
+pub mod tiles;
 
 pub use options::{take, ui as options};
 
@@ -24,6 +25,7 @@ pub struct Set {
     pub brush: brush::Set,
     pub block: blocks::Set,
     pub land: land::Set,
+    pub tiles: tiles::Set,
 }
 #[derive(Default)]
 pub struct Craft {
@@ -31,6 +33,7 @@ pub struct Craft {
     brush: brush::Brush,
     block: blocks::Draft,
     land: land::Sculpt,
+    tiles: tiles::Tiles,
 }
 /// Was die Maus gerade tut
 pub struct Mouse {
@@ -71,7 +74,10 @@ impl Craft {
         if t != Tool::Land {
             self.land.end();
         }
-        if !matches!(t, Tool::Measure | Tool::Brush | Tool::Block | Tool::Land) {
+        if t != Tool::Tiles {
+            self.tiles.end(cx);
+        }
+        if !matches!(t, Tool::Measure | Tool::Brush | Tool::Block | Tool::Land | Tool::Tiles) {
             return false;
         }
         cx.ed.select.hover = None;
@@ -81,6 +87,7 @@ impl Craft {
             Tool::Measure => self.measure.ui(ui, &g, cx, p, &m),
             Tool::Brush => self.brush.ui(ui, &g, cx, p, &m),
             Tool::Land => self.land.ui(ui, &g, cx, p, &m),
+            Tool::Tiles => self.tiles.ui(ui, &g, cx, p, &m),
             _ => self.block.ui(ui, &g, cx, p, &m),
         };
         cx.ed.look.busy = busy;

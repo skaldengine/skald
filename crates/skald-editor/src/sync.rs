@@ -152,7 +152,7 @@ impl Editor {
         }
         let Some(f) = &mut self.sync.follow else { return Ok(true) };
         let mut w = live.game.world.borrow_mut();
-        if w.scene.track != s.track {
+        if w.scene.track != s.track || w.is_flat() != s.is_flat() {
             drop(w);
             self.ask(Ask::Rebuild);
             self.ask(Ask::Stock);

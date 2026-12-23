@@ -229,6 +229,16 @@ impl Space {
         }
         self.joints.retain(|j| !j.2.contains(&id));
     }
+    /// So viele Gelenke halten gerade
+    pub fn joined(&self) -> usize {
+        self.joints.len()
+    }
+    /// Alle Gelenke lösen
+    pub fn part(&mut self) {
+        for j in std::mem::take(&mut self.joints) {
+            self.w.remove_impulse_joint(j.1);
+        }
+    }
     /// Enden aller Gelenke mit einem Bild
     pub fn lines(&self) -> impl Iterator<Item = (&JointDesc, Vec2, Vec2)> {
         self.joints.iter().filter(|j| !j.0.sprite.is_empty()).filter_map(|(d, h, _)| {

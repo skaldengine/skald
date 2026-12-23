@@ -22,6 +22,8 @@ pub enum Tool {
     Block,
     /// Höhe, Boden und Bewuchs einer Landschaft malen
     Land,
+    /// Kacheln einer 2D-Szene malen
+    Tiles,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum Space {

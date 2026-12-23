@@ -201,7 +201,11 @@ The numbers come from the editor with its interface around the picture. The fini
 
 ### 2D scenes
 
-A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs can be dragged in from the library. Tiles are edited as text, there is no brush for them yet.
+A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs can be dragged in from the library. Pictures, bodies, layers, tiles, water and air follow every change at once.
+
+**Tiles** (T): choose a tile on the left of the picture and drag. Shift erases, Ctrl + click takes the tile below the mouse, Escape takes a stroke back. The three buttons paint tile by tile, a rectangle, or everything that is connected. Signs that stand for a [prefab](2d.md#tiles) are in the same list. Painting beyond the edge makes the map larger to every side. What is written are the `rows` of the `[[map]]`, the way you would type them. The plus makes a new map, on the layer of the present one. A map with a `file` is changed in that file.
+
+Below the tiles are the layers, the front one first: the eye sets `visible`, the arrows change the order, a click selects one and paints on its first map, the plus adds one in front, behind or beside the game.
 
 ## Play
 
