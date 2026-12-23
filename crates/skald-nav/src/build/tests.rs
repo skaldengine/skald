@@ -89,7 +89,7 @@ fn bridge_and_below() {
     let p = way(&m, below, above);
     assert!(p.whole, "{p:?}");
     let far = m.length(&p, below.at);
-    assert!(far > 19.0 && far < 24.0, "{far}");
+    assert!(far > 19.0 && far < 24.0, "{far} {:?}", m.corners(&p, 0, below.at, 50, true));
     let straight = way(&m, spot(&m, 0.0, 0.0, -5.0), spot(&m, 0.0, 0.0, 5.0));
     assert!(straight.whole && straight.cost < 10.8, "straight below the bridge: {}", straight.cost);
 }

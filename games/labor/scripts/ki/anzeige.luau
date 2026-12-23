@@ -23,8 +23,8 @@ function M.draw()
                 local a = clamp((45 - d) / 15, 0, 1)
                 local aware = if me.level == "suspicious" and me.foe then me.foe.aware else 1
                 local w = 34
-                ui:rect(x - w / 2, y, w, 4, { color = { 0, 0, 0, 0.55 * a } })
-                ui:rect(x - w / 2, y, w * aware, 4, { color = { c[1], c[2], c[3], a } })
+                ui:rect(x - w / 2, y, w, 4, { 0, 0, 0, 0.55 * a })
+                ui:rect(x - w / 2, y, w * aware, 4, { c[1], c[2], c[3], a })
                 if me.level ~= "suspicious" then
                     ui:text(x, y - 26, if me.level == "combat" then "!" else "?", {
                         size = 26,
@@ -38,9 +38,9 @@ function M.draw()
     end
     local f = spieler.f
     if f and f.hp < f.max_hp then
-        ui:rect(60, 1010, 320, 7, { color = { 0, 0, 0, 0.5 } })
-        ui:rect(60, 1010, 320 * f.shown / f.max_hp, 7, { color = { 0.9, 0.75, 0.6, 0.6 } })
-        ui:rect(60, 1010, 320 * f.hp / f.max_hp, 7, { color = { 0.75, 0.12, 0.08, 1 } })
+        ui:rect(60, 1010, 320, 7, { 0, 0, 0, 0.5 })
+        ui:rect(60, 1010, 320 * f.shown / f.max_hp, 7, { 0.9, 0.75, 0.6, 0.6 })
+        ui:rect(60, 1010, 320 * f.hp / f.max_hp, 7, { 0.75, 0.12, 0.08, 1 })
     end
     if M.hint ~= "" then ui:text(ui.width / 2, 900, M.hint, { size = 24, align = 0.5, shadow = 0.8 }) end
     M.shown = math.max(0, M.shown - time.dt)

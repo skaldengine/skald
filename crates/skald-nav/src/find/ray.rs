@@ -1,7 +1,7 @@
 //! Gerade über das Netz laufen: Wie weit kommt man, und wo rutscht man an einer Wand entlang?
 use crate::{
     flat,
-    mesh::{Mesh, NONE, Spot},
+    mesh::{Mesh, NONE, Ref, Spot},
     side,
 };
 use glam::Vec3;
@@ -49,6 +49,9 @@ impl Mesh {
                 }
             });
             if next == NONE {
+                next = self.round(s.poly, at, d.normalize_or_zero());
+            }
+            if next == NONE {
                 let y = self.height(Spot { at, poly: s.poly });
                 let at = Spot { at: Vec3::new(at.x, y, at.z), poly: s.poly };
                 return Wall { at, wall: Some(t.edge(p, out.1)) };
@@ -57,6 +60,24 @@ impl Mesh {
             s = Spot { at, poly: next };
         }
         Wall { at: s, wall: None }
+    }
+    /// Die Linie trifft genau eine Ecke: Liegt dort ein anderes Vieleck, in dem es in Richtung `d` weitergeht?
+    fn round(&self, poly: Ref, at: Vec3, d: Vec3) -> Ref {
+        let ahead = at + d * 0.004;
+        let mut seen = vec![poly];
+        let mut k = 0;
+        while let Some(&r) = seen.get(k).filter(|_| k < 12) {
+            k += 1;
+            if r != poly && self.get(r).is_some_and(|(t, p)| t.depth(p, ahead) > -1e-4) {
+                return r;
+            }
+            self.exits(r, |n, _, a, b| {
+                if !seen.contains(&n) && flat(crate::onto(a, b, at).0 - at).length() < 2e-3 {
+                    seen.push(n);
+                }
+            });
+        }
+        NONE
     }
     /// Nach `to` gehen und an Wänden entlangrutschen
     pub fn slide(&self, from: Spot, to: Vec3) -> Spot {
