@@ -1,9 +1,6 @@
 //! Einen Klang aus der Bibliothek anhören, während nichts gespielt wird.
 use crate::session::Session;
-use skald_core::{
-    audio::Audio,
-    world::{AudioCmd, Ring},
-};
+use skald_core::{audio::Audio, world::{AudioCmd, Ring}};
 use skald_editor::{Editor, toast::Tone};
 use std::time::{Duration, Instant};
 
@@ -32,7 +29,7 @@ impl Sound {
         let Some(a) = &mut s.e.audio else { return };
         a.silence(0.05);
         let mut w = s.e.game.world.borrow_mut();
-        w.audio.push(AudioCmd::Play { name: name.into(), how: Ring { vol: Some(0.8), ..Ring::default() } });
+        w.audio.push(AudioCmd::Play { name: name.into(), how: Ring { vol: Some(0.8), ..Default::default() } });
         self.0 = Some(Instant::now());
     }
     /// Einmal je Runde. Beim Spielen kümmert sich das Spiel selbst darum
