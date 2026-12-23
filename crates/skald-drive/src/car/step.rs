@@ -15,10 +15,14 @@ impl Car {
         }
         let n = (dt * RATE - 0.01).ceil().max(1.0) as u32;
         let h = dt / n as f32;
-        let before = self.s.vel;
         self.out.begin();
+        self.mend();
+        let before = self.s.vel;
         for _ in 0..n {
             self.sub(h, ground, all, air);
+            if self.mend() {
+                break;
+            }
         }
         let (foot, brake) = self.feet();
         let gain = (self.s.vel - before) / dt / G + Vec3::Y;
