@@ -101,8 +101,11 @@ local function film()
     if shot.who and shot.who.alive then camera.step(seat, shot.who.car, time.dt) end
 end
 local function open(n)
-    clip, X.t = n, clips[n].from
-    world:replay_cars(X.t)
+    local c = clips[n]
+    local shown = world:replay_cars(c.from)
+    -- Liegt der Anfang in einer Lücke und kam das Band von weiter hinten, hielt es davor an
+    if shown < c.from - 0.001 then shown = world:replay_cars(c.from) end
+    clip, X.t, c.from = n, shown, shown
     X.next()
 end
 
@@ -124,7 +127,7 @@ function X.play(options)
             if to - from > 1 then table.insert(clips, c) end
         end
     end
-    if #clips == 0 then clips = { { from = o.from or first, to = o.to or last } } end
+    if #clips == 0 then clips = { { from = o.from or first, to = math.min(o.to or last, last) } } end
     X.on, X.speed, X.paused, shot.n = true, o.speed, false, 0
     camera.film = film
     open(1)
@@ -172,7 +175,11 @@ function X.step(dt)
         X.next()
     end
     X.t = math.max(X.t, clips[clip].from)
-    world:replay_cars(X.t)
+    -- Während einer früheren Wiederholung schrieb niemand mit: Dort springt das Band weiter
+    local shown = world:replay_cars(X.t)
+    local jump = math.abs(shown - X.t)
+    if jump > 0.001 then X.t = shown end
+    if jump > 0.1 then camera.cut(seat) end
 end
 function X.hud()
     if not X.on or not o.hud then return end

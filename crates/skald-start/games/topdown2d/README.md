@@ -18,10 +18,11 @@ Keep `skald dev` running: every file you save appears at once.
 | To | Change |
 |---|---|
 | how the hero moves | `topdown.new` in `scripts/start.luau` |
-| the meadow and the wood | the maps in `scenes/start/`, one character per tile |
+| the ground, the pond, the walls | the maps in `scenes/start.toml`, one character per tile |
+| trees, bushes, flowers | `scenes/start/` |
 | the slimes | `KINDS` in `scripts/slimes.luau` |
 | pots, lanterns, crystals | `prefabs/` |
-| the pictures | `sprites/` and `tiles/`: paint over them, the size stays |
+| the pictures | `sprites/` and `tiles/`: paint over them, the size stays. `_n` is the relief of a picture, `_g` what shines |
 | other keys | `input.toml`. Players change them in the settings too |
 
-Everything about 2D: `skald docs 2d`.
+Figures from Aseprite and maps from Tiled or LDtk can take their place. `skald docs 2d` says how under *Your pictures and maps in a ready game*, and everything else about 2D.

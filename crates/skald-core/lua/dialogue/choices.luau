@@ -56,7 +56,7 @@ function C.ask(list, secs, talk)
         if talk and talk.stopped then break end
         if secs and a.t >= secs then break end
     end
-    -- Fragt inzwischen ein anderes Gespräch, gehört die Liste ihm
+    -- Sonst fragt schon das nächste Gespräch
     if asked == a then
         U.hide("choices")
         asked = nil

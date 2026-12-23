@@ -1,5 +1,6 @@
 //! Die eigene Figur: Sie geht sofort los. Kommt vom Server etwas anderes zurück, gilt es, und alle Eingaben, die noch
-//! unterwegs sind, werden von dort aus noch einmal gegangen. Ein Auto fährt genauso.
+//! unterwegs sind, werden von dort aus noch einmal gegangen. Ein Auto fährt genauso, und ein Läufer in 2D auch.
+mod feet;
 mod legs;
 mod wheels;
 
@@ -8,10 +9,9 @@ use super::{
     stage::Stage,
     walk::Settled,
 };
-use crate::world::World;
-use glam::Vec3;
+use crate::world::{Entity, World};
 use skald_net::{
-    bits::{Got, Reader, Writer},
+    bits::{Bad, Got, Reader, Writer},
     share::{Kind, Press, Value},
 };
 use std::collections::VecDeque;
@@ -26,6 +26,10 @@ pub struct Pin {
 enum Body {
     Legs(legs::Pin),
     Wheels(Box<wheels::Pin>),
+    Feet(feet::Pin),
+}
+fn is_flat(w: &World, ent: u32) -> bool {
+    w.get(ent).is_some_and(|e| e.body2.is_some())
 }
 fn kinds(stage: &Stage, ent: u32) -> Vec<Kind> {
     let Some(l) = stage.live.get(&ent) else { return vec![] };
@@ -36,31 +40,44 @@ impl Pin {
         let own = stage.live.get(&ent)?.own.clone();
         let body = match w.car(ent) {
             Some(_) => Body::Wheels(Box::new(wheels::Pin::of(w, ent)?)),
+            None if is_flat(w, ent) => Body::Feet(feet::Pin::of(w, ent, stage, true)?),
             None => Body::Legs(legs::Pin::of(w, ent)?),
         };
         Some(Self { body, own })
     }
     pub fn write(&self, w: &mut Writer, stage: &Stage, ent: u32) {
-        w.bit(self.is_car());
+        let kind = match self.body {
+            Body::Legs(_) => 0,
+            Body::Wheels(_) => 1,
+            Body::Feet(_) => 2,
+        };
+        w.put(kind, 2);
         match &self.body {
             Body::Legs(p) => p.write(w),
             Body::Wheels(p) => p.write(w),
+            Body::Feet(p) => p.write(w),
         }
         write_args(w, &kinds(stage, ent), &self.own);
     }
     pub fn read(r: &mut Reader, stage: &Stage, ent: u32) -> Got<Self> {
-        let body =
-            if r.bit()? { Body::Wheels(Box::new(wheels::Pin::read(r)?)) } else { Body::Legs(legs::Pin::read(r)?) };
+        let body = match r.get(2)? {
+            0 => Body::Legs(legs::Pin::read(r)?),
+            1 => Body::Wheels(Box::new(wheels::Pin::read(r)?)),
+            2 => Body::Feet(feet::Pin::read(r)?),
+            _ => return Err(Bad("a figure of an unknown kind")),
+        };
         let own = read_args(r, &kinds(stage, ent))?;
         Ok(Self { body, own })
     }
-    pub fn is_car(&self) -> bool {
-        matches!(self.body, Body::Wheels(_))
+    /// Geht sie nur je Eingabe und nur, wenn das Skript mit `net.move` sagt, wohin?
+    pub fn needs_script(&self) -> bool {
+        !matches!(self.body, Body::Legs(_))
     }
 }
 enum Then {
     Legs(Box<legs::Then>),
     Wheels(Box<wheels::Then>),
+    Feet(feet::Pin),
 }
 /// Eine ausgeführte Eingabe und wie die Figur danach stand
 struct Step {
@@ -72,6 +89,7 @@ impl Step {
     fn of(press: Press, w: &World, ent: u32, stage: &Stage) -> Option<Self> {
         let then = match w.car(ent) {
             Some(_) => Then::Wheels(Box::new(wheels::Then::of(w, ent)?)),
+            None if is_flat(w, ent) => Then::Feet(feet::Pin::of(w, ent, stage, false)?),
             None => Then::Legs(Box::new(legs::Then::of(w, ent)?)),
         };
         Some(Self { press, then, own: stage.live.get(&ent)?.own.clone() })
@@ -82,6 +100,7 @@ impl Step {
             && match (&self.then, &p.body) {
                 (Then::Legs(a), Body::Legs(b)) => a.agrees(b),
                 (Then::Wheels(a), Body::Wheels(b)) => a.agrees(b),
+                (Then::Feet(a), Body::Feet(b)) => a.agrees(b),
                 _ => false,
             }
     }
@@ -90,6 +109,7 @@ impl Step {
         match (&self.then, &p.body) {
             (Then::Legs(a), Body::Legs(b)) => a.off(b),
             (Then::Wheels(a), Body::Wheels(b)) => a.off(b),
+            (Then::Feet(a), Body::Feet(b)) => a.off(b),
             _ => 0.0,
         }
     }
@@ -130,6 +150,7 @@ impl Own {
     pub fn turn_to(&mut self, w: &mut World, figure: Option<u32>) {
         if let Some(old) = self.ent.take_if(|e| Some(*e) != figure) {
             w.car_back(old, true);
+            w.lead2(old, true);
             self.steps.clear();
         }
     }
@@ -164,9 +185,12 @@ impl Own {
             (self.fixes, self.off) = (self.fixes + 1, self.off + off);
         }
         // Ein Auto steht in der Welt schon so, wie es zu sehen ist
-        let shown = |e: &crate::world::Entity| (e.pos + e.char.as_ref().map_or(Vec3::ZERO, |c| c.slip), e.rot);
+        let slip = |e: &Entity| e.char.as_ref().map_or(e.slip2().extend(0.0), |c| c.slip);
+        let shown = |e: &Entity| (e.pos + slip(e), e.rot);
         let own = stage.live.get(&ent).map(|l| l.own.clone()).unwrap_or_default();
-        let was = Settled { from: w.get(ent).filter(|_| !new).map(shown), own };
+        let old = w.get(ent).filter(|_| !new);
+        let sprite = old.filter(|e| e.body2.is_some()).and_then(|e| e.sprite.clone());
+        let was = Settled { from: old.map(shown), own, sprite };
         let then = then.map(|s| &s.then);
         match &p.body {
             Body::Legs(p) => {
@@ -175,6 +199,7 @@ impl Own {
             Body::Wheels(p) => {
                 wheels::put(w, ent, p, then.and_then(|t| if let Then::Wheels(t) = t { Some(&**t) } else { None }));
             }
+            Body::Feet(p) => feet::put(w, ent, p, stage),
         }
         if let Some(l) = stage.live.get_mut(&ent) {
             l.own.clone_from(&p.own);

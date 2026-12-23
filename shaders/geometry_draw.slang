@@ -100,6 +100,12 @@ uint fs(Solid v, uint tri: SV_PrimitiveID): SV_Target0 { return (v.id << 7 | tri
 float dither(Frame* f, float2 p) {
     return frac(52.9829189 * frac(dot(p + 5.588238 * (f->number % 8), float2(.06711056, .00583715))));
 }
+/// Löst sich das Ding hier auf? Über null in Flecken. Unter null gleichmäßig, für Geister und für Figuren an ihrer
+/// Grenze: Die Kantenglättung mittelt das Muster weg
+bool dissolved(Frame* f, Instance* i, float3 local, float2 px) {
+    if (i->dissolve < 0) return dither(f, px) < -i->dissolve;
+    return i->dissolve > 0 && fbm3(local * 26, 4) * 1.15 < i->dissolve;
+}
 /// Was zwischen Kamera und Spielfigur steht, wird aufgelöst statt sie zu verdecken
 bool see_through(Frame* f, Instance* i, bool both, float3 world, float2 px, bool front) {
     if (f->see_through <= 0 || i->skinned != nullptr || (i->flags & I_TERRAIN) != 0) return false;
@@ -121,9 +127,7 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
     // Verworfen wird erst ganz am Ende: Der Intel-Compiler verschiebt sonst das Auslesen von Eckwerten hinter
     // das discard, wo sie auf schmalen Dreiecken Müll sind
     bool weg = cl.grow == 0 && level_hides(level_of(c), dither(f, v.pos.xy));
-    if (i->dissolve > 0 && fbm3(v.local * 26, 4) * 1.15 < i->dissolve) weg = true;
-    // Unter null: gleichmäßig durchscheinend, für Geister. Die Kantenglättung mittelt das Muster weg
-    if (i->dissolve < 0 && dither(f, v.pos.xy) < -i->dissolve) weg = true;
+    if (dissolved(f, i, v.local, v.pos.xy)) weg = true;
     float dist = length(v.world - f->cam);
     if (see_through(f, i, (m->flags & M_TWO_SIDED) != 0, v.world, v.pos.xy, front)) weg = true;
     if ((m->flags & M_CUT) != 0) {

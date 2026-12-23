@@ -14,7 +14,7 @@ end
 -- Vor und nach einer Partie, und wo sie es so will, ist nichts geheim
 local function everybody_knows()
     local phase = game.s.phase
-    return not game.cfg.hidden or phase == "wait" or phase == "over"
+    return not game.cfg.hidden or phase == "wait" or phase == "lobby" or phase == "over"
 end
 local function loud(s)
     local h = game.cfg.hear

@@ -56,10 +56,10 @@ return function(R, shooter)
         r.hp, r.wreck, r.idle, r.tipped, r.by, r.last = r.d.hp, 0, 0, 0, nil, nil
     end
     function R.reset()
-        R.sweep()
+        R.clean()
         if not shooter.decides then return end
         for _, r in R.list do
-            R.home(r)
+            if r.e.alive then R.home(r) end
         end
     end
 
@@ -116,7 +116,8 @@ return function(R, shooter)
         return nil
     end
     function R.blast(pos, b, by, weapon)
-        for _, r in R.list do
+        for _, r in table.clone(R.list) do
+            -- Ein Spiel darf ein Wrack wegräumen, während noch andere davon hochgehen
             if not r.e.alive then continue end
             local way = r.e.pos + UP * 0.6 - pos
             local len, half = vector.magnitude(way), r.car.size.x * 0.5

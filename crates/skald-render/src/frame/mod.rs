@@ -149,6 +149,7 @@ impl Renderer {
             part!("rays");
             rays::things(&mut self.res, &eye, things, &skins, &mut inst, now)
         };
+        self.passes.world.make_room(&self.gpu, &self.res, &skins)?;
         self.passes.bend.choose(&self.gpu, &self.res, &eye, &mut rays, now)?;
         {
             part!("copies");
@@ -188,6 +189,7 @@ impl Renderer {
         data.own = if own.data.is_empty() { 0 } else { cmd.data(&own.data) };
         data.grids = self.passes.compute.addr();
         data.lifts = (self.tests & T_LIFT == 0 && skins.values().any(|s| s.seen && s.lift > 0.0)) as u32;
+        data.thin = things.iter().any(|i| i.dissolve < 0.0) as u32;
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
@@ -220,11 +222,14 @@ impl Renderer {
             });
         };
         // Was über und unter den Dingen liegt, messen Strahlen: Will der Boden das wissen, kommt die Welt zuerst
-        let first = v.air.shelter || v.env.contact.is_some();
+        let roofs = p.weather.needs_roof(v, things);
+        let first = roofs || v.env.contact.is_some();
         if first {
             let scene = Scene { things, table: &inst };
             world(cmd);
-            p.weather.shelter(cmd, &x, &self.res, &scene);
+            if roofs {
+                p.weather.shelter(cmd, &x, &self.res, &scene);
+            }
             cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
         }
         // Neben der Geometrie: Sie braucht sonst weder die Welt für die Strahlen noch das gemerkte Licht
@@ -241,9 +246,10 @@ impl Renderer {
         let task = Task { things: things.len() as u32, rows, depth, fields };
         p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
-        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), &p.glass);
+        let was = p.cards.behind(&x);
+        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), &p.glass, was);
         if !p.reference.record(cmd, &x) {
-            p.denoise.record(cmd, &x, self.quality.denoise);
+            p.denoise.record(cmd, &x, self.quality.denoise, was);
         }
         p.skin.record(cmd, &x);
         p.glass.tint(cmd, &x);

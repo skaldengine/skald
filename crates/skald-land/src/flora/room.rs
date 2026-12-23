@@ -15,6 +15,10 @@ impl PlantDesc {
     fn middling(&self) -> f32 {
         ((self.scale[0] + self.scale[1]) * 0.5).max(0.05)
     }
+    /// Breiter im Verhältnis zur Höhe wird keine
+    fn broadest(&self) -> f32 {
+        self.girth[0].max(self.girth[1]) * (1.0 + self.spread.max(0.0))
+    }
     /// So viel Abstand hält sie zu den Straßen und Häusern einer Stadt
     pub fn berth(&self) -> f32 {
         self.crown() * self.middling()
@@ -71,11 +75,13 @@ impl Flora {
     /// Weiter reicht keine dieser Art
     pub fn widest(&self, k: usize) -> f32 {
         let (k, d) = (&self.kinds[k], &self.kinds[k].desc);
-        k.crown * d.scale[0].max(d.scale[1]) * d.girth[0].max(d.girth[1]) * (1.0 + d.spread.max(0.0))
+        k.crown * d.scale[0].max(d.scale[1]) * d.broadest()
     }
     /// Freier Platz für eine von dieser Größe: Ihre Krone ragt in keine Straße, und sie steht nicht im Wasser
     pub(super) fn free(&self, land: &Land, k: usize, p: Vec2, height: f32, scale: f32) -> bool {
         let kind = &self.kinds[k];
+        // Ein Fels ist bis zu seinem Rand hart, also zählt auch, wie breit er noch werden kann
+        let scale = if kind.desc.mesh { scale * kind.desc.broadest() } else { scale };
         let (trunk, crown) = (kind.desc.collide * scale, kind.crown * scale);
         for l in land.lines.iter().filter(|l| !l.bare()) {
             let own = l.desc.clear + trunk;

@@ -101,10 +101,11 @@ fn step(
     if speed > 0.05 {
         let to = (-v.x).atan2(-v.y).to_degrees();
         let off = (to - heading + 180.0).rem_euclid(360.0) - 180.0;
-        heading += off.clamp(-m.turn * dt, m.turn * dt);
+        let most = (m.turn * dt).max(0.0);
+        heading += off.clamp(-most, most);
         heading = (heading + 180.0).rem_euclid(360.0) - 180.0;
         // Wer sich erst umdrehen muss, läuft noch nicht
-        speed *= (1.0 - (off.abs() - m.turn * dt).max(0.0) / 120.0).clamp(0.1, 1.0);
+        speed *= (1.0 - (off.abs() - most).max(0.0) / 120.0).clamp(0.1, 1.0);
     } else {
         speed = 0.0;
     }

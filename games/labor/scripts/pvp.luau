@@ -2,6 +2,7 @@
 -- others: `skald play --scene pvp --host`, `skald play --scene pvp --join <address>`. The same script everywhere.
 -- Rules in matches/depot*.toml, one after another; N goes on to the next one, alone or as the host. Without teams:
 -- `store.matches = { "depot_solo" }`. A second person joins at the same screen with D-pad right on a pad.
+-- `store.lobby = true`: a waiting room before each match, Enter = ready, arrows = vote.
 -- V = first or third person, B = other equipment, Tab = table, G and F = abilities
 local online = require("skald/match/online")
 local charge = require("pvp/charge")
@@ -17,7 +18,7 @@ function start()
     input:apart(true)
     game = online.new(store.matches or { "depot", "depot_flag", "depot_charge" }, {
         name = store.name or "You", team = "amber", loadout = "assault", level = store.level or "normal",
-        view = store.view or "first", ranks = true,
+        view = store.view or "first", ranks = true, lobby = store.lobby,
     })
 end
 

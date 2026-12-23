@@ -35,8 +35,12 @@ struct FlatGpu {
     around: u32,
     count: u32,
     back: [[f32; 4]; 4],
-    span: [f32; 2],
+    /// Punkt des Rasters der Welt an der linken oberen Ecke
+    origin: [f32; 2],
     halo: [f32; 2],
+    /// Nur für [`glow`]: So weit rückt alles auf dessen Raster
+    nudge: [f32; 2],
+    slide: [f32; 2],
 }
 const NONE: u32 = u32::MAX;
 
@@ -98,9 +102,10 @@ impl Flat {
     pub fn size(&self) -> [u32; 2] {
         self.t.first().map_or([0; 2], |t| t.size)
     }
-    /// Zwischenbilder freigeben, wenn das Spiel wieder in 3D weitergeht
+    /// Zwischenbilder und alle Bilder der Szene freigeben, wenn das Spiel wieder in 3D weitergeht
     pub fn rest(&mut self) {
         self.t.clear();
+        self.art = Default::default();
         self.whole = None;
     }
     /// Alle Ansichten desselben Augenblicks, danach einmal die Anzeigen darüber
@@ -166,7 +171,8 @@ impl Flat {
             None => self.t.push(Targets::new(&cmd.gpu, want)?),
         }
         let ids = cmd.scope("pictures", |cmd| self.art.fetch(cmd, &w.art, s.n))?;
-        let f = cmd.data(&[data(v, w, &self.t[k])]);
+        let whole = data(v, w, &self.t[k]);
+        let f = cmd.data(&[whole]);
         if self.paint.needs_behind(&Ctx { s, v, w, t: &self.t[k], pl, f }) {
             self.t[k].need_behind(&cmd.gpu)?;
         }
@@ -175,6 +181,7 @@ impl Flat {
         if w.lit {
             cmd.scope("light", |cmd| self.light.record(cmd, &x));
             if w.bounce > 0.0 {
+                let x = Ctx { f: cmd.data(&[on_grid(whole, w)]), ..x };
                 cmd.scope("glow", |cmd| self.glow.record(cmd, &x, &self.paint, &lists));
             }
         }
@@ -203,7 +210,18 @@ fn data(v: &View, w: &FlatView, t: &Targets) -> FlatGpu {
         around: (w.lit && w.bounce > 0.0) as u32,
         count: w.sprites.len() as u32,
         back: w.back.map(|c| [c[0], c[1], c[2], 1.0]),
-        span: [0.0, 1.0],
+        origin: [w.at[0] * w.fit.texels - size[0] * 0.5, -w.at[1] * w.fit.texels - size[1] * 0.5],
         halo: [t.halo.emit.w() as f32, t.halo.emit.h() as f32],
+        nudge: [0.0; 2],
+        slide: [0.0; 2],
     }
+}
+/// Das Bild des Leuchtenden ist grob. Sein Raster liegt fest in der Welt: Zöge es mit der Kamera, träfe es Kleines mal
+/// mit mehr und mal mit weniger Punkten, und dessen Licht flackerte
+fn on_grid(f: FlatGpu, w: &FlatView) -> FlatGpu {
+    let cell = [0, 1].map(|i| 2.0 * f.half[i] / f.halo[i]);
+    // Die linke obere Ecke in Punkten dieses Rasters, höchstens einen halben daneben
+    let corner = [(w.at[0] - f.half[0]) / cell[0], (w.at[1] + f.half[1]) / cell[1]];
+    let off = corner.map(|c| c - c.round());
+    FlatGpu { nudge: [off[0] * cell[0], off[1] * cell[1]], slide: [-off[0] / f.halo[0], off[1] / f.halo[1]], ..f }
 }

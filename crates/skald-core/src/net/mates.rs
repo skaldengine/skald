@@ -183,7 +183,8 @@ impl Net {
         for n in 1..=MATES {
             let Some(m) = self.mates.list.get_mut(&n) else { continue };
             m.wire = None;
-            m.seat = m.seat.filter(|k| *k < self.rules.desc.players && self.players[*k].is_some());
+            let sits = |k: &usize| *k < self.rules.desc.players && self.players[*k].is_some() && self.me != Some(*k);
+            m.seat = m.seat.filter(sits);
             if m.seat.is_some() {
                 continue;
             }
@@ -198,6 +199,7 @@ impl Net {
     pub(super) fn let_go(&mut self, w: &mut World) {
         for e in std::mem::take(&mut self.mates.left) {
             w.car_back(e, true);
+            w.lead2(e, true);
         }
     }
 }

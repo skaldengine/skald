@@ -92,8 +92,11 @@ impl Nav {
         }
         d.asked = true;
     }
-    /// Von Hand öffnen und offen halten, oder schließen
+    /// Von Hand öffnen und offen halten, oder schließen. Eine abgeschlossene öffnet sich nicht
     pub fn set_door(&mut self, k: usize, open: bool, from: Option<Vec3>) {
+        if open && self.shut[k] {
+            return;
+        }
         if open {
             let at = from.unwrap_or(self.doors[k].at + self.doors[k].shut.1 * Vec3::Z);
             self.knock(k, at);

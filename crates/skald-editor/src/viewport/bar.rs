@@ -71,6 +71,7 @@ fn tools(ui: &mut Ui, cx: &mut Cx) {
 }
 fn snapping(ui: &mut Ui, cx: &mut Cx) {
     button(ui, cx, "tool.snap", cx.ed.prefs.snap, icons::MAGNET);
+    button(ui, cx, "tool.sides", cx.ed.prefs.snap_sides, icons::ALIGN_LEFT_SIMPLE);
     let p = &mut cx.ed.prefs;
     let list = |ui: &mut Ui, v: &mut f32, all: &[f32], unit: &str, tip: &str| {
         let text = RichText::new(format!("{v}{unit}")).size(12.0);
@@ -130,6 +131,6 @@ fn show(ui: &mut Ui, cx: &mut Cx) {
         ui.checkbox(&mut s.icons, "Icons of lights, sounds and zones");
         ui.checkbox(&mut s.outline, "Outline of the selection");
         ui.checkbox(&mut s.times, "Times of the graphics card");
-        ui.checkbox(&mut cx.ed.prefs.realtime, "Moving wind and water");
+        ui.checkbox(&mut cx.ed.prefs.realtime, "Moving wind, water and effects");
     });
 }

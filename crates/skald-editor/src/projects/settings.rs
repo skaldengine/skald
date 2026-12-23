@@ -120,6 +120,7 @@ impl Settings {
             for (id, icon, text) in [
                 ("file.scene", icons::FILE_PLUS, "New scene"),
                 ("scene.copy", icons::COPY_SIMPLE, "Copy the open scene"),
+                ("scene.script", icons::FILE_CODE, "Script of the open scene"),
             ] {
                 if ui.button(format!("{icon}  {text}")).clicked() {
                     cx.ed.run(id);

@@ -49,10 +49,13 @@ fn base(stem: &str) -> &str {
     }
 }
 fn load(read: Read, p: &Path) -> Option<Source> {
-    let r = read(p)
-        .map_err(|e| e.to_string())
-        .and_then(|b| Source::new(b).map_err(|e| format!("The sound {} cannot be read: {e:#}", p.display())));
-    r.inspect_err(|e| log::warn!("{e}")).ok()
+    // Stürzt ein Entpacker ab, darf er den Thread nicht mitnehmen: Alle späteren Klänge kämen nie
+    let unpack = |b: Vec<u8>| {
+        let r = std::panic::catch_unwind(move || Source::new(b));
+        r.unwrap_or_else(|_| Err(anyhow::anyhow!("its content is damaged")))
+    };
+    let r = read(p).map_err(anyhow::Error::from).and_then(unpack);
+    r.inspect_err(|e| log::warn!("The sound {} cannot be read: {e:#}", p.display())).ok()
 }
 impl Library {
     pub fn new(read: Read) -> Self {
@@ -111,7 +114,7 @@ impl Library {
     /// Der Speicher wird frei, sobald ihn niemand mehr spielt
     pub fn forget(&mut self, name: &str) {
         for i in self.names.get(name).into_iter().flatten() {
-            if matches!(self.files[*i].slot, Slot::Ready(_)) {
+            if matches!(self.files[*i].slot, Slot::Ready(_) | Slot::Waiting) {
                 self.files[*i].slot = Slot::Idle;
             }
         }
@@ -152,6 +155,17 @@ impl Library {
             Slot::Ready(s) => Some(s.clone()),
             _ => None,
         }
+    }
+    /// Kommt diese Fassung nie? Sie ist nicht zu lesen, oder es gibt sie nach dem Neuladen nicht mehr
+    pub fn is_broken(&self, n: &str, k: usize) -> bool {
+        self.file(n, k).is_none_or(|f| matches!(f.slot, Slot::Broken))
+    }
+    /// Dauer in Sekunden, sobald sie geladen ist
+    pub fn secs(&self, n: &str, k: usize) -> Option<f32> {
+        if let Slot::Ready(s) = &self.file(n, k)?.slot { Some(s.secs()) } else { None }
+    }
+    fn file(&self, n: &str, k: usize) -> Option<&File> {
+        self.files.get(*self.names.get(n)?.get(k)?)
     }
     /// Klänge, davon geladen, und ihr Platz im Speicher in Bytes
     pub fn stock(&self) -> (usize, usize, usize) {

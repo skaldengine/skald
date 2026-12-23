@@ -34,7 +34,8 @@ pub fn clear(dist: &Path, program: &str) -> Result<()> {
 fn ours(dist: &Path, program: &str) -> Result<Option<Vec<PathBuf>>> {
     let (exe, mut v) = (dist.join(program), list(dist));
     if let Some(m) = Manifest::read(dist)? {
-        v.retain(|p| is_pack(p));
+        // Von einem abgebrochenen Bau bleibt auch eine halbe Paketdatei liegen
+        v.retain(|p| is_pack(p) || m.building && p.extension().is_some_and(|x| x == "skp"));
         if m.building || m.files.is_empty() {
             // Abgebrochen oder aus der Zeit, als die Liste noch fehlte
             v.push(exe);
@@ -114,6 +115,22 @@ mod tests {
         clear(&d, "S.exe").unwrap();
         assert_eq!(left(&d), ["bild.png"]);
         assert!(!d.join("games").exists() && !d.join("cache").exists());
+        std::fs::remove_dir_all(d).unwrap();
+    }
+    #[test]
+    fn an_interrupted_build_is_in_nobodys_way() {
+        let d = folder("half", &["S.exe", "base.skp", "bild.png"]);
+        Manifest { building: true, files: vec!["S.exe".into()], ..Default::default() }.write(&d).unwrap();
+        clear(&d, "S.exe").unwrap();
+        assert_eq!(left(&d), ["bild.png"]);
+        std::fs::remove_file(d.join("bild.png")).unwrap();
+        // Ein Flicken hat kein skald.pack, er muss sich selbst zu erkennen geben
+        let mut w = Writer::new(&d, "patch1", None);
+        w.add("a", b"a").unwrap();
+        drop(w);
+        assert!(is_pack(&d.join("patch1.skp")));
+        clear(&d, "S.exe").unwrap();
+        assert!(left(&d).is_empty());
         std::fs::remove_dir_all(d).unwrap();
     }
     #[test]

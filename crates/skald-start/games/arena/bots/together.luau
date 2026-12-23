@@ -22,6 +22,10 @@ return function(dt)
         return {}
     end
     if not g or not g.me then return {} end
+    -- The waiting room: one press, and it is known that we are ready
+    if g.phase == "lobby" then
+        return { menu_ok = beat % 40 == 0 and not (g.s.lobby and g.s.lobby.ready[g.me.key]) }
+    end
     inside += dt
     if inside > 60 then
         for _, k in { "own shots", "shots", "hits", "kills" } do

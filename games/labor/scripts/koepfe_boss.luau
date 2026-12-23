@@ -11,7 +11,7 @@ local function count(what, n)
 end
 
 on("drink", function(ev)
-    ev.me.f:heal(40)
+    ev.me.f:heal(80)
     ai.notice(ev.who, "heal")
     count("drinks")
 end)

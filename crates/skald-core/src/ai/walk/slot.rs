@@ -60,6 +60,7 @@ impl Walk {
         // Nach Nummern sortiert, wie die Dinge der Welt
         let lead = self.figs.binary_search_by_key(&id, |f| f.id).map_or(0.0, |k| self.figs[k].vel.length());
         let gap = m.corners.iter().fold((0.0, p), |(d, q), c| (d + flat(c.at - q).length(), c.at)).0;
-        (lead + (gap - m.order.near) * 1.1).clamp(0.3, m.order.speed.max(lead * 1.4))
+        // Kein `clamp`: Das befohlene Tempo darf unter 0,3 liegen
+        (lead + (gap - m.order.near) * 1.1).max(0.3).min(m.order.speed.max(lead * 1.4))
     }
 }

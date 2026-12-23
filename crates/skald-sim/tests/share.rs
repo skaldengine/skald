@@ -102,6 +102,9 @@ fn who_missed_the_start_asks_again() {
     let w = Wish::Build { kind: "castle".into(), at: [0.0, 0.0], yaw: 0.0 };
     let why = a.grant(&w).unwrap_err().to_string();
     assert!(why.contains("castle"), "{why}");
+    // Und zwar, bevor ein Skript danach gefragt wird
+    assert_eq!(a.knows(&w).unwrap_err().to_string(), why);
+    assert!(a.knows(&Wish::DemolishRoad { at: [f32::INFINITY, 0.0] }).is_err() && a.knows(&Wish::Undo).is_ok());
     h.refuse(0, w.what(), why.clone());
     h.look(&a);
     g.hear(&mut b, &h.pack(&a, to).unwrap()).unwrap();

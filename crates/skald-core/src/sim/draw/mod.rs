@@ -130,15 +130,16 @@ impl Living {
         let t: &Table = &self.sim.stage.tables[table];
         let moves = t.cols.get(WAS_X).is_some_and(|c| c.name == "was_x");
         let (x, z, yaw) = (t.f(X), t.f(Z), t.f(HEADING));
-        let (eye, far) = (w.cam.pos, if p.look.desc.far > 0.0 { p.look.desc.far } else { 1e9 });
+        let eye = w.cam.pos;
         let back = (part - self.moved).max(0.0);
         let far_off = self.far.holds(table);
         let one = |r: usize| -> Option<Instance> {
             let now = Vec2::new(x[r], z[r]);
-            if !t.is_live(r)
-                || far_off.get(r) == Some(&true)
-                || now.distance_squared(Vec2::new(eye.x, eye.z)) > far * far
-            {
+            if !t.is_live(r) || far_off.get(r) == Some(&true) {
+                return None;
+            }
+            let left = p.look.left(now.distance(Vec2::new(eye.x, eye.z)));
+            if left <= 0.0 {
                 return None;
             }
             let was = if moves { Vec2::new(t.f(WAS_X)[r], t.f(WAS_Z)[r]) } else { now };
@@ -148,7 +149,7 @@ impl Living {
             let runs = moves && was.distance_squared(now) > 1e-5;
             let mesh = p.at(walked.filter(|_| runs), w.time + (luck >> 20) as f32 * 0.01, false)?;
             let id = super::code(table, t.id(r));
-            let size = Self::size(&p.look.desc, luck);
+            let size = Self::size(&p.look.desc, luck) * left;
             let (now, was) = ((high(was.lerp(now, part)), yaw[r]), (high(was.lerp(now, back)), yaw[r]));
             let near = now.0.distance_squared(eye) < SHADE * SHADE;
             Some(self.put(p.look, Stand { mesh, id, now, was, size, luck, near }))

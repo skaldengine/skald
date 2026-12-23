@@ -194,8 +194,8 @@ function M.flee(o)
     }
 end
 
--- Tageslauf: zu jeder Stunde die passende Art von Ort. Wer dort einen eigenen Platz hat, bleibt da, bis etwas anderes
--- dran ist
+-- Tageslauf: zu jeder Stunde die passende Art von Ort. Wer dort einen eigenen Platz hat oder schläft, bleibt da, bis
+-- etwas anderes dran ist
 function M.routine(plan)
     return {
         name = "routine",
@@ -205,13 +205,15 @@ function M.routine(plan)
         end,
         run = function(me)
             while true do
-                local kind, own, entry = spots.now(plan, me.late)
+                local kind, own = spots.now(plan, me.late)
                 local s, keep = own and spots.find(me, own, 500), nil
-                if s then
-                    keep = function() return select(3, spots.now(plan, me.late)) == entry end
-                else
-                    s = spots.find(me, kind)
+                if s or kind == "sleep" then
+                    keep = function()
+                        local next_kind, next_own = spots.now(plan, me.late)
+                        return next_kind == kind and next_own == own
+                    end
                 end
+                s = s or spots.find(me, kind)
                 if not s or not spots.use(me, s, { keep = keep }) then
                     local p = nav:random(me.e.pos, 9)
                     if p then me:reach(p, { speed = 1.2 }, 20) end

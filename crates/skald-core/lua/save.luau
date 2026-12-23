@@ -1,13 +1,15 @@
 -- Speichern: Plätze, automatische Spielstände, Rückkehrpunkte. Was in der Welt bewegt, zerbrochen oder geöffnet wurde,
 -- schreibt die Engine selbst auf. on("saving", f): vorher noch etwas in store ablegen.
-local S = { played = store._played or 0, holds = 0, every = 0, last = 0, notice = 0 }
+local S = { played = store._played or 0, holds = 0, every = 0, notice = 0 }
+-- Spielzeit beim letzten Speichern. Sie gilt über Szenen hinweg, sonst speicherte jede neue Szene sofort
+S.last = store._saved_at or S.played
 local rules = _saves.rules()
 -- Was auf eine ruhige Stelle wartet: von selbst, und der Rückkehrpunkt. Einer verdrängt den anderen nicht
 local waiting = {}
 
 local function put(slot, o)
     emit("saving", { slot = slot })
-    store._played = S.played
+    store._played, store._saved_at = S.played, S.played
     _saves.write(slot, {
         name = o.name or S.place and S.place() or "",
         info = o.info,
@@ -74,7 +76,7 @@ end
 function S.fresh(scene, more)
     -- Nur, was die Bausteine selbst ablegen: Was das Spiel nach diesem Aufruf in store schreibt, soll bleiben
     wiped = { "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played" }
-    for _, n in { "_minds", "_parts", "_wanted" } do
+    for _, n in { "_saved_at", "_minds", "_parts", "_wanted" } do
         table.insert(wiped, n)
     end
     wipe(wiped)

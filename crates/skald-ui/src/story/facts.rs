@@ -31,9 +31,15 @@ impl Facts {
                     let mut num = |n: &str| t.remove(n).and_then(|v| v.as_float().or(v.as_integer().map(|i| i as f64)));
                     let (min, max) = (num("min"), num("max"));
                     let note = t.remove("note").and_then(|n| n.as_str().map(String::from)).unwrap_or_default();
+                    // `clamp` bricht ab, wenn die Grenzen vertauscht sind
+                    let fair = min.unwrap_or(f64::MIN) <= max.unwrap_or(f64::MAX);
+                    ensure!(fair, "fact '{key}': 'min' has to be a number that is not above 'max'");
                     let value = plain(&key, t.remove("value").unwrap_or(toml::Value::Boolean(false)))?;
                     if let Some(k) = t.keys().next() {
                         bail!("fact '{key}': unknown key '{k}'. Available: value, min, max, note");
+                    }
+                    if let (Some(a), Some(b)) = (min, max) {
+                        ensure!(a <= b, "fact '{key}': min = {a} is larger than max = {b}, swap them");
                     }
                     self.0.insert(key, Fact { value, min, max, note });
                 }
@@ -130,6 +136,12 @@ pub fn near<'a>(want: &str, have: impl Iterator<Item = &'a String>) -> Option<&'
 mod tests {
     use super::*;
     #[test]
+    fn a_range_the_wrong_way_round_is_refused() {
+        let t = "trust = { value = 0, min = 3, max = -3 }";
+        let e = Facts::new(toml::from_str(t).unwrap()).unwrap_err().to_string();
+        assert!(e.contains("min = 3 is larger than max = -3"), "{e}");
+    }
+    #[test]
     fn only_changes_are_kept_and_checked() {
         let t = "gate = false\n[mara]\ntrust = { value = 0, min = -3, max = 3 }\nname = 'old'";
         let f = Facts::new(toml::from_str(t).unwrap()).unwrap();
@@ -144,5 +156,7 @@ mod tests {
         assert!(f.is_group("mara") && !f.is_group("mar") && !f.is_group("gate"));
         assert!(f.unknown("mara.trsut").contains("Did you mean 'mara.trust'"));
         assert!(f.unknown("trust").contains("mara.trust"));
+        let bad = Facts::new(toml::from_str("trust = { value = 0, min = 3, max = -3 }").unwrap());
+        assert!(bad.unwrap_err().to_string().contains("not above 'max'"));
     }
 }

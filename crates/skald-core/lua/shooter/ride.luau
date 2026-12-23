@@ -42,6 +42,13 @@ function R.remove(r)
     if i then table.remove(R.list, i) end
 end
 
+-- Vor allen Schützen: Fahrzeuge vergessen, die es nicht mehr gibt
+function R.clean()
+    for i = #R.list, 1, -1 do
+        if not R.list[i].e.alive then R.remove(R.list[i]) end
+    end
+end
+
 local function vec(t) return v3(t[1], t[2], t[3]) end
 -- Eine Stelle neben dem Fahrzeug, in seinen Achsen, aber auf der Höhe seines Bodens
 local function beside(r, x, z) return r.e.pos + flat(r.e.right) * x - flat(r.e.forward) * z end
@@ -175,6 +182,9 @@ function R.follow(s)
     local f = s.e.net
     local r, i = R.of(f.ride), f.seat
     if r and not s:dead() then
+        -- Wer dort noch sitzt, steigt gerade aus: Das kann ein paar Pakete später ankommen
+        local other = r.seats[i]
+        if other and other ~= s and not other.leaving then return end
         if s.ride ~= r or s.place ~= i or s.leaving then R.enter(s, r, i) end
     elseif s.ride and not s.leaving then
         R.leave(s, if s:dead() then 0 else nil)
@@ -201,15 +211,9 @@ function R.step(s, c, dt)
     -- Ein Testspieler hat einen Weg, den der Fahrer aus `car:course` fährt
     if s.course then s.course:drive(dt) else pedals(s.ride, c, dt) end
 end
--- Fahrzeuge, die jemand entfernt hat. Vor allen Schützen, denn wer sitzt, sieht vom Sitz aus
-function R.sweep()
-    for _, r in table.clone(R.list) do
-        if not r.e.alive then R.remove(r) end
-    end
-end
 -- Nach allen Schützen
 function R.update(dt)
-    R.sweep()
+    R.clean()
     for _, r in table.clone(R.list) do
         if not r.e.alive then continue end
         for _, s in table.clone(r.seats) do

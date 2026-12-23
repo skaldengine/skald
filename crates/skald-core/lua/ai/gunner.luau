@@ -57,8 +57,15 @@ local function wake(b)
     s.e:profile({ team = team })
     s.e:senses({ team = team, fov = b.l.fov, range = 70, close = 2.2, hear = b.l.hear, quick = 3, memory = 8 })
 end
--- Auch der Mensch muss gesehen werden können
-function M.notice(s) s.e:profile({ team = if s.team == "" then `solo{s.e.id}` else s.team }) end
+-- Auch der Mensch muss gesehen werden können. Hat jemand die Mannschaft gewechselt, gilt es für einen Testspieler
+-- ebenso, und wer eben noch Gegner war, ist es nicht mehr
+function M.notice(s)
+    local b = s.bot
+    if not b then return s.e:profile({ team = if s.team == "" then `solo{s.e.id}` else s.team }) end
+    b.foe, b.sees, b.think = nil, false, 0
+    s.e:forget()
+    wake(b)
+end
 
 -- o: { level, role }
 function M.new(s, o)
@@ -121,8 +128,10 @@ end
 -- Wer getroffen wird, weiß ungefähr, woher
 on("hurt", function(ev)
     local b = ev.s and by_id[ev.s.e.id]
-    if not b or not ev.by or ev.by == ev.s or not ev.by.e.alive or not b.e.alive then return end
+    if not b or not ev.by or ev.by == ev.s or not b.e.alive then return end
     b.hit = time.now
+    -- Seine Granate kann ihn überleben, wenn er das Spiel verlässt
+    if not ev.by.e.alive then return end
     local p = ev.by.e.pos
     local d = dist(p, b.e.pos) * 0.12
     b.e:tell(ev.by.e, p + v3(rand(-d, d), 0, rand(-d, d)), 0.7)

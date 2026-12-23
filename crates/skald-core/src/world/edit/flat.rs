@@ -1,5 +1,5 @@
 //! 2D-Szenen im Editor: Leinwand, Ebenen, Karten, Wasser und Gelenke folgen dem Text, ohne dass die Welt neu entsteht.
-use super::{super::World, plan::hash};
+use super::{super::World, follow::Follow, plan::hash};
 use crate::{
     flat::{Eye2, Guest, Placed},
     scene::{
@@ -7,8 +7,8 @@ use crate::{
         flat2d::{Pool, tiles::MapDesc},
     },
 };
-use anyhow::Error;
-use std::collections::{BTreeMap, HashSet};
+use anyhow::{Error, Result};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// Eine Karte, wie sie zuletzt gelegt wurde
 struct Map {
@@ -28,7 +28,7 @@ pub(super) struct Flat {
     all_maps: u64,
     /// Leer, bis sich zum ersten Mal eine ändert
     maps: Vec<Map>,
-    /// Größe der Kacheln oder Ebenen sind andere: Alle Karten neu legen
+    /// Kacheln, ihre Größe oder Ebenen sind andere: Alle Karten neu legen
     again: bool,
     /// Dinge aus den Karten, und woraus sie entstanden
     guests: Vec<u32>,
@@ -55,6 +55,15 @@ fn maps(s: &SceneDesc, all: &[MapDesc]) -> u64 {
     hash(&(all, names.map(|n| s.prefabs.get(n)).collect::<Vec<_>>()))
 }
 impl World {
+    /// Diese Dateien aus `tiles/` haben einen neuen Text. Das nächste [`World::adapt`] legt die Karten damit neu
+    pub fn retile(&mut self, f: &mut Follow, files: &BTreeSet<String>) -> Result<()> {
+        if files.is_empty() {
+            return Ok(());
+        }
+        let (new, done) = self.shelf.retile(files);
+        f.flat.again |= new;
+        done
+    }
     /// Vor den Dingen: Bilder nennen Ebenen
     pub(super) fn follow_canvas(&mut self, f: &mut Flat) {
         let (Some(d), Some(p)) = (&self.scene.flat, &mut self.flat) else { return };

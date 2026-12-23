@@ -53,7 +53,8 @@ impl Puppet {
         };
         let (upper, lower) = (p[b].at - from, self.end(b, &p) - p[b].at);
         let (u, l) = (upper.length().max(1e-3), lower.length().max(1e-3));
-        let far = way.length().clamp((u - l).abs() + 1e-3, u + l - 1e-3);
+        // Kein `clamp`: Bei einem Knochen ohne Länge fallen beide Grenzen zusammen, gerundet auch umgekehrt
+        let far = way.length().min(u + l - 1e-3).max((u - l).abs() + 1e-3);
         // Winkel zwischen Oberteil und dem Weg zum Ziel, aus den drei Seiten
         let open = ((u * u + far * far - l * l) / (2.0 * u * far)).clamp(-1.0, 1.0).acos();
         let side = if r.bend == Bend::Front { open } else { -open };

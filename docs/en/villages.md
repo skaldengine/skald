@@ -40,7 +40,7 @@ Beside those of [every mind](ai.md#mindsnametoml). `"civilian"` knows the same k
 
 | Key | Default | Meaning |
 |---|---|---|
-| `plan` | talk all day | Hours and kinds of [spots](ai.md#navzone-navlink-navspot-navair). A third value is the name of a place of its own: `[22, "sleep", "bed_3"]`. There it stays until the next entry |
+| `plan` | talk all day | Hours and kinds of [spots](ai.md#navzone-navlink-navspot-navair). A third value is the name of a place of its own: `[22, "sleep", "bed_3"]`. There it stays until something else is due. Whoever is at a spot of the kind `sleep` stays until then in any case |
 | `spread` | 0.6 | Hours over which the people begin an entry of the plan. Each one is early or late by the same time every day |
 | `social` | 0.3 | How often two who pass each other stop and talk, 0 to 1. The one who likes it less decides |
 | `shelter` | `"shelter"` | Kind of spot to go to in bad weather. `""`: does not mind the weather |

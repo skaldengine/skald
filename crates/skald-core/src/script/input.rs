@@ -113,7 +113,8 @@ impl UserData for InputU {
                 Some(k) if k > 1 => Some(k as u8 - 2),
                 Some(_) => return Ok(()),
             };
-            let r = Rumble { strong, weak: weak.unwrap_or(strong), secs: secs.unwrap_or(0.15).clamp(0.0, 5.0), pad };
+            // Kein `clamp`: Es ließe durch, was keine Zahl ist, und daraus wird keine Dauer
+            let r = Rumble { strong, weak: weak.unwrap_or(strong), secs: secs.unwrap_or(0.15).max(0.0).min(5.0), pad };
             // Ein Server oder ein Lauf ohne Fenster holt nie etwas davon ab
             with(lua, |w| {
                 if w.desk.rumble.len() < 64 {

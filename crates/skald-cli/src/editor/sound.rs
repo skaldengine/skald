@@ -32,6 +32,8 @@ impl Sound {
         let Some(a) = &mut s.e.audio else { return };
         a.silence(0.05);
         let mut w = s.e.game.world.borrow_mut();
+        // Effekte, die beim Bearbeiten begannen, sollen jetzt nicht alle auf einmal klingen
+        w.audio.clear();
         w.audio.push(AudioCmd::Play { name: name.into(), how: Ring { vol: Some(0.8), ..Default::default() } });
         self.0 = Some(Instant::now());
     }

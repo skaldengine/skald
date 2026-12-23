@@ -69,7 +69,20 @@ impl Streams {
     }
     /// Vorräte auffüllen
     pub fn fill(&mut self) {
-        self.0.retain_mut(|j| j.fill());
+        self.0.retain_mut(|j| {
+            // Ein Entpacker, der abstürzt, beendet nur seinen Klang und nicht alle
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| j.fill()));
+            r.unwrap_or_else(|_| {
+                log::warn!("A sound broke off: its content is damaged");
+                false
+            })
+        });
+    }
+}
+impl Drop for Job {
+    /// Wie auch immer er endet, der Mischer wartet nicht weiter
+    fn drop(&mut self) {
+        self.done.store(true, Ordering::Release);
     }
 }
 impl Job {
@@ -95,7 +108,6 @@ impl Job {
                 }
             }
         }
-        self.done.store(true, Ordering::Release);
         false
     }
 }

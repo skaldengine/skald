@@ -4,6 +4,7 @@ mod yard;
 use super::{Proj, flat};
 use crate::{
     editor::Cx,
+    inside::View,
     pose,
     theme::{self, ACCENT},
 };
@@ -85,7 +86,8 @@ impl Wire<'_> {
 /// Alles zur Auswahl
 pub fn draw(g: &Painter, cx: &Cx, p: &Proj) {
     if let (Some(h), Some(l), true) = (cx.ed.select.hover, &cx.live, cx.ed.look.flat) {
-        let (w, line) = (l.game.world.borrow(), Wire { g, p, stroke: Stroke::new(1.0, theme::BRIGHT) });
+        let (w, p) = (l.game.world.borrow(), &cx.ed.look.world());
+        let line = Wire { g, p, stroke: Stroke::new(1.0, theme::BRIGHT) };
         cx.ed.docs.map.ids(h).iter().filter_map(|id| w.get(*id)).for_each(|e| flat::frame(&line, &w, e));
     }
     for i in cx.ed.select.items().iter().rev().take(40) {
@@ -95,7 +97,8 @@ pub fn draw(g: &Painter, cx: &Cx, p: &Proj) {
 fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
     let (docs, live) = (&cx.ed.docs, cx.live.as_ref());
     let (Some(info), Some(l)) = (docs.p.info(i.thing), live) else { return };
-    let w = l.game.world.borrow();
+    let world = l.game.world.borrow();
+    let w = View::new(&world, cx.ed);
     if let Kind::Thing(k) = info.kind {
         let at = pose::get(&docs.p, i);
         yard::draw(&Wire { g, p, stroke: Stroke::NONE }, &w, &docs.p, i, k, at);
@@ -139,6 +142,9 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
             if docs.p.get(i.thing, "light").is_some() {
                 lamp(pose.pos + pose.rot * vec("light.pos"), "light.range");
             }
+            // Bilder und Körper stehen in der Welt
+            let p = &cx.ed.look.world();
+            let line = |c: Color32| Wire { g, p, stroke: Stroke::new(1.3, c) };
             for e in docs.map.ids(i).iter().take(200).filter_map(|id| w.get(*id)) {
                 flat::frame(&line(ACCENT), &w, e);
                 flat::body(&line(theme::GOOD.gamma_multiply(0.8)), e);

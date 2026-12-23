@@ -139,7 +139,7 @@ radius = 0.8
 
 Every entity with a [`ladder`](traversal.md) is a link by itself.
 
-Costs can also be changed for one walk: `e:go_to(p, { costs = { swamp = 1, water = 10 } })`. `water` and `door` always exist.
+Costs can also be changed for one walk: `e:go_to(p, { costs = { swamp = 1, water = 10 } })`. These names always exist: `ground` (1), `water` (3), `deep` (0, water deeper than `wade`), `door` (1.5) and `jump`, metres added for every jump, below 0 = never. 0 = no way leads there.
 
 ## Walking: `e:go_to`
 
@@ -182,7 +182,7 @@ Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jum
 | `nav:random(p, radius)` | A random place that can be reached from p |
 | `nav:danger(p, radius, cost, secs)` | Everybody avoids this circle for a while. Defaults 5 and 4 s |
 | `nav:door(name)` | `{ open, locked, pos, entity }` |
-| `nav:open(name, from)`, `nav:close(name)`, `nav:lock(name, on)` | |
+| `nav:open(name, from)`, `nav:close(name)`, `nav:lock(name, on)` | `open` holds it open until `close`. A locked door stays shut, and `open` returns false |
 | `nav:spots(kind)` | All `[[nav.spot]]`, or those of one kind |
 | `nav:fly(a, b)` | Points through the air space, and whether they reach the goal |
 | `nav:clear(a, b)` | Can something fly straight from a to b? |
@@ -260,7 +260,7 @@ hero:profile({ team = "thief", noise = 0.3, visible = 0.6 })
 | `quick` | 1 | How fast it understands what it sees |
 | `memory` | 14 | Seconds until it begins to forget |
 
-Seeing takes time: a value from 0 to 1 grows with distance, angle, light, movement and with how much of the body is visible. Rays go to head, chest and legs, so a low wall hides who crouches. They pass up to four panes of [clear glass](transparency.md#glass) if the pane is a thing of its own with no other material: `rough` below 0.25 and `haze` below 0.4. From 0.35 on somebody is `"suspicious"`, at 1 `"spotted"`. Light is measured where the body is, from the lamps, fires, sun or moon of the scene, and lamps behind a wall do not count.
+Seeing takes time: a value from 0 to 1 grows with distance, angle, light, movement and with how much of the body is visible. Rays go to head, chest and legs, so a low wall hides who crouches. They pass up to four panes of [clear glass](transparency.md#glass) if the pane is a thing of its own with no other material: `rough` below 0.25 and `haze` below 0.4. From 0.35 on somebody is `"suspicious"`, at 1 `"spotted"`. Light is measured where the body is, from the lamps, fires, sun or moon of the scene, and lamps behind a wall do not count. With [`[sky]`](weather.md#sky) that is the light of the hour, a closed cover of clouds takes the sun away, and the fog of the [weather](weather.md#states) shortens the view like that of `[env]`.
 
 Steps and hits make noise by themselves: sneaking 2 m, walking 5 m, running 15 m, times `noise`. Sound goes through doorways and around corners, and somebody who hears it turns to the opening it came through. Hearing alone makes suspicious, never `"spotted"`.
 
@@ -499,7 +499,7 @@ Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true wh
 
 `ai.spots.hour` is the time of day, `ai.spots.day` the length of a day in seconds; at 0 the clock stands still. `ai.spots.add{ kind, pos, … }` adds a spot from a script, `use = function(me, spot)` replaces the animation by a behaviour.
 
-An entry of a `plan` may name a place that belongs to this character alone, `{ 22, "sleep", "bed_3" }`: there it stays until the next entry. Without the name it takes the nearest free spot of the kind and changes to another one after the seconds in `stay`.
+An entry of a `plan` may name a place that belongs to this character alone, `{ 22, "sleep", "bed_3" }`: there it stays until something else is due. Without the name it takes the nearest free spot of the kind and changes to another one after the seconds in `stay`. Only of the kind `sleep` nobody changes: whoever lies down stays until the plan says something else, also past midnight.
 
 ### Events
 

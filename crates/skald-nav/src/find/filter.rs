@@ -11,8 +11,10 @@ pub struct Danger {
 }
 #[derive(Clone, Debug)]
 pub struct Filter<'a> {
-    /// Kosten je Meter und Flächenart, 0 = kein Durchgang
+    /// Kosten je Meter und Flächenart, 0 oder unendlich = kein Durchgang
     pub cost: [f32; DOOR as usize],
+    /// Dasselbe für jede Tür
+    pub door: f32,
     /// Türen, durch die sie nicht kommt
     pub shut: &'a [bool],
     pub danger: &'a [Danger],
@@ -23,7 +25,7 @@ impl Default for Filter<'_> {
     fn default() -> Self {
         let mut cost = [1.0; DOOR as usize];
         (cost[WATER as usize], cost[DEEP as usize]) = (3.0, 0.0);
-        Self { cost, shut: &[], danger: &[], jump: [2.0, 3.0, 2.5, 4.0, 2.0] }
+        Self { cost, door: 1.5, shut: &[], danger: &[], jump: [2.0, 3.0, 2.5, 4.0, 2.0] }
     }
 }
 impl Filter<'_> {
@@ -34,20 +36,21 @@ impl Filter<'_> {
                 if self.shut.get((a - DOOR) as usize).copied().unwrap_or(false) {
                     0.0
                 } else {
-                    1.5
+                    self.door
                 }
             }
             a => self.cost[a as usize],
         };
-        (c > 0.0).then_some(c)
+        (c > 0.0 && c.is_finite()).then_some(c)
     }
     pub(super) fn least(&self) -> f32 {
-        self.cost.iter().copied().filter(|c| *c > 0.0).fold(1.0, f32::min)
+        self.cost.iter().chain([&self.door]).copied().filter(|c| *c > 0.0).fold(1.0, f32::min)
     }
+    /// Nie unter 0 und nie unendlich: Sonst liefe die Suche im Kreis, weil jede Runde den Weg billiger macht
     pub(super) fn fear(&self, p: Vec3) -> f32 {
         let one = |d: &Danger| {
             let near = 1.0 - p.distance(d.at) / d.radius.max(0.01);
-            if near > 0.0 { d.cost * near } else { 0.0 }
+            if near > 0.0 && d.cost > 0.0 { d.cost.min(1e4) * near } else { 0.0 }
         };
         self.danger.iter().map(one).sum()
     }

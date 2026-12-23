@@ -95,7 +95,7 @@ impl Fx {
         }
     }
     pub fn tracer(&mut self, d: TracerDesc) {
-        if !self.muted && is_real(&[d.from, d.to], &d.color) {
+        if !self.muted && is_real(&[d.from, d.to], &d.color) && d.len.is_finite() {
             self.tracers.push(Tracer::new(d));
         }
     }
@@ -139,6 +139,10 @@ impl Fx {
         self.lamps.step(self.stock.now);
         self.emit(l, dt);
         self.again.step(false, self.stock.now, dt);
+    }
+    /// Läuft etwas, oder fliegt noch, was früher entstand? Klingen, Blitze und Ringe zählen nicht
+    pub fn busy(&self) -> bool {
+        !self.sources.is_empty() || !self.pieces.is_empty() || self.stock.busy()
     }
     /// Teilchen, die leben. Geschätzt aus dem, was entstand
     pub fn count(&self) -> usize {

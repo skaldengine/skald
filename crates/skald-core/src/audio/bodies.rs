@@ -33,6 +33,12 @@ impl Audio {
     pub(super) fn run_bodies(&mut self, w: &World, _: f32) {
         // Die Welt kann stehen oder in Zeitlupe laufen
         if !w.scene.sound.bodies || w.dt < 1e-5 {
+            // Was rollte, steht jetzt, und mit ihm sein Geräusch
+            for (id, m) in self.bodies.0.iter_mut().filter(|b| b.1.rolls) {
+                m.rolls = false;
+                let own = Owner::Body(*id);
+                self.items.iter_mut().filter(|i| i.owner == own && !i.leaving).for_each(|i| i.leave(0.12));
+            }
             return;
         }
         let mut all = std::mem::take(&mut self.bodies.0);
@@ -67,7 +73,8 @@ impl Audio {
                 continue;
             }
             let mass = e.body.as_ref().map_or(1.0, |b| b.mass);
-            let own = w.matter(e.id, e.pos);
+            // Woraus es ist, fragt nur, wer klingt: Der Name kostet, und die meisten Dinge liegen still
+            let own = || w.matter(e.id, e.pos);
             if knock > KNOCK && m.rest <= 0.0 {
                 m.rest = 0.07;
                 let under = w.phys.ray(e.pos, Vec3::NEG_Y, 3.0, w.height.as_deref()).map_or(0, |h| h.entity);
@@ -75,7 +82,7 @@ impl Audio {
                 let force = (knock / 7.0).min(1.0).sqrt() * (mass / 40.0).powf(0.2).min(1.3);
                 let deep = (mass / 12.0).powf(-0.18).clamp(0.45, 1.8);
                 let how = Ring { pos: Some(e.pos), pitch: Some(deep), size: Some(1.0), ..Default::default() };
-                self.hit(&own, &floor, force, &how, w);
+                self.hit(&own(), &floor, force, &how, w);
             }
             m.lies = if knock < 0.35 && v.y.abs() < v.length() * 0.8 { m.lies + w.dt } else { 0.0 };
             let along = v.length();
@@ -83,7 +90,7 @@ impl Audio {
             if go {
                 let kind = if turn > along * 0.7 { "roll" } else { "slide" };
                 let tone = (mass / 15.0).powf(-0.2).clamp(0.4, 1.8);
-                let hard = if own == "wood" { 0.35 } else { 0.7 };
+                let hard = if own() == "wood" { 0.35 } else { 0.7 };
                 let how = Ring {
                     on: Some(e.id),
                     size: Some(1.0),

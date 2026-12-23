@@ -83,6 +83,7 @@ impl Desk {
             {
                 let mut w = s.e.game.world.borrow_mut();
                 w.breathe(if ed.prefs.realtime { keys.dt } else { 0.0 });
+                w.run_effects();
                 // Was mit der Entfernung verschwindet, richtet sich nach dem Drehpunkt, nicht nach dem fernen Auge
                 (w.cam.pos, w.cam.target) = (ed.look.cam.pos, ed.look.cam.pivot());
             }

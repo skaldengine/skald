@@ -90,6 +90,7 @@ function M.update(dt)
                 w.i = (n - 1) % #w.pts + 1
             elseif n < 1 or n > #w.pts then
                 if w.ende then w.ende(w) end
+                -- Wer am Ende seines Weges verschwindet, geht nicht weiter
                 if not e.alive then break end
                 w.dir, w.last = -w.dir, nil
             else
@@ -115,7 +116,6 @@ function M.update(dt)
         -- Entgegenkommenden rechts ausweichen, hinter Langsameren zurückbleiben
         local speed = w.speed
         for _, o in M.list do
-            -- Wer in diesem Bild verschwand, steht noch in der Liste
             if o == w or not o.e.alive then continue end
             local d = flat(o.e.pos - p)
             local l = vector.magnitude(d)

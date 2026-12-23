@@ -19,6 +19,7 @@ pub const ACTIONS: &[Action] = &[
 
 /// Mit dem ersten passenden Shader, den die Szene noch nicht benutzt
 fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
+    ensure!(cx.ed.docs.inside.is_none(), "A prefab cannot contain such a step. Leave it first");
     let live = cx.live.as_ref().context("The scene is still loading, try again in a moment")?;
     let all: Vec<String> = live.game.world.borrow().shaders(|d| hook.has(d)).cloned().collect();
     ensure!(

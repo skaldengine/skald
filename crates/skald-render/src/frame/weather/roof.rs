@@ -17,6 +17,8 @@ pub struct Roof {
     pub img: Option<[Image; 2]>,
     /// Mitte und Regenrichtung, für die die Karten gelten
     at: Option<(Vec2, Vec3)>,
+    /// Mindestens einmal gemessen. Vorher darf kein Shader hineinsehen
+    pub filled: bool,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -33,7 +35,7 @@ struct Push {
 }
 impl Roof {
     pub fn new(pl: &mut Pipelines) -> Self {
-        Self { pipe: pl.compute("roof_trace.slang", "roof_trace"), img: None, at: None }
+        Self { pipe: pl.compute("roof_trace.slang", "roof_trace"), img: None, at: None, filled: false }
     }
     pub fn prepare(&mut self, gpu: &Gpu) -> Result<()> {
         if self.img.is_none() {
@@ -41,6 +43,10 @@ impl Roof {
             self.img = Some([mk("shelter near", 0)?, mk("shelter far", 1)?]);
         }
         Ok(())
+    }
+    /// Eine Weile wird nicht gemessen: Danach gilt nichts mehr
+    pub fn rest(&mut self) {
+        self.at = None;
     }
     /// Die Welt ist umgezogen: Kacheln liegen jetzt woanders, also neu
     pub fn shift(&mut self, _by: Vec2) {
@@ -74,7 +80,7 @@ impl Roof {
             }
             cmd.sampled(&[i]);
         }
-        self.at = Some((now, dir));
+        (self.at, self.filled) = (Some((now, dir)), true);
     }
 }
 /// Ausschnitte der nahen Karte unter allem, was sich seit dem letzten Bild bewegt hat: erste Zelle und Größe

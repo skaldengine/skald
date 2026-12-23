@@ -12,13 +12,14 @@ use mlua::{Lua, Table, Value};
 
 const KEYS: [&str; 7] = ["from", "against", "radius", "near", "apart", "shoot", "count"];
 
-fn place(lua: &Lua, v: &Value) -> R<Vec3> {
+/// `None`: Diesen Gegner gibt es nicht mehr
+fn place(lua: &Lua, v: &Value) -> R<Option<Vec3>> {
     match v {
         Value::UserData(u) => {
             let id = u.borrow::<Ent>()?.0;
-            with(lua, |w| w.get(id).map_or(Vec3::ZERO, |e| e.pos))
+            with(lua, |w| w.get(id).map(|e| e.pos))
         }
-        Value::Vector(v) => Ok(Vec3::new(v.x(), v.y(), v.z())),
+        Value::Vector(v) => Ok(Some(Vec3::new(v.x(), v.y(), v.z()))),
         _ => bad("nav:cover: `against` needs a place, an entity, or a list of them"),
     }
 }
@@ -42,15 +43,15 @@ pub(super) fn cover(lua: &Lua, t: Option<Table>) -> R<Vec<Table>> {
     let Some(from) = t.get::<Option<V3>>("from")? else {
         return bad("nav:cover needs `from`, the place of whoever looks for cover");
     };
-    let foes = match t.get::<Value>("against")? {
+    let foes: Vec<Option<Vec3>> = match t.get::<Value>("against")? {
         Value::Nil => return bad("nav:cover needs `against`, whom it has to protect from"),
-        Value::Table(l) => l.sequence_values::<Value>().map(|v| place(lua, &v?)).collect::<R<Vec<_>>>()?,
+        Value::Table(l) => l.sequence_values::<Value>().map(|v| place(lua, &v?)).collect::<R<_>>()?,
         v => vec![place(lua, &v)?],
     };
     let apart: Vec<V3> = t.get::<Option<_>>("apart")?.unwrap_or_default();
     let q = Guard {
         from: from.0,
-        foes,
+        foes: foes.into_iter().flatten().collect(),
         radius: t.get::<Option<f32>>("radius")?.unwrap_or(14.0).clamp(1.0, 60.0),
         near: t.get::<Option<f32>>("near")?.unwrap_or(4.0),
         apart: apart.into_iter().map(|p| p.0).collect(),

@@ -6,6 +6,7 @@ local match = require("skald/match")
 local drive = require("skald/match/drive")
 local wire = require("skald/match/wire")
 local veil = require("skald/match/veil")
+local crew = require("skald/match/crew")
 local S = {}
 local game, opts
 local told, sent, since, queue = {}, {}, 0, {}
@@ -23,24 +24,8 @@ local function tell(not_him, e, name, ...)
 end
 
 -- Leute --------------------------------------------------------------------
-local function side_for()
-    local best, people, all
-    for _, t in game.cfg.teams do
-        local h, n = 0, 0
-        for _, q in game.players do
-            if q.team == t.name then
-                n += 1
-                if not q.bot then h += 1 end
-            end
-        end
-        if not best or h < people or h == people and n < all then
-            best, people, all = t.name, h, n
-        end
-    end
-    return best
-end
 local function enter(p)
-    if p.figure then return end
+    if p.figure or opts.watch and p == net.me then return end
     -- Wer ihm Platz macht, ist schon weg, gemeldet wird es erst danach
     game:prune()
     local mine = p == net.me
@@ -51,10 +36,16 @@ local function enter(p)
         o.team, o.loadout = opts.team, opts.loadout
         if not net.online and opts.name then o.name = opts.name end
     end
-    if not p.bot and not o.team then o.team = side_for() end
+    -- Wer eben noch dabei war, spielt weiter, wo er war
+    local was = if p.bot then nil else crew.known(p.name)
+    if was then o.loadout = was.loadout end
+    if not p.bot and not o.team then o.team = crew.side(game, was and was.team) end
     local q = game:join(o)
-    q.net = p
-    if not p.bot then q.s.led = true end
+    q.net, q.login = p, p.name
+    if not p.bot then
+        q.s.led = true
+        crew.back(game, q)
+    end
     p.figure = q.e
     S.fields(q)
     if mine then opts.mine(q) end
@@ -94,6 +85,7 @@ end
 function S.start(g, o)
     game, opts, told, sent, since, queue, wait = g, o, {}, {}, 9, {}, 0
     veil.start(g)
+    crew.start()
     for _, p in net.players do
         enter(p)
     end
@@ -103,7 +95,10 @@ net.on("join", function(p)
 end)
 net.on("leave", function(p)
     local q = active() and of(p)
-    if q then game:leave(q) end
+    if q then
+        crew.keep(game, q)
+        game:leave(q)
+    end
     drive.views[p.id] = nil
 end)
 on("match:leave", function(ev)
@@ -138,10 +133,11 @@ function S.fields(q)
     told[q.key] = new
 end
 
--- Stand der Partie: Zeichen sieht nur die eigene Mannschaft
+-- Stand der Partie: Zeichen sieht nur die eigene Mannschaft. ALL: für alle, die nur zusehen
+local ALL = "*"
 local function stand(team)
     local s = table.clone(game.s)
-    s.pings, s.ran, s.mode = {}, nil, veil.mode(team)
+    s.pings, s.ran, s.mode = {}, nil, if team == ALL then game.s.mode else veil.mode(team)
     for _, x in game.s.pings do
         if x.team == team then
             table.insert(s.pings, {
@@ -153,28 +149,33 @@ local function stand(team)
 end
 local function state(now)
     local text = {}
-    for _, q in game.players do
-        local p = q.net
-        if q.bot or not p or p == net.me then continue end
-        if not text[q.team] then
-            local s = stand(q.team)
-            text[q.team] = wire.pack(s)
+    local function post(p, key, team)
+        if not text[team] then
+            local s = stand(team)
+            text[team] = wire.pack(s)
             -- Eine Uhr, die nur läuft, ist nichts Neues
             s.clock = 0
             for _, x in s.pings do
                 x.left, x.age = 0, 0
             end
-            text[q.team .. "?"] = wire.pack(s)
+            text[team .. "?"] = wire.pack(s)
         end
-        if now or sent[q.key] ~= text[q.team .. "?"] then
-            sent[q.key] = text[q.team .. "?"]
-            net.send_to(p, "match_state", text[q.team])
+        if now or sent[key] ~= text[team .. "?"] then
+            sent[key] = text[team .. "?"]
+            net.send_to(p, "match_state", text[team])
         end
+    end
+    for _, q in game.players do
+        if q.net and not q.bot and q.net ~= net.me then post(q.net, q.key, q.team) end
+    end
+    for _, p in net.watchers do
+        post(p, `w{p.id}`, ALL)
     end
 end
 -- Nach jedem Schritt: Felder immer, der Stand fünfmal je Sekunde, Ereignisse nach dem Stand
 function S.flush(dt)
     people(dt)
+    crew.step(game, dt)
     for _, q in game.players do
         S.fields(q)
     end
@@ -192,10 +193,13 @@ function S.flush(dt)
         since = 0
     end
     for _, x in queue do
-        for _, p in net.players do
-            local q = not p.bot and p ~= net.me and of(p)
-            if q and (not x.team or x.team == q.team) then net.send_to(p, "match_event", x.name, x.text) end
+        for _, q in game.players do
+            local p = q.net
+            if q.bot or not p or p == net.me then continue end
+            if not x.team or x.team == q.team then net.send_to(p, "match_event", x.name, x.text) end
         end
+        local seen = if x.team then {} else net.watchers
+        if #seen > 0 then net.send_to(seen, "match_event", x.name, x.text) end
     end
     queue = {}
 end
