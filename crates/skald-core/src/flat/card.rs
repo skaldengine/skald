@@ -119,6 +119,9 @@ fn card(t: &Entity, s: &Sprite, cam: &Camera, texels: f32, art: u32, list: &mut 
         flags |= S_REPEAT;
     }
     let figure = sheet.puppet.is_some();
+    if !figure && !d.repeat && sheet.atlas.cells.len() == 1 && t.dissolve <= 0.0 && s.alpha > 0.99 {
+        flags |= S_STILL;
+    }
     let near = (cam.pos - t.pos).normalize_or(Vec3::Z) * if figure { LEAF } else { 0.0 };
     let base = CardGpu {
         pos: [0.0; 3],
