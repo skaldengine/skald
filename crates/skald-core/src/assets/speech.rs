@@ -22,16 +22,16 @@ impl Assets {
     pub fn speech(&self) -> Result<Speech> {
         let all = self.takes()?;
         let keys: Vec<_> = all.iter().flat_map(|t| [Some(t.name.clone()), self.cook.lips_key(t)]).collect();
-        let mut old = self.speech.lock().unwrap();
-        if let Some((k, s)) = &*old
+        if let Some((k, s)) = &*self.speech.lock().unwrap()
             && *k == keys
         {
             return Ok(s.clone());
         }
+        // Hier darf kein Schloss offen sein: rayon schiebt beim Warten andere Szenen ein, die dasselbe wollen
         let made: HashMap<_, _> =
             all.par_iter().map(|t| Ok((t.name.clone(), Arc::new(self.cook.lips(t)?)))).collect::<Result<_>>()?;
         let made = Arc::new(made);
-        *old = Some((keys, made.clone()));
+        *self.speech.lock().unwrap() = Some((keys, made.clone()));
         Ok(made)
     }
     /// Alle Aufnahmen: aus `speech/`, dann die der Gespräche mit dem Text ihrer Zeile
