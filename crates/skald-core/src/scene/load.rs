@@ -111,6 +111,9 @@ impl SceneDesc {
         for (i, l) in self.light.iter().enumerate() {
             l.check(&format!("scenes/{name}.toml: [[light]] no. {}", i + 1), false, &pics)?;
         }
+        if let Some(w) = &self.weather {
+            w.check().with_context(|| format!("scenes/{name}.toml"))?;
+        }
         let mut seen: BTreeMap<&str, String> = BTreeMap::new();
         for e in &self.entity {
             let at = e.origin.as_ref().map(|o| o.to_string()).unwrap_or_default();
