@@ -3,7 +3,7 @@
 use super::{Plane, angle};
 use crate::{
     scene::{Kind, LightDesc},
-    world::World,
+    world::{FLAT, SHINES, World},
 };
 use glam::{Quat, Vec2, Vec3};
 use skald_render::{G_SHADOW, G_SUN, GlimGpu};
@@ -39,7 +39,7 @@ pub(super) fn glims(w: &World, p: &Plane, at: Vec2, half: Vec2) -> Vec<GlimGpu> 
     for l in w.scene.light.iter().filter(|l| l.power != Some(0.0)) {
         put(l, l.pos, Quat::IDENTITY, l.pos.x);
     }
-    for e in w.entities.iter().filter(|e| e.visible) {
+    for e in w.entities.of(SHINES).filter(|e| e.visible) {
         if let Some(l) = e.light.as_ref().filter(|l| l.power != Some(0.0)) {
             put(l, e.pos.truncate().extend(0.0) + e.rot * l.pos * e.scale, e.rot, e.id as f32);
         }
@@ -91,7 +91,7 @@ pub(super) fn walls(w: &World, p: &Plane, at: Vec2, half: Vec2) -> Vec<[f32; 4]>
         }
     };
     p.stage.edges.iter().for_each(|e| put(e[0], e[1]));
-    for e in w.entities.iter().filter(|e| e.visible) {
+    for e in w.entities.of(FLAT).filter(|e| e.visible) {
         let Some(b) = e.body2.as_ref().filter(|b| b.desc.shadow && b.on) else { continue };
         let (scale, a) = (e.scale.truncate(), angle(e.rot));
         let mid = e.pos.truncate() + Vec2::from_angle(a).rotate(b.desc.mid(scale));

@@ -27,7 +27,7 @@ pub struct Follow {
     rest: u64,
     pub(super) weather: u64,
     yard: super::yard::Yarn,
-    flat: Flat,
+    pub(super) flat: Flat,
     pub(super) street: Option<super::street::Street>,
 }
 impl Follow {
