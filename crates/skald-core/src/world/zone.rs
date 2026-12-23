@@ -99,7 +99,11 @@ impl World {
             }
             self.zones[k].state = s;
         }
-        self.tend_water(wet, now)
+        self.tend_water(wet, now)?;
+        if now {
+            self.settle_nav();
+        }
+        Ok(())
     }
     fn tend(&mut self, a: &Assets, k: usize, s: State, now: bool, wet: &mut bool) -> Result<State> {
         let z = &self.zones[k];

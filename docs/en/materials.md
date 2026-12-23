@@ -1,0 +1,98 @@
+# Surfaces with history
+
+A stone that was put on the ground looks like a stone that was put on the ground. A stone that has been lying there for a hundred years has earth and leaves against its foot, a damp edge, moss on the side the sun does not reach, and dust or needles on top. This page describes the three means Skald has for that. The keys of a plain material are in the [scene format](scene-format.md#materials).
+
+## Contact with the ground
+
+`[env.contact]` in the scene file joins everything solid to the terrain it stands on. No model and no material has to be prepared.
+
+```toml
+[env.contact]
+reach = 0.7
+creep = 0.22
+dirt = 0.65
+damp = 0.6
+litter = 0.45
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `reach` | 0.5 | How high damp and dirt climb, in metres. The edge is uneven, single patches reach about twice as far. |
+| `creep` | 0.14 | How high the ground itself climbs on steep sides, in metres. On sides that lean back it climbs up to five times as far. |
+| `dirt` | 0.6 | 0–1: earth on the foot, in the colour of the ground below |
+| `damp` | 0.5 | 0–1: moisture in the foot, and in the ground close to it |
+| `litter` | 0 | 0–1: what lies on the ground also lies on top of things: leaves, gravel, ash. Hollows first. |
+| `dust` | 0 | 0–1: dust on everything that faces up, for rooms nobody enters |
+| `dust_color` | `[0.30, 0.27, 0.23]` | |
+
+An empty table `[env.contact]` switches it on with the defaults. Without the table nothing is computed.
+
+The ground on a stone is the same ground as beside it: same texture, same place in the pattern, same layers, folded up along the surface so that no seam and no streaks appear. Relief decides about the edge: leaves fill the joints first. In the other direction the ground close to a thing gathers leaves and moss, stays damp and lies in its shadow.
+
+What takes part:
+
+- **Ground** is every mesh whose material is `special = "terrain"`, also in caves. If several lie on top of each other, the one at the height of the camera counts.
+- **Things** are all models that are not characters, plants, cloth, or made of a material that glows, has `sss`, a `special`, or `snow = 0`. The material key `contact` overrides that: 0 = never, 1 = fully, also in between.
+
+The ground is measured with rays into two maps around the camera, 64 m wide with 12.5 cm per cell and 256 m wide with 50 cm. A thing that moves takes about a second to leave its mark in them. Reflections show things without contact.
+
+## Patterns that do not repeat
+
+A texture of two metres repeats fifty times on a hundred metres, and the eye finds that at once. With `hex` a layer is cut into hexagons, each of which reads another part of the texture and turns it. The relief decides where one ends and the next begins.
+
+| Layer key | Default | Meaning |
+|---|---|---|
+| `hex` | 1 on terrain, otherwise −1 | 1 = turned and shifted, 0 = only shifted, for patterns with a direction such as sand ripples, −1 = off. For masonry and tiles always −1: a hexagon would cut through the stones. |
+
+It works on the layers `a` and `b` of terrain. Elsewhere a layer is projected from two sides and broken up by `detail`.
+
+Things made from the same model differ through the material key `vary`, 0–1, default 0.2: some lighter, some darker, above 0.2 also warmer and cooler. The random number belongs to the entity and stays the same in every run.
+
+## Layers
+
+> Layers are read and checked, but not drawn at the moment: the shader that draws them crashes the shader compiler of Intel cards.
+
+Up to eight further layers lie on top of `a` and `b`. Each is a full layer with textures, and conditions say where it lies.
+
+```toml
+[wall]
+a = { set = "limestone", size = 2.6 }
+
+[[wall.layers]]                     # plaster that has fallen off in large pieces
+a = { set = "plaster", size = 1.8 }
+where = [
+    { by = "noise", from = 0.47, to = 0.53, size = 1.5 },
+    { by = "ground", from = 0.5, to = 1.0 },
+]
+blend = 7
+
+[[wall.layers]]                     # moss from the foot up, joints first
+a = { set = "moss", size = 0.7 }
+where = [{ by = "ground", from = 0.9, to = 0.1 }, { by = "relief", from = 0.9, to = 0.3 }]
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `a` | rock | The layer, with the keys of every [layer](scene-format.md#layers) |
+| `where` | `[]` | Up to four conditions. They are multiplied. Empty = everywhere |
+| `amount` | 1 | 0–1: how much of what is below it hides |
+| `blend` | 4 | Sharpness of the edge. It follows the relief of both layers. |
+| `coat` | 0 | 0–1: clear film on top, smooth and shiny: ice, varnish, slime |
+| `cloth` | false | Soft sheen at grazing angles: felt, down, dry moss |
+
+A condition is `{ by, from, to, size }`. Where the value is `from` the layer is absent, where it is `to` it is complete, with a ramp in between. `from` may be the larger of the two.
+
+| `by` | Value |
+|---|---|
+| `ground` | Metres above the ground. Without `[env.contact]`, and for characters: above the origin of the model |
+| `slope` | Where the surface faces: 1 = up, 0 = wall, −1 = ceiling |
+| `cavity` | Corners and joints: 1 = deep inside |
+| `edge` | Blue of the vertex colours, which generators use for edges |
+| `noise` | Patches, `size` metres large. Values lie around 0.5, `from = 0.45, to = 0.55` gives clear patches on half of the surface |
+| `relief` | Height of the texture below: 0 = joint, 1 = top |
+| `picture` | The mask of the texture set of `a` (`<set>_mask.png`) |
+| `red`, `green`, `blue`, `alpha` | Vertex colours |
+| `wet`, `snow` | [Weather](weather.md): how wet the scene or the character is, how much snow lies |
+| `seed` | Random number of the entity, 0–1: `from = 0.6, to = 0.7` gives the layer to every third thing |
+
+All materials run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. Reflections and bounced light see `a` and `b` only.

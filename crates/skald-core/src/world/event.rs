@@ -29,6 +29,19 @@ pub enum Event {
         force: f32,
         on: u32,
     },
+    /// Wege und Sinne: angekommen, entdeckt, gehört. `kind` ist der Name des Ereignisses im Skript
+    Note {
+        kind: &'static str,
+        who: u32,
+        by: u32,
+        pos: Vec3,
+        name: String,
+        value: f32,
+    },
+    /// Texte erscheinen jetzt in einer anderen Sprache
+    Language {
+        now: String,
+    },
     /// Etwas Loses schlägt aufs Wasser, `speed` in m/s
     Splash {
         entity: u32,

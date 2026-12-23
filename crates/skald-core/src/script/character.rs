@@ -106,9 +106,10 @@ fn animation<M: UserDataMethods<Ent>>(m: &mut M) {
         attempt(lua, |w| {
             let c = w.clip(t.0, &n).map_err(err)?;
             let figure = figure(w.get_mut(t.0).unwrap())?;
+            let new = figure.anim.base.name != c.name;
             figure.anim.set_base(c);
-            // Heißt ein Zustand aus moves/ genauso, gilt auch der
-            if let Some(b) = figure.anim.motion.as_mut().and_then(|m| m.base.as_mut()) {
+            // Heißt ein Zustand aus moves/ genauso, gilt beim Wechsel auch der
+            if let Some(b) = figure.anim.motion.as_mut().filter(|_| new).and_then(|m| m.base.as_mut()) {
                 b.enter(&n);
             }
             Ok(())

@@ -1,0 +1,45 @@
+# Wie Orun schreitet, siehe skald docs motion#moves. Bibliothek: art/labor/animation/riese.toml
+# Tempo gilt für einen Menschen von 1,80 m: Orun ist 2,45-mal so groß, 1,7 m/s sind für ihn 0,7
+start = "wacht"
+
+[state.wacht]
+rest = true
+to = [{ state = "schreiten", when = "want > 0.12", fade = 0.35 }]
+[state.lauern]
+rest = true
+to = [{ state = "schreiten", when = "want > 0.12", fade = 0.35 }]
+[state.z_stand]
+rest = true
+to = [{ state = "schleichen", when = "want > 0.12", fade = 0.35 }]
+[state.z_muede]
+rest = true
+to = [{ state = "schleichen", when = "want > 0.12", fade = 0.35 }]
+[state.warten]
+rest = true
+[state.am_boden]
+rest = true
+[state.tot_knien]
+rest = true
+
+[state.schreiten]
+blend = { axes = ["side", "ahead"], follow = 4, motions = [
+  { motion = "riese/idle", at = [0, 0] },
+  { motion = "riese/walk", at = [0, 0.7] },
+  { motion = "riese/run", at = [0, 1.9] },
+  { motion = "riese/back", at = [0, -0.55] },
+  { motion = "riese/side", at = [0.55, 0] },
+  { motion = "riese/side", at = [-0.55, 0], mirror = true },
+] }
+upper = "lauern"
+to = [{ state = "lauern", when = "want < 0.05 and speed < 0.15", fade = 0.45 }]
+[state.schleichen]
+blend = { axes = ["side", "ahead"], follow = 4, motions = [
+  { motion = "riese/idle", at = [0, 0] },
+  { motion = "riese/walk", at = [0, 0.7] },
+  { motion = "riese/run", at = [0, 1.9] },
+  { motion = "riese/back", at = [0, -0.55] },
+  { motion = "riese/side", at = [0.55, 0] },
+  { motion = "riese/side", at = [-0.55, 0], mirror = true },
+] }
+upper = "z_stand"
+to = [{ state = "z_stand", when = "want < 0.05 and speed < 0.15", fade = 0.45 }]

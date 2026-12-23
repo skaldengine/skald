@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{assets::Assets, scene::SceneDesc};
 use anyhow::Result;
-use mlua::{Function, Lua, MultiValue, VmState};
+use mlua::{Function, Lua, LuaSerdeExt, MultiValue, VmState};
 use std::{
     cell::Cell,
     path::Path,
@@ -93,6 +93,12 @@ impl Script {
     /// Beliebigen Luau-Text ausführen, Ergebnis als Text.
     pub fn eval(&self, code: &str) -> Result<String> {
         self.run(code).map_err(clean)
+    }
+    /// Luau ausführen, das eine Tabelle aus einfachen Werten liefert
+    pub fn json(&self, code: &str) -> Result<serde_json::Value> {
+        self.clock.set(Instant::now());
+        let v = self.lua.load(code).set_name("=eval").eval::<mlua::Value>();
+        v.and_then(|v| self.lua.from_value(v)).map_err(clean)
     }
     fn run(&self, code: &str) -> R<String> {
         self.clock.set(Instant::now());

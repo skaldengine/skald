@@ -24,13 +24,20 @@ gpu! { pub struct InstanceGpu {
 } }
 gpu! { pub struct LayerGpu {
     base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4],
-    rough: f32, metal: f32, bump: f32, pom: f32,
+    rough: f32, metal: f32, bump: f32, pom: f32, hex: f32,
 } }
 gpu! { pub struct MaterialGpu {
     a: LayerGpu, b: LayerGpu, c: LayerGpu, emissive: [f32; 3], flags: u32, mean: [f32; 3], mean_rough: f32,
     mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32,
-    snow_scale: f32, glow_mask: f32, wear: f32, moss: f32,
+    snow_scale: f32, glow_mask: f32, wear: f32, moss: f32, contact: f32, vary: f32, stack: u32, stack_n: u32,
 } }
+gpu! { pub struct TermGpu { by: u32, from: f32, scale: f32, size: f32 } }
+gpu! {
+/// Eine Lage aus `res/stack.rs`. Liegt in einer Zeile der Materialtabelle und muss hineinpassen
+pub struct StackGpu {
+    a: LayerGpu, sharp: f32, amount: f32, coat: f32, flags: u32, terms: u32, term: [TermGpu; 4],
+} }
+const _: () = assert!(size_of::<StackGpu>() <= size_of::<MaterialGpu>());
 gpu! {
 /// `kind`: 0 Staub/Atem, 1 Glut, 2 Schneebrocken, 3 Funke, 4 Flamme, 5 Gischt
 pub struct Particle { pos: [f32; 3], size: f32, color: [f32; 4], vel: [f32; 3], kind: f32 } }
@@ -91,7 +98,7 @@ gpu! { pub struct FrameGpu {
     rays: [u32; 4],
     reach: [f32; 4],
     hit_shadows: u32, bounces: u32, water: u32, reference: u32,
-    air: u64, indirect: u64,
+    air: u64, indirect: u64, contact: u64,
 } }
 gpu! {
 /// Drückt Pflanzen beiseite oder zaust sie, `vel` in m/s

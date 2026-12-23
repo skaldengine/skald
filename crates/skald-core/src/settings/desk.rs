@@ -26,6 +26,8 @@ pub struct Desk {
     pub settings: Settings,
     pub machine: Arc<Machine>,
     pub stats: Stats,
+    /// Hier spielt jemand das fertige Spiel. Aufnahmen, Bots und Dev-Modus fragen nicht nach der Sprache des Rechners
+    pub player: bool,
     /// Das Skript braucht den Mauszeiger
     pub cursor: bool,
     /// Ein Menü hat die Eingabe an sich genommen, für den Rest dieses Bildes sieht das Spiel keine
@@ -46,6 +48,7 @@ impl Desk {
     pub fn carry(&mut self, old: &Desk) {
         (self.settings, self.machine) = (old.settings.clone(), old.machine.clone());
         (self.stats, self.detect, self.fewer) = (old.stats, old.detect, old.fewer);
+        self.player = old.player;
     }
     /// Öffnungswinkel samt Wunsch des Spielers. Teleaufnahmen bleiben, wie sie gedacht sind
     pub fn fov(&self, fov: f32) -> f32 {

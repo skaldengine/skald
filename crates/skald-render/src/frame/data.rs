@@ -22,6 +22,7 @@ impl Renderer {
         let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, eye.pos, d.sun_dir.into());
         d.air = cmd.data(&[air]);
         d.indirect = self.passes.indirect.data(cmd, v, eye.pos, self.n);
+        d.contact = self.passes.contact.data(&v.env).map_or(0, |c| cmd.data(&[c]));
         d.time = v.time;
         d.dt = v.dt.max(1e-4);
         d.debug = v.debug;

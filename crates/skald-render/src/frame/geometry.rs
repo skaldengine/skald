@@ -60,10 +60,9 @@ impl Geometry {
         })
     }
 
-    /// Adresse der Clusterliste, auf die das Bild der Dreiecke zeigt
-    #[cfg(feature = "editor")]
-    pub fn visible(&self) -> u64 {
-        self.visible.addr
+    /// Liste der Cluster, auf die das Bild der Dreiecke zeigt: Ding und Cluster
+    pub fn clusters(&self) -> &Buffer {
+        &self.visible
     }
 
     /// Gezeichnete Cluster und Dreiecke des letzten fertigen Bildes

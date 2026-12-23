@@ -6,6 +6,7 @@ mod edit;
 mod entity;
 mod event;
 mod instances;
+mod kind;
 mod lights;
 mod mood;
 mod place;
@@ -33,8 +34,8 @@ pub use zone::Zone;
 use crate::{
     acoustics::Acoustics,
     assets::{Height, Speech},
-    basin::Pools,
     audio::{Tape, book::Book},
+    basin::Pools,
     fx::{Fx, FxDesc},
     input::{Bits, Input},
     phys::{Ground, Phys},
@@ -44,8 +45,8 @@ use crate::{
     ui::Ui,
     weather::Weather,
 };
-use character::Kind;
 use glam::Vec3;
+use kind::Kind;
 use skald_render::{Camera, Stamp, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
@@ -96,6 +97,7 @@ pub struct World {
     pub last_down: Bits,
     /// Einstellungen des Spielers und was Skripte vom Fenster wollen
     pub desk: Desk,
+    heard: Option<speech::Heard>,
     pub story: Arc<crate::story::Story>,
     pub texts: Arc<crate::texts::Texts>,
     /// Anfang der Dinge, um Änderungen in den Spielstand zu schreiben
@@ -122,6 +124,8 @@ pub struct World {
     pub store: serde_json::Map<String, serde_json::Value>,
     pub store_dirty: bool,
     pub log: Vec<String>,
+    /// Wege, Sinne und Pläne der Figuren
+    pub ai: crate::ai::Ai,
     /// Lippenbewegungen der Sprachaufnahmen
     pub speech: Speech,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,
@@ -161,12 +165,15 @@ impl World {
         self.next += 1;
         self.next - 1
     }
+    #[inline]
     pub fn index(&self, id: u32) -> Option<usize> {
         self.entities.binary_search_by_key(&id, |e| e.id).ok()
     }
+    #[inline]
     pub fn get(&self, id: u32) -> Option<&Entity> {
         self.index(id).map(|i| &self.entities[i])
     }
+    #[inline]
     pub fn get_mut(&mut self, id: u32) -> Option<&mut Entity> {
         self.index(id).map(|i| &mut self.entities[i])
     }

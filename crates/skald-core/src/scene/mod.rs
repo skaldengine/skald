@@ -1,5 +1,6 @@
 //! Szenen als Text. Alles, was in der Welt steht, lässt sich in einer `.toml` lesen und ändern.
 //! Jede Datei hier beschreibt die Schlüssel eines Themas, `[env]` und `[[water]]` stehen in `skald-render`.
+mod accept;
 mod camera;
 mod curve;
 mod cutscene;
@@ -11,6 +12,7 @@ mod light;
 mod load;
 mod mist;
 mod mood;
+mod nav;
 mod origin;
 mod place;
 mod prefab;
@@ -20,6 +22,7 @@ mod sound;
 mod surface;
 mod zone;
 
+pub use accept::AcceptDesc;
 pub use camera::CamDesc;
 pub use curve::{Curve, Named};
 pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
@@ -30,6 +33,7 @@ pub use light::FireDesc;
 pub use load::HEAD;
 pub use mist::{MistDesc, MistShape};
 pub use mood::MoodDesc;
+pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc, SpotDesc};
 pub use origin::{Origin, ThingKind};
 pub use place::{COLUMNS, Column, PlaceDesc, Row};
 pub use prefab::PrefabDesc;
@@ -66,6 +70,8 @@ pub struct SceneDesc {
     pub mood: Vec<MoodDesc>,
     /// Teile einer großen Welt, die mit der Kamera kommen und gehen
     pub zone: Vec<ZoneDesc>,
+    /// Netz für Wege von Figuren
+    pub nav: Option<NavDesc>,
     pub sound: SceneSound,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
@@ -75,6 +81,8 @@ pub struct SceneDesc {
     pub preload: Vec<String>,
     /// Beim Verlassen behalten, was hier geschah. Vorgabe aus `[save]` in game.toml
     pub remember: Option<bool>,
+    /// Befunde von `skald inspect`, die so gewollt sind
+    pub accept: Vec<AcceptDesc>,
     /// Alle benutzten und vorgemerkten Prefabs, in ihren eigenen Koordinaten
     pub prefabs: BTreeMap<String, Arc<SceneDesc>>,
     /// Was noch auf den Boden gehoben werden muss

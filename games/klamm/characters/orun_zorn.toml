@@ -2,6 +2,7 @@
 model = "orun_zorn"
 anims = "orun"
 idle = "wacht"
+moves = "orun"
 scale = 2.45
 radius = 0.40
 height = 1.95

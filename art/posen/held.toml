@@ -139,6 +139,10 @@ key = [{ t = 0, p = "kampf" }]
 key = [{ t = 0, p = "block" }]
 [rasten]
 key = [{ t = 0, p = "knien" }]
+# Unterwegs: Das Schwert hängt am rechten Arm, die Spitze schräg nach hinten (nur der Arm, siehe moves/held.toml)
+[tragen]
+mask = "arm_r"
+key = [{ t = 0, p = "stand", hand_r = [0.3, -0.52, -0.02], elbow_r = 4, blade = [0.16, -0.62, 0.77], grip = [0.35, 1] }]
 
 # ---------------------------------------------------------------- Leichte Kette: fünf Hiebe, jeder beginnt, wo der vorige endet
 # 1 Zornhau: von der rechten Schulter schräg nach links unten, rechter Fuß geht durch

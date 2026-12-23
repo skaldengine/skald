@@ -14,6 +14,7 @@ skald-gpu = { path = "crates/skald-gpu" }
 skald-asset = { path = "crates/skald-asset" }
 skald-render = { path = "crates/skald-render" }
 skald-core = { path = "crates/skald-core" }
+skald-nav = { path = "crates/skald-nav" }
 skald-editor = { path = "crates/skald-editor" }
 skald-sound = { path = "crates/skald-sound" }
 skald-edit = { path = "crates/skald-edit" }
@@ -67,10 +68,31 @@ opt-level = 3
 opt-level = 3
 debug = false
 # Zum Arbeiten: schnell gebaut und fast so schnell wie das fertige Spiel.
+# Jede Zeile hier ist gemessen (docs/en/architecture.md, "Compile time"). lto = "off" schaltet das Einbauen über
+# Codestücke hinweg ab: Damit übersetzte eine geänderte Zeile den ganzen Kern neu. Viele kleine Stücke, weil rustc
+# wenige große nach Größe mischt und dann bei jeder Zeile anders.
 [profile.release]
 debug = "line-tables-only"
 incremental = true
-codegen-units = 32
+codegen-units = 256
+lto = "off"
+# Fremde Crates übersetzt man einmal, dafür gründlich: Physik, Schrift und Entpacken laufen in jedem Bild
+[profile.release.package."*"]
+debug = false
+codegen-units = 1
+# Klein und in jedem Bild heiß: am Stück übersetzt in ein paar Sekunden und dafür so schnell wie im fertigen Spiel
+[profile.release.package.skald-sound]
+incremental = false
+codegen-units = 1
+[profile.release.package.skald-nav]
+incremental = false
+codegen-units = 1
+[profile.release.package.skald-files]
+incremental = false
+codegen-units = 1
+[profile.release.package.skald-asset]
+incremental = false
+codegen-units = 4
 # Für `skald build`
 [profile.dist]
 inherits = "release"
@@ -79,3 +101,5 @@ incremental = false
 codegen-units = 1
 lto = "thin"
 strip = true
+[profile.dist.package.skald-asset]
+codegen-units = 1

@@ -42,7 +42,7 @@ function M.start(o)
     on("orun_nova", function()
         go(function()
             wait(0.6)
-            A.tipp = { k = "sprint", s = "In den goldenen Kreis", t = 0, d = 3.4 }
+            A.tipp = { k = "sprint", s = tr("hinweis.kreis"), t = 0, d = 3.4 }
         end)
     end)
     if M.O.titel and not store.titel_aus then

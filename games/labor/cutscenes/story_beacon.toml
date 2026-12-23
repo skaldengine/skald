@@ -8,7 +8,7 @@ name = "bowl"
 time = 3.6
 rig = { kind = "dolly", at = "beacon", off = [0, 1.2, 0], dist = [3.0, 2.2], height = [0.5, 0.2], yaw = [205, 190] }
 lens = 50
-aperture = 0.03
+aperture = 0.5
 focus_pull = [{ t = 0, at = "hero:head" }, { t = 1.3, at = "beacon", time = 0.7 }]
 [[shot]]
 name = "crane"

@@ -50,6 +50,7 @@ impl World {
         w.tiles();
         w.phys.step(1.0 / 60.0, |_, _, _| {});
         w.begin_water();
+        w.plan_nav(a)?;
         Ok(w)
     }
     /// Stimmungen laden, Namen prüfen und die Schärfe auf ihr Ding stellen
@@ -111,6 +112,7 @@ impl World {
             moods: Moods::default(),
             cut: true,
             shake: 0.0,
+            muted: 0,
             fade: 1.0,
             rng: Rng(seed),
             height,
@@ -134,9 +136,9 @@ impl World {
             input: Input::default(),
             last_down: 0,
             desk: a.desk.clone(),
+            heard: None,
             story: Default::default(),
             texts: a.texts.clone(),
-            muted: 0,
             memory: Memory::new(a.info.save.remember),
             saves: a.saves.clone(),
             save_info: a.info.save.clone(),
@@ -152,6 +154,7 @@ impl World {
             store: Default::default(),
             store_dirty: false,
             log: vec![],
+            ai: Default::default(),
             speech: a.speech()?,
             models: grounds(a, &mats),
             materials: mats.into_iter().map(|m| m.0).collect(),

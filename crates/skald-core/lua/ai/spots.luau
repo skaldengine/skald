@@ -1,0 +1,131 @@
+-- Orte, an denen man etwas tun kann: sitzen, arbeiten, reden, Wache stehen. Sie stehen als [[nav.spot]] in der Szene.
+-- Wer einen benutzt, belegt einen Platz daran, bis er geht.
+local M = { list = nil, hour = 12, day = 0 }
+
+local function load()
+    if not M.list then
+        M.list = {}
+        if nav.ready then
+            for _, s in nav:spots() do
+                M.add(s)
+            end
+        end
+    end
+    return M.list
+end
+
+-- s = { kind, pos, yaw, clip, places, ring, stay = {von, bis}, tags, use = function(me, spot) }
+function M.add(s)
+    M.list = M.list or {}
+    s.places, s.ring = s.places or 1, s.ring or 0
+    s.stay = s.stay or { 6, 16 }
+    s.used = {}
+    table.insert(M.list, s)
+    return s
+end
+
+-- Platz k im Kreis um den Ort, das Gesicht zur Mitte
+function M.seat(s, k)
+    if s.ring <= 0 then return s.pos, s.yaw or 0 end
+    local a = (s.yaw or 0) + (k - 1) * 360 / s.places
+    return s.pos + dir_of(a) * s.ring, a + 180
+end
+
+local function free(s, me)
+    for k = 1, s.places do
+        local u = s.used[k]
+        if not u or u == me or not u.e.alive or u.gone then return k end
+    end
+    return nil
+end
+
+-- Nächster freier Ort dieser Art. Der zuletzt benutzte kommt hinten dran.
+function M.find(me, kind, far)
+    local best, score
+    for _, s in load() do
+        if (s.kind == kind or s.name == kind) and free(s, me) then
+            local d = dist(s.pos, me.e.pos)
+            if s == me.last_spot then d += 25 end
+            -- Zu zweit redet es sich besser
+            local mates = 0
+            for _, u in s.used do
+                if u ~= me then mates += 1 end
+            end
+            if s.places > 1 and mates > 0 then d -= 12 end
+            if d < (far or 80) and (not score or d < score) then
+                best, score = s, d
+            end
+        end
+    end
+    return best
+end
+
+function M.leave(me)
+    for _, s in load() do
+        for k, u in s.used do
+            if u == me then s.used[k] = nil end
+        end
+    end
+    if me.at_spot then
+        me.at_spot = nil
+        if me.e.alive then
+            me.e:stop(0.4)
+            me.e:look(nil)
+        end
+    end
+end
+
+-- Hingehen, hinsetzen, bleiben. Läuft in einem Ablauf. true, wenn alles klappte
+function M.use(me, s, o)
+    o = o or {}
+    local k = free(s, me)
+    if not k then return false end
+    M.leave(me)
+    s.used[k], me.last_spot = me, s
+    local pos, yaw = M.seat(s, k)
+    if not me:reach(pos, { speed = o.speed or 1.3, yaw = yaw, near = 0.12, hold = true }, 90) then
+        M.leave(me)
+        return false
+    end
+    me.at_spot = s
+    for _ = 1, 90 do
+        if math.abs(wrap(yaw - me.e.yaw)) < 6 then break end
+        wait(0)
+    end
+    if s.clip and s.clip ~= "" then me.e:play(s.clip, { fade = 0.5, hold = true }) end
+    if s.use then
+        s.use(me, s)
+    else
+        local stay = rand(o.stay and o.stay[1] or s.stay[1], o.stay and o.stay[2] or s.stay[2])
+        local t = 0
+        while t < stay do
+            -- Beim Reden den ansehen, der gegenüber steht
+            if s.places > 1 then
+                local other
+                for _, u in s.used do
+                    if u ~= me and u.at_spot == s then other = u end
+                end
+                me.e:look(other and other.e)
+            end
+            t += math.max(wait(1), 1)
+        end
+    end
+    M.leave(me)
+    return true
+end
+
+-- Tageslauf: plan = { { 6, "work" }, { 12, "talk" }, { 19, "sit" } }. Welcher Eintrag gilt jetzt?
+function M.now(plan)
+    local best = plan[#plan]
+    for _, p in plan do
+        if p[1] <= M.hour then best = p end
+    end
+    return best[2]
+end
+
+-- Uhr weiterdrehen: `day` ist die Länge eines Tages in Sekunden, 0 = die Zeit steht oder ein Skript stellt sie
+function M.update(dt)
+    if M.day > 0 then M.hour = (M.hour + dt * 24 / M.day) % 24 end
+end
+
+return M

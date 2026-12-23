@@ -61,6 +61,9 @@ enum Cmd {
     Test {
         /// Only this bot
         bot: Option<String>,
+        /// How many bots play at the same time. A large scene needs 2 to 3 GB for each
+        #[arg(long, default_value_t = tools::side_by_side::usual())]
+        jobs: usize,
     },
     /// Compare the fixed views in pictures.toml with the stored pictures
     Compare {
@@ -94,6 +97,14 @@ enum Cmd {
     /// Read the reference. Without a topic: getting-started. 'skald docs topics' lists all,
     /// other words are searched for
     Docs { topic: Vec<String> },
+    /// Running examples of every engine feature with files, keys, picture and cost. Without a name: list them
+    Recipe {
+        /// Name of the example, or a key or function it uses
+        topic: Option<String>,
+        /// Take the pictures and measure the cost on this computer, into cache/recipes/
+        #[arg(long)]
+        measure: bool,
+    },
     /// Tools for agents over the Model Context Protocol
     Mcp,
     #[command(external_subcommand)]
@@ -156,7 +167,7 @@ pub fn run() -> Result<()> {
         Cmd::Film(s) => film::run(&root, game, validate, &s),
         Cmd::Upscale(o) => upscale::run(&root, game, validate, &o),
         Cmd::Check => check(&root, game),
-        Cmd::Test { bot } => test(&root, game, bot.as_deref()),
+        Cmd::Test { bot, jobs } => test(&root, game, bot.as_deref(), jobs),
         Cmd::Compare { name, accept } => {
             let good = tools::compare(&root, game, accept, name.as_deref(), validate)?;
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
@@ -173,6 +184,11 @@ pub fn run() -> Result<()> {
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(&root, game, &o),
         Cmd::Lips { name } => tools::lips(&root, game, &name),
+        Cmd::Recipe { topic, measure: true } => tools::recipe::measure(&root, topic.as_deref()),
+        Cmd::Recipe { topic, .. } => {
+            print!("{}", tools::recipe::recipe(&root, topic.as_deref())?);
+            Ok(())
+        }
         Cmd::Mcp => mcp::serve(&root, game),
         Cmd::Live(w) => client::call(&root, &w),
     }
@@ -206,8 +222,8 @@ fn check(root: &Path, game: &str) -> Result<()> {
     println!("Everything is fine");
     Ok(())
 }
-fn test(root: &Path, game: &str, bot: Option<&str>) -> Result<()> {
-    let r = tools::test(root, game, bot)?;
+fn test(root: &Path, game: &str, bot: Option<&str>, jobs: usize) -> Result<()> {
+    let r = tools::test(root, game, bot, jobs)?;
     r.iter().for_each(|r| println!("{}", r.line()));
     let bad = r.iter().filter(|r| !r.ok).count();
     ensure!(bad == 0, "{bad} of {} bots failed", r.len());

@@ -1,9 +1,9 @@
 //! `skald test`: Testspieler ohne Bild, mehrere gleichzeitig.
 //! Kopfzeilen im Skript: `-- scene: name`, `-- time: Sekunden`, auch `szene` und `zeit`. Mit `-- sound: true` wird der
 //! Ton mitgerechnet, und der Testspieler kann ihn ausmessen (`audio:measure`).
+use super::side_by_side::each;
 use crate::engine::idle;
 use anyhow::Result;
-use rayon::prelude::*;
 use serde_json::json;
 use skald_core::{assets::Assets, audio::Audio, script::Game, world::World};
 use std::{
@@ -30,7 +30,7 @@ impl TestResult {
         )
     }
 }
-pub fn test(root: &Path, game: &str, only: Option<&str>) -> Result<Vec<TestResult>> {
+pub fn test(root: &Path, game: &str, only: Option<&str>, jobs: usize) -> Result<Vec<TestResult>> {
     let mut a = Assets::open(root, game)?;
     let m = a.all_models()?;
     a.ready(&m)?;
@@ -43,7 +43,7 @@ pub fn test(root: &Path, game: &str, only: Option<&str>) -> Result<Vec<TestResul
         only.map_or(String::new(), |o| format!(" with the name '{o}'"))
     );
     let a = &a;
-    bots.par_iter().map(|b| play(root, a, b)).collect()
+    each(&bots, jobs, |b| play(root, a, b)).into_iter().collect()
 }
 /// Ein Testspieler bis zu seinem Urteil. Wer scheitert, hinterlässt eine Aufzeichnung.
 fn play(root: &Path, a: &Assets, bot: &str) -> Result<TestResult> {
@@ -51,6 +51,10 @@ fn play(root: &Path, a: &Assets, bot: &str) -> Result<TestResult> {
     let src = a.text(&format!("bots/{bot}.luau"))?;
     let scene = scene(&src).unwrap_or_else(|| a.info.start.clone());
     let limit: f32 = head(&src, "time").or_else(|| head(&src, "zeit")).and_then(|t| t.parse().ok()).unwrap_or(120.0);
+    // Jeder mit eigenen Spielständen, sonst setzt einer das Spiel des anderen fort
+    let mut a = a.clone();
+    a.saves = Default::default();
+    let a = &a;
     let mut g = Game::new(a, &scene, Default::default())?;
     g.set_bot(a, Some(bot))?;
     let sound = head(&src, "sound").is_some_and(|s| s == "true");

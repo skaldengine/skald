@@ -101,7 +101,7 @@ impl Rungs {
             let d = me.pos - p.base;
             let h = d.dot(p.up);
             let off = (d - p.up * h).dot(p.n);
-            let edge = h > 1.4 * s && h < p.d.height + 0.3 * s && (-1.25 * s..0.1 * s).contains(&off);
+            let edge = h > 1.4 * s && h < p.d.height + 0.3 * s && (-1.6 * s..0.1 * s).contains(&off);
             edge && d.dot(p.right()).abs() < 0.5 * s && level(p.n).normalize_or_zero().dot(dir) > 0.4
         })?;
         let top = (me.pos - p.base).dot(p.up);
@@ -127,7 +127,7 @@ impl Rungs {
         let want = if ask.y.abs() < 0.2 { 0.0 } else { ask.y * PACE * fast * s };
         self.v += (want - self.v) * damp(9.0, dt);
         let most = (p.d.height - 1.05 * s).max(0.0);
-        let to = self.h + self.v * limbs.brake(p.up * self.v, me) * dt;
+        let to = self.h + self.v * limbs.brake(4, p.up * self.v, me) * dt;
         self.h = to.clamp(0.0, most.max(self.h));
         // Von Sprosse zu Sprosse schwankt der Körper leicht über die Hand, die hält
         let sway = (self.h / p.d.step * std::f32::consts::PI).sin() * 0.025 * s;

@@ -16,6 +16,8 @@ cargo test --release --workspace # unit tests, no GPU needed
 
 ```sh
 skald dev --headless &                    # once, keep it running
+skald describe                            # what is visible and around, in words; cheaper than a picture
+skald inspect                             # what is wrong: floating, stuck, holes, flicker, … with a fix
 skald look --at boss --side front         # picture in cache/dev/look.png, view is remembered
 # edit a file in games/<name>/
 skald change                              # waits, then: before/after/difference picture, errors, GPU cost
@@ -27,13 +29,16 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 |---|---|
 | try several values at once | `skald variants env.fog 0.004,0.01,0.02` |
 | try one value without a file | `skald set material.gold.a.rough 0.4` |
+| put something somewhere | `skald place lantern --beside altar:left --facing altar`, then `--apply 1` |
+| find an example of a feature | `skald recipe`, `skald recipe water` |
+| see a movement | `skald strip --auto --code "…" --at held`, or `skald strip 0.1,0.2,0.3 --code "world:find('held'):play('hieb1')" --at held` |
 | edit a scene from the command line | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
-| see a movement | `skald strip 0.1,0.2,0.3 --code "world:find('held'):play('hieb1')" --at held` |
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |
 | go back | `skald rewind 3`, `skald restart` |
 | let time pass | `skald step --seconds 2` |
 | change what the player can set | `skald settings graphics.preset low`, `skald settings picture` |
 | read state | `skald state`, `skald query boss`, `skald eval "return store"` |
+| ask a character why | `skald ai who guard`, `skald ai show paths,senses` |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
 | translate | `skald text export`, `skald text check` |
 | find what costs time | `skald perf` |
@@ -65,7 +70,8 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 |---|---|
 | `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
-| `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse` |
+| `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse`, `ai` |
+| `crates/skald-nav/`, `crates/skald-core/src/ai/` | Navigation mesh and avoidance; walking, senses, doors |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |
 | `crates/skald-core/src/settings/` | Options of the player (`options/*.toml`), key bindings, `settings.toml`. What a quality means is in `skald-render/src/quality/` |
 | `crates/skald-core/src/scene/` | All scene keys and their defaults, one file per topic. `[env]` and `[[water]]` are in `skald-render` |
@@ -98,4 +104,5 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 - A bot's button counts when it goes down. Holding `attack = true` strikes once.
 - Characters walk on colliders, not on models: a thing without `collider` is air, and a box larger than its model makes them float.
 - Models that only a script creates must be listed under `preload` in `game.toml`.
+- The modules in `crates/skald-core/lua/` are part of the program. With `SKALD_LUA=crates/skald-core/lua` in the environment the dev mode reads them from there and reloads them while running.
 - German names you will meet: `weich`, `rein`, `raus`, `halt` (easing), `an`, `aus`, `frei` (combat markers), `held` (hero), `staub`, `glut`, `brocken`, `funke` (particles). Glossary in `docs/en/getting-started.md`.

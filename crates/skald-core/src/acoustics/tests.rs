@@ -36,8 +36,9 @@ fn acoustics(d: SceneSound) -> Acoustics {
 #[test]
 fn a_box_rings_as_long_as_eyring_says() {
     let s = Vec3::new(8.0, 5.0, 10.0);
-    let w = world(room(s, false));
-    let mut a = acoustics(SceneSound { walls: "brick".into(), ..Default::default() });
+    let mut w = world(room(s, false));
+    w.cam.pos = Vec3::new(0.7, 0.2, -1.0);
+    let mut a = acoustics(SceneSound { walls: "brick".into(), ground: "brick".into(), ..Default::default() });
     for _ in 0..60 {
         a.step(&w);
     }
@@ -76,7 +77,8 @@ fn sound_comes_through_the_door() {
     println!("{h:?}");
     assert!(h.hidden > 0.9 && h.direct[1] < 0.02);
     let door = (Vec3::new(4.1, 0.0, 0.4) - w.cam.pos).normalize();
-    assert!(dir.dot(door) > 0.96, "comes from {dir}, the door is at {door}");
+    // Auf zwanzig Grad, der Weg darf auch flach über den Boden führen
+    assert!(dir.dot(door) > 0.94, "comes from {dir}, the door is at {door}");
     assert!(way > w.cam.pos.distance(src) && way < 11.0);
     // Hohe Töne biegen schlechter ab
     assert!(g[0] > g[1] && g[1] > g[2] && g[0] > 0.2);

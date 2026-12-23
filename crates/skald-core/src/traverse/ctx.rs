@@ -50,6 +50,8 @@ pub struct Me {
     pub most: Option<f32>,
     /// Schultern und Hüften gegen `pos`, ihre Reichweite und die Höhe des Knöchels
     pub root: [(Vec3, f32, f32); 4],
+    /// Ellenbogen und Knie gegen `pos`, wie sie zuletzt zu sehen waren
+    pub bend: [Vec3; 4],
 }
 impl Me {
     pub fn read(e: &Entity) -> Self {
@@ -70,6 +72,7 @@ impl Me {
                 let (p, long, high) = c.anim.span(k, e.scale.x);
                 (p - e.pos, long, high)
             }),
+            bend: ["fore_l", "fore_r", "shin_l", "shin_r"].map(|n| c.anim.bone_pos(n).map_or(Vec3::Y, |p| p - e.pos)),
         }
     }
 }

@@ -57,6 +57,8 @@ pub struct Way {
     pub on: u32,
     /// Fels, in dem unterwegs kein Knie steckt
     pub rock: Option<Rock>,
+    /// Ab dieser Zeit ist es dieser
+    pub next: Option<(f32, Rock)>,
     /// Boden, unter den kein Fuß gerät
     pub floor: f32,
 }
@@ -74,6 +76,7 @@ impl Way {
             start: me.vel,
             on: 0,
             rock: None,
+            next: None,
             floor: if me.grounded { me.pos.y } else { f32::MIN },
         }
     }
@@ -137,6 +140,9 @@ impl Way {
             }
         }
         self.t = (self.t + cx.dt).min(self.len());
+        if let Some((_, r)) = self.next.take_if(|n| self.t >= n.0) {
+            self.rock = Some(r);
+        }
         self.grip(me, limbs, cx);
         let (pos, lean) = self.at(self.t);
         let done = self.t >= self.len();

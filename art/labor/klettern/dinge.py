@@ -62,7 +62,7 @@ def seil(name, lang, r, glied, dreh):
     write(M + name + ".skraw", [Part("klettern_seil", p, q, T, uv, C, J, W)], bones)
 
 
-def leiter(hoch=4.6, breit=0.46, schritt=0.28, erste=0.30):
+def leiter(hoch=4.6, breit=0.46, schritt=0.28, erste=0.30, ziel=M + "klettern_leiter"):
     """Zwei gewachsene Stangen, Sprossen darin verkeilt und mit Schnur umwickelt. Rücken an der Wand (z +)"""
     n = int((hoch - 0.25 - erste) / schritt) + 1
     ys = [erste + schritt * i for i in range(n)]
@@ -70,10 +70,12 @@ def leiter(hoch=4.6, breit=0.46, schritt=0.28, erste=0.30):
 
     def holz(p):
         q = p + 0.012 * np.stack([noise(p, (0, 0.7, 0), 2, 0.5, s) for s in (1, 2, 3)], 1)
-        d = np.minimum(cone(q, (-b, -0.25, 0), (-b, hoch, 0), 0.043, 0.036), cone(q, (b, -0.25, 0), (b, hoch, 0), 0.041, 0.037))
+        d = cone(q, (-b, -0.25, 0), (-b, hoch, 0), 0.043, 0.036)
+        d = np.minimum(d, cone(q, (b, -0.25, 0), (b, hoch, 0), 0.041, 0.037))
         for k, y in enumerate(ys):
             s = 0.006 * np.sin(k * 5.1)
-            e = cyl(p + 0.004 * noise(p, 3, 2, 0.5, 11 + k)[:, None], (-b - 0.07, y + s, 0), (b + 0.07, y - s, 0), 0.019, 0.004)
+            q = p + 0.004 * noise(p, 3, 2, 0.5, 11 + k)[:, None]
+            e = cyl(q, (-b - 0.07, y + s, 0), (b + 0.07, y - s, 0), 0.019, 0.004)
             d = np.minimum(d, e)
         d = d + 0.0025 * noise(p, (26, 1.6, 26), 2, 0.5, 7)
         return d
@@ -97,7 +99,7 @@ def leiter(hoch=4.6, breit=0.46, schritt=0.28, erste=0.30):
         P, N, T = mesh(f, (-b - 0.12, -0.3, -0.09), (b + 0.12, hoch + 0.08, 0.09), h, B=8, grow=2.4)
         g = lambda p: np.minimum(holz(p), schnur(p))
         teile.append(Part(mat, P, N, T, None, farbe(P, N, g, 3.0)))
-    write(M + "klettern_leiter.skraw", teile)
+    write(ziel + ".skraw", teile)
 
 
 def balken(lang=8.4, r=0.17):
@@ -151,11 +153,13 @@ def mauer(breit=5.2, hoch=0.90, dick=0.46):
             t = r.uniform(-0.03, 0.03)
             q = np.stack([q[:, 0] + t * q[:, 2], q[:, 1], q[:, 2] - t * q[:, 0]], 1)
             tief = dick / 2 + (0.03 if y + b > hoch - 0.03 else r.uniform(-0.03, 0.0))
-            d[nah] = np.minimum(d[nah], box(q, (0, 0, 0), (a, b, tief), 0.028) + w[nah] * (0.35 if y + b > hoch - 0.03 else 1))
+            rauh = w[nah] * (0.35 if y + b > hoch - 0.03 else 1)
+            d[nah] = np.minimum(d[nah], box(q, (0, 0, 0), (a, b, tief), 0.028) + rauh)
         return d
 
     P, N, T = mesh(f, (-breit / 2 - 0.5, -0.4, -0.45), (breit / 2 + 0.7, hoch + 0.1, 0.45), 0.022, B=10, grow=2.4)
-    moos = st(0.3, 0.9, N[:, 1]) * st(-0.2, 0.3, noise(P, 1.6, 4, 0.55, 9)) + 0.6 * st(0.25, -0.2, P[:, 1]) * st(-0.2, 0.4, noise(P, 2, 3))
+    moos = st(0.3, 0.9, N[:, 1]) * st(-0.2, 0.3, noise(P, 1.6, 4, 0.55, 9))
+    moos = moos + 0.6 * st(0.25, -0.2, P[:, 1]) * st(-0.2, 0.4, noise(P, 2, 3))
     C = farbe(P, N, f, 1.5, moos.clip(0, 1))
     for t in range(2):
         k = P[T].mean(1)[:, 0] < 0
