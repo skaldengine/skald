@@ -46,12 +46,12 @@ return function(dt)
     end
     if foe then
         local way = toward(foe.pos)
-        if near < 1.35 and wait_ <= 0 then
+        if near < 1.5 and wait_ <= 0 then
             wait_ = 0.36
             return { x = way.x, y = way.y, attack = true }
         end
         -- Between two blows a step back, so that it lands in front of him
-        local k = if near < 1.2 then -1 elseif near > 1.5 then 1 else 0
+        local k = if near < 1.2 then -1 elseif near > 1.4 then 1 else 0
         return { x = way.x * k, y = way.y * k }
     end
     local goal = WAY[math.min(stage, #WAY)]

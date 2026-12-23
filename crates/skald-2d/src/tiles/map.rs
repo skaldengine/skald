@@ -119,7 +119,9 @@ impl TileMap {
     pub fn set(&mut self, x: i32, y: i32, name: Option<&str>) -> Result<()> {
         let tile = match name {
             None => 0,
-            Some(n) => self.set.find(n).with_context(|| format!("tiles/{}: there is no tile '{n}'", self.set.name))? + 1,
+            Some(n) => {
+                self.set.find(n).with_context(|| format!("tiles/{}: there is no tile '{n}'", self.set.name))? + 1
+            }
         };
         self.put(x, y, Cell { tile, turn: 0 });
         Ok(())
@@ -193,7 +195,11 @@ impl TileMap {
     /// Alle Stellen mit einer Kachel, die dieses Merkmal hat
     pub fn tagged<'a>(&'a self, tag: &'a str) -> impl Iterator<Item = (i32, i32)> + 'a {
         let on = move |c: &Cell| c.tile > 0 && self.set.tiles[c.tile as usize - 1].tags.iter().any(|t| t == tag);
-        self.cells.iter().enumerate().filter(move |c| on(c.1)).map(|c| (c.0 as i32 % self.w as i32, c.0 as i32 / self.w as i32))
+        self.cells
+            .iter()
+            .enumerate()
+            .filter(move |c| on(c.1))
+            .map(|c| (c.0 as i32 % self.w as i32, c.0 as i32 / self.w as i32))
     }
     pub fn count(&self) -> usize {
         self.cells.iter().filter(|c| c.tile > 0).count()

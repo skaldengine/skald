@@ -9,8 +9,7 @@ use crate::{
     engine::{Eye, Img},
     see::{
         clear::clear,
-        draw,
-        flat,
+        draw, flat,
         hero::hero,
         name::{find, label},
         put::{Facing, On, Side, Spot, Wish, spots, write},

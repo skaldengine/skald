@@ -1,6 +1,6 @@
 //! Was eine 2D-Szene dem Renderer für ein Bild übergibt. Alle Orte zählen in Metern ab der Bildmitte, x nach rechts,
 //! y nach oben: So bleibt es auch weit weg vom Ursprung genau.
-use crate::{WindGpu, Art, PoolView};
+use crate::{Art, PoolView, WindGpu};
 use bytemuck::{Pod, Zeroable};
 use std::sync::Arc;
 

@@ -2,7 +2,7 @@
 use super::{Plane, view::Easel};
 use crate::world::{Event, World};
 use glam::Vec2;
-use skald_render::{WindGpu, Brush, FlatView, PoolGpu, PoolView};
+use skald_render::{Brush, FlatView, PoolGpu, PoolView, WindGpu};
 use skald_scene::flat2d::{AirDesc, BodyKind, Pool};
 
 /// So stark bremst Wasser, Anteil je Sekunde bei ganz untergetauchtem Körper

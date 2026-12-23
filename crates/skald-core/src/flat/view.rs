@@ -1,7 +1,8 @@
 //! Ein Bild einer 2D-Szene beschreiben: was zu sehen ist, von hinten nach vorn, in Metern ab der Bildmitte.
 use super::{
-    Eye2, Plane, chain, paint::paint,
+    Eye2, Plane, chain,
     light::{glims, mass, walls},
+    paint::paint,
     tiles, water,
 };
 use crate::world::World;

@@ -83,7 +83,8 @@ fn ease(half: f32, dt: f32) -> f32 {
 }
 /// Bildmitte so schieben, dass nichts außerhalb der Grenzen zu sehen ist. Ist die Welt kleiner als das Bild: Mitte
 pub fn inside(at: Vec2, half: Vec2, b: [f32; 4]) -> Vec2 {
-    let one = |v: f32, h: f32, lo: f32, hi: f32| if hi - lo <= h * 2.0 { (lo + hi) * 0.5 } else { v.clamp(lo + h, hi - h) };
+    let one =
+        |v: f32, h: f32, lo: f32, hi: f32| if hi - lo <= h * 2.0 { (lo + hi) * 0.5 } else { v.clamp(lo + h, hi - h) };
     Vec2::new(one(at.x, half.x, b[0], b[2]), one(at.y, half.y, b[1], b[3]))
 }
 

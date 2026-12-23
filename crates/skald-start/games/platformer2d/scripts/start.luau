@@ -177,6 +177,14 @@ local function beetles(dt)
         if state == "play" and e:meets(who) then meet(e) end
     end
 end
+-- Firm ground to all sides and nothing dangerous near: a good place to come back to
+local function is_safe()
+    if not who.grounded or who.ground or state ~= "play" then return false end
+    for _, x in { -0.9, 0.9 } do
+        if not world:ray(who.pos + v2(x, 0.3), v2(0, -1), 0.9) then return false end
+    end
+    return #canvas:within(who.pos, v2(4, 2), "beetle") == 0 and #canvas:within(who.pos, v2(2, 2), "thorns") == 0
+end
 -- Hints where they are needed
 local function hints()
     local x, text = who.pos.x, ""
@@ -207,8 +215,7 @@ function tick(dt)
     hero:step(dt, if state == "play" then nil else { x = 0, y = 0 })
     lead(dt)
     beetles(dt)
-    local ground = who.ground
-    if state == "play" and who.grounded and not ground and hero.state == "idle" or #trail == 1 then safe = who.pos end
+    if is_safe() then safe = who.pos end
     if who.pos.y < -2 then hurt() end
     if state == "play" and #taken >= NEED and math.abs(who.pos.x - gate.pos.x) < 1 and who.grounded then open() end
     local text = hints()

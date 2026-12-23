@@ -29,7 +29,9 @@ impl Player {
     }
     /// Zeit seit dem Anfang der Bewegung
     pub fn time(&self, clips: &[Clip]) -> f32 {
-        clips.get(self.clip).map_or(0.0, |c| c.frames[..self.frame.min(c.frames.len())].iter().map(|f| f.1).sum::<f32>())
+        clips
+            .get(self.clip)
+            .map_or(0.0, |c| c.frames[..self.frame.min(c.frames.len())].iter().map(|f| f.1).sum::<f32>())
             + self.t
     }
     /// `dt` weiter. `on` bekommt den Namen der Bewegung und jedes Ereignis, am Ende einer einmaligen `"end"`

@@ -22,6 +22,7 @@ local WAY = {
     { 61.5, 3.8, swim = true },
     { 66.5, 5.5, swim = true },
     { 69.2, 7.9, swim = true, jump = true },
+    { 71.4, 8, jump = true },
     { 74, 10 },
     { 78, 10 },
     { 80.5, 19, up = true },
@@ -60,6 +61,15 @@ local function ride()
     return if math.abs(way) < 0.2 then 0 else math.sign(way)
 end
 
+-- A beetle right in front of him: jump
+local function beetle(dir)
+    for _, e in world:all("beetle") do
+        local way = (e.pos.x - hero.pos.x) * dir
+        if e.dissolve == 0 and way > 0 and way < 2 and math.abs(e.pos.y - hero.pos.y) < 1 then return true end
+    end
+    return false
+end
+
 local last = hero.pos.x
 return function(dt)
     -- Thrown back: begin again at the nearest place before it
@@ -68,6 +78,7 @@ return function(dt)
         while stage < #WAY and WAY[stage][1] < hero.pos.x + 0.5 do
             stage += 1
         end
+        held = if stage > 1 and WAY[stage - 1].jump then 0.4 else 0
     end
     last = hero.pos.x
     since, held, dash = since + dt, held - dt, dash - dt
@@ -75,7 +86,9 @@ return function(dt)
     local dx, dy = goal[1] - hero.pos.x, goal[2] - hero.pos.y
     if since > 20 then fail(`stuck on the way to {goal[1]}, {goal[2]} at {hero.pos.x}, {hero.pos.y}`) end
     local near = math.abs(dx) < 0.45 and (not goal.swim or math.abs(dy) < 0.7)
-    if near and (hero.grounded or goal.swim) and math.abs(dy) < 1.6 and not goal.ride then
+    if goal.up and hero.grounded and dy < 0.1 then
+        stage, since = stage + 1, 0
+    elseif near and (hero.grounded or goal.swim) and math.abs(dy) < 1.6 and not goal.ride then
         stage, since = stage + 1, 0
         if goal.jump then held = 0.4 end
         if goal.dash then dash = 0.45 end
@@ -87,6 +100,7 @@ return function(dt)
     elseif goal.ride and (near or hero.ground == raft or dx < 0) then
         x = ride()
     end
+    if hero.grounded and held < 0 and beetle(x) then held = 0.3 end
     local now = dash < 0 and dash + dt >= 0
     return { x = x, y = if goal.swim then clamp(dy * 2, -1, 1) else 0, jump = held > 0, dodge = now }
 end

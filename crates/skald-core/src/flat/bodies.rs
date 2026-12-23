@@ -156,7 +156,8 @@ impl World {
     }
     /// Läufer, die sich überdecken, weichen einander weich aus
     fn apart(&mut self, p: &Plane) {
-        let of = |e: &Entity| Some(e.body2.as_ref().filter(|b| b.on && b.mover.is_some())?.desc.apart).filter(|a| *a > 0.0);
+        let of =
+            |e: &Entity| Some(e.body2.as_ref().filter(|b| b.on && b.mover.is_some())?.desc.apart).filter(|a| *a > 0.0);
         let all: Vec<usize> = (0..self.entities.len()).filter(|i| of(&self.entities[*i]).is_some()).collect();
         for (n, i) in all.iter().enumerate() {
             for j in &all[n + 1..] {
@@ -225,9 +226,8 @@ impl World {
             let Some(e) = self.get_mut(id) else { continue };
             let (pos, b) = (e.pos, e.body2.as_mut().unwrap());
             let old = std::mem::replace(&mut b.inside, now.clone());
-            let mut tell = |kind, by| {
-                self.events.push(Event::Note { kind, who: id, by, pos, name: String::new(), value: 0.0 })
-            };
+            let mut tell =
+                |kind, by| self.events.push(Event::Note { kind, who: id, by, pos, name: String::new(), value: 0.0 });
             now.difference(&old).for_each(|by| tell("touch", *by));
             old.difference(&now).for_each(|by| tell("leave", *by));
         }

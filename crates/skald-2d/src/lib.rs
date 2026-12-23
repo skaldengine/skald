@@ -1,8 +1,8 @@
 //! Die 2D-Seite von Skald, soweit sie ohne Grafikkarte auskommt: Leinwand und Ebenen, Bilder mit Bewegungen, Kacheln,
 //! Körper, Kamera. Jede Datei beschreibt ein Thema und seine Schlüssel im Text, docs/en/2d.md erklärt sie von außen.
 //! Die Welt aus `skald-core` benutzt das alles in `flat/`, gezeichnet wird es in `skald-render/src/flat/`.
-mod anim;
 mod air;
+mod anim;
 mod aseprite;
 mod atlas;
 mod body;

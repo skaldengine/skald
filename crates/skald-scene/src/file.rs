@@ -160,8 +160,10 @@ fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result
             let origin = i.origin.clone();
             let (name, at) = (f.name.clone(), i.origin.line);
             let base = EntityDesc { origin: Some(Arc::new(origin)), ..i.typed(f)? };
-            out.place
-                .push(PlaceDesc::new(base, columns.as_deref(), &rows, first).map_err(|e| anyhow!("{name}:{at}: [[place]] {e}"))?);
+            out.place.push(
+                PlaceDesc::new(base, columns.as_deref(), &rows, first)
+                    .map_err(|e| anyhow!("{name}:{at}: [[place]] {e}"))?,
+            );
         }
         ThingKind::Prefab => {
             let (at, set) = (i.origin.clone(), i.table.remove("set"));

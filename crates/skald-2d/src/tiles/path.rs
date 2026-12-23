@@ -58,7 +58,10 @@ impl Board<'_> {
                 for dx in [-1, 1] {
                     // Gehen, auch eine Schräge hinauf und hinunter, und über die Kante fallen
                     for dy in [0, 1, -1] {
-                        if self.inside(x + dx, y + dy) && self.stands(x + dx, y + dy) && !(dy == 1 && self.blocked(x, y + 1)) {
+                        if self.inside(x + dx, y + dy)
+                            && self.stands(x + dx, y + dy)
+                            && !(dy == 1 && self.blocked(x, y + 1))
+                        {
                             put((x + dx, y + dy), 1.0);
                         }
                     }

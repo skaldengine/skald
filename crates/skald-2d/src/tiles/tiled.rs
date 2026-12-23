@@ -41,7 +41,8 @@ impl Tiled {
         let j: Value = serde_json::from_slice(bytes).unwrap_or_default();
         let layers = j["layers"].as_array().into_iter().flatten();
         let all = layers.flat_map(|l| l["objects"].as_array().into_iter().flatten());
-        let mut v: Vec<String> = all.filter_map(|o| o["class"].as_str().or(o["type"].as_str())).map(Into::into).collect();
+        let mut v: Vec<String> =
+            all.filter_map(|o| o["class"].as_str().or(o["type"].as_str())).map(Into::into).collect();
         v.retain(|c| !c.is_empty());
         v.sort();
         v.dedup();
@@ -54,7 +55,14 @@ impl Tiled {
         out.fill(file, &j, pos, texels, &read).with_context(|| file.to_string())?;
         Ok(out)
     }
-    fn fill(&mut self, file: &str, j: &Value, pos: Vec2, texels: f32, read: &dyn Fn(&str) -> Result<Vec<u8>>) -> Result<()> {
+    fn fill(
+        &mut self,
+        file: &str,
+        j: &Value,
+        pos: Vec2,
+        texels: f32,
+        read: &dyn Fn(&str) -> Result<Vec<u8>>,
+    ) -> Result<()> {
         ensure!(j["orientation"].as_str() == Some("orthogonal"), "only orthogonal maps from Tiled can be used");
         ensure!(j["infinite"].as_bool() != Some(true), "switch off \"infinite\" in the properties of the map in Tiled");
         let (w, h, tw) = (int(&j["width"]), int(&j["height"]), int(&j["tilewidth"]));
@@ -166,7 +174,13 @@ fn data(l: &Value) -> Result<Vec<u32>> {
     }
     Ok(out.chunks_exact(4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect())
 }
-fn set(name: &str, file: &str, s: &Value, read: &dyn Fn(&str) -> Result<Vec<u8>>, files: &mut Vec<String>) -> Result<TileSet> {
+fn set(
+    name: &str,
+    file: &str,
+    s: &Value,
+    read: &dyn Fn(&str) -> Result<Vec<u8>>,
+    files: &mut Vec<String>,
+) -> Result<TileSet> {
     let size = int(&s["tilewidth"]);
     ensure!(size > 0 && int(&s["tileheight"]) == size, "tiles have to be square");
     ensure!(int(&s["margin"]) == 0 && int(&s["spacing"]) == 0, "margin and spacing have to be 0");
@@ -194,7 +208,9 @@ fn set(name: &str, file: &str, s: &Value, read: &dyn Fn(&str) -> Result<Vec<u8>>
         let word = |k: &str| property(t, k).map(|v| v.as_str().map_or_else(|| v.to_string(), String::from));
         e.solid = super::Shape::parse(&word("solid").unwrap_or_default()).with_context(|| format!("tile {i}"))?;
         e.one_way = word("one_way").as_deref() == Some("true");
-        e.tags = word("tags").map(|t| t.split([' ', ',']).filter(|t| !t.is_empty()).map(String::from).collect()).unwrap_or_default();
+        e.tags = word("tags")
+            .map(|t| t.split([' ', ',']).filter(|t| !t.is_empty()).map(String::from).collect())
+            .unwrap_or_default();
         if let Some(a) = t["animation"].as_array().filter(|a| a.len() > 1) {
             let step = int(&a[1]["tileid"]) as i64 - i as i64;
             let even = a.iter().enumerate().all(|(k, f)| int(&f["tileid"]) as i64 == i as i64 + step * k as i64);

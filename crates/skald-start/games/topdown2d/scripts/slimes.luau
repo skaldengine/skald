@@ -39,7 +39,10 @@ function slimes.hit(s, from)
     s.hp -= 1
     local away = s.e.pos - from
     s.push = away / math.max(vector.magnitude(away), 0.1) * s.kind.back
-    s.hop, s.t = 0, if s.king then s.t else math.max(s.t, 0.45)
+    -- A small one loses its hop, the king does not mind
+    if not s.king then
+        s.hop, s.t = 0, math.max(s.t, 0.45)
+    end
     s.e:flash()
     s.e:squash(1.3, 0.7)
     burst(s, 14)

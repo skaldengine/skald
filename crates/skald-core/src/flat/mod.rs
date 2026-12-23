@@ -20,7 +20,10 @@ pub use stage::{Placed, Stage};
 
 use crate::{assets::Assets, scene::EntityDesc, world::World};
 use anyhow::{Context, Result, ensure};
-use skald_scene::{FlatDesc, flat2d::{Pool, Space, SpriteDesc}};
+use skald_scene::{
+    FlatDesc,
+    flat2d::{Pool, Space, SpriteDesc},
+};
 use std::sync::Arc;
 
 /// Was eine 2D-Szene außer ihren Dingen hat

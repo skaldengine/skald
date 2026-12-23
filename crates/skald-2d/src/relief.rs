@@ -64,7 +64,8 @@ impl Relief {
 fn distance(w: i32, h: i32, solid: &dyn Fn(i32, i32) -> bool) -> Vec<f32> {
     let mut d: Vec<f32> =
         (0..h).flat_map(|y| (0..w).map(move |x| if solid(x, y) { 1e6 } else { 0.0 }).collect::<Vec<_>>()).collect();
-    let near = |d: &[f32], x: i32, y: i32| if x < 0 || y < 0 || x >= w || y >= h { 0.0 } else { d[(y * w + x) as usize] };
+    let near =
+        |d: &[f32], x: i32, y: i32| if x < 0 || y < 0 || x >= w || y >= h { 0.0 } else { d[(y * w + x) as usize] };
     let mut pass = |order: &mut dyn Iterator<Item = (i32, i32)>, side: i32| {
         for (x, y) in order {
             let i = (y * w + x) as usize;

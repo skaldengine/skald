@@ -193,7 +193,8 @@ impl Mover {
         };
         // Mitte über einer Schräge: Der Boden daneben, aus dem sie kommt, trägt ihn nicht mehr
         let below = |s: &Solid| at.x > s.min.x + 1e-4 && at.x < s.max.x - 1e-4 && was;
-        let ramp = near.iter().filter(|s| s.is_slope() && below(s)).find(|s| (s.top(at.x) - feet).abs() < stick + climb);
+        let ramp =
+            near.iter().filter(|s| s.is_slope() && below(s)).find(|s| (s.top(at.x) - feet).abs() < stick + climb);
         let left = |s: &Solid| !below(s) && ramp.is_some_and(|r| r.max.y + 1e-3 >= s.max.y);
         for s in near.iter().filter(|s| !(s.one_way && self.drop)) {
             let on = s.min.x < hi.x - 1e-4 && s.max.x > lo.x + 1e-4;
@@ -202,7 +203,13 @@ impl Mover {
                 Form::Box if on && !left(s) => {
                     let y = s.max.y;
                     // Mit der Mitte darüber darf er die Stufe hinauf, die er im Gehen übersehen hat
-                    let high = if s.one_way { 1e-3 } else if mid && was { climb.min(self.step + 0.35) } else { 2e-3 };
+                    let high = if s.one_way {
+                        1e-3
+                    } else if mid && was {
+                        climb.min(self.step + 0.35)
+                    } else {
+                        2e-3
+                    };
                     if y <= feet + high && y >= feet + by.y - stick {
                         put(y, s);
                     }

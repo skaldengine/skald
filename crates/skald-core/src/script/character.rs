@@ -64,12 +64,14 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     });
     info(f, "sliding", |e| char(e).is_some_and(|c| c.stance.sliding));
     // Ding, auf dem sie steht, nil = Gelände oder Luft
-    f.add_field_method_get("ground", |lua, t| match with(lua, |w| {
-        let e = w.get(t.0);
-        e.and_then(flat::mover).map_or_else(|| char(e).map_or(0, |c| c.stance.on), |m| m.on)
-    })? {
-        0 => Ok(Value::Nil),
-        id => handle(lua, id),
+    f.add_field_method_get("ground", |lua, t| {
+        match with(lua, |w| {
+            let e = w.get(t.0);
+            e.and_then(flat::mover).map_or_else(|| char(e).map_or(0, |c| c.stance.on), |m| m.on)
+        })? {
+            0 => Ok(Value::Nil),
+            id => handle(lua, id),
+        }
     });
     // Aktuelle Animation: Name, Zeit
     info(f, "clip", |e| match e.and_then(|e| e.sprite.as_ref()) {

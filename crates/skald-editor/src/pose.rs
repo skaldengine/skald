@@ -135,7 +135,17 @@ pub fn apply(p: &mut Project, i: Item, from: &Pose, by: &Change, ground: &dyn Fn
         pos.y -= ground(pos.x, pos.z);
     }
     let (v, flat) = (round(pos, 1000.0), at == "pos" && is_flat(p, i));
-    p.set(i, at, if at == "center" { json!([v[0], v[2]]) } else if flat { json!([v[0], v[1]]) } else { v })?;
+    p.set(
+        i,
+        at,
+        if at == "center" {
+            json!([v[0], v[2]])
+        } else if flat {
+            json!([v[0], v[1]])
+        } else {
+            v
+        },
+    )?;
     if can.turn && !by.turn.abs_diff_eq(Quat::IDENTITY, 1e-6) {
         let old = angles(p, i);
         let mut r = round(degrees((by.turn * from.rot).normalize(), old), 100.0);

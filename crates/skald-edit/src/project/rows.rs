@@ -1,8 +1,5 @@
 //! Einzelne Zeilen eines `[[place]]`: Werte lesen und schreiben, Zeilen anfügen und entfernen.
-use super::{
-    Project,
-    query::text,
-};
+use super::{Project, query::text};
 use crate::{
     Item, RowId, ThingId, Value, json,
     text::{Block, Rows, write_value},

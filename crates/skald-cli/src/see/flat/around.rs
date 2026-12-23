@@ -22,7 +22,8 @@ pub fn around(w: &World, me: Option<&Entity>, at: Vec2) -> Map<String, Value> {
     let mid = me.and_then(middle).map_or(at + Vec2::new(0.0, 0.5), |b| b.0);
     let half = me.and_then(middle).map_or(Vec2::new(0.3, 0.5), |b| b.1);
     let ray = |from: Vec2, dir: Vec2| w.ray2(from, dir, FAR, own);
-    let word = |d: Option<f32>, less: f32| d.map_or_else(|| format!("{FAR:.0}+"), |d| r1((d - less).max(0.0)).to_string());
+    let word =
+        |d: Option<f32>, less: f32| d.map_or_else(|| format!("{FAR:.0}+"), |d| r1((d - less).max(0.0)).to_string());
     let free = |dir: Vec2| word(ray(mid, dir).map(|h| h.2), half.dot(dir.abs()));
     let sides = [("left", Vec2::NEG_X), ("right", Vec2::X), ("up", Vec2::Y), ("down", Vec2::NEG_Y)];
     let text = sides.map(|(n, d)| format!("{n} {}", free(d))).join(", ");

@@ -28,11 +28,15 @@ fn slits(w: &World, p: &Placed) -> Vec<Finding> {
                 continue;
             }
             let mid = m.middle(x, y);
-            if w.flat.as_ref().is_some_and(|f| f.grounds().any(|o| o.map.solid(o.map.find(mid).0, o.map.find(mid).1).is_some())) {
+            if w.flat
+                .as_ref()
+                .is_some_and(|f| f.grounds().any(|o| o.map.solid(o.map.find(mid).0, o.map.find(mid).1).is_some()))
+            {
                 continue;
             }
             let row = m.h as i32 - y;
-            let text = format!("the ground of map '{}' misses one tile, row {row} from the top, sign {}", m.name, x + 1);
+            let text =
+                format!("the ground of map '{}' misses one tile, row {row} from the top, sign {}", m.name, x + 1);
             let fix = "fill it, or make the gap at least two tiles wide so that it looks intended".into();
             out.push(Finding::whole("gap", m.tile, 0.0, text).at(at(mid)).fix(fix));
         }
@@ -52,7 +56,8 @@ fn seams(p: &Placed) -> Vec<Finding> {
             }
             let [cx, cy, cw, ch] = set.atlas.cells[set.tiles[c.tile as usize - 1].cell(x, y, 255, 0.0) as usize];
             let clear = |x: u32, y: u32| px.px[(((cy + y) * px.w + cx + x) * 4 + 3) as usize] < 128;
-            let edge = (0..cw).any(|i| clear(i, 0) || clear(i, ch - 1)) || (0..ch).any(|i| clear(0, i) || clear(cw - 1, i));
+            let edge =
+                (0..cw).any(|i| clear(i, 0) || clear(i, ch - 1)) || (0..ch).any(|i| clear(0, i) || clear(cw - 1, i));
             let full = (0..ch).step_by(3).all(|j| (0..cw).step_by(3).all(|i| clear(i, j)));
             if edge && !full {
                 found.entry(c.tile).or_insert((0, m.middle(x, y))).0 += 1;
@@ -61,7 +66,8 @@ fn seams(p: &Placed) -> Vec<Finding> {
     }
     let row = |(t, (n, p)): (u16, (u32, Vec2))| {
         let name = &set.tiles[t as usize - 1].name;
-        let text = format!("tile '{name}' of tiles/{}.toml has holes at its edge where it is surrounded, {n} times", set.name);
+        let text =
+            format!("tile '{name}' of tiles/{}.toml has holes at its edge where it is surrounded, {n} times", set.name);
         let fix = "make its middle picture opaque up to the edge, or give it 'fill'".into();
         Finding::whole("seam", n as f32, 0.0, text).at(at(p)).fix(fix)
     };

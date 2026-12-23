@@ -29,10 +29,12 @@ impl<'de> Deserialize<'de> for Shape {
             Any::Is(false) => Shape::None,
             Any::Word(w) if w == "/" => Shape::Slope(0.0, 1.0),
             Any::Word(w) if w == "\\" => Shape::Slope(1.0, 0.0),
-            Any::Heights([l, r]) if (0.0..=1.0).contains(&l) && (0.0..=1.0).contains(&r) => match l >= 1.0 && r >= 1.0 {
-                true => Shape::Full,
-                false => Shape::Slope(l, r),
-            },
+            Any::Heights([l, r]) if (0.0..=1.0).contains(&l) && (0.0..=1.0).contains(&r) => {
+                match l >= 1.0 && r >= 1.0 {
+                    true => Shape::Full,
+                    false => Shape::Slope(l, r),
+                }
+            }
             _ => return Err(D::Error::custom(bad)),
         })
     }
@@ -72,7 +74,8 @@ pub fn solids(m: &TileMap) -> Vec<Solid> {
                 if used[slot(x, y)] || !full(x, y) {
                     continue;
                 }
-                let free = |x: i32, y: i32, used: &[bool]| x < m.w as i32 && y < m.h as i32 && full(x, y) && !used[slot(x, y)];
+                let free =
+                    |x: i32, y: i32, used: &[bool]| x < m.w as i32 && y < m.h as i32 && full(x, y) && !used[slot(x, y)];
                 let (mut w, mut h) = (1, 1);
                 while free(x + w, y, &used) {
                     w += 1;

@@ -11,8 +11,8 @@ use crate::{
 };
 use glam::{EulerRot, Quat, Vec3};
 use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, UserData, UserDataFields, UserDataMethods, Value};
-use skald_scene::flat2d::Mover;
 use serde::{Serialize, de::DeserializeOwned};
+use skald_scene::flat2d::Mover;
 
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("v2", lua.create_function(|_, (x, y): (f32, f32)| Ok(V3(Vec3::new(x, y, 0.0))))?)?;
@@ -208,9 +208,12 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     walker(f, "drop", |m| m.drop, |m, v| m.drop = v);
     field(f, "gravity", |e| Ok(body(e)?.desc.gravity), |e, v| Ok(body(e)?.desc.gravity = v));
     // Größe des Körpers in Metern, für Ducken
-    field(f, "size", |e| body(e).map(|b| V3(Vec3::new(b.desc.size[0], b.desc.size[1], 0.0))), |e, v: V3| {
-        Ok(body(e)?.desc.size = [v.0.x.max(0.05), v.0.y.max(0.05)])
-    });
+    field(
+        f,
+        "size",
+        |e| body(e).map(|b| V3(Vec3::new(b.desc.size[0], b.desc.size[1], 0.0))),
+        |e, v: V3| Ok(body(e)?.desc.size = [v.0.x.max(0.05), v.0.y.max(0.05)]),
+    );
     // Drehung in der Bildebene, gegen den Uhrzeiger
     let angle = |e: &mut Entity| Ok(e.rot.to_euler(EulerRot::YXZ).2.to_degrees());
     field(f, "angle", angle, |e, v: f32| {

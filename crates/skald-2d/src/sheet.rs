@@ -134,7 +134,9 @@ impl Sheet {
         let names = || clips.iter().map(|c| c.name.as_str()).collect::<Vec<_>>().join(", ");
         let start = match d.start.as_str() {
             "" => clips.iter().position(|c| c.name == "idle").unwrap_or(0),
-            n => clips.iter().position(|c| c.name == n).with_context(|| format!("start: no clip '{n}': {}", names()))?,
+            n => {
+                clips.iter().position(|c| c.name == n).with_context(|| format!("start: no clip '{n}': {}", names()))?
+            }
         };
         if let Some(n) = d.nine {
             ensure!((n[0] + n[2]) as f32 <= size[0] && (n[1] + n[3]) as f32 <= size[1], "nine leaves no middle");

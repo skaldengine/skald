@@ -85,7 +85,11 @@ impl Clip {
         let mut frames = vec![];
         for (i, f) in list.iter().enumerate() {
             let cell = d.row * columns + f;
-            ensure!(cell < cells, "[clip.{name}] picture {cell} does not exist, the sheet has {cells} (0 to {})", cells - 1);
+            ensure!(
+                cell < cells,
+                "[clip.{name}] picture {cell} does not exist, the sheet has {cells} (0 to {})",
+                cells - 1
+            );
             frames.push((cell, d.times.get(i).copied().unwrap_or(1.0 / d.speed).max(1e-3)));
         }
         let mut events = vec![];

@@ -77,7 +77,8 @@ fn thing<'a>(w: &'a World, what: &'a str) -> Result<Thing<'a>> {
         return Ok(Thing { name: what, size: body.or_else(image).unwrap_or(Vec2::ONE), own: None, prefab: true });
     }
     let size = picture(w, what);
-    let size = size.with_context(|| format!("place: '{what}' is no entity, no prefab of this scene and no picture in sprites/"))?;
+    let size = size
+        .with_context(|| format!("place: '{what}' is no entity, no prefab of this scene and no picture in sprites/"))?;
     Ok(Thing { name: what, size, own: None, prefab: false })
 }
 fn spots(w: &World, a: &Args, t: &Thing, gravity: bool, most: usize) -> Result<Vec<Spot>> {
@@ -123,7 +124,8 @@ fn spots(w: &World, a: &Args, t: &Thing, gravity: bool, most: usize) -> Result<V
                     continue;
                 }
                 let mid = p + Vec2::new(0.0, half.y + 0.02);
-                let free = w.flat.as_ref().is_some_and(|f| f.stage.solids.hit(mid - half + 0.01, mid + half, own).is_none());
+                let free =
+                    w.flat.as_ref().is_some_and(|f| f.stage.solids.hit(mid - half + 0.01, mid + half, own).is_none());
                 if !free {
                     blocked += 1;
                     continue;
@@ -163,7 +165,8 @@ fn spots(w: &World, a: &Args, t: &Thing, gravity: bool, most: usize) -> Result<V
             best.push(s);
         }
     }
-    let why = if blocked > 0 { format!("{blocked} places are inside something solid") } else { "there is no ground".into() };
+    let why =
+        if blocked > 0 { format!("{blocked} places are inside something solid") } else { "there is no ground".into() };
     ensure!(!best.is_empty(), "place: no place fits, {why}. Try a larger --far, another side or less");
     Ok(best)
 }

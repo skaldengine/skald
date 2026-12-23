@@ -10,7 +10,7 @@ local who, shrine = world:find("hero"), world:find("shrine")
 local hero = topdown.new(who, { speed = 5.2 })
 local king -- from slimes.luau
 local hearts, safe, blow = HEARTS, 0, 0
-local carried, placed = {}, {} -- crystals
+local carried, placed, awake = {}, {}, 0 -- crystals, and how many have reached their socket
 local trail = {}
 local state, clock = "play", 0 -- play, dead, won
 
@@ -124,7 +124,8 @@ local function crystals(dt)
                 audio:play("coin", { pitch = 0.7 })
                 shrine.glow += 0.6
                 shrine:light({ power = shrine:light({}).power + 0.9 })
-                if shrine.glow > 1.9 then won() end
+                awake += 1
+                if awake == 3 then won() end
             end)
         else
             local at = trail[math.min(3 + i * 6, #trail)] or who.pos

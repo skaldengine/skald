@@ -5,8 +5,8 @@ use crate::see::{
     name::{label, named},
 };
 use glam::Vec2;
-use skald_core::world::{Entity, World};
 use skald_core::scene::flat2d::{BodyKind, Style};
+use skald_core::world::{Entity, World};
 
 pub fn faults(w: &World, still: impl Fn(u32) -> bool) -> Vec<Finding> {
     let Some(p) = &w.flat else { return vec![] };
@@ -55,7 +55,9 @@ fn floats(w: &World, e: &Entity) -> Option<Finding> {
     }
     let up = above(w, e, 3.0)?;
     let text = format!("hangs {up:.2} m above the ground and touches nothing");
-    Some(Finding::new("floats", e, up, AIR, text).fix(format!("lower pos by {up:.2}, or one_way = true for a platform")))
+    Some(
+        Finding::new("floats", e, up, AIR, text).fix(format!("lower pos by {up:.2}, or one_way = true for a platform")),
+    )
 }
 /// Im Pixelstil: Bilder in krummer Größe haben Punkte, die nicht auf das Raster passen
 fn grid(w: &World, e: &Entity) -> Option<Finding> {

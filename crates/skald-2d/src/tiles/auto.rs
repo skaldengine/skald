@@ -89,7 +89,8 @@ pub fn fits(m: [u8; 2], mask: u8) -> bool {
 }
 /// Fester Würfel für eine Stelle der Karte, 0 bis 1
 pub fn luck(x: i32, y: i32, salt: u32) -> f32 {
-    let mut h = (x as u32).wrapping_mul(0x9E37_79B1) ^ (y as u32).wrapping_mul(0x85EB_CA77) ^ salt.wrapping_mul(0xC2B2_AE3D);
+    let mut h =
+        (x as u32).wrapping_mul(0x9E37_79B1) ^ (y as u32).wrapping_mul(0x85EB_CA77) ^ salt.wrapping_mul(0xC2B2_AE3D);
     h = (h ^ h >> 15).wrapping_mul(0x2C1B_3C6D);
     h = (h ^ h >> 12).wrapping_mul(0x297A_2D39);
     ((h ^ h >> 15) >> 8) as f32 / (1u32 << 24) as f32

@@ -81,9 +81,7 @@ impl Tile {
         let at = |a: [u32; 2]| [a[0] + by[0], a[1] + by[1]];
         let base: Vec<u32> = match d.auto {
             Auto::None => std::iter::once(&d.at).chain(&d.or).map(|a| p.whole(at(*a))).collect::<Result<_>>()?,
-            Auto::Edges => {
-                (0..16).map(|i| p.whole(at([d.at[0] + i % 4, d.at[1] + i / 4]))).collect::<Result<_>>()?
-            }
+            Auto::Edges => (0..16).map(|i| p.whole(at([d.at[0] + i % 4, d.at[1] + i / 4]))).collect::<Result<_>>()?,
             Auto::Blob => {
                 // Die äußerste Ecke muss es geben, dann gibt es alle
                 p.whole(at([d.at[0] + 1, d.at[1] + 2])).context("auto = \"blob\" needs 2 × 3 tiles")?;

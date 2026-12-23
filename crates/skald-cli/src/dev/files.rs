@@ -104,7 +104,9 @@ impl Files {
                 ("anims" | "moves" | "faces", "toml") => Some(Kind::Anims),
                 ("speech", "wav" | "ogg" | "txt") => Some(Kind::Sound),
                 ("pictures", _) => None,
-                (_, "toml" | "luau" | "talk" | "cube") | ("ui" | "fonts" | "sprites" | "tiles" | "maps", _) => Some(Kind::World),
+                (_, "toml" | "luau" | "talk" | "cube") | ("ui" | "fonts" | "sprites" | "tiles" | "maps", _) => {
+                    Some(Kind::World)
+                }
                 ("shaders", "slang") => Some(Kind::Shader),
                 _ => self.raw(p, ext, stem),
             };

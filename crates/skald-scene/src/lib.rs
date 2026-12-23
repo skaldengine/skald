@@ -47,11 +47,11 @@ pub use place::{COLUMNS, Column, FLAT as FLAT_COLUMNS, PlaceDesc, Row};
 pub use prefab::PrefabDesc;
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
+/// Beschreibungen der 2D-Seite
+pub use skald_2d as flat2d;
 pub use sound::{AmbienceDesc, DetailDesc, EmitterDesc, PortalDesc, SceneSound, When};
 pub use surface::Surface;
 pub use zone::ZoneDesc;
-/// Beschreibungen der 2D-Seite
-pub use skald_2d as flat2d;
 
 use crate::weather::{SkyDesc, WeatherDesc};
 use glam::Vec2;

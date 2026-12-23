@@ -38,12 +38,7 @@ must!(
     // Die Nummer des Dreiecks im Fragment-Shader verlangt `geometry_shader`
     [shader_int64, shader_int16, multi_draw_indirect, geometry_shader]
 );
-must!(
-    V11,
-    vk::PhysicalDeviceVulkan11Features<'static>,
-    [shader_draw_parameters],
-    [storage_buffer16_bit_access]
-);
+must!(V11, vk::PhysicalDeviceVulkan11Features<'static>, [shader_draw_parameters], [storage_buffer16_bit_access]);
 must!(
     V12,
     vk::PhysicalDeviceVulkan12Features<'static>,
@@ -90,10 +85,7 @@ must!(Query, vk::PhysicalDeviceRayQueryFeaturesKHR<'static>, [], [ray_query]);
 pub(super) fn lacks(instance: &ash::Instance, phys: vk::PhysicalDevice, solid: bool) -> Vec<&'static str> {
     let (mut v11, mut v12, mut v13) = Default::default();
     let (mut ms, mut asf, mut rq) = Default::default();
-    let mut f = vk::PhysicalDeviceFeatures2::default()
-        .push_next(&mut v11)
-        .push_next(&mut v12)
-        .push_next(&mut v13);
+    let mut f = vk::PhysicalDeviceFeatures2::default().push_next(&mut v11).push_next(&mut v12).push_next(&mut v13);
     if solid {
         f = f.push_next(&mut ms).push_next(&mut asf).push_next(&mut rq);
     }

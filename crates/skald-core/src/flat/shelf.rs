@@ -57,7 +57,10 @@ impl Shelf {
     /// Gibt es den eigenen Shader, den ein Bild nennt?
     pub fn check_effect(&self, name: &str) -> Result<()> {
         let file = format!("shaders/{name}.slang");
-        ensure!(name.is_empty() || self.folder.has(&file), "sprite.effect: {file} is missing in the folder of the game");
+        ensure!(
+            name.is_empty() || self.folder.has(&file),
+            "sprite.effect: {file} is missing in the folder of the game"
+        );
         Ok(())
     }
     /// Datei aus dem Ordner des Spiels. Text kommt so, wie er im Editor steht

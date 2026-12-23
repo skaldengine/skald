@@ -1,6 +1,9 @@
 //! Reihenfolge auf der Karte: Bild-Übergänge und Barrieren.
 use super::Cmd;
-use crate::{Image, Use, device::{building, shaders}};
+use crate::{
+    Image, Use,
+    device::{building, shaders},
+};
 use ash::vk;
 use std::sync::atomic::Ordering;
 
