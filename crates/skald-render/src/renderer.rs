@@ -43,6 +43,8 @@ pub struct Renderer {
     pub(crate) origin: Vec3,
     /// Nummer des Bildes
     pub(crate) n: u64,
+    /// Alle Bilder seit dem Start. Zählt nie zurück
+    pub(crate) clock: u64,
     pub stats: Counts,
     /// Das Spiel läuft: Fehlende Geometrie kommt ein paar Bilder später. Sonst wartet das nächste Bild auf sie
     pub live: bool,
@@ -86,6 +88,7 @@ impl Renderer {
             last: Last::default(),
             origin: Vec3::ZERO,
             n: 0,
+            clock: 0,
             stats: Counts::default(),
             live: false,
             filled: false,
@@ -134,6 +137,7 @@ impl Renderer {
             t.draw(&mut cmd, &self.t.as_ref().context("there are no render targets")?.full.ldr)?;
         }
         self.n += 1;
+        self.clock += 1;
         let stale = self.hand_over(cmd, swap, top.as_deref())?;
         if !self.live {
             self.complete()?;
@@ -167,8 +171,8 @@ impl Renderer {
     /// Alles holen, was das letzte Bild vermisst hat
     fn complete(&mut self) -> Result<()> {
         self.gpu.wait_submitted()?;
-        self.res.stream.answers(self.passes.geometry.sieve.answers(self.n - 1), self.n);
-        self.filled = self.res.stream_all(self.n)?;
+        self.res.stream.answers(self.passes.geometry.sieve.answers(self.clock - 1), self.clock);
+        self.filled = self.res.stream_all(self.clock)?;
         Ok(())
     }
 

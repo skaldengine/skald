@@ -35,6 +35,10 @@ impl Renderer {
     pub fn steady(&mut self) {
         self.n = START;
     }
+    /// Das nächste Bild ersetzt das letzte: gleiche Nummer, gleiche Zufallszahlen
+    pub fn once_more(&mut self) {
+        self.n -= 1;
+    }
     /// Zwischenbilder des letzten Bildes holen. Wartet auf die Karte.
     pub fn seen(&self) -> Result<Seen> {
         let t = self.t.as_ref().context("no frame has been rendered yet")?;

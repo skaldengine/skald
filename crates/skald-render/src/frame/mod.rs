@@ -153,15 +153,17 @@ pub struct Ctx<'a> {
 
 impl Renderer {
     pub(crate) fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
+        // Was kommt und geht, zählt nach dieser Uhr: `n` darf zurückspringen, siehe `steady`
+        let now = self.clock;
         if self.live {
-            self.res.stream.answers(self.passes.geometry.sieve.answers(self.n), self.n);
+            self.res.stream.answers(self.passes.geometry.sieve.answers(now), now);
         }
-        self.res.stream(cmd, self.n)?;
-        self.fields.prepare(&mut self.res, v, self.n, !self.live)?;
+        self.res.stream(cmd, now)?;
+        self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
-        self.stats = self.passes.geometry.sieve.counts(self.n);
+        self.stats = self.passes.geometry.sieve.counts(now);
         self.contrast = self.passes.post.develop.contrast(self.n);
         // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
         let reset = if v.cut { 1 } else { self.reset_next };
@@ -175,9 +177,9 @@ impl Renderer {
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
         figures::faces(cmd, &mut self.res, &skins, self.n);
         let mut inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
-        let mut rays = rays::things(&mut self.res, &eye, things, &skins, &mut inst, self.n);
+        let mut rays = rays::things(&mut self.res, &eye, things, &skins, &mut inst, now);
         self.fields.near.refresh(&self.res, v);
-        rays::copies(&mut self.res, &eye, &mut self.fields.near, &mut inst, &mut rays, self.n);
+        rays::copies(&mut self.res, &eye, &mut self.fields.near, &mut inst, &mut rays, now);
         let fields = self.fields.list(cmd, &self.res, v);
         let mut rows = [inst.len() as u32, 0];
         let table = if fields.at == 0 {
@@ -233,7 +235,7 @@ impl Renderer {
 
         let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
         let task = Task { things: things.len() as u32, rows, depth, fields };
-        p.geometry.record(cmd, &x, &task, self.n);
+        p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
         p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), self.n);
         if !p.reference.record(cmd, &x) {

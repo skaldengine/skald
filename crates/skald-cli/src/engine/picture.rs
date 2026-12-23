@@ -110,6 +110,7 @@ impl Engine {
                 break;
             }
             v.stamps.clear();
+            self.r.once_more();
             r = self.r.render_with(&v, self.size, swap, again(&mut top));
         }
         if let Some(px) = self.r.snapped()
