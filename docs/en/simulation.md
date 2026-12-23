@@ -290,6 +290,7 @@ People leave early enough to be there in time. Whoever has no plan for an hour s
 | `workers` | 0 | |
 | `recipes` | `[]` | The most profitable one whose ingredients are there is made |
 | `sells` | `[]` | Goods for people. The building orders them. |
+| `keeps` | `[]` | Goods it [stores for others](#storehouses) |
 | `store` | 40 | Units per good |
 | `stores` | `{}` | Another number for single goods, for example `{ cloth = 20 }`. What lies in full stores for weeks gets cheap |
 | `room` | 20 | Visitors at the same time |
@@ -325,6 +326,20 @@ If a stock runs low, a building orders from the seller with the lowest price inc
 | `speed` | 3 | Metres per second |
 | `length` | 6 | Room on the street |
 | `look` | | |
+
+### Storehouses
+
+```toml
+[building.granary]
+size = [12, 16]
+workers = 2
+public = true             # the town pays the workers and the goods
+keeps = ["grain", "flour"]
+store = 600
+carts = 3
+```
+
+A storehouse takes what workshops have to spare (more than 35 % of their own store) while the good costs no more than a tenth above its `price`, and only with its own carts. Whoever needs the good fetches it from the nearest place that has it, so a granary between farms and mills turns many long trips into a few full ones and lasts through a bad week. What lies in it does not push the price down. With `public = true` the town pays for the goods, never below its reserve, and gets the income once a day. Without it the storehouse is a business that lives on a tenth of what passes through. Storehouses do not appear in zones by themselves, and none fetches from another.
 
 ### Trade
 
@@ -488,7 +503,7 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 | `sim:road(kind, points, { try })` | The same for streets. `try = true` only asks |
 | `sim:zone(kind, points)`, `sim:zone(nil, points)` | Mark or clear an area |
 | `sim:demolish(id)`, `sim:demolish_road(pos)` | |
-| `sim:about(kind)` | `cost, homes, workers, size, tags, upkeep, recipes, sells, room` |
+| `sim:about(kind)` | `cost, homes, workers, size, tags, upkeep, recipes, sells, keeps, room` |
 | `sim:nearest_road(pos, r)` | `{ pos, dir, dist }` or nil |
 | `sim:ignite(id)` | Sets a building on fire |
 | `sim:ghost(kind, pos, yaw, ok)`, `sim:ghost()` | A see-through preview, green or red |

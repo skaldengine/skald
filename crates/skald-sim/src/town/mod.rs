@@ -2,6 +2,7 @@
 //! Niemand schaut in jedem Schritt auf die Uhr: Jeder nennt den Schritt, in dem sich bei ihm etwas ändert.
 pub mod col;
 mod day;
+mod depot;
 mod fire;
 mod firm;
 mod group;
@@ -69,7 +70,7 @@ pub struct Town {
     pub staff: Vec<Vec<u32>>,
     pub inside: Vec<Vec<u32>>,
     pub carts: Vec<Vec<u32>>,
-    /// Häuser je Kennwort und je Ware, die sie herstellen oder verkaufen
+    /// Häuser je Kennwort und je Ware, die sie herstellen, bereithalten oder verkaufen
     tagged: Vec<Group>,
     makers: Vec<Group>,
     shops: Vec<Group>,

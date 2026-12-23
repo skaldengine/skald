@@ -23,6 +23,8 @@ pub struct Works {
     /// Zutaten und Waren, die es bestellt
     pub buys: Vec<usize>,
     pub makes: Vec<usize>,
+    /// Was es nur für andere bereithält
+    pub keeps: Vec<usize>,
     pub cost: Vec<(usize, f32)>,
     pub uses: Vec<(usize, f32)>,
     pub gives: Vec<(usize, f32)>,
@@ -41,9 +43,9 @@ impl Works {
     pub fn is_a(&self, tag: &str) -> bool {
         !tag.is_empty() && (self.name == tag || self.desc.tags.iter().any(|t| t == tag))
     }
-    /// Ein Betrieb oder Laden, kein reines Wohnhaus
+    /// Ein Betrieb, Laden oder Speicher, kein reines Wohnhaus
     pub fn trades(&self) -> bool {
-        self.desc.workers > 0 || !self.sells.is_empty()
+        self.desc.workers > 0 || !self.sells.is_empty() || !self.keeps.is_empty()
     }
     pub fn size(&self) -> glam::Vec2 {
         self.desc.size.into()
@@ -142,6 +144,7 @@ impl Lists {
         for (n, b) in &d.building {
             let recipes: Vec<usize> = b.recipes.iter().filter_map(|r| d.recipe.keys().position(|k| k == r)).collect();
             let sells: Vec<usize> = b.sells.iter().filter_map(|g| self.good(g)).collect();
+            let keeps: Vec<usize> = b.keeps.iter().filter_map(|g| self.good(g)).collect();
             let of = |f: fn(&Recipe) -> &Vec<(usize, f32)>| {
                 let mut v: Vec<usize> = recipes.iter().flat_map(|r| f(&self.recipes[*r])).map(|g| g.0).collect();
                 v.sort();
@@ -160,7 +163,7 @@ impl Lists {
             let on = b.on.as_ref().map(|f| Ask::new(s, "sum", "cells", Some(&f.0), None));
             let works = Works {
                 name: n.clone(),
-                carts: b.carts.unwrap_or((b.workers > 0 || !sells.is_empty()) as u32),
+                carts: b.carts.unwrap_or((b.workers > 0 || !sells.is_empty() || !keeps.is_empty()) as u32),
                 cost: b.cost.goods().filter_map(|g| Some((self.good(g)?, b.cost.0[g]))).collect(),
                 uses: supply(&b.uses),
                 gives: supply(&b.gives),
@@ -174,6 +177,7 @@ impl Lists {
                 sells,
                 buys,
                 makes,
+                keeps,
             };
             let gate = works.is_a(trade);
             self.works.push(Arc::new(Works { gate, ..works }));

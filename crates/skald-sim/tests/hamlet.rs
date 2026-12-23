@@ -117,6 +117,28 @@ fn building_and_taking_back() {
     days(&mut s, 0.5);
     books(&s);
 }
+/// Ein Speicher füllt sich, gibt ab, wenn niemand mehr etwas macht, und nichts verschwindet dabei
+#[test]
+fn a_granary_lasts_through_a_bad_week() {
+    let barn = "\n[building.barn]\nsize = [9, 9]\nworkers = 2\npublic = true\nkeeps = [\"grain\"]\nstore = 300\n\
+                carts = 2\n[[start.building]]\nkind = \"barn\"\npos = [-60, 20]\n";
+    let d = SimDesc::read(&[("hamlet.toml".into(), text() + barn)], &[]).unwrap();
+    let mut s = Sim::new(d, &Flat, 6).unwrap();
+    let kind = |s: &Sim, r: usize| s.town.as_ref().unwrap().works(&s.stage, r).name.clone();
+    let h = s.stage.tables[HOUSES].each().find(|h| kind(&s, *h) == "barn").unwrap();
+    let grain = s.town.as_ref().unwrap().list.good("grain").unwrap();
+    let col = s.town.as_ref().unwrap().list.stock(grain);
+    let (mut most, mut gave) = (0.0f32, false);
+    for _ in 0..40 {
+        days(&mut s, 0.25);
+        let now = s.stage.tables[HOUSES].f(col)[h];
+        gave |= now < most - 5.0;
+        most = most.max(now);
+    }
+    println!("{most} {}", s.town.as_ref().unwrap().explain(&s.stage, HOUSES, h));
+    assert!(most > 15.0 && gave, "{most}");
+    books(&s);
+}
 #[test]
 fn a_fire_and_a_fever() {
     let mut s = hamlet(5, &[]);
