@@ -28,7 +28,7 @@ This writes `motions/<library>.skmo`, a packed file with any number of motions. 
 | `--bones FILE` | – | TOML file that assigns bones when the names are not recognised, for example `hips = "MyPelvis"` |
 | `--credit TEXT` | – | Origin and licence. Stays in the file. |
 
-Bones are recognised by name: Mixamo, Unreal mannequin, Rigify, Biped, VRM, CMU, Rokoko, Xsens and similar. Capitals, prefixes, `.` and `_` do not matter. The size of the source does not matter either: centimetres, inches and actors of any height are brought to the same leg length.
+Bones are recognised by name: Mixamo, Unreal mannequin, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, VRM (also its animations), CMU, Rokoko, Xsens and similar. Capitals, prefixes, `.` and `_` do not matter. The size of the source does not matter either: centimetres, inches and actors of any height are brought to the same leg length.
 
 The importer needs one moment in which the source stands upright, to learn how its bones are turned. It takes the resting pose of the file, the first frame, or the most upright frame, in this order, and says which. If arms or feet come out twisted, name a better moment with `ref` in a recipe.
 

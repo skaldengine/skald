@@ -21,16 +21,17 @@ mod tangents;
 mod tests;
 mod textures;
 mod tones;
+mod vrm;
 
 use crate::names::{name_ok, slug};
 use anyhow::{Context, Result, ensure};
 use skald_asset::gltf::Doc;
 use skald_core::files::Workspace;
-use std::path::PathBuf;
+use std::{collections::BTreeMap, path::PathBuf};
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// File: .glb or .gltf, a motion as .bvh, or a recipe for motions as .toml
+    /// File: .glb, .gltf or .vrm, a motion as .bvh or .vrma, or a recipe for motions as .toml
     file: PathBuf,
     /// Name in the game, default is the file name
     #[arg(long)]
@@ -56,7 +57,7 @@ pub struct Opts {
     /// Motions: library to add to, `motions/<library>.skmo`. Default is the name
     #[arg(long)]
     library: Option<String>,
-    /// Motions: TOML file that assigns bones, for names that are not recognised: hips = "MyPelvis"
+    /// TOML file that assigns bones, for names that are not recognised: hips = "MyPelvis". For models and motions
     #[arg(long)]
     bones: Option<PathBuf>,
     /// Motions: only this part, in seconds: 1.5,4
@@ -68,6 +69,14 @@ pub struct Opts {
     /// Motions: origin and licence, is written into the library
     #[arg(long)]
     credit: Option<String>,
+}
+impl Opts {
+    /// Knochen von Hand: Skald-Name → Name in der Datei
+    fn own_bones(&self) -> Result<BTreeMap<String, String>> {
+        let Some(f) = &self.bones else { return Ok(BTreeMap::new()) };
+        let what = || f.display().to_string();
+        toml::from_str(&std::fs::read_to_string(f).with_context(what)?).with_context(what)
+    }
 }
 pub fn range(s: &str) -> Result<[f32; 2], String> {
     let v: Vec<f32> = s.split([',', ';']).filter_map(|x| x.trim().parse().ok()).collect();

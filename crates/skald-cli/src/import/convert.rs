@@ -6,7 +6,7 @@ use super::{
     naming::name_materials,
     part::{Scene, Shape},
     pose::Skins,
-    skeleton::Skeleton,
+    skeleton::{Skeleton, known},
     textures::Set,
 };
 use anyhow::{Context, Result, ensure};
@@ -32,8 +32,12 @@ pub fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<I
     let nodes = doc.nodes();
     let mut notes = BTreeSet::new();
     let skins = Skins::read(doc, &nodes)?;
-    let mut rig =
-        if o.rigid { Skeleton::default() } else { Skeleton::collect(&nodes, &skins.used, o.turn, &mut notes)? };
+    let mut rig = if o.rigid {
+        Skeleton::default()
+    } else {
+        let own = known(doc, &nodes, &skins.used, &o.own_bones()?)?;
+        Skeleton::collect(&nodes, &skins.used, o.turn, &own, &mut notes)?
+    };
     let mut turn = o.turn.unwrap_or(180.0);
     if o.turn.is_none() && rig.backwards(turn) {
         turn = 0.0;

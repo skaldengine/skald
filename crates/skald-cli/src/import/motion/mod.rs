@@ -66,7 +66,8 @@ fn read(p: &Path, clip: Option<&str>) -> Result<Source> {
         let b = std::fs::read(p).with_context(name)?;
         return bvh::parse(&String::from_utf8_lossy(&b)).with_context(name);
     }
-    ensure!(is(p, "glb") || is(p, "gltf"), "{}: motions come from .bvh, .glb or .gltf", p.display());
+    let gltf = ["glb", "gltf", "vrm", "vrma"].iter().any(|e| is(p, e));
+    ensure!(gltf, "{}: motions come from .bvh, .glb, .gltf or .vrma", p.display());
     let d = Doc::open(p)?;
     let all = gltf::names(&d);
     ensure!(!all.is_empty(), "{} contains no animations", p.display());
@@ -78,16 +79,13 @@ fn read(p: &Path, clip: Option<&str>) -> Result<Source> {
 }
 /// Ist die Datei eine Bewegung und kein Modell?
 pub fn is_motion(o: &Opts) -> bool {
-    o.motions || is(&o.file, "bvh") || is(&o.file, "toml")
+    o.motions || is(&o.file, "bvh") || is(&o.file, "vrma") || is(&o.file, "toml")
 }
 pub fn run(root: &Workspace, dir: &Path, name: &str, o: &Opts) -> Result<()> {
     if is(&o.file, "toml") {
         return recipe::run(root, dir, &o.file);
     }
-    let bones: std::collections::BTreeMap<String, String> = match &o.bones {
-        Some(f) => toml::from_str(&std::fs::read_to_string(f).with_context(|| f.display().to_string())?)?,
-        None => Default::default(),
-    };
+    let bones = o.own_bones()?;
     let library = o.library.clone().unwrap_or(name.into());
     ensure!(crate::names::name_ok(&library), "'{library}' cannot be used as a name for a library");
     let file = dir.join("motions").join(format!("{library}.skmo"));

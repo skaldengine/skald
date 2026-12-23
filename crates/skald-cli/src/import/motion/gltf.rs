@@ -1,5 +1,8 @@
 //! Animationen aus glTF: Kurven je Knoten, daraus die Lage aller Knoten in festem Takt.
-use super::source::{Place, Source};
+use super::{
+    super::{limbs::slots, vrm},
+    source::{Place, Source},
+};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Quat, Vec3, Vec4};
 use skald_asset::gltf::{Doc, Node, floats, index};
@@ -81,6 +84,13 @@ pub fn read(d: &Doc, clip: usize) -> Result<Source> {
         frames: (0..n).map(|k| pose(d, &nodes, &by, first + k as f32 / rate)).collect(),
     };
     s.rest = bind(d, &nodes)?;
+    // Was VRM über die Knochen weiß, zählt mehr als ihr Name
+    let known = slots(&s.names);
+    for (slot, index, name) in vrm::bones(d) {
+        if let Some(i) = nodes.iter().position(|n| n.index == index).filter(|i| known[*i] != Some(slot)) {
+            s.names[i] = name;
+        }
+    }
     s.check()?;
     Ok(s)
 }
