@@ -124,7 +124,7 @@ fn roll_off(high: f32) -> f32 {
     high * smooth(((high - 0.03) / 0.04).clamp(0.0, 1.0))
 }
 /// Lage des Ballens zum Fußgelenk
-fn ball_of(f: &Frame, map: &RigMap, k: usize) -> Vec3 {
+pub(super) fn ball_of(f: &Frame, map: &RigMap, k: usize) -> Vec3 {
     let (foot, toe) = (map.bone[H::FOOT[k]].unwrap_or(0), map.bone[H::TOE[k]]);
     toe.map_or(Vec3::new(0.0, -0.055, -0.14) * f.u, |t| f.off(t, foot))
 }
@@ -178,9 +178,10 @@ impl Animator {
             Foot::placed(ball - rot * to_ball, g.y, rot)
         })
     }
-    /// Beine an die Füße anpassen, Knie und Drehung um die Längsachse bleiben, wie die Aufnahme sie hat
-    pub(super) fn fit_legs(&mut self, f: &Frame, map: &RigMap, feet: &[Foot; 2]) {
-        for (k, foot) in feet.iter().enumerate() {
+    /// Beine an die Füße anpassen, Knie und Drehung um die Längsachse bleiben, wie die Aufnahme sie hat. Dazu, wie
+    /// weit jeder Fuß auf den Ballen gerollt ist: Die Zehen bleiben liegen
+    pub(super) fn fit_legs(&mut self, f: &Frame, map: &RigMap, feet: &[(Foot, Quat); 2]) {
+        for (k, (foot, roll)) in feet.iter().enumerate() {
             let get = |i: usize| map.bone[i];
             let (Some(a), Some(b), Some(c)) = (get(H::LEG[k]), get(H::SHIN[k]), get(H::FOOT[k])) else { continue };
             let toe = map.bone[H::TOE[k]].map(|t| (t, self.global[c].0.inverse() * self.global[t].0));
@@ -188,7 +189,7 @@ impl Animator {
             bend(&mut self.global, [a, b, c], foot.ankle, ahead, 0.985);
             self.global[c].0 = foot.rot;
             if let Some((t, q)) = toe {
-                self.global[t] = (foot.rot * q, self.global[c].1 + foot.rot * f.off(t, c));
+                self.global[t] = (roll.inverse() * foot.rot * q, self.global[c].1 + foot.rot * f.off(t, c));
             }
         }
     }

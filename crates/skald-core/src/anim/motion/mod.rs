@@ -7,6 +7,7 @@ mod clip;
 mod explain;
 mod feet;
 mod hands;
+mod heel;
 mod inertia;
 mod keys;
 mod libs;
