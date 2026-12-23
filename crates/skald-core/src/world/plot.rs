@@ -90,6 +90,9 @@ impl Plot {
         if let Some(a) = &mut e.attach {
             a.parent = self.ids.get(&a.parent).copied().unwrap_or(0);
         }
+        if let Some(b) = &e.boat {
+            w.phys.launch(id, b, e.pos, e.rot, e.scale.x)?;
+        }
         if let Some(b) = &mut e.body {
             b.at.0 += self.by;
             b.rode.0 += self.by;
@@ -121,11 +124,9 @@ impl SceneDesc {
         self.fire.iter_mut().for_each(|f| f.pos += by);
         self.mist.iter_mut().for_each(|m| m.pos += by);
         self.indoor.iter_mut().for_each(|r| r.pos += by);
+        self.sound.shift(by);
         self.mood.iter_mut().for_each(|m| m.pos += by);
-        for w in &mut self.water {
-            w.pos += by;
-            w.path.iter_mut().for_each(|p| (p[0], p[1], p[2]) = (p[0] + by.x, p[1] + by.y, p[2] + by.z));
-        }
+        self.water.iter_mut().for_each(|w| w.shift(by));
     }
 }
 impl World {

@@ -277,7 +277,8 @@ struct Frame {
     uint treads_n;
     float squeeze; // Stauchung der Linse, 1 = keine
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
-    uint reference; // 1 = messen: kein Korn, feste Belichtung. 2 = Vergleichsbild ansammeln
+    uint damp_map; // Nässe, die bewegtes Wasser zurücklässt, siehe water_live.slang
+    float4 damp_area; // Ecke x, z, 1/Kante, Nullpunkt der Höhen
     Lamps* lamps; // siehe lamp_types.slang
     uint2 pad_l;
     // Was der Spieler sich leistet, siehe crates/skald-render/src/quality
@@ -286,7 +287,7 @@ struct Frame {
     uint hit_shadows; // Schatten der Lampen auch an Treffern
     uint bounces;
     uint water; // 1 niedrig … 4 sehr hoch
-    uint pad_q;
+    uint reference; // 1 = messen: kein Korn, feste Belichtung. 2 = Vergleichsbild ansammeln
     Air* air; // Himmel, Wolken, Wetter
     Indirect* indirect; // Licht aus der Umgebung, siehe ambient.slang
 };

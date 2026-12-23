@@ -15,13 +15,14 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
+| `skald-sound` | The mixer: voices, buses, reverberation, head filters, computed sounds, music, reading and writing sound files. Knows nothing about games. |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
 
-Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `kira` for sound, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
+Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 
 ## The GPU layer
 
@@ -51,6 +52,7 @@ These are the passes in order. The names in the first column are the ones `skald
 | `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Every cell sends one ray to the sun and one to a lamp. Mist is added here. Cells behind walls are skipped. |
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
+| `moving water` | Only in scenes with water that [rises and runs](scene-format.md#water-that-rises-and-runs) or has a swell. The processor computes the shallow water equations, conserving momentum and mass, on the grid of `sim`. The card takes over the cells around the camera and keeps a window of 96 × 96 m in cells of 12.5 cm with the surface, the foam that drifts on it and the height up to which the ground is wet |
 | `particles` | Snowflakes, spray and script-driven particles |
 | `upscale` | Temporal anti-aliasing and upscaling to the output resolution, by one of [several methods](upscaling.md) |
 | `lens` | Depth of field, only with an open aperture |
@@ -199,6 +201,14 @@ Dev mode records all input since the game started. What happens on a save depend
 | Everything else in the game folder | Rebuild the world and replay the input recorded since the last scene change, up to the same moment |
 
 The replay may take up to five seconds of computing time. If it takes longer, the scene starts from the beginning. If a file has an error, the last working state keeps running.
+
+## Sound
+
+The game decides in every frame what is heard and how: `skald-core/src/audio` keeps a list of all sounds, sorts them by loudness and priority, and lets only the most important ones become voices. The rest keep their place in time and cost nothing but a counter. `skald-core/src/acoustics` follows rays through the colliders and derives the room, echoes and obstacles from them.
+
+The mixer runs on the thread of the sound device in blocks of at most 256 samples. It gets changes through a ring buffer, allocates nothing and waits for nobody. Files are unpacked on another thread. Every voice has a filter of three bands for obstacles and air, a delay for its distance, and up to six echoes. All voices share three halls (networks of 16 delay lines with their own decay for three bands), of which two fade into each other while the listener changes rooms.
+
+Films, tests and `skald listen` run the same mixer without a device, step by step with the game.
 
 ## Assets and formats
 

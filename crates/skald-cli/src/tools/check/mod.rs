@@ -29,6 +29,7 @@ pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
     let hooks: Option<Vec<Vec<String>>> =
         lua.iter().map(|f| hooks::hooks(&files::read_to_string(f).unwrap_or_default())).collect();
     let sounds = Sounds::find(&a);
+    sounds.named(&a, &mut err);
     cutscenes::cutscenes(&a, &sounds, hooks.map(|h| h.concat()).as_deref(), &mut err);
     // Ohne vollständige Modelle lässt sich keine Szene starten
     if scenes::models(&mut a, &mut err) {

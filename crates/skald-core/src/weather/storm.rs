@@ -3,7 +3,7 @@ use super::{Weather, WeatherDesc};
 use crate::{
     fx::BoltDesc,
     scene::Rng,
-    world::{AudioCmd, Event, World},
+    world::{AudioCmd, Event, Ring, World},
 };
 use glam::Vec3;
 use skald_render::Lamp;
@@ -43,6 +43,21 @@ impl Storm {
         self.strokes.iter().map(one).sum()
     }
 }
+/// Der Donner klingt aus der Wolke, aber nah genug, dass Felsen und Wände der Umgebung ihn zurückwerfen und dämpfen.
+/// Entfernung und Laufzeit stecken schon in `vol` und `after`
+fn roll(ear: Vec3, t: &Thunder, vol: f32) -> Ring {
+    let to = t.pos + Vec3::Y * 900.0 - ear;
+    Ring {
+        pos: Some(ear + to.normalize_or(Vec3::Y) * 40.0),
+        // Kilometerlang, also breit
+        size: Some(60.0),
+        range: Some(500.0),
+        vol: Some(vol),
+        pitch: Some(t.pitch),
+        priority: Some(90.0),
+        ..Ring::default()
+    }
+}
 
 impl Weather {
     pub(super) fn thunder(&mut self, w: &mut World, d: &WeatherDesc, dt: f32) {
@@ -58,7 +73,7 @@ impl Weather {
             let vol = (1.15 - t.dist / 9000.0).clamp(0.12, 1.0);
             if !d.sounds.thunder.is_empty() {
                 let name = d.sounds.thunder.clone();
-                w.audio.push(AudioCmd::Play { name, pos: None, vol, pitch: t.pitch, range: 30.0 });
+                w.audio.push(AudioCmd::Play { name, how: roll(w.cam.pos, &t, vol) });
             }
             w.events.push(Event::Thunder { pos: t.pos, distance: t.dist, volume: vol });
         }

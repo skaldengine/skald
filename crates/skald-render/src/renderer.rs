@@ -1,6 +1,6 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
-    Look, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
+    Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
     frame::{Inner, Last, Method, Passes, Targets, Want, Wish},
     res::Resources,
 };
@@ -94,13 +94,23 @@ impl Renderer {
 
     /// Ganzes Bild rendern. `swap` ist das Fensterbild oder `None` ohne Fenster.
     pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
+        self.render_with(v, out, swap, None)
+    }
+    /// Dasselbe, danach zeichnet `top` weiter
+    pub fn render_with(
+        &mut self,
+        v: &View,
+        out: [u32; 2],
+        swap: Option<&Swapchain>,
+        mut top: Option<&mut dyn Overlay>,
+    ) -> Result<bool> {
         self.res.commit()?;
-        self.passes.water.prepare(&self.gpu, &v.water)?;
+        self.passes.water.prepare(&self.gpu, v)?;
         self.hdr = swap.and_then(|s| s.hdr);
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
         // Im Fenster nur, wenn es zwei Bilder nacheinander zeigen kann
-        self.generate(self.upscaling.frames > 0 && swap.is_none_or(|s| s.shows_twice()))?;
+        self.generate(self.upscaling.frames > 0 && top.is_none() && swap.is_none_or(|s| s.shows_twice()))?;
         let wish = Wish { quality: self.quality, look: self.look, out };
         self.passes.fit(&self.gpu, v, &wish, self.n, swap.is_some())?;
         if let Some(t) = &self.t {
@@ -108,6 +118,9 @@ impl Renderer {
         }
         let mut cmd = self.gpu.begin()?;
         self.record(&mut cmd, v)?;
+        if let Some(t) = &mut top {
+            t.draw(&mut cmd, &self.t.as_ref().context("there are no render targets")?.full.ldr)?;
+        }
         self.n += 1;
         if std::mem::take(&mut self.passes.upscale.news) {
             self.upscalers = self.passes.upscale.list(&self.gpu);
@@ -117,7 +130,8 @@ impl Renderer {
         let full = &self.t.as_ref().context("there are no render targets")?.full;
         let mid = full.between.as_ref().filter(|_| self.passes.framegen.made).map(|b| &b.mid);
         let mut shots = vec![];
-        for img in mid.into_iter().chain([&full.ldr]) {
+        let last = top.as_ref().and_then(|t| t.shown()).unwrap_or(&full.ldr);
+        for img in mid.into_iter().chain([last]) {
             let Some(shot) = s.acquire()? else {
                 // Was schon geholt ist, gibt das neue Fenster zurück
                 self.gpu.submit(cmd, None)?;
@@ -211,6 +225,20 @@ impl Renderer {
         self.gpu.destroy_buffer(b);
         Ok((img.w(), img.h(), d))
     }
+    /// Antwort auf `EditView::pick`, einmal abzuholen
+    #[cfg(feature = "editor")]
+    pub fn picked(&mut self) -> Option<crate::Picked> {
+        self.passes.editor.answer.take()
+    }
+    /// Steht noch eine Antwort aus? Sie kommt nur, wenn weitergezeichnet wird
+    #[cfg(feature = "editor")]
+    pub fn picking(&self) -> bool {
+        self.passes.editor.busy()
+    }
+    /// Das fertige Bild, bis zum nächsten Zeichnen
+    pub fn picture(&self) -> Option<&Image> {
+        self.t.as_ref().map(|t| &t.full.ldr)
+    }
     /// Brennende Lampen und davon die mit gezeichneter Fläche
     pub fn lamp_counts(&self) -> [u32; 2] {
         let l = &self.passes.lighting.lamps.now;
@@ -239,10 +267,10 @@ impl Renderer {
     }
 }
 
-/// Fertiges Bild in das Fenster kopieren
-fn show(cmd: &Cmd, from: &Image, window: &Image) {
+/// Fertiges Bild in das Fenster kopieren.
+pub fn show(cmd: &Cmd, picture: &Image, window: &Image) {
     cmd.discard(window);
-    cmd.blit(from, window);
+    cmd.blit(picture, window);
     cmd.using(window, Use::Present);
 }
 /// Candela je Quadratmeter zu einem Wert der Kurve PQ

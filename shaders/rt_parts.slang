@@ -99,7 +99,7 @@ float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, float own, in
 }
 /// Indirektes Licht. a: Weg bis zum Treffer
 float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
-    float3 d = cosine_dir(s.n, u);
+    float3 d = cosine_dir(s.nd, u);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
     float t;
     float3 c = seen(f, s.o, d, reach, .08, 0, r, t);

@@ -2,7 +2,10 @@
 use crate::{Kind, ThingKind};
 use serde::Serialize;
 use serde_json::{Value, json};
-use skald_core::scene::{COLUMNS, CamDesc, EntityDesc, FireDesc, IndoorDesc, LightDesc, MistDesc, ScatterDesc};
+use skald_core::{
+    scene::{COLUMNS, CamDesc, EntityDesc, FireDesc, IndoorDesc, LightDesc, MistDesc, ScatterDesc},
+    weather::{SkyDesc, WeatherDesc},
+};
 use std::sync::OnceLock;
 
 /// Reihenfolge, in der ein neues Ding seine Schlüssel bekommt. Was fehlt, kommt danach.
@@ -52,6 +55,8 @@ pub fn defaults(kind: Kind, key: &str) -> &'static Value {
         v.push(("env".into(), plain(&skald_render::Env::default())));
         v.push(("camera".into(), plain(&CamDesc::default())));
         v.push(("fire".into(), plain(&FireDesc::default())));
+        v.push(("sky".into(), plain(&SkyDesc::default())));
+        v.push(("weather".into(), plain(&WeatherDesc::default())));
         v
     });
     let name = match kind {
@@ -131,5 +136,8 @@ mod tests {
         assert!(default(e, "entity", "nosuch").is_none());
         assert_eq!(default(Kind::Table, "gold", "blend"), None);
         assert!(equal(&default(Kind::Table, "env", "wind").unwrap(), &json!(1)));
+        assert!(equal(&default(Kind::Table, "sky", "latitude").unwrap(), &json!(47)));
+        assert!(equal(&default(Kind::Table, "weather", "sounds.rain").unwrap(), &json!("")));
+        assert_eq!(default(Kind::Root, "", "remember"), None);
     }
 }

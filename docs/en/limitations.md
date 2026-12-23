@@ -22,7 +22,9 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on), but not on loose bodies or on each other. There are no ladders, ledges to grab or ropes.
 - At most 32,768 instances at once. The farthest ones are left out, `skald perf` warns about it.
 - No glass and no blending. Leaves can be cut out of a texture with [`cutout`](scene-format.md#materials), water is a thing of its own.
-- Water flows around obstacles, but its level is fixed: it does not fill or run off, and characters wade but do not swim. The camera can go under water, but the light there is simple. The current is computed for rivers within about 20 m of the view, further away it follows the path.
+- Water with [`sim`](scene-format.md#water-that-rises-and-runs) is one surface per place: a breaking wave gets steep and foams, but does not roll over and enclose air. Loose bodies are carried by it but do not dam it up, fixed colliders do. At most 1024 cells per edge.
+- Only the computed water next to the camera gets foam that stays, wet shores and spray, within 48 m.
+- The current of rivers with a `path` is computed for rivers within about 20 m of the view, further away it follows the path.
 - Lamps reach about 1 km from the camera. Beyond the distance `env.fog_far` they do not light the fog.
 - [Projector pictures and profiles](lights.md#pictures-and-profiles) are loaded once at the start.
 
@@ -32,11 +34,11 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - No networking.
 - The settings menu speaks English and German. Other languages need [translated words](settings.md#skaldmenu).
 - Camera obstruction tests do not include characters.
-- Sounds must be `wav` or `ogg`.
+- The sound engine knows colliders, not models: what has no collider neither reflects nor muffles. Sound goes round one or two corners, not through a whole maze.
+- 5.1 and 7.1 mix all sounds in the plane of the loudspeakers. Height is only audible with headphones.
 
 ## Tools
 
-- No graphical editor. That is intentional.
 - Only one dev mode per project at a time.
 
 ## Assets

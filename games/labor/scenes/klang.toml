@@ -1,0 +1,323 @@
+# Sound lab: from a meadow past a tavern door, through a winding tunnel into a cave with a waterfall.
+# Sounds, mixer: sound/klang.toml. Music: music/klang.toml. Geometry: art/labor/klang/
+height = ""
+
+[env]
+sun_angle = 128
+sun_height = 17
+sun_color = [1.0, 0.72, 0.46]
+sun_strength = 9.0
+sun_size = 1.4
+moon = false
+sky = 0.95
+clouds = 0.38
+aurora = 0
+zenith = [0.060, 0.150, 0.370]
+horizon = [0.46, 0.44, 0.48]
+fog = 0.003
+fog_height = 12
+exposure = 1.0
+contrast = 1.12
+vignette = 0.3
+wind = 0.7
+snowfall = 0
+snow_cover = 0
+
+[camera]
+pos = [2.4, 2.2, 31]
+target = [0, 1.4, 12]
+fov = 52
+
+# ================ What is heard
+[sound]
+space = true                # reverberation, echoes and obstacles from the colliders
+ground = "grass"
+walls = "stone"
+bodies = true
+
+# Outside: wind from everywhere, crickets, birds in the distance. Inside the hill it only comes through the mouth.
+[[sound.ambience]]
+sound = "klang_wind"
+outside = true
+[[sound.ambience]]
+sound = "klang_crickets"
+vol = 0.8
+outside = true
+[[sound.ambience]]
+pos = [0, 10, 22]
+size = [90, 40, 44]
+edge = 4
+[[sound.ambience.detail]]
+sound = "klang_bird_1"
+every = [5, 13]
+distance = [14, 40]
+height = [4, 12]
+pitch = [0.94, 1.06]
+[[sound.ambience.detail]]
+sound = "klang_bird_2"
+every = [9, 24]
+distance = [18, 45]
+height = [3, 14]
+[[sound.ambience.detail]]
+sound = "klang_bird_3"
+every = [8, 20]
+distance = [12, 38]
+height = [3, 9]
+[[sound.ambience.detail]]
+sound = "klang_bird_4"
+every = [11, 30]
+distance = [20, 50]
+height = [4, 15]
+[[sound.ambience]]          # drops all over the cave
+pos = [-1.5, 3, -40]
+size = [24, 14, 30]
+edge = 3
+[[sound.ambience.detail]]
+sound = "klang_drip"
+every = [0.25, 1.4]
+distance = [2, 11]
+height = [-1.5, 0.5]
+vol = [0.3, 1.0]
+pitch = [0.8, 1.25]
+
+[[sound.emitter]]           # the whole foot of the fall sounds, not one point
+name = "fall"
+sound = "klang_fall"
+pos = [-3.5, 0.5, -51.2]
+box = [4.0, 1.6, 2.4]
+[[sound.emitter]]
+name = "fall_top"
+sound = "klang_fall"
+pos = [-3.5, 5.5, -52.3]
+box = [2.0, 6.0, 1.0]
+vol = 0.35
+pitch = 1.2
+[[sound.emitter]]           # one line in the scene file, a voice at every torch
+sound = "klang_torch"
+on = "torch"
+[[sound.emitter]]
+sound = "klang_leaves"
+on = "tree"
+pos = [0, 4.5, 0]
+[[sound.emitter]]
+name = "tune"
+sound = "klang_tavern"
+pos = [11.4, 1.5, 9.4]
+[[sound.emitter]]
+name = "hearth"
+sound = "klang_hearth"
+pos = [11.6, 0.4, 6.2]
+[[sound.emitter]]
+name = "guests"
+sound = "klang_mug"
+pos = [9.7, 1.0, 6.8]
+box = [2.0, 0.2, 0.8]
+every = [0.9, 4.5]
+
+[[sound.portal]]
+name = "tavern"
+pos = [6.42, 1.1, 8]
+size = [1.1, 2.1]
+yaw = 90
+open = 0
+
+# ================ Ground and rock
+[[entity]]
+name = "meadow"
+model = "klang_wiese"
+collider = { shape = "mesh" }
+[[entity]]
+name = "cliff"
+model = "klang_fels"
+collider = { shape = "mesh" }
+[[entity]]
+name = "floor"
+model = "klang_boden"
+collider = { shape = "mesh" }
+[[entity]]
+name = "cave"
+model = "klang_hoehle"
+collider = { shape = "mesh" }
+
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [0.4, 0, 27]
+rot = [0, 0, 0]
+
+# ================ Tavern
+[[entity]]
+name = "tavern"
+model = "klang_schaenke"
+pos = [9.5, 0, 8]
+collider = { shape = "mesh" }
+[[entity]]
+name = "door"
+model = "klang_tuer"
+pos = [6.42, 0, 7.46]
+collider = { shape = "box", size = [0.03, 1.02, 0.54], offset = [0, 1.08, 0.54] }
+[[light]]
+pos = [9.6, 2.2, 8.2]
+color = [1, 0.52, 0.2]
+power = 9
+radius = 0.14
+range = 9
+flicker = 0.25
+[fire]
+pos = [11.7, 0.08, 6.2]
+scale = 0.5
+power = 7
+
+# ================ Water
+[[water]]
+name = "pool"
+pos = [-3.5, -0.32, -48.6]
+size = [17, 14]
+waves = 0.03
+clear = 2.2
+color = [0.012, 0.030, 0.030]
+foam = 0
+[[water]]
+name = "fall"
+path = [[-3.5, 8.9, -53.9, 1.5], [-3.5, 8.6, -52.9, 1.8], [-3.5, -0.30, -51.5, 2.5], [-3.5, -0.32, -50.0, 3.4]]
+flow = 1.1
+clear = 5
+color = [0.05, 0.08, 0.08]
+[[mist]]
+pos = [-3.5, 0.6, -51.0]
+size = [4, 2.2, 3]
+density = 0.09
+rise = 0.25
+[[mist]]
+pos = [-1.5, 3, -42]
+size = [12, 7, 13]
+density = 0.006
+rise = 0.05
+
+# ================ Daylight through the chimney, torches
+[[light]]
+pos = [4.9, 13.5, -38.4]
+color = [0.55, 0.74, 1.0]
+power = 260
+radius = 1.4
+range = 26
+[[entity]]
+model = "klang_fackel"
+tags = ["torch"]
+pos = [1.49, 1.77, -3.47]
+rot = [264, 0, 0]
+fire = { pos = [0, 0.1, 0], scale = 0.2, power = 5 }
+[[entity]]
+model = "klang_fackel"
+tags = ["torch"]
+pos = [1.02, 1.69, -10.22]
+rot = [62, 0, 0]
+fire = { pos = [0, 0.1, 0], scale = 0.2, power = 5 }
+[[entity]]
+model = "klang_fackel"
+tags = ["torch"]
+pos = [5.33, 1.66, -15.41]
+rot = [255, 0, 0]
+fire = { pos = [0, 0.1, 0], scale = 0.2, power = 5 }
+[[entity]]
+model = "klang_fackel"
+tags = ["torch"]
+pos = [1.81, 1.69, -20.78]
+rot = [102, 0, 0]
+fire = { pos = [0, 0.1, 0], scale = 0.2, power = 5 }
+[[entity]]
+model = "klang_fackel"
+tags = ["torch"]
+pos = [1.93, 1.67, -28.31]
+rot = [292, 0, 0]
+fire = { pos = [0, 0.1, 0], scale = 0.2, power = 5 }
+[[entity]]
+model = "klang_fackel"
+tags = ["torch"]
+pos = [9.94, 2.08, -37.37]
+rot = [244, 0, 0]
+fire = { pos = [0, 0.1, 0], scale = 0.2, power = 5 }
+[[entity]]
+model = "klang_fackel"
+tags = ["torch"]
+pos = [-13.4, 2.0, -38.94]
+rot = [108, 0, 0]
+fire = { pos = [0, 0.1, 0], scale = 0.2, power = 5 }
+[[entity]]
+model = "klang_fackel"
+tags = ["torch"]
+pos = [8.59, 2.01, -49.59]
+rot = [314, 0, 0]
+fire = { pos = [0, 0.1, 0], scale = 0.2, power = 5 }
+
+# ================ Plants and rocks
+[[entity]]
+name = "far"
+model = "klang_ferne"
+rt = false
+[[scatter]]
+models = ["klang_grass_mid0", "klang_grass_mid1", "klang_grass_small0", "klang_grass_small1", "klang_grass_tall0", "klang_grass_tall1"]
+count = 5200
+seed = 3
+on = ["meadow"]
+center = [2, 14]
+radius = [0, 30]
+scale = [0.8, 1.7]
+sink = 0.02
+spacing = 0.22
+clump = 0.45
+align = 0.8
+max_slope = 38
+avoid = [[9.5, 8, 4.7]]
+paths = [[[0, 1], [0.3, 6], [0.5, 12], [-0.4, 18], [0.2, 24], [0.5, 34]], [[0, 8], [6, 8]]]
+path_width = 1.0
+wind = true
+rt = false
+far = 40
+[[scatter]]
+models = ["rock0", "rock1", "rock2"]
+count = 46
+seed = 5
+on = ["meadow"]
+center = [0, 14]
+radius = [6, 36]
+scale = [0.25, 1.4]
+sink = 0.2
+tilt = 14
+spacing = 1.8
+clump = 0.4
+avoid = [[9.5, 8, 6], [6, 8, 4]]
+path = [[0, 0], [0, 40]]
+path_width = 2.6
+collide = 0.75
+[[scatter]]
+models = ["tree0", "tree1", "tree0"]
+count = 46
+seed = 9
+on = ["meadow"]
+center = [0, 14]
+radius = [16, 44]
+scale = [0.8, 1.4]
+sink = 0.1
+align = 0
+tilt = 3
+spacing = 3.6
+clump = 0.5
+max_slope = 30
+avoid = [[9.5, 8, 7]]
+path = [[0, 0], [0, 44]]
+path_width = 6
+wind = true
+collide = 0.3
+[[entity]]
+name = "tree_left"
+model = "tree0"
+pos = [-5.4, 0, 12]
+tags = ["tree"]
+wind = true
+[[entity]]
+name = "tree_right"
+model = "tree1"
+pos = [5.6, 0, 19]
+tags = ["tree"]
+wind = true

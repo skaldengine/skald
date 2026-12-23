@@ -4,6 +4,8 @@ mod mesh;
 mod speech;
 mod texture;
 
+pub use speech::{Take, voice_name};
+
 use crate::files;
 use anyhow::Result;
 use skald_asset::make;

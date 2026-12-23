@@ -169,7 +169,7 @@ impl World {
         }
     }
     /// Alles, was Licht, Wasser und Schwaden hat: die Szene selbst und ihre Zonen
-    pub(super) fn places(&self) -> impl Iterator<Item = &SceneDesc> {
+    pub(crate) fn places(&self) -> impl Iterator<Item = &SceneDesc> {
         std::iter::once(&self.scene).chain(self.zones.iter().map(|z| &z.scene))
     }
     fn tend_water(&mut self, wet: bool, now: bool) -> Result<()> {
@@ -187,6 +187,7 @@ impl World {
             let f = self.flood.take().unwrap();
             let _ = f.work.join();
             self.water = f.set.get().cloned().unwrap_or_default();
+            self.pools.follow(&self.water);
         }
         Ok(())
     }

@@ -147,6 +147,7 @@ impl UserData for Ent {
         });
         lamp::methods(m);
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
+        super::water::boat(m);
         character::methods(m);
         super::motion::methods(m);
         traverse::methods(m);

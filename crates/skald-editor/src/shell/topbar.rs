@@ -1,0 +1,72 @@
+//! Obere Leiste: Menü, Szene, Spielknöpfe, Suche.
+use super::menu;
+use crate::{
+    action,
+    editor::Cx,
+    play::Mode,
+    theme::{self, icons, widgets},
+};
+use egui::{Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Panel, Rect, Sense, Stroke, Ui, vec2};
+
+pub fn ui(ui: &mut Ui, cx: &mut Cx) {
+    let f = Frame::new().fill(theme::GAP).inner_margin(Margin { left: 10, right: 8, top: 4, bottom: 4 });
+    Panel::top("top").exact_size(38.0).show_separator_line(false).frame(f).show(ui, |ui| {
+        let all = ui.max_rect();
+        ui.horizontal_centered(|ui| {
+            ui.label(theme::solid(icons::SCROLL).size(18.0).color(theme::ACCENT));
+            ui.add_space(4.0);
+            ui.scope(|ui| {
+                let w = &mut ui.visuals_mut().widgets;
+                w.inactive.weak_bg_fill = Color32::TRANSPARENT;
+                w.inactive.bg_stroke = Stroke::NONE;
+                w.hovered.bg_stroke = Stroke::NONE;
+                w.open.bg_stroke = Stroke::NONE;
+                ui.spacing_mut().item_spacing.x = 1.0;
+                menu::bar(ui, cx);
+            });
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| search(ui, cx));
+        });
+        let mid = Rect::from_center_size(all.center(), vec2(148.0, 28.0));
+        ui.place(mid, |ui: &mut Ui| play(ui, cx));
+    });
+}
+fn search(ui: &mut Ui, cx: &mut Cx) {
+    let (r, resp) = ui.allocate_exact_size(vec2(220.0, 26.0), Sense::click());
+    let line = if resp.hovered() { theme::EDGE } else { theme::LINE };
+    let p = ui.painter();
+    p.rect(r, 5.0, theme::WELL, Stroke::new(1.0, line), egui::StrokeKind::Inside);
+    let font = egui::FontId::proportional(12.0);
+    let text = format!("{}  Search everything", icons::MAGNIFYING_GLASS);
+    p.text(r.left_center() + vec2(9.0, 0.0), Align2::LEFT_CENTER, text, font.clone(), theme::WEAK);
+    let keys = action::find("palette").map(|a| cx.ed.keys.text(a)).unwrap_or_default();
+    p.text(r.right_center() - vec2(9.0, 0.0), Align2::RIGHT_CENTER, keys, font, theme::FAINT);
+    if resp.clicked() {
+        cx.ed.palette = Some(String::new());
+    }
+}
+/// Spielen, Anhalten, Weiter, Zurück in einem Feld
+fn play(ui: &mut Ui, cx: &mut Cx) -> egui::Response {
+    let m = cx.ed.play.mode;
+    let edge = if m == Mode::Edit { theme::LINE } else { theme::ACCENT_DIM };
+    let f = Frame::new().fill(theme::PANEL).stroke(Stroke::new(1.0, edge)).corner_radius(CornerRadius::same(6));
+    f.show(ui, |ui| {
+        ui.set_height(26.0);
+        ui.horizontal_centered(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            for (id, icon, color) in [
+                ("play.start", if m == Mode::Running { icons::PAUSE } else { icons::PLAY }, theme::GOOD),
+                ("play.step", icons::SKIP_FORWARD, theme::TEXT),
+                ("play.stop", icons::STOP, theme::BAD),
+                ("play.camera", icons::VIDEO_CAMERA, theme::TEXT),
+            ] {
+                let Some(a) = action::find(id) else { continue };
+                let on = (a.on)(cx) && cx.live.is_some();
+                let tip = format!("{}  ({})", a.title, cx.ed.keys.text(a));
+                if widgets::tool(ui, on, false, theme::solid(icon).color(color), &tip, 36.0).clicked() {
+                    cx.ed.run(a.id);
+                }
+            }
+        });
+    })
+    .response
+}

@@ -71,7 +71,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `characters`, `world (rt)` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
 | `fog` | Volumetric fog | Constant, less when walls are near | |
 | `dust` | Motes in the air | Only with `dust` | |
-| `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen | |
+| `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen. Computed water also takes processor time | Larger `cell` in `sim`, a smaller `size` |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post`, `frame generation` | Snow tracks and sky, particles, composition, upscaling, post-processing, computed frames | Small and mostly constant | |
 
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.

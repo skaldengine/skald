@@ -1,6 +1,6 @@
 //! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
-    CamDesc, FireDesc, MoodDesc, SceneDesc, ThingKind,
+    CamDesc, FireDesc, MoodDesc, SceneDesc, SceneSound, ThingKind,
     file::{Changes, File, things},
     prefab::Prefabs,
 };
@@ -28,9 +28,10 @@ struct Head {
     height: Option<String>,
     preload: Vec<String>,
     remember: Option<bool>,
+    sound: SceneSound,
 }
-pub const HEAD: [&str; 10] =
-    ["env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember"];
+pub const HEAD: [&str; 11] =
+    ["env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember", "sound"];
 
 impl SceneDesc {
     /// Die Dateien einer Szene in der Reihenfolge, in der sie gelesen werden, Pfade im Ordner des Spiels
@@ -90,20 +91,18 @@ impl SceneDesc {
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
         (self.sky, self.weather, self.mood) = (h.sky, h.weather, h.mood);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
-        self.remember = h.remember;
+        (self.remember, self.sound) = (h.remember, h.sound);
         Ok(())
     }
     fn verify(&self, a: &Assets, name: &str) -> Result<()> {
+        self.sound.check(&format!("scenes/{name}.toml"))?;
         if let Some(w) = &self.weather {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
         for (i, w) in self.water.iter().enumerate() {
-            ensure!(
-                w.path.len() >= 2 || (w.path.is_empty() && w.size[0] > 0.0 && w.size[1] > 0.0),
-                "scenes/{name}.toml: [[water]] no. {} needs either a path with at least \
-                 two points [x, y, z, width] or a size",
-                i + 1
-            );
+            if let Some(c) = w.complaint() {
+                bail!("scenes/{name}.toml: [[water]] no. {} {c}", i + 1);
+            }
         }
         let pics = if self.light.is_empty() { Default::default() } else { a.lamp_pictures() };
         for (i, l) in self.light.iter().enumerate() {

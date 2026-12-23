@@ -2,6 +2,7 @@
 mod body;
 mod build;
 mod character;
+mod edit;
 mod entity;
 mod event;
 mod instances;
@@ -16,11 +17,13 @@ mod spawn;
 mod speech;
 mod stance;
 mod view;
+mod wet;
 mod zone;
 
 pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
+pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
-pub use event::{AudioCmd, Event};
+pub use event::{AudioCmd, Event, Ring, Tune};
 pub use mood::{Moods, merge};
 pub use seam::{Goto, Moved, Seam};
 pub use sight::Sight;
@@ -28,7 +31,10 @@ pub use stance::Stance;
 pub use zone::Zone;
 
 use crate::{
+    acoustics::Acoustics,
     assets::{Height, Speech},
+    basin::Pools,
+    audio::{Tape, book::Book},
     fx::{Fx, FxDesc},
     input::{Bits, Input},
     phys::{Ground, Phys},
@@ -66,9 +72,18 @@ pub struct World {
     pub fx: Fx,
     pub ui: Ui,
     pub audio: Vec<AudioCmd>,
+    /// Raum um den Hörer, nur mit `[sound] space = true`
+    pub acoustics: Option<Box<Acoustics>>,
+    pub book: Arc<Book>,
+    /// Der letzte Ton, wenn ein Test zuhört
+    pub tape: Option<Box<Tape>>,
     pub stamps: Vec<Stamp>,
     pub water: Arc<WaterSet>,
+    /// Gezeiten, Dünung und gerechnete Becken dazu
+    pub pools: Pools,
     pub zones: Vec<Zone>,
+    /// Bewuchs: erste Nummer und die nach der letzten, je `[[scatter]]`
+    pub grown: Vec<(u32, u32)>,
     flood: Option<zone::Flood>,
     /// Wo die Kamera war, als zuletzt nach den Zonen gesehen wurde
     eye: glam::Vec3,
@@ -135,17 +150,12 @@ impl World {
         let deck = self.deck(d.pos);
         self.fx.burst(d, n, deck);
     }
-    /// Boden oder Wasserspiegel, was höher liegt
-    pub fn surface(&self, x: f32, z: f32) -> f32 {
-        self.ground(x, z) + self.depth(x, z)
-    }
-    /// Wassertiefe über dem Boden, 0 = trocken
-    pub fn depth(&self, x: f32, z: f32) -> f32 {
-        self.water.at(x, z).map_or(0.0, |w| (w.y - self.ground(x, z)).max(0.0))
-    }
     /// Uhr für alles, was über einen nahtlosen Szenenwechsel hinweg gleichmäßig weiterläuft
     pub fn clock(&self) -> f32 {
         self.time + self.lead
+    }
+    pub fn materials_of(&self, model: &str) -> &[String] {
+        self.models.get(model).map_or(&[], |m| &m.materials)
     }
     pub fn new_id(&mut self) -> u32 {
         self.next += 1;
