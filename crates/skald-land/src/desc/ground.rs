@@ -68,6 +68,9 @@ pub struct VolumeDesc {
     /// Höhe im Verhältnis zur Breite
     #[serde(default = "one")]
     pub tall: f32,
+    /// Höhle: So tief unter ihrer Mitte liegt der flache Boden, als Anteil des Radius. 1 = rund
+    #[serde(default = "floor")]
+    pub floor: f32,
     #[serde(default)]
     pub ground: String,
     /// Kante eines Würfels beim Vernetzen
@@ -79,6 +82,9 @@ fn rough() -> f32 {
 }
 fn soft() -> f32 {
     1.5
+}
+fn floor() -> f32 {
+    0.6
 }
 fn cell() -> f32 {
     0.5

@@ -59,7 +59,7 @@ impl Land {
         let h = match self.far.as_ref().filter(|f| f.covers(p)) {
             Some(f) => f.cubic(p),
             None => {
-                let s = crate::mask::Setting { field: None, maps: None, ..self.setting() };
+                let s = crate::mask::Setting { field: None, far: None, maps: None, ..self.setting() };
                 self.early.iter().fold(self.desc.base, |h, l| l.apply(p, h, least, &s))
             }
         };

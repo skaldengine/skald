@@ -155,7 +155,7 @@ impl Land {
                 t.v.push(c);
             }
         }
-        t.holes = self.holes(&t, lo, cell);
+        t.holes = self.holes(lo, cell);
         t
     }
     /// Nur die Höhen einer feinsten Kachel, für Füße und Räder

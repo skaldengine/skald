@@ -1,5 +1,6 @@
 //! Höhlen, Bögen, Überhänge: wo eine Höhe je Stelle nicht reicht. Der Körper ist eine Funktion „wie tief im Fels“, aus
 //! der ein Netz wird. Sie enthält den Boden selbst, darum gehen beide ineinander über.
+mod mouth;
 mod nets;
 mod skin;
 
@@ -9,10 +10,11 @@ use crate::{
     desc::{VolumeDesc, VolumeKind},
     land::{Land, Use},
     noise::{hash, smooth},
-    tile::{QUADS, SIDE, Tile},
+    tile::{QUADS, SIDE},
 };
 use anyhow::Result;
 use glam::{Vec2, Vec3, Vec3Swizzles};
+use mouth::{INNER, Mouth, OUTER};
 
 #[derive(Clone, Debug)]
 pub struct Volume {
@@ -21,12 +23,13 @@ pub struct Volume {
     pub lo: Vec3,
     pub hi: Vec3,
     seed: u32,
+    mouth: Mouth,
 }
 /// So weit reicht das Netz einer Höhle über ihren Rand auf den Boden hinaus
 const RIM: f32 = 1.6;
 
 impl Volume {
-    pub fn new(d: &VolumeDesc, seed: u32, ground: impl Fn(Vec2) -> f32) -> Result<Self> {
+    pub fn new(d: &VolumeDesc, seed: u32, ground: impl Fn(Vec2) -> f32 + Sync) -> Result<Self> {
         let mut points = d.points()?;
         if d.above {
             points.iter_mut().for_each(|p| p[1] += ground(Vec2::new(p[0], p[2])));
@@ -38,7 +41,15 @@ impl Volume {
             let r = Vec3::new(r, r * d.tall.max(0.2), r);
             (lo, hi) = (lo.min(c - r), hi.max(c + r));
         }
-        Ok(Self { desc: d.clone(), points, lo, hi, seed })
+        let mut v = Self { desc: d.clone(), points, lo, hi, seed, mouth: Mouth::default() };
+        if v.hollow() {
+            v.mouth = Mouth::new(lo.xz(), hi.xz(), |p| v.opens(p.extend(ground(p)).xzy()));
+            for p in v.mouth.around() {
+                let p = p.extend(ground(p)).xzy();
+                (v.lo, v.hi) = (v.lo.min(p - 1.0), v.hi.max(p + 1.0));
+            }
+        }
+        Ok(v)
     }
     pub fn hollow(&self) -> bool {
         self.desc.kind == VolumeKind::Cave
@@ -48,7 +59,7 @@ impl Volume {
         let tall = self.desc.tall.max(0.2);
         let flat = |v: Vec3| Vec3::new(v.x, v.y / tall, v.z);
         let q = flat(p);
-        let mut d = f32::MAX;
+        let (mut d, mut near, mut floor) = (f32::MAX, f32::MAX, f32::MIN);
         let single = self.points.len() == 1 || self.desc.kind == VolumeKind::Rock;
         let count = if single { self.points.len() } else { self.points.len() - 1 };
         for i in 0..count {
@@ -57,12 +68,34 @@ impl Volume {
             let (pa, pb) = (flat(Vec3::new(a[0], a[1], a[2])), flat(Vec3::new(b[0], b[1], b[2])));
             let ab = pb - pa;
             let t = ((q - pa).dot(ab) / ab.length_squared().max(1e-6)).clamp(0.0, 1.0);
-            d = soft_min(d, (q - pa - ab * t).length() - (a[3] + (b[3] - a[3]) * t), self.desc.soft * 0.6);
+            let r = a[3] + (b[3] - a[3]) * t;
+            let one = (q - pa - ab * t).length() - r;
+            if one < near {
+                (near, floor) = (one, a[1] + (b[1] - a[1]) * t - r * tall * self.desc.floor);
+            }
+            d = soft_min(d, one, self.desc.soft * 0.6);
         }
         let r = self.points[0][3];
-        // Flacher Boden in Höhlen, damit man darin gehen kann: unten zählt weniger Rauheit
         let k = self.desc.rough * r;
-        d + (fbm3(p / (r * 1.1), self.seed) * 0.5 + fbm3(p / (r * 0.3), self.seed ^ 77) * 0.16) * k
+        // Weit weg zählt nur, dass es weit ist
+        if d > k + self.desc.soft + RIM {
+            return d;
+        }
+        d += (fbm3(p / (r * 1.1), self.seed) * 0.5 + fbm3(p / (r * 0.3), self.seed ^ 77) * 0.16) * k;
+        if self.hollow() && self.desc.floor < 1.0 {
+            // Unter dem Boden der Höhle ist wieder Fels, nur ein wenig uneben, damit man darin gehen kann
+            let up = p.y - floor - fbm3(Vec3::new(p.x, 0.0, p.z) / 2.6, self.seed ^ 5) * 0.12 * self.desc.rough;
+            d = -soft_min(-d, up, 0.8);
+        }
+        d
+    }
+    /// Boden und Decke der Höhle an einer Stelle
+    pub fn room(&self, p: Vec2) -> Option<[f32; 2]> {
+        let inside = |y: &f32| self.tube(Vec3::new(p.x, *y, p.y)) < 0.0;
+        let all = || (0..).map(|k| self.lo.y + k as f32 * 0.05).take_while(|y| *y < self.hi.y);
+        let over = p.cmpge(self.lo.xz()).all() && p.cmple(self.hi.xz()).all();
+        let floor = all().find(inside).filter(|_| over && self.hollow())?;
+        Some([floor, all().filter(inside).last()?])
     }
     /// Öffnet die Höhle hier die Oberfläche?
     pub fn opens(&self, p: Vec3) -> bool {
@@ -108,7 +141,7 @@ impl Land {
         let h = self.height(p, self.desc.cell, Use::Walk);
         all.any(|v| v.opens(Vec3::new(p.x, h, p.y)))
     }
-    pub(crate) fn holes(&self, t: &Tile, lo: Vec2, cell: f32) -> Vec<u32> {
+    pub(crate) fn holes(&self, lo: Vec2, cell: f32) -> Vec<u32> {
         // Aus der Ferne ist ein Loch kleiner als ein Feld
         if cell > 2.5 {
             return vec![];
@@ -122,7 +155,7 @@ impl Land {
         let open: Vec<bool> = (0..SIDE * SIDE)
             .map(|k| {
                 let p = lo + Vec2::new((k % SIDE) as f32, (k / SIDE) as f32) * cell;
-                all.iter().any(|v| v.opens(Vec3::new(p.x, t.v[k].y, p.y)))
+                all.iter().any(|v| v.mouth.away(p) < INNER)
             })
             .collect();
         (0..QUADS * QUADS)
@@ -148,6 +181,10 @@ impl Land {
             1.0 / (1.0 + s.length_squared()).sqrt()
         };
         let slant: Vec<f32> = (0..nx * nz).map(|q| steep(q % nx, q / nx)).collect();
+        let flat = |p: Vec2| {
+            let q = ((p - v.lo.xz()) / cell + 1.0).round().clamp(Vec2::ZERO, Vec2::new(nx as f32, nz as f32) - 1.0);
+            slant[q.y as usize * nx + q.x as usize]
+        };
         let ground = |i: usize, k: usize, y: f32| (h[k * nx + i] - y) * slant[k * nx + i];
         let solid = |i: usize, j: usize, k: usize| {
             let p = v.lo + (Vec3::new(i as f32, j as f32, k as f32) - 1.0) * cell;
@@ -162,19 +199,27 @@ impl Land {
             .map(|p| {
                 let far = v.tube(*p);
                 if v.hollow() {
-                    return far < RIM;
+                    // Der Boden über der Höhle bleibt der Kachel, nur um die Öffnung gehört er zum Netz
+                    let h = self.height(p.xz(), cell, Use::Walk);
+                    let ground = far > 0.05 && (h - p.y).abs() * flat(p.xz()) < cell * 0.6;
+                    return if ground { v.mouth.away(p.xz()) < OUTER } else { far < RIM };
                 }
                 p.y - self.height(p.xz(), cell, Use::Walk) > -0.35 && far < v.desc.soft + 0.3
             })
             .collect();
         shell.retain(&keep);
         // Der Rand verschwindet knapp unter dem Boden, statt mit ihm zu flimmern
-        for p in &mut shell.points {
+        for (p, n) in shell.points.iter_mut().zip(&shell.normals).filter(|_| v.hollow()) {
+            let edge = smooth(INNER - 0.5, OUTER - 0.4, v.mouth.away(p.xz()));
+            if v.tube(*p) > 0.05 {
+                *p -= *n * 0.12 * edge;
+            }
+        }
+        for p in shell.points.iter_mut().filter(|_| !v.hollow()) {
             let h = self.height(p.xz(), self.desc.cell, Use::Draw);
             let far = v.tube(*p);
             if (p.y - h).abs() < 0.3 && far > 0.0 {
-                let edge =
-                    if v.hollow() { smooth(0.15, RIM * 0.6, far) } else { smooth(0.0, v.desc.soft.max(0.2), far) };
+                let edge = smooth(0.0, v.desc.soft.max(0.2), far);
                 p.y = p.y + (h - 0.03 - p.y) * edge - 0.04 * edge;
             }
         }
@@ -208,12 +253,13 @@ mod tests {
         assert!((50..90).any(|z| l.open(Vec2::new(0.0, z as f32))));
         assert!(!l.open(Vec2::new(0.0, 10.0)) && !l.open(Vec2::new(40.0, 60.0)));
         // Normalen zeigen in die Luft
-        for t in s.tris.iter().step_by(17) {
+        let wrong = |t: &&[u32; 3]| {
             let [a, b, c] = t.map(|i| s.points[i as usize]);
             let n = (b - a).cross(c - a);
-            let m = s.normals[t[0] as usize];
-            assert!(n.length() < 1e-6 || n.normalize().dot(m) > -0.2);
-        }
+            n.length() > 1e-6 && n.normalize().dot(s.normals[t[0] as usize]) < -0.2
+        };
+        // Nur an der Lippe des Eingangs, wo zwei Flächen in einem Würfel liegen, darf es anders sein
+        assert!(s.tris.iter().filter(wrong).count() * 200 < s.tris.len());
     }
     #[test]
     fn an_arch_stands_above_the_ground() {

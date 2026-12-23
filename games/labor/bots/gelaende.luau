@@ -3,6 +3,7 @@
 -- Bot for `skald test`: the landscape is the same for everybody. The hero stands on the ground and not in it, the
 -- road is smooth and within its climb, plants keep off it, a cut tree is gone, the river runs downhill.
 local hero, road = world:find("hero"), world:spline("pass")
+local from = hero.pos
 local began, cut
 
 local function check_road()
@@ -51,9 +52,16 @@ return function(dt)
     local high = hero.pos.y - world:ground(hero.pos.x, hero.pos.z)
     if high < -0.25 then fail(`the hero is {-high} m below the ground at {hero.pos}`) end
     if time.now - began > 30 then
-        local way = vector.magnitude(flat(hero.pos - v3(-352, 0, 280)))
-        if way < 40 then fail(`the hero only got {way} m far in half a minute`) end
-        pass(`{math.floor(way)} m walked, road of {math.floor(road.length)} m`)
+        local way = vector.magnitude(flat(hero.pos - from))
+        if way < 90 then
+            fail(`the hero only got {way} m far in half a minute`)
+        else
+            pass(`{math.floor(way)} m walked, road of {math.floor(road.length)} m`)
+        end
     end
-    return { x = 0, y = 1, sprint = true }
+    -- Up the road: input is relative to the camera
+    local s = road:nearest(hero.pos)
+    local way = vector.normalize(flat(road:at(s - 9).pos - hero.pos))
+    local ahead = vector.normalize(flat(cam.target - cam.pos))
+    return { x = vector.dot(way, vector.cross(ahead, UP)), y = vector.dot(way, ahead), sprint = true }
 end

@@ -1,7 +1,8 @@
 //! Wohin Wasser läuft: Senken auffüllen (Priority-Flood nach Barnes u. a. 2014), jedem Punkt seinen Abfluss geben und
 //! zählen, wie viel Land darüber liegt.
-use super::Field;
-use std::{cmp::Reverse, collections::BinaryHeap, collections::VecDeque};
+use super::{Field, heap::Heap};
+use rayon::prelude::*;
+use std::collections::VecDeque;
 
 pub const NOWHERE: u32 = u32::MAX;
 /// Die acht Nachbarn mit ihrem Abstand
@@ -19,10 +20,10 @@ pub struct Flow {
     pub order: Vec<u32>,
 }
 /// Zahl, die sich ordnet wie die Höhe
-fn key(h: f32, i: u32) -> Reverse<u64> {
+fn key(h: f32, i: u32) -> u64 {
     let b = h.to_bits() as i32;
     let o = (b ^ ((b >> 31) as u32 >> 1) as i32) as u32 ^ 0x8000_0000;
-    Reverse((o as u64) << 32 | i as u64)
+    (o as u64) << 32 | i as u64
 }
 
 /// `out`: Hier verlässt das Wasser das Land. Der Rand zählt immer dazu
@@ -32,7 +33,7 @@ pub fn flood(f: &Field, out: impl Fn(usize) -> bool) -> Flow {
     let mut to = vec![NOWHERE; n * n];
     let mut seen = vec![false; n * n];
     let mut order = Vec::with_capacity(n * n);
-    let mut heap = BinaryHeap::with_capacity(n * 8);
+    let mut heap = Heap::default();
     let mut pit: VecDeque<u32> = VecDeque::new();
     for i in 0..n * n {
         let (x, y) = (i % n, i / n);
@@ -47,7 +48,7 @@ pub fn flood(f: &Field, out: impl Fn(usize) -> bool) -> Flow {
         let c = match pit.pop_front() {
             Some(c) => c,
             None => match heap.pop() {
-                Some(Reverse(k)) => k as u32,
+                Some(k) => k as u32,
                 None => break,
             },
         };
@@ -82,12 +83,13 @@ impl Flow {
     fn steepest(&mut self, n: usize) {
         let mut rank = vec![0u32; n * n];
         self.order.iter().enumerate().for_each(|(k, i)| rank[*i as usize] = k as u32);
-        for i in 0..n * n {
-            if self.to[i] == NOWHERE {
-                continue;
+        let full = &self.full;
+        self.to.par_iter_mut().enumerate().for_each(|(i, to)| {
+            if *to == NOWHERE {
+                return;
             }
             let (x, y) = ((i % n) as isize, (i / n) as isize);
-            let mut best = (self.full[i] - self.full[self.to[i] as usize]) * 0.6;
+            let mut best = (full[i] - full[*to as usize]) * 0.6;
             for (dx, dy, l) in AROUND {
                 let (a, b) = (x + dx, y + dy);
                 if a < 0 || b < 0 || a >= n as isize || b >= n as isize {
@@ -100,12 +102,12 @@ impl Flow {
                 } else {
                     l
                 };
-                let s = (self.full[i] - self.full[k]) / l;
+                let s = (full[i] - full[k]) / l;
                 if s > best && rank[k] < rank[i] {
-                    (best, self.to[i]) = (s, k as u32);
+                    (best, *to) = (s, k as u32);
                 }
             }
-        }
+        });
     }
     /// Land über jedem Punkt, in Punkten
     pub fn area(&self) -> Vec<f32> {
@@ -142,6 +144,6 @@ mod tests {
     #[test]
     fn keys_sort_like_heights() {
         let h = [-300.5, -1.0, -0.0, 0.0, 0.3, 7.0, 900.0];
-        assert!(h.windows(2).all(|w| key(w[0], 0).0 <= key(w[1], 0).0));
+        assert!(h.windows(2).all(|w| key(w[0], 0) <= key(w[1], 0)));
     }
 }

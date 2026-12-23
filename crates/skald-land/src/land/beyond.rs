@@ -21,7 +21,7 @@ pub(super) fn beyond(d: &LandDesc, on: &[(usize, &LayerDesc)], early: &[Form], s
     let size = d.size + d.horizon * 2.2;
     let mut f = Field::around(size, (size / POINTS).max(d.grid()));
     f.v.fill(d.base);
-    let s = Setting { field: None, maps: None, ..*set };
+    let s = Setting { field: None, far: None, maps: None, ..*set };
     let mut forms = early.iter();
     for (_, l) in on {
         match l.kind {

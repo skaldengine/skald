@@ -1,5 +1,8 @@
 //! Aus wenigen Punkten einer Datei eine glatte Linie machen: Lauf, Höhe, Breite, Neigung.
-use super::{Point, STEP, Way, find::blocks};
+use super::{
+    Point, STEP, Way,
+    find::{blocks, groups},
+};
 use crate::desc::{Knot, SplineDesc, SplineKind};
 use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
@@ -36,7 +39,8 @@ impl Way {
         Ok(Self::from_points((0..line.len()).map(point).collect(), step, d.closed))
     }
     fn from_points(points: Vec<Point>, step: f32, closed: bool) -> Self {
-        Self { blocks: blocks(&points), points, step, closed }
+        let blocks = blocks(&points);
+        Self { groups: groups(&blocks), blocks, points, step, closed }
     }
     /// Aus einem fertigen Lauf, zum Beispiel dem eines Flusses: x, y, z, Breite in beliebigem Abstand
     pub fn from_line(line: &[[f32; 4]]) -> Self {

@@ -1,5 +1,5 @@
 //! Fertig gerechnete Raster aufheben. Der Name ist die Prüfsumme all dessen, wovon sie abhängen.
-use super::{Keep, Sources, make::Whole};
+use super::{Keep, Sources, grid::Whole};
 use crate::{
     desc::{LandDesc, LayerKind, SplineDesc, SplineKind},
     field::Field,
@@ -12,7 +12,7 @@ use glam::Vec2;
 use twox_hash::XxHash3_64;
 
 /// Ändert sich, wenn sich die Rechnung ändert
-const VERSION: u32 = 3;
+const VERSION: u32 = 5;
 
 /// `early` Ebenen fragen das Raster oder rechnen darauf
 pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources) -> Result<u64> {
@@ -119,6 +119,11 @@ pub(super) fn save(to: &dyn Keep, hash: u64, w: &Whole) {
     }
     o.num(w.notes.len());
     w.notes.iter().for_each(|n| o.text(n));
+    o.num(w.took.len());
+    for (name, t) in &w.took {
+        o.text(name);
+        o.floats(&[*t]);
+    }
     if let Ok(b) = zstd::bulk::compress(&o.0, 1) {
         to.put(&file(hash), &b);
     }
@@ -146,5 +151,6 @@ pub(super) fn load(from: &dyn Keep, hash: u64) -> Option<Whole> {
         rivers.push(l);
     }
     let notes = (0..i.num()?).map(|_| i.text()).collect::<Option<Vec<_>>>()?;
-    Some(Whole { field, shore, far, lakes, rivers, notes })
+    let took = (0..i.num()?).map(|_| Some((i.text()?, *i.floats()?.first()?))).collect::<Option<_>>()?;
+    Some(Whole { field, shore, far, lakes, rivers, notes, took })
 }

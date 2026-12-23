@@ -71,6 +71,7 @@ function tick(dt)
 end
 
 function draw()
+    if store.quiet then return end
     local k = if place then clamp(1 - math.abs(time.now - seen - 2.5) / 1.5 + 0.67, 0, 1) else 0
     if k > 0 then
         ui:text(960, 200, place, { size = 44, align = 0.5, color = { 1, 1, 1, 0.9 * k }, shadow = 0.8 })

@@ -3,6 +3,7 @@
 mod beyond;
 mod cache;
 mod carpet;
+mod grid;
 mod height;
 mod make;
 mod maps;
@@ -54,7 +55,7 @@ pub struct Land {
     /// Abstand zum Ufer des nächsten Sees, innen negativ
     pub shore: Option<Field>,
     /// Fortsetzung bis zum Horizont, wenn der Regen dort auch fallen muss
-    far: Option<Field>,
+    pub far: Option<Field>,
     pub lakes: Vec<Lake>,
     /// Erst die der Datei in ihrer Reihenfolge, dann die Flüsse
     pub lines: Vec<Line>,
@@ -66,6 +67,8 @@ pub struct Land {
     pub volumes: Vec<Volume>,
     /// Was beim Rechnen auffiel, für `skald land describe` und `skald inspect`
     pub notes: Vec<String>,
+    /// Sekunden je Schicht, als es zuletzt ausgerechnet wurde
+    pub took: Vec<(String, f32)>,
 }
 impl Land {
     pub fn setting(&self) -> Setting<'_> {
@@ -74,6 +77,7 @@ impl Land {
             lakes: self.shore.as_ref(),
             sea: self.desc.sea,
             field: Some(&self.field),
+            far: self.far.as_ref(),
             maps: Some(&self.maps),
         }
     }
@@ -89,8 +93,7 @@ impl Land {
     }
     /// Wie dicht der Wald steht, auch für den Blick in die Ferne
     pub fn canopy(&self, p: Vec2) -> f32 {
-        let c = &self.maps.cover;
-        if c.covers(p) { c.linear(p) } else { 0.0 }
+        self.maps.wood(p)
     }
     /// Linie nach Namen
     pub fn line(&self, name: &str) -> Option<&Line> {

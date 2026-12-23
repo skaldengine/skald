@@ -79,7 +79,7 @@ impl Flora {
         let size = d.scale[0] + (d.scale[1] - d.scale[0]) * dice();
         // Am Rand dessen, was sie verträgt, bleibt sie klein
         let scale = size * (0.72 + 0.28 * (s.chance / self.kinds[k].share.max(1e-3)).clamp(0.0, 1.0));
-        let g = land.field.slope(s.p) * d.align;
+        let g = land.setting().slope(s.p) * d.align;
         let tilt = Vec2::from_angle(dice() * std::f32::consts::TAU) * (d.tilt.to_radians().sin() * dice());
         let lean = (-g / (1.0 + g.length_squared()).sqrt() + tilt).clamp_length_max(0.95);
         let y = land.height(s.p, land.desc.cell, crate::Use::Walk) - d.sink * scale;

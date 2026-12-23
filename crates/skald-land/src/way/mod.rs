@@ -59,6 +59,7 @@ struct Block {
 pub struct Way {
     points: Vec<Point>,
     blocks: Vec<Block>,
+    groups: Vec<Block>,
     step: f32,
     closed: bool,
 }

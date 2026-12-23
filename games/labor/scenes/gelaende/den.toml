@@ -1,0 +1,28 @@
+# A camp in the cave under the village: lands/gelaende/caves.toml
+[[entity]]
+name = "camp"
+model = "ki_campfire"
+pos = [-244.5, 14.62, 270.5]
+fire = { pos = [0, 0.3, 0], scale = 0.9, power = 14 }
+glow = 1
+[[place]]
+model = "ki_sitzstamm"
+rows = """
+-242.6 14.66 269.4 60
+-245.2 14.66 272.6 -20
+"""
+[[place]]
+model = "ki_kiste"
+collider = { offset = [0, 0.31, 0], shape = "box", size = [0.42, 0.31, 0.3] }
+rows = """
+-248.2 14.6 270.6 72
+-248.1 15.22 270.5 58
+"""
+[[place]]
+model = "ki_laterne"
+glow = 1
+light = { color = [1, 0.47, 0.16], flicker = 0.12, pos = [0.6, 2.05, 0], power = 5, radius = 0.12, range = 10 }
+rows = """
+-227.6 14.3 253.0 -35
+-226.0 14.4 288.0 40
+"""

@@ -96,7 +96,7 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `plateau` | A flat top or a clearing with an even floor | `at`, `radius` 120 or `area`, `height` (otherwise what is there), `soft` 40 |
 | `valley` | A trough along a line | `rows`, `width` 200, `depth` 60, `soft` 1.0 (0 = canyon, 1 = round) |
 | `terraces` | Steps: bands of cliff on a mountain side, or fields | `step` 12, `sharp` 0.7, `broken` 0.5 (how uneven and interrupted they are, 0 for fields) |
-| `cliff` | A step along a line. The ground to its left stays, the ground to its right sinks by `height` and comes back over about 14 times that | `rows`, `height` 30, `soft` 4 |
+| `cliff` | A step along a line. The ground to its left stays, the ground to its right sinks by `height` and comes back over about 14 times that | `rows`, `height` 30, `soft` 4, `broken` 0.5 (ledges and corners, 0 for a plain wall) |
 | `sea_floor` | Lets the edge sink into the sea: an island | `width` 500, `depth` 40 |
 | `image` | Real heights, see [Real heights](#real-heights) | `file`, `height` `[0, 100]`, `at`, `span` |
 | `erosion` | Rain: gullies, valleys, fans of gravel | `amount` 1.0, `rock` 0.4 (how hard), `size` 70 (metres between two gullies), `fine` 1.0 (narrow runnels) |
@@ -287,6 +287,8 @@ ground = "rock"
 | `overhang` | A ledge that sticks out of a slope |
 | `rock` | A lump around each point |
 
+A cave has a flat floor `floor` × radius below its middle (default 0.6, 1 = a round tube), so a row with `y` at the ground plus 0.6 × radius begins level with the ground. `skald land at` tells floor and ceiling of a cave under a place, which is where to put a lamp.
+
 With `above = true` the `y` of a row counts from the ground at that place instead of from zero. Volumes melt into the ground and into each other over `soft` metres. Their surface uses the same ground at the same place, so there is no seam. Characters walk in and on them.
 
 ## Biomes
@@ -368,7 +370,7 @@ sound = "moor_wind"
 
 | | |
 |---|---|
-| `skald land describe [name]` | Heights, slopes, rivers with their falls, lakes, roads with climbs and tightest bends, ground and plants by share, flat places for a village, views, and everything that looks wrong |
+| `skald land describe [name]` | Heights, slopes, rivers with their falls, lakes, roads with climbs and tightest bends, ground and plants by share, flat places for a village, views, the seconds of its slowest layers, and everything that looks wrong |
 | `skald land map [name]` | Picture with contour lines, water, roads, woods, names and scale: `cache/land/<name>.png`. `--at 200,-400 --size 500` a part of it, `--show slope`, `moist`, `light`, `ground`, `plants` |
 | `skald land at 120 -40` | Everything the engine knows about one place, and why the ground and the plants there are what they are |
 | `skald land section -400,0 600,120` | A cut through the land as a picture and as numbers |

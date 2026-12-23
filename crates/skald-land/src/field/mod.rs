@@ -2,6 +2,7 @@
 //! vergrößern, Abstände.
 mod distance;
 mod flood;
+mod heap;
 mod light;
 
 pub use distance::distance;

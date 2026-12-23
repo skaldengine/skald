@@ -54,6 +54,19 @@ fn main() -> anyhow::Result<()> {
         std::hint::black_box(land.tile(k, false));
     }
     println!("tile {:.2} ms", t.elapsed().as_secs_f32() * 125.0);
+    // Was eine Stelle kostet
+    let spots: Vec<_> = (0..20000).map(|k| d.at + glam::Vec2::new((k % 141) as f32, (k / 141) as f32) * 0.1).collect();
+    let time = |what: &str, f: &dyn Fn(glam::Vec2) -> f32| {
+        let t = Instant::now();
+        let sum: f32 = spots.iter().map(|p| f(*p)).sum();
+        println!("{what} {:.2} us ({sum:.0})", t.elapsed().as_secs_f32() * 50.0);
+    };
+    time("height", &|p| land.height(p, 0.25, skald_land::Use::Draw));
+    time("facts", &|p| land.quick(p).slope);
+    let facts = land.quick(d.at);
+    time("paint", &|p| land.paint(p, &facts, 0.25)[0]);
+    time("canopy", &|p| land.canopy(p));
+    time("water", &|p| land.water(p).unwrap_or(0.0));
     println!("{:#?}", describe(&land, flora.as_ref()));
     Ok(())
 }

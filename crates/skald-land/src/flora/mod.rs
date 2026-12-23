@@ -126,8 +126,9 @@ impl Flora {
         land.water(p).is_none_or(|w| height > w - deep) && !land.open(p)
     }
     /// Wie dicht hohe Pflanzen stehen, für die Farbe ferner Hänge
-    pub fn canopy(&self, land: &Land) -> Field {
-        let mut f = Field::around(land.desc.size, (land.desc.size / 512.0).max(4.0));
+    /// `size`: Kante des Gebiets
+    pub fn canopy(&self, land: &Land, size: f32) -> Field {
+        let mut f = Field::around(size, (size / 512.0).max(4.0));
         let tall: Vec<usize> = (0..self.kinds.len()).filter(|k| self.kinds[*k].desc.far >= 600.0).collect();
         if !tall.is_empty() {
             f.fill(|p, _| {
@@ -148,7 +149,8 @@ impl Land {
     /// Dem Land sagen, wo Wald steht
     pub fn plant(&mut self, f: &Flora) {
         if !f.kinds.is_empty() {
-            self.maps.cover = f.canopy(self);
+            self.maps.cover = f.canopy(self, self.desc.size);
+            self.maps.beyond = self.far.as_ref().map(|k| f.canopy(self, k.hi() - k.lo));
         }
     }
 }

@@ -182,10 +182,16 @@ impl Form {
                 let tall = d.tall(30.0);
                 let far = tall.abs() * 14.0 + 40.0;
                 let Some(n) = way.within(p, far) else { return h };
-                let bite = fbm(p / (tall.abs() * 0.9 + 2.0), self.seed, 5, 0.55, 0.0) * tall.abs() * 0.35;
                 let soft = d.soft.unwrap_or(4.0).max(0.2);
                 let end = 1.0 - smooth(0.0, tall.abs() * 3.0 + 1.0, (n.away - n.side.abs()).max(0.0));
-                -tall * smooth(-soft * 0.5, soft * 0.5, n.side + bite) * (1.0 - smooth(far * 0.3, far, n.away)) * end
+                let end = end * (1.0 - smooth(far * 0.3, far, n.away));
+                // Abseits der Kante ist es oben oder unten, egal wie sie genau läuft
+                if n.side.abs() > tall.abs() * 0.6 + soft * 6.0 {
+                    let v = if n.side > 0.0 { -tall * end } else { 0.0 };
+                    return self.blend(h, v, k);
+                }
+                let bite = fbm(p / (tall.abs() * 0.9 + 2.0), self.seed, 5, 0.55, 0.0) * tall.abs() * 0.35;
+                -tall * self.ledges(p, n.side + bite, soft, tall.abs()) * end
             }
             Kind::SeaFloor { half, sea } => {
                 let q = p / half;
@@ -199,12 +205,31 @@ impl Form {
             Kind::Image(i) => i.at(p),
             Kind::Strokes(all) => return direct(all.apply(p, h, || calm(s.field, p, h))),
         };
-        match d.blend {
+        self.blend(h, v, k)
+    }
+    fn blend(&self, h: f32, v: f32, k: f32) -> f32 {
+        let direct = |new: f32| h + (new - h) * k;
+        match self.d.blend {
             Blend::Add => h + v * k,
             Blend::Set => direct(v),
             Blend::Max => direct(h.max(v)),
             Blend::Min => direct(h.min(v)),
         }
+    }
+    /// Wie weit eine Wand an dieser Stelle schon gefallen ist, 0 bis 1. Sie fällt in Absätzen, die vor- und
+    /// zurückspringen, zusammenlaufen und wieder aufhören
+    fn ledges(&self, p: Vec2, side: f32, soft: f32, tall: f32) -> f32 {
+        let broken = self.d.broken.unwrap_or(0.5).clamp(0.0, 1.0);
+        let count = if broken > 0.0 { (tall / 8.0).round().clamp(1.0, 5.0) } else { 1.0 };
+        let (half, size) = (soft * 0.5 / count.sqrt(), tall * 0.55 + 2.0);
+        let sum: f32 = (0..count as i32)
+            .map(|i| {
+                let jut = fbm(p / size, self.seed ^ (0x51 + i as u32 * 97), 4, 0.5, 0.0) * soft * 2.2 * broken;
+                let back = (i as f32 - (count - 1.0) * 0.5) * soft * 0.7 * broken;
+                smooth(-half, half, side + jut - back)
+            })
+            .sum();
+        sum / count
     }
     pub fn strokes(&self) -> Option<&Strokes> {
         match &self.kind {

@@ -1,9 +1,11 @@
-//! Die nächste Stelle auf der Linie finden: erst die Kreise um je 32 Punkte, dann die Punkte der wenigen, die in Frage
-//! kommen.
+//! Die nächste Stelle auf der Linie finden: erst die Kreise um je 512 Punkte, dann die um je 32, dann die Punkte der
+//! wenigen, die in Frage kommen.
 use super::{Block, Near, Point, Way};
 use glam::{Vec2, Vec3Swizzles};
 
 pub(super) const PACK: usize = 32;
+/// So viele Blöcke bilden eine Gruppe
+const GROUP: usize = 16;
 
 pub(super) fn blocks(points: &[Point]) -> Vec<Block> {
     let one = |k: usize| {
@@ -19,11 +21,20 @@ pub(super) fn blocks(points: &[Point]) -> Vec<Block> {
     };
     (0..(points.len() - 1).div_ceil(PACK)).map(one).collect()
 }
+/// Kreise um je 16 Blöcke
+pub(super) fn groups(blocks: &[Block]) -> Vec<Block> {
+    let one = |b: &[Block]| {
+        let mid = b.iter().map(|b| b.mid).sum::<Vec2>() / b.len() as f32;
+        let r = b.iter().map(|b| b.mid.distance(mid) + b.r).fold(0.0, f32::max);
+        Block { mid, r, width: b.iter().map(|b| b.width).fold(0.0, f32::max) }
+    };
+    blocks.chunks(GROUP).map(one).collect()
+}
 
 impl Way {
     pub fn nearest(&self, p: Vec2) -> Near {
         // Obere Schranke: So nah ist sicher etwas. Dann nur noch, was näher sein kann
-        let most = self.blocks.iter().map(|b| b.mid.distance(p) + b.r).fold(f32::MAX, f32::min);
+        let most = self.groups.iter().map(|b| b.mid.distance(p) + b.r).fold(f32::MAX, f32::min);
         self.search(p, most).unwrap_or(Near { s: 0.0, side: 0.0, away: f32::MAX })
     }
     /// Nur wenn die Linie näher als `within` ist
@@ -33,13 +44,29 @@ impl Way {
     fn search(&self, p: Vec2, most: f32) -> Option<Near> {
         let mut best: Option<(f32, usize, f32)> = None;
         let mut limit = most * 1.0001 + 1e-3;
-        for (k, b) in self.blocks.iter().enumerate() {
-            if b.mid.distance_squared(p) > (limit + b.r).powi(2) {
-                continue;
+        let far = |b: &Block, limit: f32| b.mid.distance_squared(p) > (limit + b.r).powi(2);
+        // Mit dem Block beginnen, dessen Mitte am nächsten ist: Danach fallen fast alle anderen weg
+        let close = |all: &[Block]| {
+            let d = |b: &Block| b.mid.distance_squared(p);
+            (0..all.len()).min_by(|a, b| d(&all[*a]).total_cmp(&d(&all[*b])))
+        };
+        let end = |g: usize| ((g + 1) * GROUP).min(self.blocks.len());
+        let first = (0..self.groups.len()).filter(|g| !far(&self.groups[*g], limit));
+        let d = |g: usize| self.groups[g].mid.distance_squared(p);
+        let first = first.min_by(|a, b| d(*a).total_cmp(&d(*b)))?;
+        let mut look = |k: usize, limit: &mut f32| {
+            if !far(&self.blocks[k], *limit) {
+                self.scan(p, k * PACK, ((k + 1) * PACK).min(self.points.len() - 1), &mut best);
+                if let Some(b) = best {
+                    *limit = limit.min(b.0.sqrt());
+                }
             }
-            self.scan(p, k * PACK, ((k + 1) * PACK).min(self.points.len() - 1), &mut best);
-            if let Some(b) = best {
-                limit = limit.min(b.0.sqrt());
+        };
+        let begin = first * GROUP + close(&self.blocks[first * GROUP..end(first)])?;
+        look(begin, &mut limit);
+        for g in 0..self.groups.len() {
+            if !far(&self.groups[g], limit) {
+                (g * GROUP..end(g)).filter(|k| *k != begin).for_each(|k| look(k, &mut limit));
             }
         }
         best.map(|b| self.near(p, b))

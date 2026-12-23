@@ -73,7 +73,7 @@ name = "bands"
 kind = "terraces"
 step = 56
 sharp = 0.8
-broken = 0.7
+broken = 0.85
 where = { slope = [32, 90], fade = 0.3 }
 
 [[layer]]

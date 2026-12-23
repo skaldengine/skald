@@ -1,5 +1,5 @@
 //! Ein Land in Worten und Zahlen.
-use super::flat::{Flat, flat};
+use super::{flat::flat, report::*};
 use crate::{
     flora::Flora,
     land::{Land, Use},
@@ -11,60 +11,6 @@ use rayon::prelude::*;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
-#[derive(Debug, Serialize)]
-pub struct Report {
-    pub size: f32,
-    pub lowest: Place,
-    pub highest: Place,
-    /// Anteile der Fläche nach Steilheit
-    pub slopes: BTreeMap<&'static str, f32>,
-    pub ground: BTreeMap<String, f32>,
-    pub water_share: f32,
-    pub rivers: Vec<RiverNote>,
-    pub lakes: Vec<LakeNote>,
-    pub ways: Vec<WayNote>,
-    /// Pflanzen auf dem ganzen Land, geschätzt
-    pub plants: BTreeMap<String, u64>,
-    pub flat_places: Vec<Flat>,
-    /// Stellen mit weiter Aussicht
-    pub views: Vec<Place>,
-    pub problems: Vec<String>,
-}
-#[derive(Clone, Copy, Debug, Serialize)]
-pub struct Place {
-    pub at: [f32; 2],
-    pub height: f32,
-}
-#[derive(Debug, Serialize)]
-pub struct RiverNote {
-    pub name: String,
-    pub length: f32,
-    pub from: Place,
-    pub to: Place,
-    /// Stellen, an denen er mehr als drei Meter auf zwölf fällt
-    pub falls: Vec<Place>,
-}
-#[derive(Debug, Serialize)]
-pub struct LakeNote {
-    pub name: String,
-    pub at: [f32; 2],
-    pub level: f32,
-    pub deepest: f32,
-    /// Hektar
-    pub area: f32,
-}
-#[derive(Debug, Serialize)]
-pub struct WayNote {
-    pub name: String,
-    pub kind: &'static str,
-    pub length: f32,
-    /// Prozent
-    pub steepest: f32,
-    /// Radius in Metern
-    pub tightest_bend: f32,
-    pub climbs: f32,
-    pub bridges: Vec<[f32; 2]>,
-}
 fn tidy(v: f32) -> f32 {
     (v * 10.0).round() / 10.0
 }
@@ -115,7 +61,10 @@ pub fn describe(l: &Land, flora: Option<&Flora>) -> Report {
     }
     let mut problems = l.notes.clone();
     problems.extend(odd(l, flora, &plants, &ground));
+    let mut slow: Vec<_> = l.took.iter().filter(|t| t.1 >= 0.3).collect();
+    slow.sort_by(|a, b| b.1.total_cmp(&a.1));
     Report {
+        took: slow.iter().take(6).map(|t| (t.0.clone(), tidy(t.1))).collect(),
         size: l.desc.size,
         lowest: place(at(low), by(&low)),
         highest: place(at(high), by(&high)),
@@ -260,6 +209,8 @@ pub struct About {
     pub curve: f32,
     pub cover: f32,
     pub water: Option<f32>,
+    /// Höhlen darunter: Boden und Decke
+    pub caves: BTreeMap<String, [f32; 2]>,
     pub kind: String,
     pub ground: BTreeMap<String, f32>,
     pub regions: BTreeMap<String, f32>,
@@ -283,6 +234,7 @@ pub fn about(l: &Land, flora: Option<&Flora>, p: Vec2) -> About {
         curve: hundredth(f.curve),
         cover: hundredth(f.cover),
         water: l.water(p).filter(|w| *w > f.height).map(hundredth),
+        caves: l.volumes.iter().filter_map(|v| Some((v.desc.name.clone(), v.room(p)?.map(hundredth)))).collect(),
         kind: l.kind_at(p).into(),
         ground: (0..l.desc.ground.len()).filter(|i| w[*i] > 0.005).map(|i| (name(i), hundredth(w[i]))).collect(),
         regions: l.regions(p).map(|(i, k)| (l.desc.region[i].name.clone(), hundredth(k))).collect(),

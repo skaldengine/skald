@@ -29,6 +29,8 @@ pub struct Maps {
     pub curve: Field,
     /// Anteil des Bodens unter hohen Pflanzen. Null, bis der Wald steht
     pub cover: Field,
+    /// Wald außerhalb des Landes, grob
+    pub beyond: Option<Field>,
 }
 /// Alles, worauf sich eine Bedingung beziehen kann, so weit es schon da ist
 #[derive(Clone, Copy)]
@@ -38,12 +40,28 @@ pub struct Setting<'a> {
     pub lakes: Option<&'a Field>,
     pub sea: Option<f32>,
     pub field: Option<&'a Field>,
+    /// Was außerhalb davon gilt
+    pub far: Option<&'a Field>,
     pub maps: Option<&'a Maps>,
+}
+impl Maps {
+    /// Wie dicht hohe Pflanzen stehen
+    pub fn wood(&self, p: Vec2) -> f32 {
+        if self.cover.covers(p) {
+            return self.cover.linear(p);
+        }
+        self.beyond.as_ref().filter(|f| f.covers(p)).map_or(0.0, |f| f.linear(p))
+    }
 }
 impl Setting<'_> {
     pub fn facts(&self, p: Vec2, height: f32) -> Facts {
-        let g = self.field.map_or(Vec2::ZERO, |f| f.slope(p));
+        let g = self.slope(p);
         self.facts_on(p, height, g)
+    }
+    /// Gefälle des Rasters, draußen das des groben
+    pub fn slope(&self, p: Vec2) -> Vec2 {
+        let far = self.far.filter(|f| f.covers(p) && self.field.is_none_or(|f| !f.covers(p)));
+        far.or(self.field).map_or(Vec2::ZERO, |f| f.slope(p))
     }
     /// Mit bekanntem Gefälle
     pub fn facts_on(&self, p: Vec2, height: f32, g: Vec2) -> Facts {
@@ -51,7 +69,16 @@ impl Setting<'_> {
         f.slope = g.length().atan().to_degrees();
         if let Some(m) = self.maps {
             (f.moist, f.light) = (m.moist.linear(p), m.light.linear(p));
-            (f.curve, f.cover) = (m.curve.linear(p), m.cover.linear(p));
+            f.curve = m.curve.linear(p);
+            f.cover = m.wood(p);
+            if !m.moist.covers(p) {
+                // Weiter draußen weiß niemand etwas: Was am Rand gilt, klingt aus
+                let edge = Vec2::new(m.moist.lo, m.moist.hi());
+                let k = smooth(0.0, 260.0, p.distance(p.clamp(Vec2::splat(edge.x), Vec2::splat(edge.y))));
+                f.moist += (0.4 - f.moist) * k;
+                f.light += (1.0 - f.light) * k;
+                f.curve *= 1.0 - k;
+            }
         }
         f
     }
@@ -218,7 +245,7 @@ pub fn inside(area: &[[f32; 2]], p: Vec2) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const NONE: Setting = Setting { lines: &[], lakes: None, sea: None, field: None, maps: None };
+    const NONE: Setting = Setting { lines: &[], lakes: None, sea: None, field: None, far: None, maps: None };
     fn mask(t: &str) -> Mask {
         Mask::new(&toml::from_str(t).unwrap(), &[], &[], 5).unwrap()
     }
