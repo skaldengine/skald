@@ -17,6 +17,8 @@ pub struct Skinned {
     pub bones: Vec<[[f32; 4]; 3]>,
     pub prev: Vec<[[f32; 4]; 3]>,
     pub fresh: bool,
+    /// Erlaubter Fehler am Anfang und am Ende des laufenden Übergangs, siehe `frame/levels.rs`
+    pub level: [f32; 2],
     /// Stoff, der nicht an den Knochen hängt, sondern an gerechneten Punkten
     pub cloth: Option<Drape>,
     /// Nur bei Netzen mit Formzielen oder wenn das Spiel ein Gesicht vorgibt
@@ -59,6 +61,7 @@ impl Resources {
             bones: vec![id; bones],
             prev: vec![id; bones],
             fresh: true,
+            level: [0.0; 2],
             cloth: None,
             face,
         };

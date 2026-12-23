@@ -3,7 +3,7 @@ mod knock;
 
 use super::{
     greet::{ASK, Info, KNOCK, read_ask, tell},
-    seat::{Gate, Seat},
+    seat::{Bans, Gate, Seat},
     tidy,
 };
 use crate::{
@@ -21,6 +21,8 @@ pub struct Rules {
     /// Fassung seiner Dateien, 0 = egal
     pub version: u64,
     pub players: usize,
+    /// Plätze für eine Adresse, 0 = beliebig viele. Der eigene Rechner zählt nicht
+    pub per_address: usize,
     /// Aus [`super::password`]
     pub password: Key,
     /// Nur mit Karten, die dieser Schlüssel gestempelt hat
@@ -72,6 +74,11 @@ pub struct Host {
     pub(super) at: HashMap<SocketAddr, usize>,
     pub(super) pending: Vec<Pending>,
     knocks: Gate,
+    /// Dasselbe für alle, deren Adresse stimmt
+    proven: Gate,
+    bans: Bans,
+    /// Hören noch, warum es zu Ende ist
+    leaving: Vec<(SocketAddr, Conn)>,
     asks: Gate,
     used: HashMap<u64, u64>,
     pub news: Vec<News>,
@@ -93,6 +100,9 @@ impl Host {
             at: HashMap::new(),
             pending: vec![],
             knocks: Gate::default(),
+            proven: Gate::default(),
+            bans: Bans::default(),
+            leaving: vec![],
             asks: Gate::default(),
             used: HashMap::new(),
             news: vec![],
@@ -153,13 +163,9 @@ impl Host {
         }
     }
     fn data(&mut self, data: &[u8], from: SocketAddr, now: Time) {
-        if let Some(s) = self.at.get(&from).and_then(|k| self.seats[*k].as_mut()) {
-            if !s.admit(now) {
-                return;
-            }
-            if s.line.as_mut().is_some_and(|(_, c)| c.receive(data, now)) {
-                return;
-            }
+        let seat = self.at.get(&from).and_then(|k| self.seats[*k].as_mut());
+        if seat.is_some_and(|s| s.receive(data, now)) {
+            return;
         }
         // Jemand, der sich gerade anmeldet
         if let Some(k) = self.pending.iter_mut().position(|p| p.from == from && p.conn.receive(data, now)) {
@@ -180,13 +186,14 @@ impl Host {
             let mut end = None;
             if let Some((_, c)) = &mut s.line {
                 if !c.read(LETTER) {
-                    c.close("a message was too long");
-                    end = Some("a message was too long".to_string());
+                    let why = "messages were too long or too many";
+                    c.close(why);
+                    end = Some(why.to_string());
                 }
                 let news = &mut self.news;
                 news.extend(c.letters.drain(..).map(|(stream, data)| News::Letter { seat: k, stream, data }));
                 news.extend(c.cards.drain(..).map(|data| News::Card { seat: k, data }));
-                if let Some(why) = c.closed.take() {
+                if let Some(why) = c.closed.take().or_else(|| c.said_bye()) {
                     end = Some(why);
                 } else if c.is_dead(now, SILENCE / 2) {
                     self.at.extract_if(|_, v| *v == k).for_each(drop);
@@ -203,7 +210,8 @@ impl Host {
     }
     fn clear(&mut self, k: usize, why: String) {
         self.at.extract_if(|_, v| *v == k).for_each(drop);
-        if self.seats[k].take().is_some() {
+        if let Some(s) = self.seats[k].take() {
+            self.leaving.extend(s.line.filter(|(_, c)| c.is_leaving()));
             self.news.push(News::Left { seat: k, why });
         }
     }
@@ -211,6 +219,7 @@ impl Host {
         for (at, c) in self.seats.iter_mut().flatten().filter_map(|s| s.line.as_mut()) {
             c.flush(line, *at, now);
         }
+        self.leaving.drain(..).for_each(|(at, mut c)| c.flush(line, at, now));
         for p in self.pending.iter_mut().filter(|p| p.since == 0) {
             p.conn.flush(line, p.from, now);
         }
@@ -220,11 +229,21 @@ impl Host {
         }
     }
     pub fn kick(&mut self, k: usize, why: &str, line: &mut dyn Line, now: Time) {
-        if let Some((at, c)) = self.seats.get_mut(k).and_then(Option::as_mut).and_then(|s| s.line.as_mut()) {
+        if let Some((at, mut c)) = self.seats.get_mut(k).and_then(Option::as_mut).and_then(|s| s.line.take()) {
             c.close(why);
-            c.flush(line, *at, now);
+            c.flush(line, at, now);
         }
         self.clear(k, why.into());
+    }
+    /// Von der Adresse dieses Platzes kommt so lange niemand mehr herein. Hinausgeworfen ist damit noch keiner
+    pub fn ban(&mut self, k: usize, long: Time, now: Time) {
+        if let Some(ip) = self.seats.get(k).and_then(Option::as_ref).and_then(|s| s.home) {
+            self.bans.add(ip, now.saturating_add(long));
+        }
+    }
+    /// Alle dürfen wieder
+    pub fn pardon(&mut self) {
+        self.bans.lift();
     }
     /// Verstoß melden. Bei vielen in kurzer Zeit ist Schluss
     pub fn strike(&mut self, k: usize, weight: f32) -> bool {
@@ -255,5 +274,6 @@ impl Host {
     }
 }
 fn seat(name: String, note: String, line: Option<(SocketAddr, Conn)>, local: bool) -> Seat {
-    Seat { name, note, secret: random(), line, local, bot: false, gone: 0, strikes: 0.0, flood: (0, 0) }
+    let secret = random();
+    Seat { name, note, secret, line, local, home: None, bot: false, gone: 0, strikes: 0.0, flood: (0, 0) }
 }

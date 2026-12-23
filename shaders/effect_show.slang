@@ -11,7 +11,7 @@ bool drawer(uint i, out uint b) {
     Frame* f = pc.f;
     Part p = pc.parts[i];
     float4 q = mul(f->vp, float4(p.pos, 1));
-    float r = p.size * size_over(pc.kinds + p.kind, p.age / p.life) * 1.6 + length(p.vel) * .06;
+    float r = p.size * size_over(kind_of(p), p.age / p.life) * 1.6 + length(p.vel) * .06;
     b = 0;
     if (q.w < f->near - r) return false;
     float3 v = p.pos - f->cam;
@@ -69,7 +69,7 @@ void fx_light(uint3 id: SV_DispatchThreadID) {
     if (id.x >= pc.count->shown) return;
     uint i = pc.lists[pc.cap * 3 + id.x];
     Part p = pc.parts[i];
-    FxKind* k = pc.kinds + p.kind;
+    FxKind* k = kind_of(p);
     bool first = (p.flags & P_LIT) == 0;
     if (k->lit <= 0 || (!first && ((i + pc.f->number) & 3) != 0)) return;
     uint s = pcg(i * 31 + pcg(pc.f->number));

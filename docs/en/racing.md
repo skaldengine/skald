@@ -52,11 +52,25 @@ kind = "rail"
 
 Metres run along the middle of the road from the first point. `skald track show ring` draws the map with metres, corners and the speed on it. `skald track check ring` finds kinks, corners tighter than the road is wide, and places where the ground looks through.
 
+### On the road of a landscape
+
+A [landscape](land.md) builds roads of its own. A track can follow one instead of laying another:
+
+```toml
+# tracks/pass.toml, for a scene with land = "valley" and track = "pass"
+title = "Pass"
+land = "valley"
+spline = "main road"         # name of a [[spline]] in it that has a width
+start = 60
+```
+
+Points, width, banking and whether it is closed come from the spline, `width`, `points`, `[[kerb]]`, `[[wall]]` and `[[patch]]` are not allowed. The land carries and shows the road, so nothing is drawn twice. Laps, sectors, the grid, opponents and the map work as on any other track.
+
 The ground under the wheels is computed from the line itself, not from triangles, so it is smooth at any speed. Loose things and characters stand on the triangles.
 
 ### Surfaces
 
-`asphalt`, `concrete`, `kerb`, `paint`, `gravel`, `dirt`, `grass`, `sand`, `snow`, `ice`, `cobbles`, `metal`, `wood`. Each has grip, softness, roughness, dust and sound. Away from a track the surface comes from the [names of materials](sound.md#surfaces). Change or add some in `surfaces.toml`:
+`asphalt`, `concrete`, `kerb`, `paint`, `gravel`, `dirt`, `grass`, `sand`, `snow`, `ice`, `cobbles`, `metal`, `wood`. Each has grip, softness, roughness, dust and sound. Away from a track the surface comes from the names of materials: one that contains the name of a surface (`old_gravel`) is that surface, otherwise what [sound](sound.md#surfaces) knows about it counts. On a [landscape](land.md#ground) it is the ground that lies at each place, by its `name` and then by its texture. Snow that [weather](weather.md) lets fall covers all of them from 2 cm on, and opponents slow down for it. Change or add some in `surfaces.toml`:
 
 ```toml
 [gravel]
@@ -80,7 +94,7 @@ race.start{ laps = 5, cars = { "player", "rival_1", "rival_2" } }
 | `race.state` | `"grid"`, `"countdown"`, `"racing"`, `"finished"` |
 | `race.order()` | List of `{ car, place, lap, gap, best, last, done }` |
 | `race.results()` | The same after the finish |
-| `race.hud()` | Position, laps, times, map. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
+| `race.hud{ player, pane, list, map }` | Position, laps, times, map. `pane` = picture of a split screen, there without the list of the cars unless `list = true`. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
 | `race.cup{ rounds, points }` | A championship over several races, kept in `store` |
 
 Keys of `race.start`:
@@ -89,8 +103,9 @@ Keys of `race.start`:
 |---|---|---|
 | `cars` | `{ "player" }` | Names or entities. They stand on the grid in this order |
 | `player` | the first of `cars` | Whose finish ends the race, and who gets no driver |
+| `players` | `{ player }` | The same for several people. The race ends when all of them are home. Whoever is there first is driven on by the computer until then |
 | `rivals`, `makes`, `paints` | 0 | So many opponents are added, with these cars in turn (the player's without `makes`) and these tables of materials for [`paint`](scene-format.md#entity-a-thing) |
-| `last` | true | The player starts behind the opponents that were added |
+| `last` | true | The players start behind the opponents that were added |
 | `level` | 0.8 | Of the opponents, see below. Each gets a little more or less |
 | `laps`, `grid`, `countdown` | 3, 1.5, 3 | Laps, seconds before the lights, seconds of the lights |
 | `rolling` | false | The cars are free from the beginning |
@@ -103,7 +118,86 @@ Fields of a car on a track: `along` (m from the start), `across` (m from the mid
 
 `on("lap", …)`: `e.who`, `e.lap`, `e.time`, `e.best`. `on("sector", …)`: `e.who`, `e.sector`, `e.time`, `e.gap`. Laps count only if every sector was passed in order.
 
+`on("race_finish", …)`: `e.who`, `e.place`, `e.time`, for everybody who crosses the line at the end, people and drivers.
+
 Ghosts: `race.ghost.save("ring")` keeps the best lap, `race.ghost.show("ring")` lets it drive along.
+
+## Several people
+
+`drive.seat` is one person: a device, a camera, a part of the screen. It fits into [`skald/players`](building-blocks.md#skaldplayers), which lets people in by a key press and divides the screen:
+
+```lua
+local drive, race = require("skald/drive"), require("skald/race")
+local players = require("skald/players")
+players.start({
+    most = 4,
+    split = true,
+    make = function(p)
+        local e = world:spawn({ name = "Player " .. p.n, car = "kestrel" })
+        e.car:grid(p.n)
+        return drive.seat(e, { input = p.input, cam = p.cam })
+    end,
+})
+function begin()                                       -- when everybody is there
+    local all = {}
+    for i, p in players.list do all[i] = p.player.e end
+    race.start({ players = all, rivals = 4, laps = 3 })
+end
+function tick(dt)
+    for _, p in players.list do
+        p.player:drive(dt)
+        p.player:look(dt)
+    end
+end
+function draw()
+    for i, p in players.list do
+        race.hud({ player = p.player.e, pane = i })
+        p.player:hud()
+    end
+end
+```
+
+| | |
+|---|---|
+| `drive.seat(e, { input, cam, pane, view, rumble })` | `e` is an entity with a car. `view` as `drive.view`, each person changes their own. `rumble = false`: this gamepad does not shake |
+| `s:drive(dt)` | `drive.input` for this device. While the car has a `driver` only the camera can be changed |
+| `s:look(dt)`, `s:cut()`, `s:hud()` | `drive.camera`, `drive.cut`, `drive.hud` for its part of the screen |
+| `s:place(n, cam)`, `s:remove()` | Another picture, or none. `skald/players` calls them |
+
+Every picture costs about what a whole one of its size costs. Physics, opponents, ruts and sounds are computed once.
+
+## Over the network
+
+With `model = "rollback"` in [`net.toml`](networking.md) every computer computes all cars and only the pedals travel. Your own car answers at once, wheel to wheel contact is the same for everybody, and opponents cost nothing on the line. That is the model for races of up to 8 people.
+
+```toml
+# net.toml
+model = "rollback"
+players = 8
+[thing.car]
+match = "tag:car"
+```
+
+```lua
+-- scripts/ring.luau, for a scene with track = "ring" and preload = ["kestrel"]
+require("skald/race/online").start({ car = "kestrel", cars = 8, laps = 3 })
+```
+
+That is the whole game: whoever connects gets a car on the grid, the race starts when everybody pressed `use` or after `wait` seconds, drivers fill the field up to `cars`. Whoever comes during a race takes over the best placed car of a driver, and for whoever leaves a driver goes on.
+
+| Key | Default | |
+|---|---|---|
+| `car` | required | Name in `cars/`, or `function(player)` that returns one |
+| `cars` | 8 | So many cars race, people and drivers. The [grid](#tracksnametoml) needs as many slots |
+| `least`, `wait`, `again` | 1, 20, 12 | People needed, seconds before the first race and between two |
+| `ready` | `"use"` | Action with which somebody says that they are ready |
+| `laps`, `level`, `makes`, `paints` | 3, 0.8 | As in `race.start` |
+| `view`, `hud` | `"chase"`, true | Camera at the beginning. `hud = false`: draw your own |
+| `on_finish` | | `function(results)` |
+
+`online.state` is `waiting`, `race` or `results`, `online.left` the seconds until the next race, `online.mine()` the [seat](#several-people) at this screen.
+
+With `model = "server"` cars drive on the server, and the pedals of your own car take the way there and back, so use it for games in which driving is not the point. Clients see the cars roll, steer, brake and sound as they do on the server; damage and dirt are not sent.
 
 ## Opponents
 

@@ -2,6 +2,7 @@
 use super::{Moved, Phys, g, layer::FIRM, v};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
+use std::time::Instant;
 
 impl Phys {
     /// Lose Teile bewegen. Meldet neue Lagen.
@@ -18,10 +19,12 @@ impl Phys {
         self.w.gravity = v(self.rules.gravity);
         self.w.integration_parameters.num_solver_iterations = self.rules.iterations;
         self.w.integration_parameters.dt = (dt / n as f32).max(1e-4);
-        self.share_out();
+        let awake = self.share_out();
+        let t = Instant::now();
         for _ in 0..n {
             self.w.step_with_events(&self.apart, &self.ear);
         }
+        self.pace.feel(awake, t.elapsed().as_secs_f32() * 1e3 / n as f32);
         self.hear();
         for (id, h) in &self.bodies {
             let b = &self.w.bodies[*h];

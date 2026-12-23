@@ -1,5 +1,6 @@
 // Ein Teilchen bewegen: Schwere, Wind, Wirbel, Luftwiderstand, dann der Zusammenstoß mit der Welt.
 #pragma once
+#include "effect_force.slang"
 #include "effect_types.slang"
 #include "ground_maps.slang"
 #include "math.slang"
@@ -13,9 +14,9 @@ float3 swirl(FxKind* k, float3 p, float t) {
     float3 b = float3(vnoise(q * 2.7 + 11), vnoise(q * 2.7 + 47.1), vnoise(q * 2.7 + 83.9)) - .5;
     return (a * 2.6 + b * 1.2) * k->swirl;
 }
-/// Füße, Leiber und Klingen, die Luft vor sich herschieben
-float3 stirred(float3 p) {
-    float3 v = 0;
+/// Füße, Leiber, Klingen und Druckwellen, die Luft vor sich herschieben
+float3 stirred(float3 p, float age) {
+    float3 v = blown(p, age);
     for (uint i = 0; i < pc.f->treads_n; i++) {
         Tread t = pc.f->treads[i];
         float3 d = p - t.pos;
@@ -126,7 +127,7 @@ void live(inout Part p, FxKind* k, float dt, float now, bool scan, uint i) {
     if ((p.flags & P_REST) != 0) {
         // Aufgewirbelt wird nur Leichtes
         if (k->wind > .2) {
-            float3 v = stirred(p.pos);
+            float3 v = stirred(p.pos, p.age);
             if (dot(v, v) > .5) {
                 p.vel = v * k->wind + float3(0, length(v) * .4, 0);
                 p.flags &= ~(P_REST | P_PLANE | P_HIT);
@@ -136,8 +137,9 @@ void live(inout Part p, FxKind* k, float dt, float now, bool scan, uint i) {
     }
     float3 air = pc.wind * k->wind;
     if (k->swirl > 0) air += swirl(k, p.pos, now);
-    if (k->wind > 0 && pc.f->treads_n > 0) air += stirred(p.pos) * min(k->wind, 1);
+    if (k->wind > 0 && pc.f->treads_n + pc.world->gusts_n > 0) air += stirred(p.pos, p.age) * min(k->wind, 1);
     p.vel.y -= k->gravity * dt;
+    if (home_of(p) > 0) drawn_in(p, k, pc.world->homes + home_of(p), dt);
     p.vel = lerp(air, p.vel, exp(-k->drag * dt));
     if ((k->flags & HIT) != 0) {
         float l = length(p.vel);

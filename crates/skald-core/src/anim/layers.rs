@@ -22,6 +22,8 @@ pub struct Running<'a> {
     pub t: f32,
     pub speed: f32,
     pub hold: bool,
+    /// Am Ende stehen geblieben
+    pub over: bool,
 }
 /// Überblendete Haltung und wie viel davon Animationen bestimmen
 pub(super) struct Blend {
@@ -74,7 +76,8 @@ impl Animator {
     }
     pub fn running(&self) -> Option<Running<'_>> {
         let l = self.layers.last().filter(|l| !l.out)?;
-        Some(Running { name: &l.clip.name, t: l.t, speed: l.speed, hold: l.hold })
+        let over = l.hold && !l.clip.looped && l.t >= l.clip.len;
+        Some(Running { name: &l.clip.name, t: l.t, speed: l.speed, hold: l.hold, over })
     }
     /// Die laufende Animation an eine andere Stelle rücken, ohne dass Ereignisse dazwischen zählen
     pub fn seek(&mut self, t: f32) {

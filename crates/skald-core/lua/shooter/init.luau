@@ -7,7 +7,7 @@ local walk = require("skald/shooter/walk")
 local fire = require("skald/shooter/fire")
 local show = require("skald/shooter/show")
 local far = require("skald/shooter/far")
-local M = { list = {}, friendly = 0, decides = true, quiet = false, arms = arms, ability = ability }
+local M = { list = {}, seats = {}, friendly = 0, decides = true, quiet = false, arms = arms, ability = ability }
 local by_id = {}
 local S = {}
 S.__index = S
@@ -16,6 +16,13 @@ M.NOTHING = { x = 0, y = 0, yaw = 0, pitch = 0 }
 local DEFAULT = { hp = 100, armour = 0, speed = 3.8, run = 5.6, sneak = 1.9, jump = 4.4, eye = 1.62, low = 1.08 }
 local KNOWN = { team = true, weapons = true, abilities = true, seed = true, name = true, pools = true, quiet = true }
 
+-- Ein Platz vor dem Bildschirm wird frei
+function M.stand(seat)
+    local n = table.find(M.seats, seat)
+    if n then table.remove(M.seats, n) end
+    if M.player == seat.me then M.player = nil end
+    seat.leave()
+end
 function M.of(e) return e and by_id[e.id] end
 
 -- Aus einer Figur einen Schützen machen
@@ -46,6 +53,7 @@ function M.new(e, o)
     return s
 end
 function M.remove(s)
+    if s.seat then M.stand(s.seat) end
     show.remove(s)
     by_id[s.e.id] = nil
     ability.forget(s.e)
@@ -162,34 +170,6 @@ function S:hurt(amount, o)
     end
     return through + plate
 end
--- Fähigkeiten verletzen Schützen nach deren Regeln, alle anderen wie bisher
-local plain = ability.hurt
-function ability.hurt(e, amount, x)
-    if not M.decides then return end
-    local s = M.of(e)
-    if not s then return plain(e, amount, x) end
-    s:hurt(amount, {
-        by = M.of(x.by), pos = x.pos, dir = x.dir, armour = x.desc.armour, weapon = x.name, type = "",
-    })
-end
-local mend, state, blink = ability.heal, ability.kinds.buff, ability.kinds.blink
-function ability.heal(e, amount)
-    if M.decides then mend(e, amount) end
-end
--- Zustände von anderen sagt der Server, eigene gelten sofort
-function ability.kinds.buff(x)
-    if M.decides or x.on == x.by then state(x) end
-end
-function ability.kinds.blink(x)
-    local s = M.of(x.by)
-    if not s or s.led ~= "far" then blink(x) end
-end
-function ability.kinds.shove(e, v)
-    local s = M.of(e)
-    if s then walk.push(s, v) else e.vel = v end
-end
-function ability.kinds.blast(x) fire.blast(x.pos, x.desc, M.of(x.by), x.name) end
-
 -- Ein Schritt --------------------------------------------------------------
 local function use(s, c)
     local n = c.ability
@@ -277,19 +257,26 @@ function M.update(dt)
     for _, u in ability.list do
         if not u.own then ability.step(u, dt) end
     end
-    if M.player then require("skald/shooter/play").update(dt) end
+    for _, p in M.seats do
+        p.update(dt)
+    end
 end
 function M.draw() end
--- Diese Figur gehört dem Spieler dieses Rechners. o: { view = "first" oder "third" }
+-- Diese Figur gehört dem Spieler dieses Rechners. o: { view = "first" oder "third", fov }. Auf einem geteilten
+-- Bildschirm dazu `pane`, sein Bild, und `input`, sein Gerät
 function M.play(s, o)
-    local play = require("skald/shooter/play")
-    M.player = s
-    play.start(s, o or {})
-    return play
+    o = o or {}
+    local n = o.pane or 1
+    local p = M.seats[n] or (if n == 1 then require("skald/shooter/play") else require("skald/shooter/seat")())
+    if n == 1 then M.player = s end
+    M.seats[n] = p
+    p.start(s, o)
+    return p
 end
 function M.command() return require("skald/shooter/play").command() end
 
 fire.setup(M)
+require("skald/shooter/skills")(M)
 show.setup(M)
 walk.setup(M)
 far.setup(M)

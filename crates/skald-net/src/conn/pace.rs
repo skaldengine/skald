@@ -8,6 +8,9 @@ const FLOOR: f64 = 12_000.0;
 /// Steht so viel mehr in den Puffern unterwegs, ist die Leitung voll
 const QUEUE: Time = 80 * MS;
 
+/// Länger dauert auf der Erde kein Weg
+const SLOWEST: Time = 2 * SEC;
+
 #[derive(Default)]
 pub(super) struct Clock {
     smooth: f64,
@@ -18,7 +21,8 @@ pub(super) struct Clock {
 }
 impl Clock {
     pub fn measure(&mut self, rtt: Time, now: Time) {
-        let r = rtt.max(1) as f64;
+        // Wer Bestätigungen zurückhält, soll damit nicht erreichen, dass sich Pakete unbegrenzt ansammeln
+        let r = rtt.clamp(1, SLOWEST) as f64;
         if self.smooth == 0.0 {
             (self.smooth, self.var, self.low) = (r, r / 2.0, [r; 2]);
         }

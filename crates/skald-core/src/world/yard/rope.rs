@@ -30,6 +30,7 @@ impl World {
         let half = Vec3::X * points[0].distance(points[1]) * 0.5;
         let sides: &[f32] = if d.pair > 0.0 { &[-0.5, 0.5] } else { &[0.0] };
         let end = |k: usize| format!("#{}", links[k]);
+        let mut joints = vec![];
         for (i, s) in (0..=links.len()).flat_map(|i| sides.iter().map(move |s| (i, *s))) {
             let z = Vec3::Z * d.pair * s;
             let (a, b, at) = match i {
@@ -39,11 +40,13 @@ impl World {
                 _ => (end(i - 1), d.b.clone(), z + half),
             };
             let (friction, strength, name) = (d.damping * d.mass * 0.02, d.strength, d.name.clone());
-            self.join(&JointDesc { kind: "ball".into(), a, b, at, friction, strength, name, ..Default::default() })?;
+            let ball = JointDesc { kind: "ball".into(), a, b, at, friction, strength, name, ..Default::default() };
+            joints.push(self.join(&ball)?);
         }
         // Lange Ketten dehnen sich unter Last. Ein Seil vom Anfang zum Ende hält dagegen
+        let mut whole = 0;
         if !d.loose && b != End::default() {
-            self.join(&JointDesc {
+            whole = self.join(&JointDesc {
                 kind: "rope".into(),
                 a: d.b.clone(),
                 b: d.a.clone(),
@@ -56,6 +59,7 @@ impl World {
                 ..Default::default()
             })?;
         }
+        self.phys.tie_rope(&joints, whole);
         Ok(links)
     }
     fn link(&mut self, d: &ChainDesc, p: Vec3, q: Vec3, i: usize) -> Result<u32> {

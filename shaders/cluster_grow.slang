@@ -4,7 +4,8 @@
 #pragma once
 #include "cluster.slang"
 
-static const uint GROW_CARDS = 0x80000000;
+/// Bits von `Cluster::grow`, darunter eines je Halm, der verschwindet. Gegenstück: paged/blob.rs
+static const uint GROW_CARDS = 1u << 31, GROW_BLADES = 1u << 30;
 
 /// Wie weit der Weg zurückgelegt ist. own, next: Fehler dieser und der gröberen Stufe in Bildpunkten. Diese gilt,
 /// solange own ≤ 1 < next ist. Im feinen Teil des Wegs steht alles still, damit Kronen aus der Nähe dicht bleiben

@@ -2,12 +2,14 @@
 #[cfg(test)]
 mod afloat;
 mod ask;
+mod bundle;
 mod capsule;
 mod car;
 mod cart;
 mod cast;
 mod chips;
 mod column;
+mod far;
 mod field;
 mod flesh;
 mod float;
@@ -24,6 +26,7 @@ mod loose;
 mod many;
 mod men;
 mod mover;
+mod nature;
 mod pierce;
 mod rock;
 mod ruin;
@@ -37,6 +40,7 @@ mod tiles;
 mod touch;
 mod wall;
 
+pub use bundle::Beam;
 pub use capsule::Build;
 pub use car::{Crash, spin_between};
 pub use cart::Pedals;
@@ -68,6 +72,13 @@ use glam::{Quat, Vec3};
 use layer::{DECK, FIXED};
 use rapier3d::prelude::*;
 use std::collections::{BTreeMap, HashMap};
+
+/// Ab hier gehören Nummern von Körpern zu keinem Ding: Häuser einer Simulation, danach die Pflanzen einer Landschaft
+pub const NOBODY: u32 = 0xA000_0000;
+/// Gehört dieser Körper einem Ding? Gelände ist 0
+pub fn is_thing(body: u32) -> bool {
+    body != 0 && body < NOBODY
+}
 
 type V = rapier3d::math::Vector;
 #[inline]
@@ -111,6 +122,7 @@ pub struct Phys {
     span: f32,
     /// Feste Zahl von Kernen, 0 = so viele, wie sich lohnen
     pub threads: usize,
+    pace: many::Pace,
     /// Wo sich Festes geändert hat, falls jemand zuhört
     stirred: Option<Vec<Moving>>,
     /// Quader, in denen feste Körper dazukamen, gingen oder umzogen. Gerechnetes Wasser tastet dort neu ab
@@ -123,6 +135,8 @@ pub struct Phys {
     ruins: BTreeMap<u32, RigidBodyHandle>,
     /// Weiche Körper
     flesh: BTreeMap<u32, flesh::Flesh>,
+    /// Was fern von jeder Kamera wartet, siehe `far.rs`
+    still: BTreeMap<(u32, u32), far::Still>,
 }
 /// Umzug eines festen Körpers in einem Bild
 #[derive(Clone, Copy, Debug)]
@@ -163,6 +177,7 @@ impl Default for Phys {
             moved: vec![],
             rolled: vec![],
             span: 0.0,
+            pace: Default::default(),
             threads: 0,
             stirred: None,
             touched: vec![],
@@ -170,6 +185,7 @@ impl Default for Phys {
             adrift: Default::default(),
             ruins: Default::default(),
             flesh: Default::default(),
+            still: Default::default(),
         }
     }
 }
@@ -182,6 +198,7 @@ impl Phys {
             let b = self.dress(b.position(pose(p + q * (d.offset * scale), q)), d, id, FIXED)?;
             let b = if self.is_deck(id) { b.collision_groups(DECK) } else { b };
             self.fixed.insert(id, self.w.insert_collider(b, None));
+            self.set_belt(id, d.belt);
             self.touch(id);
         }
         Ok(())
@@ -256,6 +273,7 @@ impl Phys {
         if let Some(h) = self.bodies.remove(&id) {
             self.w.remove_body(h);
         }
+        self.apart.belts.remove(&id);
         if let Some(h) = self.fixed.remove(&id) {
             self.w.remove_collider(h);
         }

@@ -1,8 +1,8 @@
 //! Laufende Effekte: wo sie sind, was sie in diesem Schritt ausstoßen und wie sie leuchten.
 use super::{Fx, ribbon::Glow};
-use crate::effects::{EffectDesc, EmitterDesc, Library};
+use crate::effects::{EffectDesc, EmitterDesc, Library, Shape};
 use glam::{Quat, Vec3};
-use skald_render::VolumeView;
+use skald_render::{EffectGust, VolumeView};
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -63,19 +63,29 @@ impl Source {
         let glow = self.effect.light.as_ref().is_some_and(|l| l.life > 0.0 && self.age < l.life);
         // Ein Licht ohne Ende hält eine Quelle nur wach, wenn sie auch Teilchen ausstößt oder keine hat
         let burns = self.effect.volume.iter().any(|v| v.loops || self.age < v.delay + v.seconds);
+        let blows = self.effect.push.as_ref().is_some_and(|p| self.age < p.life);
         glow || burns
-            || self.effect.emitter.is_empty() && self.effect.volume.is_empty()
+            || blows
+            || self.effect.emitter.is_empty() && self.effect.volume.is_empty() && self.effect.push.is_none()
             || self.effect.emitter.iter().any(more)
     }
-    fn volumes(&self) -> impl Iterator<Item = VolumeView> {
+    /// `air`: Luft an einem Ort, in m/s
+    fn volumes(&self, air: &dyn Fn(Vec3) -> Vec3) -> impl Iterator<Item = VolumeView> {
         let (x, k) = (self.rot * Vec3::X, self.scale);
         self.effect.volume.iter().filter(|_| self.on()).filter_map(move |v| {
+            let (pos, height) = (self.pos + self.rot * v.at * k, v.height * k);
+            let part = v.part(self.age + if v.loops { self.id as f32 * 0.37 } else { 0.0 })?;
+            // Je höher es ist, desto schneller steigt es, und desto weniger neigt es sich. Eine Explosion treibt erst ab
+            let wave = (self.age * 0.9 + self.id as f32).sin() * 0.6 + (self.age * 2.3).sin() * 0.4;
+            let bend = v.wind * if v.loops { 1.0 + 0.3 * wave } else { part } / (9.8 * height.max(0.1)).sqrt();
+            let lean = (air(pos + Vec3::Y * height * 0.5) * bend).with_y(0.0).clamp_length_max(1.0);
             Some(VolumeView {
                 file: v.file.clone(),
-                pos: self.pos + self.rot * v.at * k,
-                height: v.height * k,
+                pos,
+                height,
+                lean: [lean.x, lean.z],
                 yaw: (-x.z).atan2(x.x),
-                part: v.part(self.age + if v.loops { self.id as f32 * 0.37 } else { 0.0 })?,
+                part,
                 loops: v.loops,
                 heat: v.heat * if v.loops { self.rate.min(1.5) } else { 1.0 },
                 density: v.density * self.tint[3],
@@ -84,7 +94,20 @@ impl Source {
             })
         })
     }
-    fn glow(&self) -> Option<(Glow, f32)> {
+    fn gust(&self) -> Option<EffectGust> {
+        let p = self.effect.push.as_ref().filter(|p| self.on() && self.age < p.life)?;
+        // Vorn wird sie immer langsamer, dahinter legt sich die Luft
+        let (t, radius) = (1.0 - self.age / p.life, p.radius * self.scale);
+        Some(EffectGust {
+            pos: (self.pos + self.rot * p.at * self.scale).into(),
+            radius,
+            power: p.power * self.scale.sqrt() * t * t,
+            front: radius * (1.0 - t * t),
+            age: self.age,
+            pad: 0,
+        })
+    }
+    fn glow(&self) -> Option<(Glow, f32, u32)> {
         let l = self.effect.light.as_ref().filter(|_| self.on())?;
         let (t, k) = (self.age, self.id as f32 * 1.7);
         let wave = (t * 11.0 + k).sin() * 0.6 + (t * 23.0 + k * 2.0).sin() * 0.4;
@@ -92,7 +115,7 @@ impl Source {
         let power = l.power * (1.0 + l.flicker * wave).max(0.0) * left * self.rate.min(1.5);
         let color = std::array::from_fn(|i| l.color[i] * self.tint[i]);
         let pos = self.pos + self.rot * l.at * self.scale;
-        (power > 0.0).then_some(((pos, color, power * self.scale, l.range), l.fog))
+        (power > 0.0).then_some(((pos, color, power * self.scale, l.range), l.fog, self.id))
     }
 }
 
@@ -116,6 +139,7 @@ impl Fx {
         s.age += dt;
         let step = if s.last.is_finite() { s.pos - s.last } else { Vec3::ZERO };
         s.last = s.pos;
+        self.stock.settle(s.id, s.pos, s.rot);
         let (way, own) = (step.length(), if s.follow.is_some() && dt > 0.0 { step / dt } else { s.vel });
         if !s.on() {
             return;
@@ -136,7 +160,9 @@ impl Fx {
             let late = if burst { self.begin(&s.name, k, s.pos) } else { Some(0.0) };
             let Some(late) = late else { continue };
             let (from, k) = (s.pos + s.rot * e.at * s.scale, s.scale);
+            let home = if e.is_tied() { self.stock.home(s.id, (s.pos, s.rot, s.scale), e.life[1]) } else { 0 };
             let r = self.release(l, e, effect.range, (n, late), |b| {
+                (b.home, b.thing) = (home, if e.shape == Shape::Surface { s.follow.unwrap_or(0) } else { 0 });
                 b.pos = from.into();
                 (b.step, b.span) = if e.rate > 0.0 || e.per_metre > 0.0 { (step.into(), dt) } else { ([0.0; 3], 0.0) };
                 b.rot = s.rot.into();
@@ -152,11 +178,22 @@ impl Fx {
             }
         }
     }
-    pub fn volumes(&self, cam: Vec3) -> Vec<VolumeView> {
+    pub fn volumes(&self, cam: Vec3, wind: Vec3) -> Vec<VolumeView> {
         let near = |s: &&Source| s.pos.distance(cam) < s.effect.range.max(1.0) + s.scale;
-        self.sources.iter().filter(near).flat_map(Source::volumes).collect()
+        let gusts: Vec<_> = self.sources.iter().filter_map(|s| Some((s.id, s.gust()?))).collect();
+        let mut all = vec![];
+        for s in self.sources.iter().filter(near) {
+            // Die eigene Druckwelle steckt schon in der Rechnung
+            let air = |p: Vec3| wind + gusts.iter().filter(|g| g.0 != s.id).map(|g| g.1.at(p)).sum::<Vec3>();
+            all.extend(s.volumes(&air));
+        }
+        all
     }
-    pub(super) fn glows(&self) -> impl Iterator<Item = (Glow, f32)> {
+    /// Druckwellen, die gerade laufen
+    pub fn gusts(&self) -> impl Iterator<Item = EffectGust> {
+        self.sources.iter().filter_map(Source::gust)
+    }
+    pub(super) fn glows(&self) -> impl Iterator<Item = (Glow, f32, u32)> {
         self.sources.iter().filter_map(Source::glow)
     }
 }

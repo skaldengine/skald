@@ -633,9 +633,23 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius |
 | `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |
 | `hair` | `[]` | Bone chains that trail behind a creature or an animal by themselves |
+| `breath` | 1 | How deeply it gasps after running, and bends over when it then stands still. 0 = does not breathe: machines, statues, the dead. `e.effort` reads and sets how much it is out of breath |
 | `detail` | 1 | 2 = keeps its [full pose](moves.md#many-characters) twice as far from the camera |
 
 `[cloth.<name>]` says how a cape, a skirt or hair made of bones falls: [Capes, coats and hair](moves.md#capes-coats-and-hair).
+
+`[spring.<name>]`: bones that swing after the body, such as strands of hair, pouches, tails, ears and straps. Any skeleton can have them, see [Characters of your own](own-characters.md#hair-pouches-and-tails).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `bones` | required | Names of bones, with `*` for any characters: `["x_hair*"]`. Everything that hangs on these bones swings too |
+| `stiff` | 0.5 | How strongly it wants back into its shape: 0 = a loose rope, 1 = a springy wire |
+| `damping` | 0.35 | How soon it stops swinging |
+| `gravity` | 1 | How much it hangs down when the body bends. At rest it hangs as it was modelled |
+| `air` | 0.5 | How much wind and headwind it catches |
+| `follow` | 0.3 | Share of the movement of the body that takes it along at once. 1 = swings only when the body turns |
+| `thick` | 0.015 | Distance to the body in metres |
+| `limit` | 70 | No bone bends further than this many degrees out of its shape |
 
 `[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 
@@ -646,6 +660,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `model` | `""` | Empty means the character starts unarmed and a script attaches a weapon later |
 | `offset`, `rot`, `scale` | 0, 0, 1 | Position in the hand |
 | `second` | 0.115 | Where the left hand grips when a pose sets `two = 1`: metres along the weapon behind the right hand |
+| `fist` | 0.85 | How far the fingers close around the grip: 0.35 = loose, 1 = a fist. Only for hands with single finger bones |
 | `blade` | required | `[from, to, radius]`: the part that hits, along the weapon, in metres |
 
 The weapon becomes its own entity called `<entity name>_waffe`.
@@ -654,7 +669,7 @@ The weapon becomes its own entity called `<entity name>_waffe`.
 
 Without `body` and `[beast]` the engine expects a human skeleton with these bone names:
 
-`hips`, `spine`, `chest`, `neck`, `head`, and on both sides (`_l`, `_r`) `clav`, `arm`, `fore`, `hand`, `leg`, `shin`, `foot`. Optional are `fingers_l/r` and `toe_l/r`.
+`hips`, `spine`, `chest`, `neck`, `head`, and on both sides (`_l`, `_r`) `clav`, `arm`, `fore`, `hand`, `leg`, `shin`, `foot`. Optional are `fingers_l/r` and `toe_l/r`. More bones may hang on them: single fingers, more vertebrae and twist bones [move by themselves](own-characters.md#more-bones-than-needed).
 
 Cloth is a grid of bones called `<sheet>_<column>_<row>`, starting at `_0_0`. The sheet hangs from the parent of its first bone. A sheet whose name starts with `skirt` is closed to a ring.
 

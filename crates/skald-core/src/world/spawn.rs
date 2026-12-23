@@ -1,5 +1,4 @@
 //! Dinge entstehen und vergehen: aus einer Beschreibung in der Szene oder im Skript.
-use super::things::HANGS;
 use super::{Body, Char, Entity, Look, Stance, World, kind::Kind};
 use crate::{
     anim::Animator,
@@ -21,7 +20,7 @@ impl World {
         // Nichts Halbes stehen lassen
         self.furnish(id, d).inspect_err(|_| self.remove(id))?;
         self.remember_spawned(id, d);
-        if let Some(b) = &mut self.births {
+        if let Some(b) = &mut self.others.births {
             b.push((id, Box::new(d.clone())));
         }
         Ok(id)
@@ -54,7 +53,8 @@ impl World {
             self.entities[i].hang_rope(r)?;
         }
         if d.car.is_some() {
-            return self.motorize(id, d);
+            self.motorize(id, d)?;
+            return self.start_effect(id);
         }
         let e = &mut self.entities[i];
         e.prev = e.xform();
@@ -74,21 +74,9 @@ impl World {
         }
         self.start_effect(id)
     }
+    /// Ein Ding entfernen, samt dem, was an ihm hängt
     pub fn remove(&mut self, id: u32) {
-        self.scrap(id);
-        self.clear_wreck(id);
-        self.phys.remove(id);
-        if let Some(p) = &mut self.flat {
-            p.space.remove(id);
-        }
-        self.fx.sources.retain(|e| e.follow != Some(id) && e.id != id);
-        if let Some(i) = self.index(id) {
-            self.entities.remove(i);
-        }
-        let hangs = |e: &Entity| e.attach.as_ref().is_some_and(|a| a.parent == id);
-        if self.entities.of(HANGS).any(hangs) {
-            self.entities.retain(|e| !hangs(e));
-        }
+        self.remove_all(&[id]);
     }
     /// Leeres Ding anhängen
     pub(crate) fn add(&mut self, name: &str, model: &str) -> u32 {
@@ -230,6 +218,8 @@ impl Char {
         let hurt = desc.hurt.iter().map(|s| Ok((bone(&s.0)?, bone(&s.1)?, s.2))).collect::<Result<_>>()?;
         let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
         anim.dress(&desc.cloth);
+        anim.hang(&desc.spring);
+        anim.breath.deep = desc.breath;
         if let Some(m) = &moves {
             anim.set_source(Some(m.start()), 0.0);
             anim.motion().shape(m.body);
@@ -269,6 +259,7 @@ impl Char {
             slip: Vec3::ZERO,
             hurt,
             doll: None,
+            slack: vec![],
             face: face.map(|k| Box::new(crate::face::Face::new(k, |n| rig.bone(n)))),
             desc,
         })

@@ -1,6 +1,9 @@
 //! Ordnet jeder Figur ihr verformbares Netz auf der Grafikkarte zu.
 use anyhow::Result;
-use skald_core::{face::Face, world::World};
+use skald_core::{
+    face::Face,
+    world::{CHAR, World},
+};
 use skald_render::{FaceLook, Renderer};
 use std::collections::HashMap;
 
@@ -30,7 +33,11 @@ impl Slots {
         }
         // Mit einem entladenen Netz sind auch seine Figuren fort
         self.free.retain(|f| r.res.skinned[f.1 as usize].mesh == f.0);
-        for e in &w.entities {
+        // Figuren und Tücher in der Reihenfolge der Dinge
+        let mut some: Vec<u32> = w.entities.of(CHAR).map(|e| e.id).chain(w.cloths.list.keys().copied()).collect();
+        some.sort_unstable();
+        some.dedup();
+        for e in some.iter().filter_map(|id| w.get(*id)) {
             let cloth = w.cloths.list.get(&e.id);
             let bones = match (&e.char, cloth) {
                 (Some(c), _) => &c.anim.skin[..],

@@ -1,5 +1,5 @@
 -- scene: ki
--- time: 260
+-- time: 420
 -- Bot for `skald test`: gets the seal through the ditch and the breach without being seen, then walks into the light
 -- and fights. Fails if somebody notices the thief, if nobody defends the fort, or if more than two strike at once.
 local combat = require("skald/combat")
@@ -33,13 +33,57 @@ local function steer(hero, goal)
     local d, ahead = vector.normalize(to), vector.normalize(flat(cam.target - cam.pos))
     return { x = vector.dot(d, vector.cross(ahead, UP)), y = vector.dot(d, ahead) }
 end
--- Vor der Bresche warten, bis alle in der Nähe weggehen
+-- Wer seine Runde geht, ist in den nächsten Sekunden vorherzusehen: { { Ort, Richtung, wann } … }, je halbe Sekunde.
+-- An jeder Ecke steht er so kurz wie erlaubt, danach kommt er der Gefahr am schnellsten näher
+local function ahead(me, secs)
+    local out, at, t = {}, me.e.pos, 0
+    local leg = me.data.leg
+    if not me.route or not leg then return { { at, dir_of(me.e.yaw), 0 } } end
+    while t < secs do
+        local to = me.route[leg]
+        local way = to - at
+        local d = vector.magnitude(way)
+        local dir = if d > 0.1 then vector.normalize(way) else dir_of(me.e.yaw)
+        for k = 0, math.ceil(d / 0.62) do
+            table.insert(out, { at + dir * math.min(k * 0.62, d), dir, t + k * 0.5 })
+        end
+        t += d / 1.25
+        for k = 0, 3 do
+            table.insert(out, { to, dir, t + k * 0.5 })
+        end
+        at, t, leg = to, t + 1.5, leg % #me.route + 1
+    end
+    return out
+end
+-- Wo der Dieb nach t Sekunden ist, wenn er jetzt losschleicht
+local function thief(pos, t)
+    local left = t * 1.15
+    for i = BRESCHE, #HIN do
+        local d = dist(flat(pos), flat(HIN[i]))
+        if left < d then return pos + vector.normalize(flat(HIN[i] - pos)) * left end
+        pos, left = HIN[i], left - d
+    end
+    return pos
+end
+-- Vor der Bresche warten, bis auf dem ganzen Weg zum Siegel niemand nah ist, der hinsieht
 local function clear(hero)
+    local way = 0
+    for i = BRESCHE, #HIN do
+        way += dist(if i == BRESCHE then hero.pos else HIN[i - 1], HIN[i])
+    end
+    local secs = way / 1.15
     for _, me in ai.list do
-        for _, q in { { hero.pos, if me.e.pos.y < 2 then 19 else 5 }, { HIN[#HIN], 13 } } do
-            local to = flat(q[1] - me.e.pos)
+        if me.kind ~= "guard" then continue end
+        if me.level ~= "calm" then return false end
+        for _, a in ahead(me, secs) do
+            if a[3] > secs then break end
+            local p = thief(hero.pos, a[3])
+            local to = flat(p - a[1])
             local d = vector.magnitude(to)
-            if me.kind == "guard" and d < q[2] and vector.dot(to / d, me.e.vel) > -0.6 then return false end
+            -- Von hinten kommt man bis auf ein paar Schritte heran. Am Siegel brennt Licht, dort sieht man ihn weiter
+            local behind = d > 0.1 and vector.dot(to / d, a[2]) < -0.7
+            local far = if behind then 3.5 elseif p.z < -6 then 13 else 9
+            if d < far then return false end
         end
     end
     return true

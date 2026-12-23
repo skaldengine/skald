@@ -1,0 +1,56 @@
+//! Speichern und Laden: Steht nach dem Laden alles so da wie beim Speichern?
+mod hilfe;
+
+use hilfe::{game, run};
+use skald_core::{assets::Assets, script::Game};
+
+/// Dasselbe Spiel aus seinem Spielstand
+fn again(g: &Game, a: &Assets) -> Game {
+    let store = g.world.borrow_mut().kept(true);
+    Game::new(a, "s", store).unwrap()
+}
+#[test]
+fn things_with_the_same_name_are_told_apart() {
+    let one = |x: u32| format!("[[prefab]]\nprefab = \"coin\"\npos = [{x}, 0, 0]\n");
+    let files = [
+        ("scenes/s.toml", &format!("{}{}{}", one(0), one(2), one(4))[..]),
+        ("prefabs/coin.toml", "[[entity]]\nname = \"coin\"\ntags = [\"coin\"]\nlight = {}\n"),
+        ("scripts/s.luau", "function start() if world.restored then return end world:all('coin')[2]:remove() end"),
+    ];
+    let a = game("stand_gleich", &files);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 2);
+    let at = |g: &Game| g.world.borrow().entities.iter().map(|e| e.pos.x).collect::<Vec<_>>();
+    let left = at(&g);
+    assert_eq!(left.len(), 2);
+    let mut g = again(&g, &a);
+    run(&mut g, &a, 2);
+    assert_eq!(at(&g), left, "another one is gone");
+}
+#[test]
+fn the_sky_the_fire_and_the_weather_stay() {
+    let scene = "[sky]\ntime = 8\nspeed = 60\n[weather]\nstate = \"clear\"\n[fire]\npower = 5\n";
+    let a = game("stand_himmel", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.eval("world.weather:set('storm', 0); world.fire_power = 0; world.env.fog = 0.02").unwrap();
+    run(&mut g, &a, 120);
+    let g = again(&g, &a);
+    let w = g.world.borrow();
+    let sky = w.scene.sky.as_ref().unwrap();
+    assert!((9.9..10.2).contains(&sky.time) && sky.speed == 60.0, "{}", sky.time);
+    assert_eq!((w.weather.name.as_str(), w.scene.fire.unwrap().power, w.scene.env.fog), ("storm", 0.0, 0.02));
+}
+#[test]
+fn a_flat_scene_keeps_its_bodies_and_its_camera() {
+    let scene = "[canvas]\n[[entity]]\nname = \"door\"\nbody = { size = [1, 2] }\n\
+                 [[entity]]\nname = \"box\"\npos = [4, 0, 0]\nbody = { kind = \"loose\", gravity = 0 }\n";
+    let a = game("stand_flach", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let change = "world:find('door'):collider(false); world:find('box').pos = v3(6, 1, 0); canvas.at = v2(3, 2)";
+    g.eval(&format!("{change}; canvas.zoom = 2")).unwrap();
+    run(&mut g, &a, 5);
+    let mut g = again(&g, &a);
+    run(&mut g, &a, 5);
+    assert_eq!(g.eval("return canvas.zoom, canvas.at.x, canvas.at.y").unwrap(), "2 3 2");
+    assert_eq!(g.eval("return canvas:free(v2(0, 1), v2(0.5, 0.5)), world:find('box').pos.x").unwrap(), "true 6");
+}

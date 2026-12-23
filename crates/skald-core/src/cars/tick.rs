@@ -1,6 +1,10 @@
 //! Ein Bild für alle Autos: Fahrer denken, jedes Auto rechnet seine kleinen Schritte, dann stößt die Engine sie an
 //! Wände und aneinander.
-use super::{Assist, Driver, Garage, Vehicle, floor::Floor};
+use super::{
+    Assist, Driver, Garage, Vehicle,
+    floor::Floor,
+    soil::{self, Names},
+};
 use crate::{
     phys::spin_between,
     world::{Event, World},
@@ -40,6 +44,7 @@ impl World {
                 g.crashes(self);
                 g.laps(self);
                 g.trace(self);
+                g.press(self);
             }
             g.show(self);
             g.sing(self);
@@ -57,6 +62,10 @@ impl Garage {
         self.cars.retain(|id, _| w.index(*id).is_some());
         for (id, v) in &mut self.cars {
             let Some(e) = w.get(*id) else { continue };
+            if v.led {
+                v.car.follow(e.pos, e.rot.normalize(), w.dt);
+                continue;
+            }
             if e.pos.distance_squared(v.car.origin()) > 1e-4 || e.rot.dot(v.car.s.rot).abs() < 0.99999 {
                 v.car.place(e.pos, e.rot.normalize(), 0.0);
                 v.lap.moved();
@@ -69,7 +78,7 @@ impl Garage {
         if self.cars.values().all(|v| v.driver.is_none()) {
             return;
         }
-        let r = &t.road;
+        let (r, white) = (&t.road, soil::snow(w)[0]);
         let all: Vec<(u32, Other)> = self
             .cars
             .iter()
@@ -83,15 +92,16 @@ impl Garage {
             .collect();
         for (id, v) in &mut self.cars {
             let Some(line) = &v.line else { continue };
-            let Some(d) = &mut v.driver else { continue };
-            // Können und Nässe entscheiden, wie schnell die Kurven gehen
-            let basis = (d.pilot.mood.use_of_grip(), w.weather.wet.min(1.0));
-            if (basis.0 - d.basis.0).abs() > 0.01 || (basis.1 - d.basis.1).abs() > 0.04 {
-                let s = self.surfaces.need(&r.desc.surface).map_or(0, |s| s);
-                let s = self.surfaces.get(s);
-                let hold = s.grip * (1.0 + (v.make.tyres[0].loose - 1.0) * s.loose);
-                let skill = Skill::of(&v.make.desc, &v.make.tyres, basis.1);
-                (d.pace, d.basis) = (Arc::new(pace(line, &skill, basis.0, &|_| hold)), basis);
+            let Some(d) = v.driver.as_mut().filter(|_| !v.led) else { continue };
+            // Können, Nässe und Schnee entscheiden, wie schnell die Kurven gehen
+            let basis = [d.pilot.mood.use_of_grip(), w.weather.wet.min(1.0), white];
+            if basis.iter().zip(d.basis).zip([0.01, 0.04, 0.2]).any(|((a, b), much)| (a - b).abs() > much) {
+                let name = if white >= 1.0 { "snow" } else { r.desc.surface.as_str() };
+                let s = self.surfaces.get(self.surfaces.find(name).unwrap_or(0));
+                let thin = if white < 1.0 { 1.0 - 0.5 * white } else { 1.0 };
+                let hold = s.grip * (1.0 + (v.make.tyres[0].loose - 1.0) * s.loose) * thin;
+                let skill = Skill::of(&v.make.desc, &v.make.tyres, basis[1]);
+                (d.pace, d.basis) = (Arc::new(pace(line, &skill, basis[0], &|_| hold)), basis);
             }
             let me = v.place.map_or(0.0, |p| p.s);
             let near: Vec<Other> = all
@@ -131,10 +141,20 @@ impl Garage {
     fn roll(&mut self, w: &mut World) {
         let dt = w.dt;
         let wind = w.wind();
-        let soil = self.surfaces.find(ground_name(&w.scene.sound.ground)).unwrap_or(0);
+        let surfaces = self.surfaces.clone();
+        let soil = surfaces.find(soil::for_cars(&w.scene.sound.ground)).unwrap_or(0);
+        let (snow, white) = (soil::snow(w), surfaces.find("snow").unwrap_or(soil));
         let asked = RefCell::new(BTreeSet::new());
+        let beds = RefCell::new(std::mem::take(&mut self.beds));
+        let track = self.track.clone().filter(|t| !t.road.desc.on_land());
         for (id, v) in &mut self.cars {
             v.ghost = (v.ghost - dt).max(0.0);
+            if v.led {
+                let (pos, rot) = (v.car.origin(), v.car.s.rot);
+                w.phys.car_send(*id, pos, rot, Vec3::ZERO, Vec3::ZERO);
+                v.sent = (pos, rot, Vec3::ZERO, Vec3::ZERO);
+                continue;
+            }
             let c = &mut v.car;
             let wanted = c.pedals;
             if v.held {
@@ -143,19 +163,23 @@ impl Garage {
             let reach = Vec3::splat(v.make.desc.size[0] * 0.5 + REACH + c.s.vel.length() * dt);
             let mid = c.s.pos.as_vec3();
             let floor = Floor {
-                road: self.track.as_ref().map(|t| &t.road),
+                road: track.as_ref().map(|t| &t.road),
                 last: Cell::new(f32::NAN),
                 phys: &w.phys,
                 height: w.height.as_deref(),
                 known: &self.known,
-                soil,
+                land: w.scape.as_ref().map(|s| &*s.country),
+                beds: &beds,
+                names: Names { all: &surfaces, heard: &w.book.surfaces, soil },
+                snow,
+                white,
                 asked: &asked,
                 solid: w.phys.solid_in(mid - reach, mid + reach),
                 wet: w.weather.wet.clamp(0.0, 1.0),
                 puddles: w.weather.puddles,
             };
             let (from, turned) = (c.s.pos, c.s.rot);
-            c.step(dt, &floor, &self.surfaces, &Air { wind, draft: v.draft });
+            c.step(dt, &floor, &surfaces, &Air { wind, draft: v.draft });
             c.pedals = wanted;
             // Mittleres Tempo über die kleinen Schritte: Damit landet der Körper der Engine genau hier
             let vel = ((c.s.pos - from) / dt as f64).as_vec3();
@@ -163,8 +187,9 @@ impl Garage {
             let origin = (from - (turned * v.make.desc.middle()).as_dvec3()).as_vec3();
             w.phys.car_send(*id, origin, turned, vel, spin);
             v.sent = (c.origin(), c.s.rot, vel, spin);
-            v.soil(&self.surfaces, dt);
+            v.soil(&surfaces, dt);
         }
+        self.beds = beds.into_inner();
         // Gewicht auf losen Teilen und Belag neuer Dinge
         for (_, v) in self.cars.iter().filter(|(_, v)| v.car.out.wheels.iter().any(|o| o.who > 0)) {
             for o in v.car.out.wheels.iter().filter(|o| o.touching && o.who > 0) {
@@ -172,9 +197,7 @@ impl Garage {
             }
         }
         for who in asked.into_inner() {
-            let name =
-                w.get(who).and_then(|e| w.surface_of(&w.book.surfaces, e)).map(|i| w.book.surfaces.get(i).name.clone());
-            let kind = name.and_then(|n| self.surfaces.find(ground_name(&n))).unwrap_or(0);
+            let kind = w.get(who).and_then(|e| soil::of_thing(w, &surfaces, e)).unwrap_or(0);
             self.known.insert(who, kind);
         }
     }
@@ -229,15 +252,6 @@ impl Garage {
         }
     }
 }
-/// Name eines Belags für Autos zu einem Belag des Klangs
-fn ground_name(n: &str) -> &str {
-    match n {
-        "stone" | "tile" | "brick" => "concrete",
-        "mud" | "earth" => "dirt",
-        "leaves" | "moss" => "grass",
-        n => n,
-    }
-}
 /// Zurück auf die Straße, dort wo es sie verlassen hat, ohne Tempo
 pub fn put_back(v: &mut Vehicle, r: &skald_drive::track::Road) {
     let at = r.place(v.car.origin()).or(v.place).unwrap_or_default();
@@ -250,7 +264,7 @@ pub fn put_back(v: &mut Vehicle, r: &skald_drive::track::Road) {
 }
 impl Driver {
     pub fn new(mood: skald_drive::pilot::Mood, seed: u64) -> Self {
-        Self { pilot: skald_drive::pilot::Pilot::new(mood, seed), pace: Default::default(), basis: (-1.0, 0.0) }
+        Self { pilot: skald_drive::pilot::Pilot::new(mood, seed), pace: Default::default(), basis: [-1.0, 0.0, 0.0] }
     }
 }
 /// Beschleunigung durch Stöße, die noch als Fahren gilt

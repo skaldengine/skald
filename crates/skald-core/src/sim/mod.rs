@@ -9,6 +9,7 @@ mod look;
 mod paint;
 mod report;
 mod smoke;
+mod solid;
 
 pub use report::person;
 
@@ -30,6 +31,8 @@ pub struct Living {
     looks: Looks,
     /// Höhen der Brücken je Stück Straße
     bridges: bridge::Bridges,
+    /// Häuser und Brücken, gegen die Figuren laufen
+    solid: solid::Solids,
     /// Straßen und Höfe auf dem Boden
     paint: Option<paint::Paint>,
     colors: Option<Colors>,
@@ -137,6 +140,7 @@ impl Living {
             sim,
             looks,
             bridges: Default::default(),
+            solid: Default::default(),
             colors: None,
             colored: Default::default(),
             lines: vec![],
@@ -156,10 +160,22 @@ fn soil(w: &World) -> Soil {
 impl World {
     /// Die Simulation der Szene aufbauen
     pub(crate) fn plan_sim(&mut self, a: &Assets) -> Result<()> {
-        self.sim = match self.scene.sim.clone() {
-            Some(n) => Some(Box::new(Living::new(a, self, &n).with_context(|| format!("simulation '{n}'"))?)),
-            None => None,
-        };
+        if let Some(mut old) = self.sim.take() {
+            old.solid.clear(self);
+        }
+        let Some(n) = self.scene.sim.clone() else { return Ok(()) };
+        let l = Living::new(a, self, &n).with_context(|| format!("simulation '{n}'"))?;
+        self.enter_sim(a, l)
+    }
+    /// Seine Häuser fest machen und es zur Simulation der Szene erklären
+    fn enter_sim(&mut self, a: &Assets, mut l: Living) -> Result<()> {
+        for m in l.walls() {
+            if !self.phys.has_mesh(&m) {
+                self.phys.meshes.entry(m.clone()).or_default().tri = Some(a.solid(&m)?);
+            }
+        }
+        l.settle(self);
+        self.sim = Some(Box::new(l));
         Ok(())
     }
     /// Dateien neu lesen und mit dem weiterlaufen, was gerade ist
@@ -170,8 +186,11 @@ impl World {
         }
         let desc = SimDesc::read(&files(a, &n)?, &[])?;
         let sim = Sim::load(desc, &soil(self), &l.sim.save()?)?;
-        self.sim = Some(Box::new(Living::with(a, self, &n, sim)?));
-        Ok(())
+        let new = Living::with(a, self, &n, sim)?;
+        if let Some(mut old) = self.sim.take() {
+            old.solid.clear(self);
+        }
+        self.enter_sim(a, new)
     }
     /// Ein Bild Spielzeit
     pub(crate) fn step_sim(&mut self) {
@@ -182,6 +201,7 @@ impl World {
         l.sim.advance(self.dt);
         l.moved = (l.sim.clock.tick as f32 + l.sim.clock.part() - before).max(0.0);
         l.bridges.fit(&l.sim, self);
+        l.settle(self);
         let new = l.paint.as_mut().map_or(vec![], |p| p.fit(&l.sim));
         if let Some(p) = l.paint.as_ref().filter(|_| !new.is_empty()) {
             self.clear_plants(p, &new);

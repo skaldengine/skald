@@ -1,10 +1,12 @@
 -- Verstand einer Figur: eine Liste von Möglichkeiten, von denen jede sagt, wie gern sie jetzt dran wäre. Die beste
 -- läuft als Ablauf mit wait(), bis sie fertig ist oder eine andere deutlich besser wird. Jede Wahl wird mit Grund
 -- notiert.
-local M = { list = {}, by = {}, frame = 0 }
+local M = { list = {}, by = {}, begun = {}, left = {} }
 local Mind = {}
 Mind.__index = Mind
 
+-- So weit weg von jedem Zuschauer genügt es, seltener nachzudenken
+local FAR = 60
 -- So viel besser muss eine andere sein, damit jemand mitten in etwas aufhört
 local STICKY = 0.08
 local HISTORY = 16
@@ -21,6 +23,9 @@ function M.new(e, o)
         since = time.now,
         started = time.now,
         data = o.data or {},
+        -- Hier gehört er hin, wenn nichts anderes gesagt ist
+        home = o.home or e.pos,
+        home_yaw = e.yaw,
         cool = {},
         log = {},
         scores = {},
@@ -31,7 +36,7 @@ function M.new(e, o)
     }, Mind)
     local s = table.clone(o.senses or {})
     s.team = me.team
-    e:senses(s)
+    me.senses = s
     M.by[e.id] = me
     table.insert(M.list, me)
     return me
@@ -40,10 +45,9 @@ end
 function M.drop(e)
     local me = M.by[e.id]
     if not me then return end
-    me:quit()
-    M.by[e.id] = nil
     local i = table.find(M.list, me)
     if i then table.remove(M.list, i) end
+    M.leave(me)
     if e.alive then
         e:senses(nil)
         e:halt()
@@ -51,6 +55,14 @@ function M.drop(e)
 end
 
 function M.of(e) return M.by[e.id] end
+-- Aufhören: Trupp, Marken und Orte wieder hergeben, siehe `M.left`
+function M.leave(me)
+    me:quit()
+    M.by[me.e.id] = nil
+    for _, f in M.left do
+        f(me)
+    end
+end
 
 -- Wie lange schon in dieser Stimmung
 function Mind:mood() return time.now - self.since end
@@ -171,112 +183,53 @@ function Mind:choose(list, depth)
     if o.options then self:choose(o.options, depth + 1) end
 end
 
+-- Kämpfer haben ihr Leben in `f`, alle anderen im Bauteil `health`, wenn sie eins haben
+function Mind:dead()
+    if self.f then return self.f:dead() end
+    return self.life ~= nil and self.life.dead == true
+end
+
 function Mind:update(dt)
     if self.f then
         self.f:update(dt, self.foe and self.foe.who)
-        if self.f:dead() then
-            if not self.gone then
-                self.gone = true
-                self:quit()
-                self.e:halt()
-                self:note("mood", "dead", "")
-            end
-            return
+    end
+    if not self.woken then
+        -- Beim ersten Mal, wenn alle schon da sind: Sinne einschalten, an einen Spielstand anknüpfen
+        self.woken = true
+        self.e:senses(self.senses)
+        for _, f in M.begun do
+            f(self)
         end
     end
+    if self:dead() then
+        if not self.gone then
+            self.gone = true
+            self:quit()
+            self.e:halt()
+            self:note("mood", "dead", "")
+        end
+        return
+    end
     if self.asleep or time.now < self.next then return end
-    -- Weit weg von der Kamera genügt es, seltener nachzudenken
-    local far = dist(self.e.pos, cam.pos)
-    self.next = time.now + (self.o.every or 0.25) * (if far > 60 then 3 else 1)
+    self.next = time.now + (self.o.every or 0.25) * (if self.e.watched > FAR then 3 else 1)
     self:look_around()
     self.scores = {}
     self:choose(self.options, 1)
 end
 
 function M.update(dt)
+    -- Wer nur zusieht, denkt nicht: Der Server schickt, was seine Figuren tun
+    if not world.decides then return end
     for k = #M.list, 1, -1 do
         local me = M.list[k]
         if me.e.alive then
             me:update(dt)
         else
-            me:quit()
-            M.by[me.e.id] = nil
             table.remove(M.list, k)
+            M.leave(me)
         end
     end
 end
 
--- Bausteine für Abläufe ------------------------------------------------------
--- Hingehen und warten. Rückgabe: true, wenn er angekommen ist
-function Mind:reach(goal, o, max)
-    local e = self.e
-    e:go_to(goal, o)
-    local t = 0
-    while t < (max or 60) do
-        t += wait(0)
-        local g = e.going
-        if g == "there" then return true end
-        if g == nil or g == "blocked" or g == "stuck" then return false end
-    end
-    return false
-end
-
--- Sich hindrehen
-function Mind:turn_to(p, rate)
-    local e = self.e
-    for _ = 1, 240 do
-        local w = wrap(yaw_to(e.pos, p) - e.yaw)
-        if math.abs(w) < 4 then return end
-        turn(e, yaw_to(e.pos, p), (rate or 200) * clamp(math.abs(w) / 40, 0.2, 1), time.dt)
-        wait(0)
-    end
-end
-
--- Stehen und umherschauen
-function Mind:scan(secs)
-    local e = self.e
-    local t, yaw = 0, e.yaw
-    while t < secs do
-        e:look(e.pos + dir_of(yaw + rand(-65, 65)) * 6 + v3(0, 1.5, 0))
-        local s = math.min(rand(0.9, 1.9), secs - t)
-        t += math.max(wait(s), s)
-    end
-    e:look(nil)
-end
-
--- Für `skald ai`: warum tut er das?
-function M.who(name)
-    local e = if type(name) == "string" then world:find(name) else name
-    local me = e and M.by[e.id]
-    if not me then return nil end
-    local options, history = {}, {}
-    for _, s in me.scores do
-        table.insert(options, s)
-    end
-    table.sort(options, function(a, b)
-        if a.depth ~= b.depth then return a.depth < b.depth end
-        if a.score ~= b.score then return a.score > b.score end
-        return a.name < b.name
-    end)
-    for _, h in me.log do
-        table.insert(history, { ago = time.now - h.t, kind = h.kind, name = h.name, why = h.why, score = h.score })
-    end
-    local top, f = me.path[1], me.foe
-    return {
-        name = e.name,
-        kind = me.kind or "",
-        level = me.level,
-        level_for = me:mood(),
-        doing = me:doing(),
-        why = top and top.why or "",
-        going = e.going or "",
-        hp = me.f and me.f.hp,
-        squad = me.squad and me.squad.name,
-        token = me.token,
-        foe = f and { name = f.who.name, aware = f.aware, seen = f.seen, since = f.since, how = f.how },
-        options = options,
-        history = history,
-    }
-end
-
+require("skald/ai/acts")(Mind)
 return M
