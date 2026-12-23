@@ -51,8 +51,13 @@ fn list(s: &mut String, name: &str, keys: &[Key], text: impl Fn(&Key) -> String,
 
 /// Was man aufmacht, statt dass es von selbst losgeht
 fn opens(name: &str) -> bool {
-    let part = |w: &str| ["open", "door", "gate", "drawer", "hatch", "shutter"].iter().any(|o| w.contains(o));
-    name.split('_').any(|w| part(w) || ["lid", "chest", "flap"].contains(&w))
+    let part = |w: &str| {
+        let any =
+            ["open", "door", "gate", "drawer", "hatch", "shutter"].iter().any(|o| w.starts_with(o) || w.ends_with(o));
+        any && !["outdoor", "indoor", "frigate"].contains(&w)
+    };
+    let mut words = name.split('_').map(|w| w.trim_end_matches(|c: char| c.is_ascii_digit()));
+    words.any(|w| part(w) || ["lid", "chest", "flap"].contains(&w))
 }
 /// Je Ding die Zeile `parts.clip`. `file`: Name der Datei in `clips/`. Dazu, wie viele auf jemanden warten
 pub fn parts(file: &str, tracks: &[Track]) -> (HashMap<String, String>, usize) {
@@ -140,6 +145,11 @@ mod tests {
         assert_eq!(of("gate_mill"), "parts.clip = { file = \"clips/gate\", track = \"gate_mill\" }\n");
         assert!(of("gate_cart").contains("clip = \"wobble\"") && !of("gate_cart").contains("play"));
         assert!(p.values().all(|s| s.parse::<toml::Table>().is_ok()));
+    }
+    #[test]
+    fn a_door_is_known_by_its_name() {
+        assert!(["frontdoor2", "door_l", "old_gate", "gates", "opening", "chest_01"].iter().all(|n| opens(n)));
+        assert!(!["outdoor_fan", "navigated", "wheel", "", "orchestra"].iter().any(|n| opens(n)));
     }
     #[test]
     fn the_file_can_be_read_again() {
