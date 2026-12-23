@@ -5,7 +5,18 @@
 ```sh
 skald edit                          # game and scene of last time
 skald edit --scene harbour
+skald edit --projects               # begin with the list of projects, also inside of a game
 ```
+
+## Projects
+
+Outside of a game `skald edit` opens a window with your projects. On Windows, a double click on `skald.exe` does the same, without a console.
+
+*New project* shows every [kind of game](kinds-of-games.md) with a picture and a sentence. Choose one, give it a name and a folder, and it is created and opens: the same game that `skald new` makes. New projects go to the folder `Skald` in your documents unless you choose another one. If a name cannot be used or the folder exists already, the window says so before anything is written.
+
+*Open project* looks for a folder with a `game.toml`. You can also drop such a folder into the window. *Recent* shows what you had open last, with a picture of the scene. The cross takes a project off the list and leaves its folder alone. Projects whose folder is gone are marked, and *Remove the missing ones* clears them away.
+
+While you work, the menu *File* has *New project*, *Open project*, *Recent projects* and *Close project*. The editor asks about changes that are not saved, then it starts again with the other project.
 
 It reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
@@ -241,7 +252,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 
 ## Without hands
 
-`skald edit --script steps.json` runs the editor without a window, performs the steps and exits with an error if one fails. `--shot out.png` saves a picture of the whole editor at the end. `--size 1920x1080` and `--scale 1.5` set the size and the scale of the interface.
+`skald edit --script steps.json` runs the editor without a window (with `--projects` it begins in the window with the projects; its list and the default folder are then empty ones of their own, deleted at the end), performs the steps and exits with an error if one fails. `--shot out.png` saves a picture of the whole editor at the end. `--size 1920x1080` and `--scale 1.5` set the size and the scale of the interface.
 
 ```json
 [
@@ -262,6 +273,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 | `key`, `type` | `Ctrl+P`, text into the focused field |
 | `run` | id of a command, for example `edit.undo` |
 | `scene` | open this scene |
+| `project` | open the project in this folder, also from the window with the projects |
 | `panel` | id of a panel to bring to the front, for example `sound` |
 | `camera` | `pos`, `target` |
 | `wait` | frames, 60 per second |

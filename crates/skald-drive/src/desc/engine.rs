@@ -42,7 +42,17 @@ impl EngineDesc {
         ensure!(self.torque.len() >= 2, "engine.torque needs at least two points [rpm, Nm]");
         ensure!(self.torque.windows(2).all(|w| w[0][0] < w[1][0]), "engine.torque: the rpm have to rise");
         ensure!(self.inertia > 0.0, "engine.inertia has to be above 0");
-        ensure!(self.limit > self.idle, "engine.limit has to be above engine.idle");
+        ensure!(
+            self.idle >= 0.0 && self.limit > self.idle,
+            "engine.limit has to be above engine.idle, and that 0 or above"
+        );
+        ensure!(self.limit <= 1.0e5, "engine.limit is in turns a minute, at most 100000");
+        ensure!(self.peak() > 0.0, "engine.torque needs at least one point above 0 Nm");
+        ensure!(self.drag >= 0.0, "engine.drag is in Nm and has to be 0 or above");
+        if let Some(t) = &self.turbo {
+            ensure!((0.0..=1.0).contains(&t.share), "engine.turbo.share is a share of the torque, 0 to 1");
+            ensure!(t.from > 0.0 && t.lag >= 0.0, "engine.turbo: from has to be above 0 and lag 0 or above");
+        }
         ensure!(
             SOUNDS.contains(&self.sound.as_str()),
             "engine.sound '{}' does not exist. Allowed: {}",
@@ -84,7 +94,14 @@ impl GearDesc {
     pub(super) fn check(&self) -> Result<()> {
         ensure!(!self.gears.is_empty(), "gearbox.gears needs at least one ratio");
         ensure!(self.gears.windows(2).all(|w| w[0] > w[1]), "gearbox.gears have to fall, first gear first");
+        ensure!(self.gears.iter().all(|g| *g > 0.0), "gearbox.gears have to be above 0");
         ensure!(self.last > 0.0, "gearbox.final has to be above 0");
+        ensure!(
+            self.reverse > 0.0,
+            "gearbox.reverse has to be above 0, the engine knows by itself that it is backwards"
+        );
+        ensure!(self.efficiency > 0.0 && self.efficiency <= 1.0, "gearbox.efficiency is above 0 and at most 1");
+        ensure!(self.shift >= 0.0, "gearbox.shift is in seconds, 0 or above");
         Ok(())
     }
     /// Übersetzung vom Motor zum Rad, rückwärts negativ, im Leerlauf 0

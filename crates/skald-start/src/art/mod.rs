@@ -13,5 +13,9 @@ pub fn find(name: &str) -> Option<Make> {
     ALL.iter().find(|a| a.0 == name).map(|a| a.1)
 }
 pub fn write(dir: &Path, names: &[impl AsRef<str>]) -> Result<()> {
-    names.iter().map(AsRef::as_ref).try_for_each(|n| find(n).with_context(|| format!("there is no art '{n}'"))?(dir))
+    names.iter().map(AsRef::as_ref).try_for_each(|n| {
+        find(n).with_context(|| format!("there is no art '{n}'"))?(dir)?;
+        crate::progress::step();
+        Ok(())
+    })
 }

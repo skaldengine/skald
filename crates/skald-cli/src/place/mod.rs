@@ -1,8 +1,4 @@
 //! Um welches Spiel geht es, und wo wird gearbeitet? Entscheidet das einmal am Anfang jedes Befehls.
-mod new;
-
-pub use new::NewGame;
-
 use anyhow::{Context, Result, bail};
 use skald_core::files::{Workspace, children, games, is_game};
 use std::path::{Path, PathBuf};

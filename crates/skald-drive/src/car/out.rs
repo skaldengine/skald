@@ -56,6 +56,8 @@ pub struct Out {
     pub shifted: bool,
     pub cut: bool,
     pub blow: bool,
+    /// Der Zustand war zerstört: Es steht wieder dort, wo es zuletzt heil war
+    pub mended: bool,
 }
 impl Out {
     pub(super) fn begin(&mut self) {

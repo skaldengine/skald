@@ -2,7 +2,9 @@
 use super::{
     Job,
     convert::{Cut, Import},
-    lamps, motion, prefab,
+    lamps,
+    merge::foreign,
+    motion, prefab,
     source::{Source, sentence},
     store::bounds,
 };
@@ -12,6 +14,7 @@ use glam::Vec3;
 pub fn run(j: &Job) -> Result<()> {
     let name = &j.name;
     let mut file = Source::new(&j.doc, name, j.o)?;
+    file.looks.avoid(foreign(&j.dir, name)?, &mut file.notes);
     let mut i = file.convert(Cut::All)?;
     j.write_sets(&i, |_| false)?;
     j.add_materials(&i.materials, &mut i.notes)?;

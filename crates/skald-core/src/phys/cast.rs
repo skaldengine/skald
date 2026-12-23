@@ -28,6 +28,10 @@ const FAR: f32 = 24.0;
 
 /// Boden: in Schritten entlanggehen, dann verfeinern
 pub(super) fn hit_ground(from: Vec3, d: Vec3, limit: f32, h: &Height) -> Option<Hit> {
+    // Ohne Richtung käme der Strahl nie von der Stelle, und bei großer Reichweite endete die Suche nicht
+    if d == Vec3::ZERO {
+        return None;
+    }
     let below = |t: f32| {
         let p = from + d * t;
         // Aus der Ferne genügt es grob. Unter dem Boden kann noch eine Höhle sein
@@ -61,6 +65,12 @@ mod tests {
     use super::*;
     use crate::scene::ColliderDesc;
     use glam::Quat;
+    #[test]
+    fn a_ray_without_a_direction_ends() {
+        assert!(Phys::default().ray(Vec3::Y, Vec3::ZERO, f32::INFINITY, Some(Height::flat())).is_none());
+        let down = Phys::default().ray(Vec3::Y, Vec3::NEG_Y, f32::INFINITY, Some(Height::flat())).unwrap();
+        assert!((down.dist - 1.0).abs() < 1e-2);
+    }
     #[test]
     fn mesh_collider_stops_rays_from_both_sides() {
         let mut p = Phys::default();

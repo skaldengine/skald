@@ -65,6 +65,8 @@ pub enum Ask {
     Listen(String),
     /// Bereich in ein eigenes Fenster
     NewWindow(String),
+    /// Dieses Projekt schließen und ein anderes öffnen, `None`: das Startfenster
+    Project(Option<PathBuf>),
     Quit,
 }
 
@@ -125,6 +127,8 @@ pub struct Editor {
     /// Seite der Anleitung, die sich öffnen soll, siehe [`Self::explain`]
     pub manual: Option<String>,
     pub tour: Option<crate::tour::Tour>,
+    /// Projekte anlegen, öffnen, wechseln
+    pub projects: crate::projects::Menu,
     asks: Vec<Ask>,
     /// Befehle, die nach der Oberfläche laufen, siehe [`Self::run`]
     queue: Vec<&'static action::Action>,
@@ -172,6 +176,7 @@ impl Editor {
             profile: Default::default(),
             manual: None,
             tour: None,
+            projects: Default::default(),
             asks: vec![],
             queue: vec![],
             game: game.into(),

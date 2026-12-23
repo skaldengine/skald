@@ -12,7 +12,7 @@ use glam::Vec3;
 use serde_json::Value;
 use skald_net::{
     door::Phase,
-    line::{Air, Quality, SEC, Time},
+    line::{Air, Line, Quality, SEC, Time},
 };
 use std::{
     cell::RefCell,
@@ -102,6 +102,11 @@ impl Party {
             let mut n = net(&game)?.borrow_mut();
             n.set_time(self.now);
             let line = Some(Box::new(self.air.wire(at)) as _);
+            // Setzt sich hier noch jemand dazu, hat auch er seine Leitung
+            let air = self.air.clone();
+            n.mates.lines = Some(Box::new(move |i| -> Box<dyn Line> {
+                Box::new(air.wire(SocketAddr::new(at.ip(), at.port() + i as u16)))
+            }));
             let (name, watch) = (format!("Player {}", k + 1), k >= o.players);
             n.join(SERVER, JoinOpts { name, line, watch, ..Default::default() })?;
         }
@@ -227,8 +232,8 @@ impl Member {
         let k = trace.partition_point(|s| s.0 <= t);
         let (Some(a), Some(b)) = (trace.get(k.wrapping_sub(1)), trace.get(k)) else { return Ok(()) };
         let u = ((t - a.0) / (b.0 - a.0).max(1e-6)) as f32;
-        let w = self.game.world.borrow();
-        for (id, l) in n.stage.live.iter().filter(|l| Some(*l.0) != f.own.ent) {
+        let (w, own) = (self.game.world.borrow(), n.own_things());
+        for (id, l) in n.stage.live.iter().filter(|l| !own.contains(l.0)) {
             let (Some(p), Some(q), Some(e)) = (a.1.get(&l.net), b.1.get(&l.net), w.get(*id)) else { continue };
             // Hängt es an etwas, folgt es dem, und ein Sprung hat kein Dazwischen
             if !e.visible || e.attach.is_some() || p.distance(*q) > 1.0 {

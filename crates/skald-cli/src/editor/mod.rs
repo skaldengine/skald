@@ -1,7 +1,9 @@
 //! `skald edit`: verbindet den Editor aus `skald-editor` mit der laufenden Engine, im Fenster oder ohne.
+mod again;
 mod app;
 mod desk;
 mod draw;
+mod front;
 mod headless;
 mod input;
 mod play;
@@ -13,13 +15,24 @@ mod studio;
 mod together;
 mod windows;
 
+pub use again::{ALONE, double_clicked, start};
+
 use anyhow::Result;
 use skald_core::files::Workspace;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use winit::event_loop::{ControlFlow, EventLoop};
+
+/// Womit der Editor arbeitet: Arbeitsordner und Name des Spiels
+pub type Project = (Workspace, String);
 
 #[derive(clap::Args, Clone)]
 pub struct Opts {
+    /// Begin with the window that creates and opens projects, also inside of a game
+    #[arg(long)]
+    pub projects: bool,
+    /// Nobody sees the console: errors get a window of their own
+    #[arg(long, hide = true)]
+    pub alone: bool,
     /// Scene, default is the one opened last, otherwise the start scene of the game
     #[arg(long)]
     pub scene: Option<String>,
@@ -40,14 +53,26 @@ pub struct Opts {
     pub scale: f32,
 }
 
-pub fn run(root: &Workspace, game: &str, validate: bool, o: Opts) -> Result<()> {
+/// `found`: das Spiel, in dem der Befehl steht, oder warum es keines gibt. `named`: Es stand in `--game`
+pub fn open(home: &Path, found: Result<Project>, named: bool, validate: bool, o: Opts) -> Result<()> {
+    let project = match found {
+        _ if o.projects => None,
+        Ok(p) => Some(p),
+        // Nur wer kein Spiel nennt und selbst davor sitzt, will eines aussuchen
+        Err(e) if named || o.script.is_some() || o.shot.is_some() => return Err(e),
+        Err(_) => None,
+    };
+    run(home, project, validate, o)
+}
+/// `project`: `None` beginnt mit dem Startfenster
+fn run(home: &Path, project: Option<Project>, validate: bool, o: Opts) -> Result<()> {
     skald_editor::log::Log::listen();
     if o.script.is_some() || o.shot.is_some() {
-        return headless::run(root, game, validate, &o);
+        return headless::run(home, project, validate, &o);
     }
     let ev = EventLoop::new()?;
     ev.set_control_flow(ControlFlow::Poll);
-    let mut app = app::App::new(root, game, validate, o)?;
+    let mut app = app::App::new(home, project, validate, o);
     ev.run_app(&mut app)?;
     app.result
 }

@@ -371,7 +371,8 @@ players.start({
 
 | | |
 |---|---|
-| `players.start{ most, least, split, join, make, gone }` | `join` = action that lets somebody in (`"use"`). `split = true` divides the screen, `"rows"` or `"columns"` says how. Without it all share one view |
+| `players.start{ most, least, split, join, make, gone, net }` | `join` = action that lets somebody in (`"use"`). `split = true` divides the screen, `"rows"` or `"columns"` says how. Without it all share one view |
+| `net = true` | With [`skald/net`](networking.md#two-people-at-one-computer): the server makes the figures. `make(p)` runs as soon as `p.figure` is there and again for each new one, `p.who` is the player of `skald/net` |
 | `players.list` | `{ n, input, cam, device, color, player }` |
 | `players.join(device)`, `players.leave(p)` | Without a key press, for tests and menus of your own. `most` counts here too |
 | `players.pressed("pause")` | Who has just pressed this. `menu.pause({ by = p })` then belongs to that player |

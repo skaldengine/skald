@@ -37,6 +37,15 @@ impl AxleDesc {
         ensure!(self.wheel_mass > 0.5, "{n}.wheel_mass is in kg and has to be above 0.5");
         ensure!(self.spring > 0.5, "{n}.spring is in N/mm and has to be above 0.5");
         ensure!(self.travel.iter().all(|t| *t > 0.003), "{n}.travel is [in, out] in metres, both above 0.003");
+        ensure!(self.damping.iter().all(|d| *d >= 0.0), "{n}.damping is [in, out], both 0 or above");
+        ensure!(self.bar >= 0.0, "{n}.bar has to be 0 or above");
+        Ok(())
+    }
+}
+impl SteerDesc {
+    pub(super) fn check(&self) -> Result<()> {
+        ensure!(self.lock > 0.0 && self.lock < 85.0, "steering.lock is in degrees, above 0 and below 85");
+        ensure!(self.turns > 0.0, "steering.turns has to be above 0");
         Ok(())
     }
 }

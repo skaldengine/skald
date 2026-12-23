@@ -24,6 +24,8 @@ use way::Way;
 
 /// Womit er vor dem Ende bremst, m/s²
 const CALM: f32 = 3.0;
+/// Weiter führt kein Weg, m
+const FAR: f32 = 100_000.0;
 /// So lange darf ihn jemand aufhalten, bevor es heißt, er stecke fest
 const PATIENCE: f32 = 5.0;
 
@@ -167,6 +169,17 @@ pub(super) fn methods<M: UserDataMethods<CarRef>>(m: &mut M) {
     m.add_method("course", |lua, t, (points, o): (Vec<V3>, Option<Table>)| {
         let o: Opts = table_or(lua, o)?;
         let corners: Vec<Vec3> = points.into_iter().map(|p| p.0).collect();
-        attempt(lua, |w| build(w, t.0, corners, o))
+        let numbers = [o.level, o.mistakes, o.width.unwrap_or(0.0)];
+        if !corners.iter().all(|p| p.is_finite()) || !numbers.iter().all(|v| v.is_finite()) || o.pace.is_nan() {
+            return bad("car:course: every point and every option has to be a number");
+        }
+        attempt(lua, |w| {
+            let from = w.car(t.0).map(|v| v.car.origin());
+            let ends = from.into_iter().chain(corners.iter().copied()).collect::<Vec<_>>();
+            if ends.windows(2).map(|p| p[0].distance(p[1])).sum::<f32>() > FAR {
+                return bad("car:course: the way is longer than 100 km");
+            }
+            build(w, t.0, corners, o)
+        })
     });
 }

@@ -1,18 +1,13 @@
 //! `skald new`: ein kleines, sofort spielbares Spiel einer Art. Was darin steht, kommt aus `skald-start`.
-use crate::place::NewGame;
 use anyhow::Result;
-use skald_start::KINDS;
+use skald_start::{KINDS, NewGame};
 use std::path::Path;
 
 pub fn create(at: &Path, name: &str, kind: &str) -> Result<()> {
     let kind = skald_start::kind(kind)?;
     let new = NewGame::at(at, name)?;
     println!("Creating {} ({}) …", new.dir.display(), kind.name);
-    skald_start::create(&new.dir, name, kind)?;
-    if let Err(e) = new.extras() {
-        std::fs::remove_dir_all(&new.dir).ok();
-        return Err(e);
-    }
+    new.create(kind)?;
     println!("Done: {}\n{}", kind.about, new.next_steps(&kind.scene));
     Ok(())
 }
