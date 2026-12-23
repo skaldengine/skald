@@ -43,9 +43,9 @@ impl Sounds {
             }
         }
     }
-    /// Hat das Spiel Klänge, aber diesen nicht?
+    /// Hat das Spiel Klänge, aber diesen nicht? Gerechnete gibt es immer
     pub fn lacks(&self, n: &str) -> bool {
-        !self.0.is_empty() && !self.0.contains(n)
+        !n.starts_with(synth::PREFIX) && !self.0.is_empty() && !self.0.contains(n)
     }
     /// `at`: wo der Klang genannt wird. Ganz ohne Klänge wird nichts gemeldet.
     pub fn check(&self, n: &str, at: &str, err: &mut Errors) {

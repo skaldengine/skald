@@ -48,7 +48,7 @@ pub struct Opts {
 pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     let t = Instant::now();
     let old = o.patch.as_deref().map(Old::open).transpose()?;
-    let err = check(root, game)?;
+    let err = check(root, game, true)?;
     ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
     println!("Checked ({:.0} s).", t.elapsed().as_secs_f32());
     let a = Assets::open(root, game)?;
