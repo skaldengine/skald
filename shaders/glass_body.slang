@@ -31,25 +31,27 @@ bool pick_lamp(Frame* f, float3 p, inout uint s, out float3 dir, out float dist,
     e *= sum / best;
     return true;
 }
-/// Sonne und eine Lampe, die an einem Punkt in der Schwebe ankommen und zum Auge gestreut werden. n = 0: nach allen
-/// Seiten, sonst eine matte Fläche. Eine Schleife statt zweier Abschnitte: Jede Strahlenfrage steht so nur einmal da
+/// Sonne oder eine Lampe, nach Stärke gewürfelt, die an einem Punkt in der Schwebe ankommt und zum Auge gestreut wird.
+/// n = 0: nach allen Seiten, sonst eine matte Fläche
 float3 light_in(Frame* f, float3 p, float3 d, float3 n, inout uint s) {
     bool flat = dot(n, n) > .5;
-    float3 c = 0;
-    [loop] for (uint k = 0; k < 2; k++) {
-        float3 l = f->sun_dir, e = f->sun_color;
-        float far = 300;
-        if (k == 0) {
-            float3 t, b;
-            basis(l, t, b);
-            float w = sqrt(rnd(s)) * f->sun_radius, a = 6.2832 * rnd(s);
-            l = normalize(l + (t * cos(a) + b * sin(a)) * w);
-        } else if (!pick_lamp(f, p, s, l, far, e))
-            break;
-        e *= flat ? saturate(dot(n, l)) : .5 * lobe(dot(d, l));
-        if (lum(e) > 0 && !shadowed(f, p, l, .001, far, 1)) c += e * through(f, p, l, far);
-    }
-    return c / PI;
+    float3 l, e, t, b, q = f->sun_dir;
+    float far;
+    if (!pick_lamp(f, p, s, l, far, e)) e = 0;
+    basis(q, t, b);
+    float w = sqrt(rnd(s)) * f->sun_radius, a = 6.2832 * rnd(s);
+    q = normalize(q + (t * cos(a) + b * sin(a)) * w);
+    float3 sun = f->sun_color * (flat ? saturate(dot(n, q)) : .5 * lobe(dot(d, q)));
+    e *= flat ? saturate(dot(n, l)) : .5 * lobe(dot(d, l));
+    float x = lum(sun), y = lum(e);
+    if (x + y <= 0) return 0;
+    if (rnd(s) * (x + y) < x) {
+        e = sun * (x + y) / x;
+        l = q;
+        far = 300;
+    } else
+        e *= (x + y) / max(y, 1e-9);
+    return shadowed(f, p, l, .001, far, 1) ? 0 : e * through(f, p, l, far) / PI;
 }
 /// Alles, was auf dem ganzen Weg beleuchtet werden will. Licht bekommt nur eines davon, nach Stärke: Fünf staubige
 /// Scheiben hintereinander kosten so viel wie eine. Den Rest macht das Mitteln über Bilder, siehe calm

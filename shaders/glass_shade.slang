@@ -30,36 +30,50 @@ float3 mirrored(Frame* f, Later m, float2 u, inout uint s) {
     float3 c = !h.sky ? limit(shade(f, h, d, s), f, m.dim ? 12 : 40) : m.dim ? sky_map(f, d, 4) : sky_full(f, d, false);
     return m.w * behind_glass(f, m.o, d, h.sky ? 160 : h.t, 1, c);
 }
+/// Der zweite Strahl: noch ein Spiegelbild oder das Licht ringsum für Trübes und Staub, dem hier auch Sonne und
+/// Lampen begegnen. Schwaches Trübes wird seltener gefragt und zählt dann mehr
+float3 second(Frame* f, Sight r, float2 u, inout uint s) {
+    Ask a = r.ask;
+    float3 c = 0;
+    float often = saturate(a.sum / .15), turn = lum(r.mirror[1].w) > .0015 ? often * .5 : often;
+    if (a.sum > 1e-4 && rnd(s) < often) c = a.w * a.sum / often * light_in(f, a.p, a.d, a.n, s);
+    Later m = r.mirror[1];
+    if (rnd(s) < turn) {
+        Later y = { a.p, around(a.n, float2(rnd(s), rnd(s))), a.w * a.sum / turn, 0, true };
+        m = y;
+    } else
+        m.w /= max(1 - turn, .5);
+    return lum(m.w) > .0015 ? c + mirrored(f, m, u, s) : c;
+}
 /// Wohin die Fläche seit dem letzten Bild gewandert ist
 float2 motion_of(Frame* f, float2 uv, float3 prev) {
     float4 q = mul(f->vp_prev, float4(prev, 1));
     return (q.xy / q.w - (uv * 2 - 1 - f->jitter * 2 * f->res_inv)) * .5;
 }
 
-/// Das verrauschte Licht über viele Bilder mitteln. Gemerkt wird es ohne seinen Anteil: So bleiben Scheiben scharf
-float3 calm(Frame* f, int2 px, float2 uv, float2 motion, float3 glow, float3 share) {
-    float3 now = min(glow / max(share, 1e-4), 60 / f->exposure);
+/// Verrauschtes Licht aus den letzten Bildern, ohne seinen Anteil am Bild: So bleiben Scheiben scharf. n: wie viele
+struct Old {
+    float3 c;
+    float n;
+};
+Old recall(Frame* f, int2 px, float2 uv, float2 motion, float most) {
+    Old o = {};
     float2 at = uv + motion, j = blue2(f, px, 17);
-    float n = 0, w = 0;
-    float3 old = 0;
-    if (f->reset != 1 && all(at > 0) && all(at < 1)) {
-        n = T2[pc.s->glow_old].SampleLevel(S_POINT, at, 0).a;
-        float r = lerp(7, 1.2, saturate(n / 12)), a0 = 6.2832 * j.x;
-        [unroll] for (int k = 0; k < 5; k++) {
-            float a = a0 + k * 1.2566;
-            float2 o = float2(cos(a), sin(a)) * r * f->res_inv;
-            float4 c = T2[pc.s->glow_old].SampleLevel(S_POINT, at + o, 0);
-            if (c.a > 0) {
-                old += c.rgb;
-                w += 1;
-            }
+    if (f->reset == 1 || any(at <= 0) || any(at >= 1)) return o;
+    float n = T2[pc.s->glow_old].SampleLevel(S_POINT, at, 0).a, w = 0;
+    float r = lerp(7, 1.2, saturate(n / 12)), a0 = 6.2832 * j.x;
+    [unroll] for (int k = 0; k < 5; k++) {
+        float a = a0 + k * 1.2566;
+        float4 c = T2[pc.s->glow_old].SampleLevel(S_POINT, at + float2(cos(a), sin(a)) * r * f->res_inv, 0);
+        if (c.a > 0) {
+            o.c += c.rgb;
+            w += 1;
         }
     }
-    n = w > 0 ? min(n, 23) : 0;
-    float3 c = w > 0 ? lerp(old / w, now, 1 / (n + 1)) : now;
-    c = select(isfinite(c), c, float3(0));
-    RW[pc.s->glow_out][px] = float4(c, n + 1);
-    return c * share;
+    if (w == 0) return {};
+    o.c /= w;
+    o.n = min(n, most);
+    return o;
 }
 
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -92,27 +106,24 @@ void shade_glass(uint3 g: SV_GroupID, uint3 l: SV_GroupThreadID) {
     }
     if (!r.any) return;
     if (lum(r.shine.w) > .001) r.c += glints(f, r.shine, s);
-    float2 u = blue2(f, px, 14);
-    // Schwaches wird seltener gefragt und zählt dann mehr: Dünner Staub auf hundert Scheiben kostet sonst so viel
-    // wie dichter Nebel
-    Ask ask = r.ask;
-    float3 glow = 0, more = 0;
-    float often = saturate(ask.sum / .15), rare = saturate(lum(r.mirror[1].w) / .06);
-    if (ask.sum > 1e-4 && rnd(s) < often) {
-        more = ask.w * ask.sum / often;
-        glow = more * light_in(f, ask.p, ask.d, ask.n, s);
-    }
-    r.mirror[1].w = rnd(s) < rare ? r.mirror[1].w / rare : float3(0);
-    Later rays[3] = { r.mirror[0], r.mirror[1], { ask.p, around(ask.n, float2(rnd(s), rnd(s))), more, 0, true } };
-    [loop] for (uint k = 0; k < 3; k++) {
-        if (lum(rays[k].w) <= .0015) continue;
-        float3 c = mirrored(f, rays[k], u, s);
-        if (k == 2) glow += c;
-        else r.c += min(c, k == 0 ? 1e3 : 10 / f->exposure);
-    }
+    float2 u = blue2(f, px, 14), way = motion_of(f, uv, r.first.prev);
+    if (lum(r.mirror[0].w) > .0015) r.c += mirrored(f, r.mirror[0], u, s);
     float own = r.bent ? 1 : 1 - lum(r.keep);
-    float2 way = motion_of(f, uv, r.first.prev);
-    if (lum(ask.all) > 1e-4) r.c += pc.behind == 0 ? calm(f, px, uv, way, glow, ask.all) : glow;
+    float3 share = r.ask.all + r.mirror[1].w;
+    if (lum(share) > 1e-4) {
+        // Alles Weitere mittelt sich über Bilder. Wer schon einige hat, fragt nur jedes zweite Mal, kachelweise:
+        // Einzelne Punkte auszulassen spart nichts, die Karte rechnet immer sechzehn zusammen
+        Old old = {};
+        if (pc.behind == 0) old = recall(f, px, uv, way, lerp(9, 23, saturate(r.ask.sum / lum(share))));
+        bool now = old.n < 4 || (((px.x >> 3) + (px.y >> 3) + f->number) & 1) == 0;
+        float3 c = old.c;
+        if (now) {
+            c = lerp(c, min(second(f, r, u, s) / max(share, 1e-4), 60 / f->exposure), 1 / (old.n + 1));
+            c = select(isfinite(c), c, float3(0));
+        }
+        if (pc.behind == 0) RW[pc.s->glow_out][px] = float4(c, old.n + (now ? 1 : 0));
+        r.c += c * share;
+    }
     float3 c = r.c * HAZE.a + HAZE.rgb;
     float far = max(min(z, 900) - f->fog_far, 0);
     c = lerp(c, sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8, 1 - exp(-far * f->fog_density * .30));

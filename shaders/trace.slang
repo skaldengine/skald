@@ -128,14 +128,29 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1) {
     FRESH = true;
     float3 c = 0;
     float nl = dot(h.n, f->sun_dir);
-    if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1))
-        c += f->sun_color * cloud_shade(f, h.pos) * nl / PI * through(f, o, f->sun_dir, 200);
     Light l;
     float3 ld, e;
     float di;
+#ifdef ONE_LIGHT
+    // Sonne oder Lampe, nach Stärke gewürfelt: ein Schattenstrahl statt zweier
+    float3 sun = nl > 0 ? f->sun_color * cloud_shade(f, h.pos) * nl : float3(0);
+    if (!pick_light(f, h.pos, h.n, s, l, ld, di, e, float2(rnd(s), rnd(s)), h.channels)) e = 0;
+    float a = lum(sun), b = lum(e), far = 200;
+    if (rnd(s) * (a + b) < a) {
+        e = sun * (a + b) / a;
+        ld = f->sun_dir;
+    } else {
+        e *= (a + b) / max(b, 1e-9);
+        far = free_way(l, di);
+    }
+    if (a + b > 0 && !shadowed(f, o, ld, .0005, far, 1)) c = e / PI * through(f, o, ld, far);
+#else
+    if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1))
+        c += f->sun_color * cloud_shade(f, h.pos) * nl / PI * through(f, o, f->sun_dir, 200);
     if (pick_light(f, h.pos, h.n, s, l, ld, di, e, float2(rnd(s), rnd(s)), h.channels)
         && (f->hit_shadows == 0 || !shadowed(f, o, ld, .0005, free_way(l, di), 1)))
         c += e / PI;
+#endif
     // Rest: Himmelslicht von oben, etwas vom Schnee zurückgeworfen
     c += lerp(f->ambient * .30, f->ambient, h.n.y * .5 + .5) * .6;
     return c * lerp(h.albedo, h.albedo * .6, h.metal) + h.emissive * (h.lamp ? own : 1);

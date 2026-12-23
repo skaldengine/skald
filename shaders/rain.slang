@@ -135,12 +135,15 @@ V splash_vs(uint vi: SV_VertexID) {
     float2 q = c + (r - .5) * box;
     float y = roof_top(a, q), z = rnd(s);
     if (y < -5e3) return none();
+    // Wo es steil ist, etwa auf einer Frontscheibe, läuft der Tropfen ab und wirft keine Krone
+    float2 h = float2(roof_top(a, q + float2(.13, 0)), roof_top(a, q + float2(0, .13))) - y;
+    if (pc.kind != 1 && dot(h, h) > .005) return none();
     float3 p = roof_place(a, q, y);
     float wasser = water_at(f, p.xz);
     bool nass = wasser > y;
     p.y = max(y, wasser);
     float d = length(p - f->cam);
-    float nah = smoothstep(.4, 1, d) * smoothstep(box * .5, box * .35, d);
+    float nah = smoothstep(.7, 1.8, d) * smoothstep(box * .5, box * .35, d);
     if (nah <= 0) return none();
     float2 e = Q[vi % 6];
     float3 l = lit(f, p, normalize(p - f->cam), .5, .7);
