@@ -111,7 +111,22 @@ An entity that is in the scene file exists on both sides, and only what changes 
 
 What [breaks](physics.md#things-that-break) and which plants of a [landscape](land.md) are felled is decided by the server, for everything that every program has: the scene, its zones and shared entities. A client that calls `smash`, `crumble` or `mend` only pushes pieces that already lie loose. Who joins later sees the same holes and gaps. How single pieces fly is computed on each client, so loose debris lies a little differently everywhere: do not let a game depend on it. Things that a script spawned and that are not shared break on each client by themselves. Marks on walls (decals), particles and sounds are local: a script that makes them for everybody sends a message.
 
-Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client.
+Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client. Somebody who swims or climbs is in the right place, but the lean of the body is not sent.
+
+Everything else a script changes on an entity stays on the program that did it: `e:paint`, `e:shade`, another `e.model`, faces and speech, wet or dirty skin, 2D pictures, effects. Share the reason as a field and let every program draw the consequence. `field` also comes for entities that appear later, so somebody who joins late sees the same:
+
+```toml
+[thing.boss]
+match = "name:boss"
+fields = { angry = "yes/no" }
+```
+```lua
+net.on("field", function(e, name, new)
+    if name == "angry" then e.model = if new then "boss_angry" else "boss" end
+end)
+```
+
+A [simulation](simulation.md) is not shared: with `sim` in the scene every program runs its own, and they drift apart. Leave decisions to the one of the server and share their results as entities or `[state]`.
 
 ### `[state]`: shared values
 
