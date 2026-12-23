@@ -87,8 +87,8 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `clouds` | 0.45 | Cloud cover |
 | `aurora` | 1.0 | Strength of the northern lights, 0 = none. A bright `zenith`, as by day, hides them |
 | `fog` | 0.010 | Density |
-| `fog_height` | 5.0 | Height in metres over which fog thins out |
-| `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres. Farther away the fog is calculated without shadows and without lamps. |
+| `fog_height` | 5.0 | Height in metres over which fog thins out, at least 0.1 |
+| `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres, at least 5. Farther away the fog is calculated without shadows and without lamps. |
 | `snowfall` | 0.5 | Falling snow. Also sets how fast tracks fill up. |
 | `dust` | 0 | Motes in the air that light up where light falls, 1 = many |
 | `wind` | 1.0 | Moves plants, cloth, fog and particles |
@@ -603,7 +603,7 @@ snow = 0.0
 | `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 | `shader`, `values`, `reach` | | A [shader of the game](shaders.md), its values, and how far it may move points |
 
-If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or `fabric` or have a `special`. If `folds` is not set, it is 1 for `cloth = true` without `fabric` and 0 otherwise.
+If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs or have `sss`, `pane` or a `shader`. Cloth, `fabric`, `cutout`, `fur`, `paint` and materials with a `special` never wear, whatever `wear` says. If `folds` is not set, it is 1 for `cloth = true` without `fabric` and 0 otherwise.
 
 | `special` | Effect |
 |---|---|
