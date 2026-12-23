@@ -43,7 +43,7 @@ DOES["dig"] = function(e, w, dt)
     if w.t < B.secs then return end
     w.load = B.load
     w.ore.glow = 2.5
-    tween(0.5, function(k) w.ore.glow = 2.5 - 1.8 * k end)
+    go(function() tween(0.5, function(k) w.ore.glow = 2.5 - 1.8 * k end) end)
     audio:play("click", { pos = e.pos, vol = 0.4, pitch = rand(1.3, 1.6) })
     w.does = "home"
     M.walk(e, core.pos * v3(1, 0, 1), 1.7)

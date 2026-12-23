@@ -13,6 +13,17 @@ on("goal", function()
 end)
 
 local function solid(x, down) return world:ray(v3(x, hero.pos.y + 0.6, 0), v3(0, -1, 0), down or 1.4) ~= nil end
+-- Will this fall end on something? Follows the arc for a second
+local function lands()
+    local x, y, up = hero.pos.x, hero.pos.y, hero.jump
+    for _ = 1, 20 do
+        up -= 28 * 0.05
+        x += 5.6 * 0.05
+        y += up * 0.05
+        if up < 0 and world:ray(v3(x, y + 0.6, 0), v3(0, -1, 0), 0.6 - up * 0.05) then return true end
+    end
+    return false
+end
 -- Stones that travel: where to wait for them, and when they are near enough
 local FERRIES = {
     { name = "ferry", from = 36.2, near = 40.4 },
@@ -63,7 +74,7 @@ return function(dt)
         jump = true -- keep it down for the full height
         held -= dt
         if held <= 0 then jump = false end
-    elseif hero.jump < -2.0 and not solid(x + 0.3, 1.9) then
+    elseif hero.jump < -2.0 and not lands() then
         jump = true -- the second jump, when the first was not enough
     end
     if jump and held <= 0 then held = 0.3 end

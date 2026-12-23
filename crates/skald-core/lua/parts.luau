@@ -62,6 +62,7 @@ local function convert(v, d, where)
     end
     if want == "list" or want == "table" then
         if have == "table" then return v end
+        if have == "vector" and want == "list" then return { v.x, v.y, v.z } end
         -- Ein einzelner Name darf ohne Klammern stehen
         if want == "list" then return { v } end
     end

@@ -5,6 +5,9 @@ b = { set = "earth", size = 1.2 }
 [cliff]
 a = { set = "rock", size = 2.6, bump = 1.2, tint = [1.1, 0.96, 0.84] }
 b = { set = "moss", size = 0.6 }
+[rock]
+a = { set = "rock", size = 1.6, bump = 1.2, tint = [1.1, 0.98, 0.88] }
+b = { set = "moss", size = 0.6 }
 [stone]
 a = { set = "stone", size = 1.1, bump = 1.2 }
 b = { set = "moss", size = 0.5 }

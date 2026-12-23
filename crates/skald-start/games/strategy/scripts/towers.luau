@@ -85,7 +85,7 @@ function M.tick(dt)
         local dir = dir_of(t.yaw)
         local from, to = t.head.pos + UP * 0.18 + dir * 1.05, best.pos + UP * 1.1
         health.hurt(best, B.damage, { by = e, pos = to, dir = dir, push = 1 })
-        fx:bolt({ from = from, to = to, color = { 1.6, 4.5, 7 }, width = 0.03, life = 0.08, jag = 0, light = 4 })
+        fx:bolt({ from = from, to = to, color = { 1.6, 4.5, 7, 1 }, width = 0.03, life = 0.08, jag = 0, light = 4 })
         fx:burst({ kind = "funke", pos = to, count = 8, spread = 3, size = 0.012, life = 0.3, color = { 3, 7, 10, 1 } })
         audio:play("shot", { pos = from, vol = 0.35, pitch = rand(1.2, 1.35) })
     end

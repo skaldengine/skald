@@ -126,9 +126,13 @@ impl SceneDesc {
                     || e.collider.is_some()
                     || e.light.is_some()
                     || e.fire.is_some()
-                    || e.ladder.is_some(),
-                "{at}: [[entity]] '{}' needs model, character, light, fire, collider or ladder",
-                e.name
+                    || e.ladder.is_some()
+                    || !e.parts.is_empty()
+                    // Nur ein Ort, nach dem Skripte und Bauteile fragen
+                    || e.has_own_name()
+                    || !e.tags.is_empty(),
+                "{at}: an [[entity]] needs model, character, light, fire, collider, ladder or parts. If it only marks \
+                 a place, give it a name"
             );
             if !e.has_own_name() {
                 continue;

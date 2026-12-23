@@ -119,7 +119,7 @@ A box with values of its own for `[env]`, see [Moods](picture.md#moods).
 
 ### `[[entity]]`: a thing
 
-An entity needs at least one of `model`, `character`, `collider`, `light`, `fire` or `ladder`.
+An entity needs at least one of `model`, `character`, `collider`, `light`, `fire`, `ladder` or `parts`. With only a `name` or `tags` it marks a place that scripts ask for.
 
 | Key | Default | Meaning |
 |---|---|---|

@@ -60,7 +60,7 @@ local function send()
         n += 1
     end
     if n == 0 then return end
-    fx:ring({ pos = at + UP * 0.04, from = 0.9, to = 0.2, width = 0.08, life = 0.35, color = { 1, 4, 6 } })
+    fx:ring({ pos = at + UP * 0.04, from = 0.9, to = 0.2, width = 0.08, life = 0.35, color = { 1, 4, 6, 1 } })
 end
 local function place()
     local at = pointer.ground(0)

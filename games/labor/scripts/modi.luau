@@ -67,10 +67,6 @@ modi = { game = game, players = players }
 on("modi_goal", function(ev)
     if game.name == "race" then game:go("over", ev.by) end
 end)
-on("picked", function(ev)
-    local p = player.of(ev.by)
-    if p then score.add("coins", 1, ev.by.name) end
-end)
 on("died", function(ev) spawn.back(ev.who, 0.8) end)
 on("moved", function(ev)
     if ev.what ~= "land" then return end
@@ -102,7 +98,7 @@ function draw()
     for _, p in players.list do
         local e = p.player.e
         board.hearts(health.of(e).hp, 3, { at = "top left", view = p.n, key = p.n, size = 26, color = p.color })
-        local n = score.get("coins", e.name)
+        local n = score.get("coins", e)
         board.count(n, { at = "top right", view = p.n, key = "coins" .. p.n, icon = "star", size = 28 })
     end
 end

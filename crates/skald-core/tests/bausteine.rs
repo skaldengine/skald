@@ -50,7 +50,7 @@ fn score_counts_and_remembers() {
         function tick() if time.now > 1 then c:stop() end end
         function secs() return c.secs end
     "#;
-    let g = play("score", "", s, 120);
+    let mut g = play("score", "", s, 120);
     let secs: f32 = g.eval("return secs()").unwrap().parse().unwrap();
     assert!((secs - 1.0).abs() < 0.05, "{secs}");
 }
@@ -66,7 +66,7 @@ fn phases_follow_each_other() {
             over = { start = function(_, how) seen ..= how end },
         }, "ready")
     "#;
-    let g = play("phase", "", s, 90);
+    let mut g = play("phase", "", s, 90);
     assert_eq!(g.eval("return seen").unwrap(), ">ready ready>play play>over won");
     let bad = game(
         "phase_bad",
@@ -152,14 +152,14 @@ fn parts_work_together() {
     let a = game("parts", &[("scenes/s.toml", scene), ("scripts/s.luau", s)]);
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
     run(&mut g, &a, 90);
-    let n = |g: &Game, code: &str| g.eval(&format!("return {code}")).unwrap();
-    assert_eq!(n(&g, "parts.of('plate', 'switch').on"), "true");
-    assert_eq!((n(&g, "world:find('gate').pos.y"), n(&g, "rolled")), ("3".into(), "1".into()));
-    assert_eq!(n(&g, "world:find('lift').pos.y > 1.9"), "true");
+    let n = |g: &mut Game, code: &str| g.eval(&format!("return {code}")).unwrap();
+    assert_eq!(n(&mut g, "parts.of('plate', 'switch').on"), "true");
+    assert_eq!((n(&mut g, "world:find('gate').pos.y"), n(&mut g, "rolled")), ("3".into(), "1".into()));
+    assert_eq!(n(&mut g, "world:find('lift').pos.y > 1.9"), "true");
     g.eval("world:find('ball'):teleport(v3(-9, 0.3, 0)); health.near(v3(0, 0.5, 21), 4, 50)").unwrap();
     run(&mut g, &a, 60);
-    assert_eq!(n(&g, "world:find('gate').pos.y"), "0");
-    assert_eq!((n(&g, "dead"), n(&g, "world:find('barrel') == nil")), ("barrel blast".into(), "true".into()));
+    assert_eq!(n(&mut g, "world:find('gate').pos.y"), "0");
+    assert_eq!((n(&mut g, "dead"), n(&mut g, "world:find('barrel') == nil")), ("barrel blast".into(), "true".into()));
 }
 
 #[test]

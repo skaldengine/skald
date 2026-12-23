@@ -102,7 +102,7 @@ return function(dt)
         end
         expect(died == 1 and back == 1, `one fall was planned, there were {died} and {back} came back`)
         expect(checks == 2, `{checks} checkpoints instead of 2`)
-        local sum = score.get("coins", "runner1") + score.get("coins", "runner2")
+        local sum = score.get("coins", list[1].player.e) + score.get("coins", list[2].player.e)
         expect(sum == picked and picked >= 8, `{picked} coins picked, {sum} counted`)
         expect(health.of(list[1].player.e).hp == 3, "the first runner was hurt")
         modi.players.leave(list[2])

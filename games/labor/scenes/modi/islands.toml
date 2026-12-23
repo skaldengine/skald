@@ -87,14 +87,14 @@ rows = """
 -17.0 33  -90  80 1.5
  -9.0 33  -93 280 1.2
 """
-# A coin counts for whoever takes it, see scripts/modi.luau
+# A coin counts for whoever takes it
 [[place]]
 model = "modi_coin"
 tags = ["modi_coin"]
 glow = 0.35
 scale = 1.1
 collider = { shape = "none" }
-parts.pickup = { sound = "modi_coin", pull = 1.2, spin = 160, reach = 0.8 }
+parts.pickup = { score = "coins", sound = "modi_coin", pull = 1.2, spin = 160, reach = 0.8 }
 rows = """
 -1.1 41.0   0.8
  1.1 41.0   0.8
