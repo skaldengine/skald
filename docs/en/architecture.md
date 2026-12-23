@@ -171,7 +171,7 @@ There are no shadow maps and no reflection probes. The only screen-space effect 
 - one ray in a random direction, up to 60 m, for indirect light
 - one ray for reflections, up to 80 m, on surfaces with a roughness below 0.62
 
-Where a ray hits something that was visible in the last frame, that frame's finished colour is reused. Light bounces further with every frame at the cost of a single ray. Other hit points read the [remembered light](#remembered-light), except in sharp mirrors, where they are lit on the spot by the sun and one lamp, so that shadows keep their edges.
+Where a ray hits something that was visible in the last frame, that frame's finished colour is reused, without looking up the mesh or the material. Light bounces further with every frame at the cost of a single ray. Other hit points read the [remembered light](#remembered-light), except in sharp mirrors, where they are lit on the spot by the sun and one lamp, so that shadows keep their edges.
 
 Which lamp gets the ray decides how noisy the picture is. Two steps find it:
 

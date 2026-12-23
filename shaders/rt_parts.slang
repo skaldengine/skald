@@ -108,9 +108,10 @@ void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout 
 float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, float own, inout uint r, out float t,
     bool sharp = false) {
     // Drinnen heißt „nichts getroffen“ nicht Himmel: Dort sucht der Strahl weiter
-    Hit h = trace(f, o, d, max(reach, indoor_at(f, o) * 300), cone);
+    Hit h;
+    float3 c = trace_lit(f, o, d, max(reach, indoor_at(f, o) * 300), cone, own, sharp, r, h);
+    if (h.sky) c = sky_map(f, d, 1);
     t = h.t;
-    float3 c = shade(f, h, d, r, own, sharp);
     if (f->bounces >= 2 && FRESH) {
         float3 e = cosine_dir(h.n, float2(rnd(r), rnd(r)));
         Hit g = trace(f, h.pos + h.n * (.004 + h.t * .001), e, reach * .5, .2);

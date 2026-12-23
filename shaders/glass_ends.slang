@@ -44,7 +44,9 @@ float3 end_at(Frame* f, Next h, float3 o, float3 d, float cone, inout uint s) {
                 return behind(f, uv, cone * h.t * f->res.y * .8 / q.w);
         }
     }
-    return shade(f, hit_at(f, h.id, h.prim, h.bc, o, d, h.t, .003 + cone), d, s);
+    float3 c;
+    if (last_seen(f, o + d * h.t, c)) return c;
+    return shade(f, hit_at(f, h.id, h.prim, h.bc, o, d, h.t, .003 + cone), d, s, 1, false, true);
 }
 /// Himmel am Ende des Wegs, mit der Sonne darin: Sie macht Kristalle funkeln
 float3 sky_end(Frame* f, float3 d, float cone) {

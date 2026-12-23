@@ -82,8 +82,9 @@ float3 murky(Frame* f, Water* w, float3 c, float3 d, float way, uint2 px, bool s
 float3 through(Frame* f, float3 o, float3 d, float3 n, float a, inout uint r) {
     float3 q = refract(d, n, 1.333);
     if (dot(q, q) < .5) return 0;
-    Hit h = trace(f, o - n * .03, q, 200, .01 + a);
-    return h.sky ? sky_full(f, q, true) : limit(shade(f, h, q, r), f, 40);
+    Hit h;
+    float3 c = trace_lit(f, o - n * .03, q, 200, .01 + a, 1, false, r, h);
+    return h.sky ? sky_full(f, q, true) : limit(c, f, 40);
 }
 /// Anteil der Spiegelung beim Blick aus dem Wasser
 float inside(float nv) {
