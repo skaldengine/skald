@@ -30,9 +30,11 @@ pub fn surface(l: &Line, out: &mut Vec<Sheet>) {
     let n = ((l.widest / 2.4).ceil() as usize * 2).clamp(2, 12);
     let section = |s: f32| {
         let half = l.way.at(s).width * 0.5;
-        let mut v = vec![cut(-half - 0.12, -0.09, 0.0)];
+        // Die Textur läuft über die Kante weiter, sonst zöge sich ihr Rand dort zu Streifen
+        let over = 0.15 / (half * 2.0).max(0.1);
+        let mut v = vec![cut(-half - 0.12, -0.09, -over)];
         v.extend((0..=n).map(|k| k as f32 / n as f32).map(|u| cut(half * (u * 2.0 - 1.0), 0.0, u)));
-        v.push(cut(half + 0.12, -0.09, 1.0));
+        v.push(cut(half + 0.12, -0.09, 1.0 + over));
         vec![v]
     };
     let wet = |a: f32, b: f32| l.bridges.iter().any(|w| a < w[1] + BANK && b > w[0] - BANK);
