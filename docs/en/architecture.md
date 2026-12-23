@@ -27,6 +27,19 @@ Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `s
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 
+## Compile time
+
+`cargo build --release` is the profile to work with, `skald build` uses `dist`. The working profile in `Cargo.toml` is made so that one changed line compiles in seconds:
+
+- **No optimisation across code units** (`lto = "off"`). With it, one line made the compiler generate most of `skald-core` again.
+- **256 small code units.** With few units the compiler merges modules by size, and one new line shuffles them.
+- **Crates of others, and our small hot ones** (`skald-sound`, `skald-nav`, `skald-files`) are compiled in one piece: rarely built, as fast as in the finished game.
+- **The linker of Rust** (`rust-lld`) on Windows, set in `.cargo/config.toml`.
+
+The price: a small function is not inlined into another module on its own. Write `#[inline]` above a short function that runs thousands of times per frame and is called from other files.
+
+`python scripts/build_times.py core render` changes one line in each of these crates, builds, takes it back and prints time, CPU time and memory of the slowest crates (needs `pip install psutil`). `--sizes` only counts lines and warns above 25,000: such a crate should give a topic to a crate of its own.
+
 ## The GPU layer
 
 There is exactly one descriptor set, holding up to 16,384 sampled images, 4,096 storage images, the samplers and the acceleration structures. Shaders index into it. Buffers are not bound at all, they are passed as 64-bit addresses. All pipelines share one layout with 128 bytes of push constants.

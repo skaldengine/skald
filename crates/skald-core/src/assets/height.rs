@@ -66,6 +66,7 @@ impl Height {
         self.tiles.iter().any(|t| t.covers(x, z))
     }
     /// Außerhalb aller Kacheln gilt der Rand der ersten.
+    #[inline]
     pub fn at(&self, x: f32, z: f32) -> f32 {
         let t = self.tiles.iter().rev().find(|t| t.covers(x, z)).or(self.tiles.first());
         t.map_or(0.0, |t| t.at(x, z))
@@ -76,10 +77,12 @@ impl Height {
     }
 }
 impl Tile {
+    #[inline]
     fn covers(&self, x: f32, z: f32) -> bool {
         let w = self.step * (self.n - 1) as f32;
         (self.x..=self.x + w).contains(&x) && (self.z..=self.z + w).contains(&z)
     }
+    #[inline]
     fn at(&self, x: f32, z: f32) -> f32 {
         let m = (self.n - 1) as f32 - 0.001;
         let (u, v) = (((x - self.x) / self.step).clamp(0.0, m), ((z - self.z) / self.step).clamp(0.0, m));
