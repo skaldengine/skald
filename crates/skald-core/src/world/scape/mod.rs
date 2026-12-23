@@ -1,11 +1,9 @@
 //! Eine Landschaft im Spiel: Wasser um die Kamera, Gegenden mit ihrem Wetter, Stämme um die Figuren, was gefällt ist.
 mod grove;
-mod keep;
 pub mod region;
 mod trunks;
 
 pub(crate) use grove::Grove;
-pub(super) use keep::Kept;
 pub(crate) use trunks::is_plant;
 
 use super::World;

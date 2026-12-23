@@ -54,7 +54,7 @@ impl World {
         self.reel_out();
         let Some(mut r) = self.reel.take() else { return };
         if let Some(mut p) = r.show.take() {
-            let mut o = Out { count: self.entities.len(), next: self.next_id(), ..Default::default() };
+            let mut o = Out { count: self.entities.len(), next: self.edge(), ..Default::default() };
             for (i, e) in self.entities.lent().iter_mut().enumerate() {
                 o.look.push((e.visible, e.unseen));
                 e.unseen = false;

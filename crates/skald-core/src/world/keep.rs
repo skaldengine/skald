@@ -66,7 +66,6 @@ pub struct Kept {
     dents: BTreeMap<u32, Vec<f32>>,
     cloths: BTreeMap<u32, Cloth>,
     garage: Option<cars::Kept>,
-    scape: Option<super::scape::Kept>,
 }
 impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
@@ -118,7 +117,6 @@ impl World {
             dents: self.wrecks.dents.clone(),
             cloths: self.cloths.list.clone(),
             garage: self.garage.as_ref().map(|g| g.keep()),
-            scape: self.scape.as_ref().map(|s| s.keep()),
         }
     }
     /// Alle Dinge wie damals
@@ -175,9 +173,6 @@ impl World {
         self.cloths.list = k.cloths.clone();
         if let (Some(g), Some(k)) = (&mut self.garage, &k.garage) {
             g.go_back(k, &mut self.audio);
-        }
-        if let (Some(s), Some(k)) = (&mut self.scape, &k.scape) {
-            s.go_back(k);
         }
         self.events.clear();
         self.others.births.iter_mut().for_each(Vec::clear);

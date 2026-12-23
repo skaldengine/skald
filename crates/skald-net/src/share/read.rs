@@ -12,7 +12,7 @@ impl Mirror {
     pub fn read(&mut self, data: &[u8]) -> Got<(u32, Option<Vec<u8>>)> {
         let mut r = Reader::new(data);
         let tick = r.get(32)?;
-        let mine = if r.bit()? { Some(r.blob(4096)?) } else { None };
+        let mine = if r.bit()? { Some(r.blob(1 << 16)?) } else { None };
         if tick == 0 || tick > LAST {
             return Err(Bad("time"));
         }

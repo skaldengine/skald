@@ -260,9 +260,6 @@ impl World {
         self.next += 1;
         self.next - 1
     }
-    pub(crate) fn next_id(&self) -> u32 {
-        self.next
-    }
     pub(crate) fn set_next_id(&mut self, n: u32) {
         self.next = n;
     }
