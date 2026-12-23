@@ -26,6 +26,7 @@ pub struct Follow {
     water: u64,
     zone: u64,
     weather: u64,
+    yard: super::yard::Yarn,
 }
 impl Follow {
     /// Einer frisch gebauten Welt ansehen, was woraus entstand
@@ -48,7 +49,7 @@ impl Follow {
         let grown = w.scene.scatter.iter().zip(&w.grown);
         let scatter = grown.map(|(s, (a, b))| Own { key: hash(s), ids: (*a..*b).collect() }).collect();
         let [water, zone, weather] = [hash(&w.scene.water), hash(&w.scene.zone), hash(&w.scene.weather)];
-        Self { entity, place, scatter, water, zone, weather }
+        Self { entity, place, scatter, water, zone, weather, yard: super::yard::Yarn::adopt(w) }
     }
 }
 /// Was zu tun war
@@ -64,9 +65,7 @@ impl World {
     /// Die Welt zu dieser Szene, `f` muss von derselben Welt stammen. Bei einem Fehler fehlt nur, was ihn ausgelöst hat
     pub fn adapt(&mut self, a: &Assets, f: &mut Follow, s: SceneDesc) -> Result<Followed> {
         let mut done = Followed::default();
-        let mats = a.materials()?;
-        self.models = grounds(a, &mats);
-        self.materials = mats.into_iter().map(|m| m.0).collect();
+        self.know_models(a)?;
         self.scene = s;
         let sky = hash(&self.scene.weather);
         if sky != f.weather {
@@ -90,6 +89,7 @@ impl World {
         let s = std::mem::take(&mut self.scene);
         self.follow_entities(&mut f.entity, &s.entity, &mut done, &mut bad);
         self.follow_places(&mut f.place, &s.place, &mut done, &mut bad);
+        done.made += self.follow_yard(&mut f.yard, &s, &mut bad);
         self.scene = s;
         let moved = done.made + done.gone + done.kept > 0;
         self.follow_scatter(a, &mut f.scatter, moved, &mut done, &mut bad);
@@ -97,6 +97,13 @@ impl World {
             bad.get_or_insert(e);
         }
         bad.map_or(Ok(done), Err)
+    }
+    /// Modelle und Materialien, die seit dem Bau dieser Welt dazugekommen sind
+    pub fn know_models(&mut self, a: &Assets) -> Result<()> {
+        let mats = a.materials()?;
+        self.models = grounds(a, &mats);
+        self.materials = mats.into_iter().map(|m| m.0).collect();
+        Ok(())
     }
     fn follow_entities(
         &mut self,

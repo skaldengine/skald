@@ -1,6 +1,7 @@
 //! Alle Dateien, die ein fertiges Spiel braucht: woher sie kommen und wie sie dort heißen.
 use anyhow::Result;
 use rayon::prelude::*;
+use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, Needs},
     files::{Item, list, walk},
@@ -20,7 +21,7 @@ pub struct Items(BTreeMap<String, PathBuf>);
 
 impl Items {
     /// Alles aufbereiten, was noch nicht im Cache liegt, und auflisten, was das Spiel wirklich benutzt.
-    pub fn collect(root: &Path, game: &str, a: &Assets, r: &mut Renderer) -> Result<Vec<Item>> {
+    pub fn collect(root: &Workspace, game: &str, a: &Assets, r: &mut Renderer) -> Result<Vec<Item>> {
         let need = a.needs(None)?;
         cook(a, &need)?;
         a.upload_tables(r)?;
@@ -56,10 +57,10 @@ impl Items {
         Ok(())
     }
     /// Quelltexte und fertig übersetzte Shader
-    fn shaders(&mut self, root: &Path, r: &Renderer) -> Result<()> {
+    fn shaders(&mut self, root: &Workspace, r: &Renderer) -> Result<()> {
         // Der Editor bleibt draußen
         let own = |v: Vec<PathBuf>| v.into_iter().filter(|p| !editor(p)).collect();
-        self.all(own(list(root.join("shaders"))), "shaders");
+        self.all(own(list(root.engine("shaders"))), "shaders");
         self.all(own(r.pipelines.files()?), "cache/shaders");
         Ok(())
     }
@@ -68,6 +69,9 @@ impl Items {
         let ck = &a.cook;
         for m in &need.models {
             self.add(ck.mesh_files(m).1, mesh(m));
+            for (f, to) in ck.beside_mesh(m) {
+                self.add(f, format!("cache/cooked/{to}"));
+            }
         }
         for s in a.skies()? {
             self.add(ck.sky_files(&s).1, sky(&s));
@@ -175,7 +179,10 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
     let (models, sets): (Vec<_>, Vec<_>) = (need.models.iter().collect(), need.sets.iter().collect());
     // Immer nur wenige zugleich im Speicher
     for c in models.chunks(6) {
-        c.par_iter().try_for_each(|m| a.cook.mesh_info(m).map(drop))?;
+        c.par_iter().try_for_each(|m| match a.cook.mesh_info(m)?.bones.is_empty() {
+            true => Ok(()),
+            false => a.cook.girth(m).map(drop),
+        })?;
     }
     for c in sets.chunks(4) {
         c.par_iter().try_for_each(|s| a.cook.set(s).map(drop))?;
@@ -187,6 +194,7 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
 /// Testspielern und Vergleichsbildern. `pictures.toml` geht mit, daraus macht `--report` seine Bilder.
 fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
+    v.retain(|p| Workspace::is_source(game, p));
     let pictures = game.join("ui");
     let voice = game.join("voice");
     v.retain(|p| match p.extension().and_then(|x| x.to_str()).unwrap_or("") {
@@ -220,6 +228,8 @@ mod tests {
             "bots/b.luau",
             "pictures/p.png",
             "models/m.skraw",
+            "cache/settings-g.toml",
+            "dist/G/games/g/game.toml",
         ] {
             std::fs::create_dir_all(g.join(f).parent().unwrap()).unwrap();
             std::fs::write(g.join(f), "").unwrap();

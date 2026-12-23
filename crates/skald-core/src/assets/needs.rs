@@ -51,6 +51,7 @@ impl Assets {
         for c in self.characters()? {
             m.extend(self.character(&c)?.models());
         }
+        self.add_shards(&mut m)?;
         Ok(m)
     }
 
@@ -69,16 +70,17 @@ impl Assets {
     }
     fn missing(&self, miss: &[String]) -> String {
         let (n, name) = (miss.len(), self.game.file_name().unwrap_or_default().to_string_lossy());
+        let [own, art] = [&self.game, &self.cook.art].map(|p| p.display().to_string());
         let mut t = format!(
             "The game '{name}' is missing {n} files: {}{}",
             miss[..n.min(5)].join(", "),
             if n > 5 { format!(" and {} more", n - 5) } else { String::new() }
         );
-        t += &format!("\nSearched in games/{name}/models and textures, then in cache/art/models and textures.");
+        t += &format!("\nSearched for models/ and textures/ in {own}, then in {art}.");
         if n > 5 && !self.cook.art.join("models").read_dir().is_ok_and(|mut d| d.next().is_some()) {
-            t += "\nThe models and textures of the demo games are not in the repository. \
-                  docs/en/getting-started.md says where to get them.\n\
-                  To start without them:  skald new mygame  and then  skald --game mygame play";
+            t += "\nMany games keep their models and textures outside of the repository. The README of the game \
+                  says where to get them.\n\
+                  A game that needs nothing else:  skald new mygame";
         }
         t
     }
@@ -129,6 +131,7 @@ impl Assets {
                 used.insert(n.clone());
             }
         }
+        self.add_shards(&mut models)?;
         for m in &models {
             match self.models.get(m) {
                 Some(i) => used.extend(i.materials.iter().cloned()),

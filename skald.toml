@@ -1,0 +1,5 @@
+# This folder holds several games, in games/ and examples/. They share cache/, packages/ and cache/art.
+# Without this file every game keeps to its own folder.
+
+# The recipes of 'skald recipe' come from this game
+recipes = "games/labor"

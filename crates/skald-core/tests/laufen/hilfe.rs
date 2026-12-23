@@ -107,7 +107,7 @@ impl Lauf {
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
             std::fs::write(p, t).unwrap();
         }
-        let mut a = Assets::open(&root, "t").unwrap();
+        let mut a = Assets::open(&skald_core::files::Workspace::flat(root), "t").unwrap();
         let mut m = MeshInfo::default();
         m.bones = bones();
         a.models.insert("mensch".into(), Arc::new(m));

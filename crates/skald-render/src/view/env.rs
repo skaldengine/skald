@@ -22,6 +22,8 @@ pub struct Env {
     pub zenith: [f32; 3],
     pub horizon: [f32; 3],
     pub sky: f32,
+    /// 0 = im Freien, 1 = drinnen: Himmelslicht kommt nur noch dorthin, wo ein Strahl den Himmel findet
+    pub indoor: f32,
     pub clouds: f32,
     pub aurora: f32,
     pub fog: f32,
@@ -61,6 +63,7 @@ impl Default for Env {
             zenith: [0.030, 0.060, 0.135],
             horizon: [0.16, 0.24, 0.36],
             sky: 1.0,
+            indoor: 0.0,
             clouds: 0.45,
             aurora: 1.0,
             fog: 0.010,

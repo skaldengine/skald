@@ -2,8 +2,10 @@
 mod bar;
 pub mod cam;
 mod commands;
+pub mod craft;
+mod dots;
 mod drop;
-pub use drop::{label, place, put_on};
+pub use drop::{ahead, label, place, put_on};
 mod fly;
 mod gizmo;
 mod look;
@@ -11,6 +13,7 @@ pub mod proj;
 mod shapes;
 mod signs;
 mod surface;
+mod timeline;
 pub mod tools;
 
 pub use cam::{Cam, Side};
@@ -47,6 +50,9 @@ impl Panel for Viewport {
     fn margin(&self) -> i8 {
         0
     }
+    fn bar(&self, ui: &mut Ui, cx: &mut Cx) {
+        crate::tabs::bar(ui, cx);
+    }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let rect = ui.available_rect_before_wrap();
         self.fit(ui, cx, rect);
@@ -60,12 +66,16 @@ impl Panel for Viewport {
         let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
         ui.painter().image(PICTURE, rect, uv, Color32::WHITE);
         cx.ed.look.rect = rect;
+        crate::sequence::look_through(cx);
         if cx.ed.play.on() {
             self.playing(ui, cx, &r);
+            timeline::ui(ui, cx, rect);
+            crate::together::seats(ui, cx, rect);
         } else {
             fly::ui(ui, cx, &r);
             self.tools.ui(ui, cx, &r);
             bar::ui(ui, cx, rect);
+            craft::options(ui, cx, rect);
             problem(ui, cx, rect);
             played(ui, cx, rect);
         }

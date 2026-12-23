@@ -12,7 +12,9 @@ use egui::{
     Align2, Area, Color32, CornerRadius, DragAndDrop, FontId, Id, Order, Rect, RichText, Sense, Stroke, StrokeKind, Ui,
     Vec2, pos2, vec2,
 };
+use skald_core::assets::Assets;
 use skald_edit::{Item, Value};
+use std::collections::{BTreeMap, HashSet};
 
 /// Rückgabe: angeklickt
 pub fn ui(ui: &mut Ui, cx: &mut Cx, e: &Entry, size: Vec2, on: bool) -> bool {
@@ -134,10 +136,16 @@ fn menu(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
     if main.is_some_and(|(i, t)| row(ui, on, i, t)) {
         run(cx, &e.asset);
     }
+    if k == AssetKind::Material && row(ui, true, icons::PALETTE, "Change it") {
+        cx.ed.open_material(&e.asset.name);
+    }
     if row(ui, true, icons::SELECTION_ALL, "Select everything that uses it") {
         let used = uses(cx, &e.asset);
         cx.ed.toasts.add(Tone::Info, format!("Used by {}", crate::edits::count(used.len())));
         cx.ed.select.set(used);
+    }
+    if k != AssetKind::Sound && row(ui, true, icons::EYEDROPPER, "Show what looks like it") {
+        cx.ed.find_in("library", &format!("{}{}", super::LIKE, e.asset.name));
     }
     if row(ui, true, icons::COPY, "Copy the name") {
         ui.ctx().copy_text(e.asset.name.clone());
@@ -153,13 +161,26 @@ fn line_of(f: &std::path::Path, name: &str) -> usize {
     t.lines().position(|l| l.trim_start().starts_with(&format!("[{name}]"))).unwrap_or(0) + 1
 }
 /// Alle Dinge der Szene, in deren Text der Name vorkommt
-fn uses(cx: &mut Cx, a: &Asset) -> Vec<Item> {
+pub fn uses(cx: &mut Cx, a: &Asset) -> Vec<Item> {
     let is = |v: &Value| v.as_str() == Some(&a.name);
+    // Ein Material hängt auch an jedem Modell, das es mitbringt
+    let made: HashSet<String> = match &cx.live {
+        Some(l) if a.kind == AssetKind::Material => {
+            let all = l.a.models.iter().filter(|m| m.1.materials.contains(&a.name));
+            all.map(|m| m.0.clone()).collect()
+        }
+        _ => HashSet::new(),
+    };
+    let made = |v: &Value| v.as_str().is_some_and(|m| made.contains(m));
     let key = |v: &Value| match a.kind {
         AssetKind::Model => is(&v["model"]) || v["models"].as_array().is_some_and(|m| m.iter().any(is)),
         AssetKind::Prefab => is(&v["prefab"]),
         AssetKind::Character => is(&v["character"]),
-        AssetKind::Material => v["paint"].as_object().is_some_and(|p| p.values().any(is)),
+        AssetKind::Material => {
+            let paint = v["paint"].as_object();
+            paint.is_some_and(|p| p.values().any(is))
+                || made(&v["model"]) && !paint.is_some_and(|p| p.contains_key(&a.name))
+        }
         _ => false,
     };
     let list = cx.ed.docs.list();
@@ -168,12 +189,17 @@ fn uses(cx: &mut Cx, a: &Asset) -> Vec<Item> {
     for i in list.iter() {
         if p.values(i.id).is_some_and(key) {
             out.push(i.id.into());
-        } else if a.kind == AssetKind::Model {
+        } else if matches!(a.kind, AssetKind::Model | AssetKind::Material) {
             let rows = p.rows(i.id).into_iter().map(|r| Item::row(i.id, r));
-            out.extend(rows.filter(|r| p.get(*r, "model").is_some_and(|m| is(&m))));
+            out.extend(rows.filter(|r| p.get(*r, "model").is_some_and(|m| is(&m) || made(&m))));
         }
     }
     out
+}
+/// Sieht ein Ding mit diesem Modell und diesem Tausch nach `name` aus?
+pub fn wears(a: &Assets, model: &str, paint: Option<&BTreeMap<String, String>>, name: &str) -> bool {
+    let Some(m) = a.models.get(model) else { return false };
+    m.materials.iter().any(|m| paint.and_then(|p| p.get(m)).unwrap_or(m) == name)
 }
 /// Was gezogen wird, hängt klein an der Maus, solange es nicht schon im Bild steht
 pub fn ghost(ui: &Ui, cx: &mut Cx) {

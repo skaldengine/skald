@@ -14,6 +14,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "lights",
     "picture",
     "scripting",
+    "physics",
     "ai",
     "sound",
     "materials",
@@ -37,6 +38,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "performance",
     "upscaling",
     "graphics-cards",
+    "demos",
     "architecture",
     "limitations"
 );

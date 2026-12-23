@@ -12,12 +12,12 @@ What the engine adds to a recording:
 ## Import
 
 ```sh
-skald --game mygame import run.bvh --loop --credit "me, CC0"
-skald --game mygame import pack.glb --motions --library pack
+skald import run.bvh --loop --credit "me, CC0"
+skald import pack.glb --motions --library pack
 skald motions pack/* -o cache/pack.png
 ```
 
-This writes `motions/<library>.skmo`, a packed file with any number of motions. A motion is addressed as `library/motion`. Libraries are looked up in `games/<game>/motions/` and then in `cache/art/motions/`.
+This writes `motions/<library>.skmo`, a packed file with any number of motions. A motion is addressed as `library/motion`. Libraries are looked up in `motions/` of the game and then in `cache/art/motions/`.
 
 | Option | Default | |
 |---|---|---|
@@ -56,7 +56,7 @@ heading = 0
 ```
 
 ```sh
-skald --game mygame import hero.toml
+skald import hero.toml
 ```
 
 | `[source.<name>]` | |
@@ -82,7 +82,7 @@ skald --game mygame import hero.toml
 | `rate` | 30 | Frames per second in the file |
 | `error` | 0.5 | Largest error from packing in millimetres, measured at the fingertips and toes |
 
-`shared = true` at the top writes to `cache/art/motions`, for all games.
+`shared = true` at the top writes to `cache/art/motions`, for all games of a [workspace](cli.md#which-game).
 
 ### Looking at motions
 

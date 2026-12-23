@@ -4,7 +4,7 @@ use crate::engine::{Eye, measure};
 use anyhow::Result;
 use skald_render::{PRESETS, Quality};
 
-/// Zeit je Stufe im Verhältnis zu `high`, gemessen in Klamm, siehe docs/en/settings.md
+/// Zeit je Stufe im Verhältnis zu `high`, gemessen in einer großen Szene im Freien, siehe docs/en/settings.md
 const COST: [f32; 4] = [0.36, 0.66, 1.0, 1.75];
 /// Anteil der Bildzeit, den die Karte dauernd brauchen darf
 const FILL: f32 = 0.85;

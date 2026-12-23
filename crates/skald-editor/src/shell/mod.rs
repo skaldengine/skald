@@ -8,6 +8,7 @@ mod texts;
 mod topbar;
 
 pub use layout::Place;
+pub use palette::{Kind as Found, Palette};
 
 use crate::{
     action::Action,
@@ -58,11 +59,17 @@ impl Shell {
         let (w, main) = (&mut wins[win], win == 0);
         w.ctx.set_zoom_factor(ed.prefs.zoom);
         ed.log.pump();
+        if main {
+            ed.watch_tabs();
+        }
         let mut cx = Cx { ed, live };
         let ctx = w.ctx.clone();
         let o = ctx.run_ui(raw, |ui| {
+            let_go(ui.ctx());
             cx.shortcuts(ui.ctx());
             if main {
+                crate::bots::step(ui.ctx(), &mut cx);
+                crate::sequence::render::step(&mut cx);
                 topbar::ui(ui, &mut cx);
                 status::ui(ui, &mut cx);
             }
@@ -70,6 +77,7 @@ impl Shell {
             CentralPanel::no_frame().frame(f).show(ui, |ui| w.tree.ui(&mut Dock { cx: &mut cx, main }, ui));
             if main {
                 palette::ui(ui.ctx(), &mut cx);
+                crate::tour::ui(ui.ctx(), &mut cx);
                 crate::prompt::ui(ui.ctx(), &mut cx);
                 crate::question::ui(ui.ctx(), &mut cx);
                 cx.ed.toasts.ui(ui.ctx());
@@ -125,6 +133,9 @@ impl Shell {
     pub fn find_text(&self, t: &str) -> Option<egui::Rect> {
         self.texts.find(t)
     }
+    pub fn find_texts(&self, t: &str) -> Vec<egui::Rect> {
+        self.texts.all(t)
+    }
     pub fn is_empty(&self, win: usize) -> bool {
         self.wins[win].tree.is_empty()
     }
@@ -164,22 +175,37 @@ impl Cx<'_> {
     fn shortcuts(&mut self, ctx: &Context) {
         // Beim Spielen gehören alle Tasten dem Spiel, bis auf die zum Anhalten. Beim Fliegen die Buchstaben der Kamera
         if self.ed.play.captured {
-            let all = self.ed.keys.pressed(ctx, false);
+            let all = self.ed.keys.pressed(ctx, false, false);
             return all.into_iter().filter(|a| a.id.starts_with("play.")).for_each(|a| self.act(a));
         }
         if self.ed.look.busy || self.ed.question.is_some() {
             return;
         }
-        let typing = ctx.egui_wants_keyboard_input() || self.ed.look.flying;
+        // Menü oder Frage offen: Escape schließt sie, bevor es die Auswahl aufhebt
+        let menu = egui::Popup::is_any_open(ctx);
+        let asking = self.ed.palette.is_some() || self.ed.prompt.is_some();
+        let typing = ctx.egui_wants_keyboard_input() || self.ed.look.flying || asking;
         if let Some(t) = self.ed.copied.take() {
             ctx.copy_text(t);
         }
         if !typing {
             self.clipboard(ctx);
         }
-        for a in self.ed.keys.pressed(ctx, typing) {
-            self.act(a);
+        let hit = self.ed.keys.pressed(ctx, typing, menu || asking);
+        if menu && !hit.is_empty() {
+            egui::Popup::close_all(ctx);
         }
+        hit.into_iter().for_each(|a| self.act(a));
+    }
+}
+/// Wer woanders zu ziehen beginnt, schreibt nicht mehr: Strg+Z meint danach das Gezogene, nicht das Suchfeld. Beim
+/// Klicken macht egui das selbst
+fn let_go(ctx: &Context) {
+    let Some(f) = ctx.memory(|m| m.focused()) else { return };
+    let from = ctx.input(|i| i.pointer.press_origin().filter(|_| i.pointer.is_decidedly_dragging()));
+    let inside = |p| ctx.read_response(f).is_some_and(|r| r.rect.contains(p));
+    if from.is_some_and(|p| !inside(p)) {
+        ctx.memory_mut(|m| m.surrender_focus(f));
     }
 }
 /// Beenden aus der Fensterleiste

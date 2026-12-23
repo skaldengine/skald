@@ -1,0 +1,91 @@
+# What breaks and how. All keys: skald docs physics
+[physik_wand]
+kind = "stone"
+parts = true                # every stone of the wall stays whole where possible
+pieces = 210
+inside = "physik_bruch"
+gap = 0.05
+strength = 0.10             # mortar, not rock
+[physik_turm]
+kind = "stone"
+parts = true
+pieces = 420
+inside = "physik_bruch"
+gap = 0.05
+strength = 0.10
+[physik_geruest]
+kind = "wood"
+parts = true
+pieces = 300
+inside = "physik_holz_innen"
+gap = 0.05
+strength = 0.35
+[physik_fass]
+kind = "wood"
+parts = true
+pieces = 46
+inside = "physik_holz_innen"
+strength = 0.3
+anchor = -1.0
+[physik_kiste]
+kind = "wood"
+parts = true
+pieces = 52
+inside = "physik_holz_innen"
+strength = 0.3
+anchor = -1.0
+[physik_tisch]
+kind = "wood"
+parts = true
+pieces = 40
+inside = "physik_holz_innen"
+strength = 0.5
+anchor = -1.0
+[physik_schild]
+kind = "wood"
+pieces = 22
+parts = true
+inside = "physik_holz_innen"
+strength = 0.4
+anchor = -1.0
+[physik_brett0]
+kind = "wood"
+strength = 3.0              # carries a man who jumps
+pieces = 10
+inside = "physik_holz_innen"
+anchor = -1.0
+[physik_brett1]
+kind = "wood"
+strength = 3.0              # carries a man who jumps
+pieces = 10
+inside = "physik_holz_innen"
+anchor = -1.0
+[physik_krug0]
+kind = "clay"
+pieces = 34
+inside = "physik_scherbe"
+anchor = -1.0
+[physik_krug1]
+kind = "clay"
+pieces = 46
+inside = "physik_scherbe"
+anchor = -1.0
+[physik_krug2]
+kind = "clay"
+pieces = 22
+inside = "physik_scherbe"
+anchor = -1.0
+[physik_pfeiler]
+kind = "stone"
+parts = true
+pieces = 70
+inside = "physik_bruch"
+gap = 0.05
+strength = 0.12
+[physik_karren]
+kind = "wood"
+parts = true
+pieces = 60
+inside = "physik_holz_innen"
+strength = 0.5
+anchor = -1.0

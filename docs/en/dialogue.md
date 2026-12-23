@@ -84,6 +84,17 @@ head = "head"                       # bone the camera looks at
 player = true                       # speaks the answers
 ```
 
+| Key of `cast.toml` | Default | Meaning |
+|---|---|---|
+| `name` | `""` | Shown above the subtitle |
+| `entity` | – | Thing in the scene, if it is not called like the entry |
+| `player` | false | Speaks the answers |
+| `color` | – | Of the name, red, green, blue and opacity |
+| `head` | – | Bone the camera looks at |
+| `anim` | `{}` | Word in brackets and its animation |
+| `gestures` | `[]` | Animations, some lines get one of these |
+| `pace` | – | Letters per second without a recording |
+
 ## Camera
 
 The first shot moves softly out of the game, after that the camera cuts: over the shoulder of the listener, nearer for a tense line (`angry`, `afraid`, `sad`, `whisper`), now and then both. It stays on one side of the two, avoids what stands in the way, and keeps the eyes in focus.

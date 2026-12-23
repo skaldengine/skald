@@ -6,6 +6,7 @@
 #include "fur_light.slang"
 #include "math.slang"
 #include "noise.slang"
+#include "pane_kind.slang"
 
 /// Was für einen Bildpunkt aus den Bildern gelesen ist
 struct Pixel {
@@ -106,14 +107,14 @@ float3 surface(Frame* f, Pixel s) {
     float3 c;
     if (blatt) {
         c = leaf(f, s, alb, nl);
-    } else if (s.sss > 0) {
+    } else if (s.sss > 0 && !is_kind(s.special, K_PANE)) {
         c = snow(f, s, alb, nl, sun);
         di *= lerp(float3(1), float3(.94, 1.0, 1.08), s.sss);
     } else
         c = alb * sun * saturate(nl) / PI;
     c += alb * di * lerp(float3(s.ao), float3(1), s.albedo * .45 * (1 - s.ao)); // helle Flächen verdecken weicher
     // Stoff: Flaum leuchtet am Rand
-    bool stoff = s.special > .1 && s.special < .4;
+    bool stoff = s.special > .1 && s.special < .3;
     if (stoff) c += (di + sun * saturate(nl + .3) / PI) * lerp(s.albedo, float3(1), .25) * pow(1 - nv, 3.5) * .55;
     float so = saturate(pow(nv + s.ao, exp2(-16 * s.rough - 1)) - 1 + s.ao);
     c += s.spec * env_brdf(f0, s.rough, nv) * so;
