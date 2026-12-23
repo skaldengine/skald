@@ -16,7 +16,7 @@ local function base(e, o, kind, senses, options)
         s[k] = v
     end
     local me = mind.new(e, { team = o.team, senses = s, options = options, search = o.search, data = o.data })
-    me.kind = kind
+    me.kind, me.route = kind, o.route
     if o.hp then
         me.f = combat.fighter(e, { hp = o.hp, poise = o.poise, poise_regen = o.poise_regen, team = o.team })
     end
