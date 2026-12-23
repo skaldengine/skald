@@ -60,6 +60,8 @@ pub struct Follow {
     felled: Vec<u64>,
     /// Pakete über die Simulation der Szene, der Reihe nach
     sims: Vec<Vec<u8>>,
+    /// Wann er zuletzt um etwas darin bat
+    wished: Time,
     /// Alles, was zerbrochen ist
     scars: BTreeMap<Name, Hurt>,
     /// Nachrichten, die von etwas sprechen, das noch nicht da ist
@@ -98,6 +100,7 @@ impl Follow {
             hurts: vec![],
             felled: vec![],
             sims: vec![],
+            wished: 0,
             scars: BTreeMap::new(),
             held: VecDeque::new(),
             own: Own::default(),
