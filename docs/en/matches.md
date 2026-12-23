@@ -215,6 +215,13 @@ Each picture has its own weapon in front of the eye, its own display, a little s
 
 `game:draw()` draws what a player needs: crosshair, health, magazine, abilities, score and clock, objectives with their distance, kills, pings, where damage came from, and the table of players while `scores` is held or `board.open` is true. Every part is a function in `skald/match/board` that can be replaced: `board.kills = function(game, player) … end`. It draws into the picture of that player: use `board.w` and `board.h` instead of the size of the screen, `board.cam`, and `board.project(pos)`. `board.say(game, text, color, player)` shows a line in the middle, without `player` for everybody at this screen. Colours and sizes are in `board.look`.
 
+A hit shows a short cross at the crosshair, longer the more damage it did: bluish if the armour took most of it, with a ring when the armour breaks, golden and thick for the head, red and longer for the last one. `board.look.mark = { secs, down, size, head }` changes how long and how large it is, `secs = 0` switches it off. Sounds for it only play if they have names. Whatever is missing sounds like `hit`, higher or lower:
+
+```lua
+local sounds = require("skald/match/board").look.sounds
+sounds.hit, sounds.down = "ui_hit", "ui_kill"        -- also head, armour, broke
+```
+
 ## Spectators
 
 ```lua
