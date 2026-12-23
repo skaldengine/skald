@@ -211,6 +211,8 @@ fn a_foe_may_vanish_at_any_moment() {
                 local foe = me.foe.who
                 runs += 1
                 while true do
+                    -- Auch in einer Bedingung kann das passieren
+                    if asks then wait_for(function() return foe.pos.x > 99 end) end
                     near = foe.pos.x + if broken then nothing.at.all else 0
                     wait(0)
                 end
@@ -233,6 +235,13 @@ fn a_foe_may_vanish_at_any_moment() {
     g.eval("world:spawn({ name = 'hero', pos = v3(3, 0, 0) }) tell()").unwrap();
     run(&mut g, &a, 40);
     assert_eq!(g.eval("return runs").unwrap(), "2");
+    g.eval("asks = true").unwrap();
+    run(&mut g, &a, 3);
+    g.eval("world:find('hero'):remove()").unwrap();
+    run(&mut g, &a, 460);
+    g.eval("world:spawn({ name = 'hero', pos = v3(3, 0, 0) }) tell() asks = false").unwrap();
+    run(&mut g, &a, 40);
+    assert_eq!(g.eval("return runs").unwrap(), "3");
     g.eval("broken = true").unwrap();
     assert!(g.tick(&a, hilfe::frame(), [1920, 1080]).is_err(), "a mistake of the script is still told");
 }

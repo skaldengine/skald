@@ -155,7 +155,7 @@ end
 -- Heilen, wer auch immer es ist: Kämpfer oder Bauteil `health`. Wer am Boden liegt, steht davon auf.
 -- Rückgabe: wie viel davon ankam
 function D.heal(e, amount)
-    if amount <= 0 then return 0 end
+    if amount <= 0 or not world.decides then return 0 end
     local me, f, n = mind.of(e), combat.of(e), nil
     if me and me.down then
         n = math.min(amount, me.f.max_hp)

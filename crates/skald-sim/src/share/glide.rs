@@ -65,7 +65,9 @@ mod tests {
     #[test]
     fn arrives_when_the_server_was_there() {
         let mut t = Table::new("fox");
-        crate::flow::columns().into_iter().for_each(|c| drop(t.add(c)));
+        for c in crate::flow::columns() {
+            t.add(c);
+        }
         t.spawn();
         t.put(0, Vec2::ZERO, 170.0);
         let mut g = Glides::default();
