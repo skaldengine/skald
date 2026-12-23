@@ -24,6 +24,8 @@ struct Seen {
     known: bool,
     /// Sein Verschwinden ist unterwegs
     leaving: bool,
+    /// Er weiß nur, was auch der erfährt, vor dem es verborgen ist
+    veiled: bool,
     urge: f32,
     /// Bei diesem Durchgang schon angesehen
     round: u32,
@@ -69,6 +71,8 @@ enum Op {
     Update = 0,
     Full = 1,
     Gone = 2,
+    /// Nur das, was auch der erfährt, vor dem es verborgen ist. Immer ganz, wie `Full`
+    Veil = 3,
 }
 /// Dinge je Paket, damit eine Quittung klein bleibt
 const EACH: usize = 400;
@@ -149,7 +153,7 @@ impl View {
                     s.since = shelf.now;
                 }
                 (s.sent, s.lost, s.urge) = (shelf.now, false, 0.0);
-                if op == Op::Full {
+                if matches!(op, Op::Full | Op::Veil) {
                     (s.known, s.leaving) = (true, false);
                 }
                 s.leaving |= op == Op::Gone;
@@ -212,7 +216,10 @@ impl View {
                 plan.blank()
             }
         };
-        let new = t.now();
+        let mut new: std::borrow::Cow<[i32]> = t.now().into();
+        if op == Op::Veil {
+            plan.keep(new.to_mut(), &old);
+        }
         for f in &plan.fields {
             w.bit(new[f.span()] != old[f.span()]);
         }

@@ -27,7 +27,8 @@ void screen_step(uint2 id) {
     p.size = float2(pc.size);
     p.texel = 1 / p.size;
     p.uv = (float2(id) + .5) * p.texel;
-    p.color = T2[pc.image].Load(int3(p.id, 0)).rgb;
+    float4 was = T2[pc.image].Load(int3(p.id, 0));
+    p.color = was.rgb;
     float z = p.depth_of(p.uv);
     p.sky = z <= 0;
     p.world = world_of(f, p.uv, z);
@@ -38,5 +39,6 @@ void screen_step(uint2 id) {
     p.time = f->time;
     float3 c = own_screen_of(f, uint(h.x), uint(h.y), p);
     c = all(isfinite(c)) ? clamp(c, 0, 6e4) : p.color;
-    RW[pc.dest][id] = float4(lerp(p.color, c, pc.strength), 1);
+    // Die Deckkraft sagt den Strahlen des nächsten Bildes, wo eine Lampe steht, siehe trace.slang
+    RW[pc.dest][id] = float4(lerp(p.color, c, pc.strength), was.a);
 }

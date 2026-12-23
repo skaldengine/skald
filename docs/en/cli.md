@@ -120,11 +120,12 @@ Try the game with several players over a bad line in one process, look for open 
 
 ### `skald edit`
 
-Opens the [editor](editor.md) on the game chosen with `--game`: the running game in the middle, the panels around it. It writes the same files, and all commands of `skald dev` work against it.
+Opens the [editor](editor.md) on the game chosen with `--game`: the running game in the middle, the panels around it. It writes the same files, and all commands of `skald dev` work against it. Outside of a game it begins with the [window for projects](editor.md#projects).
 
 | Option | Default | |
 |---|---|---|
 | `--scene S` | the one opened last | |
+| `--projects` | off | Begin with the window for projects, also inside of a game |
 | `--mute` | off | No sound while playing |
 | `--script FILE` | | No window: run the [steps](editor.md#without-hands) in this JSON file and exit with 1 if one fails |
 | `--shot FILE` | | No window: picture of the whole editor at the end |

@@ -167,14 +167,15 @@ impl Project {
         })
     }
 }
-/// Erst daneben, dann in einem Zug an die Stelle der alten
-pub(super) fn write(path: &Path, text: &str) -> Result<()> {
+/// Eine Textdatei schreiben: erst daneben, dann in einem Zug an die Stelle der alten. Bricht etwas ab oder ist die
+/// Platte voll, steht dort noch der alte Text
+pub fn write(path: &Path, text: &str) -> Result<()> {
     let here = || format!("{} cannot be written", path.display());
     let dir = path.parent().context("no folder")?;
     std::fs::create_dir_all(dir).with_context(here)?;
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let side = dir.join(format!(".{name}.{}.tmp", std::process::id()));
-    std::fs::write(&side, text).with_context(here)?;
+    std::fs::write(&side, text).inspect_err(|_| drop(std::fs::remove_file(&side))).with_context(here)?;
     // Ein Virenscanner oder ein lesendes Programm hält Dateien unter Windows manchmal kurz fest
     for wait in [5, 20, 60, 200] {
         if std::fs::rename(&side, path).is_ok() {

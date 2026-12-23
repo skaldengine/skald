@@ -2,7 +2,9 @@
 mod around;
 mod out;
 mod post;
+mod sim;
 mod tales;
+mod veil;
 
 use super::{
     Net,
@@ -34,6 +36,8 @@ pub struct Seat {
     pub met: bool,
     kinds: usize,
     gone: usize,
+    /// Er sitzt neben dem auf diesem Platz und sieht die Welt durch dessen Leitung
+    pub with: Option<usize>,
     /// Er weiß, was zerbrochen und gefällt ist
     told: bool,
     /// Er könnte weitermachen, wenn dieser Server geht: sein Schlüssel dafür
@@ -45,6 +49,24 @@ pub struct Seat {
     pub(super) phone: Phone,
     /// Augenblick der anderen, den er zuletzt sah
     pub seen: u32,
+    /// Wie weit er gewöhnlich zurück ist, Sekunden
+    lag: Option<f64>,
+}
+impl Seat {
+    /// Bei dieser Eingabe, `dt` Sekunden lang, sah er diesen Augenblick. `now`: Sekunden der Stage
+    pub fn saw(&mut self, at: u32, now: f64, dt: f32) {
+        self.seen = at;
+        let Some(t) = meant(at, now * super::FINE) else { return };
+        let ago = (now - t / super::FINE).clamp(0.0, 2.0);
+        let lag = self.lag.get_or_insert(ago);
+        *lag += (ago - *lag) * (dt as f64 / 1.5).min(1.0);
+    }
+}
+impl Seat {
+    /// Bekommt er über seine Leitung, was in der Welt geschieht?
+    pub fn reads(&self) -> bool {
+        self.ready && self.with.is_none()
+    }
 }
 pub struct Serve {
     pub door: Door,
@@ -55,6 +77,7 @@ pub struct Serve {
     /// Wann der nächste Stand fällig ist, Sekunden der Stage
     due: f64,
     pub past: Past,
+    pub veil: veil::Veil,
     pinged: f64,
     /// Zerbrochenes, das erst im Spiel entstand
     wounds: BTreeMap<u32, Name>,
@@ -65,6 +88,7 @@ pub struct Serve {
     pub refused: u32,
     /// Die Liste der Mitspieler ist neu. Kommen viele zugleich, geht sie trotzdem nur einmal hinaus
     changed: bool,
+    sim: sim::Asked,
 }
 impl Serve {
     pub fn new(door: Door, line: Box<dyn Line>) -> Self {
@@ -78,12 +102,14 @@ impl Serve {
             epoch: 0,
             due: 0.0,
             past: Past::default(),
+            veil: Default::default(),
             pinged: 0.0,
             wounds: BTreeMap::new(),
             heir: None,
             will: None,
             refused: 0,
             changed: false,
+            sim: sim::Asked::default(),
         }
     }
     /// Andere Szene: Alle müssen sie erst laden
@@ -91,10 +117,12 @@ impl Serve {
         self.epoch = self.epoch.wrapping_add(1);
         (self.due, self.pinged) = (0.0, 0.0);
         self.past.clear();
+        self.veil = Default::default();
         self.wounds.clear();
+        self.sim = sim::Asked::default();
         for s in &mut self.seats {
             // Auch das Skript der neuen Szene hat noch niemanden begrüßt
-            (s.ready, s.met) = (false, false);
+            (s.ready, s.met, s.lag) = (false, false, None);
         }
     }
     pub fn write(&mut self, k: usize, b: &[u8]) {
@@ -115,15 +143,15 @@ impl Net {
     }
     pub(super) fn begin_all(&mut self) {
         let taken: Vec<usize> = self.role.serve().map(|s| s.door.taken().collect()).unwrap_or_default();
-        let me = self.me;
-        taken.into_iter().filter(|k| Some(*k) != me).for_each(|k| self.begin(k));
+        let here = self.locals();
+        taken.into_iter().filter(|k| here.iter().all(|l| l.0 != *k)).for_each(|k| self.begin(k));
     }
     pub(super) fn tell_roster(&mut self) {
         let b = roster(&self.players).write(&self.rules);
         let Some(s) = self.role.serve() else { return };
         s.changed = false;
         for k in 0..s.seats.len() {
-            if s.seats[k].ready {
+            if s.seats[k].reads() {
                 s.write(k, &b);
             }
         }
@@ -153,14 +181,19 @@ impl Net {
     }
     /// Wie weit `k` hinter dem Server zurück sieht, Sekunden der Stage
     pub fn sees(&mut self, k: usize) -> Option<f64> {
-        let secs = self.stage.secs;
+        let (secs, here) = (self.stage.secs, self.is_local(k));
         let most = self.rules.desc.rewind as f64 / 1000.0;
         let s = self.role.serve()?;
-        let at = meant(s.seats.get(k)?.seen, secs * super::FINE)? / super::FINE;
+        let seat = s.seats.get(k)?;
+        let at = meant(seat.seen, secs * super::FINE)? / super::FINE;
+        // Eine Leitung schwankt etwas. Wer sich für jeden Schuss einen Augenblick aussucht, trifft daneben
+        let at = seat.lag.map_or(at, |l| at.clamp(secs - l - SWAY, secs - l + SWAY));
         // Älter als erlaubt gilt nicht, und niemand sieht die Zukunft
-        (Some(k) != self.me).then_some(at.clamp(secs - most, secs))
+        (!here).then_some(at.clamp(secs - most, secs))
     }
 }
+/// So weit darf der Augenblick, den jemand gesehen haben will, vom gewohnten abweichen, Sekunden
+const SWAY: f64 = 0.1;
 /// Geduld, bis ein Platz verfällt
 pub fn grace(secs: f32) -> u64 {
     (secs.max(0.0) as f64 * SEC as f64) as u64

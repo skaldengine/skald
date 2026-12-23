@@ -57,6 +57,8 @@ pub struct View {
     pub fields: Vec<Arc<Field>>,
     /// Werte für Shader des Spiels, die ein Skript für ganze Materialien gesetzt hat
     pub shades: Arc<BTreeMap<String, crate::Shade>>,
+    /// Und für Gewässer, nach ihrem Namen
+    pub waters: Arc<BTreeMap<String, crate::Shade>>,
     /// Bewuchs einer Landschaft
     pub growth: Option<Growth>,
     /// Fernes, das geht

@@ -150,7 +150,7 @@ function tick(dt) pack.update(dt) end
 [beast.seat]
 bone = "back"               # the saddle moves with this bone
 at = [0, 0.165, -0.05]      # where the rider sits, from that bone, in metres
-stirrup = [0.352, 0.72]     # stirrups: distance to the side, depth below the seat
+stirrup = [0.36, 0.72]      # stirrups: distance to the side, depth below the seat. This is the default
 reins = ["rein_l", "rein_r"] # bones at the ends of the reins, optional
 ```
 

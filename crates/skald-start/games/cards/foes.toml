@@ -1,6 +1,7 @@
 # You, and the four who stand in the way, one after the other. A foe does its moves in this order and then begins again,
 # and it always shows the next one. A move has: damage, times, block, power, weak. See cards.toml for what they mean.
 [hero]
+name = "You"
 hp = 44
 energy = 3
 draw = 5

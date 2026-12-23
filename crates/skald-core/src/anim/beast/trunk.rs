@@ -3,7 +3,7 @@ use super::{Beast, desc::Kind, plan::Plan, pose::BeastPose};
 use crate::{
     anim::{
         animator::Frame,
-        math::{damp, mix, smooth, spring, wrap},
+        math::{damp, mix, smooth, spring, swing_out, wrap},
     },
     scene::quat_deg,
 };
@@ -67,8 +67,7 @@ impl Motion {
         let pull = -(f.ry.inverse() * (f.i.vel - self.vel)).z / dt;
         self.pull += (pull.clamp(-14.0, 14.0) - self.pull) * damp(6.0, f.dt);
         (self.yaw, self.pos, self.vel) = (f.i.yaw, f.i.pos, f.i.vel);
-        self.hurt_v += (-self.hurt * 170.0 - self.hurt_v * 15.0) * f.dt;
-        self.hurt += self.hurt_v * f.dt;
+        swing_out(&mut self.hurt, &mut self.hurt_v, 13.0, 0.58, f.dt);
     }
     /// Eine Plattform dreht das Tier mit: das zählt nicht als eigene Drehung
     pub fn ride(&mut self, turn: f32, at: Vec3) {
@@ -125,8 +124,9 @@ impl Beast {
         if self.fresh {
             (m.height, m.pitch, m.roll) = ([up, 0.0], [pitch, 0.0], [roll, 0.0]);
         }
-        m.drop[1] += (-m.drop[0] * 150.0 - m.drop[1] * 17.0) * dt;
-        m.drop[0] = (m.drop[0] + m.drop[1] * dt).clamp(-0.35 * h, 0.1 * h);
+        let [mut x, mut v] = m.drop.map(|a| Vec3::Y * a);
+        swing_out(&mut x, &mut v, 12.2, 0.7, dt);
+        m.drop = [x.y.clamp(-0.35 * h, 0.1 * h), v.y];
 
         self.sway(p, f, air);
         let m = &mut self.motion;

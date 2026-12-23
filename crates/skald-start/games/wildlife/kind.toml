@@ -1,4 +1,5 @@
 # What `skald new --kind wildlife` makes besides the files in this folder. It is not copied into the game.
+title = "Wildlife"
 about = "a meadow where hundreds of hares and their foxes live by themselves: keep both of them alive"
 models = [
     "plain", "tree0", "tree1", "meadow0", "meadow1", "rock0", "rock1",

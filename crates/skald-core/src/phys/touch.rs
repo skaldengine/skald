@@ -41,6 +41,9 @@ impl Touch<'_> {
     /// Erste Fläche in Richtung `dir`. Ihre Normale zeigt immer dem Strahl entgegen.
     pub fn ray(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Hit> {
         let d = dir.normalize_or_zero();
+        if d == Vec3::ZERO || !from.is_finite() {
+            return None;
+        }
         let q = self.phys.w.query_pipeline_with_filter(self.filter());
         let solid = q.cast_ray_and_get_normal(&Ray::new(v(from), v(d)), max, true).map(|(c, i)| {
             let n = g(i.normal);
@@ -60,12 +63,13 @@ impl Touch<'_> {
             let p = from + d * t;
             p.y - self.ground(p)
         };
+        let limit = limit.min(super::cast::END);
         if over(0.0) < 0.0 {
             return None;
         }
         let (mut a, mut t) = (0.0, 0.0f32);
         while t < limit {
-            t = (t + 0.12).min(limit);
+            t = (t + 0.12f32.max(t * 0.002)).min(limit);
             if over(t) < 0.0 {
                 let mut b = t;
                 for _ in 0..10 {
@@ -122,7 +126,7 @@ impl Touch<'_> {
     /// Erstes Hindernis auf dem Weg eines Körpers: Strecke und Normale
     pub fn sweep(&self, b: &Blob, mid: Vec3, way: Vec3) -> Option<(f32, Vec3, u32)> {
         let len = way.length();
-        if len < 1e-6 {
+        if len < 1e-6 || !len.is_finite() {
             return None;
         }
         let q = self.phys.w.query_pipeline_with_filter(self.filter());

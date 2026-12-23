@@ -44,14 +44,19 @@ impl crate::Editor {
             self.prefs.opener.split_whitespace().map(|w| w.replace("{file}", &path).replace("{line}", line));
         let own = words.next().and_then(|p| start(&p, words.collect()));
         if own.is_none() {
-            let sys = match std::env::consts::OS {
-                "windows" => "explorer",
-                "macos" => "open",
-                _ => "xdg-open",
-            };
-            if start(sys, vec![path.to_string()]).is_none() {
-                self.toasts.add(crate::toast::Tone::Bad, format!("No program opens {path}"));
-            }
+            self.show_path(&p);
+        }
+    }
+    /// Eine Datei mit dem Programm des Systems öffnen, einen Ordner im Dateimanager zeigen
+    pub fn show_path(&mut self, p: &Path) {
+        let sys = match std::env::consts::OS {
+            "windows" => "explorer",
+            "macos" => "open",
+            _ => "xdg-open",
+        };
+        let path = p.to_string_lossy();
+        if start(sys, vec![path.to_string()]).is_none() {
+            self.toasts.add(crate::toast::Tone::Bad, format!("No program opens {path}"));
         }
     }
 }

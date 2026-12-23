@@ -258,6 +258,7 @@ impl Animator {
         }
         let gait = self.step_gait(&f, mix.full);
         gait.sway(&mut mix.pose, mix.act);
+        self.leap(&f, &gait, &mut mix);
         self.spring(&f, &mut mix.pose);
         if let Some(h) = self.breathe(&f) {
             let p = &mut mix.pose;

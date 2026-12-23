@@ -5,18 +5,21 @@ local shooter = require("skald/shooter")
 local match = require("skald/match")
 local drive = require("skald/match/drive")
 local wire = require("skald/match/wire")
+local veil = require("skald/match/veil")
 local S = {}
 local game, opts
-local told, since, queue = {}, 0, {}
+local told, sent, since, queue = {}, {}, 0, {}
 
 local function active() return game ~= nil and net.server end
 local function owner(p) return p and p.net or nil end
--- Allen Menschen an einer Leitung, außer `not_him`
-local function tell(not_him, name, ...)
+-- Allen Menschen an einer Leitung, die wissen, wo `e` ist, außer `not_him`
+local function tell(not_him, e, name, ...)
     if not net.online then return end
-    for _, p in net.players do
-        if not p.bot and p ~= net.me and p ~= not_him then net.send_to(p, name, ...) end
+    local to = {}
+    for _, p in net.known_to(e) do
+        if not p.bot and p ~= net.me and p ~= not_him then table.insert(to, p) end
     end
+    if #to > 0 then net.send_to(to, name, e, ...) end
 end
 
 -- Leute --------------------------------------------------------------------
@@ -39,12 +42,7 @@ end
 local function enter(p)
     if p.figure then return end
     -- Wer ihm Platz macht, ist schon weg, gemeldet wird es erst danach
-    for _, q in table.clone(game.players) do
-        if not q.e.alive then
-            told[q.key] = nil
-            game:leave(q)
-        end
-    end
+    game:prune()
     local mine = p == net.me
     local o = {
         key = `p{p.id}`, name = p.name, player = mine, bot = p.bot, level = opts.level, seed = p.id,
@@ -74,6 +72,10 @@ local function people(dt)
     wait -= dt
     if wait > 0 then return end
     wait = 0.25
+    -- Hat das Spiel jemandem die Figur genommen, kommt er mit einer neuen wieder
+    for _, p in net.players do
+        if not p.figure and (p.bot or p.here) and not of(p) then enter(p) end
+    end
     if opts.bots == false then return end
     local teams = #game.cfg.teams
     local over, short = nil, #game.players < game.cfg.size * math.max(teams, 1)
@@ -90,7 +92,8 @@ local function people(dt)
     end
 end
 function S.start(g, o)
-    game, opts, told, since, queue, wait = g, o, {}, 9, {}, 0
+    game, opts, told, sent, since, queue, wait = g, o, {}, {}, 9, {}, 0
+    veil.start(g)
     for _, p in net.players do
         enter(p)
     end
@@ -100,10 +103,11 @@ net.on("join", function(p)
 end)
 net.on("leave", function(p)
     local q = active() and of(p)
-    if q then
-        told[q.key], drive.views[p.id] = nil, nil
-        game:leave(q)
-    end
+    if q then game:leave(q) end
+    drive.views[p.id] = nil
+end)
+on("match:leave", function(ev)
+    if active() then told[ev.p.key], sent[ev.p.key] = nil, nil end
 end)
 
 -- Was jeder sieht ----------------------------------------------------------
@@ -137,7 +141,7 @@ end
 -- Stand der Partie: Zeichen sieht nur die eigene Mannschaft
 local function stand(team)
     local s = table.clone(game.s)
-    s.pings, s.ran = {}, nil
+    s.pings, s.ran, s.mode = {}, nil, veil.mode(team)
     for _, x in game.s.pings do
         if x.team == team then
             table.insert(s.pings, {
@@ -147,7 +151,6 @@ local function stand(team)
     end
     return s
 end
-local sent = {}
 local function state(now)
     local text = {}
     for _, q in game.players do
@@ -175,6 +178,7 @@ function S.flush(dt)
     for _, q in game.players do
         S.fields(q)
     end
+    veil.step(dt)
     since += dt
     if not net.online then
         queue = {}
@@ -203,7 +207,7 @@ for _, name in { "phase", "win", "zone", "flag", "bomb", "score", "ping" } do
             -- Mitspieler gehen als ihr Schlüssel hinüber
             if type(v) == "table" and v.key and v.s then out[k] = "@" .. v.key end
         end
-        local team = if name == "ping" and ev.p.team ~= "" then ev.p.team else nil
+        local team = if name == "ping" and ev.p.team ~= "" then ev.p.team else ev.only
         table.insert(queue, { name = name, text = wire.pack(out), team = team })
     end)
 end
@@ -211,8 +215,8 @@ end
 -- Schüsse, Treffer, Tod, Wiederkehr -----------------------------------------
 on("fire", function(ev)
     if not active() or not net.online then return end
-    local p = net.player(ev.s.e)
-    tell(p, "match_fire", ev.s.e, ev.s.arms.at, ev.n % 65536, ev.ahead, ev.spread)
+    veil.shot(ev.s, ev.weapon)
+    tell(net.player(ev.s.e), ev.s.e, "match_fire", ev.s.arms.at, ev.n % 65536, ev.ahead, ev.spread)
 end)
 on("hurt", function(ev)
     if not active() or not net.online or not ev.s then return end
@@ -234,6 +238,7 @@ on("match:kill", function(ev)
     end
     local back = if ev.p.back == math.huge then 600 else ev.p.back
     ev.p.e.net.down = true
+    veil.down(ev.p, ev.by)
     net.send(
         "match_down", ev.p.e, owner(ev.by), ev.weapon or "", ev.zone or "", ev.dist or 0, ev.dir or UP,
         table.concat(helped, ","), back
@@ -245,22 +250,25 @@ on("match:spawn", function(ev)
     -- Beim Eintreten gibt es die Figur drüben noch nicht, dann genügen die Felder
     if not q.net then return end
     q.e.net.down = false
+    veil.back(q)
     if net.online then net.send("match_up", q.e, q.s.s.yaw % 360, q.worn or "", q.s.s.shield) end
 end)
 on("ability", function(ev)
     if not active() or not net.online then return end
     local s = shooter.of(ev.u.e)
     if not s then return end
+    local a = shooter.ability.load(ev.name)
     if ev.phase == "start" then
         local k = ev.u.casting
-        tell(net.player(s.e), "match_trick", s.e, ev.name, k.dir, k.pos or s.e.pos, k.target, true)
-    elseif shooter.ability.load(ev.name).hold > 0 and ev.phase ~= "cast" then
-        tell(net.player(s.e), "match_trick", s.e, ev.name, UP, s.e.pos, nil, false)
+        veil.trick(s, a)
+        tell(net.player(s.e), s.e, "match_trick", ev.name, k.dir, k.pos or s.e.pos, k.target, true)
+    elseif a.hold > 0 and ev.phase ~= "cast" then
+        tell(net.player(s.e), s.e, "match_trick", ev.name, UP, s.e.pos, nil, false)
     end
 end)
 on("buff", function(ev)
     if not active() or not net.online or ev.by == ev.u.e.id or not shooter.of(ev.u.e) then return end
-    net.send("match_buff", ev.u.e, ev.name, ev.secs or 0, ev.on)
+    tell(nil, ev.u.e, "match_buff", ev.name, ev.secs or 0, ev.on)
 end)
 
 -- Was Mitspieler wollen ------------------------------------------------------
@@ -270,6 +278,9 @@ net.on("match_ping", function(p, pos, kind)
     if q and q.alive and dist(pos, q.e.pos) < 150 then
         game:ping(q, pos, if table.find({ "go", "danger", "enemy", "item" }, kind) then kind else "go")
     end
+end)
+net.on("match_watch", function(p, whom)
+    if active() then veil.watch(of(p), whom and of(whom)) end
 end)
 net.on("match_kit", function(p, name)
     local q = active() and of(p)

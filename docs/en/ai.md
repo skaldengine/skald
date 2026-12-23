@@ -6,7 +6,7 @@ Characters find their way, notice things, and decide what to do. Three layers, e
 |---|---|---|
 | Ways | A navigation mesh from terrain and colliders, `e:go_to(goal)` | [`[nav]`](#nav-in-the-scene-file), [`nav`](#nav-in-scripts) |
 | Senses | Sight, hearing, memory: who knows what about whom | [`e:senses`](#senses) |
-| Behaviour | Guard, fighter, archer, beast, pack, [boss](bosses.md), [companion](companions.md), civilian, trader, or your own, from a [text file](#behaviour-as-a-text-file) or a script | [`skald/ai`](#behaviour-skaldai) |
+| Behaviour | Guard, fighter, archer, beast, pack, [boss](bosses.md), [companion](companions.md), [villager](villages.md), civilian, trader, or your own, from a [text file](#behaviour-as-a-text-file) or a script | [`skald/ai`](#behaviour-skaldai) |
 
 A scene without a `[nav]` table has none of this and pays nothing.
 
@@ -279,7 +279,7 @@ Events: `suspicious`, `spotted`, `lost`, `calm` and `heard` with `who`, `by`, `p
 
 ## Behaviour: `skald/ai`
 
-`ai.update(dt)` once per frame in `tick`. With `skald/combat`, fighters made by the archetypes are updated there too. A second call in the same frame does nothing. In a network game only the server thinks.
+`ai.update(dt)` once per frame in `tick`. With `skald/combat`, fighters made by the archetypes are updated there too. A second call in the same frame does nothing. In a network game only the server thinks, so events of this page arrive only in the script of the server. It cannot be used under [rollback](networking.md), where every machine computes everything.
 
 ### Behaviour as a text file
 
@@ -332,7 +332,7 @@ These keys go with every archetype. Those of the [archetype](#archetypes) itself
 
 | Key | Default | Meaning |
 |---|---|---|
-| `like` | nothing but the blocks | An archetype or another file: `"guard"`, `"melee"`, `"archer"`, `"beast"`, `"pack"`, `"civilian"`, `"trader"`, `"boss"`, `"companion"` |
+| `like` | nothing but the blocks | An archetype or another file: `"guard"`, `"melee"`, `"archer"`, `"beast"`, `"pack"`, `"civilian"`, `"villager"`, `"trader"`, `"boss"`, `"companion"` |
 | `team` | nobody minds it | Everybody of another team is an enemy |
 | `friends` | none | Teams that it leaves alone, and they it (texts) |
 | `squad` | none | Those with the same word call and help each other |
@@ -341,6 +341,7 @@ These keys go with every archetype. Those of the [archetype](#archetypes) itself
 | `search`, `lose` | 20, 3.5 | Seconds it searches, and seconds out of sight until it begins to |
 | `every` | 0.25 | Seconds between two decisions |
 | `home` | where it stands | A place it stays near or comes back to |
+| `law` | none | It is a witness: seconds it remembers a [crime](villages.md#crimes) |
 | `help` | none | Kind of spot it runs to when it is alone, to call the others |
 | `drop` | none | Options of the archetype it does without (texts) |
 | `data` | none | Starting values of `me.data` |
@@ -364,6 +365,7 @@ For characters without a script.
 | `combat` | none | Pose while it fights or searches |
 | `hurt` | none | It stumbles |
 | `death` | none | It falls and stays there |
+| `talk` | none | It says something to somebody it [met](villages.md#talking) |
 
 #### Blocks
 
@@ -376,6 +378,7 @@ For characters without a script.
 | `investigate`, `search`, `stalk` | `speed`, `stay` · `speed`, `walk` · `speed` |
 | `flee`, `run_away` | `safe`, `shy`, `speed`, `scream`, `call` · `brave`, `together`, `speed` |
 | `fetch_help`, `fall_back` | `at`, `loud`, `alone`, `far`, `speed`, `secs` · `speed` |
+| `chat`, `take_shelter`, `keep_away` | `chance` · `shelter`, `speed` · `far`, `speed`, see [Villages](villages.md) |
 | `play` | `clip`, `secs`, `speed`, and `sends`, an event for your script with `me`, `who` and `foe` |
 | In a fight: `strike`, `close_in` | `attacks`, `combo`, `rest` · `reach`, `speed`, `walk`, `walk_below` |
 | `circle`, `surround`, `flank` | `range = [from, to]`, `speed`, for `circle` also `flank`, for `flank` also `reach` |
@@ -388,7 +391,7 @@ Every block also takes:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `what` | required | The block: `"patrol"`, `"post"`, `"roam"`, `"follow"`, `"routine"`, `"tend"`, `"investigate"`, `"search"`, `"flee"`, `"fetch_help"`, `"fall_back"`, `"stalk"`, `"run_away"`, `"play"`, `"use"`, `"strike"`, `"close_in"`, `"circle"`, `"surround"`, `"flank"`, `"retreat"`, `"shoot"`, `"take_position"`, `"use_cover"`, `"keep_watch"` |
+| `what` | required | The block: `"patrol"`, `"post"`, `"roam"`, `"follow"`, `"routine"`, `"tend"`, `"investigate"`, `"search"`, `"flee"`, `"fetch_help"`, `"fall_back"`, `"stalk"`, `"run_away"`, `"chat"`, `"take_shelter"`, `"keep_away"`, `"play"`, `"use"`, `"strike"`, `"close_in"`, `"circle"`, `"surround"`, `"flank"`, `"retreat"`, `"shoot"`, `"take_position"`, `"use_cover"`, `"keep_watch"` |
 | `want` | its own | A fixed score. Idle things have 0.3, the shop 0.4, looking for somebody 0.65, a fight 0.85 |
 | `when` | always | Only in these moods: `["calm", "suspicious", "searching", "combat"]` (texts) |
 | `hurt` | 1 | Only below this share of health |
@@ -410,6 +413,7 @@ Every block also takes:
 | `ai.boss(e, o)` | Patterns of blows, phases, answers, see [Boss fights](bosses.md) |
 | `ai.companion(e, o)` | Follows a player, fights beside it, takes orders, see [Companions](companions.md) |
 | `ai.civilian(e, o)` | `plan = { { 6, "work" }, { 12, "talk" }, { 21, "sit" } }`, `safe` (kind of spot to hide at), `shy`, `call` (metres in which its own people hear it and come) |
+| `ai.villager(e, o)` | A civilian who talks to others, goes under a roof in the rain and remembers thieves, see [Villages](villages.md) |
 | `ai.trader(e, o)` | `stall` (kind or name of a spot, `"trade"`), `open = { 8, 19 }`, `greet` (metres), `lines = { greet = { … }, bye = { … } }`, after closing time `plan`; `safe`, `call` |
 
 All of them: `team`, `friends`, `hp`, `poise`, `squad`, `tactics`, `senses`, `search` (seconds), `lose` (seconds until it searches for somebody out of sight, 3.5), `data`, `help = "alarm"` (alone it first runs to a spot of this kind and calls everybody within 70 m), `options`, a list of further options of your own, `fight`, the same inside the fight, and `drop`, names of options it does without.
@@ -464,7 +468,7 @@ ai.mind(e, { team = "wild", options = { warm_up, … } })   -- from nothing
 | `me:reach(goal, options, max)` | `e:go_to` and wait. true when it got there |
 | `me:turn_to(p, rate)`, `me:scan(secs)` | Turn, look around |
 
-`ai.parts` has the options of the archetypes: `patrol(route)`, `post(pos, yaw)`, `investigate()`, `search()`, `close_in{ reach }`, `strike(attacks)`, `circle{ range }`, `retreat{ below }`, `flee{ safe }`, `routine(plan)`, `roam{ home }`, `follow{ who }`, `flank{ range }`, `fall_back()`, `fetch_help{ at }`, `stalk()`, `run_away{ brave }`, `surround{ range }`, `shoot(bow, o)`, `take_position(bow, o)`, `use_cover(bow, o)`, `keep_watch()`, `tend{ open }`.
+`ai.parts` has the options of the archetypes: `patrol(route)`, `post(pos, yaw)`, `investigate()`, `search()`, `close_in{ reach }`, `strike(attacks)`, `circle{ range }`, `retreat{ below }`, `flee{ safe }`, `routine(plan)`, `roam{ home }`, `follow{ who }`, `chat{ chance }`, `take_shelter{ shelter }`, `keep_away{ far }`, `flank{ range }`, `fall_back()`, `fetch_help{ at }`, `stalk()`, `run_away{ brave }`, `surround{ range }`, `shoot(bow, o)`, `take_position(bow, o)`, `use_cover(bow, o)`, `keep_watch()`, `tend{ open }`.
 
 As scripts, minds reload while the game runs.
 
@@ -495,9 +499,11 @@ Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true wh
 
 `ai.spots.hour` is the time of day, `ai.spots.day` the length of a day in seconds; at 0 the clock stands still. `ai.spots.add{ kind, pos, … }` adds a spot from a script, `use = function(me, spot)` replaces the animation by a behaviour.
 
+An entry of a `plan` may name a place that belongs to this character alone, `{ 22, "sleep", "bed_3" }`: there it stays until the next entry. Without the name it takes the nearest free spot of the kind and changes to another one after the seconds in `stay`.
+
 ### Events
 
-`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded), and those of a [boss](bosses.md#events) and a [companion](companions.md#events). All with `me` and `who`. Play voices and sounds there.
+`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded), and those of a [boss](bosses.md#events), a [companion](companions.md#events) and a [village](villages.md#events). All with `me` and `who`. Play voices and sounds there.
 
 ### Saves
 
@@ -509,4 +515,4 @@ The same goes for a [zone](scene-format.md#zone-parts-of-a-large-world) that the
 
 Measured on the fort of the lab, 13 characters: 0.10 ms per tick for walking and 0.30 ms for posing. 200 walking characters take 0.52 ms.
 
-Characters look ten times per second, in turns, and only at enemies within range, so the cost grows with who can meet whom and not with how many there are. With more than 24 enemies within range a character looks at the nearest 12 every time and at the others in turns, so somebody far away in a battle is noticed up to a second later. A mind decides four times per second, further than 60 m from every camera a third of that. Finding cover is the dearest single thing a mind does, and it does it once per hiding place.
+Characters look ten times per second, in turns, and only at enemies within range, so the cost grows with who can meet whom and not with how many there are. With more than 24 enemies within range a character looks at the nearest 12 every time and at the others in turns, so somebody far away in a battle is noticed up to a second later. A mind decides four times per second, a [villager](villages.md) twice, further than 60 m from every camera a third of that. Finding cover is the dearest single thing a mind does, and it does it once per hiding place.
