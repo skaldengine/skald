@@ -2,7 +2,7 @@
 use super::{
     Opts,
     beast::Beast,
-    naming::name_materials,
+    naming::{Names, name_materials},
     part::{Scene, Shape},
     pose::Skins,
     skeleton::{Skeleton, known},
@@ -38,6 +38,10 @@ pub struct Import {
 
 /// `only`: nur dieser Knoten, sonst die ganze Szene
 pub fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<Import> {
+    convert_with(doc, name, o, only, &mut Names::default())
+}
+/// `names`: was schon vergeben ist, wenn aus einer Datei mehrere Modelle werden
+pub fn convert_with(doc: &Doc, name: &str, o: &Opts, only: Option<usize>, names: &mut Names) -> Result<Import> {
     let nodes = doc.nodes();
     ensure!(nodes.iter().all(|n| n.global.is_finite()), "an object has an impossible position or size");
     let mut notes = doc.notes.clone();
@@ -107,7 +111,7 @@ pub fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<I
         springs,
         notes,
     };
-    name_materials(doc, name, &tint, &mut i)?;
+    name_materials(doc, name, &tint, names, &mut i)?;
     if i.mesh.bones.is_empty() && i.plants && !o.calm && !o.masks {
         sway(&mut i.mesh);
         i.notes.insert("The leaves sway in the wind. If these are none, import again with --calm".into());
