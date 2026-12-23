@@ -77,7 +77,9 @@ local function show_film()
     local way = to - from
     local dir = if vector.magnitude(way) > 0.5 then vector.normalize(way) else dir_of(a.yaw)
     local right = vector.normalize(vector.cross(dir, UP))
-    local eye = from - dir * 1.5 + right * 0.42 + UP * 0.12
+    -- Aus einem Fahrzeug heraus über dessen Dach, sonst über die Schulter
+    if d.ride then from += UP * 0.9 end
+    local eye = from - dir * (if d.ride then 5 else 1.5) + right * 0.42 + UP * 0.12
     local wall = world:ray(from, eye - from, vector.magnitude(eye - from) + 0.15)
     if wall then eye = from + vector.normalize(eye - from) * math.max(wall.dist - 0.15, 0.1) end
     reel.eye = if reel.eye then damp(reel.eye, eye, 14, time.real_dt) else eye
@@ -117,8 +119,9 @@ local function follow(g, p)
     local dir = s:aim()
     local eye = s:eye()
     if not e.close then
-        local back = eye - dir * 2.6 + s.e.right * 0.45 + UP * 0.2
-        local h = world:ray(eye, back - eye, 2.9)
+        local far = if s.ride then s.ride.d.view[1] else 2.6
+        local back = eye - dir * far + s.e.right * 0.45 + UP * (if s.ride then s.ride.d.view[3] else 0.2)
+        local h = world:ray(eye, back - eye, far + 0.3, s.ride and s.ride.e)
         if h then back = eye + vector.normalize(back - eye) * math.max(0.4, h.dist - 0.25) end
         eye = back
     end
@@ -180,10 +183,13 @@ on("match:kill", function(ev)
     local what = ""
     if ev.weapon and ev.weapon ~= "" then
         local ok, w = pcall(shooter.arms.load, ev.weapon)
-        what = if ok then w.title else ""
+        if not ok then
+            ok, w = pcall(shooter.ability.load, ev.weapon)
+        end
+        what = if ok then w.title else ev.weapon
         if ev.dist then what ..= `, {math.floor(ev.dist)} m` end
     end
-    local d = { t = time.now, by = by, p = ev.p, what = what }
+    local d = { t = time.now, by = by, p = ev.p, what = what, ride = by ~= nil and by.s.ride ~= nil }
     if by and g.s.phase ~= "warmup" then last = d end
     for _, p in g.locals do
         if p == ev.p then eyes(p).death = table.clone(d) end

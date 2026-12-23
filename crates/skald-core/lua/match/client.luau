@@ -4,6 +4,7 @@ local net = require("skald/net")
 local shooter = require("skald/shooter")
 local drive = require("skald/match/drive")
 local far = require("skald/shooter/far")
+local ride = require("skald/shooter/ride")
 local wire = require("skald/match/wire")
 local C = {}
 local game, opts
@@ -68,7 +69,10 @@ end
 function C.before(dt)
     people()
     local me = game.me
-    if me and me.net == net.me and dt > 0 then far.vitals(me.s, dt) end
+    if me and me.net == net.me and dt > 0 then
+        far.vitals(me.s, dt)
+        ride.follow(me.s)
+    end
     local play = require("skald/shooter/play")
     local third, over = play.view ~= "first", play.side < 0
     if me and (view ~= third or left ~= over) then

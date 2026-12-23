@@ -18,6 +18,13 @@ return function(B)
             end
         end
     end)
+    -- Auch ein Treffer auf ein Fahrzeug ist einer
+    on("ride_hurt", function(ev)
+        local g = game()
+        for _, p in if g and ev.by then g.locals else {} do
+            if ev.by == p.s then table.insert(B.mind(p).hits, { t = time.now, down = ev.ride.hp <= 0 }) end
+        end
+    end)
     on("match:kill", function(ev)
         local g = game()
         if not g then return end

@@ -226,6 +226,10 @@ fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
         (c.vel, c.want, c.vy, c.grounded) = (Vec3::ZERO, Vec3::ZERO, 0.0, true);
         c.yaw = yaw.unwrap_or(c.yaw);
         c.stance = Stance { rope: to, last: to, ..Default::default() };
+        // Aus einem Fahrzeug heraus. Ein Reiter bleibt auf seinem Tier
+        if c.mount.is_some_and(|m| m.chair.is_some()) {
+            (c.mount, c.anim.saddle) = (None, None);
+        }
         c.anim.reset();
     }
 }

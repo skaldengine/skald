@@ -19,7 +19,8 @@ impl World {
         let thing = self.get(on).context("the thing to sit in no longer exists")?;
         ensure!(thing.char.is_none(), "'{}' is a character. Use e:mount for animals", thing.name);
         let (at, yaw) = (thing.pos, course(thing.rot));
-        let taken = |m: Mount| m.on == on && m.chair.is_some_and(|c| c.at.distance(chair.at) < 0.2);
+        // Wer gerade aussteigt, macht Platz
+        let taken = |m: Mount| m.on == on && m.rate > 0.0 && m.chair.is_some_and(|c| c.at.distance(chair.at) < 0.2);
         let mut others = self.entities.iter().filter(|e| e.id != who);
         ensure!(
             !others.any(|e| e.char.as_ref().and_then(|c| c.mount).is_some_and(taken)),

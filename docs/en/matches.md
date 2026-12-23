@@ -155,6 +155,8 @@ What happens where:
 - Damage, deaths, points and zones come from the server. A hit mark appears after one trip there and back, blood and holes at once.
 - States that others put on you (`stun`, `root`, …) come from the server. Your own hold immediately.
 
+[Vehicles](weapons.md#vehicles) need the tag `match_ride` in the scene. The server drives them, so the steering answers after one trip there and back, and each machine makes the vehicle with `ride.new` itself.
+
 Pings are sent only to the own team. Everybody knows where everybody stands, also behind walls, so a changed program can show it.
 
 Try it without other people: `skald net sim --players 4 --loss 5 --delay 80 --scene arena`, or in a [bot](testing.md) with `-- net: players=4 loss=5 delay=80`.

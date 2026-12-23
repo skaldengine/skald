@@ -48,6 +48,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - In a [split screen](building-blocks.md#skaldplayers) weather, mood and the echo of the room follow the first picture, and there is no frame generation. Every picture costs about what a whole one of its size costs.
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
 - A game with a server computes only walking figures ahead. Vehicles, climbing and loose bodies answer after one round trip.
+- Bots of [matches](matches.md) walk; they do not drive or ride in [vehicles](weapons.md#vehicles).
 - If the player who hosts leaves, the game ends for the others. Nobody takes over.
 - The settings menu speaks English and German. Other languages need [translated words](settings.md#skaldmenu).
 - Camera obstruction tests do not include characters.
