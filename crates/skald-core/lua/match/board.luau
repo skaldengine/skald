@@ -7,10 +7,10 @@ local B = {
         bad = { 1.0, 0.26, 0.18, 1 }, good = { 0.55, 0.95, 0.60, 1 }, armour = { 0.55, 0.78, 1.0, 1 }, edge = 54,
         style = "hud", number = "hud_number",
     },
-    parts = { "marks", "pings", "sight", "life", "weapon", "tricks", "ride", "score", "kills", "wounds", "words",
-        "table" },
+    parts = { "marks", "pings", "sight", "life", "weapon", "tricks", "ride", "score", "kills", "wounds", "bounds",
+        "words", "table" },
     -- Was nur zu dem gehört, durch dessen Augen man sieht
-    own = { "life", "weapon", "tricks", "ride", "sight", "wounds" },
+    own = { "life", "weapon", "tricks", "ride", "sight", "wounds", "bounds" },
     feed = {},
     -- Das Bild, in das gerade gezeichnet wird: Breite und Höhe in Punkten, Kamera, Nummer, Lage und Maßstab
     w = 1920, h = 1080, cam = cam, pane = 1, x = 0, y = 0, k = 1,
@@ -230,6 +230,7 @@ local tools = { plate = plate, style = style, diamond = diamond, clock = clock }
 require("skald/match/board/places")(B, tools)
 require("skald/match/board/talk")(B, tools)
 require("skald/match/board/ride")(B, tools)
+require("skald/match/board/bounds")(B)
 
 local function one(g, p)
     if p.s.seat then p.s.seat.draw(B.w, B.h) end

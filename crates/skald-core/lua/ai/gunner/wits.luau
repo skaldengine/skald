@@ -2,6 +2,7 @@
 local arms = require("skald/arms")
 local aim = require("skald/ai/gunner/aim")
 local legs = require("skald/ai/gunner/legs")
+local wheels = require("skald/ai/gunner/ride")
 local shooter = require("skald/shooter")
 local W = {}
 
@@ -46,6 +47,7 @@ local function choose(b, d)
     local pick, score = a.at, worth(a, a.at, d) * (if a.mags[a.at] > 0 then 0.55 else 1)
     for i in a.list do
         local n = worth(a, i, d)
+        if b.s.ride and arms.load(a.list[i]).kind == "blade" then continue end
         if n < score then
             pick, score = i, n
         end
@@ -120,6 +122,7 @@ function W.think(b, M)
             b.pick = time.now
             b.switch = choose(b, d)
         end
+        if s.ride then return wheels.think(b) end
         -- Leer oder angeschlagen: weg aus der Sicht, wenn er vorsichtig ist
         local weak = hurt < 0.35 or (a.reload > 0.5 and d > 5)
         if b.mode == "hide" and not legs.there(b) then
@@ -149,6 +152,7 @@ function W.think(b, M)
     end
     -- Wer im Gefecht zur Pistole griff, nimmt danach wieder die Hauptwaffe und lädt sie
     if b.calm > 1 then b.switch = main(b) end
+    if s.ride then return wheels.think(b) end
     if b.mode == "hide" and not legs.there(b) then return end
     if b.mode == "hide" and (a.reload > 0 or b.calm < 1.2) then return end
     -- Zuletzt gesehen: nachsehen, wenn es nicht vom Ziel ablenkt
@@ -161,6 +165,7 @@ function W.think(b, M)
         end
     end
     b.watch = if foe and k.since < 3 then k.pos + v3(0, 1.3, 0) else nil
+    if wheels.board(b) then return end
     if b.goal then
         b.mode, b.why = "goal", b.goal.why or "objective"
         local r = b.goal.radius or 1.2
