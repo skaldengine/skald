@@ -1,5 +1,5 @@
 // Alle Bilder einer 2D-Szene in einem Zug: Ecken aus einer Liste, Bilder über ihre Nummer, Licht aus flat_light.slang.
-#include "flat_types.slang"
+#include "flat_lit.slang"
 
 struct Push {
     Flat* f;
@@ -119,23 +119,6 @@ float4 surface(Sprite s, float2 uv, float lod) {
     }
     return c * float4(s.tint.rgb * s.tint.a, s.tint.a);
 }
-/// Licht auf einer Fläche mit dieser Normale
-float3 received(Sprite s, float2 at, float3 n) {
-    float2 uv = at / pc.f->size;
-    float3 l0 = T2[pc.f->l0].SampleLevel(S_LINEAR, uv, 0).rgb;
-    float4 lx = T2[pc.f->lx].SampleLevel(S_LINEAR, uv, 0);
-    float3 ly = T2[pc.f->ly].SampleLevel(S_LINEAR, uv, 0).rgb;
-    float3 l = max(l0 * n.z + lx.rgb * n.x + ly * n.y, 0);
-    if (pc.f->steps > 0) {
-        // Stufen nach Helligkeit, die Farbe bleibt
-        float v = lum(l), k = pc.f->steps;
-        float dither = (int(at.x) + int(at.y) & 1) ? .25 : -.25;
-        l *= v > 1e-4 ? max(round(sqrt(v) * k + dither), 0) / k / sqrt(v) : 0;
-    }
-    // In Ecken kommt weniger von dem Licht an, das überall ist
-    float open = pc.f->around ? lerp(.45, 1.1, smoothstep(0, .8, lx.a)) : 1;
-    return pc.f->ambient * (1 + .3 * n.y) * open + l;
-}
 float3 facing(Sprite s, float2 uv, float lod) {
     if (s.normal == NONE || (s.flags & (S_PLAIN | S_DOT))) return float3(0, 0, 1);
     float3 n = read(s.normal, s, uv, lod).xyz * 2 - 1;
@@ -217,7 +200,7 @@ float4 fs(V v): SV_Target {
 #endif
     if (c.a < .002) discard;
     float3 light = 1;
-    if (pc.f->lit && s.lit > 0) light = lerp(1, received(s, v.pos.xy, n), s.lit);
+    if (pc.f->lit && s.lit > 0) light = lerp(1, received(pc.f, v.pos.xy, n), s.lit);
     float4 o = finish(s, v, c, light, lod);
 #ifdef EFFECT
     o.rgb += p.glow * o.a;
@@ -238,7 +221,7 @@ float4 emit_fs(V v): SV_Target {
     if (s.glow != NONE) e = read(s.glow, s, v.uv, lod).rgb * s.glow_power * s.tint.a;
     float2 uv = v.pos.xy / pc.f->halo;
     if (T2[pc.f->mask].SampleLevel(S_LINEAR, uv, 0).x > .5 && s.lit > 0)
-        e += c.rgb * received(s, uv * pc.f->size, facing(s, v.uv, lod)) * pc.f->bounce * s.lit;
+        e += c.rgb * received(pc.f, uv * pc.f->size, facing(s, v.uv, lod)) * pc.f->bounce * s.lit;
     return float4(e, c.a) * l.ground;
 }
 /// Malnehmen: Weiß lässt den Hintergrund, wie er ist

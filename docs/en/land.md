@@ -92,6 +92,7 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `hills` | Soft rolling ground | `height` 40, `size` 400, `octaves` 5, `rough` 0.5 |
 | `mountains` | Ridges and valleys | `height` 500, `size` 1800, `octaves` 7, `sharp` 1.0, `warp` 0.35 (how far ridges bend) |
 | `rough` | Bumps and stones, the detail for near | `height` 0.35, `size` 6, `octaves` 4 |
+| `crags` | Rock faces break up into ribs and runnels that follow the fall of the slope, fine ones running into large ones. Only where it is steep | `height` 4 (from runnel to rib), `size` 16 (from rib to rib), `octaves` 3, `sharp` 0.6 (broad ribs, narrow runnels), `angle` 34 (from this slope on) |
 | `peak` | One mountain | `at`, `radius` 600, `height` 400, `sharp` 1.0 |
 | `plateau` | A flat top or a clearing with an even floor | `at`, `radius` 120 or `area`, `height` (otherwise what is there), `soft` 40 |
 | `valley` | A trough along a line | `rows`, `width` 200, `depth` 60, `soft` 1.0 (0 = canyon, 1 = round) |
@@ -106,7 +107,7 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `lake` | See [Rivers and lakes](#rivers-and-lakes) | |
 | `strokes` | What was drawn by hand, see [Strokes](#strokes) | |
 
-`erosion`, `slump`, `smooth`, `river` and `lake` need to know the whole land. They work on the points of `grid`, and all layers before them do too. Layers after the last of them are computed for every point of the ground, down to `cell`. So put `rough`, `strokes` and small forms at the end.
+`erosion`, `slump`, `smooth`, `river` and `lake` need to know the whole land. They work on the points of `grid`, and all layers before them do too. Layers after the last of them are computed for every point of the ground, down to `cell`. So put `crags`, `rough`, `strokes` and small forms at the end.
 
 ### Where
 
@@ -204,9 +205,10 @@ side = 4.2                     # to the right of the middle, negative = left
 | `kind` | `"line"` | `road`, `path`, `fence`, `wall`, `cable`, `line`: only a set of defaults for the keys below |
 | `rows`, `columns` | `"x z width bank y"` | Points, one per line. A missing width comes from `width`, a missing `y` from the ground, a missing `bank` from `camber`. |
 | `closed` | false | The end meets the start: a circuit |
+| `find` | false | It finds its own way from point to point, see [below](#roads-that-find-their-way) |
 | `width` | 6 / 1.6 / 0 | Of the surface |
 | `shoulder` | 1.5 | Flat ground beside it |
-| `blend` | 12 | Over this distance the ground returns to its own shape |
+| `blend` | 12 | Over this distance the ground returns to its own shape. Where the line cuts deep into a slope or stands high above it, a bank of about 45 degrees, steeper the higher it is, takes over: it ends where it meets the slope, `blend` × 2.5 away at most |
 | `shape` | road, path: 1 | How much the ground follows the line, 0 = not at all |
 | `grade` | 10 / 25 | Steepest climb in percent. The line cuts through and fills up for it. |
 | `camber` | 0 | Most lean in bends, in degrees. The tighter the bend, the more. |
@@ -222,6 +224,21 @@ side = 4.2                     # to the right of the middle, negative = left
 | `sag` | 0 | A cable hangs through between two points, in metres |
 | `clear` | 1 | Plants keep this distance from its edge. A `line` with no surface, paint, shape, profile or things along it is only a guide for layers and rules: nothing keeps away from it |
 | `place` | – | Things along it: `model`, `every`, `side`, `turn`, `pitch` (follow the slope, true), `from`, `to`, `scale`, `sink`, `collider`, `jitter`, `far`, `wires` |
+
+### Roads that find their way
+
+```toml
+[[spline]]
+name = "pass"
+kind = "road"
+find = true
+rows = """
+-900 1200                      # the village
+ 640 -780                      # the pass
+"""
+```
+
+With `find = true` two points are enough. The road follows the slope where it can, climbs in hairpin bends where the slope is steeper than its `grade`, goes around lakes and crosses rivers where the bridge is short. Give it more points to lead it past something. It takes up to a second for each stretch, once: the way is kept in `cache/cooked` until a layer, an earlier spline or the road itself changes. Later splines see the earlier ones, so list the main road first. Layers that ask for the distance to such a road (`near`, `away`) still see the straight line between its points, because the road needs the finished ground; grounds, plants and regions see the real one.
 
 Poles carry their wires themselves. `at` says where on the model they hang, one entry of x, y, z per wire:
 
@@ -259,9 +276,9 @@ Up to eight kinds. The first lies everywhere, each later one covers those before
 | `soft` | 0 | How deep tracks go, in metres: snow 0.25, mud 0.08, sand 0.05 |
 | `heal` | 0 | How fast they close again, in metres per minute. Falling snow does it as well. |
 | `wet` | 0 | Shine of standing water in hollows |
-| `grip` | 1 | For vehicles |
+| `grip` | 1 | For [cars](cars.md): factor on the grip of the surface that belongs to the `name` |
 
-Feet, bodies and wheels press tracks into everything that is `soft`.
+Feet, bodies and wheels press tracks into everything that is `soft`. Cars roll on the ground, the roads and the bridges as they are, and trees and rocks with `collide` stop them. For races on a road of the land see [Racing](racing.md#on-the-road-of-a-landscape).
 
 ## Volumes
 

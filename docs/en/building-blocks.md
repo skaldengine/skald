@@ -41,6 +41,7 @@ Whoever stands on the plate opens the gate. A thing can have several parts, one 
 | [`mover`](#mover) | travels along a path: lifts, platforms, patrols |
 | [`spin`](#spin-and-bounce) | turns and floats |
 | [`bounce`](#spin-and-bounce) | throws up whoever steps on it |
+| [`mind`](#mind) | thinks for itself: guard, archer, pack, trader, or a file from `minds/` |
 
 ### In scripts
 
@@ -242,6 +243,10 @@ Characters on it ride along.
 
 `parts.spin = { speed = 90, float = 0.1, every = 3 }`: degrees per second, height of the floating in metres, seconds for one up and down. `parts.bounce = { up = 11, push = [0, 0, 0], reach = 0.8 }`: upward speed in m/s.
 
+### mind
+
+`parts.mind = { is = "guard", team = "fort", route = [[0, 0, 4], [6, 0, 4]], set = { attacks = [ … ] } }` gives a character a head of its own. `is` is an archetype or a file `minds/<name>.toml`, see [Characters that think](ai.md#behaviour-as-a-text-file). The scene needs a `[nav]` table. Other keys: `squad`, `hp`, `post`, `yaw`, `home`. From a script, `require("skald/ai").of(e)` is the mind from the first frame on.
+
 ## skald/player
 
 A player is a figure, a way to move, a view, and the devices that control it.
@@ -373,6 +378,7 @@ players.start({
 | `players.ready` | At least `least` people are there |
 | `players.colors` | Four colours, `p.color` is one of them |
 | `p.x, p.y, p.w, p.h` | The part of the screen, in the units of `ui` |
+| `p.canvas` | In a [2D scene](2d.md#several-players-at-one-screen): `canvas` with the camera of this player |
 
 The engine underneath:
 
@@ -383,6 +389,7 @@ The engine underneath:
 | `keys2 = ["ArrowUp"]` in [`input.toml`](settings.md#keys-inputtoml) | Keys of a second person at the same keyboard |
 | `cam:split(n, { layout, gap })` | 1 to 4 pictures. `cam:split(1)` ends it |
 | `cam:view(n)` | Camera of picture `n`, with the fields of `cam`. `cam` itself is the first |
+| `cam:view(n):hide(e, on)` | This picture does not show the thing, only its shadow and reflection. What is attached to it goes too |
 | `ui:view(n)` | Its `x, y, w, h` |
 | `ui:project(pos, n)`, `ui:ray(x, y, n)` | A place in the world in this picture, and back |
 | `ui:panel(pos, { view = n })` | A panel in the world for one player. Without `view` all see it, and it turns to each of them |

@@ -51,6 +51,7 @@ pub struct Guest {
     /// Geheimnis des Platzes, um ihn wiederzubekommen
     back: Vec<u8>,
     seat: Option<usize>,
+    /// Seit wann er ohne Platz ist
     begun: Time,
     next: Time,
     tries: u32,
@@ -81,13 +82,13 @@ impl Guest {
             news: vec![],
             meeting: Meeting::default(),
         };
-        g.again(now);
+        g.again();
         g
     }
     /// Von vorn anklopfen
-    fn again(&mut self, now: Time) {
+    fn again(&mut self) {
         (self.nonce, self.cookie) = (u64::from_le_bytes(random()), [0; 16]);
-        (self.begun, self.next, self.tries, self.conn) = (now, 0, 0, None);
+        (self.next, self.tries, self.conn) = (0, 0, None);
         self.phase = Phase::Knocking;
         let mut b = [0; 256];
         self.noise = begin(&self.wish.game.to_le_bytes(), &self.wish.password, None).ok();
@@ -133,10 +134,8 @@ impl Guest {
                 if h.read_message(&m, &mut [0; 256]).is_err() {
                     // Nach einem Fehler ist der Handschlag verdorben, es braucht einen neuen
                     self.odd += 1;
-                    let (odd, begun) = (self.odd, self.begun);
-                    self.again(now);
-                    self.begun = begun;
-                    if odd >= 3 {
+                    self.again();
+                    if self.odd >= 3 {
                         self.phase = Phase::Over("the password is wrong".into());
                     }
                     return None;
@@ -161,9 +160,15 @@ impl Guest {
     }
     pub fn tend(&mut self, now: Time) {
         let limit = if self.seat.is_some() { self.wish.grace } else { PATIENCE };
-        if self.phase == Phase::Knocking && now.saturating_sub(self.begun) > limit {
-            let never = if self.seat.is_some() { "timeout" } else { "nobody answers at this address" };
-            self.phase = Phase::Over(never.into());
+        let late = now.saturating_sub(self.begun) > limit;
+        let end = match self.phase {
+            Phase::Knocking | Phase::Entering if late && self.seat.is_some() => "timeout",
+            Phase::Knocking if late => "nobody answers at this address",
+            Phase::Entering if late => "the server answers but gives no seat",
+            _ => "",
+        };
+        if !end.is_empty() {
+            self.phase = Phase::Over(end.into());
         }
         let Some(c) = &mut self.conn else { return };
         if !c.read(MOST) {
@@ -186,8 +191,9 @@ impl Guest {
         } else if c.is_dead(now, SILENCE / 2) && !matches!(self.phase, Phase::Over(_)) {
             if matches!(self.phase, Phase::In(_)) {
                 self.news.push(News::Lost { seat: self.seat.unwrap_or(0) });
+                self.begun = now;
             }
-            self.again(now);
+            self.again();
         }
     }
     pub fn flush(&mut self, line: &mut dyn Line, now: Time) {

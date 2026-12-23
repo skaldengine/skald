@@ -3,6 +3,7 @@
 height = ""
 preload = [
     "weapons/*", "abilities/*", "matches/*", "pvp_loch_stein", "pvp_loch_metall", "pvp_loch_holz",
+    "pvp_loch_glas", "pvp_blut",
     "pvp_team_amber", "pvp_team_teal", "pvp_farbe_amber", "pvp_farbe_teal", "pvp_tuch_amber",
     "pvp_tuch_teal",
 ]
@@ -280,22 +281,6 @@ pvp_trashbag 15.8 0 8.2 140
 pvp_trashbag -15.8 0 8.2 220
 pvp_trashbag 11.2 0 -12.3 60
 pvp_trashbag -11.2 0 -12.3 300
-pvp_cardboard_box 13.0 0 12.4 14
-pvp_cardboard_box -13.0 0 12.4 346
-pvp_cardboard_box 12.4 0 12.2 80
-pvp_cardboard_box -12.4 0 12.2 280
-pvp_cardboard_box 12.7 0.34 12.3 40
-pvp_cardboard_box -12.7 0.34 12.3 320
-pvp_cardboard_box 4.6 0 12.4 25
-pvp_cardboard_box -4.6 0 12.4 335
-pvp_jerrycan 5.8 0 -8.6 40
-pvp_jerrycan -5.8 0 -8.6 320
-pvp_jerrycan 1.25 0 -0.7 100
-pvp_jerrycan -1.25 0 -0.7 260
-pvp_jerrycan 14.3 0 7.6 10
-pvp_jerrycan -14.3 0 7.6 350
-pvp_propane_tank 5.45 0 7.0 0
-pvp_propane_tank -5.45 0 7.0 0
 pvp_ammo_box 3.3 0.92 5.3 40
 pvp_ammo_box -3.3 0.92 5.3 320
 pvp_ammo_box 13.3 0.92 -2.3 100
@@ -310,6 +295,44 @@ pvp_power_box 16.82 1.5 3.0 90
 pvp_power_box -16.82 1.5 3.0 270
 pvp_power_box 5.6 1.6 -12.95 0
 pvp_power_box -5.6 1.6 -12.95 0
+"""
+# ---------------- Loose ones: shots, grenades and feet push them around
+[[place]]
+model = "pvp_cardboard_box"
+mass = 1.4
+collider = { shape = "hull" }
+columns = "x y z yaw"
+rows = """
+13.0 0 12.4 14
+-13.0 0 12.4 346
+12.4 0 12.2 80
+-12.4 0 12.2 280
+12.7 0.34 12.3 40
+-12.7 0.34 12.3 320
+4.6 0 12.4 25
+-4.6 0 12.4 335
+"""
+[[place]]
+model = "pvp_jerrycan"
+mass = 4
+collider = { shape = "hull", material = "metal" }
+columns = "x y z yaw"
+rows = """
+5.8 0 -8.6 40
+-5.8 0 -8.6 320
+1.25 0 -0.7 100
+-1.25 0 -0.7 260
+14.3 0 7.6 10
+-14.3 0 7.6 350
+"""
+[[place]]
+model = "pvp_propane_tank"
+mass = 14
+collider = { shape = "hull", material = "metal" }
+columns = "x y z yaw"
+rows = """
+5.45 0 7.0 0
+-5.45 0 7.0 0
 """
 [[entity]]
 name = "generator"

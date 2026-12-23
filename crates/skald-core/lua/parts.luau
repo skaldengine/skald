@@ -3,6 +3,7 @@
 local P = {}
 local BUILT_IN = {
     "door", "switch", "use", "trigger", "pickup", "health", "hurt", "checkpoint", "spawn", "mover", "spin", "bounce",
+    "mind",
 }
 local kinds, by = {}, {} -- Art nach Name; Ding → Name → Bauteil
 local order, drawn = {}, {} -- was tick und was draw hat, in der Reihenfolge, in der es kam
@@ -69,6 +70,7 @@ local function convert(v, d, where)
     if have ~= want then error(`{where} has to be a {want}, not {have}`, 0) end
     return v
 end
+-- Angaben prüfen und Vorgaben ergänzen. k.keys: Name → Vorgabe, P.need oder P.may
 local function options(k, raw, where)
     local o = {}
     for key, d in k.keys do
@@ -88,6 +90,7 @@ local function options(k, raw, where)
     end
     return o
 end
+P.options = options
 
 local function called(e) return if e.name ~= "" then e.name else e.model end
 local function find(e)

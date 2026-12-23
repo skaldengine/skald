@@ -4,14 +4,16 @@ local say = require("skald/drive/hud").say
 local WHITE, DIM = { 1, 1, 1, 0.95 }, { 1, 1, 1, 0.55 }
 local GREEN, RED, GOLD = { 0.4, 0.95, 0.5, 1 }, { 1, 0.26, 0.18, 1 }, { 1, 0.78, 0.25, 1 }
 local BLUE, SHADE, ROAD = { 0.25, 0.62, 1, 0.95 }, { 0, 0, 0, 0.45 }, { 1, 1, 1, 0.85 }
-local map, split = nil, nil
+local map, splits = nil, {}
+-- Die Reihenfolge braucht jedes Bild eines geteilten Bildschirms, gerechnet wird sie einmal
+local listed = { at = -1, list = {} }
 
 function H.time(t)
     if not t then return "–:––.–––" end
     return string.format("%d:%06.3f", t // 60, t % 60)
 end
 on("sector", function(e)
-    split = { who = e.who, sector = e.sector, gap = e.gap, time = e.time, at = time.now }
+    splits[e.who] = { sector = e.sector, gap = e.gap, time = e.time, at = time.now }
 end)
 
 -- Umriss der Strecke einmal ausmessen
@@ -27,7 +29,7 @@ local function outline()
     end
     return { list = list, mid = (lo + hi) * 0.5, size = math.max(hi.x - lo.x, hi.y - lo.y, 1) }
 end
-local function draw_map(race, list, x, y, size)
+local function draw_map(race, list, who, x, y, size)
     map = map or outline()
     local k = size / map.size
     local put = { x = x - map.mid.x * k, y = y - map.mid.y * k, scale = k }
@@ -35,34 +37,39 @@ local function draw_map(race, list, x, y, size)
     ui:lines(map.list, 3.5, ROAD, put)
     for i = #list, 1, -1 do
         local e = list[i].car
-        local p, own = e.pos, e == race.player
+        local p, own = e.pos, e == who
         local r = if own then 9 else 7
-        ui:ring(put.x + p.x * k, put.y + p.z * k, r, r, 1, if own then GOLD else BLUE)
+        local tint = if own then GOLD elseif table.find(race.players, e) then GREEN else BLUE
+        ui:ring(put.x + p.x * k, put.y + p.z * k, r, r, 1, tint)
     end
 end
-function H.draw(race, o)
+function H.draw(race, o, wide, high)
     o = o or {}
-    local e = race.player
+    wide = wide or ui.width
+    local e = o.player or race.player
     if not (e and e.alive) then return end
-    local c, list = e.car, race.order()
+    if listed.at ~= time.now then listed = { at = time.now, list = race.order() } end
+    local c, list = e.car, listed.list
+    local mid, split = wide / 2, splits[e]
     local place = 0
     for i, p in list do
         if p.car == e then place = i end
     end
     say(64, 128, tostring(place), { size = 96, color = WHITE, weight = 0.08 })
-    local wide = ui:size(tostring(place), { font = "race", size = 96 })
-    say(64 + wide + 12, 128, "/ " .. #list, { size = 34, color = DIM })
+    local digits = ui:size(tostring(place), { font = "race", size = 96 })
+    say(64 + digits + 12, 128, "/ " .. #list, { size = 34, color = DIM })
     say(64, 172, string.format("Lap %d / %d", clamp(c.lap, 1, race.laps), race.laps), { size = 26, color = WHITE })
     say(64, 206, H.time(if c.lap > 0 then c.lap_time else 0), { size = 26, color = WHITE })
     say(64, 236, "Best " .. H.time(c.best), { size = 19, color = DIM })
     -- Abstand am letzten Sektor
-    if split and split.who == e and split.gap and time.now - split.at < 3 then
+    if split and split.gap and time.now - split.at < 3 then
         local good = split.gap < 0
         local tint = if good then GREEN else RED
         local text = string.format("%+.3f", split.gap)
-        say(ui.width / 2, 170, text, { size = 40, align = 0.5, color = tint, weight = 0.06 })
+        say(mid, 170, text, { size = 40, align = 0.5, color = tint, weight = 0.06 })
     end
-    if o.list ~= false then
+    -- Im geteilten Bild ist für die Liste kein Platz, außer jemand will sie
+    if o.list or o.list == nil and not o.pane then
         local length = world:track().length
         for i, p in list do
             if i > 8 then break end
@@ -79,17 +86,17 @@ function H.draw(race, o)
             say(308, y, gap, { size = 19, align = 1, color = DIM })
         end
     end
-    if o.map ~= false then draw_map(race, list, ui.width - 190, 190, 250) end
-    if c.wrong_way then say(ui.width / 2, 330, "WRONG WAY", { size = 58, align = 0.5, color = RED, weight = 0.1 }) end
+    if o.map ~= false then draw_map(race, list, e, wide - 190, 190, 250) end
+    if c.wrong_way then say(mid, 330, "WRONG WAY", { size = 58, align = 0.5, color = RED, weight = 0.1 }) end
     if race.state == "countdown" or race.state == "grid" then
         for i = 1, 5 do
-            local x = ui.width / 2 + (i - 3) * 78
+            local x = mid + (i - 3) * 78
             ui:ring(x, 250, 33, 33, 1, { 0.02, 0.02, 0.025, 0.8 })
             ui:ring(x, 250, 26, 26, 1, if i <= race.lights then RED else { 0.25, 0.05, 0.04, 0.9 })
         end
     elseif race.state == "racing" and race.clock < 1.2 then
         local tint = { 0.45, 1, 0.55, 1 - race.clock / 1.2 }
-        say(ui.width / 2, 268, "GO", { size = 84, align = 0.5, color = tint, weight = 0.1 })
+        say(mid, 268, "GO", { size = 84, align = 0.5, color = tint, weight = 0.1 })
     end
 end
 return H

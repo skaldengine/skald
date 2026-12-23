@@ -151,7 +151,7 @@ end
 fx:decal { on = enemy, material = "blood", pos = wound, dir = dir, size = v3(0.3, 0.3, 0.3) }
 ```
 
-`fx:decal` returns a number. `fx:fade_decal(id, seconds)` lets this one go, `fx:clear_decals(seconds)` all that scripts have thrown.
+`fx:decal` returns a number. `fx:fade_decal(id, seconds)` lets this one go, `fx:clear_decals(seconds)` all that scripts have thrown onto the world, and `fx:clear_decals(seconds, enemy)` all that stick to this thing.
 
 With `on` the decal sticks to a thing or a character and moves with it, on characters even with the skin. Characters take only what is thrown `on` them, decals of the world do not slide over them. Later decals lie on top of earlier ones.
 

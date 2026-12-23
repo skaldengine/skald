@@ -3,27 +3,28 @@ return function(B, tools)
     local L, text, with, diamond = B.look, B.text, B.with, tools.diamond
     -- Ziele in der Welt: Buchstabe, Ring für die Eroberung, Entfernung. Außerhalb des Bilds am Rand
     local function edge(pos)
-        local x, y, seen = ui:project(pos)
-        local w = ui.width
-        if seen and x > 60 and x < w - 60 and y > 110 and y < 960 then return x, y, true end
+        local cam, w = B.cam, B.w
+        local x, y, _, ahead = B.project(pos)
+        if ahead and x > 60 and x < w - 60 and y > 110 and y < B.h - 120 then return x, y, true end
         local d = pos - cam.pos
         local f = vector.normalize(cam.target - cam.pos)
         local r = vector.normalize(vector.cross(f, UP))
         local a, b = vector.dot(d, r), vector.dot(d, f)
         local k = clamp(a / math.max(math.abs(b), 1), -1, 1)
         if b < 0 then k = if a < 0 then -1 else 1 end
-        return w / 2 + k * (w / 2 - 80), clamp(if seen then y else 420, 130, 900), false
+        return w / 2 + k * (w / 2 - 80), clamp(if ahead then y else B.h * 0.39, 130, B.h - 180), false
     end
     function B.marks(g, p)
         if not g.mode.marks or g.s.phase == "warmup" then return end
-        for _, m in g.mode.marks(g) do
+        local cam = B.cam
+        for _, m in g.mode.marks(g, p) do
             if m.mine then continue end
             local x, y, seen = edge(m.pos)
             local far = vector.magnitude(m.pos - cam.pos)
             local col = if m.side ~= "" then g:color(m.side) else L.ink
             local near = clamp((vector.magnitude(flat(m.pos - cam.pos)) - 2) / 4, 0.25, 1)
             -- In der Mitte des Bilds stört nichts beim Zielen
-            local mid = math.sqrt((x - ui.width / 2) ^ 2 + (y - 540) ^ 2)
+            local mid = math.sqrt((x - B.w / 2) ^ 2 + (y - B.h / 2) ^ 2)
             local a = near * clamp(mid / 160, 0.35, 1)
             local fill = if m.side ~= "" then col else { 0.05, 0.06, 0.07, 1 }
             diamond(x, y, 15, with(fill, 0.75 * a), with(L.ink, 0.85 * a))
@@ -42,6 +43,7 @@ return function(B, tools)
         go = { 0.55, 0.95, 0.60 }, danger = { 1, 0.6, 0.15 }, enemy = { 1, 0.26, 0.18 }, item = { 0.55, 0.78, 1 },
     }
     function B.pings(g, p)
+        local cam = B.cam
         for _, m in g.s.pings do
             if m.team ~= p.team then continue end
             local x, y = edge(m.pos + v3(0, 0.3, 0))
@@ -55,7 +57,7 @@ return function(B, tools)
         -- Namen der eigenen Leute
         for _, q in g.players do
             if q ~= p and q.alive and p.team ~= "" and q.team == p.team then
-                local x, y, seen = ui:project(q.e.smooth_pos + v3(0, 2.05, 0))
+                local x, y, seen = B.project(q.e.smooth_pos + v3(0, 2.05, 0))
                 if seen then
                     local d = vector.magnitude(q.e.pos - cam.pos)
                     local a = clamp(1.4 - d / 45, 0.3, 0.9)

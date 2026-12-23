@@ -55,6 +55,9 @@ impl UserData for UiU {
         m.add_method("project", |lua, _, (p, n): (V3, Option<usize>)| {
             attempt(lua, |w| {
                 let v = view_number(w, n)?;
+                if let Some(q) = w.project2(v, p.0) {
+                    return Ok(q);
+                }
                 let c = *w.cam_of(v).unwrap();
                 let [x, y, wide, high] = w.pane(v);
                 let q = Mat4::look_at_rh(c.pos, c.target, Vec3::Y).transform_point3(p.0);

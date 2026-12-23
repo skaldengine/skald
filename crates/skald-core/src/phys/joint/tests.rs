@@ -25,6 +25,22 @@ fn the_force_in_a_joint_is_the_weight_below_it() {
     assert!((f - 98.1).abs() < 5.0 && torn == 0, "{f}");
 }
 #[test]
+fn a_winch_pulls_its_load_up() {
+    let mut p = Phys::default();
+    let still = Quat::IDENTITY;
+    ball(&mut p, 1, Vec3::ZERO, 10.0);
+    let d = JointDesc { kind: "rope".into(), to: Some(Vec3::Y * 4.0), ..Default::default() };
+    let j = p.join(&d, End { id: 1, bone: None }, (Vec3::ZERO, still), End::default(), (Vec3::ZERO, still));
+    assert_eq!(p.joint_length(j), Some(4.0));
+    for _ in 0..180 {
+        let l = p.joint_length(j).unwrap();
+        assert!(p.set_joint_length(j, (l - 1.0 / 60.0).max(1.5)));
+        p.step(1.0 / 60.0, |_, _, _| {});
+    }
+    let up = p.joint_ends(j).unwrap()[0].y;
+    assert!((up - 2.5).abs() < 0.1, "the load hangs at {up}");
+}
+#[test]
 fn overloaded_joints_tear() {
     assert_eq!(hang(60.0, 10.0).2, 1);
     assert_eq!(hang(150.0, 10.0).2, 0);

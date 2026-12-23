@@ -37,30 +37,30 @@ impl Doll {
                 continue;
             };
             let now = a.at.1.inverse() * b.at.1;
+            // Wer sich abfängt, spannt Arme, Rumpf und Kopf an. Mit steifen Beinen fiele er um wie ein Brett
+            let hold = catch.iter().find(|c| c.0 == k);
+            let effort = if hold.is_some() { 1.0 + 0.7 * calm } else { 1.0 };
             let want = match self.fate {
-                Fate::Down => match catch.iter().find(|c| c.0 == k) {
+                Fate::Down => match hold {
                     Some((_, q, share)) => p.socket.brace.slerp(*q, share * calm),
                     None => p.socket.brace,
                 },
                 _ => global[bone].0.inverse() * global[p.bone].0,
             };
             // Nach einem Treffer kommt die Kraft erst mit der Zeit zurück
+            let slack = c.slack.get(k).copied().unwrap_or(0.0);
             let hurt = if self.fate == Fate::Struck {
                 0.25 + 0.75 * (1.0 - self.until[k] / 0.5).clamp(0.0, 1.0)
             } else {
                 tone
             };
-            phys.flex(
-                tie,
-                &p.socket,
-                way(now, want) * HASTE,
-                p.power * strong * hurt * if catch.is_empty() { 1.0 } else { 1.0 + 0.7 * calm },
-            );
+            let power = p.power * strong * hurt * (1.0 - slack) * effort;
+            phys.flex(tie, &p.socket, way(now, want) * HASTE, power);
         }
         if self.fate == Fate::Struck {
-            for (k, p) in
-                self.plan.parts.iter().enumerate().filter(|(k, _)| self.share[*k] <= 0.0 && self.until[*k] <= 0.0)
-            {
+            let firm = |k: usize| c.slack.get(k).is_none_or(|s| *s <= 0.0);
+            let led = |k: usize| self.share[k] <= 0.0 && self.until[k] <= 0.0 && firm(k);
+            for (k, p) in self.plan.parts.iter().enumerate().filter(|(k, _)| led(*k)) {
                 let (q, at) = global[p.bone];
                 phys.lead(self.limbs[k], (at, q));
             }
@@ -113,18 +113,18 @@ impl Doll {
 impl World {
     /// Vor dem Rechenschritt
     pub fn pull_dolls(&mut self) {
-        let Self { entities, phys, height, dt, .. } = self;
         let mut k = 0;
-        while let Some(i) = entities.next(k, CHAR) {
+        while let Some(i) = self.entities.next(k, CHAR) {
             k = i + 1;
-            if entities[i].char.as_ref().is_none_or(|c| c.doll.is_none()) {
+            if self.entities[i].char.as_ref().is_none_or(|c| c.doll.is_none()) && !self.go_slack(i) {
                 continue;
             }
+            let Self { entities, phys, height, dt, .. } = self;
             let e = &mut entities[i];
             let scale = e.scale.x;
             let Some(c) = &mut e.char else { continue };
             let Some(mut d) = c.doll.take() else { continue };
-            if d.fate != Fate::Rising && !d.asleep {
+            if matches!(d.fate, Fate::Down | Fate::Struck) && !d.asleep {
                 d.pull(c, scale, phys, height.as_deref(), *dt);
             }
             c.doll = Some(d);
@@ -139,7 +139,7 @@ impl World {
             match fate {
                 Some(Fate::Down) => self.lie(i),
                 Some(Fate::Struck) => self.heal(i),
-                Some(Fate::Rising) => self.rise_on(i),
+                Some(Fate::Rising | Fate::Back) => self.rise_on(i),
                 None => {}
             }
         }
@@ -206,7 +206,7 @@ impl World {
         let c = entities[i].char.as_mut().unwrap();
         let d = c.doll.as_mut().unwrap();
         for k in 0..d.limbs.len() {
-            let soft = d.until[k] > 0.0;
+            let soft = d.until[k] > 0.0 || c.slack.get(k).is_some_and(|s| *s > 0.0);
             d.until[k] -= dt;
             d.share[k] = if soft { 1.0 } else { (d.share[k] - dt / HEAL).max(0.0) };
             if !soft && d.share[k] <= 0.0 {

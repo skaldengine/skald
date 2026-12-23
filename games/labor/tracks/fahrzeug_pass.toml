@@ -1,0 +1,9 @@
+# A stage of 5 km on the road over the pass. The land lays it, see lands/gelaende/ways.toml: this file only races on it
+title = "Pass"
+land = "gelaende"
+spline = "pass"
+start = 90
+sectors = [1500, 3000]
+[grid]
+slots = 8
+gap = 9

@@ -26,7 +26,7 @@ struct Point {
 
 /// Eintrag in der Liste der gezeichneten Cluster: Ding in den unteren 21 Bit, in den oberen acht sein Zustand beim
 /// Wechsel der Stufe, 0 = ganz da. Bei Halmen und Blättern (`Cluster::grow`), wie weit sie gewachsen sind.
-/// Teile von Reliefs haben dort ihre Nummer und keinen Zustand, siehe relief.slang
+/// Teile von Reliefs haben dort ihre Nummer, siehe relief.slang
 uint2 level_pack(uint thing, uint cluster, uint state) { return uint2(thing | state << 24, cluster); }
 uint thing_of(uint2 v) { return v.x & 0x1fffff; }
 uint level_of(uint2 v) { return v.x >> 24; }

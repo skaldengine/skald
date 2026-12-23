@@ -1,17 +1,18 @@
 //! Der Renderer von außen: anlegen und ein Bild rendern. Ausgelesen wird es in `wide.rs`.
+mod noise;
 mod place;
 mod size;
 
 use crate::{
     Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
     fields::Fields,
-    frame::{Counts, Effects, Inner, Last, Method, Targets, Wish, flat::Flat},
+    frame::{Counts, Effects, Inner, Last, Levels, Method, Targets, Wish, flat::Flat},
     res::Resources,
     sides::Solid,
 };
 use anyhow::{Context, Result};
 use glam::Vec3;
-use skald_gpu::{Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, vk};
+use skald_gpu::{Cmd, Gpu, HdrSpace, Image, Pipelines, ShaderPaths, Swapchain, Use};
 use skald_work::part;
 use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
 
@@ -25,6 +26,7 @@ pub struct Renderer {
     pub reference: u32,
     /// Zum Messen einzeln abgeschaltet, siehe `frame/trial.rs`
     pub tests: u32,
+    pub(crate) levels: Levels,
     /// Geschmack des Spielers
     pub look: Look,
     /// Alle Hochskalierer, auch die, die hier nicht gehen, und der gewählte
@@ -94,6 +96,7 @@ impl Renderer {
             fields: Fields::default(),
             reference: 0,
             tests: 0,
+            levels: Levels::default(),
             look: Default::default(),
             upscalers: vec![],
             upscaling: Default::default(),
@@ -102,7 +105,7 @@ impl Renderer {
             coming: None,
             split: Default::default(),
             trail_fresh: true,
-            _noise: noise(gpu)?,
+            _noise: noise::cube(gpu)?,
             blue_noise: 0,
             font: 0,
             fire_tex: (0, 0),
@@ -143,7 +146,7 @@ impl Renderer {
     ) -> Result<bool> {
         if v.flat.is_some() {
             self.whole_again();
-            return self.render_flat(v, out, swap, top);
+            return self.render_flat(std::slice::from_ref(v), &[], out, swap, top);
         }
         self.ready_3d()?;
         self.whole_again();
@@ -169,8 +172,7 @@ impl Renderer {
         self.passes.water.prepare(&self.gpu, v)?;
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.passes.contact.prepare(&self.gpu, &v.env)?;
-        let clear =
-            v.instances.iter().any(|i| self.res.is_clear(i)) || v.fields.iter().any(|f| self.res.is_clear_field(f));
+        let clear = self.res.any_clear(v);
         self.resize(out, [self.passes.water.is_wet(), clear], live)?;
         self.generate(twice)?;
         let wish = Wish { quality: self.quality, look: self.look, out };
@@ -257,23 +259,6 @@ pub fn show(cmd: &Cmd, picture: &Image, window: &Image) {
     cmd.blit(picture, window);
     cmd.using(window, Use::Present);
 }
-/// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet
-fn noise(gpu: &Gpu) -> Result<Image> {
-    let noise = gpu.image(&ImageDesc::d3("noise", vk::Format::R16_UNORM, 64, 64, 64))?;
-    let mut x = 0x2545_f491u32;
-    let cells: Vec<u8> = (0..64 * 64 * 64)
-        .flat_map(|_| {
-            x ^= x << 13;
-            x ^= x >> 17;
-            x ^= x << 5;
-            ((x >> 8) as u16).to_le_bytes()
-        })
-        .collect();
-    gpu.fill_image(&noise, &cells, &[0])?;
-    gpu.fixed_image(&noise, 0);
-    Ok(noise)
-}
-
 impl Drop for Renderer {
     fn drop(&mut self) {
         self.res.stream.finish();

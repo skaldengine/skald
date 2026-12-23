@@ -112,7 +112,7 @@ function S.fields(q)
     local new = {
         team = q.team, kit = q.worn or "", down = s:dead(), held = s.held or false, health = math.ceil(s.f.hp),
         armour = math.ceil(s.s.armour), kills = q.kills, deaths = q.deaths, assists = q.assists, points = q.points,
-        damage = math.floor(q.damage),
+        damage = math.floor(q.damage), rating = q.rating or 0, gain = q.gain or 0,
     }
     if q.bot then
         new.duck = s.s.duck

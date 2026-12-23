@@ -46,6 +46,8 @@ impl UserData for WorldU {
         f.add_field_method_get("restored", |lua, _| with(lua, |w| w.memory.restored.is_some()));
         f.add_field_method_get("scene", |lua, _| with(lua, |w| w.scene_name.clone()));
         f.add_field_method_get("version", |lua, _| with(lua, |w| w.game_version.clone()));
+        // Falsch auf dem Rechner eines Gasts: Was hier geschieht, bestimmt der Server
+        f.add_field_method_get("decides", |lua, _| with(lua, |w| !w.panes.follows));
         f.add_field_method_get("mood_name", |lua, _| with(lua, |w| w.mood().to_string()));
         f.add_field_method_get("fire_power", |lua, _| with(lua, |w| w.scene.fire.map_or(0.0, |f| f.power)));
         f.add_field_method_set("fire_power", |lua, _, v: f32| {

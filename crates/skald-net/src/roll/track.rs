@@ -50,10 +50,17 @@ pub(super) fn blank() -> Beat {
 }
 impl Track {
     pub fn push(&mut self, b: Beat) {
+        self.push_to(b, self.have + 1);
+    }
+    /// Dieselbe Eingabe für alle Schritte vor `to`
+    fn push_to(&mut self, b: Beat, to: u32) {
+        if to <= self.have {
+            return;
+        }
         if self.changes.last().map_or(blank(), |c| c.1.clone()) != b {
             self.changes.push((self.have, b));
         }
-        self.have += 1;
+        self.have = to;
     }
     /// Feststehende Eingabe am Schritt `t`, danach die angenommene
     pub fn at(&self, t: u32) -> Beat {
@@ -92,9 +99,7 @@ impl Track {
                 return Err(Bad("input"));
             }
             let b = Beat::read(r, &old)?;
-            for _ in self.have.max(t)..t + n {
-                self.push(b.clone());
-            }
+            self.push_to(b.clone(), t + n);
             (old, t) = (b, t + n);
         }
         Ok(())

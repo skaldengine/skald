@@ -1,98 +1,25 @@
-//! Fremde Knochennamen den 23 Gelenken des gemeinsamen Skeletts zuordnen. Kennt Mixamo, Unreal, CMU, Rokoko, VRM,
-//! Rigify, Biped, SMPL und Skelette, die nach Gelenken heißen (Knie statt Unterschenkel). Rest: `bones` von Hand.
-use super::source::Source;
+//! Die Gelenke einer Aufnahme den 23 des gemeinsamen Skeletts zuordnen: Glieder am Namen (`limbs.rs`), der Rumpf am
+//! Aufbau. Rest: `bones` von Hand.
+use super::{
+    super::limbs::{crown, slots},
+    source::Source,
+};
 use anyhow::{Context, Result, ensure};
 use skald_asset::motion::{Human as H, Skeleton};
 use std::collections::BTreeMap;
 
 pub type Bones = [Option<usize>; H::COUNT];
 
-/// Wörter, die nur zum Programm gehören
-const NOISE: [&str; 24] = [
-    "mixamorig",
-    "bip",
-    "biped",
-    "j",
-    "def",
-    "org",
-    "cc",
-    "base",
-    "bone",
-    "armature",
-    "valvebiped",
-    "rig",
-    "character",
-    "b",
-    "c",
-    "jnt",
-    "joint",
-    "skeleton",
-    "m",
-    "avg",
-    "bn",
-    "sk",
-    "human",
-    "root",
-];
-/// Seite und Kern eines Namens: "mixamorig:LeftUpLeg" ist (links, "upleg")
-fn split(s: &str) -> (Option<usize>, String) {
-    let (mut side, mut core, mut last) = (None, String::new(), ' ');
-    let mut words: Vec<String> = vec![];
-    for c in s.chars() {
-        if c.is_ascii_alphabetic() {
-            if !last.is_ascii_alphabetic() || c.is_uppercase() && last.is_lowercase() {
-                words.push(String::new());
-            }
-            words.last_mut().unwrap().push(c.to_ascii_lowercase());
-        } else if c.is_ascii_digit() && last.is_ascii_alphabetic() {
-            // Nummern trennen, zählen aber nicht: Spine1
-            words.push(String::new());
-        }
-        last = c;
-    }
-    for w in words {
-        match w.as_str() {
-            "l" | "left" => side = Some(0),
-            "r" | "right" => side = Some(1),
-            w if NOISE.contains(&w) => {}
-            _ => core += &w,
-        }
-    }
-    (side, core)
-}
 /// Alle Gelenke finden. `own`: Skald-Name → Name in der Datei, geht vor
 pub fn find(s: &Source, own: &BTreeMap<String, String>) -> Result<Bones> {
-    let parts: Vec<(Option<usize>, String)> = s.names.iter().map(|n| split(n)).collect();
-    let has = |w: &[&str]| parts.iter().any(|p| p.0.is_some() && w.contains(&p.1.as_str()));
-    // Nach Gelenken benannt? Dann ist die Schulter der Oberarm und der Fuß die Zehe
-    let joints = has(&["knee"]) || has(&["elbow"]);
-    let shoulder_is_arm = joints && !has(&["arm", "upperarm", "uparm"]);
-    let leg_is_thigh = has(&["knee"]) && !has(&["upleg", "upperleg", "thigh", "hip"]);
-    let foot_is_toe = has(&["ankle"]) && has(&["foot"]) && !has(&["toe", "toes", "ball"]);
+    let slots = slots(&s.names);
     let mut at: Bones = [None; H::COUNT];
-    for (i, (side, core)) in parts.iter().enumerate() {
-        let slot = match (core.as_str(), side) {
-            ("head", None) => H::HEAD,
-            (c, Some(k)) => match c {
-                "shoulder" if shoulder_is_arm => H::ARM[*k],
-                "shoulder" | "clavicle" | "collar" | "clav" | "collarbone" => H::CLAV[*k],
-                "arm" | "upperarm" | "uparm" => H::ARM[*k],
-                "forearm" | "lowerarm" | "lowarm" | "elbow" | "fore" => H::FORE[*k],
-                "hand" | "wrist" | "palm" | "fist" => H::HAND[*k],
-                "fingers" | "fingerbase" | "handmiddle" | "middle" | "fmiddle" | "middleproximal" => H::FINGERS[*k],
-                "hip" if joints => H::LEG[*k],
-                "upleg" | "upperleg" | "thigh" => H::LEG[*k],
-                "leg" if leg_is_thigh => H::LEG[*k],
-                "leg" | "lowerleg" | "lowleg" | "shin" | "calf" | "knee" => H::SHIN[*k],
-                "foot" if foot_is_toe => H::TOE[*k],
-                "foot" | "ankle" => H::FOOT[*k],
-                "toe" | "toes" | "ball" | "toebase" => H::TOE[*k],
-                _ => continue,
-            },
-            _ => continue,
-        };
-        at[slot] = at[slot].or(Some(i));
+    for (i, slot) in slots.iter().enumerate() {
+        if let Some(k) = *slot {
+            at[k] = at[k].or(Some(i));
+        }
     }
+    at[H::HEAD] = at[H::HEAD].or_else(|| crown(&s.names, &s.parent, &slots));
     let skel = Skeleton::human();
     let mut fixed = [false; H::COUNT];
     for (bone, name) in own {

@@ -2,7 +2,7 @@
 
 `moves/<name>.toml` says how a character gets around: which recordings it uses for walking, stopping, turning and standing, when it changes from one to the next, and what lies on top. `moves = "<name>"` in `characters/<name>.toml` switches it on. Scripts still only set `e.vel` and call `turn`. Without `moves`, the engine works out walking and running by itself.
 
-The recordings come from [motion libraries](motion.md#import).
+The recordings come from [motion libraries](motion.md#import). The import [writes a first graph](motion.md#what-it-sets-up) if they contain a walk or a run.
 
 ```toml
 start = "free"

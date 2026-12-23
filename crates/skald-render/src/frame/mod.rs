@@ -20,6 +20,7 @@ mod glass;
 mod indirect;
 mod instances;
 mod later;
+mod levels;
 mod lighting;
 mod mips;
 mod motes;
@@ -51,6 +52,7 @@ pub use eye::Last;
 pub use fit::Wish;
 pub use indirect::RoomGpu;
 pub(crate) use instances::see;
+pub(crate) use levels::{Levels, Turn};
 pub use passes::Passes;
 pub(crate) use rays::{Found, Look, One, Rays, See, mark};
 pub use sieve::Counts;
@@ -96,7 +98,16 @@ impl Renderer {
         if self.live {
             self.res.stream.answers(self.passes.geometry.sieve.answers(now), now);
         }
-        self.res.stream(cmd, now)?;
+        let t = self.t.as_ref().context("there are no render targets")?;
+        // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
+        let reset = if v.cut { 1 } else { self.reset_next };
+        self.reset_next = 0;
+        let lod = self.quality.lod * self.res.stream.rough();
+        let eye = Eye::new(&v.cam, t, lod, self.n, if self.reference == 2 { 64 } else { 8 });
+        // Mehrere Kameras teilen sich die Seiten: Dort wechseln Stufen auf einmal
+        let fade = if self.is_split() { 0.0 } else { self.quality.fade };
+        self.levels.step(&eye, v.dt, fade, reset == 1, &self.stats);
+        self.res.stream(cmd, now, self.levels.turn)?;
         self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
         if v.land.is_some() {
@@ -110,11 +121,6 @@ impl Renderer {
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
         self.contrast = self.passes.post.develop.contrast(self.n);
-        // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
-        let reset = if v.cut { 1 } else { self.reset_next };
-        self.reset_next = 0;
-        let lod = self.quality.lod * self.res.stream.rough();
-        let eye = Eye::new(&v.cam, t, lod, self.n, if self.reference == 2 { 64 } else { 8 });
         if self.n == 0 || reset == 1 {
             (self.last.vp, self.last.cam) = (eye.vp_clean, eye.pos);
         }
@@ -122,11 +128,11 @@ impl Renderer {
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
         let skins = {
             part!("figures");
-            let skins = figures::place(&mut self.res, things, &eye, self.n)?;
+            let skins = figures::place(&mut self.res, things, &eye, self.levels.turn, self.n)?;
             figures::faces(cmd, &mut self.res, &skins, self.n);
             skins
         };
-        let rich = self.res.is_rich(things, &v.fields);
+        let rich = self.res.is_rich(things, v);
         let own = self.own.build(&self.res, v, things);
         let mut inst = {
             part!("rows");
@@ -145,7 +151,7 @@ impl Renderer {
         self.passes.decals.record(cmd, &self.res, &v.decals)?;
         let (fields, table, rows) = {
             part!("fields");
-            let fields = self.fields.list(cmd, &self.res, v);
+            let fields = self.fields.list(cmd, &self.res, v)?;
             if fields.at == 0 {
                 (fields, cmd.data(&inst), [inst.len() as u32, 0])
             } else {
@@ -173,6 +179,7 @@ impl Renderer {
         let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT & 31 != 0);
         data.clear_world = self.passes.world.clear();
         data.own = if own.data.is_empty() { 0 } else { cmd.data(&own.data) };
+        data.lifts = (self.tests & T_LIFT == 0 && skins.values().any(|s| s.seen && s.lift > 0.0)) as u32;
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);

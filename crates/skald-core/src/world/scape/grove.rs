@@ -25,11 +25,11 @@ impl Grove {
     pub fn new(w: &World) -> Option<Self> {
         let s = w.scape.as_ref()?;
         let firm = w.scene.firm.iter().filter_map(|m| Some((m.clone(), w.phys.meshes.get(m)?.clone())));
-        Some(Self { country: s.country.clone(), felled: Arc::new(s.felled.clone()), molds: Arc::new(firm.collect()) })
+        Some(Self { country: s.country.clone(), felled: s.felled.clone(), molds: Arc::new(firm.collect()) })
     }
     /// Dieselben Felsen, aber was inzwischen gefällt ist, fehlt
     pub fn now(&self, w: &World) -> Self {
-        let felled = w.scape.as_ref().map_or(self.felled.clone(), |s| Arc::new(s.felled.clone()));
+        let felled = w.scape.as_ref().map_or(self.felled.clone(), |s| s.felled.clone());
         Self { felled, ..self.clone() }
     }
     /// Alles Feste, das in dieses Rechteck reicht

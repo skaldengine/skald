@@ -23,6 +23,16 @@ impl Cone {
         let t = self.along(p);
         p.distance(self.a.lerp(self.b, t)) - (self.ra + (self.rb - self.ra) * t)
     }
+    /// Kürzester Weg für einen Punkt mit Abstand `thick` aus der Haut heraus, null draußen
+    pub fn out_of(&self, p: Vec3, thick: f32) -> Vec3 {
+        let t = self.along(p);
+        let (d, r) = (p - self.a.lerp(self.b, t), self.ra + (self.rb - self.ra) * t + thick);
+        let l = d.length();
+        if l >= r || r <= 0.0 {
+            return Vec3::ZERO;
+        }
+        d.normalize_or((self.b - self.a).any_orthogonal_vector().normalize_or(Vec3::Z)) * (r - l)
+    }
 }
 /// Ein Kegel in einem Teilschritt, mit allem, was für viele Punkte gleich ist
 #[derive(Clone, Copy, Debug, Default)]

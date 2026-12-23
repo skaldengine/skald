@@ -1,4 +1,4 @@
-//! Wege über Kacheln: von oben gesehen in acht Richtungen, von der Seite zu Fuß mit Fallen und Springen.
+//! Wege über Kacheln: von oben gesehen zu jedem Nachbarn, von der Seite zu Fuß mit Fallen und Springen.
 use super::{Shape, TileMap};
 use glam::Vec2;
 use std::{cmp::Reverse, collections::BinaryHeap};
@@ -20,6 +20,28 @@ struct Board<'a> {
     h: i32,
 }
 impl Board<'_> {
+    /// Nachbarn von oben gesehen und was der Schritt kostet
+    fn round(&self, x: i32, y: i32, mut put: impl FnMut((i32, i32), f32)) {
+        let (n, count) = self.maps[0].grid.around(x, y, self.h);
+        let shut = |i: usize| self.blocked(n[i % count].0, n[i % count].1);
+        for i in (0..count).filter(|i| self.inside(n[*i].0, n[*i].1) && !shut(*i)) {
+            // Bei acht Nachbarn liegt jeder zweite über Eck: Dort muss auf beiden Seiten Platz sein
+            let corner = count == 8 && i % 2 == 1;
+            if !corner || !shut(i + 7) && !shut(i + 1) {
+                put(n[i], if corner { 1.414 } else { 1.0 });
+            }
+        }
+    }
+    /// So viele Meter kommt er für Kosten von 1 höchstens voran
+    fn pace(&self) -> f32 {
+        let m = self.maps[0];
+        let (n, count) = m.grid.around(0, 0, self.h);
+        let step = |i: usize| {
+            let far = m.middle(n[i].0, n[i].1).distance(m.middle(0, 0));
+            if count == 8 && i % 2 == 1 { far / 1.414 } else { far }
+        };
+        (0..count).map(step).fold(1e-3, f32::max)
+    }
     fn blocked(&self, x: i32, y: i32) -> bool {
         self.maps.iter().any(|m| matches!(m.solid(x, y), Some((s, false)) if s == Shape::Full))
     }
@@ -45,15 +67,7 @@ impl Board<'_> {
     }
     fn each(&self, walk: Walk, (x, y): (i32, i32), mut put: impl FnMut((i32, i32), f32)) {
         match walk {
-            Walk::Free => {
-                for (dx, dy) in super::auto::AROUND {
-                    let (nx, ny) = (x + dx, y + dy);
-                    let cut = dx != 0 && dy != 0 && (self.blocked(x + dx, y) || self.blocked(x, y + dy));
-                    if self.inside(nx, ny) && !self.blocked(nx, ny) && !cut {
-                        put((nx, ny), if dx != 0 && dy != 0 { 1.414 } else { 1.0 });
-                    }
-                }
-            }
+            Walk::Free => self.round(x, y, put),
             Walk::Side { up, far } => {
                 for dx in [-1, 1] {
                     // Gehen, auch eine Schräge hinauf und hinunter, und über die Kante fallen
@@ -90,6 +104,8 @@ impl Board<'_> {
 /// Weg von `from` nach `to` in Metern, Punkte auf der Unterkante (von der Seite) oder in der Mitte der Kacheln
 pub fn way(maps: &[&TileMap], walk: Walk, from: Vec2, to: Vec2) -> Option<Vec<Vec2>> {
     let m = maps.first()?;
+    // Von der Seite gibt es nur Quadrate und Rechtecke
+    let walk = if m.grid.is_square() { walk } else { Walk::Free };
     let b = Board { maps, w: m.w as i32, h: m.h as i32 };
     let up = if walk == Walk::Free { 0.0 } else { 0.1 };
     let (mut a, mut z) = (m.find(from + Vec2::Y * up), m.find(to + Vec2::Y * up));
@@ -107,7 +123,11 @@ pub fn way(maps: &[&TileMap], walk: Walk, from: Vec2, to: Vec2) -> Option<Vec<Ve
     let slot = |p: (i32, i32)| (p.1 * b.w + p.0) as usize;
     let mut cost = vec![f32::MAX; (b.w * b.h) as usize];
     let mut back = vec![u32::MAX; cost.len()];
-    let guess = |p: (i32, i32)| Vec2::new((p.0 - z.0) as f32, (p.1 - z.1) as f32).length() * 0.99;
+    let pace = b.pace();
+    let guess = |p: (i32, i32)| match walk {
+        Walk::Free => m.middle(p.0, p.1).distance(m.middle(z.0, z.1)) / pace * 0.99,
+        Walk::Side { .. } => Vec2::new((p.0 - z.0) as f32, (p.1 - z.1) as f32).length() * 0.99,
+    };
     let mut open = BinaryHeap::new();
     cost[slot(a)] = 0.0;
     open.push((Reverse((guess(a) * 1024.0) as u32), slot(a) as u32));
@@ -139,7 +159,7 @@ pub fn way(maps: &[&TileMap], walk: Walk, from: Vec2, to: Vec2) -> Option<Vec<Ve
         cells.push((s % b.w, s / b.w));
     }
     cells.reverse();
-    let low = if walk == Walk::Free { 0.0 } else { m.tile * 0.5 };
+    let low = if walk == Walk::Free { 0.0 } else { m.grid.cell.y * 0.5 };
     let mut out: Vec<Vec2> = cells.into_iter().map(|c| m.middle(c.0, c.1) - Vec2::Y * low).collect();
     if walk == Walk::Free {
         straighten(&b, m, &mut out);
@@ -149,9 +169,10 @@ pub fn way(maps: &[&TileMap], walk: Walk, from: Vec2, to: Vec2) -> Option<Vec<Ve
 }
 /// Punkte weglassen, an denen man gerade vorbeigehen kann
 fn straighten(b: &Board, m: &TileMap, p: &mut Vec<Vec2>) {
+    let least = m.grid.cell.min_element();
     let free = |a: Vec2, c: Vec2| {
-        let n = ((c - a).length() / m.tile * 4.0).ceil().max(1.0);
-        let side = (c - a).perp().normalize_or_zero() * m.tile * 0.4;
+        let n = ((c - a).length() / least * 4.0).ceil().max(1.0);
+        let side = (c - a).perp().normalize_or_zero() * least * 0.4;
         (0..=n as i32).all(|i| {
             let q = a.lerp(c, i as f32 / n);
             [q, q + side, q - side].iter().all(|q| {
@@ -176,7 +197,11 @@ mod tests {
     use crate::{Paper, tiles::*};
     use std::sync::Arc;
     fn map(rows: &str) -> TileMap {
-        let d: SetDesc = toml::from_str("size = 16\n[tile.rock]\nkey = '#'\nsolid = true").unwrap();
+        on("square", rows)
+    }
+    fn on(grid: &str, rows: &str) -> TileMap {
+        let head = format!("size = 16\ngrid = '{grid}'\n[tile.rock]\nkey = '#'\nsolid = true");
+        let d: SetDesc = toml::from_str(&head).unwrap();
         let set = Arc::new(TileSet::build("a", &d, [Some(Paper::new(16, 16)), None, None]).unwrap());
         TileMap::parse(&MapDesc { rows: rows.into(), ..Default::default() }, set, 16.0).unwrap().0
     }
@@ -186,6 +211,19 @@ mod tests {
         let p = way(&[&m], Walk::Free, Vec2::new(2.5, 2.5), Vec2::new(2.5, 0.5)).unwrap();
         assert!(p.len() >= 4 && p[0] == Vec2::new(2.5, 2.5), "{p:?}");
         assert!(way(&[&map("..#..\n..#..")], Walk::Free, Vec2::new(0.5, 0.5), Vec2::new(4.5, 0.5)).is_none());
+    }
+    #[test]
+    fn around_a_wall_on_every_grid() {
+        for grid in ["square", "iso", "stagger", "hex", "hex_flat"] {
+            let m = on(grid, "......\n.####.\n......\n......");
+            let (a, b) = (m.middle(3, 3), m.middle(3, 1));
+            let p = way(&[&m], Walk::Free, a, b).unwrap_or_else(|| panic!("{grid}"));
+            assert!(p.len() > 2 && p[p.len() - 1] == b, "{grid} {p:?}");
+            for s in p.windows(2) {
+                let clear = (0..=20).map(|i| m.find(s[0].lerp(s[1], i as f32 / 20.0)));
+                assert!(clear.into_iter().all(|c| m.solid(c.0, c.1).is_none()), "{grid} {p:?}");
+            }
+        }
     }
     #[test]
     fn jumps_over_a_gap_but_not_over_a_canyon() {

@@ -17,6 +17,7 @@ mod face;
 mod files;
 mod flat;
 mod flat_map;
+mod flat_thing;
 mod game;
 mod guide;
 mod held;

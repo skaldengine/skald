@@ -32,6 +32,7 @@ impl World {
             cut: self.cut,
             fields: self.fields.clone(),
             shades: self.shades.all.clone(),
+            crowd: self.sim.as_ref().and_then(|l| l.crowd(self)),
             snow_cover: if self.scene.weather.is_some() { 0.0 } else { self.scene.env.snow_cover },
             snow_least: if self.scene.weather.is_some() { self.weather.cover() } else { 0.0 },
             fewer: self.desk.fewer[0],
@@ -118,11 +119,32 @@ impl World {
                 out.extend(gusts(e, c));
             }
         }
+        self.tyres(&mut out);
         out.extend(self.fx.stirs().map(|(p, r, v)| Tread { pos: p.into(), radius: r, vel: v.into(), gust: 0.0 }));
         // Druckwellen legen das Gras um
         let flat = |g: EffectGust| Tread { pos: g.pos, radius: g.front, vel: [0.0; 3], gust: g.power / 8.0 };
         out.extend(self.fx.gusts().filter(|g| g.front > 0.0).map(flat));
         out
+    }
+}
+impl World {
+    /// Autos drücken Gras vorn und hinten nieder, schnelle zausen es noch neben sich
+    fn tyres(&self, out: &mut Vec<Tread>) {
+        for v in self.garage.iter().flat_map(|g| g.cars.values()) {
+            let (at, d, vel) = (v.car.origin(), &v.make.desc, v.car.s.vel);
+            if at.distance_squared(self.cam.pos) > 60.0 * 60.0 {
+                continue;
+            }
+            let (ahead, speed) = (v.car.s.rot * Vec3::NEG_Z, vel.length());
+            let radius = d.size[1] * 0.5 + 0.2;
+            for k in [-0.5, 0.5] {
+                let pos = (at + ahead * d.wheelbase * k).into();
+                out.push(Tread { pos, radius, vel: vel.into(), gust: 0.0 });
+            }
+            if speed > 12.0 {
+                out.push(Tread { pos: at.into(), radius: 4.0, vel: vel.into(), gust: (speed / 45.0).min(1.0) * 0.8 });
+            }
+        }
     }
 }
 /// Große Leiber ziehen Luft mit: drei Stellen vom Hals zum Schwanz

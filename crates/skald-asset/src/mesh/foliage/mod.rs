@@ -5,7 +5,7 @@ mod card;
 mod merge;
 #[cfg(test)]
 mod tests;
-use super::{Cluster, GROW_BLADES, GROW_CARDS, MAX_T, MAX_V, Mesh};
+use super::{Cluster, GROW_BLADES, GROW_CARDS, GROW_NOT, MAX_T, MAX_V, Mesh};
 use blade::Blade;
 use glam::Vec3;
 use merge::Merger;
@@ -203,7 +203,7 @@ fn put(out: &mut Mesh, idx: &[u32], mat: u32, lod: Option<([f32; 4], f32)>) -> u
         parent_sphere: sphere,
         lod_error: error,
         parent_error: f32::MAX,
-        grow: 0,
+        grow: GROW_NOT,
     });
     out.cluster_verts.extend(v);
     out.clusters.len() - 1

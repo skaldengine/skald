@@ -3,7 +3,9 @@
 mod bodies;
 mod cam;
 mod chain;
+mod keep;
 mod light;
+mod meet;
 mod paint;
 mod shelf;
 mod sparks;
@@ -15,6 +17,7 @@ mod water;
 
 pub use bodies::{Body2, angle};
 pub use cam::Eye2;
+pub use keep::Kept;
 pub use shelf::{Drawn, Laid, Shelf};
 pub use sprite::Sprite;
 pub use stage::{Placed, Stage};
@@ -32,6 +35,8 @@ pub struct Plane {
     /// Wie in der Szene, von Skripten verändert
     pub desc: FlatDesc,
     pub eye: Eye2,
+    /// Die weiteren Bilder eines geteilten Bildschirms
+    pub others: Vec<Eye2>,
     pub shelf: Arc<Shelf>,
     /// Karten und alles Feste
     pub stage: Stage,
@@ -44,11 +49,16 @@ impl Plane {
         Self {
             desc: d.clone(),
             eye: Eye2::new(&d.canvas),
+            others: vec![],
             shelf: a.shelf.clone(),
             stage: Stage::default(),
             space: Space::new(d.canvas.gravity),
             pools: d.pools.iter().map(Pool::new).collect(),
         }
+    }
+    /// Kamera eines Bildes, ab 0
+    pub fn eye_of(&self, k: usize) -> Option<&Eye2> {
+        if k == 0 { Some(&self.eye) } else { self.others.get(k - 1) }
     }
 }
 
@@ -68,6 +78,20 @@ impl World {
         );
         self.hang2(id, sprite);
         d.body.as_ref().map_or(Ok(()), |b| self.embody2(id, b))
+    }
+    /// Dasselbe für ein Ding, das schon steht. Ein Körper, der gleich bleibt, behält Tempo und Gelenke
+    pub(crate) fn redress2(&mut self, id: u32, d: &EntityDesc, resized: bool) -> Result<()> {
+        let old = self.get(id).and_then(|e| e.body2.as_ref()).map(|b| &b.desc);
+        if old == d.body.as_ref() && !resized {
+            return self.dress2(id, &EntityDesc { body: None, ..d.clone() });
+        }
+        if let Some(e) = self.get_mut(id) {
+            e.body2 = None;
+        }
+        if let Some(p) = &mut self.flat {
+            p.space.remove(id);
+        }
+        self.dress2(id, d)
     }
     /// Anderes Bild an einem Ding, das es schon gibt
     pub fn set_sprite(&mut self, id: u32, d: &SpriteDesc) -> Result<()> {

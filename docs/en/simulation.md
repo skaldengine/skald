@@ -306,6 +306,7 @@ People leave early enough to be there in time. Whoever has no plan for an hour s
 | `far` | false | May stand without a street |
 | `on` | | Formula for cells it has to stand on: `"ore > 0.2"` |
 | `looks` | `[]` | Models, chosen at random |
+| `solid` | `"box"` | What characters, the [navigation mesh](ai.md) and `world:ray` meet: `"box"` as large as the model but not larger than `size`, `"model"` its triangles, for halls and gates one can walk through, `"none"`. Only used in scenes with characters or `[nav]`. Models lower than 0.4 m, such as fields, never block. Decks of bridges are solid as well |
 | `chimneys` | `[]` | `[x, y, z]` in the house, one per look in the same order, or one for all. Smoke rises there while somebody is awake inside or works |
 | `spots` | `[]` | Where people stand while they are here and outside: `[x, z, yaw]`. Without spots nobody is seen. |
 | `lights` | false | Glowing surfaces of the model, its windows, only glow when it is dark and somebody is at home and awake |
@@ -419,6 +420,8 @@ fill = 1.0                # build in the zones until all people have a home
 ## Looks
 
 Everything that acts is drawn as copies of a few models. Walking is baked: a figure and a recording or clip become a handful of still poses, and every person shows the one that fits the distance walked. So a crowd costs as much as a forest. Far away the engine's [levels of detail](architecture.md#clusters-and-levels-of-detail) reduce a person to a few triangles.
+
+`skald set quality.crowd true` goes further: everything on foot beyond about 116 m is drawn as one field. The processor then writes where each of them goes once per step of the simulation, four times a second at normal speed, and the graphics card does the walking in between. They look the same and still can be clicked. They cast no shadow there with or without it. Carts, houses and people who stand at the `spots` of a building stay single things.
 
 ```toml
 [look.townsman]

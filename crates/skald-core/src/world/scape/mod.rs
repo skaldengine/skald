@@ -4,7 +4,7 @@ pub mod region;
 mod trunks;
 
 pub(crate) use grove::Grove;
-pub(crate) use trunks::is_plant;
+pub(crate) use trunks::{Rooted, is_plant};
 
 use super::World;
 use crate::{assets::Height, land::Country, scene::SceneDesc};
@@ -26,7 +26,7 @@ pub struct Scape {
     /// Um diese Stellen liegt es, je Kamera eine
     centers: Vec<Vec2>,
     /// Gefällte und gepflückte Pflanzen
-    pub felled: HashSet<u64>,
+    pub felled: Arc<HashSet<u64>>,
     /// Feste Stämme um die Figuren
     trunks: BTreeMap<(i32, i32), Cell>,
     next: u32,
@@ -38,13 +38,17 @@ pub struct Scape {
     region_tick: u32,
 }
 impl Scape {
+    /// Gewässer des Landes, die gerade um die Kamera liegen
+    pub(crate) fn waters(&self) -> &[skald_render::WaterDesc] {
+        &self.scene.water
+    }
     pub fn new(h: Option<&Arc<Height>>) -> Option<Box<Self>> {
         let country = h?.soil::<Country>()?;
         Some(Box::new(Self {
             country,
             scene: SceneDesc::default(),
             centers: vec![],
-            felled: HashSet::new(),
+            felled: Arc::default(),
             trunks: BTreeMap::new(),
             next: 0,
             inside: HashSet::new(),
@@ -80,11 +84,25 @@ impl World {
     }
     /// Eine Pflanze fällen oder pflücken. `false`: Dort steht keine mit dieser Nummer
     pub fn cut_plant(&mut self, id: u64) -> bool {
+        if self.others.follows() {
+            // Das entscheidet der Server. Hier steht sie noch, bis er es sagt
+            let s = self.scape.as_ref().filter(|s| !s.felled.contains(&id));
+            return s.is_some_and(|s| s.country.flora.plant(&s.country.land, id).is_some());
+        }
+        let cut = self.fell(id);
+        if cut {
+            self.others.felled(id);
+            self.note_plants();
+        }
+        cut
+    }
+    /// Sie ist fort. `false`: Dort steht keine
+    pub(crate) fn fell(&mut self, id: u64) -> bool {
         let Some(s) = &mut self.scape else { return false };
         let Some(p) = s.country.flora.plant(&s.country.land, id).filter(|_| !s.felled.contains(&id)) else {
             return false;
         };
-        s.felled.insert(id);
+        Arc::make_mut(&mut s.felled).insert(id);
         let trunk = s.trunks.values_mut().find_map(|c| c.take(id));
         if let Some(t) = trunk {
             self.phys.remove(t);
@@ -93,7 +111,6 @@ impl World {
         if let Some(n) = &mut self.ai.nav {
             n.stain(p.pos - 2.0, p.pos + 2.0);
         }
-        self.note_plants();
         true
     }
     /// Gefälltes gehört in den Spielstand
@@ -111,10 +128,15 @@ impl World {
     pub(crate) fn recall_plants(&mut self) {
         let Some(s) = &mut self.scape else { return };
         let list = self.store.get("_felled").and_then(|f| f.get(&s.country.name)).and_then(Value::as_array);
-        s.felled = list.into_iter().flatten().filter_map(Value::as_u64).collect();
-        for id in s.felled.clone() {
+        s.felled = Arc::new(list.into_iter().flatten().filter_map(Value::as_u64).collect());
+        for id in s.felled.iter().copied() {
             if let Some(t) = s.trunks.values_mut().find_map(|c| c.take(id)) {
                 self.phys.remove(t);
+            }
+            if let Some(n) = &mut self.ai.nav
+                && let Some(p) = s.country.flora.plant(&s.country.land, id)
+            {
+                n.stain(p.pos - 2.0, p.pos + 2.0);
             }
         }
     }

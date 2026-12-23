@@ -23,7 +23,8 @@ pub struct Shot {
     /// Size of the picture in pixels
     #[arg(long, default_value = "1920x1080", value_parser = size)]
     size: [u32; 2],
-    /// Frames before the picture, so that light and anti-aliasing settle
+    /// Frames before the picture, so that light and anti-aliasing settle. The game goes on meanwhile, 48 are 0.8 s:
+    /// for something short, such as sparks, use --strip 0.1
     #[arg(long, default_value_t = 48)]
     frames: u32,
     /// Seconds of game time before the picture

@@ -55,6 +55,23 @@ pub struct ColliderDesc {
     /// Trägt und hält Figuren auf, auch wenn es leichter als 25 kg ist, etwa das Brett einer Brücke
     #[serde(default)]
     pub carries: bool,
+    /// Anteil der Schwere: 0 = schwebt, −0.1 = steigt wie ein Ballon
+    #[serde(default)]
+    pub gravity: Option<f32>,
+    /// So stark bremst die Luft den Flug und die Drehung, je s
+    #[serde(default)]
+    pub drag: Option<f32>,
+    #[serde(default)]
+    pub spin_drag: Option<f32>,
+    /// Achsen der Welt, in denen es sich nicht bewegt: x, y, z, turn, turn_x, turn_y, turn_z
+    #[serde(default)]
+    pub lock: Vec<String>,
+    /// Schwerpunkt in den Achsen des Dings. Tief unten: ein Stehaufmännchen
+    #[serde(default)]
+    pub center: Option<Vec3>,
+    /// Feste Fläche, die läuft wie ein Förderband, m/s in den Achsen des Dings
+    #[serde(default)]
+    pub belt: Option<Vec3>,
 }
 
 #[derive(Clone, Deserialize, Serialize, Debug)]

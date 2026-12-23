@@ -22,8 +22,10 @@ impl Camera {
     /// Aus der Welt vor das Auge: x rechts, y oben, −z vorn
     pub fn view(&self) -> Mat4 {
         let d = (self.target - self.pos).normalize_or(Vec3::NEG_Z);
-        let up = Mat4::from_axis_angle(d, self.roll.to_radians()).transform_vector3(Vec3::Y);
-        Mat4::look_at_rh(self.pos, self.target, up)
+        // Genau senkrecht zeigt y nirgendwohin: Dann liegt −z im Bild oben, wie bei einem Blick kurz daneben
+        let up = if d.x.hypot(d.z) < 1e-5 { Vec3::Z * d.y.signum() } else { Vec3::Y };
+        let up = Mat4::from_axis_angle(d, self.roll.to_radians()).transform_vector3(up);
+        Mat4::look_to_rh(self.pos, d, up)
     }
 }
 impl Default for Camera {
@@ -39,5 +41,20 @@ impl Default for Camera {
             lens: Lens::default(),
             sway: 0.0,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn straight_down_and_nowhere_are_views_too() {
+        let look = |pos, target| Camera { pos, target, ..Default::default() }.view();
+        let down = look(Vec3::Y * 20.0, Vec3::ZERO);
+        assert!(down.is_finite() && down.transform_vector3(Vec3::NEG_Z).y > 0.999);
+        // Kurz daneben sieht es genauso aus
+        let near = look(Vec3::new(0.0, 20.0, 0.01), Vec3::ZERO);
+        assert!((down.transform_point3(Vec3::X) - near.transform_point3(Vec3::X)).length() < 0.02);
+        assert!(look(Vec3::ZERO, Vec3::Y).is_finite() && look(Vec3::ONE, Vec3::ONE).is_finite());
     }
 }

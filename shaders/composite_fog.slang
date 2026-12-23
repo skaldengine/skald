@@ -128,7 +128,8 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
             r = lerp(old, r, lerp(1, lerp(.06, .35, fresh), seen));
         }
     }
-    RW3[pc.out_fog][id] = r;
+    // Aus dem Verlauf ginge ein kaputter Wert nie wieder weg und liefe durch den ganzen Nebel
+    RW3[pc.out_fog][id] = min(select(isfinite(r), r, float4(0, 0, 0, 2e-5)), F16_MOST);
 }
 /// Von vorn nach hinten aufsummieren. hist: Licht je Zelle
 [shader("compute")] [numthreads(8, 8, 1)]

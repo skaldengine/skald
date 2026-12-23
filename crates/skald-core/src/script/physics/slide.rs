@@ -5,7 +5,7 @@ use super::super::{
     entity::{Ent, handle},
     error::{bad, err},
 };
-use crate::phys::{Slid, SlideDesc};
+use crate::phys::{Slid, SlideDesc, is_thing};
 use mlua::{Lua, Table, UserDataMethods};
 
 fn answer(lua: &Lua, s: &Slid) -> R<Table> {
@@ -15,7 +15,7 @@ fn answer(lua: &Lua, s: &Slid) -> R<Table> {
     for m in &s.met {
         let h = lua.create_table()?;
         (h.set("pos", V3(m.pos))?, h.set("normal", V3(m.normal))?);
-        if m.entity != 0 {
+        if is_thing(m.entity) {
             h.set("entity", handle(lua, m.entity)?)?;
         }
         hits.push(h)?;

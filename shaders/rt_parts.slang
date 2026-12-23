@@ -30,6 +30,7 @@ struct Lit {
     float3 p, v, n, ng;
     float3 nd; // Normale für gestreutes Licht: beim Auge die der Iris
     float3 o; // Startpunkt der Strahlen
+    float lift; // Figuren: so weit muss er mindestens weg sein
     float dist;
     float4 mt; // Rauheit, Metall, Streuung, Sonderform
     float a;
@@ -54,7 +55,13 @@ bool lit_at(Frame* f, uint2 px, out Lit s) {
     }
     s.a = max(s.mt.x * s.mt.x, .002);
     // Startpunkt anheben: das Raytracing-Netz ist gröber als das gezeichnete, und Spuren im Schnee kennt es nicht
-    s.o = s.p + s.ng * ((is_kind(s.mt.w, K_FUR) ? .009 : .0025) + s.dist * .0012);
+    // Ferne Figuren: Ihr Netz ist noch gröber und steht in einer etwas älteren Haltung. Ohne mehr Abstand träfe jeder
+    // zweite Strahl sie selbst, und sie wären voller dunkler Punkte
+    if (f->lifts != 0) {
+        uint n = TU[pc.vis].Load(int3(px, 0));
+        if (n > 0) s.lift = f->instances[thing_at(pc.visible, n)].lift;
+    }
+    s.o = s.p + s.ng * max(lift_at(f, s.dist) + (is_kind(s.mt.w, K_FUR) ? .0065 : 0), s.lift);
     if (s.ng.y > .3) s.o.y += trail(f, s.p.xz).x * 1.05;
     return true;
 }
@@ -69,7 +76,7 @@ float sun_ray(Frame* f, Lit s, uint2 px) {
     float3 so = s.o;
     bool pane = is_kind(s.mt.w, K_PANE);
     if (dot(s.ng, f->sun_dir) < 0 && (pane || abs(s.mt.w - LEAF) < .02))
-        so = s.p - s.ng * (pane ? PANE : .004 + s.dist * .0012);
+        so = s.p - s.ng * (pane ? PANE : lift_at(f, s.dist) + .0015);
     // Unter einem berechneten Himmel werfen auch ferne Berge Schatten
     float far = (f->air->on & AIR_SKY) != 0 ? 7000 : 300;
     float3 d = normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k));
@@ -162,15 +169,15 @@ float3 plain_mirror(Frame* f, Lit s, float3 diff) {
     return lerp(sky_map(f, q, 5) * smoothstep(-.4, .5, q.y) * (1 - indoor_at(f, s.p)), diff, .55);
 }
 void write_light(uint2 px, float4 diff, float3 spec, float sun) {
-    RW[pc.out_diff][px] = float4(select(isfinite(diff.rgb), diff.rgb, float3(0)), diff.a);
-    RW[pc.out_spec][px] = float4(select(isfinite(spec), spec, float3(0)), 0);
+    RW[pc.out_diff][px] = float4(min(select(isfinite(diff.rgb), diff.rgb, float3(0)), F16_MOST), diff.a);
+    RW[pc.out_spec][px] = float4(min(select(isfinite(spec), spec, float3(0)), F16_MOST), 0);
     RW[pc.out_sun][px] = sun;
 }
 /// Haut und Haar haben eigene Strahlen. false: nichts davon
 bool write_flesh(Frame* f, Lit s, uint2 px, inout uint r) {
     bool hair = is_kind(s.mt.w, K_HAIR);
     if (!hair && !is_kind(s.mt.w, K_SKIN)) return false;
-    FaceRays q = face_rays(f, px, s.p, hair ? s.n : s.ng, s.mt, hair, pc.quality > 0, r);
+    FaceRays q = face_rays(f, px, s.p, hair ? s.n : s.ng, s.mt, hair, s.lift, pc.quality > 0, r);
     write_light(px, float4(q.diff, q.hit), q.lit, q.sun);
     return true;
 }

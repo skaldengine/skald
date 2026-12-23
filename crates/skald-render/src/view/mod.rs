@@ -11,6 +11,7 @@ mod effects;
 mod env;
 mod flat;
 mod flat_air;
+mod flat_spark;
 mod instance;
 mod plan;
 mod room;
@@ -28,12 +29,15 @@ pub use effects::*;
 pub use env::Env;
 pub use flat::*;
 pub use flat_air::*;
+pub use flat_spark::*;
 pub use instance::*;
 pub use plan::*;
 pub use room::Room;
 pub use volumes::*;
 
-use crate::{Field, Lamp, MistGpu, RibbonVert, Rubber, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
+use crate::{
+    Crowd, Field, Growth, Lamp, MistGpu, RibbonVert, Rubber, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet,
+};
 use std::{
     collections::BTreeMap,
     sync::{Arc, RwLock},
@@ -51,6 +55,10 @@ pub struct View {
     pub fields: Vec<Arc<Field>>,
     /// Werte für Shader des Spiels, die ein Skript für ganze Materialien gesetzt hat
     pub shades: Arc<BTreeMap<String, crate::Shade>>,
+    /// Bewuchs einer Landschaft
+    pub growth: Option<Growth>,
+    /// Fernes, das geht
+    pub crowd: Option<Crowd>,
     /// Schneeauflage für Felder ohne eigene
     pub snow_cover: f32,
     /// So viel echter Schnee liegt auf allen Feldern

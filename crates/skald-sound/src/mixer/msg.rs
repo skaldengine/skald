@@ -34,6 +34,14 @@ pub struct Params {
     pub fine: bool,
     pub taps: [Tap; ECHOES],
 }
+impl Params {
+    /// Nur Zahlen? Eine, die keine ist, bliebe in Filtern und Hall für immer
+    pub fn whole(&self) -> bool {
+        let taps = self.taps.iter().map(|t| t.delay + t.gain + t.clear + t.dir.element_sum()).sum::<f32>();
+        let bands = self.bands.iter().chain(&self.send).sum::<f32>();
+        (self.gain + self.pitch + self.spread + self.dir.element_sum() + bands + taps).is_finite()
+    }
+}
 impl Default for Params {
     fn default() -> Self {
         Self {

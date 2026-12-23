@@ -2,6 +2,7 @@
 #pragma once
 #include "geometry_corner.slang"
 #include "geometry_lists.slang"
+#include "levels.slang"
 
 struct Solid {
     float4 pos: SV_Position;
@@ -115,10 +116,11 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
     Frame* f = pc.f;
     uint2 c = pc.w->visible[v.id];
     Instance* i = f->instances + thing_of(c);
-    Material* m = f->materials + i->materials[slab(f, f->meshes + i->mesh, c.y).c.counts >> 16];
+    Cluster cl = slab(f, f->meshes + i->mesh, c.y).c;
+    Material* m = f->materials + i->materials[cl.counts >> 16];
     // Verworfen wird erst ganz am Ende: Der Intel-Compiler verschiebt sonst das Auslesen von Eckwerten hinter
     // das discard, wo sie auf schmalen Dreiecken Müll sind
-    bool weg = false;
+    bool weg = cl.grow == 0 && level_hides(level_of(c), dither(f, v.pos.xy));
     if (i->dissolve > 0 && fbm3(v.local * 26, 4) * 1.15 < i->dissolve) weg = true;
     // Unter null: gleichmäßig durchscheinend, für Geister. Die Kantenglättung mittelt das Muster weg
     if (i->dissolve < 0 && dither(f, v.pos.xy) < -i->dissolve) weg = true;

@@ -157,3 +157,25 @@ fn nonsense_from_a_real_peer_is_harmless() {
         b.letters.clear();
     }
 }
+#[test]
+fn the_fate_of_a_big_card_is_told_once() {
+    let [mut a, mut b] = pair(4e6);
+    let air = Air::new(3, Quality { loss: 0.1, delay: 20 * MS, ..Quality::default() });
+    let (mut wa, mut wb) = (air.wire(addr(1)), air.wire(addr(2)));
+    for step in 0..500u64 {
+        let now = step * 16_667;
+        air.advance(now);
+        if step < 200 {
+            a.card(Some(step as u32), vec![step as u8; 4000]);
+        }
+        pump(&mut a, &mut wa, addr(2), now);
+        pump(&mut b, &mut wb, addr(1), now);
+    }
+    let came = |k: u32| b.cards.iter().any(|c| c.len() == 4000 && c[0] == k as u8);
+    assert!(a.fate.iter().filter(|f| f.1).all(|f| came(f.0)));
+    let mut told: Vec<u32> = a.fate.iter().map(|f| f.0).collect();
+    told.sort();
+    assert!(told.into_iter().eq(0..200) && a.split.is_empty());
+    a.card(Some(900), vec![0; 90_000]);
+    assert_eq!(a.fate.last(), Some(&(900, false)));
+}

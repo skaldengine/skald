@@ -1,4 +1,4 @@
-//! Stoffe: `world:cloth{…}`, `tuch:pin{…}`, `tuch:unpin("seil")`, `tuch:slash(a, b)`.
+//! Stoffe und weiche Körper: `world:cloth{…}`, `sack:soft{…}`, `tuch:pin{…}`, `tuch:unpin("seil")`, `tuch:slash(a, b)`.
 use super::super::{
     R,
     access::{V3, attempt, with},
@@ -7,6 +7,16 @@ use super::super::{
 };
 use crate::{scene::ClothDesc, soft::PinDesc, world::World};
 use mlua::{Lua, LuaSerdeExt, Table, UserDataMethods, Value};
+use serde::Deserialize;
+
+/// `sack:soft{ firm = 5, air = 0.6 }`: Was fehlt, bleibt, wie es ist
+#[derive(Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+struct Soft {
+    /// kPa
+    firm: Option<f32>,
+    air: Option<f32>,
+}
 
 pub(super) fn hang(lua: &Lua, t: &Table) -> R<Value> {
     let t = super::ends(lua, t, &[])?;
@@ -29,6 +39,14 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         attempt(lua, |w| {
             known(w, t.0)?;
             w.sew(t.0, &d).map_err(err)
+        })
+    });
+    m.add_method("soft", |lua, t, o: Table| {
+        let s: Soft = lua.from_value(Value::Table(o))?;
+        attempt(lua, |w| {
+            known(w, t.0)?;
+            let done = w.phys.firm_flesh(t.0, s.firm.map(|f| f * 1e3), s.air);
+            if done { Ok(()) } else { bad("only fabrics with 'solid = true' can change how firm they are") }
         })
     });
     // Ohne Namen löst sich alles. Antwort: so viele Punkte sind jetzt frei

@@ -12,7 +12,8 @@ impl World {
         let h = self.height.clone();
         let wet = self.scene.settle(|x, z| h.as_ref().map_or(0.0, |h| h.at(x, z)));
         if wet {
-            self.water = Arc::new(WaterSet::new(&self.scene.water));
+            let all: Vec<_> = self.places().flat_map(|s| s.water.clone()).collect();
+            self.water = Arc::new(WaterSet::new(&all));
         }
     }
     /// Eins je Zeile. Farben und Festkörper teilen sie sich.
@@ -86,8 +87,11 @@ impl World {
             let loose = e.is_free2() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
             e.attach.is_some() || e.char.is_some() || e.parts.is_some() || loose
         };
-        for e in self.entities.iter_mut().filter(|e| e.id >= first && !free(e)) {
-            e.attach = Some(Attach { parent: root, to: AttachTo::Root, local: to_root * e.xform() });
+        for i in self.entities.partition_point(|e| e.id < first)..self.entities.len() {
+            if !free(&self.entities[i]) {
+                let e = &mut self.entities[i];
+                e.attach = Some(Attach { parent: root, to: AttachTo::Root, local: to_root * e.xform() });
+            }
         }
         Ok(root)
     }
