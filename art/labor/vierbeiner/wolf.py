@@ -59,17 +59,17 @@ def felllaenge(p, n, kopf):
     l = 0.052 + 0.012 * st(0.70, 0.79, y) + 0.004 * st(0.55, 0.45, y)
     l = l + 0.036 * st(-0.22, -0.40, z) * st(0.50, 0.62, y)  # Halskrause
     bein = st(0.50, 0.40, y)
-    l = l * (1 - bein) + bein * (0.016 + 0.022 * st(0.05, 0.4, n[:, 2]) * st(0.18, 0.34, y))
-    l = np.where(y < 0.075, 0.008, l)
+    l = l * (1 - bein) + bein * (0.021 + 0.022 * st(0.05, 0.4, n[:, 2]) * st(0.18, 0.34, y))
+    l = np.where(y < 0.075, 0.013, l)
     s = st(0.53, 0.60, z) * st(0.30, 0.34, y)
     l = l * (1 - s) + s * 0.068
     if kopf:
         q = kopfort(p)
-        b = 0.024 - 0.0175 * st(0.045, 0.125, q[:, 2])
+        b = 0.026 - 0.0150 * st(0.045, 0.125, q[:, 2])
         b = b + 0.046 * st(0.026, 0.055, q[:, 0]) * st(0.08, 0.01, q[:, 2]) * st(0.03, -0.01, q[:, 1])  # Backenbart
         b = b + 0.012 * st(-0.03, -0.05, q[:, 1]) * st(0.10, 0.02, q[:, 2])
         ohr = st(0.050, 0.064, q[:, 1]) * st(0.02, 0.03, q[:, 0])
-        b = b * (1 - ohr) + ohr * 0.0085
+        b = b * (1 - ohr) + ohr * 0.011
         w = st(-0.06, 0.0, q[:, 2])
         l = l * (1 - w) + b * w
     return l.astype(F)
@@ -217,10 +217,10 @@ def fell(leib, ls, kopf, ks, kiefer, us, kahl, unten, sohle, zahl):
     l = felllaenge(leib.pos, leib.nrm, False)
     q = kopfort(leib.pos)
     im_kopf = (S.ln((q - V(0, 0, 0.02)) / V(0.058, 0.056, 0.055)) < 1).astype(F)
-    d = (0.045 / l).clip(0.85, 2.4) * (1 - im_kopf) * (1 - sohle)
+    d = (0.045 / l).clip(0.85, 3.0) * (1 - im_kopf) * (1 - sohle)
     heb = 0.42 + 0.12 * st(0.05, 0.075, l) + 0.10 * st(0.55, 0.62, leib.pos[:, 2])
-    heb = np.where(leib.pos[:, 1] < 0.45, 0.30, heb)
-    out.append(haare(leib, ls, l, d, int(zahl * 0.66), leib.uv[:, 1], FELL, 0.0015, heb, seed=2))
+    heb = np.where(leib.pos[:, 1] < 0.45, 0.42, heb)
+    out.append(haare(leib, ls, l, d, int(zahl * 0.64), leib.uv[:, 1], FELL, 0.0015, heb, seed=2))
     # Kopf: kurz und fein, Strich vom Fang nach hinten, um Auge und Ohr herum
     l = felllaenge(kopf.pos, kopf.nrm, True)
     q = kopfort(kopf.pos)
@@ -233,24 +233,24 @@ def fell(leib, ls, kopf, ks, kiefer, us, kahl, unten, sohle, zahl):
         * (st(0.0, 0.05, q[:, 0]) * st(0.11, 0.04, q[:, 2]) * (1 - ohr))[:, None]
     )
     s = s - V(0, 1, 0) * (0.5 * st(0.01, -0.03, q[:, 1]) * (1 - ohr))[:, None]
-    d = (0.018 / l).clip(0.7, 2.4) * (1 - kahl)
-    heb = 0.24 + 0.26 * st(0.018, 0.045, l)
+    d = (0.018 / l).clip(0.8, 2.2) * (1 - kahl)
+    heb = 0.40 + 0.12 * st(0.018, 0.045, l)
     out.append(
-        haare(kopf, s, l, d, int(zahl * 0.28), kopf.uv[:, 1], FELL, 0.00080, heb, seed=3, schwung=0.18, buendel=0.35)
+        haare(kopf, s, l, d, int(zahl * 0.33), kopf.uv[:, 1], FELL, 0.00115, heb, seed=3, schwung=0.18, buendel=0.35)
     )
     l = np.full(len(kiefer.pos), 0.010, F) + 0.014 * st(0.10, 0.03, kopfort(kiefer.pos)[:, 2])
     d = (1.0 - unten).astype(F)
     s = us - V(0, 0.4, 0)
     out.append(
         haare(
-            kiefer, s, l, d, int(zahl * 0.06), kiefer.uv[:, 1], FELL, 0.00085, 0.26, seed=4, schwung=0.18, buendel=0.35
+            kiefer, s, l, d, int(zahl * 0.06), kiefer.uv[:, 1], FELL, 0.00115, 0.40, seed=4, schwung=0.18, buendel=0.35
         )
     )
     return out
 
 
 if __name__ == "__main__":
-    zahl = int(sys.argv[1]) if len(sys.argv) > 1 else 115000
+    zahl = int(sys.argv[1]) if len(sys.argv) > 1 else 130000
     teile = bau(zahl)
     G.write(os.path.join(G.ZIEL, "models", "vierbeiner_wolf.skraw"), teile, SK.knochen())
     if len(sys.argv) > 2:
