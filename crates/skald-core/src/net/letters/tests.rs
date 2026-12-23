@@ -33,6 +33,7 @@ fn letters_arrive_and_nonsense_does_not_hurt() {
             late: true,
         }),
         Letter::Felled(vec![1, u64::MAX]),
+        Letter::Sim(vec![0, 255, 7]),
         Letter::Able([3; 32]),
         Letter::Heir(None),
         Letter::With([7; 16]),
