@@ -6,11 +6,13 @@ use super::{
 use crate::{dev::Dev, session::Session};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
+use skald_gpu::{EXTRAS, extra};
 
 pub const SET: Command = Command::new(
     "set",
     "Change a value in the running game without a file. Without value: show it. Keys: env.*, sky.*, effect.<name>.*, effect.<name>.<emitter>.*, \
-     weather.state/wet/puddles/snow_depth, quality.*, material.<name>.*, <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, time.scale",
+     weather.state/wet/puddles/snow_depth, quality.*, feature.<name> (see skald doctor), material.<name>.*, \
+     <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, time.scale",
     &[must("key", Text, "Key"), may("value", Text, "New value: 0.5, true, 1;0.8;0.5")],
     show_or_set,
 );
@@ -30,10 +32,11 @@ fn show_or_set(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
 pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Result<Value> {
     let p: Vec<&str> = key.split('.').collect();
     match p[0] {
-        "env" if p.len() == 2 => env(s, key, p[1], new),
+        "env" if p.len() >= 2 => env(s, key, &p[1..], new),
         "sky" if p.len() == 2 => sky(s, key, p[1], new),
         "weather" if p.len() == 2 => weather(s, p[1], new),
         "quality" if p.len() == 2 => quality(s, key, p[1], new),
+        "feature" if p.len() == 2 => feature(s, p[1], new),
         "material" if p.len() >= 3 => material(d, s, key, p[1], &p[2..], new),
         "effect" if p.len() >= 3 => effect(s, key, p[1], &p[2..], new),
         "time" if key == "time.scale" => time_scale(s, new),
@@ -43,11 +46,12 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
         ),
     }
 }
-fn env(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Result<Value> {
+/// `path`: `fog` oder tiefer, `grade.temperature`
+fn env(s: &mut Session, key: &str, path: &[&str], new: Option<Value>) -> Result<Value> {
     let mut j = serde_json::to_value(&s.e.game.world.borrow().scene.env)?;
-    let old = dig(&mut j, &[field], None, key)?;
+    let old = dig(&mut j, path, None, key)?;
     if let Some(v) = new {
-        s.e.game.eval(&format!("world.env.{field} = {}", lua(&v, false)))?;
+        s.e.game.eval(&format!("world:env_pin(\"{}\", {})", path.join("."), lua(&v, false)))?;
     }
     Ok(old)
 }
@@ -77,6 +81,20 @@ fn quality(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Resul
         s.auto_scale &= field != "scale";
     }
     Ok(old)
+}
+/// Weg der Grafikkarte ein- oder ausschalten, siehe `EXTRAS`
+fn feature(s: &mut Session, name: &str, new: Option<Value>) -> Result<Value> {
+    let names = || EXTRAS.iter().map(|e| e.name).collect::<Vec<_>>().join(", ");
+    let x = extra(name).with_context(|| format!("'{name}' is not a feature. Available: {}", names()))?;
+    let (has, was) = (s.e.gpu.extras.has(x.id), s.e.gpu.extras.on(x.id));
+    if let Some(v) = new {
+        let on = v.as_bool().with_context(|| format!("feature.{name}: expected true or false"))?;
+        if on && !has {
+            bail!("feature.{name}: this graphics card lacks it, or it was not set up. It needs {}", x.needs);
+        }
+        s.e.gpu.extras.switch(x.id, on);
+    }
+    Ok(json!(was))
 }
 fn material(d: &mut Dev, s: &mut Session, key: &str, name: &str, path: &[&str], new: Option<Value>) -> Result<Value> {
     let mut mats = d.mats.clone();
@@ -158,6 +176,10 @@ fn lua(v: &Value, vectors: bool) -> String {
     match v {
         Value::Array(a) if vectors && a.len() == 3 => format!("v3({}, {}, {})", a[0], a[1], a[2]),
         Value::Array(a) => format!("{{ {} }}", a.iter().map(|x| lua(x, false)).collect::<Vec<_>>().join(", ")),
+        Value::Object(o) => {
+            let all = o.iter().map(|(k, v)| format!("{k} = {}", lua(v, false)));
+            format!("{{ {} }}", all.collect::<Vec<_>>().join(", "))
+        }
         v => v.to_string(),
     }
 }

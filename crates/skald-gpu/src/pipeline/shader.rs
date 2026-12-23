@@ -57,6 +57,10 @@ impl Pipelines {
             vk::ShaderStageFlags::MESH_EXT => "mesh",
             vk::ShaderStageFlags::TASK_EXT => "amplification",
             vk::ShaderStageFlags::VERTEX => "vertex",
+            vk::ShaderStageFlags::RAYGEN_KHR => "raygeneration",
+            vk::ShaderStageFlags::MISS_KHR => "miss",
+            vk::ShaderStageFlags::CLOSEST_HIT_KHR => "closesthit",
+            vk::ShaderStageFlags::ANY_HIT_KHR => "anyhit",
             _ => "fragment",
         };
         std::fs::create_dir_all(&self.paths.spirv)?;

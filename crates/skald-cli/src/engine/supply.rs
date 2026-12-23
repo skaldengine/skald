@@ -110,7 +110,9 @@ impl Hand {
     fn work(mut self) {
         while let Some((job, names)) = self.next() {
             let t = Instant::now();
+            job.name().1.clone_into(&mut self.l.what);
             let p = self.make(&job, &names);
+            skald_gpu::mark("loading", job.name().1, t, 0);
             log::debug!("{job:?} ready after {:.0} ms", t.elapsed().as_secs_f32() * 1000.0);
             if self.tx.send((job, p)).is_err() {
                 break;

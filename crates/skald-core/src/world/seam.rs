@@ -47,6 +47,7 @@ impl World {
         self.cam.target += s.shift;
         (self.shake, self.input, self.last_down) = (old.shake, old.input, old.last_down);
         self.lead = old.clock();
+        self.moods.inherit(&old.moods);
         if self.scene.weather.is_some() && old.scene.weather.is_some() {
             self.weather.take_over(&old.weather, s.shift);
         }

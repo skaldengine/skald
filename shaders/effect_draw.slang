@@ -2,6 +2,7 @@
 #pragma once
 #include "effect_look.slang"
 #include "effect_types.slang"
+#include "mask.slang"
 
 static const float2 Q[6] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, -1), float2(1, 1), float2(-1, 1) };
 
@@ -96,9 +97,9 @@ Look fx_vs(uint vi: SV_VertexID) {
     return o;
 }
 [shader("fragment")]
-float4 fx_fs(Look v): SV_Target {
+Over fx_fs(Look v) {
     float4 c = seen_as(v);
     if (max(c.a, lum(c.rgb)) <= 0) discard;
     c.rgb = c.rgb * v.fog.a + v.fog.rgb * c.a;
-    return c;
+    return over(pc.f, c);
 }

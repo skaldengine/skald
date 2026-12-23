@@ -1,4 +1,5 @@
 //! Licht, Wetter und Bildstimmung einer Szene.
+use super::{Glare, Grade, Meter, Regions};
 use serde::{Deserialize, Serialize};
 
 /// Stimmung einer Szene. Steht als Text in der Szenendatei und ist live änderbar.
@@ -36,6 +37,10 @@ pub struct Env {
     pub vignette: f32,
     /// Automatischer Schnee auf allen Objekten
     pub snow_cover: f32,
+    pub meter: Meter,
+    pub regions: Regions,
+    pub grade: Grade,
+    pub glare: Glare,
 }
 impl Default for Env {
     fn default() -> Self {
@@ -64,6 +69,10 @@ impl Default for Env {
             lift: [0.004, 0.006, 0.012],
             vignette: 0.55,
             snow_cover: 0.6,
+            meter: Meter::default(),
+            regions: Regions::default(),
+            grade: Grade::default(),
+            glare: Glare::default(),
         }
     }
 }

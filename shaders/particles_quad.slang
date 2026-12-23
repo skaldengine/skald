@@ -1,5 +1,6 @@
 // Schneeflocken als Vierecke zur Kamera. Sie entstehen allein aus der Zeit. Andere Teilchen: effects.slang
 #pragma once
+#include "mask.slang"
 #include "math.slang"
 #include "noise.slang"
 #include "particles_types.slang"
@@ -71,7 +72,7 @@ V flakes_vs(uint vi: SV_VertexID) {
 }
 /// k.x: noch nur Schneeflocken
 [shader("fragment")]
-float4 fs(V v): SV_Target {
+Over fs(V v) {
     Frame* f = pc.f;
     float r = length(v.uv);
     if (r > 1) discard;
@@ -79,5 +80,5 @@ float4 fs(V v): SV_Target {
     float sd = z <= 0 ? 1e4 : f->near / z;
     if (sd < v.w) discard;
     float a = saturate(smoothstep(1, .35, r) * v.color.a);
-    return float4(v.color.rgb * a, a);
+    return over(f, float4(v.color.rgb * a, a));
 }

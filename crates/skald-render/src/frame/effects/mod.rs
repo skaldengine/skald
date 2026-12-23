@@ -2,11 +2,7 @@
 //! siehe `view/effects.rs`. Lebt keines, kostet das alles nichts.
 mod sheet;
 
-use super::{
-    Ctx,
-    pipes::{F16, overlay},
-    water::Water,
-};
+use super::{Ctx, pipes::veil, water::Water};
 use crate::{EffectBatch, EffectsView};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -98,7 +94,7 @@ impl Effects {
             sum: pl.compute(f, "fx_sum"),
             place: pl.compute(f, "fx_place"),
             light: pl.compute(f, "fx_light"),
-            draw: pl.add(overlay("effects", f, ["fx_vs", "fx_fs"], F16)),
+            draw: pl.add(veil("effects", f, ["fx_vs", "fx_fs"])),
         };
         let n = MOST as u64;
         let pool = Pool {
