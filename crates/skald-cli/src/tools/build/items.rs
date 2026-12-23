@@ -32,7 +32,7 @@ impl Items {
         CharDesc::cook_moves(a)?;
         i.motions(game, a);
         i.fonts(a);
-        i.speech(a)?;
+        i.speech(game, a)?;
         Ok(i.0.into_iter().map(|(path, from)| Item { path, from }).collect())
     }
     fn add(&mut self, from: PathBuf, to: String) {
@@ -116,10 +116,17 @@ impl Items {
         }
     }
     /// Sprachaufnahmen und ihre Lippen
-    fn speech(&mut self, a: &Assets) -> Result<()> {
+    fn speech(&mut self, game: &str, a: &Assets) -> Result<()> {
         a.speech()?;
-        let all = a.cook.speeches().into_values().flat_map(|p| [a.cook.lips_file(&p), p]);
-        self.all(all.collect(), "cache/cooked/speech");
+        for t in a.takes()? {
+            let lips = a.cook.lips_file(&t);
+            if t.line.is_some() {
+                // Der Klang selbst liegt schon bei den Texten
+                self.add(lips, format!("cache/cooked/{game}/speech/{}.lips", t.name));
+            } else {
+                self.all(vec![lips, t.sound], "cache/cooked/speech");
+            }
+        }
         Ok(())
     }
 }

@@ -32,7 +32,7 @@ impl Default for Voice {
 }
 
 /// Laute mit Dauern: betonte länger, vor Pausen gedehnt
-fn timeline(words: &[Word], v: &Voice) -> Vec<Seg> {
+pub(super) fn timeline(words: &[Word], v: &Voice) -> Vec<Seg> {
     let mut out = vec![Seg { phone: silence(), from: 0.0, to: 0.12, stress: 0.0 }];
     let mut t = 0.12;
     for w in words {
