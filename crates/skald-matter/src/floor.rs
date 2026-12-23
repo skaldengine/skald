@@ -67,7 +67,7 @@ pub fn cobbles(l: &Look) -> Surface {
         let r = (q.x.abs().powf(3.4) + q.y.abs().powf(3.4)).powf(1.0 / 3.4) + 0.05 * fine + 0.10 * (b.rnd(1) - 0.5);
         let top = (1.0 - (r / 0.93).min(1.0).powi(4)).max(0.0).sqrt();
         let on = st(0.0, 0.30, top);
-        let own = V(1.0 + 0.35 * (b.rnd(2) - 0.5), 1.0, 1.0 + 0.30 * (b.rnd(3) - 0.5));
+        let own = mix(V(0.95, 1.0, 1.08), V(1.14, 1.02, 0.88), b.rnd(2) * b.rnd(3) * 1.6);
         let c = tone * own * (0.65 + 0.7 * b.rnd(4) + 0.3 * fine);
         let sand = mix(V(0.12, 0.10, 0.075), V(0.24, 0.205, 0.155), 0.5 + 0.9 * fine);
         let h = 0.12 + 0.06 * fine + on * (0.45 * top + 0.22 * b.rnd(5) + 0.10 * big);
@@ -106,7 +106,7 @@ pub fn marble(l: &Look) -> Surface {
     Surface::new(l.px, 2.0, 0.0012, |p| {
         let q = t.warp(t.warp(p, 2, 0.16, 1), 7, 0.035, 2);
         let vein = |f: i32, s: u32, w: f32| st(1.0 - w, 1.0, t.ridge(q, [f, f + 1], 4, 0.38, s));
-        let (large, small) = (vein(2, 3, 0.16), vein(5, 4, 0.12));
+        let (large, small) = (vein(2, 3, 0.42), vein(5, 4, 0.30));
         let cloud = t.fbm(q, [3; 2], 5, 0.55, 5);
         let k = (0.75 * large + 0.35 * small * st(-0.2, 0.3, cloud)).min(1.0);
         let c = tone * (0.94 + 0.16 * cloud);

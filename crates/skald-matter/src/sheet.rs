@@ -28,7 +28,7 @@ pub fn sheet(s: &Surface, n: usize) -> Vec<[u8; 3]> {
         let (nl, h) = (n.dot(light).max(0.0), (light + view).normalize());
         let a = (t.rough * t.rough).max(0.02);
         let d = n.dot(h).max(0.0).powi(2) * (a * a - 1.0) + 1.0;
-        let gloss = (a * a / (3.14 * d * d)).min(14.0) * 0.25;
+        let gloss = (a * a / (std::f32::consts::PI * d * d)).min(14.0) * 0.25;
         let f0 = Vec3::splat(0.04).lerp(t.col, t.metal);
         // Umgebung: hell oben, dunkel unten
         let up = (view - 2.0 * view.dot(n) * n).y;

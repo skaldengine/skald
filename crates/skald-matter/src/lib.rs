@@ -133,27 +133,22 @@ mod tests {
             }
         }
     }
-    /// Links und rechts, oben und unten müssen aneinander passen: Der Sprung über den Rand ist nicht größer als der
-    /// zwischen Nachbarn im Bild
+    /// Links und rechts, oben und unten müssen aneinander passen: Der Sprung über den Rand ist nicht größer als der an
+    /// der stärksten Linie im Bild. Fugen und Stufen dürfen auf dem Rand liegen, neue Kanten nicht
     #[test]
     fn every_surface_tiles() {
         for p in ALL {
             let n = 256;
             let s = (p.make)(&Look { px: n, ..Default::default() });
             let step = |a: usize, b: usize| (s.px[a].col - s.px[b].col).length() + (s.px[a].h - s.px[b].h).abs() * 0.3;
-            let (mut inner, mut across, mut down) = (0.0, 0.0, 0.0);
-            for y in 0..n {
-                inner += (0..n - 1).map(|x| step(y * n + x, y * n + x + 1)).sum::<f32>() / (n - 1) as f32 / 2.0;
-                inner += (0..n - 1).map(|x| step(x * n + y, x * n + n + y)).sum::<f32>() / (n - 1) as f32 / 2.0;
-                across += step(y * n, y * n + n - 1);
-                down += step(y, (n - 1) * n + y);
+            let next = |i: usize| (i + 1) % n;
+            // Summe aller Sprünge von einer Spalte (Zeile) zur nächsten, die letzte ist die über den Rand
+            let across: Vec<f32> = (0..n).map(|x| (0..n).map(|y| step(y * n + x, y * n + next(x))).sum()).collect();
+            let down: Vec<f32> = (0..n).map(|y| (0..n).map(|x| step(y * n + x, next(y) * n + x)).sum()).collect();
+            for (way, v) in [("left to right", across), ("top to bottom", down)] {
+                let most = v[..n - 1].iter().cloned().fold(0.0, f32::max);
+                assert!(v[n - 1] < most * 1.3 + 1.0, "{} {way}: {} at the seam, {most} inside", p.name, v[n - 1]);
             }
-            // Fugen dürfen auf dem Rand liegen, deshalb großzügig
-            assert!(
-                across.max(down) < inner * 6.0 + 2.0,
-                "{}: {inner} inside, {across} and {down} at the seam",
-                p.name
-            );
         }
     }
     #[test]

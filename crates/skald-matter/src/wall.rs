@@ -75,7 +75,9 @@ pub fn rubble(l: &Look) -> Surface {
         let (a, b, id) = t.cells(q, 8, 2);
         let (big, fine) = (t.ridge(p, [9; 2], 5, 0.55, 3), t.fbm(p, [80; 2], 4, 0.6, 4));
         let on = st(0.03, 0.20, b - a + 0.05 * fine);
-        let own = V(0.9 + 0.5 * (id * 7.3).fract(), 0.95 + 0.35 * (id * 3.1).fract(), 0.85 + 0.35 * (id * 5.7).fract());
+        // Warm bis kühl, nie grün oder rosa
+        let warm = (id * 7.3).fract();
+        let own = mix(V(0.98, 1.02, 1.10), V(1.24, 1.08, 0.88), warm);
         let stone = tone * own * (0.72 + 0.5 * id + 0.35 * big + 0.3 * fine);
         let sand = t.fbm(p, [130; 2], 3, 0.6, 6);
         let mortar = mix(V(0.19, 0.17, 0.145), V(0.36, 0.33, 0.28), 0.5 + 0.8 * sand);
