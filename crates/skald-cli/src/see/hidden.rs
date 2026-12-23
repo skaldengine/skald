@@ -17,7 +17,8 @@ pub fn hidden(s: &Scan, space: &Space, w: &World, e: &Entity) -> Option<Hidden> 
     let (mut all, mut lost, mut by) = (0u32, 0u32, BTreeMap::<u32, u32>::new());
     for (p, n) in points {
         // Abgewandte Seiten verdeckt das Ding selbst
-        if n.is_some_and(|n| n.dot(s.seen.cam - p) <= 0.0) {
+        let below = space.soil(p).is_some_and(|y| p.y < y);
+        if below || n.is_some_and(|n| n.dot(s.seen.cam - p) <= 0.0) {
             continue;
         }
         let Some((x, y, d)) = s.seen.project(p) else { continue };

@@ -101,9 +101,16 @@ impl Engine {
     fn note_moving(&mut self) {
         let w = self.game.world.borrow();
         if w.time != self.moving.0 || w.time == 0.0 {
-            let on = w.entities.iter().filter(|e| e.char.is_none() && !e.prev.abs_diff_eq(e.xform(), 1e-6));
-            self.moving = (w.time, on.map(|e| e.id).collect());
+            let (time, on) = (w.time, self.in_motion().collect());
+            drop(w);
+            self.moving = (time, on);
         }
+    }
+    /// Dinge, die im letzten Schritt des Spiels nicht stillstanden
+    pub fn in_motion(&self) -> impl Iterator<Item = u32> + use<> {
+        let w = self.game.world.borrow();
+        let on = w.entities.iter().filter(|e| e.char.is_none() && !e.prev.abs_diff_eq(e.xform(), 1e-6));
+        on.map(|e| e.id).collect::<Vec<_>>().into_iter()
     }
     pub fn capture(&self) -> Result<Img> {
         self.gpu.wait_submitted()?;

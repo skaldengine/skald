@@ -8,6 +8,7 @@ use crate::{
     dev::Dev,
     engine::{Engine, Eye, idle},
     see::{
+        clear::clear,
         find::{Finding, Ground, KINDS, accept, cross, feet::Feet, floor, light, noise, plane, reach, sheet, stand},
         find::{surface, void},
         hero::hero,
@@ -19,7 +20,10 @@ use crate::{
 };
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, time::Duration};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    time::Duration,
+};
 
 pub const INSPECT: Command = Command::new(
     "inspect",
@@ -82,7 +86,8 @@ fn inspect(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     if a.yes("picture") && !rows.is_empty() {
         let p = d.dir.join("inspect.png");
         let list: Vec<Finding> = rows.into_iter().map(|r| r.0).collect();
-        sheet::sheet(&mut s.e, &scan, &list, close)?.save(&p)?;
+        let space = Space::new(&s.e.a, &s.e.game.world.borrow(), &mut d.shelf, scan.seen.cam, 60.0)?;
+        sheet::sheet(&mut s.e, &scan, &list, |e, f| close(e, f).map(|eye| clear(&space, eye, f.thing)))?.save(&p)?;
         out["images"] = json!([p]);
     }
     Ok(out)
@@ -124,7 +129,7 @@ fn search(d: &mut Dev, e: &Engine, scan: &Scan, a: &Args) -> Result<(Vec<Finding
 fn watch(s: &mut Session, seconds: f32, stick: Option<[f32; 2]>) -> Result<Feet> {
     let start = s.e.game.replay.frames.len();
     let evals = s.e.game.replay.evals.clone();
-    let mut feet = Feet::default();
+    let (mut feet, mut moving) = (Feet::default(), BTreeSet::new());
     let mut input = idle();
     if let Some([x, y]) = stick {
         input.mv = [x, y].into();
@@ -132,10 +137,14 @@ fn watch(s: &mut Session, seconds: f32, stick: Option<[f32; 2]>) -> Result<Feet>
     for _ in 0..(seconds * 60.0) as u32 {
         s.e.tick(input)?;
         feet.watch(&s.e.game.world.borrow());
+        moving.extend(s.e.in_motion());
     }
     s.e.game.replay.evals = evals;
     let g = s.e.game.resimulate(&s.e.a, start, Duration::from_secs(60))?;
     s.e.replace(g)?;
+    // Wer sich in dieser Zeit bewegt hat, darf auch gerade stillstehen
+    moving.extend(s.e.in_motion());
+    s.e.moving = (s.e.game.world.borrow().time, moving);
     Ok(feet)
 }
 /// Gleiche Befunde an Dingen desselben Modells stehen in einer Zeile: der schlimmste und wie viele es sind
@@ -149,6 +158,8 @@ fn together(e: &Engine, all: Vec<Finding>) -> Vec<(Finding, usize)> {
             out.push((f, 1));
             continue;
         };
+        // Vergrabenes ist überall dasselbe, da genügt eine Zeile für alles
+        let m = if f.kind == "buried" { String::new() } else { m };
         match at.entry((f.kind, m)) {
             std::collections::btree_map::Entry::Occupied(k) => {
                 let k: &usize = k.get();
@@ -165,7 +176,8 @@ fn together(e: &Engine, all: Vec<Finding>) -> Vec<(Finding, usize)> {
 fn row(f: &Finding, n: usize) -> Value {
     let mut j = f.json();
     if n > 1 {
-        j["also"] = format!("{} more of this model", n - 1).into();
+        let what = if f.kind == "buried" { "more things" } else { "more of this model" };
+        j["also"] = format!("{} {what}", n - 1).into();
     }
     j
 }

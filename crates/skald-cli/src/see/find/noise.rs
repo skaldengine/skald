@@ -12,6 +12,8 @@ use anyhow::Result;
 /// So viele Bilder werden verglichen
 const FRAMES: usize = 8;
 const CELL: u32 = 16;
+/// Anteil des Bildes, ab dem ein unruhiger Fleck stört
+const LEAST: f32 = 0.002;
 
 /// Zusammenhängende Felder: Anzahl und Rechteck in Feldern
 pub struct Region {
@@ -105,7 +107,7 @@ pub fn noise(g: &Ground, s: &Scan, frames: &[Img]) -> Vec<Finding> {
     ];
     for (kind, field, most, word, fix) in kinds {
         let on: Vec<bool> = field.iter().map(|v| *v > most).collect();
-        for r in regions(&on, w).into_iter().filter(|r| r.n >= 3).take(4) {
+        for r in regions(&on, w).into_iter().filter(|r| r.n as f32 > on.len() as f32 * LEAST).take(4) {
             let (x, y) = ((r.rect[0] + r.rect[2] + 1) * CELL / 2, (r.rect[1] + r.rect[3] + 1) * CELL / 2);
             let peak = field.iter().enumerate().filter(|(i, _)| inside(*i as u32, w, r.rect)).map(|v| *v.1);
             let peak = peak.fold(0.0, f32::max);

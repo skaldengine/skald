@@ -59,10 +59,10 @@ fn one(s: &Scan, space: &Space, w: &World, e: &Entity, t: &Thing) -> (f32, Value
     if !e.name.is_empty() && !e.model.is_empty() && e.model != e.name {
         j["model"] = e.model.as_str().into();
     }
-    if e.char.is_some() || !e.name.is_empty() {
+    let land = space.body(e.id).is_some_and(|i| space.bodies[i].land());
+    if !land && (e.char.is_some() || !e.name.is_empty()) {
         j["contrast"] = s.contrast(e.id).map_or(Value::Null, |c| c.round().into());
     }
-    let land = space.body(e.id).is_some_and(|i| space.bodies[i].land());
     if share > SMALL
         && !land
         && let Some(h) = hidden(s, space, w, e).filter(|h| h.share > 0.1)

@@ -1,4 +1,5 @@
-//! Zwei Flächen am selben Ort: Der Renderer zeigt mal die eine, mal die andere, es flimmert.
+//! Zwei Flächen am selben Ort: Der Renderer zeigt mal die eine, mal die andere, es flimmert. Die Höhenkarte zählt nicht
+//! mit, sie ist unsichtbar: Zu sehen ist nur das Modell des Geländes.
 use super::{Finding, Ground};
 use crate::see::{name::label, space::Body};
 use glam::Vec3;
@@ -21,17 +22,13 @@ pub fn z_fighting(g: &Ground) -> Vec<Finding> {
         }
     }
     let row = |((a, b), (m2, p)): ((u32, u32), (f32, Vec3))| {
-        // Mit dem Gelände: a = 0
-        let (e, other) = (g.w.get(b)?, g.w.get(a).map_or("the terrain".to_string(), label));
+        // Das Gelände selbst rückt niemand weg
+        let (a, b) = if land(g, b) { (b, a) } else { (a, b) };
+        let (e, other) = (g.w.get(b)?, g.w.get(a).map(label)?);
         let text = format!("{m2:.2} m² of it lie in the same plane as {other}");
-        Some(Finding::new("z_fighting", e, m2, LEAST, text).at(p).fix(format!("move it {} mm away from {other}", 5)))
+        Some(Finding::new("z_fighting", e, m2, LEAST, text).at(p).fix(format!("move it 5 mm away from {other}")))
     };
-    // Das Gelände steht oft doppelt in der Welt: als Höhenkarte und als Modell. Ein Befund genügt.
-    let twice = |a: u32, b: u32| {
-        a == 0 && pairs.keys().any(|k| (k.0 == b || k.1 == b) && [k.0, k.1].iter().any(|i| *i != b && land(g, *i)))
-    };
-    let all = pairs.iter().filter(|(k, v)| v.0 > LEAST && !twice(k.0, k.1));
-    all.map(|(k, v)| (*k, *v)).filter_map(row).collect()
+    pairs.into_iter().filter(|p| p.1.0 > LEAST).filter_map(row).collect()
 }
 fn land(g: &Ground, id: u32) -> bool {
     g.space.body(id).is_some_and(|i| g.space.bodies[i].land())
@@ -49,9 +46,6 @@ fn shared(g: &Ground, b: &Body) -> Vec<(u32, u32, f32, Vec3)> {
                 let e = out.entry(c.id).or_insert((0.0, p));
                 e.0 += m2;
             }
-        }
-        if n.y > 0.9995 && !b.land() && g.soil(p).is_some_and(|y| (p.y - y).abs() < SAME) {
-            out.entry(0).or_insert((0.0, p)).0 += m2;
         }
     }
     out.into_iter().map(|(c, (m2, p))| (c, b.id, m2, p)).collect()

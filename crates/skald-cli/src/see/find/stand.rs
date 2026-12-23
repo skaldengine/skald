@@ -113,6 +113,9 @@ impl Sets {
     }
 }
 
+/// Ab diesem Anteil ist etwas ganz verschwunden. Namenloses darf das nur unnötig, Benanntes ist ein Fehler
+pub const BURIED: f32 = 0.98;
+pub const REMOVE: &str = "remove it, or keep the scatter tool from placing things there";
 /// Im Gelände verschwunden: Dinge, von denen fast nichts mehr herausschaut
 pub fn sunk(g: &Ground) -> Vec<Finding> {
     const MOST: f32 = 0.9;
@@ -122,7 +125,11 @@ pub fn sunk(g: &Ground) -> Vec<Finding> {
         let deep = |p: Vec3| g.soil(p).is_some_and(|y| p.y < y - 0.01);
         let part = all.iter().filter(|p| deep(p.0)).count() as f32 / all.len().max(1) as f32;
         let up = g.soil(b.lo.midpoint(b.hi))? - b.lo.y;
-        (part > MOST).then(|| {
+        if part >= BURIED && e.name.is_empty() {
+            let text = format!("{:.0} % of it is below the terrain", part * 100.0);
+            return Some(Finding::new("buried", e, part, BURIED, text).fix(REMOVE.into()));
+        }
+        (part > MOST && !b.soft).then(|| {
             Finding::new("sunk", e, part, MOST, format!("{:.0} % of its surface is below the terrain", part * 100.0))
                 .fix(format!("raise it to pos y = {:.2} or remove it", e.pos.y + up))
         })

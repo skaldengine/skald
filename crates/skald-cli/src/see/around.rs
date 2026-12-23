@@ -33,7 +33,7 @@ pub fn around(w: &World, s: &Space, v: &View, me: Option<&Entity>, at: Vec3, yaw
     let who = me.and_then(|e| e.char.as_ref().map(|c| Walker::of(e.id, c, e.scale.x))).unwrap_or_default();
     let own = me.map_or(0, |e| e.id);
     let g = w.phys.footing(w.height.as_deref(), own).top(at.x, at.z, at.y + 0.5, 1e3);
-    let walk = Walk::new(w, who, at.with_y(g.y), FAR);
+    let walk = Walk::new(w, who, who.beside(w, at.with_y(g.y)), FAR);
     let mut out = Map::new();
     out.insert("of".into(), me.map_or_else(|| json!(p3(at)), |e| json!({"id": label(e), "pos": p3(e.pos)})));
     let ground = w.get(g.entity).map_or_else(|| "terrain".to_string(), label);
@@ -68,7 +68,7 @@ fn near(w: &World, s: &Space, own: u32, at: Vec3, yaw: f32) -> Vec<Value> {
         .entities
         .iter()
         .filter(|e| e.visible && e.id != own && !e.model.is_empty())
-        .filter(|e| s.body(e.id).is_none_or(|i| !s.bodies[i].land()))
+        .filter(|e| s.body(e.id).is_none_or(|i| !s.bodies[i].land() && !s.bodies[i].soft))
         .filter(|e| e.attach.as_ref().is_none_or(|a| a.parent != own))
         .map(|e| {
             let d = s.body(e.id).map_or(e.pos.distance(at), |i| at.clamp(s.bodies[i].lo, s.bodies[i].hi).distance(at));
@@ -109,7 +109,7 @@ fn light(v: &View, at: Vec3, yaw: f32) -> Value {
     if !lamps.is_empty() {
         let row = |(k, l): &(f32, &skald_render::LightGpu)| {
             let p = Vec3::from(l.pos);
-            json!({"pos": p3(p), "side": side(at, yaw, p), "dist": r1(p.distance(at)), "strength": (k * 100.0).round() / 100.0})
+            json!({"pos": p3(p), "side": side(at, yaw, p), "dist": r1(p.distance(at)), "strength": (*k as f64 * 100.0).round() / 100.0})
         };
         out.insert("lamps".into(), lamps.iter().take(3).map(row).collect());
     }

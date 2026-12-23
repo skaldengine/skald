@@ -8,6 +8,7 @@ use crate::{
     dev::Dev,
     engine::{Eye, Img},
     see::{
+        clear::clear,
         draw,
         hero::hero,
         name::{find, label},
@@ -68,7 +69,9 @@ fn place(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     };
     let mut out = json!({"proposals": all.iter().take(count).map(|p| row(s, p, &shape, scale)).collect::<Vec<_>>()});
     if a.yes("picture") {
-        let pics = photos(s, &eye, what, new.is_some(), scale, &all[..all.len().min(count)])?;
+        let mid = all.first().map_or(Vec3::ZERO, |p| p.pos);
+        let space = Space::new(&s.e.a, &s.e.game.world.borrow(), &mut d.shelf, mid, 80.0)?;
+        let pics = photos(s, &space, &eye, what, new.is_some(), scale, &all[..all.len().min(count)])?;
         let p = d.dir.join("place.png");
         Img::sheet(&pics, 3).save(&p)?;
         out["images"] = json!([p]);
@@ -203,7 +206,15 @@ fn written(
     Ok((file, (write::append(&old, &block), block)))
 }
 /// Jeden Vorschlag zeigen: aus der gemerkten Ansicht, sonst aus der Nähe. Danach ist alles wie vorher.
-fn photos(s: &mut Session, eye: &Eye, what: &str, new: bool, scale: Vec3, all: &[Spot]) -> Result<Vec<Img>> {
+fn photos(
+    s: &mut Session,
+    space: &Space,
+    eye: &Eye,
+    what: &str,
+    new: bool,
+    scale: Vec3,
+    all: &[Spot],
+) -> Result<Vec<Img>> {
     let evals = s.e.game.replay.evals.clone();
     let start = s.e.game.replay.frames.len();
     let id = if new {
@@ -223,7 +234,7 @@ fn photos(s: &mut Session, eye: &Eye, what: &str, new: bool, scale: Vec3, all: &
             e.rot = glam::Quat::from_rotation_y(p.yaw.to_radians());
             e.prev = e.xform();
         }
-        let eye = if eye.free() { *eye } else { frame(&s.e, &format!("#{id}"), 3.0)? };
+        let eye = if eye.free() { *eye } else { clear(space, frame(&s.e, &format!("#{id}"), 3.0)?, id) };
         let mut img = s.e.settle(&eye, 16, true)?.half(2);
         draw::tag(&mut img, 0, 0, 5, &(i + 1).to_string(), [255, 220, 90]);
         pics.push(img);

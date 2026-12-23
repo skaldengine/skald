@@ -62,10 +62,10 @@ Each finding names the thing, the measured `value`, its `limit`, what it means a
 |---|---|
 | `stuck` | A character stands inside a collider, or the camera is inside a model |
 | `unreachable` | No way leads from the hero to a character, to a thing with the tag `goal`, or to a name in `--reach` |
-| `no_floor` | The hero can stand on more than 2 m² although no ground is visible there |
-| `no_collider` | The hero walks through a thing at knee height, on more than 0.7 m². Plants and what has `wind = true` do not count |
+| `no_floor` | The hero can stand on more than 2 m² of one thing although no ground is visible there |
+| `no_collider` | The hero walks through a thing at knee height, on more than 1 m². Plants and what has `wind = true` do not count. With a collider, more than half of its footprint must be missing. |
 | `hole` | The picture shows sky below the horizon, or the inside of a closed model |
-| `floats` | A thing, together with everything that touches it, has no contact with the ground. Or the feet of a character are more than 12 cm above it. What a script moves may float. |
+| `floats` | A thing, together with everything that touches it, has no contact with the ground. Or the feet of a character are more than 12 cm above it. What a script moves may float. If it rests right now, use `--seconds` so that `inspect` sees it move. |
 | `sunk` | More than 90 % of its surface is below the terrain |
 | `doubled` | The same model stands twice in one place |
 | `overlaps` | More than half of it is inside a thing made of other materials |
@@ -77,6 +77,7 @@ Each finding names the thing, the measured `value`, its `limit`, what it means a
 | `repeats` | At least twelve tiles of a texture show the same pattern |
 | `blurry` | One texel covers more than 4 pixels, 12 with `detail` |
 | `density` | A texture is 8 times coarser or finer than usual in this picture |
+| `buried` | A thing without a name is completely inside another one or below the terrain. All of them share one row. |
 
 The hero is the character called `held`, `hero` or `player`, otherwise the one the camera follows. `--hero` names another.
 

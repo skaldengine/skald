@@ -1,5 +1,8 @@
 //! Zwei Dinge am selben Ort: doppelt hingestellt oder tief ineinander geschoben.
-use super::{Finding, Ground};
+use super::{
+    Finding, Ground,
+    stand::{BURIED, REMOVE},
+};
 use crate::see::{name::label, space::Body};
 use rayon::prelude::*;
 
@@ -38,6 +41,10 @@ pub fn overlaps(g: &Ground) -> Vec<Finding> {
             .map(|b| (points.iter().filter(|p| b.holds(p.0)).count() as f32 / points.len() as f32, b))
             .max_by(|x, y| x.0.total_cmp(&y.0))?;
         let other = label(g.w.get(b.id)?);
+        if part >= BURIED && e.name.is_empty() {
+            let text = format!("{:.0} % of it is inside {other}", part * 100.0);
+            return Some(Finding::new("buried", e, part, BURIED, text).fix(REMOVE.into()));
+        }
         (part > MOST).then(|| {
             Finding::new("overlaps", e, part, MOST, format!("{:.0} % of it is inside {other}", part * 100.0))
                 .fix(format!("move it out of {other}, or remove it"))

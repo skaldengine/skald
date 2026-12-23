@@ -19,7 +19,7 @@ use skald_core::world::{Entity, World};
 use std::collections::BTreeSet;
 
 /// Alle Arten mit einem Satz dazu, in der Reihenfolge ihrer Schwere
-pub const KINDS: [(&str, &str); 19] = [
+pub const KINDS: [(&str, &str); 20] = [
     ("stuck", "a character stands inside something solid, or the camera is inside a thing"),
     ("unreachable", "no way on foot leads there from the hero"),
     ("no_floor", "visible ground that carries nobody"),
@@ -39,6 +39,7 @@ pub const KINDS: [(&str, &str); 19] = [
     ("repeats", "the same texture tile shows again and again"),
     ("blurry", "the texture is too coarse for this distance"),
     ("density", "the texture is much coarser or finer than on the things around it"),
+    ("buried", "completely inside something else, nobody ever sees it and it only costs memory"),
 ];
 
 /// Was ein Ding hat und wie man es behebt

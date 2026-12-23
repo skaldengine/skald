@@ -37,6 +37,19 @@ impl Walker {
     }
 }
 
+impl Walker {
+    /// Die nächste Stelle bei `p`, an der er stehen kann: neben einer Säule, wenn `p` in ihr liegt
+    pub fn beside(&self, w: &World, p: Vec3) -> Vec3 {
+        let f = w.phys.footing(w.height.as_deref(), self.build.id);
+        let ring =
+            |k: i32| (0..k * 8).map(move |i| (k as f32 * 0.4, i as f32 / (k * 8) as f32 * std::f32::consts::TAU));
+        let all = (1..=12).flat_map(ring).map(|(r, a)| p + Vec3::new(a.cos(), 0.0, a.sin()) * r);
+        let on = |q: Vec3| q.with_y(f.top(q.x, q.z, p.y + self.step, 1e3).y);
+        let fits = |q: &Vec3| w.phys.fits(&self.build, *q);
+        std::iter::once(p).chain(all).map(on).find(fits).unwrap_or(p)
+    }
+}
+
 type Key = (i32, i32);
 pub struct Walk {
     /// Erreichte Zellen: Höhe und Weg bis dorthin in Metern
