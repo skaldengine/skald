@@ -76,12 +76,3 @@ float4 bubble(Look v) {
     c += v.sky * .25 * pow(saturate(dot(n, normalize(float3(.3, -.75, .4)))), 6);
     return float4(v.color.rgb * c * a, rim * .4 * a);
 }
-float4 more_of(Look v) {
-    switch (uint(v.k.x + .5)) {
-    case L_FLASH: return flash(v);
-    case L_STAR: return star(v);
-    case L_SHARD: return shard(v);
-    case L_PAPER: return paper(v);
-    default: return bubble(v);
-    }
-}

@@ -207,7 +207,7 @@ impl Renderer {
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.glass.prepare(cmd, &x, &p.fog);
-        fx.record(cmd, &x, &p.water)?;
+        fx.record(cmd, &x, &p.water, &self.res.meshes)?;
         p.volumes.record(cmd, &x, &self.res.volumes)?;
         p.particles.behind(cmd, &x, &p.fog, &p.glass, &*fx);
         p.weather.stars(cmd, &x);

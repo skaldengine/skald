@@ -178,12 +178,15 @@ impl Assets {
     }
     /// Namen aller Volumen aus `effects/`
     pub fn volumes(&self) -> Result<BTreeSet<String>> {
-        let mut all = BTreeSet::new();
-        for n in self.list("effects", "toml") {
-            let d: EffectDesc = self.toml(&format!("effects/{n}.toml"))?;
-            all.extend(d.volume.into_iter().map(|v| v.file));
-        }
-        Ok(all)
+        Ok(self.effects()?.into_iter().flat_map(|d| d.volume).map(|v| v.file).collect())
+    }
+    /// Modelle, die Effekte des Spiels werfen
+    pub(super) fn thrown_models(&self) -> Result<BTreeSet<String>> {
+        let all = self.effects()?.into_iter().flat_map(|d| d.emitter).map(|e| e.model);
+        Ok(all.filter(|m| !m.is_empty()).collect())
+    }
+    fn effects(&self) -> Result<Vec<EffectDesc>> {
+        self.list("effects", "toml").iter().map(|n| self.toml(&format!("effects/{n}.toml"))).collect()
     }
 }
 /// Eine Bilderfolge von Volumen auf die Karte: Kopf als JSON, dann je Punkt Hitze und Ruß

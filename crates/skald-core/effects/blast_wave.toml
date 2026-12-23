@@ -1,5 +1,9 @@
 # The ring of dust that a shock wave lifts off the ground. Add it to a large explosion
 range = 500
+[push]
+radius = 34
+power = 26
+life = 1.1
 [[emitter]]
 name = "dust"
 color = [1, 1, 1, 0.20]

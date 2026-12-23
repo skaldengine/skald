@@ -39,6 +39,7 @@ impl World {
             part!("simulation");
             l.instances(self, mesh, &mut out);
         }
+        out.extend(self.fx.pieces.show(mesh));
         self.nearest(&mut out);
         out
     }

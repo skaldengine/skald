@@ -56,6 +56,7 @@ impl Assets {
         for c in self.characters()? {
             m.extend(self.character(&c)?.models());
         }
+        m.extend(self.thrown_models()?);
         self.add_shards(&mut m)?;
         Ok(m)
     }
@@ -146,6 +147,7 @@ impl Assets {
                 used.insert(n.clone());
             }
         }
+        models.extend(self.thrown_models()?);
         self.add_shards(&mut models)?;
         for m in &models {
             match self.models.get(m) {

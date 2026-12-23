@@ -1,9 +1,10 @@
 //! Rauch, Brand und Explosion als Bilderfolgen von Volumen, siehe shaders/effect_volume.slang. Ein grobes Gitter je Volumen
 //! hält fest, wie viel Licht im Rauch ankommt, danach wandert der Blick hindurch. Ohne Volumen kostet es nichts.
 use super::{Ctx, pipes::veil};
-use crate::{VolumeTex, VolumeView};
+use crate::{Tread, VolumeTex, VolumeView};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
+use glam::Vec3;
 use skald_gpu::{Cmd, Image, ImageDesc, Pipe, Pipelines, vk};
 use std::collections::HashMap;
 
@@ -26,6 +27,27 @@ struct Vol {
     turn: [f32; 2],
     frames: u32,
     loops: u32,
+    lean: [f32; 2],
+    pad: [f32; 2],
+    body: [f32; 3],
+    body_r: f32,
+}
+/// Wer in der Nähe steht, drängt den Rauch zur Seite: Ort von der Mitte aus in Koordinaten des Kastens, Reichweite
+fn body(v: &VolumeView, wide: f32, treads: &[Tread]) -> ([f32; 3], f32) {
+    let half = v.height * 0.5;
+    let into = |t: &Tread| {
+        // Höhe der Brust, und der Sog bleibt etwas zurück
+        let d = Vec3::from(t.pos) + Vec3::Y * 0.9 - Vec3::from(t.vel) * 0.12 - v.pos;
+        let (x, z) = (d.x - v.lean[0] * d.y, d.z - v.lean[1] * d.y);
+        let (c, s) = (v.yaw.cos(), v.yaw.sin());
+        Vec3::new(x * c - z * s, d.y - half, x * s + z * c)
+    };
+    // Große Leiber sind dafür zu grob beschrieben
+    let small = treads.iter().filter(|t| t.gust == 0.0 && t.radius < 2.0);
+    let near = |(p, r): &(Vec3, f32)| p.x.abs() < wide + r && p.z.abs() < wide + r && p.y.abs() < half + 1.0;
+    let first = small.map(|t| (into(t), t.radius * 0.7)).filter(near);
+    let best = first.min_by(|a, b| a.0.length_squared().total_cmp(&b.0.length_squared()));
+    best.map_or(([0.0; 3], 0.0), |(p, r)| (p.into(), r))
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -62,10 +84,12 @@ impl Volumes {
         self.now.extend(all.iter().map(|(v, t)| {
             let last = if v.loops { t.frames } else { t.frames - 1 } as f32;
             let wide = v.height * t.wide * 0.5;
+            let (up, (body, body_r)) = (v.height * 0.5, body(v, wide, &x.v.treads));
             Vol {
-                pos: [v.pos.x, v.pos.y + v.height * 0.5, v.pos.z],
+                // Geneigt um seinen Fuß, nicht um seine Mitte
+                pos: [v.pos.x + v.lean[0] * up, v.pos.y + up, v.pos.z + v.lean[1] * up],
                 frame: (v.part * last).clamp(0.0, last),
-                half: [wide, v.height * 0.5, wide],
+                half: [wide, up, wide],
                 heat: v.heat,
                 color: v.color,
                 density: v.density,
@@ -74,6 +98,10 @@ impl Volumes {
                 turn: [v.yaw.cos(), v.yaw.sin()],
                 frames: t.frames,
                 loops: v.loops as u32,
+                lean: v.lean,
+                pad: [0.0; 2],
+                body,
+                body_r,
             }
         }));
         if self.cells.is_none() {
