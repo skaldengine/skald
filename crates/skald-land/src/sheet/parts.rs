@@ -192,12 +192,14 @@ impl Land {
         let mut o = Sheet { name: format!("{}_bridge_{nr}", l.name), material, solid: true, ..Default::default() };
         let place = |s, c| beside(l, s, c);
         sweep(&mut o, [a, b], d.tile, section, place);
-        let ends = |s: f32| {
-            let half = l.way.at(s).width * 0.5 + wide;
-            vec![vec![cut(-half, -deep(s), 0.0), cut(-half, high, 0.0), cut(half, high, 0.0), cut(half, -deep(s), 0.0)]]
-        };
-        cap(&mut o, a, &ends(a), false, place);
-        cap(&mut o, b, &ends(b), true, place);
+        // Zwischen den Brüstungen nur bis zur Fahrbahn, sonst stünde dort eine Schwelle quer über die Straße
+        for (s, end) in [(a, false), (b, true)] {
+            let (half, low) = (l.way.at(s).width * 0.5, -deep(s));
+            for (from, to, top) in [(-half - wide, -half, high), (-half, half, -0.03), (half, half + wide, high)] {
+                let face = vec![cut(from, low, 0.0), cut(from, top, 0.0), cut(to, top, 0.0), cut(to, low, 0.0)];
+                cap(&mut o, s, &[face], end, place);
+            }
+        }
         for k in 1..arches as usize {
             self.pillar(l, a + (b - a) * k as f32 / arches, deep(a), &mut o);
         }
