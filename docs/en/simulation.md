@@ -310,6 +310,7 @@ People leave early enough to be there in time. Whoever has no plan for an hour s
 | `spots` | `[]` | Where people stand while they are here and outside: `[x, z, yaw]`. Without spots nobody is seen. |
 | `lights` | false | Glowing surfaces of the model, its windows, only glow when it is dark and somebody is at home and awake |
 | `yard` | | [Material](materials.md) of the ground around it |
+| `yard_width` | 1.4 | How far that ground reaches beyond the walls, in metres. Wide yards that touch make a square |
 | `fields` | | Like in `[kind]` |
 
 ### Goods, prices, carts

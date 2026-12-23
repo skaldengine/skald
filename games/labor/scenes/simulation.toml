@@ -10,7 +10,7 @@ fog_height = 60
 fog_far = 60
 exposure = 1.0
 contrast = 1.12
-saturation = 1.1
+saturation = 1.0
 vignette = 0.22
 snow_cover = 0
 snowfall = 0
@@ -61,6 +61,26 @@ waves = 0.12
 clear = 2.2
 color = [0.035, 0.085, 0.070]
 flow = 0.7
+
+# ---------------- Lime trees around the square
+[[place]]
+ground = true
+wind = true
+columns = "model x z yaw scale"
+rows = """
+simulation_linde_0 36.7 -47.2 0 0.72
+simulation_linde_1 30.1 -31.5 77 0.77
+simulation_linde_0 18.3 -20.7 154 0.82
+simulation_linde_1 -17.6 -21.9 231 0.87
+simulation_linde_0 -29.3 -30.4 308 0.72
+simulation_linde_1 -37.2 -43.6 25 0.77
+simulation_linde_0 -36.7 -62.8 102 0.82
+simulation_linde_1 -31.3 -76.9 179 0.87
+simulation_linde_0 -19.5 -88.7 256 0.72
+simulation_linde_1 18.8 -87.5 333 0.77
+simulation_linde_0 30.1 -78.5 50 0.82
+simulation_linde_1 37.6 -65.1 127 0.87
+"""
 
 # ---------------- Trees: they make room where the town builds and come back when it leaves
 [[scatter]]              # gardens behind the houses

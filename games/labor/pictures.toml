@@ -263,15 +263,15 @@ target = [0, -0.9, -5]
 [[picture]]
 name = "simulation_town"
 scene = "simulation"
-at = 4
-eval = "pose({ pos = v3(20, 0, 30), dist = 260, yaw = 15, hour = 10 })"
+at = 8
+eval = "pose({ pos = v3(20, 0, 30), dist = 230, yaw = 15, pitch = 34, hour = 10 })"
 [[picture]]
 name = "simulation_plaza"
 scene = "simulation"
-at = 4
-eval = "pose({ pos = v3(0, 0, -50), dist = 46, yaw = 30, hour = 10 })"
+at = 8
+eval = "pose({ pos = v3(0, 0, -50), dist = 46, yaw = 30, pitch = 20, hour = 10 })"
 [[picture]]
 name = "simulation_evening"
 scene = "simulation"
-at = 4
-eval = "pose({ pos = v3(-20, 0, 60), dist = 150, yaw = -35, hour = 20.6 })"
+at = 18
+eval = "pose({ pos = v3(-20, 0, 60), dist = 150, yaw = -35, pitch = 30, hour = 20.3 })"

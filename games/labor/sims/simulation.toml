@@ -198,6 +198,8 @@ public = true
 open = [6, 21]
 tags = ["church"]
 lights = true
+yard = "simulation_pflaster"
+yard_width = 13
 looks = ["simulation_kirche"]
 [building.well]
 size = [4, 4]
@@ -205,6 +207,7 @@ far = true
 tags = ["well"]
 room = 12
 yard = "simulation_pflaster"
+yard_width = 19
 looks = ["simulation_brunnen"]
 spots = [[1.9, 0.4, 90], [-1.8, 0.7, -80], [0.5, -1.9, 170], [2.2, 1.4, 120]]
 [building.toll]

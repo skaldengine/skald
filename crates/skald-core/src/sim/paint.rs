@@ -15,8 +15,6 @@ use std::{
 const MOST: f32 = 4.2e6;
 /// So weit über den Rand hinaus stehen Abstände im Gitter
 const OVER: f32 = 2.5;
-/// Ein Hof reicht so weit über das Haus hinaus
-const YARD: f32 = 1.4;
 
 type Rect = (Vec2, Vec2);
 /// Was gemalt ist: woran man es wiedererkennt und wo es liegt
@@ -28,8 +26,8 @@ pub(super) struct Paint {
     roads: HashMap<u32, Done>,
     yards: HashMap<u32, Done>,
     seen: Option<(u32, u32)>,
-    /// Hofmaterial je Hausart plus eins, 0 = keiner
-    of_kind: Vec<u32>,
+    /// Hofmaterial je Hausart plus eins, 0 = keiner, und wie weit der Hof über das Haus hinausreicht
+    of_kind: Vec<(u32, f32)>,
     /// So viele Streifen gehören Höfen, danach kommen die Straßen
     first: u32,
 }
@@ -47,7 +45,7 @@ impl Paint {
         // Für jedes Material ein Hof
         strips.extend((0..looks.len() as u32).map(|k| Strip { look: Some(k), half_width: 0.0, rut: 0.0, color: 0 }));
         Some(Self {
-            of_kind: t.list.works.iter().map(|w| find(&w.desc.yard).map_or(0, |k| k + 1)).collect(),
+            of_kind: t.list.works.iter().map(|w| (find(&w.desc.yard).map_or(0, |k| k + 1), w.desc.yard_width)).collect(),
             first: strips.len() as u32,
             plan: Plan {
                 id: NEXT.fetch_add(1, Ordering::Relaxed),
@@ -90,7 +88,7 @@ impl Paint {
         let yards: HashMap<u32, Done> = h
             .each()
             .map(|r| {
-                let half = Vec2::splat(t.works(&s.stage, r).size().length() * 0.5 + YARD) + pad;
+                let half = Vec2::splat(t.works(&s.stage, r).size().length() * 0.5 + yard(r).1) + pad;
                 let at = Vec2::new(h.f(X)[r], h.f(Z)[r]);
                 (r as u32, (h.id(r).0 as u64, (at - half, at + half)))
             })
@@ -112,10 +110,10 @@ impl Paint {
             (lo, hi) = (lo.min(a[1]), hi.max(b[1]));
             c.each(*area, |_, v| *v = Plan::point(99.0, 0));
             for (r, y) in yards.iter().filter(|y| meets(y.1.1, *area)) {
-                let k = yard(*r as usize);
+                let (k, wide) = yard(*r as usize);
                 if k > 0 {
                     let p = t.plan_of(&s.stage, *r as usize);
-                    c.stamp(cut(y.1, *area), k, |q| p.edge(q) - YARD);
+                    c.stamp(cut(y.1, *area), k, |q| p.edge(q) - wide);
                 }
             }
             for (k, _) in roads.iter().filter(|r| meets(r.1.1, *area)) {

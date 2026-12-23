@@ -15,19 +15,25 @@ local MAPS = {
 local INK, GOLD, SOFT = { 0.95, 0.92, 0.85, 1 }, { 0.98, 0.78, 0.42, 1 }, { 0.95, 0.92, 0.85, 0.62 }
 local sails = {}
 local shown, panel, hour = nil, "", 9
-local fixed = nil -- Uhrzeit des Himmels von Hand
+local skip = nil -- Bis zu dieser Zeit läuft die Stadt für ein Bild schnell vor
 local plain = false -- ohne Bedienung, für Bilder und Filme
 
 function start()
-    view.start({ pos = v3(0, 0, -20), dist = 190, yaw = 12, range = { 14, 900 }, area = { -780, -780, 780, 780 } })
+    view.start({ pos = v3(0, 0, -20), dist = 190, yaw = 12, range = { 14, 900 }, pitch = { 22, 54 }, area = { -780, -780, 780, 780 } })
     hour = sim.hour
     world.sky.time = hour
 end
--- Für Bilder: Ausschnitt und Uhrzeit von Hand
+-- Für Bilder: Ausschnitt von Hand, und die Stadt läuft schnell vor bis zu dieser Uhrzeit
 function pose(o)
     plain = o.plain ~= false
-    view.start({ pos = o.pos, dist = o.dist, yaw = o.yaw or 0, range = { 6, 900 } })
-    if o.hour then fixed = o.hour end
+    local p = o.pitch
+    view.start({
+        pos = o.pos, dist = o.dist, yaw = o.yaw or 0, range = { 6, 900 }, pitch = if p then { p, p } else { 22, 54 },
+    })
+    if o.hour then
+        skip = sim.time + (o.hour - sim.hour) % 24 * 100
+        sim.speed = 100
+    end
 end
 
 -- Mühlenflügel und Rauch gehören zu Häusern, die kommen und gehen
@@ -53,13 +59,17 @@ local function dress()
 end
 local function sky(dt)
     -- Rennt die Zeit, bleibt der Himmel ruhig stehen
-    local want = fixed or (if sim.speed >= 30 then 11 else sim.hour)
+    local want = if sim.speed >= 30 and not skip then 11 else sim.hour
     local d = (want - hour + 12) % 24 - 12
     hour = (hour + math.clamp(d, -6 * dt, 6 * dt)) % 24
     world.sky.time = hour
 end
 local wait_dress = 0
 function tick(dt)
+    if skip and sim.time >= skip then
+        skip, sim.speed = nil, 1
+        hour = sim.hour
+    end
     wait_dress -= dt
     if wait_dress <= 0 then
         dress()

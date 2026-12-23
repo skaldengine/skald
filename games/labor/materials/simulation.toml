@@ -2,7 +2,7 @@
 [simulation_land]
 special = "terrain"
 moss = 0.35
-a = { set = "himmel_wiese", size = 2.6, tint = [0.66, 0.78, 0.40] }
+a = { set = "himmel_wiese", size = 2.6, tint = [0.60, 0.66, 0.42] }
 b = { set = "simulation_weg", size = 2.4, tint = [0.62, 0.60, 0.54] }
 c = { set = "himmel_fels", size = 5.0, tint = [0.7, 0.7, 0.66] }
 [simulation_ferne]
@@ -15,7 +15,7 @@ vary = 0
 a = { set = "simulation_pflaster", size = 3.0, tint = [0.86, 0.82, 0.76] }
 moss = 0.2
 [simulation_weg]
-a = { set = "simulation_weg", size = 3.2, tint = [0.92, 0.84, 0.72] }
+a = { set = "simulation_weg", size = 3.2, tint = [0.50, 0.53, 0.56] }
 [simulation_acker]
 a = { set = "simulation_acker", size = 3.0, tint = [0.85, 0.74, 0.6] }
 # ---------------- Houses
@@ -37,9 +37,10 @@ a = { set = "wood", size = 0.9, tint = [0.42, 0.24, 0.14] }
 [simulation_rinde]
 a = { set = "bark", size = 0.8 }
 [simulation_ziegel]
-a = { set = "simulation_ziegel", size = 3.4, uv = true, tint = [1.05, 0.86, 0.78], metal = 0 }
-vary = 0.5
-moss = 0.1
+a = { set = "simulation_ziegel", size = 3.4, uv = true, tint = [0.66, 0.68, 0.72], metal = 0 }
+vary = 0.9
+moss = 0.25
+wear = 0.5
 [simulation_schiefer]
 a = { set = "simulation_schiefer", size = 2.6, uv = true, tint = [0.85, 0.92, 1.05], metal = 0 }
 vary = 0.2
@@ -113,14 +114,14 @@ vary = 0.6
 a = { set = "cloth", size = 0.2, tint = [0.14, 0.1, 0.07] }
 # ---------------- Trees
 [simulation_laub]
-a = { set = "simulation_laub", size = 1, uv = true, tint = [0.92, 1.0, 0.8] }
+a = { set = "simulation_laub", size = 1, uv = true, tint = [0.66, 0.68, 0.62] }
 cutout = true
-sss = 0.35
+sss = 0.22
 vary = 0.45
 [simulation_laub_hell]
-a = { set = "simulation_laub", size = 1, uv = true, tint = [1.2, 1.18, 0.8] }
+a = { set = "simulation_laub", size = 1, uv = true, tint = [0.90, 0.84, 0.62] }
 cutout = true
-sss = 0.35
+sss = 0.22
 vary = 0.45
 # ---------------- Colours
 [simulation_putz_a]

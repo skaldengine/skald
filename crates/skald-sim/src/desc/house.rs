@@ -36,6 +36,8 @@ pub struct BuildingDesc {
     pub lights: bool,
     /// Material des Bodens um das Haus
     pub yard: String,
+    /// So weit reicht er über das Haus hinaus
+    pub yard_width: f32,
     pub fields: BTreeMap<String, FieldDesc>,
     /// Die Stadt zahlt Löhne und Unterhalt: Schule, Wache
     pub public: bool,
@@ -68,6 +70,7 @@ impl Default for BuildingDesc {
             spots: vec![],
             lights: false,
             yard: String::new(),
+            yard_width: 1.4,
             fields: BTreeMap::new(),
             public: false,
         }
