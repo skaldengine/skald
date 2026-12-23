@@ -76,6 +76,7 @@ pub enum AttachTo {
     Bone(usize),
 }
 impl Entity {
+    #[inline]
     pub fn xform(&self) -> Mat4 {
         Mat4::from_scale_rotation_translation(self.scale, self.rot, self.pos)
     }
