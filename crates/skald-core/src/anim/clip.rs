@@ -87,7 +87,7 @@ impl Clip {
     /// Haltung und zurückgelegter Weg zur Zeit `t`
     pub fn sample(&self, t: f32) -> (Pose, Vec3) {
         let (i, n, u) = self.between(t);
-        let (a, b) = (&self.keys[i], &self.keys[n]);
+        let (Some(a), Some(b)) = (self.keys.get(i), self.keys.get(n)) else { return Default::default() };
         if i == n { (a.pose, a.mv) } else { (a.pose.lerp(&b.pose, u), a.mv.lerp(b.mv, u)) }
     }
     /// Haltung eines Tiers zur Zeit `t`
@@ -118,5 +118,17 @@ impl Clip {
             baked: OnceLock::new(),
             beast: vec![],
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn eine_aufnahme_hat_keine_schluessel() {
+        let c = Clip { keys: vec![], ..Clip::empty() };
+        assert_eq!(c.sample(0.4).1, Vec3::ZERO);
+        c.sample_beast(0.4);
     }
 }
