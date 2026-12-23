@@ -7,6 +7,7 @@ mod keep;
 mod light;
 mod meet;
 mod paint;
+mod puppet;
 mod shelf;
 mod sparks;
 mod sprite;
@@ -111,7 +112,7 @@ impl World {
             let old = e.sprite.take();
             e.sprite = sprite.map(|mut s| {
                 if let Some(o) = old.filter(|o| Arc::ptr_eq(&o.drawn, &s.drawn) && o.desc.clip == s.desc.clip) {
-                    s.play = o.play;
+                    (s.play, s.rig) = (o.play, o.rig);
                 }
                 s
             });

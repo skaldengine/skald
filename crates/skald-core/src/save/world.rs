@@ -283,7 +283,7 @@ impl World {
         let Some(s) = self.get_mut(id).and_then(|e| e.sprite.as_mut()) else { return Ok(()) };
         (s.desc.flip, s.desc.flop, s.alpha) = (p.flip, p.flop, p.alpha.clamp(0.0, 1.0));
         if !p.clip.is_empty() {
-            s.go(&p.clip, false)?;
+            s.go(&p.clip, None, false)?;
         }
         if p.done {
             s.play.finish(&s.drawn.sheet.clips);

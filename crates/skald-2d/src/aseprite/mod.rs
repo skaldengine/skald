@@ -2,11 +2,13 @@
 mod export;
 mod file;
 mod paint;
+mod pieces;
 
 pub use export::parse;
 pub use paint::{Painted, open, still};
+pub use pieces::pieces;
 
-use crate::Clip;
+use crate::{Clip, puppet::Piece};
 
 /// Ein Bogen: wo seine Bilder liegen und welche Bewegungen sie ergeben
 pub struct Ase {
@@ -15,6 +17,8 @@ pub struct Ase {
     pub shift: Vec<[f32; 2]>,
     pub size: [f32; 2],
     pub clips: Vec<Clip>,
+    /// Statt der Bilder die Teile einer Figur, siehe [`pieces`]
+    pub pieces: Vec<Piece>,
 }
 /// Ein Tag: von, bis, Richtung wie in der Datei: 0 vorwärts, 1 rückwärts, 2 hin und her, 3 her und hin
 struct Tag {
