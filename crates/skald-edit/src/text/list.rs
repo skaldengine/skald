@@ -1,5 +1,5 @@
 //! Einträge in eine Liste einfügen, ohne ihre Form zu ändern: eine Zeile je Eintrag bleibt eine Zeile je Eintrag.
-use toml_edit::{Array, InlineTable, Value};
+use toml_edit::{Array, Decor, InlineTable, RawString, Value};
 
 /// `v` wird der Eintrag Nummer `i`. Kommentare bleiben hinter dem Eintrag, hinter dem sie stehen
 pub fn insert(a: &mut Array, i: usize, mut v: Value) {
@@ -38,6 +38,72 @@ pub fn insert(a: &mut Array, i: usize, mut v: Value) {
     a.push_formatted(v);
     a.set_trailing(close);
 }
+/// Eintrag Nummer `i` herausnehmen, mit seinen Kommentaren. Die der anderen bleiben bei ihnen
+pub fn remove(a: &mut Array, i: usize) {
+    let mut l = Items::take(a);
+    l.all.remove(i);
+    l.give(a);
+}
+/// Eintrag `from` ist danach Nummer `to`, seine Kommentare gehen mit
+pub fn shift(a: &mut Array, from: usize, to: usize) {
+    let mut l = Items::take(a);
+    let one = l.all.remove(from);
+    l.all.insert(to, one);
+    l.give(a);
+}
+/// Eine Liste in Einträge zerlegt: was über jedem steht, er selbst, und der Kommentar hinter ihm. Für `toml_edit` gehört
+/// der schon zum nächsten.
+struct Items {
+    /// Hinter der ersten Klammer in derselben Zeile
+    open: String,
+    all: Vec<(String, Value, String)>,
+    /// Abstand vor jeder Stelle, ohne Kommentare
+    space: Vec<String>,
+    /// Vor der letzten Klammer
+    close: String,
+}
+impl Items {
+    fn take(a: &mut Array) -> Self {
+        // Bis zum Ende der Zeile gehört es zum Eintrag davor, danach zum nächsten
+        let cut = |t: String| match t.find('\n') {
+            Some(k) => (t[..k].to_string(), t[k..].to_string()),
+            None => (String::new(), t),
+        };
+        let part = |r: Option<&RawString>| r.and_then(|r| r.as_str()).unwrap_or_default().to_string();
+        let values: Vec<Value> = a.iter().cloned().collect();
+        let (open, mut lead) = cut(part(values.first().and_then(|v| v.decor().prefix())));
+        let (mut all, mut space) = (vec![], vec![]);
+        for (i, v) in values.iter().enumerate() {
+            let own = part(v.decor().suffix());
+            let after = match values.get(i + 1) {
+                Some(n) => own.contains('#').then_some(own).unwrap_or_default() + &part(n.decor().prefix()),
+                None => own + &part(Some(a.trailing())),
+            };
+            let (note, next) = cut(after);
+            space.push(if lead.contains('#') { lead[lead.rfind('\n').unwrap_or(0)..].into() } else { lead.clone() });
+            all.push((std::mem::replace(&mut lead, next), v.clone(), note));
+        }
+        a.clear();
+        Self { open, all, space, close: lead }
+    }
+    fn give(self, a: &mut Array) {
+        // Hinter einem Kommentar muss eine neue Zeile kommen
+        let join = |note: String, next: &str| {
+            let gap = if note.contains('#') && !next.starts_with('\n') { "\n" } else { "" };
+            note + gap + next
+        };
+        let mut before = self.open;
+        for ((lead, mut v, note), space) in self.all.into_iter().zip(self.space) {
+            // Nur Abstand? Den bestimmt die Stelle, nicht der Eintrag
+            let lead = if lead.contains('#') { lead } else { space };
+            *v.decor_mut() = Decor::new(join(before, &lead), "");
+            a.push_formatted(v);
+            before = note;
+        }
+        let end = join(before, &self.close);
+        a.set_trailing(if a.is_empty() && end.trim().is_empty() { String::new() } else { end });
+    }
+}
 /// Schlüssel wie beim Nachbarn, ohne einen steht vorn, woran man den Eintrag erkennt
 fn order(t: &mut InlineTable, like: Option<&InlineTable>) {
     const FIRST: [&str; 4] = ["t", "name", "kind", "sound"];
@@ -73,5 +139,26 @@ mod tests {
         let t = "a = [\n  1, # one\n  2, # two\n]\n";
         assert_eq!(with(t, 1), "a = [\n  1, # one\n  9,\n  2, # two\n]\n");
         assert_eq!(with(t, 2), "a = [\n  1, # one\n  2, # two\n  9,\n]\n");
+    }
+    #[test]
+    fn comments_leave_and_move_with_their_item() {
+        let after = |t: &str, f: &dyn Fn(&mut Array)| {
+            let mut d: toml_edit::DocumentMut = t.parse().unwrap();
+            f(d["a"].as_array_mut().unwrap());
+            let out = d.to_string();
+            out.parse::<toml_edit::DocumentMut>().unwrap();
+            out
+        };
+        let t = "a = [ # all\n  1, # one\n  # about two\n  2, # two\n  3, # three\n]\n";
+        let no = |i: usize| after(t, &|a| remove(a, i));
+        assert_eq!(no(0), "a = [ # all\n  # about two\n  2, # two\n  3, # three\n]\n");
+        assert_eq!(no(1), "a = [ # all\n  1, # one\n  3, # three\n]\n");
+        assert_eq!(no(2), "a = [ # all\n  1, # one\n  # about two\n  2, # two\n]\n");
+        let up = after(t, &|a| shift(a, 1, 0));
+        assert_eq!(up, "a = [ # all\n  # about two\n  2, # two\n  1, # one\n  3, # three\n]\n");
+        assert_eq!(after("a = [1, 2, 3]\n", &|a| shift(a, 0, 2)), "a = [2, 3, 1]\n");
+        assert_eq!(after("a = [1, 2, 3]\n", &|a| remove(a, 0)), "a = [2, 3]\n");
+        assert_eq!(after("a = [\n  1, # one\n  2 # two\n]\n", &|a| remove(a, 1)), "a = [\n  1 # one\n]\n");
+        assert_eq!(after("a = [\n  1,\n]\n", &|a| remove(a, 0)), "a = []\n");
     }
 }

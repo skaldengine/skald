@@ -22,7 +22,7 @@ pub fn put(at: &mut Node, last: &str, v: Option<&Value>) -> Result<()> {
         let i: usize = last.parse().map_err(|_| anyhow!("a list needs a number"))?;
         ensure!(i < a.len() || (i == a.len() && v.is_some()), "the list has {} items", a.len());
         match v {
-            None => drop(a.remove(i)),
+            None => list::remove(a, i),
             Some(v) if i == a.len() => list::insert(a, i, parsed(v)?),
             Some(v) => drop(a.replace(i, parsed(v)?)),
         }
@@ -55,8 +55,9 @@ fn replace(t: &mut dyn TableLike, k: &str, v: &Value) -> Result<()> {
             let (Some(o), Some(t)) = (v.as_object(), n.as_table_mut()) else {
                 bail!("written as a [table] in the file, it cannot become a plain value")
             };
-            t.retain(|k, _| o.contains_key(k));
-            for (k, v) in o {
+            // `null` gibt es in TOML nicht: Der Schlüssel fehlt
+            t.retain(|k, _| o.get(k).is_some_and(|v| !v.is_null()));
+            for (k, v) in o.iter().filter(|v| !v.1.is_null()) {
                 replace(t, k, v)?;
             }
         }
