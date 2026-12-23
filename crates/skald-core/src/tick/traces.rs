@@ -12,12 +12,13 @@ impl World {
     pub(super) fn wade(&mut self, i: usize, real: Vec3) {
         let e = &self.entities[i];
         let (c, p, s) = (e.char.as_ref().unwrap(), e.pos, e.scale.x);
-        let deep = self.water.at(p.x, p.z).map_or(0.0, |w| w.y - p.y);
+        let deep = self.wet(p).map_or(0.0, |w| w.y - p.y);
         if e.visible && deep > 0.02 && deep < c.desc.height * s {
             let v = Vec3::new(real.x, 0.0, real.z);
             let r = c.desc.radius * s * 0.8;
             let bob = 0.0015 * (self.time * 3.0 + e.id as f32).sin();
             self.drops.push([p.x + v.x * 0.05, p.z + v.z * 0.05, r, bob + 0.010 * v.length().min(3.0)]);
+            self.wade_through(p, v, r, deep);
         }
     }
     pub(super) fn footfalls(&mut self, i: usize, real: Vec3) {
@@ -33,7 +34,7 @@ impl World {
                 f.pos.y = self.ground(f.pos.x, f.pos.z);
             }
             self.events.push(Event::Step { entity: id, pos: f.pos, force: f.force, on: f.on });
-            if let Some(w) = self.water.at(f.pos.x, f.pos.z).filter(|w| w.y > f.pos.y + 0.03) {
+            if let Some(w) = self.wet(f.pos).filter(|w| w.y > f.pos.y + 0.03) {
                 self.splash(Vec3::new(f.pos.x, w.y, f.pos.z), f.force, s, real);
             } else if print[2] > 0.0 && f.on == 0 {
                 // Schnee liegt nur auf dem Gelände, nicht auf Brücken und Stufen

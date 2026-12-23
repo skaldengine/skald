@@ -11,6 +11,8 @@ pub struct WaterSet {
     pub step: f32,
     /// Höhe des Spiegels und Strömung, y = −10000 heißt trocken
     pub map: Vec<Vec3>,
+    /// Nummer des Gewässers in `list` je Zelle
+    pub who: Vec<u8>,
 }
 pub const DRY: f32 = -1e4;
 /// Zellen je Kante
@@ -30,8 +32,11 @@ impl WaterSet {
             step: size / N as f32,
             level: vec![Vec3::new(0.0, DRY, 0.0); N * N],
             near: vec![f32::MAX; N * N],
+            who: vec![0; N * N],
+            now: 0,
         };
-        for (w, r) in list.iter().zip(&runs) {
+        for (k, (w, r)) in list.iter().zip(&runs).enumerate() {
+            map.now = k.min(255) as u8;
             if r.is_empty() {
                 map.lake(w);
             }
@@ -39,18 +44,31 @@ impl WaterSet {
                 map.stretch(q, w.flow);
             }
         }
-        Self { list: list.to_vec(), n: N, corner: map.corner, step: map.step, map: map.level }
+        Self { list: list.to_vec(), n: N, corner: map.corner, step: map.step, map: map.level, who: map.who }
     }
-    /// Wasserspiegel (y) und Strömung (x, z) an einer Stelle
+    /// Wasserspiegel (y) und Strömung (x, z) an einer Stelle, wie die Szene sie beschreibt
     pub fn at(&self, x: f32, z: f32) -> Option<Vec3> {
+        self.cell(Vec2::new(x, z)).map(|k| self.map[k])
+    }
+    /// Dasselbe, aber nur wenn dort ein Fluss liegt. Dazu seine Nummer
+    pub fn river(&self, p: Vec2) -> Option<(usize, Vec3)> {
+        let k = self.cell(p)?;
+        let who = self.who[k] as usize;
+        (!self.list[who].path.is_empty()).then(|| (who, self.map[k]))
+    }
+    /// Nummer des Gewässers an einer Stelle, 0 wenn dort keines ist
+    pub fn who_at(&self, p: Vec3) -> usize {
+        self.cell(Vec2::new(p.x, p.z)).map_or(0, |k| self.who[k] as usize)
+    }
+    fn cell(&self, p: Vec2) -> Option<usize> {
         if self.map.is_empty() {
             return None;
         }
-        let u = (Vec2::new(x, z) - self.corner) / self.step;
+        let u = (p - self.corner) / self.step;
         if u.x < 0.0 || u.y < 0.0 || u.x >= self.n as f32 || u.y >= self.n as f32 {
             return None;
         }
-        Some(self.map[u.y as usize * self.n + u.x as usize]).filter(|v| v.y > DRY)
+        Some(u.y as usize * self.n + u.x as usize).filter(|k| self.map[*k].y > DRY)
     }
 }
 
@@ -81,6 +99,9 @@ struct Map {
     step: f32,
     level: Vec<Vec3>,
     near: Vec<f32>,
+    who: Vec<u8>,
+    /// Nummer des Gewässers, das gerade eingetragen wird
+    now: u8,
 }
 impl Map {
     fn lake(&mut self, w: &WaterDesc) {
@@ -108,6 +129,7 @@ impl Map {
                 {
                     self.near[j * N + i] = d;
                     self.level[j * N + i] = v;
+                    self.who[j * N + i] = self.now;
                 }
             }
         }

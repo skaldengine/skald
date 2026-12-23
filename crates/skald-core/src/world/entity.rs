@@ -1,6 +1,9 @@
 //! Ein Ding in der Welt: Lage, Aussehen, Licht, Festkörper und woran es hängt.
 use super::Char;
-use crate::scene::{ColliderDesc, FireDesc, LightDesc};
+use crate::{
+    phys::BoatDesc,
+    scene::{ColliderDesc, FireDesc, LightDesc},
+};
 use glam::{Mat4, Quat, Vec3};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -29,6 +32,7 @@ pub struct Entity {
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
     pub body: Option<Body>,
+    pub boat: Option<Arc<BoatDesc>>,
 }
 /// Festkörper eines Dings: zieht mit ihm um und lässt sich aus- und wieder einschalten
 pub struct Body {

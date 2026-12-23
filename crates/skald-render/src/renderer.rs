@@ -87,7 +87,7 @@ impl Renderer {
     /// Ganzes Bild rendern. `swap` ist das Fensterbild oder `None` ohne Fenster.
     pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
         self.res.commit()?;
-        self.passes.water.prepare(&self.gpu, &v.water)?;
+        self.passes.water.prepare(&self.gpu, v)?;
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
         let mut cmd = self.gpu.begin()?;
         let image = match swap {

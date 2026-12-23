@@ -24,6 +24,7 @@ impl World {
             stamps: self.stamps.clone(),
             ui: self.ui.items.clone(),
             water: self.water.clone(),
+            tide: self.tide(cam.pos),
             drops: self.drops.clone(),
             mists: self.mists(),
             treads: self.treads(),

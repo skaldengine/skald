@@ -19,6 +19,7 @@ mod store;
 mod time;
 mod ui;
 mod vm;
+mod water;
 mod world;
 
 pub use access::V3;

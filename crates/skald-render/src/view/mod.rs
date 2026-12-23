@@ -7,7 +7,7 @@ pub use camera::Camera;
 pub use env::Env;
 pub use instance::*;
 
-use crate::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiItem, WaterSet};
+use crate::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tide, Tread, UiItem, WaterSet};
 use std::sync::Arc;
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
@@ -29,6 +29,8 @@ pub struct View {
     /// Füße und Flügel, denen Pflanzen nachgeben. Die acht nächsten zählen
     pub treads: Vec<Tread>,
     pub water: Arc<WaterSet>,
+    /// Wasser, das steigt, fließt oder wogt. `None`, wenn alles stillsteht
+    pub tide: Option<Tide>,
     /// Störungen der Wasseroberfläche in diesem Bild: x, z, Radius, Stärke
     pub drops: Vec<[f32; 4]>,
     /// 0 = schwarz, 1 = normal

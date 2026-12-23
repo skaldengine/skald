@@ -105,6 +105,7 @@ impl Renderer {
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
         let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
+        self.passes.water.follow(cmd, v, cur);
         let data = self.data(cmd, v, &eye, &inst, reset);
 
         let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old };
@@ -121,6 +122,7 @@ impl Renderer {
             p.world.record(cmd, &self.res, &scene, self.n);
         });
         figures::settle(&mut self.res, &skins);
+        p.water.tend(cmd, &x);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);

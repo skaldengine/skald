@@ -19,7 +19,7 @@ pub use surface::Surface;
 pub use zone::ZoneDesc;
 
 use crate::assets::Assets;
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use skald_render::{Env, WaterDesc};
 use std::collections::BTreeSet;
@@ -50,12 +50,9 @@ impl SceneDesc {
         let s: Self = a.toml(&format!("scenes/{name}.toml"))?;
         let mut seen = BTreeSet::new();
         for (i, w) in s.water.iter().enumerate() {
-            ensure!(
-                w.path.len() >= 2 || (w.path.is_empty() && w.size[0] > 0.0 && w.size[1] > 0.0),
-                "scenes/{name}.toml: [[water]] no. {} needs either a path with at least \
-                 two points [x, y, z, width] or a size",
-                i + 1
-            );
+            if let Some(c) = w.complaint() {
+                bail!("scenes/{name}.toml: [[water]] no. {} {c}", i + 1);
+            }
         }
         for (i, e) in s.entity.iter().enumerate() {
             ensure!(

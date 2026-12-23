@@ -266,7 +266,8 @@ struct Frame {
     Fall* falls;
     Tread* treads;
     uint treads_n;
-    uint pad_t;
+    uint damp_map; // Nässe, die bewegtes Wasser zurücklässt, siehe water_live.slang
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
     uint pad_o;
+    float4 damp_area; // Ecke x, z, 1/Kante, Nullpunkt der Höhen
 };

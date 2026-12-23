@@ -28,6 +28,13 @@ pub enum Event {
         force: f32,
         on: u32,
     },
+    /// Etwas Loses schlägt aufs Wasser, `speed` in m/s
+    Splash {
+        entity: u32,
+        pos: Vec3,
+        speed: f32,
+        size: f32,
+    },
     /// Eine Zone ist jetzt da oder geht gerade
     Zone {
         name: String,

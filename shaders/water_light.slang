@@ -45,6 +45,24 @@ float caustics(Frame* f, Spot s, float3 at, float deep, float2 uv, float waves) 
     float anteil = hell * lum(f->sun_color) * .32 / (hell * lum(f->sun_color) * .32 + lum(f->ambient) + 1e-4);
     return lerp(1, fk, anteil * smoothstep(.02, .25, deep) * exp(-deep * .25));
 }
+/// Dasselbe für bewegtes Wasser, aus der wirklichen Oberfläche: Jeder Strahl landet am Grund verschoben. Wie sehr sich
+/// die Flächen dabei stauchen, ist die Helligkeit. h: Neigung aller Wellen an einer Stelle
+float2 bend(Spot s, float2 p, float px, float waves) {
+    float2 g = waves_at(p, px, waves).slope + ring_slope(p) * 1.5;
+    return s.fine ? g + level_slope(p) : g;
+}
+float caustics_live(Frame* f, Spot s, float3 at, float deep, float2 uv, float waves) {
+    float2 p = at.xz + f->sun_dir.xz / max(f->sun_dir.y, .2) * deep * .75;
+    // Die Sonne ist keine Punktquelle: Je tiefer, desto weicher
+    float e = max(max(s.pxm, .012), deep * .010), k = min(deep, 5) * .25;
+    waves = max(waves, .35) * 1.3;
+    float2 xx = (bend(s, p + float2(e, 0), e, waves) - bend(s, p - float2(e, 0), e, waves)) / (2 * e);
+    float2 zz = (bend(s, p + float2(0, e), e, waves) - bend(s, p - float2(0, e), e, waves)) / (2 * e);
+    float j = (1 - k * xx.x) * (1 - k * zz.y) - k * k * xx.y * zz.x;
+    float hell = clamp(1 / max(abs(j), .12), .35, 6);
+    float sun = T2[pc.s->sun].SampleLevel(S_LINEAR, uv, 0).x * lum(f->sun_color) * .32;
+    return lerp(1, hell, sun / (sun + lum(f->ambient) + 1e-4) * smoothstep(.01, .2, deep) * exp(-deep * .16));
+}
 /// Brechung: das Bild dahinter, verschoben, vom Nebel davor befreit und vom Lichtnetz überzogen
 Below refraction(Frame* f, Spot s, float3 n, float waves) {
     float3 rn = normalize(mul((float3x3)f->view, n - s.n));
@@ -63,7 +81,8 @@ Below refraction(Frame* f, Spot s, float3 n, float waves) {
     float bvz = rz > 0 ? f->near / rz : f->fog_far;
     float4 fb = T3[pc.s->fog].SampleLevel(S_LINEAR, float3(ru, pow(saturate(bvz / f->fog_far), 1 / 2.2)), 0);
     b.c = max(b.c - fb.rgb, 0) / max(fb.a, .05);
-    if (rz > 0 && b.deep > .02 && s.steep < .4) b.c *= caustics(f, s, rp, b.deep, ru, waves);
+    if (rz > 0 && b.deep > .02 && s.steep < .4)
+        b.c *= s.live ? caustics_live(f, s, rp, b.deep, ru, waves) : caustics(f, s, rp, b.deep, ru, waves);
     return b;
 }
 

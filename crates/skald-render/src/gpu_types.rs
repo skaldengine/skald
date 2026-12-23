@@ -74,8 +74,9 @@ gpu! { pub struct FrameGpu {
     mists: u64, mists_n: u32, fog_far: f32,
     moss_base: u32, moss_norm: u32, moss_orm: u32, falls_n: u32,
     falls: u64,
-    treads: u64, treads_n: u32, pad_t: u32,
+    treads: u64, treads_n: u32, damp_map: u32,
     origin: [f32; 3], pad_o: u32,
+    damp_area: [f32; 4],
 } }
 gpu! {
 /// Drückt Pflanzen beiseite oder zaust sie, `vel` in m/s
@@ -85,7 +86,8 @@ gpu! { pub struct WaterSetGpu {
     depth: u32, normal: u32, sun: u32, hdr_in: u32, hdr_out: u32, motion_out: u32, fog: u32,
     wdepth: u32, wflow: u32, wnormal: u32, wuv: u32, prev_hdr: u32, prev_depth: u32,
     wave_a: [u32; 3], wave_b: [u32; 3], ripple: u32, ripple_pos: [f32; 2], ripple_size: f32, under: f32,
-    river: u32, ground: u32, falls: u64, falls_n: u32, pad: u32,
+    river: u32, ground: u32, falls: u64, falls_n: u32, above: u32,
+    tide: u64, lace: u32, eye_level: f32,
 } }
 
 /// Die drei Zeilen einer Matrix, die der Shader braucht

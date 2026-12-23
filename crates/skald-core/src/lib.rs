@@ -2,6 +2,7 @@
 pub mod anim;
 pub mod assets;
 pub mod audio;
+pub mod basin;
 pub mod fx;
 pub mod input;
 pub mod phys;
