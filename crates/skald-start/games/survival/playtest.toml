@@ -1,0 +1,17 @@
+# What the players of `skald playtest` know about this game. All keys: skald docs playtest
+hero = "hero"
+enemies = ["raider"]
+aim = "pointer"                    # with the mouse or the right stick, the camera does not turn
+reach = 1.7
+won = "require('skald/phase').is('over') and require('skald/health').of(world:find('hero')).hp > 0"
+
+[probe]
+hp = "require('skald/health').of(world:find('hero')).hp"
+max = "require('skald/health').of(world:find('hero')).max"
+
+# Without one they would walk along the trees and look for something to discover
+[[goal]]
+name = "stay with the fire"
+at = [0, 0, 2.5]
+radius = 8
+done = "false"
