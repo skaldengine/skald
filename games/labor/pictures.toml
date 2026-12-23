@@ -373,3 +373,22 @@ name = "simulation_evening"
 scene = "simulation"
 at = 18
 eval = "pose({ pos = v3(-20, 0, 60), dist = 150, yaw = -35, pitch = 30, hour = 20.3 })"
+# Through the clouds: above them, inside, sunset. The camera follows the dragon
+[[picture]]
+name = "himmel_above"
+scene = "himmel_flug"
+at = 3
+eval = "store.second=5"
+limit = 6
+[[picture]]
+name = "himmel_inside"
+scene = "himmel_flug"
+at = 3
+eval = "store.second=80"
+limit = 6
+[[picture]]
+name = "himmel_sunset"
+scene = "himmel_flug"
+at = 3
+eval = "world.sky.time=19.3 store.second=105"
+limit = 6

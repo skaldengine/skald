@@ -202,7 +202,7 @@ impl Renderer {
         let first = v.air.shelter || v.env.contact.is_some();
         if first {
             world(cmd);
-            p.weather.shelter(cmd, &x);
+            p.weather.shelter(cmd, &x, &self.res, &scene);
             cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
         }
         // Neben der Geometrie: Sie braucht sonst die Welt für die Strahlen nicht
