@@ -158,6 +158,7 @@ a = { set = "cloth", size = 0.1, tint = [1.25, 0.98, 0.5], bump = 1.3 }
 [simulation_filz]
 a = { set = "cloth", size = 0.3, tint = [0.3, 0.33, 0.28] }
 cloth = true
+folds = 0.3
 [simulation_pferd]
 a = { set = "cloth", size = 0.35, tint = [0.42, 0.25, 0.14], bump = 0.3 }
 vary = 0.6
@@ -202,30 +203,68 @@ a = { set = "wood", size = 0.8, tint = [0.48, 0.14, 0.10], rough = 0.8 }
 [simulation_stoff_rost]
 a = { set = "cloth", size = 0.3, tint = [0.72, 0.34, 0.18], bump = 0.25 }
 cloth = true
+folds = 0.3
 vary = 0.5
 [simulation_stoff_blau]
 a = { set = "cloth", size = 0.3, tint = [0.24, 0.36, 0.62], bump = 0.25 }
 cloth = true
+folds = 0.3
 vary = 0.5
 [simulation_stoff_gruen]
 a = { set = "cloth", size = 0.3, tint = [0.30, 0.46, 0.24], bump = 0.25 }
 cloth = true
+folds = 0.3
 vary = 0.5
 [simulation_stoff_rot]
 a = { set = "cloth", size = 0.3, tint = [0.72, 0.16, 0.14], bump = 0.25 }
 cloth = true
+folds = 0.3
 vary = 0.5
 [simulation_stoff_ocker]
 a = { set = "cloth", size = 0.3, tint = [0.92, 0.64, 0.24], bump = 0.25 }
 cloth = true
+folds = 0.3
 vary = 0.5
 [simulation_stoff_grau]
 a = { set = "cloth", size = 0.3, tint = [0.50, 0.47, 0.43], bump = 0.25 }
 cloth = true
+folds = 0.3
 vary = 0.5
 [simulation_stoff_braun]
 a = { set = "cloth", size = 0.3, tint = [0.42, 0.29, 0.19], bump = 0.25 }
 cloth = true
+folds = 0.3
+vary = 0.5
+[simulation_stoff_natur]
+a = { set = "cloth", size = 0.3, tint = [0.98, 0.88, 0.72], bump = 0.25 }
+cloth = true
+folds = 0.3
+vary = 0.5
+[simulation_stoff_krapp]
+a = { set = "cloth", size = 0.3, tint = [0.62, 0.27, 0.24], bump = 0.25 }
+cloth = true
+folds = 0.3
+vary = 0.5
+[simulation_stoff_waid]
+a = { set = "cloth", size = 0.3, tint = [0.44, 0.54, 0.66], bump = 0.25 }
+cloth = true
+folds = 0.3
+vary = 0.5
+[simulation_stoff_moos]
+a = { set = "cloth", size = 0.3, tint = [0.40, 0.42, 0.22], bump = 0.25 }
+cloth = true
+folds = 0.3
+vary = 0.5
+[simulation_stoff_dunkel]
+a = { set = "cloth", size = 0.3, tint = [0.20, 0.18, 0.17], bump = 0.25 }
+cloth = true
+folds = 0.3
+vary = 0.5
+[simulation_mantel]
+a = { set = "cloth", size = 0.35, tint = [0.27, 0.24, 0.22], bump = 0.4 }
+cloth = true
+folds = 0.3
+two_sided = true
 vary = 0.5
 [simulation_tuch]
 a = { set = "cloth", size = 0.4, tint = [1.35, 1.30, 1.18] }
@@ -246,3 +285,4 @@ cloth = true
 [simulation_leinen]
 a = { set = "cloth", size = 0.14, tint = [1.10, 1.06, 0.98], bump = 0.1 }
 cloth = true
+folds = 0.3
