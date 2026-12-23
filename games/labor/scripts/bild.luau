@@ -15,16 +15,21 @@ local function lanterns()
             model = if cold then "bild_lampe_kalt" else "bild_lampe",
             pos = v3(x, world:ground(x, z) + 1.0 + (i % 4) * 0.45, z),
             glow = 0,
-            light = { color = if cold then { 0.35, 0.8, 1.0 } else { 1.0, 0.5, 0.18 }, power = 0, radius = 0.06, range = 9 },
+            light = {
+                color = if cold then { 0.35, 0.8, 1.0 } else { 1.0, 0.5, 0.18 },
+                power = 0,
+                radius = 0.06,
+                range = 9,
+            },
         }
     end
 end
 -- They come on with the night
-local function glimmer()
-    local k = smooth((5900 + 60 - world.env.grade.temperature) / 60)
-    if world.mood_name ~= "bild_nacht" then k = 0 end
+local lit = 0
+local function glimmer(dt)
+    lit = damp(lit, if world.mood_name == "bild_nacht" then 1 else 0, 6, dt)
     for i, l in lamps do
-        l.glow = k * (1 + 0.12 * math.sin(time.now * (5 + i % 5) + i * 2))
+        l.glow = lit * (1 + 0.12 * math.sin(time.now * (5 + i % 5) + i * 2))
         l.power = 2.2 * l.glow
     end
 end
@@ -69,7 +74,7 @@ end
 
 function tick(dt)
     story.update(time.real_dt)
-    glimmer()
+    glimmer(time.real_dt)
     if story.active then return end
     walk(dt)
     camera.follow(hero, nil, dt)

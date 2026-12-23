@@ -7,7 +7,7 @@ mod instance;
 
 pub use camera::Camera;
 pub use curve::{CURVE, curve};
-pub use develop::{Glare, Grade, Lens, Local, Meter, Tone};
+pub use develop::{Glare, Grade, Lens, Regions, Meter, Tone};
 pub use env::Env;
 pub use instance::*;
 

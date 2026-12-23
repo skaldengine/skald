@@ -16,7 +16,8 @@ zenith = [0.055, 0.140, 0.360]
 horizon = [0.42, 0.42, 0.48]
 fog = 0.0026
 fog_height = 14
-contrast = 1.1
+exposure = 2.2
+contrast = 1.2
 vignette = 0.3
 wind = 0.8
 snowfall = 0.0
@@ -26,9 +27,9 @@ min = 0.6
 max = 2.0
 to_light = 2.2              # quickly into the light,
 to_dark = 0.7               # slowly into the dark
-[env.local]
-highlights = 1.5
-shadows = 1.2
+[env.regions]
+highlights = 0.9
+shadows = 1.0
 [env.grade]
 temperature = 6700
 highlights = { color = [1.03, 1.0, 0.95] }
@@ -82,17 +83,17 @@ ground = true
 
 # A fire in the depth of the cave, a small crystal further back
 [fire]
-pos = [4.9, 0.2, 53.2]
-scale = 0.7
-power = 9
+pos = [5.6, 2.98, 52.6]
+scale = 0.8
+power = 11
 [[entity]]
 name = "crystal"
 model = "crystal"
-pos = [0.6, 1.1, 44.6]
-scale = 0.45
+pos = [-2.3, 0.35, 42.6]
+scale = 0.5
 ground = true
 glow = 0.5
-light = { color = [0.25, 0.85, 1.0], power = 1.2, radius = 0.08, range = 7 }
+light = { color = [0.25, 0.85, 1.0], power = 1.6, radius = 0.08, range = 9 }
 
 [[entity]]
 name = "column_left"

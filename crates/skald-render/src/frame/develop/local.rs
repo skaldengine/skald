@@ -42,7 +42,7 @@ impl Local {
     }
     /// `src`: Bild in einem Viertel der Auflösung. Rückgabe: Nummer des Bildes mit den Geraden
     pub fn record(&self, cmd: &Cmd, x: &Ctx, base: &Push, src: &Image) -> u32 {
-        let (l, Some(r)) = (&x.v.env.local, &self.room) else { return NONE };
+        let (l, Some(r)) = (&x.v.env.regions, &self.room) else { return NONE };
         if l.highlights <= 0.0 && l.shadows <= 0.0 && l.detail == 1.0 {
             return NONE;
         }

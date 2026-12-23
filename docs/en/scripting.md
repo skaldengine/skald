@@ -86,6 +86,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 |---|---|
 | `world.env.<key>` | Read and write [environment values](scene-format.md#env-light-weather-look) |
 | `world:mood(name, secs)` | Blend to a [mood](picture.md#moods), `nil` = back to that of the scene |
+| `world:env_here(key)` | The environment value at the camera, with all moods. `world.env` leaves them out. |
 | `world.mood_name` | The mood a script or cutscene has set, `""` = none |
 | `world.fade` | Brightness of the image, 0 = black |
 | `world.fire_power` | Power of the scene's `[fire]` |

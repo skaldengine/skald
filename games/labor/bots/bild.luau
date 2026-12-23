@@ -5,7 +5,7 @@ local WAY = { v3(1.4, 0, 47), v3(-1.6, 0, 41), v3(-1.9, 0, 32), v3(-2.2, 0, 24) 
 local at, cave, night = 1, false, false
 return function()
     local hero, bote = world:find("hero"), world:find("bote")
-    local warm = world.env.grade.temperature
+    local warm = world:env_here("grade").temperature
     if hero.pos.z > 44 and time.now > 0.5 then
         if math.abs(warm - 6100) > 1 then fail("the cave does not have its mood: " .. warm) end
         cave = true
@@ -13,7 +13,7 @@ return function()
     if not store.talk and hero.pos.z < 28 and math.abs(warm - 6700) > 1 then
         fail("the mood of the cave does not end outside: " .. warm)
     end
-    if store.talk == 1 and world.mood_name == "bild_nacht" and world.env.grade.lut == "mondfilm" then night = true end
+    if store.talk == 1 and world.mood_name == "bild_nacht" and world:env_here("grade").lut == "mondfilm" then night = true end
     if store.talk == 2 and world.mood_name == "" and math.abs(warm - 6700) < 1 then
         if cave and night then pass("cave, day and night had their moods") end
         fail("a mood was missing: cave " .. tostring(cave) .. ", night " .. tostring(night))

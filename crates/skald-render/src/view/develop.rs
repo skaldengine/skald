@@ -32,19 +32,19 @@ impl Default for Meter {
     }
 }
 
-/// `[env.local]`: eigene Belichtung für helle und dunkle Gegenden, in Blendenstufen
+/// `[env.regions]`: eigene Belichtung für helle und dunkle Gegenden, in Blendenstufen
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
-pub struct Local {
+pub struct Regions {
     /// So weit dürfen helle Gegenden dunkler und dunkle heller werden
     pub highlights: f32,
     pub shadows: f32,
     /// Feine Unterschiede: 1 = wie sie sind, mehr = griffiger
     pub detail: f32,
 }
-impl Default for Local {
+impl Default for Regions {
     fn default() -> Self {
-        Self { highlights: 1.2, shadows: 1.0, detail: 1.0 }
+        Self { highlights: 0.6, shadows: 0.6, detail: 1.0 }
     }
 }
 

@@ -58,6 +58,7 @@ impl UserData for WorldU {
         m.add_method("mood", |lua, _, (n, secs): (Option<String>, Option<f32>)| {
             attempt(lua, |w| w.set_mood(n.as_deref().unwrap_or(""), secs.unwrap_or(0.0)).map_err(err))
         });
+        m.add_method("env_here", |lua, _, k: String| super::env::here(lua, &k));
         m.add_method("prepare", |lua, _, s: String| with(lua, |w| w.prepare = Some(s)));
         m.add_method("load", |lua, _, (scene, o): (String, Option<Table>)| {
             let seam = o.map(|t| lua.from_value::<LoadOpts>(Value::Table(t))).transpose()?;

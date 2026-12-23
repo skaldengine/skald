@@ -3,7 +3,7 @@
 How the finished light becomes a picture: how bright, in which colours, and through which lens. Everything here belongs to `[env]` and `[camera]` of a scene, can be blended by place, script and cutscene, and can be tried live:
 
 ```sh
-skald set env.local.shadows 1.6
+skald set env.regions.shadows 1.6
 skald variants env.grade.temperature 5200,6500,8000
 skald match reference.jpg --at gate
 ```
@@ -25,14 +25,14 @@ The camera measures the picture and sets a factor on top of `env.exposure`, like
 
 After a cut, a jump of the camera or a scene change the factor is right at once.
 
-## `[env.local]`: local exposure
+## `[env.regions]`: local exposure
 
 Bright and dark regions of one picture get an exposure of their own, as if a photographer had combined several shots. The structure within a region stays.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `highlights` | 1.2 | How far bright regions may be darkened, in stops |
-| `shadows` | 1.0 | How far dark regions may be brightened, in stops |
+| `highlights` | 0.6 | How far bright regions may be darkened, in stops |
+| `shadows` | 0.6 | How far dark regions may be brightened, in stops |
 | `detail` | 1.0 | Fine differences: 1 = as they are, 1.3 = crisp |
 
 0 for both turns it off. Above 2 a picture starts to look artificial.
@@ -117,7 +117,7 @@ size = [18, 12, 26]   # inside, the mood holds completely
 soft = 5              # metres until it has faded out, default 4
 ```
 
-Several boxes may overlap; later ones lie on top. A script's mood lies above all of them. `world.env` reads the blended values and writes the ones of the scene below.
+Several boxes may overlap; later ones lie on top. A script's mood lies above all of them. `world.env` reads and writes the values of the scene below the moods, `world:env_here("grade")` reads what the camera sees.
 
 ## `skald match`: like this picture
 

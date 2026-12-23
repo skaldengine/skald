@@ -27,6 +27,11 @@ impl UserData for EnvU {
 fn names(o: &Map<String, Json>) -> String {
     o.keys().cloned().collect::<Vec<_>>().join(", ")
 }
+/// Ein Wert, wie ihn die Kamera sieht, mit allen Stimmungen
+pub(super) fn here(lua: &mlua::Lua, k: &str) -> mlua::Result<Value> {
+    let j = with(lua, |w| serde_json::to_value(w.env()))?.map_err(mlua::Error::external)?;
+    j.get(k).map_or_else(|| bad(format!("env.{k} does not exist")), |v| lua.to_value(v))
+}
 impl World {
     pub fn set_env(&mut self, k: &str, v: Json) -> Result<()> {
         let mut j = serde_json::to_value(&self.scene.env)?;

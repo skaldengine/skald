@@ -1,6 +1,7 @@
 // Örtliche Belichtung nach dem Verfahren der Belichtungsreihe (Mertens 2007, für Spiele Wronski 2022): dreimal
 // belichten, je Gegend die am besten lesbare Fassung nehmen und die drei über eine Laplace-Pyramide ohne Säume mischen.
-// Gerechnet wird in einem Viertel der Auflösung. Heraus kommt je Punkt eine Gerade, mit der das volle Bild scharf bleibt.
+// Gerechnet wird in einem Viertel der Auflösung. Heraus kommt je Punkt eine Gerade, mit der das volle Bild scharf
+// bleibt.
 #pragma once
 #include "develop_types.slang"
 #include "expose_apply.slang"

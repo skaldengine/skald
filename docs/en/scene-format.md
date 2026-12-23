@@ -70,7 +70,7 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `lift` | `[0.004, 0.006, 0.012]` | Colour added to the darkest tones |
 | `vignette` | 0.55 | Darkening towards the corners |
 | `snow_cover` | 0.6 | How much snow lies on things that do not set their own `snow` |
-| `meter`, `local`, `grade`, `glare` | | Tables for automatic exposure, local exposure, colours and glare, see [Exposure, colour, lens](picture.md) |
+| `meter`, `regions`, `grade`, `glare` | | Tables for automatic exposure, local exposure, colours and glare, see [Exposure, colour, lens](picture.md) |
 
 ### `[camera]`
 

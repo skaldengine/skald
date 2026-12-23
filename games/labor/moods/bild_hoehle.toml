@@ -2,7 +2,7 @@
 [meter]
 max = 3.4                   # the eye opens further than outside
 to_light = 1.6              # and is dazzled for a moment at the exit
-[local]
+[regions]
 highlights = 2.2            # keeps the landscape in the opening
 shadows = 1.4
 [grade]
