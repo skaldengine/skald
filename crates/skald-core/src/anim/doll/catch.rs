@@ -1,5 +1,6 @@
 //! Einen Sturz abfangen: Die Hände gehen zum Boden, dorthin, wo der Körper aufschlagen wird, der Kopf vom Boden weg.
-//! Hoch in der Luft rudern die Arme.
+//! Hoch in der Luft rudern die Arme. Fällt sie zur Seite, stützt der untere Arm, der obere greift vor die Brust, und Rumpf
+//! und Kopf neigen sich zur anderen Seite.
 use super::{
     super::math::{FWD, turn_to},
     plan::{DollPlan, Part},
@@ -10,6 +11,19 @@ use glam::{Quat, Vec3};
 const EARLY: f32 = 0.5;
 /// So gestreckt kommen sie an. Ganz gerade Arme federn nicht
 const REACH: f32 = 0.88;
+/// So weit neigen sich Bauch, Brust und Kopf im Sturz zur Seite vom Boden weg, Grad
+const ASIDE: [f32; 3] = [10.0, 10.0, 28.0];
+
+/// So weit ist der Kopf in der Schutzhaltung auf die Brust gezogen, Grad
+pub(super) const NOD: f32 = 22.0;
+
+/// Richtung `d` so nah wie möglich an `mid`, dass ein Gelenk mit `most` Bogenmaß Spiel hinkommt
+fn within(d: Vec3, mid: Vec3, most: f32) -> Vec3 {
+    if d.angle_between(mid) <= most {
+        return d;
+    }
+    Quat::from_axis_angle(mid.cross(d).normalize_or(mid.any_orthonormal_vector()), most) * mid
+}
 
 /// Was die Figur von ihrem Sturz weiß
 pub struct Tumble<'a> {
@@ -36,6 +50,11 @@ impl DollPlan {
         let way = Vec3::new(t.vel.x + up.x * 2.5, 0.0, t.vel.z + up.z * 2.5);
         let lean = (way.length() / 1.5).min(1.0);
         let way = way.normalize_or(cq * FWD);
+        // Wo der Boden von der Brust aus ist, bald und jetzt: x zur Seite, -z nach vorne, höchstens 1
+        let down = cq.inverse() * (way * lean - Vec3::Y);
+        let (side_on, ahead) = (down.x.clamp(-1.0, 1.0), -down.z.clamp(-1.0, 1.0));
+        let front = cq * FWD;
+        let front = Vec3::new(front.x, 0.0, front.z);
         let mut out = vec![];
         for (k, arm) in arms.iter().enumerate() {
             let side = if k == 0 { -1.0 } else { 1.0 };
@@ -48,7 +67,13 @@ impl DollPlan {
             // Seitlich vom Weg aufsetzen, jede Hand auf ihrer Seite der Brust
             let out_side = cq * Vec3::X * side;
             let flat = Vec3::new(out_side.x, 0.0, out_side.z);
-            let spot = from + way * (0.42 * full * lean) + flat * (0.22 * full) + t.vel * Vec3::new(0.12, 0.0, 0.12);
+            // Zwischen der oberen Schulter und dem Boden liegt die eigene Brust: Dieser Arm muss vor ihr vorbei
+            let (near, far) = ((side_on * side).max(0.0), (-side_on * side).max(0.0));
+            let spot = from
+                + way * ((0.42 - 0.27 * far) * full * lean)
+                + flat * (0.22 * full * (1.0 - far))
+                + front * (full * (0.2 * near + 0.5 * far))
+                + t.vel * Vec3::new(0.12, 0.0, 0.12);
             let goal = Vec3::new(spot.x, (t.ground)(spot.x, spot.z) + 0.03 * t.scale, spot.z);
             // Wann die Schulter so tief ist, dass die Hand aufkommt
             let high = from.y - goal.y - 0.75 * full;
@@ -61,14 +86,19 @@ impl DollPlan {
             let turn = t.time * 8.0 + k as f32 * std::f32::consts::PI;
             let row = out_side * 0.75 + (cq * FWD * turn.sin() + up * turn.cos()) * 0.55;
             let dir = row.normalize().lerp(dir, share).normalize_or(dir);
+            // Wohin die Schulter nicht kommt, dorthin darf der Muskel nicht ziehen: Er dreht sonst den Rumpf
+            let (mid, limit) = (cq * upper.socket.parent * Vec3::X, &upper.socket.limit);
+            let most = (limit[1][1].min(limit[2][1]) - 0.08).max(0.2);
+            let dir = within(dir, mid, most);
             let len = (goal - from).length().clamp(full * 0.45, full * REACH);
             let len = full * 0.85 + (len - full * 0.85) * share;
             let to = from + dir * len;
             // Der Ellbogen weicht nach außen und hinten aus
             let pole = (out_side * 0.8 - cq * FWD * 0.6 + up * 0.1).reject_from_normalized(dir).normalize_or(up);
             let x = ((l0 * l0 - l1 * l1 + len * len) / (2.0 * len)).clamp(-l0, l0);
-            let elbow = from + dir * x + pole * (l0 * l0 - x * x).max(0.0).sqrt();
-            let (a, b) = ((elbow - from).normalize_or(dir), (to - elbow).normalize_or(dir));
+            let a = dir * x + pole * (l0 * l0 - x * x).max(0.0).sqrt();
+            let a = within(a.normalize_or(dir), mid, most);
+            let b = (to - from - a * l0).normalize_or(dir);
             // Die Achse des Ellbogens legt fest, wie weit sich der Oberarm verdreht
             let hinge = a.cross(b).normalize_or(dir.cross(pole));
             let rest = |d: Vec3| d1.cross(FWD).reject_from(d).normalize_or(Vec3::X);
@@ -81,11 +111,17 @@ impl DollPlan {
             out.push((arm[1], q0.inverse() * q1, 1.0));
             out.push((arm[2], q1.inverse() * palm * q1, 1.0));
         }
-        // Kopf vom Boden weg: nach vorne in den Nacken, nach hinten auf die Brust
+        // Kopf vom Boden weg: nach vorne in den Nacken, nach hinten auf die Brust, zur Seite auf die andere Schulter.
+        // Ohne Richtung bleibt er in der Schutzhaltung
+        let tilt = |k: usize| Quat::from_rotation_z((side_on * ASIDE[k]).to_radians());
+        for (k, i) in [self.parts[chest].parent, Some(chest)].into_iter().enumerate() {
+            let Some(i) = i.filter(|i| self.parts[*i].parent.is_some()) else { continue };
+            out.push((i, tilt(k) * self.parts[i].socket.brace, 1.0));
+        }
         if let Some(head) = self.parts.iter().position(|p| p.bone == self.head) {
-            let nod = -way.dot(cq * FWD) * lean;
-            let bend = if nod > 0.0 { nod * 38.0 } else { nod * 30.0 };
-            out.push((head, Quat::from_rotation_x(-bend.to_radians()), 1.0));
+            let goal = if ahead > 0.0 { -30.0 } else { 38.0 };
+            let bend = NOD + (goal - NOD) * ahead.abs();
+            out.push((head, tilt(2) * Quat::from_rotation_x(-bend.to_radians()), 1.0));
         }
         out
     }
@@ -98,8 +134,8 @@ mod tests {
     use skald_asset::{Bone, motion::Skeleton};
     use std::collections::BTreeMap;
 
-    /// Hände in der Welt, wenn alle Gelenke der Haltung folgen
-    fn hands(tilt: Quat, vel: Vec3, height: f32) -> (Vec<Vec3>, Vec3) {
+    /// Hände und Brust in der Welt, wenn alle Gelenke der Haltung folgen, und wohin der Scheitel in der Brust zeigt
+    fn fall(tilt: Quat, vel: Vec3, height: f32) -> (Vec<Vec3>, Vec3, Vec3) {
         let s = Skeleton::human();
         let bone =
             |i: usize| Bone { name: s.names[i].clone(), parent: s.parent[i], pos: s.offset[i], rot: Quat::IDENTITY };
@@ -120,7 +156,8 @@ mod tests {
             }
             p
         });
-        (hands.collect(), at[chest].1)
+        let head = plan.parts.iter().position(|p| p.bone == plan.head).unwrap();
+        (hands.collect(), at[chest].1, c.iter().find(|c| c.0 == head).unwrap().1 * Vec3::Y)
     }
     #[test]
     fn hands_go_where_the_body_will_land() {
@@ -128,17 +165,31 @@ mod tests {
             // 45° gekippt, die Hüfte schon unten: Jetzt muss eine Hand am Boden sein. Fällt sie zur Seite, liegt die
             // andere Schulter dafür zu hoch
             let tilt = Quat::from_axis_angle(Vec3::Y.cross(way), 0.8);
-            let (h, chest) = hands(tilt, way * 1.5 - Vec3::Y * 1.5, -0.5);
+            let (h, chest, _) = fall(tilt, way * 1.5 - Vec3::Y * 1.5, -0.5);
             assert!(h[0].y.min(h[1].y) < 0.2, "{way}: hands at {h:?}, chest at {chest}");
-            for p in h {
-                assert!(p.y < chest.y - 0.1 && p.y > -0.05, "{way}: hand at {p}, chest at {chest}");
+            // Zur Seite ist der linke Arm der obere: Er ist vor der Brust, nicht in ihr
+            let upper = way == Vec3::X;
+            assert!(!upper || h[0].z < chest.z - 0.2, "{way}: the upper hand at {} is in the chest", h[0]);
+            for (k, p) in h.into_iter().enumerate() {
+                let under = if upper && k == 0 { 0.02 } else { 0.1 };
+                assert!(p.y < chest.y - under && p.y > -0.05, "{way}: hand at {p}, chest at {chest}");
                 assert!((p - chest).dot(way) > -0.05, "{way}: hand at {p}, chest at {chest}");
             }
         }
     }
     #[test]
+    fn the_head_goes_away_from_the_ground() {
+        for way in [Vec3::NEG_Z, Vec3::Z, Vec3::X, Vec3::NEG_X] {
+            for lean in [0.3, 0.8, 1.4] {
+                let tilt = Quat::from_axis_angle(Vec3::Y.cross(way), lean);
+                let (_, _, head) = fall(tilt, way * 1.5 - Vec3::Y, -0.4);
+                assert!(head.dot(way) < -0.3, "{way}, {lean}: the head points to {head}");
+            }
+        }
+    }
+    #[test]
     fn high_up_the_arms_are_out() {
-        let (h, chest) = hands(Quat::IDENTITY, Vec3::ZERO, 12.0);
+        let (h, chest, _) = fall(Quat::IDENTITY, Vec3::ZERO, 12.0);
         assert!(h[0].x < chest.x - 0.3 && h[1].x > chest.x + 0.3, "{h:?}");
     }
 }

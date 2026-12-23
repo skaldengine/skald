@@ -130,6 +130,10 @@ impl Editor {
             return Ok(false);
         }
         let Some(f) = &mut self.sync.follow else { return Ok(true) };
+        if f.outgrown(&s) {
+            self.ask(Ask::Rebuild);
+            return Ok(true);
+        }
         let mut w = live.game.world.borrow_mut();
         let had = models(&w.scene);
         let r = w.adapt(live.a, f, s);

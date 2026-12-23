@@ -71,7 +71,7 @@ fn pack(lua: &Lua, n: &mut Net, m: &Message, args: MultiValue) -> R<Vec<V>> {
     let one = |(k, kind): (usize, &Kind)| {
         let v = take(lua, n, &all.next().unwrap_or(Value::Nil)).and_then(|v| match v {
             V::None => Ok(v),
-            v => round(kind, &v, &mut n.stage.shelf.texts).or_else(bad),
+            v => round(kind, &v).or_else(bad),
         });
         v.or_else(|e| bad(format!("message '{}', argument {}: {}", m.name, k + 1, clean(e))))
     };
@@ -204,13 +204,19 @@ impl UserData for NetU {
             })?;
             someone(lua, p)
         });
-        m.add_method("kick", |lua, _, (p, why): (PlayerU, Option<String>)| {
+        m.add_method("kick", |lua, _, (p, why, ban): (PlayerU, Option<String>, Option<f64>)| {
             net(lua, |n| match n.leads() {
                 true => {
-                    n.kick(p.seat, why.as_deref().unwrap_or("by the host"));
+                    n.kick(p.seat, why.as_deref().unwrap_or("by the host"), ban.unwrap_or(0.0));
                     Ok(())
                 }
                 false => bad("net.kick: only the server can remove a player"),
+            })
+        });
+        m.add_method("pardon", |lua, _, ()| {
+            net(lua, |n| {
+                n.pardon();
+                Ok(())
             })
         });
         lobby::methods(m);

@@ -2,9 +2,9 @@
 -- a rainbow. Everything here is `world.sky` and `world.weather`, see `skald docs weather`.
 local camera = require("skald/camera")
 
-local hero, hut = world:find("hero"), world:find("hut")
+local hero, lamp = world:find("hero"), world:find("hut/lamp")
 local WALK, RUN = 1.9, 5.2
-local LAMP = hut.power
+local LAMP = lamp.power
 local text = { fair = "Fair", storm = "Storm", clear = "Clear", mist = "Morning mist" }
 
 -- Which weather rises at which hour, and how many seconds it takes. One hour lasts two and a half seconds
@@ -58,8 +58,7 @@ function tick(dt)
     if input:pressed("use") then world.sky.speed = if world.sky.speed > 0 then 0 else speed end
     -- Someone lights the lamp in the hut at dusk
     local night = smooth((3 - world.sky.sun.y * 57) / 8)
-    hut.power = damp(hut.power, LAMP * (0.04 + night), 3, dt)
-    hut.glow = 0.05 + 0.95 * night
+    lamp.power = damp(lamp.power, LAMP * (0.04 + night), 3, dt)
 end
 
 function draw()

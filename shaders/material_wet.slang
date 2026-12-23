@@ -76,7 +76,7 @@ void wet_body(inout Work w, VOut v) {
     if (wet <= .01) return;
     // Zuletzt trocknen Falten und tiefe Stellen
     wet = saturate(wet * 1.5 - (1 - wet) * v.color.r * .5);
-    bool dicht = w.sss > .3 || w.s.metal > .5;
+    bool dicht = w.sss > .3 || w.s.metal > .5 || (w.m.flags & M_PAINT) != 0;
     w.s.base *= lerp(1, dicht ? .82 : .46, wet);
     w.s.rough = lerp(w.s.rough, dicht ? .16 + .22 * w.s.rough : .24 + .30 * w.s.rough, wet);
     w.sparkle *= 1 - wet;

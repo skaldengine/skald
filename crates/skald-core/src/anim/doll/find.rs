@@ -25,9 +25,13 @@ impl DollPlan {
         while let Some(p) = self.parts[top].parent.filter(|p| !self.parts[*p].trunk && !self.parts[top].trunk) {
             top = p;
         }
+        self.below(top)
+    }
+    /// Das Teil `k` und alles, was daran hängt
+    pub fn below(&self, k: usize) -> Vec<bool> {
         let mut out = vec![false; self.parts.len()];
-        out[top] = true;
-        for i in top + 1..self.parts.len() {
+        out[k] = true;
+        for i in k + 1..self.parts.len() {
             out[i] = self.parts[i].parent.is_some_and(|p| out[p]);
         }
         out

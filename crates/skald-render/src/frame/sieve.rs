@@ -49,6 +49,7 @@ const Q_ROWS: u64 = 28;
 const Q_TRIS: u64 = 31;
 pub const Q_DICE: u64 = 32;
 pub const Q_PATCH: u64 = 34;
+const Q_LEAVING: u64 = 36;
 const QUEUES: u64 = 40;
 /// Bytes eines Zählers mit seinem indirekten Befehl
 pub const QUEUE: u64 = 16;
@@ -72,6 +73,8 @@ pub struct Counts {
     pub load: f32,
     /// Sichtbare Kopien aus Feldern
     pub copies: u32,
+    /// Cluster, die sich gerade auflösen: So viele werden doppelt gezeichnet, siehe `levels.rs`
+    pub leaving: u32,
 }
 
 pub struct Sieve {
@@ -127,7 +130,7 @@ impl Sieve {
         load = load.max(0.0).max(part(q(Q_LATE_SEEDS), LATE)).max(part(q(Q_BLOCKS), NODES));
         load = load.max(part(q(Q_LATE_NODES).max(q(Q_LATE_THINGS)), NODES));
         load = load.max(part(q(Q_DICE) + q(Q_DICE + 1), DICE)).max(part(q(Q_PATCH) + q(Q_PATCH + 1), PATCHES));
-        Counts { clusters: solid + cut, tris: q(Q_TRIS), load, copies: q(Q_ROWS) }
+        Counts { clusters: solid + cut, tris: q(Q_TRIS), load, copies: q(Q_ROWS), leaving: q(Q_LEAVING) }
     }
     /// Seiten, die es brauchte, mit ihrer Dringlichkeit
     pub fn answers(&self, n: u64) -> &[[u32; 2]] {

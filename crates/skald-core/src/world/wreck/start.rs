@@ -91,6 +91,13 @@ impl World {
     }
     /// Zerbrochenes wieder ganz machen
     pub fn mend(&mut self, id: u32) {
+        if self.others.leads(self, id) {
+            return;
+        }
+        self.others.broke(id, None);
+        self.make_whole(id);
+    }
+    pub(super) fn make_whole(&mut self, id: u32) {
         if self.wrecks.list.contains_key(&id) {
             self.clear_wreck(id);
             let _ = self.collider(id, true);

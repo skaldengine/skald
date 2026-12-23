@@ -12,30 +12,43 @@ pub const RUB: f32 = 0.75;
 /// Darunter ist es nur ein Splitter, kg
 const TINY: f32 = 0.35;
 
-/// Hüllen aller Stücke eines Modells, vorab gerechnet: Im Augenblick des Bruchs ist dafür keine Zeit
-pub struct Shells(Vec<SharedShape>);
+/// Hüllen aller Stücke eines Modells mit Schwerpunkt und Trägheit, vorab gerechnet: Im Augenblick des Bruchs ist dafür
+/// keine Zeit
+pub struct Shells(Vec<(SharedShape, MassProperties)>);
 impl Shells {
     pub fn new(s: &Shards) -> Self {
         let one = |p: &Shard| {
             let points: Vec<_> = p.hull.iter().map(|h| v(*h * SHRINK)).collect();
             let far = p.hull.iter().fold(Vec3::splat(0.004), |a, h| a.max(h.abs())) * 0.8;
             // Hauchdünne Scherben haben keine Hülle, ein Kästchen tut es auch
-            SharedShape::convex_hull(&points).unwrap_or_else(|| SharedShape::cuboid(far.x, far.y, far.z))
+            let s = SharedShape::convex_hull(&points).unwrap_or_else(|| SharedShape::cuboid(far.x, far.y, far.z));
+            let m = s.mass_properties(1.0);
+            (s, m)
         };
         Self(s.pieces.par_iter().map(one).collect())
     }
-    fn at(&self, k: u32, scale: Vec3) -> SharedShape {
-        let s = &self.0[k as usize];
-        if scale == Vec3::ONE {
-            return s.clone();
-        }
-        if let Some(c) = s.as_cuboid() {
-            let h = g(c.half_extents) * scale;
-            return SharedShape::cuboid(h.x, h.y, h.z);
-        }
-        let big = s.as_convex_polyhedron().and_then(|c| c.clone().scaled(v(scale)));
-        big.map_or_else(|| s.clone(), |c| SharedShape(std::sync::Arc::new(c)))
+    /// Hülle in dieser Größe und mit dieser Masse
+    fn at(&self, k: u32, scale: Vec3, mass: f32) -> (SharedShape, MassProperties) {
+        let (s, m) = &self.0[k as usize];
+        let (s, mut m) = if scale == Vec3::ONE {
+            (s.clone(), *m)
+        } else {
+            let s = scaled(s, scale);
+            let m = s.mass_properties(1.0);
+            (s, m)
+        };
+        m.set_mass(mass, true);
+        (s, m)
     }
+}
+
+fn scaled(s: &SharedShape, scale: Vec3) -> SharedShape {
+    if let Some(c) = s.as_cuboid() {
+        let h = g(c.half_extents) * scale;
+        return SharedShape::cuboid(h.x, h.y, h.z);
+    }
+    let big = s.as_convex_polyhedron().and_then(|c| c.clone().scaled(v(scale)));
+    big.map_or_else(|| s.clone(), |c| SharedShape(std::sync::Arc::new(c)))
 }
 
 /// Ein Klumpen aus Bruchstücken
@@ -83,9 +96,11 @@ impl Phys {
         let h = self.w.bodies.insert(b);
         let all: f32 = n.chips.iter().map(|c| c.2).sum();
         let own = n.chips.iter().map(|(k, mid, mass)| {
-            let c = ColliderBuilder::new(n.shells.at(*k, n.scale));
+            let (shape, props) = n.shells.at(*k, n.scale, *mass);
+            // Mit `mass` rechnete rapier die Trägheit jeder Hülle bei jedem Riss neu aus ihren Dreiecken
+            let c = ColliderBuilder::new(shape);
             c.translation(v(*mid))
-                .mass(*mass)
+                .mass_properties(props)
                 .friction(RUB)
                 .restitution(0.06)
                 .user_data(Tag::new(n.id, k + 1, n.kind).pack())
@@ -101,7 +116,8 @@ impl Phys {
         }
         (h, c)
     }
-    /// Einige Hüllen eines Klumpens werden ein eigener loser Klumpen, der sich genauso weiterbewegt.
+    /// Einige Hüllen eines Klumpens werden ein eigener loser Klumpen, der sich genauso weiterbewegt. Bleibt vom alten
+    /// etwas übrig, kommt danach einmal `settle_clump`
     pub fn split_clump(&mut self, from: RigidBodyHandle, chips: &[ColliderHandle], id: u32) -> RigidBodyHandle {
         if self.w.bodies[from].is_fixed() {
             self.tell_ruin(id, from, Some(chips));
@@ -127,15 +143,22 @@ impl Phys {
                 c.set_collision_groups(groups(mass, false));
             }
         }
-        for b in [from, h] {
-            if let Some(b) = self.w.bodies.get_mut(b) {
-                b.recompute_mass_properties_from_colliders(&self.w.colliders);
-                b.wake_up(true);
-            }
+        if let Some(b) = self.w.bodies.get_mut(h) {
+            b.recompute_mass_properties_from_colliders(&self.w.colliders);
         }
         self.others += 1;
         self.rehang(h, chips);
         h
+    }
+    /// Nach allen Rissen eines Klumpens: Masse und Schwerpunkt dessen, was übrig ist. Bei jedem einzelnen gerechnet,
+    /// kostete eine Mauer aus hundert Steinen fünftausend Rechnungen
+    pub fn settle_clump(&mut self, h: RigidBodyHandle) {
+        let Some(b) = self.w.bodies.get_mut(h).filter(|b| b.is_dynamic()) else { return };
+        let (vel, spin, old) = (g(b.linvel()), g(b.angvel()), g(b.center_of_mass()));
+        b.recompute_mass_properties_from_colliders(&self.w.colliders);
+        // Die Geschwindigkeit gilt am Schwerpunkt, und der ist jetzt ein anderer
+        let vel = vel + spin.cross(g(b.center_of_mass()) - old);
+        b.set_linvel(v(vel), true);
     }
     pub fn clump(&self, h: RigidBodyHandle) -> Option<Clump> {
         let b = self.w.bodies.get(h)?;
@@ -145,6 +168,7 @@ impl Phys {
     }
     /// Stoß in Ns auf einen Klumpen, höchstens `most` m/s
     pub fn push_clump(&mut self, h: RigidBodyHandle, j: Vec3, at: Vec3, most: f32) {
+        self.free_far(h);
         if let Some(b) = self.w.bodies.get_mut(h).filter(|b| b.is_dynamic()) {
             let r = at - g(b.center_of_mass());
             let j = j.clamp_length_max(b.mass() * most);

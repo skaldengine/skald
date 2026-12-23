@@ -20,7 +20,7 @@ const REST: [[f32; 2]; 4] = [[-0.25, 0.68], [0.25, 0.60], [-0.19, -0.80], [0.19,
 #[derive(Clone, Debug)]
 pub struct Wall {
     pub plane: Plane,
-    id: u32,
+    pub id: u32,
     /// Weg in der Wand, m/s
     v: Vec3,
     vel: Vec3,
@@ -50,8 +50,8 @@ impl Wall {
     }
     pub fn run(&mut self, me: &mut Me, limbs: &mut Limbs, ask: &Ask, cx: &Ctx) -> (Quat, Option<Go>) {
         let (s, dt) = (cx.s, cx.dt);
-        if let Some((m, turn)) = cx.carry(self.id) {
-            self.plane = Plane { p: m.carry(self.plane.p), n: turn * self.plane.n };
+        if let Some(m) = cx.carry(self.id) {
+            self.plane = Plane { p: m.carry(self.plane.p), n: m.spin() * self.plane.n };
             me.pos = m.carry(me.pos);
         }
         self.t += dt;

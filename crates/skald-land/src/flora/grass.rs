@@ -84,6 +84,8 @@ impl Flora {
                     yaw: next(&mut dice) * 360.0,
                     // Am Rand der Wiese ist es kürzer
                     scale: s * (0.6 + 0.4 * want.min(1.0)),
+                    girth: 1.0,
+                    hue: 0.5,
                     lean: -tilt / (1.0 + tilt.length_squared()).sqrt(),
                 });
             }

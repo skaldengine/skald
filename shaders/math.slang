@@ -2,6 +2,8 @@
 #pragma once
 
 static const float PI = 3.14159265;
+/// Fast das Größte, was ein Bild in halber Genauigkeit fasst. Darüber stünde dort Unendlich, und im Verlauf bliebe es
+static const float F16_MOST = 6e4;
 
 float sq(float x) { return x * x; }
 /// Helligkeit

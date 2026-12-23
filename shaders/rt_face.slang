@@ -77,9 +77,12 @@ struct FaceRays {
     float sun, hit;
 };
 /// diff: Licht der Umgebung und durch die Haut, lit: Lampen mit Schatten, siehe arrives() in face_light.slang
-FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair, bool gi, inout uint s) {
+/// away: so weit sollen die Strahlen mindestens von der Fläche weg beginnen, siehe Instance.lift
+FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair, float away, bool gi,
+    inout uint s) {
     FaceRays o = {};
-    float dist = length(f->cam - p), lift = hair ? .004 : .0012 + dist * .0008;
+    float dist = length(f->cam - p);
+    float lift = max(hair ? .004 : .0012 + dist * max(.0008, 1 / f->lod_px), away);
     float3 at = p + n * lift, dir, e;
     float tmax;
     float2 u = blue2(f, px, 0);
@@ -101,8 +104,9 @@ FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair,
         o.diff += e * behind(f, p, n, dir, tmax, s) * mt.z / PI;
     if (gi) {
         float3 d = cosine_dir(n, blue2(f, px, 2));
-        Hit h = trace(f, hair ? p + d * lift : at, d, 60, .08);
-        o.diff += limit(shade(f, h, d, s, 0), f, 12);
+        Hit h;
+        float3 c = trace_lit(f, hair ? p + d * lift : at, d, 60, .08, 0, false, s, h);
+        o.diff += limit(h.sky ? sky_map(f, d, 1) : c, f, 12);
         o.hit = h.t;
     } else
         o.diff += ambient_at(f, p, n);

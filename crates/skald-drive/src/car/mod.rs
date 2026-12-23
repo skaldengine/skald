@@ -4,6 +4,7 @@ mod body;
 mod drive;
 mod gears;
 mod help;
+mod led;
 mod out;
 mod step;
 mod wheel;

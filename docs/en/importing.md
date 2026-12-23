@@ -17,7 +17,9 @@ skald import chair
 | `.glb`, `.gltf` | glTF 2.0: models, figures, materials, lamps, animations. The best choice if you have one |
 | `.fbx` | The same from Mixamo, Maya, 3ds Max, Blender and shops, any version since FBX 6, see [FBX](#fbx) |
 | `.obj` | Meshes and materials (`.mtl`), nothing that moves, see [OBJ](#obj) |
+| `.vrm`, `.vrma` | Figures and motions as VRM, which say themselves which bone is which |
 | `.bvh` | [Recorded motion](motion.md#import) |
+| A folder | [Everything in it](#a-whole-folder) at once |
 
 Compressed glTF files are fine: `EXT_meshopt_compression` (gltfpack) and `KHR_draco_mesh_compression` are unpacked. The game stores its meshes compressed in its own way, so nothing is gained by it either.
 
@@ -34,11 +36,11 @@ Metres stay metres. glTF looks along +z and Skald along −z, so everything is t
 | Meshes | One model, `models/<name>.skraw`, or one per object with `--split` |
 | Copies of an object (`EXT_mesh_gpu_instancing`) | Part of the model. With `--split` the object comes once, place it with [`[[place]]`](scene-format.md#place-many-things-one-line-each) |
 | Several scenes | One of them: the one the file opens with, or `--scene NAME`. The others are listed |
-| Human skeleton | A [character](scene-format.md#characters) that walks at once |
+| Human skeleton | A [character](own-characters.md) that walks at once. Bones for hair, ribbons and pouches [swing](own-characters.md#hair-pouches-and-tails) |
 | Four or more feet, or two and a tail | An [animal](beasts.md) |
 | Any other skeleton | A [bone chain](scene-format.md#free-body-creatures) |
 | Morph targets | Shapes of a [face](faces.md#the-model), with their names. A thing without a skeleton gets a character file too, and `e:face{ name = 0.5 }` moves its shapes |
-| Animations of a figure | One motion each in [`motions/<name>.skmo`](motion.md). Names such as `mixamo.com` or `Take 001` say nothing, the file name takes their place |
+| Animations of a figure | One motion each in [`motions/<name>.skmo`](motion.md), and with a walk or a run [a graph](motion.md#what-it-sets-up) that uses them. Names such as `mixamo.com` or `Take 001` say nothing, the file name takes their place |
 | Animations of objects without a skeleton | Left out. A script moves things |
 | Lamps | `prefabs/<name>.toml`: the model and its [lamps](lights.md). A sun is left out, the scene has its own |
 | Vertex colours | Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each. With `--masks` they count as [Skald masks](architecture.md#skraw-source-mesh) |
@@ -78,11 +80,11 @@ OBJ knows no unit and no axes. The import assumes metres and y up. For a file in
 
 ## A whole folder
 
-`skald import FOLDER` takes every model and every `.bvh` in the folder and the folders below it.
+`skald import FOLDER` takes every model and every motion in the folder and the folders below it.
 
 - Each file becomes a model with the name of the file. If two are called the same, the folder goes in front: `b_chair`. `--name pack` puts `pack_` in front of all.
-- If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.fbx`, `.obj`, in this order.
-- Files that only contain animations go into one library, named after the folder or with `--library`.
+- If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`, in this order.
+- Files that only contain animations go into one library, named after the folder or with `--library`. With `--motions` no file brings its model, only its motions, and files without any are skipped.
 - All other options apply to every file. With `--split` each object of each file is a model.
 - A damaged file does not stop the others. At the end the import says how many arrived, which failed and why, and which files only their own program can read (`.blend`, `.max`, `.usd` and others). If any failed, it exits with 1.
 

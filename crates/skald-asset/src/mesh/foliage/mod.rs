@@ -3,7 +3,9 @@
 mod blade;
 mod card;
 mod merge;
-use super::{Cluster, MAX_T, MAX_V, Mesh};
+#[cfg(test)]
+mod tests;
+use super::{Cluster, GROW_BLADES, GROW_CARDS, GROW_NOT, MAX_T, MAX_V, Mesh};
 use blade::Blade;
 use glam::Vec3;
 use merge::Merger;
@@ -23,6 +25,8 @@ struct Pack {
     blades: Vec<Blade>,
     sphere: [f32; 4],
     err: f32,
+    /// Seine Ecken sind die von [`Blade::draw`], nicht die ursprünglichen
+    drawn: bool,
 }
 
 /// Was für Teile es sind
@@ -47,9 +51,18 @@ pub(super) fn foliage(parts: Vec<Vec<u32>>, mat: u32, sort: Sort, out: &mut Mesh
         // Große Blätter füllen allein einen Cluster. Als Karten passen viele zusammen
         let per = level.iter().map(|p| p.blades.len()).sum::<usize>().div_ceil(level.len());
         for g in level.chunks(if first { (MAX_V / per).clamp(GROUP, 16) } else { GROUP }) {
-            let all: Vec<Blade> = g.iter().flat_map(|p| p.blades.iter().copied()).collect();
-            // Die erste Stufe macht nur flach, danach verschmelzen je zwei Nachbarn.
-            let made = if first { all } else { merger.halve(&all) };
+            // Die erste Stufe macht nur flach, danach verschmelzen je zwei Nachbarn. Beide liegen im selben Cluster:
+            // Nur so kann der eine wachsen, während der andere schrumpft
+            let mut made: Vec<Blade> = vec![];
+            for p in g {
+                if first {
+                    made.extend_from_slice(&p.blades);
+                } else {
+                    let (some, gone) = merger.halve(&p.blades);
+                    grows(p, &some, gone, out);
+                    made.extend(some);
+                }
+            }
             coarser(g, &made, mat, out, &mut next);
         }
         let stuck = !first && next.len() >= level.len() && (level.len() > 1 || count(&next) >= count(&level));
@@ -76,7 +89,8 @@ fn finest(parts: &[Vec<u32>], mat: u32, sort: Sort, out: &mut Mesh) -> Vec<Pack>
     let (mut idx, mut mine, mut nv) = (vec![], vec![], 0);
     let mut flush = |idx: &mut Vec<u32>, mine: &mut Vec<Blade>| {
         let slot = put(out, idx, mat, None);
-        level.push(Pack { slot, blades: std::mem::take(mine), sphere: out.clusters[slot].sphere, err: 0.0 });
+        let sphere = out.clusters[slot].sphere;
+        level.push(Pack { slot, blades: std::mem::take(mine), sphere, err: 0.0, drawn: false });
         idx.clear();
     };
     for i in &order {
@@ -122,6 +136,22 @@ pub(super) fn by_place(ids: &mut [u32], at: &[Vec3]) {
     rayon::join(|| by_place(l, at), || by_place(r, at));
 }
 
+/// Am Cluster vermerken, welche Halme bis zum Wechsel der Stufe schrumpfen und welche zu `made` wachsen. Gemischtes
+/// wechselt weiter auf einmal
+fn grows(p: &Pack, made: &[Blade], gone: u32, out: &mut Mesh) {
+    let cards = p.blades.iter().filter(|b| b.card.is_some()).count();
+    let mixed = cards > 0 && cards < p.blades.len();
+    if !p.drawn || mixed || p.blades.len() > PER {
+        return;
+    }
+    let c = &mut out.clusters[p.slot];
+    c.grow = gone | if cards > 0 { GROW_CARDS } else { GROW_BLADES };
+    // Die Hülle fasst auch die gewachsenen
+    let [x, y, z, r] = c.sphere;
+    let mid = Vec3::new(x, y, z);
+    c.sphere[3] = made.iter().flat_map(Blade::corners).map(|q| q.distance(mid)).fold(r, f32::max);
+}
+
 /// Eine Gruppe von Clustern bekommt gröbere Eltern aus den verschmolzenen Halmen `made`
 fn coarser(group: &[Pack], made: &[Blade], mat: u32, out: &mut Mesh, next: &mut Vec<Pack>) {
     let mid = |p: &Pack| Vec3::new(p.sphere[0], p.sphere[1], p.sphere[2]);
@@ -143,7 +173,7 @@ fn coarser(group: &[Pack], made: &[Blade], mat: u32, out: &mut Mesh, next: &mut 
             b.draw(out, &mut idx);
         }
         let slot = put(out, &idx, mat, Some((sphere, err)));
-        next.push(Pack { slot, blades: part.to_vec(), sphere, err });
+        next.push(Pack { slot, blades: part.to_vec(), sphere, err, drawn: true });
     }
 }
 
@@ -173,6 +203,7 @@ fn put(out: &mut Mesh, idx: &[u32], mat: u32, lod: Option<([f32; 4], f32)>) -> u
         parent_sphere: sphere,
         lod_error: error,
         parent_error: f32::MAX,
+        grow: GROW_NOT,
     });
     out.cluster_verts.extend(v);
     out.clusters.len() - 1

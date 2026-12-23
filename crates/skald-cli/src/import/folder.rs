@@ -66,13 +66,14 @@ fn sort(mut all: Vec<PathBuf>, front: Option<&str>) -> Found {
     let (mut f, mut things, mut taken) = (Found::default(), HashSet::new(), BTreeSet::new());
     for p in all {
         let e = end(&p);
-        if rank(&p).is_none() && e != "bvh" {
+        let motion = skald_read::MOTIONS.contains(&e.as_str());
+        if rank(&p).is_none() && !motion {
             if FOREIGN.contains(&e.as_str()) {
                 *f.foreign.entry(e).or_default() += 1;
             }
             continue;
         }
-        if e != "bvh" && !things.insert(p.with_extension("").to_string_lossy().to_lowercase()) {
+        if !motion && !things.insert(p.with_extension("").to_string_lossy().to_lowercase()) {
             f.twins.push(p);
             continue;
         }
@@ -94,11 +95,12 @@ fn sort(mut all: Vec<PathBuf>, front: Option<&str>) -> Found {
 pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
     let mut all = vec![];
     walk(&o.file, Path::new(""), 0, &mut all);
-    let f = sort(all, o.name.as_deref());
+    // Nur Bewegungen: --name nennt die Bibliothek und steht nicht vor jeder einzelnen
+    let f = sort(all, o.name.as_deref().filter(|_| !o.motions));
     let foreign = f.foreign.iter().map(|(e, n)| format!("{n} × .{e}")).collect::<Vec<_>>().join(", ");
     ensure!(
         !f.files.is_empty(),
-        "{} has no models in it. Skald reads {} and .bvh{}",
+        "{} has no models in it. Skald reads {}, .bvh and .vrma{}",
         o.file.display(),
         skald_read::endings(),
         if foreign.is_empty() { String::new() } else { format!(", but not {foreign}. Export those as .glb") }
@@ -106,7 +108,7 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
     // Lauter einzelne Bewegungen gehören zusammen
     let whole = std::path::absolute(&o.file)?;
     let pack = Some(slug(&whole.file_name().unwrap_or_default().to_string_lossy())).filter(|p| !p.is_empty());
-    let pack = pack.unwrap_or("motions".into());
+    let pack = o.name.clone().filter(|_| o.motions).or(pack).unwrap_or("motions".into());
     let mut failed = vec![];
     for (i, (file, name)) in f.files.iter().enumerate() {
         let shown = file.to_string_lossy().replace('\\', "/");
@@ -124,7 +126,9 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
     if !foreign.is_empty() {
         println!("  Not read: {foreign}. Only their own programs can open them, export .glb there");
     }
-    ensure!(failed.is_empty(), "{} files could not be imported: {}", failed.len(), failed.join(", "));
+    // Zwischen Bewegungen liegt oft eine Figur ohne welche, das ist kein Fehler
+    let fine = failed.is_empty() || o.motions && failed.len() < f.files.len();
+    ensure!(fine, "{} files could not be imported: {}", failed.len(), failed.join(", "));
     Ok(())
 }
 
@@ -136,9 +140,9 @@ mod tests {
     }
     #[test]
     fn every_file_gets_a_name_of_its_own() {
-        let f = named(&["b/Chair.fbx", "a/Chair.fbx", "a/Table 1.glb", "walk.bvh", "wood.png"], None);
+        let f = named(&["b/Chair.fbx", "a/Chair.fbx", "a/Table 1.glb", "walk.bvh", "run.vrma", "wood.png"], None);
         let names: Vec<&str> = f.files.iter().map(|f| f.1.as_str()).collect();
-        assert_eq!(names, ["chair", "table_1", "b_chair", "walk"]);
+        assert_eq!(names, ["chair", "table_1", "b_chair", "run", "walk"]);
         assert!(f.foreign.is_empty() && f.twins.is_empty());
         assert_eq!(named(&["a/x.obj"], Some("pack")).files[0].1, "pack_x");
     }

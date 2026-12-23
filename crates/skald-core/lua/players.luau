@@ -20,7 +20,10 @@ local function share()
         if o.split then
             p.cam = cam:view(i)
             p.x, p.y, p.w, p.h = ui:view(i)
-            if p.player then
+            -- Wer selbst weiß, wie er in ein Bild kommt, etwa ein Auto von drive.seat
+            if p.player and p.player.place then
+                p.player:place(i, p.cam)
+            elseif p.player then
                 p.player.pane, p.player.cam = i, p.cam
                 p.player.view:stop()
                 p.player.view.cam = p.cam
@@ -34,7 +37,7 @@ local function share()
     end
     M.ready = n >= o.least
     -- Ein gemeinsames Bild zeigt alle
-    if o.split or n == 0 or not M.list[1].player then return end
+    if o.split or n == 0 or not M.list[1].player or M.list[1].player.place then return end
     local first = M.list[1].player
     if first.view.owner ~= first then first.view.owner = first end
     first.view.target = if #all > 1 then all else all[1]
@@ -70,6 +73,13 @@ function M.join(device)
     share()
     emit("joined", p)
     return p
+end
+-- Wer diese Taste gerade gedrückt hat: `local p = players.pressed("pause")`, dann `menu.pause({ by = p })`
+function M.pressed(action)
+    for _, p in M.list do
+        if p.input:pressed(action) then return p end
+    end
+    return nil
 end
 function M.leave(p)
     local i = table.find(M.list, p)

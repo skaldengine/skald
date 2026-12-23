@@ -177,7 +177,7 @@ impl Inner {
         all.extend(self.len);
         all.extend(self.hdr);
         all.extend(self.water.into_iter().flatten());
-        all.extend(self.glass.into_iter().flat_map(glass::Images::all));
+        self.glass.into_iter().for_each(|i| i.free(g));
         all.into_iter().for_each(|i| g.destroy_image(i));
     }
 }

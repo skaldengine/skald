@@ -306,6 +306,7 @@ People leave early enough to be there in time. Whoever has no plan for an hour s
 | `far` | false | May stand without a street |
 | `on` | | Formula for cells it has to stand on: `"ore > 0.2"` |
 | `looks` | `[]` | Models, chosen at random |
+| `solid` | `"box"` | What characters, the [navigation mesh](ai.md) and `world:ray` meet: `"box"` as large as the model but not larger than `size`, `"model"` its triangles, for halls and gates one can walk through, `"none"`. Only used in scenes with characters or `[nav]`. Models lower than 0.4 m, such as fields, never block. Decks of bridges are solid as well |
 | `chimneys` | `[]` | `[x, y, z]` in the house, one per look in the same order, or one for all. Smoke rises there while somebody is awake inside or works |
 | `spots` | `[]` | Where people stand while they are here and outside: `[x, z, yaw]`. Without spots nobody is seen. |
 | `lights` | false | Glowing surfaces of the model, its windows, only glow when it is dark and somebody is at home and awake |
@@ -434,7 +435,7 @@ far = 400                  # not drawn beyond
 
 `model` is a single still model instead of poses, `height` lifts it above the ground (birds, fish), `turn` rotates it in degrees.
 
-`skald sim bake FIGURE --walk 1.5` writes such models from a [character](scene-format.md#character-files), one step cycle long, and prints the `[look]` for them. `--clip NAME` takes an animation of the figure instead, `--poses 8` their number. A figure made for close views has far more triangles than a crowd needs, so each model gets `--triangles 6000`, or all of them with `0`.
+`skald sim bake FIGURE --walk 1.5` writes such models from a [character](scene-format.md#characters), one step cycle long, and prints the `[look]` for them. `--clip NAME` takes an animation of the figure instead, `--poses 8` their number. A figure made for close views has far more triangles than a crowd needs, so each model gets `--triangles 6000`, or all of them with `0`.
 
 ## Scripts
 
@@ -508,7 +509,7 @@ end
 | `at`, `over`, `clicked` | Ground under the pointer, whether the pointer is over a button, click on the world in this frame |
 | `button(x, y, w, h, text, { on, off, size, icon, tip })` | True when pressed. In `draw()` |
 | `cover(x, y, w, h)` | Clicks here do not reach the world |
-| `keys` | Actions of [`input`](scripting.md#input): `select, order, drag, fast, left, right` |
+| `keys` | Actions of [`input`](scripting.md#cam-input-time): `select, order, drag, fast, left, right` |
 
 | `skald/builder` | Building with preview, price and reason |
 |---|---|
@@ -563,4 +564,4 @@ Over MCP, `sim` also takes `do = "state"` (time, counts, last numbers) and `do =
 
 ## Speed
 
-Measured numbers are in [Performance](performance.md#simulation).
+`skald sim bench --people 100000` measures the time per step and system on your own machine, `skald sim rules` what each rule costs.

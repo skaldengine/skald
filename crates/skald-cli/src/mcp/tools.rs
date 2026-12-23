@@ -14,7 +14,7 @@ pub fn list() -> Vec<Value> {
     v.push(tool(
         "check",
         "Check all files of the game without a graphics card: scenes, scripts, materials, animations, cutscenes.",
-        json!({}),
+        json!({"all": {"type": "boolean", "description": "Name every missing model and texture set, not only five"}}),
     ));
     v.push(tool(
         "test",
@@ -167,11 +167,11 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) 
     let r = match name {
         "docs" => tools::docs(text("topic")).map(Value::String),
         "recipe" => tools::recipe::recipe(&root.home, text("topic")).map(Value::String),
-        "check" => tools::check(root, game).and_then(|mut e| {
+        "check" => tools::check(root, game, args.get("all") == Some(&json!(true))).and_then(|mut e| {
             if e.is_empty() {
                 e.push("Everything is fine".into());
             }
-            e.extend(tools::long_files(root, game)?);
+            e.extend(tools::hints(root, game)?);
             Ok(json!(e.join("\n")))
         }),
         "test" => tools::test(root, game, tools::TestOpts { bot: text("bot"), jobs: None }, |_| ())

@@ -26,7 +26,14 @@ fn look(c: &Country) -> LandLook {
         blend: g.blend,
         wet: g.wet,
     };
-    LandLook { grounds: c.land.desc.ground.iter().map(one).collect(), water_from: WATER, ..Default::default() }
+    let base = LandLook::default();
+    let leaves = c.flora.leaves().to_array();
+    LandLook {
+        grounds: c.land.desc.ground.iter().map(one).collect(),
+        wood: [0, 1, 2].map(|i| base.wood[i] * leaves[i]),
+        water_from: WATER,
+        ..base
+    }
 }
 /// Hat die Szene eine andere Landschaft als die auf der Karte?
 pub(super) fn follow(
@@ -61,9 +68,10 @@ pub(super) fn follow(
     Ok(())
 }
 impl Ground {
-    pub fn show(&mut self, r: &mut Renderer, w: &World, v: &mut View, gentle: bool) -> Result<()> {
+    /// Alles Sichtbare in die Ansichten desselben Augenblicks stellen
+    pub fn show(&mut self, r: &mut Renderer, w: &World, views: &mut [View], gentle: bool) -> Result<()> {
         skald_work::part!("land");
-        let limit = match (gentle, self.fresh, v.cut) {
+        let limit = match (gentle, self.fresh, views.iter().any(|v| v.cut)) {
             (false, ..) => Duration::MAX,
             (_, true, _) => FIRST,
             (_, _, true) => CUT,
@@ -71,7 +79,8 @@ impl Ground {
         };
         if limit > Duration::ZERO {
             self.stream.calm(false);
-            self.stream.arrive(&mut r.res, v.cam.pos, limit)?;
+            let eyes: Vec<_> = views.iter().map(|v| v.cam.pos).collect();
+            self.stream.arrive(&mut r.res, &eyes, limit)?;
             self.stream.calm(gentle);
         }
         self.fresh = false;
@@ -82,10 +91,10 @@ impl Ground {
             cards: &cards,
             snow,
             amount: r.quality.plants,
-            cut: w.scape.as_ref().map_or(&none, |s| &s.felled),
+            cut: w.scape.as_ref().map_or(&none, |s| &*s.felled),
         };
-        self.stream.frame(&mut r.res, v, &shown)?;
-        v.trail_heal += self.country.heal(v.cam.target);
+        self.stream.frame(&mut r.res, views, &shown)?;
+        views.iter_mut().for_each(|v| v.trail_heal += self.country.heal(v.cam.target));
         Ok(())
     }
     /// Kacheln auf der Karte, davon im Bild, Pflanzen, Megabyte, was noch fehlt

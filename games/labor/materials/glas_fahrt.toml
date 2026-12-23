@@ -50,7 +50,8 @@ wear = 0.3
 [glas_himmel]                             # head lining
 a = { set = "animation_leinen", size = 0.25, tint = [0.75, 0.68, 0.55], bump = 0.5 }
 [glas_spiegel]
-a = { set = "augen_stone", size = 4.0, tint = [3.6, 3.6, 3.6], rough = 0.03, metal = 1.0, bump = 0.0 }
+a = { set = "", tint = [0.92, 0.93, 0.92], rough = 0.03, detail = 0 }
+wear = 0
 [glas_nummer]                             # number plate
 a = { set = "augen_stone", size = 0.4, tint = [3.0, 2.6, 1.6], rough = 0.5, bump = 0.2 }
 

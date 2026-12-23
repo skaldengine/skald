@@ -2,13 +2,13 @@
 use super::{
     beast::{Beast, beast},
     human::human,
-    slug,
+    limbs, slug, vrm,
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use glam::{Mat4, Quat, Vec3};
-use skald_asset::Bone;
-use skald_read::gltf::{Node, place};
-use std::collections::{BTreeSet, HashMap};
+use skald_asset::{Bone, motion::Skeleton as Common};
+use skald_read::gltf::{Doc, Node, place};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// Gelenk der Datei, erst in deren Lage, nach `Skeleton::settle` in Skald-Lage
 #[derive(Clone)]
@@ -26,11 +26,13 @@ pub struct Skeleton {
     pub beast: Option<Beast>,
 }
 impl Skeleton {
-    /// `used`: Knoten, die in einer Haut als Gelenk vorkommen. `turn`: gewünschte Drehung
+    /// `used`: Knoten, die in einer Haut als Gelenk vorkommen. `turn`: gewünschte Drehung. `own`: Knochen, die nicht am
+    /// Namen erkannt werden sollen, als Stelle im gemeinsamen Skelett und Knoten
     pub fn collect(
         nodes: &[Node],
         used: &BTreeSet<usize>,
         turn: Option<f32>,
+        own: &BTreeMap<usize, usize>,
         notes: &mut BTreeSet<String>,
     ) -> Result<Self> {
         let mut s = Self::default();
@@ -44,11 +46,28 @@ impl Skeleton {
         }
         // Wer vier Füße am Boden hat, ist kein Mensch, auch wenn seine Knochen so heißen
         let animal = beast(&s.joints, turn);
-        let four = animal.as_ref().is_some_and(|b| b.legs() >= 4);
-        if let Some(new) = if four { None } else { human(&mut s.joints) } {
+        let four = own.is_empty() && animal.as_ref().is_some_and(|b| b.legs() >= 4);
+        let own: BTreeMap<usize, usize> = own.iter().filter_map(|(k, n)| Some((*k, *s.bone.get(n)?))).collect();
+        if let Some(new) = if four { None } else { human(&mut s.joints, &own) } {
             s.human = true;
             s.bone.values_mut().for_each(|b| *b = new[*b]);
         } else {
+            let names: Vec<String> = s.joints.iter().map(|j| j.name.clone()).collect();
+            let lost = limbs::missing(&limbs::slots(&names));
+            if !four && !lost.is_empty() {
+                let lost: Vec<String> = lost.into_iter().map(|k| Common::human().names[k].clone()).collect();
+                notes.insert(format!(
+                    "If this is a human: {} not recognised. Name them in a TOML file, for example {} = \"{}\", and \
+                     import again with --bones FILE. The bones are: {}",
+                    if lost.len() == 1 { format!("{} was", lost[0]) } else { format!("{} were", lost.join(", ")) },
+                    lost[0],
+                    names[0],
+                    names.join(", ")
+                ));
+            }
+            if !own.is_empty() {
+                bail!("the named bones do not make a human: hips, spine, arms and legs have to hang together");
+            }
             unique(&mut s.joints);
             s.beast = animal;
             notes.insert(match &s.beast {
@@ -93,6 +112,32 @@ impl Skeleton {
             })
             .collect()
     }
+}
+/// Knochen, deren Rolle in der Datei steht (VRM) oder von Hand zugeordnet ist (`--bones`). Die Hand geht vor
+pub fn known(
+    doc: &Doc,
+    nodes: &[Node],
+    used: &BTreeSet<usize>,
+    own: &BTreeMap<String, String>,
+) -> Result<BTreeMap<usize, usize>> {
+    let mut out = BTreeMap::new();
+    for (slot, index, _) in vrm::bones(doc) {
+        if let Some(n) = used.iter().find(|n| nodes[**n].index == index) {
+            out.insert(slot, *n);
+        }
+    }
+    let skel = Common::human();
+    for (bone, name) in own {
+        let slot = skel.find(bone).with_context(|| {
+            format!("--bones: '{bone}' is not a bone of the common skeleton. Available: {}", skel.names.join(", "))
+        })?;
+        let node = used.iter().find(|n| nodes[**n].name == *name).with_context(|| {
+            let all: Vec<&str> = used.iter().map(|n| nodes[*n].name.as_str()).collect();
+            format!("--bones: the model has no bone '{name}'. Available: {}", all.join(", "))
+        })?;
+        out.insert(slot, *node);
+    }
+    Ok(out)
 }
 /// Nächstes Gelenk über einem Knoten
 fn above(nodes: &[Node], used: &BTreeSet<usize>, mut n: usize) -> Option<usize> {

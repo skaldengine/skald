@@ -1,6 +1,6 @@
 //! Scheibenwischer: Ein Ding, das über eine Scheibe streicht, nimmt ihr die Tropfen. Der Renderer erfährt nur, wo es
 //! steht und wie es dorthin kam, und rechnet daraus aus, wo schon wieder Regen liegt.
-use super::World;
+use super::{STUCK, World};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Vec3};
 use skald_render::{Decal, FOREVER, MAX_ON_THING, Wipe};
@@ -67,8 +67,12 @@ impl World {
         // Ohne Blatt bleibt die Scheibe nicht ewig trocken
         let wipers = &self.decals.wipers;
         let lost = |d: &Decal| d.wipe.is_some() && !wipers.iter().any(|w| w.blade == d.cell);
-        for e in self.entities.iter_mut().filter(|e| e.decals.iter().any(lost)) {
-            Arc::make_mut(&mut e.decals).retain(|d| !lost(d));
+        let mut k = 0;
+        while let Some(i) = self.entities.next(k, STUCK) {
+            k = i + 1;
+            if self.entities[i].decals.iter().any(lost) {
+                Arc::make_mut(&mut self.entities[i].decals).retain(|d| !lost(d));
+            }
         }
     }
 }

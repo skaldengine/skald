@@ -6,11 +6,11 @@ import numpy as np
 from scipy.signal import resample_poly
 from ton import R, WURZEL, band, lesen, schreiben
 
-KLAMM = os.path.join(WURZEL, "games/klamm/sounds")
+LAGER = os.path.join(WURZEL, "cache/lager/sounds")  # gefüllt von art/labor/lager.py
 
 
 def schritte():
-    """Aufnahmen aus der Klamm (Quellen in LICENCES.md): mono, Einsatz am Anfang, gleich laut"""
+    """Aufnahmen aus dem Lager (Quellen in LICENCES.md): mono, Einsatz am Anfang, gleich laut"""
     for alt, neu, laut in (
         ("stein", "stone", -21),
         ("kies", "gravel", -23),
@@ -18,7 +18,7 @@ def schritte():
         ("wasser", "water", -22),
     ):
         for i in range(1, 7):
-            x, r = lesen(os.path.join(KLAMM, "schritt_%s_%d.wav" % (alt, i)))
+            x, r = lesen(os.path.join(LAGER, "schritt_%s_%d.wav" % (alt, i)))
             x = x.mean(1)
             if r != R:
                 x = resample_poly(x, R // np.gcd(R, r), r // np.gcd(R, r))

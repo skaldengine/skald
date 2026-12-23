@@ -1,0 +1,23 @@
+# One of a pack: they close a ring around the prey, and who stands behind it snaps first
+like = "pack"
+team = "wild"
+squad = "wolves"
+hp = 34
+poise = 12
+speed = 6.5
+roam = 10
+[senses]
+range = 40
+[clips]
+hurt = "hurt"
+death = "die"
+[[attacks]]
+clip = "bite"
+bone = "jaw"
+radius = 0.22
+damage = 9
+poise = 8
+reach = [0.6, 1.7]
+turn = 420
+stop = 0.0
+shake = 0.0

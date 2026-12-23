@@ -20,7 +20,7 @@ pub fn run(j: &Job) -> Result<()> {
     remarks(&mut i, hi - lo);
     let group = lamps::write(j, &mut i)?;
     if i.human {
-        write_character(j, hi.y)?;
+        write_character(j, hi.y, &i.springs)?;
     }
     if let Some(b) = &i.beast {
         b.write(j, hi - lo)?;
@@ -83,13 +83,13 @@ fn write_puppet(j: &Job, size: Vec3) -> Result<()> {
     j.keep("Character ", "characters", &text)
 }
 /// Gehen und Stehen rechnet die Engine, dafür genügt eine Grundhaltung. Vorhandene Dateien bleiben.
-fn write_character(j: &Job, tall: f32) -> Result<()> {
+fn write_character(j: &Job, tall: f32, springs: &str) -> Result<()> {
     let name = &j.name;
     let character = skald_start::FIGURE[0]
         .replace("\"wanderer\"", &format!("\"{name}\""))
         .replace("anims/wanderer", &format!("anims/{name}"))
         .replace("radius = 0.30", &format!("radius = {:.2}", 0.3 * (tall / 1.8)))
         .replace("height = 1.8", &format!("height = {tall:.2}"));
-    j.keep("Character ", "characters", &character)?;
+    j.keep("Character ", "characters", &(character + springs))?;
     j.keep("Character ", "anims", skald_start::FIGURE[1])
 }

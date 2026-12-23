@@ -1,5 +1,5 @@
 //! Lose Körper: aufstellen, anstoßen, versetzen, ihre Bewegung lesen. Weiche zählen dazu.
-use super::{Phys, V, g, layer::*, pose, shape, v};
+use super::{Phys, V, g, layer::*, nature, pose, shape, v};
 use crate::scene::ColliderDesc;
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
@@ -22,14 +22,11 @@ impl Phys {
             "a loose body cannot use the collider shape 'mesh', give it a hull, box, sphere, capsule or cylinder"
         );
         if let Some(b) = shape::builder(d, scale, self.meshes.get(model))? {
-            let body = RigidBodyBuilder::dynamic()
-                .ccd_enabled(d.fast)
-                .pose(pose(p, q))
-                .linear_damping(0.15)
-                .angular_damping(0.4)
-                .user_data(id as u128);
+            let body = nature::body(RigidBodyBuilder::dynamic(), d)?;
+            let body = body.ccd_enabled(d.fast).pose(pose(p, q)).user_data(id as u128);
+            let heft = nature::weight(&b.shape, d, scale, mass);
             let base = if mass >= HEFT || d.carries { HEAVY } else { LIGHT };
-            let shape = self.dress(b.translation(v(d.offset * scale)).mass(mass), d, id, base)?;
+            let shape = self.dress(b.translation(v(d.offset * scale)).mass_properties(heft), d, id, base)?;
             let shape = shape.active_events(ActiveEvents::COLLISION_EVENTS);
             let (h, _) = self.w.insert(body, shape);
             self.bodies.insert(id, h);
@@ -40,7 +37,9 @@ impl Phys {
         if let Some(mid) = self.flesh_mid(id) {
             return self.shove_flesh(id, |p| dv + spin.cross(p - mid));
         }
-        if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
+        let Some(h) = self.bodies.get(&id).copied() else { return };
+        self.free_far(h);
+        if let Some(b) = self.w.bodies.get_mut(h) {
             let (l, a) = (g(b.linvel()) + dv, g(b.angvel()) + spin);
             b.set_linvel(v(l), true);
             b.set_angvel(v(a), true);
@@ -61,7 +60,9 @@ impl Phys {
         if self.flesh.contains_key(&id) {
             return self.flesh_motion(id);
         }
-        let b = self.w.bodies.get(*self.bodies.get(&id)?)?;
-        Some((g(b.linvel()), g(b.angvel()), b.mass(), b.is_sleeping()))
+        let h = *self.bodies.get(&id)?;
+        let b = self.w.bodies.get(h)?;
+        let (vel, spin) = self.paused(h).unwrap_or((g(b.linvel()), g(b.angvel())));
+        Some((vel, spin, b.mass(), b.is_sleeping()))
     }
 }

@@ -1,5 +1,8 @@
 //! Skelette: welche Knochen Wirbelsäule, Arme, Beine und Stoffbahnen sind und wie sie in Ruhe liegen.
-use super::beast::{BeastDesc, Plan, Tree};
+use super::{
+    beast::{BeastDesc, Plan, Tree},
+    side::{Helper, Springs},
+};
 use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
 use skald_asset::Bone;
@@ -43,6 +46,10 @@ pub struct Rig {
     pub(super) sheets: Vec<Sheet>,
     /// Knochen, die starr an ihren Eltern hängen: Weder Pose noch Schritt noch Stoff bestimmen sie
     pub(super) loose: Vec<usize>,
+    /// Die davon, die der Haltung folgen: Verdrehknochen, Wirbel, Finger
+    pub(super) helpers: Vec<Helper>,
+    /// Und die, die nachfedern (`[spring.…]`)
+    pub(super) springs: Vec<Springs>,
     pub ankle: f32,
     /// Kein Mensch: Knochenketten statt Arme und Beine, der Körper folgt einer Linie (`e:body`)
     pub free: Option<Free>,
@@ -143,6 +150,8 @@ impl Rig {
             toe: [None; 2],
             sheets: vec![],
             loose: vec![],
+            helpers: vec![],
+            springs: vec![],
             ankle: 0.0,
             free: None,
             beast: None,
@@ -161,6 +170,8 @@ impl Rig {
             ankle: b.bind[b.need("foot_l")?].y,
             sheets,
             loose: vec![],
+            helpers: vec![],
+            springs: vec![],
             names: b.names,
             parent: b.parent,
             bind: b.bind,
@@ -172,6 +183,9 @@ impl Rig {
     /// Was sich ein für alle Mal ausrechnen lässt
     fn done(mut self) -> Self {
         self.loose = (0..self.bind.len()).filter(|b| !self.posed(*b)).collect();
+        if self.human() {
+            self.helpers = Helper::find(&self);
+        }
         if !self.sheets.is_empty() {
             let u = self.bind[self.spine[0]].y / 0.96;
             let body = super::cloth::body(&self, |b| (Quat::IDENTITY, self.bind[b]), u);

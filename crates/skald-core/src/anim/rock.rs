@@ -54,7 +54,7 @@ impl Rock {
         let turn = if lo < hi + 0.5 { lo } else { -hi };
         Some(e1 * turn.cos() + e2 * turn.sin())
     }
-    /// Ein Fußgelenk unter der Kante bleibt so weit davor
+    /// Ein Hand- oder Fußgelenk unter der Kante bleibt so weit davor
     pub(super) fn before(&self, at: Vec3, gap: f32) -> Vec3 {
         let x = (self.p - at).dot(self.n);
         if at.y > self.top || x > self.deep { at } else { at + self.n * (gap + x).max(0.0) }

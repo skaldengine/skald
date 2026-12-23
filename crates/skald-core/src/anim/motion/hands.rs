@@ -4,9 +4,11 @@ use super::{
         animator::{Animator, Frame},
         arms::held,
         math::{FWD, smooth, turn_to},
+        side::{Fists, angle},
     },
     feet::bend,
     map::RigMap,
+    mixer::Motion,
 };
 use glam::{Quat, Vec3};
 use skald_asset::motion::Human as H;
@@ -50,6 +52,9 @@ impl Stock {
         self.goal = [at.is_some(), aim.is_some()].map(|on| if on { 1.0 } else { 0.0 });
     }
 }
+
+/// Links, rechts
+const SIDE: [f32; 2] = [-1.0, 1.0];
 
 /// Richtung vom Handgelenk zu den Knöcheln in Ruhe
 fn knuckles(f: &Frame, k: usize) -> Vec3 {
@@ -126,6 +131,25 @@ impl Animator {
         };
         let rot = turn_to((rod, along), (FWD, knuckles(f, 0)));
         self.reach_hand(f, map, 0, &Reach { pos, rot: Some(rot), w });
+    }
+    /// Hände aus Schlüsseln in die Haltung schreiben. Wer einen Knochen für alle Finger hat, bei dem steht es schon da
+    pub(super) fn write_fists(&self, m: &mut Motion) {
+        for (k, i) in H::FINGERS.into_iter().enumerate() {
+            if m.map.skel.len() == H::COUNT && m.map.bone[i].is_none() {
+                m.key.rot[i] = Quat::from_axis_angle(FWD, SIDE[k] * self.side.fists.bent(k));
+            }
+        }
+    }
+    /// Wie weit die Hände in der fertigen Haltung geschlossen sind. An der Waffe greift auch die linke zu
+    pub(super) fn read_fists(&mut self, m: &Motion) {
+        if self.rig.helpers.is_empty() || m.now.rot.len() != H::COUNT {
+            return;
+        }
+        let left = m.two.x.x.max(if m.stock.active() { 1.0 } else { 0.0 });
+        for (k, i) in H::FINGERS.into_iter().enumerate() {
+            let c = Fists::from_bend(angle(m.now.rot[i], FWD) * SIDE[k]);
+            self.side.fists.pose[k] = if k == 0 { c.max(0.8 * left) } else { c };
+        }
     }
     /// Waffen liegen in den Händen, wie auch immer die dorthin gekommen sind
     pub(super) fn hold_weapons(&mut self, f: &Frame) {

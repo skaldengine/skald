@@ -5,7 +5,7 @@ skald build
 skald pack check "dist/My Game"
 ```
 
-`skald build` runs `check`, takes the player, which is the engine without its dev tools, and puts everything the game uses into `dist/<title>/`. That needs a graphics card, because the assets are cooked in the process. The player comes with the engine. Only who has [built Skald from its sources](getting-started.md#build-from-source) needs Cargo here: then the player is compiled too, so that it contains the changes to the engine. `skald pack check` then reads the finished folder completely, as a last test before it goes out.
+`skald build` runs `check`, takes the player, which is the engine without its dev tools, and puts everything the game uses into `dist/<title>/`. The folder `art/` of a game, for scripts and files its models are made from, stays out. That needs a graphics card, because the assets are cooked in the process. The player comes with the engine. Only who has [built Skald from its sources](getting-started.md#build-from-source) needs Cargo here: then the player is compiled too, so that it contains the changes to the engine. `skald pack check` then reads the finished folder completely, as a last test before it goes out.
 
 All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/` and `pictures/`. `pictures.toml` is there so that players can write a [report](graphics-cards.md#a-report-from-somebody-elses-computer) with `--report`. Of the models, textures and skies only those that a scene, a character or `preload` names. Recordings in `speech/` come along with their finished lip movements.
 
@@ -25,11 +25,38 @@ A game that people [play together](networking.md) can be its own server: `"My Ga
 
 If a pack file is missing, damaged or comes from another build, the game says so and names the file.
 
+## Linux
+
+`skald build` makes the game for the system it runs on. For a Linux version, run `skald build` on Linux with the same game. Nobody has done that with a graphics card yet, tell us how it went.
+
+| | |
+|---|---|
+| Start | The program is called like the game, without an ending: `"./My Game"`. It has to stay executable: `tar` and `zip` on Linux keep that, a zip file packed on Windows does not. Then `chmod +x "My Game"` helps. |
+| Needs | `libvulkan.so.1` and a Vulkan driver, `libasound.so.2`, `libudev.so.1`, on X11 also `libxkbcommon-x11.so.0`. Every usual desktop has them. A computer without a desktop that runs only `--server` needs `libasound2` and `libudev1` as well. |
+| Age of the system | The program runs on systems whose glibc is as new as that of the computer that built the engine, or newer. For players with older systems, pack the engine on an old one, such as Ubuntu 22.04. |
+| Icon | A program for Linux contains none. Launchers take it from a `.desktop` file that you put beside it or that the store writes. |
+| Messages | If the game cannot start and there is no terminal, it shows the reason with `zenity`, `kdialog` or `xmessage`, whichever is there. |
+| Names | Linux tells `Chair.glb` from `chair.glb`, Windows does not. `skald check` on Linux finds names that are written differently. |
+
+There is no version for [macOS](limitations.md#hardware).
+
 ## Licence and credits
 
 Skald is under the [Apache License 2.0](../../LICENSE). Your game belongs to you: you can sell it and keep its source closed. The finished game contains a part of the engine, and with it work of others, such as the shaders of FSR 3.1 by AMD (MIT). Their licences ask that their text comes along: copy `LICENSE` and the folder `licences/` of the engine into the folder of the finished game. If you have built Skald from its sources, `python scripts/pack_engine.py` makes both.
 
 We would be glad to find "Made with Skald" in the credits of your game. This is a request, not a condition. A game from `skald new` shows the line in its pause menu, from `scripts/start.luau`.
+
+## Name, version and icon
+
+```toml
+title = "The Quiet Mill"
+version = "1.4.2"
+
+[build]
+icon = "icon.png"
+```
+
+Explorer and Task Manager show the title of the game as the name of the program, and the version in its properties. Windows compares versions by up to four numbers, which are read from the front: `"1.4.2-beta"` counts as 1.4.2.0. The icon is Skald's, unless the game names a square picture of its own folder, at least 256×256 pixels. All of it is written into the finished file, nothing is compiled for it. Raise `version` with every release: it also stands [in saves](saving.md#slots), and players can read it to you from the [settings](settings.md#skaldmenu).
 
 ## Ways to split
 
@@ -39,13 +66,6 @@ In `game.toml`:
 [build]
 split = "scenes"
 max_size = "1900MB"
-```
-
-The icon of the program is Skald's, unless the game names a square picture of its own folder, at least 256×256 pixels. Explorer and Task Manager show the title of the game as the name of the program. Both are written into the finished file, nothing is compiled for them.
-
-```toml
-[build]
-icon = "icon.png"
 ```
 
 | Key of `[build]` | Default | Meaning |

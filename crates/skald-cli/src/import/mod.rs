@@ -22,22 +22,27 @@ mod single;
 mod skeleton;
 mod split;
 mod store;
+mod swing;
 mod tangents;
 #[cfg(test)]
 mod tests;
 mod textures;
 mod tones;
+mod vrm;
 
 use crate::names::{name_ok, slug};
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use skald_core::files::Workspace;
 use skald_read::gltf::Doc;
-use std::path::{Path, PathBuf};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
 
 #[derive(clap::Args, Clone)]
 pub struct Opts {
-    /// File: .glb, .gltf, .fbx or .obj, a motion as .bvh, a recipe for motions as .toml, a folder with any of them,
-    /// or the name of an earlier import to repeat it
+    /// File: .glb, .gltf, .vrm, .fbx or .obj, a motion as .bvh or .vrma, a recipe for motions as .toml, a folder with
+    /// any of them, or the name of an earlier import to repeat it
     file: PathBuf,
     /// Name in the game, default is the file name. For a folder it goes in front of the name of each file
     #[arg(long)]
@@ -63,7 +68,7 @@ pub struct Opts {
     /// Cut-out parts such as leaves do not sway in the wind
     #[arg(long)]
     calm: bool,
-    /// Import only the animations of the file, not its model. Always so for .bvh
+    /// Import only the animations of the file, not its model. Always so for .bvh and .vrma
     #[arg(long)]
     motions: bool,
     /// Import only the model, not its animations
@@ -72,7 +77,7 @@ pub struct Opts {
     /// Motions: library to add to, `motions/<library>.skmo`. Default is the name
     #[arg(long)]
     library: Option<String>,
-    /// Motions: TOML file that assigns bones, for names that are not recognised: hips = "MyPelvis"
+    /// TOML file that assigns bones, for names that are not recognised: hips = "MyPelvis". For models and motions
     #[arg(long)]
     bones: Option<PathBuf>,
     /// Motions: only this part, in seconds: 1.5,4
@@ -84,6 +89,14 @@ pub struct Opts {
     /// Motions: origin and licence, is written into the library
     #[arg(long)]
     credit: Option<String>,
+}
+impl Opts {
+    /// Knochen von Hand: Skald-Name → Name in der Datei
+    fn own_bones(&self) -> Result<BTreeMap<String, String>> {
+        let Some(f) = &self.bones else { return Ok(BTreeMap::new()) };
+        let what = || f.display().to_string();
+        toml::from_str(&std::fs::read_to_string(f).with_context(what)?).with_context(what)
+    }
 }
 pub fn range(s: &str) -> Result<[f32; 2], String> {
     let v: Vec<f32> = s.split([',', ';']).filter_map(|x| x.trim().parse().ok()).collect();

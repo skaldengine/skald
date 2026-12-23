@@ -3,9 +3,9 @@ use crate::tools;
 use anyhow::{Result, ensure};
 use skald_core::files::Workspace;
 
-pub fn check(root: &Workspace, game: &str) -> Result<()> {
-    let e = tools::check(root, game)?;
-    tools::long_files(root, game)?.iter().for_each(|h| println!("{h}"));
+pub fn check(root: &Workspace, game: &str, all: bool) -> Result<()> {
+    let e = tools::check(root, game, all)?;
+    tools::hints(root, game)?.iter().for_each(|h| println!("{h}"));
     e.iter().for_each(|e| println!("{e}"));
     ensure!(e.is_empty(), "{} error{} found", e.len(), if e.len() == 1 { "" } else { "s" });
     println!("Everything is fine");

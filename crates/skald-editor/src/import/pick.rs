@@ -81,7 +81,7 @@ impl Pick {
                 }
             }
             if self.files.is_empty() {
-                let t = format!("No models here. The import reads {} and .bvh", skald_read::endings());
+                let t = format!("No models here. The import reads {}, .bvh and .vrma", skald_read::endings());
                 ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
             }
         });

@@ -105,12 +105,19 @@ local function entries(p, x, y, size, a, align)
     end
 end
 
--- Pause. o: { title, items, note, closed = f }
+-- Wer das Menü geöffnet hat, wenn mehrere an diesem Bildschirm spielen
+local function whose(p, x, y, a)
+    local text = string.gsub(B.say("player"), "{n}", tostring(p.n or 1))
+    local w = B.text(x, y, text, 15, { align = 0.5, a = a, color = "dim" })
+    if p.color then ui:rect(x - w / 2 - 20, y - 5, 10, 10, { p.color[1], p.color[2], p.color[3], a }, 5) end
+end
+
+-- Pause. o: { title, items, note, closed = f, by = Eintrag aus skald/players }
 function M.pause(o)
     o = o or {}
     local items = o.items
         or { { B.say("resume"), "back" }, { B.say("settings"), "settings" }, { B.say("quit"), "quit" } }
-    local p = { blur = 1, can_close = true, leave = o.closed }
+    local p = { blur = 1, can_close = true, leave = o.closed, by = o.by }
     list(p, items)
     function p.draw(a)
         ui:rect(0, 0, ui.width, 1080, B.col("shade", 0.58 * a))
@@ -119,6 +126,7 @@ function M.pause(o)
         B.text(x, top - 60, o.title or B.say("pause"), 46, { align = 0.5, a = a, spacing = 0.18, max = ui.width - 100 })
         ui:gradient(x - 170, top - 12, 170, 2, B.col("accent", 0), B.col("accent", 0.9 * a), false)
         ui:gradient(x, top - 12, 170, 2, B.col("accent", 0.9 * a), B.col("accent", 0), false)
+        if o.by then whose(o.by, x, top + 14, a) end
         entries(p, x, top + 70, 24, a, 0.5)
         if o.note then
             B.text(x, top + 120 + #items * 57, o.note, 15, { align = 0.5, a = a, color = "dim", max = ui.width - 100 })

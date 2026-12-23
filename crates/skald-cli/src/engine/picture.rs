@@ -93,16 +93,13 @@ impl Engine {
             // Von außen gesehen hat die Figur einen Körper und nichts vor dem Auge
             v.instances.retain(|i| i.flags & I_HELD == 0);
             v.instances.iter_mut().for_each(|i| i.flags &= !I_UNSEEN);
-            w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0]);
+            w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0], 0);
         }
         v.flat = w.flat_view(eye.free().then_some(&v.cam), 1.0, self.size);
         v.debug = eye.debug;
         if eye.debug == marks::VIEW {
             v.debug = 0;
             marks::draw(&w, &mut v, self.size);
-        }
-        if let Some(l) = &mut self.land {
-            l.show(&mut self.r, &w, &mut v, self.gentle)?;
         }
         drop(w);
         let more = if eye.free() || v.flat.is_some() { vec![] } else { self.other_views(&v) };
@@ -113,6 +110,9 @@ impl Engine {
         views.extend(more);
         for k in 1..views.len() {
             views[k].stamps = views[0].stamps.clone();
+        }
+        if let Some(l) = self.land.as_mut().filter(|_| views[0].flat.is_none()) {
+            l.show(&mut self.r, &self.game.world.borrow(), &mut views, self.gentle)?;
         }
         if let Some(t) = &mut top {
             let own = (views[0].cam.pos, views[0].cam.target);

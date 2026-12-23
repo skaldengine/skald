@@ -5,6 +5,7 @@
 struct Patch {
     float3 pos;
     uint normal;
+    float wide; // Halbmesser der Scheibe, auf der sich das Licht des Stücks verteilt, 0 = ein Punkt
 };
 struct Light {
     float3 pos;

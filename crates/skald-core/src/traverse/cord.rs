@@ -27,6 +27,8 @@ pub struct Cord {
     /// Sekunden ohne Bewegung
     still: f32,
     held: bool,
+    /// Hing jemand daran, seit es zuletzt stillstand?
+    used: bool,
     /// In diesem Bild schon bewegt
     pub fresh: bool,
 }
@@ -36,7 +38,7 @@ impl Cord {
         let n = ((len / NODE).ceil() as usize).clamp(4, 80) + 1;
         let d = desc.end.map_or(Vec3::NEG_Y * len, |e| e - at);
         let p = (0..n).map(|k| at + d * k as f32 / (n - 1) as f32).collect();
-        Self { desc, len, p, v: vec![Vec3::ZERO; n], still: 0.0, held: false, fresh: false }
+        Self { desc, len, p, v: vec![Vec3::ZERO; n], still: 0.0, held: false, used: false, fresh: false }
     }
     /// Seitliche Richtung an jedem Punkt, ohne dass sich das Seil um sich selbst verdreht
     pub fn sides(&self) -> Vec<Vec3> {
@@ -86,6 +88,7 @@ impl Cord {
             self.still = 0.0;
         }
         self.held = load.is_some();
+        self.used = (self.used || self.held) && !self.asleep();
         if self.asleep() || dt <= 0.0 {
             return;
         }
@@ -142,6 +145,17 @@ impl Cord {
         }
         let most = self.p.iter().zip(&old).map(|(a, b)| a.distance_squared(*b)).fold(0.0, f32::max).sqrt();
         self.still = if most < 0.02 * dt { self.still + dt } else { 0.0 };
+    }
+    /// Ein Bild weit weg von jedem Blick. Nur wer losgelassen wurde, schwingt noch aus, sonst zieht es mit seinem Anfang um
+    pub fn far(&mut self, at: Vec3, dt: f32, feel: &Touch) {
+        if self.used {
+            return self.step(at, None, Vec3::ZERO, dt, feel);
+        }
+        let by = at - self.p[0];
+        if by != Vec3::ZERO && self.desc.end.is_none() {
+            self.p.iter_mut().for_each(|p| *p += by);
+            self.still = 0.0;
+        }
     }
     /// Welche Punkte nicht frei sind und wohin sie gehören
     fn pins(&self, at: Vec3, load: Option<&Load>) -> Vec<Option<Vec3>> {
@@ -220,5 +234,21 @@ mod tests {
             c.step(at, None, Vec3::ZERO, 1.0 / 60.0, &feel);
         }
         assert!(c.asleep() && c.p.last().unwrap().distance(Vec3::Y * 3.0) < 0.05);
+    }
+    #[test]
+    fn a_rope_nobody_sees_swings_out_and_follows_its_beginning() {
+        let p = Phys::default();
+        let feel = Touch { phys: &p, height: None, own: 0 };
+        let (at, dt) = (Vec3::Y * 8.0, 1.0 / 60.0);
+        let mut c = Cord::new(RopeDesc { length: 5.0, ..Default::default() }, at, 0.0);
+        let load = Load { s: 4.0, hand: Vec3::new(3.0, 5.4, 0.0), foot: None, throw: None };
+        c.step(at, Some(load), Vec3::ZERO, dt, &feel);
+        assert!(c.p.last().unwrap().x > 0.1);
+        for _ in 0..5000 {
+            c.far(at, dt, &feel);
+        }
+        assert!(c.p.last().unwrap().distance(Vec3::Y * 3.0) < 0.05, "{:?}", c.p.last());
+        c.far(at + Vec3::X, dt, &feel);
+        assert!(c.p.last().unwrap().distance(Vec3::new(1.0, 3.0, 0.0)) < 0.05 && !c.used);
     }
 }
