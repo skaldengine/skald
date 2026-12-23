@@ -27,7 +27,11 @@ impl Land {
         let s = self.setting();
         for l in &self.late {
             let new = l.apply(p, h, least, &s);
-            let k = if l.d.kind == LayerKind::Rough { banks(self.shore.as_ref(), p) } else { 1.0 };
+            let k = if matches!(l.d.kind, LayerKind::Rough | LayerKind::Crags) {
+                banks(self.shore.as_ref(), p)
+            } else {
+                1.0
+            };
             h += (new - h) * k;
         }
         self.beds(p, h, false)

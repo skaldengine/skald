@@ -92,6 +92,7 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `hills` | Soft rolling ground | `height` 40, `size` 400, `octaves` 5, `rough` 0.5 |
 | `mountains` | Ridges and valleys | `height` 500, `size` 1800, `octaves` 7, `sharp` 1.0, `warp` 0.35 (how far ridges bend) |
 | `rough` | Bumps and stones, the detail for near | `height` 0.35, `size` 6, `octaves` 4 |
+| `crags` | Rock faces break up into ribs and runnels that follow the fall of the slope, fine ones running into large ones. Only where it is steep | `height` 4 (from runnel to rib), `size` 16 (from rib to rib), `octaves` 3, `sharp` 0.6 (broad ribs, narrow runnels), `angle` 34 (from this slope on) |
 | `peak` | One mountain | `at`, `radius` 600, `height` 400, `sharp` 1.0 |
 | `plateau` | A flat top or a clearing with an even floor | `at`, `radius` 120 or `area`, `height` (otherwise what is there), `soft` 40 |
 | `valley` | A trough along a line | `rows`, `width` 200, `depth` 60, `soft` 1.0 (0 = canyon, 1 = round) |
@@ -106,7 +107,7 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `lake` | See [Rivers and lakes](#rivers-and-lakes) | |
 | `strokes` | What was drawn by hand, see [Strokes](#strokes) | |
 
-`erosion`, `slump`, `smooth`, `river` and `lake` need to know the whole land. They work on the points of `grid`, and all layers before them do too. Layers after the last of them are computed for every point of the ground, down to `cell`. So put `rough`, `strokes` and small forms at the end.
+`erosion`, `slump`, `smooth`, `river` and `lake` need to know the whole land. They work on the points of `grid`, and all layers before them do too. Layers after the last of them are computed for every point of the ground, down to `cell`. So put `crags`, `rough`, `strokes` and small forms at the end.
 
 ### Where
 
