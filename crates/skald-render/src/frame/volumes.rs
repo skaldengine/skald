@@ -1,4 +1,4 @@
-//! Rauch, Brand und Explosion als Bilderfolgen von Volumen, siehe shaders/volume.slang. Ein grobes Gitter je Volumen
+//! Rauch, Brand und Explosion als Bilderfolgen von Volumen, siehe shaders/effect_volume.slang. Ein grobes Gitter je Volumen
 //! hält fest, wie viel Licht im Rauch ankommt, danach wandert der Blick hindurch. Ohne Volumen kostet es nichts.
 use super::{Ctx, pipes::veil};
 use crate::{VolumeTex, VolumeView};
@@ -11,7 +11,7 @@ use std::collections::HashMap;
 const MOST: usize = 8;
 const CELLS: [u32; 3] = [32, 40, 32];
 
-/// Gegenstück: `Vol` in shaders/volume.slang
+/// Gegenstück: `Vol` in shaders/effect_volume.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Vol {
@@ -45,7 +45,7 @@ pub struct Volumes {
 }
 impl Volumes {
     pub fn new(pl: &mut Pipelines) -> Self {
-        let f = "volume.slang";
+        let f = "effect_volume.slang";
         let draw = pl.add(veil("volumes", f, ["vol_vs", "vol_fs"]));
         Self { light: pl.compute(f, "vol_light"), draw, cells: None, now: vec![] }
     }

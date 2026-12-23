@@ -4,6 +4,7 @@ use anyhow::{Context, Result, bail, ensure};
 use glam::Vec3;
 use serde_json::{Value, json};
 use skald_asset::make::save_png;
+use skald_core::files::Workspace;
 use skald_matter::{ALL, Look, Preset, find, sheet};
 use std::path::{Path, PathBuf};
 
@@ -61,12 +62,11 @@ impl Wish {
     }
 }
 
-pub fn run(root: &Path, game: &str, c: &Cmd) -> Result<Value> {
+pub fn run(root: &Workspace, game: &str, c: &Cmd) -> Result<Value> {
     match c {
         Cmd::List { word } => list(word.as_deref()),
         Cmd::New { name, like, look, px } => {
-            let dir = root.join("games").join(game);
-            ensure!(dir.join("game.toml").exists(), "There is no game '{game}'. Create it: skald new {game}");
+            let dir = root.game(game);
             create(&dir, name, stock(like)?, &look.look(*px)?)
         }
         Cmd::Sheet { names, look, out } => draw(names, &look.look(1024)?, &root.join(out)),

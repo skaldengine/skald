@@ -1,10 +1,10 @@
 //! Hinweis auf Szenen, die niemand mehr gern öffnet. Kein Fehler.
 use anyhow::Result;
 use skald_core::assets::Assets;
+use skald_core::files::Workspace;
 use skald_edit::{LONG, Project};
-use std::path::Path;
 
-pub fn long_files(root: &Path, game: &str) -> Result<Vec<String>> {
+pub fn long_files(root: &Workspace, game: &str) -> Result<Vec<String>> {
     let a = Assets::open(root, game)?;
     let mut p = Project::new(&a.game);
     let mut v = vec![];

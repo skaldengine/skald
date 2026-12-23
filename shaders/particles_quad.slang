@@ -1,5 +1,6 @@
 // Schneeflocken als Vierecke zur Kamera. Sie entstehen allein aus der Zeit. Andere Teilchen: effects.slang
 #pragma once
+#include "ambient.slang"
 #include "lights.slang"
 #include "mask.slang"
 #include "math.slang"
@@ -16,7 +17,7 @@ struct V {
 static const float2 Q[6] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, -1), float2(1, 1), float2(-1, 1) };
 
 float3 light_at(Frame* f, float3 p) {
-    float3 c = f->ambient * .9 + f->sun_color * .10;
+    float3 c = ambient_mean(f, p) * .9 + f->sun_color * .10;
     Cell cell = cell_at(f, p);
     for (uint k = 0; k < min(cell.n, 10u); k++) {
         Entry e = f->lamps->entries[cell.at + k];

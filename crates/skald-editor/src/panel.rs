@@ -53,9 +53,22 @@ pub const PANELS: &[&PanelInfo] = &[
     &crate::viewport::PANEL,
     &crate::library::PANEL,
     &crate::console::PANEL,
+    &crate::sequence::PANEL,
+    &crate::story::PANEL,
+    &crate::data::PANEL,
+    &crate::sound::PANEL,
+    &crate::player::PANEL,
+    &crate::bots::PANEL,
+    &crate::profile::PANEL,
     &crate::inspector::PANEL,
     &crate::environment::PANEL,
+    &crate::material::PANEL,
+    &crate::moves::PANEL,
+    &crate::clips::PANEL,
+    &crate::review::PANEL,
     &crate::settings::PANEL,
+    &crate::start::PANEL,
+    &crate::manual::PANEL,
 ];
 
 pub fn find(id: &str) -> Option<&'static PanelInfo> {

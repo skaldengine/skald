@@ -20,7 +20,7 @@ mod walk;
 
 pub use address::version;
 pub use open::{HostOpts, JoinOpts, Lobby};
-pub use party::{Member, Party, PartyOpts};
+pub use party::{Member, Party, PartyOpts, Turn};
 pub use past::{Past, Shot, Stand, ray};
 pub use players::Player;
 pub use roll::{Coming, Kept, Round, between};

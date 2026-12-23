@@ -12,7 +12,7 @@ mod view;
 mod water;
 mod wide;
 
-pub use frame::{Libraries, Method, SNAP};
+pub use frame::{Libraries, Method, RoomGpu, SNAP};
 pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
 pub use overlay::Overlay;

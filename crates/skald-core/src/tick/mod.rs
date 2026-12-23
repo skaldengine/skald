@@ -1,6 +1,7 @@
 //! Ein Bild Spielzeit: Bewegung, Animation, Physik, Treffer, Teilchen.
 mod attach;
 mod attack;
+mod matter;
 mod traces;
 mod walk;
 
@@ -54,7 +55,9 @@ impl World {
         self.move_bodies();
         self.follow();
         self.attacks(&chars);
+        self.drape();
         self.move_fx();
+        self.sketch();
         self.sense_ai();
         self.step_acoustics();
     }
@@ -85,12 +88,17 @@ impl World {
         self.place_colliders();
         self.tend_water_level();
         self.tiles();
+        self.push_matter();
         let ents = &mut self.entities;
         self.phys.step(self.dt.max(1e-4), |id, p, q| {
             if let Ok(i) = ents.binary_search_by_key(&id, |e| e.id) {
                 (ents[i].pos, ents[i].rot) = (p, q);
+                if let Some(b) = &mut ents[i].body {
+                    b.at = (p, q, b.at.2);
+                }
             }
         });
+        self.hear_matter();
     }
     /// Teilchen, dazu Quellen und Klingenspuren, die ihrem Ding folgen
     fn move_fx(&mut self) {

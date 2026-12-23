@@ -1,5 +1,6 @@
 // Alles, was fällt: Regen, Hagel, Flocken, Sand, dazu Spritzer am Boden und Tropfen von Kanten. Jedes Teil entsteht
 // allein aus der Zeit und dem Weg des Windes, nichts davon rechnet das Programm.
+#include "ambient.slang"
 #include "cloud_shade.slang"
 #include "ground_maps.slang"
 #include "lamp_cell.slang"
@@ -35,7 +36,7 @@ V none() {
 /// Licht an einem Ort: Himmel, Sonne von hinten durch den Tropfen, nahe Lampen. weiss: wie viel vom Himmel es zeigt
 float3 lit(Frame* f, float3 p, float3 d, float durch, float weiss = 1.05) {
     float c = saturate(dot(d, f->sun_dir));
-    float3 l = f->ambient * weiss + f->air->flash_color * f->air->flash * .02;
+    float3 l = ambient_mean(f, p) * weiss + f->air->flash_color * f->air->flash * .02;
     l += f->sun_color * (.05 + durch * pow(c, 6)) * cloud_shade(f, p);
     Cell near = cell_at(f, p);
     for (uint k = 0; k < min(near.n, 6u); k++) {

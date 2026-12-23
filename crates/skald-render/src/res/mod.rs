@@ -34,6 +34,8 @@ pub struct Resources {
     pub images: Vec<Image>,
     pub materials: Vec<MaterialGpu>,
     pub material_ids: HashMap<String, u32>,
+    /// Ein Material hat Lack oder weitere Lagen: Dann läuft der größere Durchgang, siehe geometry_resolve.slang
+    pub rich: bool,
     pub skinned: Vec<Skinned>,
     pub pool: Option<Buffer>,
     pub mesh_buf: Option<Buffer>,
@@ -64,6 +66,7 @@ impl Resources {
             images: vec![],
             materials: vec![],
             material_ids: HashMap::new(),
+            rich: false,
             skinned: vec![],
             pool: None,
             mesh_buf: None,

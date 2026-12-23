@@ -40,7 +40,7 @@ impl Pane {
         if let Some([x, y]) = p.pos.filter(|p| on_screen(el, *p)) {
             w = w.with_position(PhysicalPosition::new(x, y));
         }
-        let win = el.create_window(w)?;
+        let win = el.create_window(crate::window::dress(w))?;
         let z = win.inner_size();
         let (display, handle) = (win.display_handle()?.as_raw(), win.window_handle()?.as_raw());
         let swap = Swapchain::new(gpu, display, handle, (z.width, z.height), skald_gpu::Sync::On, false)?;

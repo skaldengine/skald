@@ -88,6 +88,7 @@ fn look(p: &Project, i: Item, k: Kind, key: &str) -> Option<(&'static str, Color
     Some(match k {
         Kind::Thing(ThingKind::Light) => (icons::LIGHTBULB, glow("color")),
         Kind::Thing(ThingKind::Mist) => (icons::CLOUD_FOG, Color32::from_rgb(170, 196, 222)),
+        Kind::Thing(ThingKind::Indoor) => (icons::HOUSE, Color32::from_rgb(205, 190, 160)),
         Kind::Thing(ThingKind::Zone) => (icons::BOUNDING_BOX, Color32::from_rgb(140, 210, 190)),
         Kind::Thing(ThingKind::Scatter) if p.get(i, "on").is_none() && p.get(i, "along").is_none() => {
             (icons::PLANT, Color32::from_rgb(150, 205, 120))
@@ -107,7 +108,5 @@ fn look(p: &Project, i: Item, k: Kind, key: &str) -> Option<(&'static str, Color
 }
 /// Lichtfarbe, so hell wie möglich
 fn tint(v: Option<&Value>) -> Color32 {
-    let c = v.and_then(pose::vec3).unwrap_or(Vec3::ONE);
-    let c = (c / c.max_element().max(1e-3)).clamp(Vec3::ZERO, Vec3::ONE).powf(1.0 / 2.2) * 255.0;
-    Color32::from_rgb(c.x as u8, c.y as u8, c.z as u8)
+    crate::tree::bright(v.and_then(pose::vec3).unwrap_or(Vec3::ONE))
 }
