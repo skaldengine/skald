@@ -3,6 +3,7 @@ use super::{
     super::{
         Deed, Net, Player,
         letters::{Letter, SAY, SORT, STATE, VOICE},
+        mates::MATES,
         rules::From,
     },
     Seat,
@@ -19,6 +20,7 @@ const FAR: i32 = 1_000_000;
 
 impl Net {
     pub(super) fn news(&mut self, n: News) {
+        let local = matches!(&n, News::Left { seat, .. } if self.is_local(*seat));
         let Some(s) = self.role.serve() else { return };
         match n {
             News::Joined { seat: k, again } => {
@@ -44,10 +46,19 @@ impl Net {
                 s.changed = true;
             }
             News::Left { seat: k, why } => {
+                // Wer neben ihm saß, geht mit
+                let now = self.now;
+                for j in 0..s.seats.len() {
+                    if s.seats[j].with.take_if(|m| *m == k).is_some() {
+                        s.door.kick(j, &why, &mut *s.line, now);
+                    }
+                }
+                // Einer von hier, den das Spiel hinauswarf
+                self.mates.list.retain(|_, m| m.seat != Some(k));
                 let met = std::mem::take(&mut s.seats[k]).met;
                 s.changed = true;
                 if let Some(p) = self.players[k].take() {
-                    self.deeds.extend((met || p.bot).then_some(Deed::Leave(k, why, p.serial)));
+                    self.deeds.extend((met || local || p.bot).then_some(Deed::Leave(k, why, p.serial)));
                     self.parted.push((k, p));
                 }
             }
@@ -64,6 +75,11 @@ impl Net {
                     s.seats[k].able = Some(key);
                     self.strike(k, 1.0);
                 }
+                Ok(Letter::With(secret)) => {
+                    if !self.sit_beside(k, &secret) {
+                        self.strike(k, 5.0);
+                    }
+                }
                 _ => self.strike(k, 20.0),
             },
             News::Letter { seat: k, .. } => self.strike(k, 20.0),
@@ -73,6 +89,18 @@ impl Net {
                 }
             }
         }
+    }
+    /// Er gehört zu dem mit diesem Geheimnis, und das kennt nur dessen Programm
+    fn sit_beside(&mut self, k: usize, secret: &[u8; 16]) -> bool {
+        let Some(s) = self.role.serve() else { return false };
+        let Some(m) = s.door.holder(secret).filter(|m| *m != k && s.seats[*m].with.is_none()) else { return false };
+        // Sitzt schon jemand neben ihm, ist er selbst ein Erster
+        let count = s.seats.iter().enumerate().filter(|(j, s)| *j != k && s.with == Some(m)).count();
+        if count >= MATES || s.seats.iter().any(|s| s.with == Some(k)) {
+            return false;
+        }
+        s.seats[k].with = Some(m);
+        true
     }
     fn strike(&mut self, k: usize, weight: f32) {
         let now = self.now;
@@ -125,7 +153,7 @@ impl Net {
             v => v,
         };
         let args = args.into_iter().map(fit).collect();
-        self.deeds.push(Deed::Say { message, from: Some(k), args });
+        self.deeds.push(Deed::Say { message, from: Some(k), to: None, args });
     }
     fn card(&mut self, k: usize, data: &[u8]) -> Option<()> {
         let (kind, data) = data.split_last()?;

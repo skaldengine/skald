@@ -8,6 +8,7 @@ mod cells;
 mod follow;
 mod heir;
 mod letters;
+mod mates;
 mod memory;
 mod moment;
 mod open;
@@ -24,6 +25,7 @@ mod voice;
 mod walk;
 
 pub use address::version;
+pub use mates::{Hands, Lines, PersonOpts};
 pub use open::{HostOpts, JoinOpts, Lobby, News};
 pub use party::{Member, Party, PartyOpts, Turn};
 pub use past::{Past, Shot, Stand, ray};
@@ -36,6 +38,7 @@ pub use walk::{Hush, Job};
 
 use crate::{scene::EntityDesc, world::World};
 use follow::Follow;
+use mates::Mates;
 use memory::Memory;
 use serve::Serve;
 use skald_net::{line::Time, share::Value};
@@ -70,9 +73,13 @@ pub enum Deed {
     Say {
         message: usize,
         from: Option<usize>,
+        /// Für wen von denen vor diesem Bildschirm
+        to: Option<usize>,
         args: Vec<Value>,
     },
     Closed(String),
+    /// Der Soundsovielte vor diesem Bildschirm hat keinen Platz im Spiel, und warum
+    Denied(usize, String),
     /// Der Server ging, und jetzt entscheidet dieses Programm
     Takeover,
 }
@@ -120,6 +127,8 @@ pub struct Net {
     pub parted: Vec<(usize, Player)>,
     /// Platz des Spielers an diesem Bildschirm
     pub me: Option<usize>,
+    /// Womit er spielt, und wer noch vor diesem Bildschirm sitzt
+    pub mates: Mates,
     pub role: Role,
     pub deeds: Vec<Deed>,
     /// Mikrosekunden
@@ -159,6 +168,7 @@ impl Net {
             version: 0,
             scene: w.scene_name.clone(),
             me: Some(0),
+            mates: Mates::default(),
             role: Role::Alone,
             deeds: vec![Deed::Join(0)],
             now: 0,
@@ -222,20 +232,21 @@ impl Net {
         self.players.iter_mut().flatten().for_each(|p| (p.figure, p.watching) = (None, None));
         if lead {
             // Wer schon da war, braucht auch hier eine Figur
-            let here = self.seats().filter(|(k, p)| Some(*k) == self.me || p.bot).map(|p| Deed::Join(p.0));
+            let here = self.seats().filter(|(k, p)| self.is_local(*k) || p.bot).map(|p| Deed::Join(p.0));
             self.deeds = here.collect();
         }
         match &mut self.role {
             Role::Serve(s) => {
                 s.fresh();
                 // Bis ihre Szene steht, sind Gäste nicht da
-                let me = self.me;
-                let guests = self.players.iter_mut().enumerate().filter(|(k, _)| Some(*k) != me);
+                let here = self.locals();
+                let guests = self.players.iter_mut().enumerate().filter(|(k, _)| here.iter().all(|l| l.0 != *k));
                 guests.filter_map(|p| p.1.as_mut()).filter(|p| !p.bot).for_each(|p| p.here = false);
                 self.begin_all();
             }
             Role::Follow(f) if f.here.is_some() => {
                 f.fresh();
+                self.refresh_mates();
                 self.tell_ready();
                 let here = self.players.iter().enumerate().filter(|p| p.1.is_some());
                 self.deeds.extend(here.map(|(k, p)| Deed::Player(k, true, p.as_ref().map_or(0, |p| p.serial))));
@@ -258,7 +269,7 @@ impl Net {
     /// Beginn eines Bildes, nach `World::begin`
     pub fn before(&mut self, w: &mut World) {
         self.clock();
-        w.blind = self.me.is_none() && matches!(self.role, Role::Serve(_));
+        w.blind = self.me.is_none() && self.mates.list.is_empty() && matches!(self.role, Role::Serve(_));
         w.panes.follows = !self.leads();
         w.panes.guests = self.guests(w);
         self.bury(w);
@@ -269,6 +280,7 @@ impl Net {
         self.stage.secs += dt as f64;
         self.hear_guests(w.dt);
         self.hear_host();
+        self.hear_mates();
         self.voices(w);
         if !self.leads() {
             self.mirror(w);
