@@ -39,7 +39,7 @@ uint slot(uint3 g, uint q) {
     Instance* i = f->instances + v.x; \
     Mesh* m = f->meshes + i->mesh; \
     Slab s = slab(f, m, v.y); \
-    uint nv = s.c->counts & 0xff, nt = s.c->counts >> 8 & 0xff; \
+    uint nv = s.c.counts & 0xff, nt = s.c.counts >> 8 & 0xff; \
     SetMeshOutputCounts(nv, nt);
 /// Ende beider Mesh-Shader: 124 Dreiecke auf 64 Aufrufe verteilt
 #define TRIANGLES \
@@ -103,7 +103,7 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
     Frame* f = pc.f;
     uint2 c = pc.w->visible[v.id];
     Instance* i = f->instances + c.x;
-    Material* m = f->materials + i->materials[slab(f, f->meshes + i->mesh, c.y).c->counts >> 16];
+    Material* m = f->materials + i->materials[slab(f, f->meshes + i->mesh, c.y).c.counts >> 16];
     // Verworfen wird erst ganz am Ende: Der Intel-Compiler verschiebt sonst das Auslesen von Eckwerten hinter
     // das discard, wo sie auf schmalen Dreiecken Müll sind
     bool weg = false;

@@ -107,7 +107,7 @@ Shard open_patch(Frame* f, uint2 v) {
     q.i = f->instances + q.thing;
     q.m = f->meshes + q.i->mesh;
     q.s = slab(f, q.m, v.y & 0x80ffffff);
-    q.mt = f->materials + q.i->materials[q.s.c->counts >> 16];
+    q.mt = f->materials + q.i->materials[q.s.c.counts >> 16];
     uint3 t = slab_tri(q.m, q.s, v.y >> 24 & 127);
     float3 w[3];
     for (int k = 0; k < 3; k++) {

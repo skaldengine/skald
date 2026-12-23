@@ -52,11 +52,11 @@ void resolve(uint3 id: SV_DispatchThreadID) {
     }
     Point a = e[0], b = e[1], d = e[2];
     float3 p0 = now[0], p1 = now[1], p2 = now[2], q0 = old[0], q1 = old[1], q2 = old[2];
-    Cluster* cl = sl.c;
+    Cluster cl = sl.c;
     // Sehstrahl gegen die Ebene des Dreiecks, dazu sein Zuwachs je Pixel
     VOut v;
     v.pixel = float2(id.xy) + .5;
-    v.ids = uint2(c.x, i->materials[cl->counts >> 16]);
+    v.ids = uint2(c.x, i->materials[cl.counts >> 16]);
     float2 uv = v.pixel * f->res_inv;
     float4 h0 = mul(f->inv_vp, float4(uv * 2 - 1, 1e-3, 1));
     float iw = 1 / h0.w;

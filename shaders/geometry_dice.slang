@@ -13,7 +13,7 @@ bool behind(Frame* f, float3 w[3], bool both) {
 /// Ein Dreieck des Clusters in Teile zerlegen und die im Bild vormerken
 void dice_tri(uint2 v, Instance* i, Mesh* m, Slab s, uint t) {
     Frame* f = pc.f;
-    Material* mt = f->materials + i->materials[s.c->counts >> 16];
+    Material* mt = f->materials + i->materials[s.c.counts >> 16];
     uint3 k = slab_tri(m, s, t);
     Point p[3];
     for (int n = 0; n < 3; n++) p[n] = slab_point(m, s, k[n]);
@@ -48,7 +48,7 @@ void dice(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     Instance* i = pc.f->instances + v.x;
     Mesh* m = pc.f->meshes + i->mesh;
     Slab s = slab(pc.f, m, v.y);
-    for (uint n = t; n < (s.c->counts >> 8 & 0xff); n += 64) dice_tri(v, i, m, s, n);
+    for (uint n = t; n < (s.c.counts >> 8 & 0xff); n += 64) dice_tri(v, i, m, s, n);
 }
 
 struct Bump {
@@ -97,7 +97,7 @@ uint fs_patch(Bump v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_
     uint2 c = pc.w->visible[v.id];
     Instance* i = f->instances + (c.x & 0x1fffff);
     bool weg = i->dissolve > 0 && fbm3(v.local * 26, 4) * 1.15 < i->dissolve;
-    bool both = (f->materials[i->materials[slab(f, f->meshes + i->mesh, c.y & 0x80ffffff).c->counts >> 16]].flags
+    bool both = (f->materials[i->materials[slab(f, f->meshes + i->mesh, c.y & 0x80ffffff).c.counts >> 16]].flags
         & M_TWO_SIDED) != 0;
     if ((i->flags & I_HOLES) != 0 && see_through(f, i, both, v.world, v.pos.xy, front)) weg = true;
     if (weg) discard;

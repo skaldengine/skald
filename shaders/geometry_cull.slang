@@ -4,9 +4,9 @@
 #include "material_pixel.slang"
 
 /// Muss der Fragment-Shader Pixel verwerfen können?
-bool is_cut(Instance* i, Cluster* c) {
+bool is_cut(Instance* i, Cluster c) {
     if ((i->flags & (I_CUT | I_HOLES)) != I_CUT) return (i->flags & I_HOLES) != 0;
-    return (pc.f->materials[i->materials[c->counts >> 16]].flags & M_CUT) != 0;
+    return (pc.f->materials[i->materials[c.counts >> 16]].flags & M_CUT) != 0;
 }
 /// Zum Zeichnen vormerken. `cut` muss für die ganze Welle gleich sein, deshalb der Umweg über `emit`
 void emit_to(uint2 v, uint tris, bool cut) {
@@ -18,10 +18,10 @@ void emit_to(uint2 v, uint tris, bool cut) {
     if (WaveIsFirstLane()) InterlockedAdd(pc.w->l->q[Q_TRIS].n, n);
 }
 /// Steht hier so nah etwas heraus, dass es echte Geometrie braucht?
-float relief_at(Instance* i, Cluster* c, float3 at) {
-    float h = i->skinned == nullptr ? pc.f->materials[i->materials[c->counts >> 16]].relief : 0;
+float relief_at(Instance* i, Cluster c, float3 at) {
+    float h = i->skinned == nullptr ? pc.f->materials[i->materials[c.counts >> 16]].relief : 0;
     if (h <= 0) return 0;
-    return length(at - pc.f->cam) - c->sphere.w * i->scale < relief_end(pc.f, h) ? h : 0;
+    return length(at - pc.f->cam) - c.sphere.w * i->scale < relief_end(pc.f, h) ? h : 0;
 }
 void emit(uint2 v, uint tris, bool cut, bool raised) {
     if (raised) {
@@ -34,14 +34,14 @@ void emit(uint2 v, uint tris, bool cut, bool raised) {
         emit_to(v, tris, false);
 }
 /// Gröbere Cluster gelten auch, solange die feineren nicht da sind
-bool right_level(Instance* i, Mesh* m, Cluster* c) {
-    if (i->skinned != nullptr) return c->lod_error <= i->lod_error && c->parent_error > i->lod_error;
-    if (c->child == FINEST || err_px(i, c->lod_sphere, c->lod_error) <= 1) return true;
-    return c->child != HERE && pc.f->pages->table[m->page_first + c->child] == NONE;
+bool right_level(Instance* i, Mesh* m, Cluster c) {
+    if (i->skinned != nullptr) return c.lod_error <= i->lod_error && c.parent_error > i->lod_error;
+    if (c.child == FINEST || err_px(i, c.lod_sphere, c.lod_error) <= 1) return true;
+    return c.child != HERE && pc.f->pages->table[m->page_first + c.child] == NONE;
 }
-bool turned_away(Instance* i, Cluster* c, float3 at, float r) {
-    if ((pc.f->materials[i->materials[c->counts >> 16]].flags & M_TWO_SIDED) != 0) return false;
-    int4 q = (int4(uint4(c->cone, c->cone >> 8, c->cone >> 16, c->cone >> 24) & 255) ^ 128) - 128;
+bool turned_away(Instance* i, Cluster c, float3 at, float r) {
+    if ((pc.f->materials[i->materials[c.counts >> 16]].flags & M_TWO_SIDED) != 0) return false;
+    int4 q = (int4(uint4(c.cone, c.cone >> 8, c.cone >> 16, c.cone >> 24) & 255) ^ 128) - 128;
     // 127 = keine gemeinsame Richtung. Achse wäre dann 0 und der Vergleich mit NaN je nach Treiber verschieden.
     float3 ax = normalize(float3(.00001, 0, 0)
         + float3(dot(i->m0.xyz, float3(q.xyz)), dot(i->m1.xyz, float3(q.xyz)), dot(i->m2.xyz, float3(q.xyz))));
@@ -56,16 +56,16 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint2 v = pc.w->clusters[k];
     Instance* i = pc.f->instances + v.x;
     Mesh* m = pc.f->meshes + i->mesh;
-    Cluster* c = slab(pc.f, m, v.y).c;
+    Cluster c = slab(pc.f, m, v.y).c;
     if (!right_level(i, m, c)) return;
     float h = 0;
     if (i->skinned == nullptr) {
-        float3 at = obj_center(i, c->sphere);
+        float3 at = obj_center(i, c.sphere);
         h = relief_at(i, c, at);
-        float r = c->sphere.w * i->scale + slack(i, m) + h;
+        float r = c.sphere.w * i->scale + slack(i, m) + h;
         if (!in_frustum(at, r)) return;
         if ((i->flags & (I_TERRAIN | I_WIND)) == 0 && turned_away(i, c, at, r)) return;
-        if (second() ? occluded(at, r, false) : was_hidden(i, c->sphere, r)) {
+        if (second() ? occluded(at, r, false) : was_hidden(i, c.sphere, r)) {
             if (!second()) {
                 uint n = append(Q_RETRY, 1, 64);
                 if (n < pc.w->max_clusters) pc.w->retry[n] = v;
@@ -73,7 +73,7 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
             return;
         }
     }
-    emit(v, c->counts >> 8 & 0xff, is_cut(i, c), h > 0);
+    emit(v, c.counts >> 8 & 0xff, is_cut(i, c), h > 0);
 }
 
 /// Zurückgestelltes noch einmal gegen die neue Tiefe prüfen
@@ -84,8 +84,8 @@ void cull_again(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint2 v = pc.w->retry[k];
     Instance* i = pc.f->instances + v.x;
     Mesh* m = pc.f->meshes + i->mesh;
-    Cluster* c = slab(pc.f, m, v.y).c;
-    float3 at = obj_center(i, c->sphere);
-    float h = relief_at(i, c, at), r = c->sphere.w * i->scale + slack(i, m) + h;
-    if (!occluded(at, r, false)) emit(v, c->counts >> 8 & 0xff, is_cut(i, c), h > 0);
+    Cluster c = slab(pc.f, m, v.y).c;
+    float3 at = obj_center(i, c.sphere);
+    float h = relief_at(i, c, at), r = c.sphere.w * i->scale + slack(i, m) + h;
+    if (!occluded(at, r, false)) emit(v, c.counts >> 8 & 0xff, is_cut(i, c), h > 0);
 }

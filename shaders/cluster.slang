@@ -7,8 +7,9 @@
 /// Nummer eines Clusters im Bild: im immer geladenen Block mit diesem Bit, sonst Platz der Seite · 256 + Nummer darin
 static const uint ROOT = 0x80000000;
 
+/// Cluster und der Speicher, auf den sich seine Verweise beziehen
 struct Slab {
-    Cluster* c;
+    Cluster c;
     uint* data;
 };
 /// Eine Ecke, ausgepackt
@@ -30,21 +31,40 @@ uint thing_at(uint2* visible, uint n) {
     return k < CLUSTERS ? x : x & 0x1fffff;
 }
 
-uint* page_at(Frame* f, uint slot) { return f->pages->chunks[slot >> 9] + (slot & 511) * 32768; }
-
+/// Cluster aus seinem Block holen. Der Treiber von Intel liest über einen umgewandelten und weitergerückten Zeiger
+/// (`(Cluster*)(d + a) + b`) Falsches und stürzt daran ab. Deshalb bleibt der Zeiger am Beginn seines Speichers stehen,
+/// nur Nummern rücken weiter, und der Cluster kommt als Wert heraus.
+Cluster cluster_at(uint* d, uint block, uint nr) {
+    uint at = block + nr * 20;
+    Cluster c;
+    c.sphere = asfloat(uint4(d[at], d[at + 1], d[at + 2], d[at + 3]));
+    c.lod_sphere = asfloat(uint4(d[at + 4], d[at + 5], d[at + 6], d[at + 7]));
+    c.uv = asfloat(uint4(d[at + 8], d[at + 9], d[at + 10], d[at + 11]));
+    c.cone = d[at + 12];
+    // Im Block zählen die Verweise ab seinem Beginn, hier ab `d`
+    c.vert_off = block + d[at + 13];
+    c.tri_off = block + d[at + 14];
+    c.counts = d[at + 15];
+    c.lod_error = asfloat(d[at + 16]);
+    c.parent_error = asfloat(d[at + 17]);
+    c.child = d[at + 18];
+    c.pad = 0;
+    return c;
+}
 Slab slab(Frame* f, Mesh* m, uint id) {
     Slab s;
     if ((id & ROOT) != 0) {
-        s.c = m->clusters + (id & ~ROOT);
+        s.c = m->clusters[id & ~ROOT];
         s.data = m->data;
     } else {
-        s.data = page_at(f, id >> 8);
-        s.c = (Cluster*)s.data + (id & 255);
+        uint slot = id >> 8;
+        s.data = f->pages->chunks[slot >> 9];
+        s.c = cluster_at(s.data, (slot & 511) * 32768, id & 255);
     }
     return s;
 }
 /// Nummer der Ecke im Netz einer Figur
-uint figure_vertex(Mesh* m, Cluster* c, uint k) { return m->cverts[c->vert_off + k]; }
+uint figure_vertex(Mesh* m, Cluster c, uint k) { return m->cverts[c.vert_off + k]; }
 
 float3 corner_pos(Mesh* m, uint2 p) {
     int3 q = int3(p.x & 0x1fffff, (p.x >> 21 | p.y << 11) & 0x1fffff, p.y >> 10 & 0x1fffff);
@@ -69,21 +89,21 @@ float3 slab_pos(Mesh* m, Slab s, uint k, out uint color) {
         color = v->color;
         return v->pos;
     }
-    MeshCorner c = corner_at(s.data, s.c->vert_off, k);
+    MeshCorner c = corner_at(s.data, s.c.vert_off, k);
     color = c.color;
     return corner_pos(m, c.pos);
 }
 float2 slab_uv(Mesh* m, Slab s, uint k) {
     if (m->verts != nullptr) return m->verts[figure_vertex(m, s.c, k)].uv;
-    return corner_uv(s.c->uv, corner_at(s.data, s.c->vert_off, k).uv);
+    return corner_uv(s.c.uv, corner_at(s.data, s.c.vert_off, k).uv);
 }
 /// Drei Nummern im Cluster
 uint3 slab_tri(Mesh* m, Slab s, uint t) {
     uint w;
     if (m->verts != nullptr)
-        w = m->ctris[s.c->tri_off + t];
+        w = m->ctris[s.c.tri_off + t];
     else {
-        uint at = s.c->tri_off + (t * 3 >> 2), r = (t * 3 & 3) * 8;
+        uint at = s.c.tri_off + (t * 3 >> 2), r = (t * 3 & 3) * 8;
         w = s.data[at] >> r;
         if (r > 8) w |= s.data[at + 1] << (32 - r);
     }
@@ -118,7 +138,7 @@ Point unpack(Vertex v) {
 }
 Point slab_point(Mesh* m, Slab s, uint k) {
     if (m->verts != nullptr) return unpack(m->verts[figure_vertex(m, s.c, k)]);
-    return unpack(m, corner_at(s.data, s.c->vert_off, k), s.c->uv);
+    return unpack(m, corner_at(s.data, s.c.vert_off, k), s.c.uv);
 }
 
 /// Kopf eines Strahlenteils: Bereich der UV, Zahl der Ecken und Dreiecke, Fehler, eins leer. Gegenstück: `RayPartGpu`
