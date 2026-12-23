@@ -30,7 +30,7 @@ impl World {
         let mut s = Source::new(id, effect, d.pos);
         (s.name, s.follow, s.vel) = (name, follow, vel);
         (s.offset, s.turn, s.rot) = (d.pos, d.quat(), d.quat());
-        (s.scale, s.rate, s.tint) = (d.scale, d.rate, d.color);
+        (s.scale, s.rate, s.tint, s.light) = (d.scale, d.rate, d.color, d.light);
         self.pursue(&mut s);
         if let Some(n) = s.effect.sound.clone() {
             let how = Ring {

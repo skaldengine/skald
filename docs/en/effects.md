@@ -25,6 +25,7 @@ effect = { name = "torch", pos = [0, 1.7, 0] }
 | `scale` | 1 | Size of the place, the particles and the way they fly |
 | `rate` | 1 | Factor for the number of particles per second |
 | `color` | white | Multiplied with the colors of the effect |
+| `light` | 1 | Factor for its [light](#what-the-light-does) |
 
 In a script:
 
@@ -77,7 +78,7 @@ Weapons, vehicles and games:
 | | y points | |
 |---|---|---|
 | `muzzle_flash` `muzzle_heavy` `muzzle_smoke` | along the barrel | Rifle; shotgun to tank (`scale` 1 to 5); what curls out afterwards |
-| `casing` | up | Leaves along x |
+| `casing` `hull` | up | Leave along x: a brass case, the hull of a shotgun |
 | `bullet` + `_stone` `_earth` `_wood` `_metal` `_glass` `_water` `_snow` | away from the surface | |
 | `grenade` `explosion` `blast_wave` `flashbang` `smoke_grenade` `fire_pool` `rocket_trail` | up | `rocket_trail` leaves along z |
 | `tyre` + `_earth` `_gravel` `_grass` `_snow` `_water` | up | On the car, at the foot of a wheel. `rate` = slip |
