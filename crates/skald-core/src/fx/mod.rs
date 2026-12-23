@@ -3,6 +3,7 @@
 mod again;
 mod bolt;
 mod burst;
+mod homes;
 mod hue;
 mod lamps;
 mod looks;
@@ -32,12 +33,15 @@ use bolt::Bolt;
 use glam::Vec3;
 use lamps::Lamps;
 use pieces::Pieces;
-use ribbon::{Glow, Ribbon};
+use ribbon::{Glow, Ribbon, is_real};
 use ring::Ring;
-use skald_render::{EffectBatch, EffectKind, EffectsView, OwnLook, RibbonVert};
+use skald_render::{EffectBatch, EffectGust, EffectKind, EffectsView, OwnLook, RibbonVert};
 use stock::Stock;
 use tracer::Tracer;
 use trail::Trail;
+
+/// So viele Druckwellen spüren die Teilchen zugleich
+const GUSTS: usize = 16;
 
 pub struct Fx {
     trails: Vec<Trail>,
@@ -80,19 +84,18 @@ impl Fx {
         fx
     }
     pub fn trail(&mut self, id: u32, who: u32, d: TrailDesc) {
-        if !self.muted {
+        if !self.muted && is_real(&[], &d.color) {
             self.trails.push(Trail::new(id, who, d));
         }
     }
     pub fn bolt(&mut self, d: BoltDesc) {
         let seed = (self.rng.range(0.0, 1.0) * 1e9) as u64;
-        if !self.muted {
+        if !self.muted && is_real(&[d.from, d.to], &d.color) {
             self.bolts.push(Bolt::new(d, seed));
         }
     }
     pub fn tracer(&mut self, d: TracerDesc) {
-        // Von oder nach nirgendwo fliegt nichts
-        if !self.muted && d.from.is_finite() && d.to.is_finite() && d.len.is_finite() {
+        if !self.muted && is_real(&[d.from, d.to], &d.color) && d.len.is_finite() {
             self.tracers.push(Tracer::new(d));
         }
     }
@@ -101,7 +104,7 @@ impl Fx {
         self.rng.f()
     }
     pub fn ring(&mut self, d: RingDesc, floor: Option<Vec3>) {
-        if !self.muted {
+        if !self.muted && is_real(&[d.pos], &d.color) {
             self.rings.push(Ring::new(d, floor));
         }
     }
@@ -141,9 +144,23 @@ impl Fx {
     pub fn count(&self) -> usize {
         self.stock.count()
     }
+    /// Dinge, auf deren Oberfläche gerade etwas entsteht, aufsteigend
+    pub fn things(&self) -> Vec<u32> {
+        self.stock.things()
+    }
     /// Was die Karte über Teilchen wissen muss
     pub fn view(&self, s: &Scenery) -> EffectsView {
-        EffectsView { gusts: self.gusts().collect(), ..self.stock.view(s) }
+        let mut gusts: Vec<EffectGust> = self.gusts().collect();
+        if gusts.len() > GUSTS {
+            // Jedes Teilchen fragt jede Druckwelle. Von einem ganzen Bombenteppich zählen die nächsten
+            let far = |g: &EffectGust| {
+                let at = Vec3::from(g.pos);
+                s.cams.iter().map(|c| c.distance_squared(at)).fold(f32::INFINITY, f32::min)
+            };
+            gusts.sort_by(|a, b| far(a).total_cmp(&far(b)));
+            gusts.truncate(GUSTS);
+        }
+        EffectsView { gusts, ..self.stock.view(s) }
     }
     /// Alles, was in einer 2D-Szene fliegt: Stoß, Art und Sekunden seit der Entstehung
     pub fn flying(&self) -> impl Iterator<Item = (&EffectBatch, &EffectKind, f32)> {
@@ -169,6 +186,8 @@ impl Fx {
         let mut v: Vec<_> = v.into_iter().zip(0..).map(|(g, i)| (g, 1.0, i)).collect();
         v.extend(self.glows().map(|(g, fog, id)| (g, fog, 1 << 32 | id as u64)));
         v.extend(self.lamps.glows(self.stock.now, floor).map(|(g, fog, nr)| (g, fog, 2 << 32 | nr)));
+        // Eine einzige falsche Zahl löschte alles, was sie beleuchtet
+        v.retain(|((p, c, power, range), fog, _)| is_real(&[*p], c) && is_real(&[], &[*power, *range, *fog]));
         v
     }
     /// Bänder als Dreiecke: Spuren, Blitze, Ringe. Dazu die Shader des Spiels, auf die ihre Ecken zeigen

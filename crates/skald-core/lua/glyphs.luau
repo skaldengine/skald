@@ -33,7 +33,7 @@ local STICK = {
     RightStickRight = { "R", 1, 0 },
 }
 local CROSS = { DPadUp = { 0, -1 }, DPadDown = { 0, 1 }, DPadLeft = { -1, 0 }, DPadRight = { 1, 0 } }
-local MOUSE = { MouseLeft = 1, MouseRight = 2, MouseMiddle = 3, WheelUp = 4, WheelDown = 5 }
+local MOUSE = { Mouse = 0, MouseLeft = 1, MouseRight = 2, MouseMiddle = 3, WheelUp = 4, WheelDown = 5 }
 local ARROW = { ArrowUp = { 0, -1 }, ArrowDown = { 0, 1 }, ArrowLeft = { -1, 0 }, ArrowRight = { 1, 0 } }
 
 local function rgba(c, a) return { c[1], c[2], c[3], a } end

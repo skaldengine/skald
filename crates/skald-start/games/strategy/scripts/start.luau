@@ -16,13 +16,15 @@ local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you 
 
 local B = data("balance")
 local core = world:find("core")
-local eye = view.new("over", nil, { dist = 28, pitch = 54, zoom = { 14, 46 }, area = { -30, -30, 30, 30 } })
+local eye = view.new("over", nil, { dist = 28, pitch = 54, zoom = { 14, 46 }, area = { -30, -30, 30, 30 },
+    turn = false }) -- the right stick of a gamepad moves the pointer
 local workers, raiders = crew.list, {} -- entity → what it is doing
 local chosen, building = {}, false
 local wave, number, record = nil, 0, false
 
 pointer.key = "select"
 score.set("ore", B.start)
+local function again() world:load("start") end
 parts.add(core, "health", { hp = B.core.hp, team = "us" })
 
 local function pay(cost)
@@ -176,7 +178,7 @@ game = phase.new({
             audio:play(if won then "win" else "lose")
         end,
         tick = function(g)
-            if g.t > 1.5 and input:pressed("use") then world:load("start") end
+            if g.t > 1.5 and input:pressed("use") then again() end
         end,
         draw = function(g)
             local alive = core.alive and health.of(core).hp or 0
@@ -185,7 +187,7 @@ game = phase.new({
                 { "Core", `{math.ceil(alive)} of {B.core.hp}` },
                 { "Raids", `{if alive > 0 then number else number - 1} of {#B.waves.count}` },
             }, { title = if alive > 0 then "The core holds" else "The core is lost" })
-            board.note("Press use to play again", 0.3)
+            board.press("use", "Play again")
         end,
     },
 }, "build")
@@ -232,10 +234,11 @@ function start()
         local e = crew.make(v3(math.cos(a), 0, math.sin(a)) * 2.6)
         if i < 3 then crew.gather(e, workers[e], ore[i]) end
     end
-    board.banner("TITLE", 2.6, { small = "Gather ore, build towers, keep the core alive" })
+    local small = `Gather ore, build towers, keep the core alive through {#B.waves.count} raids`
+    board.banner("TITLE", 3, { small = small })
 end
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
     eye:tick(dt, input)
     if game.name ~= "over" then command() else towers.show(nil) end
     crew.tick(dt)
@@ -263,6 +266,10 @@ function draw()
     board.bar(h.k, { at = "top right", text = "Core", low = 0.35 })
     if game.name == "over" then return end
     offer("worker", "Worker", B.worker.cost, offer("turret", "Tower", B.turret.cost, 46))
+    board.keys({
+        { "select", "Choose, drag for several" }, { "order", "Send to ore or anywhere" }, { "move", "Move the view" },
+        { "wheel", "Zoom" },
+    }, { x = 46, y = 926, secs = 24 })
     -- Health of everybody who has been hurt
     for _, tag in { "worker", "raider", "tower" } do
         for _, e in world:all(tag) do

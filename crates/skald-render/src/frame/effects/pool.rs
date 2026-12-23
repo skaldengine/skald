@@ -109,7 +109,8 @@ impl Homes {
     }
 }
 
-/// Stöße durchzählen. Was auf einem Ding entsteht, muss dessen Dreiecke kennen
+/// Stöße durchzählen, höchstens so viele Teilchen, wie leben können. Was auf einem Ding entsteht, muss dessen
+/// Dreiecke kennen
 pub fn counted(new: &[EffectBatch], things: &[Instance], meshes: &[GpuMesh]) -> (Vec<EffectBatch>, u32) {
     let mut n = 0;
     let mut all = new.to_vec();
@@ -120,6 +121,7 @@ pub fn counted(new: &[EffectBatch], things: &[Instance], meshes: &[GpuMesh]) -> 
                 None => b.count = 0,
             }
         }
+        b.count = b.count.min(MOST - n);
         b.first = n;
         n += b.count;
     }
@@ -129,6 +131,12 @@ pub fn counted(new: &[EffectBatch], things: &[Instance], meshes: &[GpuMesh]) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_flood_of_particles_ends_where_the_pool_does() {
+        let b = |count| EffectBatch { count, ..Zeroable::zeroed() };
+        let (all, n) = counted(&[b(7), b(u32::MAX), b(5)], &[], &[]);
+        assert_eq!((all[1].first, all[1].count, all[2].count, n), (7, MOST - 7, 0, MOST));
+    }
     #[test]
     fn a_new_source_does_not_come_from_where_another_was() {
         let mut h = Homes::default();

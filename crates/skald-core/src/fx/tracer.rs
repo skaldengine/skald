@@ -40,7 +40,9 @@ pub(super) struct Tracer {
 }
 impl Tracer {
     /// Beginnt ein Stück vor der Mündung, sonst ist er im ersten Bild ein Punkt
-    pub fn new(d: TracerDesc) -> Self {
+    pub fn new(mut d: TracerDesc) -> Self {
+        // Ohne Tempo käme er nie an und bliebe für immer stehen
+        d.speed = d.speed.max(1.0);
         Self { at: d.len * 0.6, d }
     }
     pub fn step(&mut self, dt: f32) -> bool {

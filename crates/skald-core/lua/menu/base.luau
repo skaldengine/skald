@@ -181,6 +181,7 @@ end
 
 -- Stapel -----------------------------------------------------------------------
 local was = nil -- was beim Öffnen galt. Die unterste Seite entscheidet, ob das Spiel dahinter weiterläuft
+local turn = 0 -- das wievielte Mal ein Menü offen ist
 
 local function begin(live)
     was = { scale = time.scale, live = live }
@@ -202,9 +203,11 @@ local function finish()
     emit("menu", { open = false })
 end
 
-local function loop()
+-- Schließt ein Eintrag das letzte Menü und öffnet gleich ein neues, hat das seinen eigenen Lauf, und dieser hört auf
+local function loop(mine)
     while #B.stack > 0 do
         local dt = wait_real(0)
+        if mine ~= turn then return end
         B.t += dt
         local top = B.stack[#B.stack]
         if not top then break end
@@ -220,19 +223,22 @@ local function loop()
         end
         B.a = damp(B.a, goal, 12, dt)
         ui:backdrop(B.a)
+        if mine ~= turn then return end
     end
-    finish()
+    if was then finish() end
 end
 
 function B.push(page)
     page.a = 0
     table.insert(B.stack, page)
     if #B.stack == 1 then
+        if was then finish() end
+        turn += 1
         B.a, held, spots = 0, {}, {}
         from = page.by and page.by.input
         begin(page.live)
         input:seize()
-        go(loop)
+        go(loop, turn)
         emit("menu", { open = true })
     end
     return page

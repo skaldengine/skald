@@ -58,7 +58,7 @@ impl FxDesc {
     fn emitter(&self, l: &Library) -> Result<(EmitterDesc, f32)> {
         let e = l.get(&self.kind)?;
         let base = e.emitter.first().with_context(|| format!("effect '{}' has no [[emitter]]", self.kind))?;
-        let one = self.grow == 1.0;
+        let one = self.grow == 1.0 || !self.grow.is_finite();
         // Rauch bläht sich erst schnell auf, dann langsam
         let grow = |q: f32| [q, 1.0 + (self.grow - 1.0) * q.sqrt()];
         let d = EmitterDesc {
