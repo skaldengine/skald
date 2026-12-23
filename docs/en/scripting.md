@@ -299,7 +299,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 
 | Method | |
 |---|---|
-| `ui:text(x, y, text, { size, color, align, spacing, shadow })` | `y` is the baseline, `align` 0, 0.5 or 1. Returns the width. Default size 22. |
+| `ui:text(x, y, text, { size, color, align, spacing, shadow, weight })` | `y` is the baseline, `align` 0, 0.5 or 1. Returns the width. Default size 22. `weight = 0.1` thickens the strokes, which helps text below size 16. |
 | `ui:measure(text, size, spacing)` | Width |
 | `ui:wrap(text, size, max)` | List of lines |
 | `ui:rect(x, y, w, h, color, radius, soft)` | |
