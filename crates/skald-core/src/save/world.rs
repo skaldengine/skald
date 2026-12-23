@@ -95,6 +95,7 @@ impl World {
             };
             let mut m = Thing::of(e).since(was);
             on(e, &mut m);
+            self.note_broken(*id, &mut m);
             if !m.is_empty() {
                 out.insert(k.clone(), Value::Object(m));
             }
@@ -105,6 +106,7 @@ impl World {
                 let Some(s) = &e.saved else { continue };
                 let mut m = Thing::of(e).since(&s.1);
                 on(e, &mut m);
+                self.note_broken(e.id, &mut m);
                 m.insert("new".into(), serde_json::to_value(&s.0).unwrap_or_default());
                 n += 1;
                 out.insert(format!("+{n}"), Value::Object(m));
@@ -271,6 +273,7 @@ impl World {
         if want {
             self.collider(id, true)?;
         }
+        self.break_again(id, m);
         Ok(())
     }
     /// Vom Skript erzeugt mit `save = true`: kommt mit der Beschreibung in den Spielstand
