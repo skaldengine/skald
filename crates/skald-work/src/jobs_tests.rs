@@ -17,7 +17,7 @@ fn many_small_jobs_from_many_threads() {
             s.spawn(move || {
                 for r in 0..300 {
                     let sum = AtomicU64::new(0);
-                    each(50, 4, |k| drop(sum.fetch_add(k as u64 + t, Relaxed)));
+                    each(50, 4, |k| _ = sum.fetch_add(k as u64 + t, Relaxed));
                     assert_eq!(sum.into_inner(), 1225 + 50 * t, "round {r}");
                 }
             });
@@ -27,7 +27,7 @@ fn many_small_jobs_from_many_threads() {
 #[test]
 fn jobs_inside_jobs_do_not_block() {
     let sum = AtomicU64::new(0);
-    each(40, 1, |_| each(40, 1, |_| drop(sum.fetch_add(1, Relaxed))));
+    each(40, 1, |_| each(40, 1, |_| _ = sum.fetch_add(1, Relaxed)));
     assert_eq!(sum.into_inner(), 1600);
 }
 #[test]

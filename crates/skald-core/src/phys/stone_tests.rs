@@ -52,7 +52,7 @@ fn rays_and_points() {
             let (a, b) = (s.project_local_point(p, true), m.project_local_point(p, true));
             assert!(((a.point - p).length() - (b.point - p).length()).abs() < 2e-3 * size);
         }
-        let (a, b) = (s.compute_local_aabb(), *m.local_aabb());
+        let (a, b) = (s.compute_local_aabb(), m.local_aabb());
         near(a.mins, b.mins, "box");
         near(a.maxs, b.maxs, "box");
     }

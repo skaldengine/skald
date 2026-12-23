@@ -43,8 +43,8 @@ impl Cooker {
     pub fn faces(&self, name: &str) -> Result<Vec<[Vec3; 3]>> {
         self.load(name, Mesh::faces, |m| m.coarse())
     }
-    /// Aus der aufbereiteten Datei lesen. Fehlt sie oder ist sie alt, entsteht sie neu, dann gilt `cut`
-    fn load<T>(&self, name: &str, read: fn(&Path) -> Result<T>, cut: fn(Mesh) -> T) -> Result<T> {
+    /// Aus der aufbereiteten Datei lesen. Fehlt sie oder ist sie alt, entsteht sie neu, dann gilt `take`
+    fn load<T>(&self, name: &str, read: fn(&Path) -> Result<T>, take: fn(Mesh) -> T) -> Result<T> {
         let (raw, out) = self.mesh_files(name);
         let Some(st) = stamp(&raw) else {
             ensure!(files::exists(&out), "Model '{name}' does not exist. Expected: {}", raw.display());
@@ -76,7 +76,7 @@ impl Cooker {
             m.info.rt_error * 1000.0,
             t.elapsed().as_secs_f32()
         );
-        Ok(cut(m))
+        Ok(take(m))
     }
     /// Kopfdaten eines Modells. Liegt es noch nicht aufbereitet vor, wird es das jetzt
     pub fn mesh_info(&self, name: &str) -> Result<MeshInfo> {

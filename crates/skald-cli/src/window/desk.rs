@@ -69,8 +69,8 @@ impl App {
         if !all && !changed {
             return Ok(());
         }
-        let want = self.wish(&self.desk);
         s.e.let_go()?;
+        let want = self.wish(&self.desk);
         let (Some(win), Some(swap)) = (&self.window, self.swap.as_mut().and_then(Arc::get_mut)) else {
             return Ok(());
         };

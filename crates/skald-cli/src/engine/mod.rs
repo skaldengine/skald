@@ -116,7 +116,7 @@ impl Engine {
     pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {
         let gpu = boot::gpu(None, validate, root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
-        let l = Self::load(&gpu, root, game, scene, size, None)?;
+        let l = Self::load(&gpu, root, game, scene, size, None, Duration::MAX)?;
         Self::new(gpu, l, size, Default::default())
     }
 

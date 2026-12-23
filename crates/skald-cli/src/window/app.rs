@@ -253,12 +253,16 @@ impl App {
         }
         let i = self.input(dt)?;
         let t = Instant::now();
+        if !hidden {
+            if let Some(State::Running(s)) = &mut self.state {
+                s.play(i);
+            }
+            self.fit()?;
+        }
+        let apart = self.apart();
         let (Some(State::Running(s)), Some(gpu)) = (&mut self.state, &self.gpu) else { return Ok(()) };
         if !hidden {
-            s.play(i);
-            self.fit()?;
-            let apart = self.apart();
-            let (Some(State::Running(s)), Some(swap)) = (&mut self.state, &self.swap) else { return Ok(()) };
+            let Some(swap) = &self.swap else { return Ok(()) };
             s.e.aside.window = apart.then(|| swap.clone());
             if self.o.bench.is_some() && s.e.aside.sent.is_none() {
                 s.e.aside.sent = Some(self.bench.sent(gpu));

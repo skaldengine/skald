@@ -79,7 +79,9 @@ mod tests {
     fn a_scene_counts_once_it_has_settled() {
         let mut c = Cost::default();
         for k in 0..400 {
-            c.step(if k < 200 { "a" } else { "b" }, || skald_work::part!("physics"));
+            c.step(if k < 200 { "a" } else { "b" }, || {
+                skald_work::part!("physics");
+            });
         }
         for _ in 0..100 {
             c.step("short", || ());

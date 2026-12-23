@@ -132,7 +132,7 @@ impl Knocker {
                 let Some(s) = w.upgrade() else { return false };
                 if s.on.load(Relaxed) {
                     any = true;
-                    lock(&s.handle).iter().for_each(|h| drop(h.arm()));
+                    lock(&s.handle).iter().for_each(|h| _ = h.arm());
                 }
                 true
             });
