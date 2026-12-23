@@ -1,8 +1,9 @@
 //! Wo eine Straße über Wasser führt, liegt sie auf einer Brücke: Wer darauf geht, geht oben.
+use super::soil;
 use crate::world::World;
 use glam::{EulerRot, Mat4, Quat, Vec2, Vec3};
 use skald_render::Instance;
-use skald_sim::{Sim, desc::RoadDesc, roads::Curve};
+use skald_sim::{Land, Sim, desc::RoadDesc, roads::Curve};
 use std::collections::HashMap;
 
 /// So hoch wölbt sich eine Brücke über ihre Enden, je Meter Länge
@@ -26,12 +27,13 @@ impl Bridges {
             return;
         }
         self.version = t.roads.version;
+        let soil = soil(w);
         self.high.clear();
         self.parts.clear();
         self.plates.clear();
         for (i, g) in t.roads.live().filter(|g| t.roads.desc(g.0).bridge) {
             let ground = |p: &[f32; 2]| w.ground(p[0], p[1]);
-            let wet = |p: &[f32; 2]| w.water.at(p[0], p[1]).is_some_and(|v| v.y > ground(p));
+            let wet = |p: &[f32; 2]| soil.water(p[0], p[1]).is_some_and(|y| y > ground(p));
             let pts = &g.curve.pts;
             let (Some(a), Some(b)) = (pts.iter().position(wet), pts.iter().rposition(wet)) else { continue };
             // Ein Stück davor und danach steht sie auf dem Ufer

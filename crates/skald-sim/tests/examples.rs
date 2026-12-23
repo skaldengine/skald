@@ -35,8 +35,26 @@ fn every_example_of_the_handbook_runs() {
     for (name, text) in all {
         let mut s = sim(&name, &text, 1);
         seconds(&mut s, 20.0);
-        assert!(!s.kinds.is_empty() && s.kinds.iter().all(|k| s.stage.tables[k.table].count() > 0), "{name}");
+        assert!(s.town.is_some() || !s.kinds.is_empty(), "{name} has nobody in it");
+        assert!(s.kinds.iter().all(|k| s.stage.tables[k.table].count() > 0), "{name}");
     }
+}
+/// Die erste Simulation des Handbuchs stirbt weder aus, noch wächst sie über die Wiese hinaus
+#[test]
+fn rabbits_fill_the_meadow() {
+    let mut s = example("meadow", 3);
+    seconds(&mut s, 1500.0);
+    let n = count(&s, "rabbit");
+    println!("{n} rabbits");
+    assert!((200..5000).contains(&n), "{n}");
+}
+#[test]
+fn a_village_feeds_itself() {
+    let mut s = example("hamlet", 1);
+    seconds(&mut s, 5.0 * 1200.0);
+    let food = s.series.last("need.food").unwrap();
+    println!("{} people, food {food}", count(&s, "people"));
+    assert!(count(&s, "people") > 15 && food > 0.3, "{} people, food {food}", count(&s, "people"));
 }
 #[test]
 fn a_flu_comes_and_goes() {

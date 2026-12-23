@@ -140,7 +140,8 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
             let t = l.sim.table(&kind).map_err(err)?;
             if !l.sim.kinds.iter().any(|k| k.table == t) {
                 return bad(format!(
-                    "sim:spawn makes things of your own kinds. For '{kind}' use sim:build or sim:people"
+                    "sim:spawn makes things of your own kinds, not '{kind}'. Houses come from sim:build, and people move \
+                     in by themselves while homes are free"
                 ));
             }
             let Some(id) = l.sim.spawn(t, Vec2::new(at.0.x, at.0.z), yaw.unwrap_or(0.0)) else { return Ok(None) };

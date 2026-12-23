@@ -145,7 +145,7 @@ impl Brush {
         };
         if let Some(live) = &cx.live {
             for e in live.game.world.borrow().entities.iter().filter(|e| set.models.contains(&e.model)) {
-                l.near.add(cx.ed.look.frame.into(e.pos));
+                l.near.add(cx.ed.look.frame.into_axes(e.pos));
                 l.skip.insert(e.id);
             }
         }

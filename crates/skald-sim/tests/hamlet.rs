@@ -1,6 +1,10 @@
 //! Eine Stadt: Leben, Bücher, Wiederholbarkeit, Bauen, Speichern.
 use glam::Vec2;
-use skald_sim::{Flat, Sim, SimDesc, town::col::*};
+use skald_sim::{
+    Flat, Sim, SimDesc,
+    table::{X, Z},
+    town::col::*,
+};
 
 fn text() -> String {
     std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/hamlet.toml")).unwrap()
@@ -104,6 +108,15 @@ fn building_and_taking_back() {
     assert_eq!((stage.tables[HOUSES].count(), stage.tables[HOUSES].at(id)), (houses, None));
     (0..2).for_each(|_| assert!(t.redo(stage).unwrap()));
     assert_eq!(stage.tables[HOUSES].count(), houses + 1);
+    // Abgerissen und zurückgenommen ist es dasselbe Haus: Auch der Schritt davor nimmt es noch zurück
+    let at = t.fits(stage, market, spot, 0.0).at;
+    let h = &stage.tables[HOUSES];
+    let near = |r: &usize| Vec2::new(h.f(X)[*r], h.f(Z)[*r]).distance(at) < 1.0;
+    let id = h.each().find(near).map(|r| h.id(r)).expect("the market is gone");
+    t.demolish(stage, id).unwrap();
+    (0..2).for_each(|_| assert!(t.undo(stage).unwrap()));
+    assert_eq!(stage.tables[HOUSES].count(), houses);
+    assert!(t.redo(stage).unwrap() && stage.tables[HOUSES].count() == houses + 1);
     // Mitten durch die Stadt: Alle finden trotzdem weiter
     let seg = t.roads.nearest(Vec2::new(0.0, 50.0), 20.0).unwrap().spot.seg;
     t.demolish_road(stage, seg).unwrap();
@@ -116,6 +129,27 @@ fn building_and_taking_back() {
     let _ = roads;
     days(&mut s, 0.5);
     books(&s);
+}
+/// Was `fits` nennt, passt auch, wenn man genau dort noch einmal fragt: So bauen Skripte
+#[test]
+fn a_place_that_fits_stays() {
+    let mut s = hamlet(3, &[]);
+    let Sim { town, stage, .. } = &mut s;
+    let t = town.as_mut().unwrap();
+    t.fresh(stage);
+    let mut n = 0;
+    for kind in 0..t.list.works.len() {
+        for p in (0..2500).map(|k| Vec2::new((k % 50) as f32 * 8.0 - 200.0, (k / 50) as f32 * 8.0 - 200.0)) {
+            let f = t.fits(stage, kind, p, 0.0);
+            if !f.ok() || f.spot.is_none() {
+                continue;
+            }
+            let again = t.fits(stage, kind, f.at, f.yaw);
+            assert!(again.ok() && again.at.distance(f.at) < 0.01, "{p} {} {} {}", f.at, again.at, again.why);
+            n += 1;
+        }
+    }
+    assert!(n > 100, "{n}");
 }
 /// Ein Speicher füllt sich, gibt ab, wenn niemand mehr etwas macht, und nichts verschwindet dabei
 #[test]

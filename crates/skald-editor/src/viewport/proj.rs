@@ -28,7 +28,7 @@ impl Proj {
             return world;
         }
         let vp = world.vp * Mat4::from(f.matrix());
-        let pos = f.into(cam.pos);
+        let pos = f.into_axes(cam.pos);
         let own = Cam::looking(pos, pos + f.dir_into(cam.forward()), cam.fov);
         let own = Cam { dist: cam.dist / f.scale, ..own };
         Self { vp, inv: vp.inverse(), cam: own, rect, unit: f.scale }

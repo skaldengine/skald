@@ -27,11 +27,15 @@ skald play
 | `cards` | A deck of cards against four foes, one after the other: energy, guard, poison, a new card after every fight | `skald/deck`, `skald/hand`, `skald/phase` |
 | `rhythm` | Four keys, four lanes, two songs written in a text file: every key hit in time is a note of the melody | `skald/beat`, `skald/phase` |
 | `puzzle` | Stones, mirrors and beams of light on squares, with undo and six levels | `skald/grid` |
-| `empty` | Ground, sky, one cube | |
+| `empty` | Ground, sky, one cube. The beginning of [a 2D game of your own](2d.md#your-first-2d-game) too | |
 
 Without `--kind` it is `thirdperson`. For anything that people play with each other over a network start with `arena`: [two of you in five minutes](networking.md#two-of-you-in-five-minutes).
 
 All of them run at once, without downloads: models, textures and sounds are generated into the game folder as ordinary files. All of them can be played with the keyboard and with a gamepad, show their keys on the screen for the first seconds, and have a pause menu with a new start and the settings. `README.md` in the new game lists the keys and says what to change first. All of them pass `skald check`, and a bot plays each of them to its end in `skald test`.
+
+## In a landscape of your own
+
+`skald land sketch "river from the north, village on the plateau" --land valley --scene` writes a landscape of 2 × 2 km into a game you have, and a scene in which its character walks there: [A first landscape](land.md#a-first-landscape). It fits `thirdperson` and `story`, which have a character, trees and grass. Others get plain colours for what they lack.
 
 ## None of them fits
 

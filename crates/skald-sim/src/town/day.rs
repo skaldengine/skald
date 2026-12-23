@@ -22,8 +22,13 @@ impl Town {
         self.decide(s, r);
     }
     pub(super) fn habits(&self, age: f32, luck: u32) -> Option<&(PlanDesc, Option<usize>)> {
-        let own = (luck.wrapping_mul(0x9E37_79B1) >> 22) as f32 / 1024.0;
-        self.list.plans.iter().find(|p| age >= p.0.age[0] && age < p.0.age[1] + 1.0 && own < p.0.share)
+        let mut own = (luck.wrapping_mul(0x9E37_79B1) >> 22) as f32 / 1024.0;
+        self.list.plans.iter().filter(|p| age >= p.0.age[0] && age < p.0.age[1] + 1.0).find(|p| {
+            // Zwei Pläne für je drei von zehn: Der zweite nimmt drei aus denen, die übrig sind
+            let mine = own < p.0.share;
+            own -= p.0.share;
+            mine
+        })
     }
     /// Wo jemand ist, sonst zu Hause
     pub(crate) fn here(&self, s: &Stage, r: usize) -> Option<usize> {

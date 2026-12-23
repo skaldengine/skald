@@ -92,7 +92,7 @@ pub struct PlaceDesc {
 impl PlaceDesc {
     /// `first` ist die Zeile in der Datei, in der `text` beginnt
     pub(super) fn new(base: EntityDesc, columns: Option<&str>, text: &str, first: u32) -> Result<Self> {
-        let flat = base.sprite.is_some();
+        let flat = base.sprite.is_some() || base.body.is_some();
         let columns = Column::list(columns.unwrap_or(if flat { FLAT } else { COLUMNS }), flat, base.ground)?;
         for (is, key) in [(!base.name.is_empty(), "name"), (base.character.is_some(), "character")] {
             ensure!(!is, "[[place]] cannot have a {key}. Use [[entity]] for that");

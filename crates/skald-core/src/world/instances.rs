@@ -16,6 +16,8 @@ struct Shown<'a> {
     mesh: u32,
     skinned: Option<u32>,
     size: f32,
+    /// So viel davon ist an seiner Grenze schon verblasst, 0 bis 1
+    faint: f32,
     model: Option<&'a MeshInfo>,
 }
 
@@ -64,8 +66,12 @@ impl World {
             let Some((m, model)) = known else { continue };
             let thin = self.thinned(e);
             // 1 = an der Grenze, ab der das Ding verschwindet
-            let gone = if e.far > 0.0 { e.pos.distance(self.cam.pos) / (e.far * thin.1) } else { 0.0 };
-            if gone >= 1.0 || thin.0 <= 0.0 || self.hidden(e) {
+            let away = |e: &Entity, k: f32| if e.far > 0.0 { e.pos.distance(self.cam.pos) / (e.far * k) } else { 0.0 };
+            let gone = away(e, thin.1);
+            // Was jemand trägt, geht mit ihm
+            let holder = e.attach.as_ref().and_then(|a| self.get(a.parent)).filter(|p| p.char.is_some());
+            let holder = holder.map_or(0.0, |p| away(p, 1.0));
+            if gone.max(holder) >= 1.0 || thin.0 <= 0.0 || self.hidden(e) {
                 continue;
             }
             let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some() || self.cloths.list.contains_key(&e.id));
@@ -75,15 +81,22 @@ impl World {
             // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild. Was Schatten wirft, ist oft groß: Dort geht es
             // schneller, sonst sähe man Häuser versinken
             let size = ((1.0 - gone) * if e.rt { 16.0 } else { 5.0 }).min(1.0);
-            out.push(Shown { e, mesh: m, skinned, size: size * thin.0, model });
+            // Die Ecken von Figuren und Tüchern liegen schon in der Welt, kleiner werden können sie nicht: Sie verblassen
+            let there = |gone: f32| ((1.0 - gone) * 10.0).min(1.0);
+            let own = if skinned.is_some() { there(gone) * thin.0 } else { 1.0 };
+            let faint = 1.0 - own.min(there(holder));
+            out.push(Shown { e, mesh: m, skinned, size: size * thin.0, faint, model });
         }
     }
     fn placed(&self, s: &Shown, gaze: Option<&Gaze>) -> Instance {
         let mut i = self.instance(s.e, s.mesh, s.skinned);
-        // Die Ecken von Figuren liegen schon in der Welt, dort schrumpfte alles auf ihren Nullpunkt zu
         if s.size != 1.0 && s.skinned.is_none() {
             let k = Mat4::from_scale(Vec3::splat(s.size));
             (i.xform, i.prev) = (i.xform * k, i.prev * k);
+        }
+        // Ein Geist ist es schon ein wenig. Was in Flecken vergeht, bleibt dabei
+        if s.faint > 0.0 && i.dissolve <= 0.0 {
+            i.dissolve = (1.0 + i.dissolve) * (1.0 - s.faint) - 1.0;
         }
         if let (Some(h), Some(g)) = (&s.e.held, gaze) {
             (i.xform, i.rt) = (self.drawn(h, g), false);

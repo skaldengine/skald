@@ -6,6 +6,7 @@ use super::{
 };
 use crate::table::{Table, Type};
 use anyhow::{Context, Result, bail};
+use std::sync::Arc;
 
 mod call;
 
@@ -48,16 +49,37 @@ impl<'a> Compiler<'a> {
     }
     /// Passend für eine Spalte dieser Art
     pub fn fitting(&mut self, text: &str, kind: &Type) -> Result<Val> {
-        self.with(text, |c, n| match (kind, &n.ex) {
-            (Type::Ref(t), _) => match c.value(n)? {
+        self.with(text, |c, n| match kind {
+            Type::Ref(t) => match c.value(n)? {
                 Val::Ref(r, k) if k.is_none_or(|k| k == *t) => Ok(Val::Ref(r, Some(*t))),
                 _ => bail!("a reference to '{}' belongs here, or none", c.s.tables[*t].name),
             },
-            (Type::Choice(list), Ex::Name(w)) if list.contains(w) => {
-                Ok(Val::Num(c.push(Op::Num(list.iter().position(|l| l == w).unwrap_or(0) as f32))))
-            }
+            Type::Choice(list) => Ok(Val::Num(c.word(n, list)?)),
             _ => Ok(Val::Num(c.num(n)?)),
         })
+    }
+    /// Für eine Auswahl: eines ihrer Wörter, auch hinter `if … then … else`, oder dessen Nummer
+    fn word(&mut self, n: &Node, list: &[String]) -> Result<Reg> {
+        match &n.ex {
+            Ex::Name(w) if list.contains(w) => {
+                Ok(self.push(Op::Num(list.iter().position(|l| l == w).unwrap_or(0) as f32)))
+            }
+            Ex::If(c, a, b) => {
+                let (c, a, b) = (self.num(c)?, self.word(a, list)?, self.word(b, list)?);
+                Ok(self.push(Op::Select(c, a, b)))
+            }
+            _ => self.num(n).with_context(|| format!("one of {} belongs here", list.join(", "))),
+        }
+    }
+    /// Die Wörter der Auswahl, die hier gelesen wird: `state` oder `prey.state`
+    fn words(&mut self, n: &Node) -> Option<Arc<[String]>> {
+        let (t, f) = match &n.ex {
+            Ex::Name(f) => (self.s.own, f),
+            Ex::Field(a, f) => (self.who(a).ok()?.1, f),
+            _ => return None,
+        };
+        let t = &self.s.tables[t];
+        if let Type::Choice(list) = &t.cols[t.col(f)?].kind { Some(list.clone()) } else { None }
     }
     fn with<T>(&mut self, text: &str, f: impl FnOnce(&mut Self, &Node) -> Result<T>) -> Result<T> {
         let n = parse(text)?;
@@ -208,9 +230,8 @@ impl<'a> Compiler<'a> {
     fn binary(&mut self, o: Bin, a: &Node, b: &Node, at: usize) -> Result<Val> {
         // `state == asleep`: Namen einer Auswahl gelten nur neben ihrer Spalte
         for (col, word) in [(a, b), (b, a)] {
-            let (Ex::Name(c), Ex::Name(w)) = (&col.ex, &word.ex) else { continue };
-            let own = &self.s.tables[self.s.own];
-            let Some(Type::Choice(list)) = own.col(c).map(|c| own.cols[c].kind.clone()) else { continue };
+            let Ex::Name(w) = &word.ex else { continue };
+            let Some(list) = self.words(col) else { continue };
             if let Some(i) = list.iter().position(|l| l == w) {
                 let (c, v) = (self.num(col)?, self.push(Op::Num(i as f32)));
                 return Ok(Val::Num(self.bin(o, c, v)));

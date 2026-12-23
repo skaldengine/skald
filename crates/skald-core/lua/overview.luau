@@ -46,7 +46,9 @@ local function inside(p)
     return v3(clamp(p.x, a[1], a[3]), p.y, clamp(p.z, a[2], a[4]))
 end
 local function place()
-    local k = clamp(math.log(now.dist / V.range[1]) / math.log(V.range[2] / V.range[1]), 0, 1)
+    -- `range = { 50, 50 }` heißt: immer gleich weit weg
+    local span = math.log(V.range[2] / V.range[1])
+    local k = if span > 1e-3 then clamp(math.log(now.dist / V.range[1]) / span, 0, 1) else 0
     local pitch = math.rad(V.pitch[1] + (V.pitch[2] - V.pitch[1]) * k)
     local target = v3(now.pos.x, world:ground(now.pos.x, now.pos.z) + 1.2, now.pos.z)
     local back = heading(now.yaw) * -math.cos(pitch) * now.dist
@@ -77,7 +79,7 @@ end
 -- Dorthin fliegen
 function V.go(pos, dist, yaw, secs)
     local to = { pos = inside(pos), dist = dist or want.dist, yaw = yaw or want.yaw }
-    travel = { from = table.clone(now), to = to, t = 0, secs = secs or 1.2 }
+    travel = { from = table.clone(now), to = to, t = 0, secs = math.max(secs or 1.2, 1e-3) }
     V.follow = nil
 end
 -- Wohin gezeigt wird, nil ohne Maus und Controller
@@ -102,7 +104,19 @@ local function covered(x, y)
 end
 -- Diese Fläche gehört der Oberfläche: Klicks darauf meinen nicht die Welt. In draw() rufen
 function V.cover(x, y, w, h) table.insert(areas, { x, y, w, h }) end
--- Knopf: true in dem Bild, in dem er gedrückt wurde. In draw() rufen
+-- So breit ist ein Knopf, in den sein Text gut passt. `o` wie bei button
+function V.wide(text, o)
+    local size = o and o.size or 19
+    local sub = if o and o.sub then ui:measure(o.sub, size * 0.84, 0) else 0
+    return math.max(ui:measure(text, size, 0), sub, 34) + 26
+end
+-- Eine Zeile in der Mitte. Was nicht hineinpasst, wird kleiner, statt über den Rand zu stehen
+local function write(x, y, w, text, size, color)
+    local long = ui:measure(text, size, 0)
+    if long > w - 6 then size *= math.max(w - 6, 1) / long end
+    ui:text(x + w / 2, y + size * 0.34, text, { size = size, color = color, align = 0.5, spacing = 0 })
+end
+-- Knopf: true in dem Bild, in dem er gedrückt wurde. In draw() rufen. `o.sub`: kleine Zeile darunter, etwa ein Preis
 function V.button(x, y, w, h, text, o)
     o = o or {}
     V.cover(x, y, w, h)
@@ -119,8 +133,11 @@ function V.button(x, y, w, h, text, o)
     if o.icon then
         ui:icon(o.icon, x + w / 2 - 12, y + h * 0.5 - 12, 24, color)
     else
-        local opts = { size = size, color = color, align = 0.5, spacing = 0 }
-        ui:text(x + w / 2, y + h / 2 + size * 0.34, text, opts)
+        write(x, y + h * (if o.sub then 0.35 else 0.5), w, text, size, color)
+        if o.sub then
+            local soft = if o.on then color else { 0.98, 0.78, 0.42, color[4] }
+            write(x, y + h * 0.74, w, o.sub, size * 0.84, soft)
+        end
     end
     if over and o.tip then V.tip = { x = x + w / 2, y = y, text = o.tip } end
     local hit = press and not o.off and press[1] >= x and press[2] >= y and press[1] <= x + w and press[2] <= y + h

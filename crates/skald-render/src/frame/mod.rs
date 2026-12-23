@@ -245,9 +245,10 @@ impl Renderer {
         let task = Task { things: things.len() as u32, rows, depth, fields };
         p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
-        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), &p.glass);
+        let was = p.cards.behind(&x);
+        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), &p.glass, was);
         if !p.reference.record(cmd, &x) {
-            p.denoise.record(cmd, &x, self.quality.denoise);
+            p.denoise.record(cmd, &x, self.quality.denoise, was);
         }
         p.skin.record(cmd, &x);
         p.glass.tint(cmd, &x);
