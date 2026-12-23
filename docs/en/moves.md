@@ -151,6 +151,29 @@ slope = 1
 | `slope` | 1 | Uphill the body leans forward, downhill it sits back. From about 6 degrees the steps become shorter and quicker, by a quarter at 24 degrees and more |
 | `stride` | 1 | Longer or shorter steps when the character is faster or slower than `rate` allows, instead of sliding feet |
 
+### Weight, gaze and wounds
+
+What follows from the way itself needs no script and no recording. Whoever brakes sinks into the knees while the trunk wants to go on, then swings back. Whoever is about to turn looks there first, then the chest follows, then the feet. On stones and steps the feet go higher and the eyes look for the next foothold. Every bit of it can be weakened or switched off with [`[life]`](scene-format.md#characters) in the character's file, and it also works without a moves file.
+
+The rest is told by a script:
+
+```lua
+hero:strain{ tired = 0.6 }                 -- head and shoulders hang, the feet hardly leave the ground
+hero:strain{ load = 35 }                   -- 35 kg on the back: bent forward, short quick steps
+hero:strain{ load = 15, side = 1 }         -- in the right hand: leans to the left, the free arm balances
+hero:strain{ leg_l = 0.7, belly = 0.4 }    -- limps on the left leg, holds an arm in front of the belly
+hero:strain(false)                         -- fit again
+```
+
+| Value | |
+|---|---|
+| `tired` | 0 to 1 |
+| `load` | kg. What counts is the share of the character's own `weight` |
+| `side` | Where the load is: −1 = left hand, 0 = back, 1 = right hand |
+| `head`, `chest`, `belly`, `arm_l`, `arm_r`, `leg_l`, `leg_r` | How much it hurts there, 0 to 1 |
+
+A wounded leg carries the body for a shorter time than the other, so the steps limp in time as well. The computed gait of characters without a moves file keeps its rhythm and shows a limp only in the body. The values change how somebody looks, not how fast they are: set the speed yourself. While a clip plays or the character aims, rides or climbs, its own bearing steps back.
+
 ### Aiming
 
 ```lua

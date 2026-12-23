@@ -187,6 +187,36 @@ A `[ragdoll]` table in `characters/<name>.toml` changes what was measured:
 | `material` | `"flesh"` | For sounds |
 | `part.<bone>` | measured | `radius`, `mass` (share), `power` (Nm at 80 kg), `twist`, `side`, `bend` (degrees, `[from, to]`) |
 
+### Hits
+
+`e:hit(pos, impulse)` is one call for everything between a pebble and a hammer. The impulse in Ns, divided by the weight of the character, is the speed the whole body would get; where it strikes and how fast that is decide what happens.
+
+```lua
+on("hit", function(ev)
+    local what = ev.target:hit(ev.pos, ev.dir * 60)      -- a sword: about 60 Ns
+    if what == "knee" or what == "fall" then ev.target:attack_end() end
+end)
+```
+
+| Reaction | |
+|---|---|
+| `flinch` | On top of any movement. A blow to the head throws the head back, one to the shoulder turns the trunk, one to the belly folds it, an arm is knocked aside, a leg gives way |
+| `stagger` | Costs steps: the body is pushed and the feet have to catch up |
+| `knee` | A hard blow to a leg: down on that knee, and up again after 1.7 s. It does not walk meanwhile. Clips called `knee_l` and `knee_r` in the character's file replace the built-in ones |
+| `fall` | Becomes a [ragdoll](#ragdolls). Somebody on one knee falls when they would otherwise stagger |
+
+`[hit]` in `characters/<name>.toml` sets the limits, in m/s. 0 means never:
+
+| Key | Default | |
+|---|---|---|
+| `flinch` | 1 | Strength of the flinching, also of `e:flinch` |
+| `stagger` | 0.5 | |
+| `knee` | 1.1 | Legs only |
+| `fall` | 2.6 | Whoever falls gets up by themselves only with `rise` in `[ragdoll]` |
+| `head`, `arms`, `legs` | 1.5, 0.6, 1.2 | How much more or less a hit counts there |
+
+Riders, drivers and climbers only flinch, and so do animals unless it makes them stagger or fall. `e:strike` remains the call for a limb that should hang loose for a moment.
+
 ## Things that break
 
 `breakables.toml` and all files in `breakables/` list models that can break. The engine cuts them into fragments while cooking: real pieces with inner faces, held together by bonds. A hit tears the bonds around it. What loses its hold falls, and what has to carry too much gives way after a moment.
@@ -328,7 +358,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `e:force(newtons, at)`, `e:torque(newton_metres)` | Pushes and turns as long as it is called every frame: a rocket, a magnet, a fan |
 | `e:nature{ gravity, drag, spin_drag, lock, center, belt }` | Changes these keys of the collider, what is missing stays: `belt:nature{ belt = v3(0, 0, 1.5) }` |
 | `e:grab(item, { bone, at, force })`, `e:throw(velocity)`, `e.holding` | Carry and throw, without a velocity it is let go. Too heavy a thing slips away (`drop`). |
-| `e:fall{ vel, impulse, at, tone, limp, catch, rise }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand(seconds)`, `e:slack(bone, share)`, `e.down` | [Ragdoll](#ragdolls). `stand` without a time is up at once. |
+| `e:fall{ vel, impulse, at, tone, limp, catch, rise }`, `e:strike(at, impulse, s)`, [`e:hit(at, impulse)`](#hits), `e:rise()`, `e:stand(seconds)`, `e:slack(bone, share)`, `e.down` | [Ragdoll](#ragdolls). `stand` without a time is up at once. |
 | `e:loosen(collider, mass)` | A thing in a hand becomes a loose body |
 | `e:smash(at, impulse, radius, speed)` | Hit a breakable thing. Returns which share of the push it used up. `radius = nil` follows from the material and the push. With `speed` in m/s a fast hit punches through and a slow one only pushes. |
 | `e:crumble()`, `e:mend()`, `e.broken`, `e.standing` | Break all of it, make it whole and take out dents, 1 = stands completely |

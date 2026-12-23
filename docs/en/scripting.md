@@ -267,7 +267,9 @@ Further fields of entities with a `character`:
 | `e:events(clip)` | Markers of a clip as `{ { t, name, value }, … }` |
 | `e:look(target)` | Head and eyes follow an entity or a point. nil ends it. |
 | `e:express(…)`, `e:say(…)`, `e:face{…}`, `e:shape(name)`, `e:hush()`, `e.speaking` | Expressions and speech, see [Faces](faces.md) |
-| `e:flinch(v)` | Send a jolt through the body, on top of any clip |
+| `e:hit(pos, impulse)` | Something strikes the character there with so many Ns. It flinches, staggers, goes down on a knee or falls, whatever [fits](physics.md#hits), and the answer says which: `"none"`, `"flinch"`, `"stagger"`, `"knee"`, `"fall"` |
+| `e:flinch(v, pos)` | Send a jolt through the body, on top of any clip. `v` is direction and strength, 2 = a shove, 8 = a heavy blow. With `pos` the part of the body that is there gives way in its own manner |
+| `e:strain{ tired, load, side, leg_l, … }` | How tired, laden and injured a person is, [visible](moves.md#weight-gaze-and-wounds) in bearing and gait. Only the values named change, `e:strain(false)` clears all. Returns all of them. |
 | `e:bone(name)` | Position of a bone |
 | `e:blade()` | Start and tip of the blade |
 | `e:attack{ radius, bone }` | From now on the blade hits, or a bone if given. Returns a number that comes back as `key` in the `hit` event. Each target is hit once. |
