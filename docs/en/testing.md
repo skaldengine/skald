@@ -1,15 +1,16 @@
 # Testing
 
-Four commands answer four questions.
+Five commands answer five questions.
 
 | Command | Question | Needs a GPU |
 |---|---|---|
 | `skald check` | Is every file valid, and does every scene start? | No |
 | `skald test` | Can the game be played through? | No |
+| [`skald playtest`](playtest.md) | What goes wrong when people play it? | Only for pictures |
 | `skald compare` | Do fixed views still look the same? | Yes |
 | `skald rewind`, `skald replay` | What exactly happened there? | Yes, dev mode |
 
-`check`, `test` and `compare` exit with code 1 if something is wrong.
+`check`, `test`, `playtest` and `compare` exit with code 1 if something is wrong.
 
 ## `skald check`
 
