@@ -4,6 +4,7 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use skald_editor::{
+    Ask,
     egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, TouchPhase, pos2, vec2},
     keys::Chord,
 };
@@ -64,6 +65,8 @@ pub enum Step {
     Type(String),
     /// Kennung eines Befehls
     Run(String),
+    /// Diese Szene öffnen
+    Scene(String),
     /// Bereich nach vorn holen: `sound`, `story`, …
     Panel(String),
     /// Kamera: Ort und Ziel
@@ -169,6 +172,10 @@ impl Stage {
                 ensure!(skald_editor::action::find(&id).is_some(), "The editor has no command '{id}'");
                 self.desk.shell.ed.run(&id);
                 self.frames(3)
+            }
+            Step::Scene(s) => {
+                self.desk.shell.ed.ask(Ask::Scene(s));
+                self.settle(120.0)
             }
             Step::Panel(id) => {
                 ensure!(skald_editor::panel::find(&id).is_some(), "The editor has no panel '{id}'");

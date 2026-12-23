@@ -21,6 +21,10 @@ pub struct Prefs {
     pub snap_turn: f32,
     pub snap_scale: f32,
     pub snap: bool,
+    /// Zusammen spielen: wie viele, an welcher Leitung, und was die anderen tun, siehe [`crate::together`]
+    pub players: usize,
+    pub line: String,
+    pub others: String,
     /// Sekunden zwischen zwei Sicherungen
     pub autosave: f32,
     /// Programm für Textdateien, `{file}` und `{line}` werden ersetzt
@@ -43,6 +47,9 @@ impl Default for Prefs {
             snap_turn: 15.0,
             snap_scale: 0.1,
             snap: true,
+            players: 1,
+            line: crate::together::LINES[1].1.into(),
+            others: crate::together::STILL.into(),
             autosave: 20.0,
             opener: "code --goto {file}:{line}".into(),
             file: PathBuf::new(),

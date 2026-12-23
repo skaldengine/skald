@@ -1,6 +1,6 @@
 //! Menüs, Suche nach allem und die Felder aus Tabellen: Was offen ist, bekommt die Tasten.
 use super::Hand;
-use skald_editor::shell::Found;
+use skald_editor::{egui::vec2, shell::Found};
 
 impl Hand {
     pub(super) fn sees(&self, t: &str) -> bool {
@@ -42,6 +42,25 @@ fn the_search_closes_a_menu_and_a_shortcut_still_works_after_it() {
     h.click("View");
     h.key("Ctrl+D");
     assert!(!h.sees("Perspective") && h.named("crystal_2").is_some());
+}
+#[test]
+fn a_text_field_keeps_its_keys_until_something_else_is_dragged() {
+    let mut h = Hand::new();
+    h.click("crystal");
+    let it = h.named("crystal").unwrap();
+    h.click("Name, model, tag");
+    h.write("warm");
+    // Alles auswählen und löschen: den Text, nicht die Szene
+    h.key("Ctrl+A");
+    assert_eq!(h.shell.ed.select.items(), [it]);
+    h.key("Delete");
+    assert!(h.named("crystal").is_some() && h.sees("Name, model, tag"));
+    let from = h.at("Glow") + vec2(150.0, 0.0);
+    let old = h.shell.ed.docs.p.value(it, "glow");
+    h.drag(from, vec2(55.0, 0.0));
+    assert_ne!(h.shell.ed.docs.p.value(it, "glow"), old);
+    h.key("Ctrl+Z");
+    assert_eq!(h.shell.ed.docs.p.value(it, "glow"), old);
 }
 #[test]
 fn the_search_finds_things_settings_and_the_manual() {

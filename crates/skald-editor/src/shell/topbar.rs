@@ -5,6 +5,7 @@ use crate::{
     editor::Cx,
     play::Mode,
     theme::{self, icons, widgets},
+    together,
 };
 use egui::{Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Panel, Rect, Sense, Stroke, Ui, vec2};
 
@@ -28,7 +29,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| search(ui, cx));
         });
-        let mid = Rect::from_center_size(all.center(), vec2(148.0, 28.0));
+        let mid = Rect::from_center_size(all.center(), vec2(148.0 + together::WIDTH, 28.0));
         ui.place(mid, |ui: &mut Ui| play(ui, cx));
     });
 }
@@ -68,6 +69,12 @@ fn play(ui: &mut Ui, cx: &mut Cx) -> egui::Response {
                     cx.ed.run(a.id);
                 }
             }
+            together::rule(ui);
+            let w = &mut ui.visuals_mut().widgets;
+            for s in [&mut w.inactive, &mut w.hovered, &mut w.open] {
+                (s.weak_bg_fill, s.bg_stroke) = (Color32::TRANSPARENT, Stroke::NONE);
+            }
+            together::button(ui, cx);
         });
     })
     .response

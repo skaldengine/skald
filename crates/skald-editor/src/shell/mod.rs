@@ -65,6 +65,7 @@ impl Shell {
         let mut cx = Cx { ed, live };
         let ctx = w.ctx.clone();
         let o = ctx.run_ui(raw, |ui| {
+            let_go(ui.ctx());
             cx.shortcuts(ui.ctx());
             if main {
                 crate::bots::step(ui.ctx(), &mut cx);
@@ -195,6 +196,16 @@ impl Cx<'_> {
             egui::Popup::close_all(ctx);
         }
         hit.into_iter().for_each(|a| self.act(a));
+    }
+}
+/// Wer woanders zu ziehen beginnt, schreibt nicht mehr: Strg+Z meint danach das Gezogene, nicht das Suchfeld. Beim
+/// Klicken macht egui das selbst
+fn let_go(ctx: &Context) {
+    let Some(f) = ctx.memory(|m| m.focused()) else { return };
+    let from = ctx.input(|i| i.pointer.press_origin().filter(|_| i.pointer.is_decidedly_dragging()));
+    let inside = |p| ctx.read_response(f).is_some_and(|r| r.rect.contains(p));
+    if from.is_some_and(|p| !inside(p)) {
+        ctx.memory_mut(|m| m.surrender_focus(f));
     }
 }
 /// Beenden aus der Fensterleiste

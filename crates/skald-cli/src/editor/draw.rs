@@ -50,7 +50,9 @@ impl Desk {
         let preview = self.studio.picture();
         let mut top = Top { painter: &self.painter, canvas, drawing: d, preview, edit, film, clear_air };
         let t = Instant::now();
-        let stale = if playing {
+        let stale = if let Some(t) = &mut self.together {
+            t.frame(s, ed, keys, &mut self.steps, swap, &mut top)?
+        } else if playing {
             super::play::frame(s, ed, keys, (&mut self.steps, &mut self.rewind), swap, &mut top)?
         } else {
             if !s.e.arrive(Duration::from_millis(8))? {

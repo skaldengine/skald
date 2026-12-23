@@ -9,6 +9,7 @@ pub const LISTS: &[&[Action]] = &[
     edits::EDIT,
     crate::arrange::ACTIONS,
     play::ACTIONS,
+    crate::together::ACTIONS,
     WINDOW,
     tour::ACTIONS,
 ];

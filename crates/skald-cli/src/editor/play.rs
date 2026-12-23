@@ -1,12 +1,17 @@
 //! Szene wechseln, neu aufbauen, spielen und danach genau zum Stand davor zurück.
-use super::{desk::Desk, rewind::Rewind, sound};
+use super::{
+    desk::{Desk, live},
+    rewind::Rewind,
+    sound,
+};
 use crate::{engine::Engine, session::Session};
 use anyhow::Result;
 use skald_core::{input::Input, script::Game};
 use skald_editor::{
-    Editor,
+    Cx, Editor,
     play::{Mode, Start},
     toast::Tone,
+    together,
     viewport::Cam,
 };
 use skald_gpu::Swapchain;
@@ -37,6 +42,12 @@ impl Desk {
         let _ = skald_editor::files::write(&ed.dir().join("scene.txt"), scene.as_bytes());
     }
     pub(super) fn rebuild(&mut self) {
+        if self.together.is_some() {
+            if let Some(s) = &self.game {
+                self.shell.ed.docs.p.publish(&s.e.a);
+            }
+            return self.round_again();
+        }
         let scene = self.shell.ed.docs.scene.clone();
         if self.parked.is_none()
             && let Some(s) = &mut self.game
@@ -58,21 +69,30 @@ impl Desk {
     }
     pub(super) fn play(&mut self, from: Start) {
         let (scene, cam) = (self.shell.ed.docs.scene.clone(), self.shell.ed.look.cam);
-        let Some(s) = self.game.as_mut().filter(|_| self.parked.is_none()) else { return };
+        let idle = self.parked.is_none() && self.together.is_none();
+        let Some(s) = self.game.as_mut().filter(|_| idle) else { return };
         self.shell.ed.docs.p.publish(&s.e.a);
+        // Von der Kamera aus spielt man allein
+        let wish = (from == Start::Scene)
+            .then(|| together::wish(&mut Cx { ed: &mut self.shell.ed, live: Some(live(s)) }))
+            .flatten();
         let bot = self.shell.ed.bots.watch.clone();
         // Tasten und Optionen können sich seit dem letzten Mal geändert haben
         let own = s.e.a.desk.settings.again(&s.e.a).map(|n| s.e.a.desk.settings = n);
-        let r = own.and_then(|_| Game::new(&s.e.a, &scene, Default::default())).and_then(|mut g| {
-            if from == Start::Camera {
-                hero_to(&mut g, &cam)?;
-            }
-            if let Some(b) = &bot {
-                g.set_bot(&s.e.a, Some(b))?;
-            }
-            self.parked = Some(s.e.exchange(g)?);
-            Ok(())
-        });
+        let r = if let Some(w) = wish {
+            own.and_then(|_| self.round(w))
+        } else {
+            own.and_then(|_| Game::new(&s.e.a, &scene, Default::default())).and_then(|mut g| {
+                if from == Start::Camera {
+                    hero_to(&mut g, &cam)?;
+                }
+                if let Some(b) = &bot {
+                    g.set_bot(&s.e.a, Some(b))?;
+                }
+                self.parked = Some(s.e.exchange(g)?);
+                Ok(())
+            })
+        };
         if !self.tell(r) {
             return;
         }
@@ -81,7 +101,8 @@ impl Desk {
             s.e.audio = sound::open(s);
         }
         (s.paused, s.error) = (false, None);
-        self.dev.still = false;
+        // Eine Runde baut der Editor selbst neu auf
+        self.dev.still = self.together.is_some();
         self.shell.ed.enter_play(&s.e.game.world.borrow());
         self.shell.ed.play.steps = self.shell.ed.docs.p.steps().1;
         let p = &mut self.shell.ed.play;
@@ -103,8 +124,13 @@ impl Desk {
         }
     }
     pub(super) fn stop(&mut self) {
-        let (Some(old), Some(s)) = (self.parked.take(), &mut self.game) else { return };
-        let r = s.e.exchange(old).map(drop);
+        let (true, Some(s)) = (self.shell.ed.play.on(), &mut self.game) else { return };
+        let r = match (self.together.take(), self.parked.take()) {
+            (Some(t), _) => t.leave(s),
+            (_, Some(old)) => s.e.exchange(old).map(drop),
+            _ => Ok(()),
+        };
+        self.shell.ed.together.round = None;
         (s.error, s.paused) = (None, true);
         s.e.audio = None;
         self.tell(r);

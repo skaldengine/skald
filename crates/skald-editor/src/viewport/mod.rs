@@ -69,6 +69,7 @@ impl Panel for Viewport {
         if cx.ed.play.on() {
             self.playing(ui, cx, &r);
             timeline::ui(ui, cx, rect);
+            crate::together::seats(ui, cx, rect);
         } else {
             fly::ui(ui, cx, &r);
             self.tools.ui(ui, cx, &r);

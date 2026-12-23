@@ -10,7 +10,7 @@ use raster::Raster;
 use skald_edit::Item;
 use skald_editor::{
     Editor, Shell,
-    egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, ViewportId, vec2},
+    egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, Vec2, ViewportId, vec2},
     keys::Chord,
 };
 use std::path::Path;
@@ -78,6 +78,20 @@ impl Hand {
         self.time -= 0.45;
         self.click_at(pos, PointerButton::Primary);
     }
+    fn drag(&mut self, from: Pos2, by: Vec2) {
+        self.events.push(Event::PointerMoved(from));
+        self.frames(2);
+        let (button, modifiers) = (PointerButton::Primary, Modifiers::NONE);
+        self.events.push(Event::PointerButton { pos: from, button, pressed: true, modifiers });
+        self.frames(1);
+        for i in 1..12 {
+            self.events.push(Event::PointerMoved(from + by * (i as f32 / 11.0)));
+            self.frames(1);
+        }
+        self.picture("regler");
+        self.events.push(Event::PointerButton { pos: from + by, button, pressed: false, modifiers });
+        self.frames(3);
+    }
     fn key(&mut self, k: &str) {
         let c = Chord::parse(k).unwrap();
         self.events.push(Event::ModifiersChanged(c.mods));
@@ -125,22 +139,11 @@ fn a_field_is_one_step_however_long_it_is_dragged() {
     h.click("crystal");
     let (it, before) = (h.named("crystal").unwrap(), h.shell.ed.docs.p.steps().1);
     let from = h.at("Glow") + vec2(150.0, 0.0);
-    h.events.push(Event::PointerMoved(from));
-    h.frames(2);
-    let (button, modifiers) = (PointerButton::Primary, Modifiers::NONE);
-    h.events.push(Event::PointerButton { pos: from, button, pressed: true, modifiers });
-    h.frames(1);
-    for i in 1..12 {
-        h.events.push(Event::PointerMoved(from + vec2(i as f32 * 5.0, 0.0)));
-        h.frames(1);
-    }
-    h.picture("regler");
-    h.events.push(Event::PointerButton { pos: from + vec2(55.0, 0.0), button, pressed: false, modifiers });
-    h.frames(3);
+    h.drag(from, vec2(55.0, 0.0));
     let glow = |h: &Hand| h.shell.ed.docs.p.value(it, "glow").and_then(|v| v.as_f64()).unwrap();
     assert!(glow(&h) > 3.0, "{}", glow(&h));
     assert_eq!(h.shell.ed.docs.p.steps().1, before + 1);
-    h.click_at(from, button);
+    h.click_at(from, PointerButton::Primary);
     h.write("2,5");
     h.key("Enter");
     assert_eq!(glow(&h), 2.5);

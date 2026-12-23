@@ -5,15 +5,18 @@ use crate::{editor::Cx, graph::sheet::file_name, toast::Tone};
 pub struct Bot {
     pub name: String,
     pub scene: Option<String>,
+    /// Er spielt bei jedem von mehreren Mitspielern: `players=4 loss=5`
+    pub net: Option<String>,
     /// Kommentar über dem Skript
     pub about: String,
 }
 impl Bot {
     pub fn read(name: &str, text: &str) -> Self {
-        let mut b = Self { name: name.into(), scene: None, about: String::new() };
+        let mut b = Self { name: name.into(), scene: None, net: None, about: String::new() };
         for l in text.lines().map_while(|l| l.trim().strip_prefix("--")).map(str::trim) {
             match l.split_once(':').map(|(k, v)| (k.trim(), v.trim())) {
                 Some(("scene" | "szene", v)) => b.scene = Some(v.into()),
+                Some(("net", v)) => b.net = Some(v.into()),
                 Some(("time" | "zeit" | "sound", _)) => {}
                 _ => {
                     let l = l.strip_prefix("Bot for `skald test`:").unwrap_or(l).trim();

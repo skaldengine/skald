@@ -1,5 +1,5 @@
 //! Das Herz von `skald edit`: Oberfläche, Spiel und Dev-Modus in einem Bild. Weiß nichts von Fenstern.
-use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio};
+use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together};
 use crate::{
     boot,
     dev::Dev,
@@ -34,6 +34,8 @@ pub struct Desk {
     pub dev: Dev,
     /// Die bearbeitete Welt, solange gespielt wird
     pub(super) parked: Option<Game>,
+    /// Mehrere spielen zusammen, dann liegt dort die bearbeitete Welt
+    pub(super) together: Option<Together>,
     pub(super) steps: u32,
     pub(super) rewind: Rewind,
     pub(super) studio: Studio,
@@ -83,6 +85,7 @@ impl Desk {
             job: None,
             dev,
             parked: None,
+            together: None,
             steps: 0,
             rewind: Rewind::default(),
             studio: Studio::default(),
@@ -242,7 +245,7 @@ impl Desk {
     }
 }
 
-fn live(s: &mut Session) -> Live<'_> {
+pub(super) fn live(s: &mut Session) -> Live<'_> {
     Live { a: &mut s.e.a, r: &mut s.e.r, gpu: &s.e.gpu, game: &mut s.e.game }
 }
 /// Zuletzt geöffnete Szene, sonst die erste des Spiels

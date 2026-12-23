@@ -1,5 +1,5 @@
 //! Testspieler aus `bots/`: starten, zusehen, und wer zuletzt bestanden hat.
-mod list;
+pub mod list;
 mod run;
 
 use crate::{

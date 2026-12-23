@@ -49,6 +49,7 @@ pub mod sync;
 pub mod tabs;
 pub mod theme;
 pub mod toast;
+pub mod together;
 pub mod tour;
 pub mod tree;
 pub mod viewport;

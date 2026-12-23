@@ -176,6 +176,14 @@ F5 plays the scene inside the picture, Alt+F5 starts at the camera. F6 pauses, F
 
 Everything you play is recorded. While the game is paused or the mouse is free, a timeline lies below the picture: drag the handle to any moment, F8 goes back three seconds, Shift+F7 one frame. The world is calculated again from the same inputs, so everything stands exactly where it stood then. If you changed a value or a script in between, you see the same seconds with the new value. Shift+F8 shows the recording from this moment on, F5 plays on yourself: what came after is forgotten. Going back takes as long as calculating the time up to that moment since the last change of scene.
 
+### Several players
+
+A game with a [`net.toml`](networking.md) can be played together inside the editor. The number next to the play buttons says how many play, over which line, from the same house to a bad mobile connection, and what the others do: stand still, do what you do, or follow a bot with a `-- net:` line. F5 then starts a server and all players in this program, connected over a simulated line. No port is opened.
+
+You sit with the first player. The row above the picture shows everybody with their ping, a click or F9 goes to the next one, also to the server, which shows what is really true. Point at a player to see how far in the past they see others, how often the server corrected them and how much they receive. The line can be changed while playing. Pause and single steps hold all of them at once. There is no way back in time here. A changed script starts the round again for all. A value changed in a panel is seen by the player in the picture, by the others after the next start.
+
+Every player calculates a whole game, so four players and the server cost five times the time of one on the processor. The graphics card draws only the one you see. *Play from the camera* always plays alone.
+
 The panels work while playing. What you change, add or delete is in the running game at once, except rows of a `[[place]]` and scatter, which follow after stopping. After stopping, a bar below asks whether to keep these changes.
 
 Scripts, shaders and textures reload as in `skald dev`.
@@ -212,6 +220,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 | `scroll` | `at`, `by` |
 | `key`, `type` | `Ctrl+P`, text into the focused field |
 | `run` | id of a command, for example `edit.undo` |
+| `scene` | open this scene |
 | `panel` | id of a panel to bring to the front, for example `sound` |
 | `camera` | `pos`, `target` |
 | `wait` | frames, 60 per second |

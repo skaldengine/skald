@@ -97,6 +97,7 @@ pub struct Editor {
     /// Kamera und Anzeige des Bildbereichs
     pub look: Look,
     pub play: crate::play::Play,
+    pub together: crate::together::Together,
     pub stats: Stats,
     /// Befehlssuche offen
     pub palette: Option<crate::shell::Palette>,
@@ -149,6 +150,7 @@ impl Editor {
             log: Log::default(),
             toasts: Toasts::default(),
             play: Default::default(),
+            together: Default::default(),
             stats: Stats::default(),
             palette: None,
             seek: None,
