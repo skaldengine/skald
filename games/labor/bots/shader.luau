@@ -17,7 +17,7 @@ return function()
     if time.now > 30 then fail(`melt {melt}, ink {ink}, drops {fell}, column {grew}, fire {burned}`) end
     if melt > 0.9 and ink == 1 and fell and grew and burned then pass("every shader got its values") end
 
-    local way = flat(ice.pos + v3(1.2, 0, 1.4) - hero.pos)
+    local way = flat(ice.pos + v3(0.9, 0, 1.0) - hero.pos)
     if vector.magnitude(way) < 0.4 then return {} end
     local d, ahead = vector.normalize(way), vector.normalize(flat(cam.target - cam.pos))
     return { x = vector.dot(d, vector.cross(ahead, UP)), y = vector.dot(d, ahead) }
