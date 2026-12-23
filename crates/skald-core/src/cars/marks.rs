@@ -19,6 +19,9 @@ pub struct Marks {
 
 impl Garage {
     pub(super) fn trace(&mut self, w: &mut World) {
+        // Der Würfel fällt in jedem Schritt, auch beim Nachrechnen: Aus ihm kommen Fehler der Fahrer und wohin Teile
+        // fliegen, und die müssen auf jedem Rechner dieselben sein
+        self.dice();
         // Beim Nachrechnen eines Netzspiels liegt der Gummi schon auf der Straße
         if w.fx.muted {
             return;
@@ -88,7 +91,6 @@ impl Garage {
                 sparks(w, c.at, c.normal, c.vel, (c.vel.length() / 40.0).min(1.0));
             }
         }
-        self.dice();
     }
 }
 #[allow(clippy::too_many_arguments)]
