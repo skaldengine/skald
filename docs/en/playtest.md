@@ -150,4 +150,4 @@ The engine contains no language model. An agent can play by itself through [`ska
 
 ## What it cannot tell
 
-The players judge neither fun nor beauty. They fight decently, not well: read their win rate as a comparison between two versions, not as a forecast for real people. They see the world through its colliders, so a wall that is only painted there or a hole without a picture does not surprise them. Nobody finds a mistake at a place nobody went to, and the page lists those: actions never used, conversations and quest steps never seen.
+The players judge neither fun nor beauty. They fight decently, not well: read their win rate as a comparison between two versions, not as a forecast for real people. They see the world through its colliders, so a wall that is only painted there or a hole without a picture does not surprise them. A goal in a landscape without an end is never called unreachable: after 30,000 steps of half a metre a player stops searching. Nobody finds a mistake at a place nobody went to, and the page lists those: actions never used, conversations and quest steps never seen.

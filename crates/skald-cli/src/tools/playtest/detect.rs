@@ -14,6 +14,8 @@ use std::collections::BTreeMap;
 
 /// So viele Bilder nach dem letzten Schritt sieht man einen Sturz am besten
 const FALLING: usize = 12;
+/// So viele Sekunden hat das Spiel, einen Gestürzten zurückzubringen
+const CAUGHT: f32 = 10.0;
 
 #[derive(Default)]
 pub struct Watch {
@@ -28,6 +30,9 @@ pub struct Watch {
     /// Wo er zuletzt sicher stand und der höchste Punkt, seit er den Boden verließ
     stood: (Vec3, usize),
     top: Option<f32>,
+    /// Ein Sturz, bei dem sich noch zeigen muss, ob das Spiel ihn auffängt
+    fell: Option<Finding>,
+    last: Vec3,
     stuck: (f32, Vec3),
     cam: f32,
     eventful: (f32, usize),
@@ -42,17 +47,15 @@ impl Watch {
     }
     /// `at`: wo der Fehler sitzt, wenn das nicht dort ist, wo der Held gerade steht
     fn tell_at(&mut self, s: &Sight, at: Vec3, kind: Kind, about: &str, text: String) {
-        let f = Finding {
-            kind,
-            scene: s.scene.clone(),
-            at,
-            hero: s.pos,
-            text,
-            frame: s.frame,
-            show: if kind == Kind::FellOut { self.stood.1 + FALLING } else { s.frame },
-            t: s.t,
-            about: about.into(),
-        };
+        self.keep(self.finding(s, at, kind, about, text));
+    }
+    fn finding(&self, s: &Sight, at: Vec3, kind: Kind, about: &str, text: String) -> Finding {
+        let show = if kind == Kind::FellOut { self.stood.1 + FALLING } else { s.frame };
+        let (scene, hero, about) = (s.scene.clone(), s.pos, about.into());
+        Finding { kind, scene, at, hero, text, frame: s.frame, show, t: s.t, about }
+    }
+    /// Jeder Fehler einmal je Lauf
+    fn keep(&mut self, f: Finding) {
         if !self.found.iter().any(|o| o.same(&f)) {
             self.found.push(f);
         }
@@ -60,6 +63,7 @@ impl Watch {
     pub fn frame(&mut self, w: &World, s: &Sight, i: &Input, p: &Player, l: &Limits) {
         if self.scene != s.scene {
             self.scene = s.scene.clone();
+            (self.fell, self.last) = (None, s.pos);
             (self.top, self.stuck, self.cam, self.entered) = (None, (s.t, s.pos), 0.0, s.t);
             self.eventful.0 = s.t;
             self.saw.clear();
@@ -110,12 +114,19 @@ impl Watch {
         let deep = self.top.map_or(0.0, |t| t - s.pos.y);
         // Auch wer noch fällt: unter manchem Loch kommt kein Boden mehr
         if deep > l.fall && (s.grounded || deep > l.fall * 4.0) {
-            // Ein Sturz, an dem er stirbt, gehört zum Spiel
-            if s.hp.is_none_or(|h| h > 0.0) {
-                let text = format!("Fell {deep:.1} m and nothing caught it: no death, no way back.");
-                self.tell_at(s, self.stood.0, Kind::FellOut, "", text);
-            }
-            self.top = None;
+            let text = format!("Fell {deep:.1} m and nothing caught it: no death, no way back.");
+            let f = self.finding(s, self.stood.0, Kind::FellOut, "", text);
+            (self.top, self.fell) = (None, self.fell.take().or(Some(f)));
+        }
+        // Stirbt er daran oder setzt ihn das Spiel zurück, gehört der Sturz dazu
+        let jumped = self.last.distance(s.pos) > 3.0;
+        self.last = s.pos;
+        if jumped || s.hp.is_some_and(|h| h <= 0.0) {
+            self.fell = None;
+        }
+        if let Some(f) = self.fell.take_if(|f| s.t - f.t > CAUGHT) {
+            self.keep(f);
+            self.over = true;
         }
         if s.grounded {
             (self.top, self.stood) = (None, (s.pos, s.frame));

@@ -75,7 +75,7 @@ impl Cover {
         // Besuchte Knoten und gewählte Antworten, wie `skald/dialogue` sie sich merkt
         for (kind, word) in [("seen", "talk"), ("picked", "answer")] {
             let all = w.store.get("_talks").and_then(|t| t[kind].as_object());
-            all.into_iter().flatten().for_each(|(n, _)| drop(self.story.insert(format!("{word} {n}"))));
+            self.story.extend(all.into_iter().flatten().map(|(n, _)| format!("{word} {n}")));
         }
     }
     pub fn add(&mut self, o: &Cover) {
