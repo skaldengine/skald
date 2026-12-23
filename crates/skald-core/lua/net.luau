@@ -1,0 +1,98 @@
+-- Zusammen spielen: `net.toml` sagt, was geteilt wird, dieser Baustein ist die Seite der Skripte dazu.
+-- Beschreibung in docs/en/networking.md
+local raw = _net()
+local net = {}
+local heard = {}
+local walk = nil
+local found = nil
+
+-- Ereignisse der Engine, alles andere ist eine Nachricht aus net.toml
+local own = {
+    join = true,
+    leave = true,
+    lost = true,
+    back = true,
+    player = true,
+    state = true,
+    field = true,
+    closed = true,
+}
+
+raw:hook(function(name, ...)
+    if name == "games" then
+        if found then go(found, ...) end
+        return
+    end
+    local list = heard[name]
+    if not list then return end
+    for _, f in table.clone(list) do
+        go(f, ...)
+    end
+end, function(e, p, dt)
+    if walk then walk(e, p.input, dt, p) end
+end)
+
+function net.on(name, f)
+    if not own[name] then raw:knows(name) end
+    heard[name] = heard[name] or {}
+    table.insert(heard[name], f)
+    return function()
+        local i = table.find(heard[name], f)
+        if i then table.remove(heard[name], i) end
+    end
+end
+
+function net.move(f) walk = f end
+function net.send(name, ...) raw:send(name, ...) end
+function net.send_to(p, name, ...) raw:send_to(p, name, ...) end
+function net.send_near(pos, metres, name, ...) raw:send_near(pos, metres, name, ...) end
+function net.player(e) return raw:player(e) end
+function net.rewind(p, f) return raw:rewind(p, f) end
+function net.ray(from, dir, metres, without) return raw:ray(from, dir, metres, without) end
+function net.stats() return raw:stats() end
+function net.kick(p, why) raw:kick(p, why) end
+function net.add_bot(name) return raw:bot(name) end
+function net.host(o) raw:host(o) end
+function net.join(address, o) raw:join(address, o) end
+function net.leave() raw:leave() end
+function net.invite() return raw:invite() end
+
+-- Ohne Funktion hört die Suche auf
+function net.find(f)
+    found = f
+    raw:find(f ~= nil)
+end
+
+-- f() nach so vielen Sekunden Spielzeit. Anders als wait() auch mit `rollback` erlaubt: Hier wartet nur eine Liste
+local later = {}
+
+on_tick(function(dt)
+    if #later == 0 then return end
+    local due = {}
+    for i = #later, 1, -1 do
+        local e = later[i]
+        e.left -= dt
+        if e.left <= 1e-5 then
+            table.remove(later, i)
+            table.insert(due, 1, e)
+        end
+    end
+    for _, e in due do
+        go(e.f)
+    end
+end, -1)
+
+-- Zurück kommt eine Funktion, die es absagt
+function net.after(seconds, f)
+    local e = { left = seconds, f = f }
+    table.insert(later, e)
+    return function()
+        local i = table.find(later, e)
+        if i then table.remove(later, i) end
+    end
+end
+
+return setmetatable(net, {
+    __index = function(_, k) return raw[k] end,
+    __newindex = function(_, k) error("net." .. tostring(k) .. " cannot be set", 2) end,
+})

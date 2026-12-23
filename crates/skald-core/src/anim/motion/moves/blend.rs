@@ -106,6 +106,7 @@ impl Point {
     }
 }
 
+#[derive(Clone)]
 pub struct Blend {
     space: Arc<Space>,
     /// Punkt im Raum, beim ersten Bild unbekannt

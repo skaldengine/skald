@@ -4,6 +4,7 @@ use crate::anim::motion::{Drive, PoseSource, Report, SoleState};
 use skald_asset::motion::{BonePose, Spot};
 use std::{collections::BTreeMap, sync::Arc};
 
+#[derive(Clone)]
 pub struct Machine {
     moves: Arc<Moves>,
     now: usize,

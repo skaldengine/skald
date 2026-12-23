@@ -19,6 +19,7 @@ NAV = [
     ]),
     ("Bring it to life", ["ai", "traversal", "animation", "motion", "beasts", "faces"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
+    ("Play together", ["networking"]),
     ("Understand", ["architecture", "performance", "upscaling", "graphics-cards", "limitations"]),
 ]
 

@@ -1,21 +1,16 @@
 //! Ein laufendes Spiel: Welt, Skript und Aufzeichnung, Bild für Bild.
-use super::{Script, access::Shared, code};
+use super::{Script, SharedNet, access::Shared, code, next::Next, roll::Rolled};
 use crate::{
-    assets::{Assets, Needs},
+    assets::Assets,
     input::{Input, Replay},
+    net::{Net, Rules},
     scene::SceneDesc,
     settings::Saved,
     world::{Goto, World},
 };
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
-use skald_render::WaterSet;
-use std::{
-    cell::RefCell,
-    rc::Rc,
-    sync::{Arc, OnceLock},
-    thread::JoinHandle,
-};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 /// Zufall eines neuen Spiels
 const SEED: u64 = 7;
@@ -33,37 +28,11 @@ pub struct Game {
     pub replay: Replay,
     pub bot: Option<String>,
     pub(super) mark: Mark,
-    next: Option<Next>,
-}
-/// Die nächste Welt, die neben dem Spiel entsteht
-struct Next {
-    scene: String,
-    ahead: Arc<Ahead>,
-    job: JoinHandle<Result<World>>,
-}
-/// Was die Karte schon vor dem Wechsel haben sollte
-#[derive(Default)]
-struct Ahead {
-    /// Steht fest, lange bevor die Welt fertig ist
-    need: OnceLock<Needs>,
-    water: OnceLock<Arc<WaterSet>>,
-}
-impl Next {
-    fn begin(a: &Assets, scene: String, seed: u64) -> Result<Self> {
-        a.text(&format!("scenes/{scene}.toml")).with_context(|| format!("world:prepare(\"{scene}\")"))?;
-        let (a, s) = (a.clone(), scene.clone());
-        let ahead = Arc::new(Ahead::default());
-        let told = ahead.clone();
-        let job = std::thread::Builder::new().name("next scene".into()).stack_size(8 << 20);
-        let work = move || {
-            let _ = told.need.set(a.needs(Some(&s))?);
-            let w = build(&a, &s, seed)?;
-            let _ = told.water.set(w.water.clone());
-            code::warm(&a.game);
-            Ok(w)
-        };
-        Ok(Self { scene, ahead, job: job.spawn(work)? })
-    }
+    pub(super) next: Option<Next>,
+    /// Nur mit einer `net.toml`
+    pub net: Option<SharedNet>,
+    /// Nur im Modell `rollback`: was es zum Zurückspulen braucht
+    pub(super) rolled: Box<Rolled>,
 }
 impl Game {
     pub fn new(a: &Assets, scene: &str, store: Map<String, Value>) -> Result<Self> {
@@ -81,10 +50,11 @@ impl Game {
     pub fn with(a: &Assets, mut w: World, store: Map<String, Value>) -> Result<Self> {
         let scene = w.scene_name.clone();
         w.store = store.clone();
-        let (world, script) = run(a, w)?;
+        let (world, script, net) = run(a, w, None)?;
         let replay = Replay { scene: scene.clone(), store: store.clone(), ..fresh(a) };
         let mark = Mark { frame: 0, scene, store, settings: replay.settings.clone() };
-        Ok(Self { world, script, mark, replay, bot: None, next: None })
+        net.iter().for_each(|n| n.borrow_mut().set_seed(SEED));
+        Ok(Self { world, script, mark, replay, bot: None, next: None, net, rolled: Default::default() })
     }
     /// Eine Welt aus [`Self::world`] ohne ihr Skript: Es geschieht nichts von selbst. Für den Editor
     pub fn still(a: &Assets, w: World) -> Result<Self> {
@@ -93,13 +63,14 @@ impl Game {
         let script = Script::silent(a, &world)?;
         let replay = Replay { seed: SEED, scene: scene.clone(), ..Default::default() };
         let mark = Mark { frame: 0, scene, store: Map::new(), settings: Default::default() };
-        Ok(Self { world, script, mark, replay, bot: None, next: None })
+        Ok(Self { world, script, mark, replay, bot: None, next: None, net: None, rolled: Default::default() })
     }
     /// Beginnen, wie es die Aufzeichnung vorgibt. Ihre Bilder kommen aus `run`.
     pub(super) fn start(a: &Assets, r: Replay) -> Result<Self> {
-        let (world, script) = load(a, &r)?;
+        let (world, script, net) = load(a, &r)?;
         let mark = Mark { frame: 0, scene: r.scene.clone(), store: r.store.clone(), settings: r.settings.clone() };
-        Ok(Self { world, script, mark, replay: r, bot: None, next: None })
+        net.iter().for_each(|n| n.borrow_mut().set_seed(r.seed));
+        Ok(Self { world, script, mark, replay: r, bot: None, next: None, net, rolled: Default::default() })
     }
     /// Eine Aufzeichnung, die beim letzten Szenenwechsel beginnt, noch ohne Bilder, und das Bild, ab dem sie gilt
     pub fn recording(&self) -> (Replay, usize) {
@@ -132,40 +103,69 @@ impl Game {
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
         let input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
         self.replay.frames.push(input);
+        if self.net.as_ref().is_some_and(|n| n.borrow().awake && n.borrow().rules.roll()) {
+            return self.roll(a, input, out);
+        }
         {
             let mut w = self.world.borrow_mut();
             w.begin(input);
             w.ui.begin(out);
         }
+        let net = self.net.clone().filter(|n| self.awake(n));
+        if let Some(n) = &net {
+            self.script.net_begin(n, &self.world)?;
+        }
         self.script.tick(&self.world)?;
+        if let Some(n) = &net {
+            self.script.net_end(n)?;
+        }
         self.world.borrow_mut().step();
         let jump = self.world.borrow().cut;
         self.world.borrow_mut().tend_zones(a, jump)?;
         self.script.after(&self.world)?;
+        if let Some(n) = &net {
+            n.borrow_mut().after(&mut self.world.borrow_mut());
+            if let Some(g) = self.follow(a)? {
+                return self.enter(a, g);
+            }
+        }
         let (next, goto) = {
             let mut w = self.world.borrow_mut();
             (w.prepare.take(), w.goto.take())
         };
-        if let Some(scene) = next.filter(|s| self.preparing() != Some(s)) {
-            self.next = Some(Next::begin(a, scene, self.replay.seed)?);
+        if let Some(scene) = next {
+            self.prepare(a, &scene, self.replay.seed)?;
         }
         goto.map_or(Ok(()), |g| self.enter(a, g))
     }
-    /// Szene, die das Skript mit `world:prepare` angekündigt hat
-    pub fn preparing(&self) -> Option<&str> {
-        self.next.as_ref().map(|n| &n.scene[..])
+    /// Ein Skript ohne `skald/net` merkt nichts davon, dass es eine `net.toml` gibt
+    fn awake(&self, n: &SharedNet) -> bool {
+        let on = n.borrow().awake;
+        if !on {
+            self.world.borrow_mut().births = None;
+        }
+        on
     }
-    /// Was die angekündigte Szene auf der Karte braucht, sobald es feststeht
-    pub fn upcoming(&self) -> Option<&Needs> {
-        self.next.as_ref()?.ahead.need.get()
-    }
-    /// Gewässer, die gleich gelten: die der angekündigten Szene oder die einer neuen Zone
-    pub fn water_ahead(&self) -> Option<Arc<WaterSet>> {
-        let next = self.next.as_ref().and_then(|n| n.ahead.water.get().cloned());
-        next.or_else(|| self.world.borrow().water_ahead().cloned())
+    /// Als Mitspieler: Die Szene des Servers entsteht nebenher, hier geht es so lange weiter
+    fn follow(&mut self, a: &Assets) -> Result<Option<Goto>> {
+        let Some(n) = &self.net else { return Ok(None) };
+        let n = n.borrow();
+        if !n.leads() {
+            // Wohin es geht, sagt nur der Server
+            let mut w = self.world.borrow_mut();
+            if let Some(g) = w.goto.take() {
+                log::warn!("net: only the server changes the scene, world:load(\"{}\") is ignored", g.scene);
+            }
+            w.prepare = None;
+        }
+        let Some(scene) = n.wanted() else { return Ok(None) };
+        let (scene, now) = (scene.to_string(), n.is_simulated());
+        drop(n);
+        self.prepare(a, &scene, self.replay.seed)?;
+        Ok((now || self.is_prepared()).then_some(Goto { scene, seam: None, store: None }))
     }
     /// Szene wechseln, der Spielstand kommt mit.
-    fn enter(&mut self, a: &Assets, g: Goto) -> Result<()> {
+    pub(super) fn enter(&mut self, a: &Assets, g: Goto) -> Result<()> {
         let ready = self.next.take().filter(|n| n.scene == g.scene);
         let mut w = match ready {
             Some(n) => n.job.join().unwrap_or_else(|_| anyhow::bail!("preparing the scene crashed")),
@@ -188,9 +188,11 @@ impl Game {
                 self.mark = Mark { frame: self.replay.frames.len(), scene: g.scene.clone(), store, settings }
             }
         }
-        let new = run(a, w).with_context(|| format!("scene '{}'", g.scene))?;
-        let old = std::mem::replace(&mut self.world, new.0);
-        self.script = new.1;
+        self.net.iter().for_each(|n| n.borrow_mut().set_seed(self.replay.seed));
+        self.rolled = Default::default();
+        let (world, script, _) = run(a, w, self.net.clone()).with_context(|| format!("scene '{}'", g.scene))?;
+        let old = std::mem::replace(&mut self.world, world);
+        self.script = script;
         discard(old);
         self.script.set_bot(a, self.bot.as_deref())
     }
@@ -206,26 +208,37 @@ fn fresh(a: &Assets) -> Replay {
     let s = &a.desk.settings;
     Replay { seed: SEED, settings: s.saved.clone(), actions: s.actions.clone(), ..Default::default() }
 }
-fn load(a: &Assets, r: &Replay) -> Result<(Shared, Script)> {
+fn load(a: &Assets, r: &Replay) -> Result<Running> {
     let mut w = build(a, &r.scene, r.seed)?;
     w.store = r.store.clone();
     w.desk.settings.saved = r.settings.clone();
-    run(a, w)
+    run(a, w, None)
 }
-fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
+pub(super) fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
     World::new(a, scene, SceneDesc::load(a, scene)?, seed)
 }
-/// Das Skript der Szene beginnen
-fn run(a: &Assets, w: World) -> Result<(Shared, Script)> {
+type Running = (Shared, Script, Option<SharedNet>);
+/// Das Skript der Szene beginnen. `net`: Verbindung aus der vorigen Szene
+fn run(a: &Assets, w: World, net: Option<SharedNet>) -> Result<Running> {
     let file = w.scene.script.clone().unwrap_or_else(|| format!("scripts/{}.luau", w.scene_name));
     let mut w = w;
     w.speak(None)?;
     w.restore()?;
+    let net = match net {
+        Some(n) => {
+            n.borrow_mut().enter(&mut w);
+            Some(n)
+        }
+        None => Rules::load(a)?.map(|r| Rc::new(RefCell::new(Net::new(Arc::new(r), &a.game, &mut w)))),
+    };
     let w = Rc::new(RefCell::new(w));
-    let s = Script::new(a, &w, &file);
+    let s = Script::new(a, &w, net.as_ref(), &file);
     code::forget();
     let s = s?;
     // `start()` darf die Kamera anderswohin gesetzt haben
     w.borrow_mut().tend_zones(a, true)?;
-    Ok((w, s))
+    if net.is_some() {
+        s.files.borrow_mut().push(a.game.join("net.toml"));
+    }
+    Ok((w, s, net))
 }
