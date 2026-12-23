@@ -19,7 +19,7 @@ All menus work with the mouse, the keyboard and a gamepad, in the language of th
 
 | Function | |
 |---|---|
-| `menu.settings({ tab, tabs, live, closed })` | The settings. `tab` = first page, `tabs` = only these pages, `closed` = function called afterwards. All of it is optional. |
+| `menu.settings({ tab, tabs, live, closed })` | The settings. `tab` = first page, `tabs` = only these pages: `graphics`, `picture`, `display`, `controls`, `keys`, `sound`, `access` and those of the game. `live = true` lets the game run on behind it, `closed` = function called afterwards. All of it is optional. |
 | `menu.pause({ title, items, restart, note, closed, by })` | Resume, Settings, Quit, or your own `items`. `restart` = function for one more, *Start again*. `by` = one of [several players](building-blocks.md#skaldplayers): only this one steers the menu. `settings` and `ask` know it too |
 | `menu.title({ title, sub, items, note, size, delay })` | Title screen. The world goes on behind it. |
 | `menu.ask({ title, text, choices, back, time, at })` | A question. `choices = { { "Yes", f }, { "No" } }`, `back` = function for cancelling, which also happens after `time` seconds |
@@ -58,11 +58,11 @@ They show what the player really has to press: the key of their keyboard layout,
 |---|---|
 | Graphics | Quality, upscaling, render resolution, frame generation, shadows, indirect light, reflections, fog, water, weather, geometry, textures, texture memory, particles, vegetation, blur quality |
 | Picture | Brightness, gamma, field of view, motion blur, depth of field, bloom, film grain, colour fringes, vignette, sharpness, HDR with peak and paper white |
-| Display | Window, borderless or exclusive full screen, monitor, resolution, vertical sync, low latency, frame limit, limit and pause in the background, replay after the own death |
+| Display | Window, borderless or exclusive full screen, monitor, resolution, vertical sync, low latency, frame limit, limit and pause in the background, whether the next picture may be drawn beside the game, replay after the own death |
 | Controls | Mouse and stick speed, inverted axes, stick curve, dead zones, swapped sticks, vibration, button symbols, hold or toggle for every action that is held |
 | Key bindings | Two keys and two buttons per action |
 | Sound | Overall, music, effects, ambience, voices, interface, output device, microphone, sound in the background |
-| Accessibility | Language, subtitles with size, background and speaker names, text size, colour vision filters, camera shake, flashes, aim assist |
+| Language & access | Language, subtitles with size, background and speaker names, text size, colour vision filters, camera shake, flashes, aim assist |
 
 A display setting that could leave the screen black has to be confirmed within 15 seconds, otherwise the old one returns.
 
@@ -74,9 +74,22 @@ A display setting that could leave the screen black has to be confirmed within 1
 
 ## Quality
 
-At the first start the game measures the graphics card for about two seconds and chooses. The player can measure again in the menu.
+At the first start a game measures the graphics card with a few pictures of its first scene, and chooses. That takes about half a second and never leads to `cinematic`. The player can measure again in the menu. `skald dev` does not measure, it begins with `high`.
 
-PRESETS_TABLE
+| | `low` | `medium` | `high` | `ultra` | `cinematic` |
+|---|---|---|---|---|---|
+| Internal resolution at first, with `upscale_mode = "auto"` | 50 % | 59 % | 67 % | 77 % | 100 % |
+| `graphics.shadows` | low | high | high | high | high |
+| `graphics.indirect` | low | medium | high | ultra | cinematic |
+| `graphics.reflections` | low | medium | high | ultra | ultra |
+| `graphics.fog`, `water`, `effects` | low | medium | high | ultra | ultra |
+| `graphics.weather`, `geometry`, `textures` | low | medium | high | ultra | cinematic |
+| `graphics.texture_memory` | 70 % | 80 % | 84 % | 84 % | 88 % |
+| `graphics.particles` | low | medium | high | high | cinematic |
+| `graphics.plants` | low | medium | high | high | high |
+| Time of the graphics card in a large scene outdoors | 0.36 | 0.66 | 1 | 1.75 | for pictures and films |
+
+Whoever changes one of these options has the quality `custom`. The other options stay with the quality chosen before.
 
 ### How weak cards are helped
 
@@ -135,6 +148,7 @@ default = 100
 | `presets` | Five values, one for each quality from `low` to `cinematic` |
 | `gpu`, `memory` | Cost as 0 to 3 bars |
 | `when` | `{ "game.hints" = true }`: greyed out otherwise. A list means one of these values. |
+| `plain` | Value for pictures and tests without a player, if it is not `default` |
 
 A script reads its option with `settings:get("game.difficulty")` and hears about changes with `on("setting", function(e) … end)`. `e.key` is the option, a page, or empty if everything changed.
 
@@ -171,8 +185,10 @@ keys = ["KeyC"]
 
 | Key of `[[action]]` | |
 |---|---|
-| `name` | Letters, digits and `_`. Used in `input:pressed("name")` and by bots. |
+| `name` | Letters, digits and `_`, not a digit first, and not `x`, `y`, `look_x`, `look_y`, `pad` or `wheel`. Used in `input:pressed("name")` and by bots. |
+| `label`, `group` | Text in the menu, and its heading there: `move`, `combat`, `world` (the default), `scene` or a `[[group]]` of the file |
 | `keys`, `pad` | Any number. The menu shows and changes the first two. |
+| `keys2` | Keys of a [second person](building-blocks.md#skaldplayers) at the same keyboard |
 | `hold` | The action is held. The player may choose a toggle instead, and the script notices nothing of it. |
 | `analog` | Also has a strength. Up to four actions. |
 | `fixed` | Cannot be changed and does not appear in the menu |
@@ -188,14 +204,14 @@ When a player gives an action a key that another one uses, the menu asks: swap, 
 | Method | |
 |---|---|
 | `settings:get(key)`, `settings:set(key, value)` | `set` reports a value that is not allowed as an error |
-| `settings:reset(what)` | An option, a page, or `""` for everything |
+| `settings:reset(what)` | An option, a page, or nothing for everything. The quality stays, and the keys come back with `controls` or everything |
 | `settings.language` | `"en"`, `"de"` … |
 | `settings.playstation` | True if buttons should look like those of a PlayStation gamepad |
 | `settings:groups()`, `settings:list(page)` | Everything a menu of your own needs: label, help, value, range, cost, reason for being blocked |
 | `settings:save_point()`, `settings:restore(point)` | Remember all settings and bring them back |
-| `settings:actions()` | Actions with their labels and keys |
-| `settings:bind(action, device, slot, key)`, `unbind`, `reset_keys` | `device` is `"keys"` or `"pad"`, `slot` counts from 1 |
-| `settings:clashes(action, device, key)` | Who uses this key already. Actions that share a key by default, or whose group is `alone`, do not count |
+| `settings:actions()` | Actions as `{ name, label, group, group_label, hold, fixed, keys, keys2, pad }` |
+| `settings:bind(action, device, slot, key)`, `settings:unbind(action, device, slot)`, `settings:reset_keys(action, device)` | `device` is `"keys"` or `"pad"`, `slot` counts from 1 |
+| `settings:clashes(action, device, key)` | Who uses this key already, a list of `{ action, slot }`. Actions that share a key by default, or whose group is `alone`, do not count |
 | `settings:key_name(key, device)` | What is printed on the key |
 | `settings:listen(device)`, `settings:heard()` | Wait for the next key and fetch its name. `listen(nil)` stops waiting. |
 | `settings:stats()` | `gpu_ms`, `fps`, `memory`, `memory_total` (MB), `render`, `output`, `card`, `measuring` |
