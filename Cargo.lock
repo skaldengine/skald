@@ -2930,7 +2930,9 @@ dependencies = [
  "skald-nav",
  "skald-packages",
  "skald-render",
+ "skald-scene",
  "skald-sound",
+ "skald-ui",
  "skrifa 0.50.0",
  "toml",
  "unicode-bidi",
@@ -3046,6 +3048,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "skald-scene"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "glam 0.30.10",
+ "log",
+ "serde",
+ "serde_json",
+ "skald-files",
+ "skald-nav",
+ "skald-render",
+ "skald-ui",
+ "toml",
+]
+
+[[package]]
 name = "skald-sound"
 version = "0.0.1"
 dependencies = [
@@ -3070,6 +3088,29 @@ dependencies = [
  "glam 0.30.10",
  "rayon",
  "skald-asset",
+]
+
+[[package]]
+name = "skald-ui"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam 0.30.10",
+ "harfrust 0.16.2",
+ "log",
+ "rayon",
+ "serde",
+ "serde_json",
+ "skald-asset",
+ "skald-files",
+ "skald-packages",
+ "skald-render",
+ "skrifa 0.50.0",
+ "toml",
+ "unicode-bidi",
+ "unicode-linebreak",
+ "unicode-script",
 ]
 
 [[package]]

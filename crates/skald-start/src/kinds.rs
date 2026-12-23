@@ -187,7 +187,7 @@ pub const KINDS: &[Kind] = &[
             "anims/wanderer.toml", "bots/command.luau",
         ),
         models: &[
-            "plain",
+            "clearing",
             "pedestal",
             "crystal",
             "turret",

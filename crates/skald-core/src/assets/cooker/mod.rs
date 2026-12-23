@@ -69,7 +69,8 @@ impl Cooker {
         Ok(std::fs::rename(tmp, k)?)
     }
 
-    /// Eine Quelldatei: erst im Spiel, dann in seinen Paketen, dann in `cache/art`, dann in `assets`. Ohne Treffer der Ort in `cache/art`.
+    /// Eine Quelldatei: erst im Spiel, dann in seinen Paketen, dann in `cache/art`, dann in `assets`.
+    /// Ohne Treffer der Ort in `cache/art`.
     pub fn source(&self, rel: &str) -> PathBuf {
         let art = self.art.join(rel);
         let packs = self.packs.dirs().map(|d| d.join(rel));

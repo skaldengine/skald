@@ -119,7 +119,9 @@ local function build(n)
             table.insert(lamps, { x = c.x, z = c.z, dx = dx, dz = dz })
         elseif MODEL[what] then
             local yaw = if what == "\\" then 90 elseif what == "#" then (c.x * 7 + c.z * 3) % 4 * 90 else 0
-            local e = put({ model = MODEL[what], pos = pos, rot = { yaw, 0, 0 } })
+            -- The row in front is sunk halfway, or it would hide what stands behind it
+            local low = if what == "#" and c.z == g.deep then UP * 0.7 * SIZE else v3()
+            local e = put({ model = MODEL[what], pos = pos - low, rot = { yaw, 0, 0 } })
             if what == "o" then
                 local light = { color = { 0.25, 0.85, 1.0 }, power = 0, radius = 0.12, range = 6 }
                 local e2 = put({ model = "crystal", pos = pos + UP * 0.86, scale = 0.7, light = light })

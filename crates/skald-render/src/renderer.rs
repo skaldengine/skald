@@ -257,6 +257,7 @@ pub fn show(cmd: &Cmd, picture: &Image, window: &Image) {
     cmd.blit(picture, window);
     cmd.using(window, Use::Present);
 }
+
 /// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet
 fn noise(gpu: &Gpu) -> Result<Image> {
     let noise = gpu.image(&ImageDesc::d3("noise", vk::Format::R16_UNORM, 64, 64, 64))?;

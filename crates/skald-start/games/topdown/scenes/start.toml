@@ -3,20 +3,20 @@
 [env]
 sun_angle = 140             # the moon: compass direction in degrees
 sun_height = 46
-sun_color = [0.50, 0.66, 1.0]
-sun_strength = 0.55
+sun_color = [0.42, 0.60, 1.0]
+sun_strength = 1.0
 sun_size = 1.4
 moon = true
 sky = 0.42
 clouds = 0.3
 aurora = 0.0
-zenith = [0.020, 0.036, 0.080]
-horizon = [0.060, 0.080, 0.130]
-fog = 0.012
+zenith = [0.016, 0.040, 0.110]
+horizon = [0.040, 0.075, 0.160]
+fog = 0.004
 fog_height = 5
 dust = 0.4
-exposure = 1.7
-contrast = 1.12
+exposure = 1.6
+contrast = 1.2
 vignette = 0.45
 wind = 0.4
 snowfall = 0.0
@@ -117,7 +117,7 @@ rows = """
 model = "lantern"
 glow = 1.6
 collider = { shape = "cylinder", size = [0.2, 1.8], offset = [0, 1.8, 0] }
-light = { pos = [0, 3.2, 0], color = [1.0, 0.62, 0.30], power = 55, radius = 0.14, range = 17, curve = "candle" }
+light = { pos = [0, 3.2, 0], color = [1.0, 0.62, 0.30], power = 42, radius = 0.14, range = 12, curve = "candle" }
 rows = """
 -10.5 0 -9.5
  10.5 0 -9.5

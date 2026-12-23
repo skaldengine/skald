@@ -2,7 +2,7 @@
 use super::{
     R,
     access::{V3, attempt, with},
-    entity::handle,
+    entity::{Ent, handle},
     env::EnvU,
     error::{bad, err},
     parts, traverse,
@@ -131,8 +131,9 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
         with(lua, |w| w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]))
     });
-    m.add_method("ray", |lua, _, (from, dir, max): (V3, V3, f32)| {
-        let Some(h) = with(lua, |w| w.phys.ray(from.0, dir.0, max, w.height.as_deref()))? else {
+    m.add_method("ray", |lua, _, (from, dir, max, past): (V3, V3, f32, Option<Ent>)| {
+        let past = past.map_or(0, |e| e.0);
+        let Some(h) = with(lua, |w| w.phys.ray_past(from.0, dir.0, max, w.height.as_deref(), past))? else {
             return Ok(None);
         };
         let t = lua.create_table()?;

@@ -5,7 +5,9 @@ pub(super) fn rgba<'de, D: Deserializer<'de>>(d: D) -> Result<[f32; 4], D::Error
     match Vec::<f32>::deserialize(d)?[..] {
         [r, g, b] => Ok([r, g, b, 1.0]),
         [r, g, b, a] => Ok([r, g, b, a]),
-        ref c => Err(D::Error::custom(format!("a color has 3 or 4 numbers, {{ r, g, b, a }}, this one has {}", c.len()))),
+        ref c => {
+            Err(D::Error::custom(format!("a color has 3 or 4 numbers, {{ r, g, b, a }}, this one has {}", c.len())))
+        }
     }
 }
 

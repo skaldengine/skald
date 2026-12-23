@@ -2,17 +2,17 @@
 # All keys: skald docs scene-format
 [env]
 sun_angle = 128             # compass direction in degrees
-sun_height = 38
-sun_color = [1.0, 0.86, 0.68]
-sun_strength = 8.0
+sun_height = 30
+sun_color = [1.0, 0.80, 0.58]
+sun_strength = 9.0
 sun_size = 1.2
 moon = false
-sky = 0.95
+sky = 0.8
 clouds = 0.4
 aurora = 0.0
 zenith = [0.080, 0.190, 0.430]
 horizon = [0.52, 0.56, 0.60]
-fog = 0.0035
+fog = 0.006
 fog_height = 16
 exposure = 0.95
 contrast = 1.12
@@ -31,8 +31,8 @@ fov = 36
 area = [-46, -46, 46, 46]
 
 [[entity]]
-name = "plain"
-model = "plain"
+name = "clearing"
+model = "clearing"
 
 # ---------------- The core
 [[entity]]
@@ -56,15 +56,29 @@ tags = ["ore"]
 glow = 0.7
 collider = { shape = "cylinder", size = [0.35, 0.6], offset = [0, 0.2, 0] }
 rows = """
- 9.5 0.35 -5.5   10  8 0 1.1
-10.8 0.30 -4.2   80 -9 0 0.9
-11.2 0.40 -6.4  140  5 7 1.2
--10  0.35 -7.0   30 -7 0 1.1
--11.4 0.3 -5.8  200  9 0 0.9
--12  0.40 -7.8   90  4 8 1.2
- 3.0 0.35 13.0   60  6 0 1.1
- 4.6 0.30 14.0  170 -8 0 0.9
- 1.4 0.40 14.4  250  5 5 1.2
+ 9.5 0.35 -5.5   10  8 0 1.5
+10.8 0.30 -4.2   80 -9 0 1.2
+11.2 0.40 -6.4  140  5 7 1.8
+-10  0.35 -7.0   30 -7 0 1.5
+-11.4 0.3 -5.8  200  9 0 1.2
+-12  0.40 -7.8   90  4 8 1.8
+ 3.0 0.35 13.0   60  6 0 1.5
+ 4.6 0.30 14.0  170 -8 0 1.2
+ 1.4 0.40 14.4  250  5 5 1.8
+"""
+[[place]]                   # the rock it grows from, on the far side
+model = "rock1"
+collider = { shape = "cylinder", size = [0.7, 0.5], offset = [0, 0.3, 0] }
+rows = """
+12.3 -0.1 -5.4   40  0 0 1.2
+12.6 -0.2 -7.4  190  0 9 0.8
+10.4 -0.2 -7.9  300  0 0 0.7
+-13.0 -0.1 -6.4  80  0 0 1.2
+-11.6 -0.2 -9.2 210  8 0 0.9
+-13.6 -0.2 -8.4 330  0 0 0.6
+ 3.0 -0.1 15.6  130  0 0 1.2
+ 5.6 -0.2 15.4  260  0 7 0.8
+ 0.2 -0.2 15.7   20  0 0 0.7
 """
 
 # ---------------- Where raiders come from
@@ -83,10 +97,10 @@ tags = ["edge"]
 
 [[scatter]]
 models = ["rock0", "rock1", "rock2"]
-count = 46
+count = 90
 seed = 5
-radius = [16, 70]
-scale = [0.5, 2.0]
+radius = [15, 70]
+scale = [0.5, 2.2]
 sink = 0.2
 tilt = 14
 spacing = 3.0
@@ -94,9 +108,9 @@ clump = 0.5
 collide = 0.75
 [[scatter]]
 models = ["tree0", "tree1", "tree0"]
-count = 420
+count = 520
 seed = 9
-radius = [27, 105]
+radius = [19, 105]
 scale = [0.75, 1.45]
 sink = 0.1
 align = 0
@@ -107,10 +121,10 @@ wind = true
 collide = 0.3
 [[scatter]]
 models = ["meadow0", "meadow1"]
-count = 2200
+count = 2600
 seed = 3
-radius = [3.5, 44]
-scale = [0.7, 1.25]
+radius = [5.5, 44]
+scale = [0.9, 1.9]
 spacing = 0.9
 clump = 0.5
 wind = true

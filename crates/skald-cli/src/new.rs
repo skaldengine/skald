@@ -37,9 +37,13 @@ mod tests {
     #[test]
     fn every_kind_can_be_created() {
         let root = std::env::temp_dir().join(format!("skald_kinds_{}", std::process::id()));
+        // Die Schrift gehört zur Engine, nicht zum Spiel
+        std::fs::create_dir_all(root.join("assets")).unwrap();
+        let font = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/font.json");
+        std::fs::copy(font, root.join("assets/font.json")).unwrap();
         for k in KINDS {
             create(&root, k.name, k.name).unwrap();
-            Assets::new(&root, k.name).unwrap_or_else(|e| panic!("{}: {e:#}", k.name));
+            Assets::open(&root, k.name).unwrap_or_else(|e| panic!("{}: {e:#}", k.name));
             let puppet = root.join("games").join(k.name).join("models/wanderer.skraw");
             if puppet.exists() {
                 let m = skald_asset::RawMesh::load(&puppet).unwrap().cook(&[], &[]).unwrap();

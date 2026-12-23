@@ -1,5 +1,6 @@
 //! Die Bausteine in `lua/`, soweit sie ohne Figur und ohne Bild auskommen. Alles andere prüfen die Testspieler der
 //! Vorlagen und die Laborszene `modi`.
+#[allow(dead_code)]
 mod hilfe;
 
 use hilfe::{game, run};

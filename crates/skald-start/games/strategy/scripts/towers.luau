@@ -10,7 +10,7 @@ function M.fits(at)
     if not at or vector.magnitude(flat(at)) > 34 then return false end
     for _, e in world:near(at, 1.6) do
         -- Whoever stands there steps aside
-        local ours = e == ghost or e == ghost_head or e.model == "mark" or e.name == "plain"
+        local ours = e == ghost or e == ghost_head or e.model == "mark" or e.name == "clearing"
         if e.height == 0 and not ours then return false end
     end
     return true

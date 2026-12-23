@@ -52,9 +52,11 @@ end
 -- Bis wohin die Sicht von `from` in Richtung `back` frei ist
 function B:free(from, back, want, dt)
     local right = vector.cross(UP, back)
-    local free = want
+    local free, t = want, self.target
+    -- Was man ansieht, steht nicht im Weg
+    local past = if type(t) == "userdata" and t.alive then t else nil
     for _, o in { v3(), right * 0.25, right * -0.25, UP * 0.2 } do
-        local hit = world:ray(from + o, back, want + 0.3)
+        local hit = world:ray(from + o, back, want + 0.3, past)
         if hit then free = math.min(free, math.max(hit.dist - 0.3, 0.45)) end
     end
     -- Sofort heran, langsam zurück

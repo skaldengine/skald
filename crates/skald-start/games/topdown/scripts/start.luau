@@ -14,7 +14,7 @@ local hero = world:find("hero")
 local gun = world:find("hero_waffe") -- the engine calls it that: the weapon of "hero"
 local me = player.new(hero, {
     kind = "top",
-    view = { dist = 12.5, pitch = 55 },
+    view = { dist = 11.5, pitch = 54, fov = 44 },
     move = { speed = 4.6, dash = { speed = 15, wait = 1.1 } },
 })
 local enemies = {} -- entity → { speed, blow }

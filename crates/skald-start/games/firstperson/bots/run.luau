@@ -51,7 +51,8 @@ end
 local function gap()
     local p, s = hero.pos, me.move.state
     if p.z < -46.6 and hero.grounded then return nil end
-    local at = v3(if p.z > -32.8 then -1.15 else if p.z > -41.6 then 1.15 else 0, 0, p.z - (if s == "air" then 1.6 else 3))
+    local side = if p.z > -32.8 then -1.15 elseif p.z > -41.6 then 1.15 else 0
+    local at = v3(side, 0, p.z - (if s == "air" then 1.6 else 3))
     local o = look(at, { y = 1, sprint = true })
     if s == "ground" and p.z < -25.5 then o.jump = true end
     if s == "wall" and (me.move.side < 0 and p.z < -32.8 or me.move.side > 0 and p.z < -41.6) then o.jump = true end

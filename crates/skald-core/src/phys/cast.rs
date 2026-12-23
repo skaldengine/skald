@@ -14,8 +14,14 @@ pub struct Hit {
 impl Phys {
     /// Erstes Hindernis in dieser Richtung, höchstens `max` Meter weit. Mit `h` zählt auch der Boden.
     pub fn ray(&self, from: Vec3, dir: Vec3, max: f32, h: Option<&Height>) -> Option<Hit> {
+        self.ray_past(from, dir, max, h, 0)
+    }
+    /// Wie `ray`, geht aber durch das Ding `past` hindurch. 0: durch keines
+    pub fn ray_past(&self, from: Vec3, dir: Vec3, max: f32, h: Option<&Height>, past: u32) -> Option<Hit> {
         let d = dir.normalize_or_zero();
+        let other = |_: ColliderHandle, c: &Collider| c.user_data as u32 != past;
         let f = QueryFilter::default().groups(group(Group::GROUP_4, Group::GROUP_1 | Group::GROUP_3));
+        let f = if past == 0 { f } else { f.predicate(&other) };
         let solid =
             self.w.query_pipeline_with_filter(f).cast_ray_and_get_normal(&Ray::new(v(from), v(d)), max, true).map(
                 |(c, i)| Hit {

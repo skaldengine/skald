@@ -22,7 +22,8 @@ local function calm()
     local t = s.t % 2.9
     return t > 1.05 and t < 1.7
 end
--- One runner: points on the way (`on`: a thing that moves) and what to wait for there. `s` = −1 for the left one, 1 for the right one
+-- One runner: points on the way (`on`: a thing that moves) and what to wait for there.
+-- `s` = −1 for the left one, 1 for the right one
 local function way(s, falls)
     local ferry = world:find(if s < 0 then "ferry1" else "ferry2")
     local x = s * 1.1

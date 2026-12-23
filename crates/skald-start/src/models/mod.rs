@@ -62,7 +62,7 @@ const ALL: &[(&str, Make)] = &[
     ("island_l", || island(12, Vec2::new(6.0, 2.4), 5.5)), ("mushroom", sky::mushroom), ("flag", sky::flag),
     ("burr", sky::burr),
     // Ebene und Hof
-    ("plain", yard::plain), ("cube", yard::cube), ("lantern", yard::lantern), ("barrel", yard::barrel),
+    ("plain", yard::plain), ("clearing", yard::clearing), ("cube", yard::cube), ("lantern", yard::lantern), ("barrel", yard::barrel),
     ("parapet", yard::parapet), ("post", yard::post), ("gun", yard::gun), ("turret", yard::turret),
     ("turret_head", yard::turret_head), ("mark", yard::mark),
     // Rätsel

@@ -31,6 +31,40 @@ pub fn plain() -> RawMesh {
         });
     })
 }
+/// Dieselbe Ebene als Lichtung: um die Mitte und auf Wegen, die von dort ausgehen, ist das Gras zertreten
+pub fn clearing() -> RawMesh {
+    /// Wohin die Wege führen (x, z) und wie breit der Platz am Ende ist
+    const WAYS: [(f32, f32, f32); 5] =
+        [(10.4, -5.3, 2.6), (-11.1, -6.9, 2.6), (3.0, 13.8, 2.6), (-60.0, 15.0, 0.0), (60.0, 22.0, 0.0)];
+    mesh(|m| {
+        // Innen alle 27 cm eine Ecke
+        let warp = |t: f32| {
+            let s = t * 2.0 - 1.0;
+            120.0 * s * (0.34 + 0.66 * s * s)
+        };
+        grid(m, "ground", 300, 300, false, |u, v| {
+            let p = V(warp(u), 0.0, -warp(v));
+            let big = fbm(p.x * 0.055 + 3.0, p.z * 0.055, 4, 12);
+            let fine = fbm(p.x * 0.45, p.z * 0.45 + 9.0, 4, 13);
+            let ragged = 0.9 * fine + 0.6 * fbm(p.x * 1.7, p.z * 1.7, 3, 14);
+            let mut trod = st(5.0, 2.6, p.length() + 1.4 * ragged);
+            for (x, z, r) in WAYS {
+                let to = V(x, 0.0, z);
+                let t = (p.dot(to) / to.length_squared()).clamp(0.0, 1.0);
+                // Ein Weg schlängelt sich ein wenig
+                let bend = V(-z, 0.0, x).normalize() * (t * to.length() * 0.35).sin() * 0.7 * st(0.0, 0.15, t);
+                let d = (p - to * t - bend).length() + 1.1 * ragged;
+                trod = trod.max(0.92 * st(1.35, 0.35, d));
+                if r > 0.0 {
+                    trod = trod.max(st(r + 0.6, r - 1.0, p.distance(to) + 1.3 * ragged));
+                }
+            }
+            let mask = trod.max(0.8 * st(0.10, 0.46, big + 0.45 * fine));
+            let y = 0.008 * fine - 0.008 * mask;
+            vert(p.with_y(y), Vec3::Y, [0.94 + 0.06 * fine, 0.0, 0.5 + 0.5 * big, mask])
+        });
+    })
+}
 /// Würfel, 1 m, steht auf 0
 pub fn cube() -> RawMesh {
     mesh(|m| slab(m, "cube", V(0.0, 0.5, 0.0), V(0.5, 0.5, 0.5), 0.04))
