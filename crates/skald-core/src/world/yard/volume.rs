@@ -8,6 +8,7 @@ use anyhow::Result;
 use glam::Vec3;
 use std::collections::BTreeSet;
 
+#[derive(Clone)]
 pub struct Volume {
     pub id: u32,
     pub desc: VolumeDesc,

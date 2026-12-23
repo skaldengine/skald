@@ -5,9 +5,16 @@ use rapier3d::geometry::SolverFlags;
 use rapier3d::prelude::*;
 use std::collections::HashSet;
 
-/// Nummern der Dinge, die einander nicht berühren, die kleinere zuerst
-#[derive(Default)]
-pub struct Apart(HashSet<(u32, u32)>);
+/// Wer einander nicht berührt
+#[derive(Clone, Default)]
+pub struct Apart {
+    /// Nummern der Dinge, die kleinere zuerst
+    pairs: HashSet<(u32, u32)>,
+    /// Geschoss, das Ding, das es gerade durchschlägt, und wie lange noch
+    pierce: Vec<(u32, u32, f32)>,
+}
+/// So lange weichen gelöste Stücke einem Geschoss aus, s
+const PIERCE: f32 = 0.12;
 
 fn pair(a: u32, b: u32) -> (u32, u32) {
     (a.min(b), a.max(b))
@@ -15,24 +22,44 @@ fn pair(a: u32, b: u32) -> (u32, u32) {
 impl PhysicsHooks for Apart {
     fn filter_contact_pair(&self, c: &PairFilterContext) -> Option<SolverFlags> {
         let id = |h: ColliderHandle| Tag::of(c.colliders[h].user_data).id;
-        (!self.0.contains(&pair(id(c.collider1), id(c.collider2)))).then_some(SolverFlags::default())
+        let (a, b) = (id(c.collider1), id(c.collider2));
+        let free = |h: Option<RigidBodyHandle>| h.is_some_and(|h| c.bodies[h].is_dynamic());
+        // Was noch in der Wand steckt, hält das Geschoss auf. Was es herausschlug, klemmte sonst im Loch
+        let pierced = || {
+            let hit = |x: u32, y: u32| self.pierce.iter().any(|p| (p.0, p.1) == (x, y));
+            (hit(a, b) && free(c.rigid_body2)) || (hit(b, a) && free(c.rigid_body1))
+        };
+        (!self.pairs.contains(&pair(a, b)) && !pierced()).then_some(SolverFlags::default())
     }
 }
 impl Phys {
     /// Zwei Dinge auseinanderhalten. Eines muss lose sein.
     pub(super) fn part(&mut self, a: u32, b: u32) {
-        if a == 0 || b == 0 || a == b || !self.apart.0.insert(pair(a, b)) {
+        if a == 0 || b == 0 || a == b || !self.apart.pairs.insert(pair(a, b)) {
             return;
         }
-        for h in [a, b].iter().filter_map(|i| self.bodies.get(i)) {
+        self.ask([a, b]);
+    }
+    fn ask(&mut self, ids: [u32; 2]) {
+        for h in ids.iter().filter_map(|i| self.bodies.get(i)) {
             for c in self.w.bodies[*h].colliders() {
                 self.w.colliders[*c].set_active_hooks(ActiveHooks::FILTER_CONTACT_PAIRS);
             }
         }
     }
+    /// Das Geschoss `a` fliegt durch, was es aus `b` herausgeschlagen hat
+    pub(in crate::phys) fn pierce(&mut self, a: u32, b: u32) {
+        self.apart.pierce.retain(|p| (p.0, p.1) != (a, b));
+        self.apart.pierce.push((a, b, PIERCE));
+        self.ask([a, a]);
+    }
+    pub(in crate::phys) fn age_pierce(&mut self, dt: f32) {
+        self.apart.pierce.iter_mut().for_each(|p| p.2 -= dt);
+        self.apart.pierce.retain(|p| p.2 > 0.0);
+    }
     /// Nach dem Lösen eines Gelenks neu zählen, wer noch verbunden ist
     pub(super) fn recount(&mut self) {
         let of = |l: &super::Link| l.apart.then(|| pair(l.a.id, l.b.id));
-        self.apart.0 = self.joints.list.values().filter_map(of).collect();
+        self.apart.pairs = self.joints.list.values().filter_map(of).collect();
     }
 }

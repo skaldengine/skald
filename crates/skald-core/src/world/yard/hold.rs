@@ -7,6 +7,7 @@ use crate::{
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
 
+#[derive(Clone)]
 pub struct Hold {
     pub who: u32,
     pub item: u32,

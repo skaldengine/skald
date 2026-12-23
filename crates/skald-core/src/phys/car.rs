@@ -8,6 +8,7 @@ use rapier3d::{
 };
 use std::f32::consts::TAU;
 
+#[derive(Clone)]
 pub(super) struct Car {
     id: u32,
     ctl: DynamicRayCastVehicleController,

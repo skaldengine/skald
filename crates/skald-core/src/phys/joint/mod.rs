@@ -17,6 +17,7 @@ pub struct End {
     pub id: u32,
     pub bone: Option<usize>,
 }
+#[derive(Clone)]
 pub struct Link {
     pub name: String,
     pub a: End,
@@ -38,7 +39,7 @@ enum Kind {
     Slide,
     Other,
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Joints {
     pub(in crate::phys) list: BTreeMap<u32, Link>,
     next: u32,

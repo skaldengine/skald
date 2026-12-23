@@ -54,6 +54,7 @@ pub struct Entity {
     pub saved: Option<Arc<(crate::scene::EntityDesc, crate::save::Thing)>>,
 }
 /// Festkörper eines Dings: zieht mit ihm um und lässt sich aus- und wieder einschalten
+#[derive(Clone)]
 pub struct Body {
     pub desc: Arc<ColliderDesc>,
     pub mass: f32,

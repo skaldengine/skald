@@ -18,7 +18,7 @@ use std::{
 };
 
 /// Alles Zerbrochene einer Welt
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Wrecks {
     /// Bruchstücke je Modell
     pub kinds: BTreeMap<String, Arc<Shards>>,
@@ -29,6 +29,7 @@ pub struct Wrecks {
     pub(super) dents: BTreeMap<u32, Vec<f32>>,
 }
 /// Ein zerbrochenes Ding
+#[derive(Clone)]
 pub struct Wreck {
     pub shards: Arc<Shards>,
     pub model: String,

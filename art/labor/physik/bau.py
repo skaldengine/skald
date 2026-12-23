@@ -9,6 +9,7 @@ from kram import *
 from mauern import *
 from tuecher import *
 from skraw import write
+from weich import *
 
 ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "games", "labor", "models")
 
@@ -48,6 +49,8 @@ ALLE = {
     "zelt": zelt,
     "pflaster": pflaster,
     "schild": schild,
+    "sack": strohsack,
+    "leder": lederball,
 }
 
 if __name__ == "__main__":

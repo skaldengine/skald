@@ -22,6 +22,7 @@ pub enum Fate {
     /// Steht auf
     Rising,
 }
+#[derive(Clone)]
 pub struct Doll {
     pub fate: Fate,
     plan: Arc<DollPlan>,

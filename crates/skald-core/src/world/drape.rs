@@ -16,7 +16,7 @@ use std::{collections::BTreeMap, sync::Arc};
 const FAR: f32 = 90.0;
 
 /// Alle Stoffe einer Welt
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Cloths {
     /// Gewebe je Modell
     pub kinds: BTreeMap<String, Arc<Weave>>,
@@ -93,9 +93,14 @@ impl World {
         let mut c = Cloth::new(weave.clone(), s, place);
         (c.wind, c.tear) = (d.wind, d.tear.unwrap_or(weave.desc.tear));
         for p in &d.pin {
-            self.stitch(&mut c, p)?;
+            if weave.desc.solid { c.groups.push(p.name.clone()) } else { self.stitch(&mut c, p)? }
         }
         let id = self.spawn(&as_thing)?;
+        if weave.desc.solid {
+            self.fill(id, &c, &d.pin)?;
+            self.cloths.list.insert(id, c);
+            return Ok(id);
+        }
         // Es hängt schon eine Weile, wenn man es zum ersten Mal sieht
         let wind = self.wind_at(d.pos);
         for i in 0..(d.settle * 60.0) as usize {
@@ -125,6 +130,9 @@ impl World {
     /// Ein hängendes Tuch zusätzlich festmachen
     pub fn sew(&mut self, id: u32, d: &PinDesc) -> Result<()> {
         d.check()?;
+        if self.cloths.list.get(&id).is_some_and(|c| c.weave.desc.solid) {
+            return self.sew_solid(id, d);
+        }
         let Some(mut c) = self.cloths.list.remove(&id) else { return Ok(()) };
         let done = self.stitch(&mut c, d);
         self.cloths.list.insert(id, c);
@@ -132,7 +140,9 @@ impl World {
     }
     /// Druckwelle auf alle Stoffe
     pub(super) fn blast_cloths(&mut self, b: &super::Blast) {
-        for c in self.cloths.list.values_mut() {
+        let solid: Vec<u32> = self.cloths.list.iter().filter(|c| c.1.weave.desc.solid).map(|c| *c.0).collect();
+        solid.into_iter().for_each(|id| self.blast_solid(id, b));
+        for c in self.cloths.list.values_mut().filter(|c| !c.weave.desc.solid) {
             let weight = c.weave.desc.weight.max(0.05);
             c.shove(b.pos, b.radius, |p| {
                 let (power, dir) = b.at(p);
@@ -152,7 +162,7 @@ impl World {
         let mut work: Vec<(&u32, &mut Cloth, Vec<Limb>, Vec<Wall>, Vec3)> = vec![];
         for (id, c) in &mut list {
             let e = self.get(*id).unwrap();
-            if !e.visible || e.pos.distance(eye) > FAR.max(e.far.min(200.0)) {
+            if c.weave.desc.solid || !e.visible || e.pos.distance(eye) > FAR.max(e.far.min(200.0)) {
                 continue;
             }
             self.lead_cloth(e, c);

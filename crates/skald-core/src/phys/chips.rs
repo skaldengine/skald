@@ -73,6 +73,9 @@ fn body(at: (Vec3, Quat), fixed: bool, id: u32) -> RigidBodyBuilder {
     b.pose(pose(at.0, at.1)).linear_damping(0.1).angular_damping(0.5).user_data(id as u128)
 }
 
+/// Schneller als so viele m/s schlägt ein Körper durch, statt zu schieben
+const SHOT: f32 = 7.0;
+
 impl Phys {
     /// Klumpen aufstellen. Zurück kommen sein Körper und die Hüllen in der Reihenfolge der Stücke.
     pub fn add_clump(&mut self, n: &NewClump) -> (RigidBodyHandle, Vec<ColliderHandle>) {
@@ -145,12 +148,15 @@ impl Phys {
             b.set_angvel(v(g(b.angvel()) + spin), true);
         }
     }
-    /// Einem Körper den Schwung lassen, den ihn eine brechende Wand sonst gekostet hätte
-    pub fn go_on(&mut self, t: Tag, way: Vec3, speed: f32) {
+    /// Einem Körper den Schwung lassen, den ihn das brechende Ding `wall` sonst gekostet hätte
+    pub fn go_on(&mut self, t: Tag, wall: u32, way: Vec3, speed: f32) {
         let h = if t.part == 0 { self.bodies.get(&t.id).copied() } else { None };
         if let Some(b) = h.and_then(|h| self.w.bodies.get_mut(h)) {
             let now = g(b.linvel());
             b.set_linvel(v(now + way * (speed - now.dot(way)).max(0.0)), true);
+            if speed > SHOT {
+                self.pierce(t.id, wall);
+            }
         }
     }
     /// Reibung aller Stücke eines Klumpens

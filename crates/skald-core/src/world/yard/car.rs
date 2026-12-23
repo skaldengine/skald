@@ -7,6 +7,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
 
+#[derive(Clone)]
 pub struct Vehicle {
     pub id: u32,
     pub desc: VehicleDesc,

@@ -90,7 +90,7 @@ impl World {
             let (vol, range) = (b.vol * (0.35 + 0.65 * s), b.range * (0.6 + 0.4 * s));
             self.audio.push(AudioCmd::Play { name: name.clone(), how: Ring::at(pos, vol, pitch, range) });
         }
-        let step = (tears.len() / 14).max(1);
+        let step = tears.len().div_ceil(14).max(1);
         for (at, a) in tears.iter().step_by(step) {
             for f in &b.fx {
                 let n = (f.count as f32 * (a / b.heavy.max(1e-3) * 14.0).clamp(0.12, 1.0)).ceil() as u32;

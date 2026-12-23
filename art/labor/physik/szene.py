@@ -182,6 +182,13 @@ ding(
 for p, w in (((-4.2, 0.07, 2.9), (30, 90, 0)), ((-3.75, 0.11, 2.6), (100, 86, 0))):
     lose("physik_schild", "wood", "box", (0.4, 0.4, 0.03), (0, 0, -0.05), 5, p, w)
 
+titel("Straw sacks to land on, and a ball of leather: soft all the way through")
+for i, (x, y, z, w) in enumerate(
+    ((-5.9, 0.02, 4.6, 8), (-5.2, 0.02, 4.75, -6), (-5.55, 0.42, 4.7, 84), (-5.8, 0.82, 4.6, 12), (-4.3, 0.02, 5.3, 40))
+):
+    ding("cloth", name=f"sack{i}", model="physik_sack", pos=(x, y, z), rot=(w + 90, 0, 0), tags=("sack",))
+ding("cloth", name="medicine_ball", model="physik_leder", pos=(-5.6, 3.2, 4.65))
+
 titel("Chain bridge, bell and lamps")
 P = dict(shape="box", size=(0.96, 1.1, 1.0), offset=(0, 1.1, 0), material="stone")
 ding(name="pier0", model="physik_pfeiler", pos=(4.2, 0, 7.4), collider=P)

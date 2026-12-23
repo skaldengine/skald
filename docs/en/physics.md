@@ -194,6 +194,22 @@ pin = [{ edge = "top", to = "pole" }]
 
 `rot`, `scale`, `paint`, `tags` and `far` work as in `[[entity]]`.
 
+### Soft all the way through
+
+With `solid = true` in `fabrics.toml` a closed model is not a skin but filled: a sack, a tyre, a cushion, jelly, a tin can that keeps its dents. It is placed like cloth, with `[[cloth]]` or `world:cloth{ … }`, and `pin`, `unpin`, `kick`, `pos` and `speed` work on it.
+
+```toml
+[straw_sack]
+solid = true
+spacing = 0.08          # size of the cells, coarser is cheaper
+density = 90            # kg/m³
+firm = 18               # kPa: 5 jelly, 20 cushion, 300 tyre
+dent = 0                # 0.02 = what is bent by more than 2 % stays bent
+material = "cloth"      # sound and dust
+```
+
+Things of the scene, fragments and falling characters press into it. Characters that walk do not: put a thin collider where they shall stand on it.
+
 ## Sounds and dust
 
 `impacts.toml` says what is heard and seen. `[[impact]]` is for two materials that meet, `[[break]]` for something that breaks. `earth` is the terrain, and `flesh` is a character unless its `[ragdoll]` says otherwise.
@@ -228,6 +244,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `world:sweep{ shape, size, pos, dir, max }` | The first thing a moving shape hits, like `world:ray` |
 | `e.speed`, `e.spin` | Of a loose body, m/s and rad/s. Writing sets it. |
 | `e.mass`, `e.asleep` | |
+| `e:slide(way, { … })` | Moves a thing that has a collider but no mass and no skeleton as far as nothing is in the way. See [Moving things by hand](#moving-things-by-hand). |
 | `e:kick(impulse, at)` | Push in Ns |
 | `e:grab(item, { bone, at, force })`, `e:throw(velocity)`, `e.holding` | Carry and throw, without a velocity it is let go. Too heavy a thing slips away (`drop`). |
 | `e:fall{ vel, impulse, at, tone, limp, rise }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand()`, `e.down` | Ragdoll. `stand` is up at once. |
@@ -247,3 +264,23 @@ heavy = 0.2             # from this many m² of broken surface on
 | `bump` | `who, by, pos, dir, speed, impulse`: something heavy hit a character |
 | `fall`, `rest`, `rise` | `who` |
 | `drop` | `who, item` |
+
+## Moving things by hand
+
+Characters walk by themselves. Everything else that a script steers, such as a ball, a tank, a beetle on the ceiling or the hero of a game seen from the side, moves with `e:slide`: it glides along obstacles, climbs steps and stays on the ground.
+
+```lua
+local r = beetle:slide(beetle.forward * 2 * dt - up * 9 * dt, { up = up, step = 0.1 })
+if r.grounded then fall = 0 end
+for _, h in r.hits do up = h.normal end
+```
+
+| Key | Default | |
+|---|---|---|
+| `up` | `v3(0, 1, 0)` | Any direction: walk on walls or around a planet |
+| `step` | 0 | Climbs steps up to this height in m |
+| `slope` | 50 | Steeper than this many degrees is a wall |
+| `snap` | 0.1 | Stays on ground that drops by up to this many m |
+| `push` | 0 | Pushes loose things with this force in N |
+
+It returns `way` (how far it really went), `grounded`, `sliding` and `hits`, a list of `{ pos, normal, entity }`.

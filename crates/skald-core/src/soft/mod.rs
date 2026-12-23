@@ -69,6 +69,7 @@ pub struct Air<'a> {
 }
 
 /// Ein Stück Stoff in der Welt
+#[derive(Clone)]
 pub struct Cloth {
     pub weave: Arc<Weave>,
     pub p: Vec<Vec3>,
@@ -109,6 +110,9 @@ impl Cloth {
     }
     pub fn bounds(&self) -> (Vec3, Vec3) {
         self.p.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(*p), h.max(*p)))
+    }
+    pub fn faces(&self) -> &[[u32; 3]] {
+        &self.tris
     }
     /// Kanten, die noch halten
     pub fn threads(&self) -> impl Iterator<Item = (Vec3, Vec3)> {

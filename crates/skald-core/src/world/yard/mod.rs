@@ -20,7 +20,7 @@ use glam::Vec3;
 use hold::Hold;
 use std::sync::Arc;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Yard {
     pub volumes: Vec<Volume>,
     pub vehicles: Vec<Vehicle>,

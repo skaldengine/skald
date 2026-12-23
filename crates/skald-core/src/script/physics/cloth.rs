@@ -35,7 +35,7 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("unpin", |lua, t, name: Option<String>| {
         attempt(lua, |w| {
             known(w, t.0)?;
-            Ok(w.cloths.list.get_mut(&t.0).map_or(0, |c| c.unpin_named(name.as_deref())))
+            Ok(w.unsew(t.0, name.as_deref()))
         })
     });
     // Schnitt von a nach b. Antwort: so viele Dreiecke sind durchtrennt

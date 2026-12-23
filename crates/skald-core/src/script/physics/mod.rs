@@ -1,6 +1,7 @@
 //! Gelenke, Seile, Räume, Stoffe, Druckwellen und Fragen an die Physik: `world:joint{…}`, `world:overlap{…}`.
 mod body;
 mod cloth;
+mod slide;
 mod things;
 
 pub(super) use body::{fields, methods};

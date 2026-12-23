@@ -27,6 +27,11 @@ impl Phys {
     }
     /// Stoß in Ns auf ein loses Ding, ohne Punkt auf seinen Schwerpunkt
     pub fn kick(&mut self, id: u32, j: Vec3, at: Option<Vec3>) {
+        if let Some(m) = self.flesh_mass(id) {
+            // Ein Tritt trifft eine Stelle, ein Stoß ohne Ort das Ganze
+            let near = |p: Vec3| at.map_or(1.0, |a| 3.0 * (-(p.distance_squared(a)) / 0.09).exp());
+            return self.shove_flesh(id, |p| j / m * near(p));
+        }
         if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
             let at = at.map_or(b.center_of_mass(), v);
             b.apply_impulse_at_point(v(j), at, true);

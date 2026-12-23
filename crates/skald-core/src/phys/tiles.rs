@@ -25,11 +25,14 @@ impl Phys {
     /// Kacheln unter allen losen Teilen und dort, wo sie in den nächsten Bildern sein werden.
     pub fn tiles(&mut self, h: &Height, dt: f32) {
         let mut want = BTreeSet::new();
+        let mut last = None;
         for (_, b) in self.w.bodies.iter().filter(|b| b.1.is_dynamic()) {
             let (p, v) = (g(b.translation()), g(b.linvel()) * dt * 4.0);
             let r = 3.0 + v.length();
-            for x in tile(p.x - r)..=tile(p.x + r) {
-                want.extend((tile(p.z - r)..=tile(p.z + r)).map(|z| (x, z)));
+            let area = [tile(p.x - r), tile(p.x + r), tile(p.z - r), tile(p.z + r)];
+            // Tausend Kisten eines Haufens brauchen dieselben Kacheln
+            if last.replace(area) != Some(area) {
+                (area[0]..=area[1]).for_each(|x| want.extend((area[2]..=area[3]).map(|z| (x, z))));
             }
         }
         for k in want.iter().filter(|k| !self.soil.contains_key(k)).copied().collect::<Vec<_>>() {
@@ -39,6 +42,22 @@ impl Phys {
         if self.soil.len() > KEEP.max(want.len()) {
             for k in self.soil.keys().filter(|k| !want.contains(k)).copied().collect::<Vec<_>>() {
                 self.w.remove_collider(self.soil.remove(&k).unwrap());
+            }
+        }
+    }
+}
+impl Phys {
+    /// Kacheln sofort anlegen, für jemanden, der dort gleich danach tastet
+    pub(super) fn lay(&mut self, h: &Height, lo: Vec3, hi: Vec3) {
+        for x in tile(lo.x)..=tile(hi.x) {
+            for k in (tile(lo.z)..=tile(hi.z)).map(|z| (x, z)) {
+                if self.soil.contains_key(&k) {
+                    continue;
+                }
+                let c = self.w.insert_collider(build(h, k), None);
+                let bounds = self.w.colliders[c].compute_aabb();
+                self.w.broad_phase.set_aabb(&self.w.integration_parameters, c, bounds);
+                self.soil.insert(k, c);
             }
         }
     }

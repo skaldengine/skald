@@ -11,6 +11,7 @@ impl World {
     pub(super) fn push_matter(&mut self) {
         let Self { phys, entities, .. } = self;
         phys.pull_pegs(|e| end_in(entities, e));
+        phys.pull_flesh(|e| end_in(entities, e));
         if self.phys.lively() {
             self.press();
             self.pull_dolls();
@@ -58,6 +59,7 @@ impl World {
     /// Nach dem Rechenschritt: Gelenke reißen, Aufpralle klingen, Räume melden
     pub(super) fn hear_matter(&mut self) {
         self.read_dolls();
+        self.read_flesh();
         for (id, name, pos) in self.phys.strain() {
             self.events.push(Event::Stir(Stir::Snap { name, id, pos }));
         }

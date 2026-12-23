@@ -75,6 +75,7 @@ pub struct Helm {
     /// Leine: woran und wie lang
     pub moor: Option<(Vec3, f32)>,
 }
+#[derive(Clone)]
 pub struct Hull {
     /// Mitten der Zellen im Teil
     pub cells: Vec<Vec3>,

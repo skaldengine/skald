@@ -46,6 +46,16 @@ pub struct FabricDesc {
     pub pins: Vec<String>,
     /// So breit ist der festgenähte obere Rand in m
     pub hem: f32,
+    /// Durch und durch weich statt nur eine Haut: Kissen, Reifen, Gallert
+    pub solid: bool,
+    /// Nur `solid`: kg/m³
+    pub density: f32,
+    /// Nur `solid`: Festigkeit in kPa. 5 = Gallert, 20 = Kissen, 300 = Autoreifen
+    pub firm: f32,
+    /// Nur `solid`: Ab dieser Verformung bleibt eine Beule (0.02 = 2 %), 0 = springt immer zurück
+    pub dent: f32,
+    /// Stoff für Klang und Staub, siehe `impacts.toml`
+    pub material: String,
 }
 impl Default for FabricDesc {
     fn default() -> Self {
@@ -62,6 +72,11 @@ impl Default for FabricDesc {
             grip: 0.5,
             pins: vec![],
             hem: 0.05,
+            solid: false,
+            density: 80.0,
+            firm: 20.0,
+            dent: 0.0,
+            material: String::new(),
         }
     }
 }
@@ -70,6 +85,9 @@ impl FabricDesc {
         ensure!(self.spacing >= 0.01, "{name}: spacing must be at least 0.01 m");
         ensure!(self.weight > 0.0, "{name}: weight must be above 0");
         ensure!((0.0..=1.0).contains(&self.stiff), "{name}: stiff goes from 0 to 1");
+        ensure!(self.density > 0.0 && self.firm > 0.0, "{name}: density and firm must be above 0");
+        ensure!(self.dent >= 0.0, "{name}: dent must not be negative");
+        ensure!(!self.solid || self.tear == 0.0, "{name}: solid things cannot tear, leave out 'tear'");
         ensure!(self.tear == 0.0 || self.tear >= 0.05, "{name}: tear must be 0 or at least 0.05");
         Ok(())
     }

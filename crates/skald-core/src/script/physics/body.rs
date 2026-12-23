@@ -45,6 +45,7 @@ pub(in crate::script) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
 }
 pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     super::cloth::methods(m);
+    super::slide::methods(m);
     // Zerbrechen: Stoß in Ns an einer Stelle. Antwort: wie viel davon das Brechen verbraucht hat
     m.add_method("smash", |lua, t, (at, j, radius): (V3, V3, Option<f32>)| {
         with(lua, |w| w.smash(t.0, &Smash { at: at.0, impulse: j.0, radius: radius.unwrap_or(0.0), speed: 0.0 }))

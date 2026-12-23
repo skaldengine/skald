@@ -63,18 +63,20 @@ impl World {
     }
     /// Feste Körper dorthin setzen, wo ihr Ding jetzt steht.
     pub fn place_colliders(&mut self) {
-        for e in &mut self.entities {
-            let at = (e.pos, e.rot, e.scale);
-            if let Some(b) = &mut e.body
-                && b.on
-                && b.at != at
-            {
-                b.at = at;
-                match b.mass > 0.0 {
-                    // Nur ein Skript bewegt lose Körper von außen
-                    true => self.phys.put(e.id, at.0, at.1, false),
-                    false => self.phys.place(e.id, &b.desc, &e.model, at.0, at.1, at.2),
-                }
+        (0..self.entities.len()).for_each(|i| self.settle_body(i));
+    }
+    pub(super) fn settle_body(&mut self, i: usize) {
+        let e = &mut self.entities[i];
+        let at = (e.pos, e.rot, e.scale);
+        if let Some(b) = &mut e.body
+            && b.on
+            && b.at != at
+        {
+            b.at = at;
+            match b.mass > 0.0 {
+                // Nur ein Skript bewegt lose Körper von außen
+                true => self.phys.put(e.id, at.0, at.1, false),
+                false => self.phys.place(e.id, &b.desc, &e.model, at.0, at.1, at.2),
             }
         }
     }

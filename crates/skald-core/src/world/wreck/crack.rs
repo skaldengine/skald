@@ -280,7 +280,7 @@ impl World {
             let used = self.smash(t.a.id, &s);
             if used > 0.0 {
                 // Die Wand gab nach: Was sie traf, fliegt mit dem Rest seines Schwungs weiter
-                self.phys.go_on(t.b, -t.normal, t.speed * (1.0 - used) * 0.9);
+                self.phys.go_on(t.b, t.a.id, -t.normal, t.speed * (1.0 - used) * 0.9);
             }
         }
     }
