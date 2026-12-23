@@ -75,7 +75,7 @@ impl World {
                 log::warn!("the navigation mesh could not be stored in {f}, so every start builds it again: {e:#}");
             }
         }
-        nav.sky = nav.desc.air.map(|d| Sky::new(d, self));
+        nav.sky = nav.desc.air.map(|d| Sky::new(d, self, nav.grove.clone()));
         nav.store = Default::default();
         self.phys.take_touched();
         self.ai.nav = Some(Box::new(nav));

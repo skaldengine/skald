@@ -236,7 +236,7 @@ impl World {
         if let (Some(s), Some(k)) = (&mut self.scape, &k.rooted) {
             let spots = s.go_back(k);
             if let Some(n) = &mut self.ai.nav {
-                spots.into_iter().for_each(|p| n.stain(p - 2.0, p + 2.0));
+                spots.into_iter().for_each(|p| n.regrow(p - 2.0, p + 2.0));
             }
         }
         self.pools.go_back(&k.water);
