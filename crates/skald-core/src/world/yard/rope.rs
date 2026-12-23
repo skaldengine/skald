@@ -81,6 +81,7 @@ impl World {
                 shape: "box".into(),
                 size: (half / d.scale).to_array().into(),
                 material: d.material.clone(),
+                carries: d.plank.is_some(),
                 ..Default::default()
             }),
             mass: d.mass,

@@ -204,7 +204,7 @@ impl Phys {
                 .linear_damping(0.15)
                 .angular_damping(0.4)
                 .user_data(id as u128);
-            let base = if mass >= HEFT { HEAVY } else { LIGHT };
+            let base = if mass >= HEFT || d.carries { HEAVY } else { LIGHT };
             let shape = self.dress(b.translation(v(d.offset * scale)).mass(mass), d, id, base)?;
             let shape = shape.active_events(ActiveEvents::COLLISION_EVENTS);
             let (h, _) = self.w.insert(body, shape);
@@ -271,7 +271,11 @@ impl Phys {
             let (p, r) = (g(b.translation()), b.rotation());
             let q = Quat::from_xyzw(r.x, r.y, r.z, r.w);
             // Worauf Figuren stehen können, trägt sie im nächsten Bild mit
-            if !b.is_sleeping() && b.mass() >= HEFT && !self.hulls.get(id).is_some_and(|h| h.boat.is_some()) {
+            let firm = |c: &ColliderHandle| self.w.colliders[*c].collision_groups().memberships.contains(HEAVY);
+            if !b.is_sleeping()
+                && b.colliders().first().is_some_and(firm)
+                && !self.hulls.get(id).is_some_and(|h| h.boat.is_some())
+            {
                 let dt = self.w.integration_parameters.dt * n as f32;
                 let turn = Quat::from_scaled_axis(g(b.angvel()) * dt);
                 let from = (p - g(b.velocity_at_point(v(p))) * dt, turn.inverse() * q);

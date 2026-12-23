@@ -15,6 +15,7 @@ An [entity](scene-format.md#entity-a-thing) with a `collider` and a `mass` above
 | `friction`, `bounce` | 0.8, 0.18 | `bounce` 1 jumps back to the same height. Fixed things have 0. |
 | `layer` | – | A layer from `[physics]` |
 | `fast` | false | For arrows and cannon balls: never passes through anything between two frames |
+| `carries` | false | Characters stand on it although it weighs less than 25 kg. Planks of a `[[rope]]` with `box` always do. |
 
 Characters kick light things aside and push heavy ones. From 25 kg on, a loose thing stops them and carries whoever stands on it.
 

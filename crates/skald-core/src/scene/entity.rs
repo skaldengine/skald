@@ -46,6 +46,9 @@ pub struct ColliderDesc {
     /// Sehr schnell, z. B. ein Pfeil: fliegt trotzdem durch nichts hindurch
     #[serde(default)]
     pub fast: bool,
+    /// Trägt und hält Figuren auf, auch wenn es leichter als 25 kg ist, etwa das Brett einer Brücke
+    #[serde(default)]
+    pub carries: bool,
 }
 
 #[derive(Clone, Deserialize, Serialize, Debug)]

@@ -17,6 +17,10 @@ return function()
             need(world:joint(n), "the joint " .. n .. " is gone")
         end
         need(#world:all("bridge") > 8, "the bridge has too few planks")
+        for _, p in world:all("bridge") do
+            need(p.pos.y > 1.2, `a plank of the bridge lies at {p.pos.y} m`)
+        end
+        need(world:find("soldier2").pos.y > 1.3, "the soldier fell off the bridge")
         need(world:find("table").asleep or vector.magnitude(world:find("table").speed) < 0.1, "the table wanders about")
         need(fire(), "the catapult is not loaded")
         step = 1
