@@ -6,6 +6,7 @@ mod change;
 mod eval;
 mod help;
 mod look;
+mod matching;
 mod pause;
 mod perf;
 mod press;
@@ -39,6 +40,7 @@ pub const COMMANDS: &[Command] = &[
     look::LOOK,
     change::CHANGE,
     variants::VARIANTS,
+    matching::MATCH,
     set::SET,
     settings::SETTINGS,
     query::QUERY,
