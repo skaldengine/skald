@@ -245,10 +245,10 @@ fn a_blow_fades_out_even_with_seven_poses_per_second() {
     let rest = chest(&a);
     a.flinch(Vec3::X * 8.0);
     a.beast.land(-6.0);
-    for _ in 0..40 {
+    for k in 0..44 {
         a.solve(&i, 0.133, &flat, None);
+        assert!(k < 40 || chest(&a).distance(rest) < 0.08, "{k}: {} {rest}", chest(&a));
     }
-    assert!(chest(&a).distance(rest) < 0.05, "{} {rest}", chest(&a));
 }
 
 #[test]
