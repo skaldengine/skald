@@ -34,6 +34,8 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "tint", "Look", Tint),
     ("entity", "glow", "Look", Range(0.0, 20.0, "×")),
     ("entity", "snow", "Look", Range(-1.0, 1.0, "")),
+    ("entity", "dirt", "Look", Range(0.0, 1.0, "")),
+    ("entity", "dirt_color", "Look", Color),
     ("entity", "visible", "Look", Auto),
     ("entity", "wind", "Look", Auto),
     ("entity", "rt", "Look", Auto),

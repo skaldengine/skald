@@ -20,7 +20,7 @@ gpu! { pub struct InstanceGpu {
     m: [[f32; 4]; 3], p: [[f32; 4]; 3], skinned: u64, mesh: u32, flags: u32,
     scale: f32, snow: f32, glow: f32, variation: f32, tint: [f32; 4],
     lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, wet: [f32; 2],
-    face: u64, channels: u32, pad: u32,
+    face: u64, channels: u32, dirt: u32,
 } }
 gpu! { pub struct LayerGpu {
     base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4],
@@ -31,6 +31,10 @@ gpu! { pub struct MaterialGpu {
     mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32,
     snow_scale: f32, glow_mask: f32, wear: f32, moss: f32, contact: f32, vary: f32, stack: u32, stack_n: u32,
     pane: f32,
+    paint: PaintGpu,
+} }
+gpu! { pub struct PaintGpu {
+    flip: [f32; 3], metal: f32, rough: f32, coat_rough: f32, flakes: f32, flake_size: f32, peel: f32,
 } }
 gpu! { pub struct TermGpu { by: u32, from: f32, scale: f32, size: f32 } }
 gpu! {

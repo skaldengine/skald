@@ -60,7 +60,7 @@ bool lit_at(Frame* f, uint2 px, out Lit s) {
 }
 /// Sonne oder Mond, 1 = frei
 float sun_ray(Frame* f, Lit s, uint2 px) {
-    if (dot(s.n, f->sun_dir) <= 0 && s.mt.z <= 0) return 0;
+    if (dot(s.n, f->sun_dir) <= 0 && (s.mt.z <= 0 || is_kind(s.mt.w, K_PAINT))) return 0;
     float2 u = blue2(f, px, 0);
     float3 t, b;
     basis(f->sun_dir, t, b);
@@ -102,9 +102,18 @@ float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, float own, in
     // An die Stelle des geschätzten Himmelslichts tritt das gefundene
     return max(c + (shade(f, g, e, r, 0) - guess(f, h)) * lerp(h.albedo, h.albedo * .6, h.metal), 0);
 }
-/// Indirektes Licht. a: Weg bis zum Treffer
+/// Richtung, in die eine Fläche mit Rauheit² a spiegelt
+float3 glossy_dir(Lit s, float a, float2 u) {
+    float3 t, b;
+    basis(s.n, t, b);
+    float3 vt = float3(dot(s.v, t), dot(s.v, b), max(dot(s.v, s.n), .02));
+    float3 dt = reflect(-vt, sample_vndf(vt, a, u));
+    return normalize(t * dt.x + b * dt.y + s.n * dt.z);
+}
+/// Indirektes Licht. Beim Lack trifft es den Grundlack, dessen Metall es bündelt. a: Weg bis zum Treffer
 float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float3 d = cosine_dir(s.nd, u);
+    if (is_kind(s.mt.w, K_PAINT) && rnd(r) < s.mt.y) d = glossy_dir(s, max(s.mt.z * s.mt.z, .02), u);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
     float t;
     float3 c = seen(f, s.o, d, reach, .08, 0, r, t);
@@ -117,11 +126,7 @@ bool mirrors(Frame* f, Lit s) {
     return f->air->wet <= .01 || s.mt.x < f->reach.z * (1 - .45 * f->air->wet) || open_sky(f, s.p + s.n * .05) < .5;
 }
 float3 mirror_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
-    float3 t, b;
-    basis(s.n, t, b);
-    float3 vt = float3(dot(s.v, t), dot(s.v, b), max(dot(s.v, s.n), .02));
-    float3 dt = reflect(-vt, sample_vndf(vt, s.a, u));
-    float3 d = normalize(t * dt.x + b * dt.y + s.n * dt.z);
+    float3 d = glossy_dir(s, s.a, u);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
     float way, own = 1 - smoothstep(.015, .10, s.a);
     float3 e, c = seen(f, s.o, d, reach, .003 + s.mt.x * .15, own, r, way, s.mt.x < .25);

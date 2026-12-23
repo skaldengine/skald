@@ -6,6 +6,7 @@
 #include "contact_types.slang"
 #include "face.slang"
 #include "indirect_types.slang"
+#include "paint_types.slang"
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
@@ -101,7 +102,7 @@ struct Instance {
     float2 wet; // siehe material_wet.slang: ganzer Teil Wasser * 255, Bruchteil Regen; Höhe in der Welt
     Face* face; // Figuren mit Gesicht
     uint channels; // welche Lichtkanäle es beleuchten
-    uint pad;
+    uint dirt; // Dreck: Wurzel der Farbe und wie viel, je 8 Bit, siehe material_dirt.slang
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
@@ -140,6 +141,7 @@ struct Material {
     float vary; // wie verschieden Dinge aus demselben Material aussehen
     uint stack, stack_n; // weitere Lagen: erste Zeile in der Materialtabelle und wie viele
     float pane; // so viel Licht kommt von der anderen Seite durch, siehe pane.slang
+    Paint paint;
 };
 static const uint M_UV_A = 1;
 static const uint M_UV_B = 2;

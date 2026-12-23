@@ -3,6 +3,7 @@
 #include "composite_debug.slang"
 #include "composite_fire.slang"
 #include "composite_fog.slang"
+#include "composite_paint.slang"
 #include "composite_sky.slang"
 #include "composite_surface.slang"
 #include "composite_types.slang"
@@ -45,6 +46,8 @@ void composite(uint3 id: SV_DispatchThreadID) {
         float3 e = T2[pc.emissive].Load(int3(px, 0)).rgb;
         if (is_kind(s.special, K_FUR))
             c = fur(f, s, normalize(e * 2 - 1));
+        else if (is_kind(s.special, K_PAINT))
+            c = paint(f, s, e);
         else
             c = (s.special > .01 && s.special < .08 ? flesh(f, s, px) : surface(f, s)) + e;
     }

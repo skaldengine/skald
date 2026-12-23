@@ -218,6 +218,43 @@ name = "stoffe_plain"
 scene = "stoffe"
 at = 2
 eval = "plainly(true)"
+[[picture]]
+name = "stoffe_paint"
+scene = "stoffe_lack"
+at = 2
+cam = [-9.2, 1.7, 7.6]
+target = [-2.6, 0.55, 0.4]
+fov = 46
+[[picture]]
+name = "stoffe_paint_close"
+scene = "stoffe_lack"
+at = 2
+cam = [-1.2, 1.35, 3.6]
+target = [-2.1, 0.75, 1.2]
+fov = 34
+[[picture]]
+name = "stoffe_dirt"
+scene = "stoffe_lack"
+at = 2
+cam = [7.6, 1.5, 6.4]
+target = [9.2, 0.55, 0.6]
+fov = 50
+[[picture]]
+name = "stoffe_rain"
+scene = "stoffe_lack"
+at = 6
+cam = [0.4, 1.35, 4.2]
+target = [0.5, 0.75, 1.2]
+fov = 40
+eval = "world.weather:set('rain', 0)"
+[[picture]]
+name = "stoffe_night"
+scene = "stoffe_lack"
+at = 2
+cam = [-5.6, 1.6, 6.4]
+target = [-1.4, 0.6, 0.4]
+fov = 46
+eval = "world.sky.time = 22.6"
 
 # Graphics card
 [[picture]]
@@ -287,6 +324,13 @@ scene = "wasser"
 at = 2
 cam = [6, -1.1, 8]
 target = [0, -0.9, -5]
+[[picture]]
+name = "spieltest_bridge"
+scene = "spieltest"
+at = 2
+cam = [13, 12.5, 26]
+target = [-1.5, 7.5, 3]
+fov = 54
 
 # Sky and weather: fair morning, storm, dusk after rain, snow
 [[picture]]
