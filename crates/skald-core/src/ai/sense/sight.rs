@@ -1,6 +1,6 @@
 //! Sehen: Sichtfeld, Entfernung, Licht, Deckung nach Körperteilen. Jeder schaut zehnmal in der Sekunde, reihum.
 use super::{SenseDesc, Senses, Track};
-use crate::world::{CHAR, Char, Entity, Look, World};
+use crate::world::{CHAR, Entity, Look, World};
 use glam::Vec3;
 
 /// Alle so vielen Bilder ist einer an der Reihe
@@ -14,13 +14,13 @@ pub(super) fn head(e: &Entity) -> Vec3 {
     let bone = c.and_then(|c| c.anim.bone_pos("head")).filter(|p| p.distance(e.pos) < 4.0 * e.scale.y);
     bone.unwrap_or(e.pos + Vec3::Y * c.map_or(0.5, |c| c.desc.height * e.scale.y * 0.92))
 }
-/// Wohin jemand schaut. Der Kopf dreht sich höchstens 70 Grad aus der Laufrichtung.
-fn gaze(w: &World, e: &Entity, c: &Char) -> Vec3 {
+/// Wohin jemand schaut. Der Kopf dreht sich höchstens 70 Grad aus der Laufrichtung. Ein Ding schaut nach vorn.
+fn gaze(w: &World, e: &Entity) -> Vec3 {
     let ahead = e.rot * Vec3::NEG_Z;
-    let at = match c.look {
-        Look::None => return ahead,
-        Look::At(p) => p,
-        Look::Entity(id) => match w.get(id) {
+    let at = match e.char.as_ref().map(|c| &c.look) {
+        None | Some(Look::None) => return ahead,
+        Some(Look::At(p)) => *p,
+        Some(Look::Entity(id)) => match w.get(*id) {
             Some(t) => t.pos,
             None => return ahead,
         },
@@ -56,7 +56,7 @@ impl Senses {
         if far > reach {
             return blind(self);
         }
-        let look = gaze(w, a, a.char.as_ref().unwrap());
+        let look = gaze(w, a);
         let off = look.angle_between(to.with_y(0.0).normalize_or(look)).to_degrees();
         let half = d.fov * if known { 0.75 } else { 0.5 };
         // Aus dem Augenwinkel fällt nur auf, was nah ist oder sich bewegt
