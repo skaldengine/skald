@@ -30,6 +30,7 @@ mod way;
 pub use apply::Marks;
 pub use ask::{Ask, Free, Opts};
 pub use check::Report;
+pub use clips::find as pose;
 pub use cord::Cord;
 pub use ctx::{Ctx, Me};
 pub use ledge::Lip;

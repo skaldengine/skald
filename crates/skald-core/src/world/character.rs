@@ -262,7 +262,8 @@ impl World {
     }
     pub fn clip(&self, id: u32, name: &str) -> Result<Arc<Clip>> {
         let c = self.get(id).and_then(|e| e.char.as_ref()).context("only characters can play animations")?;
-        c.clips.0.get(name).cloned().with_context(|| {
+        // Ein Mitspieler klettert mit den eingebauten Haltungen
+        crate::traverse::pose(&c.clips, name).with_context(|| {
             format!(
                 "Animation '{name}' is missing in anims/{}.toml. Available: {:?}",
                 c.desc.anims,
