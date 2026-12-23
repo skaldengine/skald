@@ -219,8 +219,11 @@ fn shipped(game: &Path) -> Vec<PathBuf> {
     let voice = game.join("voice");
     let lands = game.join("lands");
     v.retain(|p| match p.extension().and_then(|x| x.to_str()).unwrap_or("") {
-        "toml" | "luau" | "talk" | "cube" | "slang" | "tmj" | "tsj" => true,
-        "png" | "jpg" | "json" | "txt" => pictures.iter().chain([&lands]).any(|d| p.starts_with(d)),
+        "toml" | "luau" | "talk" | "cube" | "slang" => true,
+        "tmj" | "tsj" | "tj" | "ldtk" | "ldtkl" => !p.components().any(|c| c.as_os_str() == "backups"),
+        "png" | "jpg" | "json" | "txt" | "aseprite" | "ase" => {
+            pictures.iter().chain([&lands]).any(|d| p.starts_with(d))
+        }
         "ogg" | "wav" => p.starts_with(&voice),
         // Echte Höhen. Ihre Prüfsumme gehört zum Namen des Rasters
         "r16" | "r32" | "hgt" | "asc" => p.starts_with(&lands),

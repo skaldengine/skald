@@ -54,7 +54,7 @@ impl World {
         if let (Some([x, y, zoom]), Some(p)) = (nums::<3>(h.get("eye")), &self.flat) {
             let mut eye = p.eye.clone();
             (eye.at, eye.zoom) = (Vec2::new(x, y), zoom.clamp(0.05, 20.0));
-            self.show_eye(eye);
+            self.show_eye(0, eye);
         }
         patch(&mut self.scene.env, h.get("env"), "environment");
         if let Some(s) = &mut self.scene.sky {

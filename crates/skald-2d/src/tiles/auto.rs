@@ -1,5 +1,6 @@
 //! Welches Bild eine Kachel bekommt, hängt von ihren acht Nachbarn ab. Drei Wege: 16 Bilder nach den vier Seiten, sechs
 //! Bilder, aus deren Vierteln alle 47 Fälle entstehen, und eigene Regeln.
+use super::GridKind;
 use crate::{Paper, atlas};
 use anyhow::{Result, bail, ensure};
 use serde::Deserialize;
@@ -18,7 +19,7 @@ pub enum Auto {
     /// Immer dasselbe Bild
     #[default]
     None,
-    /// 4 × 4 Bilder: Spalte und Reihe aus N = 1, O = 2, S = 4, W = 8
+    /// 4 × 4 Bilder: Spalte und Reihe aus N = 1, O = 2, S = 4, W = 8. Bei Sechsecken 8 × 8, die Seiten im Uhrzeigersinn
     Edges,
     /// 2 × 3 Bilder: allein, Innenecken, darunter ein Block von 2 × 2
     Blob,
@@ -76,6 +77,27 @@ pub fn near(text: &str) -> Result<[u8; 2]> {
     let mut m = [0; 2];
     for (bit, (x, y)) in AROUND.into_iter().enumerate() {
         match c[((1 - y) * 3 + x + 1) as usize] {
+            '#' => m[0] |= 1 << bit,
+            '.' => m[1] |= 1 << bit,
+            '?' => {}
+            o => bail!("near: '{o}' means nothing. Use # for the same tile, . for another one, ? for any"),
+        }
+    }
+    Ok(m)
+}
+/// Dasselbe für jedes Raster. Sechsecke haben sechs Nachbarn, dort sind es sieben Zeichen
+pub fn near_on(kind: GridKind, text: &str) -> Result<[u8; 2]> {
+    // Zeichen von oben nach unten, von links nach rechts. 6 ist die Kachel selbst
+    let (order, example) = match kind {
+        GridKind::Hex => ([5, 0, 4, 6, 1, 3, 2], "??/###/.."),
+        GridKind::HexFlat => ([0, 5, 1, 6, 4, 2, 3], "?/??/#/##/."),
+        _ => return near(text),
+    };
+    let c: Vec<char> = text.chars().filter(|c| !c.is_whitespace() && *c != '/').collect();
+    ensure!(c.len() == 7, "near needs seven signs on this grid, for example \"{example}\"");
+    let mut m = [0; 2];
+    for (c, bit) in c.into_iter().zip(order).filter(|p| p.1 < 6) {
+        match c {
             '#' => m[0] |= 1 << bit,
             '.' => m[1] |= 1 << bit,
             '?' => {}
@@ -154,6 +176,13 @@ mod tests {
         let m = near("?.?/###/???").unwrap();
         assert!(fits(m, E | W) && !fits(m, E | W | N) && !fits(m, E));
         assert!(near("##/##").is_err() && near("?.?/#x#/??q").is_err());
+    }
+    #[test]
+    fn patterns_for_hexagons_have_seven_signs() {
+        // Rechts oben ist der erste Nachbar, links oben der letzte
+        assert_eq!(near_on(GridKind::Hex, "#?/?#./??").unwrap(), [1 << 5, 1 << 1]);
+        assert_eq!(near_on(GridKind::HexFlat, "#/??/#/??/.").unwrap(), [1, 1 << 3]);
+        assert!(near_on(GridKind::Hex, "???/###/???").is_err());
     }
     #[test]
     fn quarters_come_from_the_right_place() {

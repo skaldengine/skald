@@ -2,7 +2,7 @@
 //! hier nichts.
 use super::World;
 use glam::{Mat3, Vec3};
-use skald_render::Camera;
+use skald_render::{Camera, Part};
 
 /// Mehr teilen sich keinen Bildschirm
 pub const MOST: usize = 4;
@@ -64,7 +64,7 @@ impl Panes {
         *u = if on { *u | bit } else { *u & !bit };
         self.unseen.retain(|u| u.1 != 0);
     }
-    pub(super) fn hides(&self, id: u32) -> bool {
+    pub(crate) fn hides(&self, id: u32) -> bool {
         !self.unseen.is_empty() && self.unseen.iter().any(|u| u.0 == id && u.1 >> self.now & 1 == 1)
     }
 }
@@ -74,6 +74,7 @@ impl World {
         let cam = self.cam;
         self.panes.more.resize_with(n.clamp(1, MOST) - 1, || (cam, true));
         (self.panes.layout, self.panes.gap) = (layout, gap);
+        self.match_eyes();
     }
     /// Kamera eines Bildes, ab 0
     pub fn cam_of(&mut self, k: usize) -> Option<&mut Camera> {
@@ -119,11 +120,19 @@ impl World {
             std::mem::swap(&mut self.cut, &mut m.1);
             self.panes.now = if self.panes.now == k { 0 } else { k };
         }
+        if let Some(p) = &mut self.flat {
+            let p = &mut **p;
+            k.checked_sub(1).and_then(|k| p.others.get_mut(k)).into_iter().for_each(|o| std::mem::swap(&mut p.eye, o));
+        }
     }
     /// Lage eines Bildes in den Einheiten der Oberfläche
     pub fn pane(&self, k: usize) -> [f32; 4] {
         let r = self.panes.layout.rects(self.panes.count()).get(k).copied().unwrap_or([0.0, 0.0, 1.0, 1.0]);
         [r[0] * self.ui.width, r[1] * 1080.0, r[2] * self.ui.width, r[3] * 1080.0]
+    }
+    /// Größe eines Bildes in Bildpunkten, `out` ist die des Bildschirms
+    pub fn pane_size(&self, k: usize, out: [u32; 2]) -> [u32; 2] {
+        self.panes.layout.rects(self.panes.count()).get(k).map_or(out, |r| Part::new(*r, out, false).size)
     }
     /// Welches Bild an dieser Stelle des Bildschirms liegt
     pub fn pane_at(&self, x: f32, y: f32) -> usize {

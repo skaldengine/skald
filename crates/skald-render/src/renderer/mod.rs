@@ -143,7 +143,7 @@ impl Renderer {
     ) -> Result<bool> {
         if v.flat.is_some() {
             self.whole_again();
-            return self.render_flat(v, out, swap, top);
+            return self.render_flat(std::slice::from_ref(v), &[], out, swap, top);
         }
         self.ready_3d()?;
         self.whole_again();
