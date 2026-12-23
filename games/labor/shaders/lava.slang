@@ -26,7 +26,7 @@ float crust(float2 q) {
 
 void water(inout Water w, Point p, Values v) {
     float size = max(v.size, .05), px = p.pixel() / size;
-    float2 q = p.uv / size + noise(p.world * .7) * .5;
+    float2 q = p.uv / size + noise(p.local * .7) * .5;
     // Two layers drift and start again in turn. Each is invisible while it does
     float t = p.time * .1, a = frac(t), b = frac(t + .5);
     float2 way = w.flow.xz / (.1 * size);

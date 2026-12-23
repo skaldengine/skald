@@ -30,7 +30,7 @@ void water(inout Water w, Point p, Values v) {
     float2 way = w.flow.xz / (.2 * size);
     float c = lerp(web(q - way * (a - .5), t), web(q - way * (b - .5) + 7, t), abs(a - .5) * 2);
     float net = smoothstep(.1 + px, .05, c) * v.net * saturate(1.5 - px * 3);
-    float edge = v.shore * (.7 + .3 * sin(p.time * 1.5 + noise(p.world * .5) * 9));
+    float edge = v.shore * (.7 + .3 * sin(p.time * 1.5 + noise(p.local * .5) * 9));
     float white = saturate(net + smoothstep(edge, edge * .8, w.depth) + w.fall);
     float deep = floor(saturate(w.depth / max(v.reach, .01)) * 3 + .5) / 3;
     w.color = lerp(lerp(v.shallow, v.deep, deep), float3(1.6), white);
