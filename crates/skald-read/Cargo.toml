@@ -8,4 +8,7 @@ edition.workspace = true
 anyhow.workspace = true
 glam.workspace = true
 serde_json.workspace = true
-image.workspace = true
+image = { workspace = true, features = ["webp", "tga", "bmp"] }
+bcdec_rs.workspace = true
+basisu.workspace = true
+zstd.workspace = true

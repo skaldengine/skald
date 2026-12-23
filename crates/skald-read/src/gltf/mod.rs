@@ -25,13 +25,16 @@ pub struct Doc {
 }
 
 /// Nötige Erweiterungen, mit denen der Import etwas anfangen kann
-const KNOWN: [&str; 6] = [
+const KNOWN: [&str; 9] = [
     "KHR_mesh_quantization",
     "KHR_texture_transform",
     "KHR_lights_punctual",
     "KHR_materials_",
     "KHR_node_visibility",
     "EXT_mesh_gpu_instancing",
+    "KHR_texture_basisu",
+    "EXT_texture_webp",
+    "MSFT_texture_dds",
 ];
 
 pub fn index(v: &Value) -> Option<usize> {
@@ -118,13 +121,20 @@ impl Doc {
     /// Bild hinter einer Textur
     pub fn image(&self, texture: usize) -> Result<image::RgbaImage> {
         let t = self.at("textures", texture)?;
+        // Das gewöhnliche Bild zuerst: Es hat am wenigsten verloren
+        let other = |k: &str| index(&t["extensions"][k]["source"]);
         let i = index(&t["source"])
-            .with_context(|| format!("Texture {texture} exists only as WebP or KTX2. Export it as PNG or JPEG"))?;
+            .or_else(|| ["EXT_texture_webp", "MSFT_texture_dds", "KHR_texture_basisu"].into_iter().find_map(other))
+            .with_context(|| format!("texture {texture} names no picture"))?;
         let x = self.at("images", i)?;
         let b = match x["uri"].as_str() {
             Some(u) => self.uri(u)?,
             None => self.view(index(&x["bufferView"]).with_context(|| format!("image {i} has no data"))?)?.0.to_vec(),
         };
-        Ok(image::load_from_memory(&b).with_context(|| format!("image {i} is neither PNG nor JPEG"))?.into_rgba8())
+        let name = x["uri"].as_str().filter(|u| !u.starts_with("data:")).or(x["name"].as_str()).unwrap_or_default();
+        crate::picture::read(&b, name).with_context(|| match name {
+            "" => format!("picture {i} cannot be read"),
+            n => format!("the picture '{n}' cannot be read"),
+        })
     }
 }

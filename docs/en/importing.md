@@ -15,6 +15,8 @@ skald import village.glb --scene winter
 | `.glb`, `.gltf` | glTF 2.0: models, figures, materials, lamps, animations |
 | `.bvh` | [Recorded motion](motion.md#import) |
 
+Pictures may be PNG, JPEG, WebP, TGA, BMP, KTX2 (with or without Basis Universal) or DDS (BC1 to BC5, BC7 and uncompressed), inside the model or next to it. They all become PNG in `textures/`. Pictures packed for the graphics card have already lost detail, so take PNG if you can choose. Pictures with light values (BC6H, EXR), cube maps and Photoshop files are refused, and the message says what to save instead.
+
 Metres stay metres. glTF looks along +z and Skald along −z, so everything is turned by 180°. For a human or animal skeleton the engine sees from left and right, or from the head, which way it faces.
 
 ## What becomes of it

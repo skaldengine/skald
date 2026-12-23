@@ -117,7 +117,7 @@ fn note_scenes(doc: &Doc, notes: &mut BTreeSet<String>) {
     let (all, own) = (doc.scenes(), doc.scene());
     if all.len() > 1 {
         let rest: Vec<&str> = all.iter().enumerate().filter(|s| s.0 != own).map(|s| s.1.as_str()).collect();
-        let own = all.get(own).map_or("none", |s| s);
+        let own = all.get(own).map_or("none", String::as_str);
         notes.insert(format!("Scene '{own}' was taken. Choose another one with --scene: {}", rest.join(", ")));
     }
 }

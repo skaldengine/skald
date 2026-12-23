@@ -52,6 +52,9 @@ twox-hash = { version = "2.1", default-features = false, features = ["std", "xxh
 memchr = "2.7"
 zstd = { version = "0.13", features = ["zstdmt"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "hdr"] }
+# Nur zum Einlesen fremder Dateien (skald-read), alles reines Rust
+bcdec_rs = "=0.2.1"
+basisu = "=0.1.1"
 intel_tex_2 = "0.5"
 notify = "8"
 clap = { version = "4", features = ["derive"] }
