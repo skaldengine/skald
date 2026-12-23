@@ -10,7 +10,7 @@ local bag = require("skald/bag")
 local hero, ketil = world:find("hero"), world:find("ketil")
 local want = if store._bot then store._bot else { phase = "talk", since = 0 }
 store._bot = want
-local since, tapped = 0, 0
+local since, tapped, over = 0, 0, 0
 
 local function next_phase(name)
     want.phase = name
@@ -167,8 +167,10 @@ function phases.light()
 end
 function phases.back()
     if facts.beacon.answered and not dialogue.active then
-        -- Quests look at the facts several times a second, not every frame
-        if quests.state("beacon") ~= "done" then return {} end
+        -- The quest looks at its conditions after the bot has had its turn
+        over += 1
+        if quests.state("beacon") ~= "done" and over < 30 then return {} end
+        need(quests.state("beacon") == "done", "the quest is not done")
         need(require("skald/codex").knows("runa"), "the codex does not know Runa")
         save.delete("bot")
         pass(`told the truth, lit the beacon and came back in {math.floor(save.played)} s`)

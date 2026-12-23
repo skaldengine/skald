@@ -60,7 +60,7 @@ on("fact", look)
 on("item", look)
 on("quest", look)
 on("talk_end", look)
--- Wer das Wissen erst später lädt, etwa das Tagebuch beim ersten Öffnen, findet auch, was bis dahin geschah
+-- Das Tagebuch lädt diesen Baustein erst, wenn jemand es aufschlägt: Was bis dahin wahr wurde, gilt auch
 look()
 
 return X

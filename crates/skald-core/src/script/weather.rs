@@ -17,6 +17,8 @@ impl UserData for WeatherU {
             attempt(lua, |w| w.set_weather(&name, seconds.unwrap_or(30.0)).map_err(err))
         });
         m.add_method("strike", |lua, _, at: V3| attempt(lua, |w| w.strike(at.0).map_err(err)));
+        // Wie dicht die Wolken an einem Ort sind, 0 bis 1
+        m.add_method("cloud", |lua, _, at: V3| attempt(lua, |w| w.cloud_at(at.0).map_err(err)));
         m.add_meta_method("__index", |lua, _, k: String| {
             if k == "wind" {
                 return with(lua, |w| V3(w.wind()))?.into_lua_value(lua);

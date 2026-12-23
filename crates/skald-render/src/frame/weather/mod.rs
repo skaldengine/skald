@@ -7,8 +7,8 @@ mod rain;
 mod roof;
 mod stars;
 
-use super::Ctx;
-use crate::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirView, Soil};
+use super::{Ctx, world::Scene};
+use crate::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirView, Soil, res::Resources};
 use anyhow::Result;
 use glam::Vec2;
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipelines, vk};
@@ -79,9 +79,9 @@ impl Weather {
         }
     }
     /// Sobald die Strahlenwelt steht: was über jedem Ort liegt
-    pub fn shelter(&mut self, cmd: &mut Cmd, x: &Ctx) {
+    pub fn shelter(&mut self, cmd: &mut Cmd, x: &Ctx, res: &Resources, s: &Scene) {
         if x.v.air.shelter {
-            cmd.scope("shelter", |cmd| self.roof.record(cmd, x));
+            cmd.scope("shelter", |cmd| self.roof.record(cmd, x, res, s));
         }
     }
     /// Sobald die Tiefe steht: Wolken und Luft im Bild
