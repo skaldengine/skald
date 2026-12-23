@@ -88,6 +88,7 @@ impl World {
         for t in old.iter().flat_map(|s| s.trunks.values()).flat_map(|c| c.bodies()) {
             self.phys.remove(t);
         }
+        self.settle_pools();
         self.recall_plants();
         self.tend_trunks(true);
     }
