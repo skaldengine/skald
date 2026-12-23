@@ -12,3 +12,9 @@ image = { workspace = true, features = ["webp", "tga", "bmp"] }
 bcdec_rs.workspace = true
 basisu.workspace = true
 zstd.workspace = true
+meshopt.workspace = true
+bytemuck.workspace = true
+draco-core.workspace = true
+[dev-dependencies]
+# Der Packer, nur um im Test etwas zum Auspacken zu haben
+draco-core = { workspace = true, features = ["encoder"] }

@@ -1,15 +1,20 @@
 //! Kleiner Leser für glTF 2.0 (`.gltf` und `.glb`): JSON, Puffer, Zahlenfelder, Bilder und die Knoten der Szene.
 //! Was daraus im Spiel wird, entscheidet `skald import`.
 mod accessor;
+mod build;
 mod container;
+mod draco;
 mod instances;
 mod lamps;
 mod nodes;
 #[cfg(test)]
+mod pack_tests;
+#[cfg(test)]
 mod scene_tests;
+mod squeeze;
 #[cfg(test)]
 mod tests;
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use container::{base64, chunks, unescape};
 pub use lamps::{Lamp, Shape};
 pub use nodes::{Node, place};
@@ -25,7 +30,7 @@ pub struct Doc {
 }
 
 /// Nötige Erweiterungen, mit denen der Import etwas anfangen kann
-const KNOWN: [&str; 9] = [
+const KNOWN: [&str; 12] = [
     "KHR_mesh_quantization",
     "KHR_texture_transform",
     "KHR_lights_punctual",
@@ -35,6 +40,9 @@ const KNOWN: [&str; 9] = [
     "KHR_texture_basisu",
     "EXT_texture_webp",
     "MSFT_texture_dds",
+    "EXT_meshopt_compression",
+    "KHR_meshopt_compression",
+    "KHR_draco_mesh_compression",
 ];
 
 pub fn index(v: &Value) -> Option<usize> {
@@ -69,18 +77,26 @@ impl Doc {
             .collect();
         ensure!(
             need.is_empty(),
-            "the file requires {}, which the import does not support. Export it without compression",
+            "the file requires {}, which the import does not support. Export it without",
             need.join(", ")
         );
         for i in 0..d.list("buffers").len() {
             let x = &d.j["buffers"][i];
             let v = match x["uri"].as_str() {
                 Some(u) => d.uri(u)?,
-                None => bin.take().filter(|_| i == 0).with_context(|| format!("buffer {i} has no data"))?.to_vec(),
+                None if i == 0 && bin.is_some() => bin.take().unwrap_or_default().to_vec(),
+                // Ein leerer Puffer steht für das, was es nur gepackt gibt
+                None if squeeze::hollow(x) => {
+                    d.buffers.push(vec![]);
+                    continue;
+                }
+                None => bail!("buffer {i} has no data"),
             };
             ensure!(v.len() >= index(&x["byteLength"]).unwrap_or(0), "buffer {i} is too short");
             d.buffers.push(v);
         }
+        d.unsqueeze()?;
+        d.undraco()?;
         Ok(d)
     }
     /// Namen aller Szenen. Namenlose heißen nach ihrer Nummer
