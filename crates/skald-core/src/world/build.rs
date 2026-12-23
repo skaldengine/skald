@@ -218,7 +218,7 @@ impl World {
             spare: Default::default(),
             next: 1,
             unwired: vec![],
-            births: None,
+            others: Default::default(),
             base: None,
             blind: false,
             seen: false,

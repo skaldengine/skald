@@ -23,7 +23,7 @@ const PORTION: usize = 200;
 /// Eine Zone geht erst, wenn die Kamera deutlich weiter weg ist, als sie zum Kommen nah sein muss
 const SLACK: f32 = 1.2;
 /// Weiter bewegt sich keine Kamera in einem Bild, sie ist gesprungen
-const JUMP: f32 = 25.0;
+pub(super) const JUMP: f32 = 25.0;
 
 pub struct Zone {
     pub desc: ZoneDesc,
@@ -44,7 +44,8 @@ enum State {
     /// Entsteht seit so vielen Bildern
     Coming(Job, u32),
     Filling(Box<Plot>),
-    Here(Vec<u32>),
+    /// Nummern in der Welt und in der Datei, 0 = kam dazu
+    Here(Vec<(u32, u32)>),
     Leaving(Vec<u32>),
 }
 /// Neue Wasserkarte im Bau
@@ -61,6 +62,9 @@ impl Zone {
     /// Steht schon in der Welt, wenn auch noch nicht mit allem
     pub fn in_world(&self) -> bool {
         matches!(self.state, State::Here(_) | State::Filling(_))
+    }
+    pub(super) fn things(&self) -> &[(u32, u32)] {
+        if let State::Here(ids) = &self.state { ids } else { &[] }
     }
     /// Liegt sie als Ganzes drinnen, weil es in ihrer Datei so steht?
     pub fn indoor(&self) -> Option<Room> {
@@ -92,6 +96,7 @@ impl World {
         let mut wet = false;
         for k in 0..self.zones.len() {
             let mut s = std::mem::take(&mut self.zones[k].state);
+            let now = now || self.others.hurry(&self.zones[k].desc);
             loop {
                 let before = std::mem::discriminant(&s);
                 s = self.tend(a, k, s, now, &mut wet)?;
@@ -111,7 +116,7 @@ impl World {
     fn tend(&mut self, a: &Assets, k: usize, s: State, now: bool, wet: &mut bool) -> Result<State> {
         let z = &self.zones[k];
         let more = self.panes.more.iter().map(|m| z.desc.distance(m.0.pos));
-        let d = more.fold(z.desc.distance(self.eye), f32::min);
+        let d = more.fold(z.desc.distance(self.eye), f32::min).min(self.others.distance(&z.desc));
         let part = if now { usize::MAX } else { PORTION };
         Ok(match s {
             State::Away if d <= z.desc.near => {
@@ -132,16 +137,15 @@ impl World {
                     self.watch(&name, p.born());
                     self.restore_place(&name)?;
                     self.announce(k, true);
-                    let mut ids = p.ids();
-                    ids.extend(self.furnish_yard(Some(k))?);
-                    State::Here(ids)
+                    let own = self.furnish_yard(Some(k))?;
+                    State::Here(own.into_iter().map(|id| (id, 0)).chain(p.ids()).collect())
                 }
             },
             State::Here(ids) if d > z.desc.near * SLACK + 20.0 => {
                 let name = z.desc.scene.clone();
                 self.leave_zone(&name);
                 self.depart(k, wet);
-                State::Leaving(ids)
+                State::Leaving(ids.into_iter().map(|i| i.0).collect())
             }
             State::Leaving(mut ids) => {
                 let rest = ids.split_off(ids.len().min(part));
@@ -186,6 +190,7 @@ impl World {
     fn announce(&mut self, k: usize, here: bool) {
         let z = &self.zones[k];
         self.events.push(Event::Zone { name: z.desc.scene.clone(), here });
+        self.others.zones.iter_mut().for_each(|n| n.push((k, here)));
         if let Some(e) = z.stand_in.and_then(|id| self.get_mut(id)) {
             e.visible = !here;
         }

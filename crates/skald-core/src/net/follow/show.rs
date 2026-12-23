@@ -1,4 +1,4 @@
-//! Der Spiegel wird zur Welt: Dinge hinstellen, bewegen, anziehen, Werte und Nachrichten melden.
+//! Der Spiegel wird zur Welt: Dinge bewegen, anziehen, Werte und Nachrichten melden.
 use super::super::{
     Deed, FINE, Net,
     cells::{F, Playing, Seen},
@@ -6,7 +6,7 @@ use super::super::{
 };
 use crate::{
     anim::Clip,
-    world::{Body, Char, Entity, World},
+    world::{Char, Entity, World},
 };
 use glam::Vec3;
 use skald_net::{
@@ -18,52 +18,12 @@ use std::sync::Arc;
 impl Net {
     /// Vor dem Skript: alles hinstellen, wie es im gezeigten Augenblick war
     pub(in crate::net) fn mirror(&mut self, w: &mut World) {
-        for id in std::mem::take(&mut self.lost) {
-            self.stage.forget(id);
-            w.remove(id);
-        }
+        self.bury_dead(w);
         let now = self.now;
         let Some(f) = self.role.follow() else { return };
         let loss = f.door.conn().map_or(0.0, |c| c.pace.loss);
         f.shown = f.clock.show(now, loss).unwrap_or(0.0).max(f.shown);
-        for (net, birth) in std::mem::take(&mut f.mirror.went) {
-            f.waiting.remove(&net);
-            let Some(ent) = self.stage.nets.get(&net).copied() else { continue };
-            // Nach einer Unterbrechung ist dasselbe Ding oft schon wieder da
-            if f.mirror.get(net).is_some_and(|c| c.birth == birth) {
-                continue;
-            }
-            self.stage.forget(ent);
-            match birth {
-                Birth::Made(_) => w.remove(ent),
-                // Nur zu weit weg
-                _ => w.get_mut(ent).map_or((), |e| e.visible = false),
-            }
-        }
-        f.waiting.extend(f.mirror.came.drain(..));
-        for net in std::mem::take(&mut f.waiting) {
-            let Some(c) = f.mirror.get(net) else { continue };
-            let known = self.stage.nets.contains_key(&net);
-            let (plan, birth) = (c.plan, c.birth);
-            let ent = match birth {
-                _ if known || birth == Birth::State => continue,
-                Birth::Scene(id) => w.get(id).map(|e| e.id),
-                Birth::Made(n) => match f.kinds.get(n as usize) {
-                    None => {
-                        f.waiting.insert(net);
-                        continue;
-                    }
-                    Some(d) => d.as_ref().and_then(|d| w.spawn(d).ok()),
-                },
-                Birth::State => None,
-            };
-            let Some(ent) = ent.filter(|_| plan < self.rules.sorts.len()) else {
-                log::warn!("net: something the server shares does not exist here");
-                continue;
-            };
-            self.stage.enter(ent, net, plan, birth, Vec3::ZERO);
-            rest(w, ent);
-        }
+        self.stand(w);
         self.show(w);
         self.values();
         self.talk();
@@ -188,22 +148,6 @@ impl Net {
                 self.deeds.push(Deed::Say { message, from: None, args });
             }
         }
-    }
-}
-/// Einen losen Körper stilllegen: Hier bewegt ihn nur der Server
-fn rest(w: &mut World, ent: u32) {
-    let loose = |b: &Body| b.mass > 0.0;
-    let Some(e) = w.get(ent) else { return };
-    if e.body.as_ref().is_some_and(loose) {
-        let on = e.body.as_ref().is_some_and(|b| b.on);
-        let _ = w.collider(ent, false);
-        if let Some(b) = w.get_mut(ent).and_then(|e| e.body.as_mut()) {
-            b.mass = 0.0;
-        }
-        let _ = w.collider(ent, on);
-    }
-    if let Some(e) = w.get_mut(ent) {
-        e.visible = true;
     }
 }
 /// Aussehen

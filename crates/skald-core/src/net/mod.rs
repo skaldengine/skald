@@ -34,7 +34,7 @@ use follow::Follow;
 use serve::Serve;
 use skald_net::{line::Time, share::Value};
 use std::{
-    collections::VecDeque,
+    collections::{HashSet, VecDeque},
     path::{Path, PathBuf},
     sync::Arc,
     time::Instant,
@@ -112,8 +112,9 @@ pub struct Net {
     watch: Watch,
     todo: VecDeque<walk::Todo>,
     hush: Option<walk::Hush>,
-    /// Dinge der Szene, die der Server entfernt hat
+    /// Dinge der Szene, die der Server entfernt hat, und die davon, deren Zone hier noch fehlt
     lost: Vec<u32>,
+    dead: HashSet<u32>,
     /// Der Server ging, seine Dinge brauchen einen neuen Herrn
     orphan: bool,
     /// Läuft gerade `net.move` für diese Figur?
@@ -143,6 +144,7 @@ impl Net {
             todo: VecDeque::new(),
             hush: None,
             lost: vec![],
+            dead: HashSet::new(),
             orphan: false,
             moving: None,
             lobby: Lobby::default(),
@@ -187,6 +189,7 @@ impl Net {
         self.todo.clear();
         self.deeds.clear();
         self.lost.clear();
+        self.dead.clear();
         self.players.iter_mut().flatten().for_each(|p| p.figure = None);
         if lead {
             // Wer schon da war, braucht auch hier eine Figur

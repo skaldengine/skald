@@ -21,7 +21,7 @@ impl World {
         // Nichts Halbes stehen lassen
         self.furnish(id, d).inspect_err(|_| self.remove(id))?;
         self.remember_spawned(id, d);
-        if let Some(b) = &mut self.births {
+        if let Some(b) = &mut self.others.births {
             b.push((id, Box::new(d.clone())));
         }
         Ok(id)

@@ -1,6 +1,7 @@
 //! Die geteilten Dinge einer Welt: welche es sind, wem sie gehören und welche eigenen Werte sie tragen. Gilt mit und
 //! ohne Verbindung, nur schickt ohne eine niemand etwas davon weg.
 mod collect;
+mod zones;
 
 use super::{Deed, follow::plain, rules::Rules};
 use crate::{
@@ -14,6 +15,8 @@ use std::{
     collections::{BTreeMap, HashMap},
     sync::Arc,
 };
+
+pub use zones::{thing_of, zone_of};
 
 /// Schritte des Regals je Sekunde. Feiner als jedes Bild, damit auch ungleich lange Bilder ihren Platz haben
 pub const FINE: f64 = 240.0;
@@ -46,7 +49,7 @@ pub struct Stage {
     /// Beschreibungen erzeugter Dinge als JSON, jede nur einmal
     pub kinds: Vec<String>,
     known: HashMap<String, u32>,
-    /// Dinge der Szene, die es nicht mehr gibt
+    /// Dinge der Szene und ihrer Zonen, die es nicht mehr gibt, mit ihrem Namen auf der Leitung
     pub gone: Vec<u32>,
     /// Sekunden seit dem Beginn dieser Welt
     pub secs: f64,
@@ -76,11 +79,13 @@ impl Stage {
             secs: 0.0,
             taken: 0.0,
         };
-        w.births = lead.then(Vec::new);
+        (w.others.births, w.others.zones) = (lead.then(Vec::new), Some(vec![]));
+        w.others.everywhere = s.rules.roll();
         if lead {
             let fit = w.entities.iter().filter_map(|e| Some((e.id, s.rules.sort_of(e)?)));
-            for (id, sort) in fit.collect::<Vec<_>>() {
-                s.track(w, id, sort, Birth::Scene(id));
+            let (fit, names) = (fit.collect::<Vec<_>>(), zones::names(w));
+            for (id, sort) in fit {
+                s.track(w, id, sort, Birth::Scene(names.get(&id).copied().unwrap_or(id)));
             }
         }
         s
@@ -103,7 +108,8 @@ impl Stage {
     }
     /// Neue Dinge aufnehmen, verschwundene streichen
     pub fn adopt(&mut self, w: &mut World) {
-        for (id, d) in w.births.as_mut().map(std::mem::take).unwrap_or_default() {
+        self.tend_zones(w);
+        for (id, d) in w.others.births.as_mut().map(std::mem::take).unwrap_or_default() {
             if let Some(sort) = w.get(id).and_then(|e| self.rules.sort_of(e)) {
                 // Rechnen alle selbst, braucht niemand eine Beschreibung
                 let n = if self.rules.roll() { 0 } else { self.kind(*d) };
@@ -114,7 +120,7 @@ impl Stage {
         for id in dead {
             if let Some(l) = self.forget(id) {
                 self.shelf.remove(l.net);
-                self.gone.extend(matches!(l.birth, Birth::Scene(_)).then_some(id));
+                self.gone.extend(if let Birth::Scene(n) = l.birth { Some(n) } else { None });
             }
         }
     }
@@ -129,7 +135,7 @@ impl Stage {
     }
     /// Ein Ding, das gerade erst entstand, sofort aufnehmen: Ein Skript will ihm einen Wert geben
     pub fn meet(&mut self, w: &mut World, ent: u32) -> Option<&mut Live> {
-        if !self.live.contains_key(&ent) && w.births.as_ref().is_some_and(|b| b.iter().any(|b| b.0 == ent)) {
+        if !self.live.contains_key(&ent) && w.others.births.as_ref().is_some_and(|b| b.iter().any(|b| b.0 == ent)) {
             self.adopt(w);
         }
         self.live.get_mut(&ent)

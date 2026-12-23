@@ -1,6 +1,7 @@
 //! Beim Mitspieler: Der Spiegel wird zur Welt. Andere stehen dort, wo sie vor einem Augenblick waren, dafür geht alles
 //! gleichmäßig.
 mod show;
+mod stand;
 
 use super::{
     Deed, FINE, Net, Player, Role,
@@ -33,6 +34,8 @@ pub struct Follow {
     seat: usize,
     /// Noch nicht hingestellt: Die Beschreibung fehlt
     waiting: BTreeSet<u16>,
+    /// Aus einer Zone, die hier gerade nicht da ist
+    away: BTreeSet<u16>,
     /// Nachrichten, die von etwas sprechen, das noch nicht da ist
     held: VecDeque<(u32, Time, usize, Vec<Value>)>,
     pub own: Own,
@@ -58,6 +61,7 @@ impl Follow {
             next: None,
             seat: 0,
             waiting: BTreeSet::new(),
+            away: BTreeSet::new(),
             held: VecDeque::new(),
             own: Own::default(),
             pin: None,
@@ -72,6 +76,7 @@ impl Follow {
         self.mirror.came.clear();
         self.mirror.went.clear();
         self.waiting.clear();
+        self.away.clear();
         self.held.clear();
         self.kinds.clear();
         self.own.reset();

@@ -17,6 +17,7 @@ mod kind;
 mod lens;
 mod lights;
 mod mood;
+mod others;
 mod pair;
 mod panes;
 mod place;
@@ -50,6 +51,7 @@ pub use glide::{Moment, Shown};
 pub use keep::{Base, Kept};
 pub use lens::Held;
 pub use mood::{Moods, merge};
+pub use others::Others;
 pub use pair::{PairHow, Pairs};
 pub use panes::{Layout, MOST, Panes};
 pub(crate) use scape::{Grove, is_plant};
@@ -213,8 +215,8 @@ pub struct World {
     next: u32,
     /// Dinge mit Bauteilen, von denen das Skript noch nichts weiß
     pub unwired: Vec<u32>,
-    /// Was seit dem letzten Abholen entstand. Nur, wenn das Netz es wissen will
-    pub births: Option<Vec<(u32, Box<crate::scene::EntityDesc>)>>,
+    /// Mitspieler an anderen Bildschirmen, und was das Netz wissen will
+    pub others: Others,
     /// Nur in einer Runde, die zurückspulen kann: womit sie begann
     pub base: Option<Box<Base>>,
     /// Ein Server ohne Bild: Niemand sieht hier hin, alles genügt grob

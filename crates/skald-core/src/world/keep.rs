@@ -142,7 +142,7 @@ impl World {
             g.go_back(k, &mut self.audio);
         }
         self.events.clear();
-        self.births.iter_mut().for_each(Vec::clear);
+        self.others.births.iter_mut().for_each(Vec::clear);
         (self.goto, self.prepare) = (None, None);
     }
 }
