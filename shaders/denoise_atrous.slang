@@ -31,7 +31,7 @@ void atrous(uint3 id: SV_DispatchThreadID) {
     float3 ng = haar ? n : oct_dec(nn.zw * 2 - 1);
     // Streuung leicht vorglätten
     float vu = 0;
-    {
+    if (pc.step <= 4) {
         float w = 0;
         for (int y = -1; y <= 1; y++)
             for (int x = -1; x <= 1; x++) {
@@ -57,6 +57,8 @@ void atrous(uint3 id: SV_DispatchThreadID) {
     float l0 = log2(b0 + grain), sd = lerp(.12, .5, grain / (b0 + grain));
     float ss = 2.6 * sqrt(s0.a) + 1e-4 + lum(s0.rgb) * .04;
     float su = 2.2 * sqrt(vu) + .012;
+    // Ganz im Licht oder ganz im Schatten gibt es nichts zu glätten: nachts, drinnen und auf freier Fläche
+    bool edge = vu > 1e-6;
     float3 d = d0.rgb, s = s0.rgb;
     float u = u0.x, wd = 1, wsp = 1, wu = 1, ad = d0.a, as = s0.a, au = u0.y;
     // Glatte Flächen behalten scharfe Spiegelbilder
@@ -73,12 +75,12 @@ void atrous(uint3 id: SV_DispatchThreadID) {
             float3 qp = world_of(f, (float2(q) + .5) * f->res_inv, qz);
             float k = exp(-(x * x + y * y) * .28);
             float wz = exp(-abs(dot(ng, qp - p)) / (ld * .0035 + .0015));
+            float b = k * wz;
+            if (b < 1e-4) continue;
             float4 qq = tx(pc.normal).Load(int3(q, 0)) * 2 - 1;
             float3 qn = oct_dec(haut ? qq.zw : qq.xy);
             float c = saturate(dot(n, qn));
             float wn = pow(c, 28);
-            float b = k * wz;
-            if (b < 1e-4) continue;
             float4 qd = tx(pc.in_diff).Load(int3(q, 0));
             float w = b * wn * exp(-abs(log2(exp2(brief_stops(tx(pc.hist_len).Load(int3(q, 0)))) + grain) - l0) / sd);
             d += qd.rgb * w;
@@ -93,7 +95,7 @@ void atrous(uint3 id: SV_DispatchThreadID) {
                 wsp += w;
                 as += qs.a * w * w;
             }
-            if (pc.step <= 4) {
+            if (edge) {
                 float2 qu = tx(pc.in_sun).Load(int3(q, 0)).xy;
                 w = b * wn * exp(-abs(qu.x - u0.x) / su);
                 u += qu.x * w;

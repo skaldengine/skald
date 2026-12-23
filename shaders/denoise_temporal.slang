@@ -25,11 +25,13 @@ void temporal(uint3 id: SV_DispatchThreadID) {
     float3 d = tx(pc.in_diff).Load(int3(px, 0)).rgb, s = tx(pc.in_spec).Load(int3(px, 0)).rgb;
     float su = tx(pc.in_sun).Load(int3(px, 0)).x;
 
-    // Nachbarschaft: räumliche Streuung und Grenzen gegen Nachziehen
+    // Nachbarschaft: räumliche Streuung und Grenzen gegen Nachziehen. Die 13 nächsten von 5 × 5 Punkten genügen, denn
+    // was davon gemerkt wird, mittelt sich noch über die Zeit
     float3 dm = 0, sm = 0, s2 = 0;
     float d2 = 0, um = 0, u2 = 0, c = 0;
     for (int y = -2; y <= 2; y++)
         for (int x = -2; x <= 2; x++) {
+            if (x * x + y * y > 4) continue;
             int2 q = clamp(px + int2(x, y), int2(0), int2(f->res) - 1);
             float3 a = tx(pc.in_diff).Load(int3(q, 0)).rgb, b = tx(pc.in_spec).Load(int3(q, 0)).rgb;
             float u = tx(pc.in_sun).Load(int3(q, 0)).x;
@@ -49,7 +51,9 @@ void temporal(uint3 id: SV_DispatchThreadID) {
     float us = sqrt(max(u2 / c - um * um, 0));
 
     // Vorherige Position mit vier geprüften Nachbarn
-    float2 pu = uv + tx(pc.motion).Load(int3(px, 0)).xy;
+    float2 way = tx(pc.motion).Load(int3(px, 0)).xy, pu = uv + way;
+    // Bewegte Figuren: Tiefe vergleichen, nicht Weltposition
+    float mv = length(way * f->res);
     float2 q = pu * f->res - .5;
     int2 b0 = int2(floor(q));
     float2 fr = q - float2(b0);
@@ -68,8 +72,6 @@ void temporal(uint3 id: SV_DispatchThreadID) {
             float4 pw = mul(f->inv_vp_prev, float4((float2(o) + .5) * f->res_inv * 2 - 1, pz, 1));
             pw /= pw.w;
             float3 pn = oct_dec(tx(pc.prev_normal).Load(int3(o, 0)).zw * 2 - 1);
-            // Bewegte Figuren: Tiefe vergleichen, nicht Weltposition
-            float mv = length(tx(pc.motion).Load(int3(px, 0)).xy * f->res);
             if (abs(dot(ng, pw.xyz - p)) > dist * .012 + mv * .004 + .006 || dot(pn, ng) < .6) continue;
             float w = ((k & 1) != 0 ? fr.x : 1 - fr.x) * ((k >> 1) != 0 ? fr.y : 1 - fr.y);
             w = max(w, 1e-3);
