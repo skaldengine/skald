@@ -60,7 +60,7 @@ secs = 2.1
 |---|---|---|
 | `title` | file name | What the player reads |
 | `slot` | 1 | Key it lies on. Several in one slot follow each other. |
-| `kind` | `"ray"` | `"ray"` arrives at once, `"shot"` flies, `"blade"` strikes with the [hit system](scripting.md#skaldcombat-fighting), `"none"` only holds abilities |
+| `kind` | `"ray"` | `"ray"` arrives at once, `"shot"` flies, `"blade"` strikes with the [hit system](scripting.md#skaldcombat), `"none"` only holds abilities |
 | `mode` | `"auto"` | `"auto"`, `"single"` or `"burst"` with `burst = 3` |
 | `rate` | 600 | Shots per minute |
 | `damage` | 20 | Per hit, per pellet |
@@ -214,7 +214,7 @@ The thickness is that of the collider. A box around a hollow crate counts as sol
 
 A command is a small table, the same for keyboards, bots and network: `{ x, y, yaw, pitch, fire, aim, reload, jump, crouch, run, slot, use, ability }`. `yaw` and `pitch` are the view in degrees.
 
-`s.s` is the whole state of a shooter as plain values. `s.f` is its fighter in [`skald/combat`](scripting.md#skaldcombat-fighting), so blades, bosses and guns meet each other.
+`s.s` is the whole state of a shooter as plain values. `s.f` is its fighter in [`skald/combat`](scripting.md#skaldcombat), so blades, bosses and guns meet each other.
 
 `shooter.decides = false` turns a machine into a follower: it still shows shots, recoil and tracers at once, but only the deciding one takes health away. [`skald/match/online`](matches.md#online) sets it and does everything else that a match over a network needs.
 
@@ -237,7 +237,7 @@ A command is a small table, the same for keyboards, bots and network: `{ x, y, y
 
 ### Clips of a shooter
 
-In third person, the lower body moves by itself. The upper body takes clips of the character: `<pose>_hold`, `<pose>_aim`, `<pose>_up`, `<pose>_down`, `<pose>_reload`. `_up` and `_down` are the same as `_aim` with the view at +60 and −60 degrees, everything in between is mixed. Clips that do not exist are skipped. `pose` stands in `[hold]`. If the [moves](motion.md#moves) of the character have a number `low` under `[param]`, it is 1 while crouching. Whoever falls plays `die`, `death` or `sterben`, whichever exists.
+In third person, the lower body moves by itself. The upper body takes clips of the character: `<pose>_hold`, `<pose>_aim`, `<pose>_up`, `<pose>_down`, `<pose>_reload`. `_up` and `_down` are the same as `_aim` with the view at +60 and −60 degrees, everything in between is mixed. Clips that do not exist are skipped. `pose` stands in `[hold]`. If the [moves](moves.md) of the character have a number `low` under `[param]`, it is 1 while crouching. Whoever falls plays `die`, `death` or `sterben`, whichever exists.
 
 ## First person
 

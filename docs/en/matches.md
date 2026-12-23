@@ -1,6 +1,6 @@
 # Matches
 
-Teams, rounds, objectives, score, spectators and the camera that shows who got you: `skald/match`. It works with [`skald/shooter`](weapons.md) and just as well with sword fighters of [`skald/combat`](scripting.md#skaldcombat-fighting).
+Teams, rounds, objectives, score, spectators and the camera that shows who got you: `skald/match`. It works with [`skald/shooter`](weapons.md) and just as well with sword fighters of [`skald/combat`](scripting.md#skaldcombat).
 
 ```toml
 # matches/depot.toml
