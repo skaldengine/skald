@@ -184,6 +184,7 @@ impl Engine {
     }
     /// Spiel austauschen, z. B. nach dem Neuladen eines Skripts.
     pub fn replace(&mut self, g: Game) -> Result<()> {
+        self.a.upload_luts(&mut self.r)?;
         // Zurückspulen und Neuladen ändert nicht, was dieser Rechner kann
         g.world.borrow_mut().desk.machine = self.a.desk.machine.clone();
         self.game = g;
