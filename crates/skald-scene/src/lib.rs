@@ -65,7 +65,7 @@ pub use zone::ZoneDesc;
 use crate::cars::{Assist, Make};
 use crate::weather::{SkyDesc, WeatherDesc};
 use glam::Vec2;
-use skald_render::{Env, WaterDesc};
+use skald_render::{ComputeDesc, Env, ScreenDesc, WaterDesc};
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Eine ganze Szene, aus allen ihren Dateien und mit aufgelösten Prefabs. Die Dinge entstehen in dieser Reihenfolge:
@@ -83,6 +83,9 @@ pub struct SceneDesc {
     pub light: Vec<LightDesc>,
     pub fire: Option<FireDesc>,
     pub water: Vec<WaterDesc>,
+    /// Schritte für Shader des Spiels, siehe docs/en/shaders.md
+    pub compute: Vec<ComputeDesc>,
+    pub screen: Vec<ScreenDesc>,
     pub mist: Vec<MistDesc>,
     /// Blut, Moos, Risse, Runen: aufgeklebt auf das, was da ist
     pub decal: Vec<DecalDesc>,

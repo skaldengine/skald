@@ -13,7 +13,7 @@ pub use desc::{EffectDesc, EmitterDesc, Hit, InWater, LookName, Shape, When};
 use crate::assets::Assets;
 use anyhow::{Context, Result, ensure};
 use library::LIBRARY;
-use skald_render::PALETTE;
+use skald_render::{Hook, PALETTE, Shelf};
 use std::{
     collections::BTreeMap,
     sync::{Arc, OnceLock},
@@ -31,6 +31,15 @@ fn built_in() -> &'static BTreeMap<String, Arc<EffectDesc>> {
         };
         LIBRARY.iter().map(read).collect()
     })
+}
+
+impl EffectDesc {
+    /// Siehe [`Library::fit`]
+    pub fn fit(&self, shelf: &Shelf) -> Result<()> {
+        self.emitter.iter().try_for_each(|e| {
+            shelf.fits(Hook::Particle, &e.shader, &e.values).with_context(|| format!("[[emitter]] '{}'", e.name))
+        })
+    }
 }
 
 impl Library {
@@ -73,6 +82,10 @@ impl Library {
         *self = new;
         Ok(())
     }
+    /// Gibt es die Shader des Spiels, die diese Effekte nennen, und kennen sie die Werte?
+    pub fn fit(&self, shelf: &Shelf) -> Result<()> {
+        self.0.iter().try_for_each(|(n, d)| d.fit(shelf).with_context(|| format!("effects/{n}.toml")))
+    }
     fn check(&self) -> Result<()> {
         for (n, d) in &self.0 {
             self.check_one(d).with_context(|| format!("effects/{n}.toml"))?;
@@ -105,6 +118,11 @@ impl Library {
             ensure!(e.pull_range >= 0.0, "{at}: pull_range must not be negative, 0 = everywhere");
             ensure!(!e.sink || e.pull != 0.0, "{at}: sink needs a pull, or nothing arrives at the centre");
             ensure!(e.model.is_empty() || e.child.is_empty(), "{at}: a particle with a model cannot have a child");
+            let bends = matches!(e.look, LookName::Haze | LookName::Shock) || !e.model.is_empty();
+            ensure!(
+                e.shader.is_empty() || !bends,
+                "{at}: a shader draws the particle, that does not go together with a model or the look haze or shock"
+            );
             let few = e.light.as_ref().is_none_or(|l| (1..=16).contains(&l.count) && l.range > 0.0);
             ensure!(few, "{at}: light needs a count from 1 to 16 and a range above 0");
             let rise = |v: &[f32]| v.windows(2).all(|w| w[0] <= w[1]);

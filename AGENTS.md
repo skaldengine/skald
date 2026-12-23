@@ -51,6 +51,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | find what costs time | `skald perf` |
 | make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land describe`, `skald land map` |
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
+| draw something the engine cannot | a shader of the game in `shaders/`: `skald docs shaders`, `skald recipe shader` |
 | bring in a model or a folder of them | `skald --game mygame import chair.glb`, `skald import downloads/pack` |
 | drive a car, lay out a race track | `skald car test gt`, `skald track show ring`, `skald track check ring` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
@@ -99,6 +100,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-read/` | Files of other programs: glTF, FBX, OBJ, pictures. Everything comes out as `gltf::Doc`, `skald import` and *Import models* in the editor (`skald-editor/src/import/`) do the rest |
 | `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package` |
 | `crates/skald-render/src/frame/mod.rs` | The frame, pass by pass |
+| `crates/skald-render/src/own/`, `shaders/own_*.slang` | Shaders of a game in 3D: reading, checking, generated text, values. `docs/en/shaders.md` |
 | `docs/en/` | Reference, embedded in `skald docs`, source of the website (`python scripts/site.py`) |
 | `cache/` | Generated, not in the repository |
 

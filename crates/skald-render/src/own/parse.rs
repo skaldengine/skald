@@ -10,6 +10,8 @@ pub enum Kind {
     Int,
     Bool,
     Image,
+    /// Speicher eines `[[compute]]` mit demselben Namen. Er hat keinen Wert, den jemand setzen könnte
+    Grid,
 }
 impl Kind {
     fn of(t: &str) -> Option<Self> {
@@ -21,6 +23,7 @@ impl Kind {
             "int" => Self::Int,
             "bool" => Self::Bool,
             "Image" => Self::Image,
+            "Grid" => Self::Grid,
             _ => return None,
         })
     }
@@ -33,6 +36,7 @@ impl Kind {
             Self::Float(n) => format!("a list of {n} numbers"),
             Self::Bool => "true or false".into(),
             Self::Image => "the name of a texture set".into(),
+            Self::Grid => "left out, a Grid shows the [[compute]] of the scene with its name".into(),
         }
     }
 }
@@ -45,11 +49,35 @@ pub struct OwnValue {
     /// Kommentar in derselben Zeile, für den Editor
     pub note: String,
 }
-#[derive(Debug, Default, PartialEq)]
-pub(super) struct Head {
+/// Welche Funktionen ein Shader hat, und damit, wofür er taugt
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Does {
     pub surface: bool,
     pub moves: bool,
     pub holes: bool,
+    pub particle: bool,
+    pub ribbon: bool,
+    pub cell: bool,
+    pub screen: bool,
+}
+impl Does {
+    /// Für Materialien
+    pub fn things(self) -> bool {
+        self.surface || self.moves || self.holes
+    }
+    pub(super) fn any(self) -> bool {
+        self.things() || self.particle || self.ribbon || self.cell || self.screen
+    }
+}
+/// Funktionen, die nur mit ihrem ersten Parameter gemeint sind: So darf ein Helfer für 2D heißen, wie er will
+pub(super) const PARTICLE: &str = "float4 particle(Particle p, Values v)";
+pub(super) const RIBBON: &str = "float4 ribbon(Ribbon r, Values v)";
+pub(super) const CELL: &str = "float4 cell(Cell c, Values v)";
+pub(super) const SCREEN: &str = "float3 screen(Pixel p, Values v)";
+
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct Head {
+    pub does: Does,
     pub values: Vec<OwnValue>,
 }
 
@@ -128,10 +156,15 @@ pub(super) fn read(text: &str) -> Result<Head> {
         if next(2) != "(" {
             continue;
         }
-        let (on, wants) = match (t.0, next(1)) {
-            ("void", "surface") => (&mut h.surface, "void surface(inout Surface s, Point p, Values v)"),
-            ("float3", "move") => (&mut h.moves, "float3 move(Point p, Values v)"),
-            ("bool", "hole") => (&mut h.holes, "bool hole(Point p, Values v)"),
+        let d = &mut h.does;
+        let (on, wants) = match (t.0, next(1), next(3)) {
+            ("void", "surface", _) => (&mut d.surface, "void surface(inout Surface s, Point p, Values v)"),
+            ("float3", "move", _) => (&mut d.moves, "float3 move(Point p, Values v)"),
+            ("bool", "hole", _) => (&mut d.holes, "bool hole(Point p, Values v)"),
+            ("float4", "particle", "Particle") => (&mut d.particle, PARTICLE),
+            ("float4", "ribbon", "Ribbon") => (&mut d.ribbon, RIBBON),
+            ("float4", "cell", "Cell") => (&mut d.cell, CELL),
+            ("float3", "screen", "Pixel") => (&mut d.screen, SCREEN),
             _ => continue,
         };
         // Der Übersetzer würde einen Fehler im erzeugten Teil melden, den niemand kennt
@@ -155,7 +188,8 @@ fn values(text: &str, t: &[Token]) -> Result<Vec<OwnValue>> {
         k += len + 1;
         let (Some(kind), Some(name)) = (Kind::of(first.0), f.get(1)) else {
             bail!(
-                "line {at}: a value has to be `float`, `float2`, `float3`, `float4`, `int`, `bool` or `Image`, not `{}`",
+                "line {at}: a value has to be `float`, `float2`, `float3`, `float4`, `int`, `bool`, `Image` or `Grid`, \
+                 not `{}`",
                 first.0
             )
         };
@@ -207,5 +241,5 @@ fn default(kind: Kind, t: &[Token]) -> Option<[f32; 4]> {
         out = [out[0]; 4];
         n = size;
     }
-    (n == size && kind != Kind::Image).then_some(out)
+    (n == size && !matches!(kind, Kind::Image | Kind::Grid)).then_some(out)
 }

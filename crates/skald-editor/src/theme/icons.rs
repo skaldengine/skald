@@ -25,6 +25,8 @@ pub fn of_kind(kind: &str) -> &'static str {
         "camera" => VIDEO_CAMERA,
         "env" => SUN_HORIZON,
         "group" => FOLDER,
+        "compute" => GRID_FOUR,
+        "screen" => FRAME_CORNERS,
         _ => CIRCLE_DASHED,
     }
 }

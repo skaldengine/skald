@@ -5,9 +5,10 @@ mod env;
 mod flat;
 mod physics;
 mod race;
+mod steps;
 
 use crate::asset::AssetKind;
-use {decal::DECAL, effect::EFFECT, env::ENV, flat::FLAT, physics::PHYSICS, race::RACE};
+use {decal::DECAL, effect::EFFECT, env::ENV, flat::FLAT, physics::PHYSICS, race::RACE, steps::STEPS};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Hint {
@@ -51,6 +52,8 @@ pub enum Hint {
     Shader,
     Values,
     Shade,
+    /// Dasselbe für die Teilchen seines Effekts
+    Sparks,
     /// Liste von Tabellen dieser Art, siehe `list`
     Tables(&'static str),
     /// Niemand weiß, was hineingehört: Zahl, `true`, Liste, sonst ist es ein Text
@@ -237,8 +240,16 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
 pub fn find(kind: &str, path: &str) -> Option<(usize, &'static str, Hint)> {
     // Ein `[[place]]` hat dieselben Schlüssel wie ein Ding, eine Lampe an einem Ding dieselben wie `[[light]]`
     let own = |k: &str, p: &str| {
-        let mut all =
-            HINTS.iter().chain(ENV).chain(PHYSICS).chain(EFFECT).chain(DECAL).chain(RACE).chain(FLAT).enumerate();
+        let mut all = HINTS
+            .iter()
+            .chain(ENV)
+            .chain(PHYSICS)
+            .chain(EFFECT)
+            .chain(DECAL)
+            .chain(RACE)
+            .chain(FLAT)
+            .chain(STEPS)
+            .enumerate();
         all.find(|(_, h)| h.0 == k && h.1 == p).map(|(i, h)| (i, h.2, h.3))
     };
     let part = path.split_once('.').filter(|(t, _)| ["light", "fire", "effect"].contains(t));
