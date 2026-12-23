@@ -181,7 +181,7 @@ impl Aims {
         let least = r.range(1.5, 6.0);
         let far = |p: Vec3| p.distance(s.pos) > least;
         let fresh = |p: Vec3| far(p) && !cover.seen(&s.scene, p) && !cover.before(&s.scene, p);
-        let mut p = way.find(w, who, s.pos, None, |_, p| fresh(p) || p.distance(s.pos) > 45.0);
+        let mut p = way.find(w, who, s.pos, None, |_, p| fresh(p) || p.distance(s.pos) > 20.0);
         if p.end == End::Closed {
             p = way.find(w, who, s.pos, None, |_, p| far(p) && !cover.seen(&s.scene, p));
         }
@@ -205,7 +205,8 @@ impl Aims {
                 self.met.insert(a.name.trim_start_matches("talk to ").into());
                 self.now = None;
             }
-            Kind::Goal(_) | Kind::Quest if k.there > PATIENCE => k.given_up = true,
+            // Ohne Handlung ist er nur in der Nähe, etwa in einem Kampf
+            Kind::Goal(_) | Kind::Quest if a.act.is_some() && k.there > PATIENCE => k.given_up = true,
             _ => {}
         }
     }

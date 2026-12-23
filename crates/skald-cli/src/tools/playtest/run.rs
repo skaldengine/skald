@@ -16,6 +16,9 @@ use std::{
     time::Instant,
 };
 
+/// Abstand der Samen, wenn ein Lauf neu beginnt
+const AGAIN: u64 = 1_000_000;
+
 pub struct Order<'a> {
     pub number: usize,
     pub seed: u64,
@@ -63,7 +66,18 @@ pub struct Run {
     pub secs: f32,
 }
 
+/// Wer im Titelbild auf „Beenden“ gerät, fängt mit anderem Zufall noch einmal an: davon lernt niemand etwas
 pub fn run(a: &Assets, plan: &Plan, o: &Order) -> Run {
+    let mut seed = o.seed;
+    loop {
+        let r = attempt(a, plan, &Order { seed, before: o.before.clone(), variant: o.variant.clone(), ..*o });
+        if r.outcome != Outcome::Quit || r.t > 60.0 || seed >= o.seed + AGAIN * 8 {
+            return r;
+        }
+        seed += AGAIN;
+    }
+}
+fn attempt(a: &Assets, plan: &Plan, o: &Order) -> Run {
     let begun = Instant::now();
     let mut p = Player::new(o.style, o.seed, a.desk.settings.actions.clone());
     let (mut s, mut watch, mut cover) = (Sight::new(), Watch::default(), Cover::after(o.past));

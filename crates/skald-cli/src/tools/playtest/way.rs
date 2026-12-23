@@ -4,7 +4,7 @@ use glam::Vec3;
 use skald_core::world::World;
 use std::{
     cmp::Reverse,
-    collections::{BinaryHeap, HashMap},
+    collections::{BinaryHeap, HashMap, HashSet},
 };
 
 /// Kante einer Zelle in Metern
@@ -12,9 +12,11 @@ pub const CELL: f32 = 0.5;
 /// Höhe, in der zwei Böden übereinander als verschieden gelten
 const FLOOR: f32 = 1.0;
 /// So lange gilt ein Stück Weg, danach wird neu nachgesehen: Türen und Brücken bewegen sich
-const FRESH: f32 = 25.0;
+const FRESH: f32 = 40.0;
 /// Mehr Zellen sucht niemand ab
-const MOST: usize = 30_000;
+const MOST: usize = 12_000;
+/// So lange gilt ein vergeblich abgesuchtes Gebiet, wenn das Ziel stillsteht
+const SURE: f32 = 12.0;
 
 pub type Key = (i32, i32, i32);
 pub fn key(p: Vec3) -> Key {
@@ -30,6 +32,8 @@ pub struct Way {
     nodes: HashMap<Key, Node>,
     /// Kanten, an denen er wirklich hängen blieb, und bis wann er sie meidet
     shut: HashMap<(Key, Key), f32>,
+    /// Zuletzt vergeblich gesucht: Ziel, Zeit, alles was erreichbar war
+    dead: Option<(Vec3, f32, HashSet<Key>)>,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum End {
@@ -56,6 +60,7 @@ impl Way {
     pub fn clear(&mut self) {
         self.nodes.clear();
         self.shut.clear();
+        self.dead = None;
     }
     /// Von `a` nach `b` ging es nicht, obwohl es so aussah
     pub fn shut(&mut self, a: Vec3, b: Vec3, until: f32) {
@@ -129,11 +134,21 @@ impl Way {
                 }
             }
         }
-        Path { points: trace(&best, &done, near.1), end: End::Closed }
+        let points = trace(&best, &done, near.1);
+        if let Some(t) = toward {
+            self.dead = Some((t, who.t, done.into_keys().collect()));
+        }
+        Path { points, end: End::Closed }
     }
     /// Zu einem Ort, höchstens `radius` Meter davon entfernt
     pub fn to(&mut self, w: &World, who: Walker, from: Vec3, goal: Vec3, radius: f32) -> Path {
         let r = radius.max(CELL);
+        let known = |d: &(Vec3, f32, HashSet<Key>)| {
+            d.0.distance(goal) < 0.1 && who.t - d.1 < SURE && who.t >= d.1 && d.2.contains(&key(from))
+        };
+        if self.dead.as_ref().is_some_and(known) {
+            return Path { points: vec![from], end: End::Closed };
+        }
         self.find(w, who, from, Some(goal), |_, p| {
             Vec3::new(goal.x - p.x, 0.0, goal.z - p.z).length() < r && (goal.y - p.y).abs() < 2.2
         })
