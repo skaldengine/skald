@@ -48,6 +48,9 @@ impl World {
         if !self.shades.all.is_empty() {
             out["shades"] = json!(*self.shades.all);
         }
+        if !self.shades.waters.is_empty() {
+            out["waters"] = json!(*self.shades.waters);
+        }
         if let Some(s) = self.note_steps() {
             out["steps"] = s;
         }
@@ -70,6 +73,9 @@ impl World {
         // Was nicht mehr zu einem Shader passt, überliest der Renderer
         if let Some(s) = h.get("shades").and_then(|s| serde_json::from_value(s.clone()).ok()) {
             self.shades.all = Arc::new(s);
+        }
+        if let Some(s) = h.get("waters").and_then(|s| serde_json::from_value(s.clone()).ok()) {
+            self.shades.waters = Arc::new(s);
         }
         if let Some(s) = h.get("steps") {
             self.put_steps(s);

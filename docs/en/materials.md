@@ -55,7 +55,7 @@ The ground on a stone is the same ground as beside it: same texture, same place 
 What takes part:
 
 - **Ground** is every mesh whose material is `special = "terrain"`, also in caves. If several lie on top of each other, the one at the height of the camera counts.
-- **Things** are all models that are not characters, plants, cloth, or made of a material that glows, has `sss`, a `special`, or `snow = 0`. The material key `contact` overrides that: 0 = never, 1 = fully, also in between.
+- **Things** are all models that are not characters, plants, cloth, or made of a material that glows, has `sss`, `cutout`, `fur`, `paint`, a `special` other than `mountain`, or `snow = 0`. The material key `contact` overrides that: 0 = never, 1 = fully, also in between.
 
 The ground is measured with rays into two maps around the camera, 64 m wide with 12.5 cm per cell and 256 m wide with 50 cm. A thing that moves takes about a second to leave its mark in them. Reflections show things without contact.
 
@@ -103,7 +103,7 @@ where = [{ by = "ground", from = 0.9, to = 0.1 }, { by = "relief", from = 0.9, t
 | `lip` | 0 | 0–1: how thick the layer looks at its edge, by a shadow on what lies below: plaster 0.8, peeling paint 0.4. Reaches as far as the ramp of the conditions |
 | `cloth` | false | Soft sheen at grazing angles: felt, down, dry moss |
 
-A condition is `{ by, from, to, size }`. Where the value is `from` the layer is absent, where it is `to` it is complete, with a ramp in between. `from` may be the larger of the two.
+A condition is `{ by, from, to, size }`. Where the value is `from` the layer is absent, where it is `to` it is complete, with a ramp in between. `from` may be the larger of the two, but not equal to `to`. `size` is 1 if it is not set, the other three are required.
 
 | `by` | Value |
 |---|---|
@@ -204,7 +204,7 @@ fabric = { fuzz = 0.7, soft = 0.8 }
 | `weave` | automatic | Threads close up: `none`, `plain`, `twill` as in jeans, `satin` with long threads whose gloss lies in bands across them, `knit`. Automatic: `plain` without a layer `a`, otherwise `none`, because the texture brings its own |
 | `thread` | 0.0015 | Thickness of a thread in metres. Where threads get smaller than about two pixels they turn into a fine grain of uneven yarn, so cloth never looks smooth from afar |
 
-`fabric` includes `cloth`: no wear, no moss and no dirt from the ground unless the material asks for it, and `folds`, the crumpled wrinkles of worn clothes, is off unless you set it. Threads and folds stick to the model at rest and move along with a figure. Rain lays the fuzz flat, and layers, snow, blood and mud on top hide it. It does not go together with `paint` or a `special`. Folds are shading and do not change the outline.
+`fabric` includes `cloth`: it never wears, gets moss and dirt from the ground only if the material asks for it with `moss` and `contact`, and `folds`, the crumpled wrinkles of worn clothes, is off unless you set it. Threads and folds stick to the model at rest and move along with a figure. Rain lays the fuzz flat, and layers, snow, blood and mud on top hide it. It does not go together with `paint` or a `special`. Folds are shading and do not change the outline.
 
 In stock there are `linen`, `denim`, `knit`, `wool`, `tweed`, `burlap`, `felt`, `velvet`, `silk` and `carpet`, each with a fitting table.
 

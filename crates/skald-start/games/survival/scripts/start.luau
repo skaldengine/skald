@@ -28,6 +28,7 @@ local wave, record = nil, false
 
 score.set("wood", B.wood)
 score.set("stone", B.stone)
+local function again() world:load("start") end
 
 -- The sky goes to an hour of the day, at most `fast` hours per second and always the shorter way round
 local function sky(want, fast, dt)
@@ -135,7 +136,7 @@ game = phase.new({
         end,
         tick = function(g, dt)
             sky(if health.of(fire).dead or me.dead then 23.6 else 7.2, 2.5, dt)
-            if g.t > 1.2 and input:pressed("use") then world:load("start") end
+            if g.t > 1.2 and input:pressed("use") then again() end
         end,
         draw = function(g)
             if g.t < 1.5 then return end
@@ -145,7 +146,7 @@ game = phase.new({
                 { "Built", #world:all("piece") },
                 { "Fire", `{math.ceil(100 * health.of(fire).k)} %` },
             })
-            board.note("Press use to play again", 0.3)
+            board.press("use", "Play again")
         end,
     },
 }, "ready")
@@ -177,7 +178,7 @@ function start()
     audio:loop("wind", "wind", 0.25, 2)
 end
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
     raiders.tick(dt)
     if game.name == "over" then return end
     live(dt)
@@ -216,6 +217,9 @@ function draw()
         x = offer(p, x)
     end
     offer({ name = "clear", text = "Take down" }, x)
+    board.keys({
+        { "move", "Walk" }, { "look", "Aim" }, { "attack", "Swing the axe, place what you hold" }, { "dodge", "Dash" },
+    }, { x = 350, y = 944, secs = 24 })
     -- How whole everything is that has been hit
     for _, e in world:all("piece") do
         local h = health.of(e)

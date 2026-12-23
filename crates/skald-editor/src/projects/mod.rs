@@ -1,10 +1,12 @@
 //! Projekte: das Startfenster des Editors, solange keines offen ist, und seine Teile für den laufenden Editor.
 //! Anlegen, öffnen, zuletzt benutzte. Weiß nichts von der Grafikkarte, ein Projekt öffnet das Programm.
+pub mod build;
 mod cards;
 pub mod folder;
 pub mod form;
 pub mod menu;
 mod recent;
+pub mod settings;
 
 pub use menu::Menu;
 pub use recent::Shelf;

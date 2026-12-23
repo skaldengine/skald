@@ -10,7 +10,7 @@ use egui::{Context, Id, Rect, RichText, Sense, Ui, UiBuilder, vec2};
 use skald_edit::{Item, Project, ThingId, Value, schema::equal};
 
 /// Breite der Namen links
-const LEFT: f32 = 0.38;
+pub const LEFT: f32 = 0.38;
 
 /// Alle Abschnitte dieser Felder
 pub fn show(ui: &mut Ui, cx: &mut Cx, items: &[Item], fields: &[Field], filter: &str) {

@@ -5,11 +5,13 @@ local D = {}
 local HEAD = {
     title = "", mode = "deathmatch", size = 4, score = -1, time = 300, rounds = 1, swap = 0, warmup = 10, freeze = 3,
     pause = 6, respawn = 4, shield = 2, overtime = true, death_cam = true, attack = "", zone_mode = "all", turn = 60,
-    take = 2.5, recall = 18, ground = false, loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {},
+    take = 2.5, recall = 18, ground = false, hidden = true,
+    loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {},
 }
 local PARTS = {
     player = { character = "", stats = {} },
     bounds = { area = {}, seconds = 8, damage = 30 },
+    hear = { shot = 4, step = 18, ability = 60, ride = 70 },
     bomb = { plant = 3, defuse = 5, fuse = 40, radius = 18, damage = 400, model = "" },
 }
 local TEAM = { name = "", title = "", color = { 1, 1, 1 }, character = "", paint = {} }

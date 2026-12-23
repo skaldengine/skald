@@ -5,10 +5,11 @@ use skald_asset::make::rnd;
 use std::{f32::consts::TAU, path::Path};
 
 mod band;
+mod guns;
 
 const RATE: f32 = 48_000.0;
 type Make = fn() -> Vec<f32>;
-const ALL: [(&str, Make); 22] = [
+const ALL: [(&str, Make); 26] = [
     ("coin", coin),
     ("jump", jump),
     ("land", land),
@@ -31,6 +32,10 @@ const ALL: [(&str, Make); 22] = [
     ("kick", band::kick),
     ("snare", band::snare),
     ("hat", band::hat),
+    ("repeater", guns::repeater),
+    ("scatter", guns::scatter),
+    ("longshot", guns::longshot),
+    ("reload", guns::reload),
 ];
 pub fn find(name: &str) -> Option<Make> {
     ALL.iter().find(|a| a.0 == name).map(|a| a.1)

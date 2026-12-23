@@ -78,6 +78,9 @@ impl Waters {
         });
         Ok(Self { lakes, rivers, sea: sea.transpose()? })
     }
+    pub fn every(&self) -> impl Iterator<Item = &WaterDesc> {
+        self.lakes.iter().chain(self.rivers.iter().map(|r| &r.0)).chain(&self.sea)
+    }
     pub fn any(&self) -> bool {
         !self.lakes.is_empty() || !self.rivers.is_empty() || self.sea.is_some()
     }

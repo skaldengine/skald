@@ -69,6 +69,10 @@ impl Copy {
     pub fn newest(&self) -> u32 {
         self.past.back().map_or(0, |p| p.0)
     }
+    /// Ist es in diesem Augenblick verborgen? Dann steht es nur dort, wo er es zuletzt sah
+    pub fn veiled(&self, p: &Plan, s: &Span) -> bool {
+        p.veil.is_some_and(|k| s.a[k] != 0)
+    }
     /// Der Augenblick `t` in Schritten des Servers
     pub fn at(&self, t: f64, rate: f64) -> Option<Span<'_>> {
         let k = self.past.iter().position(|p| p.0 as f64 > t);

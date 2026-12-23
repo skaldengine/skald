@@ -72,15 +72,18 @@ impl World {
             if e.char.is_some() && skinned.is_none() {
                 continue;
             }
-            // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild
-            let size = if gone > 0.8 && !e.rt { (1.0 - gone) * 5.0 } else { 1.0 };
+            // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild. Was Schatten wirft, ist oft groß: Dort geht es
+            // schneller, sonst sähe man Häuser versinken
+            let size = ((1.0 - gone) * if e.rt { 16.0 } else { 5.0 }).min(1.0);
             out.push(Shown { e, mesh: m, skinned, size: size * thin.0, model });
         }
     }
     fn placed(&self, s: &Shown, gaze: Option<&Gaze>) -> Instance {
         let mut i = self.instance(s.e, s.mesh, s.skinned);
-        if s.size != 1.0 {
-            i.xform *= Mat4::from_scale(Vec3::splat(s.size));
+        // Die Ecken von Figuren liegen schon in der Welt, dort schrumpfte alles auf ihren Nullpunkt zu
+        if s.size != 1.0 && s.skinned.is_none() {
+            let k = Mat4::from_scale(Vec3::splat(s.size));
+            (i.xform, i.prev) = (i.xform * k, i.prev * k);
         }
         if let (Some(h), Some(g)) = (&s.e.held, gaze) {
             (i.xform, i.rt) = (self.drawn(h, g), false);

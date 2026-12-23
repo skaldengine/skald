@@ -33,7 +33,12 @@ pub struct Source {
     last: Vec3,
     age: f32,
     acc: Vec<f32>,
+    /// Warum nichts kommt, steht schon im Protokoll
+    warned: bool,
 }
+/// Wer in einem Schritt weiter kommt, ist nicht geflogen, sondern woanders hingestellt. Meter
+const LEAP: f32 = 30.0;
+
 impl Source {
     pub fn new(id: u32, effect: Arc<EffectDesc>, pos: Vec3) -> Self {
         Self {
@@ -55,10 +60,12 @@ impl Source {
             values: Shade::new(),
             last: Vec3::NAN,
             age: 0.0,
+            warned: false,
         }
     }
     fn on(&self) -> bool {
-        self.rate > 0.0 && !self.hidden
+        let real = self.pos.is_finite() && self.rot.is_finite();
+        self.rate > 0.0 && self.scale > 0.0 && !self.hidden && real
     }
     /// Kommt da noch etwas?
     fn lasts(&self) -> bool {
@@ -67,13 +74,14 @@ impl Source {
                 || (e.rate > 0.0 || e.per_metre > 0.0) && (e.duration <= 0.0 || self.age < e.delay + e.duration)
         };
         let glow = self.effect.light.as_ref().is_some_and(|l| l.life > 0.0 && self.age < l.life);
-        // Ein Licht ohne Ende hält eine Quelle nur wach, wenn sie auch Teilchen ausstößt oder keine hat
+        // Ein Licht ohne Ende hält eine Quelle nur wach, wenn sie sonst nichts hat
+        let lamp = self.effect.emitter.is_empty()
+            && self.effect.volume.is_empty()
+            && self.effect.push.is_none()
+            && self.effect.light.as_ref().is_none_or(|l| l.life <= 0.0);
         let burns = self.effect.volume.iter().any(|v| v.loops || self.age < v.delay + v.seconds);
         let blows = self.effect.push.as_ref().is_some_and(|p| self.age < p.life);
-        glow || burns
-            || blows
-            || self.effect.emitter.is_empty() && self.effect.volume.is_empty() && self.effect.push.is_none()
-            || self.effect.emitter.iter().any(more)
+        glow || burns || blows || lamp || self.effect.emitter.iter().any(more)
     }
     /// `air`: Luft an einem Ort, in m/s
     fn volumes(&self, air: &dyn Fn(Vec3) -> Vec3) -> impl Iterator<Item = VolumeView> {
@@ -140,10 +148,13 @@ impl Fx {
         if let Some(new) = l.get(&s.name).ok().filter(|e| !s.name.is_empty() && !Arc::ptr_eq(e, &s.effect)) {
             s.effect = new.clone();
             s.acc.resize(s.effect.emitter.len(), 0.0);
+            s.warned = false;
         }
         let (old, effect) = (s.age, s.effect.clone());
         s.age += dt;
-        let step = if s.last.is_finite() { s.pos - s.last } else { Vec3::ZERO };
+        // Nach einem Sprung läge sonst eine Spur durch die ganze Welt
+        let near = s.pos.distance_squared(s.last) < LEAP * LEAP;
+        let step = if near { s.pos - s.last } else { Vec3::ZERO };
         s.last = s.pos;
         self.stock.settle(s.id, s.pos, s.rot);
         let (way, own) = (step.length(), if s.follow.is_some() && dt > 0.0 { step / dt } else { s.vel });
@@ -151,12 +162,14 @@ impl Fx {
             return;
         }
         for (k, e) in effect.emitter.iter().enumerate() {
-            let first = s.age > e.delay && (old < e.delay || old == 0.0);
+            let first = s.age > e.delay && (old <= e.delay || old == 0.0);
             let runs = s.age > e.delay && (e.duration <= 0.0 || old < e.delay + e.duration);
             let mut n = if first { e.burst } else { 0 };
             if runs {
-                s.acc[k] += (e.rate * dt + e.per_metre * way.min(20.0) / s.scale.max(0.05)) * s.rate;
-                n += s.acc[k] as u32;
+                let more = (e.rate * dt + e.per_metre * way.min(20.0) / s.scale.max(0.05)) * s.rate;
+                // Mehr passt nicht auf die Karte
+                s.acc[k] += if more.is_finite() { more.min(1e5) } else { 0.0 };
+                n = n.saturating_add(s.acc[k] as u32);
                 s.acc[k] = s.acc[k].fract();
             }
             let burst = first && e.burst > 0;
@@ -181,7 +194,9 @@ impl Fx {
                 b.size = b.size.map(|v| v * k);
                 b.tint = s.tint;
             });
-            if let Err(e) = r {
+            if let Err(e) = r
+                && !std::mem::replace(&mut s.warned, true)
+            {
                 log::warn!("effect '{}': {e:#}", s.name);
             }
         }

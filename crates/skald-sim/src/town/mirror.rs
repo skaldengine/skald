@@ -40,7 +40,7 @@ impl Town {
         }
     }
     /// Und danach wieder hinein
-    pub(crate) fn enter(&mut self, s: &Stage, table: usize, row: usize) {
+    pub(crate) fn mirror_in(&mut self, s: &Stage, table: usize, row: usize) {
         if !s.tables[table].is_live(row) {
             return;
         }

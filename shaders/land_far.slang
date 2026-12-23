@@ -35,11 +35,11 @@ void far_wood(inout Work w, VOut v, LandLook* l, float wood) {
     float far = smoothstep(.75, 1.25, w.dist / l->wood_from) * smoothstep(.12, .5, wood);
     if (far <= .01) return;
     float3 p = v.place;
-    float big = vnoise(float3(p.xz * .021, 3)), one = vnoise(float3(p.xz * .19, 5));
-    far *= smoothstep(.25, .55, wood + (one - .5) * .7 * smoothstep(5000, 1200, w.dist));
-    if (far <= .01) return;
     // Quer zum Blick ist ein Bildpunkt am kleinsten: Der längs gestreckte verwischt sonst alles
     float px = min(length(v.dwx), length(v.dwy)) + .25 * max(length(v.dwx), length(v.dwy));
+    float big = vnoise(float3(p.xz * .021, 3)), one = vnoise_seen(float3(p.xz * .19, 5), px * .19);
+    far *= smoothstep(.25, .55, wood + (one - .5) * .7 * smoothstep(5000, 1200, w.dist));
+    if (far <= .01) return;
     float sharp = smoothstep(4.5, 1.2, px);
     float light = .82, sky = .74;
     float2 hue = float2(big, .5), lean = 0;

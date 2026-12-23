@@ -38,9 +38,13 @@ impl Gallery {
             out.push([h.color.tex, tex(&h.normal), tex(&h.glow)]);
         }
         if self.here.len() > list.len() {
-            self.here.retain(|_, h| n < h.used + KEEP);
+            self.sweep(n);
         }
         Ok(out)
+    }
+    /// Freigeben, was lange keiner brauchte. Auch für Bilder `n`, die gar nichts zeigen
+    pub fn sweep(&mut self, n: u64) {
+        self.here.retain(|_, h| n < h.used + KEEP);
     }
 }
 fn load(cmd: &Cmd, name: &str, s: [u32; 2], l: &Levels, f: vk::Format) -> Result<Image> {

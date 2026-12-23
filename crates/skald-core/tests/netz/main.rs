@@ -2,6 +2,7 @@
 mod bild;
 mod boese;
 mod erbe;
+mod flach;
 #[allow(dead_code)]
 #[path = "../hilfe/mod.rs"]
 mod hilfe;
@@ -14,6 +15,8 @@ mod rennen;
 mod stadt;
 mod stimme;
 mod wagen;
+mod wand;
+mod weg;
 mod zurueck;
 
 use skald_asset::MeshInfo;

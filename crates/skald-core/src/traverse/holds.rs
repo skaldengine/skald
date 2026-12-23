@@ -46,6 +46,15 @@ impl Ctx<'_> {
         let n = (m / k).normalize_or(n);
         Some(Plane { p: p / k, n })
     }
+    /// Ist hier noch Fels? Meist genügt ein Strahl. Er kann zerbrechen oder verschwinden, während jemand an ihm hängt
+    pub fn rocky(&self, pl: &Plane, soil: bool) -> bool {
+        let (r, u, s) = (pl.right(), pl.up(), self.s);
+        let spots = [(0.0, 0.0), (0.0, 0.15), (0.0, -0.15), (-0.3, 0.0), (0.3, 0.0), (0.0, 0.45), (0.0, -0.45)];
+        spots.into_iter().any(|(x, y)| {
+            let from = pl.p + (r * x + u * y + pl.n * 0.7) * s;
+            self.feel.ray(from, -pl.n, 1.5 * s).is_some_and(|h| self.rough(h.entity, soil))
+        })
+    }
     /// Bester Griff (`hand`) oder Tritt um `want`
     pub fn hold(&self, want: Vec3, pl: &Plane, hand: bool, soil: bool) -> Option<(Grip, u32)> {
         let (r, u, s) = (pl.right(), pl.up(), self.s);

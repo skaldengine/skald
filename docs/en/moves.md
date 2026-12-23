@@ -86,7 +86,7 @@ While feet stand, the figure can be up to 25 cm away from the place where the ga
 
 ## Conditions
 
-`when` compares numbers, joined with `and` and `or`: `speed > 0.3 and grounded`, `not armed`, `done or want > 1`. `and` binds more tightly.
+`when` compares numbers, joined with `and` and `or`: `speed > 0.3 and grounded`, `not armed`, `done or want > 1`. `and` binds more tightly. There are `>`, `<` and `=`, each with a number on its right, and no brackets. A name alone holds from 0.5 upwards, `not` goes only with a name alone.
 
 | | |
 |---|---|
@@ -274,9 +274,9 @@ The engine spends time where it is seen. What counts is how large a character is
 
 | Beyond | |
 |---|---|
-| 12 m | Cloth is worked out in fewer steps, less and less up to 40 m |
+| 12 m | Cloth is worked out in fewer steps, less and less up to 40 m, also on whoever falls |
 | 20 m | A new pose 30 times per second, then 20 (32 m), 15 (44 m), 10 (64 m) and 7.5 (90 m). Every frame in between shows a mix of the last two, so nothing stutters |
-| 26 m | Hair and pouches swing less, from 36 m on they are rigid |
+| 26 m | Hair and pouches swing less, from 36 m on they are rigid. Weight, looking ahead and care on uneven ground from `[life]` fade, from 40 m on they are not worked out. Tiredness, load and wounds stay visible |
 | 40 m | Fingers and everything else that hangs on the body without moving by itself follow their bone |
 | 45 m | Feet use the plane the character stands on instead of feeling for steps and stones |
 | 60 m | Characters of one kind that are at the same place of the same recording share one pose. Each keeps its own state, time, path and footsteps |
@@ -305,7 +305,7 @@ skald look --at hero --debug 8      # skeleton, feet and paths as a picture
   "from": { "match": "free", "motion": "hero/run_stop_2", "at": 0.63, "rate": 1.04,
     "cost": { "total": 3.1, "feet": 0.8, "speed": 0.4, "path": 1.9 },
     "instead": [{ "motion": "hero/run", "at": 0.2, "total": 5.7 }] },
-  "layers": [{ "name": "wounded", "weight": 0.4, "because": "pain = 0.4" }],
+  "layers": [{ "name": "wounded", "weight": 0.4, "because": { "pain": 0.4 } }],
   "body": { "drift_cm": 6.2, "lean": 3.5, "fade_left": 0.12, "feet": ["stands", "swings"] },
   "waiting": [{ "state": "guard", "when": "armed", "now": { "armed": 0 } }]
 }

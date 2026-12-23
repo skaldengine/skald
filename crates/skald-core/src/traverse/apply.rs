@@ -41,10 +41,34 @@ pub(crate) fn pivot(body: Quat, s: f32) -> Vec3 {
     hip - body * hip
 }
 
+impl Char {
+    /// Alles loslassen, etwa weil sie umfällt, einsteigt oder an einen anderen Ort kommt. Ihre Haltung dafür endet mit
+    /// `glide`: Die neue schließt sich weich an. Nicht, wenn erst ihr Körper fällt
+    pub(crate) fn unhand(&mut self, glide: bool) {
+        let Some(t) = &mut self.travel else { return };
+        if self.anim.current().is_some_and(|a| a.0 == t.clip) {
+            self.anim.stop(0.22);
+            t.clip = "";
+        }
+        if t.release() {
+            self.marks.lean = None;
+            if glide {
+                self.anim.glide();
+            }
+        }
+    }
+}
 impl World {
     /// `true`: Die Figur hängt, klettert oder schwimmt, hier ist alles schon getan. Sonst geht sie auf eigenen Füßen.
     pub(crate) fn traverse(&mut self, i: usize, look: Option<Vec3>, wind: Vec3) -> bool {
         let e = &mut self.entities[i];
+        // Ein Skript hat sie versetzt: Was sie dort hielt, holt sie nicht zurück
+        if let Some(c) = &mut e.char
+            && c.travel.as_ref().is_some_and(|t| t.attached() && !t.afloat())
+            && c.stance.last.distance_squared(e.pos) > 1.0
+        {
+            c.unhand(true);
+        }
         let Some(mut t) = e.char.as_mut().and_then(|c| c.travel.take()) else { return false };
         let mut me = Me::read(&self.entities[i]);
         let cx = Ctx::new(self, &me);

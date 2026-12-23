@@ -27,7 +27,7 @@ pub struct Follow {
     rest: u64,
     pub(super) weather: u64,
     yard: super::yard::Yarn,
-    flat: Flat,
+    pub(super) flat: Flat,
     pub(super) street: Option<super::street::Street>,
 }
 impl Follow {
@@ -105,7 +105,7 @@ impl World {
             self.tend_zones(a, true)?;
         }
         self.follow_canvas(&mut f.flat);
-        let mut bad = None;
+        let mut bad = self.check_waters().err();
         let stuck = hash(&self.scene.decal);
         if stuck != f.decal {
             // Passt einer nicht, bleiben alle, wie sie waren, und die Meldung bleibt stehen, bis er passt

@@ -33,6 +33,10 @@ b = { set = "moss", size = 0.6 }
 [rock]
 a = { set = "rock", size = 1.6, bump = 1.2 }
 b = { set = "moss", size = 0.6 }
+[stone]
+a = { set = "stone", size = 1.2, tint = [0.6, 0.64, 0.78], bump = 1.2 }
+b = { set = "moss", size = 0.5 }
+wear = 0.6
 [crystal]
 a = { set = "paint", size = 0.8, tint = [0.5, 0.8, 1.2] }
 emissive = [0.6, 2.6, 4.6]

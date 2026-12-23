@@ -64,6 +64,8 @@ platformer.clips = {
 
 local Hero = {}
 Hero.__index = Hero
+-- Was zwischen zwei Schritten zählt, für net.keep
+Hero.kept = { "state", "face", "t", "left", "dashes", "held", "side", "last", "way", "fell" }
 require("skald/platformer/leap")(Hero)
 
 local function check(set, all, what)

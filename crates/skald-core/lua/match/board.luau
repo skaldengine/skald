@@ -248,6 +248,7 @@ require("skald/match/board/ride")(B, tools)
 require("skald/match/board/bounds")(B)
 
 local function one(g, p)
+    if not p.e.alive then return end
     if p.s.seat then p.s.seat.draw(B.w, B.h) end
     local away = p.eyes and p.eyes.busy
     for _, n in B.parts do

@@ -65,13 +65,13 @@ ai.of(world:find("ada")).data.news = "fire"      -- goes from one to the next
 
 ## Weather
 
-As soon as rain, snow, hail or sand of the [weather](weather.md#states) is strong enough, everybody looks for a free spot with something solid above it: first one that suits the hour, then one of the kind `shelter`, then any other. Whether a spot has a roof is measured, nobody has to write it down. Who finds none goes on as before and tries again later. Roofs need a `collider`.
+As soon as rain, snow, hail or sand of the [weather](weather.md#states) is strong enough, everybody looks for a free spot with something solid above it: first one that suits the hour, then one of the kind `shelter`, then any other except those of the kinds `trade` and `alarm`. Whether a spot has a roof is measured, nobody has to write it down. Who finds none goes on as before and tries again later. Roofs need a `collider`.
 
 ## Crimes
 
 Whoever has `law` is a witness. Two things are crimes by themselves:
 
-- `"assault"`: somebody hurts one of them who was not an enemy.
+- `"assault"`: somebody hurts one of them who was not an enemy. For that they need something to lose: `hp = 30` in the file, or the part [`health`](building-blocks.md#health).
 - `"theft"`: a player takes a thing with the part [`pickup`](building-blocks.md#pickup) that has the name of the team among its `tags`, such as `tags = ["village"]`.
 
 Everything else says a script:
@@ -81,7 +81,7 @@ ai.crime(hero, { what = "trespass", pos = gate.pos, of = "village" })   -- how m
 ai.pardon(hero)                                                         -- paid the fine
 ```
 
-Somebody has to see it, within 25 m and in front of them or right beside them, and has to live long enough to shout. From then on the culprit is an enemy of everybody but its own team: a guard attacks, a villager runs. That ends `law` seconds after the last witness lost sight of it, with `ai.pardon`, or with its death. Give guards `law` and `friends = ["player"]` too, or they will not mind what happens.
+Somebody has to see it, within 25 m and in front of them or right beside them, and has to live long enough to shout. From then on the culprit is an enemy of everybody but its own team: a guard attacks, a villager runs. That ends `law` seconds after the last witness lost sight of it, with `ai.pardon`, or with its death. What a [companion](companions.md) does counts for the one it follows. With the pardon everybody lets go of each other, companions included. Give guards `law` and `friends = ["player"]` too, or they will not mind what happens.
 
 `of` is the team it concerns, and without it everybody who sees it. Who is wanted, and for how long, is part of a [save](saving.md). In a network game this happens on the server, like all thinking, and `ai.crime` on a client returns 0.
 
@@ -96,6 +96,6 @@ Somebody has to see it, within 25 m and in front of them or right beside them, a
 
 ## Many of them
 
-A villager decides twice per second instead of four times, and looks ten times instead of every tick whether it has arrived. Who meets whom is looked up once per second for all of them together, and so is the weather. People further than 60 m from every camera do not stop to talk. What remains is walking and posing, see [Cost](ai.md#cost). For thousands who only have to look busy use a [simulation](simulation.md).
+A villager decides twice per second instead of four times, and looks only ten times per second whether it has arrived. Who meets whom is looked up once per second for all of them together, and so is the weather. People further than 60 m from every camera do not stop to talk. What remains is walking and posing, see [Cost](ai.md#cost). For thousands who only have to look busy use a [simulation](simulation.md).
 
 Give each kind of place enough room: `places` with a `ring` lets several use one spot. Whoever finds everything taken strolls around until something is free.

@@ -16,11 +16,13 @@ pub struct Shades {
     of: BTreeMap<String, (String, Shade)>,
     /// Material → Werte aus Skripten
     pub all: Arc<BTreeMap<String, Shade>>,
+    /// Gewässer → Werte aus Skripten
+    pub waters: Arc<BTreeMap<String, Shade>>,
 }
 impl Shades {
     pub(super) fn load(a: &Assets, mats: &[(String, MaterialDesc)]) -> Result<Self> {
         let of = mats.iter().filter_map(|(n, d)| Some((n.clone(), (d.shader.clone()?, d.values.clone())))).collect();
-        Ok(Self { shelf: Shelf::load(&a.shaders())?, of, all: Default::default() })
+        Ok(Self { shelf: Shelf::load(&a.shaders())?, of, ..Default::default() })
     }
     /// Andere Shader oder Materialien, dieselben Werte aus Skripten
     pub(super) fn renew(&mut self, a: &Assets, mats: &[(String, MaterialDesc)]) -> Result<()> {
@@ -51,6 +53,13 @@ fn merged(old: Option<&Shade>, new: Shade) -> Option<Shade> {
     all.extend(new);
     Some(all)
 }
+pub(super) fn put(all: &mut Arc<BTreeMap<String, Shade>>, name: &str, new: Shade) {
+    let all = Arc::make_mut(all);
+    match merged(all.get(name), new) {
+        Some(s) => all.insert(name.into(), s),
+        None => all.remove(name),
+    };
+}
 
 impl World {
     /// Shader oder Materialien des Spiels haben sich geändert
@@ -61,6 +70,7 @@ impl World {
     /// Passen die Effekte des Spiels und die Schritte dieser Szene zu seinen Shadern?
     pub(super) fn check_effects(&self) -> Result<()> {
         self.effects.fit(&self.shades.shelf)?;
+        self.check_waters()?;
         let steps = self.steps.fit(&self.shades.shelf).and_then(|()| self.screens.fit(&self.shades.shelf));
         steps.with_context(|| format!("scenes/{}.toml", self.scene_name))
     }
@@ -125,11 +135,7 @@ impl World {
             format!("material '{name}' has no shader of the game. Add `shader = \"name\"` to it in materials.toml")
         })?;
         s.0.check(&new)?;
-        let all = Arc::make_mut(&mut self.shades.all);
-        match merged(all.get(name), new) {
-            Some(s) => all.insert(name.into(), s),
-            None => all.remove(name),
-        };
+        put(&mut self.shades.all, name, new);
         Ok(())
     }
 }

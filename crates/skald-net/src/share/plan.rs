@@ -18,6 +18,10 @@ pub struct Plan {
     pub range: f32,
     /// Felder mit Ort und Geschwindigkeit: Der Empfänger schätzt daraus, wo es inzwischen sein müsste
     pub drift: Option<(usize, usize)>,
+    /// Kann es jemandem verborgen sein? Dann je Feld, ob er es trotzdem erfährt. Sonst leer
+    pub open: Vec<bool>,
+    /// Beim Empfänger: Diese Zelle ist nicht 0, solange es ihm verborgen ist
+    pub veil: Option<usize>,
 }
 impl Plan {
     /// Feld 0 ist bei allen der Besitzer
@@ -31,6 +35,22 @@ impl Plan {
         self.cells += kind.cells();
         self.fields.push(Field { name: name.into(), kind, at });
         self.fields.len() - 1
+    }
+    /// Nach allen Feldern: Es kann verborgen sein. `open`: Felder, die auch dann jeder erfährt
+    pub fn hide(&mut self, open: impl Fn(&Field) -> bool) {
+        self.open = self.fields.iter().map(open).collect();
+        self.veil = Some(self.cells);
+        self.cells += 1;
+    }
+    /// Was jemand davon weiß, dem es verborgen ist
+    pub(super) fn told(&self) -> impl Iterator<Item = &Field> {
+        self.fields.iter().zip(&self.open).filter(|f| *f.1).map(|f| f.0)
+    }
+    /// Alles, was ihm verborgen ist, bleibt, wie er es zuletzt kannte
+    pub(super) fn keep(&self, new: &mut [i32], old: &[i32]) {
+        for (f, _) in self.fields.iter().zip(&self.open).filter(|f| !f.1) {
+            new[f.span()].copy_from_slice(&old[f.span()]);
+        }
     }
     pub fn find(&self, name: &str) -> Option<usize> {
         self.fields.iter().position(|f| f.name == name)
