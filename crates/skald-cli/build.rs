@@ -1,5 +1,5 @@
 //! Das Symbol des Programms: aus einer .ico-Datei die Ressourcen machen, die der Binder unter Windows anhängt.
-//! `skald build` nennt mit SKALD_ICON das Symbol des Spiels, sonst ist es das von Skald.
+//! Es ist das von Skald. `skald build` schreibt das eines Spiels später in die fertige Datei.
 use std::{env, fs, path::PathBuf};
 
 const ICON: u16 = 3;
@@ -7,9 +7,7 @@ const GROUP: u16 = 14;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-env-changed=SKALD_ICON");
-    let own = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../assets/icon.ico");
-    let ico = env::var_os("SKALD_ICON").map_or(own, PathBuf::from);
+    let ico = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../assets/icon.ico");
     println!("cargo:rerun-if-changed={}", ico.display());
     if env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc") {
         return;

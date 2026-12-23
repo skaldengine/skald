@@ -1,6 +1,8 @@
-# Skald: notes for coding agents
+# Skald: notes for coding agents who work on the engine
 
-Skald is a game engine whose games are text files. A game is a folder of text files in `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, source comments are German.
+Skald is a game engine whose games are text files. You are in the repository of the engine. A game needs none of this: `skald new` works in any folder and writes a short `AGENTS.md` for the game (`crates/skald-cli/template/AGENTS.md`). Keep that one short and free of anything about the repository.
+
+A game is a folder with a `game.toml`. Those in this repository are in `games/<name>/` or `examples/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, source comments are German.
 
 ## Build
 
@@ -10,7 +12,7 @@ cargo build --release            # target/release/skald
 cargo test --release --workspace # unit tests, no GPU needed
 ```
 
-`skald new mygame` creates a playable game that needs nothing else. The demo games `winterwacht`, `weltenflug` and `klamm` need their models, textures and sounds, see `docs/en/getting-started.md`. If those are missing, work with a game from `skald new`. There is no default game: pass `--game NAME`, or stand in the folder of the game.
+`skald new mygame` creates a playable game that needs nothing else. The demo games `winterwacht`, `weltenflug` and `klamm` need their models, textures and sounds, see `docs/en/demos.md`. If those are missing, work with a game from `skald new`. There is no default game: pass `--game NAME`, or stand in the folder of the game.
 
 ## The loop
 

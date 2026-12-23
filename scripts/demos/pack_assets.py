@@ -1,14 +1,14 @@
-"""Packs everything a release needs: python scripts/pack_assets.py [OUT]
+"""Packs everything a release needs: python scripts/demos/pack_assets.py [OUT]
 
 The generated demo assets (cache/art) become skald-assets-models.zip and skald-assets-textures.zip.
-scripts/assets.ps1 and scripts/assets.sh download and unpack them again.
+assets.ps1 and assets.sh beside this file download and unpack them again.
 Finished games in dist/ (skald build) become skald-<name>.zip. A release file may have 2 GB at most, so a
 larger game is split into parts that all unpack into the same folder. SHA256SUMS lists everything."""
 
 import hashlib, sys, zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 ART, OUT = ROOT / "cache/art", Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "dist/release")
 sys.path.insert(0, str(ROOT / "art"))
 import leise  # noqa: F401  low priority
