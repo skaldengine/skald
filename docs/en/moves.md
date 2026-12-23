@@ -270,7 +270,7 @@ Cloth made of triangles instead of bones, which tears and hangs on walls, is des
 
 ## Many characters
 
-The engine spends time where it is seen. What counts is how large a character is in the picture, given here as a distance for a person of 1.80 m at a field of view of 50 degrees. Giants stay exact for longer, and so does everybody when the camera zooms in.
+The engine spends time where it is seen. What counts is how large a character is in the picture, given here as a distance for a person of 1.80 m at a field of view of 50 degrees. Giants stay exact for longer, and so does everybody when the camera zooms in. On a split screen the camera that sees most of a character decides.
 
 | Beyond | |
 |---|---|
@@ -283,7 +283,7 @@ The engine spends time where it is seen. What counts is how large a character is
 
 All of these changes are gradual, a character that comes closer does not jump. Characters out of view and more than 8 m away get at most 15 poses per second, for their shadows. An attack, a pair, climbing, `e:aim` or `e:reach` always gets the full pose, so that hits do not depend on the camera.
 
-Poses are shared only while nothing but the recording moves the character: no action, no layer, no hit, level ground.
+Poses are shared only while nothing but the recording moves the character: no action, no layer, no hit, no load, wound or tiredness, level ground.
 
 `detail = 2` in `characters/<name>.toml` keeps every step twice as far away.
 
