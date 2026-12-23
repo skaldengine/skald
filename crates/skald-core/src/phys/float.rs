@@ -8,6 +8,7 @@ use super::{
 use crate::basin::{Push, Surface};
 use glam::{Quat, Vec2, Vec3};
 use rapier3d::prelude::{RigidBody, RigidBodyHandle};
+use skald_drive::smooth;
 
 const G: f32 = 9.81;
 const RHO: f32 = 1000.0;
@@ -45,10 +46,17 @@ impl Phys {
     pub fn float(&mut self, dt: f32, water: &Water, out: &mut Wake) {
         let Self { w, bodies, hulls, adrift, .. } = self;
         for (id, h) in &*bodies {
-            let Some(b) = w.bodies.get_mut(*h) else { continue };
+            // Wer einen Körper zum Ändern holt, lässt rapier ihn neu einordnen. Deshalb erst nachsehen, ob es nötig ist
+            let Some(b) = w.bodies.get(*h) else { continue };
             let Some(c) = b.colliders().first().and_then(|c| w.colliders.get(*c)) else { continue };
-            if hulls.contains_key(id) || near(b, water) {
-                bob(*id, b, hulls.entry(*id).or_insert_with(|| Hull::new(c)), dt, water, out);
+            if !hulls.contains_key(id) && !near(b, water) {
+                continue;
+            }
+            let hull = hulls.entry(*id).or_insert_with(|| Hull::new(c));
+            if !idle(b, hull, water)
+                && let Some(b) = w.bodies.get_mut(*h)
+            {
+                bob(*id, b, hull, dt, water, out);
             }
         }
         // Bruchstücke und Glieder gehören keinem Ding, schwimmen aber genauso
@@ -56,15 +64,23 @@ impl Phys {
         if self.others == 0 {
             return;
         }
-        for (h, b) in w.bodies.iter_mut().filter(|(_, b)| b.is_dynamic()) {
-            let id = b.user_data as u32;
-            if bodies.get(&id) == Some(&h) || !(adrift.contains_key(&h.into_raw_parts()) || near(b, water)) {
+        let mut wet = vec![];
+        for (h, b) in w.bodies.iter().filter(|(_, b)| b.is_dynamic()) {
+            let (id, key) = (b.user_data as u32, h.into_raw_parts());
+            if bodies.get(&id) == Some(&h) || !(adrift.contains_key(&key) || near(b, water)) {
                 continue;
             }
             let hull = adrift
-                .entry(h.into_raw_parts())
+                .entry(key)
                 .or_insert_with(|| Hull::of_parts(b.colliders().iter().filter_map(|c| w.colliders.get(*c))));
-            bob(id, b, hull, dt, water, out);
+            if !idle(b, hull, water) {
+                wet.push((id, h));
+            }
+        }
+        for (id, h) in wet {
+            if let (Some(b), Some(hull)) = (w.bodies.get_mut(h), adrift.get_mut(&h.into_raw_parts())) {
+                bob(id, b, hull, dt, water, out);
+            }
         }
     }
 }
@@ -72,6 +88,28 @@ impl Phys {
 fn near(b: &RigidBody, water: &Water) -> bool {
     let p = g(b.translation());
     water(p).is_some_and(|w| w.y >= p.y - 4.0)
+}
+/// Gibt es hier nichts zu rechnen? Das Teil ist weit über dem Wasser und trocken, oder es schläft, und das Wasser um es
+/// herum steht noch so wie beim letzten Mal. Sonst merkt es sich, wie es jetzt steht
+fn idle(b: &RigidBody, hull: &mut Hull, water: &Water) -> bool {
+    if hull.fresh || hull.boat.is_some() {
+        return false;
+    }
+    let p = g(b.translation());
+    let now = water(p).map(|w| (w.y, w.flow));
+    if hull.lift == 0.0 && now.is_none_or(|w| w.0 < p.y - 4.0) {
+        return true;
+    }
+    let same = match (now, hull.calm) {
+        (Some(a), Some(b)) => (a.0 - b.0).abs() < 1e-3 && a.1.distance_squared(b.1) < 1e-4,
+        (None, None) => true,
+        _ => false,
+    };
+    if b.is_sleeping() && same {
+        return true;
+    }
+    hull.calm = now;
+    false
 }
 /// Ein Teil einen Schritt lang schwimmen lassen
 fn bob(id: u32, b: &mut RigidBody, hull: &mut Hull, dt: f32, water: &Water, out: &mut Wake) {
@@ -88,9 +126,14 @@ fn bob(id: u32, b: &mut RigidBody, hull: &mut Hull, dt: f32, water: &Water, out:
     }
     hull.lift = s.lift;
     let v0 = g(b.linvel());
-    let slide = swim(b, hull, &s, dt, !quiet);
+    let rise = hull.boat.as_ref().map_or(0.0, |(d, _)| rise(b, d, q, &s));
+    let slide = swim(b, hull, &s, dt, !quiet, rise);
     if let Some((d, helm)) = &hull.boat {
-        steer(b, d, *helm, q, &s, hull.volume * hull.cells.len() as f32, dt);
+        let part = (s.wet / (hull.volume * hull.cells.len() as f32) * 4.0).min(1.0);
+        steer(b, d, *helm, q, &s, (part, rise), dt);
+        if rise > 0.0 {
+            skim(b, q, s.lift, d.size[0], (rise, helm.rudder), dt);
+        }
     }
     // Was die schräge Oberfläche schiebt, zahlt das Wasser schon mit seiner eigenen Bewegung
     stir(id, hull, &s, v0, g(b.linvel()) - slide, b.mass(), dt, out);
@@ -142,7 +185,8 @@ impl Hull {
     }
 }
 /// Auftrieb und Widerstand auf den Körper wirken lassen. Gibt zurück, wie viel davon die schräge Oberfläche tat
-fn swim(b: &mut RigidBody, hull: &Hull, s: &Sum, dt: f32, wake: bool) -> Vec3 {
+/// `rise`: Wer gleitet, hat kaum noch Wasser vor sich herzuschieben
+fn swim(b: &mut RigidBody, hull: &Hull, s: &Sum, dt: f32, wake: bool, rise: f32) -> Vec3 {
     if s.wet <= 0.0 {
         return Vec3::ZERO;
     }
@@ -161,6 +205,7 @@ fn swim(b: &mut RigidBody, hull: &Hull, s: &Sum, dt: f32, wake: bool) -> Vec3 {
     let boat = hull.boat.is_some();
     let rate =
         if boat { 0.12 } else { 0.9 } * part + 0.5 * RHO * face * rel.length() / all * if boat { 0.10 } else { 1.0 };
+    let rate = rate * (1.0 - 0.75 * rise);
     let ease = |k: f32| 1.0 - (-k * dt).exp();
     let up = Vec3::Y * (rel.y * ease(rate + 4.0 * (part * 4.0).min(1.0)) - rel.y * ease(rate));
     b.set_linvel(v(v0 + rel * ease(rate) + up), wake);
@@ -169,12 +214,28 @@ fn swim(b: &mut RigidBody, hull: &Hull, s: &Sum, dt: f32, wake: bool) -> Vec3 {
     b.set_angvel(v(spin - slow), wake);
     s.slope * dt / b.mass().max(1e-3)
 }
-/// Kiel, Antrieb und Ruder
-fn steer(b: &mut RigidBody, d: &BoatDesc, h: Helm, q: Quat, s: &Sum, volume: f32, dt: f32) {
+/// Wie weit sich ein Boot aus dem Wasser hebt, 0 bis 1. Das hängt an seiner Fahrt und an der Länge seiner Bugwelle
+fn rise(b: &RigidBody, d: &BoatDesc, q: Quat, s: &Sum) -> f32 {
+    if d.skim <= 0.0 || s.wet <= 0.0 {
+        return 0.0;
+    }
+    let ahead = (g(b.linvel()) - s.flow / s.wet).dot(q * Vec3::NEG_Z);
+    d.skim.min(1.0) * smooth(0.6, 1.8, ahead / (G * d.size[0].max(0.5)).sqrt())
+}
+/// Gleiten: Der Boden trägt mit, erst vorn, dann in der Mitte. In der Kurve legt es sich hinein
+fn skim(b: &mut RigidBody, q: Quat, lift: f32, length: f32, (rise, rudder): (f32, f32), dt: f32) {
+    let fore = q * Vec3::NEG_Z;
+    let at = g(b.center_of_mass()) + fore * (0.15 * length * (1.0 - rise));
+    b.apply_impulse_at_point(v(Vec3::Y * (1.5 * rise * lift * dt)), v(at), true);
+    let v0 = g(b.linvel());
+    b.set_linvel(v(v0.with_y(v0.y * (-6.0 * rise * dt).exp())), true);
+    b.set_angvel(v(g(b.angvel()) + fore * (rudder.clamp(-1.0, 1.0) * rise * 2.0 * dt)), true);
+}
+/// Kiel, Antrieb und Ruder. `part`: wie viel davon im Wasser ist
+fn steer(b: &mut RigidBody, d: &BoatDesc, h: Helm, q: Quat, s: &Sum, (part, rise): (f32, f32), dt: f32) {
     if let Some((at, slack)) = h.moor {
         hold(b, at, slack, dt);
     }
-    let part = (s.wet / volume * 4.0).min(1.0);
     if part <= 0.0 {
         return;
     }
@@ -187,7 +248,7 @@ fn steer(b: &mut RigidBody, d: &BoatDesc, h: Helm, q: Quat, s: &Sum, volume: f32
     let side = right * (-rel.dot(right) * ease(1.8));
     let ahead = rel.dot(fore);
     let want = h.power.clamp(-0.5, 1.0) * d.speed;
-    let gas = if h.power == 0.0 { 0.0 } else { ((want - ahead) * 1.5).clamp(-d.accel, d.accel) * part * dt };
+    let gas = if h.power == 0.0 { 0.0 } else { ((want - ahead) * 1.5).clamp(-d.accel, d.accel) * part.max(rise) * dt };
     b.set_linvel(v(v0 + side + fore * gas), true);
     // Das Ruder greift mit der Fahrt, beim Rudern auch auf der Stelle ein wenig
     let grip = (ahead.abs() / d.speed.max(0.1) + 0.25 * h.power.abs().min(1.0)).min(1.0) * ahead.signum();

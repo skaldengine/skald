@@ -3,6 +3,7 @@
 local arms = require("skald/arms")
 local carry = require("skald/shooter/carry")
 local impact = require("skald/shooter/impact")
+local noise = require("skald/shooter/noise")
 local past = require("skald/shooter/past")
 local V = { impact = impact, seen = {} }
 local shooter
@@ -20,15 +21,7 @@ local function has(e, clip)
     if k[clip] == nil then k[clip] = (pcall(function() return e:events(clip) end)) end
     return k[clip]
 end
-local function sound(s, name, o)
-    if name == "" then return end
-    o = o or {}
-    if s.first then
-        o.vol = (o.vol or 1) * 0.9
-    end
-    o.pos = o.pos or s:eye()
-    audio:play(name, o)
-end
+local sound = noise.play
 
 function V.new(s)
     s.look = { up = 0, back = 0, lay = {} }
@@ -50,23 +43,21 @@ function V.muzzle(s)
     return s:eye() + s:aim() * 0.5
 end
 
--- Geräusche unterwegs: `cues` beim Nachladen nach Anteil, `after` nach dem Schuss in Sekunden
-local function cues(s, w, l)
-    local a = s.arms
-    local t = if a.reload > 0 and a.whole > 0 then 1 - a.reload / a.whole else -1
-    if t >= 0 then
-        local last = if (l.cue or -1) > t then -1 else l.cue or -1
-        for _, c in w.sound.cues do
-            if c[1] > last and c[1] <= t then sound(s, c[2], { vol = 0.8 }) end
-        end
+-- Eine Hülse verlässt die Waffe: gleich beim Schuss, oder wenn die Hand den Verschluss öffnet
+local function case(s, w)
+    local h = w.hold.eject
+    if not h or w.flash.shells <= 0 then return end
+    local at
+    if s.first then
+        if not s.hands or not s.hands.gun then return end
+        at = s.hands:port()
+    elseif s.look and s.look.gun then
+        at = s.look.gun:spot(v3(table.unpack(h)))
+    else
+        return
     end
-    l.cue = t
-    local since = a.since
-    local last = if (l.shot or 0) > since then -1 else l.shot or 0
-    for _, c in w.sound.after do
-        if since < 5 and c[1] > last and c[1] <= since then sound(s, c[2], { vol = 0.8 }) end
-    end
-    l.shot = since
+    impact.shell(at, vector.normalize(vector.cross(s:aim(), UP)), w.flash, s.e.vel)
+    noise.case(w, at)
 end
 
 -- Oberkörper: halten, zielen, neigen --------------------------------------
@@ -117,14 +108,25 @@ function V.tick(s, dt)
     local l = s.look
     if not l then return end
     local w = arms.now(s.arms)
-    if (w and w.name) ~= l.name then carry.take(s) end
+    if (w and w.name) ~= l.name then
+        carry.take(s)
+        l.case = nil
+    end
     if s:dead() then
+        l.case = nil
         if l.curl then impact.smoke(l, 0) end
         return
     end
     pose(s, dt)
     if l.curl then impact.curl(l, dt, V.muzzle(s), s:aim()) end
-    if l.w then cues(s, l.w, l) end
+    if l.w then noise.cues(s, l.w, l) end
+    if l.case then
+        l.case -= dt
+        if l.case <= 0 then
+            l.case = nil
+            if l.w then case(s, l.w) end
+        end
+    end
     carry.kick(s, dt)
 end
 
@@ -149,6 +151,9 @@ function V.fire(s, ev)
     local mine = s.first
     if s.look then s.look.back = 0.035 * clamp(w.damage * w.pellets / 25, 0.6, 2.4) end
     if s.hands then s.hands:kick(w, ev) end
+    if s.seat and w.recoil.shake > 0 then
+        cam:view(s.seat.pane):shake(w.recoil.shake * lerp(1, 0.5, s.arms.aim))
+    end
     if w.kind == "blade" then
         local clips = w.blade.clips
         if #clips > 0 and s.look then
@@ -162,25 +167,21 @@ function V.fire(s, ev)
     local dir = ev.dirs[1]
     impact.flash(at, dir, w.flash, mine)
     if s.look then impact.smoke(s.look, w.flash.smoke * (if mine then 0.5 else 1)) end
-    local right = vector.normalize(vector.cross(dir, UP))
-    local h = w.hold.eject
-    if h and s.look and s.look.gun and not mine then
-        impact.shell(s.look.gun:spot(v3(table.unpack(h))), right, w.flash, s.e.vel)
-    elseif mine and s.hands then
-        impact.shell(s.hands:port(), right, w.flash, s.e.vel)
-    end
+    if w.flash.shell_at > 0 and s.look then s.look.case = w.flash.shell_at else case(s, w) end
     tracers(s, w, ev, at)
-    local far = dist(cam.pos, ev.from)
-    local name = if far > 45 and w.sound.far ~= "" then w.sound.far else w.sound.fire
-    sound(s, name, { pitch = rand(0.97, 1.03), pos = at })
+    noise.shot(s, w, ev.from, at)
+    noise.pass(s, w, ev)
     -- Bei Schrot reicht es, wenn man ein paar davon hört
     for i, hits in ev.hits do
         for _, x in hits do
             impact.hit(x, ev.dirs[i], clamp(w.damage / 30, 0.4, 2))
-            if i <= 3 then impact.sound(x, ev.dirs[i], w) end
+            if i <= 3 then
+                impact.sound(x, w)
+                noise.glance(x, ev.dirs[i], w)
+            end
         end
     end
-    past.shot(ev, at)
+    past.shot(ev, at, s.e)
 end
 function V.event(s, ev)
     if shooter.quiet then return end

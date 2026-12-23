@@ -146,7 +146,13 @@ where
         out: &mut Vec<ContactManifold<M, C>>,
         space: &mut Option<ContactManifoldsWorkspace>,
     ) -> Answer<()> {
-        match pair(a, b) {
+        let stone = pair(a, b);
+        if space.is_none() && (stone.is_some() || out.len() > 1) {
+            // Mehrere Flächen ohne Merkzettel hat nur, wer gerade eben noch eine Form aus vielen Teilen war
+            out.clear();
+            *space = Some(Shifting.into());
+        }
+        match stone {
             Some(Pair::First(s)) => lean(s, at, b, reach, out, false),
             Some(Pair::Second(s)) => lean(s, &at.inverse(), a, reach, out, true),
             None => return Usual.contact_manifolds(at, a, b, reach, out, space),
@@ -164,6 +170,17 @@ where
         out: &mut ContactManifold<M, C>,
     ) -> Answer<()> {
         Usual.contact_manifold_convex_convex(at, a, b, n1, n2, reach, out)
+    }
+}
+/// Sagt rapier, dass die Flächen dieses Paars von Schritt zu Schritt andere Nummern haben. Ohne das merkt sich sein Löser
+/// die Nummer einer Fläche, die es nicht mehr gibt, rechnet mit einer falschen oder bricht ab
+struct Shifting;
+impl WorkspaceData for Shifting {
+    fn as_typed_workspace_data(&self) -> TypedWorkspaceData<'_> {
+        TypedWorkspaceData::Custom
+    }
+    fn clone_dyn(&self) -> Box<dyn WorkspaceData> {
+        Box::new(Self)
     }
 }
 /// Ein loser Körper lehnt am Stein: jedes Dreieck in seiner Nähe gibt eine Fläche. `at`: er vom Stein aus gesehen

@@ -159,3 +159,23 @@ fn a_push_runs_out_and_calms_down() {
     (0..10).for_each(|_| fx.step(&l, DT));
     assert!(seen(&fx).gusts.is_empty() && fx.sources.is_empty());
 }
+#[test]
+fn a_source_with_its_own_values_changes_what_flies() {
+    let (mut fx, l) = (Fx::default(), Library::plain());
+    let shade = |v: f32| -> skald_render::Shade { [("heat".to_string(), skald_render::Given::Number(v))].into() };
+    let e = EmitterDesc { rate: 60.0, shader: "ember".into(), values: shade(1.0), ..Default::default() };
+    let mut s = Source::new(7, Arc::new(EffectDesc { emitter: vec![e], ..Default::default() }), Vec3::ZERO);
+    s.values = shade(2.0);
+    fx.sources.push(s);
+    fx.step(&l, 0.1);
+    let v = seen(&fx);
+    assert_eq!((v.looks.len(), v.kinds[0].own), (1, 1));
+    assert_eq!(v.looks[0].values, shade(2.0));
+    fx.shade(|id, _| id == 7, &shade(3.0));
+    fx.step(&l, 0.1);
+    let v = seen(&fx);
+    assert_eq!((v.looks.len(), v.kinds.len()), (1, 1));
+    assert_eq!(v.looks[0].values, shade(3.0));
+    fx.shade(|id, _| id == 7, &Default::default());
+    assert_eq!(seen(&fx).looks[0].values, shade(1.0));
+}

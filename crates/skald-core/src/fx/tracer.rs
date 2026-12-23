@@ -1,8 +1,8 @@
 //! `fx:tracer`: Leuchtspur eines Geschosses, ein kurzer Strich, der von hier nach dort eilt.
-use super::ribbon::beam;
+use super::ribbon::{Ribbon, beam};
 use glam::Vec3;
 use serde::Deserialize;
-use skald_render::RibbonVert;
+use skald_render::Shade;
 
 #[derive(Clone, Deserialize, Debug)]
 #[serde(default, deny_unknown_fields)]
@@ -15,11 +15,22 @@ pub struct TracerDesc {
     pub len: f32,
     pub width: f32,
     pub color: [f32; 4],
+    /// Shader des Spiels statt des Aussehens der Engine, und seine Werte
+    pub shader: String,
+    pub values: Shade,
 }
 impl Default for TracerDesc {
     fn default() -> Self {
-        let color = [9.0, 5.2, 2.0, 1.0];
-        Self { from: Vec3::ZERO, to: Vec3::NEG_Z, speed: 300.0, len: 5.0, width: 0.012, color }
+        Self {
+            from: Vec3::ZERO,
+            to: Vec3::NEG_Z,
+            speed: 300.0,
+            len: 5.0,
+            width: 0.012,
+            color: [9.0, 5.2, 2.0, 1.0],
+            shader: String::new(),
+            values: Shade::new(),
+        }
     }
 }
 pub(super) struct Tracer {
@@ -36,7 +47,7 @@ impl Tracer {
         self.at += self.d.speed * dt;
         self.at - self.d.len < self.d.from.distance(self.d.to)
     }
-    pub fn draw(&self, out: &mut Vec<RibbonVert>, cam: Vec3) {
+    pub fn draw(&self, out: &mut Ribbon, cam: Vec3) {
         let d = &self.d;
         let (way, all) = ((d.to - d.from).normalize_or_zero(), d.from.distance(d.to));
         let (a, b) = ((self.at - d.len).clamp(0.0, all), self.at.min(all));
@@ -46,7 +57,10 @@ impl Tracer {
         let (a, b) = (d.from + way * a, d.from + way * b);
         // In der Ferne nicht dünner als ein Bildpunkt
         let wide = d.width.max((a + b).distance(cam * 2.0) * 0.5 * 0.0009);
-        beam(out, cam, (a, b), wide, d.color);
+        let n = out.verts.len();
+        beam(&mut out.verts, cam, (a, b), wide, d.color);
+        out.wear(&d.shader, &d.values);
+        out.dress(n);
     }
 }
 
@@ -59,9 +73,9 @@ mod tests {
         let mut n = 0;
         while t.step(1.0 / 60.0) {
             n += 1;
-            let mut v = vec![];
+            let mut v = Ribbon::default();
             t.draw(&mut v, Vec3::Y);
-            assert!(v.iter().all(|v| v.pos[2] > -60.5));
+            assert!(v.verts.iter().all(|v| v.pos[2] > -60.5));
         }
         assert!((8..=14).contains(&n), "{n}");
     }

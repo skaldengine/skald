@@ -3,11 +3,12 @@ use super::Assets;
 use crate::{
     effects::EffectDesc,
     files::{self, Workspace},
+    scene::SceneDesc,
 };
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use skald_asset::{Format, volume};
-use skald_render::{Renderer, VolumeTex};
+use skald_render::{Renderer, Shelf, VolumeTex};
 use std::{borrow::Cow, collections::BTreeSet};
 
 /// Kopf einer Datei, als JSON
@@ -87,6 +88,32 @@ impl Assets {
     pub(super) fn thrown_models(&self) -> Result<BTreeSet<String>> {
         let all = self.effects()?.into_iter().flat_map(|d| d.emitter).map(|e| e.model);
         Ok(all.filter(|m| !m.is_empty()).collect())
+    }
+    /// Textursätze, die Shader des Spiels an Teilchen benutzen
+    pub(super) fn effect_sets(&self) -> Result<BTreeSet<String>> {
+        let all: Vec<_> = self.effects()?.into_iter().flat_map(|d| d.emitter).collect();
+        if all.iter().all(|e| e.shader.is_empty()) {
+            return Ok(BTreeSet::new());
+        }
+        let shelf = Shelf::load(&self.shaders())?;
+        let sets = all.iter().filter_map(|e| Some(shelf.find(&e.shader)?.1.sets(&e.values)));
+        Ok(sets.flatten().cloned().collect())
+    }
+    /// Dazu die, die Schritte dieser Szene benutzen, ohne Namen die aller Szenen
+    pub(super) fn shader_sets(&self, scene: Option<&str>) -> Result<BTreeSet<String>> {
+        let mut out = self.effect_sets()?;
+        let shelf = Shelf::load(&self.shaders())?;
+        if !shelf.is_solid() {
+            return Ok(out);
+        }
+        let all = scene.map_or_else(|| self.list("scenes", "toml"), |s| vec![s.to_string()]);
+        for s in all {
+            let d = SceneDesc::head(self, &s)?;
+            let steps = d.compute.iter().map(|c| (&c.shader, &c.values));
+            let steps = steps.chain(d.screen.iter().map(|c| (&c.shader, &c.values)));
+            out.extend(steps.filter_map(|(s, v)| Some(shelf.find(s)?.1.sets(v))).flatten().cloned());
+        }
+        Ok(out)
     }
     fn effects(&self) -> Result<Vec<EffectDesc>> {
         self.list("effects", "toml").iter().map(|n| self.toml(&format!("effects/{n}.toml"))).collect()

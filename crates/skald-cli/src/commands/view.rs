@@ -73,17 +73,22 @@ fn sight(e: &Engine, at: &str) -> Result<Sight> {
     if let Some(b) = bone {
         let own = || x.char.as_ref().and_then(|c| c.anim.bone_pos(b));
         center = match &x.sprite {
-            Some(_) => w.bone2(x.id, b)?.0.extend(x.pos.z),
+            Some(_) => {
+                let p = w.bone2(x.id, b)?.0;
+                if w.is_flat() { Vec3::new(p.x, p.y, x.pos.z) } else { p }
+            }
             None => own().with_context(|| format!("'{name}' has no bone '{b}'"))?,
         };
         radius *= 0.22;
     }
-    if let (Some(f), Some(s), None) = (&w.flat, &x.sprite, bone) {
-        // In 2D: die Mitte des Bildes statt der eines Modells
+    if let (Some(s), None) = (&x.sprite, bone) {
+        // Die Mitte des Bildes statt der eines Modells
         let sheet = &s.drawn.sheet;
-        let texels = sheet.texels.unwrap_or(f.desc.canvas.texels);
+        let texels = sheet.texels.unwrap_or(w.texels2());
         let size = s.desc.size.unwrap_or(sheet.size.map(|v| v / texels));
-        let up = Vec3::new(0.5 - sheet.foot[0] / sheet.size[0], sheet.foot[1] / sheet.size[1] - 0.5, 0.0);
+        // In 3D dreht es sich um seinen Fußpunkt zur Kamera, dort zählt nur die Höhe
+        let side = if w.is_flat() { 0.5 - sheet.foot[0] / sheet.size[0] } else { 0.0 };
+        let up = Vec3::new(side, sheet.foot[1] / sheet.size[1] - 0.5, 0.0);
         center = x.pos + up * Vec3::new(size[0], size[1], 0.0) * x.scale;
         radius = size[0].max(size[1]) * 0.5 * x.scale.max_element();
     }

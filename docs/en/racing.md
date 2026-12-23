@@ -42,8 +42,9 @@ kind = "rail"
 | `verge` | `"grass"` | Surface beside it |
 | `shoulder`, `blend` | 2.5, 20 | |
 | `height` | that of the game | Height map the road lies on, the same as in the scene |
-| `start` | 0 | Start and finish |
-| `reverse` | false | Drive it the other way round |
+| `start` | 0 | Metres along the line: start and finish of a lap, the start of a stage |
+| `finish` | 0 | Stages only: the finish lies this many metres before the end of the road. The rest is for slowing down, 150 is enough for most cars. Drivers stop there |
+| `reverse` | false | Drive it the other way round. On a stage `start` and `finish` then count from the other ends |
 | `sectors` | 3 | Number, or a list of metres |
 | `[grid]` | | `slots` 12, `gap` 8 (m between two rows), `lanes` 2 |
 | `[lines]` | | `edge` 0.12 (width of the white line), `middle` `"none"` (`none`, `dashed`, `solid`), `rubber` 0.7 (dark line of tyres, 0 to 1) |
@@ -303,7 +304,9 @@ local course = van.car:course(way.points, { level = 0.4, pace = 14 })
 if course:drive(dt) < 3 and van.car.speed < 0.5 then arrived() end
 ```
 
-It starts straight ahead, rounds every corner to a bend of about 5 m radius, stays about a metre from the corner and stops at the last point. It does not turn round on the spot, so ask for a course only where the car already faces the way. Other cars are not seen.
+It starts straight ahead, rounds every corner to a bend of about 5 m radius, stays about a metre from the corner and stops at the last point. Where the way begins more than 60° beside the bonnet, the driver turns the car first: round in one go where there is room, otherwise forwards and backwards at walking pace. A bumper feels the way for it, for walls, other cars and drops. With `agent` the mesh also tells about water and closed areas.
+
+Other cars on the way are passed where there is room beside them, otherwise the driver keeps its distance and waits. People are nothing it cares about until `course:mind` names them.
 
 | Option | Default | |
 |---|---|---|
@@ -311,11 +314,14 @@ It starts straight ahead, rounds every corner to a bend of about 5 m radius, sta
 | `pace` | 100 | m/s at most |
 | `width` | car + 1.6 | m that the driver uses |
 | `surface` | `"gravel"` | [Surface](#surfaces) it reckons with. Something slippery makes it careful |
+| `agent` | | The `[[nav.agent]]` the way comes from. With it the driver knows how much room there is beside the way, up to 5 m to each side, and uses it to get past others. Without it `width` is all there is |
 
 | Member | |
 |---|---|
 | `course:drive(dt)` | Sets the pedals for this step. Returns the metres that are left |
 | `course.left`, `course.length`, `course.off` | Metres to the end, of the whole way, and beside its middle |
-| `course.lost` | Seconds since it cannot get any further |
+| `course.lost` | Seconds since it cannot get any further, also because somebody has been in the way for more than 5 s. 99 when turning did not work |
+| `course.turning` | True while it still turns the car. Until then `left` and `length` are those of the straight lines |
+| `course:mind({ entities })` | Whom it must not run over: drives round them or waits. Replaces the list before |
 | `course.pace` | Can be set on the way, 0 = stop |
 | `course:at(s)` | The place after `s` metres |

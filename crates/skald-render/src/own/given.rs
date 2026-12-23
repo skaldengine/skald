@@ -5,7 +5,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(
+    untagged,
+    expecting = "a value for a shader is a number, true or false, a list of numbers or the name of a texture set"
+)]
 pub enum Given {
     Flag(bool),
     Number(f32),
@@ -43,7 +46,7 @@ impl OwnValue {
     pub fn given(&self) -> Given {
         let d = self.default;
         match self.kind {
-            Kind::Image => Given::Name(String::new()),
+            Kind::Image | Kind::Grid => Given::Name(String::new()),
             Kind::Bool => Given::Flag(d[0] != 0.0),
             Kind::Int | Kind::Float(1) => Given::Number(d[0]),
             Kind::Float(n) => Given::Many(d[..n].to_vec()),
@@ -53,7 +56,8 @@ impl OwnValue {
 impl OwnShader {
     /// Alle seine Werte: was genannt ist, sonst die Vorgabe
     pub fn every(&self, s: &Shade) -> Shade {
-        self.values.iter().map(|v| (v.name.clone(), s.get(&v.name).cloned().unwrap_or_else(|| v.given()))).collect()
+        let all = self.values.iter().filter(|v| v.kind != Kind::Grid);
+        all.map(|v| (v.name.clone(), s.get(&v.name).cloned().unwrap_or_else(|| v.given()))).collect()
     }
     pub fn value(&self, name: &str) -> Result<(usize, &OwnValue)> {
         let k = self.values.iter().position(|v| v.name == name);

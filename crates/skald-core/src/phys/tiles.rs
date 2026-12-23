@@ -31,11 +31,13 @@ impl Phys {
     /// Kacheln unter allen losen Teilen und dort, wo sie in den nächsten Bildern sein werden.
     pub fn tiles(&mut self, h: &Height, dt: f32) {
         let mut want = BTreeSet::new();
+        // Was schläft, hat seine Kacheln längst. Nur wer aufräumt, muss auch danach fragen
+        let all = self.soil.is_empty() || self.soil.len() > KEEP;
         let mut last = None;
         // Autos spüren den Boden selbst, siehe `car.rs`
         let car = |c: &ColliderHandle| self.w.colliders[*c].collision_groups().memberships.contains(CAR);
         let rolls = |b: &RigidBody| b.colliders().first().is_some_and(car);
-        for (_, b) in self.w.bodies.iter().filter(|b| b.1.is_dynamic() && !rolls(b.1)) {
+        for (_, b) in self.w.bodies.iter().filter(|b| b.1.is_dynamic() && (all || !b.1.is_sleeping()) && !rolls(b.1)) {
             let (p, v) = (g(b.translation()), g(b.linvel()) * dt * 4.0);
             let r = 3.0 + v.length();
             let area = [tile(p.x - r), tile(p.x + r), tile(p.z - r), tile(p.z + r)];
@@ -48,7 +50,7 @@ impl Phys {
             let c = self.w.insert_collider(build(h, k), None);
             self.soil.insert(k, c);
         }
-        if self.soil.len() > KEEP.max(want.len()) {
+        if all && self.soil.len() > KEEP.max(want.len()) {
             for k in self.soil.keys().filter(|k| !want.contains(k)).copied().collect::<Vec<_>>() {
                 self.w.remove_collider(self.soil.remove(&k).unwrap());
             }

@@ -18,7 +18,7 @@ local function net(r)
     end
     return r.net
 end
--- Der Weg dieses Autos zu einem Ziel. nil: Es gibt keinen, er ist zu kurz, oder es steht verkehrt herum
+-- Der Weg dieses Autos zu einem Ziel. nil: Es gibt keinen, oder er ist zu kurz. Steht es verkehrt herum, wendet es
 local function plan(r, to)
     local p = r.plan
     if p and time.now - p.t < 3 and dist(p.to, to) < 5 and dist(p.from, r.e.pos) < 2 then return p.way end
@@ -28,12 +28,6 @@ local function plan(r, to)
     local way = a and nav:path(r.e.pos, to, { agent = a.name })
     if not way or way.length < FAR * 0.7 then return nil end
     if dist(way.points[#way.points], to) > 16 then return nil end
-    for _, x in way.points do
-        if dist(x, r.e.pos) > 6 then
-            if math.abs(wrap(yaw_to(r.e.pos, x) - r.e.yaw)) > 65 then return nil end
-            break
-        end
-    end
     p.way = way.points
     return p.way
 end
@@ -128,17 +122,22 @@ local function out(b, why, wait)
     b.why = why
     ride.leave(b.s)
 end
--- Jemand von uns vor der Haube?
-local function blocked(b, r)
-    local v = math.max(r.car.speed, 0)
-    local half = r.car.size * 0.5
+-- Um die eigenen Leute fährt er herum, oder er wartet. Gegner müssen selbst sehen, wo sie bleiben
+local function friends(b, r)
+    local out = {}
     for _, s in shooter.list do
         if s.ride or s:dead() or s.team ~= b.s.team or s.team == "" then continue end
-        local d = s.e.pos - r.e.pos
-        local x, z = vector.dot(d, r.e.right), vector.dot(d, r.e.forward)
-        if z > 0 and z < half.z + 2.5 + v * 0.9 and math.abs(x) < half.x + 0.5 then return true end
+        if dist(s.e.pos, r.e.pos) < 60 then table.insert(out, s.e) end
     end
-    return false
+    return out
+end
+-- Losfahren. Falsch, wenn es dorthin keinen Weg gibt
+local function set_out(b, r)
+    local way = b.goal and plan(r, b.goal.pos)
+    if not way then return false end
+    b.s.course = r.car:course(way, { level = 0.3 + b.l.recoil * 0.4, pace = TOP, agent = net(r).name })
+    b.heads = b.goal.pos
+    return true
 end
 local function drive(b, r)
     b.mode, b.sees, b.watch = "ride", false, nil
@@ -147,23 +146,21 @@ local function drive(b, r)
     if not c then
         b.why = "waits for the others"
         if b.s.e.seated < 1 or expected(r, b) then return end
-        local way = b.goal and plan(r, b.goal.pos)
-        if not way then return out(b, "there is no way for the car") end
-        c = r.car:course(way, { level = 0.3 + b.l.recoil * 0.4, pace = TOP })
-        b.s.course, b.heads = c, b.goal.pos
+        if not set_out(b, r) then return out(b, "there is no way for the car") end
+        c, b.again = b.s.course, false
     end
-    b.why = b.goal and `drives: {b.goal.why or "objective"}` or "drives"
-    c.pace = if blocked(b, r) then 1 else TOP
-    if c.lost > 3 then return out(b, "the car is stuck", 20) end
+    b.why = if c.turning then "turns the car" elseif b.goal then `drives: {b.goal.why or "objective"}` else "drives"
+    c:mind(friends(b, r))
+    -- Einmal sucht er von hier aus einen anderen Weg, beim zweiten Mal geht er zu Fuß weiter
+    if c.lost > 3 then
+        r.plan = nil
+        if b.again or not set_out(b, r) then return out(b, "the car is stuck", 20) end
+        b.again = true
+        return
+    end
     if c.left < 4 and math.abs(r.car.speed) < 1.5 then return out(b, "arrived") end
     -- Unterwegs hat sich das Ziel geändert
-    if b.goal and dist(b.goal.pos, b.heads) > 15 and c.left > 20 then
-        local way = plan(r, b.goal.pos)
-        if way then
-            b.s.course = r.car:course(way, { level = 0.3 + b.l.recoil * 0.4, pace = TOP })
-            b.heads = b.goal.pos
-        end
-    end
+    if b.goal and dist(b.goal.pos, b.heads) > 15 and c.left > 20 and not c.turning then set_out(b, r) end
 end
 -- Im Auto, statt zu Fuß zu denken. Wen er sieht, steht schon fest
 function R.think(b)

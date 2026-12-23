@@ -4,9 +4,9 @@ use super::{
     near,
 };
 
-fn cart() -> Lauf {
+fn cart(name: &str) -> Lauf {
     let b = Quader { name: "cart".into(), ..quader([0.0, 0.2, -3.0], [0.5, 0.2, 0.5]) };
-    let mut l = Lauf::new("sitz", [-1.6, 0.0, -3.0], &[b]);
+    let mut l = Lauf::new(name, [-1.6, 0.0, -3.0], &[b]);
     l.walk(0.0, 0.0, 0.2);
     l.eval("cart = world:find('cart'); seat = { at = v3(0, 0.45, 0), legs = { 0.5, 0.3 }, seconds = 0.4 }");
     l
@@ -14,7 +14,7 @@ fn cart() -> Lauf {
 
 #[test]
 fn whoever_sits_goes_along() {
-    let mut l = cart();
+    let mut l = cart("whoever_sits_goes_along");
     l.eval("held:sit(cart, seat)");
     let half = l.walk(0.0, 0.0, 0.2);
     assert!(l.eval("return held.seated > 0.2 and held.seated < 0.9") == "true", "{half:?}");
@@ -33,7 +33,7 @@ fn whoever_sits_goes_along() {
 
 #[test]
 fn getting_out_ends_beside_it() {
-    let mut l = cart();
+    let mut l = cart("getting_out_ends_beside_it");
     l.eval("seat.seconds = 0; seat.out = v3(-1.4, 0, 0.2); held:sit(cart, seat)");
     l.walk(0.0, 0.0, 0.1);
     l.eval("held:dismount(0.3, 'right')");
@@ -44,7 +44,7 @@ fn getting_out_ends_beside_it() {
 
 #[test]
 fn a_seat_holds_one() {
-    let mut l = cart();
+    let mut l = cart("a_seat_holds_one");
     l.eval("seat.seconds = 0; held:sit(cart, seat)");
     l.eval("other = world:spawn({ character = 'mensch', pos = v3(3, 0, 0) })");
     let taken = l.eval("local ok, e = pcall(function() other:sit(cart, seat) end); return tostring(e)");

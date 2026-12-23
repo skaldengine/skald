@@ -1,6 +1,7 @@
 //! Ein Bild Spielzeit: Bewegung, Animation, Physik, Treffer, Teilchen.
 mod attach;
 mod attack;
+mod fly;
 mod matter;
 mod traces;
 mod walk;
@@ -78,6 +79,7 @@ impl World {
         });
         self.named("hits", |w| w.attacks(&chars));
         self.named("cloth", Self::drape);
+        self.named("sprites", Self::play_sprites);
         self.named("particles", Self::move_fx);
         self.named("decals", Self::tend_decals);
         self.sketch();
@@ -122,6 +124,7 @@ impl World {
         self.tend_trunks(false);
         self.tiles();
         self.push_matter();
+        self.sink_in();
         let ents = &mut self.entities;
         self.phys.step(self.dt.max(1e-4), |id, p, q| {
             let Some(i) = ents.at(id) else { return };

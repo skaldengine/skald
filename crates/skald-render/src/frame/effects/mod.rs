@@ -74,6 +74,19 @@ pub struct Effects {
     moved: Vec3,
 }
 
+/// Die Arten auf der Karte. Wer einen Shader des Spiels hat, zeigt dort auf dessen Zeile
+fn kinds(cmd: &Cmd, x: &Ctx, e: &EffectsView) -> u64 {
+    if e.kinds.is_empty() {
+        return cmd.data(&[EffectKind::zeroed()]);
+    }
+    if e.looks.is_empty() {
+        return cmd.data(&e.kinds);
+    }
+    let mut all = e.kinds.clone();
+    all.iter_mut().filter(|k| k.own > 0).for_each(|k| k.own += x.looks[0] - 1);
+    cmd.data(&all)
+}
+
 impl Effects {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
         let f = "effects.slang";
@@ -167,7 +180,7 @@ impl Effects {
             parts: p.parts.addr,
             lists: p.lists.addr,
             count: p.count.addr,
-            kinds: if e.kinds.is_empty() { cmd.data(&[EffectKind::zeroed()]) } else { cmd.data(&e.kinds) },
+            kinds: kinds(cmd, x, e),
             batches: if new.is_empty() { cmd.data(&[EffectBatch::zeroed()]) } else { cmd.data(new) },
             events: p.events.addr,
             depth: x.t.depth[x.cur].tex,
@@ -240,7 +253,7 @@ impl Effects {
             parts: p.parts.addr,
             lists: p.lists.addr,
             count: p.count.addr,
-            kinds: c.data(&e.kinds),
+            kinds: kinds(c, x, e),
             world: p.seen(c),
             depth: x.t.depth[x.cur].tex,
             sheet_a: self.sheet.a.tex,

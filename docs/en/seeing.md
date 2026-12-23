@@ -153,7 +153,7 @@ Proposals stand on real surfaces, not in anything else, and with all corners on 
 
 ```sh
 skald recipe                # all examples with one sentence
-skald recipe water          # one of them: special keys, materials, calls
+skald recipe water          # one of them: special keys, materials, shaders, calls
 skald recipe caustics       # the example that uses this key or function
 skald recipe --measure      # take the pictures and measure the cost on this computer
 ```

@@ -3,9 +3,18 @@
 #pragma once
 #include "effect_look.slang"
 #include "effect_look_more.slang"
+#ifdef OWN
+#include "own_spark.slang"
+#endif
 
 /// Farbe mit Deckkraft malgenommen, a = 0 leuchtet nur
 float4 seen_as(Look v) {
+#ifdef OWN
+    if (v.own != 0) {
+        float4 h = pc.f->own[v.own];
+        if (h.x > 0) return own_spark(v, h);
+    }
+#endif
     switch (uint(v.k.x + .5)) {
     case L_SMOKE: return smoke(v);
     case L_GLOW: return glow(v, false);

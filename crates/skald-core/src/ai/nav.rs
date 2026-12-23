@@ -2,6 +2,7 @@
 use super::{
     air::Sky,
     bake::{Quarry, Store},
+    cover::Covers,
     door::Door,
     tend::Job,
 };
@@ -46,6 +47,8 @@ pub struct Nav {
     pub(super) grove: Option<Grove>,
     pub scratch: Scratch,
     pub sky: Option<Sky>,
+    /// Deckung an den Rändern des ersten Netzes, sobald jemand danach fragt
+    pub(super) covers: Covers,
     /// Zeit des ersten Baus in Millisekunden und wie viele Kacheln aus dem Speicher kamen
     pub built: (f32, usize),
 }
@@ -105,6 +108,7 @@ impl Nav {
             grove: Grove::new(w),
             scratch: Scratch::default(),
             sky: None,
+            covers: Default::default(),
             built: (0.0, 0),
             desc: d,
         };
@@ -165,6 +169,9 @@ impl Nav {
             by[n].push(t);
         }
         for (n, list) in by.into_iter().enumerate().filter(|l| !l.1.is_empty()) {
+            if n == 0 {
+                self.covers.stale(&list);
+            }
             self.nets[n].mesh.set(list);
         }
     }

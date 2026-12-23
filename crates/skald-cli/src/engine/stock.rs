@@ -23,6 +23,8 @@ const ROOMY: f32 = 0.6;
 const ROUND: usize = 12;
 /// Kante, mit der beim Start alles beginnt, noch bevor feststeht, was zu sehen ist
 const FIRST: u32 = 512;
+/// Und so grob bleibt, was an keinem Ding hängt, etwa an Teilchen: Wie groß es zu sehen ist, weiß nur sein Shader
+const FREE: f32 = 1024.0;
 /// So lange bleibt eine feinere Textur, als nötig wäre
 const KEEP: Duration = Duration::from_secs(6);
 
@@ -204,7 +206,12 @@ impl Stock {
         true
     }
     fn goal(&self, n: &str) -> u32 {
-        self.want.get(n).map_or(LEAST, |w| level(w.px * self.thrift))
+        self.wish(n, self.thrift)
+    }
+    /// Kante in Punkten, wenn alles um `k` gröber wird
+    fn wish(&self, n: &str, k: f32) -> u32 {
+        let rest = if self.detail.knows(n) { LEAST } else { level(FREE * k) };
+        self.want.get(n).map_or(rest, |w| level(w.px * k))
     }
     /// Um wie viel gröber alles werden muss, damit es in den Speicher passt
     fn saving(&self, r: &Renderer) -> f32 {
@@ -214,8 +221,7 @@ impl Stock {
         let cost = |s: &TexSet, px: u32| s.bytes as f64 * (px.min(s.full) as f64 / s.px.max(1) as f64).powi(2);
         let mut k = 1.0f32;
         while k > 0.05 {
-            let sum: f64 =
-                r.res.sets.iter().map(|(n, s)| cost(s, self.want.get(n).map_or(LEAST, |w| level(w.px * k)))).sum();
+            let sum: f64 = r.res.sets.iter().map(|(n, s)| cost(s, self.wish(n, k))).sum();
             if sum <= room {
                 break;
             }
