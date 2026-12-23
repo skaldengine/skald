@@ -60,7 +60,8 @@ function R.start(o)
         table.insert(cars, thing(x))
     end
     -- Gegner dazu: dieselben Autos reihum, oder die aus `makes`
-    local makes = o.makes or { cars[1].car.make }
+    assert(#cars > 0 or o.makes and #o.makes > 0, "race.start: `cars` is empty, and there are no `makes` for rivals")
+    local makes = if o.makes and #o.makes > 0 then o.makes else { cars[1].car.make }
     for i = 1, o.rivals or 0 do
         local paint = o.paints and o.paints[(i - 1) % #o.paints + 1]
         local make = makes[(i - 1) % #makes + 1]
