@@ -67,7 +67,7 @@ A texture of two metres repeats fifty times on a hundred metres, and the eye fin
 |---|---|---|
 | `hex` | 1 on terrain and on the grounds of a [land](land.md#ground), otherwise −1 | 1 = turned and shifted, 0 = only shifted, for patterns with a direction such as sand ripples, −1 = off. For masonry and tiles always −1: a hexagon would cut through the stones. |
 
-It works on terrain and on every layer without `uv`. Away from terrain it is off until you ask for it, because a layer there is projected from two sides and broken up by `detail` anyway. Long rock faces, plaster and concrete are worth it. It needs no further texture reads there. `relief` follows the same pattern.
+It works on terrain and on every layer without `uv`. Away from terrain it is off until you ask for it, because a layer there is projected from two sides and broken up by `detail` anyway. Long rock faces, plaster and concrete are worth it, and `skald material new` writes it for stock without joints or rows, such as `concrete`, `plaster`, `sand` and `gravel`. It needs no further texture reads there. `relief` follows the same pattern.
 
 Things made from the same model differ through the material key `vary`, 0–1, default 0.2: some lighter, some darker, above 0.2 also warmer and cooler. The random number belongs to the entity and stays the same in every run.
 
