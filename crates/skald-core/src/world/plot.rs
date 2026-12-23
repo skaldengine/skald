@@ -114,20 +114,6 @@ impl Plot {
         self.ids.into_values().collect()
     }
 }
-impl SceneDesc {
-    /// Lichter, Wasser und Schwaden an einen anderen Ort
-    fn moved(&mut self, by: Vec3) {
-        for l in &mut self.light {
-            l.pos += by;
-            l.target = l.target.map(|t| t + by);
-        }
-        self.fire.iter_mut().for_each(|f| f.pos += by);
-        self.mist.iter_mut().for_each(|m| m.pos += by);
-        self.sound.shift(by);
-        self.mood.iter_mut().for_each(|m| m.pos += by);
-        self.water.iter_mut().for_each(|w| w.shift(by));
-    }
-}
 impl World {
     /// Viele Dinge auf einmal entfernen, samt dem, was an ihnen hängt
     pub(super) fn remove_all(&mut self, ids: &[u32]) {

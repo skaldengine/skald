@@ -1,11 +1,15 @@
 //! Szenen als Text. Alles, was in der Welt steht, lässt sich in einer `.toml` lesen und ändern.
 //! Jede Datei hier beschreibt die Schlüssel eines Themas, `[env]` und `[[water]]` stehen in `skald-render`.
+//! Von außen heißt das Crate `skald_core::scene`.
 mod accept;
+mod boat;
 mod camera;
+mod climb;
 mod curve;
 mod cutscene;
 mod entity;
 mod file;
+mod height;
 mod lamp;
 mod light;
 mod load;
@@ -19,13 +23,17 @@ mod random;
 mod scatter;
 mod sound;
 mod surface;
+pub mod weather;
 mod zone;
 
 pub use accept::AcceptDesc;
+pub use boat::BoatDesc;
 pub use camera::CamDesc;
+pub use climb::{LadderDesc, RopeDesc};
 pub use curve::{Curve, Named};
 pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
+pub use height::Height;
 pub use lamp::{Kind, LightDesc, Unit, bits, channels};
 pub use light::FireDesc;
 pub use load::HEAD;
@@ -42,7 +50,7 @@ pub use surface::Surface;
 pub use zone::ZoneDesc;
 
 use crate::weather::{SkyDesc, WeatherDesc};
-use glam::Vec2;
+use glam::{Vec2, Vec3};
 use skald_render::{Env, WaterDesc};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -110,5 +118,17 @@ impl SceneDesc {
         let kept: Vec<&String> = self.prefabs.values().flat_map(|p| p.walls()).collect();
         let rows = self.place.iter().filter(move |p| mesh(&p.base)).flat_map(|p| &p.models);
         self.entity.iter().filter(move |e| mesh(e)).map(|e| &e.model).chain(rows).chain(kept)
+    }
+    /// Lichter, Wasser und Schwaden an einen anderen Ort
+    pub fn moved(&mut self, by: Vec3) {
+        for l in &mut self.light {
+            l.pos += by;
+            l.target = l.target.map(|t| t + by);
+        }
+        self.fire.iter_mut().for_each(|f| f.pos += by);
+        self.mist.iter_mut().for_each(|m| m.pos += by);
+        self.sound.shift(by);
+        self.mood.iter_mut().for_each(|m| m.pos += by);
+        self.water.iter_mut().for_each(|w| w.shift(by));
     }
 }

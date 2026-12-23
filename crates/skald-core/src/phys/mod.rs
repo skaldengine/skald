@@ -18,9 +18,10 @@ pub use capsule::Build;
 pub use cast::Hit;
 pub use float::{Wake, Water};
 pub use ground::{Footing, Ground};
-pub use hull::{BoatDesc, Helm};
+pub use hull::Helm;
 pub use rock::{Moving, Rock};
 pub use segment::seg_seg;
+pub use skald_scene::BoatDesc;
 pub use solid::Solid;
 pub use touch::{Blob, Touch};
 

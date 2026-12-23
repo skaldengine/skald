@@ -12,13 +12,14 @@ pub mod face;
 pub mod fx;
 pub mod phys;
 pub mod save;
-pub mod scene;
 pub mod script;
 pub mod tick;
 pub mod traverse;
 pub mod weather;
 pub mod world;
 
+/// Szenen als Text, in einem eigenen Crate
+pub use skald_scene as scene;
 /// Schrift, Texte, Gespräche, Eingaben und Einstellungen stehen in einem eigenen Crate
 pub use skald_ui::{input, settings, story, text, texts, ui, words};
 

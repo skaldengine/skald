@@ -2,14 +2,13 @@
 //! Quellen liegen im Spiel (`games/<spiel>/models`, `textures`, `sounds`) oder in `cache/art` (aus Skripten erzeugt),
 //! Schrift und Rauschen in `assets`. Aufbereitetes landet in `cache/cooked`.
 mod cooker;
-mod height;
 mod needs;
 mod speech;
 mod upload;
 
 pub use cooker::{Cooker, Take, voice_name};
-pub use height::Height;
 pub use needs::Needs;
+pub use skald_scene::Height;
 pub use skald_ui::{BuildInfo, Folder, GameInfo, Load, MaxSize, Split, Unsaved};
 pub use speech::Speech;
 

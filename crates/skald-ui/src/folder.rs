@@ -1,7 +1,10 @@
 //! Der Ordner eines Spiels: `game.toml` und alle Texte darin, so wie sie auf der Platte oder im Editor stehen.
 use crate::{GameInfo, Unsaved, files};
 use anyhow::{Context, Result, anyhow};
-use std::path::{Path, PathBuf};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+};
 
 #[derive(Clone)]
 pub struct Folder {
@@ -78,5 +81,13 @@ impl Folder {
             .filter_map(|p| Some(p.strip_prefix(&self.game).ok()?.to_str()?.replace('\\', "/")))
             .collect();
         self.unsaved.below(dir, ext, v)
+    }
+    /// Namen aller Bilder und Profile in `lights/`, im fertigen Spiel aller aufbereiteten
+    pub fn lamp_pictures(&self) -> BTreeSet<String> {
+        let raw = ["png", "ies"].iter().flat_map(|x| self.list("lights", x));
+        // Neben den Rohdateien liegen im Cache auch die Bilder anderer Spiele
+        let done = if self.art.exists() { vec![] } else { files::list(self.root.join("cache/cooked")) }.into_iter();
+        let done = done.filter_map(|p| Some(p.file_name()?.to_str()?.strip_suffix(".lamp.skt")?.to_string()));
+        raw.chain(done).collect()
     }
 }

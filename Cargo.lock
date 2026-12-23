@@ -2927,6 +2927,7 @@ dependencies = [
  "skald-files",
  "skald-nav",
  "skald-render",
+ "skald-scene",
  "skald-sound",
  "skald-ui",
  "skrifa 0.50.0",
@@ -3031,6 +3032,22 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-gpu",
+]
+
+[[package]]
+name = "skald-scene"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "glam 0.30.10",
+ "log",
+ "serde",
+ "serde_json",
+ "skald-files",
+ "skald-nav",
+ "skald-render",
+ "skald-ui",
+ "toml",
 ]
 
 [[package]]

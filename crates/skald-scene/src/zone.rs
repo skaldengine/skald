@@ -1,10 +1,10 @@
 //! `[[zone]]`: ein Stück einer großen Welt. Es steht als eigene Szene in einer Datei und ist nur da, wenn die Kamera in
 //! seine Nähe kommt.
 use super::SceneDesc;
-use crate::assets::Assets;
 use anyhow::{Context, Result, ensure};
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
+use skald_ui::Folder;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
@@ -37,12 +37,12 @@ impl ZoneDesc {
 
 impl SceneDesc {
     /// Gehört diese Szene als Zone zu einer anderen?
-    pub fn is_zone(a: &Assets, name: &str) -> bool {
+    pub fn is_zone(a: &Folder, name: &str) -> bool {
         let of = |s: &String| Self::read(a, s).is_ok_and(|d| d.zone.iter().any(|z| z.scene == name));
         a.list("scenes", "toml").iter().any(of)
     }
     /// Passen die Zonen zusammen? Namen müssen in der ganzen Welt eindeutig sein.
-    pub(super) fn check_zones(&self, a: &Assets, name: &str) -> Result<()> {
+    pub(super) fn check_zones(&self, a: &Folder, name: &str) -> Result<()> {
         let named = |d: &Self| d.entity.iter().filter(|e| e.has_own_name()).map(|e| e.name.clone()).collect::<Vec<_>>();
         let mut owner: BTreeMap<String, String> = if self.zone.is_empty() {
             Default::default()

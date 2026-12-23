@@ -1,8 +1,9 @@
 //! Was der Renderer von Himmel und Wetter erfährt, und wie sich `[env]` dadurch ändert.
-use super::{SkyDesc, Weather, WeatherDesc, astro, light, states::smooth, wind};
+use super::{SkyDesc, Weather, WeatherDesc, astro, light, wind};
 use crate::world::World;
 use glam::Vec2;
 use skald_render::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirGpu, AirView, Env};
+use skald_scene::weather::smooth;
 
 /// Halbe Breite der Front in Metern
 const FRONT: f32 = 2600.0;
