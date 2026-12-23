@@ -94,6 +94,10 @@ impl Resources {
             self.drop_images(s.ids);
         }
     }
+    /// Einzelne Textur von der Karte nehmen
+    pub fn drop_texture(&mut self, id: u32) {
+        self.drop_images([id; 3]);
+    }
     fn drop_images(&mut self, ids: [u32; 3]) {
         for id in ids {
             if let Some(i) = self.images.iter().position(|i| i.tex == id) {
