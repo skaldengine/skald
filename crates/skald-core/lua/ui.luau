@@ -75,7 +75,14 @@ local function backdrop(n, x, y, w, h, k)
     if n.back then
         ui:image(n.back, x, y, w, h, { slice = n.slice, color = n.tint, radius = n.radius })
     end
-    if fill and fill[4] > 0.001 or line and (n.edge or 0) > 0 then
+    if n.fade then
+        -- Läuft zum Ende hin aus, wie ein Lesezeichen
+        local a, b = fill or { 0, 0, 0, 0 }, faded(fill or { 0, 0, 0, 0 }, 0)
+        if ui.rtl then
+            a, b = b, a
+        end
+        ui:gradient(x, y, w, h, a, b, false)
+    elseif fill and fill[4] > 0.001 or line and (n.edge or 0) > 0 then
         ui:box(x, y, w, h, {
             fill = fill or { 0, 0, 0, 0 },
             radius = n.radius or 0,
@@ -119,7 +126,7 @@ function paint(n, x, y, w, h, key, color)
     if n.on or n.focusable then
         F.add(key, n, x, y, w, h)
         k = M.spring(key .. "#focus", if F.is(key) then 1 else 0, 18, 0)
-        if n.focus and n.focus.color then color = M.mix(n.color or color, n.focus.color, k) end
+        if n.focus and n.focus.color then color = M.mix(n.color or color or { 1, 1, 1, 1 }, n.focus.color, k) end
     elseif n.color and n.kind ~= "bar" and n.kind ~= "rule" then
         color = n.color
     end

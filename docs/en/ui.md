@@ -36,6 +36,7 @@ The function runs in every frame, so it always shows the present state. All size
 | `pad`, `gap` | Space inside: number, `{ vertical, horizontal }` or `{ left, top, right, bottom }`. Space between children |
 | `align`, `justify` | Children across and along: `"start"`, `"center"`, `"end"`, `justify` also `"between"` |
 | `fill`, `line`, `edge`, `radius`, `soft` | Background, border and its width, corners, soft edge |
+| `fade` | The background runs out towards the end of the row |
 | `back`, `slice` | A picture as background, `slice = 24` keeps its corners (nine-slice) |
 | `enter = { x, y, scale, time, delay }` | How it appears |
 | `alpha`, `turn`, `scale`, `dx`, `dy` | |

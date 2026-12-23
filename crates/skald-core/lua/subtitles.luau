@@ -92,6 +92,9 @@ local function draw(l, base)
     local high = o.size + (part.count - 1) * step
     local x, y = ui.width / 2, base - high
     local w = ui:size(l.text, o)
+    -- Ein Hauch Dunkel dahinter, damit man es auch vor Schnee und Feuer lesen kann
+    local dim, far = { 0, 0, 0, 0.34 * a }, o.size * 3.4
+    ui:rect(x - w / 2 - far * 0.5, y - o.size * 1.9, w + far, high + o.size * 2.6, dim, far * 0.5, far)
     if S.options.background > 0 then
         local p = o.size * 0.7
         ui:rect(x - w / 2 - p * 1.6, y - p, w + p * 3.2, high + p * 2.1, { 0, 0, 0, S.options.background * a }, 4)
