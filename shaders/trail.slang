@@ -28,8 +28,9 @@ struct Push {
 [shader("compute")] [numthreads(8, 8, 1)]
 void trails(uint3 id: SV_DispatchThreadID) {
     if (any(id.xy >= pc.n)) return;
-    float2 uv = (float2(id.xy) + .5) / pc.n + pc.shift;
-    float2 v = all(uv > 0) && all(uv < 1) ? T2[pc.src].SampleLevel(S_LINEAR, uv, 0).xy : float2(0);
+    // Die Karte rückt immer um ganze Zellen: So verwischt nichts, auch wenn sie es in jedem Bild tut
+    int2 at = int2(id.xy) + int2(round(pc.shift * pc.n));
+    float2 v = all(at >= 0) && all(at < int(pc.n)) ? T2[pc.src].Load(int3(at, 0)).xy : float2(0);
     v = max(v - float2(pc.heal, pc.heal * .5), 0);
     float2 p = pc.center + ((float2(id.xy) + .5) / pc.n - .5) * pc.size;
     for (uint k = 0; k < pc.count; k++) {
