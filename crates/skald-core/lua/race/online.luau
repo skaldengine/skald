@@ -70,7 +70,7 @@ end
 local function begin()
     local all = {}
     for i, s in O.seats do
-        if s.guest then own(s) end
+        if s.guest or not s.seat.e.alive then own(s) end
         all[i] = s.seat.e
     end
     O.names = {}
@@ -99,7 +99,7 @@ local function leave(p)
     if not s.guest and O.state == "race" and table.find(race.players, e) then
         -- Sonst nähme das Netz es mit
         p.figure = nil
-        O.names[e.name] = nil
+        if e.alive then O.names[e.name] = nil end
         race.leave(e)
         -- Wer nur zusah, darf jetzt fahren
         for _, other in O.seats do
