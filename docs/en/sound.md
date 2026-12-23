@@ -94,14 +94,14 @@ Only colliders count, so a house without a collider is not there for the ear. Wi
 | `name` | `""` | |
 | `pos` | `[0, 0, 0]` | |
 | `on` | `""` | At every entity with this name, model or tag. `pos` is then the offset from it. |
-| `path` | `[]` | A line such as a river. The nearest part is loudest, and beside a long river the sound is wide. |
+| `path` | `[]` | A line such as a river, its points relative to `pos`. The nearest part is loudest, and beside a long river the sound is wide. |
 | `box` | – | Edges of a box around `pos`, for a waterfall or the crown of a forest |
 | `yaw` | 0 | Turn of the box |
 | `vol`, `pitch` | 1 | |
 | `range`, `size` | from the [sound](#sounds) | |
 | `values` | from the sound | For [computed sounds](#computed-sounds) |
 | `every` | – | `[shortest, longest]` pause in seconds: single sounds instead of a loop |
-| `when` | `{}` | Only while these [values](#values-of-the-game) lie in these limits: `{ hour = [20, 6] }` |
+| `when` | `{}` | Only while these [values](#values-of-the-game) lie in these limits: `{ hour = [20, 6] }`, after eight in the evening and before six. The script [sets](#values-of-the-game) `hour` |
 | `fade` | 1 | Seconds to appear and disappear |
 
 Emitters out of earshot cost nothing. A scene can have thousands of them.
@@ -124,7 +124,7 @@ Each `[[sound.ambience.detail]]` is something that is heard now and then somewhe
 | `every` | `[5, 15]` | Pause in seconds |
 | `distance`, `height` | `[8, 25]`, `[0, 5]` | Where, measured from the listener |
 | `vol`, `pitch` | `[0.6, 1]`, `[0.95, 1.05]` | Random within these limits |
-| `size`, `range`, `when` | | As for emitters |
+| `size`, `range`, `when` | 3, –, `{}` | As for emitters |
 
 ### `[[sound.portal]]`: doors and windows
 
@@ -177,7 +177,7 @@ compress = { over = -16, ratio = 3 }
 |---|---|---|
 | `volume` | 0 | |
 | `parent` | `"master"` | |
-| `eq` | `[]` | Filters, `kind` is `lowpass`, `highpass`, `bandpass`, `low` (shelf), `high` (shelf) or `peak`. With `hz`, `db`, `q`. |
+| `eq` | `[]` | Filters, `kind` is `lowpass`, `highpass`, `bandpass`, `low` (shelf), `high` (shelf) or `peak`. With `hz`, `db` (0), `q` (0.707). |
 | `compress` | – | `over` (−18), `ratio` (3), `knee` (6), `attack` (0.008), `release` (0.18), `makeup` (0) |
 | `duck` | `[]` | Quieter while another bus plays: `by`, `amount` (−8), `over` (−45), `attack` (0.12), `release` (0.7) |
 
@@ -190,6 +190,8 @@ bus = { ambience = { volume = -8 }, music = { volume = 2 } }
 [snapshot.dying]
 bus = { effects = { volume = -10, cutoff = 600 }, music = { cutoff = 900 } }
 ```
+
+`fade` (0.5) is the time it takes in seconds. For each bus, `volume` (0) is added to its own, and `cutoff` (20000) is a low-pass in Hz.
 
 `audio:snapshot("battle", 1)` moves there, `0` moves back. Several add up. `slow` (slow motion) and `water` (camera under water) are built in and switch by themselves. Define them again to change them.
 
@@ -208,7 +210,7 @@ density = 90
 
 | Key | Meaning |
 |---|---|
-| `names` | Materials, models or tags. `*` at the start or end stands for anything. Several files may add names to the same surface. |
+| `names` | Materials, models or tags. `*` at the start or end stands for anything. Several files may add names to the same surface. A new surface without `names` stands for everything that begins with its own name. |
 | `absorb` | Share it swallows in low, middle and high frequencies, 0–1 |
 | `density` | kg/m³. Heavy things let less through. |
 | `strike` | `wood`, `stone`, `metal` or `glass`: what a hit sounds like without a recording |
@@ -219,12 +221,12 @@ density = 90
 
 | Key | Default | Meaning |
 |---|---|---|
-| `files` | the file of the same name | Files or computed sounds that take turns |
+| `files` | the file of the same name | Files that take turns. A computed sound stands alone: if the first entry is `synth:…`, only that one plays, and later ones of this kind are left out |
 | `volume`, `vary` | 0, 0 | Level, and by how many dB it varies at random |
 | `pitch`, `vary_pitch` | 1, 0 | 0.05 = 5 % |
 | `bus` | by use | `music` for music, `ambience` for loops of a scene, otherwise `effects` |
 | `size` | – | Size of the source in metres. Up to this distance it stays equally loud, after that every doubling takes 6 dB, and what happens far away is heard late. A cup 0.3, a dragon 6. Without it, the sound simply gets quieter up to `range`. |
-| `range` | 60 × `size` | Nothing is heard beyond this distance. Without `size` 30 m, for loops 20 m. |
+| `range` | 60 × `size` | Nothing is heard beyond this distance. The default stays between 20 and 600 m. Without `size` it is 30 m, for loops 20 m. |
 | `priority` | 50 | 0–100. Who stays when there are too many. |
 | `max` | 12 | So many of them at once |
 | `every` | 0 | Seconds that have to pass between two |
@@ -242,11 +244,13 @@ files = ["synth:wind"]
 by = [{ value = "gust", to = "power", range = [0.2, 0.8] }, { value = "gust", to = "volume", range = [-6, 0] }]
 ```
 
+The engine keeps three values up to date by itself: `wind` (`env.wind` of the scene), `open` (how much sky the ear has around it, 0–1, always 1 without `space`) and `depth` (metres that the camera is under water). All others are yours, `hour` too: `audio:set("hour", 21.5)`.
+
 `from` (`[0, 1]`) is the span of the value, `range` what becomes of it. `to` is `volume` (dB), `pitch`, `power`, `tone`, `grain` or `own`.
 
 ### `[[pair."what/surface"]]`: footsteps and hits
 
-`audio:hit("boot", e.pos, 0.6)` finds out which surface lies there and plays every layer of the pair. `*` stands for anything. Without a matching pair, surfaces with a `strike` get a computed blow.
+`audio:hit("boot", e.pos, 0.6)` finds out which surface lies there and plays every layer of the pair. `*` stands for anything. The first of these that exists counts: `boot/stone`, `stone/boot`, `boot/*`, `*/stone`, `*/*`. Without one, surfaces with a `strike` get a computed blow.
 
 ```toml
 [[pair."boot/stone"]]
@@ -258,6 +262,13 @@ volume = -10
 sound = "clang_hard"
 force = [0.6, 1]            # only for strong blows
 ```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `sound` | required | |
+| `volume` | 0 | In dB, on top of the one the force gives |
+| `pitch` | 1 | |
+| `force` | `[0, 1]` | Only for blows between these |
 
 Loose bodies use the same pairs with the name of their own surface: `wood/stone`.
 
@@ -303,14 +314,14 @@ at = "beat"
 | `track` | | `sound`, `volume`, `rise`, `fall` |
 | `sting.<name>` | | `sound`, `volume`, `at` |
 
-`at` is `now`, `beat`, `bar` or `end` (of the part).
+`at` is `now`, `beat`, `bar` or `end` (of the part), `bar` if left out.
 
 ## Scripts
 
 | Call | Effect |
 |---|---|
 | `audio:play(name, options)` | Play once |
-| `audio:loop(key, name, vol, fade, options)` | Start or adjust a loop. `vol = 0` ends it. |
+| `audio:loop(key, name, vol, fade, options)` | Start or adjust a loop. `vol = 0` ends it. `fade` in seconds (1). |
 | `audio:hit(what, on, force, options)` | Something meets a surface. `on` is an entity, a position or the name of a surface, `force` 0–1 (0.5). |
 | `audio:voice(key, pos, vol)` | Recording of a line from [`voice/`](dialogue.md), at a position or without one. The one before breaks off. Returns its length in seconds, nil if there is none. |
 | `audio:voice_stop()` | |
@@ -320,12 +331,12 @@ at = "beat"
 | `audio:portal(name, open)` | Open or close a [portal](#soundportal-doors-and-windows), 0–1 |
 | `audio:space()` | The room at the ear: `decay` (three bands, seconds), `size` (m, radius of a ball with the volume in view), `open` (0–1), `level`, `path` (m, mean way between two walls), `walls` (distances). nil without `space`. |
 | `audio:path(pos, size)` | How a sound from `pos` would arrive: `hidden` (0–1), `direct` (three bands), `around`, `way`, `dir` of the way round the corner |
-| `audio:stop_all(fade)` | End all loops |
-| `music:play(name, { fade, part })` | Start a piece, the last one fades out |
+| `audio:stop_all(fade)` | End all loops and the music in `fade` (1) seconds |
+| `music:play(name, { fade, part })` | Start a piece, the last one fades out in `fade` (1) seconds |
 | `music:intensity(x)` | 0–1 |
-| `music:part(name, { at, fade })` | Change to a part |
+| `music:part(name, { at, fade })` | Change to a part, `at` (`"bar"`), over `fade` (0.4) seconds |
 | `music:sting(name)` | Play a motif in time |
-| `music:stop(fade)` | |
+| `music:stop(fade)` | Fade out in `fade` (2) seconds |
 
 Options for `play`, `loop` and `hit`: `pos`, `on` (an entity to stick to, `pos` is then the offset), `path`, `vol`, `pitch`, `range`, `size`, `least`, `outside`, `bus`, `priority`, `values`, `delay`. `least = 0.3` keeps a distant sound at least that loud. A loop with `outside = true` is all around in the open and comes through the openings indoors. A sound without `pos`, `on` and `path` is not placed in space.
 
@@ -352,7 +363,7 @@ skald listen sword_hit              # look at one file
 | `loudness`, `loudest` | LUFS of the whole and of its loudest 0.4 s |
 | `peak`, `rms` | Highest and mean level in dB |
 | `centre` | Centre of the frequencies in Hz: muffled sounds have a low one |
-| `silence`, `clipped` | Shares of silence and of samples at the limit |
+| `silence`, `clipped` | Share of silence, and the number of samples at the limit |
 | `decays` | Time to fall by 60 dB in low, middle and high frequencies, if something died away |
 
 `skald listen` computes the same samples each time. Films recorded with [`skald film`](cli.md#skald-film---to-secs) get the same mix.
