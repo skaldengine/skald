@@ -5,10 +5,12 @@ mod heap;
 mod lobby;
 mod persons;
 mod player;
+mod sim;
 mod value;
 mod voice;
 
 pub use heap::Heap;
+pub(super) use sim::fields as sim_fields;
 pub(super) use value::EntNet;
 
 use super::{

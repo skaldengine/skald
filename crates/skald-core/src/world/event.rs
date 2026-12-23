@@ -98,6 +98,11 @@ pub enum Event {
         name: String,
         count: u32,
     },
+    /// Der Server lehnt ab, worum dieser Mitspieler die Simulation bat
+    Refused {
+        what: String,
+        why: String,
+    },
     /// Etwas aus der Physik
     Stir(super::Stir),
     /// Blitz: Ort am Boden, Entfernung zur Kamera, schlägt er ein?

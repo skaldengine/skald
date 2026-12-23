@@ -68,13 +68,8 @@ impl World {
         let Some(b) = saved else { return Ok(()) };
         let Some(mut l) = self.sim.take() else { return Ok(()) };
         l.sim = Sim::load(l.sim.desc.clone(), &soil(self), &b)?;
-        l.bridges = Default::default();
-        l.far = Default::default();
-        l.paint = super::paint::Paint::new(&l.sim);
-        l.cleared = Default::default();
-        l.bridges.fit(&l.sim, self);
-        l.solid.clear(self);
-        l.settle(self);
+        l.share = Default::default();
+        l.anew(self);
         self.sim = Some(l);
         Ok(())
     }

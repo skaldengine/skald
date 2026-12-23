@@ -155,12 +155,12 @@ impl Phys {
         (self.moved, self.rolled, self.span) = (k.moved, k.rolled, k.span);
         (self.rules.gravity, self.shaken) = (k.gravity, k.shaken);
         self.dozing.clear();
-        self.untell(k.told);
         // Was der Löser und die Suche nach schnellen Körpern sich gemerkt haben, gehört zu dem, was nun nie geschah
         let pool = w.thread_pool();
         w.physics_pipeline = PhysicsPipeline::new();
         w.set_thread_pool(pool);
         w.ccd_solver = CCDSolver::new();
+        self.untell(k.told);
     }
 }
 

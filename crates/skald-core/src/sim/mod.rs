@@ -10,9 +10,11 @@ mod keep;
 mod look;
 mod paint;
 mod report;
+mod share;
 mod sight;
 mod smoke;
 mod solid;
+mod step;
 
 pub use report::{field, person};
 pub use sight::{Sight, Sights};
@@ -20,7 +22,7 @@ pub use sight::{Sight, Sights};
 use crate::{
     assets::{Assets, Height},
     scene::SceneDesc,
-    world::{Event, World},
+    world::World,
 };
 use anyhow::{Context, Result, ensure};
 use glam::{Vec2, Vec3};
@@ -53,6 +55,8 @@ pub struct Living {
     /// Haus, das man gerade setzen will: Art, Ort, Drehung, passt es?
     pub ghost: Option<Ghost>,
     turn: smoke::Turn,
+    /// Wer sie im Netz mit ansieht, oder wem sie folgt
+    pub(crate) share: share::Share,
     /// Wer als Menge gezeichnet wird
     far: crowd::Far,
     /// Zeit, die das letzte Bild brauchte, in Schritten der Simulation
@@ -164,6 +168,7 @@ impl Living {
             marked: vec![],
             ghost: None,
             turn: Default::default(),
+            share: Default::default(),
             far: Default::default(),
             moved: 0.0,
         };
@@ -211,32 +216,6 @@ impl World {
             old.solid.clear(self);
         }
         self.enter_sim(a, new)
-    }
-    /// Ein Bild Spielzeit
-    pub(crate) fn step_sim(&mut self) {
-        let Some(mut l) = self.sim.take() else { return };
-        let wind = self.wind();
-        l.sim.wind = Vec2::new(wind.x, wind.z) * 0.25;
-        let before = l.sim.clock.tick as f32 + l.sim.clock.part();
-        l.sim.advance(self.dt);
-        l.moved = (l.sim.clock.tick as f32 + l.sim.clock.part() - before).max(0.0);
-        l.bridges.fit(&l.sim, self);
-        l.settle(self);
-        let new = l.paint.as_mut().map_or(vec![], |p| p.fit(&l.sim));
-        self.clear_plants(&mut l, &new);
-        l.recolor(self.time);
-        l.smoke(self);
-        l.part_crowd(self);
-        for e in l.sim.events.drain(..).collect::<Vec<_>>() {
-            self.events.push(Event::Sim {
-                kind: l.sim.stage.tables[e.table].name.clone(),
-                id: code(e.table, e.id),
-                pos: Vec3::new(e.x, self.ground(e.x, e.z), e.z),
-                name: e.name,
-                count: e.count as u32,
-            });
-        }
-        self.sim = Some(l);
     }
 }
 impl Living {

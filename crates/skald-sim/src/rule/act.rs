@@ -6,10 +6,11 @@ use crate::{
     table::{Data, Id, X, Z},
 };
 use glam::Vec2;
+use serde::{Deserialize, Serialize};
 use skald_work::chunks;
 
 /// Etwas, das Skripte erfahren
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Happening {
     pub name: String,
     pub table: usize,
