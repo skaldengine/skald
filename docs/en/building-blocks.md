@@ -383,7 +383,9 @@ The engine underneath:
 | `cam:split(n, { layout, gap })` | 1 to 4 pictures. `cam:split(1)` ends it |
 | `cam:view(n)` | Camera of picture `n`, with the fields of `cam`. `cam` itself is the first |
 | `ui:view(n)` | Its `x, y, w, h` |
-| `ui:project(pos, n)` | |
+| `ui:project(pos, n)`, `ui:ray(x, y, n)` | A place in the world in this picture, and back |
+| `ui:panel(pos, { view = n })` | A panel in the world for one player. Without `view` all see it, and it turns to each of them |
+| `require("skald/panes").each(f)` | Calls `f{ n, cam, x, y, w, h }` for every picture, and what it draws stays inside. Without a split there is one, so a display written this way works in both cases |
 
 Events `joined`, `gone`: the entry of the list. A bot plays several people with `return { x = 1, pad2 = { y = 1, jump = true } }`.
 
