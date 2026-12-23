@@ -201,7 +201,7 @@ impl World {
             c.vel *= 1.0 - 8.0 * dt;
         }
         // Zwischen Felsen eingeklemmt: nach einer halben Sekunde herausklettern lassen
-        let stuck = foot.near && c.grounded && c.want.length() > 0.3 && got < 0.1 * c.want.length() * dt;
+        let stuck = foot.near && c.grounded && c.wish().length() > 0.3 && got < 0.1 * c.wish().length() * dt;
         c.stance.stuck = if stuck { c.stance.stuck + dt } else { 0.0 };
         c.stance.climb -= dt;
         if c.stance.stuck > 0.5 {
