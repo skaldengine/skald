@@ -105,6 +105,7 @@ pub struct Phys {
     span: f32,
     /// Feste Zahl von Kernen, 0 = so viele, wie sich lohnen
     pub threads: usize,
+    pace: many::Pace,
     /// Wo sich Festes geändert hat, falls jemand zuhört
     stirred: Option<Vec<Moving>>,
     /// Quader, in denen feste Körper dazukamen, gingen oder umzogen. Gerechnetes Wasser tastet dort neu ab

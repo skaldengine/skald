@@ -267,6 +267,23 @@ heavy = 0.2             # from this many m² of broken surface on
 | `fall`, `rest`, `rise` | `who` |
 | `drop` | `who, item` |
 
+## Thousands of bodies
+
+Measured with boxes that fall onto each other in ten layers, on an Intel i5-12600K, without drawing them. Time per step of 1/60 s:
+
+| Boxes | falling and hitting | all asleep |
+|---|---|---|
+| 1,000 | 0.6 ms | 0.1 ms |
+| 2,000 | 1.2 ms | |
+| 5,000 | 4.3 ms | 0.5 ms |
+
+- What lies still falls asleep and costs almost nothing until something hits it. Things that are pushed a little every frame never sleep.
+- From 500 bodies awake on, up to three cores compute. If other programs need the processor and the cores hold each other up, one computes alone for a while. The result is the same on any number of cores.
+- `fast = true`, `shape = "hull"` and `"mesh"` cost more than boxes and spheres. A model of a crate does not need its own shape.
+- With [`model = "rollback"`](networking.md#rollback) all of it is saved every few steps: 1.1 ms and 4 MB for 1,000 boxes, 7 ms and 22 MB for 5,000. For such games stay below about 1,000.
+
+`cargo test --release -p skald-core --test physik -- --ignored --nocapture --test-threads 1 time_of` measures this on your computer.
+
 ## Moving things by hand
 
 Characters walk by themselves. Everything else that a script steers, such as a ball, a tank, a beetle on the ceiling or the hero of a game seen from the side, moves with `e:slide`: it glides along obstacles, climbs steps and stays on the ground.

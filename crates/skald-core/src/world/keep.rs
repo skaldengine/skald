@@ -4,6 +4,7 @@
 use super::{Entity, Sight, World, Yard, wreck::Wreck};
 use crate::{
     ai,
+    apace::{CROWD, Later, both},
     fx::Emitter,
     input::{Bits, Input},
     phys,
@@ -12,6 +13,7 @@ use crate::{
     weather::Weather,
     world::Moods,
 };
+use rayon::prelude::*;
 use serde_json::{Map, Value};
 use skald_render::Camera;
 use std::collections::{BTreeMap, BTreeSet};
@@ -32,6 +34,13 @@ impl Base {
     }
     fn find(&self, id: u32) -> Option<&Entity> {
         self.all.binary_search_by_key(&id, |e| e.id).ok().map(|k| &self.all[k])
+    }
+}
+/// Dinge kopieren, viele auf mehreren Kernen. Die Reihenfolge bleibt
+fn copy(many: bool, all: &[&Entity]) -> Vec<Entity> {
+    match many {
+        true => all.par_iter().map(|e| (*e).clone()).collect(),
+        false => all.iter().map(|e| (*e).clone()).collect(),
     }
 }
 /// Felder, die einfach kopiert werden
@@ -56,7 +65,7 @@ plain! {
 pub struct Kept {
     /// Nummern von … bis …, die es gab
     runs: Vec<(u32, u32)>,
-    things: Vec<Entity>,
+    things: Later<Vec<Entity>>,
     plain: Plain,
     phys: phys::Kept,
     emitters: Vec<Emitter>,
@@ -99,12 +108,16 @@ impl World {
                 _ => runs.push((e.id, e.id + 1)),
             }
         }
-        let moves = |e: &&Entity| self.base.as_ref().is_none_or(|b| b.moves(e));
+        let (all, base, p) = (&self.entities, self.base.as_deref(), &self.phys);
+        let many = all.len() > CROWD;
+        let moves = |e: &&Entity| base.is_none_or(|b| b.moves(e));
+        let things = || copy(many, &all.iter().filter(moves).collect::<Vec<_>>());
+        let (things, phys) = both(many, things, || p.keep());
         Kept {
             runs,
-            things: self.entities.iter().filter(moves).cloned().collect(),
+            things: Later::new(many, things),
             plain: Plain::of(self),
-            phys: self.phys.keep(),
+            phys,
             emitters: self.fx.emitters.clone(),
             walk: self.ai.walk.clone(),
             senses: self.ai.senses.clone(),
@@ -117,14 +130,22 @@ impl World {
         }
     }
     pub fn go_back(&mut self, k: &Kept) {
+        let many = self.entities.len().max(k.things.len()) > CROWD;
+        let p = &mut self.phys;
+        let things = || copy(many, &k.things.iter().collect::<Vec<_>>());
+        let (things, ()) = both(many, things, || p.go_back(&k.phys));
+        let mut kept = things.into_iter().peekable();
         let mut now = std::mem::take(&mut self.entities).into_iter().peekable();
-        let mut kept = k.things.iter().peekable();
+        let mut gone = Later::new(many, vec![]);
         let base = self.base.as_deref();
         for id in k.runs.iter().flat_map(|r| r.0..r.1) {
-            while now.next_if(|e| e.id < id).is_some() {}
+            while let Some(e) = now.next_if(|e| e.id < id) {
+                gone.push(e);
+            }
             let old = now.next_if(|e| e.id == id);
             if let Some(e) = kept.next_if(|e| e.id == id) {
-                self.entities.push(e.clone());
+                self.entities.push(e);
+                gone.extend(old);
             } else if let Some(e) = old.filter(|e| base.is_none_or(|b| !b.moves(e))) {
                 self.entities.push(e);
             } else if let Some(e) = base.and_then(|b| b.find(id)) {
@@ -132,8 +153,8 @@ impl World {
                 self.entities.push(e.clone());
             }
         }
+        gone.extend(now);
         k.plain.put(self);
-        self.phys.go_back(&k.phys);
         self.fx.emitters = k.emitters.clone();
         (self.ai.walk, self.ai.senses, self.ai.frame) = (k.walk.clone(), k.senses.clone(), k.frame);
         if let (Some(n), Some((doors, shut))) = (&mut self.ai.nav, &k.doors) {
