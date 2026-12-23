@@ -241,7 +241,7 @@ pub fn lists(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
     ui.horizontal_wrapped(|ui| {
         for (k, v) in &all {
             let a = v.as_array().unwrap();
-            let name = crate::inspector::names::title(k).replace('"', "");
+            let name = crate::inspector::names::plain(k);
             let tip = "One more, with the values of the last one";
             if ui.button(format!("{}  {name}", icons::PLUS)).on_hover_text(tip).clicked() {
                 new = Some((k.clone(), a.len(), a[a.len() - 1].clone()));

@@ -135,6 +135,7 @@ pub const PARTS: &[(&str, &str)] = &[
     ("rope", "Hangs and swings, needs a character with a body"),
     ("b", "A second texture, where the model or the ground asks for it"),
     ("c", "On terrain: rock on steep slopes. Elsewhere: fine structure close up"),
+    ("paint", "Metal flakes under a clear coat, as on cars"),
     ("contact", "Dirt, moisture and leaves where things touch the ground"),
     ("sim", "Water that fills rooms, runs off and piles up"),
     ("swell", "Waves that roll in from the sea"),
@@ -145,7 +146,11 @@ pub fn title(path: &str) -> String {
     if let Some(n) = NAMES.iter().find(|n| n.0 == path).or_else(|| NAMES.iter().find(|n| n.0 == last)) {
         return n.1.into();
     }
-    let t = last.replace('_', " ");
+    plain(path)
+}
+/// Ohne eigene Namen: In fremden Dateien heißt `volume` nicht „Takes from computed water“
+pub fn plain(path: &str) -> String {
+    let t = path.rsplit('.').next().unwrap_or(path).trim_matches('"').replace('_', " ");
     let mut c = t.chars();
     c.next().map_or(String::new(), |f| f.to_uppercase().collect::<String>() + c.as_str())
 }

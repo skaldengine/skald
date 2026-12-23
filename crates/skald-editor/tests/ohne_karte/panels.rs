@@ -162,7 +162,7 @@ fn a_channel_of_the_mixer_is_written_and_read_by_the_engine() {
     h.frames(4);
     h.picture("mischpult_filter");
     assert!(h.sees("-4.0"), "the volume of music from sound/klang.toml");
-    let mut a = skald_core::assets::Assets::open(&h.shell.ed.root, "labor").unwrap();
+    let a = skald_core::assets::Assets::open(&h.shell.ed.root, "labor").unwrap();
     h.shell.ed.docs.p.publish(&a);
     let b = skald_core::audio::book::Book::load(&a).unwrap();
     let k = b.desk.bus("swords").unwrap();

@@ -70,6 +70,17 @@ pub const KINDS: &[Kind] = &[
         ..GAME
     },
     Kind { at: "pictures.toml", page: "testing", parts: &[part("[[picture]]", "scene-format#pictures.toml")], ..GAME },
+    Kind {
+        at: "net.toml",
+        page: "networking",
+        parts: &[
+            part("", "networking#net.toml"),
+            part("[thing.*]", "networking#thing.<name>"),
+            part("[state]", ""),
+            part("[message.*]", "networking#message.<name>"),
+        ],
+        ..GAME
+    },
     Kind { at: "facts.toml", page: "quests", own: Some("story"), ..GAME },
     Kind {
         at: "characters/",
@@ -193,7 +204,7 @@ pub fn title(file: &str) -> String {
     let k = of(file);
     match file.split_once('/') {
         _ if !k.title.is_empty() => k.title.into(),
-        Some((dir, _)) => crate::inspector::names::title(dir),
+        Some((dir, _)) => crate::inspector::names::plain(dir),
         None => "Game".into(),
     }
 }

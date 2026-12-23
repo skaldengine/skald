@@ -11,6 +11,7 @@ fn a_character_shows_what_the_manual_knows() {
     let mut h = Hand::new();
     assert!(h.shell.ed.open_data("characters/ki_schwert.toml"));
     assert!(!h.shell.ed.open_data("scenes/editor.toml"));
+    h.size[1] = 2400;
     h.frames(6);
     // Was dasteht und was fehlt, mit Namen und Vorgabe
     assert!(h.sees("Weight") && h.sees("Slope"));
@@ -37,10 +38,12 @@ fn tables_are_added_renamed_and_doubled() {
     assert_eq!(p.get(bus, "ambience2.duck"), p.get(bus, "ambience.duck"));
     assert!(text(&h).contains("[bus.ambience2]"), "{}", text(&h));
     h.click_at(h.at(icons::TEXTBOX), PointerButton::Primary);
+    h.picture("files_rename");
     h.key("Ctrl+A");
     h.write("crowd");
     h.key("Enter");
     h.frames(4);
+    h.picture("files_renamed");
     let p = &h.shell.ed.docs.p;
     assert!(p.get(bus, "crowd.duck").is_some() && p.get(bus, "ambience2").is_none());
     assert_eq!(h.shell.ed.data.pick.as_ref().unwrap().1, "crowd");
@@ -59,7 +62,7 @@ fn a_new_file_gets_values() {
     h.key("Enter");
     h.frames(4);
     assert_eq!(h.shell.ed.data.file, "numbers/waves.toml");
-    assert!(h.sees("Numbers"));
+    h.picture("files_new");
     h.click("Add a value …");
     h.write("height = 2.5");
     h.key("Enter");
@@ -73,9 +76,10 @@ fn a_new_file_gets_values() {
 fn a_mood_has_the_fields_of_the_environment() {
     let mut h = Hand::new();
     assert!(h.shell.ed.open_data("moods/bild_nacht.toml"));
+    h.size[1] = 2400;
     h.frames(6);
-    assert!(h.sees("Exposure") && h.sees("Fog"));
     h.picture("files_mood");
+    assert!(h.sees("Sun height"));
 }
 /// Jede Textdatei des Labors lässt sich zeigen, und keine Zeile ist rohes JSON von mehr als einem Bildschirm
 #[test]

@@ -51,7 +51,7 @@ impl Rewind {
             self.fresh = None;
         }
         if self.fresh.is_none() && to < now {
-            self.fresh = Some(s.e.game.again(&s.e.a, to)?);
+            self.fresh = Some(s.e.game.rebuilt_at(&s.e.a, to)?);
         }
         if to >= now {
             self.fresh = None;
@@ -113,7 +113,7 @@ impl Rewind {
     fn work(&mut self, s: &mut Session) -> Result<()> {
         let (Some(to), Some(tape)) = (self.to, &self.tape) else { return Ok(()) };
         let g = self.fresh.as_mut().unwrap_or(&mut s.e.game);
-        let r = g.follow(&s.e.a, tape, to, SLICE);
+        let r = g.replay_to(&s.e.a, tape, to, SLICE);
         if self.fresh.is_none() {
             // Spuren im Schnee und Boden nicht verlieren
             s.e.backlog.append(&mut s.e.game.world.borrow_mut().stamps);

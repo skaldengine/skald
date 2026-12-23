@@ -108,7 +108,7 @@ impl Make<'_> {
             _ => hint(self.file, key, kind, help),
         };
         let mark = if w.is_some_and(|w| w.need) && v.is_none() { " (needed)" } else { "" };
-        let title = format!("{}{mark}", names::title(&path).replace('"', ""));
+        let title = format!("{}{mark}", names::plain(&path));
         let part = part.map(String::from);
         schema::Field { title, section, part, shown: default.clone(), default, help, hint, path }
     }
@@ -125,7 +125,7 @@ fn nested(v: &Value) -> bool {
 fn section(path: &str, v: &Value) -> String {
     let words: Vec<String> =
         path.split('.').map(|p| p.parse::<usize>().map_or(p.into(), |n| (n + 1).to_string())).collect();
-    let name = names::title(&words.join(" "));
+    let name = names::plain(&words.join(" "));
     match list::name(v) {
         _ if path.is_empty() => "Values".into(),
         Some(n) => format!("{name}: {n}"),

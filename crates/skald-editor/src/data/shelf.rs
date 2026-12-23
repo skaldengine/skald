@@ -2,7 +2,7 @@
 use super::{edit, kinds, list::Entry};
 use crate::{
     editor::Cx,
-    theme::{self, ROW, widgets},
+    theme::{self, ROW, icons, widgets},
 };
 use egui::{Align2, Color32, FontId, Response, ScrollArea, Sense, Ui, pos2, vec2};
 use std::time::{Duration, Instant};
@@ -27,7 +27,8 @@ pub fn scan(cx: &mut Cx) {
     }
     all.retain(|f| f.ends_with(".toml") && !SKIP.contains(&f.split('/').next().unwrap_or_default()));
     // Die Reihenfolge der Arten, Unbekanntes dahinter
-    let place = |f: &String| kinds::KINDS.iter().position(|k| k.at == kinds::of(f).at).unwrap_or(usize::MAX);
+    let of = |f: &str| kinds::KINDS.iter().position(|k| k.at == kinds::of(f).at);
+    let place = |f: &String| of(f).or(of("facts.toml").filter(|_| !f.contains('/'))).unwrap_or(usize::MAX);
     all.sort_by_cached_key(|f| (place(f), f.clone()));
     all.dedup();
     cx.ed.data.files = Some((Instant::now(), all));
@@ -42,7 +43,14 @@ fn short(f: &str) -> &str {
 }
 pub fn files(ui: &mut Ui, cx: &mut Cx) {
     let mut find = std::mem::take(&mut cx.ed.data.find);
-    widgets::search(ui, &mut find, "Search the files");
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        let w = ui.available_width() - 28.0;
+        ui.allocate_ui(vec2(w, 26.0), |ui| widgets::search(ui, &mut find, "Search the files"));
+        if widgets::mini(ui, icons::FILE_PLUS, "New text file").clicked() {
+            cx.ed.run("data.new");
+        }
+    });
     ui.add_space(4.0);
     let changed = cx.ed.docs.p.unsaved_files();
     let mut all = known(cx);
@@ -114,7 +122,7 @@ pub fn tables(ui: &mut Ui, cx: &mut Cx, kind: &'static kinds::Kind, all: &[Entry
             if !group.is_empty() {
                 ui.add_space(4.0);
                 let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
-                let title = crate::inspector::names::title(group);
+                let title = crate::inspector::names::plain(group);
                 let font = FontId::proportional(11.5);
                 ui.painter().text(r.left_center() + vec2(6.0, 0.0), Align2::LEFT_CENTER, title, font, theme::FAINT);
             }

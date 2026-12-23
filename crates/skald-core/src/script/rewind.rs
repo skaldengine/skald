@@ -9,12 +9,12 @@ impl Game {
     /// Aufzeichnung abspielen: liefert ein Spiel im Zustand nach `frames` Bildern.
     pub fn play(a: &Assets, r: &Replay, frames: usize) -> Result<Self> {
         let mut g = Self::start(a, Replay { frames: vec![], evals: vec![], ..r.clone() })?;
-        g.follow(a, r, frames, Duration::MAX)?;
+        g.replay_to(a, r, frames, Duration::MAX)?;
         Ok(g)
     }
     /// Die Aufzeichnung ab dem jetzigen Bild weiterspielen, bis zum Bild `to`. Nach `most` Rechenzeit ist erst einmal
     /// Schluss, der nächste Aufruf macht dort weiter. Liefert, ob das Ziel erreicht ist. Bots müssen vorher weg sein.
-    pub fn follow(&mut self, a: &Assets, r: &Replay, to: usize, most: Duration) -> Result<bool> {
+    pub fn replay_to(&mut self, a: &Assets, r: &Replay, to: usize, most: Duration) -> Result<bool> {
         let (t, to) = (Instant::now(), to.min(r.frames.len()));
         // Was damals gespeichert wurde, liegt schon auf der Platte
         let _hush = a.saves.quiet();
@@ -39,8 +39,8 @@ impl Game {
         Ok(true)
     }
     /// Neu aufgebaut am letzten Anfang vor dem Bild `frames`: beim letzten Szenenwechsel, wenn das Ziel dahinter liegt,
-    /// sonst ganz vorn. [`Self::follow`] spielt von dort weiter.
-    pub fn again(&self, a: &Assets, frames: usize) -> Result<Game> {
+    /// sonst ganz vorn. [`Self::replay_to`] spielt von dort weiter.
+    pub fn rebuilt_at(&self, a: &Assets, frames: usize) -> Result<Game> {
         if self.is_online() {
             anyhow::bail!("Others play along, so this game cannot go back in time. Call net.leave() first.");
         }
@@ -74,8 +74,8 @@ impl Game {
     /// Neu aufbauen und dieselben Eingaben noch einmal durchspielen, bis zum Bild `frames`. `limit`: höchste Rechenzeit.
     pub fn resimulate(&self, a: &Assets, frames: usize, limit: Duration) -> Result<Game> {
         let frames = frames.min(self.replay.frames.len());
-        let mut g = self.again(a, frames)?;
-        let done = g.follow(a, &self.replay, frames, limit)?;
+        let mut g = self.rebuilt_at(a, frames)?;
+        let done = g.replay_to(a, &self.replay, frames, limit)?;
         ensure!(done, "the replay takes longer than {:.0} s", limit.as_secs_f32());
         // Bots sind Eingaben und stecken schon in der Aufzeichnung, danach spielen sie weiter
         g.set_bot(a, self.bot.as_deref())?;

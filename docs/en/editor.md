@@ -148,6 +148,14 @@ The panel *Keys and options* shows every action of the game with its keys and ga
 
 A running game keeps its keys and options until the next start.
 
+## All other files
+
+The panel *Files* shows every `.toml` file of the game as fields: characters, items, moods, quests, faces, music, `game.toml`, `net.toml`, and files with numbers of your own. On the left are the files, in the middle the tables of the chosen file, on the right the fields of the chosen table. Files that have a panel of their own have a button that opens them there.
+
+Names, defaults and choices come from the tables in this manual, so point at a field to read what it does. Comments beside or above a key in the file are shown too. A key the manual does not know is a field as well, with a kind that fits its value: numbers of your own need no registration.
+
+Above the fields are buttons to duplicate, rename, move and delete the table, *Add a value …* takes a line such as `height = 2.5`, and *As text* shows the table the way it stands in the file. The plus over the tables adds another one, the sheet with a plus over the files (*Create → New text file …*) makes a new file: a name with a folder, such as `numbers/waves`. Scripts read it with `data("numbers/waves")`.
+
 ## Tests
 
 The panel *Tests* lists the [bots](testing.md) of the game with what each of them checks and how its last run ended. The triangle runs one without a picture in a process of its own, *Run all* runs all of them one after another, after reading every file and trying every scene. You can go on working meanwhile.
@@ -286,6 +294,10 @@ Add `pub mod census;` to `lib.rs` and `&crate::census::PANEL` to `PANELS`. Its c
 | `cx.live` | the running engine, `None` while the game loads: `a` files, `r` renderer, `game.world` |
 
 You never have to move a change into the picture yourself. The editor compares the texts with the world after every frame and updates what differs.
+
+### Another kind of file
+
+The panel *Files* needs no code for a new folder of a game. For good names and defaults add an entry to `KINDS` in `crates/skald-editor/src/data/kinds.rs`: the folder, a title, an icon, and for each table of the file the table of the manual that explains it, for example `part("[bus.*]", "sound#bus.<name>")`. `data/words.rs` explains how tables of the manual are found.
 
 ### Building blocks
 

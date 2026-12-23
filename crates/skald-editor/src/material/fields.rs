@@ -8,7 +8,7 @@ use crate::{
     },
 };
 use skald_edit::Value;
-use skald_render::{LayerDesc, MaterialDesc, StackDesc};
+use skald_render::{LayerDesc, MaterialDesc, PaintDesc, StackDesc};
 use std::sync::OnceLock;
 
 type Line = (&'static str, &'static str, &'static str, Hint);
@@ -33,7 +33,17 @@ const OWN: &[Line] = &[
     ("snow", "Snow stays on it", "Age and weather", Range(0.0, 1.0, "")),
     ("evergreen", "Stays green in autumn", "Age and weather", Auto),
 ];
-const SPECIAL: &[&str] = &["", "terrain", "mountain", "runes", "gem", "ember", "skin", "eye", "hair", "teeth"];
+const SPECIAL: &[&str] = &["", "terrain", "mountain", "runes", "gem", "ember", "skin", "eye", "hair", "teeth", "paint"];
+const PAINT: &[(&str, &str, Hint)] = &[
+    ("color", "Colour", Color),
+    ("flip", "Colour at the edge of a curve", Color),
+    ("metal", "Metal", Range(0.0, 1.0, "")),
+    ("rough", "Roughness of the colour", Range(0.0, 1.0, "")),
+    ("flakes", "Glittering flakes", Range(0.0, 1.0, "")),
+    ("flake_size", "Size of a flake", Log(0.0001, 0.02, " m")),
+    ("coat_rough", "Roughness of the clear coat", Range(0.0, 0.6, "")),
+    ("peel", "Waves in the clear coat", Range(0.0, 1.0, "")),
+];
 const LAYER: &[(&str, &str, Hint)] = &[
     ("set", "Texture", Asset(AssetKind::Texture)),
     ("size", "Size of one tile", Log(0.02, 40.0, " m")),
@@ -76,6 +86,7 @@ fn automatic(key: &str) -> Value {
     match key {
         "wear" => 0.6.into(),
         "contact" => 1.into(),
+        "flip" => serde_json::json!([0.2, 0.2, 0.2]),
         "hex" => (-1).into(),
         _ => 0.into(),
     }
@@ -94,6 +105,11 @@ pub fn own() -> &'static [Field] {
             }
         }
         v.extend(OWN.iter().map(|l| field("materials", "", *l, &all)));
+        let paint = plain(PaintDesc::default());
+        v.extend(PAINT.iter().map(|(key, title, hint)| {
+            let f = field("paint", "paint.", (key, title, "Car paint", *hint), &paint);
+            Field { part: Some("paint".into()), ..f }
+        }));
         v
     })
 }
@@ -113,7 +129,10 @@ mod tests {
     fn every_key_of_the_engine_has_a_field() {
         let keys = |v: Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
         let have = |p: String| own().iter().any(|f| f.path == p);
-        let elsewhere = ["a", "b", "c", "layers"];
+        let elsewhere = ["a", "b", "c", "layers", "paint"];
+        for k in keys(plain(PaintDesc::default())) {
+            assert!(have(format!("paint.{k}")), "{k} needs a line in PAINT");
+        }
         for k in keys(plain(MaterialDesc::default())) {
             assert!(have(k.clone()) || elsewhere.contains(&k.as_str()), "{k} needs a line in OWN");
         }
