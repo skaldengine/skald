@@ -76,13 +76,17 @@ impl Acoustics {
         self.known.insert(e.model.clone(), s);
         s
     }
-    fn step(&mut self, w: &World) {
-        let ear = w.seen_from.unwrap_or(w.cam.pos);
+    /// Durchgänge der geladenen Orte
+    fn renew(&mut self, w: &World) {
         let key = w.zone_key();
         if self.key != key {
             self.key = key;
             portal::renew(&mut self.portals, w);
         }
+    }
+    fn step(&mut self, w: &World) {
+        let ear = w.seen_from.unwrap_or(w.cam.pos);
+        self.renew(w);
         self.spent = 0;
         // Wer mit einem Schritt woanders ist, hört auch sofort den anderen Raum
         let jump = w.cut || ear.distance(self.ear) > 6.0;
@@ -111,6 +115,13 @@ impl Acoustics {
     }
 }
 impl World {
+    /// Skripte stellen Türen schon, bevor das erste Mal gemessen wurde
+    pub(crate) fn renew_portals(&mut self) {
+        if let Some(mut a) = self.acoustics.take() {
+            a.renew(self);
+            self.acoustics = Some(a);
+        }
+    }
     /// Umgebung des Hörers weiter ausmessen, falls die Szene das will
     pub(crate) fn step_acoustics(&mut self) {
         if let Some(mut a) = self.acoustics.take() {

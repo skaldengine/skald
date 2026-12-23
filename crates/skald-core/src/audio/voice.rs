@@ -50,6 +50,7 @@ mod tests {
             f
         });
         let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
+        w.input.dt = 1.0 / 60.0;
         let mut a = Audio::tape(&[]).unwrap();
         for f in files {
             w.audio.push(AudioCmd::Voice { file: f, pos: None, vol: 1.0 });
