@@ -26,6 +26,7 @@ pub struct Follow {
     water: u64,
     zone: u64,
     weather: u64,
+    yard: super::yard::Yarn,
 }
 impl Follow {
     /// Einer frisch gebauten Welt ansehen, was woraus entstand
@@ -48,7 +49,7 @@ impl Follow {
         let grown = w.scene.scatter.iter().zip(&w.grown);
         let scatter = grown.map(|(s, (a, b))| Own { key: hash(s), ids: (*a..*b).collect() }).collect();
         let [water, zone, weather] = [hash(&w.scene.water), hash(&w.scene.zone), hash(&w.scene.weather)];
-        Self { entity, place, scatter, water, zone, weather }
+        Self { entity, place, scatter, water, zone, weather, yard: super::yard::Yarn::adopt(w) }
     }
 }
 /// Was zu tun war
@@ -88,6 +89,7 @@ impl World {
         let s = std::mem::take(&mut self.scene);
         self.follow_entities(&mut f.entity, &s.entity, &mut done, &mut bad);
         self.follow_places(&mut f.place, &s.place, &mut done, &mut bad);
+        done.made += self.follow_yard(&mut f.yard, &s, &mut bad);
         self.scene = s;
         let moved = done.made + done.gone + done.kept > 0;
         self.follow_scatter(a, &mut f.scatter, moved, &mut done, &mut bad);

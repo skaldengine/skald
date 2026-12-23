@@ -73,6 +73,7 @@ impl World {
         let thin = d.radius * 0.8;
         let half = d.plank.unwrap_or(Vec3::new((long * 0.5 - d.radius * 0.3).max(d.radius), thin, thin));
         self.spawn(&EntityDesc {
+            origin: d.origin.clone(),
             model: d.model.clone(),
             pos: p + dir * 0.5,
             rot: [y, x, z].map(f32::to_degrees),

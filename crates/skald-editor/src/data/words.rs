@@ -116,10 +116,10 @@ fn read(page: &str, text: &str, m: &mut BTreeMap<String, Vec<Word>>) {
 fn defaults(cell: &str, n: usize) -> Vec<(Value, String)> {
     let one = |t: &str| {
         let t = t.trim().trim_matches('`').replace('−', "-");
-        match serde_json::from_str::<Value>(t) {
+        match serde_json::from_str::<Value>(&t) {
             Ok(v) => (v, String::new()),
             _ if t.is_empty() || t == "–" || t.starts_with("required") => (Value::Null, String::new()),
-            _ => (Value::Null, format!("Without it: {}.", plain(t))),
+            _ => (Value::Null, format!("Without it: {}.", plain(&t))),
         }
     };
     let parts: Vec<&str> = cell.split(", ").collect();

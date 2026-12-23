@@ -10,7 +10,7 @@ use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Se
 use skald_core::files::Workspace;
 use std::{
     collections::HashMap,
-    path::{Path, PathBuf},
+    path::PathBuf,
     time::{Duration, Instant, SystemTime},
 };
 

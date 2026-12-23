@@ -4,6 +4,7 @@ mod fits;
 pub mod form;
 pub mod help;
 pub mod hints;
+mod list;
 pub mod names;
 pub mod parts;
 pub mod pick;

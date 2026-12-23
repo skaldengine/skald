@@ -101,7 +101,6 @@ fn curves_and_ramps_are_drawn() {
     let before = h.shell.ed.docs.p.text("numbers/shape.toml").unwrap();
     // Der mittlere Punkt liegt in der Mitte des Feldes, das über "3 points" so breit ist wie die Zeile
     let under = h.shell.find_text("3 points").unwrap();
-    eprintln!("{under:?}");
     h.drag(pos2(1127.0, under.center().y - 78.0), vec2(0.0, 14.0));
     let after = h.shell.ed.docs.p.text("numbers/shape.toml").unwrap();
     assert_ne!(after, before);
