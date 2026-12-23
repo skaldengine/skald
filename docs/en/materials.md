@@ -199,12 +199,12 @@ fabric = { fuzz = 0.7, soft = 0.8 }
 | `color` | `[1, 1, 1]` | Colour of the cloth, linear. Multiplies the colour of `a`, if the material has one |
 | `fuzz` | 0.5 | 0–1: fine hairs that stand off and light up at the edge. Silk 0.1, linen 0.3, wool 0.6, velvet 1 |
 | `sheen` | automatic | Colour of the fuzz. Automatic: the colour of the cloth, a little paler |
-| `soft` | 0.6 | 0–1: how evenly it spreads light. 0 = shines like silk, 1 = dull like felt |
+| `soft` | 0.6 | 0–1: how evenly it spreads light. 0 = shines like silk, 0.5 = a trace of gloss, from 0.8 none at all, like wool and felt |
 | `drape` | 0.4 | 0–1: long folds from top to bottom, on everything that hangs. Shoulders and table tops stay smooth. For clothes whose folds are modelled 0 to 0.2 |
 | `weave` | automatic | Threads close up: `none`, `plain`, `twill` as in jeans, `satin`, `knit`. Automatic: `plain` without a layer `a`, otherwise `none`, because the texture brings its own |
-| `thread` | 0.0015 | Thickness of a thread in metres. Threads fade out where they get smaller than about two pixels |
+| `thread` | 0.0015 | Thickness of a thread in metres. Where threads get smaller than about two pixels they turn into a fine grain of uneven yarn, so cloth never looks smooth from afar |
 
-`fabric` includes `cloth`: no wear, no moss and no dirt from the ground unless the material asks for it, and `folds` adds the small wrinkles as before. Threads and folds stick to the model at rest and move along with a figure. Rain lays the fuzz flat, and layers, snow, blood and mud on top hide it. It does not go together with `paint` or a `special`. Folds are shading and do not change the outline.
+`fabric` includes `cloth`: no wear, no moss and no dirt from the ground unless the material asks for it, and `folds`, the crumpled wrinkles of worn clothes, is off unless you set it. Threads and folds stick to the model at rest and move along with a figure. Rain lays the fuzz flat, and layers, snow, blood and mud on top hide it. It does not go together with `paint` or a `special`. Folds are shading and do not change the outline.
 
 In stock there are `linen`, `denim`, `knit`, `wool`, `tweed`, `burlap`, `felt`, `velvet`, `silk` and `carpet`, each with a fitting table.
 

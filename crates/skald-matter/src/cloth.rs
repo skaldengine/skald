@@ -170,8 +170,8 @@ pub fn velvet(l: &Look) -> Surface {
         let crush = st(0.72, 0.95, t.ridge(q, [5; 2], 3, 0.5, 3)) * l.wear;
         let (a, _, id) = t.cells(p, 190, 4);
         let pile = (1.0 - a).max(0.0);
-        let c = tone * (0.55 + 0.45 * pile + 0.15 * id) * (1.0 + 0.55 * lean + 0.40 * crush);
-        Texel::new(c.max(Vec3::ZERO), 0.35 * pile + 0.4 * lean - 0.3 * crush, 0.86 - 0.16 * crush)
+        let c = tone * (0.55 + 0.45 * pile + 0.15 * id) * (1.0 + 0.16 * lean + 0.30 * crush);
+        Texel::new(c.max(Vec3::ZERO), 0.35 * pile + 0.15 * lean - 0.3 * crush, 0.86 - 0.16 * crush)
     })
 }
 /// Seide in Atlasbindung: feine, lange Fäden längs
