@@ -11,6 +11,42 @@ There are two models. Scripts look the same in both.
 | `server` | One program decides, the others send their input. Your own figure answers at once and is corrected if the server disagrees, everything else is shown a moment late but smooth. | Up to 64 players, large worlds, competitive games |
 | `rollback` | Everyone computes everything. Missing input is guessed, and if a guess was wrong the last moments are computed again. | 2 to 8 players: fighting, racing, co-op |
 
+## Two of you in five minutes
+
+```sh
+skald new mygame --kind arena
+cd mygame
+skald play
+```
+
+*Play* begins a match with five bots. That is already the whole game: with other people nothing else runs, they only take the places of the bots.
+
+**On two computers in the same network**
+
+1. Both need the same files. Copy the folder `mygame` to the other computer, or build the game with `skald build` and copy that. Whoever has other files is shown as *another version* and cannot come in.
+2. One chooses *Host a game*. The match begins. Windows asks once whether Skald may be reached from the network: allow it for private networks. The pause menu shows the address, for example `192.168.1.20`.
+3. The other one chooses *Join a game*. The match of the first one is in the list. If it is not, *Type an address* always works.
+
+**Without a menu**, for example from a terminal on both sides: `skald play --host`, and `skald play --join 192.168.1.20`.
+
+**Over the internet** somebody has to be reachable from outside: forward the UDP port 7461 in the router of the host, or run `skald host` on a rented computer. For ordinary routers a [directory](#hosting-and-finding-games) brings both together without that.
+
+**At one screen** choose *Split screen* and press D-pad right on every gamepad that wants to play. Somebody with keys and mouse is always the first.
+
+**On your own**, to see how it feels over a bad line: `skald net sim --players 4 --loss 5 --delay 80` lets four clients and a server play in one program, `skald test` does the same with the bot in `bots/together.luau`.
+
+What to change first:
+
+| File | |
+|---|---|
+| `matches/clash.toml`, `matches/hold.toml` | Players per team, points, time, where they come from. More modes: [Matches](matches.md#modes) |
+| `weapons/*.toml` | Damage, rate, spread, recoil, magazine: [Weapons](weapons.md) |
+| `scenes/start/walls.toml` | The yard, on a grid of 4 m |
+| `scripts/title.luau` | The menu: `net.host`, `net.find`, `net.join`, and nothing else |
+| `net.toml` | How many may play. `with = ["match"]` shares the whole match |
+
+Your own things, a door, a flag, a message, are shared as the next section shows.
+
 ## Quick start
 
 ```toml

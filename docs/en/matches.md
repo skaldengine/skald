@@ -39,6 +39,8 @@ end
 function draw() game:draw() end
 ```
 
+A whole game around it, with a title, guns, a yard and bots, is one command: `skald new mygame --kind arena`. Everything in it is a short file to change, see [Two of you in five minutes](networking.md#two-of-you-in-five-minutes).
+
 ## A match file
 
 | Key | Default | Meaning |
