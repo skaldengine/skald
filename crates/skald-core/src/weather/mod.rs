@@ -9,6 +9,7 @@ mod soil;
 mod sound;
 mod storm;
 mod view;
+mod views;
 mod wind;
 
 pub use skald_scene::weather::{Lage, OwnDesc, PRESETS, SkyDesc, SoundsDesc, WeatherDesc};
@@ -65,6 +66,8 @@ pub struct Weather {
     soil: Option<Arc<Soil>>,
     /// Bilder seit Beginn, für Arbeit, die sich verteilt
     tick: u32,
+    /// Wetter der Kameras ab der zweiten, sobald eine davon ein anderes hat, siehe `views.rs`
+    views: Vec<Weather>,
 }
 
 impl Weather {
@@ -109,7 +112,12 @@ impl Weather {
         *self = Weather { soil, ..old.clone() };
         self.origin += Vec2::new(shift.x, shift.z);
         self.storm.shift(shift);
-        if name != self.name && !name.is_empty() {
+        self.views.iter_mut().for_each(|v| v.origin += Vec2::new(shift.x, shift.z));
+        if name.is_empty() {
+            return;
+        }
+        self.views.iter_mut().filter(|v| v.name != name).for_each(|v| v.change(&name, to, 20.0));
+        if name != self.name {
             self.change(&name, to, 20.0);
         }
     }
@@ -138,6 +146,7 @@ impl World {
         w.step_mix(dt);
         w.blow(self, dt);
         w.settle(self, &d, dt);
+        w.step_views(self, &d, dt);
         w.shelter(self, &d, dt);
         w.thunder(self, &d, dt);
         w.sounds(self, &d);
@@ -151,9 +160,10 @@ impl World {
             Vec3::new(1.6, 0.0, 0.7) * self.scene.env.wind
         }
     }
+    /// Für alle Kameras, bis eine davon in eine Gegend mit eigenem Wetter kommt
     pub fn set_weather(&mut self, name: &str, seconds: f32) -> Result<()> {
         let to = self.weather_desc()?.find(name)?;
-        self.weather.change(name, to, seconds);
+        self.weather.change_all(name, to, seconds);
         Ok(())
     }
     pub(crate) fn weather_desc(&self) -> Result<&WeatherDesc> {

@@ -1,7 +1,7 @@
 //! Ecken eines Netzteils in Skald-Lage: Ort, Normale, Tangente, UV.
 use super::{fields::Fields, refs::Way};
 use anyhow::Result;
-use glam::{Mat3, Mat4, Vec2, Vec3};
+use glam::{Mat2, Mat3, Mat4, Vec2, Vec3};
 use skald_asset::{Skin, Vertex, pack_normal, pack_tangent};
 
 pub struct Corners {
@@ -10,21 +10,32 @@ pub struct Corners {
     pub normals: bool,
     pub tangents: bool,
 }
-/// `way`: welcher UV-Satz, wie verschoben, gedreht und gestreckt
-pub fn corners(f: &Fields, place: &[Mat4], mirror: bool, way: &Way, color: &[[u8; 4]]) -> Result<Corners> {
+/// `way`: welcher UV-Satz, wie verschoben, gedreht und gestreckt. `twist`: so liegt die Normalmap darin gedreht. Die
+/// Tangenten der Datei gehören zu ihr und drehen sich mit
+pub fn corners(
+    f: &Fields,
+    place: &[Mat4],
+    mirror: bool,
+    (way, twist): (&Way, Option<Mat2>),
+    color: &[[u8; 4]],
+) -> Result<Corners> {
     let uv = f.read(&format!("TEXCOORD_{}", way.set))?;
     let (nrm, tan) = (f.read("NORMAL")?, f.read("TANGENT")?.filter(|t| t.width == 4));
     let corner = |i: usize| {
         let q: Vec2 = uv.as_ref().map_or(Vec3::ZERO, |f| f.vec(i)).truncate();
         let turn = Mat3::from_mat4(place[i]);
         let n = nrm.as_ref().map_or(Vec3::Y, |f| f.vec(i));
+        let n = (turn.inverse().transpose() * n).normalize_or(Vec3::Y);
         Vertex {
             pos: place[i].transform_point3(f.pos[i].into()).into(),
-            normal: pack_normal((turn.inverse().transpose() * n).normalize_or(Vec3::Y)),
+            normal: pack_normal(n),
             // Skald zählt die zweite Richtung mit dem Bild nach unten, glTF nach oben: Vorzeichen dreht sich um
             tangent: tan.as_ref().map_or(0, |t| {
                 let side = if mirror { 1.0 } else { -1.0 } * t.v[i * 4 + 3] as f32;
-                pack_tangent((turn * t.vec(i)).normalize_or(Vec3::X), side)
+                let t = (turn * t.vec(i)).normalize_or(Vec3::X);
+                let Some(m) = twist else { return pack_tangent(t, side) };
+                let down = n.cross(t) * side.signum();
+                pack_tangent((t * m.x_axis.x + down * m.x_axis.y).normalize_or(t), side * m.determinant())
             }),
             uv: way.by.transform_point2(q).into(),
             color: color[i],

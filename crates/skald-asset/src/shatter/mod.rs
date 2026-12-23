@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use solid::{Solid, from_mesh, refine, to_mesh};
 
 /// Erhöhen, wenn dieselbe Beschreibung andere Stücke ergibt
-pub const SHATTER_VERSION: u32 = 2;
+pub const SHATTER_VERSION: u32 = 3;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Shard {
@@ -35,15 +35,21 @@ pub struct Shard {
     pub radius: f32,
 }
 /// Zwei Stücke, die aneinander halten
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 pub struct Bond {
     pub a: u32,
     pub b: u32,
     /// m²
     pub area: f32,
     pub at: Vec3,
-    /// Von a nach b
+    /// Von a nach b, quer zur Fläche
     pub dir: Vec3,
+    /// Holz: Richtung der Maserung an dieser Stelle, sonst null
+    #[serde(default, skip_serializing_if = "none")]
+    pub grain: Vec3,
+}
+fn none(v: &Vec3) -> bool {
+    *v == Vec3::ZERO
 }
 /// Was das Spiel über die Stücke wissen muss
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -61,6 +67,8 @@ struct Piece {
     s: Solid,
     /// Loses Teil und Zelle, aus denen es kommt
     from: (usize, usize),
+    /// Maserung von Holz, sonst null
+    grain: Vec3,
     mid: DVec3,
     volume: f64,
 }

@@ -130,6 +130,7 @@ impl Reel {
                 born: born.then_some(now),
                 gone: None,
                 since: now,
+                on: e.attach.as_ref().map_or(0, |a| a.parent),
                 keys,
             };
             self.things.insert(e.id, t);
@@ -199,12 +200,12 @@ impl World {
             r.notes.push_back(Note { t, name, data });
         }
     }
-    /// Vorführung beginnen. Liegt der Anfang vor der Aufnahme, beginnt sie später
-    pub fn play_tape(&mut self, ago: f32, secs: f32, speed: Speed) -> bool {
+    /// Vorführung beginnen. Liegt der Anfang vor der Aufnahme, beginnt sie später. `hide`: Diese Figuren fehlen darin
+    pub fn play_tape(&mut self, ago: f32, secs: f32, speed: Speed, hide: Vec<u32>) -> bool {
         let now = self.time;
         let Some(r) = &mut self.reel else { return false };
         let first = r.since.max(now - r.secs - 1.0).min(now);
-        r.show = Some(Play::new((now - ago).max(first), secs, speed));
+        r.show = Some(Play::new((now - ago).max(first), secs, speed, hide));
         self.cut = true;
         true
     }

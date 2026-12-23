@@ -102,12 +102,13 @@ fn share(res: &Resources, all: &[Want]) -> Skins {
         more *= 1.2;
     }
     let mut out = BTreeMap::new();
-    let mut at = 0u64;
+    let (mut at, mut full) = (0u64, false);
     for w in all {
-        let n = verts(w, more);
-        let full = at + n as u64 * 32 > limit;
+        let mut n = verts(w, more);
+        full |= at + n as u64 * 32 > limit;
         if full {
-            log::warn!("too many characters at once: at most {} million vertices fit into memory", POOL / 1_000_000);
+            // Die fernsten bleiben weg. Auf dem Platz der ersten zerrissen sie die Figur direkt vor der Kamera
+            n = 0;
         }
         // Auch das Gezeichnete weicht ab, im Mittel um die Hälfte des Erlaubten
         let drawn = 0.5 * w.error[0].max(w.error[1]) * more * w.scale;
@@ -116,12 +117,15 @@ fn share(res: &Resources, all: &[Want]) -> Skins {
             count: n,
             error: w.error.map(|e| e * more),
             near: w.near,
-            build: w.build,
-            seen: w.seen,
+            build: w.build && !full,
+            seen: w.seen && !full,
             lift: if w.near { 0.0 } else { (w.lift + drawn).min(w.most) },
         };
         out.insert(w.s, skin);
         at = (at + n as u64 * 32).next_multiple_of(256);
+    }
+    if full {
+        log::warn!("too many characters at once: at most {} million vertices fit into memory", POOL / 1_000_000);
     }
     out
 }

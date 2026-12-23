@@ -70,7 +70,7 @@ open = 0
 |---|---|---|
 | `space` | false | Compute reverberation, echoes and obstacles from the colliders |
 | `reverb`, `echo` | 1 | Strength of the reverberation and of single echoes, 1 = as computed |
-| `ground` | `"earth"` | [Surface](#surfaces) of the terrain |
+| `ground` | `"earth"` | [Surface](#surfaces) of the terrain. On a [landscape](land.md#ground) the `surface` of the road or the `name` and `set` of the ground at that place come first, if they belong to a surface |
 | `walls` | `"stone"` | Surface of things whose material belongs to none |
 | `rays` | 12 | Paths followed per frame. More makes a room settle faster. |
 | `bodies` | false | [Loose bodies](physics.md#loose-bodies) hit, roll and slide audibly |

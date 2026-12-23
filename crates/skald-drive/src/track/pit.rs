@@ -49,6 +49,12 @@ pub struct Pit {
     stands: u32,
     pub speed: f32,
     blend: f32,
+    /// Meter von der Mitte der Straße bis zur Gasse
+    across: f32,
+}
+/// Engste Krümmung eines weichen Wechsels um `wide` Meter auf `long` Metern
+fn bow(wide: f32, long: f32) -> f32 {
+    6.0 * wide / long.max(1.0).powi(2)
 }
 /// So weit vor und nach dem Stand biegt man ein und aus
 const TURN: f32 = 16.0;
@@ -66,6 +72,7 @@ impl Road {
             stands: d.stands,
             speed: d.speed,
             blend: d.blend,
+            across: self.at(self.wrap(from)).half + d.lane,
         })
     }
     /// Steht oder fährt, wer hier ist, in der Gasse?
@@ -93,6 +100,10 @@ impl Pit {
     pub fn missed(&self, x: f32) -> bool {
         x > -self.blend * 0.9 && !self.past(x)
     }
+    /// Ist er in der Gasse oder auf dem Weg hinein oder hinaus?
+    pub fn busy(&self, x: f32) -> bool {
+        x > -self.blend && !self.past(x)
+    }
     /// Meter quer zur Straße an dieser Stelle auf dem Weg zum Stand `k`. `line`: wo er ohne Halt führe
     pub fn way(&self, r: &Road, s: f32, k: u32, line: f32) -> f32 {
         let (x, half) = (self.along(r, s), r.at(s).half);
@@ -103,19 +114,32 @@ impl Pit {
     }
     /// Höchstes Tempo. `stop`: Am Stand wird gehalten. `brake`: m/s², die er sicher schafft
     pub fn most(&self, x: f32, k: u32, stop: bool, brake: f32) -> f32 {
-        let inside = (0.0..=self.len).contains(&x);
-        let mut v = if inside {
-            self.speed
-        } else if x < 0.0 {
-            (self.speed * self.speed - 2.0 * brake * (x + 3.0).min(0.0)).sqrt()
-        } else {
-            f32::MAX
-        };
-        let left = self.stand(k) - x;
-        if stop && left < 400.0 {
-            v = v.min((2.0 * 3.2 * left.max(0.0)).sqrt());
+        // Hinter der Gasse geht sie ihn nichts mehr an, bis er wieder davor ist
+        if self.past(x) {
+            return f32::MAX;
         }
-        v
+        // Tempo `v` in `far` Metern
+        let by = |v: f32, far: f32, brake: f32| (v * v + 2.0 * brake * far.max(0.0)).sqrt();
+        // Hinüber und zurück so langsam, dass die Reifen den Bogen halten
+        let swing = (brake / bow(self.across, self.blend - 4.0)).sqrt();
+        let lane = if x < 0.0 {
+            by(self.speed, -x - 3.0, brake).min(by(swing, -self.blend - x, brake))
+        } else if x <= self.len {
+            self.speed.min(by(swing, self.len - x, brake))
+        } else {
+            swing
+        };
+        // Dasselbe von der Gasse zum Stand: das letzte Stück sanft, davor so fest wie sonst auch
+        let soft = |v: f32, far: f32| by(by(v, far.min(60.0), 3.2), far - 60.0, brake);
+        let left = self.stand(k) - x;
+        let turn = (brake / bow(self.stand - self.lane, TURN - 2.0)).sqrt();
+        if stop {
+            lane.min(soft(0.0, left)).min(soft(turn, left - TURN))
+        } else if left.abs() < TURN {
+            lane.min(turn)
+        } else {
+            lane
+        }
     }
 }
 
@@ -139,7 +163,9 @@ mod tests {
             assert!((t(-200.0) - 0.5).abs() < 1e-3 && (t(p.len + 100.0) - 0.5).abs() < 1e-3);
             assert!((t(p.stand(2)) * sign - 14.0).abs() < 0.1, "{}", t(p.stand(2)));
             assert!((t(p.stand(4)) * sign - 10.0).abs() < 0.1, "{}", t(p.stand(4)));
-            assert!(p.most(p.stand(2), 2, true, 8.0) < 0.1 && p.most(p.stand(2), 2, false, 8.0) > 20.0);
+            assert!(p.most(p.stand(2), 2, true, 8.0) < 0.1 && p.most(p.stand(2), 2, false, 8.0) > 5.0);
+            // Wer sich erst dahinter entscheidet, fährt die Runde normal zu Ende
+            assert!(p.most(p.len + 90.0, 2, true, 8.0) == f32::MAX && p.most(-300.0, 2, true, 8.0) > 50.0);
             assert!(r.in_pit(Place { s: r.wrap(p.from + 50.0), t: sign * 11.0 }));
             assert!(!r.in_pit(Place { s: r.wrap(p.from + 50.0), t: sign * 3.0 }));
         }

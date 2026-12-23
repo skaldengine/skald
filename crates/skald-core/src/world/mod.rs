@@ -18,6 +18,7 @@ mod keep;
 mod kind;
 mod lens;
 mod lights;
+mod mire;
 mod mood;
 mod mount;
 mod others;
@@ -37,6 +38,7 @@ mod slide;
 mod spawn;
 mod speech;
 mod stance;
+mod stand;
 mod steps;
 mod things;
 mod tie;
@@ -73,7 +75,7 @@ pub use shoot::{Shot, Struck};
 pub use sight::Sight;
 pub use stance::Stance;
 pub use steps::Steps;
-pub use things::{BOAT, CHAR, CLIMB, HANGS, HELD, LOOSE, NAMED, PLANE, SHINES, STUCK, Things};
+pub use things::{BOAT, CHAR, CLIMB, DRAWN, HANGS, HELD, LOOSE, NAMED, PLANE, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
 pub use wreck::{Broken, Lie, Smash, Wreck, Wrecks};
 pub use yard::{Blast, Cart, Impacts, Stir, Yard, end_in};
@@ -85,6 +87,7 @@ use crate::{
     audio::{Tape, book::Book},
     basin::Pools,
     effects::Library,
+    flat::Shelf,
     fx::Fx,
     input::{Bits, Input},
     phys::{Ground, Phys},
@@ -140,6 +143,7 @@ pub struct World {
     /// Die letzten Sekunden als Haltungen, `tape` im Skript
     pub reel: Option<Box<crate::reel::Reel>>,
     pub stamps: Vec<Stamp>,
+    mire: mire::Mire,
     pub decals: decals::Decals,
     pub water: Arc<WaterSet>,
     /// Gezeiten, Dünung und gerechnete Becken dazu
@@ -165,6 +169,8 @@ pub struct World {
     pub seat_last: [Bits; crate::input::SEATS.len()],
     /// Einstellungen des Spielers und was Skripte vom Fenster wollen
     pub desk: Desk,
+    /// Bilder für `sprite`
+    pub shelf: Arc<Shelf>,
     heard: Option<speech::Heard>,
     pub story: Arc<crate::story::Story>,
     pub texts: Arc<crate::texts::Texts>,

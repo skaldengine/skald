@@ -12,7 +12,7 @@ mod tables;
 mod upload;
 mod volumes;
 
-pub use cooker::{Cooker, Take, shard_name, voice_name};
+pub use cooker::{Cooker, ShardNames, Take, shard_name, voice_name};
 pub use faces::Surface;
 pub use grasp::Grasps;
 pub use needs::Needs;

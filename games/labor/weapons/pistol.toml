@@ -16,6 +16,8 @@ equip = 0.28
 hip = 1.5
 aim = 0.25
 move = 0.9
+run = 0.8
+land = 1.2
 shot = 0.7
 most = 3
 settle = 6
@@ -23,6 +25,7 @@ settle = 6
 pattern = [[0.05, 1.1], [-0.08, 1.2], [0.1, 1.2]]
 random = 0.2
 back = 11
+shake = 0.03
 [reload]
 secs = 1.45
 empty = 1.8
@@ -73,6 +76,9 @@ model = "pvp_pistole_magazin"
 [sound]
 fire = "pvp_pistole"
 far = "pvp_fern"
+glance = "pvp_querschlaeger"
+pass = "pvp_zischen"
+shell = "pvp_huelse"
 empty = "pvp_leer"
 equip = "pvp_leder"
 cues = [[0.18, "pvp_magazin_raus"], [0.55, "pvp_magazin_rein"], [0.74, "pvp_schlitten"]]

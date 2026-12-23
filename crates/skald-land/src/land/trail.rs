@@ -12,12 +12,19 @@ use twox_hash::XxHash3_64;
 /// Ändert sich, wenn sich die Suche ändert
 const VERSION: u32 = 2;
 
+/// Je Strecke zwischen zwei Punkten der Datei die Punkte dazwischen
+pub(super) type Runs = Vec<Vec<Vec2>>;
+
 impl Land {
     /// Alle Punkte, durch die sie führt. Die Straßen vor ihr liegen schon da
     pub(super) fn trail(&mut self, d: &SplineDesc, from: &Sources) -> Result<Vec<Knot>> {
         let knots = d.knots()?;
         if !d.find {
             return Ok(knots);
+        }
+        if let Some(runs) = self.runs.get(&d.name) {
+            // Nach dieser hat sich schon der Boden gerichtet
+            return Ok(join(d, &knots, runs));
         }
         let name = self.trail_file(d, from)?;
         let old = from.keep.and_then(|k| k.get(&name)).and_then(|b| cache::points(&b));
@@ -29,10 +36,11 @@ impl Land {
             runs
         });
         self.kept.push(name);
-        Ok(join(d, &knots, &runs))
+        let all = join(d, &knots, &runs);
+        self.runs.insert(d.name.clone(), runs);
+        Ok(all)
     }
-    /// Je Strecke zwischen zwei Punkten der Datei die Punkte dazwischen
-    fn walk(&self, d: &SplineDesc, knots: &[Knot]) -> Vec<Vec<Vec2>> {
+    fn walk(&self, d: &SplineDesc, knots: &[Knot]) -> Runs {
         let height = |p: Vec2, least: f32| self.height(p, least, Use::Walk);
         let wet = |p: Vec2| self.water(p).is_some_and(|w| self.height(p, 0.5, Use::Walk) < w + 0.1);
         let grade = if d.grade().is_finite() { d.grade() } else { 0.3 };
@@ -48,16 +56,16 @@ impl Land {
         own.layer.iter_mut().for_each(|l| l.water = None);
         own.spline = self.desc.spline.iter().take_while(|s| s.name != d.name).chain([d]).cloned().collect();
         let mut text = toml::to_string(&own).context("the splines cannot be written down")?;
-        text.push_str(&format!("#{VERSION} {:x}", self.hash));
+        text.push_str(&format!("#{VERSION} {:x} {}", self.hash, self.ahead));
         text.push_str(&cache::images(&self.desc.layer, from)?);
         Ok(format!("{:016x}.way", XxHash3_64::oneshot(text.as_bytes())))
     }
 }
-fn legs(d: &SplineDesc, knots: &[Knot]) -> usize {
+pub(super) fn legs(d: &SplineDesc, knots: &[Knot]) -> usize {
     if d.closed { knots.len() } else { knots.len() - 1 }
 }
 /// Die gefundenen Punkte zwischen die der Datei. Deren Breite geht von einem zum nächsten über
-fn join(d: &SplineDesc, knots: &[Knot], runs: &[Vec<Vec2>]) -> Vec<Knot> {
+pub(super) fn join(d: &SplineDesc, knots: &[Knot], runs: &[Vec<Vec2>]) -> Vec<Knot> {
     let mut out = vec![];
     for (i, a) in knots.iter().enumerate() {
         out.push(*a);

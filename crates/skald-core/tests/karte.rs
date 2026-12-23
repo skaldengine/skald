@@ -174,3 +174,24 @@ fn places_nobody_can_use_are_found_with_a_better_one_nearby() {
     let out = free(4) - Vec3::new(-6.0, 0.0, -6.0);
     assert!(out.x.abs().max(out.z.abs()) > 1.9 && out.length() < 4.0, "{out}");
 }
+
+/// Deckung kommt aus dem, was herumsteht, und verschwindet mit ihm
+#[test]
+fn cover_is_found_behind_things_and_goes_with_them() {
+    let low = "[[entity]]\npos = [0, 0.6, 6]\ncollider = { shape = \"box\", size = [1, 0.6, 0.5] }\n";
+    let a = game("karte_deckung", &[("scenes/s.toml", &format!("{ROOM}{low}")), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.eval("nav:cover()").unwrap();
+    let ask = "local c = nav:cover({ from = v3(1, 0, 0), against = v3(10.5, 0, 0), radius = 6, shoot = true })[1]\n";
+    let r = g.eval(&format!("{ask}return c and `{{c.dir.x > 0.9}} {{c.low}} {{c.left or c.right}} {{c.pos.x < 4}}`"));
+    assert_eq!(r.unwrap(), "true false true true");
+    // Eine halbhohe Kiste: ducken. Von ihrer anderen Seite schützt sie nicht
+    let low = "local c = nav:cover({ from = v3(0, 0, 4), against = v3(0, 0, 11), radius = 4 })[1]\n";
+    let r = g.eval(&format!("{low}return c and `{{c.low}} {{c.pos.z < 6}} {{c.dir.z > 0.9}}`"));
+    assert_eq!(r.unwrap(), "true true true");
+    g.eval("world:find('block'):remove()").unwrap();
+    for _ in 0..120 {
+        g.tick(&a, skald_core::input::Input { dt: 1.0 / 60.0, ..Default::default() }, [1920, 1080]).unwrap();
+    }
+    assert_eq!(g.eval(&format!("{ask}return c == nil")).unwrap(), "true");
+}

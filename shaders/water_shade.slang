@@ -14,10 +14,7 @@
 float3 haze(Frame* f, Spot s, float3 c) {
     through_air(f, s.uv, s.d, s.dist, c);
     fog_beyond(f, s.d, f->fog_far, s.dist, c);
-    float2 j = blue2(f, uint2(s.px), 6) - .5;
-    float vz = f->near / s.z;
-    float4 fg = T3[pc.s->fog].SampleLevel(
-        S_LINEAR, float3(s.uv + j / float2(160, 90) * .8, pow(saturate(vz / f->fog_far), 1 / 2.2) - .5 / 72), 0);
+    float4 fg = fog_within(f, pc.s->fog, s.uv, uint2(s.px), f->near / s.z);
     c = c * fg.a + fg.rgb;
     if ((f->air->on & AIR_SKY) != 0) return c;
     float fern = max(min(s.dist, 900) - f->fog_far, 0);

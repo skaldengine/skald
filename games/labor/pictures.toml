@@ -556,6 +556,10 @@ cam = [28, 6.4, 11.25]
 target = [28, 6.4, 0]
 fov = 53
 [[picture]]
+name = "flach_knochen"
+scene = "flach_knochen"
+at = 1.5
+[[picture]]
 name = "fahrzeug_grid"
 scene = "fahrzeug"
 at = 2
@@ -832,3 +836,9 @@ cam = [0.4, 2.3, 26.5]
 target = [0.3, 1.2, 19]
 fov = 55
 eval = "world:screen('ink', 1)"
+
+# Painted figures in a 3D world
+[[picture]]
+name = "flach_welt"
+scene = "flach_welt"
+at = 2

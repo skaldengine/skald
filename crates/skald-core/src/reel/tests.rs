@@ -43,7 +43,7 @@ fn bones_survive_packing_and_mixing() {
 }
 #[test]
 fn slow_motion() {
-    let mut p = Play::new(10.0, 1.0, vec![[0.0, 1.0], [0.5, 0.2]]);
+    let mut p = Play::new(10.0, 1.0, vec![[0.0, 1.0], [0.5, 0.2]], vec![]);
     let mut n = 0;
     while p.turn(99.0, 0.01) {
         n += 1;

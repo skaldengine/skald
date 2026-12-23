@@ -233,7 +233,7 @@ end
 
 | | |
 |---|---|
-| `drive.seat(e, { input, cam, pane, view, rumble })` | `e` is an entity with a car. `view` as `drive.view`, each person changes their own. `rumble = false`: this gamepad does not shake |
+| `drive.seat(e, { input, cam, pane, view, rumble, steer })` | `e` is an entity with a car. `view` as `drive.view`, each person changes their own. `rumble = false`: this gamepad does not shake. `steer = false`: something else sets the pedals |
 | `s:drive(dt)` | `drive.input` for this device. While the car has a `driver` only the camera can be changed |
 | `s:look(dt)`, `s:cut()`, `s:hud()` | `drive.camera`, `drive.cut`, `drive.hud` for its part of the screen |
 | `s:place(n, cam)`, `s:remove()` | Another picture, or none. `skald/players` calls them |
@@ -271,7 +271,34 @@ That is the whole game: whoever connects gets a car on the grid, the race starts
 
 `online.state` is `waiting`, `race` or `results`, `online.left` the seconds until the next race, `online.mine()` the [seat](#several-people) at this screen.
 
-With `model = "server"` cars drive on the server, and the pedals of your own car take the way there and back, so use it for games in which driving is not the point. Clients see the cars roll, steer, brake and sound as they do on the server; damage and dirt are not sent.
+### With a server
+
+With `model = "server"` your own car answers at once as well, if [`net.move`](networking.md#moving-the-own-figure) sets its pedals. The server drives the same way and is right in the end. That is the model for a world in which people drive, walk and shoot, and for more than eight of them.
+
+```lua
+local net = require("skald/net")
+local drive = require("skald/drive")
+local seat
+
+net.on("join", function(p)
+    p.figure = world:spawn({ car = "kestrel", pos = v3(p.id * 4, 0, 0), tags = { "car" } })
+end)
+net.move(function(e, input, dt) drive.pedals(e.car, input, dt) end)
+
+function tick(dt)
+    local e = net.me and net.me.figure
+    if not e then return end
+    if not seat or seat.e ~= e then seat = drive.seat(e, { input = net.me.input, steer = false }) end
+    seat:drive(dt)
+    seat:look(dt)
+end
+```
+
+- `drive.pedals(car, input, dt)` turns keys, stick and triggers into pedals and shifts and resets the car. It remembers nothing outside of the car, so the same input always ends the same way.
+- `steer = false`: the seat leaves the pedals alone and only cares for camera and rumble.
+- `held`, `limiter`, `auto`, fuel, tyre wear, damage and the slipstream of your own car come from the server. Tyres and `help` do not: change them on both sides.
+- Without `net.move` the client only shows the car, and the pedals take the way there and back.
+- Clients see the other cars roll, steer, brake and sound as they do on the server, about a tenth of a second late. Their damage and dirt are not sent. The state of your own car costs about 5 kB per second.
 
 ## Opponents
 
@@ -304,7 +331,9 @@ local course = van.car:course(way.points, { level = 0.4, pace = 14 })
 if course:drive(dt) < 3 and van.car.speed < 0.5 then arrived() end
 ```
 
-It starts straight ahead, rounds every corner to a bend of about 5 m radius, stays about a metre from the corner and stops at the last point. It does not turn round on the spot, so ask for a course only where the car already faces the way. Other cars are not seen.
+It starts straight ahead, rounds every corner to a bend of about 5 m radius, stays about a metre from the corner and stops at the last point. Where the way begins more than 60° beside the bonnet, the driver turns the car first: round in one go where there is room, otherwise forwards and backwards at walking pace. A bumper feels the way for it, for walls, other cars and drops. With `agent` the mesh also tells about water and closed areas.
+
+Other cars on the way are passed where there is room beside them, otherwise the driver keeps its distance and waits. People are nothing it cares about until `course:mind` names them.
 
 | Option | Default | |
 |---|---|---|
@@ -312,11 +341,14 @@ It starts straight ahead, rounds every corner to a bend of about 5 m radius, sta
 | `pace` | 100 | m/s at most |
 | `width` | car + 1.6 | m that the driver uses |
 | `surface` | `"gravel"` | [Surface](#surfaces) it reckons with. Something slippery makes it careful |
+| `agent` | | The `[[nav.agent]]` the way comes from. With it the driver knows how much room there is beside the way, up to 5 m to each side, and uses it to get past others. Without it `width` is all there is |
 
 | Member | |
 |---|---|
 | `course:drive(dt)` | Sets the pedals for this step. Returns the metres that are left |
 | `course.left`, `course.length`, `course.off` | Metres to the end, of the whole way, and beside its middle |
-| `course.lost` | Seconds since it cannot get any further |
+| `course.lost` | Seconds since it cannot get any further, also because somebody has been in the way for more than 5 s. 99 when turning did not work |
+| `course.turning` | True while it still turns the car. Until then `left` and `length` are those of the straight lines |
+| `course:mind({ entities })` | Whom it must not run over: drives round them or waits. Replaces the list before |
 | `course.pace` | Can be set on the way, 0 = stop |
 | `course:at(s)` | The place after `s` metres |

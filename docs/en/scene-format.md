@@ -159,6 +159,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. With `rt = false` it shrinks before it disappears. |
 | `collider` | – | See below |
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms, see [Physics](physics.md) |
+| `falls` | 0 | Above 0 the entity stands fixed until [nothing carries it any more](physics.md#what-loses-its-support), then it falls as a body of that many kilograms |
 | `breaks` | true | May break if its model is listed in [`breakables.toml`](physics.md#things-that-break) |
 | `boat` | – | Makes the entity a [boat](#boats-and-things-that-float) |
 | `plane` | – | Gives a loose entity or a boat wings and an engine, see [Planes](planes.md) |

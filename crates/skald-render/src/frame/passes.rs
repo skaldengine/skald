@@ -15,6 +15,7 @@ pub struct Passes {
     pub(super) sky: sky::Sky,
     pub(super) fog: fog::Fog,
     pub(super) composite: composite::Composite,
+    pub(super) cards: cards::Cards,
     pub(super) haze: effects::haze::Haze,
     pub(super) volumes: volumes::Volumes,
     pub contact: contact::Contact,
@@ -53,6 +54,7 @@ impl Passes {
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
+            cards: cards::Cards::new(pl),
             haze: effects::haze::Haze::new(pl),
             volumes: volumes::Volumes::new(pl),
             contact: contact::Contact::new(pl),
@@ -92,4 +94,21 @@ impl Passes {
         }
         Ok(())
     }
+}
+
+/// `skald build` packt die Shader ein, die nach dem Start angemeldet sind. Wer eine Pipeline erst anmeldet, wenn eine
+/// Szene sie braucht, fehlt im fertigen Spiel. Dafür gibt es [`Pipelines::later`]
+#[test]
+fn every_pipeline_is_known_from_the_start() {
+    let mut seen = 0;
+    for f in skald_files::walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/frame")) {
+        let text = std::fs::read_to_string(&f).unwrap();
+        for part in text.split("fn ").filter(|p| p.contains(".refresh()?") || p.contains(".refresh().")) {
+            seen += 1;
+            // Shader des Spiels dürfen beim Entwickeln dazukommen, sie sind bei jedem Start schon da
+            let late = [".compute(\"", ".compute(file", ".add("].iter().any(|n| part.contains(n));
+            assert!(!late || part.contains("own"), "{}: use Pipelines::later in fn {part}", f.display());
+        }
+    }
+    assert!(seen > 2, "nothing was read");
 }

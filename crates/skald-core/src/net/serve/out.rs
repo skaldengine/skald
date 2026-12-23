@@ -1,11 +1,14 @@
 //! Was der Server verschickt: Stände für jeden nach seinem Budget und die Nachrichten der Skripte.
 use super::super::{
     Net,
-    letters::{Letter, SAY, STATE, mark},
+    letters::{Letter, SAY, STATE, mark, whole},
     own::Pin,
 };
 use crate::world::World;
-use skald_net::{bits::Writer, share::Value};
+use skald_net::{
+    bits::Writer,
+    share::{Eye, Value},
+};
 
 impl Net {
     /// Nach dem Schritt: Stand festhalten und verschicken, was jeder braucht
@@ -13,7 +16,9 @@ impl Net {
         let (now, secs, send) = (self.now, self.stage.secs, 1.0 / self.rules.desc.send as f64);
         let figures: Vec<(usize, u32)> =
             self.crowd().filter_map(|(k, p)| Some((k, p.figure.or(p.watching)?))).collect();
-        let eyes: Vec<_> = (0..self.players.len()).map(|k| self.eye_of(w, k).unwrap_or_default().0).collect();
+        let look = |k: usize| self.players[k].as_ref().filter(|p| p.now.dt > 0).map(|p| p.dir());
+        let eye = |k| Eye { pos: self.eye_of(w, k).unwrap_or_default().0, look: look(k) };
+        let eyes: Vec<_> = (0..self.players.len()).map(eye).collect();
         let Some(s) = self.role.serve() else { return };
         s.past.keep(w, &self.stage, self.rules.desc.rewind);
         let ping = secs - s.pinged > 1.0;
@@ -81,7 +86,18 @@ impl Net {
         s.door.flush(&mut *s.line, now);
         if ping {
             self.choose_heir();
-            self.tell_roster();
+            self.tell_pings();
+        }
+    }
+    /// Alles andere an der Liste der Mitspieler ändert sich selten und geht dann ganz hinaus
+    fn tell_pings(&mut self) {
+        let all = self.crowd().map(|(k, p)| (k, whole(p.ping))).collect();
+        let b = Letter::Pings(all).write(&self.rules);
+        let Some(s) = self.role.serve() else { return };
+        for k in 0..s.seats.len() {
+            if s.seats[k].ready {
+                s.write(k, &b);
+            }
         }
     }
     /// Nachricht an einen, oder an alle

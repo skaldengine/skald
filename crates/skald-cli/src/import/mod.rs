@@ -9,17 +9,24 @@ mod folder;
 mod human;
 mod lamps;
 mod limbs;
+mod looks;
 mod material;
 mod merge;
 mod morphs;
 mod motion;
-mod naming;
 mod part;
 mod pose;
+mod prefab;
 mod record;
 mod refs;
+mod roles;
+mod scene;
+mod shade;
 mod single;
+mod size;
 mod skeleton;
+mod solid;
+mod source;
 mod split;
 mod store;
 mod swing;
@@ -47,15 +54,23 @@ pub struct Opts {
     /// Name in the game, default is the file name. For a folder it goes in front of the name of each file
     #[arg(long)]
     name: Option<String>,
-    /// Scale factor, for example 0.01 if the file was made in centimetres
-    #[arg(long, default_value_t = 1.0)]
-    scale: f32,
+    /// Scale factor, for example 0.01 if the file was made in centimetres. Without it the size of a human and of an OBJ
+    /// file is put right if it cannot be true
+    #[arg(long)]
+    scale: Option<f32>,
+    /// Axis that points up in the file, if it is not y or the file lies on its side: y or z
+    #[arg(long, value_parser = ["y", "z"])]
+    up: Option<String>,
     /// Turn around the vertical axis, in degrees. Default 180: forward is +z in glTF and FBX, and −z in Skald
     #[arg(long, allow_hyphen_values = true)]
     turn: Option<f32>,
-    /// Scene in the file, by name. Default is the one the file opens with
-    #[arg(long)]
+    /// Bring the whole file as a scene: every thing at its place, equal ones in one [[place]], with lamps, sun and
+    /// cameras. NAME is the scene in the game, a new one or one that is there
+    #[arg(long, value_name = "NAME", conflicts_with_all = ["split", "motions"])]
     scene: Option<String>,
+    /// Which scene of the file, by name, if it has several. Default is the one the file opens with
+    #[arg(long, value_name = "NAME")]
+    file_scene: Option<String>,
     /// Leave out the skeleton, the model keeps the pose from the file
     #[arg(long = "static")]
     rigid: bool,
@@ -105,7 +120,7 @@ pub fn range(s: &str) -> Result<[f32; 2], String> {
 /// Die Datei mit der Szene, die gewünscht ist
 fn open(o: &Opts) -> Result<Doc> {
     let mut doc = skald_read::open(&o.file)?;
-    if let Some(s) = &o.scene {
+    if let Some(s) = &o.file_scene {
         doc.choose(s)?;
     }
     Ok(doc)
@@ -122,7 +137,8 @@ struct Job<'a> {
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let dir = root.game(game);
     ensure!(dir.join("game.toml").exists(), "Game '{game}' does not exist. Create it with: skald new {game}");
-    ensure!(o.scale > 0.0 && o.scale.is_finite(), "--scale must be greater than 0");
+    ensure!(o.scale.is_none_or(|s| s > 0.0 && s.is_finite()), "--scale must be greater than 0");
+    ensure!(o.scene.as_deref().is_none_or(name_ok), "--scene can only have a–z, digits, _ and -");
     if let Some(o) = record::again(&dir, o)? {
         return one(root, &dir, o.name.as_deref().unwrap_or_default(), &o, None);
     }
@@ -141,11 +157,16 @@ fn one(root: &Workspace, dir: &Path, name: &str, o: &Opts, pack: Option<&str>) -
         return motion::run(root, dir, name, &into());
     }
     let doc = open(o)?;
-    if doc.nodes().iter().all(|n| n.mesh.is_none()) && !doc.list("animations").is_empty() {
+    let moves = o.scene.is_none() && !doc.list("animations").is_empty();
+    if moves && doc.nodes().iter().all(|n| n.mesh.is_none()) {
         motion::tell(&doc);
         return motion::bring(dir, name, &into(), Some(&doc));
     }
     merge::check(dir)?;
     let j = Job { dir: dir.into(), name: name.into(), doc, o };
-    if o.split { split::run(&j) } else { single::run(&j) }
+    match &o.scene {
+        Some(scene) => scene::run(&j, scene),
+        None if o.split => split::run(&j),
+        None => single::run(&j),
+    }
 }

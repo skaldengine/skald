@@ -114,7 +114,7 @@ impl Body<'_> {
 /// Modelle dieses Landes, die ein fertiges Spiel mitbringt
 fn packed(c: &Cooker, land: &str) -> Vec<String> {
     let dir = c.mesh_files(&format!("land_{land}")).1;
-    let (Some(dir), true) = (dir.parent(), files::packed()) else { return vec![] };
+    let (Some(dir), true) = (dir.parent(), files::finished()) else { return vec![] };
     let all = files::list(dir).into_iter().filter(|p| p.extension().is_some_and(|x| x == "skm"));
     let names = all.filter_map(|p| Some(p.file_stem()?.to_str()?.to_string()));
     names.filter(|n| n.starts_with(&format!("land_{land}_"))).collect()

@@ -113,6 +113,8 @@ pub struct EntityDesc {
     pub collider: Option<ColliderDesc>,
     /// Bewegliche Masse in kg, 0 = fest
     pub mass: f32,
+    /// Steht fest und fällt mit so vielen kg, sobald es nichts mehr trägt, 0 = nie
+    pub falls: f32,
     /// Darf zerbrechen, wenn sein Modell in `breakables.toml` steht
     pub breaks: bool,
     /// Schwimmt und lässt sich steuern, `collider` ist dann das Deck
@@ -169,6 +171,7 @@ impl Default for EntityDesc {
             far: 0.0,
             collider: None,
             mass: 0.0,
+            falls: 0.0,
             boat: None,
             plane: None,
             tags: vec![],

@@ -32,7 +32,7 @@ impl World {
         let mut s = Source::new(id, effect, d.pos);
         (s.name, s.follow, s.vel) = (name, follow, vel);
         (s.offset, s.turn, s.rot) = (d.pos, d.quat(), d.quat());
-        (s.scale, s.rate, s.tint) = (d.scale, d.rate, d.color);
+        (s.scale, s.rate, s.tint, s.light) = (d.scale, d.rate, d.color, d.light);
         s.values.clone_from(&d.values);
         self.pursue(&mut s);
         if let Some(n) = s.effect.sound.clone() {
@@ -48,12 +48,12 @@ impl World {
         self.fx.sources.push(s);
         Ok(id)
     }
-    /// Name der Oberfläche eines Dings, 0 = Gelände
-    pub fn matter(&self, id: u32) -> String {
+    /// Name der Oberfläche eines Dings, 0 = Gelände an der Stelle `at`
+    pub fn matter(&self, id: u32, at: Vec3) -> String {
         let s = &self.book.surfaces;
         match self.get(id).and_then(|e| self.surface_of(s, e)) {
             Some(i) => s.get(i).name.clone(),
-            None if id == 0 => self.scene.sound.ground.clone(),
+            None if id == 0 => self.soil_at(at),
             None => self.scene.sound.walls.clone(),
         }
     }

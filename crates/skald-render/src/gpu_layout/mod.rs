@@ -28,6 +28,7 @@ fields/store.rs KindGpu geometry_lists.slang Kind
 fields/store.rs FieldGpu geometry_lists.slang Field
 frame/sieve.rs SieveGpu geometry_lists.slang Sieve
 frame/geometry.rs GeoPush geometry_lists.slang Push
+frame/cards.rs Push cards.slang Push
 frame/pyramid.rs HzbPush hzb.slang HzbPush
 frame/contact.rs Push contact_trace.slang Push
 frame/lighting.rs Push rt_parts.slang Push
@@ -72,6 +73,7 @@ lamps/gpu.rs PatchGpu lamp_types.slang Patch
 land/look.rs LandGpu land_types.slang LandLook
 res/face.rs FaceGpu face.slang Face
 view/air.rs AirGpu air_types.slang Air
+view/cards.rs CardGpu cards.slang Card
 view/contact.rs ContactGpu contact_types.slang Contact
 view/flat.rs SpriteGpu flat_types.slang Sprite
 view/flat.rs GlimGpu flat_types.slang Glim
