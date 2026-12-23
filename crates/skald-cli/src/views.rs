@@ -11,7 +11,7 @@ use skald_core::{assets::Assets, script::Game};
 struct Pictures {
     picture: Vec<Picture>,
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Picture {
     pub name: String,
@@ -24,9 +24,12 @@ pub struct Picture {
     pub cam: Option<Vec3>,
     pub target: Option<Vec3>,
     pub fov: Option<f32>,
-    /// Erlaubte Abweichung in Prozent der Fläche
+    /// Auf so viel Prozent der Fläche darf ein Unterschied auffallen
     #[serde(default = "two")]
     pub limit: f32,
+    /// Höchster mittlerer FLIP-Wert
+    #[serde(default = "tenth")]
+    pub flip: f32,
     /// Höchste Zeit auf der Grafikkarte in ms, 0 = egal
     #[serde(default)]
     pub max_ms: f32,
@@ -37,27 +40,24 @@ pub struct Picture {
 fn two() -> f32 {
     2.0
 }
+fn tenth() -> f32 {
+    0.1
+}
 
 /// Ansichten des Spiels. Hat es keine, jede Szene zu drei Zeitpunkten
 pub fn load(a: &Assets) -> Result<Vec<Picture>> {
     if skald_files::exists(a.game.join("pictures.toml")) {
         return Ok(a.toml::<Pictures>("pictures.toml")?.picture);
     }
-    let one = |scene: &String, at: f32| Picture {
-        name: format!("{scene} {at} s"),
-        scene: scene.clone(),
-        at,
-        eval: String::new(),
-        cam: None,
-        target: None,
-        fov: None,
-        limit: two(),
-        max_ms: 0.0,
-        ui: true,
-    };
+    let one =
+        |scene: &String, at: f32| Picture { name: format!("{scene} {at} s"), ui: true, ..Picture::plain(scene, at) };
     Ok(a.list("scenes", "toml").iter().flat_map(|s| [1.0, 4.0, 10.0].map(|t| one(s, t))).collect())
 }
 impl Picture {
+    /// Der Blick des Spiels in einer Szene
+    pub fn plain(scene: &str, at: f32) -> Self {
+        Self { name: scene.into(), scene: scene.into(), at, limit: two(), flip: tenth(), ..Self::default() }
+    }
     /// Szene bis zum Zeitpunkt laufen lassen. Rückgabe: Bild und Blick darauf, zum Messen.
     pub fn shoot(&self, e: &mut Engine) -> Result<(Img, Eye)> {
         let g = Game::new(&e.a, &self.scene, Default::default())?;

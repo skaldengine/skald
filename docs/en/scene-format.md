@@ -445,6 +445,16 @@ wind = true
 collide = 0.3
 ```
 
+### `[[accept]]`: a finding that is meant to be
+
+[`skald inspect`](seeing.md#skald-inspect) no longer reports what is listed here. The game itself ignores it.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `kind` | required | Kind of finding, for example `floats`. `skald inspect --only list` shows all |
+| `thing` | `""` | Name or model, `*` at the end stands for any rest. Empty: the picture as a whole |
+| `reason` | required | Why it is right |
+
 ### `[[zone]]`: parts of a large world
 
 A world that is too large for one scene is a main scene with zones. Each zone is a scene file of its own. It is built in the background when the camera comes near, and it leaves again when the camera is far away. Nothing stops for it.
@@ -613,6 +623,7 @@ Fixed views for `skald compare`. See [Testing](testing.md#comparing-pictures).
 | `at` | 0 | Seconds to simulate first |
 | `eval` | `""` | Luau to run before the picture |
 | `cam`, `target`, `fov` | – | View. Without them the game's own camera is used. |
-| `limit` | 2.0 | Allowed deviation in percent |
+| `limit` | 2.0 | On so many percent of the picture a difference may be visible |
+| `flip` | 0.1 | Largest mean [FLIP](seeing.md#comparing-pictures-as-the-eye-does) value |
 | `max_ms` | 0 | Allowed GPU time, 0 = not checked |
 | `ui` | false | Include the interface |
