@@ -3,6 +3,7 @@
 use super::{
     Ask, Go,
     ctx::{Ctx, Me, damp, dir_of, level, stand, wrap, yaw_of},
+    way::Way,
 };
 use crate::phys::Blob;
 use glam::{Quat, Vec3};
@@ -25,6 +26,8 @@ pub struct Swim {
     pub t: f32,
     /// Sekunden unter Wasser
     pub below: f32,
+    /// Grund unter ihr
+    pub floor: f32,
     s: f32,
 }
 impl Swim {
@@ -38,7 +41,7 @@ impl Swim {
             // Wer hineinspringt, taucht ein und kommt wieder hoch
             let v = Vec3::new(me.vel.x * 0.6, me.vel.y * 0.45, me.vel.z * 0.6).clamp_length_max(6.0 * s);
             let deep = sunk > 2.4 * s;
-            Self { under: deep, v, pitch: 0.0, roll: 0.0, t: 0.0, below: 0.0, s }
+            Self { under: deep, v, pitch: 0.0, roll: 0.0, t: 0.0, below: 0.0, floor: ground, s }
         })
     }
     /// Bewegung, Tempo der Animation und wie sehr Stoff schwebt
@@ -69,6 +72,14 @@ impl Swim {
             self.v -= n * self.v.dot(n).min(0.0);
         }
         me.pos += to - mid;
+        // Aufrecht reichen die Beine tiefer: über dem Grund hebt sie sich, ehe die Füße hineingeraten
+        self.floor = cx.floor(me.pos + Vec3::Y * 0.96 * s, 2.0 * s).map_or(f32::MIN, |f| f.0.y);
+        let legs = (body * Vec3::Y).y.max(0.0) * 0.96 + 0.12;
+        let lift = self.floor + (legs - 0.96) * s - me.pos.y;
+        if lift > 0.0 {
+            me.pos.y += lift * damp(12.0, dt);
+            self.v.y = self.v.y.max(0.0);
+        }
         me.vel = (to - mid) / dt;
         (body, self.leave(me, ask, w.y, cx))
     }
@@ -121,7 +132,7 @@ impl Swim {
         } else {
             8.0 + 76.0 * ((speed - 0.35) / 0.8).clamp(0.0, 1.0)
         };
-        self.pitch += (to.clamp(0.0, 168.0) - self.pitch) * damp(4.2, dt);
+        self.pitch += ((to.clamp(0.0, 168.0) - self.pitch) * damp(4.2, dt)).clamp(-230.0 * dt, 230.0 * dt);
         let lie = Quat::from_axis_angle(dir_of(me.yaw).cross(Vec3::Y), -self.pitch.to_radians());
         stand(lie * dir_of(me.yaw), lie * Vec3::Y) * Quat::from_rotation_y(self.roll.to_radians())
     }
@@ -145,12 +156,18 @@ impl Swim {
         // Ein Ufer oder ein Steg in Reichweite: hinausziehen
         let push = way.length() > 0.5 && self.v.dot(dir) < 0.6 * s;
         if ask.jump || push {
-            let from = me.pos.with_y(y - 1.44 * s);
-            let l = cx.lips(from - dir * 0.1 * s, dir, 1.3 * s, 2.5 * s, 1.05 * s).into_iter().next()?;
-            let room = cx.shelf(me, &l).room?;
-            let w = cx.mantle(me, &l, room, "climb_out");
-            return w.clear(cx, 0.35).then(|| Go::Way(Box::new(w)));
+            return cx.ashore(me, y, dir).map(|w| Go::Way(Box::new(w)));
         }
         None
+    }
+}
+impl Ctx<'_> {
+    /// Aus dem Wasser (Spiegel bei `y`) auf ein Ufer oder einen Steg in Richtung `dir`
+    pub fn ashore(&self, me: &Me, y: f32, dir: Vec3) -> Option<Way> {
+        let s = self.s;
+        let from = me.pos.with_y(y - 1.44 * s) - dir * 0.1 * s;
+        let l = self.lips(from, dir, 1.3 * s, 2.5 * s, 1.05 * s).into_iter().next()?;
+        let w = self.mantle(me, &l, self.shelf(me, &l).room?, "climb_out");
+        w.clear(self, 0.35).then_some(w)
     }
 }

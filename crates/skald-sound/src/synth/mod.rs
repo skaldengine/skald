@@ -74,24 +74,30 @@ mod tests {
     use super::*;
     #[test]
     fn every_sound_is_audible_and_in_bounds() {
+        let mut bad = vec![];
         for n in names() {
             let mut s = make(n, 5, [0.8, 1.0, 0.6, 0.5]).unwrap();
-            let (mut e, mut most, mut count) = (0.0, 0.0f32, 0);
-            for _ in 0..400 {
+            let (mut e, mut most, mut count, mut over) = (0.0, 0.0f32, 0, false);
+            // Metall klingt sechs Sekunden
+            for _ in 0..if ends(n) { 1400 } else { 400 } {
                 let mut x = [[0.0; 2]; 240];
                 let go = s.fill(&mut x);
                 e += x.iter().map(|x| x[0] * x[0]).sum::<f32>();
                 most = x.iter().fold(most, |m, x| m.max(x[0].abs()));
                 count += 240;
                 if !go {
+                    over = true;
                     break;
                 }
             }
-            assert_eq!(ends(n), count < 400 * 240, "{n}");
+            assert_eq!(ends(n), over, "{n}");
             let rms = crate::db((e / count as f32).sqrt());
             println!("{n:10} {rms:6.1} dB, peak {:5.1} dB, {:.2} s", crate::db(most), count as f32 / 48000.0);
-            assert!((-46.0..-10.0).contains(&rms) && most < 1.5, "{n}: {rms} dB, peak {most}");
+            if !(-46.0..-10.0).contains(&rms) || most >= 1.5 {
+                bad.push(format!("{n}: {rms:.1} dB, peak {most:.2}"));
+            }
         }
+        assert!(bad.is_empty(), "{bad:?}");
     }
     #[test]
     fn same_seed_same_sound() {

@@ -1,6 +1,7 @@
 //! Was das Spiel dem Renderer für ein Bild übergibt.
 mod air;
 mod camera;
+mod contact;
 mod curve;
 mod develop;
 #[cfg(feature = "editor")]
@@ -10,6 +11,7 @@ mod instance;
 
 pub use air::*;
 pub use camera::Camera;
+pub use contact::{ContactDesc, ContactGpu};
 pub use curve::{CURVE, curve};
 pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
 #[cfg(feature = "editor")]

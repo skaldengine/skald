@@ -161,7 +161,8 @@ def fels(p):
     d = np.maximum(d, -s)
     # Die Fläche zum freien Klettern hat tiefere Lagen: echte Griffe
     (x0, x1), (y0, y1), (z0, z1) = WAND
-    drin = st(x0, x0 + 0.6, p[:, 0]) * st(x1, x1 - 0.6, p[:, 0]) * st(y0, y0 + 0.5, p[:, 1]) * st(y1 - 0.5, y1 - 1.1, p[:, 1])
+    drin = st(x0, x0 + 0.6, p[:, 0]) * st(x1, x1 - 0.6, p[:, 0])
+    drin = drin * st(y0, y0 + 0.5, p[:, 1]) * st(y1 - 0.5, y1 - 1.1, p[:, 1])
     drin = drin * st(z0, z0 + 0.4, p[:, 2])
     griff = noise(p, (1.3, 2.6, 1.3), 2, 0.5, 51)
     d = d - 0.10 * drin * np.clip(griff + 0.15, -0.3, 0.6)

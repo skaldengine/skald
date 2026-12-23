@@ -107,6 +107,14 @@ impl Travel {
                 return Some(go);
             }
         }
+        // Bis zur Brust im Wasser: das Ufer ist hoch, aber das Wasser trägt mit
+        if (ask.jump || auto)
+            && let Some(w) = cx.w.wet(me.pos + Vec3::Y * 0.5 * s)
+            && w.y - me.pos.y > 0.7 * s
+            && let Some(w) = cx.ashore(me, w.y, dir)
+        {
+            return Some(Go::Way(Box::new(w)));
+        }
         // Gegen eine Wand drücken, an der man klettern kann
         if ask.jump || auto {
             let wall = if self.opts.free == Free::None { None } else { Wall::find(me, dir, self.soil(), cx) };
@@ -160,7 +168,7 @@ impl Travel {
         {
             return way(w);
         }
-        way(cx.leap(me, l, "leap"))
+        if cx.dangles(l) { way(cx.leap(me, l, "leap")) } else { None }
     }
     /// Hinab: an der Kante hängen, die Leiter hinunter
     fn downward(&mut self, me: &mut Me, dir: Vec3, cx: &Ctx) -> Option<Go> {
@@ -192,7 +200,7 @@ impl Travel {
         let l = cx.lips(base, dir, 1.35 * s, 2.35 * s, 0.75 * s).into_iter().rfind(|l| l.n.dot(dir) < -0.45);
         if let Some(l) = l {
             let low = cx.floor(l.p + l.n * 0.3 * s, 1.9 * s).is_some();
-            if !low {
+            if !low && cx.dangles(&l) {
                 return Some(Go::Way(Box::new(cx.catch(me, &l))));
             }
             let sh = cx.shelf(me, &l);

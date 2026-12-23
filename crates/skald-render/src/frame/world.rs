@@ -85,14 +85,15 @@ impl Scene<'_> {
         }
         // Durchbrochene Blätter prüft der Strahl nur in der Nähe genau
         let far = i.xform.w_axis.truncate().distance(self.eye.pos) - m.gpu.sphere[3] * self.table[k].scale > 14.0;
-        // 8: steht dem Wasser im Weg, 16: Figuren, 32: hält Regen ab
-        let mask = 1 | if i.skinned.is_some() {
-            16
-        } else if i.flags & I_WIND == 0 {
-            8 | 32
-        } else {
-            32
-        };
+        // 8: steht dem Wasser im Weg, 16: Figuren, 32: hält Regen ab, 64: Gelände
+        let mask =
+            1 | if i.skinned.is_some() {
+                16
+            } else if i.flags & I_WIND == 0 {
+                8 | 32
+            } else {
+                32
+            } | if i.flags & I_TERRAIN != 0 { 64 } else { 0 };
         Some(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, mask, blas, far))
     }
 }

@@ -28,12 +28,13 @@ impl Swing {
             let free = limbs.0[k].goal().w < 0.5;
             let mid = self.s - APART * 0.5 * s;
             let off = self.at[k] - mid;
-            let far = off.abs() > (APART * 0.5 + 0.17) * s;
-            if free || (far && limbs.may(k)) {
+            let far = off.abs() > (APART * 0.5 + 0.12) * s;
+            let other = (self.at[1 - k] - mid) * off.signum();
+            if free || (far && other < off.abs() && limbs.may(k)) {
                 if far {
                     self.at[k] = mid - off.signum() * (APART * 0.5 + 0.10) * s;
                 }
-                limbs.0[k].reach(self.grip(k, anchor), 0, if self.t < 0.3 { 0.09 } else { 0.2 }, 0.05 * s);
+                limbs.0[k].reach(self.grip(k, anchor), 0, if self.t < 0.3 { 0.09 } else { 0.15 }, 0.05 * s);
             } else {
                 limbs.0[k].track(self.grip(k, anchor));
             }
@@ -42,6 +43,11 @@ impl Swing {
     pub(super) fn feet(&mut self, me: &Me, limbs: &mut Limbs, body: Quat, moved: Vec3, cx: &Ctx) {
         let s = cx.s;
         let r = body * Vec3::X;
+        // Zwischen Wand und Seil setzen die Füße neu an, statt hinüberzurutschen
+        let new = std::mem::replace(&mut self.treads, self.wall.is_some()) != self.wall.is_some();
+        if new {
+            limbs.0[FOOT..].iter_mut().for_each(|l| l.free(0.12));
+        }
         if let Some(n) = self.wall {
             let flat = level(n).normalize_or(-self.face);
             let hips = me.pos + Vec3::Y * 0.96 * s;
@@ -77,7 +83,11 @@ impl Swing {
             let at = self.hand - self.up * (self.long() + if k == 0 { 0.05 } else { 0.0 } * s) + r * side * s;
             let tip = (self.up + body * Vec3::NEG_Z * 0.8).normalize_or(self.up);
             let g = sole_grip(at, tip, -(body * Vec3::NEG_Z));
-            if l.goal().w < 0.5 { l.reach(g, 0, 0.25, 0.0) } else { l.track(g) }
+            if l.goal().w >= 0.5 {
+                l.track(g)
+            } else if !l.busy() {
+                l.reach(g, 0, 0.25, 0.0)
+            }
         }
     }
 }

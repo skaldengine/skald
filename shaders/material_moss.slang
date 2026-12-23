@@ -15,6 +15,7 @@ Surf moss_at(Frame* f, float3 p, float3 n, float3 dx, float3 dy, float dist, flo
     l.metal = 0;
     l.bump = 1.2;
     l.pom = 0;
+    l.hex = -1;
     Surf q = biplanar(l, p, n, dx, dy);
     if (dist < 34) { // Polster: Buckel von Handgröße
         float3 c = p * 4.1 + (fbm3(p * 1.7, 2) - .5) * 5;

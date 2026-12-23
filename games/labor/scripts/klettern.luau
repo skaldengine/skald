@@ -71,6 +71,7 @@ function draw()
     if hurt > 0.02 then ui:rect(0, 0, ui.width, 1080, { 0.5, 0.02, 0, math.min(hurt, 1) * 0.35 }) end
     if shown > 0.02 then
         local text = string.gsub(told, "{(%a+)}", if input.pad then PAD else KEYS)
-        ui:text(ui.width / 2, 1080 - 90, text, { size = 22, align = 0.5, color = { 1, 0.95, 0.85, shown }, shadow = 0.8 })
+        local style = { size = 22, align = 0.5, color = { 1, 0.95, 0.85, shown }, shadow = 0.8 }
+        ui:text(ui.width / 2, 1080 - 90, text, style)
     end
 end
