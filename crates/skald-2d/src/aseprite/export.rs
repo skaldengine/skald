@@ -42,7 +42,7 @@ pub fn parse(b: &[u8]) -> Result<Ase> {
         tags.push(Tag { name, from, to, way, once });
     }
     let clips = clips(&tags, &times);
-    Ok(Ase { cells, shift, size, clips })
+    Ok(Ase { cells, shift, size, clips, pieces: vec![] })
 }
 /// Die letzte Zahl in `hero 12.aseprite`
 fn number(n: &str) -> u64 {

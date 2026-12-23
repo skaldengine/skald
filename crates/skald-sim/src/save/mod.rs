@@ -1,5 +1,7 @@
-//! Spielstände: Spalten hintereinander, die Bytes nach Wertigkeit sortiert, damit sie sich gut packen lassen. Ein
-//! neueres Spiel darf andere Felder und Häuser haben: Zugeordnet wird nach Namen.
+//! Spielstände: vorn, was es gibt, dahinter die Spalten. Ein neueres Spiel darf andere Felder und Häuser haben:
+//! Zugeordnet wird nach Namen.
+mod pack;
+
 use crate::{
     Land, Sim, SimDesc,
     flow::Order,
@@ -8,11 +10,10 @@ use crate::{
     table::{Data, Id, Table, Type},
     town::{Books, col},
 };
-use anyhow::{Context, Result, ensure};
+use anyhow::Result;
+use pack::{Body, Raw, pack};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-
-const MARK: &[u8; 8] = b"skaldsm1";
 
 #[derive(Serialize, Deserialize)]
 struct Head {
@@ -47,31 +48,18 @@ struct TownHead {
     zones: Vec<(u8, u32)>,
     zone_names: Vec<String>,
 }
-/// Die Bytes gleicher Stelle nebeneinander: Zahlen, die sich ähneln, unterscheiden sich nur in den hinteren
-fn shuffle(v: impl ExactSizeIterator<Item = u32> + Clone, out: &mut Vec<u8>) {
-    (0..4).for_each(|k| out.extend(v.clone().map(|x| (x >> (8 * k)) as u8)));
-}
-fn unshuffle(from: &mut &[u8], n: usize) -> Result<Vec<u32>> {
-    ensure!(from.len() >= n * 4, "the saved simulation is cut off");
-    let (a, rest) = from.split_at(n * 4);
-    *from = rest;
-    Ok((0..n).map(|i| (0..4).map(|k| (a[k * n + i] as u32) << (8 * k)).sum()).collect())
-}
 impl Sim {
     pub fn save(&self) -> Result<Vec<u8>> {
+        // Erst nur, wo alles liegt. Kopiert, sortiert und gepackt wird auf allen Kernen
         let mut body = vec![];
         let mut tables = vec![];
         for (i, t) in self.stage.tables.iter().enumerate() {
             let skip = if i == 0 { crate::ground::LAYERS } else { 0 };
-            shuffle(t.turns().iter().map(|t| *t as u32), &mut body);
-            shuffle(t.live().iter().copied(), &mut body);
-            shuffle(t.frees().iter().copied(), &mut body);
-            for c in &t.cols[skip..] {
-                match &c.data {
-                    Data::F(v) => shuffle(v.iter().map(|v| v.to_bits()), &mut body),
-                    Data::U(v) => shuffle(v.iter().copied(), &mut body),
-                }
-            }
+            body.extend([Raw::Short(t.turns()), Raw::Word(t.live()), Raw::Word(t.frees())]);
+            body.extend(t.cols[skip..].iter().map(|c| match &c.data {
+                Data::F(v) => Raw::Real(v),
+                Data::U(v) => Raw::Word(v),
+            }));
             let words = |c: &crate::table::Column| match &c.kind {
                 Type::Choice(w) => w.to_vec(),
                 _ => vec![],
@@ -101,23 +89,16 @@ impl Sim {
             town,
         };
         let head = serde_json::to_vec(&head)?;
-        let mut all = (head.len() as u32).to_le_bytes().to_vec();
-        all.extend(head);
+        let size = (head.len() as u32).to_le_bytes();
+        let mut all = vec![Raw::Text(&size), Raw::Text(&head)];
         all.extend(body);
-        let mut out = MARK.to_vec();
-        out.extend((all.len() as u64).to_le_bytes());
-        out.extend(zstd::bulk::compress(&all, 3)?);
-        Ok(out)
+        pack(&all)
     }
     /// Eine Simulation nach dieser Beschreibung, mit dem Zustand aus einem Spielstand
     pub fn load(desc: SimDesc, land: &dyn Land, bytes: &[u8]) -> Result<Self> {
-        ensure!(bytes.len() > 16 && &bytes[..8] == MARK, "this is not a saved simulation");
-        let size = u64::from_le_bytes(bytes[8..16].try_into()?) as usize;
-        let all = zstd::bulk::decompress(&bytes[16..], size.min(1 << 31)).context("the saved simulation is damaged")?;
-        ensure!(all.len() > 4, "the saved simulation is damaged");
-        let n = u32::from_le_bytes(all[..4].try_into()?) as usize;
-        let head: Head = serde_json::from_slice(all.get(4..4 + n).context("the saved simulation is cut off")?)?;
-        let mut body = &all[4 + n..];
+        let mut body = Body::unpack(bytes)?;
+        let n = u32::from_le_bytes(body.text(4)?.try_into()?) as usize;
+        let head: Head = serde_json::from_slice(body.text(n)?)?;
         let mut s = Self::empty(desc, land, head.seed)?;
         for sheet in &head.tables {
             s.read_table(sheet, &mut body)?;
@@ -152,10 +133,10 @@ impl Sim {
         }
         Ok(s)
     }
-    fn read_table(&mut self, sheet: &Sheet, body: &mut &[u8]) -> Result<()> {
+    fn read_table(&mut self, sheet: &Sheet, body: &mut Body) -> Result<()> {
         let n = sheet.rows;
-        let turn = unshuffle(body, n)?.into_iter().map(|t| t as u16).collect();
-        let (live, free) = (unshuffle(body, n)?, unshuffle(body, sheet.free)?);
+        let turn = body.column(n)?.into_iter().map(|t| t as u16).collect();
+        let (live, free) = (body.column(n)?, body.column(sheet.free)?);
         let k = self.stage.tables.iter().position(|t| t.name == sheet.name);
         // Hat sich der Boden geändert, gelten die Schichten von vorn
         let mut to: Option<&mut Table> =
@@ -165,7 +146,7 @@ impl Sim {
         }
         let mut lost = vec![];
         for (name, words) in &sheet.columns {
-            let v = unshuffle(body, n)?;
+            let v = body.column(n)?;
             let Some(t) = &mut to else { continue };
             let Some(c) = t.col(name) else { continue };
             let new: Option<Vec<Option<u32>>> = match &t.cols[c].kind {

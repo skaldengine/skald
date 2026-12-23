@@ -3,7 +3,7 @@ use super::{home::MARGIN, *};
 
 impl Town {
     pub(super) fn business(&mut self, s: &mut Stage, h: usize) {
-        let w = self.works(s, h).clone();
+        let w = self.works_of(s, h);
         let hour = self.now.tick / self.now.per_hour;
         self.worth(s, h, &w);
         if s.tables[HOUSES].f(BURNING)[h] > 0.0 {
@@ -22,10 +22,11 @@ impl Town {
             }
         }
         self.order(s, h, &w);
+        self.stock_in(s, h, &w);
         if w.gate {
             self.export(s, h, &w);
         }
-        if hour % 24 == h as u32 % 24 && (w.desc.workers > 0 || w.desc.upkeep > 0.0 || !w.sells.is_empty()) {
+        if hour % 24 == h as u32 % 24 && (w.trades() || w.desc.upkeep > 0.0) {
             self.settle_up(s, h, &w);
         }
     }
@@ -127,6 +128,7 @@ impl Town {
             self.books.flow("upkeep", -d.upkeep);
             s.tables[HOUSES].u_mut(WANTS)[h] =
                 if self.books.money > self.books.reserve as f64 { d.workers } else { d.workers.div_ceil(2) };
+            self.hand_over(s, h, w);
             return;
         }
         let wages = self.books.wage * d.workers as f32;
@@ -136,7 +138,8 @@ impl Town {
         self.books.town("ground rent", rent as f64);
         let cash = t.f(CASH)[h];
         // Was nicht für Löhne und Zutaten gebraucht wird, bekommen die, die hier arbeiten
-        let store: f32 = w.buys.iter().map(|g| self.books.prices[*g] * w.store[*g] * 0.8).sum();
+        let goods = w.buys.iter().chain(&w.keeps);
+        let store: f32 = goods.map(|g| self.books.prices[*g] * w.store[*g] * 0.8).sum();
         let keep = wages * 6.0 + store + d.upkeep * 3.0;
         let staff = self.staff[h].clone();
         if cash > keep && !staff.is_empty() {
@@ -175,7 +178,7 @@ impl Town {
         let wages = self.books.wage * w.desc.workers as f32 / 10.0;
         let gain = |r: &usize| self.margin(*r) / self.list.recipes[*r].hours;
         let best = w.recipes.iter().map(gain).fold(f32::MIN, f32::max);
-        let sells = !w.sells.is_empty() && w.recipes.is_empty();
+        let sells = !(w.sells.is_empty() && w.keeps.is_empty()) && w.recipes.is_empty();
         if best > wages || sells && s.tables[HOUSES].f(BUSY)[h] >= 0.0 && s.tables[HOUSES].f(DAMAGE)[h] < 1.0 {
             let put = keep * 0.5;
             s.tables[HOUSES].f_mut(CASH)[h] += put;
@@ -189,10 +192,11 @@ impl Town {
     }
     /// Geld, mit dem ein Betrieb anfängt
     pub(crate) fn capital(&self, w: &Works) -> f32 {
-        if w.desc.public || w.desc.workers == 0 && w.sells.is_empty() {
+        if w.desc.public || !w.trades() {
             return 0.0;
         }
-        let store: f32 = w.buys.iter().map(|g| self.books.prices[*g] * w.store[*g]).sum();
+        let goods = w.buys.iter().chain(&w.keeps);
+        let store: f32 = goods.map(|g| self.books.prices[*g] * w.store[*g]).sum();
         self.books.wage * w.desc.workers as f32 * 6.0 + store
     }
     /// Lage: wie gern man hier wäre
@@ -220,7 +224,7 @@ impl Town {
             // Ein Betrieb raucht, wenn darin gearbeitet wird
             let on = if w.desc.workers > 0 && !w.desc.public { (t.u(PRESENT)[h] > 0) as u32 as f32 } else { 1.0 };
             let p = Vec2::new(t.f(X)[h], t.f(Z)[h]);
-            for (l, much, r) in w.spreads.clone() {
+            for (l, much, r) in w.spreads.iter().copied() {
                 let v = s.tables[crate::rule::CELLS].f_mut(l);
                 if r <= g.cell {
                     v[g.at(p.x, p.y)] += much * on * dt;

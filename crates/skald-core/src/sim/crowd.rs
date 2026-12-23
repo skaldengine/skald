@@ -3,11 +3,11 @@
 use super::{
     Living,
     draw::{GRAIN, SHADE, luck, turn},
-    look::Look,
+    look::{Look, Paint},
 };
 use crate::world::World;
 use glam::{Vec2, Vec3};
-use skald_render::{Crowd, Gait, MOST_WALKERS, Walker};
+use skald_render::{Crowd, Dress, Gait, MOST_WALKERS, Walker};
 use skald_sim::{
     flow::{PACE, WAS_X, WAS_Z},
     table::{HEADING, X, Z},
@@ -23,7 +23,8 @@ const STEP: f32 = 6.0;
 #[derive(Default)]
 pub(super) struct Far {
     crowd: Option<Crowd>,
-    steps: Vec<Option<Steps>>,
+    /// Je Aussehen, darin je Kleid. Leer: Es hat keine Modelle
+    steps: Vec<Vec<Steps>>,
     /// Halbmesser des größten Modells
     reach: f32,
     /// Je Tabelle: Diese Zeilen zeichnet niemand sonst
@@ -46,11 +47,11 @@ struct Steps {
     rate: f32,
 }
 impl Steps {
-    fn new(l: &Look, gaits: &mut Vec<Gait>, models: &mut Vec<String>) -> Option<Self> {
+    fn new(l: &Look, paint: Option<&Paint>, gaits: &mut Vec<Gait>, models: &mut Vec<Dress>) -> Option<Self> {
         let mut add = |v: &[String], rate: f32| {
             let gait = Gait { first: models.len() as u32, count: v.len() as u32, rate, pad: 0 };
             (!v.is_empty()).then(|| {
-                models.extend_from_slice(v);
+                models.extend(v.iter().map(|m| Dress { model: m.clone(), paint: paint.cloned() }));
                 gaits.push(gait);
                 gaits.len() - 1
             })
@@ -63,6 +64,13 @@ impl Steps {
         let walk = add(&l.walk, 0.0).map_or((idle, 0.0), |g| (g, per));
         let load = add(&l.load, 0.0).map_or(walk, |g| (g, per));
         Some(Self { walk, load, idle, rate: if l.idle.is_empty() { 0.0 } else { rate } })
+    }
+    /// Für jedes Kleid eigene, ohne Kleider einmal
+    fn all(l: &Look, gaits: &mut Vec<Gait>, models: &mut Vec<Dress>) -> Vec<Self> {
+        if l.paints.is_empty() {
+            return Self::new(l, None, gaits, models).into_iter().collect();
+        }
+        l.paints.iter().filter_map(|p| Self::new(l, Some(p), gaits, models)).collect()
     }
 }
 /// Einer, der hinein soll: Zeile und, wenn man ihn sieht, sein Weg
@@ -106,8 +114,8 @@ impl Living {
             rows.insert(table, mine);
         };
         for (k, kind) in self.sim.kinds.iter().enumerate() {
-            if let (Some(l), Some(s)) = (&self.looks.kinds[k], self.far.steps[k]) {
-                keep(kind.table, self.far_kind(w, kind.table, l, s));
+            if let (Some(l), false) = (&self.looks.kinds[k], self.far.steps[k].is_empty()) {
+                keep(kind.table, self.far_kind(w, kind.table, l, &self.far.steps[k]));
             }
         }
         if let Some(t) = town.filter(|_| !self.looks.people.is_empty()) {
@@ -124,8 +132,8 @@ impl Living {
         let (mut gaits, mut models) = (vec![], vec![]);
         let l = &self.looks;
         let all = l.kinds.iter().map(|k| k.as_ref()).chain(l.people.iter().chain(&l.children).map(Some));
-        let steps = all.map(|l| l.and_then(|l| Steps::new(l, &mut gaits, &mut models))).collect();
-        let reach = models.iter().map(|m: &String| w.reach_of(m)).fold(1.0, f32::max);
+        let steps = all.map(|l| l.map_or(vec![], |l| Steps::all(l, &mut gaits, &mut models))).collect();
+        let reach = models.iter().map(|m: &Dress| w.reach_of(&m.model)).fold(1.0, f32::max);
         Far { crowd: Some(Crowd::new(gaits, models)), steps, reach, ..Default::default() }
     }
     /// `None`: Er ist nah oder hervorgehoben und bleibt ein Ding. Sonst, ob man ihn noch sieht
@@ -133,7 +141,7 @@ impl Living {
         let d = w.eye_near(p).distance(p);
         (d > SHADE + STEP && !self.marked.contains(&id)).then_some(l.desc.far <= 0.0 || d < l.desc.far)
     }
-    fn far_kind(&self, w: &World, table: usize, l: &Look, s: Steps) -> Vec<Found> {
+    fn far_kind(&self, w: &World, table: usize, l: &Look, all: &[Steps]) -> Vec<Found> {
         let t = &self.sim.stage.tables[table];
         let moves = t.cols.get(WAS_X).is_some_and(|c| c.name == "was_x");
         let (x, z, yaw) = (t.f(X), t.f(Z), t.f(HEADING));
@@ -148,6 +156,7 @@ impl Living {
             }
             let a = if moves { high(t.f(WAS_X)[r], t.f(WAS_Z)[r]) } else { b };
             let (way, luck) = (Vec2::new(a.x - b.x, a.z - b.z).length(), luck(r));
+            let s = &all[l.dress(luck).unwrap_or(0)];
             let (gait, phase) = if way > 0.003 {
                 (s.walk.0, ((t.f(PACE)[r] - way) * s.walk.1, way * s.walk.1))
             } else {
@@ -178,7 +187,7 @@ impl Living {
             if !self.beyond(w, look, b, super::code(PEOPLE, p.id(r)))? {
                 return Some((r as u32, None));
             }
-            let s = self.far.steps[kinds + f.look]?;
+            let s = self.far.steps[kinds + f.look].get(look.dress(f.luck).unwrap_or(0))?;
             let (a, d, here) = t.walker(stage, r, 0.0)?;
             let (gait, per) = if p.u(DOING)[r] == SHOPS { s.load } else { s.walk };
             let phase = ((here + f.lag()) * per, (there - here) * per);
@@ -205,13 +214,26 @@ mod tests {
     fn a_look_without_poses_stands() {
         let (mut g, mut m) = (vec![], vec![]);
         let l = Look { model: names("bush", 1), ..Default::default() };
-        let s = Steps::new(&l, &mut g, &mut m).unwrap();
+        let s = Steps::new(&l, None, &mut g, &mut m).unwrap();
         assert_eq!((s.walk, s.load, s.idle, s.rate), ((0, 0.0), (0, 0.0), 0, 0.0));
-        assert_eq!(Steps::new(&Look::default(), &mut g, &mut m), None);
+        assert_eq!(Steps::new(&Look::default(), None, &mut g, &mut m), None);
         let l = Look { walk: names("man", 8), idle: names("rest", 4), ..Default::default() };
-        let s = Steps::new(&l, &mut g, &mut m).unwrap();
+        let s = Steps::new(&l, None, &mut g, &mut m).unwrap();
         assert_eq!((s.idle, s.walk.0, s.load.0), (1, 2, 2));
         assert_eq!((g[2].first, g[2].count, m.len()), (5, 8, 13));
         assert!((s.walk.1 - 1.0 / 1.4).abs() < 1e-6 && (g[1].rate - 1.0 / 3.0).abs() < 1e-6);
+    }
+    #[test]
+    fn everybody_keeps_their_clothes() {
+        let paint = |to: &str| Paint::new([("wool".to_string(), to.to_string())].into());
+        let l = Look { walk: names("man", 8), paints: vec![paint("red"), paint("blue")], ..Default::default() };
+        let (mut g, mut m) = (vec![], vec![]);
+        let all = Steps::all(&l, &mut g, &mut m);
+        assert_eq!((all.len(), m.len()), (2, 18));
+        assert_eq!(m[0].paint, Some(l.paints[0].clone()));
+        assert_eq!(m[17].paint, Some(l.paints[1].clone()));
+        // Beide kommen vor, und wer welches trägt, hängt nur am Zufall
+        let worn: Vec<usize> = (0..200).map(|r| l.dress(luck(r)).unwrap()).collect();
+        assert!(worn.iter().filter(|k| **k == 0).count() > 60 && worn.iter().filter(|k| **k == 1).count() > 60);
     }
 }

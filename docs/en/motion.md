@@ -14,7 +14,7 @@ What the engine adds to a recording:
 ```sh
 skald import run.bvh --loop --credit "me, CC0"
 skald import pack.glb --motions --library pack
-skald import downloads/ --library hero          # a folder: every file in it
+skald import downloads/ --motions --library hero   # a folder: the motions of every file in it
 skald motions pack/* -o cache/pack.png
 ```
 
@@ -22,7 +22,7 @@ This writes `motions/<library>.skmo`, a packed file with any number of motions. 
 
 | Option | Default | |
 |---|---|---|
-| `--motions` | off | Only the animations of a glTF file, not its model. Without it a figure brings both. Always on for `.bvh`. |
+| `--motions` | off | Only the animations of a glTF or FBX file, not its model. Without it a figure brings both. Always on for `.bvh` and `.vrma`. |
 | `--library NAME` | file name | Library to add to. A motion with the same name is replaced. |
 | `--range A,B` | everything | Only this part, in seconds |
 | `--loop` | off | Look for a part that repeats, and close the seam. Not needed for a motion that is one round from its first to its last frame |
@@ -84,7 +84,7 @@ skald import hero.toml
 
 | `[source.<name>]` | |
 |---|---|
-| `file`, `clip` | The file, and in a glTF file the name of the animation |
+| `file`, `clip` | The file, and in a glTF or FBX file the name of the animation |
 | `credit` | Required. Origin and licence |
 | `ref`, `ref_file` | Second in which the source stands upright, and another file of the same actor in which it does |
 | `bones` | Skald bone → name in the file |

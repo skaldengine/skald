@@ -38,7 +38,7 @@ pub struct Rest {
     pub new: bool,
 }
 impl Stage {
-    /// `figures`: Figur je Platz
+    /// `figures`: Figur je Platz, bei Zuschauern die, der sie zusehen
     pub fn collect(&mut self, w: &World, figures: &[(usize, u32)]) {
         self.shelf.now = (self.secs * FINE).round() as u32 + 2;
         let dt = (self.secs - std::mem::replace(&mut self.taken, self.secs)).max(1e-3) as f32;
@@ -47,6 +47,9 @@ impl Stage {
             Some(&l.own[self.rules.sorts[l.sort].team? - self.rules.sorts[l.sort].own])
         };
         let teams: Vec<(usize, Value)> = figures.iter().filter_map(|(k, e)| Some((*k, team(*e)?.clone()))).collect();
+        // Wer zusieht, erfährt auch, was nur der Besitzer wissen darf
+        let whose = |e: u32| self.live.get(&e).and_then(|l| l.owner);
+        let sees: Vec<(usize, usize)> = figures.iter().filter_map(|(k, e)| Some((*k, whose(*e)?))).collect();
         let nets: &dyn Fn(u32) -> Option<u16> = &|id| self.live.get(&id).map(|l| l.net);
         let mut puts = vec![];
         for (ent, l) in &self.live {
@@ -55,7 +58,7 @@ impl Stage {
             let look = Look::of(e, l);
             let same = look.is_some() && look == l.rest.look;
             // Wer zu einer Gruppe gehört, kann sich ändern, ohne dass sich hier etwas tut
-            if same && l.rest.calm && !l.rest.new && sort.whom != Whom::Team {
+            if same && l.rest.calm && !l.rest.new && sort.whom == Whom::All {
                 continue;
             }
             let way = e.pos - l.last;
@@ -85,7 +88,7 @@ impl Stage {
             for (f, v) in plan.fields[sort.own..].iter().zip(&l.own) {
                 let _ = f.kind.pack(v, &mut self.shelf.texts, &mut c[f.span()]);
             }
-            let mine = l.owner.map_or(0, |k| 1 << k);
+            let mine = l.owner.map_or(0, |k| sees.iter().filter(|s| s.1 == k).fold(1 << k, |m, s| m | 1u64 << s.0));
             let who = match sort.whom {
                 Whom::All => u64::MAX,
                 Whom::Owner => mine,

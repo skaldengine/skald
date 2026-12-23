@@ -14,7 +14,9 @@ pub struct Paint {
 /// `masks`: Farben der Datei unverändert als Masken übernehmen
 pub fn paint(f: &Fields, idx: &[u32], masks: bool, notes: &mut BTreeSet<String>) -> Result<Paint> {
     let mut p = Paint { color: vec![[255, 0, 128, 0]; f.n], tones: vec![Vec3::ONE; idx.len() / 3] };
-    match f.read("COLOR_0")? {
+    // Beim Übersetzen aus anderen Formaten wurden aus den Zahlen Farben. Masken wollen die Zahlen
+    let raw = if masks { f.read("_COLOR_STORED")? } else { None };
+    match raw.map_or_else(|| f.read("COLOR_0"), |r| Ok(Some(r)))? {
         Some(c) if masks => {
             for (o, v) in p.color.iter_mut().zip(c.v.chunks_exact(c.width)) {
                 o.iter_mut().zip(v).for_each(|(o, v)| *o = (v * 255.0).round() as u8);

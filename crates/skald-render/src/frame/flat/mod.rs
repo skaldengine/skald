@@ -165,7 +165,6 @@ impl Flat {
             Some(t) => *t = Targets::new(&cmd.gpu, want)?,
             None => self.t.push(Targets::new(&cmd.gpu, want)?),
         }
-        self.paint.effects(pl, &w.effects)?;
         let ids = cmd.scope("pictures", |cmd| self.art.fetch(cmd, &w.art, s.n))?;
         let f = cmd.data(&[data(v, w, &self.t[k])]);
         if self.paint.needs_behind(&Ctx { s, v, w, t: &self.t[k], pl, f }) {

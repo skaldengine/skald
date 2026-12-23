@@ -2,6 +2,7 @@
 //! Karte, und wie bei anderen Feldern sucht nur sie heraus, was im Bild ist. Die CPU trägt nach, was neu ist.
 use super::{
     BLOCK, Seed, ball, largest, next,
+    run::Run,
     store::{FieldGpu, KindGpu, bare},
 };
 use crate::{I_WIND, View, res::Resources};
@@ -31,6 +32,8 @@ pub struct Sort {
     pub rt: bool,
     /// Steht nach außen hin dünner, und `Growth::amount` gilt dafür
     pub grass: bool,
+    /// So weit greift es um sich: So viel Abstand hält es zu Häusern
+    pub reach: f32,
 }
 /// Pflanzen eines Stücks Land, nach Orten sortiert
 pub struct Bed {
@@ -124,18 +127,26 @@ impl Soil {
         self.free.extend(b.slots);
         self.age = next();
     }
-    /// Die Pflanze an dieser Stelle verschwindet oder kommt wieder. Verborgene haben eine negative Größe
-    pub fn show(&mut self, key: u64, at: Vec3, on: bool) {
+    /// In diesem Stück steht nur noch, wozu `grows` ja sagt. Verborgene haben eine negative Größe
+    pub fn weed(&mut self, key: u64, grows: impl Fn(&Seed) -> bool) {
         let Some(b) = self.beds.get_mut(&key) else { return };
-        let near = |s: &Seed| Vec3::from(s.pos).distance_squared(at);
-        let best = b.seeds.iter().enumerate().min_by(|a, b| near(a.1).total_cmp(&near(b.1))).map(|x| x.0);
-        let Some(k) = best.filter(|k| near(&b.seeds[*k]) < 1e-3) else { return };
-        let s = &mut b.seeds[k].scale;
-        *s = if on { s.abs() } else { -s.abs() };
-        b.version = next();
-        self.age = b.version;
-        let i = k / BLOCK;
-        self.open.insert(b.slots[i], Some((key, i as u32)));
+        let mut new = false;
+        for (i, some) in b.seeds.chunks_mut(BLOCK).enumerate() {
+            let mut other = false;
+            for s in some {
+                if grows(s) != (s.scale > 0.0) {
+                    (s.scale, other) = (-s.scale, true);
+                }
+            }
+            if other {
+                self.open.insert(b.slots[i], Some((key, i as u32)));
+                new = true;
+            }
+        }
+        if new {
+            b.version = next();
+            self.age = b.version;
+        }
     }
     /// Auf die Karte bringen, was sich geändert hat
     fn follow(&mut self, cmd: &Cmd, gpu: &Gpu) -> Result<()> {
@@ -173,21 +184,6 @@ impl Soil {
         run.write(cmd, seeds, balls);
         cmd.barrier();
         Ok(())
-    }
-}
-/// Aufeinanderfolgende Plätze gehen in einem Stück auf die Karte
-#[derive(Default)]
-struct Run {
-    first: u32,
-    seeds: Vec<Seed>,
-    balls: Vec<[f32; 4]>,
-}
-impl Run {
-    fn write(&mut self, cmd: &Cmd, seeds: &Buffer, balls: &Buffer) {
-        cmd.upload(seeds, self.first as u64 * (BLOCK * size_of::<Seed>()) as u64, &self.seeds);
-        cmd.upload(balls, self.first as u64 * size_of::<[f32; 4]>() as u64, &self.balls);
-        self.seeds.clear();
-        self.balls.clear();
     }
 }
 
@@ -273,12 +269,26 @@ mod tests {
         s.put(1, seeds(100), true);
         s.open.clear();
         let old = s.beds[&1].version;
-        s.show(1, Vec3::X * 70.0, false);
+        s.weed(1, |s| s.pos[0] != 70.0);
         assert_eq!(s.beds[&1].seeds[70].scale, -1.0);
         assert!(s.open.len() == 1 && s.beds[&1].version > old);
-        s.show(1, Vec3::X * 70.4, true);
-        assert_eq!(s.beds[&1].seeds[70].scale, -1.0, "nothing stands there");
-        s.show(1, Vec3::X * 70.0, true);
+        s.weed(1, |_| true);
         assert_eq!(s.beds[&1].seeds[70].scale, 1.0);
+    }
+    #[test]
+    fn a_house_hides_only_what_is_under_it() {
+        let mut s = Soil::default();
+        s.resize([None].into_iter());
+        s.put(1, seeds(200), true);
+        s.open.clear();
+        let beside = |s: &Seed| !(70.0..80.0).contains(&s.pos[0]);
+        s.weed(1, beside);
+        assert_eq!(s.beds[&1].seeds.iter().filter(|s| s.scale < 0.0).count(), 10);
+        assert_eq!(s.open.len(), 1, "the other blocks stay as they are");
+        let old = s.beds[&1].version;
+        s.weed(1, beside);
+        assert_eq!(s.beds[&1].version, old, "nothing changed");
+        s.weed(1, |_| true);
+        assert!(s.beds[&1].seeds.iter().all(|s| s.scale == 1.0));
     }
 }

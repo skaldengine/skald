@@ -75,7 +75,7 @@ For every feature of the engine there is an example: `skald recipe` lists them, 
 skald import chair.glb
 ```
 
-This reads a glTF 2.0 file (`.glb` or `.gltf`) and writes everything the game needs:
+This reads a glTF 2.0, FBX or OBJ file (`.glb`, `.gltf`, `.fbx`, `.obj`) and writes everything the game needs:
 
 | Written | |
 |---|---|
@@ -124,6 +124,7 @@ mygame/
   settings.toml        optional: options of the game, languages, other defaults
   input.toml           optional: own actions and other keys
   pictures.toml        fixed views for image comparison
+  imports.toml         optional: what `skald import` took from where
   sound.toml, music/*.toml    mixer and rules for sounds, music
   models/, textures/, sounds/, terrain.hgt    the game's own assets
   cache/, dist/        made by Skald: prepared assets, pictures, the finished game

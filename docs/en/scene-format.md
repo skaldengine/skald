@@ -207,7 +207,7 @@ rows = """
 | Key | Default | Meaning |
 |---|---|---|
 | `rows` | `""` | One thing per line, values separated by spaces. `#` starts a comment. |
-| `columns` | `"x y z yaw pitch roll scale variation"` | What the values mean. `x y z` are required. A row may leave out values at its end. |
+| `columns` | `"x y z yaw pitch roll scale variation"` | What the values mean. `x y z` are required, with `ground = true` only `x z`. A row may leave out values at its end. |
 
 Further columns are `model`, `scale_x`, `scale_y`, `scale_z`, `snow` and `glow`. With `model` one table holds different models: `columns = "model x y z yaw"` and `rock2 4 0 1 90`. What a row does not say comes from the table. `variation` is between 0 and 1, moves the colour a little and is 0.5 without it.
 
@@ -450,6 +450,9 @@ Without `collide` the copies are not entities: they cost no time on the processo
 | `center` | `[0, 0]` | x, z |
 | `radius` | `[0, 10]` | Inner and outer radius of the ring that is filled. With `along`: smallest and largest distance from the line. |
 | `along` | `[]` | Spread along a line instead of around `center`: `[[x, z], …]`, such as the course of a river |
+| `areas` | `[]` | Outlines that are filled instead: `[[[x, z], [x, z], [x, z]], …]`, such as fields, vineyards and beds. `center` and `radius` then do not count. With `along`, `on`, `road` or `verge`: only what lies inside them grows. |
+| `row` | 0 | In `areas`: plant in rows this many metres apart, along the longest side of each outline. `spacing` is then the distance within a row. 0 = at random |
+| `margin` | 0 | In `areas`: only this close to the edge, in metres, for hedges and the last stalks around a field. 0 = everywhere |
 | `road` | `[0, 0]` | Spread beside the [track](racing.md) of the scene: smallest and largest distance in metres from the edge of its verge and run-off. Nothing that is scattered ever stands on a track, with or without this key. |
 | `verge` | `[0, 0]` | Spread on the verge of the track: smallest and largest distance in metres from the asphalt, for grass that grows up to the road. Kerbs and run-off stay free. |
 | `on` | `[]` | Grow on the surface of these entities instead of the terrain: names, tags or models. `radius` then only counts if `center` is set. `max_slope` and `align` refer to that surface. |
@@ -486,6 +489,14 @@ sink = 0.1
 align = 0.3
 wind = true
 collide = 0.3
+
+[[scatter]]              # a vineyard: rows 1.8 m apart, a vine every 1.2 m
+models = ["vine"]
+count = 5000
+areas = [[[20, 10], [80, 14], [78, 50], [18, 44]]]
+row = 1.8
+spacing = 1.2
+scale = [0.9, 1.1]
 ```
 
 ### `[nav]`: ways for characters

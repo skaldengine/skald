@@ -43,7 +43,10 @@ fn read(ext: &str, b: &[u8]) -> Result<Raw> {
             let v = b.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]]) as f32 / 65535.0).collect();
             square(v, false, None)
         }
-        "r32" => square(b.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect(), false, None),
+        "r32" => {
+            let v = b.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
+            square(patched(v, |_| false), false, None)
+        }
         "hgt" => {
             let v: Vec<f32> = b.chunks_exact(2).map(|b| i16::from_be_bytes([b[0], b[1]]) as f32).collect();
             // Ein Grad, wie es in mittleren Breiten in Metern ist
@@ -65,8 +68,9 @@ fn crop(v: Vec<f32>, w: usize, h: usize) -> Result<Vec<f32>> {
     let (x, y) = ((w - n) / 2, (h - n) / 2);
     Ok((0..n).flat_map(|j| v[(j + y) * w + x..][..n].to_vec()).collect())
 }
-/// Lücken in der Messung mit dem letzten bekannten Wert füllen
-fn patched(mut v: Vec<f32>, gap: impl Fn(&f32) -> bool) -> Vec<f32> {
+/// Lücken in der Messung mit dem letzten bekannten Wert füllen. Was keine Zahl ist, ist immer eine
+fn patched(mut v: Vec<f32>, none: impl Fn(&f32) -> bool) -> Vec<f32> {
+    let gap = |v: &f32| !v.is_finite() || none(v);
     let mut last = v.iter().copied().find(|v| !gap(v)).unwrap_or(0.0);
     for v in &mut v {
         if gap(v) { *v = last } else { last = *v }
@@ -111,6 +115,8 @@ mod tests {
             "ncols 3\nnrows 3\nxllcorner 0\nyllcorner 0\ncellsize 10\nNODATA_value -9999\n1 2 3\n4 -9999 6\n7 8 9\n";
         let h = Heights::new(&d, 500.0, t.as_bytes()).unwrap();
         assert_eq!((h.at(Vec2::new(-10.0, -10.0)), h.at(Vec2::ZERO), h.at(Vec2::splat(10.0))), (1.0, 4.0, 9.0));
+        let t = t.replace("NODATA_value -9999", "NODATA_value nan").replace("4 -9999", "4 nan");
+        assert_eq!(Heights::new(&d, 500.0, t.as_bytes()).unwrap().at(Vec2::ZERO), 4.0);
         d.file = "a.r16".into();
         d.height = Some(crate::desc::Span::Two([100.0, 200.0]));
         let b: Vec<u8> = [0u16, 65535, 0, 65535].iter().flat_map(|v| v.to_le_bytes()).collect();

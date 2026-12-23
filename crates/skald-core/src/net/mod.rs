@@ -3,9 +3,12 @@
 //! Ein Bild: Post lesen und Figuren bewegen (`before`), dann das Skript und der Schritt der Welt wie immer, danach der
 //! Stand für alle (`after`). Skripte ruft `script/net.rs` auf, hier entsteht nur die Liste, was zu melden ist.
 mod address;
+mod alone;
 mod cells;
 mod follow;
+mod heir;
 mod letters;
+mod memory;
 mod moment;
 mod open;
 mod own;
@@ -20,7 +23,7 @@ mod stats;
 mod walk;
 
 pub use address::version;
-pub use open::{HostOpts, JoinOpts, Lobby};
+pub use open::{HostOpts, JoinOpts, Lobby, News};
 pub use party::{Member, Party, PartyOpts, Turn};
 pub use past::{Past, Shot, Stand, ray};
 pub use players::Player;
@@ -31,6 +34,7 @@ pub use walk::{Hush, Job};
 
 use crate::{scene::EntityDesc, world::World};
 use follow::Follow;
+use memory::Memory;
 use serve::Serve;
 use skald_net::{line::Time, share::Value};
 use std::{
@@ -67,6 +71,8 @@ pub enum Deed {
         args: Vec<Value>,
     },
     Closed(String),
+    /// Der Server ging, und jetzt entscheidet dieses Programm
+    Takeover,
 }
 pub enum Role {
     Alone,
@@ -85,6 +91,13 @@ impl Role {
     pub fn roll(&mut self) -> Option<&mut Round> {
         if let Role::Roll(r) = self { Some(r) } else { None }
     }
+}
+/// Der Server ging, seine Dinge brauchen einen neuen Herrn
+struct Orphan {
+    /// Seine Beschreibungen
+    kinds: Vec<Option<EntityDesc>>,
+    /// Hier geht es für alle weiter, nicht nur für den Spieler an diesem Rechner
+    heir: bool,
 }
 /// Woher die Zeit der Leitung kommt
 enum Watch {
@@ -115,11 +128,12 @@ pub struct Net {
     /// Dinge der Szene, die der Server entfernt hat, und die davon, deren Zone hier noch fehlt
     lost: Vec<u32>,
     dead: HashSet<u32>,
-    /// Der Server ging, seine Dinge brauchen einen neuen Herrn. Darin: seine Beschreibungen
-    orphan: Option<Vec<Option<EntityDesc>>>,
+    orphan: Option<Orphan>,
     /// Läuft gerade `net.move` für diese Figur?
     pub moving: Option<u32>,
     pub lobby: Lobby,
+    /// Plätze, die nach einem Absturz noch auf dieses Programm warten
+    memory: Memory,
     /// Das Skript will zusammen spielen, oder es gibt eine Verbindung. Sonst geschieht hier in keinem Bild etwas
     pub awake: bool,
     /// Ein Schritt, den es schon gab, wird noch einmal gerechnet
@@ -130,7 +144,7 @@ impl Net {
     pub fn new(rules: Arc<Rules>, dir: &Path, w: &mut World) -> Self {
         let mut n = Self {
             stage: Stage::new(&rules, w, true),
-            players: (0..rules.desc.players).map(|_| None).collect(),
+            players: (0..rules.seats()).map(|_| None).collect(),
             parted: vec![],
             game: dir.file_name().unwrap_or_default().to_string_lossy().into_owned(),
             dir: dir.into(),
@@ -148,6 +162,7 @@ impl Net {
             orphan: None,
             moving: None,
             lobby: Lobby::default(),
+            memory: Memory::new(w.saves.clone()),
             awake: false,
             replaying: false,
             rules,
@@ -190,7 +205,7 @@ impl Net {
         self.deeds.clear();
         self.lost.clear();
         self.dead.clear();
-        self.players.iter_mut().flatten().for_each(|p| p.figure = None);
+        self.players.iter_mut().flatten().for_each(|p| (p.figure, p.watching) = (None, None));
         if lead {
             // Wer schon da war, braucht auch hier eine Figur
             let here = self.seats().filter(|(k, p)| Some(*k) == self.me || p.bot).map(|p| Deed::Join(p.0));

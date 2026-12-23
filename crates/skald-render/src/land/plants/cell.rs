@@ -63,7 +63,7 @@ mod tests {
     use crate::fields::Seed;
     use glam::{Quat, Vec2};
     fn sort() -> Sort {
-        Sort { model: "fir".into(), far: 300.0, detail: 1.0, wind: true, rt: true, grass: false }
+        Sort { model: "fir".into(), far: 300.0, detail: 1.0, wind: true, rt: true, grass: false, reach: 1.0 }
     }
     fn at(k: Key, i: usize) -> Vec2 {
         k.lo() + Vec2::new((i * 37 % 64) as f32, (i * 11 % 64) as f32)

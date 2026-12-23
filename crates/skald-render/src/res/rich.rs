@@ -6,7 +6,10 @@ use crate::{
     Instance, View,
     gpu_types::{LayerGpu, MaterialGpu},
 };
-use std::{collections::HashSet, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashSet},
+    sync::Arc,
+};
 
 /// Welche Netze solche Materialien tragen
 #[derive(Default)]
@@ -38,22 +41,24 @@ impl Resources {
         let mesh = |i: u32| self.wearers.meshes.get(i as usize).is_some_and(|r| *r);
         let fields = v.fields.iter().flat_map(|f| &f.looks.models);
         let plants = v.growth.iter().flat_map(|g| g.sorts.iter().map(|s| &s.model));
-        let walkers = v.crowd.iter().flat_map(|c| c.models.iter());
-        if fields.chain(plants).chain(walkers).filter_map(|m| self.mesh_ids.get(m)).any(|i| mesh(*i)) {
+        if fields.chain(plants).filter_map(|m| self.mesh_ids.get(m)).any(|i| mesh(*i)) {
             return true;
         }
         // Umgefärbtes trägt andere Materialien als sein Netz, Gleiches wird nur einmal gefragt
         let mut asked = HashSet::new();
-        things.iter().any(|i| match &i.paint {
-            None => mesh(i.mesh),
+        let mut one = |i: u32, paint: &Option<Arc<BTreeMap<String, String>>>| match paint {
+            None => mesh(i),
             Some(p) => {
-                asked.insert((i.mesh, Arc::as_ptr(p) as usize))
-                    && self.meshes[i.mesh as usize]
+                asked.insert((i, Arc::as_ptr(p) as usize))
+                    && self.meshes[i as usize]
                         .material_names
                         .iter()
                         .any(|n| self.wants(p.get(n).filter(|m| self.material_ids.contains_key(*m)).unwrap_or(n)))
             }
-        })
+        };
+        let far = v.crowd.as_ref().filter(|c| !c.is_empty()).map_or(&[][..], |c| c.dresses());
+        far.iter().any(|d| self.mesh_ids.get(&d.model).is_some_and(|i| one(*i, &d.paint)))
+            || things.iter().any(|i| one(i.mesh, &i.paint))
     }
     fn wants(&self, name: &str) -> bool {
         self.material_ids.get(name).is_some_and(|i| needs(&self.materials[*i as usize]))

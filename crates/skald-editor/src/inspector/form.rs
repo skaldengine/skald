@@ -257,7 +257,8 @@ impl Editor {
             self.edit(label, f);
             return;
         }
-        if self.editing.is_none() {
+        // Speichern und Rückgängig schließen den Schritt mitten im Schreiben ab
+        if self.editing.is_none() || !self.docs.p.is_open() {
             self.docs.p.begin(label);
             self.editing = id;
         }

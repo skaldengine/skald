@@ -225,3 +225,36 @@ fn a_crash_loses_nothing() {
     p.undo();
     assert_eq!(p.get(held, "pos"), Some(json!([0, 0, 5])));
 }
+#[test]
+fn comments_of_someone_else_stay() {
+    let (g, mut p) = valley("kommentare");
+    let main = "scenes/tal.toml";
+    let held = p.find("tal", "held").unwrap();
+    p.set(held, "pos", json!([1, 1, 1])).unwrap();
+    g.write(main, &SCENE.replace("# Der Held", "# Der Held, wie ihn alle kennen").replace("1.0", "7 # hell"));
+    assert!(p.refresh().unwrap().conflicts.is_empty());
+    let t = p.text(main).unwrap();
+    assert!(t.contains("wie ihn alle kennen\n[[entity]]") && t.contains("glow = 7 # hell"), "{t}");
+    assert!(t.contains("pos = [1, 1, 1]   # am Tor"), "{t}");
+}
+#[test]
+fn a_file_that_comes_back_is_open_again() {
+    let (g, mut p) = valley("wieder");
+    std::fs::remove_file(g.game().join("scenes/tal.toml")).unwrap();
+    p.refresh().unwrap();
+    assert!(p.find("tal", "held").is_none());
+    g.write("scenes/tal.toml", SCENE);
+    p.refresh().unwrap();
+    assert!(p.find("tal", "held").is_some() && !p.is_dirty());
+}
+#[test]
+fn redo_during_a_drag_keeps_the_drag() {
+    let (_g, mut p) = valley("mitten");
+    let held = p.find("tal", "held").unwrap();
+    p.set(held, "glow", json!(2)).unwrap();
+    p.undo();
+    p.begin("Drag");
+    p.set(held, "pos", json!([9, 9, 9])).unwrap();
+    assert!(p.redo().is_none());
+    assert_eq!((p.get(held, "pos"), p.steps().1), (Some(json!([9, 9, 9])), 1));
+}

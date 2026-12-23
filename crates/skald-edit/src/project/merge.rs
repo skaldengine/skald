@@ -43,6 +43,10 @@ impl Project {
                 before = Some(b.id);
             }
         }
+        // Hier gelöscht und dort weitergeschrieben: Jede Datei beginnt mit ihrer Wurzel
+        if m.out.first().is_some_and(|b| !b.is_thing() || !b.key.is_empty()) {
+            m.out.insert(0, theirs.blocks[0].clone());
+        }
         let kept: BTreeSet<String> = theirs.blocks.iter().filter(|b| !b.is_thing()).map(|b| b.to_text()).collect();
         m.out.retain(|b| b.is_thing() || kept.contains(&b.to_text()) || !notes.contains(&b.to_text()));
         for c in m.conflicts {
@@ -170,9 +174,47 @@ fn keys(mine: &Block, old: &Block, theirs: &Block) -> (Block, Vec<String>) {
             bad.push("rows".into());
         }
     }
+    // Wurden hier nur Werte anders, gilt der fremde Text mit diesen Werten: So bleiben auch fremde Kommentare
+    let rows_of = |b: &Block, from: &Block| {
+        let mut b = b.clone();
+        from.rows().into_iter().for_each(|r| b.set_rows(r.clone()));
+        b
+    };
+    let only_values = carried(old, old, mine).is_some_and(|b| alike(&rows_of(&b, mine), mine));
+    if bad.is_empty()
+        && only_values
+        && let Some(b) = carried(theirs, old, mine).filter(|b| equal(b.values(), out.values()))
+    {
+        out = rows_of(&b, &out);
+    }
     (out, bad)
 }
+/// `on` mit allen Werten, die in `new` anders sind als in `old`. Jeder wird so weit innen gesetzt wie möglich
+fn carried(on: &Block, old: &Block, new: &Block) -> Option<Block> {
+    fn walk(b: &mut Block, path: &str, old: &Value, new: &Value) -> Option<()> {
+        let to = |k: &str| if path.is_empty() { k.to_string() } else { format!("{path}.{k}") };
+        match (old, new) {
+            _ if old == new => Some(()),
+            (Value::Object(o), Value::Object(n)) => {
+                let all: BTreeSet<&String> = o.keys().chain(n.keys()).collect();
+                let of = |v: &serde_json::Map<String, Value>, k: &String| v.get(k).cloned().unwrap_or_default();
+                all.into_iter().try_for_each(|k| walk(b, &to(&key(k)), &of(o, k), &of(n, k)))
+            }
+            (Value::Array(o), Value::Array(n)) if o.len() == n.len() => {
+                (0..n.len()).try_for_each(|i| walk(b, &to(&i.to_string()), &o[i], &n[i]))
+            }
+            _ => b.set(&Path::parse(path).ok()?, Some(new).filter(|v| !v.is_null())).ok(),
+        }
+    }
+    let mut out = on.clone();
+    walk(&mut out, "", old.values(), new.values())?;
+    Some(out)
+}
 fn rows(mine: &Rows, old: &Rows, theirs: &Rows) -> (Rows, bool) {
+    // Hier unverändert: Es gelten ihre, auch deren Kommentare und Reihenfolge
+    if mine.lines().map(|l| &l.text).eq(old.lines().map(|l| &l.text)) {
+        return (theirs.clone(), false);
+    }
     let was: HashMap<_, _> = old.rows().map(|l| (l.id, l)).collect();
     let is: BTreeSet<_> = theirs.rows().map(|l| l.id).collect();
     let mut out = mine.clone();

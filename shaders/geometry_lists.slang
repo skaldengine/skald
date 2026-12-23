@@ -47,7 +47,7 @@ struct Kind {
     float limit; // bis zu diesem Teil davon steht in diesem Bild etwas
     float amount; // ab 0: nach außen hin dünner, und nur dieser Anteil
     float reach; // siehe Instance.reach
-    uint pad;
+    uint paint; // Stelle in Field::paints, um 1 höher. 0 = Materialien des Netzes
 };
 /// Eine Kopie auf dem Weg von a nach b und die Posen, die sie dabei zeigt. Gegenstück: fields/crowd.rs
 struct Walker {
@@ -85,6 +85,7 @@ struct Field {
     float was; // und im vorigen
     float time;
     uint pad_w;
+    uint* paints; // eigene Materialtabellen, siehe Kind::paint
 };
 
 struct Sieve {

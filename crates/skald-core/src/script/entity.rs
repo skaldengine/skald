@@ -4,7 +4,7 @@ use super::{
     access::{V3, attempt, with},
     beast, character,
     error::{bad, err},
-    flat_thing, lamp, mind, physics, traverse,
+    flat_puppet, flat_thing, lamp, mind, physics, traverse,
 };
 use crate::{
     scene::{LightDesc, bits, quat_deg},
@@ -176,6 +176,7 @@ impl UserData for Ent {
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
         super::water::boat(m);
         flat_thing::methods(m);
+        flat_puppet::methods(m);
         character::methods(m);
         physics::methods(m);
         mind::methods(m);
@@ -227,6 +228,10 @@ fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
         (c.vel, c.want, c.vy, c.grounded) = (Vec3::ZERO, Vec3::ZERO, 0.0, true);
         c.yaw = yaw.unwrap_or(c.yaw);
         c.stance = Stance { rope: to, last: to, ..Default::default() };
+        // Aus einem Fahrzeug heraus. Ein Reiter bleibt auf seinem Tier
+        if c.mount.is_some_and(|m| m.chair.is_some()) {
+            (c.mount, c.anim.saddle) = (None, None);
+        }
         c.anim.reset();
     }
 }

@@ -1,13 +1,10 @@
 //! Ein Spiel öffnen, einem beitreten, Spiele in der Nähe finden.
 use super::{
-    Deed, Follow, Net, Player, Role, Serve, Watch,
+    Deed, Follow, Net, Role, Serve, Watch,
     address::{address, version},
-    follow::weigh,
     roll::Way,
     serve::grace,
-    stage::Stage,
 };
-use crate::world::World;
 use anyhow::{Context, Result, bail};
 use skald_net::{
     directory::{self, Listing},
@@ -15,12 +12,13 @@ use skald_net::{
     lan::Finder,
     line::{Line, Udp},
     secret::{Key, Pair, spell},
-    share::Birth,
 };
 use std::net::{SocketAddr, ToSocketAddrs};
 
 pub struct HostOpts {
     pub name: String,
+    /// Was das Spiel Suchenden über sich sagt
+    pub tags: String,
     pub password: String,
     pub port: Option<u16>,
     pub players: Option<usize>,
@@ -41,6 +39,7 @@ impl Default for HostOpts {
     fn default() -> Self {
         Self {
             name: String::new(),
+            tags: String::new(),
             password: String::new(),
             port: None,
             players: None,
@@ -58,11 +57,25 @@ pub struct JoinOpts {
     pub name: String,
     pub password: String,
     pub token: String,
+    /// Nur zusehen
+    pub watch: bool,
+    /// Nicht weitermachen, wenn der Server geht
+    pub declines: bool,
     pub line: Option<Box<dyn Line>>,
 }
 /// Tests und Prüfungen sprechen nur mit diesem Computer
 fn local_only() -> bool {
     std::env::var("SKALD_NET").is_ok_and(|v| v == "local")
+}
+/// Was sich an einem offenen Spiel ändern lässt, `None`: bleibt
+#[derive(Default)]
+pub struct News {
+    pub name: Option<String>,
+    pub tags: Option<String>,
+    /// Suchenden antworten
+    pub open: Option<bool>,
+    /// Im Verzeichnis stehen
+    pub public: Option<bool>,
 }
 /// Spiele, die gerade zu finden sind
 #[derive(Default)]
@@ -70,6 +83,8 @@ pub struct Lobby {
     pub finder: Option<Finder>,
     /// Die Liste hat sich geändert
     pub news: bool,
+    /// Was dieses Spiel über sich sagen würde, wenn es zu finden wäre
+    pub(super) shut: Option<Info>,
 }
 impl Net {
     /// Aus dem laufenden Spiel wird ein Server
@@ -93,20 +108,21 @@ impl Net {
         };
         let pair = Pair::new();
         let name = if o.name.is_empty() { self.game.clone() } else { o.name };
-        let players = o.players.unwrap_or(self.rules.desc.players).clamp(1, self.rules.desc.players);
+        let most = self.rules.desc.players;
+        // Wer hier schon spielt, behält seinen Platz
+        let me = self.me.filter(|_| o.player.is_some()).unwrap_or(0);
+        let players = o.players.unwrap_or(most).max(me + 1).min(most);
         let info = Info {
-            name,
-            scene: self.scene.clone(),
+            tags: o.tags,
             players: o.player.is_some() as u8,
             most: players as u8,
-            locked: !o.password.is_empty(),
-            key: pair.public,
-            version: self.version,
+            ..self.about(name, !o.password.is_empty(), pair.public)
         };
         let mut door = Host::new(House {
             game: number(&self.game),
             version: self.version,
             players,
+            watchers: most..self.rules.seats(),
             per_address: self.rules.desc.per_address,
             password: password(&o.password),
             tokens: o.tokens,
@@ -114,6 +130,7 @@ impl Net {
             grace: grace(self.rules.desc.grace),
             pair,
         });
+        self.lobby.shut = (!o.open).then(|| info.clone());
         door.info = o.open.then_some(info);
         door.listing = self.directory().filter(|_| o.public).map(Listing::new);
         if self.rules.roll() {
@@ -123,14 +140,14 @@ impl Net {
         match o.player {
             Some(n) => {
                 let n = if n.is_empty() { self.name() } else { n };
-                self.me = door.sit(&n);
-                self.players.iter_mut().take(1).flatten().for_each(|p| p.name = n.clone());
+                self.me = door.sit_at(me, &n, false).then_some(me);
+                self.players[me].iter_mut().for_each(|p| p.name = n.clone());
             }
             None => {
                 // Hier spielt niemand
-                self.me = None;
-                self.parted.extend(self.players[0].take().map(|p| (0, p)));
-                self.deeds.retain(|d| !matches!(d, Deed::Join(0)));
+                let old = self.me.take().unwrap_or(0);
+                self.parted.extend(self.players[old].take().map(|p| (old, p)));
+                self.deeds.retain(|d| !matches!(d, Deed::Join(k) if *k == old));
             }
         }
         // Wer vom Skript gelenkt wird, behält seinen Platz, wenn es ihn noch gibt
@@ -180,64 +197,21 @@ impl Net {
             rate: 64_000.0,
             grace: grace(self.rules.desc.grace),
             meet: self.directory(),
+            watch: o.watch,
+            known: self.memory.all(),
+            heir: None,
         };
         let door = Guest::new(wish, self.now);
         if let Role::Roll(r) = &mut self.role {
             r.name = door.wish.name.clone();
             r.open(Way::Guest(Box::new(door)), line);
         } else {
-            self.role = Role::Follow(Box::new(Follow::new(door, line, &self.rules)));
+            let mut f = Follow::new(door, line, &self.rules);
+            f.declines = o.declines;
+            self.role = Role::Follow(Box::new(f));
         }
         self.awake = true;
         Ok(())
-    }
-    /// Auflegen. Das Spiel geht hier allein weiter
-    pub fn leave(&mut self) {
-        let now = self.now;
-        match &mut self.role {
-            Role::Alone => return,
-            Role::Serve(_) => self.dismiss("host left"),
-            Role::Follow(f) => f.door.leave(&mut *f.line, now),
-            Role::Roll(r) => return r.close("host left", now),
-        }
-        self.alone();
-    }
-    pub(super) fn alone(&mut self) {
-        let heir = match std::mem::replace(&mut self.role, Role::Alone) {
-            Role::Follow(f) if f.here.is_some() => Some(f.kinds),
-            _ => None,
-        };
-        let led = heir.is_some();
-        let me = *self.me.get_or_insert(0);
-        for k in 0..self.players.len() {
-            if let Some(p) = self.players[k].take_if(|p| k != me && (led || !p.bot)) {
-                let (why, n) = ("the game was closed".into(), p.serial);
-                self.deeds.push(if led { Deed::Player(k, false, n) } else { Deed::Leave(k, why, n) });
-                self.parted.push((k, p));
-            }
-        }
-        self.players[me].get_or_insert_with(|| Player::new("Player 1"));
-        self.orphan = heir;
-    }
-    /// Der Server ist weg: Was hier steht, gehört jetzt diesem Programm
-    pub(super) fn inherit(&mut self, w: &mut World) {
-        let Some(kinds) = self.orphan.take() else { return };
-        let old = std::mem::replace(&mut self.stage, Stage::new(&self.rules, w, true));
-        self.stage.secs = old.secs;
-        self.stage.state = old.state;
-        for (ent, l) in old.live {
-            if l.mass > 0.0 && w.get(ent).is_some_and(|e| e.char.is_none()) {
-                weigh(w, ent, l.mass);
-            }
-            if let Birth::Made(n) = l.birth
-                && let Some(Some(d)) = kinds.get(n as usize)
-            {
-                self.stage.take_over(w, ent, l.sort, d.clone());
-            }
-            if let Some(n) = self.stage.live.get_mut(&ent).filter(|n| n.sort == l.sort) {
-                (n.own, n.owner, n.figure) = (l.own, l.owner, l.figure);
-            }
-        }
     }
     /// Text für einen Freund: Adresse und Schlüssel dieses Spiels
     pub fn invite(&mut self) -> Option<String> {
@@ -272,6 +246,29 @@ impl Net {
             Role::Roll(r) => r.host(),
             _ => None,
         }
+    }
+    pub(super) fn about(&self, name: String, locked: bool, key: Key) -> Info {
+        let (scene, most) = (self.scene.clone(), self.rules.desc.players as u8);
+        Info { name, scene, players: 0, most, locked, key, version: self.version, tags: String::new() }
+    }
+    /// Was andere beim Suchen über dieses Spiel erfahren, auch während es läuft. `None`: wie bisher
+    pub fn describe(&mut self, n: News) -> Result<()> {
+        let News { name, tags, open, public } = n;
+        let mut shut = self.lobby.shut.take();
+        let (was, list) = (shut.is_none(), self.directory());
+        let Some(d) = self.door() else { bail!("net.describe: this game is not hosting, call net.host() first") };
+        if let Some(mut i) = d.info.take().or(shut.take()) {
+            name.into_iter().for_each(|n| i.name = n);
+            tags.into_iter().for_each(|t| i.tags = t);
+            if open.unwrap_or(was) { d.info = Some(i) } else { shut = Some(i) }
+        }
+        match public {
+            Some(true) if d.listing.is_none() => d.listing = list.map(Listing::new),
+            Some(false) => d.listing = None,
+            _ => {}
+        }
+        self.lobby.shut = shut;
+        Ok(())
     }
     /// Wer ausgesperrt war, darf wieder herein
     pub fn pardon(&mut self) {

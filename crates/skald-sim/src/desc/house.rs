@@ -12,6 +12,8 @@ pub struct BuildingDesc {
     pub workers: u32,
     pub recipes: Vec<String>,
     pub sells: Vec<String>,
+    /// Waren, die es für andere bereithält
+    pub keeps: Vec<String>,
     pub store: f32,
     /// Einzelne Waren, von denen mehr oder weniger hineinpasst
     pub stores: BTreeMap<String, f32>,
@@ -52,6 +54,7 @@ impl Default for BuildingDesc {
             workers: 0,
             recipes: vec![],
             sells: vec![],
+            keeps: vec![],
             store: 40.0,
             stores: BTreeMap::new(),
             room: 20,

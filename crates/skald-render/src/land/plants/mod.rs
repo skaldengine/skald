@@ -2,9 +2,11 @@
 //! Sie liegen auf der Karte, und die sucht heraus, was zu sehen ist, siehe `fields/meadow.rs`.
 mod cell;
 mod sow;
+mod way;
 
 use super::crew::Crew;
 use crate::{
+    Plan,
     fields::{Growth, Soil, Sort},
     res::Resources,
 };
@@ -75,6 +77,8 @@ pub struct Plants {
     /// Gefällte, und in welchem Stück sie wo standen
     cut: HashSet<u64>,
     gaps: HashMap<Key, Vec<Vec3>>,
+    /// Straßen und Häuser, auf denen nichts wächst
+    plan: Option<Plan>,
     want: Vec<Key>,
     n: u64,
 }
@@ -111,6 +115,7 @@ impl Plants {
             amount: 1.0,
             cut: HashSet::new(),
             gaps: HashMap::new(),
+            plan: None,
             want: vec![],
             n: 0,
         }))
@@ -174,7 +179,9 @@ impl Plants {
         let cell = Cell::new(k, &v, &self.sorts, self.n);
         let mut soil = self.soil.lock().unwrap();
         soil.put(k.number(), v.seeds, v.rt);
-        self.gaps.get(&k).into_iter().flatten().for_each(|p| soil.show(k.number(), *p, false));
+        if self.plan.is_some() || self.gaps.contains_key(&k) {
+            self.weed(&mut soil, k);
+        }
         self.have.insert(k, cell);
     }
     /// Größe der Modelle, sobald sie da sind
@@ -185,8 +192,8 @@ impl Plants {
         };
         self.soil.lock().unwrap().resize(self.sorts.iter().map(size));
     }
-    /// Einmal je Bild, danach [`Self::show`] für jede Kamera
-    pub fn begin(&mut self, eyes: &[Vec3], s: &Shown, res: &Resources) {
+    /// Einmal je Bild, danach [`Self::show`] für jede Kamera. `plan`: Straßen und Häuser, auf denen nichts wächst
+    pub fn begin(&mut self, eyes: &[Vec3], s: &Shown, res: &Resources, plan: Option<&Plan>) {
         self.n += 1;
         self.measure(res);
         while let Some((k, v)) = self.crew.take(Duration::ZERO) {
@@ -205,6 +212,7 @@ impl Plants {
                 keep
             });
         }
+        self.give_way(plan);
         if *s.cut != self.cut {
             self.fell(s.cut);
         }
@@ -225,12 +233,12 @@ impl Plants {
     }
     /// Seit dem letzten Bild gefällt oder nachgewachsen
     fn fell(&mut self, cut: &HashSet<u64>) {
-        let mut soil = self.soil.lock().unwrap();
+        let mut near = HashSet::new();
         for id in cut.symmetric_difference(&self.cut) {
             let Some(p) = self.flora.plant(&self.land, *id) else { continue };
             let k = Key::at(ring(self.flora.kinds[p.kind as usize].desc.far), p.pos.xz());
             let gone = cut.contains(id);
-            soil.show(k.number(), p.pos, !gone);
+            near.insert(k);
             let gaps = self.gaps.entry(k).or_default();
             gaps.retain(|g| *g != p.pos);
             if gone {
@@ -238,6 +246,8 @@ impl Plants {
             }
         }
         self.cut.clone_from(cut);
+        let mut soil = self.soil.lock().unwrap();
+        near.into_iter().for_each(|k| self.weed(&mut soil, k));
     }
     /// Damit nicht zu viele stehen, endet alles etwas näher
     fn thin(&mut self, eyes: &[Vec3]) {

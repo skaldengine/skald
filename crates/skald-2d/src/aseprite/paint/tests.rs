@@ -108,3 +108,19 @@ fn a_sheet_out_of_one_file() {
     assert_eq!((s.clips[0].frames.len(), s.clips[0].events.clone()), (2, vec![(1, "blink".to_string())]));
     assert_eq!(s.files, ["sprites/a.toml", "sprites/a.aseprite"]);
 }
+#[test]
+fn each_layer_on_top_is_a_part() {
+    let all = vec![
+        layer("leg", 1, 0, 0, 0, 255),
+        layer("arm", 0, 1, 0, 0, 255),
+        layer("skin", 1, 0, 1, 0, 255),
+        layer("glow", 0, 0, 1, 0, 255),
+        cel(0, [1, 1], 2, packed(1, 2, &[RED, BLUE].concat())),
+        cel(2, [2, 0], 0, [b16(&[1, 1]), RED.to_vec()].concat()),
+        cel(3, [2, 0], 0, [b16(&[1, 1]), BLUE.to_vec()].concat()),
+    ];
+    let p = crate::aseprite::pieces(&Made::new(4, 4, 32, &[(80, all)]).0).unwrap();
+    let got: Vec<_> = p.ase.pieces.iter().map(|p| (p.name.as_str(), p.rect, p.at, p.hidden)).collect();
+    assert_eq!(got, [("leg", [1, 1, 1, 2], [1.0, 1.0], false), ("arm", [6, 0, 1, 1], [2.0, 0.0], true)]);
+    assert_eq!(p.papers[2].as_ref().unwrap().at(6, 0), BLUE);
+}

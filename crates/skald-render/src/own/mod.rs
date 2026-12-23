@@ -19,7 +19,7 @@ pub use look::{Hook, OwnLook};
 pub use parse::{Does, Kind, OwnValue};
 pub use stock::Stock;
 pub(crate) use stock::{OwnMat, Owned};
-pub(crate) use table::{Rows, Table, flags};
+pub(crate) use table::{ALL, Rows, Table, flags, painted};
 
 use anyhow::{Context, Result, anyhow, ensure};
 use parse::{Head, read};

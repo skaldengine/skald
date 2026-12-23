@@ -4,6 +4,7 @@ use crate::{action::Action, edits, play, theme::icons, tour};
 /// Reihenfolge wie im Menü
 pub const LISTS: &[&[Action]] = &[
     edits::FILE,
+    crate::import::ACTIONS,
     crate::tabs::ACTIONS,
     FILE,
     edits::EDIT,

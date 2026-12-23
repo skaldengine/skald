@@ -49,6 +49,10 @@ impl World {
     pub(crate) fn reach_of(&self, model: &str) -> f32 {
         self.models.get(model).map_or(1.0, |m| m.radius + m.center.length())
     }
+    /// So hoch reicht ein Modell
+    pub(crate) fn top_of(&self, model: &str) -> f32 {
+        self.models.get(model).map_or(1.0, |m| m.max.y)
+    }
     fn sow(&mut self, s: &ScatterDesc, all: &[Placed]) -> Option<u64> {
         if all.is_empty() {
             return None;

@@ -3,6 +3,7 @@ mod arms;
 mod board;
 mod bridge;
 mod crystal;
+mod folk;
 mod ground;
 mod hall;
 mod kart;
@@ -14,6 +15,8 @@ mod sky;
 mod solid;
 mod stage;
 mod stones;
+mod town;
+mod trades;
 mod tree;
 mod yard;
 
@@ -74,6 +77,19 @@ const ALL: &[(&str, Make)] = &[
     ("sword", arms::sword), ("staff", arms::staff), ("club", arms::club),
     // Bühne
     ("track", stage::track), ("puck", stage::puck),
+    // Kleine Stadt
+    ("cottage0", || town::cottage(0)), ("cottage1", || town::cottage(1)), ("cottage2", || town::cottage(2)),
+    ("farm", trades::farm), ("mill", trades::mill), ("sails", trades::sails), ("bakery", trades::bakery),
+    ("woodyard", trades::woodyard), ("market", trades::market), ("tavern", trades::tavern),
+    ("tollhouse", trades::tollhouse), ("oxcart", || folk::oxcart(false)), ("oxcart_full", || folk::oxcart(true)),
+    ("folk_blue", || folk::blue(None)), ("folk_blue_0", || folk::blue(Some(0))),
+    ("folk_blue_1", || folk::blue(Some(1))), ("folk_blue_2", || folk::blue(Some(2))),
+    ("folk_blue_3", || folk::blue(Some(3))), ("folk_blue_4", || folk::blue(Some(4))),
+    ("folk_blue_5", || folk::blue(Some(5))),
+    ("folk_red", || folk::red(None)), ("folk_red_0", || folk::red(Some(0))),
+    ("folk_red_1", || folk::red(Some(1))), ("folk_red_2", || folk::red(Some(2))),
+    ("folk_red_3", || folk::red(Some(3))), ("folk_red_4", || folk::red(Some(4))),
+    ("folk_red_5", || folk::red(Some(5))),
     // Strecke
     ("kart", kart::kart), ("kart_front", kart::kart_front), ("kart_rear", kart::kart_rear), ("gantry", kart::gantry),
     ("cone", kart::cone),

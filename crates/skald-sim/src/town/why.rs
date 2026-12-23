@@ -93,17 +93,20 @@ impl Town {
             ));
             for (g, n) in &r.from {
                 if t.f(self.list.stock(*g))[h] < n * 0.2 {
-                    v.push(format!(
-                        "waits for {}: {:.0} ordered, {:.0} in the whole town",
-                        self.list.goods[*g],
-                        t.f(self.list.coming(*g))[h],
-                        self.books.stock[*g]
-                    ));
+                    let (name, all) = (&self.list.goods[*g], self.books.stock[*g]);
+                    v.push(format!("waits for {name}: {}, {all:.0} in the whole town", self.short_of(s, h, *g)));
                 }
             }
             if r.makes.iter().any(|(g, _)| t.f(self.list.stock(*g))[h] > w.store[*g] * 0.98) {
                 v.push("its store is full, nobody fetches the goods".into());
             }
+        }
+        for g in &w.keeps {
+            let (have, name) = (t.f(self.list.stock(*g))[h], &self.list.goods[*g]);
+            v.push(format!("keeps {have:.0} of {:.0} {name}", w.store[*g]));
+        }
+        for g in w.sells.iter().filter(|g| w.buys.contains(g) && t.f(self.list.stock(**g))[h] < 1.0) {
+            v.push(format!("has no {} to sell: {}", self.list.goods[*g], self.short_of(s, h, *g)));
         }
         if !w.desc.public && w.desc.workers > 0 {
             let short = if t.u(BROKE)[h] > 0 { ", too little for the wages" } else { "" };

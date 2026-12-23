@@ -32,13 +32,13 @@ const STAY: Time = 30 * SEC;
 const MOST: usize = 5000;
 const EACH: usize = 8;
 
-fn write_addr(w: &mut Writer, a: SocketAddr) {
+pub fn write_addr(w: &mut Writer, a: SocketAddr) {
     // Alles hier spricht IPv4
     let ip = if let IpAddr::V4(i) = a.ip() { i } else { Ipv4Addr::UNSPECIFIED };
     w.put(ip.to_bits(), 32);
     w.put(a.port() as u32, 16);
 }
-fn read_addr(r: &mut Reader) -> Got<SocketAddr> {
+pub fn read_addr(r: &mut Reader) -> Got<SocketAddr> {
     let ip = Ipv4Addr::from_bits(r.get(32)?);
     let port = r.get(16)? as u16;
     if ip.is_unspecified() || ip.is_multicast() || ip.is_broadcast() || port == 0 {
@@ -140,7 +140,7 @@ impl Directory {
             SEEK => {
                 let game = r.long()?;
                 let all: Vec<_> = self.list.iter().filter(|e| e.1.game == game).take(200).collect();
-                for part in all.chunks(5) {
+                for part in all.chunks(3) {
                     let mut w = head(FOUND, nonce);
                     w.put(part.len() as u32, 4);
                     for (at, e) in part {

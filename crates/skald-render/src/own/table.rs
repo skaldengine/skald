@@ -25,6 +25,8 @@ pub(crate) struct Table {
     now: Past,
     before: Past,
 }
+/// Statt welchen Materials welches
+type Paint = Option<Arc<BTreeMap<String, String>>>;
 /// Netz, Umfärbung, Werte jetzt und davor
 type Key = (u32, usize, usize, usize);
 /// Die Tabelle eines Bildes
@@ -44,11 +46,16 @@ fn at<T>(p: &Option<Arc<T>>) -> usize {
 }
 /// Namen der Materialien, wie dieses Ding sie trägt
 fn worn<'a>(res: &'a Resources, i: &'a Instance) -> impl Iterator<Item = &'a String> {
-    res.meshes[i.mesh as usize].material_names.iter().map(move |n| match &i.paint {
+    painted(res, i.mesh, &i.paint)
+}
+pub(crate) fn painted<'a>(res: &'a Resources, mesh: u32, paint: &'a Paint) -> impl Iterator<Item = &'a String> {
+    res.meshes[mesh as usize].material_names.iter().map(move |n| match paint {
         Some(p) => p.get(n).filter(|n| res.material_ids.contains_key(*n)).unwrap_or(n),
         None => n,
     })
 }
+/// Alles, was [`flags`] setzen kann
+pub(crate) const ALL: u32 = I_OWN | I_MOVED | I_PIERCED;
 /// Schalter eines Dings mit solchen Materialien
 pub(crate) fn flags(o: Owned) -> u32 {
     if !o.any {
@@ -122,7 +129,7 @@ impl Table {
             self.before = Past { materials: v.shades.clone(), things: HashMap::new() };
         }
         let mut out = Rows { data: vec![[0.0; 4]; res.own.mats().len().max(1)], ..Default::default() };
-        for (id, name) in res.names() {
+        for (id, name) in res.numbered() {
             let Some(m) = res.own.of(id) else { continue };
             let [now, then] = [&self.now, &self.before].map(|p| p.materials.get(name));
             let first = res.of_mat(m, [now, None], &mut out.data);

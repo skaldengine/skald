@@ -41,6 +41,7 @@ impl Sower {
             wind: true,
             rt: false,
             grass: true,
+            reach: 0.3,
         };
         let plant = |k: &PlantDesc, model: &String| Sort {
             model: model.clone(),
@@ -49,6 +50,8 @@ impl Sower {
             wind: k.wind,
             rt: k.rt,
             grass: false,
+            // Wie breit etwas wird, verrät sein Abstand zu seinesgleichen
+            reach: k.spacing * 0.25,
         };
         let f = &self.flora;
         let low = f.grasses.iter().flat_map(|g| g.desc.models.iter().map(move |m| grass(&g.desc, m)));

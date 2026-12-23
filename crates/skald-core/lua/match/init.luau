@@ -31,8 +31,8 @@ M.names = {
 }
 
 local function read(what)
-    if type(what) == "string" then return desc.load(what) end
-    return desc.make("match", what, function(t) error(t, 0) end)
+    if type(what) == "string" then return desc.settle(desc.load(what)) end
+    return desc.settle(desc.make("match", what, function(t) error(t, 0) end))
 end
 local function sets(cfg)
     local out = {}

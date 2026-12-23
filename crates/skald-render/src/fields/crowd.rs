@@ -4,12 +4,12 @@ use super::{
     BLOCK, next,
     store::{FieldGpu, KindGpu, bare},
 };
-use crate::res::Resources;
+use crate::{res::Resources, view::I_CUT};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use skald_gpu::{Buffer, Cmd};
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// So viele passen höchstens hinein
 pub const MOST_WALKERS: usize = 1 << 17;
@@ -41,6 +41,12 @@ pub struct Gait {
     /// Runden je Sekunde für alle, die stehen
     pub rate: f32,
     pub pad: u32,
+}
+/// Ein Modell und die Materialien, die es statt seiner eigenen trägt
+#[derive(Clone, Debug, Default)]
+pub struct Dress {
+    pub model: String,
+    pub paint: Option<Arc<BTreeMap<String, String>>>,
 }
 /// Ort und Blickrichtung in Grad
 pub type Spot = (Vec3, f32);
@@ -83,7 +89,7 @@ pub struct Crowd {
     walkers: Arc<Vec<Walker>>,
     blocks: Arc<Vec<[f32; 4]>>,
     gaits: Arc<Vec<Gait>>,
-    pub(crate) models: Arc<Vec<String>>,
+    models: Arc<Vec<Dress>>,
     /// Eindeutig, so lange das Programm läuft
     version: u64,
     looks: u64,
@@ -94,7 +100,7 @@ pub struct Crowd {
     time: f32,
 }
 impl Crowd {
-    pub fn new(gaits: Vec<Gait>, models: Vec<String>) -> Self {
+    pub fn new(gaits: Vec<Gait>, models: Vec<Dress>) -> Self {
         Self { gaits: gaits.into(), models: models.into(), looks: next(), ..Default::default() }
     }
     /// Der nächste Schritt. `reach`: Halbmesser des größten Modells um seinen Ursprung
@@ -105,6 +111,10 @@ impl Crowd {
     /// In diesem Bild: Anteil des Schritts, der hinter allen liegt, derselbe im vorigen Bild, Sekunden der Uhr
     pub fn at(&self, part: f32, was: f32, time: f32) -> Self {
         Self { part, was, time, ..self.clone() }
+    }
+    /// Was darin vorkommen kann
+    pub(crate) fn dresses(&self) -> &[Dress] {
+        &self.models
     }
     pub fn len(&self) -> usize {
         self.walkers.len()
@@ -121,8 +131,10 @@ pub(super) struct Herd {
     room: usize,
     version: u64,
     kinds: Vec<KindGpu>,
-    /// Wofür `kinds` gilt: Aussehen und geladene Netze
-    key: (u64, u64),
+    /// Materialtabellen aller, die nicht ihre eigenen tragen, hintereinander
+    paints: Vec<u32>,
+    /// Wofür beide gelten: Aussehen, geladene Netze und Materialien
+    key: (u64, u64, u32),
 }
 impl Herd {
     /// Nachtragen, was neu ist. Zurück kommt das Feld für die Shader mit der Zahl seiner Blöcke
@@ -135,7 +147,7 @@ impl Herd {
             let room = c.len().next_power_of_two().max(1024);
             let size = room * size_of::<Walker>() + room / BLOCK * size_of::<[f32; 4]>();
             let buf = res.gpu.gpu_buffer("crowd", size as u64)?;
-            *slot = Some(Self { buf, room, version: 0, kinds: vec![], key: (0, 0) });
+            *slot = Some(Self { buf, room, version: 0, kinds: vec![], paints: vec![], key: (0, 0, 0) });
         }
         let Some(h) = slot else { return Ok(None) };
         let blocks = (h.room * size_of::<Walker>()) as u64;
@@ -146,9 +158,11 @@ impl Herd {
             cmd.barrier();
             h.version = c.version;
         }
-        if h.key != (c.looks, res.moves()) {
-            h.kinds = c.models.iter().map(|m| bare(res, m)).collect();
-            h.key = (c.looks, res.moves());
+        let key = (c.looks, res.moves(), res.looks());
+        if h.key != key {
+            h.paints.clear();
+            h.kinds = c.models.iter().map(|d| kind(res, d, &mut h.paints)).collect();
+            h.key = key;
         }
         Ok(Some(FieldGpu {
             blocks: h.buf.addr + blocks,
@@ -160,9 +174,23 @@ impl Herd {
             part: c.part,
             was: c.was,
             time: c.time,
+            paints: if h.paints.is_empty() { 0 } else { cmd.data(&h.paints) },
             ..Zeroable::zeroed()
         }))
     }
+}
+pub(super) fn kind(res: &Resources, d: &Dress, paints: &mut Vec<u32>) -> KindGpu {
+    let mut k = bare(res, &d.model);
+    if let (Some(p), Some(m)) = (&d.paint, res.meshes.get(k.mesh as usize)) {
+        k.paint = paints.len() as u32 + 1;
+        // Darunter kann etwas Ausgeschnittenes sein, dann sieht der Shader je Teil nach
+        k.flags |= I_CUT;
+        let own = res.owned(crate::own::painted(res, k.mesh, &d.paint));
+        k.flags = k.flags & !crate::own::ALL | crate::own::flags(own);
+        k.reach = own.reach;
+        paints.extend(res.painted(&m.material_names, p));
+    }
+    k
 }
 
 #[cfg(test)]
@@ -170,7 +198,7 @@ mod tests {
     use super::*;
     #[test]
     fn a_walker_fits_its_shader() {
-        assert_eq!((size_of::<Walker>(), size_of::<Gait>(), size_of::<FieldGpu>()), (48, 16, 88));
+        assert_eq!((size_of::<Walker>(), size_of::<Gait>(), size_of::<FieldGpu>()), (48, 16, 96));
         let w = Walker::new((Vec3::X, -90.0), (Vec3::Z, 450.0), 1.0, 3, (-0.25, 0.5));
         assert_eq!((w.yaw, w.phase), ([-16384, 16384], 0.75));
     }
