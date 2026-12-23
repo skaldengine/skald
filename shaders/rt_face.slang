@@ -79,7 +79,7 @@ struct FaceRays {
 /// diff: Licht der Umgebung und durch die Haut, lit: Lampen mit Schatten, siehe arrives() in face_light.slang
 FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair, bool gi, inout uint s) {
     FaceRays o = {};
-    float dist = length(f->cam - p), lift = hair ? .004 : .0012 + dist * .0008;
+    float dist = length(f->cam - p), lift = hair ? .004 : .0012 + dist * max(.0008, 1 / f->lod_px);
     float3 at = p + n * lift, dir, e;
     float tmax;
     float2 u = blue2(f, px, 0);

@@ -54,7 +54,7 @@ bool lit_at(Frame* f, uint2 px, out Lit s) {
     }
     s.a = max(s.mt.x * s.mt.x, .002);
     // Startpunkt anheben: das Raytracing-Netz ist gröber als das gezeichnete, und Spuren im Schnee kennt es nicht
-    s.o = s.p + s.ng * ((is_kind(s.mt.w, K_FUR) ? .009 : .0025) + s.dist * .0012);
+    s.o = s.p + s.ng * (lift_at(f, s.dist) + (is_kind(s.mt.w, K_FUR) ? .0065 : 0));
     if (s.ng.y > .3) s.o.y += trail(f, s.p.xz).x * 1.05;
     return true;
 }
@@ -66,7 +66,7 @@ float sun_ray(Frame* f, Lit s, uint2 px) {
     basis(f->sun_dir, t, b);
     float r = sqrt(u.x) * f->sun_radius, k = 2 * PI * u.y;
     // Blätter sind von beiden Seiten beleuchtet: Der Strahl beginnt auf der Seite der Sonne
-    float3 so = abs(s.mt.w - LEAF) < .02 && dot(s.ng, f->sun_dir) < 0 ? s.p - s.ng * (.004 + s.dist * .0012) : s.o;
+    float3 so = abs(s.mt.w - LEAF) < .02 && dot(s.ng, f->sun_dir) < 0 ? s.p - s.ng * (lift_at(f, s.dist) + .0015) : s.o;
     // Unter einem berechneten Himmel werfen auch ferne Berge Schatten
     float far = (f->air->on & AIR_SKY) != 0 ? 7000 : 300;
     float3 d = normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k));
