@@ -1,4 +1,5 @@
 //! Die Pakete vor einer Verbindung: anklopfen, Keks, Annahme, Absage, und die Suche nach Spielen.
+use super::plain;
 use crate::{
     bits::{Bad, Got, Reader, Writer},
     line::MTU,
@@ -15,7 +16,7 @@ pub const TELL: u8 = 0x15;
 pub const WAVE: u8 = 0x16;
 const MAGIC: [u8; 4] = *b"SKLD";
 /// Fassung dieser Pakete und aller danach
-pub const VERSION: u8 = 1;
+pub const VERSION: u8 = 2;
 /// Eine Frage ist nie kürzer als ihre Antwort
 const PADDED: usize = 600;
 
@@ -97,8 +98,8 @@ impl Info {
     }
     pub fn read(r: &mut Reader) -> Got<Self> {
         Ok(Self {
-            name: r.text(64)?,
-            scene: r.text(64)?,
+            name: plain(&r.text(64)?),
+            scene: plain(&r.text(64)?),
             players: r.get(8)? as u8,
             most: r.get(8)? as u8,
             locked: r.bit()?,
@@ -146,6 +147,8 @@ pub(super) enum No {
     Full = 1,
     Game = 2,
     Version = 3,
+    Banned = 4,
+    Crowd = 5,
 }
 impl No {
     pub fn text(code: u32) -> &'static str {
@@ -153,6 +156,8 @@ impl No {
             1 => "the game is full",
             2 => "that server runs another game",
             3 => "that server runs another version of the engine",
+            4 => "this server does not let you in",
+            5 => "too many players of that server share your address",
             _ => "the server refused",
         }
     }

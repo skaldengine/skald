@@ -1,5 +1,6 @@
 //! Fremde vor der Tür: erst der Keks, dann der Handschlag, dann ein Platz.
 use super::{
+    super::seat::home,
     super::{
         Pass,
         greet::{ACCEPT, COOKIE, Knock, No, REFUSE, VERSION, head, read_knock},
@@ -17,10 +18,14 @@ use std::net::SocketAddr;
 
 impl Host {
     pub(super) fn knock(&mut self, data: &[u8], from: SocketAddr, line: &mut dyn Line, now: Time) -> Option<()> {
-        if !self.knocks.pass(from, now, 20, 2000) {
+        let k = read_knock(data).ok()?;
+        let turn = now / (20 * SEC);
+        let known = [turn, turn.saturating_sub(1)].iter().any(|t| same(&k.cookie, &self.cookie(from, k.nonce, *t)));
+        // Zwei Zähler: Wer unter fremden Adressen klopft, versperrt niemandem die Tür, der seine schon bewiesen hat
+        let gate = if known { &mut self.proven } else { &mut self.knocks };
+        if !gate.pass(from, now, if known { 20 } else { 60 }, if known { 200 } else { 20_000 }) {
             return None;
         }
-        let k = read_knock(data).ok()?;
         let no = |line: &mut dyn Line, n: No| {
             let mut w = head(REFUSE, k.nonce);
             w.put(n as u32, 8);
@@ -34,8 +39,7 @@ impl Host {
             no(line, No::Game);
             return None;
         }
-        let turn = now / (20 * SEC);
-        if ![turn, turn.saturating_sub(1)].iter().any(|t| same(&k.cookie, &self.cookie(from, k.nonce, *t))) {
+        if !known {
             let mut w = head(COOKIE, k.nonce);
             w.bytes(&self.cookie(from, k.nonce, turn));
             line.send(from, &w.done());
@@ -46,10 +50,29 @@ impl Host {
             line.send(from, &p.reply);
             return None;
         }
-        if self.pending.len() >= PENDING || self.pending.iter().filter(|p| p.from.ip() == from.ip()).count() >= 16 {
+        if self.bans.holds(from.ip(), now) {
+            no(line, No::Banned);
             return None;
         }
+        self.make_way(from);
         self.accept(&k, from, line, now)
+    }
+    /// Vor der Tür ist wenig Platz. Es geht, wer am längsten schweigt, von der Adresse, die am meisten davon belegt
+    fn make_way(&mut self, from: SocketAddr) {
+        let count = |ip| self.pending.iter().filter(|p| home(p.from.ip()) == ip).count();
+        let (own, all) = (home(from.ip()), self.pending.len());
+        let whose = if count(own) >= PENDING / 3 {
+            Some(own)
+        } else if all >= PENDING {
+            self.pending.iter().map(|p| home(p.from.ip())).max_by_key(|ip| count(*ip))
+        } else {
+            None
+        };
+        let Some(ip) = whose else { return };
+        let mine = self.pending.iter().enumerate().filter(|p| home(p.1.from.ip()) == ip);
+        if let Some(k) = mine.min_by_key(|p| p.1.since).map(|p| p.0) {
+            self.pending.remove(k);
+        }
     }
     fn cookie(&self, from: SocketAddr, nonce: u64, turn: u64) -> [u8; 16] {
         seal(&self.cookies, b"cookie", &[from.to_string().as_bytes(), &nonce.to_le_bytes(), &turn.to_le_bytes()])
@@ -84,6 +107,14 @@ impl Host {
             {
                 return Ok((k, true));
             }
+            let ip = home(p.from.ip());
+            let each = self.rules.per_address;
+            if each > 0
+                && !ip.is_loopback()
+                && self.seats.iter().flatten().filter(|s| s.home == Some(ip)).count() >= each
+            {
+                return Err(No::text(No::Crowd as u32).into());
+            }
             let pass = self.check_pass(&token)?;
             let k = self.room().ok_or(No::text(No::Full as u32))?;
             let (name, note) = pass.map_or((name, String::new()), |p| (tidy(&p.name), p.note));
@@ -108,6 +139,7 @@ impl Host {
         w.bytes(&s.secret);
         w.bit(again);
         p.conn.write(CONTROL, &w.done());
+        s.home = Some(home(p.from.ip()));
         s.line = Some((p.from, p.conn));
         self.at.insert(p.from, k);
         (s.gone, s.strikes) = (now, 0.0);
