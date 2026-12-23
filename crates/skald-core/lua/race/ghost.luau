@@ -1,7 +1,6 @@
 -- Geister: die beste Runde als Reihe von Orten. Kein zweites Auto rechnet mit, es fährt nur ein Bild davon.
 local G = { step = 0.05 }
-local taking, kept = {}, {}
-local shown = nil
+local kept = {}
 
 local function key(name)
     return "ghost/" .. name
@@ -11,13 +10,11 @@ local function best(name)
     if kept[name] == nil then kept[name] = store[key(name)] or false end
     return kept[name]
 end
--- Jede Runde mitschreiben, nur für Autos, die jemand beobachtet
-local function note(car, name)
-    local t = taking[name]
+-- Jede Runde mitschreiben, nur für Autos, die jemand beobachtet. `t` ist die laufende Runde
+local function note(car, t)
     local lap = car.lap
     if not t or t.lap ~= lap then
         t = { lap = lap, list = {}, next = 0 }
-        taking[name] = t
     end
     local now = car.lap_time
     if lap > 0 and now >= t.next then
@@ -25,18 +22,20 @@ local function note(car, name)
         table.insert(t.list, { p.x, p.y, p.z, q[1], q[2], q[3], q[4] })
         t.next = #t.list * G.step
     end
+    return t
 end
 -- Die beste Runde dieses Autos unter `name` behalten
 function G.save(name, who)
     name = name or "best"
+    -- Zwei Fahrer dürfen unter demselben Namen schreiben, jeder seine Runde
+    local t = nil
     on_tick(function()
         local e = who or world:find("player")
-        if e and e.alive and e.car then note(e.car, name) end
+        if e and e.alive and e.car then t = note(e.car, t) end
     end)
     on("lap", function(e)
         local own = who or world:find("player")
         if e.who ~= own then return end
-        local t = taking[name]
         local old = best(name)
         if t and #t.list > 20 and (not old or e.time < old.time) then
             kept[name] = { time = e.time, step = G.step, list = t.list }
@@ -63,6 +62,7 @@ end
 -- Den gemerkten Geist neben diesem Auto fahren lassen. `models`: Karosserie und Räder kommen vom Auto selbst
 function G.show(name, who)
     name = name or "best"
+    local shown = nil
     on_tick(function()
         local own = who or world:find("player")
         local rec = best(name)
