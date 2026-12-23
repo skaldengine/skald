@@ -1,9 +1,9 @@
 """Klippenscans in Stücke für die Wände zerlegt"""
 
 import numpy as np
-
+from hoehen import fbm, ss
 from skraw import Part, write
-from terrain import fbm, ss
+
 from .verlauf import SPIEL
 from .wiesenstuecke import lade
 

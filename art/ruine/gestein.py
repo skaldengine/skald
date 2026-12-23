@@ -1,11 +1,9 @@
 """Fels ohne Knochen: Verwitterung, Menhire, Pfeiler, Altar, Trümmer und Eisspitzen"""
 
 import numpy as np
-
 from figure import solid
 from sdf import V, box, crystal, groove, noise, plane, rot, smax, smin, st, torus, uni
-
-IDENT = lambda P: (np.zeros((len(P), 4), np.uint8), np.tile(V(1, 0, 0, 0), (len(P), 1)))
+from werkstoff import IDENT
 
 
 def fels(d, p, s, a=0.03):

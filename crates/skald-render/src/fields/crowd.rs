@@ -83,7 +83,7 @@ pub struct Crowd {
     walkers: Arc<Vec<Walker>>,
     blocks: Arc<Vec<[f32; 4]>>,
     gaits: Arc<Vec<Gait>>,
-    models: Arc<Vec<String>>,
+    pub(crate) models: Arc<Vec<String>>,
     /// Eindeutig, so lange das Programm läuft
     version: u64,
     looks: u64,

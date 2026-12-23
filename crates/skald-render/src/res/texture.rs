@@ -1,7 +1,7 @@
 //! Texturen und Textursätze laden, ersetzen und wieder von der Karte nehmen.
 use super::Resources;
 use anyhow::Result;
-use skald_asset::{Format, Texture};
+use skald_asset::{Format, Texture, volume};
 use skald_gpu::{Image, ImageDesc, Loader, vk};
 
 /// Ein geladener Textursatz: [Farbe+Höhe, Normale, ORM+Maske] plus Mittelwerte.
@@ -74,6 +74,26 @@ impl Resources {
             ids[i] = self.texture(&format!("{name}[{i}]"), k)?;
         }
         self.enter(name, TexSet::new(ids, t, t[0].size[0].max(t[0].size[1])))
+    }
+    /// Ein Satz aus einzelnen Bildpunkten, an dem nur die Werte des Materials etwas ändern
+    pub(super) fn smooth_set(&mut self) -> Result<TexSet> {
+        // Halbe Genauigkeit: 0x3c00 ist 1, 0x3800 ist 0,5
+        const ONE: u16 = 0x3c00;
+        const HALF: u16 = 0x3800;
+        let one = |v: [u16; 4], mean: [f32; 4]| Texture {
+            mean,
+            ..volume([1; 3], Format::Rgba16f, v.iter().flat_map(|v| v.to_le_bytes()).collect())
+        };
+        let t = [
+            one([ONE, ONE, ONE, HALF], [1.0, 1.0, 1.0, 0.5]),
+            one([HALF, HALF, ONE, ONE], [0.5, 0.5, 1.0, 1.0]),
+            one([ONE; 4], [1.0; 4]),
+        ];
+        let mut ids = [0; 3];
+        for (id, t) in ids.iter_mut().zip(&t) {
+            *id = self.texture("smooth", t)?;
+        }
+        Ok(TexSet::new(ids, &t, 1))
     }
     /// Fertigen Textursatz einsetzen, der alte gleichen Namens geht.
     pub fn put_set(&mut self, name: &str, s: SetImages) -> Result<()> {

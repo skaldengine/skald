@@ -1,12 +1,10 @@
 """Lichterkette, Hackklotz und Schafe"""
 
 import numpy as np
-
 import skraw
-from arena import hsh, schnee
 from dorf import N9, X, ab, maser, tl, varia
-from ruine import tube
 from sdf import F, V, ball, cone, ell, noise, poly, rot, smax, smin, st
+from werkstoff import hsh, schnee, tube
 
 
 def lichter(s, L=11.0, n=9):

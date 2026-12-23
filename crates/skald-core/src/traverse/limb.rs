@@ -1,6 +1,9 @@
 //! Hände und Füße: Jeder Griff bleibt an seinem Ort, bis das Glied weitergreift. Dann bewegt es sich im Bogen.
 use super::ctx::{Ctx, Me, smooth};
-use crate::anim::{Grip, Hold};
+use crate::{
+    anim::{Grip, Hold},
+    phys::Moved,
+};
 use glam::{Quat, Vec3};
 use std::f32::consts::PI;
 
@@ -67,11 +70,13 @@ impl Limb {
     pub fn carry(&mut self, d: Vec3) {
         [&mut self.grip, &mut self.from, &mut self.to].into_iter().for_each(|g| g.at += d);
     }
+    /// Das Ding, an dem es hält, ist umgezogen
+    fn ride(&mut self, m: &Moved) {
+        [&mut self.grip, &mut self.from, &mut self.to].into_iter().for_each(|g| *g = moved(g, m));
+    }
     fn run(&mut self, cx: &Ctx) {
-        if let Some((m, turn)) = cx.carry(self.on) {
-            for g in [&mut self.grip, &mut self.from, &mut self.to] {
-                (g.at, g.out, g.up) = (m.carry(g.at), turn * g.out, turn * g.up);
-            }
+        if let Some(m) = cx.carry(self.on) {
+            self.ride(&m);
         }
         if !self.busy() {
             return;
@@ -92,6 +97,11 @@ impl Limb {
         };
     }
 }
+/// Derselbe Griff nach dem Umzug seines Dings
+pub fn moved(g: &Grip, m: &Moved) -> Grip {
+    let turn = m.spin();
+    Grip { at: m.carry(g.at), out: turn * g.out, up: turn * g.up, ..*g }
+}
 
 /// Alle vier Glieder
 #[derive(Clone, Copy, Debug, Default)]
@@ -99,6 +109,10 @@ pub struct Limbs(pub [Limb; 4]);
 impl Limbs {
     pub fn run(&mut self, cx: &Ctx) {
         self.0.iter_mut().for_each(|l| l.run(cx));
+    }
+    /// Was an diesem Ding hält, zieht mit ihm um
+    pub fn ride(&mut self, m: &Moved) {
+        self.0.iter_mut().filter(|l| l.on == m.id).for_each(|l| l.ride(m));
     }
     pub fn free(&mut self, time: f32) {
         self.0.iter_mut().for_each(|l| l.free(time));

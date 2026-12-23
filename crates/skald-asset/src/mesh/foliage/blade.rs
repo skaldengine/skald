@@ -94,14 +94,19 @@ impl Blade {
         b
     }
 
+    /// Ecken in der Reihenfolge, in der sie gezeichnet werden. Ein Halm hat nur die ersten drei
+    pub fn corners(&self) -> [Vec3; 4] {
+        let half = self.side * self.width * 0.5;
+        let end = if self.card.is_some() { half } else { Vec3::ZERO };
+        [self.root - half, self.root + half, self.tip + end, self.tip - end]
+    }
+
     /// Als neue Ecken an das Netz hängen: ein Dreieck, bei Karten ein Viereck. Seine Ecken kommen nach `idx`.
     pub fn draw(&self, out: &mut Mesh, idx: &mut Vec<u32>) {
         let n = out.vertices.len() as u32;
         let axis = (self.tip - self.root).normalize_or(Vec3::Y);
-        let half = self.side * self.width * 0.5;
-        let quad = [(self.root - half, 0), (self.root + half, 0), (self.tip + half, 1), (self.tip - half, 1)];
-        let corners = if self.card.is_some() { &quad[..] } else { &[quad[0], quad[1], (self.tip, 1)] };
-        for (k, (p, e)) in corners.iter().copied().enumerate() {
+        for (k, p) in self.corners().into_iter().enumerate().take(if self.card.is_some() { 4 } else { 3 }) {
+            let e = k / 2;
             let src = out.vertices[self.ends[e] as usize].uv;
             out.vertices.push(Vertex {
                 pos: p.into(),

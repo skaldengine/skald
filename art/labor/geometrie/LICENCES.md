@@ -1,7 +1,7 @@
 # Sources of the lab scene `geometrie`
 
-`dinge.py` copies these scans and textures from the game `klamm` under new names (`geometrie_…`). All of them come from
-[Poly Haven](https://polyhaven.com) and are [CC0](https://polyhaven.com/license). Nothing new was downloaded.
+The scans are in the store, see `art/labor/lager.py`. `dinge.py` gives them names of this topic (`geometrie_…`). All of
+them come from [Poly Haven](https://polyhaven.com) and are [CC0](https://polyhaven.com/license).
 The page of an asset is `https://polyhaven.com/a/<name>`.
 
 | Files | Assets |

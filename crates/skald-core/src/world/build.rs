@@ -203,6 +203,7 @@ impl World {
             memory: Memory::new(a.info.save.remember),
             saves: a.saves.clone(),
             save_info: a.info.save.clone(),
+            game_version: a.info.version.clone(),
             snap: None,
             time_scale: 1.0,
             hitstop: 0.0,

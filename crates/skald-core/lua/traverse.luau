@@ -34,9 +34,16 @@ Body.__index = Body
 local all = {}
 
 -- opts: climb, auto, swim, grab, jump wie bei hero:traverse, dazu stamina (Sekunden-Faktor, 0 = unendlich),
--- breath (Sekunden unter Wasser), rope (Figur des Wurfseils), hook (Reichweite), effects
+-- breath (Sekunden unter Wasser), rope (Figur des Wurfseils), hook (Reichweite), effects.
+-- Für mehrere Leute: input (Gerät oder `p.input` eines Mitspielers), cam (dessen Kamera), pane (Nummer seines Bildes)
 function T.new(e, opts)
     opts = opts or {}
+    local eye = opts.cam
+    if eye == nil then
+        -- Ein Mitspieler im Netz hat hier keine Kamera, aber seine Eingabe weiß, wohin er blickt
+        local far = opts.input and pcall(function() return opts.input.dir end)
+        eye = if far then false else cam
+    end
     e:traverse({
         climb = opts.climb,
         auto = opts.auto,
@@ -46,6 +53,9 @@ function T.new(e, opts)
     })
     local b = setmetatable({
         e = e,
+        input = opts.input or input,
+        cam = eye,
+        pane = opts.pane or 1,
         stamina = 1,
         breath = 1,
         mode = "foot",
@@ -75,7 +85,7 @@ on("traverse", function(ev)
     if ev.what == "land" then
         local hurt = T.fall_damage(ev.speed)
         emit("fall", { who = ev.who, height = ev.value, speed = ev.speed, damage = hurt })
-        if ev.speed > 7 then cam:shake(clamp((ev.speed - 6) * 0.05, 0, 0.7)) end
+        if ev.speed > 7 and b.cam then b.cam:shake(clamp((ev.speed - 6) * 0.05, 0, 0.7)) end
         if b.effects and ev.speed > 6 then spray.dust(ev.who.pos, 8) end
     elseif ev.what == "splash" and b.effects then
         local w = world:water(ev.who.pos.x, ev.who.pos.z)
@@ -96,10 +106,16 @@ function Body:pay(x)
     self.stamina = clamp(self.stamina - x * self.drain, 0, 1)
 end
 
+-- Wohin ihr Spieler blickt
+function Body:look()
+    local c = self.cam
+    return if c then vector.normalize(c.target - c.pos) else self.input.dir
+end
 -- Der beste Punkt zum Werfen: ein Ding mit der Marke "grapple", das im Bild ist, am besten in Richtung des Sticks
 function Body:target()
     if not self.rope then return nil end
-    local from, look = self.e.pos + UP * 1.5, vector.normalize(cam.target - cam.pos)
+    local from, look, input = self.e.pos + UP * 1.5, self:look(), self.input
+    local eye = if self.cam then self.cam.pos else from
     local ahead = vector.normalize(flat(look))
     local way = ahead * input.y + vector.cross(ahead, UP) * input.x
     local side = if vector.magnitude(way) > 0.3 then vector.normalize(way) else ahead
@@ -108,7 +124,7 @@ function Body:target()
         local d = g.pos - from
         local far = vector.magnitude(d)
         if far < self.hook and far > 2.5 and d.y > 1.2 then
-            local s = vector.dot(vector.normalize(g.pos - cam.pos), look)
+            local s = vector.dot(vector.normalize(g.pos - eye), look)
             s = if s < 0.35 then 0 else s + vector.dot(vector.normalize(flat(d)), side)
             if s > score then
                 local hit = world:ray(from, d, far - 0.4)
@@ -142,18 +158,19 @@ function Body:let_go()
 end
 
 -- Tasten lesen und den Körper lenken. true: Er ist beschäftigt, das Spiel soll ihn jetzt nicht selbst bewegen.
--- `held` ersetzt einzelne Eingaben, etwa für Bots oder Zwischensequenzen.
+-- `held` ersetzt einzelne Eingaben, etwa für Bots oder Zwischensequenzen, auch `rope`, die Seiltaste.
 function Body:control(dt, held)
-    local e = self.e
+    local e, input = self.e, self.input
     self.mode = e:moving()
     self.since += dt
     local m = self.mode
     local k = T.keys
-    local rope = if input.pad then k.rope_pad else k.rope
+    local rope = input:pressed(if input.pad then k.rope_pad else k.rope)
+    if held and held.rope ~= nil then rope = held.rope end
     local o = {
         x = input.x,
         y = input.y,
-        view = vector.normalize(cam.target - cam.pos),
+        view = self:look(),
         jump = input:pressed(k.jump),
         drop = input:pressed(k.drop) and m ~= "foot",
         fast = input:down(k.fast),
@@ -161,18 +178,18 @@ function Body:control(dt, held)
         sink = input:down(k.drop) and (m == "dive" or m == "swim" or m == "rope"),
     }
     -- Am Seil lässt Ducken hinab, los lässt die Seiltaste
-    if m == "rope" then o.drop = input:pressed(rope) end
+    if m == "rope" then o.drop = rope end
     if held then
         for k, v in held do
-            o[k] = v
+            if k ~= "rope" then o[k] = v end
         end
     end
     self.aim = if m == "foot" or m == "rope" then self:target() else nil
-    if self.aim and input:pressed(rope) and self:throw(self.aim) then
+    if self.aim and rope and self:throw(self.aim) then
         o.jump, o.drop = false, false
     end
     -- Am Rand hockt sie sich mit derselben Taste hinab
-    if m == "foot" and input:pressed(rope) and not self.aim then o.drop = true end
+    if m == "foot" and rope and not self.aim then o.drop = true end
     self:tire(dt, m, vector.magnitude(v3(o.x, o.y)) > 0.2, o)
     e:steer(o)
     if self.effects then spray.tick(self, dt, m) end
@@ -201,15 +218,24 @@ function Body:tire(dt, m, busy, o)
         self.breath = clamp(self.breath + dt * 0.5, 0, 1)
     end
 end
+-- Eine eigene Verfolgerkamera für ein geteiltes Bild. `skald/camera` gibt es nur einmal, für das erste
+function Body:sight_of()
+    if not self.sight then self.sight = require("skald/view").new("third", self.e, { cam = self.cam }) end
+    self.sight.cam = self.cam
+    return self.sight
+end
 -- Verfolgerkamera, die sich dem anpasst, was der Körper gerade tut
 function Body:camera(lock, dt)
-    local m = self.mode
+    if not self.cam then return end
+    local m, input = self.mode, self.input
+    local sight = if self.cam ~= cam then self:sight_of() else nil
+    local camera, o = sight or camera, if sight then sight.o else camera
     local v = T.view[m] or T.view.foot
     local k = 2.6
-    camera.dist, camera.height = damp(camera.dist, v[1], k, dt), damp(camera.height, v[2], k, dt)
-    camera.side, camera.fov = damp(camera.side, v[3], k, dt), damp(camera.fov, v[4], k, dt)
-    camera.low = damp(camera.low, if m == "dive" then -75 elseif self.free then -25 else -60, 4, dt)
-    camera.high = damp(camera.high, if m == "dive" then 75 else 62, 4, dt)
+    camera.dist, o.height = damp(camera.dist, v[1], k, dt), damp(o.height, v[2], k, dt)
+    o.side, o.fov = damp(o.side, v[3], k, dt), damp(o.fov, v[4], k, dt)
+    o.low = damp(o.low, if m == "dive" then -75 elseif self.free then -25 else -60, 4, dt)
+    o.high = damp(o.high, if m == "dive" then 75 else 62, 4, dt)
     -- Ohne Zutun dreht sie sich langsam dorthin, wo die Wand und der Weg zu sehen sind
     if input.look_x ~= 0 or input.look_y ~= 0 then self.looked = 1.6 end
     self.looked = math.max((self.looked or 0) - dt, 0)
@@ -220,13 +246,14 @@ function Body:camera(lock, dt)
     elseif self.looked == 0 and m == "rope" and vector.magnitude(flat(self.e.vel)) > 2.5 then
         camera.pitch = damp(camera.pitch, 6, 1.5, dt)
     end
-    camera.follow(self.e, lock, dt)
+    if sight then sight:tick(dt, input) else camera.follow(self.e, lock, dt) end
 end
 
 -- Kleine Anzeige neben der Figur: Ausdauer und Luft, sichtbar nur, wenn etwas fehlt
 function Body:draw()
-    local right = vector.normalize(vector.cross(cam.target - cam.pos, UP))
-    local x, y, seen = ui:project(self.e:bone("chest") + right * 0.55)
+    if not self.cam then return end
+    local right = vector.normalize(vector.cross(self.cam.target - self.cam.pos, UP))
+    local x, y, seen = ui:project(self.e:bone("chest") + right * 0.55, self.pane)
     if not seen then return end
     if self.stamina < 0.995 then
         local low = self.stamina < 0.25
@@ -239,7 +266,7 @@ function Body:draw()
         ui:ring(x, y, 25, 4, self.breath, { 0.55, 0.85, 1, 0.85 })
     end
     if self.aim then
-        local a, b, there = ui:project(self.aim.pos)
+        local a, b, there = ui:project(self.aim.pos, self.pane)
         if there then ui:ring(a, b, 13, 2, 1, { 1, 0.9, 0.65, 0.9 }) end
     end
 end

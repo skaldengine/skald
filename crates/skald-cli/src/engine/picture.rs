@@ -96,7 +96,7 @@ impl Engine {
             // Von außen gesehen hat die Figur einen Körper und nichts vor dem Auge
             v.instances.retain(|i| i.flags & I_HELD == 0);
             v.instances.iter_mut().for_each(|i| i.flags &= !I_UNSEEN);
-            w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0]);
+            w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0], 0);
         }
         v.flat = w.flat_view(eye.free().then_some(&v.cam), 1.0, self.size);
         v.debug = eye.debug;

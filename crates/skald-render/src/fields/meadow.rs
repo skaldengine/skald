@@ -1,7 +1,7 @@
 //! Bewuchs einer Landschaft: ein Feld, von dem ständig Stücke kommen und gehen. Alle liegen in einem Speicher auf der
 //! Karte, und wie bei anderen Feldern sucht nur sie heraus, was im Bild ist. Die CPU trägt nach, was neu ist.
 use super::{
-    BLOCK, Seed, ball, next,
+    BLOCK, Seed, ball, largest, next,
     store::{FieldGpu, KindGpu, bare},
 };
 use crate::{I_WIND, View, res::Resources};
@@ -35,8 +35,11 @@ pub struct Sort {
 /// Pflanzen eines Stücks Land, nach Orten sortiert
 pub struct Bed {
     pub seeds: Vec<Seed>,
-    /// Kugel um je [`BLOCK`] davon und ihr Platz auf der Karte
-    balls: Vec<[f32; 4]>,
+    /// Kugel um je [`BLOCK`] davon, die größte darin und ihr Platz auf der Karte
+    pub(super) balls: Vec<[f32; 4]>,
+    pub(super) most: Vec<f32>,
+    /// Welche Modelle hier vorkommen
+    pub(super) kinds: Vec<u16>,
     slots: Vec<u32>,
     /// Kugel um alles
     pub mid: Vec3,
@@ -49,6 +52,7 @@ pub struct Bed {
 impl Bed {
     fn measure(&mut self, sizes: &[f32]) {
         self.balls = self.seeds.chunks(BLOCK).map(|s| ball(s, sizes)).collect();
+        self.most = self.seeds.chunks(BLOCK).map(largest).collect();
         let all = ball(&self.seeds, sizes);
         (self.mid, self.radius) = (Vec3::from_slice(&all), all[3]);
         self.version = next();
@@ -64,12 +68,17 @@ pub struct Soil {
     top: u32,
     /// Plätze, die auf der Karte noch nicht stimmen, und was dort hingehört
     open: BTreeMap<u32, Option<(u64, u32)>>,
+    /// Ändert sich mit jedem Stück, das kommt, geht oder anders wird
+    age: u64,
     /// Kopien und Kugeln auf der Karte, Platz für so viele Blöcke
     card: Option<(Buffer, Buffer, u32)>,
 }
 impl Soil {
     pub fn beds(&self) -> &BTreeMap<u64, Bed> {
         &self.beds
+    }
+    pub(super) fn age(&self) -> u64 {
+        self.age
     }
     pub fn count(&self) -> usize {
         self.beds.values().map(|b| b.seeds.len()).sum()
@@ -80,7 +89,7 @@ impl Soil {
         if new == self.sizes {
             return;
         }
-        self.sizes = new;
+        (self.sizes, self.age) = (new, next());
         for (k, b) in &mut self.beds {
             b.measure(&self.sizes);
             self.open.extend(b.slots.iter().enumerate().map(|(i, s)| (*s, Some((*k, i as u32)))));
@@ -92,7 +101,11 @@ impl Soil {
         if seeds.is_empty() {
             return;
         }
-        let mut b = Bed { seeds, balls: vec![], slots: vec![], mid: Vec3::ZERO, radius: 0.0, rt, version: 0 };
+        let mut kinds: Vec<u16> = seeds.iter().map(|s| s.kind).collect();
+        kinds.sort_unstable();
+        kinds.dedup();
+        let (balls, most, slots) = (vec![], vec![], vec![]);
+        let mut b = Bed { seeds, balls, most, kinds, slots, mid: Vec3::ZERO, radius: 0.0, rt, version: 0 };
         b.measure(&self.sizes);
         for i in 0..b.balls.len() as u32 {
             let slot = self.free.pop().unwrap_or_else(|| {
@@ -103,11 +116,13 @@ impl Soil {
             self.open.insert(slot, Some((key, i)));
         }
         self.beds.insert(key, b);
+        self.age = next();
     }
     pub fn take(&mut self, key: u64) {
         let Some(b) = self.beds.remove(&key) else { return };
         self.open.extend(b.slots.iter().map(|s| (*s, None)));
         self.free.extend(b.slots);
+        self.age = next();
     }
     /// Die Pflanze an dieser Stelle verschwindet oder kommt wieder. Verborgene haben eine negative Größe
     pub fn show(&mut self, key: u64, at: Vec3, on: bool) {
@@ -118,6 +133,7 @@ impl Soil {
         let s = &mut b.seeds[k].scale;
         *s = if on { s.abs() } else { -s.abs() };
         b.version = next();
+        self.age = b.version;
         let i = k / BLOCK;
         self.open.insert(b.slots[i], Some((key, i as u32)));
     }

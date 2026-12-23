@@ -26,6 +26,6 @@ void cache_update(uint3 id: SV_DispatchThreadID) {
     e += limit(bounce_from(f, p + n * lift, cosine_dir(n, float2(rnd(s), rnd(s))), s, h), f, 30);
     if (any(!isfinite(e))) return;
     float4 old = cache_light(g, k);
-    float a = max(1 / (old.a + 1), lerp(.06, .5, fresh));
+    float a = max(1 / (old.a + 1), lerp(.06, .5, max(fresh, g->fresh)));
     g->cells[k].light = cache_pack(lerp(old.rgb, e, a), min(old.a + 1, 64));
 }

@@ -8,7 +8,7 @@ local top = { rain = 0, wet = 0, puddles = 0, hero = 0, wind = 0 }
 local flashes, thunders, waiting = 0, 0, {}
 local last, passed, noon, dark = sky.time, 0, -1, 1
 local snow
-local hut, outside = world:find("hut"), hero.pos
+local hut, outside = world:find("hut/walls"), hero.pos
 local roof -- when the hero went under the roof, and how wet
 
 on("lightning", function(e)
@@ -34,7 +34,7 @@ local function shelter()
     if not roof and hero.wet > 0.9 and weather.rain > 0.6 then
         roof = { at = time.now, wet = hero.wet }
     elseif roof and not roof.done then
-        hero.pos = hut.pos + v3(0, 0.4, 0)
+        hero.pos = hut.pos + v3(0, 0.5, 0)
         if time.now < roof.at + 3 then return end
         if weather.rain < 0.3 then fail("the storm was over before the hero came out of the hut") end
         if hero.wet > roof.wet - 0.05 then

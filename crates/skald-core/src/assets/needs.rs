@@ -66,6 +66,11 @@ impl Assets {
 
     /// Was fehlt, bevor es ans Laden geht: eine Meldung statt vieler einzelner Fehler.
     pub fn ready(&self, models: &BTreeSet<String>) -> Result<()> {
+        let miss = self.lacks(models)?;
+        if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
+    }
+    /// Alles, was davon fehlt, jedes für sich: `model 'x'`, `texture set 'y' (material 'z')`
+    pub fn lacks(&self, models: &BTreeSet<String>) -> Result<Vec<String>> {
         let mats = self.materials()?;
         let mut miss: Vec<String> =
             models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("model '{m}'")).collect();
@@ -75,7 +80,7 @@ impl Assets {
                 .filter(|(s, _)| !self.cook.has_set(s))
                 .map(|(s, m)| format!("texture set '{s}' (material '{m}')")),
         );
-        if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
+        Ok(miss)
     }
     /// Gibt es in diesem Spiel nur 2D-Szenen?
     pub fn is_flat_game(&self) -> bool {
@@ -88,7 +93,7 @@ impl Assets {
         let mut t = format!(
             "The game '{name}' is missing {n} files: {}{}",
             miss[..n.min(5)].join(", "),
-            if n > 5 { format!(" and {} more", n - 5) } else { String::new() }
+            if n > 5 { format!(" and {} more ('skald check --all' lists them)", n - 5) } else { String::new() }
         );
         t += &format!("\nSearched for models/ and textures/ in {own}, then in {art}.");
         if n > 5 && !self.cook.art.join("models").read_dir().is_ok_and(|mut d| d.next().is_some()) {

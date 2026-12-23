@@ -1,5 +1,5 @@
-# Clouds one flies through: a dragon goes round the valley of `himmel`, above the sea of clouds, down through it,
-# under it over the valley floor and up again. scripts/himmel_flug.luau. Keys: skald docs weather
+# Clouds one flies through: a finned serpent goes round the valley of `himmel`, above the sea of clouds, down
+# through it, under it over the valley floor and up again. scripts/himmel_flug.luau. Keys: skald docs weather
 height = "himmel_tal.hgt"
 
 [env]
@@ -48,8 +48,8 @@ model = "himmel_berge"
 name = "far"
 model = "himmel_ferne"
 [[entity]]
-name = "dragon"
-character = "himmel_drache"
+name = "serpent"
+character = "himmel_schlange"
 pos = [-150, 1170, 1500]
 snow = 0
 

@@ -26,7 +26,7 @@ Eight more values exist only for trying things out, through `skald set`. They la
 |---|---|---|
 | `quality.scale` | 0.67 | Internal resolution, 0.33 to 1. Setting it turns the automatic resolution off. |
 | `quality.gi` | true | Indirect light |
-| `quality.cache` | false | Indirect light is remembered in the world, see [Architecture](architecture.md#remembered-light). Off: every ray estimates it. New and not yet measured, therefore off |
+| `quality.cache` | false | Indirect light is remembered in the world, see [Architecture](architecture.md#remembered-light). Off: every ray estimates it. Costs 0.5 to 0.8 ms and 20 MB. New and not yet better than off everywhere, therefore off |
 | `quality.crowd` | false | People and swarms of a [simulation](simulation.md#looks) beyond about 116 m become one field: the processor touches them once per step of the simulation, the card moves them in between. New and not yet measured, therefore off |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.sharpen` | 0.55 | |

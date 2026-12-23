@@ -1,9 +1,8 @@
 # Long recordings for motion matching: every direction and speed up to 3 m/s, with all changes in between.
-# Build: skald --game labor import art/labor/animation/gang.toml   -> cache/art/motions/gang.skmo
+# Build: skald --game labor import art/labor/animation/gang.toml   -> games/labor/motions/gang.skmo
 # Origin and licences of the sources: LICENCES.md. Look at the result: skald motions gang/* -o sheet.png
 library = "gang"
 folder = "cache/art/mocap"
-shared = true
 
 [source.wechsel]
 file = "style/Neutral_TR1.bvh"

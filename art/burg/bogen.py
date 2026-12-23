@@ -1,11 +1,10 @@
 """Steinbrücke über den Fluss"""
 
 import numpy as np
-
-from arena import hsh, quader, rau
 from dorf import X, ab, fuge, tl
 from plan import BRUECKE, bruecke_y
 from sdf import cone, noise, smin, st
+from werkstoff import hsh, quader, rau
 
 
 # ---------------- Brücke: Bogen über dem Eis, Länge entlang x, y = 0 auf Straßenhöhe

@@ -60,7 +60,7 @@ impl Passes {
             upscale: upscale::Upscale::new(pl, gpu),
             post: post::Post::new(gpu, pl)?,
             water: water::Water::new(pl),
-            glass: glass::Glass::new(gpu, pl)?,
+            glass: glass::Glass::new(pl),
             decals: decals::Decals::new(gpu)?,
             framegen: framegen::FrameGen::new(pl),
             weather: weather::Weather::new(pl),

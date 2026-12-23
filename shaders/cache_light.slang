@@ -25,12 +25,12 @@ float3 bounce_from(Frame* f, float3 o, float3 d, inout uint s, out Hit h) {
     h = trace(f, o, d, 250, .3);
     if (h.sky) return behind_glass(f, o, d, 250, 3, sky_map(f, d, 3));
     float3 e;
-    if (!cache_read(f, h.pos, h.n, s, e, false)) {
+    float k = pane_side(h, s);
+    if (h.pane > 0 || !cache_read(f, h.pos, h.n, s, e, false)) {
         float fresh;
         e = direct_at(f, h.pos, h.n, .004 + h.t * .001, h.channels, s, fresh) + ambient_at(f, h.pos, h.n);
     }
-    if (h.pane > 0) e += h.pane * pane_light(f, h.pos, h.n);
     // Das Leuchten von Lampen ist ihr direktes Licht, und das rechnet jeder selbst
-    e = e * lerp(h.albedo, h.albedo * .6, h.metal) + (h.lamp ? float3(0) : h.emissive);
+    e = e * k * lerp(h.albedo, h.albedo * .6, h.metal) + (h.lamp ? float3(0) : h.emissive);
     return behind_glass(f, o, d, h.t, 3, e);
 }

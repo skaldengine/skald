@@ -105,8 +105,15 @@ pub fn cinder_block(l: &Look) -> Surface {
 fn cast(t: Tile, p: Vec2, l: &Look, tone: Vec3) -> Texel {
     let (big, mid, fine) =
         (t.fbm(p, [3; 2], 6, 0.6, 31), t.fbm(p, [17; 2], 5, 0.6, 32), t.fbm(p, [150; 2], 3, 0.6, 33));
-    let (a, _, id) = t.cells(p, 34, 34);
-    let hole = st(0.16, 0.10, a / (0.35 + id)) * st(0.62, 0.70, id);
+    // Lunker: wenige große, dazu feine Poren in Nestern. Jeder hat seine eigene Größe, keiner ist kreisrund
+    let q = t.warp(p, 90, 0.0022, 38);
+    let (a, _, id) = t.cells(q, 23, 34);
+    let (b, _, id2) = t.cells(q, 96, 39);
+    let nest = st(-0.05, 0.30, big + 0.6 * mid);
+    let wide = 0.02 + 0.16 * ((id - 0.86).max(0.0) / 0.14).powi(3);
+    let large = st(wide, wide * 0.55, a) * st(0.86, 0.87, id);
+    let small = st(0.17 * id2, 0.09 * id2, b) * st(0.72, 0.76, id2) * nest;
+    let hole = large.max(0.75 * small);
     let run = st(0.12, 0.60, t.fbm(p, [18, 2], 5, 0.6, 35)) * l.wear;
     let hair = st(0.985, 0.998, t.ridge(t.warp(p, 6, 0.05, 36), [2; 2], 3, 0.4, 37)) * st(0.35, 0.7, l.wear);
     let c = tone * (0.98 + 0.24 * big + 0.16 * mid + 0.10 * fine) * (1.0 - 0.7 * hole) * (1.0 - 0.38 * run);

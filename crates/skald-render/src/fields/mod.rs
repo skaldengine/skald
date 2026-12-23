@@ -3,6 +3,8 @@
 mod crowd;
 mod meadow;
 mod near;
+mod patch;
+mod shelf;
 mod store;
 
 pub use crowd::{Crowd, Gait, MOST_WALKERS, Walker};
@@ -91,6 +93,8 @@ pub struct Field {
     pub seeds: Vec<Seed>,
     /// Kugel um je [`BLOCK`] Kopien
     pub blocks: Vec<[f32; 4]>,
+    /// Größte Kopie darin, auch verborgene
+    most: Vec<f32>,
     /// Zählt mit, wenn Kopien verschwinden oder wiederkommen, und merkt sich deren Blöcke
     pub version: u64,
     changes: Vec<(u64, Vec<u32>)>,
@@ -100,7 +104,8 @@ impl Field {
     pub fn new(looks: Looks, mut seeds: Vec<Seed>, sizes: &[f32]) -> Self {
         by_place(&mut seeds);
         let blocks = seeds.chunks(BLOCK).map(|s| ball(s, sizes)).collect();
-        Self { key: next(), looks, seeds, blocks, version: 0, changes: vec![] }
+        let most = seeds.chunks(BLOCK).map(largest).collect();
+        Self { key: next(), looks, seeds, blocks, most, version: 0, changes: vec![] }
     }
     /// Dasselbe Feld an einem anderen Ort
     pub fn moved(&self, by: Vec3) -> Self {
@@ -130,8 +135,11 @@ impl Field {
     }
     /// Blöcke, die seit dieser Fassung anders sind. `None`: So weit reicht das Gedächtnis nicht
     pub(crate) fn since(&self, version: u64) -> Option<Vec<u32>> {
+        if version > self.version {
+            return None;
+        }
         let new = self.changes.iter().filter(|c| c.0 > version);
-        if (new.clone().count() as u64) < self.version - version.min(self.version) {
+        if (new.clone().count() as u64) < self.version - version {
             return None;
         }
         let mut all: Vec<u32> = new.flat_map(|c| c.1.iter().copied()).collect();
@@ -153,6 +161,10 @@ fn ball(s: &[Seed], sizes: &[f32]) -> [f32; 4] {
     let far = |s: &Seed| c.distance(s.pos.into()) + sizes[s.kind as usize] * s.stretch();
     let r = s.iter().map(far).fold(0.0, f32::max);
     [c.x, c.y, c.z, r * 1.0001]
+}
+/// Größte Kopie darunter, auch verborgene
+fn largest(s: &[Seed]) -> f32 {
+    s.iter().map(Seed::stretch).fold(0.0, f32::max)
 }
 fn next() -> u64 {
     static KEYS: AtomicU64 = AtomicU64::new(1);
@@ -206,6 +218,8 @@ mod tests {
         f.show(&[(3, true)]);
         assert_eq!((f.seeds[3].scale, f.seeds[5].scale), (2.0, -2.0));
         assert_eq!((f.since(0), f.since(1), f.since(2)), (Some(vec![0, 3]), Some(vec![0]), Some(vec![])));
+        // Ein jüngerer Stand als dieser: Was sich dazwischen tat, weiß dieses Feld nicht
+        assert_eq!((f.since(3), f.most.clone()), (None, vec![2.0; 5]));
         (0..40).for_each(|_| f.show(&[(1, true)]));
         assert_eq!(f.since(2), None);
     }

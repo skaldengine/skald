@@ -36,6 +36,16 @@ pub enum Mode {
     Squeeze(Squeeze),
 }
 impl Mode {
+    /// Schwung von dem, woran sie gerade hängt. Wer dort abspringt, behält ihn
+    pub fn ride(&self, at: Vec3, cx: &Ctx) -> Vec3 {
+        match self {
+            Mode::Way(w) => cx.ride(w.on, at),
+            Mode::Hang(h) => cx.ride(h.lip.id, at),
+            Mode::Wall(w) => cx.ride(w.id, at),
+            Mode::Ladder(r) => r.ride,
+            _ => Vec3::ZERO,
+        }
+    }
     pub fn floor(&self) -> f32 {
         match self {
             Mode::Way(w) => w.floor,
@@ -51,6 +61,7 @@ impl Mode {
             Mode::Hang(h) => return Sides(h.side.map(|l| Some(l.rock(9.0))), false),
             Mode::Wall(w) => Some(Rock { p: w.plane.p, n: w.plane.n, top: 1e9, deep: 9.0 }),
             Mode::Rope(r) => r.rock(),
+            Mode::Swim(s) => s.front,
             Mode::Squeeze(q) => q.rock(),
             _ => None,
         };

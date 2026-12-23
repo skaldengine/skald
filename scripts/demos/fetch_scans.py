@@ -1,11 +1,12 @@
-"""Lädt CC0-Scans von Poly Haven (https://polyhaven.com, Lizenz CC0) nach cache/scans.
+"""Lädt die CC0-Scans von `klamm` von Poly Haven (https://polyhaven.com, Lizenz CC0) nach cache/scans.
 Aufruf: python scripts/demos/fetch_scans.py            Vorhandenes wird übersprungen."""
 
-import json, hashlib, sys, urllib.request
-from concurrent.futures import ThreadPoolExecutor
+import sys
 from pathlib import Path
 
-ZIEL = Path(__file__).resolve().parents[2] / "cache" / "scans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "art"))
+from scans import laden  # noqa: E402
+
 MODELLE = {
     "island_tree_01": "2k",
     "island_tree_02": "2k",
@@ -76,53 +77,10 @@ HIMMEL = {
 }
 
 
-def hole(url):
-    return urllib.request.urlopen(
-        urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=120
-    ).read()
-
-
-def datei(ziel, e):
-    if ziel.exists() and ziel.stat().st_size == e["size"]:
-        return
-    d = hole(e["url"])
-    assert hashlib.md5(d).hexdigest() == e["md5"], ziel
-    ziel.parent.mkdir(parents=True, exist_ok=True)
-    ziel.write_bytes(d)
-
-
-def eins(a):
-    art, name, res = a
-    try:
-        f = json.loads(hole(f"https://api.polyhaven.com/files/{name}"))
-        if art == "modelle":
-            g = f["gltf"][res]["gltf"]
-            datei(ZIEL / art / name / f"{name}.gltf", g)
-            for p, e in g["include"].items():
-                datei(ZIEL / art / name / p, e)
-            # Die Umrisse der Blätter stehen nicht in der glTF-Datei
-            for k in ("Alpha", "leaves_alpha"):
-                if k in f:
-                    datei(ZIEL / art / name / "alpha.png", f[k][res]["png"])
-        elif art == "himmel":
-            datei(ZIEL / art / f"{name}.hdr", f["hdri"][res]["hdr"])
-        else:
-            for k, w in (("base", "Diffuse"), ("norm", "nor_dx"), ("arm", "arm"), ("height", "Displacement")):
-                if w in f:
-                    e = f[w][res]
-                    t = "png" if w == "Displacement" else "jpg"
-                    datei(ZIEL / art / name / f"{k}.{t}", e[t])
-        return f"ok {name}"
-    except Exception as x:
-        return f"FEHLER {name}: {x}"
-
-
 if __name__ == "__main__":
     alle = (
         [("texturen", n, r) for n, r in TEXTUREN.items()]
         + [("himmel", n, r) for n, r in HIMMEL.items()]
         + [("modelle", n, r) for n, r in MODELLE.items()]
     )
-    with ThreadPoolExecutor(4) as p:
-        for r in p.map(eins, alle):
-            print(r, flush=True)
+    laden(alle)

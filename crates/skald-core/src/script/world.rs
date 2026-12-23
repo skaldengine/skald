@@ -45,6 +45,7 @@ impl UserData for WorldU {
         // Aus einem Spielstand geladen: start() soll nicht von vorn erzählen
         f.add_field_method_get("restored", |lua, _| with(lua, |w| w.memory.restored.is_some()));
         f.add_field_method_get("scene", |lua, _| with(lua, |w| w.scene_name.clone()));
+        f.add_field_method_get("version", |lua, _| with(lua, |w| w.game_version.clone()));
         f.add_field_method_get("mood_name", |lua, _| with(lua, |w| w.mood().to_string()));
         f.add_field_method_get("fire_power", |lua, _| with(lua, |w| w.scene.fire.map_or(0.0, |f| f.power)));
         f.add_field_method_set("fire_power", |lua, _, v: f32| {

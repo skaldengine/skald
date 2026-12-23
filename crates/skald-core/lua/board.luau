@@ -5,6 +5,7 @@
 --       board.count(score.get("coins"), { at = "top right", icon = "star" })
 --   end
 local M = require("skald/motion")
+local panes = require("skald/panes")
 local B = {}
 B.style = {
     color = { 0.97, 0.97, 0.95, 1 },
@@ -17,7 +18,7 @@ B.style = {
     gap = 12,
 }
 local used, stamp = {}, -1
-local banner, note = {}, nil
+local banner, notes = {}, {}
 
 local function fade(c, a) return { c[1], c[2], c[3], (c[4] or 1) * a } end
 -- Linke obere Ecke für etwas mit dieser Größe
@@ -166,8 +167,8 @@ function B.banner(t, secs, o)
     o = o or {}
     banner[o.view or 0] = { text = t, small = o.small, color = o.color, t = 0, secs = secs or 2, view = o.view }
 end
--- Kurze Mitteilung unten in der Mitte
-function B.note(t, secs) note = { text = t, t = 0, secs = secs or 3 } end
+-- Kurze Mitteilung unten in der Mitte. Auf einem geteilten Bildschirm in jedem Bild oder nur in `view`
+function B.note(t, secs, view) notes[view or 0] = { text = t, t = 0, secs = secs or 3, view = view } end
 
 local function show_banner(key, b)
     b.t += M.dt
@@ -195,17 +196,20 @@ on_draw(function()
     for key, b in table.clone(banner) do
         show_banner(key, b)
     end
-    if not note then return end
-    note.t += M.dt
-    if note.t > note.secs then
-        note = nil
-        return
+    for key, n in table.clone(notes) do
+        n.t += M.dt
+        if n.t > n.secs then notes[key] = nil end
     end
-    local k = smooth(math.min(note.t / 0.2, (note.secs - note.t) / 0.4))
-    local w = ui:measure(note.text, 22) + 44
-    local x, y = (ui.width - w) / 2, 930 - 8 * k
-    ui:rect(x, y, w, 46, fade(B.style.back, k), 23, 4)
-    text(ui.width / 2, y + 23, note.text, 22, 0.5, B.style.color, k)
+    panes.each(function(v)
+        -- Was nur einen angeht, steht vor dem, was alle lesen
+        local n = notes[v.n] or notes[0]
+        if not n then return end
+        local k = smooth(math.min(n.t / 0.2, (n.secs - n.t) / 0.4))
+        local w = ui:measure(n.text, 22) + 44
+        local x, y = v.x + v.w / 2, v.y + v.h - 150 * math.max(v.h / 1080, 0.7) - 8 * k
+        ui:rect(x - w / 2, y, w, 46, fade(B.style.back, k), 23, 4)
+        text(x, y + 23, n.text, 22, 0.5, B.style.color, k)
+    end)
 end, 15)
 
 return B

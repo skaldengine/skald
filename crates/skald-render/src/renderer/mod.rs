@@ -1,4 +1,5 @@
 //! Der Renderer von außen: anlegen und ein Bild rendern. Ausgelesen wird es in `wide.rs`.
+mod place;
 mod size;
 
 use crate::{
@@ -9,7 +10,7 @@ use crate::{
     sides::Solid,
 };
 use anyhow::{Context, Result};
-use glam::{Mat4, Vec3};
+use glam::Vec3;
 use skald_gpu::{Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, vk};
 use skald_work::part;
 use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
@@ -22,6 +23,8 @@ pub struct Renderer {
     pub(crate) fields: Fields,
     /// Für Messungen: 1 = ohne Filmkorn und mit fester Belichtung, 2 = zusätzlich ein Vergleichsbild ansammeln
     pub reference: u32,
+    /// Zum Messen einzeln abgeschaltet, siehe `frame/trial.rs`
+    pub tests: u32,
     /// Geschmack des Spielers
     pub look: Look,
     /// Alle Hochskalierer, auch die, die hier nicht gehen, und der gewählte
@@ -88,6 +91,7 @@ impl Renderer {
             quality: Default::default(),
             fields: Fields::default(),
             reference: 0,
+            tests: 0,
             look: Default::default(),
             upscalers: vec![],
             upscaling: Default::default(),
@@ -225,38 +229,12 @@ impl Renderer {
         Ok(())
     }
 
-    /// Die Welt liegt ab jetzt um `by` verschoben. Alles, was sich der Renderer über Orte gemerkt hat, zieht mit um:
-    /// Das nächste Bild schließt ohne Schnitt an.
-    pub fn shift(&mut self, by: Vec3) {
-        self.each_pane(|r| {
-            r.last.vp *= Mat4::from_translation(-by);
-            r.last.inv = Mat4::from_translation(by) * r.last.inv;
-            r.last.cam += by;
-            if r.is_3d() {
-                r.passes.shift(by);
-            }
-        });
-        self.effects.iter_mut().for_each(|e| e.shift(by));
-        self.origin += by;
-        self.res.shift_skinned(by);
-    }
     /// Diese Gewässer gelten bald, siehe `View::water`
     pub fn expect_water(&mut self, set: &Arc<WaterSet>) {
         if self.is_3d() {
             self.passes.water.expect(&self.gpu, set);
         }
     }
-    /// Neue Szene mit einem Schnitt
-    pub fn restart(&mut self) {
-        self.origin = Vec3::ZERO;
-        self.each_pane(|r| {
-            r.trail_fresh = true;
-            if r.is_3d() {
-                r.passes.indirect.forget();
-            }
-        });
-    }
-
     /// Antwort auf `EditView::pick`, einmal abzuholen
     #[cfg(feature = "editor")]
     pub fn picked(&mut self) -> Option<crate::Picked> {
