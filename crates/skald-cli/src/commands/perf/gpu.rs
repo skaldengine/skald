@@ -21,7 +21,7 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
     let mut j = json!({
         "gpu_ms": r2(sum), "budget_ms": r2(s.budget()), "fps_possible": (1000.0 / sum.max(0.1)).round(),
         "passes": passes, "render": s.e.r.render_size(), "output": s.e.size, "scale": s.e.r.quality.scale,
-        "clusters": s.e.r.stats.clusters, "triangles": s.e.r.stats.tris, "vram_mb": [used >> 20, vram >> 20],
+        "land": s.e.land_count(), "clusters": s.e.r.stats.clusters, "triangles": s.e.r.stats.tris, "vram_mb": [used >> 20, vram >> 20],
         "geometry": {
             "pages": [g.used, g.pages, g.room], "missing": g.missing, "coarser": r2(g.rough),
             "ray_parts": g.ray_parts, "ray_mb": g.ray_bytes >> 20, "lists_full": r2(s.e.r.stats.load),

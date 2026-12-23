@@ -20,12 +20,12 @@ use std::{
 /// Welche Dinge der Welt aus welcher Beschreibung entstanden sind
 #[derive(Default)]
 pub struct Follow {
-    entity: Vec<Own>,
+    pub(super) entity: Vec<Own>,
     place: Vec<Own>,
-    scatter: Vec<Own>,
+    pub(super) scatter: Vec<Own>,
     water: u64,
     zone: u64,
-    weather: u64,
+    pub(super) weather: u64,
     yard: super::yard::Yarn,
 }
 impl Follow {
@@ -67,6 +67,7 @@ impl World {
         let mut done = Followed::default();
         self.know_models(a)?;
         self.scene = s;
+        self.follow_land(a, f)?;
         let sky = hash(&self.scene.weather);
         if sky != f.weather {
             self.weather = Weather::new(&self.scene, self.height.as_deref(), 0)?;

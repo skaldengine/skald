@@ -1,8 +1,9 @@
 //! Was das Spiel oder eine Szene braucht, und ob alles da ist.
 use super::{Assets, Load};
-use crate::{scene::SceneDesc, world::CharDesc};
+use crate::world::CharDesc;
 use anyhow::{Result, bail, ensure};
 use skald_render::MaterialDesc;
+use skald_scene::SceneDesc;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Was auf der Grafikkarte liegen muss
@@ -46,7 +47,7 @@ impl Assets {
     pub fn all_models(&self) -> Result<BTreeSet<String>> {
         let mut m = self.unfold(self.info.preload.iter())?;
         for s in self.list("scenes", "toml") {
-            let d = SceneDesc::load(self, &s)?;
+            let d = self.scene(&s)?;
             m.extend(d.models().cloned());
             // Figuren kommen unten dazu, Materialien sind keine Modelle
             m.extend(self.unfold(d.preload.iter())?.into_iter().filter(|n| self.cook.has_mesh(n)));
@@ -122,7 +123,7 @@ impl Assets {
         scene: &str,
         mats: &[(String, MaterialDesc)],
     ) -> Result<(BTreeSet<String>, BTreeSet<String>)> {
-        let d = SceneDesc::load(self, scene)?;
+        let d = self.scene(scene)?;
         let mut models: BTreeSet<String> = d.models().cloned().collect();
         let mut used: BTreeSet<String> = d.descs().flat_map(|e| e.paint.values().cloned()).collect();
         used.extend(d.fleet.values().flat_map(|c| c.desc.paint.values().cloned()));

@@ -2,7 +2,13 @@
 use super::{Phys, Tag, V, g, layer::*};
 use crate::assets::Height;
 use glam::Vec3;
-use rapier3d::{parry::utils::Array2, prelude::*};
+use rapier3d::{
+    parry::{
+        shape::{HeightField, HeightFieldCellStatus},
+        utils::Array2,
+    },
+    prelude::*,
+};
 use std::collections::BTreeSet;
 
 /// Kante einer Kachel in Metern und ihre Felder je Kante
@@ -69,11 +75,19 @@ fn build(h: &Height, (kx, kz): (i32, i32)) -> ColliderBuilder {
     for i in 0..n {
         for j in 0..n {
             // Zeilen laufen entlang z, Spalten entlang x
-            a[(i, j)] = h.at(x0 + j as f32 * step, z0 + i as f32 * step);
+            a[(i, j)] = h.wide(x0 + j as f32 * step, z0 + i as f32 * step);
         }
     }
     let mid = Vec3::new(x0 + SIZE * 0.5, 0.0, z0 + SIZE * 0.5);
-    ColliderBuilder::heightfield(a, V::new(SIZE, 1.0, SIZE))
+    let mut field = HeightField::new(a, V::new(SIZE, 1.0, SIZE));
+    if h.is_land() {
+        // Wo eine Höhle den Boden öffnet, fällt man hinein
+        let open = |i: usize, j: usize| h.open(x0 + (j as f32 + 0.5) * step, z0 + (i as f32 + 0.5) * step);
+        for k in (0..CELLS * CELLS).filter(|k| open(k / CELLS, k % CELLS)) {
+            field.set_cell_status(k / CELLS, k % CELLS, HeightFieldCellStatus::CELL_REMOVED);
+        }
+    }
+    ColliderBuilder::new(SharedShape::new(field))
         .translation(super::v(mid))
         .friction(0.9)
         .user_data(Tag::new(0, 0, EARTH).pack())

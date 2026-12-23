@@ -55,6 +55,7 @@ impl World {
             self.named("particles", Self::move_fx);
             return self.named("replay", Self::turn_reel);
         }
+        self.tend_regions();
         let wind = {
             part!("weather");
             self.weather_step();
@@ -114,6 +115,7 @@ impl World {
     fn move_bodies(&mut self) {
         self.place_colliders();
         self.tend_water_level();
+        self.tend_trunks(false);
         self.tiles();
         self.push_matter();
         let ents = &mut self.entities;

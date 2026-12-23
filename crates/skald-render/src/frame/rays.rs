@@ -46,6 +46,15 @@ pub fn things(
             out.push(TlasInstance::new(bytemuck::cast(rows(&i.xform)), k as u32, 1 | 16, blas.addr, far));
             continue;
         }
+        let m = &res.meshes[i.mesh as usize];
+        if let Some(b) = &m.blas {
+            // Boden einer Landschaft: ein Netz über den eigenen Ecken, um seinen Fehler abgesenkt wie anderes Gelände
+            let mut x = i.xform;
+            x.w_axis.y -= m.gpu.rt_error;
+            let far = is_far(res, i.mesh, &x, scale, eye);
+            out.push(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, 1 | 8 | 32 | 64, b.addr, far));
+            continue;
+        }
         // Was kaum drei Pixel groß erscheint, wirft auch keinen sichtbaren Schatten
         let size = res.meshes[i.mesh as usize].gpu.sphere[3] * scale;
         if size <= 0.004 * (i.xform.w_axis.truncate().distance(eye.pos) - 4.0) {

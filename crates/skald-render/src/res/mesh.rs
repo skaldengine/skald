@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use bytemuck::Zeroable;
 use glam::Vec3;
 use skald_asset::{Model, Reach};
-use skald_gpu::{Buffer, Loader};
+use skald_gpu::{Accel, Buffer, Loader};
 use std::{collections::HashMap, sync::Arc};
 
 pub struct GpuMesh {
@@ -58,6 +58,8 @@ pub struct GpuMesh {
     pub rays: Vec<Slot>,
     /// Teile, die bleiben, solange es das Netz gibt
     pub fixed: Vec<u32>,
+    /// Ein einziges Strahlennetz über den eigenen Ecken, siehe [`GpuMesh::bare`]
+    pub blas: Option<Accel>,
 }
 
 /// Nummern der Materialien und ihre Schalter: Stand für einen Hintergrund-Thread
@@ -80,6 +82,40 @@ impl Names {
 }
 
 impl GpuMesh {
+    /// Aus Daten, die schon auf der Karte liegen. Seine Materialien bringt jedes Ding selbst mit
+    pub(crate) fn bare(info: skald_asset::MeshInfo, gpu: MeshGpu) -> Self {
+        Self {
+            name: String::new(),
+            key: 0,
+            gpu,
+            buf: None,
+            skin: 0,
+            morph_of: 0,
+            morphs: 0,
+            vertex_count: 0,
+            rt_all: 0,
+            rt_need: [0; 2],
+            depth: 0,
+            center: info.center,
+            radius: info.radius,
+            min: info.min,
+            max: info.max,
+            material_names: vec![],
+            tris: 0,
+            cut: false,
+            glow: None,
+            blows: false,
+            flesh: false,
+            linked: true,
+            edition: 0,
+            reach: Default::default(),
+            model: None,
+            rays: vec![],
+            fixed: vec![],
+            blas: None,
+            info,
+        }
+    }
     /// Fertig für die Karte, samt Materialtabelle und grobem Strahlennetz. Läuft neben dem Spiel.
     pub fn ready(l: &mut Loader, name: &str, m: Model, names: &Names) -> Result<Self> {
         let ids: Vec<u32> = m.info.materials.iter().map(|n| names.id(name, n)).collect::<Result<_>>()?;
@@ -91,6 +127,11 @@ impl GpuMesh {
         g.flesh = ids.iter().any(|i| names.flesh[*i as usize]);
         (g.linked, g.edition) = (true, names.edition);
         Ok(g)
+    }
+    /// Wegwerfen, sobald kein Bild es mehr braucht
+    pub(crate) fn scrap(self, gpu: &skald_gpu::Gpu) {
+        self.buf.into_iter().for_each(|b| gpu.destroy_buffer(b));
+        self.blas.into_iter().for_each(|b| gpu.destroy_accel(b));
     }
     fn make(l: &mut Loader, name: &str, m: Model, ids: &[u32]) -> Result<Self> {
         let p = Packed::new(&m, ids);
@@ -107,6 +148,27 @@ impl GpuMesh {
 }
 
 impl Resources {
+    /// Netz ohne Namen und ohne eigene Materialien, siehe [`GpuMesh::bare`]
+    pub(crate) fn put_bare(&mut self, new: GpuMesh) -> u32 {
+        let id = match self.holes.pop() {
+            Some(i) => {
+                self.meshes[i as usize] = new;
+                i
+            }
+            None => {
+                self.meshes.push(new);
+                self.meshes.len() as u32 - 1
+            }
+        };
+        self.rows.push(id);
+        id
+    }
+    pub(crate) fn drop_bare(&mut self, id: u32) {
+        let empty = GpuMesh::bare(Default::default(), MeshGpu::zeroed());
+        std::mem::replace(&mut self.meshes[id as usize], empty).scrap(&self.gpu);
+        self.holes.push(id);
+        self.rows.push(id);
+    }
     /// Netz laden oder ersetzen. Die Materialtabelle entsteht in [`Self::commit`].
     pub fn mesh(&mut self, name: &str, m: Model) -> Result<u32> {
         let ids = vec![0; m.info.materials.len()];

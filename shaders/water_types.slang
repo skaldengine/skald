@@ -28,7 +28,7 @@ struct Water {
     float3 absorb;
     float speed;
     float rain; // Tropfen, die darauf fallen
-    float pad;
+    float bound; // 1: nur, wo die Karte des Wasserstands diesen See zeigt
 };
 struct Set {
     uint depth, normal, sun, hdr_in, hdr_out, motion_out, fog;

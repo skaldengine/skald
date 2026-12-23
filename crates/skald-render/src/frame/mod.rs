@@ -47,7 +47,7 @@ pub use snap::SNAP;
 pub use targets::{Inner, Targets, Want};
 pub use upscale::{Libraries, Method};
 
-use crate::{Look, MAX_INST, Quality, Renderer, View};
+use crate::{Look, MAX_INST, Quality, Renderer, View, land::LandGpu};
 use anyhow::{Context, Result};
 use eye::Eye;
 use geometry::Task;
@@ -177,6 +177,9 @@ impl Renderer {
         self.res.stream(cmd, now)?;
         self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
+        if v.land.is_some() {
+            self.passes.geometry.want_land(&mut self.pipelines)?;
+        }
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
@@ -193,7 +196,8 @@ impl Renderer {
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
         figures::faces(cmd, &mut self.res, &skins, self.n);
-        let mut inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
+        let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
+        let mut inst = instances::table(cmd, &self.res, &v.cam, things, &skins, land);
         let mut rays = rays::things(&mut self.res, &eye, things, &skins, &mut inst, now);
         self.fields.near.refresh(&self.res, v);
         rays::copies(&mut self.res, &eye, &mut self.fields.near, &mut inst, &mut rays, now);

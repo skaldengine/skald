@@ -23,6 +23,7 @@ use crate::{
     anim::motion::Libs,
     files,
     flat::Shelf,
+    land::Lands,
     save::Saves,
     settings::{Desk, Settings},
     text::Kit,
@@ -31,6 +32,7 @@ use crate::{
     world::Impacts,
 };
 use anyhow::{Context, Result, ensure};
+pub(crate) use cooker::stamp;
 use skald_asset::{MeshInfo, Model, Texture};
 use skald_render::MaterialDesc;
 use std::{
@@ -64,6 +66,8 @@ pub struct Assets {
     speech: speech::Cache,
     /// Bilder für 2D-Szenen
     pub shelf: Arc<Shelf>,
+    /// Länder, die schon gerechnet sind
+    pub(crate) lands: Lands,
 }
 
 impl Deref for Assets {
@@ -108,6 +112,7 @@ impl Assets {
             faces: Default::default(),
             libs,
             speech: Default::default(),
+            lands: Default::default(),
         };
         a.desk.settings = Settings::new(&a)?;
         a.refresh_words()?;
@@ -153,6 +158,7 @@ impl Assets {
             desk: Desk::default(),
             speech: Default::default(),
             faces: Default::default(),
+            lands: Default::default(),
         }
     }
     /// Eigene Höhenkarte einer Szene
@@ -225,6 +231,7 @@ impl Assets {
                 ensure!(all.insert(n.clone(), m).is_none(), "{f}: the material '{n}' already exists in another file");
             }
         }
+        all.extend(self.land_materials()?);
         Ok(all.into_iter().collect())
     }
 }

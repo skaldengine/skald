@@ -54,6 +54,7 @@ end)
 | `lightning` | `pos, distance, ground` | [Lightning](weather.md#in-scripts) flashes, `ground` = it struck the ground |
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
 | `traverse` | `who, what, value, speed` | A character with [traversal](traversal.md#skaldtraverse) changes its state |
+| `region` | `name, here` | The camera entered a [region](land.md#regions) of the landscape (`here` = true) or left it |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
 | `arrived`, `blocked`, `stuck` | `who, pos` | A character sent with [`e:go_to`](ai.md#walking-ego_to) is there, or cannot get there |
 | `hop` | `who, name, pos, value` | It begins a jump or a ladder on its way. `name` is the kind, `value` the seconds it takes. |
@@ -117,11 +118,12 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:copies(model, pos, radius)` | How many scattered copies of a model there are, optionally only around a place. Counts `[[scatter]]` without `collide`, whose copies are not entities |
 | `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). With `prefab = "camp"` it places a [prefab](scene-format.md#prefab-a-group-of-things-as-one) and returns an entity that carries everything fixed in it: move or remove it, and the rest follows. Characters and loose bodies are free. Its keys are `prefab`, `name`, `pos`, `rot`, `scale` and `ground`. |
 | `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
+| `world:spline(name)`, `world:ground_kind(x, z)`, `world:region(pos)`, `world:plants(pos, radius)`, `world:cut_plant(id)` | Roads, ground and plants of a [landscape](land.md#in-scripts) |
 | `world:water(x, z, y)` | `{ y, depth, flow, normal, name }`: water level, depth in metres, current as a vector, direction of the surface and name of the water. With `y` the water that counts at that height, if several lie above each other. nil where there is no water |
 | `world:pool(name)` | A `[[water]]` of the scene, see [Water](#water) |
 | `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction, see [traversal](traversal.md#without-the-module) |
 | `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
-| `world:ray(from, dir, max, options)` | First hit as `{ pos, normal, dist, entity }` or nil. `entity` is nil for terrain. Characters are not hit. `options` is a table: `ignore = e` lets the ray through a thing, for example the one it starts in, `soil = false` leaves out the terrain, `loose = false` what lies around loose, `fixed = false` what stands fast, and `limbs = true` counts ragdolls and debris. |
+| `world:ray(from, dir, max, options)` | First hit as `{ pos, normal, dist, entity, plant }` or nil. `entity` is nil for terrain. `plant` is the id of a tree or rock of a [landscape](land.md#biomes). Characters are not hit. `options` is a table: `ignore = e` lets the ray through a thing, for example the one it starts in, `soil = false` leaves out the terrain, `loose = false` what lies around loose, `fixed = false` what stands fast, and `limbs = true` counts ragdolls and debris. |
 | `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
 | `world:prepare(scene)` | Build a scene in the background and fetch its models and textures |
 | `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |

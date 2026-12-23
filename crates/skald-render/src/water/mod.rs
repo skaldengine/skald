@@ -2,6 +2,7 @@
 mod course;
 mod level;
 mod live;
+mod shore;
 mod sim;
 mod spectrum;
 mod swell;
@@ -9,6 +10,7 @@ mod swell;
 pub use course::{COLS, Fall};
 pub use level::{DRY, WaterSet};
 pub use live::{Cell, Cells, Hull, Live, Tide};
+pub use shore::Shore;
 pub use sim::{Edge, SimDesc, SpringDesc};
 pub use spectrum::{PATCH, WAVE_N, spectrum};
 pub use swell::{Swell, SwellDesc, TRAINS, Train};
@@ -16,6 +18,7 @@ pub use swell::{Swell, SwellDesc, TRAINS, Train};
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 /// Ein Gewässer: Fluss mit `path` oder See mit `size`. Das Ufer entsteht von selbst, wo der Boden durch den Spiegel
 /// stößt.
@@ -53,6 +56,12 @@ pub struct WaterDesc {
     /// Nur zwischen diesen Höhen liegt dieses Wasser. Für Gewässer übereinander und unter Dächern
     pub top: Option<f32>,
     pub bottom: Option<f32>,
+    /// See einer Landschaft: Nur innerhalb dieses Ufers steht Wasser
+    #[serde(skip)]
+    pub shore: Option<Arc<Shore>>,
+    /// Stück eines längeren Flusses: So weit ist das Muster an seinem Anfang schon gewandert
+    #[serde(skip)]
+    pub begin: f32,
 }
 impl Default for WaterDesc {
     fn default() -> Self {
@@ -74,6 +83,8 @@ impl Default for WaterDesc {
             fill: vec![],
             top: None,
             bottom: None,
+            shore: None,
+            begin: 0.0,
         }
     }
 }
@@ -94,7 +105,8 @@ pub struct WaterGpu {
     pub absorb: [f32; 3],
     pub speed: f32,
     pub rain: f32,
-    pub pad: f32,
+    /// 1: Nur wo die Karte des Wasserstands diesen See zeigt
+    pub bound: f32,
 }
 /// Raster des Sees unter der Kamera
 pub const GRID: u32 = 200;
@@ -118,7 +130,7 @@ impl WaterDesc {
             absorb: [k * 1.0, k * 0.34, k * 0.38],
             speed: self.flow,
             rain: self.rain,
-            pad: 0.0,
+            bound: self.shore.is_some() as u8 as f32,
         }
     }
 }

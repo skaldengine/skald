@@ -3423,6 +3423,7 @@ dependencies = [
  "skald-editor",
  "skald-files",
  "skald-gpu",
+ "skald-land",
  "skald-matter",
  "skald-net",
  "skald-packages",
@@ -3453,6 +3454,7 @@ dependencies = [
  "skald-body",
  "skald-drive",
  "skald-files",
+ "skald-land",
  "skald-nav",
  "skald-net",
  "skald-packages",
@@ -3549,6 +3551,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "skald-land"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam 0.30.10",
+ "image",
+ "rayon",
+ "serde",
+ "toml",
+ "twox-hash",
+ "zstd",
+]
+
+[[package]]
 name = "skald-matter"
 version = "0.0.1"
 dependencies = [
@@ -3605,6 +3622,7 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-gpu",
+ "skald-land",
  "skald-work",
 ]
 

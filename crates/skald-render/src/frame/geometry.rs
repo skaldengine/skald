@@ -46,6 +46,8 @@ pub struct Geometry {
     dice: Pipe,
     geo_patch: Pipe,
     resolve: Pipe,
+    /// Boden einer Landschaft. Entsteht erst mit der ersten
+    land: Option<Pipe>,
     resolve_rich: Pipe,
     /// Ein Material hat Lack oder weitere Lagen
     pub rich: bool,
@@ -83,11 +85,21 @@ impl Geometry {
                 vis,
             )),
             resolve: pl.compute(file, "resolve"),
+            land: None,
             resolve_rich: pl.compute(file, "resolve_rich"),
             rich: false,
             pyramid: Pyramid::new(pl),
             sieve: Sieve::new(gpu)?,
         })
+    }
+
+    /// Gleich kommt eine Landschaft ins Bild
+    pub fn want_land(&mut self, pl: &mut Pipelines) -> Result<()> {
+        if self.land.is_none() {
+            self.land = Some(pl.compute("land.slang", "resolve_land"));
+            pl.refresh()?;
+        }
+        Ok(())
     }
 
     /// Liste der Cluster, auf die das Bild der Dreiecke zeigt: Ding und Cluster, dahinter die Teile von Reliefs
@@ -167,6 +179,9 @@ impl Geometry {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
             let pipe = if self.rich { self.resolve_rich } else { self.resolve };
             cmd.dispatch_px(pl.get(pipe), &base, t.res[0], t.res[1]);
+            if let (Some(p), Some(_)) = (self.land, &x.v.land) {
+                cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
+            }
         });
     }
 

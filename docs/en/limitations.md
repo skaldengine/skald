@@ -17,7 +17,9 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 ## World
 
 - Models of characters have to fit into graphics memory as a whole. Everything else is streamed in pages, textures by size.
-- Worlds reach about 4 km from the origin.
+- Worlds reach about 4 km from the origin, [landscapes](land.md) 8 km.
+- In a landscape, real water lies within 500 m of the camera. Further away the ground is painted like water.
+- Characters that find their way by themselves do not enter the caves of a landscape, and walk around the trunks of its trees only when they bump into them.
 - A zone forgets what happened in it when it leaves, unless the script writes it into `store`.
 - Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on), but not on loose bodies or on each other. There are no ladders, ledges to grab or ropes.
 - At most 32,768 entities with a model at once. The farthest ones are left out, `skald perf` warns about it. Copies from [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide` do not count.

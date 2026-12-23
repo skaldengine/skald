@@ -101,6 +101,10 @@ impl Script {
                 (t.set("name", name)?, t.set("here", here)?);
                 "zone"
             }
+            Event::Region { name, here } => {
+                (t.set("name", name)?, t.set("here", here)?);
+                "region"
+            }
             Event::Lightning { pos, distance, ground } => {
                 (t.set("pos", V3(pos))?, t.set("distance", distance)?, t.set("ground", ground)?);
                 "lightning"

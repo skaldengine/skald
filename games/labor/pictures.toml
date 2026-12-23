@@ -512,6 +512,35 @@ eval = "require('skald/drive').view = 'cockpit'"
 ui = true
 limit = 6
 
+# Landscape: the village under the cliffs, the river in the valley, the whole valley from above
+[[picture]]
+name = "gelaende_village"
+scene = "gelaende"
+at = 3
+eval = "store.quiet=true world.sky.speed=0"
+cam = [-283, 39.9, 262]
+target = [-330, 41, 250]
+fov = 55
+limit = 6
+[[picture]]
+name = "gelaende_river"
+scene = "gelaende"
+at = 3
+eval = "store.quiet=true world.sky.speed=0"
+cam = [55, 2, 95]
+target = [120, -3, 210]
+fov = 55
+limit = 6
+[[picture]]
+name = "gelaende_valley"
+scene = "gelaende"
+at = 3
+eval = "store.quiet=true world.sky.speed=0"
+cam = [-420, 190, 420]
+target = [0, 0, -100]
+fov = 55
+limit = 6
+
 # Processor: the clock of stones
 [[picture]]
 name = "takt"

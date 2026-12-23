@@ -220,6 +220,16 @@ All pipelines are built before the first frame, with a progress bar, and the dri
 
 `skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, its driver and the screen, `slower_passes` what took longer there than usual, `longest_parts` what the processor did in that frame. `parts` lists the average of all frames, `start_s` is the time from starting the program to the first picture of the game, `over_budget` what broke a [limit](#limits-for-a-scene). A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
 
+## Land
+
+`skald perf` lists under `land` how many tiles of a [landscape](land.md) are drawn, how many are being computed, and how many plants stand around the camera. A scene without a `land` pays for none of it.
+
+- The first start computes the whole landscape once and keeps it in `cache/cooked`. Later starts read it. Roads, grounds, plants, regions and every layer after the last river or erosion can be changed without computing it again.
+- `grid` decides how long that takes, `cell` how many tiles there are close to the camera.
+- Plants cost by `far` and `per_m2`: twice as far is four times as many. Small things need no more than 60 to 100 m.
+- Only plants in the view, and those close enough to throw a shadow into it, are handed to the graphics card. At most 14,000 pieces of grass and 14,000 other plants stand around the camera; with more, all of them end a little closer.
+- `detail` of a grass decides how far it keeps single blades. Together with `far` it is the largest cost of a meadow: compare values with `skald variants`.
+
 ## Fixed limits
 
 | | |

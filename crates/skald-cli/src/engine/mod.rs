@@ -3,6 +3,7 @@ mod ahead;
 mod aside;
 mod detail;
 mod img;
+mod land;
 mod load;
 mod marks;
 pub mod measure;
@@ -80,6 +81,8 @@ pub struct Engine {
     snapping: Option<String>,
     /// Ansicht und Bilder der 2D-Szene, die zuletzt gezeichnet wurde
     pub flat: aside::Shown,
+    /// Kacheln und Pflanzen der Landschaft, nur in einer Szene mit `land`
+    land: Option<land::Ground>,
 }
 impl Engine {
     pub fn new(
@@ -121,6 +124,7 @@ impl Engine {
             fresh: false,
             snapping: None,
             flat: None,
+            land: None,
             moving: Default::default(),
         }
     }
@@ -191,6 +195,10 @@ impl Engine {
         let need = self.a.needs(Some(&self.scene))?;
         self.renew_needs(need);
         Ok(())
+    }
+    /// Was die Landschaft auf der Karte belegt
+    pub fn land_count(&self) -> Option<serde_json::Value> {
+        self.land.as_ref().map(|l| l.count())
     }
     /// Steht das Spiel, bis seine neue Szene geladen ist?
     pub fn is_waiting(&self) -> bool {

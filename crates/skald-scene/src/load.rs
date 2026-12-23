@@ -32,6 +32,7 @@ struct Head {
     mood: Vec<MoodDesc>,
     script: Option<String>,
     height: Option<String>,
+    land: Option<String>,
     preload: Vec<String>,
     remember: Option<bool>,
     nav: Option<NavDesc>,
@@ -46,9 +47,9 @@ struct Head {
     pool: Vec<PoolDesc>,
     air: Vec<AirDesc>,
 }
-pub const HEAD: [&str; 22] = [
-    "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "preload", "remember", "nav",
-    "sound", "accept", "track", "assist", "canvas", "layer", "map", "link", "pool", "air",
+pub const HEAD: [&str; 23] = [
+    "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "land", "preload", "remember",
+    "nav", "sound", "accept", "track", "assist", "canvas", "layer", "map", "link", "pool", "air",
 ];
 
 impl SceneDesc {
@@ -123,7 +124,7 @@ impl SceneDesc {
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
         self.road = h.track.as_deref().map(model_of).unwrap_or_default();
         (self.track, self.assist) = (h.track, h.assist);
-        (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
+        (self.remember, self.nav, self.sound, self.land) = (h.remember, h.nav, h.sound, h.land);
         let flat =
             FlatDesc { layers: h.layer, maps: h.map, joints: h.link, pools: h.pool, airs: h.air, ..Default::default() };
         self.flat = FlatDesc::new(h.canvas, flat).with_context(|| format!("error in {}", f.name))?;

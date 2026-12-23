@@ -43,6 +43,8 @@ A scene with ground of its own, a cave for instance, names it the same way: `hei
 
 A race track is named the same way: `track = "ring"` lays `tracks/ring.toml` into the scene, and `assist = "simulation"`, `"sport"` or `"arcade"` says how much the [cars](cars.md#help-for-the-driver) help their driver. See [Racing](racing.md).
 
+Instead of a height map a scene can stand on a whole landscape from `lands/`: `land = "valley"`, above the first table. It brings its ground, roads, rivers, lakes and plants, see [Landscapes](land.md). A scene has either `land` or `height`. Everything with `ground = true` stands on it. A scene that is used as a [zone](#zone-parts-of-a-large-world) cannot have a land.
+
 With [`load = "scene"`](#gametoml) a scene also names what only its script uses, above the first table: `preload = ["hero", "lantern", "cloth_red"]`. Each entry is a model, a character, a [prefab](#prefab-a-group-of-things-as-one) or a material. Without it, `world:spawn` reports what is missing, and `skald check` finds it before you do.
 
 ### A scene in several files
@@ -592,7 +594,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `relief` | 0 | Height in metres by which the surface stands out of the mesh, taken from `<set>_height.png`: real geometry near the camera, with real outlines. At most 0.5. Not for figures, for `cutout` or together with `grain`. Needs smooth normals: at hard edges and texture seams the surface stays where it is. Replaces `depth` where it is visible. |
 | `uv` | false | Use the UVs of the mesh |
 | `detail` | 1 | Fine structure close up and large blotches from afar. Only without `uv`. |
-| `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain, otherwise −1. Not with `uv` |
+| `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain and the grounds of a land, otherwise −1. Not with `uv` |
 
 Without `uv` a layer is projected from the two axes that face the surface best. Models then need no UVs and show no seams. On walls the top of the picture points up, so bricks lie level on every side; on floors it points along −z.
 

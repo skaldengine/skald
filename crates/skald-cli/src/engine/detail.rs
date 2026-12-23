@@ -1,6 +1,9 @@
 //! Welche Texturstufen gerade zu sehen sind. Aus der Entfernung reichen grobe, die feinen bleiben auf der Platte.
 use glam::Vec3;
-use skald_core::world::{Entity, World};
+use skald_core::{
+    land::Country,
+    world::{Entity, World},
+};
 use skald_render::{Camera, Field, LayerDesc, MaterialDesc, Reach, Resources};
 use std::{collections::HashMap, sync::Arc};
 
@@ -105,12 +108,31 @@ impl Detail {
         if to < n {
             return None;
         }
+        self.country(w, r, g);
         self.at = 0;
         for f in &w.fields {
             self.field(f, w, r, g);
         }
         let seen = std::mem::replace(&mut self.seen, vec![0.0; self.sets.len()]);
         Some(self.sets.iter().cloned().zip(seen).collect())
+    }
+    /// Landschaft: Böden so nah wie die Kamera über ihnen, Pflanzen so, wie sie am nächsten stehen können
+    fn country(&mut self, w: &World, r: &Resources, g: &Gaze) {
+        let Some(c) = w.height.as_ref().and_then(|h| h.soil::<Country>()) else { return };
+        let (up, snow) = ((g.pos.y - w.ground(g.pos.x, g.pos.z)).max(0.5), w.scene.env.snow_cover > 0.0);
+        for d in &c.land.desc.ground {
+            let look = self.looks.get(&skald_core::land::material(&c.name, &d.name)).copied().unwrap_or(NONE);
+            self.surface(look, 1.0, 1.0, up, g, snow);
+        }
+        let grass = c.flora.grasses.iter().map(|k| (&k.desc.models, 1.2f32));
+        for (models, near) in grass.chain(c.flora.kinds.iter().map(|k| (&k.desc.models, 2.5))) {
+            for m in models.iter().filter_map(|m| r.mesh_ids.get(m)).map(|i| &r.meshes[*i as usize]) {
+                for (k, name) in m.material_names.iter().enumerate() {
+                    let look = self.looks.get(name).copied().unwrap_or(NONE);
+                    self.surface(look, m.reach.uv[k] * UV_SPREAD, 1.0, up.max(near), g, false);
+                }
+            }
+        }
     }
     fn thing(&mut self, e: &Entity, w: &World, r: &Resources, g: &Gaze) {
         let from = g.near(e.pos);

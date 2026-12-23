@@ -3,6 +3,7 @@ mod fields;
 mod frame;
 mod gpu_types;
 mod lamps;
+mod land;
 mod overlay;
 mod probe;
 mod quality;
@@ -20,6 +21,7 @@ pub use fields::{Field, Looks, Seed};
 pub use frame::{Counts, Libraries, Method, RoomGpu, SNAP};
 pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
+pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown};
 pub use overlay::Overlay;
 pub use probe::{NOTHING, Seen};
 pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling, Vision};
@@ -30,5 +32,6 @@ pub use skald_gpu::LOAD;
 pub use snapshot::Snapshot;
 pub use view::*;
 pub use water::{
-    Cell, Cells, Edge, Hull, Live, SimDesc, SpringDesc, Swell, SwellDesc, TRAINS, Tide, Train, WaterDesc, WaterSet,
+    Cell, Cells, Edge, Hull, Live, Shore, SimDesc, SpringDesc, Swell, SwellDesc, TRAINS, Tide, Train, WaterDesc,
+    WaterSet,
 };

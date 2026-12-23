@@ -2,6 +2,7 @@
 #pragma once
 #include "cluster.slang"
 #include "ground_maps.slang"
+#include "land_types.slang"
 #include "math.slang"
 #include "noise.slang"
 
@@ -101,5 +102,6 @@ void corner(Frame* f, Instance* i, Mesh* m, Slab s, uint k, float3 p, uint color
         p = i->skinned[vi].pos;
         pp = i->skinned[vi].prev;
     }
+    if ((i->flags & I_LAND) != 0) land_corner(f, i, m->verts[figure_vertex(m, s.c, k)].uv.x, p, pp);
     place(f, i, p, pp, color, w, wp);
 }

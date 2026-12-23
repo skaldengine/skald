@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 impl Editor {
     /// Rückgabe `false`: Es fehlt noch ein Modell, gleich noch einmal
     pub(super) fn change_play(&mut self, live: &mut Live, c: &Changes) -> Result<bool> {
-        let s = SceneDesc::load(live.a, &self.docs.scene)?;
+        let s = live.a.scene(&self.docs.scene)?;
         let new: BTreeSet<String> = s.models().filter(|m| !live.a.models.contains_key(*m)).cloned().collect();
         if !new.is_empty() {
             self.fetch(live.a, new);

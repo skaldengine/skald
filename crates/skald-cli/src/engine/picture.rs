@@ -1,5 +1,5 @@
 //! Den jetzigen Moment zeichnen und aufnehmen, auf Wunsch mit einer anderen Kamera.
-use super::{Engine, Img, detail::Gaze, marks};
+use super::{Engine, Img, detail::Gaze, land, marks};
 use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
@@ -80,6 +80,7 @@ impl Engine {
         let mut v = {
             part!("view");
             self.slots.update(&w, &mut self.r)?;
+            land::follow(&mut self.land, &self.gpu, &mut self.r, &w, self.gentle)?;
             w.view(&self.r.res.mesh_ids, &self.slots.map)
         };
         eye.turn(&mut v.cam);
@@ -99,6 +100,9 @@ impl Engine {
         if eye.debug == marks::VIEW {
             v.debug = 0;
             marks::draw(&w, &mut v, self.size);
+        }
+        if let Some(l) = &mut self.land {
+            l.show(&mut self.r, &w, &mut v, self.gentle)?;
         }
         drop(w);
         let more = if eye.free() || v.flat.is_some() { vec![] } else { self.other_views(&v) };

@@ -4,7 +4,6 @@ use crate::{
     assets::Assets,
     input::{Input, Replay},
     net::{Net, Rules},
-    scene::SceneDesc,
     settings::Saved,
     world::{Goto, World},
 };
@@ -237,7 +236,7 @@ fn load(a: &Assets, r: &Replay) -> Result<Running> {
     run(a, w, None)
 }
 pub(super) fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
-    World::new(a, scene, SceneDesc::load(a, scene)?, seed)
+    World::new(a, scene, a.scene(scene)?, seed)
 }
 type Running = (Shared, Script, Option<SharedNet>);
 /// Das Skript der Szene beginnen. `net`: Verbindung aus der vorigen Szene

@@ -81,6 +81,10 @@ pub struct View {
     pub backdrop: f32,
     /// Reifenspuren einer Rennstrecke
     pub rubber: Option<Arc<RwLock<Rubber>>>,
+    /// Wie der Boden der Landschaft aussieht, deren Kacheln in `instances` stehen
+    pub land: Option<Arc<crate::LandLook>>,
+    /// So schnell füllen sich Spuren im Boden wieder, in Metern je Sekunde
+    pub trail_heal: f32,
     /// Eine 2D-Szene: Dann zählt nur das hier, dazu Zeit, Oberfläche und Blende. Von den Schritten für 3D läuft keiner
     pub flat: Option<Box<FlatView>>,
     /// Dieses Bild ist ein Teil des Bildschirms

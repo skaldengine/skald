@@ -2,6 +2,7 @@
 mod arms;
 mod cutscenes;
 mod hooks;
+mod lands;
 mod length;
 mod scenes;
 mod sounds;
@@ -45,6 +46,7 @@ pub fn check(root: &Workspace, game: &str) -> Result<Vec<String>> {
     let sounds = Sounds::find(&a);
     sounds.named(&a, &mut err);
     cutscenes::cutscenes(&a, &sounds, hooks.map(|h| h.concat()).as_deref(), &mut err);
+    lands::lands(&a, &mut err);
     // Ohne vollständige Modelle lässt sich keine Szene starten
     if scenes::models(&mut a, &mut err) {
         scenes::scenes(&a, &sounds, &mut err);

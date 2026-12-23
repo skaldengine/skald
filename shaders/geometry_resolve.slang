@@ -40,6 +40,7 @@ void pixel(uint3 id) {
     bool raised = at >= pc.w->max_clusters;
     c.x = thing_of(c);
     Instance* i = f->instances + c.x;
+    if ((i->flags & I_LAND) != 0) return; // macht resolve_land
     Mesh* m = f->meshes + i->mesh;
     Slab sl;
     uint3 k = 0;

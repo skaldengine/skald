@@ -93,6 +93,8 @@ enum Cmd {
     Doctor(doctor::Opts),
     /// Edit the text of a scene thing by thing: list, get, set, add, move, delete, split, … Answers with JSON
     Scene(tools::scene::Opts),
+    /// Look at the landscapes in lands/, or start one from a sentence: describe, map, at, section, flat, sketch
+    Land(tools::land::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
     /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed
@@ -250,6 +252,10 @@ pub fn run() -> Result<()> {
         Cmd::Doctor(o) => doctor::run(&root, game, validate, &o),
         Cmd::Scene(o) => {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
+            Ok(())
+        }
+        Cmd::Land(o) => {
+            println!("{}", client::pretty(&tools::land::run(&root, game, o)?));
             Ok(())
         }
         Cmd::Material(o) => {

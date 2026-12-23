@@ -73,6 +73,12 @@ pub struct MeshInfo {
     #[serde(default)]
     pub morph: Option<MorphInfo>,
 }
+impl MeshInfo {
+    /// Boden, der erst im laufenden Spiel entsteht
+    pub fn ground(center: Vec3, radius: f32, [min, max]: [Vec3; 2], rt_error: f32) -> Self {
+        Self { center, radius, min, max, rt_error, ground: true, ..Self::default() }
+    }
+}
 
 /// Fertig verarbeitetes Netz, noch am Stück. [`Mesh::save`] teilt es für die Karte auf.
 #[derive(Default, Clone)]

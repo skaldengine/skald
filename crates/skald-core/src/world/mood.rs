@@ -131,6 +131,7 @@ impl World {
     pub fn env(&self) -> Env {
         let at = self.seen_from.unwrap_or(self.cam.pos);
         let zones = self.places().flat_map(|s| &s.mood).map(|m| (m.mood.as_str(), m.weight(at)));
+        let zones = zones.chain(self.scape.iter().flat_map(|s| s.moods(at)));
         let smooth = |k: f32| k * k * (3.0 - 2.0 * k);
         let layers = self.moods.layers.iter().map(|l| (l.name.as_str(), smooth(l.weight)));
         let on: Vec<_> = zones.chain(layers).filter(|m| m.1 > 0.0).collect();

@@ -69,6 +69,7 @@ void contact_trace(uint3 id: SV_DispatchThreadID) {
         if (abs(y - want) >= best) continue;
         Instance* i = f->instances + q.CandidateInstanceID();
         Mesh* m = f->meshes + i->mesh;
+        if ((i->flags & I_LAND) != 0) continue; // seine Ecken tragen keine Farbe
         uint4 t = ray_tri(i, m, q.CandidatePrimitiveIndex());
         uint id_m = i->materials[t.w];
         if ((f->materials[id_m].flags & M_TERRAIN) == 0) continue;

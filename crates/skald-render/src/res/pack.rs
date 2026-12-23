@@ -100,6 +100,7 @@ impl Packed {
             reach: Arc::new(m.reach.clone()),
             rays: (0..m.parts.len()).map(|_| Default::default()).collect(),
             fixed: vec![],
+            blas: None,
             model: (!figure).then(|| Arc::new(m.slim())),
         }
     }

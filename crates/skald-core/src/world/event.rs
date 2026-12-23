@@ -84,6 +84,11 @@ pub enum Event {
         name: String,
         here: bool,
     },
+    /// Die Kamera ist jetzt in dieser Gegend des Landes oder hat sie verlassen
+    Region {
+        name: String,
+        here: bool,
+    },
     /// Etwas aus der Physik
     Stir(super::Stir),
     /// Blitz: Ort am Boden, Entfernung zur Kamera, schlägt er ein?

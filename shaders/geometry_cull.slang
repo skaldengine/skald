@@ -19,7 +19,9 @@ void emit_to(uint2 v, uint tris, bool cut) {
 }
 /// Steht hier so nah etwas heraus, dass es echte Geometrie braucht?
 float relief_at(Instance* i, Cluster c, float3 at) {
-    float h = i->skinned == nullptr ? pc.f->materials[i->materials[c.counts >> 16]].relief : 0;
+    // Bei einer Landschaft stehen dort keine Materialien
+    if (i->skinned != nullptr || (i->flags & I_LAND) != 0) return 0;
+    float h = pc.f->materials[i->materials[c.counts >> 16]].relief;
     if (h <= 0) return 0;
     return length(at - pc.f->cam) - c.sphere.w * i->scale < relief_end(pc.f, h) ? h : 0;
 }

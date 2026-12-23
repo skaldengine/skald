@@ -6,6 +6,7 @@
 #include "cloud_shade.slang"
 #include "common.slang"
 #include "lamp_seen.slang"
+#include "land_types.slang"
 #include "lights.slang"
 #include "math.slang"
 #include "noise.slang"
@@ -68,8 +69,11 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
     h.n = xform_n(i->m0, i->m1, i->m2, n);
     h.back = dot(h.n, d) > 0;
     if (h.back) h.n = -h.n;
-    Material mt = f->materials[i->materials[ix.w]];
+    bool land = (i->flags & I_LAND) != 0;
+    Material mt = f->materials[i->materials[land ? land_first(a.color) : ix.w]];
     float4 vc = unpack_u8(a.color) * w.x + unpack_u8(b.color) * w.y + unpack_u8(c.color) * w.z;
+    // Bei einer Landschaft stehen dort die Anteile der Böden
+    if (land) vc = float4(float(m->verts[ix.x].tangent & 255) / 255, 0, 0, 0);
     float3 lp = a.pos * w.x + b.pos * w.y + c.pos * w.z;
     // Eine Texturprobe in grober Stufe genügt für Spiegelbild und Farbabgabe
     float3 an = abs(a.normal);

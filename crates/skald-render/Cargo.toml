@@ -11,6 +11,7 @@ editor = []
 skald-work.workspace = true
 skald-gpu.workspace = true
 skald-asset.workspace = true
+skald-land.workspace = true
 anyhow.workspace = true
 ash.workspace = true
 libloading.workspace = true

@@ -9,6 +9,8 @@ pub(crate) const I_CUT: u32 = 8;
 pub(crate) const I_HOLES: u32 = 16;
 /// Leuchtet als Lampe, siehe `Shape::Mesh`: Sein Licht kommt nicht noch einmal über Abpraller
 pub const I_LAMP: u32 = 32;
+/// Kachel einer Landschaft, siehe `land/`. `tint` trägt dann, wann sie ihre Gestalt wechselt
+pub(crate) const I_LAND: u32 = 1 << 24;
 /// Nur Strahlen sehen es, Schatten und Spiegelbild bleiben: der eigene Körper in der Ich-Ansicht, ein weiterer Teil
 /// eines großen Netzes, eine Figur außerhalb des Bildes
 pub const I_UNSEEN: u32 = 1 << 25;

@@ -55,7 +55,7 @@ pub use look::Sight;
 pub use men::Bump;
 pub use mover::{Met, Slid, SlideDesc};
 pub use pierce::{Bore, ray_capsule};
-pub use rock::{Moving, Rock};
+pub use rock::{Moving, Rock, mold};
 pub use segment::seg_seg;
 pub use shape::{Faces, solid_mesh};
 pub use solid::Solid;

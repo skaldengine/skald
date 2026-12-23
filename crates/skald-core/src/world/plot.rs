@@ -54,7 +54,7 @@ impl Job {
 }
 impl Plot {
     fn new(a: &Assets, z: &ZoneDesc, chars: HashMap<String, Kind>, land: Option<&Height>) -> Result<Self> {
-        let desc = SceneDesc::load(a, &z.scene)?;
+        let desc = a.scene(&z.scene)?;
         let own = desc.height.is_some();
         let mut w = World::empty(a, &z.scene, desc, 7)?;
         if !own {

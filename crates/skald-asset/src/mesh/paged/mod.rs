@@ -13,7 +13,7 @@ pub use blob::{Blob, FINEST, HERE, PageCluster, cluster_size};
 pub use quant::{Corner, Grid, uv_range};
 pub use surface::Face;
 pub use table::{Block, PageInfo, PartInfo};
-pub use tree::{LEAF, Node};
+pub use tree::{FAN, LEAF, Node, hull, tree};
 
 use super::{
     Mesh, MeshInfo, MorphEntry, Reach, Skin, Vertex,

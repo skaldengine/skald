@@ -1,7 +1,7 @@
 //! Kacheln bauen, auf welchem Thread auch immer: Abzug der Welt nehmen, Zutaten sammeln, nachsehen, ob es das Ergebnis
 //! schon gibt.
-use crate::{assets::Height, phys::Rock};
-use glam::Vec3;
+use crate::{assets::Height, phys::Rock, world::Grove};
+use glam::{Vec2, Vec3, Vec3Swizzles};
 use skald_nav::{Body, Key, Mark, Raster, Shape, Site, Tile};
 use skald_render::WaterSet;
 use std::{collections::BTreeMap, sync::Arc};
@@ -15,6 +15,8 @@ pub(super) struct Quarry {
     pub rocks: Vec<Rock>,
     pub height: Option<Arc<Height>>,
     pub water: Arc<WaterSet>,
+    /// Bäume, Felsen und Wasser einer Landschaft, auch wo gerade niemand ist
+    pub grove: Option<Grove>,
     pub marks: Arc<Vec<Mark>>,
     pub bodies: Arc<Vec<Body>>,
     pub raster: Raster,
@@ -31,9 +33,11 @@ impl Quarry {
         let (size, rim) = (self.raster.size(), skald_nav::rim(b, &self.raster));
         let low = Vec3::new(at.0 as f32 * size - rim, f32::MIN, at.1 as f32 * size - rim);
         let high = Vec3::new(low.x + size + 2.0 * rim, f32::MAX, low.z + size + 2.0 * rim);
+        let grown = self.grove.as_ref().map_or(vec![], |g| g.rocks(low.xz(), high.xz()));
         let shapes: Vec<Shape> = self
             .rocks
             .iter()
+            .chain(&grown)
             .filter(|r| r.low.x <= high.x && r.high.x >= low.x && r.low.z <= high.z && r.high.z >= low.z)
             .map(|r| {
                 let mut tris = vec![];
@@ -61,11 +65,17 @@ impl Quarry {
                 let at = h.map_or((0.0, 1.0), |h| (h.at(x, z), h.normal(x, z).y));
                 (at.0 > -9e4).then_some(at)
             };
-            let site =
-                Site { shapes: &shapes, land: &land, water: &|x, z| self.water.at(x, z).map(|w| w.y), marks: &marks };
+            let hollow = |p: Vec3| self.grove.as_ref().is_some_and(|g| g.country.gap(p));
+            let water = |x: f32, z: f32| self.wet(x, z);
+            let site = Site { shapes: &shapes, land: &land, hollow: &hollow, water: &water, marks: &marks };
             Arc::new(skald_nav::build(&site, b, &self.raster, at))
         };
         (net, key, Some(self.store.get(&key).cloned().unwrap_or_else(build)))
+    }
+    /// Das Wasser einer Landschaft liegt nur um die Kamera, das Netz braucht es überall
+    fn wet(&self, x: f32, z: f32) -> Option<f32> {
+        let land = self.grove.as_ref().and_then(|g| g.country.land.water(Vec2::new(x, z)));
+        land.or_else(|| self.water.at(x, z).map(|w| w.y))
     }
     fn key(&self, b: &Body, at: (i32, i32), shapes: &[Shape], marks: &[Mark], (low, high): (Vec3, Vec3)) -> u128 {
         let mut k = Key::new(b, &self.raster, at);
@@ -78,8 +88,8 @@ impl Quarry {
         if let Some(h) = &self.height {
             grid(0.45).for_each(|(x, z)| k.num(h.at(x, z)));
         }
-        if !self.water.list.is_empty() {
-            grid(1.0).for_each(|(x, z)| k.num(self.water.at(x, z).map_or(f32::MIN, |w| w.y)));
+        if !self.water.list.is_empty() || self.grove.is_some() {
+            grid(1.0).for_each(|(x, z)| k.num(self.wet(x, z).unwrap_or(f32::MIN)));
         }
         k.done()
     }

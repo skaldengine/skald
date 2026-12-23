@@ -71,6 +71,7 @@ impl World {
         }
         {
             part!("physics");
+            w.tend_trunks(true);
             w.tiles();
             w.phys.step(1.0 / 60.0, |_, _, _| {});
         }
@@ -131,15 +132,17 @@ impl World {
     /// Die Welt vor dem ersten Ding
     pub(super) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
         let flat = scene.flat.as_ref().map(|f| Box::new(Plane::new(a, f)));
-        let height = match scene.height.as_deref() {
+        let height = match (scene.height.as_deref(), &scene.land) {
             // Gelände gibt es nur in 3D
             _ if flat.is_some() => None,
-            Some("") => None,
-            Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
-            None => a.height.clone(),
+            (_, Some(n)) => Some(Arc::new(Height::of_land(a.land(n)?))),
+            (Some(""), _) => None,
+            (Some(n), _) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
+            _ => a.height.clone(),
         };
         let book = Arc::new(Book::load(a)?);
         let mats = a.materials()?;
+        let scape = super::Scape::new(height.as_ref());
         Ok(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
             entities: Default::default(),
@@ -175,6 +178,7 @@ impl World {
             water: Arc::new(WaterSet::new(&scene.water)),
             pools: Default::default(),
             zones: vec![],
+            scape,
             grown: vec![],
             flood: None,
             eye: scene.camera.pos,

@@ -175,7 +175,7 @@ impl World {
         let mut p = old;
         // Unter dem Gelände ist nichts, dorthin kommt nur, wen ein Skript versetzt
         let soil = foot.terrain(p.x, p.z).y;
-        if soil > p.y + m.step {
+        if soil > p.y + m.step && !foot.inside(p) {
             p.y = soil;
         }
         if foot.near && c.solid {

@@ -40,7 +40,7 @@ pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, 
 pub use effect::{EffectAt, EffectRef};
 pub use entity::{ColliderDesc, EntityDesc, MUD, Scale, quat_deg};
 pub use flat::FlatDesc;
-pub use height::Height;
+pub use height::{Height, Soil};
 pub use indoor::IndoorDesc;
 pub use lamp::{Kind, LightDesc, Unit, bits, channels};
 pub use light::FireDesc;
@@ -104,6 +104,12 @@ pub struct SceneDesc {
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml
     pub height: Option<String>,
+    /// Landschaft aus `lands/`, statt einer Höhenkarte
+    pub land: Option<String>,
+    /// Modelle, die auf ihr wachsen
+    pub grown: Vec<String>,
+    /// Die darunter, deren Dreiecke fest sind
+    pub firm: Vec<String>,
     /// Modelle, Figuren, Prefabs und Materialien, die nur das Skript dieser Szene benutzt. Zählt bei `load = "scene"`
     pub preload: Vec<String>,
     /// Beim Verlassen behalten, was hier geschah. Vorgabe aus `[save]` in game.toml
@@ -138,7 +144,8 @@ impl SceneDesc {
         let yard = self.rope.iter().map(|r| &r.model).chain(self.cloth.iter().map(|c| &c.model));
         let wheels = self.vehicle.iter().flat_map(|v| &v.wheel).map(|w| &w.model);
         let cars = self.fleet.values().flat_map(|c| c.models());
-        all.chain(yard).chain(wheels).chain(kept).chain(cars).chain([&self.road]).filter(|m| !m.is_empty())
+        let all = all.chain(&self.grown).chain(yard).chain(wheels).chain(kept);
+        all.chain(cars).chain([&self.road]).filter(|m| !m.is_empty())
     }
     /// Beschreibungen aller Dinge, auch der nur vorgemerkten: was ihnen gemeinsam ist, nicht wo sie stehen
     pub fn descs(&self) -> impl Iterator<Item = &EntityDesc> {
@@ -154,6 +161,6 @@ impl SceneDesc {
         let mesh = move |e: &EntityDesc| e.collider.as_ref().is_some_and(|c| c.shape == shape);
         let kept: Vec<&String> = self.prefabs.values().flat_map(|p| p.solids(shape)).collect();
         let rows = self.place.iter().filter(move |p| mesh(&p.base)).flat_map(|p| &p.models);
-        self.entity.iter().filter(move |e| mesh(e)).map(|e| &e.model).chain(rows).chain(kept)
+        self.entity.iter().filter(move |e| mesh(e)).map(|e| &e.model).chain(rows).chain(kept).chain(&self.firm)
     }
 }

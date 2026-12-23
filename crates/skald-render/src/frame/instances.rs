@@ -4,7 +4,7 @@ use crate::{
     Camera, I_TERRAIN, Instance,
     gpu_types::{InstanceGpu, rows},
     res::{GpuMesh, Resources},
-    view::{I_CUT, I_HOLES, I_UNSEEN},
+    view::{I_CUT, I_HOLES, I_LAND, I_UNSEEN},
 };
 use glam::Vec3;
 use skald_gpu::Cmd;
@@ -20,7 +20,15 @@ pub struct Scene<'a> {
     pub table: &'a [InstanceGpu],
 }
 
-pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins: &Skins) -> Vec<InstanceGpu> {
+/// `land`: Aussehen der Landschaft auf der Karte, 0 = keine
+pub fn table(
+    cmd: &Cmd,
+    res: &Resources,
+    c: &Camera,
+    things: &[Instance],
+    skins: &Skins,
+    land: u64,
+) -> Vec<InstanceGpu> {
     let (meshes, skinned) = (&res.meshes, &res.skinned);
     let mut paints = Paints { meshes, ids: &res.material_ids, known: HashMap::new() };
     things.iter().for_each(|i| paints.add(cmd, i));
@@ -41,7 +49,7 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             tint: i.tint,
             lod_bias: i.lod_bias,
             dissolve: i.dissolve,
-            materials: paints.table(i),
+            materials: if i.flags & I_LAND != 0 { land } else { paints.table(i) },
             rt_first: skin.map_or(0, |s| if s.near { 0 } else { m.info.rt_far }),
             lod_error: skin.map_or(0.0, |s| s.error),
             channels: i.channels as u32,
