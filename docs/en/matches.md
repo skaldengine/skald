@@ -140,6 +140,7 @@ function draw() game:draw() end
 | `level` | Of the bots that fill the teams. `bots = false`: none. A person who joins takes the place of a bot |
 | `view`, `fov`, `replay` | As in `shooter.play`. `replay = false` keeps no recording |
 | `make` | As in `match.new`. The figure needs the tag `match_player` |
+| `ranks` | `true`, or the options of [`ranks.start`](#a-ranking): matches count for a rating |
 | `device` | What the first person plays with while the [screen is split](#a-split-screen), `"keys"` |
 
 `online.new({ "depot", "depot_flag" })` plays several matches in turn, with the same people. `online.next()` goes on at once, alone and on the server. Whoever joins plays what the server plays, whatever their own script says; the match file has to be in their game too.
@@ -189,6 +190,35 @@ require("skald/match/replay").start(game)
 Who has fallen sees how it happened once more from the other side, over the shoulder of whoever shot, slower at the end. `skip` or `jump` leaves it. If there is no way back into the round, the view then goes to the others: `attack` next, `heavy` previous, `use` changes between their eyes and behind them. `game:watch(p)` does the same from a script. `start(game, { film = false })` leaves out the replay.
 
 When a match is over, everybody sees its last kill, as long as it happened within the last seconds and `pause` leaves time for it: 4 seconds or more. `require("skald/match/replay").final = false` turns that off. The recording shows the whole world of that moment in every picture, so on a split screen there is no replay of the own death.
+
+## A ranking
+
+```lua
+local ranks = require("skald/match/ranks")
+ranks.start(game, { board = "duel" })        -- before game:begin(), or online.new("duel", { ranks = { board = "duel" } })
+for _, x in ranks.top(10, "duel") do print(x.place, x.name, x.rating) end
+```
+
+At the end of a match everybody who took part gains or loses rating, after the method of Elo: beating stronger people brings more, losing to weaker ones costs more. A team counts with the average of its members, and without teams everybody is compared with everybody. The table of players then shows the rating and what this match changed.
+
+| | Default | |
+|---|---|---|
+| `board` | `"all"` | Name of the list. One per kind of match, or one for all |
+| `k` | 32 | The most one match can change |
+| `first`, `new` | 1000, 10 | Rating at the beginning. The first `new` matches count twice, so that people get to their place quickly |
+| `bots` | true | Bots count as opponents, `ranks.levels` says what they are worth. With `false` only people do |
+| `least` | 0.35 | Part of the match somebody has to be there for it to count |
+| `most` | 1000 | How many people the list keeps. Who has not played for the longest time goes first |
+
+| | |
+|---|---|
+| `ranks.top(n, board)` | The best: `place, name, rating, best, games, wins, kills, deaths, assists, run`. `run` is the number of wins in a row |
+| `ranks.of(name, board)` | The same for one person, or nil |
+| `ranks.forget(name, board)` | Takes one person out, without a name everybody |
+| `ranks.who = function(p) … end` | How a person is recognised, their name by default. `nil` for people who do not count |
+| Event `match:ranked` | `{ changes = { { p, name, rating, gain }, … }, board }`, where the match is decided |
+
+Who leaves during a match has lost it. The list lives in `store.ranks` of whoever decides: alone and as the host on the own computer, on a server in the file of [`skald host --keep`](networking.md#commands). On a public server a name proves nothing. Hand out [tokens](networking.md#hosting-and-finding-games): the name then comes from the token, and nobody can play as somebody else.
 
 ## `tape`
 

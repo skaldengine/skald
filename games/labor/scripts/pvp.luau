@@ -26,7 +26,7 @@ function start()
     input:apart(true)
     game = online.new(store.matches or { "depot", "depot_flag", "depot_charge" }, {
         name = store.name or "You", team = "amber", loadout = "assault", level = store.level or "normal",
-        view = store.view or "first",
+        view = store.view or "first", ranks = true,
     })
 end
 

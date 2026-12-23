@@ -123,7 +123,12 @@ return function(B, tools)
         local ok, held = pcall(i.down, i, "scores")
         if not (B.open or ok and held) and (g.s.phase ~= "over" or p.eyes and p.eyes.film) then return end
         local sides = if #g.cfg.teams > 0 then g:sides() else { "" }
-        local w, row = 620, 34
+        -- Mit Rangliste eine Spalte mehr
+        local rated = false
+        for _, q in g.players do
+            rated = rated or q.rating ~= nil
+        end
+        local w, row = if rated then 734 else 620, 34
         local all, most = w * #sides + 24 * (#sides - 1), 0
         for _, side in sides do
             most = math.max(most, if side == "" then #g.players else g:size(side))
@@ -149,6 +154,7 @@ return function(B, tools)
             text(x + 18, y0 + 17, t and t.title or g.cfg.title, 24, col)
             local cols = { { "Kills", 330 }, { "Deaths", 400 }, { "Assists", 474 }, { "Damage", 548 } }
             table.insert(cols, { "Points", 606 })
+            if rated then text(x + 680, y0 + 26, "Rating", 13, L.dim, 1) end
             for _, c in cols do
                 text(x + c[2], y0 + 26, c[1], 13, L.dim, 1)
             end
@@ -159,6 +165,12 @@ return function(B, tools)
                 text(x + 18, y + 7, q.name, 18, c)
                 for k, v in { q.kills, q.deaths, q.assists, math.floor(q.damage), q.points } do
                     text(x + cols[k][2], y + 7, `{v}`, 18, c, 1, { number = true })
+                end
+                if q.rating then text(x + 680, y + 7, `{q.rating}`, 18, c, 1, { number = true }) end
+                local gain = q.gain or 0
+                if gain ~= 0 then
+                    local sign, col2 = if gain > 0 then "+" else "", if gain > 0 then L.good else L.bad
+                    text(x + 724, y + 10, `{sign}{gain}`, 14, col2, 1, { number = true })
                 end
             end
         end

@@ -8,13 +8,13 @@ local client = require("skald/match/client")
 local O = {}
 local KNOWN = {
     team = true, loadout = true, name = true, level = true, view = true, fov = true, bots = true, replay = true,
-    make = true, device = true,
+    make = true, device = true, ranks = true,
 }
 -- Wer vor diesem Bildschirm sitzt, solange es mehrere sind: { p, input }
 local seats = {}
 
 -- what: eine Partie oder mehrere, die sich abwechseln
--- o: { team, loadout, name, level, view, fov, bots, replay, make, device }, alles freiwillig
+-- o: { team, loadout, name, level, view, fov, bots, replay, make, device, ranks }, alles freiwillig
 function O.new(what, o)
     o = table.clone(o or {})
     for k in o do
@@ -32,6 +32,7 @@ function O.new(what, o)
         emit("match:me", { p = q })
     end
     if net.server then
+        if o.ranks then require("skald/match/ranks").start(g, if type(o.ranks) == "table" then o.ranks else nil) end
         g:begin()
         server.start(g, o)
     else
