@@ -4,16 +4,35 @@ use crate::{engine::Eye, see::flat::owner};
 use anyhow::Result;
 use skald_core::input::Input;
 use skald_editor::{
-    paint::{Canvas, Drawing, Top},
+    paint::{Canvas, Drawing, Painter, Pictures, Top},
     profile::{Frame, Part, WAIT},
 };
-use skald_gpu::Swapchain;
+use skald_gpu::{Gpu, Swapchain};
 use skald_render::show;
 use std::{
-    sync::atomic::Ordering,
+    sync::{Arc, atomic::Ordering},
     time::{Duration, Instant},
 };
 
+/// Die Oberfläche in ihr Bild zeichnen und das ins Fenster bringen. Rückgabe: Das Fenster braucht neue Bilder
+pub(super) fn show_ui(
+    gpu: &Arc<Gpu>,
+    painter: &Painter,
+    d: &Drawing,
+    canvas: &mut Canvas,
+    swap: Option<&Swapchain>,
+    pictures: Pictures,
+) -> Result<bool> {
+    let cmd = gpu.begin()?;
+    painter.draw(&cmd, canvas, d, pictures)?;
+    let Some(s) = swap else { return gpu.submit(cmd, None) };
+    let Some(shot) = s.acquire()? else {
+        gpu.submit(cmd, None)?;
+        return Ok(true);
+    };
+    show(&cmd, canvas.image()?, &s.images[shot.image as usize]);
+    gpu.submit(cmd, Some((s, &[shot])))
+}
 impl Desk {
     /// Muss das Spiel in diesem Bild neu gezeichnet werden?
     fn moves(&mut self) -> bool {
@@ -86,16 +105,8 @@ impl Desk {
     }
     /// Nur die Oberfläche neu, das Bild des Spiels steht
     pub(super) fn only_ui(&mut self, d: &Drawing, canvas: &mut Canvas, swap: Option<&Swapchain>) -> Result<bool> {
-        let cmd = self.gpu.begin()?;
         let pictures = [self.game.as_ref().and_then(|s| s.e.r.picture()), self.studio.picture()];
-        self.painter.draw(&cmd, canvas, d, pictures)?;
-        let Some(s) = swap else { return self.gpu.submit(cmd, None) };
-        let Some(shot) = s.acquire()? else {
-            self.gpu.submit(cmd, None)?;
-            return Ok(true);
-        };
-        show(&cmd, canvas.image()?, &s.images[shot.image as usize]);
-        self.gpu.submit(cmd, Some((s, &[shot])))
+        show_ui(&self.gpu, &self.painter, d, canvas, swap, pictures)
     }
     /// Für den Profiler jedes Bild, nur solange er zu sehen ist
     fn profile(&mut self) {

@@ -75,7 +75,7 @@ impl Way {
     /// dicht an sich selbst vorbeiführt
     pub fn follow(&self, p: Vec2, s: f32) -> Near {
         let (n, reach) = (self.points.len() - 1, 24usize.min(self.points.len() / 2));
-        let mut mid = self.part(s).0;
+        let (mut mid, mut last) = (self.part(s).0, f32::MAX);
         loop {
             let mut best = None;
             if self.closed {
@@ -90,10 +90,12 @@ impl Way {
             // Am Rand des Suchbereichs geht es vielleicht noch weiter
             let gone = (self.ahead(mid as f32 * self.step, b.1 as f32 * self.step) / self.step).abs();
             let end = !self.closed && (b.1 == 0 || b.1 + 1 >= n);
-            if gone + 1.5 < reach as f32 || end || b.1 == mid {
+            // Ohne diese Bedingung liefe es im Kreis, wenn überall gleich weit ist oder `p` keine Zahl
+            let nearer = b.0 < last;
+            if gone + 1.5 < reach as f32 || end || b.1 == mid || !nearer {
                 return self.near(p, b);
             }
-            mid = b.1;
+            (mid, last) = (b.1, b.0);
         }
     }
     /// Wo die Linie noch einmal vorbeikommt: die nächste Stelle innerhalb von `within`, die auf ihr mindestens `gap`

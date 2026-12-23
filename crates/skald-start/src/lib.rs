@@ -5,6 +5,9 @@
 pub mod art;
 mod kinds;
 pub mod models;
+mod names;
+mod place;
+pub mod progress;
 mod skin;
 pub mod sounds;
 mod terrain;
@@ -12,6 +15,8 @@ pub mod textures;
 
 use anyhow::{Context, Result, ensure};
 pub use kinds::{KINDS, Kind};
+pub use names::{name_ok, slug};
+pub use place::NewGame;
 use std::path::Path;
 
 /// Ohne Angabe

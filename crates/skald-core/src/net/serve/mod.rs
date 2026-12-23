@@ -34,6 +34,8 @@ pub struct Seat {
     pub met: bool,
     kinds: usize,
     gone: usize,
+    /// Er sitzt neben dem auf diesem Platz und sieht die Welt durch dessen Leitung
+    pub with: Option<usize>,
     /// Er weiß, was zerbrochen und gefällt ist
     told: bool,
     /// Er könnte weitermachen, wenn dieser Server geht: sein Schlüssel dafür
@@ -45,6 +47,12 @@ pub struct Seat {
     pub(super) phone: Phone,
     /// Augenblick der anderen, den er zuletzt sah
     pub seen: u32,
+}
+impl Seat {
+    /// Bekommt er über seine Leitung, was in der Welt geschieht?
+    pub fn reads(&self) -> bool {
+        self.ready && self.with.is_none()
+    }
 }
 pub struct Serve {
     pub door: Door,
@@ -115,15 +123,15 @@ impl Net {
     }
     pub(super) fn begin_all(&mut self) {
         let taken: Vec<usize> = self.role.serve().map(|s| s.door.taken().collect()).unwrap_or_default();
-        let me = self.me;
-        taken.into_iter().filter(|k| Some(*k) != me).for_each(|k| self.begin(k));
+        let here = self.locals();
+        taken.into_iter().filter(|k| here.iter().all(|l| l.0 != *k)).for_each(|k| self.begin(k));
     }
     pub(super) fn tell_roster(&mut self) {
         let b = roster(&self.players).write(&self.rules);
         let Some(s) = self.role.serve() else { return };
         s.changed = false;
         for k in 0..s.seats.len() {
-            if s.seats[k].ready {
+            if s.seats[k].reads() {
                 s.write(k, &b);
             }
         }
@@ -153,12 +161,12 @@ impl Net {
     }
     /// Wie weit `k` hinter dem Server zurück sieht, Sekunden der Stage
     pub fn sees(&mut self, k: usize) -> Option<f64> {
-        let secs = self.stage.secs;
+        let (secs, here) = (self.stage.secs, self.is_local(k));
         let most = self.rules.desc.rewind as f64 / 1000.0;
         let s = self.role.serve()?;
         let at = meant(s.seats.get(k)?.seen, secs * super::FINE)? / super::FINE;
         // Älter als erlaubt gilt nicht, und niemand sieht die Zukunft
-        (Some(k) != self.me).then_some(at.clamp(secs - most, secs))
+        (!here).then_some(at.clamp(secs - most, secs))
     }
 }
 /// Geduld, bis ein Platz verfällt

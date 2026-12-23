@@ -16,7 +16,7 @@ mod review;
 mod rows;
 mod structure;
 
-pub use disk::{Conflict, Refresh, Saved};
+pub use disk::{Conflict, Refresh, Saved, write};
 pub use divide::{LONG, Split};
 pub use history::Changes;
 pub use query::Info;

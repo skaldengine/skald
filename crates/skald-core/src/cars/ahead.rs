@@ -87,6 +87,8 @@ impl World {
             let from = (v.car.origin(), v.car.s.rot);
             way.step(v, &g.known, self, dt);
             let to = (v.car.origin(), v.car.s.rot);
+            // Umgesetzt, nicht gefahren
+            let from = if v.car.out.mended { to } else { from };
             let (vel, spin) = (v.car.s.vel, v.car.s.spin);
             if let Some(s) = self.phys.car_trip(id, &v.make.desc, &Trip { from, to, vel, spin, dt }, loose) {
                 v.knock(s.vel - vel, s.spin - spin, g.help);

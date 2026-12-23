@@ -84,8 +84,11 @@ local function pick(self, all)
     local best, here = nil, self.e.pos
     for _, k in all do
         if k.who.alive and not (M.dead and M.dead(k.who)) then
+            -- `judge(me, k)`: wie sehr ihn dieser etwas angeht, nil = gar nicht. Vergessen wird er deshalb nicht
+            local extra = if self.judge then self.judge(self, k) else 0
+            if not extra then continue end
             local d = dist(k.pos, here)
-            local s = (if k.level == "spotted" then 2 else k.aware) + (if k.seen then 0.5 else 0) - d * 0.02
+            local s = (if k.level == "spotted" then 2 else k.aware) + (if k.seen then 0.5 else 0) - d * 0.02 + extra
             -- Beim alten Gegner bleiben, wenn der neue nicht klar wichtiger ist
             if self.foe and self.foe.who == k.who then s += 0.25 end
             if not best or s > best.s then best = { s = s, k = k } end

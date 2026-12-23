@@ -50,6 +50,8 @@ pub struct Desk {
     pub busy: u32,
     pub(super) seen: Option<(Cam, [u32; 2], u32, u32)>,
     pub quit: bool,
+    /// Nach dem Beenden weiter mit diesem Projekt, `Some(None)`: mit dem Startfenster
+    pub next: Option<Option<PathBuf>>,
     pub(super) frames: (u32, Instant),
     /// Ende des letzten gezeichneten Bildes
     pub(super) last: Instant,
@@ -95,6 +97,7 @@ impl Desk {
             busy: 60,
             seen: None,
             quit: false,
+            next: None,
             frames: (0, Instant::now()),
             last: Instant::now(),
             gpu,
@@ -218,6 +221,7 @@ impl Desk {
         self.busy = 60;
         match a {
             Ask::Quit => self.quit = true,
+            Ask::Project(p) => (self.next, self.quit) = (Some(p), true),
             Ask::NewWindow(id) => self.shell.detach(&id),
             Ask::Scene(s) => self.open(&s),
             Ask::Rebuild => self.rebuild(),

@@ -299,7 +299,7 @@ Up to eight kinds. The first lies everywhere, each later one covers those before
 | Key | Default | Meaning |
 |---|---|---|
 | `name` | required | Also what [`world:ground_kind`](scripting.md) returns, for steps, tyres and sounds |
-| `material` | required | A layer as in [`materials.toml`](scene-format.md#materials): `set`, `size`, `tint`, `rough`, `bump`, `depth`. [`hex`](materials.md#patterns-that-do-not-repeat) is on: 1, with `sides` 0.12 |
+| `material` | required | A layer as in [`materials.toml`](scene-format.md#materials): `set`, `size`, `tint`, `rough`, `bump`, `depth`. [`hex`](materials.md#patterns-that-do-not-repeat) is on: 1, with `sides` 0.12. `shader` and `values` put a [shader of your own](shaders.md#on-the-ground) on it |
 | `where` | everywhere | |
 | `sides` | false | Seen from all sides, for rock on steep faces. The others are laid on from above and get the same on slopes of more than about 30 degrees, so that nothing is drawn out to streaks there |
 | `blend` | 0.35 | Share of the edge in which the higher stones of one break through the other |

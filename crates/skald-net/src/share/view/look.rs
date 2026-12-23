@@ -38,6 +38,7 @@ impl View {
     /// Alles, was etwas Neues hat. Angesehen wird nur, was unterwegs ist und woran sich etwas tat, und ab und zu alles,
     /// was der andere kennt oder was in seiner Nähe ist
     pub(super) fn choose(&mut self, shelf: &Shelf, eye: &Eye) {
+        let eyes: Vec<(usize, Eye)> = [(self.seat, *eye)].into_iter().chain(self.beside.iter().copied()).collect();
         self.want.clear();
         self.seen.resize(shelf.things.len().max(self.seen.len()), Seen::default());
         self.round = self.round.wrapping_add(1).max(1);
@@ -45,37 +46,45 @@ impl View {
         let (news, end) = shelf.since(self.read);
         self.read = end;
         for id in std::mem::take(&mut self.active) {
-            self.look(shelf, eye, id);
+            self.look(shelf, &eyes, id);
         }
         // Bewegt sich in der ganzen Welt mehr, als er kennt, geht es über seine Nähe schneller
-        let few = news.filter(|n| self.rest > 0 && n.len() < known * 2 + 500 && eye.pos.distance(self.from) < WALK);
+        let still = eyes.len() == self.from.len()
+            && eyes.iter().zip(&self.from).all(|(e, from)| e.0 == from.0 && e.1.pos.distance(from.1) < WALK);
+        let few = news.filter(|n| self.rest > 0 && n.len() < known * 2 + 500 && still);
         if let Some(ids) = few {
             self.rest -= 1;
-            ids.for_each(|id| self.look(shelf, eye, id));
+            ids.for_each(|id| self.look(shelf, &eyes, id));
             return;
         }
         // Nicht alle Mitspieler beim selben Mal
-        (self.rest, self.from) = (OFTEN + self.seat as u32 % 8, eye.pos);
+        self.rest = OFTEN + self.seat as u32 % 8;
+        self.from.clear();
+        self.from.extend(eyes.iter().map(|e| (e.0, e.1.pos)));
         for id in std::mem::take(&mut self.calm) {
-            self.look(shelf, eye, id);
+            self.look(shelf, &eyes, id);
         }
         if self.whole {
-            (0..shelf.things.len()).for_each(|id| self.look(shelf, eye, id as u16));
+            (0..shelf.things.len()).for_each(|id| self.look(shelf, &eyes, id as u16));
         } else {
-            shelf.near(eye.pos, &mut |id| self.look(shelf, eye, id));
+            eyes.iter().for_each(|e| shelf.near(e.1.pos, &mut |id| self.look(shelf, &eyes, id)));
         }
     }
-    fn look(&mut self, shelf: &Shelf, eye: &Eye, id: u16) {
+    /// `eyes`: alle, die durch diese Leitung sehen. Es genügt, wenn einer etwas sehen darf und nah genug ist
+    fn look(&mut self, shelf: &Shelf, eyes: &[(usize, Eye)], id: u16) {
         let Some(s) = self.seen.get_mut(id as usize).filter(|s| s.round != self.round) else { return };
         s.round = self.round;
         let t = shelf.things.get(id as usize).and_then(Option::as_ref);
         // Dieselbe Nummer, aber ein anderes Ding: Das alte muss erst weg
         let same = t.filter(|t| s.born == 0 || s.born == t.born);
-        let away = same.map_or(f32::MAX, |t| t.pos.distance(eye.pos));
-        let here = same.is_some_and(|t| {
-            let range = shelf.plans[t.plan].range * if s.known { 1.15 } else { 1.0 };
-            t.who >> self.seat & 1 == 1 && (self.whole || range <= 0.0 || away < range || t.owner == Some(self.seat))
-        });
+        let whole = self.whole;
+        let known = s.known;
+        let sees = |t: &Thing, (seat, e): &(usize, Eye)| {
+            let range = shelf.plans[t.plan].range * if known { 1.15 } else { 1.0 };
+            let near = whole || range <= 0.0 || t.owner == Some(*seat) || t.pos.distance(e.pos) < range;
+            t.who >> seat & 1 == 1 && near
+        };
+        let here = same.is_some_and(|t| eyes.iter().any(|e| sees(t, e)));
         let (op, weight) = match same.filter(|_| here) {
             None if !s.known => {
                 *s = Seen { round: s.round, ..Default::default() };
@@ -104,7 +113,7 @@ impl View {
                 }
                 (
                     if s.base > 0 && t.at(s.base).is_some() { Op::Update } else { Op::Full },
-                    weight(shelf, t, away, eye, self.seat),
+                    eyes.iter().filter(|e| sees(t, *e)).map(|(k, e)| weight(shelf, t, e, *k)).fold(0.0, f32::max),
                 )
             }
         };
@@ -114,7 +123,8 @@ impl View {
     }
 }
 /// Nahes, Sichtbares und Eigenes zuerst
-fn weight(shelf: &Shelf, t: &Thing, away: f32, eye: &Eye, seat: usize) -> f32 {
+fn weight(shelf: &Shelf, t: &Thing, eye: &Eye, seat: usize) -> f32 {
+    let away = t.pos.distance(eye.pos);
     let near =
         if t.birth == Birth::State { 8.0 } else { (60.0 / (away + 4.0)).clamp(0.2, 8.0) * eye.care(t.pos, away) };
     let own = if t.owner == Some(seat) { 10.0 } else { 1.0 };
@@ -183,5 +193,31 @@ mod tests {
         assert_eq!(go(&mut s, 0.5).1, 1);
         // Weit weg: Alle übrigen verschwinden für ihn
         assert_eq!(go(&mut s, 200.0).1, 39);
+    }
+    /// Zwei vor einem Bildschirm, jeder an einem anderen Ende der Welt
+    #[test]
+    fn two_people_see_through_one_line() {
+        let mut p = Plan::new("lamp");
+        p.range = 20.0;
+        let mut s = Shelf::new(vec![p], 60.0);
+        let ids: Vec<u16> = (0..3).map(|k| s.add(0, Birth::Scene(k)).unwrap()).collect();
+        // Das dritte sieht nur, wer auf dem fünften Platz sitzt
+        for (k, id) in ids.iter().enumerate() {
+            s.place(*id, Vec3::X * [0.0, 500.0, 500.0][k], if k == 2 { 1 << 5 } else { u64::MAX }, None);
+        }
+        let mut v = View::new(0);
+        let mut go = |beside: Vec<(usize, Eye)>| {
+            s.now += 2;
+            v.beside = beside;
+            v.pack(&s, Vec3::ZERO, b"", 2000).into_iter().for_each(|(tag, _)| v.fate(tag, true));
+            v.want.len()
+        };
+        let far = Eye::from(Vec3::X * 500.0);
+        assert_eq!(go(vec![]), 1);
+        assert_eq!(go(vec![(3, far)]), 1);
+        assert_eq!(go(vec![(5, far)]), 1);
+        assert_eq!(go(vec![(5, far)]), 0);
+        // Er steht auf: Was nur er sah, geht
+        assert_eq!(go(vec![]), 2);
     }
 }

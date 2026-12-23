@@ -5,7 +5,7 @@ use crate::{
     gpu_types::{InstanceGpu, rows},
     own::{Rows, flags as own_flags},
     res::{Clear, GpuMesh, Resources},
-    view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_UNSEEN},
+    view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_UNSEEN},
 };
 use glam::Vec3;
 use skald_gpu::Cmd;
@@ -56,6 +56,7 @@ pub fn table(
                 | see(paints.clear(i))
                 | stuck << DECALS_AT
                 | own_flags(mine)
+                | if own.land && i.flags & I_LAND != 0 { I_OWN } else { 0 }
                 | if skin.is_some_and(|s| !s.seen) { I_UNSEEN } else { 0 },
             scale: i.origin.map_or_else(|| stretch(i), |o| o.1),
             snow: i.snow,

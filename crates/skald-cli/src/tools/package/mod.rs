@@ -85,7 +85,7 @@ fn add(root: &Workspace, game: &str, name: &str) -> Result<()> {
         packages.with_context(|| format!("[packages] in {} cannot be extended, do it by hand", f.display()))?;
     // Erst schreiben, wenn auch alles da ist, was das Paket selbst braucht
     Packages::load(root, &dir, &packages)?;
-    std::fs::write(&f, new)?;
+    skald_edit::write(&f, &new)?;
     println!("{game} now uses {name} {v}. What it brings: {}", home.join(name).join("README.md").display());
     Ok(())
 }

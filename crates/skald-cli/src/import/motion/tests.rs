@@ -83,6 +83,29 @@ fn a_foreign_skeleton_moves_the_same() {
     assert!(t.way.last().unwrap().pos.z < -5.0);
 }
 #[test]
+fn a_library_of_another_skeleton_stays() {
+    let dir = std::env::temp_dir().join(format!("skald-import-shelf-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("motions")).unwrap();
+    let human = Skeleton::human();
+    let wolf = Skeleton { names: vec!["root".into()], parent: vec![-1], offset: vec![Vec3::ZERO] };
+    let put = |n: &str, s: &Skeleton| Library::new(s.clone()).save(&dir.join(format!("motions/{n}.skmo"))).unwrap();
+    let at = |name: &str, s: &Skeleton| {
+        let (n, l) = shelf(&dir, "pack", name, s).unwrap();
+        assert_eq!(l.skeleton.names, s.names);
+        n
+    };
+    assert_eq!(at("walk", &human), "pack");
+    put("pack", &human);
+    assert_eq!(at("walk", &human), "pack");
+    assert_eq!(at("wolf", &wolf), "pack_wolf");
+    put("pack_wolf", &wolf);
+    assert_eq!(at("wolf", &wolf), "pack_wolf");
+    // Dieselbe Datei noch einmal, jetzt mit einem anderen Skelett darin
+    assert_eq!(at("pack", &wolf), "pack");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+#[test]
 fn a_loop_closes() {
     let s = walker();
     let b = bones::find(&s, &BTreeMap::new()).unwrap();

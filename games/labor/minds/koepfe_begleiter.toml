@@ -1,0 +1,38 @@
+# Fights beside the wanderer. Falls down instead of dying, and helps the other one up
+like = "companion"
+of = "wanderer"
+team = "fort"
+hp = 80
+poise = 26
+combo = 2
+guard = 14
+mends = 1.5
+[clips]
+calm = "stand"
+combat = "kampf"
+hurt = "treffer"
+death = "tod"
+[down]
+clip = "tod"
+aid = "waermen"
+help = 2.5
+share = 0.5
+bleeds = 40
+[[attacks]]
+clip = "hieb1"
+damage = 13
+poise = 10
+reach = [0.8, 1.9]
+turn = 300
+speed = 0.8
+stop = 0.0
+shake = 0.0
+[[attacks]]
+clip = "schwer"
+damage = 24
+poise = 22
+reach = [1.2, 2.4]
+turn = 240
+speed = 0.8
+stop = 0.0
+shake = 0.0
