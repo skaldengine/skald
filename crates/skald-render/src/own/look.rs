@@ -1,7 +1,7 @@
 //! Shader des Spiels an etwas, das kein Material hat: Teilchen und leuchtende Bänder.
 use super::{
     Does, Grids, Shade, Shelf,
-    parse::{CELL, PARTICLE, RIBBON},
+    parse::{CELL, PARTICLE, RIBBON, SCREEN},
 };
 use crate::res::Resources;
 use anyhow::{Result, ensure};
@@ -19,6 +19,8 @@ pub enum Hook {
     Ribbon,
     /// Ein Schritt mit eigenem Speicher
     Cell,
+    /// Ein Schritt über das ganze Bild
+    Screen,
 }
 impl Hook {
     fn wants(self) -> &'static str {
@@ -26,6 +28,7 @@ impl Hook {
             Self::Particle => PARTICLE,
             Self::Ribbon => RIBBON,
             Self::Cell => CELL,
+            Self::Screen => SCREEN,
         }
     }
     fn has(self, d: Does) -> bool {
@@ -33,6 +36,7 @@ impl Hook {
             Self::Particle => d.particle,
             Self::Ribbon => d.ribbon,
             Self::Cell => d.cell,
+            Self::Screen => d.screen,
         }
     }
 }

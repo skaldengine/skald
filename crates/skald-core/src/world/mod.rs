@@ -27,6 +27,7 @@ mod plot;
 mod query;
 mod scape;
 mod scatter;
+mod screens;
 mod seam;
 mod shade;
 mod shoot;
@@ -62,6 +63,7 @@ pub use pair::{PairHow, Pairs};
 pub use panes::{Layout, MOST, Panes};
 pub(crate) use scape::{Grove, is_plant};
 pub use scape::{Scape, region};
+pub use screens::Screens;
 pub use seam::{Goto, Moved, Seam};
 pub use shade::Shades;
 pub use shoot::{Shot, Struck};
@@ -205,6 +207,7 @@ pub struct World {
     /// Shader des Spiels an Materialien und ihre Werte aus Skripten
     pub shades: Shades,
     pub steps: Steps,
+    pub screens: Screens,
     /// Die davon, die sich aufkleben lassen
     decal_materials: BTreeSet<String>,
     /// Klares Glas: Man sieht hindurch

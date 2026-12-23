@@ -124,6 +124,10 @@ The view at the start. After that the camera belongs to the script.
 
 A shader of the game that computes a grid of cells again and again, for waves, heat, tracks or growth, see [Memory](shaders.md#memory).
 
+### `[[screen]]`
+
+A shader of the game over the whole picture, see [The whole picture](shaders.md#the-whole-picture).
+
 ### `[[mood]]`
 
 A box with values of its own for `[env]`, see [Moods](picture.md#moods).

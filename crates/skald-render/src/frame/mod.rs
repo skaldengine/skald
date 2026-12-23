@@ -34,6 +34,7 @@ mod pyramid;
 mod rays;
 mod reference;
 mod rubber;
+mod screens;
 mod sieve;
 mod skin;
 mod sky;
@@ -90,8 +91,8 @@ pub struct Ctx<'a> {
     crowd: f32,
     /// Bild mit dem Licht in der Haut, siehe `skin.rs`
     skin: u32,
-    /// Erste Zeile der Shader des Spiels an Teilchen, an Bändern und in Schritten, siehe `own/look.rs`
-    looks: [u32; 3],
+    /// Erste Zeile der Shader des Spiels an Teilchen, Bändern, in Rechenschritten und über dem Bild
+    looks: [u32; 4],
 }
 
 impl Renderer {
@@ -116,13 +117,7 @@ impl Renderer {
         if v.land.is_some() {
             self.passes.geometry.want_land(&mut self.pipelines)?;
         }
-        if self.res.own.any() {
-            self.passes.geometry.want_own(&mut self.pipelines)?;
-            self.passes.bend.want(&mut self.pipelines)?;
-        }
-        if !v.compute.is_empty() {
-            self.passes.compute.want(&mut self.pipelines)?;
-        }
+        self.passes.want_own(&mut self.pipelines, v, self.res.own.any())?;
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
@@ -261,10 +256,12 @@ impl Renderer {
         p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
         p.motes.record(cmd, &x, &p.fog);
         p.haze.record(cmd, &x, &*fx, &p.glass, false)?;
+        p.screens.record(cmd, &x, false)?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };
             let rest = p.post.record(cmd, &x, taste, &self.luts);
+            p.screens.record(cmd, &x, true)?;
             p.snap.record(cmd, &x.t.full.ldr, self.n)?;
             anyhow::Ok(rest)
         })?;

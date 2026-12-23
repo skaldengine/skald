@@ -9,6 +9,7 @@ A game can bring its own shaders. They are small text files in [Slang](https://s
 | [Particles](#particles) | `particle` | `effects/*.toml` |
 | [Trails, bolts, rings, tracers](#ribbons) | `ribbon` | `fx:trail{…}` and its siblings |
 | [Something that remembers](#memory): waves, heat, tracks, growth | `cell` | `[[compute]]` of a scene |
+| [The whole picture](#the-whole-picture): ink lines, night vision, a wound | `screen` | `[[screen]]` of a scene |
 
 One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere.
 
@@ -319,9 +320,70 @@ Steps run in the order of the scene, before anything is drawn. A `cell` may read
 
 A cell takes 32 bytes, and every step computes all of them: 256 × 256 costs little, a million cells sixty times a second do not. Take a smaller grid or a lower `rate` first.
 
+## The whole picture
+
+`shaders/ink.slang`:
+
+```c
+struct Values {
+    float3 ink = float3(.05, .04, .06); // colour of the lines
+    float width = 1.5; // in pixels
+    float wash = .4; // how much colour is lost
+}
+
+float3 screen(Pixel p, Values v) {
+    float2 e = p.texel * v.width;
+    float3 n = p.normal_at(p.uv);
+    float turn = 0, jump = 0;
+    for (int k = 0; k < 4; k++) {
+        float2 at = p.uv + e * float2(k == 0 ? 1 : k == 1 ? -1 : 0, k == 2 ? 1 : k == 3 ? -1 : 0);
+        turn = max(turn, 1 - dot(n, p.normal_at(at)));
+        jump = max(jump, p.distance_at(at) / p.distance - 1);
+    }
+    float drawn = p.sky ? 0 : max(smoothstep(.2, .6, turn), smoothstep(.02, .06, jump));
+    float grey = dot(p.color, float3(.3, .6, .1));
+    return lerp(lerp(p.color, float3(grey), v.wash), v.ink * p.white, drawn);
+}
+```
+
+`scenes/yard.toml`:
+
+```toml
+[[screen]]
+shader = "ink"
+strength = 0
+```
+
+```lua
+world:screen("ink", 1, 2)                        -- there after two seconds
+world:screen("ink", { ink = v3(0.3, 0, 0) })     -- other values
+if world:screen("ink") > 0 then … end            -- how strong it is right now
+```
+
+| Key of `[[screen]]` | Default | Meaning |
+|---|---|---|
+| `shader` | required | A shader with `float3 screen(Pixel p, Values v)` |
+| `name` | that of the shader | How scripts call it |
+| `at` | `"after"` | `"after"`: last, in full size and in the colours of the screen, 0 to 1. `"before"`: before upscaling, in the light of the scene. What is bright there glows and blinds afterwards |
+| `strength` | 1 | How much of the picture it replaces. At 0 it does not run and costs nothing |
+| `values` | | For `struct Values` |
+
+| Field of `p` | Meaning |
+|---|---|
+| `uv`, `id` | Place in the picture, 0 to 1 from the upper left, and as the number of the pixel |
+| `color` | What is there so far. Several steps follow each other in the order of the scene |
+| `size`, `texel` | Of the picture in pixels, and of a pixel in `uv` |
+| `distance`, `world`, `view` | To what is seen there, in metres, its place in the world, and the direction from the eye |
+| `sky` | Nothing solid is there. Then `distance` is very large |
+| `white` | How bright white is. 1 with `"after"`, with `"before"` it follows the exposure |
+| `at(uv)` | The picture somewhere else, as it was before this step |
+| `distance_at(uv)`, `world_at(uv)`, `normal_at(uv)` | The same for what is seen there |
+
+Glass, water and particles are in the picture, but not in `distance`, `world` and `normal_at`: these belong to what is solid behind them. Menus and texts are drawn later. `world.fade` was applied before. With `"before"` the picture is smaller and moves by parts of a pixel from frame to frame, upscaling smooths that: patterns finer than a pixel do not belong there. `[[screen]]` and `[[compute]]` are for 3D scenes.
+
 ## Mistakes
 
-`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. `skald check` compiles all of them and compares every material, every effect and every `[[compute]]` with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
+`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. `skald check` compiles all of them and compares every material, every effect, `[[compute]]` and `[[screen]]` with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
 
 ## How it works, and its limits
 
@@ -340,4 +402,5 @@ What follows from it:
 - **`hole`**: seen by the picture, the sun, lamps, reflections and bounced light. Rain, contact with the ground and particles that hit something take the surface as closed.
 - **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
 - **Veils**: mirrors and bounced light see what your shader draws. Shadows take the `opacity` from `materials.toml`, and beams in fog do not see it.
+- **`screen`** and **`cell`** are computed without neighbours on the screen: `ddx`, `fwidth` and the like do not exist there. Use `p.texel` and `c.size`.
 - Not together with `glass`, `decal`, `fur` or a `special` for ground, skin, eyes, teeth, hair, roads and paint. Not `relief` together with `move` or `hole`.

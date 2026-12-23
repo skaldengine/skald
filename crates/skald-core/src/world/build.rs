@@ -189,6 +189,7 @@ impl World {
             decals: Default::default(),
             water: Arc::new(WaterSet::new(&scene.water)),
             steps: super::Steps::new(&scene),
+            screens: super::Screens::new(&scene),
             pools: Default::default(),
             zones: vec![],
             scape,

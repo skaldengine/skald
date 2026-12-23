@@ -104,3 +104,14 @@ fn a_step_with_memory_finds_its_grid_by_name() {
     assert!(step(r#"{"name": "a b", "shader": "ripple"}"#).is_err());
     assert!(step(r#"{"name": "a", "shader": "ripple", "size": [4096, 4096]}"#).is_err());
 }
+#[test]
+fn a_shader_over_the_picture_is_compiled_on_its_own() {
+    let s = Shelf::read(vec![file("ink", "float3 screen(Pixel p, Values v) { return p.at(p.uv); }\n")]).unwrap();
+    let o = s.own().unwrap();
+    assert!(o.twins.is_empty() && o.made.contains_key("own_screens.slang"));
+    assert!(o.made["own_check.slang"].contains("own_screen_of") && !o.made["own_check.slang"].contains("own_cell_of"));
+    s.fits(Hook::Screen, "ink", &Shade::new()).unwrap();
+    let all = |t: &str| ScreenDesc::check_all(&serde_json::from_str::<Vec<ScreenDesc>>(t).unwrap());
+    all(r#"[{"shader": "ink"}, {"shader": "ink", "name": "wound", "at": "before"}]"#).unwrap();
+    assert!(all(r#"[{"shader": "ink"}, {"shader": "ink"}]"#).is_err());
+}

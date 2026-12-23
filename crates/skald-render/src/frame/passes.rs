@@ -36,6 +36,7 @@ pub struct Passes {
     pub snap: snap::Snap,
     pub(super) bend: bend::Bend,
     pub(super) compute: compute::Compute,
+    pub(super) screens: screens::Screens,
     pub(super) world: world::World,
 }
 impl Passes {
@@ -73,7 +74,22 @@ impl Passes {
             snap: Default::default(),
             bend: bend::Bend::new(pl),
             compute: compute::Compute::new(pl),
+            screens: screens::Screens::new(pl),
             world: world::World::new(gpu)?,
         })
+    }
+    /// Was nur Shader des Spiels brauchen, sobald eine Szene sie zum ersten Mal zeigt. `solid`: an Materialien
+    pub(super) fn want_own(&mut self, pl: &mut Pipelines, v: &View, solid: bool) -> Result<()> {
+        if solid {
+            self.geometry.want_own(pl)?;
+            self.bend.want(pl)?;
+        }
+        if !v.compute.is_empty() {
+            self.compute.want(pl)?;
+        }
+        if !v.screens.is_empty() {
+            self.screens.want(pl)?;
+        }
+        Ok(())
     }
 }

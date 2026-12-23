@@ -73,6 +73,8 @@ pub struct View {
     pub bands: Vec<crate::OwnLook>,
     /// Schritte des Spiels mit eigenem Speicher
     pub compute: Arc<Vec<crate::ComputeDesc>>,
+    /// Und die über das ganze Bild, die gerade zu sehen sind
+    pub screens: Vec<crate::ScreenView>,
     pub stamps: Vec<Stamp>,
     pub ui: Vec<UiItem>,
     pub frames: Vec<UiFrame>,

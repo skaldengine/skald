@@ -61,7 +61,8 @@ impl World {
     /// Passen die Effekte des Spiels und die Schritte dieser Szene zu seinen Shadern?
     pub(super) fn check_effects(&self) -> Result<()> {
         self.effects.fit(&self.shades.shelf)?;
-        self.steps.fit(&self.shades.shelf).with_context(|| format!("scenes/{}.toml", self.scene_name))
+        let steps = self.steps.fit(&self.shades.shelf).and_then(|()| self.screens.fit(&self.shades.shelf));
+        steps.with_context(|| format!("scenes/{}.toml", self.scene_name))
     }
     /// Einen Effekt im laufenden Spiel ersetzen
     pub fn put_effect(&mut self, name: &str, d: EffectDesc) -> Result<()> {

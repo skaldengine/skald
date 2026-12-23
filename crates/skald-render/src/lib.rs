@@ -27,7 +27,8 @@ pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
 pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown};
 pub use overlay::Overlay;
 pub use own::{
-    ComputeDesc, Does, Given, Hook, Kind as OwnKind, OwnLook, OwnShader, OwnValue, Shade, ShaderFile, Shelf,
+    ComputeDesc, Does, Given, Hook, Kind as OwnKind, OwnLook, OwnShader, OwnValue, ScreenAt, ScreenDesc, ScreenView,
+    Shade, ShaderFile, Shelf,
 };
 pub use probe::{NOTHING, Seen};
 pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling, Vision};

@@ -35,8 +35,9 @@ type Key = (u32, usize, usize, usize);
 #[derive(Default)]
 pub(crate) struct Rows {
     pub data: Vec<[f32; 4]>,
-    /// Erste Zeile der Shader an Teilchen, an Bändern und in Schritten, siehe [`Resources::own_looks`]
-    pub looks: [u32; 3],
+    /// Erste Zeile der Shader an Teilchen, an Bändern, in Rechenschritten und über dem Bild, siehe
+    /// [`Resources::own_looks`]
+    pub looks: [u32; 4],
     lists: HashMap<Key, u32>,
     owned: HashMap<(u32, usize), Owned>,
     /// Werte im letzten Bild
@@ -125,7 +126,8 @@ impl Table {
     /// Zeilen für dieses Bild. Leer, wenn nichts darin einen eigenen Shader hat
     pub fn build(&mut self, res: &Resources, v: &View, things: &[Instance], grids: &Grids) -> Rows {
         let any = res.own.any();
-        if !any && v.effects.looks.is_empty() && v.bands.is_empty() && v.compute.is_empty() {
+        let looks = !v.effects.looks.is_empty() || !v.bands.is_empty();
+        if !any && !looks && v.compute.is_empty() && v.screens.is_empty() {
             return Rows::default();
         }
         // Mehrere Ansichten desselben Augenblicks teilen sich dasselbe letzte Bild
@@ -179,6 +181,7 @@ impl Table {
             res.own_looks(Hook::Particle, v.effects.looks.iter().map(of), grids, rows),
             res.own_looks(Hook::Ribbon, v.bands.iter().map(of), grids, rows),
             res.own_looks(Hook::Cell, v.compute.iter().map(|d| (&d.shader, &d.values)), grids, rows),
+            res.own_looks(Hook::Screen, v.screens.iter().map(|s| of(&s.look)), grids, rows),
         ];
         out
     }

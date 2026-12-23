@@ -1,5 +1,6 @@
-//! `[[compute]]`: Schritte eines Spiels mit eigenem Speicher, den alle seine Shader lesen können.
-use super::Shade;
+//! `[[compute]]`: Schritte eines Spiels mit eigenem Speicher, den alle seine Shader lesen können. `[[screen]]`: Schritte
+//! über das ganze Bild.
+use super::{OwnLook, Shade};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -71,4 +72,54 @@ impl ComputeDesc {
         ensure!(sum <= TOTAL, "all together have {sum} cells, that are too many, at most {TOTAL}");
         Ok(())
     }
+}
+
+/// Wo im Bild ein Schritt läuft
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ScreenAt {
+    /// Vor dem Hochrechnen, im Licht der Szene: Was hell ist, strahlt danach über
+    Before,
+    /// Zuletzt, in fertigen Farben und voller Größe
+    #[default]
+    After,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ScreenDesc {
+    /// So heißt er in Skripten. Ohne Namen: wie sein Shader
+    pub name: String,
+    pub shader: String,
+    pub at: ScreenAt,
+    /// Anteil am Bild, 0 = aus
+    pub strength: f32,
+    pub values: Shade,
+}
+impl Default for ScreenDesc {
+    fn default() -> Self {
+        let (name, shader) = Default::default();
+        Self { name, shader, at: ScreenAt::After, strength: 1.0, values: Shade::new() }
+    }
+}
+impl ScreenDesc {
+    pub fn key(&self) -> &str {
+        if self.name.is_empty() { &self.shader } else { &self.name }
+    }
+    /// Alle einer Szene
+    pub fn check_all(all: &[Self]) -> Result<()> {
+        for (k, d) in all.iter().enumerate() {
+            let key = d.key();
+            ensure!(!d.shader.is_empty(), "'{key}' needs a shader with a function `screen`");
+            ensure!((0.0..=1.0).contains(&d.strength), "'{key}': strength is 0 to 1");
+            ensure!(all[..k].iter().all(|o| o.key() != key), "two of them are called '{key}', give each a name");
+        }
+        Ok(())
+    }
+}
+/// Einer davon in diesem Bild
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ScreenView {
+    pub look: OwnLook,
+    pub strength: f32,
+    pub after: bool,
 }

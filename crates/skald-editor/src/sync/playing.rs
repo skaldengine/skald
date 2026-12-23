@@ -50,6 +50,9 @@ impl Editor {
         if s.compute != w.scene.compute {
             w.set_steps(&s)?;
         }
+        if s.screen != w.scene.screen {
+            w.set_screens(&s)?;
+        }
         (w.scene.env, w.scene.light, w.scene.mist, w.scene.fire) = (s.env, s.light, s.mist, s.fire);
         Ok(true)
     }

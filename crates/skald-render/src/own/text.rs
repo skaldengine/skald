@@ -46,7 +46,12 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
                     cell_step(id.x); }\n";
         own.made.insert("own_cells.slang".into(), twin("own_cells_step.slang") + step);
     }
-    own.made.insert(CHECK.into(), check(any(|d| d.particle || d.ribbon), any(|d| d.cell)));
+    if any(|d| d.screen) {
+        let step = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid own_screens(uint3 id: SV_DispatchThreadID) { \
+                    screen_step(id.xy); }\n";
+        own.made.insert("own_screens.slang".into(), twin("own_screen_step.slang") + step);
+    }
+    own.made.insert(CHECK.into(), check(any));
     Ok(())
 }
 /// Alle Schritte, die ein Material brauchen
@@ -76,26 +81,30 @@ fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) 
     }
 }
 
-/// Ruft jeden Shader einmal auf. Mehr braucht es nicht, um seine Fehler zu finden. `seen`: auch die, die nur beim
-/// Zeichnen laufen und nach dem Nachbarn auf dem Bildschirm fragen dürfen. `cell`: Schritte mit eigenem Speicher
-fn check(seen: bool, cell: bool) -> String {
+/// Ruft jeden Shader einmal auf. Mehr braucht es nicht, um seine Fehler zu finden. Was nur beim Zeichnen läuft, darf
+/// nach dem Nachbarn auf dem Bildschirm fragen und bekommt einen eigenen Einstieg
+fn check(any: impl Fn(fn(Does) -> bool) -> bool) -> String {
     let drawn = "struct Seen { float4 pos: SV_Position; [[vk::location(0)]] nointerpolation uint2 id: ID; };\n\
                  [shader(\"fragment\")]\nfloat4 own_seen(Seen i): SV_Target {\n    own::Particle p = {};\n    \
                  own::Ribbon r = {};\n    p.uv = r.uv = i.pos.xy;\n    \
                  return own_particle_of(pc.f, i.id.x, i.id.y, p) + own_ribbon_of(pc.f, i.id.x, i.id.y, r);\n}\n";
-    let more = "    own::Cell c;\n    c.id = c.size = c.was.size = int3(id);\n    c.uv = p.world;\n    c.old = 0;\n    \
+    let cell = "    own::Cell c;\n    c.id = c.size = c.was.size = int3(id);\n    c.uv = p.world;\n    c.old = 0;\n    \
                 c.first = false;\n    c.number = 0;\n    c.time = c.dt = 0;\n    c.was.data = pc.f->grids;\n    \
                 c.was.wrap = true;\n    m += own_cell_of(pc.f, id.x, id.y, c).rgb;\n";
-    let more = if cell { more } else { "" };
+    let screen = "    own::Pixel q;\n    q.f = pc.f;\n    q.id = int2(id.xy);\n    q.uv = q.size = q.texel = p.world.xy;\n    \
+                  q.color = q.world = q.view = p.world;\n    q.distance = q.white = q.time = 1;\n    q.sky = false;\n    \
+                  q.image = q.depth = q.normals = 0;\n    m += own_screen_of(pc.f, id.x, id.y, q);\n";
+    let cell = if any(|d| d.cell) { cell } else { "" };
+    let screen = if any(|d| d.screen) { screen } else { "" };
     format!(
         "#define OWN\n#include \"own_api.slang\"\n#include \"{GAME}\"\nstruct Push {{ Frame* f; }};\n\
          [[vk::push_constant]] Push pc;\n[shader(\"compute\")] [numthreads(1, 1, 1)]\n\
          void own_check(uint3 id: SV_DispatchThreadID) {{\n    own::Point p = {{}};\n    p.world = float3(id);\n    \
          own::Surface s = {{}};\n    own_surface_of(pc.f, id.x, id.y, s, p);\n    \
          float3 m = own_move_of(pc.f, id.x, id.y, p) + s.color + s.normal + s.glow;\n    \
-         bool h = own_hole_of(pc.f, id.x, id.y, p);\n{more}    \
+         bool h = own_hole_of(pc.f, id.x, id.y, p);\n{cell}{screen}    \
          RW[0][id.xy] = float4(m, s.rough + s.metal + s.ao + s.opacity + (h ? 1 : 0));\n}}\n{}",
-        if seen { drawn } else { "" }
+        if any(|d| d.particle || d.ribbon) { drawn } else { "" }
     )
 }
 
@@ -168,6 +177,10 @@ fn game(shelf: &Shelf) -> Result<String> {
     if cell {
         top.insert("own_cell.slang".into());
     }
+    let screen = shelf.shaders.iter().any(|s| s.does.screen);
+    if screen {
+        top.insert("own_screen.slang".into());
+    }
     let mut out: String = top.iter().map(|f| format!("#include \"{f}\"\n")).collect();
     out += &all;
     out += &switch(shelf, "void own_surface_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
@@ -192,6 +205,11 @@ fn game(shelf: &Shelf) -> Result<String> {
     }
     if cell {
         out += &drawn(|d| d.cell, "Cell", "cell");
+    }
+    if screen {
+        out += &switch(shelf, "float3 own_screen_of(Frame* f, uint nr, uint at, own::Pixel p)", |s| {
+            s.does.screen.then(|| format!("return own::s_{0}::screen(p, own::s_{0}::load_values(f, at));", s.name))
+        });
     }
     Ok(out)
 }

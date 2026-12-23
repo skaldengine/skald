@@ -110,6 +110,7 @@ impl Assets {
         for s in all {
             let d = SceneDesc::head(self, &s)?;
             let steps = d.compute.iter().map(|c| (&c.shader, &c.values));
+            let steps = steps.chain(d.screen.iter().map(|c| (&c.shader, &c.values)));
             out.extend(steps.filter_map(|(s, v)| Some(shelf.find(s)?.1.sets(v))).flatten().cloned());
         }
         Ok(out)

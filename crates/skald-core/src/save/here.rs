@@ -51,6 +51,9 @@ impl World {
         if let Some(s) = self.note_steps() {
             out["steps"] = s;
         }
+        if let Some(s) = self.note_screens() {
+            out["screens"] = s;
+        }
         out
     }
     pub(super) fn put_here(&mut self, h: &Value) {
@@ -70,6 +73,9 @@ impl World {
         }
         if let Some(s) = h.get("steps") {
             self.put_steps(s);
+        }
+        if let Some(s) = h.get("screens") {
+            self.put_screens(s);
         }
         if let Some(s) = &mut self.scene.sky {
             patch(s, h.get("sky"), "sky");
