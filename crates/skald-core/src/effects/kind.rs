@@ -30,6 +30,10 @@ impl EmitterDesc {
         let own = matches!(self.look, Glow | Spark | Flame | Flash | Star | Haze | Shock);
         self.lit.unwrap_or(if own { 0.0 } else { 1.0 })
     }
+    /// Richten sich seine Teilchen nach ihrer Quelle, solange sie leben?
+    pub fn is_tied(&self) -> bool {
+        self.follow != 0.0 || self.pull != 0.0 || self.orbit != 0.0
+    }
     fn fading(&self, q: f32) -> f32 {
         let up = if self.fade[0] > 0.0 { (q / self.fade[0]).min(1.0) } else { 1.0 };
         let down = if self.fade[1] > 0.0 { ((1.0 - q) / self.fade[1]).min(1.0) } else { 1.0 };
@@ -87,7 +91,7 @@ impl EmitterDesc {
                 LookName::Haze => r::LOOK_HAZE,
                 LookName::Shock => r::LOOK_SHOCK,
             },
-            flags: hit | water | born,
+            flags: hit | water | born | if self.sink { r::FX_SINK } else { 0 },
             gravity: self.gravity,
             drag: self.drag,
             wind: self.wind,
@@ -104,7 +108,14 @@ impl EmitterDesc {
             childs: child.map_or(0, |c| c.1),
             palette: std::array::from_fn(|i| self.palette.get(i).map_or([0; 2], |c| [two(c[0], c[1]), two(c[2], 1.0)])),
             palette_n: self.palette.len() as u32,
-            pad: 0,
+            follow: self.follow,
+            pull: self.pull,
+            orbit: self.orbit,
+            pull_at: self.pull_at.into(),
+            pull_range: self.pull_range,
+            trail: self.trail,
+            trail_width: self.trail_width,
+            pad: [0; 2],
         }
     }
     /// Stoß am Nullpunkt mit dem, was in der Datei steht. Die Farbe steckt schon in der Art
@@ -127,7 +138,9 @@ impl EmitterDesc {
             outward: self.outward,
             seed: 0,
             first: 0,
-            pad: [0; 3],
+            home: 0,
+            thing: 0,
+            tris: 0,
         }
     }
 }

@@ -81,19 +81,22 @@ impl Assets {
     }
     /// Namen aller Volumen aus `effects/`
     pub fn volumes(&self) -> Result<BTreeSet<String>> {
-        let mut all = BTreeSet::new();
-        for n in self.list("effects", "toml") {
-            let d: EffectDesc = self.toml(&format!("effects/{n}.toml"))?;
-            all.extend(d.volume.into_iter().map(|v| v.file));
-        }
-        Ok(all)
+        Ok(self.effects()?.into_iter().flat_map(|d| d.volume).map(|v| v.file).collect())
+    }
+    /// Modelle, die Effekte des Spiels werfen
+    pub(super) fn thrown_models(&self) -> Result<BTreeSet<String>> {
+        let all = self.effects()?.into_iter().flat_map(|d| d.emitter).map(|e| e.model);
+        Ok(all.filter(|m| !m.is_empty()).collect())
+    }
+    fn effects(&self) -> Result<Vec<EffectDesc>> {
+        self.list("effects", "toml").iter().map(|n| self.toml(&format!("effects/{n}.toml"))).collect()
     }
     /// Kann in diesem Spiel etwas mit der Flamme der Engine brennen? Lieber einmal zu oft ja: Es reicht ein Wort mit
-    /// `fire` oder `flam` in einer Szene, einem Effekt oder einem Skript, oder eine Stadt, in der Häuser brennen können.
+    /// `fire`, `flam` oder `burning` in einer Szene, einem Effekt oder einem Skript, oder eine Stadt, in der Häuser brennen können.
     pub fn burns(&self) -> bool {
         let word = |t: String| {
             let t = t.to_lowercase();
-            t.contains("fire") || t.contains("flam")
+            t.contains("fire") || t.contains("flam") || t.contains("burning")
         };
         let own = files::walk(&self.game).into_iter().filter(|p| Workspace::is_source(&self.game, p));
         let mut all = own.chain(self.packs.dirs().flat_map(files::walk));

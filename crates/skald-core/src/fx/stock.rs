@@ -6,16 +6,29 @@ use crate::{
     scene::Rng,
 };
 use anyhow::{Result, ensure};
-use glam::Vec3;
-use skald_render::{EffectBatch, EffectKind, EffectsView};
-use std::sync::{
-    Arc,
-    atomic::{AtomicU64, Ordering},
+use glam::{Quat, Vec3};
+use skald_render::{EffectBatch, EffectHome, EffectKind, EffectsView};
+use std::{
+    iter::once,
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
 };
 
 /// Mehr Arten zugleich wären ein Fehler im Skript, etwa eine zufällige Schwere bei jedem Aufruf
 const KINDS: usize = 2048;
 
+/// Was außerhalb der Effekte liegt und doch zählt
+pub struct Scenery<'a> {
+    /// Fern von allen Kameras entsteht nichts
+    pub cams: &'a [Vec3],
+    /// So viel von dem, was in Massen fliegt
+    pub share: f32,
+    pub wind: Vec3,
+    /// Zeile + 1 eines Dings im Bild, 0 = nicht zu sehen
+    pub row: &'a dyn Fn(u32) -> u32,
+}
 struct Due {
     nr: u64,
     born: f64,
@@ -24,6 +37,14 @@ struct Due {
     always: bool,
     batch: EffectBatch,
 }
+/// Quelle, nach der sich Teilchen richten. Ihr Platz bleibt, bis das letzte vergangen ist
+struct Home {
+    id: u32,
+    until: f64,
+    at: EffectHome,
+}
+/// Mehr solche Quellen zugleich fliegen frei
+const HOMES: usize = 1024;
 /// Vorlagen eines Effekts, der aus anderen Teilchen entsteht
 struct Brood {
     effect: Arc<EffectDesc>,
@@ -39,9 +60,12 @@ pub(super) struct Stock {
     models: Vec<EffectBatch>,
     broods: Vec<Brood>,
     due: Vec<Due>,
+    homes: Vec<Home>,
     nr: u64,
     /// Letzter Stoß, den der Renderer bekommen hat
     shown: AtomicU64,
+    /// So viele Plätze für Quellen wurden schon vergeben
+    settled: u64,
     /// Zahl der lebenden Teilchen, geschätzt: Ende und Anzahl
     alive: Vec<(f64, u32)>,
     /// Stöße bleiben bis zu ihrem Ende, statt nur bis die Karte sie kennt
@@ -58,8 +82,10 @@ impl Default for Stock {
             models: vec![],
             broods: vec![],
             due: vec![],
+            homes: vec![],
             nr: 0,
             shown: AtomicU64::new(0),
+            settled: 0,
             alive: vec![],
             stays: false,
         }
@@ -97,6 +123,33 @@ impl Stock {
         self.kinds[i] = (k, until);
         Ok(i as u32)
     }
+    /// Platz für eine Quelle, 0 = keiner frei
+    pub fn home(&mut self, id: u32, (pos, rot, scale): (Vec3, Quat, f32), life: f32) -> u32 {
+        let (now, until) = (self.now, self.now + life as f64 + 0.1);
+        if let Some(i) = self.homes.iter().position(|h| h.id == id && h.until > now) {
+            self.homes[i].until = self.homes[i].until.max(until);
+            return i as u32 + 1;
+        }
+        self.settled += 1;
+        let new = Home { id, until, at: EffectHome { nr: self.settled, pos, rot, scale } };
+        match self.homes.iter().position(|h| h.until <= now) {
+            Some(i) => {
+                self.homes[i] = new;
+                i as u32 + 1
+            }
+            None if self.homes.len() < HOMES => {
+                self.homes.push(new);
+                self.homes.len() as u32
+            }
+            None => 0,
+        }
+    }
+    /// Die Quelle steht jetzt dort
+    pub fn settle(&mut self, id: u32, pos: Vec3, rot: Quat) {
+        for h in self.homes.iter_mut().filter(|h| h.id == id) {
+            (h.at.pos, h.at.rot) = (pos, rot);
+        }
+    }
     /// Vorlagen für die Kinder eines Teilchens, das spätestens zur Zeit `until` vergeht
     fn brood(&mut self, l: &Library, name: &str, until: f64) -> Result<Option<(u32, u32)>> {
         if name.is_empty() {
@@ -127,22 +180,30 @@ impl Stock {
         for d in &mut self.due {
             d.batch.pos = (Vec3::from(d.batch.pos) + by).into();
         }
+        for h in &mut self.homes {
+            // Eine Quelle der neuen Welt kann dieselbe Nummer haben
+            (h.id, h.at.pos) = (u32::MAX, h.at.pos + by);
+        }
     }
-    /// `cams`: alle Kameras, `share`: so viel von dem, was in Massen fliegt
-    pub fn view(&self, cams: &[Vec3], share: f32, wind: Vec3) -> EffectsView {
+    /// Ohne Druckwellen, die kommen von den Quellen
+    pub fn view(&self, s: &Scenery) -> EffectsView {
         let shown = self.shown.swap(self.nr, Ordering::Relaxed);
         let seen = |d: &&Due| d.nr > shown && d.until > self.now;
         let mut batches = vec![];
         for d in self.due.iter().filter(seen) {
             let mut b = d.batch;
-            if !cams.iter().any(|c| c.distance_squared(b.pos.into()) <= d.range * d.range) {
+            if !s.cams.iter().any(|c| c.distance_squared(b.pos.into()) <= d.range * d.range) {
                 continue;
             }
-            if !d.always && share != 1.0 {
-                b.count = (b.count as f32 * share + (b.seed & 0xffff) as f32 / 65536.0) as u32;
+            if !d.always && s.share != 1.0 {
+                b.count = (b.count as f32 * s.share + (b.seed & 0xffff) as f32 / 65536.0) as u32;
             }
             b.age = (self.now - d.born) as f32;
-            if b.count > 0 {
+            let there = b.thing == 0 || {
+                b.thing = (s.row)(b.thing);
+                b.thing > 0
+            };
+            if b.count > 0 && there {
                 batches.push(b);
             }
         }
@@ -151,10 +212,16 @@ impl Stock {
             now: self.now,
             until: self.until,
             nr: self.nr,
-            wind,
+            wind: s.wind,
             kinds: if self.until > self.now { self.kinds.iter().map(|k| k.0).collect() } else { vec![] },
             models: self.models.clone(),
             batches,
+            homes: if self.homes.is_empty() {
+                vec![]
+            } else {
+                once(EffectHome::default()).chain(self.homes.iter().map(|h| h.at)).collect()
+            },
+            gusts: vec![],
         }
     }
 }
@@ -169,6 +236,12 @@ impl Fx {
         (n, late): (u32, f64),
         set: impl FnOnce(&mut EffectBatch),
     ) -> Result<()> {
+        if !e.model.is_empty() && !self.stock.stays {
+            let mut b = EffectBatch { count: n, ..e.batch(0) };
+            set(&mut b);
+            self.pieces.add(e, &b, &mut self.rng);
+            return Ok(());
+        }
         let s = &mut self.stock;
         let until = s.now + e.life[1] as f64 + 0.1;
         s.until = s.until.max(until);
@@ -176,6 +249,7 @@ impl Fx {
         let kind = s.kind(e.kind(child), until)?;
         let mut batch = EffectBatch { count: n, seed: seed(&mut self.rng), ..e.batch(kind) };
         set(&mut batch);
+        self.lamps.add(e, s.kinds[kind as usize].0, &batch, s.now - late, &mut self.rng);
         s.nr += 1;
         s.alive.push((s.now + (e.life[0] + e.life[1]) as f64 * 0.5, n));
         s.due.push(Due { nr: s.nr, born: s.now - late, until, range, always: e.always, batch });
