@@ -152,14 +152,18 @@ impl World {
         let (id, scale) = (e.id, e.scale.x);
         let c = e.char.as_mut().unwrap();
         let d = c.doll.as_mut().unwrap();
-        let moves: Vec<_> = d.limbs.iter().filter_map(|h| phys.limb(*h)).collect();
-        if moves.is_empty() {
+        let (mut any, mut sleeps) = (false, true);
+        for m in d.limbs.iter().filter_map(|h| phys.limb(*h)) {
+            any = true;
+            sleeps &= m.asleep;
+        }
+        if !any {
             // Jemand hat ihr alle Glieder genommen, dann führt die Animation wieder
             return self.end_doll(i);
         }
-        let sleeps = moves.iter().all(|m| m.asleep);
         // Wer schläft, liegt schon richtig
         if !(sleeps && d.asleep) {
+            let moves: Vec<_> = d.limbs.iter().filter_map(|h| phys.limb(*h)).collect();
             d.asleep = sleeps;
             let quick = moves.iter().take(4).map(|m| m.vel.length() + 0.2 * m.spin.length()).fold(0.0, f32::max);
             d.still = if quick < 0.3 * scale.max(0.5) || sleeps { d.still + dt } else { 0.0 };
@@ -234,7 +238,7 @@ impl World {
     /// Haltung anziehen, samt Umhang und Haut
     pub(super) fn wear(&mut self, i: usize, parts: &[(usize, Quat, Vec3)], base: &[(Quat, Vec3)]) {
         let wind = self.wind_at(self.entities[i].pos);
-        let (dt, bare) = (self.dt, self.blind && !self.seen);
+        let (dt, bare, coarse) = (self.dt, self.blind && !self.seen, self.coarse(i));
         let Self { entities, height, .. } = self;
         let Entity { pos, scale, char, .. } = &mut entities[i];
         let c = char.as_mut().unwrap();
@@ -253,7 +257,7 @@ impl World {
             afloat: 0.0,
             narrow: 0.0,
             bare,
-            coarse: 0.0,
+            coarse,
         };
         let h = height.as_deref();
         // Unter dem Umhang zählt die Ebene, auf der sie liegt

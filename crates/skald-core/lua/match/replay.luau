@@ -37,7 +37,7 @@ end
 local function others(g, p)
     local out = {}
     for _, q in g.players do
-        if q ~= p and q.alive and (p.team == "" or q.team == p.team) then table.insert(out, q) end
+        if q ~= p and q.alive and q.e.alive and (p.team == "" or q.team == p.team) then table.insert(out, q) end
     end
     return out
 end
@@ -57,6 +57,9 @@ end
 -- Ein Treffer noch einmal, mit den Augen dessen, der geschossen hat, oder über seine Schulter. Am Ende langsamer
 -- `secs` davon, der Treffer kommt 0,6 Sekunden vor dem Schluss. `o`: { eyes, hide, ids, slow }
 local function film(d, who, secs, label, sub, o)
+    -- Nicht weiter zurück, als hier bekannt war, wo die beiden standen
+    secs = math.min(secs, d.t - d.unseen + 0.5)
+    if secs < 1.4 then return false end
     local ago = time.now - d.t + secs - 0.6
     if ago > R.keep then return false end
     local slow = o.slow or 0.35
@@ -108,7 +111,7 @@ local function show_film()
         at, toward, zoom = aims.read(d.by, ago)
     end
     for _, p in reel.who do
-        local e, see = eyes(p), if at then d.by.e else nil
+        local e, see = eyes(p), if at and d.by.e.alive then d.by.e else nil
         if e.last ~= see then close_up(p, see) end
     end
     if at then
@@ -153,6 +156,11 @@ local function follow(g, p)
         q = all[((table.find(all, q) or 1) - 1 + step) % #all + 1]
         c:cut()
     end
+    if e.who ~= q or e.told ~= q then
+        -- Erst wenn der Server davon weiß, kommt hier an, was der andere sieht
+        if g.ask and q then g.ask("watch", q.net) end
+        e.told = q
+    end
     e.who = q
     if not q then
         e.busy, e.label, e.sub = false, nil, nil
@@ -184,6 +192,7 @@ end
 
 local function one(g, p)
     local e = eyes(p)
+    if not p.e.alive then return end
     if p.alive then
         if e.busy then
             close_up(p, nil)
@@ -247,6 +256,7 @@ on("match:kill", function(ev)
         if ev.dist and by then what ..= `, {math.floor(ev.dist)} m` end
     end
     local d = { t = time.now, by = by, p = ev.p, what = what, ride = by ~= nil and by.s.ride ~= nil }
+    d.unseen = math.max(by and by.unseen or -1e9, ev.p.unseen or -1e9)
     if by and g.s.phase ~= "warmup" then last = d end
     for _, p in g.locals do
         if p == ev.p then eyes(p).death = table.clone(d) end

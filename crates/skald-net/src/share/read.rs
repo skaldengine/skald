@@ -41,7 +41,8 @@ impl Mirror {
         let op = r.get(2)?;
         match op {
             0 => self.update(r, tick, id),
-            1 => self.full(r, tick, id),
+            1 => self.full(r, tick, id, false),
+            3 => self.full(r, tick, id, true),
             2 => {
                 if let Some(c) = self.things.get_mut(&id).filter(|c| c.gone.is_none() && c.born <= tick) {
                     c.gone = Some(tick);
@@ -81,7 +82,8 @@ impl Mirror {
         c.keep(tick, new);
         Ok(())
     }
-    fn full(&mut self, r: &mut Reader, tick: u32, id: u16) -> Got<()> {
+    /// `veiled`: Es ist verborgen, hier steht nur, was trotzdem jeder erfährt
+    fn full(&mut self, r: &mut Reader, tick: u32, id: u16, veiled: bool) -> Got<()> {
         let p = r.get(9)? as usize;
         let plan = self.plans.get(p).ok_or(Bad("kind of entity"))?;
         let kind = r.get(2)?;
@@ -92,7 +94,10 @@ impl Mirror {
             2 => Birth::State,
             _ => return Err(Bad("origin of an entity")),
         };
-        let new = cells(r, plan, &plan.blank(), &mut self.texts)?;
+        let mut new = cells(r, plan, &plan.blank(), &mut self.texts)?;
+        if veiled {
+            new[plan.veil.ok_or(Bad("kind of entity"))?] = 1;
+        }
         let old = self.things.get_mut(&id);
         if let Some(c) = old {
             // Die Sorte zählt mit: Zu einem anderen Plan passen die Zellen nicht
@@ -103,6 +108,9 @@ impl Mirror {
             if c.gone.is_none() && same {
                 // Ein Verschwinden von davor kommt vielleicht noch, es gilt nicht mehr
                 c.born = c.born.max(tick);
+                if let Some(old) = c.past.iter().rev().find(|p| p.0 <= tick).filter(|_| veiled && c.plan == p) {
+                    plan.keep(&mut new, &old.1);
+                }
                 c.keep(tick, new);
                 return Ok(());
             }

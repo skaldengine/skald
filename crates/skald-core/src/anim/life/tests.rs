@@ -63,6 +63,31 @@ fn a_stop_goes_into_the_knees_and_swings_out() {
     assert!(bow < -0.04, "the trunk wants to go on: {bow}");
 }
 #[test]
+fn from_far_away_nobody_sees_it_and_coming_closer_does_not_jump() {
+    let mut a = figure();
+    let rig = a.rig.clone();
+    let mut last = Posture::default();
+    for k in 0..240 {
+        // Läuft im Zickzack und will immer woandershin schauen, während die Kamera näher kommt
+        let s = (k as f32 * 0.05).sin();
+        let coarse = (1.5 - k as f32 / 120.0).clamp(0.0, 1.0);
+        let mut i = Input { scale: 1.0, vel: Vec3::new(3.0 * s, 0.0, -3.0), coarse, ..Input::default() };
+        i.go.face = Some(80.0 * s);
+        let ry = Quat::IDENTITY;
+        let f = Frame { rig: &rig, i: &i, dt: DT, ground: &|_, _| (0.0, Vec3::Y), probe: None, u: 1.0, ry };
+        let now = a.live(&f, &Beat { stands: [true; 2], own: 0.0, looks: false });
+        if coarse >= 1.0 {
+            assert!(now.root == Vec3::ZERO && now.turn == [Vec3::ZERO; 8]);
+        }
+        for (x, y) in now.turn.iter().zip(&last.turn) {
+            assert!(x.distance(*y) < 0.08, "{k}: {x} {y}");
+        }
+        assert!(now.root.distance(last.root) < 0.006, "{k}: {} {}", now.root, last.root);
+        last = now;
+    }
+    assert!(last.turn[HEAD].y.abs() > 0.02);
+}
+#[test]
 fn the_head_turns_first() {
     let mut a = figure();
     let mut p = BonePose::default();

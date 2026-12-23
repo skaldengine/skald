@@ -58,6 +58,7 @@ impl World {
         self.lead = old.clock();
         self.moods.inherit(&old.moods);
         self.shades.all = old.shades.all.clone();
+        self.shades.waters = old.shades.waters.clone();
         if self.scene.weather.is_some() && old.scene.weather.is_some() {
             self.weather.take_over(&old.weather, s.shift);
         }

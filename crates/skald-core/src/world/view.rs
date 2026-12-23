@@ -32,6 +32,7 @@ impl World {
             cut: self.cut,
             fields: self.fields.clone(),
             shades: self.shades.all.clone(),
+            waters: self.shades.waters.clone(),
             compute: self.steps.compute.clone(),
             screens: self.screens.view(self.clock()),
             crowd: self.sim.as_ref().and_then(|l| l.crowd(self)),

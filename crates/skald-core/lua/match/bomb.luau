@@ -45,7 +45,8 @@ return function(modes)
     local function model(g)
         local m = g.s.mode
         local lies = m.state == "lost" or m.state == "planted" or m.state == "defused"
-        thing(g, 1, g.cfg.bomb.model, if lies then m.pos else nil, m.state == "carried" and who(g, m.by) or nil, BACK)
+        local by = m.state == "carried" and who(g, m.by) or nil
+        thing(g, 1, g.cfg.bomb.model, if lies and not m.veiled then m.pos else nil, by, BACK)
     end
     function B.show(g)
         for _, p in g.players do
@@ -82,7 +83,7 @@ return function(modes)
             for _, p in g.players do
                 if p.alive and p.team == att and dist(p.e.pos, m.pos) < 1.3 then
                     m.state, m.by, p.s.carries = "carried", p.key, "bomb"
-                    emit("match:bomb", { p = p, what = "taken", pos = m.pos })
+                    emit("match:bomb", { p = p, what = "taken", pos = m.pos, only = att })
                     break
                 end
             end
@@ -117,6 +118,24 @@ return function(modes)
         model(g)
         if g:alive_in(def) == 0 then return g:win(att, "eliminated") end
         if g:alive_in(att) == 0 and m.state ~= "planted" then return g:win(def, "eliminated") end
+    end
+    -- Verteidiger erfahren nicht, wer sie trägt, wohin sie soll und wo sie liegt, bis einer von ihnen dort steht
+    function B.secret(g, team)
+        local m = g.s.mode
+        if team == attackers(g) or m.state ~= "carried" and m.state ~= "lost" then return m end
+        for _, p in if m.state == "lost" then g.players else {} do
+            if p.alive and p.team == team and dist(p.e.pos, m.pos) < 25 then
+                local from, to = p.s:eye(), m.pos + v3(0, 0.4, 0)
+                if not world:ray(from, to - from, vector.magnitude(to - from) - 0.3) then
+                    m = table.clone(m)
+                    m.plan = 0
+                    return m
+                end
+            end
+        end
+        m = table.clone(m)
+        m.by, m.pos, m.plan, m.k, m.veiled = "", v3(), 0, 0, true
+        return m
     end
     -- Nach der Zeit gewinnen die Verteidiger, außer die Lunte brennt schon
     function B.time(g)

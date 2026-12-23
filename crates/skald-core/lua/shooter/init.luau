@@ -54,6 +54,8 @@ function M.new(e, o)
     return s
 end
 function M.remove(s)
+    -- Wer noch von ihm weiß, hält ihn ab jetzt für gefallen
+    s.gone = true
     ride.leave(s, 0)
     if s.seat then M.stand(s.seat) end
     show.remove(s)
@@ -78,7 +80,7 @@ end
 function S:aim() return M.ahead(self.s.yaw + self.arms.rx, self.s.pitch + self.arms.ry) end
 function S:muzzle() return show.muzzle(self) end
 function S:weapon() return arms.now(self.arms) end
-function S:dead() return self.f:dead() end
+function S:dead() return self.gone or self.f:dead() end
 function S:spread() return arms.spread(self.arms) end
 function S:tempo() return dist(self.e.vel, v3()) end
 
@@ -164,7 +166,7 @@ function S:hurt(amount, o)
         weapon = o.weapon,
     })
     if self:dead() then
-        local d = o.dist or (by and dist(by.e.pos, self.e.pos)) or 0
+        local d = o.dist or (by and by.e.alive and dist(by.e.pos, self.e.pos)) or 0
         emit("down", {
             s = self, by = by, weapon = o.weapon, zone = o.zone, dist = d, assists = helpers(self, by), dir = dir,
             pos = pos,
@@ -176,27 +178,7 @@ function S:hurt(amount, o)
     return through + plate
 end
 -- Ein Schritt --------------------------------------------------------------
-local function use(s, c)
-    local n = c.ability
-    if n and n ~= s.key then
-        local k = ability.load(n)
-        local o = { dir = s:aim(), from = s:eye() }
-        if k.target == "point" then
-            local h = world:ray(o.from, o.dir, k.range)
-            o.pos = if h then h.pos + h.normal * 0.05 else v3(1, 0, 1) * (o.from + o.dir * k.range)
-        elseif k.target == "enemy" or k.target == "friend" then
-            local h = world:shoot({ from = o.from, dir = o.dir, range = k.range, by = s.e, width = 0.35 })[1]
-            o.target = h and h.zone and h.entity or nil
-            if k.target == "friend" and not o.target then o.target = s.e end
-        elseif #k.effect > 0 and k.effect[1].kind == "dash" and (c.x ~= 0 or c.y ~= 0) then
-            o.dir = dir_of(s.s.yaw) * c.y + dir_of(s.s.yaw - 90) * c.x
-        end
-        s.u:use(n, o)
-    elseif not n and s.key then
-        s.u:release()
-    end
-    s.key = n
-end
+local use -- aus `skills`
 -- Einen Schützen einen Schritt weiterrechnen. Alles hängt nur an Zustand, Befehl und Zeit
 function S:step(c, dt)
     if dt <= 0 then return end
@@ -255,6 +237,11 @@ end
 function M.update(dt)
     ride.clean()
     for _, s in table.clone(M.list) do
+        -- Seine Figur hat jemand entfernt
+        if not s.e.alive then
+            M.remove(s)
+            continue
+        end
         -- `true`: `skald/match/drive` hat ihn schon bewegt. "far": Das rechnet der Server
         if s.led then
             if s.led == "far" then far.step(s, dt) end
@@ -290,7 +277,7 @@ end
 function M.command() return require("skald/shooter/play").command() end
 
 fire.setup(M)
-require("skald/shooter/skills")(M)
+use = require("skald/shooter/skills")(M)
 show.setup(M)
 walk.setup(M)
 ride.setup(M)

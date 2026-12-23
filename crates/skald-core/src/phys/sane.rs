@@ -36,7 +36,8 @@ impl Phys {
     /// Was rapier im letzten Rechenschritt angehalten hat, weil sein Ort oder Tempo keine Zahl mehr war
     pub(super) fn report_lost(&self) {
         let q = self.w.quarantine();
-        if q.is_empty() {
+        // Ist alles gesagt, kostet es auch nichts mehr
+        if q.is_empty() || SAID.load(Relaxed) >= TOLD {
             return;
         }
         let bodies = q.bodies().iter().filter_map(|h| self.w.bodies.get(*h)).map(|b| b.user_data as u32);

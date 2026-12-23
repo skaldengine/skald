@@ -53,7 +53,10 @@ impl Phys {
         if !sound("a new place of", id, &[p]) || !sound_turn(q) {
             return;
         }
-        if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
+        let Some(h) = self.bodies.get(&id).copied() else { return };
+        // Wer fern wartet, macht sonst später mit dem Schwung von früher weiter
+        self.free_far(h);
+        if let Some(b) = self.w.bodies.get_mut(h) {
             b.set_position(pose(p, q), true);
             if !keep {
                 b.set_linvel(V::ZERO, true);

@@ -62,7 +62,7 @@ gaze = [14, 5]
 | `shape` | `{}` | Shapes and how strong. A name without a side, `mouthSmile`, means both. FACS units work too: `AU12`, or `AU12L` for one side. |
 | `head` | `[0, 0, 0]` | Turn, raise and tilt the head, in degrees |
 | `gaze` | `[0, 0]` | Look past the target: right, up, in degrees |
-| `flush` | 0 | |
+| `flush` | 0 | Redder up to 1, paler down to −1 |
 | `pupil`, `blink`, `restless` | – | Factors: 1.5 = one and a half times as wide, as rarely, as restless |
 
 `[life]`

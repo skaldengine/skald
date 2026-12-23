@@ -149,7 +149,7 @@ function R.leave(s, secs)
     if not r.e.alive then return vacate(s) end
     local side, to = way(r, q)
     s.stood, s.hop, s.leaving = to + UP * s.eye_height, r.car.vel, true
-    s.e:dismount(secs or 0.7, side)
+    if s.e.alive then s.e:dismount(secs or 0.7, side) end
     if q.drives and shooter.decides then
         local car = r.car
         car.throttle, car.brake, car.steer, car.handbrake, car.held = 0, 0, 0, 0, true

@@ -35,9 +35,25 @@ const DRAW: [&str; 3] = ["ms", "ms_cut", "fs_cut"];
 pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     own.made.insert(GAME.into(), game(shelf)?);
     let any = |f: fn(Does) -> bool| shelf.shaders.iter().any(|s| f(s.does));
-    let twin = |of: &str| format!("#define OWN\n#include \"{of}\"\n#include \"{GAME}\"\n");
-    if any(|d| d.things()) {
+    let stick = any(|d| d.decal);
+    let head = if stick { "#define OWN_DECALS\n" } else { "" };
+    let twin = |of: &str| format!("{head}#define OWN\n#include \"{of}\"\n#include \"{GAME}\"\n");
+    if stick {
+        // Aufkleber liegen auf Dingen, die selbst keinen Shader des Spiels haben. Deshalb ohne OWN
+        let step = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_stuck(uint3 id: SV_DispatchThreadID) \
+                    {\n    RICH = true;\n    pixel(id);\n}\n";
+        let text = format!("{head}#include \"geometry.slang\"\n#include \"{GAME}\"\n{step}");
+        own.made.insert("own_stuck.slang".into(), text);
+    }
+    let (solid, wet) = (stick || any(|d| d.things()), any(|d| d.water));
+    if solid {
         things(own, twin, any(|d| d.moves), any(|d| d.moves || d.holes));
+    }
+    if solid || wet {
+        // Spiegelbilder zeigen Dinge mit eigenem Shader. Gibt es keine, bleibt ihr Teil draußen
+        let of = if solid { twin("water.slang") } else { format!("#include \"water.slang\"\n#include \"{GAME}\"\n") };
+        own.made.insert("own_water.slang".into(), format!("{}{of}", if wet { "#define OWN_WATER\n" } else { "" }));
+        own.twins.insert("water.slang:shade_water".into(), "own_water.slang".into());
     }
     for (on, file, of, entries) in [
         (any(|d| d.particle), "own_effects.slang", "effects.slang", ["fx_vs", "fx_fs"]),
@@ -69,8 +85,6 @@ fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) 
         own.made.insert(format!("own_{f}"), twin(f));
         own.twins.insert(f.into(), format!("own_{f}"));
     }
-    own.made.insert("own_water.slang".into(), twin("water.slang"));
-    own.twins.insert("water.slang:shade_water".into(), "own_water.slang".into());
     let resolve = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_own(uint3 id: SV_DispatchThreadID) {\n    \
                    RICH = true;\n    pixel(id);\n}\n";
     own.made.insert("own_resolve.slang".into(), twin("geometry.slang") + resolve);
@@ -108,13 +122,17 @@ fn check(any: impl Fn(fn(Does) -> bool) -> bool) -> String {
                   q.image = q.depth = q.normals = 0;\n    m += own_screen_of(pc.f, id.x, id.y, q);\n";
     let cell = if any(|d| d.cell) { cell } else { "" };
     let screen = if any(|d| d.screen) { screen } else { "" };
+    let water = "    own::Water w = {};\n    own_water_of(pc.f, id.x, id.y, w, p);\n    \
+                 m += w.color + w.normal + w.glow + w.foam_color * w.foam * w.mirror * w.clear;\n";
+    let water = if any(|d| d.water) { water } else { "" };
     format!(
         "#define OWN\n#include \"own_api.slang\"\n#include \"{GAME}\"\nstruct Push {{ Frame* f; }};\n\
          [[vk::push_constant]] Push pc;\n[shader(\"compute\")] [numthreads(1, 1, 1)]\n\
          void own_check(uint3 id: SV_DispatchThreadID) {{\n    own::Point p = {{}};\n    p.world = float3(id);\n    \
          own::Surface s = {{}};\n    own_surface_of(pc.f, id.x, id.y, s, p);\n    \
+         own_decal_of(pc.f, id.x, id.y, s, p);\n    \
          float3 m = own_move_of(pc.f, id.x, id.y, p) + s.color + s.normal + s.glow;\n    \
-         bool h = own_hole_of(pc.f, id.x, id.y, p);\n{cell}{screen}    \
+         bool h = own_hole_of(pc.f, id.x, id.y, p);\n{cell}{screen}{water}    \
          RW[0][id.xy] = float4(m, s.rough + s.metal + s.ao + s.opacity + (h ? 1 : 0));\n}}\n{}",
         if any(|d| d.particle || d.ribbon) { drawn } else { "" }
     )
@@ -193,11 +211,22 @@ fn game(shelf: &Shelf) -> Result<String> {
     if screen {
         top.insert("own_screen.slang".into());
     }
+    if shelf.shaders.iter().any(|s| s.does.water) {
+        top.insert("own_pool.slang".into());
+    }
     let mut out: String = top.iter().map(|f| format!("#include \"{f}\"\n")).collect();
     out += &all;
     out += &switch(shelf, "void own_surface_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
         s.does.surface.then(|| format!("own::s_{0}::surface(s, p, own::s_{0}::load_values(f, at)); break;", s.name))
     });
+    out += &switch(shelf, "void own_decal_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
+        s.does.decal.then(|| format!("own::s_{0}::decal(s, p, own::s_{0}::load_values(f, at)); break;", s.name))
+    });
+    if shelf.shaders.iter().any(|s| s.does.water) {
+        out += &switch(shelf, "void own_water_of(Frame* f, uint nr, uint at, inout own::Water w, own::Point p)", |s| {
+            s.does.water.then(|| format!("own::s_{0}::water(w, p, own::s_{0}::load_values(f, at)); break;", s.name))
+        });
+    }
     out += "/// In Metern in der Welt\n";
     out += &switch(shelf, "float3 own_move_of(Frame* f, uint nr, uint at, own::Point p)", |s| {
         s.does.moves.then(|| format!("return own::s_{0}::move(p, own::s_{0}::load_values(f, at));", s.name))
