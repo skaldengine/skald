@@ -1,7 +1,6 @@
 -- Belongs to scenes/start.toml. Three against many, turn by turn: each of ours walks once and strikes once. Then the
 -- others do the same. Nothing depends on luck. Battles stand in battles.toml, figures in units.toml.
 local board = require("skald/board")
-local glyphs = require("skald/glyphs")
 local phase = require("skald/phase")
 local pointer = require("skald/pointer")
 local score = require("skald/score")
@@ -19,6 +18,12 @@ local last, pause = v3(), 0
 local game
 pointer.key = "select"
 store.battle = store.battle or 1
+field.turns = store.turns or 0 -- of all battles so far
+
+local function again()
+    store.battle, store.turns = 1, 0
+    world:load("start")
+end
 
 -- Our turn --------------------------------------------------------------------
 local function choose(u)
@@ -163,12 +168,13 @@ function start()
                 back, field.chosen, field.cell = {}, nil, nil
                 field.build(BATTLES[store.battle])
                 show.squares()
-                board.banner(field.name, 1.8, { small = `Battle {store.battle} of {#BATTLES}` })
+                board.banner(field.name, 1.8, { small = `Battle {store.battle} of {#BATTLES}: beat them all` })
             end,
         },
         ours = {
             start = function()
                 field.turns += 1
+                store.turns = field.turns
                 back = {}
                 -- The others too: then one sees how far they come
                 for _, u in field.alive() do
@@ -217,20 +223,20 @@ function start()
                     g:go("ready")
                 elseif input:pressed("use") or pointer.click then
                     -- Lost: the same battle again. All won: from the beginning
-                    if g.won then store.battle, field.turns = 1, 0 end
+                    if g.won then store.battle, store.turns, field.turns = 1, 0, 0 end
                     g:go("ready")
                 end
             end,
             draw = function(g)
                 if g.t < 2.4 then return end
                 result(g)
-                board.note("Press use to play again", 0.3)
+                board.press("use", if g.won then "Play again" else "Try this battle again")
             end,
         },
     }, "ready")
 end
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
     aim(dt)
 end
 function draw()
@@ -241,8 +247,8 @@ function draw()
     board.count(field.turns, { at = "top right", text = "turns", key = "turns" })
     show.figure()
     if game.name ~= "ours" then return end
-    local x = 46
-    for _, h in { { "next", "Next" }, { "undo", "Step back" }, { "end_turn", "End turn" } } do
-        x += glyphs.hint(h[1], h[2], x, 1020, 32, 0.8) + 30
-    end
+    board.keys({
+        { if input.pad then "use" else "select", "Choose, walk, strike" }, { "next", "Next figure" },
+        { "undo", "Step back" }, { "end_turn", "End turn" },
+    }, { x = 32, y = 998, a = 0.85 })
 end

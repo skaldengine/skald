@@ -1,6 +1,7 @@
 //! Zurück auf die Straße: auf Wunsch des Spielers, oder weil ein Fahrer von allein nicht mehr weiterkommt.
-use super::{Driver, Vehicle};
-use glam::Vec3;
+use super::{Driver, Garage, Vehicle};
+use crate::world::World;
+use glam::{Vec2, Vec3};
 use skald_drive::{
     pilot::{Mood, Pilot},
     track::Road,
@@ -26,6 +27,40 @@ pub(super) fn put_ahead(v: &mut Vehicle, r: &Road, by: f32) {
         v.lap.moved();
     }
     v.ghost = 2.5;
+}
+impl Garage {
+    /// Wer zurückgesetzt wurde, könnte mitten in einem anderen Auto stehen: Eine Weile fährt er durch alle hindurch, und
+    /// erst wenn er frei steht, stoßen sie wieder aneinander
+    pub(super) fn ghosts(&mut self, w: &mut World) {
+        if self.cars.values().all(|v| v.ghost <= 0.0 && !v.through) {
+            return;
+        }
+        let place = |v: &Vehicle| {
+            let [l, wide, _] = v.make.desc.size;
+            (v.car.s.pos.as_vec3(), Vec2::new(wide, l) * 0.5)
+        };
+        let all: Vec<_> = self.cars.iter().map(|(id, v)| (*id, place(v))).collect();
+        for (id, v) in &mut self.cars {
+            v.ghost = (v.ghost - w.dt).max(0.0);
+            // Ein vorausgesehenes stößt hier ohnehin niemanden an
+            if v.ahead.as_ref().is_some_and(|a| a.guess) {
+                v.through = false;
+                continue;
+            }
+            let ((at, half), back) = (place(v), v.car.s.rot.inverse());
+            let within = |o: &(u32, (Vec3, Vec2))| {
+                let (d, room) = ((back * (o.1.0 - at)).abs(), half + o.1.1);
+                o.0 != *id && d.y < 1.5 && d.x < room.x && d.z < room.y
+            };
+            if v.through && v.ghost <= 0.0 && all.iter().any(within) {
+                v.ghost = 0.1;
+            }
+            if v.through != (v.ghost > 0.0) {
+                v.through = !v.through;
+                w.phys.car_through(*id, v.through);
+            }
+        }
+    }
 }
 impl Driver {
     pub fn new(mood: Mood, seed: u64) -> Self {

@@ -33,6 +33,8 @@ end
 function draw() me:hud() end
 ```
 
+The models `plane` and `wheel` are not part of the engine: take your own, see [`skald import`](importing.md), or for a first try the `cube` that comes with `skald new mygame --kind empty`.
+
 The keys are those of a brochure. The engine works out lift and drag from them, so that the plane reaches its top speed and glides as far as it says.
 
 | Key | Default | Meaning |

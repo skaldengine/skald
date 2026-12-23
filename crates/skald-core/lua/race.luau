@@ -23,7 +23,20 @@ local function ahead(a, b)
     return a.car.total > b.car.total
 end
 
+-- Alles, was `race.start` liest. Ein Tippfehler bliebe sonst unbemerkt
+local KNOWN = {
+    "cars", "player", "players", "rivals", "makes", "paints", "names", "last", "level", "laps", "grid", "countdown",
+    "rolling", "watch", "wear", "pits", "replay", "on_start", "on_finish", "order",
+}
+local function read(o)
+    if type(o) ~= "table" then error("race.start needs a table: race.start{ laps = 3 }", 3) end
+    for k in o do
+        if not table.find(KNOWN, k) then print(`race.start has no option '{k}', it is ignored. See racing.md`) end
+    end
+end
+
 function R.start(o)
+    read(o)
     R.replay.stop()
     local track = assert(world:track(), "race.start needs a track: set track in the scene")
     for _, e in extra do

@@ -33,6 +33,8 @@ struct Map {
     sprint: Bits,
     /// links, rechts, vorn, hinten
     walk: [Bits; 4],
+    /// Das Steuerkreuz geht mit, weil das Spiel es für nichts anderes braucht
+    cross: bool,
     mouse: Vec2,
 }
 #[derive(Default)]
@@ -147,10 +149,13 @@ impl Keys {
                 i.pull[p] = i.pull[p].max(on);
             }
         }
-        // Gehen mit den Tasten, das Steuerkreuz ist kein Stick
+        // Gehen mit den Tasten, und mit dem Steuerkreuz, wo es frei ist
         let keys = |bit: Bits| {
-            let mut l = self.map.binds.iter().filter(|b| b.device == Device::Keys && b.bit == bit);
-            l.any(|b| self.held.contains(&b.key)) as i32 as f32
+            let mut l = self.map.binds.iter().filter(|b| b.bit == bit);
+            l.any(|b| match b.device {
+                Device::Keys => self.held.contains(&b.key),
+                Device::Pad => self.map.cross && self.pads.held.contains(&b.key),
+            }) as i32 as f32
         };
         let [l, r, f, b] = self.map.walk.map(keys);
         i.mv = Vec2::new(r - l, f - b).clamp_length_max(1.0);
@@ -203,6 +208,12 @@ impl Map {
         }
         let bit = |n: &str| s.actions.bit(n).unwrap_or(0);
         self.walk = ["left", "right", "up", "down"].map(bit);
+        let walk = self.walk.iter().fold(0, |a, b| a | b);
+        let fixed = |b: &Bind| s.actions.list.iter().enumerate().any(|(k, a)| a.fixed && b.bit == (1 as Bits) << k);
+        let pads = self.binds.iter().filter(|b| b.device == Device::Pad);
+        let (walks, others): (Vec<&Bind>, Vec<&Bind>) = pads.partition(|b| b.bit & walk != 0);
+        let cross = walks.iter().all(|w| others.iter().all(|b| b.key != w.key || fixed(b)));
+        self.cross = cross;
         self.sprint = bit("sprint");
         self.mouse = s.look_speed().0;
     }
@@ -224,6 +235,16 @@ mod tests {
         press(&mut k, &s, "Space", false);
         let i = press(&mut k, &s, "KeyW", true);
         assert_eq!((i.mv, i.down & 0xffff), (Vec2::Y, Input::action("up").unwrap()));
+    }
+    #[test]
+    fn a_free_cross_walks() {
+        let (mut k, mut s) = (Keys::default(), Settings::builtin());
+        k.pads.held.insert("DPadLeft".into());
+        k.map.follow(&s);
+        assert!(k.map.cross);
+        s.bind("heal", Device::Pad, 0, "DPadUp").unwrap();
+        k.map.follow(&s);
+        assert!(!k.map.cross);
     }
     #[test]
     fn a_short_tap_is_not_lost() {
