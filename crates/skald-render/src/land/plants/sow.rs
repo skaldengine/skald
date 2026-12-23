@@ -50,8 +50,7 @@ impl Sower {
             wind: k.wind,
             rt: k.rt,
             grass: false,
-            // Wie breit etwas wird, verrät sein Abstand zu seinesgleichen
-            reach: k.spacing * 0.25,
+            reach: k.berth(),
         };
         let f = &self.flora;
         let low = f.grasses.iter().flat_map(|g| g.desc.models.iter().map(move |m| grass(&g.desc, m)));

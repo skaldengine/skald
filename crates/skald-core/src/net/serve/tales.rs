@@ -12,10 +12,12 @@ const MANY: usize = 4096;
 
 impl Net {
     pub(in crate::net) fn tell_changes(&mut self, w: &mut World) {
+        self.tell_sim(w);
+        self.ask_sim(w);
         w.others.tell = self.role.serve().is_some();
         let (breaks, plants) = (std::mem::take(&mut w.others.breaks), std::mem::take(&mut w.others.plants));
         let Some(s) = self.role.serve() else { return };
-        let late: Vec<usize> = (0..s.seats.len()).filter(|k| s.seats[*k].ready && !s.seats[*k].told).collect();
+        let late: Vec<usize> = (0..s.seats.len()).filter(|k| s.seats[*k].reads() && !s.seats[*k].told).collect();
         let lost: Vec<u32> = s.wounds.keys().filter(|id| w.get(**id).is_none()).copied().collect();
         let lost: Vec<Name> = lost.iter().filter_map(|id| s.wounds.remove(id)).collect();
         if breaks.is_empty() && plants.is_empty() && late.is_empty() && lost.is_empty() {
@@ -56,7 +58,7 @@ impl Net {
         s.wounds.extend(wounds);
         for k in 0..s.seats.len() {
             let list = if late.contains(&k) { &whole } else { &news };
-            if s.seats[k].ready {
+            if s.seats[k].reads() {
                 s.seats[k].told = true;
                 list.iter().for_each(|b| s.write(k, b));
             }

@@ -4,9 +4,10 @@ return function(Mind)
     function Mind:reach(goal, o, max)
         local e = self.e
         e:go_to(goal, o)
-        local t = 0
-        while t < (max or 60) do
-            t += wait(0)
+        local till = time.now + (max or 60)
+        while time.now < till do
+            -- Wer es nicht eilig hat, sieht nur ab und zu nach: In einem Dorf gehen Hunderte
+            wait(if self.easy and self.level == "calm" then 0.1 else 0)
             local g = e.going
             if g == "there" then return true end
             if g == nil or g == "blocked" or g == "stuck" then return false end

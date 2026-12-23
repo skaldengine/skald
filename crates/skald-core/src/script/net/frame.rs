@@ -26,6 +26,7 @@ impl Script {
         let _call = self.watch.call();
         n.borrow_mut().before(&mut w.borrow_mut());
         self.deliver(n).map_err(clean)?;
+        self.wishes(n, w).map_err(clean)?;
         self.walk(n, w).map_err(clean)?;
         self.deliver(n).map_err(clean)
     }
@@ -133,6 +134,7 @@ impl Script {
             }
             Deed::Takeover => f.call("takeover"),
             Deed::Closed(why) => f.call(("closed", why)),
+            Deed::Denied(n, why) => f.call(("denied", n + 1, why)),
             Deed::State { field, new, old } => {
                 let all = {
                     let n = n.borrow();
@@ -149,7 +151,7 @@ impl Script {
                 };
                 f.call(all)
             }
-            Deed::Say { message, from, args } => {
+            Deed::Say { message, from, to, args } => {
                 let from = from.map_or(Ok(Value::Nil), sit)?;
                 let mut all = MultiValue::new();
                 {
@@ -160,7 +162,10 @@ impl Script {
                         all.push_back(give(lua, &n, v)?);
                     }
                 }
-                f.call(all)
+                n.borrow_mut().mates.hearer = to;
+                let done = f.call(all);
+                n.borrow_mut().mates.hearer = None;
+                done
             }
         }
     }

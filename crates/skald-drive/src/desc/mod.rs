@@ -123,6 +123,20 @@ pub struct CarDesc {
     pub tyre: BTreeMap<String, toml::Table>,
 }
 
+/// `nan` und `inf` sind gültiges TOML, aber keine Maße
+pub(crate) fn finite(t: &toml::Table) -> Result<()> {
+    fn bad(v: &toml::Value) -> bool {
+        match v {
+            toml::Value::Float(f) => !(*f as f32).is_finite(),
+            toml::Value::Array(a) => a.iter().any(bad),
+            toml::Value::Table(t) => t.values().any(bad),
+            _ => false,
+        }
+    }
+    let wrong = t.iter().find(|(_, v)| bad(v));
+    ensure!(wrong.is_none(), "{} has a value that is not an ordinary number", wrong.map_or("", |w| w.0));
+    Ok(())
+}
 impl CarDesc {
     /// Augen des Fahrers im Auto
     pub fn eyes(&self) -> Vec3 {
@@ -135,6 +149,7 @@ impl CarDesc {
         let base = own.get("preset").map(|p| p.as_str().context("preset has to be a text")).transpose()?;
         let mut all = preset::table(base.unwrap_or("hatchback"))?;
         preset::merge(&mut all, own);
+        finite(&all)?;
         // Über Text gehen die Zeilen in Meldungen verloren, der Schlüssel steht aber darin
         let d: Self = toml::Value::Table(all).try_into()?;
         d.check()?;
@@ -153,16 +168,27 @@ impl CarDesc {
         ensure!((0.0..=1000.0).contains(&self.tank), "tank is in litres, 0 = never empty");
         ensure!(self.wheelbase > 0.4, "wheelbase is in metres and has to be above 0.4");
         ensure!(self.size.iter().all(|s| *s > 0.2), "size has to be length, width and height in metres");
+        ensure!(
+            self.clearance >= 0.0 && self.clearance < self.size[2] - 0.05,
+            "clearance is in metres and has to be below the height in size"
+        );
+        ensure!(self.inertia.is_none_or(|i| i.min_element() > 0.0), "inertia needs three numbers above 0");
         ensure!(self.centre > 0.0 && self.centre < self.size[2], "centre has to be between the ground and the roof");
         self.lean.map_or(Ok(()), |l| l.check())?;
         self.front.check("front")?;
         self.rear.check("rear")?;
+        self.steering.check()?;
         self.engine.check()?;
         self.gearbox.check()?;
+        self.drive.check()?;
+        self.brakes.check()?;
         ensure!(
             self.part.iter().all(|p| !p.model.is_empty() && !p.name.is_empty()),
             "every [[part]] needs name and model"
         );
+        for p in &self.part {
+            ensure!(p.mass > 0.0 && p.half.min_element() > 0.0, "part '{}': mass and half have to be above 0", p.name);
+        }
         self.wiper.iter().try_for_each(|w| w.check(&self.cabin.glass))?;
         Ok(())
     }
@@ -195,5 +221,33 @@ impl CarDesc {
     }
     pub fn half(&self) -> Vec3 {
         Vec3::new(self.size[1], self.size[2] - self.clearance, self.size[0]) * 0.5
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_preset_passes_and_nonsense_is_named() {
+        for (p, _) in PRESETS {
+            CarDesc::preset(p).unwrap();
+        }
+        for t in TYRES {
+            TyreDesc::find(t, &|_| None).unwrap();
+        }
+        for (bad, what) in [
+            ("mass = nan", "mass"),
+            ("clearance = 3", "clearance"),
+            ("[steering]\nlock = 0", "lock"),
+            ("[engine]\ntorque = [[1000, 0], [5000, 0]]", "torque"),
+            ("[gearbox]\nefficiency = 0", "efficiency"),
+            ("[brakes]\ntorque = -5", "brakes"),
+            ("[front]\ndamping = [-1, 0.5]", "damping"),
+            ("[tyre.road]\npeak = [0, 0.1]\n[front]\ntyre = 'road'", "peak"),
+        ] {
+            let e = format!("{:#}", CarDesc::parse(bad, &|_| None).unwrap_err());
+            assert!(e.contains(what), "{bad}: {e}");
+        }
     }
 }

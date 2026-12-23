@@ -98,7 +98,7 @@ ai.order("runa", "passive")
 
 ## Healing
 
-`ai.heal(e, amount)` heals whoever it is, a fighter of [`skald/combat`](scripting.md#skaldcombat) or a thing with the part [`health`](building-blocks.md#health), and returns how much of it was needed. Somebody who is down gets up at once.
+`ai.heal(e, amount)` heals whoever it is, a fighter of [`skald/combat`](scripting.md#skaldcombat) or a thing with the part [`health`](building-blocks.md#health), and returns how much of it was needed. Somebody who is down gets up at once. In a network game this too is for the server.
 
 ```lua
 -- parts.use = { text = "Bandage", sends = "bandage" }

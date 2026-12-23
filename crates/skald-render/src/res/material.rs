@@ -163,6 +163,10 @@ impl Resources {
         let id = *self.material_ids.get(name)?;
         Some((id, self.descs[id as usize].1.decal.clone()?))
     }
+    /// Hat das Spiel überhaupt Aufkleber?
+    pub(crate) fn has_decals(&self) -> bool {
+        self.descs.iter().any(|d| d.1.decal.is_some())
+    }
     /// Nummern der Materialien eines Netzes, wenn `paint` manche tauscht
     pub(crate) fn painted(&self, names: &[String], paint: &BTreeMap<String, String>) -> Vec<u32> {
         let id = |n: &String| self.material_ids.get(n);

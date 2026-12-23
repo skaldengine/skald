@@ -68,7 +68,7 @@ function draw() game:draw() end
 
 ### Places check themselves
 
-In a scene with [`[nav]`](ai.md#nav-in-the-scene-file) `skald check` tries every `[[spawn]]`, `[[zone]]`, `[[flag]]` and `[[site]]` of the matches its script plays, the ones that follow each other, those with `like` on one of them, and the `[[nav.spot]]` of the scene:
+In a scene with [`[nav]`](ai.md#nav-in-the-scene-file) `skald check` tries every `[[spawn]]`, `[[zone]]`, `[[flag]]` and `[[site]]` of the matches its script plays, the ones that follow each other, those with `like` on one of them that bring no `[[spawn]]` of their own (they belong to another map), and the `[[nav.spot]]` of the scene:
 
 ```
 matches/depot.toml:41: [[spawn]] 3: nobody can stand there: it lies in something solid, under the ground or where there is no ground. The nearest free place is pos = [6.35, 0, -2.1]

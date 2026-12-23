@@ -247,9 +247,10 @@ side = 4.2                     # to the right of the middle, negative = left
 | `kerb` | – | Kerbs in tight bends, see below |
 | `bridge` | like `surface` | Material of its bridges. Wherever a road or path crosses a river or a lake it gets one by itself. |
 | `profile` | – | Cross section pulled along the line: `[[x, y], …]` with `material`. Walls, rails, ditches, ropes. Walls and cables have one of their own if nothing is given. |
+| `stones` | 0 | A wall of single stones about this long in metres instead of a smooth body: courses with staggered joints, stones on edge along the top, no two alike, and it leans a little here and there. 0.3 for a dry stone wall. People and cars still meet the smooth `profile`. It has about 2,000 triangles per metre, which become fewer with distance. A material with `uv` shows another part of its picture on every stone. |
 | `sag` | 0 | A cable hangs through between two points, in metres |
 | `off` | false | |
-| `clear` | 1 | Plants keep this distance from its edge. A `line` with no surface, paint, shape, profile or things along it is only a guide for layers and rules: nothing keeps away from it |
+| `clear` | 1 | Plants keep at least this distance from its edge, wide ones more (see `crown`). A `line` with no surface, paint, shape, profile or things along it is only a guide for layers and rules: nothing keeps away from it |
 | `place` | – | Things along it: `model`, `every`, `side`, `turn`, `pitch` (follow the slope, true), `from`, `to`, `scale`, `sink`, `collider`, `jitter`, `far`, `wires` |
 
 `[spline.kerb]`: `width` 0.8, `height` 0.05, `material` `"kerb"` (repeats every 2 m), `radius` 200 (only in bends that are tighter), `inside` true, `outside` false.
@@ -298,9 +299,9 @@ Up to eight kinds. The first lies everywhere, each later one covers those before
 | Key | Default | Meaning |
 |---|---|---|
 | `name` | required | Also what [`world:ground_kind`](scripting.md) returns, for steps, tyres and sounds |
-| `material` | required | A layer as in [`materials.toml`](scene-format.md#materials): `set`, `size`, `tint`, `rough`, `bump`, `depth`. [`hex`](materials.md#patterns-that-do-not-repeat) is on: 1, with `sides` 0.12 |
+| `material` | required | A layer as in [`materials.toml`](scene-format.md#materials): `set`, `size`, `tint`, `rough`, `bump`, `depth`. [`hex`](materials.md#patterns-that-do-not-repeat) is on: 1, with `sides` 0.12. `shader` and `values` put a [shader of your own](shaders.md#on-the-ground) on it |
 | `where` | everywhere | |
-| `sides` | false | Seen from all sides, for rock on steep faces |
+| `sides` | false | Seen from all sides, for rock on steep faces. The others are laid on from above and get the same on slopes of more than about 30 degrees, so that nothing is drawn out to streaks there |
 | `blend` | 0.35 | Share of the edge in which the higher stones of one break through the other |
 | `soft` | 0 | How deep tracks go, in metres: snow 0.25, mud 0.08, sand 0.05 |
 | `heal` | 0 | How fast they close again, in metres per minute. Falling snow does it as well. |
@@ -390,16 +391,18 @@ far = 90
 | `name`, `models` | required | |
 | `spacing` | 4 | |
 | `share` | 1 | |
-| `clump` | 0 | 0 = even, 1 = only in groups |
+| `clump` | 0 | 0 = even, 1 = only in groups: thickets of different size, in which they stand closer than `spacing`, and clearings between them |
 | `where` | everywhere | |
 | `ground` | all | Only on these grounds |
 | `of`, `within` | – | Only around plants of this name, at this distance. Close to them they stand densely and are large, further away few and small |
 | `shy` | – | `{ fir = 2 }`: keeps this distance from plants of this name |
-| `scale` | `[0.8, 1.2]` | Smaller towards the edge of where it can grow |
+| `scale` | `[0.8, 1.2]` | Smaller towards the edge of where it can grow. Neighbours are of a similar age |
+| `young` | 0 | How much small ones outnumber large ones, 0 to 1. With a wide `scale` this gives a few tall ones among many small |
 | `wade` | 0 | May stand in water this deep. 0.35 if its `near` names water |
 | `inside` | false | Also lies on the floor of caves |
 | `sink`, `align`, `tilt` | 0, 0.2, 4 | As in [`[[scatter]]`](scene-format.md#scatter-many-copies) |
 | `collide` | 0 | Radius of its trunk at scale 1 |
+| `crown` | from `spacing` and `collide` | Radius of its crown at scale 1. Crowns do not reach into roads, and only a little into paths, fences and walls. Nothing grows through a house or another large thing of the scene or of a zone that has a `collider` |
 | `mesh` | false | Collides with its triangles, for rocks |
 | `wind`, `rt` | true | |
 | `far` | 200 | Not drawn beyond |
@@ -410,7 +413,7 @@ far = 90
 | `girth` | `[0.9, 1.1]` | Width compared with its height |
 | `spread` | 0.2 | Trees (`far` from 600) grow wider by this part where they stand free or at the edge of a wood |
 
-A wood looks like one when its edge is soft: give it a second row with the same models, `scale = [0.3, 0.8]`, `far = 450` and `where = { cover = [0.1, 0.55] }`, which puts young trees where the wood begins. Kinds with `far` from 1000 thin out over the last 60 % of their range, and the trees that are left get a little wider. From 700 m on, crowns are also painted on the ground in the mean colour of the trees, so that a wood stays closed when its trees thin out.
+A wood looks like one when its edge is soft: give it a second row with the same models, `scale = [0.3, 1.5]`, `young = 0.6`, `clump = 1`, `far = 450` and `where = { cover = [0.1, 0.55] }`, which puts young trees where the wood begins. Kinds with `far` from 1000 thin out over the last 60 % of their range, and the trees that are left get a little wider. From 700 m on, crowns are also painted on the ground in the mean colour of the trees, so that a wood stays closed when its trees thin out.
 
 Grass ends 75 m from the camera at the latest and gets thinner towards that. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
 
@@ -473,4 +476,4 @@ On a [split screen](building-blocks.md#skaldplayers) every picture has the weath
 
 ## What it costs
 
-The ground around the camera is a tree of tiles with 56 × 56 fields each. Far tiles are larger. A tile takes the shape of the coarser one, and its grounds, light and moisture, before that one replaces it, so nothing jumps. Tiles are computed on other threads. The numbers are in [Performance](performance.md#land).
+The ground around the camera is a tree of tiles with 56 × 56 fields each. Far tiles are larger. A tile takes the shape of the coarser one, and its grounds, light and moisture, before that one replaces it, so nothing jumps. Tiles are computed on other threads, in the direction of travel first when the camera is fast. The numbers are in [Performance](performance.md#land).
