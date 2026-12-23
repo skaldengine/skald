@@ -101,16 +101,8 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     });
     m.add_method("steer", |lua, t, o: Option<Table>| {
         let a: AskU = table_or(lua, o)?;
-        let ask = Ask {
-            x: a.x,
-            y: a.y,
-            view: a.view,
-            jump: a.jump,
-            drop: a.drop,
-            fast: a.fast,
-            rise: a.rise,
-            sink: a.sink,
-        };
+        let ask =
+            Ask { x: a.x, y: a.y, view: a.view, jump: a.jump, drop: a.drop, fast: a.fast, rise: a.rise, sink: a.sink };
         travel(lua, t, |t| t.ask = ask)
     });
     m.add_method("release", |lua, t, ()| travel(lua, t, |t| t.release()));

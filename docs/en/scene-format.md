@@ -399,6 +399,7 @@ snow = 0.0
 | `two_sided` | false | For thin sheets such as leaves and flags |
 | `cutout` | false | The alpha of the colour texture cuts out the shape, and light shines through: leaves, grass, ferns. `skald import` sets it. |
 | `cloth` | false | Soft sheen at grazing angles |
+| `fur` | false | Hair: highlights along the strands, light from behind, wind. See [Fur](beasts.md#fur). |
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
@@ -456,7 +457,9 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `print` | `[0.15, 0.062, 0.05]` | Footprint in snow: length, width, depth. `[0, 0, 0]` means no footprints, for firm ground. |
 | `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius |
 | `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |
-| `hair` | `[]` | Bone chains that trail behind a creature by themselves |
+| `hair` | `[]` | Bone chains that trail behind a creature or an animal by themselves |
+
+`[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 
 `[weapon]`
 
@@ -471,7 +474,7 @@ The weapon becomes its own entity called `<entity name>_waffe`.
 
 ### Humanoid skeleton
 
-Without `body` the engine expects a human skeleton with these bone names:
+Without `body` and `[beast]` the engine expects a human skeleton with these bone names:
 
 `hips`, `spine`, `chest`, `neck`, `head`, and on both sides (`_l`, `_r`) `clav`, `arm`, `fore`, `hand`, `leg`, `shin`, `foot`. Optional are `fingers_l/r` and `toe_l/r`.
 

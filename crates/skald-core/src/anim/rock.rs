@@ -22,7 +22,11 @@ impl Rock {
     /// `side`: dorthin weicht es lieber aus
     pub(super) fn bend(&self, from: Vec3, mid: Vec3, to: Vec3, side: Vec3, gap: f32) -> Option<Vec3> {
         // Beide Nachbarn sind schon darüber: dann ist oben frei, nicht vorn
-        let (n, p, over) = if from.y.min(to.y) > self.top { (Vec3::Y, self.p.with_y(self.top), true) } else { (self.n, self.p, false) };
+        let (n, p, over) = if from.y.min(to.y) > self.top {
+            (Vec3::Y, self.p.with_y(self.top), true)
+        } else {
+            (self.n, self.p, false)
+        };
         let dir = (to - from).try_normalize()?;
         let c = from + dir * (mid - from).dot(dir);
         let r = mid.distance(c);

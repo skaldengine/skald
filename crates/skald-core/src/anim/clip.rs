@@ -1,5 +1,5 @@
 //! Eine Animation: Haltungen auf einer Zeitleiste, dazu Ereignisse. Gelesen wird sie in `clip_file`.
-use super::{math::smooth, motion::BoneClip, pose::Pose};
+use super::{beast::BeastPose, math::smooth, motion::BoneClip, pose::Pose};
 use anyhow::Result;
 use glam::Vec3;
 use serde::Deserialize;
@@ -56,6 +56,8 @@ pub struct Clip {
     pub bones: Option<BoneClip>,
     /// Dieselbe Animation als Knochen, beim ersten Mal ausgerechnet
     pub(super) baked: OnceLock<BoneClip>,
+    /// Tiere: Haltung zu jedem Schlüssel, bei Menschen leer
+    pub(super) beast: Vec<BeastPose>,
 }
 /// Alle Animationen einer Datei
 pub struct ClipSet(pub BTreeMap<String, Arc<Clip>>);
@@ -68,8 +70,8 @@ impl Clip {
         let b = super::motion::bake(self)?;
         Ok(self.baked.get_or_init(|| b).clone())
     }
-    /// Haltung und zurückgelegter Weg zur Zeit `t`
-    pub fn sample(&self, t: f32) -> (Pose, Vec3) {
+    /// Zwischen welchen Schlüsseln die Zeit `t` liegt, und wie weit
+    fn between(&self, t: f32) -> (usize, usize, f32) {
         let k = &self.keys;
         if k.is_empty() {
             return Default::default(); // eine Aufnahme: Haltung und Weg stecken in `bones`
@@ -77,11 +79,24 @@ impl Clip {
         let t = if self.looped { t.rem_euclid(self.len.max(1e-3)) } else { t.clamp(0.0, self.len) };
         let i = k.iter().rposition(|k| k.t <= t).unwrap_or(0);
         if i + 1 >= k.len() {
-            return (k[i].pose, k[i].mv);
+            return (i, i, 0.0);
         }
         let (a, b) = (&k[i], &k[i + 1]);
-        let u = b.ease.at(((t - a.t) / (b.t - a.t).max(1e-4)).clamp(0.0, 1.0));
-        (a.pose.lerp(&b.pose, u), a.mv.lerp(b.mv, u))
+        (i, i + 1, b.ease.at(((t - a.t) / (b.t - a.t).max(1e-4)).clamp(0.0, 1.0)))
+    }
+    /// Haltung und zurückgelegter Weg zur Zeit `t`
+    pub fn sample(&self, t: f32) -> (Pose, Vec3) {
+        let (i, n, u) = self.between(t);
+        let (a, b) = (&self.keys[i], &self.keys[n]);
+        if i == n { (a.pose, a.mv) } else { (a.pose.lerp(&b.pose, u), a.mv.lerp(b.mv, u)) }
+    }
+    /// Haltung eines Tiers zur Zeit `t`
+    pub fn sample_beast(&self, t: f32) -> BeastPose {
+        let (i, n, u) = self.between(t);
+        match (self.beast.get(i), self.beast.get(n)) {
+            (Some(a), Some(b)) => a.lerp(b, u),
+            _ => BeastPose::default(),
+        }
     }
     /// Weg und Drehung von `a` bis `b`, gesehen von der Stelle zur Zeit `a`
     pub fn travel(&self, a: f32, b: f32) -> Spot {
@@ -101,6 +116,7 @@ impl Clip {
             events: vec![],
             bones: None,
             baked: OnceLock::new(),
+            beast: vec![],
         }
     }
 }

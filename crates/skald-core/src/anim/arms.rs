@@ -40,8 +40,10 @@ impl Animator {
         let long = (l.la * f.i.scale, l.lb * f.i.scale);
         let (el, wr) = two_bone(sh, target, long.0, long.1, pole);
         let clear = f.i.hold.and_then(|h| h.rock[k]).and_then(|r| r.bend(sh, el, wr, f.ry * Vec3::X * s, 0.065 * f.u));
-        let pole = f.ry * follow(&mut self.bent[k], f.ry.inverse() * (wr - sh), f.ry.inverse() * clear.unwrap_or(pole), f.dt);
-        let el = if f.i.hold.is_some() || self.settle.busy() { two_bone(sh, target, long.0, long.1, pole).0 } else { el };
+        let pole =
+            f.ry * follow(&mut self.bent[k], f.ry.inverse() * (wr - sh), f.ry.inverse() * clear.unwrap_or(pole), f.dt);
+        let el =
+            if f.i.hold.is_some() || self.settle.busy() { two_bone(sh, target, long.0, long.1, pole).0 } else { el };
         let d0 = f.rig.bind[l.b] - f.rig.bind[l.a];
         // Gelenkachse in Ruhe: Unterarm klappt nach vorne
         let hinge0 = d0.cross(FWD).normalize();

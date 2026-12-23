@@ -59,6 +59,8 @@ impl Packed {
             rt_error: m.info.rt_error,
             pad: 0,
         };
+        let need = |i: &[u32]| i.iter().max().map_or(0, |v| v + 1);
+        let far = m.info.rt_far as usize * 3;
         GpuMesh {
             name: name.into(),
             gpu,
@@ -67,6 +69,7 @@ impl Packed {
             vertex_count: m.vertices.len() as u32,
             rt_tris: if m.info.rt_far > 0 { m.info.rt_far } else { (m.rt_indices.len() / 3) as u32 },
             rt_all: (m.rt_indices.len() / 3) as u32,
+            rt_need: [need(&m.rt_indices[..far]), need(&m.rt_indices[far..])],
             info: m.info.clone(),
             blas: None,
             center: m.info.center,
@@ -76,6 +79,7 @@ impl Packed {
             material_names: m.info.materials.clone(),
             tris: m.info.source_tris,
             cut: false,
+            blows: false,
             linked: false,
             edition: 0,
             reach: Reach::new(m).into(),

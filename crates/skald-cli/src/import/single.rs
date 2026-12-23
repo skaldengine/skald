@@ -1,4 +1,4 @@
-//! Die ganze Datei als ein Modell, mit Hinweisen und bei Menschen mit einer spielbaren Figur.
+//! Die ganze Datei als ein Modell, mit Hinweisen und bei Menschen und Tieren mit einer spielbaren Figur.
 use super::{
     Job,
     convert::{Import, convert},
@@ -27,8 +27,11 @@ pub fn run(j: &Job) -> Result<()> {
     if i.human {
         write_character(j, hi.y)?;
     }
+    if let Some(b) = &i.beast {
+        b.write(j, hi - lo)?;
+    }
     i.notes.iter().for_each(|n| println!("  Note: {n}"));
-    let kind = if i.human { "character" } else { "model" };
+    let kind = if i.human || i.beast.is_some() { "character" } else { "model" };
     println!(
         "Done, the files are in games/{}/. Add this to a scene:\n\
          [[entity]]\nname = \"{name}\"\n{kind} = \"{name}\"\npos = [0, 0, 0]",
