@@ -38,6 +38,7 @@ struct Set {
     uint river, ground;
     Fall* falls;
     uint falls_n;
+    uint mask_out;
 };
 struct Push {
     Frame* f;
