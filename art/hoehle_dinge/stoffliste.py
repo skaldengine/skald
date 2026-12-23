@@ -4,6 +4,7 @@ import json
 import os
 import struct
 
+import szenen
 from orte import ROOT
 from skraw import Part, write
 from .werkstatt import M, SPIEL, lade
@@ -59,9 +60,8 @@ def stoffe():
     for t in re.split(r"(?m)^(?=\[)", K + "\n" + H):
         if t.startswith("["):
             teile[t[1 : t.index("]")]] = t.rstrip() + "\n"
-    S = open(SPIEL + "scenes/hoehle.toml", encoding="utf8").read()
     G = open(SPIEL + "game.toml", encoding="utf8").read()
-    namen = set(re.findall(r'model = "(\w+)"', S)) | set(re.findall(r'"(\w+)"', G[G.index("preload") :])) | {"wanderer"}
+    namen = szenen.modelle(SPIEL, "hoehle") | set(re.findall(r'"(\w+)"', G[G.index("preload") :])) | {"wanderer"}
     auf = set()
     for n in namen:
         for p in (M, ROOT + "/cache/art/models/"):

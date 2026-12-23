@@ -16,9 +16,10 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
+| `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `kira` for sound, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 

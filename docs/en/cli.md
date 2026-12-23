@@ -129,7 +129,7 @@ skald --game weltenflug film --from 10 --to 20 -o cache/flight.mp4
 
 ### `skald check`
 
-Checks all files and starts every scene. No graphics card needed. See [Testing](testing.md#skald-check).
+Checks all files and starts every scene. No graphics card needed. Gives a hint about scene files that have grown too long. See [Testing](testing.md#skald-check).
 
 ### `skald test [bot]`
 
@@ -138,6 +138,40 @@ Runs the bots in `bots/`. No graphics card needed. See [Bots](testing.md#bots).
 ### `skald compare [name] [--accept]`
 
 Compares fixed views with stored pictures. See [Comparing pictures](testing.md#comparing-pictures).
+
+### `skald scene`
+
+Edits the text files of a scene thing by thing. Comments, order and formatting stay as they are: changing a position changes one line. A running dev mode reloads the result. Works without a graphics card and answers with JSON.
+
+```sh
+skald scene list                                  # the files of the start scene
+skald scene list tag:rock --scene gorge           # things with file and line
+skald scene get lamp light.power                  # the value that counts, written or default
+skald scene set lamp light.power 12
+skald scene set kind:light,tag:lantern glow 2     # several at once
+skald scene set gorge/rocks.toml:120 pos "1;0;4"  # by line, also a row of a [[place]]
+skald scene add entity '{"model": "rock", "pos": [1, 0, 4]}' --file rocks
+skald scene add place '{"model": "rock"}' --rows "1 0 4 90, 2 0 6"
+skald scene move tag:tent --file camp --group camp/east
+skald scene prefab tent,lamp camp                 # make prefabs/camp.toml from them
+skald scene split                                 # divide long files
+```
+
+| Command | |
+|---|---|
+| `list [THING]` | Things, or the files with their length. `--limit N`, default 100 |
+| `get THING [KEY]` | Everything as written, or one value |
+| `set THING KEY VALUE` | A value equal to the default disappears from the text, `null` removes the key |
+| `add KIND [JSON]` | `--file`, `--after THING`, `--rows` |
+| `move THING` | `--file` (created if it is missing), `--after THING`, `--group` |
+| `copy THING`, `delete THING` | Whole things or rows |
+| `prefab THING NAME`, `unpack THING` | Things to a [prefab](scene-format.md#prefab-a-group-of-things-as-one) and back |
+| `split` | Divides files above `--max` lines (500) by their `# ----- headings`, or else by group, first tag and kind. Three or more things that differ only in place and model become rows of a [`[[place]]`](scene-format.md#place-many-things-one-line-each). The world stays the same. |
+| `format` | Removes defaults and puts keys into the usual order |
+
+`THING` is a name, `file.toml:line`, one of `tag:`, `model:`, `kind:`, `group:`, `file:`, `prefab:` with a value, `*`, or several with commas. `env`, `camera` and `fire` are the tables of the main file, `top` the keys above them.
+
+`--scene NAME` selects the scene, `--dry` only says what would change. Nothing is saved if the engine could not read the scene afterwards.
 
 ### `skald build`
 

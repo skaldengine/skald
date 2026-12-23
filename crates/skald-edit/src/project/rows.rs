@@ -147,6 +147,10 @@ impl Project {
         while words.len() > had && fills.get(words.len() - 1) == words.last() {
             words.pop();
         }
+        // Auch der Abstand zwischen den Zahlen bleibt, wenn sich nichts ändert
+        if line.words().eq(words.iter()) {
+            return Ok(());
+        }
         let line = line.with(&words);
         rows.replace(line);
         self.change(id, |b| {
