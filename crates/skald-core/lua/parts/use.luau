@@ -28,7 +28,9 @@ local function best(p)
     return top
 end
 local function step(dt)
+    local here = {}
     for _, p in who.all() do
+        here[p] = true
         local c = chosen[p]
         if not c then
             c = { k = 0, held = 0 }
@@ -50,6 +52,9 @@ local function step(dt)
         end
         p.input:consume("use")
         u:go(p.e)
+    end
+    for p in chosen do
+        if not here[p] then chosen[p] = nil end
     end
 end
 local function paint()
