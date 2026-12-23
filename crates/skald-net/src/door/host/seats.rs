@@ -3,7 +3,11 @@ use super::{
     super::{seat::Seat, tidy},
     Host, News,
 };
-use crate::{conn::Conn, line::Time, secret::random};
+use crate::{
+    conn::Conn,
+    line::Time,
+    secret::{random, same},
+};
 use std::net::SocketAddr;
 
 impl Host {
@@ -36,6 +40,10 @@ impl Host {
     pub fn guests(&self) -> impl Iterator<Item = (usize, [u8; 16], SocketAddr)> + '_ {
         let all = self.seats.iter().enumerate();
         all.filter_map(|(k, s)| s.as_ref().and_then(|s| Some((k, s.secret, s.line.as_ref()?.0))))
+    }
+    /// Wer über eine Leitung kam und dieses Geheimnis hat
+    pub fn holder(&self, secret: &[u8; 16]) -> Option<usize> {
+        self.seats.iter().position(|s| s.as_ref().is_some_and(|s| !s.local && same(&s.secret, secret)))
     }
     /// Ein freier Platz für einen Menschen, notfalls der letzte eines Testspielers
     pub(super) fn room(&mut self, watch: bool) -> Option<usize> {
