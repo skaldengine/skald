@@ -110,6 +110,7 @@ fn land() -> Value {
             "sentence": text("For sketch"),
             "seed": {"type": "integer", "description": "For sketch"},
             "replace": {"type": "boolean", "description": "For sketch: replace a land of this name"},
+            "scene": {"type": "boolean", "description": "For sketch: also write a scene to walk in, and its script"},
         }),
     );
     t["inputSchema"]["required"] = json!(["do"]);

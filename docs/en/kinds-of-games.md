@@ -32,6 +32,10 @@ Without `--kind` it is `thirdperson`. For rounds between teams over a network st
 
 All of them run at once, without downloads: models, textures and sounds are generated into the game folder as ordinary files. All of them pass `skald check`, and a bot plays each of them to its end in `skald test`.
 
+## In a landscape of your own
+
+`skald land sketch "river from the north, village on the plateau" --land valley --scene` writes a landscape of 2 × 2 km into a game you have, and a scene in which its character walks there: [A first landscape](land.md#a-first-landscape). It fits `thirdperson` and `story`, which have a character, trees and grass. Others get plain colours for what they lack.
+
 ## None of them fits
 
 Kinds are starting points, not modes. The engine does not know which one you took: there is no "racing mode" in a file. What a kind consists of is on the page [Building blocks](building-blocks.md), and every block works in every game. A platformer with conversations takes `skald/dialogue`, a story with a race takes the car.
