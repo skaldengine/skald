@@ -1,7 +1,6 @@
 //! Was das Spiel dem Renderer für ein Bild übergibt.
 mod air;
 mod camera;
-mod cards;
 mod contact;
 mod curve;
 mod develop;
@@ -15,7 +14,6 @@ mod room;
 
 pub use air::*;
 pub use camera::Camera;
-pub use cards::*;
 pub use contact::{ContactDesc, ContactGpu};
 pub use curve::{CURVE, curve};
 pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
@@ -69,8 +67,6 @@ pub struct View {
     pub probe: Option<Probe>,
     /// Hintergrund eines Menüs: 0 = scharf, 1 = Mattglas
     pub backdrop: f32,
-    /// Bilder in einer 3D-Szene
-    pub cards: Option<Box<Cards>>,
     /// Eine 2D-Szene: Dann zählt nur das hier, dazu Zeit, Oberfläche und Blende. Von den Schritten für 3D läuft keiner
     pub flat: Option<Box<FlatView>>,
 }

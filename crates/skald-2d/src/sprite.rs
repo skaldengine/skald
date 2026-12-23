@@ -16,19 +16,6 @@ pub enum Blend {
     Multiply,
 }
 
-/// Wohin ein Bild in einer 3D-Szene schaut
-#[derive(Clone, Copy, Deserialize, Serialize, Debug, Default, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum Facing {
-    /// Steht aufrecht und dreht sich zur Kamera
-    #[default]
-    Upright,
-    /// Liegt immer in der Bildebene
-    Camera,
-    /// Bleibt, wie das Ding steht
-    Fixed,
-}
-
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct SpriteDesc {
@@ -37,8 +24,6 @@ pub struct SpriteDesc {
     pub clip: String,
     pub layer: String,
     pub order: f32,
-    /// Nur in 3D
-    pub facing: Facing,
     /// Spiegeln: links und rechts, oben und unten
     pub flip: bool,
     pub flop: bool,
@@ -70,7 +55,6 @@ impl Default for SpriteDesc {
             clip: String::new(),
             layer: String::new(),
             order: 0.0,
-            facing: Facing::Upright,
             flip: false,
             flop: false,
             size: None,

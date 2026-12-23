@@ -1,6 +1,6 @@
 //! Ein Bild einer 2D-Szene. Eigener Ablauf mit eigenen Bildern: Von den Schritten für 3D läuft keiner, und keins ihrer
 //! Zwischenbilder belegt Speicher.
-pub(super) mod art;
+mod art;
 mod finish;
 mod glow;
 mod light;

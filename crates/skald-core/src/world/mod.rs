@@ -50,7 +50,6 @@ use crate::{
     assets::{Height, Speech},
     audio::{Tape, book::Book},
     basin::Pools,
-    flat::Shelf,
     fx::{Fx, FxDesc},
     input::{Bits, Input},
     phys::{Ground, Phys},
@@ -119,8 +118,6 @@ pub struct World {
     pub last_down: Bits,
     /// Einstellungen des Spielers und was Skripte vom Fenster wollen
     pub desk: Desk,
-    /// Bilder für `sprite`
-    pub shelf: Arc<Shelf>,
     heard: Option<speech::Heard>,
     pub story: Arc<crate::story::Story>,
     pub texts: Arc<crate::texts::Texts>,
