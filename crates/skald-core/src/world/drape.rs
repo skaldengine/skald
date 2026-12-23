@@ -79,6 +79,7 @@ impl World {
         let weave = self.cloths.kinds.get(&d.model).cloned();
         let weave = weave.with_context(|| format!("the model '{}' is not listed in fabrics.toml", d.model))?;
         let as_thing = EntityDesc {
+            origin: d.origin.clone(),
             name: d.name.clone(),
             model: d.model.clone(),
             pos: d.pos,

@@ -1,5 +1,5 @@
 //! Arbeiten im Bild: anklicken, mit einem Rahmen auswählen, an Griffen ziehen.
-use super::{craft::Craft, drop::Drop, gizmo, shapes, signs::Signs};
+use super::{craft::Craft, dots::Dots, drop::Drop, gizmo, shapes, signs::Signs};
 use crate::{editor::Cx, theme::ACCENT};
 use egui::{Key, PointerButton, Pos2, Rect, Response, Stroke, StrokeKind, Ui};
 use skald_render::Pick;
@@ -19,15 +19,16 @@ pub struct Tools {
     corner: Option<Pos2>,
     drop: Drop,
     craft: Craft,
+    dots: Dots,
     last: Option<Pos2>,
 }
 impl Tools {
     pub fn ui(&mut self, ui: &Ui, cx: &mut Cx, r: &Response) {
         let (ctx, p) = (ui.ctx(), cx.ed.look.proj());
-        cx.ed.look.busy = self.drag.is_some() || self.corner.is_some();
+        cx.ed.look.busy = self.drag.is_some() || self.corner.is_some() || self.dots.busy();
         cx.ed.look.hint = None;
         let g = ui.painter().with_clip_rect(r.rect);
-        let mouse = ctx.pointer_latest_pos().filter(|m| r.rect.contains(*m) || self.drag.is_some());
+        let mouse = ctx.pointer_latest_pos().filter(|m| r.rect.contains(*m) || self.drag.is_some() || self.dots.busy());
         let mods = ctx.input(|i| i.modifiers);
         self.signs.refresh(cx);
         let dropping = self.drop.ui(ui, cx, &p, r);
@@ -50,6 +51,10 @@ impl Tools {
         let covered = mouse.is_some_and(|m| cx.ed.look.over.iter().any(|o| o.contains(m)));
         let near = r.contains_pointer() && !covered && !cx.ed.look.flying;
         let free = near && !mods.alt;
+        if self.dots.ui(ui, &g, cx, &p, mouse, near && self.corner.is_none()) {
+            cx.ed.select.hover = None;
+            return;
+        }
         let f = gizmo::frame(cx, &p);
         let over = f.and_then(|f| gizmo::ui(&g, &p, &f, mouse.filter(|_| near && self.corner.is_none()), None));
         let press = near && ctx.input(|i| i.pointer.button_pressed(PointerButton::Primary));

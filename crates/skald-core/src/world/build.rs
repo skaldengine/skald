@@ -199,6 +199,7 @@ impl World {
             births: None,
             base: None,
             blind: false,
+            seen: false,
             scene,
         })
     }

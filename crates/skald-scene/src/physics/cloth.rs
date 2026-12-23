@@ -1,13 +1,17 @@
 //! `[[cloth]]`: Fahnen, Banner, Zelte, Tischtücher. Das Modell muss in `fabrics.toml` stehen.
 use super::PinDesc;
+use crate::Origin;
 use anyhow::{Result, ensure};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct ClothDesc {
+    /// Woher es kommt, damit ein Klick ins Bild den Text findet
+    #[serde(skip)]
+    pub origin: Option<Arc<Origin>>,
     pub name: String,
     pub model: String,
     pub pos: Vec3,
@@ -30,6 +34,7 @@ pub struct ClothDesc {
 impl Default for ClothDesc {
     fn default() -> Self {
         Self {
+            origin: None,
             name: String::new(),
             model: String::new(),
             pos: Vec3::ZERO,

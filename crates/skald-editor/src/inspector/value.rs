@@ -1,8 +1,9 @@
 //! Das Eingabefeld für einen Wert, passend zu seiner Art. Haben mehrere Dinge verschiedene Werte, steht dort ein Strich.
 use super::{
+    curve,
     form::Change,
     hints::Hint,
-    pick, points,
+    pick, points, ramp,
     schema::Field,
     slide::{Slide, trim},
     text, thing,
@@ -20,7 +21,12 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
     let first = &vals[0];
     // Der Typ kommt vom Wert im Text, sonst von der Vorgabe
     let kind = if first.is_null() { &f.default } else { first };
-    match (f.hint, kind) {
+    let hint = match f.hint {
+        Hint::Maybe(_, start) if first.is_null() => return missing(ui, start),
+        Hint::Maybe(h, _) => *h,
+        h => h,
+    };
+    match (hint, kind) {
         (Hint::Color, Value::Array(_)) => color(ui, first, same, false),
         (Hint::Tint, Value::Array(_)) => color(ui, first, same, true),
         (Hint::Asset(k), _) => {
@@ -34,6 +40,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
         _ if f.path == "paint" || f.path.ends_with(".paint") => pick::paint(ui, cx, items, first).map(Change::All),
         (Hint::Words, _) => words(ui, first, same),
         (Hint::Points(names), _) => points::ui(ui, first, names, same),
+        (Hint::Curve(names, start), _) => curve::ui(ui, first, names, start, same),
+        (Hint::Ramp, _) => ramp::ui(ui, first, same),
         (Hint::Thing, _) => thing::name(ui, cx, first.as_str().unwrap_or_default(), same),
         (Hint::Point, _) => thing::point(ui, cx, f, vals, same),
         (Hint::Channels, _) => channels(ui, first, same),
@@ -53,6 +61,12 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
         (Hint::Free, _) => raw(ui, first, same, true),
         _ => raw(ui, first, same, false),
     }
+}
+/// Gibt es nicht. Ein Klick legt es an, der Pfeil daneben nimmt es wieder weg
+fn missing(ui: &mut Ui, start: &str) -> Option<Change> {
+    let b = Button::new(RichText::new("not set").size(12.0).color(theme::FAINT)).fill(theme::WELL);
+    let r = ui.add_sized(vec2(ui.available_width(), theme::ROW - 2.0), b).on_hover_text("Click to give a value");
+    r.clicked().then(|| Change::All(typed(start)))
 }
 fn toggle(ui: &mut Ui, on: bool, same: bool) -> Option<Change> {
     let (r, resp) = ui.allocate_exact_size(vec2(30.0, theme::ROW), egui::Sense::click());

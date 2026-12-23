@@ -189,7 +189,7 @@ impl SceneDesc {
             self.scatter.push(c);
         }
         let (point, turn) = (|p| s.point(p), |r| s.turn(r));
-        self.put_yard(p, &Move { point: &point, turn: &turn, name: &full, scale: s.scale });
+        self.put_yard(p, &Move { point: &point, turn: &turn, name: &full, by, scale: s.scale });
         self.lift.extend(p.lift.iter().map(|l| Lift {
             at: s.flat(l.at),
             of: std::array::from_fn(|k| l.of[k].iter().map(|i| i + start[k]).collect()),

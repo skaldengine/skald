@@ -12,6 +12,17 @@ const RULES: &[(&str, &str, &str, &[&str])] = &[
     ("light", "kind", "size", &["rect", "disc", "tube"]),
     ("light", "kind", "two_sided", &["rect", "disc"]),
     ("light", "kind", "radius", &["point", "spot", "tube"]),
+    ("joint", "kind", "to", &["spring", "rope"]),
+    ("joint", "kind", "length", &["spring", "rope"]),
+    ("joint", "kind", "axis", &["hinge", "slider", "ball"]),
+    ("joint", "kind", "limit", &["hinge", "slider", "ball"]),
+    ("joint", "kind", "swing", &["ball"]),
+    ("joint", "kind", "friction", &["hinge", "slider", "ball"]),
+    ("joint", "kind", "target", &["hinge", "slider"]),
+    ("joint", "kind", "speed", &["hinge", "slider"]),
+    ("joint", "kind", "force", &["hinge", "slider"]),
+    ("joint", "kind", "stiffness", &["hinge", "slider", "spring"]),
+    ("joint", "kind", "damping", &["hinge", "slider", "spring"]),
     ("collider", "shape", "size", &["box", "sphere", "capsule", "cylinder"]),
 ];
 /// Anderes im Text, das ein Feld auch bei fremder Form braucht: Bilder und Kegel zielen immer

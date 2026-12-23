@@ -11,6 +11,7 @@ const PAGES: &[(&str, &str)] = &[
     (include_str!("../../../../docs/en/picture.md"), ""),
     (include_str!("../../../../docs/en/materials.md"), ""),
     (include_str!("../../../../docs/en/weather.md"), ""),
+    (include_str!("../../../../docs/en/physics.md"), "physics"),
 ];
 /// Überschriften ohne Schlüssel darin
 const NAMED: &[(&str, &str)] =
@@ -26,7 +27,9 @@ pub fn help(kind: &str, path: &str) -> Option<&'static str> {
     });
     let get = |t: &str, k: &str| all.get(&(t.to_string(), k.to_string())).map(|s| s.as_str()).filter(|s| !s.is_empty());
     let Some((table, last)) = path.rsplit_once('.') else {
-        return get(kind, path).or_else(|| get("entity", path).filter(|_| ["place", "scatter"].contains(&kind)));
+        return get(&format!("[[{kind}]]"), path)
+            .or_else(|| get(kind, path))
+            .or_else(|| get("entity", path).filter(|_| ["place", "scatter"].contains(&kind)));
     };
     let tail = table.rsplit('.').next().unwrap_or(table);
     get(&format!("{kind}.{table}"), last)
@@ -43,6 +46,10 @@ fn read(text: &str, table: &str, m: &mut Words) {
                 None => l.split('`').nth(1).unwrap_or(if table.is_empty() { &name } else { table }).into(),
             };
             at = at.trim_matches(['[', ']']).to_lowercase();
+        }
+        // „`[[rope]]` builds ropes …“: Von hier an geht es um Seile
+        if let Some((k, _)) = l.strip_prefix("`[[").and_then(|l| l.split_once("]]`")) {
+            at = format!("[[{k}]]");
         }
         if let Some((_, k)) = l.split_once("| Key of `") {
             at = k.split('`').next().unwrap_or_default().into();
@@ -102,5 +109,10 @@ mod tests {
         has("entity", "boat.bow", "barge");
         has("water", "sim.rough", "Friction");
         has("water", "swell.spread", "criss-cross");
+        has("rope", "link", "between two joints");
+        has("joint", "limit", "metres for sliders");
+        has("volume", "swirl", "upright axis");
+        has("vehicle", "grip", "tyres");
+        has("cloth", "settle", "already been hanging");
     }
 }
