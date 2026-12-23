@@ -44,8 +44,10 @@ impl Keep for Shelf {
         let done = self.0[0].join(name);
         let part = done.with_extension(format!("part{}", std::process::id()));
         let _ = fs::create_dir_all(&self.0[0]);
-        if fs::write(&part, data).and_then(|_| fs::rename(&part, &done)).is_err() {
+        if let Err(e) = fs::write(&part, data).and_then(|_| fs::rename(&part, &done)) {
             let _ = fs::remove_file(&part);
+            let dir = self.0[0].display();
+            log::warn!("{name} of a landscape could not be stored in {dir}, so every start computes it again: {e}");
         }
         self.tidy();
     }
