@@ -166,6 +166,39 @@ end
 
 Every picture costs about what a whole one of its size costs. Physics, opponents, ruts and sounds are computed once.
 
+## Over the network
+
+With `model = "rollback"` in [`net.toml`](networking.md) every computer computes all cars and only the pedals travel. Your own car answers at once, wheel to wheel contact is the same for everybody, and opponents cost nothing on the line. That is the model for races of up to 8 people.
+
+```toml
+# net.toml
+model = "rollback"
+players = 8
+[thing.car]
+match = "tag:car"
+```
+
+```lua
+-- scripts/ring.luau, for a scene with track = "ring" and preload = ["kestrel"]
+require("skald/race/online").start({ car = "kestrel", cars = 8, laps = 3 })
+```
+
+That is the whole game: whoever connects gets a car on the grid, the race starts when everybody pressed `use` or after `wait` seconds, drivers fill the field up to `cars`. Whoever comes during a race takes over the best placed car of a driver, and for whoever leaves a driver goes on.
+
+| Key | Default | |
+|---|---|---|
+| `car` | required | Name in `cars/`, or `function(player)` that returns one |
+| `cars` | 8 | So many cars race, people and drivers. The [grid](#tracksnametoml) needs as many slots |
+| `least`, `wait`, `again` | 1, 20, 12 | People needed, seconds before the first race and between two |
+| `ready` | `"use"` | Action with which somebody says that they are ready |
+| `laps`, `level`, `makes`, `paints` | 3, 0.8 | As in `race.start` |
+| `view`, `hud` | `"chase"`, true | Camera at the beginning. `hud = false`: draw your own |
+| `on_finish` | | `function(results)` |
+
+`online.state` is `waiting`, `race` or `results`, `online.left` the seconds until the next race, `online.mine()` the [seat](#several-people) at this screen.
+
+With `model = "server"` cars drive on the server, and the pedals of your own car take the way there and back, so use it for games in which driving is not the point. Clients see the cars roll, steer, brake and sound as they do on the server; damage and dirt are not sent.
+
 ## Opponents
 
 ```lua

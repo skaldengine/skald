@@ -128,6 +128,7 @@ impl World {
             damage: 0.0,
             scars: Default::default(),
             held: false,
+            led: false,
             draft: 0.0,
             ghost: 0.0,
             sent: (pos, rot, Vec3::ZERO, Vec3::ZERO),

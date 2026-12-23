@@ -192,6 +192,9 @@ impl Net {
 }
 /// Einen losen Körper stilllegen: Hier bewegt ihn nur der Server
 fn rest(w: &mut World, ent: u32) {
+    if let Some(v) = w.car_mut(ent) {
+        v.led = true;
+    }
     let loose = |b: &Body| b.mass > 0.0;
     let Some(e) = w.get(ent) else { return };
     if e.body.as_ref().is_some_and(loose) {

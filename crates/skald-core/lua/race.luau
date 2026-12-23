@@ -36,7 +36,8 @@ function R.start(o)
     local makes = o.makes or { cars[1].car.make }
     for i = 1, o.rivals or 0 do
         local paint = o.paints and o.paints[(i - 1) % #o.paints + 1]
-        local e = world:spawn({ name = "rival " .. i, car = makes[(i - 1) % #makes + 1], paint = paint })
+        local make = makes[(i - 1) % #makes + 1]
+        local e = world:spawn({ name = "rival " .. i, car = make, paint = paint, tags = { "car" } })
         table.insert(cars, e)
         table.insert(extra, e)
     end
@@ -95,11 +96,13 @@ local function count(dt)
     audio:play("synth:metal", { vol = 0.4, values = { 0.6, 1.7, 0.2, 0 } })
     if o.on_start then go(o.on_start) end
 end
--- Sind alle Menschen im Ziel?
-local function all_home()
+-- Zu Ende ist es, wenn alle Menschen im Ziel sind
+local function finish()
     for _, e in R.players do
         if e.alive and not done[e] then return false end
     end
+    R.state = "finished"
+    if R.options.on_finish then go(function() R.options.on_finish(R.results()) end) end
     return true
 end
 
@@ -117,10 +120,7 @@ on("lap", function(e)
         end
         emit("race_finish", { who = e.who, place = R.place(e.who), time = R.clock })
         if not table.find(R.players, e.who) then return end
-        if all_home() then
-            R.state = "finished"
-            if R.options.on_finish then go(function() R.options.on_finish(R.results()) end) end
-        elseif not c.driver then
+        if not finish() and not c.driver then
             -- Andere fahren noch: Der Computer bringt das Auto aus dem Weg
             c.driver, lent[e.who] = { level = 0.4, pace = 22, mistakes = 0 }, true
         end
@@ -167,6 +167,32 @@ function R.hud(o)
     local hud = require("skald/race/hud")
     if not (o and o.pane) then return hud.draw(R, o) end
     require("skald/drive/hud").pane(o.pane, function(wide, high) hud.draw(R, o, wide, high) end)
+end
+
+-- Ein Mensch geht, der Computer fährt für ihn weiter
+function R.leave(e)
+    local i = R.players and table.find(R.players, e)
+    if not i then return end
+    table.remove(R.players, i)
+    R.player = R.players[1]
+    if e.alive then e.car.driver = { level = R.options.level or 0.8 } end
+    table.insert(extra, e)
+    if R.state == "racing" and #R.players > 0 then finish() end
+end
+-- Ein Mensch kommt mitten im Rennen: Er bekommt das beste Auto, das noch der Computer fährt. nil, wenn es keins gibt
+function R.take()
+    if R.state == "none" or R.state == "finished" then return nil end
+    for _, p in R.order() do
+        if not p.done and p.car.car.driver and not table.find(R.players, p.car) then
+            p.car.car.driver = nil
+            table.insert(R.players, p.car)
+            local k = table.find(extra, p.car)
+            if k then table.remove(extra, k) end
+            R.player = R.player or p.car
+            return p.car
+        end
+    end
+    return nil
 end
 
 -- Meisterschaft: mehrere Rennen, Punkte bleiben in `store`

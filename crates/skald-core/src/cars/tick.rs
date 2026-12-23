@@ -62,6 +62,10 @@ impl Garage {
         self.cars.retain(|id, _| w.index(*id).is_some());
         for (id, v) in &mut self.cars {
             let Some(e) = w.get(*id) else { continue };
+            if v.led {
+                v.car.follow(e.pos, e.rot.normalize(), w.dt);
+                continue;
+            }
             if e.pos.distance_squared(v.car.origin()) > 1e-4 || e.rot.dot(v.car.s.rot).abs() < 0.99999 {
                 v.car.place(e.pos, e.rot.normalize(), 0.0);
                 v.lap.moved();
@@ -88,7 +92,7 @@ impl Garage {
             .collect();
         for (id, v) in &mut self.cars {
             let Some(line) = &v.line else { continue };
-            let Some(d) = &mut v.driver else { continue };
+            let Some(d) = v.driver.as_mut().filter(|_| !v.led) else { continue };
             // Können, Nässe und Schnee entscheiden, wie schnell die Kurven gehen
             let basis = [d.pilot.mood.use_of_grip(), w.weather.wet.min(1.0), white];
             if basis.iter().zip(d.basis).zip([0.01, 0.04, 0.2]).any(|((a, b), much)| (a - b).abs() > much) {
@@ -145,6 +149,12 @@ impl Garage {
         let track = self.track.clone().filter(|t| !t.road.desc.on_land());
         for (id, v) in &mut self.cars {
             v.ghost = (v.ghost - dt).max(0.0);
+            if v.led {
+                let (pos, rot) = (v.car.origin(), v.car.s.rot);
+                w.phys.car_send(*id, pos, rot, Vec3::ZERO, Vec3::ZERO);
+                v.sent = (pos, rot, Vec3::ZERO, Vec3::ZERO);
+                continue;
+            }
             let c = &mut v.car;
             let wanted = c.pedals;
             if v.held {

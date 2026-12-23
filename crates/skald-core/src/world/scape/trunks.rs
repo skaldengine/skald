@@ -1,9 +1,9 @@
-//! Stämme, gegen die man läuft und fährt: Körper gibt es nur um Figuren, Autos und lose Teile. Alles hängt allein davon ab, wo die
-//! sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
+//! Stämme, gegen die man läuft und fährt: Körper gibt es nur um Figuren, Autos und lose Teile. Alles hängt allein davon
+//! ab, wo die sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
 use super::Scape;
 use crate::{scene::ColliderDesc, world::World};
 use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 /// Kante eines Felds
 const EDGE: f32 = 16.0;
@@ -28,7 +28,7 @@ pub(super) fn shape_of(k: &skald_land::desc::PlantDesc, mesh: bool, yaw: f32) ->
     (ColliderDesc { shape: shape.into(), size, material, ..Default::default() }, turn)
 }
 /// Stämme eines Felds: Pflanze und Körper
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Cell {
     list: Vec<(u64, u32)>,
     /// Bild, in dem zuletzt jemand in der Nähe war
@@ -43,7 +43,22 @@ impl Cell {
         Some(self.list.swap_remove(k).1)
     }
 }
+/// Was gerade fest dasteht und was gefällt ist, zum Zurückspulen. Die Körper selbst merkt sich die Physik
+#[derive(Clone)]
+pub struct Rooted {
+    trunks: BTreeMap<(i32, i32), Cell>,
+    felled: HashSet<u64>,
+    next: u32,
+    tick: u32,
+}
 impl Scape {
+    pub fn keep(&self) -> Rooted {
+        Rooted { trunks: self.trunks.clone(), felled: self.felled.clone(), next: self.next, tick: self.tick }
+    }
+    pub fn go_back(&mut self, k: &Rooted) {
+        let k = k.clone();
+        (self.trunks, self.felled, self.next, self.tick) = (k.trunks, k.felled, k.next, k.tick);
+    }
     /// Pflanze, zu der dieser Körper gehört
     pub fn plant_of(&self, body: u32) -> Option<u64> {
         if !is_plant(body) {

@@ -65,6 +65,8 @@ pub struct Vehicle {
     pub scars: Scars,
     /// Festgehalten bis zum Start
     pub held: bool,
+    /// Gefahren wird es auf dem Server, hier sieht man es nur
+    pub led: bool,
     pub draft: f32,
     /// Zeit, in der es nach einem Zurücksetzen durch andere hindurchfährt
     pub ghost: f32,

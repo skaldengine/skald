@@ -15,6 +15,9 @@ impl Garage {
             let Some(v) = self.cars.get_mut(&id) else { continue };
             v.since_crash += w.dt;
             v.bang = (v.bang - w.dt * 3.0).max(0.0);
+            if v.led {
+                continue;
+            }
             let Some((vel, spin)) = w.phys.velocity(id) else { continue };
             let (_, _, was, turned) = v.sent;
             let (dv, dw) = (vel - was, spin - turned);
