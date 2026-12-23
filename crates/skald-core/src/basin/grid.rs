@@ -146,6 +146,17 @@ impl Grid {
         let low = near.iter().filter(|n| self.h[**n] > DRY).map(|n| self.bed[*n] + self.h[*n]).fold(f32::MAX, f32::min);
         self.bed[k] > low + 0.2
     }
+    /// Spiegel des Wassers, das an diese trockene Zelle stößt, falls sie wie eine Wand daraus aufragt
+    pub fn beside(&self, k: usize) -> Option<f32> {
+        let (i, j) = (k % self.nx, k / self.nx);
+        if i == 0 || j == 0 || i + 1 >= self.nx || j + 1 >= self.nz {
+            return None;
+        }
+        let row = |k: usize| [k - 1, k, k + 1];
+        let near = [row(k - self.nx), row(k), row(k + self.nx)].into_iter().flatten();
+        let y = near.filter(|n| self.h[*n] > DRY).map(|n| self.level(n)).fold(f32::MIN, f32::max);
+        (y > f32::MIN && self.bed[k] > y + self.cell.max(0.3)).then_some(y)
+    }
     /// Steht hier ein Tor oder eine dünne Wand zwischen zwei verschieden hohen Spiegeln?
     pub fn bars(&self, k: usize) -> bool {
         let (i, j) = (k % self.nx, k / self.nx);
