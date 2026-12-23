@@ -54,6 +54,10 @@ impl Store {
         })
     }
 
+    /// Die Welt liegt um `by` verschoben. Sonst hielte `LightGpu::since` jede Lampe für bewegt, und alles rauschte neu
+    pub fn shift(&mut self, by: Vec3) {
+        self.old.iter_mut().for_each(|l| l.pos = (Vec3::from(l.pos) + by).into());
+    }
     /// Lampen des Bildes `n` eintragen. Zuerst in der Liste steht, was das Spiel für die wichtigste hält.
     pub fn place(&mut self, cmd: &Cmd, lamps: &[Lamp], res: &Resources, pics: &Pictures, cam: Vec3, n: u64) {
         let far = |l: &Lamp| l.pos.distance(cam) - l.range;

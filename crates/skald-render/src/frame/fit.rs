@@ -23,7 +23,7 @@ impl Passes {
     pub fn visible(&self) -> &skald_gpu::Buffer {
         self.geometry.clusters()
     }
-    /// Spuren im Schnee ziehen mit um, siehe [`Renderer::shift`]
+    /// Spuren im Schnee und der Vergleich der Lampen ziehen mit um, siehe [`Renderer::shift`]
     pub fn shift(&mut self, by: Vec3) {
         self.tracks.center += Vec2::new(by.x, by.z);
         self.water.shift(Vec2::new(by.x, by.z));
@@ -31,5 +31,6 @@ impl Passes {
         self.weather.shift(Vec2::new(by.x, by.z));
         self.effects.shift(by);
         self.contact.shift();
+        self.lighting.lamps.shift(by);
     }
 }
