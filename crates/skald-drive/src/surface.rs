@@ -90,6 +90,8 @@ pub struct Spot {
     pub dist: f32,
     pub normal: Vec3,
     pub surface: u8,
+    /// Faktor auf die Haftung des Belags, 1 = wie er in der Liste steht
+    pub grip: f32,
     /// 0 trocken, 1 nass, darüber steht Wasser in Millimetern minus 1
     pub wet: f32,
     /// Glatt genug für eine einzige Probe je Rad
@@ -115,6 +117,7 @@ impl Ground for Flat {
             dist,
             normal: Vec3::Y,
             surface: self.surface,
+            grip: 1.0,
             wet: self.wet,
             even: true,
             who: 0,

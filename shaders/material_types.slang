@@ -35,7 +35,7 @@ struct Material {
     float vary; // wie verschieden Dinge aus demselben Material aussehen
     uint stack, stack_n; // weitere Lagen: erste Zeile in der Materialtabelle und wie viele
     float relief; // höchste Stelle aller Lagen
-    float pane; // so viel Licht kommt von der anderen Seite durch, siehe pane.slang
+    float pane; // so viel Licht kommt von der anderen Seite durch, siehe pane_kind.slang
     Glass glass;
     Paint paint;
 };
@@ -53,5 +53,7 @@ static const uint M_GRAIN = 1024;
 static const uint M_MOUNTAIN = 2048;
 static const uint M_CUT = 4096; // Blatt: Deckkraft statt Höhe im Alphakanal, Licht scheint durch
 static const uint M_EVERGREEN = 8192; // färbt sich im Herbst nicht
+static const uint M_OWN = 1u << 30; // Shader des Spiels
+static const uint M_PIERCED = 1u << 29; // der macht Löcher
 static const uint M_FUR = 1u << 19; // Haare: Emission trägt dann die Richtung der Strähne
 static const float LEAF = .45; // Kennung im vierten Materialkanal

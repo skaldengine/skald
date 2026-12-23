@@ -1,10 +1,13 @@
 // Bewegte Ecken: Skelett, Wind, niedergetretene Halme und Spuren im Schnee, für dieses und das letzte Bild.
 #pragma once
-#include "cluster.slang"
+#include "cluster_grow.slang"
 #include "ground_maps.slang"
 #include "land_types.slang"
 #include "math.slang"
 #include "noise.slang"
+#ifdef OWN
+#include "own_move.slang"
+#endif
 
 /// Auslenkung durch den Wind. amount: wie weich die Ecke ist, t: Sekunden
 float3 wind(Frame* f, float3 w, float amount, float t) {
@@ -104,4 +107,7 @@ void corner(Frame* f, Instance* i, Mesh* m, Slab s, uint k, float3 p, uint color
     }
     if ((i->flags & I_LAND) != 0) land_corner(f, i, m->verts[figure_vertex(m, s.c, k)].uv.x, p, pp);
     place(f, i, p, pp, color, w, wp);
+#ifdef OWN
+    own_corner(f, i, m, s, k, w, wp);
+#endif
 }

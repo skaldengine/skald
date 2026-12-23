@@ -25,45 +25,30 @@ From outside, `--game` takes the path: `skald --game path/to/mygame check`. If t
 
 ### `skald new NAME`
 
-Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `platformer`, `topdown`, `strategy`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `platformer`, `platformer2d`, `topdown`, `topdown2d`, `racing`, `strategy`, `town`, `tactics`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ### `skald import FILE`
 
-Brings a glTF 2.0 model (`.glb` or `.gltf`) into the game chosen with `--game`.
+Brings a model, a figure or a motion of another program into the game chosen with `--game`: glTF 2.0 (`.glb`, `.gltf`), VRM (`.vrm`, `.vrma`), FBX (`.fbx`), OBJ (`.obj`) and `.bvh`. `FILE` may also be a [folder](importing.md#a-whole-folder) with many of them, or the name of an [earlier import](importing.md#importing-again) to repeat it. [Models from other programs](importing.md) says what becomes of meshes, skeletons, materials and lamps.
 
 | Option | Default | |
 |---|---|---|
-| `--name` | file name | Name of the model in the game |
+| `--name` | file name | Name of the model in the game. With a folder it goes in front of each file name |
 | `--scale` | 1 | For example 0.01 if the file was made in centimetres |
-| `--turn DEG` | 180 | Turns the model around the vertical axis. glTF looks along +z, Skald along −z. For a human skeleton the engine sees from left and right which way it faces. |
+| `--turn DEG` | 180 | Turns the model around the vertical axis. glTF and FBX look along +z, Skald along −z. For a human skeleton the engine sees from left and right which way it faces. |
+| `--scene NAME` | the first | Scene in the file, if it has several |
 | `--split` | off | One model per object in the file, named after the objects, each standing at its own origin. For sets of rocks or plants. |
 | `--static` | off | Leave out the skeleton. The model keeps the pose of the file. |
 | `--masks` | off | The vertex colours are [Skald masks](architecture.md#skraw-source-mesh), not a colour |
+| `--calm` | off | Cut-out parts do not sway in the wind |
+| `--no-motions` | off | Only the model, not its animations |
+| `--motions` | off | Only the animations, not the model |
 
-It writes `models/<name>.skraw`, the texture sets, and sections in `materials.toml`. Existing sections are not changed. To get a fresh one, delete it and import again. A second import replaces the model and the textures.
+It writes `models/<name>.skraw`, the texture sets, and sections in `materials.toml`. A second import replaces the model, the textures and the motions. In `materials.toml` it changes only what has changed in the file and keeps [what you have set yourself](importing.md#importing-again). To get a fresh section, delete it and import again.
 
-**Skeletons.** A human skeleton is recognised by its bone names (Mixamo, Unreal, Rigify, Biped, VRM and similar). It is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files. Check the printed roles. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
+**Skeletons.** A human skeleton is recognised by its bone names: Mixamo, Unreal, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, Synty and similar, also skeletons named after joints (`Knee` instead of `Shin`). A `.vrm` file says itself which bone is which. If bones are not recognised, the import lists them: assign them in a TOML file, `fore_l = "MyElbowL"`, and pass it with `--bones FILE`. Feet that hang on the root for the controls of another program are put back on the shins. The skeleton is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files. Check the printed roles. [Characters of your own](own-characters.md) goes through it step by step. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
 
-**Morph targets** become the shapes of a [face](faces.md#the-model). Their names are kept.
-
-**Vertex colours.** Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each.
-
-**Glow.** A material that emits light needs `glow = 1` on the entity.
-
-| Not supported | What happens |
-|---|---|
-| Animation clips | Left out. Import them with `--motions` or write [clips](animation.md) as poses. |
-| Transparency: `BLEND` and `MASK` | Drawn opaque. Give the material [`glass` or `veil`](transparency.md) |
-| Draco, meshopt and other required extensions | Error |
-| WebP and KTX2 textures | Error |
-| Instancing (`EXT_mesh_gpu_instancing`) | Ignored. Use [`[[scatter]]`](scene-format.md#scatter-many-copies). |
-| A texture with other UVs than the colour texture | Left out |
-| Points and lines | Left out |
-| Clearcoat, sheen, transmission and similar material extensions | Ignored |
-
-The import names what it left out.
-
-**Motions.** `--motions`, a `.bvh` file or a `.toml` recipe brings in recorded animation instead of a model. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
+**Motions.** A file with a skeleton and animations brings both. `--motions`, a `.bvh` or `.vrma` file or a `.toml` recipe bring in only recorded animation, a folder with `--motions` those of all its files. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
 
 ### `skald motions [NAME…]`
 
@@ -147,6 +132,10 @@ Opens the [editor](editor.md) on the game chosen with `--game`: the running game
 
 Compares the [upscalers](upscaling.md#compare-for-yourself) on the same moving scene, with pictures and numbers. `--between` checks frame generation.
 
+### `skald calm [PATH…]`
+
+Measures how much the picture [flickers](calm.md) along the camera paths of `calm.toml`, and with `--without all` where it comes from.
+
 ### `skald film --to SECS`
 
 Renders a film without a window. The engine calculates every step of 1/60 s from the start of the scene and draws each picture completely, so the speed of the computer does not matter. Music, sounds and voices are recorded in step with the pictures. Nobody presses a button unless `--bot` names a player from `bots/`. Otherwise steer the game with `--eval`.
@@ -189,7 +178,7 @@ Computes the sound of a scene without loudspeakers and without a graphics card, 
 
 ### `skald check`
 
-Checks all files and starts every scene. No graphics card needed. Gives a hint about scene files that have grown too long. See [Testing](testing.md#skald-check).
+Checks all files and starts every scene. No graphics card needed. Gives hints about what is no error but often becomes one. `--all` names every missing model and texture set, not only the first five. See [Testing](testing.md#skald-check).
 
 ### `skald test [bot] [--jobs N]`
 
@@ -389,10 +378,11 @@ Keys for `set` and `variants`:
 |---|---|
 | `env.<value>` | [Environment](scene-format.md#env-light-weather-look), also deeper: `env.grade.temperature` |
 | `sky.<key>`, `weather.state` | [Time of day and weather](weather.md), also `weather.wet`, `weather.puddles`, `weather.snow_depth` |
-| `material.<name>.<path>` | For example `material.gold.a.rough` |
+| `material.<name>.<path>` | For example `material.gold.a.rough`, with a [shader of the game](shaders.md) also `material.ice.values.melt` |
+| `<entity>.shade.<value>` | The same for one thing: `block.shade.melt` |
 | `canvas.<key>`, `layer.<name>.<key>` | In [2D scenes](2d.md#canvas): `canvas.look.bloom`, `canvas.ambient`, `layer.far.haze` |
 | `<entity>.<value>` | `pos`, `yaw`, `scale`, `tint`, `glow`, `snow`, `visible`, `dissolve` |
-| `quality.<value>` | `scale`, `gi`, `lod`, `sharpen`, `weather`, only for trying out. The player's [quality](settings.md#quality) is `skald settings graphics.preset low`. |
+| `quality.<value>` | `scale`, `gi`, `lod`, `fade`, `sharpen`, `weather`, only for trying out. The player's [quality](settings.md#quality) is `skald settings graphics.preset low`. |
 | `time.scale` | |
 | `feature.<name>` | An [optional feature](graphics-cards.md#optional-features) of the graphics card, `true` or `false` |
 
@@ -438,5 +428,5 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/recipes/` | Pictures and cost of the examples |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
-| `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `~/.local/share/<game>/`. |
+| `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `$XDG_DATA_HOME/<game>/`, usually `~/.local/share/<game>/`. |
 | `%APPDATA%/<game>/pipelines.bin` | The driver's compiled pipelines in finished games |

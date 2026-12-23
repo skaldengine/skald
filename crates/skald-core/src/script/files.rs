@@ -14,7 +14,7 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 109] = [
+pub const STD: [(&str, &str); 119] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
@@ -30,6 +30,8 @@ pub const STD: [(&str, &str); 109] = [
     ("skald/drive/hud", include_str!("../../lua/drive/hud.luau")),
     ("skald/race", include_str!("../../lua/race.luau")),
     ("skald/race/ghost", include_str!("../../lua/race/ghost.luau")),
+    ("skald/race/cup", include_str!("../../lua/race/cup.luau")),
+    ("skald/race/online", include_str!("../../lua/race/online.luau")),
     ("skald/race/hud", include_str!("../../lua/race/hud.luau")),
     ("skald/pack", include_str!("../../lua/pack.luau")),
     ("skald/story", include_str!("../../lua/story.luau")),
@@ -95,6 +97,10 @@ pub const STD: [(&str, &str); 109] = [
     ("skald/shooter/past", include_str!("../../lua/shooter/past.luau")),
     ("skald/shooter/show", include_str!("../../lua/shooter/show.luau")),
     ("skald/shooter/far", include_str!("../../lua/shooter/far.luau")),
+    ("skald/shooter/ride", include_str!("../../lua/shooter/ride.luau")),
+    ("skald/shooter/ride/desc", include_str!("../../lua/shooter/ride/desc.luau")),
+    ("skald/shooter/ride/harm", include_str!("../../lua/shooter/ride/harm.luau")),
+    ("skald/shooter/scope", include_str!("../../lua/shooter/scope.luau")),
     ("skald/shooter/keys", include_str!("../../lua/shooter/keys.luau")),
     ("skald/match/wire", include_str!("../../lua/match/wire.luau")),
     ("skald/match/drive", include_str!("../../lua/match/drive.luau")),
@@ -102,6 +108,8 @@ pub const STD: [(&str, &str); 109] = [
     ("skald/match/client", include_str!("../../lua/match/client.luau")),
     ("skald/match/online", include_str!("../../lua/match/online.luau")),
     ("skald/shooter/play", include_str!("../../lua/shooter/play.luau")),
+    ("skald/shooter/skills", include_str!("../../lua/shooter/skills.luau")),
+    ("skald/shooter/seat", include_str!("../../lua/shooter/seat.luau")),
     ("skald/shooter/hands", include_str!("../../lua/shooter/hands.luau")),
     ("skald/ai/gunner", include_str!("../../lua/ai/gunner.luau")),
     ("skald/ai/gunner/aim", include_str!("../../lua/ai/gunner/aim.luau")),
@@ -118,7 +126,9 @@ pub const STD: [(&str, &str); 109] = [
     ("skald/match/board", include_str!("../../lua/match/board.luau")),
     ("skald/match/board/places", include_str!("../../lua/match/board/places.luau")),
     ("skald/match/board/talk", include_str!("../../lua/match/board/talk.luau")),
+    ("skald/match/board/ride", include_str!("../../lua/match/board/ride.luau")),
     ("skald/match/news", include_str!("../../lua/match/news.luau")),
+    ("skald/match/ranks", include_str!("../../lua/match/ranks.luau")),
     ("skald/match/replay", include_str!("../../lua/match/replay.luau")),
     ("skald/match/trials", include_str!("../../lua/match/trials.luau")),
     ("skald/overview", include_str!("../../lua/overview.luau")),
@@ -207,5 +217,6 @@ fn data(lua: &Lua, n: &str, packs: &Packages, seen: &Read) -> R<Value> {
         return bad(format!("data(\"{n}\"): {} is missing", p.display()));
     };
     seen.borrow_mut().push(p);
-    lua.to_value(&*code::table(n, &s)?)
+    // Ohne Kennzeichen für Listen: table.clone soll auch mit ihnen gehen
+    lua.to_value_with(&*code::table(n, &s)?, mlua::serde::SerializeOptions::new().set_array_metatable(false))
 }

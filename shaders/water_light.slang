@@ -94,12 +94,12 @@ float3 body(Frame* f, Spot s, Water* w, Below b, Foam m, float3 sun) {
     float lang = b.way + b.deep * .7;
     float3 tr = exp(-w->absorb * lang), sc = 1 - exp(-w->murk * lang);
     float ph = .6 + 1.6 * pow(saturate(dot(s.d, f->sun_dir)), 4);
-    float3 innen = w->color * (sun * .30 * ph + ambient_mean(f, s.p)) * (float3(.4) + .6 * tr);
+    float3 innen = w->color * (sun * .30 * ph + ambient_down(f, s.p)) * (float3(.4) + .6 * tr);
     float3 c = b.c * tr * (1 - sc) + innen * sc;
     // Luftblasen unter der Oberfläche: Wildwasser ist milchig hell
     if (m.amount > .02 && s.steep < .6) {
         float3 milch = (w->color * 1.1 + float3(.115, .158, .148))
-            * (sun * saturate(f->sun_dir.y) / PI + ambient_mean(f, s.p));
+            * (sun * saturate(f->sun_dir.y) / PI + ambient_down(f, s.p));
         c = lerp(c, milch, smoothstep(0, 1, m.cloud) * smoothstep(.02, .25, m.amount) * .55 * (1 - exp(-s.thick * 5)));
     }
     return c;
@@ -111,11 +111,12 @@ float3 mirror(Frame* f, Spot s, float3 o, float3 n, float waves, bool back, inou
     float a = .02 + .09 * smoothstep(10, 160, s.dist) * waves;
     float3 q = reflect(s.d, normalize(n + (bl.y - .5) * float3(a, 0, 0) + (bl.x - .5) * float3(0, 0, a)));
     if (!back && q.y < .01 && s.steep < .4) q = normalize(float3(q.x, .01 + abs(q.y) * .2, q.z));
-    Hit h = trace(f, o, q, float4(50, 100, 160, 240)[f->water - 1], .004 + a * .2);
+    Hit h;
+    float3 c = trace_lit(f, o, q, float4(50, 100, 160, 240)[f->water - 1], .004 + a * .2, 1, true, r, h);
     float3 shine;
     Light lamp;
     if (f->lamps->shown_n > 0 && lamp_seen(f, o, q, h.t, shine, lamp)) return limit(shine, f, 40);
-    float3 c = h.sky ? sky_full(f, q, false) : limit(shade(f, h, q, r, 1, true), f, 40);
+    c = h.sky ? sky_full(f, q, false) : limit(c, f, 40);
     if (!h.sky) {
         float k = 1 - exp(-max(h.t - 8, 0) * f->fog_density * .5);
         c = lerp(c, sky_base(f, normalize(float3(q.x, .05, q.z))) * .8, k);
@@ -127,7 +128,7 @@ float3 mirror(Frame* f, Spot s, float3 o, float3 n, float waves, bool back, inou
 float3 light_on_foam(Frame* f, Spot s, Foam m, float3 n, float3 sun, inout uint r, float2 bl) {
     float wr = saturate(dot(m.n, f->sun_dir) * .70 + .30);
     float3 licht = sun * (wr + .55 * pow(saturate(dot(s.d, f->sun_dir)), 3)) / PI
-        + ambient_mean(f, s.p) * lerp(.45, 1, m.n.y * .5 + .5);
+        + ambient_down(f, s.p) * lerp(.45, 1, m.n.y * .5 + .5);
     licht *= m.grain;
     Light l;
     float3 ld, e;

@@ -8,7 +8,7 @@ use skald_scene::{
     EntityDesc, PrefabDesc, SceneDesc,
     flat2d::{
         solid::Solids,
-        tiles::{Edge, MapDesc, TileMap, Tiled, edges, solids, triangles},
+        tiles::{Edge, MapDesc, TileMap, edges, is_drawn, open, solids, triangles},
     },
 };
 use std::sync::Arc;
@@ -17,18 +17,20 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub struct Placed {
     pub map: TileMap,
+    /// Wie sie in der Datei steht, für den Spielstand. Kostet nichts, bis ein Skript eine Kachel ändert
+    pub first: TileMap,
     pub laid: Arc<Laid>,
     pub layer: usize,
     pub order: f32,
     pub tint: [f32; 3],
 }
-/// Alles Feste aus den Karten
-#[derive(Default)]
+/// Alles Feste aus den Karten. Kopien teilen sich, was groß ist
+#[derive(Clone, Default)]
 pub struct Stage {
     pub maps: Vec<Placed>,
     pub solids: Solids,
-    pub edges: Vec<Edge>,
-    pub mass: Vec<Vec2>,
+    pub edges: Arc<Vec<Edge>>,
+    pub mass: Arc<Vec<Vec2>>,
     /// Summe der Stände aller Karten, für die das hier gilt
     built: Option<u32>,
 }
@@ -46,13 +48,18 @@ impl Plane {
     pub(crate) fn lay(&mut self, d: &MapDesc) -> Result<Vec<Guest>> {
         let texels = self.desc.canvas.texels;
         let tint = d.tint.unwrap_or([1.0; 3]);
-        if d.file.ends_with(".tmj") {
-            let t = Tiled::load(&d.file, d.pos.into(), texels, |n| self.shelf.read(n))?;
+        if is_drawn(&d.file) {
+            let t = open(d, texels, &|n: &str| self.shelf.read(n))?;
+            let mut sets: Vec<Arc<Laid>> = vec![];
             for l in t.layers {
-                let name = if d.layer.is_empty() { &l.layer } else { &d.layer };
+                // Was nur fest ist, gehört zur Spielebene
+                let name = if d.layer.is_empty() || l.map.hidden { &l.layer } else { &d.layer };
                 let layer = self.desc.layer(name)?;
-                let laid = self.shelf.wrap(l.map.set.clone());
-                self.stage.maps.push(Placed { map: l.map, laid, layer, order: d.order, tint });
+                // Ebenen mit demselben Satz teilen sich seine Bilder
+                let known = sets.iter().find(|s| Arc::ptr_eq(&s.set, &l.map.set)).cloned();
+                let laid = known.unwrap_or_else(|| self.shelf.wrap(l.map.set.clone()));
+                sets.push(laid.clone());
+                self.stage.maps.push(Placed { first: l.map.clone(), map: l.map, laid, layer, order: d.order, tint });
             }
             return Ok(t.things.into_iter().map(|t| (t.class, t.pos, t.name)).collect());
         }
@@ -63,7 +70,7 @@ impl Plane {
             d.rows = String::from_utf8(self.shelf.read(&d.file)?).with_context(|| format!("{} is not text", d.file))?;
         }
         let (map, spots) = TileMap::parse(&d, laid.set.clone(), texels)?;
-        self.stage.maps.push(Placed { map, laid, layer, order: d.order, tint });
+        self.stage.maps.push(Placed { first: map.clone(), map, laid, layer, order: d.order, tint });
         Ok(spots.into_iter().map(|(c, p)| (d.things[&c.to_string()].clone(), p, String::new())).collect())
     }
     /// Zieht diese Ebene mit der Kamera mit? Nur dort ist etwas fest
@@ -78,7 +85,7 @@ impl Plane {
         }
         self.stage.built = Some(now);
         self.stage.solids.clear();
-        (self.stage.edges, self.stage.mass) = Default::default();
+        let (mut lines, mut mass) = (vec![], vec![]);
         for i in 0..self.stage.maps.len() {
             if !self.is_ground(self.stage.maps[i].layer) {
                 continue;
@@ -86,9 +93,10 @@ impl Plane {
             let m = &self.stage.maps[i].map;
             let all = solids(m);
             let dark = m.shades(24);
-            (self.stage.edges.extend(edges(&dark)), self.stage.mass.extend(triangles(&dark)));
+            (lines.extend(edges(&dark)), mass.extend(triangles(&dark)));
             all.into_iter().for_each(|s| self.stage.solids.add(s));
         }
+        (self.stage.edges, self.stage.mass) = (Arc::new(lines), Arc::new(mass));
         self.space.set_ground(self.stage.solids.still());
     }
     /// Karten auf der Spielebene, die oberste zuerst

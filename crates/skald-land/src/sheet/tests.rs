@@ -14,6 +14,7 @@ fn pieces_meet_and_cut_where_asked() {
     let p = pieces(0.0, 130.0, &[60.0, 129.8]);
     assert!(p.windows(2).all(|w| w[0][1] == w[1][0]) && p.iter().any(|p| p[0] == 60.0));
     assert_eq!((p[0][0], p.last().unwrap()[1]), (0.0, 130.0));
+    assert_eq!(pieces(0.0, 0.6, &[0.3]), [[0.0, 0.6]]);
 }
 #[test]
 fn a_road_lies_on_what_you_walk_on() {

@@ -96,7 +96,7 @@ impl Project {
     /// Neue, leere Datei. Auf der Platte entsteht sie beim Speichern.
     pub fn create(&mut self, file: &str) -> Result<()> {
         let known = [".toml", ".talk", ".luau"].iter().any(|e| file.ends_with(e));
-        ensure!(known && !file.contains('\\'), "'{file}' has to be a path like scenes/x/rocks.toml");
+        ensure!(known && !file.contains(['\\', ':']), "'{file}' has to be a path like scenes/x/rocks.toml");
         ensure!(!file.split('/').any(|p| p.is_empty() || p == ".."), "'{file}' has to stay inside the game folder");
         let old = self.files.get(file);
         let free = old.map_or_else(|| !self.game.join(file).exists(), |f| f.is_gone());

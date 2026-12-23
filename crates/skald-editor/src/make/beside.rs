@@ -127,6 +127,10 @@ fn track(cx: &mut Cx, key: &str, length: f32, mut v: Value) {
         let files = cx.ed.docs.beside_files("track");
         ensure!(!files.is_empty(), "This scene has no race track. Write track = \"name\" and make tracks/name.toml");
         let r = viewport::street(cx).context("The file of the track has an error, repair it first")?;
+        ensure!(
+            !r.desc.on_land(),
+            "This track follows a road of the landscape: give the [[spline]] there a kerb or things along it"
+        );
         let near = r.place(viewport::ahead(cx)).context("Look at the road first: it is made where you look")?;
         let from = (viewport::turned(&r, near.s) - length * 0.5).max(0.0).round();
         (v["from"], v["to"]) = (json!(from), json!((from + length).min(r.len.floor())));

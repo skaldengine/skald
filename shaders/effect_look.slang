@@ -175,16 +175,3 @@ float4 speck(Look v, bool wet) {
     float3 c = v.sun * (.12 + (wet ? .30 : .55) * p) + v.lamp * .16 + v.sky * 1.0;
     return float4(v.color.rgb * lerp(float3(1), c, saturate(v.lit)) * a, a);
 }
-/// Farbe mit Deckkraft malgenommen, a = 0 leuchtet nur
-float4 seen_as(Look v) {
-    switch (uint(v.k.x + .5)) {
-    case L_SMOKE: return smoke(v);
-    case L_GLOW: return glow(v, false);
-    case L_CHUNK: return chunk(v);
-    case L_SPARK: return glow(v, true);
-    case L_FLAME: return flame(v);
-    case L_DROP: return speck(v, true);
-    case L_LEAF: return leaf(v);
-    default: return speck(v, false);
-    }
-}

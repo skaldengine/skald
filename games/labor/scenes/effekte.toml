@@ -8,6 +8,7 @@ sun_height = 9
 sun_color = [1.0, 0.62, 0.36]
 sun_strength = 5.0
 moon = false
+aurora = 0
 sky = 0.75
 clouds = 0.45
 zenith = [0.050, 0.085, 0.17]

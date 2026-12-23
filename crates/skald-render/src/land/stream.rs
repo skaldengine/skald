@@ -4,6 +4,7 @@ use super::{
     look::LandLook,
     plants::{Plants, Shown},
     rock::Rocks,
+    sight::{Sight, wishes},
     slots::Slots,
 };
 use crate::{
@@ -16,7 +17,7 @@ use glam::{Mat4, Vec3};
 use skald_gpu::Gpu;
 use skald_land::{
     Flora, Land, Shell,
-    tile::{Key, Known, Pick, Tree},
+    tile::{Key, Known, Tree},
 };
 use std::{
     collections::HashMap,
@@ -24,8 +25,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// So lange braucht eine neue Kachel von der groben zu ihrer eigenen Gestalt
-const GROW: f32 = 0.45;
 /// So viele Bilder bleibt eine Kachel, die niemand zeichnet
 const KEEP: u64 = 240;
 /// So viele Bilder nach dem letzten Blick darauf darf wieder gesucht werden, was fehlt
@@ -37,8 +36,6 @@ struct Tile {
     y: [f32; 2],
     /// Bild, in dem sie zuletzt zu sehen war
     seen: u64,
-    /// 1 = noch ganz in der Gestalt der gröberen
-    young: f32,
 }
 pub struct LandStream {
     pub land: Arc<Land>,
@@ -50,7 +47,8 @@ pub struct LandStream {
     plants: Option<Plants>,
     have: HashMap<Key, Tile>,
     known: Known,
-    draw: Vec<Pick>,
+    /// Je Kamera
+    sights: Vec<Sight>,
     want: Vec<Key>,
     n: u64,
 }
@@ -77,7 +75,7 @@ impl LandStream {
             plants,
             have: HashMap::new(),
             known: Known::new(),
-            draw: vec![],
+            sights: vec![],
             want: vec![],
             n: 0,
         })
@@ -86,22 +84,23 @@ impl LandStream {
     pub fn calm(&self, on: bool) {
         self.hands.calm(on);
     }
-    /// Kacheln und Stücke mit Pflanzen, die für diesen Blick noch fehlen
+    /// Kacheln und Stücke mit Pflanzen, die für diese Blicke noch fehlen
     pub fn missing(&self) -> usize {
         self.want.len() + self.plants.as_ref().map_or(0, Plants::missing)
     }
     /// Kacheln auf der Karte, davon im Bild, Pflanzen im Umkreis, und Bytes ohne die Netze für Strahlen
     pub fn count(&self) -> (usize, usize, usize, u64) {
         let plants = self.plants.as_ref().map_or(0, Plants::count);
-        (self.have.len(), self.draw.len(), plants, self.slots.bytes())
+        let drawn = self.sights.iter().map(|s| s.draw.len()).sum();
+        (self.have.len(), drawn, plants, self.slots.bytes())
     }
 
-    /// Bis alles für diesen Blick da ist, höchstens so lange. Rückgabe: ob nichts mehr fehlt
-    pub fn arrive(&mut self, res: &mut Resources, eye: Vec3, limit: Duration) -> Result<bool> {
+    /// Bis alles für diese Blicke da ist, höchstens so lange. Rückgabe: ob nichts mehr fehlt
+    pub fn arrive(&mut self, res: &mut Resources, eyes: &[Vec3], limit: Duration) -> Result<bool> {
         let t = Instant::now();
-        let grown = self.plants.as_mut().is_none_or(|p| p.arrive(eye, limit));
+        let grown = self.plants.as_mut().is_none_or(|p| p.arrive(res, eyes, limit));
         loop {
-            self.select(eye);
+            self.select(eyes);
             if self.want.is_empty() {
                 return Ok(grown);
             }
@@ -112,70 +111,67 @@ impl LandStream {
             }
         }
     }
-    /// Einmal je Bild: Fertiges einhängen, Neues bestellen, Altes abgeben und alle sichtbaren Kacheln ins Bild stellen
-    pub fn frame(&mut self, res: &mut Resources, v: &mut View, s: &Shown) -> Result<()> {
+    /// Einmal je Bild: Fertiges einhängen, Neues bestellen, Altes abgeben und jeder Kamera hinstellen, was sie sieht
+    pub fn frame(&mut self, res: &mut Resources, views: &mut [View], s: &Shown) -> Result<()> {
         self.n += 1;
         self.slots.tidy(self.n);
+        // Danach kommt und geht keine Kachel mehr, bis alle Kameras ihre Liste haben
         while let Some(d) = self.hands.take(Duration::ZERO) {
             self.put(res, d?);
         }
-        let eye = v.cam.pos;
-        self.select(eye);
+        let eyes: Vec<Vec3> = views.iter().map(|v| v.cam.pos).collect();
+        self.select(&eyes);
         if self.n.is_multiple_of(LOOK) {
             self.hands.wish(&self.want);
         }
-        let n = self.n;
-        // Erschien an ihrer Stelle bisher die gröbere, beginnt sie in deren Gestalt
-        let fresh = |t: &Tile| t.seen + 1 < n;
-        let grown: Vec<bool> = self
-            .draw
-            .iter()
-            .map(|p| !v.cut && fresh(&self.have[&p.key]) && self.have.get(&p.key.parent()).is_some_and(|q| !fresh(q)))
-            .collect();
-        let out = &mut v.instances;
-        for (p, born) in self.draw.iter().zip(grown) {
-            let Some(t) = self.have.get_mut(&p.key) else { continue };
-            t.young = if v.cut {
-                0.0
-            } else if born {
-                1.0
-            } else {
-                (t.young - v.dt / GROW).max(0.0)
-            };
-            t.seen = n;
-            let lo = p.key.lo(self.tree.cell);
-            let mut i = Instance::new(t.mesh, Mat4::from_translation(Vec3::new(lo.x, 0.0, lo.y)));
-            i.flags = I_TERRAIN | I_LAND;
-            i.tint = [p.morph[0], p.morph[1], t.young * t.young * (3.0 - 2.0 * t.young), 0.0];
-            out.push(i);
-        }
-        self.rocks.show(eye, out);
         if let Some(p) = &mut self.plants {
-            p.frame(&v.cam, s, &res.mesh_ids, &mut v.instances);
+            // Alle Kameras sehen dieselbe Stadt
+            p.begin(&eyes, s, res, views.first().and_then(|v| v.plan.as_ref()));
         }
-        v.land = Some(self.look.clone());
+        for (k, v) in views.iter_mut().enumerate() {
+            let sight = &mut self.sights[k];
+            sight.ages.turn();
+            for p in &sight.draw {
+                let Some(t) = self.have.get_mut(&p.key) else { continue };
+                t.seen = self.n;
+                let young = sight.ages.young(p.key, (!v.cut).then_some(v.dt));
+                let lo = p.key.lo(self.tree.cell);
+                let mut i = Instance::new(t.mesh, Mat4::from_translation(Vec3::new(lo.x, 0.0, lo.y)));
+                i.flags = I_TERRAIN | I_LAND;
+                i.tint = [p.morph[0], p.morph[1], young, 0.0];
+                v.instances.push(i);
+            }
+            self.rocks.show(v.cam.pos, &mut v.instances);
+            v.growth = self.plants.as_ref().map(|p| p.show(k, s));
+            v.land = Some(self.look.clone());
+        }
         if self.n.is_multiple_of(16) {
-            self.tidy(res, eye);
+            self.tidy(res, &eyes);
         }
         Ok(())
     }
-    fn select(&mut self, eye: Vec3) {
-        self.tree.select(eye, &self.known, &mut self.draw, &mut self.want);
+    fn select(&mut self, eyes: &[Vec3]) {
+        self.sights.resize_with(eyes.len(), Sight::default);
+        for (s, eye) in self.sights.iter_mut().zip(eyes) {
+            s.select(&self.tree, *eye, &self.known);
+        }
+        wishes(&self.sights, &mut self.want);
     }
     fn put(&mut self, res: &mut Resources, all: Vec<Done>) {
         for d in all {
             let mesh = res.put_bare(d.mesh);
             self.known.insert(d.key, d.y);
-            let t = Tile { mesh, slot: d.slot, y: d.y, seen: 0, young: 0.0 };
+            let t = Tile { mesh, slot: d.slot, y: d.y, seen: 0 };
             if let Some(old) = self.have.insert(d.key, t) {
                 res.drop_bare(old.mesh);
                 self.slots.give(old.slot, self.n);
             }
         }
     }
-    fn tidy(&mut self, res: &mut Resources, eye: Vec3) {
+    fn tidy(&mut self, res: &mut Resources, eyes: &[Vec3]) {
         let (n, tree) = (self.n, &self.tree);
-        let old = |k: &Key, t: &Tile| t.seen + KEEP < n && !tree.keep(*k, eye, t.y);
+        let near = |k: &Key, t: &Tile| eyes.iter().any(|e| tree.keep(*k, *e, t.y));
+        let old = |k: &Key, t: &Tile| t.seen + KEEP < n && !near(k, t);
         let gone: Vec<Key> = self.have.iter().filter(|(k, t)| old(k, t)).map(|(k, _)| *k).collect();
         for k in gone {
             // Fehlt eines von vier Geschwistern, wird keines mehr gezeichnet: das ist hier schon seit Langem so

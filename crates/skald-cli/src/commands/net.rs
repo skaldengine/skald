@@ -16,8 +16,13 @@ fn net(_: &mut Dev, s: &mut Session, _: &Args) -> Result<Value> {
     let mut n = n.borrow_mut();
     let round = |v: f64| json!((v * 1000.0).round() / 1000.0);
     let all: Map<String, Value> = n.stats().into_iter().map(|(k, v)| (k.into(), round(v))).collect();
-    let one = |(k, p): (usize, &skald_core::net::Player)| json!({ "id": k + 1, "name": p.name, "here": p.here, "bot": p.bot, "ping": p.ping.round(), "figure": p.figure });
-    let players: Vec<Value> = n.seats().map(one).collect();
+    let one = |(k, p): (usize, &skald_core::net::Player)| {
+        json!({
+            "id": k + 1, "name": p.name, "here": p.here, "bot": p.bot, "watcher": n.is_watcher(k),
+            "ping": p.ping.round(), "figure": p.figure,
+        })
+    };
+    let players: Vec<Value> = n.crowd().map(one).collect();
     Ok(json!({
         "server": n.leads(), "online": n.online(), "me": n.me.map(|k| k + 1), "players": players, "numbers": all,
     }))

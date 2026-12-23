@@ -20,6 +20,8 @@ pub struct Lake {
     pub ring_corner: Vec2,
     /// Um so viel liegt das Raster des Fensters neben dem Nullpunkt
     slip: Vec2,
+    /// So weit hat sich die Welt seit dem letzten Bild verschoben
+    moved: Vec2,
     fresh: bool,
     /// Bilder seit dem letzten Schnitt. Daraus würfelt die Gischt, damit dieselbe Szene immer gleich spritzt
     age: u32,
@@ -48,6 +50,8 @@ pub struct Window {
     pub corner: Vec2,
     /// Zellen seit dem letzten Bild
     pub shift: [f32; 2],
+    /// Meter, um die sich die Welt selbst verschoben hat: Tropfen in der Luft ziehen mit
+    pub moved: Vec2,
     /// Inhalt verwerfen
     pub fresh: bool,
     /// Bilder seit dem letzten Schnitt
@@ -63,7 +67,8 @@ impl std::ops::Deref for Lake {
 }
 impl Lake {
     pub fn new(bed: Bed, Fields { h0, work, maps, rings, river }: Fields) -> Self {
-        Self { bed, h0, work, maps, rings, river, ring_corner: Vec2::ZERO, slip: Vec2::ZERO, fresh: true, age: 0 }
+        let zero = Vec2::ZERO;
+        Self { bed, h0, work, maps, rings, river, ring_corner: zero, slip: zero, moved: zero, fresh: true, age: 0 }
     }
     /// Anderes Wasser, dieselben Felder: Ringe und Strömung laufen weiter
     pub fn refill(&mut self, g: &Gpu, bed: Bed) {
@@ -73,6 +78,7 @@ impl Lake {
     pub fn shift(&mut self, by: Vec2) {
         self.slip = (self.slip + by).rem_euclid(Vec2::splat(CELL * 8.0));
         self.ring_corner += by;
+        self.moved += by;
     }
 
     /// Fenster vor die Kamera schieben.
@@ -86,7 +92,7 @@ impl Lake {
         let fresh = new || shift[0].abs().max(shift[1].abs()) > RINGS as f32 * 0.5;
         (self.ring_corner, self.fresh) = (corner, false);
         self.age = if fresh { 0 } else { self.age.wrapping_add(1) };
-        Window { corner, shift, fresh, age: self.age }
+        Window { corner, shift, moved: std::mem::take(&mut self.moved), fresh, age: self.age }
     }
 }
 

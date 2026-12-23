@@ -1,10 +1,12 @@
 //! Alle Pipelines der Engine: anmelden, nachschlagen und bei geänderten Shadern ersetzen.
 mod build;
 mod desc;
+mod own;
 mod rays;
 mod shader;
 
 pub use desc::{Blend, Kind, PipeDesc};
+pub use own::{OWN, Own};
 pub use rays::Rays;
 
 use crate::Gpu;
@@ -25,7 +27,7 @@ pub struct Pipe(usize);
 #[derive(Clone)]
 pub struct ShaderPaths {
     /// Eigene Shader des Spiels
-    pub own: Option<PathBuf>,
+    pub own: Arc<Own>,
     /// Ordner der Quelltexte
     pub src: PathBuf,
     /// Übersetzte Shader, die mit der Engine kommen. Wird nur gelesen
@@ -98,22 +100,27 @@ impl Pipelines {
     /// Baut alles Neue oder Geänderte. Bei Fehlern bleibt der letzte funktionierende Stand aktiv.
     pub fn refresh(&mut self) -> Result<Vec<&'static str>> {
         let begin = std::time::Instant::now();
-        let mut hashes = HashMap::new();
-        for d in &self.descs {
-            if !hashes.contains_key(d.file) {
-                hashes.insert(d.file, self.paths.source_hash(d.file)?);
+        let mut hashes: HashMap<String, u64> = HashMap::new();
+        let mut todo: Vec<(usize, u64)> = vec![];
+        for (i, d) in self.descs.iter().enumerate().filter(|(_, d)| !self.paths.gone(d.file)) {
+            let mut all = 0u64;
+            for (e, _) in &d.entries {
+                let file = self.paths.real(d.file, e);
+                if !hashes.contains_key(file) {
+                    hashes.insert(file.into(), self.paths.source_hash(file)?);
+                }
+                all = all.rotate_left(1) ^ hashes[file];
+            }
+            // Null hieße: noch nie gebaut
+            all |= 1;
+            if self.raw[i].0 != all {
+                todo.push((i, all));
             }
         }
-        let todo: Vec<(usize, u64)> = self
-            .descs
-            .iter()
-            .enumerate()
-            .filter_map(|(i, d)| (self.raw[i].0 != hashes[d.file]).then_some((i, hashes[d.file])))
-            .collect();
         let this = &*self;
         crate::LOAD.begin_shaders(todo.len());
         let one = |&(i, h): &(usize, u64)| {
-            let p = this.build(&this.descs[i], h);
+            let p = this.build(&this.descs[i], &hashes);
             crate::LOAD.shader();
             (i, h, p)
         };

@@ -1,7 +1,7 @@
 //! `skald host`: Server ohne Bild und Ton. Schreibt Zeilen aus JSON, liest Befehle von der Eingabe.
 use crate::link::{Link, invitation, place};
 use anyhow::{Context, Result, ensure};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use skald_core::files::Workspace;
 use skald_core::{
     input::Input,
@@ -11,7 +11,7 @@ use skald_core::{
 use skald_net::secret::unspell_key;
 use std::{
     collections::BTreeMap,
-    io::BufRead,
+    io::{BufRead, ErrorKind},
     path::{Path, PathBuf},
     sync::mpsc::{Receiver, channel},
     time::{Duration, Instant},
@@ -31,6 +31,9 @@ pub struct Opts {
     /// Name in the lists of open games
     #[arg(long, default_value = "")]
     name: String,
+    /// Text about the game for those who look for one, up to 128 bytes
+    #[arg(long, value_name = "TEXT", default_value = "")]
+    tags: String,
     #[arg(long, default_value = "")]
     password: String,
     /// File with a key: only players with a ticket from 'skald net token' may join
@@ -42,6 +45,9 @@ pub struct Opts {
     /// Only for programs on this computer
     #[arg(long)]
     local: bool,
+    /// Keep 'store' of the scripts in this file, so that it is still there after a restart
+    #[arg(long, value_name = "FILE")]
+    keep: Option<PathBuf>,
     /// Stop after this many seconds
     #[arg(long)]
     seconds: Option<f32>,
@@ -49,16 +55,18 @@ pub struct Opts {
 impl Opts {
     /// Für ein ausgeliefertes Spiel
     #[allow(dead_code)]
-    pub fn of(l: Link, scene: Option<String>) -> Self {
+    pub fn of(l: Link, scene: Option<String>, keep: Option<PathBuf>) -> Self {
         Self {
             scene,
             port: l.port,
             players: None,
             name: l.name,
+            tags: String::new(),
             password: l.password,
             tokens: None,
             directory: None,
             local: l.local,
+            keep,
             seconds: None,
         }
     }
@@ -82,7 +90,8 @@ fn console() -> Receiver<String> {
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let a = super::open(root, game)?;
     let scene = o.scene.clone().unwrap_or_else(|| a.info.start.clone());
-    let mut g = Game::new(&a, &scene, Default::default())?;
+    let store = o.keep.as_deref().map(kept).transpose()?.unwrap_or_default();
+    let mut g = Game::new(&a, &scene, store)?;
     let net = g.net.clone().context("net.toml is missing")?;
     let tokens = o.tokens.as_deref().map(key).transpose()?;
     let rate = {
@@ -90,6 +99,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
         let base = HostOpts::default();
         n.host(HostOpts {
             name: o.name.clone(),
+            tags: o.tags.clone(),
             password: o.password.clone(),
             port: o.port,
             players: o.players,
@@ -109,13 +119,14 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let (words, begin) = (console(), Instant::now());
     let gap = Duration::from_secs_f64(1.0 / rate as f64);
     let (mut next, mut there, mut last) = (begin, BTreeMap::new(), String::new());
+    let mut saved = begin;
     loop {
         while let Ok(l) = words.try_recv() {
             match l.trim() {
                 "" => {}
                 "quit" => {
                     net.borrow_mut().leave();
-                    return Ok(());
+                    return keep(&g, o.keep.as_deref());
                 }
                 "stats" => say(stats(&net.borrow_mut().stats())),
                 code => match g.eval(code) {
@@ -126,7 +137,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
         }
         if o.seconds.is_some_and(|s| begin.elapsed().as_secs_f32() > s) {
             net.borrow_mut().leave();
-            return Ok(());
+            return keep(&g, o.keep.as_deref());
         }
         let input = Input { dt: 1.0 / rate as f32, ..Default::default() };
         if let Err(e) = g.tick(&a, input, [1920, 1080]) {
@@ -141,6 +152,16 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
         g.replay.frames.clear();
         g.replay.evals.clear();
         people(&net.borrow(), &mut there);
+        if saved.elapsed() > Duration::from_secs(1) {
+            saved = Instant::now();
+            if let Err(e) = keep(&g, o.keep.as_deref()) {
+                let e = format!("{e:#}");
+                if e != last {
+                    say(json!({ "error": e }));
+                    last = e;
+                }
+            }
+        }
         next += gap;
         match next.checked_duration_since(Instant::now()) {
             Some(d) => std::thread::sleep(d),
@@ -150,17 +171,41 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
         }
     }
 }
+/// `store` vom letzten Mal. Eine beschädigte Datei ist ein Fehler, sonst wäre nach dem ersten Schreiben alles weg
+fn kept(p: &Path) -> Result<Map<String, Value>> {
+    match std::fs::read(p) {
+        Ok(b) => serde_json::from_slice(&b)
+            .with_context(|| format!("{} is damaged. Repair it, or give --keep another file", p.display())),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(Map::new()),
+        Err(e) => Err(e).with_context(|| format!("{} cannot be read", p.display())),
+    }
+}
+/// `store` schreiben, wenn sich etwas geändert hat: erst daneben, dann an seinen Platz
+fn keep(g: &Game, p: Option<&Path>) -> Result<()> {
+    let Some(p) = p else { return Ok(()) };
+    let mut w = g.world.borrow_mut();
+    if !w.store_dirty {
+        return Ok(());
+    }
+    let tmp = p.with_extension("tmp");
+    let all = serde_json::to_vec_pretty(&w.store)?;
+    std::fs::write(&tmp, all)
+        .and_then(|_| std::fs::rename(&tmp, p))
+        .with_context(|| format!("{} cannot be written", p.display()))?;
+    w.store_dirty = false;
+    Ok(())
+}
 fn stats(all: &[(&str, f64)]) -> Value {
     Value::Object(all.iter().map(|(k, v)| (k.to_string(), json!((v * 1000.0).round() / 1000.0))).collect())
 }
 /// Wer kam, wer ging
 fn people(n: &Net, there: &mut BTreeMap<u32, (usize, String)>) {
-    let now: BTreeMap<_, _> = n.seats().map(|(k, p)| (p.serial, (k + 1, p.name.clone()))).collect();
+    let now: BTreeMap<_, _> = n.crowd().map(|(k, p)| (p.serial, (k + 1, p.name.clone()))).collect();
     for (_, (k, name)) in now.iter().filter(|p| !there.contains_key(p.0)) {
-        say(json!({ "event": "join", "player": k, "name": name }));
+        say(json!({ "event": if n.is_watcher(k - 1) { "watch" } else { "join" }, "player": k, "name": name }));
     }
     for (_, (k, name)) in there.iter().filter(|p| !now.contains_key(p.0)) {
-        say(json!({ "event": "leave", "player": k, "name": name }));
+        say(json!({ "event": if n.is_watcher(k - 1) { "unwatch" } else { "leave" }, "player": k, "name": name }));
     }
     *there = now;
 }

@@ -16,7 +16,21 @@ impl World {
             self.press();
             self.pull_dolls();
             self.pull_yard();
+            self.rest_far();
         }
+    }
+    /// Loses weit weg von jeder Kamera wartet, wenn die Szene es erlaubt. Nicht, wo mehrere dasselbe Spiel rechnen: Dort
+    /// darf nichts davon abhängen, wohin jemand sieht
+    fn rest_far(&mut self) {
+        let far = self.scene.physics.far;
+        if far <= 0.0 || self.base.is_some() || self.blind {
+            self.phys.wake_far();
+            return;
+        }
+        let mut eyes = vec![self.cam.pos];
+        eyes.extend(self.panes.more.iter().map(|m| m.0.pos));
+        let off = |p: Vec3| eyes.iter().map(|e| e.distance(p)).fold(f32::MAX, f32::min);
+        self.phys.rest_far(far, off, self.wrecks.bodies());
     }
     /// Figuren gegen lose Teile: wegstoßen, schieben, belasten, getroffen werden
     fn press(&mut self) {
@@ -27,6 +41,10 @@ impl World {
             let Some(c) = e.char.as_ref().filter(|c| e.stands() && c.anim.rig.free.is_none()) else {
                 continue;
             };
+            // Wer in einem Auto sitzt, den schützt es
+            if c.mount.is_some_and(|m| m.chair.is_some()) {
+                continue;
+            }
             let s = e.scale.x;
             let weight = c.desc.weight * s.powi(3);
             let vel = (e.pos - e.prev.w_axis.truncate()) / dt;

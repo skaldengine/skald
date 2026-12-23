@@ -6,7 +6,7 @@ use crate::{
     traverse::{Cord, LadderDesc},
 };
 use glam::{Mat4, Quat, Vec3};
-use skald_render::Decal;
+use skald_render::{Decal, Shade};
 use std::{collections::BTreeMap, sync::Arc};
 
 #[derive(Clone)]
@@ -26,6 +26,8 @@ pub struct Entity {
     pub dirt: f32,
     pub dirt_color: [f32; 3],
     pub paint: Option<Arc<BTreeMap<String, String>>>,
+    /// Werte für Shader des Spiels, nur für dieses Ding
+    pub shade: Option<Arc<Shade>>,
     pub variation: f32,
     pub dissolve: f32,
     pub visible: bool,

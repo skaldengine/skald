@@ -11,7 +11,6 @@ use anyhow::Result;
 use skald_core::{
     assets::Assets,
     audio::book::Book,
-    cars::model_of,
     scene::SceneDesc,
     world::{Follow, World},
 };
@@ -46,6 +45,8 @@ pub struct Sync {
     /// Änderungen, die auf diese Köpfe warten
     late: Changes,
     hidden: HashSet<ThingId>,
+    /// Draußen hat sich etwas geändert, während hier gerade gezogen oder geschrieben wurde
+    outside: bool,
     /// Von jemand anderem geändert: so lange leuchtet es noch
     pub foreign: HashMap<ThingId, Instant>,
 }
@@ -77,6 +78,9 @@ impl Editor {
     /// Einmal je Bild. Rückgabe: Das Bild muss neu gezeichnet werden
     pub fn sync(&mut self, live: &mut Live) -> bool {
         self.sync.foreign.retain(|_, t| t.elapsed() < GLOW);
+        if self.sync.outside && !self.docs.p.is_open() {
+            self.disk_changed();
+        }
         self.docs.keep(self.prefs.autosave);
         self.library.pump(Some(live.a));
         let mut changed = self.hide(live);
@@ -89,8 +93,11 @@ impl Editor {
         let r = self.docs.p.revision();
         if self.sync.road && !self.docs.p.is_open() && !self.play.on() {
             self.sync.road = false;
-            let road = live.game.world.borrow().scene.track.as_deref().map(model_of);
-            road.into_iter().for_each(|m| self.ask(Ask::Cook(m)));
+            // Leer: Es gibt keine, oder sie liegt auf der Straße eines Landes und hat kein eigenes Modell
+            let road = live.game.world.borrow().scene.road.clone();
+            if !road.is_empty() {
+                self.ask(Ask::Cook(road));
+            }
         }
         if r == self.sync.seen || self.sync.fetch.is_some() {
             return changed;
@@ -151,13 +158,12 @@ impl Editor {
             return Ok(false);
         }
         let Some(f) = &mut self.sync.follow else { return Ok(true) };
-        let mut w = live.game.world.borrow_mut();
-        if w.scene.track != s.track || w.is_flat() != s.is_flat() {
-            drop(w);
+        if f.outgrown(&s) {
             self.ask(Ask::Rebuild);
             self.ask(Ask::Stock);
             return Ok(true);
         }
+        let mut w = live.game.world.borrow_mut();
         let had = models(&w.scene);
         let r = w.adapt(live.a, f, s);
         self.docs.map = WorldMap::build(&self.docs.p, &w);
@@ -207,7 +213,12 @@ impl Editor {
     /// Der Dateiwächter hat etwas gemeldet: Fremdes übernehmen, markieren und davon erzählen
     pub fn disk_changed(&mut self) {
         self.library.again();
-        self.docs.p.take_changes();
+        self.sync.outside = self.docs.p.is_open();
+        if self.sync.outside {
+            return;
+        }
+        // Was hier noch nicht im Bild ist, bleibt vorgemerkt
+        self.sync.late = std::mem::take(&mut self.sync.late).then(self.docs.p.take_changes());
         let r = match self.docs.p.refresh() {
             Ok(r) => r,
             Err(e) => return log::error!("{e:#}"),

@@ -10,12 +10,15 @@ local found = nil
 local own = {
     join = true,
     leave = true,
+    watch = true,
+    unwatch = true,
     lost = true,
     back = true,
     player = true,
     state = true,
     field = true,
     closed = true,
+    takeover = true,
 }
 
 raw:hook(function(name, ...)
@@ -50,9 +53,13 @@ function net.player(e) return raw:player(e) end
 function net.rewind(p, f) return raw:rewind(p, f) end
 function net.ray(from, dir, metres, without) return raw:ray(from, dir, metres, without) end
 function net.stats() return raw:stats() end
-function net.kick(p, why) raw:kick(p, why) end
+
+-- `ban`: Sekunden, in denen von dieser Adresse niemand mehr hereinkommt
+function net.kick(p, why, o) raw:kick(p, why, o and o.ban) end
+function net.pardon() raw:pardon() end
 function net.add_bot(name) return raw:bot(name) end
 function net.host(o) raw:host(o) end
+function net.describe(o) raw:describe(o) end
 function net.join(address, o) raw:join(address, o) end
 function net.leave() raw:leave() end
 function net.invite() return raw:invite() end

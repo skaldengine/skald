@@ -136,3 +136,17 @@ fn prefabs_hold_prefabs() {
     let s = skald_core::scene::SceneDesc::load(&a, "s").unwrap();
     assert_eq!((s.entity.len(), s.entity[0].glow), (1, 4.0));
 }
+#[test]
+fn a_prefab_of_pictures_keeps_places_and_angles() {
+    let t = "[[entity]]\nsprite = \"a\"\npos = [4, 2]\n\n[[entity]]\nsprite = \"b\"\npos = [6, 3]\nrot = 30\n";
+    let g = Place::new("prefab_flach", &[("scenes/s.toml", t)]);
+    let mut p = Project::new(g.game());
+    p.open_scene("s").unwrap();
+    let ids: Vec<_> = p.things("scenes/s.toml").into_iter().skip(1).collect();
+    let i = p.make_prefab(&ids, "paar", None).unwrap();
+    p.set(i, "rot", json!(90)).unwrap();
+    let new = p.unpack(i).unwrap();
+    let of = |k: &str| new.iter().map(|n| p.get(*n, k)).collect::<Vec<_>>();
+    assert_eq!(of("pos"), [Some(json!([5, 1])), Some(json!([4, 3]))]);
+    assert_eq!(of("rot")[1], Some(json!(120)));
+}

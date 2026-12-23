@@ -26,6 +26,8 @@ parts! {
 }
 /// Zeiten von Animationen: Schritte je Sekunde
 const FINE: f64 = 128.0;
+/// Nach so vielen, anderthalb Tagen, beginnt ihre Zahl von vorn
+const TURN: i64 = 1 << 24;
 /// Kein Blick
 const NOWHERE: Vec3 = Vec3::new(0.0, -5000.0, 0.0);
 
@@ -59,7 +61,7 @@ impl F {
             }
             F::Air | F::Hold | F::Shown | F::Solid => Kind::Bool,
             F::Clip | F::Base => Kind::Text(64),
-            F::Since => Kind::Whole(-(1 << 20), 1 << 24),
+            F::Since => Kind::Whole(0, TURN as i32 - 1),
             F::Rate => Kind::Step(0.0, 0.05, 200),
             F::Fade => Kind::Step(0.0, 0.01, 100),
             F::Glow | F::Light => Kind::Number,
@@ -101,8 +103,10 @@ pub fn value(f: F, e: &Entity, vel: Vec3, leap: u8, now: f64, net: &dyn Fn(u32) 
         F::Air => Value::Bool(c.is_some_and(|c| !c.grounded)),
         F::Clip => Value::Text(clip().map_or(String::new(), |p| p.name.into())),
         F::Since => {
-            let p = clip()?;
-            Value::Number(((now - (p.t / p.speed.max(0.05)) as f64) * FINE).round())
+            // Am Ende angekommen und stehen geblieben: Es bleibt beim ersten Beginn
+            let p = clip().filter(|p| !p.over)?;
+            let steps = ((now - (p.t / p.speed.max(0.05)) as f64) * FINE).round();
+            Value::Number((steps as i64).rem_euclid(TURN) as f64)
         }
         F::Rate => Value::Number(clip()?.speed as f64),
         F::Hold => Value::Bool(clip()?.hold),
@@ -132,7 +136,8 @@ pub fn value(f: F, e: &Entity, vel: Vec3, leap: u8, now: f64, net: &dyn Fn(u32) 
 }
 /// Beginn einer Animation: Kleine Unterschiede sind nur Rundung und keine Nachricht wert
 pub fn same_since(old: i32, new: i32) -> bool {
-    (old - new).abs() <= 5
+    let d = (new as i64 - old as i64).rem_euclid(TURN);
+    d <= 5 || d >= TURN - 5
 }
 /// Liest die Felder eines Dings aus dem Spiegel, gemischt für einen Augenblick
 pub struct Seen<'a> {
@@ -181,9 +186,12 @@ impl Seen<'_> {
             _ => None,
         }
     }
-    pub fn clip(&self) -> Option<Option<Playing>> {
+    /// `now`: gezeigter Augenblick in Sekunden
+    pub fn clip(&self, now: f64) -> Option<Option<Playing>> {
         let name = self.text(F::Clip)?;
-        let since = self.number(F::Since)? / FINE;
+        let n = (now * FINE) as i64;
+        let off = (self.number(F::Since)? as i64 - n + TURN / 2).rem_euclid(TURN) - TURN / 2;
+        let since = (n + off) as f64 / FINE;
         let rate = self.number(F::Rate)? as f32;
         let hold = self.flag(F::Hold)?;
         Some((!name.is_empty()).then_some(Playing { name, since, rate, hold }))

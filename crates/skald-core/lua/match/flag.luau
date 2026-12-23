@@ -92,12 +92,18 @@ return function(modes)
             end
         end
         if p.s.carries and base then
-            return { pos = base, radius = 0.8, exact = true, why = "brings the flag home", urgent = true }
+            -- Ohne die eigene Fahne zählt es nicht: Dann wartet er in der Nähe und wehrt sich
+            if own.state ~= "home" then
+                return { pos = base, radius = 5, why = "waits for the own flag", hold = true }
+            end
+            return { pos = base, radius = 0.8, exact = true, why = "brings the flag home", urgent = true, run = true }
         end
         if own and own.state == "lost" then
             return { pos = own.pos, radius = 0.6, why = "returns the flag", urgent = true }
         end
-        if own and own.state == "carried" and rank % 2 == 0 then
+        -- Tragen beide Seiten eine Fahne, kommt keine nach Hause, bis einer der Träger fällt: Alle suchen den ihren
+        local both = own and theirs and own.state == "carried" and theirs.state == "carried"
+        if own and own.state == "carried" and (both or rank % 4 ~= 1) then
             return { pos = own.pos, radius = 2, why = "hunts the carrier", urgent = true }
         end
         if rank % 4 == 3 and own then return { pos = base, radius = 6, why = "guards the flag", hold = true } end
@@ -106,12 +112,12 @@ return function(modes)
         local close = dist(theirs.pos, p.e.pos) < 8
         return { pos = theirs.pos, radius = 0.6, why = "goes for the flag", urgent = close }
     end
-    function F.marks(g)
+    function F.marks(g, p)
         local out = {}
         for _, f in g.s.mode.flags or {} do
             table.insert(out, {
                 pos = f.pos + v3(0, 2.1, 0), icon = "flag", side = f.team, k = 0, busy = f.state ~= "home",
-                mine = g.me and f.by == g.me.key,
+                mine = p and f.by == p.key,
             })
         end
         return out

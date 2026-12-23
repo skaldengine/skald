@@ -20,7 +20,7 @@ void light_up(inout Part p, float r, bool first, inout uint s) {
     float3 up = somewhere(s);
     up.y = abs(up.y) + .25;
     float sky = shadowed(f, o, normalize(up), .05, 30, 1) ? 0 : 1;
-    bool puff = pc.kinds[p.kind].look == L_SMOKE;
+    bool puff = kind_of(p)->look == L_SMOKE;
     if (puff && sun > 0) sun *= through_smoke(p.pos, f->sun_dir, r, 24, 8, s);
     if (puff && sky > 0) sky *= through_smoke(p.pos, normalize(up), r, 12, 5, s);
     float3 sum = 0, way = 0, top_d = 0;

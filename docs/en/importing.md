@@ -1,0 +1,131 @@
+# Models from other programs
+
+`skald import` turns a model, a figure or a recorded motion into files of your game. In the [editor](editor.md), drop the file into the window. This page says what arrives and as what. The options are listed under [`skald import`](cli.md#skald-import-file).
+
+```sh
+skald import chair.glb
+skald import hero.fbx --name knight
+skald import village.glb --scene winter
+skald import downloads/furniture
+skald import chair
+```
+
+## What it can read
+
+| File | Content |
+|---|---|
+| `.glb`, `.gltf` | glTF 2.0: models, figures, materials, lamps, animations. The best choice if you have one |
+| `.fbx` | The same from Mixamo, Maya, 3ds Max, Blender and shops, any version since FBX 6, see [FBX](#fbx) |
+| `.obj` | Meshes and materials (`.mtl`), nothing that moves, see [OBJ](#obj) |
+| `.vrm`, `.vrma` | Figures and motions as VRM, which say themselves which bone is which |
+| `.bvh` | [Recorded motion](motion.md#import) |
+| A folder | [Everything in it](#a-whole-folder) at once |
+
+Compressed glTF files are fine: `EXT_meshopt_compression` (gltfpack) and `KHR_draco_mesh_compression` are unpacked. The game stores its meshes compressed in its own way, so nothing is gained by it either.
+
+Pictures may be PNG, JPEG, WebP, TGA, BMP, KTX2 (with or without Basis Universal) or DDS (BC1 to BC5, BC7 and uncompressed), inside the model or next to it. They all become PNG in `textures/`. Pictures packed for the graphics card have already lost detail, so take PNG if you can choose. Pictures with light values (BC6H, EXR), cube maps and Photoshop files are refused, and the message says what to save instead.
+
+`.blend`, `.max`, `.ma` and `.usd` files belong to their programs. Export a `.glb` there.
+
+Metres stay metres. glTF looks along +z and Skald along −z, so everything is turned by 180°. For a human or animal skeleton the engine sees from left and right, or from the head, which way it faces.
+
+## What becomes of it
+
+| In the file | In the game |
+|---|---|
+| Meshes | One model, `models/<name>.skraw`, or one per object with `--split` |
+| Copies of an object (`EXT_mesh_gpu_instancing`) | Part of the model. With `--split` the object comes once, place it with [`[[place]]`](scene-format.md#place-many-things-one-line-each) |
+| Several scenes | One of them: the one the file opens with, or `--scene NAME`. The others are listed |
+| Human skeleton | A [character](own-characters.md) that walks at once. Bones for hair, ribbons and pouches [swing](own-characters.md#hair-pouches-and-tails) |
+| Four or more feet, or two and a tail | An [animal](beasts.md) |
+| Any other skeleton | A [bone chain](scene-format.md#free-body-creatures) |
+| Morph targets | Shapes of a [face](faces.md#the-model), with their names. A thing without a skeleton gets a character file too, and `e:face{ name = 0.5 }` moves its shapes |
+| Animations of a figure | One motion each in [`motions/<name>.skmo`](motion.md), and with a walk or a run [a graph](motion.md#what-it-sets-up) that uses them. Names such as `mixamo.com` or `Take 001` say nothing, the file name takes their place |
+| Animations of objects without a skeleton | Left out. A script moves things |
+| Lamps | `prefabs/<name>.toml`: the model and its [lamps](lights.md). A sun is left out, the scene has its own |
+| Vertex colours | Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each. With `--masks` they count as [Skald masks](architecture.md#skraw-source-mesh) |
+| Cameras, points and lines | Left out |
+
+The import names everything it leaves out.
+
+## FBX
+
+An FBX file says which unit and which axes it uses. The import follows it: everything arrives in metres, y up, facing the same way as a glTF file. If a model still comes out a hundred times too large, the file states the wrong unit, and `--scale 0.01` puts it right.
+
+| In the file | What happens |
+|---|---|
+| Polygons with more than three corners | Cut into triangles |
+| Mirrored and stretched objects, pivots, offsets | Counted into the mesh and the skeleton |
+| Up to eight weights per corner | The pose is computed with all of them, the game keeps the strongest four |
+| Blend shapes | Shapes, called as the slider is called. Steps in between are left out |
+| Animation layers | Mixed, as they are when the file is played |
+| Several takes | One motion each. Empty takes, which some programs add, are skipped |
+| LOD groups | The finest version. Skald makes its own coarser ones |
+| Hidden objects | Left out |
+| NURBS, subdivision, movements from a cache file | Left out, or taken as the coarse mesh |
+
+Pictures inside the file are used. Others are looked for where the file says, then by name next to the file and in `textures/`, `<file>.fbm/`, `../` and `../textures/`, also with another ending. A picture that is missing is named, and the material comes without it. Full paths such as `C:\work\wood.png` point to somebody else's computer, only their last part counts.
+
+Most FBX files know nothing of metalness and roughness. Shininess becomes roughness, metal stays 0 unless the file says otherwise, and transparency is worked out from colour and factor. Materials of Blender, of 3ds Max (Physical, PBR) and of Arnold carry the real values, and those are taken. A bump picture becomes a normal map. Look at the materials after an import from an old file, and set `metal` and `rough` in `materials.toml` where they are wrong.
+
+FBX does not say how bright a lamp is in a unit anybody shares. Lamps from Blender arrive as in Blender, others need a look at `power` in the prefab.
+
+For **Mixamo**, download the figure once with skin and the other animations without. `skald import hero.fbx` makes the character, `skald import walk.fbx --library hero` adds each further motion.
+
+## OBJ
+
+The materials come from the `.mtl` file the model names, or from one with the same name as the model. If it is missing, everything arrives in grey and the import says so. Roughness, metalness, clear coat, sheen, opacity, emission and bump pictures of newer files (`Pr`, `Pm`, `Pc`, `Ps`, `d`, `Ke`, `map_Bump`, `norm`) are taken. Colours behind the vertices (`v x y z r g b`) are vertex colours.
+
+OBJ knows no unit and no axes. The import assumes metres and y up. For a file in centimetres use `--scale 0.01`, for one that looks the wrong way `--turn`. Every `o` and `g` is an object of its own, so `--split` works.
+
+## A whole folder
+
+`skald import FOLDER` takes every model and every motion in the folder and the folders below it.
+
+- Each file becomes a model with the name of the file. If two are called the same, the folder goes in front: `b_chair`. `--name pack` puts `pack_` in front of all.
+- If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`, in this order.
+- Files that only contain animations go into one library, named after the folder or with `--library`. With `--motions` no file brings its model, only its motions, and files without any are skipped.
+- All other options apply to every file. With `--split` each object of each file is a model.
+- A damaged file does not stop the others. At the end the import says how many arrived, which failed and why, and which files only their own program can read (`.blend`, `.max`, `.usd` and others). If any failed, it exits with 1.
+
+## Importing again
+
+Changed the model? Import it again, with the same command or just by its name: `skald import chair` repeats the import from the same file with the same options.
+
+| | |
+|---|---|
+| Models, motions, pictures in `textures/` | Replaced by what the file has now |
+| Materials | Only what changed in the file changes in `materials.toml`. A value you have set yourself stays, together with your comments and the keys you added. The import names what it kept |
+| `characters/`, `anims/`, `prefabs/` | Stay as they are. Delete a file to get a new one |
+
+To forget your changes to a material, delete its section and import again. Sections the import did not write stay untouched, so do materials from games made before Skald remembered its imports.
+
+Where everything came from is written in `imports.toml` in the folder of the game. Keep it in your version control, it is not part of the finished game. Do not edit pictures in `textures/` that come from a model. Give your own version another name and put that into the material.
+
+## Materials
+
+Each material becomes a section in `materials.toml` and, if it has pictures, a set in `textures/`.
+
+The names are those of glTF. Values from FBX and OBJ files take the same way.
+
+| glTF | Skald |
+|---|---|
+| Colour, normal, roughness, metalness, occlusion | Layer `a` |
+| Emission | `emissive`. The entity needs `glow = 1` |
+| `doubleSided` | `two_sided` |
+| `alphaMode: MASK` | `cutout`, with the edge where the file has it. If no part of the picture is transparent, an ordinary surface |
+| `alphaMode: BLEND`, the picture is either there or not | `cutout`: leaves and hair are often exported like this |
+| `alphaMode: BLEND`, evenly transparent and smooth | [`glass`](transparency.md#glass) as a thin pane |
+| `alphaMode: BLEND`, everything else | [`veil`](transparency.md#veil) with the average opacity |
+| `KHR_materials_transmission`, `volume`, `ior`, `dispersion` | `glass`: a body if the file gives it a thickness, otherwise a pane |
+| `KHR_materials_clearcoat` | [`paint`](materials.md#car-paint) without flakes |
+| `KHR_materials_sheen` | `cloth` |
+| `KHR_materials_emissive_strength`, `pbrSpecularGlossiness` | Counted in |
+| `KHR_materials_unlit` | Matt, and lit like everything else |
+| `KHR_texture_transform` | Counted in. If the pictures of a material repeat at different rates, the finer one is drawn into the coarser one |
+| A picture on other UVs than the colour | Left out |
+| Iridescence, anisotropy and other extensions | Ignored |
+
+Cut-out parts that are not metal count as leaves: light shines through them, and a model without a skeleton sways in the wind. For a paper sign or a lace curtain turn that off with `--calm`.
+
+A `glass` body needs a closed mesh. If a bottle looks wrong, see [Which kind for what](transparency.md#which-kind-for-what).

@@ -106,15 +106,32 @@ impl Script {
             let p = seat(&n.borrow(), k);
             someone(lua, p)
         };
+        let watches = |k: usize| n.borrow().is_watcher(k);
         match d {
-            Deed::Join(k) => f.call(("join", sit(k)?)),
+            // Wer zusieht, will keine Figur und fehlt niemandem
+            Deed::Join(k) if watches(k) => f.call(("watch", sit(k)?)),
+            Deed::Join(k) => {
+                f.call::<()>(("join", sit(k)?))?;
+                f.call(("player", sit(k)?, true))
+            }
+            Deed::Lost(k) | Deed::Back(k) | Deed::Player(k, ..) if watches(k) => Ok(()),
             Deed::Lost(k) => f.call(("lost", sit(k)?)),
             Deed::Back(k) => f.call(("back", sit(k)?)),
             Deed::Leave(k, why, serial) => {
-                f.call::<()>(("leave", who(lua, k, serial)?, why))?;
+                let p = who(lua, k, serial)?;
+                if watches(k) {
+                    f.call::<()>(("unwatch", p, why))?;
+                } else {
+                    f.call::<()>(("leave", &p, why))?;
+                    f.call::<()>(("player", p, false))?;
+                }
                 forget(lua, serial)
             }
-            Deed::Player(k, here, serial) => f.call(("player", who(lua, k, serial)?, here)),
+            Deed::Player(k, here, serial) => {
+                f.call::<()>(("player", who(lua, k, serial)?, here))?;
+                if here { Ok(()) } else { forget(lua, serial) }
+            }
+            Deed::Takeover => f.call("takeover"),
             Deed::Closed(why) => f.call(("closed", why)),
             Deed::State { field, new, old } => {
                 let all = {

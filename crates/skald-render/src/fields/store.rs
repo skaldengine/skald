@@ -1,6 +1,6 @@
 //! Felder auf der Karte und was die Shader über sie wissen müssen.
-use super::{BLOCK, Field};
-use crate::{I_WIND, View, gpu_types::InstanceGpu, res::Resources};
+use super::{BLOCK, Field, crowd::Herd};
+use crate::{I_WIND, View, frame::Rays, gpu_types::InstanceGpu, res::Resources};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Buffer, Cmd, Gpu};
@@ -10,31 +10,52 @@ use std::collections::HashMap;
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct KindGpu {
-    mesh: u32,
-    flags: u32,
-    lod_bias: f32,
-    pad: u32,
+    pub mesh: u32,
+    pub flags: u32,
+    pub lod_bias: f32,
+    /// Eigene Sichtweite, 0 = die des Felds, und bis zu welchem Teil davon in diesem Bild etwas steht
+    pub far: f32,
+    pub limit: f32,
+    /// Ab 0: Steht nach außen hin dünner, und nur dieser Anteil. Darunter: nicht
+    pub amount: f32,
+    /// So weit verschiebt ein Shader des Spiels die Ecken
+    pub reach: f32,
+    /// Eigene Materialien: Stelle in `FieldGpu::paints`, um 1 höher. 0 = die des Netzes
+    pub paint: u32,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct FieldGpu {
-    seeds: u64,
-    blocks: u64,
-    kinds: u64,
-    count: u32,
-    block_count: u32,
-    snow: f32,
-    far: f32,
-    rt: u32,
+    pub seeds: u64,
+    pub blocks: u64,
+    pub kinds: u64,
+    pub count: u32,
+    pub block_count: u32,
+    pub snow: f32,
+    pub far: f32,
+    pub rt: u32,
     /// Echter Schnee liegt mindestens so hoch
-    least: f32,
+    pub least: f32,
     /// Dieser Anteil fehlt auf schwachen Karten, nah bleibt alles stehen
-    fewer: f32,
-    pad: u32,
+    pub fewer: f32,
+    pub pad: u32,
+    /// Gehende statt fester Kopien, 0 = keine. Siehe `crowd.rs`
+    pub walkers: u64,
+    pub gaits: u64,
+    pub part: f32,
+    pub was: f32,
+    pub time: f32,
+    pub pad_w: u32,
+    /// Nummern von Materialien, siehe `KindGpu::paint`
+    pub paints: u64,
 }
 /// Platz für sichtbare Kopien: am Anfang und höchstens
 const ROWS: u32 = 1 << 16;
 const MOST_ROWS: u32 = 1 << 20;
+/// Der Platz für die Dinge wächst in solchen Schritten, damit die nahen Kopien dahinter liegen bleiben können
+const THINGS: u32 = 2048;
+/// Der ganze Platz vor den sichtbaren Kopien wächst in solchen
+const FRONT: u32 = 1 << 15;
 
 struct Bed {
     buf: Buffer,
@@ -49,9 +70,14 @@ pub struct Fields {
     beds: HashMap<u64, Bed>,
     /// Bestellte Felder mit der Fassung, die unterwegs ist
     sown: HashMap<u64, u64>,
-    /// Zeilen der Instanztabelle, wenn es Felder gibt: vorn die Dinge, dahinter schreibt die Karte
+    /// Zeilen der Instanztabelle, wenn es Felder gibt: vorn die Dinge, dann die nahen Kopien, dahinter schreibt die Karte
     table: Option<Buffer>,
     rows: u32,
+    herd: Option<Herd>,
+    /// Hier beginnen die nahen Kopien
+    first: u32,
+    /// Welche Kamera ihre dort liegen hat und ab wo
+    laid: (u64, u32),
     pub near: super::near::Near,
 }
 /// Die Felder eines Bildes
@@ -59,6 +85,8 @@ pub struct FieldSet {
     pub at: u64,
     /// Blöcke jedes Felds
     pub blocks: Vec<u32>,
+    /// Eine der Kopien hat ein Material mit einem Shader des Spiels
+    pub own: bool,
 }
 
 impl Fields {
@@ -86,19 +114,41 @@ impl Fields {
         }
         Ok(())
     }
-    /// Tabelle, in die Dinge und Kopien gemeinsam passen
-    /// `used`: so viele Kopien waren zuletzt im Bild
-    pub fn table(&mut self, gpu: &Gpu, things: usize, used: u32) -> Result<(&Buffer, u32)> {
+    /// Alles in eine Tabelle: die Dinge, die nahen Kopien samt ihren Einträgen für die Strahlen und Platz für die sichtbaren,
+    /// von denen zuletzt `seen` im Bild waren. Von den nahen reist nur, was sich geändert hat. Rückgabe: Adresse, erste
+    /// freie Zeile und wie viele
+    pub fn lay(
+        &mut self,
+        gpu: &Gpu,
+        cmd: &Cmd,
+        things: &[InstanceGpu],
+        rays: &mut Rays,
+        seen: u32,
+    ) -> Result<(u64, [u32; 2])> {
         self.rows = self.rows.max(ROWS);
-        while used > self.rows / 4 * 3 && self.rows < MOST_ROWS {
+        while seen > self.rows / 4 * 3 && self.rows < MOST_ROWS {
             self.rows *= 2;
         }
-        let need = ((things as u64).next_multiple_of(4096) + self.rows as u64) * size_of::<InstanceGpu>() as u64;
+        let n = things.len() as u32;
+        if n > self.first || n + 2 * THINGS < self.first {
+            self.first = (n + THINGS / 2).next_multiple_of(THINGS);
+        }
+        let free = self.first + self.near.end();
+        let need = (free.next_multiple_of(FRONT) + self.rows) as u64 * size_of::<InstanceGpu>() as u64;
         if self.table.as_ref().is_none_or(|b| b.size < need) {
             let new = gpu.gpu_buffer("instances", need)?;
             self.table.replace(new).into_iter().for_each(|b| gpu.destroy_buffer(b));
+            self.laid = (0, 0);
         }
-        Ok((self.table.as_ref().unwrap(), self.rows))
+        let table = self.table.as_ref().unwrap();
+        let place = (self.near.id(), self.first);
+        cmd.barrier();
+        cmd.upload(table, 0, things);
+        self.near.upload(cmd, table, self.first, self.laid != place);
+        cmd.barrier();
+        self.laid = place;
+        self.near.rays(self.first, rays);
+        Ok((table.addr, [free, self.rows]))
     }
     /// Verborgene und wiedergekehrte Kopien nachtragen, blockweise
     fn update(&mut self, cmd: &Cmd, v: &View) {
@@ -119,7 +169,7 @@ impl Fields {
         }
         cmd.barrier();
     }
-    pub fn list(&mut self, cmd: &Cmd, res: &Resources, v: &View) -> FieldSet {
+    pub fn list(&mut self, cmd: &Cmd, res: &Resources, v: &View) -> Result<FieldSet> {
         self.update(cmd, v);
         let (mut all, mut blocks) = (vec![], vec![]);
         for f in &v.fields {
@@ -136,25 +186,51 @@ impl Fields {
                 rt: f.looks.rt as u32,
                 least: v.snow_least,
                 fewer: if f.looks.rt || f.looks.far <= 0.0 { 0.0 } else { v.fewer },
-                pad: 0,
+                ..Zeroable::zeroed()
             });
             blocks.push(f.blocks.len() as u32);
         }
-        FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks }
+        if let Some(f) = v.growth.as_ref().map(|g| g.field(cmd, res, v)).transpose()?.flatten() {
+            all.push(f);
+            blocks.push(f.block_count);
+        }
+        if let Some(f) = Herd::follow(&mut self.herd, cmd, res, v.crowd.as_ref())? {
+            all.push(f);
+            blocks.push(f.block_count);
+        }
+        let own = res.own.any() && has_own(res, v);
+        Ok(FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks, own })
     }
 }
-/// Fehlt das Netz noch, bleibt die Kopie unsichtbar
+/// Trägt eine der vielen Kopien ein Material mit einem Shader des Spiels?
+fn has_own(res: &Resources, v: &View) -> bool {
+    let fields = v.fields.iter().flat_map(|f| &f.looks.models);
+    let plants = v.growth.iter().flat_map(|g| g.sorts.iter().map(|s| &s.model));
+    let walkers = v.crowd.iter().flat_map(|c| c.dresses().iter().map(|d| &d.model));
+    let mut all = fields.chain(plants).chain(walkers);
+    all.any(|m| bare(res, m).flags & crate::view::I_OWN != 0)
+}
 fn kind(res: &Resources, model: &str, f: &Field) -> KindGpu {
+    let mut k = bare(res, model);
+    k.flags |= if f.looks.wind { I_WIND } else { 0 };
+    k.lod_bias = lod_bias(res, Some(k.mesh).filter(|m| *m != u32::MAX), f);
+    k
+}
+/// Fehlt das Netz noch, bleibt die Kopie unsichtbar
+pub(super) fn bare(res: &Resources, model: &str) -> KindGpu {
     let id = res.mesh_ids.get(model).copied();
     let m = id.map(|i| &res.meshes[i as usize]);
     let clear = m.map_or(0, |m| crate::frame::see(m.clear));
+    let own = m.map_or_else(Default::default, |m| res.owned(m.material_names.iter()));
     KindGpu {
         mesh: id.unwrap_or(u32::MAX),
-        flags: if f.looks.wind { I_WIND } else { 0 }
-            | if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 }
-            | clear,
-        lod_bias: lod_bias(res, id, f),
-        pad: 0,
+        flags: if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 } | clear | crate::own::flags(own),
+        lod_bias: 1.0,
+        far: 0.0,
+        limit: 1.0,
+        amount: -1.0,
+        reach: own.reach,
+        paint: 0,
     }
 }
 /// Laub verzeiht grobe Stufen, und es ist überall

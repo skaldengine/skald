@@ -16,6 +16,8 @@ pub struct Line {
     pub river: Option<River>,
     /// Strecken in Metern vom Anfang, auf denen sie über Wasser führt
     pub bridges: Vec<[f32; 2]>,
+    /// Sie kommt sich selbst so nahe, dass sich ihre Böschungen treffen
+    pub folds: bool,
 }
 /// Was ein Fluss mehr weiß als sein Lauf. Der Lauf liegt auf der Wasserfläche
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -28,7 +30,7 @@ pub struct River {
 impl Line {
     pub fn new(name: &str, kind: SplineKind, way: Way, desc: SplineDesc) -> Self {
         let widest = way.widest();
-        Self { name: name.into(), kind, way, widest, desc, river: None, bridges: vec![] }
+        Self { name: name.into(), kind, way, widest, desc, river: None, bridges: vec![], folds: false }
     }
     /// Gehört sie zu diesem Namen oder dieser Art?
     pub fn is(&self, name: &str) -> bool {

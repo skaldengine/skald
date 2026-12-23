@@ -60,7 +60,7 @@ secs = 2.1
 |---|---|---|
 | `title` | file name | What the player reads |
 | `slot` | 1 | Key it lies on. Several in one slot follow each other. |
-| `kind` | `"ray"` | `"ray"` arrives at once, `"shot"` flies, `"blade"` strikes with the [hit system](scripting.md#skaldcombat-fighting), `"none"` only holds abilities |
+| `kind` | `"ray"` | `"ray"` arrives at once, `"shot"` flies, `"blade"` strikes with the [hit system](scripting.md#skaldcombat), `"none"` only holds abilities |
 | `mode` | `"auto"` | `"auto"`, `"single"` or `"burst"` with `burst = 3` |
 | `rate` | 600 | Shots per minute |
 | `damage` | 20 | Per hit, per pellet |
@@ -71,6 +71,7 @@ secs = 2.1
 | `pierce` | 0 | Metres of wood it goes through. Other surfaces resist more or less, see [surfaces](#surfaces-and-penetration). |
 | `bodies` | 1 | How many characters one shot can go through |
 | `armour` | 0.5 | Share of the damage that ignores armour |
+| `force` | 0.12 × `damage` | Push against things in Ns: [breakable](physics.md) ones break, loose ones fly |
 | `push` | 0 | Pushes whoever is hit, m/s |
 | `magazine`, `reserve` | 30, 90 | `reserve = -1` never ends |
 | `cost` | 1 | Rounds per shot |
@@ -116,7 +117,7 @@ secs = 2.1
 | `radius` | 0.05 | |
 | `fuse` | 0 | Seconds until it goes off, 0 = on impact |
 | `bounce` | 0 | Share of the speed that is left after a bounce |
-| `blast` | – | `{ radius = 4, damage = 90, edge = 0.2, push = 6 }`. Walls protect. `edge` is the share at the rim. `own = 0.5` is the share the shooter takes. |
+| `blast` | – | `{ radius = 4, damage = 90, edge = 0.2, push = 6 }`. Walls protect. `edge` is the share at the rim. `own = 0.5` is the share the shooter takes. `power` is the pressure on things as in `world:blast`, 6 × `damage` if missing, 0 leaves them alone. |
 | `effect` | – | An [ability](abilities.md#effects) effect where it goes off |
 
 | `[blade]`, for `kind = "blade"` | Default | |
@@ -182,7 +183,21 @@ Each hit is `{ pos, normal, dist, entity, surface, zone, left, out, depth }` in 
 
 ### Marks
 
-`require("skald/shooter/impact").holes` names the models that stay where a shot arrives, one per surface: `holes.metal = "hole_metal"`, `holes.any` for all others. A hole is a flat disc whose y points away from the wall. The newest 90 stay. What flies away is the [effect](effects.md) `bullet` of that surface, or `blood`. A file of the same name in `effects/` replaces it.
+What stays where a shot arrives is a [decal](transparency.md) per surface, `any` for all others:
+
+```lua
+local impact = require("skald/shooter/impact")
+impact.holes.any = { decal = "hole_stone", size = 0.07 }
+impact.holes.glass = { decal = "cracks", size = 0.22, cells = 4 }
+impact.wound = { decal = "blood", size = 0.13, cells = 4, depth = 0.3, life = 14 }   -- on who was hit
+impact.splash = { decal = "blood", size = 0.55, cells = 4, depth = 0.5, life = 60 }  -- on the wall behind
+```
+
+`decal` is a material with `decal`, `size` and `depth` are metres, `cells` is how many shapes it has, and `life` 0 stays. The newest `impact.stay = 240` on walls and floors remain, loose things carry theirs along, and wounds are gone after a respawn. A name instead of a table is a model: a flat disc whose y points away from the wall, of which the newest 90 stay.
+
+Things behave as their [physics](physics.md) say: a pane breaks, a crate jumps, a grenade scatters what is loose. In a network game every program works this out from the same shots. Who joins later finds them whole again, so a wall that opens the way is better a [shared](networking.md#thingname-shared-entities) thing that the server hides.
+
+What flies away is the [effect](effects.md) `bullet` of that surface, or `blood`. A file of the same name in `effects/` replaces it.
 
 ### Zones
 
@@ -203,7 +218,7 @@ The thickness is that of the collider. A box around a hollow crate counts as sol
 | Function | |
 |---|---|
 | `shooter.new(e, { team, weapons, hp, armour, abilities, … })` | Make a character a shooter |
-| `shooter.play(s, { view })` | It belongs to the player of this machine. `view` is `"first"` or `"third"` |
+| `shooter.play(s, { view, fov, pane, input })` | It belongs to the player of this machine. `view` is `"first"` or `"third"`. `pane` and `input` are picture and device on a [split screen](matches.md#a-split-screen) |
 | `shooter.of(e)`, `shooter.list` | |
 | `shooter.command()` | What the player of this machine wants, from keys and mouse |
 | `s:step(command, dt)` | One step of one shooter. `shooter.update(dt)` does it for all: the player, bots, and whoever has a `s.command` |
@@ -214,7 +229,7 @@ The thickness is that of the collider. A box around a hollow crate counts as sol
 
 A command is a small table, the same for keyboards, bots and network: `{ x, y, yaw, pitch, fire, aim, reload, jump, crouch, run, slot, use, ability }`. `yaw` and `pitch` are the view in degrees.
 
-`s.s` is the whole state of a shooter as plain values. `s.f` is its fighter in [`skald/combat`](scripting.md#skaldcombat-fighting), so blades, bosses and guns meet each other.
+`s.s` is the whole state of a shooter as plain values. `s.f` is its fighter in [`skald/combat`](scripting.md#skaldcombat), so blades, bosses and guns meet each other.
 
 `shooter.decides = false` turns a machine into a follower: it still shows shots, recoil and tracers at once, but only the deciding one takes health away. [`skald/match/online`](matches.md#online) sets it and does everything else that a match over a network needs.
 
@@ -237,7 +252,7 @@ A command is a small table, the same for keyboards, bots and network: `{ x, y, y
 
 ### Clips of a shooter
 
-In third person, the lower body moves by itself. The upper body takes clips of the character: `<pose>_hold`, `<pose>_aim`, `<pose>_up`, `<pose>_down`, `<pose>_reload`. `_up` and `_down` are the same as `_aim` with the view at +60 and −60 degrees, everything in between is mixed. Clips that do not exist are skipped. `pose` stands in `[hold]`. If the [moves](motion.md#moves) of the character have a number `low` under `[param]`, it is 1 while crouching. Whoever falls plays `die`, `death` or `sterben`, whichever exists.
+In third person, the lower body moves by itself. The upper body takes clips of the character: `<pose>_hold`, `<pose>_aim`, `<pose>_up`, `<pose>_down`, `<pose>_reload`. `_up` and `_down` are the same as `_aim` with the view at +60 and −60 degrees, everything in between is mixed. Clips that do not exist are skipped. `pose` stands in `[hold]`. If the [moves](moves.md) of the character have a number `low` under `[param]`, it is 1 while crouching. Whoever falls plays `die`, `death` or `sterben`, whichever exists.
 
 ## First person
 
@@ -306,6 +321,56 @@ t = 1
 
 `require("skald/shooter/play").show("third")` changes the view at any time. The action `view` does the same, if `input.toml` has one.
 
+## Vehicles
+
+Any [car](cars.md) of the scene can carry shooters. One drives, the others shoot out of it. It takes damage, smokes, explodes with everybody inside and comes back after a while.
+
+```toml
+# rides/buggy.toml
+title = "Buggy"
+hp = 500
+[blast]
+radius = 6
+[[seat]]
+drives = true
+at = [-0.38, 0.42, 0.10]
+[[seat]]
+at = [0.38, 0.42, 0.10]
+out = [1.6, 0, 0.1]
+```
+
+```lua
+local ride = require("skald/shooter/ride")
+function start() ride.new(world:find("buggy"), "buggy") end
+```
+
+`shooter.update` does the rest. The action `use` gets in beside a free seat and out again; the seat of the driver is filled first, and nobody gets in with an enemy. The driver steers with the movement keys and brakes hard with `jump`; both hands are at the wheel, so there is no weapon. Everybody else aims and shoots as on foot. The view turns with the vehicle.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `hp` | 600 | What it endures |
+| `takes`, `blasts`, `crash` | 1, 3, 6 | Factor on the damage of bullets and of explosions; damage per m/s of an impact above 3 m/s |
+| `cover` | 0.5 | Share of a bullet that the body stops for those behind it, 1 = nobody inside can be hit |
+| `smoke` | 0.4 | Below this share of `hp` the engine smokes. `engine` is the place of it |
+| `back` | 25 | Seconds until a wreck, or a vehicle left somewhere, stands where it began. A new round brings it back too |
+| `reach` | 1.2 | How far beside it somebody can get in |
+| `view` | `[5.4, 0, 1.1]` | Camera of the third person: distance, aside, up |
+| `blast` | radius 6, damage 110 | The explosion, with the keys of `[shot] blast` |
+| `ram` | `{ from = 4, damage = 14 }` | Running somebody over: damage per m/s above `from` |
+| `[[seat]]` | | `at`, `yaw`, `legs` and `out` as in [`e:sit`](cars.md#getting-in), `eye` above the seat, `drives`, `shoots = false` for somebody who only rides along |
+
+| Function | |
+|---|---|
+| `ride.new(e, name)` | `name` of a file, or a table with the same keys. Returns the vehicle: `hp`, `wreck` (seconds left as a wreck, 0 = intact), `seats[i]` |
+| `ride.of(e)`, `ride.list`, `ride.near(s)` | The vehicle of an entity, all, and the one a shooter could get into: vehicle and seat |
+| `ride.enter(s, r, i, seconds)`, `ride.leave(s, seconds)` | From scripts, where `shooter.decides` |
+| `ride.hurt(r, amount, by, weapon)`, `ride.home(r)` | Damage from elsewhere, and back to the start, repaired |
+| `s.ride`, `s.place` | The vehicle of a shooter and the number of the seat |
+
+Events: `ride` `{ s, ride, seat, on }`, `ride_hurt` `{ ride, by, amount, weapon }`, `ride_wreck` `{ ride, by, weapon }`. Whoever dies in it or under it counts for whoever caused it. In a match the [board](matches.md#on-the-screen) shows the state of the vehicle and the key to get in.
+
+Bots shoot at vehicles and at those inside, but do not get in.
+
 ## Bots
 
 ```lua
@@ -323,7 +388,7 @@ A bot sees with [senses](ai.md#senses), moves on the [navigation mesh](ai.md) an
 | Aims at the head | never | seldom | often | mostly |
 | Uses cover, changes place, throws | seldom | sometimes | yes | yes |
 
-A level can be a table instead: `{ react = 0.3, error = 2, … }`. All values are in `gunner.levels`. `gunner.goal = function(bot) … end` tells bots where to go. Matches do that for their objectives.
+A level can be a table instead: `{ react = 0.3, error = 2, … }`. All values are in `gunner.levels`. `gunner.goal = function(bot) … end` tells bots where to go. Matches do that for their objectives. It returns `{ pos, radius, why }` and, if wanted: `hold` (stays there), `use` (holds the key there), `urgent` (goes on when it sees somebody and shoots on the way), `run` (runs with its back to those who follow and fights only who stands in the way).
 
 ## Balance
 

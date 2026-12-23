@@ -1,5 +1,8 @@
 //! Welche Karte gerade bemalt wird, und was dafür nötig ist.
-use super::grid::{EMPTY, Grid};
+use super::{
+    field::Field,
+    grid::{EMPTY, Grid},
+};
 use crate::{beside, editor::Cx};
 use anyhow::{Context, Result, ensure};
 use glam::Vec2;
@@ -13,10 +16,7 @@ pub struct Board {
     /// Zeichen, die für ein Prefab stehen
     pub things: BTreeMap<String, String>,
     pub grid: Grid,
-    /// Linke untere Ecke
-    pub pos: Vec2,
-    /// Kantenlänge einer Kachel in Metern
-    pub tile: f32,
+    pub field: Field,
     /// `parallax` ihrer Ebene
     pub pace: Vec2,
 }
@@ -54,7 +54,9 @@ pub fn board(cx: &mut Cx) -> Result<Board> {
     let w = live.game.world.borrow();
     let p = w.flat.as_ref().context("The scene is still loading")?;
     let laid = p.shelf.tiles(&d.tiles)?;
-    let tile = laid.set.size as f32 / laid.set.texels.unwrap_or(p.desc.canvas.texels);
+    let net = laid.set.grid.scaled(1.0 / laid.set.texels.unwrap_or(p.desc.canvas.texels));
     let pace = p.desc.layer(&d.layer).map(|l| Vec2::from(p.desc.layers[l].parallax.both()))?;
-    Ok(Board { map: id, laid, things: d.things, grid: Grid::read(&d.rows), pos: d.pos.into(), tile, pace })
+    let grid = Grid::read(&d.rows);
+    let field = Field { net, base: d.pos.into(), size: grid.size() };
+    Ok(Board { map: id, laid, things: d.things, grid, field, pace })
 }

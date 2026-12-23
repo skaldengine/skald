@@ -74,7 +74,7 @@ local function again(e, s, input, dt)
         adopt(s, f, n - 1)
     end
     local x = notes[n]
-    if not x or f.down then
+    if not x or f.down or s.ride then
         e.vel = v3()
         return
     end

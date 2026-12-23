@@ -112,7 +112,9 @@ fn look(p: &Project, i: Item, k: Kind, key: &str) -> Option<(&'static str, Color
         Kind::Thing(ThingKind::Vehicle) => (icons::CAR, Color32::from_rgb(170, 200, 160)),
         Kind::Thing(ThingKind::Water) => (icons::WAVES, Color32::from_rgb(120, 185, 225)),
         Kind::Thing(ThingKind::Zone) => (icons::BOUNDING_BOX, Color32::from_rgb(140, 210, 190)),
-        Kind::Thing(ThingKind::Scatter) if p.get(i, "on").is_none() && p.get(i, "along").is_none() => {
+        Kind::Thing(ThingKind::Scatter)
+            if p.get(i, "on").is_none() && p.get(i, "along").is_none() && p.get(i, "areas").is_none() =>
+        {
             (icons::PLANT, Color32::from_rgb(150, 205, 120))
         }
         Kind::Thing(ThingKind::Entity) => {

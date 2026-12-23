@@ -14,6 +14,7 @@ const PAGES: &[(&str, &str)] = &[
     ("beasts", include_str!("../../../../docs/en/beasts.md")),
     ("faces", include_str!("../../../../docs/en/faces.md")),
     ("motion", include_str!("../../../../docs/en/motion.md")),
+    ("ai", include_str!("../../../../docs/en/ai.md")),
     ("cutscenes", include_str!("../../../../docs/en/cutscenes.md")),
     ("playtest", include_str!("../../../../docs/en/playtest.md")),
     ("quests", include_str!("../../../../docs/en/quests.md")),
@@ -198,11 +199,13 @@ mod tests {
         assert_eq!(word("scene-format#game.toml", "load").choice, ["all", "scene"]);
         assert_eq!(word("sound#master", "output").choice.len(), 4);
         assert!(word("sound#sound.<name>", "files").help.contains("Without it: the file of the same name."));
+        assert_eq!(word("ai#tactics", "flankers").default, json!(1));
+        assert_eq!(word("ai#minds/<name>.toml", "like").choice.len(), 7);
         assert_eq!(word("faces#life", "blink").default, json!(4.2));
     }
     #[test]
     fn a_kind_has_keys_of_its_own() {
-        assert_eq!(word("land#layers", "kind").choice.len(), 17);
+        assert_eq!(word("land#layers", "kind").choice.len(), 18);
         assert_eq!(word("land#layers:peak", "radius").default, json!(600));
         assert!(word("land#layers:peak", "at").need && word("land#layers:river", "from").need);
         assert!(!table("land#layers").iter().any(|w| w.key == "peak"));

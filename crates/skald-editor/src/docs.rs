@@ -99,14 +99,27 @@ impl Docs {
             log::warn!("The unsaved work could not be backed up: {e:#}");
         }
     }
-    /// Beim letzten Mal ging etwas verloren?
-    pub fn lost(&self) -> bool {
-        self.side.is_file()
+    /// Beim letzten Mal ging etwas verloren? Die Sicherung kommt beiseite: Die nächste überschriebe sie, bevor jemand
+    /// geantwortet hat
+    pub fn lost(&mut self) -> bool {
+        let _ = std::fs::rename(&self.side, self.rescued());
+        self.rescued().is_file()
     }
+    fn rescued(&self) -> PathBuf {
+        self.side.with_file_name("lost.json")
+    }
+    /// Geht es schief, bleibt die Sicherung für den nächsten Start liegen
     pub fn recover(&mut self) -> Result<Vec<String>> {
-        self.p.restore(&self.side)
+        let files = self.p.restore(&self.rescued())?;
+        self.keep_now();
+        self.forget_lost();
+        Ok(files)
     }
     pub fn forget_lost(&self) {
+        let _ = std::fs::remove_file(self.rescued());
+    }
+    /// Ungespeichertes soll wirklich weg
+    pub fn forget_unsaved(&self) {
         let _ = std::fs::remove_file(&self.side);
     }
     /// Kurzer Name für Listen und Meldungen

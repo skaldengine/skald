@@ -1,4 +1,5 @@
 //! Ein Server und mehrere Mitspieler an einer gerechneten schlechten Leitung.
+mod erbe;
 #[allow(dead_code)]
 #[path = "../hilfe/mod.rs"]
 mod hilfe;
@@ -6,6 +7,7 @@ mod immer;
 #[allow(dead_code)]
 #[path = "../laufen/hilfe.rs"]
 mod mensch;
+mod rennen;
 mod zurueck;
 
 use skald_asset::MeshInfo;
@@ -133,6 +135,7 @@ fn opts(players: usize, loss: f64, delay: u64, bot: bool) -> PartyOpts {
     PartyOpts {
         scene: "s".into(),
         players,
+        watchers: 0,
         quality: Quality { loss, delay: delay * MS, jitter: delay * MS / 10, ..Default::default() },
         seed: 5,
         bot: bot.then(|| "kreis".into()),

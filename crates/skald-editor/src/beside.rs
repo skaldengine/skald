@@ -89,7 +89,7 @@ pub fn look(i: &Info, v: Option<&Value>) -> Option<(String, &'static str)> {
             "sea_floor" => icons::ISLAND,
             "terraces" | "cliff" => icons::STAIRS,
             "strokes" => icons::PAINT_BRUSH,
-            "rough" => icons::WAVE_SAWTOOTH,
+            "rough" | "crags" => icons::WAVE_SAWTOOTH,
             _ => icons::STACK_SIMPLE,
         },
         "spline" => match kind {

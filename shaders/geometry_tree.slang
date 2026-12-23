@@ -2,6 +2,7 @@
 // verdeckt war, kommt auf eine Liste und wird im zweiten Durchgang gegen die neue Tiefe geprüft.
 #pragma once
 #include "geometry_test.slang"
+#include "levels.slang"
 
 [shader("compute")] [numthreads(1, 1, 1)]
 void reset(uint3 id: SV_DispatchThreadID) {
@@ -17,7 +18,14 @@ bool second() { return (pc.phase & 1) != 0; }
 /// Was mit einem Knoten geschieht
 static const uint GONE = 0, DOWN = 1, DRAW = 2, LATER = 3;
 
-/// Seite der Gruppe anfordern oder als benutzt melden. Liefert ihren Platz
+/// Was über eine Gruppe herauskam
+struct Found {
+    uint slot; // Platz ihrer Seite
+    uint ends; // von wo aus sie gilt, siehe levels.slang
+    float next; // Fehler der gröberen Stufe von der Kamera aus, in erlaubten Bildpunkten
+};
+
+/// Seite der Gruppe anfordern oder als benutzt melden. Liefert ihre Zeile in der Tabelle
 uint page_slot(Mesh* m, uint page, float need) {
     if (page == HERE) return HERE;
     Pages* p = pc.f->pages;
@@ -34,14 +42,14 @@ uint page_slot(Mesh* m, uint page, float need) {
 }
 
 /// `known`: Der Knoten war schon an der Reihe, nur die Verdeckung ist noch offen
-uint judge(Instance* i, Mesh* m, Node* n, bool known, out uint slot) {
-    slot = HERE;
-    float need = 1e6;
-    if (i->skinned != nullptr) {
-        if (n->error <= i->lod_error) return GONE;
-    } else if (n->error < 1e29) {
-        need = err_px(i, n->lod_sphere, n->error);
-        if (need <= 1) return GONE;
+uint judge(Instance* i, Mesh* m, Node* n, bool known, out Found x) {
+    x.slot = HERE;
+    x.ends = AT_BOTH;
+    x.next = 1e6;
+    if (n->error < 1e29) {
+        x.ends = too_coarse(i, n->lod_sphere, n->error);
+        x.next = i->skinned != nullptr ? 0 : err_px(i, n->lod_sphere, n->error);
+        if (x.ends == 0 && x.next <= 1) return GONE;
     }
     float3 c = obj_center(i, n->sphere);
     float r = n->sphere.w * i->scale + slack(i, m);
@@ -51,13 +59,18 @@ uint judge(Instance* i, Mesh* m, Node* n, bool known, out uint slot) {
     } else if (i->skinned == nullptr && occluded(c, r, false))
         return GONE;
     if ((n->count & GROUP) == 0) return DOWN;
-    slot = page_slot(m, n->page, need);
+    uint entry = page_slot(m, n->page, x.next);
     // Fehlt die Seite, zeichnen sich die gröberen Cluster darüber
-    return slot == NONE ? GONE : DRAW;
+    if (entry == NONE) return GONE;
+    x.ends &= page_ends(entry);
+    x.slot = entry == HERE ? HERE : entry & PAGE_SLOT;
+    return x.ends != 0 || x.next > 1 ? DRAW : GONE;
 }
 
 /// Urteil ausführen. `level`: Schlange für Knoten, die weiter hinab führen
-void follow(uint what, uint thing, uint node, Node* n, uint slot, uint level) {
+/// Bei Clustern stehen über dem Ding in zwei Bits die Enden, von denen aus die Gruppe gilt, darüber in neun der
+/// Kehrwert von `next`
+void follow(uint what, uint thing, uint node, Node* n, Found x, uint level) {
     if (what == DOWN) {
         uint at = append(Q_NODES + level, 1, 1);
         if (at < pc.w->max_nodes) pc.w->nodes[level & 1][at] = uint2(thing, node);
@@ -68,9 +81,9 @@ void follow(uint what, uint thing, uint node, Node* n, uint slot, uint level) {
     }
     if (what == DRAW) {
         uint count = n->count & ~GROUP, at = append(Q_CLUSTERS + (second() ? 1 : 0), count, 64);
-        uint first = (slot == HERE ? ROOT : slot << 8) + n->first;
+        uint first = (x.slot == HERE ? ROOT : x.slot << 8) + n->first;
         for (uint k = 0; k < count && at + k < pc.w->max_clusters; k++)
-            pc.w->clusters[at + k] = uint2(thing, first + k);
+            pc.w->clusters[at + k] = uint2(thing | x.ends << 21 | uint(511 / max(x.next, 1)) << 23, first + k);
     }
 }
 
@@ -109,10 +122,11 @@ void cull_nodes(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     Mesh* m = pc.f->meshes + i->mesh;
     Node* n = m->nodes + w.y;
     if (t >= n->count) return;
-    uint kid = n->first + t, slot;
+    uint kid = n->first + t;
     Node* c = m->nodes + kid;
-    uint what = judge(i, m, c, false, slot);
-    follow(what, w.x, kid, c, slot, pc.level + 1);
+    Found x;
+    uint what = judge(i, m, c, false, x);
+    follow(what, w.x, kid, c, x, pc.level + 1);
 }
 
 /// Im ersten Durchgang Verdecktes: gegen die neue Tiefe
@@ -124,8 +138,9 @@ void cull_late(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     Instance* i = pc.f->instances + w.x;
     Mesh* m = pc.f->meshes + i->mesh;
     Node* n = m->nodes + w.y;
-    uint slot, what = judge(i, m, n, true, slot);
-    follow(what, w.x, w.y, n, slot, 8);
+    Found x;
+    uint what = judge(i, m, n, true, x);
+    follow(what, w.x, w.y, n, x, 8);
 }
 
 /// Benötigte Seiten für die CPU zusammentragen und den Merkzettel leeren

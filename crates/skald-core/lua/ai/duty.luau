@@ -1,5 +1,6 @@
 -- Möglichkeiten ohne Kampf: Runde, Posten, Nachsehen, Suchen, Fliehen, Tageslauf
 local spots = require("skald/ai/spots")
+local tactics = require("skald/ai/tactics")
 local M = {}
 
 -- Runde gehen: route = { v3, … }, an jedem Punkt kurz stehen
@@ -32,15 +33,33 @@ function M.patrol(route, o)
     }
 end
 
--- Posten stehen
+-- Umherstreifen, nie weit weg von zu Hause
+function M.roam(o)
+    o = o or {}
+    return {
+        name = "roam",
+        want = function() return 0.3, "minds its own business" end,
+        run = function(me)
+            while true do
+                local p = nav:random(o.home or me.home, o.radius or 14)
+                if p then me:reach(p, { speed = o.speed or 1.1, near = 0.5 }, 30) end
+                me:scan(rand(2, o.rest or 7))
+                wait(0)
+            end
+        end,
+    }
+end
+
+-- Posten stehen. Ohne Angabe dort, wo er am Anfang stand
 function M.post(pos, yaw)
     return {
         name = "post",
         want = function(me) return 0.25, "holds the post" end,
         run = function(me)
+            local at, way = pos or me.home, yaw or (if pos then 0 else me.home_yaw)
             while true do
-                if dist(me.e.pos, pos) > 0.5 then me:reach(pos, { speed = 1.4, yaw = yaw, near = 0.2, hold = true }) end
-                me:turn_to(me.e.pos + dir_of(yaw or 0) * 5, 120)
+                if dist(me.e.pos, at) > 0.5 then me:reach(at, { speed = 1.4, yaw = way, near = 0.2, hold = true }) end
+                me:turn_to(me.e.pos + dir_of(way) * 5, 120)
                 me:scan(rand(4, 9))
                 wait(0.2)
             end
@@ -99,6 +118,7 @@ function M.search(o)
                 return
             end
             local at, way = f.pos, f.vel
+            local first = true
             e:look(nil)
             me:reach(at, { speed = o.speed or 3.2, near = 1 }, 25)
             me:scan(rand(1, 2))
@@ -111,8 +131,11 @@ function M.search(o)
                         table.insert(apart, p)
                     end
                 end
+                -- Im Trupp hat jeder seine Richtung
+                local ahead = if me.sector then dir_of(me.sector) * (if first then 7 else 11) else way * 1.5
+                first = false
                 local list = nav:seek({
-                    at = at + way * 1.5,
+                    at = at + ahead,
                     radius = 14,
                     step = 2.4,
                     from = e.pos,
@@ -133,7 +156,7 @@ function M.search(o)
     }
 end
 
--- Fliehen, auch ohne je zu kämpfen
+-- Fliehen, auch ohne je zu kämpfen. call: So weit hören ihn die eigenen Leute und kommen
 function M.flee(o)
     o = o or {}
     return {
@@ -146,6 +169,7 @@ function M.flee(o)
         run = function(me)
             emit("ai:scream", { me = me, who = me.e })
             nav:noise(me.e.pos, o.scream or 14, nil, { kind = "scream" })
+            if o.call then tactics.alarm(me, o.call) end
             while me.foe do
                 local safe = o.safe and spots.find(me, o.safe)
                 local to = safe and safe.pos

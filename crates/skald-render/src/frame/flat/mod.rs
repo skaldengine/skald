@@ -8,10 +8,10 @@ mod paint;
 mod targets;
 
 use super::{snap::Snap, ui::Ui};
-use crate::{FlatView, Look, View};
+use crate::{FlatView, Look, Part, View};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Cmd, Gpu, HdrSpace, Image, Pipelines};
+use skald_gpu::{Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines};
 use targets::Targets;
 
 /// Gegenstück: `Flat` in shaders/flat_types.slang
@@ -66,7 +66,10 @@ pub struct Flat {
     finish: finish::Finish,
     ui: Ui,
     pub snap: Snap,
-    t: Option<Targets>,
+    /// Je Ansicht eines geteilten Bildschirms eigene, sonst nur die ersten
+    t: Vec<Targets>,
+    /// Alle Ansichten zusammen, ohne Teilung liegt hier nichts
+    whole: Option<Image>,
 }
 impl Flat {
     /// Meldet nur die Pipelines an, die 2D braucht
@@ -79,46 +82,95 @@ impl Flat {
             finish: finish::Finish::new(pl),
             ui: Ui::new(pl),
             snap: Default::default(),
-            t: None,
+            t: vec![],
+            whole: None,
         })
     }
     /// Das fertige Bild
     pub fn picture(&self) -> Option<&Image> {
-        self.t.as_ref().map(|t| &t.ldr)
+        self.whole.as_ref().or(self.t.first().map(|t| &t.ldr))
     }
     /// Ist das Bild für einen HDR-Bildschirm?
     pub fn wide(&self) -> bool {
-        self.t.as_ref().is_some_and(|t| t.want.wide)
+        self.t.first().is_some_and(|t| t.want.wide)
     }
     /// Größe, in der die Bilder gezeichnet werden
     pub fn size(&self) -> [u32; 2] {
-        self.t.as_ref().map_or([0; 2], |t| t.size)
+        self.t.first().map_or([0; 2], |t| t.size)
     }
     /// Zwischenbilder freigeben, wenn das Spiel wieder in 3D weitergeht
     pub fn rest(&mut self) {
-        self.t = None;
+        self.t.clear();
+        self.whole = None;
     }
+    /// Alle Ansichten desselben Augenblicks, danach einmal die Anzeigen darüber
     pub fn record(
         &mut self,
         cmd: &mut Cmd,
         pl: &mut Pipelines,
-        v: &View,
-        w: &FlatView,
+        (views, parts): (&[View], &[Part]),
+        out: [u32; 2],
+        s: &Set,
+    ) -> Result<()> {
+        let wide = s.hdr.is_some();
+        self.t.truncate(views.len());
+        self.join(&cmd.gpu, (views.len() > 1).then_some(out), wide)?;
+        for (k, v) in views.iter().enumerate() {
+            let Some(w) = &v.flat else { continue };
+            if k > 0 {
+                // Die Schatten der Lampen liegen für alle Ansichten im selben Speicher
+                cmd.barrier();
+            }
+            self.scene(cmd, pl, k, (v, w), parts.get(k).map_or(out, |p| p.size), s)?;
+            if let (Some(p), Some(whole)) = (parts.get(k), &self.whole) {
+                cmd.blit_to(&self.t[k].ldr, whole, p.at, p.size);
+            }
+        }
+        let first = self.t.first().map(|t| &t.ldr);
+        let (Some(v), Some(on)) = (views.first(), self.whole.as_ref().or(first)) else { return Ok(()) };
+        self.snap.record(cmd, on, s.n)?;
+        cmd.scope("ui", |cmd| {
+            self.ui.renew(cmd, v)?;
+            self.ui.over(cmd, pl, v, s.font, on, wide);
+            self.finish.display(cmd, pl, s, on);
+            anyhow::Ok(())
+        })
+    }
+    /// Das Bild, in dem alle Ansichten zusammenkommen, in der Größe `out` oder keins
+    fn join(&mut self, gpu: &Gpu, out: Option<[u32; 2]>, wide: bool) -> Result<()> {
+        let Some(out) = out else {
+            self.whole = None;
+            return Ok(());
+        };
+        let format = targets::picture(wide);
+        if self.whole.as_ref().is_none_or(|w| [w.w(), w.h()] != out || w.format != format) {
+            let d = ImageDesc::d2("split screen", format, out[0], out[1]).storage().color();
+            self.whole = Some(gpu.image(&d)?);
+        }
+        Ok(())
+    }
+    /// Was die Kamera der Ansicht `k` sieht, ohne Anzeigen
+    fn scene(
+        &mut self,
+        cmd: &mut Cmd,
+        pl: &mut Pipelines,
+        k: usize,
+        (v, w): (&View, &FlatView),
         out: [u32; 2],
         s: &Set,
     ) -> Result<()> {
         let want = targets::Want::new(w, out, s.hdr.is_some());
-        if self.t.as_ref().is_none_or(|t| t.want != want) {
-            self.t = Some(Targets::new(&cmd.gpu, want)?);
+        match self.t.get_mut(k) {
+            Some(t) if t.want == want => {}
+            Some(t) => *t = Targets::new(&cmd.gpu, want)?,
+            None => self.t.push(Targets::new(&cmd.gpu, want)?),
         }
-        self.paint.effects(pl, &w.effects)?;
         let ids = cmd.scope("pictures", |cmd| self.art.fetch(cmd, &w.art, s.n))?;
-        let f = cmd.data(&[data(v, w, self.t.as_ref().unwrap())]);
-        if self.paint.needs_behind(&Ctx { s, v, w, t: self.t.as_ref().unwrap(), pl, f }) {
-            self.t.as_mut().unwrap().need_behind(&cmd.gpu)?;
+        let f = cmd.data(&[data(v, w, &self.t[k])]);
+        if self.paint.needs_behind(&Ctx { s, v, w, t: &self.t[k], pl, f }) {
+            self.t[k].need_behind(&cmd.gpu)?;
         }
-        let t = self.t.as_ref().unwrap();
-        let x = Ctx { s, v, w, t, pl, f };
+        let x = Ctx { s, v, w, t: &self.t[k], pl, f };
         let lists = self.paint.lists(cmd, &x, &ids);
         if w.lit {
             cmd.scope("light", |cmd| self.light.record(cmd, &x));
@@ -127,16 +179,8 @@ impl Flat {
             }
         }
         cmd.scope("sprites", |cmd| self.paint.record(cmd, &x, &lists));
-        cmd.scope("post", |cmd| {
-            self.finish.record(cmd, &x);
-            self.snap.record(cmd, &t.ldr, s.n)
-        })?;
-        cmd.scope("ui", |cmd| {
-            self.ui.renew(cmd, v)?;
-            self.ui.over(cmd, pl, v, s.font, &t.ldr, t.want.wide);
-            self.finish.display(cmd, &x);
-            anyhow::Ok(())
-        })
+        cmd.scope("post", |cmd| self.finish.record(cmd, &x));
+        Ok(())
     }
 }
 fn data(v: &View, w: &FlatView, t: &Targets) -> FlatGpu {

@@ -12,6 +12,12 @@ pub struct Link {
     /// Join a game: address, address:port or an invitation
     #[arg(long, value_name = "ADDRESS", conflicts_with = "host")]
     pub join: Option<String>,
+    /// Only watch the game to join
+    #[arg(long, requires = "join")]
+    pub watch: bool,
+    /// Do not go on as the server if the host of the game to join leaves
+    #[arg(long, requires = "join")]
+    pub no_take_over: bool,
     /// Others can join this game
     #[arg(long)]
     pub host: bool,
@@ -44,6 +50,8 @@ impl Link {
                 name: self.name.clone(),
                 password: self.password.clone(),
                 token: self.token.clone(),
+                watch: self.watch,
+                declines: self.no_take_over,
                 line: None,
             };
             n.join(to, o)?;

@@ -27,7 +27,19 @@ pub fn lines(i: &Info, v: &Value, w: &World, out: &mut Vec<Line>) {
             let side = |k: usize| (0..64).map(move |t| c[k].lerp(c[k + 1], t as f32 / 64.0));
             out.push((dim, (0..4).flat_map(side).chain([c[4]]).map(|q| on(w, q)).collect()));
         }
-        "spline" => way(w, v.clone(), out),
+        "spline" => {
+            // Wie sie sich ihren Weg gesucht hat, weiß nur das fertige Land
+            let found = (v["find"] == true).then(|| w.height.as_ref()?.soil::<Country>()).flatten();
+            match found.as_ref().and_then(|c| c.land.line(&i.name)) {
+                Some(l) => {
+                    edges(&l.way, out);
+                    let points = Rows::of(i, v).map(|r| r.points(v["rows"].as_str().unwrap_or_default()));
+                    let all: Vec<Vec3> = points.into_iter().flatten().map(|q| Vec3::new(q.x, 0.0, q.z)).collect();
+                    out.push((dim, trail(w, &all)));
+                }
+                None => way(w, v.clone(), out),
+            }
+        }
         "layer" => match kind {
             "river" => {
                 let c = w.height.as_ref().and_then(|h| h.soil::<Country>());
@@ -87,7 +99,11 @@ pub fn lines(i: &Info, v: &Value, w: &World, out: &mut Vec<Line>) {
 /// Mitte und Ränder einer Linie, wie sie die Engine zieht
 fn way(w: &World, v: Value, out: &mut Vec<Line>) {
     let Ok(d) = serde_json::from_value::<SplineDesc>(v) else { return };
-    let Ok(l) = Way::new(&d, |x, z| w.ground(x, z)) else { return };
+    if let Ok(l) = Way::new(&d, |x, z| w.ground(x, z)) {
+        edges(&l, out);
+    }
+}
+fn edges(l: &Way, out: &mut Vec<Line>) {
     let run = |side: f32| -> Vec<Vec3> {
         let all = l.points().step_by(4).chain([l.at(l.length())]);
         all.map(|s| s.pos + s.right * s.width * side + Vec3::Y * 0.1).collect()

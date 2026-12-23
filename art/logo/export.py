@@ -5,7 +5,7 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 import os
 
-H = "C:/Users/henny/.t3/projects/skald/"
+H = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "")
 f = TTFont(H + "crates/skald-editor/assets/Inter.ttf")
 if "fvar" in f:
     print([(a.axisTag, a.minValue, a.maxValue) for a in f["fvar"].axes])

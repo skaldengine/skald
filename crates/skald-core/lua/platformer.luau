@@ -113,14 +113,16 @@ function Hero:tell(name, value)
     end
 end
 
--- Was der Spieler will. Ein Bot oder ein Gegner gibt dieselbe Tabelle selbst
-function platformer.input()
+-- Was der Spieler will. Ein Bot oder ein Gegner gibt dieselbe Tabelle selbst.
+-- `from`: ein einzelnes Gerät, zum Beispiel p.input aus skald/players
+function platformer.input(from)
+    local i = from or input
     return {
-        x = input.x,
-        y = input.y,
-        jump = input:pressed("jump"),
-        hold = input:down("jump"),
-        dash = input:pressed("dodge"),
+        x = i.x,
+        y = i.y,
+        jump = i:pressed("jump"),
+        hold = i:down("jump"),
+        dash = i:pressed("dodge"),
     }
 end
 

@@ -67,6 +67,23 @@ fn a_cushion_gives_way_under_a_stone_and_springs_back() {
     assert!((back - hi).abs() < 0.03, "it stays {back} m high");
 }
 #[test]
+fn a_cushion_can_be_pumped_up_and_let_out() {
+    let mut p = Phys::default();
+    boxed(&mut p, 1, Vec3::NEG_Y, Vec3::new(20.0, 1.0, 20.0));
+    soft(&mut p, 2, Vec3::Y * 0.32, 2.0e4, 0.0);
+    let mut high = |firm: Option<f32>, air: Option<f32>| {
+        assert!(p.firm_flesh(2, firm, air));
+        run(&mut p, 240);
+        span(&p, 2).1
+    };
+    let normal = high(None, None);
+    let full = high(None, Some(1.4));
+    let flat = high(None, Some(0.6));
+    assert!(full > normal + 0.02 && flat < normal - 0.03, "{normal} m, pumped up {full}, let out {flat}");
+    let slump = high(Some(2.0e3), Some(1.0));
+    assert!(slump < normal - 0.01, "as jelly it stands {slump} m high, before {normal}");
+}
+#[test]
 fn tin_keeps_its_dent_and_the_same_run_gives_the_same_bits() {
     let once = || {
         let mut p = Phys::default();

@@ -1,5 +1,6 @@
 //! Eine Karte als Zeichen: lesen, ändern, wachsen lassen, zurückschreiben. x zählt von links, y von unten, wie in der
 //! Welt.
+use skald_core::scene::flat2d::tiles::{Grid as Net, GridKind};
 use std::collections::HashSet;
 
 /// Nichts
@@ -27,11 +28,12 @@ impl Grid {
         let line = |r: &Vec<char>| if r.is_empty() { EMPTY.to_string() } else { r.iter().collect() };
         self.rows.iter().map(|r| line(r) + "\n").collect()
     }
-    pub fn size(&self) -> (i32, i32) {
-        (self.rows.iter().map(Vec::len).max().unwrap_or(0) as i32, self.rows.len() as i32)
+    /// Spalten und Reihen
+    pub fn size(&self) -> [i32; 2] {
+        [self.rows.iter().map(Vec::len).max().unwrap_or(0) as i32, self.rows.len() as i32]
     }
     pub fn has(&self, x: i32, y: i32) -> bool {
-        let (w, h) = self.size();
+        let [w, h] = self.size();
         x >= 0 && y >= 0 && x < w && y < h
     }
     pub fn at(&self, x: i32, y: i32) -> char {
@@ -41,7 +43,7 @@ impl Grid {
     }
     /// Setzt ein Zeichen, notfalls wächst die Karte. Rückgabe: So weit rückten ihre Zeichen dabei nach rechts und oben
     pub fn put(&mut self, mut x: i32, mut y: i32, c: char) -> (i32, i32) {
-        let (w, h) = self.size();
+        let [w, h] = self.size();
         // Radieren macht nichts größer
         if self.at(x, y) == c || w.max(x + 1) - x.min(0) > EDGE || h.max(y + 1) - y.min(0) > EDGE {
             return (0, 0);
@@ -63,17 +65,34 @@ impl Grid {
         row[x as usize] = c;
         by
     }
+    /// Dasselbe auf einem Raster. Versetzte Reihen zählen von oben, versetzte Spalten von links: Dort kommen immer zwei
+    /// dazu, sonst rückten alle um eine halbe Zelle
+    pub fn put_on(&mut self, kind: GridKind, x: i32, y: i32, c: char) -> (i32, i32) {
+        let was = self.size()[1];
+        let mut by = self.put(x, y, c);
+        match kind {
+            GridKind::Hex | GridKind::Stagger if (self.size()[1] - was - by.1) % 2 != 0 => self.rows.insert(0, vec![]),
+            GridKind::HexFlat if by.0 % 2 != 0 => {
+                self.rows.iter_mut().for_each(|r| r.insert(0, EMPTY));
+                by.0 += 1;
+            }
+            _ => {}
+        }
+        by
+    }
     /// Alle zusammenhängenden Stellen mit demselben Zeichen, innerhalb der Karte
-    pub fn flood(&self, x: i32, y: i32) -> Vec<(i32, i32)> {
+    pub fn flood(&self, net: &Net, x: i32, y: i32) -> Vec<(i32, i32)> {
         if !self.has(x, y) {
             return vec![];
         }
-        let what = self.at(x, y);
+        let (what, h) = (self.at(x, y), self.size()[1]);
         let (mut open, mut seen) = (vec![(x, y)], HashSet::from([(x, y)]));
         let mut out = vec![];
         while let Some((x, y)) = open.pop() {
             out.push((x, y));
-            for q in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)] {
+            // Von acht Nachbarn liegen vier nur an einer Ecke
+            let (near, count) = net.around(x, y, h);
+            for q in near.into_iter().take(count).step_by(if count == 8 { 2 } else { 1 }) {
                 if self.has(q.0, q.1) && self.at(q.0, q.1) == what && seen.insert(q) {
                     open.push(q);
                 }
@@ -101,7 +120,7 @@ mod tests {
     #[test]
     fn a_map_is_read_and_written() {
         let g = Grid::read("\n##..\n#\n\n");
-        assert_eq!((g.size(), g.at(0, 0), g.at(1, 1), g.at(3, 0)), ((4, 2), '#', '#', EMPTY));
+        assert_eq!((g.size(), g.at(0, 0), g.at(1, 1), g.at(3, 0)), ([4, 2], '#', '#', EMPTY));
         assert_eq!(g.text(), "##..\n#\n");
     }
     #[test]
@@ -111,7 +130,7 @@ mod tests {
         assert_eq!(g.text(), "..o\n#\n");
         assert_eq!(g.put(-1, -2, 'x'), (1, 2));
         assert_eq!(g.text(), "...o\n.#\n.\nx\n");
-        assert_eq!((g.put(-3, 0, EMPTY), g.size()), ((0, 0), (4, 4)));
+        assert_eq!((g.put(-3, 0, EMPTY), g.size()), ((0, 0), [4, 4]));
         let mut n = Grid::default();
         n.put(0, 0, '#');
         assert_eq!(n.text(), "#\n");
@@ -119,7 +138,8 @@ mod tests {
     #[test]
     fn filling_stops_at_other_signs() {
         let g = Grid::read("..#.\n..#.\n####");
-        assert_eq!((g.flood(0, 1).len(), g.flood(3, 2).len(), g.flood(2, 1).len(), g.flood(9, 9).len()), (4, 2, 6, 0));
+        let n = |x, y| g.flood(&Net::default(), x, y).len();
+        assert_eq!((n(0, 1), n(3, 2), n(2, 1), n(9, 9)), (4, 2, 6, 0));
     }
     #[test]
     fn a_fast_line_has_no_gaps() {

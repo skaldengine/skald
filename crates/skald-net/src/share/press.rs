@@ -144,9 +144,13 @@ pub struct Queue {
     pub idle: f32,
     /// Eingaben, für die keine Zeit war
     pub denied: u32,
+    /// In diesem Schritt ausgeführt
+    count: u32,
 }
 /// So viel Zeit darf sich ansammeln, wenn Pakete stocken
 const SAVED: f32 = 0.15;
+/// Mehr Eingaben rechnet der Server in einem Schritt für niemanden, auch wenn jede fast keine Zeit verlangt
+const MOST: u32 = 32;
 impl Queue {
     pub fn push(&mut self, all: Vec<Press>) {
         let last = self.list.back().map_or(self.done.n, |p| p.n);
@@ -159,12 +163,12 @@ impl Queue {
     /// Ein Schritt des Servers ist vergangen
     pub fn earn(&mut self, dt: f32) {
         self.bank = (self.bank + dt).min(SAVED);
-        (self.step, self.spent) = (dt, 0.0);
+        (self.step, self.spent, self.count) = (dt, 0.0, 0);
         self.idle += dt;
     }
     /// Was jetzt auszuführen ist
     pub fn pop(&mut self) -> Option<Press> {
-        let p = *self.list.front()?;
+        let p = *self.list.front().filter(|_| self.count < MOST)?;
         // Ein Hundertstel Nachsicht für ungleiche Uhren
         if self.bank * 1.01 + 0.002 < p.secs() {
             // Wer dauerhaft zu schnell ist, verliert die ältesten
@@ -179,11 +183,16 @@ impl Queue {
         if self.spent > 0.0 && self.spent + p.secs() > self.step * 1.7 && waiting < 0.1 {
             return None;
         }
+        self.count += 1;
         self.spent += p.secs();
         self.bank -= p.secs();
         self.idle = 0.0;
         self.done = p;
         self.list.pop_front()
+    }
+    /// Der Mitspieler zählt von vorn, etwa nach einem Neustart. Wohin er blickte, bleibt
+    pub fn restart(&mut self) {
+        *self = Self { done: Press { n: 0, ..self.done }, idle: self.idle, ..Default::default() };
     }
     pub fn waiting(&self) -> usize {
         self.list.len()

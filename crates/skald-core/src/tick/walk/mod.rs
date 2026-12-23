@@ -71,7 +71,7 @@ impl World {
             self.footfalls(j.i, j.real);
             self.told(j.i);
         }
-        self.seat_riders(chars, wind);
+        self.seat_riders(chars, wind, false);
     }
     /// Seile schwingen, nachdem sich jede Figur bewegt hat, die an einem hängt
     pub(super) fn ropes(&mut self, chars: &[usize], wind: Vec3) {

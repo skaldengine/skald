@@ -1,10 +1,10 @@
 """Alte Steinplatten auf dem Uferweg"""
 
 import numpy as np
+from hoehen import fbm, ss
 from scipy.ndimage import gaussian_filter
-
 from skraw import Part, write
-from terrain import fbm, ss
+
 from .gelaende import boden_y
 from .verlauf import MUND, SPIEL, UFER_N, UFER_P, UFER_S, pfad_x, ufer
 

@@ -3,10 +3,10 @@
 import struct
 
 import numpy as np
+from hoehen import ss
 from scipy.ndimage import gaussian_filter, map_coordinates
-
 from skraw import Part, write
-from terrain import ss
+
 from .verlauf import MUND, SPIEL, abstand, felder, pfad_x, ufer
 
 

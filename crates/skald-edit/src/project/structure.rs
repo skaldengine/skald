@@ -166,6 +166,10 @@ impl Project {
     pub(super) fn put(&mut self, file: &str, after: Option<ThingId>, new: Vec<Arc<Block>>) -> Result<Vec<ThingId>> {
         self.touch(file);
         let f = self.files.get_mut(file).with_context(|| format!("{file} is not open"))?;
+        if f.is_gone() {
+            // Hier gelöscht, aber noch nicht gespeichert: Sie entsteht neu
+            f.blocks = super::file::File::empty(file, fresh(&mut self.next)).blocks;
+        }
         let at = match after {
             Some(a) => f.position(a).with_context(|| format!("the thing to stand behind is not in {file}"))? + 1,
             None => f.blocks.len(),

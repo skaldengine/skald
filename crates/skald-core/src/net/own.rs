@@ -94,6 +94,7 @@ struct Step {
     want: Vec3,
     vy: f32,
     yaw: f32,
+    grounded: bool,
     root_scale: f32,
     stance: Stance,
     kept: Kept,
@@ -110,6 +111,7 @@ impl Step {
             want: c.want,
             vy: c.vy,
             yaw: c.yaw,
+            grounded: c.grounded,
             root_scale: c.root_scale,
             stance: c.stance.clone(),
             kept: c.anim.keep(),
@@ -145,7 +147,11 @@ pub struct Own {
     /// Berichtigungen und ihre Summe in Metern
     pub fixes: u32,
     pub off: f32,
+    /// So oft nacheinander stand sie beim Server schon am Boden, während sie hier noch hing
+    hangs: u32,
 }
+/// So oft darf das vorkommen, bis sie auch hier loslässt
+const HANGS: u32 = 12;
 /// Mehr rechnet niemand noch einmal, dann springt die Figur eben
 const MOST: usize = 90;
 
@@ -176,6 +182,7 @@ impl Own {
             return None;
         }
         self.ent = Some(ent);
+        self.hangs = if then.is_some_and(|s| !s.grounded && p.grounded) { self.hangs + 1 } else { 0 };
         if let Some(s) = then {
             let off = s.pos.distance(p.pos);
             if off > 0.02 {
@@ -186,6 +193,11 @@ impl Own {
         let own = stage.live.get(&ent).map(|l| l.own.clone()).unwrap_or_default();
         let was = Settled { from: w.get(ent).filter(|_| !new).map(shown), own };
         self.put(w, stage, ent, p);
+        if self.hangs >= HANGS
+            && let Some(t) = w.get_mut(ent).and_then(|e| e.char.as_mut()).and_then(|c| c.travel.as_mut())
+        {
+            t.release();
+        }
         self.steps.clear();
         let from = self.open.len().saturating_sub(MOST);
         Some((self.open.iter().skip(from).copied().collect(), was))

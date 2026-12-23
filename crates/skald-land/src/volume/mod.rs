@@ -75,7 +75,7 @@ impl Volume {
             }
             d = soft_min(d, one, self.desc.soft * 0.6);
         }
-        let r = self.points[0][3];
+        let r = self.points[0][3].max(0.1);
         let k = self.desc.rough * r;
         // Weit weg zählt nur, dass es weit ist
         if d > k + self.desc.soft + RIM {

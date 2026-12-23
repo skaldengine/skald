@@ -1,9 +1,9 @@
 //! Voronoi-Zellen: Keimpunkte streuen, jede Zelle ausschneiden, Getrenntes trennen.
 use super::{
-    BreakDesc, Dice, Piece, Stuff, bounds,
+    BreakDesc, Dice, Pattern, Piece, Stuff, bounds,
     clay::Warp,
     cut::{Net, Plane, cut, inside},
-    fine,
+    fine, pattern,
     solid::{Solid, warp},
     weigh,
 };
@@ -66,8 +66,14 @@ pub(super) fn cells(s: Solid, n: usize, lump: usize, d: &BreakDesc) -> Vec<Piece
         waves: grit.waves / cell as f32,
         seed: d.seed + 31 * lump as u32,
     };
-    let sites = sites(&s, n, &mut dice, cell as f32, grit.mixed, d.seed);
-    let mut s = fine(s, cell / (grit.stretch as f64).sqrt().min(1.2));
+    let sites = match d.pattern() {
+        Pattern::Cells => sites(&s, n, &mut dice, cell as f32, grit.mixed, d.seed),
+        Pattern::Star => pattern::star(&s, n, &mut dice),
+        Pattern::Crumbs => pattern::crumbs(&s, n, &mut dice),
+    };
+    // Glatte Kanten einer Scheibe brauchen keine zusätzlichen Ecken
+    let even = d.sheet > 0.0 && w.amount == 0.0;
+    let mut s = if even { s } else { fine(s, cell / (grit.stretch as f64).sqrt().min(1.2)) };
     warp(&mut s, &w);
     let sites: Vec<DVec3> = sites.into_iter().map(|p| w.there(p)).collect();
     let cells: Vec<Solid> = (0..sites.len()).into_par_iter().map(|i| one(&s, &sites, i, &w)).collect();

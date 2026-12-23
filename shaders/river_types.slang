@@ -30,6 +30,8 @@ struct Push {
     float pad;
     /// Zähler, aus dem gewürfelt wird
     uint turn;
+    /// Verschiebung der Welt seit dem letzten Bild
+    float2 moved;
 };
 [[vk::push_constant]] Push pc;
 

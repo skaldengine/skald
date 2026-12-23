@@ -26,11 +26,20 @@ at = [-0.37, 0.715, -0.335]
 tilt = 24
 driver = "fahrzeug_fahrer"
 glass = "fahrzeug_scheiben"
+clear = true
 [lamps]
 brake = "fahrzeug_rueck"
 front = "fahrzeug_licht"
 beam = 1500
 beam_at = [0, 0.52, -2.32]
+
+# One arm in the middle, as race cars have it
+[[wiper]]
+model = "glas_wischer"
+at = [0, 0.821, -0.874]
+rot = [180, -63.1, 0]
+reach = [0.095, 0.565]
+swing = [22, 158]
 
 [[part]]
 name = "nose"

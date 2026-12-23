@@ -1,16 +1,18 @@
 //! Der Renderer von außen: anlegen und ein Bild rendern. Ausgelesen wird es in `wide.rs`.
+mod noise;
+mod place;
 mod size;
 
 use crate::{
     Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
     fields::Fields,
-    frame::{Counts, Inner, Last, Method, Targets, Wish, flat::Flat},
+    frame::{Counts, Effects, Inner, Last, Levels, Method, Targets, Wish, flat::Flat},
     res::Resources,
     sides::Solid,
 };
 use anyhow::{Context, Result};
-use glam::{Mat4, Vec3};
-use skald_gpu::{Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, vk};
+use glam::Vec3;
+use skald_gpu::{Cmd, Gpu, HdrSpace, Image, Pipelines, ShaderPaths, Swapchain, Use};
 use skald_work::part;
 use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
 
@@ -22,6 +24,9 @@ pub struct Renderer {
     pub(crate) fields: Fields,
     /// Für Messungen: 1 = ohne Filmkorn und mit fester Belichtung, 2 = zusätzlich ein Vergleichsbild ansammeln
     pub reference: u32,
+    /// Zum Messen einzeln abgeschaltet, siehe `frame/trial.rs`
+    pub tests: u32,
+    pub(crate) levels: Levels,
     /// Geschmack des Spielers
     pub look: Look,
     /// Alle Hochskalierer, auch die, die hier nicht gehen, und der gewählte
@@ -30,6 +35,8 @@ pub struct Renderer {
     /// Farbraum des Bildschirms, `None` = gewöhnlich
     pub(crate) hdr: Option<HdrSpace>,
     pub(crate) passes: Solid,
+    /// Teilchen in 3D, dieselben für alle Kameras
+    pub(crate) effects: Option<Effects>,
     pub(crate) flat: Option<Box<Flat>>,
     pub(crate) t: Option<Targets>,
     /// Bilder für eine andere Renderauflösung, die gerade entstehen
@@ -44,6 +51,8 @@ pub struct Renderer {
     pub fire_tex: (u32, u32),
     _noise: Image,
     pub(crate) last: Last,
+    /// Werte für Shader des Spiels, jetzt und im letzten Bild
+    pub(crate) own: crate::own::Table,
     /// Summe der Verschiebungen seit dem letzten Schnitt, siehe [`Self::shift`]
     pub(crate) origin: Vec3,
     /// Nummer des Bildes
@@ -80,11 +89,14 @@ impl Renderer {
         let pipelines = Pipelines::new(gpu, shaders.clone())?;
         let r = Self {
             passes: Solid::default(),
+            effects: None,
             flat: None,
             res: Resources::new(gpu)?,
             quality: Default::default(),
             fields: Fields::default(),
             reference: 0,
+            tests: 0,
+            levels: Levels::default(),
             look: Default::default(),
             upscalers: vec![],
             upscaling: Default::default(),
@@ -93,11 +105,12 @@ impl Renderer {
             coming: None,
             split: Default::default(),
             trail_fresh: true,
-            _noise: noise(gpu)?,
+            _noise: noise::cube(gpu)?,
             blue_noise: 0,
             font: 0,
             fire_tex: (0, 0),
             last: Last::default(),
+            own: Default::default(),
             origin: Vec3::ZERO,
             n: 0,
             clock: 0,
@@ -133,7 +146,7 @@ impl Renderer {
     ) -> Result<bool> {
         if v.flat.is_some() {
             self.whole_again();
-            return self.render_flat(v, out, swap, top);
+            return self.render_flat(std::slice::from_ref(v), &[], out, swap, top);
         }
         self.ready_3d()?;
         self.whole_again();
@@ -159,8 +172,7 @@ impl Renderer {
         self.passes.water.prepare(&self.gpu, v)?;
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.passes.contact.prepare(&self.gpu, &v.env)?;
-        let clear =
-            v.instances.iter().any(|i| self.res.is_clear(i)) || v.fields.iter().any(|f| self.res.is_clear_field(f));
+        let clear = self.res.any_clear(v);
         self.resize(out, [self.passes.water.is_wet(), clear], live)?;
         self.generate(twice)?;
         let wish = Wish { quality: self.quality, look: self.look, out };
@@ -223,37 +235,12 @@ impl Renderer {
         Ok(())
     }
 
-    /// Die Welt liegt ab jetzt um `by` verschoben. Alles, was sich der Renderer über Orte gemerkt hat, zieht mit um:
-    /// Das nächste Bild schließt ohne Schnitt an.
-    pub fn shift(&mut self, by: Vec3) {
-        self.each_pane(|r| {
-            r.last.vp *= Mat4::from_translation(-by);
-            r.last.inv = Mat4::from_translation(by) * r.last.inv;
-            r.last.cam += by;
-            if r.is_3d() {
-                r.passes.shift(by);
-            }
-        });
-        self.origin += by;
-        self.res.shift_skinned(by);
-    }
     /// Diese Gewässer gelten bald, siehe `View::water`
     pub fn expect_water(&mut self, set: &Arc<WaterSet>) {
         if self.is_3d() {
             self.passes.water.expect(&self.gpu, set);
         }
     }
-    /// Neue Szene mit einem Schnitt
-    pub fn restart(&mut self) {
-        self.origin = Vec3::ZERO;
-        self.each_pane(|r| {
-            r.trail_fresh = true;
-            if r.is_3d() {
-                r.passes.indirect.forget();
-            }
-        });
-    }
-
     /// Antwort auf `EditView::pick`, einmal abzuholen
     #[cfg(feature = "editor")]
     pub fn picked(&mut self) -> Option<crate::Picked> {
@@ -272,23 +259,6 @@ pub fn show(cmd: &Cmd, picture: &Image, window: &Image) {
     cmd.blit(picture, window);
     cmd.using(window, Use::Present);
 }
-/// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet
-fn noise(gpu: &Gpu) -> Result<Image> {
-    let noise = gpu.image(&ImageDesc::d3("noise", vk::Format::R16_UNORM, 64, 64, 64))?;
-    let mut x = 0x2545_f491u32;
-    let cells: Vec<u8> = (0..64 * 64 * 64)
-        .flat_map(|_| {
-            x ^= x << 13;
-            x ^= x >> 17;
-            x ^= x << 5;
-            ((x >> 8) as u16).to_le_bytes()
-        })
-        .collect();
-    gpu.fill_image(&noise, &cells, &[0])?;
-    gpu.fixed_image(&noise, 0);
-    Ok(noise)
-}
-
 impl Drop for Renderer {
     fn drop(&mut self) {
         self.res.stream.finish();

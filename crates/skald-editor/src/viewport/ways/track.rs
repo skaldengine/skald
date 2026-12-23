@@ -21,6 +21,10 @@ const CAR: [f32; 2] = [4.6, 1.9];
 /// Straße, wie sie im Text steht, `None`: Dort ist gerade ein Fehler
 pub fn road(docs: &Docs, a: &Assets, w: &World) -> Option<Road> {
     let d = TrackDesc::parse(&docs.p.text(&docs.beside("track")?)?).ok()?;
+    if d.on_land() {
+        // Ihr Verlauf steht im Land, die Welt hat ihn schon ausgerechnet
+        return Some(w.garage.as_ref()?.track.as_ref()?.road.clone());
+    }
     let h = w.height.as_ref();
     Road::new(&d, &a.surfaces_of_cars().ok()?, &|x, z| h.map_or(0.0, |h| h.at(x, z))).ok()
 }

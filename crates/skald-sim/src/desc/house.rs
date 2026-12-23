@@ -12,6 +12,8 @@ pub struct BuildingDesc {
     pub workers: u32,
     pub recipes: Vec<String>,
     pub sells: Vec<String>,
+    /// Waren, die es für andere bereithält
+    pub keeps: Vec<String>,
     pub store: f32,
     /// Einzelne Waren, von denen mehr oder weniger hineinpasst
     pub stores: BTreeMap<String, f32>,
@@ -29,6 +31,8 @@ pub struct BuildingDesc {
     pub far: bool,
     pub on: Option<Formula>,
     pub looks: Vec<String>,
+    /// Woran Figuren anstoßen
+    pub solid: Solid,
     /// Woraus es raucht: eine Stelle je Aussehen oder eine für alle
     pub chimneys: Vec<[f32; 3]>,
     pub spots: Vec<[f32; 3]>,
@@ -50,6 +54,7 @@ impl Default for BuildingDesc {
             workers: 0,
             recipes: vec![],
             sells: vec![],
+            keeps: vec![],
             store: 40.0,
             stores: BTreeMap::new(),
             room: 20,
@@ -66,6 +71,7 @@ impl Default for BuildingDesc {
             far: false,
             on: None,
             looks: vec![],
+            solid: Solid::Box,
             chimneys: vec![],
             spots: vec![],
             lights: false,
@@ -75,6 +81,18 @@ impl Default for BuildingDesc {
             public: false,
         }
     }
+}
+/// Körper eines Hauses für Figuren und das Netz der Wege
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Solid {
+    /// Ein Quader, so groß wie das Modell
+    #[default]
+    Box,
+    /// Seine Dreiecke, für Hallen und Tore
+    Model,
+    /// Man geht hindurch
+    None,
 }
 /// Geld und Waren
 #[derive(Clone, Debug, Default, Deserialize)]

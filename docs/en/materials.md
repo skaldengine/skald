@@ -1,6 +1,6 @@
 # Surfaces with history
 
-A stone that was put on the ground looks like a stone that was put on the ground. A stone that has been lying there for a hundred years has earth and leaves against its foot, a damp edge, moss on the side the sun does not reach, and dust or needles on top. This page describes the means Skald has for that, and at the end the [paint of cars](#car-paint), which wants the opposite. The keys of a plain material are in the [scene format](scene-format.md#materials).
+A stone that was put on the ground looks like a stone that was put on the ground. A stone that has been lying there for a hundred years has earth and leaves against its foot, a damp edge, moss on the side the sun does not reach, and dust or needles on top. This page describes the means Skald has for that, then [cloth](#fabric) and [fields](#fields-and-soil), and at the end the [paint of cars](#car-paint), which wants the opposite. The keys of a plain material are in the [scene format](scene-format.md#materials).
 
 ## Surfaces in stock
 
@@ -23,7 +23,7 @@ skald material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
 | `--seed` | 1 | Another number gives another piece of the same material |
 | `--px` | 1024 | Edge of the pictures in pixels, 256 to 4096 |
 
-There are bricks, stone, concrete, plaster, roofs, roads, floors, wood, metals, cloth, leather, ground, ice, lava, carbon fibre, rubber, machine panels and more. Boards, bark and ribbed sheets run up the wall, on floors along z, and along v where the material uses the UVs.
+There are bricks, stone, concrete, plaster, roofs, roads, floors, wood, metals, [cloth](#fabric), leather, ground, [fields](#fields-and-soil), ice, lava, carbon fibre, rubber, machine panels and more. Boards, bark and ribbed sheets run up the wall, on floors along z, and along v where the material uses the UVs.
 
 ## Contact with the ground
 
@@ -67,7 +67,7 @@ A texture of two metres repeats fifty times on a hundred metres, and the eye fin
 |---|---|---|
 | `hex` | 1 on terrain and on the grounds of a [land](land.md#ground), otherwise −1 | 1 = turned and shifted, 0 = only shifted, for patterns with a direction such as sand ripples, −1 = off. For masonry and tiles always −1: a hexagon would cut through the stones. |
 
-It works on terrain and on every layer without `uv`. Away from terrain it is off until you ask for it, because a layer there is projected from two sides and broken up by `detail` anyway. Long rock faces, plaster and concrete are worth it. It needs no further texture reads there.
+It works on terrain and on every layer without `uv`. Away from terrain it is off until you ask for it, because a layer there is projected from two sides and broken up by `detail` anyway. Long rock faces, plaster and concrete are worth it. It needs no further texture reads there. `relief` follows the same pattern.
 
 Things made from the same model differ through the material key `vary`, 0–1, default 0.2: some lighter, some darker, above 0.2 also warmer and cooler. The random number belongs to the entity and stays the same in every run.
 
@@ -86,6 +86,7 @@ where = [
     { by = "ground", from = 0.5, to = 1.0 },
 ]
 blend = 7
+lip = 0.8
 
 [[wall.layers]]                     # moss from the foot up, joints first
 a = { set = "moss", size = 0.7 }
@@ -99,6 +100,7 @@ where = [{ by = "ground", from = 0.9, to = 0.1 }, { by = "relief", from = 0.9, t
 | `amount` | 1 | 0–1: how much of what is below it hides |
 | `blend` | 4 | Sharpness of the edge. It follows the relief of both layers. |
 | `coat` | 0 | 0–1: clear film on top, smooth and shiny: ice, varnish, slime |
+| `lip` | 0 | 0–1: how thick the layer looks at its edge, by a shadow on what lies below: plaster 0.8, peeling paint 0.4. Reaches as far as the ramp of the conditions |
 | `cloth` | false | Soft sheen at grazing angles: felt, down, dry moss |
 
 A condition is `{ by, from, to, size }`. Where the value is `from` the layer is absent, where it is `to` it is complete, with a ramp in between. `from` may be the larger of the two.
@@ -116,7 +118,42 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 | `wet`, `snow` | [Weather](weather.md): how wet the scene or the character is, how much snow lies |
 | `seed` | Random number of the entity, 0–1: `from = 0.6, to = 0.7` gives the layer to every third thing |
 
-All materials run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. As soon as one material of the game has paint or layers, a larger version of the shader runs, which took 0.2 ms longer in Klamm (1920×1080, Arc A750). Games without them keep the smaller one. Reflections and bounced light see `a` and `b` only.
+All materials without a [shader of their own](shaders.md) run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. As long as something in the scene wears a material with paint, `fabric`, layers, or `depth` without `uv`, a larger version of the shader runs, which took 0.2 ms longer in Klamm (1920×1080, Arc A750). Scenes without them keep the smaller one, whatever else the game contains. Reflections and bounced light see `a` and `b` only.
+
+### Worn paint
+
+Everything in this example comes out of [stock](#surfaces-in-stock), and nobody paints a mask:
+
+```sh
+skald --game mygame material new paint --like metal_painted --wear 0 --color 0.5,0.5,0.5
+skald --game mygame material new rust --like steel_rusty --wear 0.9
+skald --game mygame material new steel --like steel_brushed
+```
+
+```toml
+[crate]
+a = { set = "paint", size = 1.5, tint = [1.15, 0.62, 0.07] }
+
+[[crate.layers]]                    # rust along the edges, a little wider than the steel
+a = { set = "rust", size = 0.9 }
+where = [{ by = "edge", from = 0.05, to = 0.9 }, { by = "noise", from = 0.34, to = 0.66, size = 0.13 }]
+blend = 6
+
+[[crate.layers]]                    # edges rubbed down to the bare steel
+a = { set = "steel", size = 0.5 }
+where = [{ by = "edge", from = 0.2, to = 1.0 }, { by = "noise", from = 0.42, to = 0.72, size = 0.09 }]
+blend = 6
+
+[[crate.layers]]                    # rust in the corners where water stays
+a = { set = "rust", size = 1.1 }
+where = [{ by = "cavity", from = 0.25, to = 0.75 }, { by = "noise", from = 0.42, to = 0.58, size = 0.35 }]
+```
+
+- `edge` reaches exactly as far as the rounding of the model. Edges with a radius of 1 to 2 cm wear best, a sharp edge without a bevel stays painted.
+- Wide ramps of `noise` give ragged chips, because the relief of both layers then decides. Narrow ramps give clean, straight ones.
+- `cavity` reads the red vertex colour, which is the occlusion of the model, and the occlusion in the textures.
+
+The whole scene: `skald recipe stoffe_abrieb`.
 
 ## Dirt
 
@@ -127,6 +164,8 @@ car.dirt = math.min(car.dirt + slip * dt * 0.02, 0.8)
 car.dirt_color = v3(0.32, 0.24, 0.15)       -- the ground it drives on
 ```
 
+Glass gets dirty like everything else and lets less light through.
+
 | `dirt` | Looks like |
 |---|---|
 | 0.1 | A veil of dust on top, a grey edge at the bottom |
@@ -135,6 +174,55 @@ car.dirt_color = v3(0.32, 0.24, 0.15)       -- the ground it drives on
 | 1 | Caked |
 
 It covers every material including [paint](#car-paint), skin and cloth, takes away their shine and gets wet in the rain. Whatever is attached to a dirty entity is as dirty as its carrier, unless it has its own value. Rain does not wash it off by itself. Entities with `dirt = 0` cost nothing.
+
+## Fabric
+
+`cloth = true` gives a surface the soft sheen of cloth. A table `fabric` goes further: threads close up, long folds that hang down, fuzz that catches the light at the edge, and light that spreads softly instead of shining. Without a layer `a` it needs no texture at all:
+
+```toml
+[coat]                              # a heavy woollen coat, only threads and folds
+fabric = { color = [0.09, 0.075, 0.06], fuzz = 0.7, soft = 0.8, weave = "twill" }
+
+[shirt]
+fabric = { color = [0.55, 0.50, 0.42], fuzz = 0.3, soft = 0.5, thread = 0.0008 }
+
+[ball_gown]
+fabric = { color = [0.10, 0.16, 0.34], fuzz = 0.15, soft = 0.1, drape = 0.8, weave = "satin", thread = 0.0004 }
+
+[pullover]                          # texture from stock, light from here
+a = { set = "pullover", size = 0.24, detail = 0 }
+fabric = { fuzz = 0.7, soft = 0.8 }
+```
+
+| Key of `fabric` | Default | Meaning |
+|---|---|---|
+| `color` | `[1, 1, 1]` | Colour of the cloth, linear. Multiplies the colour of `a`, if the material has one |
+| `fuzz` | 0.5 | 0–1: fine hairs that stand off and light up at the edge. Silk 0.1, linen 0.3, wool 0.6, velvet 1 |
+| `sheen` | automatic | Colour of the fuzz. Automatic: the colour of the cloth, a little paler |
+| `soft` | 0.6 | 0–1: how evenly it spreads light. 0 = shines like silk, 0.5 = a trace of gloss, from 0.8 none at all, like wool and felt |
+| `drape` | 0.4 | 0–1: long folds from top to bottom, on everything that hangs. Shoulders and table tops stay smooth. For clothes whose folds are modelled 0 to 0.2 |
+| `weave` | automatic | Threads close up: `none`, `plain`, `twill` as in jeans, `satin`, `knit`. Automatic: `plain` without a layer `a`, otherwise `none`, because the texture brings its own |
+| `thread` | 0.0015 | Thickness of a thread in metres. Where threads get smaller than about two pixels they turn into a fine grain of uneven yarn, so cloth never looks smooth from afar |
+
+`fabric` includes `cloth`: no wear, no moss and no dirt from the ground unless the material asks for it, and `folds`, the crumpled wrinkles of worn clothes, is off unless you set it. Threads and folds stick to the model at rest and move along with a figure. Rain lays the fuzz flat, and layers, snow, blood and mud on top hide it. It does not go together with `paint` or a `special`. Folds are shading and do not change the outline.
+
+In stock there are `linen`, `denim`, `knit`, `wool`, `tweed`, `burlap`, `felt`, `velvet`, `silk` and `carpet`, each with a fitting table.
+
+## Fields and soil
+
+`earth`, `furrows`, `grain`, `sprouts`, `stubble`, `straw` and `leaves` from stock bring their depth with them: a picture of the height, and `depth` and `relief` in the layer.
+
+```sh
+skald --game mygame material new field --like furrows
+skald --game mygame material new wheat --like grain --color 0.60,0.42,0.16
+```
+
+- On a model `relief` lifts the clods and ears out of the surface near the camera, with real outlines. The model may be a flat plate, but its top needs smooth normals and an edge that stays down. Where the relief ends `depth` takes over.
+- On terrain use the layer as ground. `depth` then shows within 14 m, `relief` farther.
+- Rows run along z. `hex = 0` shifts the pattern so that it does not repeat, but never turns the rows. For a field that runs the other way turn the model by 90°.
+- `size` is the real size: furrows are 37 cm apart, rows of ripe grain 12 cm. Doubling it makes a toy landscape.
+
+Cloth and fields side by side: `skald recipe stoffe_tuch`.
 
 ## Car paint
 

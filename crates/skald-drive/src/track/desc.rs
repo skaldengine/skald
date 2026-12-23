@@ -141,6 +141,10 @@ pub enum Sectors {
 #[serde(default, deny_unknown_fields)]
 pub struct TrackDesc {
     pub title: String,
+    /// Land und Straße darin, der die Strecke folgt. Punkte, Breite und Neigung kommen von ihr, und der Boden des
+    /// Landes trägt und zeigt sie
+    pub land: String,
+    pub spline: String,
     pub closed: bool,
     pub width: f32,
     pub points: String,
@@ -165,6 +169,8 @@ impl Default for TrackDesc {
     fn default() -> Self {
         Self {
             title: String::new(),
+            land: String::new(),
+            spline: String::new(),
             closed: true,
             width: 10.0,
             points: String::new(),
@@ -212,9 +218,23 @@ impl TrackDesc {
                 ensure!(w == "auto", "kerb.from is a number of metres or \"auto\", not \"{w}\"");
             }
         }
+        if d.on_land() {
+            ensure!(!d.spline.is_empty(), "land = \"{}\" also needs spline, the name of a road in it", d.land);
+            let own = !d.points.is_empty() || !d.kerb.is_empty() || !d.wall.is_empty() || !d.patch.is_empty();
+            ensure!(
+                !own,
+                "a track on a land takes its road from there: remove points, [[kerb]], [[wall]] and [[patch]]"
+            );
+            return Ok(d);
+        }
+        ensure!(d.spline.is_empty(), "spline also needs land, the file in lands/ it is in");
         let n = d.knots()?.len();
         ensure!(n >= if d.closed { 3 } else { 2 }, "points: a track needs at least three points, this one has {n}");
         Ok(d)
+    }
+    /// Folgt sie einer Straße, die ein Land gebaut hat?
+    pub fn on_land(&self) -> bool {
+        !self.land.is_empty()
     }
     pub fn knots(&self) -> Result<Vec<Knot>> {
         let columns: Vec<&str> = self.columns.split_whitespace().collect();
@@ -249,5 +269,18 @@ impl TrackDesc {
             out.push(k);
         }
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_track_on_a_land_brings_no_road() {
+        let d = TrackDesc::parse("land = 'valley'\nspline = 'main road'").unwrap();
+        assert!(d.on_land() && d.points.is_empty());
+        for bad in ["land = 'valley'", "spline = 'x'", "land = 'v'\nspline = 'x'\n[[wall]]\nto = 9"] {
+            assert!(TrackDesc::parse(bad).is_err(), "{bad}");
+        }
     }
 }

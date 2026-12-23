@@ -1,0 +1,27 @@
+# A figure or a thing turns into light and drifts away, 1.2 seconds. Needs `follow`, goes well with `e.dissolve`
+range = 120
+[[emitter]]
+name = "motes"
+look = "glow"
+shape = "surface"
+rate = 900
+duration = 1.2
+vel = [0, 0.35, 0]
+spread = 0.15
+outward = 0.12
+life = [0.6, 1.9]
+size = [0.002, 0.006]
+color = [9, 5, 1.6, 1]
+colors = [[0, 1.5, 1.5, 1.6, 1], [0.4, 1, 0.8, 0.7, 1], [1, 0.4, 0.2, 0.2, 1]]
+fade = [0.05, 0.5]
+gravity = -0.7
+drag = 1.2
+wind = 0.9
+swirl = 1.5
+swirl_size = 0.7
+[light]
+at = [0, 0.9, 0]
+color = [1, 0.65, 0.3]
+power = 14
+range = 9
+life = 1.6

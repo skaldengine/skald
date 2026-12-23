@@ -41,6 +41,8 @@ pub struct Nav {
     pub(super) job: Option<Job>,
     pub(super) land: Option<Arc<Height>>,
     pub(super) wet: Arc<skald_render::WaterSet>,
+    /// Die davon, die zu einer Landschaft gehören
+    pub(super) lakes: Vec<skald_render::WaterDesc>,
     pub(super) grove: Option<Grove>,
     pub scratch: Scratch,
     pub sky: Option<Sky>,
@@ -99,6 +101,7 @@ impl Nav {
             job: None,
             land: w.height.clone(),
             wet: w.water.clone(),
+            lakes: w.scape.as_ref().map_or(vec![], |s| s.waters().to_vec()),
             grove: Grove::new(w),
             scratch: Scratch::default(),
             sky: None,

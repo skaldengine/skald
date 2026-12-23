@@ -59,6 +59,19 @@ rows = """
 -405 246
 """
 
+[[spline]]                     # from the road over the river up to the tarn. It finds its own way
+name = "tarn trail"
+kind = "path"
+find = true
+width = 1.8
+grade = 18
+paint = "earth"
+bridge = "gelaende_stone"
+rows = """
+ -222  -50
+  430 -575
+"""
+
 [[spline]]                     # a dry stone wall between the road and the gardens
 name = "garden wall"
 kind = "wall"

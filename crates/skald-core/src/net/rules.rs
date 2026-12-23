@@ -1,10 +1,14 @@
 //! `net.toml`: was geteilt wird. Hier wird daraus, welche Felder welche Sorte Ding auf der Leitung hat.
-use super::cells::{F, PARTS};
+mod things;
+
 use crate::{assets::Assets, files, world::Entity};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::Deserialize;
 use skald_net::share::{Kind, Plan};
 use std::collections::BTreeMap;
+use things::{Fit, Sort, ThingDesc};
+
+pub use things::Whom;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -17,6 +21,10 @@ pub enum Model {
 pub struct NetDesc {
     pub model: Model,
     pub players: usize,
+    /// Plätze zum Zusehen, dazu
+    pub watchers: usize,
+    /// Plätze für eine Adresse, 0 = beliebig viele
+    pub per_address: usize,
     /// Schritte je Sekunde
     pub tick: u32,
     /// Stände je Sekunde und Mitspieler
@@ -30,6 +38,8 @@ pub struct NetDesc {
     pub window: u32,
     /// Sekunden
     pub grace: f32,
+    /// Geht der Server, macht ein Mitspieler weiter
+    pub hand_over: bool,
     pub version: String,
     pub port: u16,
     pub directory: String,
@@ -44,6 +54,8 @@ impl Default for NetDesc {
         Self {
             model: Model::Server,
             players: 8,
+            watchers: 0,
+            per_address: 8,
             tick: 60,
             send: 30,
             budget: 64.0,
@@ -52,6 +64,7 @@ impl Default for NetDesc {
             delay: 1,
             window: 10,
             grace: 60.0,
+            hand_over: false,
             version: String::new(),
             port: PORT,
             directory: String::new(),
@@ -65,41 +78,6 @@ impl Default for NetDesc {
 pub const PORT: u16 = 7461;
 const PARTS_OF_ENGINE: [(&str, &str); 1] = [("match", include_str!("parts/match.toml"))];
 
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ThingDesc {
-    #[serde(rename = "match")]
-    fit: String,
-    #[serde(default)]
-    fields: BTreeMap<String, String>,
-    send: Option<Vec<String>>,
-    #[serde(default = "one")]
-    priority: f32,
-    #[serde(default = "far")]
-    range: f32,
-    #[serde(default, rename = "for")]
-    whom: Whom,
-    #[serde(default = "fine")]
-    step: f32,
-}
-fn one() -> f32 {
-    1.0
-}
-fn far() -> f32 {
-    150.0
-}
-fn fine() -> f32 {
-    0.004
-}
-/// Wer ein Ding sieht
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
-#[serde(rename_all = "lowercase")]
-pub enum Whom {
-    #[default]
-    All,
-    Owner,
-    Team,
-}
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum From {
@@ -115,10 +93,12 @@ struct MessageDesc {
     args: Vec<String>,
     rate: f32,
     reliable: bool,
+    /// Auch von denen, die nur zusehen
+    watchers: bool,
 }
 impl Default for MessageDesc {
     fn default() -> Self {
-        Self { from: From::Server, args: vec![], rate: 10.0, reliable: true }
+        Self { from: From::Server, args: vec![], rate: 10.0, reliable: true, watchers: false }
     }
 }
 #[derive(Clone, Debug)]
@@ -128,48 +108,7 @@ pub struct Message {
     pub args: Vec<Kind>,
     pub rate: f32,
     pub reliable: bool,
-}
-#[derive(Clone, Debug)]
-enum Fit {
-    Tag(String),
-    Name(String),
-    Model(String),
-    Character(String),
-}
-impl Fit {
-    fn parse(t: &str) -> Result<Self> {
-        let (k, v) = t.split_once(':').unwrap_or(("", t));
-        let v = v.trim().to_string();
-        Ok(match k {
-            "tag" => Self::Tag(v),
-            "name" => Self::Name(v),
-            "model" => Self::Model(v),
-            "character" => Self::Character(v),
-            _ => anyhow::bail!("match = \"{t}\": write \"tag:…\", \"name:…\", \"model:…\" or \"character:…\""),
-        })
-    }
-    fn is(&self, e: &Entity) -> bool {
-        match self {
-            Self::Tag(t) => e.tags.contains(t),
-            Self::Name(n) => e.name == *n,
-            Self::Model(m) => e.model == *m,
-            Self::Character(c) => e.char.as_ref().is_some_and(|k| k.name == *c),
-        }
-    }
-}
-/// Wie eine Sorte Ding auf der Leitung aussieht. Gehört zum Plan mit derselben Nummer
-#[derive(Clone, Debug)]
-pub struct Sort {
-    fit: Fit,
-    /// Nur Figuren, oder nur alles andere
-    pub char: bool,
-    pub whom: Whom,
-    /// Feld jedes Teils der Engine
-    pub parts: [Option<usize>; PARTS],
-    /// Erstes eigenes Feld
-    pub own: usize,
-    /// Eigenes Feld `team`
-    pub team: Option<usize>,
+    pub watchers: bool,
 }
 pub struct Rules {
     pub desc: NetDesc,
@@ -211,6 +150,8 @@ impl Rules {
         }
         let most = if desc.model == Model::Rollback { 8 } else { 64 };
         ensure!((1..=most).contains(&desc.players), "players = {}: possible are 1 to {most}", desc.players);
+        let seats = desc.players.saturating_add(desc.watchers);
+        ensure!(seats <= 64, "players and watchers = {seats}: possible are 64 together");
         ensure!((10..=240).contains(&desc.tick), "tick = {}: possible are 10 to 240", desc.tick);
         ensure!((5..=120).contains(&desc.send), "send = {}: possible are 5 to 120", desc.send);
         ensure!(desc.budget >= 4.0, "budget = {}: at least 4 kB per second are needed", desc.budget);
@@ -219,6 +160,8 @@ impl Rules {
         ensure!(desc.thing.len() <= 100, "more than 100 [thing.…] entries");
         ensure!((0.0..=1000.0).contains(&desc.rewind), "rewind = {}: possible are 0 to 1000 ms", desc.rewind);
         if desc.model == Model::Rollback {
+            ensure!(!desc.hand_over, "hand_over does not exist with model = \"rollback\"");
+            ensure!(desc.watchers == 0, "watchers do not exist with model = \"rollback\"");
             ensure!(desc.tick >= 20, "tick = {}: model = \"rollback\" needs at least 20", desc.tick);
             if let Some((n, _)) = desc.message.iter().find(|m| m.1.from == From::Both) {
                 bail!("[message.{n}] from = \"both\" does not exist with model = \"rollback\"");
@@ -242,11 +185,15 @@ impl Rules {
             let at = format!("[message.{name}] args");
             let args = m.args.iter().map(|t| kind(t, &at)).collect::<Result<_>>()?;
             ensure!(m.rate > 0.0, "[message.{name}] rate = {}: has to be more than 0", m.rate);
-            Ok(Message { name: name.clone(), from: m.from, args, rate: m.rate, reliable: m.reliable })
+            let (from, rate, reliable, watchers) = (m.from, m.rate, m.reliable, m.watchers);
+            Ok(Message { name: name.clone(), from, args, rate, reliable, watchers })
         };
         let messages: Vec<_> = desc.message.iter().map(message).collect::<Result<_>>()?;
         ensure!(messages.len() < 1 << 10, "more than 1023 [message.…] entries");
-        const TAKEN: [&str; 9] = ["join", "leave", "lost", "back", "player", "state", "field", "closed", "games"];
+        const TAKEN: [&str; 12] = [
+            "takeover", "join", "leave", "watch", "unwatch", "lost", "back", "player", "state", "field", "closed",
+            "games",
+        ];
         if let Some(m) = messages.iter().find(|m| TAKEN.contains(&&m.name[..])) {
             anyhow::bail!("[message.{}]: '{0}' is already an event of the engine, choose another name", m.name);
         }
@@ -258,42 +205,15 @@ impl Rules {
     }
     /// Die erste Regel, die passt
     pub fn sort_of(&self, e: &Entity) -> Option<usize> {
-        self.sorts.iter().position(|s| s.char == e.char.is_some() && s.fit.is(e))
+        self.sorts.iter().position(|s| s.is(e))
+    }
+    /// Plätze für Mitspieler und dahinter für alle, die nur zusehen
+    pub fn seats(&self) -> usize {
+        self.desc.players + self.desc.watchers
     }
     pub fn roll(&self) -> bool {
         self.desc.model == Model::Rollback
     }
 }
-impl ThingDesc {
-    fn layout(&self, name: &str, fit: Fit, char: bool) -> Result<(Plan, Sort)> {
-        let at = format!("[thing.{name}]");
-        ensure!((0.0005..=1.0).contains(&self.step), "{at} step = {}: possible are 0.0005 to 1 m", self.step);
-        let mut p = Plan::new(name);
-        (p.priority, p.range) = (self.priority.max(0.01), self.range.max(0.0));
-        p.add("figure", Kind::Bool);
-        if let Some(s) = &self.send {
-            for w in s {
-                ensure!(F::WORDS.contains(&&w[..]), "{at} send: '{w}' is unknown. Possible: {:?}", F::WORDS);
-            }
-        }
-        let mut parts = [None; PARTS];
-        for f in F::ALL.iter().filter(|f| f.suits(char)) {
-            if self.send.as_ref().is_none_or(|s| s.iter().any(|w| w == f.word())) {
-                parts[*f as usize] = Some(p.add(f.name(), f.kind(self.step, char)));
-            }
-        }
-        p.drift = parts[F::Pos as usize].zip(parts[F::Vel as usize]);
-        let (own, mut team) = (p.fields.len(), None);
-        for (n, t) in &self.fields {
-            ensure!(!["owner", "figure"].contains(&&n[..]), "{at} fields: '{n}' already exists, choose another name");
-            let k = p.add(n, kind(t, &format!("{at} fields.{n}"))?);
-            team = team.or((n == "team").then_some(k));
-        }
-        ensure!(p.fields.len() < 200 && p.cells < 1000, "{at}: too many fields");
-        ensure!(self.whom != Whom::Team || team.is_some(), "{at} for = \"team\" needs a field called 'team'");
-        Ok((p, Sort { fit, char, whom: self.whom, parts, own, team }))
-    }
-}
-
 #[cfg(test)]
 mod tests;

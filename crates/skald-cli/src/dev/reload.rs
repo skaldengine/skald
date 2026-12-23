@@ -6,6 +6,7 @@ use super::{
 };
 use crate::session::Session;
 use anyhow::Result;
+use skald_core::cars::model_of;
 use std::{
     collections::BTreeSet,
     path::PathBuf,
@@ -51,7 +52,7 @@ impl Dev {
             if used {
                 s.note = Some((format!("Preparing {art} …"), Instant::now()));
                 self.kitchen.start(art.clone(), s.e.a.cook.clone());
-            } else if s.banner.is_some() {
+            } else if s.banner.is_some() || matches!(art, Art::Model(n) if Self::races_on(s, n)) {
                 // Unbenutztes wird geladen, sobald eine Szene es braucht. Vielleicht hat sie genau darauf gewartet
                 kinds.insert(Kind::World);
             }
@@ -64,6 +65,10 @@ impl Dev {
         }
         self.kitchen.start(Art::Model(model.into()), s.e.a.cook.clone());
         true
+    }
+    /// Eine Strecke auf der Straße eines Landes hat kein Modell, ihre Datei gehört zur Welt
+    fn races_on(s: &Session, model: &str) -> bool {
+        s.e.game.world.borrow().scene.track.as_deref().is_some_and(|t| model_of(t) == model)
     }
     /// Namen für den Bericht: höchstens fünf, danach nur noch die Anzahl
     fn names(&self, files: &[PathBuf], kinds: &BTreeSet<Kind>, cooked: &[Cooked]) -> Vec<String> {

@@ -43,8 +43,8 @@ impl Past {
         list.truncate(n);
         self.0.push_back((stage.secs, list));
     }
-    /// Alles außer `without` dorthin stellen, wo es zur Sekunde `t` war. Gibt zurück, wo es jetzt ist
-    pub fn go(&self, w: &mut World, t: f64, without: Option<u32>) -> Vec<Stand> {
+    /// Alles außer `without` dorthin stellen, wo es zur Sekunde `t` war. Gibt zurück, wo es jetzt ist und wohin es kam
+    pub fn go(&self, w: &mut World, t: f64, without: Option<u32>) -> Vec<(Stand, Vec3)> {
         let k = self.0.partition_point(|p| p.0 <= t);
         let (Some(a), Some(b)) = (self.0.get(k.saturating_sub(1)), self.0.get(k).or(self.0.back())) else {
             return vec![];
@@ -65,15 +65,17 @@ impl Past {
                 let mid = s.bones.iter().zip(&next.bones).map(|(a, b)| (a.0.slerp(b.0, u), a.1.lerp(b.1, u)));
                 old.bones = std::mem::replace(&mut c.anim.global, mid.collect());
             }
-            now.push(old);
+            now.push((old, e.pos));
         }
         now
     }
     /// Zurück in die Gegenwart. Was inzwischen jemand versetzt hat, bleibt dort
-    pub fn back(w: &mut World, now: Vec<Stand>) {
-        for s in now {
+    pub fn back(w: &mut World, now: Vec<(Stand, Vec3)>) {
+        for (s, then) in now {
             let Some(e) = w.get_mut(s.ent) else { continue };
-            (e.pos, e.rot) = (s.pos, s.rot);
+            if e.pos == then {
+                (e.pos, e.rot) = (s.pos, s.rot);
+            }
             if let Some(c) = e.char.as_mut().filter(|_| !s.bones.is_empty()) {
                 c.anim.global = s.bones;
             }

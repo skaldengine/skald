@@ -27,7 +27,7 @@ impl Phys {
 const FAR: f32 = 24.0;
 
 /// Boden: in Schritten entlanggehen, dann verfeinern
-fn hit_ground(from: Vec3, d: Vec3, limit: f32, h: &Height) -> Option<Hit> {
+pub(super) fn hit_ground(from: Vec3, d: Vec3, limit: f32, h: &Height) -> Option<Hit> {
     let below = |t: f32| {
         let p = from + d * t;
         // Aus der Ferne genügt es grob. Unter dem Boden kann noch eine Höhle sein

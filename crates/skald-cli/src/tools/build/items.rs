@@ -95,12 +95,13 @@ impl Items {
         self.all(["font.skt", "blue.skt"].map(|f| ck.cooked.join(f)).into(), "cache/cooked");
         Ok(())
     }
-    /// Schrift, Feuer und Höhenkarten liegen unverändert bei
+    /// Schrift, Höhenkarten und, wenn es im Spiel brennt, das Feuer liegen unverändert bei
     fn sources(&mut self, a: &Assets) -> Result<()> {
         let own = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::head(a, &s).ok()?.height);
-        let all = ["font.json", a.info.height.as_str(), "fire.vol"].map(String::from);
+        let all = ["font.json", a.info.height.as_str()].map(String::from);
+        let fire = a.burns().then(|| "fire.vol".to_string());
         let smoke = a.volumes()?.into_iter().map(|v| format!("volumes/{v}.vol"));
-        for f in all.into_iter().chain(own).chain(smoke) {
+        for f in all.into_iter().chain(fire).chain(own).chain(smoke) {
             let p = a.cook.source(&f);
             // Ohne Höhenkarte ist der Name leer und zeigt auf den Ordner
             if p.is_file() {
@@ -126,8 +127,10 @@ impl Items {
         let used = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::head(a, &s).ok()?.land);
         for n in used {
             let c = a.land(&n)?;
-            let [own, cooked] = a.cook.land_dirs().map(|d| d.join(c.land.file()));
-            self.add(if own.is_file() { own } else { cooked }, format!("cache/cooked/{}", c.land.file()));
+            for f in c.land.files() {
+                let [own, cooked] = a.cook.land_dirs().map(|d| d.join(&f));
+                self.add(if own.is_file() { own } else { cooked }, format!("cache/cooked/{f}"));
+            }
         }
         Ok(())
     }
@@ -210,7 +213,7 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
     a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))
 }
 /// Texte, die das fertige Spiel braucht, dazu Bilder der Anzeige und Sprachaufnahmen, samt Unterordnern: alles außer
-/// Testspielern und Vergleichsbildern. `pictures.toml` geht mit, daraus macht `--report` seine Bilder.
+/// Testspielern, Vergleichsbildern und dem Zettel von `skald import`. `pictures.toml` geht mit, daraus macht `--report` seine Bilder.
 fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
     v.retain(|p| Workspace::is_source(game, p));
@@ -218,14 +221,17 @@ fn shipped(game: &Path) -> Vec<PathBuf> {
     let voice = game.join("voice");
     let lands = game.join("lands");
     v.retain(|p| match p.extension().and_then(|x| x.to_str()).unwrap_or("") {
-        "toml" | "luau" | "talk" | "cube" | "slang" | "tmj" | "tsj" => true,
-        "png" | "jpg" | "json" | "txt" => pictures.iter().chain([&lands]).any(|d| p.starts_with(d)),
+        "toml" | "luau" | "talk" | "cube" | "slang" => true,
+        "tmj" | "tsj" | "tj" | "ldtk" | "ldtkl" => !p.components().any(|c| c.as_os_str() == "backups"),
+        "png" | "jpg" | "json" | "txt" | "aseprite" | "ase" => {
+            pictures.iter().chain([&lands]).any(|d| p.starts_with(d))
+        }
         "ogg" | "wav" => p.starts_with(&voice),
         // Echte Höhen. Ihre Prüfsumme gehört zum Namen des Rasters
         "r16" | "r32" | "hgt" | "asc" => p.starts_with(&lands),
         _ => false,
     });
-    v.retain(|p| !["bots", "pictures", "packages"].iter().any(|n| p.starts_with(game.join(n))));
+    v.retain(|p| !["bots", "pictures", "packages", "imports.toml"].iter().any(|n| p.starts_with(game.join(n))));
     v
 }
 
@@ -240,6 +246,7 @@ mod tests {
         for f in [
             "game.toml",
             "pictures.toml",
+            "imports.toml",
             "scripts/a.luau",
             "scripts/ui/hud.luau",
             "dialoge/dorf/x.toml",

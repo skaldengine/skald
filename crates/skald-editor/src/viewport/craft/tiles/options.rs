@@ -98,7 +98,7 @@ fn new(cx: &mut Cx, set: &str) {
         let w = l.game.world.borrow();
         let p = w.flat.as_ref()?;
         let t = p.shelf.tiles(set).ok()?.set.clone();
-        Some((t.tiles.iter().find_map(|t| t.key)?, t.size as f32 / t.texels.unwrap_or(p.desc.canvas.texels)))
+        Some((t.tiles.iter().find_map(|t| t.key)?, t.grid.cell / t.texels.unwrap_or(p.desc.canvas.texels)))
     });
     let Some((sign, tile)) = live else {
         cx.ed.toasts.add(crate::toast::Tone::Bad, format!("tiles/{set}.toml cannot be read, or no tile has a key"));
@@ -108,13 +108,13 @@ fn new(cx: &mut Cx, set: &str) {
     let file = now.and_then(|i| cx.ed.docs.p.info(i)).map_or_else(|| cx.ed.docs.main(), |i| i.file);
     let layer = now.map(|i| board::layer_of(cx, i)).filter(|l| l != "main");
     let at = cx.ed.look.cam.pos.truncate();
-    let on = |v: f32| ((v / tile).floor() * tile * 1e4).round() as f64 / 1e4;
+    let on = |v: f32, tile: f32| ((v / tile).floor() * tile * 1e4).round() as f64 / 1e4;
     let name = cx.ed.docs.p.free_name(&file, "map");
     let mut v = json!({ "name": name, "tiles": set });
     if let Some(l) = layer {
         v["layer"] = l.into();
     }
-    v["pos"] = json!([on(at.x), on(at.y)]);
+    v["pos"] = json!([on(at.x, tile.x), on(at.y, tile.y)]);
     v["rows"] = format!("{sign}\n").into();
     if let Some(id) = cx.ed.edit("New map", |p| p.add_table(&file, "map", true, v)) {
         cx.ed.look.craft.tiles.map = Some(id);
@@ -156,6 +156,9 @@ fn palette(ui: &mut Ui, cx: &mut Cx, b: &Board) {
                     Rect::from_min_size(pos2(from[0] / size[0], from[1] / size[1]), vec2(1.0 / size[0], 1.0 / size[1]));
                 let tip = format!("{}, written as {key}", t.name);
                 field(ui, key, tip, &|ui, r| {
+                    // Hohe Bilder bleiben schmal
+                    let k = vec2(set.size[0] as f32, set.size[1] as f32) / set.size[0].max(set.size[1]) as f32;
+                    let r = Rect::from_center_size(r.center(), r.size() * k);
                     ui.painter().image(art.id(), r, uv, Color32::WHITE);
                 });
             }
@@ -168,9 +171,9 @@ fn palette(ui: &mut Ui, cx: &mut Cx, b: &Board) {
     if let Some(s) = chosen {
         cx.ed.look.craft.tiles.sign = Some(s);
     }
-    let (w, h) = b.grid.size();
-    let m = |n: i32| short(n as f32 * b.tile);
-    let t = format!("{w} × {h} tiles, {} × {} m. Painting beyond the edge makes it larger.", m(w), m(h));
+    let ([w, h], m) = (b.field.size, b.field.extent());
+    let (wide, high) = (short(m.x), short(m.y));
+    let t = format!("{w} × {h} tiles, {wide} × {high} m. Painting beyond the edge makes it larger.");
     ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
 }
 /// Von jeder Kachel ein Bild, alle in einem
@@ -181,20 +184,20 @@ fn sheet(ui: &Ui, set: &Arc<TileSet>) -> TextureHandle {
     {
         return t;
     }
-    let how = if set.size <= 32 { TextureOptions::NEAREST } else { TextureOptions::LINEAR };
+    let how = if set.size[0] <= 32 { TextureOptions::NEAREST } else { TextureOptions::LINEAR };
     let t = ui.ctx().load_texture("tiles", picture(set), how);
     ui.data_mut(|d| d.insert_temp(id, (key, t.clone())));
     t
 }
 fn picture(set: &TileSet) -> ColorImage {
-    let (s, all) = (set.size as usize, &set.atlas.color);
-    let mut out = ColorImage::filled([s * ROW, s * set.tiles.len().div_ceil(ROW).max(1)], Color32::TRANSPARENT);
+    let ([s, high], all) = (set.size.map(|s| s as usize), &set.atlas.color);
+    let mut out = ColorImage::filled([s * ROW, high * set.tiles.len().div_ceil(ROW).max(1)], Color32::TRANSPARENT);
     for (i, t) in set.tiles.iter().enumerate() {
         let [x, y, w, h] = set.atlas.cells[t.cell(0, 0, 0, 0.0) as usize].map(|v| v as usize);
-        for (u, v) in (0..h.min(s)).flat_map(|v| (0..w.min(s)).map(move |u| (u, v))) {
+        for (u, v) in (0..h.min(high)).flat_map(|v| (0..w.min(s)).map(move |u| (u, v))) {
             let k = ((y + v) * all.w as usize + x + u) * 4;
             let c = Color32::from_rgba_unmultiplied(all.px[k], all.px[k + 1], all.px[k + 2], all.px[k + 3]);
-            out[(i % ROW * s + u, i / ROW * s + v)] = c;
+            out[(i % ROW * s + u, i / ROW * high + v)] = c;
         }
     }
     out

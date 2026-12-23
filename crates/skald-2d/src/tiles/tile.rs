@@ -1,7 +1,7 @@
 //! Eine Kachel: welches ihrer Bilder wo zu sehen ist.
 use super::{
-    Auto, Fill, Shape, TileDesc,
-    auto::{self, cases, fits, luck, near},
+    Auto, Fill, GridKind, Shape, TileDesc,
+    auto::{self, cases, fits, luck, near_on},
     press::Press,
 };
 use anyhow::{Context, Result, ensure};
@@ -28,6 +28,8 @@ pub struct Tile {
     pub joins: Vec<u16>,
     pub any: bool,
     auto: Auto,
+    /// Maske, bei der alle Nachbarn dazugehören
+    full: u8,
     rules: Vec<([u8; 2], Vec<u32>)>,
     pub deco: Vec<Deco>,
     /// Bilder ohne Regel
@@ -45,6 +47,10 @@ impl Tile {
         ensure!(key.next().is_none(), "key has to be a single sign, not '{}'", d.key);
         ensure!(sign.is_none_or(|k| !k.is_whitespace() && k != '.'), "key: space and . mean an empty place");
         ensure!(d.auto == Auto::None || d.or.is_empty(), "or only works without auto, use fill or rule");
+        ensure!(
+            p.kind == GridKind::Square || !matches!(d.solid, Shape::Slope(..)),
+            "a slope needs the square grid, solid is true or false here"
+        );
         let first = p.out.len() as u32;
         let mut t = Self {
             name: name.into(),
@@ -56,11 +62,12 @@ impl Tile {
             joins: vec![],
             any: d.joins.iter().any(|j| j == "*"),
             auto: d.auto,
+            full: p.kind.full(),
             rules: vec![],
             deco: vec![],
             base: vec![],
             fill: None,
-            frames: d.frames.max(1),
+            frames: (d.film.len() as u32).max(d.frames).max(1),
             speed: d.speed,
             stride: 0,
         };
@@ -69,7 +76,11 @@ impl Tile {
             t.joins.push(i as u16);
         }
         for f in 0..t.frames {
-            t.press(d, p, [d.step[0] * f, d.step[1] * f], f == 0)?;
+            let by = match d.film.get(f as usize) {
+                Some(c) => [0, 1].map(|i| c[i] as i32 - d.at[i] as i32),
+                None => d.step.map(|s| (s * f) as i32),
+            };
+            t.press(d, p, by, f == 0)?;
             if f == 0 {
                 t.stride = p.out.len() as u32 - first;
             }
@@ -77,12 +88,18 @@ impl Tile {
         Ok(t)
     }
     /// Alle Bilder eines Moments anlegen. `keep`: ihre Nummern merken
-    fn press(&mut self, d: &TileDesc, p: &mut Press, by: [u32; 2], keep: bool) -> Result<()> {
-        let at = |a: [u32; 2]| [a[0] + by[0], a[1] + by[1]];
+    fn press(&mut self, d: &TileDesc, p: &mut Press, by: [i32; 2], keep: bool) -> Result<()> {
+        let at = |a: [u32; 2]| [0, 1].map(|i| a[i].wrapping_add_signed(by[i]));
         let base: Vec<u32> = match d.auto {
             Auto::None => std::iter::once(&d.at).chain(&d.or).map(|a| p.whole(at(*a))).collect::<Result<_>>()?,
-            Auto::Edges => (0..16).map(|i| p.whole(at([d.at[0] + i % 4, d.at[1] + i / 4]))).collect::<Result<_>>()?,
+            Auto::Edges => {
+                // Vier Seiten geben 4 × 4 Bilder, sechs geben 8 × 8
+                let n = if p.kind.is_hex() { 8 } else { 4 };
+                (0..n * n).map(|i| p.whole(at([d.at[0] + i % n, d.at[1] + i / n]))).collect::<Result<_>>()?
+            }
             Auto::Blob => {
+                let fine = p.kind == GridKind::Square && p.size.iter().all(|s| s.is_multiple_of(2)) && p.gaps == [0; 2];
+                ensure!(fine, "auto = \"blob\" needs the square grid, an even size and no margin or spacing");
                 // Die äußerste Ecke muss es geben, dann gibt es alle
                 p.whole(at([d.at[0] + 1, d.at[1] + 2])).context("auto = \"blob\" needs 2 × 3 tiles")?;
                 p.out.pop();
@@ -103,14 +120,14 @@ impl Tile {
         for r in &d.rule {
             let list = r.at.iter().map(|a| p.whole(at(*a))).collect::<Result<Vec<_>>>().context("rule")?;
             ensure!(!list.is_empty(), "rule: at needs at least one [column, row]");
-            rules.push((near(&r.near)?, list));
+            rules.push((near_on(p.kind, &r.near)?, list));
         }
         let mut deco = vec![];
         for o in &d.deco {
             let list = o.at.iter().map(|a| p.whole(at(*a))).collect::<Result<Vec<_>>>().context("deco")?;
             ensure!(!list.is_empty(), "deco: at needs at least one [column, row]");
             let (offset, chance, front, sway) = (o.offset, o.chance, o.front, o.sway);
-            deco.push(Deco { near: near(&o.near)?, at: list, offset, chance, front, sway });
+            deco.push(Deco { near: near_on(p.kind, &o.near)?, at: list, offset, chance, front, sway });
         }
         if keep {
             (self.base, self.fill, self.rules, self.deco) = (base, fill, rules, deco);
@@ -122,7 +139,7 @@ impl Tile {
         let pick = |v: &[u32], salt| v[(luck(x, y, salt) * v.len() as f32) as usize % v.len()];
         let mut c = if let Some((_, list)) = self.rules.iter().find(|r| fits(r.0, mask)) {
             pick(list, 3)
-        } else if let (Some((f, n)), 255) = (&self.fill, mask) {
+        } else if let (Some((f, n)), true) = (&self.fill, mask == self.full) {
             let [w, h] = f.size;
             if f.mix {
                 n + (luck(x, y, 5) * (w * h) as f32) as u32 % (w * h)
@@ -132,6 +149,7 @@ impl Tile {
         } else {
             match self.auto {
                 Auto::None => pick(&self.base, 1),
+                Auto::Edges if self.full == 63 => self.base[(mask & 63) as usize],
                 Auto::Edges => {
                     let bit = |b: u8, v| if mask & b != 0 { v } else { 0 };
                     self.base[bit(auto::N, 1) + bit(auto::E, 2) + bit(auto::S, 4) + bit(auto::W, 8)]

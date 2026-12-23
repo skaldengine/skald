@@ -54,6 +54,8 @@ pub fn balance(
     Ok(all
         .into_par_iter()
         .map(|(set, seed)| {
+            // Auf jedem Kern läuft schon ein Versuch, darin hilft niemand mehr
+            skald_work::serial(true);
             let mut changes = base.to_vec();
             changes.extend(set.clone());
             let mut o = Outcome { set, seed, tip: None, good: 0.0, last: vec![], error: None };
@@ -79,6 +81,8 @@ pub fn balance(
                 }
                 Err(e) => o.error = Some(format!("{e:#}")),
             }
+            // Der Thread gehört rayon und rechnet später vielleicht etwas anderes
+            skald_work::serial(false);
             o
         })
         .collect())

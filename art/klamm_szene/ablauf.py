@@ -48,5 +48,5 @@ def szene():
     fallsteine(ding)
     trittfelsen(ding)
     W = wasser()
-    szenen.schreibe(SPIEL, "klamm", KOPF + "\n".join(T) + "\n" + W, andere=("gang",))
+    szenen.schreibe(SPIEL, "klamm", KOPF + "\n".join(T) + "\n" + W, andere=("gang", "geschichte", "rudel"))
     print("Szene", len(T), flush=True)

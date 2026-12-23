@@ -22,7 +22,7 @@ pub type Line = (Color32, Vec<Vec3>);
 /// Nur neu gerechnet, wenn sich Text, Auswahl oder Boden geändert haben
 #[derive(Default)]
 pub struct Ways {
-    seen: Option<(u64, Vec<Item>, usize)>,
+    seen: Option<(u64, Vec<Item>, [usize; 2])>,
     lines: Vec<Line>,
     road: Option<Arc<Road>>,
 }
@@ -35,7 +35,10 @@ impl Ways {
         let Some(l) = &cx.live else { return };
         let (p, w) = (&cx.ed.docs.p, l.game.world.borrow());
         let items: Vec<Item> = cx.ed.select.items().iter().rev().take(12).copied().collect();
-        let now = (p.revision(), items, w.height.as_ref().map_or(0, |h| Arc::as_ptr(h) as usize));
+        let track = w.garage.as_ref().and_then(|g| g.track.as_ref());
+        let under =
+            [w.height.as_ref().map_or(0, |h| Arc::as_ptr(h) as usize), track.map_or(0, |t| Arc::as_ptr(t) as usize)];
+        let now = (p.revision(), items, under);
         if self.seen.as_ref() == Some(&now) {
             return;
         }

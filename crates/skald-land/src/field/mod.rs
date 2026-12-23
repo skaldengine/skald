@@ -102,7 +102,10 @@ impl Field {
     }
     /// Steigung der Fläche in x und z, über einen Punkt nach jeder Seite
     pub fn slope(&self, p: Vec2) -> Vec2 {
-        let e = self.step;
+        self.fall(p, self.step)
+    }
+    /// Dasselbe über `e` Meter nach jeder Seite
+    pub fn fall(&self, p: Vec2, e: f32) -> Vec2 {
         Vec2::new(
             self.linear(p + Vec2::X * e) - self.linear(p - Vec2::X * e),
             self.linear(p + Vec2::Y * e) - self.linear(p - Vec2::Y * e),

@@ -22,6 +22,10 @@ pub(crate) const I_LAND: u32 = 1 << 24;
 pub const I_UNSEEN: u32 = 1 << 25;
 /// Gehört zum Auge, siehe `e:view`. Aus freien Ansichten verschwindet es. Nur für den Prozessor
 pub const I_HELD: u32 = 1 << 26;
+/// Hat Material mit einem Shader des Spiels / der verschiebt Ecken / der macht Löcher. Setzt der Renderer selbst
+pub(crate) const I_OWN: u32 = 1 << 27;
+pub(crate) const I_MOVED: u32 = 1 << 28;
+pub(crate) const I_PIERCED: u32 = 1 << 29;
 /// Mehr Dinge auf einmal zeichnet der Renderer nicht
 pub const MAX_INST: u32 = 32768;
 
@@ -57,6 +61,8 @@ pub struct Instance {
     pub scars: u32,
     /// Andere Materialien für dieses eine Ding: Name im Netz → Name in materials.toml
     pub paint: Option<Arc<BTreeMap<String, String>>>,
+    /// Werte für Shader des Spiels, nur an diesem Ding. Gleiche dürfen sich eine Liste teilen
+    pub shade: Option<Arc<crate::Shade>>,
     /// Aufkleber, die mit dem Ding wandern
     pub decals: Option<Arc<Vec<Decal>>>,
 }
@@ -83,6 +89,7 @@ impl Instance {
             channels: 1,
             scars: 0,
             paint: None,
+            shade: None,
             decals: None,
         }
     }

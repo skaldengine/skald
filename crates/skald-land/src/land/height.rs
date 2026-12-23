@@ -1,6 +1,7 @@
-//! Die Höhe an einer Stelle: Raster, feine Schichten, Flussbetten, Straßen.
+//! Die Höhe an einer Stelle: Raster, feine Schichten, Flussbetten, Straßen. Was eine Straße aus dem Boden macht, steht
+//! in `bank.rs`.
 use super::{Land, beyond::banks};
-use crate::{desc::LayerKind, line::Line, noise::smooth, shape::carve};
+use crate::{desc::LayerKind, noise::smooth, shape::carve};
 use glam::Vec2;
 
 /// Wofür die Höhe gebraucht wird
@@ -26,7 +27,11 @@ impl Land {
         let s = self.setting();
         for l in &self.late {
             let new = l.apply(p, h, least, &s);
-            let k = if l.d.kind == LayerKind::Rough { banks(self.shore.as_ref(), p) } else { 1.0 };
+            let k = if matches!(l.d.kind, LayerKind::Rough | LayerKind::Crags) {
+                banks(self.shore.as_ref(), p)
+            } else {
+                1.0
+            };
             h += (new - h) * k;
         }
         self.beds(p, h, false)
@@ -75,34 +80,4 @@ impl Land {
         }
         h
     }
-}
-impl Line {
-    /// Höhe des Bodens, den diese Straße aus `h` macht
-    pub fn shape(&self, p: Vec2, h: f32, least: f32, to: Use) -> f32 {
-        let Some(n) = self.way.within(p, self.reach()) else { return h };
-        let (s, d) = (self.way.at(n.s), &self.desc);
-        let half = s.width * 0.5;
-        let y = s.pos.y - d.lift + lean(&s, d.crown(), n.side.clamp(-half, half));
-        let over = (n.away - half - d.shoulder()).max(0.0);
-        // Hohe Böschungen laufen flacher aus
-        let wide = ((h - y).abs() * 1.7).clamp(d.blend, d.blend * SPREAD).max(0.05);
-        let mut k = (1.0 - smooth(0.0, 1.0, over / wide)) * d.shape().min(1.0);
-        for b in &self.bridges {
-            k *= smooth(0.0, 2.5, (b[0] - n.s).max(n.s - b[1]));
-        }
-        let mut y = y - (n.away - half).clamp(0.0, d.shoulder()) * 0.04;
-        if to == Use::Draw && !d.surface.is_empty() {
-            y -= (0.07 + least * 0.1).min(1.5) * (1.0 - smooth(half - 0.35, half - 0.05, n.away));
-        }
-        h + (y - h) * k
-    }
-}
-/// So viel breiter als `blend` darf eine Böschung werden
-pub(crate) const SPREAD: f32 = 2.5;
-
-/// Höhe quer zur Fahrbahn gegenüber ihrer Mitte
-pub fn lean(s: &crate::way::Spot, crown: f32, side: f32) -> f32 {
-    // In der Kurve verschwindet die Wölbung zugunsten der Neigung
-    let crown = crown * (1.0 - (s.bank.abs() / 3.0).min(1.0));
-    -side * s.bank.to_radians().tan() - side.abs() * crown
 }
