@@ -5,13 +5,18 @@
 /// Lage eines Orts auf der Karte: entlang des Lichts auf die Ebene y = 0 geschoben
 float2 shade_plane(Frame* f, float3 p) { return p.xz - f->sun_dir.xz / max(f->sun_dir.y, .06) * p.y; }
 
+/// Kante der Karte in Zellen, wie in frame/weather/clouds.rs. Die Zellen liegen fest in der Welt und laufen am Rand um:
+/// Rückt die Mitte weiter, weil die Kamera oder die Sonne wandert, bleibt alles, was schon gerechnet ist, an seinem Ort
+static const int SHADE_CELLS = 256;
+
 /// Anteil des Lichts, der durch die Wolken kommt
 float cloud_shade(Frame* f, float3 p) {
     Air* a = f->air;
     if ((a->on & AIR_CLOUDS) == 0) return 1;
-    float2 u = (shade_plane(f, p) - a->shade_center) / a->shade_size;
+    float e = a->shade_size * (.5 - 1. / SHADE_CELLS);
+    float2 u = clamp(shade_plane(f, p) - a->shade_center, -e, e) + a->shade_center - f->origin.xz;
     // Vier Höhen: unter der Schicht, nach einem Viertel, der Hälfte, drei Vierteln. Über den Wolken scheint die Sonne
-    float4 s = T2[a->cloud_shade].SampleLevel(S_LINEAR, saturate(u + .5), 0);
+    float4 s = T2[a->cloud_shade].SampleLevel(S_REPEAT, u / a->shade_size, 0);
     float h = saturate((p.y - a->cloud_low) / (a->cloud_high - a->cloud_low)) * 4;
     return dot(s, saturate(1 - abs(h - float4(0, 1, 2, 3)))) + saturate(h - 3);
 }

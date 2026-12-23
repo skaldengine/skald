@@ -61,18 +61,16 @@ character = "wanderer"
 pos = [5.2, 0, 17]
 ground = true
 
-[[entity]]
+[[prefab]]
+prefab = "himmel_huette"     # to walk into
 name = "hut"
-model = "himmel_haus"
 pos = [17.5, 0, 13.5]
 rot = [-64, 0, 0]
 ground = true
-collider = { shape = "mesh" }
-light = { pos = [0, 1.6, 4], power = 3.0, range = 9, color = [1, 0.47, 0.16], radius = 0.35, flicker = 0.12 }
-# Inside the hut only the light counts that comes through its windows of oiled cloth, and the camera adapts
+# Inside the hut only the light counts that comes through its windows, and the camera adapts
 [[indoor]]
-pos = [17.5, 5.1, 13.5]
-size = [6.3, 5.9, 5.5]
+pos = [17.5, 4.95, 13.5]
+size = [6.4, 5.4, 5.2]
 turn = -64
 fade = 0.15
 [[entity]]

@@ -35,7 +35,8 @@ V none() {
     o.pos = float4(0, 0, -1, 1);
     return o;
 }
-/// Licht an einem Ort: Himmel, Sonne von hinten durch den Tropfen, nahe Lampen. weiss: wie viel vom Himmel es zeigt
+/// Licht an einem Ort: Himmel, Sonne von hinten durch den Tropfen, nahe Lampen. weiss: wie viel vom Himmel es zeigt.
+/// Wasser wirft Licht nach vorn: Ein Tropfen leuchtet vor der Lampe, neben ihr ist er fast durchsichtig. Schnee streut
 float3 lit(Frame* f, float3 p, float3 d, float durch, float weiss = 1.05) {
     float c = saturate(dot(d, f->sun_dir));
     float3 l = ambient_mean(f, p) * weiss + f->air->flash_color * f->air->flash * .02;
@@ -46,7 +47,10 @@ float3 lit(Frame* f, float3 p, float3 d, float durch, float weiss = 1.05) {
         Light a = f->lights[e.light & 0xffff];
         float3 q = p - a.pos;
         float d2 = dot(q, q);
-        l += a.color * beam(a, q / sqrt(max(d2, 1e-6)), .2) * fade_out(d2, a.range) * e.weight
+        float3 weg = q / sqrt(max(d2, 1e-6));
+        float vorn = sq(saturate(.5 - .5 * dot(weg, d)));
+        float streut = lerp(1, .16 + 1.8 * vorn * vorn * vorn, saturate(durch));
+        l += a.color * beam(a, weg, .2) * fade_out(d2, a.range) * e.weight * streut
             / (d2 + a.radius * a.radius + .2) * .22;
     }
     return l;
@@ -160,10 +164,11 @@ V splash_vs(uint vi: SV_VertexID) {
         o.k = float2(1, 0);
         return o;
     }
-    float g = lerp(.018, .045, z) * (.35 + t);
-    float4 farbe = float4(l, nah * .55 * (1 - t) * (nass ? .6 : 1));
-    V o = card(f, p + float3(0, g * .55, 0), float3(0, 1, 0), g * .8, g, e, farbe);
-    o.k = float2(2, t);
+    // Nach der Hälfte des Takts liegen alle Tröpfchen wieder am Boden
+    if (t > .55) return none();
+    float g = lerp(.014, .034, z * z);
+    V o = card(f, p + float3(0, g * .9, 0), float3(0, 1, 0), g, g, e, float4(l, nah * (nass ? .5 : .8)));
+    o.k = float2(2 + rnd(s) * .99, t);
     return o;
 }
 
@@ -192,26 +197,43 @@ V drip_vs(uint vi: SV_VertexID) {
     return card(f, p, float3(0, 1, 0), .008 + .10 * t, .0030, Q[vi % 6], float4(l * 1.2, nah * .75));
 }
 
+/// Ein Aufprall: kurz ein Wulst am Boden, dann fünf Tröpfchen auf Wurfbahnen, 1 bis 2 mm dick und vom Flug verwischt.
+/// u: Ort im Viereck, der Boden liegt bei y = -.9; t: Zeit im Takt; same: Zufall des Aufpralls
+float crown(float2 u, float t, float same) {
+    float2 p = float2(u.x, u.y + .9);
+    float a = smoothstep(.34, .08, length(p * float2(1, 2.2))) * saturate(1 - t * 6) * .6;
+    // Dünner als ein Bildpunkt: breiter, dafür blasser
+    float dick = .055, breit = max(dick, fwidth(u.x) * .8);
+    uint s = uint(same * 65536) + 1;
+    for (uint k = 0; k < 5; k++) {
+        s = pcg(s);
+        float hoch = lerp(.45, 1.7, rnd(s)), w = (float(k) + rnd(s)) * .36 - .9;
+        float2 j = min(t * 1.9 / sqrt(hoch) * 1.3 + float2(0, .10), 1.05);
+        if (j.x >= 1) continue;
+        float2 von = float2(w * j.x, 4 * hoch * j.x * (1 - j.x)), bis = float2(w * j.y, 4 * hoch * j.y * (1 - j.y));
+        float2 b = bis - von, c = p - von;
+        float weit = length(c - b * saturate(dot(c, b) / max(dot(b, b), 1e-6)));
+        a += smoothstep(breit, breit * .35, weit) * (1 - j.x * j.x);
+    }
+    return saturate(a) * dick / breit;
+}
+
 [shader("fragment")]
 Over fall_fs(V v) {
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
     float sd = z <= 0 ? 1e4 : pc.f->near / z;
     if (sd < v.w) discard;
-    float a;
+    // Spritzer sind klares Wasser: Sie glänzen, verdecken aber kaum etwas
+    float a, deckt = v.k.x > 1.5 ? .4 : .85;
     float r = length(v.uv);
-    if (v.k.x > 1.5) {
-        // Krone: ein Ring aus Tröpfchen, der aufsteigt und zerfällt
-        float2 u = v.uv;
-        float rand = abs(length(float2(u.x, (u.y + .75) * 1.5)) - .82);
-        float korn = vnoise(float3(u * 7 + v.color.a * 40, v.k.y * 3));
-        a = smoothstep(.22, .02, rand) * smoothstep(.30, .72, korn + .25 * (1 - v.k.y)) * step(-.8, u.y);
-        a += smoothstep(.16, 0, length(u - float2(0, .55 - v.k.y))) * .8;
-    } else if (v.k.x > .5)
+    if (v.k.x > 1.5)
+        a = crown(v.uv, v.k.y, frac(v.k.x));
+    else if (v.k.x > .5)
         a = smoothstep(1, .75, r);
     else if (pc.kind == 2)
         a = smoothstep(1, .35, r);
     else
         a = smoothstep(1, .1, abs(v.uv.x)) * smoothstep(1, .3, abs(v.uv.y));
     a = saturate(a * v.color.a * saturate((sd - v.w) * 12 + .2));
-    return over(pc.f, float4(v.color.rgb * a, a * .85));
+    return over(pc.f, float4(v.color.rgb * a, a * deckt));
 }

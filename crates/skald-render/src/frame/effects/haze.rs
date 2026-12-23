@@ -1,5 +1,5 @@
 //! Heiße Luft und Druckwellen verschieben das fertige Bild, siehe shaders/effect_haze.slang. Läuft nur, solange es
-//! solche Teilchen gibt.
+//! solche Teilchen gibt. Jede Kamera hat ihre eigenen Bilder dafür.
 use super::{DRAW, Effects, Push};
 use crate::{
     LOOK_HAZE,
@@ -34,19 +34,17 @@ impl Haze {
         }
         Ok(self.img.as_ref().unwrap())
     }
-}
-impl Effects {
     /// `behind`: nur was hinter Glas flimmert. Das gehört vor das Glas, sonst wackelte auch, was die Scheibe spiegelt
-    pub fn haze(&mut self, cmd: &mut Cmd, x: &Ctx, glass: &Glass, behind: bool) -> Result<()> {
+    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, all: &Effects, glass: &Glass, behind: bool) -> Result<()> {
         let pane = glass.side(x, behind);
         if behind && pane == 0 || !x.v.effects.kinds.iter().any(|k| k.look >= LOOK_HAZE) {
             return Ok(());
         }
-        let Some(push) = self.look(cmd, x) else { return Ok(()) };
+        let Some(push) = all.look(cmd, x) else { return Ok(()) };
         let push = Push { pane, ..push };
-        let (count, haze) = (&self.pool.count, &mut self.haze);
-        let (draw, bend) = (x.pl.get(haze.draw), x.pl.get(haze.bend));
-        let [before, way] = haze.images(cmd, x.t.res)?;
+        let count = &all.pool().count;
+        let (draw, bend) = (x.pl.get(self.draw), x.pl.get(self.bend));
+        let [before, way] = self.images(cmd, x.t.res)?;
         cmd.scope("haze", |cmd| {
             cmd.render(&[Attach { img: way, clear: Some([0.0; 4]) }], None, |c| {
                 c.bind(draw, &push);
