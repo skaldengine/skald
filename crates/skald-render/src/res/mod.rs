@@ -109,8 +109,4 @@ impl Resources {
     pub fn moves(&self) -> u64 {
         self.moves
     }
-    /// Ändert sich, sobald ein Strahlenteil kommt oder geht
-    pub fn parts(&self) -> u64 {
-        self.stream.parts
-    }
 }

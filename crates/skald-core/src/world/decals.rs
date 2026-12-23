@@ -1,5 +1,5 @@
 //! Aufkleber der Welt: die der Szenen, die der Skripte und die, die an einem Ding haften.
-use super::{Entity, World};
+use super::{Entity, STUCK, World};
 use crate::scene::DecalDesc;
 use anyhow::{Result, ensure};
 use glam::{Mat4, Quat};
@@ -70,8 +70,12 @@ impl World {
         self.swing_wipers();
         let now = self.clock();
         let gone = |d: &Decal| d.ends < FOREVER && d.ends <= now;
-        for e in self.entities.iter_mut().filter(|e| e.decals.iter().any(gone)) {
-            Arc::make_mut(&mut e.decals).retain(|d| !gone(d));
+        let mut k = 0;
+        while let Some(i) = self.entities.next(k, STUCK) {
+            k = i + 1;
+            if self.entities[i].decals.iter().any(gone) {
+                Arc::make_mut(&mut self.entities[i].decals).retain(|d| !gone(d));
+            }
         }
         let all = &mut self.decals;
         let n = all.thrown.len();
@@ -83,7 +87,7 @@ impl World {
     }
     pub fn decal_count(&self) -> usize {
         let d = &self.decals;
-        d.fixed.len() + d.thrown.len() + self.entities.iter().map(|e| e.decals.len()).sum::<usize>()
+        d.fixed.len() + d.thrown.len() + self.entities.of(STUCK).map(|e| e.decals.len()).sum::<usize>()
     }
 }
 impl Entity {

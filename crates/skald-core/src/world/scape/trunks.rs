@@ -1,7 +1,10 @@
 //! Stämme, gegen die man läuft: Körper gibt es nur um Figuren und lose Teile. Alles hängt allein davon ab, wo die
 //! sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
 use super::Scape;
-use crate::{scene::ColliderDesc, world::World};
+use crate::{
+    scene::ColliderDesc,
+    world::{CHAR, LOOSE, World},
+};
 use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
 use std::collections::HashSet;
 
@@ -69,7 +72,7 @@ impl World {
         let loose =
             |e: &&crate::world::Entity| e.char.is_some() || e.body.as_ref().is_some_and(|b| b.on && b.mass > 0.0);
         let mut new: Vec<(i32, i32)> = vec![];
-        for e in self.entities.iter().filter(loose) {
+        for e in self.entities.of(CHAR | LOOSE).filter(loose) {
             for c in cells(e.pos.xz()) {
                 match s.trunks.get_mut(&c) {
                     Some(t) => t.seen = s.tick,
