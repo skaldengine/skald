@@ -18,6 +18,7 @@ NAV = [
         "settings", "testing", "shipping",
     ]),
     ("Bring it to life", ["ai", "traversal", "animation", "motion", "beasts", "faces"]),
+    ("Drive", ["cars", "racing"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
     ("Understand", ["architecture", "performance", "upscaling", "graphics-cards", "limitations"]),
 ]
