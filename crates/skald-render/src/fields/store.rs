@@ -2,6 +2,7 @@
 use super::{
     BLOCK, Field,
     crowd::{self, Herd},
+    laid::{GONE, Laid},
 };
 use crate::{I_WIND, View, frame::Rays, gpu_types::InstanceGpu, res::Resources};
 use anyhow::Result;
@@ -82,10 +83,10 @@ pub struct Fields {
     table: Option<Buffer>,
     rows: u32,
     herd: Option<Herd>,
-    /// Hier beginnen die nahen Kopien
+    /// Hier beginnen die nahen Kopien, und wann der Platz davor zuletzt gebraucht wurde
     first: u32,
-    /// Welche Kamera ihre dort liegen hat und ab wo
-    laid: (u64, u32),
+    tight: u64,
+    laid: Laid,
     pub near: super::near::Near,
 }
 /// Die Felder eines Bildes
@@ -123,8 +124,8 @@ impl Fields {
         Ok(())
     }
     /// Alles in eine Tabelle: die Dinge, die nahen Kopien samt ihren Einträgen für die Strahlen und Platz für die sichtbaren,
-    /// von denen zuletzt `seen` im Bild waren. Von den nahen reist nur, was sich geändert hat. Rückgabe: Adresse, erste
-    /// freie Zeile und wie viele
+    /// von denen zuletzt `seen` im Bild waren. Von den nahen reist nur, was sich geändert hat. `now`: Nummer des Bildes.
+    /// Rückgabe: Adresse, erste freie Zeile und wie viele
     pub fn lay(
         &mut self,
         gpu: &Gpu,
@@ -132,30 +133,36 @@ impl Fields {
         things: &[InstanceGpu],
         rays: &mut Rays,
         seen: u32,
+        now: u64,
     ) -> Result<(u64, [u32; 2])> {
         self.rows = self.rows.max(ROWS);
         while seen > self.rows / 4 * 3 && self.rows < MOST_ROWS {
             self.rows *= 2;
         }
         let n = things.len() as u32;
-        if n > self.first || n + 2 * THINGS < self.first {
-            self.first = (n + THINGS / 2).next_multiple_of(THINGS);
+        if n + 2 * THINGS >= self.first {
+            self.tight = now;
         }
-        let free = self.first + self.near.end();
+        // Kürzer wird er erst nach einer Weile: Jede Kamera hat etwas andere Zeilen
+        if n > self.first || now > self.tight + GONE {
+            self.first = (n + THINGS / 2).next_multiple_of(THINGS);
+            self.tight = now;
+        }
+        let who = self.near.id();
+        let at = self.laid.take(self.first, who, self.near.end(), now);
+        let free = self.laid.end();
         let need = (free.next_multiple_of(FRONT) + self.rows) as u64 * size_of::<InstanceGpu>() as u64;
         if self.table.as_ref().is_none_or(|b| b.size < need) {
             let new = gpu.gpu_buffer("instances", need)?;
             self.table.replace(new).into_iter().for_each(|b| gpu.destroy_buffer(b));
-            self.laid = (0, 0);
+            self.laid.forget();
         }
         let table = self.table.as_ref().unwrap();
-        let place = (self.near.id(), self.first);
         cmd.barrier();
         cmd.upload(table, 0, things);
-        self.near.upload(cmd, table, self.first, self.laid != place);
+        self.near.upload(cmd, table, at, self.laid.fill(who));
         cmd.barrier();
-        self.laid = place;
-        self.near.rays(self.first, rays);
+        self.near.rays(at, rays);
         Ok((table.addr, [free, self.rows]))
     }
     /// Verborgene und wiedergekehrte Kopien nachtragen, blockweise

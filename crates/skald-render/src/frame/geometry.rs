@@ -3,7 +3,7 @@ use super::{Ctx, pipes::solid, pyramid::Pyramid, sieve::*};
 use crate::fields::FieldSet;
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Attach, Buffer, Cmd, Gpu, Pipe, Pipelines, vk};
+use skald_gpu::{Attach, Buffer, Cmd, Gpu, Pipe, PipeDesc, Pipelines, vk};
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -39,8 +39,10 @@ pub struct Geometry {
     reset: Pipe,
     things: Pipe,
     blocks: Pipe,
+    blocks_late: Pipe,
     seeds: Pipe,
     seeds_late: Pipe,
+    seeds_again: Pipe,
     nodes: Pipe,
     late: Pipe,
     clusters: Pipe,
@@ -51,8 +53,8 @@ pub struct Geometry {
     dice: Pipe,
     geo_patch: Pipe,
     resolve: Pipe,
-    /// Boden einer Landschaft. Entsteht erst mit der ersten
-    land: Option<Pipe>,
+    /// Boden einer Landschaft. Gebaut wird er erst mit der ersten
+    land: Pipe,
     resolve_rich: Pipe,
     /// Dinge mit einem Shader des Spiels. Gibt es nur, wenn es einen mitbringt
     own: Option<Pipe>,
@@ -72,8 +74,10 @@ impl Geometry {
             reset: pl.compute(file, "reset"),
             things: pl.compute(file, "cull_things"),
             blocks: pl.compute(file, "cull_blocks"),
+            blocks_late: pl.compute(file, "cull_blocks_late"),
             seeds: pl.compute(file, "cull_seeds"),
             seeds_late: pl.compute(file, "cull_seeds_late"),
+            seeds_again: pl.compute(file, "cull_seeds_again"),
             nodes: pl.compute(file, "cull_nodes"),
             late: pl.compute(file, "cull_late"),
             clusters: pl.compute(file, "cull_clusters"),
@@ -94,7 +98,7 @@ impl Geometry {
                 vis,
             )),
             resolve: pl.compute(file, "resolve"),
-            land: None,
+            land: pl.later(PipeDesc::compute("land.slang", "resolve_land")),
             resolve_rich: pl.compute(file, "resolve_rich"),
             rich: false,
             own: own(pl),
@@ -106,11 +110,7 @@ impl Geometry {
 
     /// Gleich kommt eine Landschaft ins Bild
     pub fn want_land(&mut self, pl: &mut Pipelines) -> Result<()> {
-        if self.land.is_none() {
-            self.land = Some(pl.compute("land.slang", "resolve_land"));
-            pl.refresh()?;
-        }
-        Ok(())
+        pl.wake(self.land)
     }
 
     /// Das Spiel hat inzwischen eigene Shader bekommen
@@ -184,6 +184,9 @@ impl Geometry {
             indirect(cmd, self.late, &second, Q_LATE_NODES);
             if j.fields.at != 0 {
                 indirect(cmd, self.seeds_late, &second, Q_LATE_SEEDS);
+                indirect(cmd, self.blocks_late, &second, Q_LATE_BLOCKS);
+                cmd.barrier();
+                indirect(cmd, self.seeds_again, &second, Q_BLOCKS_AGAIN);
             }
             cmd.barrier();
             descend(cmd, 1);
@@ -201,8 +204,8 @@ impl Geometry {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
             let pipe = if self.rich { self.resolve_rich } else { self.resolve };
             cmd.dispatch_px(pl.get(pipe), &base, t.res[0], t.res[1]);
-            if let (Some(p), Some(_)) = (self.land, &x.v.land) {
-                cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
+            if x.v.land.is_some() {
+                cmd.dispatch_px(pl.get(self.land), &base, t.res[0], t.res[1]);
             }
             if let Some(p) = self.own.filter(|_| self.mine) {
                 cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);

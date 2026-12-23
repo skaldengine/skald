@@ -21,6 +21,24 @@ pub struct Marks {
     pub asked: bool,
     /// Hände, die Halt haben, während die Füße gehen
     pub(crate) hands: Option<Hold>,
+    /// Lage des Leibs gegenüber dem aufrechten Stand in ihrer Blickrichtung, solange sie hängt, klettert oder schwimmt.
+    /// Bei einem Mitspieler kommt sie vom Server
+    pub(crate) lean: Option<Quat>,
+}
+/// Drehpunkt eines Leibs, der nicht steht: die Hüfte, in Metern bei Größe 1
+const HIP: f32 = 0.96;
+/// Halt einer Figur, von der nur die Lage bekannt ist, dazu, wie sehr Wasser sie trägt. `clip`: ihre Animation
+pub(crate) fn afar(lean: Quat, yaw: f32, clip: Option<&str>) -> (Hold, f32) {
+    let afloat = clip.map_or(0.0, clips::afloat);
+    let point = if afloat > 0.0 { 62.0 } else { 25.0 };
+    let body = Quat::from_rotation_y(yaw.to_radians()) * lean;
+    let (hand, foot, rock) = Default::default();
+    (Hold { hand, foot, body, point, floor: f32::MIN, rock, walks: false }, afloat)
+}
+/// So weit verschiebt es die Füße, wenn sich der Leib um die Hüfte dreht
+pub(crate) fn pivot(body: Quat, s: f32) -> Vec3 {
+    let hip = Vec3::Y * HIP * s;
+    hip - body * hip
 }
 
 impl World {
@@ -38,6 +56,7 @@ impl World {
         }
         let on = t.attached();
         let c = self.entities[i].char.as_mut().unwrap();
+        c.marks.lean = None;
         if on != was || f.cut {
             c.anim.glide();
             c.stance.ease = 0.0;
@@ -76,10 +95,9 @@ impl World {
         }
         c.grounded = false;
         let Some(h) = f.hold else { return true };
-        // Gedreht wird um die Hüfte
-        let hip = Vec3::Y * 0.96 * me.s;
+        c.marks.lean = Some(Quat::from_rotation_y(-me.yaw.to_radians()) * h.body);
         let input = Input {
-            pos: me.pos + hip - h.body * hip,
+            pos: me.pos + pivot(h.body, me.s),
             yaw: me.yaw,
             scale: e.scale.x,
             vel: me.vel,

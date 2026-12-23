@@ -98,7 +98,7 @@ race.start{ laps = 5, cars = { "player", "rival_1", "rival_2" } }
 | `race.state` | `"grid"`, `"countdown"`, `"racing"`, `"finished"` |
 | `race.order()` | List of `{ car, place, lap, gap, best, last, done }` |
 | `race.results()` | The same after the finish |
-| `race.hud{ player, pane, list, map }` | Position, laps, times, map. `pane` = picture of a split screen, there without the list of the cars unless `list = true`. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
+| `race.hud{ player, pane, list, map, names }` | Position, laps, times, map. `names = { player = "You" }` shows something else than the name of the entity. `pane` = picture of a split screen, there without the list of the cars unless `list = true`. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
 | `race.cup{ rounds, points }` | A championship over several races, kept in `store` |
 
 Keys of `race.start`:
@@ -109,6 +109,7 @@ Keys of `race.start`:
 | `player` | the first of `cars` | Whose finish ends the race, and who gets no driver |
 | `players` | `{ player }` | The same for several people. The race ends when all of them are home. Whoever is there first is driven on by the computer until then |
 | `rivals`, `makes`, `paints` | 0 | So many opponents are added, with these cars in turn (the player's without `makes`) and these tables of materials for [`paint`](scene-format.md#entity-a-thing) |
+| `names` | `rival 1`, … | List of names for the opponents that are added |
 | `last` | true | The players start behind the opponents that were added |
 | `level` | 0.8 | Of the opponents, see below. Each gets a little more or less |
 | `laps`, `grid`, `countdown` | 3, 1.5, 3 | Laps, seconds before the lights, seconds of the lights |
@@ -233,7 +234,7 @@ end
 
 | | |
 |---|---|
-| `drive.seat(e, { input, cam, pane, view, rumble })` | `e` is an entity with a car. `view` as `drive.view`, each person changes their own. `rumble = false`: this gamepad does not shake |
+| `drive.seat(e, { input, cam, pane, view, rumble, steer })` | `e` is an entity with a car. `view` as `drive.view`, each person changes their own. `rumble = false`: this gamepad does not shake. `steer = false`: something else sets the pedals |
 | `s:drive(dt)` | `drive.input` for this device. While the car has a `driver` only the camera can be changed |
 | `s:look(dt)`, `s:cut()`, `s:hud()` | `drive.camera`, `drive.cut`, `drive.hud` for its part of the screen |
 | `s:place(n, cam)`, `s:remove()` | Another picture, or none. `skald/players` calls them |
@@ -271,7 +272,34 @@ That is the whole game: whoever connects gets a car on the grid, the race starts
 
 `online.state` is `waiting`, `race` or `results`, `online.left` the seconds until the next race, `online.mine()` the [seat](#several-people) at this screen.
 
-With `model = "server"` cars drive on the server, and the pedals of your own car take the way there and back, so use it for games in which driving is not the point. Clients see the cars roll, steer, brake and sound as they do on the server; damage and dirt are not sent.
+### With a server
+
+With `model = "server"` your own car answers at once as well, if [`net.move`](networking.md#moving-the-own-figure) sets its pedals. The server drives the same way and is right in the end. That is the model for a world in which people drive, walk and shoot, and for more than eight of them.
+
+```lua
+local net = require("skald/net")
+local drive = require("skald/drive")
+local seat
+
+net.on("join", function(p)
+    p.figure = world:spawn({ car = "kestrel", pos = v3(p.id * 4, 0, 0), tags = { "car" } })
+end)
+net.move(function(e, input, dt) drive.pedals(e.car, input, dt) end)
+
+function tick(dt)
+    local e = net.me and net.me.figure
+    if not e then return end
+    if not seat or seat.e ~= e then seat = drive.seat(e, { input = net.me.input, steer = false }) end
+    seat:drive(dt)
+    seat:look(dt)
+end
+```
+
+- `drive.pedals(car, input, dt)` turns keys, stick and triggers into pedals and shifts and resets the car. It remembers nothing outside of the car, so the same input always ends the same way.
+- `steer = false`: the seat leaves the pedals alone and only cares for camera and rumble.
+- `held`, `limiter`, `auto`, fuel, tyre wear, damage and the slipstream of your own car come from the server. Tyres and `help` do not: change them on both sides.
+- Without `net.move` the client only shows the car, and the pedals take the way there and back.
+- Clients see the other cars roll, steer, brake and sound as they do on the server, about a tenth of a second late. Their damage and dirt are not sent. The state of your own car costs about 5 kB per second.
 
 ## Opponents
 
@@ -291,7 +319,9 @@ On a long straight it stays in the slipstream until it has to pull out. If someb
 | `pace` | – | m/s at most, for a formation lap or traffic |
 | `line` | 0 | m beside the fastest line |
 
-`car.driver = nil` gives the car back.
+`car.driver = nil` gives the car back. `car.wanted` is the speed in m/s the driver aims at right now, `nil` without one.
+
+A driver who is wedged backs off and tries again. After nine seconds without getting on it is put back on the road, and if that happens again at the same place a little further along it, so that something that lies across the road never stops a race.
 
 ### Without a track
 

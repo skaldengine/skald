@@ -9,8 +9,9 @@ pub fn concrete() -> Surface {
         let (big, mid) = (t.fbm(p, [3; 2], 5, 0.55, 1), t.fbm(p, [17; 2], 4, 0.55, 2));
         let fine = t.fbm(p, [110; 2], 3, 0.6, 3);
         let (d, _, id) = t.cells(t.warp(p, 20, 0.01, 1), 46, 4);
-        // Lunker: runde Löcher verschiedener Größe, nur in manchen Zellen
-        let hole = if id > 0.72 { st(0.10 + 0.16 * (id - 0.72) * 3.5, 0.05, d) } else { 0.0 };
+        // Lunker: runde Löcher von zwei bis sieben Millimetern Halbmesser, nur in manchen Zellen, große sind selten
+        let wide = 0.04 + 0.10 * ((id - 0.80).max(0.0) / 0.20).powi(2);
+        let hole = if id > 0.80 { st(wide, wide * 0.4, d) } else { 0.0 };
         let crack = st(0.972, 0.996, t.ridge(t.warp(p, 6, 0.05, 6), [2; 2], 4, 0.4, 7)) * st(-0.1, 0.25, big);
         let run = st(0.1, 0.75, t.fbm(p, [26, 2], 3, 0.5, 9)) * st(-0.2, 0.4, t.fbm(p, [3, 2], 3, 0.5, 10));
         let h = 0.6 + 0.10 * big + 0.10 * mid + 0.05 * fine - 0.55 * hole - 0.5 * crack;

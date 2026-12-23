@@ -100,7 +100,7 @@ Without a connection the same script runs as if you were alone on your own serve
 | `match` | required | `"tag:x"`, `"name:x"`, `"model:x"` or `"character:x"` |
 | `fields` | none | Own values, read and written as `e.net.<name>`. Types below |
 | `send` | everything it has | What of the engine's own state is shared: any of `"pos"`, `"turn"`, `"scale"`, `"clip"`, `"look"`, `"visible"`, `"glow"`, `"tint"`, `"light"`, `"solid"`, `"bones"` |
-| `priority` | 1 | Who goes first when the budget is short. Near and fast things go first anyway |
+| `priority` | 1 | Who goes first when the budget is short. Near things and those in front of the player go first anyway |
 | `range` | 150 | Metres. Further away a client does not know the entity. 0: always |
 | `for` | `"all"` | `"all"`, `"owner"` or `"team"` (entities whose field `team` equals that of the player's figure) |
 | `step` | 0.004 | Precision of positions in metres |
@@ -111,7 +111,7 @@ An entity that is in the scene file exists on both sides, and only what changes 
 
 What [breaks](physics.md#things-that-break) and which plants of a [landscape](land.md) are felled is decided by the server, for everything that every program has: the scene, its zones and shared entities. A client that calls `smash`, `crumble` or `mend` only pushes pieces that already lie loose. Who joins later sees the same holes and gaps. How single pieces fly is computed on each client, so loose debris lies a little differently everywhere: do not let a game depend on it. Things that a script spawned and that are not shared break on each client by themselves. Marks on walls (decals), particles and sounds are local: a script that makes them for everybody sends a message.
 
-Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client. Somebody who swims or climbs is in the right place, but the lean of the body is not sent.
+Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client. So is the lean of a body that swims, dives or climbs. Where exactly its hands hold on is not sent, they follow the animation.
 
 Everything else a script changes on an entity stays on the program that did it: `e:paint`, `e:shade`, another `e.model`, faces and speech, wet or dirty skin, effects. Share the reason as a field and let every program draw the consequence. `field` also comes for entities that appear later, so somebody who joins late sees the same:
 
@@ -196,6 +196,7 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `net.pardon()` | Server: let everybody in again who was banned |
 | `net.talk(on)` | While on, the others hear this player, see [Talking](#talking) |
 | `net.can_talk` | This player has allowed a microphone |
+| `net.recording` | The microphone of this player records right now |
 | `net.voice_to(who)` | Server: changes `to` of `[voice]`, for example everybody in the lobby and only the team in the match |
 | `net.stats()` | Ping, loss, kB per second, corrections, delay |
 
@@ -239,8 +240,10 @@ on_tick(function()
 end)
 ```
 
-- The microphone is off until the player chooses one in the settings (`sound.microphone`). The option appears by itself when the game has a `[voice]`. The device is opened when the player talks for the first time and closed 20 seconds after the last word. While `net.talk` is off, everything from it is thrown away and nothing leaves the computer.
-- For an open microphone call `net.talk(true)` once. Silence is not sent.
+- The microphone records only while all of this is true: the game has a `[voice]`, the player has chosen a microphone in the settings (`sound.microphone`, off at first), the game is connected and running, and `net.talk` is on. As soon as one of them ends, for example when the key is let go, the game pauses or another scene begins, the engine stops the device. Without `[voice]` the option is not even shown and no microphone is ever opened.
+- 20 seconds after the last word the engine lets go of the device altogether. Until then it is stopped, not recording, so that the first word of the next sentence is not lost.
+- `net.recording` tells whether it records. Show it: people want to know.
+- For an open microphone call `net.talk(true)` once per scene, and only for a player who asked for it. Silence is not sent.
 - With `"near"` a voice comes from the figure and passes through walls and rooms like every other sound. Otherwise it sounds the same everywhere, like a radio. Somebody without a figure and without `watching` is neither heard nor hears anything with `"near"`.
 - `p.muted = true` silences a player on this computer. On the server nobody hears them any more.
 - `[sound.players]` in `sound.toml` sets how all of them sound: `volume`, `bus`, `space`. Without it they are on the bus `voice`, so the volume for voices belongs to them.
@@ -255,7 +258,8 @@ end)
 - Sounds, particles and shaking in it are only carried out the first time.
 - `net.again` is true while old input is walked again, and `input.n` is the number of an input, the same both times. With them a script can note what it worked out the first time and take that instead of computing it again.
 - `input` is the same as the [global one](scripting.md#cam-input-time), but belongs to that player.
-- Climbing, riding, vehicles and loose bodies are not computed ahead. The client shows them as the server sends them. For races take `rollback` and [`skald/race/online`](racing.md#over-the-network). [`skald/traverse`](traversal.md#several-players) takes the input of a player.
+- The figure may be a [car](cars.md): set `throttle`, `brake`, `steer` and `handbrake` of `e.car`, or let [`drive.pedals`](racing.md#with-a-server) do it. Both sides then drive it once for every input, along walls and barriers too. A contact with another car, a loose thing or a tree is decided by the server, and the picture glides over the difference. For races wheel to wheel take `rollback` and [`skald/race/online`](racing.md#over-the-network).
+- Climbing, riding and loose bodies are not computed ahead. The client shows them as the server sends them. [`skald/traverse`](traversal.md#several-players) takes the input of a player.
 - A client that claims more time than has passed is held back by the server.
 
 ### Hits
@@ -350,6 +354,15 @@ end)
 
 `skald net sim --players 4 --host-leaves 10` shows whether your game survives it.
 
+## Many players
+
+A server sends each player only what changed, and at most `budget` kB per second. If that is not enough for everything, nobody waits for ever: what is close, in front of the player or belongs to the player comes with every state, a figure 50 m behind the player's back perhaps every fourth time. The others see it move just as smoothly, only a little later corrected.
+
+- The upload of the server is `players` × `budget`: 64 players with 64 kB/s need up to 4 MB per second, that is 33 Mbit/s. A home connection rarely has that. `budget = 32` and `send = 20` halve it and are enough for most games.
+- Give things a `range`. What is out of range costs neither bytes nor time.
+- Things that stand still cost almost nothing, however many there are. A door that changes twice a minute may be shared without a second thought, a leaf that moves with every step should not be.
+- `skald net sim --players 64 --seconds 20` prints bytes per second and kind and the slowest step of the server.
+
 ## Commands
 
 | | |
@@ -394,6 +407,12 @@ The test ends with the first `fail`, or when all clients have passed.
 
 Every connection is encrypted (Noise `NXpsk2` with X25519, ChaCha20-Poly1305 and BLAKE2s). An invitation, the local network and the directory carry the key of the server, so nobody in between can pretend to be it. With an address alone the connection is encrypted, but the client has to trust whoever answers. A password is part of the encryption and is never sent.
 
-A server answers a stranger with less than it received and remembers nothing until the sender has proved its address. Each address and the server as a whole have limits for new connections and packets. A client can only send input and the messages that `net.toml` allows, in the types and as often as it says. Whatever a client sends that does not fit is dropped and counted, and somebody who keeps doing it is thrown out. If a message names an entity its sender may not see, the script gets `nil` in its place. Names of players and games arrive without control characters and without characters that nobody can see.
+A server answers a stranger with less than it received and remembers nothing until the sender has proved its address. Each address and the server as a whole have limits for new connections and packets. A client can only send input and the messages that `net.toml` allows, in the types and as often as it says. Whatever a client sends that does not fit is dropped and counted, and somebody who keeps doing it is thrown out. If a message names an entity its sender may not see, the script gets `nil` in its place. Asking for the whole world again and again also ends with being thrown out.
+
+Speech has the same kind of limit: 60 pieces per second and player, of at most 400 bytes, and nobody hears more than eight people at once. The microphone records only if the game has `[voice]` and the player has switched it on or holds the key.
+
+Names of players and games arrive without control characters, without characters that nobody can see and with `‹` in place of `<`, so nobody can use a name to draw icons or colours in your user interface. Texts in messages lose control characters and marks that turn the direction of writing, line breaks stay. They can contain [markup](ui.md): show what a player wrote with `ui:plain(text)`. The same goes for the `tags` of a game found with `net.find`.
+
+A client does not trust the server blindly either: it takes at most 65,536 descriptions of new things, and paths in them may not lead out of the folder of the game.
 
 Treat values in messages as wishes: check in the script whether the player may do that now. The engine knows the types, not the rules of your game.

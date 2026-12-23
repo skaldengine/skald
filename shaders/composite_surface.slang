@@ -121,10 +121,11 @@ float3 surface(Frame* f, Pixel s) {
     // Stoff: Flaum leuchtet am Rand
     bool stoff = s.special > .1 && s.special < .3;
     float rand = pow(saturate(1 - nv), 3.5); // nv kann gerundet knapp über 1 liegen
-    if (stoff) c += (di + sun * saturate(nl + .3) / PI) * lerp(s.albedo, float3(1), .25) * rand * .55;
+    if (stoff)
+        c += (di * lerp(s.ao, 1, .3) + sun * saturate(nl + .3) / PI) * lerp(s.albedo, float3(1), .15) * rand * .5;
     float so = saturate(pow(nv + s.ao, exp2(-16 * s.rough - 1)) - 1 + s.ao);
     // Rauer Stoff glänzt nicht, sonst sieht er aus wie Wachs
-    float gloss = stoff ? lerp(1, .2, smoothstep(.55, .90, s.rough)) : 1;
+    float gloss = stoff ? lerp(1, .2, smoothstep(.50, .85, s.rough)) : 1;
     c += s.spec * env_brdf(f0, s.rough, nv) * so * gloss;
     if (nl > 0) {
         float3 h = normalize(s.v + f->sun_dir);

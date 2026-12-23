@@ -1,6 +1,9 @@
 //! Der Wagenkasten eines Autos (`car = …`) in der Physik der Engine. Das Auto rechnet sein Fahren selbst (`skald-drive`), hier stößt
 //! es nur an Wände, lose Teile und andere Autos. Vor dem Schritt bekommt der Körper das Tempo, das ihn genau dorthin
 //! bringt, wo das Auto stehen wird. Was danach anders ist, war ein Stoß.
+mod trip;
+pub use trip::Trip;
+
 use super::{Phys, Tag, V, g, layer::*, pose, v};
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
@@ -47,30 +50,57 @@ fn corners(d: &CarDesc) -> Vec<V> {
     out
 }
 
+/// Womit ein Auto zusammenstößt
+fn car_group() -> InteractionGroups {
+    group(CAR, Group::ALL ^ SOIL)
+}
+/// Körper und Hülle, die zusammen ein Auto sind
+fn kit(d: &CarDesc, hull: ColliderBuilder, p: Vec3, q: Quat) -> (RigidBodyBuilder, ColliderBuilder) {
+    let body = RigidBodyBuilder::dynamic()
+        .pose(pose(p, q))
+        .gravity_scale(0.0)
+        .linear_damping(0.0)
+        .angular_damping(0.0)
+        .ccd_enabled(true)
+        .can_sleep(false)
+        .additional_mass_properties(MassProperties::new(v(d.middle()), d.mass, v(d.turning())));
+    (body, hull.density(0.0).friction(0.22).restitution(0.12).collision_groups(car_group()))
+}
+/// Stärkste Stöße eines Körpers im letzten Schritt, je Gegenüber einer
+fn crashes(w: &PhysicsWorld, h: RigidBodyHandle) -> Vec<Crash> {
+    let mut out: Vec<Crash> = vec![];
+    let Some(b) = w.bodies.get(h) else { return out };
+    for c in b.colliders() {
+        for p in w.narrow_phase.contact_pairs_with(*c) {
+            let other = if p.collider1 == *c { p.collider2 } else { p.collider1 };
+            let sign = if p.collider1 == *c { -1.0 } else { 1.0 };
+            let Some(m) = p.manifolds().iter().max_by(|a, b| force(a).total_cmp(&force(b))) else { continue };
+            // Ort: der Punkt, der am meisten abbekam
+            let hard = m.points.iter().max_by(|a, b| a.data.impulse.total_cmp(&b.data.impulse));
+            let (Some(q), Some(first)) = (hard, w.colliders.get(p.collider1)) else { continue };
+            let place = m.subshape_pos1().map_or(*first.position(), |s| first.position() * s);
+            let at = place * q.local_p1;
+            let impulse: f32 = p.manifolds().iter().map(force).sum();
+            let with = w.colliders.get(other).map_or(0, |c| c.user_data as u32);
+            if impulse > 0.0 {
+                out.push(Crash { with, pos: g(at), normal: g(m.data.normal) * sign, impulse });
+            }
+        }
+    }
+    out.sort_by(|a, b| b.impulse.total_cmp(&a.impulse));
+    out.dedup_by_key(|c| c.with);
+    out
+}
+
 impl Phys {
     pub fn car(&mut self, id: u32, d: &CarDesc, p: Vec3, q: Quat) -> Result<()> {
         let shape = ColliderBuilder::convex_hull(&corners(d)).context("size of the car must be larger than 0")?;
-        let i = d.turning();
         // Für `impacts.toml`: Blech auf Stein klingt anders als Holz auf Stein
         let kind = self.rules.kind("car");
-        let body = RigidBodyBuilder::dynamic()
-            .pose(pose(p, q))
-            .gravity_scale(0.0)
-            .linear_damping(0.0)
-            .angular_damping(0.0)
-            .ccd_enabled(true)
-            .can_sleep(false)
-            .additional_mass_properties(MassProperties::new(v(d.middle()), d.mass, v(i)))
-            .user_data(id as u128);
-        let shape = shape
-            .density(0.0)
-            .friction(0.22)
-            .restitution(0.12)
-            .user_data(Tag::new(id, 0, kind).pack())
-            // Zerbrechliches erfährt nur so, dass ein Auto kam
-            .active_events(ActiveEvents::COLLISION_EVENTS)
-            .collision_groups(group(CAR, Group::ALL ^ SOIL));
-        let (h, _) = self.w.insert(body, shape);
+        let (body, shape) = kit(d, shape, p, q);
+        // Zerbrechliches erfährt nur so, dass ein Auto kam
+        let shape = shape.user_data(Tag::new(id, 0, kind).pack()).active_events(ActiveEvents::COLLISION_EVENTS);
+        let (h, _) = self.w.insert(body.user_data(id as u128), shape);
         self.bodies.insert(id, h);
         Ok(())
     }
@@ -84,28 +114,7 @@ impl Phys {
     }
     /// Stärkste Stöße eines Autos im letzten Schritt, je Gegenüber einer
     pub fn crashes(&self, id: u32) -> Vec<Crash> {
-        let mut out: Vec<Crash> = vec![];
-        let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get(*h)) else { return out };
-        for c in b.colliders() {
-            for p in self.w.narrow_phase.contact_pairs_with(*c) {
-                let other = if p.collider1 == *c { p.collider2 } else { p.collider1 };
-                let sign = if p.collider1 == *c { -1.0 } else { 1.0 };
-                let Some(m) = p.manifolds().iter().max_by(|a, b| force(a).total_cmp(&force(b))) else { continue };
-                // Ort: der Punkt, der am meisten abbekam
-                let hard = m.points.iter().max_by(|a, b| a.data.impulse.total_cmp(&b.data.impulse));
-                let (Some(q), Some(first)) = (hard, self.w.colliders.get(p.collider1)) else { continue };
-                let place = m.subshape_pos1().map_or(*first.position(), |s| first.position() * s);
-                let at = place * q.local_p1;
-                let impulse: f32 = p.manifolds().iter().map(force).sum();
-                let with = self.w.colliders.get(other).map_or(0, |c| c.user_data as u32);
-                if impulse > 0.0 {
-                    out.push(Crash { with, pos: g(at), normal: g(m.data.normal) * sign, impulse });
-                }
-            }
-        }
-        out.sort_by(|a, b| b.impulse.total_cmp(&a.impulse));
-        out.dedup_by_key(|c| c.with);
-        out
+        self.bodies.get(&id).map_or_else(Vec::new, |h| crashes(&self.w, *h))
     }
     /// Eine Straße: Figuren und lose Teile stehen auf ihren Dreiecken, Autos rechnen sie selbst
     pub fn road(&mut self, id: u32, model: &str) -> Result<()> {

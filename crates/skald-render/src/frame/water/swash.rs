@@ -3,6 +3,7 @@
 use super::{
     super::{
         Ctx,
+        kept::Kept,
         mips::mips,
         pipes::{F16, ids},
     },
@@ -10,10 +11,10 @@ use super::{
 };
 use crate::{
     View,
-    water::{Fall, Hull, Live, Tide},
+    water::{Cell, Fall, Hull, Live, Tide},
 };
 use anyhow::Result;
-use bytemuck::{Pod, Zeroable, cast_slice};
+use bytemuck::{Pod, Zeroable};
 use glam::{Vec2, Vec3};
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 
@@ -94,6 +95,8 @@ pub struct Swash {
     way: Vec2,
     /// Adresse der Beschreibung in diesem Bild, 0 = nichts bewegt sich
     pub tide: u64,
+    /// Zellen jedes Gewässers
+    cells: Vec<Kept<Cell>>,
 }
 impl Swash {
     pub fn new(g: &Gpu) -> Result<Self> {
@@ -114,6 +117,7 @@ impl Swash {
             dt: 0.0,
             way: Vec2::ZERO,
             tide: 0,
+            cells: vec![],
         })
     }
     pub fn shift(&mut self, by: Vec2) {
@@ -134,7 +138,7 @@ impl Swash {
         all
     }
     /// Fenster vor die Kamera schieben und beschreiben, was sich bewegt. Kommt vor allem anderen im Bild.
-    pub fn follow(&mut self, cmd: &Cmd, v: &View, bed: &Bed, t: &Tide, cur: usize) {
+    pub fn follow(&mut self, cmd: &Cmd, v: &View, bed: &Bed, t: &Tide, cur: usize) -> Result<()> {
         let look = (v.cam.target - v.cam.pos).normalize_or(Vec3::NEG_Z);
         let ahead = v.cam.pos + look * SIZE * 0.3;
         let to = Vec2::new(ahead.x, ahead.z) - SIZE * 0.5 - self.slip;
@@ -151,7 +155,9 @@ impl Swash {
             self.base = list.get(main).map_or(0.0, |w| w.0.pos.y);
         }
         (self.corner, self.main) = (corner, main);
-        let live: Vec<_> = list.iter().map(|(d, l)| pack(cmd, d, l)).collect();
+        self.cells.resize_with(list.len(), Kept::default);
+        let all = list.iter().zip(&mut self.cells);
+        let live: Vec<_> = all.map(|((d, l), kept)| pack(cmd, d, l, kept)).collect::<Result<_>>()?;
         let hulls = if t.hulls.is_empty() { vec![Hull::zeroed()] } else { t.hulls.clone() };
         self.tide = cmd.data(&[TideGpu {
             list: cmd.data(&live),
@@ -166,6 +172,7 @@ impl Swash {
             wash: self.wash[cur].tex,
             n: N,
         }]);
+        Ok(())
     }
 }
 /// Welches Gewässer liegt im Fenster? Das nächste unter oder über der Kamera, das sich bewegt
@@ -180,7 +187,7 @@ fn main(list: &[(&crate::WaterDesc, &Live)], eye: Vec3) -> Option<usize> {
     let moving = list.iter().enumerate().filter(|w| w.1.1.moves());
     moving.min_by(|a, b| far(a.1).total_cmp(&far(b.1))).map(|w| w.0)
 }
-fn pack(cmd: &Cmd, d: &crate::WaterDesc, l: &Live) -> LiveGpu {
+fn pack(cmd: &Cmd, d: &crate::WaterDesc, l: &Live, kept: &mut Kept<Cell>) -> Result<LiveGpu> {
     let (mid, half) = (Vec2::new(d.pos.x, d.pos.z), Vec2::from(d.size) * 0.5);
     let mut g = LiveGpu {
         trains: if l.trains.is_empty() { 0 } else { cmd.data(&l.trains) },
@@ -195,9 +202,9 @@ fn pack(cmd: &Cmd, d: &crate::WaterDesc, l: &Live) -> LiveGpu {
         ..Zeroable::zeroed()
     };
     if let Some(c) = &l.cells {
-        (g.cells, g.corner, g.cell, g.n) = (cmd.data(cast_slice::<_, u8>(&c.list)), c.corner, c.cell, c.n);
+        (g.cells, g.corner, g.cell, g.n) = (kept.at(cmd, &c.list)?, c.corner, c.cell, c.n);
     }
-    g
+    Ok(g)
 }
 
 pub struct Pipes {

@@ -47,13 +47,13 @@ impl Swim {
         })
     }
     /// Bewegung, Tempo der Animation und wie sehr Stoff schwebt
-    pub fn look(&self) -> (&'static str, f32, f32) {
+    pub fn look(&self) -> (&'static str, f32) {
         let v = self.v.length() / self.s;
         match self.under {
-            true if v > 0.45 => ("tr_breast", (0.55 + v * 0.35).min(1.5), 1.0),
-            true => ("tr_float", 1.0, 1.0),
-            false if v > 0.6 => ("tr_crawl", (0.45 + v * 0.36).min(1.5), 0.7),
-            false => ("tr_tread", 1.0, 0.85),
+            true if v > 0.45 => ("tr_breast", (0.55 + v * 0.35).min(1.5)),
+            true => ("tr_float", 1.0),
+            false if v > 0.6 => ("tr_crawl", (0.45 + v * 0.36).min(1.5)),
+            false => ("tr_tread", 1.0),
         }
     }
     pub fn run(&mut self, me: &mut Me, ask: &Ask, cx: &Ctx) -> (Quat, Option<Go>) {

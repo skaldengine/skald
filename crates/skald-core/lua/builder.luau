@@ -27,10 +27,12 @@ function B.use(what)
     end
 end
 function B.undo()
-    if not sim:undo() then B.say("There is nothing to undo") end
+    local ok, why = sim:undo()
+    if not ok then B.say(why or "There is nothing to undo") end
 end
 function B.redo()
-    if not sim:redo() then B.say("There is nothing to do again") end
+    local ok, why = sim:redo()
+    if not ok then B.say(why or "There is nothing to do again") end
 end
 -- Kurze Meldung am Zeiger
 function B.say(text) B.note = { text = text, t = time.now } end

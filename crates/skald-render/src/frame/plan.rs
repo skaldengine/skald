@@ -1,4 +1,5 @@
 //! Straßen und Farbkarten auf dem Boden: Das Gitter bleibt auf der Karte liegen, nur geänderte Zeilen reisen dorthin.
+use super::kept::Kept;
 use crate::{Plan, res::Resources};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -43,6 +44,7 @@ pub struct Plans {
     version: u64,
     /// Zeilen, die noch fehlen
     open: Option<(u32, u32)>,
+    colors: Kept<u32>,
     /// Adresse für dieses Bild, 0 = kein Plan
     pub now: u64,
 }
@@ -51,7 +53,7 @@ impl Plans {
         self.now = 0;
         let Some(p) = p.filter(|p| p.w > 1 && p.h > 1) else {
             self.buf.take().into_iter().for_each(|b| gpu.destroy_buffer(b));
-            self.id = 0;
+            (self.id, self.colors) = (0, Kept::default());
             return Ok(());
         };
         let size = p.grid.len() as u64 * 4;
@@ -100,7 +102,7 @@ impl Plans {
             ..Zeroable::zeroed()
         };
         if let Some(c) = &p.colors {
-            d.colors = cmd.data(&c.data);
+            d.colors = self.colors.at(cmd, &c.data)?;
             (d.color_from, d.color_per_m, d.cw, d.ch) = (c.from.into(), c.per_m, c.w, c.h);
         }
         if !p.lines.is_empty() {

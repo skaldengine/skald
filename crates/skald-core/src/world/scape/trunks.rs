@@ -1,6 +1,6 @@
 //! Stämme, gegen die man läuft und fährt: Körper gibt es nur um Figuren, Autos und lose Teile. Alles hängt allein davon
 //! ab, wo die sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
-use super::Scape;
+use super::{Scape, region::Place};
 use crate::{
     scene::ColliderDesc,
     world::{CHAR, LOOSE, World},
@@ -57,9 +57,8 @@ pub struct Rooted {
     fallen: Vec<(u32, f32)>,
     next: u32,
     tick: u32,
-    /// In welchen Gegenden man ist, welche das Wetter macht und wann wieder nachgesehen wird
-    inside: HashSet<usize>,
-    ruler: Option<usize>,
+    /// In welchen Gegenden man ist und wann wieder nachgesehen wird
+    places: Vec<Place>,
     region_tick: u32,
 }
 impl Scape {
@@ -70,8 +69,7 @@ impl Scape {
             fallen: self.fallen.clone(),
             next: self.next,
             tick: self.tick,
-            inside: self.inside.clone(),
-            ruler: self.ruler,
+            places: self.places.clone(),
             region_tick: self.region_tick,
         }
     }
@@ -86,7 +84,7 @@ impl Scape {
         }
         (self.trunks, self.felled, self.fallen) = (k.trunks, k.felled, k.fallen);
         (self.next, self.tick) = (k.next, k.tick);
-        (self.inside, self.ruler, self.region_tick) = (k.inside, k.ruler, k.region_tick);
+        (self.places, self.region_tick) = (k.places, k.region_tick);
         spots
     }
     /// Pflanze, zu der dieser Körper gehört
