@@ -54,6 +54,8 @@ pub const PANELS: &[&PanelInfo] = &[
     &crate::library::PANEL,
     &crate::console::PANEL,
     &crate::sequence::PANEL,
+    &crate::story::PANEL,
+    &crate::profile::PANEL,
     &crate::inspector::PANEL,
     &crate::environment::PANEL,
     &crate::review::PANEL,

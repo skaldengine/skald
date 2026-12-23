@@ -145,6 +145,9 @@ fn alike(a: &Block, b: &Block) -> bool {
 /// Schlüssel, bei denen es das tut
 fn keys(mine: &Block, old: &Block, theirs: &Block) -> (Block, Vec<String>) {
     let (mut out, mut bad) = (mine.clone(), vec![]);
+    if mine.is_plain() {
+        return (out, vec!["the text".into()]);
+    }
     let none = Value::Null;
     let of = |b: &Block, k: &str| b.values().get(k).cloned().unwrap_or(none.clone());
     let all: BTreeSet<&String> =
@@ -195,10 +198,10 @@ impl Project {
     pub(super) fn bring(&mut self, file: &str, text: &str, old: Option<&str>) -> anyhow::Result<()> {
         let none = || ThingId(u32::MAX);
         let disk = self.files[file].disk.clone();
-        let mut mine = Disk::read(text, none)?.blocks;
+        let mut mine = Disk::read(file, text, none)?.blocks;
         let base = match (&disk, old) {
             (Some(d), Some(o)) if *d.text != *o => {
-                let mut b = Disk::read(o, none)?.blocks;
+                let mut b = Disk::read(file, o, none)?.blocks;
                 self.number(&d.blocks, &mut b);
                 b
             }

@@ -7,6 +7,7 @@ mod pick;
 mod points;
 pub mod schema;
 pub mod slide;
+pub mod text;
 mod thing;
 mod value;
 

@@ -188,7 +188,11 @@ fn change(ctx: &Context, ed: &mut Editor, items: &[Item], f: &Field, c: Change) 
             };
             // Eine ganze Zahl bleibt beim Ziehen ganz
             let whole = v.as_f64().filter(|_| f.default.is_i64() || f.default.is_u64()).map(|x| x.round() as i64);
-            let v = &whole.map_or(v.clone(), Value::from);
+            let mut v = &whole.map_or(v.clone(), Value::from);
+            // Ein geleertes Feld ohne Vorgabe: Der Schlüssel verschwindet
+            if f.default.is_null() && v == "" {
+                v = &Value::Null;
+            }
             if !p.get(*i, &f.path).is_some_and(|o| equal(&o, v)) {
                 // Zeilen kennen nur ihre Spalten, alles andere gilt für das ganze [[place]]
                 let to = if i.row.is_some() && p.set(*i, &f.path, v.clone()).is_ok() { continue } else { i.thing };

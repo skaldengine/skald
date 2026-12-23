@@ -88,6 +88,18 @@ The panel *Sequence* shows a file of `cutscenes/` as a timeline: the camera with
 
 The preview shows the camera, fades, lens and environment. Actors, moods, spoken lines and the shaking of a hand-held camera belong to the running game: the button with the game controller plays the cutscene there.
 
+## The story
+
+The panel *Story* shows the texts of [dialogue](dialogue.md) and [quests](quests.md).
+
+**Conversations.** Each node is a box: what is said, the answers in orange, conditions, and a line to every node it leads to. Where the boxes stand is worked out by the editor, the file knows nothing of it. Click a box to change its text on the right. The text is checked while you type and reaches the game when you leave the field or press Ctrl+Enter. *Rename* changes every jump in the file. A darker box like `camp/start` is a node of another file, double click goes there. A red box is a jump to a node that does not exist.
+
+**Quests.** From the beginning over the steps to the end, with the condition of each. Click a step to change its fields. A dashed line is a way that is only sometimes taken.
+
+**Facts.** Every fact of `facts.toml` with its first value and its note. The magnifying glass lists where it is used.
+
+In the running game, the node that is speaking and the active step are green, what has been visited has a green edge, and a second column shows what the facts are now. Changing that column changes only the running game. The play button starts a conversation at the chosen node.
+
 ## Play
 
 F5 plays the scene inside the picture, Alt+F5 starts at the camera. F6 pauses, F7 goes one frame ahead, Shift+F5 stops and brings back exactly the state from before. A click into the picture gives mouse and keyboard to the game, Shift+F1 takes them back.

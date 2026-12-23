@@ -42,6 +42,14 @@ impl Foreign {
         out.retain(|k| k.0 != "rows");
         let (a, b) = (rows(&self.old), rows(&self.new));
         let same = self.old.as_ref().zip(self.new.as_ref()).is_some_and(|(a, b)| a.to_text() == b.to_text());
+        if let (Some(a), Some(b)) = (&self.old, &self.new)
+            && a.is_plain()
+        {
+            let (a, b) = (a.to_text(), b.to_text());
+            let at = a.lines().zip(b.lines()).take_while(|(a, b)| a == b).count();
+            let line = |t: &str| t.lines().nth(at).map(|l| Value::from(l.trim()));
+            out.push(("text".into(), line(&a), line(&b)));
+        }
         if a != b || a.is_some() && !same && out.is_empty() {
             out.push(("rows".into(), a.map(Into::into), b.map(Into::into)));
         }

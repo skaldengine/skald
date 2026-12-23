@@ -29,6 +29,8 @@ pub enum Hint {
     Channels,
     /// Worte mit Leerzeichen dazwischen
     Words,
+    /// Text über mehrere Zeilen
+    Text,
     /// Nur zeigen, wenn es im Text steht
     Rare,
 }

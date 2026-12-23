@@ -2,6 +2,7 @@
 //! Mit SKALD_BILDER=<Ordner> entsteht nach jedem Test ein Bild.
 mod raster;
 mod search;
+mod story;
 
 use raster::Raster;
 use skald_edit::Item;

@@ -100,6 +100,8 @@ pub struct Editor {
     pub show: Vec<String>,
     pub pictures: crate::pictures::Pictures,
     pub sequence: crate::sequence::Sequence,
+    pub story: crate::story::Story,
+    pub profile: crate::profile::Profile,
     /// Seite der Anleitung, die sich öffnen soll, siehe [`Self::explain`]
     pub manual: Option<String>,
     pub tour: Option<crate::tour::Tour>,
@@ -136,6 +138,8 @@ impl Editor {
             show: vec![],
             pictures: Default::default(),
             sequence: Default::default(),
+            story: Default::default(),
+            profile: Default::default(),
             manual: None,
             tour: None,
             asks: vec![],

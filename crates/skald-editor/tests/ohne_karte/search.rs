@@ -3,7 +3,7 @@ use super::Hand;
 use skald_editor::shell::Found;
 
 impl Hand {
-    fn sees(&self, t: &str) -> bool {
+    pub(super) fn sees(&self, t: &str) -> bool {
         self.shell.find_text(t).is_some()
     }
 }

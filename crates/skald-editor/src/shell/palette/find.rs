@@ -86,7 +86,7 @@ fn texts(dir: &Path, at: &str, out: &mut Vec<String>) {
             if !SKIP.contains(&name.as_str()) && !name.starts_with('.') {
                 texts(&e.path(), &path, out);
             }
-        } else if name.ends_with(".toml") || name.ends_with(".luau") {
+        } else if [".toml", ".luau", ".talk"].iter().any(|e| name.ends_with(e)) {
             out.push(path);
         }
     }

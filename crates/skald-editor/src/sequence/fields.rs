@@ -6,20 +6,13 @@ use super::{
 };
 use crate::{
     asset::AssetKind,
-    inspector::{hints::Hint, schema::Field},
+    inspector::{
+        hints::Hint,
+        schema::{Field, Row, row as field, rows as all},
+    },
 };
 use skald_edit::{Value, json};
 
-/// Schlüssel, Name, Abschnitt, Aussehen, was ohne Angabe gilt, Erklärung
-type Row = (&'static str, &'static str, &'static str, Hint, Value, &'static str);
-fn field(at: &str, r: Row) -> Field {
-    let path = if at.is_empty() { r.0.to_string() } else { format!("{at}.{}", r.0) };
-    let (title, section, hint, shown, help) = (r.1.to_string(), r.2, r.3, r.4, r.5);
-    Field { path, title, section, part: None, default: Value::Null, shown, help, hint }
-}
-fn all(at: &str, rows: Vec<Row>) -> Vec<Field> {
-    rows.into_iter().map(|r| field(at, r)).collect()
-}
 use Hint::*;
 
 pub fn of(c: &Cut, p: Pick) -> (String, Vec<Field>) {

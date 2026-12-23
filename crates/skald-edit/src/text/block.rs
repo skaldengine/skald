@@ -18,6 +18,8 @@ pub struct Block {
     /// Zeilen und wo in `text` sie stehen
     rows: Option<(usize, Rows)>,
     values: OnceLock<Value>,
+    /// Kein TOML, siehe [`super::sections`]
+    plain: bool,
 }
 impl Block {
     /// Kommentare, die zu keinem Ding gehören
@@ -29,7 +31,14 @@ impl Block {
             Some((a, b)) => (format!("{}{}", &text[..a], &text[b..]).into(), Some((a, Rows::new(&text[a..b])))),
             None => (text.into(), None),
         };
-        Self { id, key: key.into(), list, text, rows, values: OnceLock::new() }
+        Self { id, key: key.into(), list, text, rows, values: OnceLock::new(), plain: false }
+    }
+    pub fn plain(id: ThingId, key: &str, text: &str) -> Self {
+        let values = Value::Null.into();
+        Self { id, key: key.into(), list: false, text: text.into(), rows: None, values, plain: true }
+    }
+    pub fn is_plain(&self) -> bool {
+        self.plain
     }
     pub fn is_thing(&self) -> bool {
         self.id != Self::NONE
@@ -61,7 +70,8 @@ impl Block {
     }
     /// Zeilen über der, in der `[…]` steht
     pub fn above(&self) -> usize {
-        self.text.lines().take_while(|l| !l.trim_start().starts_with('[')).count()
+        let sign = if self.plain { "==" } else { "[" };
+        self.text.lines().take_while(|l| !l.trim_start().starts_with(sign)).count()
     }
     /// Zeilen über der ersten Zeile von `rows`
     pub fn above_rows(&self) -> usize {
@@ -92,6 +102,7 @@ impl Block {
     }
     /// Einen Wert schreiben oder mit `None` entfernen. Fehlende Tabellen auf dem Weg entstehen.
     pub fn set(&mut self, path: &Path, v: Option<&Value>) -> Result<()> {
+        ensure!(!self.plain, "this is text without keys");
         ensure!(path.first() != "rows" || self.rows.is_none(), "rows are edited one by one, or with set_rows");
         let mut doc: DocumentMut = self.text.parse().map_err(|e| anyhow!("{e}"))?;
         let (way, last) = path.split();
@@ -127,6 +138,10 @@ impl Block {
     }
     /// Ganzen Text ersetzen. Die Zeilen behalten ihre Nummern.
     pub fn renew(&mut self, text: &str) {
+        if self.plain {
+            self.text = text.into();
+            return;
+        }
         let old = self.rows.take();
         let new = Self::new(self.id, &self.key, self.list, text);
         *self = new;

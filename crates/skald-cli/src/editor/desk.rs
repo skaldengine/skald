@@ -47,6 +47,8 @@ pub struct Desk {
     pub(super) seen: Option<(Cam, [u32; 2], u32, u32)>,
     pub quit: bool,
     pub(super) frames: (u32, Instant),
+    /// Ende des letzten gezeichneten Bildes
+    pub(super) last: Instant,
 }
 /// Ein Bild eines Fensters
 pub struct Done {
@@ -91,6 +93,7 @@ impl Desk {
             seen: None,
             quit: false,
             frames: (0, Instant::now()),
+            last: Instant::now(),
             gpu,
         };
         d.load();
@@ -180,6 +183,7 @@ impl Desk {
         let t = Instant::now();
         if win == 0 {
             self.shell.ed.library.thumbs.forget_seen();
+            self.shell.ed.profile.rest();
         }
         let shown = self.shell.frame(win, raw, size, self.game.as_mut().map(|s| live(s)));
         if let Some(s) = &mut self.game

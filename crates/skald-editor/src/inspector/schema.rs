@@ -25,6 +25,18 @@ pub struct Field {
     pub hint: Hint,
 }
 
+/// Für Tabellen, die nicht in Szenen stehen: Schlüssel, Name, Abschnitt, Aussehen, was ohne Angabe gilt, Erklärung
+pub type Row = (&'static str, &'static str, &'static str, Hint, Value, &'static str);
+/// `at` ist die Tabelle darüber, z. B. `key.2`
+pub fn rows(at: &str, rows: Vec<Row>) -> Vec<Field> {
+    rows.into_iter().map(|r| row(at, r)).collect()
+}
+pub fn row(at: &str, r: Row) -> Field {
+    let path = if at.is_empty() { r.0.to_string() } else { format!("{at}.{}", r.0) };
+    let (title, section, hint, shown, help) = (r.1.to_string(), r.2, r.3, r.4, r.5);
+    Field { path, title, section, part: None, default: Value::Null, shown, help, hint }
+}
+
 /// `kind` ist die Art, `key` der Name der Tabelle: `entity`, `env`
 pub fn fields(kind: Kind, key: &str) -> &'static [Field] {
     static ALL: OnceLock<HashMap<String, Vec<Field>>> = OnceLock::new();

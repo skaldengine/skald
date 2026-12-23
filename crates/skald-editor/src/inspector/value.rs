@@ -5,7 +5,7 @@ use super::{
     pick, points,
     schema::Field,
     slide::{Slide, trim},
-    thing,
+    text, thing,
 };
 use crate::{
     editor::Cx,
@@ -48,7 +48,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
                 vector(ui, h, vals)
             }
         }
-        (_, Value::String(t)) => text(ui, t, same).map(|t| Change::All(json!(t))),
+        (Hint::Text, Value::String(t)) => text::long(ui, t, same).map(|t| Change::All(json!(t))),
+        (_, Value::String(t)) => text::line(ui, t, same).map(|t| Change::All(json!(t))),
         _ => raw(ui, first, same),
     }
 }
@@ -220,24 +221,10 @@ fn choice(ui: &mut Ui, all: &[&str], now: &str, same: bool) -> Option<Change> {
         });
     out
 }
-/// Text, der erst gilt, wenn man fertig ist
-pub fn text(ui: &mut Ui, now: &str, same: bool) -> Option<String> {
-    let id = ui.scope_id().with("text");
-    let mut t: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| if same { now.into() } else { String::new() });
-    let hint = if same { "" } else { "—" };
-    let r = ui.add(TextEdit::singleline(&mut t).hint_text(hint).desired_width(f32::INFINITY).margin(vec2(6.0, 3.0)));
-    if r.has_focus() {
-        ui.data_mut(|d| d.insert_temp(id, t));
-        return None;
-    }
-    ui.data_mut(|d| d.remove::<String>(id));
-    let esc = ui.input(|i| i.key_pressed(egui::Key::Escape));
-    (r.lost_focus() && !esc && (t != now || !same)).then_some(t)
-}
 /// Worte mit Leerzeichen dazwischen, z. B. Tags
 fn words(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
     let now: Vec<&str> = v.as_array().into_iter().flatten().filter_map(|t| t.as_str()).collect();
-    let t = text(ui, &now.join(" "), same)?;
+    let t = text::line(ui, &now.join(" "), same)?;
     Some(Change::All(t.split([' ', ',']).filter(|w| !w.is_empty()).collect::<Vec<_>>().into()))
 }
 /// Acht Knöpfe mit den Nummern 1 bis 8. Keiner gedrückt: alle
@@ -267,6 +254,6 @@ fn channels(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
 /// Alles andere so, wie es im Text steht
 fn raw(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
     let now = if v.is_null() { String::new() } else { v.to_string() };
-    let t = text(ui, &now, same)?;
+    let t = text::line(ui, &now, same)?;
     serde_json::from_str(&t).ok().map(Change::All)
 }

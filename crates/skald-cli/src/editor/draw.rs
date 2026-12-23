@@ -3,7 +3,10 @@ use super::desk::Desk;
 use crate::engine::Eye;
 use anyhow::Result;
 use skald_core::input::Input;
-use skald_editor::paint::{Canvas, Drawing, Top};
+use skald_editor::{
+    paint::{Canvas, Drawing, Top},
+    profile::{Frame, Part},
+};
 use skald_gpu::Swapchain;
 use skald_render::show;
 use std::time::{Duration, Instant};
@@ -67,6 +70,7 @@ impl Desk {
         // Verlauf und Startseite bekommen ihr Bild, sobald Licht und Kanten ruhig sind
         self.snap.step(ed, s.e.r.picture(), self.busy == 0 && !playing)?;
         ed.stats.cpu_ms = t.elapsed().as_secs_f32() * 1000.0;
+        self.profile();
         self.measure();
         Ok(stale)
     }
@@ -82,6 +86,19 @@ impl Desk {
         };
         show(&cmd, canvas.image()?, &s.images[shot.image as usize]);
         self.gpu.submit(cmd, Some((s, &[shot])))
+    }
+    /// Für den Profiler jedes Bild, nur solange er zu sehen ist
+    fn profile(&mut self) {
+        let (ed, Some(s)) = (&mut self.shell.ed, &self.game) else { return };
+        let ms = self.last.elapsed().as_secs_f32() * 1000.0;
+        self.last = Instant::now();
+        if !ed.profile.wants() || self.drawing {
+            return;
+        }
+        let part = |name: &str, ms: f32| Part { name: name.into(), depth: 0, ms };
+        let cpu = vec![part("interface", ed.stats.ui_ms), part("game and picture", ed.stats.cpu_ms)];
+        let gpu = s.e.timings().into_iter().map(|(n, ms)| part(&n, ms)).collect();
+        ed.profile.push(Frame { ms, cpu, gpu, gpu_ms: s.e.gpu_ms(), ..Default::default() });
     }
     fn measure(&mut self) {
         let Some(s) = &self.game else { return };

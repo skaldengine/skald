@@ -56,6 +56,23 @@ impl Project {
     pub fn set_source(&mut self, id: ThingId, text: &str) -> Result<()> {
         self.edit("Edit text", |p| {
             let b = p.block(id).context("the thing does not exist any more")?;
+            if b.is_plain() {
+                // Aus einem Knoten dürfen mehrere werden
+                let (file, i) = p.need(id)?;
+                let all = p.files[&file].blocks.iter().enumerate();
+                let mut new = String::new();
+                for (k, b) in all {
+                    if k == i {
+                        new.push_str(text)
+                    } else {
+                        b.push_text(&mut new)
+                    }
+                    if !new.is_empty() && !new.ends_with('\n') {
+                        new.push('\n');
+                    }
+                }
+                return p.set_text(&file, &new);
+            }
             let mut n = 0;
             let new = crate::text::pieces(text, || {
                 n += 1;
@@ -77,6 +94,20 @@ impl Project {
                 b.renew(&all);
                 Ok(())
             })
+        })
+    }
+    /// Eine ganze Datei neu schreiben, Dinge darin behalten ihre Nummern. Auch für Gespräche und Skripte
+    pub fn set_text(&mut self, file: &str, text: &str) -> Result<()> {
+        self.edit(&format!("Edit {file}"), |p| {
+            let mut new = super::file::Disk::read(file, text, || ThingId(u32::MAX))?.blocks;
+            let now = p.files.get(file).with_context(|| format!("{file} is not open"))?.blocks.clone();
+            if super::file::text(&now) == text {
+                return Ok(());
+            }
+            p.number(&now, &mut new);
+            p.touch(file);
+            p.files.get_mut(file).unwrap().blocks = new;
+            Ok(())
         })
     }
     /// Ein Stück ändern. Bleibt der Text gleich, geschieht nichts.
