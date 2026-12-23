@@ -31,7 +31,7 @@ impl Resources {
         s.map_or_else(|| d.values.clone(), |s| s.1.every(&d.values))
     }
     /// Nummern und Namen aller Materialien
-    pub(crate) fn names(&self) -> impl Iterator<Item = (u32, &String)> {
+    pub(crate) fn numbered(&self) -> impl Iterator<Item = (u32, &String)> {
         self.descs.iter().enumerate().map(|(i, d)| (i as u32, &d.0))
     }
     pub(super) fn is_pierced(&self, d: &MaterialDesc) -> bool {

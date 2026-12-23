@@ -111,7 +111,7 @@ impl Table {
             self.before = Past { materials: v.shades.clone(), things: HashMap::new() };
         }
         let mut out = Rows { data: vec![[0.0; 4]; res.own.mats().len()], ..Default::default() };
-        for (id, name) in res.names() {
+        for (id, name) in res.numbered() {
             let Some(m) = res.own.of(id) else { continue };
             let [now, then] = [&self.now, &self.before].map(|p| p.materials.get(name));
             let first = res.own_rows(m, [now, None], &mut out.data);
