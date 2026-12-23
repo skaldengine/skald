@@ -44,6 +44,7 @@ mod water;
 mod weather;
 mod world;
 
+pub(crate) use effects::Effects;
 pub use eye::Last;
 pub use fit::Wish;
 pub use indirect::RoomGpu;
@@ -168,6 +169,7 @@ impl Renderer {
         let (f, expo) = (cmd.data(&[data]), self.passes.post.develop.expo.addr);
         let x = Ctx { v, t, pl: &self.pipelines, f, cur, old, eye: &eye, last: &self.last, reset, expo, crowd, skin };
         let p = &mut *self.passes;
+        let fx = self.effects.as_mut().context("there are no particles without the 3D side")?;
         p.weather.fine = self.quality.weather;
         p.geometry.rich = self.res.rich;
         cmd.scope("tracks+sky", |cmd| {
@@ -216,15 +218,15 @@ impl Renderer {
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.glass.prepare(cmd, &x, &p.fog);
-        p.effects.record(cmd, &x, &p.water);
+        fx.record(cmd, &x, &p.water)?;
         p.volumes.record(cmd, &x, &self.res.volumes)?;
-        p.particles.behind(cmd, &x, &p.fog, &p.glass, &p.effects);
+        p.particles.behind(cmd, &x, &p.fog, &p.glass, &*fx);
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog, &p.glass);
         p.glass.record(cmd, &x, &p.fog, p.water.is_wet());
-        p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &p.effects));
+        p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
         p.motes.record(cmd, &x, &p.fog);
-        p.effects.haze(cmd, &x)?;
+        p.haze.record(cmd, &x, &*fx)?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };

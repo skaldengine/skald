@@ -1,6 +1,6 @@
 //! Boden und Dinge: nass werden und trocknen, Pfützen, Schnee, Schutz unter Dächern.
 use super::{Weather, WeatherDesc, astro};
-use crate::world::{CHAR, World};
+use crate::world::{CHAR, MOST, World};
 use glam::Vec3;
 
 /// So weit nach oben sucht der Schutz
@@ -36,19 +36,24 @@ impl Weather {
         near(&mut self.veil, falls.min(1.0), dt, [0.8, 0.035]);
     }
 
-    /// Wer steht unter einem Dach? Reihum ein Strahl gegen den Regen je Figur und einer für die Kamera
+    /// Wer steht unter einem Dach? Reihum ein Strahl gegen den Regen je Figur und einer je Kamera
     pub(super) fn shelter(&mut self, w: &mut World, d: &WeatherDesc, dt: f32) {
         let up = -self.rain_dir();
         let free = |w: &World, p: Vec3| w.phys.ray(p, up, REACH, None).is_none();
-        if self.tick % 6 == 1 {
-            let o = free(w, w.cam.pos) as u8 as f32;
-            // Ein Schnitt braucht kein Überblenden
-            self.open = if w.cut || self.tick == 1 { o } else { self.open + (o - self.open) * 0.35 };
-        }
         let falls = self.now.rain + self.now.hail * 0.4;
-        let into = (w.cam.target - w.cam.pos).normalize_or_zero().dot(up) * 0.5 + 0.55;
-        let drops = (falls * into.clamp(0.15, 1.0) + self.now.snow * 0.12) * self.open;
-        near(&mut self.lens, drops.min(1.0), dt, [0.7, 0.22]);
+        for k in 0..w.panes.count().min(MOST) {
+            let (cam, cut) = if k == 0 { (w.cam, w.cut) } else { w.panes.more[k - 1] };
+            let above = &mut self.above[k];
+            if (self.tick + k as u32) % 6 == 1 {
+                let o = free(w, cam.pos) as u8 as f32;
+                // Ein Schnitt braucht kein Überblenden
+                *above = if cut || self.tick == 1 { o } else { *above + (o - *above) * 0.35 };
+            }
+            let into = (cam.target - cam.pos).normalize_or_zero().dot(up) * 0.5 + 0.55;
+            let drops = (falls * into.clamp(0.15, 1.0) + self.now.snow * 0.12) * *above;
+            near(&mut self.lens[k], drops.min(1.0), dt, [0.7, 0.22]);
+        }
+        self.open = self.above[0];
         let mut from = 0;
         while let Some(k) = w.entities.next(from, CHAR) {
             from = k + 1;

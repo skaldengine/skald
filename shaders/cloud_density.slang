@@ -52,8 +52,8 @@ float cloud_form(Frame* f, float3 p, float y, float mip, out float h) {
     float2 q = p.xz - f->origin.xz;
     float4 w = lage(a, q);
     if (w.x <= .01) return 0;
-    // Oben treibt der Wind die Wolke voraus
-    float2 zug = q - a->cloud_drift + a->wind * h * 45;
+    // Oben treibt der Wind die Wolke voraus. Ohne Böen, sonst schwankten die Türme mit jeder
+    float2 zug = q - a->cloud_drift - a->cloud_lean * h;
     float4 plan = T2[a->plan].SampleLevel(S_REPEAT, zug / PLAN_SIZE, 0);
     // Eine geschlossene Decke hat keine Löcher
     float platz = max(remap(plan.r, .80 - w.x * .74, 1.02 - w.x * .62), saturate(w.x * 5 - 3.6) * .65);
