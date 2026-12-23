@@ -2,10 +2,11 @@
 //! und am Ende steht, was mitkam und was nicht.
 use super::{Opts, one, record};
 use crate::names::slug;
-use anyhow::{Result, ensure};
+use anyhow::{Result, anyhow, ensure};
 use skald_core::files::Workspace;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
 };
 
@@ -146,7 +147,9 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
         let shown = file.to_string_lossy().replace('\\', "/");
         println!("[{}/{}] {shown}", i + 1, f.files.len());
         let own = Opts { file: o.file.join(file), name: Some(name.clone()), ..o.clone() };
-        if let Err(e) = one(root, dir, name, &own, Some(&pack)) {
+        // Auch ein Absturz beim Lesen gilt nur für diese Datei
+        let done = catch_unwind(AssertUnwindSafe(|| one(root, dir, name, &own, Some(&pack))));
+        if let Err(e) = done.unwrap_or_else(|_| Err(anyhow!("reading it broke off, the file is probably damaged"))) {
             println!("  Failed: {e:#}");
             failed.push(shown);
         }
