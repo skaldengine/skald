@@ -63,12 +63,15 @@ use rapier3d::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
 type V = rapier3d::math::Vector;
+#[inline]
 fn v(a: Vec3) -> V {
     V::new(a.x, a.y, a.z)
 }
+#[inline]
 fn g(a: V) -> Vec3 {
     Vec3::new(a.x, a.y, a.z)
 }
+#[inline]
 fn pose(p: Vec3, q: Quat) -> Pose {
     Pose::from_parts(v(p), rapier3d::math::Rotation::from_xyzw(q.x, q.y, q.z, q.w))
 }
