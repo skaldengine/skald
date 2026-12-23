@@ -111,7 +111,8 @@ float3 surface(Frame* f, Pixel s) {
         c = snow(f, s, alb, nl, sun);
         di *= lerp(float3(1), float3(.94, 1.0, 1.08), s.sss);
     } else
-        c = alb * sun * saturate(nl) / PI;
+        // Durch eine trübe Scheibe scheint die Sonne auch von hinten
+        c = alb * sun * (nl > 0 ? nl : is_kind(s.special, K_PANE) ? -nl * s.sss : 0) / PI;
     c += alb * di * lerp(float3(s.ao), float3(1), s.albedo * .45 * (1 - s.ao)); // helle Flächen verdecken weicher
     // Stoff: Flaum leuchtet am Rand
     bool stoff = s.special > .1 && s.special < .3;

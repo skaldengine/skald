@@ -130,7 +130,7 @@ Which lamp gets the ray decides how noisy the picture is. Two steps find it:
 
 Glowing surfaces work the same way, with a random point on the surface. Smooth materials take their highlight from the reflection ray instead, which sees the surface with its picture. A few steps through the depth picture add shadows of details that the ray tracing mesh does not have.
 
-The result is noisy. The denoiser keeps diffuse, specular and sun light apart, reuses up to 40 earlier frames for each pixel and then smooths four times with growing distance, respecting depth and normals.
+The result is noisy. The denoiser keeps diffuse, specular and sun light apart, reuses up to 40 earlier frames for each pixel and then smooths four times with growing distance, respecting depth and normals. Whether two neighbours stand in the same light is judged by a short running mean of their surroundings and by how much the rays scatter there, not by a single ray. Otherwise the many rays that miss a small window would outvote the few that hit it, and the room would turn out too dark.
 
 Fog is traced as well: every cell of the fog volume casts one shadow ray towards the sun and one towards a lamp from the light grid, which gives visible shafts behind trees and walls and in front of every window. The cells keep about 16 frames of history, less where a lamp moves or flickers. Fire is a looped volume that is marched in the composite pass and emits a real light.
 
@@ -142,7 +142,9 @@ Depth of field gathers in half resolution, separately for what lies in front of 
 
 ### Remembered light
 
-This part is new and off until it has been measured: `skald set quality.cache true` turns it on.
+This part is new and off by default: `skald set quality.cache true` turns it on. Without it the light of the open sky falls on water, spray and fog as if nothing stood in its way, except in a box of `[[indoor]]`. A waterfall in a deep gorge is therefore darker with it, like the rocks beside it.
+
+It follows a torch that is lit or put out to 95 percent within 0.2 seconds. After a door closes the last daylight takes about a second to fade from the walls.
 
 What the camera does not see has light too, and it must not change when the camera turns away and back. Two stores hold it, both fixed to the world and not to the picture:
 

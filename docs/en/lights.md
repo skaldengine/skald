@@ -133,4 +133,6 @@ skald shot --scene licht --at 1 -o a.png                    # as the player sees
 skald shot --scene licht --at 1 --reference 2000 -o ref.png # the same moment without noise
 ```
 
-In dev mode `skald set quality.reference true` and `skald look --frames 2000` do the same.
+In dev mode `skald set quality.reference true` and `skald look --frames 2000` do the same. The average starts again whenever the camera moves.
+
+Averaged pictures made on an Intel card before 23 December 2026 cannot be trusted: they showed the light of the view that was on the screen before the averaging began. Make them again with the commands above. Pictures from `skald compare` are not affected, they are denoised like the game.

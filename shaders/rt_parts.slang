@@ -66,17 +66,32 @@ float sun_ray(Frame* f, Lit s, uint2 px) {
     basis(f->sun_dir, t, b);
     float r = sqrt(u.x) * f->sun_radius, k = 2 * PI * u.y;
     // Blätter sind von beiden Seiten beleuchtet: Der Strahl beginnt auf der Seite der Sonne
-    float3 so = abs(s.mt.w - LEAF) < .02 && dot(s.ng, f->sun_dir) < 0 ? s.p - s.ng * (.004 + s.dist * .0012) : s.o;
+    float3 so = s.o;
+    bool pane = is_kind(s.mt.w, K_PANE);
+    if (dot(s.ng, f->sun_dir) < 0 && (pane || abs(s.mt.w - LEAF) < .02))
+        so = s.p - s.ng * (pane ? PANE : .004 + s.dist * .0012);
     // Unter einem berechneten Himmel werfen auch ferne Berge Schatten
     float far = (f->air->on & AIR_SKY) != 0 ? 7000 : 300;
     float3 d = normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k));
     if (shadowed(f, so, d, .0005, far, 1)) return 0;
-    if (!is_kind(s.mt.w, K_FUR) && touched(f, pc.depth, s.p, s.ng, d, far, u.x)) return 0;
+    if (!pane && !is_kind(s.mt.w, K_FUR) && touched(f, pc.depth, s.p, s.ng, d, far, u.x)) return 0;
     return cloud_shade(f, s.p);
 }
-/// Tageslicht durch eine trübe Scheibe
-float3 pane_ray(Frame* f, Lit s) {
-    return is_kind(s.mt.w, K_PANE) ? s.mt.z * pane_light(f, s.p, s.ng) : float3(0);
+/// Trübe Scheibe: ausgelost von der anderen Seite beleuchten. Liefert, wie viel das Licht dort zählt
+float pane_side(inout Lit s, inout uint r) {
+    if (!is_kind(s.mt.w, K_PANE)) return 1;
+    if (rnd(r) < .5) return 2;
+    s.p -= s.ng * PANE;
+    s.o = s.p;
+    s.n = -s.n;
+    s.nd = -s.nd;
+    s.ng = -s.ng;
+    return 2 * s.mt.z;
+}
+/// Umgebungslicht ohne einen Strahl
+float3 plain_ambient(Frame* f, Lit s, inout uint r) {
+    float k = pane_side(s, r);
+    return ambient_at(f, s.p, s.n) * k;
 }
 /// Lagerfeuer, Laternen, Fenster, Funkenschlag
 void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout float3 spec) {
@@ -112,12 +127,13 @@ float3 glossy_dir(Lit s, float a, float2 u) {
 }
 /// Indirektes Licht. Beim Lack trifft es den Grundlack, dessen Metall es bündelt. a: Weg bis zum Treffer
 float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
+    float k = pane_side(s, r);
     float3 d = cosine_dir(s.nd, u);
     if (is_kind(s.mt.w, K_PAINT) && rnd(r) < s.mt.y) d = glossy_dir(s, max(s.mt.z * s.mt.z, .02), u);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
     float t;
     float3 c = seen(f, s.o, d, reach, .08, 0, r, t);
-    return float4(limit(c, f, 12), t);
+    return float4(limit(c, f, 12) * k, t);
 }
 /// Lohnt ein Spiegelstrahl? Im Regen glänzt alles ein wenig: Unter freiem Himmel bekommen ihn dann nur Pfützen und
 /// glatte Filme, sonst kostet jeder nasse Fels einen

@@ -2,6 +2,7 @@
 #pragma once
 #include "denoise_types.slang"
 #include "math.slang"
+#include "noise.slang"
 #include "view.slang"
 
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -54,7 +55,8 @@ void temporal(uint3 id: SV_DispatchThreadID) {
     float2 fr = q - float2(b0);
     float4 hd = 0, hs = 0;
     float2 hu = 0;
-    float4 hl = 0;
+    float hl = 0;
+    float2 hm = 0;
     float ws = 0;
     float dist = length(p - f->cam);
     if (f->reset == 0)
@@ -74,21 +76,28 @@ void temporal(uint3 id: SV_DispatchThreadID) {
             hd += tx(pc.hist_diff).Load(int3(o, 0)) * w;
             hs += tx(pc.hist_spec).Load(int3(o, 0)) * w;
             hu += tx(pc.hist_sun).Load(int3(o, 0)).xy * w;
-            hl += tx(pc.hist_len).Load(int3(o, 0)) * w;
+            float4 m = tx(pc.hist_len).Load(int3(o, 0));
+            hl += m.x * w;
+            hm += float2(exp2(brief_stops(m)), exp2(spread_stops(m))) * w;
             ws += w;
         }
     float n = 0;
     float2 mo = float2(lum(d), sq(lum(d)));
+    float brief = lum(dm), spread = dv;
     if (ws > .01) {
         hd /= ws;
         hs /= ws;
         hu /= ws;
-        hl /= ws;
-        n = min(hl.x * 255, 40);
+        hm /= ws;
+        n = min(hl / ws * 255, 40);
         // Diffus: nur bei deutlichem Lichtwechsel schneller nachführen (Feuer flackert)
-        float hist = lum(hd.rgb), now = lum(dm);
-        float ch = saturate(abs(hist - now) / max(sqrt(dv) * .9 + now * .5, 1e-5) - .55);
-        n = lerp(n, min(n, 5), ch);
+        // Ein Bild allein sagt wenig: Trifft gerade kein Strahl das Fenster, ist das Licht nicht fort. Deshalb zählt
+        // das Mittel der letzten Bilder, gemessen an der Streuung. Sonst sänke das Licht schnell und stiege langsam
+        float hist = lum(hd.rgb);
+        brief = lerp(hm.x, brief, max(1 / (n + 1), .17));
+        spread = lerp(hm.y, spread, max(1 / (n + 1), .04));
+        float ch = saturate(abs(hist - brief) / max(sqrt(spread) * .25 + (hist + brief) * .25, 1e-5) - .55);
+        n = lerp(n, min(n, 3), ch);
         float ad = max(1 / (n + 1), .035);
         d = lerp(hd.rgb, d, ad);
         mo = lerp(float2(hist, sq(hist) + hd.a), mo, ad);
@@ -105,5 +114,6 @@ void temporal(uint3 id: SV_DispatchThreadID) {
     RW[pc.out_diff][px] = float4(d, vr);
     RW[pc.out_spec][px] = float4(s, lum(ss) * lum(ss) / (n + 1));
     RW[pc.out_sun][px] = float4(su, us * us / (n * .3 + 1), 0, 0);
-    RW[pc.out_len][px] = float4((n + 1) / 255, 0, 0, 0);
+    uint r = seed_of(id.xy, f->number, 21);
+    RW[pc.out_len][px] = pack_memory(n + 1, brief, spread, rnd(r));
 }

@@ -9,7 +9,7 @@
 #include "lights.slang"
 #include "math.slang"
 #include "noise.slang"
-#include "pane.slang"
+#include "pane_kind.slang"
 #include "rays.slang"
 #include "sky.slang"
 
@@ -115,13 +115,20 @@ float3 lamp_at(Frame* f, float3 p, float3 n, float3 o, uint channels, uint shade
     return shade != 0 && shadowed(f, o, ld, .0005, free_way(l, di), 1) ? float3(0) : e / PI;
 }
 
+/// Trübe Scheibe: ausgelost von der anderen Seite ansehen. Liefert, wie viel das Licht dort zählt
+float pane_side(inout Hit h, inout uint s) {
+    if (h.pane <= 0) return 1;
+    if (rnd(s) < .5) return 2;
+    h.pos -= h.n * PANE;
+    h.n = -h.n;
+    return 2 * h.pane;
+}
 /// Farbe eines getroffenen Punkts. Nutzt wenn möglich das letzte Bild, das enthält bereits alle weiteren Abpraller.
 /// own: Anteil, zu dem das Leuchten von Lampen zählt. 0, wenn ihr Licht schon direkt gerechnet ist
 /// sharp: Spiegelbild, dort zählt jede Schattenkante. Alles andere fragt den Lichtspeicher
 float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp = false) {
     FRESH = false;
     if (h.sky) return sky_map(f, d, 1);
-    float3 o = h.pos + h.n * (.004 + h.t * .001);
     if (f->reset == 0 && !(h.lamp && own < 1)) {
         float4 q = mul(f->vp_prev, float4(h.pos, 1));
         if (q.w > f->near) {
@@ -137,10 +144,11 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp 
         }
     }
     float3 body = lerp(h.albedo, h.albedo * .6, h.metal), glow = h.emissive * (h.lamp ? own : 1), c = 0;
-    if (h.pane > 0) glow += body * h.pane * pane_light(f, h.pos, h.n);
-    if (!sharp && h.t > .25 && cache_read(f, h.pos, h.n, s, c)) return c * body + glow;
-    FRESH = true;
+    body *= pane_side(h, s);
+    if (!sharp && h.t > .25 && h.pane <= 0 && cache_read(f, h.pos, h.n, s, c)) return c * body + glow;
+    FRESH = h.pane <= 0;
     c = 0;
+    float3 o = h.pos + h.n * (.004 + h.t * .001);
     float nl = dot(h.n, f->sun_dir);
     if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1)) c += f->sun_color * cloud_shade(f, h.pos) * nl / PI;
     float fresh;
