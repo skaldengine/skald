@@ -140,7 +140,8 @@ if __name__ == "__main__":
     W = "#F4EFE6"
 
     def sv(inn, s, bg, rx=56):
-        return f'<svg width="{s}" height="{s}" viewBox="0 0 256 256"><rect width="256" height="256" rx="{rx}" fill="{bg}"/>{inn}</svg>'
+        return f'<svg width="{s}" height="{s}" viewBox="0 0 256 256">' \
+            f'<rect width="256" height="256" rx="{rx}" fill="{bg}"/>{inn}</svg>'
 
     def ra(c):
         return f'<path fill-rule="evenodd" fill="{c}" d="{d["rabe"]}"/>'
@@ -148,7 +149,8 @@ if __name__ == "__main__":
     def fe(c1, c2):
         return f'<path fill="{c1}" d="{d["fa"]}"/><path fill="{c2}" d="{d["fb"]}"/>'
 
-    h = '<!doctype html><meta charset=utf-8><body style="margin:0;background:#8a8f98;font:600 14px sans-serif;padding:16px;width:1100px">'
+    h = '<!doctype html><meta charset=utf-8>' \
+        '<body style="margin:0;background:#8a8f98;font:600 14px sans-serif;padding:16px;width:1100px">'
     for n, x in [("A Rabe", ra), ("B Feder", None)]:
 
         def m(c, c2=None):
