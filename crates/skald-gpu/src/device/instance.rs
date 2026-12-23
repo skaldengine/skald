@@ -99,7 +99,9 @@ pub(super) fn open(
                 .enabled_extension_names(&exts)
                 .enabled_layer_names(&layers),
             None,
-        )?;
+        );
+        // So endet es auch, wenn gar kein Treiber da ist: auf einem frischen Rechner oder über eine Fernverbindung
+        let instance = instance.context("Vulkan could not be started. Install or update the graphics driver")?;
         if have_layer {
             listen(&entry, &instance, &messages)?;
         }

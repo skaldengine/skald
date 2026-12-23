@@ -30,7 +30,10 @@ pub fn kind(name: &str) -> Result<&'static Kind> {
 /// Legt den Ordner an, den es noch nicht geben darf
 pub fn create(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
     ensure!(!dir.exists(), "{} already exists, nothing was overwritten", dir.display());
-    let r = fill(dir, name, kind);
+    std::fs::create_dir_all(dir).with_context(|| {
+        format!("The folder {} cannot be created. Go to a folder of your own and create the game there", dir.display())
+    })?;
+    let r = fill(dir, name, kind).with_context(|| format!("The game could not be written to {}", dir.display()));
     if r.is_err() {
         // Halbe Spiele nicht liegen lassen, der Ordner ist von eben
         std::fs::remove_dir_all(dir).ok();
