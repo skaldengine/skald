@@ -38,6 +38,8 @@ pub struct ShaderPaths {
 pub struct Pipelines {
     gpu: Arc<Gpu>,
     paths: ShaderPaths,
+    /// Eigene Shader des Spiels
+    pub own: Option<PathBuf>,
     descs: Vec<PipeDesc>,
     raw: Vec<(u64, vk::Pipeline)>,
     /// Shader-Tabellen der Strahlen-Pipelines
@@ -59,7 +61,7 @@ impl Pipelines {
         let vk_cache = unsafe {
             gpu.dev.create_pipeline_cache(&vk::PipelineCacheCreateInfo::default().initial_data(&blob), None)?
         };
-        Ok(Self { gpu: gpu.clone(), paths, descs: vec![], raw: vec![], rays: HashMap::new(), vk_cache })
+        Ok(Self { gpu: gpu.clone(), paths, own: None, descs: vec![], raw: vec![], rays: HashMap::new(), vk_cache })
     }
     pub fn add(&mut self, d: PipeDesc) -> Pipe {
         self.descs.push(d);

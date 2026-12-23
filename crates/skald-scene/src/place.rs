@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 /// Spalten, wenn `columns` fehlt. Kürzere Zeilen lassen sie von hinten weg.
 pub const COLUMNS: &str = "x y z yaw pitch roll scale variation";
+/// Dasselbe, wenn die Dinge ein Bild haben statt eines Modells
+pub const FLAT: &str = "x y roll scale";
 
 /// Eine Spalte der Zeilen
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -45,8 +47,8 @@ impl Column {
     pub fn name(self) -> &'static str {
         Self::ALL.iter().find(|c| c.1 == self).unwrap().0
     }
-    /// Namen durch Leerzeichen getrennt, x y z müssen dabei sein
-    pub fn list(text: &str) -> Result<Vec<Self>> {
+    /// Namen durch Leerzeichen getrennt, x y z müssen dabei sein, in 2D nur x y
+    pub fn list(text: &str, flat: bool) -> Result<Vec<Self>> {
         let one = |n: &str| Self::ALL.iter().find(|c| c.0 == n).map(|c| c.1);
         let mut v = vec![];
         for n in text.split_whitespace() {
@@ -56,7 +58,9 @@ impl Column {
             ensure!(!v.contains(&c), "columns: '{n}' is listed twice");
             v.push(c);
         }
-        ensure!([Self::X, Self::Y, Self::Z].iter().all(|c| v.contains(c)), "columns: x y z are required");
+        let (need, names): (&[_], _) =
+            if flat { (&[Self::X, Self::Y], "x y") } else { (&[Self::X, Self::Y, Self::Z], "x y z") };
+        ensure!(need.iter().all(|c| v.contains(c)), "columns: {names} are required");
         Ok(v)
     }
 }
@@ -84,8 +88,9 @@ pub struct PlaceDesc {
 }
 impl PlaceDesc {
     /// `first` ist die Zeile in der Datei, in der `text` beginnt
-    pub(super) fn new(base: EntityDesc, columns: &str, text: &str, first: u32) -> Result<Self> {
-        let columns = Column::list(columns)?;
+    pub(super) fn new(base: EntityDesc, columns: Option<&str>, text: &str, first: u32) -> Result<Self> {
+        let flat = base.sprite.is_some();
+        let columns = Column::list(columns.unwrap_or(if flat { FLAT } else { COLUMNS }), flat)?;
         for (is, key) in [(!base.name.is_empty(), "name"), (base.character.is_some(), "character")] {
             ensure!(!is, "[[place]] cannot have a {key}. Use [[entity]] for that");
         }
@@ -172,7 +177,7 @@ mod tests {
     use super::*;
     fn place(columns: &str, rows: &str) -> Result<PlaceDesc> {
         let model = if columns.contains("model") { "" } else { "rock" };
-        PlaceDesc::new(EntityDesc { model: model.into(), snow: 0.3, ..Default::default() }, columns, rows, 10)
+        PlaceDesc::new(EntityDesc { model: model.into(), snow: 0.3, ..Default::default() }, Some(columns), rows, 10)
     }
     #[test]
     fn short_rows_keep_the_values_of_the_table() {
@@ -181,6 +186,12 @@ mod tests {
         assert_eq!((p.rows[0].pos, p.rows[0].scale, p.rows[0].snow), (Vec3::new(1.0, 2.0, 3.0), Vec3::ONE, 0.3));
         let r = p.rows[1];
         assert_eq!((r.rot, r.scale, r.variation, r.line), ([90.0, 0.0, 0.0], Vec3::splat(2.0), 0.25, 13));
+    }
+    #[test]
+    fn pictures_stand_in_a_plane() {
+        let sprite = Some(skald_2d::SpriteDesc { image: "tuft".into(), ..Default::default() });
+        let p = PlaceDesc::new(EntityDesc { sprite, ..Default::default() }, None, "1 2\n3 4 90 2", 1).unwrap();
+        assert_eq!((p.rows[0].pos, p.rows[1].rot[2]), (Vec3::new(1.0, 2.0, 0.0), 90.0));
     }
     #[test]
     fn a_column_can_name_the_model() {

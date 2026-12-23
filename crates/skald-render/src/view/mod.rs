@@ -7,6 +7,7 @@ mod develop;
 #[cfg(feature = "editor")]
 mod edit;
 mod env;
+mod flat;
 mod instance;
 
 pub use air::*;
@@ -17,6 +18,7 @@ pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
 #[cfg(feature = "editor")]
 pub use edit::*;
 pub use env::Env;
+pub use flat::*;
 pub use instance::*;
 
 use crate::{Lamp, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
@@ -59,4 +61,6 @@ pub struct View {
     pub probe: Option<Probe>,
     /// Hintergrund eines Menüs: 0 = scharf, 1 = Mattglas
     pub backdrop: f32,
+    /// Eine 2D-Szene: Dann zählt nur das hier, dazu Zeit, Oberfläche und Blende. Von den Schritten für 3D läuft keiner
+    pub flat: Option<Box<FlatView>>,
 }

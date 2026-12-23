@@ -4,6 +4,7 @@ use crate::{
     acoustics::Acoustics,
     assets::{Assets, Height},
     audio::book::Book,
+    flat::Plane,
     fx::Fx,
     input::Input,
     phys::Phys,
@@ -72,6 +73,7 @@ impl World {
         let mut born = vec![];
         let w = self;
         w.load_walls(a)?;
+        w.fetch_sprites()?;
         w.settle_scene();
         for d in w.scene.entity.clone() {
             let at = || d.origin.as_ref().map(|o| o.to_string()).unwrap_or_default();
@@ -90,11 +92,15 @@ impl World {
             w.scatter(a, &s)?;
             w.grown.push((first, w.next));
         }
+        w.lay_maps(|id, d| born.push((id, key(d))))?;
         Ok(born)
     }
     /// Die Welt vor dem ersten Ding
     pub(super) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
+        let flat = scene.flat.as_ref().map(|f| Box::new(Plane::new(a, f)));
         let height = match scene.height.as_deref() {
+            // Gelände gibt es nur in 3D
+            _ if flat.is_some() => None,
             Some("") => None,
             Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
             None => a.height.clone(),
@@ -107,7 +113,7 @@ impl World {
             scene_name: name.into(),
             time: 0.0,
             dt: 1.0 / 60.0,
-            cam: camera(&scene.camera),
+            cam: flat.as_ref().map_or_else(|| camera(&scene.camera), |f| f.eye.camera(&f.desc.canvas)),
             sight: None,
             moods: Moods::default(),
             cut: true,
@@ -116,6 +122,7 @@ impl World {
             fade: 1.0,
             rng: Rng(seed),
             height,
+            flat,
             phys: Phys::default(),
             fx: Fx::default(),
             ui: Ui::new(a.kit.clone()),

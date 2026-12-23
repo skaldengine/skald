@@ -79,6 +79,7 @@ impl Engine {
             v.cam.roll = 0.0;
             w.ui.hand_over(&mut v);
         }
+        v.flat = w.flat_view(eye.free().then_some(&v.cam), 1.0, self.size);
         v.debug = eye.debug;
         if eye.debug == marks::VIEW {
             v.debug = 0;

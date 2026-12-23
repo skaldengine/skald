@@ -19,9 +19,9 @@ pub struct PrefabDesc {
     /// Die Dinge darin heißen dann `name/ding`
     #[serde(default)]
     pub name: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "skald_2d::de::point")]
     pub pos: Vec3,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "skald_2d::de::turn")]
     pub rot: [f32; 3],
     #[serde(default = "one")]
     pub scale: f32,
@@ -108,6 +108,7 @@ impl Spot {
     fn size(&self, s: Scale) -> Scale {
         match s {
             Scale::One(s) => Scale::One(s * self.scale),
+            Scale::Flat(s) => Scale::Flat(s.map(|s| s * self.scale)),
             Scale::Each(s) => Scale::Each(s.map(|s| s * self.scale)),
         }
     }

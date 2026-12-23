@@ -38,6 +38,7 @@ impl World {
             l.check(&format!("light of '{at}'"), !d.model.is_empty() && d.character.is_none(), &self.pictures)?;
         }
         self.entities[i].describe(d);
+        self.dress(id, d)?;
         if d.ground {
             self.entities[i].pos.y += self.ground(d.pos.x, d.pos.z);
         }
@@ -67,6 +68,9 @@ impl World {
     }
     pub fn remove(&mut self, id: u32) {
         self.phys.remove(id);
+        if let Some(p) = &mut self.flat {
+            p.space.remove(id);
+        }
         self.fx.emitters.retain(|e| e.follow != Some(id) && e.id != id);
         self.entities.retain(|e| e.id != id && e.attach.as_ref().is_none_or(|a| a.parent != id));
     }
@@ -98,6 +102,8 @@ impl World {
             light: None,
             channels: 1,
             fire: None,
+            sprite: None,
+            body2: None,
             char: None,
             attach: None,
             body: None,

@@ -1,6 +1,6 @@
 //! Eine Datei mit Dingen lesen: die Szene selbst, einen Teil aus ihrem Ordner oder ein Prefab. Jedes Ding merkt sich,
 //! aus welcher Zeile es stammt, und Fehler nennen Datei und Zeile.
-use super::{EntityDesc, Origin, PlaceDesc, SceneDesc, ThingKind, place::COLUMNS, prefab::Prefabs};
+use super::{EntityDesc, Origin, PlaceDesc, SceneDesc, ThingKind, prefab::Prefabs};
 use anyhow::{Result, anyhow, bail, ensure};
 use serde::de::DeserializeOwned;
 use std::{collections::BTreeMap, sync::Arc};
@@ -146,7 +146,7 @@ fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result
             out.entity.push(EntityDesc { origin: Some(Arc::new(origin)), ..i.typed(f)? });
         }
         ThingKind::Place => {
-            let columns = i.text("columns")?.unwrap_or_else(|| COLUMNS.into());
+            let columns = i.text("columns")?;
             let start = i.table.get("rows").map_or(0, |r| r.span().start);
             let rows = i.text("rows")?.unwrap_or_default();
             i.table.remove("name");
@@ -157,7 +157,7 @@ fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result
             let (name, at) = (f.name.clone(), i.origin.line);
             let base = EntityDesc { origin: Some(Arc::new(origin)), ..i.typed(f)? };
             out.place
-                .push(PlaceDesc::new(base, &columns, &rows, first).map_err(|e| anyhow!("{name}:{at}: [[place]] {e}"))?);
+                .push(PlaceDesc::new(base, columns.as_deref(), &rows, first).map_err(|e| anyhow!("{name}:{at}: [[place]] {e}"))?);
         }
         ThingKind::Prefab => {
             let (at, set) = (i.origin.clone(), i.table.remove("set"));

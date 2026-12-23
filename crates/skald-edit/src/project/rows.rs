@@ -1,19 +1,21 @@
 //! Einzelne Zeilen eines `[[place]]`: Werte lesen und schreiben, Zeilen anfügen und entfernen.
 use super::{
     Project,
-    query::{default_columns, text},
+    query::text,
 };
 use crate::{
     Item, RowId, ThingId, Value, json,
     text::{Block, Rows, write_value},
 };
 use anyhow::{Context, Result, bail, ensure};
-use skald_core::scene::Column;
+use skald_core::scene::{COLUMNS, Column, FLAT_COLUMNS};
 use std::collections::BTreeSet;
 
 pub fn columns(b: &Block) -> Vec<Column> {
     let t = text(b, "columns");
-    Column::list(if t.is_empty() { default_columns() } else { t }).unwrap_or_default()
+    let flat = b.values().get("sprite").is_some();
+    let own = if flat { FLAT_COLUMNS } else { COLUMNS };
+    Column::list(if t.is_empty() { own } else { t }, flat).unwrap_or_default()
 }
 /// Spalten, die zusammen einen Wert ergeben
 fn parts(path: &str) -> Option<&'static [Column]> {

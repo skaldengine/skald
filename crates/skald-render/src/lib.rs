@@ -7,6 +7,7 @@ mod probe;
 mod quality;
 mod renderer;
 mod res;
+mod sides;
 mod snapshot;
 mod view;
 mod water;

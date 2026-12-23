@@ -16,6 +16,7 @@ use patch::Old;
 use skald_core::{
     assets::{Assets, MaxSize, Split},
     files::{Item, Manifest, Writer, seal},
+    scene::SceneDesc,
 };
 use std::{
     path::{Path, PathBuf},
@@ -50,6 +51,9 @@ pub fn build(root: &Path, game: &str, o: Opts) -> Result<()> {
     let exe = program::program(root)?;
     let a = Assets::open(root, game)?;
     let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
+    for s in a.list("scenes", "toml") {
+        if SceneDesc::head(&a, &s)?.is_flat() { r.ready_2d()? } else { r.ready_3d()? }
+    }
     let items = Items::collect(root, game, &a, &mut r)?;
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());
 

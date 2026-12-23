@@ -7,6 +7,8 @@ pub enum Blend {
     /// Farbe ist bereits mit Alpha multipliziert.
     Premul,
     Add,
+    /// Der Hintergrund mal der Farbe
+    Multiply,
 }
 
 #[derive(Clone, Debug)]

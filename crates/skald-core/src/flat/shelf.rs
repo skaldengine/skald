@@ -1,0 +1,111 @@
+//! Bilder für 2D, jedes nur einmal gelesen. Alle Szenen eines Spiels teilen sie sich.
+use anyhow::{Context, Result};
+use skald_render::Art;
+use skald_scene::flat2d::{Atlas, Paper, Sheet, tiles::TileSet};
+use skald_ui::Folder;
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{Arc, Mutex, OnceLock},
+    time::SystemTime,
+};
+
+/// Ein Bogen und, sobald ihn jemand zeichnet, seine Bilder für die Karte
+pub struct Drawn {
+    pub sheet: Sheet,
+    art: OnceLock<Arc<Art>>,
+    files: Files,
+}
+impl Drawn {
+    pub fn art(&self) -> &Arc<Art> {
+        self.art.get_or_init(|| art(&self.sheet.name, &self.sheet.atlas))
+    }
+}
+/// Ein Satz Kacheln, sonst wie [`Drawn`]
+pub struct Laid {
+    pub set: Arc<TileSet>,
+    art: OnceLock<Arc<Art>>,
+    files: Files,
+}
+impl Laid {
+    pub fn art(&self) -> &Arc<Art> {
+        self.art.get_or_init(|| art(&self.set.name, &self.set.atlas))
+    }
+}
+fn art(name: &str, a: &Atlas) -> Arc<Art> {
+    let px = |p: &Option<Paper>| p.as_ref().map(|p| p.px.clone());
+    let (n, g) = (px(&a.normal), px(&a.glow));
+    Arc::new(Art::new(name, [a.color.w, a.color.h], &a.color.px, n.as_deref(), g.as_deref()))
+}
+/// Dateien mit ihrem Alter
+type Files = Vec<(PathBuf, Option<SystemTime>)>;
+fn is_fresh(all: &Files) -> bool {
+    all.iter().all(|(p, t)| age(p) == *t)
+}
+pub struct Shelf {
+    folder: Folder,
+    all: Mutex<HashMap<String, Arc<Drawn>>>,
+    sets: Mutex<HashMap<String, Arc<Laid>>>,
+}
+impl Shelf {
+    pub fn new(folder: &Folder) -> Self {
+        Self { folder: folder.clone(), all: Default::default(), sets: Default::default() }
+    }
+    pub fn has(&self, name: &str) -> bool {
+        ["toml", "png"].iter().any(|x| self.folder.has(&format!("sprites/{name}.{x}")))
+    }
+    /// Datei aus dem Ordner des Spiels. Text kommt so, wie er im Editor steht
+    pub(super) fn read(&self, n: &str) -> Result<Vec<u8>> {
+        if n.ends_with(".toml") {
+            return Ok(self.folder.text(n)?.as_bytes().to_vec());
+        }
+        skald_files::read(self.folder.game.join(n)).with_context(|| format!("{n} is missing"))
+    }
+    pub fn get(&self, name: &str) -> Result<Arc<Drawn>> {
+        if let Some(d) = self.all.lock().unwrap().get(name) {
+            return Ok(d.clone());
+        }
+        let f = &self.folder;
+        let sheet = Sheet::load(name, |n| f.has(n), |n| self.read(n))?;
+        let files = self.aged(&sheet.files);
+        let d = Arc::new(Drawn { sheet, art: OnceLock::new(), files });
+        self.all.lock().unwrap().insert(name.into(), d.clone());
+        Ok(d)
+    }
+    fn aged(&self, all: &[String]) -> Files {
+        all.iter().map(|n| self.folder.game.join(n)).map(|p| (p.clone(), age(&p))).collect()
+    }
+    /// Satz aus `tiles/<name>.toml`
+    pub fn tiles(&self, name: &str) -> Result<Arc<Laid>> {
+        if let Some(d) = self.sets.lock().unwrap().get(name) {
+            return Ok(d.clone());
+        }
+        let d = self.wrap(Arc::new(TileSet::load(name, |n| self.read(n))?));
+        self.sets.lock().unwrap().insert(name.into(), d.clone());
+        Ok(d)
+    }
+    /// Satz, der nicht aus `tiles/` kommt
+    pub fn wrap(&self, set: Arc<TileSet>) -> Arc<Laid> {
+        let files = self.aged(&set.files);
+        Arc::new(Laid { set, art: OnceLock::new(), files })
+    }
+    /// Vergessen, was sich auf der Platte geändert hat. Zurück kommen die Namen
+    pub fn refresh(&self) -> Vec<String> {
+        let mut all = self.all.lock().unwrap();
+        let mut sets = self.sets.lock().unwrap();
+        let mut old: Vec<String> = all.iter().filter(|(_, d)| !is_fresh(&d.files)).map(|(n, _)| n.clone()).collect();
+        old.extend(sets.iter().filter(|(_, d)| !is_fresh(&d.files)).map(|(n, _)| n.clone()));
+        all.retain(|_, d| is_fresh(&d.files));
+        sets.retain(|_, d| is_fresh(&d.files));
+        old
+    }
+    /// Dateien, die der Dev-Modus beobachten soll
+    pub fn files(&self) -> Vec<PathBuf> {
+        let (all, sets) = (self.all.lock().unwrap(), self.sets.lock().unwrap());
+        let files = all.values().map(|d| &d.files).chain(sets.values().map(|d| &d.files));
+        files.flatten().map(|f| f.0.clone()).collect()
+    }
+}
+fn age(p: &PathBuf) -> Option<SystemTime> {
+    std::fs::metadata(p).and_then(|m| m.modified()).ok()
+}

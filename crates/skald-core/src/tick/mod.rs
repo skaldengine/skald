@@ -44,6 +44,10 @@ impl World {
 
     /// Bewegung, Animation, Physik und Treffer für ein Bild.
     pub fn step(&mut self) {
+        if self.is_flat() {
+            self.step_flat();
+            return self.move_fx(Vec3::ZERO);
+        }
         self.weather_step();
         let wind = self.wind();
         let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();

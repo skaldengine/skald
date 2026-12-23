@@ -37,6 +37,10 @@ pub struct Entity {
     /// Lichtkanäle als Bits
     pub channels: u8,
     pub fire: Option<FireDesc>,
+    /// Bild in einer 2D-Szene
+    pub sprite: Option<Box<crate::flat::Sprite>>,
+    /// Körper in einer 2D-Szene
+    pub body2: Option<Box<crate::flat::Body2>>,
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
     pub body: Option<Body>,

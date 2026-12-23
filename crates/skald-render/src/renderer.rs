@@ -1,8 +1,9 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
     Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
-    frame::{Inner, Last, Method, Passes, Targets, Want, Wish},
+    frame::{Inner, Last, Method, Targets, Want, Wish, flat::Flat},
     res::Resources,
+    sides::Solid,
 };
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec3};
@@ -25,7 +26,8 @@ pub struct Renderer {
     pub upscaling: Upscaling,
     /// Farbraum des Bildschirms, `None` = gewöhnlich
     pub(crate) hdr: Option<HdrSpace>,
-    pub(crate) passes: Passes,
+    pub(crate) passes: Solid,
+    pub(crate) flat: Option<Box<Flat>>,
     pub(crate) t: Option<Targets>,
     /// Bilder für eine andere Renderauflösung, die gerade entstehen
     coming: Option<JoinHandle<Result<Inner>>>,
@@ -56,18 +58,17 @@ pub struct Renderer {
 }
 
 impl Renderer {
+    /// Danach fehlt noch die Seite, die die Szene braucht: [`Self::ready_3d`] oder [`Self::ready_2d`]
     pub fn new(gpu: &Arc<Gpu>, shaders: ShaderPaths) -> Result<Self> {
-        let mut pipelines = Pipelines::new(gpu, shaders)?;
-        let passes = Passes::new(gpu, &mut pipelines)?;
-        pipelines.refresh()?;
-        let upscalers = passes.upscale.list(gpu);
+        let pipelines = Pipelines::new(gpu, shaders)?;
         Ok(Self {
-            passes,
+            passes: Solid::default(),
+            flat: None,
             res: Resources::new(gpu),
             quality: Default::default(),
             reference: 0,
             look: Default::default(),
-            upscalers,
+            upscalers: vec![],
             upscaling: Default::default(),
             hdr: None,
             t: None,
@@ -108,6 +109,13 @@ impl Renderer {
         swap: Option<&Swapchain>,
         mut top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
+        if v.flat.is_some() {
+            return self.render_flat(v, out, swap, top);
+        }
+        self.ready_3d()?;
+        if let Some(f) = &mut self.flat {
+            f.rest();
+        }
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, v)?;
         self.hdr = swap.and_then(|s| s.hdr);
@@ -204,18 +212,10 @@ impl Renderer {
         Ok(())
     }
 
-    /// Das nächste Bild klein und ohne Anzeigen aufheben, [`Self::snapped`] gibt es ein paar Bilder später heraus
-    pub fn snap(&mut self) {
-        self.passes.snap.ask();
-    }
-    /// RGBA in der Größe [`crate::SNAP`]
-    pub fn snapped(&mut self) -> Option<Vec<u8>> {
-        self.passes.snap.take(self.n)
-    }
     /// Letztes Bild als RGBA8 lesen.
     pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
-        let t = self.t.as_ref().context("no frame has been rendered yet")?;
-        if t.full.wide { self.read_wide(&t.full.ldr) } else { self.read(&t.full.ldr) }
+        let picture = self.picture().context("no frame has been rendered yet")?;
+        if self.t.as_ref().is_some_and(|t| t.full.wide) { self.read_wide(picture) } else { self.read(picture) }
     }
     pub(crate) fn read(&self, img: &Image) -> Result<(u32, u32, Vec<u8>)> {
         let size = img.w() as u64 * img.h() as u64 * 4;
@@ -232,24 +232,12 @@ impl Renderer {
     /// Antwort auf `EditView::pick`, einmal abzuholen
     #[cfg(feature = "editor")]
     pub fn picked(&mut self) -> Option<crate::Picked> {
-        self.passes.editor.answer.take()
+        if self.is_3d() { self.passes.editor.answer.take() } else { None }
     }
     /// Steht noch eine Antwort aus? Sie kommt nur, wenn weitergezeichnet wird
     #[cfg(feature = "editor")]
     pub fn picking(&self) -> bool {
-        self.passes.editor.busy()
-    }
-    /// Das fertige Bild, bis zum nächsten Zeichnen
-    pub fn picture(&self) -> Option<&Image> {
-        self.t.as_ref().map(|t| &t.full.ldr)
-    }
-    /// Brennende Lampen und davon die mit gezeichneter Fläche
-    pub fn lamp_counts(&self) -> [u32; 2] {
-        let l = &self.passes.lighting.lamps.now;
-        [l.count, l.shown]
-    }
-    pub fn render_size(&self) -> [u32; 2] {
-        self.t.as_ref().map_or([0; 2], |t| t.res)
+        self.is_3d() && self.passes.editor.busy()
     }
 }
 

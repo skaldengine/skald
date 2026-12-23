@@ -1,0 +1,122 @@
+//! Karten einer 2D-Szene und alles Feste: Kacheln laden, Umrisse bilden und beides erneuern, wenn ein Skript an der
+//! Karte ändert.
+use super::{Plane, shelf::Laid};
+use crate::world::World;
+use anyhow::{Context, Result};
+use glam::Vec2;
+use skald_scene::{
+    EntityDesc, PrefabDesc, SceneDesc,
+    flat2d::{
+        solid::Solids,
+        tiles::{Edge, MapDesc, TileMap, Tiled, edges, solids, triangles},
+    },
+};
+use std::sync::Arc;
+
+/// Eine Karte an ihrem Platz
+#[derive(Clone)]
+pub struct Placed {
+    pub map: TileMap,
+    pub laid: Arc<Laid>,
+    pub layer: usize,
+    pub order: f32,
+    pub tint: [f32; 3],
+}
+/// Alles Feste aus den Karten
+#[derive(Default)]
+pub struct Stage {
+    pub maps: Vec<Placed>,
+    pub solids: Solids,
+    pub edges: Vec<Edge>,
+    pub mass: Vec<Vec2>,
+    /// Summe der Stände aller Karten, für die das hier gilt
+    built: Option<u32>,
+}
+/// Was in einer Karte steht: Name eines Prefabs, Stelle, eigener Name
+pub(super) type Guest = (String, Vec2, String);
+
+impl Plane {
+    /// Eine Karte laden und dazustellen. Zurück kommt, was in ihr stehen soll
+    pub(super) fn lay(&mut self, d: &MapDesc) -> Result<Vec<Guest>> {
+        let texels = self.desc.canvas.texels;
+        let tint = d.tint.unwrap_or([1.0; 3]);
+        if d.file.ends_with(".tmj") {
+            let t = Tiled::load(&d.file, d.pos.into(), texels, |n| self.shelf.read(n))?;
+            for l in t.layers {
+                let name = if d.layer.is_empty() { &l.layer } else { &d.layer };
+                let layer = self.desc.layer(name)?;
+                let laid = self.shelf.wrap(l.map.set.clone());
+                self.stage.maps.push(Placed { map: l.map, laid, layer, order: d.order, tint });
+            }
+            return Ok(t.things.into_iter().map(|t| (t.class, t.pos, t.name)).collect());
+        }
+        let laid = self.shelf.tiles(&d.tiles)?;
+        let layer = self.desc.layer(&d.layer)?;
+        let mut d = d.clone();
+        if !d.file.is_empty() {
+            d.rows = String::from_utf8(self.shelf.read(&d.file)?).with_context(|| format!("{} is not text", d.file))?;
+        }
+        let (map, spots) = TileMap::parse(&d, laid.set.clone(), texels)?;
+        self.stage.maps.push(Placed { map, laid, layer, order: d.order, tint });
+        Ok(spots.into_iter().map(|(c, p)| (d.things[&c.to_string()].clone(), p, String::new())).collect())
+    }
+    /// Zieht diese Ebene mit der Kamera mit? Nur dort ist etwas fest
+    fn is_ground(&self, layer: usize) -> bool {
+        self.desc.layers[layer].parallax.both() == [1.0; 2]
+    }
+    /// Festes neu bilden, wenn sich eine Karte geändert hat
+    pub(super) fn renew(&mut self) {
+        let now = self.stage.maps.iter().fold(self.stage.maps.len() as u32, |n, m| n.wrapping_add(m.map.version));
+        if self.stage.built == Some(now) {
+            return;
+        }
+        self.stage.built = Some(now);
+        self.stage.solids.clear();
+        (self.stage.edges, self.stage.mass) = Default::default();
+        for i in 0..self.stage.maps.len() {
+            if !self.is_ground(self.stage.maps[i].layer) {
+                continue;
+            }
+            let m = &self.stage.maps[i].map;
+            let all = solids(m);
+            (self.stage.edges.extend(edges(m)), self.stage.mass.extend(triangles(m)));
+            all.into_iter().for_each(|s| self.stage.solids.add(s));
+        }
+        self.space.set_ground(self.stage.solids.still());
+    }
+    /// Karten auf der Spielebene, die oberste zuerst
+    pub fn grounds(&self) -> impl Iterator<Item = &Placed> {
+        self.stage.maps.iter().rev().filter(|m| self.is_ground(m.layer))
+    }
+}
+impl World {
+    /// Karten und Gelenke der Szene aufbauen, und was in den Karten steht
+    pub(crate) fn lay_maps(&mut self, mut born: impl FnMut(u32, &EntityDesc)) -> Result<()> {
+        let Some(p) = &mut self.flat else { return Ok(()) };
+        let mut guests = vec![];
+        for (i, m) in p.desc.maps.clone().iter().enumerate() {
+            let at = || format!("scenes/{}.toml, [[map]] no. {} '{}'", self.scene_name, i + 1, m.name);
+            guests.extend(p.lay(m).with_context(at)?);
+        }
+        p.renew();
+        for (name, at, own) in guests {
+            let put = || format!("'{name}' in a map at {}, {}", at.x, at.y);
+            let prefab = self.scene.prefabs.get(&name).cloned();
+            let prefab = prefab.with_context(|| format!("prefabs/{name}.toml is missing, {}", put()))?;
+            let mut s = SceneDesc::default();
+            let (pos, rot) = (at.extend(0.0), [0.0; 3]);
+            let d = PrefabDesc { prefab: name.clone(), name: own, pos, rot, scale: 1.0, ground: false };
+            s.put(&prefab, &d, None);
+            for e in &s.entity {
+                born(self.spawn(e).with_context(put)?, e);
+            }
+            for l in &s.light {
+                let light = Some(skald_scene::LightDesc { pos: glam::Vec3::ZERO, ..l.clone() });
+                let e = EntityDesc { pos: l.pos, light, ..Default::default() };
+                born(self.spawn(&e).with_context(put)?, &e);
+            }
+        }
+        let joints = self.flat.as_ref().map(|p| p.desc.joints.clone()).unwrap_or_default();
+        joints.iter().try_for_each(|j| self.join(j))
+    }
+}

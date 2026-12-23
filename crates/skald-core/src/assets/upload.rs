@@ -133,7 +133,7 @@ impl Assets {
         }
         r.blue_noise = self.upload_table(r, "blue", Format::Rg8)?;
         r.font = self.upload_table(r, "font", Format::R8)?;
-        self.upload_fire(r)
+        if self.is_flat_game() { Ok(()) } else { self.upload_fire(r) }
     }
     fn upload_table(&self, r: &mut Renderer, n: &str, f: Format) -> Result<u32> {
         let out = self.cook.cooked.join(format!("{n}.skt"));

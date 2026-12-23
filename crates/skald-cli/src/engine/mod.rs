@@ -22,6 +22,7 @@ use skald_core::{
     assets::{Assets, Needs},
     audio::Audio,
     input::Input,
+    scene::SceneDesc,
     script::Game,
     settings::Desk,
     world::World,
@@ -85,6 +86,10 @@ pub struct Engine {
     snapping: Option<String>,
 }
 impl Engine {
+    /// Nur die Seite des Renderers starten, die diese Szene braucht. Die andere folgt, wenn das Spiel zu ihr wechselt
+    fn ready(r: &mut Renderer, a: &Assets, scene: &str) -> Result<()> {
+        if SceneDesc::head(a, scene)?.is_flat() { r.ready_2d() } else { r.ready_3d() }
+    }
     /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
     pub fn load(
         gpu: &Arc<Gpu>,
@@ -101,9 +106,10 @@ impl Engine {
         let models = a.all_models()?;
         a.ready(&models)?;
         let mut r = boot::renderer(gpu, root)?;
+        let scene = scene.unwrap_or(&a.info.start).to_string();
+        Self::ready(&mut r, &a, &scene)?;
         log::info!("{} shaders ready after {:.1} s", r.pipelines.count(), t.elapsed().as_secs_f32());
         a.upload_basics(&mut r, &models)?;
-        let scene = scene.unwrap_or(&a.info.start).to_string();
         let mut stock = Stock::new(gpu, &a)?;
         let base = a.needs(Some(&scene))?;
         stock.enter(base.clone(), Needs::default());
@@ -144,6 +150,7 @@ impl Engine {
     #[cfg(feature = "dev")]
     pub fn studio(gpu: &Arc<Gpu>, root: &Path, mut a: Assets, scene: &str) -> Result<Loaded> {
         let mut r = boot::renderer(gpu, root)?;
+        Self::ready(&mut r, &a, scene)?;
         let models = a.needs(Some(scene))?.models;
         a.load_infos(&models)?;
         a.upload_tables(&mut r)?;

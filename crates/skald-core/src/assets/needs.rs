@@ -23,7 +23,10 @@ fn layers(m: &MaterialDesc) -> impl Iterator<Item = &String> {
     m.every_layer().map(|l| &l.set)
 }
 /// Textursätze, die auch ohne Material gebraucht werden
-fn base_sets(mats: &[(String, MaterialDesc)]) -> BTreeSet<String> {
+fn base_sets(mats: &[(String, MaterialDesc)], flat: bool) -> BTreeSet<String> {
+    if flat {
+        return BTreeSet::new();
+    }
     let moss = mats.iter().any(|(_, m)| m.moss > 0.0).then_some("moss");
     ["snow_fresh", "snow_packed"].into_iter().chain(moss).map(String::from).collect()
 }
@@ -67,6 +70,11 @@ impl Assets {
         );
         if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
     }
+    /// Gibt es in diesem Spiel nur 2D-Szenen?
+    pub fn is_flat_game(&self) -> bool {
+        let all = self.list("scenes", "toml");
+        !all.is_empty() && all.iter().all(|s| SceneDesc::head(self, s).is_ok_and(|s| s.is_flat()))
+    }
     fn missing(&self, miss: &[String]) -> String {
         let (n, name) = (miss.len(), self.game.file_name().unwrap_or_default().to_string_lossy());
         let mut t = format!(
@@ -92,7 +100,7 @@ impl Assets {
         if let Some(scene) = scene.filter(|_| self.info.load == Load::Scene) {
             return self.of_scene(scene, mats);
         }
-        let mut sets = base_sets(mats);
+        let mut sets = base_sets(mats, self.is_flat_game());
         sets.extend(mats.iter().flat_map(|(_, m)| layers(m)).cloned());
         Ok(Needs { models: self.all_models()?, sets })
     }
@@ -101,7 +109,7 @@ impl Assets {
         self.of_scene(scene, &self.materials()?)
     }
     fn of_scene(&self, scene: &str, mats: &[(String, MaterialDesc)]) -> Result<Needs> {
-        let mut sets = base_sets(mats);
+        let mut sets = base_sets(mats, SceneDesc::head(self, scene)?.is_flat());
         let (models, used) = self.scene_needs(scene, mats)?;
         sets.extend(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| layers(m)).cloned());
         Ok(Needs { models, sets })
@@ -121,7 +129,7 @@ impl Assets {
                 models.extend(self.character(n)?.models());
             } else if self.cook.has_mesh(n) {
                 models.insert(n.clone());
-            } else if !d.prefabs.contains_key(n) {
+            } else if !d.prefabs.contains_key(n) && !self.shelf.has(n) {
                 ensure!(
                     mats.iter().any(|m| m.0 == *n),
                     "preload: '{n}' is neither a character nor a model nor a prefab nor a material"

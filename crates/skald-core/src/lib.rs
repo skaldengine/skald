@@ -9,6 +9,7 @@ pub mod assets;
 pub mod audio;
 pub mod basin;
 pub mod face;
+pub mod flat;
 pub mod fx;
 pub mod net;
 pub mod phys;

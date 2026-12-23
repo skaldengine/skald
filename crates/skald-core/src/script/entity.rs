@@ -4,7 +4,7 @@ use super::{
     access::{V3, attempt, with},
     beast, character,
     error::{bad, err},
-    lamp, mind, traverse,
+    flat, lamp, mind, traverse,
 };
 use crate::{
     scene::{LightDesc, bits, quat_deg},
@@ -119,6 +119,7 @@ impl UserData for Ent {
         value(f, "channels", channels, |e, v| e.channels = bits(&v));
         value(f, "fire", fire, |e, v| e.fire.get_or_insert_with(Default::default).power = v);
         value(f, "fire_tint", tint, |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
+        flat::fields(f);
         character::fields(f);
         mind::fields(f);
         super::motion::fields(f);
@@ -141,9 +142,18 @@ impl UserData for Ent {
         m.add_method("teleport", |lua, t, (p, yaw): (V3, Option<f32>)| edit(lua, t, |e| teleport(e, p.0, yaw)));
         // Losen Körper anstoßen: Geschwindigkeit, Drehung
         m.add_method("push", |lua, t, (v, s): (V3, Option<V3>)| {
-            with(lua, |w| w.phys.impulse(t.0, v.0, s.map_or(Vec3::ZERO, |s| s.0)))
+            let s = s.map_or(Vec3::ZERO, |s| s.0);
+            with(lua, |w| match w.is_flat() {
+                true => w.push2(t.0, v.0.truncate(), s.z),
+                false => w.phys.impulse(t.0, v.0, s),
+            })
         });
-        m.add_method("collider", |lua, t, on: bool| attempt(lua, |w| w.collider(t.0, on).map_err(err)));
+        m.add_method("collider", |lua, t, on: bool| {
+            attempt(lua, |w| match w.is_flat() {
+                true => Ok(w.body_on(t.0, on)),
+                false => w.collider(t.0, on).map_err(err),
+            })
+        });
         // An ein anderes Ding hängen: Knochen oder "hand"
         m.add_method("attach", |lua, t, (p, bone, off, rot): (Ent, Option<String>, Option<V3>, Option<V3>)| {
             let (off, rot) = (off.map_or(Vec3::ZERO, |o| o.0), rot.map_or(Vec3::ZERO, |r| r.0));
@@ -152,6 +162,7 @@ impl UserData for Ent {
         lamp::methods(m);
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
         super::water::boat(m);
+        flat::methods(m);
         character::methods(m);
         mind::methods(m);
         super::motion::methods(m);
@@ -193,6 +204,9 @@ fn set_yaw(e: &mut Entity, v: f32) {
 fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
     e.pos = to;
     e.prev = e.xform();
+    if let Some(m) = e.body2.as_mut().and_then(|b| b.mover.as_mut()) {
+        (m.vel, m.ground) = (Default::default(), false);
+    }
     if let Some(c) = &mut e.char {
         (c.vel, c.want, c.vy, c.grounded) = (Vec3::ZERO, Vec3::ZERO, 0.0, true);
         c.yaw = yaw.unwrap_or(c.yaw);
