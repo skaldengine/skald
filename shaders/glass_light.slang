@@ -108,10 +108,39 @@ Way way(Frame* f, float3 o, float3 d, float tmax, float px, uint mask) {
     r.t *= exp(-max(deep + max(open, 0) * tmax, 0));
     return r;
 }
-/// Welche Farbe Licht von o bis tmax behält. Undurchsichtiges prüft shadowed()
+/// Welche Farbe Licht von o bis tmax behält. Undurchsichtiges prüft shadowed(). Knapper als way(), denn jeder
+/// Schattenstrahl kommt hier vorbei: Schleier zählen ohne ihr Muster
 float3 through(Frame* f, float3 o, float3 d, float tmax) {
     if (f->glass_n == 0) return 1;
-    return way(f, o, d, tmax, 256, 7).t;
+    float3 r = 1, deep = 0, open = 0;
+    RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES | RAY_FLAG_FORCE_NON_OPAQUE> q;
+    RayDesc y;
+    y.Origin = o;
+    y.Direction = d;
+    y.TMin = .0005;
+    y.TMax = tmax;
+    q.TraceRayInline(TLAS[1], RAY_FLAG_NONE, 7, y);
+    while (q.Proceed()) {
+        if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
+        Pane s = pane_at(f, q.CandidateInstanceID(), q.CandidatePrimitiveIndex(), q.CandidateTriangleBarycentrics());
+        if ((s.m->flags & M_GLASS) == 0) continue;
+        Glass* g = &s.m->glass;
+        float nd = dot(s.n, d), c = max(abs(nd), .05), keep = 1 - s.i->dissolve;
+        float4 col = stain(s, 256);
+        float3 a = col.rgb;
+        if (g->kind == G_SOLID) {
+            float3 w = (g->absorb + g->haze * .25) * keep * (nd < 0 ? -1 : 1);
+            deep += w * q.CandidateTriangleRayT();
+            open -= w;
+            a *= sqrt(saturate(c * 1.15));
+        } else if (g->kind == G_PANE)
+            a *= exp(-g->absorb * g->thick / max(sqrt(1 - (1 - c * c) / sq(g->ior)), .2))
+                * (1 - pane_fresnel(c, g->ior)) * (1 - col.w) * (1 - g->dirt * .35);
+        else
+            a = g->add != 0 ? 1 : 1 - saturate(g->opacity * .6 + g->rim * .25);
+        r *= lerp(float3(1), a, keep);
+    }
+    return r * exp(-max(deep + max(open, 0) * tmax, 0));
 }
 /// Ein Bild, das ein Strahl sieht, mit allem Durchsichtigen davor. blur: Unschärfe des Himmels, den es spiegelt
 float3 behind_glass(Frame* f, float3 o, float3 d, float tmax, float blur, float3 c) {

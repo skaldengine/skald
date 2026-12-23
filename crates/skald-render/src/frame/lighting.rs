@@ -4,13 +4,16 @@ use skald_gpu::{Cmd, Pipe, Pipelines};
 
 pub struct Lighting {
     pipe: Pipe,
+    /// Weniger oder mehr als ein Strahl je Punkt
+    sparse: Pipe,
 }
 impl Lighting {
     pub fn new(pl: &mut Pipelines) -> Self {
-        Self { pipe: pl.compute("rt.slang", "lighting") }
+        Self { pipe: pl.compute("rt.slang", "lighting"), sparse: pl.compute("rt_sparse.slang", "lighting_sparse") }
     }
     /// `gi`: Indirektes und Spiegelungen mit Strahlen statt vorberechnetem Umgebungslicht
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, gi: bool, glass: &Glass) {
+    /// `sparse`: Nicht jeder Punkt bekommt eigene Strahlen, siehe [`crate::Quality`]
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, gi: bool, glass: &Glass, sparse: bool) {
         let (t, cur, old) = (x.t, x.cur, x.old);
         let last = glass.clean(x).unwrap_or(&t.hdr[old]);
         let g = [
@@ -38,7 +41,8 @@ impl Lighting {
                 t.noisy[2].rw[0],
                 gi as u32,
             ];
-            cmd.dispatch_px(x.pl.get(self.pipe), &ids(x.f, &q), t.res[0], t.res[1]);
+            let pipe = if sparse { self.sparse } else { self.pipe };
+            cmd.dispatch_px(x.pl.get(pipe), &ids(x.f, &q), t.res[0], t.res[1]);
         });
     }
 }

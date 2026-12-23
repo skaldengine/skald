@@ -43,7 +43,7 @@ Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, uint mask) {
     return r;
 }
 
-struct Face {
+struct Side {
     float3 p, n; // Ort, Normale gegen den Blick
     float3 flat; // Normale des Dreiecks nach außen, ohne Relief
     bool front; // der Blick geht hinein
@@ -60,8 +60,8 @@ struct Face {
     float seed;
 };
 /// px: Größe eines Bildpunkts an der Stelle in Metern
-Face face_at(Frame* f, Next h, float3 o, float3 d, float px) {
-    Face s;
+Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
+    Side s;
     Pane a = pane_at(f, h.id, h.prim, h.bc);
     Instance* i = a.i;
     Mesh* m = f->meshes + i->mesh;

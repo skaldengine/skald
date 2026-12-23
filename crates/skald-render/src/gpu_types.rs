@@ -19,7 +19,8 @@ gpu! { pub struct ChunkGpu { sphere: [f32; 4], min_error: f32, max_parent: f32, 
 gpu! { pub struct InstanceGpu {
     m: [[f32; 4]; 3], p: [[f32; 4]; 3], skinned: u64, mesh: u32, flags: u32,
     scale: f32, snow: f32, glow: f32, variation: f32, tint: [f32; 4],
-    lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, decals: u64,
+    lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, wet: [f32; 2],
+    face: u64, decals: u64, pad: [u32; 2],
 } }
 gpu! { pub struct LayerGpu {
     base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4],
@@ -50,10 +51,20 @@ gpu! {
 pub struct RibbonVert { pos: [f32; 3], kind: f32, color: [f32; 4], uv: [f32; 2], seed: f32, pad: f32 } }
 gpu! { pub struct Stamp { pos: [f32; 2], dir: [f32; 2], len: f32, width: f32, depth: f32, pack: f32 } }
 gpu! {
-/// `kind`: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring
+/// `kind`: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring, 4 Buchstabe vom Bogen, 5 Bild, 6 Strich, 7 Kasten mit
+/// Rand. `sheet`: Bogen aus `View::sheets`, `frame`: Rahmen aus `View::frames`, beides ab 1, 0 = keiner
 pub struct UiItem {
     rect: [f32; 4], uv: [f32; 4], color: [f32; 4], color2: [f32; 4],
     radius: f32, soft: f32, kind: u32, param: f32,
+    sheet: u32, frame: u32, edge: f32, pad: f32,
+} }
+
+gpu! {
+/// Rahmen für mehrere Zeichen der Oberfläche. `m`: Zeilen der Abbildung (x, y, 1) auf den Schirm, mit einer Tiefe in der
+/// dritten Zeile steht er im Raum. `hide`: weicher Rand in Metern, an dem die Welt ihn verdeckt, 0 = immer vorn.
+/// `clip`: sichtbar ist nur x0, y0 bis x1, y1, gemessen vor der Abbildung
+pub struct UiFrame {
+    m: [[f32; 3]; 3], alpha: f32, hide: f32, pad: f32, clip: [f32; 4],
 } }
 
 gpu! { pub struct FrameGpu {
@@ -85,10 +96,14 @@ gpu! { pub struct FrameGpu {
     mists: u64, mists_n: u32, fog_far: f32,
     moss_base: u32, moss_norm: u32, moss_orm: u32, falls_n: u32,
     falls: u64,
-    treads: u64, treads_n: u32, pad_t: u32,
+    treads: u64, treads_n: u32, squeeze: f32,
     origin: [f32; 3], pad_o: u32,
     glass_n: u32, glass_tint: u32, glass_depth: u32, decals_n: u32, decals: u64,
     glass_mask: u32, pad_g: u32,
+    rays: [u32; 4],
+    reach: [f32; 4],
+    hit_shadows: u32, bounces: u32, water: u32, pad_q: u32,
+    air: u64,
 } }
 gpu! { pub struct DecalGpu {
     m: [[f32; 4]; 3], uv: [f32; 4], tint: [f32; 3], material: u32,

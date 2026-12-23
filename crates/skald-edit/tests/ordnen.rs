@@ -1,0 +1,115 @@
+//! Teilen, zusammenfassen, in Form bringen, Dinge mit Worten finden. Die Welt bleibt dabei dieselbe.
+mod hilfe;
+
+use hilfe::{Place, world};
+use skald_edit::{Project, json};
+use std::fmt::Write;
+
+/// Felsen in zwei Sorten durcheinander, auf denen Moos wächst, dazu Kisten und Lampen
+fn long() -> String {
+    let mut t =
+        "height = \"\"\n[env]\nfog = 0.1\n[[scatter]]\nmodels = [\"moos\"]\non = [\"fels\"]\ncount = 3\n".to_string();
+    for i in 0..40 {
+        let solid = if i % 7 < 3 { "collider = { shape = \"mesh\" }\n" } else { "" };
+        write!(t, "[[entity]]\nmodel = \"fels{}\"\npos = [{i}, 0, 1.50]\ntags = [\"fels\"]\n{solid}", i % 3).unwrap();
+        write!(t, "[[entity]]\nmodel = \"kiste\"\npos = [{i}, 1, 0]\nrot = [{}, 0, 0]\nsnow = -1\n", i * 9).unwrap();
+        write!(t, "[[light]]\npos = [{i}, 3, 0]\n").unwrap();
+    }
+    t + "[[entity]]\nname = \"held\"\nmodel = \"mann\"\n"
+}
+/// Alle Felsen in der Reihenfolge, in der sie entstehen: Danach richtet sich, wo das Moos wächst
+fn rocks(g: &Place) -> Vec<f32> {
+    let s = skald_core::scene::SceneDesc::load(&g.assets(), "s").unwrap();
+    let one = s.entity.iter().filter(|e| e.tags == ["fels"]).map(|e| e.pos.x);
+    let rows = s.place.iter().filter(|p| p.base.tags == ["fels"]).flat_map(|p| p.rows.iter().map(|r| r.pos.x));
+    one.chain(rows).collect()
+}
+
+#[test]
+fn a_long_scene_becomes_many_files() {
+    let g = Place::new("teilen", &[("scenes/s.toml", &long())]);
+    let (before, order) = (world(&g.assets(), "s"), rocks(&g));
+    let mut p = Project::new(g.game());
+    p.open_scene("s").unwrap();
+    let files = p.split("s", 70).unwrap();
+    let names: Vec<_> = files.iter().map(|f| f.file.as_str()).collect();
+    let want = ["fels", "fels_2", "lights", "lights_2", "things"].map(|n| format!("scenes/s/{n}.toml"));
+    assert_eq!((names[0], &names[1..]), ("scenes/s.toml", &want.each_ref().map(|n| n.as_str())[..]));
+    assert!(files.iter().all(|f| f.lines <= 70), "{files:?}");
+    assert_eq!(files.iter().map(|f| f.rows).sum::<usize>(), 80);
+    p.save().unwrap();
+    assert_eq!(world(&g.assets(), "s"), before);
+    assert_eq!(rocks(&g), order);
+    // Noch einmal ändert nichts, und ein Schritt zurück holt alles wieder
+    p.split("s", 70).unwrap();
+    assert!(!p.is_dirty());
+    p.undo();
+    p.save().unwrap();
+    assert_eq!(g.read("scenes/s.toml"), long());
+    assert!(!g.game().join("scenes/s/fels.toml").exists());
+    p.redo();
+    p.save().unwrap();
+    assert_eq!(world(&g.assets(), "s"), before);
+}
+#[test]
+fn headings_become_files() {
+    let part = |n: &str| format!("[[entity]]\nmodel = \"{n}\"\nname = \"{n}\"\npos = [1, 2, 3]\nglow = 3\n");
+    let t = format!(
+        "[env]\nfog = 0.1\n\n# ------ Mühle, Tor\n\n{}{}\n# ------ Lager\n{}{}\n# ------ Lager: Kram\n{}{}{}",
+        part("a"),
+        part("b"),
+        part("c"),
+        part("d"),
+        part("e"),
+        part("f"),
+        part("g")
+    );
+    let g = Place::new("abschnitte", &[("scenes/s.toml", &t)]);
+    let before = world(&g.assets(), "s");
+    let mut p = Project::new(g.game());
+    p.open_scene("s").unwrap();
+    p.split("s", 24).unwrap();
+    p.save().unwrap();
+    assert_eq!(world(&g.assets(), "s"), before);
+    assert_eq!(g.read("scenes/s.toml"), "[env]\nfog = 0.1\n\n");
+    assert!(g.read("scenes/s/muehle.toml").starts_with("# ------ Mühle, Tor\n\n[[entity]]"));
+    assert!(g.read("scenes/s/lager_kram.toml").contains("name = \"e\""));
+}
+#[test]
+fn format_is_done_after_once() {
+    let t =
+        "[env]\nfog = 0.1\nsnowfall = 0.5\n[[entity]]\npos = [1, 0, 0]\nscale = 1\nmodel = \"a\"\nname = \"x\"\n\n\n";
+    let g = Place::new("form", &[("scenes/s.toml", t)]);
+    let mut p = Project::new(g.game());
+    p.open_scene("s").unwrap();
+    p.format("scenes/s.toml").unwrap();
+    let once = p.text("scenes/s.toml").unwrap();
+    assert_eq!(once, "[env]\nfog = 0.1\n\n[[entity]]\nname = \"x\"\nmodel = \"a\"\npos = [1, 0, 0]\n");
+    p.format("scenes/s.toml").unwrap();
+    assert_eq!(p.text("scenes/s.toml").unwrap(), once);
+}
+#[test]
+fn things_are_found_by_words() {
+    let g = Place::new("worte", &[("scenes/s.toml", &long()), ("scenes/s/r.toml", ROWS)]);
+    let mut p = Project::new(g.game());
+    p.open_scene("s").unwrap();
+    let n = |w: &str| p.address("s", w).map(|v| v.len());
+    assert_eq!((n("held").unwrap(), n("tag:fels").unwrap(), n("kind:light,held").unwrap()), (1, 40, 41));
+    assert_eq!((n("group:hof").unwrap(), n("model:fass").unwrap(), n("env").unwrap()), (1, 1, 1));
+    let row = p.address("s", "r.toml:7").unwrap()[0];
+    assert_eq!(p.get(row, "pos"), Some(json!([4, 5, 6])));
+    assert_eq!(p.line(row), Some(7));
+    for (w, e) in [("nix", "nothing called"), ("r.toml:99", "only"), ("tag:nix", "matches"), ("ding:x", "use tag:")] {
+        let m = n(w).unwrap_err().to_string();
+        assert!(m.contains(e), "{m}");
+    }
+}
+const ROWS: &str = "[[place]]
+group = \"hof/ost\"
+model = \"fass\"
+rows = \"\"\"
+1 2 3
+# leer
+4 5 6
+\"\"\"
+";

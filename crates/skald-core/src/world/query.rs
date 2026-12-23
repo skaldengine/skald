@@ -35,6 +35,9 @@ impl World {
             "visible": e.visible,
             "distance": (e.pos.distance(self.cam.pos) as f64 * 100.0).round() / 100.0,
         });
+        if let Some(f) = self.whence(e) {
+            j["file"] = f.into();
+        }
         if let Some(c) = &e.char {
             j["yaw"] = c.yaw.rem_euclid(360.0).round().into();
             j["velocity"] = json!(round(c.vel));

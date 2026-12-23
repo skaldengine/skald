@@ -1,0 +1,13 @@
+[[entity]]
+model = "gang_huelle_naht"
+pos = [0, 0, 0]
+visible = false
+collider = { shape = "mesh" }
+tags = ["huelle"]
+
+[[entity]]
+model = "gang_huelle_innen"
+pos = [0, 0, 0]
+visible = false
+collider = { shape = "mesh" }
+tags = ["huelle"]

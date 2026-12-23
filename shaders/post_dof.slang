@@ -20,12 +20,12 @@ void dof(uint3 id: SV_DispatchThreadID) {
     float2 uv = (float2(id.xy) + .5) / pc.size;
     float c0 = coc(f, uv);
     float3 c = T2[pc.src].SampleLevel(S_LINEAR, uv, 0).rgb;
-    float w = 1;
+    float w = 1, n = pc.mode; // mode: Zahl der Proben
     float R = pc.size.y * .018 * min(f->aperture, 1.0);
     float j = blue2(f, id.xy, 7).x * 6.28;
-    for (int i = 1; i < 44; i++) {
-        float r = sqrt(float(i) / 44) * R, a = i * 2.39996 + j;
-        float2 u = uv + float2(cos(a), sin(a)) * r / pc.size;
+    for (int i = 1; i < n; i++) {
+        float r = sqrt(float(i) / n) * R, a = i * 2.39996 + j;
+        float2 u = uv + float2(cos(a) / f->squeeze, sin(a)) * r / pc.size;
         float cc = coc(f, u);
         float k = saturate(abs(cc) - r + 1.5);
         if (cc > c0 + 1) k *= saturate(abs(c0) * .5);

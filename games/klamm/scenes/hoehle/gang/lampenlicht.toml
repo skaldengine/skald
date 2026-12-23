@@ -1,0 +1,68 @@
+[[entity]]
+pos = [-6.635, 1.721, 121.544]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 2.4, radius = 0.06, range = 9, flicker = 0.3 }
+tags = ["lampenlicht"]
+
+[[entity]]
+pos = [-15.148, 2.461, 108.695]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 2.2, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[entity]]
+pos = [-16.218, 2.408, 101.788]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 4, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[entity]]
+pos = [-6.381, 1.175, 78.869]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 4, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[entity]]
+pos = [-15.129, 2.221, 95.993]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 2.4, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[entity]]
+pos = [-5.282, 0.728, 76.648]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 3, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[entity]]
+pos = [-1.957, 0.577, 74.167]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 4.5, radius = 0.12, range = 12, flicker = 0.12 }
+tags = ["lampenlicht"]
+
+[[entity]]
+pos = [7.414, 1.705, 55.574]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 4.5, radius = 0.12, range = 12, flicker = 0.12 }
+tags = ["lampenlicht"]
+
+[[entity]]
+pos = [10.142, 0.68, 66.288]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 6.5, radius = 0.25, range = 13, flicker = 0.1 }
+tags = ["lampenlicht"]
+
+[[entity]]
+pos = [2.123, 0.024, 64.478]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 4, radius = 0.2, range = 10, flicker = 0.1 }
+tags = ["lampenlicht"]
+
+[[entity]]
+pos = [-1.954, 3.66, 35.805]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 6, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[entity]]
+pos = [-4.491, 3.696, 30.37]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 6, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[place]]
+tags = ["lampenlicht"]
+light = { color = [1, 0.56, 0.24], flicker = 0.14, pos = [0, 0, 0], power = 2.6, radius = 0.1, range = 11 }
+rows = """
+-10.742 2.401 108.282
+-7.926 1.802 87.432
+1.573 2.604 48.952
+"""

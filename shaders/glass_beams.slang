@@ -41,7 +41,7 @@ void trace_beams(uint3 id: SV_DispatchThreadID) {
             out_->area = sq(2 * size / (BEAM - 1));
             return;
         }
-        Face a = face_at(f, h, o, d, .002);
+        Side a = face_at(f, h, o, d, .002);
         float3 past = a.p + d * 1e-4;
         if (a.g.kind != G_SOLID) {
             thr *= a.g.kind == G_VEIL ? 1 - a.g.opacity * .5

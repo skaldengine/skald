@@ -1,7 +1,7 @@
 //! Die Rahmendaten: alles, was die Shader über dieses Bild wissen. Gegenstück: `Frame` in shaders/common.slang
 use super::{eye::Eye, tracks};
 use crate::{
-    Env, LightGpu, MistGpu, Renderer, Tread, View,
+    Env, LightGpu, MistGpu, Quality, Renderer, Tread, View,
     gpu_types::{FrameGpu, InstanceGpu},
 };
 use bytemuck::Zeroable;
@@ -19,12 +19,15 @@ impl Renderer {
         self.scene(&mut d);
         sky(&mut d, &v.env, self.skies.get(&v.env.sky_image).copied());
         look(&mut d, v);
+        let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, eye.pos, d.sun_dir.into());
+        d.air = cmd.data(&[air]);
         d.time = v.time;
         d.dt = v.dt.max(1e-4);
         d.debug = v.debug;
         d.number = self.n as u32;
         d.reset = reset;
         d.origin = self.origin.into();
+        quality(&mut d, &self.quality);
         d
     }
 
@@ -117,12 +120,22 @@ fn sky(d: &mut FrameGpu, e: &Env, photo: Option<(u32, [f32; 3])>) {
     d.snowfall = e.snowfall;
 }
 
+/// Was der Spieler sich leistet
+fn quality(d: &mut FrameGpu, q: &Quality) {
+    let traced = |r: crate::Rays| if q.gi { r.stride() } else { 0 };
+    d.rays = [q.shadows.stride().max(1), traced(q.indirect), traced(q.reflections), q.samples.clamp(1, 4)];
+    d.reach = [q.indirect_reach, q.reflection_reach, q.reflection_rough, 0.0];
+    (d.hit_shadows, d.bounces) = (q.hit_shadows as u32, q.bounces);
+    d.water = (q.water as u32).max(1);
+}
+
 /// Kamera als Gerät und die Entwicklung des Bildes
 fn look(d: &mut FrameGpu, v: &View) {
     let (c, e) = (&v.cam, &v.env);
     d.see_through = c.see_through;
     d.focus = c.focus;
     d.aperture = c.aperture;
+    d.squeeze = c.squeeze.max(1.0);
     d.exposure = e.exposure;
     d.grade_lift = e.lift;
     d.saturation = e.saturation;

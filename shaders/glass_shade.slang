@@ -46,14 +46,19 @@ void shade_glass(uint3 g: SV_GroupID, uint3 l: SV_GroupThreadID) {
     HAZE = fog_to(f, uv, px, z);
     uint s = seed_of(px, f->number, 11);
     float zap = blue2(f, px, 13).x;
-    Sight r = sight(f, uv, d, lo, hi, 3, zap, s);
-    if (!r.any) return;
-    if (r.first.g.dispersion > 0 && r.bent) {
-        float3 a = sight(f, uv, d, lo, hi, 0, zap, s).c, b = sight(f, uv, d, lo, hi, 2, zap, s).c;
-        r.c = float3(a.r, r.c.g, b.b);
+    // Was Farben trennt, wird für Rot und Blau noch einmal verfolgt
+    Sight r = {};
+    [loop] for (uint k = 0; k < 3; k++) {
+        Sight w = sight(f, uv, d, lo, hi, k == 0 ? 3 : k * 2 - 2, zap, s);
+        if (k == 0) r = w;
+        else if (k == 1) r.c.r = w.c.r;
+        else r.c.b = w.c.b;
+        if (!r.any || !r.bent || r.first.g.dispersion <= 0) break;
     }
+    if (!r.any) return;
+    if (lum(r.shine.w) > .001) r.c += glints(f, r.shine, s);
     float2 u = blue2(f, px, 14);
-    [unroll] for (int k = 0; k < 2; k++)
+    [loop] for (uint k = 0; k < 2; k++)
         if (lum(r.mirror[k].w) > .0015) r.c += mirrored(f, r.mirror[k], u, s);
     float3 c = r.c * HAZE.a + HAZE.rgb;
     float far = max(min(z, 900) - f->fog_far, 0);

@@ -6,6 +6,7 @@ mod cook;
 mod file;
 mod foliage;
 mod hierarchy;
+mod morph;
 mod pack;
 mod parts;
 mod raw;
@@ -14,6 +15,7 @@ mod shrink;
 #[cfg(test)]
 mod tests;
 mod types;
+pub use morph::*;
 pub use pack::*;
 pub use raw::RawMesh;
 pub use types::*;

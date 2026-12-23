@@ -5,8 +5,9 @@ use super::{
     glass::Glass,
     pipes::{F16, overlay},
     water::Water,
+    weather::Weather,
 };
-use crate::{Particle, RibbonVert};
+use crate::{AIR_WEATHER, Particle, RibbonVert};
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use skald_gpu::{Attach, Cmd, Pipe, Pipelines};
@@ -47,9 +48,12 @@ impl Particles {
             self.draw(cmd, x, fog, [im.near.tex, 1], |_| {});
         }
     }
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, water: &Water, fog: &Fog, glass: &Glass) {
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, water: &Water, fog: &Fog, glass: &Glass, weather: &Weather) {
         let side = glass.seen(x).map_or([0, 0], |im| [im.near.tex, 2]);
-        self.draw(cmd, x, fog, side, |c| water.draw_spray(c, x));
+        self.draw(cmd, x, fog, side, |c| {
+            water.draw_spray(c, x);
+            weather.draw_fall(c, x);
+        });
     }
     fn draw(&self, cmd: &mut Cmd, x: &Ctx, fog: &Fog, [near, side]: [u32; 2], spray: impl FnOnce(&Cmd)) {
         let (v, pl) = (x.v, x.pl);
@@ -66,9 +70,9 @@ impl Particles {
             let pp = PartPush { p: cmd.data(&parts), ..bp };
             cmd.sampled(&[fog.light(x)]);
             cmd.render(&[Attach { img: &x.t.hdr[x.cur], clear: None }], None, |c| {
-                if v.env.snowfall > 0.0 {
+                if v.env.snowfall > 0.0 && v.air.gpu.on & AIR_WEATHER == 0 {
                     c.bind(pl.get(self.flakes), &pp);
-                    c.draw(FLAKES * 6, 1);
+                    c.draw((FLAKES as f32 * x.crowd) as u32 * 6, 1);
                 }
                 spray(c);
                 if !v.ribbons.is_empty() {

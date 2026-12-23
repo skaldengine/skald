@@ -35,27 +35,48 @@ bool pick_lamp(Frame* f, float3 p, inout uint s, out float3 dir, out float dist,
     e *= sum / best;
     return true;
 }
-/// Licht, das an einem Punkt in der Schwebe ankommt und zum Auge gestreut wird. n = 0: nach allen Seiten,
-/// sonst eine matte Fläche
+/// Umgebungslicht in der Schwebe (n = 0) oder auf einer matten Fläche
+float3 dim(Frame* f, float3 n) { return f->ambient * (dot(n, n) > .5 ? lerp(.35, 1, n.y * .5 + .5) : .75); }
+/// Sonne und eine Lampe, die an einem Punkt in der Schwebe ankommen und zum Auge gestreut werden. n = 0: nach allen
+/// Seiten, sonst eine matte Fläche. Eine Schleife statt zweier Abschnitte: Jede Strahlenfrage steht so nur einmal da
 float3 light_in(Frame* f, float3 p, float3 d, float3 n, inout uint s) {
     bool flat = dot(n, n) > .5;
-    float3 c = 0, t, b;
-    float nl = flat ? dot(n, f->sun_dir) : 1;
-    if (lum(f->sun_color) > 0 && nl > 0) {
-        basis(f->sun_dir, t, b);
-        float r = sqrt(rnd(s)) * f->sun_radius, a = 6.2832 * rnd(s);
-        float3 l = normalize(f->sun_dir + (t * cos(a) + b * sin(a)) * r);
-        if (!shadowed(f, p, l, .001, 300, 1))
-            c += f->sun_color * through(f, p, l, 300) * (flat ? nl : .5 * lobe(dot(d, l)));
+    float3 c = 0;
+    [loop] for (uint k = 0; k < 2; k++) {
+        float3 l = f->sun_dir, e = f->sun_color;
+        float di = 300, r = 0;
+        if (k == 0) {
+            float3 t, b;
+            basis(l, t, b);
+            float w = sqrt(rnd(s)) * f->sun_radius, a = 6.2832 * rnd(s);
+            l = normalize(l + (t * cos(a) + b * sin(a)) * w);
+        } else if (!pick_lamp(f, p, s, l, di, e, r))
+            break;
+        e *= flat ? saturate(dot(n, l)) : .5 * lobe(dot(d, l));
+        float far = di - (k == 0 ? 0 : max(.03, r * 1.2));
+        if (lum(e) > 0 && !shadowed(f, p, l, .001, far, 1)) c += e * through(f, p, l, far);
     }
-    float3 l, e;
-    float di, r;
-    if (pick_lamp(f, p, s, l, di, e, r)) {
-        nl = flat ? saturate(dot(n, l)) : .5 * lobe(dot(d, l));
-        if (nl > 0 && !shadowed(f, p, l, .001, di - max(.03, r * 1.2), 1)) c += e * nl * through(f, p, l, di);
-    }
-    return c / PI + f->ambient * (flat ? lerp(.35, 1, n.y * .5 + .5) : .75);
+    return c / PI;
 }
+/// Alles, was ein Schritt des Wegs beleuchtet haben will. Umgebungslicht bekommt jedes, Strahlen nur eines, nach Stärke
+struct Ask {
+    float3 c, p, n, w;
+    float sum;
+    [mutating]
+    void add(Frame* f, float3 share, float3 at, float3 normal, inout uint s) {
+        c += share * dim(f, normal);
+        float g = lum(share);
+        sum += g;
+        if (g > 0 && rnd(s) * sum <= g) {
+            p = at;
+            n = normal;
+            w = share / g;
+        }
+    }
+    float3 answer(Frame* f, float3 d, inout uint s) {
+        return sum > 1e-4 ? c + w * sum * light_in(f, p, d, n, s) : c;
+    }
+};
 
 /// Risse und Blasen auf einem Stück Weg: Flächen, an denen das Rauschen durch die Mitte geht.
 /// x: Deckkraft, y: Funkeln, z: wo
@@ -97,8 +118,8 @@ float3 flaws(Glass g, float3 lp, float3 ld, float t, float j) {
     return float3(a, glint, a > 0 ? at / a : t);
 }
 
-/// Ein Stück Weg durch einen Körper: schwächt thr, sammelt Licht in rad
-void body(Frame* f, Glass g, uint inst, float3 o, float3 d, float t, inout float3 thr, inout float3 rad, inout uint s) {
+/// Ein Stück Weg durch einen Körper: schwächt thr, meldet an, was Licht braucht
+void body(Frame* f, Glass g, uint inst, float3 o, float3 d, float t, inout float3 thr, inout Ask ask, inout uint s) {
     if (g.flaws > 0) {
         Instance* i = f->instances + inst;
         // Ort und Richtung im Modell, damit die Risse mitwandern
@@ -108,15 +129,15 @@ void body(Frame* f, Glass g, uint inst, float3 o, float3 d, float t, inout float
         float3 ld = (i->m0.xyz * d.x + i->m1.xyz * d.y + i->m2.xyz * d.z) * k;
         float3 w = flaws(g, lp, ld, min(t, g.flaw_size * 8), rnd(s));
         if (w.x > .003) {
-            float3 l = light_in(f, o + d * w.z, d, 0, s);
-            rad += thr * exp(-g.absorb * w.z) * l * lerp(float3(.85), g.haze_color, .5) * (w.x + w.y * 3);
+            float3 l = lerp(float3(.85), g.haze_color, .5) * (w.x + w.y * 3);
+            ask.add(f, thr * exp(-g.absorb * w.z) * l, o + d * w.z, 0, s);
             thr *= 1 - w.x;
         }
     }
     if (g.haze > 0) {
         float w = 1 - exp(-g.haze * t);
         float x = -log(1 - rnd(s) * w) / g.haze;
-        if (w > .002) rad += thr * exp(-g.absorb * x) * g.haze_color * w * light_in(f, o + d * x, d, 0, s);
+        if (w > .002) ask.add(f, thr * exp(-g.absorb * x) * g.haze_color * w, o + d * x, 0, s);
         thr *= 1 - w;
     }
     thr *= exp(-g.absorb * t);

@@ -1,7 +1,9 @@
 // Eine Fläche beleuchten: Sonne, indirektes Licht und Spiegelung treffen auf das Material.
 #pragma once
 #include "brdf.slang"
+#include "composite_face.slang"
 #include "composite_types.slang"
+#include "fur_light.slang"
 #include "math.slang"
 #include "noise.slang"
 
@@ -62,6 +64,38 @@ float3 crystals(Frame* f, Pixel s, float3 di, float3 sun) {
     float g = pow(saturate(dot(cn, normalize(s.v + f->sun_dir))), 420);
     float gl = pow(saturate(dot(cn, normalize(s.v + ls))), 420);
     return (s.special - .5) * 2 * (sun * g * 9 + di * gl * 60);
+}
+
+/// Fell: die Wurzeln liegen im Dunkeln, die Spitzen fangen das Licht
+float3 fur(Frame* f, Pixel s, float3 t) {
+    float deep = lerp(s.ao, 1, .25), nv = max(dot(s.n, s.v), .02);
+    float3 sun = f->sun_color * s.sun * deep;
+    float3 c = sun * hair_scatter(t, s.n, s.v, f->sun_dir, s.albedo, lum(s.sun) * s.ao);
+    c += sun * saturate(dot(s.n, f->sun_dir) * 1.6 + .5) * hair_shine(t, s.v, f->sun_dir, s.albedo, s.rough, .6 * s.ao);
+    c += s.albedo * s.diff * lerp(s.ao, 1, .3 * s.albedo.g);
+    // Umgebung: am stärksten quer zur Strähne, am Rand scheint der Himmel durch die Spitzen
+    float3 q = normalize(s.v - t * dot(s.v, t));
+    c += s.spec * env_brdf(float3(.0465), max(s.rough, .45), max(dot(q, s.v), .02)) * s.ao * .6;
+    return c + s.diff * lerp(s.albedo, float3(1), .15) * pow(1 - nv, 3) * .35 * s.ao;
+}
+
+/// Haut, Haar und Augen haben eigene Regeln
+float3 flesh(Frame* f, Pixel s, int2 px) {
+    Flesh q;
+    q.p = s.p;
+    q.n = s.n;
+    q.g = oct_dec(T2[pc.normal].Load(int3(px, 0)).zw * 2 - 1);
+    q.v = s.v;
+    q.albedo = s.albedo;
+    q.ao = s.ao;
+    q.rough = s.rough;
+    q.y = s.metal;
+    q.sun = lum(s.sun);
+    q.diff = s.diff;
+    q.spec = s.spec;
+    return is_kind(s.special, K_SKIN) ? skin_surface(f, q, px)
+        : is_kind(s.special, K_HAIR)  ? hair_surface(f, q)
+                                      : eye_surface(f, q);
 }
 
 float3 surface(Frame* f, Pixel s) {

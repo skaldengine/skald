@@ -1,7 +1,7 @@
 //! Netze: ein Buffer je Netz mit Ecken, Clustern, Raytracing-Daten und Materialtabelle.
 use super::{
     Reach, Resources,
-    material::{CUTOUT, Clear},
+    material::{CUTOUT, Clear, FLESH, blows},
     pack::Packed,
 };
 use crate::gpu_types::MeshGpu;
@@ -18,9 +18,14 @@ pub struct GpuMesh {
     /// Fehlt, solange das Netz entladen ist
     pub buf: Option<Buffer>,
     pub skin: u64,
+    /// Formziele: Platz je Ecke und alle Einträge
+    pub morph_of: u64,
+    pub morphs: u64,
     pub vertex_count: u32,
     pub rt_tris: u32,
     pub rt_all: u32,
+    /// So viele Ecken braucht das nahe und das ferne Raytracing-Netz
+    pub rt_need: [u32; 2],
     pub info: skald_asset::MeshInfo,
     pub blas: Option<Accel>,
     pub center: Vec3,
@@ -33,6 +38,10 @@ pub struct GpuMesh {
     pub cut: bool,
     /// Was daran durchsichtig ist
     pub clear: Clear,
+    /// Hat Haare, die im Wind wehen
+    pub blows: bool,
+    /// Hat Haut, in der Licht wandert
+    pub flesh: bool,
     /// Materialtabelle steht im Buffer. Sonst schreibt sie [`Resources::commit`]
     pub linked: bool,
     /// Stand der Materialnummern darin
@@ -41,12 +50,13 @@ pub struct GpuMesh {
     pub reach: Arc<Reach>,
 }
 
-/// Nummern der Materialien und welche davon Blätter ausschneiden: Stand für einen Hintergrund-Thread
+/// Nummern der Materialien und ihre Schalter: Stand für einen Hintergrund-Thread
 #[derive(Clone, Default)]
 pub struct Names {
     ids: HashMap<String, u32>,
     edition: u32,
-    cut: Vec<bool>,
+    flags: Vec<u32>,
+    flesh: Vec<bool>,
     kinds: Vec<u32>,
 }
 impl Names {
@@ -65,7 +75,9 @@ impl GpuMesh {
         let p = Packed::new(m, &ids);
         let buf = l.buffer(name, &p.data)?;
         let mut g = p.mesh(name, m, buf);
-        g.cut = ids.iter().any(|i| names.cut[*i as usize]);
+        let flags: Vec<u32> = ids.iter().map(|i| names.flags[*i as usize]).collect();
+        (g.cut, g.blows) = (flags.iter().any(|f| f & CUTOUT != 0), blows(&flags));
+        g.flesh = ids.iter().any(|i| names.flesh[*i as usize]);
         g.clear = Clear::of(ids.iter().map(|i| names.kinds[*i as usize]));
         if g.rt_tris > 0 && g.skin == 0 {
             g.blas = Some(l.blas(&g.geo(!g.cut))?);
@@ -100,7 +112,8 @@ impl Resources {
         Names {
             ids: self.material_ids.clone(),
             edition: self.edition,
-            cut: self.materials.iter().map(|m| m.flags & CUTOUT != 0).collect(),
+            flags: self.materials.iter().map(|m| m.flags).collect(),
+            flesh: self.materials.iter().map(|m| m.flags & FLESH != 0).collect(),
             kinds: self.materials.iter().map(|m| m.glass.kind).collect(),
         }
     }

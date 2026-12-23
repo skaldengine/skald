@@ -2,6 +2,7 @@
 
 import numpy as np
 
+import szenen
 from orte import ROOT
 from .bauwerk import bruestung, feuerschalen, rohbau, tageslicht
 from .buch import Buch, KOPF
@@ -32,5 +33,5 @@ def szene():
     ampeln(r, ding, licht)
     rand_oeffnung(r, ding)
     dunst(tab)
-    open(ROOT + "/games/klamm/scenes/hoehle.toml", "w", encoding="utf8", newline="\n").write(KOPF + "\n".join(buch.T))
+    szenen.schreibe(ROOT + "/games/klamm", "hoehle", KOPF + "\n".join(buch.T), andere=("gang",))
     print("Szene:", len(buch.T), "Einträge,", buch.lichter, "Lichter")
