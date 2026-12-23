@@ -110,7 +110,7 @@ impl Gpu {
             self.image_view(raw, d, format, usage, range)
         };
         let view = mk(0, d.mips, d.format)?;
-        let tex = self.sampled.lock().get();
+        let tex = self.sampled.lock().get()?;
         let layout = if aspect == vk::ImageAspectFlags::DEPTH {
             vk::ImageLayout::DEPTH_READ_ONLY_OPTIMAL
         } else {
@@ -121,7 +121,7 @@ impl Gpu {
         if d.usage.contains(vk::ImageUsageFlags::STORAGE) {
             for m in 0..d.mips {
                 let v = mk(m, 1, store)?;
-                let s = self.storage.lock().get();
+                let s = self.storage.lock().get()?;
                 self.write_image(1, s, vk::DescriptorType::STORAGE_IMAGE, v, vk::ImageLayout::GENERAL);
                 mip_views.push(v);
                 rw.push(s);
