@@ -95,6 +95,12 @@ impl Pilot {
     pub fn drive(&mut self, car: &Car, r: &Road, l: &Line, pace: &Pace, near: &[Other], dt: f32) -> Pedals {
         let at = car.origin();
         let Some(me) = r.place(at) else {
+            // Über das Ende einer Etappe hinausgerollt: Dort bleibt er
+            if r.beyond(at) {
+                self.lost = 0.0;
+                let brake = if car.speed() > 0.6 { 1.0 } else { 0.0 };
+                return Pedals { brake, hand: 1.0 - brake, pilot: true, ..Default::default() };
+            }
             self.lost += dt;
             return Pedals { brake: 1.0, pilot: true, ..Default::default() };
         };
@@ -168,7 +174,9 @@ impl Pilot {
         target = target.min(self.mood.pace.unwrap_or(f32::MAX));
         // Hinter einem, der steht, wartet er nicht ewig: Dann zählt es als festgefahren
         let long = car.desc.size[0] * 0.5;
-        let hopes = if pit.is_none() && self.jammed(r, me.s, long, most, near) { target } else { 0.0 };
+        let out = r.run_out(me.s, long);
+        target = target.min(out.unwrap_or(f32::MAX));
+        let hopes = if pit.is_none() && out.is_none() && self.jammed(r, me.s, long, most, near) { target } else { 0.0 };
         target = target.min(most);
         let ahead = (next - near_v) / 4.0 * v;
         if let Some((p, stop)) = &pit {
