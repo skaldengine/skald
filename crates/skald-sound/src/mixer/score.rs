@@ -70,6 +70,8 @@ impl Score {
                 let wait = self.leads.then(|| self.until(at)).flatten().or(Some(0));
                 if self.stings.len() < 8 {
                     self.stings.push(Sting { feed, gain, wait });
+                } else {
+                    let _ = back.push(Back::Feed(feed));
                 }
             }
             Tune::Stop(fade) => {
