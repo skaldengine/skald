@@ -20,6 +20,7 @@ pub use load::Track;
 pub use parts::Part;
 pub use scars::Scars;
 pub use skald_scene::cars::{Assist, Make, model_of};
+pub(crate) use soil::snow;
 pub use tick::put_back;
 
 use crate::world::World;

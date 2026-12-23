@@ -17,6 +17,7 @@ mod keep;
 mod kind;
 mod lens;
 mod lights;
+mod mire;
 mod mood;
 mod mount;
 mod others;
@@ -135,6 +136,7 @@ pub struct World {
     /// Die letzten Sekunden als Haltungen, `tape` im Skript
     pub reel: Option<Box<crate::reel::Reel>>,
     pub stamps: Vec<Stamp>,
+    mire: mire::Mire,
     pub decals: decals::Decals,
     pub water: Arc<WaterSet>,
     /// Gezeiten, Dünung und gerechnete Becken dazu
