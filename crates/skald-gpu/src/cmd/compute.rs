@@ -8,7 +8,7 @@ impl Cmd {
         self.push(p);
         unsafe {
             self.gpu.dev.cmd_bind_pipeline(self.raw, vk::PipelineBindPoint::COMPUTE, pipe);
-            self.gpu.dev.cmd_dispatch(self.raw, g[0], g[1], g[2]);
+            self.gpu.dev.cmd_dispatch(self.raw(), g[0], g[1], g[2]);
         }
     }
     /// Dispatch über eine Pixelfläche mit 8×8-Gruppen.
@@ -19,7 +19,7 @@ impl Cmd {
         self.push(p);
         unsafe {
             self.gpu.dev.cmd_bind_pipeline(self.raw, vk::PipelineBindPoint::COMPUTE, pipe);
-            self.gpu.dev.cmd_dispatch_indirect(self.raw, b.raw, offset);
+            self.gpu.dev.cmd_dispatch_indirect(self.raw(), b.raw, offset);
         }
     }
 }

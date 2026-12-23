@@ -12,6 +12,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | Crate | Responsibility |
 |---|---|
 | `skald-files` | The one way to read files: loose in the project, from pack files in a finished game. Also writes the packs. |
+| `skald-work` | The processor: measures parts of a frame, spreads work over the cores, holds limits and the history of measurements. Knows nothing about games. |
 | `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
@@ -24,7 +25,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-scene` | The scene format with all keys and defaults, prefabs, zones, height maps |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound` and `skald-net`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound` and `skald-net`, and everything may use `skald-work`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 
@@ -58,7 +59,7 @@ The price: a small function is not inlined into another module on its own. Write
 
 There is exactly one descriptor set, holding up to 16,384 sampled images, 4,096 storage images, the samplers and the acceleration structures. Shaders index into it. Buffers are not bound at all, they are passed as 64-bit addresses. All pipelines share one layout with 128 bytes of push constants.
 
-Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers.
+Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers. It collects them until the next dispatch, draw or copy and then records one command for all. Whoever records commands of their own takes the command buffer from `cmd.raw()`, which writes the waiting barriers first.
 
 Shaders are written in Slang and compiled to SPIR-V by `slangc`. Every pipeline is built before the first frame, so nothing compiles during play. In dev mode a changed shader is recompiled together with everything that includes it, and if it does not compile, the previous version stays active.
 
@@ -191,6 +192,8 @@ Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn w
 
 ## Streaming
 
+At the start everything that can go side by side does: files, skies and the world are read and built while the window and the graphics card are still opening, shaders while models and textures arrive. Textures come at 512 × 512 first and become finer as long as something else is not ready. The log says how long each part was waited for (`Loaded after …`) and when the game begins.
+
 While the game runs, one thread fetches models and textures, one at a time and in pieces of at most 8 MB per frame. The game only hooks in what is complete. Texture files store each mip separately, so a coarse version costs only its own bytes. Every twelve frames the engine has looked at all things once and knows for each texture set how many texels can be seen. Sets that are too coarse are fetched again, the worst first, sets that have been finer than necessary for six seconds are replaced by smaller ones.
 
 [Zones](scene-format.md#zone-parts-of-a-large-world) and prepared scenes are built on threads of their own. A zone enters the world a fixed number of frames after it was called, 200 things per frame, so that a recording plays the same way every time.
@@ -209,6 +212,19 @@ The navigation mesh is built from the same colliders and height maps, in tiles o
 
 Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains, or on the triangles of the model if it is listed in `fabrics.toml`. When a character falls, a body per limb takes over, and motors in the joints pull towards the animation. See [Physics](physics.md) and [Animation](animation.md).
 
+Most of the tens of thousands of entities of a scene are plants and stones that never change. So `world.entities` keeps two bytes beside each of them: what it is (a character, attached, a loose body, a light, named, something to climb), and whether it was touched in this frame or the last. A loop asks for what it needs and only visits that, everything else costs a glance at two bytes:
+
+```rust
+for e in w.entities.of(CHAR) { … }                 // or LOOSE | HANGS, several at once
+let mut k = 0;
+while let Some(i) = w.entities.next(k, CHAR) {     // when the loop changes the world meanwhile
+    k = i + 1;
+    w.entities[i].pos.y += 1.0;                    // changing one marks it
+}
+```
+
+`entities[i]` for writing and `iter_mut()` set the mark, so `iter_mut()` over all makes everything count as moved: it belongs into rare events, not into a frame. Previous positions for motion blur, ground effects and the snapshots of [rollback](#playing-together) all read these marks.
+
 ## Playing together
 
 [Networking](networking.md) sits around the simulation, in `skald-core/src/net/`, and does nothing until a script asks for `skald/net`. There are two models.
@@ -218,6 +234,32 @@ Animation clips describe where hands, feet, hips and blade are. The engine solve
 **Rollback.** Everybody computes everything from the same input. While input of others is guessed, a snapshot is kept every three steps: of the scene only what differs from its beginning, of the scripts all tables and captured variables that can be reached. When a guess was wrong, the nearest snapshot before it comes back and the steps are computed again without sound and particles.
 
 Below both, `skald-net` turns messages into packets. It has no threads and no clock: it is given packets and the time, and says what to send. That is why the tests can put it behind a simulated line with loss, delay and changed order, and get the same result every time.
+
+## Work on the processor
+
+Three things in `skald-work` are meant for every part of the engine.
+
+**Measuring.** `part!("physics")` measures the rest of the block it stands in. Parts nest, the same name twice in one parent adds up, and `skald perf cpu`, `skald test`, `--bench` and the search for hitches all read them. On a thread that nobody watches it is one comparison.
+
+```rust
+use skald_work::part;
+
+part!("poses");              // until the end of this block
+let _other = skald_work::enter("faces");   // the same with a value, ends with drop
+```
+
+**Spreading.** `rayon` is right for loading, where a job takes milliseconds. Within a frame a job takes microseconds, and a thread that waits for others must not pick up a piece of loading meanwhile. For that there is a small pool of its own, at most seven helpers that stay awake for a moment after each job:
+
+```rust
+skald_work::each(len, grain, |k| …);                   // f(k) for all k, `grain` at a time
+skald_work::each_with(&mut characters, 1, |k, c| …);   // each gets its own thing, mutably
+let (a, b) = skald_work::join(|| …, || …);             // both at the same time
+let list = skald_work::gather(len, grain, |range, out| …); // each piece appends to its own list, joined in order
+```
+
+All of them return when everything is done, may borrow from the caller, and compute on the calling thread too. Rules that keep the same recording giving the same result: what happens to one thing depends only on that thing and on what nobody changes meanwhile. No random numbers, no sums over all in the order of arrival. Collect results by number and add them up afterwards. Never hold a lock while calling one of them. `skald test` plays each bot on one core, there they run one after the other: a bot and a window must agree anyway.
+
+**Lending.** `Lent<T>` holds something that another thread may work with for a while. The renderer sits in one: `lend(f)` starts `f` with it on a thread of its own, and whoever touches it before `f` is done waits, without any further code. So every command and every change to the renderer stays correct, and only the usual path, where nobody needs it during the step, gains time. That is how [drawing beside the game](performance.md#drawing-beside-the-game) works: the view of the world is collected first, it owns everything it shows, then the game goes on.
 
 ## Settings of the player
 

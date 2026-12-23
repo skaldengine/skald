@@ -8,10 +8,15 @@ use crate::{
 };
 use glam::Vec3;
 use skald_gpu::Cmd;
+use skald_work::gather;
 use std::{collections::HashMap, sync::Arc};
 
+/// So viele Einträge schreibt ein Kern am Stück
+const GRAIN: usize = 256;
+
 pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins: &Skins) -> Vec<InstanceGpu> {
-    let mut paints = Paints { cmd, res, known: HashMap::new() };
+    let mut paints = Paints { res, known: HashMap::new() };
+    things.iter().for_each(|i| paints.add(cmd, i));
     let pool = res.pool.as_ref().map_or(0, |b| b.addr);
     let entry = |i: &Instance| {
         let m = &res.meshes[i.mesh as usize];
@@ -42,7 +47,7 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             }),
         }
     };
-    things.iter().map(entry).collect()
+    gather(things.len(), GRAIN, |r, out| out.extend(things[r].iter().map(entry)))
 }
 
 fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
@@ -77,18 +82,22 @@ fn stretch(i: &Instance) -> f32 {
 
 /// Umgefärbte Dinge bekommen eine eigene Materialtabelle, gleiche teilen sie sich
 struct Paints<'a> {
-    cmd: &'a Cmd,
     res: &'a Resources,
     known: HashMap<(u32, usize), u64>,
 }
 impl Paints<'_> {
-    fn table(&mut self, i: &Instance) -> u64 {
-        let (cmd, ids) = (self.cmd, &self.res.material_ids);
-        let g = &self.res.meshes[i.mesh as usize];
-        let Some(p) = &i.paint else { return g.gpu.materials };
-        *self.known.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
+    fn add(&mut self, cmd: &Cmd, i: &Instance) {
+        let Some(p) = &i.paint else { return };
+        let ids = &self.res.material_ids;
+        self.known.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
             let id = |n: &String| ids.get(p.get(n).unwrap_or(n)).or(ids.get(n)).copied().unwrap_or(0);
-            cmd.data(&g.material_names.iter().map(id).collect::<Vec<u32>>())
-        })
+            cmd.data(&self.res.meshes[i.mesh as usize].material_names.iter().map(id).collect::<Vec<u32>>())
+        });
+    }
+    fn table(&self, i: &Instance) -> u64 {
+        match &i.paint {
+            Some(p) => self.known[&(i.mesh, Arc::as_ptr(p) as usize)],
+            None => self.res.meshes[i.mesh as usize].gpu.materials,
+        }
     }
 }

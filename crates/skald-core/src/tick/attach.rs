@@ -1,7 +1,7 @@
 //! Angehängtes: Waffen in der Hand, Dinge an Knochen. Folgt in jedem Bild seinem Träger.
 use crate::{
     scene::quat_deg,
-    world::{Attach, AttachTo, Char, World},
+    world::{Attach, AttachTo, Char, HANGS, World},
 };
 use glam::{Mat3, Mat4, Quat, Vec3};
 
@@ -34,7 +34,9 @@ impl World {
     }
     /// Angehängtes folgt seinem Träger.
     pub fn follow(&mut self) {
-        for i in 0..self.entities.len() {
+        let mut k = 0;
+        while let Some(i) = self.entities.next(k, HANGS) {
+            k = i + 1;
             let Some(a) = self.entities[i].attach.clone() else { continue };
             let Some(p) = self.get(a.parent) else { continue };
             let s = Mat4::from_scale(Vec3::splat(p.scale.x));

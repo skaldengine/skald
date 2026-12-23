@@ -191,8 +191,8 @@ impl Upscaler for Dlss {
         let tag =
             |(r, k): (&Resource, u32)| Tag { resource: r, kind: k, extent: [0, 0, r.w, r.h], ..Default::default() };
         let tags: Vec<_> = res.iter().zip(TAGS).map(tag).collect();
-        check("take the pictures", unsafe { (api.tags)(token, &port, tags.as_ptr(), tags.len() as u32, cmd.raw) })?;
-        let r = unsafe { (api.evaluate)(DLSS, token, &(&raw const port).cast(), 1, cmd.raw) };
+        check("take the pictures", unsafe { (api.tags)(token, &port, tags.as_ptr(), tags.len() as u32, cmd.raw()) })?;
+        let r = unsafe { (api.evaluate)(DLSS, token, &(&raw const port).cast(), 1, cmd.raw()) };
         cmd.rebind();
         check("draw this frame", r)
     }

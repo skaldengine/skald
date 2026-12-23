@@ -1,8 +1,9 @@
 //! Fertige Netze (`.skm`) schreiben und lesen.
-use super::{MESH_VERSION, Mesh, MeshInfo};
+use super::{MESH_VERSION, Mesh, MeshInfo, Vertex};
 use crate::packed;
 use anyhow::{Result, ensure};
 use bytemuck::{Pod, Zeroable};
+use glam::Vec3;
 use std::{io::Read, path::Path};
 
 impl Mesh {
@@ -44,6 +45,28 @@ impl Mesh {
             info,
         })
     }
+}
+
+impl Mesh {
+    /// Nur die groben Dreiecke aus der Datei, ohne den Rest im Speicher zu halten
+    pub fn faces(path: &Path) -> Result<Vec<[Vec3; 3]>> {
+        let (mut z, info) = open(path)?;
+        let l = info.lens;
+        let points: Vec<Vec3> = field::<Vertex>(&mut z, l[0])?.iter().map(|v| v.pos.into()).collect();
+        let between = l[1..5].iter().sum::<usize>() as u64;
+        ensure!(
+            std::io::copy(&mut z.by_ref().take(between), &mut std::io::sink())? == between,
+            "the file is incomplete"
+        );
+        Ok(triples(&field(&mut z, l[5])?, |i| points[i]))
+    }
+    /// Dieselben aus einem ganzen Netz
+    pub fn coarse(self) -> Vec<[Vec3; 3]> {
+        triples(&self.rt_indices, |i| self.vertices[i].pos.into())
+    }
+}
+fn triples(i: &[u32], at: impl Fn(usize) -> Vec3) -> Vec<[Vec3; 3]> {
+    i.chunks_exact(3).map(|t| [0, 1, 2].map(|k| at(t[k] as usize))).collect()
 }
 
 /// Kopf lesen und prüfen, ob das Format noch gilt

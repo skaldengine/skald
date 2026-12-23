@@ -6,6 +6,7 @@ use super::{
 use crate::session::Session;
 use anyhow::Result;
 use skald_core::input::Input;
+use std::sync::Arc;
 
 impl App {
     pub(super) fn session(&mut self) -> Option<&mut Session> {
@@ -68,8 +69,11 @@ impl App {
         if !all && !changed {
             return Ok(());
         }
+        s.e.let_go()?;
         let want = self.wish(&self.desk);
-        let (Some(win), Some(swap)) = (&self.window, &mut self.swap) else { return Ok(()) };
+        let (Some(win), Some(swap)) = (&self.window, self.swap.as_mut().and_then(Arc::get_mut)) else {
+            return Ok(());
+        };
         self.display.show(want, win);
         self.stale |= display::tune(swap, &self.desk.settings, self.o.vsync);
         let Some(State::Running(s)) = &mut self.state else { return Ok(()) };
@@ -94,5 +98,22 @@ impl App {
         self.outputs.0 = hear;
         let job = std::thread::Builder::new().name("sound outputs".into());
         let _ = job.spawn(move || tell.send(skald_core::audio::devices()));
+    }
+    /// Kürzester Abstand zwischen zwei Bildern (s)
+    pub(super) fn least(&self) -> f32 {
+        match &self.state {
+            // Ohne sichtbares Fenster bremst kein Bildschirm: der Ladebildschirm darf dem Laden nicht die
+            // Grafikkarte wegnehmen. Ein schlafender oder ferner Bildschirm hält jede Ausgabe lange auf, und
+            // solange wartet auch das Laden
+            Some(State::Loading(l)) => (1.0 / 30.0f32).max(l.wait * 8.0),
+            Some(State::Running(s)) if self.o.bench.is_none() => {
+                let get = |k: &str| s.e.a.desk.settings.get(k).num();
+                let limit = get("display.fps_limit");
+                // Im Hintergrund soll das Spiel nicht heizen
+                let back = if self.focused || self.o.dev { 0.0 } else { get("display.background_fps").max(1.0) };
+                [limit, back].iter().filter(|f| **f > 0.0).map(|f| 1.0 / f).fold(0.0, f32::max)
+            }
+            _ => 0.0,
+        }
     }
 }

@@ -6,9 +6,8 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec3};
-use skald_gpu::{
-    Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, gpu_location_readback, vk,
-};
+use skald_gpu::{Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, vk};
+use skald_work::part;
 use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
 
 pub struct Renderer {
@@ -57,11 +56,18 @@ pub struct Renderer {
 
 impl Renderer {
     pub fn new(gpu: &Arc<Gpu>, shaders: ShaderPaths) -> Result<Self> {
-        let mut pipelines = Pipelines::new(gpu, shaders)?;
-        let passes = Passes::new(gpu, &mut pipelines)?;
+        let (mut r, mut pipelines) = Self::bare(gpu, shaders)?;
         pipelines.refresh()?;
+        r.pipelines = pipelines;
+        Ok(r)
+    }
+    /// Noch ohne Shader: Er kann schon alles aufnehmen, aber nichts zeichnen. Der Aufrufer übersetzt inzwischen die
+    /// Pipelines und setzt sie dann ein.
+    pub fn bare(gpu: &Arc<Gpu>, shaders: ShaderPaths) -> Result<(Self, Pipelines)> {
+        let mut pipelines = Pipelines::new(gpu, shaders.clone())?;
+        let passes = Passes::new(gpu, &mut pipelines)?;
         let upscalers = passes.upscale.list(gpu);
-        Ok(Self {
+        let r = Self {
             passes,
             res: Resources::new(gpu),
             quality: Default::default(),
@@ -87,9 +93,10 @@ impl Renderer {
             skies: HashMap::new(),
             pictures: HashMap::new(),
             luts: HashMap::new(),
-            pipelines,
+            pipelines: Pipelines::none(gpu, shaders),
             gpu: gpu.clone(),
-        })
+        };
+        Ok((r, pipelines))
     }
 
     /// Womit das letzte Bild hochskaliert wurde. Kann vom gewünschten abweichen, siehe `upscalers`
@@ -108,6 +115,7 @@ impl Renderer {
         swap: Option<&Swapchain>,
         mut top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
+        let ready = skald_work::enter("prepare");
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, v)?;
         self.hdr = swap.and_then(|s| s.hdr);
@@ -121,8 +129,15 @@ impl Renderer {
         if let Some(t) = &self.t {
             self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), swap.is_some())?;
         }
-        let mut cmd = self.gpu.begin()?;
-        self.record(&mut cmd, v)?;
+        drop(ready);
+        let mut cmd = {
+            part!("wait for the card");
+            self.gpu.begin()?
+        };
+        {
+            part!("record");
+            self.record(&mut cmd, v)?;
+        }
         if let Some(t) = &mut top {
             t.draw(&mut cmd, &self.t.as_ref().context("there are no render targets")?.full.ldr)?;
         }
@@ -130,7 +145,10 @@ impl Renderer {
         if std::mem::take(&mut self.passes.upscale.news) {
             self.upscalers = self.passes.upscale.list(&self.gpu);
         }
-        let Some(s) = swap else { return self.gpu.submit(cmd, None) };
+        let Some(s) = swap else {
+            part!("submit");
+            return self.gpu.submit(cmd, None);
+        };
         // Erst das errechnete Bild von davor, dann das gezeichnete
         let full = &self.t.as_ref().context("there are no render targets")?.full;
         let mid = full.between.as_ref().filter(|_| self.passes.framegen.made).map(|b| &b.mid);
@@ -145,6 +163,7 @@ impl Renderer {
             show(&cmd, img, &s.images[shot.image as usize]);
             shots.push(shot);
         }
+        part!("submit");
         self.gpu.submit(cmd, Some((s, &shots)))
     }
 
@@ -213,23 +232,6 @@ impl Renderer {
     pub fn snapped(&mut self) -> Option<Vec<u8>> {
         self.passes.snap.take(self.n)
     }
-    /// Letztes Bild als RGBA8 lesen.
-    pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
-        let t = self.t.as_ref().context("no frame has been rendered yet")?;
-        if t.full.wide { self.read_wide(&t.full.ldr) } else { self.read(&t.full.ldr) }
-    }
-    pub(crate) fn read(&self, img: &Image) -> Result<(u32, u32, Vec<u8>)> {
-        let size = img.w() as u64 * img.h() as u64 * 4;
-        let b = self.gpu.buffer("capture", size, gpu_location_readback())?;
-        let cmd = self.gpu.begin()?;
-        cmd.copy_to_buffer(img, &b);
-        self.gpu.submit(cmd, None)?;
-        self.gpu.wait_submitted()?;
-        let mut d = b.read()[..size as usize].to_vec();
-        d.chunks_exact_mut(4).for_each(|p| p[3] = 255);
-        self.gpu.destroy_buffer(b);
-        Ok((img.w(), img.h(), d))
-    }
     /// Antwort auf `EditView::pick`, einmal abzuholen
     #[cfg(feature = "editor")]
     pub fn picked(&mut self) -> Option<crate::Picked> {
@@ -260,7 +262,6 @@ pub fn show(cmd: &Cmd, picture: &Image, window: &Image) {
     cmd.blit(picture, window);
     cmd.using(window, Use::Present);
 }
-
 /// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet
 fn noise(gpu: &Gpu) -> Result<Image> {
     let noise = gpu.image(&ImageDesc::d3("noise", vk::Format::R16_UNORM, 64, 64, 64))?;

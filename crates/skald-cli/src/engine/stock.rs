@@ -10,6 +10,7 @@ use skald_core::{
 };
 use skald_gpu::{Gpu, LOAD};
 use skald_render::{MaterialDesc, Renderer, TexSet};
+use skald_work::part;
 use std::{
     collections::HashMap,
     sync::Arc,
@@ -20,6 +21,8 @@ use std::{
 const ROOMY: f32 = 0.6;
 /// In so vielen Bildern werden alle Dinge einmal angesehen
 const ROUND: usize = 12;
+/// Kante, mit der beim Start alles beginnt, noch bevor feststeht, was zu sehen ist
+const FIRST: u32 = 512;
 /// So lange bleibt eine feinere Textur, als nötig wäre
 const KEEP: Duration = Duration::from_secs(6);
 
@@ -111,9 +114,16 @@ impl Stock {
         let open = self.sets(r, &self.need).len() + self.meshes(r, &self.need).len();
         1.0 - open as f32 / all.max(1) as f32
     }
-    /// Beim Start: Netze laden, während die Welt noch entsteht.
-    pub fn load_meshes(&mut self, r: &mut Renderer) -> Result<()> {
-        let jobs = self.meshes(r, &self.need);
+    /// Beim Start, noch vor den Shadern: Texturen brauchen nichts von ihnen. `load_first` nimmt sie entgegen
+    pub fn load_ahead(&self) {
+        let sets = self.need.sets.iter().map(|n| Job::Set(n.clone(), FIRST)).collect();
+        self.supply.wish(sets, Default::default());
+    }
+    /// Beim Start, während die Welt noch entsteht: Netze und alle Texturen grob. Was näher ist, wird danach feiner
+    pub fn load_first(&mut self, r: &mut Renderer) -> Result<()> {
+        let mut jobs = self.meshes(r, &self.need);
+        let sets = self.sets(r, &self.need).into_iter();
+        jobs.extend(sets.map(|j| if let Job::Set(n, _) = j { Job::Set(n, FIRST) } else { j }));
         LOAD.begin(2, jobs.len());
         self.supply.wish(jobs, r.res.names());
         while !self.supply.idle() {
@@ -121,17 +131,38 @@ impl Stock {
         }
         Ok(())
     }
-    /// Beim Start: Texturen für den ersten Blick
-    pub fn load_sets(&mut self, r: &mut Renderer, w: &World, g: &Gaze) -> Result<()> {
+    /// Beim Start: Texturen für den ersten Blick, die gröbsten zuerst. Solange anderes `busy` ist, kostet das keine Zeit.
+    /// Was `limit` danach noch fehlt, kommt neben dem Spiel
+    pub fn load_sets(
+        &mut self,
+        r: &mut Renderer,
+        w: &World,
+        g: &Gaze,
+        limit: Duration,
+        busy: &dyn Fn() -> bool,
+    ) -> Result<()> {
         self.look(r, w, g, 1);
-        LOAD.begin(3, self.sets(r, &self.need).len());
-        self.fill(r, w, g, Duration::MAX).map(drop)
+        LOAD.begin(3, self.sets(r, &self.need).len() + self.finer(r).len());
+        while busy() {
+            if self.fill(r, w, g, Duration::from_millis(40))? {
+                return Ok(());
+            }
+        }
+        self.fill(r, w, g, limit).map(drop)
     }
 
     /// Einmal je Bild, neben dem Spiel: Fertiges einhängen, nachsehen, was jetzt fehlt, Überflüssiges abgeben.
     pub fn frame(&mut self, r: &mut Renderer, w: &World, g: &Gaze) -> Result<()> {
-        self.receive(r, Duration::ZERO, 3)?;
-        if self.look(r, w, g, ROUND) {
+        {
+            part!("arrivals");
+            self.receive(r, Duration::ZERO, 3)?;
+        }
+        let done = {
+            part!("look");
+            self.look(r, w, g, ROUND)
+        };
+        if done {
+            part!("wishes");
             let mut jobs = self.sets(r, &self.need);
             jobs.extend(self.meshes(r, &self.need));
             jobs.extend(self.finer(r));
@@ -140,6 +171,7 @@ impl Stock {
             jobs.extend(self.coarser(r));
             self.supply.wish(jobs, r.res.names());
         }
+        part!("tidy");
         self.tidy(r);
         Ok(())
     }

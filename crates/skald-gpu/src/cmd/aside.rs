@@ -86,6 +86,7 @@ impl Cmd {
     }
     /// Den laufenden Befehlspuffer abschließen und weglegen
     pub(crate) fn cut(&mut self, side: bool) -> Result<()> {
+        self.settle();
         let raw = std::mem::replace(&mut self.raw, vk::CommandBuffer::null());
         unsafe { self.gpu.dev.end_command_buffer(raw)? };
         // Ein Teil nebenher wartet auf alles, was vor ihm gezeichnet wurde

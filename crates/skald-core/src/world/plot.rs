@@ -60,8 +60,8 @@ impl Plot {
         w.chars = chars;
         let born = w.furnish_scene(a)?;
         let height = w.height.take().filter(|_| own).map(|h| h.moved(z.pos));
-        let all = std::mem::take(&mut w.entities);
-        let things = all.into_iter().map(|e| (w.phys.solid_of(e.id), e)).map(|(s, e)| (e, s)).collect();
+        let all = w.entities.take().map(|x| x.0);
+        let things = all.map(|e| (w.phys.solid_of(e.id), e)).map(|(s, e)| (e, s)).collect();
         let mut scene = std::mem::take(&mut w.scene);
         scene.moved(z.pos);
         let meshes = std::mem::take(&mut w.phys.meshes);

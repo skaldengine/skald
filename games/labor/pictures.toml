@@ -401,6 +401,15 @@ target = [-4, 7.5, -60]
 fov = 60
 limit = 6
 
+# Processor: the clock of stones
+[[picture]]
+name = "takt"
+scene = "takt"
+at = 7.3
+cam = [-13.5, 8.2, 15.5]
+target = [0, 0.6, 0]
+fov = 48
+
 # Through the clouds: above them, inside, sunset. The camera follows the dragon
 [[picture]]
 name = "himmel_above"

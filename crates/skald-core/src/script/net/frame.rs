@@ -16,7 +16,6 @@ use super::{
 use crate::net::Deed;
 use anyhow::{Context, Result};
 use mlua::{Function, IntoLua, MultiValue, Value};
-use std::time::Instant;
 
 /// So viele Meldungen in einem Bild sind keine Absicht mehr
 const FLOOD: usize = 20_000;
@@ -24,7 +23,7 @@ const FLOOD: usize = 20_000;
 impl Script {
     /// Vor dem Skript
     pub fn net_begin(&self, n: &SharedNet, w: &Shared) -> Result<()> {
-        self.clock.set(Instant::now());
+        let _call = self.watch.call();
         n.borrow_mut().before(&mut w.borrow_mut());
         self.deliver(n).map_err(clean)?;
         self.walk(n, w).map_err(clean)?;
@@ -32,6 +31,7 @@ impl Script {
     }
     /// Nach dem Skript: Was es geändert und geschickt hat, erfährt es noch im selben Bild
     pub fn net_end(&self, n: &SharedNet) -> Result<()> {
+        let _call = self.watch.call();
         self.deliver(n).map_err(clean)
     }
     fn walk(&self, n: &SharedNet, w: &Shared) -> R<()> {
@@ -47,7 +47,7 @@ impl Script {
     }
     /// Ein Schritt im Modell `rollback`: Nur wohin sagt das Skript hier, gegangen wird mit allen anderen
     pub fn net_turn(&self, n: &SharedNet, w: &Shared, t: u32) -> Result<()> {
-        self.clock.set(Instant::now());
+        let _call = self.watch.call();
         n.borrow_mut().turn(&mut w.borrow_mut(), t);
         self.deliver(n).map_err(clean)?;
         let dt = w.borrow().dt;

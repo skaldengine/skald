@@ -7,7 +7,7 @@ mod regulate;
 mod warnings;
 
 #[cfg(feature = "dev")]
-pub use warnings::warnings;
+pub use warnings::{slow_lines, warnings};
 
 use crate::engine::{Engine, Eye};
 use anyhow::Result;
@@ -15,8 +15,10 @@ use meter::Meter;
 use skald_core::{input::Input, settings::Saved};
 use skald_gpu::Swapchain;
 use skald_render::Overlay;
+use skald_work::{Clock, Recent, part};
 use std::{
     path::PathBuf,
+    sync::atomic::Ordering,
     time::{Duration, Instant},
 };
 
@@ -27,8 +29,16 @@ pub const STAGES: [&str; 5] =
 pub struct Session {
     pub e: Engine,
     pub meter: Meter,
-    /// Letztes Bild: Schritt und Zeichnen samt Warten (ms)
-    pub spent: [f32; 2],
+    /// Letztes Bild: Schritt, Zeichnen und Warten auf die Karte (ms)
+    pub spent: [f32; 3],
+    /// Das Zeichnen läuft neben dem nächsten Schritt her
+    pub apart: bool,
+    /// So lange wartete das Spiel dann auf das Zeichnen (ms)
+    pub blocked: f32,
+    /// Renderauflösung des letzten Bildes
+    pub scale: f32,
+    /// Die letzten Bilder, zerlegt in ihre Abschnitte auf dem Prozessor
+    pub work: Recent,
     /// Auflösung selbst anpassen, damit die Bildrate hält
     pub auto_scale: bool,
     pub paused: bool,
@@ -45,17 +55,33 @@ pub struct Session {
     pub note: Option<(String, Instant)>,
     saved: Instant,
     last: Instant,
+    /// Abstand zum vorigen Bild (ms)
+    real: f32,
+    /// Geglättet: Abstand, Prozessor, Karte (ms), und seit wie vielen Bildern es so läuft
+    load: [f32; 3],
+    /// So lange dauern ein Schritt und das Sammeln für ein Bild nebenher (ms), eher zu viel als zu wenig
+    lead: [f32; 2],
+    since: u32,
     calm: u32,
     ui_len: usize,
 }
 
+/// Mittel, das schnell steigt und langsam fällt
+fn lean(mean: &mut f32, now: f32) {
+    let more = now - *mean;
+    *mean += more * if more > 0.0 { 0.5 } else { 0.1 };
+}
 impl Session {
     pub fn new(e: Engine) -> Self {
         let kept = e.a.desk.settings.saved.clone();
         Self {
             e,
             meter: Meter::default(),
-            spent: [0.0; 2],
+            spent: [0.0; 3],
+            apart: false,
+            blocked: 0.0,
+            scale: 1.0,
+            work: Recent::default(),
             auto_scale: true,
             paused: false,
             overlay: 0,
@@ -68,6 +94,10 @@ impl Session {
             note: None,
             saved: Instant::now(),
             last: Instant::now(),
+            real: 0.0,
+            load: [0.0; 3],
+            lead: [0.0; 2],
+            since: 0,
             calm: 0,
             ui_len: 0,
         }
@@ -83,15 +113,39 @@ impl Session {
         swap: Option<&Swapchain>,
         top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
+        self.play(input);
+        self.show(swap, top)
+    }
+    /// Erste Hälfte eines Bildes: ein Schritt des Spiels
+    pub fn play(&mut self, input: Input) {
+        skald_work::begin(Clock::Wall);
         let t = Instant::now();
         // Der echte Abstand, `input.dt` ist geglättet und begrenzt
         let real = (t - self.last).as_secs_f32().min(1.0) * 1000.0;
         self.last = t;
-        let halts = self.halts();
-        if !halts && self.error.is_none() {
+        if !self.halts() && self.error.is_none() {
+            part!("step");
             self.step(if self.paused { Input { dt: input.dt, ..Default::default() } } else { input });
         }
-        let cpu = t.elapsed().as_secs_f32() * 1000.0;
+        self.spent[0] = t.elapsed().as_secs_f32() * 1000.0;
+        self.real = real;
+        lean(&mut self.lead[0], self.spent[0]);
+    }
+    /// Zweite Hälfte: zeichnen und nachsehen, wie lange alles dauerte
+    pub fn show(&mut self, swap: Option<&Swapchain>, top: Option<&mut dyn Overlay>) -> Result<bool> {
+        // Was das Bild davor noch ändern will, steht fest, bevor dieses vielleicht nebenher entsteht
+        self.e.collect()?;
+        self.scale = self.e.r.quality.scale;
+        if self.paused {
+            // Im Hintergrund taktet die Karte herunter, diese Zeiten zählen nicht
+            self.calm = 0;
+        } else if self.auto_scale && self.e.applied.auto {
+            self.regulate();
+        }
+        if !self.meter.frames.is_empty() {
+            self.tell();
+        }
+        let halts = self.halts();
         if !halts && self.error.is_none() {
             self.ui_len = self.e.game.world.borrow().ui.items.len();
         } else {
@@ -102,19 +156,29 @@ impl Session {
             self.draw_overlay();
         }
         let t = Instant::now();
-        let stale = self.e.draw_with(swap, &Eye::default(), top)?;
-        self.spent = [cpu, t.elapsed().as_secs_f32() * 1000.0];
-        let gpu = self.e.gpu_ms();
-        self.meter.push([real, cpu, gpu]);
-        if self.paused {
-            // Im Hintergrund taktet die Karte herunter, diese Zeiten zählen nicht
-            self.calm = 0;
-        } else if self.auto_scale && self.e.applied.auto {
-            self.regulate();
+        let stale = {
+            part!("draw");
+            self.e.draw_with(swap, &Eye::default(), top)?
+        };
+        let all = t.elapsed().as_secs_f32() * 1000.0;
+        // Lief das Bild davor nebenher, zählt seine Arbeit hier
+        let [work, waited, blocked] = self.e.aside.spent;
+        let here = if self.e.r.away() { 0.0 } else { self.e.gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0 };
+        (self.spent[1], self.spent[2]) = ((all - here).max(0.0) + work, here + waited);
+        self.blocked = blocked;
+        if self.e.r.away() {
+            lean(&mut self.lead[1], all);
         }
-        self.tell();
-        self.store(false);
-        self.keep_prefs(false);
+        let gpu = self.e.gpu_ms();
+        self.meter.push([self.real, self.spent[0], gpu]);
+        self.share_out();
+        {
+            part!("saving");
+            self.store(false);
+            self.keep_prefs(false);
+        }
+        self.work.close();
+        self.work.beside(&self.e.aside.parts);
         Ok(stale)
     }
     /// Steht das Spiel? Mit anderen verbunden läuft es immer weiter, sonst flöge man bei ihnen hinaus

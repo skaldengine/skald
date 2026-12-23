@@ -1,7 +1,7 @@
 //! Den Stand der Welt festhalten und zurückholen: Rechnen alle Mitspieler dasselbe Spiel, muss es ein paar Schritte
 //! zurückkönnen. Teilchen, Klang und Oberfläche gehören nicht dazu, sie ändern nichts am Spiel. Gerechnetes Wasser,
 //! nachgeladene Zonen und das Netz der Wege bleiben, wie sie sind.
-use super::{Entity, Sight, World, Yard, wreck::Wreck};
+use super::{Entity, Sight, World, Yard, things::touched, wreck::Wreck};
 use crate::{
     ai,
     fx::Emitter,
@@ -14,21 +14,18 @@ use crate::{
 };
 use serde_json::{Map, Value};
 use skald_render::Camera;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// Womit die Runde begann. Was seitdem niemand anfasste, steht noch genauso da und wird nicht jedes Mal kopiert
 pub struct Base {
     all: Vec<Entity>,
-    touched: BTreeSet<u32>,
     next: u32,
 }
 impl Base {
-    pub fn touch(&mut self, id: u32) {
-        self.touched.insert(id);
-    }
-    pub(super) fn moves(&self, e: &Entity) -> bool {
+    /// Wer sich von selbst bewegt oder seit Beginn der Runde angefasst wurde
+    fn moves(&self, e: &Entity, touched: bool) -> bool {
         let busy = e.char.is_some() || e.attach.is_some() || e.rope.is_some() || e.boat.is_some();
-        busy || e.id >= self.next || e.body.as_ref().is_some_and(|b| b.mass > 0.0) || self.touched.contains(&e.id)
+        busy || touched || e.id >= self.next || e.body.as_ref().is_some_and(|b| b.mass > 0.0)
     }
     fn find(&self, id: u32) -> Option<&Entity> {
         self.all.binary_search_by_key(&id, |e| e.id).ok().map(|k| &self.all[k])
@@ -72,16 +69,14 @@ pub struct Kept {
 impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
     pub fn begin_round(&mut self) {
-        // Tuch, Trümmer und Wagen bewegen ihre Dinge selbst
-        let wheels = self.yard.vehicles.iter().flat_map(|c| &c.wheels);
-        let touched = self.cloths.list.keys().chain(self.wrecks.list.keys()).chain(wheels).copied().collect();
-        self.base = Some(Box::new(Base { all: self.entities.clone(), touched, next: self.next }));
+        self.entities.begin_round();
+        self.base = Some(Box::new(Base { all: self.entities.to_vec(), next: self.next }));
     }
-    /// Dieses Ding ändert sich gleich, ohne dass `get_mut` davon weiß
-    pub(super) fn touch(&mut self, id: u32) {
-        if let Some(b) = &mut self.base {
-            b.touch(id);
-        }
+    /// Dinge, die heute anders dastehen können als zu Beginn der Runde. Ohne Runde: alle
+    pub(super) fn moving(&self) -> impl Iterator<Item = &Entity> {
+        let moves =
+            |i: usize, e: &Entity| self.base.as_ref().is_none_or(|b| b.moves(e, self.entities.touched_in_round(i)));
+        self.entities.iter().enumerate().filter(move |(i, e)| moves(*i, e)).map(|x| x.1)
     }
     /// Von hier wird gemessen, was fern genug ist, um es grob zu rechnen. In einer Runde ist nichts fern
     pub(crate) fn eye(&self, p: glam::Vec3) -> glam::Vec3 {
@@ -99,10 +94,9 @@ impl World {
                 _ => runs.push((e.id, e.id + 1)),
             }
         }
-        let moves = |e: &&Entity| self.base.as_ref().is_none_or(|b| b.moves(e));
         Kept {
             runs,
-            things: self.entities.iter().filter(moves).cloned().collect(),
+            things: self.moving().cloned().collect(),
             plain: Plain::of(self),
             phys: self.phys.keep(),
             emitters: self.fx.emitters.clone(),
@@ -117,16 +111,16 @@ impl World {
         }
     }
     pub fn go_back(&mut self, k: &Kept) {
-        let mut now = std::mem::take(&mut self.entities).into_iter().peekable();
+        let mut now = self.entities.take().peekable();
         let mut kept = k.things.iter().peekable();
         let base = self.base.as_deref();
         for id in k.runs.iter().flat_map(|r| r.0..r.1) {
-            while now.next_if(|e| e.id < id).is_some() {}
-            let old = now.next_if(|e| e.id == id);
+            while now.next_if(|x| x.0.id < id).is_some() {}
+            let old = now.next_if(|x| x.0.id == id);
             if let Some(e) = kept.next_if(|e| e.id == id) {
                 self.entities.push(e.clone());
-            } else if let Some(e) = old.filter(|e| base.is_none_or(|b| !b.moves(e))) {
-                self.entities.push(e);
+            } else if let Some((e, m)) = old.filter(|(e, m)| base.is_none_or(|b| !b.moves(e, touched(*m)))) {
+                self.entities.push_as(e, m);
             } else if let Some(e) = base.and_then(|b| b.find(id)) {
                 // Damals hatte es noch niemand angefasst
                 self.entities.push(e.clone());

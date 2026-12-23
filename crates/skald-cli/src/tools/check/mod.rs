@@ -27,6 +27,9 @@ pub fn check(root: &Workspace, game: &str) -> Result<Vec<String>> {
             err.insert(format!("{e:#}"));
         }
     }
+    if let Err(e) = crate::perf::limits(&a) {
+        err.insert(format!("{e:#}"));
+    }
     let hooks: Option<Vec<Vec<String>>> =
         lua.iter().map(|f| hooks::hooks(&files::read_to_string(f).unwrap_or_default())).collect();
     let sounds = Sounds::find(&a);

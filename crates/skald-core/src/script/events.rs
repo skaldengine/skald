@@ -15,6 +15,7 @@ impl Script {
         self.react(w).map_err(clean)
     }
     fn react(&self, w: &Shared) -> R<()> {
+        let _call = self.watch.call();
         let events = std::mem::take(&mut w.borrow_mut().events);
         if let Some(seen) = &mut w.borrow_mut().witness {
             seen.extend_from_slice(&events);

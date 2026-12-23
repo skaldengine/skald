@@ -9,9 +9,10 @@ pub use walk::Led;
 
 use crate::{
     input::Input,
-    world::{Entity, Event, World},
+    world::{CHAR, Entity, Event, World},
 };
 use glam::Vec3;
+use skald_work::part;
 
 impl World {
     /// Anfang eines Bildes: Zeit und Eingabe festlegen.
@@ -38,39 +39,48 @@ impl World {
         self.shake = (self.shake - real * 1.9).max(0.0);
         self.moods.step(real);
         self.step_sight(real);
-        for e in &mut self.entities {
-            e.prev = e.xform();
-        }
+        self.entities.begin();
     }
 
     /// Bewegung, Animation, Physik und Treffer für ein Bild.
     pub fn step(&mut self) {
-        self.weather_step();
-        let wind = self.wind();
-        let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
-        self.walk_ai();
-        self.ride();
-        self.move_chars(&chars, wind);
-        self.ropes(&chars, wind);
-        self.move_bodies();
-        self.follow();
-        self.attacks(&chars);
-        self.drape();
-        self.move_fx(wind);
+        let wind = {
+            part!("weather");
+            self.weather_step();
+            self.wind()
+        };
+        let chars: Vec<usize> = self.entities.places(CHAR).collect();
+        self.named("ways", Self::walk_ai);
+        self.named("characters", |w| {
+            w.ride();
+            w.move_chars(&chars, wind);
+            w.ropes(&chars, wind);
+        });
+        self.named("physics", Self::move_bodies);
+        self.named("attached", Self::follow);
+        self.named("hits", |w| w.attacks(&chars));
+        self.named("cloth", Self::drape);
+        self.named("particles", |w| w.move_fx(wind));
         self.sketch();
-        self.sense_ai();
-        self.step_acoustics();
+        self.named("senses", Self::sense_ai);
+        self.named("acoustics", Self::step_acoustics);
+    }
+    fn named(&mut self, name: &'static str, f: impl FnOnce(&mut Self)) {
+        part!(name);
+        f(self);
     }
     /// Figuren einer stehenden Welt: Wer neu ist oder versetzt wurde, nimmt seine Haltung ein. Dabei rührt sich niemand
     pub(crate) fn hold_still(&mut self) {
         let stale = |e: &Entity| e.char.as_ref().is_some_and(|c| c.anim.is_fresh() || e.prev != e.xform());
-        if !self.entities.iter().any(stale) {
+        if !self.entities.of(CHAR).any(stale) {
             return;
         }
-        let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
+        let chars: Vec<usize> = self.entities.places(CHAR).collect();
         let was: Vec<_> = chars.iter().map(|i| (self.entities[*i].pos, self.entities[*i].rot)).collect();
-        for e in self.entities.iter_mut().filter(|e| stale(e)) {
-            e.char.iter_mut().for_each(|c| c.anim.reset());
+        for i in &chars {
+            if stale(&self.entities[*i]) {
+                self.entities[*i].char.iter_mut().for_each(|c| c.anim.reset());
+            }
         }
         let (dt, wind) = (std::mem::replace(&mut self.dt, 1.0 / 60.0), self.wind());
         self.move_chars(&chars, wind);

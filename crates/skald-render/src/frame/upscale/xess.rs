@@ -154,7 +154,7 @@ impl Upscaler for Xess {
             size: t.res,
             ..Default::default()
         };
-        let r = unsafe { (self.lib.api.execute)(h, cmd.raw, &p) };
+        let r = unsafe { (self.lib.api.execute)(h, cmd.raw(), &p) };
         cmd.rebind();
         check("draw this frame", r)
     }

@@ -41,7 +41,7 @@ impl Cmd {
         }
         unsafe {
             let d = &self.gpu.dev;
-            d.cmd_begin_rendering(self.raw, &ri);
+            d.cmd_begin_rendering(self.raw(), &ri);
             d.cmd_set_viewport(
                 self.raw,
                 0,

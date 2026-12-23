@@ -3,15 +3,19 @@
 //! Schrift und Rauschen in `assets` der Engine. Aufbereitetes landet in `cache/cooked`.
 mod breakables;
 mod cooker;
+mod faces;
+mod held;
 mod needs;
 mod speech;
 mod upload;
 
 pub use cooker::{Cooker, Take, shard_name, voice_name};
+pub use faces::Surface;
 pub use needs::Needs;
 pub use skald_scene::Height;
 pub use skald_ui::{BuildInfo, Folder, GameInfo, Load, MaxSize, Split, Unsaved};
 pub use speech::Speech;
+pub use upload::Skies;
 
 use crate::files::Workspace;
 use crate::{
@@ -25,19 +29,14 @@ use crate::{
     world::Impacts,
 };
 use anyhow::{Context, Result, ensure};
-use cooker::stamp;
-use glam::Vec3;
 use skald_asset::{Mesh, MeshInfo, Texture};
 use skald_render::MaterialDesc;
 use std::{
     collections::{BTreeMap, HashMap},
     ops::{Deref, DerefMut},
     path::PathBuf,
-    sync::{Arc, Mutex},
+    sync::Arc,
 };
-
-/// Dreiecke der Oberfläche eines Modells
-type Surface = Arc<Vec<[Vec3; 3]>>;
 
 #[derive(Clone)]
 pub struct Assets {
@@ -56,8 +55,8 @@ pub struct Assets {
     pub texts: Arc<Texts>,
     /// Spielstände, ohne Ordner nur im Speicher
     pub saves: Arc<Saves>,
-    /// Grobe Dreiecke von Modellen, auf denen etwas wächst
-    surfaces: Arc<Mutex<HashMap<String, (String, Surface)>>>,
+    /// Grobe Dreiecke der Modelle, auf denen etwas wächst oder an denen man anstößt
+    faces: faces::Faces,
     /// Bibliotheken aufgenommener Bewegungen
     pub libs: Libs,
     speech: speech::Cache,
@@ -95,13 +94,17 @@ impl Assets {
             texts: Default::default(),
             saves: Default::default(),
             desk: Desk::default(),
-            surfaces: Default::default(),
+            faces: Default::default(),
             libs,
             speech: Default::default(),
         };
         a.desk.settings = Settings::new(&a)?;
         a.refresh_words()?;
         Ok(a)
+    }
+    /// Name des Spiels, zugleich der seines Ordners
+    pub fn name(&self) -> &str {
+        self.game.file_name().and_then(|n| n.to_str()).unwrap_or("game")
     }
     /// Texte neu lesen, Schriften und Bilder der Oberfläche nur, wenn sich daran etwas geändert hat
     pub fn refresh_words(&mut self) -> Result<()> {
@@ -136,7 +139,7 @@ impl Assets {
             saves: Default::default(),
             desk: Desk::default(),
             speech: Default::default(),
-            surfaces: Default::default(),
+            faces: Default::default(),
         }
     }
     /// Eigene Höhenkarte einer Szene
@@ -152,24 +155,6 @@ impl Assets {
 
     pub fn mesh(&self, name: &str) -> Result<Mesh> {
         self.cook.mesh(name)
-    }
-    /// Oberfläche eines Modells als Dreiecke, für Bewuchs
-    pub fn surface(&self, name: &str) -> Result<Surface> {
-        let key = stamp(&self.cook.mesh_files(name).0).unwrap_or_default();
-        if let Some((k, t)) = self.surfaces.lock().unwrap().get(name)
-            && *k == key
-        {
-            return Ok(t.clone());
-        }
-        let m = self.mesh(name)?;
-        let t: Surface = Arc::new(
-            m.rt_indices
-                .chunks_exact(3)
-                .map(|t| [0, 1, 2].map(|i| Vec3::from(m.vertices[t[i] as usize].pos)))
-                .collect(),
-        );
-        self.surfaces.lock().unwrap().insert(name.into(), (key, t.clone()));
-        Ok(t)
     }
     pub fn set(&self, name: &str) -> Result<[Texture; 3]> {
         self.cook.set(name)
