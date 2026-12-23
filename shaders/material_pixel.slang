@@ -3,6 +3,9 @@
 #include "common.slang"
 
 /// Alles, was ein Material über seinen Pixel wissen muss
+/// Ob dieser Durchgang Lack und weitere Lagen kennt. Fest je Einstieg (geometry_resolve.slang): Allein dass der Code
+/// dasteht, kostete 0,2 ms, auch wo ihn kein Material braucht
+static bool RICH = false;
 struct VOut {
     float2 pixel;
     float3 world, dwx, dwy; // Ort und sein Zuwachs je Pixel

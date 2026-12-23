@@ -45,6 +45,8 @@ impl Resources {
             self.dirty = true;
             self.edition += 1;
         }
+        // Hinter den Materialien stehen ihre Lagen, dort bedeuten die Schalter etwas anderes
+        self.rich = out[..descs.len()].iter().any(|m| m.stack_n > 0 || m.flags & (PAINT | PLAIN) != 0);
         self.materials = out;
         self.material_ids = ids;
         self.descs = descs.to_vec();
