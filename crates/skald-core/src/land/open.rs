@@ -6,7 +6,7 @@ use skald_land::{
     Flora, Land, LandDesc, Shell, Sources,
     desc::{BiomeDesc, LayerKind},
 };
-use skald_render::{LayerDesc, MaterialDesc};
+use skald_render::{LayerDesc, MaterialDesc, Shade};
 use std::{
     collections::{HashMap, HashSet},
     hash::{DefaultHasher, Hash, Hasher},
@@ -14,6 +14,13 @@ use std::{
     time::Instant,
 };
 
+/// Ein Shader des Spiels auf einem Boden, steht in dessen `material`
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+struct GroundShader {
+    shader: Option<String>,
+    values: Shade,
+}
 #[derive(Default)]
 pub struct Table {
     /// Fertige mit der Kennung dessen, woraus sie entstanden
@@ -127,18 +134,21 @@ impl Assets {
         let mut out = vec![];
         for n in self.list("lands", "toml") {
             for g in self.land_desc(&n)?.ground {
-                ensure!(
-                    !g.material.contains_key("shader"),
-                    "lands/{n}.toml, [[ground]] '{}', material: the ground of a landscape does not take a shader of the \
-                     game. Remove `shader`, or lay a model with that material on the ground",
-                    g.name
-                );
-                let mut a: LayerDesc = toml::Value::Table(g.material)
-                    .try_into()
-                    .with_context(|| format!("lands/{n}.toml, [[ground]] '{}', material", g.name))?;
+                let at = || format!("lands/{n}.toml, [[ground]] '{}', material", g.name);
+                let mut layer = g.material.clone();
+                let own = ["shader", "values"].into_iter().filter_map(|k| Some((k.to_string(), layer.remove(k)?)));
+                let own: toml::Table = own.collect();
+                let GroundShader { shader, values } = toml::Value::Table(own).try_into().with_context(at)?;
+                // Wer keine Textur nennt und selbst malt, bekommt keine
+                let plain = shader.is_some() && !layer.contains_key("set");
+                let mut a: LayerDesc = toml::Value::Table(layer).try_into().with_context(at)?;
+                if plain {
+                    a.set.clear();
+                }
                 // Ohne sichtbare Wiederholung. Fels wird kaum gedreht, seine Schichten liegen
                 a.hex.get_or_insert(if g.sides { 0.12 } else { 1.0 });
-                out.push((material(&n, &g.name), MaterialDesc { a, ..Default::default() }));
+                let m = MaterialDesc { a, shader, values, ground: true, ..Default::default() };
+                out.push((material(&n, &g.name), m));
             }
         }
         Ok(out)

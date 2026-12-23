@@ -1,28 +1,14 @@
 //! Ein Bild für alle Autos: Fahrer denken, jedes Auto rechnet seine kleinen Schritte, dann stößt die Engine sie an
 //! Wände und aneinander.
-use super::{
-    Assist, Driver, Garage, Vehicle,
-    floor::Floor,
-    soil::{self, Names},
-};
-use crate::{
-    phys::spin_between,
-    world::{Event, World},
-};
+use super::{Assist, Garage, back::put_ahead, soil};
+use crate::world::{Event, World};
 use glam::{Vec2, Vec3};
 use skald_drive::{
-    Air, G, Pedals,
+    G,
     pilot::Other,
     track::{Mark, Skill, pace},
 };
-use std::{
-    cell::{Cell, RefCell},
-    collections::BTreeSet,
-    sync::Arc,
-};
-
-/// So nah dürfen Autos an festen Dingen sein, bevor Räder danach tasten
-const REACH: f32 = 1.2;
+use std::sync::Arc;
 
 impl World {
     /// Vor dem Schritt der Physik
@@ -71,7 +57,8 @@ impl Garage {
                 }
                 continue;
             }
-            if e.pos.distance_squared(v.car.origin()) > 1e-4 || e.rot.dot(v.car.s.rot).abs() < 0.99999 {
+            let there = |(p, q): (Vec3, glam::Quat)| e.pos.distance_squared(p) <= 1e-4 && e.rot.dot(q).abs() >= 0.99999;
+            if !there((v.car.origin(), v.car.s.rot)) && !there(v.pose()) {
                 v.car.place(e.pos, e.rot.normalize(), 0.0);
                 v.lap.moved();
             }
@@ -119,14 +106,16 @@ impl Garage {
             // Aussichtslos: zurück auf die Straße
             if d.pilot.lost > 9.0 && !v.held {
                 d.pilot.lost = 0.0;
-                put_back(v, &t.road);
+                let by = d.again(r, me);
+                put_ahead(v, r, by);
             }
         }
     }
     fn slipstream(&mut self) {
         let all: Vec<_> =
             self.cars.iter().map(|(id, v)| (*id, v.car.s.pos.as_vec3(), v.car.s.vel, v.make.desc.aero.draft)).collect();
-        for (id, v) in &mut self.cars {
+        // Den Sog eines vorausgesehenen Autos kennt der Server besser
+        for (id, v) in self.cars.iter_mut().filter(|c| c.1.ahead.as_ref().is_none_or(|a| !a.guess)) {
             let at = v.car.s.pos.as_vec3();
             let hole = |(o, p, vel, draft): &(u32, Vec3, Vec3, f32)| {
                 let speed = vel.length();
@@ -142,69 +131,6 @@ impl Garage {
                 }
             };
             v.draft = all.iter().map(hole).fold(0.0, f32::max);
-        }
-    }
-    fn roll(&mut self, w: &mut World) {
-        let dt = w.dt;
-        let wind = w.wind();
-        let surfaces = self.surfaces.clone();
-        let soil = surfaces.find(soil::for_cars(&w.scene.sound.ground)).unwrap_or(0);
-        let (snow, white) = (soil::snow(w), surfaces.find("snow").unwrap_or(soil));
-        let asked = RefCell::new(BTreeSet::new());
-        let beds = RefCell::new(std::mem::take(&mut self.beds));
-        let track = self.track.clone().filter(|t| !t.road.desc.on_land());
-        for (id, v) in &mut self.cars {
-            v.ghost = (v.ghost - dt).max(0.0);
-            if v.led {
-                let (pos, rot) = (v.car.origin(), v.car.s.rot);
-                w.phys.car_send(*id, pos, rot, Vec3::ZERO, Vec3::ZERO);
-                v.sent = (pos, rot, Vec3::ZERO, Vec3::ZERO);
-                continue;
-            }
-            let c = &mut v.car;
-            let wanted = c.pedals;
-            if v.held {
-                c.pedals = Pedals { hand: 1.0, clutch: 1.0, brake: 0.0, ..wanted };
-            }
-            let reach = Vec3::splat(v.make.desc.size[0] * 0.5 + REACH + c.s.vel.length() * dt);
-            let mid = c.s.pos.as_vec3();
-            let floor = Floor {
-                road: track.as_ref().map(|t| &t.road),
-                last: Cell::new(f32::NAN),
-                phys: &w.phys,
-                height: w.height.as_deref(),
-                known: &self.known,
-                land: w.scape.as_ref().map(|s| &*s.country),
-                beds: &beds,
-                names: Names { all: &surfaces, heard: &w.book.surfaces, soil },
-                snow,
-                white,
-                asked: &asked,
-                solid: w.phys.solid_in(mid - reach, mid + reach),
-                wet: w.weather.wet.clamp(0.0, 1.0),
-                puddles: w.weather.puddles,
-            };
-            let (from, turned) = (c.s.pos, c.s.rot);
-            c.step(dt, &floor, &surfaces, &Air { wind, draft: v.draft });
-            c.pedals = wanted;
-            // Mittleres Tempo über die kleinen Schritte: Damit landet der Körper der Engine genau hier
-            let vel = ((c.s.pos - from) / dt as f64).as_vec3();
-            let spin = spin_between(turned, c.s.rot, dt);
-            let origin = (from - (turned * v.make.desc.middle()).as_dvec3()).as_vec3();
-            w.phys.car_send(*id, origin, turned, vel, spin);
-            v.sent = (c.origin(), c.s.rot, vel, spin);
-            v.soil(&surfaces, dt);
-        }
-        self.beds = beds.into_inner();
-        // Gewicht auf losen Teilen und Belag neuer Dinge
-        for (_, v) in self.cars.iter().filter(|(_, v)| v.car.out.wheels.iter().any(|o| o.who > 0)) {
-            for o in v.car.out.wheels.iter().filter(|o| o.touching && o.who > 0) {
-                w.phys.load(o.who, o.at, -o.force * dt);
-            }
-        }
-        for who in asked.into_inner() {
-            let kind = w.get(who).and_then(|e| soil::of_thing(w, &surfaces, e)).unwrap_or(0);
-            self.known.insert(who, kind);
         }
     }
     fn laps(&mut self, w: &mut World) {
@@ -235,9 +161,14 @@ impl Garage {
     /// Dinge dorthin stellen, wo Auto und Räder sind
     pub(super) fn show(&mut self, w: &mut World) {
         for (id, v) in &mut self.cars {
-            let (pos, rot) = (v.car.origin(), v.car.s.rot);
+            let (real, (pos, rot)) = ((v.car.s.pos, v.car.s.rot), v.pose());
             let Some(e) = w.get_mut(*id) else { continue };
             (e.pos, e.rot) = (pos, rot);
+            // Räder und Innenraum gleiten mit
+            let glides = rot != real.1 || pos != v.car.origin();
+            if glides {
+                v.car.shift_to(pos, rot);
+            }
             // Umgesetzt: keine Schlieren
             let jumped = e.prev.w_axis.truncate().distance(pos) > 8.0;
             if jumped {
@@ -260,25 +191,9 @@ impl Garage {
             v.parts.iter().for_each(|p| p.show(w, pos, rot, seen));
             v.cabin.show(w, &v.make.desc, &v.car, seen, jumped);
             v.show_scars(w, *id);
-        }
-    }
-}
-/// Zurück auf die Straße, dort wo es sie verlassen hat, ohne Tempo
-pub fn put_back(v: &mut Vehicle, r: &skald_drive::track::Road) {
-    let at = r.place(v.car.origin()).or(v.place).unwrap_or_default();
-    let c = r.at(at.s);
-    let room = (c.half - v.make.desc.size[1] * 0.5 - 0.3).max(0.0);
-    let (pos, rot) = r.pose(at.s, at.t.clamp(-room, room));
-    v.car.place(pos + rot * Vec3::Y * 0.05, rot, 0.0);
-    v.lap.moved();
-    v.ghost = 2.5;
-}
-impl Driver {
-    pub fn new(mood: skald_drive::pilot::Mood, seed: u64) -> Self {
-        Self {
-            pilot: skald_drive::pilot::Pilot::new(mood, seed),
-            pace: Default::default(),
-            basis: [-1.0, 0.0, 0.0, 0.0],
+            if glides {
+                (v.car.s.pos, v.car.s.rot) = real;
+            }
         }
     }
 }

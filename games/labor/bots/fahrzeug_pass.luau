@@ -5,6 +5,45 @@
 local race = require("skald/race")
 local player = world:find("player")
 local found, still, told, late = {}, 0, false, {}
+-- The last seconds of every car, half a second apart, and who was just put back on the road
+local film, since, ghosts, backs = {}, 0, {}, 0
+local KEEP = 24
+
+local function short(v, digits) return if v then string.format(`%.{digits or 1}f`, v) else "-" end
+-- One line about a car: place, speed and the speed the driver wants, gear, pedals, ground under the wheels
+local function line(c)
+    local seen, under = {}, {}
+    for _, w in c.wheels do
+        local s = w.surface or "air"
+        if not seen[s] then table.insert(under, s) end
+        seen[s] = true
+    end
+    local p = c.pos
+    return `{short(race.clock)} s: {short(c.along)} m, across {short(c.across)}`
+        .. `, at {short(p.x)} {short(p.y)} {short(p.z)}`
+        .. `, speed {short(c.speed)} of {short(c.wanted)}, gear {c.gear}, throttle {short(c.throttle, 2)}`
+        .. `, brake {short(c.brake, 2)}, steer {short(c.steer, 2)}, slip {short(c.slip)}, up {short(c.up.y, 2)}`
+        .. `, damage {short(c.damage, 2)}, on {table.concat(under, " ")}{if c.ghost then ", put back" else ""}`
+end
+local function remember()
+    since += 1 / 60
+    local due = since >= 0.5
+    if due then since = 0 end
+    for _, p in race.order() do
+        local e = p.car
+        local list = film[e] or {}
+        film[e] = list
+        if due then table.insert(list, line(e.car)) end
+        if #list > KEEP then table.remove(list, 1) end
+        local ghost = e.car.ghost
+        if ghost and not ghosts[e] and backs < 15 then
+            backs += 1
+            print(`{e.name} was put back: {line(e.car)}`)
+            print(`  before: {list[#list - 1] or "nothing"}`)
+        end
+        ghosts[e] = ghost
+    end
+end
 
 -- What a car does and what is around it, for the log: this decides whether the road or the driver is to blame
 local function tell(e)
@@ -30,14 +69,22 @@ local function tell_all(why)
     print(`{why}, clock {string.format("%.1f", race.clock)}`)
     for _, p in race.order() do
         tell(p.car)
+        print("  the last seconds:")
+        for _, l in film[p.car] or {} do
+            print("    " .. l)
+        end
     end
 end
 return function()
+    remember()
     for _, p in race.order() do
         local c = p.car.car
         local floor = world:ground(c.pos.x, c.pos.z)
         -- Over the river the road is a bridge, high above the ground
-        if c.pos.y < floor - 1.5 then fail(`{p.car.name} is under the ground at {c.pos}, {c.along} m`) end
+        if c.pos.y < floor - 1.5 then
+            tell_all("under the ground")
+            fail(`{p.car.name} is under the ground at {c.pos}, {c.along} m`)
+        end
         for _, w in c.wheels do
             if w.surface then found[w.surface] = true end
         end

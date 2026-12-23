@@ -51,6 +51,7 @@ mod sound;
 mod stir;
 mod store;
 mod story;
+mod strain;
 mod tape;
 mod time;
 mod traverse;

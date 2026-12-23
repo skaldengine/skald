@@ -29,6 +29,11 @@ const TALL: f32 = 1000.0;
 pub(crate) fn uneven(far: f32) -> f32 {
     if far >= TALL { 0.6 } else { 0.3 }
 }
+/// So viel breiter ist eine Pflanze in `d` Metern, damit die übrigen ihre Lücken teils füllen. `far`: wie weit man ihre
+/// Art sieht, `limit`: bis zu welchem Teil davon in diesem Bild etwas steht. Dasselbe in `look`, shaders/fields.slang
+pub(crate) fn wider(far: f32, limit: f32, d: f32) -> f32 {
+    if far >= TALL { 1.0 + 0.25 * ((d / (far * limit) - 0.4) / 0.6).clamp(0.0, 1.0) } else { 1.0 }
+}
 /// Hier liegt nichts
 const NOTHING: [f32; 4] = [0.0, 0.0, 0.0, -1e9];
 

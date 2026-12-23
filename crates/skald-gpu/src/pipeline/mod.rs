@@ -4,6 +4,8 @@ mod desc;
 mod own;
 mod rays;
 mod shader;
+#[cfg(test)]
+mod tests;
 
 pub use desc::{Blend, Kind, PipeDesc};
 pub use own::{OWN, Own};
@@ -15,7 +17,7 @@ use ash::vk;
 use build::Built;
 use rayon::prelude::*;
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeSet, HashMap, HashSet},
     path::PathBuf,
     sync::Arc,
 };
@@ -46,6 +48,8 @@ pub struct Pipelines {
     paths: ShaderPaths,
     descs: Vec<PipeDesc>,
     raw: Vec<(u64, vk::Pipeline)>,
+    /// Angemeldet, aber noch nicht gebraucht, siehe [`Self::later`]
+    asleep: HashSet<usize>,
     /// Shader-Tabellen der Strahlen-Pipelines
     rays: HashMap<usize, Rays>,
     vk_cache: vk::PipelineCache,
@@ -72,7 +76,16 @@ impl Pipelines {
     /// Platzhalter ohne eine einzige Pipeline
     pub fn none(gpu: &Arc<Gpu>, paths: ShaderPaths) -> Self {
         let vk_cache = vk::PipelineCache::null();
-        Self { gpu: gpu.clone(), paths, descs: vec![], raw: vec![], rays: HashMap::new(), vk_cache, stored: 0 }
+        Self {
+            gpu: gpu.clone(),
+            paths,
+            descs: vec![],
+            raw: vec![],
+            asleep: HashSet::new(),
+            rays: HashMap::new(),
+            vk_cache,
+            stored: 0,
+        }
     }
     /// Zweimal dieselbe gibt es nicht: Ein geteilter Bildschirm meldet alle Schritte noch einmal an
     pub fn add(&mut self, d: PipeDesc) -> Pipe {
@@ -83,11 +96,34 @@ impl Pipelines {
         self.raw.push((0, vk::Pipeline::null()));
         Pipe(self.descs.len() - 1)
     }
+    /// Eine, die nur manche Spiele brauchen: Gebaut wird sie erst mit [`Self::wake`]. Angemeldet ist sie trotzdem von Anfang
+    /// an, denn `skald build` packt nur ein, was angemeldet ist
+    pub fn later(&mut self, d: PipeDesc) -> Pipe {
+        let n = self.descs.len();
+        let p = self.add(d);
+        if p.0 == n {
+            self.asleep.insert(n);
+        }
+        p
+    }
+    /// Ab jetzt werden sie gebraucht. Beim ersten Mal baut das, alle nebeneinander, danach kostet es nichts
+    pub fn wake(&mut self, all: impl Iterator<Item = Pipe>) -> Result<()> {
+        let new: Vec<Pipe> = all.filter(|p| self.asleep.remove(&p.0)).collect();
+        if new.is_empty() {
+            return Ok(());
+        }
+        let r = self.refresh().map(drop);
+        // Ging es schief, gibt es sie noch nicht, und niemand darf sie benutzen
+        for p in new.into_iter().filter(|p| self.raw[p.0].1 == vk::Pipeline::null()) {
+            self.asleep.insert(p.0);
+        }
+        r
+    }
     pub fn compute(&mut self, file: &'static str, entry: &'static str) -> Pipe {
         self.add(PipeDesc::compute(file, entry))
     }
     pub fn count(&self) -> usize {
-        self.descs.len()
+        self.descs.len() - self.asleep.len()
     }
     pub fn get(&self, p: Pipe) -> vk::Pipeline {
         self.raw[p.0].1
@@ -102,7 +138,10 @@ impl Pipelines {
         let begin = std::time::Instant::now();
         let mut hashes: HashMap<String, u64> = HashMap::new();
         let mut todo: Vec<(usize, u64)> = vec![];
-        for (i, d) in self.descs.iter().enumerate().filter(|(_, d)| !self.paths.gone(d.file)) {
+        for (i, d) in self.descs.iter().enumerate() {
+            if self.asleep.contains(&i) || self.paths.gone(d.file) {
+                continue;
+            }
             let mut all = 0u64;
             for (e, _) in &d.entries {
                 let file = self.paths.real(d.file, e);

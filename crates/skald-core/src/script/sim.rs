@@ -11,7 +11,11 @@ use crate::{
 };
 use glam::Vec2;
 use mlua::{Buffer, Lua, LuaSerdeExt, MetaMethod, Table, UserData, UserDataFields, UserDataMethods, Value};
-use skald_sim::{Ask, rule::CELLS, table::Data};
+use skald_sim::{
+    Ask, Id,
+    rule::CELLS,
+    table::{Data, Type},
+};
 
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("sim", SimU)
@@ -43,6 +47,7 @@ impl UserData for SimU {
         f.add_field_method_get("on", |lua, _| with(lua, |w| w.sim.is_some()));
         f.add_field_method_get("speed", |lua, _| living(lua, |l, _| Ok(l.sim.clock.speed)));
         f.add_field_method_set("speed", |lua, _, v: f32| {
+            let v = number(v as f64)? as f32;
             living(lua, |l, _| Ok(l.sim.clock.speed = v.clamp(0.0, 1000.0)))
         });
         f.add_field_method_get("paused", |lua, _| living(lua, |l, _| Ok(l.sim.clock.paused)));
@@ -80,7 +85,7 @@ impl UserData for ParamU {
         m.add_meta_method(MetaMethod::NewIndex, move |lua, _, (n, v): (String, f32)| {
             living(lua, |l, _| {
                 let k = find(l, &n)?;
-                l.sim.stage.params[k].1 = v;
+                l.sim.stage.params[k].1 = number(v as f64)? as f32;
                 Ok(())
             })
         });
@@ -118,12 +123,11 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
             Some(v) => lua.to_value(&v),
         }
     });
-    m.add_method("set", |lua, _, (id, name, v): (u64, String, f32)| {
+    m.add_method("set", |lua, _, (id, name, v): (u64, String, Value)| {
         living(lua, |l, _| {
             let (t, r) = need(l, id)?;
             let c = free(l, t, &name)?;
-            l.sim.stage.tables[t].cols[c].set(r, v);
-            Ok(())
+            store(l, t, c, r, &v)
         })
     });
     m.add_method("spawn", |lua, _, (kind, o): (String, Table)| {
@@ -143,8 +147,7 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
                     continue;
                 }
                 let c = free(l, t, &k)?;
-                let Some(v) = v.as_f32() else { return bad(format!("'{k}' has to be a number")) };
-                l.sim.stage.tables[t].cols[c].set(id.row(), v);
+                store(l, t, c, id.row(), &v)?;
             }
             Ok(Some(code(t, id)))
         })
@@ -193,6 +196,35 @@ fn each_table(l: &mut Living, ids: &[u64], mut f: impl FnMut(&mut Living, usize,
     for part in all.chunk_by(|a, b| a.0 == b.0) {
         f(l, part[0].0, &part.iter().map(|r| r.1).collect::<Vec<_>>())?;
     }
+    Ok(())
+}
+/// Was keine Zahl ist, käme aus keinem Spielstand zurück
+pub(super) fn number(v: f64) -> R<f64> {
+    if v.is_finite() { Ok(v) } else { bad("this is not a number: something was divided by zero") }
+}
+/// Ein Wert in eine Spalte: eine Kennung für einen Bezug, ein Wort für eine Auswahl, sonst eine Zahl
+fn store(l: &mut Living, t: usize, c: usize, r: usize, v: &Value) -> R<()> {
+    let all = &l.sim.stage.tables;
+    let col = &all[t].cols[c];
+    let takes = |what: String| -> R<()> { bad(format!("'{}' takes {what}", col.name)) };
+    let new = match (&col.kind, v) {
+        (Type::Ref(_), Value::Nil) => 0,
+        (Type::Ref(to), v) => match v.as_f64().map(|v| decode(v as u64)) {
+            Some((table, id)) if table == *to || id == Id::NONE => id.0,
+            _ => return takes(format!("the id of a {} or nil", all[*to].name)),
+        },
+        (Type::Choice(w), Value::String(s)) => match w.iter().position(|w| *w == s.to_string_lossy()) {
+            Some(k) => k as u32,
+            None => return takes(format!("one of {}", w.join(", "))),
+        },
+        (Type::Flag, Value::Boolean(b)) => *b as u32,
+        (_, v) => {
+            let Some(x) = v.as_f32().filter(|x| x.is_finite()) else { return takes("a number".into()) };
+            l.sim.stage.tables[t].cols[c].set(r, x);
+            return Ok(());
+        }
+    };
+    l.sim.stage.tables[t].u_mut(c)[r] = new;
     Ok(())
 }
 /// Spalte, die ein Skript ändern darf

@@ -135,6 +135,9 @@ GOut shade(VOut v) {
     if ((w.i->flags & I_WIND) != 0 && w.m.sss > 0 && w.dist > 35) crown(w, v);
     if (w.i->dirt != 0) dirty(w, v);
     stand(w, v, soil);
+#ifdef OWN
+    if (soil) own_shade(w, v);
+#endif
     if (f->decals_n != 0 || (w.i->flags >> 16 & 31) != 0) decals(w, v);
     if (w.i->wet.x >= 1) wet_body(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
@@ -142,7 +145,7 @@ GOut shade(VOut v) {
     weathered(w, v);
     if (RICH) {
         paint_done(w, v);
-        fabric_done(w);
+        fabric_done(w, v);
     }
     // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(w.s.n, w.view);

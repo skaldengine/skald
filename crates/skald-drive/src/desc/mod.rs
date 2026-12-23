@@ -189,6 +189,10 @@ impl CarDesc {
             Vec3::new(m * (l * l * 0.86 + h * h), m * (l * l * 0.92 + b * b), m * (b * b * 1.05 + h * h * 0.9))
         })
     }
+    /// So breit ist der Streifen, den es auf der Straße braucht. Ein Motorrad in Schräglage hält Abstand von Kerbs
+    pub fn lane(&self) -> f32 {
+        self.size[1] + if self.lean.is_some() { 1.0 } else { 0.0 }
+    }
     pub fn half(&self) -> Vec3 {
         Vec3::new(self.size[1], self.size[2] - self.clearance, self.size[0]) * 0.5
     }

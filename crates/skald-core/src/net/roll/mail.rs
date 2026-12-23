@@ -127,9 +127,14 @@ impl Net {
                 Ok(Letter::Ready { epoch }) if epoch == r.epoch => {
                     r.told[seat] = false;
                     let name = r.host().and_then(|d| d.name(seat)).unwrap_or("Player").to_string();
-                    if r.sits(seat) { r.roll.back(seat) } else { r.roll.seat(seat, true, name.as_bytes()) }
+                    if r.sits(seat) {
+                        r.roll.back(seat)
+                    } else {
+                        r.roll.seat(seat, true, name.as_bytes())
+                    }
+                    self.fault(seat, 2.0);
                 }
-                Ok(Letter::Ready { .. }) => {}
+                Ok(Letter::Ready { .. }) => self.fault(seat, 1.0),
                 _ => self.fault(seat, 20.0),
             },
             News::Letter { seat, .. } => self.fault(seat, 20.0),

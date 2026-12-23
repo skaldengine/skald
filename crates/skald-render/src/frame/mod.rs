@@ -117,7 +117,8 @@ impl Renderer {
         self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
         if v.land.is_some() {
-            self.passes.geometry.want_land(&mut self.pipelines)?;
+            let (stuck, own) = (self.res.has_decals(), self.res.own.grounds());
+            self.passes.geometry.want_land(&mut self.pipelines, stuck, own)?;
         }
         self.passes.want_own(&mut self.pipelines, v, self.res.own.any())?;
         let t = self.t.as_ref().context("there are no render targets")?;
@@ -197,6 +198,7 @@ impl Renderer {
         p.weather.fine = self.quality.weather;
         p.geometry.rich = rich;
         p.geometry.mine = own.shown() || fields.own;
+        p.geometry.soil = if own.land { 2 } else { !v.decals.is_empty() as usize };
         p.compute.record(cmd, &x);
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);

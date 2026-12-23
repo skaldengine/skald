@@ -450,10 +450,10 @@ Everything below is a whole file. Nothing in it is special to animals or people:
 day = 60
 
 [ground]
-area = [-60, -60, 60, 60]
+area = [-40, -40, 40, 40]
 
 [param]
-risk = 0.25          # per second and sick neighbour
+risk = 0.5           # per second and sick neighbour
 
 [kind.person]
 start = 400
@@ -584,7 +584,7 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 
 ## Scripts
 
-`sim` is nil-safe: in a scene without a simulation `sim.on` is false and calls are errors with an explanation.
+`sim` is always there. In a scene without a simulation `sim.on` is false, and everything else is an error that says so.
 
 | | |
 |---|---|
@@ -596,14 +596,14 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 | `sim:count(kind, when)`, `sim:sum(kind, formula, when)`, `sim:mean(…)`, `sim:most(…)`, `sim:least(…)` | `sim:mean("people", "mood", "age < 16")` |
 | `sim:ask(text)` | The same as text: `"count(people, food < 0.2)"`, also `sum`, `mean`, `most`, `least`, `share` |
 | `sim:find(kind, when, n)` | At most `n` ids (100) |
-| `sim:get(id, name)`, `sim:set(id, name, value)` | One field, or a table of all if `name` is missing |
+| `sim:get(id, name)`, `sim:set(id, name, value)` | One field, or a table of all if `name` is missing. A field that leads to another thing takes its id or `nil`, one with a choice takes the word: `sim:set(wolf, "prey", hare)` |
 | `sim:column(kind, formula)` | The values of all rows as a [buffer](https://luau.org/library#buffer-library) of `f32`, and their number |
 | `sim:write(kind, field, buffer)` | |
 | `sim:spawn(kind, { pos, … })`, `sim:remove(id)` | |
 | `sim:pos(id)`, `sim:kind(id)`, `sim:name(id)` | |
 | `sim:pick(from, dir, kind)`, `sim:inside(x0, y0, x1, y1, kind)` | Under the mouse, inside a rectangle on the screen. `kind` may be missing. With it, everything else is looked through, and it is cheaper |
 | `sim:send(ids, pos)`, `sim:halt(ids)` | Orders for kinds with `speed` |
-| `sim:mark(ids)` | Rings on the ground around them, until the next call |
+| `sim:mark(ids)` | Draws these brighter until the next call, buildings also with an outline on the ground (the first 12) |
 | `sim:layer(name, pos)`, `sim:paint(name, pos, radius, value)` | |
 | `sim:price(good)`, `sim:stock(good)` | |
 | `sim:flows()` | What the town took in (positive) and spent (negative) since midnight: `{ { "tax on wages", 412 }, { "help", -95 }, … }` |
@@ -620,7 +620,7 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 |---|---|
 | `sim:fits(kind, pos, yaw)` | `{ ok, why, pos, yaw, cost }`. With a street nearby, the place moves to its edge and turns to it |
 | `sim:build(kind, pos, yaw)` | Id, or nil and the reason |
-| `sim:road(kind, points, { try })` | The same for streets. `try = true` only asks |
+| `sim:road(kind, points, { try })` | `{ ok, why, cost, line, width, built }`. `line` is where the street runs. `try = true` only asks |
 | `sim:zone(kind, points)`, `sim:zone(nil, points)` | Mark or clear an area |
 | `sim:demolish(id)`, `sim:demolish_road(pos)` | |
 | `sim:about(kind)` | `cost, homes, workers, size, tags, upkeep, recipes, sells, keeps, room` |
@@ -628,7 +628,7 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 | `sim:ignite(id)` | Sets a building on fire |
 | `sim:ghost(kind, pos, yaw, ok)`, `sim:ghost()` | A see-through preview, green or red |
 | `sim:draw{ { line = {…}, width, color }, { pos, radius, color } }` | Lines and rings on the ground, until the next call |
-| `sim:undo()`, `sim:redo()` | The last 200 building steps. Money comes back too |
+| `sim:undo()`, `sim:redo()` | The last 200 building steps. Money comes back too. `false` if there is nothing left, `false` and the reason if something stands in the way |
 | `sim:show(overlay)` | See below |
 
 ### Camera, tools and charts

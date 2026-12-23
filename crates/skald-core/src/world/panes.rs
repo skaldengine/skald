@@ -168,6 +168,10 @@ impl World {
         let own = (self.ui.width / 1080.0) / (r[2] / r[3].max(1.0));
         ((fov.to_radians() * 0.5).tan() * own.sqrt().clamp(0.7, 1.4)).atan().to_degrees() * 2.0
     }
+    /// Alle Kameras, die gerade ein Bild zeigen
+    pub(crate) fn cameras(&self) -> impl Iterator<Item = &Camera> {
+        std::iter::once(&self.cam).chain(self.panes.more.iter().map(|m| &m.0))
+    }
     /// Die Kamera, die diesem Ort am nächsten ist: So fein, wie sie es braucht, muss es sein
     pub fn eye_near(&self, p: Vec3) -> Vec3 {
         let more = self.panes.more.iter().map(|m| m.0.pos);

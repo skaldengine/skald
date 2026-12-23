@@ -43,6 +43,11 @@ local function press(c)
     return c
 end
 
+-- Bots take the car too, and leave it wherever they get out: only from the road does this bot find the way
+local function on_road(car)
+    local _, side = world:spline("pass"):nearest(car.pos)
+    return math.abs(side) < 5
+end
 local function walk(s, car)
     if s.ride then
         from = car.pos
@@ -52,7 +57,7 @@ local function walk(s, car)
     if ride.near(s) then return press({}) end
     local want = yaw_to(s.e.pos, car.pos)
     local off = wrap(want - play.yaw)
-    return { y = if math.abs(off) < 40 then 1 else 0, look_x = -clamp(off, -9, 9) * 0.5 }
+    return { y = if math.abs(off) < 40 then 1 else 0, sprint = true, look_x = -clamp(off, -9, 9) * 0.5 }
 end
 local function drive(g, s, car)
     if not s.ride then
@@ -149,11 +154,11 @@ return function(dt)
         return {}
     end
     local car = world:find("car_amber")
-    if step == "walk" and dist(s.e.pos, car.pos) > 60 then
-        -- Shot on the way and back somewhere else: fights on foot until the car is there again
+    if step == "walk" and (dist(s.e.pos, car.pos) > 40 or not on_road(car)) then
+        -- Back somewhere else, or somebody was faster: fights on foot until the car is there again
         to("fight")
     end
-    if step == "fight" and not seen.drove and dist(s.e.pos, car.pos) < 25 and ride.near(s) then to("walk") end
+    if step == "fight" and not seen.drove and on_road(car) and ride.near(s) then to("walk") end
     if step == "walk" then return walk(s, car) end
     if step == "drive" then return drive(g, s, car) end
     if step == "out" then return out(s) end
