@@ -1,5 +1,5 @@
 //! Was von Zerbrochenem noch steht. Für das Netz der Wege ist jedes Stück darin ein Fels wie jeder andere, und durch
-//! ein Loch in der Mauer führt ein Weg.
+//! ein Loch in der Mauer führt ein Weg. Gerechnetes Wasser läuft dort hinaus.
 use super::{Phys, g, rock::Rock};
 use rapier3d::prelude::*;
 
@@ -16,10 +16,14 @@ impl Phys {
     }
     /// Wer zuhört, erfährt, wo Stücke dazukamen oder fehlen: `some` oder alle dieses Körpers
     pub(super) fn tell_ruin(&mut self, id: u32, h: RigidBodyHandle, some: Option<&[ColliderHandle]>) {
-        let (Some(list), Some(b)) = (&mut self.stirred, self.w.bodies.get(h)) else { return };
+        let Some(b) = self.w.bodies.get(h) else { return };
         let all = some.unwrap_or(b.colliders()).iter().filter_map(|c| self.w.colliders.get(*c));
         if let Some(b) = all.map(|c| c.compute_aabb()).reduce(|a, b| a.merged(&b)) {
-            list.push((id, g(b.mins), g(b.maxs)));
+            let (low, high) = (g(b.mins), g(b.maxs));
+            self.touched.push((low, high));
+            if let Some(list) = &mut self.stirred {
+                list.push((id, low, high));
+            }
         }
     }
     /// Alle stehenden Stücke, nach Dingen geordnet
@@ -55,7 +59,9 @@ mod tests {
             NewClump { id: 5, at, vel, spin, fixed: true, chips: &chips, shells: &shells, scale: Vec3::ONE, kind: 0 };
         let (h, own) = p.add_clump(&new);
         assert_eq!((p.rocks().len(), p.take_touched().len()), (3, 1));
+        p.touched.clear();
         p.split_clump(h, &own[1..2], 5);
+        assert!(p.touched.len() == 1 && p.touched[0].0.x > 0.9 && p.touched[0].1.x < 2.1, "water has to look there");
         let t = p.take_touched();
         assert!(t.len() == 1 && t[0].1.x > 0.9 && t[0].2.x < 2.1, "{t:?}");
         let left = p.rocks();
