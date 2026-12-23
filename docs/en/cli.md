@@ -285,7 +285,9 @@ The finished executable starts in full screen, or as the player has set it. It k
 | `--mute` | No sound |
 | `--hitches` | Record frames that take [too long](performance.md#stutters) |
 | `--report` | Test this computer and write `skald-report.html`, see [Graphics cards and reports](graphics-cards.md) |
+| `--out FILE`, `--pictures N` | With `--report`: another file, and how many pictures (10) |
 | `--join ADDRESS`, `--host` | [Play together](networking.md) |
+| `--watch` | With `--join`: only watch |
 | `--server`, `--scene NAME`, `--keep FILE` | Only a server, without a picture: its scene, and the file for what it remembers |
 | `--name TEXT`, `--password TEXT`, `--port NUMBER`, `--local` | For `--join`, `--host` and `--server` |
 | `--help` | Show this list |

@@ -235,6 +235,7 @@ function S:step(c, dt)
 end
 -- Alle: der Spieler, Testspieler und wer sonst einen Befehl hat
 function M.update(dt)
+    ride.clean()
     for _, s in table.clone(M.list) do
         -- Seine Figur hat jemand entfernt
         if not s.e.alive then
@@ -252,9 +253,7 @@ function M.update(dt)
     end
     if #ride.list > 0 then ride.update(dt) end
     ability.world(dt)
-    for _, u in ability.list do
-        if not u.own then ability.step(u, dt) end
-    end
+    ability.others(dt)
     for _, p in M.seats do
         p.update(dt)
     end

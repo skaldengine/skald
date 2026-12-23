@@ -130,6 +130,8 @@ impl Builder<'_> {
         let grid = int(&v["__gridSize"]);
         let g = grid as i32;
         ensure!(g > 1, "__gridSize is missing");
+        let far = [0, 1].iter().all(|i| (self.w.max[*i] as i64 - self.w.min[*i] as i64) / g as i64 <= 1 << 14);
+        ensure!(far, "the levels lie too far apart for one map, take one of them with file = \"name.ldtk#Level\"");
         // Ab hier Zellen der ganzen Welt, von oben gezählt
         let from = [0, 1].map(|i| l.at[i] - self.w.min[i]);
         let csv: Vec<u32> = list(&v["intGridCsv"]).map(int).collect();
@@ -163,7 +165,7 @@ impl Builder<'_> {
         for t in tiles() {
             let at = [0usize, 1].map(|i| (sint(&t["px"][i]) + g / 2).div_euclid(g) + first[i]);
             let src = [0usize, 1].map(|i| int(&t["src"][i]).saturating_sub(edge) / (size + gap));
-            let tile = (src[0] + src[1] * wide + 1) as u16;
+            let tile = set.number(src[1].saturating_mul(wide).saturating_add(src[0]))?;
             let n = stack.entry(at).or_insert(0);
             *n += 1;
             let m = self.map((depth, *n, by, uid), v, &set, g);

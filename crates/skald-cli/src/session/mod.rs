@@ -54,6 +54,8 @@ pub struct Session {
     wrote: Instant,
     pub note: Option<(String, Instant)>,
     saved: Instant,
+    /// Der Spielstand ließ sich zuletzt nicht schreiben, und das steht schon im Protokoll
+    stuck: bool,
     last: Instant,
     /// Abstand zum vorigen Bild (ms)
     real: f32,
@@ -96,6 +98,7 @@ impl Session {
             wrote: Instant::now(),
             note: None,
             saved: Instant::now(),
+            stuck: false,
             last: Instant::now(),
             real: 0.0,
             load: [0.0; 3],
@@ -241,16 +244,19 @@ impl Session {
         if !w.store_dirty || (!now && self.saved.elapsed() < Duration::from_secs(1)) {
             return;
         }
-        w.store_dirty = false;
         self.saved = Instant::now();
         let r = p.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| {
             let tmp = p.with_extension("tmp");
-            std::fs::write(&tmp, serde_json::to_vec_pretty(&w.store).unwrap_or_default())?;
-            std::fs::rename(tmp, p)
+            std::fs::write(&tmp, serde_json::to_vec_pretty(&w.store)?)?;
+            // Im Spiel ist in einer Sekunde wieder Gelegenheit, am Ende nicht
+            if now { skald_files::replace(&tmp, p) } else { std::fs::rename(tmp, p) }
         });
-        if let Err(e) = r {
-            log::warn!("The save file could not be written: {e}");
+        // Was nicht auf der Platte ist, bleibt vorgemerkt
+        w.store_dirty = r.is_err();
+        if let Some(e) = r.as_ref().err().filter(|_| !self.stuck) {
+            log::warn!("The save file could not be written, it is tried again every second: {e}");
         }
+        self.stuck = r.is_err();
     }
     /// Geänderte Einstellungen sichern, höchstens einmal pro Sekunde: wer an einem Regler zieht, ändert sie dauernd
     pub fn keep_prefs(&mut self, now: bool) {
@@ -266,6 +272,15 @@ impl Session {
         }
     }
     pub fn load_store(p: &std::path::Path) -> serde_json::Map<String, serde_json::Value> {
-        std::fs::read(p).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+        let read = std::fs::read(p).and_then(|b| Ok(serde_json::from_slice(&b)?));
+        read.unwrap_or_else(|e| {
+            if e.kind() != std::io::ErrorKind::NotFound {
+                // Der nächste Stand überschriebe die Datei: Beiseite damit, vielleicht ist noch etwas zu retten
+                let aside = p.with_extension("damaged");
+                log::warn!("{} cannot be read and is kept as {}: {e}", p.display(), aside.display());
+                std::fs::rename(p, aside).ok();
+            }
+            Default::default()
+        })
     }
 }

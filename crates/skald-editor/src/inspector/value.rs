@@ -55,20 +55,22 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
         (Hint::Channels, _) => channels(ui, first, same),
         (Hint::Grid(k), Value::Array(a)) if a.len() % k == 0 => grid(ui, vals, k),
         (_, Value::Bool(b)) => toggle(ui, *b, same),
-        (_, Value::Number(_)) if f.path == "scale" => scale(ui, f, vals),
+        (_, Value::Number(_)) if f.path == "scale" && has_sides(cx, items) => scale(ui, f, vals),
         (h, Value::Number(_)) => number(ui, h, vals),
         (h, Value::Array(a)) if (1..=4).contains(&a.len()) && a.iter().all(|x| x.is_number()) => {
-            if f.path == "scale" {
-                scale(ui, f, vals)
-            } else {
-                vector(ui, h, vals)
-            }
+            if f.path == "scale" && has_sides(cx, items) { scale(ui, f, vals) } else { vector(ui, h, vals) }
         }
         (Hint::Text, Value::String(t)) => text::long(ui, t, same).map(|t| Change::All(json!(t))),
         (_, Value::String(t)) => text::line(ui, t, same).map(|t| Change::All(json!(t))),
         (Hint::Free, _) => raw(ui, first, same, true),
         _ => raw(ui, first, same, false),
     }
+}
+/// Dinge und Reihen davon können in jeder Richtung anders groß sein. Prefabs, Stoffe und Seile haben nur eine Größe, und
+/// bei Bewuchs heißen zwei Zahlen von und bis
+fn has_sides(cx: &Cx, items: &[Item]) -> bool {
+    let of = |i: &Item| cx.ed.docs.p.info(i.thing).is_some_and(|i| ["entity", "place"].contains(&i.key.as_str()));
+    items.iter().all(of)
 }
 /// Gibt es nicht. Ein Klick legt es an, der Pfeil daneben nimmt es wieder weg
 fn missing(ui: &mut Ui, start: &str) -> Option<Change> {

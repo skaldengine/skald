@@ -3,7 +3,7 @@
 mod body;
 pub mod shapes;
 
-use crate::gltf::{Doc, Taken, index};
+use crate::gltf::{Doc, Taken};
 use glam::{Mat4, Vec3};
 use serde_json::{Value, json};
 use std::{

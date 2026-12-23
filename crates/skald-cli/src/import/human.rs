@@ -147,6 +147,7 @@ fn plan(j: &[Joint], mut at: At) -> Option<Plan> {
     }
     for k in 0..2 {
         let arm = arm[k]?;
+        // Ein Arm, der an nichts hängt, gehört zu keinem Menschen
         let above = *up(j, arm).get(1)?;
         let clav = (above != chest).then_some(above);
         at[H::CLAV[k]] = clav;

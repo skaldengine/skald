@@ -143,7 +143,7 @@ Without a connection the same script runs as if you were alone on your own serve
 | `sight` | false | `true`: whoever cannot see it does not learn where it is, see [Nothing to find behind a wall](#nothing-to-find-behind-a-wall) |
 | `open` | none | With `sight`: names from `fields` that everybody learns all the same, for example `["team", "score"]` |
 
-An entity that is in the scene file exists on both sides, and only what changes is sent. An entity that the server creates with `world:spawn` appears on every client in range, and disappears when the server removes it. Entities that match nothing are local: use them for effects.
+An entity that is in the scene file exists on both sides, and only what changes is sent. An entity that the server creates with `world:spawn` appears on every client in range, and disappears when the server removes it. Entities that match nothing are local: use them for effects. As long as a client has heard nothing about an entity of the scene, because it is just joining or because the entity is out of range, `e.net.<name>` is what every field begins with: the lowest number, `false`, the first word or `nil`.
 
 [Zones](scene-format.md#zone-parts-of-a-large-world) come and go on the server around the figure of every player, on a client around its own camera. An entity from the file of a zone can be shared like one from the scene. With `rollback` all zones are there from the start, because everybody has to compute the same.
 

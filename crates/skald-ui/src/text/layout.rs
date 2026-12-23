@@ -117,7 +117,9 @@ impl Kit {
     /// Auszeichnungen auflösen: der reine Text, ab welchem Byte welcher Stil gilt, Breiten der eingesetzten Zeichen
     fn collect(&self, rich: &str, l: &mut Layout) -> (String, Vec<(usize, u16)>, Vec<f32>) {
         let (mut text, mut spans, mut wide) = (String::new(), vec![(0, 0)], vec![]);
-        let rich = if self.has_fonts() { apostrophes(rich) } else { rich.into() };
+        // Das Zeichen für Eingesetztes darf niemand selbst schreiben, auch kein Fremder in seinem Namen
+        let own = rich.replace(OBJECT, "\u{fffd}");
+        let rich = if self.has_fonts() { apostrophes(&own) } else { own.as_str().into() };
         for p in parse(&rich) {
             let (Piece::Text { styles, .. } | Piece::Icon { styles, .. } | Piece::Key { styles, .. }) = &p;
             let style = self.nested(&l.styles[0].clone(), styles);

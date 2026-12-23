@@ -28,8 +28,10 @@ bool solid_at(Frame* f, uint id, uint prim, float2 bc) {
 }
 
 /// Lässt ein Ding, das gleichmäßig durchscheint, diesen Strahl vorbei? So wird auch sein Schatten blasser. Ein Körper
-/// wird vorn und hinten getroffen, deshalb die Wurzel
+/// wird vorn und hinten getroffen, deshalb die Wurzel. Fast nie gibt es so ein Ding,
+/// dann liest hier auch niemand die Tabelle der Dinge
 bool slips(Frame* f, uint id, float2 bc) {
+    if (f->thin == 0) return false;
     float gone = -f->instances[id].dissolve;
     if (gone <= 0) return false;
     uint s = pcg(asuint(bc.x) + pcg(asuint(bc.y) + f->number));

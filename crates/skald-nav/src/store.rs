@@ -5,7 +5,7 @@ use bytemuck::Pod;
 use glam::Vec3;
 use std::{collections::BTreeMap, sync::Arc};
 
-const MAGIC: &[u8; 8] = b"SKNAV\x01\0\0";
+const MAGIC: &[u8; 8] = b"SKNAV\x02\0\0";
 
 pub fn write_tiles<'a>(tiles: impl Iterator<Item = (u128, &'a Tile)>) -> Vec<u8> {
     let mut o = MAGIC.to_vec();

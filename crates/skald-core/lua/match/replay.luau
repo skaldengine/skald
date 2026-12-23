@@ -28,7 +28,9 @@ function R.start(g, o)
 end
 local function close_up(p, on)
     local e, seat = eyes(p), p.s.seat
-    if e.last and e.last.alive then seat.cam:hide(e.last, false) end
+    -- Wer mitten im Film aufsteht, hat kein Bild mehr
+    if not seat then on = nil end
+    if seat and e.last and e.last.alive then seat.cam:hide(e.last, false) end
     e.last = on
     if on then seat.cam:hide(on, true) end
 end
@@ -98,7 +100,7 @@ local function show_film()
         if i and i:pressed("use") and not d.ride then
             reel.eyes, reel.eye, reel.look = not reel.eyes, nil, nil
             for _, q in reel.who do
-                q.s.seat.cam:cut()
+                if q.s.seat then q.s.seat.cam:cut() end
             end
         end
     end
@@ -144,6 +146,7 @@ local function follow(g, p)
     local e, seat = eyes(p), p.s.seat
     local c, i = seat.cam, seat.input
     local q, all = e.who, others(g, p)
+    -- Er kann auch inzwischen gegangen sein
     if not q or not q.alive or not q.e.alive then
         q = all[1]
         c:cut()

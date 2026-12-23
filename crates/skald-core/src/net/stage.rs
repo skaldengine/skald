@@ -208,6 +208,12 @@ impl Stage {
         let own = self.rules.sorts[l.sort].own;
         self.rules.plans[l.sort].fields[own..].iter().position(|f| f.name == name)
     }
+    /// Eigenes Feld einer Sorte: seine Stelle und der Wert, mit dem es beginnt
+    pub fn start(&self, sort: usize, name: &str) -> Option<(usize, Value)> {
+        let own = &self.rules.plans[sort].fields[self.rules.sorts[sort].own..];
+        let k = own.iter().position(|f| f.name == name)?;
+        Some((k, blank(&own[k..=k], &self.shelf.texts).pop()?))
+    }
     pub fn field_name(&self, ent: u32, k: usize) -> &str {
         self.live.get(&ent).map_or("", |l| &self.rules.plans[l.sort].fields[self.rules.sorts[l.sort].own + k].name)
     }

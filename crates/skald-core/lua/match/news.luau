@@ -37,7 +37,7 @@ return function(B)
                     t = time.now, head = ev.zone == "head", down = ev.s:dead(), plate = plate > ev.amount,
                     broke = plate > 0 and ev.s.s.armour < 0.5, k = clamp((ev.amount + plate) / 40, 0.6, 1.6),
                 })
-            elseif ev.s == p.s and ev.by then
+            elseif ev.s == p.s and ev.by and p.e.alive then
                 -- Wer verborgen ist, steht hier irgendwo. Die Richtung des Treffers verrät er trotzdem
                 local q = ev.by.p
                 local gone = q and q.unseen and time.now - q.unseen < 0.1
