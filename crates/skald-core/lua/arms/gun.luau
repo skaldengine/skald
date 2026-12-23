@@ -121,12 +121,15 @@ local function switch(a, c, out)
     table.insert(out, { kind = "equip", weapon = a.list[pick] })
 end
 
+local function ahead(yaw, pitch)
+    local y, p = math.rad(yaw), math.rad(pitch)
+    return v3(-math.sin(y) * math.cos(p), math.sin(p), -math.cos(y) * math.cos(p))
+end
 -- Richtungen eines Schusses um die Blickachse
 local function rays(a, w, yaw, pitch, cone)
-    local y, p = math.rad(yaw), math.rad(pitch)
-    local ahead = v3(-math.sin(y) * math.cos(p), math.sin(p), -math.cos(y) * math.cos(p))
+    local y, mid = math.rad(yaw), ahead(yaw, pitch)
     local right = v3(math.cos(y), 0, -math.sin(y))
-    local up = vector.cross(right, ahead)
+    local up = vector.cross(right, mid)
     local out, r = {}, math.tan(math.rad(cone))
     for k = 1, w.pellets do
         local x, z
@@ -138,10 +141,11 @@ local function rays(a, w, yaw, pitch, cone)
             local d, t = luck(a.seed, a.shots, k * 2) ^ 0.7, luck(a.seed, a.shots, k * 2 + 1) * math.pi * 2
             x, z = d * math.cos(t), d * math.sin(t)
         end
-        out[k] = vector.normalize(ahead + right * (x * r) + up * (z * r))
+        out[k] = vector.normalize(mid + right * (x * r) + up * (z * r))
     end
     return out
 end
+G.rays = rays
 local function fire(a, w, c, b, out)
     a.shots += 1
     local cone = G.spread(a, b)
@@ -149,6 +153,7 @@ local function fire(a, w, c, b, out)
         kind = "fire",
         n = a.shots,
         dirs = rays(a, w, c.yaw + a.rx, c.pitch + a.ry, cone),
+        ahead = ahead(c.yaw + a.rx, c.pitch + a.ry),
         spread = cone,
     })
     if w.magazine > 0 then a.mags[a.at] = math.max(0, a.mags[a.at] - w.cost) end

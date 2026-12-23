@@ -14,6 +14,7 @@ end
 local function wound(s, w, h, dir, sum)
     local t = shooter.of(h.entity)
     if not t then
+        if not shooter.decides then return end
         emit("struck", { s = s, e = h.entity, weapon = w.name, pos = h.pos, dir = dir, damage = w.damage * h.left })
         return
     end
@@ -140,7 +141,10 @@ function F.shot(s, ev)
     if s.e.alive and w.noise > 0 and nav.ready then
         nav:noise(from, w.noise, s.e, { kind = "shot" })
     end
-    emit("fire", { s = s, weapon = w.name, from = from, dirs = ev.dirs, hits = ev.hits, n = ev.n })
+    emit("fire", {
+        s = s, weapon = w.name, from = from, dirs = ev.dirs, hits = ev.hits, n = ev.n,
+        ahead = ev.ahead, spread = ev.spread,
+    })
 end
 function F.step(s, dt)
     if s.s.strike > 0 then

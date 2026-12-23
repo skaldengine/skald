@@ -110,6 +110,45 @@ Everything about the state of a match is plain values in `game.s`, for the netwo
 | `match:win` | `team, why, over` |
 | `match:ping` | `p, pos, kind` |
 
+## Online
+
+`skald/match/online` runs the same match alone, as the host, on a server and as somebody who joins. A script needs one line in `net.toml` and no second version:
+
+```toml
+# net.toml
+players = 8
+with = ["match"]
+```
+
+```lua
+local online = require("skald/match/online")
+local game
+function start() game = online.new("depot", { level = "normal", view = "first" }) end
+function tick(dt) online.update(dt) end       -- instead of shooter.update and game:update
+function draw() game:draw() end
+```
+
+| `online.new(match, …)` | |
+|---|---|
+| `team`, `loadout`, `name` | Of the player at this screen when they play alone or host. Others come to the team with the fewest people |
+| `level` | Of the bots that fill the teams. `bots = false`: none. A person who joins takes the place of a bot |
+| `view`, `fov`, `replay` | As in `shooter.play`. `replay = false` keeps no recording |
+| `make` | As in `match.new`. The figure needs the tag `match_player` |
+
+`game.me` is `nil` until the own figure exists, then `match:me` `{ p }` comes. Events like `match:kill`, `match:zone`, `hurt`, `fire` come on every machine, so sounds and signs work without a change. `game:ping`, `game:point` and `game:equip` ask the server. A script that gives points or damage of its own does so only where `net.server` is true.
+
+What happens where:
+
+- The server computes every weapon itself, from the input of each player and in the same steps. No machine can claim a hit, more ammunition or a faster shot.
+- The own figure, its weapon and its abilities answer at once. Walking is corrected if the server disagrees, and the magazine is brought in line.
+- A shot counts against what the shooter saw. The server puts the others back to where they stood on that screen, up to `rewind` ms.
+- Damage, deaths, points and zones come from the server. A hit mark appears after one trip there and back, blood and holes at once.
+- States that others put on you (`stun`, `root`, …) come from the server. Your own hold immediately.
+
+Pings are sent only to the own team. Everybody knows where everybody stands, also behind walls, so a changed program can show it.
+
+Try it without other people: `skald net sim --players 4 --loss 5 --delay 80 --scene arena`, or in a [bot](testing.md) with `-- net: players=4 loss=5 delay=80`.
+
 ## On the screen
 
 `game:draw()` draws what a player needs: crosshair, health, magazine, abilities, score and clock, objectives with their distance, kills, pings, where damage came from, and the table of players while `scores` is held or `board.open` is true. Every part is a function in `skald/match/board` that can be replaced: `board.kills = function(game) … end`. Colours and sizes are in `board.look`.

@@ -6,6 +6,7 @@ local ability = require("skald/ability")
 local walk = require("skald/shooter/walk")
 local fire = require("skald/shooter/fire")
 local show = require("skald/shooter/show")
+local far = require("skald/shooter/far")
 local M = { list = {}, friendly = 0, decides = true, quiet = false, arms = arms, ability = ability }
 local by_id = {}
 local S = {}
@@ -90,9 +91,12 @@ function S:equip(o)
     show.changed(self)
 end
 function S:respawn(pos, yaw)
-    self.e.solid, self.e.hurtable, self.e.frozen, self.e.visible = true, true, false, true
-    self.e:stop(0)
-    self.e:teleport(pos, yaw)
+    -- Ohne Stelle: Der Server hat sie schon hingestellt, hier fehlt nur der Rest
+    if pos then
+        self.e.solid, self.e.hurtable, self.e.frozen, self.e.visible = true, true, false, true
+        self.e:stop(0)
+        self.e:teleport(pos, yaw)
+    end
     self.f.hp, self.f.shown, self.f.max_hp = self.hp, self.hp, self.hp
     self.f:reset()
     local s = self.s
@@ -117,6 +121,11 @@ end
 -- o: { by, zone, pos, dir, weapon, armour (Anteil, der sie umgeht), dist, type, push }
 function S:hurt(amount, o)
     o = o or {}
+    -- Gerade steht die Welt dort, wo ein Mitspieler sie sah: Schaden kommt danach
+    if M.later then
+        table.insert(M.later, function() self:hurt(amount, o) end)
+        return 0
+    end
     if not M.decides or self:dead() or self.s.shield > 0 or amount <= 0 then return 0 end
     local by = o.by
     if by and by ~= self and by.team ~= "" and by.team == self.team then
@@ -156,11 +165,24 @@ end
 -- Fähigkeiten verletzen Schützen nach deren Regeln, alle anderen wie bisher
 local plain = ability.hurt
 function ability.hurt(e, amount, x)
+    if not M.decides then return end
     local s = M.of(e)
     if not s then return plain(e, amount, x) end
     s:hurt(amount, {
         by = M.of(x.by), pos = x.pos, dir = x.dir, armour = x.desc.armour, weapon = x.name, type = "",
     })
+end
+local mend, state, blink = ability.heal, ability.kinds.buff, ability.kinds.blink
+function ability.heal(e, amount)
+    if M.decides then mend(e, amount) end
+end
+-- Zustände von anderen sagt der Server, eigene gelten sofort
+function ability.kinds.buff(x)
+    if M.decides or x.on == x.by then state(x) end
+end
+function ability.kinds.blink(x)
+    local s = M.of(x.by)
+    if not s or s.led ~= "far" then blink(x) end
 end
 function ability.kinds.shove(e, v)
     local s = M.of(e)
@@ -242,6 +264,11 @@ end
 -- Alle: der Spieler, Testspieler und wer sonst einen Befehl hat
 function M.update(dt)
     for _, s in table.clone(M.list) do
+        -- `true`: `skald/match/drive` hat ihn schon bewegt. "far": Das rechnet der Server
+        if s.led then
+            if s.led == "far" then far.step(s, dt) end
+            continue
+        end
         local c = s.command
         if type(c) == "function" then c = c(s, dt) end
         s:step(c or { x = 0, y = 0, yaw = s.s.yaw, pitch = s.s.pitch }, dt)
@@ -265,4 +292,5 @@ function M.command() return require("skald/shooter/play").command() end
 fire.setup(M)
 show.setup(M)
 walk.setup(M)
+far.setup(M)
 return M

@@ -190,6 +190,17 @@ local function carrier(g, f)
     end
     return nil
 end
+-- Beim Mitspieler, wo niemand `tick` rechnet
+function modes.flag.show(g)
+    for _, p in g.players do
+        p.s.carries = nil
+    end
+    for i, f in g.s.mode.flags or {} do
+        local p = f.state == "carried" and carrier(g, f) or nil
+        if p then p.s.carries = f.team end
+        flag_model(g, i, f, p)
+    end
+end
 function modes.flag.tick(g, dt)
     for i, f in g.s.mode.flags do
         local home = g.cfg.flag[i].pos

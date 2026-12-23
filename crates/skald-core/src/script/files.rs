@@ -11,7 +11,7 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 88] = [
+pub const STD: [(&str, &str); 95] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
@@ -82,6 +82,13 @@ pub const STD: [(&str, &str); 88] = [
     ("skald/shooter/carry", include_str!("../../lua/shooter/carry.luau")),
     ("skald/shooter/past", include_str!("../../lua/shooter/past.luau")),
     ("skald/shooter/show", include_str!("../../lua/shooter/show.luau")),
+    ("skald/shooter/far", include_str!("../../lua/shooter/far.luau")),
+    ("skald/shooter/keys", include_str!("../../lua/shooter/keys.luau")),
+    ("skald/match/wire", include_str!("../../lua/match/wire.luau")),
+    ("skald/match/drive", include_str!("../../lua/match/drive.luau")),
+    ("skald/match/server", include_str!("../../lua/match/server.luau")),
+    ("skald/match/client", include_str!("../../lua/match/client.luau")),
+    ("skald/match/online", include_str!("../../lua/match/online.luau")),
     ("skald/shooter/play", include_str!("../../lua/shooter/play.luau")),
     ("skald/shooter/hands", include_str!("../../lua/shooter/hands.luau")),
     ("skald/ai/gunner", include_str!("../../lua/ai/gunner.luau")),

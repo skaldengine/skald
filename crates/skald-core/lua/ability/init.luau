@@ -158,7 +158,9 @@ end
 -- o: { pos, dir, target, from }. true, oder false und warum
 function U:use(name, o)
     o = o or {}
-    local ok, why = self:can(name, o)
+    -- sure: Ein anderer hat es schon geprüft, hier wird es nur gezeigt
+    local ok, why = true, nil
+    if o.sure then self.s.casting, self.s.recover = nil, 0 else ok, why = self:can(name, o) end
     local a = desc.load(name)
     if not ok then
         if (why == "busy" or why == "cooldown") and a.queue > 0 and self.s.cool[name] then
@@ -167,7 +169,7 @@ function U:use(name, o)
         return false, why
     end
     self.next = nil
-    pay(self, a)
+    if not o.sure then pay(self, a) end
     local k = {
         name = name, t = 0, secs = a.cast, hold = a.hold, tick = a.every, held = true, pos = o.pos, target = o.target,
         dir = o.dir or self.e.forward, from = o.from,

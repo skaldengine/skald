@@ -223,7 +223,7 @@ end
 V.falls = { "die", "death", "sterben" }
 function V.fallen(s, dir, o)
     local e, l = s.e, s.look
-    e.solid, e.hurtable = false, false
+    if shooter.decides then e.solid, e.hurtable = false, false end
     if not l then return end
     for _, slot in { "gun", "tilt", "act" } do
         e:overlay(slot, nil, { fade = 0.1 })
@@ -233,7 +233,8 @@ function V.fallen(s, dir, o)
     e:grip(nil)
     for _, c in V.falls do
         if has(e, c) then
-            e:play(c, { fade = 0.08, hold = true })
+            -- Beim Mitspieler kommt diese Bewegung vom Server
+            if shooter.decides then e:play(c, { fade = 0.08, hold = true }) end
             break
         end
     end

@@ -19,4 +19,5 @@ return {
     damage = gun.damage,
     kill_time = gun.kill_time,
     luck = gun.luck,
+    rays = gun.rays,
 }

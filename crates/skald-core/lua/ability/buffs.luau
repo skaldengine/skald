@@ -47,7 +47,7 @@ function B.add(u, name, o)
     loops(u, b, true)
     paint(u)
     if d.sound ~= "" then audio:play(d.sound, { on = u.e }) end
-    emit("buff", { u = u, name = name, on = true })
+    emit("buff", { u = u, name = name, on = true, by = b.by, secs = secs })
     return b
 end
 local function drop(u, i, over)
@@ -55,7 +55,7 @@ local function drop(u, i, over)
     loops(u, b, false)
     paint(u)
     if over then B.run(sheet(b).last, u, b.by, b.stacks) end
-    emit("buff", { u = u, name = b.name, on = false })
+    emit("buff", { u = u, name = b.name, on = false, by = b.by })
 end
 function B.remove(u, name)
     for i = #u.s.buffs, 1, -1 do

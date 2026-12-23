@@ -91,6 +91,17 @@ fn guests_get_seats_over_a_bad_line_and_talk() {
     assert!(s.guests[k].0.news.contains(&News::Letter { seat: 0, stream: BULK, data: vec![5; 200_000] }));
 }
 #[test]
+fn a_bot_makes_room_for_a_person() {
+    let mut s = Stage::new(rules(3), ["Ada", "Bo"].map(wish).to_vec(), Quality::default());
+    assert_eq!(s.host.0.sit("me"), Some(0));
+    assert!(s.host.0.sit_at(1, "bot 1", true) && s.host.0.sit_at(2, "bot 2", true));
+    assert!(!s.host.0.sit_at(2, "bot 3", true));
+    s.run(4.0);
+    let mut seats: Vec<_> = s.guests.iter().map(|g| g.0.phase.clone()).collect();
+    seats.sort_by_key(|p| if let Phase::In(k) = p { *k } else { 99 });
+    assert!(matches!(seats[..], [Phase::In(1), Phase::In(2)]), "{seats:?}");
+}
+#[test]
 fn a_broken_line_keeps_the_seat() {
     let mut s = Stage::new(rules(2), vec![wish("Ada"), wish("Bo")], Quality { delay: 40 * MS, ..Default::default() });
     s.run(1.0);

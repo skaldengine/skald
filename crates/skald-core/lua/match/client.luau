@@ -1,0 +1,182 @@
+-- Partie über die Leitung, die Seite, die zusieht: baut aus Figuren und Nachrichten des Servers dieselbe Partie auf,
+-- damit Anzeige, Zeichen, Zuschauen und Skripte des Spiels nichts davon merken.
+local net = require("skald/net")
+local shooter = require("skald/shooter")
+local drive = require("skald/match/drive")
+local far = require("skald/shooter/far")
+local wire = require("skald/match/wire")
+local C = {}
+local game, opts
+local who = {}
+local view, left, table_in = nil, nil, 0
+
+local function follows() return game ~= nil and not net.server end
+local function of(e)
+    local s = shooter.of(e)
+    return s and s.p, s
+end
+local function by_key(key)
+    for _, q in game.players do
+        if q.key == key then return q end
+    end
+    return nil
+end
+local function by_net(p) return p and who[p] end
+
+function C.start(g, o)
+    game, opts, who, view, left, table_in = g, o, {}, nil, nil, 0
+    drive.clear()
+    g.ask = function(what, ...) net.send(`match_{what}`, ...) end
+end
+
+-- Leute ---------------------------------------------------------------------
+local function enter(p, e)
+    local f, mine = e.net, p == net.me
+    local q = game:join({
+        key = `p{p.id}`, name = p.name, team = f.team, loadout = f.kit, player = mine, bot = false, seed = p.id, e = e,
+    })
+    q.net, who[p] = p, q
+    q.machine = p.bot
+    q.s.led = if mine then true else "far"
+    q.s.s.yaw = f.yaw
+    q.alive = not f.down
+    if f.down then
+        far.fall(q.s, UP, {})
+        q.back = 600
+    end
+    if mine then opts.mine(q) end
+end
+local function people()
+    local here = {}
+    for _, p in net.players do
+        here[p] = true
+        local e, q = p.figure, who[p]
+        if q and q.e ~= e then
+            who[p], q = nil, game:leave(q)
+        end
+        if e and not q then enter(p, e) end
+    end
+    for p, q in who do
+        if not here[p] then
+            who[p] = nil
+            game:leave(q)
+        end
+    end
+end
+
+-- Jedes Bild ------------------------------------------------------------------
+function C.before(dt)
+    people()
+    local me = game.me
+    if me and me.net == net.me and dt > 0 then far.vitals(me.s, dt) end
+    local play = require("skald/shooter/play")
+    local third, over = play.view ~= "first", play.side < 0
+    if me and (view ~= third or left ~= over) then
+        view, left = third, over
+        net.send("match_view", third, over)
+    end
+end
+function C.after(dt)
+    local s = game.s
+    if s.phase ~= "wait" then
+        s.clock = if s.phase == "live" and game.cfg.time <= 0 then s.clock + dt else math.max(0, s.clock - dt)
+    end
+    for i = #s.pings, 1, -1 do
+        if time.now > s.pings[i].till then table.remove(s.pings, i) end
+    end
+    table_in -= dt
+    for _, q in game.players do
+        q.alive = not q.s:dead()
+        if not q.alive and q.back < 599 then q.back = math.max(0, q.back - dt) end
+        if table_in <= 0 then
+            local f = q.e.net
+            q.kills, q.deaths, q.assists, q.points, q.damage = f.kills, f.deaths, f.assists, f.points, f.damage
+        end
+    end
+    if table_in <= 0 then table_in = 0.2 end
+    if game.mode.show then game.mode.show(game) end
+    if game.eyes then game.eyes.update(game, dt) end
+end
+
+-- Nachrichten -------------------------------------------------------------------
+local function hear(name, f)
+    net.on(`match_{name}`, function(_, ...)
+        if follows() then f(...) end
+    end)
+end
+hear("state", function(text)
+    local s = wire.unpack(text)
+    for _, x in s.pings do
+        x.till, x.at = time.now + x.left, time.now - x.age
+    end
+    s.ran = 0
+    game.s = s
+end)
+hear("event", function(name, text)
+    local ev = wire.unpack(text)
+    for k, v in ev do
+        if type(v) == "string" and string.sub(v, 1, 1) == "@" then ev[k] = by_key(string.sub(v, 2)) end
+    end
+    emit(`match:{name}`, ev)
+end)
+hear("fire", function(e, slot, n, dir, spread)
+    local s = shooter.of(e)
+    if s and s.led == "far" then far.shot(s, slot, n, dir, spread) end
+end)
+hear("hurt", function(e, by, left_hp, amount, armour, zone, pos, dir, weapon)
+    local _, s = of(e)
+    if not s then return end
+    local b = by_net(by)
+    if s:dead() then return end
+    s.f.hp, s.sure = left_hp, math.max(s.sure or 0, 0.15)
+    s.u:interrupt("hurt")
+    e:flinch(dir * 1.6 * clamp((amount + armour) / 60, 0.1, 0.8))
+    emit("hurt", {
+        s = s, who = e, by = b and b.s, amount = amount, armour = armour, zone = if zone ~= "" then zone else nil,
+        pos = pos, dir = dir, weapon = weapon,
+    })
+end)
+hear("down", function(e, by, weapon, zone, far_off, dir, helped, back)
+    local q, s = of(e)
+    if not q then return end
+    local b, assists = by_net(by), {}
+    for key in string.gmatch(helped, "[^,]+") do
+        table.insert(assists, by_key(key))
+    end
+    far.fall(s, dir, {})
+    q.alive, q.back, q.streak = false, if back >= 600 then math.huge else back, 0
+    if b and b ~= q then b.streak += 1 end
+    zone = if zone ~= "" then zone else nil
+    emit("down", {
+        s = s, by = b and b.s, weapon = weapon, zone = zone, dist = far_off, dir = dir, pos = e.pos, assists = {},
+    })
+    emit("match:kill", {
+        p = q, by = b, assists = assists, weapon = weapon, zone = zone, dist = far_off, dir = dir,
+    })
+end)
+hear("up", function(e, yaw, kit, shield)
+    local q, s = of(e)
+    if not q then return end
+    if (q.worn or "") ~= kit then game:dress(q, kit) end
+    far.rise(s, yaw)
+    s.s.shield = shield
+    q.alive, q.back = true, 0
+    if s.led == true then drive.fresh(s) end
+    emit("match:spawn", { p = q })
+end)
+hear("trick", function(e, name, dir, pos, target, begins)
+    local s = shooter.of(e)
+    if not s or s.led ~= "far" or s:dead() then return end
+    if begins then
+        s.u:use(name, { sure = true, dir = dir, pos = pos, target = target, from = s:eye() })
+    else
+        s.u:release()
+    end
+end)
+hear("buff", function(e, name, secs, on_)
+    local s = shooter.of(e)
+    if not s then return end
+    if on_ then s.u:buff(name, { secs = if secs > 0 then secs else nil }) else s.u:unbuff(name) end
+end)
+
+return C

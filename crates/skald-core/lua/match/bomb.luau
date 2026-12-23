@@ -34,6 +34,11 @@ return function(modes)
         end
         return nil
     end
+    function B.show(g)
+        for _, p in g.players do
+            p.s.carries = if g.s.mode.state == "carried" and p.key == g.s.mode.by then "bomb" else nil
+        end
+    end
     function B.tick(g, dt)
         local m, c = g.s.mode, g.cfg.bomb
         local att = attackers(g)

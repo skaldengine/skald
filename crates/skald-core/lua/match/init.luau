@@ -102,7 +102,7 @@ local function kit(g, p)
     for k, v in l do
         if k ~= "title" and k ~= "note" then out[k] = v end
     end
-    out.team, out.name = p.team, p.name
+    out.team, out.name, out.seed = p.team, p.name, p.seed
     return out
 end
 -- Figur eines Spielers, wenn das Spiel keine eigene Funktion dafür hat
@@ -115,11 +115,12 @@ local function body(g, p)
     local at = spawns.pick(g, p)
     local e = world:spawn({
         character = character, name = p.name, pos = at.pos, rot = { at.yaw, 0, 0 }, paint = t and t.paint,
+        tags = { "match_player" },
     })
     return shooter.new(e, kit(g, p))
 end
 
--- o: { name, team, player, loadout, level }
+-- o: { name, team, player, loadout, level }. Für `online`: key, seed, bot = false, e = Figur, die es schon gibt
 function G:join(o)
     self.count += 1
     local sets = {}
@@ -128,7 +129,8 @@ function G:join(o)
     end
     table.sort(sets)
     local p = {
-        key = `p{self.count}`, name = free_name(self, o.name or M.names[(self.count - 1) % #M.names + 1]),
+        key = o.key or `p{self.count}`, seed = o.seed,
+        name = free_name(self, o.name or M.names[(self.count - 1) % #M.names + 1]),
         team = o.team or smaller(self), player = o.player or false, kills = 0, deaths = 0, assists = 0, damage = 0,
         points = 0, streak = 0, alive = true, back = 0, n = self.count,
         loadout = o.loadout or sets[(self.count - 1) % math.max(#sets, 1) + 1],
@@ -136,18 +138,29 @@ function G:join(o)
     table.insert(self.players, p)
     if #self.cfg.teams == 0 then
         p.team = ""
-        self.s.score[p.key], self.s.wins[p.key] = 0, 0
+        self.s.score[p.key], self.s.wins[p.key] = self.s.score[p.key] or 0, self.s.wins[p.key] or 0
     end
-    p.s = (self.o.make or function(q) return body(self, q) end)(p)
+    if o.e then
+        p.s = shooter.new(o.e, kit(self, p))
+    else
+        p.s = (self.o.make or function(q) return body(self, q) end)(p)
+        p.s.held = self.s.phase == "freeze"
+    end
     p.e = p.s.e
-    p.s.p = p
-    if not p.player then
+    p.s.p, p.worn = p, p.loadout
+    if self.mode.once and self.s.phase == "live" and shooter.decides then
+        -- Mitten in einer Runde ohne Auferstehen: erst in der nächsten
+        p.alive, p.back, p.s.f.hp, p.e.visible, p.e.solid = false, math.huge, 0, false, false
+    end
+    if o.e then
+        if p.player then self.me = p end
+    elseif not p.player and o.bot ~= false then
         local gunner = require("skald/ai/gunner")
         gunner.goal = M.goal
         p.bot = gunner.new(p.s, { level = o.level, role = o.role })
     else
         require("skald/ai/gunner").notice(p.s)
-        self.me = p
+        if p.player then self.me = p end
     end
     emit("match:join", { p = p })
     return p
@@ -159,7 +172,11 @@ function G:leave(p)
     if self.mode.left then self.mode.left(self, p) end
     if p.bot then require("skald/ai/gunner").remove(p.bot) end
     shooter.remove(p.s)
-    if p.e.alive then p.e:remove() end
+    if #self.cfg.teams == 0 then
+        self.s.score[p.key], self.s.wins[p.key] = nil, nil
+    end
+    if self.me == p then self.me = nil end
+    if shooter.decides and p.e.alive then p.e:remove() end
     emit("match:leave", { p = p })
 end
 -- Mit Testspielern auffüllen. o: { level } oder { levels = { … } } reihum
@@ -174,16 +191,18 @@ end
 -- Andere Ausrüstung, gilt ab dem nächsten Auferstehen
 function G:equip(p, loadout)
     if not self.cfg.loadouts[loadout] then return end
-    p.loadout, p.fresh = loadout, true
+    p.loadout = loadout
+    if self.ask then self.ask("kit", loadout) else p.fresh = true end
+end
+function G:dress(p, loadout)
+    p.loadout, p.worn, p.fresh = loadout, loadout, false
+    p.s:equip(kit(self, p))
+    p.s.kit = kit(self, p)
 end
 
 -- Leben und Tod ------------------------------------------------------------
 function G:revive(p)
-    if p.fresh then
-        p.fresh = false
-        p.s:equip(kit(self, p))
-        p.s.kit = kit(self, p)
-    end
+    if p.fresh then self:dress(p, p.loadout) end
     local at = spawns.pick(self, p)
     p.s:respawn(at.pos, at.yaw)
     p.s.s.shield = if self.s.phase == "freeze" then 0 else self.cfg.shield
@@ -224,7 +243,9 @@ function G:kill(p, by, ev)
     elseif self.mode.drop then
         self.mode.drop(self, p)
     end
-    emit("match:kill", { p = p, by = by, assists = helped, weapon = ev.weapon, zone = ev.zone, dist = ev.dist })
+    emit("match:kill", {
+        p = p, by = by, assists = helped, weapon = ev.weapon, zone = ev.zone, dist = ev.dist, dir = ev.dir,
+    })
 end
 function G:alive_in(side)
     local n = 0

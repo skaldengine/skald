@@ -216,7 +216,7 @@ A command is a small table, the same for keyboards, bots and network: `{ x, y, y
 
 `s.s` is the whole state of a shooter as plain values. `s.f` is its fighter in [`skald/combat`](scripting.md#skaldcombat-fighting), so blades, bosses and guns meet each other.
 
-`shooter.decides = false` turns a machine into a follower: it still shows shots, recoil and tracers at once, but only the deciding one takes health away.
+`shooter.decides = false` turns a machine into a follower: it still shows shots, recoil and tracers at once, but only the deciding one takes health away. [`skald/match/online`](matches.md#online) sets it and does everything else that a match over a network needs.
 
 | `shooter.new` | Default | |
 |---|---|---|

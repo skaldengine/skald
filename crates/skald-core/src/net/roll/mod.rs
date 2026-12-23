@@ -180,7 +180,7 @@ impl Net {
         match player {
             Some(n) => {
                 r.name = if n.is_empty() { r.name.clone() } else { n };
-                door.sit_at(me, &r.name);
+                door.sit_at(me, &r.name, false);
                 self.me = Some(me);
             }
             None => {

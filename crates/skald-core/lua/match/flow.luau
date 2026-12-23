@@ -125,6 +125,7 @@ return function(G, M)
 
     -- Zeichen: "go", "danger", "enemy", "item"
     function G:ping(p, pos, kind)
+        if self.ask then return self.ask("ping", pos, kind or "go") end
         local s = self.s
         local mine = 0
         for i = #s.pings, 1, -1 do
@@ -191,19 +192,20 @@ return function(G, M)
         return { pos = p.seek.pos, radius = 2, why = "looks for a fight" }
     end
 
+    -- Wer nur zusieht, zählt nicht mit
     on("down", function(ev)
-        local g = M.now
+        local g = shooter.decides and M.now
         local p = g and ev.s and g:of(ev.s)
         if p then g:kill(p, ev.by and g:of(ev.by), ev) end
     end)
     on("hurt", function(ev)
-        local g = M.now
+        local g = shooter.decides and M.now
         local by = g and g.s.phase == "live" and ev.s and ev.by and ev.by ~= ev.s and g:of(ev.by)
         if by then by.damage += ev.amount + (ev.armour or 0) end
     end)
     -- Auch Kämpfer ohne Schusswaffen können mitspielen
     on("death", function(ev)
-        local g = M.now
+        local g = shooter.decides and M.now
         if not g or shooter.of(ev.f.e) then return end
         for _, p in g.players do
             if p.e == ev.f.e then
