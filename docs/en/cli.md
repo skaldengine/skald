@@ -25,7 +25,7 @@ From outside, `--game` takes the path: `skald --game path/to/mygame check`. If t
 
 ### `skald new NAME`
 
-Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `platformer`, `platformer2d`, `topdown`, `topdown2d`, `racing`, `strategy`, `town`, `wildlife`, `survival`, `tactics`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `arena`, `platformer`, `platformer2d`, `topdown`, `topdown2d`, `racing`, `strategy`, `town`, `wildlife`, `survival`, `tactics`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ### `skald import FILE`
 
@@ -209,11 +209,11 @@ Compares fixed views with stored pictures. See [Comparing pictures](testing.md#c
 
 ### `skald car`
 
-`skald car list` names the cars of the game and the presets. `skald car test NAME [--chart out.png]` drives one over a test field in about a second: acceleration, top speed, braking distance, cornering, roll and balance. `skald car compare A B …` puts several side by side. See [Cars](cars.md#measuring-a-car).
+`skald car list` names the cars of the game and the presets. `skald car test NAME [--chart out.png]` drives one over a test field in about a second: acceleration, top speed, braking distance, cornering, roll and balance. `notes` in the answer says what limits it and what is missing. `skald car compare A B …` puts several side by side. See [Cars](cars.md#measuring-a-car).
 
 ### `skald track`
 
-`skald track show NAME [--car gt] [--out map.png]` lists length, corners and the lap time a car can reach, and draws a map coloured by speed. `skald track check NAME` finds kinks, corners tighter than the road is wide, steep places and ground that looks through. `skald track heights NAME [--from old.hgt] --to new.hgt` writes the height map again with the terrain laid against the road. `skald track beside NAME --from 300 --to 420 --every 6 --side right --gap 9` answers with `rows` for a [`[[place]]`](scene-format.md#place-many-things-one-line-each) beside the road: boards, banners, lamps. `--face` turns them to the `road`, to the `drivers` or `along`, `--raise` lifts them. See [Racing](racing.md).
+`skald track show NAME [--car gt] [--out map.png]` lists length, corners and the lap time a car can reach, and draws a map coloured by speed. Without `--car` it takes the only car of the game, or the `gt`. `skald track check NAME [--car gt]` finds kinks, corners tighter than the road is wide, steep places, parts of the road that meet, a grid without room, walls in the way, a pit lane on grass and ground that looks through, each with its place and what to do about it. `skald track heights NAME [--from old.hgt] --to new.hgt` writes the height map again with the terrain laid against the road. `skald track beside NAME --from 300 --to 420 --every 6 --side right --gap 9` answers with `rows` for a [`[[place]]`](scene-format.md#place-many-things-one-line-each) beside the road: boards, banners, lamps. `--face` turns them to the `road`, to the `drivers` or `along`, `--raise` lifts them. See [Racing](racing.md).
 ### `skald land`
 
 For [landscapes](land.md), without a window and without the graphics card. `--land NAME` chooses the file in `lands/`, otherwise the only one or that of the start scene is used.

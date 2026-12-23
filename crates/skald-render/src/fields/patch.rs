@@ -1,7 +1,7 @@
 //! Ein Block naher Kopien mit seinen Zeilen und seinen Einträgen für die Strahlen. Beides bleibt stehen, bis sich daran
 //! etwas geändert haben kann. Viele Blöcke rechnen auf mehreren Kernen zugleich.
 use super::{
-    BLOCK, Bed, Field, Growth, Seed, meadow,
+    BLOCK, Bed, Field, Growth, Seed, far, meadow,
     near::{SLACK, reach},
     shelf::{Seat, Shelf},
 };
@@ -112,7 +112,7 @@ impl<'a> Sort<'a> {
             None => {
                 let s = &self.sorts[kind as usize];
                 let sight = if s.grass { 0.0 } else { s.far };
-                Style { far: s.far * self.limit, uneven: meadow::uneven(s.far), sight, wind: s.wind, rt: s.rt }
+                Style { far: s.far * self.limit, uneven: far::uneven(s.far), sight, wind: s.wind, rt: s.rt }
             }
         }
     }
@@ -224,9 +224,10 @@ impl Patch {
             if d >= reach(size) + SLACK || far > 0.0 && d >= far + SLACK {
                 continue;
             }
-            // Pflanzen werden vor ihrer Grenze kleiner, im Bild auch: siehe `look` in shaders/fields.slang
-            let grown = if s.field.is_none() { ((1.0 - d / far) * 7.0).clamp(0.02, 1.0) } else { 1.0 };
-            let girth = meadow::wider(style.sight, s.seen, d);
+            // Vor seiner Grenze wird alles kleiner, im Bild auch: siehe `look` in shaders/fields.slang
+            let soft = if s.field.is_none() { 7.0 } else { 5.0 };
+            let grown = if far > 0.0 { ((1.0 - d / far) * soft).clamp(0.02, 1.0) } else { 1.0 };
+            let girth = far::wider(style.sight, s.seen, d);
             let x = c.xform() * Mat4::from_scale(Vec3::new(girth, 1.0, girth) * grown);
             // Wie `stretch`: der größte Maßstab in einer Richtung
             let (size, scale) = (size * girth, c.scale * (c.girth() * girth).max(1.0) * grown);

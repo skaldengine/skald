@@ -20,9 +20,11 @@ All menus work with the mouse, the keyboard and a gamepad, in the language of th
 | Function | |
 |---|---|
 | `menu.settings({ tab, tabs, live, closed })` | The settings. `tab` = first page, `tabs` = only these pages: `graphics`, `picture`, `display`, `controls`, `keys`, `sound`, `access` and those of the game. `live = true` lets the game run on behind it, `closed` = function called afterwards. All of it is optional. |
-| `menu.pause({ title, items, restart, note, closed, by })` | Resume, Settings, Quit, or your own `items`. `restart` = function for one more, *Start again*. `by` = one of [several players](building-blocks.md#skaldplayers): only this one steers the menu. `settings` and `ask` know it too |
+| `menu.pause({ title, items, restart, note, closed, by, live })` | Resume, Settings, Quit, or your own `items`. `live = true`: the game goes on behind it, as it has to when others play along ([`live = net.online`](networking.md)). `restart` = function for one more, *Start again*. `by` = one of [several players](building-blocks.md#skaldplayers): only this one steers the menu. `settings` and `ask` know it too |
 | `menu.title({ title, sub, items, note, size, delay })` | Title screen. The world goes on behind it. |
 | `menu.ask({ title, text, choices, back, time, at })` | A question. `choices = { { "Yes", f }, { "No" } }`, `back` = function for cancelling, which also happens after `time` seconds |
+| `menu.pick({ title, values, value, pick, closed })` | A list. `values = { { value = 1, label = "One" }, … }`, `pick` = function that gets the `value` chosen. `missing = "full"` greys an entry out and says why. The list may change while it is open, as long as something is in it. `closed` = function that is called when it goes, before `pick` |
+| `menu.enter({ title, text, value, keys, most, done, back })` | Something short to type, for example an address: on the keyboard, or with mouse and gamepad on the keys it shows. `keys` = the characters allowed (`"1234567890.:"`), `most` = how many (40), `done` = function that gets the text |
 | `menu.is_open()`, `menu.close()`, `menu.wait()` | `wait` belongs into `go` and returns when everything is closed |
 | `menu.style({ … })` | See below |
 
@@ -47,6 +49,8 @@ glyphs.hint("use", "Open", x, y)     -- the key for `use` and a text, returns th
 glyphs.action("dodge", x, y, 34)     -- only the key, 34 high
 glyphs.hint("use", "Open", x, y, 34, 1, nil, p.input)  -- for one of several players: the button of their device
 ```
+
+A whole row of keys with their meaning, or "press this key now", is one call of [`skald/board`](building-blocks.md#skaldboard): `board.keys` and `board.press`.
 
 They show what the player really has to press: the key of their keyboard layout, or the button of an Xbox or PlayStation gamepad. All symbols are drawn by the engine. `glyphs.draw(name, x, y, height)` draws any key from the list in [`input.toml`](#keys-inputtoml). `glyphs.of("use", p.input)` returns its name. When several play at one computer, pass the device of the player as the last argument, otherwise the symbol follows whoever pressed something last.
 
@@ -196,6 +200,8 @@ keys = ["KeyC"]
 `only` keeps a puzzle from offering keys for sword and shield: the other built-in actions lose their keys and do not appear in the menu. Walking, `pause`, the menus and everything that has its own `[[action]]` in the file stay. A script that asks for one of the others always gets `false`.
 
 There can be 128 actions in total. Keys are named after their place on a US keyboard: `KeyA`…`KeyZ`, `Digit0`…, `F1`…, `Space`, `Enter`, `Escape`, `Tab`, `ShiftLeft`, `ControlLeft`, `AltLeft`, `ArrowUp`…, `Numpad0`…, `MouseLeft`, `MouseRight`, `MouseMiddle`, `MouseBack`, `MouseForward`, `WheelUp`, `WheelDown`. Buttons are named after their direction: `South`, `East`, `West`, `North`, `DPadUp`…, `LeftTrigger` (the upper one), `LeftTrigger2` (the lower one), `LeftThumb`, `LeftStickUp`…, `Start`, `Select`. A name that does not exist is an error that lists the possible ones.
+
+The left stick always walks. The D-pad walks too, as long as no action of the game uses one of its four buttons.
 
 When a player gives an action a key that another one uses, the menu asks: swap, use for both, or cancel. Actions that share a key by default do not disturb each other.
 

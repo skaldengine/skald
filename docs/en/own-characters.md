@@ -16,11 +16,83 @@ pos = [0, 0, 0]
 
 Without motions the figure walks too: the engine works out standing, walking, running, stairs and slopes by itself.
 
+## Five minutes: a figure from Mixamo walks in your game
+
+The same steps work for a figure and motions in glTF, only the file names differ.
+
+**1. A game to walk in.**
+
+```sh
+skald new mygame
+cd mygame
+```
+
+**2. Download.** Create a folder `downloads` next to `mygame`, not inside it.
+
+| What | Settings on the Mixamo page | Save as |
+|---|---|---|
+| The figure, without choosing an animation | FBX Binary, T-pose | `downloads/hero.fbx` |
+| Standing, walking, running, and what else you like | FBX Binary, *Without Skin*, 30 frames per second. *In Place* may be on or off | `downloads/motions/idle.fbx`, `walk.fbx`, `run.fbx`, `wave.fbx`, … |
+
+The files decide the names in the game, because inside they are all called `mixamo.com`. The one for standing needs `idle` or `stand` in its name.
+
+**3. Import.**
+
+```sh
+skald import ../downloads/hero.fbx --no-motions
+skald import ../downloads/motions --motions --library hero
+```
+
+The first command prints the size of the figure. A person should be between 1.5 and 2 m high. The second prints one line for every motion with its length, `loop` and its speed, then what it set up. Now the game has these files:
+
+| File | |
+|---|---|
+| `models/hero.skraw`, `textures/`, `materials.toml` | How it looks |
+| `characters/hero.toml` | Size, weight, and `moves = "hero"`, which switches the recorded walking on |
+| `motions/hero.skmo` | All motions, packed |
+| `moves/hero.toml` | When it stands, walks and runs |
+| `anims/hero.toml` | Everything else as clips, here `wave` |
+
+**4. Put it into the scene.** In `scenes/start.toml` there is an entity `hero` with `character = "wanderer"`. Change this one line:
+
+```toml
+[[entity]]
+name = "hero"
+character = "hero"
+pos = [1.2, 0, 21]
+ground = true
+```
+
+**5. Play.**
+
+```sh
+skald play
+```
+
+The script of the game looks for the entity `hero` and moves it, so the keys work at once. If the figure walks slower or faster than in its recording, put the speeds that the import printed into `move` in `scripts/start.luau`: `speed` is the walk in m/s, `sprint` the factor from there to the run.
+
+A clip is played by a script: `hero:play("wave")`. To try it without writing one, let `skald dev` run and enter this in a second terminal:
+
+```sh
+skald eval "world:find('hero'):play('wave')"
+```
+
+| If | Then |
+|---|---|
+| the import says that bones are missing | [assign them](#bones-are-recognised-by-name) |
+| the figure is too large or too small | the import puts a wrong unit right by itself and says so. For anything else import it again with `--scale 1.1` or the like |
+| it walks backwards | the import could not tell front from back. Import the figure again with `--turn 0`, and if that changes nothing with `--turn 180` |
+| it glides without moving its legs like in the recording | look whether `walk` has `loop` in the printed list. If not, import this file alone with `--loop` |
+| its feet slide | `skald anim slide hero` measures it. Mostly the speed in the script does not fit the recording |
+| arms or feet are twisted | the pose used for comparing was not upright, name a better one with `ref` in a [recipe](motion.md#recipes) |
+
+An import can be repeated at any time. It replaces model and motions, and leaves `characters/hero.toml` and the clips you changed alone.
+
 ## Where the figure comes from
 
 | From | Do this |
 |---|---|
-| Mixamo | Download FBX: the figure with skin, the motions without. Both are imported [as they are](importing.md#fbx). Motions called `mixamo.com` take the name of their file, so name the files `idle`, `walk`, `run` |
+| Mixamo | [As above](#five-minutes-a-figure-from-mixamo-walks-in-your-game): the figure with skin, the motions without |
 | Unreal mannequin | Export the skeletal mesh and the animations as glTF or FBX from the Content Browser. Bones for tools, such as `ik_hand_gun`, come along and do nothing |
 | VRoid and other VRM figures | Import the `.vrm` as it is. The file says which bone is which, and which ones swing |
 | Blender, Maya, Character Creator, Daz | Export glTF or FBX with the skeleton. In a T-pose or A-pose, standing upright |

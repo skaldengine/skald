@@ -32,6 +32,7 @@ mod scatter;
 mod screens;
 mod seam;
 mod shade;
+mod shade_water;
 mod shoot;
 mod sight;
 mod slide;
@@ -78,6 +79,7 @@ pub use steps::Steps;
 pub use things::{BOAT, CHAR, CLIMB, DRAWN, HANGS, HELD, LOOSE, NAMED, PLANE, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
 pub use wreck::{Broken, Lie, Smash, Wreck, Wrecks};
+pub(crate) use wreck::{hurt_of, levels};
 pub use yard::{Blast, Cart, Impacts, Stir, Yard, end_in};
 pub use zone::Zone;
 

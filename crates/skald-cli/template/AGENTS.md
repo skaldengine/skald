@@ -48,10 +48,13 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 
 | Path | |
 |---|---|
+| `README.md` | The keys, and what to change first. Keep it true |
 | `game.toml` | Title, start scene, what to load |
 | `materials.toml` | Surfaces |
 | `scenes/*.toml` | What stands where, light, weather, camera. A long scene is spread over `scenes/<name>/*.toml` |
 | `scripts/*.luau` | Rules. `scripts/<scene>.luau` belongs to the scene of the same name and has to exist. Building blocks: `skald docs building-blocks` |
+| `input.toml` | Actions and their keys: `skald docs settings` |
+| other `*.toml` | Numbers, levels and words of the game. A script reads `balance.toml` with `data("balance")` |
 | `characters/`, `anims/` | Figures and their movements |
 | `bots/`, `pictures.toml` | Test players, fixed views |
 | `models/`, `textures/`, `sounds/` | Assets |

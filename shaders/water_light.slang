@@ -5,6 +5,7 @@
 #include "noise.slang"
 #include "sky.slang"
 #include "trace.slang"
+#include "water_dress.slang"
 #include "water_foam.slang"
 
 /// Glanz der Sonne auf glattem Wasser
@@ -90,15 +91,15 @@ Below refraction(Frame* f, Spot s, float3 n, float waves) {
 }
 
 /// Farbe des Wassers selbst: verschluckt Licht auf dem Weg, streut es und trägt Luftblasen
-float3 body(Frame* f, Spot s, Water* w, Below b, Foam m, float3 sun) {
+float3 body(Frame* f, Spot s, Dress w, Below b, Foam m, float3 sun) {
     float lang = b.way + b.deep * .7;
-    float3 tr = exp(-w->absorb * lang), sc = 1 - exp(-w->murk * lang);
+    float3 tr = exp(-w.absorb * lang), sc = 1 - exp(-w.murk * lang);
     float ph = .6 + 1.6 * pow(saturate(dot(s.d, f->sun_dir)), 4);
-    float3 innen = w->color * (sun * .30 * ph + ambient_down(f, s.p)) * (float3(.4) + .6 * tr);
+    float3 innen = w.color * (sun * .30 * ph + ambient_down(f, s.p)) * (float3(.4) + .6 * tr);
     float3 c = b.c * tr * (1 - sc) + innen * sc;
     // Luftblasen unter der Oberfläche: Wildwasser ist milchig hell
     if (m.amount > .02 && s.steep < .6) {
-        float3 milch = (w->color * 1.1 + float3(.115, .158, .148))
+        float3 milch = (w.color * 1.1 + float3(.115, .158, .148))
             * (sun * saturate(f->sun_dir.y) / PI + ambient_down(f, s.p));
         c = lerp(c, milch, smoothstep(0, 1, m.cloud) * smoothstep(.02, .25, m.amount) * .55 * (1 - exp(-s.thick * 5)));
     }

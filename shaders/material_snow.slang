@@ -31,7 +31,8 @@ void snow_cover(inout Work w, VOut v, float schroff) {
     if (cover > 0 && (w.m.flags & M_NO_SNOW) == 0) {
         float3 sp = w.i->skinned != nullptr ? v.local : v.place;
         float2 p = sp.xz;
-        float up = lerp(w.n.y, w.s.n.y, .35) + (w.s.height - .5) * -.25 + (fbm3(sp * 5, 3) - .5) * .55
+        float foot = w.i->skinned != nullptr ? foot_of(w.lx, w.ly) : foot_of(w.wx, w.wy);
+        float up = lerp(w.n.y, w.s.n.y, .35) + (w.s.height - .5) * -.25 + (fbm_seen(sp * 5, 3, foot * 5) - .5) * .55
             + (v.color.r - 1) * .4 - schroff;
         float k = smoothstep(1.02 - cover * .85, 1.22 - cover * .85, up);
         // Grün ab 5/255: Schnee erzwungen. Darunter 0–4/255: unter einem Dach, dort bleibt es schneefrei

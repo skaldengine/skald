@@ -75,6 +75,10 @@ impl Net {
                     s.seats[k].able = Some(key);
                     self.strike(k, 1.0);
                 }
+                Ok(Letter::Sim(b)) => {
+                    let weight = self.wished(k, &b);
+                    self.strike(k, weight);
+                }
                 Ok(Letter::With(secret)) => {
                     if !self.sit_beside(k, &secret) {
                         self.strike(k, 5.0);
@@ -122,6 +126,7 @@ impl Net {
         if let Some(p) = &mut self.players[k] {
             p.here = true;
         }
+        s.sim.anew(k);
         s.changed = true;
         if first || !again {
             self.deeds.push(if first { Deed::Join(k) } else { Deed::Back(k) });
@@ -144,9 +149,9 @@ impl Net {
             return self.strike(k, 0.5);
         }
         seat.purse[message] -= 1.0;
-        seat.seen = at;
+        seat.saw(at, self.stage.secs, 0.0);
         // Von etwas zu sprechen, das er nicht sehen darf, verriete dem Skript mehr, als er wissen kann
-        let seen = |n: u16| self.stage.shelf.get(n).is_some_and(|t| t.who >> k & 1 == 1);
+        let seen = |n: u16| self.stage.shelf.get(n).is_some_and(|t| (t.who & !t.veiled) >> k & 1 == 1);
         let fit = |v: Value| match v {
             Value::Thing(n) if !seen(n) => Value::None,
             Value::Text(t) => Value::Text(clean(t)),

@@ -13,11 +13,12 @@ local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you 
 local hero, goal = world:find("hero"), world:find("goal")
 local clock = score.clock("run")
 local CORES = 3
-local record, hint = false, {}
+local record, hint, tip = false, {}, nil
 
 -- Speed, slide, run along walls: every number is in skald docs building-blocks
 local me = player.new(hero, { kind = "first", move = { speed = 4.6, slide = true, wall = true, jump = 6.8 } })
 spawn.floor = -5
+local function again() world:load("start") end
 
 local game
 game = phase.new({
@@ -39,7 +40,7 @@ game = phase.new({
             audio:play("win")
         end,
         tick = function(g)
-            if g.t > 1 and input:pressed("use") then world:load("start") end
+            if g.t > 1 and input:pressed("use") then again() end
         end,
         draw = function()
             local rows = {
@@ -48,7 +49,7 @@ game = phase.new({
                 { "Falls", score.get("falls") },
             }
             board.list(rows, { title = if record then "New record" else "You are out" })
-            board.note("Press use to run again", 0.3)
+            board.press("use", "Run again")
         end,
     },
 }, "play")
@@ -80,18 +81,18 @@ end)
 
 -- Short hints, each once
 local HINTS = {
-    { z = -11.5, text = "Hold crouch while running to slide" },
-    { z = -22.5, text = "Jump at the panels and run along them, jump again to push off" },
+    { z = -11.5, key = "crouch", text = "Hold it while you run, and you slide" },
+    { z = -22.5, key = "jump", text = "Jump at the panels and run along them. Jump again to push off" },
     { z = -50.5, text = "The plate opens the door for a moment" },
 }
 function start() audio:loop("hum", "hum", 0.35, 2) end
 
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
     for i, h in HINTS do
         if not hint[i] and hero.pos.z < h.z then
             hint[i] = true
-            board.note(h.text, 5)
+            tip = { key = h.key, text = h.text, till = time.now + 5 }
         end
     end
     for _, b in world:all("beam") do
@@ -106,4 +107,10 @@ function draw()
     board.count(`{score.get("cores")} / {CORES}`, { at = "top right", icon = "mark", color = { 0.45, 0.9, 1, 1 } })
     local h = health.of(hero)
     if h.k < 1 then board.bar(h.k, { at = "bottom left", low = 0.4 }) end
+    board.keys({
+        { "move", "Walk" }, { "look", "Look" }, { "sprint", "Run" }, { "jump", "Jump" }, { "crouch", "Crouch" },
+    }, { secs = 12 })
+    if tip and time.now < tip.till then
+        board.press(tip.key, tip.text, { a = math.min((tip.till - time.now) * 2, 1) })
+    end
 end

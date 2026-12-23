@@ -174,6 +174,9 @@ pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
         with(lua, |w| w.blast(&b))
     });
     m.add_method("gravity", |lua, _, g: Option<V3>| {
+        if g.is_some_and(|g| !g.0.is_finite()) {
+            return bad("world:gravity needs three numbers, one of them is not a number: look for a division by zero");
+        }
         with(lua, |w| {
             w.phys.rules.gravity = g.map_or(w.phys.rules.gravity, |g| g.0);
             V3(w.phys.rules.gravity)
