@@ -1,11 +1,15 @@
 //! Die Seite, die entscheidet, sobald sie jemanden hereinlässt: Eingaben annehmen, Stände verschicken.
+mod around;
 mod out;
+mod tales;
 
 use super::{
     Deed, Net, Player,
     letters::{Letter, SAY, roster},
+    moment::meant,
     past::Past,
     rules::From,
+    stage::Name,
 };
 use glam::Vec3;
 use skald_net::{
@@ -15,6 +19,7 @@ use skald_net::{
     line::{Line, SEC},
     share::{Queue, Value, View, read_presses},
 };
+use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub struct Seat {
@@ -28,6 +33,8 @@ pub struct Seat {
     pub met: bool,
     kinds: usize,
     gone: usize,
+    /// Er weiß, was zerbrochen und gefällt ist
+    told: bool,
     /// Noch erlaubte Nachrichten je Sorte
     purse: Vec<f32>,
     /// Augenblick der anderen, den er zuletzt sah
@@ -43,6 +50,8 @@ pub struct Serve {
     due: f64,
     pub past: Past,
     pinged: f64,
+    /// Zerbrochenes, das erst im Spiel entstand
+    wounds: BTreeMap<u32, Name>,
     /// Verworfene Nachrichten
     pub refused: u32,
 }
@@ -50,13 +59,25 @@ impl Serve {
     pub fn new(door: Door, line: Box<dyn Line>) -> Self {
         let seats = (0..door.rules.players).map(|_| Seat::default()).collect();
         let session = u64::from_le_bytes(skald_net::secret::random());
-        Self { door, line, seats, session, epoch: 0, due: 0.0, past: Past::default(), pinged: 0.0, refused: 0 }
+        Self {
+            door,
+            line,
+            seats,
+            session,
+            epoch: 0,
+            due: 0.0,
+            past: Past::default(),
+            pinged: 0.0,
+            wounds: BTreeMap::new(),
+            refused: 0,
+        }
     }
     /// Andere Szene: Alle müssen sie erst laden
     pub fn fresh(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
         (self.due, self.pinged) = (0.0, 0.0);
         self.past.clear();
+        self.wounds.clear();
         for s in &mut self.seats {
             // Auch das Skript der neuen Szene hat noch niemanden begrüßt
             (s.ready, s.met) = (false, false);
@@ -172,7 +193,7 @@ impl Net {
         let Some(s) = self.role.serve() else { return };
         let seat = &mut s.seats[k];
         let again = std::mem::replace(&mut seat.ready, true);
-        (seat.kinds, seat.gone) = (0, 0);
+        (seat.kinds, seat.gone, seat.told) = (0, 0, false);
         seat.view.get_or_insert_with(|| View::new(k)).reset();
         let first = !std::mem::replace(&mut seat.met, true);
         if let Some(p) = &mut self.players[k] {
@@ -188,8 +209,12 @@ impl Net {
         let m = &self.rules.messages[message];
         let Some(s) = self.role.serve() else { return };
         let seat = &mut s.seats[k];
-        if m.from == From::Server || !seat.met {
+        if m.from == From::Server {
             return self.strike(k, 20.0);
+        }
+        if !seat.met {
+            // Noch aus der vorigen Szene. Hier kennt ihn niemand
+            return;
         }
         if seat.purse[message] < 1.0 {
             s.refused += 1;
@@ -197,6 +222,10 @@ impl Net {
         }
         seat.purse[message] -= 1.0;
         seat.seen = at;
+        // Von etwas zu sprechen, das er nicht sehen darf, verriete dem Skript mehr, als er wissen kann
+        let seen = |n: u16| self.stage.shelf.get(n).is_some_and(|t| t.who >> k & 1 == 1);
+        let args = args.into_iter().map(|v| if matches!(v, Value::Thing(n) if !seen(n)) { Value::None } else { v });
+        let args = args.collect();
         self.deeds.push(Deed::Say { message, from: Some(k), args });
     }
     fn card(&mut self, k: usize, data: &[u8]) -> Option<()> {
@@ -229,9 +258,9 @@ impl Net {
         let secs = self.stage.secs;
         let most = self.rules.desc.rewind as f64 / 1000.0;
         let s = self.role.serve()?;
-        let at = s.seats.get(k)?.seen as f64 / 16.0 / super::FINE;
+        let at = meant(s.seats.get(k)?.seen, secs * super::FINE)? / super::FINE;
         // Älter als erlaubt gilt nicht, und niemand sieht die Zukunft
-        (Some(k) != self.me && at > 0.0).then_some(at.clamp(secs - most, secs))
+        (Some(k) != self.me).then_some(at.clamp(secs - most, secs))
     }
     /// Alle verabschieden und allein weiterspielen
     pub(super) fn dismiss(&mut self, why: &str) {

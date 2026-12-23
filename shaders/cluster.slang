@@ -11,6 +11,7 @@ static const uint ROOT = 0x80000000;
 struct Slab {
     Cluster c;
     uint* data;
+    float grown; // Halme und Blätter: 0 = wie gespeichert, 1 = wie in der gröberen Stufe
 };
 /// Eine Ecke, ausgepackt
 struct Point {
@@ -24,7 +25,8 @@ struct Point {
 };
 
 /// Eintrag in der Liste der gezeichneten Cluster: Ding in den unteren 21 Bit, in den oberen acht sein Zustand beim
-/// Wechsel der Stufe, 0 = ganz da. Teile von Reliefs haben dort ihre Nummer und keinen Zustand, siehe relief.slang
+/// Wechsel der Stufe, 0 = ganz da. Bei Halmen und Blättern (`Cluster::grow`), wie weit sie gewachsen sind.
+/// Teile von Reliefs haben dort ihre Nummer, siehe relief.slang
 uint2 level_pack(uint thing, uint cluster, uint state) { return uint2(thing | state << 24, cluster); }
 uint thing_of(uint2 v) { return v.x & 0x1fffff; }
 uint level_of(uint2 v) { return v.x >> 24; }
@@ -50,11 +52,12 @@ Cluster cluster_at(uint* d, uint block, uint nr) {
     c.lod_error = asfloat(d[at + 16]);
     c.parent_error = asfloat(d[at + 17]);
     c.child = d[at + 18];
-    c.pad = 0;
+    c.grow = d[at + 19];
     return c;
 }
 Slab slab(Frame* f, Mesh* m, uint id) {
     Slab s;
+    s.grown = 0;
     if ((id & ROOT) != 0) {
         s.c = m->clusters[id & ~ROOT];
         s.data = m->data;
@@ -63,6 +66,12 @@ Slab slab(Frame* f, Mesh* m, uint id) {
         s.data = f->pages->chunks[slot >> 9];
         s.c = cluster_at(s.data, (slot & 511) * 32768, id & 255);
     }
+    return s;
+}
+/// Cluster aus der Liste der gezeichneten. Bei Halmen und Blättern sagt der Zustand, wie weit sie gewachsen sind
+Slab slab_drawn(Frame* f, Mesh* m, uint2 v) {
+    Slab s = slab(f, m, v.y);
+    if (s.c.grow != 0) s.grown = float(level_of(v)) / 255;
     return s;
 }
 /// Nummer der Ecke im Netz einer Figur

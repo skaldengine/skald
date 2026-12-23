@@ -66,6 +66,10 @@ Where rain reaches a pane or a bottle, drops hang on it, grow, run down in jerks
 
 A wiper is an entity that a script turns, like any other. `blade:wiper(windscreen, { reach = {0.1, 0.56}, swing = {0, 105} })` makes it clear the drops where it passes, and they come back behind it within about five seconds. The position in which the blade stands at this call is angle 0. Its +x axis points along the blade and its origin is the pivot. `reach` is the part of the blade that touches the glass, in metres from the pivot, and `swing` the two angles in degrees between which the script will turn it, positive towards the blade's +y axis. Blade and windscreen are usually both attached to the car, the blade gets a new rotation with `blade:attach(car, nil, offset, rot)` in every `tick`. On a dry pane it costs nothing.
 
+### Breaking glass
+
+Panes and bottles whose model is listed in [`breakables.toml`](physics.md#panes) fall into real pieces of the same glass: `kind = "glass"`, for single sheets with `sheet = 0.004`.
+
 ### Which kind for what
 
 | Thing | Mesh | Keys |
@@ -155,7 +159,7 @@ With `on` the decal sticks to a thing or a character and moves with it, on chara
 
 ## Particles
 
-Particles, ribbons and snow behind glass or veils appear behind them, those in front in front. Smoke, dust and spray take their light from the fog, so a cloud is dark in the shade of a wall and coloured in the light of a church window.
+Particles, ribbons, rain, snow, spray, burning volumes and hot air behind glass or veils appear behind them, those in front in front: a pane covers and tints what flies outside, and only the view through it shimmers above a fire, not its reflection. Smoke, dust and spray take their light from the fog, so a cloud is dark in the shade of a wall and coloured in the light of a church window.
 
 ## Cost
 

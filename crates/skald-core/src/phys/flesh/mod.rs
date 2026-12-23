@@ -1,6 +1,7 @@
 //! Weiche Körper: Kissen, Reifen, Gallert, Blech mit Beulen. Sie bestehen aus kleinen Zellen, die sich verformen,
 //! und stoßen, tragen und rollen wie alles andere.
 mod fill;
+mod firm;
 #[cfg(test)]
 mod tests;
 

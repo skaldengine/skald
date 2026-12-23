@@ -5,6 +5,7 @@ pub mod ai;
 extern crate self as skald_core;
 
 pub mod anim;
+pub mod apace;
 pub mod assets;
 pub mod audio;
 pub mod basin;

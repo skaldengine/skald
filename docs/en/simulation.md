@@ -306,6 +306,7 @@ People leave early enough to be there in time. Whoever has no plan for an hour s
 | `far` | false | May stand without a street |
 | `on` | | Formula for cells it has to stand on: `"ore > 0.2"` |
 | `looks` | `[]` | Models, chosen at random |
+| `solid` | `"box"` | What characters, the [navigation mesh](ai.md) and `world:ray` meet: `"box"` as large as the model but not larger than `size`, `"model"` its triangles, for halls and gates one can walk through, `"none"`. Only used in scenes with characters or `[nav]`. Models lower than 0.4 m, such as fields, never block. Decks of bridges are solid as well |
 | `chimneys` | `[]` | `[x, y, z]` in the house, one per look in the same order, or one for all. Smoke rises there while somebody is awake inside or works |
 | `spots` | `[]` | Where people stand while they are here and outside: `[x, z, yaw]`. Without spots nobody is seen. |
 | `lights` | false | Glowing surfaces of the model, its windows, only glow when it is dark and somebody is at home and awake |

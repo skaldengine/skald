@@ -1,6 +1,7 @@
 //! Licht aus der Umgebung: wo drinnen ist, der Lichtspeicher für alles, was die Kamera nicht sieht (`cache_*.slang`),
 //! und das Lichtfeld für die freie Luft (`volume.slang`). Beide hängen an der Welt und ziehen mit ihr um.
 mod data;
+mod sudden;
 mod volume;
 
 pub use data::RoomGpu;
@@ -11,6 +12,7 @@ use anyhow::Result;
 use data::{CELLS, IndirectGpu, LIT, ROOMS};
 use glam::Vec3;
 use skald_gpu::{Buffer, Cmd, Gpu, Pipe, Pipelines};
+use sudden::Sudden;
 use volume::Volume;
 
 pub struct Indirect {
@@ -20,6 +22,7 @@ pub struct Indirect {
     store: Option<Store>,
     /// Alles vergessen: andere Szene
     fresh: bool,
+    sudden: Sudden,
 }
 struct Store {
     keys: Buffer,
@@ -38,22 +41,28 @@ impl Indirect {
             volume: ["volume_update", "volume_show"].map(|e| pl.compute("volume_update.slang", e)),
             store: None,
             fresh: true,
+            sudden: Sudden::default(),
         }
     }
     /// Beim nächsten Bild von vorn beginnen
     pub fn forget(&mut self) {
         self.fresh = true;
     }
+    /// Speicher freigeben, solange niemand hinsieht. Die Karte muss damit fertig sein
+    pub fn rest(&mut self, gpu: &Gpu) {
+        self.store.take().into_iter().for_each(|s| s.free(gpu));
+    }
     /// Platz schaffen oder freigeben. `at`: Kamera ab dem Ursprung der Welt, `n`: Nummer des Bildes
-    pub fn prepare(&mut self, gpu: &Gpu, on: bool, at: Vec3, n: u64) -> Result<()> {
+    pub fn prepare(&mut self, gpu: &Gpu, on: bool, (v, at): (&View, Vec3), n: u64) -> Result<()> {
         if !on {
-            self.store.take().into_iter().for_each(|s| s.free(gpu));
+            self.rest(gpu);
             return Ok(());
         }
         if self.store.is_none() {
             self.store = Some(Store::new(gpu)?);
             self.fresh = true;
         }
+        self.sudden.watch(&v.env, self.fresh);
         self.store.iter_mut().for_each(|s| s.volume.plan(at, n, self.fresh));
         Ok(())
     }
@@ -70,7 +79,7 @@ impl Indirect {
             (g.keys, g.seen, g.cells, g.list) = (s.keys.addr, s.seen.addr, s.cells.addr, s.list.addr);
             (g.now, g.last) = (s.counts.addr + (n & 1) * 16, s.counts.addr + (1 - (n & 1)) * 16);
             s.volume.fill(&mut g);
-            g.on = 1;
+            (g.on, g.fresh) = (1, self.sudden.now);
         }
         cmd.data(&[g])
     }

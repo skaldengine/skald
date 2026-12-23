@@ -111,12 +111,17 @@ impl Book {
 
     /// Die Karte brauchte die Seite in Bild `n`. Fehlt sie, kommt sie mit allen Voraussetzungen auf die Liste
     pub fn touch(&mut self, p: u32, weight: f32, n: u64, want: &mut BTreeMap<u32, f32>) {
+        let Some(page) = self.pages.get_mut(p as usize) else { return };
+        if page.state != State::Away {
+            page.used = n;
+            return;
+        }
         // Netze können zwischen Frage und Antwort gegangen sein
         if self.owner(p).is_none() {
             return;
         }
         self.pages[p as usize].used = n;
-        if self.pages[p as usize].state != State::Away || want.get(&p).is_some_and(|w| *w >= weight) {
+        if want.get(&p).is_some_and(|w| *w >= weight) {
             return;
         }
         want.insert(p, weight);

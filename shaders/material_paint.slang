@@ -53,7 +53,14 @@ void paint_done(inout Work w, VOut v) {
         w.special = 0;
         return;
     }
+    // Ein leuchtender Aufkleber braucht den Kanal, in dem sonst die Flocken stehen
+    if (any(w.emissive > .01)) {
+        w.special = 0;
+        return;
+    }
     Paint p = w.m.paint;
+    // Wo Dreck, Blut oder ein Aufkleber den Grundlack verdeckt, blitzt keine Flocke
+    float bare = p.metal > .05 ? saturate(w.s.metal / p.metal) : 1;
     w.sparkle = 0;
     w.sss = p.rough;
     // Flocken sind kleiner als ein Bildpunkt: Weiter weg steht eine größere für viele, weich gemischt
@@ -61,5 +68,5 @@ void paint_done(inout Work w, VOut v) {
     float step = max(log2(foot * 1.5 / p.flake_size), 0), whole = floor(step);
     float3 q = v.local * w.i->scale / (p.flake_size * exp2(whole));
     float3 tilt = lerp(flake(q), flake(q * .5), smoothstep(.3, .7, step - whole));
-    w.emissive = float3(oct_enc(normalize(w.s.n + tilt * .30)) * .5 + .5, p.flakes * exp2(-step * .45));
+    w.emissive = float3(oct_enc(normalize(w.s.n + tilt * .30)) * .5 + .5, p.flakes * bare * exp2(-step * .45));
 }

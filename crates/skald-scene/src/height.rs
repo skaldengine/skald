@@ -106,6 +106,24 @@ impl Height {
         let kept = self.tiles.iter().filter(|t| !other.tiles.iter().any(|o| Arc::ptr_eq(t, o)));
         Self { tiles: kept.cloned().collect(), land: self.land.clone() }
     }
+    /// Rechtecke, in denen der Boden von `other` anders liegt, `None` = womöglich überall
+    pub fn changes(&self, other: &Self) -> Option<Vec<(Vec2, Vec2)>> {
+        let land = match (&self.land, &other.land) {
+            (Some(a), Some(b)) => Arc::ptr_eq(&a.0, &b.0) && a.1 == b.1,
+            (a, b) => a.is_none() && b.is_none(),
+        };
+        // Ohne Land zählt außerhalb aller Kacheln der Rand der ersten
+        let rim = match (self.tiles.first(), other.tiles.first()) {
+            _ if self.land.is_some() => true,
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            (a, b) => a.is_none() && b.is_none(),
+        };
+        let new = |a: &Self, b: &Self| -> Vec<(Vec2, Vec2)> {
+            let own = a.tiles.iter().filter(|t| !b.tiles.iter().any(|o| Arc::ptr_eq(t, o)));
+            own.map(|t| t.area()).collect()
+        };
+        (land && rim).then(|| [new(self, other), new(other, self)].concat())
+    }
     /// Ecke, Kante in Metern und Zahl der Werte je Kante der ersten Kachel
     pub fn area(&self) -> (Vec2, f32, usize) {
         if let (None, Some((c, at))) = (self.tiles.first(), &self.land) {
@@ -168,6 +186,10 @@ enum Source<'a> {
     Nothing,
 }
 impl Tile {
+    fn area(&self) -> (Vec2, Vec2) {
+        let lo = Vec2::new(self.x, self.z);
+        (lo, lo + self.step * (self.n - 1) as f32)
+    }
     #[inline]
     fn covers(&self, x: f32, z: f32) -> bool {
         let w = self.step * (self.n - 1) as f32;
@@ -203,5 +225,9 @@ mod tests {
         assert!(both.covers(3.0, 0.0) && !both.covers(3.1, 0.0));
         assert_eq!(both.at(50.0, 0.0), 1.0);
         assert_eq!(both.without(&b).at(2.0, 0.0), 1.0);
+        // Was dazukam, ändert nur seinen Platz. Fehlt die erste, ändert sich auch alles außerhalb
+        let place = vec![(Vec2::new(1.0, -1.0), Vec2::new(3.0, 1.0))];
+        assert_eq!((a.changes(&both), both.changes(&a)), (Some(place.clone()), Some(place)));
+        assert_eq!((both.changes(&b), a.changes(&a)), (None, Some(vec![])));
     }
 }

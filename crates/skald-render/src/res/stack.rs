@@ -22,12 +22,14 @@ pub struct StackDesc {
     pub amount: f32,
     /// Klarer Überzug: glättet und glänzt, 0 bis 1. Eis, Lack, Schleim
     pub coat: f32,
+    /// Wie dick die Lage an ihrem Rand wirkt: Schatten auf dem, was darunter hervorsieht, 0 bis 1
+    pub lip: f32,
     /// Weicher Schimmer im Streiflicht wie bei Stoff und Flaum
     pub cloth: bool,
 }
 impl Default for StackDesc {
     fn default() -> Self {
-        Self { a: Default::default(), place: vec![], blend: 4.0, amount: 1.0, coat: 0.0, cloth: false }
+        Self { a: Default::default(), place: vec![], blend: 4.0, amount: 1.0, coat: 0.0, lip: 0.0, cloth: false }
     }
 }
 /// Eine Bedingung: bei `from` 0, bei `to` 1, dazwischen ein Übergang. `from` darf größer sein
@@ -93,6 +95,7 @@ pub(super) fn row(d: &StackDesc, a: LayerGpu) -> MaterialGpu {
     let mut s = StackGpu { a, sharp: d.blend, amount: d.amount.clamp(0.0, 1.0), coat: d.coat, ..Zeroable::zeroed() };
     s.flags = d.a.uv as u32 | (d.cloth as u32) << 1;
     s.terms = d.place.len() as u32;
+    s.lip = d.lip.clamp(0.0, 1.0);
     for (o, t) in s.term.iter_mut().zip(&d.place) {
         *o = TermGpu { by: t.by as u32, from: t.from, scale: 1.0 / (t.to - t.from), size: 1.0 / t.size };
     }

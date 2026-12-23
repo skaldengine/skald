@@ -231,7 +231,7 @@ Who leaves during a match has lost it. The list lives in `store.ranks` of whoeve
 
 ## `tape`
 
-The last seconds of everything that moves, kept as poses. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
+The last seconds of everything that moves, kept as poses: figures, things, cars, the pieces of what broke, cloths and soft bodies. A wall that is rubble by now stands again until the moment it broke. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
 
 ```lua
 tape:keep(12)                               -- seconds, from now on

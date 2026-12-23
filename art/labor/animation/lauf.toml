@@ -1,9 +1,8 @@
 # Long recordings of running for motion matching: forward up to 2.9 m/s, sideways and backward up to 2.1, with every change of pace.
-# Build: skald --game labor import art/labor/animation/lauf.toml   -> cache/art/motions/lauf.skmo
+# Build: skald --game labor import art/labor/animation/lauf.toml   -> games/labor/motions/lauf.skmo
 # Origin and licences of the sources: LICENCES.md. Look at the result: skald motions lauf/* -o sheet.png
 library = "lauf"
 folder = "cache/art/mocap"
-shared = true
 
 [source.vor_eilig]
 file = "style/Rushed_FR.bvh"

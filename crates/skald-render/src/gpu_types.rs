@@ -26,7 +26,7 @@ gpu! { pub struct InstanceGpu {
     m: [[f32; 4]; 3], p: [[f32; 4]; 3], skinned: u64, mesh: u32, flags: u32,
     scale: f32, snow: f32, glow: f32, variation: f32, tint: [f32; 4],
     lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, wet: [f32; 2],
-    face: u64, decals: u64, rays: u64, channels: u32, scars: u32, dirt: u32, pad: [u32; 3],
+    face: u64, decals: u64, rays: u64, channels: u32, scars: u32, dirt: u32, lift: f32, pad: [u32; 2],
 } }
 gpu! { pub struct LayerGpu {
     base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4],
@@ -56,7 +56,8 @@ gpu! { pub struct TermGpu { by: u32, from: f32, scale: f32, size: f32 } }
 gpu! {
 /// Eine Lage aus `res/stack.rs`. Liegt in einer Zeile der Materialtabelle und muss hineinpassen
 pub struct StackGpu {
-    a: LayerGpu, sharp: f32, amount: f32, coat: f32, flags: u32, terms: u32, term: [TermGpu; 4],
+    a: LayerGpu, sharp: f32, amount: f32, coat: f32, flags: u32, terms: u32, lip: f32,
+    term: [TermGpu; 4],
 } }
 const _: () = assert!(size_of::<StackGpu>() <= size_of::<MaterialGpu>());
 gpu! {
@@ -120,6 +121,9 @@ gpu! { pub struct FrameGpu {
     hit_shadows: u32, bounces: u32, water: u32, reference: u32,
     air: u64, indirect: u64, contact: u64, pages: u64,
     rubber: u32, rubber_band: f32, rubber_half: f32, pad_r: u32,
+    tests: u32, lod: f32,
+    level_a: [f32; 3], level_mix: f32, level_b: [f32; 3], level_min: f32, level_px: [f32; 2], level_time: [f32; 2],
+    lifts: u32, pad_l: u32,
 } }
 gpu! { pub struct DecalGpu {
     m: [[f32; 4]; 3], uv: [f32; 4], tint: [f32; 3], material: u32,

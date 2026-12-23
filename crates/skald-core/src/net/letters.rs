@@ -3,7 +3,10 @@ use super::{
     Player,
     roll::{Fact, read_facts, write_facts},
     rules::Rules,
+    stage::Name,
 };
+use crate::world::Broken;
+use glam::Vec3;
 use skald_net::{
     bits::{Bad, Got, Reader, Writer},
     share::{Kind, Texts, Value},
@@ -18,7 +21,11 @@ pub fn mark(kind: u8, epoch: u8) -> u8 {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Letter {
     /// Diese Szene laden. `session`: Lauf des Servers
-    Begin { session: u64, epoch: u8, scene: String },
+    Begin {
+        session: u64,
+        epoch: u8,
+        scene: String,
+    },
     /// Liste der Mitspieler: Platz, Name, Bot, da, Ping
     Roster(Vec<(usize, String, bool, bool, u16)>),
     /// Beschreibung mit dieser Nummer
@@ -26,13 +33,69 @@ pub enum Letter {
     /// Diese Dinge der Szene gibt es nicht mehr
     Gone(Vec<u32>),
     /// Vom Gast: Die Szene steht
-    Ready { epoch: u8 },
+    Ready {
+        epoch: u8,
+    },
     /// Vom Gastgeber im Modell `rollback`: Szene, womit sie begann, und alle Eingaben bis zum Schritt `to`
-    Round { session: u64, epoch: u8, scene: String, seed: u64, store: String, to: u32, data: Vec<u8> },
+    Round {
+        session: u64,
+        epoch: u8,
+        scene: String,
+        seed: u64,
+        store: String,
+        to: u32,
+        data: Vec<u8>,
+    },
     /// Sein Stand an diesem Schritt, weil der des Gastes anders ist
-    Facts { step: u32, all: Vec<Fact> },
+    Facts {
+        step: u32,
+        all: Vec<Fact>,
+    },
+    Hurt(Hurt),
+    /// Gefällte Pflanzen
+    Felled(Vec<u64>),
     /// Nachricht eines Skripts. `at`: Augenblick, den der Absender sah, oder Schritt des Servers
-    Say { message: usize, at: u32, args: Vec<Value> },
+    Say {
+        message: usize,
+        at: u32,
+        args: Vec<Value>,
+    },
+}
+/// Etwas ist zerbrochen oder wieder ganz. `late`: schon vor einer Weile
+#[derive(Clone, Debug, PartialEq)]
+pub struct Hurt {
+    pub name: Name,
+    pub how: Broken,
+    /// Ort und Stoß
+    pub hit: Option<(Vec3, Vec3)>,
+    pub late: bool,
+}
+impl Hurt {
+    fn write(&self, w: &mut Writer) {
+        let (net, n) = match self.name {
+            Name::Net(n) => (true, n as u32),
+            Name::Scene(n) => (false, n),
+        };
+        w.bit(net);
+        w.small(n);
+        w.blob(&self.how.torn);
+        w.bit(self.how.fallen);
+        w.bit(self.late);
+        w.bit(self.hit.is_some());
+        let hit = self.hit.iter().flat_map(|h| [h.0, h.1]).flat_map(|v| v.to_array());
+        hit.for_each(|v| w.float(v));
+    }
+    fn read(r: &mut Reader) -> Got<Self> {
+        let (net, n) = (r.bit()?, r.small()?);
+        let name = if net { Name::Net(n as u16) } else { Name::Scene(n) };
+        let how = Broken { torn: r.blob(1 << 14)?, fallen: r.bit()? };
+        let late = r.bit()?;
+        let hit = if r.bit()? { Some((vector(r)?, vector(r)?)) } else { None };
+        Ok(Self { name, how, hit, late })
+    }
+}
+fn vector(r: &mut Reader) -> Got<Vec3> {
+    Ok(Vec3::new(r.float()?, r.float()?, r.float()?))
 }
 pub fn roster(all: &[Option<Player>]) -> Letter {
     let one = |(k, p): (usize, &Option<Player>)| {
@@ -96,6 +159,15 @@ impl Letter {
                 w.put(*step, 32);
                 write_facts(&mut w, all);
             }
+            Letter::Hurt(h) => {
+                w.put(9, 4);
+                h.write(&mut w);
+            }
+            Letter::Felled(ids) => {
+                w.put(10, 4);
+                w.small(ids.len() as u32);
+                ids.iter().for_each(|i| w.long(*i));
+            }
         }
         w.done()
     }
@@ -133,6 +205,11 @@ impl Letter {
                 data: r.blob(4 << 20)?,
             },
             8 => Letter::Facts { step: r.get(32)?, all: read_facts(&mut r)? },
+            9 => Letter::Hurt(Hurt::read(&mut r)?),
+            10 => {
+                let n = count(&mut r, 1 << 16)?;
+                Letter::Felled((0..n).map(|_| r.long()).collect::<Got<_>>()?)
+            }
             _ => return Err(Bad("letter")),
         })
     }
@@ -169,7 +246,6 @@ pub fn read_args(r: &mut Reader, kinds: &[Kind]) -> Got<Vec<Value>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use glam::Vec3;
     #[test]
     fn letters_arrive_and_nonsense_does_not_hurt() {
         let r = Rules::parse("[message.a]\nargs = [\"text 9\", \"0..9\", \"vector\", \"entity\", \"player\"]").unwrap();
@@ -189,6 +265,13 @@ mod tests {
                 to: 90,
                 data: vec![1, 2, 3],
             },
+            Letter::Hurt(Hurt {
+                name: Name::Net(7),
+                how: Broken { torn: vec![255, 3], fallen: false },
+                hit: Some((Vec3::X, Vec3::Y)),
+                late: true,
+            }),
+            Letter::Felled(vec![1, u64::MAX]),
             Letter::Facts { step: 60, all: vec![Fact { ent: 900, what: 3, bits: u32::MAX }] },
             say(vec![
                 Value::Text("hi".into()),

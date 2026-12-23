@@ -1,12 +1,17 @@
 //! Beim Mitspieler: Der Spiegel wird zur Welt. Andere stehen dort, wo sie vor einem Augenblick waren, dafür geht alles
 //! gleichmäßig.
+mod marks;
 mod show;
+mod stand;
+
+pub use stand::weigh;
 
 use super::{
     Deed, FINE, Net, Player, Role,
-    letters::{Letter, SAY, STATE, mark},
+    letters::{Hurt, Letter, SAY, STATE, mark},
+    moment::moment,
     own::{Own, Pin},
-    stage::led,
+    stage::{Name, led},
     walk::Settled,
 };
 use crate::{scene::EntityDesc, world::World};
@@ -17,14 +22,15 @@ use skald_net::{
     line::{Line, MS, SEC, Time},
     share::{Clock, Mirror, Press, Value, write_presses},
 };
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 pub struct Follow {
     pub door: Door,
     pub line: Box<dyn Line>,
     pub mirror: Mirror,
     pub clock: Clock,
-    kinds: Vec<Option<EntityDesc>>,
+    /// Beschreibungen, wie der Server sie schickte
+    pub kinds: Vec<Option<EntityDesc>>,
     /// Lauf und Szene des Servers, die hier gerade gelten
     pub here: Option<(u64, u8)>,
     /// Was er spielt, solange es hier noch lädt
@@ -32,6 +38,13 @@ pub struct Follow {
     seat: usize,
     /// Noch nicht hingestellt: Die Beschreibung fehlt
     waiting: BTreeSet<u16>,
+    /// Aus einer Zone, die hier gerade nicht da ist
+    away: BTreeSet<u16>,
+    /// Gemeldet und noch nicht in der Welt
+    hurts: Vec<Hurt>,
+    felled: Vec<u64>,
+    /// Alles, was zerbrochen ist
+    scars: BTreeMap<Name, Hurt>,
     /// Nachrichten, die von etwas sprechen, das noch nicht da ist
     held: VecDeque<(u32, Time, usize, Vec<Value>)>,
     pub own: Own,
@@ -57,6 +70,10 @@ impl Follow {
             next: None,
             seat: 0,
             waiting: BTreeSet::new(),
+            away: BTreeSet::new(),
+            hurts: vec![],
+            felled: vec![],
+            scars: BTreeMap::new(),
             held: VecDeque::new(),
             own: Own::default(),
             pin: None,
@@ -71,6 +88,10 @@ impl Follow {
         self.mirror.came.clear();
         self.mirror.went.clear();
         self.waiting.clear();
+        self.away.clear();
+        self.hurts.clear();
+        self.felled.clear();
+        self.scars.clear();
         self.held.clear();
         self.kinds.clear();
         self.own.reset();
@@ -163,6 +184,8 @@ impl Net {
             // Wer neu anfing, bekommt manche noch einmal
             Letter::Kind(n, t) if n as usize == f.kinds.len() => f.kinds.push(led(&t)),
             Letter::Gone(ids) => self.lost.extend(ids),
+            Letter::Hurt(h) => f.hurts.push(h),
+            Letter::Felled(ids) => f.felled.extend(ids),
             Letter::Say { message, at, args } => f.held.push_back((at, now, message, args)),
             Letter::Kind(..) | Letter::Ready { .. } | Letter::Round { .. } | Letter::Facts { .. } => {}
         }
@@ -254,7 +277,7 @@ impl Net {
     pub fn ask(&mut self, message: usize, args: Vec<Value>) {
         let m = &self.rules.messages[message];
         let Some(f) = self.role.follow() else { return };
-        let at = (f.shown * 16.0) as u32;
+        let at = moment(f.shown);
         let mut b = Letter::Say { message, at, args }.write(&self.rules);
         let (Some((_, epoch)), Some(c)) = (f.here, f.door.conn()) else { return };
         if m.reliable {

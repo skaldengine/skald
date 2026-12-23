@@ -1,0 +1,35 @@
+# A soldier of the yard. Everything the others change is here
+like = "guard"
+team = "fort"
+squad = "yard"
+hp = 70
+poise = 26
+speed = 4.3
+combo = 2
+[tactics]
+flankers = 1                # one goes around while the others keep the enemy busy
+morale = 0.3                # fewer than this share left: back to the bell
+rally = "bell"
+[clips]
+calm = "stand"
+combat = "kampf"
+hurt = "treffer"
+death = "tod"
+[[attacks]]
+clip = "hieb1"
+damage = 13
+poise = 10
+reach = [0.8, 1.9]
+turn = 300
+speed = 0.8
+stop = 0.0
+shake = 0.0
+[[attacks]]
+clip = "schwer"
+damage = 24
+poise = 22
+reach = [1.2, 2.4]
+turn = 240
+speed = 0.8
+stop = 0.0
+shake = 0.0

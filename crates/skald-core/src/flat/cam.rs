@@ -53,12 +53,25 @@ impl World {
                 if far {
                     eye.follow.jump();
                 }
-                eye.at = eye.follow.step(d, eye.at, e.pos.truncate(), vel, true, self.dt);
+                // Wer weder steht noch fällt, zählt wie einer, der steht
+                let mover = e.body2.as_ref().and_then(|b| b.mover.as_ref());
+                let ground = mover.is_none_or(|m| m.ground || m.top_down);
+                eye.at = eye.follow.step(d, eye.at, e.pos.truncate(), vel, ground, self.dt);
             }
         }
         if let Some(b) = bounds {
             let half = Vec2::from(self.fit(eye.zoom, 1.0, self.ui.size()).size) * 0.5;
             eye.at = inside(eye.at, half, b);
+        }
+        self.show_eye(eye);
+    }
+    /// Nahtlos aus einer anderen Szene: Wer jemandem folgt, folgt ihm weiter. Sonst gilt, was in dieser Szene steht
+    pub(crate) fn take_eye(&mut self, old: &World, shift: Vec2) {
+        let Some(p) = &self.flat else { return };
+        let mut eye = p.eye.clone();
+        if let Some(o) = old.flat.as_ref().filter(|_| p.desc.canvas.follow.is_some()) {
+            eye = Eye2 { at: o.eye.at + shift, who: None, ..o.eye.clone() };
+            eye.follow.shift(shift);
         }
         self.show_eye(eye);
     }

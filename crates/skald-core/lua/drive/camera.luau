@@ -1,14 +1,14 @@
--- Kamera am Auto: verfolgend, auf der Haube, im Wagen, an der Stoßstange und am Rand der Strecke.
+-- Kamera am Auto: verfolgend, auf der Haube, im Wagen, an der Stoßstange und am Rand der Strecke. `s` ist, wer am
+-- Steuer sitzt: s.cam bewegt sie, s.device dreht den Blick, s.now merkt sich, was die Kamera sich merken muss.
 local C = { views = { "chase", "far", "bonnet", "cockpit", "bumper", "tv" } }
 C.set = {
     chase = { back = 5.4, up = 1.62, look = 0.92, fov = 48, wide = 13, turn = 5.5 },
     far = { back = 8.2, up = 2.55, look = 0.8, fov = 46, wide = 11, turn = 4.2 },
 }
-local now = {}
 
-function C.cut()
-    now = {}
-    cam:cut()
+function C.cut(s)
+    s.now = {}
+    s.cam:cut()
 end
 
 -- Rauschen ohne Sprünge, 1 bis etwa 12 Schwingungen in der Sekunde
@@ -17,7 +17,8 @@ local function noise(t, k)
 end
 
 -- Hinter dem Auto. Sie sieht dorthin, wohin es fährt, nicht wohin es zeigt: Man sieht jeden Drift
-local function chase(car, s, dt)
+local function chase(s, car, set, dt)
+    local cam, now, turned = s.cam, s.now, s.device.look_x
     local size = car.size
     local v, fast = car.vel, clamp(car.speed / 80, 0, 1)
     local flat = v3(v.x, 0, v.z)
@@ -27,11 +28,14 @@ local function chase(car, s, dt)
         dir = vector.normalize(dir * 0.55 + vector.normalize(flat) * 0.45)
     end
     local yaw = yaw_to(v3(), dir)
-    if not now.yaw then now = { yaw = yaw, look = 0, back = 0, y = car.pos.y, g = v3() } end
-    now.yaw = now.yaw + wrap(yaw - now.yaw) * (1 - math.exp(-s.turn * dt))
+    if not now.yaw then
+        now = { yaw = yaw, look = 0, back = 0, y = car.pos.y, g = v3() }
+        s.now = now
+    end
+    now.yaw = now.yaw + wrap(yaw - now.yaw) * (1 - math.exp(-set.turn * dt))
     -- Umsehen mit Maus oder rechtem Stick, nach einer Weile wieder nach vorn
-    if input.look_x ~= 0 then
-        now.look, now.idle = clamp(now.look - input.look_x, -170, 170), 0
+    if turned ~= 0 then
+        now.look, now.idle = clamp(now.look - turned, -170, 170), 0
     else
         now.idle = (now.idle or 0) + dt
         if now.idle > 0.8 then now.look = damp(now.look, 0, 4, dt) end
@@ -42,8 +46,8 @@ local function chase(car, s, dt)
     now.y = if math.abs(now.y - car.pos.y) > 2 then car.pos.y else damp(now.y, car.pos.y, 12, dt)
     local mid = v3(car.pos.x, now.y, car.pos.z)
     local back = dir_of(now.yaw + now.look) * -1
-    local far = s.back * (size.z / 4.5) + now.back
-    local up = s.up * (0.55 + 0.45 * size.y / 1.35)
+    local far = set.back * (size.z / 4.5) + now.back
+    local up = set.up * (0.55 + 0.45 * size.y / 1.35)
     local pos = mid + back * far + UP * up
     -- Nichts zwischen Kamera und Auto, und nie im Boden
     local head = mid + UP * (size.y * 0.9)
@@ -59,15 +63,16 @@ local function chase(car, s, dt)
     local t, a = time.now, now.shake * 0.022
     local jolt = v3(noise(t, 1), noise(t, 2) * 1.3, noise(t, 3)) * a
     cam.pos = pos + jolt * 0.4
-    cam.target = mid + UP * (s.look * size.y / 1.35) - back * (3.2 + 3 * fast) + jolt
-    cam.fov = s.fov + s.wide * smooth(fast)
+    cam.target = mid + UP * (set.look * size.y / 1.35) - back * (3.2 + 3 * fast) + jolt
+    cam.fov = set.fov + set.wide * smooth(fast)
     cam.roll = clamp(now.g.x * -0.9, -1.6, 1.6)
     cam.focus = far + size.z * 0.2
 end
 
 -- Fest am Auto, mit einem Kopf, der den Kräften etwas nachgibt
-local function mounted(car, at, fov, head, dt)
-    if not now.g then now = { g = car.g } end
+local function mounted(s, car, at, fov, head, dt)
+    local cam, now, turned = s.cam, s.now, s.device.look_x
+    now.g = now.g or car.g
     now.g = now.g + (car.g - now.g) * (1 - math.exp(-7 * dt))
     now.shake = damp(now.shake or 0, clamp(car.kick * 0.3, 0, 0.6) + (car.speed / 80) ^ 2 * 0.25, 12, dt)
     local g, t = now.g, time.now
@@ -75,8 +80,8 @@ local function mounted(car, at, fov, head, dt)
     local jolt = v3(noise(t, 1), noise(t, 2), 0) * now.shake * 0.006
     -- Der Blick geht ein Stück in die Kurve
     now.turn = damp(now.turn or 0, if head > 0 then clamp(car.wheel_turn / 90, -1, 1) * 9 else 0, 5, dt)
-    now.look = damp(now.look or 0, 0, if input.look_x == 0 then 3 else 0, dt)
-    now.look = clamp(now.look - input.look_x, -120, 120)
+    now.look = damp(now.look or 0, 0, if turned == 0 then 3 else 0, dt)
+    now.look = clamp(now.look - turned, -120, 120)
     local r = math.rad(now.turn + (-now.look))
     local pos = car:point(at + lean + jolt)
     cam.pos = pos
@@ -88,7 +93,8 @@ local function mounted(car, at, fov, head, dt)
 end
 
 -- Kameras am Rand der Strecke, jede sieht das Auto kommen und gehen
-local function tv(car, dt)
+local function tv(s, car, dt)
+    local cam, now = s.cam, s.now
     local t = world:track()
     local p = car.pos
     if not now.at or vector.magnitude(now.at - p) > 95 or (now.hold or 0) > 12 then
@@ -103,6 +109,7 @@ local function tv(car, dt)
         end
         at = v3(at.x, math.max(world:ground(at.x, at.z), at.y - 1) + 1.7 + (math.floor(at.x) % 3) * 1.4, at.z)
         now = { at = at, hold = 0, aim = p, fov = 30 }
+        s.now = now
         cam:cut()
     end
     now.hold += dt
@@ -113,24 +120,31 @@ local function tv(car, dt)
     cam.focus = d
 end
 
-function C.step(car, view, dt)
-    if now.view ~= view then
-        now = {}
-        cam:cut()
-    end
-    local size, eyes = car.size, car.eyes
+-- Wer in welchem Auto sitzt, erfährt das Auto: Dann fehlt im eigenen Bild der Mensch am Steuer
+function C.sit(s, e)
+    local n = s.pane or 1
+    if s.sits and s.sits ~= e and s.sits.alive and s.sits.car then s.sits.car:sit(n, false) end
+    if e and s.sits ~= e then e.car:sit(n, true) end
+    s.sits = e
+end
+
+function C.step(s, car, dt)
+    local view = s.view
+    if s.now.view ~= view then C.cut(s) end
+    local size = car.size
     if view == "bonnet" then
-        mounted(car, v3(0, size.y * 0.86, -size.z * 0.13), 56, 0.3, dt)
+        mounted(s, car, v3(0, size.y * 0.86, -size.z * 0.13), 56, 0.3, dt)
     elseif view == "bumper" then
-        mounted(car, v3(0, 0.55, -size.z * 0.49), 58, 0, dt)
+        mounted(s, car, v3(0, 0.55, -size.z * 0.49), 58, 0, dt)
     elseif view == "cockpit" then
-        mounted(car, eyes, 58, 1, dt)
+        mounted(s, car, car.eyes, 58, 1, dt)
     elseif view == "tv" then
-        tv(car, dt)
+        tv(s, car, dt)
     else
-        chase(car, C.set[view] or C.set.chase, dt)
+        chase(s, car, C.set[view] or C.set.chase, dt)
     end
-    now.view, car.inside = view, view == "cockpit"
-    cam.see_through = 0
+    s.now.view = view
+    C.sit(s, if view == "cockpit" then car.entity else nil)
+    s.cam.see_through = 0
 end
 return C

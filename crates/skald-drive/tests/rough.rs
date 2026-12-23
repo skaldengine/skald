@@ -26,6 +26,7 @@ impl Ground for Hills {
             dist,
             normal,
             surface: 0,
+            grip: 1.0,
             wet: 0.0,
             even: false,
             who: 0,

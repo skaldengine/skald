@@ -191,7 +191,10 @@ function S:show(a)
         end
         if t.name == "graphics" or t.name == "picture" or t.name == "display" then P.stats(rx, BOTTOM - 116, rw, a) end
     end
-    D.foot(foot, x + w, 1032, a)
+    local free = D.foot(foot, x + w, 1032, a) - x
+    if B.look.version and world.version ~= "" and free > 60 then
+        B.text(x, 1032, world.version, 15, { a = 0.6 * a, color = "dim", max = free })
+    end
 end
 
 function S:list(t, x, w, a)

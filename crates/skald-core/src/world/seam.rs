@@ -46,6 +46,7 @@ impl World {
         (self.cam, self.cut, self.fade) = (old.cam, false, old.fade);
         self.cam.pos += s.shift;
         self.cam.target += s.shift;
+        self.take_eye(old, s.shift.truncate());
         self.panes = std::mem::take(&mut old.panes);
         for (c, _) in &mut self.panes.more {
             (c.pos, c.target) = (c.pos + s.shift, c.target + s.shift);
@@ -84,6 +85,7 @@ impl World {
             c.shift(shift);
         }
         b.model = std::mem::take(&mut a.model);
+        b.go_on(a);
         b.dress(a);
         b.place(a, shift);
         Ok(())
@@ -101,7 +103,15 @@ impl World {
             let same = mine.iter().position(|m| self.get(*m).is_some_and(|b| b.name == a.name && b.model == a.model));
             let id = match same {
                 Some(k) => mine.swap_remove(k),
-                None => self.add(&a.name, &a.model),
+                None => {
+                    let id = self.add(&a.name, &a.model);
+                    if let Some(p) = &a.sprite
+                        && let Err(e) = self.set_sprite(id, &p.desc)
+                    {
+                        log::warn!("carry: '{}' comes along without its picture, {e:#}", a.name);
+                    }
+                    id
+                }
             };
             let b = self.get_mut(id).unwrap();
             b.dress(a);
@@ -113,9 +123,21 @@ impl World {
     }
 }
 impl Entity {
+    /// In 2D: Bild und Schwung. Die Ebene bestimmt die neue Szene
+    fn go_on(&mut self, a: &mut Entity) {
+        if let (Some(s), Some(o)) = (&mut self.sprite, &mut a.sprite) {
+            (o.layer, o.desc.order) = (s.layer, s.desc.order);
+            std::mem::swap(&mut o.desc.layer, &mut s.desc.layer);
+            std::mem::swap(o, s);
+        }
+        let old = a.body2.as_ref().and_then(|b| b.mover.as_ref());
+        if let (Some(m), Some(o)) = (self.body2.as_mut().and_then(|b| b.mover.as_mut()), old) {
+            (m.vel, m.ground, m.drop) = (o.vel, o.ground, o.drop);
+        }
+    }
     /// Aussehen eines anderen Dings übernehmen
     fn dress(&mut self, a: &Entity) {
-        (self.wet, self.dirt, self.dirt_color) = (a.wet, a.dirt, a.dirt_color);
+        (self.wet, self.soak, self.dirt, self.dirt_color) = (a.wet, a.soak, a.dirt, a.dirt_color);
         (self.snow, self.glow, self.tint, self.variation) = (a.snow, a.glow, a.tint, a.variation);
         (self.dissolve, self.visible, self.wind, self.rt, self.far) = (a.dissolve, a.visible, a.wind, a.rt, a.far);
         (self.light, self.fire, self.paint) = (a.light.clone(), a.fire, a.paint.clone());

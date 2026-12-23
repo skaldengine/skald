@@ -73,7 +73,12 @@ fn fresh(s: &Session, scene: &str) -> Result<Game> {
         let mut w = s.e.game.world.borrow_mut();
         // Eine Stadt, die Stunden gewachsen ist, fängt nicht von vorn an
         let keep = w.sim.is_some();
-        w.kept(keep)
+        let mut store = w.kept(keep);
+        // Himmel und Wetter gelten so, wie sie jetzt in der Datei stehen
+        if let Some(h) = store.get_mut("_here").and_then(|h| h.as_object_mut()) {
+            h.retain(|k, _| !["sky", "weather", "fire"].contains(&k.as_str()));
+        }
+        store
     };
     let mut g = Game::new(&s.e.a, scene, store)?;
     for _ in 0..30 {

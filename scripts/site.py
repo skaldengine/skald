@@ -15,15 +15,17 @@ NAV = [
     ("Begin", ["getting-started", "kinds-of-games", "agents", "seeing", "cli", "from-unity", "from-unreal"]),
     ("Make a game", [
         "building-blocks", "editor", "scene-format", "2d", "land", "lights", "picture", "effects", "scripting",
-        "physics", "sound", "materials", "transparency", "weather", "cutscenes", "packages", "settings", "testing",
-        "playtest", "shipping",
+        "physics", "sound", "materials", "transparency", "importing", "weather", "cutscenes", "packages", "settings",
+        "testing", "playtest", "shipping",
     ]),
-    ("Bring it to life", ["ai", "simulation", "traversal", "animation", "motion", "moves", "beasts", "faces"]),
+    ("Bring it to life", [
+        "ai", "simulation", "traversal", "own-characters", "animation", "motion", "moves", "beasts", "faces",
+    ]),
     ("Competitive games", ["weapons", "abilities", "matches"]),
     ("Drive", ["cars", "racing"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
     ("Play together", ["networking"]),
-    ("Understand", ["architecture", "performance", "upscaling", "graphics-cards", "limitations"]),
+    ("Understand", ["architecture", "performance", "upscaling", "calm", "graphics-cards", "limitations"]),
     ("Examples", ["demos"]),
 ]
 

@@ -172,6 +172,7 @@ impl Road {
             dist,
             normal,
             surface: cut.surface,
+            grip: 1.0,
             wet: 0.0,
             even: cut.even,
             who: 0,

@@ -1,0 +1,16 @@
+# The market (scene menge): dyed cloth for the people, and a lacquer for the crates of one stall
+[menge_rot]
+a = { set = "cloth_tunic", size = 0.13, tint = [0.95, 0.22, 0.16] }
+cloth = true
+two_sided = true
+[menge_ocker]
+a = { set = "cloth_tunic", size = 0.13, tint = [1.25, 0.78, 0.28] }
+cloth = true
+two_sided = true
+[menge_blau]
+a = { set = "cloth_tunic", size = 0.13, tint = [0.28, 0.42, 0.85] }
+cloth = true
+two_sided = true
+[menge_lack]
+grain = true
+a = { set = "wood", size = 0.45, tint = [0.75, 0.22, 0.16], rough = 0.6 }

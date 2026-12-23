@@ -1,10 +1,11 @@
-//! Lenkrad, Mensch am Steuer und Leuchten: eigene Dinge, die am Auto hängen.
+//! Lenkrad, Mensch am Steuer, Wischer und Leuchten: eigene Dinge, die am Auto hängen.
+use super::wipers::Wipers;
 use crate::{
     scene::{Kind, LightDesc},
-    world::World,
+    world::{Attach, AttachTo, MOST, World},
 };
 use anyhow::Result;
-use glam::{Quat, Vec3};
+use glam::{Mat4, Quat, Vec3};
 use skald_drive::{Car, CarDesc};
 use skald_scene::cars::Make;
 
@@ -12,18 +13,21 @@ use skald_scene::cars::Make;
 pub struct Cabin {
     wheel: u32,
     driver: u32,
-    glass: u32,
+    pub(super) glass: u32,
     brake: u32,
     front: u32,
     reverse: u32,
-    /// Die Kamera sitzt im Auto
-    pub inside: bool,
     /// Der Mensch am Steuer fehlt, weil dort jemand anders sitzt oder niemand
     pub empty: bool,
+    /// Welche Kameras im Auto sitzen, je Bild ein Bit
+    pub inside: u8,
+    /// Was davon den Bildern eines geteilten Bildschirms schon gesagt ist
+    told: u8,
     /// Licht an, 0 bis 1
     pub lights: f32,
     /// Glühfäden sind träge
     warm: f32,
+    pub wipers: Wipers,
 }
 /// Ein Kegel für beide Scheinwerfer: Aus der Ferne sind es ohnehin nicht zwei
 fn beam(d: &CarDesc, share: f32) -> LightDesc {
@@ -57,11 +61,61 @@ impl Cabin {
             brake: spawn(brake)?,
             front: spawn(front)?,
             reverse: spawn(reverse)?,
+            wipers: Wipers {
+                blades: d.wiper.iter().map(|w| spawn(&w.model)).collect::<Result<_>>()?,
+                ..Default::default()
+            },
             ..Default::default()
         })
     }
-    pub fn things(&self) -> [u32; 6] {
-        [self.wheel, self.driver, self.glass, self.brake, self.front, self.reverse]
+    /// Nur ein Stoß des Autos bricht die Scheiben. Bräche sie etwas anderes, blieben die Splitter in der Luft stehen
+    pub(super) fn guard(&self, w: &mut World) {
+        w.get_mut(self.glass).into_iter().for_each(|e| e.breaks = false);
+    }
+    /// Alle Scheiben bersten und fliegen mit dem Tempo weiter, das der Wagen vor dem Stoß hatte. true: gerade eben
+    pub(super) fn burst(&self, w: &mut World, id: u32, car: &Car, vel: Vec3) -> bool {
+        let dt = w.dt.max(1e-3);
+        let Some(e) = w.get_mut(self.glass).filter(|e| !e.breaks) else { return false };
+        (e.pos, e.rot, e.breaks) = (car.origin(), car.s.rot, true);
+        if w.breakable(self.glass).is_none() {
+            self.guard(w);
+            return false;
+        }
+        if let Some(e) = w.get_mut(self.glass) {
+            // Was an etwas hing, ist danach lose. Sein Tempo steckt im Weg seit dem letzten Bild
+            e.attach = Some(Attach { parent: id, to: AttachTo::Root, local: Mat4::IDENTITY });
+            e.prev.w_axis = (e.pos - vel * dt).extend(1.0);
+        }
+        w.crumble(self.glass)
+    }
+    pub(super) fn mend(&self, w: &mut World) {
+        w.mend(self.glass);
+        self.guard(w);
+    }
+    pub fn things(&self) -> impl Iterator<Item = u32> {
+        let fixed = [self.wheel, self.driver, self.glass, self.brake, self.front, self.reverse];
+        fixed.into_iter().chain(self.wipers.blades.iter().copied())
+    }
+    /// Wischer an die Scheibe setzen, einmal, wenn beide am Auto sind
+    pub(super) fn fit(&self, w: &mut World, d: &CarDesc, car: &Car) -> Result<()> {
+        self.wipers.fit(w, &d.wiper, self.glass, (car.origin(), car.s.rot))
+    }
+    pub fn sit(&mut self, view: usize, on: bool) {
+        let bit = 1u8 << view.min(MOST - 1);
+        self.inside = if on { self.inside | bit } else { self.inside & !bit };
+    }
+    /// Sitzt der eine im Auto und der andere sieht es von außen, fehlt der Mensch nur im Bild des einen
+    fn veil(&mut self, w: &mut World, clear: bool) -> bool {
+        let shared = w.panes.count() > 1;
+        let mask = if shared { self.inside } else { 0 };
+        if mask != self.told {
+            let glass = if clear { 0 } else { self.glass };
+            for thing in [self.driver, glass].into_iter().filter(|t| *t > 0) {
+                (0..MOST).for_each(|k| w.panes.hide(thing, k, mask >> k & 1 == 1));
+            }
+            self.told = mask;
+        }
+        !shared && self.inside & 1 == 1
     }
     pub(super) fn show(&mut self, w: &mut World, d: &CarDesc, car: &Car, seen: bool, jumped: bool) {
         let (pos, rot) = (car.origin(), car.s.rot);
@@ -70,10 +124,11 @@ impl Cabin {
         let turn = car.s.steer / d.steering.lock.to_radians().max(0.01) * d.steering.turns * std::f32::consts::PI;
         let [calm, full] = d.lamps.glow;
         let ring = rot * Quat::from_rotation_x(-d.cabin.tilt.to_radians()) * Quat::from_rotation_z(-turn);
+        let hidden = self.veil(w, d.cabin.clear);
         let all = [
             (self.wheel, d.cabin.at, ring, seen, None),
-            (self.driver, Vec3::ZERO, rot, seen && !self.inside && !self.empty, None),
-            (self.glass, Vec3::ZERO, rot, seen && !self.inside, None),
+            (self.driver, Vec3::ZERO, rot, seen && !hidden && !self.empty, None),
+            (self.glass, Vec3::ZERO, rot, seen && (d.cabin.clear || !hidden), None),
             (self.brake, Vec3::ZERO, rot, seen, Some(self.warm * full + (1.0 - self.warm) * calm * self.lights)),
             (self.front, Vec3::ZERO, rot, seen, Some(self.lights)),
             (self.reverse, Vec3::ZERO, rot, seen, Some(if car.s.gear < 0 { 1.0 } else { 0.0 })),
@@ -89,5 +144,6 @@ impl Cabin {
                 e.light = (self.lights > 0.0).then(|| beam(d, self.lights));
             }
         }
+        self.wipers.show(w, &d.wiper, (pos, rot), seen, jumped);
     }
 }

@@ -45,12 +45,13 @@ pub struct LampsGpu {
 pub struct PatchGpu {
     pub pos: [f32; 3],
     pub normal: u32,
+    pub wide: f32,
 }
 
 impl PatchGpu {
-    pub fn new(pos: Vec3, n: Vec3) -> Self {
+    pub fn new(pos: Vec3, n: Vec3, wide: f32) -> Self {
         let e = ((skald_asset::oct_encode(n) * 0.5 + 0.5) * 65535.0).round();
-        Self { pos: pos.into(), normal: e.x as u32 | (e.y as u32) << 16 }
+        Self { pos: pos.into(), normal: e.x as u32 | (e.y as u32) << 16, wide }
     }
 }
 
@@ -132,6 +133,6 @@ mod tests {
     }
     #[test]
     fn layout_matches_the_shader() {
-        assert_eq!([size_of::<LightGpu>(), size_of::<LampsGpu>(), size_of::<PatchGpu>()], [112, 120, 16]);
+        assert_eq!([size_of::<LightGpu>(), size_of::<LampsGpu>(), size_of::<PatchGpu>()], [112, 120, 20]);
     }
 }

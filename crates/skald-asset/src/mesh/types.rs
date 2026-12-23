@@ -30,6 +30,8 @@ pub struct Cluster {
     pub parent_sphere: [f32; 4],
     pub lod_error: f32,
     pub parent_error: f32,
+    /// Halme und Blätter: wie sie auf die gröbere Stufe zuwachsen, siehe [`super::PageCluster::grow`]
+    pub grow: u32,
 }
 
 #[repr(C)]
@@ -135,6 +137,11 @@ impl Mesh {
     /// Ecken, die eine Darstellung mit höchstens diesem Fehler braucht
     pub fn need(info: &MeshInfo, error: f32) -> u32 {
         info.need.iter().rev().find(|n| n.0 <= error).map_or(u32::MAX, |n| n.1)
+    }
+    /// Fehler des groben Raytracing-Netzes für ferne Figuren. Seine Ecken stehen vorn, weniger braucht keine Stufe
+    pub fn far_error(info: &MeshInfo) -> f32 {
+        let least = info.need.last().map_or(0, |n| n.1);
+        info.need.iter().find(|n| n.1 == least).map_or(0.0, |n| n.0)
     }
     /// Inverse Bindematrizen der Knochen.
     pub fn inverse_bind(&self) -> Vec<Mat4> {

@@ -32,7 +32,10 @@ impl Phys {
     pub fn tiles(&mut self, h: &Height, dt: f32) {
         let mut want = BTreeSet::new();
         let mut last = None;
-        for (_, b) in self.w.bodies.iter().filter(|b| b.1.is_dynamic()) {
+        // Autos spüren den Boden selbst, siehe `car.rs`
+        let car = |c: &ColliderHandle| self.w.colliders[*c].collision_groups().memberships.contains(CAR);
+        let rolls = |b: &RigidBody| b.colliders().first().is_some_and(car);
+        for (_, b) in self.w.bodies.iter().filter(|b| b.1.is_dynamic() && !rolls(b.1)) {
             let (p, v) = (g(b.translation()), g(b.linvel()) * dt * 4.0);
             let r = 3.0 + v.length();
             let area = [tile(p.x - r), tile(p.x + r), tile(p.z - r), tile(p.z + r)];

@@ -26,6 +26,7 @@ float fall_rho(float3 q, float e, float h, float lauf, float seed, float fern) {
     float faden = fein
         ? vnoise(float3(q.x * 31, v * 1.5, q.z * 14 + 21)) * .6 + vnoise(float3(q.x * 64, v * 3.6, q.z * 25)) * .4
         : .5;
+    faden = lerp(faden, .5, saturate(fern * 10));
     // Der Vorhang wird nach unten dicker und löst sich von der Wand
     float w0 = lerp(.16, .52, smoothstep(0, 2.5, h)) + (vnoise(float3(q.x * .8, y * .25, seed + 31)) - .5) * .5 * auf;
     float dick = lerp(.07, .36, auf) * (.55 + .75 * strang);

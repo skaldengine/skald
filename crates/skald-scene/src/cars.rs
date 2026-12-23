@@ -44,7 +44,8 @@ impl Make {
     pub fn models(&self) -> impl Iterator<Item = &String> {
         let d = &self.desc;
         let own = [&d.model, &d.front.wheel, &d.front.caliper, &d.rear.wheel, &d.rear.caliper];
-        let all = own.into_iter().chain(Self::cabin(d)).chain(d.part.iter().map(|p| &p.model));
+        let more = d.part.iter().map(|p| &p.model).chain(d.wiper.iter().map(|w| &w.model));
+        let all = own.into_iter().chain(Self::cabin(d)).chain(more);
         all.filter(|m| !m.is_empty())
     }
 }
@@ -81,6 +82,12 @@ impl SceneDesc {
         names.extend(early.filter(|n| Make::exists(a, n) && (a.has(&format!("cars/{n}.toml")) || !model(n))).cloned());
         for n in names {
             self.fleet.insert(n.clone(), Arc::new(Make::read(a, &n)?));
+        }
+        // Eine Strecke auf der Straße eines Landes hat kein eigenes Modell
+        let file =
+            self.track.as_ref().and_then(|t| a.text(&format!("tracks/{t}.toml")).ok()?.parse::<toml::Table>().ok());
+        if file.is_some_and(|t| t.contains_key("land")) {
+            self.road.clear();
         }
         Ok(())
     }

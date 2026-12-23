@@ -1,0 +1,11 @@
+# Stands behind the cart from eight to seven, talks to whoever comes, hides when it gets dangerous
+like = "trader"
+team = "fort"
+open = [8, 19]
+greet = 3.5
+safe = "hide"
+call = 40
+plan = [[0, "hide"], [6, "talk"]]
+[lines]
+greet = ["Fresh bread!", "Have a look."]
+bye = ["Come back soon."]

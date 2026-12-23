@@ -4,7 +4,7 @@ mod trial;
 pub mod values;
 mod win;
 
-use crate::{boot, client, dev, doctor, editor, film, import, mcp, net, new, place, tools, upscale};
+use crate::{boot, calm, client, dev, doctor, editor, film, import, mcp, net, new, place, tools, upscale};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use skald_core::files::Workspace;
@@ -68,8 +68,14 @@ enum Cmd {
     Film(film::Film),
     /// Compare the upscalers on a moving scene: sharpness, flicker and time per mode, with pictures
     Upscale(upscale::Opts),
+    /// Measure how calm the picture is while the camera moves along the paths of calm.toml, and what disturbs it
+    Calm(calm::Opts),
     /// Check all files, no graphics card needed
-    Check,
+    Check {
+        /// Name every missing model and texture set, not only the first five
+        #[arg(long)]
+        all: bool,
+    },
     /// Let the bots in bots/ play the game, no graphics card needed
     Test {
         /// Only this bot
@@ -234,7 +240,11 @@ pub fn run() -> Result<()> {
             o.out = place::output(&root, o.out);
             upscale::run(&root, game, validate, &o)
         }
-        Cmd::Check => trial::check(&root, game),
+        Cmd::Calm(mut o) => {
+            o.out = place::output(&root, o.out);
+            calm::run(&root, game, validate, &o)
+        }
+        Cmd::Check { all } => trial::check(&root, game, all),
         Cmd::Test { bot, jobs } => trial::test(&root, game, tools::TestOpts { bot: bot.as_deref(), jobs }),
         Cmd::Balance(o) => tools::balance::run(&root, game, &o),
         Cmd::Playtest(o) => {

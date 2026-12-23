@@ -124,11 +124,16 @@ impl World {
         self.push_matter();
         let ents = &mut self.entities;
         self.phys.step(self.dt.max(1e-4), |id, p, q| {
-            if let Ok(i) = ents.binary_search_by_key(&id, |e| e.id) {
-                (ents[i].pos, ents[i].rot) = (p, q);
-                if let Some(b) = &mut ents[i].body {
-                    b.at = (p, q, b.at.2);
-                }
+            let Some(i) = ents.at(id) else { return };
+            let e = &ents[i];
+            // Was schläft, liegt noch genauso da und gilt nicht als angefasst
+            if (e.pos, e.rot) == (p, q) && e.body.as_ref().is_none_or(|b| (b.at.0, b.at.1) == (p, q)) {
+                return;
+            }
+            let e = &mut ents[i];
+            (e.pos, e.rot) = (p, q);
+            if let Some(b) = &mut e.body {
+                (b.at.0, b.at.1) = (p, q);
             }
         });
         self.hear_matter();
@@ -148,5 +153,8 @@ impl World {
     /// Was schon leuchtet und was neu entsteht, einen Schritt weiter. Geflogen wird auf der Karte
     pub(crate) fn step_fx(&mut self) {
         self.fx.step(&self.effects, self.dt);
+        if !self.fx.muted {
+            self.fly_pieces();
+        }
     }
 }

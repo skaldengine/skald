@@ -19,15 +19,15 @@ Reservoir before(Frame* f, int2 px, LampSurf s, float3 ng, inout uint seed) {
     Reservoir r = { NO_LAMP, 0, 0, 0xffffffff };
     if (f->reset != 0 || pc.plain != 0) return r;
     float2 mv = T2[pc.motion].Load(int3(px, 0)).xy;
-    float2 q = ((float2(px) + .5) * f->res_inv + mv) * f->res + float2(rnd(seed), rnd(seed)) - .5;
+    float2 pu = (float2(px) + .5) * f->res_inv + mv, q = pu * f->res + float2(rnd(seed), rnd(seed)) - .5;
     int2 o = int2(floor(q));
     if (any(o < 0) || any(float2(o) >= f->res)) return r;
     float z = T2[pc.prev_depth].Load(int3(o, 0)).x;
     if (z <= 0) return r;
     float4 w = mul(f->inv_vp_prev, float4((float2(o) + .5) * f->res_inv * 2 - 1, z, 1));
     float3 n = oct_dec(T2[pc.prev_normal].Load(int3(o, 0)).zw * 2 - 1);
-    float dist = length(s.p - f->cam);
-    if (abs(dot(ng, w.xyz / w.w - s.p)) > dist * .012 + length(mv * f->res) * .004 + .01 || dot(n, ng) < .6) return r;
+    float most = length(s.p - f->cam) * .012 + length(mv * f->res) * .004 + .01;
+    if (abs(dot(ng, w.xyz / w.w - was_at(f, s.p, pu))) > most || dot(n, ng) < .6) return r;
     return pc.old[o.y * uint(f->res.x) + o.x];
 }
 

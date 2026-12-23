@@ -16,6 +16,10 @@ Five commands answer five questions.
 
 It compiles every script, reads all scenes, materials, characters, clips and cutscenes, looks up all models, texture sets, sounds and the hooks of cutscenes, and then runs every scene for three seconds of game time without drawing. All errors are listed at once. If nothing is wrong it prints `Everything is fine`.
 
+If models or texture sets are missing, no scene can start. The message then names the first five. `skald check --all` names every one, each in a line of its own.
+
+Lines that begin with `Hint:` are no errors: a scene file that has grown too long, scenes that put things on the ground although the game has no height map, and sounds that a module such as `skald/combat` plays by itself but the game does not have.
+
 ## Bots
 
 A bot is a script in `bots/` that returns a function. The engine calls it every frame and uses the result as input. It sees the same world as the game's own scripts.

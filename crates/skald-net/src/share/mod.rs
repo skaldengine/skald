@@ -1,6 +1,7 @@
 //! Geteilter Zustand: Der Server hält ihn gerundet in einem Regal, jeder Mitspieler bekommt davon, was ihn angeht, als
 //! Unterschied zu dem, was er nachweislich schon hat.
 mod clock;
+mod grid;
 mod kind;
 mod mirror;
 mod plan;

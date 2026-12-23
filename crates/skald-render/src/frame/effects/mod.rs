@@ -2,28 +2,17 @@
 //! siehe `view/effects.rs`. Lebt keines, kostet das alles nichts. Auf einem geteilten Bildschirm sehen alle Kameras
 //! dieselben: Bewegt wird für die erste, geordnet, beleuchtet und gezeichnet für jede.
 pub mod haze;
+mod pool;
 mod sheet;
 
 use super::{Ctx, pipes::veil, water::Water};
-use crate::{EffectBatch, EffectKind, EffectsView};
+use crate::{EffectBatch, EffectKind, EffectsView, res::GpuMesh};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
+use pool::{BANDS, BINS, CHILDREN, COUNTS, DRAW, Homes, MOST, Pool, SHADE, SHOW, STEP, counted};
 use sheet::Sheet;
-use skald_gpu::{Buffer, Cmd, Gpu, Pipe, Pipelines};
-
-/// So viele Teilchen können zugleich leben
-pub const MOST: u32 = 1 << 18;
-const EVENTS: u64 = 4096;
-const BINS: u64 = 1024;
-/// Stellen in `FxCount`, siehe shaders/effect_types.slang
-const STEP: u64 = 16;
-const CHILDREN: u64 = 32;
-const DRAW: u64 = 48;
-const SHOW: u64 = 64;
-const COUNTS: u64 = 80;
-/// Gitter für die Schatten im Rauch, siehe shaders/effect_shade.slang
-const SHADE: u64 = 3 * 64 * 64 * 64 * 4;
+use skald_gpu::{Cmd, Gpu, Pipe, Pipelines};
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -34,7 +23,8 @@ struct Push {
     count: u64,
     kinds: u64,
     batches: u64,
-    models: u64,
+    /// Siehe [`Pool::world`]
+    world: u64,
     events: u64,
     depth: u32,
     sheet_a: u32,
@@ -51,23 +41,6 @@ struct Push {
     batches_n: u32,
 }
 
-struct Pool {
-    parts: Buffer,
-    lists: Buffer,
-    count: Buffer,
-    events: Buffer,
-}
-impl Pool {
-    fn new(gpu: &Gpu) -> Result<Self> {
-        let n = MOST as u64;
-        Ok(Self {
-            parts: gpu.gpu_buffer("effects", n * 80)?,
-            lists: gpu.gpu_buffer("effect lists", n * 4 * 4 + SHADE)?,
-            count: gpu.gpu_buffer("effect counts", COUNTS + BINS * 4)?,
-            events: gpu.gpu_buffer("effect events", EVENTS * 32)?,
-        })
-    }
-}
 struct Pipes {
     reset: Pipe,
     begin: Pipe,
@@ -82,6 +55,7 @@ struct Pipes {
     cast: Pipe,
     light: Pipe,
     draw: Pipe,
+    bands: Pipe,
 }
 pub struct Effects {
     pipes: Pipes,
@@ -96,6 +70,7 @@ pub struct Effects {
     until: f64,
     /// Letzter Stoß, der schon fliegt: Wird ein Bild noch einmal gezeichnet, entsteht er nicht noch einmal
     nr: u64,
+    homes: Homes,
     moved: Vec3,
 }
 
@@ -116,22 +91,35 @@ impl Effects {
             cast: pl.compute(f, "fx_cast"),
             light: pl.compute(f, "fx_light"),
             draw: pl.add(veil("effects", f, ["fx_vs", "fx_fs"])),
+            bands: pl.add(veil("effect trails", f, ["fx_trail_vs", "fx_trail_fs"])),
         };
         let sheet = Sheet::new(gpu, pl)?;
-        Ok(Self { pipes, pool: None, sheet, at: 0, world: 0, now: 0.0, until: 0.0, nr: 0, moved: Vec3::ZERO })
+        Ok(Self {
+            pipes,
+            pool: None,
+            sheet,
+            at: 0,
+            world: 0,
+            now: 0.0,
+            until: 0.0,
+            nr: 0,
+            homes: Homes::default(),
+            moved: Vec3::ZERO,
+        })
     }
     fn pool(&self) -> &Pool {
         self.pool.as_ref().expect("particles are alive, so there is room for them")
     }
     pub fn shift(&mut self, by: Vec3) {
         self.moved += by;
+        self.homes.shift(by);
     }
     pub fn any(&self) -> bool {
         self.until > self.now
     }
 
     /// Ein Bild weiter, für jede Kamera. Danach steht fest, was [`Self::draw`] zeichnet
-    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, water: &Water) -> Result<()> {
+    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, water: &Water, meshes: &[GpuMesh]) -> Result<()> {
         let e = &x.v.effects;
         let fresh = e.world != self.world || e.now < self.now;
         let dt = if fresh { 0.0 } else { (e.now - self.now) as f32 };
@@ -148,7 +136,11 @@ impl Effects {
         }
         cmd.scope("effects", |cmd| {
             self.sheet.record(cmd, x);
-            let base = self.push(cmd, x, e, if more { &e.batches[..] } else { &[] }, dt, water);
+            let lives = dead || dt > 0.0 || more || self.moved != Vec3::ZERO;
+            let (new, n) = counted(if more { &e.batches[..] } else { &[] }, &x.v.instances, meshes);
+            let homes = if lives { self.homes.table(&e.homes) } else { vec![] };
+            let world = self.pool().world(cmd, e, &homes);
+            let base = Push { n, dt, world, ..self.push(cmd, x, e, &new, water) };
             // Lebte vorher nichts mehr, beginnt auch die Verwaltung der Plätze neu
             if dead {
                 cmd.barrier();
@@ -156,7 +148,7 @@ impl Effects {
                 self.at = 0;
             }
             let base = Push { at: self.at, ..base };
-            let base = if dead || dt > 0.0 || more || self.moved != Vec3::ZERO {
+            let base = if lives {
                 self.live(cmd, x, base, e);
                 self.at = 1 - self.at;
                 Push { at: self.at, ..base }
@@ -168,14 +160,7 @@ impl Effects {
         self.moved = Vec3::ZERO;
         Ok(())
     }
-    fn push(&self, cmd: &Cmd, x: &Ctx, e: &EffectsView, new: &[EffectBatch], dt: f32, water: &Water) -> Push {
-        let mut n = 0;
-        let mut batches = new.to_vec();
-        for b in &mut batches {
-            b.first = n;
-            n += b.count;
-        }
-        let kept = |v: &[EffectBatch]| if v.is_empty() { vec![EffectBatch::zeroed()] } else { v.to_vec() };
+    fn push(&self, cmd: &Cmd, x: &Ctx, e: &EffectsView, new: &[EffectBatch], water: &Water) -> Push {
         let p = self.pool();
         Push {
             f: x.f,
@@ -183,21 +168,18 @@ impl Effects {
             lists: p.lists.addr,
             count: p.count.addr,
             kinds: if e.kinds.is_empty() { cmd.data(&[EffectKind::zeroed()]) } else { cmd.data(&e.kinds) },
-            batches: cmd.data(&kept(&batches)),
-            models: cmd.data(&kept(&e.models)),
+            batches: if new.is_empty() { cmd.data(&[EffectBatch::zeroed()]) } else { cmd.data(new) },
             events: p.events.addr,
             depth: x.t.depth[x.cur].tex,
             sheet_a: self.sheet.a.tex,
             sheet_b: self.sheet.b.tex,
             flow: water.flow(),
-            n,
             cap: MOST,
-            dt,
             at: self.at,
             wind: e.wind.into(),
-            pane: 0,
             shift: self.moved.into(),
-            batches_n: batches.len() as u32,
+            batches_n: new.len() as u32,
+            ..Zeroable::zeroed()
         }
     }
     /// Bewegen, dann Neues und Kinder in die Welt setzen
@@ -239,11 +221,15 @@ impl Effects {
         cmd.barrier();
     }
     /// Läuft mitten im Zeichnen der übrigen Partikel
-    pub fn draw(&self, c: &Cmd, x: &Ctx, [near, side]: [u32; 2]) {
+    pub fn draw(&self, c: &Cmd, x: &Ctx, pane: u32) {
         if let Some(push) = self.look(c, x) {
-            let push = Push { pane: near << 2 | side, ..push };
+            let (push, args) = (Push { pane, ..push }, &self.pool().count);
+            if x.v.effects.kinds.iter().any(|k| k.trail > 0.0) {
+                c.bind(x.pl.get(self.pipes.bands), &push);
+                c.draw_indirect(args, BANDS);
+            }
             c.bind(x.pl.get(self.pipes.draw), &push);
-            c.draw_indirect(&self.pool().count, DRAW);
+            c.draw_indirect(args, DRAW);
         }
     }
     fn look(&self, c: &Cmd, x: &Ctx) -> Option<Push> {
@@ -255,6 +241,7 @@ impl Effects {
             lists: p.lists.addr,
             count: p.count.addr,
             kinds: c.data(&e.kinds),
+            world: p.seen(c),
             depth: x.t.depth[x.cur].tex,
             sheet_a: self.sheet.a.tex,
             sheet_b: self.sheet.b.tex,

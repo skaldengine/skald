@@ -260,10 +260,10 @@ return function()
         if ride.drives(s) ~= P.drove then arm(s) end
         -- Von innen sind die Scheiben im Weg
         local r = if P.view == "first" then s.ride else nil
-        if r ~= P.within then
-            if P.within and P.within.e.alive then P.within.car.inside = false end
-            if r then r.car.inside = true end
-            P.within = r
+        if r ~= P.within or P.pane ~= P.sat then
+            if P.within and P.within.e.alive then P.within.car:sit(P.sat, false) end
+            if r then r.car:sit(P.pane, true) end
+            P.within, P.sat = r, P.pane
         end
         if s.ride then P.wait = dt else look(s, dt) end
     end

@@ -10,7 +10,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 ART = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROOT = os.path.dirname(ART)
 sys.path.insert(0, ART)
-from terrain import fbm, ss
+from hoehen import fbm, ss
 
 N, STEP = 1536, 8.0
 HALB = N * STEP / 2

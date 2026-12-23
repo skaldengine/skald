@@ -1,6 +1,7 @@
 //! Boden unter den Rädern: die gerechnete Straße, feste Dinge oder das Gelände, je nachdem, was oben liegt.
-use crate::{assets::Height, phys::Phys};
-use glam::Vec3;
+use super::soil::{Beds, Names};
+use crate::{assets::Height, land::Country, phys::Phys};
+use glam::{Vec3, Vec3Swizzles};
 use skald_drive::{Ground, Spot, surface::bumps, track::Road};
 use std::{
     cell::{Cell, RefCell},
@@ -8,14 +9,21 @@ use std::{
 };
 
 pub struct Floor<'a> {
+    /// Straße, die sich selbst trägt. Eine, die ein Land gebaut hat, gehört zu seinem Boden
     pub road: Option<&'a Road>,
     /// Wo entlang der Straße das letzte Rad stand, `NAN` am Anfang eines Bildes
     pub last: Cell<f32>,
     pub phys: &'a Phys,
     pub height: Option<&'a Height>,
-    /// Nummern der Beläge fester Dinge und des Geländes
+    /// Nummern der Beläge fester Dinge
     pub known: &'a std::collections::BTreeMap<u32, u8>,
-    pub soil: u8,
+    /// Land unter allem und was über seine Böden schon gemerkt ist
+    pub land: Option<&'a Country>,
+    pub beds: &'a RefCell<Beds>,
+    pub names: Names<'a>,
+    /// Wie weit Schnee die Straße und das Gelände bedeckt, und seine Nummer
+    pub snow: [f32; 2],
+    pub white: u8,
     /// Dinge, deren Belag noch niemand nachgesehen hat
     pub asked: &'a RefCell<BTreeSet<u32>>,
     /// Liegt überhaupt etwas Festes in der Nähe?
@@ -52,21 +60,37 @@ impl Floor<'_> {
                 break;
             }
         }
-        (0.0..=max).contains(&dist).then_some(Spot {
+        // Der Eingang einer Höhle ist ein Loch im Boden
+        let p = from + dir * dist;
+        ((0.0..=max).contains(&dist) && !h.open(p.x, p.z)).then_some(Spot {
             dist,
             normal,
-            surface: self.soil,
+            surface: self.names.soil,
+            grip: 1.0,
             wet: 0.0,
             even: false,
             who: 0,
             vel: Vec3::ZERO,
         })
     }
+    /// Was auf dem Boden liegt: der Belag des Landes, darüber Schnee
+    fn cover(&self, b: &mut Spot, p: Vec3, road: bool) {
+        if let Some(c) = self.land.filter(|_| !road) {
+            let bed = self.beds.borrow_mut().at(c, &self.names, p.xz());
+            (b.surface, b.grip, b.even) = (bed.surface, bed.grip, bed.even);
+        }
+        let snow = self.snow[!road as usize];
+        if snow >= 1.0 {
+            (b.surface, b.grip) = (self.white, 1.0);
+        } else if snow > 0.0 {
+            b.grip *= 1.0 - 0.5 * snow;
+        }
+    }
 }
 impl Ground for Floor<'_> {
     fn cast(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Spot> {
-        let soil = self.road.and_then(|r| r.cast_near(from, dir, max, &self.last));
-        let mut best = soil.or_else(|| self.terrain(from, dir, max));
+        let road = self.road.and_then(|r| r.cast_near(from, dir, max, &self.last));
+        let mut best = road.or_else(|| self.terrain(from, dir, max));
         if self.solid
             && let Some((dist, normal, who)) = self.phys.wheel_ray(from, dir, best.map_or(max, |b| b.dist))
         {
@@ -75,10 +99,14 @@ impl Ground for Floor<'_> {
                 0
             });
             let vel = self.phys.speed_of(who, from + dir * dist);
-            best = Some(Spot { dist, normal, surface, wet: 0.0, even: false, who, vel });
+            best = Some(Spot { dist, normal, surface, grip: 1.0, wet: 0.0, even: false, who, vel });
         }
         let mut b = best?;
-        b.wet = self.wetness(from + dir * b.dist);
+        let p = from + dir * b.dist;
+        if b.who == 0 {
+            self.cover(&mut b, p, road.is_some());
+        }
+        b.wet = self.wetness(p);
         Some(b)
     }
 }

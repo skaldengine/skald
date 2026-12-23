@@ -1,7 +1,7 @@
-"""Feuer-Simulation (OpenVDB) -> cache/art/fire.vol: nahtlose Schleife aus 48 Volumen, je 2 Byte (Flamme,
+"""Feuer-Simulation (OpenVDB) -> assets/fire.vol: nahtlose Schleife aus 48 Volumen, je 2 Byte (Flamme,
 Rauch).  blender -b --python art/fire_export.py -- <Ordner mit .vdb>"""
 
-import openvdb as vdb, numpy as np, os, sys, json, struct
+import openvdb as vdb, numpy as np, os, sys, json, struct, zstandard
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,5 +47,7 @@ h = json.dumps(
         max=[float(b[0]), float(b[2]), float(-a[1])],
     )
 ).encode()
-open(ROOT + "/cache/art/fire.vol", "wb").write(b"SKVL" + struct.pack("<I", len(h)) + h + V.tobytes())
+# Gepackt ist die Datei ein Viertel so groß. Blender bringt zstandard mit
+daten = zstandard.ZstdCompressor(level=19, write_checksum=True).compress(V.tobytes())
+open(ROOT + "/assets/fire.vol", "wb").write(b"SKVL" + struct.pack("<I", len(h)) + h + daten)
 print(h, V.shape)

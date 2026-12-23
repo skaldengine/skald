@@ -28,6 +28,8 @@ struct RiverPush {
     pad: f32,
     /// Zähler, aus dem gewürfelt wird
     turn: u32,
+    /// Verschiebung der Welt seit dem letzten Bild
+    moved: [f32; 2],
 }
 
 pub struct River {
@@ -69,6 +71,7 @@ impl River {
             flow_map: lake.flow.tex,
             n: SPRAY,
             turn: win.age,
+            moved: win.moved.into(),
             ..Zeroable::zeroed()
         };
         self.ground(cmd, x, lake, &base);
@@ -77,7 +80,7 @@ impl River {
         let alone = moving.is_some() && lake.set.list.iter().all(|w| w.path.is_empty());
         let warm = if win.fresh && !alone { 36 } else { 1 };
         for k in 0..warm {
-            let base = if k == 0 { base } else { RiverPush { shift: [0.0; 2], fresh: 0, ..base } };
+            let base = if k == 0 { base } else { RiverPush { shift: [0.0; 2], moved: [0.0; 2], fresh: 0, ..base } };
             if !alone {
                 self.flow(cmd, x, lake, &base, if win.fresh { 25 } else { 17 });
             }
@@ -151,9 +154,9 @@ impl River {
         run(self.project, RiverPush { b: flow[1].tex, c: press[0].tex, d: flow[0].rw[0], pad, ..*base });
     }
 
-    pub fn draw_spray(&self, cmd: &Cmd, x: &Ctx, lake: &Lake) {
+    pub fn draw_spray(&self, cmd: &Cmd, x: &Ctx, lake: &Lake, b: u32) {
         let (spray, a) = (lake.river.spray.addr, x.t.depth[x.cur].tex);
-        cmd.bind(x.pl.get(self.spray), &RiverPush { f: x.f, spray, a, ..Zeroable::zeroed() });
+        cmd.bind(x.pl.get(self.spray), &RiverPush { f: x.f, spray, a, b, ..Zeroable::zeroed() });
         cmd.draw((SPRAY as f32 * x.crowd.min(1.0)) as u32 * 6, 1);
     }
 }

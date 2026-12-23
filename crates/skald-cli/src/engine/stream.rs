@@ -59,6 +59,7 @@ impl Engine {
             Some((_, n)) => n,
             None => self.a.needs(Some(&now))?,
         };
+        self.a.load_infos(&base.models)?;
         self.scene = now;
         skald_gpu::mark("changing the scene to", self.scene.as_str(), Instant::now(), 0);
         self.renew_needs(base);

@@ -5,7 +5,10 @@ use crate::{
     world::World,
 };
 use glam::{Quat, Vec3};
-use skald_net::share::Press;
+use skald_net::{
+    line::{SEC, Time},
+    share::Press,
+};
 use skald_render::Camera;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
@@ -116,9 +119,14 @@ impl Net {
         self.tell_roster();
         Some(k)
     }
-    /// Einen Spieler hinauswerfen
-    pub fn kick(&mut self, k: usize, why: &str) {
+    /// Einen Spieler hinauswerfen. `ban`: So viele Sekunden kommt von seiner Adresse niemand mehr herein
+    pub fn kick(&mut self, k: usize, why: &str, ban: f64) {
         let now = self.now;
+        if ban > 0.0
+            && let Some(d) = self.door()
+        {
+            d.ban(k, (ban.min(1e10) * SEC as f64) as Time, now);
+        }
         match &mut self.role {
             Role::Serve(s) => s.door.kick(k, &format!("kicked: {why}"), &mut *s.line, now),
             Role::Roll(r) if self.players[k].as_ref().is_some_and(|p| !p.bot) => r.kick(k, why, now),

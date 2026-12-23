@@ -48,14 +48,14 @@ pub struct Opts {
 pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     let t = Instant::now();
     let old = o.patch.as_deref().map(Old::open).transpose()?;
-    let err = check(root, game)?;
+    let err = check(root, game, true)?;
     ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
     println!("Checked ({:.0} s).", t.elapsed().as_secs_f32());
     let a = Assets::open(root, game)?;
     let own = &a.info.build.icon;
     let icon = if own.is_empty() { None } else { Some(icon::make(&a.game, own)?) };
     let exe = program::program(&root.home)?;
-    let exe = brand::brand(&exe, &root.join("cache/player"), &a.info.title, icon.as_deref())?;
+    let exe = brand::brand(&exe, &root.join("cache/player"), &a.info, icon.as_deref())?;
     let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
     for s in a.list("scenes", "toml") {
         r.ready_for(a.shaders(), SceneDesc::head(&a, &s)?.is_flat())?;
