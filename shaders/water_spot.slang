@@ -64,7 +64,7 @@ Spot spot_at(Frame* f, int2 px, float2 uv, float3 d, float z) {
     s.p = world_of(f, uv, z);
     s.n = oct_dec(nn.xy);
     s.dist = length(s.p - f->cam);
-    s.pxm = s.dist / f->lod_px / 2.2 / max(abs(d.y), .12);
+    s.pxm = s.dist * pixel_size(f) / max(abs(d.y), .12);
     s.steep = saturate(fl.z);
     s.edge = fl.w;
     s.place = T2[pc.s->wuv].Load(int3(px, 0));

@@ -41,7 +41,7 @@ float motes(Frame* f, float3 d, float way) {
         float3 m = (c + .25 + .5 * float3(hash31(c + 3), hash31(c + 7), hash31(c + 11))) * cell;
         float3 q = m - f->cam;
         float e = length(q - d * dot(q, d)), size = .0011 + .002 * frac(h * 91);
-        float px = r / f->lod_px / 2.2;
+        float px = r * pixel_size(f);
         s += smoothstep(max(size, px) * 1.6, size * .3, e) * saturate(size / px) * (.4 + frac(h * 37)) * exp(-r * .3);
     }
     return s;

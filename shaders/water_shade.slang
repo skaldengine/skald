@@ -43,7 +43,7 @@ void drown(Frame* f, int2 px, float2 uv, float3 d) {
         float3 p = z <= 0 ? f->cam + d * 60 : world_of(f, uv, z);
         Spot s = {};
         s.p = p;
-        s.pxm = length(p - f->cam) / f->lod_px;
+        s.pxm = length(p - f->cam) * pixel_size(f) * 2.2; // gewollt weich: Das Lichtnetz bekommt keine Glättung
         s.fine = pc.s->tide != nullptr && pc.s->above == pc.s->tide->main && covers(pc.s->tide, p.xz);
         float deep = pc.s->eye_level - p.y;
         if (z > 0 && deep > .02) c *= caustics_live(f, s, p, deep, uv, w->waves) * exp(-w->absorb * deep * .7);

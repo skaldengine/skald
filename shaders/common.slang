@@ -220,3 +220,5 @@ struct Frame {
     uint tests; // zum Messen einzeln abgeschaltet, siehe T_LEAVES
     float lod; // erlaubter Geometriefehler in Bildpunkten, steckt schon in lod_px
 };
+/// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
+float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }
