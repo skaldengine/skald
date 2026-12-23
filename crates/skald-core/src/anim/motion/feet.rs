@@ -100,6 +100,10 @@ impl Plant {
     }
 }
 
+/// Höhe eines Ballens, dessen Fuß steht: flach aufliegend null, auf der Ferse stehend die der Haltung
+fn roll_off(high: f32) -> f32 {
+    high * smooth(((high - 0.03) / 0.04).clamp(0.0, 1.0))
+}
 /// Lage des Ballens zum Fußgelenk
 fn ball_of(f: &Frame, map: &RigMap, k: usize) -> Vec3 {
     let (foot, toe) = (map.bone[H::FOOT[k]].unwrap_or(0), map.bone[H::TOE[k]]);
@@ -124,7 +128,7 @@ impl Animator {
             let s = &soles[k];
             let high = (ball.y - f.i.pos.y - rest).max(0.0);
             // Ein stehender Fuß liegt auf. Steht er nur auf der Ferse, rollt er noch ab
-            let high = if s.down { high * smooth((high / f.u - 0.03) / 0.04) } else { high };
+            let high = if s.down { roll_off(high / f.u) * f.u } else { high };
             let p = &mut plants[k];
             if self.fresh {
                 p.note(ball.with_y(high), 0.0);
@@ -213,6 +217,11 @@ mod tests {
             last = at;
         }
         assert!((last.x - 0.12).abs() < 2e-3);
+    }
+    #[test]
+    fn a_standing_foot_rolls_from_the_heel() {
+        assert_eq!((roll_off(0.0), roll_off(0.02)), (0.0, 0.0));
+        assert!([0.08, 0.5, 2.0].iter().all(|h| roll_off(*h) == *h));
     }
     #[test]
     fn bend_reaches_and_keeps_the_knee_in_front() {

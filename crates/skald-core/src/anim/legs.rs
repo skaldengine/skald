@@ -160,7 +160,14 @@ impl Animator {
         let roll = Quat::from_rotation_x(heel.to_radians());
         let ankle = Vec3::new(0.0, f.rig.ankle * f.i.scale, 0.0);
         let pivot = Vec3::new(0.0, 0.0, if heel < 0.0 { -0.13 } else { 0.05 } * f.u);
-        Foot { ankle: pos + flat * (pivot + roll * (ankle - pivot)), level: g.y, rot: flat * roll, flat, heel, pole: None }
+        Foot {
+            ankle: pos + flat * (pivot + roll * (ankle - pivot)),
+            level: g.y,
+            rot: flat * roll,
+            flat,
+            heel,
+            pole: None,
+        }
     }
     /// Knie und Knochen zwischen Hüfte und Fuß. `out`: Knie nach außen drehen, im Bogenmaß.
     fn solve_leg(&mut self, f: &Frame, k: usize, foot: &Foot, out: f32) {
@@ -174,8 +181,13 @@ impl Animator {
         let (kn, an) = two_bone(hip, foot.ankle, long.0, long.1, pole);
         let side = rh * Vec3::X * if k == 0 { -1.0 } else { 1.0 };
         let clear = f.i.hold.and_then(|h| h.rock[k]).and_then(|r| r.bend(hip, kn, an, side, 0.085 * f.u));
-        let pole = f.ry * follow(&mut self.bent[2 + k], f.ry.inverse() * (an - hip), f.ry.inverse() * clear.unwrap_or(pole), f.dt);
-        let kn = if f.i.hold.is_some() || self.settle.busy() { two_bone(hip, foot.ankle, long.0, long.1, pole).0 } else { kn };
+        let pole = f.ry
+            * follow(&mut self.bent[2 + k], f.ry.inverse() * (an - hip), f.ry.inverse() * clear.unwrap_or(pole), f.dt);
+        let kn = if f.i.hold.is_some() || self.settle.busy() {
+            two_bone(hip, foot.ankle, long.0, long.1, pole).0
+        } else {
+            kn
+        };
         let d0 = f.rig.bind[l.b] - f.rig.bind[l.a];
         let d1 = f.rig.bind[l.c] - f.rig.bind[l.b];
         let hinge0 = d0.cross(FWD).normalize();

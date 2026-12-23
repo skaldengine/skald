@@ -104,7 +104,12 @@ impl UserData for Ent {
         value(f, "snow", |e| e.snow, |e, v| e.snow = v);
         value(f, "dissolve", |e| e.dissolve, |e, v| e.dissolve = v);
         value(f, "tint", |e| e.tint, |e, v| e.tint = v);
-        value(f, "wet", |e| e.wet.max(e.soak[0]), |e, v| (e.wet, e.soak) = (0.0, [v, if v > 0.0 { 99.0 } else { 0.0 }]));
+        value(
+            f,
+            "wet",
+            |e| e.wet.max(e.soak[0]),
+            |e, v| (e.wet, e.soak) = (0.0, [v, if v > 0.0 { 99.0 } else { 0.0 }]),
+        );
         value(f, "climb", |e| e.climb, |e, v| e.climb = v);
         value(f, "yaw", yaw, set_yaw);
         value(f, "power", power, |e, v| e.light.get_or_insert_with(LightDesc::default).power = v);

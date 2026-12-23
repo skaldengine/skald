@@ -48,17 +48,26 @@ impl Probe {
             }
             let w = self.l.g.world.borrow();
             let c = w.get(w.find("held").unwrap()).unwrap().char.as_ref().unwrap();
-            let now = ["hips", "head", "hand_l", "foot_r", "foot_l", "shin_l", "shin_r", "fore_l"].map(|b| c.anim.bone_pos(b).unwrap());
+            let now = ["hips", "head", "hand_l", "foot_r", "foot_l", "shin_l", "shin_r", "fore_l"]
+                .map(|b| c.anim.bone_pos(b).unwrap());
             if let Some(old) = self.old {
                 let runs = self.l.film.len() as f32 * self.l.dt > 0.3;
-                self.jerk = now.iter().zip(&old).map(|(a, b)| if runs { a.distance(*b) } else { 0.0 }).fold(self.jerk, f32::max);
+                self.jerk = now
+                    .iter()
+                    .zip(&old)
+                    .map(|(a, b)| if runs { a.distance(*b) } else { 0.0 })
+                    .fold(self.jerk, f32::max);
             }
             println!("DBG {:.2} {now:.2?} air {}", self.l.film.len() as f32 * self.l.dt, c.grounded);
             drop(w);
             let far = self.old.map_or([0.0; 8], |o| std::array::from_fn(|k| now[k].distance(o[k])));
             if num(0) > 0.02 || num(1) > 0.008 || num(2) > 0.02 || far.iter().any(|d| *d > 0.2) {
                 let p = self.l.film.last().unwrap().pos;
-                println!("{:.2} s {} at {p:.2}: {r}, moved {far:.2?}", self.l.film.len() as f32 * self.l.dt, self.seen.last().unwrap());
+                println!(
+                    "{:.2} s {} at {p:.2}: {r}, moved {far:.2?}",
+                    self.l.film.len() as f32 * self.l.dt,
+                    self.seen.last().unwrap()
+                );
             }
             self.old = Some(now);
         }

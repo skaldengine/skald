@@ -5,8 +5,8 @@ use super::{
     entity::handle,
     env::EnvU,
     error::{bad, err},
-    weather::{SkyU, WeatherU},
     traverse,
+    weather::{SkyU, WeatherU},
 };
 use crate::{
     scene::{EntityDesc, PrefabDesc},

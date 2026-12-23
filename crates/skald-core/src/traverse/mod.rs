@@ -155,16 +155,8 @@ impl Travel {
     fn step(&mut self, me: &mut Me, cx: &Ctx) -> Frame {
         let ask = self.ask;
         let was = self.mode.name();
-        let mut f = Frame {
-            hold: None,
-            clip: "",
-            pace: 1.0,
-            afloat: 0.0,
-            placed: false,
-            launch: None,
-            pull: None,
-            cut: false,
-        };
+        let mut f =
+            Frame { hold: None, clip: "", pace: 1.0, afloat: 0.0, placed: false, launch: None, pull: None, cut: false };
         let before = me.vel;
         let (body, go) = match &mut self.mode {
             Mode::Foot => (None, self.on_foot(me, cx, &mut f)),

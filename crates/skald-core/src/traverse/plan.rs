@@ -102,7 +102,13 @@ impl Ctx<'_> {
         w = w.to(0.22, at(0.16, 0.50), 42.0);
         w = w.to(0.24, at(-0.10, 0.28), 38.0);
         w = w.to(0.26, room, 0.0);
-        w = w.tread(lift, FOOT + 1, foot(0.13, 0.17), l.id, 0.26).tread(lift + 0.16, FOOT, foot(-0.12, 0.30), l.id, 0.40);
+        w = w.tread(lift, FOOT + 1, foot(0.13, 0.17), l.id, 0.26).tread(
+            lift + 0.16,
+            FOOT,
+            foot(-0.12, 0.30),
+            l.id,
+            0.40,
+        );
         w.drop(lift + 0.40, LEFT, 0.2).drop(lift + 0.46, RIGHT, 0.2)
     }
     /// Zu einer Kante springen und sich daran hängen

@@ -69,7 +69,23 @@ impl Swing {
         let face = dir_of(me.yaw);
         let v = if me.grounded { me.vel * 0.3 } else { me.vel };
         let (at, up) = ([s, s - APART * me.s], Vec3::Y);
-        Self { id, s, hand, v, face, swings, wall: None, at, t: 0.0, throw: None, reel: 0.0, up, gap: 9.0, front: hand, size: me.s }
+        Self {
+            id,
+            s,
+            hand,
+            v,
+            face,
+            swings,
+            wall: None,
+            at,
+            t: 0.0,
+            throw: None,
+            reel: 0.0,
+            up,
+            gap: 9.0,
+            front: hand,
+            size: me.s,
+        }
     }
     /// Haken an den Anfang dieses Seils werfen und sich daran wegschwingen
     pub fn grapple(me: &Me, id: u32, cx: &Ctx) -> Option<Self> {
@@ -184,7 +200,13 @@ impl Swing {
         }
         let mut v = 0.0;
         if !self.swings {
-            v = if ask.y > 0.2 { -UP * ask.y } else if ask.y < -0.2 { -DOWN * ask.y } else { 0.0 };
+            v = if ask.y > 0.2 {
+                -UP * ask.y
+            } else if ask.y < -0.2 {
+                -DOWN * ask.y
+            } else {
+                0.0
+            };
         }
         v += f32::from(ask.sink) * DOWN - f32::from(ask.rise) * UP;
         let mut d = v * s * dt;

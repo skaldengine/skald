@@ -101,7 +101,13 @@ impl Hang {
             let off = l.goal().at.distance(want.p);
             // Die vordere Hand greift voraus, die hintere holt nach
             let first = (x > 0.0) == (k == 1);
-            let lead = if x.abs() < 0.1 { 0.0 } else if first { 0.13 } else { 0.02 };
+            let lead = if x.abs() < 0.1 {
+                0.0
+            } else if first {
+                0.13
+            } else {
+                0.02
+            };
             if off > if x.abs() < 0.1 { 0.07 } else { 0.11 } * s
                 && limbs.may(k)
                 && let Some(to) = cx.grope(&self.lip, (side + lead * x.signum()) * s)
