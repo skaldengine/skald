@@ -2,7 +2,8 @@
 
 # ---------------- Wolf
 [vierbeiner_wolf_haut]
-a = { set = "vierbeiner_wolf", size = 1, uv = true, tint = [0.30, 0.285, 0.27], rough = 1.0 }
+fur = true
+a = { set = "vierbeiner_wolf", size = 1, uv = true, tint = [0.32, 0.305, 0.29], rough = 1.0 }
 wear = 0
 [vierbeiner_wolf_fell]
 fur = true

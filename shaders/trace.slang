@@ -3,6 +3,7 @@
 #pragma once
 #include "cloud_shade.slang"
 #include "common.slang"
+#include "lamp_seen.slang"
 #include "lights.slang"
 #include "math.slang"
 #include "noise.slang"
@@ -18,6 +19,8 @@ struct Hit {
     float3 pos, n, albedo, emissive;
     float rough, metal, t;
     bool sky;
+    bool lamp; // gehört zu einer Lampe, siehe I_LAMP
+    uint channels;
 };
 /// Der Strahl hat nichts getroffen
 Hit nothing(float tmax) {
@@ -72,6 +75,8 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
                                          : lp.xy;
     float lod = clamp(log2(max(h.t * cone * mt.a.tile * tex_size(mt.a.base), 1)), 0, 9);
     h.albedo = T2[NonUniformResourceIndex(mt.a.base)].SampleLevel(S_REPEAT, uv * mt.a.tile, lod).rgb * mt.a.tint.rgb;
+    h.lamp = (i->flags & I_LAMP) != 0;
+    h.channels = i->channels;
     h.rough = mt.mean_rough;
     h.metal = mt.mean_metal;
     if ((mt.flags & M_LAYER_B) != 0)
@@ -89,18 +94,22 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
 }
 
 /// Farbe eines getroffenen Punkts. Nutzt wenn möglich das letzte Bild, das enthält bereits alle weiteren Abpraller.
-float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
+/// own: Anteil, zu dem das Leuchten von Lampen zählt. 0, wenn ihr Licht schon direkt gerechnet ist
+float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1) {
     FRESH = false;
     if (h.sky) return sky_map(f, d, 1);
     float3 o = h.pos + h.n * (.004 + h.t * .001);
-    if (f->reset == 0) {
+    if (f->reset == 0 && !(h.lamp && own < 1)) {
         float4 q = mul(f->vp_prev, float4(h.pos, 1));
         if (q.w > f->near) {
             float2 uv = q.xy / q.w * .5 + .5;
             if (all(uv > .01) && all(uv < .99)) {
                 float z = T2[PREV_DEPTH].SampleLevel(S_POINT, uv, 0).x;
-                if (abs(f->near / max(z, 1e-7) - q.w) < q.w * .015 + .01)
-                    return T2[PREV_HDR].SampleLevel(S_LINEAR, uv, 0).rgb;
+                if (abs(f->near / max(z, 1e-7) - q.w) < q.w * .015 + .01) {
+                    // Deckkraft 0: Davor leuchtet eine Lampe, die nicht im Tiefenbild steht
+                    float4 last = T2[PREV_HDR].SampleLevel(S_LINEAR, uv, 0);
+                    if (last.a > .9) return last.rgb;
+                }
             }
         }
     }
@@ -111,12 +120,12 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
     Light l;
     float3 ld, e;
     float di;
-    if (pick_light(f, h.pos, h.n, s, l, ld, di, e, float2(rnd(s), rnd(s)))
-        && (f->hit_shadows == 0 || !shadowed(f, o, ld, .0005, di - max(.03, l.radius * 1.2), 1)))
+    if (pick_light(f, h.pos, h.n, s, l, ld, di, e, float2(rnd(s), rnd(s)), h.channels)
+        && (f->hit_shadows == 0 || !shadowed(f, o, ld, .0005, free_way(l, di), 1)))
         c += e / PI;
     // Rest: Himmelslicht von oben, etwas vom Schnee zurückgeworfen
     c += lerp(f->ambient * .30, f->ambient, h.n.y * .5 + .5) * .6;
-    return c * lerp(h.albedo, h.albedo * .6, h.metal) + h.emissive;
+    return c * lerp(h.albedo, h.albedo * .6, h.metal) + h.emissive * (h.lamp ? own : 1);
 }
 
 #ifdef RAYS_PIPELINE
