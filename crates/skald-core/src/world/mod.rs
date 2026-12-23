@@ -6,6 +6,7 @@ mod edit;
 mod entity;
 mod event;
 mod instances;
+mod kind;
 mod lights;
 mod mood;
 mod place;
@@ -44,8 +45,8 @@ use crate::{
     ui::Ui,
     weather::Weather,
 };
-use character::Kind;
 use glam::Vec3;
+use kind::Kind;
 use skald_render::{Camera, Stamp, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
@@ -96,6 +97,7 @@ pub struct World {
     pub last_down: Bits,
     /// Einstellungen des Spielers und was Skripte vom Fenster wollen
     pub desk: Desk,
+    heard: Option<speech::Heard>,
     pub story: Arc<crate::story::Story>,
     pub texts: Arc<crate::texts::Texts>,
     /// Anfang der Dinge, um Änderungen in den Spielstand zu schreiben
@@ -122,6 +124,8 @@ pub struct World {
     pub store: serde_json::Map<String, serde_json::Value>,
     pub store_dirty: bool,
     pub log: Vec<String>,
+    /// Wege, Sinne und Pläne der Figuren
+    pub ai: crate::ai::Ai,
     /// Lippenbewegungen der Sprachaufnahmen
     pub speech: Speech,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,

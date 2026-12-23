@@ -48,6 +48,17 @@ impl Script {
                 }
                 "step"
             }
+            Event::Note { kind, who, by, pos, name, value } => {
+                (t.set("pos", V3(pos))?, t.set("name", name)?, t.set("value", value)?);
+                for (k, id) in [("who", who), ("by", by)].into_iter().filter(|e| e.1 != 0) {
+                    t.set(k, h(id)?)?;
+                }
+                kind
+            }
+            Event::Language { now } => {
+                t.set("now", now)?;
+                "language"
+            }
             Event::Splash { entity, pos, speed, size } => {
                 (t.set("who", h(entity)?)?, t.set("pos", V3(pos))?);
                 (t.set("speed", speed)?, t.set("size", size)?);

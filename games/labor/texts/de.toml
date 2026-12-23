@@ -341,6 +341,10 @@
 "ui.resume" = "Weiter"
 
 #: story/menu
+#= "Settings"
+"ui.settings" = "Einstellungen"
+
+#: story/menu
 #= "Back"
 "ui.back" = "Zurück"
 

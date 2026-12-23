@@ -1,0 +1,84 @@
+# A small fort at night: patrols, archers on the walls, stairs, a bridge with a way underneath, a gate that opens for
+# those who belong here. Get the seal without being seen, or fight for it. Placed with art/labor/ki/lageplan.py.
+height = "ki.hgt"
+preload = ["ki_speer", "ki_schwert", "ki_bogen", "ki_leute", "ki_helm", "ki_koecher", "ki_pfeil", "ki_blau", "ki_gruen", "ki_braun"]
+
+[env]
+sun_angle = 215             # moon
+sun_height = 34
+sun_strength = 1.5
+sun_color = [0.56, 0.72, 1.0]
+sky = 0.55
+fog = 0.007
+fog_height = 9
+exposure = 1.5
+aurora = 0.0
+clouds = 0.35
+zenith = [0.012, 0.026, 0.066]
+horizon = [0.050, 0.080, 0.130]
+wind = 0.7
+contrast = 1.08
+vignette = 0.3
+
+[camera]
+pos = [24, 9, 38]
+target = [3, 2.5, 6]
+fov = 48
+
+# ---------------- Ways: one mesh for people, doors, water that slows down, places to sit and work
+[nav]
+area = [-34, -30, 40, 52]
+sun = 0.12                  # the moon is only this bright for the guards
+[[nav.door]]
+name = "tor_links"
+swing = 100
+time = 1.1
+close = 4
+[[nav.door]]
+name = "tor_rechts"
+swing = -100
+time = 1.1
+close = 4
+[[nav.zone]]
+name = "mud"
+pos = [0, -3, 20.6]
+size = [40, 1.4, 3.6]
+cost = 2.5
+[[nav.spot]]
+name = "fire"
+kind = "sit"
+pos = [-4, 0, 2]
+ring = 1.75
+places = 3
+clip = "sitzen"
+stay = [20, 45]
+[[nav.spot]]
+name = "bench"
+kind = "work"
+pos = [-9.2, 0, 4.9]
+yaw = 180
+clip = "arbeiten"
+stay = [15, 30]
+[[nav.spot]]
+name = "well"
+kind = "work"
+pos = [2.6, 0, -4.4]
+yaw = 0
+clip = "arbeiten"
+stay = [6, 12]
+[[nav.spot]]
+kind = "talk"
+pos = [-1.5, 0, -8.8]
+ring = 0.75
+places = 2
+clip = "reden"
+stay = [8, 20]
+[[nav.spot]]
+name = "house"
+kind = "hide"
+pos = [-9.5, 0, -4.6]
+yaw = 180
+clip = "panik"
+places = 3
+ring = 0.8
+

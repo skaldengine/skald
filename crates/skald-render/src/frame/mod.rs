@@ -1,5 +1,6 @@
 //! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen. Jeder Schritt hat seine eigene Datei.
 mod composite;
+mod contact;
 mod data;
 mod denoise;
 mod develop;
@@ -56,6 +57,7 @@ pub struct Passes {
     sky: sky::Sky,
     fog: fog::Fog,
     composite: composite::Composite,
+    pub contact: contact::Contact,
     particles: particles::Particles,
     motes: motes::Motes,
     tracks: tracks::Tracks,
@@ -88,6 +90,7 @@ impl Passes {
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
+            contact: contact::Contact::new(pl),
             particles: particles::Particles::new(pl),
             motes: motes::Motes::new(pl),
             tracks: tracks::Tracks::new(gpu, pl)?,
@@ -103,11 +106,16 @@ impl Passes {
             world: world::World::new(gpu)?,
         })
     }
+    /// Für `probe.rs`
+    pub fn visible(&self) -> &skald_gpu::Buffer {
+        self.geometry.clusters()
+    }
     /// Spuren im Schnee ziehen mit um, siehe [`Renderer::shift`]
     pub fn shift(&mut self, by: Vec3) {
         self.tracks.center += Vec2::new(by.x, by.z);
         self.water.shift(Vec2::new(by.x, by.z));
         self.weather.shift(Vec2::new(by.x, by.z));
+        self.contact.shift();
     }
 }
 
@@ -182,21 +190,22 @@ impl Renderer {
         self.trail_fresh = false;
         let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
         cmd.scope("characters", |cmd| p.figures.record(cmd, &x, &self.res, &skins));
+        p.water.tend(cmd, &x);
         let world = |cmd: &mut Cmd| {
             cmd.scope("world (rt)", |cmd| p.world.record(cmd, &self.res, &scene, self.n));
         };
-        // Bei Regen und Schnee fragt der Boden, was über ihm liegt, und das messen Strahlen: Dann kommt die Welt zuerst
-        let first = v.air.shelter;
+        // Was über und unter den Dingen liegt, messen Strahlen: Will der Boden das wissen, kommt die Welt zuerst
+        let first = v.air.shelter || v.env.contact.is_some();
         if first {
             world(cmd);
             p.weather.shelter(cmd, &x);
+            cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
         }
         // Neben der Geometrie: Sie braucht sonst die Welt für die Strahlen nicht
         if !first {
             cmd.aside(world)?;
         }
         figures::settle(&mut self.res, &skins);
-        p.water.tend(cmd, &x);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);

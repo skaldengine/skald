@@ -1,19 +1,13 @@
 // Boden: Neuschnee, Harsch, Eis, festgetretener Schnee, Erde und Asche, Moosteppich, Fels an Steilhängen.
 #pragma once
 #include "ground_maps.slang"
+#include "material_hex.slang"
 #include "material_moss.slang"
 #include "material_snow.slang"
 
-/// Grundlage: dieselbe Textur zweimal, gegeneinander gedreht
+/// Grundlage ohne sichtbare Wiederholung
 void ground_base(inout Work w, float2 p, float2 px, float2 py, float3 vt) {
-    float2 uv = parallax(w.m.a, p * w.m.a.tile, px * w.m.a.tile, py * w.m.a.tile, vt, w.dist);
-    // Zweite, gedrehte Lage gegen sichtbare Wiederholung
-    float mv = smoothstep(.38, .62, fbm3(float3(p * .23, 3), 3));
-    Surf s1 = fetch(w.m.a, uv, px * w.m.a.tile, py * w.m.a.tile);
-    float2x2 R = float2x2(.819, -.574, .574, .819);
-    Surf s2 = fetch(w.m.a, mul(R, uv) * .73 + .31, mul(R, px) * w.m.a.tile * .73, mul(R, py) * w.m.a.tile * .73);
-    s2.n.xy = mul(transpose(R), s2.n.xy);
-    w.s = mix_surf(s1, s2, mv);
+    w.s = hex_surf(w.m.a, p * w.m.a.tile, px * w.m.a.tile, py * w.m.a.tile, vt, w.dist);
     w.s.n = normalize(w.s.n);
     w.s.base *= .94 + .12 * fbm3(float3(p * .9, 9), 2);
 }
@@ -50,8 +44,7 @@ void ground_packed(inout Work w, float2 p, float2 px, float2 py, float pack) {
 }
 /// Zweite Lage: Erde, Pflaster oder Asche mit Glut
 void ground_second(inout Work w, VOut v, float2 p, float2 px, float2 py, float3 vt, bool schnee) {
-    float2 up = parallax(w.m.b, p * w.m.b.tile, px * w.m.b.tile, py * w.m.b.tile, vt, w.dist);
-    Surf q = fetch(w.m.b, up, px * w.m.b.tile, py * w.m.b.tile);
+    Surf q = hex_surf(w.m.b, p * w.m.b.tile, px * w.m.b.tile, py * w.m.b.tile, vt, w.dist);
     float k = height_blend(w.s.height * .7 + .3, q.height, v.color.g, 4);
     // Am Rand taut der Schnee: dunkler und nasser
     float wet = saturate(v.color.g * 2.2) * (1 - k);

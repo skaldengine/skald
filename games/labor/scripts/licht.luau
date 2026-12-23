@@ -3,7 +3,7 @@ local camera = require("skald/camera")
 
 local hero, lantern = world:find("hero"), world:find("lantern")
 local beamer, disc = world:find("beamer"), world:find("disc")
-local candles = {}
+local candles, grip, sway = {}, nil, 0
 
 --- Floating candles, each one a lamp. `skald eval "candles_set(2000)"` shows what the light grid can take.
 function candles_set(n)
@@ -38,8 +38,17 @@ end
 
 function start()
     camera.yaw, camera.pitch, camera.dist = hero.yaw, 6, 3.4
-    lantern:attach(hero, "hand", v3(0, -0.02, -0.02))
+    grip = world:spawn({ pos = hero.pos })
+    grip:attach(hero, "hand", v3(0, -0.02, -0.02))
     candles_set(store.candles or 130)
+end
+
+--- The lantern hangs from the hand by its ring and swings a little with every step
+local function hang(dt)
+    local v = vector.magnitude(hero.vel)
+    sway += (v * 7 - sway) * math.min(dt * 4, 1)
+    lantern.pos = grip.pos + hero.vel * dt
+    lantern:rotate(hero.yaw + 20, sway * math.sin(time.now * 5.2), sway * 0.6 * math.sin(time.now * 4.1 + 1))
 end
 
 local function walk(dt)
@@ -56,6 +65,7 @@ end
 
 function tick(dt)
     walk(dt)
+    hang(dt)
     if hero.vel ~= v3() or input.look_x ~= 0 then store.follow = true end
     if store.follow then camera.follow(hero, nil, dt) end
     for _, c in candles do

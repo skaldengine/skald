@@ -9,7 +9,10 @@ local said, use = {}, false
 
 local function near(what, x, low, high)
     print(string.format("%s: %.2f (expected %.2f to %.2f)", what, x, low, high))
-    if x < low or x > high then fail(`{what} is {x}, expected {low} to {high}`) end
+    if x < low or x > high then
+        fail(`{what} is {x}, expected {low} to {high}`)
+        wait(1000) -- otherwise a later `pass` would hide it
+    end
 end
 -- A clap beside the head, then the decay of the middle band in seconds
 local function decay(where)
@@ -21,7 +24,10 @@ local function decay(where)
     audio:snapshot("measure", 0, 0.3)
     local room = audio:space()
     said[where] = { heard = m.decays[2], room = room }
-    print(string.format("%s: heard %.2f s, computed %.2f s, open %.2f", where, m.decays[2], room.decay[2], room.open))
+    print(string.format(
+        "%s: heard %.2f s, computed %.2f s, open %.2f, size %.1f m, path %.1f m",
+        where, m.decays[2], room.decay[2], room.open, room.size, room.path
+    ))
     return m, room
 end
 -- How loud a steady noise in the tavern arrives here
@@ -29,7 +35,8 @@ local function noise()
     audio:snapshot("measure", 1, 0.05)
     audio:loop("probe", "klang_probe", 1, 0.05, { pos = TAVERN })
     wait(1.6)
-    local m = audio:measure(0.8)
+    local m, way = audio:measure(0.8), audio:path(TAVERN)
+    print(string.format("probe: %.1f dB, centre %.0f Hz, way %.1f m", m.rms, m.centre, way.way or 0))
     audio:loop("probe", "klang_probe", 0, 0.05, { pos = TAVERN })
     audio:snapshot("measure", 0, 0.3)
     return m
@@ -71,7 +78,8 @@ go(function()
     go_to({ v3(4.4, 0, -17), v3(2.6, 0, -23), v3(-0.4, 0, -29), v3(-1, 0, -37) }, true)
     local _, cave = decay("cave")
     near("openness of the cave", cave.open, 0, 0.3)
-    near("size of the cave against the tunnel", cave.size / tunnel.size, 1.6, 20)
+    -- Not `size`: down a long tunnel one sees far, and that counts as volume
+    near("way between walls, cave against tunnel", cave.path / tunnel.path, 1.6, 20)
     near("decay in the tunnel in s", said.tunnel.heard, 0.35, 2.2)
     near("decay in the cave in s", said.cave.heard, 1.2, 6)
     near("cave against tunnel", said.cave.heard / said.tunnel.heard, 1.3, 12)

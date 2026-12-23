@@ -1,0 +1,7 @@
+[sleeves]                       # hands in the opposite sleeves
+loop = true
+key = [
+  { t = 0.0, hand_l = [-0.076, -0.345, -0.197], hand_r = [0.076, -0.345, -0.197], elbow_l = 6, elbow_r = 6, spine = [0, 2, 0], chest = [0, 2, 0], head = [0, 0, 0], foot_l = [-0.11, 0, 0, 8], foot_r = [0.11, 0, 0, -8] },
+  { t = 2.6, hips = [0.006, -0.002, 0], chest = [0.6, 2.4, 0.3] },
+  { t = 5.2, hips = [0, 0, 0], chest = [0, 2, 0] },
+]

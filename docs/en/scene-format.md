@@ -93,6 +93,8 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `snow_cover` | 0.6 | How much snow lies on things that do not set their own `snow` |
 | `meter`, `regions`, `grade`, `glare` | | Tables for automatic exposure, local exposure, colours and glare, see [Exposure, colour, lens](picture.md) |
 
+`[env.contact]` joins things to the ground they stand on, see [Surfaces with history](materials.md#contact-with-the-ground).
+
 ### `[sky]` and `[weather]`
 
 A sky calculated from the time of day, clouds, rain, snow, storms: see [Sky and weather](weather.md).
@@ -362,7 +364,7 @@ The swell never repeats and moves boats exactly as it looks. Where `sim` covers 
 
 A loose body (`mass`) floats by the shape of its collider: a flat box lies flat, a heavy one lies deeper, and one with more mass than the water it pushes aside sinks. Current and waves take it along.
 
-`boat = { size = [5.2, 1.75, 0.8], mass = 380 }` turns an entity into a boat. It has a hull of its own, keeps water out, carries whoever stands on its `collider`, leaves a wake and is steered with [`e:steer`](scripting.md#water). The bow points to −z like everything else.
+`boat = { size = [5.2, 1.75, 0.8], mass = 380 }` turns an entity into a boat. It has a hull of its own, keeps water out, carries whoever stands on its `collider`, leaves a wake and is steered with [`e:sail`](scripting.md#water). The bow points to −z like everything else.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -445,6 +447,20 @@ wind = true
 collide = 0.3
 ```
 
+### `[nav]`: ways for characters
+
+Gives the scene a navigation mesh, so that characters find their way with `e:go_to`. An empty table is enough. Sizes, doors, costs, ladders and places to sit are in [Characters that think](ai.md#nav-in-the-scene-file).
+
+### `[[accept]]`: a finding that is meant to be
+
+[`skald inspect`](seeing.md#skald-inspect) no longer reports what is listed here. The game itself ignores it.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `kind` | required | Kind of finding, for example `floats`. `skald inspect --only list` shows all |
+| `thing` | `""` | Name or model, `*` at the end stands for any rest. Empty: the picture as a whole |
+| `reason` | required | Why it is right |
+
 ### `[[zone]]`: parts of a large world
 
 A world that is too large for one scene is a main scene with zones. Each zone is a scene file of its own. It is built in the background when the camera comes near, and it leaves again when the camera is far away. Nothing stops for it.
@@ -510,6 +526,9 @@ snow = 0.0
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
 | `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Its texture comes with the engine. Visible up to about 160 m. |
+| `layers` | – | Up to eight further layers with conditions, see [Surfaces with history](materials.md#layers) |
+| `vary` | 0.2 | 0–1: how much things made of this material differ in brightness, above 0.2 also in warmth |
+| `contact` | automatic | 0–1: how much ground, dirt and damp climb up on it with [`[env.contact]`](materials.md#contact-with-the-ground) |
 | `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair` or `teeth` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
@@ -536,6 +555,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `depth` | 0 | Real, visible depth in metres (parallax). Only with `uv = true` and on terrain. Fades out between 5 and 14 m. |
 | `uv` | false | Use the UVs of the mesh |
 | `detail` | 1 | Fine structure close up and large blotches from afar. Only without `uv`. |
+| `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain, otherwise −1 |
 
 Without `uv` a layer is projected from the two axes that face the surface best. Models then need no UVs and show no seams.
 
@@ -613,6 +633,7 @@ Fixed views for `skald compare`. See [Testing](testing.md#comparing-pictures).
 | `at` | 0 | Seconds to simulate first |
 | `eval` | `""` | Luau to run before the picture |
 | `cam`, `target`, `fov` | – | View. Without them the game's own camera is used. |
-| `limit` | 2.0 | Allowed deviation in percent |
+| `limit` | 2.0 | On so many percent of the picture a difference may be visible |
+| `flip` | 0.1 | Largest mean [FLIP](seeing.md#comparing-pictures-as-the-eye-does) value |
 | `max_ms` | 0 | Allowed GPU time, 0 = not checked |
 | `ui` | false | Include the interface |

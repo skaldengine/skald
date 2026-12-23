@@ -7,16 +7,16 @@ use crate::{
 };
 use anyhow::Result;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
+use std::sync::Arc;
 
 pub struct World {
-    tlas: Accel,
+    tlas: Arc<Accel>,
     scratch: Buffer,
     blas_scratch: Buffer,
 }
 impl World {
     pub fn new(gpu: &Gpu) -> Result<Self> {
-        let tlas = gpu.tlas(MAX_INST)?;
-        gpu.bind_tlas(0, &tlas);
+        let tlas = gpu.world(MAX_INST)?;
         Ok(Self {
             scratch: gpu.gpu_buffer("tlas scratch", tlas.scratch + 256)?,
             blas_scratch: gpu.gpu_buffer("blas scratch", 64 << 20)?,
@@ -85,14 +85,15 @@ impl Scene<'_> {
         }
         // Durchbrochene Blätter prüft der Strahl nur in der Nähe genau
         let far = i.xform.w_axis.truncate().distance(self.eye.pos) - m.gpu.sphere[3] * self.table[k].scale > 14.0;
-        // 8: steht dem Wasser im Weg, 16: Figuren, 32: hält Regen ab
-        let mask = 1 | if i.skinned.is_some() {
-            16
-        } else if i.flags & I_WIND == 0 {
-            8 | 32
-        } else {
-            32
-        };
+        // 8: steht dem Wasser im Weg, 16: Figuren, 32: hält Regen ab, 64: Gelände
+        let mask =
+            1 | if i.skinned.is_some() {
+                16
+            } else if i.flags & I_WIND == 0 {
+                8 | 32
+            } else {
+                32
+            } | if i.flags & I_TERRAIN != 0 { 64 } else { 0 };
         Some(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, mask, blas, far))
     }
 }

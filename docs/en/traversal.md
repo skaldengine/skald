@@ -169,7 +169,7 @@ The poses between the holds are ordinary [clips](animation.md) that come with th
 | `e:moving()` | State, see the table at the top. `"off"` without traversal |
 | `e:release()` | Let go, whatever it is doing |
 | `e:grapple(rope)` | Throw a hook to the start of this rope entity. Returns false if it is too far. |
-| `e:grips()` | Measures the last frame in metres: `deep` = how far a body part (`part`) is inside rock, `slip` = how far a hand or foot slid on its hold, `miss` = how far one is off its hold. For bots. |
+| `e:grips()` | Measures the last frame in metres: `deep` = how far a body part (`part`) is inside rock, `slip` = how far a hand or foot slid on its hold, `miss` = how far one is off its hold (`limb` names the worst). For bots. |
 | `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction: `{ pos, normal, depth, room, back, entity }`. `room` is a place to stand on top, nil if there is none. |
 
 ```lua

@@ -8,6 +8,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HIER)))
 sys.path.insert(0, os.path.join(ROOT, "art"))
 import numpy as np
 import sdf as S
+from rauschen import noise  # noqa: F401  von hier holen es sich die Tiere
+from skraw import Part, write  # noqa: F401
 
 F = np.float32
 ZIEL = os.path.join(ROOT, "games", "labor")

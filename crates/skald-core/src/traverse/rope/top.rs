@@ -2,6 +2,7 @@
 use super::{APART, Swing};
 use crate::traverse::{
     ctx::{Ctx, Me, level, yaw_of},
+    ledge::Lip,
     limb::{LEFT, RIGHT},
     way::{Then, Way},
 };
@@ -24,7 +25,12 @@ impl Swing {
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
         let (_, id, c) = near.into_iter().next()?;
         let out = level(c.p[0] - me.pos).normalize_or(dir);
-        let l = cx.brink(me, out)?;
+        // Wo kein sauberer Rand zu fühlen ist, zeigt das Seil selbst, wo es hinabgeht
+        let l = cx.brink(me, out).or_else(|| {
+            let (edge, d) = (c.p[0].with_y(me.pos.y), level(c.p[0] - me.pos).length());
+            let past = edge + out * 0.35 * s + Vec3::Y * 0.3 * s;
+            (d < 0.95 * s && cx.floor(past, 1.8 * s).is_none()).then_some(Lip { p: edge, n: out, id: 0 })
+        })?;
         // Hände knapp unter der Kante, die Füße stehen darunter an der Wand
         let at = (c.p[0].y - l.p.y + 0.12 * s).clamp(0.5 * s, c.len - 0.3);
         let hand = c.at(at);

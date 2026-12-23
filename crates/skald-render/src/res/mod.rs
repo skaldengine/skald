@@ -8,6 +8,7 @@ mod pack;
 mod reach;
 mod sheet;
 mod skinned;
+mod stack;
 mod texture;
 
 pub use desc::{LayerDesc, MaterialDesc};
@@ -16,6 +17,7 @@ pub use mesh::{GpuMesh, Names};
 pub use reach::{Reach, Spot};
 pub use sheet::Sheet;
 pub use skinned::{POOL, Skinned};
+pub use stack::{By, MOST_LAYERS, StackDesc, TermDesc};
 pub use texture::{SetImages, TexSet};
 
 use crate::gpu_types::MaterialGpu;

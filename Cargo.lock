@@ -861,12 +861,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "extended"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "af9673d8203fcb076b19dfd17e38b3d4ae9f44959416ea532ce72415a6020365"
-
-[[package]]
 name = "fax"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2352,12 +2346,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pastey"
-version = "0.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
-
-[[package]]
 name = "peniko"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2937,6 +2925,7 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-files",
+ "skald-nav",
  "skald-render",
  "skald-sound",
  "skrifa 0.50.0",
@@ -2944,6 +2933,7 @@ dependencies = [
  "unicode-bidi",
  "unicode-linebreak",
  "unicode-script",
+ "zstd",
 ]
 
 [[package]]
@@ -3012,6 +3002,16 @@ dependencies = [
  "raw-window-handle",
  "rayon",
  "skald-files",
+]
+
+[[package]]
+name = "skald-nav"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam 0.30.10",
+ "twox-hash",
 ]
 
 [[package]]

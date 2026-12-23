@@ -31,6 +31,9 @@ pub struct Node {
     /// `None`: lässt sich nicht aufklappen
     pub open: Option<bool>,
 }
+/// Ordner für die Teildateien der Szene, anfangs zu
+const FILES: &str = "Files";
+
 #[derive(Default)]
 pub struct Model {
     pub nodes: Vec<Node>,
@@ -83,6 +86,8 @@ impl Model {
     fn folder(&self, i: &Info) -> String {
         match (self.sort, i.kind) {
             (Sort::Files, _) => i.file.clone(),
+            // Eine große Szene hat Dutzende Teildateien, sie sollen nicht im Weg stehen
+            (_, Kind::Root) if i.file.matches('/').count() > 1 => FILES.into(),
             (_, Kind::Root | Kind::Table) => String::new(),
             (Sort::Groups, _) => i.group.clone(),
             (Sort::Kinds, Kind::Thing(k)) => plural(k).into(),
@@ -95,7 +100,7 @@ impl Model {
         head.into_iter().for_each(|k| self.thing(cx, &list[k], depth));
         for (n, sub) in &f.sub {
             let path = if path.is_empty() { n.clone() } else { format!("{path}/{n}") };
-            let open = !self.search.is_empty() || !self.shut.contains(&path);
+            let open = !self.search.is_empty() || self.unfolded(&path);
             self.nodes.push(Node {
                 what: What::Folder,
                 depth,
@@ -138,8 +143,11 @@ impl Model {
             }
         }
     }
+    fn unfolded(&self, path: &str) -> bool {
+        if path == FILES { self.open.contains(path) } else { !self.shut.contains(path) }
+    }
     pub fn fold(&mut self, path: &str) {
-        let set = if path.starts_with('#') { &mut self.open } else { &mut self.shut };
+        let set = if path.starts_with('#') || path == FILES { &mut self.open } else { &mut self.shut };
         if !set.remove(path) {
             set.insert(path.into());
         }
@@ -179,6 +187,9 @@ impl Model {
         for p in split(&path, self.sort) {
             at = if at.is_empty() { p.into() } else { format!("{at}/{p}") };
             self.shut.remove(&at);
+            if at == FILES {
+                self.open.insert(at.clone());
+            }
         }
         if i.row.is_some() {
             self.open.insert(format!("#{}", i.thing.0));

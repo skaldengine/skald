@@ -92,6 +92,10 @@ impl Renderer {
         })
     }
 
+    /// Womit das letzte Bild hochskaliert wurde. Kann vom gewünschten abweichen, siehe `upscalers`
+    pub fn upscaler(&self) -> Method {
+        self.passes.upscale.last
+    }
     /// Ganzes Bild rendern. `swap` ist das Fensterbild oder `None` ohne Fenster.
     pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
         self.render_with(v, out, swap, None)
@@ -108,6 +112,7 @@ impl Renderer {
         self.passes.water.prepare(&self.gpu, v)?;
         self.hdr = swap.and_then(|s| s.hdr);
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
+        self.passes.contact.prepare(&self.gpu, &v.env)?;
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
         // Im Fenster nur, wenn es zwei Bilder nacheinander zeigen kann
         self.generate(self.upscaling.frames > 0 && top.is_none() && swap.is_none_or(|s| s.shows_twice()))?;

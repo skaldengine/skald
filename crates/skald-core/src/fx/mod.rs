@@ -8,6 +8,7 @@ mod trail;
 
 pub use bolt::BoltDesc;
 pub use particles::{Emitter, FxDesc, KINDS};
+pub use ribbon::beam;
 pub use ring::RingDesc;
 pub use trail::TrailDesc;
 

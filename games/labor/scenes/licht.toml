@@ -18,7 +18,7 @@ horizon = [0.045, 0.070, 0.120]
 fog = 0.003
 fog_height = 30
 fog_far = 60
-dust = 0.12
+dust = 0.05
 exposure = 1.7
 contrast = 1.12
 saturation = 1.04
@@ -42,7 +42,7 @@ soft = 0.05
 clumps = 0.35
 density = 0.012
 rise = 0.03
-dust = 0.5
+dust = 0.28
 
 [[entity]]
 name = "hall"
@@ -167,7 +167,7 @@ target = [5.3, 1.2, -15]
 outer = 26
 channels = [2]
 color = [0.35, 0.62, 1.0]
-power = 70
+power = 16
 range = 9
 fog = 0
 [[entity]]

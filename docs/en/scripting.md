@@ -54,6 +54,10 @@ end)
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
 | `traverse` | `who, what, value, speed` | A character with [traversal](traversal.md#skaldtraverse) changes its state |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
+| `arrived`, `blocked`, `stuck` | `who, pos` | A character sent with [`e:go_to`](ai.md#walking-ego_to) is there, or cannot get there |
+| `hop` | `who, name, pos, value` | It begins a jump or a ladder on its way. `name` is the kind, `value` the seconds it takes. |
+| `door` | `who, name, pos` | The [door](ai.md#navdoor) `who` begins to open or has closed, `name` is `"open"` or `"closed"` |
+| `suspicious`, `spotted`, `lost`, `calm`, `heard` | `who, by, pos` | [Senses](ai.md#senses) |
 | `setting` | `key` | The player changed an [option](settings.md) |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
 
@@ -127,7 +131,7 @@ local harbour = world:pool("harbour")
 harbour:spring("canal", 9)          -- let 9 m³/s in
 wait_for(function() return world:water(0, -11).y > 2.35 end)
 harbour:spring("canal", 0)
-boat:drive(1, 0.3)                  -- ahead, slightly to starboard
+boat:sail(1, 0.3)                   -- ahead, slightly to starboard
 ```
 
 | Member | Meaning |
@@ -138,7 +142,7 @@ boat:drive(1, 0.3)                  -- ahead, slightly to starboard
 | `pool:tide(y, seconds)` | Raise or lower the level in so many seconds. With `sim` and `edge = "sea"` the tide comes in from outside |
 | `pool:swell(k, seconds)` | Make the swell stronger or calmer: 1 = as in the scene, 0 = flat |
 | `pool:spring(name, rate)` | Open or close a spring or drain, m³/s |
-| `e:drive(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |
+| `e:sail(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |
 | `e:moor(pos, slack)` | Tie a boat to a point with a rope of this slack in metres (0.5). `nil` casts off |
 
 A model that no scene mentions has to be listed under `preload` in `game.toml` before a script can spawn it. If the game loads per scene (`load = "scene"`), list it under `preload` in the scene file, characters and materials too.
@@ -245,6 +249,8 @@ Further fields of entities with a `character`:
 | `e:mount(animal, seconds)`, `e:dismount(seconds, side)` | [Ride](beasts.md#riding) an animal with a saddle. Fields `mounted`, `seated`, `rider` |
 | `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride` |
 
+`e:go_to`, `e:halt`, `e:senses`, `e:knows` and the rest of what a character does by itself are in [Characters that think](ai.md).
+
 Between two frames the blade is tested as a swept area, so fast swings do not pass through a target.
 
 `e:body` needs a character with [`body`](scene-format.md#free-body-creatures) in its file.
@@ -271,7 +277,7 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 | `input:seize()` | For menus: nobody else sees input for the rest of this frame |
 | `input:pressed(action)` | Pressed in this frame |
 | `input:down(action)` | Held |
-| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. Without an action all keys and the movement. |
+| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. |
 | `time.now`, `time.dt`, `time.real_dt` | |
 | `time.scale` | Slow motion, 0–4 |
 | `time:hitstop(s)` | Almost stop the world for a moment |
@@ -299,7 +305,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 
 | Method | |
 |---|---|
-| `ui:text(x, y, text, { size, color, align, spacing, shadow })` | `y` is the baseline, `align` 0, 0.5 or 1. Returns the width. Default size 22. |
+| `ui:text(x, y, text, { size, color, align, spacing, shadow, weight })` | `y` is the baseline, `align` 0, 0.5 or 1. Returns the width. Default size 22. `weight = 0.1` thickens the strokes, which helps text below size 16. |
 | `ui:measure(text, size, spacing)` | Width |
 | `ui:wrap(text, size, max)` | List of lines |
 | `ui:rect(x, y, w, h, color, radius, soft)` | |
@@ -457,7 +463,7 @@ Ready-made menus, key symbols and the player's options are described in [Setting
 
 ## `skald/crowd`
 
-Characters that walk along paths, stop, greet and step out of each other's way.
+Characters that walk along paths, stop, greet and step out of each other's way. For those who find their own way, use [`e:go_to`](ai.md#walking-ego_to).
 
 ```lua
 local crowd = require("skald/crowd")
