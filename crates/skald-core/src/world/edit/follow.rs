@@ -59,7 +59,7 @@ pub struct Followed {
 
 impl World {
     /// Die Welt zu dieser Szene, `f` muss von derselben Welt stammen. Bei einem Fehler fehlt nur, was ihn ausgelöst hat
-    pub fn follow(&mut self, a: &Assets, f: &mut Follow, s: SceneDesc) -> Result<Followed> {
+    pub fn adapt(&mut self, a: &Assets, f: &mut Follow, s: SceneDesc) -> Result<Followed> {
         let mut done = Followed::default();
         self.models.clone_from(&a.models);
         self.materials = a.materials()?.into_iter().map(|m| m.0).collect();
@@ -132,7 +132,8 @@ impl World {
         let one = if let [id] = o.ids[..] { self.get(id) } else { None };
         one.is_some_and(|e| e.char.is_none() && d.character.is_none() && e.model == d.model)
     }
-    fn redo(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
+    /// Ein Ding an Ort und Stelle nach neuer Beschreibung
+    pub fn redo(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
         self.check_paint(d)?;
         self.phys.remove(id);
         let y = if d.ground { self.ground(d.pos.x, d.pos.z) } else { 0.0 };

@@ -49,7 +49,7 @@ impl Thumbs {
         match self.have.get(&e.asset) {
             Some(State::Ready(img, n)) => {
                 // Texturen gehören einem Fenster, das Bild dazu allen
-                let id = Id::new(("thumb", n));
+                let id = Id::unique(("thumb", n));
                 let old = ctx.data(|d| d.get_temp::<TextureHandle>(id));
                 Some(old.unwrap_or_else(|| {
                     let t = ctx.load_texture(&e.asset.name, img.clone(), TextureOptions::LINEAR);
@@ -183,8 +183,8 @@ fn work(dir: &Path, j: Job) -> Option<Answer> {
 fn keep(dir: &Path, e: &Entry, i: &ColorImage) -> anyhow::Result<()> {
     let p = file(dir, e);
     std::fs::create_dir_all(p.parent().unwrap_or(dir))?;
-    let [w, h] = i.size.map(|v| v as u32);
-    let px: Vec<u8> = i.pixels.iter().flat_map(|c| c.to_srgba_unmultiplied()).collect();
+    let [w, h] = i.resolution().map(|v| v as u32);
+    let px: Vec<u8> = i.pixels().iter().flat_map(|c| c.to_srgba_unmultiplied()).collect();
     image::save_buffer(&p, &px, w, h, image::ColorType::Rgba8)?;
     crate::files::write(&p.with_extension("key"), key(e).as_bytes())
 }

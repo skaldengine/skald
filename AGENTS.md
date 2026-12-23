@@ -1,6 +1,6 @@
 # Skald: notes for coding agents
 
-Skald is a game engine without an editor. A game is a folder of text files in `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, source comments are German.
+Skald is a game engine whose games are text files. A game is a folder of text files in `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, source comments are German.
 
 ## Build
 

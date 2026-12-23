@@ -64,7 +64,6 @@ impl Default for Show {
     }
 }
 
-#[derive(Default)]
 pub struct Look {
     pub cam: Cam,
     /// Ansicht von der Seite statt mit Fluchtpunkt
@@ -92,6 +91,30 @@ pub struct Look {
     scene: String,
     all: Stored,
     saved: Stored,
+}
+impl Default for Look {
+    fn default() -> Self {
+        Self {
+            cam: Default::default(),
+            side: Default::default(),
+            debug: Default::default(),
+            show: Default::default(),
+            tool: Default::default(),
+            space: Default::default(),
+            marks: Default::default(),
+            flying: Default::default(),
+            busy: Default::default(),
+            size: Default::default(),
+            rect: Rect::ZERO,
+            pick: Default::default(),
+            framed: Default::default(),
+            hint: Default::default(),
+            goal: Default::default(),
+            scene: Default::default(),
+            all: Default::default(),
+            saved: Default::default(),
+        }
+    }
 }
 impl Look {
     pub fn load(dir: &Path) -> Self {

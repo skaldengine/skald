@@ -43,7 +43,7 @@ impl Panel for Settings {
 }
 fn prefs(ui: &mut Ui, cx: &mut Cx) {
     let p = &mut cx.ed.prefs;
-    let mut row = |ui: &mut Ui, name: &str, tip: &str, f: &mut dyn FnMut(&mut Ui)| {
+    let row = |ui: &mut Ui, name: &str, tip: &str, f: &mut dyn FnMut(&mut Ui)| {
         ui.horizontal(|ui| {
             let (r, resp) = ui.allocate_exact_size(vec2(190.0, theme::ROW), Sense::hover());
             let at = r.left_center() + vec2(10.0, 0.0);
@@ -99,7 +99,7 @@ impl Settings {
             }
             let own = cx.ed.keys.own.contains_key(a.id);
             let back = r.with_min_x(r.right() - 24.0);
-            let b = ui.interact(back, ui.id().with((a.id, "back")), Sense::click());
+            let b = ui.interact(back, ui.scope_id().with((a.id, "back")), Sense::click());
             if own {
                 let font = FontId::proportional(12.5);
                 ui.painter().text(back.center(), Align2::CENTER_CENTER, icons::ARROW_U_UP_LEFT, font, theme::WEAK);

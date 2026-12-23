@@ -57,7 +57,7 @@ fn picture(ui: &Ui, cx: &mut Cx, e: &Entry, r: Rect) {
         return;
     };
     let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-    let k = t.size_vec2();
+    let k = t.resolution_vec2();
     let r = Rect::from_center_size(r.center(), r.size() * (k / k.max_elem()));
     ui.painter().add(egui::epaint::RectShape::filled(r, round, Color32::WHITE).with_texture(t.id(), uv));
 }
@@ -182,7 +182,7 @@ pub fn ghost(ui: &Ui, cx: &mut Cx) {
         return;
     }
     let Some(e) = cx.ed.library.get(&a).cloned() else { return };
-    let area = Area::new(Id::new("dragged asset")).order(Order::Tooltip).interactable(false);
+    let area = Area::new(Id::unique("dragged asset")).order(Order::Tooltip).interactable(false);
     area.fixed_pos(m + vec2(12.0, 12.0)).show(ui.ctx(), |ui| {
         ui.set_opacity(0.9);
         let r = ui.allocate_exact_size(vec2(72.0, 72.0), Sense::hover()).0;

@@ -1,6 +1,7 @@
 //! `skald edit`: verbindet den Editor aus `skald-editor` mit der laufenden Engine, im Fenster oder ohne.
 mod app;
 mod desk;
+mod draw;
 mod headless;
 mod input;
 mod play;

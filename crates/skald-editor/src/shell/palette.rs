@@ -24,7 +24,7 @@ struct Hit {
 
 pub fn ui(ctx: &Context, cx: &mut Cx) {
     let Some(mut query) = cx.ed.palette.take() else { return };
-    let id = Id::new("palette");
+    let id = Id::unique("palette");
     let mut open = !ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
     let area = egui::Area::new(id).order(egui::Order::Foreground).anchor(Align2::CENTER_TOP, vec2(0.0, 90.0));
     let r = area.show(ctx, |ui| {

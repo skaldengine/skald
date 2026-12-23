@@ -29,8 +29,8 @@ impl Textures {
             let TextureId::Managed(id) = id else { continue };
             for p in parts {
                 let ImageData::Color(c) = &p.image;
-                let bytes: &[u8] = bytemuck::cast_slice(&c.pixels);
-                let size = c.size.map(|v| v as u32);
+                let bytes: &[u8] = bytemuck::cast_slice(c.pixels());
+                let size = c.resolution().map(|v| v as u32);
                 match p.pos {
                     None => {
                         let img = cmd.gpu.image(&ImageDesc::d2("editor texture", FORMAT, size[0], size[1]))?;

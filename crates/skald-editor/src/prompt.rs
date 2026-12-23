@@ -20,7 +20,7 @@ impl Prompt {
 pub fn ui(ctx: &Context, cx: &mut Cx) {
     let Some(mut p) = cx.ed.prompt.take() else { return };
     let (mut yes, mut no) = (false, ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)));
-    let area = egui::Area::new(Id::new("prompt")).order(Order::Foreground).anchor(Align2::CENTER_TOP, vec2(0.0, 140.0));
+    let area = egui::Area::new(Id::unique("prompt")).order(Order::Foreground).anchor(Align2::CENTER_TOP, vec2(0.0, 140.0));
     area.show(ctx, |ui| {
         let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(14)).show(ui, |ui| {

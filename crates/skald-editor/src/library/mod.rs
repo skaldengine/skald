@@ -80,7 +80,7 @@ impl Shelf {
         let left = egui::Align2::LEFT_CENTER;
         ui.painter().text(head.left_center(), left, text, FontId::proportional(12.5), theme::BRIGHT);
         let close = Rect::from_center_size(head.right_center() - vec2(6.0, 0.0), vec2(20.0, 20.0));
-        let x = ui.interact(close, ui.id().with("close"), Sense::click());
+        let x = ui.interact(close, ui.scope_id().with("close"), Sense::click());
         let ink = if x.hovered() { theme::BRIGHT } else { theme::FAINT };
         ui.painter().text(close.center(), egui::Align2::CENTER_CENTER, icons::X, FontId::proportional(12.0), ink);
         if x.clicked() {

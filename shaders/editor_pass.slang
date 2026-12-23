@@ -120,7 +120,8 @@ float4 raster(float2 uv) {
     if (t <= 0 || seen <= 0) return 0;
     // Je weiter weg, desto gröber: drei Stufen, die ineinander übergehen
     float level = max(0, log10(max(d.x, d.y) * 9 / tp.cell)), k = frac(level), s = tp.cell * pow(10, floor(level));
-    float l = max(max(lines(q, d, s) * .30 * (1 - k), lines(q, d, s * 10) * lerp(.55, .30, k)), lines(q, d, s * 100) * .55);
+    float fine = max(lines(q, d, s) * .30 * (1 - k), lines(q, d, s * 10) * lerp(.55, .30, k));
+    float l = max(fine, lines(q, d, s * 100) * .55);
     float facing = saturate(abs(ray[a]) * 6);
     float4 c = float4(.72, .80, .92, 1) * l * facing;
     static const float3 AXES[3] = { float3(.94, .30, .36), float3(.55, .82, .30), float3(.30, .57, 1) };

@@ -50,7 +50,7 @@ impl Panel for Viewport {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let rect = ui.available_rect_before_wrap();
         self.fit(ui, cx, rect);
-        let r = ui.interact(rect, ui.id().with("picture"), Sense::click_and_drag());
+        let r = ui.interact(rect, ui.scope_id().with("picture"), Sense::click_and_drag());
         if cx.live.is_none() {
             ui.painter().rect_filled(rect, 0.0, theme::WELL);
             theme::widgets::empty(ui, icons::HOURGLASS_MEDIUM, "Loading the game", &progress());

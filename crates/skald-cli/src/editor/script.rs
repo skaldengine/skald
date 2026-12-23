@@ -4,7 +4,7 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use skald_editor::{
-    egui::{Event, Modifiers, MouseWheelUnit, PointerButton, Pos2, TouchPhase, pos2, vec2},
+    egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, TouchPhase, pos2, vec2},
     keys::Chord,
 };
 use std::path::PathBuf;
@@ -147,7 +147,7 @@ impl Stage {
                 let p = self.spot(&at)?;
                 self.go(p)?;
                 let (unit, delta, phase) = (MouseWheelUnit::Line, vec2(0.0, by), TouchPhase::Move);
-                let (source, modifiers) = (Default::default(), self.mods);
+                let (source, modifiers) = (MouseWheelSource::Wheel, self.mods);
                 self.events.push(Event::MouseWheel { unit, delta, phase, source, modifiers });
                 self.frames(20)
             }

@@ -73,5 +73,5 @@ pub fn lone(name: &str, p: Pane) -> Tree<Pane> {
     let mut t = Tiles::default();
     let p = t.insert_pane(p);
     let root = t.insert_tab_tile(vec![p]);
-    Tree::new(egui::Id::new(name), root, t)
+    Tree::new(egui::Id::unique(name), root, t)
 }

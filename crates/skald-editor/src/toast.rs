@@ -36,7 +36,7 @@ impl Toasts {
         for (i, t) in self.0.iter_mut().enumerate().rev() {
             t.left -= dt;
             let k = (t.left / 0.3).clamp(0.0, 1.0);
-            let r = egui::Area::new(Id::new(("toast", i)))
+            let r = egui::Area::new(Id::unique(("toast", i)))
                 .anchor(Align2::RIGHT_BOTTOM, vec2(-14.0 + (1.0 - k) * 30.0, y))
                 .order(Order::Tooltip)
                 .interactable(false)

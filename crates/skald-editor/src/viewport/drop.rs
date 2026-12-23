@@ -185,7 +185,10 @@ pub fn put_on(cx: &mut Cx, i: Item, name: &str) -> Result<()> {
         for f in &from {
             let v = if f == name { None } else { Some(json!(name)) };
             let path = format!("paint.{f}");
-            v.map_or_else(|| p.unset(i.thing, &path), |v| p.set(i.thing, &path, v))?;
+            match v {
+                Some(v) => p.set(i.thing, &path, v)?,
+                None => p.unset(i.thing, &path)?,
+            }
         }
         Ok(())
     })

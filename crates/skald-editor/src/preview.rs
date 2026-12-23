@@ -42,7 +42,7 @@ struct Turn {
 /// Vorschau in ein Rechteck zeichnen. Ziehen dreht, das Rad geht näher heran, ein Doppelklick stellt zurück
 pub fn ui(ui: &mut Ui, cx: &mut Cx, asset: &Asset, rect: Rect) {
     let rect = Rect::from_center_size(rect.center(), Vec2::splat(rect.width().min(rect.height())));
-    let id = ui.id().with(("preview", &asset.name));
+    let id = ui.scope_id().with(("preview", &asset.name));
     let r = ui.interact(rect, id, Sense::click_and_drag());
     let usual = Turn { yaw: -32.0, pitch: 18.0, zoom: 1.0 };
     let mut t = ui.data(|d| d.get_temp(id)).unwrap_or(usual);
@@ -77,7 +77,7 @@ fn texture(ui: &Ui, p: &Preview, asset: &Asset) -> Option<TextureId> {
     }
     let s = p.still.as_ref().filter(|s| s.want.asset == *asset)?;
     let key = Arc::as_ptr(&s.image) as usize;
-    let id = Id::new("still preview");
+    let id = Id::unique("still preview");
     let old = ui.data(|d| d.get_temp::<(usize, TextureHandle)>(id)).filter(|o| o.0 == key);
     let (_, t) = old.unwrap_or_else(|| {
         let t = (key, ui.ctx().load_texture("preview", s.image.clone(), TextureOptions::LINEAR));

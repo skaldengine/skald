@@ -95,7 +95,7 @@ fn kind_name(i: &Info) -> &'static str {
 }
 /// Was keine Felder hat, lässt sich als Text ändern
 fn source(ui: &mut Ui, cx: &mut Cx, i: Item) {
-    let id = ui.id().with(("source", i.thing.0));
+    let id = ui.scope_id().with(("source", i.thing.0));
     let now = cx.ed.docs.p.source(i.thing).unwrap_or_default();
     let mut t: String = ui.data(|d| d.get_temp(id)).unwrap_or(now.clone());
     let r = ui.add(egui::TextEdit::multiline(&mut t).code_editor().desired_width(f32::INFINITY));

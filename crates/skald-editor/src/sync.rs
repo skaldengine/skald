@@ -115,7 +115,7 @@ impl Editor {
         let Some(f) = &mut self.sync.follow else { return Ok(true) };
         let mut w = live.game.world.borrow_mut();
         let had = models(&w.scene);
-        let r = w.follow(live.a, f, s);
+        let r = w.adapt(live.a, f, s);
         self.docs.map = WorldMap::build(&self.docs.p, &w);
         self.sync.hidden.clear();
         if models(&w.scene) != had {

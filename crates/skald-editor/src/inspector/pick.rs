@@ -44,7 +44,7 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
 }
 /// Suchbare Liste. Rückgabe: Name, leer heißt keiner
 fn list(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str) -> Option<String> {
-    let id = ui.id().with("search");
+    let id = ui.scope_id().with("search");
     let mut q: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
     let fresh = q.is_empty() && !ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     let r = ui.add(egui::TextEdit::singleline(&mut q).hint_text("Search").desired_width(f32::INFINITY).margin(vec2(8.0, 5.0)));

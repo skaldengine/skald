@@ -1,0 +1,100 @@
+//! Ein Bild des Editors: das Spiel mit der Oberfläche darüber, oder nur die Oberfläche.
+use super::desk::Desk;
+use crate::engine::Eye;
+use anyhow::Result;
+use skald_core::input::Input;
+use skald_editor::paint::{Canvas, Drawing, Top};
+use skald_gpu::Swapchain;
+use skald_render::show;
+use std::time::{Duration, Instant};
+
+impl Desk {
+    /// Muss das Spiel in diesem Bild neu gezeichnet werden?
+    fn moves(&mut self) -> bool {
+        let l = &self.shell.ed.look;
+        let now = Some((l.view(), l.size, l.debug));
+        if self.seen != now || l.pick.is_some() {
+            self.busy = self.busy.max(40);
+            self.seen = now;
+        }
+        let picking = self.game.as_ref().is_some_and(|s| s.e.r.picking());
+        let run = self.busy > 0 || picking || self.shell.ed.prefs.realtime || self.shell.ed.play.on();
+        self.busy = self.busy.saturating_sub(1);
+        run
+    }
+    pub(super) fn draw(&mut self, d: &Drawing, canvas: &mut Canvas, swap: Option<&Swapchain>, keys: Input) -> Result<bool> {
+        let ready = self.game.is_some() && self.shell.ed.look.size != [0; 2];
+        if !ready || !self.moves() {
+            return self.only_ui(d, canvas, swap);
+        }
+        let ed = &mut self.shell.ed;
+        let s = self.game.as_mut().unwrap();
+        s.e.size = ed.look.size;
+        let playing = ed.play.on();
+        let edit = if playing { None } else { Some(ed.edit_view()) };
+        let clear_air = ed.look.side.is_some() && !playing;
+        let preview = self.studio.picture();
+        let mut top = Top { painter: &self.painter, canvas, drawing: d, preview, edit, clear_air };
+        let t = Instant::now();
+        let stale = if playing {
+            super::play::frame(s, ed, keys, &mut self.steps, swap, &mut top)?
+        } else {
+            if !s.e.arrive(Duration::from_millis(8))? {
+                self.busy = self.busy.max(40);
+            }
+            let c = ed.look.view();
+            {
+                let mut w = s.e.game.world.borrow_mut();
+                w.breathe(if ed.prefs.realtime { keys.dt } else { 0.0 });
+                // Was mit der Entfernung verschwindet, richtet sich nach dem Drehpunkt, nicht nach dem fernen Auge
+                (w.cam.pos, w.cam.target) = (ed.look.cam.pos, ed.look.cam.pivot());
+            }
+            let target = Some(c.pos + c.forward() * c.dist);
+            let eye = Eye { pos: Some(c.pos), target, fov: Some(c.fov), debug: ed.look.debug };
+            s.e.draw_with(swap, &eye, Some(&mut top))?
+        };
+        if let Some(p) = s.e.r.picked() {
+            ed.picked(p, &s.e.game.world.borrow());
+        }
+        ed.stats.cpu_ms = t.elapsed().as_secs_f32() * 1000.0;
+        self.measure();
+        Ok(stale)
+    }
+    /// Nur die Oberfläche neu, das Bild des Spiels steht
+    pub(super) fn only_ui(&mut self, d: &Drawing, canvas: &mut Canvas, swap: Option<&Swapchain>) -> Result<bool> {
+        let cmd = self.gpu.begin()?;
+        let image = match swap {
+            Some(s) => match s.acquire(&cmd)? {
+                Some(i) => Some((s, i)),
+                None => {
+                    self.gpu.submit(cmd, None)?;
+                    return Ok(true);
+                }
+            },
+            None => None,
+        };
+        let pictures = [self.game.as_ref().and_then(|s| s.e.r.picture()), self.studio.picture()];
+        self.painter.draw(&cmd, canvas, d, pictures)?;
+        if let Some((s, i)) = image {
+            show(&cmd, canvas.image()?, &s.images[i as usize]);
+        }
+        self.gpu.submit(cmd, image)
+    }
+    fn measure(&mut self) {
+        let Some(s) = &self.game else { return };
+        self.frames.0 += 1;
+        let t = self.frames.1.elapsed().as_secs_f32();
+        if t < 0.5 {
+            return;
+        }
+        let st = &mut self.shell.ed.stats;
+        st.fps = self.frames.0 as f32 / t;
+        self.frames = (0, Instant::now());
+        // Zeiten des Studios gehören nicht hierher
+        if !self.drawing {
+            (st.gpu_ms, st.scopes) = (s.e.gpu_ms(), s.e.timings());
+        }
+        let (used, all) = self.gpu.memory();
+        st.memory = [used >> 20, all >> 20];
+    }
+}

@@ -3,7 +3,7 @@ use super::{Opts, sound::Sound, studio::Studio};
 use crate::{
     boot,
     dev::Dev,
-    engine::{Engine, Eye, Loaded},
+    engine::{Engine, Loaded},
     session::Session,
 };
 use anyhow::Result;
@@ -11,11 +11,10 @@ use skald_core::{input::Input, script::Game};
 use skald_editor::{
     Ask, Editor, Live, Shell,
     egui::{PlatformOutput, RawInput},
-    paint::{Canvas, Drawing, Painter, Top},
+    paint::{Canvas, Painter},
     viewport::Cam,
 };
 use skald_gpu::{Gpu, LOAD, ShaderPaths, Swapchain};
-use skald_render::show;
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
@@ -29,14 +28,14 @@ const SIZE: [u32; 2] = [1600, 900];
 pub struct Desk {
     pub shell: Shell,
     pub gpu: Arc<Gpu>,
-    painter: Painter,
+    pub(super) painter: Painter,
     pub game: Option<Box<Session>>,
     job: Option<JoinHandle<Result<Loaded>>>,
     pub dev: Dev,
     /// Die bearbeitete Welt, solange gespielt wird
     pub(super) parked: Option<Game>,
     pub(super) steps: u32,
-    studio: Studio,
+    pub(super) studio: Studio,
     pub(super) sound: Sound,
     root: PathBuf,
     pub(super) mute: bool,
@@ -44,9 +43,9 @@ pub struct Desk {
     pub drawing: bool,
     /// Bilder, die noch gezeichnet werden, bis Licht und Kanten ruhig sind
     pub busy: u32,
-    seen: Option<(Cam, [u32; 2], u32)>,
+    pub(super) seen: Option<(Cam, [u32; 2], u32)>,
     pub quit: bool,
-    frames: (u32, Instant),
+    pub(super) frames: (u32, Instant),
 }
 /// Ein Bild eines Fensters
 pub struct Done {
@@ -125,15 +124,9 @@ impl Desk {
         };
         self.quit |= self.dev.pump(s)?;
         if !self.dev.changed.is_empty() {
-            let files = std::mem::take(&mut self.dev.changed);
-            self.shell.ed.disk_changed();
-            // Szenen, Prefabs und Materialien führt der Editor selbst nach
-            let own = |p: &PathBuf| ["scenes", "prefabs", "materials"].iter().any(|d| p.components().any(|c| c.as_os_str() == *d));
-            if !files.iter().all(|p| own(p) || p.ends_with("materials.toml")) && self.dev.still {
-                self.rebuild();
-            }
-            self.busy = 60;
+            self.changed();
         }
+        let Some(s) = &mut self.game else { return Ok(()) };
         if self.shell.ed.play.on() {
             self.sound = Sound::default();
         } else {
@@ -143,6 +136,19 @@ impl Desk {
             self.drawing = self.studio.step(&self.gpu, &self.root, &s.e.a, &mut self.shell.ed, most);
         }
         Ok(())
+    }
+    /// Dateien sind anders. Szenen, Prefabs und Materialien führt der Editor selbst nach
+    fn changed(&mut self) {
+        let files = std::mem::take(&mut self.dev.changed);
+        self.shell.ed.disk_changed();
+        let own = |p: &PathBuf| {
+            let inside = |d: &str| p.components().any(|c| c.as_os_str() == d);
+            ["scenes", "prefabs", "materials"].into_iter().any(inside) || p.ends_with("materials.toml")
+        };
+        if self.dev.still && !files.iter().all(own) {
+            self.rebuild();
+        }
+        self.busy = 60;
     }
     fn begin(&mut self, mut e: Engine) {
         e.gently();
@@ -169,6 +175,9 @@ impl Desk {
         keys: Input,
     ) -> Result<Done> {
         let t = Instant::now();
+        if win == 0 {
+            self.shell.ed.library.thumbs.forget_seen();
+        }
         let shown = self.shell.frame(win, raw, size, self.game.as_mut().map(|s| live(s)));
         if let Some(s) = &mut self.game
             && self.shell.ed.sync(&mut live(s))
@@ -208,94 +217,6 @@ impl Desk {
                 }
             }
         }
-    }
-    /// Muss das Spiel in diesem Bild neu gezeichnet werden?
-    fn moves(&mut self) -> bool {
-        let l = &self.shell.ed.look;
-        let now = Some((l.view(), l.size, l.debug));
-        if self.seen != now || l.pick.is_some() {
-            self.busy = self.busy.max(40);
-            self.seen = now;
-        }
-        let picking = self.game.as_ref().is_some_and(|s| s.e.r.picking());
-        let run = self.busy > 0 || picking || self.shell.ed.prefs.realtime || self.shell.ed.play.on();
-        self.busy = self.busy.saturating_sub(1);
-        run
-    }
-    fn draw(&mut self, d: &Drawing, canvas: &mut Canvas, swap: Option<&Swapchain>, keys: Input) -> Result<bool> {
-        let ready = self.game.is_some() && self.shell.ed.look.size != [0; 2];
-        if !ready || !self.moves() {
-            return self.only_ui(d, canvas, swap);
-        }
-        let ed = &mut self.shell.ed;
-        let s = self.game.as_mut().unwrap();
-        s.e.size = ed.look.size;
-        let playing = ed.play.on();
-        let edit = if playing { None } else { Some(ed.edit_view()) };
-        let clear_air = ed.look.side.is_some() && !playing;
-        let preview = self.studio.picture();
-        let mut top = Top { painter: &self.painter, canvas, drawing: d, preview, edit, clear_air };
-        let t = Instant::now();
-        let stale = if playing {
-            super::play::frame(s, ed, keys, &mut self.steps, swap, &mut top)?
-        } else {
-            if !s.e.arrive(Duration::from_millis(8))? {
-                self.busy = self.busy.max(40);
-            }
-            let c = ed.look.view();
-            {
-                let mut w = s.e.game.world.borrow_mut();
-                w.breathe(if ed.prefs.realtime { keys.dt } else { 0.0 });
-                // Was mit der Entfernung verschwindet, richtet sich nach dem Drehpunkt, nicht nach dem fernen Auge
-                (w.cam.pos, w.cam.target) = (ed.look.cam.pos, ed.look.cam.pivot());
-            }
-            let target = Some(c.pos + c.forward() * c.dist);
-            let eye = Eye { pos: Some(c.pos), target, fov: Some(c.fov), debug: ed.look.debug };
-            s.e.draw_with(swap, &eye, Some(&mut top))?
-        };
-        if let Some(p) = s.e.r.picked() {
-            ed.picked(p, &s.e.game.world.borrow());
-        }
-        ed.stats.cpu_ms = t.elapsed().as_secs_f32() * 1000.0;
-        self.measure();
-        Ok(stale)
-    }
-    /// Nur die Oberfläche neu, das Bild des Spiels steht
-    fn only_ui(&mut self, d: &Drawing, canvas: &mut Canvas, swap: Option<&Swapchain>) -> Result<bool> {
-        let cmd = self.gpu.begin()?;
-        let image = match swap {
-            Some(s) => match s.acquire(&cmd)? {
-                Some(i) => Some((s, i)),
-                None => {
-                    self.gpu.submit(cmd, None)?;
-                    return Ok(true);
-                }
-            },
-            None => None,
-        };
-        let pictures = [self.game.as_ref().and_then(|s| s.e.r.picture()), self.studio.picture()];
-        self.painter.draw(&cmd, canvas, d, pictures)?;
-        if let Some((s, i)) = image {
-            show(&cmd, canvas.image()?, &s.images[i as usize]);
-        }
-        self.gpu.submit(cmd, image)
-    }
-    fn measure(&mut self) {
-        let Some(s) = &self.game else { return };
-        self.frames.0 += 1;
-        let t = self.frames.1.elapsed().as_secs_f32();
-        if t < 0.5 {
-            return;
-        }
-        let st = &mut self.shell.ed.stats;
-        st.fps = self.frames.0 as f32 / t;
-        self.frames = (0, Instant::now());
-        // Zeiten des Studios gehören nicht hierher
-        if !self.drawing {
-            (st.gpu_ms, st.scopes) = (s.e.gpu_ms(), s.e.timings());
-        }
-        let (used, all) = self.gpu.memory();
-        st.memory = [used >> 20, all >> 20];
     }
 }
 

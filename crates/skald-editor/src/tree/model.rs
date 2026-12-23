@@ -88,8 +88,9 @@ impl Model {
     }
     fn walk(&mut self, cx: &Cx, list: &[Info], f: &Folder, path: &str, depth: u16) {
         // Was für die ganze Szene gilt, steht über den Ordnern
-        let (head, rest): (Vec<_>, Vec<_>) = f.things.iter().partition(|k| !matches!(list[**k].kind, Kind::Thing(_)));
-        head.into_iter().for_each(|k| self.thing(cx, &list[*k], depth));
+        let (head, rest): (Vec<usize>, Vec<usize>) = 
+            f.things.iter().copied().partition(|k| !matches!(list[*k].kind, Kind::Thing(_)));
+        head.into_iter().for_each(|k| self.thing(cx, &list[k], depth));
         for (n, sub) in &f.sub {
             let path = if path.is_empty() { n.clone() } else { format!("{path}/{n}") };
             let open = !self.search.is_empty() || self.open.contains(&path);
@@ -106,7 +107,7 @@ impl Model {
                 self.walk(cx, list, sub, &path, depth + 1);
             }
         }
-        rest.into_iter().for_each(|k| self.thing(cx, &list[*k], depth));
+        rest.into_iter().for_each(|k| self.thing(cx, &list[k], depth));
     }
     fn thing(&mut self, cx: &Cx, i: &Info, depth: u16) {
         let v = cx.ed.docs.p.values(i.id);

@@ -199,7 +199,7 @@ fn choice(ui: &mut Ui, all: &[&str], now: &str, same: bool) -> Option<Change> {
 }
 /// Text, der erst gilt, wenn man fertig ist
 pub fn text(ui: &mut Ui, now: &str, same: bool) -> Option<String> {
-    let id = ui.id().with("text");
+    let id = ui.scope_id().with("text");
     let mut t: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| if same { now.into() } else { String::new() });
     let hint = if same { "" } else { "—" };
     let r = ui.add(TextEdit::singleline(&mut t).hint_text(hint).desired_width(f32::INFINITY).margin(vec2(6.0, 3.0)));

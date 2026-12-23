@@ -11,7 +11,7 @@ pub use layout::Place;
 
 use crate::{
     action::Action,
-    editor::{Ask, Cx, Editor, Live},
+    editor::{Cx, Editor, Live},
     paint::Drawing,
     theme,
 };

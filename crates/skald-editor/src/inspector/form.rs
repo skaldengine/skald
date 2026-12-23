@@ -120,7 +120,7 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
         let _ = used;
         let r = Rect::from_min_size(egui::pos2(top.x + w + 2.0, top.y), vec2(20.0, ROW));
         if own {
-            let b = ui.interact(r, ui.id().with((&f.path, "reset")), Sense::click());
+            let b = ui.interact(r, ui.scope_id().with((&f.path, "reset")), Sense::click());
             let c = if b.hovered() { theme::ACCENT } else { theme::FAINT };
             let font = egui::FontId::proportional(12.5);
             ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, icons::ARROW_U_UP_LEFT, font, c);

@@ -163,7 +163,7 @@ pub fn standard(id: &str) -> Tree<Pane> {
     row.shares.set_share(column, 0.62);
     right.into_iter().for_each(|m| row.shares.set_share(m, 0.21));
     let root = t.insert_container(Container::Linear(row));
-    Tree::new(egui::Id::new(id), root, t)
+    Tree::new(egui::Id::unique(id), root, t)
 }
 /// Bereich nach vorn holen. Rückgabe: Er ist in diesem Fenster offen
 pub fn focus(t: &mut Tree<Pane>, id: &str) -> bool {

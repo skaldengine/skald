@@ -73,7 +73,8 @@ pub const EDIT: &[Action] = &[
         let all: Vec<ThingId> = cx.ed.select.things();
         let r = cx.ed.edit("Unpack the prefab", |p| {
             let mut new = vec![];
-            for t in all.into_iter().filter(|t| is(p, *t, ThingKind::Prefab)) {
+            let all: Vec<_> = all.into_iter().filter(|t| is(p, *t, ThingKind::Prefab)).collect();
+            for t in all {
                 new.extend(p.unpack(t)?);
             }
             Ok(new)

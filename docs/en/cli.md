@@ -103,6 +103,18 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--memory` | off | List graphics memory |
 | `-o`, `--out` | `cache/shot.png` | |
 
+### `skald edit`
+
+Opens the [editor](editor.md) on the game chosen with `--game`: the running game in the middle, the panels around it. It writes the same files, and all commands of `skald dev` work against it.
+
+| Option | Default | |
+|---|---|---|
+| `--scene S` | the one opened last | |
+| `--mute` | off | No sound while playing |
+| `--script FILE` | | No window: run the [steps](editor.md#without-hands) in this JSON file and exit with 1 if one fails |
+| `--shot FILE` | | No window: picture of the whole editor at the end |
+| `--size WxH`, `--scale N` | 1920x1080, 1 | Without a window: size of the picture and scale of the interface |
+
 ### `skald film --to SECS`
 
 Renders a film without a window. The engine calculates every step of 1/60 s from the start of the scene and draws each picture completely, so the speed of the computer does not matter. Music, sounds and voices are recorded in step with the pictures. Nobody presses a button unless `--bot` names a player from `bots/`. Otherwise steer the game with `--eval`.

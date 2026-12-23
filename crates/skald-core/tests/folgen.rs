@@ -66,7 +66,7 @@ fn a_followed_world_is_a_new_world() {
     ];
     for t in &texts {
         publish(&a, t);
-        w.follow(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
+        w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
         let new = Game::world(&a, "s").unwrap();
         assert_eq!(seen(&w), seen(&new), "after\n{t}");
     }
@@ -78,7 +78,7 @@ fn what_stays_is_not_made_again() {
     let mut f = Follow::adopt(&w);
     let ids: Vec<u32> = w.entities.iter().map(|e| e.id).collect();
     publish(&a, &SCENE.replace("pos = [1, 0, 0]", "pos = [3, 0, 0]").replace("7 8 9", "7 7 7"));
-    let d = w.follow(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
+    let d = w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
     assert_eq!((d.made, d.gone, d.kept), (0, 0, 2));
     assert_eq!(w.entities.iter().map(|e| e.id).collect::<Vec<_>>(), ids);
 }
@@ -88,10 +88,10 @@ fn a_mistake_costs_only_itself() {
     let mut w = Game::world(&a, "s").unwrap();
     let (mut f, n) = (Follow::adopt(&w), w.entities.len());
     publish(&a, &SCENE.replacen("model = \"wurm\"", "model = \"nichts\"", 1));
-    let e = w.follow(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap_err();
+    let e = w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap_err();
     assert!(format!("{e:#}").contains("nichts"), "{e:#}");
     assert_eq!(w.entities.len(), n - 1);
     publish(&a, SCENE);
-    w.follow(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
+    w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
     assert_eq!(w.entities.len(), n);
 }

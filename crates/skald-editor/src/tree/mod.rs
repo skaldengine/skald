@@ -106,7 +106,7 @@ impl Tree {
             }
         });
         let id = ui.make_persistent_id("top");
-        let top = out.state.offset.y;
+        let top = out.state.clamped_offset().y;
         ui.data_mut(|d| d.insert_temp(id, [top, top + out.inner_rect.height()]));
         if let Some((k, a)) = act {
             self.act(ui, cx, k, a);
@@ -115,7 +115,7 @@ impl Tree {
         let used = out.inner_rect.with_max_y(out.inner_rect.top() + n as f32 * ROW - top);
         let rest = out.inner_rect.with_min_y(used.bottom().min(out.inner_rect.bottom()));
         if rest.height() > 1.0 {
-            let r = ui.interact(rest, ui.id().with("rest"), egui::Sense::click());
+            let r = ui.interact(rest, ui.scope_id().with("rest"), egui::Sense::click());
             if r.clicked() {
                 cx.ed.select.clear();
             }

@@ -101,7 +101,7 @@ fn drag(ui: &Ui, cx: &Cx, n: &Node, resp: &egui::Response, r: Rect) -> Option<Ac
         && let (Some(p), Some(d)) = (ui.ctx().pointer_latest_pos(), DragAndDrop::payload::<Dragged>(ui.ctx()))
     {
         let text = crate::edits::count(d.0.len());
-        let g = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, ui.id().with("drag")));
+        let g = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, ui.scope_id().with("drag")));
         crate::viewport::label(&g, p + vec2(14.0, 10.0), &text);
     }
     if DragAndDrop::has_payload_of_type::<Dragged>(ui.ctx()) && ui.rect_contains_pointer(r) {

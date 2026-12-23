@@ -10,7 +10,7 @@ pub use top::Top;
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use egui::{ClippedPrimitive, epaint::Primitive};
-use skald_gpu::{Attach, Blend, Cmd, Gpu, Image, Kind, Pipe, PipeDesc, Pipelines, ShaderPaths, vk};
+use skald_gpu::{Attach, Blend, Cmd, Gpu, Kind, Pipe, PipeDesc, Pipelines, ShaderPaths, vk};
 use std::sync::Arc;
 
 pub const FORMAT: vk::Format = vk::Format::R8G8B8A8_UNORM;
@@ -51,7 +51,9 @@ impl Painter {
     /// `p`: Bilder der Engine, für [`PICTURE`] und [`PREVIEW`]
     pub fn draw(&self, cmd: &Cmd, c: &mut Canvas, d: &Drawing, p: Pictures) -> Result<()> {
         c.prepare(cmd, d)?;
-        p.iter().flatten().for_each(|p| drop(cmd.sampled(&[p])));
+        for p in p.iter().flatten() {
+            cmd.sampled(&[p]);
+        }
         let points = d.size.map(|v| v as f32 / d.scale);
         cmd.render(&[Attach { img: c.image()?, clear: Some([0.0, 0.0, 0.0, 1.0]) }], None, |cmd| {
             for s in &d.shapes {
