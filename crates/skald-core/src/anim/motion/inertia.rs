@@ -24,7 +24,7 @@ fn log(q: Quat) -> Vec3 {
     q.to_scaled_axis()
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Inertia {
     root: Off,
     rot: Vec<Off>,

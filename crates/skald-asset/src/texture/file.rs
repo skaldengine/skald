@@ -52,7 +52,7 @@ impl Texture {
         let t = Texture { data: vec![], ..self.clone() };
         let head = serde_json::to_vec(&Head { t, packed, bytes: self.data.len() as u64 })?;
         // Erst daneben schreiben, dann umbenennen: So sieht niemand eine halbe Datei
-        let tmp = path.with_extension("tmp");
+        let tmp = skald_files::beside(path);
         let mut f = std::io::BufWriter::new(File::create(&tmp)?);
         f.write_all(MAGIC)?;
         f.write_all(&(head.len() as u32).to_le_bytes())?;

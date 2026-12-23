@@ -76,6 +76,9 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--mute` | off | No sound |
 | `--set KEY=VALUE` | | Start with this [setting](settings.md), for example `graphics.upscaler=fsr`. May be repeated. The saved settings are then neither read nor written |
 | `--bot NAME` | | Let a bot from `bots/` play. Its scene is used unless `--scene` names another. |
+| `--join ADDRESS` | | Join the game of somebody else: an address, `address:port` or an invitation. See [Playing together](networking.md) |
+| `--host` | off | Let others join this game. `--port` chooses the UDP port, `--local` lets in only programs on this computer |
+| `--name TEXT`, `--password TEXT` | | Name of the player, password of the game to join or to host |
 | `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % low, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
 
 ### `skald dev`
@@ -113,6 +116,14 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--memory` | off | List graphics memory |
 | `--reference` | 0 | Average the light of this many frames instead of denoising it, see [Lights](lights.md#cost) |
 | `-o`, `--out` | `cache/shot.png` | |
+
+### `skald host`
+
+A server without a window, graphics and sound. It prints one line of JSON per event and reads commands from its input. [Playing together](networking.md#commands) lists the options.
+
+### `skald net sim|find|token`, `skald directory`
+
+Try the game with several players over a bad line in one process, look for open games, make tickets for players, and keep a list of open games. See [Playing together](networking.md#commands).
 
 ### `skald edit`
 
@@ -177,6 +188,10 @@ Checks all files and starts every scene. No graphics card needed. Gives a hint a
 ### `skald test [bot] [--jobs 4]`
 
 Runs the bots in `bots/`. No graphics card needed. See [Bots](testing.md#bots).
+
+### `skald playtest [--runs N]`
+
+Players of five styles play the game. Reports crashes, holes, dead ends, unreachable goals, hits from outside the picture and more, each with a replay and a picture. Fails if one of them is serious. See [Playtest](playtest.md).
 
 ### `skald doctor [--report]`
 
@@ -390,6 +405,7 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 |---|---|
 | `cache/dev/` | Pictures and reports of the dev mode |
 | `cache/tests/`, `cache/compare/` | Failed bots and pictures |
+| `cache/playtest/<game>/` | Report, recordings and pictures of the last `skald playtest` |
 | `cache/hitches/`, `cache/crash/` | Frames that took [too long](performance.md#stutters), and [crashes](graphics-cards.md#after-a-crash) |
 | `cache/saves/<game>/` | Saved games of the dev mode |
 | `cache/texts/` | Tables from `skald text export --csv` |

@@ -31,7 +31,7 @@ static const uint M_HAIR = 1u << 23;
 static const uint M_FOLD_MAPS = 1u << 24; // Haut mit Faltenkarten in den Lagen b und c
 static const uint M_BODY = M_SKIN | M_TEETH | M_EYE | M_HAIR;
 
-// Kennungen im vierten Materialkanal. Unter .1 ist dort sonst nichts.
+// Kennungen im vierten Materialkanal. Unter .12 ist dort sonst nichts.
 // Haut: y = Weite der Streuung / 2, z = wie dünn (Ohr = 1), geometrische Normale = glatte Normale
 // Haar: y = Zufall je Strähne, geometrische Normale = Richtung des Haars
 // Auge: y = 1 auf der Iris, geometrische Normale = Normale für das gestreute Licht
@@ -39,6 +39,8 @@ static const float K_SKIN = 5 / 255.;
 static const float K_HAIR = 10 / 255.;
 static const float K_EYE = 15 / 255.;
 static const float K_FUR = 22 / 255.;
+// Autolack: x = Klarlack, y = Anteil Metall, z = Rauheit des Grundlacks, Emission = Flocken, siehe material_paint.slang
+static const float K_PAINT = 29 / 255.;
 bool is_kind(float w, float k) { return abs(w - k) < .008; }
 
 /// Wie viel Licht durch `mm` Millimeter Haut dringt: Rot kommt am weitesten

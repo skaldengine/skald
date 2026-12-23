@@ -74,11 +74,13 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
     float3 an = abs(unpack_n(a.normal));
     float2 uv = (mt.flags & M_UV_A) != 0 ? a.uv * w.x + b.uv * w.y + c.uv * w.z
         : (mt.flags & M_TERRAIN) != 0    ? h.pos.xz - f->origin.xz
-        : an.x > an.y && an.x > an.z     ? lp.yz
-        : an.y > an.z                    ? lp.zx
-                                         : lp.xy;
+        : an.x > an.y && an.x > an.z     ? float2(lp.z, -lp.y)
+        : an.y > an.z                    ? lp.xz
+                                         : float2(lp.x, -lp.y);
     float lod = clamp(log2(max(h.t * cone * mt.a.tile * tex_size(mt.a.base), 1)), 0, 9);
-    h.albedo = T2[NonUniformResourceIndex(mt.a.base)].SampleLevel(S_REPEAT, uv * mt.a.tile, lod).rgb * mt.a.tint.rgb;
+    h.albedo = mt.a.tint.rgb;
+    if ((mt.flags & M_PLAIN) == 0)
+        h.albedo *= T2[NonUniformResourceIndex(mt.a.base)].SampleLevel(S_REPEAT, uv * mt.a.tile, lod).rgb;
     h.lamp = (i->flags & I_LAMP) != 0;
     h.channels = i->channels;
     h.rough = mt.mean_rough;

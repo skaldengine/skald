@@ -21,7 +21,10 @@ pub use write::{Item, Writer, hash};
 use std::{
     io::{Error, ErrorKind, Result},
     path::{Path, PathBuf},
-    sync::OnceLock,
+    sync::{
+        OnceLock,
+        atomic::{AtomicU32, Ordering},
+    },
 };
 
 static PACKS: OnceLock<Packs> = OnceLock::new();
@@ -98,6 +101,12 @@ pub fn exists(p: impl AsRef<Path>) -> bool {
         Some((k, n)) => k.get(&n).is_some(),
         None => p.is_file(),
     }
+}
+/// Name neben dieser Datei, den sonst niemand benutzt: erst dorthin schreiben, dann umbenennen. Mit einem festen Namen
+/// nähmen zwei Spiele, die zugleich dasselbe aufbereiten, einander die Datei weg.
+pub fn beside(p: impl AsRef<Path>) -> PathBuf {
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    p.as_ref().with_extension(format!("{}-{}.tmp", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))
 }
 /// Dateien direkt in diesem Ordner, sortiert. Leer, wenn es ihn nicht gibt.
 pub fn list(dir: impl AsRef<Path>) -> Vec<PathBuf> {

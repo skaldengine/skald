@@ -123,7 +123,7 @@ impl Gpu {
                 let addr = self.accel.get_acceleration_structure_device_address(
                     &vk::AccelerationStructureDeviceAddressInfoKHR::default().acceleration_structure(raw),
                 );
-                Ok(Accel { raw, addr, buf, scratch: 0 })
+                Ok(Accel { raw, addr, buf, scratch: 0, bin: self.garbage.clone() })
             })
             .collect::<Result<_>>()?;
         run(&|_, c| unsafe {

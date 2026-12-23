@@ -1,0 +1,194 @@
+# The level for `skald playtest`: what is left of a high stone bridge. Three mistakes are built in, and a playtest has
+# to find each of them with a replay and a picture, see games/labor/playtest.toml:
+#   1  z 20  the steps up to the shrine have lost their lowest treads: nobody gets up there
+#   2  z  8  a hole in the way, and nothing catches who falls through
+#   3  z -3  a basin 1.9 m deep with a bowl in it: whoever jumps in never gets out again
+preload = ["wanderer"]
+
+[env]
+sun_angle = 62
+sun_height = 15
+sun_color = [1.0, 0.70, 0.44]
+sun_strength = 9.0
+sun_size = 1.5
+moon = false
+sky = 0.95
+clouds = 0.5
+aurora = 0.0
+zenith = [0.070, 0.150, 0.330]
+horizon = [0.50, 0.44, 0.42]
+fog = 0.0048
+fog_height = 7
+exposure = 1.0
+contrast = 1.12
+vignette = 0.3
+wind = 0.8
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [13, 12.5, 26]
+target = [-1.5, 7.5, 3]
+fov = 54
+
+[[entity]]
+name = "terrain"
+model = "terrain"
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [1.5, 9, 22.6]
+
+# ---------------- The bridge
+[[entity]]
+name = "way0"
+model = "spieltest_weg0"
+collider = { shape = "mesh" }
+[[entity]]
+name = "way1"
+model = "spieltest_weg1"
+collider = { shape = "mesh" }
+[[entity]]
+name = "way2"
+model = "spieltest_weg2"
+collider = { shape = "mesh" }
+[[entity]]
+name = "way3"
+model = "spieltest_weg3"
+collider = { shape = "mesh" }
+[[entity]]
+name = "way4"
+model = "spieltest_weg4"
+collider = { shape = "mesh" }
+[[entity]]
+name = "way5"
+model = "spieltest_weg5"
+collider = { shape = "mesh" }
+[[entity]]
+name = "walls0"
+model = "spieltest_mauer0"
+collider = { shape = "mesh" }
+[[entity]]
+name = "walls1"
+model = "spieltest_mauer1"
+collider = { shape = "mesh" }
+[[entity]]
+name = "walls2"
+model = "spieltest_mauer2"
+collider = { shape = "mesh" }
+[[entity]]
+name = "walls3"
+model = "spieltest_mauer3"
+collider = { shape = "mesh" }
+[[entity]]
+name = "walls4"
+model = "spieltest_mauer4"
+collider = { shape = "mesh" }
+[[entity]]
+name = "walls5"
+model = "spieltest_mauer5"
+collider = { shape = "mesh" }
+[[entity]]
+name = "ledge"
+model = "spieltest_sims"
+collider = { shape = "mesh" }
+
+# Where the parapets of bridge and squares meet, a gap was left. `skald playtest` found it, it was not planned
+[[entity]]
+name = "corner0"
+pos = [-2.95, 9.6, 15.1]
+collider = { shape = "box", size = [0.45, 0.6, 0.35] }
+[[entity]]
+name = "corner1"
+pos = [2.95, 9.6, 15.1]
+collider = { shape = "box", size = [0.45, 0.6, 0.35] }
+[[entity]]
+name = "corner2"
+pos = [-2.95, 9.6, 1.9]
+collider = { shape = "box", size = [0.45, 0.6, 0.35] }
+[[entity]]
+name = "corner3"
+pos = [2.95, 9.6, 1.9]
+collider = { shape = "box", size = [0.45, 0.6, 0.35] }
+[[entity]]
+name = "corner4"
+pos = [-2.95, 9.6, -8.1]
+collider = { shape = "box", size = [0.45, 0.6, 0.35] }
+[[entity]]
+name = "corner5"
+pos = [2.95, 9.6, -8.1]
+collider = { shape = "box", size = [0.45, 0.6, 0.35] }
+
+# ---------------- Three fires to light, in this order. scripts/spieltest.luau
+[[entity]]
+name = "shrine"
+model = "crystal"
+pos = [-3.2, 11.0, 23.3]
+glow = 0.5
+light = { color = [0.25, 0.85, 1.0], power = 4, radius = 0.15, range = 9 }
+[[entity]]
+name = "bowl"
+model = "einstellungen_schale"
+pos = [0, 7.1, -3.6]
+light = { pos = [0, 0.7, 0], color = [1.0, 0.55, 0.22], power = 5, radius = 0.2, range = 9 }
+collider = { shape = "cylinder", size = [0.4, 0.28], offset = [0, 0.28, 0] }
+[[entity]]
+name = "beacon"
+model = "einstellungen_schale"
+pos = [0, 9, -18.4]
+scale = 1.5
+light = { pos = [0, 0.7, 0], color = [1.0, 0.55, 0.22], power = 5, radius = 0.2, range = 12 }
+collider = { shape = "cylinder", size = [0.4, 0.28], offset = [0, 0.28, 0] }
+
+[[mist]]
+pos = [0, 1.2, 0]
+size = [44, 3.5, 40]
+density = 0.035
+
+# ---------------- The ground below
+[[scatter]]
+models = ["meadow0", "meadow1", "meadow0"]
+count = 1700
+seed = 4
+radius = [1.0, 42]
+center = [0, 2]
+scale = [0.8, 1.4]
+spacing = 0.9
+clump = 0.35
+align = 0.9
+max_slope = 36
+wind = true
+rt = false
+[[scatter]]
+models = ["rock0", "rock1", "rock2"]
+count = 80
+seed = 6
+radius = [6, 80]
+scale = [0.3, 2.1]
+sink = 0.22
+align = 0.6
+tilt = 14
+spacing = 1.6
+clump = 0.5
+collide = 0.75
+[[scatter]]
+models = ["tree0", "tree1", "tree0"]
+count = 240
+seed = 12
+radius = [13, 116]
+scale = [0.8, 1.5]
+sink = 0.1
+align = 0.0
+tilt = 3
+spacing = 3.4
+clump = 0.7
+max_slope = 38
+wind = true
+collide = 0.3
+path = [[0, 40], [0, -40]]
+path_width = 13

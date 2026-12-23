@@ -7,6 +7,7 @@ mod column;
 mod float;
 mod ground;
 mod hull;
+mod keep;
 mod rock;
 mod segment;
 mod shape;
@@ -19,7 +20,12 @@ pub use cast::Hit;
 pub use float::{Wake, Water};
 pub use ground::{Footing, Ground};
 pub use hull::{BoatDesc, Helm};
+<<<<<<< HEAD
 pub use rock::{Moving, Rock, mold};
+=======
+pub use keep::Kept;
+pub use rock::{Moving, Rock};
+>>>>>>> wasser
 pub use segment::seg_seg;
 pub use solid::Solid;
 pub use touch::{Blob, Touch};

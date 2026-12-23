@@ -110,6 +110,7 @@ pub fn begin(gpu: &Arc<Gpu>, l: Loaded, o: &Opts, size: [u32; 2]) -> Result<Sess
         e.r.quality.scale = (e.r.quality.scale * (1080.0 / size[1] as f32).min(1.0)).max(0.36);
     }
     e.game.set_bot(&e.a, o.bot.as_deref())?;
+    o.link.apply(&e.game)?;
     let mut s = Session::new(e);
     s.save = o.save.clone();
     s.e.choose(&o.set)?;
