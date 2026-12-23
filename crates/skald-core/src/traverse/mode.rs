@@ -36,6 +36,16 @@ pub enum Mode {
     Squeeze(Squeeze),
 }
 impl Mode {
+    /// Schwung von dem, woran sie gerade hängt. Wer dort abspringt, behält ihn
+    pub fn ride(&self, at: Vec3, cx: &Ctx) -> Vec3 {
+        match self {
+            Mode::Way(w) => cx.ride(w.on, at),
+            Mode::Hang(h) => cx.ride(h.lip.id, at),
+            Mode::Wall(w) => cx.ride(w.id, at),
+            Mode::Ladder(r) => r.ride,
+            _ => Vec3::ZERO,
+        }
+    }
     pub fn floor(&self) -> f32 {
         match self {
             Mode::Way(w) => w.floor,

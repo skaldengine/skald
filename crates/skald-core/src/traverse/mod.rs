@@ -153,7 +153,7 @@ impl Travel {
         let f = self.step(me, cx);
         if walked && self.attached() {
             // Vom Boden weg: der neue Zustand bewegt sie schon in diesem Bild
-            return Frame { cut: true, ..self.step(me, cx) };
+            return Frame { cut: true, ..self.step(me, &Ctx { new: true, ..*cx }) };
         }
         f
     }
@@ -171,7 +171,7 @@ impl Travel {
             cut: std::mem::take(&mut self.fresh),
         };
         let before = me.vel;
-        let (body, go) = match &mut self.mode {
+        let (body, mut go) = match &mut self.mode {
             Mode::Foot => (None, self.on_foot(me, cx, &mut f)),
             Mode::Way(w) => {
                 f.clip = w.clip;
@@ -225,6 +225,9 @@ impl Travel {
             }
             None => None,
         };
+        if let Some(Go::Jump(v) | Go::Fall(v)) = &mut go {
+            *v += self.mode.ride(me.pos, cx);
+        }
         if let Some(b) = f.hold.filter(|h| !h.walks) {
             self.out = b.body * Vec3::Z;
         }
