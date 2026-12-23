@@ -13,6 +13,7 @@ skald play
 | `story` | A valley, somebody who asks for help, a conversation with choices, a quest, a cutscene, saving | [dialogue](dialogue.md), [quests](quests.md), [cutscenes](cutscenes.md), [saving](saving.md) |
 | `thirdperson` | A meadow between mountains, a figure seen from behind, stairs, a bridge, a floating stone | `skald/player` third, parts |
 | `firstperson` | Halls with switches, doors, walls to run along, a clock | `skald/player` first, parts |
+| `arena` | A walled yard for two teams of three, three guns, two kinds of match. At once with bots, over the network by *Host* and *Join* in its menu, or up to four people at one screen | [`skald/match`](matches.md), [weapons](weapons.md), [`net.toml`](networking.md) |
 | `platformer` | Islands in the air, coins, springs, moving platforms, checkpoints | `skald/player` side, parts |
 | `platformer2d` | A glowing forest in painted flat pictures: run, jump, swim, dash, collect lights | [`canvas`](2d.md), `skald/platformer` |
 | `topdown` | A night with one lamp, enemies in waves, a gun | `skald/player` top, `skald/health`, `spawn.wave` |
@@ -28,7 +29,7 @@ skald play
 | `puzzle` | Stones, plates and beams of light on squares, with undo and several levels | `skald/grid` |
 | `empty` | Ground, sky, one cube | |
 
-Without `--kind` it is `thirdperson`. For rounds between teams over a network start with `firstperson` and [`skald/match`](matches.md).
+Without `--kind` it is `thirdperson`. For anything that people play with each other over a network start with `arena`: [two of you in five minutes](networking.md#two-of-you-in-five-minutes).
 
 All of them run at once, without downloads: models, textures and sounds are generated into the game folder as ordinary files. All of them pass `skald check`, and a bot plays each of them to its end in `skald test`.
 
@@ -38,7 +39,7 @@ Kinds are starting points, not modes. The engine does not know which one you too
 
 Begin with the kind whose camera and control fit, and take blocks from the others.
 
-Several people at one screen are [`skald/players`](building-blocks.md#skaldplayers), several computers are [`net.toml`](networking.md).
+Several people at one screen are [`skald/players`](building-blocks.md#skaldplayers), several computers are [`net.toml`](networking.md). `arena` has both.
 
 ## Is it any good?
 
