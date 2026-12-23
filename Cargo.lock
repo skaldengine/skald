@@ -2683,6 +2683,7 @@ dependencies = [
  "bytemuck",
  "glam 0.30.10",
  "half",
+ "libloading",
  "log",
  "rayon",
  "serde",

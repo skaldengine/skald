@@ -53,6 +53,8 @@ pub struct Post {
     last: Pipe,
     display: Pipe,
     motion: Motion,
+    /// Kontrollansichten für die Bewegung
+    movement: Pipe,
     pub develop: Develop,
 }
 impl Post {
@@ -64,6 +66,7 @@ impl Post {
             last: pl.compute(file, "final"),
             display: pl.compute(file, "display"),
             motion: Motion::new(pl),
+            movement: pl.compute("post_debug.slang", "movement"),
             develop: Develop::new(gpu, pl)?,
         })
     }
@@ -91,12 +94,17 @@ impl Post {
         let size = [ow as f32, oh as f32];
         let (amount, near) = (w.q.sharpen * w.l.sharpness, t.bloom_up[2].tex);
         let q = PostPush { aux: glow.tex, amount, size, look, near, dev, ..self.push(x, src, Some(&t.ldr)) };
+        if x.v.debug >= 9 {
+            cmd.sampled(&[&x.t.motion, &t.taa[x.old]]);
+            let q = PostPush { aux: t.taa[x.old].tex, depth: x.t.motion.tex, ..q };
+            cmd.dispatch_px(x.pl.get(self.movement), &q, ow, oh);
+            return None;
+        }
         cmd.dispatch_px(x.pl.get(self.last), &q, ow, oh);
         own.last_step().then_some(look)
     }
     /// Farben für Sehschwächen, Gamma und HDR, auch über der Oberfläche
-    pub fn display(&self, cmd: &Cmd, x: &Ctx, look: u64) {
-        let ldr = &x.t.full.ldr;
+    pub fn display(&self, cmd: &Cmd, x: &Ctx, look: u64, ldr: &Image) {
         cmd.storage(&[ldr]);
         cmd.barrier();
         cmd.dispatch_px(x.pl.get(self.display), &PostPush { look, ..self.push(x, ldr, Some(ldr)) }, ldr.w(), ldr.h());

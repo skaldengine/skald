@@ -18,6 +18,18 @@ cam = [9.5, 2.4, 26.5]
 target = [12.6, 1.1, 17]
 fov = 52
 [[picture]]
+name = "hochrechnen_fence"
+scene = "hochrechnen"
+at = 2.2
+[[picture]]
+name = "hochrechnen_water"
+scene = "hochrechnen"
+at = 11
+[[picture]]
+name = "hochrechnen_ropes"
+scene = "hochrechnen"
+at = 16.5
+[[picture]]
 name = "szenen_village"
 scene = "szenen"
 at = 3

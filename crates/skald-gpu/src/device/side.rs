@@ -18,6 +18,10 @@ pub(crate) struct Side {
     /// Für den Nachschub. Hat die Karte nur eine Warteschlange dieser Art, ist es dieselbe wie `queue`
     pub load: vk::Queue,
     pub loaded: vk::Semaphore,
+    /// Zeigt Bilder an, während die erste noch zeichnet, siehe `swapchain/pacer.rs`
+    pub show: vk::Queue,
+    /// `show` ist zugleich eine der anderen: Wer sie benutzt, braucht `Gpu::queue_lock`
+    pub shared: bool,
     /// Ladungen: abgeschickt und angekommen
     sent: AtomicU64,
     here: AtomicU64,
@@ -32,7 +36,9 @@ impl Side {
             fore: timeline(dev)?,
             back: timeline(dev)?,
             count: AtomicU64::new(0),
-            load: queue(queues - 1),
+            load: queue((queues - 1).min(1)),
+            show: queue(queues - 1),
+            shared: queues < 3,
             loaded: timeline(dev)?,
             sent: AtomicU64::new(0),
             here: AtomicU64::new(0),

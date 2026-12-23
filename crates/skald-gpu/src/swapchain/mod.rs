@@ -1,14 +1,18 @@
-//! Die Bilder des Fensters: anlegen, bei neuer Größe ersetzen und das nächste holen.
+//! Die Bilder des Fensters: anlegen und bei neuer Größe ersetzen.
+mod acquire;
+mod pacer;
+
+pub use acquire::Shot;
+pub(crate) use pacer::Pacer;
+
 use crate::{Gpu, Image, Use};
 use anyhow::Result;
 use ash::{khr, vk};
-use std::{
-    sync::{
-        Arc,
-        atomic::{AtomicU32, Ordering},
-    },
-    time::Instant,
-};
+use parking_lot::Mutex;
+use std::sync::{Arc, atomic::AtomicU32};
+
+/// Mehr, als je zugleich geholt und noch nicht verbraucht sind
+const SEMS: usize = 8;
 
 /// Wie Bilder auf den Bildschirm warten
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -51,6 +55,13 @@ pub struct Swapchain {
     pub(crate) raw: vk::SwapchainKHR,
     pub images: Vec<Image>,
     pub(crate) done: Vec<vk::Semaphore>,
+    /// Meldungen, dass ein geholtes Bild frei ist, reihum
+    sems: Vec<vk::Semaphore>,
+    turn: AtomicU32,
+    early: Mutex<Option<Shot>>,
+    pub(crate) lock: Arc<Mutex<()>>,
+    /// Je gezeichnetem Bild zwei zeigen, siehe [`Self::twice`]
+    pub(crate) pacer: Option<Pacer>,
     pub sync: Sync,
     /// HDR, falls der Bildschirm es gerade kann. Gilt ab dem nächsten [`Self::resize`]
     pub want_hdr: bool,
@@ -71,12 +82,17 @@ impl Swapchain {
         let surface = unsafe { ash_window::create_surface(&gpu.entry, &gpu.instance, display, window, None)? };
         let mut s = Self {
             sl: khr::surface::Instance::new(&gpu.entry, &gpu.instance),
-            loader: khr::swapchain::Device::new(&gpu.instance, &gpu.dev),
+            loader: khr::swapchain::Device::new(&gpu.hooked, &gpu.dev),
             gpu: gpu.clone(),
             surface,
             raw: vk::SwapchainKHR::null(),
             images: vec![],
             done: vec![],
+            sems: vec![],
+            turn: AtomicU32::new(0),
+            early: Mutex::new(None),
+            lock: Arc::new(Mutex::new(())),
+            pacer: None,
             sync,
             want_hdr,
             hdr: None,
@@ -86,7 +102,42 @@ impl Swapchain {
         Ok(s)
     }
 
+    /// Platz für zwei Bilder je gezeichnetem Bild schaffen oder aufgeben. Rückgabe: ob es sie jetzt gibt
+    pub fn twice(&mut self, on: bool) -> Result<bool> {
+        let on = on && self.side().is_some();
+        if on != self.pacer.is_some() {
+            let [w, h, _] = self.images.first().map_or([0; 3], |i| i.size);
+            self.build((w, h), on)?;
+        }
+        Ok(self.pacer.is_some())
+    }
+    pub fn shows_twice(&self) -> bool {
+        self.pacer.is_some()
+    }
+    /// Abstände der seit dem letzten Aufruf gezeigten Bilder (ms). Leer, solange es keine errechneten gibt
+    pub fn gaps(&self) -> Vec<f32> {
+        self.pacer.as_ref().map(Pacer::gaps).unwrap_or_default()
+    }
+    /// Warten, bis alles vor dem letzten Bild angezeigt ist
+    pub fn catch_up(&self) {
+        self.pacer.iter().for_each(Pacer::catch_up);
+    }
+    /// Die zweite Warteschlange, falls sie in dieses Fenster zeigen darf
+    fn side(&self) -> Option<(vk::Queue, u32)> {
+        let (g, s) = (&self.gpu, self.gpu.side.as_ref()?);
+        let may = unsafe { self.sl.get_physical_device_surface_support(g.phys, s.family, self.surface) };
+        may.unwrap_or(false).then_some((s.show, s.family))
+    }
     pub fn resize(&mut self, size: (u32, u32)) -> Result<()> {
+        let twice = self.pacer.is_some();
+        self.build(size, twice)
+    }
+    fn build(&mut self, size: (u32, u32), twice: bool) -> Result<()> {
+        // Erst zu Ende zeigen, was noch unterwegs ist
+        self.pacer = None;
+        *self.early.lock() = None;
+        let side = self.side().filter(|_| twice);
+        let families = [self.gpu.family, side.map_or(0, |s| s.1)];
         unsafe {
             self.gpu.wait_idle();
             let caps = self.sl.get_physical_device_surface_capabilities(self.gpu.phys, self.surface)?;
@@ -113,10 +164,19 @@ impl Swapchain {
             let mode = *self.sync.modes().iter().find(|m| modes.contains(m)).unwrap_or(&vk::PresentModeKHR::FIFO);
             let max = if caps.max_image_count == 0 { 8 } else { caps.max_image_count };
             let old = self.raw;
+            // Eins ist zu sehen, je zwei gehören zum vorigen und zum nächsten gezeichneten Bild
+            let count = if twice { (caps.min_image_count + 3).max(5) } else { (caps.min_image_count + 1).max(3) };
+            let (sharing, families) = if twice {
+                (vk::SharingMode::CONCURRENT, &families[..])
+            } else {
+                (vk::SharingMode::EXCLUSIVE, &families[..1])
+            };
             self.raw = self.loader.create_swapchain(
                 &vk::SwapchainCreateInfoKHR::default()
                     .surface(self.surface)
-                    .min_image_count((caps.min_image_count + 1).max(3).min(max))
+                    .image_sharing_mode(sharing)
+                    .queue_family_indices(families)
+                    .min_image_count(count.min(max))
                     .image_format(fmt.format)
                     .image_color_space(fmt.color_space)
                     .image_extent(extent)
@@ -132,7 +192,7 @@ impl Swapchain {
             for i in self.images.drain(..) {
                 self.gpu.dev.destroy_image_view(i.view, None);
             }
-            for s in self.done.drain(..) {
+            for s in self.done.drain(..).chain(self.sems.drain(..)) {
                 self.gpu.dev.destroy_semaphore(s, None);
             }
             if old != vk::SwapchainKHR::null() {
@@ -168,21 +228,15 @@ impl Swapchain {
                 });
                 self.done.push(self.gpu.dev.create_semaphore(&Default::default(), None)?);
             }
+            for _ in 0..SEMS {
+                self.sems.push(self.gpu.dev.create_semaphore(&Default::default(), None)?);
+            }
+        }
+        if let Some((queue, _)) = side {
+            let (gpu, loader, lock) = (self.gpu.clone(), self.loader.clone(), self.lock.clone());
+            self.pacer = Some(Pacer::new(pacer::Line { gpu, loader, raw: self.raw, queue, lock })?);
         }
         Ok(())
-    }
-
-    /// Nächstes Fensterbild. `None`: Fenster neu anlegen. Erst nach [`Gpu::begin`] aufrufen.
-    pub fn acquire(&self, cmd: &crate::Cmd) -> Result<Option<u32>> {
-        let sem = self.gpu.frames[cmd.idx].lock().acquire;
-        let t = Instant::now();
-        let r = unsafe { self.loader.acquire_next_image(self.raw, u64::MAX, sem, vk::Fence::null()) };
-        self.gpu.waited.fetch_add(t.elapsed().as_micros() as u64, Ordering::Relaxed);
-        match r {
-            Ok((i, _)) => Ok(Some(i)),
-            Err(vk::Result::ERROR_OUT_OF_DATE_KHR) => Ok(None),
-            Err(e) => Err(e.into()),
-        }
     }
 }
 
@@ -199,12 +253,13 @@ fn hdr_format(all: &[vk::SurfaceFormatKHR]) -> Option<(vk::SurfaceFormatKHR, Hdr
 
 impl Drop for Swapchain {
     fn drop(&mut self) {
+        self.pacer = None;
         unsafe {
             self.gpu.wait_idle();
             for i in self.images.drain(..) {
                 self.gpu.dev.destroy_image_view(i.view, None);
             }
-            for s in self.done.drain(..) {
+            for s in self.done.drain(..).chain(self.sems.drain(..)) {
                 self.gpu.dev.destroy_semaphore(s, None);
             }
             self.loader.destroy_swapchain(self.raw, None);

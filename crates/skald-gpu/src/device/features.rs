@@ -2,11 +2,12 @@
 use super::{
     card::{Card, NEED},
     extras::{Extra, Extras},
+    guest::{self, Guests},
     usage::with_rays,
 };
 use anyhow::{Context, Result};
 use ash::{ext, khr, vk};
-use std::ffi::c_char;
+use std::ffi::{CString, c_char};
 
 /// Eine Gruppe von Pflicht-Fähigkeiten: `on` schaltet sie ein, `lacks` nennt, was davon fehlt.
 macro_rules! must {
@@ -99,14 +100,46 @@ pub(super) fn lacks(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Vec<&
     out
 }
 
-/// `window`: Das Gerät soll auch Fensterbilder anzeigen.
-pub(super) fn device(instance: &ash::Instance, card: &Card, extras: &Extras, window: bool) -> Result<ash::Device> {
+/// `window`: Das Gerät soll auch Fensterbilder anzeigen. Scheitert es mit den Gästen, geht es ohne sie weiter.
+pub(super) fn device(
+    instance: &ash::Instance,
+    card: &Card,
+    extras: &Extras,
+    window: bool,
+    all: &mut Guests,
+) -> Result<ash::Device> {
+    let (mut come, more) = guest::admit(all, instance, card);
+    if come.contains(&true) {
+        match open(instance, card, extras, window, all, &mut come, &more) {
+            Ok(d) => return Ok(d),
+            Err(e) => {
+                let why = format!("The graphics driver refused it: {e:#}.");
+                all.iter_mut().zip(&come).filter(|x| *x.1).for_each(|(g, _)| g.refuse(why.clone()));
+            }
+        }
+    }
+    open(instance, card, extras, window, all, &mut vec![false; all.len()], &[])
+}
+fn open(
+    instance: &ash::Instance,
+    card: &Card,
+    extras: &Extras,
+    window: bool,
+    all: &mut Guests,
+    come: &mut [bool],
+    more: &[CString],
+) -> Result<ash::Device> {
     let mut exts: Vec<*const c_char> = NEED.iter().map(|n| n.as_ptr()).collect();
     if window {
         exts.push(khr::swapchain::NAME.as_ptr());
     }
     if extras.has(Extra::MemoryBudget) {
         exts.push(ext::memory_budget::NAME.as_ptr());
+    }
+    for m in more {
+        if !exts.iter().any(|e| unsafe { std::ffi::CStr::from_ptr(*e) } == m.as_c_str()) {
+            exts.push(m.as_ptr());
+        }
     }
     let rays = extras.has(Extra::RayPipeline);
     if rays {
@@ -117,15 +150,13 @@ pub(super) fn device(instance: &ash::Instance, card: &Card, extras: &Extras, win
     let (mut ms, mut asf, mut rq) = (Mesh::on(), Accel::on(), Query::on());
     let mut rp = vk::PhysicalDeviceRayTracingPipelineFeaturesKHR::default().ray_tracing_pipeline(true);
     // Das Laden darf warten, das Bild nicht
-    let prio = [1.0, 0.0];
+    let prio = [1.0, 0.0, 1.0];
     let family =
         |f, n: u32| vk::DeviceQueueCreateInfo::default().queue_family_index(f).queue_priorities(&prio[..n as usize]);
     let mut queues = vec![family(card.family, 1)];
     queues.extend(card.side.filter(|_| extras.side()).map(|s| family(s.family, s.queues)));
-    let mut ci = vk::DeviceCreateInfo::default()
-        .queue_create_infos(&queues)
-        .enabled_extension_names(&exts)
-        .enabled_features(&core)
+    let mut chain = vk::PhysicalDeviceFeatures2::default()
+        .features(core)
         .push_next(&mut v11)
         .push_next(&mut v12)
         .push_next(&mut v13)
@@ -133,7 +164,10 @@ pub(super) fn device(instance: &ash::Instance, card: &Card, extras: &Extras, win
         .push_next(&mut asf)
         .push_next(&mut rq);
     if rays {
-        ci = ci.push_next(&mut rp);
+        chain = chain.push_next(&mut rp);
     }
+    let first = guest::wish(all, come, instance, card, (&raw mut chain).cast());
+    let mut ci = vk::DeviceCreateInfo::default().queue_create_infos(&queues).enabled_extension_names(&exts);
+    ci.p_next = first;
     unsafe { instance.create_device(card.phys, &ci, None) }.context("could not create the Vulkan device")
 }
