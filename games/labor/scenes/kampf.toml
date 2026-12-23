@@ -18,6 +18,10 @@ vignette = 0.3
 wind = 1.0
 snowfall = 0.35
 snow_cover = 0.6
+[env.regions]
+detail = 1.15               # crisp stones and steel
+[env.grade]
+mids = { color = [0.97, 1.0, 1.04], saturation = 0.92 }
 
 [camera]
 pos = [2.2, 1.9, 10.4]
