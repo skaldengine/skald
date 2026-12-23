@@ -135,6 +135,10 @@ Checks all files and starts every scene. No graphics card needed. See [Testing](
 
 Runs the bots in `bots/`. No graphics card needed. See [Bots](testing.md#bots).
 
+### `skald doctor [--report]`
+
+Says what this computer can do and what it lacks. With `--report` it renders the fixed views of the game and writes everything into one HTML file for somebody who looks for a mistake on a card they do not own. Nothing is sent. See [Graphics cards and reports](graphics-cards.md).
+
 ### `skald compare [name] [--accept]`
 
 Compares fixed views with stored pictures. See [Comparing pictures](testing.md#comparing-pictures).
@@ -212,7 +216,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `query [FILTER]` | Named entities with place, animation and speed, plus camera, counts and store. Filters by name, model or tag. |
 | `eval CODE` | Runs Luau in the game and returns the result |
 | `set KEY [VALUE]` | Changes a value. Without a value, shows it. |
-| `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). |
+| `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). `perf hitches [NR]` lists [frames that took too long](performance.md#stutters) and works without dev mode. |
 
 Keys for `set` and `variants`:
 
@@ -223,6 +227,7 @@ Keys for `set` and `variants`:
 | `<entity>.<value>` | `pos`, `yaw`, `scale`, `tint`, `glow`, `snow`, `visible`, `dissolve` |
 | `quality.<value>` | `scale`, `gi`, `lod`, `sharpen` |
 | `time.scale` | |
+| `feature.<name>` | An [optional feature](graphics-cards.md#optional-features) of the graphics card, `true` or `false` |
 
 Vectors and colours use semicolons: `1;0.8;0.5`. The fourth value of an entity's `tint` is its strength, which is 0 unless the scene sets it. With three values it stays as it is. In `variants`, commas separate the values: `1;0.8;0.5,1;1;1`. A value set this way lasts until the file it came from loads again. Write it into the file to keep it.
 
@@ -259,6 +264,7 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 |---|---|
 | `cache/dev/` | Pictures and reports of the dev mode |
 | `cache/tests/`, `cache/compare/` | Failed bots and pictures |
+| `cache/hitches/`, `cache/crash/` | Frames that took [too long](performance.md#stutters), and [crashes](graphics-cards.md#after-a-crash) |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
 | `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `~/.local/share/<game>/`. |
