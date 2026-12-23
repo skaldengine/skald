@@ -218,6 +218,8 @@ skald --game mygame material new wheat --like grain --color 0.60,0.42,0.16
 - Rows run along z. `hex = 0` shifts the pattern so that it does not repeat, but never turns the rows. For a field that runs the other way turn the model by 90°.
 - `size` is the real size: furrows are 37 cm apart, rows of ripe grain 12 cm. Doubling it makes a toy landscape.
 
+Cloth and fields side by side: `skald recipe stoffe_tuch`.
+
 ## Car paint
 
 Paint is two surfaces on top of each other: a base coat with colour and metal flakes that shines softly, and above it a clear coat that mirrors sharply. An ordinary material has one roughness and cannot do both.
