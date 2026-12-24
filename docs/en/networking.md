@@ -8,7 +8,7 @@ There are two models. Scripts look the same in both.
 
 | Model | Who computes | For |
 |---|---|---|
-| `server` | One program decides, the others send their input. Your own figure answers at once and is corrected if the server disagrees, everything else is shown a moment late but smooth. | Up to 64 players, large worlds, competitive games |
+| `server` | One program decides, the others send their input. Your own figure answers at once and is corrected if the server disagrees, everything else is shown a moment late but smooth. | Up to 64 players, large worlds, competitive games, [worlds that stay](worlds.md) |
 | `rollback` | Everyone computes everything. Missing input is guessed, and if a guess was wrong the last moments are computed again. | 2 to 8 players: fighting, racing, co-op |
 
 [Your first multiplayer game](first-online-game.md) builds a small one file by file. The next section takes one that is finished.
@@ -218,6 +218,14 @@ A value outside its range is clamped, a value of a wrong type is an error that n
 
 An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 
+### `[world]`: a world that stays
+
+| Key | Default | |
+|---|---|---|
+| `every` | 30 | Seconds between two saves while the server runs, 1 to 3600 |
+
+It only counts for a server that was told to keep its world, see [A world that stays](worlds.md).
+
 ### `[message.<name>]`: remote calls
 
 | Key | Default | |
@@ -253,15 +261,17 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `net.reveal(e, seconds, whom)`, `net.known_to(e)` | Server: for things with `sight`, see [Nothing to find behind a wall](#nothing-to-find-behind-a-wall) |
 | `net.after(seconds, f)` | Call `f` later, in game time. Returns a function that cancels it. Also works with `rollback` |
 | `net.add_bot(name)` | Server: a player without a person, moved by your script. Returns the player, or `nil` if the game is full. Their `bot` is true, and `join` comes as for everybody. Bots take the last places, people the first. If the game is full, the last bot leaves for a person |
-| `net.kick(p, text, { ban = 600 })` | Server: remove a player, also a bot. With `ban` nobody comes in from the address of this player for so many seconds. The server forgets it when it ends |
+| `net.kick(p, text, { ban = 600 })` | Server: remove a player, also a bot. With `ban` nobody comes in from the address of this player for so many seconds. The server forgets it when it ends, unless its [world stays](worlds.md): then the ban stays too, and it also counts for the person at another address |
 | `net.pardon()` | Server: let everybody in again who was banned |
+| `net.command(text)` | A [command](worlds.md#who-may-do-what) such as `kick Bob` or `who`, for hosts and helpers. Anybody may call it, the server checks who may do what. The answer comes as the event `answer` |
+| `net.world` | Server: the [world that stays](worlds.md), `nil` if this one does not |
 | `net.talk(on)` | While on, the others hear this player, see [Talking](#talking) |
 | `net.can_talk` | This player has allowed a microphone |
 | `net.relay` | The relay that `net.toml` names, `nil` without one. For a menu: only with a relay there are rooms to offer |
 | `net.room` | The code of the [room](#rooms) this game is in, `nil` without one |
 | `net.recording` | The microphone of this player records right now |
 | `net.voice_to(who)` | Server: changes `to` of `[voice]`, for example everybody in the lobby and only the team in the match |
-| `net.stats()` | Ping, loss, kB since the start, corrections, delay. On a server also `sight_ms` and `send_ms`, what looking for lines of sight and sending cost per step, and `rays_per_step` |
+| `net.stats()` | Ping, loss, kB since the start, corrections, delay. On a server also `sight_ms` and `send_ms`, what looking for lines of sight and sending cost per step, and `rays_per_step`, and with a world that stays `save_ms`, what the last save took on its own thread |
 | `net.stats(p)` | Server: what player `p` costs and what was refused, see [Many players](#many-players). Empty for whoever has no connection |
 
 | Event | Where | |
@@ -276,9 +286,10 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `takeover` `()` | client | The host left and this program decides from now on, see [When the host leaves](#when-the-host-leaves) |
 | `denied` `(n, why)` | client | The `n`th person at this computer got no place in the game or lost it. The others play on |
 | `room` `(code, why)` | everywhere | This game is in a [room](#rooms), and others join with this code. For the host `code` can be `nil`: then there is no room, and `why` says the reason in a sentence |
+| `answer` `(text)` | where the command came from | What the server says to `net.command` |
 | `closed` `(why)` | client | The connection ended: `"host left"`, `"kicked: …"`, `"timeout"`, … The game goes on alone |
 
-A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, `sees_all`, `voice` (how loud this player talks right now, 0 to 1), `muted`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
+A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, `sees_all`, `voice` (how loud this player talks right now, 0 to 1), `muted`, `rank` (`"player"`, `"helper"` or `"host"`), and `data`, a table for your own values that is not sent. The server also has `kept`, `last` and `key`, for [what stays of a player](worlds.md#what-stays). `e.net.owner` is the player who owns an entity, `nil` for most.
 
 `p.input` has `x`, `y`, `look_x`, `look_y`, `wheel`, `pad`, `pressed(name)`, `down(name)`, `value(name)` and `consume(name)` like the global `input`, and `yaw` (degrees) and `dir`, where the camera of that player looks. The server has it for everybody, a client only for itself.
 
@@ -420,6 +431,7 @@ Rollback needs the same program on all sides. Processors differ in how they roun
 
 ```lua
 net.host({ name = "Friday", password = "elk", public = true })   -- the running game becomes a server
+net.host({ world = "home" })                                      -- the same in a world that stays, see worlds.md
 net.join("192.168.1.20")                                          -- address, address:port or an invitation
 net.leave()
 net.find(function(games) … end)    -- called whenever the list changes: { name, tags, players, most, scene, ping, address, locked, fits }
@@ -435,7 +447,7 @@ skald directory --port 7460
 
 It knows the open games and nothing about people. What it says is not encrypted, but it answers only senders that have proved their address. It also introduces both sides to each other, so that a player behind an ordinary home router can host without setting up anything. Routers that give every connection a new port are an exception. There a [room](#rooms) helps, or the host has to forward the port.
 
-Nobody needs an account. To decide yourself who may join, start the server with `--tokens key.txt` and hand out tokens from your own login: `skald net token --keys key.txt --name Ada --minutes 5`. A token is valid once.
+Nobody needs an account, and a server with a [world that stays](worlds.md#who-somebody-is) still recognises everybody. To decide yourself who may join, start the server with `--tokens key.txt` and hand out tokens from your own login: `skald net token --keys key.txt --name Ada --minutes 5`. A token is valid once.
 
 A waiting room is a scene like any other. Everybody joins it, a field or a message says who is ready, and the server loads the next scene for all:
 
@@ -529,7 +541,7 @@ A server sends each player only what changed, and at most `budget` kB per second
 
 | | |
 |---|---|
-| `skald host` | Server without graphics: no pictures, no sound, no cloth, and `draw` is not called. `--scene`, `--port`, `--players`, `--name`, `--tags`, `--password`, `--tokens`, `--directory`, `--room`, `--relay`, `--relay-only`, `--keep`, `--local` (only this computer) |
+| `skald host` | Server without graphics: no pictures, no sound, no cloth, and `draw` is not called. `--scene`, `--port`, `--players`, `--name`, `--tags`, `--password`, `--tokens`, `--directory`, `--room`, `--relay`, `--relay-only`, `--keep`, `--world`, `--local` (only this computer) |
 | `skald play --join <address>`, `--host` | Also with `skald dev`. `--name` sets the name of the player, `--watch` only watches. `--host --room` opens a [room](#rooms), `--join` also takes its code, `--relay` names the relay |
 | `skald directory` | The list of open games |
 | `skald net relay` | A [relay](#rooms) for rooms: `--port`, `--rooms`, `--room-rate`, `--rate`, `--local` |
@@ -538,11 +550,11 @@ A server sends each player only what changed, and at most `budget` kB per second
 | `skald net find` | Games in the local network and in the directory |
 | `skald net token` | A key for `skald host --tokens`, and tokens for players |
 
-`skald host` prints one line of JSON per event and reads commands from its input: `stats`, `quit`, and anything else is run as Luau, for example `net.kick(net.players[2])`. With `--room` a line `{"event":"room","join":"K7M2-…"}` follows as soon as the relay has answered.
+`skald host` prints one line of JSON per event and reads commands from its input: `stats`, `quit`, a [command](worlds.md#who-may-do-what) that begins with `/`, for example `/who`, and anything else is run as Luau, for example `net.kick(net.players[2])`. Ctrl+C and the end of a service count as `quit`. With `--room` a line `{"event":"room","join":"K7M2-…"}` follows as soon as the relay has answered.
 
-A server forgets its [`store`](scripting.md#store) when it ends. With `--keep standings.json` it reads it from this file at the start and writes it there within a second of every change. Give every server a file of its own.
+A server forgets its [`store`](scripting.md#store) when it ends. With `--keep standings.json` it reads it from this file at the start and writes it there within a second of every change. Give every server a file of its own. With `--world FOLDER` it keeps everything instead: the [world](worlds.md), and what each player owns.
 
-A finished game from `skald build` knows `--join <address>`, `--watch`, `--host`, `--server` (no window), `--scene`, `--players`, `--name`, `--password`, `--port`, `--room`, `--relay`, `--relay-only`, `--keep` and `--local`. For a rented computer `skald build --server` makes a [much smaller package](shipping.md#a-server-by-itself) that is only a server.
+A finished game from `skald build` knows `--join <address>`, `--watch`, `--host`, `--server` (no window), `--scene`, `--players`, `--name`, `--password`, `--port`, `--room`, `--relay`, `--relay-only`, `--keep`, `--world` and `--local`. For a rented computer `skald build --server` makes a [much smaller package](shipping.md#a-server-by-itself) that is only a server.
 
 In the dev mode a changed file starts the scene again for everybody, the connections stay. Changes in `net.toml` only count after `net.leave()` and `skald restart`. `skald rewind` works only without a connection.
 
@@ -575,6 +587,8 @@ Nothing speaks with the outside by itself. A relay is only called by who opens a
 A server answers a stranger with less than it received and remembers nothing until the sender has proved its address. Each address and the server as a whole have limits for new connections and packets. A client can only send input and the messages that `net.toml` allows, in the types and as often as it says. Whatever a client sends that does not fit is dropped and counted, and somebody who keeps doing it is thrown out. If a message names an entity its sender may not see, the script gets `nil` in its place. Asking for the whole world again and again also ends with being thrown out.
 
 Speech has the same kind of limit: 60 pieces per second and player, of at most 400 bytes, and nobody hears more than eight people at once. The microphone records only if the game has `[voice]` and the player has switched it on or holds the key.
+
+A server that keeps a [world](worlds.md#who-somebody-is) learns a key that is made for it alone, so it can recognise people but not find them on another server. Commands of hosts and helpers are checked by the server, and somebody who keeps sending commands they may not use is thrown out.
 
 Names of players and games arrive without control characters, without characters that nobody can see and with `‹` in place of `<`, so nobody can use a name to draw icons or colours in your user interface. Texts in messages lose control characters and marks that turn the direction of writing, line breaks stay. They can contain [markup](ui.md): show what a player wrote with `ui:plain(text)`. The same goes for the `tags` of a game found with `net.find`.
 

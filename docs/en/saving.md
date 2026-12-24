@@ -40,7 +40,7 @@ function start()
 end
 ```
 
-`on("saving", f)` comes right before a save, to put something into `store`, `on("saved", f)` right after it. Both have `e.slot`, `saved` also has `e.auto`.
+`on("saving", f)` comes right before a save, to put something into `store`, `on("saved", f)` right after it. Both have `e.slot`, `saved` also has `e.auto`. A server with a [world that stays](worlds.md) calls only `saving`, with the slot `world`.
 
 ## Slots
 
@@ -81,7 +81,7 @@ With `remember`, a zone that is unloaded and comes back looks the way it was lef
 
 ## Files
 
-Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Each slot is one file, so cloud services can copy it. In dev mode they are in `cache/saves/<game>/`, those from playing in the editor in `cache/editor/<game>/saves/`.
+Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Each slot is one file, so cloud services can copy it. `player.key` in the same folder is how [servers recognise](worlds.md#who-somebody-is) this player: keep it when you tidy up. In dev mode they are in `cache/saves/<game>/`, those from playing in the editor in `cache/editor/<game>/saves/`.
 
 ## A new version of the game
 
@@ -96,7 +96,7 @@ return {
 }
 ```
 
-A save of a newer version than the game is refused.
+A save of a newer version than the game is refused. The same file lifts [worlds that stay](worlds.md#saving).
 
 ## Commands
 

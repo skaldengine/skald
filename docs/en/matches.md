@@ -411,7 +411,7 @@ At the end of a match everybody who took part gains or loses rating, after the m
 | `ranks.who = function(p) … end` | How a person is recognised, their name by default. `nil` for people who do not count |
 | Event `match:ranked` | `{ changes = { { p, name, rating, gain }, … }, board }`, where the match is decided |
 
-Who leaves during a match has lost it, and whoever stays behind without an opponent has won against those who left. The list lives in `store.ranks` of whoever decides: alone and as the host on the own computer, on a server in the file of [`skald host --keep`](networking.md#commands). On a public server a name proves nothing. Hand out [tokens](networking.md#hosting-and-finding-games): the name then comes from the token, and nobody can play as somebody else.
+Who leaves during a match has lost it, and whoever stays behind without an opponent has won against those who left. The list lives in `store.ranks` of whoever decides: alone and as the host on the own computer, on a server in the file of [`skald host --keep`](networking.md#commands). On a public server a name proves nothing. Hand out [tokens](networking.md#hosting-and-finding-games): the name then comes from the token, and nobody can play as somebody else. A server with a [world that stays](worlds.md) knows people by `p.key` instead.
 
 ## `tape`
 

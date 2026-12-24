@@ -371,5 +371,6 @@ The new game also brought a meadow of its own. When you no longer want it, delet
 | several people at one screen | [`skald/players`](building-blocks.md#skaldplayers) |
 | a fighting game, or cars side by side | `model = "rollback"`: [Rollback](networking.md#rollback) |
 | the same in 2D | [Moving the own figure in 2D](networking.md#moving-the-own-figure-in-2d) |
+| what people built and own is still there tomorrow | [A world that stays](worlds.md) |
 | to talk to each other | [Talking](networking.md#talking) |
 | to know what a cheater could do | [Safety](networking.md#safety) |

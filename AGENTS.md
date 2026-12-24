@@ -44,6 +44,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | ask why it moves like that | `skald anim explain hero`, `skald anim slide hero` |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
 | try the game with several players | `skald net sim --players 4 --loss 5 --delay 80`, `skald net stats`, `skald docs networking` |
+| keep the world of a server and everybody in it | `skald host --world FOLDER`, `skald docs worlds` |
 | let others in over the internet without setting up a router | `skald net relay`, `skald host --room --relay ADDRESS` |
 | translate | `skald text export`, `skald text check` |
 | let a town or a swarm run without graphics, try values | `skald sim run --days 10`, `skald sim balance --try KEY=a,b,c` |
