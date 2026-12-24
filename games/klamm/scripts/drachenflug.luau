@@ -88,7 +88,7 @@ function M.neu(e, o)
     for i in A.beine or {} do
         d.bein[i] = { an = 1, greif = 0 }
     end
-    e.solid = false
+    e.solid, e.sinks = false, true
     if A.anfang then A.anfang(d, o) end
     table.insert(M.liste, d)
     return d

@@ -171,7 +171,7 @@ impl World {
         let (low, high) =
             (c.step(s) * 1.4 + wide * 0.8 - (c.vy * dt).min(0.0), c.desc.height * s + (c.vy * dt).max(0.0));
         let mut foot = phys.footing(height.as_deref(), id);
-        if c.solid || foot.void() {
+        if c.solid || !c.sinks {
             foot = foot.within(old - Vec3::new(wide, low, wide), old + Vec3::new(wide, high, wide));
         }
         let m = Mover::new(phys, foot, c.build(id, s), c, s);
