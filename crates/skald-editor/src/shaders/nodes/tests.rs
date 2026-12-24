@@ -63,6 +63,12 @@ fn numbers_and_colours_fit_everywhere() {
     assert!(t.contains("s.rough = saturate(dot(n_sum, float3(.3, .6, .1)));") && t.contains("reach = 0.3"), "{t}");
     assert!(t.contains("return p.normal * (n_wave);") && t.contains("veil = {"), "{t}");
     accepted(&t);
+    // Zwei ganze Zahlen teilen sich wie andere auch
+    let half = [
+        node("out", "surface", json!({ "rough": "half" })),
+        node("half", "math", json!({ "op": "divide", "a": 1, "b": 2 })),
+    ];
+    assert!(write(&half, "x").unwrap().contains("float n_half = 1.0 / 2.0;"));
     // Jeder Knoten hat eine Zeile oder einen Ausgang, der etwas sagt
     for k in kinds::KINDS.iter().filter(|k| !k.is_end()) {
         for (o, _) in k.outs {
