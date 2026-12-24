@@ -63,6 +63,7 @@ const NAMES: &[(&str, &str)] = &[
     ("boat.speed", "Top speed"),
     ("boat.turn", "Turns by"),
     ("boat.skim", "Lifts out of the water"),
+    ("boat.wind", "Pushed by the wind"),
     ("plane.speed", "Top speed"),
     ("plane.stall", "Lowest speed"),
     ("plane.accel", "Acceleration"),

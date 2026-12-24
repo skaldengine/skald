@@ -116,6 +116,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "boat.accel", "Boat", Range(0.0, 10.0, " m/s²")),
     ("entity", "boat.turn", "Boat", Range(0.0, 180.0, "°/s")),
     ("entity", "boat.skim", "Boat", Range(0.0, 1.0, "")),
+    ("entity", "boat.wind", "Boat", Range(0.0, 5.0, "")),
     ("entity", "plane.speed", "Plane", Range(5.0, 300.0, " m/s")),
     ("entity", "plane.stall", "Plane", Range(2.0, 100.0, " m/s")),
     ("entity", "plane.accel", "Plane", Range(0.0, 20.0, " m/s²")),

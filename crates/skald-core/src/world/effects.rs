@@ -68,9 +68,9 @@ impl World {
             return;
         }
         let (wind, dt) = (self.wind(), self.dt);
-        let Self { fx, phys, height, models, .. } = self;
+        let Self { fx, phys, height, models, yard, .. } = self;
         let feel = |p: Vec3, dir: Vec3, max: f32| phys.ray(p, dir, max, height.as_deref()).map(|h| (h.pos, h.normal));
-        fx.pieces.step(dt, wind, &feel, &|n: &str| models.get(n).map(|m| (m.min, m.max)));
+        fx.pieces.step(dt, &|p| yard.air(wind, p), &feel, &|n: &str| models.get(n).map(|m| (m.min, m.max)));
     }
     /// Quellen ziehen mit ihrem Ding um
     pub(crate) fn follow_effects(&mut self) {

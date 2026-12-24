@@ -65,6 +65,27 @@ fn a_boat_stays_upright_under_a_passenger_and_follows_its_rudder() {
     assert!(fore.x > 0.3 && fore.y.abs() < 0.3, "{fore}");
 }
 #[test]
+fn a_storm_drives_a_boat_and_a_breeze_does_not() {
+    let run = |wind: Vec3, share: f32| {
+        let mut p = Phys::default();
+        let d = BoatDesc { size: [5.2, 1.75, 0.8], mass: 380.0, wind: share, ..Default::default() };
+        p.launch(1, &d, Vec3::ZERO, Quat::IDENTITY, 1.0).unwrap();
+        drift(&mut p, 3.0, Vec3::ZERO);
+        let from = place(&p).0;
+        for _ in 0..600 {
+            p.blow_boats(DT, &|_| wind);
+            drift(&mut p, DT * 1.5, Vec3::ZERO);
+        }
+        let (at, q) = place(&p);
+        assert!((q * Vec3::Y).y > 0.94, "it turned over");
+        (at - from).with_y(0.0)
+    };
+    // Der übliche Wind einer Szene ohne Wetter
+    assert!(run(Vec3::new(1.6, 0.0, 0.7), 1.0).length() < 0.05);
+    let (gone, calm) = (run(Vec3::NEG_Z * 14.0, 1.0), run(Vec3::NEG_Z * 14.0, 0.0));
+    assert!(gone.z < -1.0 && gone.z > -100.0 && calm.length() < 0.05, "{gone} {calm}");
+}
+#[test]
 fn a_fast_hull_lifts_itself_out_and_skims() {
     let run = |skim: f32| {
         let mut p = Phys::default();

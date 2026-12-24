@@ -103,6 +103,9 @@ impl World {
                 &mut out,
             );
         }
+        let (wind, dt) = (self.wind(), self.dt);
+        let Self { phys, yard, .. } = self;
+        phys.blow_boats(dt, &|p| yard.air(wind, p));
         self.drops.append(&mut out.drops);
         self.pools.pushes.append(&mut out.pushes);
         for (entity, pos, speed, size) in out.splashes {
