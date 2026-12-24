@@ -2,6 +2,7 @@
 use super::{Kit, outline::Field, svg};
 use rayon::prelude::*;
 use skald_render::Sheet;
+use skald_work::gather;
 use std::{collections::HashMap, sync::Arc};
 
 pub const SIZE: [u32; 2] = [4096, 2048];
@@ -11,6 +12,11 @@ pub const ICONS: u16 = u16::MAX - 1;
 pub const ICON_PX: f32 = 128.0;
 const ICON_REACH: f32 = 11.0;
 
+/// Schrift und Nummer eines Buchstabens darin
+pub type Key = (u16, u32);
+/// Fertig gezeichnet, aber noch nicht auf dem Bogen. `None`: Die Schrift hat dafür nichts
+pub type Drawn = Vec<(Key, Option<Field>)>;
+
 /// Ort auf dem Bogen und Kasten in Versalhöhen (Zeichen: in Kanten), y nach unten ab der Grundlinie
 #[derive(Clone, Copy, Debug)]
 pub struct Cell {
@@ -19,7 +25,7 @@ pub struct Cell {
 }
 pub struct Atlas {
     pub sheet: Arc<Sheet>,
-    cells: HashMap<(u16, u32), Option<Cell>>,
+    cells: HashMap<Key, Option<Cell>>,
     /// Angefangene Reihe: x, y, Höhe
     row: [u32; 3],
 }
@@ -30,22 +36,41 @@ impl Default for Atlas {
     }
 }
 impl Atlas {
-    pub fn get(&self, key: (u16, u32)) -> Option<Cell> {
+    pub fn get(&self, key: Key) -> Option<Cell> {
         self.cells.get(&key).copied().flatten()
     }
     /// Fehlende Buchstaben gleichzeitig zeichnen und auf den Bogen setzen
-    pub fn need(&mut self, kit: &Kit, keys: impl Iterator<Item = (u16, u32)> + Clone) {
-        let all = keys.clone();
-        let mut todo: Vec<_> = keys.filter(|k| !self.cells.contains_key(k)).collect();
+    pub fn need(&mut self, kit: &Kit, keys: impl Iterator<Item = Key> + Clone) {
+        let todo = self.missing(keys.clone());
         if todo.is_empty() {
             return;
         }
+        // Nicht mit rayon: Dort stünde das Bild hinter den Texturen an, die nebenher entpackt werden
+        let made = gather(todo.len(), 1, |some, out| out.extend(todo[some].iter().map(|k| (*k, kit.field(*k)))));
+        if !self.set(kit, made) {
+            // Voll: neu anfangen mit dem, was jetzt gebraucht wird
+            self.cells.clear();
+            self.row = [0; 3];
+            log::info!("The glyph sheet is full and starts again");
+            self.need(kit, keys);
+        }
+    }
+    /// Welche davon noch nicht auf dem Bogen sind, jeder einmal
+    pub fn missing(&self, keys: impl Iterator<Item = Key>) -> Vec<Key> {
+        let mut todo: Vec<_> = keys.filter(|k| !self.cells.contains_key(k)).collect();
         todo.sort_unstable();
         todo.dedup();
+        todo
+    }
+    /// Auf den Bogen setzen, was dort noch fehlt. Falsch: Er ist voll, und der Rest passte nicht mehr
+    pub fn set(&mut self, kit: &Kit, mut made: Drawn) -> bool {
+        made.retain(|(k, _)| !self.cells.contains_key(k));
+        if made.is_empty() {
+            return true;
+        }
         if self.sheet.size != SIZE {
             self.sheet = Arc::new(Sheet::empty(SIZE, 1));
         }
-        let mut made: Vec<_> = todo.par_iter().map(|k| (*k, kit.field(*k))).collect();
         // Hohe zuerst, dann bleiben in den Reihen kaum Lücken
         made.sort_by_key(|(k, f)| (f.as_ref().map_or(0, |f| u32::MAX - f.h), *k));
         let fresh = self.row == [0; 3];
@@ -58,15 +83,12 @@ impl Atlas {
                     self.cells.insert(*k, None);
                     continue;
                 }
-                // Voll: neu anfangen mit dem, was jetzt gebraucht wird
-                self.cells.clear();
-                self.row = [0; 3];
-                log::info!("The glyph sheet is full and starts again");
-                return self.need(kit, all);
+                return false;
             }
             let c = f.as_ref().map(|f| self.place(f, kit.unit(k.0)));
             self.cells.insert(*k, c);
         }
+        true
     }
     fn fits(&self, f: &Field) -> bool {
         let [x, y, h] = self.row;
@@ -95,7 +117,11 @@ impl Atlas {
     }
 }
 impl Kit {
-    fn field(&self, (face, id): (u16, u32)) -> Option<Field> {
+    /// Buchstaben zeichnen, ohne den Bogen festzuhalten. Neben dem Spiel, deshalb auf den Threads fürs Laden
+    pub(super) fn draw_ahead(&self, keys: &[Key]) -> Drawn {
+        keys.par_iter().map(|k| (*k, self.field(*k))).collect()
+    }
+    fn field(&self, (face, id): Key) -> Option<Field> {
         if face != ICONS {
             return self.faces.get(face as usize)?.field(id);
         }

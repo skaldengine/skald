@@ -225,11 +225,16 @@ impl Kit {
         for t in texts {
             for s in &fonts {
                 let l = self.set(t, s, Flow::default());
+                let todo = self.atlas.lock().unwrap().missing(l.letters());
+                if todo.is_empty() {
+                    continue;
+                }
+                // Solange gezeichnet wird, bleibt der Bogen frei: Sonst stünde jedes Bild, in dem ein Text vorkommt
+                let made = self.draw_ahead(&todo);
                 let mut atlas = self.atlas.lock().unwrap();
-                if !atlas.has_room() {
+                if !atlas.has_room() || !atlas.set(self, made) {
                     return;
                 }
-                atlas.need(self, l.letters());
             }
         }
     }

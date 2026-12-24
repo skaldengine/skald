@@ -40,6 +40,21 @@ fn what_fits_on_no_sheet_stays_empty() {
     assert!(a.get(key("tall")).is_none() && a.get(key("flag")).is_some());
 }
 #[test]
+fn what_was_drawn_ahead_is_set_only_once() {
+    let desc = toml::from_str("[icon]\nflag = 'M0 0 L24 0 L24 24 Z'").unwrap();
+    let k = Kit { desc: KitDesc::on_standard(desc), ..bare() };
+    let key = (atlas::ICONS, k.icon("flag").unwrap());
+    let todo = k.atlas.lock().unwrap().missing([key, key].into_iter());
+    assert_eq!(todo, [key]);
+    let (first, late) = (k.draw_ahead(&todo), k.draw_ahead(&todo));
+    let mut a = k.atlas.lock().unwrap();
+    assert!(a.set(&k, first) && a.missing([key].into_iter()).is_empty());
+    let uv = a.get(key).unwrap().uv;
+    // In der Zwischenzeit hat ihn schon ein Bild gebraucht
+    assert!(a.set(&k, late));
+    assert_eq!(a.get(key).unwrap().uv, uv);
+}
+#[test]
 fn nobody_can_type_a_placeholder() {
     let k = bare();
     let l = k.layout("a\u{fffc}b <icon:star>\u{fffc}", &k.style("").unwrap(), Flow::default());
