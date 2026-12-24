@@ -91,6 +91,7 @@ impl World {
             rot: Quat::IDENTITY,
             scale: Vec3::ONE,
             prev: Mat4::IDENTITY,
+            shown: false,
             snow: -1.0,
             wet: 0.0,
             glow: 0.0,

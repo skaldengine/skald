@@ -1,6 +1,6 @@
 //! Was der Server von einem Bruch erzählt, sieht beim Gast genauso aus.
 use super::hilfe::Yard;
-use skald_core::world::Broken;
+use skald_core::world::{Broken, Event, Stir};
 
 const WALL: &str = "[[entity]]\nname = \"wall\"\nmodel = \"wall\"\n\
                     collider = { shape = \"box\", size = [2, 1, 0.15], offset = [0, 1, 0] }\n";
@@ -30,8 +30,10 @@ fn a_guest_sees_the_same_cracks_and_the_same_mending() {
     assert!(how.torn.is_empty() && !how.open.is_empty(), "{how:?}");
     hear(&guest, &how, false);
     assert_eq!(state(&guest), how);
+    // Im Spiel hört der Gast davon innerhalb eines Bildes. Was zwischen zwei Bildern geschieht, erfährt kein Skript
+    let crack = |e: &&Event| matches!(e, Event::Stir(Stir::Crack { .. }));
+    assert_eq!(guest.g.world.borrow().events.iter().filter(crack).count(), 1);
     guest.run(0.1);
-    assert_eq!(guest.num("log.crack"), 1.0);
     assert_eq!(guest.eval("return world:find('wall').broken"), "false");
     host.eval("world:find('wall'):mend()");
     hear(&guest, &state(&host), false);

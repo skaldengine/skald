@@ -7,7 +7,7 @@ const SCRIPT: &str = r#"
 net = require("skald/net")
 all, why = {}, ""
 local function take(p)
-    if p.figure then return end
+    if p.figure or not net.server then return end
     p.figure = world:spawn({ character = "mensch", pos = v3(p.id * 3, 0, 0), tags = { "player" } })
     all[p] = p.figure
 end

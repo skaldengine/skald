@@ -14,7 +14,7 @@ local S = { boss = nil, over = false } -- boss: scripts/collector.luau while he 
 
 function S.new_game()
     -- What the engine does not know about but this game keeps in store
-    save.fresh("start", { "run", "level", "shops" })
+    save.fresh("start", { "run" })
     store.run = require("run").fresh()
     store.playing = true
 end

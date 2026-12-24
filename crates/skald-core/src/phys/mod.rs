@@ -236,6 +236,10 @@ impl Phys {
         self.touch(id);
         if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h)) {
             c.set_position(pose(p + q * (d.offset * scale), q));
+            // Rapier behält Berührungen, bis sich etwas um 5 cm verschob, und bei Festem liegen sie fest in der Welt: Auf
+            // einem Aufzug sänke Loses ein. Als neu gilt die Form auch, wenn es dieselbe ist, das rechnet keine Hülle
+            let same = c.shared_shape().clone();
+            c.set_shape(same);
             // Figuren tasten noch in diesem Bild danach
             let bounds = c.compute_aabb();
             self.w.broad_phase.set_aabb(&self.w.integration_parameters, self.fixed[&id], bounds);

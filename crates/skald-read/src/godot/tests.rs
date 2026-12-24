@@ -108,7 +108,8 @@ fn scenes_stand_inside_scenes() {
     let mesh = |name: &str| n.iter().filter(|n| n.name == name).map(|n| n.mesh).collect::<Vec<_>>();
     assert!(mesh("Mesh")[0].is_some() && mesh("Mesh")[1].is_none(), "the second one is hidden");
     assert!(mesh("Shape-colonly")[0].is_some() && mesh("Shape-colonly")[0] == mesh("Shape-colonly")[1]);
-    assert_eq!(n.iter().filter(|n| d.list("nodes")[n.index]["extras"]["skald_body"] == true).count(), 2);
+    let covered = |n: &&crate::gltf::Node| d.list("nodes")[n.index]["extras"]["skald_body"] == true;
+    assert_eq!(n.iter().filter(covered).filter(|n| !n.name.ends_with("-colonly")).count(), 2);
     let under = |mut k: usize| loop {
         match n[k].parent {
             Some(p) if n[p].name == "Tri" => break true,
@@ -143,6 +144,18 @@ fn materials_bring_their_pictures() {
     let ball = d.nodes().iter().find(|n| n.name == "Ball").and_then(|n| n.mesh).unwrap();
     let own = index(&d.list("meshes")[ball]["primitives"][0]["material"]).unwrap();
     assert_eq!(d.list("materials")[own]["name"], "Red");
+}
+#[test]
+fn a_grey_picture_is_not_read_from_its_opacity() {
+    let grey = WOOD.replace("texture_channel = 1", "texture_channel = 4");
+    let level = "[gd_scene format=3]\n[ext_resource path=\"res://wood.tres\" id=\"1\"]\n[sub_resource \
+                 type=\"BoxMesh\" id=\"B\"]\nmaterial = ExtResource(\"1\")\n[node name=\"A\" \
+                 type=\"MeshInstance3D\"]\nmesh = SubResource(\"B\")\n";
+    let g = Game::new("grey", &[("a.tscn", level), ("wood.tres", grey.as_str()), ("art/none.txt", "")]);
+    RgbaImage::from_pixel(2, 2, Rgba([90, 90, 90, 255])).save(g.0.join("art/rough.png")).unwrap();
+    let d = g.open("a.tscn").unwrap();
+    let t = &d.list("materials")[0]["pbrMetallicRoughness"]["metallicRoughnessTexture"];
+    assert_eq!(d.image(index(&t["index"]).unwrap()).unwrap().get_pixel(0, 0).0, [255, 90, 255, 255]);
 }
 #[test]
 fn what_is_missing_is_named() {

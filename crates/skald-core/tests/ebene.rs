@@ -230,10 +230,10 @@ fn people_talk_in_a_flat_scene() {
     run(&mut g, &a, 120);
     let looks = |g: &mut Game, n: &str| g.eval(&format!("local e = world:find('{n}') return e.clip, e.flip")).unwrap();
     assert_eq!(g.eval("return over, canvas.at").unwrap(), format!("true {eye}"));
-    assert_eq!(looks(&mut g, "hero"), "\"idle_side\" true");
-    assert_eq!(looks(&mut g, "wren"), "\"idle_side\" false");
+    assert_eq!(looks(&mut g, "hero"), "idle_side true");
+    assert_eq!(looks(&mut g, "wren"), "idle_side false");
     g.eval("world:find('wren'):look(v2(2.5, 9))").unwrap();
-    assert_eq!(looks(&mut g, "wren"), "\"idle_up\" false");
+    assert_eq!(looks(&mut g, "wren"), "idle_up false");
 }
 #[test]
 fn a_figure_stands_in_a_scene_of_three_dimensions() {

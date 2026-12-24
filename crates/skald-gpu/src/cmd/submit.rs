@@ -31,6 +31,7 @@ impl Gpu {
             sides: 0,
             joined: 0,
             on_side: false,
+            sent: Default::default(),
         })
     }
 
@@ -79,6 +80,7 @@ impl Gpu {
             let queue = self.side.as_ref().filter(|_| s.side).map_or(self.queue, |o| o.queue);
             self.told(unsafe { self.dev.queue_submit2(queue, &[info], vk::Fence::null()) })?;
         }
+        cmd.sent.store(true, Ordering::Relaxed);
         self.frame.fetch_add(1, Ordering::Relaxed);
         let stale = match present {
             Some((sc, shots)) => match &sc.pacer {

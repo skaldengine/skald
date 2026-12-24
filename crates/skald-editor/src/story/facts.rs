@@ -186,6 +186,7 @@ fn field(ui: &mut Ui, r: Rect, salt: &str, f: &Fact, v: &Value) -> Option<Value>
             let whole = n.is_i64() || n.is_u64();
             let d = DragValue::new(&mut x).speed(if whole { 0.1 } else { 0.01 });
             let d = d.range(f.range[0].unwrap_or(f64::MIN)..=f.range[1].unwrap_or(f64::MAX));
+            let d = d.clamp_existing_to_range(false);
             let d = if whole { d.max_decimals(0) } else { d.max_decimals(3) };
             let hit = ui.add_sized(vec2(70.0, ROW - 2.0), d).changed();
             hit.then(|| if whole { json!(x.round() as i64) } else { json!((x * 1e3).round() / 1e3) })

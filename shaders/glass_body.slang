@@ -75,16 +75,15 @@ struct Ask {
 };
 
 /// Risse und Blasen auf einem Stück Weg: Flächen, an denen das Rauschen durch die Mitte geht.
-/// x: Deckkraft, y: Funkeln, z: wo
-float3 flaws(Glass g, float3 lp, float3 ld, float t, float j) {
-    static const int N = 9;
-    float dt = t / N, a = 0, glint = 0, at = 0;
+/// x: Deckkraft, y: Funkeln, z: wo. n: Schritte
+float3 flaws(Glass g, float3 lp, float3 ld, float t, float j, int n) {
+    float dt = t / n, a = 0, glint = 0, at = 0;
     float3 u = 1 / g.flaw_size;
     float3 q = lp * u, s = ld * u * dt;
     // Risse stehen hoch und laufen quer: das Feld ist in einer Richtung gestreckt
     static const float3 K = float3(1, .38, 1);
     float last = vnoise(q * K) - .5;
-    for (int k = 0; k < N; k++) {
+    for (int k = 0; k < n; k++) {
         float3 e = q + s;
         float v = vnoise(e * K) - .5;
         if (v * last < 0) {
@@ -131,7 +130,9 @@ float3 body(Frame* f, uint mat, uint inst, float3 o, float3 d, float t, inout fl
         float k = 1 / sq(max(length(float3(i->m0.x, i->m1.x, i->m2.x)), 1e-4));
         float3 lp = (i->m0.xyz * r.x + i->m1.xyz * r.y + i->m2.xyz * r.z) * k;
         float3 ld = (i->m0.xyz * d.x + i->m1.xyz * d.y + i->m2.xyz * d.z) * k;
-        float3 w = flaws(g, lp, ld, min(t, g.flaw_size * 8), rnd(s));
+        // Weit hinten im Körper genügt es gröber
+        int n = saves(f, T_GLASS_WEIGHT) && max(thr.r, max(thr.g, thr.b)) < .4 ? 5 : 9;
+        float3 w = flaws(g, lp, ld, min(t, g.flaw_size * 8), rnd(s), n);
         if (w.x > .003) {
             float3 l = lerp(float3(.85), g.haze_color, .5) * (w.x + w.y * 3);
             ask.add(f, thr * exp(-g.absorb * w.z) * l, o + d * w.z, 0, s);

@@ -11,7 +11,7 @@ local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you 
 local BOOK = data("songs")
 local GRADES = { { 0.95, "S" }, { 0.85, "A" }, { 0.70, "B" }, { 0, "C" } }
 local game
-store.song = store.song or 1
+store.song = math.min(store.song or 1, #BOOK.song) -- there may be fewer than last time
 
 local function again() game:go("ready") end
 

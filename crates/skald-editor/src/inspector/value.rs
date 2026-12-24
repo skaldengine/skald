@@ -118,8 +118,8 @@ fn color(ui: &mut Ui, v: &Value, same: bool, strength: bool) -> Option<Change> {
         }
         if strength {
             ui.spacing_mut().interact_size = vec2(40.0, 20.0);
-            ui.add(DragValue::new(&mut a).range(0.0..=1.0).speed(0.005).max_decimals(3))
-                .on_hover_text("How strongly it applies");
+            let d = DragValue::new(&mut a).range(0.0..=1.0).speed(0.005).max_decimals(3);
+            ui.add(d.clamp_existing_to_range(false)).on_hover_text("How strongly it applies");
         }
         if !same {
             ui.weak("—");

@@ -167,7 +167,12 @@ impl World {
                     self.watch(&name, p.born());
                     self.restore_place(&name);
                     self.announce(k, true);
-                    State::Here(own.into_iter().map(|id| (id, 0)).chain(p.ids()).collect())
+                    let ids = p.ids();
+                    // Erst jetzt wissen die Dinge, wohin sie gehören, und stehen alle da
+                    let wired = |i: &u32| self.get(*i).is_some_and(|e| e.parts.is_some());
+                    let new: Vec<u32> = ids.iter().map(|i| i.0).filter(wired).collect();
+                    self.unwired.extend(new);
+                    State::Here(own.into_iter().map(|id| (id, 0)).chain(ids).collect())
                 }
             },
             State::Here(ids) if d > z.desc.near * SLACK + 20.0 => {

@@ -45,6 +45,8 @@ impl View {
         let known = self.active.len() + self.calm.len();
         let (news, end) = shelf.since(self.read);
         self.read = end;
+        // Was gleich zur Ruhe kommt, gilt schon als angesehen und darf nicht zwischen den alten Ruhenden verloren gehen
+        let mut calm = std::mem::take(&mut self.calm);
         for id in std::mem::take(&mut self.active) {
             self.look(shelf, &eyes, id);
         }
@@ -54,6 +56,8 @@ impl View {
         let few = news.filter(|n| self.rest > 0 && n.len() < known * 2 + 500 && still);
         if let Some(ids) = few {
             self.rest -= 1;
+            calm.append(&mut self.calm);
+            self.calm = calm;
             ids.for_each(|id| self.look(shelf, &eyes, id));
             return;
         }
@@ -61,9 +65,7 @@ impl View {
         self.rest = OFTEN + self.seat as u32 % 8;
         self.from.clear();
         self.from.extend(eyes.iter().map(|e| (e.0, e.1.pos)));
-        for id in std::mem::take(&mut self.calm) {
-            self.look(shelf, &eyes, id);
-        }
+        calm.into_iter().for_each(|id| self.look(shelf, &eyes, id));
         if self.whole {
             (0..shelf.things.len()).for_each(|id| self.look(shelf, &eyes, id as u16));
         } else {

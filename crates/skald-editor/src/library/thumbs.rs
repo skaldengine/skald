@@ -140,6 +140,10 @@ impl Thumbs {
         }
         None
     }
+    /// Das Studio musste diesen Auftrag liegen lassen, er kommt als Nächstes wieder dran
+    pub fn again(&mut self, e: Entry) {
+        self.wanted.push(e);
+    }
     pub fn waiting(&self) -> usize {
         self.wanted.len()
     }

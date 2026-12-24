@@ -20,7 +20,7 @@ use crate::{
     see::space::Shelf,
     session::Session,
 };
-use anyhow::Result;
+use anyhow::{Context, Result};
 use cook::Kitchen;
 use files::Files;
 use serde_json::{Value, json};
@@ -63,7 +63,13 @@ impl Dev {
             anyhow::bail!("{why}");
         }
         let dir = root.join("cache/dev");
-        std::fs::create_dir_all(&dir)?;
+        std::fs::create_dir_all(&dir).with_context(|| {
+            format!(
+                "{} cannot be created. Skald keeps what it makes in the folder of the project: move the project to a \
+                 place you may write to",
+                dir.display()
+            )
+        })?;
         Ok(Self {
             root: root.clone(),
             dir,

@@ -16,9 +16,9 @@ From a double click to a finished game, without a command line.
 
 ### 1. Create a project
 
-On Windows, double click `skald.exe`. Elsewhere type `skald edit` in a folder that is not a game. The window with your projects opens, the first time at *New project*.
+On Windows, unpack the whole ZIP file first, then double click `skald.exe` in the new folder. The program is not signed: if Windows warns, choose *More info*, then *Run anyway*. Elsewhere type `skald edit` in a folder that is not a game. The window with your projects opens, the first time at *New project*.
 
-Choose *Third person*, type a name of the letters a–z, digits, `_` and `-`, or leave `mygame`, and press *Create project*. Its models and textures are made now, then the editor opens it. The first start takes longer than later ones, because everything is prepared for your graphics card.
+Choose *Third person*, type a name of the letters a–z, digits, `_` and `-`, or leave `mygame`, and press *Create project*. Its models and textures are made now, then the editor opens it. The first start takes longer than later ones, because everything is prepared for your graphics card: the picture says how far it is. If the game cannot be loaded, the reason stands there instead, for example a graphics card that can only show 2D games. The kinds with *2D* in their name run on such a card.
 
 The editor begins with its start page. Click the picture `start` under *Scenes*. If you would like to be shown around, click *First steps* instead, see [below](#first-steps).
 

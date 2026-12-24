@@ -141,16 +141,20 @@ fn chosen(ui: &mut Ui, p: &mut Vec<Stop>, k: usize) -> bool {
         }
         let one = |ui: &mut Ui, v: &mut f32, tip: &str| {
             let d = DragValue::new(v).range(0.0..=1.0).speed(0.005).max_decimals(3);
+            // Ansehen allein ändert nichts: Eine Deckung über 1 darf in der Datei stehen
+            let d = d.clamp_existing_to_range(false);
             ui.add_sized(vec2(w * 0.33 - 4.0, ROW - 2.0), d).on_hover_text(tip);
         };
         one(ui, &mut s[4], "Opacity");
         one(ui, &mut s[0], "When: 0 = born, 1 = gone");
         gone = widgets::mini(ui, icons::TRASH, "Remove this mark").clicked();
     });
-    let lo = k.checked_sub(1).map_or(0.0, |i| p[i][0]);
-    let hi = p.get(k + 1).map_or(1.0, |s| s[0]);
-    // Kein `clamp`: In einer Datei von Hand können Marken auch vor 0 liegen
-    p[k][0] = p[k][0].max(lo).min(hi);
+    if p[k][0] != old[0] {
+        let lo = k.checked_sub(1).map_or(0.0, |i| p[i][0]);
+        let hi = p.get(k + 1).map_or(1.0, |s| s[0]);
+        // Kein `clamp`: In einer Datei von Hand können Marken auch vor 0 liegen
+        p[k][0] = p[k][0].max(lo).min(hi);
+    }
     let changed = p[k] != old;
     if gone && p.len() > 1 {
         p.remove(k);
