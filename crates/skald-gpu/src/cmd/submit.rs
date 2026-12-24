@@ -104,7 +104,7 @@ impl Gpu {
         match unsafe { sc.loader.queue_present(self.queue, &info) } {
             Ok(stale) => Ok(stale),
             Err(vk::Result::ERROR_OUT_OF_DATE_KHR | vk::Result::SUBOPTIMAL_KHR) => Ok(true),
-            Err(e) => Err(e.into()),
+            Err(e) => self.told(Err(e)),
         }
     }
     /// Blockiert, bis alles bisher Abgeschickte fertig ist.
