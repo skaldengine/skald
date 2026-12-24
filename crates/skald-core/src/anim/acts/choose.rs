@@ -8,7 +8,7 @@ use super::{
             wrap_rad,
         },
     },
-    Shape,
+    MIRRORED, Shape,
 };
 use glam::Vec3;
 use std::sync::Arc;
@@ -69,7 +69,7 @@ fn ways(want: Vec3, have: Vec3) -> f32 {
 }
 fn pushes(p: &Push, s: &Shape) -> f32 {
     let far = s.push.with_y(0.0).length();
-    let mut c = if far < 0.03 { 4.0 } else { sq(p.dir.angle_between(s.push.with_y(0.0)) / 0.7) };
+    let mut c = if far < 0.03 { 4.0 } else { sq(p.dir.angle_between(s.push.with_y(0.0)) / 0.6) };
     // Ein leichter Stoß bewegt die Brust eine Handbreit, ein schwerer einen halben Meter
     c += 0.4 * sq((far.max(0.03) / (0.1 + 0.3 * p.speed).min(0.8)).ln() / 0.8);
     if let Some(at) = p.at {
@@ -95,7 +95,7 @@ fn weigh(c: &Clip, s: &Shape, w: &Want) -> Option<(f32, f32)> {
     cost += w.top.map_or(0.0, |t| sq((t - s.top) / 0.3));
     cost += if w.last == Some(c.name.as_str()) { 0.6 } else { 0.0 };
     // Bei Gleichstand das Original, nicht sein Spiegelbild
-    cost += if c.bones.as_ref().is_some_and(|b| b.mirror.is_some()) { 0.05 } else { 0.0 };
+    cost += if c.name.ends_with(MIRRORED) { 0.05 } else { 0.0 };
     let enter = |(t, r): &(f32, Row)| (0.6 * t + w.now.as_ref().map_or(0.0, |n| apart(n, r)), *t);
     let door = s.doors.iter().filter(|d| d.0 < until).map(enter).min_by(|a, b| a.0.total_cmp(&b.0));
     let (more, start) = door.unwrap_or((0.0, 0.0));

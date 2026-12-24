@@ -1,6 +1,6 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt. Geladen werden sie in `kind.rs`.
 mod act;
-pub use act::Task;
+pub use act::{Chosen, Task};
 
 use super::{HitDesc, Mount, Stance, Tie, Tied, World};
 use crate::{
@@ -168,8 +168,7 @@ pub struct Char {
     pub desc: Arc<CharDesc>,
     pub clips: Arc<ClipSet>,
     pub acts: Arc<Acts>,
-    /// Was sie zuletzt mit `act` gespielt hat
-    pub last_act: Option<String>,
+    pub last_act: Option<Chosen>,
     pub anim: Animator,
     /// Gewünschte Geschwindigkeit
     pub want: Vec3,

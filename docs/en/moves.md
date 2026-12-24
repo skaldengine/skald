@@ -307,6 +307,7 @@ skald look --at hero --debug 8      # skeleton, feet and paths as a picture
     "instead": [{ "motion": "hero/run", "at": 0.2, "total": 5.7 }] },
   "layers": [{ "name": "wounded", "weight": 0.4, "because": { "pain": 0.4 } }],
   "body": { "drift_cm": 6.2, "lean": 3.5, "fade_left": 0.12, "feet": ["stands", "swings"] },
+  "act": { "asked": "dodge", "clip": "dodge_left", "cost": 0.4, "instead": { "clip": "roll", "cost": 2.2 } },
   "waiting": [{ "state": "guard", "when": "armed", "now": { "armed": 0 } }]
 }
 ```

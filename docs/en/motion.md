@@ -184,11 +184,11 @@ clips = ["slash_*", "thrust"]
 | Key | Default | |
 |---|---|---|
 | `clips` | by name | Names from `anims/`. `*` stands for any characters |
-| `mirror` | false | Also use each one with left and right swapped, called `<clip>_mirrored`. For recordings of people. A weapon changes hands with it, so not for blows with a sword |
+| `mirror` | false | Also use each one with left and right swapped, called `<clip>_mirrored`. For people only. A weapon changes hands with it, so not for blows with a sword |
 | `swing` | 30 | If no recording goes exactly there, the character turns by up to this many degrees |
 | `fade` | 0.12 | Seconds from the old movement into the new one |
 
-If the wrong one plays, look at the list: `skald eval "return world:find('hero'):acts('dodge', { way = v3(2,0,0) })"` shows every clip with its `cost`, the best first, and plays nothing. A cost of 1 is a difference that is easy to see. If even the best one costs more than 3, a recording is missing.
+If the wrong one plays, `skald anim explain hero` says what was asked last, what it cost and what came second. To look at all of them: `skald eval "return world:find('hero'):acts('dodge', { way = v3(2,0,0) })"` lists every clip with its `cost`, the best first, and plays nothing. A cost of 1 is a difference that is easy to see. If even the best one costs more than 3, a recording is missing.
 
 Some names the engine plays by itself once they are in the file: `[act.flinch]`, `[act.stagger]` and `[act.knee]` when [something hits](physics.md#hits) the character, `[act.mantle]`, `[act.vault]` and others when it [climbs](traversal.md#recordings-for-climbing).
 

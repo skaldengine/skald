@@ -248,7 +248,7 @@ clips = ["hit_heavy_*"]
 mirror = true
 ```
 
-`[act.knee]` works the same way. A recorded flinch only plays while no other clip runs, so nobody is stopped in the middle of an attack by a pebble. The calculated flinch comes on top, weaker, which makes two hits with the same recording look different. Without these entries everything is calculated.
+`[act.knee]` works the same way. A recorded flinch only plays while no other clip runs, so nobody is stopped in the middle of an attack by a pebble. The calculated flinch comes on top, weaker, which makes two hits with the same recording look different. Without these entries, or if no recording goes in the direction of the blow, everything is calculated.
 
 Riders, drivers and climbers only flinch, and so do animals unless it makes them stagger or fall. `e:strike` remains the call for a limb that should hang loose for a moment.
 

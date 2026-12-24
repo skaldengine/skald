@@ -1,12 +1,9 @@
 //! Hat die Figur Aufnahmen fürs Klettern, wird je Hindernis die genommen, die am besten passt: eine für die Mauer bis zum
 //! Bauch, eine andere für die Kante über dem Kopf. Den Weg und die Griffe bestimmt weiter die ertastete Geometrie.
 use super::{clips, ctx::wrap, way::Way};
-use crate::anim::{Acts, Clip, ClipSet, Want, beat, beat_at, choose};
+use crate::anim::{Acts, Clip, ClipSet, FITS, Want, beat, beat_at, choose};
 use glam::{Quat, Vec3};
 use std::sync::Arc;
-
-/// Passt keine besser als so, bleibt es bei den eingebauten Haltungen
-const WORST: f32 = 6.0;
 
 /// Welche Aufnahmen zur Wahl stehen
 #[derive(Clone, Debug)]
@@ -75,7 +72,7 @@ impl Choice {
             last: self.last.as_deref(),
             ..Want::default()
         };
-        choose(all, &want, true).into_iter().next().filter(|p| p.cost < WORST).map(|p| p.clip)
+        choose(all, &want, true).into_iter().next().filter(|p| p.cost < FITS).map(|p| p.clip)
     }
 }
 

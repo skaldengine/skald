@@ -13,12 +13,16 @@ pub use choose::{Pick, Push, Want, choose};
 pub(super) use shape::Shape;
 
 use super::{
-    clip::{Clip, ClipSet},
+    clip::{Clip, ClipSet, Key},
     side::like,
 };
 use anyhow::{Result, ensure};
+use glam::Vec3;
 use serde::Deserialize;
 use std::{collections::BTreeMap, sync::Arc};
+
+/// Kostet auch die beste mehr, passt keine: Dann ist besser, was die Engine selbst rechnet
+pub const FITS: f32 = 6.0;
 
 /// `[act.<name>]` in einer Figurendatei
 #[derive(Clone, Deserialize, Debug, PartialEq)]
@@ -55,12 +59,16 @@ fn says(clip: &str, name: &str) -> bool {
     !own.is_empty() && all.windows(own.len()).any(|w| w == own)
 }
 /// Dieselbe Aufnahme mit vertauschten Seiten
-fn mirrored(c: &Clip, name: String) -> Option<Clip> {
-    let mut b = c.bones.clone().filter(|_| c.keys.is_empty())?;
-    let other = Arc::new(b.skel.mirror());
-    b.base = b.base.map(|p| Arc::new(p.mirrored(&other)));
-    b.mirror = if b.mirror.is_some() { None } else { Some(other) };
-    Some(Clip { name, bones: Some(b), baked: Default::default(), shape: Default::default(), ..c.clone() })
+fn mirrored(c: &Clip, name: String) -> Clip {
+    let bones = c.bones.clone().map(|mut b| {
+        let other = Arc::new(b.skel.mirror());
+        b.base = b.base.map(|p| Arc::new(p.mirrored(&other)));
+        b.mirror = if b.mirror.is_some() { None } else { Some(other) };
+        b
+    });
+    let turn = |k: &Key| Key { pose: k.pose.mirrored(), mv: k.mv * Vec3::new(-1.0, 1.0, 1.0), ..k.clone() };
+    let keys = c.keys.iter().map(turn).collect();
+    Clip { name, keys, bones, baked: Default::default(), shape: Default::default(), ..c.clone() }
 }
 
 impl Acts {
@@ -88,7 +96,7 @@ impl Acts {
                 for n in found.clone().iter().filter(|n| !n.ends_with(MIRRORED)) {
                     let other = format!("{n}{MIRRORED}");
                     if !clips.0.contains_key(&other) {
-                        let Some(c) = mirrored(&clips.0[n], other.clone()) else { continue };
+                        let c = mirrored(&clips.0[n], other.clone());
                         clips.0.insert(other.clone(), Arc::new(c));
                     }
                     found.push(other);

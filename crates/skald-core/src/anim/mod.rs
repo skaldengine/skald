@@ -39,7 +39,7 @@ mod wheel;
 
 #[cfg(test)]
 pub(crate) use acts::tests::climber;
-pub use acts::{ActDesc, Acts, Pick, Push, Want, beat, beat_at, choose};
+pub use acts::{ActDesc, Acts, FITS, Pick, Push, Want, beat, beat_at, choose};
 pub use animator::{Animator, Footfall, Input, Line};
 pub use beast::{BeastDesc, Plan, SeatDesc, parse as parse_beast};
 pub use clip::{Clip, ClipSet, EventDesc};

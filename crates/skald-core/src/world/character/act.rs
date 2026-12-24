@@ -34,6 +34,16 @@ pub struct Task {
     pub speed: Option<f32>,
     pub hold: bool,
 }
+/// Was sie zuletzt so gespielt hat und warum
+#[derive(Clone, Debug)]
+pub struct Chosen {
+    /// Was sie tun sollte
+    pub what: String,
+    pub clip: String,
+    pub cost: f32,
+    /// Die nächstbeste
+    pub next: Option<(String, f32)>,
+}
 /// Winkel am Boden, 0 = nach vorn
 fn heading(v: Vec3) -> f32 {
     (-v.x).atan2(-v.z)
@@ -77,7 +87,7 @@ impl World {
             top: None,
             until: t.until.as_deref(),
             now: c.anim.bearing(here, e.scale.x, self.dt),
-            last: c.last_act.as_deref(),
+            last: c.last_act.as_ref().map(|a| a.clip.as_str()),
         };
         let all = choose(pool, &want, c.anim.rig.human());
         let until = t.until.as_deref().unwrap_or("");
@@ -87,7 +97,8 @@ impl World {
     /// Die beste davon spielen. Gibt ihren Namen und ihre Dauer zurück
     pub fn act(&mut self, id: u32, name: &str, t: &Task) -> Result<(String, f32)> {
         let (d, mut all) = self.acts(id, name, t)?;
-        let Pick { clip, start, .. } = all.swap_remove(0);
+        let next = all.get(1).map(|p| (p.clip.name.clone(), p.cost));
+        let Pick { clip, start, cost } = all.swap_remove(0);
         let e = self.get_mut(id).context("only characters can act")?;
         let (at, scale) = (e.pos, e.scale.x);
         let c = e.char.as_mut().context("only characters can act")?;
@@ -115,7 +126,7 @@ impl World {
         if let Some(s) = t.within {
             c.anim.arrive(until, s);
         }
-        c.last_act = Some(clip.name.clone());
+        c.last_act = Some(Chosen { what: name.into(), clip: clip.name.clone(), cost, next });
         let left = c.anim.left().unwrap_or((clip.len - start) / speed.max(0.01));
         Ok((clip.name.clone(), left))
     }

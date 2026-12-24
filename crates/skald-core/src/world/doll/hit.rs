@@ -2,7 +2,7 @@
 //! kostet Schritte, ein Schlag gegen das Bein zwingt auf ein Knie, und was zu stark ist, wirft um.
 use super::{FallDesc, Fate};
 use crate::{
-    anim::{Area, kneel},
+    anim::{Area, FITS, kneel},
     world::{Task, World},
 };
 use anyhow::{Context, Result};
@@ -118,13 +118,17 @@ impl World {
             return Ok(r);
         }
         // Aufgenommene Treffer unterbrechen keine Aktion, solange sie nur zucken lassen
-        let shown = match r {
+        let could = match r {
             Reaction::Flinch => c.anim.running().is_none(),
             Reaction::Stagger | Reaction::Knee => true,
             _ => false,
         } && !hangs
             && c.mount.is_none()
             && c.acts.has(r.name());
+        // Gibt es keine in diese Richtung, ist die gerechnete Reaktion besser als eine falsche
+        let task = Task { push: Some(impulse / mass), at: Some(at), ..Task::default() };
+        let shown = could && self.acts(id, r.name(), &task)?.1.first().is_some_and(|p| p.cost < FITS);
+        let c = self.get_mut(id).and_then(|e| e.char.as_mut()).context("the character is gone")?;
         // Den Hauptteil zeigt dann die Aufnahme, der Rest macht jeden Treffer anders
         let jerk = impulse.normalize_or_zero() * d.jerk(speed) * if shown { 0.4 } else { 1.0 };
         if r != Reaction::None && jerk != Vec3::ZERO {
@@ -146,8 +150,7 @@ impl World {
                 (c.vel, c.reel) = before;
                 c.attack = None;
             }
-            let push = impulse / mass;
-            self.act(id, r.name(), &Task { push: Some(push), at: Some(at), ..Task::default() })?;
+            self.act(id, r.name(), &task)?;
         }
         Ok(r)
     }

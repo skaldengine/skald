@@ -269,6 +269,10 @@ credit = "Universal Animation Library 1 by Quaternius, CC0 1.0"
 file = "ual1/files/AnimationLibrary_Godot_Standard.glb"
 clip = "Death01"
 credit = "Universal Animation Library 1 by Quaternius, CC0 1.0"
+[source.climb_1m]
+file = "ual2/files/UAL2_Standard.glb"
+clip = "ClimbUp_1m_RM"
+credit = "Universal Animation Library 2 by Quaternius, CC0 1.0"
 [source.torch]
 file = "ual1/files/AnimationLibrary_Godot_Standard.glb"
 clip = "Idle_Torch_Loop"
@@ -502,6 +506,11 @@ face = "file"
 [[take]]
 name = "death"
 source = "death"
+face = "file"
+[[take]]
+name = "climb_1m"
+source = "climb_1m"
+rate = 60
 face = "file"
 [[take]]
 name = "torch"
