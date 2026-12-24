@@ -1,5 +1,5 @@
 -- Weltenflug, was oben fliegt: Raben über Turm und Burg, der weiße Drache.
-local camera, creature = require("skald/camera"), require("skald/creature")
+local creature, cutscene = require("skald/creature"), require("skald/cutscene")
 local H = {}
 local raben, drache = {}, nil
 
@@ -35,7 +35,7 @@ function H.start()
 end
 
 local function drache_fliegt(dt)
-    local t = camera.time or 0
+    local t = cutscene.clock
     drache.t = t - dt
     creature.update(dt)
     -- Er ruft einmal aus der Ferne und einmal ganz nah
