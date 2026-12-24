@@ -591,6 +591,7 @@ snow = 0.0
 | `cutout` | false | The alpha of the colour texture cuts out the shape, and light shines through: leaves, grass, ferns. `skald import` sets it. |
 | `cloth` | false | Soft sheen at grazing angles |
 | `fabric` | – | Values of [fabric](materials.md#fabric): threads, fuzz, hanging folds. Includes `cloth`, needs no textures |
+| `burns` | – | Values of [fire](materials.md#fire): it catches fire, passes it on and turns black. `burns = {}` = like wood |
 | `fur` | false | Hair: highlights along the strands, light from behind, wind. See [Fur](beasts.md#fur). |
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |

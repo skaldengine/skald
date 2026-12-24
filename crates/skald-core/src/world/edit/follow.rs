@@ -145,6 +145,7 @@ impl World {
         self.models = grounds(a, &mats, self.scape.as_deref())?;
         self.shades.renew(a, &mats)?;
         self.decal_materials = mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect();
+        self.fires.learn(crate::world::fires::kinds(&mats, &self.effects)?);
         self.materials = mats.into_iter().map(|m| m.0).collect();
         Ok(())
     }

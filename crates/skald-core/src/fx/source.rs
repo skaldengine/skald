@@ -5,6 +5,14 @@ use glam::{Quat, Vec3};
 use skald_render::{EffectGust, Shade, VolumeView};
 use std::sync::Arc;
 
+/// Teil eines Dings, auf dem es gerade brennt: Mitte in dessen Richtungen und Umkreis, in Metern
+#[derive(Clone, Copy)]
+pub struct Patch {
+    pub at: Vec3,
+    pub reach: f32,
+    /// Höhe der Flammen, 0 bis 1
+    pub power: f32,
+}
 #[derive(Clone)]
 pub struct Source {
     pub id: u32,
@@ -31,6 +39,8 @@ pub struct Source {
     pub values: Shade,
     /// Mitte und halbe Kanten des Dings, dem sie folgt, in dessen Richtungen. Nur wenn es ringsum brennen soll
     pub body: Option<(Vec3, Vec3)>,
+    /// Nur hier auf dem Ding. Der Ort der Quelle ist dann die Mitte davon
+    pub patch: Option<Patch>,
     /// Ort im letzten Schritt: Dazwischen verteilen sich die Teilchen, sonst entstünden Klumpen
     last: Vec3,
     pub(super) age: f32,
@@ -40,6 +50,8 @@ pub struct Source {
 }
 /// Wer in einem Schritt weiter kommt, ist nicht geflogen, sondern woanders hingestellt. Meter
 const LEAP: f32 = 30.0;
+/// `EffectBatch::shape`: ein Teil der Oberfläche
+const SPOT: u32 = 4;
 
 impl Source {
     pub fn new(id: u32, effect: Arc<EffectDesc>, pos: Vec3) -> Self {
@@ -61,6 +73,7 @@ impl Source {
             hidden: false,
             values: Shade::new(),
             body: None,
+            patch: None,
             last: Vec3::NAN,
             age: 0.0,
             warned: false,
@@ -138,7 +151,8 @@ impl Source {
         let (t, k) = (self.age, self.id as f32 * 1.7);
         let wave = (t * 11.0 + k).sin() * 0.6 + (t * 23.0 + k * 2.0).sin() * 0.4;
         let left = if l.life > 0.0 { (1.0 - t / l.life).max(0.0).powi(2) } else { 1.0 };
-        let power = l.power * (1.0 + l.flicker * wave).max(0.0) * left * self.rate.min(1.5) * self.light;
+        let strong = self.patch.map_or(self.rate.min(1.5), |p| p.power);
+        let power = l.power * (1.0 + l.flicker * wave).max(0.0) * left * strong * self.light;
         let color = std::array::from_fn(|i| l.color[i] * self.tint[i]);
         let pos = self.pos + self.rot * l.at * self.scale;
         (power > 0.0).then_some(((pos, color, power * self.scale, l.range), l.fog, self.id))
@@ -209,6 +223,10 @@ impl Fx {
                 b.outward *= k.sqrt();
                 b.size = b.size.map(|v| v * k);
                 b.tint = s.tint;
+                if let Some(p) = s.patch.filter(|_| b.thing > 0) {
+                    // Oberfläche nur in diesem Umkreis, siehe `born` in effect_step.slang
+                    (b.shape, b.pos, b.area) = (SPOT, s.pos.into(), [p.reach; 3]);
+                }
             });
             if let Err(e) = r
                 && !std::mem::replace(&mut s.warned, true)

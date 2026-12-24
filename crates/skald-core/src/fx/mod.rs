@@ -25,7 +25,7 @@ pub use burst::FxDesc;
 pub use lamps::flown;
 pub use ribbon::beam;
 pub use ring::RingDesc;
-pub use source::Source;
+pub use source::{Patch, Source};
 pub use stock::Scenery;
 pub use tracer::TracerDesc;
 pub use trail::TrailDesc;

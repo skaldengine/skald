@@ -128,6 +128,7 @@ impl UserData for Ent {
         flat_thing::fields(f);
         character::fields(f);
         physics::fields(f);
+        super::fire::fields(f);
         mind::fields(f);
         super::motion::fields(f);
         beast::fields(f);
@@ -180,6 +181,7 @@ impl UserData for Ent {
         flat_puppet::methods(m);
         character::methods(m);
         physics::methods(m);
+        super::fire::methods(m);
         mind::methods(m);
         super::motion::methods(m);
         super::strain::methods(m);

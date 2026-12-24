@@ -18,7 +18,10 @@ pub const LOOKS: &[&str] = &[
     "smoke", "glow", "spark", "chunk", "flame", "drop", "leaf", "mote", "flash", "star", "shard", "paper", "bubble",
     "haze", "shock",
 ];
-const TOP: &[Line] = &[("range", "Seen from this far away", "The whole effect", Log(5.0, 1000.0, " m"))];
+const TOP: &[Line] = &[
+    ("range", "Seen from this far away", "The whole effect", Log(5.0, 1000.0, " m")),
+    ("ignites", "Sets on fire what burns", "The whole effect", Range(0.0, 10.0, " m")),
+];
 const EMITTER: &[Line] = &[
     ("name", "Name", "Look", Auto),
     ("look", "Kind of particle", "Look", Choice(LOOKS)),
@@ -210,7 +213,8 @@ mod tests {
         ];
         for (kind, v) in all {
             for k in v.as_object().unwrap().keys() {
-                let part = kind.is_empty() && k != "range" || kind == "emitter" && k == "light";
+                let part =
+                    kind.is_empty() && !["range", "ignites"].contains(&k.as_str()) || kind == "emitter" && k == "light";
                 assert!(
                     part || of(kind).iter().any(|f| f.path == *k),
                     "[{kind}] {k} needs a line in effects/fields.rs"

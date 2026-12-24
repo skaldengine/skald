@@ -11,6 +11,8 @@ use skald_render::{Camera, Lamp};
 /// Schallgeschwindigkeit in m/s
 const SOUND: f32 = 343.0;
 const COLOR: Vec3 = Vec3::new(0.72, 0.82, 1.0);
+/// Wo er einschlägt, brennt, was brennen kann: Umkreis in Metern und wie viele Sekunden an einer Flamme er zählt
+const STRIKE: (f32, f32) = (2.5, 30.0);
 
 #[derive(Clone, Default)]
 pub struct Storm {
@@ -129,6 +131,9 @@ impl Weather {
         let pitch = (1.12 - dist / 12_000.0).clamp(0.7, 1.12) * r.range(0.93, 1.07);
         self.storm.thunder.push(Thunder { after: dist / SOUND, pos: at, dist, pitch });
         (self.storm.at, self.storm.age, self.storm.strokes) = (cloud, 0.0, strokes);
+        if ground {
+            w.scorch(at, STRIKE.0, STRIKE.1);
+        }
         w.events.push(Event::Lightning { pos: at, distance: dist, ground });
     }
     /// Der Blitz beleuchtet das Land wie eine ferne, sehr starke Lampe

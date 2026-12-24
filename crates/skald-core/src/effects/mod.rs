@@ -103,6 +103,7 @@ impl Library {
     fn check_one(&self, d: &EffectDesc) -> Result<()> {
         let some = !d.emitter.is_empty() || !d.volume.is_empty() || d.light.is_some() || d.push.is_some();
         ensure!(some, "an effect needs at least one [[emitter]], a [[volume]], a [push] or a [light]");
+        ensure!((0.0..=50.0).contains(&d.ignites), "ignites is a distance in metres, from 0 to 50");
         if let Some(f) = &d.flow {
             f.check().context("[flow]")?;
         }

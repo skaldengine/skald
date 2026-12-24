@@ -1,5 +1,6 @@
 //! Alles, was auf der Grafikkarte liegt: Netze, Texturen, Materialien.
 mod art;
+mod burn;
 mod clear;
 mod commit;
 mod decal;
@@ -22,6 +23,7 @@ mod stream;
 mod texture;
 
 pub use art::{Art, Levels};
+pub use burn::BurnDesc;
 pub(crate) use clear::Clear;
 pub use decal::DecalDesc;
 pub use desc::{LayerDesc, MaterialDesc};

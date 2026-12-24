@@ -158,6 +158,7 @@ range = 6
 | Key | Default | |
 |---|---|---|
 | `range` | 60 | Nothing starts farther away from the camera than this, metres |
+| `ignites` | 0 | Sets things on fire up to this many metres away, if their material [burns](materials.md#fire). It heats like four seconds beside a flame when it starts, and like a flame as long as it runs. `explosion`, `grenade` and `fire_pool` of the library have it |
 
 | Key of `[[emitter]]` | Default | |
 |---|---|---|
@@ -313,7 +314,7 @@ fuel = 2.5
 
 That is all it needs beside the emitters of the effect. Only fires near a camera flow, and only as many as the option `graphics.smoke` allows: 1, 2, 3 or 4 from `low` to `ultra`, none with `off`. All others stay particles. The two change softly: as the calculated smoke appears, the emitters with the look `smoke` and `flame` and the `[[volume]]` of the same effect step back, and the other way round. So an effect needs both, and should look alike in both. Fires of the same effect that stand close together share a box.
 
-`explosion`, `grenade`, `fire_pool`, `smoke_column`, `smoke_grenade` and `burning` of the library have a `[flow]`. `campfire`, `torch` and `brazier` have none, because their flame is the `fire` of the entity. Smoke alone goes well with it: `heat = 0.1`, `fuel = 0`.
+`explosion`, `grenade`, `fire_pool`, `smoke_column`, `smoke_grenade` and `burning` of the library have a `[flow]`, so things that [catch fire](materials.md#fire) flow too. `campfire`, `torch` and `brazier` have none, because their flame is the `fire` of the entity. Smoke alone goes well with it: `heat = 0.1`, `fuel = 0`.
 
 The time for all of it is fixed, 0.8, 1.3, 2 or 3.5 ms per picture from `low` to `ultra`. If a card needs longer, each grid is calculated in fewer pictures and drawn with fewer steps, and in between the smoke glides on. Pictures of `skald shot` and `skald film` do not depend on that. `skald perf` lists the passes `flow` and `smoke`.
 

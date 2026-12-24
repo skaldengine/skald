@@ -866,3 +866,11 @@ at = 20
 name = "koepfe_dorf_rain"
 scene = "koepfe_dorf"
 at = 85
+[[picture]]
+name = "brand_row"
+scene = "brand"
+at = 14
+[[picture]]
+name = "brand_ash"
+scene = "brand"
+at = 80

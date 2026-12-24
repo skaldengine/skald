@@ -3,6 +3,7 @@
 mod back;
 mod body;
 mod broken;
+mod burnt;
 mod fresh;
 mod here;
 mod slots;

@@ -10,6 +10,8 @@ use skald_render::Shade;
 pub struct EffectDesc {
     /// Weiter weg von der Kamera entsteht nichts, Meter
     pub range: f32,
+    /// So weit setzt er in Brand, was aus einem Stoff mit `burns` ist, Meter. 0 = gar nicht
+    pub ignites: f32,
     pub emitter: Vec<EmitterDesc>,
     /// Gerechneter Rauch und Brand
     pub volume: Vec<VolumeDesc>,
@@ -22,7 +24,16 @@ pub struct EffectDesc {
 }
 impl Default for EffectDesc {
     fn default() -> Self {
-        Self { range: 60.0, emitter: vec![], volume: vec![], flow: None, push: None, light: None, sound: None }
+        Self {
+            range: 60.0,
+            ignites: 0.0,
+            emitter: vec![],
+            volume: vec![],
+            flow: None,
+            push: None,
+            light: None,
+            sound: None,
+        }
     }
 }
 

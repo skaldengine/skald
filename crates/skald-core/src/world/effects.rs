@@ -9,6 +9,9 @@ use anyhow::{Context, Result};
 use glam::Vec3;
 use skald_render::Shade;
 
+/// So viele Sekunden an einer Flamme zählt der Augenblick, in dem ein Effekt mit `ignites` beginnt
+const SPLASH: f32 = 4.0;
+
 impl World {
     /// Teilchen ausstoßen, deren Werte der Aufrufer nennt
     pub fn burst(&mut self, d: &FxDesc, n: u32) -> Result<()> {
@@ -46,7 +49,9 @@ impl World {
             };
             self.audio.push(AudioCmd::Play { name: n.name, how });
         }
+        let (hot, at) = (s.effect.ignites * s.scale, s.pos);
         self.fx.sources.push(s);
+        self.scorch(at, hot, SPLASH);
         Ok(id)
     }
     /// Name der Oberfläche eines Dings, 0 = Gelände an der Stelle `at`
@@ -82,7 +87,10 @@ impl World {
     fn pursue(&self, s: &mut Source) {
         let Some(e) = s.follow.and_then(|f| self.get(f)) else { return };
         // Quellen aus `fx:emitter` bleiben aufrecht, wie sie es immer taten
-        s.pos = e.pos + e.rot * (s.offset * if s.name.is_empty() { Vec3::ZERO } else { e.scale });
+        s.pos = match &s.patch {
+            Some(p) => e.pos + e.rot * p.at,
+            None => e.pos + e.rot * (s.offset * if s.name.is_empty() { Vec3::ZERO } else { e.scale }),
+        };
         if !s.name.is_empty() {
             s.rot = e.rot * s.turn;
         }

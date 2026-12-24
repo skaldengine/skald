@@ -240,19 +240,26 @@ fn herd(s: &Source, d: &FlowDesc) -> FlowSource {
     let k = s.scale;
     // Ein Ding, das brennt, brennt ringsum, soweit seine Maße bekannt sind
     let (at, half) = match s.body.filter(|_| d.shape == Shape::Surface) {
-        Some((at, half)) => (at, half + 0.06),
+        Some((mid, half)) => match s.patch {
+            Some(p) => {
+                let (lo, hi) = ((mid - half).max(p.at - p.reach), (mid + half).min(p.at + p.reach));
+                ((lo + hi) * 0.5 - p.at, ((hi - lo) * 0.5).max(Vec3::ZERO) + 0.06)
+            }
+            None => (mid, half + 0.06),
+        },
         None => (d.at * k, d.area * k),
     };
     let back: Quat = s.rot.inverse();
     let size = half.max_element().max(0.05);
+    let strong = s.patch.map_or(s.rate.min(2.0), |p| p.power);
     FlowSource {
         pos: (s.pos + s.rot * at).into(),
         heat: d.heat,
         half: half.into(),
-        fuel: d.fuel * s.rate.min(2.0),
+        fuel: d.fuel * strong,
         back: back.into(),
         vel: (s.rot * d.vel * k.sqrt()).into(),
-        soot: d.smoke * s.rate.min(2.0),
+        soot: d.smoke * strong,
         grain: (1.6 / size).clamp(0.6, 9.0),
         ragged: d.ragged,
         seed: (s.id % 512) as f32 * 3.7,

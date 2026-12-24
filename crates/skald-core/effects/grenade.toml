@@ -1,5 +1,6 @@
 # Hand grenade: a short hard flash, dust along the ground, splinters. 5 m across
 range = 400
+ignites = 2.0
 [[emitter]]
 name = "flash"
 look = "flash"

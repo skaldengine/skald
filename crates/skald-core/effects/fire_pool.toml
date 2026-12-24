@@ -1,5 +1,6 @@
 # Burning liquid on the ground, 3 m across. Runs until it is stopped
 range = 200
+ignites = 1.8
 [[emitter]]
 name = "flames"
 look = "flame"

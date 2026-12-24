@@ -1,5 +1,6 @@
 # Fire ball, sparks, stones that trail off, a cloud that stays
 range = 300
+ignites = 3.5
 [[emitter]]
 name = "fire"
 burst = 26

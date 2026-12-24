@@ -126,7 +126,8 @@ pub struct EffectBatch {
     /// Weg der Quelle in der Zeit `span`
     pub step: [f32; 3],
     pub kind: u32,
-    /// Halbe Kanten des Ortes, `shape`: 0 Kasten, 1 Kugel, 2 Ring, 3 Oberfläche eines Dings
+    /// Halbe Kanten des Ortes, `shape`: 0 Kasten, 1 Kugel, 2 Ring, 3 Oberfläche eines Dings, 4 nur, was davon
+    /// höchstens `area[0]` von `pos` weg ist
     pub area: [f32; 3],
     pub shape: u32,
     pub vel: [f32; 3],
@@ -145,7 +146,7 @@ pub struct EffectBatch {
     pub first: u32,
     /// Platz der Quelle in `EffectsView::homes`, 0 = keiner
     pub home: u32,
-    /// Bei `shape` 3 das Ding, auf dem sie entstehen: im Spiel seine Kennung, für die Karte seine Zeile + 1
+    /// Bei `shape` 3 und 4 das Ding, auf dem sie entstehen: im Spiel seine Kennung, für die Karte seine Zeile + 1
     pub thing: u32,
     /// Vom Renderer gesetzt: Dreiecke einer Figur
     pub tris: u32,
