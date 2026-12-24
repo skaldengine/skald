@@ -11,10 +11,18 @@ pub use portal::Portal;
 pub use room::{Room, corner};
 pub use route::{Heard, Route};
 
-use crate::{audio::book::Surfaces, scene::SceneSound, world::World};
+use crate::{
+    audio::book::Surfaces,
+    scene::SceneSound,
+    world::{Entity, World},
+};
 use echo::Walls;
 use glam::{Vec3, Vec3Swizzles};
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::HashMap,
+    hash::{DefaultHasher, Hash, Hasher},
+    sync::Arc,
+};
 use trace::Chain;
 
 /// Mittlere Frequenz der drei Bänder in Hz
@@ -32,8 +40,8 @@ pub struct Acoustics {
     /// Oberfläche von Gelände und allem Unbekannten
     ground: u16,
     walls_are: u16,
-    /// Oberfläche je Modell
-    known: HashMap<String, u16>,
+    /// Oberfläche zu allem, woran sie hängt, siehe [`look`]
+    known: HashMap<u64, u16>,
     chains: Vec<Chain>,
     next: usize,
     count: u32,
@@ -45,6 +53,12 @@ pub struct Acoustics {
     ear: Vec3,
     /// Strahlen im letzten Bild
     pub spent: usize,
+}
+/// Zwei Dinge desselben Modells sind nicht aus demselben: Eines hat andere Materialien, das andere ein Stichwort
+fn look(e: &Entity) -> u64 {
+    let mut h = DefaultHasher::new();
+    (&e.model, &e.paint, &e.tags).hash(&mut h);
+    h.finish()
 }
 impl Acoustics {
     pub fn new(desc: &SceneSound, surfaces: Arc<Surfaces>) -> Self {
@@ -69,12 +83,20 @@ impl Acoustics {
     /// Oberfläche des Dings mit diesem Modell und diesen Materialien
     pub fn surface(&mut self, w: &World, entity: u32) -> u16 {
         let Some(e) = w.get(entity).filter(|_| entity != 0) else { return self.ground };
-        if let Some(s) = self.known.get(&e.model) {
+        let look = look(e);
+        if let Some(s) = self.known.get(&look) {
             return *s;
         }
         let s = w.surface_of(&self.surfaces, e).map_or(self.walls_are, |s| s as u16);
-        self.known.insert(e.model.clone(), s);
+        self.known.insert(look, s);
         s
+    }
+    /// Dasselbe, ohne nachzuschlagen: Was noch kein Strahl traf, ist eine Wand wie jede
+    fn surface_known(&self, w: &World, entity: u32) -> u16 {
+        match w.get(entity).filter(|_| entity != 0) {
+            Some(e) => self.known.get(&look(e)).copied().unwrap_or(self.walls_are),
+            None => self.ground,
+        }
     }
     /// Durchgänge der geladenen Orte
     fn renew(&mut self, w: &World) {
@@ -152,7 +174,7 @@ impl World {
         own.map_or_else(|| self.scene.sound.ground.clone(), |i| all.get(i).name.clone())
     }
     /// Oberfläche nach den Materialien und dem Namen des Modells
-    pub fn surface_of(&self, s: &Surfaces, e: &crate::world::Entity) -> Option<usize> {
+    pub fn surface_of(&self, s: &Surfaces, e: &Entity) -> Option<usize> {
         let painted = |m: &String| e.paint.as_ref().and_then(|p| p.get(m)).unwrap_or(m).clone();
         let mats: Vec<String> = self.materials_of(&e.model).iter().map(painted).collect();
         let names = mats.iter().map(|m| m.as_str()).chain([e.model.as_str()]);

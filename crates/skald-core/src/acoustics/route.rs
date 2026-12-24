@@ -112,8 +112,7 @@ impl Acoustics {
         let Some(x) = Self::cast(w, h, a, d, l).filter(|x| own == 0 || x.entity != own) else { return [1.0; 3] };
         let back = Self::cast(w, h, b, -d, l).map_or(0.0, |x| x.dist);
         let thick = (l - x.dist - back).clamp(0.03, 4.0);
-        let model = w.get(x.entity).map(|e| e.model.as_str());
-        let s = model.and_then(|m| self.known.get(m)).copied().unwrap_or(self.ground);
+        let s = self.surface_known(w, x.entity);
         let mass = self.surfaces.get(s as usize).density * thick;
         HZ.map(|hz| skald_sound::gain(-(20.0 * (mass * hz).log10() - 47.0).clamp(0.0, 80.0)))
     }

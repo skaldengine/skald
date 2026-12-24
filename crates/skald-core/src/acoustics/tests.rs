@@ -48,6 +48,22 @@ fn a_camera_without_a_place_leaves_the_room_as_it_is() {
     assert!(a.room.path.is_finite() && a.room.sides.iter().all(|s| s.is_finite()));
 }
 #[test]
+fn the_same_model_of_another_material_is_another_wall() {
+    let mut w = world(Phys::default());
+    let ids = ["wood_a", "stone_a", "wood_a"].map(|t| {
+        let id = w.add("", "x");
+        w.get_mut(id).unwrap().tags.push(t.into());
+        id
+    });
+    let mut a = acoustics(SceneSound { walls: "metal".into(), ..Default::default() });
+    let name = |a: &Acoustics, s: u16| a.surfaces.get(s as usize).name.clone();
+    // Noch nie getroffen: eine Wand wie jede, nicht der Boden
+    assert_eq!(name(&a, a.surface_known(&w, ids[0])), "metal");
+    let all = ids.map(|id| a.surface(&w, id)).map(|s| name(&a, s));
+    assert_eq!(all, ["wood", "stone", "wood"]);
+    assert_eq!(name(&a, a.surface_known(&w, ids[1])), "stone");
+}
+#[test]
 fn a_box_rings_as_long_as_eyring_says() {
     let s = Vec3::new(8.0, 5.0, 10.0);
     let mut w = world(room(s, false));

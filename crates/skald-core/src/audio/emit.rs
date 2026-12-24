@@ -41,7 +41,7 @@ pub(super) struct Field {
     grid: [HashMap<(i32, i32), Vec<u32>>; 4],
     /// Reicht weiter als die größten Zellen, etwa ein langer Fluss: Nach ihr wird immer gesehen
     wide: Vec<u32>,
-    /// Hängt an etwas, das sich bewegt
+    /// Hängt an einem Ding: Wo es gerade ist, weiß nur die Welt, auch ein Aufzug oder ein Zug fährt irgendwann los
     moving: Vec<u32>,
     /// Was gerade klingt, bei einzelnen Klängen mit der Zeit bis zum nächsten
     live: BTreeMap<(u32, u32), f32>,
@@ -85,17 +85,15 @@ impl Field {
             }
             let on = &e.d.on;
             for x in w.entities.iter().filter(|x| x.name == *on || x.model == *on || x.tags.contains(on)) {
-                if x.char.is_some() || x.attach.is_some() || x.body.as_ref().is_some_and(|b| b.mass > 0.0) {
-                    self.moving.push(self.spots.len() as u32);
-                }
+                self.moving.push(self.spots.len() as u32);
                 self.spots.push(Spot { pos: x.pos + e.d.pos, reach: e.reach, emitter, entity: x.id });
             }
         }
         self.sort();
     }
-    /// Jede in ihr Gitter
+    /// Jede mit festem Ort in ihr Gitter
     fn sort(&mut self) {
-        for (k, s) in self.spots.iter().enumerate() {
+        for (k, s) in self.spots.iter().enumerate().filter(|s| s.1.entity == 0) {
             let Some(g) = CELLS.iter().position(|c| *c >= s.reach) else {
                 self.wide.push(k as u32);
                 continue;
@@ -118,7 +116,8 @@ impl Field {
         }
         for k in &self.moving {
             let s = &self.spots[*k as usize];
-            if w.get(s.entity).is_some_and(|e| e.pos.distance(ear) < s.reach) {
+            let off = self.all[s.emitter as usize].d.pos;
+            if w.get(s.entity).is_some_and(|e| (e.pos + off).distance(ear) < s.reach) {
                 v.push(*k);
             }
         }
@@ -253,6 +252,18 @@ mod tests {
             Field { spots: vec![spot(4000.0, 4100.0), spot(9000.0, 4100.0), spot(30.0, 40.0)], ..Default::default() };
         f.sort();
         assert_eq!(f.near(Vec3::ZERO, &w), [0, 2]);
+    }
+    #[test]
+    fn a_train_is_heard_where_it_is_now() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
+        let id = w.add("train", "");
+        w.scene.sound.emitter.push(toml::from_str("sound = \"synth:wind\"\non = \"train\"\n").unwrap());
+        let mut f = Field::default();
+        f.renew(&w, |_| 20.0);
+        assert_eq!(f.near(Vec3::ZERO, &w), [0]);
+        w.get_mut(id).unwrap().pos = Vec3::X * 500.0;
+        assert!(f.near(Vec3::ZERO, &w).is_empty());
+        assert_eq!(f.near(Vec3::X * 495.0, &w), [0]);
     }
     #[test]
     fn hours_pass_midnight() {
