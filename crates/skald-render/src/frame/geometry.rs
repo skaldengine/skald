@@ -144,7 +144,7 @@ impl Geometry {
         })
     }
 
-    /// Gleich kommt eine Landschaft ins Bild. `stuck`: Dieses Spiel hat Aufkleber, `own`: ein Boden hat einen eigenen
+    /// Gleich kommt eine Landschaft ins Bild. `stuck`: Dieses Spiel hat Aufkleber oder malt Straßen, `own`: ein Boden hat einen eigenen
     /// Shader. Alles auf einmal, damit der erste Blutfleck nicht stockt
     pub fn want_land(&mut self, pl: &mut Pipelines, stuck: bool, own: bool) -> Result<()> {
         if own && self.land_own.is_none() {

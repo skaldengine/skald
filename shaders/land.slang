@@ -5,6 +5,7 @@
 #include "geometry_lists.slang"
 #include "land_far.slang"
 #include "land_ground.slang"
+#include "land_plan.slang"
 #include "material_weather.slang"
 #include "material_wet.slang"
 
@@ -97,7 +98,8 @@ void tracks(inout Work w, VOut v) {
     w.s.ao *= 1 - saturate(tr.x * 2.5) * .35;
     w.sparkle *= 1 - tr.y * .8;
 }
-/// Kleben in diesem Bild Aufkleber? Fest je Einstieg, sonst zahlte auch, wer keine hat
+/// Kleben in diesem Bild Aufkleber, oder malt eine Simulation auf den Boden?
+/// Fest je Einstieg, sonst zahlte auch, wer keine hat
 static bool STUCK = false;
 
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -140,6 +142,7 @@ void land_pixel(uint3 id) {
     w.wx = v.dwx * w.bias;
     w.wy = v.dwy * w.bias;
     float wet = land_ground(w, v, l, s.w, s.moist);
+    if (STUCK) land_plan(w, v);
     v.color = float4(1, wet, 0, 0);
     tracks(w, v);
     far_wood(w, v, l, s.wood);

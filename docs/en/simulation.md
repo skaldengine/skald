@@ -479,6 +479,8 @@ look = "cobble"           # material, painted onto the terrain
 | `deck`, `pier` | | Models of a bridge: a piece along z with its surface at height 0, and a pier below it with its top at 0 |
 | `piece`, `span` | 4, 3 | Length of a piece in metres, pieces from pier to pier |
 
+Streets, the `yard` of buildings and the ore of a factory are painted onto the ground of a [landscape](land.md) and onto every mesh whose material has `special = "terrain"`. On anything else they work, but nobody sees them: `skald check` says so.
+
 A street is a smooth curve through its points. Where it touches or crosses another, a crossing is made and both are divided. For every goal, the best way from every crossing is known (a tree of shortest ways), so a trip costs one look at a table per crossing. Busy streets count as longer, and the trees are renewed in turn, so carts spread over the town.
 
 ### Supply networks

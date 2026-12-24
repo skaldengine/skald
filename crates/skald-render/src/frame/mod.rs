@@ -103,7 +103,8 @@ impl Renderer {
         self.res.sync(cmd);
         // Wer einen eigenen Boden hat, bekommt ihn gleich beim ersten Bild und nicht erst mitten im Spiel
         if v.land.is_some() || self.res.own.grounds() {
-            let (stuck, own) = (self.res.has_decals(), self.res.own.grounds() || self.res.own.stickers());
+            let (stuck, own) =
+                (self.res.has_decals() || v.plan.is_some(), self.res.own.grounds() || self.res.own.stickers());
             self.passes.geometry.want_land(&mut self.pipelines, stuck, own)?;
         }
         let (solid, sticky) = (self.res.own.any(), self.res.own.stickers());
@@ -195,7 +196,7 @@ impl Renderer {
         p.geometry.rich = rich;
         p.geometry.mine = own.shown() || fields.own;
         p.geometry.sticky = sticky;
-        p.geometry.soil = if own.land || sticky { 2 } else { !v.decals.is_empty() as usize };
+        p.geometry.soil = if own.land || sticky { 2 } else { (!v.decals.is_empty() || v.plan.is_some()) as usize };
         p.compute.record(cmd, &x, now, self.measuring)?;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x);

@@ -84,6 +84,7 @@ pub fn hints(root: &Workspace, game: &str) -> Result<Vec<String>> {
     let a = Assets::open(root, game)?;
     let mut v = length::long_files(&a, game);
     v.extend(ground::hints(&a));
+    v.extend(sims::hints(&a));
     v.extend(cars::hints(&a));
     v.extend(modules::hints(&a, &Sounds::find(&a)));
     // Ein Effekt läuft auch ohne sein Volumen, nur fehlt ihm der Rauch
