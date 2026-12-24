@@ -23,14 +23,6 @@ pub(super) fn humble() {
         // Eine Stufe unter normal
         unsafe { SetThreadPriority(GetCurrentThread(), -1) };
     }
-    #[cfg(target_os = "linux")]
-    {
-        unsafe extern "C" {
-            fn setpriority(which: i32, who: u32, nice: i32) -> i32;
-        }
-        // 0, 0: dieser Thread. Linux führt den Vorrang je Thread, anders als es in der Norm steht
-        unsafe { setpriority(0, 0, 5) };
-    }
 }
 /// Ohne Wartezeit nur nachsehen: `recv_timeout` gäbe auch dann den Kern ab
 pub(super) fn fetch<T>(rx: &Receiver<T>, wait: Duration) -> Option<T> {
