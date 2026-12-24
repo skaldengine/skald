@@ -8,10 +8,12 @@ mod plain;
 mod put;
 mod rows;
 mod scan;
+mod words;
 
 pub(crate) use block::Block;
 pub(crate) use format::{key, write_value};
 pub(crate) use path::Path;
 pub(crate) use plain::{is_toml, sections};
 pub(crate) use rows::{Line, Rows};
-pub(crate) use scan::pieces;
+pub(crate) use scan::{Row, line, pieces};
+pub(crate) use words::{Word, bot_scene, words};
