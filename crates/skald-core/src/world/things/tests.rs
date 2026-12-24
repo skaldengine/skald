@@ -83,6 +83,8 @@ fn a_word_finds_the_same_things_once_it_is_asked_for_often() {
             let on = |e: &&Entity| e.name == t || e.model == t || e.tags.iter().any(|x| x == t);
             let slow: Vec<u32> = w.entities.iter().filter(on).map(|e| e.id).collect();
             assert_eq!(w.near(Vec3::ZERO, 1.0, Some(t)), slow, "{t}");
+            let first = w.entities.iter().find(|e| !t.is_empty() && e.name == t).map(|e| e.id);
+            assert_eq!(w.find(t), first, "{t}");
         }
     };
     check(&w);

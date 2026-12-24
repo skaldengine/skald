@@ -13,7 +13,7 @@ use crate::{
     world::{Goto, Seam, World},
 };
 use glam::Vec3;
-use mlua::{Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
+use mlua::{BorrowedStr, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
 use serde::Deserialize;
 
 pub(super) fn register(lua: &Lua) -> R<()> {
@@ -73,7 +73,7 @@ impl UserData for WorldU {
         m.add_method("mood", |lua, _, (n, secs): (Option<String>, Option<f32>)| {
             attempt(lua, |w| w.set_mood(n.as_deref().unwrap_or(""), secs.unwrap_or(0.0)).map_err(err))
         });
-        m.add_method("env_here", |lua, _, k: String| super::env::here(lua, &k));
+        m.add_method("env_here", |lua, _, k: BorrowedStr| super::env::here(lua, &k));
         // Für `skald set`: gilt auch dort, wo eine Stimmung denselben Wert nennt
         m.add_method("env_pin", |lua, _, (path, v): (String, Value)| {
             let v = lua.from_value(v)?;
@@ -101,7 +101,9 @@ impl UserData for WorldU {
 }
 /// Dinge finden und erzeugen
 fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
-    m.add_method("find", |lua, _, n: String| with(lua, |w| w.find(&n))?.map_or(Ok(Value::Nil), |i| handle(lua, i)));
+    m.add_method("find", |lua, _, n: BorrowedStr| {
+        with(lua, |w| w.find(&n))?.map_or(Ok(Value::Nil), |i| handle(lua, i))
+    });
     m.add_method("all", |lua, _, tag: Option<String>| {
         let ids: Vec<u32> = with(lua, |w| {
             let Some(t) = &tag else { return w.entities.iter().map(|e| e.id).collect() };

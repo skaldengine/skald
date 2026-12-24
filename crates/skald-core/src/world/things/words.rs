@@ -1,7 +1,7 @@
 //! Dinge nach einem Wort finden: Name, Modell oder Tag. Skripte fragen das in jedem Bild, manche für jede Figur, und
 //! meistens trägt es kaum eines von tausenden. Daher steht zu jedem Ding eine Zahl bereit, in der jedes seiner Worte zwei
 //! Bits setzt: Fehlt eines davon, trägt es das Wort sicher nicht. Nur wo beide stehen, muss man das Ding selbst ansehen.
-use super::{Entity, NOW, Things};
+use super::{Entity, NAMED, NOW, Things};
 
 /// Erst wer so oft gefragt hat, bekommt diese Zahlen: Für einzelne Fragen lohnen sie sich nicht
 const OFTEN: u32 = 16;
@@ -61,6 +61,12 @@ impl Things {
                 self.words.signs = Some(self.all.iter().map(sign_of).collect());
             }
         }
+    }
+    /// Das erste mit diesem Namen. Gibt es die Zahlen schon, sieht es kaum ein anderes Ding an
+    pub(crate) fn named(&self, name: &str) -> Option<&Entity> {
+        let (want, signs) = (sign(name), self.words.signs.as_deref());
+        let may = move |i: &usize| signs.is_none_or(|s| s[*i] & want == want || self.mark[*i] & NOW != 0);
+        self.places(NAMED).filter(may).map(|i| &self.all[i]).find(|e| e.name == name)
     }
     /// Der Reihe nach alle, die dieses Wort tragen könnten. Wer fragt, muss selbst noch nachsehen
     pub(crate) fn called<'a>(&'a self, word: &str) -> impl Iterator<Item = &'a Entity> + use<'a> {
