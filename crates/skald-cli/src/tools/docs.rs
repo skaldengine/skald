@@ -43,6 +43,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "weather",
     "cars",
     "racing",
+    "racing-game",
     "traffic",
     "planes",
     "traversal",

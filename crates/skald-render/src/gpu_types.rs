@@ -129,7 +129,7 @@ gpu! { pub struct FrameGpu {
     reach: [f32; 4],
     hit_shadows: u32, bounces: u32, water: u32, reference: u32,
     air: u64, indirect: u64, contact: u64, pages: u64,
-    rubber: u32, rubber_band: f32, rubber_half: f32, pad_r: u32,
+    rubber: u32, rubber_band: f32, rubber_half: f32, drying: u32,
     tests: u32, lod: f32,
     own: u64, grids: u64,
     level_a: [f32; 3], level_mix: f32, level_b: [f32; 3], level_min: f32, level_px: [f32; 2], level_time: [f32; 2],

@@ -117,13 +117,15 @@ local function whose(p, x, y, a)
     if p.color then ui:rect(x - w / 2 - 20, y - 5, 10, 10, { p.color[1], p.color[2], p.color[3], a }, 5) end
 end
 
--- Pause. o: { title, items, restart = f, note, closed = f, by = Eintrag aus skald/players, live = bool }
+-- Pause. o: { title, items, more = { Einträge vor den Einstellungen }, restart = f, note, closed = f, live = bool,
+-- by = Eintrag aus skald/players }
 -- Mit `live` läuft das Spiel dahinter weiter, wie es muss, wenn andere mitspielen
 function M.pause(o)
     o = o or {}
     local items = o.items
     if not items then
         items = { { B.say("resume"), "back" }, { B.say("settings"), "settings" }, { B.say("quit"), "quit" } }
+        for i, it in o.more or {} do table.insert(items, i + 1, it) end
         if o.restart then table.insert(items, 2, { B.say("restart"), o.restart }) end
     end
     local p = { blur = 1, can_close = true, leave = o.closed, by = o.by, live = o.live }

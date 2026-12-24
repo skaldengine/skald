@@ -415,6 +415,11 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `car:puncture(wheel, seconds)` | Wheel 1–4 loses its air within this time (1) |
 | `limiter` | m/s the engine does not go beyond, for pit lanes. nil = off |
 | `car:mend(share)` | Takes away this share of the damage (1) |
+| `frail`, `wounds` | 0–1: how much of the damage is felt while driving (0), and what is broken, see [Damage](racing-game.md#damage) |
+| `car:rebuild(changes)`, `built` | [Parts and tuning](racing-game.md#without-the-workshop) on a car that stands there, nothing = as built; does it have any? |
+| `car:spec(path, stock)` | A value of its file as it is now, for example `"rear.bar"`, with true as built |
+| `car:rating(changes)` | [How fast it is](racing-game.md#how-fast-is-a-car) |
+| `car:guide(mode, view)` | The [ideal line](racing-game.md#driving-aids) on the road: `"full"`, `"brake"` or `"off"` |
 | `airborne` | Seconds since the last wheel left the ground |
 | `slide` | Fastest rubber over the road, m/s |
 | `kick` | Hardest blow of the road on a wheel, m/s |
@@ -477,6 +482,7 @@ One seat holds one character; `e:sit` reports an error if somebody is there. Who
 | `drive.camera(car, dt)` | Moves the camera. `drive.view` is `chase`, `far`, `bonnet`, `cockpit`, `bumper` or `tv`; the action `camera` changes it. For [replays](racing.md#replays) and films there are also `heli`, `side`, `wheel`, `back` (from the roof to the rear) and `nose` (from the front onto the windscreen). |
 | `drive.rumble(car)` | Motors of the gamepad: engine, kerbs, sliding, crashes. Part of `input`. |
 | `drive.hud(car)` | Speed, gear, revs, tyres, in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
+| `drive.dash(car)`, `drive.mirror`, `drive.aids` | [Instruments, a mirror](racing-game.md#cockpit) and [driving aids](racing-game.md#driving-aids) people choose |
 
 `drive.seat(e, { … })` gives each of several people a device, a camera and a part of the screen of their own, see [Several people](racing.md#several-people).
 

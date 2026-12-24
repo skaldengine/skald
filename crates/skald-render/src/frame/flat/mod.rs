@@ -128,7 +128,7 @@ impl Flat {
             }
             self.scene(cmd, pl, k, (v, w), parts.get(k).map_or(out, |p| p.size), s)?;
             if let (Some(p), Some(whole)) = (parts.get(k), &self.whole) {
-                cmd.blit_to(&self.t[k].ldr, whole, p.at, p.size);
+                cmd.blit_to(&self.t[k].ldr, whole, p.at, p.size, p.flip);
             }
         }
         let first = self.t.first().map(|t| &t.ldr);

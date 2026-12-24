@@ -1,0 +1,70 @@
+# What can be done to the car of scenes/fahrzeug_werkstatt.toml. A part changes values of cars/kestrel.toml:
+# set = this value, scale = this many times, add = this much more. axles. means front. and rear.
+[[part]]
+name = "chip"
+slot = "Engine"
+title = "Engine map"
+about = "More torque over the whole range"
+price = 900
+scale = { "engine.torque" = 1.08 }
+[[part]]
+name = "race_engine"
+slot = "Engine"
+title = "Race engine"
+about = "Much more power, and it revs higher"
+price = 5200
+scale = { "engine.torque" = 1.22, "engine.inertia" = 0.8 }
+add = { "engine.limit" = 400 }
+[[part]]
+name = "carbon"
+slot = "Body"
+title = "Carbon panels"
+about = "90 kg less"
+price = 2600
+add = { "mass" = -90, "centre" = -0.01 }
+[[part]]
+name = "sport_springs"
+slot = "Chassis"
+title = "Stiffer springs"
+about = "Less roll. Needed to set the bars"
+price = 1200
+scale = { "axles.spring" = 1.25, "axles.bar" = 1.2 }
+[[part]]
+name = "slicks"
+slot = "Tyres"
+title = "Slicks"
+about = "The most grip on a dry road, the least on a wet one"
+price = 1800
+set = { "axles.tyre" = "slick" }
+[[part]]
+name = "big_wing"
+slot = "Aero"
+title = "More wing"
+about = "Holds fast corners, costs top speed"
+price = 1500
+scale = { "aero.drag" = 1.1 }
+add = { "aero.front" = 0.25, "aero.rear" = 0.45 }
+
+[[slider]]
+name = "final"
+title = "Final drive"
+path = "gearbox.final"
+from = 0.88
+to = 1.12
+step = 0.04
+[[slider]]
+name = "rear_bar"
+title = "Rear anti-roll bar"
+path = "rear.bar"
+from = 0.6
+to = 1.6
+step = 0.2
+needs = "sport_springs"
+[[slider]]
+name = "balance"
+title = "Brake balance"
+path = "brakes.balance"
+how = "set"
+from = 0.5
+to = 0.7
+step = 0.02

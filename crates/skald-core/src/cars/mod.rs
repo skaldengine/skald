@@ -3,14 +3,18 @@
 mod ahead;
 mod back;
 mod belts;
+mod build;
 mod cabin;
 mod crash;
+mod damp;
 mod floor;
+mod guide;
 mod keep;
 mod load;
 mod marks;
 mod noise;
 mod note;
+mod pace;
 mod parts;
 mod roll;
 mod ruts;
@@ -22,8 +26,10 @@ mod streets;
 mod tape;
 mod tick;
 mod wipers;
+mod wounds;
 
 pub use back::put_back;
+pub use guide::Guide;
 pub use keep::Kept;
 pub use load::Track;
 pub use parts::Part;
@@ -31,11 +37,13 @@ pub use scars::Scars;
 pub use skald_scene::cars::{Assist, Make, model_of};
 pub(crate) use soil::snow;
 pub use streets::Streets;
+pub use wounds::Wounds;
 
 use crate::world::World;
 use glam::Vec3;
 use skald_drive::{
     Car, Surfaces,
+    desc::Tune,
     pilot::Pilot,
     track::{Lap, Line, Pace, Place, Road},
 };
@@ -51,6 +59,8 @@ pub struct Garage {
     pub cars: BTreeMap<u32, Vehicle>,
     pub help: f32,
     pub marks: marks::Marks,
+    /// Wo die nasse Straße schon trocken gefahren ist
+    pub damp: Option<Box<damp::Drier>>,
     /// Beläge fester Dinge, sobald ein Rad sie berührt hat
     known: BTreeMap<u32, u8>,
     /// Böden eines Landes, über die schon ein Rad gerollt ist
@@ -63,12 +73,18 @@ pub struct Garage {
 }
 #[derive(Clone)]
 pub struct Vehicle {
+    /// So, wie es jetzt gebaut ist, und so, wie es aus der Fabrik kam
     pub make: Arc<Make>,
+    pub stock: Arc<Make>,
+    /// Teile und Abstimmung aus der Werkstatt
+    pub tunes: Vec<Tune>,
     pub car: Car,
     pub lap: Lap,
     pub place: Option<Place>,
     pub line: Option<Arc<Line>>,
     pub driver: Option<Driver>,
+    /// Ideallinie, die ein Mensch auf der Straße sehen will
+    pub guide: Option<Guide>,
     /// Dinge, die Räder und Bremssättel zeigen, 0 = keins
     pub wheels: [u32; 4],
     pub calipers: [u32; 4],
@@ -80,6 +96,9 @@ pub struct Vehicle {
     /// 0 bis 1
     pub damage: f32,
     pub scars: Scars,
+    /// Was unter dem Blech verbogen ist, und wie sehr man es beim Fahren spürt: 0 = gar nicht, 1 = wie in Wirklichkeit
+    pub wounds: Wounds,
+    pub frail: f32,
     /// Festgehalten bis zum Start
     pub held: bool,
     /// Gefahren wird es auf dem Server oder auf dem Band, hier sieht man es nur

@@ -23,7 +23,7 @@ mod trail;
 pub use bolt::BoltDesc;
 pub use burst::FxDesc;
 pub use lamps::flown;
-pub use ribbon::beam;
+pub use ribbon::{beam, lane};
 pub use ring::RingDesc;
 pub use source::{Patch, Source};
 pub use stock::Scenery;

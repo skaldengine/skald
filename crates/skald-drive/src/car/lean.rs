@@ -66,8 +66,8 @@ impl Car {
         let turns = if v > 3.0 { -self.s.spin.y / v } else { k };
         let l = self.desc.wheelbase;
         let lock = self.desc.steering.lock.to_radians();
-        let stray = (k - turns) * (0.5 + 0.03 * v * v / (G * l));
-        let want = (l * (k + stray) * slant.clamp(-1.2, 1.2).cos()).atan();
+        let more = (k - turns) * (0.5 + 0.03 * v * v / (G * l));
+        let want = (l * (k + more) * slant.clamp(-1.2, 1.2).cos()).atan();
         // Rutscht ein Rad, dreht sich der Lenker dorthin, wohin es wirklich geht. Sonst stellt es sich quer und wirft ab
         let sure = if self.pedals.pilot { 1.0 } else { self.help.steer };
         let want = (want - self.adrift(all) * sure * smooth(5.0, 10.0, v)).clamp(-lock, lock);

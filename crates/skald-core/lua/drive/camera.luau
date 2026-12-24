@@ -126,6 +126,30 @@ local function tv(s, car, dt)
     cam.focus = d
 end
 
+-- Rückspiegel: eine zweite Kamera am Heck, deren Bild seitenverkehrt oben in der Mitte liegt. Sie kostet so viel wie
+-- ein kleines Bild mehr, darum nur im Cockpit oder wo jemand sie will, und nie auf einem geteilten Bildschirm.
+-- `C.glass`: wessen Spiegel gerade hängt. Am Anfang weiß niemand, ob noch einer von vorher da ist
+C.glass = true
+function C.mirror(s, car, view)
+    local o = s.mirror
+    local all = type(o) == "table" and o.views or { "cockpit" }
+    if not o or C.film or (s.pane or 1) > 1 or cam.views > 1 or not table.find(all, view) then
+        if C.glass and (C.glass == s or C.glass == true or C.film) then
+            cam:mirror(nil)
+            C.glass = nil
+        end
+        return
+    end
+    local at = if type(o) == "table" then { x = o.x, y = o.y, w = o.w, h = o.h } else {}
+    local m, size = cam:mirror(at), car.size
+    local tail = v3(0, size.y * 0.88, size.z * 0.44)
+    m.pos, m.target = car:point(tail), car:point(tail + v3(0, -0.7, 10))
+    m.fov, m.focus = 15, 40
+    m.roll = math.deg(math.asin(clamp(car.right.y, -1, 1))) * 0.75
+    if C.glass ~= s or s.now.view ~= view then m:cut() end
+    C.glass = s
+end
+
 -- Wer in welchem Auto sitzt, erfährt das Auto: Dann fehlt im eigenen Bild der Mensch am Steuer
 function C.sit(s, e)
     local n = s.pane or 1
@@ -154,6 +178,7 @@ function C.step(s, car, dt)
     else
         chase(s, car, C.set[view] or C.set.chase, dt)
     end
+    C.mirror(s, car, view)
     s.now.view, s.now.was, s.now.when = view, p, time.now
     C.sit(s, if view == "cockpit" then car.entity else nil)
     s.cam.see_through = 0

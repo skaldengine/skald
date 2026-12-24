@@ -18,9 +18,16 @@ local COLORS = { "paint_blue", "paint_yellow", "paint_green", "paint_violet" }
 local player = world:find("player")
 local over, since, record = false, 0, false
 local lost = 0 -- seconds without getting on
-player.car.help = 0.7 -- 0: only what the kart has itself, 1: it forgives everything
+-- What helps the player until they choose something else in the pause menu. guide: the ideal line on the road, "full",
+-- "brake" or "off". frail: how much a crash can be felt afterwards, 0 to 1
+drive.aids.default("normal", { traction = 1, steer_help = 1, guide = "off", frail = 0 })
+drive.aids.apply(player.car)
 
 local function again() world:load("start") end
+local function pause()
+    local aids = { "Driving aids", function() drive.aids.menu({ car = player.car, back = pause }) end }
+    menu.pause({ restart = again, more = { aids }, note = CREDIT })
+end
 
 function start()
     local paints = {}
@@ -49,6 +56,9 @@ function start()
         driver.level, driver.pace = skill.level, skill.pace
         rival.car.driver = driver
     end
+    -- The best lap ever drives along as a ghost, and the display says how far ahead or behind it you are
+    race.ghost.save("kart")
+    race.ghost.show("kart")
     audio:loop("wind", "wind", 0.2, 2)
     local best = score.record("lap") -- stays saved
     local small = `{LAPS} laps, {RIVALS} rivals`
@@ -57,7 +67,7 @@ function start()
 end
 
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
+    if input:pressed("pause") then pause() end
     drive.camera(player.car, dt)
     if over then
         since += dt
@@ -98,7 +108,7 @@ local function results()
 end
 
 function draw()
-    race.hud({ names = { player = "You" } })
+    race.hud({ names = { player = "You" }, delta = "kart" })
     drive.hud(player.car)
     if over then return results() end
     if race.state ~= "racing" or race.clock < 6 then

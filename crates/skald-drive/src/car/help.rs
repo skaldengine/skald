@@ -68,7 +68,7 @@ impl Car {
         // Eine halbe Umdrehung am Lenkrad braucht etwa eine Fünftelsekunde
         let most = lock * 2.0 / self.desc.steering.turns.max(0.5) * 2.6 * (1.0 + 0.4 * self.help.stability) * h;
         self.s.steer = (self.s.steer + (want - self.s.steer).clamp(-most, most)).clamp(-lock, lock);
-        let l = self.desc.wheelbase;
+        let (l, bent) = (self.desc.wheelbase, self.bent());
         for i in 0..4 {
             let side = if i % 2 == 0 { -1.0 } else { 1.0 };
             let toe = -side * self.desc.axle(i).toe.to_radians();
@@ -76,7 +76,7 @@ impl Car {
                 // Ackermann: Das innere Rad fährt den engeren Kreis
                 let s = self.s.steer;
                 let inner = (s.tan() * l / (l - side * self.desc.front.track * 0.5 * s.tan())).atan();
-                s + (inner - s) * self.desc.steering.ackermann
+                s + (inner - s) * self.desc.steering.ackermann + bent
             } else {
                 0.0
             };

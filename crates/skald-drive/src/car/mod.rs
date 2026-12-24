@@ -5,8 +5,10 @@ mod body;
 mod drive;
 mod gears;
 mod help;
+mod hurt;
 mod lean;
 mod led;
+mod make;
 mod mend;
 mod out;
 mod pose;
@@ -17,6 +19,7 @@ mod stock;
 mod wheel;
 
 pub use help::Help;
+pub use hurt::Hurt;
 pub use out::{Out, Scrape, WheelOut};
 pub use shot::Shot;
 
@@ -154,6 +157,8 @@ pub struct Car {
     pub cap: f32,
     /// Was die Reifen im letzten kleinen Schritt halten konnten, N
     pub grip: [f32; 4],
+    /// Was ein Schaden am Fahren ändert. Ohne einen: nichts
+    pub hurt: Hurt,
     /// Wo es zuletzt heil stand, vom Ursprung aus
     safe: (Vec3, Quat),
 }
@@ -162,31 +167,7 @@ impl Car {
     /// Steht mit dem Ursprung bei `pos`, Blick nach −z gedreht um `rot`
     pub fn new(desc: Arc<CarDesc>, tyres: &[TyreDesc; 2], pos: Vec3, rot: Quat) -> Self {
         let mid = desc.middle();
-        let axles = [&desc.front, &desc.rear];
-        let share = [desc.balance, 1.0 - desc.balance];
-        let sprung = (desc.mass - 2.0 * (axles[0].wheel_mass + axles[1].wheel_mass)).max(desc.mass * 0.4);
-        // So verteilt, dass der Wagenkasten ohne Nicken steht
-        let rest = share.map(|s| sprung * s * 0.5 * crate::G);
-        let load = [0, 1].map(|a| rest[a] + axles[a].wheel_mass * crate::G);
-        let normal = desc.mass * 0.25 * crate::G;
-        let damp = [0, 1].map(|a| {
-            let c = 2.0 * (axles[a].spring * 1000.0 * rest[a] / crate::G).sqrt();
-            axles[a].damping.map(|d| c * d)
-        });
-        let tyre = |a: usize| Tyre::new(&tyres[a], axles[a].radius, normal);
-        let fixed = Fixed {
-            inertia: desc.turning(),
-            sprung,
-            hub: [0, 1, 2, 3].map(|i| desc.hub(i) - mid),
-            rest,
-            free: [0, 1].map(|a| axles[a].radius + load[a] / (tyres[a].spring * 1000.0)),
-            damp,
-            // Reifen und Felge: viel Masse außen. Ein Drittel gehört zur Aufhängung und dreht sich nicht
-            wheel_inertia: [0, 1].map(|a| 0.62 * 0.8 * axles[a].wheel_mass * axles[a].radius.powi(2)),
-            up: gears::points(&desc),
-            tyre_size: [0, 1].map(|a| (axles[a].width * axles[a].radius / 0.08).clamp(0.1, 8.0)),
-            peak: desc.engine.peak(),
-        };
+        let (fixed, rubber) = make::fixed(&desc, tyres);
         let wheel = |a: usize| Wheel {
             travel: 0.0,
             rate: 0.0,
@@ -224,7 +205,7 @@ impl Car {
         };
         let help = Help::level(0.5);
         Self {
-            tyres: [tyre(0), tyre(1)],
+            tyres: rubber,
             fixed,
             s,
             pedals: Pedals::default(),
@@ -234,6 +215,7 @@ impl Car {
             thirst: 1.0,
             cap: f32::MAX,
             grip: [0.0; 4],
+            hurt: Hurt::default(),
             safe: if pos.is_finite() && rot.is_finite() { (pos, rot) } else { (Vec3::ZERO, Quat::IDENTITY) },
             desc,
         }

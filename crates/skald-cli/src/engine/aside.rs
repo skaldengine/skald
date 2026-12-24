@@ -145,7 +145,9 @@ impl Engine {
         };
         let (spare, rects) = {
             let w = self.game.world.borrow();
-            (w.spare.clone(), w.panes.layout.rects(views.len()))
+            // Der Editor und freie Ansichten zeigen nur eine
+            let all = w.panes.rects();
+            (w.spare.clone(), if views.len() == all.len() { all } else { w.panes.layout.rects(views.len()) })
         };
         let mut s = Shots { views, rects };
         let window = self.aside.window.take().filter(|_| top.is_none());

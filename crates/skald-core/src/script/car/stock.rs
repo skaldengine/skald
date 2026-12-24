@@ -5,7 +5,7 @@ use super::{
         access::{V3, attempt},
         error::bad,
     },
-    CarRef, change, info, see, unit, value,
+    CarRef, change, info, see, value,
 };
 use crate::world::World;
 use mlua::{Lua, Table, UserDataFields, UserDataMethods, Value};
@@ -81,7 +81,6 @@ pub(super) fn methods<M: UserDataMethods<CarRef>>(m: &mut M) {
             }
         })
     });
-    m.add_method("mend", |lua, t, share: Option<f32>| change(lua, t, |v| v.damage *= 1.0 - unit(share.unwrap_or(1.0))));
 }
 /// Neue Reifen: ein Name für alle vier, `{ front = …, rear = … }`, oder nichts für dieselben noch einmal
 fn fit(lua: &Lua, t: &CarRef, x: Value) -> R<()> {

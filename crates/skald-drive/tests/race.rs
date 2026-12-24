@@ -150,10 +150,10 @@ fn a_motorcycle_gets_round() {
         run(&mut c, &r, &l, 0.101);
         let car = &c[0].car;
         deep = deep.max(car.slant().abs());
-        if fell {
+        if fell || c[0].off > 2.0 {
             continue;
         }
-        // Was in der letzten Sekunde vor einem Sturz war: Stelle, Tempo, Neigung, Pedale, Räder
+        // Was in der letzten Sekunde war, bevor es fiel oder von der Straße kam: Stelle, Tempo, Neigung, Pedale, Räder
         let p = r.place(car.origin()).unwrap_or_default();
         let (o, w) = (&car.out, &car.out.wheels);
         last.push_back(format!(
@@ -178,7 +178,7 @@ fn a_motorcycle_gets_round() {
             last.pop_front();
         }
         fell = car.s.down;
-        if fell {
+        if fell || c[0].off > 2.0 {
             last.iter().for_each(|l| println!("{l}"));
         }
     }

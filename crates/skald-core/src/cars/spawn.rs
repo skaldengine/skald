@@ -28,6 +28,7 @@ impl World {
             cars: Default::default(),
             help: self.scene.assist.unwrap_or_default().help(),
             marks: Default::default(),
+            damp: None,
             known: Default::default(),
             beds: Default::default(),
             tape: None,
@@ -121,12 +122,15 @@ impl World {
         car.help = Help::level(g.help);
         let line = g.track.as_ref().map(|t| t.line(make.desc.lane()));
         let v = Vehicle {
+            stock: make.clone(),
+            tunes: vec![],
             make,
             car,
             lap: Lap::default(),
             place: g.track.as_ref().and_then(|t| t.road.place(pos)),
             line,
             driver: None,
+            guide: None,
             wheels,
             calipers,
             parts,
@@ -135,6 +139,8 @@ impl World {
             tyres,
             damage: 0.0,
             scars: Default::default(),
+            wounds: Default::default(),
+            frail: 0.0,
             held: false,
             led: false,
             ahead: None,

@@ -150,6 +150,14 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     super::water::places(m);
     super::shoot::methods(m);
     m.add_method("track", |lua, _, ()| super::car::track(lua));
+    // Nässe auf der Ideallinie und daneben
+    m.add_method("track_wet", |lua, _, ()| {
+        with(lua, |w| {
+            let line = w.garage.as_ref().and_then(|g| g.damp.as_ref()).map_or(0.0, |d| d.line);
+            (w.weather.wet * (1.0 - line), w.weather.wet)
+        })
+    });
+    m.add_method("rate_car", |lua, _, (name, parts): (String, Option<Table>)| super::car::rate(lua, &name, parts));
     m.add_method("traffic", |lua, _, ()| super::traffic::traffic(lua));
     m.add_method("track_at", |lua, _, (s, t): (f32, Option<f32>)| super::car::track_at(lua, s, t.unwrap_or(0.0)));
     super::car::tape(m);

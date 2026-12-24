@@ -66,6 +66,10 @@ impl Driver {
     pub fn new(mood: Mood, seed: u64) -> Self {
         Self { pilot: Pilot::new(mood, seed), pace: Default::default(), basis: [-1.0, 0.0, 0.0, 0.0], back: (0.0, 0) }
     }
+    /// Das Auto ist ein anderes geworden: Alles neu rechnen
+    pub(super) fn forget(&mut self) {
+        self.basis = [f32::INFINITY; 4];
+    }
     /// Ein neues Rennen
     pub fn afresh(&mut self) {
         self.pilot.afresh();

@@ -17,6 +17,7 @@ impl World {
         };
         let (mut ribbons, bands) = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
         self.ai_lines(&mut ribbons);
+        self.guide_lines(&mut ribbons);
         let (env, air) = self.air();
         let snowfall = env.snowfall;
         let instances = {
@@ -67,11 +68,17 @@ impl World {
             rooms: self.rooms(),
             treads: self.treads(),
             rubber: self.garage.as_ref().and_then(|g| g.marks.rubber.clone()),
+            drying: self.garage.as_ref().and_then(|g| g.damp.as_ref()?.seen.clone()),
             backdrop: self.desk.backdrop,
             plan: self.sim.as_ref().and_then(|l| l.ground_plan()),
             ..Default::default()
         };
-        self.ui.hand_over(&mut v, self.pane(self.panes.now), self.panes.now);
+        if self.panes.is_mirror(self.panes.now) {
+            // Anzeigen stünden dort seitenverkehrt
+            v.ui.clear();
+        } else {
+            self.ui.hand_over(&mut v, self.pane(self.panes.now), self.panes.now);
+        }
         v
     }
     /// Kamera des Bildes `k` mit dem Wackeln von `cam:shake`

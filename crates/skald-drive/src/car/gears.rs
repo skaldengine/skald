@@ -130,6 +130,7 @@ impl Car {
             let back = -e.drag * (1.0 - gas).powi(2) * (w.abs() / limit).min(1.0).sqrt();
             let end = smooth(1.02, 0.98, w.abs() / limit);
             let full = along(&e.torque, w.abs() / RPM) * end;
+            let full = full * (1.0 - self.hurt.power);
             return [full * gas + back, full, 0.0];
         }
         if self.s.shift > 0.0 && self.desc.gearbox.kind != Shift::Dual {
@@ -149,7 +150,7 @@ impl Car {
         }
         // Leerlauf halten
         gas = gas.max(((idle * 1.02 - w) / (idle * 0.12)).clamp(0.0, 0.7));
-        let mut full = along(&e.torque, w / RPM);
+        let mut full = along(&e.torque, w / RPM) * (1.0 - self.hurt.power);
         if let Some(t) = e.turbo {
             let there = gas * smooth(t.from * 0.5, t.from * 1.25, w / RPM);
             let lag = if there > self.s.boost { t.lag } else { 0.12 };

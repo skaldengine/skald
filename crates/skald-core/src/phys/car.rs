@@ -57,6 +57,9 @@ fn corners(d: &CarDesc) -> Vec<V> {
 fn car_group() -> InteractionGroups {
     group(CAR, Group::ALL ^ SOIL)
 }
+fn mass(d: &CarDesc) -> MassProperties {
+    MassProperties::new(v(d.middle()), d.mass, v(d.turning()))
+}
 /// Körper und Hülle, die zusammen ein Auto sind
 fn kit(d: &CarDesc, hull: ColliderBuilder, p: Vec3, q: Quat) -> (RigidBodyBuilder, ColliderBuilder) {
     let body = RigidBodyBuilder::dynamic()
@@ -66,7 +69,7 @@ fn kit(d: &CarDesc, hull: ColliderBuilder, p: Vec3, q: Quat) -> (RigidBodyBuilde
         .angular_damping(0.0)
         .ccd_enabled(true)
         .can_sleep(false)
-        .additional_mass_properties(MassProperties::new(v(d.middle()), d.mass, v(d.turning())));
+        .additional_mass_properties(mass(d));
     (body, hull.density(0.0).friction(0.22).restitution(0.12).collision_groups(car_group()))
 }
 /// Stärkste Stöße eines Körpers im letzten Schritt, je Gegenüber einer
@@ -106,6 +109,12 @@ impl Phys {
         let (h, _) = self.w.insert(body.user_data(id as u128), shape);
         self.bodies.insert(id, h);
         Ok(())
+    }
+    /// Die Werkstatt hat Gewicht oder Schwerpunkt geändert
+    pub fn car_weigh(&mut self, id: u32, d: &CarDesc) {
+        if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
+            b.set_additional_mass_properties(mass(d), true);
+        }
     }
     /// Lage und Tempo, mit denen der nächste Schritt beginnt
     pub fn car_send(&mut self, id: u32, p: Vec3, q: Quat, vel: Vec3, spin: Vec3) {

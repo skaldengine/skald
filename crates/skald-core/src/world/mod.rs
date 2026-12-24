@@ -20,6 +20,7 @@ mod kind;
 mod lens;
 mod lights;
 mod mire;
+mod mirror;
 mod mood;
 mod mount;
 mod others;
@@ -120,7 +121,6 @@ pub struct World {
     pub time: f32,
     pub dt: f32,
     pub cam: Camera,
-    /// Geteilter Bildschirm: weitere Kameras neben `cam`
     pub panes: Panes,
     /// Schärfe auf einem Ding, geht vor `cam.focus`
     pub sight: Option<Sight>,

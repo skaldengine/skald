@@ -1,6 +1,7 @@
 //! Rennstrecken: aus einer Textdatei wird eine Straße mit Höhe, Belag, Netz, Ideallinie und Runden.
 mod beside;
 mod check;
+mod damp;
 pub mod desc;
 mod grid;
 pub mod lap;
@@ -13,6 +14,7 @@ pub mod speed;
 mod spline;
 pub mod walls;
 
+pub use damp::Damp;
 pub use desc::TrackDesc;
 pub use lap::{Lap, Mark};
 pub use line::Line;

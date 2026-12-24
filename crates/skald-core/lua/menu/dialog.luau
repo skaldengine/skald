@@ -67,7 +67,8 @@ function D.ask(o)
     return B.push(p)
 end
 
--- Liste. o: { title, values = { { value, label, missing? }, … }, value, pick = f(value), closed = f? }
+-- Liste. o: { title, values = { { value, label, missing? }, … }, value, pick = f(value), closed = f?,
+-- back = f? } `back` nur, wenn jemand nichts wählte
 function D.pick(o)
     local p = { at = 1, top = 0, leave = o.closed }
     for i, v in o.values do
@@ -94,6 +95,7 @@ function D.pick(o)
         if n.back then
             B.sound("back")
             B.pop(p)
+            if o.back then o.back() end
         elseif n.ok then
             choose(p.at)
         end

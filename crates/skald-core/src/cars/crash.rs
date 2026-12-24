@@ -76,7 +76,8 @@ impl Garage {
             let Some(c) = all.first().copied() else { continue };
             // Was nachgab, etwa ein Zaun, tut weniger weh als eine Mauer: Es zählt, was das Auto an Tempo verlor
             let hard = (c.impulse / v.make.desc.mass).min(lost * 1.5 + 0.05);
-            let side = Side::of(rot.inverse() * (c.pos - v.car.s.pos.as_vec3()), v.make.desc.half());
+            let at = rot.inverse() * (c.pos - v.car.s.pos.as_vec3());
+            let side = Side::of(at, v.make.desc.half());
             // Schleifen sprüht Funken. Es zählt nur, wie schnell beide aneinander vorbei gleiten
             let past = was - w.phys.velocity(c.with).map_or(Vec3::ZERO, |v| v.0);
             let flat = past - c.normal * past.dot(c.normal);
@@ -97,6 +98,7 @@ impl Garage {
             v.bang = (hard / 6.0).min(1.0).max(v.bang);
             v.damage = (v.damage + ((hard - 1.5).max(0.0) / 22.0).powf(1.3)).min(1.0);
             v.scars.hit(side, ((hard - 0.4) * 0.09).clamp(0.02, 0.8));
+            v.wounds.hit(side, hard, at / v.make.desc.half());
             let out = -(c.normal - Vec3::Y * c.normal.y).normalize_or(Vec3::X);
             let mut gone: Vec<(String, u32)> = vec![];
             if let Some((name, thing)) = v.cabin.strike(&v.make.desc, hard, side) {
@@ -126,7 +128,7 @@ impl Garage {
     }
     pub fn repair(&mut self, id: u32, w: &mut World) {
         let Some(v) = self.cars.get_mut(&id) else { return };
-        (v.damage, v.scars) = (0.0, Default::default());
+        (v.damage, v.scars, v.wounds) = (0.0, Default::default(), Default::default());
         v.car.renew();
         v.parts.iter_mut().for_each(|p| p.mend(w));
         v.cabin.mend(w);

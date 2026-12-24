@@ -12,7 +12,7 @@ use crate::{
     ui::Ui,
     world::World,
 };
-use glam::{Vec2, Vec3};
+use glam::{Quat, Vec2, Vec3};
 use mlua::{Lua, LuaSerdeExt, Table, UserDataFields, UserDataMethods};
 use serde::Deserialize;
 
@@ -107,6 +107,8 @@ struct Board {
     yaw: Option<f32>,
     /// Neigung nach hinten in Grad
     pitch: f32,
+    /// Drehung eines Dings, zu der `yaw` und `pitch` dazukommen: So fährt eine Tafel mit und legt sich mit in die Kurve
+    turn: Option<[f32; 4]>,
     /// Höhe von 100 Bildpunkten in Metern
     size: f32,
     /// Immer gleich groß auf dem Schirm, `size` zählt dann nicht
@@ -117,7 +119,7 @@ struct Board {
 }
 impl Default for Board {
     fn default() -> Self {
-        Self { yaw: None, pitch: 0.0, size: 0.25, fixed: false, hide: 0.15, view: None }
+        Self { yaw: None, pitch: 0.0, turn: None, size: 0.25, fixed: false, hide: 0.15, view: None }
     }
 }
 
@@ -252,13 +254,16 @@ fn frames<M: UserDataMethods<UiU>>(m: &mut M) {
 impl Board {
     fn stands(&self) -> Stands {
         let step = self.size * 0.01;
-        let Some(y) = self.yaw.map(f32::to_radians) else {
+        let own = self.turn.map(|q| Quat::from_array(q).normalize()).filter(|q| q.is_finite());
+        let Some(y) = self.yaw.or(own.map(|_| 0.0)).map(f32::to_radians) else {
             return Stands::Facing((!self.fixed).then_some(step));
         };
         let p = self.pitch.to_radians();
         // Vorn ist −z: wer davorsteht, sieht rechts dort, wo für die Tafel links ist
         let front = Vec3::new(-y.sin(), 0.0, -y.cos());
-        Stands::Fixed { right: Vec3::Y.cross(front) * step, down: (front * p.sin() - Vec3::Y * p.cos()) * step }
+        let q = own.unwrap_or(Quat::IDENTITY);
+        let down = front * p.sin() - Vec3::Y * p.cos();
+        Stands::Fixed { right: q * Vec3::Y.cross(front) * step, down: q * down * step }
     }
 }
 /// `ui:wrap` und `ui:measure`, mit den Schriften des Spiels, wenn es welche hat

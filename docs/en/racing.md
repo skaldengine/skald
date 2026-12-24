@@ -1,6 +1,6 @@
 # Racing
 
-Tracks, opponents, lap times and races for [cars](cars.md). New here? [Your first car on your own track](cars.md#your-first-car-on-your-own-track) takes ten minutes.
+Tracks, opponents, lap times and races for [cars](cars.md). New here? [Your first car on your own track](cars.md#your-first-car-on-your-own-track) takes ten minutes. Parts and tuning, championships, liveries, weather in the race and drifting are in [A racing game](racing-game.md).
 
 ## `tracks/<name>.toml`
 
@@ -102,7 +102,7 @@ race.start{ laps = 5, cars = { "player", "rival_1", "rival_2" } }
 | `race.order()` | List of `{ car, place, lap, gap, behind, best, last, time, done }`. `time` is there after the finish |
 | `race.place(e)` | Place of one car, 0 = it is not in the race |
 | `race.results()` | The same after the finish |
-| `race.hud{ player, pane, list, map, names }` | Position, laps, times, map. `names = { player = "You" }` shows something else than the name of the entity. `pane` = picture of a split screen, there without the list of the cars unless `list = true`. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
+| `race.hud{ player, pane, list, map, names, delta, strategy }` | Position, laps, times, map. `delta` = name of a [ghost](racing-game.md#the-best-lap) to compare with, `strategy = false` hides [fuel, tyres and forecast](racing-game.md#pit-strategy). `names = { player = "You" }` shows something else than the name of the entity. `pane` = picture of a split screen, there without the list of the cars unless `list = true`. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
 | `race.leave(e)`, `race.take()` | A person goes and a driver goes on for them, false = this car was nobody's in the race; a person comes and gets the best placed car that a driver still drives, or nil |
 | `race.cup{ rounds, points, name }` | A [championship](#championship) over several races |
 
@@ -122,6 +122,8 @@ Keys of `race.start`:
 | `watch` | false | The player's car drives itself too |
 | `wear` | 1 | Tyres and fuel go this many times as fast, so that a short race has [stops](#pit-stops) too |
 | `pits` | false | true or a table: stops at the [pit lane](#pit-stops) |
+| `damage` | – | 0 to 1: how much of the [damage](racing-game.md#damage) all cars feel. Without it as each car has it |
+| `weather` | false | true, a plan or a chance: [rain during the race](racing-game.md#weather-in-a-race) |
 | `replay` | false | true or a number of seconds: record for a [replay](#replays) |
 | `on_start`, `on_finish` | | Functions. `on_finish(results)` |
 
@@ -272,9 +274,9 @@ end
 
 | | |
 |---|---|
-| `drive.seat(e, { input, cam, pane, view, rumble, steer })` | `e` is an entity with a car. `view` as `drive.view`, each person changes their own. `rumble = false`: this gamepad does not shake. `steer = false`: something else sets the pedals |
+| `drive.seat(e, { input, cam, pane, view, rumble, steer, mirror })` | `e` is an entity with a car. `view` as `drive.view`, each person changes their own. `rumble = false`: this gamepad does not shake. `steer = false`: something else sets the pedals |
 | `s:drive(dt)` | `drive.input` for this device. While the car has a `driver` only the camera can be changed |
-| `s:look(dt)`, `s:cut()`, `s:hud()` | `drive.camera`, `drive.cut`, `drive.hud` for its part of the screen |
+| `s:look(dt)`, `s:cut()`, `s:hud()`, `s:dash()` | `drive.camera`, `drive.cut`, `drive.hud`, [`drive.dash`](racing-game.md#cockpit) for its part of the screen |
 | `s:place(n, cam)`, `s:remove()` | Another picture, or none. `skald/players` calls them |
 
 - Start again with `race.start`, not with `world:load`: a new scene knows nobody, and everybody would have to press a button once more.
@@ -354,7 +356,7 @@ end
 
 - `drive.pedals(car, input, dt)` turns keys, stick and triggers into pedals and shifts and resets the car. It remembers nothing outside of the car, so the same input always ends the same way.
 - `steer = false`: the seat leaves the pedals alone and only cares for camera and rumble.
-- `held`, `limiter`, `auto`, fuel, tyre wear, damage and the slipstream of your own car come from the server. Tyres and `help` do not: change them on both sides.
+- `held`, `limiter`, `auto`, fuel, tyre wear, damage and the slipstream of your own car come from the server. Tyres, `help`, `frail` and a [rebuild](racing-game.md#without-the-workshop) do not: change them on both sides.
 - Without `net.move` the client only shows the car, and the pedals take the way there and back.
 - Clients see the other cars roll, steer, brake and sound as they do on the server, about a tenth of a second late. Their damage and dirt are not sent. The state of your own car costs about 5 kB per second.
 

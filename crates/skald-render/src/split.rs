@@ -32,7 +32,8 @@ impl Renderer {
     pub(crate) fn is_split(&self) -> bool {
         self.split.whole.is_some()
     }
-    /// Mehrere Ansichten desselben Augenblicks in ein Bild. `rects`: x, y, Breite, Höhe je Ansicht als Anteil am Ganzen
+    /// Mehrere Ansichten desselben Augenblicks in ein Bild. `rects`: x, y, Breite, Höhe je Ansicht als Anteil am Ganzen.
+    /// Eine negative Breite ist ein Spiegel: Das Bild liegt seitenverkehrt an derselben Stelle, über denen davor
     pub fn render_split(
         &mut self,
         views: &mut [View],
@@ -59,7 +60,7 @@ impl Renderer {
             let sent = cmd.and_then(|cmd| {
                 let ldr = &self.t.as_ref().context("there are no render targets")?.full.ldr;
                 let whole = self.split.whole.as_ref().context("there is no picture to join the views in")?;
-                cmd.blit_to(ldr, whole, p.at, p.size);
+                cmd.blit_to(ldr, whole, p.at, p.size, p.flip);
                 if k < most { self.gpu.submit(cmd, None).map(|_| None) } else { Ok(Some(cmd)) }
             });
             self.exchange(k);
@@ -141,8 +142,8 @@ impl Part {
     pub fn new(r: [f32; 4], out: [u32; 2], more: bool) -> Self {
         let at = |v: f32, i: usize| (v * out[i] as f32).round() as u32;
         let (x, y) = (at(r[0], 0), at(r[1], 1));
-        let size = [(at(r[0] + r[2], 0) - x).max(16), (at(r[1] + r[3], 1) - y).max(16)];
-        Self { at: [x, y], size, whole: out, more }
+        let size = [(at(r[0] + r[2].abs(), 0) - x).max(16), (at(r[1] + r[3], 1) - y).max(16)];
+        Self { at: [x, y], size, whole: out, more, flip: r[2] < 0.0 }
     }
 }
 
@@ -154,5 +155,7 @@ mod tests {
         let out = [1367, 769];
         let (a, b) = (Part::new([0.0, 0.0, 0.5, 1.0], out, true), Part::new([0.5, 0.0, 0.5, 1.0], out, false));
         assert_eq!((a.at[0] + a.size[0], b.at[0] + b.size[0], a.size[1]), (b.at[0], 1367, 769));
+        let m = Part::new([0.5, 0.0, -0.5, 1.0], out, false);
+        assert_eq!((m.at, m.size, m.flip, b.flip), (b.at, b.size, true, false));
     }
 }

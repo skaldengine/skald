@@ -3,6 +3,7 @@ local R = {
     state = "none", laps = 3, clock = 0, lights = 0,
     ghost = require("skald/race/ghost"), pit = require("skald/race/pit"),
     replay = require("skald/race/replay"),
+    strategy = require("skald/race/strategy"), sky = require("skald/race/sky"),
 }
 local cars, done = {}, {}
 -- Dazugestellte Gegner, und Autos, deren Fahrer das Rennen angestellt hat und nicht das Spiel
@@ -30,7 +31,7 @@ end
 -- Alles, was `race.start` liest. Ein Tippfehler bliebe sonst unbemerkt
 local KNOWN = {
     "cars", "player", "players", "rivals", "makes", "paints", "names", "last", "level", "laps", "grid", "countdown",
-    "rolling", "watch", "wear", "pits", "replay", "on_start", "on_finish", "order",
+    "rolling", "watch", "wear", "pits", "replay", "on_start", "on_finish", "order", "damage", "weather",
 }
 local function read(o)
     if type(o) ~= "table" then error("race.start needs a table: race.start{ laps = 3 }", 3) end
@@ -107,6 +108,7 @@ function R.start(o)
         c:repair()
         c:grid(i)
         c.thirst = o.wear or 1
+        if o.damage then c.frail = o.damage end
         c.held = not o.rolling
         if o.watch or not table.find(own, e) then
             local better = level + (#cars / 2 - i) * 0.012 + rand(-0.02, 0.02)
@@ -120,6 +122,7 @@ function R.start(o)
         end
     end
     R.pit.start(cars, o.pits)
+    R.sky.start(o.weather, R.laps)
     if o.replay then R.replay.record(cars, o.replay) else R.replay.forget() end
     R.players, R.player, R.state = own, own[1], "grid"
     since, hold = 0, nil
@@ -200,6 +203,7 @@ on_tick(function(dt)
         R.clock += dt
         if R.state == "racing" then missing() end
         R.pit.step(dt, R.laps, R.state == "racing")
+        R.sky.step(cars, dt)
     elseif R.state ~= "none" then
         count(dt)
     end
