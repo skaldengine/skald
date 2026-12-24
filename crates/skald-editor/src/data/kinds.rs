@@ -143,6 +143,7 @@ pub const KINDS: &[Kind] = &[
             part("[life]", "faces#life"),
             part("[eyes]", "faces#eyes"),
             part("[speech]", ""),
+            part("[shapes]", ""),
         ],
         own: None,
     },

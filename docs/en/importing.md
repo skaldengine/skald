@@ -17,7 +17,7 @@ skald import chair
 | `.glb`, `.gltf` | glTF 2.0: models, figures, materials, lamps, animations. The best choice if you have one |
 | `.fbx` | The same from Mixamo, Maya, 3ds Max, Blender and shops, any version since FBX 6, see [FBX](#fbx) |
 | `.obj` | Meshes and materials (`.mtl`), nothing that moves, see [OBJ](#obj) |
-| `.vrm`, `.vrma` | Figures and motions as VRM, which say themselves which bone is which |
+| `.vrm`, `.vrma` | Figures and motions as VRM. A figure brings its [expressions, blinking and swinging hair](own-characters.md#vrm-figures) |
 | `.tscn` | A scene of [Godot](#from-a-godot-project) with everything it points to |
 | `.unity`, `.prefab` | A scene or prefab of [Unity](#from-a-unity-project), the same way |
 | `.bvh` | [Recorded motion](motion.md#import) |

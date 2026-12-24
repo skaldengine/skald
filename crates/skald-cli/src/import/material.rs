@@ -154,7 +154,7 @@ fn set(tex: [Option<Pick>; 5], occlusion: f32, cut: Option<f32>, name: &str, i: 
     n
 }
 /// Erweiterungen, aus denen etwas wird oder die auf das Bild kaum Einfluss haben
-const USED: [&str; 11] = [
+const USED: [&str; 12] = [
     "emissive_strength",
     "pbrSpecularGlossiness",
     "ior",
@@ -166,6 +166,7 @@ const USED: [&str; 11] = [
     "clearcoat",
     "sheen",
     "volume_scatter",
+    "VRMC_materials_mtoon",
 ];
 /// Was Skald nicht darstellen kann
 fn note_losses(src: &Value, name: &str, i: &mut Import) {
@@ -176,6 +177,9 @@ fn note_losses(src: &Value, name: &str, i: &mut Import) {
         i.notes.insert(format!("Material '{name}': {} is not supported by Skald", lost.join(", ")));
     }
     if !src["extensions"]["KHR_materials_unlit"].is_null() {
-        i.notes.insert(format!("Material '{name}' is unlit in the file, Skald lights it like everything else"));
+        i.notes.insert("What is drawn without light in the file (unlit) is lit like everything else".into());
+    }
+    if !src["extensions"]["VRMC_materials_mtoon"].is_null() {
+        i.notes.insert("The shades and outlines of MToon are left out, Skald lights the figure itself".into());
     }
 }

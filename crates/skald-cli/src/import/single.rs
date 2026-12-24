@@ -4,7 +4,7 @@ use super::{
     convert::{Cut, Import},
     lamps,
     merge::foreign,
-    motion, prefab,
+    motion, ours, prefab,
     source::{Source, sentence},
     store::bounds,
 };
@@ -51,7 +51,7 @@ pub fn bring(j: &Job) -> Result<Brought> {
         prefab::snippet(name, prefab::write(j, &mut file, &mut i)?)
     };
     if i.human {
-        write_character(j, hi.y, &i.springs)?;
+        write_character(j, hi.y, &mut i)?;
     }
     if let Some(b) = &i.beast {
         b.write(j, hi - lo)?;
@@ -105,13 +105,29 @@ fn write_puppet(j: &Job, size: Vec3) -> Result<()> {
     j.keep("Character ", "characters", name, &text)
 }
 /// Gehen und Stehen rechnet die Engine, dafür genügt eine Grundhaltung. Vorhandene Dateien bleiben.
-fn write_character(j: &Job, tall: f32, springs: &str) -> Result<()> {
+fn write_character(j: &Job, tall: f32, i: &mut Import) -> Result<()> {
     let name = &j.name;
+    let mut face = String::new();
+    if let Some(text) = &i.face {
+        let own = format!("faces/{name}.toml");
+        if !ours::write(&j.dir, &own, "Face      ", &format!("# The face of {name}: skald docs faces\n{text}"))? {
+            i.notes.insert(format!("{own} was changed by hand and stays as it is"));
+        }
+        face = format!("face = \"{name}\"\n");
+        let old = std::fs::read_to_string(j.dir.join(format!("characters/{name}.toml"))).unwrap_or_default();
+        if !old.is_empty() && !old.lines().any(|l| l.starts_with("face")) {
+            let line = face.trim();
+            i.notes.insert(format!("characters/{name}.toml does not use its face yet. Write `{line}` at the top"));
+        }
+    }
+    let credit = i.credit.as_ref().map_or(String::new(), |c| format!("# {c}\n"));
     let character = skald_start::FIGURE[0]
+        .replace("\r\n", "\n")
+        .replace("anims = \"", &format!("{face}anims = \""))
         .replace("\"wanderer\"", &format!("\"{name}\""))
         .replace("anims/wanderer", &format!("anims/{name}"))
         .replace("radius = 0.30", &format!("radius = {:.2}", 0.3 * (tall / 1.8)))
         .replace("height = 1.8", &format!("height = {tall:.2}"));
-    j.keep("Character ", "characters", name, &(character + springs))?;
+    j.keep("Character ", "characters", name, &(credit + &character + &i.springs))?;
     j.keep("Character ", "anims", name, skald_start::FIGURE[1])
 }

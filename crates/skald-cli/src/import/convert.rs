@@ -33,6 +33,10 @@ pub struct Import {
     pub scale: f32,
     /// `[spring.…]` für lose Knochen eines Menschen
     pub springs: String,
+    /// `faces/<name>.toml`, wenn die Datei Ausdrücke mitbringt
+    pub face: Option<String>,
+    /// Von wem die Figur ist, wenn es in der Datei steht
+    pub credit: Option<String>,
     pub notes: BTreeSet<String>,
 }
 
@@ -62,12 +66,23 @@ impl Source<'_> {
         let lift = if rig.human || rig.beast.is_some() { stand(&mut mesh, &mut notes) } else { 0.0 };
         rig.settle(self.base, lift);
         mesh.bones = rig.bones();
-        let by_bone = |(index, s): (usize, [f32; 2])| {
+        let bone = |index: usize| {
             let node = self.nodes.iter().position(|n| n.index == index)?;
-            Some((*rig.bone.get(&node)?, s))
+            rig.bone.get(&node).copied()
         };
-        let soft: Soft = vrm::soft(doc).into_iter().filter_map(by_bone).collect();
+        let soft: Soft = vrm::soft(doc).into_iter().filter_map(|(k, s)| Some((bone(k)?, s))).collect();
         let springs = if rig.human { swing::text(&mesh.bones, &soft) } else { String::new() };
+        let named = |k: usize| Some(mesh.bones[bone(k)?].name.clone());
+        let mut face = None;
+        if let Some(f) = rig.human.then(|| vrm::face(doc, &mesh, named)).flatten() {
+            notes.extend(f.notes);
+            face = Some(f.text);
+        }
+        let mut credit = None;
+        if let Some(vrm::Terms { by, limits }) = vrm::terms(doc) {
+            notes.insert(format!("{by}. {limits}"));
+            credit = Some(by);
+        }
         let mut i = Import {
             mesh,
             materials: vec![],
@@ -80,6 +95,8 @@ impl Source<'_> {
             glows: false,
             scale: self.scale,
             springs,
+            face,
+            credit,
             notes,
         };
         self.looks.apply(doc, &tint, &mut i)?;

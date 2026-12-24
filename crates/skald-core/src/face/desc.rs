@@ -8,6 +8,9 @@ use std::collections::BTreeMap;
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct FaceDesc {
+    /// Formen des Modells, die anders heißen: Regler → Formziele und wie stark
+    #[serde(default)]
+    pub shapes: BTreeMap<String, Shape>,
     pub life: LifeDesc,
     pub eyes: EyesDesc,
     pub speech: SpeechDesc,
@@ -32,7 +35,7 @@ pub struct EyesDesc {
     pub head: f32,
     pub lids: f32,
 }
-type Shape = BTreeMap<String, f32>;
+pub type Shape = BTreeMap<String, f32>;
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct SpeechDesc {
@@ -62,6 +65,8 @@ pub struct ExprDesc {
     pub blink: Option<f32>,
     /// Unruhe der Augen
     pub restless: Option<f32>,
+    /// So viel davon bleibt, während die Figur spricht, 1 = alles
+    pub talk: Option<f32>,
 }
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
@@ -117,7 +122,8 @@ impl FaceDesc {
 }
 
 impl FaceKind {
-    pub fn new(desc: FaceDesc, controls: Controls) -> Result<Self> {
+    pub fn new(desc: FaceDesc, mut controls: Controls) -> Result<Self> {
+        desc.shapes.iter().try_for_each(|(n, to)| controls.link(n, to)).context("[shapes]")?;
         let resolve = |s: &Shape| -> Result<Mix> {
             let mut out: Mix = vec![];
             for (n, w) in s {
