@@ -280,7 +280,7 @@ Without an output device the game goes on in silence, and it is heard as soon as
 
 ## Music
 
-`music/<name>.toml` describes a piece. All tracks of a part run in step. Which of them are heard depends on the intensity, and parts change in time.
+`music/<name>.toml` describes a piece. All tracks of a part run in step. Which of them are heard depends on the intensity, and parts change in time. Save the file while the piece is playing, and it goes over to the new version in the same part.
 
 ```toml
 bpm = 72
