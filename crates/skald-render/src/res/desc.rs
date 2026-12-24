@@ -1,6 +1,6 @@
 //! Materialien, wie sie in `materials.toml` stehen.
 use super::{DecalDesc, FabricDesc, GlassDesc, PaintDesc, StackDesc, VeilDesc};
-use crate::own::{Shade, names};
+use crate::own::{Shade, Shelf, names};
 use serde::{Deserialize, Serialize};
 
 /// Eine Materiallage, z. B. „gold“ aus `assets/materials.toml`.
@@ -170,8 +170,14 @@ impl MaterialDesc {
         let more = self.b.iter().chain(&self.c).chain(self.layers.iter().map(|l| &l.a));
         std::iter::once(&self.a).chain(more).any(|l| l.set.is_empty())
     }
-    /// Alle Textursätze, auch die in den Werten eines eigenen Shaders
-    pub fn every_set(&self) -> impl Iterator<Item = &String> {
-        self.every_layer().map(|l| &l.set).chain(names(&self.values))
+    /// Nennen die Werte seines Shaders etwas beim Namen?
+    pub fn has_names(&self) -> bool {
+        names(&self.values).next().is_some()
+    }
+    /// Alle Textursätze, auch die in den Werten eines eigenen Shaders. Dort kann ein Name auch das Bild eines Schritts
+    /// meinen, das weiß nur `shelf`
+    pub fn every_set<'a>(&'a self, shelf: &'a Shelf) -> impl Iterator<Item = &'a String> {
+        let own = self.shader.as_deref().map_or(vec![], |s| shelf.sets(s, &self.values));
+        self.every_layer().map(|l| &l.set).chain(own)
     }
 }

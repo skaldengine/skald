@@ -66,6 +66,16 @@ fn values_from_a_file_have_to_fit() {
     assert_eq!(f.sets(&shade(r#"{"cracks": "ice"}"#)).count(), 1);
 }
 #[test]
+fn a_picture_of_a_step_is_no_texture_set_of_a_material() {
+    let user = "struct Values {\n    Image cracks;\n    Picture soft;\n};\n\
+                void surface(inout Surface s, Point p, Values v) { s.glow = v.soft.at(p.uv).rgb; }\n";
+    let s = Shelf::read(vec![file("pane", user)]);
+    let m = r#"{"a": {"set": "slate"}, "shader": "pane", "values": {"cracks": "ice", "soft": "blurred"}}"#;
+    let m: crate::res::MaterialDesc = serde_json::from_str(m).unwrap();
+    assert!(m.has_names());
+    assert_eq!(m.every_set(&s).collect::<Vec<_>>(), ["slate", "ice"]);
+}
+#[test]
 fn particles_and_ribbons_need_no_step_for_materials() {
     let user = "float4 particle(Particle p, Values v) { return p.color; }\nfloat4 ribbon(int a) { return a; }\n";
     let s = Shelf::read(vec![file("ember", user)]);

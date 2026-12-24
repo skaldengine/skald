@@ -19,10 +19,6 @@ impl Needs {
         self.sets.extend(n.sets.iter().cloned());
     }
 }
-/// Textursätze, die ein Material benutzt. Glattes Glas hat keinen
-fn layers(m: &MaterialDesc) -> impl Iterator<Item = &String> {
-    m.every_set()
-}
 /// Textursätze, die auch ohne Material gebraucht werden
 fn base_sets(mats: &[(String, MaterialDesc)], flat: bool) -> BTreeSet<String> {
     if flat {
@@ -75,7 +71,8 @@ impl Assets {
         let mats = self.materials()?;
         let mut miss: Vec<String> =
             models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("model '{m}'")).collect();
-        let sets: BTreeMap<_, _> = mats.iter().flat_map(|(n, m)| layers(m).map(move |s| (s, n))).collect();
+        let shelf = self.shelf_for(&mats);
+        let sets: BTreeMap<_, _> = mats.iter().flat_map(|(n, m)| m.every_set(&shelf).map(move |s| (s, n))).collect();
         miss.extend(
             sets.into_iter()
                 .filter(|(s, _)| !self.cook.has_set(s))
@@ -117,7 +114,8 @@ impl Assets {
             return self.of_scene(scene, mats);
         }
         let mut sets = base_sets(mats, self.is_flat_game());
-        sets.extend(mats.iter().flat_map(|(_, m)| layers(m)).cloned());
+        let shelf = self.shelf_for(mats);
+        sets.extend(mats.iter().flat_map(|(_, m)| m.every_set(&shelf)).cloned());
         sets.extend(self.shader_sets(None)?);
         let mut models = self.all_models()?;
         for s in self.list("scenes", "toml") {
@@ -138,7 +136,8 @@ impl Assets {
             sets.extend(self.shader_sets(Some(scene))?);
         }
         let (models, used) = self.scene_needs(scene, mats)?;
-        sets.extend(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| layers(m)).cloned());
+        let shelf = self.shelf_for(mats);
+        sets.extend(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| m.every_set(&shelf)).cloned());
         Ok(Needs { models, sets })
     }
     /// Modelle und Materialien einer Szene

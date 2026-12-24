@@ -4,7 +4,7 @@ use skald_core::{
     land::Country,
     world::{Entity, World},
 };
-use skald_render::{Camera, Field, LayerDesc, MaterialDesc, Reach, Resources};
+use skald_render::{Camera, Field, LayerDesc, MaterialDesc, Reach, Resources, Shelf};
 use std::{
     collections::{BTreeMap, HashMap},
     sync::Arc,
@@ -86,7 +86,8 @@ pub struct Detail {
     at: usize,
 }
 impl Detail {
-    pub fn new(mats: &[(String, MaterialDesc)]) -> Self {
+    /// `shelf`: siehe `Assets::shelf_for`
+    pub fn new(mats: &[(String, MaterialDesc)], shelf: &Shelf) -> Self {
         let mut d = Self::default();
         for (n, _, _, _) in SNOW.into_iter().chain([MOSS]) {
             d.id(n);
@@ -95,7 +96,7 @@ impl Detail {
             let one = |l: &LayerDesc, d: &mut Self| Use { set: d.id(&l.set), metres: l.size, uv: l.uv };
             let mut uses: Vec<_> = m.every_layer().map(|l| one(l, &mut d)).collect();
             // Wie groß ein eigener Shader seine Bilder auflegt, weiß nur er: ein Meter ist üblich
-            let own: Vec<_> = m.every_set().filter(|s| m.every_layer().all(|l| l.set != **s)).cloned().collect();
+            let own: Vec<_> = m.every_set(shelf).filter(|s| m.every_layer().all(|l| l.set != **s)).cloned().collect();
             uses.extend(own.iter().map(|s| Use { set: d.id(s), metres: 1.0, uv: false }));
             d.looks.insert(n.clone(), d.list.len() as u32);
             d.list.push(Look { uses, moss: m.moss > 0.0 || m.special == "terrain" });

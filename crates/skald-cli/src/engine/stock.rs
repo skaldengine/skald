@@ -9,7 +9,7 @@ use skald_core::{
     world::World,
 };
 use skald_gpu::{Gpu, LOAD};
-use skald_render::{MaterialDesc, Renderer, TexSet};
+use skald_render::{MaterialDesc, Renderer, Shelf, TexSet};
 use skald_work::part;
 use std::{
     collections::HashMap,
@@ -48,9 +48,10 @@ pub struct Stock {
 
 impl Stock {
     pub fn new(gpu: &Arc<Gpu>, a: &Assets) -> Result<Self> {
+        let mats = a.materials()?;
         Ok(Self {
             supply: Supply::new(gpu, &a.cook)?,
-            detail: Detail::new(&a.materials()?),
+            detail: Detail::new(&mats, &a.shelf_for(&mats)),
             need: Needs::default(),
             next: Needs::default(),
             want: HashMap::new(),
@@ -58,8 +59,8 @@ impl Stock {
             share: 0.84,
         })
     }
-    pub fn set_materials(&mut self, m: &[(String, MaterialDesc)]) {
-        self.detail = Detail::new(m);
+    pub fn set_materials(&mut self, m: &[(String, MaterialDesc)], shelf: &Shelf) {
+        self.detail = Detail::new(m, shelf);
     }
     /// Das Spiel läuft: nur noch ein Thread, und er wartet zwischen zwei Stücken ein Bild ab
     pub fn calm(&self, on: bool) {
