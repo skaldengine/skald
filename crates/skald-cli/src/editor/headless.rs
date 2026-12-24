@@ -179,7 +179,8 @@ impl Stage {
         self.frames(10)?;
         let open = |d: &Desk| {
             let l = &d.shell.ed.library;
-            d.drawing || d.busy > 1 || l.round == 0 || l.busy() || l.thumbs.missing()
+            let previews = !d.studio.plays() && (d.drawing || l.thumbs.missing());
+            previews || d.busy > 1 || l.round == 0 || l.busy()
         };
         // Ein neues Projekt öffnet sich, sobald es angelegt ist, dann geht es mit ihm weiter
         loop {

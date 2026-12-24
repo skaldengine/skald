@@ -4,7 +4,7 @@ mod collect;
 mod heir;
 mod zones;
 
-use super::{Deed, follow::plain, rules::Rules};
+use super::{Deed, rules::Rules};
 use crate::{
     scene::{EntityDesc, Scale},
     world::World,
@@ -17,6 +17,7 @@ use std::{
     sync::Arc,
 };
 
+pub use super::follow::plain;
 pub use zones::{Name, thing_of, zone_of};
 
 /// Schritte des Regals je Sekunde. Feiner als jedes Bild, damit auch ungleich lange Bilder ihren Platz haben
@@ -241,10 +242,16 @@ fn plain_all(v: &serde_json::Value) -> bool {
         _ => true,
     }
 }
+/// Darf ein Server das nennen? Was zu einer Datei führt, bleibt im Ordner des Spiels. Namen, Marken und die Angaben der
+/// Bauteile sind freier Text: `team:red` und `Press E …` sind erlaubt
+fn allowed(d: &serde_json::Value) -> bool {
+    let free = |k: &str| matches!(k, "name" | "tags" | "parts");
+    d.as_object().is_some_and(|o| o.iter().all(|(k, v)| free(k) || plain_all(v)))
+}
 /// Beschreibung beim Mitspieler
 pub fn led(t: &str) -> Option<EntityDesc> {
     // Der Server darf nur nennen, was es hier im Spiel gibt
-    if !plain_all(&serde_json::from_str(t).ok()?) {
+    if !allowed(&serde_json::from_str(t).ok()?) {
         return None;
     }
     let mut d: EntityDesc = serde_json::from_str(t).ok()?;
@@ -255,4 +262,25 @@ pub fn led(t: &str) -> Option<EntityDesc> {
         Scale::One(_) => Scale::One(1.0),
     };
     Some(d)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_server_names_only_files_of_the_game_but_may_write_any_text() {
+        let sent = |d: &EntityDesc| led(&serde_json::to_string(d).unwrap());
+        let sign = serde_json::json!({ "sign": { "text": "Press E: open ..." } });
+        let d = EntityDesc {
+            name: "Door: north".into(),
+            tags: vec!["team:red".into()],
+            parts: sign.as_object().unwrap().clone(),
+            ..Default::default()
+        };
+        assert_eq!(sent(&d).unwrap().name, d.name);
+        for bad in ["../x", "C:/x", "\\\\host\\x", "/x"] {
+            assert!(sent(&EntityDesc { character: Some(bad.into()), ..Default::default() }).is_none(), "{bad}");
+        }
+        assert!(led("null").is_none() && led("[]").is_none());
+    }
 }
