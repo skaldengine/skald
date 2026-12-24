@@ -123,6 +123,24 @@ fn a_lamp_and_other_looks_stay() {
     assert_eq!(g.eval(state).unwrap(), was);
 }
 #[test]
+fn an_effect_that_was_stopped_does_not_begin_again() {
+    let one = |n: &str| format!("[[entity]]\nname = \"{n}\"\neffect = \"campfire\"\n");
+    let scene = format!("{}{}{}", one("out"), one("low"), one("same"));
+    let a = game("stand_effekt", &[("scenes/s.toml", &scene[..]), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.eval("fx:stop(world:find('out')); fx:rate(world:find('low'), 0.25)").unwrap();
+    run(&mut g, &a, 2);
+    let state = |g: &Game| {
+        let w = g.world.borrow();
+        let rate = |n: &str| w.fx.sources.iter().find(|s| s.follow == w.find(n)).map(|s| s.rate);
+        [rate("out"), rate("low"), rate("same")]
+    };
+    assert_eq!(state(&g), [None, Some(0.25), Some(1.0)]);
+    let mut g = again(&g, &a);
+    run(&mut g, &a, 2);
+    assert_eq!(state(&g), [None, Some(0.25), Some(1.0)]);
+}
+#[test]
 fn mood_gravity_water_and_volumes_stay() {
     let scene = "[[water]]\nname = \"lake\"\npos = [0, 1, 0]\nsize = [20, 20]\n[[volume]]\nname = \"fan\"\n\
                  size = [1, 1, 1]\nwind = [0, 5, 0]\n[[volume]]\nname = \"trap\"\nsize = [1, 1, 1]\n";

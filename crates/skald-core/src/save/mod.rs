@@ -3,6 +3,7 @@
 mod back;
 mod body;
 mod broken;
+mod effect;
 mod flat;
 mod here;
 mod line;
