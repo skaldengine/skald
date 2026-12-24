@@ -26,7 +26,8 @@ return function(dt)
     -- Aim at a point on the road, further away the faster it goes
     local at = world:track_at(car.along + 4 + math.max(car.speed, 0) * 0.45, 0)
     local off = wrap(yaw_to(player.pos, at) - player.yaw)
-    local top = clamp(24 - bend(car, 10 + car.speed) * 0.22, 9, 30)
+    -- Slower before corners, and much slower when it points somewhere else: on grass at full speed it would never turn
+    local top = clamp(24 - bend(car, 10 + car.speed) * 0.22 - math.max(math.abs(off) - 15, 0) * 0.3, 6, 30)
     return {
         x = clamp(-off / 16, -1, 1),
         throttle = car.speed < top,

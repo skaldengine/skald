@@ -16,7 +16,9 @@ pub(super) fn laps<F: UserDataFields<CarRef>>(f: &mut F) {
     f.add_field_method_get("along", |lua, t| {
         with(lua, |w| {
             let g = w.garage.as_ref()?;
-            Some(g.road()?.from_start(g.cars.get(&t.0)?.place?.s))
+            let (r, v) = (g.road()?, g.cars.get(&t.0)?);
+            // Weit draußen gilt weiter, wo es die Straße verließ. Dass es dort ist, sagt `across`
+            Some(r.from_start(v.place.or_else(|| v.lap.seen(r))?.s))
         })
     });
     f.add_field_method_get("off_track", |lua, t| {

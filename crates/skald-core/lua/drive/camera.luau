@@ -105,7 +105,7 @@ local function tv(s, car, dt)
     local gone = past or far > (now.reach or 0) + 15
     if not now.at or gone or (now.hold or 0) > 12 then
         local at
-        if t and car.along then
+        if t and car.across then
             local ahead = car.along + 45 + clamp(car.speed, 0, 80) * 0.9
             local _, _, half = world:track_at(ahead, 0)
             local side = if math.floor(ahead / 170) % 2 == 0 then 1 else -1
