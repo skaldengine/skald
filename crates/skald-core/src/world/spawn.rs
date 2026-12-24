@@ -142,7 +142,7 @@ impl World {
         Ok(())
     }
     /// Gibt es die Materialien, die `paint` tauscht, und die Werte aus `shade`?
-    pub(super) fn check_paint(&self, d: &EntityDesc) -> Result<()> {
+    pub(crate) fn check_paint(&self, d: &EntityDesc) -> Result<()> {
         let of_char = d.character.as_ref().and_then(|c| self.chars.get(c)).map(|k| &k.desc.model);
         let model = of_char.filter(|_| d.model.is_empty()).unwrap_or(&d.model);
         let Some(m) = self.models.get(model) else { return Ok(()) };

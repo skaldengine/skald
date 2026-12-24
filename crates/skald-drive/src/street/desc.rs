@@ -106,6 +106,8 @@ pub struct TrafficDesc {
     pub road: Vec<LayDesc>,
     pub junction: Vec<CrossDesc>,
     pub lamps: LampsDesc,
+    /// Klang der Hupe, leer = nur das Ereignis `honk`
+    pub horn: String,
 }
 impl Default for TrafficDesc {
     fn default() -> Self {
@@ -122,6 +124,7 @@ impl Default for TrafficDesc {
             road: vec![],
             junction: vec![],
             lamps: LampsDesc::default(),
+            horn: String::new(),
         }
     }
 }
@@ -129,6 +132,11 @@ impl Default for TrafficDesc {
 const MOST: u32 = 5000;
 
 impl TrafficDesc {
+    /// Modelle, die nicht zu den Autos selbst gehören
+    pub fn models(&self) -> impl Iterator<Item = &String> {
+        let l = &self.lamps;
+        self.car.iter().map(|c| &c.far).chain([&l.post, &l.red, &l.yellow, &l.green]).filter(|m| !m.is_empty())
+    }
     pub fn check(&self) -> Result<()> {
         ensure!(!self.car.is_empty(), "[traffic] needs at least one [[traffic.car]] with car = \"…\"");
         for c in &self.car {

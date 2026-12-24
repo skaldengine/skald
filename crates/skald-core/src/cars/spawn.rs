@@ -13,7 +13,7 @@ use std::sync::Arc;
 impl World {
     /// Vor dem ersten Ding: Beläge und Straße
     pub(crate) fn open_garage(&mut self, a: &Assets) -> Result<()> {
-        if self.scene.track.is_none() && self.scene.fleet.is_empty() {
+        if self.scene.track.is_none() && self.scene.fleet.is_empty() && self.scene.traffic.is_none() {
             return Ok(());
         }
         let surfaces = Arc::new(a.surfaces_of_cars()?);
@@ -31,6 +31,7 @@ impl World {
             known: Default::default(),
             beds: Default::default(),
             tape: None,
+            streets: None,
             seed: self.rng.0,
         };
         // Eine Straße des Landes steht schon da
@@ -59,7 +60,7 @@ impl World {
             }
         }
         self.garage = Some(Box::new(g));
-        Ok(())
+        self.open_streets()
     }
     /// Aus einem Ding ein Auto machen
     pub(crate) fn motorize(&mut self, id: u32, d: &EntityDesc) -> Result<()> {

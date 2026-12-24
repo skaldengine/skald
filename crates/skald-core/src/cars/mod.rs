@@ -17,6 +17,7 @@ mod scars;
 mod soil;
 mod spawn;
 mod spill;
+mod streets;
 mod tape;
 mod tick;
 mod wipers;
@@ -28,6 +29,7 @@ pub use parts::Part;
 pub use scars::Scars;
 pub use skald_scene::cars::{Assist, Make, model_of};
 pub(crate) use soil::snow;
+pub use streets::Streets;
 
 use crate::world::World;
 use glam::Vec3;
@@ -54,6 +56,8 @@ pub struct Garage {
     beds: soil::Beds,
     /// Mitschnitt für die Wiederholung, nur wenn ein Skript einen will
     tape: Option<Box<tape::Tape>>,
+    /// Verkehr, nur in Szenen mit `[traffic]`
+    pub streets: Option<Box<Streets>>,
     seed: u64,
 }
 #[derive(Clone)]

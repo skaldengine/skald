@@ -14,6 +14,7 @@ use skald_2d::{
     AirDesc, CanvasDesc, JointDesc, LayerDesc, PoolDesc,
     tiles::{MapDesc, classes, is_drawn},
 };
+use skald_drive::street::TrafficDesc;
 use skald_render::{ComputeDesc, Env, ScreenDesc};
 use skald_ui::Folder;
 use std::collections::BTreeMap;
@@ -40,6 +41,7 @@ struct Head {
     accept: Vec<AcceptDesc>,
     track: Option<String>,
     assist: Option<Assist>,
+    traffic: Option<TrafficDesc>,
     canvas: Option<CanvasDesc>,
     layer: Vec<LayerDesc>,
     map: Vec<MapDesc>,
@@ -50,10 +52,10 @@ struct Head {
     compute: Vec<ComputeDesc>,
     screen: Vec<ScreenDesc>,
 }
-pub const HEAD: [&str; 26] = [
+pub const HEAD: [&str; 27] = [
     "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "land", "preload", "remember",
     "nav", "sound", "accept", "track", "assist", "canvas", "layer", "map", "link", "pool", "air", "sim", "compute",
-    "screen",
+    "screen", "traffic",
 ];
 
 impl SceneDesc {
@@ -131,7 +133,7 @@ impl SceneDesc {
         self.road = h.track.as_deref().map(model_of).unwrap_or_default();
         (self.track, self.assist, self.sim, self.compute) = (h.track, h.assist, h.sim, h.compute);
         (self.remember, self.nav, self.sound, self.land) = (h.remember, h.nav, h.sound, h.land);
-        self.screen = h.screen;
+        (self.screen, self.traffic) = (h.screen, h.traffic);
         let flat =
             FlatDesc { layers: h.layer, maps: h.map, joints: h.link, pools: h.pool, airs: h.air, ..Default::default() };
         self.flat = FlatDesc::new(h.canvas, flat).with_context(|| format!("error in {}", f.name))?;
@@ -144,6 +146,7 @@ impl SceneDesc {
         }
         self.check_physics().with_context(|| format!("scenes/{name}.toml"))?;
         self.nav.iter().try_for_each(|n| n.check(name))?;
+        self.traffic.iter().try_for_each(|t| t.check()).with_context(|| format!("scenes/{name}.toml"))?;
         ComputeDesc::check_all(&self.compute).with_context(|| format!("scenes/{name}.toml, [[compute]]"))?;
         ScreenDesc::check_all(&self.screen).with_context(|| format!("scenes/{name}.toml, [[screen]]"))?;
         for (i, w) in self.water.iter().enumerate() {

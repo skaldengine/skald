@@ -67,6 +67,7 @@ pub use zone::ZoneDesc;
 use crate::cars::{Assist, Make};
 use crate::weather::{SkyDesc, WeatherDesc};
 use glam::Vec2;
+use skald_drive::street::TrafficDesc;
 use skald_render::{ComputeDesc, Env, ScreenDesc, WaterDesc};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -132,6 +133,8 @@ pub struct SceneDesc {
     pub road: String,
     /// Hilfen für den Fahrer
     pub assist: Option<Assist>,
+    /// Verkehr auf den Straßen, siehe docs/en/traffic.md
+    pub traffic: Option<TrafficDesc>,
     /// Baupläne aller Autos, die hier stehen oder vorgemerkt sind
     pub fleet: BTreeMap<String, Arc<Make>>,
     /// Alle benutzten und vorgemerkten Prefabs, in ihren eigenen Koordinaten
@@ -156,7 +159,8 @@ impl SceneDesc {
         let wheels = self.vehicle.iter().flat_map(|v| &v.wheel).map(|w| &w.model);
         let cars = self.fleet.values().flat_map(|c| c.models());
         let all = all.chain(&self.grown).chain(yard).chain(wheels).chain(kept);
-        all.chain(cars).chain([&self.road]).filter(|m| !m.is_empty())
+        let street = self.traffic.iter().flat_map(|t| t.models());
+        all.chain(cars).chain(street).chain([&self.road]).filter(|m| !m.is_empty())
     }
     /// Beschreibungen aller Dinge, auch der nur vorgemerkten: was ihnen gemeinsam ist, nicht wo sie stehen
     pub fn descs(&self) -> impl Iterator<Item = &EntityDesc> {
