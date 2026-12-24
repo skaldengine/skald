@@ -1,4 +1,5 @@
-//! Modelle der Startspiele: hier steht die Liste, gebaut wird in den Dateien daneben.
+//! Modelle der Startspiele: hier steht die Liste, gebaut wird in den Dateien daneben. `mesh`, `stones` und `tree` nimmt
+//! auch der Vorrat an Modellen (`skald-props`).
 mod arms;
 mod beasts;
 mod board;
@@ -11,16 +12,16 @@ mod guns;
 mod hall;
 mod kart;
 mod meadow;
-mod mesh;
+pub mod mesh;
 mod parts;
 mod puppet;
 mod sky;
 mod solid;
 mod stage;
-mod stones;
+pub mod stones;
 mod town;
 mod trades;
-mod tree;
+pub mod tree;
 mod yard;
 
 use anyhow::{Context, Result};
