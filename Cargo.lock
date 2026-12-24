@@ -3570,6 +3570,7 @@ dependencies = [
  "skald-files",
  "skald-gpu",
  "skald-land",
+ "skald-props",
  "skald-read",
  "skald-render",
  "skald-start",

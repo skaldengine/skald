@@ -42,8 +42,8 @@ pub struct Thing {
     pub kg: f32,
 }
 /// Kleiner und größer sähen die Dinge falsch aus: Bretter würden zu Spänen oder die Kiste zum Haus
-const LEAST: f32 = 0.3;
-const MOST: f32 = 4.0;
+pub const LEAST: f32 = 0.3;
+pub const MOST: f32 = 4.0;
 
 impl Prop {
     pub fn make(&self, w: &Want) -> Result<Thing> {

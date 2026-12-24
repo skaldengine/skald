@@ -1,6 +1,8 @@
 //! Modelle, Figuren und Bewegungen aus anderen Programmen holen: ins Fenster ziehen oder aussuchen. Die Arbeit macht
 //! `skald import` in einem eigenen Prozess, eine Datei nach der anderen. Was es schreibt, sieht der Editor von selbst.
+//! Dinge vom Lager (`skald model new`) gehen denselben Weg.
 mod pick;
+mod stock;
 
 use crate::{
     Action,
@@ -10,27 +12,38 @@ use crate::{
     theme::{self, icons},
     toast::Tone,
 };
-use egui::{Align2, Context, FontId, Id, LayerId, Order};
+use egui::{Align2, Context, FontId, Frame, Id, LayerId, Margin, Order, Stroke, TextEdit, Ui, vec2};
 use pick::Pick;
 use std::{collections::VecDeque, path::Path};
+use stock::Stock;
 
-pub const ACTIONS: &[Action] = &[Action::new("file.import", "Import models …", "Ctrl+Shift+I", |cx| {
-    cx.ed.import.pick = Some(Pick::open(cx.ed.import.last.clone()));
-})
-.icon(icons::DOWNLOAD_SIMPLE)
-.menu("File")
-.gap()];
+pub const ACTIONS: &[Action] = &[
+    Action::new("file.import", "Import models …", "Ctrl+Shift+I", |cx| {
+        cx.ed.import.pick = Some(Pick::open(cx.ed.import.last.clone()));
+    })
+    .icon(icons::DOWNLOAD_SIMPLE)
+    .menu("File")
+    .gap(),
+    Action::new("model.new", "New model from stock …", "", |cx| {
+        cx.ed.import.stock = Some(Stock::open(&cx.ed.root.game(&cx.ed.game)));
+    })
+    .icon(icons::CUBE)
+    .menu("Create"),
+];
 
-/// Ein Auftrag: was geholt wird und mit welchen Angaben
+/// Ein Auftrag: wie er heißt und was hinter `skald` steht
 struct Task {
-    file: String,
+    name: String,
     args: Vec<String>,
+    /// Vom Lager gemacht, nicht aus einer Datei geholt
+    made: bool,
 }
 #[derive(Default)]
 pub struct Import {
     queue: VecDeque<Task>,
-    now: Option<(String, Job)>,
+    now: Option<(Task, Job)>,
     pick: Option<Pick>,
+    stock: Option<Stock>,
     /// Zuletzt besuchter Ordner
     last: Option<std::path::PathBuf>,
 }
@@ -42,14 +55,29 @@ pub fn known(p: &Path) -> bool {
 fn short(p: &str) -> String {
     Path::new(p).file_name().map_or(p.into(), |n| n.to_string_lossy().into_owned())
 }
+/// Fenster oben in der Mitte, über allem anderen
+fn window<T>(ctx: &Context, id: &'static str, add: impl FnOnce(&mut Ui) -> T) -> T {
+    let area = egui::Area::new(Id::unique(id)).order(Order::Foreground).anchor(Align2::CENTER_TOP, vec2(0.0, 90.0));
+    area.show(ctx, |ui| {
+        let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
+        f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(14)).show(ui, add).inner
+    })
+    .inner
+}
+fn field(t: &mut String) -> TextEdit<'_> {
+    TextEdit::singleline(t).desired_width(f32::INFINITY).margin(Margin::symmetric(8, 5))
+}
 impl Import {
     /// Sucht gerade jemand etwas aus?
     pub fn open(&self) -> bool {
-        self.pick.is_some()
+        self.pick.is_some() || self.stock.is_some()
     }
     fn add(&mut self, p: &Path, options: &str) {
-        let args = options.split_whitespace().map(String::from).collect();
-        self.queue.push_back(Task { file: p.to_string_lossy().into_owned(), args });
+        // Eine Datei darf auch wie eine Angabe heißen, ihr Weg ist aber immer ganz
+        let file = p.to_string_lossy().into_owned();
+        let name = short(&file);
+        let args = ["import".into(), file].into_iter().chain(options.split_whitespace().map(String::from)).collect();
+        self.queue.push_back(Task { name, args, made: false });
     }
 }
 
@@ -80,27 +108,42 @@ pub fn drops(ctx: &Context, cx: &mut Cx) {
 /// Einmal je Bild im Hauptfenster
 pub fn step(ctx: &Context, cx: &mut Cx) {
     pick::ui(ctx, cx);
-    if let Some((name, job)) = &mut cx.ed.import.now
+    stock::ui(ctx, cx);
+    if let Some((_, job)) = &mut cx.ed.import.now
         && let Some((good, out)) = job.done()
     {
-        let name = std::mem::take(name);
-        cx.ed.import.now = None;
-        told(cx, &name, good, &out);
+        let task = cx.ed.import.now.take().map(|n| n.0);
+        match task {
+            Some(t) if t.made => made(cx, &t.name, good, &out),
+            Some(t) => told(cx, &t.name, good, &out),
+            None => {}
+        }
     }
     if cx.ed.import.now.is_some() {
         return;
     }
     let Some(o) = cx.ed.import.queue.pop_front() else { return };
-    let name = short(&o.file);
-    // Eine Datei darf auch wie eine Angabe heißen, ihr Weg ist aber immer ganz
-    let args: Vec<&str> = ["import", &o.file].into_iter().chain(o.args.iter().map(String::as_str)).collect();
+    let args: Vec<&str> = o.args.iter().map(String::as_str).collect();
     match Job::start(&cx.ed.root, &cx.ed.game, &args, ctx) {
         Ok(j) => {
-            cx.ed.toasts.add(Tone::Info, format!("Importing {name}"));
-            cx.ed.import.now = Some((name, j));
+            cx.ed.toasts.add(Tone::Info, format!("{} {}", if o.made { "Making" } else { "Importing" }, o.name));
+            cx.ed.import.now = Some((o, j));
         }
-        Err(e) => cx.ed.toasts.add(Tone::Bad, format!("{name} could not be imported: {e:#}")),
+        Err(e) => cx.ed.toasts.add(Tone::Bad, format!("{} could not be started: {e:#}", o.name)),
     }
+}
+/// Das neue Ding steht gleich in der Bibliothek, bereit zum Hineinziehen
+fn made(cx: &mut Cx, name: &str, good: bool, out: &str) {
+    if good {
+        cx.ed.toasts.add(Tone::Good, format!("Made {name}. Drag it from the library into the scene"));
+        cx.ed.library.again();
+        cx.ed.find_in("library", name);
+        return;
+    }
+    let last = out.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("no reason given");
+    let text = format!("{name} could not be made: {}", last.trim_start_matches("Error: "));
+    post(Level::Error, text.clone());
+    cx.ed.toasts.add(Tone::Bad, text);
 }
 /// Alles steht in der Konsole, das Wichtigste kurz im Bild
 fn told(cx: &mut Cx, name: &str, good: bool, out: &str) {

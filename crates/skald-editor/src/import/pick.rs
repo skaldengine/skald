@@ -1,13 +1,10 @@
 //! Fenster zum Aussuchen: Ordner durchsehen, eine Datei anklicken oder den ganzen Ordner nehmen.
-use super::known;
+use super::{field, known, window};
 use crate::{
     editor::Cx,
     theme::{self, icons, strong},
 };
-use egui::{
-    Align, Align2, Button, Context, Frame, Id, Key, Layout, Margin, Order, RichText, ScrollArea, Stroke, TextEdit, Ui,
-    vec2,
-};
+use egui::{Align, Button, Context, Key, Layout, RichText, ScrollArea, Ui, vec2};
 use std::path::{Path, PathBuf};
 
 pub struct Pick {
@@ -109,9 +106,6 @@ impl Pick {
         hit
     }
 }
-fn field(t: &mut String) -> TextEdit<'_> {
-    TextEdit::singleline(t).desired_width(f32::INFINITY).margin(Margin::symmetric(8, 5))
-}
 fn row(ui: &mut Ui, icon: &str, text: &str, ink: egui::Color32) -> bool {
     let t =
         RichText::new(format!("{icon}  {text}")).size(12.5).color(if ink == theme::ACCENT { ink } else { theme::TEXT });
@@ -119,16 +113,9 @@ fn row(ui: &mut Ui, icon: &str, text: &str, ink: egui::Color32) -> bool {
 }
 pub fn ui(ctx: &Context, cx: &mut Cx) {
     let Some(mut p) = cx.ed.import.pick.take() else { return };
-    let mut hit = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)).then_some(Hit::Close);
-    let area =
-        egui::Area::new(Id::unique("import")).order(Order::Foreground).anchor(Align2::CENTER_TOP, vec2(0.0, 90.0));
-    area.show(ctx, |ui| {
-        let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
-        f.shadow(ui.visuals().window_shadow)
-            .inner_margin(Margin::same(14))
-            .show(ui, |ui| hit = hit.take().or(p.ui(ui)));
-    });
-    match hit {
+    let left = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)).then_some(Hit::Close);
+    let hit = window(ctx, "import", |ui| p.ui(ui));
+    match left.or(hit) {
         Some(Hit::Go(d)) => {
             p.dir = d;
             p.list();
