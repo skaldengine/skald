@@ -4,6 +4,7 @@ use super::*;
 use glam::Vec3;
 use std::collections::HashMap;
 
+mod strands;
 mod thick;
 
 pub(super) fn bumpy(n: u32) -> RawMesh {

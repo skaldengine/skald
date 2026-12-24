@@ -57,6 +57,10 @@ impl Cooker {
             // Dünnes behält auf groben Stufen seine Dicke. Pflanzen und Figuren betrifft das nicht
             key += "-fill";
         }
+        if figure {
+            // Lose Haare haben im Netz für Strahlen ein eigenes Kontingent
+            key += "-strands";
+        }
         // Stoff, der bisher starr war, bekommt einen Knochen
         let soft = self.cloth(name);
         if let Some(d) = &soft {

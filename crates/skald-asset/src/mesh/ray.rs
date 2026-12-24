@@ -3,7 +3,7 @@ use super::{Cluster, Mesh};
 
 /// Hängt das nahe und das ferne Raytracing-Netz an. `floor`: Dreiecke, die kleine Dinge behalten.
 /// `cards`: ist dieses Material ausgeschnitten? Liefert den Fehler des nahen Netzes und ab welchem Dreieck das ferne
-/// beginnt. `fur`: Materialien, die Strahlen durchlassen
+/// beginnt. `fur`: Materialien, die Strahlen durchlassen. `loose`: Materialien aus lauter losen Halmen oder Haaren
 pub(super) fn add_ray_meshes(
     out: &mut Mesh,
     radius: f32,
@@ -11,6 +11,7 @@ pub(super) fn add_ray_meshes(
     floor: usize,
     fur: &[u32],
     cards: &[bool],
+    loose: &[u32],
 ) -> (f32, u32) {
     let mut errs: Vec<f32> = out.clusters.iter().map(|c| c.lod_error).collect();
     errs.sort_by(f32::total_cmp);
@@ -25,7 +26,20 @@ pub(super) fn add_ray_meshes(
         }
         cut(out, &errs, 110_000, |m| !is_card(m) && real(m))
     } else {
-        cut(out, &errs, budget(radius, total, floor), real)
+        let most = budget(radius, total, floor);
+        let thin = |m: u32| real(m) && loose.contains(&m);
+        let tris = |out: &Mesh, of: &dyn Fn(u32) -> bool| {
+            let fine = out.clusters.iter().filter(|c| c.in_cut(0.0) && of(c.material()));
+            fine.map(|c| c.tris()).sum::<usize>()
+        };
+        let (hair, body) = (tris(out, &thin), tris(out, &|m| real(m) && !thin(m)));
+        // Zehntausende Haare nähmen dem Körper sonst alle Dreiecke weg, und Nase und Kragen würfen falsche Schatten
+        if radius < 9.0 && hair > 0 && body > 0 && hair + body > most {
+            cut(out, &errs, most / 2, thin);
+            cut(out, &errs, most, |m| real(m) && !thin(m))
+        } else {
+            cut(out, &errs, most, real)
+        }
     };
     // Figuren in der Ferne: eigenes grobes Netz, das sich fast umsonst mitbewegen lässt
     let far = out.rt_materials.len() as u32;
