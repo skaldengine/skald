@@ -1,0 +1,15 @@
+# What is true in the story. Everything a condition may ask is declared here with its first value: skald docs quests
+[lamp]
+lit = { value = false, note = "The great lamp burns again, and every lantern with it" }
+thanked = { value = false, note = "Marrit has said what there was to say" }
+[vault]
+open = { value = false, note = "The door behind the ledger room is unlocked" }
+[collector]
+beaten = { value = false, note = "The fight is over" }
+hired = { value = false, note = "He knows about the king and keeps the books of Tallow now" }
+paid = { value = false, note = "The hero paid the lamp tax" }
+[goose]
+found = { value = false, note = "Bishop follows the hero" }
+home = { value = false, note = "Bishop is back with Pim" }
+[odo]
+spoons = { value = false, note = "Odo has all six spoons" }

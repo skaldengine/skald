@@ -1,0 +1,59 @@
+// The reeve, at the great lamp. Format: skald docs dialogue
+== start
+if lamp.thanked: -> after
+if lamp.lit: -> lit
+if has("light"): -> bring
+if quest("light") == "active": -> waiting
+-> meet
+
+== meet
+Marrit: Mind the bucket. Mind the other bucket. We are all still learning where we put things.
+Hero: Why is it so dark?
+Marrit: Because this is the lamp. The others are only lanterns. Every one of them was lit from this one, and last night they all went out together, like people who hear a noise.
+-> ask
+
+== ask
+* Did somebody blow it out? | Somebody blew it out?
+    Marrit: Somebody took it out. He came through the hill door, very tall, very polite, and he left me a receipt.
+    -> ask
+* What does the receipt say?
+    Marrit: "One light, seized for unpaid lamp tax. Two hundred and twelve years, with interest."
+    Marrit: My grandmother always said there would be a letter.
+    -> ask
++ I'll get it back. | I'll go and get it back.
+    -> promise
+
+== promise
+Marrit: Then talk to Bram first, he guards the hill door. He'll tell you he let nobody pass. Be kind about it.
+~ begin("light")
+-> end
+
+== waiting
+sequence:
+    - Marrit: North, up the path. Bram stands where the hill has a door.
+    - Marrit: If he offers you a form, don't sign it.
+    - Marrit: I keep looking up at the lamp. Forty years I never looked at it once.
+-> end
+
+== bring
+Marrit: You're glowing. Don't show me. Put it back first, before one of us says something and starts to cry.
+-> end
+
+== lit
+Marrit: There's my door. And that is my gate. I have been hanging my coat on the gate.
+if collector.hired:
+    Marrit: And your friend with the hat has offered to look at our books. I said we have no books. I have never seen a dead man so happy.
+elif collector.paid:
+    Marrit: You paid him? For two hundred and twelve years?
+    Hero: Twelve coins. He gave me a stamp.
+    Marrit: Then we are the only village in the kingdom that owes nothing. Shame about the kingdom.
+Marrit: You'll stay for soup. That wasn't a question.
+~ lamp.thanked = true
+-> end
+
+== after
+random:
+    - Marrit: Every evening now somebody comes and just stands here. We don't talk about it.
+    - Marrit: The soup is always on. Come in when you see the light. That is what it's for.
+    - Marrit: I found the other bucket.
+-> end

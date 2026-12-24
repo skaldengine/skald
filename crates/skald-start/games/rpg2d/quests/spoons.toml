@@ -1,0 +1,16 @@
+title = "Six spoons"
+text = "The collector took six silver spoons from Odo, for arrears. Odo wants six back. He was clear about the number."
+after = "He counted them twice, and then he went to fetch something wrapped in cloth."
+order = 2
+[[step]]
+id = "find"
+text = "Find Odo's spoons under the hill"
+count = "count('spoon')"
+of = 6
+hint = "Two in the west, two in the east, two in the long hall."
+hint_after = 240
+[[step]]
+id = "back"
+text = "Bring the spoons to Odo"
+done = "odo.spoons"
+mark = ["stairs", "odo"]

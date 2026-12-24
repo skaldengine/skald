@@ -1,0 +1,26 @@
+// Bishop
+== start
+if goose.home: -> home
+if goose.found: -> along
+Bishop: ...
+Hero: Bishop?
+Bishop: Honk. #sound:hurt #event:honk
+* Pim is waiting for you.
+    Bishop: ...
+    Bishop: Honk. #event:honk
+* I'm here about the lamp. And about you, a little.
+    Bishop: Honk. #event:honk
+* Did you bite him?
+    @ wait 0.7
+    Bishop: Honk! #event:honk
+: Bishop has decided that you are with him now.
+~ goose.found = true
+-> end
+
+== along
+Bishop: Honk. #event:honk
+-> end
+
+== home
+: Bishop looks at you for a long time. Then he moves over, a hand's breadth.
+-> end

@@ -1,0 +1,5 @@
+# Looks like a strongbox until somebody comes close: scripts/foes.luau, numbers in balance.toml
+[[entity]]
+tags = ["coffer"]
+sprite = { image = "coffer", clip = "shut", glow = 1.4 }
+body = { kind = "mover", size = [1.0, 0.5], apart = 0.9 }

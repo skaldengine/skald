@@ -1,0 +1,60 @@
+// The smith: a shop, and six spoons
+== start
+if quest("spoons") == "active" and count("spoon") == 6: -> all
+if seen("meet"): -> again
+-> meet
+
+== meet
+Odo: Forge is cold. I lit it from the lamp every morning, so. No lamp, no morning.
+Odo: What I made before is on the table. What I made before that is under it.
+-> ask
+
+== again
+if lamp.lit:
+    Odo: Hear that? That's the bellows. Best sound there is, after silence.
+elif quest("spoons") == "active":
+    if count("spoon") == 5:
+        Odo: Five. I said something about five.
+    elif count("spoon") > 0:
+        Odo: You rattle. But you don't rattle like six.
+    else:
+        Odo: You don't rattle. So you have no spoons.
+else:
+    Odo: You again. Good. You look like somebody who pays.
+-> ask
+
+== ask
++ Show me what you have.
+    ~ trade()
+    -> end
+* {quest("spoons") == "none"} Did he take anything from you? | Did the collector take anything from you?
+    Odo: Six spoons. Silver. My mother's. "For arrears," he says, and he counts them, and he bows.
+    Odo: I don't care about the lamp. Yes I do. But I want the spoons.
+    -> spoons
++ Nothing, thank you.
+    Odo: Shut the door. There is no door. It's a saying.
+    -> end
+
+== spoons
+* I'll find them.
+    Odo: Six. Don't come back with five. I'd have to be polite about it, and I'm not good at that.
+    ~ begin("spoons")
+    -> end
+* They're spoons.
+    Odo: They're six spoons.
+    ~ begin("spoons")
+    -> end
+
+== all
+Odo: One. Two. Three. Four. Five.
+@ wait 0.8
+Odo: Six.
+@ wait 0.6
+Odo: Turn around a moment. No. Turn around. A smith doesn't do this.
+~ take("spoon", 6)
+~ give("sword")
+~ odo.spoons = true
+Odo: That one I made for Marrit's wedding, and then I kept it, and then it was too late to explain. You take it. It wants to be used.
+Hero: Should I tell her?
+Odo: You should put it in your hand. That's what I'm telling you.
+-> end

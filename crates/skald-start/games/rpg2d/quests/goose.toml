@@ -1,0 +1,17 @@
+title = "Bishop"
+text = "Pim's goose went into the hill to bite a tax collector. It has not come back."
+after = "Pim says Bishop won. Nobody has asked Bishop."
+order = 1
+reward = "xp(6) give('potion', 2)"
+[[step]]
+id = "find"
+text = "Find the goose Bishop under the hill"
+done = "goose.found"
+mark = ["gate"]
+hint = "Something honks in the east of the ledger room."
+hint_after = 120
+[[step]]
+id = "home"
+text = "Bring Bishop to Pim at the pond"
+done = "goose.home"
+mark = ["stairs", "pim"]

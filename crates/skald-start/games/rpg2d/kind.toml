@@ -1,0 +1,4 @@
+# What `skald new --kind rpg2d` makes besides the files in this folder. It is not copied into the game.
+title = "Role-playing game 2D"
+about = "2D, pixels, seen from above: a village without light and the vault below it, with talks, quests, a shop and a boss"
+sounds = ["coin", "jump", "land", "click", "door", "hurt", "hit", "build", "slide", "boom", "win", "lose", "wind", "hum", "chime", "honk"]

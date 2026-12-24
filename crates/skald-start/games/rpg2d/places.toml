@@ -1,0 +1,45 @@
+# Ways between the scenes and the rooms of each. An area is left, bottom, right, top in metres.
+# A room says its name when one enters it, `wake` is where one comes to after a defeat, `save` writes a saved game
+[[start.way]]
+area = [21, 26.1, 23, 27]
+to = "vault"
+at = [20.5, 7.2]
+when = "seen('bram/meet')"  # a condition as in quests/. Before that Bram calls out
+refused = "bram/early"
+[[start.room]]
+name = "Tallow"
+small = "Population 31"
+area = [0, 0, 44, 32]
+wake = [22, 24.6]
+save = true
+
+[[vault.way]]
+area = [19.6, 8.1, 21.4, 9]
+to = "start"
+at = [22, 25]
+[[vault.room]]
+name = "The King's vault"
+small = "Please take a number"
+area = [18, 2, 28, 9]
+wake = [20.5, 7.2]
+save = true
+[[vault.room]]
+name = "Ledgers"
+area = [16, 13, 30, 21]
+[[vault.room]]
+name = "Valuables"
+area = [3, 12, 12, 21]
+[[vault.room]]
+name = "Seized goods"
+small = "Some of them bite"
+area = [34, 12, 43, 20]
+[[vault.room]]
+name = "The long hall"
+small = "Expected waiting time: 212 years"
+area = [16, 27, 30, 38]
+wake = [23, 27.6]
+save = true
+[[vault.room]]
+name = "The Collector"
+area = [12, 43, 34, 53]
+wake = [23, 40]

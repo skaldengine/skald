@@ -1,0 +1,17 @@
+# Experience: scripts give it with level.gain(3). skald docs inventory
+first = 10          # for level 2
+grow = 1.6          # every further one costs this many times more
+most = 6
+points = 0
+[[gift]]
+level = 2
+text = "One more heart"
+run = "heart()"
+[[gift]]
+level = 3
+text = "One more heart"
+run = "heart()"
+[[gift]]
+level = 4
+text = "One more heart"
+run = "heart()"

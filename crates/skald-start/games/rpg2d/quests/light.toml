@@ -1,0 +1,30 @@
+title = "Lights out"
+text = "Every light in Tallow was lit from the great lamp by the well. Last night somebody took the light out of it and left a receipt."
+after = "It burns again. Nobody in Tallow slept that night, they were all outside, looking at their own windows."
+main = true
+reward = "xp(10)"
+[[step]]
+id = "bram"
+text = "Ask Bram at the door in the hill"
+done = "seen('bram/meet')"
+mark = "bram"
+note = "Bram let him pass. The papers were in order."
+[[step]]
+id = "vault"
+text = "Find the tax collector under the hill"
+done = "collector.beaten"
+mark = ["gate", "door", "collector"]
+hint = "The ledger room has a locked door. The key is a royal one, so it is in a chest, in the west."
+hint_after = 150
+note = "Two hundred and twelve years of lamp tax, with interest. He has kept every page."
+[[step]]
+id = "back"
+text = "Put the light back into the lamp"
+done = "lamp.lit"
+run = "take('light')"
+mark = ["stairs", "beacon"]
+[[step]]
+id = "marrit"
+text = "Talk to Marrit"
+done = "lamp.thanked"
+mark = "marrit"

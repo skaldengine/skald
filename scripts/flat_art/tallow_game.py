@@ -35,6 +35,18 @@ def card(color, w, top, name, out):
     save_color(out / f"{name}.png", np.repeat(np.repeat(img, k, 0), k, 1))
 
 
+def icon(color, wide, name, ui):
+    """Bild für die Tasche: das Ding in der Mitte eines Quadrats, sechsmal so groß"""
+    cut = color[:, :wide]
+    ys, xs = np.nonzero(cut[..., 3] > 0.05)
+    cut = cut[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+    n = max(cut.shape[:2]) + 2
+    img = np.zeros((n, n, 4))
+    y, x = (n - cut.shape[0]) // 2, (n - cut.shape[1]) // 2
+    img[y : y + cut.shape[0], x : x + cut.shape[1]] = cut
+    save_color(ui / f"{name}.png", np.repeat(np.repeat(img, 6, 0), 6, 1))
+
+
 def tiles(game):
     (game / "tiles").mkdir(parents=True, exist_ok=True)
     c, n = tallow.village()
@@ -105,7 +117,7 @@ def outside(out):
     put(out, "flowers", (*g.flowers()[:2], None), cells(16, 16, (8, 13), four))
 
 
-def inside(out):
+def inside(out, ui):
     idle = {"idle": {"frames": "0-3", "speed": 8}}
     put(out, "candles", shade(loot.candles(), 24, 40, (13, 36), 8, 2.6), cells(24, 40, (12, 37), clip_text(idle)))
     desk = g.merge([loot.desk(k) for k in range(4)])
@@ -126,7 +138,10 @@ def inside(out):
         ("key", loot.key(), (8, 16)),
     ):
         put(out, name, pic, f"foot = [{foot[0]}, {foot[1]}]")
-    put(out, "light", loot.light(), cells(20, 24, (10, 20), clip_text({"idle": {"frames": "0-5", "speed": 8}})))
+        icon(pic[0], pic[0].shape[1], name, ui)
+    light = loot.light()
+    icon(light[0], 20, "light", ui)
+    put(out, "light", light, cells(20, 24, (10, 20), clip_text({"idle": {"frames": "0-5", "speed": 8}})))
     put(out, "blot", loot.blot(), cells(16, 16, (8, 8), clip_text({"idle": {"frames": "0-3", "speed": 12}})))
 
 
@@ -137,7 +152,7 @@ def main(game):
     tiles(game)
     people(game / "sprites", game / "ui")
     outside(game / "sprites")
-    inside(game / "sprites")
+    inside(game / "sprites", game / "ui")
 
 
 if __name__ == "__main__":

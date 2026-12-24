@@ -1,0 +1,125 @@
+# Furniture of the vault, room by room. Columns: x y
+[[entity]]
+name = "stairs"
+sprite = "stairs"
+pos = [20.5, 8.95]
+light = { pos = [0, -0.4, 1.6], color = [0.60, 0.74, 1.0], power = 0.9, range = 6, shadow = false }
+[[entity]]
+name = "notice"
+sprite = "sign"
+pos = [22.9, 8.2]
+body = { size = [0.5, 0.3] }
+parts.use = { text = "Read", offset = [0, 1.5, 0] }
+[[entity]]
+name = "door"
+sprite = { image = "door", clip = "shut" }
+pos = [23, 21.05]
+body = { size = [3.4, 0.6], shadow = true }
+
+[[prefab]]
+prefab = "candles"
+rows = '''
+18.8  8.2
+27.3  8.2
+18.8  2.7
+27.3  2.7
+16.8  14.9
+29.2  14.9
+20.7  20.5
+25.3  20.5
+6.8   20.4
+10.9  12.6
+38.2  19.4
+34.7  18.6
+20.4  37.4
+25.6  37.4
+16.7  33.2
+29.3  28.6
+20.6  52.3
+25.4  52.3
+12.9  47.6
+33.1  47.6
+'''
+[[place]]
+sprite = "pillar"
+body = { size = [1.3, 0.6], shadow = true }
+rows = '''
+19.2  29.6
+26.8  29.6
+19.2  33.8
+26.8  33.8
+16    46.2
+30    46.2
+16    50
+30    50
+'''
+[[place]]
+sprite = "desk"
+body = { size = [2.3, 0.8], shadow = true }
+rows = '''
+18.7  13.9
+27.2  13.9
+18.2  35.4
+27.8  35.4
+23    51.2
+'''
+[[place]]
+sprite = { image = "shelf", clip = "a" }
+body = { size = [2.4, 0.5] }
+rows = '''
+18.3  20.7
+36    19.7
+17.6  52.7
+'''
+[[place]]
+sprite = { image = "shelf", clip = "b" }
+body = { size = [2.4, 0.5] }
+rows = '''
+27.7  20.7
+9.2   20.7
+28.4  52.7
+'''
+[[place]]
+sprite = { image = "shelf", clip = "c" }
+body = { size = [2.4, 0.5] }
+rows = '''
+14.9  52.7
+31.1  52.7
+'''
+[[place]]
+sprite = "banner"
+rows = '''
+27    9.15
+18.4  38.15
+27.6  38.15
+23    53.2
+'''
+[[place]]
+sprite = { image = "heap", glow = 1.2 }
+body = { size = [1.7, 0.6] }
+rows = '''
+3.9   17.8
+10.7  18.7
+13.4  44.4
+32.4  44.4
+13.6  51.4
+32.2  51.4
+'''
+[[place]]
+sprite = "crate"
+body = { size = [1.1, 0.6] }
+rows = '''
+39.3  12.6
+39    13.9
+41.6  15.2
+4     12.7
+5.2   12.5
+'''
+[[place]]
+sprite = "barrel"
+body = { size = [0.9, 0.5] }
+rows = '''
+40.3  12.4
+35    12.5
+26.9  2.9
+'''
