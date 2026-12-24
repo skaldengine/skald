@@ -41,7 +41,7 @@ impl Pin {
         let body = match w.car(ent) {
             Some(_) => Body::Wheels(Box::new(wheels::Pin::of(w, ent)?)),
             None if is_flat(w, ent) => Body::Feet(feet::Pin::of(w, ent, stage, true)?),
-            None => Body::Legs(legs::Pin::of(w, ent)?),
+            None => Body::Legs(legs::Pin::of(w, ent, stage)?),
         };
         Some(Self { body, own })
     }
@@ -194,7 +194,8 @@ impl Own {
         let then = then.map(|s| &s.then);
         match &p.body {
             Body::Legs(p) => {
-                legs::put(w, ent, p, then.and_then(|t| if let Then::Legs(t) = t { Some(&**t) } else { None }))
+                let own = then.and_then(|t| if let Then::Legs(t) = t { Some(&**t) } else { None });
+                legs::put(w, ent, p, own, stage);
             }
             Body::Wheels(p) => {
                 wheels::put(w, ent, p, then.and_then(|t| if let Then::Wheels(t) = t { Some(&**t) } else { None }));

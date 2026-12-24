@@ -92,6 +92,11 @@ impl Animator {
         };
         (root, (l.la + l.lb) * scale, self.rig.ankle * scale)
     }
+    /// Schulter oder Hüfte eines Glieds von der Mitte der Hüfte aus, wie das Modell gebaut ist
+    pub fn from_hip(&self, k: usize) -> Vec3 {
+        let l = if k < 2 { &self.rig.arm[k] } else { &self.rig.leg[k - 2] };
+        self.rig.bind[l.a] - self.rig.bind[self.rig.spine[0]]
+    }
     /// Füße ohne Boden: aus der Haltung, in der Lage des Leibs, und so weit wie verlangt an ihrem Halt.
     pub(super) fn hold_feet(&mut self, f: &Frame, pose: &Pose, h: &Hold) -> [Foot; 2] {
         [0, 1].map(|k| {

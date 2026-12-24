@@ -1,10 +1,12 @@
 //! Eine Figur auf Beinen: ihr Stand beim Server und wie sie hier nach derselben Eingabe stand.
+use super::super::stage::{Name, Stage};
 use crate::{
     anim::Kept,
-    world::{Stance, World},
+    traverse::{Seed, Travel},
+    world::{Char, Stance, World},
 };
 use glam::Vec3;
-use skald_net::bits::{Got, Reader, Writer};
+use skald_net::bits::{Bad, Got, Reader, Writer};
 
 /// Stand beim Server, ungerundet
 #[derive(Clone, Debug)]
@@ -18,9 +20,15 @@ pub struct Pin {
     root_scale: f32,
     clip: Option<(String, f32, f32, bool)>,
     base: String,
+    /// Woran sie hängt, klettert oder schwimmt, und wie das Ding dazu auf der Leitung heißt
+    travel: Option<(Seed, Option<Name>)>,
+}
+/// Zustand ihrer Fortbewegung, 0 = auf eigenen Füßen
+fn tag(c: &Char) -> u8 {
+    if c.marks.far != 0 { c.marks.far } else { c.travel.as_ref().map_or(0, |t| t.tag()) }
 }
 impl Pin {
-    pub fn of(w: &World, ent: u32) -> Option<Self> {
+    pub fn of(w: &World, ent: u32, stage: &Stage) -> Option<Self> {
         let e = w.get(ent)?;
         let c = e.char.as_deref()?;
         let clip = c.anim.running().map(|p| (p.name.to_string(), p.t, p.speed, p.hold));
@@ -34,7 +42,15 @@ impl Pin {
             root_scale: c.root_scale,
             clip,
             base: c.anim.base.name.clone(),
+            travel: c.travel.as_ref().map(|t| {
+                let s = t.seed();
+                let name = Some(s.on).filter(|on| *on != 0).and_then(|on| stage.name_of(w, on));
+                (s, name)
+            }),
         })
+    }
+    fn tag(&self) -> u8 {
+        self.travel.as_ref().map_or(0, |t| t.0.tag)
     }
     pub fn write(&self, w: &mut Writer) {
         self.pos.to_array().iter().for_each(|v| w.float(*v));
@@ -56,6 +72,14 @@ impl Pin {
             w.float(*speed);
             w.bit(*hold);
         }
+        w.bit(self.travel.is_some());
+        if let Some((s, name)) = &self.travel {
+            w.put(s.tag as u32, 5);
+            w.put(s.at.len() as u32, 5);
+            s.at.iter().for_each(|v| w.float(*v));
+            w.bit(name.is_some());
+            name.iter().for_each(|n| n.write(w));
+        }
     }
     pub fn read(r: &mut Reader) -> Got<Self> {
         let vec = |r: &mut Reader| Ok(Vec3::new(r.float()?, r.float()?, r.float()?));
@@ -64,8 +88,18 @@ impl Pin {
         let (vy, yaw, root_scale) = (r.float()?, r.float()?, r.float()?);
         let (grounded, base) = (r.bit()?, r.text(200)?);
         let clip = if r.bit()? { Some((r.text(200)?, r.float()?, r.float()?, r.bit()?)) } else { None };
-        Ok(Self { pos, vel, push, vy, yaw, grounded, root_scale, clip, base })
+        let travel = if r.bit()? { Some(seed(r)?) } else { None };
+        Ok(Self { pos, vel, push, vy, yaw, grounded, root_scale, clip, base, travel })
     }
+}
+fn seed(r: &mut Reader) -> Got<(Seed, Option<Name>)> {
+    let (tag, n) = (r.get(5)? as u8, r.get(5)? as usize);
+    if tag >= Seed::TAGS || n > Seed::MOST {
+        return Err(Bad("a figure that climbs in an unknown way"));
+    }
+    let at = (0..n).map(|_| r.float()).collect::<Got<_>>()?;
+    let name = if r.bit()? { Some(Name::read(r)?) } else { None };
+    Ok((Seed { tag, on: 0, at }, name))
 }
 /// Wie sie nach einer Eingabe hier stand
 pub struct Then {
@@ -78,6 +112,8 @@ pub struct Then {
     root_scale: f32,
     stance: Stance,
     kept: Kept,
+    tag: u8,
+    travel: Option<Box<Travel>>,
 }
 impl Then {
     pub fn of(w: &World, ent: u32) -> Option<Self> {
@@ -93,6 +129,8 @@ impl Then {
             root_scale: c.root_scale,
             stance: c.stance.clone(),
             kept: c.anim.keep(),
+            tag: tag(c),
+            travel: c.travel.clone(),
         })
     }
     pub fn off(&self, p: &Pin) -> f32 {
@@ -109,15 +147,22 @@ impl Then {
             (None, None) => true,
             _ => false,
         };
+        // Im Wasser trägt die Welle jeden ein wenig anders
+        let near = if self.travel.as_ref().is_some_and(|t| t.afloat()) { 0.08 } else { 0.02 };
         clip && self.kept.base() == p.base
-            && self.off(p) < 0.02
+            && self.tag == p.tag()
+            && self.off(p) < near
             && (self.vy - p.vy).abs() < 0.3
             && self.vel.distance(p.vel) < 0.3
             && ((self.yaw - p.yaw + 180.0).rem_euclid(360.0) - 180.0).abs() < 1.0
     }
 }
 /// Die Figur so hinstellen, wie der Server sie hatte
-pub fn put(w: &mut World, ent: u32, p: &Pin, then: Option<&Then>) {
+pub fn put(w: &mut World, ent: u32, p: &Pin, then: Option<&Then>, stage: &Stage) {
+    let seed = p.travel.as_ref().map(|(s, name)| {
+        let on = name.and_then(|n| stage.find(w, n)).unwrap_or(0);
+        Seed { on, ..s.clone() }
+    });
     let clip = p.clip.as_ref().and_then(|c| w.clip(ent, &c.0).ok());
     let base = w.clip(ent, &p.base).ok();
     let Some(e) = w.get_mut(ent) else { return };
@@ -129,6 +174,12 @@ pub fn put(w: &mut World, ent: u32, p: &Pin, then: Option<&Then>) {
             c.want = s.want;
             c.root_scale = s.root_scale;
             c.anim.restore(&s.kept);
+            // Schaltet das Skript das Klettern erst jetzt ein oder aus, bleibt es dabei
+            if let (Some(t), Some(old)) = (&mut c.travel, &s.travel) {
+                let opts = t.opts;
+                t.clone_from(old);
+                t.opts = opts;
+            }
         }
         None => c.stance = Stance { rope: p.pos, last: p.pos, stood: p.grounded, ..Default::default() },
     }
@@ -148,4 +199,5 @@ pub fn put(w: &mut World, ent: u32, p: &Pin, then: Option<&Then>) {
         (None, _) if !same => c.anim.stop(0.15),
         _ => {}
     }
+    w.resume(ent, seed.as_ref());
 }

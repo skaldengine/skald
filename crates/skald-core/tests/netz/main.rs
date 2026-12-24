@@ -8,6 +8,7 @@ mod flach;
 #[path = "../hilfe/mod.rs"]
 mod hilfe;
 mod immer;
+mod klettern;
 mod leitung;
 #[allow(dead_code)]
 #[path = "../laufen/hilfe.rs"]

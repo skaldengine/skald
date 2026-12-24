@@ -2,7 +2,10 @@
 //! ihrer Zone und ihrer Stelle in deren Datei.
 use super::Stage;
 use crate::world::World;
-use skald_net::share::Birth;
+use skald_net::{
+    bits::{Got, Reader, Writer},
+    share::Birth,
+};
 use std::collections::HashMap;
 
 const MARK: u32 = 1 << 31;
@@ -37,6 +40,20 @@ pub enum Name {
     /// Geteilt und erst im Spiel entstanden
     Net(u16),
 }
+impl Name {
+    pub fn write(self, w: &mut Writer) {
+        let (net, n) = match self {
+            Name::Net(n) => (true, n as u32),
+            Name::Scene(n) => (false, n),
+        };
+        w.bit(net);
+        w.small(n);
+    }
+    pub fn read(r: &mut Reader) -> Got<Self> {
+        let (net, n) = (r.bit()?, r.small()?);
+        Ok(if net { Name::Net(n as u16) } else { Name::Scene(n) })
+    }
+}
 /// Name jedes Dings aus einer Zone, die da ist
 pub(super) fn names(w: &World) -> HashMap<u32, u32> {
     let all = (0..w.zones.len()).flat_map(|z| w.zone_things(z).iter().map(move |t| (z, *t)));
@@ -50,6 +67,14 @@ impl Stage {
     pub fn name(&self, names: &HashMap<u32, u32>, id: u32) -> Option<Name> {
         let scene = names.get(&id).copied().or((id < self.first).then_some(id));
         scene.map(Name::Scene).or_else(|| self.live.get(&id).map(|l| Name::Net(l.net)))
+    }
+    /// Name eines einzelnen Dings, ohne alle Zonen durchzugehen, wenn es ohne geht
+    pub fn name_of(&self, w: &World, id: u32) -> Option<Name> {
+        if id < self.first {
+            return Some(Name::Scene(id));
+        }
+        let live = self.live.get(&id).map(|l| Name::Net(l.net));
+        live.or_else(|| names(w).get(&id).copied().map(Name::Scene))
     }
     pub fn find(&self, w: &World, n: Name) -> Option<u32> {
         match n {

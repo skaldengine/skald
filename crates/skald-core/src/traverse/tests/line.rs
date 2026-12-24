@@ -46,6 +46,43 @@ fn a_rope_is_climbed_and_swings() {
     p.clean();
 }
 #[test]
+fn two_hang_on_one_rope_and_neither_climbs_through_the_other() {
+    let mut p = rope("zu_zweit", &[], 9.0, "");
+    p.l.eval("line = world:spawn{ character = 'leine', pos = v3(0, 10, 7.6), rope = {} }");
+    p.l.eval("two = world:spawn{ character = 'mensch', pos = v3(0, 0, 12) }; two:traverse()");
+    p.run(0.3, "", "");
+    p.until(2.0, "y = 1,", "jump = true,", "rope");
+    // Solange der erste noch dort hängt, wo die Hände des zweiten hinkämen, bekommt der das Seil nicht
+    p.l.eval("two:teleport(v3(0, 0, 8.1))");
+    p.l.eval("two:steer{ y = 1, view = v3(0, 0, -1), jump = true }");
+    p.run(0.3, "", "");
+    assert_ne!(p.l.eval("return two:moving()").trim_matches('"'), "rope");
+    p.run(4.5, "y = 1,", "");
+    p.l.eval("two:teleport(v3(0, 0, 8.1))");
+    p.run(0.6, "", "");
+    p.l.eval("two:steer{ y = 1, view = v3(0, 0, -1), jump = true }");
+    p.run(0.3, "", "");
+    assert_eq!(p.l.eval("return two:moving()").trim_matches('"'), "rope");
+    // Der untere will hinauf, der obere hinab
+    for _ in 0..240 {
+        p.l.eval("two:steer{ y = 1, view = v3(0, 0, -1) }");
+        p.run(1.0 / 60.0, "y = -1,", "");
+        let gap: f32 = p.l.eval("return held.pos.y - two.pos.y").parse().unwrap();
+        assert!(gap > 1.4, "only {gap} m apart");
+    }
+    assert_eq!(p.l.eval("return held:moving() .. ' ' .. two:moving()").trim_matches('"'), "rope rope");
+    // Unter dem oberen geht das Seil durch die Hände des unteren
+    let w = p.l.g.world.borrow();
+    let c = w.entities.iter().find_map(|e| e.rope.as_deref()).unwrap();
+    assert_eq!(c.on.len(), 2);
+    assert!(c.on.iter().all(|l| c.at(l.s).distance(l.hand) < 0.15), "{:?}", c.on);
+    drop(w);
+    // Lässt der untere los, schwingt der obere allein weiter
+    p.l.eval("two:release()");
+    p.run(0.2, "", "");
+    assert_eq!(p.l.eval("return held:moving()").trim_matches('"'), "rope");
+}
+#[test]
 fn a_hook_is_thrown_and_stays_where_it_caught() {
     let mut p = rope("haken", &[([0.0, 1.5, 9.5], [2.0, 1.5, 1.5])], 12.0, "held:teleport(v3(0, 3, 9))");
     p.run(0.4, "", "");

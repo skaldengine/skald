@@ -124,7 +124,36 @@ function draw()
 end
 ```
 
-In a [network game](networking.md) give the body the input of its player, `traverse.new(e, { input = p.input })`, and call `body:control(dt)` in `tick`: on the server, or everywhere with `model = "rollback"`. The view direction then comes from `p.input.dir`. With `model = "server"` a client does not compute climbing ahead: switch traversal on only on the server, share `body.free` in an `e.net` field, and leave the figure alone in `net.move` while it is false. Other players see the poses, but not every hand on its hold.
+#### With a server
+
+In a [network game](networking.md) the body takes the input of its player, and [`net.move`](networking.md#moving-the-own-figure) steers it. The server and the player's own program then both compute it, so the figure grabs a ledge at once, and the server corrects it if it was wrong:
+
+```lua
+local bodies = {}
+local function body_of(e, p)
+    if not bodies[e] then
+        local eye = if p == net.me then cam else false      -- the camera only follows the own figure
+        bodies[e] = net.keep(e, traverse.new(e, { input = p.input, cam = eye }))
+    end
+    return bodies[e]
+end
+net.move(function(e, input, dt, p)
+    if not body_of(e, p):control(dt) then walk(e, input, dt) end
+end)
+function tick(dt)
+    local e = net.me and net.me.figure
+    if e and bodies[e] then bodies[e]:camera(nil, dt) end
+end
+```
+
+- `net.keep` takes stamina and breath back with the figure when the server corrects it. They are not sent. Share them in an `e.net` field if others should see them.
+- The view direction comes from `p.input.dir`, also for a body with a camera.
+- `fall`, `exhausted` and `drowning` are heard on both sides. Take health away only where `net.server` is true.
+- Only the server throws the grappling hook, because the rope is a new thing. Share it, for example with `match = "character:line"` in `net.toml`. The player sees it one ping later and climbs it ahead from then on.
+- On a lift or a car the server and the player see the thing at slightly different places, so the figure is corrected more often there.
+- Other players see the pose, the lean of the body and the rope, but not every hand on its hold.
+
+Without `net.move` it works as well: switch traversal on only on the server, call `body:control(dt)` in its `tick`, share `body.free` in an `e.net` field, and leave the figure alone in `net.move` while it is false. Then everything on a wall answers one ping later. With `model = "rollback"` call `body:control(dt)` in `tick` everywhere.
 
 ## On things that move
 
@@ -182,7 +211,7 @@ rope = {}
 | `climb` | true | |
 | `radius` | 0.018 | For lying on rock |
 
-The rope hangs, swings in the wind, lies on edges and carries whoever holds on to it. With `fast` held, the stick swings in its direction. Jump leaves the rope with the speed it has. A character next to a wall puts its feet against it and walks down. Ropes are calculated within 80 m of the camera and rest when nothing touches them. Further away, and on a server without graphics, a rope that somebody let go of still swings out.
+The rope hangs, swings in the wind, lies on edges and carries whoever holds on to it. With `fast` held, the stick swings in its direction. Jump leaves the rope with the speed it has. Several people can hang on one rope: each needs about 1.7 m of it, nobody climbs through anybody else, and whoever hangs further down pulls the others along. A free place on it has to be within reach, so wait until the one before has climbed up a little. A character next to a wall puts its feet against it and walks down. Ropes are calculated within 80 m of the camera and rest when nothing touches them. Further away, and on a server without graphics, a rope that somebody let go of still swings out.
 
 **Grappling hook:** give entities the tag `grapple` and the module a rope: `traverse.new(hero, { rope = "line" })`. The model has to be at least as long as the reach of the hook. List it under `preload`. From your own code, `e:grapple(rope)` does the same with any rope whose start is within its length.
 
@@ -205,8 +234,9 @@ The poses between the holds are ordinary [clips](animation.md) that come with th
 | Method | |
 |---|---|
 | `e:traverse(options)` | Switch it on: `climb, auto, swim, grab, jump` as above. `e:traverse(false)` switches it off. For people only, [animals](beasts.md) have no hands. |
-| `e:steer{ x, y, view, jump, drop, fast, rise, sink }` | What it wants in this frame. `x` and `y` go from −1 to 1, `view` is the direction of the camera. Say it again every frame. |
+| `e:steer{ x, y, view, jump, drop, fast, rise, sink }` | What it wants in this frame. `x` and `y` go from −1 to 1, `view` is the direction of the camera. Say it again every frame, or for every input in [`net.move`](networking.md#moving-the-own-figure). |
 | `e:moving()` | State, see the table at the top. `"off"` without traversal |
+| `e:leaps()` | How often it has jumped so far, from the ground or from one hold to the next |
 | `e:release()` | Let go, whatever it is doing. The event `traverse` says `foot` |
 | `e:grapple(rope)` | Throw a hook to the start of this rope entity. Returns false if it is too far. |
 | `e:grips()` | Measures the last frame in metres: `deep` = how far a body part (`part`) is inside rock, `slip` = how far a hand or foot slid on its hold, `miss` = how far one is off its hold (`limb` names the worst). For bots. |

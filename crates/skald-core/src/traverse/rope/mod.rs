@@ -1,5 +1,6 @@
 //! Am Seil: klettern, schwingen, an der Wand abseilen, an einem geworfenen Haken davonfliegen. Die Figur ist ein
-//! schweres Gewicht an einem gespannten Seil, der Stick gibt im richtigen Takt Schwung.
+//! schweres Gewicht an einem gespannten Seil, der Stick gibt im richtigen Takt Schwung. Hängen mehrere daran, ist jede
+//! das Gewicht am Seil der nächsten über ihr.
 mod grip;
 mod pendulum;
 mod top;
@@ -17,6 +18,8 @@ use glam::{Quat, Vec3};
 
 const UP: f32 = 0.85;
 const DOWN: f32 = 1.5;
+/// So viel Seil bleibt zwischen den Händen zweier Figuren: Die Füße der oberen sind über dem Kopf der unteren
+const BETWEEN: f32 = 1.68;
 /// Die obere Hand greift so viel höher als die untere
 const APART: f32 = 0.22;
 
@@ -24,9 +27,9 @@ const APART: f32 = 0.22;
 pub struct Swing {
     pub id: u32,
     /// Meter vom Anfang des Seils bis zu den Händen
-    s: f32,
-    hand: Vec3,
-    v: Vec3,
+    pub(super) s: f32,
+    pub(super) hand: Vec3,
+    pub(super) v: Vec3,
     face: Vec3,
     /// Schwingt oder klettert der Stick?
     swings: bool,
@@ -37,12 +40,12 @@ pub struct Swing {
     /// Stehen die Füße an der Wand?
     treads: bool,
     /// Griffe der Hände, Meter vom Anfang
-    at: [f32; 2],
+    pub(super) at: [f32; 2],
     pub t: f32,
     /// Haken fliegt noch: Sekunden seit dem Wurf und seine Flugzeit
-    throw: Option<(f32, f32)>,
+    pub(super) throw: Option<(f32, f32)>,
     /// So viel wird noch eingeholt oder nachgelassen
-    reel: f32,
+    pub(super) reel: f32,
     /// Tempo am Seil hinab
     pace: f32,
     up: Vec3,
@@ -51,6 +54,10 @@ pub struct Swing {
     /// Punkt auf dieser Wand
     front: Vec3,
     size: f32,
+}
+/// Ist diese Stelle am Seil frei?
+fn room(c: &Cord, at: f32, me: &Me) -> bool {
+    c.on.iter().all(|l| l.who == me.id || (l.s - at).abs() > BETWEEN * me.s)
 }
 fn cord<'a>(id: u32, cx: &Ctx<'a>) -> Option<&'a Cord> {
     cx.w.get(id).and_then(|e| e.rope.as_deref())
@@ -64,7 +71,7 @@ impl Swing {
         let all = cx.w.entities.of(CLIMB).filter_map(|e| Some((e.id, e.rope.as_deref()?)));
         let (id, c, at) = all.filter(|(_, c)| c.desc.climb && c.desc.end.is_none()).find_map(|(id, c)| {
             let (far, at) = c.nearest(hand);
-            (far < reach * s && at > 0.5 * s).then_some((id, c, at))
+            (far < reach * s && at > 0.5 * s && room(c, at.min(c.len - 0.15), me)).then_some((id, c, at))
         })?;
         let at = at.min(c.len - 0.15);
         Some(Self::new(id, at, c.at(at), me, level(me.vel).length() > 2.2 * s))
@@ -101,7 +108,8 @@ impl Swing {
         let anchor = c.p[0];
         let hand = me.pos + (Vec3::Y * 1.45 + dir_of(me.yaw) * 0.3) * s;
         let far = anchor.distance(hand);
-        if far > c.len - 0.3 {
+        // Wer schon daran hängt, dem zieht niemand das Seil weg
+        if far > c.len - 0.3 || c.on.iter().any(|l| l.who != me.id) {
             return None;
         }
         let mut r = Self::new(id, far, hand, me, true);
@@ -126,10 +134,10 @@ impl Swing {
             _ => "tr_rope",
         }
     }
-    pub fn load(&self) -> Option<(u32, Load)> {
+    pub fn load(&self, who: u32) -> Option<(u32, Load)> {
         let throw = self.throw.map(|(t, all)| t / all);
         let foot = (throw.is_none() && self.wall.is_none()).then(|| self.hand - self.up * self.long());
-        Some((self.id, Load { s: self.s, hand: self.hand, foot, throw }))
+        Some((self.id, Load { who, s: self.s, hand: self.hand, foot, throw }))
     }
     /// Von den Händen bis zu den Füßen
     fn long(&self) -> f32 {
@@ -145,10 +153,15 @@ impl Swing {
         }
         // Hand über Hand: Weiter geht es erst, wenn die obere nachkommt
         let slow = |up: f32| limbs.brake(2, Vec3::Y * up, me);
+        let [over, under] = c.beside(me.id, self.s);
+        let was = self.s;
         self.climb(ask, c.len, (s, dt), slow);
+        self.keep_apart(was, over, under);
+        // Gespannt ist das Seil bis zu den Händen über ihr
+        let tie = over.map_or((anchor, 0.0), |l| (l.hand, l.s));
         self.feel_wall(me, cx);
         let old = self.hand;
-        self.fall(anchor, ask, s, dt);
+        self.fall(tie, under, ask, s, dt);
         // Der Leib stößt an, bevor es die Hände tun
         let blob = Blob { half: Vec3::Y * 0.42 * s, radius: 0.24 * s };
         let mid = me.pos + Vec3::Y * 0.95 * s;
@@ -158,10 +171,12 @@ impl Swing {
             self.hand += to - mid - moved;
             self.v -= n * self.v.dot(n).min(0.0) * 1.15;
         }
-        let along = (anchor - self.hand).normalize_or(Vec3::Y);
-        let up = match self.wall {
-            Some(n) => (Vec3::Y + level(n) * 0.42).normalize(),
-            None => along.lerp(Vec3::Y, 0.2).normalize_or(Vec3::Y),
+        let along = (tie.0 - self.hand).normalize_or(Vec3::Y);
+        let up = match (self.wall, under) {
+            (Some(n), _) => (Vec3::Y + level(n) * 0.42).normalize(),
+            // Wer unter ihr hängt, hält ihr das Seil straff zwischen die Füße
+            (None, Some(l)) => (self.hand - l.hand).normalize_or(along),
+            (None, None) => along.lerp(Vec3::Y, 0.2).normalize_or(Vec3::Y),
         };
         self.up = self.up.lerp(up, damp(10.0, dt)).normalize_or(Vec3::Y);
         self.turn(ask, dt, s);
@@ -171,7 +186,7 @@ impl Swing {
         me.vel = self.v;
         me.pos = me.pos + self.hand - old + (goal - me.pos - self.hand + old) * damp(13.0, dt);
         me.yaw = yaw_of(self.face);
-        self.hands(limbs, anchor, self.hand - old, s);
+        self.hands(limbs, tie.0, self.hand - old, s);
         self.feet(me, limbs, body, self.hand - old, cx);
         if self.wall.is_some() {
             limbs.strain(me);
@@ -228,6 +243,19 @@ impl Swing {
             self.at.iter_mut().for_each(|a| *a += step);
         }
         self.s = (self.s + d).clamp(0.55 * s, (len - 0.12).max(0.6 * s));
+    }
+    /// Am selben Seil klettert niemand durch den anderen hindurch
+    fn keep_apart(&mut self, was: f32, over: Option<Load>, under: Option<Load>) {
+        let (far, to) = (BETWEEN * self.size, self.s);
+        if let Some(l) = under {
+            self.s = self.s.min((l.s - far).max(was));
+        }
+        if let Some(l) = over {
+            self.s = self.s.max((l.s + far).min(was));
+        }
+        if self.s != to {
+            self.pace = 0.0;
+        }
     }
     fn leave(&mut self, me: &mut Me, ask: &Ask, anchor: Vec3, cx: &Ctx) -> Option<Go> {
         let s = cx.s;

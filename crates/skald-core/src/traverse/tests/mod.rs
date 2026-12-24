@@ -2,6 +2,7 @@
 mod line;
 mod loss;
 mod ride;
+mod seed;
 
 use super::probe::{boxes, hilfe};
 use glam::Vec3;
