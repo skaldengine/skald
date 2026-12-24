@@ -1,4 +1,5 @@
 //! Die Grafikkarte: Gerät, Warteschlange und alles, was es davon nur einmal gibt.
+mod able;
 mod bindless;
 mod buffer;
 mod card;
@@ -91,6 +92,8 @@ pub struct Gpu {
     /// So lange hat [`Self::rest`] vor diesem Bild gewartet (µs)
     pub rested: AtomicU64,
     imm_pool: Mutex<vk::CommandPool>,
+    /// Arten von Bildern, nach denen die Karte schon gefragt wurde, siehe `able.rs`
+    known: Mutex<able::Known>,
     /// Siehe [`Self::memory`]
     asked: Mutex<Option<(Instant, (u64, u64))>>,
     pub(crate) trail: Option<trail::Trail>,
@@ -165,6 +168,7 @@ impl Gpu {
             span: AtomicU64::new(0),
             waited: AtomicU64::new(0),
             rested: AtomicU64::new(0),
+            known: Default::default(),
             asked: Mutex::new(None),
             trail: None,
             dev,

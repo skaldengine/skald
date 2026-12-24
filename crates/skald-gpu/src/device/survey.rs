@@ -1,6 +1,6 @@
 //! Alle Karten im Rechner mit ihren Eckdaten und dem, was ihnen fehlt, ohne eine davon einzurichten.
 use super::{
-    card::{solid, vram},
+    card::{Card, asked, solid, vram},
     features, instance,
 };
 use anyhow::Result;
@@ -8,6 +8,8 @@ use ash::vk;
 
 pub struct CardInfo {
     pub name: String,
+    /// Auf dieser läuft Skald
+    pub used: bool,
     pub kind: &'static str,
     pub vendor: u32,
     pub device: u32,
@@ -28,11 +30,14 @@ pub struct CardInfo {
 pub fn cards() -> Result<Vec<CardInfo>> {
     let (_entry, instance, _) = instance::open(None, false, &[])?;
     let all = unsafe { instance.enumerate_physical_devices()? };
-    let out = all.into_iter().map(|p| card(&instance, p)).collect();
+    // Ein Name, den hier niemand trägt, soll auffallen
+    asked(&instance)?;
+    let best = Card::best(&instance).map(|c| c.phys);
+    let out = all.into_iter().map(|p| card(&instance, p, best.as_ref().is_ok_and(|b| *b == p))).collect();
     unsafe { instance.destroy_instance(None) };
     out
 }
-fn card(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Result<CardInfo> {
+fn card(instance: &ash::Instance, phys: vk::PhysicalDevice, used: bool) -> Result<CardInfo> {
     let mut drv = vk::PhysicalDeviceDriverProperties::default();
     let mut p2 = vk::PhysicalDeviceProperties2::default().push_next(&mut drv);
     unsafe { instance.get_physical_device_properties2(phys, &mut p2) };
@@ -52,6 +57,7 @@ fn card(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Result<CardInfo> 
     let driver = [text(drv.driver_name_as_c_str()), text(drv.driver_info_as_c_str())];
     Ok(CardInfo {
         name: text(p.device_name_as_c_str())?,
+        used,
         kind: match p.device_type {
             vk::PhysicalDeviceType::DISCRETE_GPU => "discrete",
             vk::PhysicalDeviceType::INTEGRATED_GPU => "integrated",

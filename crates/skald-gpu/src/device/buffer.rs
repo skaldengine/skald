@@ -78,7 +78,7 @@ impl Gpu {
                     allocation_scheme: AllocationScheme::GpuAllocatorManaged,
                 })
                 .inspect_err(|_| self.dev.destroy_buffer(raw, None))
-                .with_context(|| format!("Buffer '{name}' with {} MB does not fit into memory", size >> 20))?;
+                .with_context(|| self.full(format!("'{name}' with {} MB", size >> 20)))?;
             self.dev.bind_buffer_memory(raw, alloc.memory(), alloc.offset())?;
             let addr = self.dev.get_buffer_device_address(&vk::BufferDeviceAddressInfo::default().buffer(raw));
             let mut b = Buffer { raw, addr, size, alloc: Some(alloc), bin: self.garbage.clone() };

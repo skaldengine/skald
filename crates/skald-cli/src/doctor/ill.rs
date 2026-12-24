@@ -12,7 +12,7 @@ pub fn warnings(all: &[CardInfo], best: Option<&CardInfo>) -> Vec<String> {
              RTX 20, RX 6000, Arc A or newer, with a current driver. 2D games also run on GTX 900 and RX 400"
                 .into(),
         );
-        for c in all {
+        for c in all.iter().filter(|c| !c.lacks_2d.is_empty()) {
             w.push(format!("{} lacks {}", c.name, missing_words(&c.lacks_2d)));
         }
         return w;
@@ -43,6 +43,7 @@ mod tests {
     fn card(name: &str, vram: u64, lacks: &[&str]) -> CardInfo {
         CardInfo {
             name: name.into(),
+            used: false,
             kind: "discrete",
             vendor: 0,
             device: 0,

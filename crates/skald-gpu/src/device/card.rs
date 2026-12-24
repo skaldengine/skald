@@ -1,6 +1,6 @@
 //! Die beste eingebaute Grafikkarte finden und ihre Eckdaten lesen.
-use super::{features, words::missing_words};
-use anyhow::{Context, Result, bail};
+use super::{able, features, words::missing_words};
+use anyhow::{Context, Result, bail, ensure};
 use ash::{ext, khr, vk};
 use std::ffi::{CStr, CString};
 
@@ -46,13 +46,12 @@ pub(super) struct Card {
 }
 impl Card {
     /// Beste Karte wählen: eine, die 3D kann, wenn es sie gibt. Eine, die sich nicht befragen lässt, hält die anderen
-    /// nicht auf
+    /// nicht auf. SKALD_CARD nennt eine andere, siehe [`named`]
     pub fn best(instance: &ash::Instance) -> Result<Self> {
         let mut best: Option<(Rank, Self)> = None;
         let mut missing = vec![];
-        for phys in unsafe { instance.enumerate_physical_devices()? } {
+        for (phys, name) in asked(instance)? {
             let props = unsafe { instance.get_physical_device_properties(phys) };
-            let name = props.device_name_as_c_str().map_or("A card".into(), |n| n.to_string_lossy().to_string());
             let have = match unsafe { instance.enumerate_device_extension_properties(phys) } {
                 Ok(h) => h,
                 Err(e) => {
@@ -71,7 +70,7 @@ impl Card {
             }
             let lacks = solid(instance, phys, &have);
             let vram = vram(instance, phys);
-            let score = rank(props.device_type, lacks.is_empty(), vram);
+            let score = rank(props.device_type, borrowed(instance, phys), lacks.is_empty(), vram);
             if best.as_ref().is_none_or(|(s, _)| *s < score) {
                 let exts = have.iter().filter_map(|h| Some(h.extension_name_as_c_str().ok()?.to_owned())).collect();
                 best = Some((score, Self { phys, family: 0, side: None, exts, lacks, name, vram, props }));
@@ -126,21 +125,58 @@ pub(super) fn solid(
     if !lacks.is_empty() {
         return lacks;
     }
-    features::lacks(instance, phys, true).iter().map(|s| s.to_string()).collect()
+    let mut lacks = features::lacks(instance, phys, true);
+    if !able::finds_least(instance, phys) && !lacks.contains(&"sampler_filter_minmax") {
+        lacks.push("sampler_filter_minmax");
+    }
+    lacks.iter().map(|s| s.to_string()).collect()
 }
 
-/// Rechnet eine echte Karte, kann sie 3D, ist sie eine eigene, und wie viel Speicher hat sie?
+/// Alle Karten mit ihrem Namen, oder nur die, um die SKALD_CARD bittet
+pub(super) fn asked(instance: &ash::Instance) -> Result<Vec<(vk::PhysicalDevice, String)>> {
+    let all = unsafe { instance.enumerate_physical_devices()? };
+    let all: Vec<_> = all.into_iter().map(|p| (p, name(instance, p))).collect();
+    let Ok(want) = std::env::var("SKALD_CARD") else { return Ok(all) };
+    let names: Vec<_> = all.iter().map(|a| a.1.as_str()).collect();
+    let k = named(&names, &want);
+    ensure!(!k.is_empty(), "SKALD_CARD asks for '{want}', but this computer has: {}.", names.join(", "));
+    Ok(all.into_iter().enumerate().filter(|a| k.contains(&a.0)).map(|a| a.1).collect())
+}
+fn name(instance: &ash::Instance, phys: vk::PhysicalDevice) -> String {
+    let p = unsafe { instance.get_physical_device_properties(phys) };
+    p.device_name_as_c_str().map_or("A card".into(), |n| n.to_string_lossy().to_string())
+}
+/// Welche Karten meint `want`? Ein Teil des Namens, oder die Nummer in der Liste von `skald doctor`, ab 1
+fn named(names: &[&str], want: &str) -> Vec<usize> {
+    let want = want.trim().to_lowercase();
+    if want.is_empty() {
+        return (0..names.len()).collect();
+    }
+    if let Some(k) = want.parse::<usize>().ok().filter(|k| (1..=names.len()).contains(k)) {
+        return vec![k - 1];
+    }
+    (0..names.len()).filter(|i| names[*i].to_lowercase().contains(&want)).collect()
+}
+/// Übersetzt ihr Treiber nur in Direct3D? Windows bietet dieselbe Karte dann zweimal an, und der eigene Treiber kann mehr
+fn borrowed(instance: &ash::Instance, phys: vk::PhysicalDevice) -> bool {
+    let mut drv = vk::PhysicalDeviceDriverProperties::default();
+    let mut p = vk::PhysicalDeviceProperties2::default().push_next(&mut drv);
+    unsafe { instance.get_physical_device_properties2(phys, &mut p) };
+    drv.driver_id == vk::DriverId::MESA_DOZEN
+}
+
+/// Rechnet eine echte Karte mit eigenem Treiber, kann sie 3D, ist sie eine eigene, und wie viel Speicher hat sie?
 type Rank = (bool, bool, u8, u64);
 /// Laptops haben zwei Karten, und unter Linux bietet sich auch der Prozessor als eine an, mit dem ganzen Arbeitsspeicher
 /// als Grafikspeicher. Er kommt nur dran, wenn es sonst nichts gibt
-fn rank(kind: vk::PhysicalDeviceType, solid: bool, vram: u64) -> Rank {
+fn rank(kind: vk::PhysicalDeviceType, borrowed: bool, solid: bool, vram: u64) -> Rank {
     use vk::PhysicalDeviceType as T;
     let own = match kind {
         T::DISCRETE_GPU => 2,
         T::INTEGRATED_GPU => 1,
         _ => 0,
     };
-    (kind != T::CPU, solid, own, vram)
+    (kind != T::CPU && !borrowed, solid, own, vram)
 }
 
 /// Größter eigener Speicher der Karte in Bytes
@@ -168,4 +204,30 @@ fn side(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Option<SideFamily
     let fits = |f: vk::QueueFlags| f.contains(vk::QueueFlags::COMPUTE) && !f.contains(vk::QueueFlags::GRAPHICS);
     let i = all.iter().position(|q| fits(q.queue_flags) && q.timestamp_valid_bits > 0)?;
     Some(SideFamily { family: i as u32, queues: all[i].queue_count.min(3) })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vk::PhysicalDeviceType as T;
+    #[test]
+    fn a_laptop_takes_its_own_card_and_never_the_processor() {
+        let gb = 1 << 30;
+        let inner = rank(T::INTEGRATED_GPU, false, true, 32 * gb);
+        assert!(rank(T::DISCRETE_GPU, false, true, 6 * gb) > inner);
+        // Eine alte eigene Karte verliert gegen eine eingebaute, die 3D kann
+        assert!(rank(T::DISCRETE_GPU, false, false, 8 * gb) < inner);
+        assert!(rank(T::CPU, false, true, 64 * gb) < rank(T::INTEGRATED_GPU, false, false, gb));
+        assert!(rank(T::DISCRETE_GPU, true, true, 8 * gb) < rank(T::DISCRETE_GPU, false, true, 8 * gb));
+    }
+    #[test]
+    fn a_card_is_named_by_a_part_or_a_number() {
+        let all = ["Intel(R) UHD Graphics", "NVIDIA GeForce RTX 4060 Laptop GPU"];
+        assert_eq!(named(&all, "rtx"), [1]);
+        assert_eq!(named(&all, " 1 "), [0]);
+        // Eine Zahl, die keine Nummer ist, steht im Namen
+        assert_eq!(named(&all, "4060"), [1]);
+        assert_eq!(named(&all, ""), [0, 1]);
+        assert!(named(&all, "radeon").is_empty());
+    }
 }

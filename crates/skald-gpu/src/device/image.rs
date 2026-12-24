@@ -156,9 +156,11 @@ impl Gpu {
         // Geteilt könnten manche Karten sie nicht mehr verdichten
         let drawn = vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT;
         let both = if d.usage.intersects(drawn) { vec![] } else { self.families() };
+        let ty = if d.size[2] > 1 { vk::ImageType::TYPE_3D } else { vk::ImageType::TYPE_2D };
+        self.able(d, ty, flags)?;
         let mut ci = vk::ImageCreateInfo::default()
             .flags(flags)
-            .image_type(if d.size[2] > 1 { vk::ImageType::TYPE_3D } else { vk::ImageType::TYPE_2D })
+            .image_type(ty)
             .format(d.format)
             .extent(vk::Extent3D { width: d.size[0], height: d.size[1], depth: d.size[2] })
             .mip_levels(d.mips)
@@ -182,7 +184,7 @@ impl Gpu {
                     allocation_scheme: AllocationScheme::GpuAllocatorManaged,
                 })
                 .inspect_err(|_| self.dev.destroy_image(raw, None))
-                .with_context(|| format!("Image '{}' {:?} does not fit into memory", d.name, d.size))?;
+                .with_context(|| self.full(format!("the picture '{}' {:?}", d.name, d.size)))?;
             self.dev.bind_image_memory(raw, alloc.memory(), alloc.offset())?;
             Ok((raw, alloc))
         }
