@@ -82,15 +82,35 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `glass find`, `glass`, `glass light` | Finding, tracing and lighting of [glass and veils](transparency.md#cost), patterns of light. Missing when nothing transparent is in view | Glass that fills the screen, many layers, cut stones close up | Lower `bounces`, `thin` for panes |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post`, `frame generation` | Snow tracks and sky, particles, composition, upscaling, post-processing, computed frames | Small and mostly constant | |
 
+`waves` and most of `water` cost nothing while no water lies in the view.
+
+`skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
+
+### Shortcuts
+
 ```sh
 skald perf savings                      # what each shortcut of the renderer is worth here
-skald perf --without glass_half,glass_rest
+skald perf savings --of denoise         # only those whose names start like this
+skald perf --without glass_half,fog_rest
 skald look --without all                # the picture without any of them
 ```
 
-The renderer leaves out work where nobody should notice it, so far for [glass](transparency.md#shortcuts). `savings` switches these shortcuts off one at a time and measures again. `ms` is the time of the passes in question without the shortcut, `saves_ms` how much longer that takes. The numbers do not add up: two shortcuts can save the same ray. What is smaller than the difference between `ms` and `ms_again` is chance. If `saves_ms` is negative on your card, the shortcut costs more than it saves there.
+The renderer leaves out work where nobody should notice it. `cinematic` quality and reference pictures do without these shortcuts and without those for [glass](transparency.md#shortcuts).
 
-`skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
+| Name | What it does | What may look different |
+|---|---|---|
+| `light_dark` | No ray looks for the sun at night, or where clouds let less than 0.4 percent of it through | Nothing |
+| `light_sure` | Where the last frame was evenly lit or evenly dark, only every second pixel asks for the sun, in a chequered pattern that swaps with every frame | A shadow that moves into an even area reaches half of its pixels one frame later |
+| `denoise_group` | A tile of 8 × 8 pixels reads its surroundings once and shares them | Nothing |
+| `denoise_past` | The light of the last frame comes from one filtered look where all four neighbours belong to the same surface | Nothing but rounding |
+| `denoise_sun` | How much sunlight varies nearby comes from four filtered looks instead of nine | Nothing but rounding |
+| `upscale_group` | A tile of 8 × 8 pixels reads the small picture once. Only for the engine's own upscaler | Nothing |
+| `fog_rest` | Every second cell of the fog sends no rays for a frame where its past is good | Slightly more noise in the fog, and it follows changing light a little later |
+| `cloud_near` | No look for clouds in front of ground that is nearer than any cloud can be | Nothing |
+| `composite_lamps` | A look checks the ball around a glowing lamp before its exact shape | Nothing |
+| `water_unseen` | No waves and no water surface while no water lies in the view. Water that [rises and runs](scene-format.md#water-that-rises-and-runs) is always drawn | Nothing |
+
+`savings` switches these off one at a time and measures again. `groups` shows the time of the passes a group of names belongs to: `ms` with all shortcuts, `ms_again` the same measured once more at the end, `ms_without_all` without any. `savings` has one row for each: `ms` is the time of those passes without this one shortcut, `saves_ms` how much longer that takes, `saves_frame_ms` the same for the whole frame. What is smaller than the difference between `ms` and `ms_again` is chance. If `saves_ms` is negative on your card, the shortcut costs more than it saves there. The numbers do not add up: two shortcuts can save the same ray. `not_running` names those whose passes do not run in this picture. `light_dark` also saves rays in the light cache, the fog and on water, so look at `saves_frame_ms` there.
 
 ## Processor
 

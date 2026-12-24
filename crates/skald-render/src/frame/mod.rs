@@ -179,8 +179,7 @@ impl Renderer {
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
         let still = reset == 0 && eye.vp_clean == self.last.vp;
         self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
-        let lamps = &mut self.passes.lighting.lamps;
-        lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
+        self.passes.lighting.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;
         let mut data = self.data(cmd, v, &eye, table, reset);
         let seen = match rays.clear.is_empty() {
@@ -198,10 +197,8 @@ impl Renderer {
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
         let skin = self.passes.skin.tex(t, has.flesh);
-        let (tests, expo) = (data.tests, self.passes.post.develop.expo.addr);
-        let f = cmd.data(&[data]);
-        let (pl, last) = (&self.pipelines, &self.last);
-        let looks = own.looks;
+        let (tests, f, expo) = (data.tests, cmd.data(&[data]), self.passes.post.develop.expo.addr);
+        let (pl, last, looks) = (&self.pipelines, &self.last, own.looks);
         let x = Ctx { v, t, pl, f, cur, old, eye: &eye, last, reset, expo, crowd, skin, tests, looks };
         let p = &mut *self.passes;
         let fx = self.effects.as_mut().context("there are no particles without the 3D side")?;
@@ -231,10 +228,9 @@ impl Renderer {
         let roofs = p.weather.needs_roof(v, things);
         let first = roofs || v.env.contact.is_some();
         if first {
-            let scene = Scene { things, table: inst };
             world(cmd);
             if roofs {
-                p.weather.shelter(cmd, &x, &self.res, &scene);
+                p.weather.shelter(cmd, &x, &self.res, &Scene { things, table: inst });
             }
             cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
         }
