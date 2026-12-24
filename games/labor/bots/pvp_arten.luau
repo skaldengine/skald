@@ -47,7 +47,13 @@ return function(dt)
             if seen["flag captured"] and seen["flag taken"] and (seen["flag returned"] or since > 240) then
                 flags, since = true, 0
                 next_match(`flags {g.score.amber}:{g.score.teal}`)
-            elseif since > 300 then
+            elseif since > 150 and not seen["flag captured"] then
+                -- Late: whoever carries a flag stays alive, so that one comes home however well they fight
+                for _, p in g.players do
+                    if p.alive and p.s.carries then p.s.s.shield = 1 end
+                end
+            end
+            if since > 300 then
                 fail(`300 seconds without a captured flag, taken {seen["flag taken"] or 0} times`)
             end
         elseif name == "depot_charge" then

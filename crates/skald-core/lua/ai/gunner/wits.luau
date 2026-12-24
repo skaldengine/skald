@@ -118,6 +118,11 @@ function W.think(b, M)
             b.switch = choose(b, d)
         end
         if s.ride then return wheels.think(b) end
+        -- Wer nur noch heim will, verlässt dafür auch seine Deckung
+        if b.goal and b.goal.run and to_goal(b) then
+            b.mode, b.why = "goal", b.goal.why
+            return
+        end
         -- Leer oder angeschlagen: weg aus der Sicht, wenn er vorsichtig ist
         local weak = hurt < 0.35 or (a.reload > 0.5 and d > 5)
         if b.mode == "hide" and not legs.there(b) then
@@ -151,6 +156,7 @@ function W.think(b, M)
     -- Wer im Gefecht zur Pistole griff, nimmt danach wieder die Hauptwaffe und lädt sie
     if b.calm > 1 then b.switch = main(b) end
     if s.ride then return wheels.think(b) end
+    if b.goal and b.goal.run and (b.mode == "cover" or b.mode == "hide") then b.mode = "goal" end
     -- Aus der Deckung sieht er seinen Gegner nur, wenn er herausschaut
     if b.mode == "cover" and cover.holds(b) then return end
     if b.mode == "hide" and not legs.there(b) then return end
