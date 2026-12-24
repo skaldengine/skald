@@ -105,7 +105,9 @@ fn salvage(text: &str) -> Table {
 pub fn system_language() -> &'static str {
     static L: OnceLock<String> = OnceLock::new();
     L.get_or_init(|| {
-        let t = native().or_else(|| ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|v| std::env::var(v).ok()));
+        // Eine leere Angabe zählt nicht, dann gilt die nächste
+        let told = |v: &&str| std::env::var(v).ok().filter(|t| !t.is_empty());
+        let t = native().or_else(|| ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(told));
         t.unwrap_or_default().split(['-', '_', '.']).next().unwrap_or_default().to_lowercase()
     })
 }

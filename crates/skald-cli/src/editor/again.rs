@@ -49,6 +49,9 @@ pub fn start(project: Option<PathBuf>, more: &[&str]) -> Result<()> {
         // Eine unsichtbare Konsole: Was er selbst startet, etwa den Shader-Übersetzer, erbt sie und öffnet keine eigene
         c.creation_flags(0x0800_0000);
     }
+    // Strg+C im Terminal des alten gilt sonst auch ihm
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut c, 0);
     c.spawn().context("The editor could not be started again")?;
     Ok(())
 }

@@ -52,6 +52,9 @@ pub fn ensure(root: &Path, game: &str) -> Result<()> {
         .stderr(log);
     #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut c, 0x0800_0000);
+    // Strg+C im Terminal gilt sonst auch ihm
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut c, 0);
     let mut child = c.spawn()?;
     let t = Instant::now();
     while connect(root).is_none() {

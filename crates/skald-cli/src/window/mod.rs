@@ -33,7 +33,17 @@ pub fn dress(w: WindowAttributes) -> WindowAttributes {
         let icon = |n| Icon::from_resource(1, Some(PhysicalSize::new(n, n))).ok();
         w.with_window_icon(icon(24)).with_taskbar_icon(icon(64))
     }
-    #[cfg(not(windows))]
+    // Linux sucht das Symbol in einer `.desktop`-Datei und erkennt sie daran, dass sie wie das Programm heißt. Der Name
+    // gilt unter Wayland und unter X11
+    #[cfg(target_os = "linux")]
+    {
+        let me = std::env::current_exe().ok();
+        match me.as_ref().and_then(|p| p.file_name()).and_then(|n| n.to_str()) {
+            Some(n) => winit::platform::wayland::WindowAttributesExtWayland::with_name(w, n, n),
+            None => w,
+        }
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     w
 }
 

@@ -65,7 +65,9 @@ A server computes the whole world, so everything one bumps into, walks on or wai
 | Start | The program is called like the game, without an ending: `"./My Game"`. It has to stay executable: `tar` and `zip` on Linux keep that, a zip file packed on Windows does not. Then `chmod +x "My Game"` helps. |
 | Needs | `libvulkan.so.1` and a Vulkan driver, `libasound.so.2`, `libudev.so.1`, on X11 also `libxkbcommon-x11.so.0`. Every usual desktop has them. A [server by itself](#a-server-by-itself) needs none of them. |
 | Age of the system | The program runs on systems whose glibc is as new as that of the computer that built the engine, or newer. For players with older systems, pack the engine on an old one, such as Ubuntu 22.04. |
-| Icon | A program for Linux contains none. Launchers take it from a `.desktop` file that you put beside it or that the store writes. |
+| Icon | A program for Linux contains none. Launchers take it from a `.desktop` file that you put beside it or that the store writes. For the icon of the open window, call the file like the program, `My Game.desktop`, and write `StartupWMClass=My Game` into it. |
+| Full screen | On Wayland no program may change the mode of the screen: *Exclusive* does the same as *Borderless* there. |
+| Names of keys | A program learns what is written on a key only when somebody presses it. Until then menus and hints show the American label. |
 | Messages | If the game cannot start and there is no terminal, it shows the reason with `zenity`, `kdialog` or `xmessage`, whichever is there. |
 | Names | Linux tells `Chair.glb` from `chair.glb`, Windows does not. `skald check` on Linux finds names that are written differently. |
 

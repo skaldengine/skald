@@ -92,6 +92,7 @@ impl ApplicationHandler for App {
                 let PhysicalKey::Code(k) = event.physical_key else { return };
                 let down = event.state == ElementState::Pressed;
                 if down {
+                    self.survey |= crate::keys::learn(&event);
                     self.hotkey(k);
                 }
                 self.keys.key(k, down);
