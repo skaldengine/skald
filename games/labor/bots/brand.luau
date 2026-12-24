@@ -1,6 +1,7 @@
 -- scene: brand
 -- time: 120
--- Bot for `skald test`: the fire takes everything in the row in order, the hay is gone, the crate behind the wall is not.
+-- Bot for `skald test`: the fire takes everything in the row in order, the hay is gone, the crate behind the wall is
+-- untouched.
 local FUEL = 6
 
 return function(dt)
