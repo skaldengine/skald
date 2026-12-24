@@ -59,6 +59,10 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         "Material '{name}': groom grows hair on a plain surface or on skin. It goes together neither with paint, \
          fabric, cloth, fur, glass, veil nor with another special"
     );
+    ensure!(
+        d.skin.is_none() || d.special == "skin",
+        "Material '{name}': the table skin describes pores and sweat and needs special = \"skin\""
+    );
     let mut flags = 0;
     for (on, f) in [
         (d.a.uv, UV_A),

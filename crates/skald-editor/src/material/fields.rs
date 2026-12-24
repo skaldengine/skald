@@ -8,7 +8,7 @@ use crate::{
     },
 };
 use skald_edit::Value;
-use skald_render::{FabricDesc, GroomDesc, LayerDesc, MaterialDesc, PaintDesc, StackDesc};
+use skald_render::{FabricDesc, GroomDesc, LayerDesc, MaterialDesc, PaintDesc, SkinDesc, StackDesc};
 use std::sync::OnceLock;
 
 type Line = (&'static str, &'static str, &'static str, Hint);
@@ -82,6 +82,14 @@ const GROOM: &[(&str, &str, Hint)] = &[
     ("wind", "Moved by wind", Range(0.0, 50.0, "×")),
     ("mask", "Vertex colour that sets the length", Choice(&["none", "red", "green", "blue", "alpha"])),
 ];
+const SKIN: &[(&str, &str, Hint)] = &[
+    ("pores", "Depth of the pores", Range(0.0, 1.0, "")),
+    ("pore_size", "Distance of the pores", Log(0.0001, 0.02, " m")),
+    ("lines", "Fine crossing lines", Range(0.0, 1.0, "")),
+    ("mottle", "Uneven blood", Range(0.0, 1.0, "")),
+    ("oil", "Shiny patches", Range(0.0, 1.0, "")),
+    ("sweat", "Beads of sweat", Range(0.0, 1.0, "")),
+];
 const LAYER: &[(&str, &str, Hint)] = &[
     ("set", "Texture", Asset(AssetKind::Texture)),
     ("size", "Size of one tile", Log(0.02, 40.0, " m")),
@@ -151,6 +159,7 @@ pub fn own() -> &'static [Field] {
             ("paint", "Car paint", PAINT, plain(PaintDesc::default())),
             ("fabric", "Fabric", FABRIC, plain(FabricDesc::default())),
             ("groom", "Hair and fur", GROOM, plain(GroomDesc::default())),
+            ("skin", "Skin close up", SKIN, plain(SkinDesc::default())),
         ];
         for (table, section, rows, all) in more.into_iter().chain(super::clear::tables()) {
             v.extend(rows.iter().map(|(key, title, hint)| {
@@ -177,7 +186,7 @@ mod tests {
     fn every_key_of_the_engine_has_a_field() {
         let keys = |v: Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
         let have = |p: String| own().iter().any(|f| f.path == p);
-        let elsewhere = ["a", "b", "c", "layers", "paint", "fabric", "groom", "glass", "veil", "decal"];
+        let elsewhere = ["a", "b", "c", "layers", "paint", "fabric", "groom", "skin", "glass", "veil", "decal"];
         for (table, _, _, all) in super::super::clear::tables() {
             for k in keys(all) {
                 assert!(have(format!("{table}.{k}")), "{table}.{k} needs a line in material/clear.rs");
@@ -188,6 +197,9 @@ mod tests {
         }
         for k in keys(plain(FabricDesc::default())) {
             assert!(have(format!("fabric.{k}")), "{k} needs a line in FABRIC");
+        }
+        for k in keys(plain(SkinDesc::default())) {
+            assert!(have(format!("skin.{k}")), "{k} needs a line in SKIN");
         }
         for k in keys(plain(GroomDesc::default())) {
             // Kugeln stehen als Liste im Text

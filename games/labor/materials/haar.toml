@@ -42,6 +42,9 @@ special = "skin"
 a = { set = "gesichter_kopf", uv = true, rough = 0.74, tint = [0.90, 1.0, 1.05] }
 sss = 1.0
 snow = 0
+[haar_schopf.skin]
+pores = 0.45
+oil = 0.35
 [haar_schopf.groom]
 density = 220
 length = 0.10
@@ -68,6 +71,10 @@ b = { set = "gesichter_falten_a", uv = true }
 c = { set = "gesichter_falten_b", uv = true }
 sss = 1.0
 snow = 0
+[haar_flaum.skin]                # pores, fine lines, uneven blood, a trace of sweat
+pores = 0.6
+mottle = 0.4
+sweat = 0.12
 [haar_flaum.groom]
 density = 60
 length = 0.0022

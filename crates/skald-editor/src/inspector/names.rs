@@ -219,6 +219,7 @@ pub const PARTS: &[(&str, &str)] = &[
     ("c", "On terrain: rock on steep slopes. Elsewhere: fine structure close up"),
     ("paint", "Metal flakes under a clear coat, as on cars"),
     ("fabric", "Threads, fuzz and folds, for clothes and curtains"),
+    ("skin", "Pores, fine lines and sweat, needs the kind skin"),
     ("groom", "Single hairs that grow on it, for figures"),
     ("contact", "Dirt, moisture and leaves where things touch the ground"),
     ("sim", "Water that fills rooms, runs off and piles up"),

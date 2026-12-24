@@ -6,7 +6,7 @@ use super::{
     flags::{CUTOUT, FLESH, FUR, GLASS, SECOND, contact, flags, hex, relief, wear},
     groom,
     own::PIERCED,
-    paint, rich, stack,
+    paint, rich, skin, stack,
 };
 use crate::gpu_types::{LayerGpu, MaterialGpu, PaintGpu};
 use anyhow::{Result, bail};
@@ -93,6 +93,10 @@ impl Resources {
         };
         // Im Spiegel und im gestreuten Licht zählt, was darauf wächst
         let hair = d.groom.as_ref().filter(|_| d.special.is_empty()).map_or([1.0; 3], |g| g.mean());
+        let mut row = d.groom.as_ref().map_or_else(|| clear(name, d), |g| Ok(groom::spots(g)))?;
+        if let Some(s) = &d.skin {
+            skin::add(name, s, &mut row)?;
+        }
         Ok(MaterialGpu {
             a,
             b,
@@ -120,7 +124,7 @@ impl Resources {
             stack_n: 0,
             relief: relief(d),
             pane: d.pane.clamp(0.0, 1.0),
-            glass: d.groom.as_ref().map_or_else(|| clear(name, d), |g| Ok(groom::spots(g)))?,
+            glass: row,
             paint: match (&lack, cloth, &d.groom) {
                 (Some(p), ..) => paint::row(name, p)?,
                 (None, Some(c), _) => fabric::row(name, c, d.bare())?,
