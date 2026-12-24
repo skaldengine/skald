@@ -12,6 +12,9 @@ pub const ACTIONS: &[Action] = &[
     new("make.screen", "Step over the whole picture", MENU, icons::FRAME_CORNERS, |cx| {
         run(cx, "Create a step over the picture", |cx| step(cx, "screen", Hook::Screen))
     }),
+    new("make.light", "Light of your own, for a drawn look", MENU, icons::SUN, |cx| {
+        run(cx, "Create a light of the game", |cx| step(cx, "screen", Hook::Light))
+    }),
     new("make.compute", "Step with a memory, for waves, tracks and growth", MENU, icons::GRID_FOUR, |cx| {
         run(cx, "Create a step with a memory", |cx| step(cx, "compute", Hook::Cell))
     }),
@@ -25,7 +28,11 @@ fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
     ensure!(
         !all.is_empty(),
         "No shader of the game has a function `{key}`. Write one into shaders/ first, see `skald docs shaders`",
-        key = if hook == Hook::Cell { "cell" } else { "screen" }
+        key = match hook {
+            Hook::Cell => "cell",
+            Hook::Light => "light",
+            _ => "screen",
+        }
     );
     let list = cx.ed.docs.list();
     let own = || list.iter().filter(|i| i.key == key && i.file.starts_with("scenes/"));
@@ -41,6 +48,9 @@ fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
     let mut v = json!({ "shader": shader });
     if key == "compute" || name != shader {
         v["name"] = name.into();
+    }
+    if hook == Hook::Light {
+        v["at"] = "light".into();
     }
     let file = cx.ed.docs.main();
     Ok(beside::add(&mut cx.ed.docs.p, &[file], key, v)?.thing)

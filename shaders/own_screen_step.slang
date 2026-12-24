@@ -6,10 +6,14 @@
 struct Push {
     Frame* f;
     float* expo; // gemessene Belichtung, 0 = das Bild ist schon fertig entwickelt
-    uint image, dest, depth, normals;
+    uint2* visible;
+    uint* things;
+    uint image, dest, depth, normals, motion, albedo, material, vis;
     uint2 size;
     uint row;
     float strength;
+    uint count; // Dinge in der Liste
+    uint pad;
 };
 [[vk::push_constant]] Push pc;
 
@@ -23,6 +27,13 @@ void screen_step(uint2 id) {
     p.image = pc.image;
     p.depth = pc.depth;
     p.normals = pc.normals;
+    p.motion = pc.motion;
+    p.albedo = pc.albedo;
+    p.material = pc.material;
+    p.vis = pc.vis;
+    p.visible = pc.visible;
+    p.things = pc.things;
+    p.count = pc.count;
     p.id = int2(id);
     p.size = float2(pc.size);
     p.texel = 1 / p.size;

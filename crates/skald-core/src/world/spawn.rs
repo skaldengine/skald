@@ -111,6 +111,7 @@ impl World {
             tags: vec![],
             light: None,
             channels: 1,
+            mark: 0,
             scars: 0,
             fire: None,
             effect: None,
@@ -224,7 +225,7 @@ impl Entity {
         (self.light, self.fire) = (d.light.clone(), d.fire);
         self.effect = d.effect.as_ref().map(|e| e.at());
         self.plane = d.plane.as_ref().map(|p| Box::new(Flight::new(Arc::new(p.clone()))));
-        self.channels = bits(&d.channels);
+        (self.channels, self.mark) = (bits(&d.channels), d.mark);
         self.origin = d.origin.clone();
         (self.climb, self.ladder) = (d.climb, d.ladder.clone());
     }

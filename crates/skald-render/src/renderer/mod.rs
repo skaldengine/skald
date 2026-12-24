@@ -68,6 +68,8 @@ pub struct Renderer {
     pub filled: bool,
     /// Figur aus `View::probe` und um wie viele Blendenstufen sie heller ist als ihr Hintergrund
     pub contrast: Option<(u32, f32)>,
+    /// Was in den Zellen aus `View::asked` stand
+    pub cells: crate::CellAnswers,
     /// Was das nächste Bild vergisst, siehe [`Self::record`]
     pub(crate) reset_next: u32,
     /// Geladene Himmelsbilder: Name → Nummer, mittleres Licht
@@ -121,6 +123,7 @@ impl Renderer {
             live: false,
             filled: false,
             contrast: None,
+            cells: Default::default(),
             reset_next: 1,
             skies: HashMap::new(),
             pictures: HashMap::new(),

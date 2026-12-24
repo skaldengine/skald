@@ -6,18 +6,25 @@ use skald_core::files::Workspace;
 macro_rules! files { ($($n:literal),*) => { &[$(($n, include_str!(concat!("shaders/", $n, ".slang")))),*] } }
 /// Name → Quelltext. Der Kopf jeder Datei sagt, was sie macht und wie man sie benutzt
 const SHADERS: &[(&str, &str)] = files!(
+    "bricks",
     "comic",
     "dissolve",
+    "fireflies",
+    "hatch",
     "heat",
     "hologram",
     "lava",
+    "life",
+    "outline",
     "portal",
     "retro",
     "rune",
     "shield",
     "snowcap",
+    "toon",
     "toon_water",
     "underwater",
+    "waves",
     "xray"
 );
 
@@ -66,7 +73,7 @@ pub fn save(root: &Workspace, game: &str, name: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use skald_render::{Hook, MaterialDesc, ScreenDesc, ShaderFile, Shelf, WaterDesc};
+    use skald_render::{ComputeDesc, Hook, MaterialDesc, ScreenDesc, ShaderFile, Shelf, WaterDesc};
 
     fn shelf() -> Shelf {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tools/recipe/shaders");
@@ -92,7 +99,7 @@ mod tests {
     #[test]
     fn their_heads_show_lines_that_work() {
         let shelf = shelf();
-        assert_eq!(shelf.shaders.len(), SHADERS.len());
+        assert_eq!(shelf.shaders.iter().filter(|s| s.parts().1.is_none()).count(), SHADERS.len());
         for (n, t) in SHADERS {
             let all = tables(t);
             assert!(!all.is_empty(), "{n} does not say how to use it");
@@ -100,13 +107,17 @@ mod tests {
                 if k == "screen" {
                     let s: Vec<ScreenDesc> = v.try_into().unwrap();
                     ScreenDesc::check_all(&s).unwrap();
-                    s.iter().for_each(|s| shelf.fits(Hook::Screen, &s.shader, &s.values).unwrap());
+                    s.iter().for_each(|s| shelf.fits(s.at.hook(), &s.shader, &s.values).unwrap());
+                } else if k == "compute" {
+                    let s: Vec<ComputeDesc> = v.try_into().unwrap();
+                    ComputeDesc::check_all(&s).unwrap();
+                    s.iter().for_each(|s| s.fits(&shelf).unwrap());
                 } else if k == "water" {
                     let w: Vec<WaterDesc> = v.try_into().unwrap();
                     w.iter().for_each(|w| shelf.fits(Hook::Water, &w.shader, &w.values).unwrap());
                 } else {
                     let m: MaterialDesc = v.try_into().unwrap();
-                    assert_eq!(m.shader.as_deref(), Some(*n));
+                    assert_eq!(m.shader.as_deref().and_then(|s| s.split(':').next()), Some(*n));
                     shelf.check(&[(k, m)]).unwrap();
                 }
             }
@@ -115,7 +126,7 @@ mod tests {
     #[test]
     fn they_are_found_by_name_and_by_word() {
         assert!(text("shield").is_some() && text("dome").is_none());
-        assert!(mentions("moss").unwrap().contains("snowcap.slang"));
+        assert!(mentions("snow").unwrap().contains("snowcap.slang"));
         assert!(list().contains("xray"));
     }
     /// Nur, wo der Übersetzer für Shader liegt

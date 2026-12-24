@@ -123,6 +123,7 @@ impl UserData for Ent {
         value(f, "yaw", yaw, set_yaw);
         value(f, "power", power, |e, v| e.light.get_or_insert_with(LightDesc::default).power = Some(v));
         value(f, "channels", channels, |e, v| e.channels = bits(&v));
+        value(f, "mark", |e| e.mark as f32, |e, v: f32| e.mark = v.clamp(0.0, 255.0) as u8);
         value(f, "fire", fire, |e, v| e.fire.get_or_insert_with(Default::default).power = v);
         value(f, "fire_tint", tint, |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
         flat_thing::fields(f);

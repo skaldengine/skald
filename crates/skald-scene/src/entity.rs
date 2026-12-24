@@ -125,6 +125,8 @@ pub struct EntityDesc {
     pub light: Option<LightDesc>,
     /// Lichtkanäle 1 bis 8, auf die es hört
     pub channels: Vec<u8>,
+    /// Zahl für Shader des Spiels über das ganze Bild: Umrisse, Farben je Seite. 0 = keine
+    pub mark: u8,
     /// Feuer, das am Ding hängt, pos relativ zu ihm
     pub fire: Option<FireDesc>,
     /// Effekt aus `effects/`, der am Ding hängt
@@ -177,6 +179,7 @@ impl Default for EntityDesc {
             tags: vec![],
             light: None,
             channels: vec![1],
+            mark: 0,
             fire: None,
             effect: None,
             origin: None,

@@ -1,11 +1,13 @@
 //! Eingaben als Daten: aus Tastatur, Controller, Bot oder Aufzeichnung. Dadurch ist jeder Lauf wiederholbar.
 mod actions;
 pub mod button;
+mod cells;
 mod line;
 mod replay;
 mod seat;
 
 pub use actions::{Action, Actions, Device, Group, LookSpeed, PULLS};
+pub use cells::{CellRead, Cells};
 pub use replay::Replay;
 pub use seat::{SEATS, Seat, Seats};
 
@@ -39,6 +41,8 @@ pub struct Input {
     pub pull: [f32; PULLS],
     /// Dasselbe noch einmal je Gerät, sobald ein Skript danach fragt: `input:apart(true)`
     pub seats: Seats,
+    /// Zellen aus Rechenschritten des Spiels, nach denen ein Skript gefragt hat: `world:cell(…)`
+    pub cells: Cells,
 }
 impl Input {
     /// Eine der eingebauten Handlungen aus [`ACTIONS`]

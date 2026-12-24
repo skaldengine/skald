@@ -58,6 +58,8 @@ pub struct Instance {
     pub body: Vec<Vec3>,
     /// Lichtkanäle, ein Bit je Kanal: Nur Lampen mit einem gemeinsamen Kanal beleuchten es
     pub channels: u8,
+    /// Zahl vom Spiel für Schritte über das ganze Bild, 0 = keine, siehe `mark_at` in shaders/own_screen.slang
+    pub mark: u8,
     /// Schrammen vorn, hinten, links, rechts mit je 6 Bit, darüber 8 Bit Dreck
     pub scars: u32,
     /// Andere Materialien für dieses eine Ding: Name im Netz → Name in materials.toml
@@ -88,6 +90,7 @@ impl Instance {
             origin: None,
             body: vec![],
             channels: 1,
+            mark: 0,
             scars: 0,
             paint: None,
             shade: None,
