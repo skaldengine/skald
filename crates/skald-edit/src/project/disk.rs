@@ -57,7 +57,10 @@ impl Project {
         // Inzwischen steht hier dasselbe wie dort: Es gibt nichts mehr zu entscheiden
         self.conflicts.retain(|c| self.files.get(&c.file).is_none_or(|f| f.dirty()));
         let (mut s, mut bad) = (Saved::default(), vec![]);
-        for file in self.unsaved_files() {
+        // Was verschwindet, zuletzt: Bricht etwas ab, gibt es eine umbenannte Datei eher zweimal als gar nicht
+        let mut all = self.unsaved_files();
+        all.sort_by_key(|f| self.files[f].is_gone());
+        for file in all {
             if self.conflicts.iter().any(|c| c.file == file) {
                 continue;
             }
@@ -83,6 +86,9 @@ impl Project {
         if f.is_gone() || f.is_blank() && file.matches('/').count() > 1 {
             remove(&path)?;
             f.disk = None;
+            if file.matches('/').count() > 1 {
+                tidy(&path);
+            }
         } else {
             let text = f.text();
             write(&path, &if crlf { text.replace('\n', "\r\n") } else { text.clone() })?;
@@ -214,6 +220,12 @@ pub fn write(path: &Path, text: &str) -> Result<()> {
         std::thread::sleep(std::time::Duration::from_millis(wait));
     }
     fs::rename(&side, path).inspect_err(|_| drop(fs::remove_file(&side))).with_context(here)
+}
+/// Der Ordner einer Datei, wenn nichts mehr darin ist. Eine Verknüpfung bleibt
+fn tidy(path: &Path) {
+    let dir = path.parent().filter(|d| fs::symlink_metadata(d).is_ok_and(|m| m.is_dir() && !m.is_symlink()));
+    // Ein voller Ordner lässt sich so nicht löschen
+    dir.into_iter().for_each(|d| drop(fs::remove_dir(d)));
 }
 fn remove(path: &Path) -> Result<()> {
     match fs::remove_file(path) {

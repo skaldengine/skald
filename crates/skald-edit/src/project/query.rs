@@ -54,6 +54,10 @@ impl Project {
     pub fn files(&self) -> impl Iterator<Item = &str> {
         self.files.iter().filter(|f| !f.1.is_gone()).map(|f| f.0.as_str())
     }
+    /// Gibt es diese Datei im Spiel, auch wenn sie noch nicht gespeichert ist?
+    pub fn has(&self, file: &str) -> bool {
+        self.files.get(file).map_or_else(|| self.game.join(file).is_file(), |f| !f.is_gone())
+    }
     /// Geöffnete Dateien einer Szene in der Reihenfolge der Engine
     pub fn scene_files(&self, scene: &str) -> Vec<String> {
         let (main, dir) = (format!("scenes/{scene}.toml"), format!("scenes/{scene}/"));

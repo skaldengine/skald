@@ -141,7 +141,8 @@ pub fn tables(ui: &mut Ui, cx: &mut Cx, kind: &'static kinds::Kind, all: &[Entry
         ui.memory_mut(|m| m.focused().into_iter().for_each(|f| m.surrender_focus(f)));
     }
 }
-fn row(ui: &mut Ui, on: bool, depth: f32, icon: &str, text: &str, more: &str) -> Response {
+/// Zeile einer Dateiliste. `more` steht rechts, meist der Punkt für Ungespeichertes
+pub fn row(ui: &mut Ui, on: bool, depth: f32, icon: &str, text: &str, more: &str) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
     if !ui.is_rect_visible(r) {
         return resp;

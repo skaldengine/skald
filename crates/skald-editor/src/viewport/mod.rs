@@ -115,7 +115,13 @@ impl Viewport {
         ui.painter().rect_stroke(r.rect.shrink(1.0), 0.0, line, egui::StrokeKind::Inside);
         if let Some(e) = &p.error {
             ui.painter().rect_filled(r.rect, 0.0, theme::shade(150));
-            theme::widgets::empty(ui, icons::WARNING, "The script stopped with an error", e);
+            theme::widgets::empty(ui, icons::WARNING, "The script stopped with an error. Click to see the line", e);
+            if r.clicked()
+                && let Some(at) = crate::console::place(e)
+            {
+                p.captured = false;
+                crate::code::go(cx, &at);
+            }
         }
     }
 }
@@ -149,8 +155,9 @@ fn played(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     });
 }
 /// Die Szene passt nicht zum Text: sagen, warum
-fn problem(ui: &Ui, cx: &Cx, r: Rect) {
+fn problem(ui: &Ui, cx: &mut Cx, r: Rect) {
     let Some(t) = &cx.ed.problem else { return };
+    let place = crate::console::place(t);
     let text = format!("{}  {t}", icons::WARNING);
     let job = ui.painter().layout(text, egui::FontId::proportional(12.5), theme::BRIGHT, (r.width() - 120.0).max(80.0));
     let size = job.size() + egui::vec2(24.0, 14.0);
@@ -158,6 +165,13 @@ fn problem(ui: &Ui, cx: &Cx, r: Rect) {
     let line = egui::Stroke::new(1.0, theme::BAD);
     ui.painter().rect(at, 6.0, theme::POPUP.gamma_multiply(0.96), line, egui::StrokeKind::Inside);
     ui.painter().galley(at.min + egui::vec2(12.0, 7.0), job, theme::BRIGHT);
+    if let Some(p) = place {
+        cx.ed.look.over.push(at);
+        let hit = ui.interact(at, ui.scope_id().with("problem"), egui::Sense::click());
+        if hit.on_hover_text("Show this place").on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+            crate::code::go(cx, &p);
+        }
+    }
 }
 /// Erste Fläche senkrecht unter einem Punkt
 pub fn below(cx: &Cx, p: glam::Vec3, own: &std::collections::HashSet<u32>) -> Option<glam::Vec3> {

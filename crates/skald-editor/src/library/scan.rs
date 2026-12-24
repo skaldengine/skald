@@ -112,6 +112,12 @@ fn scan(a: &Assets) -> All {
             add(kind, &n, a.game.join(dir).join(format!("{n}.toml")), None);
         }
     }
+    // Prefabs dürfen auch in Ordnern liegen
+    for f in a.below("prefabs", "toml").iter().filter(|f| f.matches('/').count() > 1) {
+        if let Some(n) = f.strip_prefix("prefabs/").and_then(|n| n.strip_suffix(".toml")) {
+            add(AssetKind::Prefab, n, a.game.join(f), None);
+        }
+    }
     for n in a.list("effects", "toml") {
         add(AssetKind::Effect, &n, a.game.join("effects").join(format!("{n}.toml")), None);
     }
