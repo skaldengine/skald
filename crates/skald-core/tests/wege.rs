@@ -75,3 +75,19 @@ fn a_zone_takes_along_what_its_things_point_at() {
     near(*bridge.p.last().unwrap(), 8.0, 3.0);
     near(bridge.desc.end.unwrap(), 8.0, 3.0);
 }
+#[test]
+fn an_edit_while_playing_leaves_alone_what_a_script_set() {
+    let scene = "[env]\nfog = 0.01\n[[entity]]\nname = \"a\"\n";
+    let (_, g) = begin("wege_spiel", scene, &[]);
+    let mut w = g.world.borrow_mut();
+    let old = w.scene.clone();
+    w.scene.env.fog = 0.5;
+    let mut new = old.clone();
+    new.mist.push(Default::default());
+    w.retune(&old, &new).unwrap();
+    assert_eq!((w.scene.env.fog, w.scene.mist.len()), (0.5, 1));
+    let old = new.clone();
+    new.env.fog = 0.02;
+    w.retune(&old, &new).unwrap();
+    assert_eq!(w.scene.env.fog, 0.02);
+}

@@ -9,12 +9,18 @@ use std::sync::Arc;
 impl World {
     /// Prefabs auf dem Boden absetzen
     pub(super) fn settle_scene(&mut self) {
-        let h = self.height.clone();
-        let wet = self.scene.settle(|x, z| h.as_ref().map_or(0.0, |h| h.at(x, z)));
+        let mut s = std::mem::take(&mut self.scene);
+        let wet = self.lift(&mut s);
+        self.scene = s;
         if wet {
             let all: Vec<_> = self.places().flat_map(|s| s.water.clone()).collect();
             self.water = Arc::new(WaterSet::new(&all));
         }
+    }
+    /// Was auf dem Boden steht, auf den dieser Welt heben. `true`: auch Wasser wurde bewegt
+    pub fn lift(&self, s: &mut SceneDesc) -> bool {
+        let h = self.height.as_ref();
+        s.settle(|x, z| h.map_or(0.0, |h| h.at(x, z)))
     }
     /// Eins je Zeile. Farben und Festkörper teilen sie sich.
     pub(super) fn place(&mut self, p: &PlaceDesc) -> Result<()> {

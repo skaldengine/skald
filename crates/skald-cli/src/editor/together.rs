@@ -172,6 +172,7 @@ impl Desk {
         s.error = None;
         let r = t.leave(s).and_then(|_| self.round(wish));
         if self.tell(r) {
+            self.shell.ed.enter_play(&self.game.as_ref().unwrap().e.game.world.borrow());
             self.shell.ed.together.look = Some(shown);
         } else {
             self.stop();
