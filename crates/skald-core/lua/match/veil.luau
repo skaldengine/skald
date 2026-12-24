@@ -6,10 +6,11 @@ local shooter = require("skald/shooter")
 local V = {}
 local BEAT = 0.25 -- so oft wird nach Schritten gesehen
 local game, wait = nil, 0
+local seen -- so weit sieht man in dieser Partie, wie der Server es zuletzt hörte
 
 local function active() return game ~= nil and net.server and net.online end
 function V.start(g)
-    game, wait = g, 0
+    game, wait, seen = g, 0, nil
 end
 -- Vor und nach einer Partie, und wo sie es so will, ist nichts geheim
 local function everybody_knows()
@@ -27,6 +28,10 @@ function V.step(dt)
     wait -= dt
     if wait > 0 or not active() then return end
     wait = BEAT
+    if seen ~= game.cfg.see then
+        seen = game.cfg.see
+        net.see(if seen > 0 then seen else nil)
+    end
     local open = everybody_knows()
     for _, p in net.players do
         if p.sees_all ~= open then p.sees_all = open end

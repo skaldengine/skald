@@ -85,6 +85,18 @@ local function dance(b, dt)
     return dir
 end
 
+-- Wo alle stehen, einmal je Schritt für alle Testspieler zusammen: Fragte jeder selbst, wären es bei 32 tausend Fragen
+-- an die Engine, sechzigmal in der Sekunde
+local crowd, asked = {}, nil
+local function around()
+    if asked == time.now then return crowd end
+    crowd, asked = {}, time.now
+    for _, m in require("skald/shooter").list do
+        if m.e.alive and not m:dead() then table.insert(crowd, { e = m.e, pos = flat(m.e.pos) }) end
+    end
+    return crowd
+end
+
 function L.step(b, c, dt)
     local e = b.e
     local dir
@@ -95,12 +107,11 @@ function L.step(b, c, dt)
         dir = dir_of(b.yaw - 90) * b.side
     end
     -- Freunde nicht anrempeln
-    for _, m in require("skald/shooter").list do
-        if m.e ~= e and not m:dead() then
-            local d = flat(e.pos - m.e.pos)
-            local n = vector.magnitude(d)
-            if n < 0.95 and n > 0.01 then dir += d / n * (0.95 - n) * 1.4 end
-        end
+    local here = flat(e.pos)
+    for _, m in around() do
+        local d = here - m.pos
+        local n = vector.magnitude(d)
+        if n < 0.95 and n > 0.01 and m.e ~= e then dir += d / n * (0.95 - n) * 1.4 end
     end
     local n = vector.magnitude(dir)
     if n > 0.05 then

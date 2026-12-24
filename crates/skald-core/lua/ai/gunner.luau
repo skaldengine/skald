@@ -114,7 +114,10 @@ function M.command(b, dt)
     if M.frozen or s.held then return c end
     b.think -= dt
     if b.think <= 0 then
-        b.think = 0.12 + rand(0, 0.08)
+        -- Sind es viele, denkt seltener, wer schon länger niemanden sah. Sonst kosteten 32 auf einer großen Karte so viel
+        -- wie 32 im Gefecht
+        local rest = if #M.list > 16 and b.calm > 4 and not b.foe then 2 else 1
+        b.think = (0.12 + rand(0, 0.08)) * rest
         wits.think(b, M)
     end
     b.bolts = legs.bolts(b)

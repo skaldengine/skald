@@ -63,6 +63,7 @@ A whole game around it, with a title, guns, a yard and bots, is one command: `sk
 | `take`, `zone_mode`, `turn` | 2.5, `"all"`, 60 | Mode `zone`: seconds one alone needs to take a zone, which zones count, seconds until the next one with `"turn"` |
 | `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
 | `attack` | first team | Mode `bomb`: who plants |
+| `see` | 0 | Metres. Further away than this nobody sees anybody, and over a line they are not sent either, even in the open. For maps with fog or many players. 0: as far as the view reaches |
 | `hidden` | true | Over a line nobody is sent enemies they can neither see nor hear, see [What a player knows](#what-a-player-knows) |
 | `ground` | false | true: heights of `pos` in this file count from the ground of the [landscape](land.md) |
 
@@ -98,6 +99,15 @@ Walls are not needed where a map ends. Whoever leaves `area`, on foot or in a ve
 A match on a [landscape](land.md) is a match file with `ground = true` and a scene with `land` and [`[nav]`](ai.md#nav-in-the-scene-file). Give `area` there: bots stay inside it, and only this part gets a mesh. People are held by [`[bounds]`](#the-edge-of-the-map). `cell = 0.2` is enough outdoors. On slopes a zone needs height, 6 m instead of 3; its floor is the ground in its middle.
 
 Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots drive them where the scene has a [mesh for cars](weapons.md#vehicles). `games/labor/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
+
+`size` times the number of teams has to fit into `players` of `net.toml`, bots included, alone too: bots sit on the same places as people. If it does not, the match says so and is played with fewer.
+
+With 32 people and more these are the costs, and what they depend on:
+
+- Lines of sight cost at most 700 rays per step for all together. `see` keeps them for those who are near enough. If the scene has fog at 250 m, write `see = 250`.
+- Each player gets at most `budget` kB per second, near people first, see [Many players](networking.md#many-players).
+- Bots think eight times a second, half as often when there are more than sixteen and they have seen nobody for a while. They cost more than people, whose thinking happens elsewhere. `skald perf` shows what they take.
+- `skald net sim --players 32 --scene <scene>` runs the match with 32 clients in one process and prints the slowest step of the server, and what of it was sight and sending.
 
 ## Modes
 

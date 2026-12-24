@@ -118,6 +118,7 @@ pub const STD: &[(&str, &str)] = &[
     ("skald/match/lobby", include_str!("../../lua/match/lobby.luau")),
     ("skald/match/honours", include_str!("../../lua/match/honours.luau")),
     ("skald/match/server", include_str!("../../lua/match/server.luau")),
+    ("skald/match/hits", include_str!("../../lua/match/hits.luau")),
     ("skald/match/client", include_str!("../../lua/match/client.luau")),
     ("skald/match/online", include_str!("../../lua/match/online.luau")),
     ("skald/shooter/play", include_str!("../../lua/shooter/play.luau")),
