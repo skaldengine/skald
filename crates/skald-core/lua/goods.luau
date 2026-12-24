@@ -1,6 +1,6 @@
 -- Taschen, Fähigkeiten, Stufen, Rezepte und Händler im Netz. Ein Spiel ruft goods.start() und schreibt in net.toml
 -- `with = ["goods"]`. Der Server führt jeden Mitspieler unter einem Namen (skald/whose), prüft, worum er bittet, und
--- schickt ihm seinen Stand. Wer allein spielt oder Gastgeber ist, merkt davon nichts. Siehe docs/en/inventory.md.
+-- schickt ihm seinen Stand. Wer allein spielt oder Gastgeber ist, merkt davon nichts. Siehe docs/en/quests.md.
 local net = require("skald/net")
 local wire = require("skald/match/wire")
 local whose = require("skald/whose")

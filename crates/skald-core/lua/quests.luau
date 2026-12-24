@@ -110,7 +110,7 @@ function Q.finish_step(id, s)
     local n = nil
     if d.next then
         n = d.next
-        if not index(q, n) then n = logic.value(n, where(id, s)) end
+        if n ~= "end" and not index(q, n) then n = logic.value(n, where(id, s)) end
         if n == "end" then
             close(id, "done")
             return true

@@ -19,7 +19,7 @@ local rules = OPTIONS
 function A.start(o)
     rules = table.clone(OPTIONS)
     for k, v in o or {} do
-        if OPTIONS[k] == nil then error(`adapt.start has no option '{k}', see racing.md`, 2) end
+        if OPTIONS[k] == nil then error(`adapt.start has no option '{k}', see racing-game.md`, 2) end
         rules[k] = v
     end
 end

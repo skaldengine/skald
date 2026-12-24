@@ -13,7 +13,7 @@ pub const SET: Command = Command::new(
     "Change a value in the running game without a file. Without value: show it. Keys: env.*, sky.*, effect.<name>.*, effect.<name>.<emitter>.*, \
      weather.state/wet/puddles/snow_depth, quality.*, feature.<name> (see skald doctor), material.<name>.*, \
      canvas.*, layer.<name>.*, \
-     <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, <entity>.shade.<value>, time.scale",
+     <entity>.pos/yaw/scale/tint/glow/snow/dirt/visible/dissolve, <entity>.shade.<value>, time.scale",
     &[must("key", Text, "Key"), may("value", Text, "New value: 0.5, true, 1;0.8;0.5")],
     show_or_set,
 );

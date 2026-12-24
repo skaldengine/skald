@@ -10,7 +10,7 @@ local plan, at, sight, since, lead = {}, 1, 2, 0, 0
 local function dice(o, laps)
     local d = table.clone(DICE)
     for k, v in o do
-        if DICE[k] == nil then error(`race.start: weather has no option '{k}', see racing.md`, 4) end
+        if DICE[k] == nil then error(`race.start: weather has no option '{k}', see racing-game.md`, 4) end
         d[k] = v
     end
     local list = { { at = 0, state = d.dry, fade = 0 } }
@@ -35,7 +35,8 @@ function S.start(o, laps)
     else
         for i, w in o do
             for k in w do
-                if not table.find(STEP, k) then error(`race.start: weather {i} has no key '{k}', see racing.md`, 3) end
+                if table.find(STEP, k) then continue end
+                error(`race.start: weather {i} has no key '{k}', see racing-game.md`, 3)
             end
             if not (w.at and w.state) then error(`race.start: weather {i} needs at (laps) and state`, 3) end
             table.insert(plan, { at = w.at, state = w.state, fade = w.fade or DICE.fade })

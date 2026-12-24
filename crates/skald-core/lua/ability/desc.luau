@@ -15,7 +15,7 @@ local BUFF = {
 local EVERY = { kind = "", at = "cast", on = "", area = {}, power = 1 }
 local AREA = { radius = 4, who = "enemy", most = 99, sight = true, edge = 1, offset = 0 }
 local TARGET = { "self", "ahead", "point", "enemy", "friend" }
-local AT = { "start", "cast", "tick", "end", "hit" }
+local AT = { "start", "cast", "tick", "end" }
 
 -- Eine Art von Effekt anmelden: ihre Schlüssel mit Vorgaben
 function M.kind(name, keys) M.kinds[name] = keys end

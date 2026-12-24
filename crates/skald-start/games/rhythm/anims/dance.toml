@@ -24,11 +24,11 @@ key = [
 base = "sway"
 key = [
   { t = 0.0 },
-  { t = 0.12, ease = "raus", hips = [0, 0.0, 0], chest = [0, -8, 0], head = [0, -10, 0], hand_l = [-0.05, 0.50, -0.20], hand_r = [0.05, 0.50, -0.20], elbow_l = 40, elbow_r = 40 },
+  { t = 0.12, ease = "raus", hips = [0, 0.0, 0], chest = [0, 8, 0], head = [0, 10, 0], hand_l = [-0.05, 0.50, -0.20], hand_r = [0.05, 0.50, -0.20], elbow_l = 40, elbow_r = 40 },
   { t = 0.46, hips = [0, -0.03, 0], chest = [2, 0, 0], head = [0, 0, 0], hand_l = [-0.27, -0.48, -0.10], hand_r = [0.27, -0.48, -0.10], elbow_l = 14, elbow_r = 14 },
 ]
 [droop]                     # the song broke off
 key = [
   { t = 0.0 },
-  { t = 0.7, ease = "raus", hips = [0, -0.10, 0.02], hips_rot = [0, 0, 0], spine = [0, 22, 0], chest = [0, 20, 0], head = [0, 24, 0], hand_l = [-0.20, -0.52, -0.16], hand_r = [0.20, -0.52, -0.16], elbow_l = 8, elbow_r = 8 },
+  { t = 0.7, ease = "raus", hips = [0, -0.10, 0.02], hips_rot = [0, 0, 0], spine = [0, -22, 0], chest = [0, -20, 0], head = [0, -24, 0], hand_l = [-0.20, -0.52, -0.16], hand_r = [0.20, -0.52, -0.16], elbow_l = 8, elbow_r = 8 },
 ]

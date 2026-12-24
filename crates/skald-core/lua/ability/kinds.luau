@@ -80,15 +80,21 @@ function K.push(x)
 end
 -- Jemanden stoßen. `skald/shooter` ersetzt es durch sein eigenes Gehen
 function K.shove(e, v)
+    -- Was keine Beine hat, ist ein loser Körper oder steht fest
+    if e.height <= 0 then
+        e:push(v)
+        return
+    end
     e.vel = flat(v)
     if v.y > 0.5 then e.jump = v.y end
 end
 -- Explosion, mit Bild und Klang. Wände schützen. `skald/shooter` nimmt die seiner Waffen
 function K.blast(x)
-    local d = x.desc
+    -- Unter null ist `power` nur der Druck auf lose Dinge, in Vielfachen des Schadens
+    local d, power = x.desc, if x.desc.power < 0 then x.power / x.desc.power else x.power
     require("skald/shooter/impact").blast(x.pos, d)
     require("skald/arms/blast").at(x.pos, d, K.near(x.pos, d.radius), function(e, k, dir)
-        K.hurt(e, d.damage * k * x.power * (if e == x.by then d.own else 1), x)
+        K.hurt(e, d.damage * k * power * (if e == x.by then d.own else 1), x)
         if e.alive then K.shove(e, (dir + v3(0, 0.35, 0)) * (d.push * k)) end
     end)
 end
