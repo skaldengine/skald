@@ -15,3 +15,16 @@ pub const T_JUMP: u32 = 16;
 pub const T_LIFT: u32 = 32;
 /// Glanz ohne Rücksicht darauf, wie gekrümmt die Fläche im Bildpunkt ist
 pub const T_SHINE: u32 = 64;
+/// Die Karte behält nichts vom letzten Bild: Alle Dinge reisen neu, und die Welt der Strahlen entsteht neu. Das weiß nur
+/// die CPU
+pub const T_FRESH: u32 = 128;
+
+impl crate::Renderer {
+    /// Mit [`T_FRESH`] vergisst jedes Bild, was die Karte schon hat
+    pub(super) fn start_afresh(&mut self) {
+        if self.tests & T_FRESH != 0 {
+            self.fields.forget();
+            self.passes.world.forget();
+        }
+    }
+}

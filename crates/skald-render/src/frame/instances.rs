@@ -1,16 +1,19 @@
 //! Die Tabelle aller Dinge im Bild, wie die Shader sie lesen.
 use super::{
+    beside::{Beside, Of},
     decals,
     figures::Skins,
     rays::{Found, Rays},
 };
 use crate::{
-    Camera, I_TERRAIN, Instance,
+    Camera, I_TERRAIN, Instance, View,
     gpu_types::{InstanceGpu, rows},
+    land::LandGpu,
     own::{Rows, flags as own_flags},
     res::{Clear, GpuMesh, Once, Resources},
     view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_UNSEEN},
 };
+use anyhow::Result;
 use bytemuck::Zeroable;
 use glam::Vec3;
 use skald_gpu::Cmd;
@@ -32,8 +35,8 @@ pub struct Scene<'a> {
     pub table: &'a [InstanceGpu],
 }
 
-/// Was ein Bild dem nächsten an Speicher überlässt. Der Inhalt gilt nur in dem Bild, das ihn schrieb: Ein paar MB jedes
-/// Mal neu anzufordern, kostet mehr Seitenfehler, als das Füllen dauert
+/// Was ein Bild dem nächsten an Speicher überlässt. Der Inhalt von Tabelle und Strahlen gilt nur in dem Bild, das ihn
+/// schrieb: Ein paar MB jedes Mal neu anzufordern, kostet mehr Seitenfehler, als das Füllen dauert
 #[derive(Default)]
 pub(crate) struct Lists {
     /// Erst eine Zeile je Ding, dahinter weitere für die Strahlen
@@ -41,6 +44,8 @@ pub(crate) struct Lists {
     pub rays: Rays,
     /// Je Stück der Tabelle, was ein Kern darin für die Strahlen fand
     pub found: Vec<Found>,
+    /// Worauf die Zeilen zeigen. Das bleibt auf der Karte liegen
+    pub beside: Beside,
 }
 
 /// Was an irgendeinem Ding im Bild vorkommt
@@ -53,33 +58,43 @@ pub struct About {
     pub thin: bool,
 }
 
-/// Die Zeilen aller Dinge nach `into`. `land`: Aussehen der Landschaft auf der Karte, 0 = keine. `own`: Werte für Shader
-/// des Spiels
+/// Die Zeilen aller Dinge nach `lists`. `own`: Werte für Shader des Spiels
 pub fn table(
-    into: &mut Vec<InstanceGpu>,
+    lists: &mut Lists,
     cmd: &Cmd,
     res: &Resources,
-    c: &Camera,
+    v: &View,
     things: &[Instance],
     skins: &Skins,
-    (land, own): (u64, &Rows),
-) -> About {
+    own: &Rows,
+) -> Result<About> {
+    let (Lists { table: into, beside, .. }, c) = (lists, &v.cam);
     let (meshes, skinned) = (&res.meshes, &res.skinned);
-    let mut paints = Paints { meshes, asked: Once::default(), known: HashMap::new() };
+    let mut paints = Paints { meshes, asked: Once::default(), base: 0, known: HashMap::new() };
     let mut stickers = HashMap::new();
     // Was auf die Karte schreibt, geht den Kernen voraus
+    beside.begin();
+    let land = v.land.as_ref().map(|l| beside.put(Of::Land, &[LandGpu::new(l, res)]));
     for i in things {
-        paints.add(cmd, res, i);
+        paints.add(beside, res, i);
         if let Some(d) = &i.decals {
-            stickers.entry(Arc::as_ptr(d) as usize).or_insert_with(|| decals::on_thing(cmd, res, d));
+            let who = Arc::as_ptr(d) as usize;
+            stickers.entry(who).or_insert_with(|| {
+                let list = decals::on_thing(res, d);
+                (beside.put(Of::Stickers(who), &list), list.len() as u32)
+            });
         }
     }
+    let base = beside.settle(cmd)?;
+    paints.base = base;
+    let land = land.map_or(0, |at| base + at);
     let pool = res.pool.as_ref().map_or(0, |b| b.addr);
     let entry = |i: &Instance| {
         let m = &meshes[i.mesh as usize];
         let skin = i.skinned.map(|s| &skins[&s]);
         let mine = own.owned(i);
-        let (decals, stuck) = i.decals.as_ref().map_or((0, 0), |d| stickers[&(Arc::as_ptr(d) as usize)]);
+        let (at, stuck) = i.decals.as_ref().map_or((0, 0), |d| stickers[&(Arc::as_ptr(d) as usize)]);
+        let decals = if stuck > 0 { base + at } else { 0 };
         InstanceGpu {
             m: rows(&i.xform),
             p: rows(&i.prev),
@@ -127,7 +142,7 @@ pub fn table(
         note(&flesh, meshes[row.mesh as usize].flesh);
         note(&thin, row.dissolve < 0.0);
     });
-    About { stuck: stuck.into_inner(), flesh: flesh.into_inner(), thin: thin.into_inner() }
+    Ok(About { stuck: stuck.into_inner(), flesh: flesh.into_inner(), thin: thin.into_inner() })
 }
 
 /// Geschrieben wird nur einmal: Jedes Mal nähme es den anderen Kernen ihre Kopie davon weg
@@ -176,16 +191,19 @@ fn stretch(i: &Instance) -> f32 {
 struct Paints<'a> {
     meshes: &'a [GpuMesh],
     asked: Once,
+    /// Adresse, hinter der alle liegen
+    base: u64,
     known: HashMap<(u32, usize), (u64, Clear)>,
 }
 impl Paints<'_> {
-    fn add(&mut self, cmd: &Cmd, res: &Resources, i: &Instance) {
+    fn add(&mut self, to: &mut Beside, res: &Resources, i: &Instance) {
         let Some(p) = &i.paint else { return };
         if self.asked.is_new(i.mesh, p) {
             let names = &self.meshes[i.mesh as usize].material_names;
-            let table = cmd.data(&res.painted(names, p));
+            let who = Arc::as_ptr(p) as usize;
+            let table = to.put(Of::Paint(i.mesh, who), &res.painted(names, p));
             let clear = res.clear(names.iter().map(|n| p.get(n).unwrap_or(n)));
-            self.known.insert((i.mesh, Arc::as_ptr(p) as usize), (table, clear));
+            self.known.insert((i.mesh, who), (table, clear));
         }
     }
     fn clear(&self, i: &Instance) -> Clear {
@@ -196,7 +214,7 @@ impl Paints<'_> {
     }
     fn table(&self, i: &Instance) -> u64 {
         match &i.paint {
-            Some(p) => self.known[&(i.mesh, Arc::as_ptr(p) as usize)].0,
+            Some(p) => self.base + self.known[&(i.mesh, Arc::as_ptr(p) as usize)].0,
             None => self.meshes[i.mesh as usize].gpu.materials,
         }
     }
