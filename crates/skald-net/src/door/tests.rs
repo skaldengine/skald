@@ -1,3 +1,4 @@
+mod gate;
 mod moves;
 
 use super::*;

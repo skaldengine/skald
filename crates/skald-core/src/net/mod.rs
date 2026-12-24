@@ -32,7 +32,7 @@ pub use past::{Past, Shot, Stand, ray};
 pub use players::Player;
 pub use roll::{Coming, Kept, Round, between};
 pub use rules::{From, Message, Model, NetDesc, PORT, Rules};
-pub use stage::{FINE, Live, Stage, round};
+pub use stage::{FINE, Live, Stage, plain, round};
 pub use voice::To;
 pub use walk::{Hush, Job};
 
