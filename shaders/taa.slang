@@ -48,23 +48,57 @@ bool ridge(float n[9]) {
     return true;
 }
 
+/// Ein Punkt des kleinen Bildes: Farbe gestaucht als Helligkeit und Farbdifferenzen, Maske, Tiefe
+struct Dot {
+    float3 c;
+    float2 mask;
+    float z;
+};
+/// Größer wird die Umgebung einer Kachel nie: acht Punkte, einer für den Versatz und je einer ringsum
+static const uint WIDE = 11;
+groupshared Dot DOTS[WIDE * WIDE];
+Dot dot_at(Frame* f, int2 q) {
+    q = clamp(q, int2(0), int2(f->res) - 1);
+    Dot o;
+    o.c = ycc(tm(T2[pc.color].Load(int3(q, 0)).rgb));
+    o.mask = T2[pc.mask].Load(int3(q, 0)).xy;
+    o.z = T2[pc.depth].Load(int3(q, 0)).x;
+    return o;
+}
+/// Punkt im kleinen Bild, der einem Punkt der Ausgabe am nächsten liegt
+int2 nearest(Frame* f, uint2 px) { return int2(floor((float2(px) + .5) / f->out_res * f->res + f->jitter)); }
+
 [shader("compute")] [numthreads(8, 8, 1)]
-void taa(uint3 id: SV_DispatchThreadID) {
+void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_GroupIndex) {
     Frame* f = pc.f;
+    bool pooled = saves(f, T_UPSCALE_GROUP);
+    // Linke obere Ecke der Umgebung und so viel davon, wie diese Vergrößerung braucht
+    int2 first = nearest(f, tile.xy * 8) - 1;
+    uint2 size = min(uint2(floor(7 * f->res / f->out_res)) + 4, uint2(WIDE));
+    if (pooled)
+        for (uint i = index; i < size.x * size.y; i += 64)
+            DOTS[i] = dot_at(f, first + int2(i % size.x, i / size.x));
+    GroupMemoryBarrierWithGroupSync();
     if (any(float2(id.xy) >= f->out_res)) return;
     float2 uv = (float2(id.xy) + .5) / f->out_res;
     float2 sp = uv * f->res;
-    int2 c = int2(floor(sp + f->jitter));
+    int2 c = nearest(f, id.xy);
     // Proben liegen durch den Jitter versetzt, Gewicht nach Abstand zum Zielpixel
     float3 sum = 0, m1 = 0, m2 = 0, lo = 1e9, hi = -1e9;
-    float ws = 0, wn = 0, best = 0, bz = -1, zc = 0, lums[9];
+    float ws = 0, wn = 0, best = 0, bz = -1, lums[9];
     int2 bp = c;
     float scale = f->out_res.x / f->res.x, k = min(scale * 1.1, 1.9);
     float2 mask = 0;
     for (int y = -1; y <= 1; y++)
         for (int x = -1; x <= 1; x++) {
             int2 q = clamp(c + int2(x, y), int2(0), int2(f->res) - 1);
-            float3 s = ycc(tm(T2[pc.color].Load(int3(q, 0)).rgb));
+            Dot o;
+            if (pooled) {
+                uint2 at = min(uint2(c + int2(x, y) - first), size - 1);
+                o = DOTS[at.y * size.x + at.x];
+            } else
+                o = dot_at(f, q);
+            float3 s = o.c;
             float2 d = (float2(q) + .5 - f->jitter) - sp;
             float w = lanczos2(dot(d, d) * k * k);
             if (f->reference == 2) w = all(abs(d) <= .5) ? 1 : 0; // Vergleichsbild: Mittel über den Bildpunkt
@@ -78,11 +112,9 @@ void taa(uint3 id: SV_DispatchThreadID) {
             lo = min(lo, s);
             hi = max(hi, s);
             lums[y * 3 + x + 4] = s.x;
-            mask = max(mask, T2[pc.mask].Load(int3(q, 0)).xy * (all(abs(d) < 1) ? 1 : 0));
-            float z = T2[pc.depth].Load(int3(q, 0)).x;
-            if (x == 0 && y == 0) zc = z;
-            if (z > bz) {
-                bz = z;
+            mask = max(mask, o.mask * (all(abs(d) < 1) ? 1 : 0));
+            if (o.z > bz) {
+                bz = o.z;
                 bp = q;
             }
         }

@@ -128,6 +128,7 @@ static const uint T_SHINE = 64; // Glanz ohne Rücksicht darauf, wie gekrümmt d
 static const uint T_DENOISE_GROUP = 1u << 10; // die Kachel liest ihre Umgebung einmal gemeinsam
 static const uint T_DENOISE_PAST = 1u << 11; // ein gefilterter Blick ins letzte Bild statt vier einzelner
 static const uint T_DENOISE_SUN = 1u << 12; // Streuung der Sonne aus vier gefilterten Blicken statt neun
+static const uint T_UPSCALE_GROUP = 1u << 13; // die Kachel liest das kleine Bild einmal gemeinsam
 // Was am Glas gespart wird
 static const uint T_GLASS_HALF = 1u << 20; // jeden zweiten Punkt verfolgen, die anderen fragen ihre Nachbarn
 static const uint T_GLASS_PACK = 1u << 21; // Punkte mit Glas rücken in der Kachel zusammen
