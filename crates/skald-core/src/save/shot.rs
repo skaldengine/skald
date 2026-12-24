@@ -47,6 +47,14 @@ pub(crate) struct Shot {
     /// Was der andere Thread noch hat, gilt nicht mehr
     anew: bool,
 }
+#[cfg(test)]
+impl Shot {
+    /// Nur, was ein Skript in `store` ablegte
+    pub fn plain(scene: &str, store: Value) -> Self {
+        let rest = store.as_object().cloned().unwrap_or_default();
+        Self { scene: scene.into(), rest, pages: vec![], anew: false }
+    }
+}
 impl World {
     pub(crate) fn shot(&mut self) -> Shot {
         let anew = !std::mem::replace(&mut self.memory.told, true);

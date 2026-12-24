@@ -7,7 +7,7 @@ fn letters_arrive_and_nonsense_does_not_hurt() {
     let say = |args: Vec<Value>| Letter::Say { message: 0, at: 77, args };
     let all = [
         Letter::Begin { session: 5, epoch: 2, scene: "a".into() },
-        Letter::Roster(vec![(3, "Ada".into(), false, true, 80)]),
+        Letter::Roster(vec![(3, "Ada".into(), false, true, 80, Rank::Helper)]),
         Letter::Pings(vec![(0, 0), (63, 9999)]),
         Letter::Kind(3, "{}".into()),
         Letter::Gone(vec![1, 70_000]),
@@ -37,6 +37,8 @@ fn letters_arrive_and_nonsense_does_not_hurt() {
         Letter::Able([3; 32]),
         Letter::Heir(None),
         Letter::With([7; 16]),
+        Letter::Order("kick Bo".into()),
+        Letter::Answer("Bo was removed\nand more".into()),
         Letter::Heir(Some(Heir { seat: 5, at: ([10, 0, 0, 7], 99).into(), key: [9; 32] })),
         Letter::Will(vec![Peer { seat: 63, secret: [1; 16], at: ([127, 0, 0, 1], 5).into() }]),
         Letter::Facts { step: 60, all: vec![Fact { ent: 900, what: 3, bits: u32::MAX }] },

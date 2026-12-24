@@ -167,7 +167,7 @@ fn together(
     let w = Weather::parse(net)?;
     let (players, bot) = (w.players, Some(bot.into()));
     let (quality, seed) = (w.quality(), w.seed);
-    let o = PartyOpts { scene, players, watchers: 0, quality, seed, bot, relay: false };
+    let o = PartyOpts { scene, players, watchers: 0, quality, seed, bot, relay: false, world: None };
     let mut p = Party::new(a, &o)?;
     seat.loaded();
     let word = |m: &Member| {

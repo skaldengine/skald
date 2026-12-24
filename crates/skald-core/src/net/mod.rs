@@ -8,6 +8,7 @@ mod cells;
 mod deed;
 mod follow;
 mod heir;
+mod lasting;
 mod letters;
 mod lobby;
 mod mates;
@@ -29,6 +30,7 @@ mod walk;
 
 pub use address::version;
 pub use deed::Deed;
+pub use lasting::{Begin, Halt, Lasting, Person, Rank, Spot, Trial};
 pub use lobby::{Lobby, News};
 pub use mates::{Hands, Lines, PersonOpts};
 pub use open::{HostOpts, JoinOpts};
@@ -126,6 +128,13 @@ pub struct Net {
     pieces: Vec<voice::Piece>,
     /// Ein Schritt, den es schon gab, wird noch einmal gerechnet
     pub replaying: bool,
+    /// Die Welt bleibt, auch wenn dieses Programm endet
+    pub lasting: Option<Box<Lasting>>,
+    /// Fassung der Spielstände und des Spiels
+    edition: (u32, String),
+    /// Der Server soll aufhören, und ob ein Befehl das verlangen darf
+    pub halt: Option<Halt>,
+    pub can_halt: bool,
 }
 impl Net {
     /// Für eine Welt, deren Skript noch nicht lief. Der Spieler hier ist allein auf seinem eigenen Server
@@ -158,6 +167,10 @@ impl Net {
             speak_to: rules.desc.voice.unwrap_or_default().to,
             pieces: vec![],
             replaying: false,
+            lasting: None,
+            edition: (w.save_info.version, w.game_version.clone()),
+            halt: None,
+            can_halt: false,
             rules,
         };
         if n.rules.roll() {
@@ -187,6 +200,7 @@ impl Net {
     }
     /// Die nächste Szene steht, ihr Skript beginnt gleich
     pub fn enter(&mut self, w: &mut World) {
+        self.settle(w);
         if self.rules.roll() {
             return self.enter_round(w);
         }

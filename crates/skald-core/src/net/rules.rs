@@ -1,7 +1,7 @@
 //! `net.toml`: was geteilt wird. Hier wird daraus, welche Felder welche Sorte Ding auf der Leitung hat.
 mod things;
 
-use super::voice::VoiceDesc;
+use super::{lasting::WorldDesc, voice::VoiceDesc};
 use crate::{assets::Assets, files, world::Entity};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::Deserialize;
@@ -50,6 +50,8 @@ pub struct NetDesc {
     pub direct: bool,
     /// Miteinander reden
     pub voice: Option<VoiceDesc>,
+    /// Wie eine Welt, die bleibt, gesichert wird
+    pub world: WorldDesc,
     /// Fertige Teile, die ein Baustein der Engine braucht
     with: Vec<String>,
     thing: BTreeMap<String, ThingDesc>,
@@ -78,6 +80,7 @@ impl Default for NetDesc {
             relay: String::new(),
             direct: true,
             voice: None,
+            world: WorldDesc::default(),
             with: vec![],
             thing: BTreeMap::new(),
             state: BTreeMap::new(),
@@ -169,6 +172,8 @@ impl Rules {
         ensure!(desc.delay <= 10, "delay = {}: possible are 0 to 10", desc.delay);
         ensure!(desc.thing.len() <= 100, "more than 100 [thing.…] entries");
         ensure!((0.0..=1000.0).contains(&desc.rewind), "rewind = {}: possible are 0 to 1000 ms", desc.rewind);
+        let every = desc.world.every;
+        ensure!((1.0..=3600.0).contains(&every), "[world] every = {every}: possible are 1 to 3600 seconds");
         if let Some(v) = &desc.voice {
             ensure!((1.0..=1000.0).contains(&v.range), "[voice] range = {}: possible are 1 to 1000 m", v.range);
             ensure!((8.0..=64.0).contains(&v.rate), "[voice] rate = {}: possible are 8 to 64 kbit/s", v.rate);
@@ -210,9 +215,9 @@ impl Rules {
         };
         let messages: Vec<_> = desc.message.iter().map(message).collect::<Result<_>>()?;
         ensure!(messages.len() < 1 << 10, "more than 1023 [message.…] entries");
-        const TAKEN: [&str; 13] = [
-            "takeover", "join", "leave", "watch", "unwatch", "lost", "back", "player", "state", "field", "closed",
-            "games", "room",
+        const TAKEN: [&str; 14] = [
+            "answer", "takeover", "join", "leave", "watch", "unwatch", "lost", "back", "player", "state", "field",
+            "closed", "games", "room",
         ];
         if let Some(m) = messages.iter().find(|m| TAKEN.contains(&&m.name[..])) {
             anyhow::bail!("[message.{}]: '{0}' is already an event of the engine, choose another name", m.name);

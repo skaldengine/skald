@@ -8,7 +8,7 @@ use super::{
     },
     Hooks, SharedNet,
     heap::Heap,
-    lobby,
+    lasting, lobby,
     player::{data, forget, who},
     seat, someone,
     value::give,
@@ -120,12 +120,16 @@ impl Script {
             Deed::Back(k) => f.call(("back", sit(k)?)),
             Deed::Leave(k, why, serial) => {
                 let p = who(lua, k, serial)?;
-                if watches(k) {
-                    f.call::<()>(("unwatch", p, why))?;
+                // Das Skript räumt seine Figur vielleicht gleich weg, und in `leave` ändert es noch, was von ihm bleibt
+                let figure = n.borrow().known(k, serial).and_then(|p| p.figure);
+                let spot = lasting::spot(lua, n, figure);
+                let told = if watches(k) {
+                    f.call::<()>(("unwatch", p, why))
                 } else {
-                    f.call::<()>(("leave", &p, why))?;
-                    f.call::<()>(("player", p, false))?;
-                }
+                    f.call::<()>(("leave", &p, why)).and_then(|_| f.call::<()>(("player", p, false)))
+                };
+                lasting::remember(lua, n, serial, spot);
+                told?;
                 forget(lua, serial)
             }
             Deed::Player(k, here, serial) => {
@@ -133,6 +137,7 @@ impl Script {
                 if here { Ok(()) } else { forget(lua, serial) }
             }
             Deed::Takeover => f.call("takeover"),
+            Deed::Answer(t) => f.call(("answer", t)),
             Deed::Room(code, why) => f.call(("room", code, why)),
             Deed::Closed(why) => f.call(("closed", why)),
             Deed::Denied(n, why) => f.call(("denied", n + 1, why)),

@@ -2,12 +2,12 @@
 use super::{
     super::{
         R,
-        access::table_or,
+        access::{table_or, with},
         error::{bad, err},
     },
     NetU, net,
 };
-use crate::net::{HostOpts, JoinOpts, Net, News};
+use crate::net::{Halt, HostOpts, JoinOpts, Net, News};
 use mlua::{Lua, Table, UserDataMethods};
 use serde::Deserialize;
 use skald_net::secret::spell;
@@ -33,6 +33,8 @@ struct Hosting {
     direct: Option<bool>,
     /// Name des Spielers hier
     player: String,
+    /// Die Welt bleibt, unter diesem Namen
+    world: Option<String>,
 }
 /// Was sich daran im Spiel noch ändern lässt
 #[derive(Default, Deserialize)]
@@ -72,9 +74,16 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
             room: h.room,
             relay: h.relay,
             direct: h.direct,
+            world: h.world,
             ..Default::default()
         };
-        net(lua, |n| if n.replaying { Ok(()) } else { n.host(o).map_err(err) })
+        net(lua, |n| {
+            if n.replaying {
+                return Ok(());
+            }
+            n.host(o).map_err(err)?;
+            with(lua, |w| n.begin_world(w))
+        })
     });
     m.add_method("join", |lua, _, (to, t): (String, Option<Table>)| {
         let j: Joining = table_or(lua, t)?;
@@ -91,7 +100,10 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
     });
     m.add_method("leave", |lua, _, ()| {
         net(lua, |n| {
-            if !n.replaying {
+            if n.lasting.is_some() {
+                // Erst am Ende dieses Schrittes, dann ist alles gesichert
+                n.halt = Some(Halt::Stop);
+            } else if !n.replaying {
                 n.leave();
             }
             Ok(())

@@ -41,6 +41,7 @@ impl Together {
             seed: w.seed,
             bot,
             relay: false,
+            world: None,
         };
         let mut party = Party::new(&s.e.a, &o)?;
         party.even();
