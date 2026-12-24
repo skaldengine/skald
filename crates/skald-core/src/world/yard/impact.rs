@@ -127,7 +127,8 @@ impl Impacts {
     /// Regel für einen Einsturz: die für diesen Stoff oder diese Art, sonst die für alle
     pub(in crate::world) fn fall(&self, own: &str, kind: &str) -> Option<&Fall> {
         let find = |n: &str| self.collapse.iter().find(|c| c.kind == n);
-        find(own).or_else(|| find(kind)).or_else(|| find(""))
+        let own = Some(own).filter(|o| !o.is_empty()).and_then(find);
+        own.or_else(|| find(kind)).or_else(|| find(""))
     }
     /// Regeln für zwei Stoffe: die für genau dieses Paar, sonst je eine für beide Seiten
     fn of(&self, a: &str, b: &str) -> Vec<usize> {

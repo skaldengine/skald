@@ -75,7 +75,7 @@ The mesh is built when the scene is prepared, on all cores, and kept in `cache/c
 
 `skald check` reports doors without an entity and links that are not on the mesh. For a `[[nav.spot]]` nobody can stand at it names file, line and the nearest free place.
 
-While the game runs, the mesh follows the world: a fixed collider that moves, breaks, appears or disappears, and zones that come and go, rebuild the tiles they touch in the background. Loose bodies and characters do not change the mesh, characters walk around them.
+While the game runs, the mesh follows the world: a fixed collider that moves, breaks, appears or disappears, and zones that come and go, rebuild the tiles they touch in the background. Heavy rubble of a [building](physics.md#buildings) counts once it lies still. Other loose bodies and characters do not change the mesh, characters walk around them.
 
 ### `[[nav.agent]]`: sizes
 

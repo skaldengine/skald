@@ -689,6 +689,8 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `worn` | 1 | How much of [`e:strain`](scripting.md#characters) and of being out of breath one sees |
 | `uneven` | 1 | On rough ground: feet higher, eyes down, arms out, shorter steps |
 
+`[smash]` with `blow` and `run` lets it [break things](physics.md#characters-that-break-things) with its attacks and its weight.
+
 `[hit]` says how a person reacts to [`e:hit`](physics.md#hits).
 
 `[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
