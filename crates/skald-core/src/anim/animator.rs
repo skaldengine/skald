@@ -1,4 +1,5 @@
 //! Der Bewegungszustand einer Figur und der Ablauf eines Bildes: Haltung, Gang, Rumpf, Arme, Beine, Stoff.
+pub use super::frame::Footfall;
 pub(super) use super::frame::{Frame, Ground};
 use super::{
     beast::Beast,
@@ -22,16 +23,6 @@ use super::{
 use glam::{Mat4, Quat, Vec2, Vec3};
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Eine Bewegung der Füße, für Schritte, Spuren und Geräusche.
-#[derive(Clone, Copy, Debug)]
-pub struct Footfall {
-    pub pos: Vec3,
-    pub yaw: f32,
-    pub right: bool,
-    pub force: f32,
-    /// Ding, auf dem er steht, 0 = Gelände
-    pub on: u32,
-}
 #[derive(Clone, Debug, Default)]
 pub struct Input {
     pub pos: Vec3,
@@ -50,8 +41,10 @@ pub struct Input {
     pub go: Go,
     /// Hände und Füße haben Halt an der Welt, statt auf dem Boden zu gehen
     pub hold: Option<Hold>,
-    /// So viel vom Körper ist unter Wasser, 0..1: Stoff schwebt
+    /// So viel vom Körper ist unter Wasser, 0..1: Stoff schwebt, ein Tier schwimmt
     pub afloat: f32,
+    /// In der Luft, weil sie fliegt, und nicht, weil sie fällt
+    pub flies: bool,
     /// Setzt die Füße voreinander statt nebeneinander, 0..1
     pub narrow: f32,
     /// Wie viel Genauigkeit fern der Kamera wegfallen darf, 0 = keine, bis 1

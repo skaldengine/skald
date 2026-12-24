@@ -3,6 +3,7 @@ mod crowd;
 mod drive;
 mod face;
 mod far;
+mod lift;
 mod long;
 mod pose;
 mod reach;
@@ -17,6 +18,7 @@ use crate::{
 use crowd::Others;
 pub use drive::Led;
 use glam::{Quat, Vec3};
+use lift::Pool;
 use pose::Job;
 use skald_work::part;
 use step::Mover;
@@ -160,22 +162,29 @@ impl World {
             self.events.push(Event::Anim { entity: id, name: ev.name, value: ev.value });
         }
     }
+    /// Wasser, in dem dieses Tier schwimmen könnte
+    fn pool(&self, i: usize) -> Option<Pool> {
+        let e = &self.entities[i];
+        let draft = e.char.as_ref()?.draft(e.scale.x)?;
+        self.wet(e.pos).map(|w| Pool { line: w.y - draft, flow: w.flow })
+    }
     /// Um `mv` bewegen, an Wänden entlang und auf dem Boden. Gibt zurück, ob feste Körper in der Nähe sind, und die
     /// wirkliche Geschwindigkeit.
     fn walk(&mut self, i: usize, mv: Vec3) -> (bool, Vec3) {
-        let (dt, eye) = (self.dt, self.eye(self.entities[i].pos));
+        let (dt, eye, pool) = (self.dt, self.eye(self.entities[i].pos), self.pool(i));
         let Self { entities, phys, height, .. } = self;
         let e = &mut entities[i];
         let (id, s, old) = (e.id, e.scale.x, e.pos);
         let half = long::reach(e, e.char.as_ref().unwrap());
         let c = e.char.as_mut().unwrap();
         c.stance.settle(old, s);
-        let mv = mv + c.stance.push * dt;
+        let flow = pool.filter(|_| c.stance.float).map_or(Vec3::ZERO, |p| p.flow.with_y(0.0));
+        let mv = mv + (c.stance.push + flow) * dt;
         // So weit reichen in diesem Bild der Leib und die Füße, auch der nächste Schritt
         let wide =
             c.desc.radius * s + half.map_or(0.0, Vec3::length) + mv.length() + (c.vel.length() * 0.4).max(0.6 * s);
-        let (low, high) =
-            (c.step(s) * 1.4 + wide * 0.8 - (c.vy * dt).min(0.0), c.desc.height * s + (c.vy * dt).max(0.0));
+        let up = if c.stance.fly { c.vel.y } else { c.vy } * dt;
+        let (low, high) = (c.step(s) * 1.4 + wide * 0.8 - up.min(0.0), c.desc.height * s + up.max(0.0));
         let mut foot = phys.footing(height.as_deref(), id);
         if c.solid || foot.void() {
             foot = foot.within(old - Vec3::new(wide, low, wide), old + Vec3::new(wide, high, wide));
@@ -193,13 +202,22 @@ impl World {
         }
         let from = p;
         p = m.go(&mut c.stance, c.grounded, p, mv);
-        p = m.fall(c, p, dt);
+        let (fell, swam) = (c.vy, c.stance.float);
+        p = match &pool {
+            pool if c.stance.fly => m.fly(c, p, pool.as_ref(), dt),
+            Some(pool) if m.afloat(c, p, pool) => m.float(c, p, pool, dt),
+            _ => {
+                c.stance.float = false;
+                m.fall(c, p, dt)
+            }
+        };
         if let Some(half) = half.filter(|_| foot.near && c.solid && c.grounded) {
             p += long::ends(phys, &foot, &m.build, p, half, dt);
         }
         let d = p - from;
         // Stufen federt der Körper ab. Reines Gelände hat keine, und aus der Ferne sieht es niemand.
-        let (jump, aim) = if was && c.grounded && foot.near && eye.distance(p) < pose::FINE * s {
+        let firm = was && c.grounded && !c.stance.float;
+        let (jump, aim) = if firm && foot.near && eye.distance(p) < pose::FINE * s {
             (d.y, m.ahead(p, d / dt.max(1e-3)) - p.y)
         } else {
             (0.0, 0.0)
@@ -220,7 +238,12 @@ impl World {
         }
         c.stance.last = p;
         (e.pos, e.rot) = (p, Quat::from_rotation_y(c.yaw.to_radians()));
-        (foot.near, if dt > 1e-5 { (p - old) / dt } else { Vec3::ZERO })
+        let near = foot.near;
+        if let Some(pool) = pool.filter(|_| c.stance.float && !swam && fell < -2.0) {
+            let (at, size) = (p.with_y(pool.line + c.draft(s).unwrap_or(0.0)), c.desc.radius * s * 2.0);
+            self.plunge(id, at, -fell, size);
+        }
+        (near, if dt > 1e-5 { (p - old) / dt } else { Vec3::ZERO })
     }
 }
 /// Freier Körper: folgt seiner Linie, statt zu laufen

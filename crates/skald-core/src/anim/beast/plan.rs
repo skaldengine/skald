@@ -1,6 +1,6 @@
 //! Bauplan eines Tiers: Knochen nach Rollen, Maße der Beine, Tempo der Gangarten. Entsteht einmal beim Laden.
 use super::{
-    desc::{BeastDesc, Kind, SeatDesc},
+    desc::{BeastDesc, Kind, SeatDesc, WingsDesc},
     find::{Found, FoundLeg, Tree},
 };
 use anyhow::{Context, Result, ensure};
@@ -55,8 +55,35 @@ pub struct Plan {
     pub seat: Option<(usize, SeatDesc)>,
     /// Enden der Zügel: links, rechts
     pub reins: Option<[usize; 2]>,
+    /// Von der Sohle bis zum Wasserspiegel, wenn es schwimmt, Meter bei Größe 1. 0 = schwimmt nicht
+    pub swim: f32,
+    pub wings: Option<Span>,
     /// So weit vor und hinter der Hüfte kann ein Fuß stehen, ohne dass der Leib tief absinkt, in Hüfthöhen
     pub sweep: f32,
+}
+
+/// Flügel: je Seite die Knochen von der Schulter zur Spitze
+#[derive(Clone, Debug)]
+pub struct Span {
+    pub sides: [Vec<usize>; 2],
+    /// Grad, um die jeder am Boden gegen den davor klappt
+    pub fold: Vec<f32>,
+    /// Schläge je Sekunde bei Größe 1
+    pub beat: f32,
+}
+impl Span {
+    fn new(d: &WingsDesc, t: &Tree) -> Result<Self> {
+        let bone = |n: &String| {
+            let b = t.names.iter().position(|x| x == n);
+            b.with_context(|| format!("[beast.wings] names bone '{n}', which does not exist"))
+        };
+        let side = |v: &Vec<String>| v.iter().map(bone).collect::<Result<Vec<_>>>();
+        let sides = [side(&d.left)?, side(&d.right)?];
+        // Die Spitze liegt jenseits des letzten Knochens
+        let (a, b) = (t.bind[sides[0][0]], t.bind[*sides[0].last().unwrap()]);
+        let long = (a.distance(b) * 1.4).max(0.1);
+        Ok(Self { sides, fold: d.fold.clone(), beat: d.beat.unwrap_or(1.9 / long.sqrt()) })
+    }
 }
 
 /// Ketten und Beine aus der Datei gehen vor, der Rest kommt aus dem Skelett
@@ -169,6 +196,12 @@ impl Plan {
             (((l.reach * l.reach - y * y).max(0.0).sqrt() - off) / h).max(0.16)
         });
         let sweep = sweep.fold(f32::MAX, f32::min);
+        let deep = match d.kind {
+            Kind::Horse => 1.32,
+            Kind::Dog | Kind::Cat => 1.2,
+            Kind::Insect | Kind::Bird => 0.0,
+        };
+        let wings = d.wings.as_ref().map(|w| Span::new(w, t)).transpose()?;
         let ribs = f.spine[f.spine.len() - 1 - (f.spine.len() > 2) as usize];
         Ok(Self {
             kind: d.kind,
@@ -190,6 +223,8 @@ impl Plan {
             long: if d.long > 0.0 { d.long } else { (ends[1] - ends[0]) * 0.5 },
             seat,
             reins,
+            swim: d.swim.unwrap_or(deep) * h,
+            wings,
             sweep,
             spine: f.spine,
             legs,
@@ -201,6 +236,7 @@ impl Plan {
         lists.iter().any(|l| l.contains(&b))
             || self.hair.iter().any(|l| l.contains(&b))
             || self.legs.iter().any(|l| l.bones.contains(&b) || l.foot == b || l.girdle == Some(b))
+            || self.wings.iter().flat_map(|w| &w.sides).any(|l| l.contains(&b))
             || [self.head, self.jaw].contains(&Some(b))
     }
     /// Mitte zwischen den Beinreihen in Ruhe, in Hüfthöhe

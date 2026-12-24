@@ -6,6 +6,7 @@
 mod animator;
 mod arms;
 mod beast;
+mod bounce;
 mod breath;
 mod clip;
 mod clip_file;
@@ -37,7 +38,8 @@ mod tread;
 mod wheel;
 
 pub use animator::{Animator, Footfall, Input, Line};
-pub use beast::{BeastDesc, Plan, SeatDesc, parse as parse_beast};
+pub use beast::{BeastDesc, Plan, SeatDesc, Tact, parse as parse_beast};
+pub use bounce::Reins;
 pub use clip::{Clip, ClipSet, EventDesc};
 pub use clip_file::{ClipDesc, KeyDesc};
 pub use doll::{Brace, DollPlan, Form, Part, RagdollDesc, Socket, Tumble, get_up};

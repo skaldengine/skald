@@ -1,7 +1,7 @@
 //! Reiter und wer in einem Fahrzeug sitzt: Sie laufen nicht selbst, sondern folgen, wenn Tier oder Ding schon dort
 //! sind, wo das Bild sie zeigt.
 use crate::{
-    anim::{Input, Ride, Rim},
+    anim::{Input, Reins, Ride, Rim, Tact},
     world::{Chair, Event, Mount, Wheel, World},
 };
 use glam::{Quat, Vec3};
@@ -36,7 +36,8 @@ impl World {
         let rate = if seconds > 0.0 { 1.0 / seconds } else { 1e6 };
         let side = if from.x > chair.at.x { 1.0 } else { -1.0 };
         let turn = c.yaw - yaw - chair.yaw;
-        c.mount = Some(Mount { on, k, rate, side, from, turn, place: None, chair: Some(chair) });
+        let reins = Reins::default();
+        c.mount = Some(Mount { on, k, rate, side, from, turn, place: None, chair: Some(chair), reins });
         c.attack = None;
         c.unhand(true);
         Ok(())
@@ -45,14 +46,13 @@ impl World {
     pub fn mount(&mut self, who: u32, on: u32, seconds: f32) -> anyhow::Result<()> {
         use anyhow::{Context, ensure};
         let beast = self.get(on).context("the animal no longer exists")?;
-        let plan = beast.char.as_ref().and_then(|c| c.anim.rig.beast.clone());
-        ensure!(
-            plan.is_some_and(|p| p.seat.is_some()),
-            "'{}' has no saddle. Add [beast.seat] to its character file.",
-            beast.name
-        );
+        let saddled = beast.char.as_ref().filter(|c| c.saddle().is_some());
+        let saddled = saddled.with_context(|| {
+            format!("'{}' has no saddle. Add [beast.seat], or [seat] with `body`, to its character file.", beast.name)
+        })?;
+        ensure!(!saddled.is_down(), "'{}' lies on the ground, nobody can mount it", beast.name);
         ensure!(self.rider(on).is_none_or(|r| r == who), "somebody already sits on '{}'", beast.name);
-        let (at, yaw) = (beast.pos, beast.char.as_ref().unwrap().yaw);
+        let (at, yaw) = (beast.pos, saddled.course());
         let e = self.get_mut(who).context("the character no longer exists")?;
         let (pos, name) = (e.pos, e.name.clone());
         let c = e.char.as_mut().with_context(|| format!("'{name}' is not a character"))?;
@@ -60,7 +60,8 @@ impl World {
         let from = Quat::from_rotation_y(-yaw.to_radians()) * (pos - at);
         let rate = if seconds > 0.0 { 1.0 / seconds } else { 1e6 };
         let side = if from.x > 0.0 { 1.0 } else { -1.0 };
-        c.mount = Some(Mount { on, k: 0.0, rate, side, from, turn: c.yaw - yaw, place: None, chair: None });
+        let (turn, reins) = (c.yaw - yaw, Reins::default());
+        c.mount = Some(Mount { on, k: 0.0, rate, side, from, turn, place: None, chair: None, reins });
         c.attack = None;
         c.unhand(true);
         Ok(())
@@ -71,17 +72,36 @@ impl World {
         let Some(h) = self.get(m.on) else { return };
         let (pos, yaw, off) = match (m.chair, &h.char) {
             (Some(s), _) => (h.pos, course(h.rot), Vec3::new(s.out.x.abs() * side.signum(), 0.0, s.out.z)),
-            (None, Some(c)) => (h.pos, c.yaw, Vec3::new(side.signum() * (h.scale.x * c.desc.radius + 0.42), 0.0, 0.0)),
+            (None, Some(c)) => {
+                (h.pos, c.course(), Vec3::new(side.signum() * (h.scale.x * c.desc.radius + 0.42), 0.0, 0.0))
+            }
             _ => return,
         };
         let at = pos + Quat::from_rotation_y(yaw.to_radians()) * off;
         let floor = self.deck(at + Vec3::Y * 0.5).map_or(f32::MIN, |d| d.y).max(self.ground(at.x, at.z));
+        // Über tiefem Wasser lässt er sich hineingleiten, statt auf den Grund zu steigen
+        let floor = self.wet(at).map_or(floor, |w| floor.max(w.y - 1.35));
         if let Some(c) = self.get_mut(who).and_then(|e| e.char.as_mut())
             && let Some(m) = &mut c.mount
         {
             m.rate = if seconds > 0.0 { -1.0 / seconds } else { -1e6 };
             (m.side, m.from, m.turn, m.place) = (side.signum(), off, 0.0, Some(at.with_y(floor)));
         }
+    }
+    /// Aus dem Sattel, ohne abzusteigen: Er behält den Schwung des Tiers, dazu kommt `push` in m/s. `false`: saß nicht
+    pub fn unseat(&mut self, who: u32, push: Vec3) -> bool {
+        let mount = self.get(who).and_then(|e| e.char.as_ref()).and_then(|c| c.mount);
+        let Some(m) = mount.filter(|m| m.chair.is_none()) else { return false };
+        let vel = self.get(m.on).and_then(|h| h.char.as_ref()).map_or(Vec3::ZERO, |c| match c.anim.rig.free {
+            Some(_) => c.vel,
+            None => c.vel.with_y(if c.grounded { 0.0 } else { c.vy }),
+        });
+        let Some(c) = self.get_mut(who).and_then(|e| e.char.as_mut()) else { return false };
+        let v = vel + push;
+        (c.mount, c.anim.saddle) = (None, None);
+        (c.vel, c.want, c.vy, c.grounded) = (v.with_y(0.0), v.with_y(0.0), v.y, false);
+        c.anim.glide();
+        true
     }
     /// Wer sitzt auf diesem Tier?
     pub fn rider(&self, on: u32) -> Option<u32> {
@@ -125,12 +145,16 @@ impl World {
                     let (q, vel) = (h.rot * Quat::from_rotation_y(s.yaw.to_radians()), self.phys.velocity(m.on));
                     let at = h.pos + h.rot * (s.at * h.scale.x);
                     let vel = vel.map_or(Vec3::ZERO, |v| v.0);
-                    return Some((q, at, [0.13, s.legs[1]], h.pos, course(h.rot), vel, (0.0, 0.0, 0.0)));
+                    return Some((q, at, [0.13, s.legs[1]], h.pos, course(h.rot), vel, Tact::default()));
                 }
                 let c = h.char.as_ref()?;
-                let (bone, d) = c.anim.rig.beast.as_ref()?.seat.as_ref()?;
-                let ((q, p), s) = (c.anim.global[*bone], h.scale.x);
-                Some((q, p + q * (d.at * s), d.stirrup.map(|x| x * s), h.pos, c.yaw, c.vel, c.anim.beast.rhythm()))
+                let (bone, d) = c.saddle()?;
+                let ((q, p), s) = (c.anim.global[bone], h.scale.x);
+                let tact = match c.anim.rig.free {
+                    Some(_) => Tact { flies: true, rise: c.vel.y, ..Tact::default() },
+                    None => c.anim.beast.tact(),
+                };
+                Some((q, p + q * (d.at * s), d.stirrup.map(|x| x * s), h.pos, c.course(), c.vel, tact))
             });
             self.clip_time(i, dt);
             let wheel = m.chair.and_then(|s| self.rim(m.on, &s));
@@ -138,7 +162,7 @@ impl World {
             let e = &mut self.entities[i];
             let (id, scale) = (e.id, e.scale.x);
             let c = e.char.as_mut().unwrap();
-            let Some((q, at, stirrup, pos, yaw, vel, (trot, gallop, phase))) = seat else {
+            let Some((q, at, stirrup, pos, yaw, vel, tact)) = seat else {
                 // Das Tier ist weg
                 (c.mount, c.anim.saddle, c.grounded) = (None, None, false);
                 continue;
@@ -164,7 +188,7 @@ impl World {
             let stand = (turned.inverse() * (ground - at), m.turn);
             let chair = m.chair.map(|s| (s.legs[0], s.aim));
             c.anim.saddle =
-                Some(Ride { q, at, stirrup, k, side: m.side, stand, trot, gallop, phase, chair, wheel, lap });
+                Some(Ride { q, at, stirrup, k, side: m.side, stand, tact, reins: m.reins, chair, wheel, lap });
             (c.yaw, c.vel, c.want, c.vy, c.grounded) = (yaw, vel, Vec3::ZERO, 0.0, true);
             (c.stance.on, c.stance.last, c.stance.ease, c.stance.sliding) = (0, root, 0.0, false);
             (e.pos, e.rot) = (root, Quat::from_rotation_y(yaw.to_radians()));
@@ -186,7 +210,11 @@ impl World {
                 c.anim.solve(&input, dt, &|_, _| (root.y, Vec3::Y), None);
             }
             c.anim.falls.clear();
-            let (palms, hold) = (c.anim.weapon.map(|m| m.w_axis.truncate()), ((k - 0.8) * 5.0).clamp(0.0, 1.0));
+            let (mut palms, hold) = (c.anim.weapon.map(|m| m.w_axis.truncate()), ((k - 0.8) * 5.0).clamp(0.0, 1.0));
+            let hold = if m.reins == Reins::None { 0.0 } else { hold };
+            if m.reins == Reins::Left {
+                palms[1] = palms[1].lerp(palms[0], c.anim.acting());
+            }
             if let Some(h) = self.get_mut(m.on) {
                 let s = h.scale.x;
                 h.char.iter_mut().for_each(|c| c.anim.take_reins(palms, hold, s));

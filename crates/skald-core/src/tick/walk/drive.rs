@@ -60,6 +60,7 @@ impl World {
     /// ihr Weg nur vermutet
     pub(crate) fn lead(&mut self, id: u32, mut to: Vec3, yaw: f32, air: bool, vel: Vec3, over: f32) {
         let Some(i) = self.index(id) else { return };
+        let pool = self.pool(i);
         let Self { entities, phys, height, dt, .. } = self;
         let e = &mut entities[i];
         let (s, from) = (e.scale.x, e.pos);
@@ -76,6 +77,9 @@ impl World {
         let stands = !air && (ground.y - to.y).abs() < c.step(s) + 0.1;
         (c.stance.on, c.stance.normal) = if stands { (ground.entity, ground.normal) } else { (0, Vec3::Y) };
         (c.stance.last, c.stance.rope, c.stance.stood) = (to, to, !air);
+        // Wer im Wasser liegt oder Flügel hat und oben bleibt, verrät es durch seinen Ort
+        c.stance.float = !air && pool.is_some_and(|p| ground.y < p.line - 0.05 && (to.y - p.line).abs() < 0.8 * s);
+        c.stance.fly = air && c.anim.rig.beast.as_ref().is_some_and(|p| p.wings.is_some());
         (c.grounded, c.vy, c.yaw) = (!air, vel.y, yaw);
         (c.vel, c.want) = (vel.with_y(0.0), vel.with_y(0.0));
         let real = (to - from) / dt.max(1e-4);

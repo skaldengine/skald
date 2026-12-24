@@ -106,6 +106,20 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
         }
     }
     field(f, "gravity", |e| weight(e).map(|g| *g), |e, v: f32| weight(e).map(|g| *g = v));
+    // Fliegen: `vel` gilt auch senkrecht. Endet von selbst, wenn sie im Sinken den Boden oder das Wasser erreicht
+    value(
+        f,
+        "flying",
+        |c| c.stance.fly,
+        |c, v| {
+            if v && !c.stance.fly {
+                c.vel.y = c.vy;
+            } else if !v && c.stance.fly {
+                (c.vy, c.vel.y, c.want.y) = (c.vel.y, 0.0, 0.0);
+            }
+            c.stance.fly = v;
+        },
+    );
     value(f, "accel", |c| c.accel, |c, v| c.accel = v.max(0.0));
     // Umriss beim Ducken: Anteil der Höhe
     value(f, "low", |c| c.low, |c, v| c.low = v.clamp(0.2, 1.0));

@@ -38,12 +38,17 @@ impl World {
     }
 }
 impl Char {
-    /// Wohin sie gerade wirklich will: Auf einem Knie geht niemand weiter
+    /// Wohin sie gerade wirklich will: Auf einem Knie geht niemand weiter, und im Wasser ist kein Tier schnell
     pub fn wish(&self) -> Vec3 {
-        if self.anim.kneels() { Vec3::ZERO } else { self.want }
+        match self.anim.rig.beast.as_ref().filter(|_| self.stance.float) {
+            _ if self.anim.kneels() => Vec3::ZERO,
+            Some(p) => self.want.with_y(0.0).clamp_length_max(1.8 * p.h.sqrt()),
+            None => self.want,
+        }
     }
     /// Wie schnell sie ihre Geschwindigkeit ändern kann, m/s². Wer taumelt, hat kaum Halt
     pub fn grip(&self) -> f32 {
-        self.accel * (1.0 - 0.85 * (self.reel / 0.25).min(1.0))
+        let hold = if self.stance.float { 0.3 } else { 1.0 };
+        self.accel * hold * (1.0 - 0.85 * (self.reel / 0.25).min(1.0))
     }
 }

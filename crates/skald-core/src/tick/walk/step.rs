@@ -59,7 +59,7 @@ impl<'a> Mover<'a> {
         self.flat = if c.solid { c.desc.slope.to_radians().cos() } else { -2.0 };
     }
     /// Boden unter `at`, ab der höchsten Stufe über den Füßen
-    fn below(&self, at: Vec3, drop: f32) -> Ground {
+    pub fn below(&self, at: Vec3, drop: f32) -> Ground {
         self.foot.top(at.x, at.z, at.y + self.step + 0.02, self.step + drop + 0.1)
     }
     /// Neigung, die für die Füße zählt. Einzelne steile Flächen auf Geröll und Kanten von Stufen fallen heraus.
