@@ -143,7 +143,7 @@ impl Move for SceneDesc {
 }
 impl World {
     /// Viele Dinge auf einmal entfernen, samt dem, was an ihnen hängt
-    pub(super) fn remove_all(&mut self, ids: &[u32]) {
+    pub(crate) fn remove_all(&mut self, ids: &[u32]) {
         let (all, gone) = self.with_hung(ids);
         self.tape_last(&all);
         for id in &all {
