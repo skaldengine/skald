@@ -11,13 +11,15 @@ use skald_core::files::Workspace;
 pub fn compare(root: &Workspace, game: &str, accept: bool, only: Option<&str>, validate: bool) -> Result<bool> {
     let mut e = Engine::headless(root, game, None, [1280, 720], validate)?;
     let p = views::load(&e.a)?;
-    if let Some(o) = only {
+    // Mehrere mit Kommas, immer in der Reihenfolge der Datei
+    let some: Option<Vec<&str>> = only.map(|o| o.split(',').map(str::trim).collect());
+    for o in some.iter().flatten() {
         let names: Vec<_> = p.iter().map(|p| p.name.as_str()).collect();
-        ensure!(names.contains(&o), "pictures.toml has no picture '{o}'. Available: {}", names.join(", "));
+        ensure!(names.contains(o), "pictures.toml has no picture '{o}'. Available: {}", names.join(", "));
     }
     let gold = e.a.game.join("pictures");
     let mut good = true;
-    for p in p.iter().filter(|p| only.is_none_or(|o| o == p.name)) {
+    for p in p.iter().filter(|p| some.as_ref().is_none_or(|s| s.contains(&p.name.as_str()))) {
         // Ein Bild, das nicht zustande kommt, hält die anderen nicht auf
         let (img, eye) = match p.shoot(&mut e) {
             Ok(x) => x,

@@ -246,7 +246,7 @@ max_ms = 18
 
 `skald compare` renders each view at 1280 × 720 and compares it with `pictures/<name>.png` [as the eye does](seeing.md#comparing-pictures-as-the-eye-does). If a difference is visible on more than `limit` percent of the image (2), or if its mean is above `flip` (0.1), it names the regions with their probable cause and writes the old image, the new one and a map of the difference to `cache/compare/<name>.png`. If `max_ms` is set, it also reports a view that has become too slow.
 
-Without `pictures.toml` every scene is compared at 1, 4 and 10 seconds. A missing reference is created. `skald compare --accept` replaces all of them, `skald compare altar` looks at one, `skald compare altar --accept` replaces one.
+Without `pictures.toml` every scene is compared at 1, 4 and 10 seconds. A missing reference is created. `skald compare --accept` replaces all of them, `skald compare altar` looks at one, `skald compare altar,gate` at two, `skald compare altar --accept` replaces one.
 
 Reference images belong to one graphics card. Another vendor or driver may well give small differences.
 

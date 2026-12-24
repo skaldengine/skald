@@ -98,7 +98,7 @@ enum Cmd {
     Playtest(tools::playtest::Opts),
     /// Compare the fixed views in pictures.toml with the stored pictures
     Compare {
-        /// Only this picture
+        /// Only this picture, or several with commas
         name: Option<String>,
         /// Accept the current pictures as correct
         #[arg(long)]

@@ -75,6 +75,18 @@ struct Push {
     pad: u32,
 }
 
+/// Was in einem der beiden Bilder für den Schaum steht. Jedes merkt sich das selbst: Ein Standbild zeichnet manches Bild
+/// noch einmal mit derselben Nummer, dann ist das letzte Bild nicht das davor
+#[derive(Clone, Copy, Default)]
+struct Was {
+    full: bool,
+    corner: Vec2,
+    main: usize,
+    base: f32,
+    /// Uhr des Spiels
+    time: f32,
+}
+
 /// Bilder des Fensters. Eines für alle Szenen
 pub struct Swash {
     level: Image,
@@ -86,13 +98,13 @@ pub struct Swash {
     baked: bool,
     corner: Vec2,
     slip: Vec2,
-    main: usize,
     base: f32,
+    was: [Was; 2],
+    /// Der alte Schaum gilt nicht
     fresh: bool,
-    /// Uhr beim letzten Bild und wie weit sie seither lief. In einem angehaltenen Spiel wächst kein Schaum
-    time: f32,
+    /// So lange lief die Uhr seit dem alten Schaum. In einem angehaltenen Spiel wächst keiner
     dt: f32,
-    /// Zellen seit dem letzten Bild
+    /// So viele Zellen liegt er daneben
     way: Vec2,
     /// Adresse der Beschreibung in diesem Bild, 0 = nichts bewegt sich
     pub tide: u64,
@@ -111,10 +123,9 @@ impl Swash {
             baked: false,
             corner: Vec2::ZERO,
             slip: Vec2::ZERO,
-            main: 0,
             base: 0.0,
+            was: Default::default(),
             fresh: true,
-            time: 0.0,
             dt: 0.0,
             way: Vec2::ZERO,
             tide: 0,
@@ -124,6 +135,7 @@ impl Swash {
     pub fn shift(&mut self, by: Vec2) {
         self.slip = (self.slip + by).rem_euclid(Vec2::splat(STEP * 8.0));
         self.corner += by;
+        self.was.iter_mut().for_each(|w| w.corner += by);
     }
     /// Nässe für die Materialien: Bild, dann Ecke, 1/Kante und Nullpunkt der Höhen
     pub fn damp(&self, cur: usize) -> (u32, [f32; 4]) {
@@ -148,15 +160,16 @@ impl Swash {
         let list: Vec<_> = bed.set.list.iter().zip(&t.list).map(|(d, l)| (d, l)).collect();
         let main = main(&list, v.cam.pos).unwrap_or(0);
         // Ein Schnitt an derselben Stelle behält den Schaum, ein Neuanfang nicht
-        self.fresh |= v.time < self.time || main != self.main;
-        self.dt = (v.time - self.time).clamp(0.0, 0.1);
-        self.time = v.time;
-        self.way = ((corner - self.corner) / STEP).round();
-        self.fresh |= self.way.abs().max_element() > N as f32 * 0.9;
-        if self.fresh {
-            self.base = list.get(main).map_or(0.0, |w| w.0.pos.y);
-        }
-        (self.corner, self.main) = (corner, main);
+        let was = self.was[1 - cur];
+        let gone = v.time - was.time;
+        self.dt = gone.clamp(0.0, 0.1);
+        self.way = ((corner - was.corner) / STEP).round();
+        let far = self.way.abs().max_element() > N as f32 * 0.9;
+        // Nach einer Pause ist es vielleicht das Wasser einer anderen Szene
+        self.fresh = !was.full || !(0.0..=0.5).contains(&gone) || main != was.main || far;
+        self.base = if self.fresh { list.get(main).map_or(0.0, |w| w.0.pos.y) } else { was.base };
+        self.corner = corner;
+        self.was[cur] = Was { full: true, corner, main, base: self.base, time: v.time };
         self.cells.resize_with(list.len(), Kept::default);
         let all = list.iter().zip(&mut self.cells);
         let live: Vec<_> = all.map(|((d, l), kept)| pack(cmd, d, l, ocean, kept)).collect::<Result<_>>()?;
@@ -249,7 +262,6 @@ impl Pipes {
             dt: s.dt,
             ..Zeroable::zeroed()
         };
-        s.fresh = false;
         cmd.sampled(&[&s.wash[x.old]]).storage(&[&s.level, &s.stream, &s.wash[x.cur], &s.map]);
         let push = Push { v: [s.level.rw[0], s.stream.rw[0], 0, 0], ..base };
         cmd.dispatch_px(x.pl.get(self.level), &push, N, N);

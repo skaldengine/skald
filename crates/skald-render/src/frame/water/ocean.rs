@@ -72,9 +72,9 @@ pub struct Ocean {
     wake: Image,
     bins: Kept<Bin>,
     shelf: Kept<f32>,
-    /// Uhr beim letzten Bild. In einem angehaltenen Spiel wächst kein Schaum
-    time: f32,
-    fresh: bool,
+    /// Uhr des Spiels in jedem der beiden Bilder für den Schaum, `None`: Es ist noch leer. Ein Standbild zeichnet manches
+    /// Bild noch einmal mit derselben Nummer, dann ist das letzte Bild nicht das davor
+    time: [Option<f32>; 2],
     /// Was die Schritte dieses Bildes brauchen
     step: Push,
     trails: u32,
@@ -89,17 +89,18 @@ impl Ocean {
             wake: g.image(&ImageDesc::d2("sea wakes", F16, WAKE_N, WAKE_N).storage())?,
             bins: Kept::default(),
             shelf: Kept::default(),
-            time: 0.0,
-            fresh: true,
+            time: [None; 2],
             step: Push::zeroed(),
             trails: 0,
         })
     }
     /// Beschreibung für die Shader. Rückgabe: ihre Adresse in diesem Bild
     pub fn follow(&mut self, cmd: &Cmd, v: &View, s: &SeaView, cur: usize) -> Result<u64> {
-        self.fresh |= v.time < self.time || v.time - self.time > 0.5;
-        let dt = (v.time - self.time).clamp(0.0, 0.1);
-        self.time = v.time;
+        // In einem angehaltenen Spiel wächst kein Schaum
+        let gone = self.time[1 - cur].map(|t| v.time - t);
+        let fresh = gone.is_none_or(|t| !(0.0..=0.5).contains(&t)) as u32;
+        let dt = gone.unwrap_or(0.0).clamp(0.0, 0.1);
+        self.time[cur] = Some(v.time);
         let (trails, points) = lay(&s.wakes);
         self.trails = trails.len() as u32;
         let cell = WAKE / WAKE_N as f32;
@@ -129,7 +130,7 @@ impl Ocean {
             limit: s.start.limit * s.start.short.max(0.05),
         }]);
         let bins = self.bins.at(cmd, &s.start.bins)?;
-        self.step = Push { o, bins, turn: s.turn, sharp: s.sharp, dt, ..Zeroable::zeroed() };
+        self.step = Push { o, bins, turn: s.turn, sharp: s.sharp, dt, fresh, ..Zeroable::zeroed() };
         Ok(o)
     }
 }
@@ -175,8 +176,8 @@ impl Pipes {
     }
     /// Läuft vor dem Fenster für bewegtes Wasser, das schon Wellen am Strand braucht. `work`: Zwischenbilder der
     /// kleinen Wellen, die später im Bild neu entstehen
-    pub fn record(&self, cmd: &Cmd, x: &Ctx, o: &mut Ocean, work: &[[Image; 2]], waves: &Waves) {
-        let base = Push { f: x.f, fresh: std::mem::take(&mut o.fresh) as u32, ..o.step };
+    pub fn record(&self, cmd: &Cmd, x: &Ctx, o: &Ocean, work: &[[Image; 2]], waves: &Waves) {
+        let base = Push { f: x.f, ..o.step };
         let work = &work[..o.maps.len()];
         cmd.storage(&work.iter().flatten().collect::<Vec<_>>());
         for (c, w) in work.iter().enumerate() {

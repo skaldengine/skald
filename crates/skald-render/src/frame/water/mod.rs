@@ -155,7 +155,7 @@ impl Water {
     pub fn tend(&mut self, cmd: &mut Cmd, x: &Ctx) {
         if let (Some(s), Some(l)) = (self.moving.as_mut().filter(|s| s.tide != 0), &self.lake) {
             let sea = x.v.tide.as_ref().and_then(|t| t.sea.as_ref());
-            if let Some(o) = self.ocean.as_mut().filter(|_| sea.is_some()) {
+            if let Some(o) = self.ocean.as_ref().filter(|_| sea.is_some()) {
                 cmd.scope("open sea", |cmd| self.sea.record(cmd, x, o, &l.work, &self.waves));
             }
             cmd.scope("moving water", |cmd| self.swash.record(cmd, x, s, &l.bed));
