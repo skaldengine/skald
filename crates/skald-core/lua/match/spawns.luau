@@ -1,4 +1,5 @@
 -- Wo jemand ankommt: weit weg von Gegnern, nie in deren Blick, nicht wo gerade jemand fiel, nah bei den eigenen Leuten.
+local ring = require("skald/match/ring")
 local S = {}
 
 -- Seiten tauschen: Mannschaft 1 kommt dann an den Stellen von 2 an
@@ -69,6 +70,7 @@ function S.pick(g, p)
             local n, notes = rate(g, all, x, fresh)
             -- Weiter vorn lohnt sich, solange nichts dagegen spricht
             if x.zone ~= "" then n += 9 end
+            if ring.past(g, x.pos) then n -= 60 end
             table.insert(rated, { pos = x.pos, score = n, notes = notes })
             if not score or n > score then
                 best, score = x, n

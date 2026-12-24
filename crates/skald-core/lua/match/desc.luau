@@ -7,7 +7,7 @@ local HEAD = {
     pause = 6, ending = -1,
     respawn = 4, shield = 2, overtime = true, death_cam = true, attack = "", zone_mode = "all", turn = 60,
     take = 2.5, recall = 18, ground = false, hidden = true, see = 0,
-    loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {},
+    loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {}, ring = {},
 }
 local PARTS = {
     player = { character = "", stats = {} },
@@ -23,7 +23,7 @@ local PLACE = {
     site = { name = "A", pos = { 0, 0, 0 }, size = { 5, 3, 5 } },
 }
 -- Ohne Angabe: so viele Punkte gewinnen
-D.score = { deathmatch = 30, elimination = 0, zone = 100, flag = 3, bomb = 0 }
+D.score = { deathmatch = 30, elimination = 0, zone = 100, flag = 3, bomb = 0, survivor = 0 }
 
 -- `like`: alles von einer anderen Partie, was hier nicht selbst steht
 local function whole(name, raw, bad)
@@ -71,6 +71,11 @@ function D.make(name, raw, bad)
         end
     end
     require("skald/match/bounds").check(c, at, bad, PLACE)
+    local ring = require("skald/match/ring")
+    for i, x in c.ring do
+        c.ring[i] = fill(x, ring.KEYS, `{at}: [[ring]] {i}`, bad)
+    end
+    ring.check(c, at, bad)
     if not modes[c.mode] or type(modes[c.mode]) ~= "table" then
         local all = {}
         for n, m in modes do

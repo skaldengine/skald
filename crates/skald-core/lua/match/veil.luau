@@ -67,9 +67,14 @@ end
 -- nicht mehr zurückkommt. Er erfährt dann genau, was der erfährt
 function V.watch(q, whom)
     if not q or not q.net then return end
-    local ok = whom and whom.alive and not q.alive
-    if ok then ok = if q.team == "" then q.back == math.huge else whom.team == q.team end
-    q.net.watching = if ok then whom.e else nil
+    q.net.watching = if whom and not q.alive and V.may(game, q, whom) then whom.e else nil
+end
+-- Wem darf zusehen, wer ausgeschieden ist? Den eigenen Leuten. Steht von denen niemand mehr und kommt keiner zurück,
+-- kann er niemandem mehr etwas verraten, und dann allen
+function V.may(g, q, whom)
+    if whom == q or not whom.alive then return false end
+    if q.team ~= "" and whom.team == q.team then return true end
+    return q.back == math.huge and (q.team == "" or g:alive_in(q.team) == 0)
 end
 -- Stand der Spielart, ohne was diese Mannschaft nicht wissen darf
 function V.mode(team)

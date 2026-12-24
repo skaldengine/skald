@@ -154,6 +154,10 @@ local function state(now)
             text[team] = wire.pack(s)
             -- Eine Uhr, die nur läuft, ist nichts Neues
             s.clock = 0
+            if s.ring then
+                s.ring = table.clone(s.ring)
+                s.ring.left = 0
+            end
             for _, x in s.pings do
                 x.left, x.age = 0, 0
             end
@@ -202,7 +206,7 @@ function S.flush(dt)
     end
     queue = {}
 end
-for _, name in { "phase", "win", "zone", "flag", "bomb", "score", "ping" } do
+for _, name in { "phase", "win", "zone", "flag", "bomb", "score", "ping", "ring", "place" } do
     on(`match:{name}`, function(ev)
         if not active() or not net.online then return end
         local out = table.clone(ev)
