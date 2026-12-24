@@ -62,7 +62,7 @@ impl Play {
 impl World {
     /// Die Aufnahme an die Stelle der Gegenwart setzen. Danach zeichnen, dann `reel_out`
     pub fn reel_in(&mut self) {
-        // Nach einem Fehler beim Zeichnen steht sie noch dort
+        // Nach einem Fehler beim Zeichnen steht sie noch dort, wenn seitdem kein Schritt kam
         self.reel_out();
         let Some(mut r) = self.reel.take() else { return };
         if let Some(mut p) = r.show.take() {

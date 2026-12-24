@@ -10,6 +10,7 @@ mod keep;
 mod load;
 mod marks;
 mod noise;
+mod note;
 mod parts;
 mod roll;
 mod ruts;

@@ -72,7 +72,7 @@ skald play --scene winter
 | Lamps | `[[light]]`, each at its place |
 | Sun | `sun_angle`, `sun_height` and `sun_color` in `[env]`. Its strength is that of a clear day, since programs disagree about the unit |
 | Cameras | The first is the `[camera]` of the scene. Each of them also marks a place, an entity with the tag `camera` and its field of view in a comment, for [cutscenes](cutscenes.md) and scripts. Cameras without perspective are left out |
-| Humans and animals with a skeleton | [Characters](own-characters.md) as without `--scene`, each at its place and looking where it looks in the file. What hangs on a bone comes with them. Copies of a figure share one character. Humans bring their motions: with a walk or a run they stand and go by themselves, otherwise they play the first one. An animal walks by itself, its own animations are left out. At most 64 different figures |
+| Humans and animals with a skeleton | [Characters](own-characters.md) as without `--scene`, each at its place and looking where it looks in the file. What hangs on a bone comes with them. Copies of a figure share one character. Humans bring their motions: with a walk or a run they stand and go by themselves, otherwise they play the first one. Animals [play their own](beasts.md#an-animal-from-an-asset-pack) as well. At most 64 different figures |
 | Other things with a skeleton | Stand still in their pose |
 | Animations of things, lamps and cameras | Play in the game, see [Things that move](#things-that-move). `--no-motions` leaves them out |
 
@@ -149,7 +149,7 @@ Scripts, Animator Controllers, animations made in Unity, particles, terrains, so
 | Four or more feet, or two and a tail | An [animal](beasts.md) |
 | Any other skeleton | A [bone chain](scene-format.md#free-body-creatures) |
 | Morph targets | Shapes of a [face](faces.md#the-model), with their names. A thing without a skeleton gets a character file too, and `e:face{ name = 0.5 }` moves its shapes |
-| Animations of a figure | One motion each in [`motions/<name>.skmo`](motion.md), and with a walk or a run [a graph](motion.md#what-it-sets-up) that uses them. Names such as `mixamo.com` or `Take 001` say nothing, the file name takes their place |
+| Animations of a figure | One motion each in [`motions/<name>.skmo`](motion.md), and with a walk or a run [a graph](motion.md#what-it-sets-up) that uses them. Those of an [animal](beasts.md#an-animal-from-an-asset-pack) become clips. Names such as `mixamo.com` or `Take 001` say nothing, the file name takes their place |
 | Animations of objects without a skeleton | Left out, except with [`--scene`](#things-that-move) |
 | Lamps | [Lamps](lights.md) in `prefabs/<name>.toml`, next to the model. A sun is left out, the scene has its own, unless you import the [whole scene](#a-whole-scene) |
 | Vertex colours | Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each. With `--masks` they count as [Skald masks](architecture.md#skraw-source-mesh) |
@@ -194,7 +194,7 @@ OBJ knows no unit and no axes. The import assumes metres, or centimetres if the 
 
 - Each file becomes a model with the name of the file. If two are called the same, the one further up keeps the name and the other gets its folder in front: `b_chair`. A name that something from another folder has already is not taken from it. When you import the folder again, every file keeps the name it has. `--name pack` puts `pack_` in front of all.
 - If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`, in this order.
-- Files that only contain animations go into one library, named after the folder or with `--library`. A library belongs to one skeleton, so the motions of another animal get one of their own, such as `pack_wolf`, and the import says so. With `--motions` no file brings its model, only its motions, and files without any are skipped.
+- Files that only contain animations go into one library, named after the folder or with `--library`. A library belongs to one skeleton, so the motions of another animal get one of their own, such as `pack_wolf`, and the import says so. To give an animal its clips, import its files with `--library` and the name of its character. With `--motions` no file brings its model, only its motions, and files without any are skipped.
 - All other options apply to every file. With `--split` each object of each file is a model.
 - Scenes of Godot and Unity in the folder are only mentioned. Import each [by itself](#from-a-godot-project), it brings its models along.
 - A damaged file does not stop the others. At the end the import says how many arrived, which failed and why, and which files only their own program can read (`.blend`, `.max`, `.usd` and others). If any failed, it exits with 1.
@@ -209,6 +209,8 @@ Changed the model? Import it again, with the same command or just by its name: `
 | Materials | Only what changed in the file changes in `materials.toml`. A value you have set yourself stays, together with your comments and the keys you added. The import names what it kept |
 | `characters/`, `anims/`, `prefabs/` | Stay as they are. Delete a file to get a new one |
 | With `--scene`: the things in `scenes/<scene>/`, `clips/`, `cutscenes/` | Written again as long as nobody has changed them. The light in `scenes/<scene>.toml` and the script stay |
+
+Only the file a model came from replaces it. If another file would get the same name, the import stops before it writes that model and says whose it is: a second `chair.glb` from another folder, or a `chair_leg.glb` when `skald import chair.glb --split` has made a `chair_leg` already. Give it a name of its own with `--name`, or let it take the place with `--replace`. The same model in another format next to the old file counts as the same, and so does a file that has moved and is no longer where it was.
 
 To forget your changes to a material, delete its section and import again. Sections the import did not write stay untouched, so do materials from games made before Skald remembered its imports.
 

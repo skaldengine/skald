@@ -3,10 +3,11 @@
 use super::plan::Plan;
 use crate::anim::{
     clip::{Clip, ClipSet, EventDesc, Key},
-    clip_file::easing,
+    clip_file::{easing, events, part, sorted},
+    motion::Libs,
     pose::Pose,
 };
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::Deserialize;
 use std::{collections::BTreeMap, sync::Arc};
@@ -96,7 +97,15 @@ struct BeastClip {
     /// Das Tier läuft dabei weiter: heulen im Gehen, im Lauf zuschnappen
     #[serde(default)]
     upper: bool,
+    #[serde(default)]
     key: Vec<BeastKey>,
+    /// Statt der Haltungen eine Aufnahme für genau dieses Skelett: "bibliothek/name"
+    motion: Option<String>,
+    /// Ausschnitt der Aufnahme in Sekunden
+    from: Option<f32>,
+    to: Option<f32>,
+    /// Als Gangart: m/s, falls die Füße es nicht verraten
+    speed: Option<f32>,
     #[serde(default)]
     event: Vec<EventDesc>,
 }
@@ -127,8 +136,27 @@ impl BeastKey {
     }
 }
 impl BeastClip {
+    /// Ein Stück einer Aufnahme
+    fn cut(&self, name: &str, motion: &str, libs: &Libs) -> Result<Clip> {
+        ensure!(self.key.is_empty() && self.base.is_none(), "has a motion, so it cannot have keys or a base");
+        ensure!(self.speed.is_none_or(|v| v > 0.0), "speed is in m/s and must be higher than 0");
+        let mut b = libs.clip(motion)?;
+        let whole = part(&mut b, self.from, self.to)?;
+        Ok(Clip {
+            name: name.into(),
+            looped: self.r#loop || (b.take.looped && whole),
+            upper: self.upper,
+            len: b.len(),
+            keys: vec![],
+            events: events(&b, self.event.clone())?,
+            speed: self.speed,
+            bones: Some(b),
+            ..Clip::empty()
+        })
+    }
     fn build(&self, name: &str, base: BeastPose) -> Result<Clip> {
-        ensure!(!self.key.is_empty(), "needs at least one [[{name}.key]]");
+        ensure!(self.from.or(self.to).or(self.speed).is_none(), "from, to and speed need a motion");
+        ensure!(!self.key.is_empty(), "needs at least one [[{name}.key]] or a motion");
         let (mut pose, mut mv, mut keys, mut beast) = (base, Vec3::ZERO, vec![], vec![]);
         for (i, k) in self.key.iter().enumerate() {
             ensure!(i == 0 || k.t > self.key[i - 1].t, "times must ascend (key {} at t = {})", i + 1, k.t);
@@ -140,11 +168,7 @@ impl BeastClip {
             beast.push(pose);
         }
         let len = keys.last().unwrap().t.max(1e-3);
-        let mut events = self.event.clone();
-        events.sort_by(|a, b| a.t.total_cmp(&b.t));
-        if let Some(e) = events.iter().find(|e| e.t > len) {
-            bail!("event '{}' is at {} s, but the animation ends at {len} s", e.name, e.t);
-        }
+        let events = sorted(self.event.clone(), len)?;
         Ok(Clip {
             name: name.into(),
             looped: self.r#loop,
@@ -159,20 +183,26 @@ impl BeastClip {
 }
 
 /// Animationen für Tiere lesen. Gleiches Format wie für Menschen, mit anderen Schlüsseln
-pub fn parse(text: &str, file: &str) -> Result<ClipSet> {
+pub fn parse(text: &str, file: &str, libs: &Libs) -> Result<ClipSet> {
     let all: BTreeMap<String, BeastClip> = toml::from_str(text).with_context(|| format!("error in {file}"))?;
     let mut out = BTreeMap::new();
     for (name, c) in &all {
+        let what = || format!("{file}, animation '{name}'");
+        if let Some(m) = &c.motion {
+            out.insert(name.clone(), Arc::new(c.cut(name, m, libs).with_context(what)?));
+            continue;
+        }
         // Die erste Haltung der Kette von Ausgangsposen, höchstens so lang, wie es Animationen gibt
         let (mut chain, mut at) = (vec![], c);
         while let Some(b) = &at.base {
-            at = all.get(b).with_context(|| format!("{file}, animation '{name}': base '{b}' is missing"))?;
-            ensure!(chain.len() < all.len(), "{file}, animation '{name}': the base refers to itself");
+            at = all.get(b).with_context(|| format!("{}: base '{b}' is missing", what()))?;
+            ensure!(chain.len() < all.len(), "{}: the base refers to itself", what());
+            ensure!(at.motion.is_none(), "{}: the base '{b}' is a motion and has no keys", what());
             chain.push(at);
         }
         let mut base = BeastPose::default();
         chain.iter().rev().filter_map(|c| c.key.first()).for_each(|k| k.apply(&mut base));
-        let clip = c.build(name, base).with_context(|| format!("{file}, animation '{name}'"))?;
+        let clip = c.build(name, base).with_context(what)?;
         out.insert(name.clone(), Arc::new(clip));
     }
     Ok(ClipSet(out))
@@ -186,12 +216,16 @@ mod tests {
         let s = parse(
             "[a]\nkey=[{t=0.0, jaw=10.0},{t=1.0, neck=[0,30,0]}]\n[b]\nbase=\"a\"\nkey=[{t=0.5, ears=-1.0}]",
             "t.toml",
+            &Libs::default(),
         )
         .unwrap();
         assert_eq!((s.0["b"].beast[0].jaw, s.0["b"].beast[0].ears), (10.0, -1.0));
         assert!((s.0["a"].sample_beast(0.5).neck.y - 15.0).abs() < 1e-4);
-        let e = |t: &str| format!("{:#}", parse(t, "t.toml").err().unwrap());
+        let e = |t: &str| format!("{:#}", parse(t, "t.toml", &Libs::default()).err().unwrap());
         assert!(e("[a]\nbase=\"a\"\nkey=[{t=0.0}]").contains("itself"));
         assert!(e("[a]\nkey=[{t=0.0, hand_l=[0,0,0]}]").contains("hand_l"));
+        assert!(e("[a]\nkey=[{t=0.0}]\nspeed=2.0").contains("need a motion"));
+        assert!(e("[a]\nmotion=\"wolf/run\"\nkey=[{t=0.0}]").contains("cannot have keys"));
+        assert!(e("[a]\nmotion=\"wolf/run\"").contains("wolf.skmo is missing"));
     }
 }

@@ -35,11 +35,14 @@ pub struct Cabin {
     pub broken: Broken,
 }
 /// Was ein Aufprall zerschlagen hat
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Broken {
     pub glass: bool,
     pub front: bool,
     pub rear: bool,
+    /// Aus einem Spielstand: Auch die Splitter der Scheiben sind weg
+    #[serde(skip)]
+    pub swept: bool,
 }
 /// Ein Kegel für beide Scheinwerfer: Aus der Ferne sind es ohnehin nicht zwei
 fn beam(d: &CarDesc, share: f32) -> LightDesc {
@@ -140,6 +143,9 @@ impl Cabin {
     }
     /// Alle Scheiben bersten und fliegen mit dem Tempo weiter, das der Wagen vor dem Stoß hatte. true: gerade eben
     pub(super) fn burst(&mut self, w: &mut World, id: u32, car: &Car, vel: Vec3) -> bool {
+        if self.broken.glass {
+            return false;
+        }
         let dt = w.dt.max(1e-3);
         let Some(e) = w.get_mut(self.glass).filter(|e| !e.breaks) else { return false };
         (e.pos, e.rot, e.breaks) = (car.origin(), car.s.rot, true);
@@ -179,7 +185,7 @@ impl Cabin {
             (self.wheel, d.cabin.at, ring, seen, None),
             (self.driver, aside, rot * twist, seen && !hidden && !self.empty, None),
             (self.crank, d.cabin.crank_at, rot * Quat::from_rotation_x(-self.crank_turn), seen, None),
-            (self.glass, Vec3::ZERO, rot, seen && (d.cabin.clear || !hidden), None),
+            (self.glass, Vec3::ZERO, rot, seen && !self.broken.swept && (d.cabin.clear || !hidden), None),
             (self.brake, Vec3::ZERO, rot, seen, Some(stop + (1.0 - self.warm) * back)),
             (self.front, Vec3::ZERO, rot, seen, Some(lights)),
             (self.reverse, Vec3::ZERO, rot, seen, Some(if car.s.gear < 0 { 1.0 } else { 0.0 })),

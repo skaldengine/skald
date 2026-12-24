@@ -59,6 +59,39 @@ fn a_damaged_picture_is_left_out() {
     });
 }
 #[test]
+fn another_file_does_not_take_a_name_by_itself() {
+    with("names", &chair(), &opts(), |game, bring| {
+        bring().unwrap();
+        bring().expect("the same file again");
+        let root = Workspace::flat(game.ancestors().nth(2).unwrap().to_path_buf());
+        std::fs::create_dir_all(root.join("other")).unwrap();
+        std::fs::write(root.join("other/chair.glb"), chair()).unwrap();
+        let other = |o: Opts| run(&root, "probe", &Opts { file: root.join("other/chair.glb"), ..o });
+        let e = other(opts()).unwrap_err().to_string();
+        assert!(e.contains("chair.glb") && e.contains("--name") && e.contains("--replace"), "{e}");
+        other(Opts { name: Some("chair_two".into()), ..opts() }).unwrap();
+        other(Opts { replace: true, ..opts() }).unwrap();
+        assert!(bring().is_err(), "now it belongs to the other one");
+    });
+}
+#[test]
+fn a_part_does_not_take_the_name_of_a_model() {
+    let mut g = Glb::default();
+    let one = quad(&mut g, false);
+    let b = g.build(json!({"meshes": [{"primitives": [one]}], "materials": [{}], "scenes": [{"nodes": [0]}],
+        "nodes": [{"name": "Leg", "mesh": 0}]}));
+    with("parts", &b, &Opts { split: true, ..opts() }, |game, bring| {
+        let root = Workspace::flat(game.ancestors().nth(2).unwrap().to_path_buf());
+        std::fs::write(root.join("chair_leg.glb"), &b).unwrap();
+        let leg = |replace| run(&root, "probe", &Opts { file: root.join("chair_leg.glb"), replace, ..opts() });
+        bring().unwrap();
+        let e = leg(false).unwrap_err().to_string();
+        assert!(e.contains("belongs to 'chair'"), "{e}");
+        leg(true).unwrap();
+        assert!(bring().unwrap_err().to_string().contains("belongs to 'chair_leg'"));
+    });
+}
+#[test]
 fn a_damaged_object_does_not_stop_the_others() {
     let mut g = Glb::default();
     let good = quad(&mut g, false);

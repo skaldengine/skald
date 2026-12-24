@@ -40,6 +40,13 @@ impl Blend {
             (a.goal, a.rate) = (goal, (goal - a.now).abs() / fade.unwrap_or(*usual).max(0.01));
         }
     }
+    /// Alle Stellungen zurück, jede in ihrer üblichen Zeit
+    pub fn rest(&mut self, b: &Book) {
+        for (n, a) in &mut self.on {
+            let usual = b.desk.snapshots.get(n).map_or(1.0, |s| s.0);
+            (a.goal, a.rate) = (0.0, a.now / usual.max(0.01));
+        }
+    }
     /// Alle aktiven Stellungen übereinander, je Bus
     fn mix(&self, b: &Book, bus: usize) -> BusSet {
         let (mut db, mut cutoff) = (0.0, 20000.0f32);

@@ -230,7 +230,7 @@ impl Entity {
 }
 impl Char {
     /// Figur in Grundhaltung. `n` ist der Name ihrer Datei.
-    fn new(n: &str, Kind { desc, clips, rig, moves, face, .. }: Kind, yaw: f32) -> Result<Self> {
+    fn new(n: &str, Kind { desc, clips, rig, moves, own, face, .. }: Kind, yaw: f32) -> Result<Self> {
         let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
         let hurt = desc.hurt.iter().map(|s| Ok((bone(&s.0)?, bone(&s.1)?, s.2))).collect::<Result<_>>()?;
         let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
@@ -238,10 +238,11 @@ impl Char {
         anim.hang(&desc.spring);
         anim.breath.deep = desc.breath;
         anim.life.desc = desc.life;
+        anim.wear_own(own);
         if let Some(m) = &moves {
             anim.set_source(Some(m.start()), 0.0);
             anim.motion().shape(m.body);
-        } else if clips.has_bones() {
+        } else if clips.has_bones() && rig.human() {
             anim.motion();
             let idle = anim.base.clone();
             anim.rest_on(&idle, 0.0);
