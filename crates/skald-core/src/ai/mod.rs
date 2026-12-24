@@ -4,6 +4,7 @@ mod air;
 mod bake;
 mod cover;
 mod door;
+mod far;
 mod flaws;
 mod nav;
 mod places;

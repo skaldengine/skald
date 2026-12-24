@@ -4,6 +4,7 @@ use super::{
     bake::{Quarry, Store},
     cover::Covers,
     door::Door,
+    far::chart,
     roam::Roam,
     tend::Job,
 };
@@ -15,7 +16,7 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::Vec3;
 use rayon::prelude::*;
-use skald_nav::{Filter, Jump, JumpKind, Mark, Mesh, OWN, Raster, Scratch, Spot};
+use skald_nav::{Far, Filter, Jump, JumpKind, Mark, Mesh, OWN, Raster, Scratch, Spot};
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
@@ -25,6 +26,8 @@ use std::{
 pub struct Net {
     pub desc: AgentDesc,
     pub mesh: Mesh,
+    /// Wandert das Netz durch eine Landschaft: ihr grober Plan
+    pub(super) far: Option<Arc<Far>>,
 }
 pub struct Nav {
     pub desc: NavDesc,
@@ -96,7 +99,7 @@ impl Nav {
         let area = roam.is_none().then(|| extent(&d, w, &raster));
         let mesh = || area.map_or_else(|| Mesh::loose(raster), |(corner, size)| Mesh::new(raster, corner, size));
         let agents = if d.agent.is_empty() { vec![AgentDesc::default()] } else { d.agent.clone() };
-        let nets = agents.into_iter().map(|desc| Net { desc, mesh: mesh() }).collect();
+        let nets = agents.into_iter().map(|desc| Net { desc, mesh: mesh(), far: None }).collect();
         let marks = d.zone.iter().enumerate().map(|(i, p)| {
             let (low, high) = p.heights();
             Mark { area: OWN + i as u8, ring: p.ring(), low, high }
@@ -124,8 +127,19 @@ impl Nav {
         };
         let jumps = n.links(w);
         n.nets.iter_mut().for_each(|k| k.mesh.give(jumps.clone()));
+        n.chart();
         n.travel(w, true);
         n
+    }
+    /// Wandert das Netz durch eine Landschaft, braucht jede Größe einen Plan von ihr. Gleiche teilen ihn sich
+    fn chart(&mut self) {
+        let Some(g) = self.grove.as_ref().filter(|_| self.roam.is_some()) else { return };
+        for k in 0..self.nets.len() {
+            let d = &self.nets[k].desc;
+            let like = |o: &&Net| (o.desc.slope, o.desc.wade) == (d.slope, d.wade);
+            let same = self.nets[..k].iter().find(like).and_then(|o| o.far.clone());
+            self.nets[k].far = same.or_else(|| Some(Arc::new(chart(&g.country.land, d))));
+        }
     }
     /// Sprünge der Szene und alle Leitern, die in ihr stehen
     fn links(&self, w: &World) -> Vec<Jump> {
@@ -235,7 +249,9 @@ impl Nav {
         m.nearest(p, 0.8, 1.2).or_else(|| m.nearest(p, 3.0, 3.0))
     }
     pub fn bytes(&self) -> usize {
-        self.nets.iter().map(|n| n.mesh.bytes()).sum::<usize>() + self.sky.as_ref().map_or(0, |s| s.air.bytes())
+        let far = |n: &Net| n.far.as_ref().map_or(0, |f| f.bytes());
+        self.nets.iter().map(|n| n.mesh.bytes() + far(n)).sum::<usize>()
+            + self.sky.as_ref().map_or(0, |s| s.air.bytes())
     }
 }
 /// Welche Kacheln es überhaupt gibt: das Rechteck der Szene oder alles Feste samt Zonen

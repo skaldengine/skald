@@ -89,7 +89,11 @@ around = 120      # 32 to 400 metres
 
 Tiles of 16 m exist this far around every camera and every [player](networking.md), and 40 m around every other visible character. New ones are built in the background, the nearest to somebody who watches first, and those everybody left go. After a hard cut of the camera the next 48 m are there at once, at the start everything. There are never more than about 2,000 tiles: beyond that, characters far away from everybody have none.
 
-`e:go_to` also takes places where there is no mesh yet. The character walks in their direction as far as the mesh reaches, up to 50 degrees to either side of the straight line, and looks again when the mesh has come along. It does not know what waits further on: a gorge or a wall wider than the mesh stops it with `"blocked"`. For a walk across country give it places on the way, for example [points of a road](land.md#splines-in-scripts), one after the other.
+`e:go_to` also takes places where there is no mesh yet. The character walks towards them as far as the mesh reaches and looks again when the mesh has come along.
+
+In a [landscape](land.md) it knows the way beforehand: from a rough plan of the whole land, one point every 32 m (in lands over 5 km fewer), it learns where the ground is too steep for its `slope`, where the water is deeper than its `wade`, and where roads and their bridges lead across. It takes a detour over a bridge two kilometres away, prefers roads a little, and swims where `costs = { deep = 3 }` allows it. The plan is made once at the start, one for each size with a `slope` or `wade` of its own, and knows only the land: a wall of the scene across the whole way stops the character with `"blocked"`, as does a goal nobody can reach.
+
+In a scene without a landscape it only knows the direction, and tries up to 50 degrees to either side of the straight line. For a walk around something wide give it places on the way, one after the other.
 
 What scripts ask about places outside, they learn nothing about: `nav:spot` and `nav:path` return nil, `nav:reach` false, `nav:random` only finds places inside. `skald check` cannot try spots and links that lie outside at the start.
 

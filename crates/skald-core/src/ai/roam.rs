@@ -1,10 +1,10 @@
 //! Ein Netz, das mitwandert (`[nav] around`): Kacheln gibt es nur um Kameras, Mitspieler und Figuren. Neue entstehen
 //! nebenher, die nächsten zuerst, und was alle hinter sich lassen, geht wieder. Alles hängt nur davon ab, wer in
 //! welcher Kachel ist, nie von der Uhr.
-use super::{Nav, tend::CALM};
+use super::{Nav, far::Trek, tend::CALM};
 use crate::world::{CHAR, World};
 use glam::Vec3;
-use skald_nav::{Raster, Spot};
+use skald_nav::{DEEP, Filter, Raster, Spot};
 
 type Place = (i32, i32);
 
@@ -19,9 +19,9 @@ const EACH: u32 = 8;
 /// So weit um jeden Zuschauer muss nach einem Sprung der Kamera gleich alles da sein
 const SOON: f32 = 48.0;
 /// Das letzte Stück vor dem Rand gehört noch keinem Weg, dahinter geht es ja weiter
-const STEP: f32 = 6.0;
+pub(super) const STEP: f32 = 6.0;
 /// So viel näher muss ein Zwischenziel am Ziel liegen
-const GAIN: f32 = 4.0;
+pub(super) const GAIN: f32 = 4.0;
 
 pub(super) struct Roam {
     around: f32,
@@ -152,23 +152,44 @@ impl Nav {
     pub(super) fn grows(&self) -> bool {
         self.roam.as_ref().is_some_and(|r| self.nets[0].mesh.count() < r.list.len())
     }
-    /// Das Ziel liegt, wo noch kein Netz ist: die fernste Stelle in seiner Richtung, zu der man schon kommt. Von dort
-    /// geht es weiter, denn das Netz wandert mit
-    pub(super) fn toward(&self, w: &World, net: usize, from: Spot, goal: Vec3) -> Option<Spot> {
+    /// Das Ziel liegt, wo noch kein Netz ist: die fernste Stelle auf dem Weg dorthin, zu der man schon kommt. Von dort
+    /// geht es weiter, denn das Netz wandert mit. In einer Landschaft kennt `trek` den Weg, sonst zählt die Richtung
+    pub(super) fn toward(
+        &self,
+        w: &World,
+        net: usize,
+        (from, goal): (Spot, Vec3),
+        f: &Filter,
+        trek: &mut Option<Trek>,
+    ) -> Option<Spot> {
         let r = self.roam.as_ref()?;
         let m = &self.nets[net].mesh;
+        let good = |p: Vec3| {
+            m.slot(place(&m.raster, p))?;
+            [w.ground(p.x, p.z), p.y].into_iter().find_map(|y| {
+                let s = m.nearest(p.with_y(y), 2.0, 4.0)?;
+                (f.per_metre(m.area(s.poly)).is_some() && m.joined(from, s)).then_some(s)
+            })
+        };
+        if !trek.as_ref().is_some_and(|t| t.fits(from.at, goal)) {
+            let (n, land) = (&self.nets[net], self.grove.as_ref().map(|g| &*g.country.land));
+            let far = n.far.as_ref().zip(land);
+            let deep = f.per_metre(DEEP).unwrap_or(0.0);
+            *trek = far.and_then(|(far, land)| Trek::new(far, land, &n.desc, (from.at, goal), deep));
+        }
+        if let Some(t) = trek {
+            return t.next(from.at, r.around * 2.0, good);
+        }
         let way = (goal - from.at).with_y(0.0);
         let far = way.length();
         let dir = way.try_normalize()?;
         let steps = (far.min(r.around + (SLACK + 1.0) * m.raster.size()) / STEP) as i32;
-        let good = |k: i32, turn: f32| {
-            let p = from.at + glam::Quat::from_rotation_y(turn.to_radians()) * dir * (k as f32 * STEP);
-            m.slot(place(&m.raster, p))?;
-            let s = m.nearest(p.with_y(w.ground(p.x, p.z)), 2.0, 4.0)?;
-            (m.joined(from, s) && (goal - s.at).with_y(0.0).length() < far - GAIN).then_some(s)
+        let nearer = |k: i32, turn: f32| {
+            let s = good(from.at + glam::Quat::from_rotation_y(turn.to_radians()) * dir * (k as f32 * STEP))?;
+            ((goal - s.at).with_y(0.0).length() < far - GAIN).then_some(s)
         };
         // Geradeaus am weitesten, sonst schräg daran vorbei
-        (1..=steps).rev().find_map(|k| [0.0, 25.0, -25.0, 50.0, -50.0].into_iter().find_map(|t| good(k, t)))
+        (1..=steps).rev().find_map(|k| [0.0, 25.0, -25.0, 50.0, -50.0].into_iter().find_map(|t| nearer(k, t)))
     }
 }
 

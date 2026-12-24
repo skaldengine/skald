@@ -78,15 +78,19 @@ impl Walk {
         let from = m.spot.filter(|s| mesh.valid(*s) && s.at.distance(e.pos) < 1.0);
         let from = from.or_else(|| nav.spot(m.net, e.pos));
         let mut to = nav.spot(m.net, goal);
-        if let Some(a) = from.filter(|a| nav.travels() && to.is_none_or(|b| !mesh.joined(*a, b)))
-            && let Some(s) = nav.toward(w, m.net, a, goal)
-        {
-            (to, m.part) = (Some(s), true);
+        let mut plan = 0;
+        if let Some(a) = from.filter(|a| nav.travels() && to.is_none_or(|b| !mesh.joined(*a, b))) {
+            let f = nav.filter(&m.order.costs);
+            if let Some(s) = nav.toward(w, m.net, (a, goal), &f, &mut m.trek) {
+                (to, m.part) = (Some(s), true);
+            }
+            // Eine Zelle des groben Plans ist schneller nachgesehen als ein Vieleck
+            plan = m.trek.as_mut().map_or(0, |t| std::mem::take(&mut t.cost)) / 4;
         }
         let (Some(a), Some(b)) = (from, to) else {
             // Vielleicht liegt das Netz dort nur noch nicht
             (m.path, m.phase) = (None, if nav.grows() { Phase::Waiting } else { Phase::Blocked });
-            return 1;
+            return 1 + plan;
         };
         let fresh = |f: &Field| f.version == mesh.version && f.grown == mesh.grown;
         let shared = self.fields.get(&(m.net, b.poly)).filter(|f| fresh(&f.1) && m.order.costs.is_empty());
@@ -97,7 +101,7 @@ impl Walk {
             (p.end, p.whole) = (b.at, p.whole && !m.part);
             (m.path, m.leg) = (Some(p), 0);
             m.phase = Phase::Going;
-            return 4;
+            return 4 + plan;
         }
         let mut scratch = std::mem::take(&mut nav.scratch);
         let mut danger: Vec<Danger> = self.dangers.iter().map(|d| d.0).collect();
@@ -109,16 +113,23 @@ impl Walk {
         let mut f = nav.filter(&m.order.costs);
         f.danger = &danger;
         m.path = nav.nets[m.net].mesh.path(&mut scratch, a, b, &f);
+        // Auch ein Zwischenziel kann unerreichbar sein. Wer schon so nah steht, wie es geht, bleibt dort
+        let mut stuck = false;
         if let Some(p) = m.path.as_mut().filter(|_| m.part) {
+            stuck = !p.whole && p.end.distance(a.at) < 1.0;
             p.whole = false;
         }
         let cost = scratch.visited;
         nav.scratch = scratch;
         (m.leg, m.spot) = (0, Some(a));
         if m.phase != Phase::There || a.at.distance(b.at) > m.order.near + 0.4 {
-            m.phase = if m.path.is_some() { Phase::Going } else { Phase::Blocked };
+            m.phase = match &m.path {
+                Some(_) if !stuck => Phase::Going,
+                Some(_) if nav.grows() => Phase::Waiting,
+                _ => Phase::Blocked,
+            };
         }
-        cost.max(1)
+        cost.max(1) + plan
     }
     /// Viele wollen an denselben Ort: einmal für alle suchen
     fn crowd_fields(&mut self, nav: &mut Nav, w: &World, queue: &[(u32, u32)], frame: u32, left: &mut usize) {

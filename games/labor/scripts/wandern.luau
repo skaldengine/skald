@@ -52,6 +52,31 @@ end
 function hike(speed)
     hiker:go_to(goal, { speed = speed or 2.2 })
 end
+-- To the other side of the river: the bridge of the pass road is out of the way, and she takes it all the same
+function across()
+    local road, near = world:spline("pass"), nil
+    for s = 60, road.length - 60, 3 do
+        local p = road:at(s).pos
+        local high = p.y - world:ground(p.x, p.z) > 1.2
+        if high and (not near or dist(p, hero.pos) < dist(road:at(near).pos, hero.pos)) then near = s end
+    end
+    if not near then error("the road 'pass' has no bridge") end
+    local a, b, deck = road:at(near - 60), road:at(near + 60), road:at(near).pos.y
+    -- A bridge lies at least 1.4 m above the water
+    local function dry(p)
+        return world:ground(p.x, p.z) > deck - 1
+    end
+    for _, side in { 110, -110, 80, -80 } do
+        local from, to = a.pos + a.right * side, b.pos + b.right * side
+        if dry(from) and dry(to) then
+            hiker.pos, goal = on_ground(from), on_ground(to)
+            hero.pos = on_ground(from + a.dir * -6)
+            cam:cut()
+            return
+        end
+    end
+    error("there is no dry place beside the bridge")
+end
 -- For a picture: the mesh around her, from above
 function show()
     nav:show("mesh,paths")
