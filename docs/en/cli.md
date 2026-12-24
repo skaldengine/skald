@@ -170,6 +170,10 @@ skald film --from 10 --to 20 -o cache/flight.mp4
 
 Surfaces made from rules: brick, asphalt, rust, leather and more. `skald material new wall --like brick` writes textures and a material into the game, `list` names what there is, `sheet` draws them side by side. See [Surfaces in stock](materials.md#surfaces-in-stock).
 
+### `skald model list|new`
+
+Models made from rules: barrel, fence, bridge, hut, tree and 65 more, with colliders and materials. `skald model new box --like crate --wear 0.7 --size 1.2,0.8,0.8` writes the model, a prefab and what it is made of into the game, `list` names what there is. See [Models in stock](models.md).
+
 ### `skald listen [file]`
 
 Computes the sound of a scene without loudspeakers and without a graphics card, or looks at one sound file. Writes a WAV file, a picture of its waves and frequencies, and prints [numbers](sound.md#hearing-by-looking). The same input always gives the same samples.

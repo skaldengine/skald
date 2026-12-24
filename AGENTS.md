@@ -51,6 +51,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | find what costs time | `skald perf` |
 | make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land describe`, `skald land map` |
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
+| get a model without a download | `skald model list`, `skald --game mygame model new box --like crate --wear 0.7` |
 | bring in a model, a folder of them or a whole scene | `skald --game mygame import chair.glb`, `skald import downloads/pack`, `skald import village.glb --scene winter` |
 | draw something the engine cannot | a shader of the game in `shaders/`: `skald docs first-shader`, `skald docs shaders`, ready ones with `skald recipe hologram --save` |
 | drive a car, lay out a race track | `skald car test gt`, `skald track show ring`, `skald track check ring` |
@@ -96,6 +97,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-net/`, `crates/skald-core/src/net/` | Connections, snapshots, rollback; what is shared, prediction. `net.toml` of a game, module `skald/net` |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. `workspace.rs`: where the engine is and where the user works, never build such a path yourself |
 | `crates/skald-cli/src/commands/` | All live commands, one file each, listed in `mod.rs` |
+| `crates/skald-props/`, `crates/skald-matter/` | Models and surfaces from rules, without the engine: `skald model`, `skald material`. A new kind is a function in `src/kinds/` and a line in `src/stock.rs`. `docs/en/models.md` |
 | `crates/skald-start/`, `crates/skald-cli/src/import/` | `skald new` (`games/<kind>/` are the text files and `kind.toml`, `src/models`, `src/textures`, `src/art` the generators) and `skald import` |
 | `crates/skald-read/` | Files of other programs: glTF, FBX, OBJ, pictures. Everything comes out as `gltf::Doc`, `skald import` and *Import models* in the editor (`skald-editor/src/import/`) do the rest |
 | `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package` |
