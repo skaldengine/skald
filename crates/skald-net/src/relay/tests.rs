@@ -105,6 +105,7 @@ impl Stage {
             watch: false,
             known: vec![],
             heir: None,
+            own: None,
             room: Some(line.key()),
         };
         self.homes.push(home);

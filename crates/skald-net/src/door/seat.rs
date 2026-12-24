@@ -1,4 +1,5 @@
 //! Ein Platz: bleibt eine Weile frei gehalten, wenn die Leitung abreißt.
+use super::Who;
 use crate::{conn::Conn, line::Time};
 use std::{
     collections::HashMap,
@@ -14,6 +15,8 @@ pub(super) struct Seat {
     /// `None`: hier am Rechner, oder die Leitung ist gerade weg
     pub line: Option<(SocketAddr, Conn)>,
     pub local: bool,
+    /// Wer da sitzt, wenn der Server Leute wiedererkennt
+    pub who: Option<Who>,
     /// Woher er kam, auch wenn die Leitung gerade weg ist
     pub home: Option<IpAddr>,
     /// Lenkt ein Skript. Er macht Platz, wenn sonst keiner mehr frei ist

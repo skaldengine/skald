@@ -2,6 +2,7 @@
 //!
 //! Erst beweist ein Fremder mit einem Keks, dass seine Adresse stimmt, bis dahin merkt sich der Server nichts und
 //! antwortet mit weniger, als er bekam. Dann folgt Noise `NXpsk2`, danach ist alles verschlüsselt.
+mod folk;
 pub(crate) mod greet;
 mod guest;
 mod host;
@@ -9,12 +10,15 @@ mod pass;
 mod seat;
 #[cfg(test)]
 mod tests;
+mod wish;
 
+pub use folk::{Bar, Folk, Who, house, own_of, person, today};
 pub use greet::{Info, TAGS, ask, is_wave, read_ask, read_tell, tell, wave};
-pub use guest::{Guest, Phase, Wish};
+pub use guest::{Guest, Phase};
 pub use host::{Host, News, Rules};
 pub use pass::{Pass, stamp};
 pub(crate) use seat::Gate;
+pub use wish::Wish;
 
 use crate::secret::Key;
 
@@ -29,6 +33,8 @@ pub fn number(text: &str) -> u64 {
 }
 /// Abschied eines Servers, nach dem es bei seinem Nachfolger weitergeht
 pub const LEFT: &str = "host left";
+/// Abschied eines Servers, der gleich wieder da ist: Wer einen Platz hatte, klopft weiter an
+pub const RESTART: &str = "the server restarts";
 /// Längster Name eines Spielers in Bytes
 pub const NAME: usize = 32;
 /// Zeichen, die niemand sieht oder die den Text danach umdrehen: Damit täuscht man andere über einen Namen

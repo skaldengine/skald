@@ -212,6 +212,7 @@ impl Net {
             watch: o.watch,
             known: self.memory.all(),
             heir: None,
+            own: None,
             room: inside,
         };
         let door = Guest::new(wish, self.now);

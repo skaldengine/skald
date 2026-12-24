@@ -1,8 +1,7 @@
-//! Spielstände auf der Platte: eine Datei je Platz, mit Prüfsumme, nebenher geschrieben und erst am Ende umbenannt.
-//! Bricht der Strom ab, gilt der Stand davor. Ohne Ordner (Bots, Prüfungen) bleibt alles im Speicher.
+//! Spielstände auf der Platte: eine Datei je Platz (`file`), nebenher geschrieben. Ohne Ordner (Bots, Prüfungen) bleibt
+//! alles im Speicher.
+use super::file::{Head, Slot, Store, pack, read, write};
 use anyhow::{Context, Result, ensure};
-use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, value::RawValue};
 use skald_render::Sheet;
 use std::{
     collections::BTreeMap,
@@ -15,36 +14,6 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-/// Was die Auswahl eines Spielstands zeigt
-#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Head {
-    pub slot: String,
-    /// Name, den das Skript vergibt, zum Beispiel der Ort
-    pub name: String,
-    pub scene: String,
-    /// Gespielte Sekunden
-    pub played: f64,
-    /// Zeitpunkt in Sekunden seit 1970
-    pub when: u64,
-    /// Der wievielte Spielstand dieses Spiels. Entscheidet bei gleicher Zeit, welcher neuer ist
-    pub count: u64,
-    pub version: u32,
-    /// Fassung des Spiels, die ihn geschrieben hat. Nur eine Auskunft, geprüft wird `version`
-    pub game_version: String,
-    /// Von selbst entstanden
-    pub auto: bool,
-    /// Freie Angaben des Skripts
-    pub info: Value,
-    /// Bild daneben, nur der Dateiname
-    pub picture: Option<String>,
-}
-type Store = Map<String, Value>;
-#[derive(Clone)]
-struct Slot {
-    head: Head,
-    store: Store,
-}
 #[derive(Default)]
 pub struct Saves {
     dir: Mutex<Option<PathBuf>>,
@@ -63,54 +32,6 @@ enum Job {
     Done(Sender<()>),
 }
 
-#[derive(Serialize, Deserialize)]
-struct File<'a> {
-    /// Aufbau der Datei
-    skald: u32,
-    sum: String,
-    head: Head,
-    #[serde(borrow)]
-    store: &'a RawValue,
-}
-fn sum(t: &str) -> String {
-    let h = t.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
-    format!("{h:016x}")
-}
-fn pack(s: &Slot) -> Result<String> {
-    let store = serde_json::value::to_raw_value(&s.store)?;
-    Ok(serde_json::to_string(&File { skald: 1, sum: sum(store.get()), head: s.head.clone(), store: &store })?)
-}
-fn unpack(t: &str) -> Result<Slot> {
-    let f: File = serde_json::from_str(t)?;
-    ensure!(f.skald == 1, "written by a newer version of the engine");
-    ensure!(f.sum == sum(f.store.get()), "the checksum does not match, the file is damaged");
-    Ok(Slot { head: f.head, store: serde_json::from_str(f.store.get())? })
-}
-fn backup(p: &Path) -> PathBuf {
-    p.with_extension("bak")
-}
-/// Datei lesen, ist sie beschädigt, die Fassung davor
-fn read(p: &Path) -> Result<Slot> {
-    let one = |p: &Path| unpack(&std::fs::read_to_string(p)?);
-    one(p).or_else(|e| {
-        let old = one(&backup(p)).with_context(|| format!("{}: {e:#}, and there is no good copy", p.display()))?;
-        log::warn!("{}: {e:#}. Using the version before it.", p.display());
-        Ok(old)
-    })
-}
-fn write(p: &Path, t: &str) -> std::io::Result<()> {
-    use std::io::Write;
-    let tmp = p.with_extension("tmp");
-    let mut f = std::fs::File::create(&tmp)?;
-    f.write_all(t.as_bytes())?;
-    f.sync_all()?;
-    drop(f);
-    // Nur einen heilen Stand als Rückhalt behalten
-    if std::fs::read_to_string(p).is_ok_and(|t| unpack(&t).is_ok()) {
-        skald_files::replace(p, &backup(p))?;
-    }
-    skald_files::replace(&tmp, p)
-}
 /// Namen, die auf jeder Platte gehen
 fn check(slot: &str) -> Result<()> {
     let good = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';

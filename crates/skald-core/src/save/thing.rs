@@ -155,6 +155,10 @@ impl Thing {
     /// Was seit `base` anders ist
     pub fn since(&self, base: &Self) -> Map<String, Value> {
         let mut m = Map::new();
+        // Das meiste steht noch da wie am Anfang
+        if self == base {
+            return m;
+        }
         let mut put = |k: &str, new: bool, v: Value| {
             if new {
                 m.insert(k.into(), v);
