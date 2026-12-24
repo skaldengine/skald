@@ -64,6 +64,10 @@ impl Settle {
         self.last[part] = out;
         out
     }
+    /// Das war zuletzt zu sehen, auch wenn es ein anderer gerechnet hat
+    pub fn last(&mut self, part: usize, was: (Quat, Vec3)) {
+        self.last[part] = was;
+    }
     /// Läuft gerade ein Übergang?
     pub fn busy(&self) -> bool {
         RATE * self.t < 8.0
