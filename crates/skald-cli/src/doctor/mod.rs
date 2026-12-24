@@ -73,7 +73,9 @@ fn place(wish: Option<&Path>, notes: &Path) -> Result<PathBuf> {
 pub fn facts(root: &Workspace) -> Result<Value> {
     let all = cards()?;
     let best = all.iter().filter(|c| c.lacks_2d.is_empty());
-    let best = best.max_by_key(|c| (c.lacks.is_empty(), c.kind == "discrete", c.vram));
+    // Dieselbe Reihenfolge wie `Card::best` in skald-gpu
+    let own = |c: &CardInfo| ["integrated", "discrete"].iter().position(|k| *k == c.kind).map_or(0, |i| i + 1);
+    let best = best.max_by_key(|c| (c.kind != "software", c.lacks.is_empty(), own(c), c.vram));
     let layer = skald_gpu::has_validation(&root.engine("tools/vksdk/Bin"));
     let warnings = ill::warnings(&all, best);
     Ok(json!({

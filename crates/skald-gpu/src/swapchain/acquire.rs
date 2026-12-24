@@ -50,7 +50,7 @@ impl Swapchain {
                     continue;
                 }
                 Err(vk::Result::ERROR_OUT_OF_DATE_KHR) => Ok(None),
-                Err(e) => Err(e.into()),
+                Err(e) => self.gpu.told(Err(e)),
             };
         }
     }

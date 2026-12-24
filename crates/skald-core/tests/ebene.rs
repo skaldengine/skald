@@ -66,6 +66,7 @@ fn a_flat_scene_goes_back_and_does_the_same_again() {
         g.world.borrow_mut().go_back(&kept);
         assert_eq!(all(&g), before);
         assert_eq!(g.eval("return canvas.gravity, canvas.zoom").unwrap(), "30 1");
+        assert!(g.eval("canvas.zoom = 0 / 0").is_err(), "a zoom that is no number");
         assert!(once(&mut g) == first, "it goes on differently");
     }
 }

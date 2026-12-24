@@ -6,7 +6,7 @@ pub use acquire::Shot;
 pub(crate) use pacer::Pacer;
 
 use crate::{Gpu, Image, Use};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ash::{khr, vk};
 use parking_lot::Mutex;
 use std::sync::{Arc, atomic::AtomicU32};
@@ -152,16 +152,23 @@ impl Swapchain {
                 matches!(f.format, vk::Format::B8G8R8A8_UNORM | vk::Format::R8G8B8A8_UNORM)
                     && f.color_space == vk::ColorSpaceKHR::SRGB_NONLINEAR
             };
-            let fmt = wide.map_or_else(|| formats.iter().find(plain).copied().unwrap_or(formats[0]), |w| w.0);
+            let fmt = wide.map(|w| w.0).or_else(|| formats.iter().find(plain).or(formats.first()).copied());
+            let fmt = fmt.context("The graphics driver offers no picture format for this window.")?;
             let extent = if caps.current_extent.width != u32::MAX {
                 caps.current_extent
             } else {
-                vk::Extent2D { width: size.0, height: size.1 }
+                let (lo, hi) = (caps.min_image_extent, caps.max_image_extent);
+                let fit = |v: u32, lo: u32, hi: u32| if v == 0 { 0 } else { v.min(hi).max(lo) };
+                vk::Extent2D { width: fit(size.0, lo.width, hi.width), height: fit(size.1, lo.height, hi.height) }
             };
             if extent.width == 0 || extent.height == 0 {
                 return Ok(());
             }
             let mode = *self.sync.modes().iter().find(|m| modes.contains(m)).unwrap_or(&vk::PresentModeKHR::FIFO);
+            // Undurchsichtig, wo es das gibt. Sonst das Erste, was der Treiber kann: Das Bild ist überall deckend
+            use vk::CompositeAlphaFlagsKHR as Alpha;
+            let opaque = [Alpha::OPAQUE, Alpha::INHERIT, Alpha::PRE_MULTIPLIED, Alpha::POST_MULTIPLIED];
+            let opaque = opaque.into_iter().find(|a| caps.supported_composite_alpha.contains(*a));
             let max = if caps.max_image_count == 0 { 8 } else { caps.max_image_count };
             let old = self.raw;
             // Eins ist zu sehen, je zwei gehören zum vorigen und zum nächsten gezeichneten Bild
@@ -183,7 +190,7 @@ impl Swapchain {
                     .image_array_layers(1)
                     .image_usage(vk::ImageUsageFlags::TRANSFER_DST | vk::ImageUsageFlags::COLOR_ATTACHMENT)
                     .pre_transform(caps.current_transform)
-                    .composite_alpha(vk::CompositeAlphaFlagsKHR::OPAQUE)
+                    .composite_alpha(opaque.unwrap_or(Alpha::OPAQUE))
                     .present_mode(mode)
                     .clipped(true)
                     .old_swapchain(old),

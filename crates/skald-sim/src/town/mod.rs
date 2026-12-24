@@ -155,6 +155,7 @@ impl Town {
             at = std::time::Instant::now();
         };
         self.fresh(s);
+        self.let_go(s);
         lap(3, &mut self.spent);
         self.hunger(s);
         let t = &s.tables[PEOPLE];
@@ -206,6 +207,20 @@ impl Town {
             self.congest();
         }
         self.spent[3] += at.elapsed().as_nanos() as u64;
+    }
+    /// Wen eine Regel fortnimmt: Bett, Arbeit, Geld und Karren gehen mit
+    fn let_go(&mut self, s: &mut Stage) {
+        if s.leaving.is_empty() {
+            return;
+        }
+        for (t, id) in std::mem::take(&mut s.leaving) {
+            match (t, s.tables[t].at(id)) {
+                (PEOPLE, Some(r)) => self.die(s, r, "died"),
+                (HOUSES, Some(h)) => self.take_down(s, h),
+                _ => {}
+            }
+        }
+        self.fresh(s);
     }
     /// Staus in die Wege einrechnen, reihum
     fn congest(&mut self) {
