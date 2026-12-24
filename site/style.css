@@ -121,4 +121,5 @@ article td:first-child code { overflow-wrap: normal; }
   .docs .top { gap: 1rem; grid-template-columns: auto minmax(0, 1fr); }
   #found { position: fixed; top: 4rem; max-height: calc(100vh - 4rem); border-width: 0 0 1px; }
   .docs .top nav { display: none; }
+  article td:first-child code { overflow-wrap: anywhere; }
 }
