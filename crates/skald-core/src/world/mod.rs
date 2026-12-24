@@ -19,6 +19,7 @@ mod kind;
 mod lens;
 mod lights;
 mod mire;
+mod mixed;
 mod mood;
 mod mount;
 mod others;
