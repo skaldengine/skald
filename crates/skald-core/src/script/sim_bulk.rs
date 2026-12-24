@@ -3,13 +3,13 @@ use super::{
     R,
     access::V3,
     error::{bad, err},
-    sim::{SimU, free, living},
+    sim::{SimU, free, living, obey},
     sim_net::rule,
 };
 use crate::sim::Living;
 use glam::Vec2;
 use mlua::{Buffer, UserDataMethods};
-use skald_sim::{Ask, rule::CELLS, table::Data};
+use skald_sim::{Ask, Deed, rule::CELLS, table::Data};
 
 pub(super) fn columns<M: UserDataMethods<SimU>>(m: &mut M) {
     m.add_method("column", |lua, _, (kind, formula): (String, String)| {
@@ -28,12 +28,10 @@ pub(super) fn columns<M: UserDataMethods<SimU>>(m: &mut M) {
             if bytes.len() != n * 4 {
                 return bad(format!("the buffer has {} bytes, '{kind}' has {n} rows of 4 bytes", bytes.len()));
             }
+            let real = matches!(l.sim.stage.tables[t].cols[c].data, Data::F(_));
             let new = bytes.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]));
-            match &mut l.sim.stage.tables[t].cols[c].data {
-                Data::F(v) => v.iter_mut().zip(new).for_each(|(v, x)| *v = x),
-                Data::U(v) => v.iter_mut().zip(new).for_each(|(v, x)| *v = x.max(0.0) as u32),
-            }
-            Ok(())
+            let vals = new.map(|x| if real { x.to_bits() } else { x.max(0.0) as u32 }).collect();
+            obey(l, Deed::Write { table: t as u32, col: c as u32, rows: n as u32, vals }).map(drop)
         })
     });
 }
@@ -48,11 +46,9 @@ pub(super) fn ground<M: UserDataMethods<SimU>>(m: &mut M) {
     m.add_method("paint", |lua, _, (name, p, r, v): (String, V3, f32, f32)| {
         rule(lua, |l, _| {
             layer(l, &name)?;
-            let (c, g) = (free(l, CELLS, &name)?, l.sim.stage.ground);
-            let to = l.sim.stage.tables[CELLS].f_mut(c);
-            let at = Vec2::new(p.0.x, p.0.z);
-            g.within(at, r.max(g.cell * 0.71)).for_each(|(c, _)| to[c] = v);
-            Ok(())
+            let col = free(l, CELLS, &name)? as u32;
+            let at = [p.0.x.to_bits(), p.0.z.to_bits()];
+            obey(l, Deed::Paint { col, at, r: r.to_bits(), v: v.to_bits() }).map(drop)
         })
     });
 }

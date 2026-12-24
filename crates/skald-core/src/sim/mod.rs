@@ -17,6 +17,7 @@ mod solid;
 mod step;
 
 pub use report::{field, person};
+pub(crate) use share::Changed;
 pub use sight::{Sight, Sights};
 
 use crate::{

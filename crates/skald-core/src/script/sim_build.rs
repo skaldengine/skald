@@ -3,14 +3,14 @@ use super::{
     R,
     access::V3,
     error::{bad, err},
-    sim::{SimU, living, number, row},
+    sim::{SimU, living, number, obey, row},
     sim_net::{ask, rule, spots},
 };
 use crate::sim::{Ghost, Living, code};
 use glam::{Vec2, Vec3};
 use mlua::{Lua, LuaSerdeExt, Table, UserDataFields, UserDataMethods, Value};
 use skald_render::{PlanLine, rgba};
-use skald_sim::{Town, rule::Stage, share::Wish, town::col::HOUSES};
+use skald_sim::{Deed, Done, Town, rule::Stage, share::Wish, town::col::HOUSES};
 
 fn town<T>(l: &mut Living, f: impl FnOnce(&mut Town, &mut Stage) -> R<T>) -> R<T> {
     let s = &mut l.sim;
@@ -19,9 +19,10 @@ fn town<T>(l: &mut Living, f: impl FnOnce(&mut Town, &mut Stage) -> R<T>) -> R<T
         None => bad("this simulation has no town: it needs at least one [building.…]"),
     }
 }
-/// Ob es ging, und wenn etwas im Weg steht, was
-fn went(r: anyhow::Result<bool>) -> (bool, Option<String>) {
-    r.map_or_else(|e| (false, Some(e.to_string())), |yes| (yes, None))
+/// Dem Befehl folgen: ob es ging, und wenn etwas im Weg steht, was
+fn went(l: &mut Living, w: Wish) -> (bool, Option<String>) {
+    let done = l.sim.obey(Deed::Wish(w));
+    done.map_or_else(|e| (false, Some(e.to_string())), |d| (d != Done::No, None))
 }
 fn flat(p: V3) -> Vec2 {
     Vec2::new(p.0.x, p.0.z)
@@ -35,12 +36,8 @@ pub(super) fn fields<F: UserDataFields<SimU>>(f: &mut F) {
     f.add_field_method_set("money", |lua, _, v: f64| {
         let v = number(v)?;
         rule(lua, |l, _| {
-            town(l, |t, _| {
-                let more = v - t.books.money;
-                t.books.town("script", more);
-                t.books.flow("script", more as f32);
-                Ok(())
-            })
+            town(l, |_, _| Ok(()))?;
+            obey(l, Deed::Money(v.to_bits())).map(drop)
         })
     });
     f.add_field_method_get("goods", |lua, _| living(lua, |l, _| town(l, |t, _| Ok(t.list.goods.clone()))));
@@ -64,13 +61,13 @@ pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
         if ask(lua, || Wish::Undo)? {
             return Ok((true, None));
         }
-        living(lua, |l, _| town(l, |t, s| Ok(went(t.undo(s)))))
+        living(lua, |l, _| town(l, |_, _| Ok(())).map(|_| went(l, Wish::Undo)))
     });
     m.add_method("redo", |lua, _, ()| {
         if ask(lua, || Wish::Redo)? {
             return Ok((true, None));
         }
-        living(lua, |l, _| town(l, |t, s| Ok(went(t.redo(s)))))
+        living(lua, |l, _| town(l, |_, _| Ok(())).map(|_| went(l, Wish::Redo)))
     });
     m.add_method("explain", |lua, _, id: u64| {
         living(lua, |l, _| {
@@ -164,12 +161,11 @@ fn houses<M: UserDataMethods<SimU>>(m: &mut M) {
             return Ok((None, no));
         }
         living(lua, |l, _| {
-            town(l, |t, s| {
-                let k = named(t.list.works.iter().map(|w| &w.name), &kind, "building")?;
-                Ok(match t.build(s, k, flat(p), yaw.unwrap_or(0.0)) {
-                    Ok(id) => (Some(code(HOUSES, id)), None),
-                    Err(e) => (None, Some(e.to_string())),
-                })
+            town(l, |t, _| named(t.list.works.iter().map(|w| &w.name), &kind, "building"))?;
+            Ok(match l.sim.obey(Deed::Wish(wish())) {
+                Ok(Done::New(t, id)) => (Some(code(t, id)), None),
+                Ok(_) => (None, None),
+                Err(e) => (None, Some(e.to_string())),
             })
         })
     });
@@ -201,19 +197,18 @@ fn houses<M: UserDataMethods<SimU>>(m: &mut M) {
         living(lua, |l, _| Ok(l.lines = out))
     });
     m.add_method("demolish", |lua, _, id: u64| {
-        let (t, row) = crate::sim::decode(id);
-        if t != HOUSES {
+        if crate::sim::decode(id).0 != HOUSES {
             return bad("sim:demolish takes a building. For a street use sim:demolish_road(pos)");
         }
         if ask(lua, || Wish::Demolish { id })? {
             return Ok(());
         }
-        living(lua, |l, _| town(l, |t, s| t.demolish(s, row).map_err(err)))
+        living(lua, |l, _| obey(l, Deed::Wish(Wish::Demolish { id })).map(drop))
     });
     m.add_method("ignite", |lua, _, id: u64| {
         rule(lua, |l, _| {
             let Some((HOUSES, r)) = row(l, id) else { return bad("only buildings can be set on fire") };
-            town(l, |t, s| Ok(t.ignite(s, r)))
+            obey(l, Deed::Ignite(r as u32)).map(drop)
         })
     });
 }
@@ -228,21 +223,20 @@ fn streets<M: UserDataMethods<SimU>>(m: &mut M) {
             return bad("a street needs at least two points");
         }
         let (why, cost, line, done, width) = living(lua, |l, w| {
-            let follows = l.follows(w);
-            let (way, mut done, width) = town(l, |t, s| {
+            let (mut way, width) = town(l, |t, s| {
                 let k = named(t.roads.names.iter(), &kind, "road")?;
-                let mut way = t.way(s, k, &points);
-                let mut done = false;
-                if !only && !follows && way.why.is_empty() {
-                    match t.road(s, k, &points) {
+                Ok((t.way(s, k, &points), t.roads.kinds[k].width))
+            })?;
+            let mut done = false;
+            if !only && way.why.is_empty() {
+                let wish = Wish::Road { kind: kind.clone(), points: spots(&points) };
+                done = l.ask(w, || wish.clone());
+                if !done {
+                    match l.sim.obey(Deed::Wish(wish)) {
                         Ok(_) => done = true,
                         Err(e) => way.why = e.to_string(),
                     }
                 }
-                Ok((way, done, t.roads.kinds[k].width))
-            })?;
-            if !only && way.why.is_empty() && !done {
-                done = l.ask(w, || Wish::Road { kind: kind.clone(), points: spots(&points) });
             }
             let line: Vec<V3> = way.curve.pts.iter().map(|p| V3(Vec3::new(p[0], w.ground(p[0], p[1]), p[1]))).collect();
             Ok((way.why, way.money, line, done, width))
@@ -256,12 +250,8 @@ fn streets<M: UserDataMethods<SimU>>(m: &mut M) {
         if ask(lua, || Wish::DemolishRoad { at: flat(p).into() })? {
             return Ok(true);
         }
-        living(lua, |l, _| {
-            town(l, |t, s| match t.roads.nearest(flat(p), 8.0) {
-                Some(h) => t.demolish_road(s, h.spot.seg).map(|_| true).map_err(err),
-                None => Ok(false),
-            })
-        })
+        let wish = Wish::DemolishRoad { at: flat(p).into() };
+        living(lua, |l, _| obey(l, Deed::Wish(wish)).map(|d| d != Done::No))
     });
     // Nächste Stelle auf einer Straße: Ort, Richtung, Abstand
     m.add_method("nearest_road", |lua, _, (p, r): (V3, Option<f32>)| {
@@ -282,10 +272,11 @@ fn streets<M: UserDataMethods<SimU>>(m: &mut M) {
             return Ok(Default::default());
         }
         living(lua, |l, _| {
-            town(l, |t, s| {
-                let k = kind.map(|k| named(t.list.zones.iter().map(|z| &z.0), &k, "zone")).transpose()?;
-                Ok(t.mark(s, k, &points))
-            })
+            if let Some(k) = &kind {
+                town(l, |t, _| named(t.list.zones.iter().map(|z| &z.0), k, "zone"))?;
+            }
+            let done = obey(l, Deed::Wish(Wish::Zone { kind, area: spots(&points) }))?;
+            Ok(if let Done::Many(n) = done { n } else { 0 })
         })
     });
 }

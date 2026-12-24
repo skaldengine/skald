@@ -4,6 +4,7 @@
 //! Weiß nichts von Bildern, Skripten und Szenen. Beschreibung für Benutzer: docs/en/simulation.md
 pub mod chance;
 mod clock;
+mod deed;
 pub mod desc;
 mod exact;
 pub mod flow;
@@ -17,10 +18,12 @@ pub mod share;
 mod sim;
 mod spots;
 pub mod table;
+pub mod together;
 pub mod town;
 pub mod trial;
 
 pub use clock::Clock;
+pub use deed::{Deed, Done};
 pub use desc::SimDesc;
 pub use ground::{Flat, Ground, Land};
 pub use layer::{Layer, LayerDesc};

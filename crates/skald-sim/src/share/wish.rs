@@ -1,6 +1,5 @@
 //! Worum ein Gast bittet. Ob es geschieht, entscheidet der Server, und dort gelten dieselben Regeln wie für ihn.
-use crate::{Id, Sim, town::col::HOUSES};
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Result, ensure};
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -21,6 +20,8 @@ const GROUP: usize = 1 << 16;
 pub enum Wish {
     /// Alles noch einmal schicken
     Again,
+    /// Nicht mitrechnen, nur hören, was sich ändert: Hier käme etwas anderes heraus, oder es dauert zu lange
+    News,
     Build {
         kind: String,
         at: [f32; 2],
@@ -59,7 +60,7 @@ impl Wish {
     /// Eins aus [`ASKS`], leer = darum darf jeder immer bitten
     pub fn what(&self) -> &'static str {
         match self {
-            Wish::Again => "",
+            Wish::Again | Wish::News => "",
             Wish::Build { .. } => "build",
             Wish::Demolish { .. } | Wish::DemolishRoad { .. } => "demolish",
             Wish::Road { .. } => "road",
@@ -116,6 +117,38 @@ impl Wish {
             _ => &[],
         }
     }
+    /// Sind alle Zahlen darin Zahlen?
+    pub fn is_real(&self) -> bool {
+        let more = match self {
+            Wish::Build { yaw: v, .. } | Wish::Speed(v) => *v,
+            _ => 0.0,
+        };
+        more.is_finite() && self.spots().iter().flatten().all(|v| v.is_finite())
+    }
+    /// Kann ein Gast so etwas bitten?
+    pub(crate) fn check(&self) -> Result<()> {
+        ensure!(self.is_real(), "this is no place");
+        if matches!(self, Wish::Road { .. } | Wish::Zone { .. }) {
+            ensure!((2..=POINTS).contains(&self.spots().len()), "a street or area takes 2 to {POINTS} points");
+        }
+        Ok(())
+    }
+    /// Dieselbe Bitte mit allen Orten in diesem Rechteck
+    pub(crate) fn within(&self, lo: Vec2, hi: Vec2) -> Self {
+        let mut w = self.clone();
+        let on = |p: &mut [f32; 2]| *p = Vec2::from(*p).clamp(lo, hi).into();
+        match &mut w {
+            Wish::Build { at, yaw, .. } => {
+                on(at);
+                *yaw %= 360.0;
+            }
+            Wish::DemolishRoad { at } => on(at),
+            Wish::Send { to, .. } => on(to),
+            Wish::Road { points: all, .. } | Wish::Zone { area: all, .. } => all.iter_mut().for_each(on),
+            _ => {}
+        }
+        w
+    }
     /// Die Angaben dazu, für Skripte
     pub fn args(&self) -> Value {
         match serde_json::to_value(self) {
@@ -124,106 +157,6 @@ impl Wish {
         }
     }
 }
-/// Der wievielte so heißt. Der Name kommt von draußen und kann lang sein
-fn named<'a>(mut all: impl Iterator<Item = &'a String>, what: &str, name: &str) -> Result<usize> {
-    let k = all.position(|a| a == name);
-    k.with_context(|| format!("there is no [{what}.{}]", name.chars().take(40).collect::<String>()))
-}
-impl Sim {
-    /// Gibt es, wovon die Bitte spricht? Erst dann wird ein Skript gefragt: Es darf sich auf seine Namen verlassen
-    pub fn knows(&self, w: &Wish) -> Result<()> {
-        ensure!(w.spots().iter().flatten().all(|v| v.is_finite()), "this is no place");
-        if matches!(w, Wish::Road { .. } | Wish::Zone { .. }) {
-            let n = w.spots().len();
-            ensure!((2..=POINTS).contains(&n), "a street or area takes 2 to {POINTS} points");
-        }
-        let town = self.town.as_ref();
-        let list = || town.context("this simulation has no town");
-        let found = match w {
-            Wish::Build { kind, .. } => named(list()?.list.works.iter().map(|w| &w.name), "building", kind),
-            Wish::Road { kind, .. } => named(list()?.roads.names.iter(), "road", kind),
-            Wish::Zone { kind: Some(k), .. } => named(list()?.list.zones.iter().map(|z| &z.0), "zone", k),
-            _ => Ok(0),
-        };
-        found.map(|_| ())
-    }
-    /// Tun, worum jemand bat. Der Fehler sagt, warum es nicht geht
-    pub fn grant(&mut self, w: &Wish) -> Result<()> {
-        self.knows(w)?;
-        let g = self.stage.ground;
-        // Zahlen kommen von draußen: Weit außerhalb ist außerhalb
-        let edge = Vec2::splat(g.cell * 4.0);
-        let on = |p: &[f32; 2]| Vec2::from(*p).clamp(g.from - edge, g.to() + edge);
-        let line = |all: &[[f32; 2]]| all.iter().map(on).collect::<Vec<Vec2>>();
-        match w {
-            Wish::Again => return Ok(()),
-            Wish::Speed(v) => {
-                ensure!(v.is_finite(), "this is no speed");
-                self.clock.speed = v.clamp(0.0, 1000.0);
-                return Ok(());
-            }
-            Wish::Pause(v) => {
-                self.clock.paused = *v;
-                return Ok(());
-            }
-            Wish::Send { ids, to } => {
-                let to = on(to);
-                return self.told(ids).into_iter().try_for_each(|(t, rows)| self.send(t, &rows, to));
-            }
-            Wish::Halt { ids } => {
-                self.told(ids).into_iter().for_each(|(t, rows)| self.halt(t, &rows));
-                return Ok(());
-            }
-            _ => {}
-        }
-        let s = &mut self.stage;
-        let Some(t) = &mut self.town else { bail!("this simulation has no town") };
-        match w {
-            Wish::Build { kind, at, yaw } => {
-                let k = named(t.list.works.iter().map(|w| &w.name), "building", kind)?;
-                let yaw = if yaw.is_finite() { yaw % 360.0 } else { 0.0 };
-                t.build(s, k, on(at), yaw)?;
-            }
-            Wish::Demolish { id } => {
-                let (table, id) = ((id >> 32) as usize, Id(*id as u32));
-                ensure!(table == HOUSES && s.tables[HOUSES].at(id).is_some(), "this building is gone");
-                t.demolish(s, id)?;
-            }
-            Wish::Road { kind, points } => {
-                let k = named(t.roads.names.iter(), "road", kind)?;
-                let p = line(points);
-                let long: f32 = p.windows(2).map(|e| e[0].distance(e[1])).sum();
-                ensure!(long < (g.to() - g.from).element_sum() * 2.0, "too long for one street");
-                t.road(s, k, &p)?;
-            }
-            Wish::DemolishRoad { at } => {
-                let hit = t.roads.nearest(on(at), 8.0).context("there is no street here")?;
-                t.demolish_road(s, hit.spot.seg)?;
-            }
-            Wish::Zone { kind, area } => {
-                let find = |n: &String| named(t.list.zones.iter().map(|z| &z.0), "zone", n);
-                let k = kind.as_ref().map(find).transpose()?;
-                t.mark(s, k, &line(area));
-            }
-            Wish::Undo => ensure!(t.undo(s)?, "there is nothing to undo"),
-            Wish::Redo => ensure!(t.redo(s)?, "there is nothing to redo"),
-            _ => {}
-        }
-        Ok(())
-    }
-    /// Zeilen je Tabelle, ohne die, die es nicht mehr gibt
-    fn told(&self, ids: &[u64]) -> Vec<(usize, Vec<usize>)> {
-        let row = |v: &u64| {
-            let t = (v >> 32) as usize;
-            Some((t, self.stage.tables.get(t)?.at(Id(*v as u32))?))
-        };
-        let mut all: Vec<(usize, usize)> = ids.iter().filter_map(row).collect();
-        all.sort_unstable();
-        all.dedup();
-        all.chunk_by(|a, b| a.0 == b.0).map(|c| (c[0].0, c.iter().map(|r| r.1).collect())).collect()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

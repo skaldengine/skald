@@ -10,6 +10,7 @@ use crate::{
     rule::{Ask, CELLS, Happening, Rule, Stage},
     series::Series,
     table::Id,
+    together::Past,
     town::Town,
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -59,6 +60,12 @@ pub struct Sim {
     pub town: Option<Town>,
     /// Regeln fragen, wo Menschen und Karren gerade sind: jeden Schritt nachsehen
     follow: bool,
+    /// Andere rechnen mit: Was befohlen wird, steht hier, bis sie es wissen
+    pub(crate) past: Option<Past>,
+    /// Diese hier rechnet mit, was ein anderer befiehlt
+    pub(crate) led: bool,
+    /// Was beim Laden eines älteren Spielstands keinen Platz mehr fand, je ein Satz
+    pub lost: Vec<String>,
 }
 
 impl Sim {
@@ -188,6 +195,7 @@ impl Sim {
         if tick % self.clock.ticks(1.0).max(1) == 0 {
             self.note();
         }
+        self.check();
     }
     /// Zahlen dieser Stunde festhalten
     fn note(&mut self) {

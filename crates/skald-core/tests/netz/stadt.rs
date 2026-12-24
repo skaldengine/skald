@@ -1,4 +1,5 @@
-//! Eine Simulation für alle: Der Server rechnet, die Mitspieler sehen dieselbe Stadt und bauen mit.
+//! Eine Simulation für alle: Die Mitspieler sehen dieselbe Stadt wie der Server und bauen mit. Ob nur er rechnet
+//! oder alle, darf niemand merken.
 use super::{Party, opts, run, say, world_of};
 
 const NET: &str = "players = 4\nhand_over = true\n";
@@ -34,10 +35,18 @@ const SEEN: &str = "return sim:count('buildings'), sim:count('people'), sim:coun
 
 #[test]
 fn everybody_builds_the_same_town() {
-    let files = [("net.toml", NET), ("scenes/s.toml", SCENE), ("sims/dorf.toml", SIM), ("scripts/s.luau", SCRIPT)];
-    let a = world_of("netz_stadt", &files);
+    build_together("netz_stadt", SIM);
+}
+#[test]
+fn everybody_calculates_the_same_town() {
+    build_together("netz_stadt_alle", &format!("[share]\nway = \"together\"\n{SIM}"));
+}
+fn build_together(name: &str, sim: &str) {
+    let files = [("net.toml", NET), ("scenes/s.toml", SCENE), ("sims/dorf.toml", sim), ("scripts/s.luau", SCRIPT)];
+    let a = world_of(name, &files);
     let mut p = Party::new(&a, &opts(2, 0.03, 60, false)).unwrap();
     run(&mut p, &a, 2.0);
+    assert_eq!(say(&mut p.guests[0], "return sim.loaded"), "1");
     // Was schon hier nicht geht, wird gar nicht erst erbeten
     let why = say(&mut p.guests[0], "return select(2, sim:build('hut', v3(10, 0, 45)))");
     assert!(why.contains("street"), "{why}");

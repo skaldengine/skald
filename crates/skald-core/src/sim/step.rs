@@ -9,7 +9,7 @@ impl World {
     pub(crate) fn step_sim(&mut self) {
         let Some(mut l) = self.sim.take() else { return };
         let wind = self.wind();
-        l.sim.wind = Vec2::new(wind.x, wind.z) * 0.25;
+        l.sim.blow(Vec2::new(wind.x, wind.z) * 0.25);
         let before = l.sim.clock.tick as f32 + l.sim.clock.part();
         let follows = l.follows(self);
         l.share.advance(&mut l.sim, follows, self.dt);
