@@ -124,6 +124,10 @@ impl Studio {
         }
         self.build.is_some() || self.now.as_ref().is_some_and(|n| n.left > 0) || ed.library.thumbs.waiting() > 0
     }
+    /// Läuft ein Effekt oder eine Bewegung in der Vorschau? Das endet nie von selbst, und Kacheln warten so lange
+    pub fn plays(&self) -> bool {
+        self.build.is_none() && self.now.as_ref().is_some_and(|n| n.entry.is_none() && n.want.runs())
+    }
     /// Zeigt die Bühne auch die neue Fassung dieses Effekts?
     fn fits(&self, a: &Assets, w: &Want) -> bool {
         let Room::Open(e) = &self.room else { return true };
