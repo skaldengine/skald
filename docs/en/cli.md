@@ -44,6 +44,7 @@ Brings a model, a figure or a motion of another program into the game chosen wit
 | `--masks` | off | The vertex colours are [Skald masks](architecture.md#skraw-source-mesh), not a colour |
 | `--calm` | off | Cut-out parts do not sway in the wind |
 | `--no-motions` | off | Only the model, not its animations |
+| `--watch` | off | Stay, and import again [whenever the file is saved](importing.md#on-every-save). Without `FILE` for everything that was ever imported |
 | `--replace` | off | Take the place of [something from another file](importing.md#importing-again) that has the same name |
 | `--motions` | off | Only the animations, not the model |
 
@@ -52,6 +53,10 @@ It writes `models/<name>.skraw`, the texture sets, sections in `materials.toml`,
 **Skeletons.** A human skeleton is recognised by its bone names: Mixamo, Unreal, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, Synty and similar, also skeletons named after joints (`Knee` instead of `Shin`). A `.vrm` file says itself which bone is which. If bones are not recognised, the import lists them: assign them in a TOML file, `fore_l = "MyElbowL"`, and pass it with `--bones FILE`. Feet that hang on the root for the controls of another program are put back on the shins. The skeleton is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files. Check the printed roles. [Characters of your own](own-characters.md) goes through it step by step. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
 
 **Motions.** A file with a skeleton and animations brings both. `--motions`, a `.bvh` or `.vrma` file or a `.toml` recipe bring in only recorded animation, a folder with `--motions` those of all its files. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
+
+### `skald blender`
+
+Writes the [add-on for Blender](importing.md#from-blender), `skald-blender.zip` or the file named with `-o`. Every save in Blender then brings the model into the game.
 
 ### `skald motions [NAME…]`
 

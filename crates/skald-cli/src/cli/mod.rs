@@ -43,6 +43,8 @@ enum Cmd {
     },
     /// Bring a model (.glb, .gltf, .vrm, .fbx, .obj) with materials, textures and skeleton into a game, or motions (also .bvh)
     Import(import::Opts),
+    /// Write the add-on for Blender: every save there brings the model into the game
+    Blender(tools::blender::Opts),
     /// List recorded motions, or draw them as a sheet
     Motions(tools::motions::Opts),
     /// List cars, measure them on a test field, compare them. No graphics card needed
@@ -178,6 +180,9 @@ pub fn run() -> Result<()> {
     }
     if let Cmd::Pack(p) = &c.cmd {
         return tools::pack::run(p);
+    }
+    if let Cmd::Blender(o) = &c.cmd {
+        return tools::blender::run(o);
     }
     if let Cmd::Directory(o) = &c.cmd {
         return net::directory(o);

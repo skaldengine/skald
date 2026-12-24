@@ -23,11 +23,13 @@ skald import chair
 | `.bvh` | [Recorded motion](motion.md#import) |
 | A folder | [Everything in it](#a-whole-folder) at once |
 
+In Blender, an [add-on](#from-blender) does all of this on every save.
+
 Compressed glTF files are fine: `EXT_meshopt_compression` (gltfpack) and `KHR_draco_mesh_compression` are unpacked. The game stores its meshes compressed in its own way, so nothing is gained by it either.
 
 Pictures may be PNG, JPEG, WebP, TGA, BMP, KTX2 (with or without Basis Universal) or DDS (BC1 to BC5, BC7 and uncompressed), inside the model or next to it. They all become PNG in `textures/`. Pictures packed for the graphics card have already lost detail, so take PNG if you can choose. Pictures with light values (BC6H, EXR), cube maps and Photoshop files are refused, and the message says what to save instead.
 
-`.blend`, `.max`, `.ma` and `.usd` files belong to their programs. Export a `.glb` there.
+`.blend`, `.max`, `.ma` and `.usd` files belong to their programs. Export a `.glb` there, and let [`--watch`](#on-every-save) bring it into the game.
 
 Metres stay metres. glTF looks along +z and Skald along −z, so everything is turned by 180°. For a human or animal skeleton the engine sees from left and right, or from the head, which way it faces.
 
@@ -216,6 +218,38 @@ Only the file a model came from replaces it. If another file would get the same 
 To forget your changes to a material, delete its section and import again. Sections the import did not write stay untouched, so do materials from games made before Skald remembered its imports.
 
 Where everything came from is written in `imports.toml` in the folder of the game. Keep it in your version control, it is not part of the finished game. Do not edit pictures in `textures/` that come from a model. Give your own version another name and put that into the material.
+
+## On every save
+
+```sh
+skald import chair.glb --watch     # this file, a folder works as well
+skald import --watch               # everything that is in imports.toml
+```
+
+The command stays, and what you save is imported again with the options of the last time. A running `skald dev` or `skald edit` shows the new model at once: the form, its materials, its pictures and the collider of its prefab. In a folder, files that are added come along too. If a file is damaged or only half written, the message says so, and the next save tries again. Ctrl+C ends it.
+
+For a `.gltf` its `.bin` is watched too, for an `.obj` its `.mtl`. Pictures next to the model are not: save the model after you have painted. Without a file name, sources on another drive and motions without a model are left out, name those.
+
+### From Blender
+
+`skald blender` writes an add-on for Blender 4.2 and later. Drag `skald-blender.zip` into the window of Blender, press N in the 3D view and open the tab *Skald*. *Bring into the game* does it once, *On every save* whenever you press Ctrl+S. Blender goes on working meanwhile, and the panel says what the import had to remark.
+
+| In the panel | |
+|---|---|
+| Game | The folder with `game.toml`. If the `.blend` file lies anywhere in the game, for example in `art/`, it is found by itself |
+| Bring: one model | Everything visible becomes one model, the world origin of Blender is its origin |
+| Each collection | Every collection at the top becomes a model with its name. Good for a kit of walls and floors in one file |
+| Each object | As `--split`: every object is a model that stands on its own origin |
+| A scene | As `--scene`: everything at its place, with lamps, sun, cameras and [what moves](#things-that-move) |
+| Options | Anything else [`skald import`](cli.md#skald-import-file) knows, such as `--calm` |
+
+The add-on exports a `.glb` into `art/blender/` of the game and calls `skald import` with it. The folder `art` is not part of the finished game. Keep the files in your version control, then everybody can import again without Blender.
+
+- Forward is −y in Blender, as for its own figures. It becomes −z in the game.
+- Modifiers are applied, except on files with shape keys, where Blender cannot do that. The panel says when it matters.
+- Hidden objects stay at home. Name a simple body `UCX_…` if the thing should [collide](#ready-to-be-placed) with it, and leave it visible.
+- Only materials that glTF knows arrive: the *Principled BSDF* with values or pictures. Bake what comes out of other nodes.
+- With the add-on you do not need `--watch` for the same files.
 
 ## Damaged and very large files
 

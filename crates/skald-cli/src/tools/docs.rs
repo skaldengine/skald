@@ -100,6 +100,7 @@ const ALIAS: &[(&str, &str)] = &[
     ("blender", "importing"),
     ("mixamo", "own-characters"),
     ("vrm", "own-characters"),
+    ("blender", "importing"),
     ("rig", "own-characters"),
     ("fsr", "upscaling"),
     ("dlss", "upscaling"),
