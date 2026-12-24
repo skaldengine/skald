@@ -33,7 +33,7 @@ impl Together {
         let w = Weather::parse(&wish.line)?;
         let players = if wish.players == 0 { w.players } else { wish.players };
         let bot = Some(wish.others.clone()).filter(|b| b != STILL && b != SAME);
-        let o = PartyOpts {
+        let mut o = PartyOpts {
             scene: ed.docs.scene.clone(),
             players: 1,
             watchers: 0,
@@ -43,6 +43,8 @@ impl Together {
         };
         let mut party = Party::new(&s.e.a, &o)?;
         party.even();
+        // Alle, die noch kommen, spielen mit. Wer über diese Zahl hinausgeht, sähe nur zu
+        o.players = players;
         let line = wish.line.clone();
         let mut t = Self { party, o, wish: Wish { players, ..wish }, shown: 1, line, kb: Default::default() };
         // Wer zusieht, wie ein Testspieler spielt, will ihn überall sehen. Sonst sitzt am ersten Platz ein Mensch
