@@ -39,7 +39,7 @@ frame/tracks.rs TrailPush trail.slang Push
 frame/bend.rs Push own_bend.slang Push
 frame/compute.rs Push own_cells_step.slang Push
 frame/compute/specks.rs Push own_specks_step.slang Push
-frame/screens.rs Push own_screen_step.slang Push
+frame/screens/mod.rs Push own_screen_step.slang Push
 frame/ui.rs UiPush ui_shapes.slang Push
 frame/volumes.rs Vol effect_volume.slang Vol
 frame/develop/data.rs DevelopGpu develop_data.slang Develop
