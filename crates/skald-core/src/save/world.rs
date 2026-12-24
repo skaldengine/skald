@@ -4,7 +4,7 @@
 use super::{
     Remember,
     here::MAPS,
-    thing::{Thing, held, hold, put_on},
+    thing::{Thing, hold},
 };
 use crate::{
     scene::EntityDesc,
@@ -22,7 +22,7 @@ use std::{
 #[derive(Default)]
 pub struct Memory {
     /// Szene oder Zone → Dinge mit Nummer, Schlüssel und Anfang
-    base: BTreeMap<String, Vec<(u32, String, Thing)>>,
+    pub(super) base: BTreeMap<String, Vec<(u32, String, Thing)>>,
     /// Geladener Spielstand: die Kamera und was sonst nur für diesen Augenblick galt
     pub restored: Option<Value>,
     pub remember: Remember,
@@ -77,11 +77,19 @@ impl World {
     /// Unterschiede einer Szene oder Zone aufschreiben
     fn note(&self, place: &str) -> Map<String, Value> {
         let Some(base) = self.memory.base.get(place) else { return Map::new() };
-        let keys: HashMap<u32, &str> = base.iter().map(|(id, k, _)| (*id, &k[..])).collect();
-        // Am Träger zählt nur die Lage zu ihm
+        // Was ein Skript hinstellte, gehört zur Szene und heißt der Reihe nach
+        let own = place == self.scene_name;
+        let made: Vec<(String, &Entity, &(EntityDesc, Thing))> = {
+            let all = own.then(|| self.entities.iter()).into_iter().flatten();
+            let all = all.filter_map(|e| Some((e, &**e.saved.as_ref()?)));
+            all.enumerate().map(|(n, (e, s))| (format!("+{}", n + 1), e, s)).collect()
+        };
+        let mut keys: HashMap<u32, &str> = base.iter().map(|(id, k, _)| (*id, &k[..])).collect();
+        keys.extend(made.iter().map(|(k, e, _)| (e.id, &k[..])));
+        // Am Träger zählt nur die Lage zu ihm. Er kann auch aus der Szene oder einer anderen Zone sein
         let on = |e: &Entity, m: &mut Map<String, Value>| {
             if let Some(a) = &e.attach
-                && let Some(by) = keys.get(&a.parent)
+                && let Some(by) = keys.get(&a.parent).copied().or_else(|| Some(&self.base(a.parent)?.1.1[..]))
             {
                 m.retain(|k, _| k != "pos" && k != "rot");
                 m.insert("held".into(), hold(a, by));
@@ -100,17 +108,14 @@ impl World {
                 out.insert(k.clone(), Value::Object(m));
             }
         }
-        if place == self.scene_name {
-            let mut n = 0;
-            for e in self.entities.iter() {
-                let Some(s) = &e.saved else { continue };
-                let mut m = Thing::of(e).since(&s.1);
-                on(e, &mut m);
-                self.note_broken(e.id, &mut m);
-                m.insert("new".into(), serde_json::to_value(&s.0).unwrap_or_default());
-                n += 1;
-                out.insert(format!("+{n}"), Value::Object(m));
-            }
+        for (k, e, s) in &made {
+            let mut m = Thing::of(e).since(&s.1);
+            on(e, &mut m);
+            self.note_broken(e.id, &mut m);
+            m.insert("new".into(), serde_json::to_value(&s.0).unwrap_or_default());
+            out.insert(k.clone(), Value::Object(m));
+        }
+        if own {
             out.extend(self.note_maps().map(|m| (MAPS.into(), m)));
         }
         out
@@ -210,82 +215,6 @@ impl World {
         self.put_here(&h);
         self.memory.restored = Some(h);
         Ok(())
-    }
-    pub(crate) fn restore_place(&mut self, place: &str) {
-        let saved = self.store.get("_world").and_then(|w| w.get(place)).and_then(Value::as_object).cloned();
-        let Some(saved) = saved else { return };
-        let ids: HashMap<String, u32> =
-            self.memory.base.get(place).into_iter().flatten().map(|(id, k, _)| (k.clone(), *id)).collect();
-        if let Some(m) = saved.get(MAPS) {
-            self.put_maps(m);
-        }
-        for (k, v) in saved.iter().filter(|s| s.0 != MAPS) {
-            let Some(m) = v.as_object() else { continue };
-            let id = match (ids.get(k), m.get("new")) {
-                (Some(id), _) => *id,
-                (None, Some(d)) => match self.revive(d) {
-                    Some(id) => id,
-                    None => continue,
-                },
-                // Steht nicht mehr in der Szene, das Spiel ist neuer als der Spielstand
-                (None, None) => continue,
-            };
-            if m.contains_key("gone") {
-                self.remove(id);
-            } else {
-                self.put_back(id, m, &ids);
-            }
-        }
-        self.move_pegs();
-    }
-    fn revive(&mut self, d: &Value) -> Option<u32> {
-        let d: EntityDesc = serde_json::from_value(d.clone()).ok()?;
-        self.spawn(&d).inspect_err(|e| log::warn!("a saved entity cannot be placed: {e:#}")).ok()
-    }
-    fn put_back(&mut self, id: u32, m: &Map<String, Value>, ids: &HashMap<String, u32>) {
-        if let Some(n) = m.get("model").and_then(Value::as_str)
-            && let Err(e) = self.set_model(id, n)
-        {
-            log::warn!("save: {e:#}");
-        }
-        if let Some(s) = m.get("sprite").and_then(|s| serde_json::from_value(s.clone()).ok())
-            && let Err(e) = self.redraw(id, s)
-        {
-            log::warn!("save: {e:#}");
-        }
-        let on = self.get(id).and_then(|e| e.body.as_ref()).is_some_and(|b| b.on);
-        if let Some(b) = m.get("body") {
-            self.embody(id, b);
-        }
-        let Some(e) = self.get_mut(id) else { return };
-        let (loose, boat) = (e.body.as_ref().is_some_and(|b| b.mass > 0.0), e.boat.is_some());
-        let resized = m.contains_key("scale");
-        put_on(e, m);
-        if let Some(h) = m.get("held") {
-            e.attach = held(h, |k| ids.get(k).copied());
-        }
-        if e.body2.is_some() {
-            let on = m.get("solid").and_then(Value::as_bool).unwrap_or(true);
-            self.body_on(id, on);
-            return;
-        }
-        let want = m.get("solid").and_then(Value::as_bool).unwrap_or(on);
-        let mut fit = Ok(());
-        if on && (!want || loose && resized) {
-            fit = self.collider(id, false);
-        }
-        // Sonst zieht derselbe Körper um: An ihm hängen Gelenke, Räder und der Rumpf eines Boots
-        if let Some(i) = self.index(id).filter(|_| loose || boat) {
-            self.settle_body(i);
-        }
-        if want {
-            fit = fit.and_then(|()| self.collider(id, true));
-        }
-        // Ein Ding ohne Körper ist besser als ein Spielstand, der sich nicht laden lässt
-        if let Err(e) = fit {
-            log::warn!("save: {e:#}");
-        }
-        self.break_again(id, m);
     }
     /// Vom Skript erzeugt mit `save = true`: kommt mit der Beschreibung in den Spielstand
     pub(crate) fn remember_spawned(&mut self, id: u32, d: &EntityDesc) {

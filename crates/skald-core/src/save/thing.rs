@@ -73,6 +73,8 @@ pub struct Thing {
     /// Festkörper an
     solid: Option<bool>,
     body: Option<Solid>,
+    /// Hängt an etwas
+    hung: bool,
     sprite: Option<Paint>,
 }
 /// Kleinere Verschiebungen sind nur das Zittern der Physik
@@ -108,6 +110,7 @@ impl Thing {
             light: e.light.as_ref().map(|l| l.strength()),
             fire: e.fire.map(|f| f.power),
             solid: e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on)),
+            hung: e.attach.is_some(),
             body: e.body.as_ref().map(|b| (b.desc.clone(), b.mass)),
             sprite: e.sprite.as_ref().map(|s| Paint {
                 image: s.desc.image.clone(),
@@ -154,6 +157,7 @@ impl Thing {
         let made = self.body.as_ref().filter(|b| base.body.as_ref().is_none_or(|o| other(b, o)));
         let made = made.map(|(d, mass)| Made { desc: (**d).clone(), mass: *mass });
         put("body", made.is_some(), json!(made));
+        put("free", base.hung && !self.hung, json!(true));
         put("sprite", self.sprite != base.sprite, json!(self.sprite));
         m
     }
