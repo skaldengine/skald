@@ -67,11 +67,12 @@ The price: a small function is not inlined into another module on its own. Write
 
 There is exactly one descriptor set, holding up to 16,384 sampled images, 4,096 storage images, the samplers and the acceleration structures. Shaders index into it. Buffers are not bound at all, they are passed as 64-bit addresses. All pipelines share one layout with 128 bytes of push constants.
 
-Some rules exist because drivers misread correct shaders. All three were found on Intel Arc, driver 101.9150, and cost nothing on other cards:
+Some rules exist because drivers misread correct shaders. All of them were found on Intel Arc, driver 101.9150, and cost nothing on other cards:
 
 - Never cast a pointer to another type and then move it, as in `(Cluster*)(data + a) + b`. Values read through it are wrong, and wrong counts in a mesh shader stop the card. Leave the pointer at the start of its memory, move only the number, and return the structure as a value, as `cluster_at` in `shaders/cluster.slang` does.
 - Never index an array in the push constants with a loop variable. Give every entry its own name.
 - Barriers between steps name `MEMORY_WRITE` as source. With `SHADER_STORAGE_WRITE` alone the next step sometimes reads old data, different in every run. `--validate` reports a missing barrier. `SKALD_STEPS=1` hides it, because it puts a full barrier before every step: if a picture is right with it and wrong without, look for a missing barrier.
+- Never read the pipeline cache with `vkGetPipelineCacheData` while another thread builds a pipeline with it. Vulkan allows it, this driver crashes.
 
 Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers. It collects them until the next dispatch, draw or copy and then records one command for all. Whoever records commands of their own takes the command buffer from `cmd.raw()`, which writes the waiting barriers first.
 

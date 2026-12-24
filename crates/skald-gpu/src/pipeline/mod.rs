@@ -19,15 +19,11 @@ use std::{
     collections::{BTreeSet, HashMap, HashSet},
     path::PathBuf,
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicUsize, Ordering},
     },
-    time::{Duration, Instant},
+    time::Instant,
 };
-
-/// So oft wird beim Übersetzen aufgehoben, was der Treiber schon fertig hat. Wer das Spiel mitten im ersten Start
-/// schließt, fängt dann nicht von vorn an
-const SAVE: Duration = Duration::from_secs(4);
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct Pipe(usize);
@@ -175,17 +171,9 @@ impl Pipelines {
         // denselben Thread, warteten die übrigen Kerne auf sie
         todo.sort_by_cached_key(|(i, _)| std::cmp::Reverse(this.paths.weight(&this.descs[*i], &hashes)));
         crate::LOAD.begin_shaders(todo.len());
-        let saved = Mutex::new(begin);
         let one = |&(i, h): &(usize, u64)| {
             let p = this.build(&this.descs[i], &hashes);
             crate::LOAD.shader();
-            // Nur einer schreibt, die anderen übersetzen weiter
-            if let Ok(mut t) = saved.try_lock()
-                && t.elapsed() > SAVE
-            {
-                this.keep();
-                *t = Instant::now();
-            }
             (i, h, p)
         };
         // Eigene Threads: Der Treiber hält jeden lange fest, und beim Start warten Welt und Modelle auf die gemeinsamen
@@ -231,7 +219,8 @@ impl Pipelines {
         }
         if errs.is_empty() { Ok(names) } else { Err(anyhow!(errs.into_iter().collect::<Vec<_>>().join("\n"))) }
     }
-    /// Was der Treiber übersetzt hat, für den nächsten Start aufheben. Kam nichts dazu, bleibt die Datei: Es sind
+    /// Was der Treiber übersetzt hat, für den nächsten Start aufheben. Nie rufen, solange noch jemand übersetzt: Vulkan
+    /// erlaubt es, der Treiber von Intel stürzt dabei ab (Arc, 101.9150). Kam nichts dazu, bleibt die Datei: Es sind
     /// Dutzende MB, und Neues macht sie immer größer
     fn keep(&self) {
         let Ok(size) = (unsafe { self.cache_size() }) else { return };
