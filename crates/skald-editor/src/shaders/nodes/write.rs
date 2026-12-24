@@ -147,12 +147,12 @@ impl Pen<'_> {
                 (ty, of) = (Ty::Three, "float3");
                 format!("lerp({}, {}, {})", a(0), a(1), a(2))
             }
-            "range" => format!("smoothstep({}, {}, {})", a(1), a(2), a(0)),
+            "range" => format!("smoothstep({}, {}, {})", a(1), a(2), real(a(0).into())),
             "math" => {
                 if args.iter().any(|a| a.1 == Ty::Three) {
                     (ty, of) = (Ty::Three, "float3");
                 }
-                let [a, b] = [0, 1].map(|i| turned(args[i].clone(), ty));
+                let [a, b] = [0, 1].map(|i| real(turned(args[i].clone(), ty)));
                 match n.v.get("op").and_then(|o| o.as_str()).unwrap_or("add") {
                     "add" => format!("{a} + {b}"),
                     "subtract" => format!("{a} - {b}"),
@@ -184,6 +184,10 @@ fn turned((code, from): (String, Ty), to: Ty) -> String {
         (Ty::Three, Ty::One) => format!("dot({code}, float3(.3, .6, .1))"),
         _ => code,
     }
+}
+/// Aus zwei ganzen Zahlen rechnet Slang wieder eine ganze: 1 / 2 wäre 0, und `pow` nimmt sie gar nicht
+fn real(code: String) -> String {
+    if code.chars().all(|c| c.is_ascii_digit() || c == '-') { code + ".0" } else { code }
 }
 fn three(a: &[Value]) -> String {
     let all: Vec<String> = a.iter().take(3).map(|x| short(x.as_f64().unwrap_or_default())).collect();
