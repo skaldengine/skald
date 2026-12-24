@@ -153,7 +153,7 @@ impl World {
         let n = beat(self.time) - beat(self.time - self.dt);
         if n >= 1.0 {
             self.burn(n * BEAT);
-            self.warm(n * BEAT);
+            self.spread_heat(n * BEAT);
         }
     }
     /// Anzünden, ohne Ort unten in der Mitte. Falsch, wenn es nicht brennen kann: verbrannt, unter Wasser, kein Modell

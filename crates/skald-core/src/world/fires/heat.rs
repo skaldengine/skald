@@ -82,7 +82,7 @@ impl World {
         self.flames().iter().filter_map(|f| f.warms(&spot, wind)).map(|w| w.0).sum()
     }
     /// Was neben Flammen steht, wird heiß und fängt Feuer. Alles andere kühlt aus
-    pub(super) fn warm(&mut self, dt: f32) {
+    pub(super) fn spread_heat(&mut self, dt: f32) {
         let hot = if self.fires.kinds.is_empty() { vec![] } else { self.flames() };
         let near = self.heat_up(&hot, dt);
         self.fires.list.retain(|id, b| {
