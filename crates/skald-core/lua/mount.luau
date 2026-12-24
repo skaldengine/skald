@@ -246,6 +246,8 @@ local function housekeep(h, dt)
         end
         h.had = r
     end
+    -- Nach dem Absitzen geht die Kamera zurück, auch wenn niemand mehr nach ihr fragt
+    if h.view and not r then sense.look(h, h.view.of, dt) end
     if client() then return end
     if e.down then h.down = true elseif h.down and not h.dead then h.down = false end
     h.wild = math.max(h.wild - dt, 0)

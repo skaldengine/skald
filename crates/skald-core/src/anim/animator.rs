@@ -3,6 +3,7 @@ pub use super::frame::Footfall;
 pub(super) use super::frame::{Frame, Ground};
 use super::{
     beast::Beast,
+    bounce::Bounce,
     breath::Breath,
     clip::{Clip, EventDesc},
     cloth::{Drape, SheetSim},
@@ -15,7 +16,7 @@ use super::{
     motion::{Aim, Go, Motion, Warp},
     own::Player,
     rig::Rig,
-    saddle::{Bounce, Ride},
+    saddle::Ride,
     settle::{FOOT, Settle},
     side::Side,
     tread::{Probe, Treads},

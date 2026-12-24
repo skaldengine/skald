@@ -5,7 +5,7 @@ local L = {}
 function L.look(h, C, dt)
     local s, o, e = h.s, h.o, h.e
     local r = e.rider
-    h.view = h.view or { dist = C.dist, height = C.height, fov = C.fov, still = 0 }
+    h.view = h.view or { of = C, dist = C.dist, height = C.height, fov = C.fov, still = 0 }
     local v = h.view
     if not r then
         C.dist, C.fov = damp(C.dist, v.dist, 3, dt), damp(C.fov, v.fov, 3, dt)
