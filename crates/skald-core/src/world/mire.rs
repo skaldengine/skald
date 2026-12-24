@@ -106,7 +106,7 @@ impl World {
             // Halbe Breite quer zu einer Richtung, wie bei einer Ellipse
             let wide = |d: Vec2| (d * p.half).length() * 0.9;
             let (len, width) = (wide(way) + run, wide(way.perp()));
-            self.press(Stamp { pos: mid.into(), dir: way.into(), len, width, depth: p.deep, pack: 0.85 });
+            self.stamp(Stamp { pos: mid.into(), dir: way.into(), len, width, depth: p.deep, pack: 0.85 });
         }
     }
 }

@@ -52,7 +52,7 @@ impl UserData for FxU {
         // Abdruck im Schnee
         m.add_method("stamp", |lua, _, t: Table| {
             let s: StampOpts = lua.from_value(Value::Table(t))?;
-            with(lua, |w| w.press(s.stamp()))
+            with(lua, |w| w.stamp(s.stamp()))
         });
     }
 }

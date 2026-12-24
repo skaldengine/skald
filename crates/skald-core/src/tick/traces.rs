@@ -90,7 +90,7 @@ impl World {
     /// Abdruck und Staub. `print = [0, 0, 0]` heißt fester Boden, dann kommt niemand hierher.
     fn imprint(&mut self, f: &Footfall, print: [f32; 3], s: f32, real: Vec3) {
         let d = Quat::from_rotation_y(f.yaw.to_radians()) * Vec3::NEG_Z;
-        self.press(Stamp {
+        self.stamp(Stamp {
             pos: [f.pos.x + d.x * 0.03, f.pos.z + d.z * 0.03],
             dir: [d.x, d.z],
             len: print[0] * s,

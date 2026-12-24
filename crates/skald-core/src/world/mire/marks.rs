@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 impl World {
     /// Füße, Räder, Loses und Skripte drücken etwas in den Boden
-    pub(crate) fn press(&mut self, s: Stamp) {
+    pub(crate) fn stamp(&mut self, s: Stamp) {
         self.stamps.push(s);
         // Beim Nachrechnen eines Netzspiels sind die Spuren schon da, und ohne Bild sieht sie niemand
         if self.fx.muted || self.blind {
