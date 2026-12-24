@@ -109,6 +109,10 @@ impl World {
             (i.xform, i.rt) = (self.drawn(h, g), false);
             i.flags |= I_HELD;
         }
+        // Gerade erst aufgetaucht: Es kommt von nirgendwo her
+        if !s.e.shown {
+            i.prev = i.xform;
+        }
         tune(s, &mut i);
         i
     }

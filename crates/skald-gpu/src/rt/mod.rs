@@ -12,13 +12,24 @@ use crate::{
 };
 use anyhow::Result;
 use ash::vk;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 pub struct Accel {
     pub raw: vk::AccelerationStructureKHR,
     pub addr: u64,
     pub buf: Buffer,
     pub scratch: u64,
+    /// Womit sie gebaut wird: Eine Anpassung muss dasselbe nennen
+    flags: vk::BuildAccelerationStructureFlagsKHR,
+    /// So oft wurde diese Welt gebaut oder angepasst, siehe [`Self::turns`]
+    turns: AtomicU64,
     pub(crate) bin: Bin,
+}
+impl Accel {
+    /// Zählt bei jedem Bau dieser Welt weiter. Steht sie noch da, wo man sie verließ, hat kein anderer etwas eingetragen
+    pub fn turns(&self) -> u64 {
+        self.turns.load(Relaxed)
+    }
 }
 /// Erst die Struktur, danach fällt der Buffer, in dem sie liegt
 impl Drop for Accel {
@@ -73,6 +84,9 @@ impl Gpu {
         count: u32,
         flags: vk::BuildAccelerationStructureFlagsKHR,
     ) -> Result<Accel> {
+        if ty == vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL {
+            self.new_mesh();
+        }
         unsafe {
             let info = vk::AccelerationStructureBuildGeometryInfoKHR::default()
                 .ty(ty)
@@ -102,9 +116,20 @@ impl Gpu {
                 addr,
                 buf,
                 scratch: s.build_scratch_size.max(s.update_scratch_size) + self.limits.scratch_align,
+                flags,
+                turns: AtomicU64::new(0),
                 bin: self.garbage.clone(),
             })
         }
+    }
+    /// Zählt weiter, sobald irgendein Raytracing-Netz entsteht, neu gebaut oder angepasst wird. Eine Welt merkt sich,
+    /// wie groß ihre Netze waren: Nur solange diese Zahl steht, gilt sie noch. Auch ein neues Netz an der Adresse eines
+    /// alten fällt so auf
+    pub fn meshes_built(&self) -> u64 {
+        self.meshes_built.load(Relaxed)
+    }
+    fn new_mesh(&self) {
+        self.meshes_built.fetch_add(1, Relaxed);
     }
     /// Sofort freigeben: nur für Netze, die kein Bild mehr benutzt
     fn free_accels(&self, all: Vec<Accel>) {

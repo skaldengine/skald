@@ -26,6 +26,8 @@ use std::{
 
 /// Größe, für die beim Laden Texturen gewählt werden
 const SIZE: [u32; 2] = [1600, 900];
+/// So lange werden vor dem ersten Bild noch Texturen verfeinert, der Rest kommt, während man schon arbeitet
+const SHARPEN: Duration = Duration::from_millis(150);
 
 pub struct Desk {
     pub shell: Shell,
@@ -113,9 +115,11 @@ impl Desk {
         // Wer im Editor probiert, spielt mit eigenen Spielständen. Ein Lauf aus einem Skript behält keine
         let saves = (!ed.tabs.apart).then(|| ed.dir().join("saves"));
         LOAD.begin(0, 1);
+        // Ein Lauf aus einem Skript braucht jedes Mal dasselbe Bild, ein Mensch will anfangen
+        let limit = if self.shell.fixed { Duration::MAX } else { SHARPEN };
         let work = move || {
             let ahead = Ahead::new(&root, &game, Some(&scene), None)?.lenient(true);
-            let l = Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX)?;
+            let l = Engine::load(&gpu, &root, ahead, SIZE, limit)?;
             saves.iter().for_each(|d| l.open_saves(d));
             Ok(l)
         };

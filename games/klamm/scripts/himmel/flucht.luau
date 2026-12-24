@@ -23,7 +23,7 @@ function M.scheuche(ort, richtung, n, o)
         b.k = rand(0, 20)
         b.warte = rand(0, 0.7)
         s.b[i] = b
-        b.e[b.i].visible = false
+        b.e.visible = false
     end
     table.insert(M.fliehende, s)
     audio:play("vogelschwarm", { pos = ort, vol = clamp((n or 14) / 40, 0.3, 0.8), pitch = 1.05, range = 100 })
@@ -35,7 +35,7 @@ local function flieh_tick(s, dt)
     for _, b in s.b do
         if b.warte > 0 then
             b.warte -= dt
-            if b.warte <= 0 then b.e[b.i].visible = true end
+            if b.warte <= 0 then b.e.visible = true end
             continue
         end
         local z = s.r * 15

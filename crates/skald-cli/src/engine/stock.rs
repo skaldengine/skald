@@ -1,6 +1,7 @@
 //! Was auf der Karte liegt: Fehlendes bestellen, Texturen an die Entfernung anpassen, Unnötiges wieder abgeben.
 use super::{
     detail::{Detail, Gaze, LEAST, level},
+    ripen::Ripen,
     supply::{Job, Piece, Supply},
 };
 use anyhow::Result;
@@ -36,6 +37,7 @@ struct Want {
 }
 pub struct Stock {
     supply: Supply,
+    ripen: Ripen,
     detail: Detail,
     pub need: Needs,
     next: Needs,
@@ -50,6 +52,7 @@ impl Stock {
     pub fn new(gpu: &Arc<Gpu>, a: &Assets) -> Result<Self> {
         Ok(Self {
             supply: Supply::new(gpu, &a.cook)?,
+            ripen: Ripen::new(&a.cook),
             detail: Detail::new(&a.materials()?),
             need: Needs::default(),
             next: Needs::default(),
@@ -57,6 +60,16 @@ impl Stock {
             thrift: 1.0,
             share: 0.84,
         })
+    }
+    /// Vor dem ersten Laden: Wer alles abwartet, bekommt gleich alles. Sonst kommt das erste Bild, sobald es geht
+    pub fn hurry(&self, limit: Duration) {
+        if limit < Duration::MAX {
+            self.supply.soon();
+        }
+    }
+    /// Kommt noch etwas, das zu sehen sein wird?
+    pub fn arriving(&self) -> bool {
+        !self.supply.idle()
     }
     pub fn set_materials(&mut self, m: &[(String, MaterialDesc)]) {
         self.detail = Detail::new(m);
@@ -83,7 +96,9 @@ impl Stock {
             if jobs.is_empty() {
                 self.look(r, w, g, 1);
                 jobs = self.sets(r, &self.need);
-                jobs.extend(self.finer(r));
+                let finer = self.finer(r);
+                let px = |n: &str| r.res.sets.get(n).map_or(0, |s| s.px);
+                jobs.extend(if limit < Duration::MAX { self.ripen.quick(finer, FIRST, px) } else { finer });
             }
             if jobs.is_empty() && self.supply.idle() {
                 return Ok(true);
@@ -143,6 +158,7 @@ impl Stock {
         limit: Duration,
         busy: &dyn Fn() -> bool,
     ) -> Result<()> {
+        self.supply.aside();
         self.look(r, w, g, 1);
         LOAD.begin(3, self.sets(r, &self.need).len() + self.finer(r).len());
         while busy() {
@@ -171,6 +187,9 @@ impl Stock {
             jobs.extend(self.sets(r, &self.next));
             jobs.extend(self.meshes(r, &self.next));
             jobs.extend(self.coarser(r));
+            if jobs.is_empty() && self.supply.idle() {
+                self.ripen.go();
+            }
             self.supply.wish(jobs, r.res.names());
         }
         part!("tidy");

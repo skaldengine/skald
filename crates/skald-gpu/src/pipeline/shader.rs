@@ -4,7 +4,7 @@ use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use rayon::prelude::*;
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeSet, HashMap},
     hash::{Hash, Hasher},
     io::Cursor,
     path::{Path, PathBuf},
@@ -92,6 +92,15 @@ impl ShaderPaths {
         let name = format!("{}_{entry}_{hash:016x}.spv", file.trim_end_matches(".slang").replace('/', "_"));
         let ready = self.ready.join(&name);
         if skald_files::exists(&ready) { ready } else { self.spirv.join(name) }
+    }
+    /// Woran sich ablesen lässt, wie lange diese Pipeline ungefähr dauert: die Länge ihrer übersetzten Shader. Fehlt einer,
+    /// muss er erst durch den Übersetzer, und das dauert am längsten
+    pub(super) fn weight(&self, d: &PipeDesc, hash: &HashMap<String, u64>) -> u64 {
+        let one = |(e, _): &(&str, vk::ShaderStageFlags)| {
+            let file = self.real(d.file, e);
+            skald_files::size(self.spv(file, e, hash[file])).unwrap_or(1 << 32)
+        };
+        d.entries.iter().map(one).sum()
     }
     /// Übersetzter Shader, aus dem Cache oder frisch.
     pub(super) fn code(&self, file: &str, entry: &str, stage: vk::ShaderStageFlags, hash: u64) -> Result<Vec<u32>> {

@@ -13,6 +13,20 @@ fn world(n: usize) -> World {
     }
     w
 }
+/// Wer sich versteckt, woanders hingeht und dort wieder auftaucht, hat keinen Weg hinter sich
+#[test]
+fn what_was_hidden_has_no_way_behind_it() {
+    let mut w = world(3);
+    w.entities.begin();
+    assert!(w.entities[1].shown);
+    w.entities[1].visible = false;
+    w.entities.begin();
+    assert!(!w.entities[1].shown);
+    (w.entities[1].visible, w.entities[1].pos) = (true, Vec3::X);
+    assert!(!w.entities[1].shown, "the picture in which it appears");
+    w.entities.begin();
+    assert!(w.entities[1].shown);
+}
 #[test]
 fn only_what_was_touched_is_looked_at() {
     let mut w = world(100);

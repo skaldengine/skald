@@ -92,6 +92,7 @@ impl Engine {
             ahead.found()?
         };
         let mut stock = Stock::new(gpu, &a)?;
+        stock.hurry(limit);
         stock.enter(base.clone(), Needs::default());
         stock.load_ahead();
         {
