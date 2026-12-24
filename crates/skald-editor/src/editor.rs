@@ -48,6 +48,8 @@ pub enum Ask {
     Stock,
     /// Geänderte Materialien benutzen
     Materials,
+    /// Geänderte Shader des Spiels benutzen, sie sind schon geprüft
+    Shaders,
     /// Dieses Modell aus seinem geänderten Text nebenher neu aufbereiten
     Cook(String),
     Play(crate::play::Start),
@@ -124,6 +126,7 @@ pub struct Editor {
     /// Offenes Skript
     pub code: crate::code::Code,
     pub material: crate::material::Open,
+    pub shaders: crate::shaders::Shaders,
     pub effects: crate::effects::Open,
     pub clips: crate::clips::Clips,
     pub bots: crate::bots::Bots,
@@ -177,6 +180,7 @@ impl Editor {
             data: Default::default(),
             code: Default::default(),
             material: Default::default(),
+            shaders: Default::default(),
             effects: Default::default(),
             clips: Default::default(),
             bots: Default::default(),

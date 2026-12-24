@@ -21,7 +21,7 @@ pub fn go(cx: &mut Cx, at: &str) {
     let split = at.rsplit_once(':').and_then(|(f, n)| Some((f, n.parse::<u32>().ok()?)));
     let (file, line) = split.map_or((at, None), |(f, n)| (f, Some(n)));
     let file = own(cx.ed.docs.p.game(), file);
-    if cx.ed.open_script(&file, line) {
+    if cx.ed.open_script(&file, line) || cx.ed.open_shader(&file, line) {
         return;
     }
     if let Some(n) = line.filter(|_| find::scene(&file) == Some(cx.ed.docs.scene.as_str())) {

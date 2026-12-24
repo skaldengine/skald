@@ -5,6 +5,7 @@ mod panels;
 mod projects;
 mod raster;
 mod search;
+mod shaders;
 mod story;
 
 use raster::Raster;

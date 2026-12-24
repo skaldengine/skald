@@ -2,6 +2,7 @@
 //! Bilder auf einmal, und entsteht erst, wenn jemand etwas sehen will.
 mod air;
 mod renew;
+mod shapes;
 mod stage;
 
 use crate::engine::{Engine, Eye};
@@ -14,7 +15,7 @@ use skald_editor::{
     asset::{Asset, AssetKind},
     egui::ColorImage,
     library::{Entry, SIZE},
-    preview::{Still, Want},
+    preview::{Still, Trial, Want},
 };
 use skald_gpu::{Gpu, Image};
 use stage::{FOV, SCENE, Size};
@@ -61,7 +62,9 @@ pub struct Studio {
     /// Zuletzt gefragt: Dann bleibt das Studio noch eine Weile offen
     asked: Option<Instant>,
     /// Das ließ sich bei diesem Stand des Textes nicht bauen
-    broken: Option<(Asset, u64)>,
+    broken: Option<(Asset, Option<Arc<Trial>>, u64)>,
+    /// Stand der Shader des Spiels: den das Studio benutzt, und den der Editor zuletzt geprüft hat
+    shades: [u64; 2],
     /// Geliehene Materialien. Ein Netz, das noch im Speicher liegt, braucht seine auch später
     lent: stage::Lent,
 }
@@ -74,15 +77,17 @@ impl Studio {
     /// Einmal je Runde. `a`: Dateien des Spiels samt Ungespeichertem. Rückgabe: Es ist noch etwas zu tun
     pub fn step(&mut self, gpu: &Arc<Gpu>, root: &Workspace, a: &Assets, ed: &mut Editor, most: Duration) -> bool {
         let live = ed.preview.want.take();
+        self.shades[1] = ed.shaders.proof.turn;
         let open = live.is_some() || ed.library.thumbs.waiting() > 0 || self.build.is_some();
         if open {
             self.asked = Some(Instant::now());
         }
         match &mut self.room {
             Room::Closed if open => {
+                self.shades[0] = self.shades[1];
                 let (gpu, root, a) = (gpu.clone(), root.clone(), a.clone());
                 let work = move || {
-                    stage::models(&a.cook.made)?;
+                    shapes::models(&a.cook.made)?;
                     let want = wish(ball(), 0.0, 0.0);
                     Engine::studio(&gpu, &root, dress(&a, &want, &Size::default()), SCENE)
                 };
@@ -132,13 +137,13 @@ impl Studio {
     fn fail(&mut self, ed: &mut Editor, e: &anyhow::Error) {
         match self.now.take() {
             Some(Now { entry: Some(n), .. }) => ed.library.thumbs.finish(n, Err(format!("{e:#}"))),
-            Some(n) => self.broken = Some((n.want.asset, self.seen)),
+            Some(n) => self.broken = Some((n.want.asset, n.want.trial, self.seen)),
             None => {}
         }
     }
     fn work(&mut self, a: &Assets, ed: &mut Editor, live: Option<Want>, most: Duration) -> Result<()> {
         self.receive(ed)?;
-        let revision = ed.docs.p.revision();
+        let revision = ed.docs.p.revision() ^ (self.shades[1] << 40);
         // Steht das gewünschte Bild schon fertig da, ist das Studio frei
         if live.is_none()
             && let Some(n) = self.now.as_mut().filter(|n| n.entry.is_none() && n.want.runs())
@@ -149,18 +154,13 @@ impl Studio {
         let live = live.filter(|w| !have(w));
         // Wer live etwas sehen will, geht vor. Dasselbe Ding von der anderen Seite braucht keine neue Bühne
         if let Some(w) = &live {
-            let same = self.now.as_ref().is_some_and(|n| n.entry.is_none() && n.want.asset == w.asset);
+            let stage = |w: &Want| w.trial.as_ref().map(|t| t.scene.clone());
+            let same = |n: &Now| n.entry.is_none() && n.want.asset == w.asset && stage(&n.want) == stage(w);
+            let same = self.now.as_ref().is_some_and(same);
             let (paint, burst) = (w.asset.kind == AssetKind::Material, w.asset.kind == AssetKind::Effect);
             let lives = self.seen == revision || paint || burst && self.fits(a, w) || w.pose.is_some();
             if same && lives {
-                if self.seen != revision {
-                    self.seen = revision;
-                    match () {
-                        _ if paint => self.repaint(a)?,
-                        _ if burst => self.relight(a)?,
-                        _ => self.reanimate(a)?,
-                    }
-                }
+                self.renew(a, w, revision)?;
                 let n = self.now.as_mut().unwrap();
                 if n.want != *w || w.runs() && n.left == 0 {
                     let old = std::mem::replace(&mut n.want, w.clone());
@@ -175,7 +175,9 @@ impl Studio {
                         self.again();
                     }
                 }
-            } else if self.build.is_none() && self.broken.as_ref().is_none_or(|b| *b != (w.asset.clone(), revision)) {
+            } else if self.build.is_none()
+                && self.broken.as_ref().is_none_or(|b| (&b.0, &b.1, b.2) != (&w.asset, &w.trial, revision))
+            {
                 self.seen = revision;
                 self.begin(a, w.clone(), None);
             }
@@ -233,8 +235,10 @@ impl Studio {
         let (a, world, size) = j.join().unwrap_or_else(|_| anyhow::bail!("{name} crashed"))?;
         let n = self.now.as_mut().unwrap();
         (n.size, n.pace) = (size, air::Pace::of(&world, &n.want));
-        // Unterwegs kann ein Material dazugekommen sein
         e.a = a;
+        self.reshade();
+        let Room::Open(e) = &mut self.room else { return Ok(()) };
+        // Unterwegs kann ein Material dazugekommen sein
         let m = e.a.materials()?;
         e.r.res.set_materials(&m)?;
         e.stock.set_materials(&m);

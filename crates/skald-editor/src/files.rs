@@ -54,6 +54,7 @@ impl crate::Editor {
             || self.open_moves(file)
             || self.open_clips(file)
             || self.open_script(file, None)
+            || self.open_shader(file, None)
             || self.open_data(file)
     }
     /// Eine Textdatei des Spiels in dem Programm öffnen, das der Benutzer dafür nimmt. `at`: `scenes/a.toml:12`

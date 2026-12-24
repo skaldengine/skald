@@ -1,5 +1,17 @@
-//! Was der Kommentar hinter einem Wert dem Editor sagt: von wo bis wo er geht, und ob er eine Farbe ist.
-use super::{Kind, OwnValue};
+//! Was der Editor über die Shader wissen will: alle Dateien, und was der Kommentar hinter einem Wert sagt, also von wo bis
+//! wo er geht und ob er eine Farbe ist.
+use super::{Kind, OwnValue, Shelf, is_effect};
+
+impl Shelf {
+    /// Jede lesbare Datei, auch die zum Einbinden und für 2D: Name, Bezeichnung und Text
+    pub fn all(&self) -> impl Iterator<Item = (&str, &str, &str)> {
+        self.sources.iter().filter_map(|(f, s)| Some((f.strip_suffix(".slang")?, s.1.as_str(), s.0.as_str())))
+    }
+    /// Zeichnet diese Datei Bilder in 2D?
+    pub fn is_flat(&self, name: &str) -> bool {
+        self.sources.get(&format!("{name}.slang")).is_some_and(|s| is_effect(&s.0))
+    }
+}
 
 impl OwnValue {
     /// `// width of the cracks, 0 to 1`. `None`: Es steht nicht da, oder der Wert hat keine Grenzen
