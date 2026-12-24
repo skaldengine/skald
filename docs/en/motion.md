@@ -147,6 +147,55 @@ event = [{ t = 0.31, name = "an" }, { t = 0.46, name = "aus" }, { t = 0.6, name 
 
 The way of the recording moves the character like `move` in a clip of poses. Everything that works with clips works with these too: `e:play`, `e:base`, events, `gap`, [`skald/combat`](scripting.md#skaldcombat).
 
+## Which recording fits
+
+A good fighter has five ways to dodge and a dozen to be hit. You do not have to pick one of them in a script. Say what should happen, and the engine takes the recording that comes closest:
+
+```lua
+hero:act("dodge", { way = right * 2.5 })                             -- from all clips with "dodge" in the name
+hero:act("slash", { to = boss.pos + away * 1.3, until = "an" })      -- the slash that gets there
+guard:act("hit", { push = ev.dir * 1.2, at = ev.pos })               -- thrown the way it was pushed
+```
+
+It returns how many seconds the clip takes, and its name. The way of the recording is then bent so that the character [arrives exactly](#arriving-exactly).
+
+| Option | |
+|---|---|
+| `way` or `to` | How far and in which direction, in metres, or the place itself. Direction counts more than distance, since a distance can be stretched |
+| `yaw` | Where the character looks at the end, in degrees |
+| `push`, `at` | A blow in m/s and where it strikes. Compared with where chest and head go in the first moments of a recording: a blow from the left needs one that goes to the right, one to the belly one that folds |
+| `rise` | How much higher it stands afterwards |
+| `until` | The place counts at this event. Clips without it are out |
+| `within`, `most`, `fade`, `speed`, `hold` | As with `e:play` |
+
+The pose counts too. If the left foot is in front, a recording that begins with the left foot in front wins, or a later moment of one from which the movement goes on without a jerk. The start is never moved past the first event. The same clip twice in a row costs a little, so two equal ones take turns. A clip that stays in place is a bad match for `way`, so keep the way of a recording when you import it.
+
+By default the clips are found by name, word by word: `dodge` finds `dodge_left` and `roll_dodge2`, `hit` does not find `white`. To choose them yourself, name them in the file of the character:
+
+```toml
+# characters/hero.toml
+[act.dodge]
+mirror = true                # every clip also with sides swapped: two recordings cover four directions
+
+[act.slash]
+clips = ["slash_*", "thrust"]
+```
+
+| Key | Default | |
+|---|---|---|
+| `clips` | by name | Names from `anims/`. `*` stands for any characters |
+| `mirror` | false | Also use each one with left and right swapped, called `<clip>_mirrored`. For recordings of people. A weapon changes hands with it, so not for blows with a sword |
+| `swing` | 30 | If no recording goes exactly there, the character turns by up to this many degrees |
+| `fade` | 0.12 | Seconds from the old movement into the new one |
+
+If the wrong one plays, look at the list: `skald eval "return world:find('hero'):acts('dodge', { way = v3(2,0,0) })"` shows every clip with its `cost`, the best first, and plays nothing. A cost of 1 is a difference that is easy to see. If even the best one costs more than 3, a recording is missing.
+
+Some names the engine plays by itself once they are in the file: `[act.flinch]`, `[act.stagger]` and `[act.knee]` when [something hits](physics.md#hits) the character, `[act.mantle]`, `[act.vault]` and others when it [climbs](traversal.md#recordings-for-climbing).
+
+When the recording is over and a [movement graph](moves.md) takes over again, walking goes on with the foot that is in front, not with the first step of the walk.
+
+In a game with several players, decide on the server. The choice depends on the pose, and the pose is not the same everywhere.
+
 ## Getting around
 
 `moves/<name>.toml` describes how a character walks, runs, stops, turns and stands, and what lies on top of that: [Movement graphs](moves.md).
@@ -161,6 +210,8 @@ The way of the recording moves the character like `move` in a clip of poses. Eve
 | `e.heading` | Where the character is turning to, in degrees. `turn()` sets it. |
 | `e.effort` | Out of breath, 0 to 1. Rises by itself while the character runs or goes uphill, falls while it rests. Set it after a fight |
 | `e:play(clip, { to, yaw, from, until, most, within })` | Arrive exactly, see below |
+| `e:act(name, { way, to, yaw, push, at, … })` | Do something and let the engine [find the recording](#which-recording-fits) |
+| `e:acts(name, …)`, `e:can(name)` | What it could choose from, the best first, without playing it. Is there anything at all? |
 | `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top, for example a wave or a limp. One per slot, `nil` takes it away. A clip with one key is a pose and stays, others end by themselves unless they have `loop`. |
 | `e:reach("hand_r", target, { fade, weight, rot, at, to, round, bone })` | Bring a hand to a place in the world or to an entity and keep it there, or to a [bar](moves.md#hands-on-things) that it slides along. `nil` lets go. |
 | `e:aim(target)`, `world:pair(name, a, b)` | [Aiming](moves.md#aiming), [two characters](moves.md#two-characters) at once |
