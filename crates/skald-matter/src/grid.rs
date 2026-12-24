@@ -22,7 +22,8 @@ impl Piece {
 pub fn bond(p: Vec2, n: [i32; 2], shift: f32, size: f32) -> Piece {
     let y = p.y * n[1] as f32;
     let row = y.floor();
-    let x = p.x * n[0] as f32 + row * shift;
+    // Der Versatz der Reihe innerhalb der Kachel: Sonst trüge ein Stück jenseits des Randes eine andere Nummer
+    let x = p.x * n[0] as f32 + row.rem_euclid(n[1] as f32) * shift;
     let (col, at) = (x.floor(), Vec2::new(x - x.floor(), y - row));
     let far = at.min(1.0 - at) * size / Vec2::new(n[0] as f32, n[1] as f32);
     Piece { id: ((col as i32).rem_euclid(n[0]), (row as i32).rem_euclid(n[1])), at, edge: far.min_element() }
@@ -84,6 +85,15 @@ pub fn hexagons(p: Vec2, n: [i32; 2], size: f32) -> Piece {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Verbogene Stellen fallen über den Rand der Kachel, und unter einem Dachziegel schaut der nächste hervor
+    #[test]
+    fn a_bond_goes_on_beyond_the_edge() {
+        for k in 0..400 {
+            let p = Vec2::new((k % 20) as f32 + 0.5, (k / 20) as f32 + 0.5) / 20.0;
+            let id = |p: Vec2| bond(p, [10, 12], 0.5, 1.8).id;
+            assert!(id(p) == id(p + Vec2::Y) && id(p) == id(p - Vec2::Y) && id(p) == id(p + Vec2::X), "{p}");
+        }
+    }
     #[test]
     fn uneven_pieces_fill_the_row() {
         for k in 0..2000 {
