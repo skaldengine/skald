@@ -3,6 +3,7 @@ use super::{
     Job,
     convert::{Cut, has_faces},
     looks::free,
+    lost::Lost,
     merge::foreign,
     prefab::{body, text},
     slug,
@@ -27,9 +28,16 @@ pub fn run(j: &Job) -> Result<()> {
     let (mut done, mut taken) = (BTreeSet::new(), BTreeSet::new());
     let (mut names, mut notes) = (vec![], BTreeSet::new());
     let mut materials: BTreeMap<String, String> = BTreeMap::new();
+    let mut lost = Lost::default();
     for k in things {
         let own = free(own_name(&j.name, &file.nodes[k].name, names.len()), &mut taken);
-        let mut i = file.convert(Cut::One(k))?;
+        let mut i = match file.convert(Cut::One(k)) {
+            Ok(i) => i,
+            Err(e) => {
+                lost.add(&own, &e);
+                continue;
+            }
+        };
         let (_, s) = center(&mut i.mesh);
         j.write_sets(&i, |s| done.contains(s))?;
         done.extend(i.sets.iter().map(|s| s.name.clone()));
@@ -48,7 +56,8 @@ pub fn run(j: &Job) -> Result<()> {
         names.push(own);
         notes.append(&mut i.notes);
     }
-    ensure!(!names.is_empty(), "The file contains no objects");
+    lost.check(!names.is_empty())?;
+    notes.extend(lost.notes());
     j.add_materials(&Vec::from_iter(materials), &mut notes)?;
     if !j.doc.lamps(&file.nodes).is_empty() {
         notes.insert("The lamps of the file are left out with --split".into());

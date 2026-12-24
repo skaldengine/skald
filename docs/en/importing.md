@@ -229,7 +229,7 @@ A file from the internet cannot be trusted, so every length, number and referenc
 | Distance from the origin | 1000 km. Beyond it the unit is wrong, use `--scale` |
 | Length of a motion | One hour |
 
-Paths in a file are not trusted either. Pictures, buffers and `.mtl` files are only read below the folder of the model. If a path leads elsewhere, like `../../wood.png` or `C:\work\wood.png`, only its last part counts, and a file of this name next to the model is taken. The one exception is pictures of [FBX](#fbx) and OBJ files, which are also looked for by name one folder up. Scenes of Godot and Unity read nothing outside their project. A model whose picture is missing arrives without it, and the import names the picture.
+Paths in a file are not trusted either. Pictures, buffers and `.mtl` files are only read below the folder of the model. If a path leads elsewhere, like `../../wood.png` or `C:\work\wood.png`, only its last part counts, and a file of this name next to the model is taken. The one exception is pictures of [FBX](#fbx) and OBJ files, which are also looked for by name one folder up. Scenes of Godot and Unity read nothing outside their project. A model with a picture that is missing or damaged arrives without it, and the import says which one it is. With `--scene` and `--split` the same goes for a single object that cannot be read.
 
 ## Materials
 

@@ -119,6 +119,19 @@ local function shorten(l, most)
         l.people[all[i].name] = nil
     end
 end
+-- Alle Gegner sind fort: Ihre Seiten zählen als die letzten, sonst schützte Gehen vor der Niederlage
+local function deserted(g, sides)
+    local r, by = g.ranks, {}
+    for _, x in r.gone do
+        if sides[1].name == x.side then continue end
+        local t = by[x.side] or { sum = 0, n = 0 }
+        t.sum, t.n = t.sum + (x.p.rating or r.first), t.n + 1
+        by[x.side] = t
+    end
+    for name, t in by do
+        table.insert(sides, { name = name, rating = t.sum / t.n, people = {}, won = false, wins = -1, score = -1 })
+    end
+end
 local function finish(g, winner)
     local r, s = g.ranks, g.s
     local span = math.max(s.ran - r.began, 0.01)
@@ -147,6 +160,7 @@ local function finish(g, winner)
             at[name] = #sides
         end
     end
+    if #sides == 1 then deserted(g, sides) end
     if #sides < 2 then return end
     local all, l = lists(r.board)
     l.matches += 1

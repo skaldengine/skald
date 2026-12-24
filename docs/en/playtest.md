@@ -140,7 +140,7 @@ The page lists for every style how many runs finished, how much life the foe had
 
 ```toml
 [vary]
-"boss.hp" = "if not store.boss then return end; store.boss.max *= x; return true"
+"boss.hp" = "local b = store.boss; if not b then return end; b.max *= x; store.boss = b; return true"
 ```
 
 ```sh
