@@ -44,6 +44,8 @@ pub struct Stock {
     pub(super) slim: bool,
     /// Absagen der Karte, die schon bedacht sind. Jede lässt den Texturen etwas weniger
     pub(super) refused: u64,
+    /// Bei so vielen Sätzen und Modellen auf der Karte war nichts übrig, was keine Szene braucht
+    pub(super) clean: Option<[usize; 2]>,
     /// Anteil des Grafikspeichers, den das Spiel nutzt
     pub share: f32,
 }
@@ -60,6 +62,7 @@ impl Stock {
             thrift: 1.0,
             slim: false,
             refused: 0,
+            clean: None,
             share: 0.84,
         })
     }
@@ -83,6 +86,7 @@ impl Stock {
     /// `need` gehört jetzt auf die Karte, `next` schon einmal, sobald sonst nichts fehlt
     pub fn enter(&mut self, need: Needs, next: Needs) {
         (self.need, self.next) = (need, next);
+        self.clean = None;
     }
     /// Fehlt ein Modell oder eine Textur ganz?
     pub fn lacks(&self, r: &Renderer) -> bool {
