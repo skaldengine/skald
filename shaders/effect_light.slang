@@ -15,7 +15,13 @@ float3 somewhere(inout uint s) {
 /// r: Radius des Teilchens. first: noch kein Verlauf, an den es anschließen könnte
 void light_up(inout Part p, float r, bool first, inout uint s) {
     Frame* f = pc.f;
-    float3 o = p.pos + somewhere(s) * r * .5;
+    float3 off = somewhere(s) * r * .5;
+    if (lies(kind_of(p)->look)) {
+        // Knapp über der Ebene, sonst begänne die Hälfte der Strahlen im Boden
+        float3 n = unpack_n(p.plane_n);
+        off += n * (.04 - dot(off, n));
+    }
+    float3 o = p.pos + off;
     float sun = shadowed(f, o, f->sun_dir, .03, 220, 1) ? 0 : cloud_shade(f, p.pos);
     float3 up = somewhere(s);
     up.y = abs(up.y) + .25;
