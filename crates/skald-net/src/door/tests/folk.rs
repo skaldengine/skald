@@ -60,6 +60,8 @@ fn barred_and_new_people_stay_outside_and_a_ban_ends() {
     s.run(2.0);
     assert!(s.over(0).contains("does not let you in"), "{}", s.over(0));
     s.host.0.folk.as_mut().unwrap().pardon(&who(1), &[house]);
+    // Erst weg mit der alten Leitung: Sie nähme die neue unter derselben Adresse mit
+    s.guests.clear();
     s.guests = vec![(Guest::new(known("d", 4), s.now), s.air.wire(addr(20)))];
     s.run(2.0);
     assert!(matches!(s.guests[0].0.phase, Phase::In(_)));
@@ -71,7 +73,7 @@ fn a_server_that_restarts_with_its_key_is_found_again() {
     let pair = s.host.0.rules.pair.clone();
     let (h, w) = &mut s.host;
     h.close(RESTART, w, s.now);
-    s.run(0.07);
+    s.run(0.04);
     assert_eq!(s.guests[0].0.phase, Phase::Knocking);
     let mut h = Host::new(Rules { pair, ..rules(4) });
     h.folk = Some(Folk::default());
