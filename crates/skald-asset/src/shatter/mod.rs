@@ -5,6 +5,7 @@ mod cells;
 mod clay;
 mod cut;
 mod desc;
+pub mod frame;
 mod pattern;
 mod sheet;
 mod solid;
