@@ -25,11 +25,15 @@ impl Help {
 }
 
 impl Car {
+    /// Vier Räder, vorn gelenkt
+    pub fn on_wheels(&self) -> bool {
+        self.desc.lean.is_none() && self.desc.belts.is_none()
+    }
     /// Gas und Bremse, wie sie wirken: Rückwärts tauschen sie bei Automatik die Rollen, im Stand hält der Wagen sich fest
     pub(super) fn feet(&self) -> (f32, f32) {
         let Pedals { throttle, brake, .. } = self.pedals;
         let (t, b) = if self.auto && self.s.gear < 0 { (brake, throttle) } else { (throttle, brake) };
-        let still = self.auto && t < 0.02 && self.s.vel.length() < 0.6 && self.s.air == 0.0;
+        let still = self.auto && !self.pivots() && t < 0.02 && self.s.vel.length() < 0.6 && self.s.air == 0.0;
         // Der Begrenzer der Boxengasse nimmt das Gas weg
         let t = t.min(((self.cap - self.speed()) * 0.7).clamp(0.0, 1.0));
         let (t, b) = match &self.desc.lean {
@@ -84,7 +88,7 @@ impl Car {
         let k = self.help.stability.max(if self.pedals.pilot { 0.4 } else { 0.0 });
         let local = self.s.rot.inverse() * self.s.vel;
         let v = -local.z;
-        if k <= 0.0 || v < 6.0 || self.s.air > 0.0 || self.desc.lean.is_some() {
+        if k <= 0.0 || v < 6.0 || self.s.air > 0.0 || !self.on_wheels() {
             return [0.0; 4];
         }
         let grip = self.grip.iter().sum::<f32>() / self.desc.mass;

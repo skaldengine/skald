@@ -44,6 +44,8 @@ impl Car {
         self.gearbox(h);
         if self.desc.lean.is_some() {
             self.lean_in(all, h);
+        } else if self.desc.belts.is_some() {
+            self.levers(h);
         } else {
             self.steering(all.get(self.out.wheels[0].surface), h);
         }

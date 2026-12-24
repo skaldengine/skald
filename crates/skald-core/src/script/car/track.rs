@@ -78,6 +78,7 @@ pub(in crate::script) fn describe(kind: &str, t: &Table, by: u32) -> R<()> {
             t.set("speed", value)?;
             t.set("with", t.get::<Value>("by")?)?;
         }
+        "thrown" => t.set("speed", value)?,
         "part" => {
             t.set("speed", value)?;
             t.set("thing", t.get::<Value>("by")?)?;

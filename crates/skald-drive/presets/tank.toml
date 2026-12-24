@@ -1,0 +1,83 @@
+# Leichtes Kettenfahrzeug mit Dieselmotor. Jedes „Rad“ ist eine halbe Kette: `track`, `radius` und `width` gelten für
+# Laufrollen und Kette, `wheelbase` ist die halbe Länge, mit der die Kette aufliegt
+preset = "tank"
+title = "Tracked vehicle"
+mass = 24000
+balance = 0.5
+centre = 1.0
+size = [6.2, 3.1, 2.5]
+clearance = 0.42
+wheelbase = 1.9
+eyes = [-0.6, 2.3, -1.2]
+[belts]
+turn = 45
+force = 120
+rollers = 6
+links = 84
+front = { at = [-2.65, 0.80], radius = 0.33 }
+rear = { at = [2.60, 0.76], radius = 0.31 }
+[front]
+track = 2.6
+radius = 0.33
+width = 0.45
+wheel_mass = 500
+tyre = "belt"
+spring = 420
+damping = [0.45, 0.6]
+bar = 0
+travel = [0.22, 0.12]
+camber = 0.0
+toe = 0.0
+gain = 0.0
+roll_centre = 0.0
+anti = 0.0
+[rear]
+track = 2.6
+radius = 0.33
+width = 0.45
+wheel_mass = 500
+tyre = "belt"
+spring = 420
+damping = [0.45, 0.6]
+bar = 0
+travel = [0.22, 0.12]
+camber = 0.0
+toe = 0.0
+gain = 0.0
+roll_centre = 0.0
+anti = 0.0
+[steering]
+lock = 30
+ackermann = 0.0
+caster = 0
+turns = 1.0
+[engine]
+torque = [[600, 1700], [900, 2700], [1200, 3100], [1700, 3000], [2100, 2550], [2400, 1900]]
+idle = 650
+limit = 2400
+inertia = 3.6
+drag = 420
+turbo = { share = 0.45, from = 900, lag = 0.6 }
+sound = "diesel"
+loud = 0.8
+rough = 0.8
+[gearbox]
+gears = [5.8, 3.6, 2.4, 1.65, 1.15]
+final = 3.6
+reverse = 5.6
+shift = 0.35
+kind = "auto"
+efficiency = 0.80
+[drive]
+layout = "all"
+split = 0.5
+[brakes]
+torque = 90000
+balance = 0.5
+hand = 60000
+abs = false
+[aero]
+drag = 5.5
+front = 0.0
+rear = 0.0
+draft = 0.8

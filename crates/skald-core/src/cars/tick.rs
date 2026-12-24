@@ -29,6 +29,7 @@ impl World {
         if !g.cars.is_empty() {
             if self.dt > 1e-5 {
                 g.crashes(self);
+                g.spills(self);
                 g.laps(self);
                 g.trace(self);
                 g.press(self);
@@ -194,6 +195,7 @@ impl Garage {
             }
             v.parts.iter().for_each(|p| p.show(w, pos, rot, seen));
             v.cabin.show(w, &v.make.desc, &v.car, seen, jumped);
+            v.belts.show(w, &v.car, seen, jumped);
             v.show_scars(w, *id);
             if glides {
                 (v.car.s.pos, v.car.s.rot) = real;

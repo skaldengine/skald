@@ -13,6 +13,9 @@ eyes = [0.0, 1.44, 0.05]
 [lean]
 most = 48
 quick = 150
+rider = 0.3
+reach = 0.16
+throws = 6
 [front]
 track = 0.04
 radius = 0.300

@@ -1,6 +1,7 @@
 //! Autos und Rennstrecken als reine Rechnung: Fahrwerk, Reifen, Antrieb, Hilfen, Straße, Ideallinie, Fahrer. Weiß nichts
 //! von Dingen, Skripten und der Physik der Engine. Gleiche Eingaben ergeben immer dasselbe.
 //! Achsen wie überall: Meter, y oben, vorn ist −z, rechts +x.
+pub mod belt;
 pub mod car;
 pub mod desc;
 pub mod measure;

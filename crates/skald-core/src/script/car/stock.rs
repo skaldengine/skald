@@ -1,6 +1,10 @@
 //! Reifen, Benzin und Boxenstopps eines Autos.
 use super::{
-    super::{R, access::attempt, error::bad},
+    super::{
+        R,
+        access::{V3, attempt},
+        error::bad,
+    },
     CarRef, change, info, see, unit, value,
 };
 use crate::world::World;
@@ -21,6 +25,12 @@ pub(super) fn fields<F: UserDataFields<CarRef>>(f: &mut F) {
         |v| (v.car.cap < f32::MAX).then_some(v.car.cap),
         |v, x: Option<f32>| v.car.cap = x.map_or(f32::MAX, |x| x.max(1.0)),
     );
+    info(f, "rider", |v| V3(v.car.rider()));
+    // Tempo der Ketten links und rechts, nil bei Rädern
+    info(f, "belts", |v| {
+        let r = v.make.desc.front.radius;
+        v.make.desc.belts.as_ref().map(|_| [0, 1].map(|i| v.car.s.wheels[i].spin * r).to_vec())
+    });
     info(f, "tyres", |v| v.tyres.to_vec());
     // Die, mit denen das Auto gebaut wird
     info(f, "make_tyres", |v| vec![v.make.desc.front.tyre.clone(), v.make.desc.rear.tyre.clone()]);

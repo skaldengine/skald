@@ -2,6 +2,7 @@
 //! Ansehen, Klang und Spuren. Eine Szene ohne Autos und ohne Strecke hat keine Garage und zahlt nichts.
 mod ahead;
 mod back;
+mod belts;
 mod cabin;
 mod crash;
 mod floor;
@@ -15,6 +16,7 @@ mod ruts;
 mod scars;
 mod soil;
 mod spawn;
+mod spill;
 mod tape;
 mod tick;
 mod wipers;
@@ -67,6 +69,7 @@ pub struct Vehicle {
     pub calipers: [u32; 4],
     pub parts: Vec<Part>,
     pub cabin: cabin::Cabin,
+    pub belts: belts::Belts,
     /// Reifen, die gerade darauf sind, vorn und hinten
     pub tyres: [String; 2],
     /// 0 bis 1
@@ -81,6 +84,8 @@ pub struct Vehicle {
     pub draft: f32,
     /// Zeit, in der es nach einem Zurücksetzen durch andere hindurchfährt
     pub ghost: f32,
+    /// Ein Zweirad liegt, und das ist schon gemeldet
+    lies: bool,
     /// So steht es gerade in der Physik
     through: bool,
     /// Vor dem Schritt der Engine: Ort, Drehung und Tempo, das sie bekommen hat
@@ -112,6 +117,7 @@ impl Vehicle {
     /// Alle Dinge, die am Auto hängen
     pub fn things(&self) -> impl Iterator<Item = u32> {
         let fixed = self.wheels.into_iter().chain(self.calipers).chain(self.cabin.things());
+        let fixed = fixed.chain(self.belts.things());
         fixed.chain(self.parts.iter().map(|p| p.thing)).filter(|t| *t > 0)
     }
 }

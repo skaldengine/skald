@@ -1,5 +1,5 @@
 //! Autos und Straße hinstellen.
-use super::{Garage, Vehicle, cabin::Cabin, model_of, noise::Noise, parts::Part};
+use super::{Garage, Vehicle, belts::Belts, cabin::Cabin, model_of, noise::Noise, parts::Part};
 use crate::{assets::Assets, scene::EntityDesc, world::World};
 use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
@@ -108,6 +108,7 @@ impl World {
             calipers[i] = extra(&ends[i / 2].caliper)?;
         }
         let cabin = Cabin::new(&make.desc, &mut extra)?;
+        let belts = Belts::new(&make.desc, &mut extra)?;
         let mut parts = vec![];
         for p in &make.desc.part {
             parts.push(Part::new(p, extra(&p.model)?));
@@ -129,6 +130,7 @@ impl World {
             calipers,
             parts,
             cabin,
+            belts,
             tyres,
             damage: 0.0,
             scars: Default::default(),
@@ -137,6 +139,7 @@ impl World {
             ahead: None,
             draft: 0.0,
             ghost: 0.0,
+            lies: false,
             through: false,
             sent: (pos, rot, Vec3::ZERO, Vec3::ZERO),
             since_crash: 1.0,

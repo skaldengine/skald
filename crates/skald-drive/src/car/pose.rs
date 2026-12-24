@@ -14,7 +14,7 @@ impl Car {
             (w.travel, w.rate, w.bend, w.spin, w.steer) = (0.0, 0.0, Vec2::ZERO, speed / r, 0.0);
         }
         (s.steer, s.air, s.hold, s.shift) = (0.0, 0.0, 0.0, 0.0);
-        (s.lean, s.down) = (0.0, false);
+        (s.lean, s.down, s.body) = (0.0, false, Vec3::ZERO);
         self.s.gear = self.gear_for(speed);
         self.s.next = self.s.gear;
         self.s.engine = (self.gearbox_speed().abs()).max(self.desc.engine.idle * RPM);

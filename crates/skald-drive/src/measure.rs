@@ -151,7 +151,7 @@ fn circle(
         let bend = 2.0 * (way.x * there.z - way.z * there.x) / there.length_squared();
         let real = -f.car.s.spin.y / speed.max(1.0);
         sum = (sum + (bend - real) * DT * 1.6).clamp(-1.5 / radius, 2.5 / radius);
-        let want = if d.lean.is_some() {
+        let want = if !f.car.on_wheels() {
             f.car.ask(bend + sum)
         } else {
             (d.wheelbase * (bend + sum)).atan() / d.steering.lock.to_radians()

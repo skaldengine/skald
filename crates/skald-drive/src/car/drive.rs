@@ -54,6 +54,11 @@ impl Car {
         if share > 0.0 && share < 1.0 {
             lock(&mut spin, &ease, &front, &rear, &d.drive.centre, pull);
         }
+        let belts = d.belts.is_some();
+        if belts {
+            self.tie(&mut spin, &ease);
+            self.twist(&mut spin, &ease, rolls);
+        }
         // Bremsen
         let hand = self.pedals.hand.clamp(0.0, 1.0) * d.brakes.hand;
         let assist = if d.brakes.abs { 1.0 } else { self.help.abs };
@@ -74,6 +79,9 @@ impl Car {
             let stop = (press + if i >= 2 { hand * 0.5 } else { 0.0 } + extra[i] + r.load * r.radius * r.drag).max(0.0);
             let need = spin[i] / ease[i];
             spin[i] -= need.clamp(-stop, stop) * ease[i];
+        }
+        if belts {
+            self.tie(&mut spin, &ease);
         }
         for i in 0..4 {
             let (r, w) = (&mut rolls[i], &mut self.s.wheels[i]);
@@ -110,7 +118,7 @@ impl Car {
 }
 
 /// Zwei Seiten aneinander binden, höchstens mit dem Moment der Sperre
-fn lock(spin: &mut [f32; 4], ease: &[f32; 4], a: &[usize; 2], b: &[usize], l: &LockDesc, torque: f32) {
+pub(super) fn lock(spin: &mut [f32; 4], ease: &[f32; 4], a: &[usize; 2], b: &[usize], l: &LockDesc, torque: f32) {
     let most = (l.preload + torque.abs() * if torque >= 0.0 { l.power } else { l.coast }).max(0.0);
     if most <= 0.0 {
         return;
