@@ -1,6 +1,6 @@
 //! Alle rechnen alles: mit `model = "rollback"` spult jeder zurück, wenn eine Eingabe anders war als angenommen.
 use super::{Member, Party, SCENE, hilfe, opts, run, say, world_of};
-use skald_core::script::Game;
+use skald_core::{script::Game, world::Goto};
 
 const NET: &str = r#"
 model = "rollback"
@@ -151,6 +151,21 @@ fn lines_break_scenes_change_and_the_host_leaves() {
     run(&mut p, &a, 1.0);
     assert_eq!(say(&mut p.guests[0], "return log[#log], net.online, #world:all('player')"), "closed host left false 1");
     run(&mut p, &a, 1.0);
+}
+/// Auch die Stimmung und die Schwerkraft des Augenblicks, in dem gespeichert wurde
+#[test]
+fn everybody_begins_where_the_save_ends() {
+    let a = world("roll_stand");
+    let mut p = Party::new(&a, &opts(2, 0.0, 30, false)).unwrap();
+    run(&mut p, &a, 1.0);
+    let saved = serde_json::json!({ "_here": { "scene": "zwei", "rules": { "gravity": [0, -3, 0] } } });
+    let goto = Goto { scene: "zwei".into(), seam: None, store: saved.as_object().cloned() };
+    p.host.game.world.borrow_mut().goto = Some(goto);
+    run(&mut p, &a, 2.0);
+    for m in p.guests.iter_mut().chain([&mut p.host]) {
+        let now = say(m, "return world.restored, math.round(world:gravity().y), #world:all('player')");
+        assert_eq!(now, "true -3 2");
+    }
 }
 #[test]
 fn alone_nothing_is_kept_and_waiting_is_refused() {

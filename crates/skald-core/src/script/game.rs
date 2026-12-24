@@ -257,7 +257,6 @@ fn run(a: &Assets, w: World, net: Option<SharedNet>) -> Result<Running> {
     let file = w.scene.script.clone().unwrap_or_else(|| format!("scripts/{}.luau", w.scene_name));
     let mut w = w;
     w.speak(None)?;
-    w.restore()?;
     let net = match net {
         Some(n) => {
             n.borrow_mut().enter(&mut w);
@@ -265,6 +264,8 @@ fn run(a: &Assets, w: World, net: Option<SharedNet>) -> Result<Running> {
         }
         None => Rules::load(a)?.map(|r| Rc::new(RefCell::new(Net::new(Arc::new(r), &a.game, &mut w)))),
     };
+    // Erst jetzt: Was der Spielstand fortnimmt und hinstellt, erfahren auch die Mitspieler
+    w.restore()?;
     let w = Rc::new(RefCell::new(w));
     let s = Script::new(a, &w, net.as_ref(), &file);
     code::forget();

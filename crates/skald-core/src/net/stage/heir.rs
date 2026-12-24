@@ -1,5 +1,6 @@
-//! Ein Mitspieler wird zu dem, der entscheidet: Aus dem, was er gespiegelt hat, wird ein eigenes Regal. Alles behält
-//! darin seine Nummer, damit bei den anderen nichts verschwindet und neu entsteht.
+//! Ein Regal geht in ein anderes über. In der nächsten Szene beginnt es neu. Und ein Mitspieler wird zu dem, der
+//! entscheidet: Aus dem, was er gespiegelt hat, wird ein eigenes. Alles behält darin seine Nummer, damit bei den anderen
+//! nichts verschwindet und neu entsteht.
 use super::{FINE, Rest, Stage};
 use crate::{scene::EntityDesc, world::World};
 use glam::Vec3;
@@ -7,6 +8,23 @@ use skald_net::share::{Birth, Shelf};
 use std::collections::HashSet;
 
 impl Stage {
+    /// Weiter in der nächsten Szene. `lead`: Hier wird entschieden
+    pub fn go_on(&self, w: &mut World, lead: bool) -> Self {
+        // Was ohne Schnitt mitkam und erst im Spiel entstand, kennt dort noch niemand
+        let told = |(from, to): &(u32, u32)| match self.live.get(from)?.birth {
+            Birth::Made(n) => {
+                let d: EntityDesc = serde_json::from_str(self.kinds.get(n as usize)?).ok()?;
+                Some((*to, Box::new(d)))
+            }
+            _ => None,
+        };
+        let came: Vec<_> = w.moved.iter().flat_map(|m| &m.ids).filter_map(told).collect();
+        let new = Self::new(&self.rules, w, lead);
+        if let Some(b) = &mut w.others.births {
+            b.extend(came.into_iter().filter(|c| !new.live.contains_key(&c.0)));
+        }
+        new
+    }
     /// Außer Sicht, aber nicht tot
     pub fn hide(&mut self, w: &mut World, ent: u32) {
         if let Some(e) = w.get_mut(ent) {

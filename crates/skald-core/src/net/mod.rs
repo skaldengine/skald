@@ -224,7 +224,7 @@ impl Net {
         (self.talks, self.moves) = (false, false);
         self.arrive();
         let lead = self.leads();
-        self.stage = Stage::new(&self.rules, w, lead);
+        self.stage = self.stage.go_on(w, lead);
         self.todo.clear();
         self.deeds.clear();
         self.lost.clear();

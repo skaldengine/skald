@@ -4,6 +4,7 @@ mod boese;
 mod erbe;
 mod fern;
 mod flach;
+mod gemerkt;
 #[allow(dead_code)]
 #[path = "../hilfe/mod.rs"]
 mod hilfe;

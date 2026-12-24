@@ -164,6 +164,8 @@ impl World {
                     // Gelenke zählen von der Stelle, an der die Szene ihre Dinge hinstellt, und brauchen auch die, die
                     // es gleich nicht mehr gibt
                     let own = self.furnish_yard(Some(k))?;
+                    // Räder und Seile einer Zone hat jeder Mitspieler selbst
+                    self.others.births.iter_mut().for_each(|b| b.retain(|b| !own.contains(&b.0)));
                     self.watch(&name, p.born());
                     self.restore_place(&name);
                     self.announce(k, true);

@@ -174,11 +174,18 @@ impl World {
     }
     /// Bleibt in dieser Szene, was geschah, wenn man sie verlässt?
     pub(crate) fn keeps_scene(&self) -> bool {
-        !self.memory.fresh && self.scene.remember.unwrap_or(self.memory.remember == Remember::All)
+        !self.memory.fresh
+            && !self.others.follows()
+            && self.scene.remember.unwrap_or(self.memory.remember == Remember::All)
     }
     /// Und in ihren Zonen?
     pub(crate) fn keeps_zones(&self) -> bool {
-        !self.memory.fresh && self.memory.remember != Remember::None
+        !self.memory.fresh && !self.others.follows() && self.memory.remember != Remember::None
+    }
+    /// Dinge aus den Dateien der Szene und ihrer Zonen, die es nicht mehr gibt
+    pub(crate) fn missing(&self) -> Vec<u32> {
+        let all = self.memory.base.values().flatten().map(|b| b.0);
+        all.filter(|id| self.get(*id).is_none()).collect()
     }
     /// Lage, in der es dort steht
     pub(crate) fn began(&self, id: u32) -> Option<(Vec3, Quat)> {
@@ -215,6 +222,10 @@ impl World {
         if self.memory.fresh {
             return self.forget_past();
         }
+        // Was in der Welt eines Servers geschah, gehört nicht in den eigenen Spielstand
+        if self.others.follows() {
+            return;
+        }
         let here = self.scene_name.clone();
         if self.keeps_scene() {
             self.write_down(&here);
@@ -230,7 +241,7 @@ impl World {
     pub(crate) fn leave_zone(&mut self, zone: &str) {
         if self.keeps_zones() {
             self.write_down(zone);
-        } else {
+        } else if !self.others.follows() {
             self.forget(zone);
         }
         self.memory.base.remove(zone);
@@ -239,6 +250,10 @@ impl World {
     }
     /// Vor dem Skript: Welt so herrichten, wie der Spielstand sie beschreibt
     pub(crate) fn restore(&mut self) -> Result<()> {
+        // Was in der Welt eines Servers geschah, erzählt er. Der eigene Spielstand weiß nur von einer anderen
+        if self.others.follows() {
+            return Ok(());
+        }
         self.recall_plants();
         let places: Vec<String> = self.memory.base.keys().cloned().collect();
         for p in &places {

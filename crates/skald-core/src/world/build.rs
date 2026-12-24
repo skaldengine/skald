@@ -67,6 +67,7 @@ impl World {
         w.set_the_mood(a)?;
         w.watch(name, born);
         w.plan_zones();
+        w.first_free();
         {
             part!("zones");
             w.tend_zones(a, true)?;

@@ -11,6 +11,9 @@ use std::collections::HashMap;
 
 impl World {
     pub(crate) fn restore_place(&mut self, place: &str) {
+        if self.others.follows() {
+            return;
+        }
         let saved = self.store.get("_world").and_then(|w| w.get(place)).and_then(Value::as_object).cloned();
         let Some(saved) = saved else { return };
         let mut ids: HashMap<String, u32> =

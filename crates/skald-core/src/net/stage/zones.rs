@@ -40,7 +40,14 @@ pub enum Name {
 /// Name jedes Dings aus einer Zone, die da ist
 pub(super) fn names(w: &World) -> HashMap<u32, u32> {
     let all = (0..w.zones.len()).flat_map(|z| w.zone_things(z).iter().map(move |t| (z, *t)));
-    all.filter_map(|(z, (id, place))| Some((id, key(z, place)?))).collect()
+    // Stelle 0: Räder und Seile, sie stehen in keiner Zeile
+    all.filter(|t| t.1.1 > 0).filter_map(|(z, (id, place))| Some((id, key(z, place)?))).collect()
+}
+/// Namen dessen, was aus der Szene und ihren Zonen schon fehlt. Die anderen haben es noch
+pub(super) fn missing(w: &World, first: u32) -> Vec<u32> {
+    let names = names(w);
+    let name = |id: u32| names.get(&id).copied().or((id < first).then_some(id));
+    w.missing().into_iter().filter_map(name).collect()
 }
 impl Stage {
     pub fn names(&self, w: &World) -> HashMap<u32, u32> {
@@ -67,11 +74,13 @@ impl Stage {
             // Alles darin lebt wieder
             self.gone.extend(key(zone, 0));
             for (id, place) in w.zone_things(zone).to_vec() {
-                let Some(sort) = w.get(id).filter(|_| !self.live.contains_key(&id)).and_then(|e| self.rules.sort_of(e))
-                else {
+                let Some(n) = key(zone, place).filter(|_| place > 0) else { continue };
+                let Some(e) = w.get(id) else {
+                    // Der Spielstand hat es schon wieder fortgenommen
+                    self.gone.push(n);
                     continue;
                 };
-                if let Some(n) = key(zone, place) {
+                if let Some(sort) = self.rules.sort_of(e).filter(|_| !self.live.contains_key(&id)) {
                     self.track(w, id, sort, Birth::Scene(n));
                 }
             }

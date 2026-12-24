@@ -60,7 +60,7 @@ impl Others {
         let of_zone = || w.zones.iter().any(|z| z.things().iter().any(|t| t.0 == id));
         self.server.as_ref().is_some_and(|k| id < k.first || k.made.contains(&id) || of_zone())
     }
-    pub(super) fn follows(&self) -> bool {
+    pub(crate) fn follows(&self) -> bool {
         self.server.is_some()
     }
     /// Der Server hat dieses Ding erzeugt
@@ -98,7 +98,7 @@ impl World {
         let first = self.first_free();
         self.others.server = on.then(|| Known { first, ..Default::default() });
     }
-    /// Alle Nummern davor kamen mit der Szene. Zuerst gefragt, bevor ihr Skript läuft
+    /// Alle Nummern davor kamen mit der Szene, bei allen dieselben. Zuerst gefragt, bevor ihre erste Zone kommt
     pub fn first_free(&mut self) -> u32 {
         *self.others.first.get_or_insert(self.next)
     }
