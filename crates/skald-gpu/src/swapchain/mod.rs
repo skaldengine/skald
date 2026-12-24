@@ -1,6 +1,7 @@
 //! Die Bilder des Fensters: anlegen und bei neuer Größe ersetzen.
 mod acquire;
 mod pacer;
+mod surface;
 
 pub use acquire::Shot;
 pub(crate) use pacer::Pacer;
@@ -49,7 +50,8 @@ pub enum HdrSpace {
 
 pub struct Swapchain {
     gpu: Arc<Gpu>,
-    pub surface: vk::SurfaceKHR,
+    surface: vk::SurfaceKHR,
+    host: surface::Host,
     sl: khr::surface::Instance,
     pub(crate) loader: khr::swapchain::Device,
     pub(crate) raw: vk::SwapchainKHR,
@@ -79,12 +81,14 @@ impl Swapchain {
         sync: Sync,
         want_hdr: bool,
     ) -> Result<Self> {
-        let surface = unsafe { ash_window::create_surface(&gpu.entry, &gpu.instance, display, window, None)? };
+        let sl = khr::surface::Instance::new(&gpu.entry, &gpu.instance);
+        let host = surface::Host { display, window };
         let mut s = Self {
-            sl: khr::surface::Instance::new(&gpu.entry, &gpu.instance),
+            surface: host.surface(gpu, &sl)?,
+            host,
+            sl,
             loader: khr::swapchain::Device::new(&gpu.hooked, &gpu.dev),
             gpu: gpu.clone(),
-            surface,
             raw: vk::SwapchainKHR::null(),
             images: vec![],
             done: vec![],
@@ -140,7 +144,7 @@ impl Swapchain {
         let families = [self.gpu.family, side.map_or(0, |s| s.1)];
         unsafe {
             self.gpu.wait_idle();
-            let caps = self.sl.get_physical_device_surface_capabilities(self.gpu.phys, self.surface)?;
+            let caps = self.caps()?;
             let modes = self.sl.get_physical_device_surface_present_modes(self.gpu.phys, self.surface)?;
             let formats = self.sl.get_physical_device_surface_formats(self.gpu.phys, self.surface)?;
             let wide = hdr_format(&formats);
@@ -196,12 +200,7 @@ impl Swapchain {
                     .old_swapchain(old),
                 None,
             )?;
-            for i in self.images.drain(..) {
-                self.gpu.dev.destroy_image_view(i.view, None);
-            }
-            for s in self.done.drain(..).chain(self.sems.drain(..)) {
-                self.gpu.dev.destroy_semaphore(s, None);
-            }
+            self.clear();
             if old != vk::SwapchainKHR::null() {
                 self.loader.destroy_swapchain(old, None);
             }
@@ -264,12 +263,7 @@ impl Drop for Swapchain {
         self.pacer = None;
         unsafe {
             self.gpu.wait_idle();
-            for i in self.images.drain(..) {
-                self.gpu.dev.destroy_image_view(i.view, None);
-            }
-            for s in self.done.drain(..).chain(self.sems.drain(..)) {
-                self.gpu.dev.destroy_semaphore(s, None);
-            }
+            self.clear();
             self.loader.destroy_swapchain(self.raw, None);
             self.sl.destroy_surface(self.surface, None);
         }

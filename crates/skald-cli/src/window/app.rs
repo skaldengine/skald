@@ -189,7 +189,7 @@ impl App {
         };
         let z = win.inner_size();
         let hidden = z.width == 0 || z.height == 0;
-        if !hidden && (self.stale || swap.images.first().is_some_and(|i| i.w() != z.width || i.h() != z.height)) {
+        if !hidden && (self.stale || swap.images.first().is_none_or(|i| i.w() != z.width || i.h() != z.height)) {
             swap.resize((z.width, z.height))?;
             self.stale = false;
             self.hitches.iter_mut().for_each(Recorder::skip);

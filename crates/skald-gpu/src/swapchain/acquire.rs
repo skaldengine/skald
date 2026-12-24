@@ -49,7 +49,7 @@ impl Swapchain {
                     std::thread::sleep(Duration::from_micros(200));
                     continue;
                 }
-                Err(vk::Result::ERROR_OUT_OF_DATE_KHR) => Ok(None),
+                Err(vk::Result::ERROR_OUT_OF_DATE_KHR | vk::Result::ERROR_SURFACE_LOST_KHR) => Ok(None),
                 Err(e) => self.gpu.told(Err(e)),
             };
         }
