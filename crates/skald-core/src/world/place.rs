@@ -27,6 +27,7 @@ impl World {
         let shade = (!p.base.shade.is_empty()).then(|| Arc::new(p.base.shade.clone()));
         let parts = (!p.base.parts.is_empty()).then(|| Arc::new(p.base.parts.clone()));
         let solid = p.base.collider.as_ref().map(|c| Arc::new(c.clone()));
+        let boat = p.base.boat.clone().map(Arc::new);
         self.entities.reserve(p.rows.len());
         for (nr, r) in p.rows.iter().enumerate() {
             let id = self.add("", &p.models[r.model as usize]);
@@ -45,6 +46,10 @@ impl World {
                 self.unwired.push(id);
             }
             let e = self.entities.last_mut().unwrap();
+            if let Some(b) = &boat {
+                e.boat = Some(b.clone());
+                self.phys.launch(id, b, e.pos, e.rot, e.scale.x).with_context(|| format!("line {}", r.line))?;
+            }
             if let Some(desc) = &solid {
                 let desc = desc.clone();
                 e.body =
@@ -52,6 +57,15 @@ impl World {
                 self.collider(id, true).with_context(|| format!("line {}", r.line))?;
             }
             self.dress2(id, &p.base).with_context(|| format!("line {}", r.line))?;
+            if p.base.effect.is_some() {
+                self.start_effect(id).with_context(|| format!("line {}", r.line))?;
+            }
+            // Aus einem Prefab, das ein Skript hinstellt: Spielstand und Mitspieler erfahren davon wie von jedem Ding
+            if p.base.save || self.others.births.is_some() {
+                let d = p.single(r);
+                self.remember_spawned(id, &d);
+                self.others.births.iter_mut().for_each(|b| b.push((id, Box::new(d.clone()))));
+            }
         }
         Ok(())
     }

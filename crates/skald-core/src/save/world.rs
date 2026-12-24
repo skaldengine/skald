@@ -79,6 +79,12 @@ impl World {
     /// Seile
     pub(crate) fn watch(&mut self, place: &str, mut born: Vec<(u32, String)>) {
         born.extend(self.line_things(place));
+        // Auch wer hier `save = true` schreibt, steht in der Datei. Als Erzeugtes gäbe es ihn nach dem Laden zweimal
+        for (id, _) in &born {
+            if self.get(*id).is_some_and(|e| e.saved.is_some()) {
+                self.get_mut(*id).unwrap().saved = None;
+            }
+        }
         let of = |(id, key): (u32, String)| self.get(id).map(|e| (id, key, Thing::of(e)));
         let list: Vec<_> = born.into_iter().filter_map(of).collect();
         self.memory.base.insert(place.into(), list);
