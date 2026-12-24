@@ -3,6 +3,7 @@ mod color;
 pub mod make;
 pub mod mesh;
 pub mod motion;
+pub mod outlook;
 mod packed;
 mod room;
 pub mod shatter;
