@@ -26,7 +26,7 @@ impl Net {
     }
     /// Vermittler für einen eigenen Raum. `local`: Das Spiel ist nur für diesen Rechner
     pub(super) fn relay_for(&mut self, relay: Option<String>, local: bool) -> Result<SocketAddr> {
-        let at = self.relay(relay)?;
+        let at = self.relay_named(relay)?;
         ensure!(
             !local || at.ip().is_loopback() || self.is_simulated(),
             "a game only for this computer cannot use the relay {at}, leave out --local"
@@ -41,9 +41,9 @@ impl Net {
             None if own.is_some() => bail!("'{text}': the part before the @ has to be a room code like K7M2-PX9Q-R4TB"),
             None => return Ok(None),
         };
-        Ok(Some((code, self.relay(own.or(relay))?)))
+        Ok(Some((code, self.relay_named(own.or(relay))?)))
     }
-    fn relay(&mut self, other: Option<String>) -> Result<SocketAddr> {
+    fn relay_named(&mut self, other: Option<String>) -> Result<SocketAddr> {
         let usual = self.rules.desc.relay.trim();
         let other = other.map(|r| r.trim().to_string()).filter(|r| !r.is_empty() && r != usual);
         let name = other.as_deref().unwrap_or(usual);

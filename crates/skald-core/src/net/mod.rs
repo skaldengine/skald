@@ -200,7 +200,7 @@ impl Net {
     }
     /// Die nächste Szene steht, ihr Skript beginnt gleich
     pub fn enter(&mut self, w: &mut World) {
-        self.settle(w);
+        self.keep_all(w);
         if self.rules.roll() {
             return self.enter_round(w);
         }

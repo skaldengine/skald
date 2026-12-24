@@ -228,13 +228,13 @@ impl Net {
     }
     /// Gleich nach dem Öffnen in einem laufenden Spiel: Gibt es diese Welt schon, geht es in ihr weiter
     pub fn begin_world(&mut self, w: &mut World) {
-        self.settle(w);
+        self.keep_all(w);
         if let Some((scene, store)) = self.lasting.as_mut().and_then(|l| l.begin.take()) {
             w.goto = Some(Goto { scene, seam: None, store: Some(store) });
         }
     }
     /// Vor dem Skript der Szene: In einer Welt, die bleibt, bleibt auch, was in Szenen geschah, die gerade niemand sieht
-    pub fn settle(&self, w: &mut World) {
+    pub(super) fn keep_all(&self, w: &mut World) {
         if self.lasting.is_some() {
             w.memory.remember = Remember::All;
         }

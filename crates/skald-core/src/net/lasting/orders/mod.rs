@@ -158,7 +158,7 @@ impl Net {
         self.players.iter_mut().flatten().filter(|p| p.who == Some(who)).for_each(|p| p.rank = rank);
         self.tell_roster();
     }
-    fn find(&self, name: &str) -> Result<Aim, String> {
+    fn aim_at(&self, name: &str) -> Result<Aim, String> {
         let of = |k: usize| Aim { seat: Some(k), who: self.players[k].as_ref().and_then(|p| p.who) };
         if let Some(n) = name.strip_prefix('#') {
             let k = n.parse::<usize>().ok().and_then(|n| n.checked_sub(1)).filter(|k| self.crowd().any(|p| p.0 == *k));
@@ -188,7 +188,7 @@ impl Net {
     }
     fn remove(&mut self, by: Option<usize>, rank: Rank, ban: bool, rest: &str) -> Said {
         let (name, mut why) = word(rest);
-        let a = self.find(name)?;
+        let a = self.aim_at(name)?;
         let title = self.title(a);
         if by.is_some() && a.seat == by {
             return Err("you cannot do this to yourself".into());
@@ -236,7 +236,7 @@ impl Net {
         Ok(if ban { format!("{title} is banned{until}") } else { format!("{title} was removed") })
     }
     fn forgive(&mut self, rest: &str) -> Said {
-        let a = self.find(word(rest).0)?;
+        let a = self.aim_at(word(rest).0)?;
         self.unbar(a.who.ok_or(NO_WORLD)?);
         Ok(format!("{} may come back", self.title(a)))
     }
@@ -249,7 +249,7 @@ impl Net {
         Ok(if on { "only people who have been here before may join now" } else { "everybody may join now" }.into())
     }
     fn promote(&mut self, by: Option<usize>, rest: &str, rank: Rank) -> Said {
-        let a = self.find(word(rest).0)?;
+        let a = self.aim_at(word(rest).0)?;
         let who = a.who.ok_or(NO_WORLD)?;
         if a.seat.is_some() && (a.seat == by || a.seat == self.me) {
             return Err("you cannot do this to yourself".into());
