@@ -26,6 +26,7 @@ impl Garage {
         if w.fx.muted {
             return;
         }
+        self.steam(w);
         // Auf dem Band rutscht, wer seinen Strich schon gezogen hat
         let film = self.plays();
         for (id, v) in &self.cars {

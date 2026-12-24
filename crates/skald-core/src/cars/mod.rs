@@ -3,6 +3,7 @@
 mod ahead;
 mod back;
 mod belts;
+mod build;
 mod cabin;
 mod crash;
 mod floor;
@@ -22,6 +23,7 @@ mod streets;
 mod tape;
 mod tick;
 mod wipers;
+mod wounds;
 
 pub use back::put_back;
 pub use keep::Kept;
@@ -31,11 +33,13 @@ pub use scars::Scars;
 pub use skald_scene::cars::{Assist, Make, model_of};
 pub(crate) use soil::snow;
 pub use streets::Streets;
+pub use wounds::Wounds;
 
 use crate::world::World;
 use glam::Vec3;
 use skald_drive::{
     Car, Surfaces,
+    desc::Tune,
     pilot::Pilot,
     track::{Lap, Line, Pace, Place, Road},
 };
@@ -63,7 +67,11 @@ pub struct Garage {
 }
 #[derive(Clone)]
 pub struct Vehicle {
+    /// So, wie es jetzt gebaut ist, und so, wie es aus der Fabrik kam
     pub make: Arc<Make>,
+    pub stock: Arc<Make>,
+    /// Teile und Abstimmung aus der Werkstatt
+    pub tunes: Vec<Tune>,
     pub car: Car,
     pub lap: Lap,
     pub place: Option<Place>,
@@ -80,6 +88,9 @@ pub struct Vehicle {
     /// 0 bis 1
     pub damage: f32,
     pub scars: Scars,
+    /// Was unter dem Blech verbogen ist, und wie sehr man es beim Fahren spürt: 0 = gar nicht, 1 = wie in Wirklichkeit
+    pub wounds: Wounds,
+    pub frail: f32,
     /// Festgehalten bis zum Start
     pub held: bool,
     /// Gefahren wird es auf dem Server oder auf dem Band, hier sieht man es nur

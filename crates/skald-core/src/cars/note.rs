@@ -1,11 +1,11 @@
 //! Autos im Spielstand: Reifen, Benzin, Runden, Schäden und was davon abgegangen ist. Wo es steht, sagt sein Ding.
 //! Wie alles nach dem Laden steht es erst einmal still.
-use super::{Scars, Vehicle, cabin::Broken, parts::Hold};
+use super::{Scars, Vehicle, Wounds, cabin::Broken, parts::Hold};
 use crate::world::World;
 use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use skald_drive::{car::State, track::Lap};
+use skald_drive::{car::State, desc::Tune, track::Lap};
 
 const KEY: &str = "car";
 
@@ -18,6 +18,10 @@ struct Note {
     tyres: [String; 2],
     broken: Broken,
     lights: f32,
+    #[serde(default)]
+    tunes: Vec<Tune>,
+    #[serde(default)]
+    wounds: Wounds,
     /// Je Teil der Karosserie, wie es hält, und wo es liegt, wenn es ab ist
     parts: Vec<(Hold, Option<(Vec3, Quat)>)>,
 }
@@ -29,9 +33,12 @@ impl Vehicle {
         let whole = self.parts.iter().all(|p| p.hold == Hold::Fast) && self.cabin.broken == Broken::default();
         let stock = self.tyres[0] == d.front.tyre && self.tyres[1] == d.rear.tyre && s.fuel == d.tank;
         let clean = self.damage == 0.0 && self.scars == Scars::default() && self.cabin.lights == 0.0;
-        !worn && !s.down && whole && stock && clean && self.lap == Lap::default()
+        !worn && !s.down && whole && stock && clean && self.tunes.is_empty() && self.lap == Lap::default()
     }
     fn recall(&mut self, id: u32, n: Note, w: &mut World) {
+        if let Err(e) = self.rebuild(id, &mut w.phys, n.tunes) {
+            log::warn!("the saved parts of a car do not fit this version of the game: {e:#}");
+        }
         for (a, name) in n.tyres.into_iter().enumerate().filter(|t| !t.1.is_empty()) {
             if self.tyres[a] == name {
                 continue;
@@ -47,6 +54,9 @@ impl Vehicle {
         let was = (self.car.origin(), self.car.s.rot);
         let down = n.state.down;
         (self.car.s, self.lap, self.damage, self.scars) = (n.state, n.lap, n.damage, n.scars);
+        self.wounds = n.wounds;
+        let top = self.make.desc.gearbox.gears.len() as i32;
+        (self.car.s.gear, self.car.s.next) = (self.car.s.gear.min(top), self.car.s.next.min(top));
         self.car.mend();
         let (pos, rot) = w.get(id).map_or(was, |e| (e.pos, e.rot));
         self.car.place(pos, rot, 0.0);
@@ -76,6 +86,8 @@ impl World {
             tyres: v.tyres.clone(),
             broken: v.cabin.broken,
             lights: v.cabin.lights,
+            tunes: v.tunes.clone(),
+            wounds: v.wounds,
             parts: v.parts.iter().map(|p| (p.hold, if p.hold == Hold::Off { lies(p.thing) } else { None })).collect(),
         };
         if let Ok(n) = serde_json::to_value(n) {

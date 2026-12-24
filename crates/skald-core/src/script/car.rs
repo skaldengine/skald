@@ -1,9 +1,12 @@
 //! `entity.car`: Pedale, Messwerte, Runden und der Fahrer eines Autos. `world:track()` beschreibt die Strecke.
+mod build;
 mod course;
+mod state;
 mod stock;
 mod tape;
 mod track;
 mod wheels;
+pub(super) use build::rate;
 pub(super) use tape::methods as tape;
 pub(super) use track::{describe, track, track_at};
 
@@ -14,31 +17,16 @@ use super::{
     error::bad,
 };
 use crate::{
-    cars::{Driver, Scars, Vehicle, put_back},
+    cars::{Driver, Vehicle, put_back},
     scene::quat_deg,
     world::{Attach, AttachTo, World},
 };
 use glam::{EulerRot, Quat, Vec3};
 use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
-use serde::{Deserialize, Serialize};
-use skald_drive::{
-    car::{Help, State},
-    pilot::Mood,
-    track::Lap,
-};
+use skald_drive::{car::Help, pilot::Mood, track::Lap};
 
 #[derive(Clone, Copy)]
 pub struct CarRef(u32);
-
-/// Alles, was sich an einem Auto bewegt, für Geister und Netz
-#[derive(Serialize, Deserialize)]
-struct Moving {
-    car: State,
-    lap: Lap,
-    damage: f32,
-    #[serde(default)]
-    scars: Scars,
-}
 
 fn see<T>(lua: &Lua, t: &CarRef, f: impl FnOnce(&Vehicle) -> T) -> R<T> {
     attempt(lua, |w| match w.car(t.0) {
@@ -149,6 +137,7 @@ impl UserData for CarRef {
         });
         track::laps(f);
         stock::fields(f);
+        build::fields(f);
         f.add_field_method_get("driver", |lua, t| {
             let m = see(lua, t, |v| v.driver.as_ref().map(|d| d.pilot.mood.clone()))?;
             m.map(|m| lua.to_value(&m)).transpose()
@@ -235,33 +224,10 @@ impl UserData for CarRef {
                 }
             })
         });
-        m.add_method("repair", |lua, t, ()| {
-            with(lua, |w| {
-                if let Some(mut g) = w.garage.take() {
-                    g.repair(t.0, w);
-                    w.garage = Some(g);
-                }
-            })
-        });
-        m.add_method("state", |lua, t, ()| {
-            let s =
-                see(lua, t, |v| Moving { car: v.car.s.clone(), lap: v.lap.clone(), damage: v.damage, scars: v.scars })?;
-            lua.to_value(&s)
-        });
-        m.add_method("restore", |lua, t, s: Table| {
-            let s: Moving = lua.from_value(Value::Table(s))?;
-            change(lua, t, |v| {
-                let top = v.make.desc.gearbox.gears.len() as i32;
-                (v.car.s, v.lap, v.damage, v.scars) = (s.car, s.lap, s.damage, s.scars);
-                (v.car.s.gear, v.car.s.next) = (v.car.s.gear.clamp(-1, top), v.car.s.next.clamp(-1, top));
-                v.car.mend();
-            })?;
-            with(lua, |w| settle(w, t.0))
-        });
         course::methods(m);
         stock::methods(m);
-        // Neu gezählte Runden, für ein neues Rennen
-        m.add_method("clear_laps", |lua, t, ()| change(lua, t, |v| v.lap = Lap::default()));
+        build::methods(m);
+        state::methods(m);
     }
 }
 /// Das Ding dorthin stellen, wo das Auto jetzt ist

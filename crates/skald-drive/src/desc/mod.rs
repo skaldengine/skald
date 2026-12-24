@@ -6,6 +6,7 @@ mod drive;
 mod engine;
 mod lean;
 mod preset;
+mod tune;
 mod tyre;
 
 pub use axle::{AxleDesc, SteerDesc};
@@ -15,6 +16,7 @@ pub use drive::{AeroDesc, BrakeDesc, DriveDesc, Layout, LockDesc};
 pub use engine::{EngineDesc, GearDesc, SOUNDS, Shift, TurboDesc};
 pub use lean::LeanDesc;
 pub use preset::{PRESETS, merge, table};
+pub use tune::Tune;
 pub use tyre::{TYRES, TyreDesc};
 
 use anyhow::{Context, Result, ensure};

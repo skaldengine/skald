@@ -93,13 +93,15 @@ impl Garage {
             let Some(line) = &v.line else { continue };
             let Some(d) = v.driver.as_mut().filter(|_| !v.led) else { continue };
             // Können, Nässe, Schnee und Reifen entscheiden, wie schnell die Kurven gehen
-            let basis = [d.pilot.mood.use_of_grip(), w.weather.wet.min(1.0), white, v.car.condition()];
+            let basis =
+                [d.pilot.mood.use_of_grip(), w.weather.wet.min(1.0), white, v.car.condition() * v.car.hurt.trust()];
             if basis.iter().zip(d.basis).zip([0.01, 0.04, 0.2, 0.03]).any(|((a, b), much)| (a - b).abs() > much) {
                 let name = if white >= 1.0 { "snow" } else { r.desc.surface.as_str() };
                 let s = self.surfaces.get(self.surfaces.find(name).unwrap_or(0));
                 let thin = if white < 1.0 { 1.0 - 0.5 * white } else { 1.0 };
                 let hold = s.grip * (1.0 + (v.car.tyres[0].desc.loose - 1.0) * s.loose) * thin * basis[3];
-                let skill = Skill::of(&v.make.desc, &v.car.tyres.each_ref().map(|t| t.desc.clone()), basis[1]);
+                let mut skill = Skill::of(&v.make.desc, &v.car.tyres.each_ref().map(|t| t.desc.clone()), basis[1]);
+                skill.pull.iter_mut().for_each(|p| p[1] *= 1.0 - v.car.hurt.power);
                 (d.pace, d.basis) = (Arc::new(pace(line, &skill, basis[0], &|_| hold)), basis);
             }
             let me = v.place.map_or(0.0, |p| p.s);

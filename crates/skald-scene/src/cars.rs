@@ -3,7 +3,7 @@ use crate::SceneDesc;
 use anyhow::{Context, Result, bail};
 use skald_drive::{
     CarDesc,
-    desc::{PRESETS, TyreDesc},
+    desc::{PRESETS, Tune, TyreDesc},
 };
 use skald_ui::Folder;
 use std::{
@@ -46,6 +46,11 @@ impl Make {
     /// Reifen mit diesem Namen: einer des Autos, des Spiels oder ein eingebauter
     pub fn tyre(&self, name: &str) -> Result<TyreDesc> {
         TyreDesc::find(name, &|n| self.desc.tyre.get(n).or_else(|| self.shelf.get(n)).cloned())
+    }
+    /// Dasselbe Auto mit Teilen und Abstimmung aus der Werkstatt
+    pub fn tuned(&self, all: &[Tune]) -> Result<Self> {
+        let (desc, tyres) = self.desc.tuned(all, &|n| self.shelf.get(n).cloned())?;
+        Ok(Self { name: self.name.clone(), desc: Arc::new(desc), tyres, shelf: self.shelf.clone() })
     }
     pub fn exists(a: &Folder, name: &str) -> bool {
         PRESETS.iter().any(|p| p.0 == name) || a.has(&format!("cars/{name}.toml"))

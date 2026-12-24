@@ -44,6 +44,7 @@ impl Way {
     }
     /// Ein Auto fährt `dt` Sekunden, ohne auf Wände zu achten
     pub fn step(&self, v: &mut Vehicle, known: &BTreeMap<u32, u8>, w: &World, dt: f32) {
+        v.feel();
         let c = &mut v.car;
         // Ohne Ort lässt sich auch kein Boden suchen
         let ill = c.mend();

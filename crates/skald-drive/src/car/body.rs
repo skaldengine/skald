@@ -28,7 +28,8 @@ impl Car {
         }
         let q = 0.5 * RHO * speed;
         let draft = air.draft.clamp(0.0, 1.0);
-        p.f -= v * (q * a.drag * (1.0 - 0.45 * draft));
+        let hurt = &self.hurt;
+        p.f -= v * (q * a.drag * (1.0 + hurt.drag) * (1.0 - 0.45 * draft));
         // Quer steht mehr Fläche im Wind, etwas hinter dem Schwerpunkt: das hält die Spur
         let side = v.dot(b.x_axis);
         let area = d.size[0] * d.size[2] * 0.42;
@@ -36,8 +37,8 @@ impl Car {
         let ahead = v.dot(b.z_axis).powi(2) * 0.5 * RHO * (1.0 - 0.3 * draft);
         // Flügel wirken nur, solange das Auto ungefähr richtig im Wind liegt
         let flat = (-v.dot(b.z_axis) / speed).max(0.0);
-        p.at(-b.y_axis * (ahead * a.front * flat), b.z_axis * self.fixed.hub[0].z);
-        p.at(-b.y_axis * (ahead * a.rear * flat), b.z_axis * self.fixed.hub[2].z);
+        p.at(-b.y_axis * (ahead * a.front * (1.0 - hurt.down[0]) * flat), b.z_axis * self.fixed.hub[0].z);
+        p.at(-b.y_axis * (ahead * a.rear * (1.0 - hurt.down[1]) * flat), b.z_axis * self.fixed.hub[2].z);
     }
     /// Ecken und Kanten des Wagens, vom Schwerpunkt aus
     fn corners(&self) -> [Vec3; 14] {

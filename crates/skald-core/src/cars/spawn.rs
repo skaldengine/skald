@@ -121,6 +121,8 @@ impl World {
         car.help = Help::level(g.help);
         let line = g.track.as_ref().map(|t| t.line(make.desc.lane()));
         let v = Vehicle {
+            stock: make.clone(),
+            tunes: vec![],
             make,
             car,
             lap: Lap::default(),
@@ -135,6 +137,8 @@ impl World {
             tyres,
             damage: 0.0,
             scars: Default::default(),
+            wounds: Default::default(),
+            frail: 0.0,
             held: false,
             led: false,
             ahead: None,
