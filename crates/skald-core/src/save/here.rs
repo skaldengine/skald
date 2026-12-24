@@ -1,19 +1,14 @@
-//! Was im Spielstand an keinem Ding hängt: Kamera, Stimmung, Himmel, Feuer und Wetter der Szene, und in 2D geänderte
-//! Kacheln. Auch davon steht nur da, was anders ist als am Anfang.
-use crate::{
-    flat::Placed,
-    world::{World, region},
-};
+//! Was im Spielstand an keinem Ding hängt: Kamera, Stimmung, Himmel, Feuer und Wetter der Szene. Auch davon steht
+//! nur da, was anders ist als am Anfang.
+use super::tune::Tunes;
+use crate::world::{World, region};
 use glam::Vec2;
-use serde::{Serialize, de::DeserializeOwned};
-use serde_json::{Map, Value, json};
-use std::sync::Arc;
-
-/// Hier stehen die Kacheln zwischen den Dingen einer Szene
-pub(super) const MAPS: &str = "[[map]]";
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, sync::Arc};
 
 /// Geänderte Werte eintragen. Passen sie nicht mehr zu dieser Fassung des Spiels, gilt die Szene
-fn patch<T: Serialize + DeserializeOwned>(to: &mut T, new: Option<&Value>, what: &str) {
+pub(super) fn patch<T: Serialize + DeserializeOwned>(to: &mut T, new: Option<&Value>, what: &str) {
     let (Some(Value::Object(new)), Ok(Value::Object(mut all))) = (new, serde_json::to_value(&*to)) else { return };
     all.extend(new.iter().map(|(k, v)| (k.clone(), v.clone())));
     match serde_json::from_value(Value::Object(all)) {
@@ -29,10 +24,12 @@ impl World {
     /// Was Skripte und die Uhr an der Szene selbst ändern
     pub(super) fn setting(&self) -> Value {
         let (s, w) = (&self.scene, &self.weather);
+        let [canvas, layers, airs] = self.canvas_now();
         let ground = json!({
             "state": w.name, "wish": w.wish, "wet": w.wet, "puddles": w.puddles, "snow_depth": w.snow_depth,
         });
-        json!({"env": s.env, "sky": s.sky, "fire": s.fire, "weather": s.weather.as_ref().map(|_| ground)})
+        json!({"env": s.env, "sky": s.sky, "fire": s.fire, "weather": s.weather.as_ref().map(|_| ground),
+            "rules": {"gravity": self.phys.rules.gravity.to_array()}, "canvas": canvas, "layers": layers, "airs": airs})
     }
     /// Die Szene in diesem Augenblick. `was`: wie sie anfing
     pub(super) fn here(&self, was: &Value) -> Value {
@@ -56,6 +53,16 @@ impl World {
         if !self.shades.waters.is_empty() {
             out["waters"] = json!(*self.shades.waters);
         }
+        if let Some(m) = self.moods.note() {
+            out["mood"] = m;
+        }
+        let pools = self.pools.note();
+        if !pools.is_empty() {
+            out["pools"] = json!(pools);
+        }
+        if !self.memory.tunes.is_silent() {
+            out["music"] = json!(self.memory.tunes);
+        }
         if let Some(s) = self.note_steps() {
             out["steps"] = s;
         }
@@ -75,6 +82,19 @@ impl World {
             self.show_eye(0, eye);
         }
         patch(&mut self.scene.env, h.get("env"), "environment");
+        self.put_canvas(h);
+        if let Some(m) = h.get("mood") {
+            self.moods.recall(m);
+        }
+        if let Some(p) = h.get("pools").and_then(|p| BTreeMap::deserialize(p).ok()) {
+            self.pools.recall(p);
+        }
+        if let Some(g) = nums::<3>(h.get("rules").and_then(|r| r.get("gravity"))) {
+            self.phys.rules.gravity = g.into();
+        }
+        if let Some(t) = h.get("music").and_then(|t| Tunes::deserialize(t).ok()) {
+            self.memory.tunes = t;
+        }
         // Was nicht mehr zu einem Shader passt, überliest der Renderer
         if let Some(s) = h.get("shades").and_then(|s| serde_json::from_value(s.clone()).ok()) {
             self.shades.all = Arc::new(s);
@@ -112,32 +132,4 @@ impl World {
             g.snow_depth = num("snow_depth").unwrap_or(g.snow_depth).clamp(0.0, 0.6);
         });
     }
-    /// Geänderte Kacheln aller Karten: Spalte, Reihe und Name, ohne Namen leer
-    pub(super) fn note_maps(&self) -> Option<Value> {
-        let p = self.flat.as_ref()?;
-        let mut all = Map::new();
-        for (i, m) in p.stage.maps.iter().enumerate() {
-            let new = m.map.since(&m.first);
-            if !new.is_empty() {
-                all.insert(key(i, m), json!(new));
-            }
-        }
-        (!all.is_empty()).then_some(Value::Object(all))
-    }
-    pub(super) fn put_maps(&mut self, all: &Value) {
-        let Some(p) = &mut self.flat else { return };
-        for (i, m) in p.stage.maps.iter_mut().enumerate() {
-            let new = all.get(key(i, m)).and_then(|v| serde_json::from_value(v.clone()).ok());
-            let new: Vec<(i32, i32, Option<String>)> = new.unwrap_or_default();
-            for (x, y, n) in new {
-                if let Err(e) = m.map.set(x, y, n.as_deref()) {
-                    log::warn!("a saved tile does not fit this version of the game: {e:#}");
-                }
-            }
-        }
-    }
-}
-/// Name einer Karte, sonst ihre Stelle in der Szene
-fn key(i: usize, m: &Placed) -> String {
-    if m.map.name.is_empty() { format!("no. {}", i + 1) } else { m.map.name.clone() }
 }
