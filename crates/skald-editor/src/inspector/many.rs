@@ -18,7 +18,7 @@ pub fn once<T: Send + Sync + 'static>(
     if items.len() < FEW || p.is_open() {
         return Arc::new(read());
     }
-    let id = Id::new(("many", p.game(), what));
+    let id = Id::unique(("many", p.game(), what));
     let now = (p.revision(), items.len(), sum(items));
     let old = ctx.data(|d| d.get_temp::<((u64, usize, u64), Arc<T>)>(id));
     if let Some((_, v)) = old.filter(|o| o.0 == now) {
