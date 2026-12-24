@@ -60,7 +60,7 @@ scenes/gorge/camp/tents.toml   things
 ```
 
 - The main file comes first, then the folder in the order of the paths. A file in a folder is part of the scene, it needs no entry anywhere.
-- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[decal]]`, `[[water]]`, `[[mist]]`, `[[indoor]]`, `[[zone]]`. Everything else belongs into the main file.
+- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[decal]]`, `[[water]]`, `[[mist]]`, `[[indoor]]`, `[[zone]]`, and in a [2D scene](2d.md#tiles) `[[map]]`, `[[link]]`, `[[pool]]`, `[[air]]`. Everything else belongs into the main file.
 - Names are unique in the whole scene. An error names the file and the line.
 - [`skald scene split`](cli.md#skald-scene) divides a long file for you. `skald check` gives a hint above 500 lines. The rows of a `[[place]]` do not count.
 

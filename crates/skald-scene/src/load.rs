@@ -2,6 +2,7 @@
 use super::{
     AcceptDesc, CamDesc, FireDesc, FlatDesc, MoodDesc, NavDesc, PhysicsDesc, SceneDesc, SceneSound, ThingKind,
     file::{Changes, File, things},
+    flat::MORE,
     prefab::Prefabs,
 };
 use crate::{
@@ -18,7 +19,7 @@ use skald_drive::street::TrafficDesc;
 use skald_render::{ComputeDesc, Env, ScreenDesc};
 use skald_ui::Folder;
 use std::collections::BTreeMap;
-use toml::de::DeTable;
+use toml::{Spanned, de::DeTable};
 
 /// Was nur in der Hauptdatei steht
 #[derive(Deserialize, Default)]
@@ -94,11 +95,17 @@ impl SceneDesc {
             things(&f, &mut t, &mut s, Changes::default(), &mut pre)?;
             if i == 0 {
                 s.set_head(&f, t)?;
-            } else if let Some(k) = t.keys().next() {
+                continue;
+            }
+            let other = |k: &&Spanned<_>| !MORE.contains(&AsRef::<str>::as_ref(k.get_ref()));
+            if let Some(k) = t.keys().find(other).or_else(|| t.keys().next().filter(|_| s.flat.is_none())) {
                 let (line, k) = (f.line(k.span().start), k.get_ref());
                 let known = HEAD.contains(&k.as_ref());
                 let why = if known { format!("belongs into scenes/{name}.toml") } else { unknown() };
                 bail!("{file}:{line}: '{k}' {why}");
+            }
+            if let Some(flat) = s.flat.as_mut().filter(|_| !t.is_empty()) {
+                flat.add(f.rest(t)?).with_context(|| format!("error in {file}"))?;
             }
         }
         // Was nur das Skript hinstellt
@@ -108,7 +115,7 @@ impl SceneDesc {
             }
         }
         for m in s.flat.iter().flat_map(|f| &f.maps) {
-            let at = || format!("scenes/{name}.toml, [[map]] '{}'", m.name);
+            let at = || format!("scene {name}, [[map]] '{}'", m.name);
             let mut all: Vec<String> = m.things.values().filter(|n| !n.is_empty()).cloned().collect();
             if is_drawn(&m.file) {
                 let read = |n: &str| -> Result<Vec<u8>> { Ok(skald_files::read(a.game.join(n))?) };

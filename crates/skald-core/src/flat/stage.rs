@@ -110,7 +110,7 @@ impl World {
         let Some(p) = &mut self.flat else { return Ok(()) };
         let mut guests = vec![];
         for (i, m) in p.desc.maps.clone().iter().enumerate() {
-            let at = || format!("scenes/{}.toml, [[map]] no. {} '{}'", self.scene_name, i + 1, m.name);
+            let at = || format!("scene {}, [[map]] no. {} '{}'", self.scene_name, i + 1, m.name);
             guests.extend(p.lay(m).with_context(at)?);
         }
         p.renew();

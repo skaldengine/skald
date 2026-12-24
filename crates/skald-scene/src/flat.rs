@@ -1,7 +1,19 @@
 //! 2D-Szenen: `[canvas]` macht eine Szene flach, `[[layer]]` staffelt sie. Die Schlüssel selbst beschreibt `skald-2d`.
 use super::SceneDesc;
 use anyhow::{Context, Result, bail, ensure};
+use serde::Deserialize;
 use skald_2d::{AirDesc, CanvasDesc, JointDesc, LayerDesc, PoolDesc, tiles::MapDesc};
+
+/// Was auch in den weiteren Dateien einer 2D-Szene stehen darf: eine große Karte füllt gern eine eigene
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub(super) struct More {
+    map: Vec<MapDesc>,
+    link: Vec<JointDesc>,
+    pool: Vec<PoolDesc>,
+    air: Vec<AirDesc>,
+}
+pub(super) const MORE: [&str; 4] = ["map", "link", "pool", "air"];
 
 /// Was eine Szene zur 2D-Szene macht
 #[derive(Clone, Default, Debug)]
@@ -33,6 +45,19 @@ impl FlatDesc {
         };
         canvas.check()?;
         let s = Self { canvas, layers: LayerDesc::complete(all.layers)?, ..all };
+        s.check()?;
+        Ok(Some(Box::new(s)))
+    }
+    /// Kommt aus einer weiteren Datei dazu
+    pub(super) fn add(&mut self, m: More) -> Result<()> {
+        self.maps.extend(m.map);
+        self.joints.extend(m.link);
+        self.pools.extend(m.pool);
+        self.airs.extend(m.air);
+        self.check()
+    }
+    fn check(&self) -> Result<()> {
+        let s = self;
         for (i, m) in s.maps.iter().enumerate() {
             let at = || format!("[[map]] no. {} '{}'", i + 1, m.name);
             m.check().and_then(|_| s.layer(&m.layer).map(drop)).with_context(at)?;
@@ -44,7 +69,7 @@ impl FlatDesc {
         for a in &s.airs {
             a.check().and_then(|_| s.layer(&a.layer).map(drop)).context("[[air]]")?;
         }
-        Ok(Some(Box::new(s)))
+        Ok(())
     }
     /// Stelle einer Ebene, leer = `main`
     pub fn layer(&self, name: &str) -> Result<usize> {

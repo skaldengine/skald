@@ -90,6 +90,30 @@ fn a_selection_becomes_a_prefab_and_back() {
     assert_eq!(world(&a, "s"), before);
 }
 #[test]
+fn a_large_map_has_its_own_file() {
+    let map = "[[map]]\ntiles = \"stone\"\nrows = \"##\"\n";
+    let two = format!("{map}layer = \"nowhere\"\n");
+    let files = [
+        ("scenes/s.toml", "[canvas]\nheight = 10\n[[map]]\ntiles = \"grass\"\nrows = \"#\"\n"),
+        ("scenes/s/cave.toml", map),
+        ("scenes/s/pond.toml", "[[pool]]\narea = [0, 0, 4, 2]\n[[entity]]\nname = \"a\"\n"),
+        ("scenes/deep.toml", "[env]\nfog = 1\n"),
+        ("scenes/deep/cave.toml", map),
+        ("scenes/bad.toml", "[canvas]\n"),
+        ("scenes/bad/cave.toml", &two),
+    ];
+    let g = Place::new("karten", &files);
+    let a = g.assets();
+    let s = skald_core::scene::SceneDesc::load(&a, "s").unwrap();
+    let f = s.flat.unwrap();
+    assert_eq!(f.maps.iter().map(|m| m.tiles.as_str()).collect::<Vec<_>>(), ["grass", "stone"]);
+    assert_eq!((f.pools.len(), s.entity.len()), (1, 1));
+    let bad = |s: &str| format!("{:#}", skald_core::scene::SceneDesc::load(&a, s).unwrap_err());
+    // Ohne [canvas] gibt es keine Karten
+    assert!(bad("deep").contains("scenes/deep/cave.toml:1: 'map' belongs into"), "{}", bad("deep"));
+    assert!(bad("bad").contains("scenes/bad/cave.toml") && bad("bad").contains("nowhere"), "{}", bad("bad"));
+}
+#[test]
 fn prefabs_hold_prefabs() {
     let files = [
         ("scenes/s.toml", "[[prefab]]\nprefab = \"hof\"\npos = [10, 0, 0]\nset.eck.set.ofen.glow = 4\n"),
