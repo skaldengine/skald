@@ -39,8 +39,11 @@ struct Push {
 static const uint L_CHUNK = 2, L_LEAF = 6, L_STAR = 9, L_SHARD = 10, L_PAPER = 11, L_BUBBLE = 12;
 static const uint HIT_SLIDE = 1, HIT_BOUNCE = 2, HIT_LAND = 3, HIT_DIE = 4;
 
-float4 half4_of(uint2 p) { return float4(f16tof32(p.x), f16tof32(p.x >> 16), f16tof32(p.y), f16tof32(p.y >> 16)); }
-float size_at(Kind* k, uint i) { return f16tof32(k->size[i >> 1] >> ((i & 1) * 16)); }
+/// Halbe Zahl aus den unteren 16 Bit. `f16tof32` verlangt eine Karte, die mit halben Zahlen rechnet, und 2D läuft auch
+/// auf älteren. Der Faktor 2^112 gleicht aus, dass die Hochzahlen der beiden Formate verschieden zählen
+float half_of(uint h) { return asfloat((h & 0x7fff) << 13 | (h & 0x8000) << 16) * 5.192296858534828e33; }
+float4 half4_of(uint2 p) { return float4(half_of(p.x), half_of(p.x >> 16), half_of(p.y), half_of(p.y >> 16)); }
+float size_at(Kind* k, uint i) { return half_of(k->size[i >> 1] >> ((i & 1) * 16)); }
 
 float roll(inout uint s) {
     s = s * 747796405u + 2891336453u;

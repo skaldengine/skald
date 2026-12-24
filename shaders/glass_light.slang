@@ -83,7 +83,7 @@ Way way(Frame* f, float3 o, float3 d, float tmax, float px, uint mask) {
     y.Origin = o;
     y.Direction = d;
     y.TMin = .0005;
-    y.TMax = tmax;
+    y.TMax = max(tmax, y.TMin);
     q.TraceRayInline(RaytracingAccelerationStructure(f->clear_world), RAY_FLAG_NONE, mask, y);
     while (q.Proceed()) {
         if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
@@ -137,7 +137,7 @@ float3 through(Frame* f, float3 o, float3 d, float tmax) {
     y.Origin = o;
     y.Direction = d;
     y.TMin = .0005;
-    y.TMax = tmax;
+    y.TMax = max(tmax, y.TMin);
     q.TraceRayInline(RaytracingAccelerationStructure(f->clear_world), RAY_FLAG_NONE, 7, y);
     while (q.Proceed()) {
         if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;

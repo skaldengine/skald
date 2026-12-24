@@ -39,6 +39,7 @@ impl Gpu {
     pub fn submit(&self, mut cmd: Cmd, present: Option<(&Swapchain, &[Shot])>) -> Result<bool> {
         // Das Bild ist erst fertig, wenn auch alles nebenher fertig ist
         cmd.join()?;
+        cmd.to_cpu();
         cmd.cut(false)?;
         let value = self.submitted.fetch_add(1, Ordering::Relaxed) + 1;
         {
@@ -104,7 +105,7 @@ impl Gpu {
         match unsafe { sc.loader.queue_present(self.queue, &info) } {
             Ok(stale) => Ok(stale),
             Err(vk::Result::ERROR_OUT_OF_DATE_KHR | vk::Result::SUBOPTIMAL_KHR) => Ok(true),
-            Err(e) => Err(e.into()),
+            Err(e) => self.told(Err(e)),
         }
     }
     /// Blockiert, bis alles bisher Abgeschickte fertig ist.
