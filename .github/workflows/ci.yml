@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, "ci-*"]
   pull_request:
 permissions:
   contents: read
@@ -42,6 +42,9 @@ jobs:
       - name: slangc einrichten
         shell: powershell
         run: scripts/setup.ps1
+      # In einem fertigen Spiel darf kein Ordner dieses Rechners stehen, 'skald pack check' sieht danach
+      - name: Eigene Ordner heraushalten
+        run: echo "RUSTFLAGS=--remap-path-prefix=$(cygpath -w "$HOME")=~" >> "$GITHUB_ENV"
       - name: Bauen
         run: cargo build --release --locked
       - name: Tests

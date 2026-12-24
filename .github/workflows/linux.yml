@@ -3,7 +3,7 @@
 name: Linux
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, "ci-*"]
     paths: ["crates/**", "shaders/**", "scripts/**", "Cargo.*", ".github/workflows/linux.yml"]
   workflow_dispatch:
     inputs:
