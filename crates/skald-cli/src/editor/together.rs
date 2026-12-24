@@ -1,6 +1,6 @@
 //! Zusammen spielen im Editor: Server und Mitspieler sind lauter ganze Spiele in diesem Programm, eines davon ist im
 //! Bild. In dessen Platz liegt so lange die stille Szene des Editors.
-use super::desk::Desk;
+use super::{desk::Desk, play::know};
 use crate::{engine::Eye, net::Weather, session::Session};
 use anyhow::{Context, Result};
 use skald_core::{
@@ -41,6 +41,7 @@ impl Together {
             seed: w.seed,
             bot,
         };
+        know(s, &o.scene)?;
         let mut party = Party::new(&s.e.a, &o)?;
         party.even();
         // Alle, die noch kommen, spielen mit. Wer über diese Zahl hinausgeht, sähe nur zu

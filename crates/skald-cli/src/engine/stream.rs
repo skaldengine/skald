@@ -45,6 +45,15 @@ impl Engine {
         self.key = Default::default();
         self.follow_needs();
     }
+    /// Bevor eine Welt mit diesen Modellen entsteht: ihre Maße. Beim Entwickeln kommen Modelle und Bruchstücke nach dem
+    /// Start dazu, oder sie entstehen neu
+    #[cfg(feature = "dev")]
+    pub fn know(&mut self, models: &std::collections::BTreeSet<String>) -> Result<()> {
+        for n in self.a.recut() {
+            self.r.res.drop_mesh(&n);
+        }
+        self.a.load_infos(models)
+    }
     /// Hat die Szene gewechselt, alles nachziehen, was auf der Karte liegt. Angekündigtes schon einmal holen.
     pub(super) fn follow_scene(&mut self) -> Result<()> {
         let (now, moved) = {

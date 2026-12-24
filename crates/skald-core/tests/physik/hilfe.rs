@@ -39,7 +39,7 @@ fn bones() -> Vec<skald_asset::Bone> {
     };
     all.iter().map(bone).collect()
 }
-fn block(min: Vec3, max: Vec3) -> RawMesh {
+pub fn block(min: Vec3, max: Vec3) -> RawMesh {
     let mut m = RawMesh { materials: vec!["stone".into()], ..Default::default() };
     for k in 0..6 {
         let (a, s) = (k / 2, if k % 2 == 0 { 1.0 } else { -1.0 });

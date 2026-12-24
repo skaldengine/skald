@@ -132,6 +132,7 @@ impl Desk {
         let r = if let Some(w) = wish {
             own.and_then(|_| self.round(w))
         } else {
+            let own = own.and_then(|_| know(s, &scene));
             own.and_then(|_| Game::new(&s.e.a, &scene, Default::default())).and_then(|mut g| {
                 if from == Start::Camera {
                     hero_to(&mut g, &cam)?;
@@ -207,8 +208,14 @@ impl Desk {
     }
 }
 fn still(s: &mut Session, scene: &str) -> Result<()> {
+    know(s, scene)?;
     let w = Game::world(&s.e.a, scene)?;
     s.e.replace(Game::still(&s.e.a, w)?)
+}
+/// Was seit dem Start in die Szene kam, kennt das Spiel nur in Teilen, etwa ein Modell ohne seine Bruchstücke
+pub(super) fn know(s: &mut Session, scene: &str) -> Result<()> {
+    let need = s.e.a.needs(Some(scene))?;
+    s.e.know(&need.models)
 }
 /// Die Spielfigur dorthin, wo die Kamera steht: auf den Boden darunter. Als Luau, damit die Aufzeichnung davon weiß
 fn hero_to(g: &mut Game, c: &Cam) -> Result<()> {

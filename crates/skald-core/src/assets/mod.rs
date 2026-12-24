@@ -52,6 +52,8 @@ pub struct Assets {
     /// Aufbereiter für Modelle und Texturen, auch auf anderen Threads benutzbar
     pub cook: Cooker,
     pub models: HashMap<String, Arc<MeshInfo>>,
+    /// Zu Modellen, von deren Bruchstücken `models` weiß: woraus diese entstanden, siehe [`Self::recut`]
+    pieces: BTreeMap<String, String>,
     pub height: Option<Arc<Height>>,
     pub font: Font,
     /// Einstellungen, mit denen eine neue Welt beginnt
@@ -106,6 +108,7 @@ impl Assets {
             folder,
             cook,
             models: HashMap::new(),
+            pieces: Default::default(),
             height,
             font: font.clone(),
             kit: Arc::new(Kit::bare(font)),
@@ -153,6 +156,7 @@ impl Assets {
             shelf: Arc::new(Shelf::new(&folder)),
             folder,
             models: HashMap::new(),
+            pieces: Default::default(),
             height: None,
             kit: Arc::new(Kit::bare(font.clone())),
             font,

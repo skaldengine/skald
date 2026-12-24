@@ -9,6 +9,7 @@ mod texture;
 mod track;
 mod weave;
 
+pub(super) use shards::whole;
 pub use shards::{ShardNames, shard_name};
 pub(super) use weave::fabrics;
 

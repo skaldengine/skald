@@ -124,6 +124,9 @@ impl Assets {
         let new: Vec<_> = models.iter().filter(|m| !self.models.contains_key(*m)).cloned().collect();
         let t: Vec<_> = apart(&new, |n| self.cook.mesh_info(n))?;
         for (n, i) in new.into_iter().zip(t) {
+            if let Some(of) = n.strip_suffix("#0") {
+                self.pieces.insert(of.into(), self.cook.cut_from(of));
+            }
             self.models.insert(n, Arc::new(i));
         }
         Ok(())
