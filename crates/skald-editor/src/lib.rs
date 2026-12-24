@@ -31,6 +31,7 @@ pub mod make;
 mod manual;
 pub mod material;
 pub mod moves;
+pub mod naming;
 pub mod paint;
 pub mod panel;
 pub mod pictures;

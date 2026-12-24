@@ -98,6 +98,7 @@ pub struct Editor {
     pub prompt: Option<Prompt>,
     pub import: crate::import::Import,
     pub question: Option<Question>,
+    pub naming: crate::naming::Naming,
     /// Feld, dessen Änderung noch nicht abgeschlossen ist, siehe [`Self::step`]
     pub editing: Option<egui::Id>,
     pub prefs: Prefs,
@@ -203,6 +204,7 @@ impl Editor {
             prompt: None,
             import: Default::default(),
             question: None,
+            naming: Default::default(),
             editing: None,
             root,
         }

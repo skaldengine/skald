@@ -81,6 +81,20 @@ impl Project {
         }
         out
     }
+    /// Namen von allem dieser Art im Spiel, auch was noch nicht gespeichert ist
+    pub fn named(&self, what: Named) -> Vec<String> {
+        let mut all: Vec<String> = if what == Named::Material {
+            let tables = self.material_files().into_iter().filter_map(|f| self.now(&f)?.parse::<toml::Table>().ok());
+            tables.flat_map(|t| t.into_iter().map(|(name, _)| name)).collect()
+        } else {
+            let files = self.every_text();
+            let own = files.iter().filter_map(|f| Named::of_file(f)).filter(|n| n.0 == what);
+            own.map(|n| n.1.to_string()).collect()
+        };
+        all.sort();
+        all.dedup();
+        all
+    }
     /// Zieht mit der Szene ein Skript um? Nur, wenn sie kein anderes nennt
     pub(super) fn brings_script(&self, scene: &str) -> bool {
         let own = script_of(scene);
@@ -202,7 +216,10 @@ fn means(what: Named, name: &str, along: bool, file: &str, w: &Word) -> Option<(
                 || along && own == "require"
         }
         Named::Script => own == "require",
-        Named::Prefab => matches!(own, "prefab" | "prefabs"),
+        Named::Prefab => {
+            // Auf einer Karte steht links, wie es dort heißt
+            matches!(own, "prefab" | "prefabs" | "preload") || over == "things" && file.starts_with("scenes/")
+        }
         Named::Material => match own {
             // Hier ist es ein Stoff für Klang und Staub
             "material" => {

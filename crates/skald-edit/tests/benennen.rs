@@ -153,3 +153,14 @@ fn a_place_that_changed_in_the_meantime_is_not_overwritten() {
     assert!(p.rename_asset(Named::Scene, "mill", "barn", &uses).unwrap_err().to_string().contains("changed"));
     assert!(p.text("scenes/mill.toml").is_some() && p.text("scenes/barn.toml").is_none());
 }
+#[test]
+fn everything_with_a_name_is_found_in_its_folder_too() {
+    let (_g, mut p) = game("namen");
+    assert_eq!(p.named(Named::Scene), ["inn", "mill"]);
+    assert_eq!(p.named(Named::Script), ["inn", "mill", "parts/tip", "rules"]);
+    assert_eq!(p.named(Named::Material), ["moss", "stone"]);
+    p.copy_asset(Named::Prefab, "cart", "farm/cart").unwrap();
+    assert_eq!(p.named(Named::Prefab), ["cart", "farm/cart"]);
+    p.undo();
+    assert_eq!(p.named(Named::Prefab), ["cart"]);
+}
