@@ -81,10 +81,12 @@ pub struct Directory {
     /// Fragen ohne und mit bewiesener Adresse
     asks: Gate,
     proven: Gate,
+    /// Nummern der Spiele, die sich eintragen dürfen. Leer: alle
+    pub only: Vec<u64>,
 }
 impl Default for Directory {
     fn default() -> Self {
-        Self { key: random(), list: BTreeMap::new(), asks: Gate::default(), proven: Gate::default() }
+        Self { key: random(), list: BTreeMap::new(), asks: Gate::default(), proven: Gate::default(), only: vec![] }
     }
 }
 impl Directory {
@@ -93,6 +95,10 @@ impl Directory {
     }
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
+    }
+    /// Alle Einträge: Adresse, Nummer des Spiels und was es über sich sagt
+    pub fn games(&self) -> impl Iterator<Item = (SocketAddr, u64, &Info)> {
+        self.list.iter().map(|(at, e)| (*at, e.game, &e.info))
     }
     pub fn pump(&mut self, line: &mut dyn Line, now: Time) {
         let mut buf = [0; 2048];
@@ -130,6 +136,9 @@ impl Directory {
         match kind {
             ENTER => {
                 let (game, info) = (r.long()?, Info::read(&mut r)?);
+                if !self.only.is_empty() && !self.only.contains(&game) {
+                    return Ok(());
+                }
                 let port = |p| SocketAddr::new(from.ip(), p);
                 let same_ip = self.list.range(port(0)..=port(u16::MAX)).filter(|a| *a.0 != from).count();
                 if same_ip < EACH && (self.list.len() < MOST || self.list.contains_key(&from)) {
