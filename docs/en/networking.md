@@ -272,7 +272,7 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `field` `(e, name, new, old)` | everywhere | A field of an entity changed. On a client also when an entity appears whose fields are not at their first value |
 | `takeover` `()` | client | The host left and this program decides from now on, see [When the host leaves](#when-the-host-leaves) |
 | `denied` `(n, why)` | client | The `n`th person at this computer got no place in the game or lost it. The others play on |
-| `room` `(code, why)` | host | The [room](#rooms) is open and others join with this code. If `code` is `nil` there is none, and `why` says the reason in a sentence |
+| `room` `(code, why)` | everywhere | This game is in a [room](#rooms), and others join with this code. For the host `code` can be `nil`: then there is no room, and `why` says the reason in a sentence |
 | `closed` `(why)` | client | The connection ended: `"host left"`, `"kicked: …"`, `"timeout"`, … The game goes on alone |
 
 A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, `sees_all`, `voice` (how loud this player talks right now, 0 to 1), `muted`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.

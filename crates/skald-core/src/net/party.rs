@@ -81,7 +81,7 @@ impl Party {
         {
             let mut n = net(&host)?.borrow_mut();
             n.set_time(SEC);
-            let line = Some(Box::new(air.wire(at)) as _);
+            let line: Option<Box<dyn Line>> = Some(Box::new(air.wire(at)));
             let (relay, direct) = (Some(RELAY.into()), Some(false));
             n.host(HostOpts { player: None, line, room: o.relay, relay, direct, ..Default::default() })?;
         }
