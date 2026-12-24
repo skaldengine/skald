@@ -88,7 +88,7 @@ These are the passes in order. The names in the first column are the ones `skald
 |---|---|
 | `tracks+sky` | Updates the snow trail map (2048² texels over 48 m around the camera) and draws the sky into a 512 × 256 map with mips, used for ambient light and misses |
 | `characters` | Skins characters in a compute shader |
-| `world (rt)` | Refits or rebuilds the acceleration structures of the characters, rebuilds the top-level structure. Runs beside the geometry, see below |
+| `world (rt)` | Refits or rebuilds the acceleration structures of the characters, then the top-level structure: refitted when only a few things moved, left alone when nothing changed at all. Runs beside the geometry, see below |
 | `select` | Culls scattered copies and instances, then walks down the cluster trees, then culls clusters. Splits near triangles that have [relief](#relief) |
 | `geometry` | Draws the surviving clusters with mesh shaders into a visibility buffer: one number per pixel that names cluster and triangle |
 | `recheck` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
@@ -135,7 +135,7 @@ Leaves whose shape a texture cuts out stay rectangles at every level: two become
 
 The CPU submits a list of instances: characters and everything a script can move. A compute shader tests each against the view frustum, its projected size and last frame's depth pyramid. Every mesh has a tree over its cluster groups, whose nodes know the largest error below them. The shader walks down these trees level by level and skips whole branches that are outside the view, hidden or finer than needed. What remains are single clusters, where it applies the error test and drops those that face away. The result is one indirect mesh shader draw.
 
-`[[scatter]]` without `collide` becomes a field: the copies lie on the graphics card once, in blocks of 64 neighbours, and are never touched by the CPU again. The shader tests the blocks, then the copies of the visible ones, and only what passes gets a row in the instance table. A million copies therefore cost memory (32 bytes each) and a fraction of a millisecond, no matter how many the CPU could handle.
+`[[scatter]]` without `collide` becomes a field: the copies lie on the graphics card once, in blocks of 64 neighbours, and are never touched by the CPU again. The shader tests the blocks, then the copies of the visible ones, and only what passes gets a row in the instance table. The rows of all other things stay on the card as well: every frame compares them with the last one and sends only what differs, so nobody has to report what moved. A million copies therefore cost memory (32 bytes each) and a fraction of a millisecond, no matter how many the CPU could handle.
 
 Rays need more: every copy near enough to throw a visible shadow, up to 24,000, gets a row and one or more entries in the ray tracing world. These rows stay on the card as well. The CPU looks after them block by block on all cores, each block in one of eight frames, the closest ones at once. A block is only worked out again when the camera moved, a finer mesh arrived or a copy disappeared, and only blocks that changed are sent. A single picture works out all of them, so it does not depend on the frames before.
 

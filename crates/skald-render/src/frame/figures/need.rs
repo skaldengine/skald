@@ -8,6 +8,7 @@ use crate::{
 use anyhow::Result;
 use glam::Vec3;
 use skald_asset::Mesh;
+use skald_work::gather;
 use std::collections::BTreeMap;
 
 /// Was eine Figur braucht, bevor der gemeinsame Speicher verteilt ist
@@ -51,8 +52,10 @@ pub fn place(res: &mut Resources, things: &[Instance], eye: &Eye, turn: Turn, n:
 fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
     let cam = eye.pos;
     let mut fine = 0;
-    let mut who: Vec<_> =
-        things.iter().filter_map(|i| Some((i.skinned?, i.spot(cam)?, i.lod_bias, !i.body.is_empty()))).collect();
+    // Unter tausenden Dingen sind wenige Figuren, danach suchen alle Kerne
+    let mut who: Vec<_> = gather(things.len(), 1024, |r, out| {
+        out.extend(things[r].iter().filter_map(|i| Some((i.skinned?, i.spot(cam)?, i.lod_bias, !i.body.is_empty()))));
+    });
     who.sort_by(|a, b| a.1.0.distance_squared(cam).total_cmp(&b.1.0.distance_squared(cam)));
     let mut all = vec![];
     for (s, (pos, scale), bias, free) in who {
