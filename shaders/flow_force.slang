@@ -1,5 +1,5 @@
-// Strömungsgitter, zweiter Schritt: Was die Luft bewegt. Hitze steigt, kleine Wirbel behalten ihre Kraft, der Wind drückt
-// herein, wer hindurchgeht, nimmt sie mit, und Druckwellen schieben sie weg.
+// Strömungsgitter, zweiter Schritt: Was die Luft bewegt. Hitze steigt, kleine Wirbel behalten ihre Kraft, der Wind
+// drückt herein, wer hindurchgeht, nimmt sie mit, und Druckwellen schieben sie weg.
 #include "flow_types.slang"
 #include "math.slang"
 #include "noise.slang"

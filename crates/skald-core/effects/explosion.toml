@@ -79,6 +79,23 @@ grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
 color = [1, 1, 1, 1]
 fade = [0, 1]
 always = true
+[flow]
+at = [0, 0.6, 0]
+area = [0.55, 0.45, 0.55]
+shape = "ball"
+size = 9
+below = 1.2
+fuel = 34
+smoke = 6
+soot = 0.9
+seconds = 0.16
+swell = 1.1
+flame = 0.5
+linger = 7
+swirl = 1.4
+vel = [0, 3, 0]
+ragged = 0.5
+color = [0.13, 0.12, 0.11]
 [push]
 at = [0, 0.8, 0]
 radius = 16

@@ -8,7 +8,7 @@ use super::{
     Ctx,
     pipes::{F16, veil},
 };
-use crate::quality::Level;
+use crate::{FLOWS, quality::Level};
 use anyhow::Result;
 use budget::Budget;
 use bytemuck::{Pod, Zeroable};
@@ -135,7 +135,7 @@ impl Flow {
         }
         self.now.clear();
         self.seen = (0, 0);
-        let most = level.of([0, 1, 2, 3, 4]);
+        let most = level.of(FLOWS);
         let flows = &x.v.effects.flows[..x.v.effects.flows.len().min(most)];
         self.idle = if flows.is_empty() { self.idle + x.v.dt } else { 0.0 };
         if flows.is_empty() {

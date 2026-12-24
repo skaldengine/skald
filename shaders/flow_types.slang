@@ -1,4 +1,5 @@
-// Was alle Schritte des Strömungsgitters teilen: Daten vom Programm. Welche Bilder a bis d sind, steht an jedem Schritt.
+// Was alle Schritte des Strömungsgitters teilen: Daten vom Programm. Welche Bilder a bis d sind, steht an jedem
+// Schritt.
 // Gegenstück: crates/skald-render/src/frame/flow/mod.rs
 #pragma once
 #include "flow_grid.slang"

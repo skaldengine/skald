@@ -1,5 +1,6 @@
-// Wände des Strömungsgitters: Strahlen laufen durch die Mitten der Zellen, eine Reihe nach der anderen, und merken sich,
-// zwischen welchen beiden etwas steht. So hält auch eine Wand, die dünner ist als eine Zelle, und eine offene Tür nicht.
+// Wände des Strömungsgitters: Strahlen laufen durch die Mitten der Zellen, eine Reihe nach der anderen, und merken
+// sich, zwischen welchen beiden etwas steht. So hält auch eine Wand, die dünner ist als eine Zelle, und eine offene Tür
+// nicht.
 #include "flow_types.slang"
 #include "rays.slang"
 

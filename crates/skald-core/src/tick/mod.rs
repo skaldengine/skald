@@ -156,6 +156,7 @@ impl World {
     }
     /// Was schon leuchtet und was neu entsteht, einen Schritt weiter. Geflogen wird auf der Karte
     pub(crate) fn step_fx(&mut self) {
+        self.tend_flows();
         self.fx.step(&self.effects, self.dt);
         if !self.fx.muted {
             self.fly_pieces();

@@ -1,5 +1,5 @@
-// Licht im Rauch eines Strömungsgitters: Wie viel Sonne, Himmel, Lampen und eigenes Feuer kommt in jedem Würfel aus zwei
-// mal zwei mal zwei Zellen an? Strahlen fragen die Welt nach Schatten, kurze Wege durch das Gitter den Rauch.
+// Licht im Rauch eines Strömungsgitters: Wie viel Sonne, Himmel, Lampen und eigenes Feuer kommt in jedem Würfel aus
+// zwei mal zwei mal zwei Zellen an? Strahlen fragen die Welt nach Schatten, kurze Wege durch das Gitter den Rauch.
 #include "ambient.slang"
 #include "cloud_shade.slang"
 #include "composite_fire.slang"
@@ -72,7 +72,10 @@ void flow_light(uint3 id: SV_DispatchThreadID) {
     float sky = 0, glow = 0;
     for (int i = 0; i < 6; i++) {
         if (i != 4) sky += gets_in(g, p, D[i], 1e3, 3, .5) * .2;
-        for (int k = 1; k <= 3; k++) glow += max(inside(g, p + D[i] * (k * k * .035 * g.n.x)).x - .12, 0) / (1 + k * 1.5);
+        for (int k = 1; k <= 3; k++) {
+            float hot = inside(g, p + D[i] * (k * k * .035 * g.n.x)).x;
+            glow += max(hot - .12, 0) / (1 + k * 1.5);
+        }
     }
     glow = saturate(glow / 4);
     float3 c = ambient_mean(f, at) * sky * .9 + lamps_on(g, at, p, s) * .2;

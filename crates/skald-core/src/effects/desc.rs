@@ -1,5 +1,5 @@
 //! Was in `effects/<name>.toml` stehen darf: der Effekt und seine Quellen von Teilchen. Der Rest liegt in `around.rs`.
-use super::around::{GlowDesc, LampsDesc, NoiseDesc, PushDesc, VolumeDesc};
+use super::around::{FlowDesc, GlowDesc, LampsDesc, NoiseDesc, PushDesc, VolumeDesc};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use skald_render::Shade;
@@ -13,6 +13,8 @@ pub struct EffectDesc {
     pub emitter: Vec<EmitterDesc>,
     /// Gerechneter Rauch und Brand
     pub volume: Vec<VolumeDesc>,
+    /// Feuer und Rauch, die in der Nähe wirklich strömen
+    pub flow: Option<FlowDesc>,
     /// Druckwelle, die alles Leichte ringsum wegbläst
     pub push: Option<PushDesc>,
     pub light: Option<GlowDesc>,
@@ -20,7 +22,7 @@ pub struct EffectDesc {
 }
 impl Default for EffectDesc {
     fn default() -> Self {
-        Self { range: 60.0, emitter: vec![], volume: vec![], push: None, light: None, sound: None }
+        Self { range: 60.0, emitter: vec![], volume: vec![], flow: None, push: None, light: None, sound: None }
     }
 }
 
@@ -79,6 +81,18 @@ pub enum When {
     #[default]
     Hit,
     End,
+}
+
+/// Was eine Quelle tut, solange `[flow]` ihres Effekts gerechnet wird
+#[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum InFlow {
+    /// Läuft weiter
+    Keep,
+    /// Setzt aus
+    Hide,
+    /// Beginnt erst über dem Kasten, dort, wo der gerechnete Rauch endet
+    Above,
 }
 
 /// Eine Quelle von Teilchen einer Art
@@ -164,6 +178,8 @@ pub struct EmitterDesc {
     pub child_on: When,
     /// Wird auf schwachen Karten nicht ausgedünnt
     pub always: bool,
+    /// Vorgabe: Rauch und Flammen setzen aus, alles andere fliegt weiter
+    pub in_flow: Option<InFlow>,
 }
 impl Default for EmitterDesc {
     fn default() -> Self {
@@ -217,6 +233,7 @@ impl Default for EmitterDesc {
             child: String::new(),
             child_on: When::Hit,
             always: false,
+            in_flow: None,
         }
     }
 }

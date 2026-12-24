@@ -31,7 +31,10 @@ pub const CAUSES: [Cause; 17] = [
     both("indirect", "no indirect light", |e, _| e.r.quality.indirect = Rays::Off),
     both("reflections", "no reflections", |e, _| e.r.quality.reflections = Rays::Off),
     both("fog", "no fog", |e, _| e.r.quality.fog = skald_render::Level::Off),
-    both("particles", "no particles, no spray", |e, _| (e.r.quality.particles, e.r.quality.weather) = (0.0, 0.0)),
+    both("particles", "no particles, no spray, no smoke", |e, _| {
+        (e.r.quality.particles, e.r.quality.weather) = (0.0, 0.0);
+        e.r.quality.smoke = skald_render::Level::Off;
+    }),
     both("wind", "no wind", |e, _| e.r.tests |= T_WIND),
     both("foam", "water without foam", |e, _| e.r.tests |= T_FOAM),
     both("water_rays", "sun and mirror image on water are not scattered", |e, _| e.r.tests |= T_SPREAD),

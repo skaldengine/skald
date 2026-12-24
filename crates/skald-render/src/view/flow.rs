@@ -6,6 +6,8 @@ use glam::Vec3;
 
 /// Höhe eines Kastens im Verhältnis zu seiner Breite
 pub const FLOW_TALL: f32 = 1.5;
+/// So viele Kästen zugleich, je Stufe von `Quality::smoke`
+pub const FLOWS: [usize; 5] = [0, 1, 2, 3, 4];
 
 /// Was darin brennt oder qualmt: ein gedrehter Kasten oder eine Kugel
 #[repr(C)]

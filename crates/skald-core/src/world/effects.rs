@@ -1,6 +1,7 @@
 //! Effekte beginnen, ihren Dingen folgen lassen, anhalten.
-use super::{AudioCmd, Ring, World};
+use super::{AudioCmd, Entity, Ring, World};
 use crate::{
+    effects::Shape,
     fx::{FxDesc, Source},
     scene::EffectAt,
 };
@@ -86,6 +87,36 @@ impl World {
             s.rot = e.rot * s.turn;
         }
         s.hidden = !e.visible;
+        if s.effect.flow.as_ref().is_some_and(|f| f.shape == Shape::Surface) {
+            s.body = self.bulk(e);
+        }
+    }
+    /// Mitte und halbe Kanten eines Dings in seinen eigenen Richtungen
+    pub(crate) fn bulk(&self, e: &Entity) -> Option<(Vec3, Vec3)> {
+        if let Some(c) = &e.char {
+            // Das ruhende Modell breitet die Arme aus
+            let (r, h) = (c.desc.radius, c.desc.height * 0.5);
+            return Some((Vec3::Y * h * e.scale.y, Vec3::new(r, h, r) * e.scale));
+        }
+        let m = self.models.get(&e.model)?;
+        Some(((m.min + m.max) * 0.5 * e.scale, (m.max - m.min) * 0.5 * e.scale.abs()))
+    }
+    /// Welche Feuer gleich strömen, entscheiden die Kameras. Unter einem Dach weht dort kaum Wind
+    pub(crate) fn tend_flows(&mut self) {
+        let most = self.desk.flows;
+        self.fx.flows.most = most;
+        if most == 0 {
+            return;
+        }
+        let mut flows = std::mem::take(&mut self.fx.flows);
+        flows.eyes.clear();
+        flows.eyes.extend(self.cameras().map(|c| c.pos));
+        flows.air(self.dt, &|p| {
+            let covered = self.phys.ray(p, Vec3::Y, 25.0, None).is_some();
+            let drafts = self.wind_at(p) - Vec3::new(1.6, 0.0, 0.7) * self.scene.env.wind;
+            self.wind() * if covered { 0.08 } else { 1.0 } + drafts
+        });
+        self.fx.flows = flows;
     }
     /// Faktor für die Menge. `id` ist ein Effekt oder ein Ding, dem Effekte folgen
     pub fn effect_rate(&mut self, id: u32, rate: f32) {
