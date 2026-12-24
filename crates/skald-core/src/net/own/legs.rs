@@ -8,6 +8,9 @@ use crate::{
 use glam::Vec3;
 use skald_net::bits::{Bad, Got, Reader, Writer};
 
+/// Weiter weg ist niemand, Meter, und schneller auch nicht, m/s
+const WILD: [f32; 2] = [2e6, 2e3];
+
 /// Stand beim Server, ungerundet
 #[derive(Clone, Debug)]
 pub struct Pin {
@@ -90,6 +93,9 @@ impl Pin {
         let some = |r: &mut Reader| if r.bit()? { vec(r) } else { Ok(Vec3::ZERO) };
         let (pos, vel, push) = (vec(r)?, some(r)?, some(r)?);
         let (vy, yaw, root_scale) = (r.float()?, r.float()?, r.float()?);
+        if pos.abs().max_element() > WILD[0] || vel.length().max(push.length()).max(vy.abs()) > WILD[1] {
+            return Err(Bad("a figure"));
+        }
         let (grounded, lift, base) = (r.bit()?, [r.bit()?, r.bit()?], r.text(200)?);
         let clip = if r.bit()? { Some((r.text(200)?, r.float()?, r.float()?, r.bit()?)) } else { None };
         let travel = if r.bit()? { Some(seed(r)?) } else { None };

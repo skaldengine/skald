@@ -100,6 +100,9 @@ impl Saves {
         let all = self.all.lock().unwrap();
         let have = || all.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
         let s = all.get(slot).with_context(|| format!("there is no save '{slot}'. Available: {}", have()))?;
+        // Die Datei kann von irgendwem sein
+        let known = crate::net::plain(&s.head.scene);
+        ensure!(known, "the save '{slot}' names a scene outside of the folder of the game: '{}'", s.head.scene);
         Ok((s.head.clone(), s.store.clone()))
     }
     /// Zeit und Nummer trägt die Engine ein. Geschrieben wird auf einem eigenen Thread

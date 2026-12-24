@@ -1,4 +1,5 @@
 mod folk;
+mod gate;
 mod moves;
 
 use super::*;

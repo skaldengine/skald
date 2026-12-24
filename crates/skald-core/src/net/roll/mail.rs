@@ -190,8 +190,8 @@ impl Net {
             }
             News::Letter { stream: TALK, data, .. } => match Letter::read(&data, &self.rules) {
                 Ok(Letter::Round { session, epoch, scene, seed, store, to, data }) if plain(&scene) => {
-                    if r.here && (r.session, r.epoch) == (session, epoch) {
-                        // Nur die Leitung war weg
+                    if r.here && (r.session, r.epoch) == (session, epoch) && r.roll.me == Some(r.seat) {
+                        // Nur die Leitung war weg. Auf einem anderen Platz rechnet er die Runde von vorn
                         return self.round_ready();
                     }
                     let store = serde_json::from_str(&store).unwrap_or_default();
