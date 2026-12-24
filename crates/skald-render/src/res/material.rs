@@ -49,6 +49,7 @@ impl Resources {
         // Hinter den Materialien stehen ihre Lagen, dort bedeuten die Schalter etwas anderes
         out[..descs.len()].iter_mut().for_each(rich::mark);
         self.rich = out[..descs.len()].iter().any(rich::needs);
+        self.own_rich = out[..descs.len()].iter().any(rich::needs_own);
         self.grooms = descs.iter().filter(|d| d.1.groom.is_some()).count();
         self.own.set(own);
         self.materials = out;
@@ -89,7 +90,7 @@ impl Resources {
     }
 
     fn material(&self, name: &str, d: &MaterialDesc) -> Result<MaterialGpu> {
-        let (mut a, s) = if d.bare() { no_layer() } else { self.layer(name, d, &d.a)? };
+        let (mut a, s) = if d.bare() { no_layer(&d.a) } else { self.layer(name, d, &d.a)? };
         let (lack, cloth) = (d.painted(), d.fabric.as_ref());
         if let Some(color) = lack.as_ref().map(|p| p.color).or(cloth.map(|c| c.color)) {
             for (t, c) in a.tint.iter_mut().zip(color) {
@@ -213,7 +214,13 @@ impl Resources {
 }
 
 /// Statt einer Lage aus Texturen: glatt und weiß
-fn no_layer() -> (LayerGpu, TexSet) {
-    let a = LayerGpu { tile: 1.0, tint: [1.0; 4], rough: 1.0, hex: -1.0, ..LayerGpu::zeroed() };
-    (a, TexSet { mean: [1.0; 3], mean_rough: 0.3, ..Default::default() })
+fn no_layer(l: &LayerDesc) -> (LayerGpu, TexSet) {
+    let mut a = LayerGpu { tile: 1.0, tint: [1.0; 4], rough: 1.0, hex: -1.0, ..LayerGpu::zeroed() };
+    let mut s = TexSet { mean: [1.0; 3], mean_rough: 0.3, ..Default::default() };
+    if l.set.is_empty() {
+        // Ohne Textur, aber mit einer Farbe: Damit beginnt der Shader des Spiels, und Strahlen sehen sie
+        a.tint[..3].copy_from_slice(&l.tint);
+        (a.rough, a.metal, s.mean_rough, s.mean_metal) = (l.rough, l.metal, 1.0, 1.0);
+    }
+    (a, s)
 }

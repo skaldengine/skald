@@ -144,7 +144,7 @@ A clip that only moves some bones brings its fingers along with `hand_l` and `ha
 
 ### A weapon that moves in the hand
 
-A sword normally lies firmly in the right hand. In a recording it can roll or tilt there: with `things = { weapon = "…" }` a bone of the file shows it. Its x axis points along the weapon, from the grip to the tip, its z axis to the knuckles. `sheath` does the same for the bone that `sheath` under [`[weapon]`](scene-format.md#characters) names, for a hand that takes the scabbard from the back and puts the sword into it. Where a motion does not know them, the weapon lies firmly in the hand and the sheath on the body, and the change between both takes a moment.
+A sword normally lies firmly in the right hand. In a recording it can roll or tilt there: with `things = { weapon = "…" }` a bone of the file shows it. Its x axis points along the weapon, from the grip to the tip, its z axis to the knuckles. `sheath` does the same for the bone that `sheath` under [`[weapon]`](scene-format.md#characters) names, for a hand that takes the scabbard from the back and puts the sword into it. Where a motion does not know them, the weapon lies firmly in the hand and the sheath on the body, and the change between both takes a moment. To keep the scabbard on the blade in every other motion, for someone who fights with the closed sword, call `e:sheathe(true)` when the recording has pushed it on. `e:sheathe(false)` gives it back to the recordings: call it when the motion that draws begins.
 
 ### Looking at motions
 

@@ -58,7 +58,9 @@ pub struct OwnShader {
     /// Schalter seiner Fassung mit ihrem Wert
     switches: Vec<(String, String)>,
 }
-/// Alle Shader eines Spiels, nach Namen sortiert. Ihre Nummer auf der Karte ist ihr Platz plus eins
+/// Alle Shader eines Spiels: erst die für Materialien, Gewässer und Aufkleber, dann alle anderen, jeweils nach Namen. Ihre
+/// Nummer auf der Karte ist ihr Platz plus eins. So ändert ein neuer Shader für Teilchen nichts an den großen Schritten,
+/// und deren Nummern haben keine Lücken: Manche Treiber rechnen an einer Auswahl mit Lücken minutenlang
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Shelf {
     pub shaders: Vec<OwnShader>,
@@ -113,6 +115,10 @@ impl OwnShader {
     pub fn parts(&self) -> (&str, Option<&str>) {
         self.name.split_once(':').map_or((self.name.as_str(), None), |(f, v)| (f, Some(v)))
     }
+    /// Wonach die Shader eines Spiels sortiert sind
+    fn place(&self) -> (bool, &str) {
+        (!(self.does.things() || self.does.water || self.does.decal), &self.name)
+    }
     /// Sein Namensraum. Die Länge vorn hält `a__b` und die Fassung `b` von `a_` auseinander
     fn space(&self) -> String {
         match self.parts() {
@@ -157,7 +163,7 @@ impl Shelf {
                 Err(e) => s.set_aside(&f.name, format!("{}: {e:#}", f.label)),
             }
         }
-        s.shaders.sort_by(|a, b| a.name.cmp(&b.name));
+        s.shaders.sort_by(|a, b| a.place().cmp(&b.place()));
         s
     }
     /// Hat das Spiel Shader für 3D?
@@ -166,7 +172,7 @@ impl Shelf {
     }
     /// Nummer auf der Karte und der Shader selbst
     pub fn find(&self, name: &str) -> Option<(u32, &OwnShader)> {
-        let k = self.shaders.binary_search_by(|s| s.name.as_str().cmp(name)).ok()?;
+        let k = self.shaders.iter().position(|s| s.name == name)?;
         Some((k as u32 + 1, &self.shaders[k]))
     }
     pub fn get(&self, name: &str) -> Result<(u32, &OwnShader)> {

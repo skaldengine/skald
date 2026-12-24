@@ -40,7 +40,13 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     own.made.insert(GAME.into(), game(shelf)?);
     let any = |f: fn(Does) -> bool| shelf.shaders.iter().any(|s| f(s.does));
     let stick = any(|d| d.decal);
-    let head = if stick { "#define OWN_DECALS\n" } else { "" };
+    // Was kein Shader des Spiels tut, soll auch nirgends dastehen
+    let mut head = String::new();
+    for (on, word) in [(stick, "OWN_DECALS"), (any(|d| d.moves), "OWN_MOVES")] {
+        if on {
+            head += &format!("#define {word}\n");
+        }
+    }
     let twin = |of: &str| format!("{head}#define OWN\n#include \"{of}\"\n#include \"{GAME}\"\n");
     if stick {
         // Aufkleber liegen auf Dingen, die selbst keinen Shader des Spiels haben. Deshalb ohne OWN
@@ -50,12 +56,19 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
         own.made.insert("own_stuck.slang".into(), text);
     }
     let (solid, wet) = (stick || any(|d| d.things()), any(|d| d.water));
+    let rays = stick || any(|d| d.things() && !d.plain);
     if solid {
         things(own, twin, any(|d| d.moves), any(|d| d.moves || d.holes));
+        if rays {
+            for f in RAYS {
+                own.made.insert(format!("own_{f}"), twin(f));
+                own.twins.insert(f.into(), format!("own_{f}"));
+            }
+        }
     }
-    if solid || wet {
+    if rays || wet {
         // Spiegelbilder zeigen Dinge mit eigenem Shader. Gibt es keine, bleibt ihr Teil draußen
-        let of = if solid { twin("water.slang") } else { format!("#include \"water.slang\"\n#include \"{GAME}\"\n") };
+        let of = if rays { twin("water.slang") } else { format!("#include \"water.slang\"\n#include \"{GAME}\"\n") };
         own.made.insert("own_water.slang".into(), format!("{}{of}", if wet { "#define OWN_WATER\n" } else { "" }));
         own.twins.insert("water.slang:shade_water".into(), "own_water.slang".into());
     }
@@ -95,13 +108,14 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
 }
 /// Alle Schritte, die ein Material brauchen
 fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) {
-    for f in RAYS {
-        own.made.insert(format!("own_{f}"), twin(f));
-        own.twins.insert(f.into(), format!("own_{f}"));
-    }
-    let resolve = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_own(uint3 id: SV_DispatchThreadID) {\n    \
-                   RICH = true;\n    pixel(id);\n}\n";
-    own.made.insert("own_resolve.slang".into(), twin("geometry.slang") + resolve);
+    // Eine kleine und eine große Fassung wie bei `resolve`
+    let resolve = [("resolve_own", false), ("resolve_own_large", true)].map(|(name, on)| {
+        format!(
+            "[shader(\"compute\")] [numthreads(64, 1, 1)]\nvoid {name}(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {{\n    \
+             RICH = {on};\n    STUCK = {on};\n    own_pixel(g, t);\n}}\n"
+        )
+    });
+    own.made.insert("own_resolve.slang".into(), twin("geometry.slang") + &resolve.concat());
     let land = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_land_own(uint3 id: SV_DispatchThreadID) \
                 {\n    STUCK = true;\n    land_pixel(id);\n}\n";
     own.made.insert("own_land.slang".into(), twin("land.slang") + land);
@@ -118,5 +132,32 @@ fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) 
         let bend = "[shader(\"compute\")] [numthreads(64, 1, 1)]\nvoid own_bend(uint3 g: SV_GroupID, uint t: \
                     SV_GroupIndex) { bend(g, t); }\n";
         own.made.insert("own_bent.slang".into(), twin("own_bend.slang") + bend);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{super::ShaderFile, *};
+    fn own(all: [&str; 2]) -> Own {
+        let file = |(text, name): (&str, &str)| {
+            let label = format!("shaders/{name}.slang");
+            (ShaderFile { name: name.into(), path: name.into(), label, text: None }, text.into())
+        };
+        Shelf::read(all.into_iter().zip(["moss", "rust"]).map(file).collect()).own().unwrap()
+    }
+    #[test]
+    fn rays_stay_free_of_shaders_that_keep_out_of_them() {
+        const PLAIN: &str = "#pragma rays plain\nvoid surface(inout Surface s, Point p, Values v) {}";
+        const SEEN: &str = "void surface(inout Surface s, Point p, Values v) {}";
+        let (all, one) = (own([PLAIN; 2]), own([PLAIN, SEEN]));
+        for f in RAYS {
+            assert!(!all.twins.contains_key(f) && one.twins.contains_key(f), "{f}");
+        }
+        assert!(!all.twins.contains_key("water.slang:shade_water"));
+        assert!(all.made.values().any(|t| t.contains("resolve_own_large")));
+        let game = &one.made[GAME];
+        let at = game.find("bool own_plain").unwrap();
+        assert_eq!(game[at..].split("\n}").next().unwrap().matches("return true;").count(), 1);
+        assert!(!game.contains("#pragma rays"));
     }
 }

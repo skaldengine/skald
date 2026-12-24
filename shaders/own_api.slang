@@ -23,6 +23,7 @@ struct Point {
     float size; // Vergrößerung des Dings
     float3 at; // Standort des Dings
     bool ray; // Spiegelbild oder indirektes Licht, nicht die Kamera
+    bool back; // Rückseite einer Fläche mit `two_sided`, nur im Bild
 
     float3 rest; // Normale im Modell
     float3 tangent, across; // Richtungen von uv in der Welt

@@ -20,9 +20,8 @@ float3 haze(Frame* f, Spot s, float3 c) {
     float4 fg = fog_within(f, pc.s->fog, s.uv, uint2(s.px), f->near / s.z);
     c = c * fg.a + fg.rgb;
     if ((f->air->on & AIR_SKY) != 0) return c;
-    float fern = max(min(s.dist, 900) - f->fog_far, 0);
     float3 himmel = sky_base(f, normalize(float3(s.d.x, max(s.d.y, .02), s.d.z))) * .8;
-    return lerp(c, himmel, 1 - exp(-fern * f->fog_density * .30));
+    return lerp(c, himmel, 1 - exp(-haze_depth(f, s.d, s.dist)));
 }
 
 /// Die Kantenglättung soll der Oberfläche folgen, nicht dem Grund. Schaum wandert mit

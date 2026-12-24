@@ -13,13 +13,25 @@ pub struct TrailDesc {
     pub life: f32,
     /// Ab welchem Teil der Klinge, 0 = am Heft
     pub from: f32,
+    /// So viele Meter steigt sie, bis sie vergeht. Heiße Luft steigt, kalte bleibt, wo der Schnitt war
+    pub rise: f32,
+    /// Faktor für das Licht, das sie wirft
+    pub light: f32,
     /// Shader des Spiels statt des Aussehens der Engine, und seine Werte
     pub shader: String,
     pub values: Shade,
 }
 impl Default for TrailDesc {
     fn default() -> Self {
-        Self { color: [1.0; 4], life: 0.25, from: 0.3, shader: String::new(), values: Shade::new() }
+        Self {
+            color: [1.0; 4],
+            life: 0.25,
+            from: 0.3,
+            rise: 0.25,
+            light: 1.0,
+            shader: String::new(),
+            values: Shade::new(),
+        }
     }
 }
 /// Lage der Klinge in einem Bild
@@ -88,9 +100,9 @@ impl Trail {
         self.on || self.at.last().is_some_and(|a| a.age < self.d.life)
     }
     pub fn light(&self) -> Option<Glow> {
-        let e = self.at.last().filter(|e| e.speed > 4.0)?;
+        let e = self.at.last().filter(|e| e.speed > 4.0 && self.d.light > 0.0)?;
         let (c, p) = hue(self.d.color);
-        Some((e.hilt.lerp(e.tip, 0.7), c, p * 0.6 * (e.speed / 20.0).min(1.0), 9.0))
+        Some((e.hilt.lerp(e.tip, 0.7), c, p * self.d.light * 0.6 * (e.speed / 20.0).min(1.0), 9.0))
     }
     pub fn draw(&self, out: &mut Ribbon) {
         out.wear(&self.d.shader, &self.values);
@@ -119,8 +131,7 @@ impl Trail {
     /// Zwischen der zweiten und dritten von vier Lagen, `k` von 0 bis 1. Alter danach als Anteil der Lebenszeit
     fn between(&self, [z, a, b, c]: &[Edge; 4], k: f32) -> Edge {
         let age = (a.age + (b.age - a.age) * k) / self.d.life;
-        // Heiße Luft steigt: ältere Teile der Spur heben sich
-        let rise = Vec3::Y * age * age * 0.25;
+        let rise = Vec3::Y * age * age * self.d.rise;
         Edge {
             hilt: curve([z.hilt, a.hilt, b.hilt, c.hilt], k) + rise,
             tip: curve([z.tip, a.tip, b.tip, c.tip], k) + rise,
@@ -138,4 +149,30 @@ impl Trail {
 /// Weiche Kurve durch vier Punkte, zwischen dem zweiten und dritten
 fn curve([p, q, r, s]: [Vec3; 4], k: f32) -> Vec3 {
     0.5 * (2.0 * q + (r - p) * k + (2.0 * p - 5.0 * q + 4.0 * r - s) * k * k + (3.0 * q - p - 3.0 * r + s) * k * k * k)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn cut(d: TrailDesc) -> Trail {
+        let mut t = Trail::new(1, 1, d);
+        for i in 0..4 {
+            let x = i as f32 * 0.3;
+            t.sweep(Some((Vec3::new(x, 1.0, 0.0), Vec3::new(x, 1.0, -1.0))));
+            t.step(1.0 / 60.0);
+        }
+        t
+    }
+    #[test]
+    fn a_cut_in_cold_air_stays_where_it_was_and_shines_on_nothing() {
+        let high = |t: &Trail| {
+            let mut v = Ribbon::default();
+            t.draw(&mut v);
+            v.verts.iter().map(|v| v.pos[1]).fold(0.0, f32::max)
+        };
+        let hot = cut(TrailDesc { life: 0.08, ..Default::default() });
+        assert!(high(&hot) > 1.05 && hot.light().is_some());
+        let cold = cut(TrailDesc { life: 0.08, rise: 0.0, light: 0.0, ..Default::default() });
+        assert!((high(&cold) - 1.0).abs() < 1e-4 && cold.light().is_none());
+    }
 }

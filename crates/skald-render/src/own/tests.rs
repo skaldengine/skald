@@ -27,6 +27,13 @@ fn values_and_functions_are_found() {
     assert!(s.get("ice").unwrap_err().to_string().contains("shaders/ice.slang"));
 }
 #[test]
+fn a_shader_for_particles_leaves_the_numbers_of_materials_alone() {
+    let flash = "float4 particle(Particle p, Values v) { return 0; }";
+    let s = Shelf::read(vec![file("flash", flash), file("wool", FROST), file("bark", FROST)]);
+    let nr = |n: &str| s.get(n).unwrap().0;
+    assert_eq!((nr("bark"), nr("wool"), nr("flash")), (1, 2, 3));
+}
+#[test]
 fn a_game_without_3d_shaders_changes_nothing() {
     let o = own(vec![file("portal", "void effect(inout Look l) {}")]);
     assert!(o.made.is_empty() && o.twins.is_empty());
@@ -279,4 +286,12 @@ fn a_broken_shader_steps_aside_until_it_is_right() {
     let good = all("void surface(inout Surface s, Point p, Values v) {}\n");
     assert!(bad.newly(&bad).is_ok() && good.newly(&bad).is_ok() && bad.newly(&good).is_err());
     assert!(good != bad && good.sound().is_ok() && good.find("pulse").is_some());
+}
+#[test]
+fn rays_know_about_moved_points_only_where_a_shader_moves_them() {
+    let moss = || file("moss", "void surface(inout Surface s, Point p, Values v) {}\n");
+    let still = own(vec![moss()]);
+    assert!(!still.made["own_rt.slang"].contains("OWN_MOVES"));
+    let o = own(vec![moss(), file("wave", "float3 move(Point p, Values v) { return 0; }\n")]);
+    assert!(o.made["own_rt.slang"].contains("#define OWN_MOVES\n"));
 }

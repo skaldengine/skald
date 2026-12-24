@@ -6,7 +6,7 @@
 
 [shader("compute")] [numthreads(1, 1, 1)]
 void reset(uint3 id: SV_DispatchThreadID) {
-    for (int k = 0; k < 40; k++) {
+    for (int k = 0; k < 41; k++) {
         Queue q = { 0, 0, 1, 0 };
         pc.w->l->q[k] = q;
     }

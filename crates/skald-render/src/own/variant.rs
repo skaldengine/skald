@@ -16,7 +16,23 @@ pub(super) struct Variant {
 
 /// Ist das die Zeile, die eine Fassung nennt? Der Übersetzer soll sie nicht sehen
 pub(super) fn is_line(l: &str) -> bool {
-    l.trim_start().strip_prefix(LINE).is_some_and(|r| r.is_empty() || r.starts_with(char::is_whitespace))
+    starts(l, LINE)
+}
+fn starts(l: &str, with: &str) -> bool {
+    l.trim_start().strip_prefix(with).is_some_and(|r| r.is_empty() || r.starts_with(char::is_whitespace))
+}
+/// `#pragma rays plain`: In Spiegelbildern und im zurückgeworfenen Licht genügt das Material ohne den Shader. Sagen das
+/// alle, steht in keinem Schritt mit Strahlen etwas vom Spiel. Dass er dasteht, bremst jeden Strahl
+const RAYS: &str = "#pragma rays";
+pub(super) fn plain(clean: &str) -> Result<bool> {
+    let mut lines = clean.lines().enumerate().filter(|l| starts(l.1, RAYS));
+    let Some((n, l)) = lines.next() else { return Ok(false) };
+    ensure!(l.trim()[RAYS.len()..].trim() == "plain", "line {}: write `{RAYS} plain`, or remove the line", n + 1);
+    Ok(true)
+}
+/// Zeilen, die nur die Engine angehen
+pub(super) fn is_ours(l: &str) -> bool {
+    is_line(l) || starts(l, RAYS)
 }
 fn is_word(w: &str) -> bool {
     w.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
@@ -139,6 +155,12 @@ mod tests {
         assert_eq!(words[0], "d #if OTHER > 1 e #endif f");
         assert_eq!(words[1], "a c #if OTHER > 1 e #endif f");
         assert_eq!(words[2], "a b #if OTHER > 1 e #endif");
+    }
+    #[test]
+    fn rays_can_do_without() {
+        assert!(plain("a\n#pragma rays plain\n").unwrap() && !plain("#pragma once\n").unwrap());
+        assert!(plain("\n#pragma rays flat").unwrap_err().to_string().contains("line 2"));
+        assert!(is_ours("#pragma rays plain") && is_ours("#pragma variant a A") && !is_ours("#pragma once"));
     }
     #[test]
     fn a_wrong_line_is_named() {

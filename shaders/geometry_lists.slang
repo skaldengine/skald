@@ -11,7 +11,7 @@ struct Queue {
     uint n;
 };
 struct Lists {
-    Queue q[40];
+    Queue q[41];
     // Ausgeschnittene Cluster je Entfernung: wie viele, und wo in der Liste sie beginnen, siehe geometry_order.slang
     uint bins[64];
     uint starts[64];
@@ -35,6 +35,7 @@ static const uint Q_PATCH = 34; // Teile ihrer Dreiecke zum Zeichnen, 35 im zwei
 static const uint Q_LEAVING = 36; // Cluster, die sich gerade auflösen, nur gezählt
 static const uint Q_PORTRAIT = 37; // ferne Bäume als Bilder, 38 im zweiten Durchgang
 static const uint Q_ORDER = 39; // ausgeschnittene Cluster, die noch nach Entfernung sortiert werden
+static const uint Q_OWN = 40; // Bildpunkte mit einem Shader des Spiels, siehe geometry_own.slang
 /// Gruppen nebeneinander, danach beginnt die nächste Zeile
 static const uint WIDE = 256;
 
@@ -128,6 +129,7 @@ struct Sieve {
     Portrait* portraits; // Bögen mit Bildern ferner Bäume
     float far_px; // so viele Bildpunkte breit ist ein Baum, der gerade ganz zum Bild wird
     float lit; // bis hierhin finden Strahlen die Bäume
+    uint* own_px; // x und y in je 16 Bit
 };
 struct Push {
     Frame* f;

@@ -59,7 +59,7 @@ impl Cooker {
         }
         if figure {
             // Lose Haare haben im Netz für Strahlen ein eigenes Kontingent
-            key += "-strands";
+            key += "-strands-close";
         }
         // Stoff, der bisher starr war, bekommt einen Knochen
         let soft = self.cloth(name);

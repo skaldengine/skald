@@ -129,10 +129,9 @@ float3 haze(Frame* f, float2 px, float3 p, float w, float3 c) {
     float4 fg = fog_within(f, pc.fog, uv, uint2(px), w);
     c = c * fg.a + fg.rgb;
     if ((f->air->on & AIR_SKY) != 0) return c;
-    float far = max(min(dist, 900) - f->fog_far, 0);
-    if (far <= 0) return c;
+    if (dist <= f->fog_far) return c;
     float3 sky = sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8;
-    return lerp(c, sky, 1 - exp(-far * f->fog_density * .30));
+    return lerp(c, sky, 1 - exp(-haze_depth(f, d, dist)));
 }
 /// Farbe ohne Deckkraft malgenommen
 float4 look(V v) {

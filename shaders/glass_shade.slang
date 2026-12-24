@@ -14,7 +14,7 @@ float4 fog_to(Frame* f, float2 uv, uint2 px, float3 d, float z, float t) {
         float4 b = fog_between(f, d, f->fog_far, t);
         c = float4((a.rgb * b.a + b.rgb) * c.a + c.rgb, a.a * b.a * c.a);
         if ((f->air->on & AIR_SKY) == 0) {
-            float k = exp(-max(min(t, 900) - f->fog_far, 0) * f->fog_density * .30);
+            float k = exp(-haze_depth(f, d, t));
             c.rgb = lerp(sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8, c.rgb, k);
             c.a *= k;
         }

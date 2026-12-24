@@ -36,9 +36,9 @@ pub(super) fn add_ray_meshes(
         // Zehntausende Haare nähmen dem Körper sonst alle Dreiecke weg, und Nase und Kragen würfen falsche Schatten
         if radius < 9.0 && hair > 0 && body > 0 && hair + body > most {
             cut(out, &errs, most / 2, thin);
-            cut(out, &errs, most, |m| real(m) && !thin(m))
+            close_cut(out, &errs, most, |m| real(m) && !thin(m))
         } else {
-            cut(out, &errs, most, real)
+            close_cut(out, &errs, most, real)
         }
     };
     // Figuren in der Ferne: eigenes grobes Netz, das sich fast umsonst mitbewegen lässt
@@ -50,6 +50,21 @@ pub(super) fn add_ray_meshes(
 /// So viele Dreiecke darf das nahe Netz haben
 fn budget(radius: f32, total: usize, floor: usize) -> usize {
     if radius > 9.0 { 180_000 } else { (total / 4).clamp(floor, 60_000) }
+}
+
+/// So weit darf das nahe Netz danebenliegen, wenn seine Dreiecke dafür reichen, in Metern. So weit heben Strahlen ab
+/// (skald-render, frame/figures/need.rs). Liegt es weiter daneben, hat glatte Kleidung schwarze Flecken aus ihrem
+/// eigenen Schatten
+const CLOSE: f32 = 0.005;
+
+/// Wie `cut`, aber eine Figur mit wenigen Dreiecken bekommt mehr davon, bis ihr Netz nah genug liegt
+fn close_cut(out: &mut Mesh, errs: &[f32], most: usize, only: impl Fn(u32) -> bool) -> f32 {
+    let tris_at = |e: f32| {
+        let of = out.clusters.iter().filter(|c| only(c.material()) && c.in_cut(e));
+        of.map(|c| c.tris()).sum::<usize>()
+    };
+    let good = errs.iter().rfind(|e| **e <= CLOSE).map_or(0, |e| tris_at(*e));
+    cut(out, errs, most.max(good.min(60_000)), only)
 }
 
 /// Schnitt mit höchstens `target` Dreiecken anhängen. `errs`: alle Fehler im Netz, aufsteigend. Liefert den Fehler.

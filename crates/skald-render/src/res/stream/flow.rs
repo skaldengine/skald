@@ -1,5 +1,5 @@
 //! Bestellen, abholen und wieder abgeben: was die Karte braucht, bestimmt die Reihenfolge.
-use super::{CHUNK, Done, LINGER, PageJob, PartJob, ROUGH_RAYS, Slot, TRAYS, TURNS};
+use super::{CHUNK, Done, LINGER, PageJob, PartJob, SLIGHTLY, Slot, TRAYS, TURNS};
 use crate::res::Resources;
 use anyhow::Result;
 use std::time::Duration;
@@ -184,18 +184,43 @@ impl Resources {
         // Reicht der Platz für das Gewünschte nicht, wird alles ein wenig gröber, bis es passt
         let asked = s.stats.used + s.stats.missing;
         let short = !s.growing && !s.can_grow(&self.gpu) && asked > s.book.capacity() * 9 / 10;
-        let roomy = !packed && asked < s.book.capacity() * 7 / 10;
-        let (rough, light) = (s.stats.rough, s.ray_bytes < ray_most / 10 * 8);
-        let k = if short || packed || heavy && rough < ROUGH_RAYS {
-            1.02
-        } else if roomy && (light || rough > ROUGH_RAYS * 1.02) {
-            0.99
-        } else {
-            1.0
-        };
-        s.stats.rough = (rough * k).clamp(1.0, 16.0);
+        let roomy = asked < s.book.capacity() * 7 / 10;
+        let light = !packed && s.ray_bytes < ray_most / 10 * 8;
+        s.stats.rough = next(s.stats.rough, short, tight, roomy, light);
         s.stats.pages = s.book.resident();
         s.stats.room = s.book.capacity();
         (s.stats.ray_parts, s.stats.ray_bytes) = (s.counted.iter().sum(), s.ray_bytes);
+    }
+}
+
+/// Wie grob alles im nächsten Bild ist. `short`: Den Seiten fehlt Platz, `tight`: den Strahlenteilen oder der Karte
+/// selbst. Dagegen hilft gröbere Geometrie nur wenig, denn der Vorrat an Seiten gibt nichts zurück
+fn next(rough: f32, short: bool, tight: bool, roomy: bool, light: bool) -> f32 {
+    let k = if short || tight && rough < SLIGHTLY {
+        1.02
+    } else if roomy && (light || rough > SLIGHTLY * 1.02) {
+        0.99
+    } else {
+        1.0
+    };
+    (rough * k).clamp(1.0, 16.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn after(from: f32, [short, tight, roomy, light]: [bool; 4]) -> f32 {
+        (0..1000).fold(from, |r, _| next(r, short, tight, roomy, light))
+    }
+    #[test]
+    fn a_full_card_does_not_break_models_up() {
+        // Andere Programme belegen die Karte, die Seiten haben Platz
+        let full = [false, true, true, false];
+        assert!((SLIGHTLY..SLIGHTLY * 1.03).contains(&after(1.0, full)));
+        assert!((SLIGHTLY..SLIGHTLY * 1.03).contains(&after(9.0, full)));
+        // Nur wenn die Seiten selbst nicht reichen, wird es beliebig grob, und danach wieder fein
+        assert_eq!(after(1.0, [true, false, false, true]), 16.0);
+        assert_eq!(after(16.0, [false, false, true, true]), 1.0);
+        assert_eq!(after(1.3, [false, false, false, true]), 1.3);
     }
 }

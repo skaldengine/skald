@@ -64,6 +64,7 @@ pub struct Resources {
     pub material_ids: HashMap<String, u32>,
     /// Ein Material des Spiels braucht den größeren Durchgang. Ob es zu sehen ist, sagt [`Self::is_rich`]
     rich: bool,
+    pub(crate) own_rich: bool, // dasselbe für die mit einem Shader des Spiels
     /// So viele Materialien haben Haare aus `groom`
     grooms: usize,
     wearers: rich::Rich,
@@ -111,6 +112,7 @@ impl Resources {
             materials: vec![],
             material_ids: HashMap::new(),
             rich: false,
+            own_rich: false,
             grooms: 0,
             wearers: Default::default(),
             skinned: vec![],

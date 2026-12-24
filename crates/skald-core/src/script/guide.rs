@@ -135,6 +135,16 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             Ok(())
         })
     });
+    // Die Scheide auf der Waffe lassen, wie sie gerade darauf liegt
+    m.add_method("sheathe", |lua, t, on: bool| {
+        edit(lua, t, |c| {
+            if on && c.anim.side.things.sheath.is_none() {
+                return bad("e:sheathe: the figure has no scabbard, name its bone as sheath under [weapon]");
+            }
+            c.anim.side.things.on_weapon = on;
+            Ok(())
+        })
+    });
     m.add_method("aim", |lua, t, (to, o): (Value, Option<Table>)| {
         let o: AimOpts = table_or(lua, o)?;
         let k = hand(o.with.as_deref().unwrap_or("hand_r"), "e:aim")?;

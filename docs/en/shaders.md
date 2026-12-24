@@ -148,6 +148,7 @@ values = { grown = 0.7 }
 | `age` | 0, except on a [decal](#decals) |
 | `at`, `size` | Where the thing stands, and its scale |
 | `ray` | `true` in reflections and bounced light |
+| `back` | `true` on the back of a surface with `two_sided`: the lining of a coat, the underside of a leaf. In reflections and bounced light always `false` |
 | `p.pixel()` | Width of a pixel here in metres. Fade out patterns that are finer, they flicker |
 
 | Field of `s` | Meaning |
@@ -832,10 +833,11 @@ We decided against a step per shader over marked tiles, the way [glass](transpar
 
 What follows from it:
 
-- **Every ray may run your shader.** Keep `surface` cheap and use `if (p.ray)` to leave out details nobody sees in bounced light.
+- **Every ray may run your shader.** Keep `surface` cheap and use `if (p.ray)` to leave out details nobody sees in bounced light. It also decides how long the first start after a change takes: the driver compiles your functions into eight pipelines that trace rays. With many variants full of patterns that was four and a half minutes on an Intel Arc A750, and under two after `surface` returned a plain colour at once for `p.ray`. The log names every pipeline the driver needs more than 5 seconds for.
+- **`#pragma rays plain`**, a line of its own in the file, keeps rays out of `surface` and `hole` altogether: they see only the material around the shader. Give it a colour for them, `a = { set = "", tint = [0.3, 0.3, 0.35], rough = 0.8, metal = 0 }`; without `a` it is white. If every shader for materials in the game says so (and none has a [`decal`](#decals)), no pipeline with rays contains any of them. The driver is done sooner, and all light gets cheaper, because the mere presence of the code slows every ray down: 4.3 instead of 6.0 ms in a snowy forest with a dozen materials of its own, 21.5 → 19.8 ms for the frame (Arc A750, 1080p). A single file without the line brings the cost back. Leave it out where a mirror or light has to see holes or patterns. A `veil` cannot use it.
 - **Stored light** learns a changed value within about a second, like a lamp that is switched on.
 - **A changed shader** takes some seconds, a changed value none.
-- **`move`**: shadows and reflections follow for the 48 nearest parts of things within 40 m, up to 200,000 triangles. Beyond that, and for copies from [`[[scatter]]`](scene-format.md) without `collide`, they show the shape at rest. Physics does not know about it either. Triangles stay whole: a coarse mesh moves coarsely, and at hard edges, where a corner has two normals, moving along the normal opens a gap. Move along `p.world - p.at` or a fixed direction there.
+- **`move`**: shadows and reflections follow for the 48 nearest parts of things within 40 m, up to 200,000 triangles. Every ray has to be ready for moved points as soon as one shader of the game has a `move`, no matter where it is used: in a scene full of trees that took 2 ms (Arc A750, 1080p). Without a `move` in the whole game it costs nothing. Beyond that, and for copies from [`[[scatter]]`](scene-format.md) without `collide`, they show the shape at rest. Physics does not know about it either. Triangles stay whole: a coarse mesh moves coarsely, and at hard edges, where a corner has two normals, moving along the normal opens a gap. Move along `p.world - p.at` or a fixed direction there.
 - **`hole`**: seen by the picture, the sun, lamps, reflections and bounced light. Rain, contact with the ground and particles that hit something take the surface as closed.
 - **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
 - **Veils**: mirrors and bounced light see what your shader draws. Shadows take the `opacity` from `materials.toml`, and beams in fog do not see it.

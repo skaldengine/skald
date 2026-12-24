@@ -2,7 +2,7 @@
 use super::{Blend, Kind, PipeDesc, Pipelines, Rays};
 use anyhow::{Context, Result, anyhow};
 use ash::vk;
-use std::collections::HashMap;
+use std::{collections::HashMap, time::Instant};
 
 type Raw = Result<Vec<vk::Pipeline>, (Vec<vk::Pipeline>, vk::Result)>;
 
@@ -36,6 +36,7 @@ impl Pipelines {
                 names.push(std::ffi::CString::new(*e)?);
             }
             log::debug!("building {} [{}]", d.file, d.name);
+            let _slow = Slow(d, Instant::now());
             let stages: Vec<_> = d
                 .entries
                 .iter()
@@ -129,4 +130,15 @@ fn mix(blend: Blend) -> vk::PipelineColorBlendAttachmentState {
         .src_alpha_blend_factor(vk::BlendFactor::ONE)
         .dst_color_blend_factor(dst)
         .dst_alpha_blend_factor(dst)
+}
+
+/// Meldet im Protokoll, wenn der Treiber an einer Pipeline lange rechnet: Beim Start sieht man sonst nur, dass es dauert
+struct Slow<'a>(&'a PipeDesc, Instant);
+impl Drop for Slow<'_> {
+    fn drop(&mut self) {
+        let s = self.1.elapsed().as_secs_f32();
+        if s > 5.0 {
+            log::info!("The graphics driver needed {s:.0} s for {} [{}]", self.0.file, self.0.name);
+        }
+    }
 }

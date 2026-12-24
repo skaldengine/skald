@@ -119,7 +119,7 @@ fn render(e: &mut Engine, s: &Film, target: &mut Target) -> Result<usize> {
     let step = 60 / s.fps;
     let (from, to) = ((s.from * 60.0).round() as u32, (s.to * 60.0).round() as u32);
     let eye = Eye { debug: s.debug, ..Default::default() };
-    let (t, mut n) = (Instant::now(), 0);
+    let (t, mut n, mut rough, mut load) = (Instant::now(), 0, 1f32, 0f32);
     for i in 0..to {
         e.tick(idle())?;
         if let (Some(a), Target::Video(v)) = (&mut e.audio, &mut *target) {
@@ -142,6 +142,8 @@ fn render(e: &mut Engine, s: &Film, target: &mut Target) -> Result<usize> {
         }
         target.picture(n, &img)?;
         n += 1;
+        let g = e.r.res.streaming();
+        (rough, load) = (rough.max(g.rough), load.max(e.r.stats.load));
         if n % 120 == 0 {
             println!(
                 "{n} frames, {:.1} s of film, rendering for {:.0} s",
@@ -149,6 +151,15 @@ fn render(e: &mut Engine, s: &Film, target: &mut Target) -> Result<usize> {
                 t.elapsed().as_secs_f32()
             );
         }
+    }
+    // Sonst sieht man es dem Film nur an
+    if rough > 1.05 {
+        println!("Graphics memory was short: some models are up to {rough:.1} times coarser than --lod asks for");
+    }
+    if load > 1.0 {
+        println!(
+            "Some geometry is missing, the lists were {load:.1} times too short. Try a larger --lod or a smaller --size"
+        );
     }
     Ok(n)
 }

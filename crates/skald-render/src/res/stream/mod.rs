@@ -28,9 +28,9 @@ use std::{
 const PER_FRAME: usize = 64;
 /// So viele Bilder bleibt ein Strahlenteil, das niemand mehr braucht
 const LINGER: u64 = 240;
-/// Um so viel gröber wird alles höchstens, wenn nur die Strahlenteile zu viel sind. Ihre gröbsten bleiben immer da:
-/// Nehmen schon die zu viel Platz, würde sonst alles immer gröber, ohne dass etwas frei wird
-const ROUGH_RAYS: f32 = 1.5;
+/// Um so viel gröber wird alles höchstens, wenn nur die Strahlenteile zu viel sind oder andere Programme die Karte füllen.
+/// Die gröbsten Teile und der Vorrat an Seiten bleiben immer da: Sonst würde alles immer gröber, ohne dass etwas frei wird
+const SLIGHTLY: f32 = 1.5;
 /// Danach sieht jedes Bild nur in jedem so vielten Netz
 const TURNS: usize = 8;
 

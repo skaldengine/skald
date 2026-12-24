@@ -7,17 +7,13 @@
 #include "cloud_shade.slang"
 #include "composite_types.slang"
 #include "glass_light.slang"
+#include "haze.slang"
 #include "lights.slang"
 #include "mist_shape.slang"
 #include "noise.slang"
 #include "rays.slang"
 #include "view.slang"
 
-/// Streuung nach vorn (Henyey-Greenstein), c: Kosinus zum Licht
-float hg(float c, float g) {
-    float g2 = g * g;
-    return (1 - g2) / (4 * PI * pow(max(1 + g2 - 2 * g * c, 1e-3), 1.5));
-}
 /// Farbe mal Dichte an einer Stelle, dahinter die Dichte: Bodennebel mit Schwaden, dazu Dunst aus der Szene
 float4 fog_at(Frame* f, float3 p) {
     float h = exp(-max(p.y, 0) / f->fog_height);
@@ -126,7 +122,7 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
     float3 vis = cloud_shade(f, p);
     if (!sunny(f, vis.x) || blocked(p, f->sun_dir, (f->air->on & AIR_SKY) != 0 ? 4000 : 120)) vis = 0;
     if (vis.x > 0 && f->glass_n > 0) vis *= way(f, p, f->sun_dir, 120, 64, 7).t;
-    c += f->sun_color * vis * (hg(dot(d, f->sun_dir), .65) * .8 + .02);
+    c += f->sun_color * vis * sun_in_fog(f, dot(d, f->sun_dir));
     c += ambient_fog(f, p);
     float fresh = 0;
     float cell = max(slice_z(s + .5 / pc.fog_size.z) - dz, dz / pc.fog_size.x);
