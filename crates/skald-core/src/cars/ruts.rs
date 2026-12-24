@@ -63,7 +63,7 @@ impl Garage {
                     continue;
                 }
                 let mid: Vec2 = (p + old) * 0.5;
-                w.press(Stamp {
+                w.stamp(Stamp {
                     pos: mid.into(),
                     dir: (way / gone).into(),
                     len: gone * 0.5 + 0.2,

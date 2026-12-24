@@ -186,7 +186,8 @@ impl Dug {
                         if y == new.y[k] {
                             continue;
                         }
-                        let by = (y - new.y[k]) as f32 / MM;
+                        // Von ganz unten nach ganz oben sind es mehr, als in 16 Bit passt
+                        let by = (y as f32 - new.y[k] as f32) / MM;
                         new.y[k] = y;
                         new.bare[k] = (new.bare[k] as f32 + by.abs() / SKIN * 255.0).ceil().min(255.0) as u8;
                         other = true;
