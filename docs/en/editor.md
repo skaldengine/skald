@@ -338,7 +338,7 @@ Scripts, shaders and textures reload as in `skald dev`: save the file in your te
 
 ## Saving
 
-Ctrl+S writes the files. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start: *Bring back* is one step you can undo, *Ask next time* (also Escape) keeps the backup.
+Ctrl+S writes the files. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start: *Bring back* is one step you can undo, *Ask next time* (also Escape) keeps the backup. A project can be open once at a time: a second editor says that it is open already, and in which process, and touches neither the files nor the backup.
 
 If a file cannot be written, because it is write-protected or the disk is full, the message names it. All other files are saved, and what is not saved stays open, with its orange dot. If the backup fails too, the editor says so and tries again.
 

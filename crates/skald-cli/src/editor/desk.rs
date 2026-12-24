@@ -2,7 +2,7 @@
 use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together};
 use crate::{
     boot,
-    dev::Dev,
+    dev::{By, Dev},
     engine::{Ahead, Engine, Loaded},
     session::Session,
 };
@@ -74,10 +74,11 @@ impl Desk {
             ed.tabs.apart = true;
         }
         ed.docs.open(&scene)?;
+        // Erst danach: Die Sicherung eines Editors, der noch läuft, ist keine verlorene Arbeit
+        let mut dev = Dev::start(root, game, By::Editor)?;
         if !fixed {
             ed.offer_lost();
         }
-        let mut dev = Dev::start(root, game)?;
         (dev.light, dev.still) = (true, true);
         let mut d = Self {
             painter: Painter::new(&gpu, boot::shaders(root))?,
