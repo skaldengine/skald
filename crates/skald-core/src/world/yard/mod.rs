@@ -4,6 +4,7 @@ mod cart;
 mod hold;
 mod impact;
 mod join;
+mod prefab;
 mod rope;
 mod sketch;
 mod volume;
@@ -147,6 +148,7 @@ impl World {
     /// Vor dem Rechenschritt: was in den Räumen und Händen zieht
     pub fn pull_yard(&mut self) {
         self.draw_holds();
+        self.carry_volumes();
         self.draw_volumes();
         self.drive_carts();
     }

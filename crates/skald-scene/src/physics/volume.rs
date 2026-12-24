@@ -1,7 +1,7 @@
 //! `[[volume]]`: Raum, der meldet, wer hinein- und hinausgeht, und in dem andere Schwerkraft oder Wind herrscht.
 use super::super::quat_deg;
 use anyhow::{Result, ensure};
-use glam::{Quat, Vec3};
+use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
@@ -66,6 +66,19 @@ impl VolumeDesc {
     pub fn quat(&self) -> Quat {
         quat_deg(self.rot)
     }
+    /// Zieht mit dem um, was ihn trägt. Unten bleibt dabei unten, wie beim Aufstellen
+    pub fn carry(&mut self, from: (Vec3, Quat), to: (Vec3, Quat)) {
+        if from.1 == to.1 {
+            self.pos += to.0 - from.0;
+            return;
+        }
+        let turn = to.1 * from.1.inverse();
+        self.pos = to.0 + turn * (self.pos - from.0);
+        let (y, x, z) = (turn * self.quat()).to_euler(EulerRot::YXZ);
+        self.rot = [y, x, z].map(f32::to_degrees);
+        let level = Quat::from_rotation_y(turn.to_euler(EulerRot::YXZ).0);
+        (self.wind, self.gravity) = (level * self.wind, self.gravity.map(|g| level * g));
+    }
     /// Wie tief ein Punkt im Raum liegt: 0 = am Rand oder draußen, 1 = in der Mitte
     pub fn depth(&self, p: Vec3) -> f32 {
         let l = self.quat().inverse() * (p - self.pos);
@@ -96,5 +109,25 @@ impl VolumeDesc {
         let up = self.quat() * Vec3::Y;
         let r = p - self.pos;
         (self.wind + up.cross(r - up * r.dot(up)).normalize_or_zero() * self.swirl) * self.share(p)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_room_goes_where_its_carrier_goes() {
+        let pull = Some(Vec3::new(1.0, -5.0, 0.0));
+        let mut v =
+            VolumeDesc { size: vec![3.0, 1.0, 1.0], pos: Vec3::X, wind: Vec3::X, gravity: pull, ..Default::default() };
+        let (from, to) = ((Vec3::ZERO, Quat::IDENTITY), (Vec3::Y, Quat::from_rotation_y(90f32.to_radians())));
+        v.carry(from, to);
+        let near = |a: Vec3, b: Vec3| assert!(a.distance(b) < 1e-4, "{a} is not {b}");
+        near(v.pos, Vec3::new(0.0, 1.0, -1.0));
+        near(v.wind, Vec3::NEG_Z);
+        near(v.gravity.unwrap(), Vec3::new(0.0, -5.0, -1.0));
+        assert!(v.depth(v.pos + Vec3::Z * 2.0) > 0.0 && v.depth(v.pos + Vec3::X * 2.0) == 0.0);
+        v.carry(to, (Vec3::ZERO, to.1));
+        near(v.pos, Vec3::NEG_Z);
     }
 }

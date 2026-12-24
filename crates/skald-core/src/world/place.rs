@@ -92,10 +92,7 @@ impl World {
         (e.pos, e.rot, e.scale) = (d.pos + Vec3::Y * y, quat_deg(d.rot), Vec3::splat(d.scale));
         e.prev = e.xform();
         let first = self.next;
-        self.furnish_prefab(&s).inspect_err(|_| {
-            let made: Vec<u32> = (root..self.next).collect();
-            self.remove_all(&made);
-        })?;
+        let things = self.furnish_prefab(&s).inspect_err(|_| self.take_back(root))?;
         let to_root = self.get(root).unwrap().xform().inverse();
         let free = |e: &Entity| {
             let loose = e.is_free2() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
@@ -107,12 +104,18 @@ impl World {
                 e.attach = Some(Attach { parent: root, to: AttachTo::Root, local: to_root * e.xform() });
             }
         }
+        self.furnish_prefab_yard(&s, &things, root).inspect_err(|_| self.take_back(root))?;
         Ok(root)
     }
-    fn furnish_prefab(&mut self, s: &SceneDesc) -> Result<()> {
-        for e in &s.entity {
-            self.spawn(e).with_context(|| format!("entity '{}'", e.name))?;
-        }
+    /// Alles wieder fort, was seit diesem Ding entstand
+    fn take_back(&mut self, root: u32) {
+        let made: Vec<u32> = (root..self.next).collect();
+        self.remove_all(&made);
+    }
+    /// Gibt die Nummern der einzelnen Dinge zurück, in der Reihenfolge der Datei
+    fn furnish_prefab(&mut self, s: &SceneDesc) -> Result<Vec<u32>> {
+        let one = |e: &EntityDesc| self.spawn(e).with_context(|| format!("entity '{}'", e.name));
+        let things: Vec<u32> = s.entity.iter().map(one).collect::<Result<_>>()?;
         for p in &s.place {
             self.place(p)?;
         }
@@ -120,7 +123,7 @@ impl World {
             let light = Some(LightDesc { pos: Vec3::ZERO, ..l.clone() });
             self.spawn(&EntityDesc { pos: l.pos, light, ..Default::default() })?;
         }
-        Ok(())
+        Ok(things)
     }
     /// Datei und Zeile, aus der ein Ding stammt: `scenes/valley/rocks.toml:120`
     pub fn whence(&self, e: &Entity) -> Option<String> {

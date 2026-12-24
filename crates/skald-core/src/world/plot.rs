@@ -157,7 +157,7 @@ impl World {
         self.phys.drop_pegs(|e| gone.contains(&e.id));
         self.panes.unseen.retain(|u| !gone.contains(&u.0));
         self.yard.carts.retain(|c| !gone.contains(&c.id));
-        self.yard.volumes.retain(|v| !gone.contains(&v.id));
+        self.yard.volumes.retain(|v| !gone.contains(&v.id) && v.on.is_none_or(|on| !gone.contains(&on.0)));
         self.fx.sources.retain(|e| e.follow.is_none_or(|f| !gone.contains(&f)) && !gone.contains(&e.id));
         if let [id] = all[..] {
             if let Some(i) = self.index(id) {
