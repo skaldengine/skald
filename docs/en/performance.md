@@ -82,6 +82,14 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `glass find`, `glass`, `glass light` | Finding, tracing and lighting of [glass and veils](transparency.md#cost), patterns of light. Missing when nothing transparent is in view | Glass that fills the screen, many layers, cut stones close up | Lower `bounces`, `thin` for panes |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post`, `frame generation` | Snow tracks and sky, particles, composition, upscaling, post-processing, computed frames | Small and mostly constant | |
 
+```sh
+skald perf savings                      # what each shortcut of the renderer is worth here
+skald perf --without glass_half,glass_rest
+skald look --without all                # the picture without any of them
+```
+
+The renderer leaves out work where nobody should notice it, so far for [glass](transparency.md#shortcuts). `savings` switches these shortcuts off one at a time and measures again. `ms` is the time of the passes in question without the shortcut, `saves_ms` how much longer that takes. The numbers do not add up: two shortcuts can save the same ray. What is smaller than the difference between `ms` and `ms_again` is chance. If `saves_ms` is negative on your card, the shortcut costs more than it saves there.
+
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
 
 ## Processor
