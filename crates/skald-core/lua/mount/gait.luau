@@ -25,7 +25,8 @@ function G.ahead(h, d, look)
     local p, high = e.pos, o.high
     local old = floor(p, p.y + 0.4)
     local rise = clamp((floor(p + d * look * 0.5, p.y + 1.5) - old) / (look * 0.5), -0.7, 0.7)
-    local eye = p + UP * 0.42 * e.scale
+    -- Knapp über dem, was es noch als Stufe nimmt
+    local eye = p + UP * 0.37 * e.scale
     local hit = world:ray(eye, vector.normalize(d + UP * rise), look)
     local near = if hit and hit.normal.y < 0.6 then hit.dist else math.huge
     local x = STRIDE

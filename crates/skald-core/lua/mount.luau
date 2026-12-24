@@ -22,7 +22,7 @@ local OPTIONS = {
     gap = 4, far = 70, near = 26, roam = 9, idles = { "graze" },
     -- Reiter
     reach = 2.8, on = 1.7, off = 1.3, steer = "camera", trust = 0.6, throws = true, crash = 7, charge = 0.8,
-    trample = false, hoof = false,
+    trample = false, hoof = false, keys = {},
 }
 
 -- Nur wer entscheidet, führt ein Tier ohne Reiter, und eine Wiederholung meldet nichts ein zweites Mal
@@ -89,7 +89,7 @@ function M.near(who)
     local best, far = nil, math.huge
     for _, h in M.list do
         local d = if h.e.alive and not h.down and not h.e.rider then h:distance(who.pos) else math.huge
-        if d < h.o.reach and d < far then
+        if d < h.o.reach + h.e.radius and d < far then
             best, far = h, d
         end
     end
@@ -193,6 +193,7 @@ end
 
 local known = {}
 local function has(name)
+    if not name then return false end
     if known[name] == nil then known[name] = (pcall(input.down, input, name)) end
     return known[name]
 end
@@ -200,14 +201,16 @@ end
 -- h:control(p.input, dt, p.input.yaw) in net.move
 function Mount:control(i, dt, eye)
     if not self.e.rider then return end
+    local own = self.o.keys
+    local function key(n) return own[n] or n end
     local function down(n) return has(n) and i:down(n) end
-    local up = down("jump")
+    local jump = key("jump")
     local c = {
-        sprint = down("sprint"),
-        walk = down("walk"),
-        jump = has("jump") and i:pressed("jump"),
-        up = up,
-        down = down("crouch") or not has("crouch") and down("dodge"),
+        sprint = down(key("sprint")),
+        walk = down(key("walk")),
+        jump = has(jump) and i:pressed(jump),
+        up = down(jump),
+        down = down(own.down or if has("crouch") then "crouch" else "dodge"),
     }
     local flies = self.s.sky or self.free
     if self.o.steer == "reins" and not flies then
