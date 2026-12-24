@@ -27,6 +27,13 @@ fn values_and_functions_are_found() {
     assert!(s.get("ice").unwrap_err().to_string().contains("shaders/ice.slang"));
 }
 #[test]
+fn a_shader_for_particles_leaves_the_numbers_of_materials_alone() {
+    let flash = "float4 particle(Particle p, Values v) { return 0; }";
+    let s = Shelf::read(vec![file("flash", flash), file("wool", FROST), file("bark", FROST)]);
+    let nr = |n: &str| s.get(n).unwrap().0;
+    assert_eq!((nr("bark"), nr("wool"), nr("flash")), (1, 2, 3));
+}
+#[test]
 fn a_game_without_3d_shaders_changes_nothing() {
     let o = own(vec![file("portal", "void effect(inout Look l) {}")]);
     assert!(o.made.is_empty() && o.twins.is_empty());
