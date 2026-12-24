@@ -78,7 +78,8 @@ mod tests {
     }
     #[test]
     fn loops_the_next_scene_does_not_name_fade_out() {
-        let bed = toml::from_str("[[sound.ambience]]\nsound = \"synth:wind\"\n").unwrap();
+        let sound = toml::from_str("[[ambience]]\nsound = \"synth:wind\"\n").unwrap();
+        let bed = SceneDesc { sound, ..Default::default() };
         let mut wood = World::new(&Assets::bare(), "wood", bed, 1).unwrap();
         let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
         (wood.input.dt, w.input.dt) = (0.1, 0.1);
