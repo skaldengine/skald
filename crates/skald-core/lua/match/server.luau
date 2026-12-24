@@ -69,10 +69,12 @@ local function people(dt)
     end
     if opts.bots == false then return end
     local teams = #game.cfg.teams
+    -- Wo niemand wieder aufsteht, geht mitten in der Runde kein Testspieler, der noch steht: Seine Seite verlöre einen
+    local stays = game.mode.once and game.s.phase == "live"
     local over, short = nil, #game.players < game.cfg.size * math.max(teams, 1)
     for _, q in game.players do
         local n = if teams > 0 then game:size(q.team) else #game.players
-        if q.bot and n > game.cfg.size and not q.s.carries then over = q end
+        if q.bot and n > game.cfg.size and not q.s.carries and not (stays and q.alive) then over = q end
     end
     if over then
         net.kick(over.net)
