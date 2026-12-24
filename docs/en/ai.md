@@ -68,6 +68,7 @@ The mesh is built when the scene is prepared, on all cores, and kept in `cache/c
 | Key | Default | Meaning |
 |---|---|---|
 | `area` | around everything fixed | `[x, z, x, z]`, the rectangle that gets a mesh |
+| `around` | 0 | Metres. The mesh [travels](#a-mesh-that-travels) with cameras and players instead of lying on a rectangle. Not together with `area` |
 | `margin` | 8 | Border around everything fixed if `area` is missing |
 | `cell` | 0.16 | Precision in metres. Smaller takes longer to build. |
 | `ignore` | `[]` | Names, models or tags of fixed things that are in nobody's way |
@@ -76,6 +77,23 @@ The mesh is built when the scene is prepared, on all cores, and kept in `cache/c
 `skald check` reports doors without an entity and links that are not on the mesh. For a `[[nav.spot]]` nobody can stand at it names file, line and the nearest free place.
 
 While the game runs, the mesh follows the world: a fixed collider that moves, breaks, appears or disappears, and zones that come and go, rebuild the tiles they touch in the background. Loose bodies and characters do not change the mesh, characters walk around them.
+
+### A mesh that travels
+
+A rectangle is enough for a fort, a village or a map. In a large [landscape](land.md) it is not: a square kilometre has 3,900 tiles, every one of them built at the start and kept in memory. There the mesh goes along instead:
+
+```toml
+[nav]
+around = 120      # 32 to 400 metres
+```
+
+Tiles of 16 m exist this far around every camera and every [player](networking.md), and 40 m around every other visible character. New ones are built in the background, the nearest to somebody who watches first, and those everybody left go. After a hard cut of the camera the next 48 m are there at once, at the start everything. There are never more than about 2,000 tiles: beyond that, characters far away from everybody have none.
+
+`e:go_to` also takes places where there is no mesh yet. The character walks in their direction as far as the mesh reaches, up to 50 degrees to either side of the straight line, and looks again when the mesh has come along. It does not know what waits further on: a gorge or a wall wider than the mesh stops it with `"blocked"`. For a walk across country give it places on the way, for example [points of a road](land.md#splines-in-scripts), one after the other.
+
+What scripts ask about places outside, they learn nothing about: `nav:spot` and `nav:path` return nil, `nav:reach` false, `nav:random` only finds places inside. `skald check` cannot try spots and links that lie outside at the start.
+
+With `model = "rollback"` in [`net.toml`](networking.md) the mesh would be a different one on every computer, so it stays where the figures began the round. Give such a map an `area`. `skald ai mesh` counts the tiles, `skald ai show mesh,paths` draws them, `skald recipe wandern` is a scene to try it in.
 
 ### `[[nav.agent]]`: sizes
 
@@ -176,7 +194,7 @@ Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jum
 | `nav.agents` | The sizes there are meshes for, a list of `{ name, radius, height }`. Without a mesh it is empty |
 | `nav:path(a, b, { agent, costs })` | `{ points, length, whole }` or nil. `whole = false`: it ends as close as possible |
 | `nav:next(a, b)` | The next place to head for on the way from a to b, for things that move themselves. `skald/beast` and `skald/pack` use it, so packs run around walls in every scene with a mesh. |
-| `nav:reach(a, b)` | Is there any way? Fast |
+| `nav:reach(a, b)` | Is there any way? Fast. Only over the mesh that is there, see [A mesh that travels](#a-mesh-that-travels) |
 | `nav:spot(p)` | Nearest place on the mesh, or nil |
 | `nav:walk(a, b)` | Straight ahead from a to b: where it ends, and whether something was in the way |
 | `nav:random(p, radius)` | A random place that can be reached from p |
@@ -230,7 +248,7 @@ local c = nav:cover({ from = e.pos, against = foe, radius = 12, shoot = true })[
 if c then e:go_to(c.pos) end
 ```
 
-Walls, crates, barrels, corners and door frames are found by themselves, no `[[nav.spot]]` is needed: along every edge of the mesh something solid has to stand at the height of the shoulders of somebody who crouches. That is measured once for the whole scene, and after that only for tiles that are built anew, one per frame, for example where a wall broke. A scene in which nobody asks measures nothing. Cars that stand still are looked at when somebody asks. Loose things do not count, because a kick moves them, and neither do things in `ignore`.
+Walls, crates, barrels, corners and door frames are found by themselves, no `[[nav.spot]]` is needed: along every edge of the mesh something solid has to stand at the height of the shoulders of somebody who crouches. That is measured once for the whole mesh, and after that only for tiles that are built anew, one per frame, for example where a wall broke. A scene in which nobody asks measures nothing. Cars that stand still are looked at when somebody asks. Loose things do not count, because a kick moves them, and neither do things in `ignore`.
 
 | Option | Default | |
 |---|---|---|

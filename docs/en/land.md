@@ -390,6 +390,8 @@ local up = world:dug(pos)                             -- metres the ground lies 
 
 Everything follows at once: feet, wheels, loose things and rays, the picture a moment later. Ways of the [navigation mesh](ai.md) lead around a pit and over a heap. Grass goes, plants without a hold as well, and up to eight trees at the edge fall away from the hole. Steps, tyres and `world:ground_kind` meet the ground named in `under`. A [saved game](saving.md) keeps it all, and with [several players](networking.md) the server decides: a client that calls `world:dig` changes nothing and only learns how much it would be.
 
+In a large landscape give the scene a navigation mesh that [travels](ai.md#a-mesh-that-travels), then ways exist wherever somebody is.
+
 What stays as it is: roads, paths and fences with a strip beside them, the mouths of caves and the metre of rock above them, rocks and arches of a [volume](#volumes), and the height maps of [zones](scene-format.md#zone-parts-of-a-large-world). A river or lake does not run into a hole beside it. A hole that reaches below its level inside its bed is under water at once. The ground is changed in steps of 25 cm, so nothing smaller than half a metre comes out well, up to 30 m up or down, and about a square kilometre of a land in all. A hole costs memory of 3 kB per 8 × 8 m and nothing per frame. `skald recipe graben` is a scene to try it in.
 
 ## Volumes

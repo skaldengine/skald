@@ -5,6 +5,7 @@ mod build;
 mod crowd;
 mod find;
 mod key;
+mod lay;
 mod mesh;
 mod spot;
 mod store;

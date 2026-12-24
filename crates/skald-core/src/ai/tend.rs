@@ -2,7 +2,7 @@
 //! Zahl von Bildern einsetzen. So verläuft jeder Lauf gleich, egal wie schnell der Rechner ist.
 use super::{
     Nav,
-    bake::{Made, Want},
+    bake::{Made, Quarry, Want},
 };
 use crate::{
     assets::Height,
@@ -13,9 +13,11 @@ use rayon::prelude::*;
 use std::{sync::Arc, thread::JoinHandle};
 
 /// So viele Bilder muss an einer Stelle Ruhe sein
-const CALM: u32 = 12;
+pub(super) const CALM: u32 = 12;
 /// So viele Kacheln auf einmal
 const BATCH: usize = 12;
+/// Wandert das Netz mit, muss es schneller gehen: So viele Threads teilen sich einen Schwung
+const LANES: usize = 3;
 
 /// Kacheln im Bau
 pub(super) struct Job {
@@ -24,10 +26,23 @@ pub(super) struct Job {
     /// Nach so vielen Bildern kommen sie ins Netz
     due: u32,
 }
+/// Kacheln bauen, auf so vielen Threads
+fn make(q: &Quarry, all: &[Want], lanes: usize) -> Vec<Made> {
+    let some = |all: &[Want]| all.iter().map(|k| q.make(*k)).collect::<Vec<_>>();
+    if lanes < 2 {
+        return some(all);
+    }
+    std::thread::scope(|s| {
+        let parts = all.chunks(all.len().div_ceil(lanes).max(1));
+        let runs: Vec<_> = parts.map(|part| s.spawn(move || some(part))).collect();
+        runs.into_iter().flat_map(|r| r.join().unwrap_or_default()).collect()
+    })
+}
 impl Nav {
     /// Einmal je Bild. `now`: nichts aufschieben
     pub(crate) fn tend(&mut self, w: &mut World, now: bool) {
         self.notice(w);
+        self.travel(w, now);
         if let Some(sky) = &mut self.sky {
             sky.tend(w, now, self.grove.as_ref());
         }
@@ -42,30 +57,34 @@ impl Nav {
         }
         self.dirty.values_mut().for_each(|n| *n += 1);
         if now {
-            let all = self.pick(w, |_| true, usize::MAX);
+            let soon = self.roam.as_ref().map_or(f32::MAX, |r| r.soon());
+            let all = self.pick(w, |_, far| far <= soon, usize::MAX);
             if !all.is_empty() {
                 let q = self.quarry(w);
                 self.install(all.into_par_iter().map(|k| q.make(k)).collect());
                 self.renew_covers(w, usize::MAX);
             }
         } else if self.dirty.values().any(|n| *n > CALM) {
-            let all = self.pick(w, |n| n > CALM, BATCH);
-            let (q, due) = (self.quarry(w), 6 + 3 * all.len() as u32);
-            let work = move || all.into_iter().map(|k| q.make(k)).collect();
+            let all = self.pick(w, |n, _| n > CALM, BATCH);
+            let lanes = if self.travels() { LANES } else { 1 };
+            let (q, due) = (self.quarry(w), 6 + 3 * all.len().div_ceil(lanes) as u32);
+            let work = move || make(&q, &all, lanes);
             match std::thread::Builder::new().name("navigation".into()).spawn(work) {
                 Ok(work) => self.job = Some(Job { work, age: 0, due }),
                 Err(e) => log::warn!("the navigation mesh cannot be updated: {e}"),
             }
         }
     }
-    /// Kacheln aus der Liste nehmen, die der Kamera nächsten zuerst
-    fn pick(&mut self, w: &World, ready: impl Fn(u32) -> bool, most: usize) -> Vec<Want> {
+    /// Kacheln aus der Liste nehmen, die der Kamera nächsten zuerst. `ready`: seit wie vielen Bildern dort Ruhe ist und
+    /// wie weit es bis dorthin ist
+    fn pick(&mut self, w: &World, ready: impl Fn(u32, f32) -> bool, most: usize) -> Vec<Want> {
         let size = self.nets[0].mesh.raster.size();
         let far = |t: &(i32, i32)| {
             let c = Vec3::new(t.0 as f32 + 0.5, 0.0, t.1 as f32 + 0.5) * size;
-            (c - w.eye(Vec3::ZERO)).with_y(0.0).length()
+            let eye = if self.roam.is_some() { w.onlooker(c) } else { w.eye(Vec3::ZERO) };
+            (c - eye).with_y(0.0).length()
         };
-        let mut list: Vec<_> = self.dirty.iter().filter(|d| ready(*d.1)).map(|d| *d.0).collect();
+        let mut list: Vec<_> = self.dirty.iter().filter(|d| ready(*d.1, far(d.0))).map(|d| *d.0).collect();
         list.sort_by(|a, b| far(a).total_cmp(&far(b)).then(a.cmp(b)));
         list.truncate(most.min(list.len()));
         self.dirty.retain(|t, _| !list.contains(t));
@@ -128,11 +147,21 @@ impl Nav {
     pub(crate) fn stain(&mut self, low: Vec3, high: Vec3) {
         let m = &self.nets[0].mesh;
         let rim = self.nets.iter().map(|n| skald_nav::rim(&n.desc.body(), &m.raster)).fold(0.0, f32::max);
+        let (x, z) = ([low.x - rim, high.x + rim].map(|v| m.raster.tile(v)), [low.z - rim, high.z + rim]);
+        let z = z.map(|v| m.raster.tile(v));
+        if let Some(r) = &self.roam {
+            let hit = |t: &&(i32, i32)| (x[0]..=x[1]).contains(&t.0) && (z[0]..=z[1]).contains(&t.1);
+            for t in r.list.iter().filter(hit) {
+                // Was noch niemand gebaut hat, muss nicht erst zur Ruhe kommen
+                if self.keys.contains_key(&(0, *t)) || !self.dirty.contains_key(t) {
+                    self.dirty.insert(*t, 0);
+                }
+            }
+            return;
+        }
+        let Some((corner, size)) = m.frame() else { return };
         let clip = |v: i32, from: i32, n: i32| v.clamp(from, from + n - 1);
-        let (x, z) = (
-            [low.x - rim, high.x + rim].map(|v| clip(m.raster.tile(v), m.corner.0, m.size.0)),
-            [low.z - rim, high.z + rim].map(|v| clip(m.raster.tile(v), m.corner.1, m.size.1)),
-        );
+        let (x, z) = (x.map(|v| clip(v, corner.0, size.0)), z.map(|v| clip(v, corner.1, size.1)));
         for t in (x[0]..=x[1]).flat_map(|x| (z[0]..=z[1]).map(move |z| (x, z))) {
             self.dirty.insert(t, 0);
         }

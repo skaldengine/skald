@@ -7,6 +7,7 @@ mod door;
 mod flaws;
 mod nav;
 mod places;
+mod roam;
 mod seek;
 mod sense;
 mod show;

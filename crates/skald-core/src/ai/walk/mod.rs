@@ -73,6 +73,9 @@ pub struct Mover {
     /// Ziel, für das der Weg gilt, und Fassung des Netzes
     aim: Vec3,
     version: u32,
+    grown: u32,
+    /// Der Weg führt nur zu einem Zwischenziel: Bis ans Ziel reicht das Netz noch nicht
+    part: bool,
     /// Bild, seit dem er auf einen neuen Weg wartet
     asks: Option<u32>,
     planned: u32,
@@ -146,6 +149,8 @@ impl Walk {
             corners: vec![],
             aim: Vec3::splat(f32::MAX),
             version: 0,
+            grown: 0,
+            part: false,
             asks: Some(0),
             planned: 0,
             hop: None,

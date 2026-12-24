@@ -119,6 +119,12 @@ impl World {
         self.entities.begin_round();
         self.phys.begin_round();
         self.base = Some(Box::new(Base { all: self.entities.to_vec(), next: self.next }));
+        if self.ai.nav.as_ref().is_some_and(|n| n.travels()) {
+            log::warn!(
+                "the navigation mesh cannot travel in a game that rolls back: it stays where the figures began. Give \
+                 [nav] an area in place of around"
+            );
+        }
     }
     /// Dinge, die heute anders dastehen können als zu Beginn der Runde. Ohne Runde: alle
     pub(super) fn moving(&self) -> impl Iterator<Item = &Entity> {

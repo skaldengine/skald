@@ -4,6 +4,7 @@ use super::{
     bake::{Quarry, Store},
     cover::Covers,
     door::Door,
+    roam::Roam,
     tend::Job,
 };
 use crate::{
@@ -40,6 +41,8 @@ pub struct Nav {
     /// Kacheln, die neu müssen, und die Bilder, seit denen dort Ruhe ist
     pub(super) dirty: BTreeMap<(i32, i32), u32>,
     pub(super) job: Option<Job>,
+    /// Das Netz wandert mit. `None`: Es liegt auf einer festen Fläche
+    pub(super) roam: Option<Roam>,
     pub(super) land: Option<Arc<Height>>,
     pub(super) wet: Arc<skald_render::WaterSet>,
     /// Die davon, die zu einer Landschaft gehören
@@ -89,9 +92,11 @@ fn read(f: &std::path::Path) -> Option<Store> {
 impl Nav {
     fn new(d: NavDesc, w: &World) -> Self {
         let raster = Raster { cell: d.cell, cells: (16.0 / d.cell).round() as usize };
-        let (corner, size) = extent(&d, w, &raster);
+        let roam = Roam::new(d.around);
+        let area = roam.is_none().then(|| extent(&d, w, &raster));
+        let mesh = || area.map_or_else(|| Mesh::loose(raster), |(corner, size)| Mesh::new(raster, corner, size));
         let agents = if d.agent.is_empty() { vec![AgentDesc::default()] } else { d.agent.clone() };
-        let nets = agents.into_iter().map(|desc| Net { desc, mesh: Mesh::new(raster, corner, size) }).collect();
+        let nets = agents.into_iter().map(|desc| Net { desc, mesh: mesh() }).collect();
         let marks = d.zone.iter().enumerate().map(|(i, p)| {
             let (low, high) = p.heights();
             Mark { area: OWN + i as u8, ring: p.ring(), low, high }
@@ -106,6 +111,7 @@ impl Nav {
             keys: BTreeMap::new(),
             dirty: BTreeMap::new(),
             job: None,
+            roam,
             land: w.height.clone(),
             wet: w.water.clone(),
             lakes: w.scape.as_ref().map_or(vec![], |s| s.waters().to_vec()),
@@ -118,6 +124,7 @@ impl Nav {
         };
         let jumps = n.links(w);
         n.nets.iter_mut().for_each(|k| k.mesh.give(jumps.clone()));
+        n.travel(w, true);
         n
     }
     /// Sprünge der Szene und alle Leitern, die in ihr stehen
@@ -157,18 +164,19 @@ impl Nav {
     /// Alle Kacheln auf allen Kernen. Rückgabe: So viele waren neu.
     fn build_all(&mut self, w: &World) -> usize {
         let q = self.quarry(w);
-        let m = &self.nets[0].mesh;
-        let tiles: Vec<_> = (0..(m.size.0 * m.size.1) as usize).map(|s| m.tile_of(s)).collect();
+        let tiles = self.roam.as_ref().map_or_else(|| self.nets[0].mesh.tiles(), |r| r.list.clone());
         let all: Vec<_> = (0..self.nets.len()).flat_map(|n| tiles.iter().map(move |t| (n, *t, 0))).collect();
         let made: Vec<_> = all.par_iter().map(|w| q.make(*w)).collect();
         let fresh = made.iter().filter(|m| !self.store.contains_key(&m.1)).count();
         self.install(made);
+        self.dirty.clear();
         fresh
     }
     pub(super) fn install(&mut self, made: Vec<super::bake::Made>) {
         let mut by: Vec<Vec<_>> = self.nets.iter().map(|_| vec![]).collect();
         for (n, key, tile) in made {
-            let Some(t) = tile else { continue };
+            // Inzwischen kann jeder dort weggegangen sein
+            let Some(t) = tile.filter(|t| self.roam.as_ref().is_none_or(|r| r.has(&t.at))) else { continue };
             self.keys.insert((n, t.at), key);
             by[n].push(t);
         }

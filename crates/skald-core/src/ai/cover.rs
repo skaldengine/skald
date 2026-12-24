@@ -56,6 +56,13 @@ impl Covers {
             self.due.extend(list.iter().map(|t| t.at));
         }
     }
+    /// Diese Kacheln gibt es nicht mehr
+    pub fn forget(&mut self, list: &[(i32, i32)]) {
+        for t in list {
+            self.due.remove(t);
+            self.tiles.remove(t);
+        }
+    }
 }
 
 /// Alle so vielen Meter ein Platz am Rand
@@ -85,8 +92,7 @@ impl Nav {
             return;
         }
         self.covers.on = true;
-        let m = &self.nets[0].mesh;
-        self.covers.due = (0..(m.size.0 * m.size.1) as usize).map(|s| m.tile_of(s)).collect();
+        self.covers.due = self.nets[0].mesh.tiles().into_iter().collect();
         self.renew_covers(w, usize::MAX);
     }
     /// Höchstens `most` Kacheln neu abtasten. Fast immer gibt es keine
