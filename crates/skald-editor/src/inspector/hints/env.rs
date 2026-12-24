@@ -27,6 +27,7 @@ pub const ENV: &[(&str, &str, &str, Hint)] = &[
     ("env", "fog_color", "Air and weather", Color),
     ("env", "fog_own", "Air and weather", Range(0.0, 1.0, "")),
     ("env", "fog_sky", "Air and weather", Range(0.0, 1.0, "")),
+    ("env", "fog_fade", "Air and weather", Range(0.0, 2000.0, " m")),
     ("env", "fog_far", "Air and weather", Range(10.0, 400.0, " m")),
     ("env", "dust", "Air and weather", Range(0.0, 2.0, "")),
     ("env", "wind", "Air and weather", Range(0.0, 4.0, "×")),

@@ -37,6 +37,8 @@ pub struct Env {
     pub fog_own: f32,
     /// 0 = der Himmel bleibt frei von Nebel, etwa weil ein Himmelsbild seinen Dunst schon zeigt
     pub fog_sky: f32,
+    /// Ab dieser Entfernung in Metern zeigt der Nebel den Himmel dahinter, 0 = nie
+    pub fog_fade: f32,
     /// So weit reicht der Volumennebel mit Lichtstrahlen, in Metern
     pub fog_far: f32,
     /// Staub, der im Licht tanzt. 0 = saubere Luft, 1 = viel
@@ -82,6 +84,7 @@ impl Default for Env {
             fog_color: [0.16, 0.24, 0.36],
             fog_own: 0.0,
             fog_sky: 1.0,
+            fog_fade: 0.0,
             fog_far: 70.0,
             dust: 0.0,
             snowfall: 0.5,

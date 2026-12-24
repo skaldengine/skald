@@ -48,7 +48,8 @@ pub(super) use number;
 
 fn number_of<'a>(e: &'a mut Env, k: &str) -> Option<&'a mut f32> {
     number!(e, k; sun_angle sun_height sun_strength sun_size sun_disc sky_turn sky sky_look indoor clouds aurora fog
-        fog_height fog_own fog_sky fog_far dust snowfall wind exposure saturation contrast vignette snow_cover)
+        fog_height fog_own fog_sky fog_fade fog_far dust snowfall wind exposure saturation contrast vignette
+        snow_cover)
 }
 /// Was im Text einer Stimmung nicht stehen kann, unendlich und keine Zahl, geht den langen Weg
 pub(super) fn plain(x: Option<&mut f32>) -> Option<f32> {

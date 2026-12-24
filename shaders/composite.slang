@@ -94,12 +94,15 @@ void composite(uint3 id: SV_DispatchThreadID) {
     RW[pc.out_mask][px] = float4(min(changed(plain, c), .35), 0, 0, 0);
     float4 fg = T3[pc.fog].SampleLevel(
         S_LINEAR, float3(uv + (j - .5) / float2(pc.fog_size.xy) * .8, z_slice(vz) - .5 / pc.fog_size.z), 0);
+    // In der Ferne zeigt der Nebel den Himmel, vor dem die Berge stehen
+    float fade = z > 0 && f->fog_fade > 0 ? smoothstep(.15, 1, t / f->fog_fade) : 0;
+    float3 sky = fade > 0 ? sky_full(f, normalize(float3(d.x, max(d.y, .01), d.z)), false) * f->sky_look : float3(0);
+    fg.rgb = lerp(fg.rgb, sky * (1 - fg.a), fade);
     c = lerp(c, c * fg.a + fg.rgb, z <= 0 && !lamp ? f->fog_sky : 1);
     // Jenseits des Volumens: Luftperspektive
-    float far = max(min(t, 900) - f->fog_far, 0);
-    float k = z <= 0 && !lamp || (f->air->on & AIR_SKY) != 0 ? 0 : 1 - exp(-far * f->fog_density * .30);
+    float k = z <= 0 && !lamp || (f->air->on & AIR_SKY) != 0 ? 0 : 1 - exp(-haze_depth(f, d, t));
     float3 air = sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8 * f->sky_look;
-    c = lerp(c, lerp(air, f->fog_color, f->fog_own), k);
+    c = lerp(c, lerp(lerp(air, f->fog_color, f->fog_own), sky, fade), k);
     if (f->debug > 0 && (f->debug < 8 || f->debug > 10)) c = inspect(f, px, z, d, t);
     RW[pc.out_hdr][px] = float4(select(isfinite(c), max(c, 0), float3(0)), lamp ? 0 : 1);
 }

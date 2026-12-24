@@ -3,6 +3,7 @@
 #pragma once
 #include "ambient.slang"
 #include "cloud_shade.slang"
+#include "haze.slang"
 #include "math.slang"
 #include "noise.slang"
 

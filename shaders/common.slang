@@ -281,7 +281,7 @@ struct Frame {
     float fog_own; // so sehr hat der Nebel seine eigene Farbe, sonst die des Himmels
     float sky_look; // so hell sieht man den Himmel und den Dunst davor, gemessen an seinem Licht
     float fog_sky; // so sehr liegt der Nebel auch vor dem Himmel
-    float pad_f;
+    float fog_fade; // ab hier (m) hat der Nebel die Farbe des Himmels dahinter, 0 = nie
 };
 /// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
 float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }

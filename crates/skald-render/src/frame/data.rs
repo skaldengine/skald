@@ -117,6 +117,7 @@ fn sky(d: &mut FrameGpu, e: &Env, photo: Option<(u32, [f32; 3])>) {
     d.sun_disc = e.sun_disc.max(0.0);
     d.sky_look = e.sky_look.max(0.0);
     d.fog_sky = e.fog_sky.clamp(0.0, 1.0);
+    d.fog_fade = e.fog_fade.max(0.0);
     d.fog_density = e.fog;
     // Bei 0 stünde im Nebel 0 durch 0
     d.fog_height = e.fog_height.max(0.1);
