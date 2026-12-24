@@ -44,6 +44,8 @@ pub struct Sheet {
     pub atlas: Atlas,
     /// Verschiebung je Zelle in Punkten: Aseprite schneidet leere Ränder ab
     pub shift: Vec<[f32; 2]>,
+    /// Bilder in einer Zeile des Bogens, damit zählt `row` in `[clip.x]`
+    pub columns: u32,
     pub clips: Vec<Clip>,
     pub start: usize,
     /// Größe eines ganzen Bildes und der Punkt, an dem es steht
@@ -200,6 +202,7 @@ impl Sheet {
             name: name.into(),
             atlas,
             shift,
+            columns,
             clips,
             start,
             size,
@@ -223,6 +226,7 @@ mod tests {
         let d: SheetDesc = toml::from_str("cell = [8, 8]\n[clip.run]\nframes = '0-1'\nrow = 1").unwrap();
         let s = Sheet::build("a", &d, [Some(Paper::new(16, 16)), None, None], None).unwrap();
         assert_eq!((s.atlas.cells.len(), s.clips[0].frames[0].0, s.foot), (4, 2, [4.0, 8.0]));
+        assert_eq!(s.columns, 2);
         let bad = Sheet::build("a", &d, [Some(Paper::new(16, 16)), Some(Paper::new(8, 8)), None], None);
         assert!(format!("{:#}", bad.unwrap_err()).contains("same size"));
     }

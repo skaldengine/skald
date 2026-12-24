@@ -320,7 +320,7 @@ Signs that stand for a [prefab](2d.md#tiles) are in the same list. Painting beyo
 
 Below the tiles are the layers, the front one first: the eye sets `visible`, the arrows change the order, a click selects one and paints on its first map, the plus adds one in front, behind or beside the game, and the trash can deletes one that nothing is on.
 
-**Pictures and figures**: the panel *Files* opens `sprites/<name>.toml` with fields for the sheet, its clips and, for a [figure of parts](2d.md#figures-of-parts-and-bones), every bone, part, reach and motion. Where another bone or motion is wanted, you choose from those of the file. A motion has a line for each bone under *Turn*, *Move* and *Grow*, the turns as curves whose points you drag. The slider above them holds the figures of the scene at that second, the button beside it plays the motion over and over. Changes are in the picture at once, before you save.
+**Pictures and figures**: the panel *Files* opens `sprites/<name>.toml` with fields for the sheet, its clips and, for a [figure of parts](2d.md#figures-of-parts-and-bones), every bone, part, reach and motion. Where another bone or motion is wanted, you choose from those of the file. A motion has a line for each bone under *Turn*, *Move* and *Grow*, the turns as curves whose points you drag. The slider above them holds the figures of the scene at that second, the button beside it plays the motion over and over. Changes are in the picture at once, before you save. The panel [Sprites](#sprites) shows the same file in motion.
 
 ### Tile sets
 
@@ -333,6 +333,18 @@ The panel *Tile set* shows `tiles/<name>.toml` in its picture. It opens from the
 - **Below** all fields of the tile with their explanations, and with no tile selected those of the whole set.
 
 The maps of the scene follow every change, also before you save. A new tile gets a sign that no other one has.
+
+### Sprites
+
+The panel *Sprites* plays what is in `sprites/<name>.toml`, also when no scene uses it. It opens from the menu *Window*, or with *Open in Sprites* above a clip, a bone or a motion in the panel *Files*. A picture that has no text yet stands in the list as *New from the picture*: set `cell` to the size of one picture, then the sheet falls into its pictures.
+
+- **In the middle** the figure plays the way it does in the game. The buttons below hold it, play it slower and jump to any moment. A clip with `once` starts again after a short rest. Names of events appear in the corner when they happen.
+- **On the left** all clips or motions with their length, for a figure also its bones, each with the parts and bones that hang on it. The plus above adds a new one.
+- **On the right** all fields of what is selected, with *The whole sheet* those above all tables.
+
+**Clips from pictures.** The ring is the `foot`, the point that stands at the place of the thing: drag it, in whole points of the picture, with Alt also between them. Below the figure are the pictures of the clip, each as wide as it is long to see. Drag one to another place, click it to change how long it is seen or to give it an event, and use the right mouse button to repeat it, to take it out, or to let the clip run back again. Shift while changing the time sets all pictures. Below that is the whole sheet with the numbers that `frames` counts: a click adds a picture behind the selected one. The ghost above lets the picture before shine through. Clips that are tags of an [Aseprite file](2d.md#aseprite) are shown but changed in Aseprite, only events and what comes next can be added here.
+
+**Figures of parts.** Click a bone or its name to select it. While the motion is held, the ring at its end turns it: this writes a key at that second into `turn` of the motion, in whole degrees, with Alt finer. A bone that did not move before also gets a key at 0, where it still stands as in the drawing. Bones that a `[reach.x]` leads to a goal follow their goal and have no ring of their own. The time line has a row for the events and one for everything a bone does. Drag a key to move it in time, double click a row for a new one, delete with the right mouse button. A motion with `over` is shown on the standing figure, without the motion it lies over in the game.
 
 ## Play
 
