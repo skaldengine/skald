@@ -95,11 +95,13 @@ pub fn below(p: &skald_edit::Project, i: &Info, at: &str) -> Vec<Field> {
     fields::fields(p, i, at)
 }
 pub use edit::put;
-pub use fields::strip;
 pub use figure::begin as new_piece;
 pub use list::quoted;
 pub(crate) use shelf::row;
-pub use tiles::{all as tile_sets, begin as new_tile};
+pub use tiles::begin as new_tile;
+
+pub use fields::strip;
+pub use tiles::all as tile_sets;
 
 struct Files;
 impl Panel for Files {

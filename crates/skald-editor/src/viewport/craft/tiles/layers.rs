@@ -79,7 +79,7 @@ fn choose(cx: &mut Cx, l: &Info) {
 fn remove(cx: &mut Cx, l: &Info) {
     let list = cx.ed.docs.list();
     let on = |i: &&Info| {
-        let of = |k: &str| cx.ed.docs.p.get(i.id, k).is_some_and(|v| v.as_str() == Some(&l.name));
+        let of = |k: &str| cx.ed.docs.p.get(i.id, k).is_some_and(|v| v.as_str() == Some(l.name.as_str()));
         i.id != l.id && (of("layer") || of("sprite.layer"))
     };
     let n = list.iter().filter(on).count();
