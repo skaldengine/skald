@@ -260,8 +260,12 @@ impl World {
             );
         }
         if e.model != name {
-            // Die Risse gehören zu den Bindungen des alten
+            // Die Risse gehören zu den Bindungen des alten, und sein Umhang zu seinem Netz. Hat das neue einen, zieht die
+            // Figur ihn noch in diesem Bild an
             self.wrecks.dents.remove(&id);
+            if e.char.is_some() {
+                self.cloths.list.remove(&id);
+            }
         }
         e.model = name.into();
         // Hülle und Dreiecke gehören zum Modell
