@@ -27,7 +27,10 @@ pub fn tip(s: &Sim) -> Option<Tip> {
         }
         at
     };
-    let kinds = s.stage.tables.iter().skip(1).filter(|t| t.name != "carts" && t.name != "buildings");
+    // Was jemand baut, stirbt nicht
+    let own =
+        if s.factory.is_some() { &s.stage.tables[1 + crate::factory::NAMES.len()..] } else { &s.stage.tables[1..] };
+    let kinds = own.iter().filter(|t| t.name != "carts" && t.name != "buildings");
     let (what, at) =
         kinds.filter_map(|t| Some((t.name.clone(), falls(s.series.get(&t.name)?)?))).min_by_key(|f| f.1)?;
     let mut first = vec![];

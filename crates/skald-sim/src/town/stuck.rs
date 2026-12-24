@@ -21,20 +21,20 @@ impl fmt::Display for Stuck {
     }
 }
 /// Ursache und Vorschlag
-pub(super) type Cause = (String, String);
+pub(crate) type Cause = (String, String);
 
 fn stuck(much: f32, what: String, (why, help): Cause) -> Option<Stuck> {
     (much > 0.0).then_some(Stuck { much, what, why, help })
 }
 /// `3 bakeries`, `1 mill`
-pub(super) fn many(n: usize, name: &str) -> String {
+pub(crate) fn many(n: usize, name: &str) -> String {
     format!("{n} {}", if n == 1 { name.replace('_', " ") } else { plural(name) })
 }
 /// `3 more bakeries`, `1 more mill`
-pub(super) fn more(n: usize, name: &str) -> String {
+pub(crate) fn more(n: usize, name: &str) -> String {
     format!("{n} more {}", if n == 1 { name.replace('_', " ") } else { plural(name) })
 }
-pub(super) fn plural(name: &str) -> String {
+pub(crate) fn plural(name: &str) -> String {
     let n = name.replace('_', " ");
     let ends = |e: &[&str]| e.iter().any(|e| n.ends_with(e));
     match n.strip_suffix('y') {

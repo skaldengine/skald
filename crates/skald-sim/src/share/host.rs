@@ -150,6 +150,8 @@ impl Host {
             paused: s.clock.paused,
             start,
             town: s.town.as_ref().and_then(|t| self.town.news(t, v.last)),
+            // In den Büchern ändert sich immer etwas, aber niemand liest sie jedes Mal
+            factory: s.factory.as_ref().filter(|_| v.last == 0 || f % 5 == 0).map(|f| f.books.clone()),
             params: (self.params.1 > v.last).then(|| self.params.0.clone()),
             series: tail,
             events: std::mem::take(&mut v.events),

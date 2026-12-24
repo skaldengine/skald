@@ -1,6 +1,6 @@
 //! Eine Stadt: Menschen mit Bedürfnissen und Tagesplänen, Häuser, die wohnen und arbeiten lassen, Karren, Preise.
 //! Niemand schaut in jedem Schritt auf die Uhr: Jeder nennt den Schritt, in dem sich bei ihm etwas ändert.
-mod chain;
+pub(crate) mod chain;
 pub mod col;
 mod day;
 mod depot;
@@ -20,7 +20,7 @@ mod plan;
 mod sick;
 mod start;
 mod street;
-mod stuck;
+pub(crate) mod stuck;
 mod supply;
 mod travel;
 pub mod undo;

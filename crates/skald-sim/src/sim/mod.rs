@@ -4,6 +4,7 @@ mod setup;
 use crate::{
     clock::Clock,
     desc::{KindDesc, SimDesc},
+    factory::Factory,
     flow::{self, Field, GoalDesc, Mover, Order},
     ground::{LAYERS, Land, STEEP, WALK},
     layer::Layer,
@@ -38,6 +39,7 @@ pub struct Spent {
     pub goals: u64,
     pub walk: u64,
     pub town: u64,
+    pub factory: u64,
 }
 pub struct Sim {
     pub desc: SimDesc,
@@ -58,6 +60,7 @@ pub struct Sim {
     pub wind: Vec2,
     pub spent: Spent,
     pub town: Option<Town>,
+    pub factory: Option<Factory>,
     /// Regeln fragen, wo Menschen und Karren gerade sind: jeden Schritt nachsehen
     follow: bool,
     /// Andere rechnen mit: Was befohlen wird, steht hier, bis sie es wissen
@@ -75,6 +78,9 @@ impl Sim {
         if let Some(t) = &mut s.town {
             t.start(&mut s.stage)?;
             t.places(&mut s.stage, None);
+        }
+        if let Some(f) = &mut s.factory {
+            f.start(&mut s.stage, &s.desc)?;
         }
         s.note();
         Ok(s)
@@ -191,7 +197,12 @@ impl Sim {
             town.places(&mut self.stage, (!self.follow).then_some(turn));
             self.events.append(&mut town.events);
         }
-        lap(&mut self.spent.town, t);
+        let t = lap(&mut self.spent.town, t);
+        if let Some(f) = &mut self.factory {
+            f.step(&mut self.stage);
+            self.events.append(&mut f.events);
+        }
+        lap(&mut self.spent.factory, t);
         if tick % self.clock.ticks(1.0).max(1) == 0 {
             self.note();
         }
@@ -207,6 +218,9 @@ impl Sim {
         }
         if let Some(t) = &self.town {
             now.extend(t.numbers(&self.stage));
+        }
+        if let Some(f) = &self.factory {
+            now.extend(f.numbers(&self.stage));
         }
         self.series.add(now);
     }

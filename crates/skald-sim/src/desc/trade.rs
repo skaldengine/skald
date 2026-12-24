@@ -9,10 +9,14 @@ pub struct GoodsDesc {
     /// Anteil je Tag, der in den Lagern verdirbt
     pub spoils: f32,
     pub color: [f32; 3],
+    /// Fließt durch Rohre statt auf Bändern zu liegen
+    pub flows: bool,
+    /// Wie ein Stück auf dem Band aussieht
+    pub model: String,
 }
 impl Default for GoodsDesc {
     fn default() -> Self {
-        Self { price: 1.0, spoils: 0.0, color: [0.8, 0.7, 0.5] }
+        Self { price: 1.0, spoils: 0.0, color: [0.8, 0.7, 0.5], flows: false, model: String::new() }
     }
 }
 #[derive(Clone, Debug, Deserialize)]
@@ -21,10 +25,12 @@ pub struct RecipeDesc {
     pub from: BTreeMap<String, f32>,
     pub makes: BTreeMap<String, f32>,
     pub hours: f32,
+    /// Genauer als `hours`, für Maschinen
+    pub seconds: Option<f32>,
 }
 impl Default for RecipeDesc {
     fn default() -> Self {
-        Self { from: BTreeMap::new(), makes: BTreeMap::new(), hours: 1.0 }
+        Self { from: BTreeMap::new(), makes: BTreeMap::new(), hours: 1.0, seconds: None }
     }
 }
 #[derive(Clone, Debug, Deserialize)]

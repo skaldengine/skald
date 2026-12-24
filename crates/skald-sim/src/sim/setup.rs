@@ -4,6 +4,7 @@ use crate::{
     chance::Dice,
     clock::Clock,
     desc::{FieldDesc, KindDesc, SimDesc},
+    factory::{self, Factory},
     flow::{self, Flow, Mover},
     ground::{Ground, Land},
     layer::Layer,
@@ -40,6 +41,10 @@ impl Sim {
             tables.push(col::people(&names(desc.sickness.keys().collect()), &names(desc.need.keys().collect())));
             tables.push(col::houses(&names(desc.building.keys().collect()), &names(desc.goods.keys().collect())));
             tables.push(col::carts());
+        } else if desc.has_factory() {
+            let names = |m: Vec<&String>| m.into_iter().cloned().collect::<Vec<_>>();
+            let (parts, recipes) = (names(desc.part.keys().collect()), names(desc.recipe.keys().collect()));
+            tables.extend(factory::col::tables(&parts, &recipes, &names(desc.goods.keys().collect())));
         }
         let first = tables.len();
         tables.extend(desc.kind.iter().map(|(n, k)| Table::new(n).at_most(k.most)));
@@ -72,6 +77,7 @@ impl Sim {
             wind: Vec2::new(1.0, 0.3),
             spent: Spent::default(),
             town: None,
+            factory: None,
             follow: false,
             past: None,
             led: false,
@@ -88,6 +94,7 @@ impl Sim {
         if s.desc.has_town() {
             s.found()?;
         }
+        s.factory = s.desc.has_factory().then(|| Factory::new(&s.desc, &s.stage));
         for (i, r) in s.desc.rule.iter().enumerate() {
             let r = Rule::new(&s.stage, r, i)?;
             if s.desc.has_town() {
