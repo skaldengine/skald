@@ -17,6 +17,9 @@ const GFMT: [vk::Format; 5] = [
     vk::Format::B10G11R11_UFLOAT_PACK32,
 ];
 
+/// So oft wird das Helle halbiert
+const STEPS: u32 = 6;
+
 pub struct Targets {
     pub inner: Inner,
     pub out: [u32; 2],
@@ -49,6 +52,14 @@ pub struct Inner {
     pub water: Option<[Image; 5]>,
     /// Nur in Szenen mit Durchsichtigem
     pub glass: Option<glass::Images>,
+    pub late: Late,
+}
+/// Was erst nach dem Hochskalieren gebraucht wird, in Ausgabegröße. Es liegt im selben Speicher wie `noisy` und `work[0]`,
+/// die nach dem Entrauschen niemand mehr liest, und wie die Bilder des Wassers, die erst danach entstehen
+pub struct Late {
+    pub dof: Image,
+    pub bloom: Vec<Image>,
+    pub bloom_up: Vec<Image>,
 }
 
 impl std::ops::Deref for Targets {
@@ -63,9 +74,6 @@ pub struct Full {
     pub taa: [Image; 2],
     /// Eigenes Hochskalieren: wie lange Dünnes noch stehen bleibt, und wie hell es war
     pub lock: [Image; 2],
-    pub dof: Image,
-    pub bloom: Vec<Image>,
-    pub bloom_up: Vec<Image>,
     pub ldr: Image,
     /// `ldr` fasst mehr als 0 bis 1, für HDR
     pub wide: bool,
@@ -110,7 +118,7 @@ impl Targets {
         self.inner.free(g);
         let f = self.full;
         f.between.into_iter().for_each(|b| b.free(g));
-        let all = [f.dof, f.ldr].into_iter().chain(f.taa).chain(f.lock).chain(f.bloom).chain(f.bloom_up);
+        let all = std::iter::once(f.ldr).chain(f.taa).chain(f.lock);
         all.for_each(|i| g.destroy_image(i));
     }
 }
@@ -129,6 +137,7 @@ impl Inner {
         let pw = |v: u32| if v.is_power_of_two() { v } else { v.next_power_of_two() / 2 };
         let (hw, hh) = (pw(w), pw(h));
         let mips = hw.max(hh).ilog2() + 1;
+        let [noisy, first, water, late] = in_turn(g, want)?;
         Ok(Self {
             res,
             depth: [
@@ -142,8 +151,8 @@ impl Inner {
             motion: col("motion", 3)?,
             emissive: col("emissive", 4)?,
             hzb: g.image(&ImageDesc::d2("hzb", vk::Format::R32_SFLOAT, hw, hh).mips(mips).storage())?,
-            noisy: trio("noisy")?,
-            work: [trio("work a")?, trio("work b")?],
+            noisy: exact(noisy),
+            work: [exact(first), trio("work b")?],
             hist: [trio("hist a")?, trio("hist b")?],
             len: [sto("len", vk::Format::R8G8B8A8_UNORM)?, sto("len", vk::Format::R8G8B8A8_UNORM)?],
             hdr: [
@@ -153,8 +162,9 @@ impl Inner {
             pool: [pool()?, pool()?],
             mask: g.image(&ImageDesc::d2("mask", MASK, w, h).storage().color())?,
             fsr: if want.fsr { Some(FsrSet::new(g, res, want.out)?) } else { None },
-            water: if want.wet { Some(water(g, w, h)?) } else { None },
+            water: want.wet.then(|| exact(water)),
             glass: if want.glass { Some(glass::Images::new(g, w, h)?) } else { None },
+            late: Late::new(late),
         })
     }
 
@@ -178,29 +188,18 @@ impl Inner {
         all.extend(self.hdr);
         all.extend(self.water.into_iter().flatten());
         self.glass.into_iter().for_each(|i| i.free(g));
+        all.extend(std::iter::once(self.late.dof).chain(self.late.bloom).chain(self.late.bloom_up));
         all.into_iter().for_each(|i| g.destroy_image(i));
     }
 }
 
 impl Full {
     fn new(g: &Gpu, out: [u32; 2], wide: bool) -> Result<Self> {
-        let mut bloom = vec![];
-        let mut bloom_up = vec![];
-        let (mut bw, mut bh) = (out[0] / 2, out[1] / 2);
-        for _ in 0..6 {
-            bloom.push(g.image(&ImageDesc::d2("bloom", F16, bw.max(2), bh.max(2)).storage())?);
-            bloom_up.push(g.image(&ImageDesc::d2("bloom up", F16, bw.max(2), bh.max(2)).storage())?);
-            bw /= 2;
-            bh /= 2;
-        }
         let full = |n: &str| g.image(&ImageDesc::d2(n, F16, out[0], out[1]).storage());
         let lock = || g.image(&ImageDesc::d2("taa lock", MASK, out[0], out[1]).storage());
         Ok(Self {
             taa: [full("taa")?, full("taa")?],
             lock: [lock()?, lock()?],
-            dof: full("dof")?,
-            bloom,
-            bloom_up,
             ldr: {
                 let f = if wide { F16 } else { vk::Format::R8G8B8A8_UNORM };
                 g.image(&ImageDesc::d2("ldr", f, out[0], out[1]).storage().color())?
@@ -211,13 +210,45 @@ impl Full {
     }
 }
 
-fn water(g: &Gpu, w: u32, h: u32) -> Result<[Image; 5]> {
-    let color = |n: &str, f| g.image(&ImageDesc::d2(n, f, w, h).color());
-    Ok([
-        g.image(&ImageDesc::d2("water depth", D32, w, h).depth())?,
-        color("water flow", F16)?,
-        color("water normal", F16)?,
-        color("water uv", vk::Format::R32G32B32A32_SFLOAT)?,
-        g.image(&ImageDesc::d2("dry", F16, w, h).storage())?,
-    ])
+/// Bilder, die sich denselben Speicher teilen: das Verrauschte und das erste Paar beim Entrauschen, dann das Wasser, dann
+/// alles nach dem Hochskalieren. Jede Gruppe beginnt mit [`skald_gpu::Cmd::anew`]
+fn in_turn(g: &Gpu, want: Want) -> Result<[Vec<Image>; 4]> {
+    let [w, h] = want.res;
+    let store = |n, f| ImageDesc::d2(n, f, w, h).storage();
+    let trio = |n| [store(n, F16), store(n, F16), store(n, vk::Format::R16G16_SFLOAT)];
+    let light: Vec<_> = trio("noisy").into_iter().chain(trio("work a")).collect();
+    let color = |n, f| ImageDesc::d2(n, f, w, h).color();
+    let water = vec![
+        ImageDesc::d2("water depth", D32, w, h).depth(),
+        color("water flow", F16),
+        color("water normal", F16),
+        color("water uv", vk::Format::R32G32B32A32_SFLOAT),
+        store("dry", F16),
+    ];
+    let [ow, oh] = want.out;
+    let late =
+        std::iter::once(ImageDesc::d2("dof", F16, ow, oh).storage()).chain(["bloom", "bloom up"].into_iter().flat_map(
+            |n| (1..=STEPS).map(move |k| ImageDesc::d2(n, F16, (ow >> k).max(2), (oh >> k).max(2)).storage()),
+        ));
+    let groups = [light, if want.wet { water } else { vec![] }, late.collect()];
+    let mut all = g.images_in_turn("shared pictures", &groups)?.into_iter();
+    let mut next = || all.next().unwrap_or_default();
+    let mut noisy = next();
+    let first = noisy.split_off(3);
+    Ok([noisy, first, next(), next()])
+}
+fn exact<const N: usize>(all: Vec<Image>) -> [Image; N] {
+    all.try_into().unwrap_or_else(|v: Vec<_>| panic!("{} images instead of {N}", v.len()))
+}
+impl Late {
+    /// In der Reihenfolge aus [`in_turn`]
+    fn new(all: Vec<Image>) -> Self {
+        let mut all = all.into_iter();
+        let dof = all.next().expect("depth of field has an image");
+        let bloom = all.by_ref().take(STEPS as usize).collect();
+        Self { dof, bloom, bloom_up: all.collect() }
+    }
+    pub fn all(&self) -> Vec<&Image> {
+        std::iter::once(&self.dof).chain(&self.bloom).chain(&self.bloom_up).collect()
+    }
 }

@@ -7,7 +7,7 @@ mod lens;
 mod local;
 mod probe;
 
-use super::{Ctx, targets::Full};
+use super::{Ctx, targets::Late};
 use crate::View;
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -88,7 +88,7 @@ impl Develop {
         self.lens.record(cmd, x, &self.push(cmd, x, p), src, to)
     }
     /// Helligkeit messen, dann hell und dunkel gegeneinander ausgleichen
-    pub fn expose(&self, cmd: &mut Cmd, x: &Ctx, p: &mut Plate, t: &Full, n: u64) {
+    pub fn expose(&self, cmd: &mut Cmd, x: &Ctx, p: &mut Plate, t: &Late, n: u64) {
         cmd.scope("exposure", |cmd| {
             let q = self.push(cmd, x, p);
             let src = &t.bloom[2];
@@ -103,7 +103,7 @@ impl Develop {
     pub fn contrast(&self, n: u64) -> Option<(u32, f32)> {
         self.probe.read(n)
     }
-    pub fn glare(&self, cmd: &mut Cmd, x: &Ctx, p: &mut Plate, t: &Full) {
+    pub fn glare(&self, cmd: &mut Cmd, x: &Ctx, p: &mut Plate, t: &Late) {
         let q = self.push(cmd, x, p);
         self.glare.record(cmd, x, &q, &mut p.data, t);
     }

@@ -106,6 +106,12 @@ impl Cmd {
     pub fn discard(&self, img: &Image) {
         img.state.store(Use::Undefined as u32, Ordering::Relaxed);
     }
+    /// Vor dem ersten Schreiben in Bilder, die sich ihren Speicher mit anderen teilen, siehe [`crate::Gpu::images_in_turn`]:
+    /// Darin steht noch, was die anderen hinterließen. Der nächste Übergang wartet, bis die fertig sind
+    pub fn anew(&self, imgs: &[&Image]) -> &Self {
+        imgs.iter().for_each(|i| self.discard(i));
+        self
+    }
     /// Buffer-Barriere: alles bisher Geschriebene wird für alle folgenden Schritte sichtbar.
     pub fn barrier(&self) -> &Self {
         use vk::{AccessFlags2 as A, PipelineStageFlags2 as S};

@@ -48,6 +48,7 @@ impl Surface {
         base: &WaterPush,
     ) {
         let (t, hdr, [wd, wf, wn, wu, dry]) = (x.t, &x.t.hdr[x.cur], wt);
+        cmd.anew(&wt.each_ref());
         let base = WaterPush { s: cmd.data(&[images(x, lake, wt, fog, moving)]), ..*base };
         cmd.sampled(&[&t.depth[x.cur]]);
         let zero = Some([0.0; 4]);

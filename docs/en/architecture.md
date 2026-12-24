@@ -113,6 +113,8 @@ These are the passes in order. The names in the first column are the ones `skald
 
 Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last passes run at full resolution.
 
+Three groups of images lie in the same memory, because no two are needed at the same time: the noisy light with the first half of `denoise`, the images of `water`, and depth of field with the glow of `post`. Each group begins with `cmd.anew(…)`, which says that the old content is worthless and waits until the group before is done (`targets.rs`, `Gpu::images_in_turn`). An image whose content the next frame reads must never go in there.
+
 `world (rt)` needs nothing that `select` to `materials` draw, so it runs at the same time on a second queue that can only compute, if the card has one. `light (rt)` waits for it. Models and textures are uploaded on another queue of that kind. For this a frame is recorded into several command buffers, and timeline semaphores say who waits for whom. With a single queue the same commands run one after the other. See [Work beside drawing](graphics-cards.md#work-beside-drawing).
 
 Rays are traced with queries inside compute shaders. `bounce` in `trace.slang` is the one function for a ray that comes back with light, and `rt_rays.slang` holds the same pass as a ray tracing pipeline, for [cards where that is faster](graphics-cards.md#optional-features).
