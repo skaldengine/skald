@@ -132,6 +132,7 @@ static const uint T_UPSCALE_GROUP = 1u << 13; // die Kachel liest das kleine Bil
 static const uint T_LIGHT_DARK = 1u << 8; // kein Strahl zur Sonne, wo nachts oder unter dichten Wolken nichts ankommt
 static const uint T_LIGHT_SURE = 1u << 9; // wo Sonne oder Schatten ruhig liegt, fragt je Bild nur jeder zweite Punkt
 static const uint T_FOG_REST = 1u << 14; // jede zweite Zelle setzt ein Bild lang mit Strahlen aus, wo ihr Verlauf taugt
+static const uint T_CLOUD_NEAR = 1u << 16; // vor nahem Boden sucht niemand nach Wolken
 // Was am Glas gespart wird
 static const uint T_GLASS_HALF = 1u << 20; // jeden zweiten Punkt verfolgen, die anderen fragen ihre Nachbarn
 static const uint T_GLASS_PACK = 1u << 21; // Punkte mit Glas rücken in der Kachel zusammen

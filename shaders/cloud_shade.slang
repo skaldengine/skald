@@ -24,3 +24,8 @@ float cloud_shade(Frame* f, float3 p) {
 bool sunny(Frame* f, float through) {
     return !saves(f, T_LIGHT_DARK) || (through > .004 && any(f->sun_color > 0));
 }
+/// Ist diese Stelle näher, als eine Wolke sein kann? way: Meter von der Kamera. Eine Nebelbank kann überall liegen
+bool before_clouds(Frame* f, float way) {
+    Air* a = f->air;
+    return saves(f, T_CLOUD_NEAR) && a->bank <= 0 && way < (a->cloud_low - f->cam.y) * .98;
+}
