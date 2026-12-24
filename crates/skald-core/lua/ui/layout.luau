@@ -55,7 +55,7 @@ local function leaf(n, room)
         return n.size or 24, n.size or 24
     elseif kind == "image" then
         local w, h = ui:picture(n.image)
-        local k = if n.w and type(n.w) == "number" then n.w / w elseif type(n.h) == "number" then n.h / w else 1
+        local k = if n.w and type(n.w) == "number" then n.w / w elseif type(n.h) == "number" then n.h / h else 1
         return w * k, h * k
     elseif kind == "rule" then
         return if n.tall then n.thick or 1 else 0, if n.tall then 0 else n.thick or 1
@@ -190,7 +190,9 @@ function L.place(n, x, y, w, h, f)
         for _, c in ipairs(n) do
             local cw = if grows(c.w) then w else c._w
             local ch = if grows(c.h) then h else c._h
-            f(c, x + shift(c.at or n.align, w - cw), y + shift(c.valign or n.justify, h - ch), cw, ch)
+            -- `left` und `top`: fester Abstand von der Ecke, sonst nach `at` und `valign`
+            local cx = if c.left then (if flip then w - c.left - cw else c.left) else shift(c.at or n.align, w - cw)
+            f(c, x + cx, y + (c.top or shift(c.valign or n.justify, h - ch)), cw, ch)
         end
     end
 end

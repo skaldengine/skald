@@ -114,6 +114,9 @@ impl Known {
             ("take(", s.items.keys().collect()),
             ("knows(", s.codex.keys().collect()),
             ("learn(", s.codex.keys().collect()),
+            ("feat(", s.kits.feats.keys().collect()),
+            ("hint(", s.kits.hints.keys().collect()),
+            ("recipe(", s.kits.recipes.keys().collect()),
         ] {
             for part in code.split(call).skip(1) {
                 let p = part.trim_start();
@@ -164,6 +167,9 @@ pub fn story(a: &Assets, lua: &[PathBuf], sounds: &Sounds, err: &mut Errors) -> 
     }
     for (n, c) in &s.codex {
         c.unlock.iter().for_each(|c| k.code(&s, c, &format!("codex/{n}.toml"), err));
+    }
+    for (at, c) in s.kits.code() {
+        k.code(&s, c, &at, err);
     }
     for n in a.list("cutscenes", "toml") {
         let Ok(d) = a.toml::<CutDesc>(&format!("cutscenes/{n}.toml")) else { continue };

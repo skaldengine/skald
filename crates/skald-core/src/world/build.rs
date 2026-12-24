@@ -214,6 +214,7 @@ impl World {
             save_info: a.info.save.clone(),
             game_version: a.info.version.clone(),
             snap: None,
+            charts: Default::default(),
             time_scale: 1.0,
             hitstop: 0.0,
             goto: None,

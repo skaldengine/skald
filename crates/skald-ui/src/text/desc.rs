@@ -1,5 +1,5 @@
 //! `ui.toml`: Schriften, Stile, Zeichen und Tastenbeschriftungen eines Spiels.
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub type Color = [f32; 4];
@@ -14,6 +14,11 @@ pub struct KitDesc {
     pub icon: BTreeMap<String, IconDesc>,
     /// Beschriftung von Tasten: Aktion → Text
     pub key: BTreeMap<String, String>,
+    /// Farben, aus denen alle fertigen Oberflächen bestehen
+    pub color: BTreeMap<String, Color>,
+    /// Aussehen ihrer Kästen
+    #[serde(rename = "box")]
+    pub boxes: BTreeMap<String, BoxDesc>,
 }
 impl KitDesc {
     /// Was jedes Spiel schon hat, darüber das Eigene
@@ -23,7 +28,12 @@ impl KitDesc {
             let old = s.style.remove(&n).unwrap_or_default();
             s.style.insert(n, old.or(d));
         }
+        for (n, d) in self.boxes {
+            let old = s.boxes.remove(&n).unwrap_or_default();
+            s.boxes.insert(n, old.or(d));
+        }
         s.icon.extend(self.icon);
+        s.color.extend(self.color);
         Self { font: self.font, key: self.key, ..s }
     }
 }
@@ -54,6 +64,39 @@ impl IconDesc {
         match self {
             Self::Path(d) => (d, 24.0),
             Self::Sized { d, size } => (d, *size),
+        }
+    }
+}
+
+/// Ein Kasten von `skald/ui`: Tafel, Knopf, Fach. Alles freiwillig
+#[derive(Clone, Deserialize, Serialize, Default, Debug, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoxDesc {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<Color>,
+    /// Rand und seine Breite
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<Color>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edge: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radius: Option<f32>,
+    /// Bild aus `ui/` als Hintergrund, seine Ecken behalten `slice` Punkte ihre Größe
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub back: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub slice: Option<f32>,
+}
+impl BoxDesc {
+    /// Werte aus `d`, was dort fehlt, bleibt
+    fn or(self, d: Self) -> Self {
+        Self {
+            fill: d.fill.or(self.fill),
+            line: d.line.or(self.line),
+            edge: d.edge.or(self.edge),
+            radius: d.radius.or(self.radius),
+            back: d.back.or(self.back),
+            slice: d.slice.or(self.slice),
         }
     }
 }

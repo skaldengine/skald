@@ -1,4 +1,6 @@
 -- Auswahl mit Tasten und Controller: der nächste Knopf in der gedrückten Richtung, Bestätigen, Zurück, Rollen.
+-- Ein Knopf kann außer `on` noch `more` (menu_more) und `other` (menu_reset) haben, eine Ebene `page(-1 | 1)` zum
+-- Blättern. E blättert dann, bestätigt wird mit menu_ok oder der Maus.
 local M = require("skald/motion")
 local F = { ok = { "menu_ok", "use" }, back = { "menu_back", "pause" }, sound = nil }
 
@@ -8,6 +10,8 @@ local stack, chosen = {}, {}
 local spots, new, layer = {}, {}, nil
 local held, repeats = nil, 0
 local scrolls = {}
+-- Wo das Gewählte zuletzt lag
+local where = {}
 
 function F.top() return stack[#stack] end
 function F.enter(name, l)
@@ -30,16 +34,24 @@ function F.finish()
     local t = F.top()
     if not t then return end
     -- Erste Auswahl, oder die alte gibt es nicht mehr
-    local at = chosen[t.name]
-    local first, given
+    local at, old = chosen[t.name], where[t.name]
+    local first, given, close, far
     for _, s in spots do
         if s.layer == t.name and not s.node.disabled then
-            if s.key == at then return end
+            if s.key == at then
+                where[t.name] = s
+                return
+            end
             if s.node.first then given = given or s end
             first = first or s
+            -- Ein Fach mit `stay`, das leer wurde: weiter mit dem, was am nächsten liegt
+            local d = old and old.key == at and old.node.stay and math.abs(s.x - old.x) + math.abs(s.y - old.y) * 1.5
+            if d and (not far or d < far) then
+                close, far = s, d
+            end
         end
     end
-    local s = given or first
+    local s = given or close or first
     chosen[t.name] = if s then s.key else nil
 end
 function F.layer(name) layer = name end
@@ -160,9 +172,9 @@ local function direction()
     if math.abs(x) > math.abs(y) then return if x < 0 then "left" else "right" end
     return if y > 0 then "up" else "down"
 end
-local function any(list)
+local function any(list, without)
     for _, a in list do
-        if input:pressed(a) then return true end
+        if a ~= without and input:pressed(a) then return true end
     end
     return false
 end
@@ -178,7 +190,10 @@ local function pointed(t)
         local s = spots[i]
         if s.layer == t.name and not s.node.disabled and x >= s.left and x <= s.left + s.wide then
             if y >= s.top and y <= s.top + s.high then
-                if moved then chosen[t.name] = s.key end
+                if moved and chosen[t.name] ~= s.key then
+                    chosen[t.name] = s.key
+                    if s.node.focused then s.node.focused() end
+                end
                 return chosen[t.name] == s.key
             end
         end
@@ -208,16 +223,24 @@ function F.update(real, U)
             F.move(d)
         end
     end
-    local ok, back = any(F.ok) or over and input:pressed("menu_click"), any(F.back)
+    local page, by, s = t.l.o.page, 0, F.now()
+    if page then by = (if input:pressed("menu_next") then 1 else 0) - (if input:pressed("menu_prev") then 1 else 0) end
+    local n = if s and not s.node.disabled then s.node else {}
+    local more, other = n.more and input:pressed("menu_more"), n.other and input:pressed("menu_reset")
+    -- „Benutzen“ bestätigt auch, außer seine Taste bedeutet hier schon etwas anderes
+    local ok = any(F.ok, if by ~= 0 or more or other then "use" else nil) or over and input:pressed("menu_click")
+    local back = any(F.back)
     -- Die Taste, die die Ebene geöffnet hat, zählt nicht für sie
     if t.fresh then
-        t.fresh, ok, back = false, false, false
+        t.fresh, ok, back, more, other, by = false, false, false, false, false, 0
     end
     -- Erst jetzt, damit das Spiel nichts davon sieht
     input:seize()
-    if ok then
-        local s = F.now()
-        if s and s.node.on and not s.node.disabled then s.node.on() end
+    if ok or more or other then
+        local f = n[if ok then "on" elseif more then "more" else "other"]
+        if f then f() end
+    elseif by ~= 0 then
+        page(by)
     elseif back then
         local o = t.l.o
         if o.back then o.back() elseif o.back == nil then U.hide(t.name) end

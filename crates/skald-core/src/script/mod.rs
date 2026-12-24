@@ -6,6 +6,7 @@ mod bot;
 mod camera;
 mod car;
 mod character;
+mod chart;
 mod code;
 mod cover;
 mod decals;
@@ -80,7 +81,7 @@ use mlua::Lua;
 type R<T> = mlua::Result<T>;
 
 /// Was ein Skript an Namen vorfindet. `require` und `data` kommen mit dem Spielordner aus `files` dazu.
-const TOPICS: [fn(&Lua) -> R<()>; 18] = [
+const TOPICS: [fn(&Lua) -> R<()>; 19] = [
     entity::register,
     world::register,
     camera::register,
@@ -94,6 +95,7 @@ const TOPICS: [fn(&Lua) -> R<()>; 18] = [
     settings::register,
     story::register,
     save::register,
+    chart::register,
     print::register,
     nav::register,
     tape::register,

@@ -31,6 +31,8 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     // Bleibt, was in der Szene und was in ihren Zonen geschieht, wenn sie gehen?
     t.set("keeps", lua.create_function(|lua, ()| with(lua, |w| (w.keeps_scene(), w.keeps_zones())))?)?;
     t.set("load", lua.create_function(load)?)?;
+    t.set("kept", lua.create_function(kept)?)?;
+    t.set("keep", lua.create_function(keep)?)?;
     t.set(
         "rules",
         lua.create_function(|lua, ()| {
@@ -47,6 +49,16 @@ pub(super) fn register(lua: &Lua) -> R<()> {
 /// Leeres kommt als nil an
 fn plain() -> SerializeOptions {
     SerializeOptions::new().serialize_none_to_null(false).serialize_unit_to_null(false)
+}
+/// Was der Spieler über alle Spielstände hinweg behält, nil = nichts
+fn kept(lua: &Lua, key: String) -> R<Value> {
+    let v = with(lua, |w| w.saves.kept(&key))?;
+    // Ohne Kennzeichen für Listen, damit `table.clone` damit geht
+    v.map_or(Ok(Value::Nil), |v| lua.to_value_with(&v, plain().set_array_metatable(false)))
+}
+fn keep(lua: &Lua, (key, v): (String, Value)) -> R<()> {
+    let v: serde_json::Value = lua.from_value(v)?;
+    with(lua, |w| w.saves.keep(&key, v))
 }
 fn write(lua: &Lua, (slot, o): (String, Option<Table>)) -> R<()> {
     let o: WriteOpts = table_or(lua, o)?;
