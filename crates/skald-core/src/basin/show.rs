@@ -4,12 +4,14 @@ use super::{
     grid::{DRY, Grid, WALL},
 };
 use glam::Vec2;
-use rayon::prelude::*;
 use skald_render::{Cell, Cells, Edge, Live, Tide};
+use skald_work::chunks;
 use std::sync::Arc;
 
 /// Mehr Zellen je Kante zeigt kein Bild
 const SHOWN: usize = 640;
+/// So viele alte Listen warten darauf, dass niemand sie mehr zeichnet
+const KEPT: usize = 3;
 /// Dünneres Wasser an einer Felswand ist nur Nässe, als Fläche gezeichnet stünde es senkrecht in der Luft
 const FILM: f32 = 0.15;
 
@@ -51,14 +53,26 @@ impl Basin {
         if let Some((_, c)) = shown.as_ref().filter(|s| s.0 == now) {
             return c.clone();
         }
-        let mut list = vec![Cell::default(); nx * nz];
-        list.par_chunks_mut(nx).enumerate().with_min_len(24).for_each(|(j, row)| {
+        // Die vorige Liste zeichnet oft noch jemand, die davor nicht mehr: Mehrere MB, die niemand neu anfordern muss.
+        // Woran der Renderer eine Liste wiedererkennt, hält er selbst fest, sie bleibt also eine andere
+        let mut old = self.past.lock().unwrap();
+        if let Some((_, c)) = shown.take() {
+            old.push(c.list);
+        }
+        let mut list = match old.iter_mut().position(|l| Arc::get_mut(l).is_some()) {
+            Some(k) => old.swap_remove(k),
+            None => Default::default(),
+        };
+        old.truncate(KEPT);
+        let Some(cells) = Arc::get_mut(&mut list) else { unreachable!("nobody else has it") };
+        cells.resize(nx * nz, Cell::default());
+        chunks(cells, nx, 24, |j, row| {
             for (i, c) in row.iter_mut().enumerate() {
                 *c = cell(g, (z + j) * g.nx + x + i, quiet);
             }
         });
         let corner = g.corner + Vec2::new(x as f32, z as f32) * g.cell;
-        let new = Cells { corner: corner.into(), cell: g.cell, n: [nx as u32, nz as u32], list: Arc::new(list) };
+        let new = Cells { corner: corner.into(), cell: g.cell, n: [nx as u32, nz as u32], list };
         shown.insert((now, new)).1.clone()
     }
 }

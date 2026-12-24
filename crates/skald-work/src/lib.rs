@@ -18,7 +18,7 @@ mod tally;
 pub use alloc::{Counting, held, seen as allocated};
 pub use budget::{Limits, Measured, Over, Table};
 pub use clock::Clock;
-pub use gather::{chunks, gather};
+pub use gather::{chunks, chunks3, gather};
 pub use history::{Entry, History};
 pub use jobs::{each, each_with, hands, join, serial};
 pub use lent::Lent;

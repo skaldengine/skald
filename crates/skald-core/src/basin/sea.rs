@@ -4,6 +4,7 @@ use super::grid::Grid;
 use glam::Vec2;
 use rayon::prelude::*;
 use skald_render::Swell;
+use skald_work::chunks3;
 
 /// Breite des Streifens in Metern
 pub const BELT: f32 = 14.0;
@@ -31,8 +32,7 @@ pub fn meet(g: &mut Grid, swell: Option<&Swell>, level: f32, dt: f32, x: (usize,
     let wide = ((BELT / cell).ceil() as usize).min(nx / 3).min(nz / 3).max(2);
     let Grid { bed, h, u, w, .. } = g;
     let bed = &bed[..];
-    let rows = h.par_chunks_mut(nx).zip(u.par_chunks_mut(nx)).zip(w.par_chunks_mut(nx)).enumerate();
-    rows.with_min_len(16).for_each(|(j, ((h, u), w))| {
+    chunks3([h, u, w], nx, 16, |j, [h, u, w]| {
         if j < z.0 || j >= z.1 {
             return;
         }
