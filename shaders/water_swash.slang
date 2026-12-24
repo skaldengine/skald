@@ -67,6 +67,28 @@ Pond smooth_pond(Live* l, float2 p) {
     return o;
 }
 
+/// Offenes Meer bis an den Strand: Im Flachen schiebt jeder Kamm das Wasser vor sich her. y: Spiegel ohne seine Wellen
+Pond coast(Live* l, float2 p, float y) {
+    Ocean* o = l->ocean;
+    Pond r = {};
+    float h = ocean_at(o, l->level, p), deep = ocean_depth(o, l->level, p);
+    r.y = y + h;
+    r.depth = deep + r.y - l->level;
+    r.wet = 1;
+    if (r.depth <= 0) {
+        r.y = -1e4;
+        r.depth = 0;
+        r.wet = 0;
+        return r;
+    }
+    float push = h * sqrt(9.81 / max(r.depth, .4)) * smoothstep(3 * o->height, .8 * o->height, deep);
+    r.flow = o->wind * clamp(push, -2.5, 2.5);
+    // Zu steil für die Tiefe: Der Kamm bricht
+    r.churn = smoothstep(1.7, .6, deep / max(o->height, .05)) * smoothstep(.08, .30, h / max(o->height, .05))
+        * smoothstep(.1, .5, o->height);
+    return r;
+}
+
 /// a: Spiegel, b: Strömung
 [shader("compute")] [numthreads(8, 8, 1)]
 void swash_level(uint3 id: SV_DispatchThreadID) {
@@ -82,6 +104,7 @@ void swash_level(uint3 id: SV_DispatchThreadID) {
         o.y = l->level + swell_at(l, p);
         o.depth = 9;
         o.wet = 1;
+        if (l->ocean != nullptr) o = coast(l, p, o.y);
     }
     RW[pc.a][id.xy] = float4(o.y, o.depth, 0, 0);
     RW[pc.b][id.xy] = float4(o.flow, o.churn, s);

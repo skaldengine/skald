@@ -389,7 +389,7 @@ end)
 
 ### Rollback
 
-With `model = "rollback"` all programs start from the same state and exchange only input. What the game remembers is saved every few steps and restored when a guess was wrong: entities, characters with their animation, loose bodies, debris, joints, cloth and soft bodies, random numbers, time, gravity, `env`, the sky and the weather, the level and swell of water, in a 2D scene also its maps, camera and water, `net.state`, `store`, and the variables and tables of your scripts. As long as nothing is guessed, nothing is saved. The rules:
+With `model = "rollback"` all programs start from the same state and exchange only input. What the game remembers is saved every few steps and restored when a guess was wrong: entities, characters with their animation, loose bodies, debris, joints, cloth and soft bodies, random numbers, time, gravity, `env`, the sky and the weather, the level, swell and sea of water, in a 2D scene also its maps, camera and water, `net.state`, `store`, and the variables and tables of your scripts. As long as nothing is guessed, nothing is saved. The rules:
 
 - Use `p.input` of the players, not the global `input`, for everything that changes the game. The camera and menus use the global one.
 - `wait()` cannot be rewound. Use `net.after(seconds, f)`, which can. A script that waits inside the game gets an error that says so.

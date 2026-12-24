@@ -185,6 +185,15 @@ impl Phys {
             Some((g(p), Quat::from_xyzw(r.x, r.y, r.z, r.w), &h.boat.as_ref()?.0))
         })
     }
+    /// Dieselben mit Nummer und Geschwindigkeit
+    pub fn sailing(&self) -> impl Iterator<Item = (u32, Vec3, Quat, Vec3, &BoatDesc)> {
+        self.hulls.iter().filter_map(|(id, h)| {
+            let b = self.w.bodies.get(*self.bodies.get(id)?)?;
+            let (p, r) = (b.translation(), b.rotation());
+            let turn = Quat::from_xyzw(r.x, r.y, r.z, r.w);
+            Some((*id, g(p), turn, g(b.linvel()), &h.boat.as_ref()?.0))
+        })
+    }
     pub fn velocity(&self, id: u32) -> Option<(Vec3, Vec3)> {
         let b = self.w.bodies.get(*self.bodies.get(&id)?)?;
         Some((g(b.linvel()), g(b.angvel())))

@@ -162,6 +162,10 @@ impl Height {
             _ => self.at(x, z),
         }
     }
+    /// Wie `wide`, aber hinter dem Rand aller Karten geht es ins Bodenlose: Dort liegt offenes Meer
+    pub fn under_sea(&self, x: f32, z: f32) -> f32 {
+        if self.tiles.is_empty() || self.covers(x, z) { self.wide(x, z) } else { -VOID }
+    }
     #[inline]
     pub fn normal(&self, x: f32, z: f32) -> Vec3 {
         let e = match self.source(x, z) {

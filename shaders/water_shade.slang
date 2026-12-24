@@ -93,11 +93,13 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
 #else
     if (s.live) {
         float2 kamm = float2(re.crest * .9 + saturate(re.ring * 1.2 - .3), re.crest);
-        foam = lace_foam(s, n, s.wash + kamm, w->foam, f->time);
+        foam = lace_foam(s, n, s.wash + kamm + re.wash, w->foam, f->time);
     } else {
         foam = foam_at(s, n, foam_amount(s, re, w->foam, f->time), f->time);
     }
 #endif
+    // In der Ferne zählt nur noch, wie viel davon in einem Bildpunkt liegt
+    if (re.far > 0) foam.cover = lerp(foam.cover, saturate(re.far * w->foam), smoothstep(.3, 1.5, s.pxm));
     if ((f->tests & T_FOAM) != 0) foam = foam_at(s, n, 0, f->time);
 
     float3 o = s.p + n * (.01 + s.dist * .001);
@@ -107,18 +109,21 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
 
     Below under = refraction(f, s, n, w->waves);
     float3 c = body(f, s, look, under, foam, sun);
+    if (re.lift > 0) c += crest_light(f, d, n, re.lift, look.color, sun);
     float nv = saturate(dot(n, v));
-    float F = shiny(look, .02 + .98 * pow(1 - nv, 5));
+    float F = shiny(look, ocean_shine(nv, re.rough));
     if (back) {
         F = inside(nv);
         c = F < 1 ? through(f, s.p, s.d, n, .01, r) : float3(0);
     }
     if (foam.cover < .92 && F > .015)
-        c = lerp(c, mirror(f, s, o, n, w->waves, back, r, bl), F);
+        c = lerp(c, mirror(f, s, o, n, w->waves, re.rough, back, r, bl), F);
     else
         c = lerp(c, ambient_mean(f, s.p), F);
     if (fall < 1 && !back) {
-        float glanz = ggx_sun(n, v, f->sun_dir, .045 + .10 * smoothstep(5, 120, s.dist));
+        float breit = .045 + .10 * smoothstep(5, 120, s.dist);
+        if (re.rough > 0) breit = max(breit * .5, ocean_glint(re.rough));
+        float glanz = ggx_sun(n, v, f->sun_dir, breit);
         c += shiny(look, (1 - fall) * limit(sun * glanz, f, 45) * (1 - foam.cover));
     }
     c = aglow(look, c, 1);

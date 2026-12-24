@@ -1,6 +1,7 @@
 //! Wasser im Bild: Wellen, Strömung um Hindernisse, Ringe und zuletzt die Oberfläche selbst.
 mod bed;
 mod lake;
+mod ocean;
 mod rings;
 mod river;
 mod surface;
@@ -15,6 +16,7 @@ use bed::Bed;
 use bytemuck::{Pod, Zeroable};
 use glam::Vec2;
 use lake::{Fields, Lake};
+use ocean::Ocean;
 use skald_gpu::{Cmd, Gpu, Loader, Pipelines};
 use std::{sync::Arc, thread::JoinHandle};
 use swash::Swash;
@@ -45,6 +47,9 @@ pub struct Water {
     swash: swash::Pipes,
     /// Fenster für bewegtes Wasser, sobald eine Szene welches hat
     moving: Option<Swash>,
+    sea: ocean::Pipes,
+    /// Wellen bis zum Horizont, sobald eine Szene ein Meer hat
+    ocean: Option<Ocean>,
     /// Das Wasser der nächsten Szene, schon unterwegs
     coming: Option<(Arc<WaterSet>, JoinHandle<Result<Bed>>)>,
     /// Überholtes: Was diese noch anlegen, geht gleich wieder
@@ -60,6 +65,8 @@ impl Water {
             lake: None,
             swash: swash::Pipes::new(pl),
             moving: None,
+            sea: ocean::Pipes::new(pl),
+            ocean: None,
             coming: None,
             stale: vec![],
         }
@@ -70,6 +77,9 @@ impl Water {
         let set = &v.water;
         if v.tide.is_some() && self.moving.is_none() {
             self.moving = Some(Swash::new(gpu)?);
+        }
+        if v.tide.as_ref().is_some_and(|t| t.sea.is_some()) && self.ocean.is_none() {
+            self.ocean = Some(Ocean::new(gpu)?);
         }
         for job in self.stale.extract_if(.., |j| j.is_finished()) {
             if let Ok(Ok(bed)) = job.join() {
@@ -126,7 +136,13 @@ impl Water {
         let Some(s) = &mut self.moving else { return Ok(()) };
         s.tide = 0;
         match (&v.tide, self.lake.as_ref().filter(|l| !l.counts.is_empty())) {
-            (Some(t), Some(l)) => s.follow(cmd, v, &l.bed, t, cur),
+            (Some(t), Some(l)) => {
+                let ocean = match (&mut self.ocean, &t.sea) {
+                    (Some(o), Some(sea)) => o.follow(cmd, v, sea, cur)?,
+                    _ => 0,
+                };
+                s.follow(cmd, v, &l.bed, t, ocean, cur)
+            }
             _ => Ok(()),
         }
     }
@@ -137,6 +153,10 @@ impl Water {
     /// Spiegel, Schaum und Nässe rechnen. Läuft vor der Geometrie, ihre Materialien fragen danach
     pub fn tend(&mut self, cmd: &mut Cmd, x: &Ctx) {
         if let (Some(s), Some(l)) = (self.moving.as_mut().filter(|s| s.tide != 0), &self.lake) {
+            let sea = x.v.tide.as_ref().and_then(|t| t.sea.as_ref());
+            if let Some(o) = self.ocean.as_mut().filter(|_| sea.is_some()) {
+                cmd.scope("open sea", |cmd| self.sea.record(cmd, x, o, &l.work, &self.waves));
+            }
             cmd.scope("moving water", |cmd| self.swash.record(cmd, x, s, &l.bed));
         }
     }

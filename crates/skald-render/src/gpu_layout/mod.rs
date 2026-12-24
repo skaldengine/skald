@@ -65,6 +65,9 @@ frame/indirect/data.rs IndirectGpu indirect_types.slang Indirect
 frame/post/mod.rs PostPush post_types.slang Push
 frame/upscale/fsr.rs Push fsr_types.slang Push
 frame/water/mod.rs WaterPush water_types.slang Push
+frame/water/ocean.rs OceanGpu water_ocean.slang Ocean
+frame/water/ocean.rs TrailGpu water_ocean.slang OceanTrail
+frame/water/ocean.rs Push water_ocean_step.slang Step
 frame/water/river.rs RiverPush river_types.slang Push
 frame/water/swash.rs LiveGpu water_live.slang Live
 frame/water/swash.rs TideGpu water_live.slang Tide
@@ -87,6 +90,7 @@ view/flat_spark.rs SparkBurst flat_spark.slang Burst
 view/plan.rs PlanLine plan_types.slang PlanLine
 water/course.rs WVert water_types.slang WVert
 water/live.rs Hull water_live.slang Hull
+water/sea/wind.rs Bin water_ocean.slang OceanBin
 water/mod.rs WaterGpu water_types.slang Water
 ";
 /// Mehr Bytes für Push-Konstanten sagt Vulkan nicht zu

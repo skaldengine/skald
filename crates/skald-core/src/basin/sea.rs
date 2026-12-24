@@ -3,7 +3,7 @@
 use super::grid::Grid;
 use glam::Vec2;
 use rayon::prelude::*;
-use skald_render::Swell;
+use skald_render::{Sea, Swell};
 
 /// Breite des Streifens in Metern
 pub const BELT: f32 = 14.0;
@@ -25,8 +25,11 @@ pub fn share(d: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// Wellen des offenen Wassers: Züge einer Dünung und der Seegang aus dem Wind
+type Waves<'a> = (Option<&'a Swell>, Option<&'a Sea>);
+
 /// `level`: Stand des offenen Wassers. `x`, `z`: Grenzen der Umgebung, in der gerechnet wird
-pub fn meet(g: &mut Grid, swell: Option<&Swell>, level: f32, dt: f32, x: (usize, usize), z: (usize, usize)) {
+pub fn meet(g: &mut Grid, (swell, sea): Waves, level: f32, dt: f32, x: (usize, usize), z: (usize, usize)) {
     let (nx, nz, cell, corner) = (g.nx, g.nz, g.cell, g.corner);
     let wide = ((BELT / cell).ceil() as usize).min(nx / 3).min(nz / 3).max(2);
     let Grid { bed, h, u, w, .. } = g;
@@ -46,7 +49,7 @@ pub fn meet(g: &mut Grid, swell: Option<&Swell>, level: f32, dt: f32, x: (usize,
             let at = corner + (Vec2::new(a as f32, j as f32) + 0.5) * cell;
             let mut waves: Vec<Turn> = swell.map_or(vec![], |s| s.now.iter().map(|t| turn(t, at, cell)).collect());
             for i in a..b {
-                let (y, v) = sum(&mut waves);
+                let (y, v) = both(sum(&mut waves), sea, at + Vec2::X * ((i - a) as f32 * cell));
                 let k = j * nx + i;
                 let deep = level - bed[k];
                 if deep <= 0.0 {
@@ -66,15 +69,15 @@ pub fn meet(g: &mut Grid, swell: Option<&Swell>, level: f32, dt: f32, x: (usize,
     });
 }
 /// Das ganze Becken so, als liefe die Dünung schon lange herein. Zum Ufer hin läuft sie aus
-pub fn roll(g: &mut Grid, swell: &Swell, level: f32) {
+pub fn roll(g: &mut Grid, swell: Option<&Swell>, sea: Option<&Sea>, level: f32) {
     let (nx, cell, corner) = (g.nx, g.cell, g.corner);
     let Grid { bed, h, u, w, .. } = g;
     let rows = h.par_chunks_mut(nx).zip(u.par_chunks_mut(nx)).zip(w.par_chunks_mut(nx)).zip(bed.par_chunks(nx));
     rows.enumerate().for_each(|(j, (((h, u), w), bed))| {
         let at = corner + Vec2::new(0.5, j as f32 + 0.5) * cell;
-        let mut waves: Vec<Turn> = swell.now.iter().map(|t| turn(t, at, cell)).collect();
+        let mut waves: Vec<Turn> = swell.map_or(vec![], |s| s.now.iter().map(|t| turn(t, at, cell)).collect());
         for i in 0..nx {
-            let (y, v) = sum(&mut waves);
+            let (y, v) = both(sum(&mut waves), sea, at + Vec2::X * (i as f32 * cell));
             let deep = level - bed[i];
             if deep <= 0.0 || h[i] <= 0.0 {
                 continue;
@@ -85,6 +88,14 @@ pub fn roll(g: &mut Grid, swell: &Swell, level: f32) {
             (u[i], w[i]) = (v.x, v.y);
         }
     });
+}
+/// Zur Dünung kommt, was der Wind am Ort `p` aufwirft
+#[inline]
+fn both((y, v): (f32, Vec2), sea: Option<&Sea>, p: Vec2) -> (f32, Vec2) {
+    sea.map_or((y, v), |s| {
+        let (h, w) = s.quick(p);
+        (y + h, v + w)
+    })
 }
 /// Auslenkung und Strömung aller Wellen in dieser Zelle, danach eine Zelle weiter
 fn sum(waves: &mut [Turn]) -> (f32, Vec2) {

@@ -160,6 +160,8 @@ boat:sail(1, 0.3)                   -- ahead, slightly to starboard
 | `pool.volume` | m³ of water in the computed area, nil without `sim`. In a landscape also nil while the camera is not near |
 | `pool:tide(y, seconds)` | Raise or lower the level in so many seconds. With `sim` and `edge = "sea"` the tide comes in from outside |
 | `pool:swell(k, seconds)` | Make the swell stronger or calmer: 1 = as in the scene, 0 = flat |
+| `pool:sea(wind, seconds, dir)` | For water with [`sea`](scene-format.md#a-sea-made-by-the-wind): in so many seconds it is as high as this wind in m/s makes it. `dir` as in the scene. `pool:sea()` returns to the wind of the scene |
+| `pool.sea_height` | From trough to crest in metres, mean of the higher waves of that sea, otherwise nil |
 | `pool:spring(name, rate)` | Open or close a spring or drain, m³/s |
 | `pool:shade{ … }` | Values for its [shader](shaders.md#water). `pool:shade{}` returns to those of the scene |
 | `e:sail(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |

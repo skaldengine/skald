@@ -488,6 +488,25 @@ scene = "wasser_kueste"
 at = 12
 cam = [13, 2.4, 9]
 target = [-6, 0.6, -20]
+# The open sea: from a boat, against the low sun, from high up, and the beach
+[[picture]]
+name = "meer_boat"
+scene = "meer"
+at = 45
+cam = [9, 2.6, 14]
+target = [0, 0.8, -8]
+[[picture]]
+name = "meer_high"
+scene = "meer"
+at = 70
+cam = [0, 60, 0]
+target = [200, 0, -120]
+[[picture]]
+name = "meer_beach"
+scene = "meer_strand"
+at = 20
+cam = [13, 2.4, 9]
+target = [-6, 0.6, -20]
 [[picture]]
 name = "wasser_below"
 scene = "wasser"

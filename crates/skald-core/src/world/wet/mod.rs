@@ -1,4 +1,6 @@
 //! Wasser in der Welt: Wie hoch steht es hier, was schwimmt darin, was richtet das Schwimmende an?
+mod sea;
+
 use super::things::CHAR;
 use super::{Event, Scape, World};
 use crate::{
@@ -72,6 +74,7 @@ impl World {
         if s.depth > 0.0 { (s.y - g).max(0.0) } else { 0.0 }
     }
     pub(super) fn begin_water(&mut self) {
+        self.feel_air();
         self.settle_pools();
         self.pools.begin(&self.water, &mut self.phys, self.height.as_deref());
     }
@@ -86,6 +89,7 @@ impl World {
             return;
         }
         let (time, eye) = (self.lead + self.time, self.eye(Vec3::ZERO));
+        self.feel_air();
         self.pools.step(&self.water, &mut self.phys, self.height.as_deref(), self.dt, time, eye);
         self.weigh_down();
         let mut out = Wake::default();
@@ -116,6 +120,7 @@ impl World {
             self.drops.push([pos.x, pos.z, (size * 1.2).clamp(0.1, 2.5), -0.02 * speed.min(8.0)]);
             self.puff(&spout(pos, speed, size), (40.0 * speed * size).min(260.0) as u32);
         }
+        self.tend_sea();
     }
     /// Bewegtes Wasser für das Bild, von `eye` aus gesehen
     pub(super) fn tide(&self, eye: Vec3) -> Option<Tide> {

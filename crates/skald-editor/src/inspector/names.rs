@@ -79,6 +79,10 @@ const NAMES: &[(&str, &str)] = &[
     ("sim.reach", "Computed up to"),
     ("swell.dir", "Runs towards"),
     ("swell.spread", "Criss-cross"),
+    ("sea.dir", "Wind blows towards"),
+    ("sea.fetch", "Open water to windward"),
+    ("sea.delay", "Follows the wind after"),
+    ("sea.sharp", "Pointed crests"),
     ("aperture", "Background blur"),
     ("clear", "Clarity"),
     ("climb", "Can be climbed"),
@@ -205,6 +209,7 @@ const TABLES: &[(&str, &str, &str)] = &[
     ("entity", "rope", "Rope"),
     ("water", "sim", "Water that rises and runs"),
     ("water", "swell", "Long waves"),
+    ("water", "sea", "Open sea"),
 ];
 /// Tabellen, die fehlen dürfen: was man bekommt, wenn man sie anlegt
 pub const PARTS: &[(&str, &str)] = &[
@@ -224,6 +229,7 @@ pub const PARTS: &[(&str, &str)] = &[
     ("contact", "Dirt, moisture and leaves where things touch the ground"),
     ("sim", "Water that fills rooms, runs off and piles up"),
     ("swell", "Waves that roll in from the sea"),
+    ("sea", "Waves up to the horizon, made by the wind"),
 ];
 
 pub fn title(path: &str) -> String {

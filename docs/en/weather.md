@@ -75,6 +75,7 @@ Distant things fade into the colour of the air in front of them. That needs no k
 `[weather]` takes over some keys of `[env]`:
 
 - `clouds`, `snow_cover` and the falling flakes of `snowfall` have no effect. `snowfall` only sets how fast tracks fill up.
+- The wind makes the waves of a [`sea`](scene-format.md#a-sea-made-by-the-wind): it takes about a minute to follow a new state.
 - `wind` is a factor on the wind of the state: 1 leaves it as it is, 0 makes it calm.
 - The fog of the state is added to `fog`, and thick clouds raise `exposure` a little.
 

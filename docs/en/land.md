@@ -99,7 +99,7 @@ The words it knows: mountains, hills, plain, peak, plateau, valley, canyon, clif
 | `grid` | automatic | Distance of the points on which erosion, rivers and lakes are computed: `size` / 2048, at least 1. Smaller is finer and slower, down to 0.5 and `size` / 4096. |
 | `cell` | 0.25 | Finest distance of two points of the ground, next to the camera, 0.1 to 4 |
 | `sea` | – | Water surface at this height, up to the horizon |
-| `sea_water` | – | [Water keys](scene-format.md#water-rivers-lakes-waterfalls) of the sea, such as `{ waves = 1, clear = 6 }` |
+| `sea_water` | – | [Water keys](scene-format.md#water-rivers-lakes-waterfalls) of the sea, such as `{ waves = 1, clear = 6 }`. `{ sea = {} }` lets the wind [make its waves](scene-format.md#a-sea-made-by-the-wind) |
 | `horizon` | 12000 | How far the ground is drawn, from the camera |
 | `[[layer]]` | | Shape, one after the other |
 | `[[spline]]` | | Roads, paths, fences, walls, cables |
