@@ -45,6 +45,7 @@ skald ai                      # everybody: level, what they do, why
 skald ai why guard            # the answer in a few sentences
 skald ai who guard            # all options with score and reason, and the last decisions
 skald ai squads               # who does what for whom, see Squads
+skald ai opinions hero        # who likes the hero and what they remember, see Residents
 skald ai load                 # decisions and searches in the last second
 skald ai show paths,senses    # draw it into the picture. Also: mesh, places, cover, all, off
 skald ai mesh                 # size of the mesh, build time, tiles from the cache
@@ -88,6 +89,8 @@ The mesh is built when the scene is prepared, on all cores, and kept in `cache/c
 | `cell` | 0.16 | Precision in metres. Smaller takes longer to build. |
 | `ignore` | `[]` | Names, models or tags of fixed things that are in nobody's way |
 | `sun` | 1 | How much sun or moonlight counts when somebody is looked for. Pictures show the moon far brighter than it is: 0.2 to 0.3 makes a night one can hide in. |
+| `day` | 0 | Seconds a day lasts for everybody who lives [by the clock](residents.md#the-clock). 0: the time of `[sky]`, or the clock stands |
+| `hour` | that of `[sky]`, or 12 | Hour at which the scene begins, for the same clock |
 
 `skald check` reports doors without an entity and links that are not on the mesh. For a `[[nav.spot]]` nobody can stand at it names file, line and the nearest free place.
 
@@ -122,6 +125,7 @@ A fixed entity that opens for characters on their way and closes behind them.
 | `time`, `close` | 0.6, 2.5 | Seconds until it is open, and until it closes again |
 | `depth` | 0.6 | How far the ground before and behind it counts as doorway |
 | `locked` | false | No way leads through until a script calls `nav:lock(name, false)` |
+| `hours` | always | `[8, 19]`: unlocked only between these hours, locked for the rest of the day. Whoever has the [key](residents.md#doors-with-hours) gets through at any time |
 
 ### `[[nav.zone]]`, `[[nav.link]]`, `[[nav.spot]]`, `[nav.air]`
 
@@ -154,6 +158,27 @@ radius = 0.8
 ```
 
 Every entity with a [`ladder`](traversal.md) is a link by itself.
+
+#### `[[nav.spot]]`
+
+Somebody who uses a spot has one of its places until they leave. [Residents](residents.md) spend their day at spots.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `kind` | required | What it is for, any word, such as work, sleep or trade |
+| `pos` | required | Where one stands or sits |
+| `yaw` | 0 | Which way one looks |
+| `name` | none | For somebody whose own place this is, and for scripts |
+| `places`, `ring` | 1, 0 | So many at the same time, in a circle of this radius around `pos`, facing it |
+| `stay` | `[6, 16]` | Seconds, from and to |
+| `clip` | none | Animation while it is used |
+| `begin`, `finish` | none | Animations before and after it, such as sitting down and getting up. Whoever is startled skips `finish` |
+| `tool` | none | Model they hold meanwhile. List it under `preload` in `game.toml` |
+| `bone` | `"hand"` | Where the tool is: the right hand, `hand_links` for the left one, or the name of a bone |
+| `open` | always | `[8, 19]`: nobody uses it outside these hours, also past midnight |
+| `only` | everybody | Names, minds or teams that may use it (texts) |
+| `inside` | false | It is behind a front door that does not open: whoever uses it cannot be seen until they come out |
+| `tags` | none | For scripts (texts) |
 
 Costs can also be changed for one walk: `e:go_to(p, { costs = { swamp = 1, water = 10 } })`. These names always exist: `ground` (1), `water` (3), `deep` (0, water deeper than `wade`), `door` (1.5) and `jump`, metres added for every jump, below 0 = never. 0 = no way leads there.
 
@@ -358,6 +383,11 @@ These keys go with every archetype. Those of the [archetype](#archetypes) itself
 | `every` | 0.25 | Seconds between two decisions |
 | `home` | where it stands | A place it stays near or comes back to |
 | `law` | none | It is a witness: seconds it remembers a [crime](villages.md#crimes) |
+| `reports` | false | It does not shout but [runs for help](residents.md#running-for-help) |
+| `ties` | none | A table: whom it likes and whom not, see [Likes and dislikes](residents.md#likes-and-dislikes) |
+| `remembers` | 12 with `law` or `ties` | How many deeds of others it [remembers](residents.md#what-people-remember) |
+| `keys` | none | Names of doors with [hours](residents.md#doors-with-hours) it can always open (texts) |
+| `far` | 0 | Metres from every camera at which only [where it would be](residents.md#far-away) is worked out. 0: never |
 | `help` | none | Kind of spot it runs to when it is alone, to call the others |
 | `drop` | none | Options of the archetype it does without (texts) |
 | `data` | none | Starting values of `me.data` |
@@ -394,7 +424,7 @@ For characters without a script.
 | `patrol`, `post`, `roam` | `route`, `speed`, `wait` · `at`, `yaw` · `home`, `radius`, `speed`, `rest` |
 | `follow` | `who` (a name or `"leader"`), `right`, `back`, `speed`, `run`, `far` |
 | `routine`, `use` | `plan = [[6, "work"], [21, "sit"]]` · `spot`, `far`, `speed`, `stay = [from, to]` |
-| `tend` | `stall`, `open = [8, 19]`, `greet`, `lines`, `yaw` |
+| `tend`, `report` | `stall`, `open = [8, 19]`, `greet`, `lines`, `yaw`, `refuses` · `speed`, see [Residents](residents.md) |
 | `investigate`, `search`, `stalk` | `speed`, `stay` · `speed`, `walk` · `speed` |
 | `flee`, `run_away` | `safe`, `shy`, `speed`, `scream`, `call` · `brave`, `together`, `speed` |
 | `fetch_help`, `fall_back` | `at`, `loud`, `alone`, `far`, `speed`, `secs` · `speed` |
@@ -411,7 +441,7 @@ Every block also takes:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `what` | required | The block: `"patrol"`, `"post"`, `"roam"`, `"follow"`, `"routine"`, `"tend"`, `"investigate"`, `"search"`, `"flee"`, `"fetch_help"`, `"fall_back"`, `"stalk"`, `"run_away"`, `"chat"`, `"take_shelter"`, `"keep_away"`, `"play"`, `"use"`, `"strike"`, `"close_in"`, `"circle"`, `"surround"`, `"flank"`, `"retreat"`, `"shoot"`, `"take_position"`, `"use_cover"`, `"keep_watch"` |
+| `what` | required | The block: `"patrol"`, `"post"`, `"roam"`, `"follow"`, `"routine"`, `"tend"`, `"investigate"`, `"search"`, `"flee"`, `"fetch_help"`, `"fall_back"`, `"stalk"`, `"run_away"`, `"chat"`, `"take_shelter"`, `"keep_away"`, `"report"`, `"play"`, `"use"`, `"strike"`, `"close_in"`, `"circle"`, `"surround"`, `"flank"`, `"retreat"`, `"shoot"`, `"take_position"`, `"use_cover"`, `"keep_watch"` |
 | `want` | its own | A fixed score. Idle things have 0.3, the shop 0.4, looking for somebody 0.65, a fight 0.85 |
 | `when` | always | Only in these moods: `["calm", "suspicious", "searching", "combat"]` (texts) |
 | `hurt` | 1 | Only below this share of health |
@@ -434,7 +464,7 @@ Every block also takes:
 | `ai.companion(e, o)` | Follows a player, fights beside it, takes orders, see [Companions](companions.md) |
 | `ai.civilian(e, o)` | `plan = { { 6, "work" }, { 12, "talk" }, { 21, "sit" } }`, `safe` (kind of spot to hide at), `shy`, `call` (metres in which its own people hear it and come) |
 | `ai.villager(e, o)` | A civilian who talks to others, goes under a roof in the rain and remembers thieves, see [Villages](villages.md) |
-| `ai.trader(e, o)` | `stall` (kind or name of a spot, `"trade"`), `open = { 8, 19 }`, `greet` (metres), `lines = { greet = { … }, bye = { … } }`, after closing time `plan`; `safe`, `call` |
+| `ai.trader(e, o)` | `stall` (kind or name of a spot, `"trade"`), `open = { 8, 19 }`, `greet` (metres), `lines = { greet = { … }, bye = { … } }`, `refuses` (sells nothing to those it [likes less](residents.md#likes-and-dislikes)), after closing time `plan`; `safe`, `call` |
 
 All of them: `team`, `friends`, `hp`, `poise`, `squad`, `tactics`, `senses`, `search` (seconds), `lose` (seconds until it searches for somebody out of sight, 3.5), `data`, `help = "alarm"` (alone it first runs to a spot of this kind and calls everybody within 70 m), `options`, a list of further options of your own, `fight`, the same inside the fight, and `drop`, names of options it does without.
 
@@ -490,7 +520,7 @@ ai.mind(e, { team = "wild", options = { warm_up, … } })   -- from nothing
 | `me:seek(options)` | [`nav:seek`](#finding-a-good-place-navseek), but waits a few frames when many minds search at once |
 | `me.slow` | 1, or how many times less often it thinks because it is far from every camera. Multiply your own `wait` with it |
 
-`ai.parts` has the options of the archetypes: `patrol(route)`, `post(pos, yaw)`, `investigate()`, `search()`, `close_in{ reach }`, `strike(attacks)`, `circle{ range }`, `retreat{ below }`, `flee{ safe }`, `routine(plan)`, `roam{ home }`, `follow{ who }`, `chat{ chance }`, `take_shelter{ shelter }`, `keep_away{ far }`, `flank{ range }`, `fall_back()`, `fetch_help{ at }`, `stalk()`, `run_away{ brave }`, `surround{ range }`, `shoot(bow, o)`, `take_position(bow, o)`, `use_cover(bow, o)`, `keep_watch()`, `tend{ open }`.
+`ai.parts` has the options of the archetypes: `patrol(route)`, `post(pos, yaw)`, `investigate()`, `search()`, `close_in{ reach }`, `strike(attacks)`, `circle{ range }`, `retreat{ below }`, `flee{ safe }`, `routine(plan)`, `roam{ home }`, `follow{ who }`, `chat{ chance }`, `take_shelter{ shelter }`, `keep_away{ far }`, `flank{ range }`, `fall_back()`, `fetch_help{ at }`, `stalk()`, `run_away{ brave }`, `report{ speed }`, `surround{ range }`, `shoot(bow, o)`, `take_position(bow, o)`, `use_cover(bow, o)`, `keep_watch()`, `tend{ open }`.
 
 As scripts, minds reload while the game runs.
 
@@ -506,9 +536,9 @@ Not everybody attacks at once: `ai.limit` says how many may, see [Turns](squads.
 
 ### Spots and routines
 
-`ai.spots.hour` is the time of day, `ai.spots.day` the length of a day in seconds; at 0 the clock stands still. `ai.spots.add{ kind, pos, … }` adds a spot from a script, `use = function(me, spot)` replaces the animation by a behaviour.
+`ai.spots.hour` is the time of day, `ai.spots.day` the length of a day in seconds. In a scene with `[sky]` the hour is that of the sun, see [The clock](residents.md#the-clock). `ai.spots.add{ kind, pos, … }` adds a spot from a script, `use = function(me, spot)` replaces the animation by a behaviour.
 
-An entry of a `plan` may name a place that belongs to this character alone, `{ 22, "sleep", "bed_3" }`: there it stays until something else is due. Without the name it takes the nearest free spot of the kind and changes to another one after the seconds in `stay`. Only of the kind `sleep` nobody changes: whoever lies down stays until the plan says something else, also past midnight.
+An entry of a `plan` may name a place that belongs to this character alone, `{ 22, "sleep", "bed_3" }`: there it stays until something else is due. Without the name it takes the nearest free spot of the kind and changes to another one after the seconds in `stay`. Only of the kind `sleep` nobody changes: whoever lies down stays until the plan says something else, also past midnight. Entries for certain days, for rain or by chance are in [The plan of a day](residents.md#the-plan-of-a-day).
 
 ### Events
 
@@ -516,7 +546,7 @@ An entry of a `plan` may name a place that belongs to this character alone, `{ 2
 
 ### Saves
 
-Minds are part of a [save](saving.md): mood, what they know about whom and where, health, and the numbers, texts and booleans in `me.data`. The script or the scene makes them again as always, and each one goes on where it was. Whoever was dead gets `ai:fallen` instead of `death`, so that nothing is counted twice; with `clips.death` it lies down by itself. That holds for characters with a key, `e.key`.
+Minds are part of a [save](saving.md): mood, what they know about whom and where, health, the place it is using, what it [remembers](residents.md#what-people-remember), and the numbers, texts and booleans in `me.data`. The script or the scene makes them again as always, and each one goes on where it was. Whoever was dead gets `ai:fallen` instead of `death`, so that nothing is counted twice; with `clips.death` it lies down by itself. That holds for characters with a key, `e.key`.
 
 The same goes for a [zone](scene-format.md#zone-parts-of-a-large-world) that the camera leaves and comes back to: the dead stay dead and the hurt stay hurt, only the search for somebody is over. An enemy that a script removes in the middle of a fight, or that goes with its zone, is forgotten, and whatever was being done about it ends.
 
@@ -529,7 +559,7 @@ Characters look ten times per second, in turns, and only at enemies within range
 A mind decides four times per second, a [villager](villages.md) twice. Far away it does so less often, because nobody can tell: whoever is calm and more than 30 m from every camera decides up to six times less often, the further the less, and whoever is not calm a third as often from 60 m on. A noise, a blow or an enemy in sight wakes it at once. A squad plans twice per second, beyond 60 m every one and a half seconds. `skald ai load` counts what is left:
 
 ```json
-{ "minds": 200, "slowed_down": 160, "decisions": 210, "searches": 3, "searches_delayed": 0 }
+{ "minds": 200, "slowed_down": 160, "only_computed": 0, "decisions": 210, "searches": 3, "searches_delayed": 0 }
 ```
 
 This example shows the format. It is not a benchmark.

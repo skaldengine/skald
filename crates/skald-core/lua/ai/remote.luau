@@ -174,11 +174,18 @@ function R.arrange(me)
     end
     me.e:teleport(pos, yaw)
 end
--- Alle, die nach der Uhr leben: wenn ein Skript die Zeit vorstellt, während das Bild dunkel ist
+-- Alle, die nach der Uhr leben. Am besten, während das Bild dunkel ist
 function R.arrange_all()
+    leapt = spots.leapt
     for _, me in mind.list do
         if (me.plan or me.stall) and me.woken and idle(me) then R.arrange(me) end
     end
+end
+
+-- Es ist auf einmal so spät, und jeder ist, wo er dann wäre
+function R.skip_to(hour)
+    spots.skip(hour)
+    R.arrange_all()
 end
 
 -- Für einen Spielstand: Wo ist er gerade, und wie lange noch?

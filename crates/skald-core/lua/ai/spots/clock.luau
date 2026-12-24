@@ -57,6 +57,14 @@ function M.set(hour, date)
     M.hour, M.date = hour, date or M.date
 end
 
+-- Vorstellen, zum Beispiel weil der Spieler bis zum Morgen schläft. Die Sonne geht mit
+function M.skip(hour)
+    if sky then sky = pcall(function() world.sky.time = hour end) end
+    if hour < M.hour then M.date += 1 end
+    M.set(hour)
+    M.leapt, seen = time.now, time.now
+end
+
 -- Zwischen zwei Uhrzeiten, auch über Mitternacht. Ohne Angabe immer
 function M.between(hours)
     if not hours then return true end

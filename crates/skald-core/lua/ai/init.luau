@@ -55,6 +55,7 @@ local M = {
     deed = memory.deed,
     standing = memory.standing,
     arrange = remote.arrange_all,
+    skip_to = remote.skip_to,
     spots = spots,
     shot = shot,
     parts = parts,

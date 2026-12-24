@@ -49,6 +49,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "bosses",
     "companions",
     "villages",
+    "residents",
     "faces",
     "cutscenes",
     "settings",
