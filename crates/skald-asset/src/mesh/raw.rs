@@ -40,10 +40,6 @@ pub struct RawMesh {
     pub tangents: bool,
     /// Materialien, die als Stoff rechnen und sich deshalb überall biegen
     pub cloth: Vec<String>,
-    /// Materialien mit `grain`: Holz, in dessen UV die Richtung der Fasern steht
-    pub wood: Vec<String>,
-    /// Materialien mit `uv`: Ihre Texturen liegen nach den UV
-    pub mapped: Vec<String>,
     pub morphs: RawMorphs,
 }
 
@@ -115,19 +111,17 @@ impl RawMesh {
             morphs.check(h.verts).with_context(|| path.display().to_string())?;
         }
         let (materials, bones, tangents) = (h.materials, h.bones, h.tangents);
-        let raw = Self { vertices, skin, indices, tri_material, materials, bones, tangents, morphs, ..Self::default() };
-        Ok(raw)
+        Ok(Self { vertices, skin, indices, tri_material, materials, bones, tangents, morphs, cloth: vec![] })
     }
 
-    /// Materialnamen aus dem Kopf der Datei und ob das Netz an Knochen hängt, ohne sie ganz zu lesen
-    pub fn head(path: &Path) -> Result<(Vec<String>, bool)> {
+    /// Materialnamen aus dem Kopf der Datei, ohne sie ganz zu lesen
+    pub fn materials(path: &Path) -> Result<Vec<String>> {
         let mut f = std::fs::File::open(path)?;
         let mut n = [0; 8];
         f.read_exact(&mut n)?;
         let mut h = vec![0; u32::from_le_bytes(n[4..].try_into()?) as usize];
         f.read_exact(&mut h)?;
-        let h: RawHead = serde_json::from_slice(&h)?;
-        Ok((h.materials, h.skinned))
+        Ok(serde_json::from_slice::<RawHead>(&h)?.materials)
     }
 }
 
