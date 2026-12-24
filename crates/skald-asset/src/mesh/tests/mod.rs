@@ -1,5 +1,6 @@
 //! Prüft an erfundenen Netzen: keine Risse zwischen Stufen, Halme behalten ihre Fläche, Dateien überstehen das
 //! Speichern.
+mod thin;
 use super::*;
 use glam::Vec3;
 use std::collections::HashMap;

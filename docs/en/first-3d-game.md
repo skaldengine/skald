@@ -4,7 +4,7 @@ A figure in a ring of standing stones, shades that come at it in three waves, a 
 
 You need `skald` in your terminal, see [Get Skald](getting-started.md#get-skald). If you have never opened a scene or a script before, do [Getting started](getting-started.md#your-first-game) first, it takes about twenty minutes.
 
-Every file is shown whole. Where a file exists already, replace what is in it. The first line of each says which file it is.
+The first line of every block says which file it is. Every file is shown whole: where it exists already, replace what is in it. Only once there is something to add at the end of a file, and then its first line says so.
 
 ## 1. A new game
 
@@ -236,6 +236,7 @@ print = [0, 0, 0]           # no footprints
 What makes it a shade are two other surfaces. **Add** these lines at the end of `materials.toml` and leave the rest of that file as it is:
 
 ```toml
+# materials.toml, add at the end
 [shade_body]
 grain = true
 a = { set = "wood", size = 0.35, tint = [0.20, 0.17, 0.17], rough = 0.8 }

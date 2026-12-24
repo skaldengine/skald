@@ -20,13 +20,15 @@ local function during(seconds, check)
         if check then check(dt, t) end
     end
 end
--- Fall and lie still. Returns the hardest stop of the head in m/s, how low it was before a hand was down, and in words
--- when the hardest stop came, how high head and chest were and which way the chest was moving
+-- Fall and lie still. Returns how fast the head comes down in the last NEAR metres above the ground, in m/s, and how
+-- low it was before a hand was down. Then in words the hardest jerk upwards on the way: when it came, how high head
+-- and chest were and which way the chest was moving. A jerk in the air is no impact, so it is only reported
+local NEAR = 0.3
 local function fall(what, at, way, more)
     set_up(at)
     during(0.6)
     topple(way, more)
-    local last, before, stop, low, hand = hero:bone("head"), v3(), 0, 9, nil
+    local last, before, hit, jerk, hand = hero:bone("head"), v3(), 0, 0, nil
     local trunk, when = hero:bone("chest"), ""
     during(2.6, function(dt, t)
         local p = hero:bone("head")
@@ -34,21 +36,21 @@ local function fall(what, at, way, more)
         last = p
         local under = p.y - hero.pos.y
         local c = hero:bone("chest")
-        if t > 0.1 and v.y - before.y > stop then
-            stop = v.y - before.y
+        if under < NEAR then hit = math.max(hit, -v.y) end
+        if t > 0.1 and v.y - before.y > jerk then
+            jerk = v.y - before.y
             local high = `head {cm(under)} cm, chest {cm(c.y - hero.pos.y)} cm at {tenth((c.y - trunk.y) / dt)} m/s`
-            when = `{math.round(t * 100) / 100} s, {high}`
+            when = `jerk of {tenth(jerk)} m/s after {math.round(t * 100) / 100} s, {high}`
         end
         trunk = c
         before = v
         for _, h in { "hand_l", "hand_r" } do
             if not hand and hero:bone(h).y - hero.pos.y < 0.14 then hand = under end
         end
-        low = math.min(low, under)
         expect(p.y > -0.1 and p.y == p.y, `{what}: the head is under the ground at {p}`)
     end)
     expect(hero.down, `{what}: not down`)
-    return stop, hand or 0, when
+    return hit, hand or 0, when
 end
 local function get_up(what)
     local tries = 0
@@ -89,19 +91,20 @@ local function run()
         local plain, _, one = fall(c[1], LEVEL, c[2], { catch = false })
         local caught, hand, two = fall(c[1], LEVEL, c[2])
         local quick = get_up(c[1])
-        local head = `head stops {tenth(plain)} -> {tenth(caught)} m/s`
-        table.insert(said, `{c[1]}: {head}, hand down at {cm(hand)} cm, up {tenth(quick)}`)
+        local head = `head comes down with {tenth(plain)} -> {tenth(caught)} m/s`
+        table.insert(said, `{c[1]}: {head}, hand down at {cm(hand)} cm, up {tenth(quick)}, {two}`)
+        expect(plain > 0.2, `{c[1]}: without catching the head never came down, so there is nothing to compare`)
         local worse = `{c[1]}: catching makes it worse, {plain} -> {caught} m/s`
-        expect(caught < plain * 1.1, `{worse}; without: {one}; with: {two}; hand down at {cm(hand)} cm`)
+        expect(caught <= plain * 1.1, `{worse}; without: {one}; with: {two}; hand down at {cm(hand)} cm`)
     end
     for _, c in {
         { "slope", v3(-10, 1.35, -15), v3(0, 0, 1) },
         { "stairs", v3(0, 2.2, -10.2), v3(0, 0, 1) },
         { "dead", LEVEL, v3(0.6, 0, -0.8), { limp = 0 } },
     } do
-        local stop = fall(c[1], c[2], c[3], c[4])
+        local hit = fall(c[1], c[2], c[3], c[4])
         get_up(c[1])
-        table.insert(said, `{c[1]}: {tenth(stop)} m/s`)
+        table.insert(said, `{c[1]}: {tenth(hit)} m/s`)
     end
     pass(table.concat(said, "; "))
 end

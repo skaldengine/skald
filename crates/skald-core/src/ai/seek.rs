@@ -69,7 +69,7 @@ impl Ai {
         let mesh = &nav.nets[s.net].mesh;
         let mut spots: Vec<Spot> = vec![];
         if s.points.is_empty() {
-            let n = (s.radius / s.step.max(0.3)).floor().min(24.0) as i32;
+            let n = (s.radius / s.step).floor().min(24.0) as i32;
             for (i, j) in (-n..=n).flat_map(|i| (-n..=n).map(move |j| (i, j))) {
                 // Jede zweite Reihe versetzt, sonst liegen alle auf Geraden
                 let off = Vec2::new(i as f32 + 0.5 * (j & 1) as f32, j as f32) * s.step;

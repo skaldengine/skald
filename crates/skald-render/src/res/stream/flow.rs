@@ -1,5 +1,5 @@
 //! Bestellen, abholen und wieder abgeben: was die Karte braucht, bestimmt die Reihenfolge.
-use super::{CHUNK, Done, LINGER, PageJob, PartJob, Slot, TRAYS};
+use super::{CHUNK, Done, LINGER, PageJob, PartJob, Slot, TRAYS, TURNS};
 use crate::res::Resources;
 use anyhow::Result;
 use std::time::Duration;
@@ -157,14 +157,17 @@ impl Resources {
         let packed = !self.gpu.has_room(0);
         let tight = s.ray_bytes > s.ray_most || packed;
         let keep = if tight { 8 } else { LINGER };
-        let mut parts = 0;
-        for m in &mut self.meshes {
+        // Reihum, nur bei Platzmangel alle: Ob ein Teil ein paar Bilder später geht, merkt niemand
+        let (from, step) = if tight { (0, 1) } else { (n as usize % TURNS, TURNS) };
+        s.counted.iter_mut().skip(from).step_by(step).for_each(|c| *c = 0);
+        for (i, m) in self.meshes.iter_mut().enumerate().skip(from).step_by(step) {
+            let parts = &mut s.counted[i % TURNS];
             for (k, r) in m.rays.iter_mut().enumerate() {
                 // Von großen Netzen ist immer nur wenig da
                 if r.ray.is_none() {
                     continue;
                 }
-                parts += 1;
+                *parts += 1;
                 if r.used + keep < n
                     && !m.fixed.contains(&(k as u32))
                     && let Some(r) = r.ray.take()
@@ -188,6 +191,6 @@ impl Resources {
         s.stats.rough = (s.stats.rough * k).clamp(1.0, 16.0);
         s.stats.pages = s.book.resident();
         s.stats.room = s.book.capacity();
-        (s.stats.ray_parts, s.stats.ray_bytes) = (parts, s.ray_bytes);
+        (s.stats.ray_parts, s.stats.ray_bytes) = (s.counted.iter().sum(), s.ray_bytes);
     }
 }

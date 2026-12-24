@@ -56,6 +56,8 @@ pub struct Clip {
     pub bones: Option<BoneClip>,
     /// Dieselbe Animation als Knochen, beim ersten Mal ausgerechnet
     pub(super) baked: OnceLock<BoneClip>,
+    /// Als Gangart eines Tiers: m/s bei Größe 1. `None`: Das verraten die Füße
+    pub speed: Option<f32>,
     /// Tiere: Haltung zu jedem Schlüssel, bei Menschen leer
     pub(super) beast: Vec<BeastPose>,
 }
@@ -116,6 +118,7 @@ impl Clip {
             events: vec![],
             bones: None,
             baked: OnceLock::new(),
+            speed: None,
             beast: vec![],
         }
     }

@@ -121,7 +121,7 @@ impl Things {
         let mut k = 0;
         while let Some(i) = self.scan(k, NOW) {
             let e = &mut self.all[i];
-            e.prev = e.xform();
+            (e.prev, e.shown) = (e.xform(), e.visible);
             k = i + 1;
         }
     }

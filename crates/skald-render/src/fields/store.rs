@@ -4,7 +4,12 @@ use super::{
     crowd::{self, Herd},
     laid::{GONE, Laid},
 };
-use crate::{I_WIND, View, frame::Rays, gpu_types::InstanceGpu, res::Resources};
+use crate::{
+    I_WIND, View,
+    frame::{Mirror, Rays},
+    gpu_types::InstanceGpu,
+    res::Resources,
+};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Buffer, Cmd, Gpu};
@@ -79,8 +84,10 @@ pub struct Fields {
     beds: HashMap<u64, Bed>,
     /// Bestellte Felder mit der Fassung, die unterwegs ist
     sown: HashMap<u64, u64>,
-    /// Zeilen der Instanztabelle, wenn es Felder gibt: vorn die Dinge, dann die nahen Kopien, dahinter schreibt die Karte
+    /// Zeilen der Instanztabelle: vorn die Dinge, bei Feldern dann die nahen Kopien, dahinter schreibt die Karte
     table: Option<Buffer>,
+    /// Was von den Dingen schon darin steht
+    card: Mirror<InstanceGpu>,
     rows: u32,
     herd: Option<Herd>,
     /// Hier beginnen die nahen Kopien, und wann der Platz davor zuletzt gebraucht wurde
@@ -124,22 +131,23 @@ impl Fields {
         Ok(())
     }
     /// Alles in eine Tabelle: die Dinge, die nahen Kopien samt ihren Einträgen für die Strahlen und Platz für die sichtbaren,
-    /// von denen zuletzt `seen` im Bild waren. Von den nahen reist nur, was sich geändert hat. `now`: Nummer des Bildes.
-    /// Rückgabe: Adresse, erste freie Zeile und wie viele
+    /// von denen zuletzt `seen` im Bild waren. Ohne Felder (`None`) stehen dort nur die Dinge. Von allem reist nur, was
+    /// sich geändert hat. `now`: Nummer des Bildes. Rückgabe: Adresse, erste freie Zeile und wie viele
     pub fn lay(
         &mut self,
         gpu: &Gpu,
         cmd: &Cmd,
         things: &[InstanceGpu],
         rays: &mut Rays,
-        seen: u32,
+        seen: Option<u32>,
         now: u64,
     ) -> Result<(u64, [u32; 2])> {
+        let n = things.len() as u32;
+        let Some(seen) = seen else { return self.lay_things(gpu, cmd, things) };
         self.rows = self.rows.max(ROWS);
         while seen > self.rows / 4 * 3 && self.rows < MOST_ROWS {
             self.rows *= 2;
         }
-        let n = things.len() as u32;
         if n + 2 * THINGS >= self.first {
             self.tight = now;
         }
@@ -151,19 +159,47 @@ impl Fields {
         let who = self.near.id();
         let at = self.laid.take(self.first, who, self.near.end(), now);
         let free = self.laid.end();
-        let need = (free.next_multiple_of(FRONT) + self.rows) as u64 * size_of::<InstanceGpu>() as u64;
-        if self.table.as_ref().is_none_or(|b| b.size < need) {
-            let new = gpu.gpu_buffer("instances", need)?;
-            self.table.replace(new).into_iter().for_each(|b| gpu.destroy_buffer(b));
-            self.laid.forget();
-        }
-        let table = self.table.as_ref().unwrap();
+        let (table, card) = self.room(gpu, free.next_multiple_of(FRONT) + self.rows)?;
+        let (addr, parts) = (table.addr, card.news(things));
         cmd.barrier();
-        cmd.upload(table, 0, things);
-        self.near.upload(cmd, table, at, self.laid.fill(who));
+        card.send(cmd, table, things, &parts);
+        let all = self.laid.fill(who);
+        self.near.upload(cmd, self.table.as_ref().unwrap(), at, all);
         cmd.barrier();
         self.near.rays(at, rays);
-        Ok((table.addr, [free, self.rows]))
+        Ok((addr, [free, self.rows]))
+    }
+    fn lay_things(&mut self, gpu: &Gpu, cmd: &Cmd, things: &[InstanceGpu]) -> Result<(u64, [u32; 2])> {
+        let n = things.len() as u32;
+        // Dort lagen vielleicht nahe Kopien
+        if n > self.first {
+            self.laid.forget();
+        }
+        let (table, card) = self.room(gpu, n.next_multiple_of(THINGS).max(THINGS))?;
+        let parts = card.news(things);
+        if !parts.is_empty() {
+            cmd.barrier();
+            card.send(cmd, table, things, &parts);
+            cmd.barrier();
+        }
+        Ok((table.addr, [n, 0]))
+    }
+    /// Die Tabelle mit Platz für so viele Zeilen
+    fn room(&mut self, gpu: &Gpu, rows: u32) -> Result<(&Buffer, &mut Mirror<InstanceGpu>)> {
+        let need = rows as u64 * size_of::<InstanceGpu>() as u64;
+        if self.table.as_ref().is_none_or(|b| b.size < need) {
+            self.table = Some(gpu.gpu_buffer("instances", need)?);
+            self.card.forget();
+        }
+        // Neu, oder das letzte Bild ging nie ab: Auch die nahen Kopien sind dann nicht da
+        if !self.card.is_there() {
+            self.laid.forget();
+        }
+        Ok((self.table.as_ref().unwrap(), &mut self.card))
+    }
+    /// Beim nächsten Mal reist alles noch einmal
+    pub fn forget(&mut self) {
+        self.card.forget();
     }
     /// Verborgene und wiedergekehrte Kopien nachtragen, blockweise
     fn update(&mut self, cmd: &Cmd, v: &View) {

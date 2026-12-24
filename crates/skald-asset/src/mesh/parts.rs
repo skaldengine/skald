@@ -72,9 +72,14 @@ pub(super) fn missing(from: &[u32], to: &[u32], verts: &[Vertex], pos_id: &[u32]
     if b > a * 0.85 { 0.0 } else { ((a - b) / count(from, pos_id) as f32).sqrt() * 0.5 }
 }
 
-/// Zahl der zusammenhängenden Teile. Anders als `loose` ohne Feld über alle Ecken, denn das läuft für
-/// jede kleine Gruppe
+/// Zahl der zusammenhängenden Teile
 fn count(idx: &[u32], pos_id: &[u32]) -> usize {
+    labels(idx, pos_id).values().max().map_or(1, |n| *n as usize + 1)
+}
+
+/// Zu jedem Ort (`pos_id`) die Nummer des zusammenhängenden Teils, zu dem er gehört. Anders als [`loose`] ohne Feld über
+/// alle Ecken, denn das läuft für jede kleine Gruppe
+pub(super) fn labels(idx: &[u32], pos_id: &[u32]) -> HashMap<u32, u32> {
     fn root(up: &mut HashMap<u32, u32>, mut i: u32) -> u32 {
         while let Some(&n) = up.get(&i).filter(|n| **n != i) {
             i = n;
@@ -90,5 +95,12 @@ fn count(idx: &[u32], pos_id: &[u32]) -> usize {
             up.insert(q, r);
         }
     }
-    up.iter().filter(|(a, b)| a == b).count().max(1)
+    // Nach der Reihenfolge der Dreiecke, damit jeder Lauf dieselbe Datei ergibt
+    let (mut number, mut out) = (HashMap::new(), HashMap::with_capacity(up.len()));
+    for i in idx {
+        let p = pos_id[*i as usize];
+        let (r, n) = (root(&mut up, p), number.len() as u32);
+        out.insert(p, *number.entry(r).or_insert(n));
+    }
+    out
 }

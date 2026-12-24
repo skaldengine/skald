@@ -25,6 +25,7 @@ struct Set {
     uint react_out; // dasselbe für das Hochskalieren, siehe mask.slang
     uint glow_out, glow_old; // Licht im Trüben, über Bilder gemittelt, und wie viele es schon sind
     Tiles* tiles;
+    uint* grid; // 64 Zeilen mit 64 Bit über dem Bild: Dort kann laut CPU Glas stehen
 };
 struct Push {
     Frame* f;
@@ -40,6 +41,9 @@ struct Push {
     float3 light;
 };
 [[vk::push_constant]] Push pc;
+
+/// Wird an dieser Stelle gespart? T_GLASS_… in common.slang
+bool saves(Frame* f, uint what) { return (f->tests & what) == 0; }
 
 /// Blick nach vorn
 float3 ahead(Frame* f) { return -float3(f->view[2].xyz); }

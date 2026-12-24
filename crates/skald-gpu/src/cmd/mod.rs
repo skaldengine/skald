@@ -18,7 +18,7 @@ use ash::vk;
 use data::Room;
 use std::{
     cell::{Cell, RefCell},
-    sync::Arc,
+    sync::{Arc, atomic::AtomicBool},
 };
 use sync::Due;
 
@@ -42,9 +42,16 @@ pub struct Cmd {
     sides: u32,
     joined: u32,
     on_side: bool,
+    /// Wahr, sobald die Karte dieses Bild hat, siehe [`Self::sent`]
+    pub(crate) sent: Arc<AtomicBool>,
 }
 
 impl Cmd {
+    /// Hier steht später, ob dieses Bild abgeschickt wurde. Scheitert vorher etwas, kam nichts von dem an, was darin
+    /// hochgeladen und gebaut werden sollte
+    pub fn sent(&self) -> Arc<AtomicBool> {
+        self.sent.clone()
+    }
     /// Der Befehlspuffer für eigene Befehle. Alles davor Verlangte ist dann schon darin
     pub fn raw(&self) -> vk::CommandBuffer {
         self.settle();

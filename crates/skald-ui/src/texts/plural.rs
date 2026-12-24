@@ -137,7 +137,7 @@ pub fn number(lang: &str, n: f64) -> String {
     };
     let s = plain(n.abs());
     let (whole, rest) = s.split_once('.').unwrap_or((&s, ""));
-    let mut out = String::from(if n < 0.0 { "\u{2212}" } else { "" });
+    let mut out = String::from(if n < 0.0 && s != "0" { "\u{2212}" } else { "" });
     for (k, c) in whole.chars().enumerate() {
         // Vier Stellen bleiben zusammen, wie es die meisten Sprachen halten
         if k > 0 && (whole.len() - k).is_multiple_of(3) && whole.len() > 4 {
@@ -154,7 +154,8 @@ pub fn number(lang: &str, n: f64) -> String {
 /// Kürzeste Schreibweise, höchstens drei Stellen hinter dem Komma
 pub fn plain(n: f64) -> String {
     let s = format!("{n:.3}");
-    s.trim_end_matches('0').trim_end_matches('.').to_string()
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    if s == "-0" { "0".into() } else { s.into() }
 }
 
 #[cfg(test)]
@@ -172,5 +173,7 @@ mod tests {
         assert_eq!(ordinal("en", 22.0), "two");
         assert_eq!(needed("ru"), ["one", "few", "many", "other"]);
         assert_eq!((number("de", 1234567.5), number("en", 1234.0)), ("1.234.567,5".into(), "1234".into()));
+        // Was gerundet nichts ist, hat kein Vorzeichen
+        assert_eq!((number("en", -0.0004), plain(-0.0004), plain(-10.0)), ("0".into(), "0".into(), "-10".into()));
     }
 }
