@@ -42,6 +42,7 @@ Pictures go to `cache/calm`: `<path>.png` is the last frame, `<path>_ref.png` ho
 | `leaves` | The edges of leaves and needles stand still instead of being scattered anew in every frame |
 | `fade` | Levels of detail change at once instead of fading. The share should be negative |
 | `growth` | Leaves and blades double at once when the level of detail changes, instead of growing into it. The share should be negative |
+| `pictures` | Distant trees stay meshes instead of becoming [pictures](land.md#distant-trees). The share should be negative: a picture has mipmaps, a crown of leaves smaller than a pixel has none |
 | `lift` | Rays from distant characters start right at their surface. The mesh for rays is coarser there and a few frames old, so they would hit it and the character would be full of dark dots. The share should be negative |
 | `shine` | Surfaces that curve within a pixel stay as glossy as from nearby: scales, rivets and edges sparkle in the distance. The share should be negative |
 | `kept` | The graphics card keeps nothing from the frame before: every thing is sent again and the world for rays is built anew instead of being adapted. The share should be close to zero |

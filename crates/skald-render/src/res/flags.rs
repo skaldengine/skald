@@ -1,5 +1,5 @@
 //! Schalter eines Materials für die Shader, und was gilt, wenn in `materials.toml` nichts steht.
-use super::{LayerDesc, MaterialDesc, own::OWN};
+use super::{GpuMesh, LayerDesc, MaterialDesc, Resources, own::OWN};
 use anyhow::{Result, bail, ensure};
 
 /// Schalter im Material: Blätter, deren Form die Textur ausschneidet
@@ -91,6 +91,18 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         ),
     };
     Ok(flags)
+}
+
+impl Resources {
+    /// Material der Blätter eines Baums: das ausgeschnittene, sonst das, durch das am meisten Licht scheint
+    pub(crate) fn leaves(&self, m: &GpuMesh) -> u32 {
+        let ids = m.material_names.iter().filter_map(|n| self.material_ids.get(n).copied());
+        let light = |i: &u32| {
+            let g = &self.materials[*i as usize];
+            g.sss + if g.flags & CUTOUT != 0 { 10.0 } else { 0.0 }
+        };
+        ids.max_by(|a, b| light(a).total_cmp(&light(b))).unwrap_or(0)
+    }
 }
 
 /// Höchste Stelle aller Lagen. Blätter bleiben flach

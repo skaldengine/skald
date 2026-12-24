@@ -61,6 +61,8 @@ impl Key {
 pub struct Shown<'a> {
     /// Anteil der kleinen Pflanzen, 0 bis 1
     pub amount: f32,
+    /// Anteil von allem, was zugleich stehen darf: So bleibt es unter der Grenze der Zeit, siehe `frame/portraits`
+    pub share: f32,
     /// Gefällte und gepflückte
     pub cut: &'a Arc<HashSet<u64>>,
 }
@@ -78,8 +80,9 @@ pub struct Plants {
     limit: Vec<[f32; 3]>,
     /// Wohin die Grenzen wandern, und wo jede Kamera stand, als das feststand
     goal: Vec<([f32; 3], Vec3)>,
-    /// Anteil des Grases beim letzten Bild
+    /// Anteil des Grases beim letzten Bild, und [`Shown::share`]
     amount: f32,
+    share: f32,
     /// Gefällte, und in welchem Stück sie wo standen
     cut: Arc<HashSet<u64>>,
     gaps: HashMap<Key, Vec<Vec3>>,
@@ -122,6 +125,7 @@ impl Plants {
             limit: vec![],
             goal: vec![],
             amount: 1.0,
+            share: 1.0,
             cut: Arc::default(),
             gaps: HashMap::new(),
             plan: None,
@@ -243,7 +247,7 @@ impl Plants {
             self.fell(s.cut);
         }
         if turn || self.limit.len() != eyes.len() || (self.amount - s.amount).abs() > 0.001 {
-            self.amount = s.amount;
+            (self.amount, self.share) = (s.amount, s.share);
             self.thin(eyes);
         }
         self.ease();

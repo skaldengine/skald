@@ -1,6 +1,6 @@
 //! Speicher der Auswahl: Schlangen für Knoten und Cluster und die Antwort an die CPU. Gegenstück:
 //! shaders/geometry_lists.slang
-use super::Ctx;
+use super::{Ctx, portraits::Far};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Buffer, FRAMES, Gpu, gpu_location_readback};
@@ -32,7 +32,10 @@ pub struct SieveGpu {
     max_dice: u32,
     dice: u64,
     max_patches: u32,
-    pad: u32,
+    max_portraits: u32,
+    portraits: u64,
+    far_px: f32,
+    lit: f32,
 }
 
 pub const Q_NODES: u64 = 0;
@@ -52,6 +55,7 @@ const Q_TRIS: u64 = 31;
 pub const Q_DICE: u64 = 32;
 pub const Q_PATCH: u64 = 34;
 const Q_LEAVING: u64 = 36;
+pub const Q_PORTRAIT: u64 = 37;
 const QUEUES: u64 = 40;
 /// Bytes eines Zählers mit seinem indirekten Befehl
 pub const QUEUE: u64 = 16;
@@ -65,6 +69,8 @@ const LATE: u32 = 1 << 20;
 /// Nahe Cluster mit Relief und die Teile, in die ihre Dreiecke zerfallen
 const DICE: u32 = 1 << 15;
 const PATCHES: u32 = 1 << 19;
+/// Ferne Bäume als Bilder
+const PORTRAITS: u32 = 1 << 17;
 
 /// Was die Auswahl eines Bildes ergab
 #[derive(Clone, Copy, Default, Debug)]
@@ -77,6 +83,8 @@ pub struct Counts {
     pub copies: u32,
     /// Cluster, die sich gerade auflösen: So viele werden doppelt gezeichnet, siehe `levels.rs`
     pub leaving: u32,
+    /// Ferne Bäume, die ein Bild sind
+    pub cards: u32,
 }
 
 pub struct Sieve {
@@ -102,7 +110,7 @@ impl Sieve {
             lists: gpu.gpu_buffer("lists", QUEUES * QUEUE)?,
             nodes: [list("nodes", NODES)?, list("nodes", NODES)?],
             clusters: list("clusters", CLUSTERS)?,
-            visible: list("visible", CLUSTERS + PATCHES)?,
+            visible: list("visible", CLUSTERS + PATCHES + PORTRAITS)?,
             dice: list("dice", DICE)?,
             retry: list("retry", CLUSTERS)?,
             late_nodes: list("late nodes", NODES)?,
@@ -134,7 +142,9 @@ impl Sieve {
         load = load.max(part(q(Q_LATE_SEEDS), LATE)).max(part(blocks, NODES));
         load = load.max(part(q(Q_LATE_NODES).max(q(Q_LATE_THINGS)), NODES));
         load = load.max(part(q(Q_DICE) + q(Q_DICE + 1), DICE)).max(part(q(Q_PATCH) + q(Q_PATCH + 1), PATCHES));
-        Counts { clusters: solid + cut, tris: q(Q_TRIS), load, copies: q(Q_ROWS), leaving: q(Q_LEAVING) }
+        let cards = q(Q_PORTRAIT) + q(Q_PORTRAIT + 1);
+        load = load.max(part(cards, PORTRAITS));
+        Counts { clusters: solid + cut, tris: q(Q_TRIS), load, copies: q(Q_ROWS), leaving: q(Q_LEAVING), cards }
     }
     /// Seiten, die es brauchte, mit ihrer Dringlichkeit
     pub fn answers(&self, n: u64) -> &[[u32; 2]] {
@@ -149,7 +159,7 @@ impl Sieve {
         Ok(())
     }
     /// `fields`: Adresse der Felder dieses Bildes, `rows`: erste freie Zeile der Instanztabelle und wie viele
-    pub fn gpu(&self, x: &Ctx, n: u64, fields: u64, rows: [u32; 2]) -> SieveGpu {
+    pub fn gpu(&self, x: &Ctx, n: u64, fields: u64, rows: [u32; 2], far: &Far) -> SieveGpu {
         let hz = &x.t.hzb;
         let extra = |k: usize| self.fields.as_ref().map_or(0, |f| f[k].addr);
         SieveGpu {
@@ -177,7 +187,10 @@ impl Sieve {
             max_dice: DICE,
             dice: self.dice.addr,
             max_patches: PATCHES,
-            pad: 0,
+            max_portraits: PORTRAITS,
+            portraits: far.at,
+            far_px: far.px,
+            lit: far.lit,
         }
     }
 }

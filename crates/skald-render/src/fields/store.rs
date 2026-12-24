@@ -1,11 +1,12 @@
 //! Felder auf der Karte und was die Shader über sie wissen müssen.
 use super::{
     BLOCK, Field,
-    crowd::{self, Herd},
+    crowd::Herd,
+    kinds::{has_own, kind, snow, widest},
     laid::{GONE, Laid},
 };
 use crate::{
-    I_WIND, View,
+    View,
     frame::{Mirror, Rays},
     gpu_types::InstanceGpu,
     res::Resources,
@@ -31,6 +32,8 @@ pub struct KindGpu {
     pub reach: f32,
     /// Eigene Materialien: Stelle in `FieldGpu::paints`, um 1 höher. 0 = die des Netzes
     pub paint: u32,
+    /// Bogen mit seinen Bildern, `u32::MAX` = keiner. Siehe `frame/portraits`
+    pub sheet: u32,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -220,12 +223,13 @@ impl Fields {
         }
         cmd.barrier();
     }
-    pub fn list(&mut self, cmd: &Cmd, res: &Resources, v: &View) -> Result<FieldSet> {
+    /// `sheet`: Bogen mit den Bildern eines Netzes
+    pub fn list(&mut self, cmd: &Cmd, res: &Resources, v: &View, sheet: &dyn Fn(u32) -> u32) -> Result<FieldSet> {
         self.update(cmd, v);
         let (mut all, mut blocks) = (vec![], vec![]);
         for f in &v.fields {
             let Some(b) = self.beds.get(&f.key) else { continue };
-            let kinds: Vec<KindGpu> = f.looks.models.iter().map(|m| kind(res, m, f)).collect();
+            let kinds: Vec<KindGpu> = f.looks.models.iter().map(|m| kind(res, m, f, sheet)).collect();
             all.push(FieldGpu {
                 seeds: b.buf.addr,
                 blocks: b.buf.addr + b.blocks,
@@ -242,7 +246,7 @@ impl Fields {
             });
             blocks.push(f.blocks.len() as u32);
         }
-        if let Some(f) = v.growth.as_ref().map(|g| g.field(cmd, res, v)).transpose()?.flatten() {
+        if let Some(f) = v.growth.as_ref().map(|g| g.field(cmd, res, v, sheet)).transpose()?.flatten() {
             all.push(f);
             blocks.push(f.block_count);
         }
@@ -253,46 +257,4 @@ impl Fields {
         let own = res.own.any() && has_own(res, v);
         Ok(FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks, own })
     }
-}
-/// Trägt eine der vielen Kopien ein Material mit einem Shader des Spiels?
-fn has_own(res: &Resources, v: &View) -> bool {
-    let fields = v.fields.iter().flat_map(|f| &f.looks.models);
-    let plants = v.growth.iter().flat_map(|g| g.sorts.iter().map(|s| &s.model));
-    let mut walkers = v.crowd.iter().flat_map(|c| c.dresses());
-    fields.chain(plants).any(|m| bare(res, m).flags & crate::view::I_OWN != 0)
-        || walkers.any(|d| crowd::owned(res, d).any)
-}
-fn kind(res: &Resources, model: &str, f: &Field) -> KindGpu {
-    let mut k = bare(res, model);
-    k.flags |= if f.looks.wind { I_WIND } else { 0 };
-    k.lod_bias = lod_bias(res, Some(k.mesh).filter(|m| *m != u32::MAX), f);
-    k
-}
-/// Blöcke am Rand des Bildes brauchen so viel Platz mehr
-pub(super) fn widest(kinds: &[KindGpu]) -> f32 {
-    kinds.iter().fold(0.0, |m, k| k.reach.max(m))
-}
-/// Fehlt das Netz noch, bleibt die Kopie unsichtbar
-pub(super) fn bare(res: &Resources, model: &str) -> KindGpu {
-    let id = res.mesh_ids.get(model).copied();
-    let m = id.map(|i| &res.meshes[i as usize]);
-    let clear = m.map_or(0, |m| crate::frame::see(m.clear));
-    let own = m.map_or_else(Default::default, |m| res.owned(m.material_names.iter()));
-    KindGpu {
-        mesh: id.unwrap_or(u32::MAX),
-        flags: if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 } | clear | crate::own::flags(own),
-        lod_bias: 1.0,
-        far: 0.0,
-        limit: 1.0,
-        amount: -1.0,
-        reach: own.reach,
-        paint: 0,
-    }
-}
-/// Laub verzeiht grobe Stufen, und es ist überall
-pub(super) fn lod_bias(res: &Resources, id: Option<u32>, f: &Field) -> f32 {
-    if f.looks.wind && id.is_some_and(|i| res.meshes[i as usize].info.cards) { 0.45 } else { 1.0 }
-}
-pub(super) fn snow(f: &Field, v: &View) -> f32 {
-    if f.looks.snow < 0.0 { v.snow_cover } else { f.looks.snow }
 }

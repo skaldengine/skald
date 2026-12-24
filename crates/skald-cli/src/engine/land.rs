@@ -101,7 +101,11 @@ impl Ground {
         }
         self.fresh = false;
         let none = Arc::default();
-        let shown = LandShown { amount: r.quality.plants, cut: w.scape.as_ref().map_or(&none, |s| &s.gone) };
+        let shown = LandShown {
+            amount: r.quality.plants,
+            share: r.plants_left(),
+            cut: w.scape.as_ref().map_or(&none, |s| &s.gone),
+        };
         self.stream.frame(&mut r.res, views, &shown)?;
         views.iter_mut().for_each(|v| v.trail_heal += self.country.heal(v.cam.target));
         Ok(())

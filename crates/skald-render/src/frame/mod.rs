@@ -5,6 +5,7 @@ mod cards;
 mod composite;
 mod compute;
 mod contact;
+mod ctx;
 mod data;
 mod decals;
 mod denoise;
@@ -33,6 +34,7 @@ mod particles;
 mod passes;
 mod pipes;
 mod plan;
+mod portraits;
 mod post;
 mod pyramid;
 mod rays;
@@ -61,6 +63,7 @@ pub(crate) use instances::{Lists, see};
 pub(crate) use levels::{Levels, Turn};
 pub(crate) use mirror::Mirror;
 pub use passes::Passes;
+pub(crate) use portraits::Portraits;
 pub(crate) use rays::{Found, Look, One, Rays, See, mark};
 pub use sieve::Counts;
 pub use snap::SNAP;
@@ -70,35 +73,12 @@ pub use upscale::{Libraries, Method};
 
 use crate::{MAX_INST, Renderer, View};
 use anyhow::{Context, Result};
+use ctx::Ctx;
 use eye::Eye;
 use geometry::Task;
 use instances::Scene;
-use skald_gpu::{Cmd, Pipelines};
+use skald_gpu::Cmd;
 use skald_work::part;
-
-/// Was jeder Schritt sehen darf
-pub struct Ctx<'a> {
-    v: &'a View,
-    t: &'a Targets,
-    pl: &'a Pipelines,
-    /// Adresse der Rahmendaten, siehe `data.rs`
-    f: u64,
-    /// Welche Hälfte der Bilderpaare zu diesem und welche zum letzten Bild gehört
-    cur: usize,
-    old: usize,
-    eye: &'a Eye,
-    last: &'a Last,
-    /// 1: Dieses Bild schließt an keines an, 2: nur die Verläufe in Renderauflösung beginnen neu
-    reset: u32,
-    /// Adresse der gemessenen Belichtung
-    expo: u64,
-    /// Anteil von allem, was in Massen fliegt
-    crowd: f32,
-    /// Bild mit dem Licht in der Haut, siehe `skin.rs`
-    skin: u32,
-    /// Erste Zeile der Shader des Spiels an Teilchen, Bändern, in Rechenschritten und über dem Bild
-    looks: [u32; 5],
-}
 
 impl Renderer {
     pub(crate) fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
@@ -125,6 +105,8 @@ impl Renderer {
         }
         let (solid, sticky) = (self.res.own.any(), self.res.own.stickers());
         self.passes.want_own(&mut self.pipelines, v, solid, sticky)?;
+        self.start_afresh();
+        self.far_trees(v, &eye, now)?;
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
@@ -143,7 +125,6 @@ impl Renderer {
         let rich = self.res.is_rich(things, v);
         let grids = self.passes.compute.plan(&self.gpu, v)?;
         let own = self.own.build(&self.res, v, things, &grids, self.n);
-        self.start_afresh();
         let mut lists = std::mem::take(&mut self.lists);
         let has = {
             part!("rows");
@@ -162,7 +143,8 @@ impl Renderer {
         self.passes.decals.record(cmd, &self.res, &v.decals)?;
         let (fields, table, rows) = {
             part!("fields");
-            let fields = self.fields.list(cmd, &self.res, v)?;
+            let sheet = |mesh| self.portraits.index(&self.res, mesh);
+            let fields = self.fields.list(cmd, &self.res, v, &sheet)?;
             let copies = (fields.at != 0).then_some(self.stats.copies);
             copies.map(|_| self.passes.geometry.sieve.allow_fields(&self.gpu)).transpose()?;
             let (table, rows) = self.fields.lay(&self.gpu, cmd, inst, rays, copies, now)?;
@@ -194,6 +176,8 @@ impl Renderer {
         data.thin = has.thin as u32;
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
+        let far = self.portraits.far(cmd, self.fields.near.sight());
+        self.portraits.record(cmd, &self.pipelines, &self.passes.geometry.far, &self.res, &data)?;
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
         let skin = self.passes.skin.tex(t, has.flesh);
         let (f, expo) = (cmd.data(&[data]), self.passes.post.develop.expo.addr);
@@ -245,7 +229,7 @@ impl Renderer {
         figures::settle(&mut self.res, &skins, v.part.is_some_and(|p| p.more));
 
         let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
-        let task = Task { things: things.len() as u32, rows, depth, fields };
+        let task = Task { things: things.len() as u32, rows, depth, fields, far };
         p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
         let was = p.cards.behind(&x);

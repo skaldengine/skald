@@ -48,6 +48,7 @@ void pixel(uint3 id) {
     }
     Frame* f = pc.f;
     uint at = (n - 1) >> 7;
+    if (at >= pc.w->max_clusters + pc.w->max_patches) return; // macht resolve_portrait
     uint2 c = pc.w->visible[at];
     bool raised = at >= pc.w->max_clusters;
     c.x = thing_of(c);
