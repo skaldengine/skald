@@ -157,7 +157,7 @@ impl Desk {
         {
             self.shell.ed.toasts.add(Tone::Bad, b);
         }
-        if !self.dev.changed.is_empty() {
+        if !self.dev.changed.is_empty() || self.dev.remade {
             self.changed();
         }
         let Some(s) = &mut self.game else { return Ok(()) };

@@ -76,8 +76,11 @@ impl Desk {
     /// Dateien sind anders. Was in `own` steht, führt der Editor selbst nach, auch Bilder in 2D, deren Text bei ihm offen
     /// ist. Für alles andere entsteht die Welt neu, beim Spielen erst danach: Das laufende Spiel baut der Dev-Modus
     pub(super) fn changed(&mut self) {
-        let files = take(&mut self.dev.changed);
+        let (files, remade) = (take(&mut self.dev.changed), take(&mut self.dev.remade));
         self.shell.ed.disk_changed();
+        if files.iter().any(|p| self.dev.is_art(p) || self.dev.is_shader(p)) {
+            self.studio.outdated();
+        }
         let inside = |p: &PathBuf, d: &str| self.dev.within(p).is_some_and(|r| r.starts_with(d));
         let own = |p: &PathBuf| {
             ["scenes", "prefabs", "materials", "materials.toml", "cutscenes", "lands", "tracks", "effects"]
@@ -96,10 +99,11 @@ impl Desk {
                 (r.starts_with("sprites/") || !play && r.starts_with("tiles/")) && docs.root(&r).is_some()
             })
         };
-        let mut other = files.iter().filter(|p| !own(p) && !picture(p)).peekable();
-        if self.dev.still && other.peek().is_some() {
+        // Ein Modell kommt erst mit seinen neuen Maßen, eine Textur nur auf die Karte
+        let mut other = files.iter().filter(|p| !own(p) && !self.dev.is_art(p) && !picture(p)).peekable();
+        if self.dev.still && (remade || other.peek().is_some()) {
             self.rebuild();
-        } else if other.any(|p| !p.extension().is_some_and(|x| x == "luau" || x == "talk")) {
+        } else if remade || other.any(|p| !p.extension().is_some_and(|x| x == "luau" || x == "talk")) {
             // In der bearbeiteten Welt läuft kein Skript, und niemand spricht
             self.missed = true;
         }

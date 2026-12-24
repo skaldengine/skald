@@ -64,6 +64,8 @@ pub struct Studio {
     broken: Option<(Asset, u64)>,
     /// Geliehene Materialien. Ein Netz, das noch im Speicher liegt, braucht seine auch später
     lent: stage::Lent,
+    /// Auf der Karte liegt noch, was auf der Platte schon anders ist
+    old: bool,
 }
 
 impl Studio {
@@ -73,6 +75,7 @@ impl Studio {
     }
     /// Einmal je Runde. `a`: Dateien des Spiels samt Ungespeichertem. Rückgabe: Es ist noch etwas zu tun
     pub fn step(&mut self, gpu: &Arc<Gpu>, root: &Workspace, a: &Assets, ed: &mut Editor, most: Duration) -> bool {
+        self.leave(gpu, ed);
         let live = ed.preview.want.take();
         let open = live.is_some() || ed.library.thumbs.waiting() > 0 || self.build.is_some();
         if open {
@@ -205,6 +208,8 @@ impl Studio {
             let thrown = air::wanted(&a, &w).into_iter().flat_map(|d| d.emitter.clone()).map(|e| e.model);
             need.extend(thrown.filter(|m| !m.is_empty()));
             a.ready(&need)?;
+            // Was das Spiel davon weiß, kann von einer älteren Fassung sein
+            a.models.retain(|n, _| !need.contains(n));
             a.load_infos(&need)?;
             stage::lend(&mut a, &lent)?;
             for _ in 0..2 {

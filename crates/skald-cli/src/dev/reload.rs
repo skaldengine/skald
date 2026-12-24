@@ -28,14 +28,15 @@ impl Dev {
     }
     pub(super) fn reload(&mut self, s: &mut Session) -> Result<()> {
         let Some(files) = self.files.settled() else { return Ok(()) };
+        if self.light {
+            // Auch was erst aufbereitet wird oder was gerade keine Szene braucht: Die Bibliothek zeigt es trotzdem
+            self.changed.extend(files.iter().filter(|p| self.files.kind(p).is_some()).cloned());
+        }
         let mut kinds: BTreeSet<Kind> = files.iter().filter_map(|p| self.files.kind(p)).collect();
         self.prepare(s, &mut kinds);
         let cooked = self.kitchen.take();
         if kinds.is_empty() && cooked.is_empty() {
             return Ok(());
-        }
-        if self.light {
-            self.changed.extend(files.iter().filter(|p| self.files.kind(p).is_some()).cloned());
         }
         let names = self.names(&files, &kinds, &cooked);
         self.apply(s, kinds, cooked, names)
@@ -46,7 +47,8 @@ impl Dev {
             let Kind::Art(art) = &k else { continue };
             kinds.remove(&k);
             let used = match art {
-                Art::Model(n) => s.e.r.res.mesh_ids.contains_key(n),
+                // Die Maße aller Modelle sind seit dem Start bekannt, auch die aus anderen Szenen
+                Art::Model(n) => s.e.r.res.mesh_ids.contains_key(n) || s.e.a.models.contains_key(n),
                 Art::Set(n) => s.e.r.res.sets.contains_key(n),
             };
             if used {
