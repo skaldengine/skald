@@ -49,6 +49,9 @@ impl Living {
                 poses(l, high(x[r], z[r]) + Vec3::Y * l.desc.height, out);
             }
         }
+        for (model, pos, yaw) in self.plant.closest() {
+            out.things.push(Sight { model, pos, rot: Quat::from_rotation_y(yaw.to_radians()), paints: &[] });
+        }
         let Some(t) = &self.sim.town else { return };
         let h = &tables[HOUSES];
         let (x, z) = (h.f(X), h.f(Z));

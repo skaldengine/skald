@@ -81,6 +81,7 @@ impl Living {
                 self.kind(w, &Pose::new(l, mesh), k.table, part, out);
             }
         }
+        self.plant_instances(w, mesh, part, out);
         let Some(t) = &self.sim.town else { return };
         self.bridges.draw(mesh, out);
         self.houses(w, t, mesh, out);
@@ -239,7 +240,7 @@ pub(super) fn turn(d: Vec2) -> f32 {
     (-d.x).atan2(-d.y).to_degrees()
 }
 /// Karren folgen der Steigung des Weges
-fn tilt(w: &World, m: Mat4, p: Vec2, d: Vec2) -> Mat4 {
+pub(super) fn tilt(w: &World, m: Mat4, p: Vec2, d: Vec2) -> Mat4 {
     let (a, b) = (p + d * 1.2, p - d * 1.2);
     let up = ((w.ground(a.x, a.y) - w.ground(b.x, b.y)) / 2.4).atan();
     m * Mat4::from_rotation_x(up)

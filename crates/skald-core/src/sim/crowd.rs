@@ -17,7 +17,7 @@ use skald_work::gather;
 use std::collections::HashMap;
 
 /// So weit bewegt sich eine Kamera, bis neu geteilt wird. Schatten reichen dafür so viel weiter
-const STEP: f32 = 6.0;
+pub(super) const STEP: f32 = 6.0;
 
 /// Wer gerade zur Menge gehört
 #[derive(Default)]
@@ -31,6 +31,8 @@ pub(super) struct Far {
     rows: HashMap<usize, Vec<bool>>,
     key: (u32, u32, usize),
     marked: Vec<u64>,
+    /// Erste Pose einer Fabrik
+    plant: Option<usize>,
     eyes: Vec<Vec3>,
 }
 impl Far {
@@ -84,21 +86,23 @@ impl Living {
             if self.far.crowd.is_some() {
                 self.far = Far::default();
             }
-            return;
-        }
-        let (tables, town) = (&self.sim.stage.tables, self.sim.town.as_ref());
-        let key =
-            (self.sim.clock.tick, town.map_or(0, |t| t.roads.version), tables.iter().map(|t| t.count()).sum::<usize>());
-        let eyes: Vec<Vec3> = std::iter::once(w.cam.pos).chain(w.panes.more.iter().map(|m| m.0.pos)).collect();
-        let far = &self.far;
-        let still = far.eyes.len() == eyes.len() && far.eyes.iter().zip(&eyes).all(|(a, b)| a.distance(*b) < STEP);
-        if far.crowd.is_some() && still && far.key == key && far.marked == self.marked {
+            self.fit_plant(w, None);
             return;
         }
         if self.far.crowd.is_none() {
             self.far = self.looks_of_far(w);
         }
-        let mut all: Vec<Walker> = vec![];
+        self.fit_plant(w, self.far.plant);
+        let (tables, town) = (&self.sim.stage.tables, self.sim.town.as_ref());
+        let built = town.map_or(self.plant.version, |t| t.roads.version);
+        let key = (self.sim.clock.tick, built, tables.iter().map(|t| t.count()).sum::<usize>());
+        let eyes: Vec<Vec3> = std::iter::once(w.cam.pos).chain(w.panes.more.iter().map(|m| m.0.pos)).collect();
+        let far = &self.far;
+        let still = far.eyes.len() == eyes.len() && far.eyes.iter().zip(&eyes).all(|(a, b)| a.distance(*b) < STEP);
+        if still && far.key == key && far.marked == self.marked {
+            return;
+        }
+        let mut all: Vec<Walker> = self.plant.far().to_vec();
         let mut rows = HashMap::new();
         let mut keep = |table: usize, found: Vec<Found>| {
             let mut mine = vec![false; tables[table].rows()];
@@ -118,6 +122,9 @@ impl Living {
         if let Some(t) = town.filter(|_| !self.looks.people.is_empty()) {
             keep(PEOPLE, self.far_people(w, t));
         }
+        if let Some(g) = far.plant {
+            self.far_goods(w, g, &mut all);
+        }
         let far = &mut self.far;
         (far.key, far.eyes, far.rows) = (key, eyes, rows);
         far.marked.clone_from(&self.marked);
@@ -131,8 +138,9 @@ impl Living {
         let l = &self.looks;
         let all = l.kinds.iter().map(|k| k.as_ref()).chain(l.people.iter().chain(&l.children).map(Some));
         let steps = all.map(|l| l.map_or(vec![], |l| Steps::all(l, &mut gaits, &mut models))).collect();
+        let plant = self.sim.factory.is_some().then(|| self.plant.poses(&mut gaits, &mut models));
         let reach = models.iter().map(|m: &Dress| w.reach_of(&m.model)).fold(1.0, f32::max);
-        Far { crowd: Some(Crowd::new(gaits, models)), steps, reach, ..Default::default() }
+        Far { crowd: Some(Crowd::new(gaits, models)), steps, reach, plant, ..Default::default() }
     }
     /// `None`: Er ist nah oder hervorgehoben und bleibt ein Ding. Sonst, wie viel von seiner Größe übrig ist, 0 = weg
     fn beyond(&self, w: &World, l: &Look, p: Vec3, id: u64) -> Option<f32> {

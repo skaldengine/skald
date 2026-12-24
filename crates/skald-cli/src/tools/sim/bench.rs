@@ -34,14 +34,16 @@ pub fn bench(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     let start = t.elapsed().as_secs_f32();
     let n = o.time.steps(&s.desc, 1.0);
     let mut all = Vec::with_capacity(n as usize);
-    let mut sums = [0_u64; 5];
+    let mut sums = [0_u64; 10];
     for _ in 0..n {
         let t = Instant::now();
         s.step();
         all.push(t.elapsed().as_secs_f32() * 1000.0);
         s.events.clear();
         let p = s.spent;
-        sums.iter_mut().zip([p.rules, p.layers, p.goals, p.walk, p.town]).for_each(|(a, b)| *a += b);
+        let f = s.factory.as_ref().map_or([0; 4], |f| f.spent);
+        let own = [p.rules, p.layers, p.goals, p.walk, p.town, p.factory];
+        sums.iter_mut().zip(own.into_iter().chain(f)).for_each(|(a, b)| *a += b);
     }
     all.sort_by(f32::total_cmp);
     let at = |q: f32| all[((all.len() - 1) as f32 * q) as usize];
@@ -52,7 +54,10 @@ pub fn bench(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     for (k, v) in [("mean", mean), ("half are below", at(0.5)), ("99 % are below", at(0.99)), ("longest", at(1.0))] {
         rows.push(vec![k.into(), format!("{v:.3}")]);
     }
-    for (k, v) in ["rules", "layers", "goals", "ways", "town"].iter().zip(sums) {
+    let names = ["rules", "layers", "goals", "ways", "town", "factory"];
+    let parts = ["  belts and power", "  arms", "  machines and pipes", "  wagons"];
+    let many = if s.factory.is_some() { 10 } else { 5 };
+    for (k, v) in names.iter().chain(&parts).zip(sums).take(many) {
         rows.push(vec![k.to_string(), format!("{:.3}", v as f64 / 1e6 / n as f64)]);
     }
     out += &table::grid(&rows);

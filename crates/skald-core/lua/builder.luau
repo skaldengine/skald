@@ -1,10 +1,12 @@
 -- Bauen mit Vorschau: Häuser, Straßen, Zonen, Abriss, kopieren, zurücknehmen. Setzt auf skald/overview auf.
 --   local build = require("skald/builder")
 --   build.use("house")  build.use("road:lane")  build.use("zone:homes")  build.use("demolish")  build.use(nil)
+--   build.use("belt")       -- in einer Fabrik: Linien zieht man, alles andere wird gesetzt
 --   build.use("copy")       -- ein Viereck aufziehen, dann einfügen, sooft man will
 --   build.use("pick")       -- ein Haus oder eine Straße anklicken und gleich so etwas bauen
 --   function tick(dt) view.tick(dt) build.tick(dt) end      -- und build.draw() in draw()
 local V = require("skald/overview")
+local L = require("skald/lines")
 local B = { tool = nil, what = nil, note = nil, curve = false, again = true, keys = { turn = "heal", stop = "heavy" } }
 -- B.piece: was zuletzt kopiert wurde. Ein Skript darf es aufheben und wieder hineinlegen
 local yaw, points, from, plan, victim = 0, {}, nil, nil, nil
@@ -15,6 +17,7 @@ local GOOD, BAD, SOFT = v3(0.45, 1, 0.55), v3(1, 0.32, 0.22), v3(1, 0.85, 0.5)
 function B.use(what)
     B.tool, B.what, B.note = nil, nil, nil
     points, from, plan, victim, about = {}, nil, nil, nil, nil
+    L.drop()
     sim:ghost()
     sim:draw({})
     V.select = what == nil
@@ -29,6 +32,7 @@ function B.use(what)
     else
         B.tool, B.what = "house", what
         about = sim:about(what) -- meldet einen falschen Namen gleich
+        if about.line then B.tool = "run" end
     end
 end
 function B.undo()
@@ -57,7 +61,7 @@ local function extras(goods, upkeep)
     return if #all > 0 then table.concat(all, ", ") else nil
 end
 local function house(at, click)
-    if input:pressed(B.keys.turn) then yaw = wrap(yaw + 45) end
+    if input:pressed(B.keys.turn) then yaw = wrap(yaw + if sim.factory then 90 else 45) end
     local f = sim:fits(B.what, at, yaw)
     sim:ghost(B.what, f.pos, f.yaw, f.ok)
     plan = { ok = f.ok, why = f.why, cost = f.cost, more = about and extras(about.cost, about.upkeep) }
@@ -121,7 +125,7 @@ local function copy(at, click)
     local all = frame(at, click)
     if not all then return end
     local new = sim:copy(all)
-    if #new.buildings + #new.roads + #new.zones == 0 then
+    if #new.buildings + #new.roads + #new.zones + #(new.parts or {}) == 0 then
         B.say("There is nothing here to copy")
         return
     end
@@ -155,8 +159,8 @@ local function under()
 end
 -- Pipette: dasselbe noch einmal bauen
 local function pick(at, click)
-    local id = under()
-    local r = if id then nil else sim:nearest_road(at, 4)
+    local id = if sim.factory then L.under(V) else under()
+    local r = if id or sim.factory then nil else sim:nearest_road(at, 4)
     V.pick(if id then { id } else {})
     sim:draw(if r then { { pos = r.pos, radius = 4, color = SOFT } } else {})
     plan = nil
@@ -168,6 +172,11 @@ local function pick(at, click)
     end
 end
 local function demolish(at, click)
+    if sim.factory then
+        plan = nil
+        L.clear(B, V, at, click)
+        return
+    end
     local id = under()
     victim = id
     local r = if id then nil else sim:nearest_road(at, 4)
@@ -192,6 +201,7 @@ function B.tick(_)
     local at = V.at
     if not at or V.over then
         sim:ghost()
+        L.pause(V)
         return
     end
     local click = V.clicked ~= nil
@@ -199,6 +209,8 @@ function B.tick(_)
         house(at, click)
     elseif B.tool == "road" then
         road(at, click)
+    elseif B.tool == "run" then
+        plan = L.run(B, V, at, click)
     elseif B.tool == "zone" then
         zone(at, click)
     elseif B.tool == "copy" then
@@ -221,7 +233,7 @@ function B.draw()
     elseif B.tool and plan and not V.over then
         if plan.ok then
             more = plan.more
-            if plan.cost and plan.cost > 0 then
+            if plan.cost and plan.cost > 0 and sim.money then
                 text = string.format("%.0f of %.0f", plan.cost, sim.money)
             else
                 text, more = more, nil
