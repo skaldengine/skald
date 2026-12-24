@@ -1,5 +1,5 @@
 //! Bestellen, abholen und wieder abgeben: was die Karte braucht, bestimmt die Reihenfolge.
-use super::{CHUNK, Done, LINGER, PageJob, PartJob, Slot, TRAYS, TURNS};
+use super::{CHUNK, Done, LINGER, PageJob, PartJob, ROUGH_RAYS, Slot, TRAYS, TURNS};
 use crate::res::Resources;
 use anyhow::Result;
 use std::time::Duration;
@@ -155,7 +155,10 @@ impl Resources {
         let s = &mut self.stream;
         // Knapp ist es auch, wenn andere Programme so viel belegen, dass der Karte selbst nichts bleibt
         let packed = !self.gpu.has_room(0);
-        let tight = s.ray_bytes > s.ray_most || packed;
+        // Ein Neuntel steht den Strahlenteilen immer zu, ein Viertel, solange sonst niemand den Platz braucht
+        let ray_most = if self.gpu.has_room(s.vram / 16) { s.vram / 4 } else { s.vram / 9 };
+        let heavy = s.ray_bytes > ray_most;
+        let tight = heavy || packed;
         let keep = if tight { 8 } else { LINGER };
         // Reihum, nur bei Platzmangel alle: Ob ein Teil ein paar Bilder später geht, merkt niemand
         let (from, step) = if tight { (0, 1) } else { (n as usize % TURNS, TURNS) };
@@ -179,16 +182,18 @@ impl Resources {
             }
         }
         // Reicht der Platz für das Gewünschte nicht, wird alles ein wenig gröber, bis es passt
-        let short = !s.growing && !s.can_grow(&self.gpu) && s.stats.used + s.stats.missing > s.book.capacity() * 9 / 10;
-        let easy = s.stats.used + s.stats.missing < s.book.capacity() * 7 / 10 && s.ray_bytes < s.ray_most * 8 / 10;
-        let k = if short || tight {
+        let asked = s.stats.used + s.stats.missing;
+        let short = !s.growing && !s.can_grow(&self.gpu) && asked > s.book.capacity() * 9 / 10;
+        let roomy = !packed && asked < s.book.capacity() * 7 / 10;
+        let (rough, light) = (s.stats.rough, s.ray_bytes < ray_most / 10 * 8);
+        let k = if short || packed || heavy && rough < ROUGH_RAYS {
             1.02
-        } else if easy {
+        } else if roomy && (light || rough > ROUGH_RAYS * 1.02) {
             0.99
         } else {
             1.0
         };
-        s.stats.rough = (s.stats.rough * k).clamp(1.0, 16.0);
+        s.stats.rough = (rough * k).clamp(1.0, 16.0);
         s.stats.pages = s.book.resident();
         s.stats.room = s.book.capacity();
         (s.stats.ray_parts, s.stats.ray_bytes) = (s.counted.iter().sum(), s.ray_bytes);

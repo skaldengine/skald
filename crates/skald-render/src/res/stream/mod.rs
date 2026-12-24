@@ -28,6 +28,9 @@ use std::{
 const PER_FRAME: usize = 64;
 /// So viele Bilder bleibt ein Strahlenteil, das niemand mehr braucht
 const LINGER: u64 = 240;
+/// Um so viel gröber wird alles höchstens, wenn nur die Strahlenteile zu viel sind. Ihre gröbsten bleiben immer da:
+/// Nehmen schon die zu viel Platz, würde sonst alles immer gröber, ohne dass etwas frei wird
+const ROUGH_RAYS: f32 = 1.5;
 /// Danach sieht jedes Bild nur in jedem so vielten Netz
 const TURNS: usize = 8;
 
@@ -68,7 +71,8 @@ pub struct Stream {
     ray_bytes: u64,
     /// Strahlenteile auf der Karte, je Achtel der Netze
     counted: [usize; TURNS],
-    ray_most: u64,
+    /// Grafikspeicher der Karte, davon hängt ab, wie viel die Strahlenteile haben dürfen
+    vram: u64,
     open: usize,
     /// Felder in Arbeit und fertige
     sown: Vec<u64>,
@@ -103,7 +107,7 @@ impl Stream {
             want_rays: BTreeMap::new(),
             ray_bytes: 0,
             counted: [0; TURNS],
-            ray_most: vram / 9,
+            vram,
             open: 0,
             sown: vec![],
             grown: vec![],
