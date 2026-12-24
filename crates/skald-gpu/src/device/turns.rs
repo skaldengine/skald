@@ -80,7 +80,7 @@ impl Gpu {
                 allocation_scheme: AllocationScheme::GpuAllocatorManaged,
             })
             .inspect_err(|_| drop_all(&bare))
-            .with_context(|| format!("Images '{name}' with {} MB do not fit into memory", all.size >> 20))?;
+            .with_context(|| self.full(format!("the pictures of '{name}' with {} MB", all.size >> 20)))?;
         let shared = Arc::new(shared);
         let one = |d: &ImageDesc, raw: vk::Image, at: u64| {
             unsafe { self.dev.bind_image_memory(raw, shared.memory(), shared.offset() + at)? };

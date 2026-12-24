@@ -72,10 +72,7 @@ fn place(wish: Option<&Path>, notes: &Path) -> Result<PathBuf> {
 /// Rechner, Karten und Werkzeuge
 pub fn facts(root: &Workspace) -> Result<Value> {
     let all = cards()?;
-    let best = all.iter().filter(|c| c.lacks_2d.is_empty());
-    // Dieselbe Reihenfolge wie `Card::best` in skald-gpu
-    let own = |c: &CardInfo| ["integrated", "discrete"].iter().position(|k| *k == c.kind).map_or(0, |i| i + 1);
-    let best = best.max_by_key(|c| (c.kind != "software", c.lacks.is_empty(), own(c), c.vram));
+    let best = all.iter().find(|c| c.used);
     let layer = skald_gpu::has_validation(&root.engine("tools/vksdk/Bin"));
     let warnings = ill::warnings(&all, best);
     Ok(json!({
@@ -93,7 +90,8 @@ pub fn facts(root: &Workspace) -> Result<Value> {
 fn card(c: &CardInfo) -> Value {
     let limits: serde_json::Map<String, Value> = c.limits.iter().map(|(n, v)| (n.to_string(), json!(v))).collect();
     json!({
-        "name": c.name, "kind": c.kind, "vendor": format!("{:#06x}", c.vendor), "device": format!("{:#06x}", c.device),
+        "name": c.name, "used": c.used, "kind": c.kind,
+        "vendor": format!("{:#06x}", c.vendor), "device": format!("{:#06x}", c.device),
         "driver": c.driver, "vulkan": c.vulkan, "memory_mb": c.vram >> 20, "missing": c.lacks,
         "missing_for_2d": c.lacks_2d,
         "queues": c.queues.iter().map(|(n, t)| format!("{n} × {t}")).collect::<Vec<_>>(),

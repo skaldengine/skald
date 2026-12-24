@@ -106,7 +106,10 @@ impl Gpu {
         let _s = sc.lock.lock();
         match unsafe { sc.loader.queue_present(self.queue, &info) } {
             Ok(stale) => Ok(stale),
-            Err(vk::Result::ERROR_OUT_OF_DATE_KHR | vk::Result::SUBOPTIMAL_KHR) => Ok(true),
+            // Eine verlorene Fläche ersetzt `Swapchain::resize`
+            Err(
+                vk::Result::ERROR_OUT_OF_DATE_KHR | vk::Result::SUBOPTIMAL_KHR | vk::Result::ERROR_SURFACE_LOST_KHR,
+            ) => Ok(true),
             Err(e) => self.told(Err(e)),
         }
     }

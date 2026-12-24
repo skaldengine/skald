@@ -10,6 +10,19 @@ skald doctor
 
 Prints as JSON what this computer can do: every card with driver, memory, queues and limits, what a card lacks if it is not suitable, the optional features, the shader compiler and the validation layer. `warnings` says in plain sentences what is wrong and what helps. It needs no game and starts none.
 
+## Which card is used
+
+A computer can have several, a laptop often one in the processor and one of its own. Skald takes a card that can draw 3D before one that cannot, then one of its own before one in the processor, then the one with the most memory. `used` in the output of `skald doctor` marks it. A driver that only translates to Direct3D, and a processor that pretends to be a card, come last.
+
+`SKALD_CARD` names another one, by a part of its name or by its number in that list, starting at 1:
+
+```sh
+SKALD_CARD=intel skald play
+SKALD_CARD=2 skald doctor
+```
+
+A finished game listens to it too. If no card has that name, the program ends and says which ones there are.
+
 ## Optional features
 
 3D games need Vulkan 1.3 with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. [2D games](2d.md) need Vulkan 1.3 only, which drivers offer from GTX 900 and RX 400 on. Everything in this table is a bonus. Skald uses it where the card has it, and does without where it does not.
@@ -24,6 +37,8 @@ Prints as JSON what this computer can do: every card with driver, memory, queues
 | `reorder` | `VK_EXT_ray_tracing_invocation_reorder` or the NV version | Not used yet. Would sort rays by what they hit | |
 | `opacity_micromap` | `VK_EXT_opacity_micromap` | Not used yet. Would trace leaves without looking into their texture | |
 | `position_fetch` | `VK_KHR_ray_tracing_position_fetch` | Not used yet. Would read the corners of a hit triangle without the vertex buffer | |
+
+What every card must have, Skald asks for as well instead of assuming it: if a format of a picture, its size or a feature is missing, the program ends with one sentence that names the card and what it lacks. When the graphics memory is full, the message says how much of it is in use.
 
 Every path can be switched for a test:
 

@@ -76,6 +76,17 @@ impl Gpu {
         v
     }
 
+    /// Ein Satz für den Fall, dass `what` nicht mehr auf die Karte passt. Der Zuteiler hält dabei seine Sperre
+    pub(super) fn full(&self, what: String) -> String {
+        let (used, most) = self.ask_memory();
+        format!(
+            "The graphics memory is full: {what} does not fit into memory, {} of {} MB are in use. Lower the quality \
+             of textures or the resolution, or close other programs",
+            used >> 20,
+            most >> 20
+        )
+    }
+
     /// Belegter und erlaubter Grafikspeicher in Bytes. Windows danach zu fragen dauert, deshalb gilt eine Antwort eine
     /// Weile
     pub fn memory(&self) -> (u64, u64) {
