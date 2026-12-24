@@ -50,6 +50,13 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
         id.map_or(Ok(Value::Nil), |id| handle(lua, id))
     });
     f.add_field_method_get("rider", |lua, t| with(lua, |w| w.rider(t.0))?.map_or(Ok(Value::Nil), |id| handle(lua, id)));
+    // Wo ein Reiter säße, nil ohne Sattel
+    info(f, "saddle", |e| {
+        let (e, c) = e.and_then(|e| Some((e, e.char.as_ref()?)))?;
+        let (bone, d) = c.saddle()?;
+        let (q, p) = c.anim.global[bone];
+        Some(V3(p + q * (d.at * e.scale.x)))
+    });
     // 0 = steht daneben, 1 = sitzt fest im Sattel
     info(f, "seated", |e| e.and_then(|e| e.char.as_ref()).and_then(|c| c.mount).map_or(0.0, |m| m.k));
 }
