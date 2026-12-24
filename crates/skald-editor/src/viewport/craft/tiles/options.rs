@@ -1,6 +1,6 @@
 //! Links über dem Bild: Art des Strichs, die Karte, ihre Kacheln und die Ebenen der Szene.
 use super::{
-    Mode,
+    Mode, WIDEST,
     board::{self, Board, board},
     grid::EMPTY,
     layers,
@@ -11,15 +11,16 @@ use crate::{
     viewport::short,
 };
 use egui::{
-    Align2, Color32, ColorImage, ComboBox, FontId, Id, Rect, RichText, ScrollArea, Sense, Stroke, StrokeKind,
-    TextureHandle, TextureOptions, Ui, pos2, vec2,
+    Align2, Color32, ColorImage, ComboBox, DragValue, FontId, Id, Rect, RichText, ScrollArea, Sense, Stroke,
+    StrokeKind, TextureHandle, TextureOptions, Ui, pos2, vec2,
 };
 use skald_core::scene::flat2d::tiles::TileSet;
 use skald_edit::{Info, json};
 use std::sync::{Arc, Weak};
 
-const MODES: [(Mode, &str, &str); 3] = [
-    (Mode::Pen, icons::PENCIL_LINE, "Tile by tile"),
+const MODES: [(Mode, &str, &str); 4] = [
+    (Mode::Pen, icons::PENCIL_LINE, "With a brush"),
+    (Mode::Line, icons::LINE_SEGMENT, "A straight line"),
     (Mode::Area, icons::SELECTION, "A rectangle"),
     (Mode::Fill, icons::PAINT_BUCKET, "Fill what is connected"),
 ];
@@ -37,6 +38,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
                 cx.ed.look.craft.tiles.mode = m;
             }
         }
+        tip(ui, cx);
     });
     ui.add_space(4.0);
     maps(ui, cx);
@@ -47,6 +49,26 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
         }
     }
     layers::ui(ui, cx);
+}
+/// Daneben: Breite des Pinsels, oder das Stück, mit dem gemalt wird
+fn tip(ui: &mut Ui, cx: &mut Cx) {
+    let s = &mut cx.ed.look.craft.tiles;
+    if let Some(size) = s.stamp.as_ref().map(|i| i.size) {
+        let t = format!("{}  {} × {}", icons::STAMP, size[0], size[1]);
+        let b = ui.button(RichText::new(t).size(12.0).color(theme::LINK));
+        if b.on_hover_text("Painting with a piece of the map. Click to go back to single tiles").clicked() {
+            s.stamp = None;
+        }
+        return;
+    }
+    if !matches!(s.mode, Mode::Pen | Mode::Line) {
+        return;
+    }
+    ui.add_space(6.0);
+    s.wide = s.wide();
+    let unit = if s.wide == 1 { " tile" } else { " tiles" };
+    let d = DragValue::new(&mut s.wide).range(1..=WIDEST).speed(0.05).suffix(unit);
+    ui.add(d).on_hover_text("Width of the brush, Ctrl + wheel in the picture");
 }
 fn name(cx: &Cx, i: &Info) -> String {
     let l = board::layer_of(cx, i.id);
@@ -116,7 +138,8 @@ fn new(cx: &mut Cx, set: &str) {
 fn palette(ui: &mut Ui, cx: &mut Cx, b: &Board) {
     let set = &b.laid.set;
     let art = sheet(ui, set);
-    let now = cx.ed.look.craft.tiles.sign.filter(|s| b.knows(*s)).or_else(|| b.first());
+    let s = &cx.ed.look.craft.tiles;
+    let now = s.sign.filter(|c| s.stamp.is_none() && b.knows(*c)).or_else(|| b.first().filter(|_| s.stamp.is_none()));
     let mut chosen = None;
     ScrollArea::vertical().id_salt("tiles").max_height(FIELD * 6.0).show(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
@@ -161,7 +184,8 @@ fn palette(ui: &mut Ui, cx: &mut Cx, b: &Board) {
         });
     });
     if let Some(s) = chosen {
-        cx.ed.look.craft.tiles.sign = Some(s);
+        let t = &mut cx.ed.look.craft.tiles;
+        (t.sign, t.stamp) = (Some(s), None);
     }
     let ([w, h], m) = (b.field.size, b.field.extent());
     let (wide, high) = (short(m.x), short(m.y));

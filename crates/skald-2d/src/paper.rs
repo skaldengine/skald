@@ -21,6 +21,13 @@ impl Paper {
         ensure!(i.width() <= 16384 && i.height() <= 16384, "the picture is larger than 16384 points");
         Ok(Self { w: i.width(), h: i.height(), px: i.into_raw() })
     }
+    /// Dazu das erste Bild einer Datei aus Aseprite, ohne ihre Normalen und ihr Leuchten
+    pub fn open(bytes: &[u8]) -> Result<Self> {
+        match crate::aseprite::still(bytes) {
+            Some(all) => all?.into_iter().next().flatten().context("this file has no picture"),
+            None => Self::read(bytes),
+        }
+    }
     #[inline]
     pub fn at(&self, x: u32, y: u32) -> [u8; 4] {
         let o = ((y * self.w + x) * 4) as usize;

@@ -18,6 +18,7 @@ pub mod effects;
 pub mod environment;
 pub mod files;
 pub mod find;
+pub mod flat2d;
 pub mod fuzzy;
 pub mod graph;
 pub mod history;

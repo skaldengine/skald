@@ -364,13 +364,54 @@ The numbers come from the editor with its interface around the picture. The fini
 
 A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs can be dragged in from the library. Pictures, bodies, layers, tiles, water and air follow every change at once.
 
-**Tiles** (T): choose a tile on the left of the picture and drag. Shift erases, Ctrl + click takes the tile below the mouse, Escape takes a stroke back. The three buttons paint tile by tile, a rectangle, or everything that is connected. Signs that stand for a [prefab](2d.md#tiles) are in the same list. Painting beyond the edge makes the map larger to every side. What is written are the `rows` of the `[[map]]`, the way you would type them. The plus makes a new map, on the layer of the present one. A map with a `file` is changed in that file.
+What is selected has squares to drag, all of them with the tool Select, and those that no other handle covers with the other tools:
 
-Below the tiles are the layers, the front one first: the eye sets `visible`, the arrows change the order, a click selects one and paints on its first map, the plus adds one in front, behind or beside the game.
+| Selected | Drag |
+|---|---|
+| a thing with a `body` | each side of its box, with Alt both sides at once. A round body has one square for its size |
+| a lamp, or a thing with a `light` | its `range`. A spot also has the direction it shines in, or the `target` it shines at. A light on a thing also has its place there |
+| `[[pool]]` | the four edges and corners of the water |
+| `[canvas]` | the middle of the picture, and the edges and corners of `bounds` |
+| `[[map]]` | its lower left corner |
+| `[[link]]` | the points where it holds on, and where it hangs |
 
-**Pictures and figures**: the panel *Files* opens `sprites/<name>.toml` with fields for the sheet, its clips and, for a [figure of parts](2d.md#figures-of-parts-and-bones), every bone, part, reach and motion. Where another bone or motion is wanted, you choose from those of the file. A motion has a line for each bone under *Turn*, *Move* and *Grow*, the turns as curves whose points you drag. The slider above them holds the figures of the scene at that second, the button beside it plays the motion over and over. Changes are in the picture at once, before you save.
+The squares snap to the grid when snapping is on, a direction to every 5°, Ctrl switches that. The value stands beside the mouse. Escape takes the drag back.
 
-`tiles/<name>.toml` opens the same way: the grid of the set, and for every tile its sign, its place in the picture, whether it is solid or a slope, how its edges are chosen, and its rules and decorations. A new tile gets a sign that no other one has. The maps of the scene follow every change, also before you save.
+*Show → Solid tiles and bodies* (Alt+B) draws what is solid, exactly as the physics knows it: full tiles and slopes as green areas, floors that carry only from above as a line with arrows, bodies as blue boxes.
+
+**Tiles** (T): choose a tile on the left of the picture and drag. Shift erases, Ctrl + click takes the tile below the mouse, Escape takes a stroke back. The four buttons paint with a brush, a straight line, a rectangle, or everything that is connected. The number beside them is the width of the brush, Ctrl + wheel changes it in the picture. Before you press the button you see what would come: the new tiles and the [edges of their neighbours](2d.md#tiles), as the game would choose them.
+
+Ctrl + drag takes a piece of the map instead of one tile: a house, a stretch of bridge. All four buttons then paint with it, and it repeats where the stroke is larger. Empty places in it leave alone what is there. A click on its size above the tiles goes back to single tiles.
+
+Signs that stand for a [prefab](2d.md#tiles) are in the same list. Painting beyond the edge makes the map larger to every side. What is written are the `rows` of the `[[map]]`, the way you would type them. The plus makes a new map, on the layer of the present one. A map with a `file` is changed in that file.
+
+Below the tiles are the layers, the front one first: the eye sets `visible`, the arrows change the order, a click selects one and paints on its first map, the plus adds one in front, behind or beside the game, and the trash can deletes one that nothing is on.
+
+**Pictures and figures**: the panel *Files* opens `sprites/<name>.toml` with fields for the sheet, its clips and, for a [figure of parts](2d.md#figures-of-parts-and-bones), every bone, part, reach and motion. Where another bone or motion is wanted, you choose from those of the file. A motion has a line for each bone under *Turn*, *Move* and *Grow*, the turns as curves whose points you drag. The slider above them holds the figures of the scene at that second, the button beside it plays the motion over and over. Changes are in the picture at once, before you save. The panel [Sprites](#sprites) shows the same file in motion.
+
+### Tile sets
+
+The panel *Tile set* shows `tiles/<name>.toml` in its picture. It opens from the menu *Window*, or with *Open in Tile set* above a tile in the panel *Files*. A picture in `tiles/` that has no text yet stands in the list of sets as *New from the picture*.
+
+- **In the middle** the picture with its grid. A click selects the tile that uses this place, another click the next one that uses it. Frames show what belongs to the selected tile: its block of edges, more pictures by chance (*or*), frames of a moving tile, its inside (*fill*), places of its rules and decorations. A double click on a free place makes a new tile there. The right mouse button moves the selected tile, its inside or one more picture to the place below the mouse.
+- **Solid parts** lie over the picture in blue, floors that carry only from above in green.
+- **On the right** the tile large, with buttons for its form. The two handles set how high the floor is on the left and on the right side, in whole points of the picture, with Alt also between them. While *Click others* is on, every click on another tile gives it the same form.
+- **Try it** is a small piece of map that is saved nowhere. Click or drag in it to add and remove tiles, and see whether edges, corners, insides and decorations fit.
+- **Below** all fields of the tile with their explanations, and with no tile selected those of the whole set.
+
+The maps of the scene follow every change, also before you save. A new tile gets a sign that no other one has.
+
+### Sprites
+
+The panel *Sprites* plays what is in `sprites/<name>.toml`, also when no scene uses it. It opens from the menu *Window*, or with *Open in Sprites* above a clip, a bone or a motion in the panel *Files*. A picture that has no text yet stands in the list as *New from the picture*: set `cell` to the size of one picture, then the sheet falls into its pictures.
+
+- **In the middle** the figure plays the way it does in the game. The buttons below hold it, play it slower and jump to any moment. A clip with `once` starts again after a short rest. Names of events appear in the corner when they happen.
+- **On the left** all clips or motions with their length, for a figure also its bones, each with the parts and bones that hang on it. The plus above adds a new one.
+- **On the right** all fields of what is selected, with *The whole sheet* those above all tables.
+
+**Clips from pictures.** The ring is the `foot`, the point that stands at the place of the thing: drag it, in whole points of the picture, with Alt also between them. Below the figure are the pictures of the clip, each as wide as it is long to see. Drag one to another place, click it to change how long it is seen or to give it an event, and use the right mouse button to repeat it, to take it out, or to let the clip run back again. Shift while changing the time sets all pictures. Below that is the whole sheet with the numbers that `frames` counts: a click adds a picture behind the selected one. The ghost above lets the picture before shine through. Clips that are tags of an [Aseprite file](2d.md#aseprite) are shown but changed in Aseprite, only events and what comes next can be added here.
+
+**Figures of parts.** Click a bone or its name to select it. While the motion is held, the ring at its end turns it: this writes a key at that second into `turn` of the motion, in whole degrees, with Alt finer. A bone that did not move before also gets a key at 0, where it still stands as in the drawing. Bones that a `[reach.x]` leads to a goal follow their goal and have no ring of their own. The time line has a row for the events and one for everything a bone does. Drag a key to move it in time, double click a row for a new one, delete with the right mouse button. A motion with `over` is shown on the standing figure, without the motion it lies over in the game.
 
 ## Play
 

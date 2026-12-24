@@ -68,11 +68,13 @@ pub struct Show {
     pub grid: bool,
     pub icons: bool,
     pub outline: bool,
+    /// Was in einer 2D-Szene fest ist
+    pub solid: bool,
     pub times: bool,
 }
 impl Default for Show {
     fn default() -> Self {
-        Self { grid: true, icons: true, outline: true, times: false }
+        Self { grid: true, icons: true, outline: true, solid: false, times: false }
     }
 }
 

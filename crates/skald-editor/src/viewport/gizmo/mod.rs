@@ -102,6 +102,10 @@ pub fn frame(cx: &Cx, p: &Proj) -> Option<Frame> {
     Some(Frame { tool: l.tool, at: last.0.pos, axes, can, size: p.metre(last.0.pos) * SIZE, flat: l.flat })
 }
 
+/// Liegt hier einer der Griffe?
+pub fn covers(p: &Proj, f: &Frame, at: Pos2) -> bool {
+    hit::find(p, f, at).is_some()
+}
 /// Zeichnen und nachsehen, welcher Griff unter der Maus liegt
 pub fn ui(painter: &egui::Painter, p: &Proj, f: &Frame, mouse: Option<Pos2>, held: Option<Handle>) -> Option<Handle> {
     let over = held.or_else(|| mouse.and_then(|m| hit::find(p, f, m)));

@@ -140,7 +140,15 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
         }
         Kind::Thing(ThingKind::Entity | ThingKind::Place) => {
             if docs.p.get(i.thing, "light").is_some() {
-                lamp(pose.pos + pose.rot * vec("light.pos"), "light.range");
+                let at = match (w.is_flat(), docs.p.get(i.thing, "light.pos")) {
+                    // Hier sind zwei Zahlen rechts und oben, nicht rechts und vorn
+                    (true, Some(v)) => {
+                        let n = |i: usize| v.get(i).and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+                        Vec3::new(n(0), n(1), 0.0) * pose.scale
+                    }
+                    _ => vec("light.pos"),
+                };
+                lamp(pose.pos + pose.rot * at, "light.range");
             }
             // Bilder und Körper stehen in der Welt
             let p = &cx.ed.look.world();

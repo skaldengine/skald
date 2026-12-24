@@ -47,7 +47,7 @@ fn size<'de, D: Deserializer<'de>>(d: D) -> Result<[u32; 2], D::Error> {
 }
 impl SetDesc {
     /// Raster in Punkten
-    fn grid(&self) -> Result<Grid> {
+    pub fn grid(&self) -> Result<Grid> {
         let [w, h] = self.size;
         let cell = self.cell.unwrap_or(match self.grid {
             GridKind::Iso | GridKind::Stagger => [w, w / 2],
