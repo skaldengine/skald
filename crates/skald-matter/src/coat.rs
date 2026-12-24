@@ -75,7 +75,7 @@ pub fn brass(l: &Look) -> Surface {
         let (a, _, id) = t.cells(p, 7, 5);
         let swirl = (((a * 46.0 + id * 9.0 + 0.6 * mid) * std::f32::consts::TAU).sin() * 0.5 + 0.5).powi(3);
         let c = mix(tone, tone * V(0.40, 0.31, 0.27), 0.85 * tarnish) * (1.0 + 0.08 * mid + 0.05 * fine);
-        let pit = st(0.34, 0.55, t.fbm(p, [55; 2], 3, 0.5, 6)) * l.wear;
+        let pit = st(0.28, 0.50, t.fbm(p, [55; 2], 3, 0.5, 6)) * l.wear;
         let rough = 0.15 + 0.26 * tarnish + 0.05 * swirl * (1.0 - tarnish) + 0.05 * mid + 0.14 * s;
         let m = metal(c, 0.6 + 0.08 * big + 0.06 * mid - 0.10 * s - 0.30 * pit + 0.02 * swirl, rough);
         // Grünspan nur in den Narben

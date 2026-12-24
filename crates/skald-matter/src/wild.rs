@@ -43,7 +43,7 @@ pub fn forest_floor(l: &Look) -> Surface {
             });
         }
         // Moos wächst über alles, was lange liegt
-        let green = st(0.14, 0.34, t.fbm(t.warp(p, 6, 0.04, 40), [4; 2], 6, 0.6, 41) + 0.12 * mid - 0.25 * bare);
+        let green = st(0.05, 0.27, t.fbm(t.warp(p, 6, 0.04, 40), [4; 2], 6, 0.6, 41) + 0.12 * mid - 0.25 * bare);
         let tuft = t.billow(p, [44; 2], 3, 0.6, 42) + 0.5 * fine;
         let up = ground + 0.10 + 0.16 * green + 0.07 * tuft;
         if green > 0.0 && up > h {

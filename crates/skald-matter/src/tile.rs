@@ -16,7 +16,7 @@ pub fn tiles_metro(l: &Look) -> Surface {
     let (t, tone) = (l.tile(141), l.tone(0.66, 0.67, 0.63));
     Surface::new(l.px, 1.2, 0.0060, |p| {
         let b = bond(p, [6, 16], 0.5, 1.2);
-        let chip = st(0.44, 0.52, t.fbm(p, [30; 2], 4, 0.6, 1)) * l.wear;
+        let chip = st(0.30, 0.42, t.fbm(p, [30; 2], 4, 0.6, 1)) * l.wear;
         let on = st(0.0010, 0.0026, b.edge - 0.003 * chip);
         let bevel = st(0.0020, 0.0130, b.edge);
         let g = glaze(t, p, tone, b.rnd(1), on, l);
@@ -37,7 +37,7 @@ pub fn tiles_checker(l: &Look) -> Surface {
         let q = p + Vec2::new(b.rnd(1), b.rnd(2));
         let q = t.warp(t.warp(q, 3, 0.10, 1), 11, 0.022, 2);
         let vein = |f: i32, s: u32, w: f32| st(1.0 - w, 1.0, t.ridge(q, [f, f + 2], 4, 0.40, s));
-        let (large, small, cloud) = (vein(3, 3, 0.26), vein(9, 4, 0.20), t.fbm(q, [6; 2], 5, 0.55, 5));
+        let (large, small, cloud) = (vein(3, 3, 0.34), vein(9, 4, 0.28), t.fbm(q, [6; 2], 5, 0.55, 5));
         let c = if dark {
             let c = V(0.022, 0.022, 0.024) * (1.0 + 0.6 * cloud);
             mix(c, V(0.42, 0.40, 0.37), 0.55 * large + 0.25 * small * st(-0.1, 0.3, cloud))
@@ -48,7 +48,7 @@ pub fn tiles_checker(l: &Look) -> Surface {
         let c = c * (0.90 + 0.20 * b.rnd(3));
         // Laufspuren: matt in der Mitte der Wege, an den Rändern noch blank
         let dull = st(-0.25, 0.40, t.fbm(p, [5; 2], 6, 0.6, 6)) * l.wear;
-        let nick = st(0.38, 0.46, t.fbm(p, [36; 2], 4, 0.6, 7)) * l.wear * st(0.010, 0.002, b.edge);
+        let nick = st(0.26, 0.38, t.fbm(p, [36; 2], 4, 0.6, 7)) * l.wear * st(0.010, 0.002, b.edge);
         let gap = st(0.0016, 0.0007, b.edge - 0.003 * nick);
         let (grout, sand) = joint(t, p, 0.4 + 0.6 * l.wear);
         let h = 0.75 + 0.14 * (b.rnd(4) - 0.5) - 0.25 * nick - (0.45 - sand) * gap;

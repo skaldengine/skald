@@ -17,7 +17,7 @@ pub fn canvas(l: &Look) -> Surface {
         let slub = t.fbm(p, if w.warp { [70, 5] } else { [5, 70] }, 3, 0.6, 1);
         let (big, mid, fine) =
             (t.fbm(p, [3; 2], 5, 0.58, 2), t.fbm(p, [20; 2], 4, 0.6, 3), t.fbm(p, [170; 2], 2, 0.6, 4));
-        let crease = st(0.86, 0.99, t.ridge(t.warp(p, 4, 0.06, 5), [2, 3], 3, 0.42, 6)) * l.wear;
+        let crease = st(0.72, 0.95, t.ridge(t.warp(p, 4, 0.06, 5), [2, 3], 3, 0.42, 6)) * l.wear;
         // Stockflecken: kleine dunkle Punkte in Schwärmen
         let (a, _, id) = t.cells(p, 58, 7);
         let mould = st(0.32 * id, 0.12 * id, a) * st(0.05, 0.40, big + 0.4 * mid) * l.wear;
@@ -144,7 +144,7 @@ pub fn leather_old(l: &Look) -> Surface {
         let crack = st(0.10, 0.025, f - e) * dry;
         let rub = st(0.05, 0.45, big - 0.25 * mid + 0.15 * grain - 0.7 * soft + 0.3 * l.wear) * l.wear;
         let s =
-            st(0.93, 0.99, t.ridge(Vec2::new(p.x + p.y, p.y), [4, 50], 2, 0.5, 12)) * st(0.1, 0.4, mid + big) * l.wear;
+            st(0.90, 0.985, t.ridge(Vec2::new(p.x + p.y, p.y), [4, 50], 2, 0.5, 12)) * st(0.1, 0.4, mid + big) * l.wear;
         let c = tone * (0.52 + 0.38 * grain + 0.14 * small) * (0.92 + 0.14 * id + 0.34 * big + 0.20 * mid);
         let c = mix(c, tone * V(2.5, 3.0, 3.4) * (0.9 + 0.3 * fine), (0.62 * rub + 0.45 * s).min(0.85));
         let c = c * (1.0 - 0.45 * soft * (0.4 + 0.6 * l.wear)) * (1.0 - 0.60 * crack);

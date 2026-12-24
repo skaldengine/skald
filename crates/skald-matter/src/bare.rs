@@ -17,7 +17,7 @@ pub fn glacier(l: &Look) -> Surface {
         let (big, mid, fine) =
             (t.fbm(p, [3; 2], 6, 0.58, 4), t.fbm(p, [24; 2], 5, 0.6, 5), t.fbm(p, [170; 2], 3, 0.6, 6));
         let layer = t.fbm(q, [2, 9], 4, 0.55, 7);
-        let split = st(0.93, 0.995, t.ridge(q, [3; 2], 3, 0.36, 8)) * st(-0.25, 0.15, t.fbm(p, [3; 2], 3, 0.5, 9));
+        let split = st(0.86, 0.96, t.ridge(q, [3; 2], 3, 0.36, 8)) * st(-0.25, 0.15, t.fbm(p, [3; 2], 3, 0.5, 9));
         let heal = st(0.60, 0.95, t.ridge(q, [3; 2], 3, 0.36, 8)) * 0.4;
         // Altes, dichtes Eis ist blau, luftiges weiß
         let airy = (0.42 + 1.1 * layer + 0.5 * mid + 0.35 * crest + heal).clamp(0.0, 1.0);

@@ -24,7 +24,7 @@ pub fn sandstone(l: &Look) -> Surface {
         // Weiche Schichten bekommen Waben
         let (a, _, id) = t.cells(t.warp(p, 20, 0.010, 6), 26, 7);
         let comb = st(0.42, 0.18, a) * st(0.35, 0.5, id) * st(0.50, 0.25, hard) * (0.4 + 0.6 * l.wear);
-        let split = st(0.90, 0.985, t.ridge(q, [4, 2], 3, 0.45, 8)) * st(0.0, 0.3, t.fbm(p, [5; 2], 3, 0.5, 9) + 0.15);
+        let split = st(0.80, 0.93, t.ridge(q, [4, 2], 3, 0.45, 8)) * st(0.0, 0.3, t.fbm(p, [5; 2], 3, 0.5, 9) + 0.15);
         let c = mix(tone * V(0.92, 1.02, 1.10), tone * V(1.02, 0.66, 0.50), red * 0.8);
         let c = mix(c, tone * V(1.35, 1.45, 1.62), 0.6 * pale * pale);
         let c = c * (1.0 + 0.22 * mid + 0.16 * lines + 0.16 * fine) * (1.0 - 0.40 * comb) * (1.0 - 0.60 * split);
@@ -63,7 +63,7 @@ pub fn travertine(l: &Look) -> Surface {
         let thin = t.fbm(q, [6, 120], 3, 0.6, 3);
         let nest = st(-0.10, 0.30, t.fbm(q, [4, 22], 4, 0.6, 4));
         let deep = t.fbm(t.warp(q, 40, 0.004, 5), [34, 110], 4, 0.6, 6);
-        let cut = 0.40 - 0.14 * l.wear;
+        let cut = 0.29 - 0.13 * l.wear;
         let hole = st(cut, cut + 0.07, deep) * nest;
         let rim = st(cut - 0.10, cut, deep) * nest * (1.0 - hole);
         let fine = t.fbm(p, [190; 2], 2, 0.6, 7);

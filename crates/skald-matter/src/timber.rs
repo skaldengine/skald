@@ -85,10 +85,10 @@ pub fn wood_painted(l: &Look) -> Surface {
         let ((a, b, id), (d, e, _)) = (t.cells(q, 26, 3), t.cells(q, 71, 4));
         let (big, mid) = (t.fbm(q, [4, 3], 6, 0.6, 5), t.fbm(p, [24, 9], 4, 0.6, 6));
         // Wo der Lack alt ist, reißt er, wo er gerissen ist, fällt er ab, Scholle für Scholle
-        let age = big + 0.25 * mid + 0.95 * l.wear;
-        let torn = st(0.10, 0.45, age);
+        let age = big + 0.25 * mid + 0.66 * l.wear.powf(0.6);
+        let torn = st(0.10, 0.45, age) * st(0.0, 0.15, l.wear);
         let crack = st(0.110, 0.030, b - a) * torn;
-        let fine = st(0.10, 0.03, e - d) * st(0.25, 0.60, age);
+        let fine = st(0.10, 0.03, e - d) * st(0.25, 0.60, age) * torn;
         let gone = st(0.60, 0.63, age + 0.34 * (id - 0.5) + 0.10 * (0.4 - (b - a)));
         let below = st(0.46, 0.49, age + 0.30 * (id * 7.0 % 1.0 - 0.5));
         let curl = torn * st(0.30, 0.06, b - a) * (1.0 - gone);
@@ -148,7 +148,7 @@ pub fn wood_charred(l: &Look) -> Surface {
         let (big, fine) = (t.fbm(p, [4; 2], 5, 0.6, 7), t.fbm(p, [170; 2], 3, 0.6, 8));
         let ash = st(0.05, 0.50, big + 0.35 * fine + 0.30 * crack) * l.wear;
         // Wo es nicht durchgebrannt ist, schaut braunes Holz heraus
-        let brown = st(0.34, 0.55, t.fbm(p, [5, 2], 6, 0.6, 9)) * (1.0 - 0.7 * l.wear);
+        let brown = st(0.16, 0.40, t.fbm(p, [5, 2], 6, 0.6, 9)) * (1.0 - 0.7 * l.wear);
         let c = tone * (0.9 + 0.6 * id + 0.5 * fibre + 0.4 * fine) * (1.0 - 0.5 * crack);
         let c = mix(c, V(0.095, 0.045, 0.022) * (1.0 + 0.6 * fibre), 0.8 * brown * (1.0 - crack));
         let c = mix(c, V(0.33, 0.32, 0.31) * (1.0 + 0.5 * fine), 0.62 * ash);

@@ -89,7 +89,7 @@ pub fn concrete_stained(l: &Look) -> Surface {
         let bands = t.fbm(p, [24, 1], 5, 0.62, 3) + 0.35 * t.fbm(p, [90, 3], 3, 0.6, 4);
         let reach = 0.55 + 0.9 * t.fbm(p, [15, 1], 3, 0.5, 5);
         let wet = st(-0.05, 0.40, bands) * st(1.0, 0.0, below / reach.max(0.12)) * l.wear.sqrt();
-        let lime = st(0.30, 0.55, t.fbm(p, [36, 2], 4, 0.6, 6)) * st(0.55, 0.0, below / reach.max(0.12)) * l.wear;
+        let lime = st(0.18, 0.45, t.fbm(p, [36, 2], 4, 0.6, 6)) * st(0.55, 0.0, below / reach.max(0.12)) * l.wear;
         let (iron, rust) = drip(t, p, 6, 0.10 + 0.35 * l.wear, 0.15, 7);
         let grain = 1.0 + 0.3 * t.fbm(p, [130; 2], 3, 0.6, 8);
         let mut col = c.col * (1.0 - 0.52 * wet);
@@ -107,7 +107,7 @@ pub fn clinker(l: &Look) -> Surface {
     Surface::new(l.px, 1.44, 0.013, |p| {
         let b = bond(t.warp(p, 7, 0.0018, 1), [6, 24], 0.25, 1.44);
         let (mid, fine) = (t.fbm(p, [30; 2], 4, 0.6, 2), t.fbm(p, [130; 2], 3, 0.6, 3));
-        let chip = st(0.40, 0.55, t.fbm(p, [26; 2], 4, 0.6, 4)) * l.wear;
+        let chip = st(0.28, 0.45, t.fbm(p, [26; 2], 4, 0.6, 4)) * l.wear;
         let on = st(0.0045, 0.0080, b.edge + 0.0012 * fine - 0.005 * chip);
         // Das Feuer kam von einer Seite: Jeder Stein ist an einem Ende dunkler
         let end = if b.rnd(1) > 0.5 { b.at.x } else { 1.0 - b.at.x };
@@ -135,7 +135,7 @@ pub fn clapboard(l: &Look) -> Surface {
         let butt = st(0.0022, 0.0010, joint.min(1.0 - joint) * 1.6);
         // Unten am Brett steht das Wasser, dort geht die Farbe zuerst
         let weak = t.fbm(t.warp(p, 15, 0.006, 3), [6, 22], 6, 0.6, 4) + 0.22 * fibre + 0.30 * (b.at.y - 0.6) + 0.25 * k;
-        let cut = 0.72 - 0.85 * l.wear;
+        let cut = 0.70 - 0.62 * l.wear.powf(0.6);
         let gone = st(cut, cut + 0.018, weak).max(butt);
         let curl = st(cut - 0.07, cut, weak) * (1.0 - gone);
         let old = V(0.250, 0.225, 0.195) * (0.75 + 0.4 * b.rnd(3)) * (1.1 - 0.25 * late + 0.35 * fibre);
