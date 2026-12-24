@@ -92,6 +92,8 @@ function M.take_position(b, o)
             end
             if not me.foe.seen then return 0.7, "cannot see the target" end
             if d > wide then return 0.7, "too far" end
+            -- Wer im Trupp eine Aufgabe hat, schleicht nicht nebenbei nach vorn: Er ist gleich selbst dran
+            if me.squad and me.role then return 0.05, "holds its place while another moves" end
             return 0.2, "good place"
         end,
         run = function(me)

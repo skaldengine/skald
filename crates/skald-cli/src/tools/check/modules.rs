@@ -13,7 +13,10 @@ pub fn hints(a: &Assets, sounds: &Sounds) -> Vec<String> {
     let book = Book::load(a).ok();
     let known = |n: &str| book.as_ref().is_some_and(|b| b.sound.get(n).is_some());
     let used = used(&own);
+    // Ohne Waffen in `weapons/` knallt nichts, auch wenn ein anderer Baustein die Schützen mitbringt
+    let armed = files::walk(&a.game.join("weapons")).iter().any(|p| p.extension().is_some_and(|x| x == "toml"));
     used.iter()
+        .filter(|(m, _)| armed || !m.starts_with("skald/shooter/"))
         .flat_map(|(m, text)| played(text).into_iter().map(move |n| (m, n)))
         .filter(|(_, n)| sounds.lacks(n) && !known(n))
         .map(|(m, n)| {

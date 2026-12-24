@@ -195,6 +195,15 @@ impl SimDesc {
             p.is == Machine || p.recipes.is_empty() && p.gives == 0.0,
             "{what}: only a machine has recipes or gives"
         );
+        // Weiter als einen Platz rückt nichts in einem Schritt
+        let (step, name) = match p.is {
+            Belt | Splitter | Tunnel => (self.factory().cell / p.speed * 0.25, "speed"),
+            Wagon => (self.factory().cell / p.speed, "speed"),
+            Arm => (p.seconds * 0.5, "seconds"),
+            _ => (f32::MAX, ""),
+        };
+        let tick = self.time().tick;
+        ensure!(step > tick * 0.99, "{what}: too fast, this {name} needs [time] tick = {step} or less, not {tick}");
         let idle = p.recipes.is_empty() && p.gives == 0.0;
         ensure!(p.is != Machine || !idle, "{what}: a machine needs recipes, or gives for power");
         ensure!(p.sells.is_empty() && p.buys.is_empty() || p.is == Store, "{what}: only a store sells and buys");

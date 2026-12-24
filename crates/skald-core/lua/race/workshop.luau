@@ -48,6 +48,9 @@ local function read()
         if not table.find({ "scale", "add", "set" }, s.how) then
             error(`{rules.file}.toml: slider '{s.name}': how is scale, add or set`, 0)
         end
+        if s.needs and not named[s.needs] then
+            error(`{rules.file}.toml: slider '{s.name}' needs '{s.needs}', and there is no [[part]] of that name`, 0)
+        end
         s.title, s.path, s.step = s.title or s.name, s.path or s.name, s.step or (s.to - s.from) / 10
         table.insert(S.sliders, s)
     end
@@ -138,12 +141,19 @@ function S.remove(make, slot)
     save()
 end
 
+-- Sitzt dieses Teil gerade in irgendeinem Platz?
+local function has(c, name)
+    for _, part in c.fitted do
+        if part == name then return true end
+    end
+    return false
+end
 -- Alle Regler, die man bei diesem Auto stellen darf: { slider, value, missing }
 function S.dials(make)
     local c, out = own(make), {}
     for _, s in S.sliders do
         if not fits(s, make) then continue end
-        local why = if s.needs and not c.fitted[s.needs] then `needs {s.needs}` else nil
+        local why = if s.needs and not has(c, s.needs) then `needs {s.needs}` else nil
         table.insert(out, { slider = s, value = c.tune[s.name], missing = why })
     end
     return out

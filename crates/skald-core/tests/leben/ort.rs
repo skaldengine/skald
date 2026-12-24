@@ -103,3 +103,13 @@ pub fn number(g: &mut Game, code: &str) -> f32 {
     let r = text(g, code);
     r.parse().unwrap_or_else(|_| panic!("{code}: {r}"))
 }
+/// Höchstens drei Sekunden, bis das gilt
+pub fn until(g: &mut Game, a: &Assets, what: &str) {
+    for _ in 0..36 {
+        if text(g, what) == "true" {
+            return;
+        }
+        run(g, a, 5);
+    }
+    panic!("not after three seconds: {what}, {}", text(g, "table.concat(ai.why('ada'), ' ')"));
+}

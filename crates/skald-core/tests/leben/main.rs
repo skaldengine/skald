@@ -7,7 +7,7 @@ mod leib;
 mod ort;
 
 use hilfe::run;
-use ort::{SCENE, number, text, world};
+use ort::{SCENE, number, text, until, world};
 use skald_core::script::Game;
 
 #[test]
@@ -79,7 +79,8 @@ fn the_clock_goes_with_the_sun_until_a_script_sets_it() {
 
 #[test]
 fn a_door_is_locked_at_night_except_for_who_has_the_key() {
-    let scene = SCENE.to_string()
+    // Ohne eigene Fläche reichte das Netz um die Wände herum
+    let scene = SCENE.replace("[nav]\n", "[nav]\narea = [-20, -20, 20, 20]\n")
         + r#"
 [[nav.door]]
 name = "gate"
@@ -196,8 +197,8 @@ fn far_from_the_camera_life_goes_on_and_nobody_jumps() {
     // Am Anfang ist sie dort, wo sie um zehn wäre
     run(g, &a, 5);
     assert_eq!(text(g, "near('ada', -12, 0)"), "true", "{}", text(g, "world:find('ada').pos"));
-    run(g, &a, 60);
-    assert_eq!(text(g, "of('ada').at_spot.name"), "field");
+    // Wie lange sie noch bleibt, ist Zufall, und danach geht sie wieder hin
+    until(g, &a, "of('ada').at_spot ~= nil and of('ada').at_spot.name == 'field'");
     g.eval("cam.pos = v3(0, 2, 200)").unwrap();
     run(g, &a, 90);
     assert_eq!(text(g, "of('ada').trip ~= nil and not world:find('ada').visible"), "true");
@@ -221,6 +222,5 @@ fn far_from_the_camera_life_goes_on_and_nobody_jumps() {
     run(g, &a, 90);
     assert_eq!(text(g, "of('ada').trip.there and near('ada', -12, 0)"), "true");
     g.eval("cam.pos = v3(0, 2, 10)").unwrap();
-    run(g, &a, 60);
-    assert_eq!(text(g, "of('ada').at_spot.name .. ' ' .. tostring(world:find('ada').visible)"), "field true");
+    until(g, &a, "of('ada').at_spot ~= nil and of('ada').at_spot.name == 'field' and world:find('ada').visible");
 }

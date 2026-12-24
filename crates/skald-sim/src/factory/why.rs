@@ -65,12 +65,18 @@ impl Factory {
     fn explain_arm(&self, s: &Stage, r: usize) -> String {
         let (t, p, [from, to]) = (&s.tables[ARMS], self.part(s, ARMS, r), self.hands[r]);
         let name = |e: arms::End| if e.0 == 0 { "nothing".into() } else { self.part(s, e.0, e.1).name.clone() };
+        let m = &s.tables[MACHINES];
+        let full = to.0 == MACHINES && {
+            let p = self.part(s, MACHINES, to.1);
+            matches!(p.is, PartIs::Store | PartIs::Load) && !p.sells_any() && m.u(MADE)[to.1] >= p.desc.holds
+        };
         let does = match t.u(STATE)[r] {
             CARRIES => format!("carries {}", self.good(t.u(HAND)[r])),
             HOLDS => format!("holds {} and finds no room for it", self.good(t.u(HAND)[r])),
             RETURNS => "swings back".into(),
             _ if from.0 == 0 || to.0 == 0 => "has nothing to take from or to give to".into(),
             _ if p.desc.power > 0.0 && self.power.share(self.power.arms[r]) <= 0.0 => "has no power".into(),
+            _ if full => format!("waits: {} is full", name(to)),
             _ => format!("waits: {} has nothing that {} needs", name(from), name(to)),
         };
         format!("{} {r} from {} to {}. {does}.", p.name, name(from), name(to))
