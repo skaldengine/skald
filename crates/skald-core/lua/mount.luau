@@ -186,6 +186,8 @@ function Mount:go(way, dt, c)
         s.sky, s.nose = false, 0
         s.speed = math.min(s.speed, self.o.gallop)
         self:tell("landed")
+    elseif e.flying then
+        s.sky = true -- der Server hat es abheben sehen, hier war es noch am Boden
     end
     if not s.sky and c.jump and e.winged and (s.speed > self.o.trot * 0.9 or not e.grounded) then sky.off(self) end
     if s.sky then sky.go(self, way, dt, c) else gait.go(self, way, dt, c) end

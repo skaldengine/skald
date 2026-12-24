@@ -17,6 +17,8 @@ pub struct Pin {
     vy: f32,
     yaw: f32,
     grounded: bool,
+    /// Ein Tier, das schwimmt, und wer fliegt
+    lift: [bool; 2],
     root_scale: f32,
     clip: Option<(String, f32, f32, bool)>,
     base: String,
@@ -39,6 +41,7 @@ impl Pin {
             vy: c.vy,
             yaw: c.yaw,
             grounded: c.grounded,
+            lift: [c.stance.float, c.stance.fly],
             root_scale: c.root_scale,
             clip,
             base: c.anim.base.name.clone(),
@@ -64,6 +67,7 @@ impl Pin {
         w.float(self.yaw);
         w.float(self.root_scale);
         w.bit(self.grounded);
+        self.lift.iter().for_each(|b| w.bit(*b));
         w.text(&self.base);
         w.bit(self.clip.is_some());
         if let Some((name, t, speed, hold)) = &self.clip {
@@ -86,10 +90,10 @@ impl Pin {
         let some = |r: &mut Reader| if r.bit()? { vec(r) } else { Ok(Vec3::ZERO) };
         let (pos, vel, push) = (vec(r)?, some(r)?, some(r)?);
         let (vy, yaw, root_scale) = (r.float()?, r.float()?, r.float()?);
-        let (grounded, base) = (r.bit()?, r.text(200)?);
+        let (grounded, lift, base) = (r.bit()?, [r.bit()?, r.bit()?], r.text(200)?);
         let clip = if r.bit()? { Some((r.text(200)?, r.float()?, r.float()?, r.bit()?)) } else { None };
         let travel = if r.bit()? { Some(seed(r)?) } else { None };
-        Ok(Self { pos, vel, push, vy, yaw, grounded, root_scale, clip, base, travel })
+        Ok(Self { pos, vel, push, vy, yaw, grounded, lift, root_scale, clip, base, travel })
     }
 }
 fn seed(r: &mut Reader) -> Got<(Seed, Option<Name>)> {
@@ -148,9 +152,11 @@ impl Then {
             _ => false,
         };
         // Im Wasser trägt die Welle jeden ein wenig anders
-        let near = if self.travel.as_ref().is_some_and(|t| t.afloat()) { 0.08 } else { 0.02 };
+        let wet = p.lift[0] || self.travel.as_ref().is_some_and(|t| t.afloat());
+        let near = if wet { 0.08 } else { 0.02 };
         clip && self.kept.base() == p.base
             && self.tag == p.tag()
+            && self.stance.fly == p.lift[1]
             && self.off(p) < near
             && (self.vy - p.vy).abs() < 0.3
             && self.vel.distance(p.vel) < 0.3
@@ -184,6 +190,7 @@ pub fn put(w: &mut World, ent: u32, p: &Pin, then: Option<&Then>, stage: &Stage)
         None => c.stance = Stance { rope: p.pos, last: p.pos, stood: p.grounded, ..Default::default() },
     }
     c.stance.push = p.push;
+    [c.stance.float, c.stance.fly] = p.lift;
     e.pos = p.pos;
     (c.vel, c.vy, c.yaw, c.grounded, c.root_scale) = (p.vel, p.vy, p.yaw, p.grounded, p.root_scale);
     if let Some(b) = base {
