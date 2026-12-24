@@ -24,8 +24,6 @@ impl Model {
     pub fn faces(&self) -> Result<(Vec<Face>, f32)> {
         let f = &self.figure;
         if !f.vertices.is_empty() {
-            // Hinter dem feinen Strahlennetz kann das für die Ferne liegen
-            let near = if self.info.rt_far > 0 { self.info.rt_far as usize } else { f.rt_materials.len() };
             let one = |(t, m): (&[u32], &u32)| {
                 let v = [0, 1, 2].map(|k| &f.vertices[t[k] as usize]);
                 Face {
@@ -36,7 +34,7 @@ impl Model {
                 }
             };
             return Ok((
-                f.rt_indices.chunks_exact(3).zip(&f.rt_materials).take(near).map(one).collect(),
+                f.rt_indices.chunks_exact(3).zip(&f.rt_materials).take(self.near()).map(one).collect(),
                 self.info.rt_error,
             ));
         }
@@ -45,7 +43,12 @@ impl Model {
             (l.first..l.first + l.count).into_par_iter().map(|p| self.part(p as usize)).collect::<Result<_>>()?;
         Ok((parts.iter().flat_map(|p| p.faces(&self.grid)).collect(), l.error))
     }
-    fn handy(&self) -> Option<&RayLevel> {
+    /// Dreiecke einer Figur. Hinter ihrem feinen Strahlennetz kann das für die Ferne liegen
+    pub(super) fn near(&self) -> usize {
+        let (far, all) = (self.info.rt_far as usize, self.figure.rt_materials.len());
+        if far > 0 { far.min(all) } else { all }
+    }
+    pub(super) fn handy(&self) -> Option<&RayLevel> {
         let (r, total) = (self.info.radius, self.info.source_tris);
         let most = if r > 150.0 {
             (total / 2).clamp(2_000, 1_600_000)

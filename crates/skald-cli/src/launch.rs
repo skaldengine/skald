@@ -2,7 +2,7 @@
 use crate::link::Link;
 use std::path::PathBuf;
 
-const ARGS: [(&str, &str); 20] = [
+const ARGS: [(&str, &str); 21] = [
     ("--window", "Play in a window instead of full screen"),
     ("--mute", "No sound"),
     ("--hitches", "Record frames that take too long, for the developer"),
@@ -17,6 +17,7 @@ const ARGS: [(&str, &str); 20] = [
     ("--password TEXT", "Password of the game to join or to host"),
     ("--port NUMBER", "UDP port for --host and --server"),
     ("--scene NAME", "Scene of --server"),
+    ("--players NUMBER", "Most players on --server, default is what the game allows"),
     ("--keep FILE", "What --server remembers, such as a ranking, stays in this file"),
     ("--local", "With --host and --server: only this computer can join"),
     ("--room", "With --host and --server: others join with a code instead of an address"),
@@ -25,13 +26,17 @@ const ARGS: [(&str, &str); 20] = [
     ("--help", "Show this list"),
 ];
 /// Was allein nichts bewirkt, und wozu es gehört
-const NEEDS: [(&str, &str); 5] = [
+const NEEDS: [(&str, &str); 6] = [
     ("--out", "--report"),
     ("--pictures", "--report"),
     ("--watch", "--join"),
     ("--scene", "--server"),
     ("--keep", "--server"),
+    ("--players", "--server"),
 ];
+/// Was es bei einem Spiel nicht gibt, das nur aus einem Server besteht
+const SEEN: [&str; 10] =
+    ["--window", "--mute", "--hitches", "--report", "--out", "--pictures", "--join", "--watch", "--host", "--server"];
 
 #[derive(Default, Debug, PartialEq)]
 pub struct Launch {
@@ -44,6 +49,7 @@ pub struct Launch {
     pub server: bool,
     pub scene: Option<String>,
     pub keep: Option<PathBuf>,
+    pub players: Option<usize>,
     pub link: Link,
 }
 /// `None`: nur die Hilfe zeigen. Der Fehler ist ein fertiger Satz.
@@ -74,6 +80,11 @@ pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, Stri
                 l.link.port = Some(p.parse().map_err(|_| format!("'{p}' is not a port, it has to be 1 to 65535."))?);
             }
             "--scene" => l.scene = Some(next()?),
+            "--players" => {
+                let n = next()?;
+                let some = n.parse::<usize>().ok().filter(|n| *n > 0);
+                l.players = Some(some.ok_or_else(|| format!("'{n}' is not a number of players, 1 is the least."))?);
+            }
             "--keep" => l.keep = Some(next()?.into()),
             "--local" => l.link.local = true,
             "--room" => l.link.room = true,
@@ -88,6 +99,9 @@ pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, Stri
     if let Some((a, b)) = NEEDS.iter().find(|(a, b)| has(a) && !has(b)) {
         return Err(format!("'{a}' only works together with '{b}'."));
     }
+    if let Some(a) = ["--join", "--host", "--report"].iter().find(|a| has(a) && has("--server")) {
+        return Err(format!("'{a}' and '--server' do not go together, a server is only there for others."));
+    }
     if has("--room") && !has("--host") && !has("--server") {
         return Err("'--room' only works together with '--host' or '--server'.".into());
     }
@@ -99,9 +113,10 @@ pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, Stri
     }
     Ok(Some(l))
 }
-/// `name`: Programmdatei, so wie man sie aufruft
-pub fn help(name: &str) -> String {
-    let list: String = ARGS.iter().map(|(a, t)| format!("  {a:<17}{t}\n")).collect();
+/// `name`: Programmdatei, so wie man sie aufruft. `server`: Sie kann nichts anderes sein
+pub fn help(name: &str, server: bool) -> String {
+    let fits = |a: &str| !server || a.split(' ').next().is_none_or(|w| !SEEN.contains(&w));
+    let list: String = ARGS.iter().filter(|a| fits(a.0)).map(|(a, t)| format!("  {a:<17}{t}\n")).collect();
     format!("Usage: {name} [options]\n\n{list}")
 }
 
@@ -125,6 +140,14 @@ mod tests {
         assert!(l.server && l.link.room && l.link.relay_only && l.link.relay.as_deref() == Some("r.example"));
         assert!(start("--join abcd-efgh-jkmn --relay r.example").is_ok());
         assert!(start("--join").unwrap_err().contains("--join") && start("--port x").unwrap_err().contains("port"));
+    }
+    #[test]
+    fn a_server_is_only_there_for_others() {
+        let l = start("--server --players 12 --keep s.json").unwrap().unwrap();
+        assert_eq!((l.players, l.keep), (Some(12), Some("s.json".into())));
+        for s in ["--server --join 10.0.0.2", "--host --server", "--server --players 0", "--host --players 3"] {
+            assert!(start(s).is_err(), "{s}");
+        }
     }
     #[test]
     fn a_report_goes_where_it_is_wanted() {
@@ -154,6 +177,10 @@ mod tests {
     }
     #[test]
     fn help_names_every_argument() {
-        assert!(ARGS.iter().all(|(a, t)| help("Game.exe").contains(a) && help("Game.exe").contains(t)));
+        let h = help("Game.exe", false);
+        assert!(ARGS.iter().all(|(a, t)| h.contains(a) && h.contains(t)));
+        let h = help("Server.exe", true);
+        assert!(h.contains("--room ") && h.contains("--players ") && !h.contains("  --window"));
+        assert!(SEEN.iter().all(|s| ARGS.iter().any(|(a, _)| a.split(' ').next() == Some(*s))));
     }
 }

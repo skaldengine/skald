@@ -68,7 +68,7 @@ fn open(root: &Workspace, game: &str) -> Result<Assets> {
         "'{game}' has no net.toml, so there is nothing to play together. See: skald docs networking"
     );
     let m = a.all_models()?;
-    a.ready(&m)?;
+    a.ready_unseen(&m)?;
     a.load_infos(&m)?;
     // Jeder Lauf für sich, nicht mit den Spielständen von jemandem
     a.saves = Default::default();

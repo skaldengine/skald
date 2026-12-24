@@ -64,11 +64,11 @@ pub struct Opts {
 impl Opts {
     /// Für ein ausgeliefertes Spiel
     #[allow(dead_code)]
-    pub fn of(l: Link, scene: Option<String>, keep: Option<PathBuf>) -> Self {
+    pub fn of(l: Link, scene: Option<String>, keep: Option<PathBuf>, players: Option<usize>) -> Self {
         Self {
             scene,
             port: l.port,
-            players: None,
+            players,
             name: l.name,
             tags: String::new(),
             password: l.password,
