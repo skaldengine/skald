@@ -31,7 +31,7 @@ skald play
 
 **Without a menu**, for example from a terminal on both sides: `skald play --host`, and `skald play --join 192.168.1.20`.
 
-**Over the internet** somebody has to be reachable from outside: forward the UDP port 7461 in the router of the host, or run `skald host` on a rented computer. For ordinary routers a [directory](#hosting-and-finding-games) brings both together without that.
+**Over the internet** most routers let nobody in who was not asked. With a small [relay](#rooms) somewhere that everybody reaches, players meet in a room: `skald play --host --room --relay relay.example.org` prints a code, and `skald play --join K7M2-PX9Q-R4TB --relay relay.example.org` finds it. Without a relay the host has to forward the UDP port 7461 in the router, or `skald host` runs on a rented computer.
 
 **At one screen** choose *Split screen* and press D-pad right on every gamepad that wants to play. Somebody with keys and mouse is always the first.
 
@@ -129,6 +129,9 @@ Without a connection the same script runs as if you were alone on your own serve
 | `hand_over` | false | If the program of the host ends, one of the players goes on as the server. Only with `server`. See [When the host leaves](#when-the-host-leaves) |
 | `version` | `""` | Your own version. The engine also compares the text files of the game |
 | `port` | 7461 | UDP |
+| `directory` | `""` | Computer that keeps the list of open games, see [Hosting and finding games](#hosting-and-finding-games) |
+| `relay` | `""` | Computer that brings [rooms](#rooms) together, `name` or `name:port`. It is only asked when somebody opens a room or joins one |
+| `direct` | true | Whether two players in a room may learn each other's address to play without the relay in between |
 | `with` | none | Ready-made parts for modules of the engine: `["match"]` adds what [`skald/match/online`](matches.md#online) shares. An entry of the same name in your file replaces theirs |
 
 ### `[thing.<name>]`: shared entities
@@ -253,6 +256,7 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `net.pardon()` | Server: let everybody in again who was banned |
 | `net.talk(on)` | While on, the others hear this player, see [Talking](#talking) |
 | `net.can_talk` | This player has allowed a microphone |
+| `net.room` | The code of the [room](#rooms) this game is in, `nil` without one |
 | `net.recording` | The microphone of this player records right now |
 | `net.voice_to(who)` | Server: changes `to` of `[voice]`, for example everybody in the lobby and only the team in the match |
 | `net.stats()` | Ping, loss, kB per second, corrections, delay |
@@ -268,6 +272,7 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `field` `(e, name, new, old)` | everywhere | A field of an entity changed. On a client also when an entity appears whose fields are not at their first value |
 | `takeover` `()` | client | The host left and this program decides from now on, see [When the host leaves](#when-the-host-leaves) |
 | `denied` `(n, why)` | client | The `n`th person at this computer got no place in the game or lost it. The others play on |
+| `room` `(code, why)` | host | The [room](#rooms) is open and others join with this code. If `code` is `nil` there is none, and `why` says the reason in a sentence |
 | `closed` `(why)` | client | The connection ended: `"host left"`, `"kicked: …"`, `"timeout"`, … The game goes on alone |
 
 A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, `sees_all`, `voice` (how loud this player talks right now, 0 to 1), `muted`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
@@ -415,7 +420,7 @@ net.join("192.168.1.20")                                          -- address, ad
 net.leave()
 net.find(function(games) … end)    -- called whenever the list changes: { name, tags, players, most, scene, ping, address, locked, fits }
 net.describe({ tags = "duel, canyon", hidden = false })            -- change what others find while the game runs: name, tags, hidden, public
-net.invite()                       -- text to send to a friend: address and key of this game
+net.invite()                       -- text to send to a friend: address and key of this game, or the code of its room
 ```
 
 `net.find` looks in the local network. `tags` is free text of at most 128 bytes, also for `net.host`: the map, the mode, or whatever helps to choose. `players` counts people, not bots, because bots make room for them. `fits` is false if that game has other files than yours. With `directory = "example.org"` in `net.toml` it also asks that server, and `public = true` lists the game there. The directory is a small program that you run yourself:
@@ -424,7 +429,7 @@ net.invite()                       -- text to send to a friend: address and key 
 skald directory --port 7460
 ```
 
-It knows the open games and nothing about people. What it says is not encrypted, but it answers only senders that have proved their address. It also introduces both sides to each other, so that a player behind an ordinary home router can host without setting up anything. Routers that give every connection a new port are an exception. There the host has to forward the port.
+It knows the open games and nothing about people. What it says is not encrypted, but it answers only senders that have proved their address. It also introduces both sides to each other, so that a player behind an ordinary home router can host without setting up anything. Routers that give every connection a new port are an exception. There a [room](#rooms) helps, or the host has to forward the port.
 
 Nobody needs an account. To decide yourself who may join, start the server with `--tokens key.txt` and hand out tokens from your own login: `skald net token --keys key.txt --name Ada --minutes 5`. A token is valid once.
 
@@ -441,11 +446,42 @@ end)
 
 Somebody whose program crashed gets their old place back, with figure and points, if they join the same game again within `grace` seconds. The engine remembers the place in the folder of the saves until the player leaves on purpose. Whoever closes the window leaves on purpose.
 
+### Rooms
+
+A room is a place at a relay, a small program on a computer that everybody reaches. All of them, the host included, call the relay from inside, so no router has to be set up. Others join with a code instead of an address:
+
+```lua
+local net = require("skald/net")
+net.on("room", function(code, why)
+    if code then show("Your friends join with " .. code) else show("No room: " .. why) end
+end)
+net.host({ room = true })           -- the relay is the one in net.toml, or relay = "relay.example.org"
+net.join("K7M2-PX9Q-R4TB")          -- upper or lower case, with or without the dashes
+```
+
+`net.toml` names the relay with `relay = "relay.example.org"`. A code for another relay is written `K7M2-PX9Q-R4TB@relay.example.org`, and `net.room` and `net.invite()` give it in this form when it is needed. A code never contains letters that are easy to mix up, and with its dashes a typing error is noticed at once.
+
+The game begins over the relay without waiting. In the background both sides then try the direct way through their routers. If that works, which it does with most home routers, the packets go straight from one to the other, the ping gets shorter and the relay has nothing more to do for these two. If the direct way breaks, everything goes over the relay again within two seconds. The game notices none of this. `net.stats()` counts the connections of both kinds as `direct` and `relayed`.
+
+For a direct way two players have to learn each other's internet address. With `direct = false` in `net.toml`, `net.host({ room = true, direct = false })`, `net.join(code, { direct = false })` or `--relay-only` nobody learns the address of that player except the relay.
+
+**Running a relay.** Nobody runs one for you, and Skald knows none by itself. Every computer with an address of its own will do, such as the smallest rented one:
+
+```sh
+skald net relay --port 7459
+```
+
+It needs no game, no graphics card and no database, and only this one UDP port. One relay serves any number of games. `--rooms` (1000), `--room-rate` (1500 kB per second for one room) and `--rate` (12,000 kB per second in total) keep the bill small. Every ten seconds it prints how many rooms and connections there are, but neither addresses nor codes. If it is started again, running games find their way back by themselves.
+
+What a relay learns are the internet addresses of the players, when they play and how much they send. It cannot read what they send: half of the code is a secret that is part of the encryption and is never sent to the relay. That secret is short enough to type, so somebody who runs a relay and lets computers guess for days could find it and then step in between new players. If you do not trust the relay that far, add a password of some length. And do not put the code where strangers can read it.
+
+With `hand_over = true` a room outlives its host: the successor takes over the room, the code stays the same, and nobody has to be reachable from outside. See the next section.
+
 ### When the host leaves
 
 If the program of the host ends, the game ends for the others with the event `closed`, and each goes on alone. With `hand_over = true` in `net.toml` one of the players becomes the server instead, and the others find it by themselves. If the host closes the game that takes about as long as a ping, after a crash or a broken line about six seconds. Everything stays where it is: figures, shared entities, `net.state`, fields and places.
 
-The server names the successor in advance: a player whom the others can reach by the address the server sees, and among those the one with the shortest ping. That program gets everything that `for = "all"` allows, however far away it is. It hears `takeover`, `net.server` turns true for it, and then `leave` for everybody who did not come along, and `back` for each player who has arrived.
+The server names the successor in advance: a player whom the others can reach by the address the server sees or in the same [room](#rooms), and among those the one with the shortest ping. That program gets everything that `for = "all"` allows, however far away it is. It hears `takeover`, `net.server` turns true for it, and then `leave` for everybody who did not come along, and `back` for each player who has arrived.
 
 ```lua
 -- What only the server knew has to be found again. Keep it in net.state, in fields or on the entities themselves
@@ -460,7 +496,8 @@ end)
 - The successor could change its program and so cheat, as every player who hosts can. For ranked matches use a server of your own.
 - With `--tokens` nobody new can come in after the change, because only you can check a token.
 - The game is no longer in the lists. `net.describe({ name = "Friday", hidden = false, public = true })` puts it there again.
-- Behind routers that give every connection a new port the others do not find the successor.
+- Behind routers that give every connection a new port the others do not find the successor, except in a [room](#rooms).
+- A successor is found by those who came the same way. If some joined with the code of a room and others with an address, only those of the kind of the successor come along.
 
 `skald net sim --players 4 --host-leaves 10` shows whether your game survives it.
 
@@ -477,25 +514,26 @@ A server sends each player only what changed, and at most `budget` kB per second
 
 | | |
 |---|---|
-| `skald host` | Server without graphics: no pictures, no sound, no cloth, and `draw` is not called. `--scene`, `--port`, `--players`, `--name`, `--tags`, `--password`, `--tokens`, `--directory`, `--keep`, `--local` (only this computer) |
-| `skald play --join <address>`, `--host` | Also with `skald dev`. `--name` sets the name of the player, `--watch` only watches |
+| `skald host` | Server without graphics: no pictures, no sound, no cloth, and `draw` is not called. `--scene`, `--port`, `--players`, `--name`, `--tags`, `--password`, `--tokens`, `--directory`, `--room`, `--relay`, `--relay-only`, `--keep`, `--local` (only this computer) |
+| `skald play --join <address>`, `--host` | Also with `skald dev`. `--name` sets the name of the player, `--watch` only watches. `--host --room` opens a [room](#rooms), `--join` also takes its code, `--relay` names the relay |
 | `skald directory` | The list of open games |
-| `skald net sim` | Server and clients in one process over a simulated line, faster than real time: `--players`, `--loss` (%), `--delay` (ms there and back), `--jitter` (ms), `--reorder` (%), `--duplicate` (%), `--limit` (kB/s), `--watchers`, `--host-leaves` (seconds), `--bot`, `--seconds`, `--scene` |
+| `skald net relay` | A [relay](#rooms) for rooms: `--port`, `--rooms`, `--room-rate`, `--rate`, `--local` |
+| `skald net sim` | Server and clients in one process over a simulated line, faster than real time: `--players`, `--loss` (%), `--delay` (ms there and back), `--jitter` (ms), `--reorder` (%), `--duplicate` (%), `--limit` (kB/s), `--watchers`, `--host-leaves` (seconds), `--relay` (everything goes through a relay), `--bot`, `--seconds`, `--scene` |
 | `skald net stats` | The connections of the running dev mode |
 | `skald net find` | Games in the local network and in the directory |
 | `skald net token` | A key for `skald host --tokens`, and tokens for players |
 
-`skald host` prints one line of JSON per event and reads commands from its input: `stats`, `quit`, and anything else is run as Luau, for example `net.kick(net.players[2])`.
+`skald host` prints one line of JSON per event and reads commands from its input: `stats`, `quit`, and anything else is run as Luau, for example `net.kick(net.players[2])`. With `--room` a line `{"event":"room","join":"K7M2-…"}` follows as soon as the relay has answered.
 
 A server forgets its [`store`](scripting.md#store) when it ends. With `--keep standings.json` it reads it from this file at the start and writes it there within a second of every change. Give every server a file of its own.
 
-A finished game from `skald build` knows `--join <address>`, `--watch`, `--host`, `--server` (no window), `--scene`, `--name`, `--password`, `--port`, `--keep` and `--local`.
+A finished game from `skald build` knows `--join <address>`, `--watch`, `--host`, `--server` (no window), `--scene`, `--players`, `--name`, `--password`, `--port`, `--room`, `--relay`, `--relay-only`, `--keep` and `--local`. For a rented computer `skald build --server` makes a [much smaller package](shipping.md#a-server-by-itself) that is only a server.
 
 In the dev mode a changed file starts the scene again for everybody, the connections stay. Changes in `net.toml` only count after `net.leave()` and `skald restart`. `skald rewind` works only without a connection.
 
 A connected game does not stand still: `skald pause` and an unfocused window only take the input away, `skald dev --headless` runs on in real time, and `skald press` and `skald step` take as long as the time they cover. `skald rewind` needs a game that is not connected.
 
-With `SKALD_NET=local` in the environment every program speaks only with this computer. Use it for tests.
+With `SKALD_NET=local` in the environment every program speaks only with this computer, also with no relay elsewhere. Use it for tests. A room can be tried on one computer: `skald net relay --local`, then `skald host --room --relay 127.0.0.1 --local` and `skald play --join CODE --relay 127.0.0.1 --local`.
 
 `skald net sim` prints how far clients were from the truth, how often and how far figures were corrected, bytes per second and kind, and the slowest step. It fails if a script fails, a client is thrown out or, with `rollback`, the states differ. The simulation is computed from a seed, so the same command gives the same result.
 
@@ -515,7 +553,9 @@ The test ends with the first `fail`, or when all clients have passed.
 
 ## Safety
 
-Every connection is encrypted (Noise `NXpsk2` with X25519, ChaCha20-Poly1305 and BLAKE2s). An invitation, the local network and the directory carry the key of the server, so nobody in between can pretend to be it. With an address alone the connection is encrypted, but the client has to trust whoever answers. A password is part of the encryption and is never sent.
+Every connection is encrypted (Noise `NXpsk2` with X25519, ChaCha20-Poly1305 and BLAKE2s). An invitation, the local network and the directory carry the key of the server, so nobody in between can pretend to be it. With an address alone the connection is encrypted, but the client has to trust whoever answers. A password is part of the encryption and is never sent. The same goes for the secret half of the code of a [room](#rooms): whoever does not have the code cannot come in, and the relay cannot listen. What a relay could do with a lot of time stands under [Rooms](#rooms).
+
+Nothing speaks with the outside by itself. A relay is only called by who opens a room or joins with a code, a directory only by who looks for games or lists one.
 
 A server answers a stranger with less than it received and remembers nothing until the sender has proved its address. Each address and the server as a whole have limits for new connections and packets. A client can only send input and the messages that `net.toml` allows, in the types and as often as it says. Whatever a client sends that does not fit is dropped and counted, and somebody who keeps doing it is thrown out. If a message names an entity its sender may not see, the script gets `nil` in its place. Asking for the whole world again and again also ends with being thrown out.
 
