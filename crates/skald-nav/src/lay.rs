@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, VecDeque};
 /// dass sein Weg dort nicht mehr entlangführt
 const REST: u32 = 8;
 
+#[derive(Clone)]
 pub(crate) enum Lay {
     /// Ecke des Rechtecks aus Kacheln und seine Kanten
     Fixed { corner: (i32, i32), size: (i32, i32) },

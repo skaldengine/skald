@@ -75,23 +75,12 @@ impl Scape {
             region_tick: self.region_tick,
         }
     }
-    /// Zurück, und an welchen Stellen nun wieder eine Pflanze steht oder doch keine mehr
-    pub fn go_back(&mut self, k: &Rooted) -> Vec<Vec3> {
+    pub fn go_back(&mut self, k: &Rooted) {
         let k = k.clone();
-        let mut spots = vec![];
-        for (now, then) in [(&self.felled, &k.felled), (&self.torn, &k.torn)] {
-            if Arc::ptr_eq(now, then) {
-                continue;
-            }
-            let (land, flora) = (&self.country.land, &self.country.flora);
-            let ids = now.symmetric_difference(then);
-            spots.extend(ids.filter_map(|id| flora.plant(land, *id)).map(|p| p.pos));
-        }
         (self.trunks, self.felled, self.torn, self.fallen) = (k.trunks, k.felled, k.torn, k.fallen);
         (self.next, self.tick) = (k.next, k.tick);
         (self.places, self.region_tick) = (k.places, k.region_tick);
         self.count_gone();
-        spots
     }
     /// Pflanze, zu der dieser Körper gehört
     pub fn plant_of(&self, body: u32) -> Option<u64> {

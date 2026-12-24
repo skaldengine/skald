@@ -37,6 +37,8 @@ impl AirDesc {
         Chunk::new(&|low, size| hit(c + low + size * 0.5, size * 0.5 + self.radius), s)
     }
 }
+/// Eine Kopie teilt sich die Stücke mit ihm
+#[derive(Clone)]
 pub struct Air {
     pub desc: AirDesc,
     chunks: Vec<Option<Arc<Chunk>>>,

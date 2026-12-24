@@ -6,6 +6,7 @@ mod cover;
 mod door;
 mod far;
 mod flaws;
+mod keep;
 mod nav;
 mod places;
 mod roam;
@@ -17,6 +18,7 @@ mod walk;
 
 pub use cover::{Cover, Guard, Hide};
 pub use door::Door;
+pub(crate) use keep::Mark;
 pub use nav::{Nav, Net};
 pub use places::{Doubt, Place};
 pub use seek::{Found, Seek, Test};

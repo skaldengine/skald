@@ -43,10 +43,11 @@ pub struct Hide {
     pub cover: Cover,
     pub score: f32,
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Covers {
     on: bool,
-    tiles: BTreeMap<(i32, i32), Vec<Cover>>,
+    /// Festgehaltene Stände teilen sie sich, solange sich nichts ändert
+    tiles: Arc<BTreeMap<(i32, i32), Arc<Vec<Cover>>>>,
     /// Kacheln, die neu müssen
     due: BTreeSet<(i32, i32)>,
 }
@@ -60,7 +61,7 @@ impl Covers {
     pub fn forget(&mut self, list: &[(i32, i32)]) {
         for t in list {
             self.due.remove(t);
-            self.tiles.remove(t);
+            Arc::make_mut(&mut self.tiles).remove(t);
         }
     }
 }
@@ -105,7 +106,7 @@ impl Nav {
         let mut rims: Vec<((i32, i32), Vec3, Vec3)> = vec![];
         for t in &list {
             self.covers.due.remove(t);
-            self.covers.tiles.remove(t);
+            Arc::make_mut(&mut self.covers.tiles).remove(t);
             let m = &self.nets[0].mesh;
             let Some(slot) = m.slot(*t) else { continue };
             for (a, b, mid) in m.shut(slot) {
@@ -145,7 +146,8 @@ impl Nav {
             // Vorbeischauen kann nur, wer dort auch stehen kann
             let stand = |side: f32| m.nearest(*at + right(*dir) * side, 0.3, 0.6).is_some();
             let lean = [!low && h[4].is_none() && stand(-STEP), !low && h[5].is_none() && stand(STEP)];
-            self.covers.tiles.entry(*tile).or_default().push(Cover { at: *at, dir: *dir, low, lean });
+            let all = Arc::make_mut(&mut self.covers.tiles).entry(*tile).or_default();
+            Arc::make_mut(all).push(Cover { at: *at, dir: *dir, low, lean });
         }
     }
     /// Alles bekannte im Umkreis
@@ -153,7 +155,7 @@ impl Nav {
         let r = &self.nets[0].mesh.raster;
         let (x, z) = ([at.x - reach, at.x + reach].map(|v| r.tile(v)), [at.z - reach, at.z + reach].map(|v| r.tile(v)));
         let all = self.covers.tiles.range((x[0], i32::MIN)..=(x[1], i32::MAX));
-        let all = all.filter(|(t, _)| (z[0]..=z[1]).contains(&t.1)).flat_map(|(_, c)| c);
+        let all = all.filter(|(t, _)| (z[0]..=z[1]).contains(&t.1)).flat_map(|(_, c)| c.iter());
         all.filter(|c| c.at.distance_squared(at) < reach * reach).copied().collect()
     }
     /// Plätze hinter Fahrzeugen, die gerade stehen

@@ -5,6 +5,7 @@ use super::{
     cover::Covers,
     door::Door,
     far::chart,
+    keep::Shelf,
     roam::Roam,
     tend::Job,
 };
@@ -19,7 +20,7 @@ use rayon::prelude::*;
 use skald_nav::{Far, Filter, Jump, JumpKind, Mark, Mesh, OWN, Raster, Scratch, Spot};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 
 /// Netz für eine Größe
@@ -46,13 +47,15 @@ pub struct Nav {
     /// Kacheln, die neu müssen, und die Bilder, seit denen dort Ruhe ist
     pub(super) dirty: BTreeMap<(i32, i32), u32>,
     pub(super) job: Option<Job>,
+    /// Abbild der Kacheln, wie sie gerade sind, sobald jemand eins wollte
+    pub(super) shelf: OnceLock<Arc<Shelf>>,
     /// Das Netz wandert mit. `None`: Es liegt auf einer festen Fläche
     pub(super) roam: Option<Roam>,
     pub(super) land: Option<Arc<Height>>,
     pub(super) wet: Arc<skald_render::WaterSet>,
     /// Die davon, die zu einer Landschaft gehören
     pub(super) lakes: Vec<skald_render::WaterDesc>,
-    pub(super) grove: Option<Grove>,
+    pub(super) grove: Option<Arc<Grove>>,
     pub scratch: Scratch,
     pub sky: Option<Sky>,
     /// Deckung an den Rändern des ersten Netzes, sobald jemand danach fragt
@@ -83,7 +86,7 @@ impl World {
                 log::warn!("the navigation mesh could not be stored in {f}, so every start builds it again: {e:#}");
             }
         }
-        nav.sky = nav.desc.air.map(|d| Sky::new(d, self, nav.grove.clone()));
+        nav.sky = nav.desc.air.map(|d| Sky::new(d, self, nav.grove.as_deref().cloned()));
         nav.store = Default::default();
         self.phys.take_touched();
         self.ai.nav = Some(Box::new(nav));
@@ -117,11 +120,12 @@ impl Nav {
             keys: BTreeMap::new(),
             dirty: BTreeMap::new(),
             job: None,
+            shelf: OnceLock::new(),
             roam,
             land: w.height.clone(),
             wet: w.water.clone(),
             lakes: w.scape.as_ref().map_or(vec![], |s| s.waters().to_vec()),
-            grove: Grove::new(w),
+            grove: Grove::new(w).map(Arc::new),
             scratch: Scratch::default(),
             sky: None,
             covers: Default::default(),
@@ -190,6 +194,7 @@ impl Nav {
         fresh
     }
     pub(super) fn install(&mut self, made: Vec<super::bake::Made>) {
+        self.shelf.take();
         let mut by: Vec<Vec<_>> = self.nets.iter().map(|_| vec![]).collect();
         for (n, key, tile) in made {
             // Inzwischen kann jeder dort weggegangen sein
