@@ -65,7 +65,7 @@ impl World {
         let anchor = |k: usize| !loose && shards.pieces[k].low <= shards.anchor;
         let chips: Vec<Chip> = own
             .into_iter()
-            .zip(&chips)
+            .zip(chips)
             .enumerate()
             .map(|(k, (body, c))| Chip { body, lump: 0, mass: c.2, anchor: anchor(k) })
             .collect();

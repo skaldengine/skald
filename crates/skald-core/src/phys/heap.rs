@@ -114,7 +114,19 @@ mod tests {
         let chips: Vec<_> = (0u32..).zip(&s.pieces).map(|(k, x)| (k, x.mid, 100.0)).collect();
         let (at, vel, spin) = ((Vec3::ZERO, Quat::IDENTITY), Vec3::ZERO, Vec3::ZERO);
         let (chips, shells, scale) = (&chips[..], &shells, Vec3::ONE);
-        p.add_clump(&NewClump { id: 5, at, vel, spin, fixed: true, chips, shells, scale, kind: 0, kinds: &[] });
+        p.add_clump(&NewClump {
+            id: 5,
+            at,
+            vel,
+            spin,
+            fixed: true,
+            chips,
+            shells,
+            scale,
+            kind: 0,
+            layer: "",
+            kinds: &[],
+        });
         let d = ColliderDesc { shape: "box".into(), size: vec![0.2, 0.2, 0.2], ..Default::default() };
         for (id, y) in [(7, 1.2), (8, 1.61)] {
             p.dynamic(id, &d, "", Vec3::Y * y, Quat::IDENTITY, Vec3::ONE, 40.0).unwrap();
@@ -131,8 +143,19 @@ mod tests {
         p.listen();
         let (at, vel, spin) = ((Vec3::ZERO, Quat::IDENTITY), Vec3::ZERO, Vec3::ZERO);
         let (chips, shells, scale) = (&[(0, s.pieces[0].mid, 200.0)][..], &shells, Vec3::ONE);
-        let (h, _) =
-            p.add_clump(&NewClump { id: 5, at, vel, spin, fixed: false, chips, shells, scale, kind: 0, kinds: &[] });
+        let (h, _) = p.add_clump(&NewClump {
+            id: 5,
+            at,
+            vel,
+            spin,
+            fixed: false,
+            chips,
+            shells,
+            scale,
+            kind: 0,
+            layer: "",
+            kinds: &[],
+        });
         assert!(p.rocks().len() == 1 && p.take_touched().is_empty());
         p.put_clump(h, (Vec3::X * 4.0, Quat::IDENTITY));
         p.lay_down(h, 5);

@@ -1,6 +1,6 @@
 //! Was einen trägt und was in der Nähe ist, und der Zustand als JSON für `skald query` und Tests.
 use super::{CHAR, Entity, LOOSE, World, lights::aim};
-use crate::{phys::Ground, scene::LightDesc};
+use crate::{input::Bits, phys::Ground, scene::LightDesc};
 use glam::{Mat4, Vec3};
 use serde_json::{Value, json};
 use skald_render::Shape;

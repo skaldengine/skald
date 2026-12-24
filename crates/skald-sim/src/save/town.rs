@@ -2,7 +2,7 @@
 use crate::{
     Clock,
     ground::Ground,
-    roads::{Curve, Roads, Round, Traffic},
+    roads::{Roads, Round, Traffic},
     rule::Stage,
     table::{Id, X, Z},
     town::{Books, Town, col, undo::Log},
@@ -176,6 +176,7 @@ fn unruns(v: &[(u8, u32)]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::roads::Curve;
     #[test]
     fn points_find_their_street_again() {
         let mut roads = crate::roads::tests::grid(3);

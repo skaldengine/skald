@@ -1,5 +1,5 @@
 //! Spuren im Spielstand: die jüngsten, so tief, wie sie gerade noch sind.
-use super::{Mark, Marks};
+use super::Marks;
 use crate::Stamp;
 use anyhow::{Result, ensure};
 use glam::Vec2;
@@ -51,6 +51,7 @@ impl Marks {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Mark;
     use super::*;
     #[test]
     fn a_save_keeps_tracks_as_deep_as_they_are() {

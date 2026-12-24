@@ -2,8 +2,6 @@
 //! nebeneinander, siehe `[[zone]]`.
 mod dug;
 
-pub use dug::Changed;
-
 use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
 use skald_files as files;

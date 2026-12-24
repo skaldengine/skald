@@ -95,12 +95,6 @@ pub(super) fn clear_ones(mats: &[(String, MaterialDesc)]) -> BTreeSet<String> {
     mats.iter().filter(|m| m.1.glass.as_ref().is_some_and(clear)).map(|m| m.0.clone()).collect()
 }
 
-/// Alle Materialien aus klarem Glas
-pub(super) fn clear_ones(mats: &[(String, skald_render::MaterialDesc)]) -> BTreeSet<String> {
-    let clear = mats.iter().filter(|m| m.1.glass.as_ref().is_some_and(clear));
-    clear.map(|m| m.0.clone()).collect()
-}
-
 impl World {
     /// Ist dieses Ding eine klare Scheibe? Nur, wenn alles daran aus klarem Glas ist
     pub(crate) fn is_clear(&self, id: u32) -> bool {

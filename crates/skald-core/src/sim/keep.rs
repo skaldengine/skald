@@ -4,7 +4,6 @@ use crate::{
     save::{bytes, text},
     world::World,
 };
-use anyhow::Result;
 use serde_json::{Value, json};
 use skald_sim::Sim;
 

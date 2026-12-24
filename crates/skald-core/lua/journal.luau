@@ -95,8 +95,8 @@ function J.pages.codex()
     if now.picture then table.insert(d, 1, U.image({ image = now.picture, h = 280 })) end
     return book(rows, d)
 end
--- Ohne maps/<szene>.toml: J.map({ picture = "map_camp", from = { x, z }, to = { x, z }, who = held }), Bild aus ui/, die
--- Ecken links oben und rechts unten
+-- Ohne maps/<szene>.toml: J.map({ picture = "map_camp", from = { x, z }, to = { x, z }, who = held }), Bild aus
+-- ui/, die Ecken links oben und rechts unten
 function J.map(m)
     local map = require("skald/map")
     local old = J.maps[world.scene]

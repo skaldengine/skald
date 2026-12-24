@@ -61,7 +61,9 @@ local function list(all)
             pad = { 10, 14 },
             gap = 12,
             edge = 0,
-            more = if r.can then function() P.amount(r.name, craft.most(r.id), function(n) go(r.id, n) end) end else nil,
+            more = if r.can
+                then function() P.amount(r.name, craft.most(r.id), function(n) go(r.id, n) end) end
+                else nil,
             U.icon({ icon = d.icon, size = 22, color = if r.can then P.rare(d.rare) or C.accent else C.dim }),
             U.text(r.name .. (if r.count > 1 then ` ×{r.count}` else ""), "small", {
                 w = "grow",

@@ -191,8 +191,19 @@ mod tests {
         let (at, scale) = ((Vec3::ZERO, Quat::IDENTITY), Vec3::ONE);
         let mut stops = |id: u32, layer: &str| {
             let (vel, spin) = (Vec3::ZERO, Vec3::ZERO);
-            let new =
-                NewClump { id, at, vel, spin, fixed: true, chips: &chips, shells: &shells, scale, kind: 0, layer };
+            let new = NewClump {
+                id,
+                at,
+                vel,
+                spin,
+                fixed: true,
+                chips: &chips,
+                shells: &shells,
+                scale,
+                kind: 0,
+                layer,
+                kinds: &[],
+            };
             let (h, own) = p.add_clump(&new);
             p.split_clump(h, &own[1..], id);
             // Fühler einer Figur: am Rest, der steht, und am Stück, das fällt

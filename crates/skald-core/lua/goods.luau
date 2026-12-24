@@ -84,7 +84,8 @@ local function take(text)
     if K and s.skills then
         local had = K.points()
         K.set("", s.skills)
-        if K.points() ~= had then emit("skill_points", { points = K.points(), change = K.points() - had, whose = "" }) end
+        local now = K.points()
+        if now ~= had then emit("skill_points", { points = now, change = now - had, whose = "" }) end
     end
     if s.recipes then require("skald/craft").set("", s.recipes) end
     if s.level then V.take(s.level) end

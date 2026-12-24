@@ -3,6 +3,7 @@
 mod access;
 mod act;
 mod beast;
+mod boot;
 mod bot;
 mod camera;
 mod car;

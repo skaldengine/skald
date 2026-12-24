@@ -2,7 +2,7 @@
 //! Bauch, eine andere für die Kante über dem Kopf. Den Weg und die Griffe bestimmt weiter die ertastete Geometrie.
 use super::{clips, ctx::wrap, way::Way};
 use crate::anim::{Acts, Clip, ClipSet, FITS, Want, beat, beat_at, choose};
-use glam::{Quat, Vec3};
+use glam::Quat;
 use std::sync::Arc;
 
 /// Welche Aufnahmen zur Wahl stehen
@@ -84,6 +84,7 @@ mod tests {
     };
     use super::*;
     use crate::anim::{ActDesc, climber};
+    use glam::Vec3;
 
     #[test]
     fn the_height_decides_and_the_way_keeps_its_ends() {

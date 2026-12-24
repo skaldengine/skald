@@ -11,8 +11,8 @@ mod track;
 mod weave;
 
 pub(super) use outlook::outlook_name;
-pub(super) use shards::whole;
 pub use outlook::{OutlookInfo, is_outlook};
+pub(super) use shards::whole;
 pub use shards::{ShardNames, shard_name};
 pub(super) use weave::fabrics;
 

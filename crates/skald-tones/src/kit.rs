@@ -5,7 +5,7 @@ use crate::{
 };
 use skald_sound::{
     dsp::{Noise, Slow},
-    synth::{self, Synth},
+    synth,
 };
 use std::f32::consts::TAU;
 

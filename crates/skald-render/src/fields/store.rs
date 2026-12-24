@@ -1,6 +1,6 @@
 //! Felder auf der Karte und was die Shader über sie wissen müssen.
 use super::{
-    BLOCK, Field,
+    BLOCK,
     crowd::Herd,
     kinds::{has_own, kind, snow, widest},
     laid::{GONE, Laid},

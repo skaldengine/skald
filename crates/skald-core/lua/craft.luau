@@ -52,7 +52,9 @@ function C.can(id, n, at)
     local d, p = recipe(id), bag.now()
     n = n or 1
     if d.at and (at or C.at[whose.now]) ~= d.at then return false, "at" end
-    if not C.knows(id) or d.when and not logic.check(d.when, "recipes.toml, '" .. id .. "'") then return false, "when" end
+    if not C.knows(id) or d.when and not logic.check(d.when, "recipes.toml, '" .. id .. "'") then
+        return false, "when"
+    end
     for _, tool in d.tools do
         if not p:has(tool) then return false, "tools" end
     end

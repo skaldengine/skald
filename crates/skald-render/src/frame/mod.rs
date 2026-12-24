@@ -241,7 +241,7 @@ impl Renderer {
         cmd.join()?;
         p.hair.record(cmd, &self.gpu, &x)?;
         let was = p.cards.behind(&x);
-        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), &p.glass, was);
+        p.lighting.record(cmd, &x, &self.quality, p.geometry.clusters().addr, &p.glass, was);
         if !p.reference.record(cmd, &x) {
             p.denoise.record(cmd, &x, self.quality.denoise, was);
         }
@@ -254,7 +254,7 @@ impl Renderer {
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         // Vor Glas, Wasser und Teilchen: Sie alle fragen die Tiefe, was vor ihnen steht
         p.cards.record(cmd, &x, &p.fog, now)?;
-        p.screens.record(cmd, &x, ScreenAt::Solid, p.geometry.visible())?;
+        p.screens.record(cmd, &x, ScreenAt::Solid, p.geometry.clusters().addr)?;
         p.glass.prepare(cmd, &x, &p.fog);
         fx.record(cmd, &x, &p.water, (&self.res.meshes, self.quality.smoke, self.live))?;
         p.volumes.record(cmd, &x, &self.res.volumes)?;
@@ -268,12 +268,12 @@ impl Renderer {
         p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), smoke);
         p.motes.record(cmd, &x, &p.fog);
         p.haze.record(cmd, &x, &*fx, &p.glass, false)?;
-        p.screens.record(cmd, &x, ScreenAt::Before, p.geometry.visible())?;
+        p.screens.record(cmd, &x, ScreenAt::Before, p.geometry.clusters().addr)?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };
             let rest = p.post.record(cmd, &x, taste, &self.luts);
-            p.screens.record(cmd, &x, ScreenAt::After, p.geometry.visible())?;
+            p.screens.record(cmd, &x, ScreenAt::After, p.geometry.clusters().addr)?;
             p.snap.record(cmd, &x.t.full.ldr, self.n)?;
             anyhow::Ok(rest)
         })?;
@@ -287,7 +287,7 @@ impl Renderer {
             anyhow::Ok(())
         })?;
         #[cfg(feature = "editor")]
-        p.editor.record(cmd, &x, things, p.geometry.visible(), eye.vp_clean, self.n);
+        p.editor.record(cmd, &x, things, p.geometry.clusters().addr, eye.vp_clean, self.n);
         self.lists = lists;
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos, time: v.time };
         Ok(())

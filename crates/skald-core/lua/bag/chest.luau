@@ -1,4 +1,5 @@
--- Eine Truhe: links ihr Inhalt, rechts die eigene Tasche. Bestätigen legt alles davon hinüber, menu_more fragt, wie viele.
+-- Eine Truhe: links ihr Inhalt, rechts die eigene Tasche. Bestätigen legt alles davon hinüber, menu_more
+-- fragt, wie viele.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
 local bag = require("skald/bag")

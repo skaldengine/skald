@@ -1,10 +1,10 @@
 //! Befehle: alles, was von außen an einer Simulation geändert wird. Schritte und Befehle in derselben Reihenfolge
 //! ergeben überall dasselbe, darum gibt es keinen anderen Weg hinein. Rechnen mehrere Programme dieselbe Stadt,
-//! schreibt [`Past`] sie mit.
+//! schreibt [`crate::together::Past`] sie mit.
 mod grant;
 mod parts;
 
-use crate::{Id, Sim, rule::CELLS, share::Wish, table::Data, together::Past, town::col::HOUSES};
+use crate::{Id, Sim, rule::CELLS, share::Wish, table::Data, town::col::HOUSES};
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec2;
 use serde::{Deserialize, Serialize};

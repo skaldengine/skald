@@ -1,7 +1,6 @@
 //! Gegrabener Boden: Welche Kacheln und welches Gras nicht mehr stimmen, seit sich im Spiel etwas geändert hat. Bis die
 //! neue Kachel da ist, bleibt die alte stehen, sonst klaffte dort für ein paar Bilder ein Loch oder die gröbere.
 use super::{hands::Done, stream::LandStream};
-use glam::Vec2;
 use skald_land::{Dug, dig::Area, tile::Key};
 use std::{
     collections::{HashSet, VecDeque},
@@ -79,6 +78,7 @@ impl LandStream {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glam::Vec2;
     use skald_land::{Dig, dig::Rooms};
     #[test]
     fn only_tiles_near_a_hole_are_out_of_date() {

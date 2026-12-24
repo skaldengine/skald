@@ -87,7 +87,8 @@ local function body(mode, done)
                 done(function() save.load(h.slot) end)
                 return
             end
-            P.ask(tr("ui.save_over", nil, "Overwrite this save?"), tr("ui.save", nil, "Save"), function() write(h.slot) end)
+            local yes = tr("ui.save", nil, "Save")
+            P.ask(tr("ui.save_over", nil, "Overwrite this save?"), yes, function() write(h.slot) end)
         end
         local function delete()
             P.ask(tr("ui.save_delete", nil, "Delete this save for good?"), tr("ui.delete", nil, "Delete"), function()
@@ -103,7 +104,9 @@ end
 function X.open(mode, o)
     o = o or {}
     mode = mode or "load"
-    if mode ~= "save" and mode ~= "load" then error(`the page of saves opens with "save" or "load", not "{mode}"`, 2) end
+    if mode ~= "save" and mode ~= "load" then
+        error(`the page of saves opens with "save" or "load", not "{mode}"`, 2)
+    end
     refresh()
     -- Erst schließen, damit die Zeit wieder läuft, dann laden
     local after = nil

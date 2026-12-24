@@ -34,7 +34,8 @@ fn saws(k: &mut Kit, hz: f32, secs: f32, n: usize, off: f32, cut: impl Fn(f32) -
         let way = move |t: f32| hz * (1.0 + 0.0035 * (t * 2.0).min(1.0) * sine((t * rate + at).fract()));
         let mut b = k.rough(secs, hz, way);
         let turn = (at * HZ / hz) as usize;
-        b.x.rotate_left(turn.min(b.x.len()));
+        let turn = turn.min(b.x.len());
+        b.x.rotate_left(turn);
         for (s, o) in o.iter_mut().enumerate() {
             let side = if s == 0 { 1.0 - 0.7 * u } else { 1.0 + 0.7 * u };
             o.x.iter_mut().zip(&b.x).for_each(|(o, x)| *o += x * side / n as f32);

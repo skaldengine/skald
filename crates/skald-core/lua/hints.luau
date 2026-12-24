@@ -1,5 +1,6 @@
 -- Hinweise, die lehren, wie das Spiel geht, aus hints.toml: Jeder erscheint, wenn er gebraucht wird, und geht, sobald
--- der Spieler getan hat, was dasteht. Danach kommt er nicht wieder, auch nicht in einem neuen Spiel (im Profil gemerkt).
+-- der Spieler getan hat, was dasteht. Danach kommt er nicht wieder, auch nicht in einem neuen
+-- Spiel (im Profil gemerkt).
 local logic = require("skald/logic")
 local U = require("skald/ui")
 local M = require("skald/motion")

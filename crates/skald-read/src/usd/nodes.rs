@@ -13,7 +13,6 @@ use crate::{
 };
 use anyhow::{Result, ensure};
 use glam::{Mat4, Quat, Vec2, Vec3};
-use serde_json::json;
 use std::{collections::HashMap, f32::consts::FRAC_PI_2, iter::successors, rc::Rc};
 
 /// Etwas aus der Datei an seinem Knoten

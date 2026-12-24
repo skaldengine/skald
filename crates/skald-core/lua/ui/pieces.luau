@@ -63,7 +63,8 @@ function P.tile(e, o)
         own.color = if e.off then { 1, 1, 1, 0.35 } else { 1, 1, 1, 1 }
         table.insert(n, U.image(own))
     else
-        table.insert(n, U.icon({ icon = e.icon or "mark", size = big, at = "center", valign = "center", color = color }))
+        local icon = { icon = e.icon or "mark", size = big, at = "center", valign = "center", color = color }
+        table.insert(n, U.icon(icon))
     end
     local text = e.mark or if (e.count or 1) > 1 then P.count(e.count) else nil
     if text then

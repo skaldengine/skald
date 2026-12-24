@@ -116,7 +116,9 @@ impl Pipelines {
     }
     /// Diese sicher auch, noch vor dem ersten Bild: Das nächste [`Self::refresh`] baut sie mit allen anderen
     pub fn soon(&mut self, all: impl Iterator<Item = Pipe>) {
-        all.for_each(|p| drop(self.asleep.remove(&p.0)));
+        for p in all {
+            self.asleep.remove(&p.0);
+        }
     }
     /// Ab jetzt werden sie gebraucht. Beim ersten Mal baut das, alle nebeneinander, danach kostet es nichts
     pub fn wake(&mut self, all: impl Iterator<Item = Pipe>) -> Result<()> {

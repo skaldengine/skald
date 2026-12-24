@@ -122,6 +122,7 @@ pub const STD: &[(&str, &str)] = &[
     ("skald/ability/desc", include_str!("../../lua/ability/desc.luau")),
     ("skald/ability/buffs", include_str!("../../lua/ability/buffs.luau")),
     ("skald/ability/kinds", include_str!("../../lua/ability/kinds.luau")),
+    ("skald/ability/pace", include_str!("../../lua/ability/pace.luau")),
     ("skald/ability/run", include_str!("../../lua/ability/run.luau")),
     ("skald/shooter", include_str!("../../lua/shooter/init.luau")),
     ("skald/shooter/walk", include_str!("../../lua/shooter/walk.luau")),

@@ -3681,7 +3681,7 @@ dependencies = [
 
 [[package]]
 name = "skald-props"
-version = "0.0.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "glam 0.30.10",

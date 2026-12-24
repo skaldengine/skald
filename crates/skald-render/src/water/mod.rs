@@ -11,7 +11,7 @@ mod swell;
 pub use course::{COLS, Fall};
 pub use level::{DRY, WaterSet};
 pub use live::{Cell, Cells, Hull, Live, Tide};
-pub use sea::{Bin, SEA_EDGE, SEA_SIZE, Sea, SeaDesc, SeaKept, SeaView, Shelf, Start, Trail, ground as sea_ground};
+pub use sea::{Bin, SEA_EDGE, SEA_SIZE, Sea, SeaDesc, SeaKept, SeaView, Shelf, Trail, ground as sea_ground};
 pub use shore::Shore;
 pub use sim::{Edge, SimDesc, SpringDesc};
 pub use spectrum::{PATCH, WAVE_N, spectrum};

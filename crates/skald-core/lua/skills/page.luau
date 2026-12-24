@@ -212,7 +212,9 @@ function X.foot()
         local have, need = V.xp()
         table.insert(n, U.text(`{tr("ui.level", nil, "Level")}  <gold>{V.now()}</>`, "small", { wrap = false }))
         table.insert(n, U.bar({ w = 160, h = 6, value = V.share() }))
-        if need > 0 then table.insert(n, U.text(`{math.floor(have)} / {need}`, "small", { wrap = false, color = C.dim })) end
+        if need > 0 then
+            table.insert(n, U.text(`{math.floor(have)} / {need}`, "small", { wrap = false, color = C.dim }))
+        end
     end
     return P.refusal() or n
 end

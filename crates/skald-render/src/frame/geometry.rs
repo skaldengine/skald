@@ -44,12 +44,13 @@ fn own(pl: &mut Pipelines) -> Option<Pipe> {
 }
 /// Alles, was keinen Shader des Spiels hat, während ein Aufkleber mit so einem daran klebt
 fn stuck(pl: &mut Pipelines) -> Option<Pipe> {
-    let file = "own_stuck.slang";
-    pl.own().made.contains_key(file).then(|| pl.later(PipeDesc::compute(file, "resolve_stuck")))
+    later(pl, "own_stuck.slang", "resolve_stuck")
 }
 fn land_own(pl: &mut Pipelines) -> Option<Pipe> {
-    let file = "own_land.slang";
-    pl.own().made.contains_key(file).then(|| pl.later(PipeDesc::compute(file, "resolve_land_own")))
+    later(pl, "own_land.slang", "resolve_land_own")
+}
+fn later(pl: &mut Pipelines, file: &'static str, entry: &'static str) -> Option<Pipe> {
+    pl.own().made.contains_key(file).then(|| pl.later(PipeDesc::compute(file, entry)))
 }
 
 pub struct Geometry {
@@ -182,10 +183,6 @@ impl Geometry {
     /// Liste der Cluster, auf die das Bild der Dreiecke zeigt: Ding und Cluster, dahinter die Teile von Reliefs
     pub fn clusters(&self) -> &Buffer {
         &self.sieve.visible
-    }
-    /// Ihre Adresse
-    pub fn visible(&self) -> u64 {
-        self.sieve.visible.addr
     }
 
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx, j: &Task, n: u64) {
