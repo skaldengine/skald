@@ -179,6 +179,7 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `fog_color`, `fog_own` | `[0.16, 0.24, 0.36]`, 0 | A colour for the fog that does not depend on the sky, and how much it counts: 0 = the fog takes its colour from the sky and what it lights, 1 = only from `fog_color`. Sun and lamps shine into it either way. |
 | `fog_sky` | 1 | How much the fog also lies in front of the sky. 0 for a `sky_image` that shows its haze already, or for a clear sky above misty ground. |
 | `fog_fade` | 0 | From this many metres on the fog has the colour of the sky behind it, and gradually so before that, so distant mountains sink into the sky they stand in front of instead of turning into one flat colour. Beyond `fog_far` it also thins out over `fog_height`, so the foot of a mountain is lost in mist and its peak stays clear. Lamps and shafts of light in the fog fade with it. 0 = never |
+| `fog_back` | 1 | How much sunlight the fog also throws sideways and back. With 0 it glows only toward the sun and keeps its own colour (`fog_color`) where the sun is behind you, as the cold haze of a winter evening does |
 | `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres, at least 5. Farther away the fog is calculated without shadows and without lamps. |
 | `snowfall` | 0.5 | Falling snow. Also sets how fast tracks fill up. |
 | `dust` | 0 | Motes in the air that light up where light falls, 1 = many |

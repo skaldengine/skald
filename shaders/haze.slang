@@ -13,3 +13,10 @@ float haze_depth(Frame* f, float3 d, float t) {
     float dense = min(abs((exp(-low / H) - exp(-top / H)) * H / s), b - a);
     return f->fog_density * (dense + .07 * (b - a));
 }
+/// Streuung nach vorn (Henyey-Greenstein), c: Kosinus zum Licht
+float hg(float c, float g) {
+    float g2 = g * g;
+    return (1 - g2) / (4 * PI * pow(max(1 + g2 - 2 * g * c, 1e-3), 1.5));
+}
+/// Wie viel Sonne der Nebel zur Kamera streut, c: Kosinus zwischen Blick und Sonne
+float sun_in_fog(Frame* f, float c) { return (hg(c, .65) * .8 + .02) * lerp(sq(saturate(c)), 1, f->fog_back); }

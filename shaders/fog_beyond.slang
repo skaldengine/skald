@@ -25,9 +25,7 @@ float4 fog_between(Frame* f, float3 d, float t0, float t1) {
     float unten = min(abs((exp(-a / H) - exp(-b / H)) * H / s), t1 - t0) * 1.2;
     float od = f->fog_density * (unten + .10 * max(oben - t0, 0));
     if (od < .002) return float4(0, 0, 0, 1);
-    float k = dot(d, f->sun_dir), g = .65, g2 = g * g;
-    float keule = (1 - g2) / (4 * PI * pow(max(1 + g2 - 2 * g * k, 1e-3), 1.5));
-    float3 l = f->sun_color * cloud_shade(f, f->cam + d * min(t1, 400)) * (keule * .8 + .02)
+    float3 l = f->sun_color * cloud_shade(f, f->cam + d * min(t1, 400)) * sun_in_fog(f, dot(d, f->sun_dir))
         + ambient_fog(f, f->cam + d * t0);
     l *= lerp(float3(1), f->air->sand_color, saturate(f->air->sand * 1.5));
     return float4(l * (1 - exp(-od)), exp(-od));
