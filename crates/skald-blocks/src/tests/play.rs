@@ -13,6 +13,9 @@ fn rays_stop_at_the_first_block() {
     assert_eq!((hit.at, hit.before, hit.normal), (IVec3::new(3, 32, 3), IVec3::new(3, 33, 3), Vec3::Y));
     assert!((hit.dist - 7.0).abs() < 1e-3);
     assert!(ray(&s, Vec3::new(3.5, 40.0, 3.5), Vec3::NEG_Y, 5.0, |k| k.solid).is_none());
+    // Genau auf einer Kante: Es zählt die Zelle, in der der Anfang liegt
+    let hit = ray(&s, Vec3::new(3.0, 40.0, -2.0), Vec3::NEG_Y, 20.0, |k| k.solid).unwrap();
+    assert_eq!(hit.at, IVec3::new(3, 32, -2));
     let slant = Vec3::new(1.0, -1.0, 0.5).normalize();
     let hit = ray(&s, Vec3::new(-7.2, 36.3, 100.1), slant, 50.0, |k| k.solid).unwrap();
     let at = Vec3::new(-7.2, 36.3, 100.1) + slant * hit.dist;

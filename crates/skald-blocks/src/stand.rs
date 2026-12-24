@@ -125,7 +125,7 @@ impl Stand {
             (Some(a), Some(b)) => Arc::ptr_eq(a, b) || a == b,
             _ => false,
         };
-        let changed: Vec<Key> = old.keys().chain(new.keys().filter(|k| !old.contains_key(k))).copied().collect();
+        let changed: Vec<Key> = old.keys().chain(new.keys().filter(|k| !old.contains_key(*k))).copied().collect();
         let changed: Vec<Key> = changed.into_iter().filter(|k| !same(k)).collect();
         let bodies: Vec<_> = changed
             .iter()
@@ -140,7 +140,9 @@ impl Stand {
             w.bodies.remove(k);
             w.turn += 1;
             let turn = w.turn;
-            around(*k, IVec3::NEG_ONE, IVec3::ONE).for_each(|k| drop(w.turns.insert(k, turn)));
+            for near in around(*k, IVec3::NEG_ONE, IVec3::ONE) {
+                w.turns.insert(near, turn);
+            }
         }
         w.bodies.extend(bodies);
         w.edits = new;
@@ -154,7 +156,9 @@ impl Inner {
         let lo = IVec3::from(q.to_array().map(|x| -((x == 0) as i32)));
         let hi = IVec3::from(q.to_array().map(|x| (x == EDGE - 1) as i32));
         let turn = self.turn;
-        around(Key::of(p), lo, hi).for_each(|k| drop(self.turns.insert(k, turn)));
+        for k in around(Key::of(p), lo, hi) {
+            self.turns.insert(k, turn);
+        }
     }
 }
 fn around(k: Key, lo: IVec3, hi: IVec3) -> impl Iterator<Item = Key> {

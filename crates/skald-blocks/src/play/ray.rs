@@ -2,7 +2,7 @@
 use crate::{
     cell::{Cell, block},
     desc::ShapeDesc,
-    stand::{Near, Stand},
+    stand::Stand,
 };
 use glam::{IVec3, Vec3};
 
@@ -21,7 +21,8 @@ pub fn ray(s: &Stand, from: Vec3, dir: Vec3, far: f32, stops: impl Fn(&crate::Ki
         return None;
     }
     let near = s.near();
-    let step = IVec3::from(dir.to_array().map(|d| if d > 0.0 { 1 } else { -1 }));
+    // Wer auf einer Achse gar nicht läuft, bleibt in seiner Zelle, auch wenn er genau auf ihrer unteren Kante beginnt
+    let step = IVec3::from(dir.to_array().map(|d| if d < 0.0 { -1 } else { 1 }));
     // Weg bis zur nächsten Wand je Achse und von einer zur nächsten
     let each = dir.abs().max(Vec3::splat(1e-9)).recip();
     let mut at = block(from);
