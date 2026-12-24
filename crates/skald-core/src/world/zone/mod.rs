@@ -124,7 +124,8 @@ impl World {
         }
         let (more, first) = self.tend_scape();
         self.tend_water(wet || more, now || first)?;
-        if now {
+        // In einer Runde springt nur die Kamera dieses Spielers, die anderen warten auf ihr Netz so lange wie immer
+        if now && self.base.is_none() {
             self.settle_nav();
         }
         Ok(())

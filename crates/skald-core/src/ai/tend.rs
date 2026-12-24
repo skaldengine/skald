@@ -3,6 +3,7 @@
 use super::{
     Nav,
     bake::{Made, Quarry, Want},
+    keep::Work,
 };
 use crate::{
     assets::Height,
@@ -10,7 +11,7 @@ use crate::{
 };
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
-use std::{sync::Arc, thread::JoinHandle};
+use std::sync::Arc;
 
 /// So viele Bilder muss an einer Stelle Ruhe sein
 pub(super) const CALM: u32 = 12;
@@ -20,8 +21,9 @@ const BATCH: usize = 12;
 const LANES: usize = 3;
 
 /// Kacheln im Bau
+#[derive(Clone)]
 pub(super) struct Job {
-    work: JoinHandle<Vec<Made>>,
+    work: Work<Vec<Made>>,
     age: u32,
     /// Nach so vielen Bildern kommen sie ins Netz
     due: u32,
@@ -44,7 +46,7 @@ impl Nav {
         self.notice(w);
         self.travel(w, now);
         if let Some(sky) = &mut self.sky {
-            sky.tend(w, now, self.grove.as_ref());
+            sky.tend(w, now, self.grove.as_deref());
         }
         self.renew_covers(w, if now { usize::MAX } else { 1 });
         if let Some(j) = &mut self.job {
@@ -52,12 +54,14 @@ impl Nav {
             if j.age < j.due && !now {
                 return;
             }
-            let made = self.job.take().unwrap().work.join().unwrap_or_default();
+            let made = self.job.take().unwrap().work.get().clone();
             self.install(made);
         }
         self.dirty.values_mut().for_each(|n| *n += 1);
         if now {
-            let soon = self.roam.as_ref().map_or(f32::MAX, |r| r.soon());
+            // Rechnen alle alles, müssen auch alle dieselben Kacheln haben
+            let own = self.roam.as_ref().filter(|_| !w.others.everywhere);
+            let soon = own.map_or(f32::MAX, |r| r.soon());
             let all = self.pick(w, |_, far| far <= soon, usize::MAX);
             if !all.is_empty() {
                 let q = self.quarry(w);
@@ -69,7 +73,7 @@ impl Nav {
             let lanes = if self.travels() { LANES } else { 1 };
             let (q, due) = (self.quarry(w), 6 + 3 * all.len().div_ceil(lanes) as u32);
             let work = move || make(&q, &all, lanes);
-            match std::thread::Builder::new().name("navigation".into()).spawn(work) {
+            match Work::start("navigation", work) {
                 Ok(work) => self.job = Some(Job { work, age: 0, due }),
                 Err(e) => log::warn!("the navigation mesh cannot be updated: {e}"),
             }
@@ -81,7 +85,7 @@ impl Nav {
         let size = self.nets[0].mesh.raster.size();
         let far = |t: &(i32, i32)| {
             let c = Vec3::new(t.0 as f32 + 0.5, 0.0, t.1 as f32 + 0.5) * size;
-            let eye = if self.roam.is_some() { w.onlooker(c) } else { w.eye(Vec3::ZERO) };
+            let eye = if self.roam.is_some() && !w.others.everywhere { w.onlooker(c) } else { w.eye(Vec3::ZERO) };
             (c - eye).with_y(0.0).length()
         };
         let mut list: Vec<_> = self.dirty.iter().filter(|d| ready(*d.1, far(d.0))).map(|d| *d.0).collect();
@@ -124,7 +128,7 @@ impl Nav {
             let or_flat = |h: &Option<Arc<Height>>| h.as_deref().unwrap_or(Height::flat()).clone();
             let all = or_flat(&self.land).changes(&or_flat(&w.height));
             areas.extend(all.unwrap_or(vec![(Vec2::splat(-1e6), Vec2::splat(1e6))]));
-            (self.land, self.grove) = (w.height.clone(), Grove::new(w));
+            (self.land, self.grove) = (w.height.clone(), Grove::new(w).map(Arc::new));
         }
         if !Arc::ptr_eq(&self.wet, &w.water) {
             // Das Wasser einer Landschaft zieht mit der Kamera um und ändert für das Netz nichts: Es kennt alles

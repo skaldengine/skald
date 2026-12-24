@@ -6,6 +6,7 @@ mod gleich;
 mod hilfe;
 mod menge;
 mod waffe;
+mod wege;
 mod zeit;
 mod zurueck;
 use hilfe::Yard;

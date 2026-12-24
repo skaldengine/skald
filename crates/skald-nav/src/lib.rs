@@ -9,6 +9,7 @@ mod key;
 mod lay;
 mod mesh;
 mod spot;
+mod stock;
 mod store;
 mod tile;
 
@@ -19,6 +20,7 @@ pub use far::{Far, LEAST, Stretch};
 pub use find::{Corner, Danger, Field, Filter, Leg, Path, Scratch, Via, Wall};
 pub use key::Key;
 pub use mesh::{Mesh, NONE, Ref, Spot, split};
+pub use stock::Stock;
 pub use store::{read_tiles, write_tiles};
 pub use tile::{Jump, JumpKind, Poly, Tile};
 

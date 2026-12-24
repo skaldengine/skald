@@ -1,4 +1,5 @@
 //! Luftraum einer Szene: wo etwas Fliegendes hindurchpasst. Wird wie das Netz am Boden nebenher nachgezogen.
+use super::keep::Work;
 use crate::{
     assets::Height,
     phys::Rock,
@@ -8,15 +9,26 @@ use crate::{
 use glam::{Vec3, Vec3Swizzles};
 use rayon::prelude::*;
 use skald_nav::{Air, AirDesc, Chunk};
-use std::{collections::BTreeMap, sync::Arc, thread::JoinHandle};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, OnceLock},
+};
 
 /// Stücke im Bau, seit wie vielen Bildern und nach wie vielen sie gelten
-type Work = (JoinHandle<Vec<(usize, Chunk)>>, u32, u32);
+type Job = (Work<Vec<(usize, Arc<Chunk>)>>, u32, u32);
 
 pub struct Sky {
     pub air: Air,
     dirty: BTreeMap<usize, u32>,
-    job: Option<Work>,
+    job: Option<Job>,
+    /// Abbild des Luftraums, wie er gerade ist, sobald jemand eins wollte
+    shelf: OnceLock<Arc<Air>>,
+}
+/// Festgehaltener Stand
+pub(super) struct Mark {
+    air: Arc<Air>,
+    dirty: BTreeMap<usize, u32>,
+    job: Option<Job>,
 }
 /// Alles Feste, das in diesem Luftraum zählt. Stämme und Felsen einer Landschaft sind nur um Figuren fest, `grove` kennt
 /// alle
@@ -43,7 +55,22 @@ impl Sky {
         let make = solid(d, w, grove);
         let all: Vec<Chunk> = (0..air.chunks()).into_par_iter().map(make).collect();
         all.into_iter().enumerate().for_each(|(i, c)| air.set(i, Arc::new(c)));
-        Self { air, dirty: BTreeMap::new(), job: None }
+        Self { air, dirty: BTreeMap::new(), job: None, shelf: OnceLock::new() }
+    }
+    pub(super) fn keep(&self) -> Mark {
+        let air = self.shelf.get_or_init(|| Arc::new(self.air.clone())).clone();
+        Mark { air, dirty: self.dirty.clone(), job: self.job.clone() }
+    }
+    pub(super) fn go_back(&mut self, k: &Mark) {
+        if !self.shelf.get().is_some_and(|s| Arc::ptr_eq(s, &k.air)) {
+            self.air = (*k.air).clone();
+            self.shelf = OnceLock::from(k.air.clone());
+        }
+        (self.dirty, self.job) = (k.dirty.clone(), k.job.clone());
+    }
+    fn install(&mut self, made: Vec<(usize, Arc<Chunk>)>) {
+        self.shelf.take();
+        made.into_iter().for_each(|(i, c)| self.air.set(i, c));
     }
     pub(super) fn touch(&mut self, low: Vec3, high: Vec3) {
         let (d, s) = (self.air.desc, self.air.desc.chunk());
@@ -60,8 +87,8 @@ impl Sky {
             if *age < *due && !now {
                 return;
             }
-            let made = self.job.take().unwrap().0.join().unwrap_or_default();
-            made.into_iter().for_each(|(i, c)| self.air.set(i, Arc::new(c)));
+            let made = self.job.take().unwrap().0.get().clone();
+            self.install(made);
         }
         self.dirty.values_mut().for_each(|n| *n += 1);
         let ready = self.dirty.iter().filter(|d| *d.1 > 15 || now).map(|d| *d.0);
@@ -72,13 +99,11 @@ impl Sky {
         self.dirty.retain(|i, _| !list.contains(i));
         let make = solid(self.air.desc, w, grove.map(|g| g.now(w)));
         if now {
-            let made: Vec<_> = list.into_par_iter().map(|i| (i, make(i))).collect();
-            made.into_iter().for_each(|(i, c)| self.air.set(i, Arc::new(c)));
+            self.install(list.into_par_iter().map(|i| (i, Arc::new(make(i)))).collect());
             return;
         }
         let due = 10 + 10 * list.len() as u32;
-        let work = std::thread::Builder::new().name("air".into());
-        match work.spawn(move || list.into_iter().map(|i| (i, make(i))).collect()) {
+        match Work::start("air", move || list.into_iter().map(|i| (i, Arc::new(make(i)))).collect()) {
             Ok(work) => self.job = Some((work, 0, due)),
             Err(e) => log::warn!("the air space cannot be updated: {e}"),
         }

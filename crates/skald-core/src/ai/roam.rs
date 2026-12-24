@@ -136,6 +136,7 @@ impl Nav {
         if go.is_empty() {
             return;
         }
+        self.shelf.take();
         for t in &go {
             self.dirty.remove(t);
             (0..self.nets.len()).for_each(|n| _ = self.keys.remove(&(n, *t)));

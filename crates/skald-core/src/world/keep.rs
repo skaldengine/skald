@@ -1,6 +1,6 @@
 //! Den Stand der Welt festhalten und zurückholen: Rechnen alle Mitspieler dasselbe Spiel, muss es ein paar Schritte
-//! zurückkönnen. Teilchen, Klang und Oberfläche gehören nicht dazu, sie ändern nichts am Spiel. Gerechnetes Wasser,
-//! nachgeladene Zonen und das Netz der Wege bleiben, wie sie sind.
+//! zurückkönnen. Teilchen, Klang und Oberfläche gehören nicht dazu, sie ändern nichts am Spiel. Gerechnetes Wasser
+//! und nachgeladene Zonen bleiben, wie sie sind.
 use super::{
     CHAR, Entity, Sight, World, Yard,
     decals::Thrown,
@@ -98,7 +98,7 @@ pub struct Kept {
     walk: ai::Walk,
     senses: ai::Senses,
     frame: u32,
-    doors: Option<(Vec<ai::Door>, Vec<bool>)>,
+    nav: Option<ai::Mark>,
     yard: Yard,
     wrecks: BTreeMap<u32, Wreck>,
     dents: BTreeMap<u32, Vec<f32>>,
@@ -116,6 +116,8 @@ pub struct Kept {
 impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
     pub fn begin_round(&mut self) {
+        // Was am Netz der Wege noch fehlt, ist auf jedem Rechner etwas anderes
+        self.settle_nav();
         self.entities.begin_round();
         self.phys.begin_round();
         self.base = Some(Box::new(Base { all: self.entities.to_vec(), next: self.next }));
@@ -161,7 +163,7 @@ impl World {
             walk: self.ai.walk.clone(),
             senses: self.ai.senses.clone(),
             frame: self.ai.frame,
-            doors: self.ai.nav.as_ref().map(|n| (n.doors.clone(), n.shut.clone())),
+            nav: self.ai.nav.as_ref().map(|n| n.keep()),
             yard: self.yard.clone(),
             wrecks: self.wrecks.list.clone(),
             dents: self.wrecks.dents.clone(),
@@ -231,8 +233,8 @@ impl World {
         k.plain.put(self);
         self.decals.go_back(&k.decals);
         (self.ai.walk, self.ai.senses, self.ai.frame) = (k.walk.clone(), k.senses.clone(), k.frame);
-        if let (Some(n), Some((doors, shut))) = (&mut self.ai.nav, &k.doors) {
-            (n.doors, n.shut) = (doors.clone(), shut.clone());
+        if let (Some(n), Some(k)) = (&mut self.ai.nav, &k.nav) {
+            n.go_back(k);
         }
         self.yard = Yard { sketch: self.yard.sketch, ..k.yard.clone() };
         (self.wrecks.list, self.wrecks.dents) = (k.wrecks.clone(), k.dents.clone());
@@ -242,10 +244,7 @@ impl World {
             g.go_back(k, &mut self.audio);
         }
         if let (Some(s), Some(k)) = (&mut self.scape, &k.rooted) {
-            let spots = s.go_back(k);
-            if let Some(n) = &mut self.ai.nav {
-                spots.into_iter().for_each(|p| n.regrow(p - 2.0, p + 2.0));
-            }
+            s.go_back(k);
         }
         self.dug_again(&k.dug);
         self.pools.go_back(&k.water);

@@ -1,13 +1,13 @@
 //! Den Stand aller Körper festhalten und zurückholen, damit ein Spiel ein paar Schritte zurückspulen kann.
-use super::{Contact, Moved, Phys, cart::Cart, flesh::Flesh, hull::Hull, joint};
+use super::{Contact, Moved, Moving, Phys, cart::Cart, flesh::Flesh, hull::Hull, joint};
 use crate::apace::{CROWD, Later, both};
 use glam::Vec3;
 use rapier3d::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
 /// Stand in einem Augenblick. Rechnet man von hier aus weiter, kommt immer dasselbe heraus. Nicht dabei sind die Formen
-/// der Modelle, die sich nie ändern, und was Wasser und Wege noch neu abtasten müssen: Beide spulen nicht mit zurück,
-/// erfahren aber, wo sie noch einmal nachsehen müssen.
+/// der Modelle, die sich nie ändern, und was Wasser noch neu abtasten muss: Es spult nicht mit zurück, erfährt aber, wo
+/// es noch einmal nachsehen muss.
 #[derive(Clone)]
 pub struct Kept {
     heavy: Later<Heavy>,
@@ -28,6 +28,8 @@ pub struct Kept {
     ruins: BTreeMap<u32, RigidBodyHandle>,
     flesh: BTreeMap<u32, Flesh>,
     shaken: Vec<(Vec3, Vec3)>,
+    /// Was das Netz der Wege noch nicht weiß
+    stirred: Option<Vec<Moving>>,
     heard: Vec<Contact>,
     moved: Vec<Moved>,
     rolled: Vec<Moved>,
@@ -101,9 +103,6 @@ impl Phys {
             *b = (b.0.min(*low), b.1.max(*high));
         }
         self.touched.extend(all.values());
-        if let Some(s) = &mut self.stirred {
-            s.extend(all.iter().map(|(id, b)| (*id, b.0, b.1)));
-        }
     }
     pub fn keep(&self) -> Kept {
         let w = &self.w;
@@ -129,6 +128,7 @@ impl Phys {
             ruins: self.ruins.clone(),
             flesh: self.flesh.clone(),
             shaken: self.shaken.clone(),
+            stirred: self.stirred.clone(),
             heard: self.heard.clone(),
             moved: self.moved.clone(),
             rolled: self.rolled.clone(),
@@ -153,7 +153,7 @@ impl Phys {
         (self.men, self.limbs, self.others) = (k.men, k.limbs, k.others);
         (self.ruins, self.flesh, self.heard) = (k.ruins, k.flesh, k.heard);
         (self.moved, self.rolled, self.span) = (k.moved, k.rolled, k.span);
-        (self.rules.gravity, self.shaken) = (k.gravity, k.shaken);
+        (self.rules.gravity, self.shaken, self.stirred) = (k.gravity, k.shaken, k.stirred);
         self.dozing.clear();
         // Was der Löser und die Suche nach schnellen Körpern sich gemerkt haben, gehört zu dem, was nun nie geschah
         let pool = w.thread_pool();
@@ -204,20 +204,21 @@ mod tests {
         }
     }
     #[test]
-    fn water_and_paths_look_again_where_something_solid_came_back() {
+    fn water_looks_again_where_something_solid_came_back_and_paths_go_back_too() {
         let mut p = Phys::default();
         boxed(&mut p, 1, Vec3::ZERO, Vec3::ONE);
         boxed(&mut p, 2, Vec3::X * 9.0, Vec3::ONE);
         p.begin_round();
         p.listen();
+        boxed(&mut p, 4, Vec3::X * 40.0, Vec3::ONE);
         let kept = p.keep();
         p.remove(1);
         boxed(&mut p, 3, Vec3::X * 20.0, Vec3::ONE);
-        assert_eq!(p.take_touched().len(), 2);
+        assert_eq!(p.take_touched().len(), 3);
         p.touched.clear();
         p.go_back(&kept);
         let told: Vec<u32> = p.take_touched().iter().map(|t| t.0).collect();
-        assert_eq!((told, p.touched.len()), (vec![1, 3], 2));
+        assert_eq!((told, p.touched.len()), (vec![4], 2));
         // Beim nächsten Mal ist seitdem nichts geschehen
         let kept = p.keep();
         p.touched.clear();
