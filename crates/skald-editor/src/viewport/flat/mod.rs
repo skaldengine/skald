@@ -1,4 +1,5 @@
 //! 2D-Szenen im Bildbereich: gerade von vorn, mit Rahmen um die Auswahl und einem Raster über dem Bild.
+pub mod grips;
 mod solid;
 
 use super::{Cam, Proj, shapes::Wire};
@@ -34,13 +35,14 @@ pub fn body(line: &Wire, e: &Entity) {
         line.path([a, Vec2::new(b.x, a.y), b, Vec2::new(a.x, b.y), a].map(|p| p.extend(0.0)));
     }
 }
+/// Ort in der Bildebene unter einem Bildpunkt
+fn plane(p: &Proj, q: egui::Pos2) -> Vec2 {
+    let (o, d) = p.ray(q);
+    (o - d * (o.z / d.z)).truncate()
+}
 /// Linke untere und rechte obere Ecke dessen, was zu sehen ist
 fn seen(p: &Proj) -> (Vec2, Vec2) {
-    let far = |q: egui::Pos2| {
-        let (o, d) = p.ray(q);
-        (o - d * (o.z / d.z)).truncate()
-    };
-    (far(p.rect.left_bottom()), far(p.rect.right_top()))
+    (plane(p, p.rect.left_bottom()), plane(p, p.rect.right_top()))
 }
 /// Alles, woran man stößt oder worauf man steht
 pub fn firm(g: &egui::Painter, cx: &Cx) {
