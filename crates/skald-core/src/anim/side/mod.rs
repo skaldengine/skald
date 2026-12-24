@@ -7,7 +7,7 @@ mod springs;
 mod tests;
 mod twist;
 
-pub(super) use springs::Springs;
+pub(super) use springs::{Springs, like};
 pub(super) use twist::angle;
 
 use super::{

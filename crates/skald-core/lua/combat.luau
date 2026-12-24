@@ -55,11 +55,16 @@ function M.clear() M.list = {} end
 
 -- Angriff: a = { clip=, damage=, poise=, speed=, stop=, shake=, turn=, swing= (Klang beim Schwung), pitch=, sound=
 -- (Klang beim Treffer), knock=, bone= (Knochen statt Waffe, bei Tieren "jaw" oder "paw_l"), radius= }
+-- Statt clip auch act = "slash": Dann sucht die Engine den Hieb aus, der bei `to` ankommt
 function F:attack(a)
     self.state, self.act, self.free, self.queued, self.turning = "angriff", a, false, nil, a.turn or 0
     self.t = 0
     self.e.vel = v3()
-    self.e:play(a.clip, { fade = a.fade or 0.12, speed = a.speed or 1 })
+    if a.act then
+        self.e:act(a.act, { to = a.to, yaw = a.yaw, most = a.most, ["until"] = "an", fade = a.fade, speed = a.speed })
+    else
+        self.e:play(a.clip, { fade = a.fade or 0.12, speed = a.speed or 1 })
+    end
 end
 
 -- Beliebige Aktion ohne Schaden. name = Zustand, o = { speed, fade, invuln = {von, bis}, hold }
@@ -69,6 +74,18 @@ function F:action(name, clip, o)
     self.e:attack_end()
     self.e.vel = v3()
     self.e:play(clip, { fade = o.fade or 0.1, speed = o.speed or 1, hold = o.hold })
+end
+
+-- Dasselbe, aber die Engine sucht die Animation: what = "dodge", o dazu { way, to, yaw, push, at, within, most }.
+-- Gibt ihre Dauer und ihren Namen zurück
+function F:choose(name, what, o)
+    o = o or {}
+    self.state, self.act, self.free, self.t, self.turning = name, o, false, 0, o.turn or 0
+    self.e:attack_end()
+    self.e.vel = v3()
+    local task = { ["until"] = o["until"], hold = o.hold, fade = o.fade, speed = o.speed, within = o.within, most = o.most }
+    task.way, task.to, task.yaw, task.push, task.at = o.way, o.to, o.yaw, o.push, o.at
+    return self.e:act(what, task)
 end
 
 function F:reset()

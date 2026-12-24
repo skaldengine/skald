@@ -49,6 +49,16 @@ impl Inertia {
         self.speed.clear();
         self.root_speed = Vec3::ZERO;
     }
+    /// Die zuletzt gezeigte Haltung und die `dt` Sekunden davor
+    pub fn recent(&self, dt: f32) -> Option<[BonePose; 2]> {
+        let n = self.last.rot.len();
+        if n == 0 || self.speed.len() != n {
+            return None;
+        }
+        let back = |(q, v): (&Quat, &Vec3)| (Quat::from_scaled_axis(*v * -dt) * *q).normalize();
+        let rot = self.last.rot.iter().zip(&self.speed).map(back).collect();
+        Some([BonePose { root: self.last.root - self.root_speed * dt, rot }, self.last.clone()])
+    }
     /// `cut`: Die Quelle hat gewechselt, in so vielen Sekunden ist davon nichts mehr zu sehen
     pub fn smooth(&mut self, p: &mut BonePose, cut: Option<f32>, dt: f32) {
         let n = p.rot.len();

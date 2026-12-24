@@ -165,6 +165,9 @@ impl PoseSource for Machine {
     fn phase(&self) -> Option<f32> {
         self.source.phase()
     }
+    fn pick_up(&mut self, a: &BonePose, b: &BonePose, way: Spot, dt: f32) {
+        self.source.pick_up(a, b, way, dt);
+    }
     fn fired(&mut self, out: &mut Vec<String>) {
         out.append(&mut self.fired);
     }

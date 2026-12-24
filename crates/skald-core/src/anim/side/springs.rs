@@ -26,7 +26,7 @@ pub(in crate::anim) struct Springs {
     links: Vec<Link>,
 }
 /// Passt `name` zu einem Muster mit `*`?
-fn like(pattern: &str, name: &str) -> bool {
+pub(in crate::anim) fn like(pattern: &str, name: &str) -> bool {
     let mut parts = pattern.split('*');
     let Some(mut rest) = name.strip_prefix(parts.next().unwrap_or("")) else { return false };
     let Some(last) = parts.next_back() else { return rest.is_empty() };
