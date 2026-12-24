@@ -242,7 +242,5 @@ function M.advance(u, dt)
         if (not k.held or k.t >= k.secs + k.hold) and u.s.casting == k then finish(u) end
     end
 end
-return M
-
 require("skald/ability/pace")(M)
 return M
