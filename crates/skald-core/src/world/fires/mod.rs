@@ -118,6 +118,12 @@ impl Fires {
     pub fn get(&self, id: u32) -> Option<&Blaze> {
         self.list.get(&id)
     }
+    /// Nahtloser Szenenwechsel: Was mitkommt, brennt drüben weiter. Seine Flammen beginnen dort von neuem
+    pub(super) fn inherit(&mut self, old: &mut Self, from: u32, to: u32) {
+        if let Some(b) = old.list.remove(&from) {
+            self.list.insert(to, Blaze { effect: 0, ..b });
+        }
+    }
     /// Aus einem Spielstand. Seine Flammen kommen mit dem nächsten Schritt
     pub fn put(&mut self, id: u32, b: Blaze) {
         self.list.insert(id, b);
@@ -172,6 +178,9 @@ impl World {
         let (from, tint) = (e.rot.inverse() * (at - e.pos), e.tint);
         let b = self.fires.list.entry(id).or_insert_with(|| Blaze::new(tint));
         // Was schon angebrannt ist, hat seine Farbe von damals behalten
+        if b.burnt <= 0.0 {
+            b.was = tint;
+        }
         (b.lit, b.heat, b.at, b.reach, b.power) = (true, 1.0, from, 0.08, 0.15);
         self.tell_fire("ignite", id, by, at);
         true
@@ -254,7 +263,7 @@ impl World {
             (away < radius).then(|| (*id, 1.0 - 0.7 * away / radius))
         };
         let hit: Vec<(u32, f32)> = self.fires.list.keys().filter_map(near).collect();
-        let mut out = 0;
+        let (mut out, much) = (0, much.max(0.0));
         for (id, k) in hit {
             let Some(b) = self.fires.list.get_mut(&id) else { continue };
             b.heat = (b.heat - much * k).max(0.0);

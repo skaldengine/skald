@@ -59,6 +59,7 @@ impl Flows {
         }
         for f in &mut self.fires {
             f.from.retain(|id| burn.iter().any(|(s, _)| s.id == *id && s.name == f.name));
+            f.let_go(&burn);
         }
         burn.sort_by(|a, b| self.far(a.0.pos).total_cmp(&self.far(b.0.pos)));
         for (s, d) in &burn {
@@ -161,6 +162,23 @@ impl Fire {
         let (a, b) = (self.wide * 0.5, size * 0.5);
         let both = away.x.max(away.z) + a.max(b - away.x.max(away.z)) + b;
         both.max(self.wide) <= self.base.max(size) * GROW && away.y < self.wide * FLOW_TALL * 0.4
+    }
+    /// Die fernste Quelle, wenn sie nicht mehr hineinpasst. Zwei Fackeln, die auseinandergehen, zögen ihn sonst ohne
+    /// Ende auf. Etwas Spiel, damit keine hin und her wechselt
+    fn let_go(&mut self, burn: &[(&Source, &FlowDesc)]) {
+        if self.from.len() < 2 {
+            return;
+        }
+        let out = |s: &Source, d: &FlowDesc| {
+            let away = (s.pos + s.rot * d.at * s.scale - self.foot).abs();
+            let side = (away.x.max(away.z) * 2.0 + d.size * s.scale) / (self.base * GROW);
+            side.max(away.y / (self.wide * FLOW_TALL * 0.5))
+        };
+        let mine = burn.iter().filter(|(s, _)| self.from.contains(&s.id)).map(|(s, d)| (out(s, d), s.id));
+        let far = mine.max_by(|a, b| a.0.total_cmp(&b.0)).filter(|m| m.0 > 1.2);
+        if let Some((_, id)) = far {
+            self.from.retain(|f| *f != id);
+        }
     }
     fn is_over(&self) -> bool {
         self.leaves || self.from.is_empty() && self.left <= 0.0

@@ -79,10 +79,40 @@ fn a_flash_only_warms_what_is_near_and_it_cools_down() {
     w.scorch(first, 2.0, 4.0);
     let warm = w.fires.get(id(&w, 0)).unwrap().heat;
     assert!((0.3..0.6).contains(&warm) && w.fires.list.len() == 1, "{warm}");
+    w.quench(first, 2.0, -9.0);
+    assert_eq!(w.fires.get(id(&w, 0)).unwrap().heat, warm, "water below nothing does not heat");
     run(&mut w, 20.0);
     assert!(w.fires.list.is_empty());
     w.scorch(first, 2.0, 40.0);
     assert_eq!(w.fires.lit(), 1);
+}
+#[test]
+fn a_warm_thing_gets_back_the_colour_a_script_gave_it() {
+    let mut w = row(1, 1.0, BurnDesc { after: 10.0, ..quick() });
+    let one = id(&w, 0);
+    let at = w.get(one).unwrap().pos;
+    w.scorch(at, 2.0, 4.0);
+    let red = [1.0, 0.2, 0.2, 1.0];
+    w.get_mut(one).unwrap().tint = red;
+    assert!(w.ignite(one, None));
+    run(&mut w, 2.0);
+    assert!(w.get(one).unwrap().tint != red && w.put_out(one));
+    w.set_burnt(one, 0.0);
+    assert_eq!(w.get(one).unwrap().tint, red);
+}
+#[test]
+fn what_is_gone_is_forgotten_and_what_comes_along_burns_on() {
+    let (mut old, mut new) = (row(2, 5.0, quick()), row(2, 5.0, quick()));
+    let (a, b) = (id(&old, 0), id(&old, 1));
+    assert!(old.ignite(a, None) && old.ignite(b, None));
+    run(&mut old, 2.0);
+    old.remove(b);
+    assert!(old.fires.get(b).is_none() && old.fires.lit() == 1);
+    let burnt = old.fires.get(a).unwrap().burnt;
+    let to = id(&new, 1);
+    new.fires.inherit(&mut old.fires, a, to);
+    run(&mut new, 1.0);
+    assert!(old.fires.list.is_empty() && new.fires.lit() == 1 && new.fires.get(to).unwrap().burnt > burnt);
 }
 #[test]
 fn flames_reach_up_and_with_the_wind() {

@@ -292,7 +292,7 @@ Rain puts out what stands in the open, a drizzle does not. What the rain has soa
 - A thing burns as one box. Build a house that should burn bit by bit out of parts. Of a thing larger than 15 m only the part around its origin catches fire from others.
 - At most 256 things burn at once, the next ones wait until one goes out.
 - The colour of the thing changes through its `tint`. While it burns, a script cannot set that.
-- A saved game knows what burns and what is burnt. With [several players](networking.md) every program computes its own fire: tell the others what was lit. With `rollback` all see the same one.
+- A saved game knows what burns and what is burnt, and what a seamless change of scene carries along burns on. With [several players](networking.md) every program computes its own fire: tell the others what was lit. With `rollback` all see the same one.
 - Without anything hot it costs nothing, however many materials have `burns`.
 
 ## Fields and soil
