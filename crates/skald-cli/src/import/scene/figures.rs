@@ -205,7 +205,8 @@ fn facing(left: Vec3, right: Vec3) -> f32 {
 /// Anteil einer Lage, der um die Senkrechte dreht, Bogenmaß
 fn about(m: &Mat4) -> f32 {
     let (_, q, _) = m.to_scale_rotation_translation();
-    let a = 2.0 * q.y.atan2(q.w);
+    // `q` und `-q` sind dieselbe Drehung
+    let a = 2.0 * (q.y * q.w.signum()).atan2(q.w.abs());
     if a.is_finite() { a } else { 0.0 }
 }
 /// Unterste Stelle in ihrer Haltung, in Metern
