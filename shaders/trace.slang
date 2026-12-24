@@ -54,7 +54,7 @@ Struck first_hit(Frame* f, float3 o, float3 d, float tmax) {
     r.Origin = o;
     r.Direction = d;
     r.TMin = .0005;
-    r.TMax = tmax;
+    r.TMax = max(tmax, r.TMin);
     q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 0x3, r);
     WALK(q, f)
     Struck k = { 0, 0, float2(0), -1 };

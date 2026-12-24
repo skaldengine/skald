@@ -6,7 +6,7 @@
 
 /// Ist der Weg versperrt? Durch Haare kommt ein Teil des Lichts
 bool blocked(Frame* f, float3 o, float3 d, float tmax, inout uint s) {
-    if (tmax <= .0005) return false;
+    if (!(tmax > .0005)) return false;
     RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc r;
     r.Origin = o;
