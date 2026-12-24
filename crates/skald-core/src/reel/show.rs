@@ -31,7 +31,7 @@ pub struct Play {
 struct Out {
     figs: Vec<(usize, Vec<[[f32; 4]; 3]>)>,
     lay: Vec<(usize, Vec3, Quat, Vec3, Mat4)>,
-    look: Vec<(bool, bool)>,
+    look: Vec<(bool, bool, bool)>,
     wrecks: BTreeMap<u32, Wreck>,
     dents: BTreeMap<u32, Vec<f32>>,
     cloths: Hung,
@@ -69,7 +69,7 @@ impl World {
             let mut o = Out { count: self.entities.len(), next: self.edge(), ..Default::default() };
             let veil = self.veil(&p.hide);
             for (i, e) in self.entities.lent().iter_mut().enumerate() {
-                o.look.push((e.visible, e.unseen));
+                o.look.push((e.visible, e.unseen, e.shown));
                 e.unseen = false;
                 e.visible &= e.held.is_none();
                 if let Some(c) = &mut e.char {
@@ -89,6 +89,7 @@ impl World {
                         None => e.visible = false,
                     }
                     e.prev = p.was.get(&e.id).copied().unwrap_or_else(|| e.xform());
+                    e.shown = true;
                     p.was.insert(e.id, e.xform());
                 }
                 e.visible &= !veil.contains(&e.id);
@@ -132,6 +133,7 @@ impl World {
             let e = self.get_mut(new).unwrap();
             (e.pos, e.rot, e.scale, e.glow, e.tint, e.rt) = (l.pos, l.rot, l.scale, t.glow, t.tint, false);
             e.prev = p.was.get(id).copied().unwrap_or_else(|| e.xform());
+            e.shown = true;
             p.was.insert(*id, e.xform());
         }
     }
@@ -152,7 +154,7 @@ impl World {
                 (e.pos, e.rot, e.scale, e.prev) = (pos, rot, scale, prev);
             }
             for (e, l) in all.iter_mut().zip(o.look) {
-                (e.visible, e.unseen) = l;
+                (e.visible, e.unseen, e.shown) = l;
             }
             p.ruins = std::mem::replace(&mut self.wrecks.list, o.wrecks);
             self.wrecks.dents = o.dents;
