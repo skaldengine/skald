@@ -106,7 +106,7 @@ impl World {
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
         if let Some(l) = c.led.take() {
-            return Some(self.follow_lead(i, l, look));
+            return self.follow_lead(i, l, look, wind);
         }
         // Eingefrorene Figuren brauchen trotzdem eine erste Haltung
         let adt = if c.frozen && !c.anim.is_fresh() { 0.0 } else { dt };

@@ -46,6 +46,15 @@ impl Mode {
             _ => Vec3::ZERO,
         }
     }
+    /// Das Ding, das sie trägt, 0 = Gelände oder keines
+    pub fn on(&self) -> u32 {
+        match self {
+            Mode::Way(w) => w.on,
+            Mode::Hang(h) => h.lip.id,
+            Mode::Wall(w) => w.id,
+            _ => 0,
+        }
+    }
     pub fn floor(&self) -> f32 {
         match self {
             Mode::Way(w) => w.floor,

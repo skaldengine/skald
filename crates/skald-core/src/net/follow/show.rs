@@ -82,7 +82,8 @@ impl Net {
                 if let Some(p) = clip {
                     play(c, p, f.shown / FINE);
                 }
-                if !own {
+                // Die eigene weiß selbst, wie sie liegt, wenn sie hier klettern kann
+                if !own || c.travel.is_none() || c.marks.far != 0 {
                     if c.marks.lean.is_some() != lean.is_some() {
                         c.anim.glide();
                     }

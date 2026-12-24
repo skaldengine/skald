@@ -104,8 +104,10 @@ impl Net {
                     } else if !j.again {
                         self.speak(w);
                     }
-                    if w.get(j.ent).is_none() {
-                        continue;
+                    let Some(e) = w.get_mut(j.ent) else { continue };
+                    // Lenkt sie das Skript gleich, klettert sie auch je Eingabe
+                    if let Some(t) = e.char.as_mut().and_then(|c| c.travel.as_mut()) {
+                        t.heard = false;
                     }
                     self.players[j.player].iter_mut().for_each(|p| p.turn(j.press));
                     self.moving = Some(j.ent);
@@ -185,7 +187,7 @@ impl Net {
         } else if w.is_flat() {
             self.drive_flat(j, w);
         } else {
-            w.drive(j.ent, j.dt);
+            w.drive(j.ent, j.dt, j.again);
         }
         if let Some(own) = own_of(&mut self.role, &mut self.mates, self.me, j.player)
             && own.ent == Some(j.ent)

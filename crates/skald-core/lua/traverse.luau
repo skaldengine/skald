@@ -30,6 +30,8 @@ T.keys = { jump = "jump", drop = "dodge", fast = "sprint", rope = "use", rope_pa
 
 local Body = {}
 Body.__index = Body
+-- Was `net.keep` davon zurückdreht, wenn der Server sie berichtigt
+Body.kept = { "stamina", "breath", "since", "leaps", "mode", "free" }
 
 local all = {}
 
@@ -39,11 +41,9 @@ local all = {}
 function T.new(e, opts)
     opts = opts or {}
     local eye = opts.cam
-    if eye == nil then
-        -- Ein Mitspieler im Netz hat hier keine Kamera, aber seine Eingabe weiß, wohin er blickt
-        local far = opts.input and pcall(function() return opts.input.dir end)
-        eye = if far then false else cam
-    end
+    -- Ein Mitspieler im Netz hat hier keine Kamera, aber seine Eingabe weiß, wohin er blickt
+    local far = opts.input and pcall(function() return opts.input.dir end)
+    if eye == nil then eye = if far then false else cam end
     e:traverse({
         climb = opts.climb,
         auto = opts.auto,
@@ -55,6 +55,7 @@ function T.new(e, opts)
         e = e,
         input = opts.input or input,
         cam = eye,
+        net = if far then _net() else nil,
         pane = opts.pane or 1,
         stamina = 1,
         breath = 1,
@@ -66,6 +67,7 @@ function T.new(e, opts)
         effects = opts.effects ~= false,
         free = true,
         since = 0,
+        leaps = e:leaps(),
         line = nil,
         cast = 0,
     }, Body)
@@ -106,8 +108,6 @@ on("traverse", function(ev)
         end
     elseif (ev.what == "hang" or ev.what == "climb") and b.effects then
         spray.dust(ev.who:bone("hand_r"), 3)
-    elseif ev.what == "leap" or ev.what == "jump" then
-        b:pay(T.leap)
     end
     if ev.what == "foot" and b.line then b:let_go() end
 end)
@@ -116,16 +116,16 @@ function Body:pay(x)
     self.stamina = clamp(self.stamina - x * self.drain, 0, 1)
 end
 
--- Wohin ihr Spieler blickt
+-- Wohin ihr Spieler blickt. Im Netz zählt, was auch der Server davon weiß
 function Body:look()
     local c = self.cam
-    return if c then vector.normalize(c.target - c.pos) else self.input.dir
+    return if c and not self.net then vector.normalize(c.target - c.pos) else self.input.dir
 end
 -- Der beste Punkt zum Werfen: ein Ding mit der Marke "grapple", das im Bild ist, am besten in Richtung des Sticks
 function Body:target()
     if not self.rope then return nil end
     local from, look, input = self.e.pos + UP * 1.5, self:look(), self.input
-    local eye = if self.cam then self.cam.pos else from
+    local eye = if self.cam and not self.net then self.cam.pos else from
     local ahead = vector.normalize(flat(look))
     local way = ahead * input.y + vector.cross(ahead, UP) * input.x
     local side = if vector.magnitude(way) > 0.3 then vector.normalize(way) else ahead
@@ -147,6 +147,8 @@ function Body:target()
     return best
 end
 function Body:throw(at)
+    -- Ein neues Seil gibt es erst, wenn der Server es hat
+    if self.net and not self.net.server then return false end
     self:let_go()
     local line = world:spawn({ character = self.rope, pos = at.pos, rope = {} })
     if self.e:grapple(line) then
@@ -179,8 +181,11 @@ function Body:control(dt, held)
     end
     self.mode = e:moving()
     self.since += dt
-    local m = self.mode
-    local k = T.keys
+    -- Sprünge seit der letzten Eingabe. Wer neu anfängt, zählt wieder von vorn
+    local leaps, again = e:leaps(), self.net and self.net.again
+    self:pay(math.max(leaps - self.leaps, 0) * T.leap)
+    self.leaps = leaps
+    local m, k = self.mode, T.keys
     local rope = input:pressed(if input.pad then k.rope_pad else k.rope)
     if held and held.rope ~= nil then rope = held.rope end
     local o = {
@@ -208,9 +213,14 @@ function Body:control(dt, held)
     if m == "foot" and rope and not self.aim then o.drop = true end
     self:tire(dt, m, vector.magnitude(v3(o.x, o.y)) > 0.2, o)
     e:steer(o)
-    if self.effects then spray.tick(self, dt, m) end
+    if self.effects and not again then spray.tick(self, dt, m) end
     self.free = m == "foot"
     return not self.free
+end
+-- Melden, aber nicht noch einmal, wenn alte Eingaben wiederholt werden
+function Body:say(what, ev)
+    ev.who = self.e
+    if not (self.net and self.net.again) then emit(what, ev) end
 end
 -- Ausdauer und Luft
 function Body:tire(dt, m, busy, o)
@@ -219,7 +229,7 @@ function Body:tire(dt, m, busy, o)
         self:pay(cost * dt * (if busy then (if o.fast then 1.8 else 1) else 0.45))
         if self.stamina <= 0 and m ~= "swim" and m ~= "dive" and m ~= "ladder" then
             o.drop, o.jump, o.y = true, false, -1
-            emit("exhausted", { who = self.e })
+            self:say("exhausted", {})
         end
     elseif self.e.grounded then
         self.stamina = clamp(self.stamina + dt * 0.35, 0, 1)
@@ -228,7 +238,7 @@ function Body:tire(dt, m, busy, o)
         self.breath = clamp(self.breath - dt / self.air, 0, 1)
         if self.breath <= 0 then
             o.rise, o.sink = true, false
-            emit("drowning", { who = self.e, dt = dt })
+            self:say("drowning", { dt = dt })
         end
     else
         self.breath = clamp(self.breath + dt * 0.5, 0, 1)

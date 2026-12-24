@@ -20,34 +20,41 @@ pub fn afloat(name: &str) -> f32 {
     }
 }
 
+/// Haltungen, die zu einem Zustand gehören und mit ihm enden
+const HELD: [&str; 18] = [
+    "tr_vault",
+    "tr_mantle",
+    "tr_leap",
+    "tr_jump",
+    "tr_fall",
+    "tr_hang",
+    "tr_dangle",
+    "tr_climb",
+    "tr_rope",
+    "tr_swing",
+    "tr_throw",
+    "tr_crawl",
+    "tr_tread",
+    "tr_breast",
+    "tr_float",
+    "tr_balance",
+    "tr_slide",
+    "tr_squeeze",
+];
+/// `name`, falls es eine von ihnen ist
+pub fn held(name: &str) -> Option<&'static str> {
+    HELD.into_iter().find(|n| *n == name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
     fn every_pose_exists() {
         let none = ClipSet(Default::default());
-        for n in [
-            "tr_vault",
-            "tr_mantle",
-            "tr_leap",
-            "tr_jump",
-            "tr_fall",
-            "tr_land",
-            "tr_hang",
-            "tr_dangle",
-            "tr_climb",
-            "tr_rope",
-            "tr_swing",
-            "tr_throw",
-            "tr_crawl",
-            "tr_tread",
-            "tr_breast",
-            "tr_float",
-            "tr_balance",
-            "tr_slide",
-            "tr_squeeze",
-        ] {
+        for n in HELD.into_iter().chain(["tr_land"]) {
             assert!(find(&none, n).is_some(), "{n}");
         }
+        assert_eq!((held("tr_swing"), held("tr_land")), (Some("tr_swing"), None));
     }
 }
