@@ -40,7 +40,8 @@ const fn saving(bit: u32, name: &'static str, text: &'static str) -> Saving {
     Saving { name, text, bit: 1 << bit }
 }
 pub const DENOISE_GROUP: u32 = 1 << 10;
-pub const SAVINGS: [Saving; 20] = [
+pub const WATER_UNSEEN: u32 = 1 << 17;
+pub const SAVINGS: [Saving; 21] = [
     saving(
         DENOISE_GROUP.trailing_zeros(),
         "denoise_group",
@@ -54,6 +55,7 @@ pub const SAVINGS: [Saving; 20] = [
     saving(14, "fog_rest", "every second cell of the fog rests from its rays for a frame where its past is good"),
     saving(16, "cloud_near", "no look for clouds in front of what is nearer than any cloud can be"),
     saving(19, "composite_lamps", "a look checks the ball around a glowing lamp before its shape"),
+    saving(WATER_UNSEEN.trailing_zeros(), "water_unseen", "no waves and no surface while no water lies in the view"),
     saving(20, "glass_half", "every second pixel of glass asks its neighbours where they agree"),
     saving(21, "glass_pack", "pixels with glass move together before the card works on them"),
     saving(22, "glass_grid", "no ray searches for glass where the processor knows there is none"),

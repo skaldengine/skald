@@ -1,8 +1,10 @@
 //! Die Gewässer einer Szene auf der Karte: Netze der Flüsse, Karte des Wasserstands, Wasserfälle. Entsteht auf Wunsch
 //! neben dem Spiel.
+use super::sight::Sight;
 use crate::water::{self, WaterGpu, WaterSet};
 use anyhow::Result;
 use bytemuck::{Zeroable, cast_slice};
+use glam::Vec3;
 use skald_gpu::{Buffer, Gpu, Image, ImageDesc, Loader, vk};
 use std::sync::Arc;
 
@@ -15,13 +17,16 @@ pub struct Bed {
     pub falls: Buffer,
     pub falls_n: u32,
     pub fall_list: Vec<water::Fall>,
+    /// Wo jedes Gewässer liegt, um zu wissen, ob es im Blick ist
+    pub sight: Vec<Sight>,
     verts: Vec<Buffer>,
 }
 impl Bed {
     pub fn new(l: &mut Loader, set: &Arc<WaterSet>) -> Result<Self> {
-        let (mut verts, mut counts, mut list) = (vec![], vec![], vec![]);
+        let (mut verts, mut counts, mut list, mut sight) = (vec![], vec![], vec![], vec![]);
         for w in &set.list {
             let b = w.band();
+            sight.push(Sight::new(w, &b.iter().map(|v| Vec3::from(v.pos)).collect::<Vec<_>>()));
             let at = if b.is_empty() {
                 0
             } else {
@@ -52,6 +57,7 @@ impl Bed {
             list: l.buffer("waters", cast_slice(&list))?,
             falls_n,
             fall_list: falls,
+            sight,
             counts,
             verts,
             set: set.clone(),

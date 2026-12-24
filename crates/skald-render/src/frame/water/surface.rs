@@ -72,6 +72,11 @@ impl Surface {
 }
 
 impl Surface {
+    /// Kein Wasser im Blick. Das Glas fragt trotzdem, wo welches davor liegt
+    pub fn clear(&self, cmd: &Cmd, [wd, ..]: &[Image; 5]) {
+        cmd.render(&[], Some(Attach { img: wd, clear: Some([0.0; 4]) }), |_| {});
+        cmd.sampled(&[wd]);
+    }
     /// Bewegtes Wasser in Kacheln zeichnen. `false`: Dieses liegt still
     fn sea(&self, cmd: &Cmd, x: &Ctx, lake: &Lake, k: usize, base: &WaterPush) -> bool {
         let (Some(d), Some(l)) = (lake.set.list.get(k), x.v.tide.as_ref().and_then(|t| t.list.get(k))) else {
