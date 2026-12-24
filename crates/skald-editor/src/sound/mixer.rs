@@ -6,7 +6,9 @@ use crate::{
     theme::{self, icons, widgets},
     toast::Tone,
 };
-use egui::{Align2, Color32, FontId, Rect, ScrollArea, Sense, Slider, Stroke, Ui, UiBuilder, pos2, vec2};
+use egui::{
+    Align2, Color32, FontId, Rect, ScrollArea, Sense, Slider, SliderClamping, Stroke, Ui, UiBuilder, pos2, vec2,
+};
 use serde_json::json;
 use skald_edit::Project;
 
@@ -79,7 +81,8 @@ fn strip(ui: &mut Ui, cx: &mut Cx, files: &[String], n: &str, high: f32) {
         let ui = &mut ui.new_child(UiBuilder::new().max_rect(slide).id_salt(n));
         ui.spacing_mut().slider_width = slide.height();
         let s = Slider::new(&mut db, LOW..=HIGH).vertical().show_value(false).step_by(0.5);
-        let resp = ui.add(s).on_hover_text("Double click: as recorded");
+        // Erst beim Ziehen auf die Raste, sonst änderte schon das Ansehen einen Kanal mit −3,2
+        let resp = ui.add(s.clamping(SliderClamping::Edits)).on_hover_text("Double click: as recorded");
         let zero = resp.double_clicked();
         if resp.changed() || zero {
             let v = if zero { json!(0) } else { crate::inspector::value::tidy(db as f64) };

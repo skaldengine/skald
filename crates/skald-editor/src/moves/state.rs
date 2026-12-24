@@ -185,7 +185,8 @@ fn way(ui: &mut Ui, cx: &mut Cx, m: &Machine, id: ThingId, at: &str, (list, i): 
         let old = w["fade"].as_f64().unwrap_or(0.3);
         let mut fade = old;
         let d = DragValue::new(&mut fade).range(0.0..=5.0).speed(0.005).suffix(" s").max_decimals(2);
-        if ui.add(d).on_hover_text("The change takes this long").changed() && fade != old {
+        if ui.add(d.clamp_existing_to_range(false)).on_hover_text("The change takes this long").changed() && fade != old
+        {
             cx.ed.step(ui.ctx(), "Change a way out", |p| p.set(id, &format!("{at}.fade"), tidy(fade)));
         }
         if widgets::mini(ui, icons::TRASH, "Remove").clicked() {

@@ -1,12 +1,13 @@
 //! Nachschub neben dem Spiel: Hintergrund-Threads lesen Netze und Texturen, packen sie aus und legen sie fertig auf die
 //! Karte. Das Spiel hängt sie nur noch ein und wartet auf nichts.
-use anyhow::Result;
+use anyhow::{Result, anyhow};
 use skald_asset::quietly;
 use skald_core::assets::Cooker;
 use skald_gpu::{Gpu, Loader};
 use skald_render::{GpuMesh, Names, SetImages};
 use std::{
     collections::VecDeque,
+    panic::{AssertUnwindSafe, catch_unwind},
     sync::{
         Arc, Condvar, Mutex,
         mpsc::{Receiver, Sender, channel},
@@ -134,7 +135,10 @@ impl Hand {
         while let Some((job, names, how)) = self.next() {
             let t = Instant::now();
             job.name().1.clone_into(&mut self.l.what);
-            let p = quietly(how.quiet, || self.make(&job, &names, how.soon));
+            // Ein Absturz beim Lesen ist auch eine Antwort. Ohne sie wartete das Spiel ewig auf dieses Stück
+            let made = catch_unwind(AssertUnwindSafe(|| quietly(how.quiet, || self.make(&job, &names, how.soon))));
+            let broken = |_| Err(anyhow!("loading '{}' crashed, its file is probably damaged", job.name().1));
+            let p = made.unwrap_or_else(broken);
             skald_gpu::mark("loading", job.name().1, t, 0);
             log::debug!("{job:?} ready after {:.0} ms", t.elapsed().as_secs_f32() * 1000.0);
             if self.tx.send((job, p)).is_err() {

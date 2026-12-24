@@ -17,7 +17,7 @@ local ring -- under the pointer
 local last, pause = v3(), 0
 local game
 pointer.key = "select"
-store.battle = store.battle or 1
+store.battle = math.min(store.battle or 1, #BATTLES) -- there may be fewer than last time
 field.turns = store.turns or 0 -- of all battles so far
 
 local function again()
