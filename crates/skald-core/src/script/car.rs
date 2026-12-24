@@ -17,7 +17,7 @@ use super::{
     error::bad,
 };
 use crate::{
-    cars::{Driver, Vehicle, put_back},
+    cars::{Driver, Guide, Vehicle, put_back},
     scene::quat_deg,
     world::{Attach, AttachTo, World},
 };
@@ -174,6 +174,16 @@ impl UserData for CarRef {
         m.add_method("point", |lua, t, p: V3| see(lua, t, |v| V3(v.pose().0 + v.pose().1 * p.0)));
         // Die Kamera des Bildes `n` sitzt im Auto
         m.add_method("sit", |lua, t, (n, on): (usize, bool)| change(lua, t, |v| v.cabin.sit(n.max(1) - 1, on)));
+        // Ideallinie auf der Straße, zu sehen im Bild `n`: "full", "brake" oder nil
+        m.add_method("guide", |lua, t, (mode, n): (Option<String>, Option<usize>)| {
+            let brakes = match mode.as_deref() {
+                None | Some("off") => return change(lua, t, |v| v.guide = None),
+                Some("full") => false,
+                Some("brake") => true,
+                Some(s) => return bad(format!("car:guide knows \"full\", \"brake\" and \"off\", not \"{s}\"")),
+            };
+            change(lua, t, |v| v.guide = Some(Guide::new(brakes, n.unwrap_or(1).max(1) - 1)))
+        });
         m.add_method("shift", |lua, t, by: i32| {
             change(lua, t, |v| {
                 let to = v.car.s.gear + by;

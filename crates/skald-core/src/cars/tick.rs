@@ -1,13 +1,9 @@
 //! Ein Bild für alle Autos: Fahrer denken, jedes Auto rechnet seine kleinen Schritte, dann stößt die Engine sie an
 //! Wände und aneinander.
-use super::{Assist, Garage, back::put_ahead, soil};
+use super::{Assist, Garage, back::put_ahead, pace::Going};
 use crate::world::{Event, World};
 use glam::{Vec2, Vec3};
-use skald_drive::{
-    G,
-    pilot::Other,
-    track::{Mark, Skill, pace},
-};
+use skald_drive::{G, pilot::Other, track::Mark};
 use std::sync::Arc;
 
 impl World {
@@ -74,10 +70,10 @@ impl Garage {
     /// Pedale der Fahrer ohne Mensch
     fn drivers(&mut self, w: &World) {
         let Some(t) = self.track.clone() else { return };
-        if self.cars.values().all(|v| v.driver.is_none()) {
+        if self.cars.values().all(|v| v.driver.is_none() && v.guide.is_none()) {
             return;
         }
-        let (r, white) = (&t.road, soil::snow(w)[0]);
+        let r = &t.road;
         let all: Vec<(u32, Other)> = self
             .cars
             .iter()
@@ -90,28 +86,15 @@ impl Garage {
                 Some((*id, Other { s: p.s, t: p.t, v: along, half, lead: v.lap.total }))
             })
             .collect();
-        let (dry, full) = (self.damp.as_deref(), w.weather.wet.clamp(0.0, 1.0));
+        let going = Going::new(&self.surfaces, r, self.damp.as_deref(), w);
         for (id, v) in &mut self.cars {
-            let Some(line) = &v.line else { continue };
-            let Some(d) = v.driver.as_mut().filter(|_| !v.led) else { continue };
-            // Können, Nässe, Schnee und Reifen entscheiden, wie schnell die Kurven gehen
-            let wet = full * (1.0 - dry.map_or(0.0, |d| d.line));
-            let basis = [d.pilot.mood.use_of_grip(), wet, white, v.car.condition() * v.car.hurt.trust()];
-            if basis.iter().zip(d.basis).zip([0.01, 0.04, 0.2, 0.03]).any(|((a, b), much)| (a - b).abs() > much) {
-                let name = if white >= 1.0 { "snow" } else { r.desc.surface.as_str() };
-                let s = self.surfaces.get(self.surfaces.find(name).unwrap_or(0));
-                let thin = if white < 1.0 { 1.0 - 0.5 * white } else { 1.0 };
-                let hold = s.grip * (1.0 + (v.car.tyres[0].desc.loose - 1.0) * s.loose) * thin * basis[3];
-                let damp = if dry.is_some() { 0.0 } else { full };
-                let mut skill = Skill::of(&v.make.desc, &v.car.tyres.each_ref().map(|t| t.desc.clone()), damp);
-                skill.pull.iter_mut().for_each(|p| p[1] *= 1.0 - v.car.hurt.power);
-                // Trocken gefahren ist nur die Linie, und auch die nicht überall gleich
-                let rain = 1.0 - (v.car.tyres[0].desc.wet + v.car.tyres[1].desc.wet) * 0.5;
-                let grip = |i: usize| match dry {
-                    Some(d) => hold * (1.0 - rain * full * (1.0 - d.map.at(i as f32 * line.step, line.t[i]))),
-                    None => hold,
-                };
-                (d.pace, d.basis) = (Arc::new(pace(line, &skill, basis[0], &grip)), basis);
+            v.tend_guide(&going);
+            let (Some(line), Some(old)) = (v.line.clone(), v.driver.as_ref().filter(|_| !v.led)) else { continue };
+            let basis = going.basis(v, old.pilot.mood.use_of_grip());
+            let new = Going::stale(&basis, &old.basis).then(|| Arc::new(going.pace(v, &line, &basis)));
+            let Some(d) = v.driver.as_mut() else { continue };
+            if let Some(p) = new {
+                (d.pace, d.basis) = (p, basis);
             }
             let me = v.place.map_or(0.0, |p| p.s);
             let near: Vec<Other> = all
@@ -119,7 +102,7 @@ impl Garage {
                 .filter(|(o, p)| o != id && (-40.0..230.0).contains(&r.gap(me, p.s)))
                 .map(|(_, p)| Other { lead: p.lead - v.lap.total, ..*p })
                 .collect();
-            v.car.pedals = d.pilot.drive(&v.car, r, line, &d.pace, &near, w.dt);
+            v.car.pedals = d.pilot.drive(&v.car, r, &line, &d.pace, &near, w.dt);
             // Aussichtslos: zurück auf die Straße
             if d.pilot.lost > 9.0 && !v.held {
                 d.pilot.lost = 0.0;

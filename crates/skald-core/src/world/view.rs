@@ -17,6 +17,7 @@ impl World {
         };
         let (mut ribbons, bands) = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
         self.ai_lines(&mut ribbons);
+        self.guide_lines(&mut ribbons);
         let (env, air) = self.air();
         let instances = {
             part!("things");

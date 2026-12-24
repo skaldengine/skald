@@ -130,6 +130,7 @@ impl World {
             place: g.track.as_ref().and_then(|t| t.road.place(pos)),
             line,
             driver: None,
+            guide: None,
             wheels,
             calipers,
             parts,

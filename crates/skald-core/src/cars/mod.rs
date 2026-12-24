@@ -8,11 +8,13 @@ mod cabin;
 mod crash;
 mod damp;
 mod floor;
+mod guide;
 mod keep;
 mod load;
 mod marks;
 mod noise;
 mod note;
+mod pace;
 mod parts;
 mod roll;
 mod ruts;
@@ -27,6 +29,7 @@ mod wipers;
 mod wounds;
 
 pub use back::put_back;
+pub use guide::Guide;
 pub use keep::Kept;
 pub use load::Track;
 pub use parts::Part;
@@ -80,6 +83,8 @@ pub struct Vehicle {
     pub place: Option<Place>,
     pub line: Option<Arc<Line>>,
     pub driver: Option<Driver>,
+    /// Ideallinie, die ein Mensch auf der Straße sehen will
+    pub guide: Option<Guide>,
     /// Dinge, die Räder und Bremssättel zeigen, 0 = keins
     pub wheels: [u32; 4],
     pub calipers: [u32; 4],

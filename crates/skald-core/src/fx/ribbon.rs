@@ -15,6 +15,8 @@ pub(super) enum Kind {
     Mark,
     /// Stehende Kante des Rings
     Edge,
+    /// Ideallinie auf der Straße
+    Lane,
 }
 #[derive(Default)]
 pub(super) struct Ribbon {
@@ -81,6 +83,14 @@ pub(super) fn streak(
     let (s, t) = (side * wide[0], side * wide[1]);
     let uv = [[part[0], -1.0], [part[1], -1.0], [part[1], 1.0], [part[0], 1.0]];
     out.quad(Kind::Bolt, Quad { at: [a - s, b - t, b + t, a + s], uv, seed: [0.0; 2], color });
+}
+/// Stück eines Bandes, das auf dem Boden liegt: Ecken links hinten, links vorn, rechts vorn, rechts hinten, dazu Meter
+/// entlang und Farbe hinten und vorn
+pub fn lane(out: &mut Vec<RibbonVert>, at: [Vec3; 4], along: [f32; 2], color: [[f32; 4]; 2]) {
+    let mut r = Ribbon { verts: std::mem::take(out), ..Default::default() };
+    let uv = [[along[0], -1.0], [along[1], -1.0], [along[1], 1.0], [along[0], 1.0]];
+    r.quad(Kind::Lane, Quad { at, uv, seed: [0.0; 2], color });
+    *out = r.verts;
 }
 /// Leuchtende Linie, die der Kamera immer ihre Breite zeigt. Für Anzeigen, nicht fürs Spiel.
 pub fn beam(out: &mut Vec<RibbonVert>, eye: Vec3, (a, b): (Vec3, Vec3), wide: f32, color: [f32; 4]) {

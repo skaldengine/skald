@@ -85,6 +85,12 @@ Over ribbons_fs(B v) {
         float front = smoothstep(.10, 0, abs(y - x)) * step(y, x + .1);
         a = rand * .9 + front * .55 + step(y, x) * (.07 + .16 * n * n) + .03;
         a *= saturate((sd - v.w + .25) * 5);
+    } else if (v.kind > 4.5) {
+        // Ideallinie: Pfeile auf dem Boden, in der Ferne ein ruhiges Band
+        float px = fwidth(x) + 1e-4, p = frac((x + abs(y) * .55) / 2.4) * 2.4;
+        float pfeil = smoothstep(0, max(.10, px), p) * smoothstep(1.75, 1.75 - max(.10, px), p);
+        a = lerp(pfeil, .7, smoothstep(.5, 1.6, px)) * smoothstep(1, .72, abs(y)) * .62;
+        a *= saturate((sd - v.w + .3) * 5);
     } else {
         float n = fbm3(float3(v.seed * 1.1, y * 2.2 - t * 3, t), 3);
         a = pow(1 - y, 4.5) * smoothstep(.25, .8, n + .3 * (1 - y)) * .8;
@@ -93,5 +99,6 @@ Over ribbons_fs(B v) {
     // Bodenringe blenden dicht vor der Kamera aus, sonst schneidet die nahe Ebene eine gerade Kante hinein
     if (v.kind > 1.5) a *= smoothstep(.6, 3.2, v.w);
     a = saturate(a) * v.color.a;
-    return over(f, float4(c * a, 0));
+    // Ein Band auf hellem Beton muss decken, sonst sähe es dort niemand
+    return over(f, float4(c * a, v.kind > 4.5 ? a * .85 : 0));
 }
