@@ -382,6 +382,50 @@ target = [-0.4, 0.55, 0]
 fov = 50
 eval = "world.weather:set('rain', 0)"
 
+# Surfaces from stock
+[[picture]]
+name = "stoffe_stock"
+scene = "stoffe_lager"
+at = 2
+cam = [0, 1.9, 8.2]
+target = [0, 1.25, 0]
+fov = 62
+[[picture]]
+name = "stoffe_stock_left"
+scene = "stoffe_lager"
+at = 2
+cam = [-4.6, 1.6, 3.4]
+target = [-3.6, 1.35, 0]
+fov = 58
+[[picture]]
+name = "stoffe_stock_right"
+scene = "stoffe_lager"
+at = 2
+cam = [2.4, 1.6, 3.4]
+target = [3.4, 1.35, 0]
+fov = 58
+[[picture]]
+name = "stoffe_stock_ground"
+scene = "stoffe_lager"
+at = 2
+cam = [-3.0, 1.7, 3.2]
+target = [-2.6, 0, 1.0]
+fov = 60
+[[picture]]
+name = "stoffe_stock_long"
+scene = "stoffe_lager"
+at = 2
+cam = [-1.0, 1.7, 3.2]
+target = [0.4, 1.2, 11]
+fov = 66
+[[picture]]
+name = "stoffe_stock_rain"
+scene = "stoffe_lager"
+at = 8
+cam = [-3.0, 1.7, 3.2]
+target = [-2.6, 0, 1.0]
+fov = 60
+eval = "world.weather:set('rain', 0)"
 # Graphics card
 [[picture]]
 name = "karte circle"
