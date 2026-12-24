@@ -3,10 +3,9 @@ use super::{
     R,
     access::{V3, attempt, with},
     entity::handle,
-    env::EnvU,
+    env::Moody,
     error::{bad, err},
     parts, physics, traverse,
-    weather::{SkyU, WeatherU},
 };
 use crate::{
     assets::Height,
@@ -18,6 +17,7 @@ use mlua::{Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, V
 use serde::Deserialize;
 
 pub(super) fn register(lua: &Lua) -> R<()> {
+    Moody::keep(lua)?;
     lua.globals().set("world", WorldU)
 }
 pub(super) struct WorldU;
@@ -36,9 +36,9 @@ fn nothing() -> serde_json::Value {
 }
 impl UserData for WorldU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
-        f.add_field_method_get("env", |lua, _| lua.create_userdata(EnvU));
-        f.add_field_method_get("weather", |lua, _| lua.create_userdata(WeatherU));
-        f.add_field_method_get("sky", |lua, _| lua.create_userdata(SkyU));
+        f.add_field_method_get("env", |lua, _| Moody::get(lua, |m| &m.env));
+        f.add_field_method_get("weather", |lua, _| Moody::get(lua, |m| &m.weather));
+        f.add_field_method_get("sky", |lua, _| Moody::get(lua, |m| &m.sky));
         f.add_field_method_get("arrival", |lua, _| {
             with(lua, |w| w.arrival.as_ref().map_or(Ok(Value::Nil), |v| lua.to_value(v)))?
         });
