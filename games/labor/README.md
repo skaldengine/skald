@@ -15,4 +15,6 @@ Some topics use models and scans that other scripts make. They are kept in a sto
 
 The pictures of the 2D scenes (`flach_…`) come from `python scripts/flat_art/cave.py games/labor`, those of the figure on bones from `python scripts/flat_art/knight.py games/labor`.
 
+Everything in `modelle` comes out of `skald model new`: `python art/labor/modelle/vorrat.py` writes the models, their prefabs and the pictures of their materials. The ground is made by `art/labor/stoffe/lack.py`.
+
 The light lab makes its own hall, lamps and projector pictures: run `dinge.py`, `halle.py` and `bilder.py` in `art/labor/licht/`.
